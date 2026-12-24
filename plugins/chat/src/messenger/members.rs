@@ -4,7 +4,7 @@ use acloud::prelude::*;
 
 use super::access::{self, Access, MANAGES, OWNS, membership};
 use super::log::{self, Fresh, Placed};
-use super::tables::{Membership, NewMembership};
+use super::tables::{Conversation, Membership, NewMembership};
 use super::types::{Mark, MembershipChange, Notify, Role, Settings};
 use super::{names, tally};
 use crate::context::Caller;
@@ -96,13 +96,30 @@ fn invite(access: &Access, person: &str) -> Result<()> {
         .pop()
         .map(|(_, name)| name)
         .ok_or_else(Error::not_found)?;
-    let placed = stated(&access.talk.room, &access.me, person, "invite")?;
-    let since = if access.talk.past { 0 } else { placed.position };
+    let coming = Coming {
+        person,
+        name,
+        by: &access.me,
+        state: "invite",
+    };
+    seat(&access.talk, known, coming)
+}
+
+struct Coming<'a> {
+    person: &'a str,
+    name: String,
+    by: &'a str,
+    state: &'static str,
+}
+
+fn seat(talk: &Conversation, known: Option<Membership>, coming: Coming<'_>) -> Result<()> {
+    let placed = stated(&talk.room, coming.by, coming.person, coming.state)?;
+    let since = if talk.past { 0 } else { placed.position };
     match known {
         Some(member) => moved(
             Membership {
-                name,
-                since: if access.talk.kind == "dm" {
+                name: coming.name,
+                since: if talk.kind == "dm" {
                     member.since
                 } else {
                     since
@@ -111,15 +128,15 @@ fn invite(access: &Access, person: &str) -> Result<()> {
                 power: 0,
                 ..member
             },
-            "invite",
+            coming.state,
             placed.position,
         )?,
         None => {
             Membership::insert(NewMembership {
-                room: access.talk.room.clone(),
-                person: person.to_owned(),
-                name,
-                state: "invite".to_owned(),
+                room: talk.room.clone(),
+                person: coming.person.to_owned(),
+                name: coming.name,
+                state: coming.state.to_owned(),
                 power: 0,
                 position: placed.position,
                 since,
@@ -129,7 +146,38 @@ fn invite(access: &Access, person: &str) -> Result<()> {
             })?;
         }
     }
-    log::announce(&access.talk.room)
+    log::announce(&talk.room)
+}
+
+fn was_shown_out(member: &Membership) -> Result<bool> {
+    let by: Option<(String,)> = acloud::db::statement(
+        r#"SELECT "person" FROM "said" WHERE "room" = $1 AND "position" = $2"#,
+    )
+    .bind(member.room.clone())
+    .bind(member.position)
+    .one()?;
+    Ok(by.is_some_and(|(by,)| by != member.person))
+}
+
+pub fn is_known(caller: &Caller, room: &str) -> Result<bool> {
+    let own = access::membership(room, &caller.id)?;
+    Ok(own.is_some_and(|own| matches!(own.state.as_str(), "join" | "invite")))
+}
+
+pub fn walk_in(caller: &Caller, room: &str) -> Result<()> {
+    let known = access::membership(room, &caller.id)?;
+    if let Some(member) = &known
+        && was_shown_out(member)?
+    {
+        return Err(Error::denied());
+    }
+    let coming = Coming {
+        person: &caller.id,
+        name: caller.name.clone(),
+        by: &caller.id,
+        state: "join",
+    };
+    seat(&access::talk(room)?, known, coming)
 }
 
 fn paired(two: &str, person: &str) -> bool {

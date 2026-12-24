@@ -23,9 +23,8 @@ export function Channels({ frame, listed }: Data) {
               key={channel.room}
               title={channel.name}
               description={[teamOf(channel.team), channel.topic].filter(Boolean).join(' · ') || undefined}
-              trailing={channel.wished ? [{ kind: 'tag', label: t('channels.asked') }] : undefined}
-              actions={channel.wished ? undefined : [{ id: 'ask', icon: 'plus', label: t('channels.ask') }]}
-              onAction={() => void act.run(post(`/c/${channel.room}/wish`), {}, t('channels.asked')).then((ok) => (ok ? act.go('/channels') : undefined))}
+              actions={[{ id: 'join', icon: 'plus', label: t('channels.join') }]}
+              onAction={() => void act.run(post(`/c/${channel.room}/join`)).then((ok) => (ok ? act.go(pathOf(channel.room)) : undefined))}
             />
           ))}
         </List>

@@ -126,7 +126,7 @@ test('a post keeps its subject and stands alone', () => {
   expect(linesOf([said('a'), said('b')], null, true).map((line) => line.head)).toEqual([true, true])
 })
 
-const room = (id: string, more: Partial<RoomLine> = {}): RoomLine => ({ id, name: id, topic: '', kind: 'direct', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: null, general: false, posts: false, entering: false, hidden: false, level: '', said: 'x'.repeat(300), by: 'Ben Cole', at: '2026-05-04T09:00:00Z', ...more })
+const room = (id: string, more: Partial<RoomLine> = {}): RoomLine => ({ id, name: id, topic: '', kind: 'direct', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: null, general: false, posts: false, entering: false, hidden: false, level: '', mates: [{ name: 'Ben Cole', presence: 'busy' }], said: 'x'.repeat(300), by: 'Ben Cole', at: '2026-05-04T09:00:00Z', ...more })
 const frame = (rooms: RoomLine[]): Frame => ({ me: '1', name: 'Ada Berg', status: { emoji: '', words: '', until: null, presence: '' }, rooms, more_rooms: false, shelves: [{ id: 4, name: 'Suppliers' }], due: 0, news: 0, teams: [{ id: 7, name: 'Harbour', about: '', owner: true }], ringing: null })
 
 test('the list puts pinned chats on top and channels below their team', () => {
@@ -134,6 +134,12 @@ test('the list puts pinned chats on top and channels below their team', () => {
   const shown = (area: 'chat' | 'teams') => railOf(frame(rooms), area, 'You').groups.map((group) => [group.id, group.rows.map((row) => row.id)])
   expect(shown('chat')).toEqual([['starred', ['cleo']], ['shelf:4', ['dario']], ['chats', ['ben']]])
   expect(shown('teams')).toEqual([['starred', []], ['team:7', ['general', 'pier']], ['others', []]])
+})
+
+test('the list knows how the other one is and who a group is', () => {
+  const mates = ['Ben Cole', 'Cleo Diaz', 'Dario Lind'].map((name) => ({ name, presence: 'away' }))
+  const rows = railOf(frame([room('ben'), room('crew', { kind: 'group', mates }), room('pier', { kind: 'channel' })]), 'chat', 'You').groups.flatMap((group) => group.rows)
+  expect(rows.map((row) => [row.presence, row.mates])).toEqual([['busy', undefined], [undefined, ['Ben Cole', 'Cleo Diaz', 'Dario Lind']]])
 })
 
 test('five hundred chats are all in the list and leave room for the messages', () => {

@@ -52,7 +52,7 @@ function Channels({ data, team, act }: { data: Data; team: TeamLine; act: Act })
     <Section title={t('nav.channels')} actions={[{ id: 'new', label: t('channel.new') }]} onAction={() => setCreating(true)}>
       <List label={t('nav.channels')}>
         {own.map((room) => <ListItem key={room.id} title={titleOf(room, t('room.nameless'))} description={room.topic || undefined} leading={[{ kind: 'icon', icon: room.listed ? 'comment' : 'lock', label: t(room.listed ? 'channel.standard' : 'channel.private') }]} trailing={room.listed ? undefined : [{ kind: 'tag', label: t('channel.private') }]} to={pathOf(room.id)} />)}
-        {data.listed.map((channel) => <ListItem key={channel.room} title={channel.name} description={channel.topic || undefined} leading={[{ kind: 'icon', icon: 'comment', label: t('channel.standard') }]} trailing={channel.wished ? [{ kind: 'tag', label: t('channels.asked') }] : undefined} actions={channel.wished ? undefined : [{ id: 'ask', icon: 'plus', label: t('channels.ask') }]} onAction={() => void act.run(post(`/c/${channel.room}/wish`), {}, t('channels.asked'))} />)}
+        {data.listed.map((channel) => <ListItem key={channel.room} title={channel.name} description={channel.topic || undefined} leading={[{ kind: 'icon', icon: 'comment', label: t('channel.standard') }]} actions={[{ id: 'join', icon: 'plus', label: t('channels.join') }]} onAction={() => void act.run(post(`/c/${channel.room}/join`)).then((ok) => (ok ? act.go(pathOf(channel.room)) : undefined))} />)}
       </List>
       {creating ? <NewChannel teams={data.frame.teams} team={team.id} act={act} onClose={() => setCreating(false)} /> : null}
     </Section>

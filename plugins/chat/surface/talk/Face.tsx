@@ -14,10 +14,13 @@ export function Face({ name, small = false }: { name: string; small?: boolean })
 
 const SIGNS: Record<string, IconName> = { group: 'people', meeting: 'calendar', channel: 'channel' }
 
-export const RoomFace = ({ name, kind }: { name: string; kind: string }) => {
+export const RoomFace = ({ name, kind, presence }: { name: string; kind: string; presence?: string }) => {
   const sign = SIGNS[kind]
+  if (presence !== undefined) return <span className="faced"><Face name={name} /><span className={`presence ${presence}`} /></span>
   return sign ? <span className="face sign" aria-hidden="true"><Icon name={sign} /></span> : <Face name={name} />
 }
+
+export const Heap = ({ names }: { names: string[] }) => <span className={`crowd of-${Math.min(names.length, 3)}`} aria-hidden="true">{names.slice(0, 3).map((name) => <Face key={name} name={name} small />)}</span>
 
 export const Faces = ({ names }: { names: string[] }) => <span className="heap" aria-hidden="true">{names.slice(0, 3).map((name) => <Face key={name} name={name} small />)}</span>
 

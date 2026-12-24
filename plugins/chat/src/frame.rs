@@ -4,6 +4,7 @@ use crate::messenger::{self as chat, Mark, Room};
 use acloud::prelude::*;
 
 use crate::calls::{self, Ringing};
+use crate::company::{self, Companion};
 use crate::context::{Caller, shortened};
 use crate::tables::{Channel, Draft, Meeting, Placement, Profile, Saved, Shelf, Teammate};
 use crate::teams::{self, TeamLine};
@@ -37,6 +38,7 @@ pub struct RoomLine {
     pub at: Option<Timestamp>,
     pub hidden: bool,
     pub level: String,
+    pub mates: Vec<Companion>,
 }
 
 #[data]
@@ -206,6 +208,7 @@ fn line(room: Room, own: &Own) -> RoomLine {
     let (unread, mentions) = others_unread(&room, &own.me);
     RoomLine {
         hidden: is_hidden(&room, place),
+        mates: Vec::new(),
         level: latest
             .and_then(|entry| own.levels.get(&entry.id).cloned())
             .unwrap_or_default(),
@@ -254,7 +257,8 @@ pub fn rooms(caller: &Caller, teams: &[TeamLine]) -> Result<(Vec<RoomLine>, bool
         .filter_map(|room| room.latest.as_ref().map(|entry| entry.id.clone()))
         .collect();
     own.levels = urgency::of_events(&latest)?;
-    let lines = found.into_iter().map(|room| line(room, &own)).collect();
+    let mut lines: Vec<RoomLine> = found.into_iter().map(|room| line(room, &own)).collect();
+    company::fill(caller, &mut lines)?;
     Ok((lines, more))
 }
 

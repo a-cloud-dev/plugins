@@ -11,41 +11,53 @@ fn made(office: &mut Office, name: &str, listed: bool) -> String {
 }
 
 #[test]
-fn a_listed_channel_is_found_and_entered_after_a_yes() {
+fn a_listed_channel_is_found_and_entered_at_once_with_its_past() {
     let mut office = Office::start();
     let room = made(&mut office, "North Pier", true);
     made(&mut office, "secret", false);
+    let path = format!("/c/{room}");
+    office.post(
+        &format!("{path}/say"),
+        json!({"text": "Low at six", "key": "tide"}),
+    );
     let listed = office.be("cleo").props("/channels")["listed"].clone();
     assert_eq!(listed.as_array().map(Vec::len), Some(1));
     assert_eq!(listed[0]["name"], "north-pier");
+    assert_eq!(office.status(&path), 404);
     assert_eq!(
-        office.post(&format!("/c/{room}/wish"), json!({})),
+        office.post(&format!("{path}/join"), json!({})),
         Answer::Done
     );
-    let yes = json!({"person": "cleo", "welcome": true});
-    let wishes = format!("/c/{room}/wishes");
-    assert_eq!(refused(&office.post(&wishes, yes.clone())), 404);
-    let path = format!("/c/{room}");
-    assert_eq!(
-        office.be("ada").props(&path)["head"]["wishes"][0]["name"],
-        "cleo"
-    );
-    assert_eq!(office.post(&wishes, yes), Answer::Done);
-    assert_eq!(office.be("cleo").props(&path)["room"]["invited"], true);
-    assert_eq!(
-        office.post(&format!("/c/{room}/join"), json!({})),
-        Answer::Done
-    );
-    assert_eq!(office.props(&path)["head"]["topic"], "Tides");
+    let shown = office.props(&path);
+    assert_eq!(shown["head"]["topic"], "Tides");
+    assert!(texts(&shown["messages"]).contains(&"Low at six"));
+    assert_eq!(shown["room"]["unread"], 0);
+    assert_eq!(office.props("/channels")["listed"], json!([]));
 }
 
 #[test]
-fn a_hidden_channel_cannot_be_wished_for() {
+fn who_was_shown_out_does_not_walk_in_again_and_who_left_does() {
+    let mut office = Office::start();
+    let room = made(&mut office, "North Pier", true);
+    let (join, leave) = (format!("/c/{room}/join"), format!("/c/{room}/leave"));
+    office.be("cleo").post(&join, json!({}));
+    assert_eq!(office.post(&leave, json!({})), Answer::Done);
+    assert_eq!(office.post(&join, json!({})), Answer::Done);
+    let expel = format!("/c/{room}/expel");
+    assert_eq!(
+        office.be("ada").post(&expel, json!({"person": "cleo"})),
+        Answer::Done
+    );
+    assert_eq!(refused(&office.be("cleo").post(&join, json!({}))), 403);
+}
+
+#[test]
+fn a_hidden_channel_cannot_be_joined() {
     let mut office = Office::start();
     let room = made(&mut office, "secret", false);
     let answer = office
         .be("cleo")
-        .post(&format!("/c/{room}/wish"), json!({}));
+        .post(&format!("/c/{room}/join"), json!({}));
     assert_eq!(refused(&answer), 404);
 }
 
@@ -176,4 +188,26 @@ fn an_encrypted_room_is_shown_but_not_written() {
         refused(&office.act("say", json!({"text": "hi", "key": "a"}))),
         422
     );
+}
+
+#[test]
+fn the_list_shows_how_the_other_one_is_and_who_is_in_a_group() {
+    let mut office = Office::start();
+    office.post("/talk", json!({"people": ["ben"], "key": "two"}));
+    office.post("/talk", json!({"people": ["ben", "cleo"], "key": "three"}));
+    office
+        .be("ben")
+        .post("/presence", json!({"presence": "dnd"}));
+    let rooms = office.be("ada").props("/")["frame"]["rooms"].clone();
+    let of = |kind: &str| {
+        let all = rooms.as_array().into_iter().flatten();
+        let mut found = all.filter(|room| room["kind"] == kind);
+        found.next().expect("a room")["mates"].clone()
+    };
+    assert_eq!(of("direct"), json!([{"name": "ben", "presence": "dnd"}]));
+    assert_eq!(
+        of("group"),
+        json!([{"name": "ben", "presence": "dnd"}, {"name": "cleo", "presence": "available"}])
+    );
+    assert_eq!(of("channel"), json!([]));
 }

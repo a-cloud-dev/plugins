@@ -5,6 +5,7 @@ pub mod calendar;
 mod calls;
 mod channels;
 mod commands;
+mod company;
 mod context;
 mod datebook;
 mod frame;

@@ -39,6 +39,12 @@
 .new time{font-weight:600;color:var(--primary)}
 .dot{grid-column:3;justify-self:end;width:9px;height:9px;border-radius:50%;background:var(--primary)}
 .dot.loud{display:grid;place-items:center;width:18px;height:18px;font-size:11px;font-weight:700;color:var(--background);background:var(--signal-red)}
+.crowd{position:relative;grid-row:1/3;width:36px;height:36px}
+.crowd .face{position:absolute;top:0;left:0;box-shadow:0 0 0 2px var(--background)}
+.crowd .face+.face{top:auto;left:auto;right:0;bottom:0}
+.of-3 .face{width:20px;height:20px;font-size:8px}
+.of-3 .face:first-child{left:8px}
+.crowd.of-3 .face:nth-child(2){right:auto;left:0}
 .faced{position:relative;grid-row:1/3}
 .kind{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--background);border-radius:50%;font-size:11px;color:var(--muted-foreground);background:var(--muted)}
 .kind svg{width:12px;height:12px}

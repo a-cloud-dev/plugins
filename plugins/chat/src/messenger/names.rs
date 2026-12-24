@@ -22,3 +22,29 @@ pub fn keep(caller: &Caller) -> Result<()> {
     .execute()
     .map(drop)
 }
+
+pub fn others(caller: &Caller, rooms: &[String]) -> Result<Vec<(String, String, String)>> {
+    acloud::db::statement(
+        r#"SELECT o."room", o."person", o."name"
+            FROM (SELECT jsonb_array_elements_text($2::jsonb) AS "room") wanted
+            CROSS JOIN LATERAL (SELECT m."id", m."room", m."person", m."name" FROM "membership" m
+                WHERE m."room" = wanted."room" AND m."person" <> $1 AND m."state" IN ('join', 'invite')
+                ORDER BY m."id" LIMIT 3) o
+            ORDER BY o."id""#,
+    )
+    .bind(caller.id.clone())
+    .bind(Json(rooms.to_vec()))
+    .rows()
+}
+
+pub fn partners(caller: &Caller) -> Result<Vec<String>> {
+    let found: Vec<(String,)> = acloud::db::statement(
+        r#"SELECT o."person" FROM "membership" m
+            JOIN "conversation" t ON t."room" = m."room" AND t."kind" = 'dm'
+            JOIN "membership" o ON o."room" = m."room" AND o."person" <> m."person" AND o."state" = 'join'
+            WHERE m."person" = $1 AND m."state" = 'join' ORDER BY t."heard" DESC LIMIT 200"#,
+    )
+    .bind(caller.id.clone())
+    .rows()?;
+    Ok(found.into_iter().map(|(person,)| person).collect())
+}

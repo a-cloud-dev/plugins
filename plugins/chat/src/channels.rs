@@ -14,7 +14,6 @@ pub struct ListedChannel {
     pub room: String,
     pub name: String,
     pub topic: String,
-    pub wished: bool,
     pub team: Option<Id>,
 }
 
@@ -204,16 +203,9 @@ pub fn listed(caller: &Caller, joined: &[String], text: &str) -> Result<Vec<List
             && (channel.name.to_lowercase().contains(&text)
                 || channel.topic.to_lowercase().contains(&text))
     });
-    let asked: Vec<String> = Wish::query()
-        .filter(Wish::PERSON.eq(caller.id.as_str()))
-        .all()?
-        .into_iter()
-        .map(|wish| wish.room)
-        .collect();
     Ok(found
         .into_iter()
         .map(|channel| ListedChannel {
-            wished: asked.contains(&channel.room),
             room: channel.room,
             name: channel.name,
             topic: channel.topic,
@@ -222,7 +214,10 @@ pub fn listed(caller: &Caller, joined: &[String], text: &str) -> Result<Vec<List
         .collect())
 }
 
-pub fn wish(caller: &Caller, room: &str) -> Result<()> {
+pub fn join(caller: &Caller, room: &str) -> Result<()> {
+    if chat::is_known(caller, room)? {
+        return chat::join(caller, room);
+    }
     let open = Channel::query()
         .filter(Channel::ROOM.eq(room))
         .filter(Channel::LISTED.eq(true))
@@ -231,16 +226,7 @@ pub fn wish(caller: &Caller, room: &str) -> Result<()> {
     if let Some(team) = open.team {
         teams::mate(caller, team)?;
     }
-    acloud::db::statement(
-        r#"INSERT INTO "wish" ("room", "person", "name", "created_at") VALUES ($1, $2, $3, $4)
-            ON CONFLICT ("room", "person") DO NOTHING"#,
-    )
-    .bind(room.to_owned())
-    .bind(caller.id.clone())
-    .bind(caller.name.clone())
-    .bind(Timestamp::now())
-    .execute()?;
-    live::room_changed(room)
+    chat::walk_in(caller, room)
 }
 
 pub fn answer_wish(caller: &Caller, room: &str, person: &str, welcome: bool) -> Result<()> {

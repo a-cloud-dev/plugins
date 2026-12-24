@@ -105,7 +105,7 @@ pub mod kept {
     #[post("/c/{room}/join")]
     fn join(room: String) -> Result<Answer> {
         let caller = caller()?;
-        chat::join(&caller, &room)?;
+        channels::join(&caller, &room)?;
         live::inbox_changed(&caller.id)?;
         live::room_changed(&room)?;
         Ok(done())
@@ -119,12 +119,6 @@ pub mod kept {
         alarm::heard(&caller.id, std::slice::from_ref(&room))?;
         live::inbox_changed(&caller.id)?;
         live::room_changed(&room)?;
-        Ok(done())
-    }
-
-    #[post("/c/{room}/wish")]
-    fn wish(room: String) -> Result<Answer> {
-        channels::wish(&caller()?, &room)?;
         Ok(done())
     }
 

@@ -1,6 +1,6 @@
 # Score card of the chat
 
-Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-24, SDK ee75d9e, a.cloud 73fdd82f.
+Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-24, SDK 871c1bf, a.cloud 873c51e5. Rooms and messages are in tables of our own.
 
 **How to read it.** Weight 3 is used daily, 2 weekly, 1 rarely. The state compares with Teams: **better**, **equal**, **worse**, **missing**. The proof is a test in `tests/suite/` (real PostgreSQL, with the stand-in of the SDK for the rooms of the server), a test in `page/`, or **run**: a scripted browser with two people signed in to a real a.cloud. `CR n` is an entry in `CORE-REQUESTS.md`. Some help pages were read only as an excerpt of a search: mentions, saving, tabs, joining by code, meeting now, waiting room, meeting chat.
 
@@ -14,7 +14,7 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | List column of 320 px, content beside it, one column at a time on a phone | done |
 | **One navigation instead of two (owner, 2026-12-23)** | done: a strip of icons, 68 px, on a phone the five areas at the bottom. On a tablet held upright the strip stands too (run at 800 px) |
 | Chat list: picture, name, last line, time, unread bold with a dot, Pinned and Recent, filters Unread, Meetings, Muted | done |
-| Presence dot in the chat list | not done: the list does not say who the other person is, CR 10. The dot stands in the head and in the list of people |
+| Presence dot in the chat list | done, `the_list_shows_how_the_other_one_is_and_who_is_in_a_group`; a change by hand is seen by the other after 0.3 s (run). A call that begins changes the dot with the next news only |
 | One head line instead of two, filters behind one button, no empty strip below (owner, 2026-12-23) | done |
 | No numbers in brackets | done, the count stands at the icon |
 | Content touches the edges, no white strip, follows the window | done |
@@ -31,7 +31,8 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | Somebody is calling: a card at the top right that moves nothing | done on every page with the card of the kit. In the calendar its lower half is covered by the head of the days, so "Accept" cannot be pressed there: CR 23 |
 | A call goes on while one looks elsewhere | done: a small window with name and time stays at the lower edge in the chat and in other apps, leads back and ends the call (run: from the call to Teams, then to Files). Without picture and sound, CR 15 |
 | Whoever writes has read: the line "New" goes, a chat with my message at the end is not unread | done, `a_chat_i_have_answered_is_not_unread`, `page/shared.test.ts` |
-| Head of a group: up to three pictures of its members | done; the list still shows the sign, it does not say who the members are, CR 10 |
+| A group shows up to three pictures of its members, in the list and in its head | done, same test |
+| On a phone an open conversation has one bar | done: way back, name, presence, search and menu stand in the bar of a.cloud, below it only the tabs with the call buttons; the bottom bar gives its room to the messages. Replies open the same way and the arrow leads back to the channel (run at 375 px) |
 | Joining is not told in a chat of two, and once per person elsewhere | done, `page/shared.test.ts` |
 | Drafts in the list, saved messages in the menu of the person | done |
 
@@ -45,7 +46,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | --- | --- | --- | --- | --- |
 | 3 | Write, Enter sends, Shift+Enter breaks, others see it at once | equal | run, `what_is_said_is_shown_once_to_everybody_in_the_room` | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Open a chat and type at once | equal | run: opening, changing the chat and opening a thread. On a phone the keyboard stays away until one touches the field | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
-| 3 | Edit, delete | equal | run, `only_the_author_edits_and_an_admin_may_delete`. After deleting, "Deleting this message …" with Undo stands in place for five seconds (run). It goes at once when one opens another chat, view or area or sends the next message (run for Meetings, Calls, Teams, Files, another chat and sending). Gap: only a closed or reloaded tab still keeps the message (run), CR 7 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 3 | Edit, delete | equal | run, `only_the_author_edits_and_an_admin_may_delete`. After deleting, "Deleting this message …" with Undo stands in place for five seconds (run). It goes at once when one opens another chat, view or area or sends the next message (run for Meetings, Calls, Teams, Files, another chat and sending). Gap: only a tab closed within the five seconds keeps the message (run) | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | React | equal | run, `a_reaction_is_given_and_taken_back` | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Answer with the message quoted | equal | run | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Mention a person or everybody | equal | run, `a_mention_counts_and_is_listed_under_activity` | [page](https://support.microsoft.com/en-us/teams/notifications-settings/use-mentions-to-get-someone-s-attention-in-microsoft-teams) |
@@ -55,7 +56,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 3 | Seen marks | equal | seen in a picture. All names, not only the first 20 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 2 | Group chat with a name | equal | `people_are_invited_removed_and_written_to` | [page](https://support.microsoft.com/en-us/teams/chat/chat-with-others-in-microsoft-teams) |
 | 2 | Save a message and find it again | better | `a_message_is_kept_for_later_and_ticked_off`; also with a reminder at a time, `a_reminder_rings_once_and_only_for_its_owner` | [page](https://support.microsoft.com/en-us/teams/chat/save-a-chat-or-channel-message-in-microsoft-teams) |
-| 2 | Send later | missing | CR 7 | [page](https://support.microsoft.com/en-us/office/schedule-chat-messages-in-microsoft-teams-2fc5ea77-7bb4-4511-8f59-e62bac1c0f6a) |
+| 2 | Send later | missing | acts for a person who is away: needs a safety design that the owner sees first | [page](https://support.microsoft.com/en-us/office/schedule-chat-messages-in-microsoft-teams-2fc5ea77-7bb4-4511-8f59-e62bac1c0f6a) |
 | 2 | Mark as important or urgent | equal | `an_important_message_is_marked_for_everybody_until_it_is_deleted`. In chats an urgent one notifies again every two minutes, at most ten times, until it is read, `an_urgent_message_rings_again_until_it_is_read`, seen on the running server. Not in channels, not for muted chats | [page](https://support.microsoft.com/en-us/teams/chat/mark-a-message-as-important-in-microsoft-teams) |
 | 2 | Add pages as tabs | equal | `pins_and_bookmarks_belong_to_the_room`. Opens outside, not inside | [page](https://support.microsoft.com/en-us/teams/chat-channels/use-a-tab-in-a-channel-or-chat-in-microsoft-teams) |
 | 1 | Parts edited by everybody in a message | missing | not planned | [page](https://support.microsoft.com/en-us/teams/apps-service/send-a-loop-component-in-microsoft-teams-chats) |
@@ -68,9 +69,9 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 3 | Teams with channels, General first | equal | `only_owners_change_a_team_and_who_is_removed_loses_its_channels` | [page](https://support.microsoft.com/en-us/teams/teams-channels/explore-the-new-chat-and-channels-experience-in-microsoft-teams) |
 | 3 | Posts with subject, answers folded | equal | run, `a_notice_opens_its_place_beside_the_list_and_a_post_names_who_answered` | [page](https://support.microsoft.com/en-gb/office/send-or-reply-to-a-channel-message-in-microsoft-teams-5c8131ce-eaad-4798-bc73-e33f4652a9c4) |
 | 2 | Choose between posts and a running conversation | equal | under Details, same test as above | [page](https://support.microsoft.com/en-us/teams/teams-channels/choose-your-channel-layout-in-microsoft-teams) |
-| 2 | Private channels | equal | `a_hidden_channel_cannot_be_wished_for` | [page](https://learn.microsoft.com/en-us/microsoftteams/teams-channels-overview) |
+| 2 | Private channels | equal | `a_hidden_channel_cannot_be_joined` | [page](https://learn.microsoft.com/en-us/microsoftteams/teams-channels-overview) |
 | 1 | Channels shared with other organisations | missing | not planned | [page](https://learn.microsoft.com/en-us/microsoftteams/teams-channels-overview) |
-| 2 | Join by link or code | worse | only meetings have a code; a channel needs a yes from inside: CR 8 | [page](https://support.microsoft.com/en-us/teams/teams-channels/use-a-link-or-code-to-join-a-team-in-microsoft-teams) |
+| 2 | Join by link or code | equal | an open channel is entered with one click and read from its beginning, `a_listed_channel_is_found_and_entered_at_once_with_its_past`; who was removed does not get in again by themself, `who_was_shown_out_does_not_walk_in_again_and_who_left_does`. A team itself has no code | [page](https://support.microsoft.com/en-us/teams/teams-channels/use-a-link-or-code-to-join-a-team-in-microsoft-teams) |
 | 2 | Notifications per channel | equal | `commands_do_what_they_say` | [page](https://support.microsoft.com/en-us/teams/teams-channels/manage-channel-notifications-in-microsoft-teams) |
 
 ### Activity
@@ -99,7 +100,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 
 ### Safety
 
-Strangers, removed people and encrypted rooms: `a_stranger_reaches_nothing_of_a_room`, `who_was_removed_loses_every_way_in`, `a_hidden_channel_cannot_be_wished_for`, `an_encrypted_room_is_shown_but_not_written`, `a_person_who_is_gone_leaves_nothing_behind`.
+Strangers, removed people and encrypted rooms: `a_stranger_reaches_nothing_of_a_room`, `who_was_removed_loses_every_way_in`, `a_hidden_channel_cannot_be_joined`, `an_encrypted_room_is_shown_but_not_written`, `a_person_who_is_gone_leaves_nothing_behind`.
 
 ## 3. Clicks
 
@@ -116,33 +117,30 @@ Ours are counted in the app. Those of Teams follow its help and were not measure
 
 ## 4. Speed
 
-Measured on 2026-12-23 on the pair before the correction release (SDK d71ddcb, server 9628b4f1), with a release server on 4 cores, server and browser on the same machine, one chat of three people with 10,000 messages. The messages were written into the test database directly, the pages were asked for one after the other, 20 times each in three runs; the table gives the medians of the runs and the slowest answer of all. Not measured: a slow line.
-
-| What | Median | Slowest | Before the new pair |
-| --- | --- | --- | --- |
-| Open the chat with 10,000 messages, answer of the server | 69 to 82 ms | 139 ms | 63 ms |
-| Jump to message 500 | 60 to 72 ms | 122 ms | 51 ms |
-| Search one word | 74 to 77 ms | 179 ms | 55 ms |
-| Search `from:` and a word | 81 to 98 ms | 114 ms | 72 ms |
-| Activity, Teams, Meetings, Calls | 39 to 72 ms | 94 ms | 34 to 52 ms |
-| Chat opened in a new tab until the messages stand there (6 times) | 547 ms | 562 ms | 508 ms |
-| Own message on the own screen (20 times) | 9 ms | 14 ms | 24 ms, measured more coarsely |
-| Message on the screen of the other person (20 times) | 337 ms | 362 ms | 306 ms, measured more coarsely |
-
-One person with 465 chats and channels, and many pages at once (same server, SDK 8e4924b):
+Measured on 2026-12-24 with SDK 871c1bf and a.cloud 873c51e5, on tables of our own, with a release server on 4 cores, server and browser on the same machine. The big channel has 100,000 messages, written into the test database directly. 20 requests one after the other.
 
 | What | Median | Slowest |
 | --- | --- | --- |
-| Open the big chat, answer of the server (30 times) | 122 to 133 ms | 190 ms |
-| Chat opened in a new tab until the messages stand there (5 times) | 558 ms | 585 ms |
-| A key until its letter is drawn, 463 rows in the list (32 keys) | 22 ms | 33 ms |
-| Finding a channel in the list | 30 ms | once |
-| 10 pages asked for at once, 7 seconds long | 300 ms, 34 pages a second | 631 ms |
-| 30 pages asked for at once, 7 seconds long | 883 ms, 36 pages a second | 1292 ms |
+| Open the channel with 100,000 messages, answer of the server | 69 ms | 76 ms |
+| Go back to message 500 | 65 ms | 74 ms |
+| Search one word | 120 ms | 154 ms |
+| Search `from:` and a word | 104 ms | 141 ms |
+| Activity, Teams, Calls | 36 to 58 ms | 66 ms |
+| Sending, answer of the server | 47 to 60 ms | |
+| Message on the screen of the other person | 360 ms | |
 
-No request was refused. A person sees the newest 500 chats and channels; the list says so when there are more.
+200 of the 360 ms are the time the server gathers changes before it tells open pages, CR 32.
 
-The server answers up to about 25 ms later (medians) than before the pair. Chat and server both changed in between, so the cause is not known. Of the 337 ms to the other person, 200 ms are the time the server gathers changes before it tells open pages.
+One person with 465 chats of up to eight people, and many pages at once:
+
+| What | Median | Slowest |
+| --- | --- | --- |
+| Open a chat, answer of the server (20 times) | 139 ms | 154 ms |
+| Chat opened in a new tab until the messages stand there (5 times) | 551 ms | 867 ms, the first |
+| 10 pages asked for at once, 7 seconds long | 396 ms, 25 pages a second | 551 ms |
+| 30 pages asked for at once, 7 seconds long | 1276 ms, 26 pages a second | 1427 ms |
+
+No request was refused. Many pages at once are slower than on 23 December (34 to 36 a second then): chats and channels come from our tables now, with the faces and the presence of everybody in them. A person sees the newest 500 chats and channels; the list says so when there are more. Letters in the list are drawn after 22 ms (463 rows, measured on 23 December).
 
 ## 5. Better than Teams
 
@@ -201,4 +199,4 @@ Calling a meeting off asks first now, and it is offered on its card in the week 
 
 A chat can be moved to a new section from its own menu (run); before, a new section was only found behind the own picture. The dialogs for a new team, a new section and calling off were run with the keyboard alone: they open in their first field (calling off on "Keep it"), Escape closes them and the keyboard is back where it was.
 
-Most costly first: picture and sound (wait for the service, CR 15), sending later (CR 7), the calling card in the calendar (CR 23), files over 20 MB (CR 24).
+Most costly first: picture and sound (wait for the service, CR 15), sending later (a safety design first), the calling card in the calendar (CR 23), files over 20 MB (CR 24).

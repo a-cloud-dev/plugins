@@ -3,7 +3,7 @@ import { plainOf } from './plain.ts'
 import { isChannel, sections } from './rooms.ts'
 import { statusText } from './status.ts'
 
-export type RailRow = { id: string; muted: boolean; name: string; kind: string; words: string; at: string | null; unread: number; loud: boolean; starred: boolean; draft: boolean; locked: boolean; invited: boolean; shelf: number | null; level: string }
+export type RailRow = { id: string; muted: boolean; name: string; kind: string; words: string; at: string | null; unread: number; loud: boolean; starred: boolean; draft: boolean; locked: boolean; invited: boolean; mates?: string[]; presence?: string; shelf: number | null; level: string }
 export type RailGroup = { id: string; title: string; team: number | null; owner: boolean; rows: RailRow[] }
 export type Own = { name: string; presence: string; words: string; due: number }
 export type Rail = { area: 'chat' | 'teams'; groups: RailGroup[]; shelves: { id: number; name: string }[]; more: boolean; own: Own }
@@ -19,7 +19,7 @@ const saidIn = (room: RoomLine, me: string, you: string): string => {
 
 const rowOf = (room: RoomLine, me: string, you: string): RailRow => ({
   id: room.id,
-  name: room.name.slice(0, 100),
+  name: room.name.slice(0, 90),
   kind: room.kind,
   words: isChannel(room) ? '' : saidIn(room, me, you),
   at: room.at,
@@ -30,6 +30,8 @@ const rowOf = (room: RoomLine, me: string, you: string): RailRow => ({
   draft: room.draft,
   locked: room.encrypted || (isChannel(room) && !room.listed),
   invited: room.invited,
+  ...(room.kind === 'group' && { mates: room.mates.map((mate) => mate.name.slice(0, 60)) }),
+  ...(room.kind === 'direct' && { presence: room.mates[0]?.presence }),
   shelf: room.shelf,
   level: room.unread > 0 ? room.level : '',
 })

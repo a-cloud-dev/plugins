@@ -3,7 +3,7 @@ import { shortOf } from '../../page/shared/clock.ts'
 import { pathOf } from '../../page/shared/rooms.ts'
 import type { RailGroup, RailRow } from '../../page/shared/rail.ts'
 import { useLink, useRun } from './context.ts'
-import { RoomFace, TeamSign } from './Face.tsx'
+import { Heap, RoomFace, TeamSign } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { ListHead } from './ListHead.tsx'
 import { Choices, type Choice } from './Popup.tsx'
@@ -48,6 +48,7 @@ function Row({ row, current, onOpen }: { row: RailRow; current: boolean; onOpen:
   const isNew = row.unread > 0 || row.invited
   const name = row.name.trim() || t('room.nameless')
   const isChannel = row.kind === 'channel'
+  const state = row.presence === undefined ? '' : t(`presence.${row.presence}`)
   const hold = useHold(() => setOpen(true))
   const onContextMenu = (event: MouseEvent) => {
     event.preventDefault()
@@ -56,8 +57,8 @@ function Row({ row, current, onOpen }: { row: RailRow; current: boolean; onOpen:
   return (
     <li ref={place} className={`${isNew ? 'new' : ''}${isChannel ? ' flat' : ''}`} onContextMenu={onContextMenu}>
       <button type="button" className="conv" {...hold} aria-current={current ? 'page' : undefined} onClick={() => onOpen(row.id)}>
-        {isChannel ? null : <RoomFace name={name} kind={row.kind} />}
-        <span className="named">{name}{isChannel && row.locked ? <Icon name="lock" /> : null}</span>
+        {isChannel ? null : row.mates && row.mates.length > 1 ? <Heap names={row.mates} /> : <RoomFace name={name} kind={row.kind} presence={row.presence} />}
+        <span className="named">{name}{state === '' ? null : <span className="spoken">{`, ${state}`}</span>}{isChannel && row.locked ? <Icon name="lock" /> : null}</span>
         {row.at && !isChannel ? <time dateTime={row.at}>{shortOf(row.at, locale)}</time> : null}
         {isChannel ? null : <span className="last">{row.invited ? t('nav.invited') : row.draft ? `${t('rail.draft')} ` : ''}{row.invited ? '' : row.words || (row.at === null ? t('feed.empty') : '')}</span>}
         {row.level === '' ? null : <span className="weight" role="img" aria-label={t(`level.${row.level}`)}><Icon name="important" /></span>}

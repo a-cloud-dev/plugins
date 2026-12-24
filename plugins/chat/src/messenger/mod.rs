@@ -17,8 +17,10 @@ pub use entries::{answered_by, blobs, events, files, find, read};
 pub use log::new_id;
 pub use make::create;
 pub use members::{
-    change_membership, forget, join, leave, mark_read, set_notify, set_role, set_room, set_typing,
+    change_membership, forget, is_known, join, leave, mark_read, set_notify, set_role, set_room,
+    set_typing, walk_in,
 };
+pub use names::{others, partners};
 pub use rooms::{open, rooms, summaries};
 pub use tally::hold;
 pub use types::{

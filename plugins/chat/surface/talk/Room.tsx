@@ -89,7 +89,7 @@ export function Room() {
   const isAnswering = waiting.some((one) => one.failed === '')
   const isOver = data.thread !== null && data.files === null
   return (
-    <div className={`room${isOver ? ' split' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
+    <div className={`room${isOver ? ' split' : ''}${barred && isOver ? ' alone' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
       {barred && isOver ? null : <Head />}
       {data.files === null ? <section className="pane main" aria-label={data.title}>
         <Feed messages={data.messages} start={{ at: data.at, fresh: reading.line }} fresh={isAnswering ? null : reading.line} pending={waiting} around={main} hasOlder={data.older !== null} hasNewer={data.newer !== null} label={data.title} />
