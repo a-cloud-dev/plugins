@@ -6,11 +6,26 @@ Your app becomes the only owner of calendars: its own tables, its own sync for p
 
 | You (`app/calendar`) | Lead (`lead/calendar-storage`) |
 | --- | --- |
-| Put every access to events and calendars of the core into **one** module, `src/shelf/`, behind plain functions (read a range, one event, write, delete, move, share, answer, free times). Pages, search, export and jobs call only this module. | Tables for calendars, events, shares and changes, and the functions of that module on top of them. |
+| Put every access to events and calendars of the core into **one** module behind plain functions. You have it already: `src/provider/`. Keep everything there, and look whether something of `acloud::collections` still shows through its types. | Tables for calendars, events, shares and changes, and the functions of that module on top of them. |
 | Tests for that module that say what it does for a person, not how the core does it, so that they stay when the inside is exchanged. | CalDAV: answers the paths below with `#[acloud::serve]`. |
 | Invitations by mail, answers, reminders and shared calendars through the general parts (mail, notices, jobs, people), listed with what is missing in `CORE-REQUESTS.md`. | Moving the invented test data, speed, removing the core code. |
 
-Start with the first line now, it needs nothing new. Write no CalDAV and no tables. Tell in `STATUS.md` when the module stands and which functions it has; the lead then exchanges the inside.
+Start now, it needs nothing new. Write no CalDAV and no tables. Tell in `STATUS.md` when the module stands and which functions it has; the lead then exchanges the inside.
+
+## What the app offers to other apps
+
+Meetings of Chat stand in the calendar. No bridge in a.cloud for that: **the calendar app offers functions, other apps call them** (SDK guide, README, "Calling another plugin"), as plain fields without iCalendar text, always for the person who asks. Chat asked for these first (its request 29); make them general, so that Mail, Projects and Contacts can use the same:
+
+| Function | Given | Answer |
+| --- | --- | --- |
+| `between` | from, to | uid, title, place, guests, start, end, whole day; series as single dates; own and shared calendars |
+| `plan` | key of the asking app, title, text, place, time zone, start and end in local time, repeat, guests | nothing; the same key again changes the event instead of doubling it |
+| `cancel` | key | whether there was one; the guests are told |
+
+- Two apps never see or change each other's keys: the key belongs to the app that calls.
+- An event tells when dates of a person change, so that others draw anew.
+- The app that calls declares the calendar as **optional**. Without it, it hides the dates and goes on.
+- Calendar builds and tests this now, on the storage of today. Chat changes `src/datebook.rs` once Calendar says in `STATUS.md` that it stands; until then `acloud::collections` stays.
 
 ## What the app answers in the end
 
