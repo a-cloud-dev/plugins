@@ -7,7 +7,7 @@ import { useBar, type Finder } from './bar.ts'
 import { named } from './format.ts'
 import { hasPersonal, reaches, type FrameData } from './types.ts'
 
-type Place = 'overview' | 'mine' | 'spaces' | 'tasks' | 'search' | 'pages' | 'blog' | 'trash' | 'settings' | 'page'
+type Place = 'overview' | 'mine' | 'spaces' | 'tasks' | 'search' | 'pages' | 'blog' | 'files' | 'trash' | 'settings' | 'page'
 type Opened = 'page' | 'space' | null
 type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; readable?: boolean; titled?: boolean; unsaved?: boolean; typed?: Typed; finder?: Finder; children?: Parameters<typeof Page>[0]['children'] }
 
@@ -24,6 +24,7 @@ function SpaceNav({ frame, at, act, typed, onAdd, onRelocate }: Nav) {
       <NavSection title={named(space.emoji, space.name)}>
         <NavItem label={t('nav.all')} icon="list" to={`${base}/pages`} active={at === 'pages'} />
         <NavItem label={t('blog')} icon="inbox" to={`${base}/blog`} active={at === 'blog' || frame.post} />
+        <NavItem label={t('files')} icon="paperclip" to={`${base}/files`} active={at === 'files'} />
         {reaches(space.role, 'edit') ? <NavItem label={t('space.trash')} icon="trash" to={`${base}/trash`} active={at === 'trash'} /> : null}
         {reaches(space.role, 'admin') ? <NavItem label={t('space.settings')} icon="settings" to={`${base}/settings`} active={at === 'settings'} /> : null}
       </NavSection>

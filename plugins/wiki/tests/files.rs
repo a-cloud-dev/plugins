@@ -205,3 +205,54 @@ fn a_file_deleted_for_good_takes_its_versions_along() {
     assert!(!is_kept(&mut wiki, &first) && !is_kept(&mut wiki, &second));
     assert_eq!(wiki.props("/spaces/TEAM/trash")["files"], json!([]));
 }
+
+#[test]
+fn all_files_of_a_space_stand_in_one_list_without_those_on_closed_pages() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "edit"}));
+    let other = wiki.space("crew", json!({}));
+    let plan = wiki.page(space, None, "Plan", "x");
+    let wages = wiki.page(space, None, "Wages", "x");
+    let away = wiki.page(other, None, "Away", "x");
+    put(
+        &mut wiki,
+        plan,
+        "tides.txt",
+        "text/plain",
+        b"high water at noon",
+    );
+    put(&mut wiki, plan, "Berths.txt", "text/plain", b"old");
+    put(&mut wiki, plan, "Berths.txt", "text/plain", b"newer");
+    put(&mut wiki, plan, "pier.png", "image/png", PNG);
+    put(
+        &mut wiki,
+        wages,
+        "wages.txt",
+        "text/plain",
+        b"a secret list",
+    );
+    put(&mut wiki, away, "away.txt", "text/plain", b"x");
+    let only = json!({"view": [{"kind": "user", "id": "1"}], "edit": []});
+    wiki.put(&format!("/pages/{wages}/restrictions"), only);
+    let listed = |wiki: &mut Wiki, query: &str| {
+        let shown = wiki.props(&format!("/spaces/TEAM/files{query}"));
+        let files = shown["files"].as_array().expect("files").clone();
+        let names = files.iter().filter_map(|one| one["file"]["name"].as_str());
+        let names: Vec<String> = names.map(str::to_owned).collect();
+        (names, shown["count"].clone(), shown["size"].clone())
+    };
+    let (names, count, _) = listed(&mut wiki, "");
+    assert_eq!(names, ["wages.txt", "pier.png", "Berths.txt", "tides.txt"]);
+    assert_eq!(count, 4);
+    wiki.ben();
+    let (names, count, size) = listed(&mut wiki, "?sort=name");
+    assert_eq!(names, ["Berths.txt", "pier.png", "tides.txt"]);
+    assert_eq!((count, size), (json!(3), json!(18 + 5 + PNG.len())));
+    let (names, ..) = listed(&mut wiki, "?sort=size&kind=document");
+    assert_eq!(names, ["tides.txt", "Berths.txt"]);
+    assert_eq!(listed(&mut wiki, "?kind=picture").0, ["pier.png"]);
+    assert_eq!(listed(&mut wiki, "?q=BERTH").0, ["Berths.txt"]);
+    assert!(listed(&mut wiki, "?q=wages").0.is_empty());
+    wiki.put(&format!("/pages/{plan}/state"), json!({"state": "trashed"}));
+    assert!(listed(&mut wiki, "").0.is_empty());
+}

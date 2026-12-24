@@ -12,6 +12,7 @@ mod handlers {
     use crate::feed::FeedInput;
     use crate::frame::{self, Frame};
     use crate::grants::{self, GrantInput};
+    use crate::holdings::{self, FilesInput};
     use crate::inputs::*;
     use crate::language::Speaker;
     use crate::mine::MineInput;
@@ -165,6 +166,11 @@ mod handlers {
         let access = Access::load()?;
         grants::set(&access, frame::by_key(&access, &key)?.id, &input)?;
         Ok(done())
+    }
+
+    #[get("/spaces/{key}/files", read_only)]
+    fn space_files(key: String, asked: Query<FilesInput>) -> Result<Answer> {
+        holdings::screen(&Access::load()?, &key, asked.0)
     }
 
     #[get("/spaces/{key}/trash", read_only)]

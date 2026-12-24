@@ -25,6 +25,8 @@ const FAMILIES: Record<string, string[]> = {
   'history.': ['restore', 'restore.sure', 'delete', 'delete.sure'],
   'history.look.': ['gained', 'lost', 'other'],
   'history.what.': ['bold', 'italic', 'underline', 'strike', 'superscript', 'subscript', 'link', 'image', 'heading', 'list', 'box'],
+  'files.kind.': ['document', 'picture', 'media'],
+  'files.sort.': ['size', 'name'],
   'follow.': ['on', 'off'],
   'feed.': ['news', 'following', 'popular'],
   'feed.empty.': ['news', 'following', 'popular'],
