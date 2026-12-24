@@ -20,7 +20,7 @@ test('without a folder the first new file asks for one', async () => {
   const page = await openPage({ view: 'Start', data: { kind: 'sheet', recent: [], folder: null } })
 
   await page.fire(page.find('Surface'), 'message', { type: 'new', data: 'sheet' })
-  await page.fire(page.all('FilePicker').find((picker) => picker.props.open === true) ?? page.find('FilePicker'), 'choose', { id: 12 })
+  await page.fire(page.all('FilePicker').find((picker) => picker.props.open === true) ?? page.find('FilePicker'), 'choose', { id: 12, write: true })
 
   expect(page.visits).toEqual([{ method: 'post', path: '/new', data: { kind: 'sheet', template: null, name: null, folder: '12', language: 'en' } }])
   page.close()
@@ -42,5 +42,18 @@ test('a template gives the new file its name', async () => {
   await page.fire(page.find('Surface'), 'message', { type: 'new', data: 'sheet:budget' })
 
   expect(page.visits).toEqual([{ method: 'post', path: '/new', data: { kind: 'sheet', template: 'budget', name: 'Budget', folder: '9', language: 'en' } }])
+  page.close()
+})
+
+test('a folder Office may only read is not taken, and the question stays', async () => {
+  const page = await openPage({ view: 'Start', data: { kind: 'sheet', recent: [], folder: null } })
+  const asked = () => page.all('FilePicker').find((picker) => picker.props.open === true)
+
+  await page.fire(page.find('Surface'), 'message', { type: 'new', data: 'sheet' })
+  await page.fire(asked() ?? page.find('FilePicker'), 'choose', { id: 12, write: false })
+
+  expect(page.visits).toEqual([])
+  expect(page.find('Toast').props.message).toContain('only read')
+  expect(asked()?.props.write).toBe('needed')
   page.close()
 })

@@ -1,6 +1,7 @@
 import { Button, FilePicker, List, ListItem, NavAction, Page, Row, Section, Surface, Text, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { post, remove, type Recent, type Start as Props } from '../generated.ts'
 import type { en } from '../texts/en.ts'
+import { FolderPicker } from '../shared/FolderPicker.tsx'
 import { Nav } from '../shared/Nav.tsx'
 import { FACTS, KINDS, kindOf, TEMPLATES, type Kind } from '../shared/kinds.ts'
 
@@ -76,6 +77,10 @@ export function Start({ kind = null, recent = [], folder = null }: Partial<Props
     setAsking(null)
     void visit('post', post('/new'), { ...wish, folder: target, language: t('language') })
   }
+  const place = (target: string) => {
+    if (asking?.what === 'target') return create(asking.wish, target)
+    void visit('post', post('/place'), { folder: target }).then(() => setAsking(null))
+  }
   return (
     <Page title={at ? t(FACTS[at].plural) : t('all')} search={{ placeholder: t('search'), value: words }} onSearch={setWords} onSearchChange={setWords}>
       <NavAction label={t(at ?? 'document')} icon="plus" onPress={() => create({ kind: at ?? 'document', template: null, name: null })} />
@@ -100,8 +105,8 @@ export function Start({ kind = null, recent = [], folder = null }: Partial<Props
         )}
       </Section>
       <Files recent={recent} words={words} />
-      <FilePicker label={t('open')} kind="file" write open={asking?.what === 'file'} onClose={() => setAsking(null)} onChoose={({ id }) => void visit('post', post('/open'), { file: String(id) })} />
-      <FilePicker label={t('folder')} kind="folder" write open={asking?.what === 'target' || asking?.what === 'folder'} onClose={() => setAsking(null)} onChoose={({ id }) => (asking?.what === 'target' ? create(asking.wish, String(id)) : void visit('post', post('/place'), { folder: String(id) }).then(() => setAsking(null)))} />
+      <FilePicker label={t('open')} kind="file" write="needed" open={asking?.what === 'file'} onClose={() => setAsking(null)} onChoose={({ id }) => void visit('post', post('/open'), { file: String(id) })} />
+      <FolderPicker open={asking?.what === 'target' || asking?.what === 'folder'} onClose={() => setAsking(null)} onChoose={place} />
     </Page>
   )
 }

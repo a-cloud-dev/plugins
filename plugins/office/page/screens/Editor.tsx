@@ -1,6 +1,7 @@
-import { FilePicker, Page, Surface, Toast, useCall, useEffect, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { Page, Surface, Toast, useCall, useEffect, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, type Editor as Props } from '../generated.ts'
 import { Bar, NO_COMMANDS, UNTOLD, type Commands, type Told } from '../shared/Bar.tsx'
+import { FolderPicker } from '../shared/FolderPicker.tsx'
 import { kindOf } from '../shared/kinds.ts'
 import { useKept } from '../shared/news.ts'
 
@@ -71,15 +72,12 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
         onBack={() => (told.state ? surface.send('home') : home())}
       />
       <Surface key={`${file}:${turn}`} name="editor" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ file, name: title, kind, version, size, writable, person, options }} files={{ content: 'content' }} onMessage={hear} />
-      <FilePicker
-        label={t('folder')}
-        kind="folder"
-        write
+      <FolderPicker
         open={keeping !== null}
         onClose={() => setKeeping(null)}
-        onChoose={({ id }) => {
+        onChoose={(folder) => {
           setKeeping(null)
-          if (keeping) void keep(keeping, String(id))
+          if (keeping) void keep(keeping, folder)
         }}
       />
       {kept ? <Toast key={kept} message={kept} /> : null}

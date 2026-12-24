@@ -3,6 +3,7 @@ import type { Json } from '@a-cloud/ui/protocol'
 
 export type Other = { id: string; name: string; at: Json }
 type Told = { me: string; w: number; ready: boolean; at: Json }
+type Seat = { person: string; name: string; told: Told }
 
 const EVERY_MS = 250
 
@@ -21,7 +22,7 @@ function read(state: string | null): Told | null {
 export class Roster {
   ready = false
   write = false
-  private there: { name: string; told: Told }[] = []
+  private there: Seat[] = []
   private at: Json = null
   private last = ''
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -33,9 +34,9 @@ export class Roster {
   ) {}
 
   take(members: readonly LiveMember[]): void {
-    this.there = members.flatMap(({ name, state }) => {
+    this.there = members.flatMap(({ person, name, state }) => {
       const told = read(state)
-      return told ? [{ name, told }] : []
+      return told ? [{ person, name, told }] : []
     })
   }
 
@@ -56,7 +57,13 @@ export class Roster {
   }
 
   others(): Other[] {
-    return this.there.filter(({ told }) => told.me !== this.me).map(({ name, told }) => ({ id: told.me, name, at: told.at }))
+    const mine = this.there.find(({ told }) => told.me === this.me)?.person
+    const nearest = new Map<string, Seat>()
+    for (const seat of this.there) {
+      const known = nearest.get(seat.person)
+      if (seat.person !== mine && (!known || seat.told.w >= known.told.w)) nearest.set(seat.person, seat)
+    }
+    return [...nearest.values()].map(({ person, name, told }) => ({ id: person, name, at: told.at }))
   }
 
   stand(at: Json): void {

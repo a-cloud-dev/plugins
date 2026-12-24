@@ -11,7 +11,7 @@ The element `Ribbon` of SDK 0.76.0 was compared with our own, `surface/ui/Ribbon
 
 ## What is missing, and what we wish for
 
-Here with SDK 0.87.0 and in use: the page for one surface, the keyboard at the start, opening from Files, new files, the live channel of a file, `FileBar`, `Page search`, `open`, the icons of the three types, `Page unsaved`.
+Here with SDK 0.91.0 and in use: the page for one surface, the keyboard at the start, opening from Files, new files, the live channel of a file, `FileBar`, `Page search`, `open`, the icons of the three types, `Page unsaved`, a closed window that leaves its room at once.
 
 | | What | Why | Wished interface |
 | --- | --- | --- | --- |
@@ -25,7 +25,6 @@ Here with SDK 0.87.0 and in use: the page for one surface, the keyboard at the s
 | 14 | Opening the search from a surface | Word opens it with `Alt+Q`; the keys of a surface end in the surface, `Ctrl+K` is Insert link there. A small window of our own answers `Alt+Q` until then | `surface.search()`, or `keys` of `search` in `FileBar` |
 | 15 | More than 300 commands, and words they are also found by | The spreadsheet has 802 entries, so long lists such as the functions are left out of the bar; ours also finds a command by its name in the other language | `commands` up to 1,000 with an optional `also` that is searched, not shown |
 | 16 | Undo in one tap on a phone | At 375 px undo and redo go into the menu of the bar: two taps for the most used button of an editor | one action of `start` marked to stay |
-| 17 | Leaving a live room when the window is closed | Closing a tab or loading another page leaves the member in the room for 34 s (measured); the others still see that face, and if that window was the one that saves, the file waits so long | the shell sends `leave` on `pagehide`, or the server lets a member go with its stream |
 | 18 | A join that failed | `liveRooms.enter` drops a refused `join` without a word, the window then stays alone. We ask again after 5 s without an answer | `surface.live.join` rejects, or the shell tries again |
 | 19 | One's own member in a live room | `onSnapshot` does not say which member of the roster one is; we write a name of our own into the presence | `member` in `LiveSnapshot` |
 

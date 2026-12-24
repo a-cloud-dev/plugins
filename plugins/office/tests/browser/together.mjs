@@ -160,3 +160,15 @@ test('two people work in one presentation, on one slide and in one title', async
   assert.deepEqual([...ada.refused, ...ben.refused, ...late.refused], [])
   await Promise.all([ada, ben, late].map(({ page }) => page.close()))
 })
+
+test('a second window of one person shows no face of its own, and one face to the others', async () => {
+  const [ada, again] = [await opened('letter-de.docx', '.sheet', 'Ada'), await opened('letter-de.docx', '.sheet', 'Ada')]
+  const ben = await opened('letter-de.docx', '.sheet', 'Ben')
+  await Promise.all([faces(ada, 1), faces(again, 1), faces(ben, 1)])
+  await again.page.keyboard.type('Zweitfenster ')
+  await has(ada, 'Zweitfenster', 1)
+  await has(ben, 'Zweitfenster', 1)
+  await ben.page.close()
+  await Promise.all([faces(ada, 0), faces(again, 0)])
+  await Promise.all([ada, again].map(({ page }) => page.close()))
+})
