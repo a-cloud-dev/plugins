@@ -71,7 +71,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 2 | Files of a chat: sort, move | worse | run: sorted by name, person, time and size with a click on the head. Not moved or put into folders | [page](https://support.microsoft.com/en-us/teams/files/move-or-copy-files-in-microsoft-teams) |
 | 1 | Voice and video messages | missing | needs the microphone, CR 15 | [page](https://support.microsoft.com/en-us/teams/chat/record-a-video-or-audio-clip-in-microsoft-teams) |
 | 1 | Translate a message | missing |  | [page](https://support.microsoft.com/en-us/office/translate-a-message-in-microsoft-teams-d8926ce9-d6a6-47df-a416-f1adb62d3194) |
-| 1 | Code with colours for its language | equal | run, light and dark: the language is guessed, or named in the first line of the block; 40 names in four families. No choice from a list, `code is coloured for its language and never loses a letter` | [page](https://support.microsoft.com/en-us/teams/chat/use-code-blocks-in-microsoft-teams) |
+| 1 | Code with colours for its language | equal | run, light and dark: the language is guessed, or named in the first line of the block; 38 names in four families. No choice from a list, `code is coloured for its language and never loses a letter` | [page](https://support.microsoft.com/en-us/teams/chat/use-code-blocks-in-microsoft-teams) |
 
 ### Teams and channels
 
@@ -153,6 +153,8 @@ Measured on 2026-12-24 with SDK 871c1bf and a.cloud 873c51e5, on tables of our o
 | Sending in a channel with 1503 people, answer of the server (8 times) | 124 ms | 147 ms |
 
 These two are of the pair 0.91.0; it was 360 ms before. On the same evening the computer swung by a factor of two for minutes, the same page took 54 and 147 ms in one row; then a message took 355 ms. The best values are those of the table, so nothing became slower, but the rest of the table was not measured anew under calm conditions.
+
+Measured again near midnight, after polls, tags, archived teams and channels that few begin in: the version before them and the new one by turns on this computer, four runs of 40 each. The channel with 100,000 messages took 66 to 110 ms before and 77 to 107 ms now (medians), so nothing one could tell from the swings of the computer.
 
 One person with 465 chats of up to eight people, and many pages at once:
 
