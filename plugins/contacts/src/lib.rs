@@ -7,6 +7,7 @@ pub mod calendar;
 mod change;
 mod contacted;
 mod dates;
+pub mod dav;
 mod deeds;
 mod details;
 mod exchange;

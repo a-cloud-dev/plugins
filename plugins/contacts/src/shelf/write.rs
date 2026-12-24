@@ -6,7 +6,7 @@ use crate::vcard;
 use acloud::prelude::*;
 
 const MOST_BYTES: usize = 700 * 1024;
-const MOST_SHEETS: i64 = 50_000;
+pub(super) const MOST_SHEETS: i64 = 50_000;
 
 pub struct Version {
     pub shelf: String,
@@ -204,6 +204,7 @@ impl Writing<'_> {
         self.put.push(NewSheet {
             sheet: None,
             book: shelf,
+            uri: None,
             uid,
             etag,
             private,
@@ -222,6 +223,7 @@ impl Writing<'_> {
         self.put.push(NewSheet {
             sheet: Some(kept.sheet.ok_or_else(conflict)?),
             book: shelf,
+            uri: None,
             uid: version.uid.clone(),
             etag,
             private,

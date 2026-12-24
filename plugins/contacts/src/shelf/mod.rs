@@ -5,14 +5,18 @@ use acloud::prelude::*;
 
 mod news;
 mod rights;
+mod round;
 mod rows;
+mod sheets;
 mod turns;
 mod write;
 
 use crate::tables::AddressBook;
 
-pub use news::{News, news};
+pub use news::{News, news, read};
 pub use rights::{Party, Right, grant, leave, revoke, shares};
+pub use round::{Head, Round, changes, holding, named};
+pub use sheets::{Condition, Fault, Kept, LARGEST_CARD, Outcome, Transfer, put, remove, transfer};
 pub use turns::forget_old;
 pub use write::{Changes, Version, Written};
 
@@ -23,6 +27,7 @@ const USUAL_NAME: &str = "Contacts";
 #[derive(Clone)]
 pub struct Shelf {
     pub id: String,
+    pub uri: String,
     pub name: String,
     pub description: String,
     pub colour: String,
@@ -46,13 +51,13 @@ pub struct Entry {
     pub data: String,
 }
 
-type Row = (Id, String, String, String, String, bool, i64);
+type Row = (Id, String, String, String, String, String, bool, i64);
 
 fn found(person: &str) -> Result<Vec<Shelf>> {
     let held = rights::held()?;
     let ids: Vec<Id> = held.keys().copied().collect();
     let rows: Vec<Row> = statement(
-        "SELECT id, owner, name, description, colour, usual, turn FROM address_book
+        "SELECT id, owner, uri, name, description, colour, usual, turn FROM address_book
          WHERE owner = $1 OR id = ANY(cast(cast($2 AS text) AS bigint[]))
          ORDER BY owner <> $1, usual DESC, id",
     )
@@ -62,10 +67,11 @@ fn found(person: &str) -> Result<Vec<Shelf>> {
     let owners: Vec<String> = rows.iter().map(|row| row.1.clone()).collect();
     let names = names(owners)?;
     let shelves = rows.into_iter().map(|row| {
-        let (key, owner, name, description, colour, usual, turn) = row;
+        let (key, owner, uri, name, description, colour, usual, turn) = row;
         let given = held.get(&key).copied().unwrap_or(Right::Unknown);
         Shelf {
             id: key.to_string(),
+            uri,
             name,
             description,
             colour,
@@ -120,20 +126,20 @@ fn make(owner: &str, uri: &str, face: Face, usual: bool) -> Result<Option<Id>> {
 }
 
 pub fn create(face: Face) -> Result<String> {
-    create_at(&Uuid::random().to_string(), face)
+    Ok(create_at(&Uuid::random().to_string(), face)?)
 }
 
-pub fn create_at(uri: &str, face: Face) -> Result<String> {
+pub fn create_at(uri: &str, face: Face) -> Outcome<String> {
     let person = me()?.id;
-    let held: Option<(i64,)> = statement("SELECT count(*) FROM address_book WHERE owner = $1")
-        .bind(person.clone())
-        .one()?;
-    if held.is_some_and(|(count,)| count >= MOST_BOOKS) {
-        return Err(Error::invalid("a person has at most 100 address books"));
+    let held: Option<(i64,)> =
+        statement("SELECT count(*) FROM address_book WHERE owner = $1 AND NOT usual")
+            .bind(person.clone())
+            .one()?;
+    if held.is_some_and(|(count,)| count + 1 >= MOST_BOOKS) {
+        return Err(Fault::Full("a person has at most 100 address books"));
     }
-    let taken = || Error::new(acloud::ErrorKind::Conflict, "this name is taken");
     let made = make(&person, uri, face, false)?;
-    Ok(made.ok_or_else(taken)?.to_string())
+    Ok(made.ok_or(Fault::Exists)?.to_string())
 }
 
 pub fn update(shelf: &Shelf, face: Face) -> Result<()> {

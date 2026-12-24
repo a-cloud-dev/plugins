@@ -15,6 +15,8 @@ name = "suite"
 acloud = { path = "../../../sdk/crates/acloud" }
 base64 = "0.23"
 csv = "1.4"
+percent-encoding = "2.3"
+quick-xml = "0.42"
 serde = { version = "1", features = ["derive"] }
 sha2 = { version = "0.10", default-features = false }
 unicode-normalization = "0.1"

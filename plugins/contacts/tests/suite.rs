@@ -30,3 +30,6 @@ mod tools;
 
 #[cfg(test)]
 mod shelf;
+
+#[cfg(test)]
+mod dav;

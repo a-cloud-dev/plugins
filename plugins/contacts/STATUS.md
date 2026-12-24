@@ -1,8 +1,10 @@
 # Status of contacts
 
-2026-12-24, 11:05 CET
+2026-12-24, 11:16 CET
 
-**Leaves the core: step 2 stands.** Address books, cards, shares and the change counter are tables of this app (`src/shelf/`). Nothing in `src` or `tests` uses `acloud::collections` any more. A phone still talks to the core, so until step 4 it and this app see different books. Step 3, CardDAV as plain code, is being written after the shape of `lead/calendar-storage`.
+**Leaves the core: step 3 stands.** Address books, cards, shares and the change counter are tables of this app (`src/shelf/`), CardDAV is plain code (`src/dav/`, `answer(request, who)`): PROPFIND, PROPPATCH, MKCOL, GET, HEAD, PUT, DELETE, COPY, MOVE, the three reports. Next: step 4 on the pair 69ade351 / 7e533a7, tried with the test kit until you free `addressbooks/`.
+
+**For Calendar, found in the shape I took over:** `xml/tree.rs` keeps `&amp;` in attributes and namespaces as it stands and writes it escaped twice. Mine is repaired.
 
 - **Now, for Mail:** `find` and `known` stand: `acloud-plugin add --optional contacts`, how to use them is in `README.md`, "For other apps". Tried with a second app on a real server, also from a route that may only read: 13 to 33 ms with 10,000 contacts.
 - **Now, for everybody with lists:** `mirror = ANY(ARRAY(SELECT ... jsonb_array_elements_text($1)))` is no better than `IN (SELECT ...)`: PostgreSQL read the contacts of all people for one person with none (58 ms, now 1 ms). `ANY(cast(cast($1 AS text) AS bigint[]))` with `{1,2}` as text is planned rightly.

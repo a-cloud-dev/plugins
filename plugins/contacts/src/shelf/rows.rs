@@ -27,6 +27,7 @@ pub(super) struct Spot {
 pub(super) struct NewSheet {
     pub sheet: Option<Id>,
     pub book: Id,
+    pub uri: Option<String>,
     pub uid: String,
     pub etag: String,
     pub private: bool,
@@ -144,8 +145,9 @@ pub(super) fn put(all: Vec<NewSheet>, now: Timestamp) -> Result<()> {
         let is_free = |uri: &String| !taken.contains(&(one.book, uri.clone()));
         rows.push(Row {
             book: one.book,
-            uri: wanted
-                .filter(is_free)
+            uri: one
+                .uri
+                .or(wanted.filter(is_free))
                 .unwrap_or(format!("{}.vcf", one.etag)),
             uid: one.uid,
             etag: one.etag,
@@ -199,7 +201,7 @@ fn rewrite(changed: Vec<NewSheet>, texts: &mut Vec<(Id, String)>) -> Result<()> 
     for one in changed {
         let Some(sheet) = one.sheet else { continue };
         rows.push(json!({
-            "id": sheet, "etag": one.etag, "private": one.private,
+            "id": sheet, "uid": one.uid, "etag": one.etag, "private": one.private,
             "size": length(&one.data)?, "turn": one.turn,
         }));
         texts.push((sheet, one.data));
@@ -208,7 +210,8 @@ fn rewrite(changed: Vec<NewSheet>, texts: &mut Vec<(Id, String)>) -> Result<()> 
         return Ok(());
     }
     statement(
-        "UPDATE sheet SET etag = r.value ->> 'etag', private = (r.value ->> 'private')::boolean,
+        "UPDATE sheet SET uid = r.value ->> 'uid', etag = r.value ->> 'etag',
+           private = (r.value ->> 'private')::boolean,
            size = (r.value ->> 'size')::int, turn = (r.value ->> 'turn')::bigint,
            changed_at = now()
          FROM jsonb_array_elements($1) AS r WHERE sheet.id = (r.value ->> 'id')::bigint",
