@@ -15,7 +15,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Next and previous conversation | = | walk |
 | 2 | Reading pane beside or below the list (18522) | = every row of the narrow list has the same height, 26 of 26 measured at 1440, 1100, 375 and 320 px | walk, `pictures/beside-1440-light.png` |
 | 2 | Default, unread first, starred first (18522) | = | `inbox::unread_or_starred_mail_comes_first`, `inbox::unread_mail_beyond_the_first_section_is_not_lost`, walk |
-| 1 | Priority inbox (18522) | ⬇ important is unread mail from people one wrote to in the last 100 sent conversations, and from senders marked important; marking counts for the sender of the last message, not for one conversation; it does not learn from opening | `inbox::whoever_was_marked_important…`, `only_who_wrote_last…`, `page: who is important…`, `inbox::important_mail_comes_first_then_starred_then_the_rest`, `pictures/priority-1440-light.png` |
+| 1 | Priority inbox (18522) | ⬇ important is unread mail from people one wrote to in the last 100 sent conversations, from senders marked important, and from senders whose mail is nearly always read (at least three among the last 100 conversations, newsletters and the like left out); marking counts for the sender of the last message, not for one conversation; Gmail also weighs words | `inbox::whose_mail_is_always_read…`, `inbox::whoever_was_marked_important…`, `only_who_wrote_last…`, `page: who is important…`, `inbox::important_mail_comes_first_then_starred_then_the_rest`, `pictures/priority-1440-light.png` |
 | 1 | Several inboxes side by side (18522) | – | |
 | 2 | Categories as tabs, with the number of unread mail (3094499) | = Rules by sender, words and way out; people one wrote to stay in the first tab | `inbox::new_mail_is_sorted_into_tabs`, `inbox::people_i_wrote_to_stay_in_the_first_tab`, `pictures/promotions-1440-light.png` |
 | 2 | Correct a category by moving, for later mail too | = Gmail asks a second time, here the undo takes it back | `inbox::moving_a_message_teaches_its_sender_and_is_undone` |
@@ -114,6 +114,7 @@ One mailbox with 50,021 invented messages, 800 of them promotions, server 5aec21
 | Unread only | 104 | 137 |
 | Conversation | 99 | 104 |
 | Settings, filters | 53 | 55 |
+| Inbox, important first | 94 | 131 |
 | Search with an operator (`from:lena`) | 89 | 95 |
 | Search for a word | 241 | 387 |
 
@@ -189,7 +190,7 @@ Compared with the public help of Gmail, not with a trial in an account.
 4. Only arrows, with names. **Different from the review:** they stand in the line of the subject, not in the line of the commands, because the elements have no arrow.
 5. Phone: back is an arrow (in the line of the subject), archive, delete and unread stay, the rest is in the menu, the search bar goes away while a conversation is open.
 6. Tiles always show the name.
-7. The state of saving stands beside the title. **Waiting:** the paper clip, fields without labels, `Cc` and `Bcc` exactly on the line of the field (core request 12). "Choose files" has a line of its own until then, so nothing stands beside it at another height.
+7. The state of saving stands beside the title. **Waiting:** the paper clip, fields without labels, `Cc` and `Bcc` exactly on the line of the field (core request 12). "Choose files" stands in the line of "Send" since the review of 2026-12-24, 4 px lower than its neighbours, because `FileField` brings its own margin.
 8. The answer stands below its message, its receivers in one line, and "Send" ends at 879 px in a window of 900 px. Where the place for the answer was never on the screen, and on a phone, it opens in a window, with "Send" in sight (`page: an answer whose place was never in sight…`, measured at 1440 by 900 and 600, 768 by 1024, 375 by 812). **Not good yet:** at 1440 by 780 the end of the message was in sight but "Send" is not (core request 12, scrolling). Going to another conversation while writing takes the answer along into the panel.
 9. Nothing is wider than 375 px, measured element by element: list, conversation, writing, search, snoozing, all settings and the dialogs for a new label, folder, filter, signature and template, moving, an attachment and saving to Files. The page for the absence was 193 px too wide and is fixed.
 

@@ -308,6 +308,26 @@ fn whoever_was_marked_important_stays_so_until_it_is_undone() {
 }
 
 #[test]
+fn whose_mail_is_always_read_becomes_important_unless_marked_otherwise() {
+    let mut post = Post::start();
+    post.page("/");
+    post.put("/prefs", prefs(json!({"layout": "priority"})));
+    for number in 0..3 {
+        let id = post.arrive("nora@example.net", &format!("Old {number}"), "Text");
+        post.deed("read", &[&id], "inbox", "");
+        post.arrive("tom@example.net", &format!("Left {number}"), "Text");
+    }
+    let newest = post.arrive("nora@example.net", "Newest", "Text");
+    post.arrive("tom@example.net", "Another", "Text");
+
+    assert_eq!(post.row("/", "Newest")["section"], "important");
+    assert_eq!(post.row("/", "Another")["section"], "rest");
+
+    post.deed("unimportant", &[&newest], "inbox", "");
+    assert_eq!(post.row("/", "Newest")["section"], "rest");
+}
+
+#[test]
 fn unread_mail_beyond_the_first_section_is_not_lost() {
     let mut post = Post::start();
     for number in 0..70 {
