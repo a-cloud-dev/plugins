@@ -173,3 +173,23 @@ fn cards_take_the_colour_of_the_first_query_that_fits() {
     let own = format!("/WEB/boards/{}", made["id"]);
     assert_eq!(w.app.put(&own, &board("X", "", wrong)).status, 422);
 }
+
+#[test]
+fn a_board_tells_since_when_a_card_rests_only_when_asked_to() {
+    let mut w = World::new();
+    w.project("WEB");
+    let one = w.issue("WEB", "Rope");
+    let progress = w.named("WEB", "statuses", "In Progress");
+    w.send(&format!("/issue/{one}/move"), json!({"statusId": progress}));
+    let mut since = |name: &str, fields: Value| {
+        let made = w.send(
+            "/WEB/boards",
+            board(name, "", json!({"cardFields": fields})),
+        );
+        w.read(&format!("/WEB/board?board={}", made["id"]))["since"].clone()
+    };
+    assert_eq!(since("Plain", json!(["points"])), json!([]));
+    let aged = since("Aged", json!(["age"]));
+    assert_eq!(aged[0]["issue"], json!(one));
+    assert!(aged[0]["at"].as_i64().unwrap() > 0);
+}

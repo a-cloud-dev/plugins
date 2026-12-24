@@ -312,3 +312,22 @@ fn a_sprint_is_planned_ahead_and_a_running_one_can_last_longer() {
     let same = dated(1_800_000_000, 1_801_814_400);
     assert_eq!(w.app.put(&path, &same).status, 200);
 }
+
+#[test]
+fn two_sprints_run_side_by_side_on_one_board() {
+    let mut w = World::new();
+    w.send(
+        "/",
+        json!({"key": "PAR", "name": "Parallel", "kind": "scrum"}),
+    );
+    for name in ["Quay", "Deck"] {
+        let issue = w.issue("PAR", name);
+        let sprint = w.send("/PAR/sprints", json!({"name": name}))["id"].clone();
+        w.send(&format!("/issue/{issue}/move"), json!({"sprintId": sprint}));
+        let span = json!({"goal": "", "startsAt": 1_000_000, "endsAt": 2_209_600});
+        w.send(&format!("/sprint/{sprint}/start"), span);
+    }
+    let board = w.read("/PAR/board");
+    assert_eq!(board["sprints"].as_array().unwrap().len(), 2);
+    assert_eq!(board["issues"].as_array().unwrap().len(), 2);
+}

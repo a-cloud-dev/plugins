@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 56 equal, 8 worse and 2 missing. The page has 174,290 bytes when compressed, of 250 KB, the built plugin 5,080,004. Checked with SDK ee75d9e and a.cloud 73fdd82f: `acloud-plugin check` and `build` are green, 242 tests of the server and 131 of the page pass.
+**Not finished.** Of 70 functions 3 are better than in Jira, 57 equal, 8 worse and 2 missing. The page has 174,290 bytes when compressed, of 250 KB, the built plugin 5,080,004. Checked with SDK ee75d9e and a.cloud 73fdd82f: `acloud-plugin check` and `build` are green, 244 tests of the server and 131 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -30,7 +30,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Links and subtasks. *Link work items* | 2 | equal | `tests/collaboration.rs`, B |
 | Log time, estimates. *Log time on a work item* | 2 | better | `tests/workflow.rs`, `tests/ahead.rs`, B: with a time sheet for the week, which there needs an app |
 | Clone. *Clone a work item*° | 2 | equal | `tests/relocation.rs`, B: subtasks, links, sprint, files and comments, each by choice. The files are own copies; comments the cloner may not read are left out; `12-clone` |
-| Move, convert to a subtask and back | 2 | better | `tests/relocation.rs`, B: one dialog; the old key keeps leading to the issue |
+| Move, convert to a subtask and back | 2 | equal | `tests/relocation.rs`, B: one dialog; the old key keeps leading to the issue, as it does there. Stood here as better until 2026-12-24 |
 | Flag. *Flag a work item* | 2 | equal | `tests/workflow.rs`; also a query |
 | Archive and restore. *Archive a work item* | 1 | equal | `tests/archive.rs`, B |
 | Who may see an issue. *View and change a work item's security level* | 1 | equal | `tests/secrecy.rs`, B as another person: hidden in lists, searches, counts, reports, links, calendar and summary |
@@ -45,7 +45,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Calendar, week. *Schedule work in your calendar*°, *Manage work items in your calendar*° | 2 | equal | `tests/views.rs`, `page/calendar.test.ts`, B: dragged by mouse and by keys, created on a day, issues without a date beside it, sprints and releases, start of the week can be chosen. About five of seven days fit in 1440 px |
 | Calendar, month. *What is the calendar*° | 2 | equal | `page/calendar.test.ts`, B: bars over days, dragged with the mouse and with Shift and the arrows; a day pressed or several days drawn open a line beside them, and the issue has these dates; overdue in red, sprints and releases too; at 768 px all seven days fit, on a phone a list by due date; `19-month`. A bar is stretched only with Shift, Alt and the arrows (core) |
 | Backlog. *Use your scrum backlog* | 3 | equal | `tests/screens.rs`, `tests/planning.rs`, `page/columns.test.ts`, `25-backlog`, B: every sign in its place, one line per row beside an open issue from about 1100 px on, own rows on a phone; also with 1,500 rows; Jira stops at 5,000, ours at 1,500 (core) |
-| Sprints: create, start, edit, several at once. *Enable parallel sprints* | 3 | equal | `tests/domain.rs`, B; capacity of a sprint is in it |
+| Sprints: create, start, edit, several at once. *Enable parallel sprints* | 3 | equal | `tests/domain.rs`, B: two run side by side on one board; capacity of a sprint is in it |
 | Complete a sprint into the backlog, another or a new one. *Complete a sprint*° | 3 | equal | `tests/views.rs`, `tests/upkeep.rs`, B: refused with the keys as long as finished issues have open subtasks, as there |
 | Reopen a sprint. *Reopen a sprint*° | 1 | better | `tests/views.rs`, B: from the sprint report; the issues that were open come back by themselves, except from a running sprint |
 | Points per person. *Understand backlog insights in company-managed spaces* | 1 | equal | `tests/planning.rs`, `page/advice.test.ts`, B: points per person in every sprint; the next sprint is compared with what the last five finished, and issues without points are named; `21-advice`; a planned sprint tells the shares of its types; `21-types` |
@@ -64,7 +64,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Swimlanes, card fields, quick filters. *Configure swimlanes*, *Configure custom filters* | 2 | equal | `tests/boards.rs`, B |
 | Filter by person, type, epic, label. *Filter work items* | 3 | equal | `page/choice.test.ts`, B: faces above the board, the backlog and the calendar, several at once, the address keeps them; `19-faces` |
 | Boards over projects. *Create a board based on filters* | 2 | equal | `tests/boards.rs`, B |
-| Days in column. *Customize cards* | 1 | equal | B: dots, at most ten, with the days as their name |
+| Days in column. *Customize cards* | 1 | equal | `tests/boards.rs`, B: dots, at most ten, with the days as their name |
 | Card colours. *Customize cards* | 1 | equal | `tests/boards.rs`, `page/choice.test.ts`, B, `12-colours`: by type, priority, person or own queries with ten colours. A dot instead of a strip |
 | Up to 5,000 issues. *Issue limits in company-managed projects*° | 1 | worse | 1,000 on a board, then a note asks to filter |
 
@@ -144,13 +144,13 @@ Clicks and keys, without typing the text. "Jira" is counted from its documentati
 | Change the status of several checked issues | 3 clicks after checking | about 8 clicks |
 | Log work | 3 clicks; in the time sheet 1 click into the day, a time and Enter | 2 to 3 clicks |
 | Assign to me | key `i` | key `i` |
-| Comment | 1 click, `mod+enter` sends | key `m`, `mod+enter` sends, **better there without a mouse** |
+| Comment | key `m` or 1 click, `mod+enter` sends | key `m`, `mod+enter` sends |
 | Change priority, sprint, labels or points | field in sight | field in sight |
 | See which issue starts too early | 0, it is written below the plan | open the warnings of the plan |
 
 ## Clearly better than Jira
 
-1. An issue that moved to another project still answers to its old key, and anyone who may read both projects can put a board over all of them; no site administrator is needed.
+1. A sprint that is reopened gets its open issues back by itself; there, what went to the backlog has to be put back by hand.
 2. Changing many issues takes 3 clicks instead of about 8.
 3. The plan says in words what is wrong and by how many days, and which issues have no dates.
 4. Plan over several projects, goals, time sheets and security levels are part of it, not of a dearer edition or an extra app.
@@ -491,6 +491,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. Read every line of this score card against the code and the tests: one claim was found that nothing stood behind.
-2. A tenth walk, as somebody who leads several teams.
+1. A tenth walk, as somebody who leads several teams.
+2. Read the rest of this score card against the tests; about thirty claims are done.
 3. Listen to a real screen reader; what it is handed was checked.
