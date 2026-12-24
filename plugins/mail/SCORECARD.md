@@ -35,6 +35,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Select several, a range, all; act on everything that matches | = | `acting::everything_that_matches_is_changed_at_once`, walk |
 | 3 | Labels: give, remove, make while giving (118708) | = | `acting::labels_are_made_given_renamed_and_removed`, walk |
 | 2 | Labels in levels, colours, hidden | = | `acting::a_label_name_is_used_once`, walk |
+| 2 | On a phone: hold a conversation to choose it, then tap the others | = | walk with real touch on 73fdd82f |
 | 2 | Right click on a conversation (menu of the row) | = answer, forward, put away, snooze, move, label, mute, spam, mail of this person; also with Shift+F10; a row outside the chosen ones stands for itself; no "open in a new window", a drawing area cannot open one | `menu: the menu of a row…`, `menu: beside an open conversation the menu…`, walk on 73fdd82f, `pictures/menu-1440-light.png` |
 | 2 | Drag a conversation onto a label | – core request 9 | |
 | 2 | Move to a folder | = | `acting::folders_are_made_filled_renamed_and_deleted` |

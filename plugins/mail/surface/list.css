@@ -52,6 +52,7 @@ mark { color: inherit; background: color-mix(in srgb, var(--signal-amber) 32%, t
 .menu button:hover, .menu button:focus { background: var(--muted); outline: none; }
 .menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--border); }
 .end { padding: 14px; text-align: center; color: var(--muted-foreground); font-size: 13px; }
+@media (hover: none) { .row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
 @media (hover: hover) {
   .row:hover .acts, .row:focus-within .acts { display: flex; }
   .row:hover .when, .row:focus-within .when { visibility: hidden; }

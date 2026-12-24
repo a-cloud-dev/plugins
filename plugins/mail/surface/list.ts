@@ -1,5 +1,6 @@
 import './list.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { hearHold } from './list/hold.ts'
 import { hearMenu } from './list/menu.ts'
 import { isKey } from './list/parts.ts'
 import { drawRow, heading } from './list/row.ts'
@@ -109,6 +110,7 @@ export default function draw(surface: SurfaceArea<ListData>): void {
   list.addEventListener('scroll', look, { passive: true })
   followWidth()
   hearKeys(tell)
+  hearHold(list, () => surface.data, tell)
   hearMenu(list, () => surface.data, tell)
   surface.onData((data) => {
     if (data.rows.length < asked) asked = 0

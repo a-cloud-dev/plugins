@@ -84,7 +84,7 @@ export function hearMenu(list: HTMLElement, read: () => ListData, tell: Tell): v
     if (!at) return
     const { row, line } = at
     event.preventDefault()
-    if (event instanceof PointerEvent && event.pointerType === 'touch') return tell('choose', { id: row.id })
+    if (event instanceof PointerEvent && event.pointerType === 'touch') return
     show(row, line, event.clientX, event.clientY)
   })
   addEventListener('pointerdown', (event) => {
