@@ -40,10 +40,11 @@ function Header({ space, act, onImport }: { space: Space; act: Act; onImport?: (
   const items = [
     { id: 'link', label: t('page.link'), icon: 'link' as const, copy: `/spaces/${space.key}` },
     { id: 'export', label: t('space.export'), icon: 'download' as const },
-    ...(onImport ? [{ id: 'import', label: t('import'), icon: 'plus' as const }] : []),
+    ...(onImport ? [{ id: 'several', label: t('several'), icon: 'checklist' as const }, { id: 'import', label: t('import'), icon: 'plus' as const }] : []),
   ]
   const choose = (id: string) => {
     if (id === 'export') void visit('get', `/spaces/${space.key}/export`)
+    if (id === 'several') void visit('get', `/spaces/${space.key}/several`)
     if (id === 'import') onImport?.()
   }
   return (

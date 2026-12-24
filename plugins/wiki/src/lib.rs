@@ -58,6 +58,7 @@ mod restrictions;
 pub mod rooms;
 mod screens;
 mod search;
+mod several;
 mod shape;
 mod sharing;
 mod shortcuts;

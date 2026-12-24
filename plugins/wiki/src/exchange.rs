@@ -21,6 +21,7 @@ pub mod handlers {
     use crate::pages;
     use crate::rooms;
     use crate::search::{self, Filter};
+    use crate::several::{self, ChoiceInput, SeveralInput};
     use crate::sharing::{self, ShareInput};
     use crate::shortcuts::{self, ShortcutInput};
     use crate::social::{self, Mark};
@@ -84,6 +85,17 @@ pub mod handlers {
     #[post("/pages/{id}/share")]
     fn share_page(id: Id, input: Json<ShareInput>) -> Result<Answer> {
         sharing::share(&Access::load()?, id, input.0)?;
+        Ok(done())
+    }
+
+    #[get("/spaces/{key}/several", read_only)]
+    fn several_pages(key: String, asked: Query<ChoiceInput>) -> Result<Answer> {
+        several::screen(&Access::load()?, &key, asked.0)
+    }
+
+    #[post("/several")]
+    fn change_several(input: Json<SeveralInput>) -> Result<Answer> {
+        several::change(&Access::load()?, &input)?;
         Ok(done())
     }
 

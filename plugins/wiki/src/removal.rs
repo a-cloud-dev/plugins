@@ -27,7 +27,7 @@ pub fn set_state(access: &Access, id: Id, target: &str) -> Result<()> {
     let page = access.page(id, Role::Edit)?.page;
     access.require_open_space(page.space, Role::Edit)?;
     match (target, page.state.as_str()) {
-        ("current", "current") => Ok(()),
+        ("current", "current") | ("archived", "archived") => Ok(()),
         ("current", _) => restore(id),
         ("archived" | "trashed", "current") => {
             let space = Space::get(page.space)?;

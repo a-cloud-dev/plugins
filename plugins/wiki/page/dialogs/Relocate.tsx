@@ -4,9 +4,9 @@ import { fill, named } from '../shared/format.ts'
 import type { FoundPage, Space } from '../shared/types.ts'
 import { PagePicker } from './PagePicker.tsx'
 
-type Props = { kind: 'move' | 'copy'; page: number; post?: boolean; space: Space; spaces: Space[]; act: Act; onClose: () => void }
+type Props = { kind: 'move' | 'copy'; page: number; post?: boolean; many?: string[]; space: Space; spaces: Space[]; act: Act; onDone?: () => void; onClose: () => void }
 
-export function Relocate({ kind, page, post = false, space, spaces, act, onClose }: Props) {
+export function Relocate({ kind, page, post = false, many, space, spaces, act, onDone, onClose }: Props) {
   const t = useT()
   const [target, setTarget] = useState(space.id)
   const [parent, setParent] = useState<FoundPage | null>(null)
@@ -18,14 +18,15 @@ export function Relocate({ kind, page, post = false, space, spaces, act, onClose
   const field = (name: keyof typeof names) => ({ label: t(`copy.${name}`), value: names[name], maxLength: 100, onChange: (value: string) => setNames({ ...names, [name]: value }) })
   const send = async () => {
     const at = parent ? { space: parent.space_id, parent: parent.id } : { space: goal.id }
-    const done = await act.run('post', `/pages/${page}/${kind}`, kind === 'copy' ? { ...at, children, ...(whole && children ? names : {}) } : at)
-    if (done) onClose()
-    else setFailure(t('move.failed'))
+    const done = many ? await act.run('post', '/several', { ...at, pages: many.map(Number), action: 'move' }, t('move.done.many')) : await act.run('post', `/pages/${page}/${kind}`, kind === 'copy' ? { ...at, children, ...(whole && children ? names : {}) } : at)
+    if (!done) return setFailure(t('move.failed'))
+    onDone?.()
+    onClose()
   }
   return (
-    <Dialog title={t(post ? `blog.${kind}.title` : `${kind}.title`)} description={post && kind === 'move' ? undefined : t(post ? 'blog.copy' : 'move.body')} open onClose={onClose}>
+    <Dialog title={many ? fill(t('several.move'), { n: many.length }) : t(post ? `blog.${kind}.title` : `${kind}.title`)} description={post && kind === 'move' ? undefined : t(post ? 'blog.copy' : 'move.body')} open onClose={onClose}>
       <Stack gap={3}>
-        {post && kind === 'move' ? null : <PagePicker label={t('move.search')} near={target} moving={kind === 'move' ? page : null} selected={parent?.id} onPick={(picked) => setParent(picked.id === parent?.id ? null : picked)} />}
+        {post && kind === 'move' ? null : <PagePicker label={t('move.search')} near={target} moving={kind === 'move' && !many ? page : null} selected={parent?.id} onPick={(picked) => setParent(picked.id === parent?.id ? null : picked)} />}
         <Select
           label={t(post ? 'blog.space' : 'move.space')}
           search
@@ -47,11 +48,11 @@ export function Relocate({ kind, page, post = false, space, spaces, act, onClose
             </Stack>
           </Stack>
         ) : null}
-        {failure === '' ? null : <Text tone="danger">{failure}</Text>}
+        {failure === '' ? null : <Text tone="danger">{act.message || failure}</Text>}
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cancel')}</Button>
           <Button variant="filled" disabled={act.busy} onPress={() => void send()}>
-            {t(`page.${kind}`)}
+            {many ? t('several.go') : t(`page.${kind}`)}
           </Button>
         </Row>
       </Stack>

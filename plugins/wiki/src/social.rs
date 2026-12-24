@@ -42,7 +42,7 @@ impl Mark {
     }
 }
 
-fn clean_label(raw: &str) -> Option<String> {
+pub fn clean_label(raw: &str) -> Option<String> {
     let plain = raw.trim().trim_start_matches('#').to_lowercase();
     let words: Vec<&str> = plain.split_whitespace().collect();
     let label = words.join("-").replace(',', "");
