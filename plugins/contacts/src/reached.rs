@@ -95,9 +95,11 @@ pub fn heard(books: &Books, person: &str, from: &str, text: &str) -> Result<()> 
     Ok(())
 }
 
+type Numbers = Json<Vec<(String, String)>>;
+
 pub fn numbers(person: &str, addresses: &[String]) -> Result<Vec<Labeled>> {
     let asked: Vec<String> = addresses.iter().filter_map(|one| address_of(one)).collect();
-    let rows: Vec<(Json<Vec<(String, String)>>,)> = statement(
+    let rows: Vec<(Numbers,)> = statement(
         "SELECT numbers FROM heard WHERE person = $1
            AND address = ANY(ARRAY(SELECT jsonb_array_elements_text($2)))
          ORDER BY address LIMIT 100",

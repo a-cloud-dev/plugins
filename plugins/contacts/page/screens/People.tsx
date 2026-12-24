@@ -77,7 +77,7 @@ function View({ frame, query, act }: { frame: FrameData; query: Query; act: Act 
   ]
   return (
     <>
-      <Menu label={t('view')} icon="settings" items={items} onChoose={choose} />
+      <Menu label={t('view')} icon="columns" items={items} onChoose={choose} />
       {arranging ? <Columns chosen={prefs.columns} onChange={(columns) => set({ columns })} onClose={() => arrange(false)} /> : null}
     </>
   )
@@ -135,7 +135,7 @@ export function People({ frame, query, found }: PeopleData) {
       <View frame={frame} query={query} act={act} />
     </>
   )
-  const sought = query.q === '' ? place : `${place}: “${query.q}”`.slice(0, 300)
+  const sought = query.q === '' ? place : fill(t('search.in'), { place, q: query.q }).slice(0, 300)
   const heading = found.total > 0 ? `${sought} (${count(t, found.total)})` : sought
   return (
     <Frame title={place} heading={ids.length > 0 ? selection.heading : heading} frame={frame} at={at} act={act} chosen={chosen} here={listPath(query)} query={query} actions={ids.length > 0 ? selection.actions : tools}>

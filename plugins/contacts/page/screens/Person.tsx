@@ -52,7 +52,6 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
   const moves = targets.flatMap((book) => [...(person.can_write ? [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }] : []), { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }])
   return (
     <>
-      <IconButton icon="arrow-left" label={t('back')} to={lastList()} />
       {person.can_write ? <IconButton icon="star" label={t(person.fields.starred ? 'unstar' : 'star')} pressed={person.fields.starred} onPress={() => void act.run('put', '/star', { ids, on: !person.fields.starred })} /> : null}
       {person.can_write ? (
         <Button variant="filled" onPress={() => void visit('get', `/c/${person.id}/edit`)}>
@@ -88,7 +87,7 @@ export function Person({ frame, person }: PersonData) {
   }
   const actions = <Tools frame={frame} person={person} act={act} onHistory={() => open(opened === 'history' ? null : 'history')} onDelete={() => open('delete')} />
   return (
-    <Frame title={title} heading={t('nav.all')} frame={frame} at="person" act={act} here={`/c/${person.id}`} actions={actions} readable>
+    <Frame title={title} above={{ label: t('nav.all'), to: lastList() }} frame={frame} at="person" act={act} here={`/c/${person.id}`} actions={actions} readable>
       {opened === 'delete' ? <Confirm question={fill(t('delete.sure.name'), { name: title })} action={t('delete')} busy={act.busy} onConfirm={() => void remove()} onCancel={() => open(null)} /> : null}
       {person.damaged ? <Callout tone="warning">
           <Text>{t('damaged')}</Text>

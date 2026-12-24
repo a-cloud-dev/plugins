@@ -25,7 +25,8 @@ Done in the plugin: a `Surface` draws the contacts and `surface.print()` prints 
 
 ## 8. Small ones
 
-- The title line as a heading of the content (GO.md, 24 Dec, 09:00): `AppHeader` and the `title` of a `Page` are both drawn as a bar with a surface and a line, which stays while the page scrolls. Only `fill` leaves it out, and that takes the padding and the readable width too. There is no other element for a heading of the first level. Wanted: `Page` and `AppHeader` draw the title of a page without a file as such a heading, buttons at its right edge, and `Page` takes actions for the bar at the top (Save, Edit, what is done with a selection).
+- `Page` with `width="readable"` (kit 0.87.0): the title stands at the left edge, the content in a column in the middle, 90 pixels apart at 1440. Wanted: the title begins where the column begins, as in a page with `heading="content"`.
+- On a phone a `Menu` of the head becomes a second level under More, and there its `checked` entries lose their tick: "Sort by first name" does not say that it is chosen (0.87.0).
 - A `Dialog` opened from a `Menu` gives the focus to the whole page when it closes; opened by a button it goes back to the button. Wanted: back to the button of the menu.
 - On a phone the new round button lies over the arrow to the next page of a `Table` until the page is scrolled to its end. Wanted: the row with the pages keeps clear of it.
 - After a reload on a phone the bar shows only the magnifier, not the words searched for. This app says them in the title of the page.
@@ -38,7 +39,7 @@ Done in the plugin: a `Surface` draws the contacts and `surface.print()` prints 
 - Fields in a `Row` shrink with it. Today two fields side by side are cut off on a phone unless each is put into a `Stack` of its own.
 - `Table` on a phone: the second line of a cell stays when the cell has an avatar.
 - A list that loads its next rows while scrolling, as an alternative to pages.
-- Lossless reading and writing of vCard in the SDK, beside `acloud::collections`. This plugin has its own in `src/vcard/`; a mail plugin will need the same.
+- Lossless reading and writing of vCard in the SDK. This plugin has its own in `src/vcard/`; a mail plugin will need the same.
 - `index` on an expression or on `jsonb`, for search over 10,000 rows without reading each.
 
 ## 9. Found on the way out of the core
@@ -75,9 +76,9 @@ Who may not read one of them sees "No access", the same as for a thing that does
 | Slot | About | Where | Size |
 | --- | --- | --- | --- |
 | `contact.actions` | one contact | under the name, beside Email, Call and Map | buttons in one line |
-| `contact.activity` | one contact with all its mail addresses and numbers | below the notes, where the recent mails stand now | full width of the page, up to 5 rows and a link "all" per app |
+| `contact.activity` | one contact with all its mail addresses and numbers | below the notes, where the meetings stand now | full width of the page, up to 5 rows and a link "all" per app |
 | `contact.facts` | one contact | below "About" | lines of name and value |
 | `selection.actions` | up to 5000 chosen contacts | menu of the selection | menu entries |
 | `label.actions` | one label | menu of the label | menu entries |
 
-`contact.activity` would replace the recent mails and meetings this app reads itself today through `src/mailbox.rs` and `src/meetings.rs`; mails, meetings, shared files and open tasks with a person belong in the same place.
+`contact.activity` would replace the meetings this app reads itself today through `src/meetings.rs`; mails, meetings, shared files and open tasks with a person belong in the same place.

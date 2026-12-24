@@ -1,4 +1,4 @@
-import { AppHeader, Button, Hotkey, NameField, NavAction, NavItem, NavSection, Page, Row, Stack, Text, Toast, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { AppHeader, Button, Crumbs, Hotkey, NameField, NavAction, NavItem, NavSection, Page, Row, Stack, Text, Toast, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
 import { didText } from '../parts/EventList.tsx'
 import type { Act } from './act.ts'
 import { asHex } from './colours.ts'
@@ -11,7 +11,7 @@ import { canWrite, type FrameData, type Query } from './types.ts'
 
 export type Place = 'all' | 'starred' | 'hidden' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
 type Children = Parameters<typeof Page>[0]['children']
-type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; quiet?: boolean; query?: Query; actions?: Children; children?: Children }
+type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; quiet?: boolean; above?: { label: string; to: string }; query?: Query; actions?: Children; children?: Children }
 
 const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
   { at: 'merge', icon: 'copy', to: '/merge', key: 'nav.merge' },
@@ -85,7 +85,7 @@ function UndoLine({ frame, act, here, quiet }: { frame: FrameData; act: Act; her
   )
 }
 
-export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, query, actions, children }: Props) {
+export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, above, query, actions, children }: Props) {
   const t = useT()
   const visit = useVisit()
   const [naming, setNaming] = useState(false)
@@ -93,8 +93,8 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
   const search = useSearch(query, frame.books.some(canWrite))
   const start = withQuery('/new', at === 'label' ? { label: chosen } : at === 'book' ? { book: chosen } : {})
   return (
-    <Page title={title} width={readable ? 'readable' : 'full'} {...search}>
-      <AppHeader title={heading} actions={actions} />
+    <Page title={title} width={readable ? 'readable' : 'full'} heading={above ? 'content' : 'page'} {...search}>
+      <AppHeader title={heading} actions={actions}>{above ? <Crumbs label={t('back')} items={[above]} /> : null}</AppHeader>
       {frame.books.some(canWrite) ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
       <NavSection>
         <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} count={frame.total} />

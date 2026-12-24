@@ -37,7 +37,7 @@ test('the list shows names, starred people with a star, and columns', async () =
 test('selected people are deleted after a question', async () => {
   const page = await people()
   await page.fire(page.find('Table', 'Contacts'), 'select', ['1', '2'])
-  await page.fire(page.find('Menu', 'More'), 'choose', 'delete')
+  await page.fire(page.find('Menu', 'More actions'), 'choose', 'delete')
   await page.press(page.find('Button', 'Delete'))
   expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/delete', data: { ids: [1, 2] } })
 })

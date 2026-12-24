@@ -1,4 +1,4 @@
-import { Section, SidePanel, Text, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
+import { SidePanel, Stack, Text, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
 import { EventList } from './EventList.tsx'
 import type { Act } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
@@ -17,12 +17,12 @@ export function PersonHistory({ id, version, act, onClose }: { id: number; versi
   }
   return (
     <SidePanel label={t('nav.history')} onClose={onClose}>
-      <Section title={t('nav.history')}>
+      <Stack gap={2}>
         <Text tone="muted" size="small">
           {fill(t('history.keep'), { n: 30 })}
         </Text>
         {events === null ? <Text tone="muted">{t('loading')}</Text> : <EventList label={t('nav.history')} events={events} onRestore={(event) => void restore(event)} />}
-      </Section>
+      </Stack>
     </SidePanel>
   )
 }

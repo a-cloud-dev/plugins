@@ -1,6 +1,6 @@
 # Score card: Contacts against Google Contacts
 
-State of 2026-12-24, SDK 871c1bf, a.cloud efc3b144; a B with another server names it. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
+State of 2026-12-24, SDK 4413667, a.cloud 805397b1. A B without a name of a server was on efc3b144 and the kit 0.86.0. On 805397b1 were walked again: every page at 1440 light English and 375 dark German, the menus on a phone, two people sharing a book with the script that speaks as a phone (33 steps, all right), and the reports of a second app. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
 The number in brackets is the help page, `https://support.google.com/contacts/answer/<number>`. Rows with *(known)* have no help page that says it; there the verdict rests on general knowledge of the product. Google Contacts itself was not operated for this comparison, so its seconds are not measurable here.
 
