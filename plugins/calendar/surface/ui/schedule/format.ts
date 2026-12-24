@@ -56,7 +56,10 @@ export function makeFormatter(locale: string, zone: string): Formatter {
   const hourLabelIn = (ms: number, other: string) => formatter(locale, other, hour12 ? { hour: 'numeric' } : { hour: '2-digit', minute: '2-digit' }).format(ms)
   const monthYear = day({ month: 'long', year: 'numeric' })
   const monthLong = day({ month: 'long' })
-  const dayMedium = day({ weekday: 'short', day: 'numeric', month: 'short' })
+  const thisYear = new Date().getUTCFullYear()
+  const dated = (options: Intl.DateTimeFormatOptions) => (value: number) => day(utc(value).getUTCFullYear() === thisYear ? options : { ...options, year: 'numeric' })(value)
+  const dayMedium = dated({ weekday: 'short', day: 'numeric', month: 'short' })
+  const dayLong = dated({ weekday: 'long', day: 'numeric', month: 'long' })
   return {
     time,
     timeTight,
@@ -67,7 +70,7 @@ export function makeFormatter(locale: string, zone: string): Formatter {
     weekdayShort: day({ weekday: 'short' }),
     weekdayLong: day({ weekday: 'long' }),
     dayNumber: day({ day: 'numeric' }),
-    dayLong: day({ weekday: 'long', day: 'numeric', month: 'long' }),
+    dayLong,
     dayMedium,
     monthYear,
     monthLong,
@@ -83,18 +86,14 @@ export function makeFormatter(locale: string, zone: string): Formatter {
     dateTimeRange: (startMs, endMs, allDay, startDay, endDay) => {
       if (allDay) {
         const last = endDay - 1
-        return last > startDay ? `${dayMedium(startDay)} – ${dayMedium(last)}` : dayLongOf(day, startDay)
+        return last > startDay ? `${dayMedium(startDay)} – ${dayMedium(last)}` : dayLong(startDay)
       }
       const sameDay = startDay === endDay - 1 || startDay >= endDay
       return sameDay
-        ? `${dayLongOf(day, startDay)}  ·  ${time(startMs)} – ${time(endMs)}`
+        ? `${dayLong(startDay)}  ·  ${time(startMs)} – ${time(endMs)}`
         : `${dayMedium(startDay)} ${time(startMs)} – ${dayMedium(endDay - 1)} ${time(endMs)}`
     },
     zoneName: (other, ms) => formatter(locale, other, { timeZoneName: 'short' }).formatToParts(ms).find((part) => part.type === 'timeZoneName')?.value ?? other,
     hour12,
   }
-}
-
-function dayLongOf(day: (options: Intl.DateTimeFormatOptions) => (value: number) => string, value: number): string {
-  return day({ weekday: 'long', day: 'numeric', month: 'long' })(value)
 }

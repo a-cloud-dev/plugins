@@ -2,6 +2,7 @@ import { de, en, type ParsedResult } from 'chrono-node'
 import type { RecurrenceRule, Weekday } from '../engine/model'
 import { WEEKDAYS } from '../engine/model'
 import { dayNumberOf, isoWeekday, MS_DAY, MS_HOUR } from '../engine/time'
+import { writeOutClock, writeOutDates } from './clock-words'
 import { isBareRange, writeOutHours } from './hours'
 import { findRecurrence } from './recurrence-phrases'
 import { takeRepeatEnd } from './repeat-end'
@@ -55,8 +56,9 @@ export function parseQuick(input: string, nowLocal: number, preferred: 'de' | 'e
   if (recurrence) text = `${text.slice(0, recurrence.index)} ${text.slice(recurrence.index + recurrence.text.length)}`
   text = text.replace(ALL_DAY_WORDS, ' ')
   const now = new Date(nowLocal)
+  text = writeOutDates(text, now)
   const last = recurrence ? takeRepeatEnd(text, now) : { end: {}, text }
-  text = last.text
+  text = writeOutClock(last.text)
   const dates = pickLanguage(text, now, preferred).results.filter((result) => !isBareRange(result.text))
   text = writeOutHours(text, dates, dates.length > 0 || recurrence !== null)
   const { results, language } = pickLanguage(text, now, preferred)
