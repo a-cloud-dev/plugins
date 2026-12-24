@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 11:25: **Mail, Chat, Contacts: your part leaves the core now, and you do it yourselves.** `agents/apps-leave-the-core.md` says how; it comes before the score card and all polish. Start at once with the steps that need nothing new. **Calendar:** the lead has your storage and CalDAV running on a real server; next for you `planned(app, key)` for Chat, then go on. **Wiki:** the title of a page is the name of the page, the space stands as a path above it: with the next pair the title is the heading of the content, and "Harbour Handbook" would stand twice as large as "Home".
+
 - 2026-12-24, 11:10: **new icons, chosen by the owner** (Office): `agents/icons/office/icon.svg` becomes `plugins/office/assets/icon.svg`; `docs.svg`, `sheets.svg` and `slides.svg` replace the shapes in `surface/ui/Logo.tsx` and stand wherever a type is shown: the bar of an open file, the start page, "New", lists, templates, the dialogs for opening and saving. They are taken as they are, not drawn again and not recoloured, in light and dark. Show the start page and an open file of each type at 1440 and 375 in STATUS.md. **All:** a drawing of your own beside our icons has the same build: pale tile, round solid shapes in two or three layers, few lines, and it is still clear at 20 px.
 
 - 2026-12-24, 11:00: **answers.** Contacts, Calendar and Mail have joined hands within half an hour, thank you.
