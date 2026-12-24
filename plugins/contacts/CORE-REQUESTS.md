@@ -24,8 +24,6 @@ Done in the plugin: a `Surface` draws the contacts and `surface.print()` prints 
 
 ## 8. Small ones
 
-- On a phone a `Menu` of the head becomes a second level under More, and there its `checked` entries lose their tick: "Sort by first name" does not say that it is chosen (0.87.0).
-- A `Dialog` opened from a `Menu` gives the focus to the whole page when it closes; opened by a button it goes back to the button. Wanted: back to the button of the menu.
 - On a phone the new round button lies over the arrow to the next page of a `Table` until the page is scrolled to its end. Wanted: the row with the pages keeps clear of it.
 - After a reload on a phone the bar shows only the magnifier, not the words searched for. This app says them in the title of the page.
 - For people who do not see the page: the title of `AppHeader` is not a live region, so the number of hits ("Contacts (12)") is never said (`live` exists in the element and is not set). A `Text` that is said when it changes (`live`) would do for "1 selected" and "Deleted Ida Lund" as well.

@@ -46,7 +46,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Create, rename, delete a label [30970] | 2 | equal | `labels_are_made_given_renamed_and_deleted`, `a_label_can_take_its_contacts_with_it`, B |
 | Label one or many contacts [30970] | 2 | better | the same, B: on the page of the contact without the form, and for many with a new label in the same panel |
 | Mail to everyone with a label [30970] | 2 | equal | `a_label_gives_the_addresses_of_its_contacts_only`, `a mail to many hides the addresses…`, B: for a label or the chosen ones, as blind copies. Above about 60 addresses they are copied, a link cannot hold more |
-| Number of contacts at each label *(known)* | 1 | equal | `the list shows faces and leads to a mail and a call, the navigation counts`, B: beside each label and address book. An empty label has no number, and from 10,000 on the number is left out (core request 8) |
+| Number of contacts at each label *(known)* | 1 | equal | `the list shows faces and leads to a mail and a call, the navigation counts`, B: beside each label and address book. An empty label has no number, 10,000 stand as "10K" |
 | Choose several, choose all [6174430] | 3 | equal | B: with shift for a range, also all of a search over all pages |
 | Several address books, move and copy between them | 1 | better | `contacts_move_between_books_and_back`, B. Google has one book for each account |
 
@@ -201,7 +201,7 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 
 **49,800 contacts (B, a.cloud efc3b144, invented).** The query of the list takes PostgreSQL 1.4 ms (21 before), the whole page 57 ms, page 200 85, page 400 131, search 84, merge 164, history 79. A phone: first sync of all 1.4 s, sync of what is new 16 ms, 200 cards with text 35 ms, all with text 2.7 s (26 MB).
 
-**Suggestions (B, server 52ea6e80, a second app that asks).** `whom_one_writes_to_is_suggested_first_saved_or_not`: people one wrote to are found saved or not, among equals the one written to most stands first, and without words the most written to. The same function serves Mail, Calendar and whoever asks. Middle of eight calls with 10,000 contacts and 2,000 people written to: 28 to 44 ms; with 80 contacts 10 to 13 ms.
+**Suggestions (B, server 52ea6e80, a second app that asks).** `whom_one_writes_to_is_suggested_first_saved_or_not`: people one wrote to are found saved or not, among equals the one written to most stands first, and without words the most written to. The same function serves Mail, Calendar and whoever asks. Middle of eight calls with 10,000 contacts and 2,000 people written to: 28 to 44 ms; with 80 contacts 10 to 13 ms. The calendar app 9d86a33c was installed and ran beside Contacts on that server; it does not ask for suggestions yet. Not walked with the mail app: its version that calls Contacts needs the pair with services. The interface it was built against (`deps/contacts.wit`) is the one of today.
 
 **For other apps (B, server 73fdd82f, with a second app written for the trial).** `find` and `known`: `other_plugins_find_people_with_every_address_best_first`, `other_plugins_learn_which_addresses_stand_in_a_book`, `other_plugins_see_only_what_the_person_may_see` (a private card in a shared book stays unseen, a share taken away ends at once), `a_card_from_a_phone_is_found_before_contacts_was_ever_opened`. Middle of eight calls, measured in the app that asks: 13 to 33 ms with 10,000 contacts, 29 to 94 ms with 33,511; `known` with 50 addresses 10 to 14 ms.
 
