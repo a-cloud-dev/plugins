@@ -11,7 +11,7 @@ use crate::wire::{Next, Wire};
 pub const PIECE: usize = 256 * 1024;
 const DATA_WAIT: Duration = Duration::from_secs(180);
 
-impl<W: Wire, D: Desk> Session<W, D> {
+impl<W: Wire, D: Desk<W::Person>> Session<W, D> {
     pub(super) async fn data(&mut self) -> Result<Flow> {
         if let Some(refusal) = self.gate() {
             self.say(&refusal);

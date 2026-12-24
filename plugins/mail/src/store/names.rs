@@ -27,6 +27,17 @@ const RESERVED: [&str; 14] = [
 struct Options {
     #[setting(default = "")]
     domains: String,
+    #[setting(default = "")]
+    server: String,
+}
+
+pub fn host() -> Result<String> {
+    let named = Options::load()?.server.trim().to_ascii_lowercase();
+    if super::parse_address(&format!("a@{named}")).is_some() {
+        return Ok(named);
+    }
+    let first = domains()?.into_iter().next();
+    Ok(first.map_or_else(|| "localhost".to_owned(), |name| format!("mail.{name}")))
 }
 
 pub fn domains() -> Result<Vec<String>> {

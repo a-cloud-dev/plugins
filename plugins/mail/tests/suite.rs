@@ -9,6 +9,8 @@ mod kit;
 #[cfg(test)]
 mod peers;
 #[cfg(test)]
+mod ports;
+#[cfg(test)]
 mod reading;
 #[cfg(test)]
 mod search;

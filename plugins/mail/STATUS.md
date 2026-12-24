@@ -1,8 +1,8 @@
 # Status of Mail, 2026-12-24
 
-**leaves the core: step 3 stands, the app reads and writes only its own storage.** `acloud::mail` is called nowhere. Lists, folders, drafts, sending with undo and at a time, rules, absence, search and the drawing of a mail are mine; walked in the browser: Ada writes, Ben reads. The pair is a.cloud 69ade351 / SDK 7e533a7. **Counter:** one per person, taken before every write; fifty people get mail at once while a further mailbox is held open, nobody waits (`src/store/tests.rs`).
+**leaves the core: step 4 begun, receiving (25) and handing in (587, 465) run over real ports.** `acloud::mail` is called nowhere. Lists, folders, drafts, sending with undo and at a time, rules, absence, search and the drawing of a mail are mine; walked in the browser: Ada writes, Ben reads. The pair is yours of 11:45, a.cloud 8a917b54 / SDK 6d043f3. **Counter:** one per person, taken before every write; fifty people get mail at once while a further mailbox is held open, nobody waits (`src/store/tests.rs`).
 
-**Now:** step 4 with your pair of 11:45: receiving on 25, submission, then IMAP. **Set the domain** in the settings of the app (`domains`, example `example.org`); everybody gets an address of their name at the first visit.
+**Now:** IMAP on 143 and 993, then a walk with real mail programs. **Set the domain** in the settings of the app (`domains`, example `example.org`); everybody gets an address of their name at the first visit.
 
 **Honest gaps:** mail to other servers is kept under "Sent" and named as not delivered, because a plugin cannot open a connection to port 25 yet (request 20). Pictures from the web are counted, not shown (request 21).
 

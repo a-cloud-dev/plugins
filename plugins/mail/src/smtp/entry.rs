@@ -9,7 +9,7 @@ const MOST_TRIES: u32 = 3;
 
 type Pair = (String, String);
 
-impl<W: Wire, D: Desk> Session<W, D> {
+impl<W: Wire, D: Desk<W::Person>> Session<W, D> {
     pub(super) async fn sign_in(&mut self, how: &str, first: Option<String>) -> Result<Flow> {
         let refusal = match (self.setup.role, self.stream.wire.is_secure(), &self.helo) {
             (Role::Receiving, ..) => Some(Reply::new(502, "5.5.1 Command not implemented")),
@@ -33,7 +33,7 @@ impl<W: Wire, D: Desk> Session<W, D> {
             self.say(&Reply::syntax());
             return Ok(Flow::On);
         };
-        if let Ok(person) = self.desk.sign_in(&name, &password).await {
+        if let Ok(person) = self.stream.wire.sign_in(&name, &password).await {
             self.person = Some(person);
             self.stream.calm();
             self.say(&Reply::new(235, "2.7.0 Authentication successful"));

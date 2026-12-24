@@ -4,6 +4,7 @@ use acloud::blobs::{self, Blob};
 use acloud::prelude::*;
 use mail_parser::DateTime;
 
+use super::head::Head;
 use super::{absence, head};
 use crate::smtp::{Handed, Reply};
 use crate::store::{self, Arrived, Placed, Turn};
@@ -32,16 +33,21 @@ fn first(mail: &Handed) -> Result<Vec<u8>> {
     }
 }
 
-fn whole(receiving: &Receiving) -> Result<Result<Blob, Reply>> {
-    let mail = &receiving.mail;
+pub(super) fn whole(
+    mail: &Handed,
+    new_head: impl FnOnce(&Head<'_>) -> Result<Result<Vec<u8>, Reply>>,
+) -> Result<Result<Blob, Reply>> {
     let start = first(mail)?;
     let head = match head::read(&start) {
         Ok(head) => head,
         Err(reply) => return Ok(Err(reply)),
     };
+    let written = match new_head(&head)? {
+        Ok(written) => written,
+        Err(reply) => return Ok(Err(reply)),
+    };
     let mut upload = blobs::create("message.eml", "message/rfc822")?;
-    upload.write(trace(receiving).as_bytes())?;
-    upload.write(&head.cleaned())?;
+    upload.write(&written)?;
     upload.write(&start[head.size..])?;
     for id in mail.pieces.iter().skip(1) {
         let piece = blobs::get(id)?;
@@ -77,26 +83,39 @@ pub fn deliver(turn: &Turn, arrived: &Arrived, sender: &str) -> Result<()> {
     absence::ask(person, sender, &envelope)
 }
 
-pub fn receive(receiving: &Receiving) -> Result<Reply> {
+pub(super) fn owners(addresses: &[String]) -> Result<BTreeSet<String>> {
     let mut people = BTreeSet::new();
-    for address in &receiving.mail.to {
+    for address in addresses {
         let mark = store::parse_address(address);
-        let owner = mark.as_ref().map(store::owner).transpose()?.flatten();
-        people.extend(owner);
+        people.extend(mark.as_ref().map(store::owner).transpose()?.flatten());
     }
-    if people.is_empty() {
-        return Ok(Reply::new(550, "5.1.1 Mailbox unavailable"));
-    }
-    let blob = match whole(receiving)? {
-        Ok(blob) => blob,
-        Err(reply) => return Ok(reply),
-    };
+    Ok(people)
+}
+
+pub(super) fn hand_out(mail: &Handed, people: &BTreeSet<String>, blob: Blob) -> Result<Reply> {
     let arrived = store::prepare(blob)?;
-    for person in &people {
-        deliver(&Turn::take(person)?, &arrived, &receiving.mail.from)?;
+    for person in people {
+        deliver(&Turn::take(person)?, &arrived, &mail.from)?;
     }
-    for id in &receiving.mail.pieces {
+    for id in &mail.pieces {
         store::let_go(id)?;
     }
     Ok(Reply::new(250, "2.0.0 Message accepted"))
+}
+
+pub fn receive(receiving: &Receiving) -> Result<Reply> {
+    let people = owners(&receiving.mail.to)?;
+    if people.is_empty() {
+        return Ok(Reply::new(550, "5.1.1 Mailbox unavailable"));
+    }
+    let traced = |head: &Head<'_>| {
+        let mut written = trace(receiving).into_bytes();
+        written.extend(head.cleaned());
+        Ok(Ok(written))
+    };
+    let blob = match whole(&receiving.mail, traced)? {
+        Ok(blob) => blob,
+        Err(reply) => return Ok(reply),
+    };
+    hand_out(&receiving.mail, &people, blob)
 }

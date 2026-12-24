@@ -35,6 +35,17 @@ impl Script {
 }
 
 impl Wire for Script {
+    type Person = String;
+
+    async fn sign_in(&mut self, name: &str, password: &str) -> Result<String> {
+        match password {
+            "app-word" => Ok(name.to_owned()),
+            _ => Err(Error::denied()),
+        }
+    }
+
+    fn known(&mut self) {}
+
     fn peer(&self) -> &str {
         "192.0.2.7"
     }

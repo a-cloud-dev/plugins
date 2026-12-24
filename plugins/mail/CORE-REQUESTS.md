@@ -1,6 +1,6 @@
 # Requests to the core
 
-What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 7e533a7, a.cloud 69ade351. Numbers stay as they were; what the pair of 2026-12-23, evening, brought is gone from the list (Mod+Enter, mails as they were sent, compose windows, people, signs as keys, counts) and the correction release (line breaks of mails, counts of any size).
+What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 6d043f3, a.cloud 8a917b54. Numbers stay as they were; what the pair of 2026-12-23, evening, brought is gone from the list (Mod+Enter, mails as they were sent, compose windows, people, signs as keys, counts) and the correction release (line breaks of mails, counts of any size).
 
 Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15 and 17.
 
@@ -9,6 +9,11 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 - **What:** a plugin can listen on ports, but it cannot open a connection. Mail to other servers needs one to port 25 of a server that is only known at run time, with encryption that starts later, and answers of the name server: MX, A, TXT (for DKIM, SPF and DMARC of what arrives) and PTR.
 - **What a person notices:** mail to other servers stands under "Sent" and is named as not delivered.
 - **Wished:** in a service `connect(host, port, secure_later)` with the same `Connection`, allowed by the administrator with the port ("may reach any server on port 25"), and `lookup(name, kind)`. Private addresses refused by the server.
+
+## 24. Reading what is there, on a connection
+
+- **What:** `Connection` reads a line (as text, so bytes above 127 and a bare line feed are lost) or an exact number of bytes. SMTP and IMAP need "whatever has arrived". Mail asks `bytes(n)` once for halves of 64 KiB and takes what is ready (`src/wire/line.rs`); it works, but `bytes` does not end when the server is about to stop, so an idle mail program holds it for the ten seconds.
+- **Wished:** `client.some(most)`: at least one byte, `None` before a stop. And bytes as input of a step without base64.
 
 ## 21. Pictures from the web
 

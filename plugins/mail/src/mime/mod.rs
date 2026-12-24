@@ -6,7 +6,7 @@ mod scan;
 
 pub use bodies::{Bodies, bodies, file_name};
 pub use decode::{Decoder, html_as_text, text_of};
-pub use head::{Envelope, Placed, Who, clean, clean_id};
+pub use head::{Envelope, Placed, Who, clean, clean_id, envelope};
 pub use scan::{Part, scan};
 
 pub const MOST_DEPTH: usize = 20;

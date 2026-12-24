@@ -26,7 +26,7 @@ pub use folders::{
 pub use lists::{News, Page, Wish, labels, news, talks};
 pub use loose::{keep as keep_piece, let_go, sweep};
 pub use manner::{absence, set_absence, set_signature, signature};
-pub use names::{addresses, domains, give};
+pub use names::{addresses, domains, give, host};
 pub use people::recent;
 pub use reach::{Mark, owner, parse_address};
 pub use read::{Content, Found, contents, rows};

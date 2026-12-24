@@ -34,12 +34,12 @@ pub(super) struct Mail {
     pub(super) chunks: Option<(Pile, Breaks)>,
 }
 
-pub struct Session<W, D: Desk> {
+pub struct Session<W: Wire, D> {
     pub(super) setup: Setup,
     pub(super) stream: Stream<W>,
     pub(super) desk: D,
     pub(super) helo: Option<String>,
-    pub(super) person: Option<D::Person>,
+    pub(super) person: Option<W::Person>,
     pub(super) mail: Option<Mail>,
     pub(super) mails: usize,
     pub(super) refused: u32,
@@ -52,7 +52,7 @@ pub(super) enum Flow {
     End,
 }
 
-impl<W: Wire, D: Desk> Session<W, D> {
+impl<W: Wire, D: Desk<W::Person>> Session<W, D> {
     pub fn new(wire: W, desk: D, setup: Setup) -> Self {
         Self {
             setup,

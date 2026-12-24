@@ -7,16 +7,7 @@ use crate::wire::script::{Script, finish};
 #[derive(Clone, Default)]
 struct Office(Rc<RefCell<Vec<Handed>>>);
 
-impl Desk for Office {
-    type Person = String;
-
-    async fn sign_in(&self, name: &str, password: &str) -> Result<String> {
-        match password {
-            "app-word" => Ok(name.to_owned()),
-            _ => Err(Error::denied()),
-        }
-    }
-
+impl Desk<String> for Office {
     async fn may_send_as(&self, person: &String, address: &str) -> Result<bool> {
         Ok(person == address)
     }
@@ -37,8 +28,6 @@ impl Desk for Office {
         self.0.borrow_mut().push(mail);
         Ok(Reply::new(250, "2.0.0 Message accepted"))
     }
-
-    fn known(&self) {}
 }
 
 struct Talk {

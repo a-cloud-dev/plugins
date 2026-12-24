@@ -13,13 +13,16 @@ use acloud::prelude::*;
 pub use reply::Reply;
 pub use session::{Role, Session, Setup};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[data]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Reach {
     Here,
     Unknown,
     Elsewhere,
+    Closed,
 }
 
+#[data]
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Handed {
     pub from: String,
@@ -28,22 +31,15 @@ pub struct Handed {
     pub peer: String,
     pub secure: bool,
     pub pieces: Vec<String>,
+    #[serde(with = "crate::wire::packed")]
     pub last: Vec<u8>,
 }
 
-pub trait Desk {
-    type Person: Clone;
-
-    fn sign_in(&self, name: &str, password: &str) -> impl Future<Output = Result<Self::Person>>;
-    fn may_send_as(
-        &self,
-        person: &Self::Person,
-        address: &str,
-    ) -> impl Future<Output = Result<bool>>;
+pub trait Desk<P> {
+    fn may_send_as(&self, person: &P, address: &str) -> impl Future<Output = Result<bool>>;
     fn reach(&self, address: &str) -> impl Future<Output = Result<Reach>>;
     fn piece(&self, bytes: Vec<u8>) -> impl Future<Output = Result<String>>;
-    fn take(&self, by: Option<&Self::Person>, mail: Handed) -> impl Future<Output = Result<Reply>>;
-    fn known(&self);
+    fn take(&self, by: Option<&P>, mail: Handed) -> impl Future<Output = Result<Reply>>;
 }
 
 #[cfg(test)]

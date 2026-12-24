@@ -75,6 +75,17 @@ impl Head<'_> {
         })
     }
 
+    pub fn count(&self, wanted: &str) -> usize {
+        let same = self.fields.iter().filter(|field| name(field) == wanted);
+        same.count()
+    }
+
+    pub fn sent(&self) -> Vec<u8> {
+        let is_kept = |name: &str| !is_ours(name) && name != "received" && name != "bcc";
+        let kept = self.fields.iter().filter(|field| is_kept(&name(field)));
+        kept.flat_map(|field| field.iter().copied()).collect()
+    }
+
     pub fn cleaned(&self) -> Vec<u8> {
         let kept = self.fields.iter().filter(|field| !is_ours(&name(field)));
         kept.flat_map(|field| field.iter().copied()).collect()

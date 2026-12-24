@@ -11,6 +11,7 @@ pub mod drawn;
 mod everything;
 mod filters;
 mod frame;
+mod gate;
 mod held;
 mod hooks;
 mod index;

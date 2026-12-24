@@ -10,11 +10,16 @@ pub enum More {
 }
 
 pub trait Wire {
+    type Person: Clone;
+
     fn peer(&self) -> &str;
     fn is_secure(&self) -> bool;
     fn more(&mut self, wait: Duration) -> impl Future<Output = Result<More>>;
     fn send(&mut self, data: &[u8]) -> impl Future<Output = Result<()>>;
     fn secure(&mut self, last: &[u8]) -> impl Future<Output = Result<()>>;
+    fn sign_in(&mut self, name: &str, password: &str)
+    -> impl Future<Output = Result<Self::Person>>;
+    fn known(&mut self);
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -26,11 +31,12 @@ pub enum Next<T> {
 }
 
 pub fn unbase64(text: &str) -> Option<String> {
+    String::from_utf8(raw_of(text)?).ok()
+}
+
+pub fn raw_of(text: &str) -> Option<Vec<u8>> {
     let (bytes, is_broken) = mail_parser::Encoding::Base64.decode_checked(text.trim().as_bytes());
-    match is_broken {
-        true => None,
-        false => String::from_utf8(bytes.into_owned()).ok(),
-    }
+    (!is_broken).then(|| bytes.into_owned())
 }
 
 const SMALL: usize = 64;
@@ -137,6 +143,11 @@ impl<W: Wire> Stream<W> {
         self.patience = PATIENCE;
     }
 }
+
+mod line;
+pub mod packed;
+
+pub use line::Port;
 
 #[cfg(test)]
 pub mod script;

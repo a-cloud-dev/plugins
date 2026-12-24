@@ -8,7 +8,7 @@ use acloud::prelude::*;
 
 pub use html::html_of;
 pub use quote::{Quote, quote};
-pub use words::text as encoded_words;
+pub use words::{base64, text as encoded_words};
 pub use write::write;
 
 use crate::mailbox::Contact;

@@ -10,7 +10,7 @@ const MOST_RECIPIENTS: usize = 100;
 const MOST_MAILS: usize = 50;
 const MOST_REFUSED: u32 = 5;
 
-impl<W: Wire, D: Desk> Session<W, D> {
+impl<W: Wire, D: Desk<W::Person>> Session<W, D> {
     pub(super) fn gate(&self) -> Option<Reply> {
         let is_sending = self.setup.role == Role::Sending;
         if is_sending && !self.stream.wire.is_secure() {
@@ -78,9 +78,12 @@ impl<W: Wire, D: Desk> Session<W, D> {
         };
         match (reach, self.setup.role) {
             (Reach::Here, _) | (Reach::Elsewhere, Role::Sending) => {
-                self.desk.known();
                 mail.to.push(found.text());
+                self.stream.wire.known();
                 Ok(Reply::new(250, "2.1.5 Recipient OK"))
+            }
+            (Reach::Closed, _) => {
+                Ok(self.refuse(Reply::new(550, "5.4.4 Other servers cannot be reached yet")))
             }
             (Reach::Unknown, _) => Ok(self.refuse(Reply::new(550, "5.1.1 Mailbox unavailable"))),
             _ => Ok(self.refuse(Reply::new(554, "5.7.1 Relay access denied"))),
