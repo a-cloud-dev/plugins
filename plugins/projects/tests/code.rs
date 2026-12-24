@@ -86,7 +86,7 @@ fn a_push_shows_branches_and_commits_on_the_issues_they_name() {
     let commit = row("commit", "WEB-1 Splice the rope", "");
     let branch = row("branch", "web-1-rope", "open");
     assert_eq!(code(&mut w, rope), [branch, commit.clone()]);
-    assert_eq!(code(&mut w, bell), [commit.clone()]);
+    assert_eq!(code(&mut w, bell), std::slice::from_ref(&commit));
     let detail = w.read(&format!("/issue/{rope}"));
     let held = detail["code"].as_array().unwrap();
     let branch = held.iter().find(|item| item["kind"] == "branch").unwrap();

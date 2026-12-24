@@ -107,3 +107,25 @@ fn a_file_of_jira_brings_affected_versions_and_resolutions() {
     assert_eq!(w.found("resolution = \"Handed over\"").len(), 1);
     assert_eq!(w.found("resolution = Unresolved").len(), 1);
 }
+
+#[test]
+fn many_issues_are_closed_as_duplicates_in_one_go() {
+    let mut w = World::new();
+    w.project("END");
+    let one = version(&mut w, "END", "1.0");
+    let ids = [w.issue("END", "One"), w.issue("END", "Two")];
+    let done = w.named("END", "statuses", "Done");
+    let patch = json!({"resolution": "Duplicate", "affectedIds": [one]});
+    let open = w.send("/issue/bulk", json!({"ids": ids, "patch": patch}));
+    assert_eq!(open["failed"], 2);
+    assert!(
+        open["reason"]
+            .as_str()
+            .is_some_and(|reason| !reason.is_empty())
+    );
+    assert!(w.found("affectedVersion = \"1.0\"").is_empty());
+    let body = json!({"ids": ids, "statusId": done, "patch": patch});
+    assert_eq!(w.send("/issue/bulk", body)["changed"], 2);
+    let query = "resolution = Duplicate AND affectedVersion = \"1.0\"";
+    assert_eq!(w.found(query).len(), 2);
+}

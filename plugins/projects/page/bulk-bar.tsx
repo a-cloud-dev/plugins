@@ -2,7 +2,7 @@ import { Button, Dialog, Menu, Row, Text, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { BulkMore, type Asked } from './bulk-more.tsx'
 import { may, PRIORITIES, usePlural, useText } from './model.ts'
-import { useBulk, type Change } from './moving.ts'
+import { outcome, useBulk, type Change } from './moving.ts'
 import type { Config, Person, ProjectView } from './types.ts'
 
 type BulkBarProps = { ids: number[]; project: ProjectView; projects: ProjectView[]; config: Config; people: Person[]; canPlace?: boolean; onDone: (said: string) => void; onNone: () => void }
@@ -29,7 +29,7 @@ export function BulkBar({ ids, project, projects, config, people, canPlace = fal
     setAsked(null)
     setDone(0)
     const result = await bulk(ids, change, setDone)
-    onDone(typeof result === 'string' ? result : t('prj.bulk.done', result))
+    onDone(typeof result === 'string' ? result : outcome(t, result))
   }
   const menu = (field: string, entries: { id: string; label: string }[], change: (id: string) => Change) =>
     entries.length === 0 ? null : (

@@ -24,6 +24,14 @@ pub fn during<T>(work: impl FnOnce() -> T) -> T {
     work()
 }
 
+pub fn forget() {
+    KEPT.with_borrow_mut(|kept| {
+        if let Some(kept) = kept {
+            kept.clear();
+        }
+    });
+}
+
 pub fn active() -> bool {
     KEPT.with_borrow(Option::is_some)
 }

@@ -1,6 +1,6 @@
 import { DateField, Dialog, Form, MultiSelectField, Select, Text, TextField, useState, type Mark } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
-import { numberOf, PRIORITIES, useText } from './model.ts'
+import { numberOf, PRIORITIES, resolutionName, RESOLUTIONS, useText } from './model.ts'
 import type { Change } from './moving.ts'
 import { OwnInput, type OwnValue } from './own-field.tsx'
 import { useTeams } from './picks.ts'
@@ -8,7 +8,7 @@ import type { Config, Person } from './types.ts'
 
 const MANY = 12
 const OWN = 'own:'
-const NEVER_EMPTY = ['status', 'type', 'priority']
+const NEVER_EMPTY = ['status', 'type', 'priority', 'resolution']
 const TYPED = ['text', 'number']
 
 type Draft = Record<string, OwnValue>
@@ -27,6 +27,8 @@ export function changeOf(chosen: readonly string[], draft: Draft, config: Pick<C
     type: () => (idOf('type') === null ? {} : { typeId: Number(text('type')) }),
     priority: () => (idOf('priority') === null ? {} : { priority: Number(text('priority')) }),
     assignee: () => ({ assigneeId: text('assignee') || null }),
+    resolution: () => (text('resolution') === '' ? {} : { resolution: text('resolution') }),
+    affectedVersions: () => ({ affectedIds: [draft['affectedVersions'] ?? []].flat().map(Number) }),
     team: () => ({ teamId: idOf('team') }),
     dueDate: () => ({ dueDate: text('dueDate') || null }),
     startDate: () => ({ startDate: text('startDate') || null }),
@@ -53,17 +55,20 @@ export function BulkFields({ config, people, scrum, onApply, onClose }: FieldsPr
     status: named(config.statuses),
     type: named(config.types.filter((type) => type.level === 1)),
     priority: PRIORITIES.map(({ value, key }) => ({ value: String(value), label: t(key) })),
+    resolution: RESOLUTIONS.map((value) => ({ value, label: resolutionName(value, t) })),
     assignee: [{ value: '', label: t('prj.unassigned') }, ...people.map((person): Choice => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } }))],
     ...(teams.length > 0 ? { team: [{ value: '', label: t('prj.team.none') }, ...named(teams)] } : {}),
     ...(scrum ? { sprint: [{ value: '', label: t('prj.backlog.title') }, ...named(config.sprints)] } : {}),
   }
-  const plain = [...Object.keys(lists), 'dueDate', 'startDate', 'points']
+  const versions = named(config.versions.filter((version) => !version.archived))
+  const plain = [...Object.keys(lists), 'dueDate', 'startDate', 'points', ...(versions.length > 0 ? ['affectedVersions'] : [])]
   const offered = [...plain.map((id) => ({ value: id, label: t(`prj.field.${id}`) })), ...config.fields.map((field) => ({ value: `${OWN}${field.id}`, label: field.name }))]
   const input = (id: string) => {
     const label = offered.find((entry) => entry.value === id)?.label ?? id
     const value = String(draft[id] ?? '')
     const field = config.fields.find((entry) => `${OWN}${entry.id}` === id)
     if (field && !TYPED.includes(field.kind)) return <OwnInput key={id} field={field} people={people} value={draft[id]} onChange={(next) => set(id, next)} />
+    if (id === 'affectedVersions') return <MultiSelectField key={id} label={label} values={[draft[id] ?? []].flat().map(String)} options={versions} onChange={(next) => set(id, next)} />
     const list = lists[id]
     if (list) return <Select key={id} label={label} search={list.length > MANY} value={value} options={list.some((entry) => entry.value === '') ? list : [{ value: '', label: '—' }, ...list]} onChange={(next) => set(id, next)} />
     if (id === 'dueDate' || id === 'startDate') return <DateField key={id} label={label} value={value} onChange={(next) => set(id, next)} />

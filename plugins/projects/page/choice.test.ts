@@ -66,6 +66,26 @@ test('a new issue takes sprint, epic and labels from the further fields', async 
   page.close()
 })
 
+test('the further fields hold every field of the project that the type does not hide', async () => {
+  const layout = { needs: ['components'], hidden: ['originalEstimate'], template: null }
+  const versions = [{ id: 5, name: '1.0', archived: false }, { id: 6, name: '0.9', archived: true }]
+  const options = { me: 'maya', types: [{ ...types[0]!, layout }], people: [], components: [{ id: 3, name: 'Quay' }], versions, fields: [{ id: 2, name: 'Berth', kind: 'text', options: [] }] }
+  const page = await openPage({ view: 'Goals', data: { frame, goals: [], closed: false, people: [], detail: null }, visit: (visit): Reply => ({ value: visit.method === 'get' ? options : { key: 'WEB-9' } }) })
+  await page.press(page.find('NavAction', 'Create issue'))
+  await page.change(page.find('TextField', 'Summary'), 'Lamp')
+  await page.fire(page.find('MultiSelectField', 'Components'), 'change', ['3'])
+  await page.press(page.find('Button', 'More fields'))
+  expect(page.all('TextField').some((field) => field.props.label === 'Estimate')).toBe(false)
+  expect(page.all('MultiSelectField').filter((field) => field.props.label === 'Components')).toHaveLength(1)
+  await page.change(page.find('DateField', 'Start date'), '2027-01-04')
+  await page.fire(page.find('MultiSelectField', 'Affected versions'), 'change', ['5'])
+  await page.change(page.find('TextField', 'Berth'), 'North')
+  await page.press(page.find('Hotkey', 'Create'))
+  const issue = { startDate: '2027-01-04', componentIds: [3], affectedIds: [5], versionIds: [], values: { 2: 'North' } }
+  expect(page.visits.find((visit) => visit.method === 'post')).toMatchObject({ path: '/WEB/issues', data: { issue } })
+  page.close()
+})
+
 test('an empty dashboard is filled with one press', async () => {
   const names = { projects: [], statuses: [], types: [], people: {} }
   const page = await openPage({ view: 'Dashboard', data: { frame, names, gadgets: [], dashboards: [], chosen: null, wall: false } })

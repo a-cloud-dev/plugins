@@ -52,6 +52,8 @@ impl Bulk {
 pub struct BulkResult {
     pub changed: i64,
     pub failed: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 pub fn delete(id: i64) -> Result<()> {
@@ -103,6 +105,21 @@ fn relabel(loaded: &mut Loaded, bulk: &Bulk) -> Result<()> {
     patch::apply(loaded, &wanted)
 }
 
+fn ended(loaded: &mut Loaded, bulk: &Bulk) -> Result<()> {
+    let resolution = bulk
+        .patch
+        .as_ref()
+        .and_then(|patch| patch.resolution.clone());
+    if resolution.is_none() {
+        return Ok(());
+    }
+    let wanted = Patch {
+        resolution,
+        ..Patch::default()
+    };
+    patch::apply(loaded, &wanted)
+}
+
 fn one(id: i64, bulk: &Bulk) -> Result<()> {
     if bulk.delete {
         return delete(id);
@@ -118,7 +135,11 @@ fn one(id: i64, bulk: &Bulk) -> Result<()> {
     }
     let mut loaded = load(id, Level::Member)?;
     if let Some(wanted) = &bulk.patch {
-        patch::apply(&mut loaded, wanted)?;
+        let first = Patch {
+            resolution: None,
+            ..wanted.clone()
+        };
+        patch::apply(&mut loaded, &first)?;
     }
     relabel(&mut loaded, bulk)?;
     if bulk.moves() {
@@ -131,6 +152,7 @@ fn one(id: i64, bulk: &Bulk) -> Result<()> {
         };
         movement::apply(&mut loaded, &to)?;
     }
+    ended(&mut loaded, bulk)?;
     if let Some(place) = bulk.place {
         put(&mut loaded, place)?;
     }
@@ -151,15 +173,22 @@ fn every(bulk: &Bulk) -> Result<BulkResult> {
     let mut result = BulkResult {
         changed: 0,
         failed: 0,
+        reason: None,
     };
     let mut ids = bulk.ids.clone();
     if bulk.place == Some(Place::Top) || bulk.after_id.is_some() {
         ids.reverse();
     }
     for id in ids {
-        match one(id, bulk) {
+        match acloud::db::attempt(|| one(id, bulk)) {
             Ok(()) => result.changed += 1,
-            Err(error) if error.kind().status() < 500 => result.failed += 1,
+            Err(error) if error.kind().status() < 500 => {
+                once::forget();
+                result.failed += 1;
+                result
+                    .reason
+                    .get_or_insert_with(|| error.message().to_owned());
+            }
             Err(error) => return Err(error),
         }
     }

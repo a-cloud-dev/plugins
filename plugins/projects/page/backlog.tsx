@@ -12,7 +12,7 @@ import { post } from './generated.ts'
 import { useNarrowing } from './finding.ts'
 import { ProjectHeader } from './header.tsx'
 import { may, ROLE, usualType, useText } from './model.ts'
-import { useBulk } from './moving.ts'
+import { outcome, useBulk } from './moving.ts'
 import { Panel } from './panel.tsx'
 import { Shell } from './shell.tsx'
 import { adviceFor } from './sprint-advice.ts'
@@ -66,7 +66,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
     setRefused('')
     if (moved.items.length === 1) return void act('post', post(`/issues/${Number(moved.items[0])}/move`), { to, back })
     const result = await bulk(moved.items.map(Number), to)
-    if (typeof result === 'string' || result.failed > 0) setRefused(typeof result === 'string' ? result : t('prj.bulk.done', result))
+    if (typeof result === 'string' || result.failed > 0) setRefused(typeof result === 'string' ? result : outcome(t, result))
     await visit('get', back)
   }
   const add = async (sprintId: number | undefined, summary: string) => {

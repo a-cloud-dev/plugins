@@ -3,7 +3,7 @@ import { AskName } from './ask.tsx'
 import { Confirm } from './bulk-bar.tsx'
 import { type Asked, Relocate } from './bulk-more.tsx'
 import { isWritable, may, PRIORITIES, useText } from './model.ts'
-import { useBulk, type Change, type Total } from './moving.ts'
+import { outcome, useBulk, type Change, type Total } from './moving.ts'
 import type { Frame, IssueRow, Names } from './types.ts'
 
 const NONE = 'none'
@@ -44,8 +44,9 @@ export function BulkAcross({ ids, frame, names, issues, onDone, onNone }: Across
       if (typeof result === 'string') return onDone(result)
       total.changed += result.changed
       total.failed += result.failed
+      total.reason ??= result.reason
     }
-    onDone(t('prj.bulk.done', total))
+    onDone(outcome(t, total))
   }
   const all = (change: Change): Step[] => [{ ids, change }]
   const ask = (field: string, label: string, change: Change) => setPlan({ change, what: `${t(field)} → ${label}`, steps: all(change), without: 0 })

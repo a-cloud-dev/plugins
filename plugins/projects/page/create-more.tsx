@@ -1,6 +1,7 @@
 import { Button, DateField, FileField, Row, Select, TextField, useState } from '@a-cloud/ui'
 import { Labels } from './issue-labels.tsx'
 import { useText } from './model.ts'
+import type { Needed } from './needed-fields.tsx'
 import type { Epic } from './picks.ts'
 import type { Config } from './types.ts'
 
@@ -8,9 +9,9 @@ export type More = { sprint: string | null; epic: string; labels: string[]; dueD
 
 export const NO_MORE: More = { sprint: null, epic: '', labels: [], dueDate: '', points: '', files: [] }
 
-type CreateMoreProps = { more: More; sprints: Config['sprints'] | null; sprint: string; epics: Epic[] | null; labels: string[] | null; needs: string[]; onChange: (more: More) => void }
+type CreateMoreProps = { more: More; sprints: Config['sprints'] | null; sprint: string; epics: Epic[] | null; labels: string[] | null; needs: string[]; onChange: (more: More) => void; children: ReturnType<typeof Needed> }
 
-export function CreateMore({ more, sprints, sprint, epics, labels, needs, onChange }: CreateMoreProps) {
+export function CreateMore({ more, sprints, sprint, epics, labels, needs, onChange, children }: CreateMoreProps) {
   const t = useText()
   const [open, setOpen] = useState(false)
   const set = (changes: Partial<More>) => onChange({ ...more, ...changes })
@@ -22,6 +23,7 @@ export function CreateMore({ more, sprints, sprint, epics, labels, needs, onChan
       {labels ? <Labels plain value={more.labels} known={labels} disabled={false} onChange={(next) => set({ labels: next })} /> : null}
       {needs.includes('dueDate') ? null : <DateField label={t('prj.field.dueDate')} value={more.dueDate} onChange={(dueDate) => set({ dueDate })} />}
       {needs.includes('points') ? null : <TextField label={t('prj.field.points')} maxLength={8} value={more.points} onChange={(points) => set({ points })} />}
+      {children}
       <FileField label={t('prj.attachments')} multiple onChange={(picked) => set({ files: picked.map((file) => file.id) })} />
     </>
   )

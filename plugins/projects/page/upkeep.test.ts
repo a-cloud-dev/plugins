@@ -60,5 +60,7 @@ test('several fields are changed at once, own ones too, and an empty one is clea
 
   expect(changeOf(['status', 'priority', 'dueDate', 'own:4', 'own:5'], draft, { fields })).toEqual({ statusId: 10, patch: { priority: 5, dueDate: null, values: { 4: 12.5, 5: 'East' } } })
   expect(changeOf(['sprint'], {}, { fields })).toEqual({ sprintId: null })
+  expect(changeOf(['status', 'resolution', 'affectedVersions'], { status: '10', resolution: 'Duplicate', affectedVersions: ['7'] }, { fields })).toEqual({ statusId: 10, patch: { resolution: 'Duplicate', affectedIds: [7] } })
+  expect(changeOf(['affectedVersions'], {}, { fields })).toEqual({ patch: { affectedIds: [] } })
   expect(changeOf(['status'], {}, { fields })).toEqual({})
 })

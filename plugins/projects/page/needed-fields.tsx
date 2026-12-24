@@ -3,13 +3,13 @@ import { numberOf, parseMinutes, useText } from './model.ts'
 import { OwnInput, type OwnValue } from './own-field.tsx'
 import type { Config, Layout, Person } from './types.ts'
 
-export type Extra = { texts: Record<string, string>; componentIds: number[]; versionIds: number[]; values: Record<string, OwnValue> }
+export type Extra = { texts: Record<string, string>; componentIds: number[]; versionIds: number[]; affectedIds: number[]; values: Record<string, OwnValue> }
 
 export type Catalogue = Pick<Config, 'fields' | 'components' | 'versions'>
 
-type NeededProps = { layout: Layout; catalogue: Catalogue; people: Person[]; extra: Extra; onChange: (extra: Extra) => void }
+type NeededProps = { fields: string[]; needs?: string[]; catalogue: Catalogue; people: Person[]; extra: Extra; onChange: (extra: Extra) => void }
 
-export const NO_EXTRA: Extra = { texts: {}, componentIds: [], versionIds: [], values: {} }
+export const NO_EXTRA: Extra = { texts: {}, componentIds: [], versionIds: [], affectedIds: [], values: {} }
 
 const TYPED = ['text', 'number']
 
@@ -28,10 +28,12 @@ export function sentWith(extra: Extra, fields: Catalogue['fields']) {
   return {
     labels: written(extra, 'labels').split(/\s+/).filter(Boolean),
     points: numberOf(written(extra, 'points')),
+    startDate: written(extra, 'startDate') || null,
     dueDate: written(extra, 'dueDate') || null,
     originalEstimate: parseMinutes(written(extra, 'originalEstimate')) ?? null,
     componentIds: extra.componentIds,
     versionIds: extra.versionIds,
+    affectedIds: extra.affectedIds,
     values: { ...extra.values, ...Object.fromEntries(typed.map((field) => [field.id, field.kind === 'number' ? numberOf(written(extra, `field:${field.id}`)) : written(extra, `field:${field.id}`) || null])) },
   }
 }
@@ -53,12 +55,24 @@ export function missingIn(needs: string[], sent: Sent): string[] {
   return needs.filter((need) => (need.startsWith('field:') ? (values[need.slice('field:'.length)] ?? null) === null : held[need] === false))
 }
 
-export function Needed({ layout, catalogue, people, extra, onChange }: NeededProps) {
+export function firstFields(layout: Layout | null | undefined): string[] {
+  const begun = Object.keys(layout?.start?.values ?? {}).map((id) => `field:${id}`)
+  return [...new Set([...(layout?.needs ?? []), ...begun])]
+}
+
+export function furtherFields(layout: Layout | null | undefined, { fields, components, versions }: Catalogue): string[] {
+  const isOpen = versions.some((version) => !version.archived)
+  const all = ['startDate', 'originalEstimate', ...(components.length > 0 ? ['components'] : []), ...(isOpen ? ['fixVersions', 'affectedVersions'] : []), ...fields.map((field) => `field:${field.id}`)]
+  const taken = [...firstFields(layout), ...(layout?.hidden ?? [])]
+  return all.filter((id) => !taken.includes(id))
+}
+
+export function Needed({ fields, needs = [], catalogue, people, extra, onChange }: NeededProps) {
   const t = useText()
   const set = (changes: Partial<Extra>) => onChange({ ...extra, ...changes })
   const write = (id: string, text: string) => set({ texts: { ...extra.texts, [id]: text } })
-  const line = (id: string, label: string) => <TextField key={id} label={label} required={layout.needs.includes(id)} maxLength={2000} value={extra.texts[id] ?? ''} onChange={(text) => write(id, text)} />
-  const several = (label: string, id: 'componentIds' | 'versionIds', entries: { id: number; name: string }[]) => (
+  const line = (id: string, label: string) => <TextField key={id} label={label} required={needs.includes(id)} maxLength={2000} value={extra.texts[id] ?? ''} onChange={(text) => write(id, text)} />
+  const several = (label: string, id: 'componentIds' | 'versionIds' | 'affectedIds', entries: { id: number; name: string }[]) => (
     <MultiSelectField key={id} label={label} values={extra[id].map(String)} options={entries.map((entry) => ({ value: String(entry.id), label: entry.name }))} onChange={(values) => set({ [id]: values.map(Number) })} />
   )
   const input = (need: string) => {
@@ -68,11 +82,12 @@ export function Needed({ layout, catalogue, people, extra, onChange }: NeededPro
     if (need === 'labels') return line(need, t('prj.field.labels'))
     if (need === 'points') return line(need, t('prj.field.points'))
     if (need === 'originalEstimate') return line(need, t('prj.field.estimate'))
-    if (need === 'dueDate') return <DateField key={need} label={t('prj.field.dueDate')} value={extra.texts[need] ?? ''} onChange={(date) => write(need, date)} />
+    if (need === 'dueDate' || need === 'startDate') return <DateField key={need} label={t(`prj.field.${need}`)} value={extra.texts[need] ?? ''} onChange={(date) => write(need, date)} />
     if (need === 'components') return several(t('prj.field.components'), 'componentIds', catalogue.components)
-    if (need === 'fixVersions') return several(t('prj.field.versions'), 'versionIds', catalogue.versions.filter((version) => !version.archived))
+    const versions = catalogue.versions.filter((version) => !version.archived)
+    if (need === 'fixVersions') return several(t('prj.field.versions'), 'versionIds', versions)
+    if (need === 'affectedVersions') return several(t('prj.field.affectedVersions'), 'affectedIds', versions)
     return null
   }
-  const begun = Object.keys(layout.start?.values ?? {}).map((id) => `field:${id}`)
-  return <>{[...new Set([...layout.needs, ...begun])].map(input)}</>
+  return <>{fields.map(input)}</>
 }
