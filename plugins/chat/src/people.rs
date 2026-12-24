@@ -65,9 +65,7 @@ fn change(caller: &Caller, change: impl FnOnce(&mut Profile)) -> Result<Status> 
     change(&mut profile);
     let profile = profile.update()?;
     live::inbox_changed(&caller.id)?;
-    for person in crate::messenger::partners(caller)? {
-        live::inbox_changed(&person)?;
-    }
+    live::inboxes_changed(&crate::messenger::partners(caller)?)?;
     Ok(status_of(&profile))
 }
 

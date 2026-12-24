@@ -135,9 +135,7 @@ pub fn plan(caller: &Caller, mut wanted: WantedMeeting) -> Result<Meeting> {
     }
     .update()?;
     live::inbox_changed(&caller.id)?;
-    for person in ids {
-        live::inbox_changed(&person)?;
-    }
+    live::inboxes_changed(&ids)?;
     Ok(made)
 }
 

@@ -60,10 +60,7 @@ pub fn tell(caller: &Caller, people: &[String], told: &Told<'_>) -> Result<()> {
     .bind(shortened(told.words, 160))
     .bind(Timestamp::now())
     .execute()?;
-    for person in others {
-        live::inbox_changed(&person)?;
-    }
-    Ok(())
+    live::inboxes_changed(&others)
 }
 
 pub fn reacted(caller: &Caller, entry: &Entry, sign: &str, on: bool) -> Result<()> {

@@ -120,8 +120,7 @@ pub fn announce(room: &str) -> Result<()> {
     )
     .bind(room.to_owned())
     .rows()?;
-    for (person,) in found {
-        live::inbox_changed(&person)?;
-    }
+    let people: Vec<String> = found.into_iter().map(|(person,)| person).collect();
+    live::inboxes_changed(&people)?;
     live::room_changed(room)
 }

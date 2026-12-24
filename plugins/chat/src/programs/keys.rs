@@ -269,10 +269,7 @@ impl Keys for Desk {
             .bind(Timestamp::now())
             .execute()
             .told()?;
-        for person in &people {
-            crate::live::inbox_changed(person).told()?;
-        }
-        Ok(())
+        crate::live::inboxes_changed(&people).told()
     }
 
     fn waiting(&self) -> Answered<Vec<Waiting>> {

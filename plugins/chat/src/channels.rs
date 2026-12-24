@@ -130,9 +130,7 @@ pub fn create(caller: &Caller, wanted: WantedRoom) -> Result<String> {
             ..Register::default()
         },
     )?;
-    for person in told {
-        live::inbox_changed(&person)?;
-    }
+    live::inboxes_changed(&told)?;
     Ok(room)
 }
 

@@ -265,10 +265,7 @@ pub fn rename(caller: &Caller, id: Id, name: &str, about: &str) -> Result<()> {
         ..team
     }
     .update()?;
-    for person in everybody(id)? {
-        live::inbox_changed(&person)?;
-    }
-    Ok(())
+    live::inboxes_changed(&everybody(id)?)
 }
 
 pub fn dissolve(caller: &Caller, id: Id) -> Result<()> {
@@ -280,8 +277,5 @@ pub fn dissolve(caller: &Caller, id: Id) -> Result<()> {
     .bind(id)
     .execute()?;
     Team::delete(id)?;
-    for person in people {
-        live::inbox_changed(&person)?;
-    }
-    Ok(())
+    live::inboxes_changed(&people)
 }

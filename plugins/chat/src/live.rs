@@ -11,6 +11,17 @@ pub fn inbox_changed(person: &str) -> Result<()> {
     live::changed(Subject::new(INBOX, person))
 }
 
+pub fn inboxes_changed(people: &[String]) -> Result<()> {
+    if people.is_empty() {
+        return Ok(());
+    }
+    let inboxes: Vec<Subject> = people
+        .iter()
+        .map(|person| Subject::new(INBOX, person))
+        .collect();
+    live::changed_all(&inboxes)
+}
+
 pub fn room_changed(room: &str) -> Result<()> {
     live::changed(Subject::new(ROOM, room))
 }

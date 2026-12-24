@@ -1,4 +1,4 @@
-import { AppHeader, IconButton, ListColumn, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, IconButton, useT, useVisit } from '@a-cloud/ui'
 import { post, type Frame, type Talk } from '../generated.ts'
 import type { Act } from '../shared/act.ts'
 import { doingOf, placedOf, starOf } from '../shared/more.ts'
@@ -28,16 +28,13 @@ export function Bar({ data, frame, act, onHere }: Props) {
   }
   const list = data.list ? 'nav.activity' : isChannel(room) ? 'nav.teams' : 'nav.chat'
   return (
-    <>
-      <ListColumn label={inThread ? name : t(list)} open onBack={back} />
-      <AppHeader title={inThread ? `${t('thread.title')} · ${name}` : name}>
-        {inThread ? <IconButton icon="bell" label={t(thread.following ? 'thread.unfollow' : 'thread.follow')} onPress={follow} /> : null}
-        <IconButton icon="people" label={t('panel.members')} count={head.members.filter((member) => member.membership === 'join').length} onPress={() => open('members')} />
-        <IconButton icon="settings" label={t('panel.about')} onPress={() => open('about')} />
-        <IconButton icon="link" label={t('panel.pins')} onPress={() => open('pins')} />
-        <IconButton icon="search" label={t('keys.searchHere')} onPress={() => onHere('')} />
-        <IconButton icon="star" label={star.label} onPress={pin} />
-      </AppHeader>
-    </>
+    <AppHeader title={inThread ? `${t('thread.title')} · ${name}` : name} back={inThread ? name : t(list)} onBack={back}>
+      {inThread ? <IconButton icon="bell" label={t(thread.following ? 'thread.unfollow' : 'thread.follow')} onPress={follow} /> : null}
+      <IconButton icon="people" label={t('panel.members')} count={head.members.filter((member) => member.membership === 'join').length} onPress={() => open('members')} />
+      <IconButton icon="settings" label={t('panel.about')} onPress={() => open('about')} />
+      <IconButton icon="link" label={t('panel.pins')} onPress={() => open('pins')} />
+      <IconButton icon="search" label={t('keys.searchHere')} onPress={() => onHere('')} />
+      <IconButton icon="star" label={star.label} onPress={pin} />
+    </AppHeader>
   )
 }
