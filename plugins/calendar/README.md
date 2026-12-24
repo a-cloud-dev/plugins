@@ -31,6 +31,8 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | --- | --- | --- |
 | `between` | name of the asking app, from, to in Unix seconds, up to 14 months | the dates in order, series as single dates, from own and shared calendars, a meeting in several calendars once; called-off ones are left out |
 | `plan` | name of the asking app and `Planned` | nothing; the same `key` again changes the event and keeps its colour, reminders and answers |
+| `meeting` | name of the asking app, key | `Standing`: the meeting as it stands `now`, or nothing |
+| `change` | name of the asking app, key and `Changes` | whether there was one; only what is sent changes, the rest stays |
 | `cancel` | name of the asking app, key | whether there was one; the guests are told |
 | `calendars` | | ids of the calendars the person sees |
 | `invitation` | the text of an `.ics` from a mail | `Invited`, or nothing when it is no invitation; enters nothing |
@@ -40,7 +42,9 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 - `start` and `end` of `Planned` look like `2027-03-02T09:00:00`, in `time_zone`. `guests` are ids of people; the list replaces the one before.
 - `start` and `end` of `Dated` are Unix seconds. A whole day goes from midnight to midnight in UTC, whatever the zone of the reader.
 - `busy_only` marks events of which the person may only see the time: title, place, guests and key are empty.
-- Only the organizer changes or cancels; anybody else gets "not allowed".
+- Somebody may have changed a planned meeting in the calendar since. `Standing` says what `Planned` cannot: `own_rhythm` for a repetition like every second week or one with an end (`repeat` is then `Never`), `whole_day`, and `others`, guests without an id, such as those by mail. To change a meeting, send `change` only the fields a person has touched. `plan` sets everything anew and would undo such a repetition.
+- A whole day stays one when `when` goes from midnight to midnight. `guests` replaces the people with an id; `others` stay.
+- Only the organizer reads, changes or cancels it with a key; anybody else gets "not allowed".
 - `invitation` takes up to 128 KiB with one event, asked for or called off by somebody with a mail address. `organizer` and `address` are what the file claims, so show the sender of the mail beside them. `answer` is what the person said for this time, `outdated` that a newer version stands in the calendar, `is_guest` whether they are invited at all; without that, offer no answer.
 - `respond` refuses an invitation that is out of date, called off, not for this person, or for an event somebody else organizes. The mail leaves after 30 seconds, only to the organizer. Without a mailbox nothing is entered.
 - `DATES_CHANGED` tells the id of a calendar in which something changed. A page watches the calendars from `calendars` and draws again.
@@ -49,7 +53,7 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 
 A guest with a mail address gets an email with an `invite.ics` from the default mailbox of the organizer: when invited, when the time, place, title or text changes, and when it is called off or they are taken off the list. Reminders, colours and other guests are no reason to write. Whoever is invited to one date of a series hears only of that date. The email waits 30 seconds, and Undo calls it back in that time.
 
-Answers are read from the mail of the organizer while the calendar is open, or on the next opening. An answer counts only when it comes from the address of the guest, and only for the time it was given for. Mail in the spam folder is not read.
+Answers are read from the mail of the organizer while the calendar is open, or on the next opening. A note with an answer goes along as `COMMENT` and stands beside the guest; other guests do not get it. An answer counts only when it comes from the address of the guest, and only for the time it was given for. Mail in the spam folder is not read.
 
 An invitation from outside never comes into the calendar by itself. Once a person has answered it, later mails of the same organizer change it or call it off; what the person has set, such as reminders and colour, stays. The address of a sender can be forged, so such a mail can only touch an event of that organizer the person has answered, and never one they organize themselves.
 

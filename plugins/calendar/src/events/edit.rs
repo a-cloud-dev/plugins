@@ -6,7 +6,7 @@ use super::commit::{Write, answered, commit, unless_stale};
 use super::{Changes, one, shown};
 use crate::ical::{self, EventFields, EventPatch, RecurrenceRule, Scope};
 use crate::invitations::{self, Told};
-use crate::provider::{self, Reply as Answer, Stored};
+use crate::provider::{self, Batch, Reply as Answer, Stored};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,6 +45,8 @@ pub struct Reply {
     pub calendar_id: String,
     pub uid: String,
     pub status: String,
+    #[serde(default)]
+    pub note: String,
 }
 
 fn new_uid() -> String {
@@ -135,11 +137,23 @@ pub fn answer(wanted: &Reply) -> Result<Changes> {
         _ => return Err(Error::invalid("answer accepted, tentative or declined")),
     };
     let object = one(&wanted.calendar_id, &wanted.uid)?;
+    let note = ical::clean_note(&wanted.note);
     let unreached = provider::respond(&object.key, reply)?;
-    let told = if unreached.is_empty() {
+    let told = if unreached.is_empty() && note.is_empty() {
         Told::default()
     } else {
-        invitations::reply(&object.data, &wanted.status.to_ascii_uppercase())
+        invitations::reply(&object.data, &wanted.status.to_ascii_uppercase(), &note)
     };
+    keep(&object, &note)?;
     answered(object, told)
+}
+
+fn keep(object: &Stored, note: &str) -> Result<()> {
+    let Some(now) = provider::one(object.key.clone())? else {
+        return Ok(());
+    };
+    match ical::with_my_note(&now.data, &invitations::mine()?, note)? {
+        Some(data) => Batch::new().quietly().replace(&now, data).apply(),
+        None => Ok(()),
+    }
 }

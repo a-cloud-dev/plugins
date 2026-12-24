@@ -67,6 +67,14 @@ impl People {
         party.as_ref().filter(|party| party.kind == PartyKind::User)
     }
 
+    pub fn organizer_not_told(&self, root: &Node, guest: &str) -> Option<String> {
+        let event = super::read::head(root)?;
+        let organizer = &organizer(event)?.value;
+        let is_here = key_of(organizer).is_some_and(|key| self.find(&key).is_some());
+        let is_known = attendees(event).any(|prop| self.is(guest, &prop.value));
+        (!is_here || !is_known).then(|| plain(organizer))
+    }
+
     pub fn is(&self, person: &str, address: &str) -> bool {
         key_of(address)
             .and_then(|key| self.find(&key))

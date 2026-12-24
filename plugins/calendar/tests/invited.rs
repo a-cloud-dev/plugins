@@ -309,3 +309,39 @@ fn a_forged_mail_in_ones_own_name_changes_nothing() {
 
     assert_eq!(w.mine()["status"], "confirmed");
 }
+
+#[test]
+fn a_note_goes_with_the_answer_and_stays_with_ones_own_event() {
+    let mut w = World::new();
+    w.respond(&file(&FIRST), Reply::Yes).unwrap();
+    w.sent();
+    let event = w.mine();
+    let say = |w: &mut World, status: &str, note: &str| {
+        let input = json!({"calendarId": event["calendarId"], "uid": event["uid"], "status": status, "note": note});
+        w.call(Method::Post, "/events/answer", &input);
+        w.sent().remove(0)
+    };
+
+    let sent = say(&mut w, "tentative", "Ten minutes; \"late\",\nsorry");
+
+    assert_eq!(sent.to, [CARA]);
+    assert!(
+        sent.text.starts_with("Ten minutes; 'late', sorry\n"),
+        "{}",
+        sent.text
+    );
+    assert!(
+        sent.file
+            .contains("COMMENT:Ten minutes\\; 'late'\\, sorry\r\n"),
+        "{}",
+        sent.file
+    );
+    assert!(!sent.file.contains("X-RESPONSE"), "{}", sent.file);
+    let note = w.mine()["participants"][ANNA.0]["note"].clone();
+    assert_eq!(note, "Ten minutes; 'late', sorry");
+
+    let input =
+        json!({"calendarId": event["calendarId"], "uid": event["uid"], "status": "declined"});
+    w.call(Method::Post, "/events/answer", &input);
+    assert_eq!(w.mine()["participants"][ANNA.0].get("note"), None);
+}

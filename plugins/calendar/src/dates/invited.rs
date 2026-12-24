@@ -144,7 +144,7 @@ pub fn respond(text: &str, answer: &Reply) -> Result<()> {
         .find(|(_, reply)| std::mem::discriminant(reply) == std::mem::discriminant(answer))
         .map_or("TENTATIVE", |(name, _)| *name);
     let data = entered(&wanted, &own, status)?;
-    let told = invitations::reply(&data, status);
+    let told = invitations::reply(&data, status, "");
     if told.missed.is_empty() {
         Ok(())
     } else {

@@ -113,11 +113,11 @@ fn cancel(letter: &Letter, data: &str) -> Outcome<Option<Calendar>> {
     Ok(Some(calendar))
 }
 
-pub fn answer(root: &mut Node, people: &People, from: &str, answer: &str) -> bool {
+pub fn answer(root: &mut Node, is_from: impl Fn(&str) -> bool, answer: &str) -> bool {
     let mut is_known = false;
     for event in events_mut(root) {
         event.map_props(|prop| {
-            if prop.name != "ATTENDEE" || !people.is(from, &prop.value) {
+            if prop.name != "ATTENDEE" || !is_from(&prop.value) {
                 return None;
             }
             is_known = true;
@@ -139,7 +139,7 @@ fn reply(letter: &Letter, from: &str, said: &str) -> Outcome<Option<Calendar>> {
     if organizer.is_none_or(|party| party.id != letter.to) {
         return Err(FOREIGN);
     }
-    if !answer(&mut root, &people, from, said) {
+    if !answer(&mut root, |address| people.is(from, address), said) {
         return Ok(None);
     }
     let text = root.render();

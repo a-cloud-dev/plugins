@@ -10,6 +10,7 @@ mod finish;
 mod incoming;
 mod letter;
 pub mod model;
+mod note;
 mod occasion;
 #[cfg(test)]
 mod participant_tests;
@@ -35,7 +36,8 @@ pub use feed::{Entry, merge, split};
 pub use incoming::{Age, Incoming, Mine, incoming, invited_as, said};
 pub use letter::{Letter, Method, Summary};
 pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
-pub use occasion::{at, duration};
+pub use note::{clean as clean_note, with_mine as with_my_note};
+pub use occasion::{at, duration, end};
 use scope::Edit;
 use time::When;
 pub use time::parse_duration;
@@ -101,9 +103,9 @@ pub fn letters(before: Option<&str>, after: Option<&str>) -> Result<Vec<Letter>>
     Ok(letter::letters(before.as_ref(), after.as_ref()))
 }
 
-pub fn reply(data: &str, mine: &[String], from: &str, status: &str) -> Result<Letter> {
+pub fn reply(data: &str, mine: &[String], from: &str, said: (&str, &str)) -> Result<Letter> {
     let mine: Vec<String> = mine.iter().filter_map(|own| address::key_of(own)).collect();
-    Ok(letter::reply(&parsed(data)?, &mine, from, status))
+    Ok(letter::reply(&parsed(data)?, &mine, from, said))
 }
 
 pub fn organizer(data: &str) -> Result<Option<String>> {

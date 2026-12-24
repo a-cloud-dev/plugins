@@ -1,7 +1,9 @@
+mod guests;
 pub mod invited;
 mod key;
 pub mod plan;
 pub mod read;
+pub mod standing;
 
 use acloud::events::{About, Names};
 use acloud::prelude::*;

@@ -285,3 +285,24 @@ fn an_open_page_hears_of_new_mail() {
 
     assert_eq!(w.app.stand_ins().changes, [about]);
 }
+
+#[test]
+fn a_note_of_a_guest_is_seen_by_the_organizer_and_by_no_other_guest() {
+    let mut w = World::new();
+    w.call(Method::Post, "/answers", &json!({}));
+    let made = meeting(&mut w, &[CARA, DAN], json!([]));
+    w.sent();
+    let note = |text: &str| reply(&made, CARA, "ACCEPTED", &format!("COMMENT:{text}\r\n"));
+
+    w.replies(CARA, &note("Ten minutes\\, late"));
+    let seen = |w: &mut World| w.events(MARCH, APRIL)[0]["participants"][CARA]["note"].clone();
+    assert_eq!(seen(&mut w), "Ten minutes, late");
+    w.replies(CARA, &note("On time"));
+    assert_eq!(seen(&mut w), "On time");
+
+    let event = w.events(MARCH, APRIL)[0].clone();
+    w.change(&event, "all", None, json!({"title": "Renamed"}));
+    assert_eq!(seen(&mut w), "On time");
+    let sent = w.sent();
+    assert!(!sent.is_empty() && sent.iter().all(|one| !one.file.contains("On time")));
+}

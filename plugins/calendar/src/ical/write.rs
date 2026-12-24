@@ -5,6 +5,7 @@ use super::model::{
     EventFields, EventKind, EventPatch, EventStatus, FreeBusyStatus, Participant, ParticipantKind,
     ParticipantRole, ParticipationStatus, Privacy,
 };
+use super::note::NOTE;
 use super::read::{
     BUFFER_AFTER_PROP, BUFFER_BEFORE_PROP, KIND_PROP, RICH_PROP, alert_minutes, duration_seconds,
     end_zone, links, participant, participants, start_of,
@@ -138,7 +139,7 @@ fn person_prop(existing: Option<&Prop>, person: &Participant) -> Prop {
             ParticipationStatus::Tentative => "TENTATIVE",
             ParticipationStatus::Delegated => "DELEGATED",
         };
-        prop = prop.with_param("PARTSTAT", status);
+        prop = prop.with_param("PARTSTAT", status).without_param(NOTE);
     }
     if before.as_ref().is_none_or(|old| old.kind != person.kind) {
         match person.kind {

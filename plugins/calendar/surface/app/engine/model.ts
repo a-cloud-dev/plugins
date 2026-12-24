@@ -28,6 +28,7 @@ export type Participant = {
   roles: ParticipantRole[]
   participationStatus: ParticipationStatus
   kind: 'individual' | 'group' | 'resource' | 'location'
+  note?: string
 }
 
 export type LinkKind = 'file' | 'mail' | 'chat' | 'other'

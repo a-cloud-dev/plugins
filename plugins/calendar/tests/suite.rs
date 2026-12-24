@@ -25,6 +25,8 @@ mod provider;
 #[cfg(test)]
 mod series;
 #[cfg(test)]
+mod standing;
+#[cfg(test)]
 mod text;
 #[cfg(test)]
 mod zones;

@@ -1,5 +1,5 @@
 use super::model::{EventFields, EventPatch, EventView};
-use super::time::{When, format_duration, parse_local};
+use super::time::{When, format_duration, format_local, local_of, parse_duration, parse_local};
 use acloud::{Error, Result};
 
 fn instant(text: &str, zone: Option<&str>, is_all_day: bool) -> Option<i64> {
@@ -51,6 +51,12 @@ pub fn duration(start: &str, end: &str, zone: &str) -> Result<String> {
         return Err(Error::invalid("an event ends after it starts"));
     }
     Ok(format_duration(seconds, false))
+}
+
+pub fn end(start: &str, duration: &str, zone: &str) -> Result<String> {
+    let begin = When::build(parse_local(start)?, Some(zone), false).instant();
+    let seconds = parse_duration(duration).unwrap_or(0);
+    Ok(format_local(local_of(Some(zone), begin + seconds)))
 }
 
 #[cfg(test)]

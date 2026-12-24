@@ -39,7 +39,6 @@ pub struct Batch {
 struct Work {
     open: BTreeMap<String, Access>,
     is_quiet: bool,
-    not_told: Vec<String>,
 }
 
 impl Batch {
@@ -88,10 +87,6 @@ impl Batch {
     }
 
     pub fn apply(self) -> Result<()> {
-        self.apply_and_tell().map(drop)
-    }
-
-    pub(super) fn apply_and_tell(self) -> Result<Vec<String>> {
         if self.steps.len() > AT_ONCE {
             return Err(Error::new(ErrorKind::Limit, "at most 200 changes at once"));
         }
@@ -104,8 +99,8 @@ impl Batch {
             work.open
                 .values()
                 .try_for_each(|access| store::tell(&access.calendar))
-        })?;
-        Ok(work.not_told)
+        })
+        .map_err(Error::from)
     }
 }
 
@@ -149,9 +144,7 @@ impl Work {
         if self.is_quiet {
             return store::put(&access.calendar, name, data, condition).map(drop);
         }
-        let written = schedule::put(access, name, data, condition)?;
-        self.not_told.extend(written.not_told);
-        Ok(())
+        schedule::put(access, name, data, condition).map(drop)
     }
 
     fn run(&mut self, step: Step) -> Outcome<()> {
@@ -188,9 +181,7 @@ impl Work {
         if self.is_quiet {
             return store::remove(&access.calendar, name, condition);
         }
-        let not_told = schedule::remove(access, name, condition)?;
-        self.not_told.extend(not_told);
-        Ok(())
+        schedule::remove(access, name, condition)
     }
 
     fn shift(&self, key: &Key, etag: &str, to: &str) -> Outcome<()> {

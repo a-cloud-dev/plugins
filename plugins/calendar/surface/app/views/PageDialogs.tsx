@@ -139,7 +139,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named
         onDelete={() => popover && actions.requestDelete(popover)}
         onCopy={(calendarId) => popover && actions.duplicate(popover, calendarId)}
         onColor={(color) => popover && actions.requestEdit('edited', popover, { color })}
-        onRsvp={(status) => popover && actions.rsvp(popover, status)}
+        onRsvp={(status, note) => popover && actions.rsvp(popover, status, note)}
       />
       <Quick view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} named={named} quickInterval={quickInterval} words={words} />
       {editor ? (

@@ -93,6 +93,8 @@ export const enCalendar = {
   'cal.rsvp.yes': 'Yes',
   'cal.rsvp.maybe': 'Maybe',
   'cal.rsvp.no': 'No',
+  'cal.rsvp.note': 'Note to the organizer',
+  'cal.rsvp.send': 'Send note',
   'cal.status.accepted': 'Accepted',
   'cal.status.declined': 'Declined',
   'cal.status.tentative': 'Maybe',

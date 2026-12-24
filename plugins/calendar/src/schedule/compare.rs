@@ -18,7 +18,6 @@ pub const NOT_TOLD: &str = "X-ACLOUD-NOT-NOTIFIED";
 
 pub struct Guest {
     pub key: String,
-    pub address: String,
     pub is_skipped: bool,
 }
 
@@ -66,7 +65,6 @@ pub fn guests(root: &Node, owner: &str, people: &People) -> Vec<Guest> {
         if !is_known && !people.is(owner, &prop.value) {
             found.push(Guest {
                 key,
-                address: prop.value.clone(),
                 is_skipped: is_left_to_the_client(prop),
             });
         }

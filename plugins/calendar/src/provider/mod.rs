@@ -8,6 +8,7 @@ use acloud::prelude::*;
 use acloud::sharing::Grantee;
 
 use crate::ical::tree::parse;
+use crate::invitations;
 use crate::schedule::{self, People};
 use crate::store::{self, Access, Fault, Head};
 
@@ -241,10 +242,23 @@ pub fn respond(key: &Key, reply: Reply) -> Result<Vec<String>> {
     let held = held.first().ok_or_else(Error::not_found)?;
     let mut root = parse(&held.data).map_err(|error| Error::invalid(error.to_string()))?;
     let people = People::named_in(&[Some(&root)])?;
-    if !schedule::answer(&mut root, &people, &access.calendar.owner, reply.word()) {
+    let own = invitations::mine()?;
+    let is_me = |address: &str| {
+        people.is(&access.calendar.owner, address)
+            || own.iter().any(|mine| mine.eq_ignore_ascii_case(address))
+    };
+    if !schedule::answer(&mut root, is_me, reply.word()) {
         return Err(Error::invalid("you are not invited"));
     }
-    Batch::new().replace(held, root.render()).apply_and_tell()
+    let data = root.render();
+    if data == held.data {
+        return Ok(Vec::new());
+    }
+    Batch::new().replace(held, data).apply()?;
+    Ok(people
+        .organizer_not_told(&root, &access.calendar.owner)
+        .into_iter()
+        .collect())
 }
 
 pub fn my_addresses() -> Result<Vec<String>> {

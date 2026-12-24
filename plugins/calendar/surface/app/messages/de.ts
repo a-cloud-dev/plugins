@@ -95,6 +95,8 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.rsvp.yes': 'Ja',
   'cal.rsvp.maybe': 'Vielleicht',
   'cal.rsvp.no': 'Nein',
+  'cal.rsvp.note': 'Notiz an den Organisator',
+  'cal.rsvp.send': 'Notiz senden',
   'cal.status.accepted': 'Zugesagt',
   'cal.status.declined': 'Abgesagt',
   'cal.status.tentative': 'Vielleicht',

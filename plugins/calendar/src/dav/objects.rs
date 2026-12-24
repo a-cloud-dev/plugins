@@ -90,9 +90,9 @@ pub fn put(call: &Call) -> Answer<Response> {
         return Err(Refusal::forbidden(reason));
     }
     let access = open(calendar)?;
-    let written = schedule::put(&access, event, data, &condition(call))?;
+    let done = schedule::put(&access, event, data, &condition(call))?;
     store::tell(&access.calendar)?;
-    Ok(kept(&written.kept))
+    Ok(kept(&done))
 }
 
 pub fn delete(call: &Call) -> Answer<Response> {

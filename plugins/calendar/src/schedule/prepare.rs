@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use super::address::{People, attendees, key_of, organizer, plain};
+use super::address::{People, attendees, key_of, organizer};
 use super::compare::{Guest, answer_of, content_differs, guests, mark_guests, times_differ};
 use super::read::{events, head, head_text, tree};
 use crate::ical::tree::Node;
@@ -25,7 +25,6 @@ pub struct Letter {
 pub struct Prepared {
     pub text: Option<String>,
     pub letters: Vec<Letter>,
-    pub not_told: Vec<String>,
 }
 
 struct Case<'a> {
@@ -91,12 +90,8 @@ impl Case<'_> {
             .iter()
             .filter(|guest| !current.iter().any(|one| one.key == guest.key))
             .filter_map(|guest| self.cancel(guest));
-        let outside = current
-            .iter()
-            .filter(|guest| !guest.is_skipped && self.people.find(&guest.key).is_none());
         Prepared {
             letters: asked.chain(gone).take(MOST_LETTERS).collect(),
-            not_told: outside.map(|guest| plain(&guest.address)).collect(),
             text: Some(text),
         }
     }
@@ -116,8 +111,8 @@ impl Case<'_> {
         let (Some(answer), Some(root)) = (answer, reference) else {
             return prepared;
         };
-        match key_of(boss).and_then(|key| self.people.find(&key)) {
-            Some(boss) => prepared.letters.push(Letter {
+        if let Some(boss) = key_of(boss).and_then(|key| self.people.find(&key)) {
+            prepared.letters.push(Letter {
                 to: boss.id.clone(),
                 uid: head_text(root, "UID"),
                 title: head_text(root, "SUMMARY"),
@@ -125,8 +120,7 @@ impl Case<'_> {
                     from: self.owner.to_owned(),
                     answer,
                 },
-            }),
-            None => prepared.not_told.push(plain(boss)),
+            });
         }
         prepared
     }
