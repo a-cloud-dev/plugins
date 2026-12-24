@@ -1,45 +1,44 @@
-import { Button, List, ListItem, MultiSelectField, Row, Section, Select, Stack, Text, useState } from '@a-cloud/ui'
+import { List, ListItem, Section, useState } from '@a-cloud/ui'
 import { statusSignal, useText } from './model.ts'
+import { shown } from './rules.ts'
 import type { SettingsProps } from './settings.tsx'
+import { assignKey, NEEDS, OPEN, StepEditor } from './step-editor.tsx'
 import type { Gate } from './types.ts'
 
-const WHO = ['member', 'assignee', 'reporter', 'admin']
-const ASSIGN = ['', 'me', 'reporter', 'nobody']
-const NEEDS = ['assignee', 'description', 'labels', 'parent', 'points', 'dueDate', 'originalEstimate', 'components', 'fixVersions', 'worklog', 'children']
-const OPEN: Gate = { who: 'member', needs: [], assign: '' }
+type StepsProps = Pick<SettingsProps, 'project' | 'config' | 'people' | 'change'> & { typeId: number | null }
 
-const assignKey = (id: string) => `prj.step.assign.${id === '' ? 'same' : id}`
-
-type StepsProps = Pick<SettingsProps, 'config' | 'change'> & { typeId: number | null }
-
-export function Steps({ config, change, typeId }: StepsProps) {
+export function Steps({ project, config, people, change, typeId }: StepsProps) {
   const t = useText()
   const ways = config.transitions.filter((transition) => transition.typeId === typeId)
   const [opened, setOpened] = useState<number | null>(null)
   const needs = [...NEEDS.map((id) => ({ value: id, label: t(`prj.step.need.${id}`) })), ...config.fields.map((field) => ({ value: `field:${field.id}`, label: field.name }))]
   const nameOf = (id: number | null) => config.statuses.find((status) => status.id === id)?.name ?? t('prj.settings.anyStatus')
-  const describe = (gate: Gate) =>
-    [
-      gate.who === 'member' ? '' : t(`prj.step.who.${gate.who}`),
+  const namesOf = (ids: string[]) => ids.map((id) => people.find((person) => person.id === id)?.name ?? t('prj.deletedUser')).join(', ')
+  const describe = (kept: Gate) => {
+    const gate = { ...OPEN, ...kept }
+    return [
+      gate.who === 'member' ? '' : gate.who === 'people' ? t('prj.step.only', { names: namesOf(gate.people) }) : t(`prj.step.who.${gate.who}`),
+      gate.except === '' ? '' : t(`prj.step.except.${gate.except}`),
+      gate.query,
       gate.needs.length === 0 ? '' : t('prj.step.needs', { list: gate.needs.map((id) => needs.find((need) => need.value === id)?.label ?? '').filter(Boolean).join(', ') }),
       gate.assign === '' ? '' : t(assignKey(gate.assign)),
+      ...gate.actions.map((action) => shown(action, config, people, t)),
     ]
       .filter(Boolean)
       .join(' · ')
+      .slice(0, 300)
+  }
   if (ways.length === 0) return null
   const chosen = ways.find((transition) => transition.id === opened)
-  const gate = chosen?.gate ?? OPEN
-  const set = (changes: Partial<Gate>) => void change({ action: 'setGate', id: opened, gate: { ...gate, ...changes } })
+  const save = async (gate: Gate) => {
+    const isKept = await change({ action: 'setGate', id: opened, gate })
+    if (isKept) setOpened(null)
+    return isKept
+  }
   return (
     <Section title={t('prj.step.title')} hint={t('prj.step.hint')}>
       {chosen ? (
-        <Stack gap={3}>
-          <Text>{`${nameOf(chosen.fromStatusId)} → ${nameOf(chosen.toStatusId)}`}</Text>
-          <Select label={t('prj.step.who')} value={gate.who} options={WHO.map((id) => ({ value: id, label: t(`prj.step.who.${id}`) }))} onChange={(who) => set({ who })} />
-          <MultiSelectField label={t('prj.step.need')} values={gate.needs} options={needs} onChange={(values) => set({ needs: values })} />
-          <Select label={t('prj.step.assign')} value={gate.assign} options={ASSIGN.map((id) => ({ value: id, label: t(assignKey(id)) }))} onChange={(assign) => set({ assign })} />
-          <Row><Button variant="outlined" onPress={() => setOpened(null)}>{t('prj.close')}</Button></Row>
-        </Stack>
+        <StepEditor key={chosen.id} title={`${nameOf(chosen.fromStatusId)} → ${nameOf(chosen.toStatusId)}`} start={chosen.gate} projectKey={project.key} config={config} people={people} needs={needs} onSave={save} onClose={() => setOpened(null)} />
       ) : (
         <List label={t('prj.step.title')}>
           {ways.map((transition) => (

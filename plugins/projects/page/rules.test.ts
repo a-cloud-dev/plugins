@@ -64,3 +64,26 @@ test('a rule started by hand stands in the menu of an issue', async () => {
   expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/issues/1/rules/9' })
   page.close()
 })
+
+test('a step says whom it admits, what fits and what it does afterwards', async () => {
+  const step = { id: 20, typeId: null, name: 'Finish', fromStatusId: null, toStatusId: 11, gate: null }
+  const page = await openPage({ view: 'ProjectSettings', data: { ...settings, config: { ...furnished, transitions: [step] } }, visit: () => ({}) })
+  await page.fire(page.find('Tabs', 'Settings'), 'change', 'workflow')
+  await page.press(page.find('ListItem', 'Any status → Done'))
+  const isReady = () => page.find('Button', 'Save').props.disabled !== true
+  await page.change(page.find('Select', 'Who may take it'), 'people')
+  expect(isReady()).toBe(false)
+  await page.change(page.find('MultiSelectField', 'These people'), ['maya'])
+  await page.change(page.find('Select', 'But not'), 'mover')
+  await page.change(page.find('TextField', 'Only if'), 'priority = High')
+  await page.change(page.find('TextField', 'What people read when it does not fit'), 'Too calm')
+  await page.press(page.find('Button', 'Add action'))
+  expect(isReady()).toBe(false)
+  await page.change(page.find('Select', 'Then'), 'resolution')
+  expect(page.find('Select', 'Then').props.options.map((option) => option.value)).not.toContain('move')
+  expect(isReady()).toBe(true)
+  await page.fire(page.find('Form', 'Any status → Done'), 'submit', null)
+  const gate = { who: 'people', people: ['maya'], except: 'mover', query: 'priority = High', told: 'Too calm', needs: [], assign: '', actions: [{ kind: 'resolution', argument: 'Done' }] }
+  expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'setGate', id: 20, gate } })
+  page.close()
+})

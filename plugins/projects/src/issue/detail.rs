@@ -127,9 +127,7 @@ fn next_statuses(issue: &Issue) -> Result<Vec<TransitionView>> {
     let mut open = Vec::new();
     for transition in workflow::next(issue)? {
         let gate = transition.gate.as_ref();
-        if gate.is_none_or(|gate| gate.who == "member")
-            || gate.map_or(Ok(true), |gate| gate.admits(issue))?
-        {
+        if gate.map_or(Ok(true), |gate| gate.admits(issue))? {
             open.push(transition);
         }
     }

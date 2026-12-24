@@ -12,6 +12,7 @@ export const FIELDS = ['summary', 'description', 'type', 'priority', 'assignee',
 export const ACTIONS = ['assign', 'move', 'comment', 'notify', 'watch', 'summary', 'describe', 'type', 'priority', 'label', 'unlabel', 'component', 'version', 'resolution', 'points', 'start', 'due', 'value', 'flag', 'unflag', 'sprint', 'log', 'link', 'create', 'subtask', 'clone', 'archive', 'web'] as const
 export const PLAIN: readonly string[] = ['flag', 'unflag', 'sprint', 'clone', 'archive']
 export const WRITTEN: readonly string[] = ['comment', 'summary', 'describe', 'subtask', 'create', 'log', 'web']
+export const IN_A_STEP = ACTIONS.filter((kind) => !['move', 'archive', 'clone', 'web'].includes(kind))
 export const BY_THE_CLOCK: readonly string[] = ['daily', 'hourly']
 
 const action = (kind: string, argument = ''): RuleAction => ({ kind, argument })
@@ -68,12 +69,13 @@ export function callOf(argument: string): WebCall {
 export const isDays = (kind: string) => kind === 'due' || kind === 'start'
 export const firstOf = (kind: string, choices: Option[] | null, config: Config): string => (isDays(kind) ? '3' : (firstGiven(kind, config) ?? choices?.[0]?.value ?? ''))
 
-export function isReady(draft: Draft): boolean {
+export function isWhole({ kind, argument }: RuleAction): boolean {
   const isCall = ({ to, path }: WebCall) => to !== '' && path.startsWith('/')
-  const filled = ({ kind, argument }: RuleAction) => (kind === 'web' ? isCall(callOf(argument)) : (isGiven(kind, argument) ?? isFilled(kind, argument)))
-  const isFilled = (kind: string, argument: string) => PLAIN.includes(kind) || kind === 'assign' || argument.trim() !== ''
-  return draft.name.trim() !== '' && draft.steps.every((one) => one.actions.length > 0 && one.actions.every(filled))
+  if (kind === 'web') return isCall(callOf(argument))
+  return isGiven(kind, argument) ?? (PLAIN.includes(kind) || kind === 'assign' || argument.trim() !== '')
 }
+
+export const isReady = (draft: Draft): boolean => draft.name.trim() !== '' && draft.steps.every((one) => one.actions.length > 0 && one.actions.every(isWhole))
 
 function givenText(kind: string, argument: string, config: Config, t: Text): string | null {
   if (kind === 'link') return `${t(`prj.link.${linkOf(argument).kind}`)} ${linkOf(argument).key}`
@@ -83,7 +85,7 @@ function givenText(kind: string, argument: string, config: Config, t: Text): str
   return null
 }
 
-function shown({ kind, argument }: RuleAction, config: Config, people: Person[], t: Text): string {
+export function shown({ kind, argument }: RuleAction, config: Config, people: Person[], t: Text): string {
   const label = t(`prj.rule.${kind}`)
   if (PLAIN.includes(kind)) return label
   if (kind === 'priority') return `${label}: ${t(priorityOf(Number(argument)).key)}`

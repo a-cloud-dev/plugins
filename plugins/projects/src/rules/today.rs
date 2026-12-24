@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use super::{Turn, check, met, owned, reach, run};
+use super::{check, met, owned, reach, run};
 use crate::access::{self, Level, Visible};
 use crate::search::run as found;
 use crate::tables::{Issue, Rule, Status};
@@ -35,7 +35,7 @@ fn through(rule: &Rule) -> Result<()> {
         }
         issues => issues?
             .iter()
-            .try_for_each(|issue| run::one(Turn { rule, by: "" }, *issue, &projects)),
+            .try_for_each(|issue| run::one(rule, "", *issue, &projects)),
     }
 }
 

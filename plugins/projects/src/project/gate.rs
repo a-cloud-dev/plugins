@@ -1,18 +1,13 @@
-use acloud::Error;
 use acloud::prelude::*;
 
-use crate::access::{self, Level};
-use crate::fail;
-use crate::issue::history::Changes;
-use crate::issue::watch;
-use crate::names::Names;
-use crate::tables::{CustomField, Issue, IssueComponent, IssueValue, IssueVersion};
-use crate::tables::{Transition, Worklog};
+use super::passing;
+use crate::rules::Action;
+use crate::tables::{Comment, CustomField, Issue, IssueComponent, IssueValue, IssueVersion};
+use crate::tables::{StatusLog, Transition, Worklog};
+use crate::{access, fail};
 
-const WHO: [&str; 4] = ["member", "assignee", "reporter", "admin"];
-const ASSIGN: [&str; 4] = ["", "me", "reporter", "nobody"];
 const OWN: &str = "field:";
-const NEEDS: [(&str, &str, &str); 11] = [
+const NEEDS: [(&str, &str, &str); 12] = [
     ("assignee", "Assignee", "Zugewiesen"),
     ("description", "Description", "Beschreibung"),
     ("labels", "Labels", "Labels"),
@@ -22,6 +17,7 @@ const NEEDS: [(&str, &str, &str); 11] = [
     ("originalEstimate", "Estimate", "Schätzung"),
     ("components", "Components", "Komponenten"),
     ("fixVersions", "Fix versions", "Lösungsversionen"),
+    ("comment", "A comment", "Ein Kommentar"),
     ("worklog", "Logged work", "Erfasste Arbeit"),
     (
         "children",
@@ -35,12 +31,25 @@ const NEEDS: [(&str, &str, &str); 11] = [
 #[serde(default)]
 pub struct Gate {
     pub who: String,
+    pub people: Vec<String>,
+    pub except: String,
+    pub query: String,
+    pub told: String,
     pub needs: Vec<String>,
     pub assign: String,
+    pub actions: Vec<Action>,
 }
 
 fn own_field(need: &str) -> Option<i64> {
     need.strip_prefix(OWN)?.parse().ok()
+}
+
+fn entered(issue: &Issue) -> Result<i64> {
+    let last = StatusLog::query()
+        .filter(StatusLog::ISSUE_ID.eq(issue.id.get()))
+        .order_by_desc("id")
+        .first()?;
+    Ok(last.map_or(issue.created_at, |log| log.at))
 }
 
 fn has_rows(issue: &Issue, need: &str) -> Result<bool> {
@@ -51,6 +60,11 @@ fn has_rows(issue: &Issue, need: &str) -> Result<bool> {
             .count()?,
         "fixVersions" => IssueVersion::query()
             .filter(IssueVersion::ISSUE_ID.eq(id))
+            .count()?,
+        "comment" => Comment::query()
+            .filter(Comment::ISSUE_ID.eq(id))
+            .filter(Comment::AUTHOR_ID.eq(access::person()))
+            .filter(Comment::CREATED_AT.ge(entered(issue)?))
             .count()?,
         "worklog" => Worklog::query().filter(Worklog::ISSUE_ID.eq(id)).count()?,
         "children" => {
@@ -130,95 +144,10 @@ pub fn own_names(project: i64) -> Result<Vec<String>> {
         .collect())
 }
 
-fn refusal(who: &str) -> Error {
-    match who {
-        "assignee" => fail::invalid(
-            "Only the assignee may take this step.",
-            "Diesen Schritt darf nur die zugewiesene Person gehen.",
-        ),
-        "reporter" => fail::invalid(
-            "Only the reporter may take this step.",
-            "Diesen Schritt darf nur die meldende Person gehen.",
-        ),
-        _ => fail::invalid(
-            "Only project administrators may take this step.",
-            "Diesen Schritt dürfen nur Projektadministratoren gehen.",
-        ),
-    }
-}
-
-impl Gate {
-    pub fn is_open(&self) -> bool {
-        self.who == "member" && self.needs.is_empty() && self.assign.is_empty()
-    }
-
-    pub fn admits(&self, issue: &Issue) -> Result<bool> {
-        let person = access::person();
-        Ok(match self.who.as_str() {
-            "assignee" => issue.assignee_id == Some(person),
-            "reporter" => issue.reporter_id == Some(person),
-            "admin" => access::may(issue.project_id, &person, Level::Admin)?,
-            _ => true,
-        })
-    }
-
-    pub fn lets_in(&self, issue: &Issue) -> Result<()> {
-        if !self.admits(issue)? {
-            return Err(refusal(&self.who));
-        }
-        demand(issue, &self.needs, &[])
-    }
-
-    pub fn pass(&self, issue: &mut Issue, changes: &mut Changes) -> Result<()> {
-        self.lets_in(issue)?;
-        self.hand_over(issue, changes)
-    }
-
-    fn hand_over(&self, issue: &mut Issue, changes: &mut Changes) -> Result<()> {
-        let to = match self.assign.as_str() {
-            "me" => Some(access::person()),
-            "reporter" => issue.reporter_id.clone(),
-            "nobody" => None,
-            _ => return Ok(()),
-        };
-        let names = Names::load(issue.assignee_id.iter().chain(&to).cloned())?;
-        let name = |person: &Option<String>| names.of(person.as_deref());
-        changes.note("assignee", name(&issue.assignee_id), name(&to));
-        if let Some(person) = &to {
-            watch::add(issue.id.get(), person)?;
-        }
-        issue.assignee_id = to;
-        Ok(())
-    }
-}
-
-fn checked(project: i64, gate: Gate) -> Result<Gate> {
-    let who = match gate.who.as_str() {
-        "" => "member",
-        who => who,
-    };
-    let mut needs = gate.needs;
-    needs.sort();
-    needs.dedup();
-    let own = own_names(project)?;
-    let known = |need: &String| own.contains(need) || is_known(need);
-    if !WHO.contains(&who) || !ASSIGN.contains(&gate.assign.as_str()) || !needs.iter().all(known) {
-        return Err(fail::invalid(
-            "This condition is not possible.",
-            "Diese Bedingung ist nicht möglich.",
-        ));
-    }
-    Ok(Gate {
-        who: who.to_owned(),
-        needs,
-        assign: gate.assign,
-    })
-}
-
 pub fn set(project: i64, transition: i64, gate: Gate) -> Result<()> {
     let found = Transition::find(Id::from(transition))?.filter(|t| t.project_id == project);
     let mut transition = found.ok_or_else(fail::not_found)?;
-    let gate = checked(project, gate)?;
+    let gate = passing::checked(project, gate)?;
     transition.gate = (!gate.is_open()).then_some(acloud::http::Json(gate));
     transition.update().map(drop)
 }

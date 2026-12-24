@@ -21,7 +21,7 @@ const HIDDEN: [&str; 9] = [
     "fixVersions",
     "affectedVersions",
 ];
-const LATER: [&str; 3] = ["parent", "worklog", "children"];
+const LATER: [&str; 4] = ["parent", "comment", "worklog", "children"];
 
 const STARTERS: [&str; 2] = ["lead", "me"];
 

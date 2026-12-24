@@ -1,5 +1,6 @@
 mod act;
 mod check;
+mod follow;
 mod given;
 mod make;
 mod reach;
@@ -17,6 +18,7 @@ use crate::tables::{Issue, NewRule, Rule};
 use crate::work::jobs;
 use crate::{dates, fail, names};
 
+pub use follow::{condition, fits, follow, following, possible, translated};
 pub use reach::leave;
 pub use run::apply;
 pub use today::{RunNow, begin, daily, finish, fitting, hourly, restatus};
@@ -38,8 +40,19 @@ pub struct RuleRun {
 }
 
 pub struct Turn<'a> {
-    pub rule: &'a Rule,
+    pub rule: i64,
+    pub name: &'a str,
     pub by: &'a str,
+}
+
+impl<'a> Turn<'a> {
+    fn of(rule: &'a Rule, by: &'a str) -> Self {
+        Self {
+            rule: rule.id.get(),
+            name: &rule.name,
+            by,
+        }
+    }
 }
 
 #[acloud::data]

@@ -66,7 +66,7 @@ pub fn inside(projects: &[i64]) -> Result<Visible> {
     })
 }
 
-fn query(projects: &[i64], text: &str) -> Result<String> {
+pub fn query(projects: &[i64], text: &str) -> Result<String> {
     let text = text.trim();
     if text.is_empty() {
         return Ok(String::new());

@@ -42,7 +42,7 @@ export type Names = { types: IssueType[]; statuses: Status[] }
 
 export type Found = { q: string; offset: number; page: { issues: IssueRow[]; total: number }; error: string | null; exported: string }
 
-export type Gate = { who: string; needs: string[]; assign: string }
+export type Gate = { who: string; people: string[]; except: string; query: string; told: string; needs: string[]; assign: string; actions: RuleAction[] }
 
 export type Shared = { from: string | null; key: string | null; with: string[]; hidden: number }
 

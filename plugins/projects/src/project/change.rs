@@ -3,7 +3,7 @@ use acloud::prelude::*;
 
 use crate::access::{self, Level};
 use crate::project::workflow::{self, Step};
-use crate::project::{boards, directory, drawing, gate, layout, sharing, statuses};
+use crate::project::{boards, directory, drawing, gate, layout, passing, sharing, statuses};
 use crate::tables::{BoardColumn, Component, CustomField, Issue, IssueType};
 use crate::tables::{ColumnStatus, NewColumnStatus};
 use crate::tables::{NewBoardColumn, NewComponent, NewCustomField};
@@ -199,7 +199,10 @@ fn catalogue(project: i64, change: ConfigChange) -> Result<()> {
             level,
         } => add_type(project, &name, &icon, &color, level),
         ConfigChange::EditType { id, name, layout } => layout::set(project, id, &name, layout),
-        ConfigChange::DeleteType { id } => delete_type(project, id),
+        ConfigChange::DeleteType { id } => {
+            delete_type(project, id)?;
+            passing::settle(project)
+        }
         ConfigChange::SetSecurity { level } => secrecy::set(project, &level),
         ConfigChange::DeleteSecurity { id } => secrecy::remove(project, id),
         ConfigChange::AddComponent { name } => taken(Component::insert(NewComponent {
@@ -217,15 +220,20 @@ fn catalogue(project: i64, change: ConfigChange) -> Result<()> {
             lead_id,
             assigns,
         } => edit_component(project, id, (&name, &description), lead_id, assigns),
-        ConfigChange::DeleteComponent { id } => Component::delete(component_of(project, id)?.id),
+        ConfigChange::DeleteComponent { id } => {
+            Component::delete(component_of(project, id)?.id)?;
+            passing::settle(project)
+        }
         ConfigChange::AddField {
             name,
             kind,
             options,
         } => add_field(project, &name, &kind, options),
-        ConfigChange::DeleteField { id } => CustomField::delete(
-            owned(CustomField::find(Id::from(id))?.filter(|f| f.project_id == project))?.id,
-        ),
+        ConfigChange::DeleteField { id } => {
+            let field = CustomField::find(Id::from(id))?.filter(|f| f.project_id == project);
+            CustomField::delete(owned(field)?.id)?;
+            passing::settle(project)
+        }
         other => release::change(project, other),
     }
 }

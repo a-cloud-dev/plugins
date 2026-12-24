@@ -120,7 +120,7 @@ export function Workflow(props: SettingsProps) {
           <Stack key={chosen} gap={6}>
             <Transitions config={config} change={change} drawing={drawing} typeId={typeId} onOpen={setOpened} />
             <Statuses key={opened ?? 'none'} config={config} change={change} opened={opened} onOpen={setOpened} />
-            <Steps config={config} change={change} typeId={typeId} />
+            <Steps project={props.project} config={config} people={props.people} change={change} typeId={typeId} />
             {type ? <Row gap={2}><Button variant="outlined" onPress={() => separate(false)}>{t('prj.workflow.join')}</Button></Row> : null}
           </Stack>
         )}

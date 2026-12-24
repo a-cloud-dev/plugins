@@ -1,4 +1,5 @@
 use acloud::prelude::*;
+use acloud::serde_json::Value;
 
 use super::given::{Filling, read};
 use super::make::{self, document};
@@ -72,7 +73,7 @@ impl Turn<'_> {
                 kept.push(person);
             }
         }
-        signals::tell(&self.rule.name, &loaded.issue, &loaded.project.key, &kept)
+        signals::tell(self.name, &loaded.issue, &loaded.project.key, &kept)
     }
 
     fn watch(&self, loaded: &Loaded, who: &str) -> Result<()> {
@@ -106,6 +107,12 @@ impl Turn<'_> {
             "value" => {
                 let Filling { field, value } = read(&action.argument)?;
                 let field = reach::field_in(project, field)?.to_string();
+                let value = match value {
+                    Value::String(text) => {
+                        Value::from(self.filled(loaded, &text, str::to_owned)?)
+                    }
+                    other => other,
+                };
                 let value = Some(value).filter(|value| !value.is_null());
                 wanted.values = Some([(field, value)].into());
             }

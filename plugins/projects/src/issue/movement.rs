@@ -19,17 +19,26 @@ pub struct MoveTo {
     pub after_id: Option<i64>,
 }
 
+struct Entered {
+    status: Status,
+    step: String,
+    actions: Vec<rules::Action>,
+}
+
 fn set_status(
     issue: &mut Issue,
     to: i64,
     changes: &mut history::Changes,
-) -> Result<Option<Status>> {
+) -> Result<Option<Entered>> {
     if issue.status_id == to {
         return Ok(None);
     }
     let target = crate::project::statuses::one(issue.project_id, to)?;
-    if let Some(gate) = workflow::way(issue, to)?.gate {
+    let way = workflow::way(issue, to)?;
+    let mut actions = Vec::new();
+    if let Some(gate) = way.gate {
         gate.pass(issue, changes)?;
+        actions = gate.actions;
     }
     let old = Status::get(Id::from(issue.status_id))?;
     changes.note("status", Some(old.name), Some(target.name.clone()));
@@ -40,7 +49,11 @@ fn set_status(
     issue.resolution = resolution;
     issue.resolved_at = done.then(|| issue.resolved_at.unwrap_or_else(dates::now));
     issue.status_id = to;
-    Ok(Some(target))
+    Ok(Some(Entered {
+        status: target,
+        step: way.name,
+        actions,
+    }))
 }
 
 fn sprint_name(id: Option<i64>) -> Result<Option<String>> {
@@ -172,12 +185,21 @@ pub fn apply(loaded: &mut Loaded, to: &MoveTo) -> Result<()> {
     let mut fields = changes.fields();
     fields.retain(|field| field == "sprint");
     changes.save(issue.id.get())?;
-    if let Some(status) = &entered {
-        history::entered(issue.id.get(), status)?;
+    if let Some(entered) = &entered {
+        history::entered(issue.id.get(), &entered.status)?;
     }
     finish(&issue, &loaded.project.key, is_change, entered.is_some())?;
     rules::queue_edit(&issue, fields)?;
     loaded.issue = issue;
+    after(loaded, entered)
+}
+
+fn after(loaded: &mut Loaded, entered: Option<Entered>) -> Result<()> {
+    let Some(entered) = entered.filter(|entered| !entered.actions.is_empty()) else {
+        return Ok(());
+    };
+    rules::follow(loaded.issue.id.get(), &entered.step, &entered.actions)?;
+    loaded.issue = Issue::get(loaded.issue.id)?;
     Ok(())
 }
 

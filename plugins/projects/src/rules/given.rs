@@ -52,7 +52,7 @@ pub fn read<T: DeserializeOwned>(argument: &str) -> Result<T> {
     serde_json::from_str(argument).map_err(|_| incomplete())
 }
 
-fn kept<T: acloud::serde::Serialize>(given: &T) -> Result<String> {
+pub fn kept<T: acloud::serde::Serialize>(given: &T) -> Result<String> {
     serde_json::to_string(given).map_err(acloud::Error::internal)
 }
 

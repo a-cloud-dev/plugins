@@ -204,9 +204,10 @@ fn take_steps(
             to_status_id: own(step.to_status_id, statuses)?,
             gate: step.gate.map(|Json(mut gate)| {
                 gate.needs = translated(&gate.needs, fields);
+                gate.actions = crate::rules::translated(&gate.actions, kinds, fields);
                 Json(gate)
             }),
         })?;
     }
-    Ok(())
+    super::passing::settle(project)
 }

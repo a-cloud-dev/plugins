@@ -75,7 +75,7 @@ impl Turn<'_> {
             "sprint" => sprint(issue)?,
             "parent" => parent(issue)?,
             "today" => dates::date_text(dates::now()),
-            "rule" => self.rule.name.clone(),
+            "rule" => self.name.to_owned(),
             _ => return Ok(None),
         }))
     }

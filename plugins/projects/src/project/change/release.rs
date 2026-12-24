@@ -100,6 +100,11 @@ fn publish(mut version: FixVersion, released: bool) -> Result<()> {
     })
 }
 
+fn delete(project: i64, id: i64) -> Result<()> {
+    FixVersion::delete(version_of(project, id)?.id)?;
+    crate::project::passing::settle(project)
+}
+
 pub(super) fn change(project: i64, change: ConfigChange) -> Result<()> {
     match change {
         ConfigChange::AddVersion {
@@ -157,7 +162,7 @@ pub(super) fn change(project: i64, change: ConfigChange) -> Result<()> {
             version.archived = archived;
             version.update().map(drop)
         }
-        ConfigChange::DeleteVersion { id } => FixVersion::delete(version_of(project, id)?.id),
+        ConfigChange::DeleteVersion { id } => delete(project, id),
         _ => Err(fail::not_found()),
     }
 }

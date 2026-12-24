@@ -65,6 +65,8 @@ mod secrecy;
 #[cfg(test)]
 mod shared_settings;
 #[cfg(test)]
+mod steps;
+#[cfg(test)]
 mod subscriptions;
 mod surfaces;
 #[cfg(test)]

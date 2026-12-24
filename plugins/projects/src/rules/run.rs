@@ -1,14 +1,14 @@
 use acloud::prelude::*;
 
-use super::{RuleRun, Step, Turn, check, reach};
+use super::{RuleRun, Step, Turn, check, follow, reach};
 use crate::access::{self, Visible};
 use crate::dates;
-use crate::search::run;
 use crate::tables::{Issue, NewRuleLog, Project, Rule, RuleLog};
 
 const KEPT_DAYS: i64 = 30;
 
 struct Running<'a> {
+    rule: &'a Rule,
     turn: Turn<'a>,
     projects: Vec<i64>,
     visible: Visible,
@@ -42,8 +42,7 @@ impl Running<'_> {
             return Ok(false);
         };
         let project = Project::get(Id::from(issue.project_id))?;
-        let text = format!("key = {}-{} AND ({query})", project.key, issue.number);
-        Ok(!run::every(&text, &self.visible)?.is_empty())
+        follow::within(&issue, &project.key, query, &self.visible)
     }
 
     fn step(&self, issue: i64, step: &Step) -> Result<Option<Vec<String>>> {
@@ -68,11 +67,11 @@ impl Running<'_> {
 
     fn steps(&self, issue: i64) -> Result<Vec<String>> {
         let mut done = Vec::new();
-        if !self.fits(issue, &self.turn.rule.query)? {
+        if !self.fits(issue, &self.rule.query)? {
             return Ok(done);
         }
         let mut was_met = false;
-        for step in &self.turn.rule.steps.0 {
+        for step in &self.rule.steps.0 {
             if step.otherwise && was_met {
                 continue;
             }
@@ -85,10 +84,10 @@ impl Running<'_> {
     }
 }
 
-pub fn one(turn: Turn<'_>, issue: i64, projects: &[i64]) -> Result<()> {
-    let rule = turn.rule;
+pub fn one(rule: &Rule, by: &str, issue: i64, projects: &[i64]) -> Result<()> {
     let running = Running {
-        turn,
+        rule,
+        turn: Turn::of(rule, by),
         projects: projects.to_vec(),
         visible: check::inside(projects)?,
     };
@@ -140,11 +139,7 @@ pub fn apply(wanted: &RuleRun) -> Result<()> {
     for rule in rules {
         let projects = reach::of(&rule)?;
         if projects.contains(&issue.project_id) && hears(&rule, &issue, wanted)? {
-            let turn = Turn {
-                rule: &rule,
-                by: &wanted.by,
-            };
-            one(turn, wanted.issue, &projects)?;
+            one(&rule, &wanted.by, wanted.issue, &projects)?;
         }
     }
     Ok(())

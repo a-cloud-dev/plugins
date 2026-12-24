@@ -144,7 +144,7 @@ fn told(turn: &Turn<'_>, loaded: &Loaded) -> Result<String> {
         issue.insert(word.to_owned(), Value::from(value));
     }
     let project = &loaded.project.key;
-    Ok(json!({"rule": turn.rule.name, "project": project, "issue": issue}).to_string())
+    Ok(json!({"rule": turn.name, "project": project, "issue": issue}).to_string())
 }
 
 pub fn queue(turn: &Turn<'_>, loaded: &Loaded, action: &Action) -> Result<()> {
@@ -155,7 +155,7 @@ pub fn queue(turn: &Turn<'_>, loaded: &Loaded, action: &Action) -> Result<()> {
         turn.filled(loaded, &call.body, in_json)?
     };
     own::SEND_WEB.enqueue(&Sending {
-        rule: turn.rule.id.get(),
+        rule: turn.rule,
         issue: loaded.issue.id.get(),
         call: Call {
             path: turn.filled(loaded, &call.path, in_address)?,
