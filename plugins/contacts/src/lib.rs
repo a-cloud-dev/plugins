@@ -24,6 +24,7 @@ mod list;
 mod lookup;
 mod meetings;
 mod merge;
+mod paper;
 mod people;
 mod person;
 mod photos;

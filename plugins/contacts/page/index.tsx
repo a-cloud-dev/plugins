@@ -11,10 +11,11 @@ import { Merge } from './screens/Merge.tsx'
 import { MergeChosen } from './screens/MergeChosen.tsx'
 import { People } from './screens/People.tsx'
 import { Person } from './screens/Person.tsx'
+import { Print } from './screens/Print.tsx'
 import { de } from './texts/de.ts'
 import { en } from './texts/en.ts'
 
 definePlugin({
-  views: { People, Often, Others, Person, EditPerson, Merge, MergeChosen, Exchange, Importing, Exported, History, Bin, AddressBooks },
+  views: { People, Often, Others, Person, Print, EditPerson, Merge, MergeChosen, Exchange, Importing, Exported, History, Bin, AddressBooks },
   messages: { en, de },
 })

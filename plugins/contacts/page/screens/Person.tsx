@@ -8,7 +8,7 @@ import { Confirm } from '../shared/Confirm.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
-import { lastList } from '../shared/paths.ts'
+import { lastList, withQuery } from '../shared/paths.ts'
 import { role } from '../shared/people.ts'
 import { canWrite, type Fields, type FrameData, type Person as Shown } from '../shared/types.ts'
 
@@ -45,6 +45,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
     if (action === 'history') onHistory()
     else if (action === 'delete') onDelete()
     else if (action === 'hide') void act.run('put', '/hidden', { ids, on: !person.hidden }, t(person.hidden ? 'shown.done' : 'hidden.done'))
+    else if (action === 'print') void visit('get', withQuery('/print', { ids: String(person.id) }))
     else if (action === 'export') void act.go('/export', { ids: [person.id], format: 'vcard' })
     else if (action !== 'link') void carry(book, action === 'copy')
   }
@@ -64,6 +65,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
         items={[
           { id: 'history', label: t('nav.history'), icon: 'clock' },
           { id: 'export', label: t('export.vcard'), icon: 'download' },
+          { id: 'print', label: t('print'), icon: 'print' },
           { id: 'link', label: t('link.copy'), icon: 'link', copy: person.reference },
           ...moves,
           { id: 'hide', label: t(person.hidden ? 'list.show' : 'list.hide') },

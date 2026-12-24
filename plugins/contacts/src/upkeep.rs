@@ -14,7 +14,9 @@ pub mod handlers {
     use crate::journal::Step;
     use crate::language::refuse;
     use crate::merge::{self, Choice};
+    use crate::paper;
     use crate::photos;
+    use crate::prefs;
     use crate::rest::{reached, restored};
     use crate::sharing::{self, BookInput, GrantInput};
     use crate::views::{self, Frame};
@@ -139,6 +141,27 @@ pub mod handlers {
     fn proceed_export(id: Id) -> Result<Answer> {
         export::proceed(&Books::load()?, id)?;
         Ok(done())
+    }
+
+    #[get("/print")]
+    fn printing(query: Query<PrintQuery>) -> Result<Answer> {
+        let books = Books::load()?;
+        show(&views::Print {
+            frame: Frame::load(&books, &me()?.id)?,
+            ids: query.ids(),
+            query: query.list(),
+        })
+    }
+
+    #[get("/print/cards")]
+    fn on_paper(query: Query<PrintQuery>) -> Result<Answer> {
+        let books = Books::load()?;
+        let ids = query.ids();
+        data(&if ids.is_empty() {
+            paper::portion(&books, &prefs::load(&me()?.id)?, &query.list())?
+        } else {
+            paper::chosen(&books, &ids)?
+        })
     }
 
     #[get("/history")]

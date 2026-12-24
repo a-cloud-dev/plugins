@@ -1,5 +1,7 @@
 use acloud::prelude::*;
 
+use crate::list::ListQuery;
+
 #[data]
 pub struct IdsInput {
     pub ids: Vec<Id>,
@@ -169,6 +171,38 @@ pub struct ExchangeQuery {
     pub label: String,
     #[serde(default)]
     pub book: String,
+}
+
+#[data]
+pub struct PrintQuery {
+    #[serde(default)]
+    pub ids: String,
+    #[serde(default)]
+    pub q: String,
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub book: String,
+    #[serde(default)]
+    pub view: String,
+    #[serde(default)]
+    pub page: i64,
+}
+
+impl PrintQuery {
+    pub fn ids(&self) -> Vec<Id> {
+        numbers(&self.ids)
+    }
+
+    pub fn list(&self) -> ListQuery {
+        ListQuery {
+            q: self.q.clone(),
+            label: self.label.clone(),
+            book: self.book.clone(),
+            view: self.view.clone(),
+            page: self.page,
+        }
+    }
 }
 
 #[data]

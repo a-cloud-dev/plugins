@@ -21,9 +21,7 @@ Number 4 (an address book for everyone) is done in this app since the books are 
 
 ## 7. Print
 
-- **What:** no element starts printing. The script of a `Surface` can, but only for what it draws itself.
-- **What a person notices:** printing takes the browser's own command, which prints the navigation too.
-- **Wanted:** `<PrintButton label />` and a style sheet for paper that leaves the navigation and the buttons out.
+Done in the plugin: a `Surface` draws the contacts and `surface.print()` prints them. Nothing is wanted.
 
 ## 8. Small ones
 

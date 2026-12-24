@@ -4,7 +4,7 @@ State of 2026-12-24, SDK 871c1bf, a.cloud efc3b144; a B with another server name
 
 The number in brackets is the help page, `https://support.google.com/contacts/answer/<number>`. Rows with *(known)* have no help page that says it; there the verdict rests on general knowledge of the product. Google Contacts itself was not operated for this comparison, so its seconds are not measurable here.
 
-**43 functions: 14 better, 25 equal, 2 worse, 2 missing.** Not finished: the worse and missing rows below stay open.
+**43 functions: 14 better, 26 equal, 2 worse, 1 missing.** Not finished: the worse and missing rows below stay open.
 
 ## Function by function
 
@@ -24,7 +24,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Frequently contacted [6174430] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, `a_name_once_known_stays_and_the_most_written_to_come_first`, B with a second app that reports as Mail will (`wrote`). Empty until Mail calls it. Google also counts other apps |
 | Recent mails and meetings with a person *(known)* | 2 | worse | `the_next_and_last_meetings_with_a_person_are_shown_a_series_once`, `a_colleague_is_found_in_a_meeting_by_the_name_of_the_account`, B: the next three and the last three meetings, also with colleagues. The mails left the page with the mail part of the core, they come back through a slot (core request 5) |
 | Birthday with age, on the home page of the day [13748346, calendar] | 2 | equal | `birthdays_are_on_the_home_page_and_for_other_plugins`; other plugins can ask for them |
-| Print [6174430] | 1 | missing | the browser prints the page with its navigation (core request 7) |
+| Print [6174430] | 1 | equal | `what_is_printed_is_what_the_list_shows_in_its_order`, `chosen_people_are_printed_in_the_order_given_and_foreign_ones_never`, B: the list, a search, a label, selected people or one contact on white paper without navigation, no contact cut by the end of a page; up to 5,000, ready after 3.5 s with 10,000 contacts. In B the last step was replaced: the call to print was seen, and the paper written as PDF (80 contacts, 6 pages A4). A real printer not |
 
 ### Write
 

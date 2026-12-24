@@ -19,6 +19,7 @@ export function LabelTools({ name, count: held, act }: Props) {
   }
   const choose = (item: string) => {
     if (item === 'export') return void visit('get', withQuery('/exchange', { label: name }))
+    if (item === 'print') return void visit('get', withQuery('/print', { label: name }))
     if (item === 'rename' || item === 'mail' || item === 'delete') open(item)
   }
   if (opened === 'rename') return <NameField label={t('label.rename')} initial={name} onSave={(wanted) => void rename(wanted)} onCancel={() => open(null)} />
@@ -31,6 +32,7 @@ export function LabelTools({ name, count: held, act }: Props) {
           { id: 'mail', label: t('mail.write'), icon: 'inbox' },
           { id: 'rename', label: t('label.rename'), icon: 'edit' },
           { id: 'export', label: t('export'), icon: 'download' },
+          { id: 'print', label: t('print'), icon: 'print' },
           { id: 'delete', label: t('label.delete'), icon: 'trash', danger: true, separator: true },
         ]}
         onChoose={choose}

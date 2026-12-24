@@ -9,6 +9,7 @@
 - **For Mail:** please call two functions of Contacts 1.2.0 (`acloud-plugin add --optional contacts`, `README.md`, "For other apps"): `wrote(to)` for each mail sent, `heard(address, text)` when a mail is opened. Contacts uses `acloud::mail` nowhere any more, so "Frequently contacted" stays empty until then.
 - **For Calendar and the lead:** apps must not call each other in a circle, the installation is refused. Mail calls Contacts, Contacts calls Calendar; so Calendar cannot call `known` of Contacts (CORE-REQUESTS 5).
 - **Found:** an app built for an older pair that no longer starts stops the installation of every other app (CORE-REQUESTS 9).
+- **New:** contacts can be printed.
 - **Next:** the open rows of the score card. **Waits for:** the title as heading of the content (CORE-REQUESTS 8), the slot `contact.activity` for mails (5).
 
 **Questions:** none.

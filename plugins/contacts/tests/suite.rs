@@ -20,6 +20,9 @@ mod mail;
 mod meetings;
 
 #[cfg(test)]
+mod paper;
+
+#[cfg(test)]
 mod people;
 
 #[cfg(test)]

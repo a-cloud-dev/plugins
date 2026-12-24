@@ -127,3 +127,10 @@ pub struct AddressBooks {
 pub struct Before {
     pub fields: Value,
 }
+
+#[acloud::view]
+pub struct Print {
+    pub frame: Frame,
+    pub query: ListQuery,
+    pub ids: Vec<Id>,
+}

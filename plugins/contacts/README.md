@@ -22,6 +22,7 @@ Every change is noted with the contact as it was before (`change`), for 30 days.
 | `src/change.rs`, `journal.rs`, `history.rs`, `deeds.rs` | change, note, undo, history |
 | `src/vcard/` | read, change and write vCards |
 | `src/merge.rs`, `union.rs` | find duplicates, unite them |
+| `src/paper.rs`, `surface/paper.ts` | the contacts for the printer, 100 at a time |
 | `src/exchange/` | import and export: vCard, Google CSV, Outlook CSV |
 | `src/sharing.rs`, `labels.rs`, `birthdays.rs`, `photos.rs` | address books and rights, labels, agenda, pictures |
 | `src/dav/` | CardDAV: a request of a phone in, an answer out; knows no server. `large.rs` keeps an answer that is too large for one piece for an hour |

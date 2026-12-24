@@ -54,7 +54,7 @@ function Letters({ found, onGo }: { found: Found; onGo: (page: number) => void }
   return <Select compact label={t('letters')} value="" options={options} onChange={(page) => (page === '' ? undefined : onGo(Number(page)))} />
 }
 
-function View({ frame, act }: { frame: FrameData; act: Act }) {
+function View({ frame, query, act }: { frame: FrameData; query: Query; act: Act }) {
   const t = useT()
   const visit = useVisit()
   const { prefs } = frame
@@ -62,6 +62,7 @@ function View({ frame, act }: { frame: FrameData; act: Act }) {
   const set = (changes: Partial<typeof prefs>) => void act.run('put', '/prefs', { ...prefs, ...changes })
   const choose = (item: string) => {
     if (item === 'arrange') return arrange(true)
+    if (item === 'print') return void visit('get', withQuery('/print', { q: query.q, label: query.label, book: query.book, view: query.view }))
     if (item === 'hidden') return void visit('get', '/?view=hidden')
     if (item === 'first' || item === 'last') return set({ sort: item })
     set({ columns: prefs.columns.includes(item) ? prefs.columns.filter((one) => one !== item) : [...prefs.columns, item] })
@@ -72,6 +73,7 @@ function View({ frame, act }: { frame: FrameData; act: Act }) {
     ...COLUMNS.map((key, index) => ({ id: key, label: t(`column.${key}`), checked: prefs.columns.includes(key), separator: index === 0 })),
     { id: 'arrange', label: t('columns.arrange'), separator: true },
     { id: 'hidden', label: t('nav.hidden') },
+    { id: 'print', label: t('print'), icon: 'print' as const, separator: true },
   ]
   return (
     <>
@@ -130,7 +132,7 @@ export function People({ frame, query, found }: PeopleData) {
     <>
       <Letters found={found} onGo={(page) => go({ page })} />
       {at === 'label' ? <LabelTools key={chosen} name={chosen} count={found.total} act={act} /> : null}
-      <View frame={frame} act={act} />
+      <View frame={frame} query={query} act={act} />
     </>
   )
   const sought = query.q === '' ? place : `${place}: “${query.q}”`.slice(0, 300)

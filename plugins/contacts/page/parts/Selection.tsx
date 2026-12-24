@@ -51,6 +51,7 @@ function entries(t: Texts, others: Book[], hidden: boolean) {
     { id: 'star', label: t('star'), icon: 'star' as const },
     { id: 'unstar', label: t('unstar') },
     ...FORMATS.map((format, index) => ({ id: `export:${format}`, label: fill(t('export.as'), { format: t(`format.short.${format}`) }), icon: index === 0 ? ('download' as const) : undefined })),
+    { id: 'print', label: t('print'), icon: 'print' as const },
     ...others.flatMap((book) => [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }, { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }]),
     { id: hidden ? 'show' : 'hide', label: t(hidden ? 'list.show' : 'list.hide') },
     { id: 'delete', label: t('delete'), icon: 'trash' as const, danger: true, separator: true },
@@ -75,11 +76,16 @@ export function useSelection({ frame, query, rows, total, ids, act, onSelect }: 
     if (done) onSelect([])
     open(null)
   }
+  const inOrder = () => {
+    const shown = rows.map((row) => row.id).filter((id) => ids.includes(id))
+    return [...shown, ...ids.filter((id) => !shown.includes(id))].join(',')
+  }
   const choose = (item: string) => {
     const [action, book] = item.split(':', 2)
     if (action === 'delete' || action === 'mail') return open(action)
     if (action === 'star' || action === 'unstar') return void act.run('put', '/star', { ids, on: action === 'star' })
     if (action === 'hide' || action === 'show') return void act.run('put', '/hidden', { ids, on: action === 'hide' }, t(action === 'hide' ? 'hidden.done' : 'shown.done')).then(finish)
+    if (action === 'print') return void visit('get', ids.length === total ? withQuery('/print', { q: query.q, label: query.label, book: query.book, view: query.view }) : withQuery('/print', { ids: inOrder() }))
     if (action === 'export') return void act.go('/export', { ids, format: book })
     void act.run('post', '/move', { ids, book, copy: action === 'copy' }).then(finish)
   }
