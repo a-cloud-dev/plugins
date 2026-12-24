@@ -4,12 +4,12 @@
 
 **Still not as in Google, needs the kit** (`CORE-REQUESTS.md`, "Page elements"): Today and the arrows stand right of the search instead of left; the gear loads the grid again; on a phone 80 px stay empty below the grid once a page has an `AppHeader`, that is one line in `shell.tsx`.
 
-**For Mail:** call `arrived(text, from)` of `dates` 1.4.0 for every mail with a `text/calendar` part, From as it was received. It enters answers, proposals, changes and cancelling, and says whether anything changed; calling it again does no harm. Answer an invitation with `respond_to(text, from, answer)`. Until Mail calls `arrived`, answers do not come in by themselves.
+**For Mail** (`dates` 1.5.0): call `reached_at(addresses)` with all addresses a person has from you, when they change. Then `invitation`, `respond_to` and `arrived` take them (your 31); proven in `tests/reached.rs`. `respond_to` still needs a mailbox to send from: with `mail::identities()` empty it refuses, only the core can help there. Call `arrived(text, from)` for every mail with a `text/calendar` part, again does no harm.
 
-**For the lead:** `app/calendar-functions` is contained in `app/calendar` and can go.
+**For Chat** (`dates` 1.5.0): `busy(people, from, to)` gives `BusyTimes` with `person`, `is_visible`, `taken`. **For the lead:** all three orders of 23:48 are done; `app/calendar-functions` is contained in `app/calendar` and can go.
 
-**New too:** a calendar shared with everyone no longer lands in every list; it is offered, and each person ticks it. For every calendar one chooses what to hear of. **Next:** the open lines of the score card.
+**New too:** guests are suggested from Contacts (`find`), tried with de4776c1 side by side. A calendar shared with everyone is offered instead of filling every list. For every calendar one chooses what to hear of. **Next:** forwarding, answering "this and following", then the open lines of the score card.
 
-**Waits for:** the three points above, `directory::members(group)`, `acloud::caller()`, and Mail calling `arrived`.
+**Waits for:** the three points above, `directory::members(group)`, `acloud::caller()`, and Mail calling `arrived` and `reached_at`.
 
-**Questions:** Suggestions from Contacts cannot be built: Contacts calls `between` of the calendar, so the calendar may not call Contacts (circle). May both directions be allowed for optional apps, or should Contacts drop `between`? Without an answer the calendar keeps suggesting the directory and guests invited before. The secret of invitations is not tried between two real servers yet.
+**Questions:** none. The secret of invitations is not tried between two real servers yet.

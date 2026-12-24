@@ -5,7 +5,7 @@ use acloud::{Timestamp, Uuid, blobs, log};
 use crate::ical::{self, Letter, Mine, Said};
 use crate::tables::Signer;
 use crate::words::Words;
-use crate::{guests, proof, provider, schedule, store};
+use crate::{guests, proof, provider, reached, schedule, store};
 
 const CALLED_BACK_FOR: u32 = 30;
 const FILE: &str = "invite.ics";
@@ -41,8 +41,14 @@ pub fn sender() -> Option<Identity> {
 
 pub fn mine() -> Result<Vec<String>> {
     let by_mail = mail::identities().unwrap_or_default().into_iter();
+    let by_mail = by_mail.map(|one| one.address);
     let mut all = provider::my_addresses()?;
-    all.extend(by_mail.map(|one| format!("mailto:{}", one.address)));
+    for address in by_mail.chain(reached::mine()?) {
+        let address = format!("mailto:{address}");
+        if !all.iter().any(|known| known.eq_ignore_ascii_case(&address)) {
+            all.push(address);
+        }
+    }
     Ok(all)
 }
 
@@ -188,7 +194,9 @@ fn replied(data: &str, said: &Said) -> Result<Told> {
             mails: Vec::new(),
         });
     };
-    let mut letter = ical::reply(data, &all, &from.address, said)?;
+    let named = invited.filter(|address| ical::is_mail(address));
+    let named = named.as_deref().unwrap_or(&from.address);
+    let mut letter = ical::reply(data, &all, named, said)?;
     if letter.to.is_empty() {
         return Ok(Told::default());
     }

@@ -4,7 +4,7 @@ use acloud::prelude::*;
 use acloud::{Timestamp, log};
 
 use super::key;
-use crate::api::dates::{Attendee, Dated};
+use crate::api::dates::{Attendee, BusyTimes, Dated, Taken};
 use crate::calendars as held;
 use crate::events::range::check_span;
 use crate::ical::model::EventStatus;
@@ -115,6 +115,26 @@ pub fn between(app: &str, from: i64, to: i64) -> Result<Vec<Dated>> {
             return Ok(once_each(found, &calendars));
         }
     }
+}
+
+pub fn busy(people: &[String], from: i64, to: i64) -> Result<Vec<BusyTimes>> {
+    let people: Vec<&str> = people.iter().map(String::as_str).collect();
+    let at = Timestamp::from_unix_seconds;
+    let found = provider::free_times(&people, at(from), at(to))?;
+    let shown = found.into_iter().map(|one| BusyTimes {
+        person: one.person,
+        is_visible: one.visible,
+        taken: one
+            .taken
+            .into_iter()
+            .map(|span| Taken {
+                start: span.start.unix_seconds(),
+                end: span.end.unix_seconds(),
+                is_tentative: span.tentative,
+            })
+            .collect(),
+    });
+    Ok(shown.collect())
 }
 
 #[cfg(test)]

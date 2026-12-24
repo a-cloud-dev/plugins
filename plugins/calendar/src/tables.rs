@@ -32,6 +32,14 @@ pub struct Invited {
 }
 
 #[derive(Table)]
+pub struct Reached {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub addresses: Json<Vec<String>>,
+}
+
+#[derive(Table)]
 pub struct Signer {
     pub id: Id,
     #[unique]

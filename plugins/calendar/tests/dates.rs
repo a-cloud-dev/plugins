@@ -236,3 +236,29 @@ fn others_hear_that_dates_changed() {
         Answer::Page(_)
     ));
 }
+
+#[test]
+fn other_apps_see_when_somebody_is_taken_and_never_with_what() {
+    let mut w = World::new();
+    let own = w.own();
+    w.create(&own, fields("Dentist", "2027-03-02T09:00:00"), json!([]));
+    let ask = |w: &mut World| {
+        let people = vec![ANNA.0.to_owned(), BEN.0.to_owned()];
+        w.app.run(|| dates::busy(people, MARCH, APRIL)).unwrap()
+    };
+    w.act(BEN);
+    w.own();
+    let hidden = ask(&mut w);
+    assert_eq!((&*hidden[0].person, &*hidden[1].person), (ANNA.0, BEN.0));
+    assert!(!hidden[0].is_visible && hidden[0].taken.is_empty());
+    assert!(hidden[1].is_visible);
+
+    w.act(ANNA);
+    w.share(&own, "busy");
+    w.act(BEN);
+    let shown = ask(&mut w);
+    assert!(shown[0].is_visible);
+    assert_eq!(shown[0].taken.len(), 1);
+    assert_eq!(shown[0].taken[0].end - shown[0].taken[0].start, 3600);
+    assert!(!shown[0].taken[0].is_tentative);
+}

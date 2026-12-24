@@ -27,6 +27,7 @@ mod people;
 mod proof;
 #[cfg(test)]
 mod provider;
+mod reached;
 #[cfg(test)]
 mod series;
 #[cfg(test)]

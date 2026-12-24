@@ -13,6 +13,7 @@ mod heard {
     fn person_removed(person: String) -> Result<()> {
         crate::proof::forget(&person)?;
         crate::guests::forget(&person)?;
+        crate::reached::forget(&person)?;
         crate::store::forget_person(&person)
     }
 }

@@ -1,4 +1,4 @@
-#[acloud::export(version = "1.4.0")]
+#[acloud::export(version = "1.5.0")]
 pub mod dates {
     use acloud::prelude::*;
 
@@ -86,6 +86,26 @@ pub mod dates {
         pub answer: Option<Reply>,
         pub called_off: bool,
         pub outdated: bool,
+    }
+
+    pub struct Taken {
+        pub start: i64,
+        pub end: i64,
+        pub is_tentative: bool,
+    }
+
+    pub struct BusyTimes {
+        pub person: String,
+        pub is_visible: bool,
+        pub taken: Vec<Taken>,
+    }
+
+    pub fn busy(people: Vec<String>, from: i64, to: i64) -> Result<Vec<BusyTimes>> {
+        dates::read::busy(&people, from, to)
+    }
+
+    pub fn reached_at(addresses: Vec<String>) -> Result<()> {
+        crate::reached::remember(&addresses)
     }
 
     pub fn calendars() -> Result<Vec<String>> {

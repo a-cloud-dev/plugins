@@ -7,25 +7,25 @@ use calendar::api::dates::{self, Invited, Reply};
 const MARCH: i64 = 1_803_859_200;
 const APRIL: i64 = 1_806_537_600;
 const EIGHT: i64 = 1_803_974_400;
-const CARA: &str = "cara@outside.example";
+pub const CARA: &str = "cara@outside.example";
 const DAN: &str = "dan@outside.example";
 const START: &str = "20270302T090000";
 
-struct Ask<'a> {
-    method: &'a str,
-    sequence: u32,
-    start: &'a str,
-    more: &'a str,
+pub struct Ask<'a> {
+    pub method: &'a str,
+    pub sequence: u32,
+    pub start: &'a str,
+    pub more: &'a str,
 }
 
-const FIRST: Ask<'_> = Ask {
+pub const FIRST: Ask<'_> = Ask {
     method: "REQUEST",
     sequence: 0,
     start: START,
     more: "",
 };
 
-fn file(ask: &Ask<'_>) -> String {
+pub fn file(ask: &Ask<'_>) -> String {
     let Ask {
         method,
         sequence,
@@ -38,15 +38,15 @@ fn file(ask: &Ask<'_>) -> String {
 }
 
 impl World {
-    fn invitation(&mut self, text: &str) -> Option<Invited> {
+    pub fn invitation(&mut self, text: &str) -> Option<Invited> {
         self.app.run(|| dates::invitation(text.to_owned())).unwrap()
     }
 
-    fn respond(&mut self, text: &str, answer: Reply) -> Result<()> {
+    pub fn respond(&mut self, text: &str, answer: Reply) -> Result<()> {
         self.app.run(|| dates::respond(text.to_owned(), answer))
     }
 
-    fn mine(&mut self) -> Value {
+    pub fn mine(&mut self) -> Value {
         let all = self.events(MARCH, APRIL);
         assert_eq!(all.len(), 1);
         all[0].clone()

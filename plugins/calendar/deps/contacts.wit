@@ -1,0 +1,39 @@
+package plugin:contacts@1.2.0;
+
+interface api {
+  variant failure {
+    not-found,
+    denied,
+    invalid(string),
+    conflict(string),
+    limit(string),
+    unavailable,
+  }
+
+  record birthday {
+    contact: s64,
+    book: string,
+    uid: string,
+    name: string,
+    date: string,
+    age: option<s64>,
+  }
+
+  record person {
+    name: string,
+    address: string,
+  }
+
+  find: func(words: string, how-many: u32) -> result<list<person>, failure>;
+
+  known: func(addresses: list<string>) -> result<list<string>, failure>;
+
+  wrote: func(to: list<person>) -> result<_, failure>;
+
+  heard: func(address: string, text: string) -> result<_, failure>;
+
+  birthdays: func(%from: string, to: string) -> result<list<birthday>, failure>;
+}
+world use-contacts {
+  import api;
+}

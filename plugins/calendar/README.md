@@ -37,6 +37,8 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `change` | name of the asking app, key and `Changes` | whether there was one; only what is sent changes, the rest stays |
 | `cancel` | name of the asking app, key | whether there was one; the guests are told |
 | `calendars` | | ids of the calendars the person sees |
+| `busy` | up to 50 ids of people, from, to in Unix seconds, up to 14 months | `BusyTimes` for each of them in the same order: `is_visible`, and when they are `taken`, without what for. Only who shares a calendar with the person is visible |
+| `reached_at` | up to 50 mail addresses | nothing; from now on these addresses count as the person's own in invitations, beside the confirmed one. A new list replaces the old one. For a mail app that gives people addresses: call it when they change |
 | `invitation` | the text of an `.ics` from a mail | `Invited`, or nothing when it is no invitation; enters nothing |
 | `arrived` | the text of an `.ics` from a mail, the address in From of that mail | whether it changed anything: an answer of a guest, another time a guest proposes, or a change or cancelling of an event the person has answered. To be called for every mail that arrives with one, again does no harm. Everything else changes nothing |
 | `respond_to` | the same text as for `invitation`, the address in From of that mail and `Reply` | nothing; the event stands in the calendar and the organizer gets a mail. Later changes from that address count when they carry the secret of this invitation |
@@ -52,6 +54,10 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 - `invitation` takes up to 128 KiB with one event, asked for or called off by somebody with a mail address. `organizer` and `address` are what the file claims, so show the sender of the mail beside them. `answer` is what the person said for this time, `outdated` that a newer version stands in the calendar, `is_guest` whether they are invited at all; without that, offer no answer.
 - `respond` refuses an invitation that is out of date, called off, not for this person, or for an event somebody else organizes. The mail leaves after 30 seconds, only to the organizer. Without an address to send from nothing is entered.
 - `DATES_CHANGED` tells the id of a calendar in which something changed. A page watches the calendars from `calendars` and draws again.
+
+## What it asks of other apps
+
+Guests are suggested from Contacts with `find` where that app is installed, and from the directory and earlier invitations without it.
 
 ## Guests from outside
 

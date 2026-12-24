@@ -3,6 +3,8 @@
 ## 3.0.0
 
 - One bar instead of two: Today, the arrows, the view, the month and one gear stand in the bar of a.cloud, and there is one button to create.
+- Guests are suggested from Contacts.
+- An invitation to an address of the mail app can be answered, and the answer names the address that was invited.
 - Choose for every calendar whether you hear of events others add, change or remove. A notice opens the event.
 - A calendar shared with everyone is offered to all, and stands only in the list of whoever ticks it.
 - On a phone a swipe goes to the next or the previous days, and the menu holds the views.

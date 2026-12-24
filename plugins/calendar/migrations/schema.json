@@ -1,5 +1,5 @@
 {
-  "migration": 8,
+  "migration": 9,
   "floor": 6,
   "tables": [
     {
@@ -441,6 +441,27 @@
         },
         {
           "name": "hidden",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "reached",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "addresses",
           "type": "json",
           "nullable": false,
           "unique": false,
