@@ -18,7 +18,7 @@ macro_rules! fewer {
             r#"WITH "found" AS ("#,
             $found,
             r#"), "every" AS (SELECT i."id" FROM "issue" i
-    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)))
+    WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])))
   SELECT CASE WHEN 2 * (SELECT count(*) FROM "found") > (SELECT count(*) FROM "every")
     THEN jsonb_build_object('others', true, 'ids', (SELECT coalesce(jsonb_agg(e."id"), '[]'::jsonb)
       FROM "every" e LEFT JOIN "found" f ON f."id" = e."id" WHERE f."id" IS NULL))
@@ -51,21 +51,21 @@ const HELD: &str = fewer!(
           WHEN 'resolution' THEN i."resolution" ELSE i."assignee_id" END), '')
         AND NOT EXISTS (SELECT 1 FROM "activity" b WHERE b."issue_id" = i."id" AND b."field" = $2)
   ) h JOIN "issue" i ON i."id" = h."id"
-  WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+  WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
     AND (jsonb_array_length($3 -> 'by') = 0 OR $3 -> 'by' ? h."actor")"#
 );
 
 const EVER: &str = fewer!(
     r#"SELECT DISTINCT h."id" FROM (
     SELECT a."issue_id" AS "id" FROM "activity" a JOIN "issue" i ON i."id" = a."issue_id"
-      WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND a."field" = $2
+      WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND a."field" = $2
         AND (($3 -> 'values' ? coalesce(lower(a."new_value"), '')
             AND (jsonb_array_length($3 -> 'by') = 0 OR $3 -> 'by' ? a."actor_id"))
           OR ($3 -> 'values' ? coalesce(lower(a."old_value"), '') AND jsonb_array_length($3 -> 'by') = 0))
     UNION ALL
     SELECT i."id" FROM "issue" i JOIN "status" st ON st."id" = i."status_id"
       LEFT JOIN "sprint" sp ON sp."id" = i."sprint_id"
-      WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+      WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
         AND $3 -> 'values' ? coalesce(lower(CASE $2 WHEN 'status' THEN st."name"
           WHEN 'sprint' THEN sp."name" WHEN 'priority' THEN cast(i."priority" AS text)
           WHEN 'resolution' THEN i."resolution" ELSE i."assignee_id" END), '')
@@ -76,7 +76,7 @@ const EVER: &str = fewer!(
 
 const CHANGED: &str = r#"SELECT coalesce(jsonb_agg(DISTINCT a."issue_id"), '[]')
   FROM "activity" a JOIN "issue" i ON i."id" = a."issue_id"
-  WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+  WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
     AND a."field" = $2
     AND (jsonb_array_length($3 -> 'old') = 0 OR $3 -> 'old' ? coalesce(lower(a."old_value"), ''))
     AND (jsonb_array_length($3 -> 'new') = 0 OR $3 -> 'new' ? coalesce(lower(a."new_value"), ''))

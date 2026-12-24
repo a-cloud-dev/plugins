@@ -14,7 +14,7 @@ struct Running<'a> {
     visible: Visible,
 }
 
-const TARGETS: &str = r#"SELECT i."id" FROM "issue" i WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($2) AS bigint)) AND i."archived_at" IS NULL AND (
+const TARGETS: &str = r#"SELECT i."id" FROM "issue" i WHERE i."project_id" = ANY(cast(replace(replace(cast($2 AS text), '[', '{'), ']', '}') AS bigint[])) AND i."archived_at" IS NULL AND (
     ($3 = 'children' AND i."parent_id" = $1)
     OR ($3 = 'parent' AND i."id" = (SELECT c."parent_id" FROM "issue" c WHERE c."id" = $1))
     OR ($3 = 'linked' AND i."id" IN (

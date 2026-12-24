@@ -39,7 +39,7 @@ const PARENTS: &str = concat!(
 const EPICS: &str = concat!(
     r#"SELECT i."id", concat(p."key", '-', i."number"), i."summary"
     FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "issue_type" t ON t."id" = i."type_id"
-    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))
+    WHERE i."project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))
       AND ($2 = 0 OR i."project_id" = $2) AND i."archived_at" IS NULL AND i."resolved_at" IS NULL
       AND t."level" = 0"#,
     seen!("i", "$1"),

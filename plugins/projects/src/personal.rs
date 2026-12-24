@@ -27,7 +27,7 @@ pub fn assigned_ids(visible: &Visible, offset: usize, limit: usize) -> Result<Ve
     ids(acloud::db::statement(
         concat!(r#"SELECT i."id" FROM "issue" i
            WHERE i."assignee_id" = $2 AND i."resolved_at" IS NULL AND i."archived_at" IS NULL
-             AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#, seen!("i", "$1"), r#"
+             AND i."project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#, seen!("i", "$1"), r#"
            ORDER BY i."priority" DESC, i."due_date" ASC NULLS LAST, i."updated_at" DESC, i."id" DESC
            LIMIT $3 OFFSET $4"#),
     )
@@ -41,7 +41,7 @@ fn recent_ids(visible: &Visible) -> Result<Vec<i64>> {
     ids(acloud::db::statement(
         concat!(r#"SELECT v."issue_id" FROM "issue_view" v JOIN "issue" i ON i."id" = v."issue_id"
            WHERE v."user_id" = $2 AND i."archived_at" IS NULL
-             AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#, seen!("i", "$1"), r#"
+             AND i."project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#, seen!("i", "$1"), r#"
            ORDER BY v."viewed_at" DESC, v."id" DESC LIMIT $3"#),
     )
     .bind(visible.sight())
@@ -53,7 +53,7 @@ fn due_ids(visible: &Visible) -> Result<Vec<i64>> {
     ids(acloud::db::statement(
         concat!(r#"SELECT i."id" FROM "issue" i
            WHERE i."assignee_id" = $2 AND i."resolved_at" IS NULL AND i."archived_at" IS NULL AND i."due_date" <= $3
-             AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#, seen!("i", "$1"), r#"
+             AND i."project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#, seen!("i", "$1"), r#"
            ORDER BY i."due_date", i."priority" DESC, i."id" LIMIT $4"#),
     )
     .bind(visible.sight())

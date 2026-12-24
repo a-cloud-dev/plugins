@@ -105,7 +105,7 @@ const CHANGES: &str = concat!(
 const CHANGES_OF: &str = r#"SELECT a."id", concat(p."key", '-', i."number"), i."summary",
       i."type_id", i."priority", coalesce(i."assignee_id", '')
     FROM "activity" a JOIN "issue" i ON i."id" = a."issue_id" JOIN "project" p ON p."id" = i."project_id"
-    WHERE a."issue_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+    WHERE a."issue_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
     ORDER BY a."id" DESC LIMIT $2"#;
 
 type CellRow = (i64, i64, i32, String, i64, i64, i64, i64, i64);

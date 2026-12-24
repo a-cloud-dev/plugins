@@ -1,12 +1,12 @@
 import { Button, Row, Section, Select, Spacer, Stack, Text, useState } from '@a-cloud/ui'
 import { useText } from './model.ts'
 
-const FIELDS = ['summary', 'description', 'type', 'status', 'priority', 'assignee', 'labels', 'points', 'start', 'due', 'parent', 'parent name', 'id', 'key', 'completed', 'comment'] as const
+const FIELDS = ['summary', 'description', 'type', 'status', 'priority', 'assignee', 'labels', 'points', 'start', 'due', 'parent', 'parent name', 'id', 'key', 'completed', 'comment', 'reporter', 'created', 'updated', 'resolved', 'sprint', 'components', 'versions', 'original', 'remaining', 'work', 'link', 'own'] as const
 
 type Field = (typeof FIELDS)[number]
 
 export type Column = { title: string; field: string; example: string }
-export type Found = { columns: Column[]; rows: number }
+export type Found = { columns: Column[]; rows: number; strangers: string[] }
 
 const TEXTS = {
   summary: 'prj.field.summary',
@@ -25,6 +25,18 @@ const TEXTS = {
   key: 'prj.import.key',
   completed: 'prj.import.completed',
   comment: 'prj.import.comment',
+  reporter: 'prj.field.reporter',
+  created: 'prj.import.created',
+  updated: 'prj.import.updated',
+  resolved: 'prj.import.resolved',
+  sprint: 'prj.field.sprint',
+  components: 'prj.field.components',
+  versions: 'prj.field.versions',
+  original: 'prj.field.estimate',
+  remaining: 'prj.import.remaining',
+  work: 'prj.import.work',
+  link: 'prj.import.link',
+  own: 'prj.import.own',
 } as const satisfies Record<Field, string>
 
 export const isReady = ({ columns }: Found) => columns.length === 0 || columns.some((column) => column.field === 'summary')

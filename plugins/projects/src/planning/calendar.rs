@@ -46,7 +46,7 @@ pub struct Calendar {
 
 const DATED: &str = concat!(
     r#"SELECT i."id" FROM "issue" i
-    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL
+    WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND i."archived_at" IS NULL
       AND coalesce(i."start_date", i."due_date") <= $4 AND coalesce(i."due_date", i."start_date") >= $3"#,
     seen!("i", "$2"),
     r#" ORDER BY i."priority" DESC, i."due_date", i."id" LIMIT $5"#

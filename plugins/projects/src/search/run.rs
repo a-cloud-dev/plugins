@@ -39,7 +39,7 @@ pub struct IssueHit {
 fn assignee_order(visible: &Visible) -> Result<Value> {
     let found: Vec<(Option<String>,)> = acloud::db::statement(
         r#"SELECT DISTINCT "assignee_id" FROM "issue"
-           WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))"#,
+           WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))"#,
     )
     .bind(visible.parameter())
     .rows()?;

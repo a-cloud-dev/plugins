@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 166,547 bytes when compressed, of 250 KB, the built plugin 4,702,573. Checked with SDK b8509db and a.cloud f8849ccf: `acloud-plugin check` and `build` are green, 220 tests of the server and 118 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 167,118 bytes when compressed, of 250 KB, the built plugin 4,902,021. Checked with SDK b8509db and a.cloud f8849ccf: `acloud-plugin check` and `build` are green, 227 tests of the server and 119 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -81,7 +81,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Move many, change their type. *Move multiple work items*°, *Change the issue type for multiple issues*° | 2 | better | `tests/views.rs`, B: one dialog; type, status, components and releases are found by name. Jira asks for each in a wizard |
 | Watch many. *Watch multiple work items*° | 1 | equal | `tests/views.rs`, B |
 | Export. *Export search results*° | 1 | equal | `tests/surfaces.rs`, `page/page.test.ts`, B: a workbook for Excel with real dates and numbers, a fixed head and filters, opened with LibreOffice and openpyxl, and CSV; up to 5,000 issues, 2.1 s, and the page says when there are more. No Word, no XML |
-| Import. *Import data to Jira using a CSV file* | 1 | equal | `tests/surfaces.rs`, `page/import.test.ts`, B: also reads an export of Jira; up to 5,000 rows per file in pieces of 200 with a bar, 5,000 in 29 s on the server, can be stopped and goes on after a fault; `18-import`. Until today 500 rows failed on the real server, which the test kit did not show. The CSV of GitLab, Linear and Asana, the JSON of a Trello board and `gh issue list --json` fit as they are: lists become statuses with columns if an administrator wants it, Markdown becomes formatted text, subtasks find their parents (`tests/imports.rs`, `29-import-trello`: 300 cards in 1.3 s). The files were made by hand after the public documentation, no real export was at hand; the headings of Asana are from general knowledge. Comments come along with day and name in their first line, written in the name of whoever imports. The columns are recognised, German names too, and can be chosen by hand with the first entry beside them (`30-import-columns`). No files, only the first person of a card |
+| Import. *Import data to Jira using a CSV file* | 1 | equal | `tests/surfaces.rs`, `page/import.test.ts`, B: also reads an export of Jira; up to 5,000 rows per file in pieces of 200 with a bar, 5,000 in 29 s on the server, can be stopped and goes on after a fault; `18-import`. Until today 500 rows failed on the real server, which the test kit did not show. The CSV of GitLab, Linear and Asana, the JSON of a Trello board and `gh issue list --json` fit as they are: lists become statuses with columns if an administrator wants it, Markdown becomes formatted text, subtasks find their parents (`tests/imports.rs`, `29-import-trello`: 300 cards in 1.3 s). An export of Jira also keeps its numbers where they are free, dates, reporter, sprints with their velocity, components, versions, estimates, logged time, links, chosen own fields and the markup of its texts; people with other names are matched by hand (`tests/moving.rs`, `40-move-from-jira`: 1,000 issues in 5.9 s, 5,000 in 32 s). The files were made by hand after the public documentation, no real export was at hand; the headings of Asana are from general knowledge. Comments come along with day and name in their first line, written in the name of whoever imports. The columns are recognised, German names too, and can be chosen by hand with the first entry beside them (`30-import-columns`). No files, only the first person of a card |
 | Keys. *Use keyboard shortcuts*° | 2 | equal | `tests/quiet.rs`, `page/work.test.ts`, B: `c`, `/`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s` and more; `?` lists those of the page, `.` the commands; each person turns the single keys off under "Your work" |
 
 ### Reports and overview
@@ -439,6 +439,21 @@ The sixth walk, as two people at the same board and the same issue, `page/issue.
 | An issue deleted by somebody else took the whole board with it: "We could not find that page" | fixed: the panel closes, the board stays; the page of the issue says so inside the project |
 | A dialog half filled in, a comment half written, rows ticked in the backlog | stay as they are when others change something |
 
+The seventh walk, as a team that moves over from Jira with an export of 1,000 issues, invented, in the shape of its CSV, `tests/moving.rs`:
+
+| Seen | State |
+| --- | --- |
+| Sprints, versions, components, reporter, dates, estimates, logged time and links were lost | fixed; what the project does not have is added if an administrator wants it |
+| SEA-7 became SEA-1 | fixed: the numbers stay in an empty project, and in one of the same key where they are free |
+| The reports began on the day of the move | fixed: velocity and created against resolved know the time before |
+| `h2.`, `*bold*` and `{code}` stood in the text as they are | fixed |
+| A type the project does not have made the whole row fail | fixed: it is added, or the nearest is used and said |
+| "Zoe is not a member" stood there hundreds of times, after the import | fixed: people are matched before it, and the same remark is told once with the number of its rows |
+| The running sprint comes as planned, because the file has no dates of sprints | stays: "Start sprint" asks for them |
+| Attachments are only addresses in the file, their contents need a sign-in at Jira | stays |
+
+Found while measuring: the queries of one project read the issues of all projects, so every page grew slower with every other project. With 28,000 issues the plan took 133 ms and the roadmap 106 ms; now 84 and 74 ms, and all pages with the project of 10,000 are under 100 ms (p90) again.
+
 Only the first twenty open projects are followed on "Your work", the dashboard and the plan; the page takes no more. The search is not followed, so that its rows stay in place.
 
 ## What each role can do, tried on the real server
@@ -455,6 +470,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. A seventh walk, as a team that moves over from Jira with an export of its issues.
+1. An eighth walk, as somebody who works with the keyboard only and as somebody who reads German.
 2. Web requests in rules, webhooks and the development panel wait for the platform.
 3. Listen to a real screen reader; what it is handed was checked.

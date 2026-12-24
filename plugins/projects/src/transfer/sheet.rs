@@ -1,15 +1,27 @@
 use acloud::Error;
 use acloud::prelude::*;
 
-use super::columns::{self, ColumnChoice, Columns};
+use super::columns::{self, Columns, Wishes};
 use super::foreign;
 use crate::{dates, fail};
 
 pub const MAX_BYTES: usize = 4 * 1_048_576;
 const MAX_ROWS: usize = 5000;
 const EXAMPLE: usize = 60;
-const MONTHS: [&str; 12] = [
-    "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+const NOON: i64 = 43_200;
+const MONTHS: [&[&str]; 12] = [
+    &["jan"],
+    &["feb"],
+    &["mar", "mär", "mrz"],
+    &["apr"],
+    &["may", "mai"],
+    &["jun"],
+    &["jul"],
+    &["aug"],
+    &["sep"],
+    &["oct", "okt"],
+    &["nov"],
+    &["dec", "dez"],
 ];
 
 pub struct Sheet {
@@ -49,7 +61,7 @@ fn unguarded(cell: &str) -> &str {
 }
 
 impl Sheet {
-    pub fn parse(text: &str, choices: &[ColumnChoice]) -> Result<Self> {
+    pub fn parse(text: &str, wishes: &Wishes<'_>) -> Result<Self> {
         if text.len() > MAX_BYTES {
             return Err(too_large());
         }
@@ -57,7 +69,7 @@ impl Sheet {
         if text.trim_start().starts_with(['{', '[']) {
             let table = foreign::read(text)?;
             let rows = table.rows.into_iter().map(csv::StringRecord::from);
-            return Self::of(table.titles, rows.collect(), 1, &[]);
+            return Self::of(table.titles, rows.collect(), 1, &Wishes::default());
         }
         let mut reader = csv::ReaderBuilder::new()
             .flexible(true)
@@ -66,14 +78,14 @@ impl Sheet {
         let titles = reader.headers().map_err(|_| broken())?.clone();
         let rows: std::result::Result<Vec<_>, _> = reader.records().take(MAX_ROWS + 1).collect();
         let titles = titles.iter().map(str::to_owned).collect();
-        Self::of(titles, rows.map_err(|_| broken())?, 2, choices)
+        Self::of(titles, rows.map_err(|_| broken())?, 2, wishes)
     }
 
     fn of(
         titles: Vec<String>,
         rows: Vec<csv::StringRecord>,
         first_line: u64,
-        choices: &[ColumnChoice],
+        wishes: &Wishes<'_>,
     ) -> Result<Self> {
         if rows.len() > MAX_ROWS {
             return Err(fail::invalid(
@@ -82,7 +94,7 @@ impl Sheet {
             ));
         }
         Ok(Self {
-            columns: columns::read(&titles, choices)?,
+            columns: columns::read(&titles, wishes)?,
             titles,
             rows,
             first_line,
@@ -101,6 +113,17 @@ impl Sheet {
 
     pub fn is_foreign(&self) -> bool {
         self.columns.is_foreign
+    }
+
+    pub fn is_jira(&self) -> bool {
+        self.titles.iter().any(|title| {
+            let title = title.trim().to_lowercase();
+            title == "issue key" || title == "vorgangsschlüssel"
+        })
+    }
+
+    pub fn is_lenient(&self) -> bool {
+        self.is_foreign() || self.is_jira()
     }
 
     pub fn field_at(&self, at: usize) -> Option<&'static str> {
@@ -142,14 +165,18 @@ impl Sheet {
         names.filter(|name| !name.is_empty()).take(20).collect()
     }
 
-    pub fn all<'a>(&'a self, row: usize, name: &str) -> impl Iterator<Item = &'a str> {
+    pub fn cells<'a>(&'a self, row: usize, name: &str) -> impl Iterator<Item = (&'a str, &'a str)> {
         let record = &self.rows[row];
         let places = self.columns.places.get(name).map_or(&[][..], Vec::as_slice);
         places
             .iter()
-            .filter_map(|&at| record.get(at))
-            .map(|cell| unguarded(cell.trim()))
-            .filter(|cell| !cell.is_empty())
+            .filter_map(|&at| Some((self.titles.get(at)?.as_str(), record.get(at)?)))
+            .map(|(title, cell)| (title, unguarded(cell.trim())))
+            .filter(|(_, cell)| !cell.is_empty())
+    }
+
+    pub fn all<'a>(&'a self, row: usize, name: &str) -> impl Iterator<Item = &'a str> {
+        self.cells(row, name).map(|(_, cell)| cell)
     }
 
     pub fn read<'a>(&'a self, row: usize, name: &str) -> &'a str {
@@ -165,8 +192,46 @@ pub fn date(text: &str) -> Result<String> {
     };
     let month = MONTHS
         .iter()
-        .position(|name| month.eq_ignore_ascii_case(name))
+        .position(|names| names.contains(&month.to_lowercase().as_str()))
         .map_or(0, |at| at + 1);
     let century = if year.len() == 2 { "20" } else { "" };
     dates::checked_date(&format!("{century}{year}-{month:02}-{date:0>2}"))
+}
+
+fn clock(text: &str) -> Option<i64> {
+    let mut words = text.split_whitespace();
+    let time = words.next()?;
+    let half = words.next().unwrap_or_default().to_lowercase();
+    let mut parts = time.split(':');
+    let hour: i64 = parts.next()?.parse().ok()?;
+    let minute: i64 = parts.next()?.get(..2)?.parse().ok()?;
+    let hour = match half.as_str() {
+        "pm" => hour % 12 + 12,
+        "am" => hour % 12,
+        _ => hour,
+    };
+    let fits = (0..24).contains(&hour) && (0..60).contains(&minute);
+    fits.then_some(hour * 3600 + minute * 60)
+}
+
+pub fn moment(text: &str) -> Option<i64> {
+    let day = dates::parse_date(&date(text).ok()?)?;
+    let time = text
+        .split_once([' ', 'T'])
+        .and_then(|(_, time)| clock(time));
+    Some((day + time.unwrap_or(NOON)).min(dates::now()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::moment;
+
+    #[test]
+    fn a_moment_is_read_with_its_time_and_never_lies_ahead() {
+        assert_eq!(moment("02/Jan/1970 1:30 PM"), Some(86_400 + 48_600));
+        assert_eq!(moment("1970-01-02T00:05:00.000Z"), Some(86_400 + 300));
+        assert_eq!(moment("02/Jan/1970 12:05 AM"), Some(86_400 + 300));
+        assert_eq!(moment("1970-01-02"), Some(86_400 + 43_200));
+        assert_eq!(moment("yesterday"), None);
+    }
 }

@@ -19,7 +19,7 @@ pub struct ReactionView {
 }
 
 const FOUND: &str = r#"SELECT "comment_id", "sign", "user_id" FROM "reaction"
-  WHERE "comment_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+  WHERE "comment_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
   ORDER BY "id" LIMIT 5000"#;
 
 pub fn of(comments: &[i64]) -> Result<HashMap<i64, Vec<ReactionView>>> {

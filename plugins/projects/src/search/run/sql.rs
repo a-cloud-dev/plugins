@@ -67,7 +67,7 @@ macro_rules! ordered {
 macro_rules! scope {
     () => {
         concat!(
-            " WHERE i.\"project_id\" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))",
+            " WHERE i.\"project_id\" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))",
             seen!("i", "$1"),
             " AND "
         )

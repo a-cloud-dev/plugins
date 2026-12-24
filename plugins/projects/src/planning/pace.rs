@@ -15,7 +15,7 @@ pub struct Pace {
 const LATEST: &str = r#"SELECT l."project_id", l."starts_at", l."completed_at", l."completed_points"
     FROM (SELECT s."project_id", s."starts_at", s."completed_at", s."completed_points",
         row_number() OVER (PARTITION BY s."project_id" ORDER BY s."completed_at" DESC) AS "place"
-      FROM "sprint" s WHERE s."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+      FROM "sprint" s WHERE s."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
         AND s."state" = 'closed' AND s."starts_at" IS NOT NULL AND s."completed_at" IS NOT NULL
         AND s."completed_points" IS NOT NULL) l
     WHERE l."place" <= 3"#;

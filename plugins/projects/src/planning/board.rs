@@ -36,7 +36,7 @@ pub struct Board {
 }
 
 const SINCE: &str = r#"SELECT l."issue_id", max(l."at") FROM "status_log" l
-    WHERE l."issue_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) GROUP BY l."issue_id""#;
+    WHERE l."issue_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) GROUP BY l."issue_id""#;
 
 fn moved(issues: &[i64]) -> Result<Vec<(i64, i64)>> {
     acloud::db::statement(SINCE)

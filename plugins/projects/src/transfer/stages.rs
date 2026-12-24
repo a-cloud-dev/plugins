@@ -48,6 +48,17 @@ fn category_of(name: &str) -> &'static str {
     "progress"
 }
 
+pub fn is_done(sheet: &Sheet, row: usize) -> bool {
+    let is_filled = |name: &str| !sheet.read(row, name).is_empty();
+    let is_named = category_of(sheet.read(row, "status")) == "done";
+    is_named || is_filled("completed") || is_filled("resolved")
+}
+
+pub fn is_started(sheet: &Sheet, row: usize) -> bool {
+    let name = sheet.read(row, "status");
+    !name.is_empty() && category_of(name) == "progress"
+}
+
 pub fn alike<'a>(statuses: &'a [Status], name: &str, start: &'a Status) -> &'a Status {
     let of = |category: &str| statuses.iter().find(|held| held.category == category);
     let found = match category_of(name) {

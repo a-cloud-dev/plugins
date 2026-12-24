@@ -96,6 +96,36 @@ pub fn create(project: i64, name: Option<&str>) -> Result<SprintView> {
     Ok(sprint.into())
 }
 
+#[derive(Default)]
+pub struct Past {
+    pub name: String,
+    pub closed_at: Option<i64>,
+    pub committed: f64,
+    pub completed: f64,
+}
+
+pub fn recall(project: i64, past: Vec<Past>) -> Result<()> {
+    access::project(project, Level::Admin)?;
+    let board = boards::main(project)?.id.get();
+    let now = dates::now();
+    let made = past.into_iter().map(|one| NewSprint {
+        project_id: project,
+        board_id: board,
+        name: one.name,
+        goal: String::new(),
+        state: one.closed_at.map_or("planned", |_| "closed").to_owned(),
+        starts_at: None,
+        ends_at: one.closed_at,
+        completed_at: one.closed_at,
+        committed_points: one.closed_at.map(|_| one.committed),
+        completed_points: one.closed_at.map(|_| one.completed),
+        capacity: None,
+        created_at: now,
+    });
+    Sprint::insert_all(made)?;
+    changed(project)
+}
+
 #[acloud::data]
 #[serde(rename_all = "camelCase")]
 pub struct Span {

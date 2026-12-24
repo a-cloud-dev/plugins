@@ -48,7 +48,7 @@ pub fn epic_progress(projects: &[i64]) -> Result<Vec<EpicProgress>> {
         r#"SELECT i."parent_id", count(*), count(i."resolved_at") FROM "issue" i
            JOIN "issue" e ON e."id" = i."parent_id"
            JOIN "issue_type" t ON t."id" = e."type_id"
-           WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL AND t."level" = 0"#,
+           WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND i."archived_at" IS NULL AND t."level" = 0"#,
         seen!("i", "$2"),
         seen!("e", "$2"),
         r#"
@@ -74,7 +74,7 @@ pub fn list(projects: &[i64]) -> Result<Vec<ReleaseView>> {
     let counted: Vec<(i64, i64, i64)> = acloud::db::statement(concat!(
         r#"SELECT v."version_id", count(*), count(i."resolved_at") FROM "issue_version" v
            JOIN "issue" i ON i."id" = v."issue_id"
-           WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL"#,
+           WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND i."archived_at" IS NULL"#,
         seen!("i", "$2"),
         r#" GROUP BY v."version_id""#
     ))

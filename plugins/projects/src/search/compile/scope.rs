@@ -26,43 +26,43 @@ impl Named {
         match self {
             Self::Project => {
                 r#"SELECT cast("id" AS text) FROM "project"
-                WHERE "id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                WHERE "id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
                   AND (lower("key") IN (SELECT jsonb_array_elements_text($2))
                     OR lower("name") IN (SELECT jsonb_array_elements_text($2)))"#
             }
             Self::Type => {
                 r#"SELECT cast("id" AS text) FROM "issue_type"
-                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
                   AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
             }
             Self::Status => {
                 r#"SELECT cast("id" AS text) FROM "status"
-                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
                   AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
             }
             Self::Category => {
                 r#"SELECT cast("id" AS text) FROM "status"
-                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
                   AND "category" IN (SELECT jsonb_array_elements_text($2))"#
             }
             Self::Component => {
                 r#"SELECT cast("id" AS text) FROM "component"
-                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
                   AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
             }
             Self::Version => {
                 r#"SELECT cast("id" AS text) FROM "fix_version"
-                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
                   AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
             }
             Self::Sprint => {
                 r#"SELECT cast("id" AS text) FROM "sprint"
-                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
                   AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
             }
             Self::Security => {
                 r#"SELECT cast("id" AS text) FROM "security_level"
-                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
                   AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
             }
             Self::Team => {
@@ -71,12 +71,12 @@ impl Named {
             }
             Self::Released => {
                 r#"SELECT cast("id" AS text) FROM "fix_version"
-                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
                   AND cast("released" AS text) IN (SELECT jsonb_array_elements_text($2))"#
             }
             Self::SprintState => {
                 r#"SELECT cast("id" AS text) FROM "sprint"
-                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
                   AND "state" IN (SELECT jsonb_array_elements_text($2))"#
             }
         }
@@ -92,8 +92,8 @@ pub fn set_of(asked: acloud::db::Statement) -> Result<BTreeSet<String>> {
 const KEYS: &str = concat!(
     r#"SELECT cast(i."id" AS text) FROM "issue" i
     JOIN "project" p ON p."id" = i."project_id"
-    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))
-      AND i."number" IN (SELECT cast(jsonb_array_elements_text($2) AS bigint))
+    WHERE i."project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))
+      AND i."number" = ANY(cast(replace(replace(cast($2 AS text), '[', '{'), ']', '}') AS bigint[]))
       AND lower(concat(p."key", '-', i."number")) IN (SELECT jsonb_array_elements_text($3))"#,
     seen!("i", "$1")
 );

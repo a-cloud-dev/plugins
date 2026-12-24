@@ -62,7 +62,7 @@ const SELECT: &str = concat!(
   FROM "issue" i JOIN "project" p ON p."id" = i."project_id"
   LEFT JOIN "issue" par ON par."id" = i."parent_id""#,
     seen!("par", "$2"),
-    r#" WHERE i."id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))"#,
+    r#" WHERE i."id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))"#,
     seen!("i", "$2")
 );
 

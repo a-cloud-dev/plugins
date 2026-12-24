@@ -217,7 +217,7 @@ const RUNS: &str = concat!(
     l."outcome", l."detail"
   FROM "rule_log" l JOIN "issue" i ON i."id" = l."issue_id" JOIN "project" p ON p."id" = i."project_id"
   WHERE (l."project_id" = $1 OR i."project_id" = $1)
-    AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($3 -> 'projects') AS bigint))"#,
+    AND i."project_id" = ANY(cast(replace(replace(cast($3 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#,
     seen!("i", "$3"),
     r#" ORDER BY l."at" DESC, l."id" DESC LIMIT $2"#
 );

@@ -70,7 +70,7 @@ const SPRINTS: &str = concat!(
       'usual', (SELECT avg(c."completed_points") FROM (SELECT o."completed_points" FROM "sprint" o
         WHERE o."project_id" = s."project_id" AND o."state" = 'closed' AND o."completed_points" IS NOT NULL
         ORDER BY o."completed_at" DESC LIMIT 3) c))
-    FROM "sprint" s WHERE s."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND s."state" <> 'closed'
+    FROM "sprint" s WHERE s."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND s."state" <> 'closed'
     ORDER BY s."project_id", s."state" <> 'active', COALESCE(s."starts_at", 9999999999), s."id" LIMIT 200"#
 );
 
@@ -78,7 +78,7 @@ const PEOPLE: &str = concat!(
     r#"SELECT i."assignee_id", cast(coalesce(sum(i."points"), 0) AS double precision), count(*),
       count(*) FILTER (WHERE i."due_date" < $3)
     FROM "issue" i LEFT JOIN "sprint" s ON s."id" = i."sprint_id" JOIN "status" t ON t."id" = i."status_id"
-    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+    WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
       AND i."archived_at" IS NULL AND i."resolved_at" IS NULL AND i."assignee_id" IS NOT NULL"#,
     seen!("i", "$2"),
     r#" AND (s."state" = 'active' OR (i."sprint_id" IS NULL AND t."category" = 'progress'))

@@ -12,27 +12,27 @@ use super::scope::{Scope, set_of};
 use crate::dates;
 
 const FIELDS: &str = r#"SELECT "id", "kind" FROM "custom_field"
-    WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+    WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
       AND lower("name") = $2 ORDER BY "id""#;
 
 const FILLED: &str = r#"SELECT coalesce(jsonb_agg(DISTINCT v."issue_id"), '[]')
-  FROM "issue_value" v WHERE v."field_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))"#;
+  FROM "issue_value" v WHERE v."field_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))"#;
 
 const LISTED: &str = r#"SELECT coalesce(jsonb_agg(DISTINCT v."issue_id"), '[]')
-  FROM "issue_value" v WHERE v."field_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+  FROM "issue_value" v WHERE v."field_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
     AND cast(lower(cast(CASE left(cast(v."value" AS text), 1) WHEN '[' THEN v."value"
       ELSE jsonb_build_array(v."value" #>> '{}') END AS text)) AS jsonb)
       ?| ARRAY(SELECT jsonb_array_elements_text($2))"#;
 
 const SPELLED: &str = r#"SELECT coalesce(jsonb_agg(DISTINCT v."issue_id"), '[]')
-  FROM "issue_value" v WHERE v."field_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND lower(v."value" #>> '{}') LIKE $2"#;
+  FROM "issue_value" v WHERE v."field_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND lower(v."value" #>> '{}') LIKE $2"#;
 
 const NUMBERS: &str = r#"SELECT coalesce(jsonb_agg(DISTINCT v."issue_id"), '[]')
-  FROM "issue_value" v WHERE CASE WHEN v."field_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+  FROM "issue_value" v WHERE CASE WHEN v."field_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
     THEN cast(v."value" #>> '{}' AS double precision) BETWEEN $2 AND $3 ELSE false END"#;
 
 const DAYS: &str = r#"SELECT coalesce(jsonb_agg(DISTINCT v."issue_id"), '[]')
-  FROM "issue_value" v WHERE v."field_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+  FROM "issue_value" v WHERE v."field_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
     AND (v."value" #>> '{}') COLLATE "C" BETWEEN $2 AND $3"#;
 
 pub struct Own {

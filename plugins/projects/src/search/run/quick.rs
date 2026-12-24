@@ -4,7 +4,7 @@ pub const QUICK: &str = concat!(
   FROM (SELECT i."id", i."number", i."summary", p."name", i."updated_at",
       concat(p."key", '-', i."number") AS "key", i."resolved_at" IS NOT NULL AS "resolved"
     FROM "issue" i JOIN "project" p ON p."id" = i."project_id"
-    WHERE i."archived_at" IS NULL AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#,
+    WHERE i."archived_at" IS NULL AND i."project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#,
     seen!("i", "$1"),
     r#") f
   WHERE position(upper($2) in f."key") = 1 OR position(lower($2) in lower(f."summary")) > 0

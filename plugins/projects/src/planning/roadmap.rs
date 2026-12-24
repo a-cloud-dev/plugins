@@ -51,7 +51,7 @@ const EPICS: &str = concat!(
       'started', w."category" = 'progress', 'points', i."points", 'teamId', i."team_id")
     FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "issue_type" t ON t."id" = i."type_id"
     JOIN "status" w ON w."id" = i."status_id"
-    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL"#,
+    WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND i."archived_at" IS NULL"#,
     seen!("i", "$2"),
     r#" AND t."level" = 0
     ORDER BY i."project_id", COALESCE(i."start_date", i."due_date", '9999'), i."rank", i."id" LIMIT 400"#
@@ -64,9 +64,9 @@ const CHILDREN: &str = concat!(
       'sprintId', i."sprint_id", 'resolved', i."resolved_at" IS NOT NULL,
       'started', w."category" = 'progress', 'points', i."points", 'teamId', i."team_id")
     FROM (SELECT i.* FROM "issue" i
-      WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL
+      WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND i."archived_at" IS NULL
         AND i."parent_id" = ANY(ARRAY(SELECT e."id" FROM "issue" e JOIN "issue_type" t ON t."id" = e."type_id"
-          WHERE e."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+          WHERE e."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
             AND e."archived_at" IS NULL AND t."level" = 0"#,
     seen!("e", "$2"),
     r#"))"#,
@@ -79,16 +79,16 @@ const CHILDREN: &str = concat!(
 const AHEAD: &str = concat!(
     r#"SELECT l."from_id", l."to_id" FROM "issue_link" l
     JOIN "issue" a ON a."id" = l."from_id" JOIN "issue" b ON b."id" = l."to_id"
-    WHERE a."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))"#,
+    WHERE a."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))"#,
     seen!("a", "$2"),
-    r#" AND b."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))"#,
+    r#" AND b."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))"#,
     seen!("b", "$2"),
     r#" AND l."kind" = 'blocks'
     ORDER BY l."id" LIMIT 1000"#
 );
 
 const MILESTONES: &str = r#"SELECT "project_id", "release_date", "name" FROM "fix_version"
-    WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+    WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
       AND NOT "archived" AND "release_date" IS NOT NULL
     ORDER BY "release_date", "id" LIMIT 100"#;
 

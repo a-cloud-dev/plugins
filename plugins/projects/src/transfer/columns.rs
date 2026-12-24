@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use super::sheet::Sheet;
 use crate::fail;
 
-const FIELDS: [&str; 16] = [
+const FIELDS: [&str; 28] = [
     "summary",
     "description",
     "type",
@@ -22,10 +22,22 @@ const FIELDS: [&str; 16] = [
     "key",
     "completed",
     "comment",
+    "reporter",
+    "created",
+    "updated",
+    "resolved",
+    "sprint",
+    "components",
+    "versions",
+    "original",
+    "remaining",
+    "work",
+    "link",
+    "own",
 ];
 const SHOWN: usize = 80;
 
-const OTHER_NAMES: [(&str, &str); 51] = [
+const OTHER_NAMES: [(&str, &str); 74] = [
     ("issue type", "type"),
     ("issue key", "key"),
     ("issue id", "id"),
@@ -77,6 +89,29 @@ const OTHER_NAMES: [(&str, &str); 51] = [
     ("fälligkeitsdatum", "due"),
     ("übergeordnet", "parent"),
     ("kommentar", "comment"),
+    ("created at", "created"),
+    ("updated at", "updated"),
+    ("resolved at", "resolved"),
+    ("fix versions", "versions"),
+    ("fix version/s", "versions"),
+    ("component/s", "components"),
+    ("component", "components"),
+    ("custom field (sprint)", "sprint"),
+    ("original estimate", "original"),
+    ("remaining estimate", "remaining"),
+    ("log work", "work"),
+    ("autor", "reporter"),
+    ("erstellt", "created"),
+    ("aktualisiert", "updated"),
+    ("erledigt", "resolved"),
+    ("komponente", "components"),
+    ("komponenten", "components"),
+    ("lösungsversion", "versions"),
+    ("lösungsversionen", "versions"),
+    ("ursprüngliche schätzung", "original"),
+    ("verbleibende schätzung", "remaining"),
+    ("arbeit protokollieren", "work"),
+    ("kommentare", "comment"),
 ];
 const OTHER_SUMMARIES: [&str; 6] = [
     "title",
@@ -104,13 +139,44 @@ pub struct ImportColumn {
 pub struct ImportColumns {
     pub columns: Vec<ImportColumn>,
     pub rows: usize,
+    pub strangers: Vec<String>,
 }
 
-fn field_of(title: &str) -> Option<&'static str> {
+pub fn bare(title: &str) -> &str {
+    let title = title.trim();
+    let is_wrapped = title.to_lowercase().starts_with("custom field (");
+    let inner = title.split_once('(').map(|(_, inner)| inner);
+    let inner = inner.and_then(|inner| inner.strip_suffix(')'));
+    inner.filter(|_| is_wrapped).unwrap_or(title)
+}
+
+pub fn direction(title: &str) -> Option<(bool, String)> {
+    let title = title.trim().to_lowercase();
+    let (is_inward, rest) = match title.strip_prefix("inward issue link (") {
+        Some(rest) => (true, rest),
+        None => (false, title.strip_prefix("outward issue link (")?),
+    };
+    Some((is_inward, rest.trim_end_matches(')').to_owned()))
+}
+
+fn field_of(title: &str, fields: &[String]) -> Option<&'static str> {
+    if direction(title).is_some() {
+        return Some("link");
+    }
+    let is_own = |title: &str| fields.iter().any(|own| own.eq_ignore_ascii_case(title));
+    let name = bare(title);
     let title = title.trim().to_lowercase();
     let own = FIELDS.iter().find(|field| **field == title);
     let other = || OTHER_NAMES.iter().find(|(other, _)| *other == title);
-    own.copied().or_else(|| other().map(|(_, field)| *field))
+    own.copied()
+        .or_else(|| other().map(|(_, field)| *field))
+        .or_else(|| is_own(name).then_some("own"))
+}
+
+#[derive(Default)]
+pub struct Wishes<'a> {
+    pub choices: &'a [ColumnChoice],
+    pub fields: Vec<String>,
 }
 
 pub struct Columns {
@@ -127,13 +193,14 @@ fn chosen(field: &str) -> Result<Option<&'static str>> {
     found.map(Some).ok_or_else(unknown)
 }
 
-pub fn read(titles: &[String], choices: &[ColumnChoice]) -> Result<Columns> {
+pub fn read(titles: &[String], wishes: &Wishes<'_>) -> Result<Columns> {
+    let choices = wishes.choices;
     let mut fields = Vec::new();
     for title in titles {
         let choice = choices.iter().find(|choice| choice.title == title.trim());
         fields.push(match choice {
             Some(choice) => chosen(&choice.field)?,
-            None => field_of(title),
+            None => field_of(title, &wishes.fields),
         });
     }
     let is_chosen = |title: &str| choices.iter().any(|choice| choice.title == title.trim());
@@ -179,5 +246,6 @@ pub fn shown(sheet: &Sheet) -> ImportColumns {
     ImportColumns {
         columns,
         rows: sheet.rows.len(),
+        strangers: Vec::new(),
     }
 }

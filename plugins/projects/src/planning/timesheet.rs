@@ -48,7 +48,7 @@ const ISSUES: &str = concat!(
     r#"SELECT cast(i."id" AS text), concat(p."key", '-', i."number"), i."summary", w."worked_on", cast(sum(w."minutes") AS bigint)
     FROM "worklog" w JOIN "issue" i ON i."id" = w."issue_id" JOIN "project" p ON p."id" = i."project_id"
     WHERE w."worked_on" >= $2 AND w."worked_on" <= $3 AND w."user_id" = $4 AND ($5 = 0 OR i."project_id" = $5)
-      AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#,
+      AND i."project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#,
     seen!("i", "$1"),
     r#" GROUP BY i."id", p."key", i."number", i."summary", w."worked_on" ORDER BY p."key", i."number""#
 );
@@ -60,7 +60,7 @@ const LATELY: &str = concat!(
         WHERE "user_id" = $2 AND "worked_on" >= $3 GROUP BY "issue_id") w ON w."issue_id" = i."id"
     WHERE (w."day" IS NOT NULL OR (i."assignee_id" = $2 AND st."category" = 'progress'))
       AND i."archived_at" IS NULL AND ($4 = 0 OR i."project_id" = $4)
-      AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#,
+      AND i."project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#,
     seen!("i", "$1"),
     r#" ORDER BY w."day" DESC NULLS LAST, i."updated_at" DESC LIMIT 10"#
 );
@@ -69,7 +69,7 @@ const PEOPLE: &str = concat!(
     r#"SELECT w."user_id", w."worked_on", cast(sum(w."minutes") AS bigint)
     FROM "worklog" w JOIN "issue" i ON i."id" = w."issue_id"
     WHERE w."worked_on" >= $2 AND w."worked_on" <= $3 AND ($4 = 0 OR i."project_id" = $4)
-      AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#,
+      AND i."project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#,
     seen!("i", "$1"),
     r#" GROUP BY w."user_id", w."worked_on""#
 );
@@ -78,7 +78,7 @@ const ENTRIES: &str = concat!(
     r#"SELECT w."worked_on", w."user_id", concat(p."key", '-', i."number"), i."summary", w."minutes", w."note"
     FROM "worklog" w JOIN "issue" i ON i."id" = w."issue_id" JOIN "project" p ON p."id" = i."project_id"
     WHERE w."worked_on" >= $2 AND w."worked_on" <= $3 AND ($4 = '' OR w."user_id" = $4) AND ($5 = 0 OR i."project_id" = $5)
-      AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#,
+      AND i."project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#,
     seen!("i", "$1"),
     r#" ORDER BY w."worked_on", w."id" LIMIT $6"#
 );

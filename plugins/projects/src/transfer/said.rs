@@ -1,13 +1,13 @@
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
-use super::markdown;
+use super::draft;
+use super::people::People;
 use super::sheet::{self, Sheet};
 use crate::tables::NewComment;
 use crate::{access, dates, rich};
 
 const MOST: usize = 100;
-const NOON: i64 = 43_200;
 const LONGEST_NAME: usize = 60;
 const ACCOUNT: usize = 20;
 
@@ -26,16 +26,17 @@ fn heading(name: &str, day: Option<&str>) -> Option<String> {
     (!told.is_empty()).then(|| told.join(", "))
 }
 
-fn one(cell: &str) -> Option<Said> {
+fn one(sheet: &Sheet, people: &People, cell: &str) -> Option<Said> {
     let mut parts = cell.splitn(3, ';');
     let (day, name, rest) = (parts.next(), parts.next(), parts.next());
     let day = day.and_then(|day| sheet::date(day).ok());
+    let at = cell.split(';').next().and_then(sheet::moment);
     let (name, words) = match (&day, name, rest) {
-        (Some(_), Some(name), Some(rest)) => (name.trim(), rest),
+        (Some(_), Some(name), Some(rest)) => (people.name(name.trim()), rest),
         _ => ("", cell),
     };
     let day = day.filter(|_| rest.is_some());
-    let mut body = markdown::document(words)?;
+    let mut body = draft::document(sheet, words)?;
     if let (Some(told), Some(blocks)) = (
         heading(name, day.as_deref()),
         body["content"].as_array_mut(),
@@ -43,17 +44,19 @@ fn one(cell: &str) -> Option<Said> {
         let told = json!({"type": "text", "text": told, "marks": [{"type": "italic"}]});
         blocks.insert(0, json!({"type": "paragraph", "content": [told]}));
     }
-    let at = day.as_deref().and_then(dates::parse_date);
-    let now = dates::now();
+    let at = at.filter(|_| day.is_some());
     Some(Said {
         text: rich::plain_text(&body).ok()?,
         body,
-        at: at.map_or(now, |day| (day + NOON).min(now)),
+        at: at.unwrap_or_else(dates::now),
     })
 }
 
-pub fn read(sheet: &Sheet, row: usize) -> Vec<Said> {
-    let mut found: Vec<Said> = sheet.all(row, "comment").filter_map(one).collect();
+pub fn read(sheet: &Sheet, people: &People, row: usize) -> Vec<Said> {
+    let mut found: Vec<Said> = sheet
+        .all(row, "comment")
+        .filter_map(|cell| one(sheet, people, cell))
+        .collect();
     found.sort_by_key(|said| said.at);
     let old = found.len().saturating_sub(MOST);
     found.split_off(old)

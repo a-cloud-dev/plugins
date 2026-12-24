@@ -34,7 +34,7 @@ fn open_counts(visible: &Visible) -> Result<HashMap<i64, i64>> {
     let rows: Vec<(i64, i64)> = acloud::db::statement(
         concat!(r#"SELECT "project_id", count(*) FROM "issue" i
            WHERE "resolved_at" IS NULL AND "archived_at" IS NULL
-             AND "project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#, seen!("i", "$1"), r#"
+             AND "project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#, seen!("i", "$1"), r#"
            GROUP BY "project_id""#),
     )
     .bind(visible.sight())

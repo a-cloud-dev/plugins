@@ -8,6 +8,12 @@ use crate::fail;
 use crate::tables::IssueType;
 
 const LOWEST: i32 = 2;
+const SAME: [[&str; 2]; 4] = [
+    ["task", "aufgabe"],
+    ["subtask", "teilaufgabe"],
+    ["subtask", "unteraufgabe"],
+    ["bug", "fehler"],
+];
 
 pub struct Kinds {
     types: Vec<IssueType>,
@@ -44,6 +50,10 @@ impl Kinds {
         key.to_lowercase()
     }
 
+    pub fn keyed(&self, key: &str) -> Option<usize> {
+        self.keys.get(&key.to_lowercase()).copied()
+    }
+
     pub fn row_of(&self, sheet: &Sheet, row: usize) -> Option<usize> {
         let key = Self::parent_key(sheet, row);
         let named = || {
@@ -55,9 +65,14 @@ impl Kinds {
 
     fn named(&self, name: &str) -> Option<&IssueType> {
         let name = plain_name(name);
-        self.types
-            .iter()
-            .find(|kind| plain_name(&kind.name) == name)
+        let same = SAME.iter().filter(|pair| pair.contains(&name.as_str()));
+        let others = same.flatten().copied();
+        std::iter::once(name.as_str())
+            .chain(others)
+            .find_map(|name| {
+                let mut types = self.types.iter();
+                types.find(|kind| plain_name(&kind.name) == name)
+            })
     }
 
     fn plain(&self, level: i32) -> Option<&IssueType> {
@@ -83,7 +98,7 @@ impl Kinds {
         let name = sheet.read(row, "type");
         let found = match self.named(name) {
             Some(kind) => Some(kind),
-            None if name.is_empty() || sheet.is_foreign() => self.assumed(sheet, row),
+            None if name.is_empty() || sheet.is_lenient() => self.assumed(sheet, row),
             None => None,
         };
         found.ok_or_else(|| {

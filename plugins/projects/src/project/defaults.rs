@@ -7,7 +7,7 @@ use crate::issue::create::{self, Draft};
 use crate::project::{boards, layout::Layout};
 use crate::tables::{BoardColumn, ColumnStatus, IssueType, Project, Status, Transition};
 use crate::tables::{NewBoardColumn, NewColumnStatus, NewIssueType, NewStatus, NewTransition};
-use crate::transfer::import::paragraphs;
+use crate::transfer::paragraphs;
 
 fn described(tongue: Tongue, questions: Option<Words>) -> Option<Json<Layout>> {
     let template = paragraphs(&tongue.say(questions?))?;

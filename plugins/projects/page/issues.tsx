@@ -41,7 +41,7 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
           </Empty>
         }
       />
-      {importing ? <ImportDialog projectKey={project.key} mayAdd={project.role >= ROLE.admin} onClose={(changed) => { setImporting(false); if (changed) void visit('get', closed) }} /> : null}
+      {importing ? <ImportDialog projectKey={project.key} people={people} mayAdd={project.role >= ROLE.admin} onClose={(changed) => { setImporting(false); if (changed) void visit('get', closed) }} /> : null}
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={closed} onSubtask={setCreating} /> : null}
     </Shell>
   )

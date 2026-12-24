@@ -110,8 +110,8 @@ const WORK: &str = concat!(
     seen!("c", "$2"),
     r#")
     FROM "goal_work" w JOIN "issue" i ON i."id" = w."issue_id" JOIN "project" p ON p."id" = i."project_id"
-    WHERE w."goal_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
-      AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($2 -> 'projects') AS bigint))"#,
+    WHERE w."goal_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
+      AND i."project_id" = ANY(cast(replace(replace(cast($2 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#,
     seen!("i", "$2"),
     r#" ORDER BY w."id""#
 );

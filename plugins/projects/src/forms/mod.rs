@@ -116,7 +116,7 @@ pub fn list(project: i64) -> Result<Vec<FormView>> {
 const OFFERED: &str = r#"SELECT f."id", f."name", p."name", p."color" FROM "form" f
   JOIN "project" p ON p."id" = f."project_id"
   WHERE f."open" AND p."archived_at" IS NULL AND (f."everyone"
-    OR f."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)))
+    OR f."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])))
     AND ($2 = '' OR position(lower($2) IN lower(concat(f."name", ' ', p."name"))) > 0)
   ORDER BY lower(p."name"), lower(f."name"), f."id" LIMIT 100"#;
 

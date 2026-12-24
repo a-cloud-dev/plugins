@@ -23,7 +23,7 @@ pub struct Placed {
 }
 
 const RANKED: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
-    WHERE i."id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND t."level" > 0
+    WHERE i."id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND t."level" > 0
     ORDER BY i."rank", i."id" LIMIT 1000"#;
 
 fn own(board: &Board, project: &Project) -> Vec<String> {

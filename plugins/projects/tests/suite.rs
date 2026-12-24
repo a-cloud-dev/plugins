@@ -29,6 +29,8 @@ mod imports;
 #[cfg(test)]
 mod layout;
 #[cfg(test)]
+mod moving;
+#[cfg(test)]
 mod pages;
 #[cfg(test)]
 mod planning;

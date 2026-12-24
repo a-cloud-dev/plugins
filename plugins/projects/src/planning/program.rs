@@ -26,7 +26,7 @@ pub struct Program {
 const PLANNED: &str = concat!(
     r#"SELECT i."id" FROM "sprint" s JOIN "issue" i ON i."sprint_id" = s."id" AND i."project_id" = s."project_id"
     JOIN "issue_type" t ON t."id" = i."type_id"
-    WHERE s."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND s."state" <> 'closed'
+    WHERE s."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND s."state" <> 'closed'
       AND i."archived_at" IS NULL AND t."level" = 1"#,
     seen!("i", "$2"),
     r#" ORDER BY NOT EXISTS (SELECT 1 FROM "issue_link" l WHERE l."kind" = 'blocks' AND l."to_id" = i."id")
@@ -37,8 +37,8 @@ const PLANNED: &str = concat!(
 const BLOCKERS: &str = concat!(
     r#"SELECT l."to_id", b."id", concat(p."key", '-', b."number"), b."sprint_id"
     FROM "issue_link" l JOIN "issue" b ON b."id" = l."from_id" JOIN "project" p ON p."id" = b."project_id"
-    WHERE l."to_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND l."kind" = 'blocks'
-      AND b."project_id" IN (SELECT cast(jsonb_array_elements_text($3) AS bigint))
+    WHERE l."to_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND l."kind" = 'blocks'
+      AND b."project_id" = ANY(cast(replace(replace(cast($3 AS text), '[', '{'), ']', '}') AS bigint[]))
       AND b."resolved_at" IS NULL AND b."archived_at" IS NULL"#,
     seen!("b", "$2"),
     r#" ORDER BY l."id" LIMIT 1000"#

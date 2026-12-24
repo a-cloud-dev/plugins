@@ -27,7 +27,7 @@ pub struct KnownOpen {
 
 const NAMES: &str = concat!(
     r#"WITH p AS (SELECT "id", "key" FROM "project"
-      WHERE "id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint)) AND ($2 = 0 OR "id" = $2)),
+      WHERE "id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[])) AND ($2 = 0 OR "id" = $2)),
     i AS (SELECT i."labels", i."assignee_id" FROM "issue" i
       WHERE i."project_id" IN (SELECT p."id" FROM p) AND i."archived_at" IS NULL"#,
     seen!("i", "$1"),
