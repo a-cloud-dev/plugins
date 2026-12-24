@@ -1,5 +1,5 @@
 use crate::common::*;
-use acloud::collections::Key;
+
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
@@ -126,11 +126,12 @@ fn a_guest_is_found_invited_and_answers() {
         .collect();
     assert!(emails.contains(&&ben["address"]), "{emails:?}");
 
-    share(&mut w, &own, "edit");
-    let key = Key::new(&own, made["uid"].as_str().unwrap());
-    w.app.stand_ins().calendars.invite(BEN.0, &key, ANNA.1);
     w.act(BEN);
-    let reply = json!({"calendarId": own, "uid": made["uid"], "status": "accepted"});
+    let theirs = w.events(1_803_859_200, 1_806_537_600)[0].clone();
+    assert_eq!(theirs["uid"], made["uid"]);
+    assert_ne!(theirs["calendarId"], own);
+    let reply =
+        json!({"calendarId": theirs["calendarId"], "uid": made["uid"], "status": "accepted"});
     assert_eq!(
         w.call(Method::Post, "/events/answer", &reply)["status"],
         "done"

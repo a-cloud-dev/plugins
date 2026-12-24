@@ -1,5 +1,4 @@
 use crate::common::*;
-use acloud::collections::Key;
 use acloud::http::Method;
 use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::{Value, json};
@@ -30,7 +29,7 @@ fn a_file_is_imported_once_without_inviting_anybody_and_exported() {
     assert!(is_kept);
     assert!(text.contains("SUMMARY:Imported"));
     assert!(!text.contains("SCHEDULE-AGENT"));
-    assert!(stand_ins.calendars.was_quiet(&Key::new(own, "one")));
+    assert!(stand_ins.notifications.is_empty());
 }
 
 fn zones_of(tzid: &str) -> (Value, Value) {

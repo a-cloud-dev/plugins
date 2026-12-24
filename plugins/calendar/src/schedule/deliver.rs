@@ -1,0 +1,188 @@
+use acloud::Subject;
+use acloud::notifications::Notification;
+use acloud::prelude::*;
+
+use super::address::{People, key_of, organizer};
+use super::compare::{NOT_TOLD, STATUS};
+use super::prepare::{Letter, What};
+use super::read::{events_mut, head};
+use crate::ical::tree::{Item, Node, Prop, parse};
+use crate::store::{self, Calendar, Condition, Fault, Held, Outcome};
+
+const FOREIGN: Fault = Fault::Denied("Somebody else organizes this event");
+
+fn boss(root: &Node) -> Option<String> {
+    key_of(&organizer(head(root)?)?.value)
+}
+
+fn read(data: &str) -> Outcome<Node> {
+    parse(data).map_err(|error| Fault::Invalid(error.to_string()))
+}
+
+fn message(method: &str, data: &str) -> String {
+    let start = "BEGIN:VCALENDAR\r\n";
+    let kept = data
+        .split_inclusive("\r\n")
+        .filter(|line| !line.to_ascii_uppercase().starts_with("METHOD:"))
+        .collect::<String>();
+    kept.replacen(start, &format!("{start}METHOD:{method}\r\n"), 1)
+}
+
+fn without_personal(root: &mut Node) {
+    for event in events_mut(root) {
+        event
+            .items
+            .retain(|item| !matches!(item, Item::Node(child) if child.name == "VALARM"));
+        event.map_props(|prop| {
+            let is_marked = prop.param(STATUS).is_some() || prop.param(NOT_TOLD).is_some();
+            let is_person = matches!(prop.name.as_str(), "ATTENDEE" | "ORGANIZER");
+            (is_person && is_marked)
+                .then(|| prop.clone().without_param(STATUS).without_param(NOT_TOLD))
+        });
+    }
+}
+
+fn keep_personal(current: &Node, incoming: &mut Node) {
+    let Some(old) = head(current) else {
+        return;
+    };
+    let alarms: Vec<Node> = old
+        .nodes()
+        .filter(|child| child.name == "VALARM")
+        .cloned()
+        .collect();
+    for event in events_mut(incoming).filter(|event| event.get("RECURRENCE-ID").is_none()) {
+        event.items.extend(alarms.iter().cloned().map(Item::Node));
+        if let Some(prop) = old.get("TRANSP") {
+            event.replace(prop.clone());
+        }
+    }
+}
+
+fn keep(calendar: &Calendar, name: &str, data: &str) -> Outcome<()> {
+    store::put(calendar, name, data, &Condition::None)?;
+    store::tell(calendar)
+}
+
+fn request(letter: &Letter, data: &str) -> Outcome<Option<Calendar>> {
+    let mut root = read(data)?;
+    let from = boss(&root).ok_or(Fault::NotFound)?;
+    without_personal(&mut root);
+    let (calendar, name) = match store::held(&letter.to, &letter.uid)? {
+        Some(Held { calendar, object }) => {
+            let current = read(&object.data)?;
+            if boss(&current).as_ref() != Some(&from) {
+                return Err(FOREIGN);
+            }
+            keep_personal(&current, &mut root);
+            (calendar, object.head.name)
+        }
+        None => {
+            let calendar = store::first(&letter.to)?;
+            let name = store::free_name(&calendar, &letter.uid)?;
+            (calendar, name)
+        }
+    };
+    let text = root.render();
+    keep(&calendar, &name, &text)?;
+    let message = message("REQUEST", &text);
+    store::leave_letter(&letter.to, "REQUEST", &letter.uid, message)?;
+    Ok(Some(calendar))
+}
+
+fn cancel(letter: &Letter, data: &str) -> Outcome<Option<Calendar>> {
+    let Some(Held { calendar, object }) = store::held(&letter.to, &letter.uid)? else {
+        return Ok(None);
+    };
+    let incoming = read(data)?;
+    let mut copy = read(&object.data)?;
+    if boss(&copy) != boss(&incoming) {
+        return Err(FOREIGN);
+    }
+    let sequence = head(&incoming)
+        .and_then(|event| event.get("SEQUENCE"))
+        .map_or("0", |prop| prop.value.as_str());
+    for event in events_mut(&mut copy) {
+        event.replace(Prop::new("STATUS", &[], "CANCELLED"));
+        event.replace(Prop::new("SEQUENCE", &[], sequence));
+    }
+    let text = copy.render();
+    keep(&calendar, &object.head.name, &text)?;
+    let message = message("CANCEL", &text);
+    store::leave_letter(&letter.to, "CANCEL", &letter.uid, message)?;
+    Ok(Some(calendar))
+}
+
+pub fn answer(root: &mut Node, people: &People, from: &str, answer: &str) -> bool {
+    let mut is_known = false;
+    for event in events_mut(root) {
+        event.map_props(|prop| {
+            if prop.name != "ATTENDEE" || !people.is(from, &prop.value) {
+                return None;
+            }
+            is_known = true;
+            let next = prop.clone().with_param("PARTSTAT", answer);
+            Some(next.without_param("RSVP"))
+        });
+    }
+    is_known
+}
+
+fn reply(letter: &Letter, from: &str, said: &str) -> Outcome<Option<Calendar>> {
+    let Some(Held { calendar, object }) = store::held(&letter.to, &letter.uid)? else {
+        return Ok(None);
+    };
+    let mut root = read(&object.data)?;
+    let people = People::named_in(&[Some(&root)])?;
+    if !boss(&root).is_some_and(|key| people.is(&letter.to, &key)) {
+        return Err(FOREIGN);
+    }
+    if !answer(&mut root, &people, from, said) {
+        return Ok(None);
+    }
+    let text = root.render();
+    keep(&calendar, &object.head.name, &text)?;
+    let message = message("REPLY", &text);
+    store::leave_letter(&letter.to, "REPLY", &letter.uid, message)?;
+    Ok(Some(calendar))
+}
+
+fn announce(letter: &Letter, calendar: &Calendar, who: &str) -> Result<()> {
+    let kind = match &letter.what {
+        What::Request { is_new: true, .. } => "invited",
+        What::Request { .. } => "changed",
+        What::Cancel { .. } => "cancelled",
+        What::Reply { .. } => "answered",
+    };
+    let about = Subject::new("calendar", calendar.id);
+    Notification::new(kind, about, "/")
+        .argument("title", &letter.title)
+        .argument("who", who)
+        .key(format!("{kind}-{}", letter.uid))
+        .send(std::slice::from_ref(&letter.to))
+        .map(drop)
+}
+
+fn hand_over(letter: &Letter) -> Outcome<Option<Calendar>> {
+    match &letter.what {
+        What::Request { data, .. } => request(letter, data),
+        What::Cancel { data } => cancel(letter, data),
+        What::Reply { from, answer } => reply(letter, from, answer),
+    }
+}
+
+pub fn deliver(letters: &[Letter]) -> Outcome<()> {
+    if letters.is_empty() {
+        return Ok(());
+    }
+    let who = me()?.name;
+    for letter in letters {
+        match store::whole(|| hand_over(letter)) {
+            Ok(Some(calendar)) => announce(letter, &calendar, &who)?,
+            Ok(None) => {}
+            Err(Fault::Platform(error)) => return Err(Fault::Platform(error)),
+            Err(fault) => acloud::log::warn!("an invitation was not delivered: {fault:?}"),
+        }
+    }
+    Ok(())
+}

@@ -16,6 +16,8 @@ path = "tests/suite.rs"
 acloud = { workspace = true }
 chrono = { version = "0.4.46", default-features = false, features = ["std"] }
 chrono-tz = { version = "0.10.4", default-features = false }
+percent-encoding = "2"
+quick-xml = "0.42"
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
@@ -50,3 +52,4 @@ await_holding_lock = "deny"
 allow_attributes = "deny"
 too_many_lines = "deny"
 cognitive_complexity = "deny"
+duplicated_attributes = "allow"

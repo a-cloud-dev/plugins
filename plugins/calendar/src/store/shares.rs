@@ -1,0 +1,106 @@
+use acloud::ErrorKind;
+use acloud::directory;
+use acloud::prelude::*;
+use acloud::sharing::{self, Grantee};
+
+use super::Access;
+use super::fault::{Fault, Outcome};
+use super::roles::Role;
+
+pub struct Share {
+    pub id: i64,
+    pub grantee: Grantee,
+    pub name: String,
+    pub role: Role,
+}
+
+const NOT_YOURS: Fault = Fault::Denied("Only the owner gives the right to manage");
+
+fn names(grantees: &[Grantee]) -> Result<Vec<(Grantee, String)>> {
+    let parties = directory::lookup(grantees)?;
+    Ok(parties
+        .into_iter()
+        .map(|party| (party.grantee(), party.name))
+        .collect())
+}
+
+pub fn shares(access: &Access) -> Outcome<Vec<Share>> {
+    if !access.role.can_manage() {
+        return Err(Fault::Denied("Only who manages a calendar sees its shares"));
+    }
+    let held = access.calendar.resource().shares()?;
+    let grantees: Vec<Grantee> = held.iter().map(|share| share.grantee.clone()).collect();
+    let names = names(&grantees)?;
+    Ok(held
+        .into_iter()
+        .filter_map(|share| {
+            let known = names.iter().find(|(grantee, _)| *grantee == share.grantee);
+            Some(Share {
+                id: share.id,
+                name: known.map(|(_, name)| name.clone()).unwrap_or_default(),
+                role: Role::of(&share.actions)?,
+                grantee: share.grantee,
+            })
+        })
+        .collect())
+}
+
+fn may_change(access: &Access, role: Role) -> Outcome<()> {
+    if access.role == Role::Owner || role < Role::Manage {
+        return Ok(());
+    }
+    Err(NOT_YOURS)
+}
+
+pub fn grant(access: &Access, grantee: &Grantee, role: Role) -> Outcome<()> {
+    let held = shares(access)?;
+    if role == Role::Owner {
+        return Err(Fault::Denied("A calendar has one owner"));
+    }
+    may_change(access, role)?;
+    if let Some(current) = held.iter().find(|share| share.grantee == *grantee) {
+        may_change(access, current.role)?;
+    }
+    if matches!(grantee, Grantee::User(id) if *id == access.calendar.owner) {
+        let reason = "the owner already has access";
+        return Err(Fault::Invalid(reason.to_owned()));
+    }
+    if names(std::slice::from_ref(grantee))?.is_empty() {
+        return Err(Fault::Invalid("nobody has this name".to_owned()));
+    }
+    let resource = access.calendar.resource();
+    resource.share(grantee, role.actions())?;
+    Ok(())
+}
+
+pub fn revoke(access: &Access, share: i64) -> Outcome<()> {
+    let me = me()?.id;
+    let held = shares(access)?;
+    let found = held.iter().find(|held| held.id == share);
+    let found = found.ok_or(Fault::NotFound)?;
+    if !matches!(&found.grantee, Grantee::User(id) if *id == me) {
+        may_change(access, found.role)?;
+    }
+    sharing::revoke(share)?;
+    Ok(())
+}
+
+pub fn leave(access: &Access) -> Outcome<()> {
+    let through_others = Fault::Denied("This calendar is shared with a group, not with you alone");
+    if access.role == Role::Owner {
+        return Err(Fault::Denied("The owner cannot leave a calendar"));
+    }
+    let myself = Grantee::User(me()?.id);
+    if access.role.can_manage() {
+        let held = shares(access)?;
+        let own = held.iter().find(|share| share.grantee == myself);
+        sharing::revoke(own.ok_or(through_others)?.id)?;
+        return Ok(());
+    }
+    let resource = access.calendar.resource();
+    match resource.share(&myself, Role::Busy.actions()) {
+        Ok(own) => Ok(sharing::revoke(own.id)?),
+        Err(error) if error.kind() == ErrorKind::Denied => Err(through_others),
+        Err(error) => Err(error.into()),
+    }
+}

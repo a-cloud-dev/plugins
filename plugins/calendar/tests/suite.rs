@@ -3,6 +3,8 @@ mod around;
 #[cfg(test)]
 mod common;
 #[cfg(test)]
+mod dav;
+#[cfg(test)]
 mod events;
 #[cfg(test)]
 mod files;

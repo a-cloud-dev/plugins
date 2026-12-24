@@ -1,0 +1,78 @@
+use acloud::prelude::*;
+
+#[acloud::resource("busy", "view", "edit", "share")]
+#[derive(Table)]
+#[table(unique(owner, name))]
+pub struct Calendar {
+    pub id: Id,
+    pub owner: String,
+    pub name: String,
+    pub title: String,
+    pub description: String,
+    pub color: String,
+    pub timezone: String,
+    pub components: Json<Vec<String>>,
+    pub seq: i64,
+    pub forgotten: i64,
+}
+
+#[derive(Table)]
+#[table(
+    unique(calendar, name),
+    unique(calendar, uid),
+    index(calendar, ends, starts),
+    index(calendar, seq)
+)]
+pub struct Event {
+    pub id: Id,
+    #[references(Calendar, on_delete = cascade)]
+    pub calendar: Id,
+    pub name: String,
+    pub uid: String,
+    pub kind: String,
+    pub class: String,
+    pub title: String,
+    pub starts: i64,
+    pub ends: i64,
+    pub repeats: bool,
+    pub size: i32,
+    pub seq: i64,
+    pub changed: i64,
+    #[index]
+    pub rings: i64,
+    pub data: String,
+}
+
+#[derive(Table)]
+#[table(unique(calendar, name), index(calendar, seq))]
+pub struct Gone {
+    pub id: Id,
+    #[references(Calendar, on_delete = cascade)]
+    pub calendar: Id,
+    pub name: String,
+    pub seq: i64,
+    pub at: i64,
+}
+
+#[derive(Table)]
+#[table(unique(person, name))]
+pub struct Message {
+    pub id: Id,
+    pub person: String,
+    pub name: String,
+    pub method: String,
+    pub uid: String,
+    pub data: String,
+    pub at: i64,
+}
+
+#[derive(Table)]
+#[table(unique(person, app, key))]
+pub struct Plan {
+    pub id: Id,
+    pub person: String,
+    pub app: String,
+    pub key: String,
+    #[references(Event, on_delete = cascade)]
+    pub event: Id,
+}

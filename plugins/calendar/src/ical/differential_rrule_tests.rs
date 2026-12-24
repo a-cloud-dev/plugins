@@ -48,19 +48,17 @@ fn event(rule: &str) -> String {
     )
 }
 
-fn theirs(rule: &str, end: i64) -> usize {
+fn theirs(rule: &str) -> Vec<i64> {
     let calendar = ICalendar::parse(event(rule)).ok().unwrap();
     let events = calendar.expand_dates(Tz::UTC, 10_000).events;
-    events
-        .iter()
-        .filter(|one| one.start.timestamp() < end)
-        .count()
+    events.iter().map(|one| one.start.timestamp()).collect()
 }
 
 #[test]
 fn as_many_occurrences_as_another_implementation_finds() {
     let start = When::Floating(parse_local("2026-01-05T09:00:00").unwrap());
     for text in RULES {
+        let theirs = theirs(text);
         for end in [
             "2026-02-01T00:00:00",
             "2027-07-15T12:00:00",
@@ -71,7 +69,10 @@ fn as_many_occurrences_as_another_implementation_finds() {
             let ours = count_before(&rule, start.local(), end);
             assert_eq!(
                 ours,
-                theirs(text, end.and_utc().timestamp()),
+                theirs
+                    .iter()
+                    .filter(|at| **at < end.and_utc().timestamp())
+                    .count(),
                 "{text} {end}"
             );
         }

@@ -48,7 +48,7 @@ impl World {
         match self.visit(method, address, input) {
             Answer::Data(text) => from_str(&text).unwrap(),
             Answer::Done => Value::Null,
-            other => panic!("{address}: {other:?}"),
+            other => panic!("{address}: {other:?} {:?}", self.app.log()),
         }
     }
 
@@ -59,7 +59,7 @@ impl World {
     pub fn page(&mut self, address: &str) -> Value {
         match self.visit(Method::Get, address, &json!({})) {
             Answer::Page(screen) => from_str(&screen.props).unwrap(),
-            other => panic!("not a page: {other:?}"),
+            other => panic!("not a page: {other:?} {:?}", self.app.log()),
         }
     }
 

@@ -87,8 +87,9 @@ mod pages {
     use crate::sharing::{self, Wanted as Share};
     use crate::transfer::{self, Text};
 
-    #[get("/", read_only)]
+    #[get("/")]
     fn home(asked: Query<Asked>) -> Result<Answer> {
+        provider::begin()?;
         let shown = super::calendar(&asked)?;
         let start = show(&shown)?;
         let held = shown
@@ -102,8 +103,9 @@ mod pages {
             .fold(start, |answer, about| answer.watch(about, &["seen"])))
     }
 
-    #[get("/calendars", read_only)]
+    #[get("/calendars")]
     fn list_calendars() -> Result<Answer> {
+        provider::begin()?;
         data(&calendars::list()?)
     }
 

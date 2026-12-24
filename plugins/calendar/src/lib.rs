@@ -1,13 +1,17 @@
 mod archive;
 mod around;
 mod calendars;
+mod dav;
 mod events;
 mod ical;
 mod people;
 mod provider;
+mod schedule;
 mod screens;
 mod settings;
 mod sharing;
+mod store;
 mod tables;
 mod transfer;
+mod upkeep;
 mod work;
