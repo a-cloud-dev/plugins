@@ -108,7 +108,13 @@ pub mod said {
     #[post("/c/{room}/remove")]
     fn remove(room: String, pointed: Json<Pointed>) -> Result<Answer> {
         let caller = caller()?;
-        writing::remove(&caller, &room, &pointed.event, &pointed.key)?;
+        writing::hide(&caller, &room, &pointed.event, &pointed.key)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/restore")]
+    fn restore(room: String, pointed: Json<Pointed>) -> Result<Answer> {
+        writing::restore(&caller()?, &room, &pointed.event)?;
         Ok(done())
     }
 

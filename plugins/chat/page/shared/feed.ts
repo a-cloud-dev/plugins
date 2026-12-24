@@ -10,8 +10,8 @@ export const isSaid = (message: Pick<MessageView, 'kind'>): boolean => SAID.has(
 
 const COMING = new Set(['invited', 'joined'])
 
-export function linesOf(messages: MessageView[], freshFrom: string | null, apart = false, betweenTwo = false): Line[] {
-  const shown = messages.filter((message) => message.kind !== 'other' && !(betweenTwo && COMING.has(message.kind)) && (message.kind !== 'deleted' || message.replies > 0))
+export function linesOf(messages: MessageView[], freshFrom: string | null, apart = false, betweenTwo = false, leaving: string[] = []): Line[] {
+  const shown = messages.filter((message) => message.kind !== 'other' && !(betweenTwo && COMING.has(message.kind)) && (message.kind !== 'deleted' || message.replies > 0 || leaving.includes(message.id)))
   const lines: Line[] = []
   for (const [at, message] of shown.entries()) {
     const before = shown[at - 1]

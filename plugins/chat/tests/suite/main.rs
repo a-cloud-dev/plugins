@@ -20,6 +20,8 @@ mod pier;
 #[cfg(test)]
 mod programs;
 #[cfg(test)]
+mod removing;
+#[cfg(test)]
 mod rooms;
 #[cfg(test)]
 mod sealed;

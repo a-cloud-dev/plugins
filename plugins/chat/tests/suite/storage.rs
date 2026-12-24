@@ -242,6 +242,8 @@ fn a_file_is_let_go_with_the_last_message_that_carries_it() {
         .and_then(|all| all.last().cloned());
     let gone = json!({"event": passed.expect("a message")["id"], "key": "y"});
     assert_eq!(office.post(&format!("{way}/remove"), gone), Answer::Done);
+    assert!(kept(&mut office));
+    office.pass_time();
     assert!(!kept(&mut office));
 }
 

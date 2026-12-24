@@ -1,9 +1,8 @@
 use std::collections::BTreeSet;
 
-use acloud::blobs;
 use acloud::prelude::*;
 
-use super::access::{self, Access, MANAGES};
+use super::access::{self, Access};
 use super::log::{self, Fresh};
 use super::tables::{Conversation, Membership, Said};
 use super::types::{Content, Message};
@@ -148,7 +147,7 @@ pub fn send(caller: &Caller, messages: &[Message]) -> Result<Vec<String>> {
     Ok(sent)
 }
 
-fn message_in(room: &str, event: &str) -> Result<Said> {
+pub fn message_in(room: &str, event: &str) -> Result<Said> {
     Said::query()
         .filter(Said::EVENT.eq(event))
         .filter(Said::ROOM.eq(room))
@@ -227,64 +226,6 @@ pub fn react(caller: &Caller, room: &str, event: &str, sign: &str, key: &str) ->
         ..Fresh::default()
     };
     log::append(&mut numbers, &[reaction])?;
-    log::announce(room)
-}
-
-fn wiped(said: &Said) -> Result<()> {
-    acloud::db::statement(
-        r#"UPDATE "said" SET "text" = '', "file" = NULL, "blob" = NULL, "redacted" = true
-            WHERE "event" = $1 OR ("about" = $1 AND "kind" = 'edit')"#,
-    )
-    .bind(said.event.clone())
-    .execute()?;
-    acloud::db::statement(r#"DELETE FROM "mention" WHERE "event" = $1"#)
-        .bind(said.event.clone())
-        .execute()?;
-    if let Some(root) = &said.root {
-        acloud::db::statement(
-            r#"UPDATE "said" SET "replies" = "replies" - 1 WHERE "event" = $1 AND "replies" > 0"#,
-        )
-        .bind(root.clone())
-        .execute()?;
-    }
-    let Some(blob) = &said.blob else {
-        return Ok(());
-    };
-    let others = Said::query()
-        .filter(Said::BLOB.eq(Some(blob.clone())))
-        .count()?;
-    if others == 0 {
-        blobs::release(blob)?;
-    }
-    Ok(())
-}
-
-pub fn redact(caller: &Caller, room: &str, event: &str, key: &str) -> Result<()> {
-    access::key(key)?;
-    let access = access::joined(caller, room)?;
-    let said = message_in(room, event)?;
-    if said.position < access.own.since
-        || !matches!(said.kind.as_str(), "message" | "reaction" | "encrypted")
-    {
-        return Err(Error::not_found());
-    }
-    if said.person != access.me && access.own.power < MANAGES {
-        return Err(Error::denied());
-    }
-    let mut numbers = tally::reserve(room, 1)?;
-    if message_in(room, event)?.redacted || log::known(&access.me, key)?.is_some() {
-        return Ok(());
-    }
-    let removal = Fresh {
-        room: room.to_owned(),
-        person: access.me,
-        kind: "removal",
-        about: Some(event.to_owned()),
-        key: Some(key.to_owned()),
-        ..Fresh::default()
-    };
-    log::append(&mut numbers, &[removal])?;
-    wiped(&said)?;
     log::announce(room)
 }
 

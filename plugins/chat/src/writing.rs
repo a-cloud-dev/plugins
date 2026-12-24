@@ -7,10 +7,16 @@ use acloud::prelude::*;
 use crate::context::Caller;
 use crate::live;
 use crate::notices::{self, Told};
-use crate::{alarm, threads, urgency};
+use crate::{alarm, threads, urgency, work};
 
 const MOST_KEY: usize = 40;
 const MOST_CALLED: usize = 1000;
+const UNDO_SECONDS: i64 = 15;
+
+#[data]
+pub struct Hidden {
+    pub event: String,
+}
 
 #[data]
 pub struct Words {
@@ -98,7 +104,10 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
         .enumerate()
         .map(|(at, file)| {
             let caption = if at == 0 { words.text.trim() } else { "" };
-            let made = Message::file(room, file, caption, format!("{}-{at}", words.key));
+            let mut made = Message::file(room, file, caption, format!("{}-{at}", words.key));
+            if at == 0 {
+                made.mentions = called(words, members);
+            }
             placed(made, words)
         })
         .collect();
@@ -215,6 +224,32 @@ pub fn edit(caller: &Caller, room: &str, event: &str, text: &str, key: &str) -> 
 
 pub fn remove(caller: &Caller, room: &str, event: &str, key: &str) -> Result<()> {
     chat::redact(caller, room, event, key)?;
+    tidy(room, event)
+}
+
+pub fn hide(caller: &Caller, room: &str, event: &str, key: &str) -> Result<()> {
+    if !chat::hide(caller, room, event, key)? {
+        return Ok(());
+    }
+    let at = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + UNDO_SECONDS);
+    work::CLEAR.at(at).key(event.to_owned()).enqueue(&Hidden {
+        event: event.to_owned(),
+    })
+}
+
+pub fn restore(caller: &Caller, room: &str, event: &str) -> Result<()> {
+    chat::restore(caller, room, event)?;
+    work::CLEAR.cancel(event).map(drop)
+}
+
+pub fn clear(hidden: &Hidden) -> Result<()> {
+    match chat::clear(&hidden.event)? {
+        Some(room) => tidy(&room, &hidden.event),
+        None => Ok(()),
+    }
+}
+
+fn tidy(room: &str, event: &str) -> Result<()> {
     acloud::db::statement(r#"DELETE FROM "pin" WHERE "room" = $1 AND "event" = $2"#)
         .bind(room.to_owned())
         .bind(event.to_owned())

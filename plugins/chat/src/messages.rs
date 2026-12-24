@@ -155,7 +155,12 @@ pub fn shown(entry: Entry, around: &Around) -> MessageView {
         reactions: reactions(&entry, around),
         saved: around.saved.contains(&entry.id),
         pinned: around.pinned.contains(&entry.id),
-        level: around.levels.get(&entry.id).cloned().unwrap_or_default(),
+        level: around
+            .levels
+            .get(&entry.id)
+            .filter(|_| !entry.redacted)
+            .cloned()
+            .unwrap_or_default(),
         text: entry.text().to_owned(),
         file: entry.file.as_ref().map(file_of),
         key: entry.key.unwrap_or_default(),

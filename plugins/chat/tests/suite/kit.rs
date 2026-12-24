@@ -56,6 +56,13 @@ impl Office {
         self
     }
 
+    pub fn pass_time(&mut self) {
+        for job in &mut self.app.stand_ins().jobs {
+            job.run_at = None;
+        }
+        self.app.run_jobs().expect("jobs run");
+    }
+
     pub fn key(&mut self) -> String {
         self.keys += 1;
         format!("key-{}", self.keys)

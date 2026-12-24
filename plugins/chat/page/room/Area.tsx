@@ -142,7 +142,6 @@ export function Area(props: Props) {
   const talk = useTalk(props)
   const leaving = useLeaving(act, data ? [data.room.id, data.panel, data.at, data.thread?.root].join('|') : '')
   const answer = async ({ id, path, input, files }: Called) => {
-    if (path.endsWith('/say')) leaving.hurry()
     const { ok, value, reason } = await act.ask<Outcome>(path as PostPath, input, files)
     canvas.send('answer', { id, ok, value: value ?? null, reason })
   }

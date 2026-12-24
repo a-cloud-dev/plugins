@@ -1,6 +1,8 @@
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
+use super::removal::Kept;
+
 #[acloud::resource("view", "share")]
 #[derive(Table)]
 #[table(unique(person, key))]
@@ -59,6 +61,20 @@ pub struct Mention {
     pub room: String,
     pub person: String,
     pub position: i64,
+}
+
+#[derive(Table)]
+pub struct Parting {
+    pub id: Id,
+    #[unique]
+    pub event: String,
+    pub room: String,
+    pub person: String,
+    pub key: String,
+    #[index]
+    pub blob: Option<String>,
+    pub kept: Json<Vec<Kept>>,
+    pub mentions: Json<Vec<String>>,
 }
 
 #[derive(Table)]

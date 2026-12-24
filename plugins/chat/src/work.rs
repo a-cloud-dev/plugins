@@ -1,4 +1,4 @@
-pub use jobs::{ALARM, REMIND, STAGE, UNANSWERED};
+pub use jobs::{ALARM, CLEAR, REMIND, STAGE, UNANSWERED};
 
 #[acloud::jobs]
 mod jobs {
@@ -9,6 +9,7 @@ mod jobs {
     use crate::calls::{Order, Unanswered};
     use crate::shelf::Due;
     use crate::tables::Saved;
+    use crate::writing::Hidden;
 
     #[job]
     fn remind(due: Due) -> Result<()> {
@@ -33,6 +34,11 @@ mod jobs {
     #[job]
     fn unanswered(wanted: Unanswered) -> Result<()> {
         crate::calls::unanswered(&wanted)
+    }
+
+    #[job]
+    fn clear(hidden: Hidden) -> Result<()> {
+        crate::writing::clear(&hidden)
     }
 
     #[job]

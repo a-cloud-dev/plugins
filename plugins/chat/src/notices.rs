@@ -1,4 +1,4 @@
-use crate::messenger::Entry;
+use crate::messenger::{self as chat, Entry};
 use acloud::prelude::*;
 
 use crate::calls;
@@ -114,9 +114,11 @@ pub fn lines(caller: &Caller, rooms: &[RoomLine]) -> Result<Vec<NoticeLine>> {
             limit: MOST_SHOWN,
         })
         .all()?;
+    let events: Vec<String> = found.iter().map(|one| one.event.clone()).collect();
+    let hidden = chat::hidden(&events)?;
     Ok(found
         .into_iter()
-        .filter(|notice| !ringing.contains(&notice.event))
+        .filter(|notice| !ringing.contains(&notice.event) && !hidden.contains(&notice.event))
         .filter_map(|notice| {
             let room = rooms.iter().find(|room| room.id == notice.room)?;
             Some(NoticeLine {

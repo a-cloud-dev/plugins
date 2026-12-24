@@ -12,4 +12,4 @@ Teams, channels, members and settings walked too; meetings cannot be, before CR 
 **Next:** answers to a review; the next pair when it is named for chat; CR 15 as soon as it is there.
 **Waits for:** CR 32 (delivery under 100 ms), CR 15 (camera, microphone and an entered server in a surface), CR 30 (without a calendar app our page "Calendar" answers 403), CR 38 (menus of the bar on a phone). After the release: CR 37, notices to phones, CR 35.
 
-**Questions:** May a conversation use `FileBar` on a phone? If nobody answers: yes, until the bar takes actions of a page without a file. May the server carry out a deletion five seconds after a person asked for it, so that a closed tab does not keep the message? It would be a job that acts for a person. If nobody answers: no, it stays as it is.
+**Questions:** none. Your two answers are carried out: a deletion hides the message for everybody at once, undo brings it back whole, a job of the app clears it after 15 seconds; `FileBar` on a phone stays until the kit 0.87.0 and is changed for `AppHeader` then.

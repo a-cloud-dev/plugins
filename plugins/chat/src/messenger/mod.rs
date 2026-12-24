@@ -6,6 +6,7 @@ mod log;
 mod make;
 mod members;
 mod names;
+mod removal;
 mod rooms;
 mod tables;
 mod tally;
@@ -21,10 +22,11 @@ pub use members::{
     set_typing, walk_in,
 };
 pub use names::{others, partners};
+pub use removal::{clear, hidden, hide, redact, restore};
 pub use rooms::{open, rooms, summaries};
 pub use tally::hold;
 pub use types::{
     Details, Entry, Mark, Member, MembershipChange, Message, NewRoom, Notify, Position, Role, Room,
     Settings, Timeline,
 };
-pub use write::{edit, react, redact, send};
+pub use write::{edit, react, send};

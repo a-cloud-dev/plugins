@@ -203,10 +203,7 @@ fn a_call_stops_ringing_by_itself_and_tells_who_missed_it() {
         sent.into_iter().map(|(_, one)| one.kind).collect()
     };
     assert_eq!(kinds(&mut office), ["ringing"]);
-    for job in &mut office.app.stand_ins().jobs {
-        job.run_at = None;
-    }
-    office.app.run_jobs().expect("jobs run");
+    office.pass_time();
     assert_eq!(kinds(&mut office), ["missed"]);
     office.post(&format!("{call}/leave"), json!({}));
     assert_eq!(kinds(&mut office), ["missed"]);
