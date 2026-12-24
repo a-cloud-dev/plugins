@@ -149,14 +149,31 @@ impl Editor {
         }
     }
 
-    pub(crate) fn after_words(&mut self, id: &str, params: &Value, went: bool) {
-        if id == REFERENCE && went && params["show"] == "aboveBelow" {
+    pub(crate) fn after_words(
+        &mut self,
+        id: &str,
+        params: &Value,
+        answer: Option<&Value>,
+        mark: u64,
+    ) {
+        if id == REFERENCE && answer.is_some() && params["show"] == "aboveBelow" {
             self.place_of_reference();
         }
         if id == PAGE_NUMBER && self.writes_german() {
             self.paged |= page_words(&mut self.session.doc, ENGLISH, GERMAN);
         } else if self.paged && matches!(id, PAGE_NUMBER | "edit.undo" | "edit.redo") {
             page_words(&mut self.session.doc, ENGLISH, GERMAN);
+        }
+        if id == PAGE_NUMBER
+            && params["position"] != "current"
+            && let Some(answer) = answer
+        {
+            let words = if self.writes_german() {
+                GERMAN
+            } else {
+                ENGLISH
+            };
+            self.number_as_asked(answer, params, words, mark);
         }
         if id == COVER && self.writes_german() {
             date_of_cover(&mut self.session.doc);

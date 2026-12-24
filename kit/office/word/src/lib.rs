@@ -11,6 +11,7 @@ mod live;
 mod local;
 mod made;
 mod markdown;
+mod numbers;
 mod press;
 mod proof;
 mod quotes;

@@ -5,6 +5,7 @@ type Outcome = Result<(), Box<dyn std::error::Error>>;
 
 const GERMAN: &[u8] = include_bytes!("../../../../plugins/office/templates/blank-de.docx");
 const ENGLISH: &[u8] = include_bytes!("../../../../plugins/office/templates/report-en.docx");
+const REPORT: &[u8] = include_bytes!("../../../../plugins/office/templates/report-de.docx");
 const COUNTED: &str = "Seite {\\b {\\field{\\*\\fldinst PAGE}{\\fldrslt 1}}} von ";
 
 fn written(editor: &Editor, name: &str) -> Result<String, Box<dyn std::error::Error>> {
@@ -98,5 +99,41 @@ fn a_reference_finds_german_captions_and_says_where_they_stand() -> Outcome {
         .or_else(|_| editor.run("references.updateFields", &json!({})))?;
     let text = written(&editor, "a.txt")?;
     assert!(text.contains("Abbildung 1 | oben | "), "{text}");
+    Ok(())
+}
+
+#[test]
+fn a_footer_of_ones_own_keeps_its_words_and_gets_the_number_as_asked() -> Outcome {
+    let mut editor = Editor::open("a.docx", REPORT, None)?;
+    let before = written(&editor, "a.rtf")?;
+    editor.run("insert.pageNumber", &of_pages())?;
+    let counted = written(&editor, "a.rtf")?;
+    let (_, footer) = counted.split_once("{\\footer").ok_or("no footer")?;
+    let (footer, _) = footer.split_once("\\par}").ok_or("no end")?;
+    for part in [
+        "\\qc",
+        "Arbeitsbereich im Pilotbetrieb",
+        "Seite ",
+        "PAGE}",
+        " von ",
+        "NUMPAGES",
+    ] {
+        assert!(footer.contains(part), "{part} in {footer}");
+    }
+    editor.run(
+        "insert.pageNumber",
+        &json!({ "position": "bottom", "align": "right" }),
+    )?;
+    assert_eq!(written(&editor, "a.rtf")?, before);
+    editor.run("edit.undo", &json!({}))?;
+    assert_eq!(written(&editor, "a.rtf")?, counted);
+    editor.run("insert.pageNumber", &of_pages())?;
+    assert_eq!(written(&editor, "a.rtf")?, counted);
+    let mut left = 2;
+    while left > 0 && written(&editor, "a.rtf")? == counted {
+        editor.run("edit.undo", &json!({}))?;
+        left -= 1;
+    }
+    assert_eq!(written(&editor, "a.rtf")?, before);
     Ok(())
 }

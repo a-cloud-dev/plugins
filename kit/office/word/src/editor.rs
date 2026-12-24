@@ -109,8 +109,9 @@ impl Editor {
         }
         let own = self.before_words(id, params);
         let given = quoted.as_ref().or(own.as_ref()).unwrap_or(params);
+        let mark = self.session.undo_mark();
         let result = self.session.run(id, given);
-        self.after_words(id, params, result.is_ok());
+        self.after_words(id, params, result.as_ref().ok(), mark);
         if id == INSERT {
             self.session.prefs.autocorrect.cap_sentences = capitals;
         }
