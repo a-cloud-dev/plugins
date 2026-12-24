@@ -2,12 +2,13 @@ import { Button, CommandPicker, DateField, Dialog, FileLink, Form, Image, RichTe
 import { post, type Frame, type MessageView } from '../generated.ts'
 import { newKey, type Act } from '../shared/act.ts'
 import { dayKey, isoAt, whenOf } from '../shared/clock.ts'
+import { plainOf } from '../shared/plain.ts'
 import { REMINDERS, reminderAt, type ReminderChoice } from '../shared/remind.ts'
 import { Jump } from '../shared/Frame.tsx'
 import { newest, titleOf } from '../shared/rooms.ts'
 import { MOST_BYTES, sizeOf } from '../shared/sizes.ts'
 
-export type Wished = { wish: 'remind' | 'forward' | 'file'; message: MessageView } | null
+export type Wished = { wish: 'remind' | 'forward' | 'file'; message: MessageView; more: MessageView[] } | null
 
 function OwnTime({ onChoose, onClose }: { onChoose: (at: string) => void; onClose: () => void }) {
   const t = useT()
@@ -37,7 +38,7 @@ export function Reminding({ onChoose, onClose }: { onChoose: (at: string) => voi
   return <CommandPicker label={t('remind.do')} placeholder={t('remind.do')} open options={options} onChoose={(id) => (id === 'own' ? setOwn(true) : onChoose(reminderAt(id as ReminderChoice)))} onClose={() => (own ? undefined : onClose())} />
 }
 
-function Forwarding({ frame, message, act, onClose }: { frame: Frame; message: MessageView; act: Act; onClose: () => void }) {
+function Forwarding({ frame, message, more, act, onClose }: { frame: Frame; message: MessageView; more: MessageView[]; act: Act; onClose: () => void }) {
   const t = useT()
   const [to, setTo] = useState<string[]>([])
   const [text, setText] = useState('')
@@ -45,7 +46,7 @@ function Forwarding({ frame, message, act, onClose }: { frame: Frame; message: M
   const [key] = useState(newKey)
   const rooms = newest(frame).filter((room) => !room.encrypted && !room.invited)
   const send = async () => {
-    if (await act.run(post(`/c/${message.room}/forward`), { event: message.id, to, text, key }, t('forward.done'))) onClose()
+    if (await act.run(post(`/c/${message.room}/forward`), { events: [message, ...more].map((one) => one.id), to, text, key }, t('forward.done'))) onClose()
   }
   return (
     <Dialog title={t('forward')} open onClose={onClose}>
@@ -55,7 +56,8 @@ function Forwarding({ frame, message, act, onClose }: { frame: Frame; message: M
           <Button onPress={() => setPicking(true)}>{t('forward.to')}</Button>
         </Row>
         <TextField label={t('forward.words')} value={text} onChange={setText} />
-        <Text tone="muted" size="small">{`${message.name}: ${message.text.slice(0, 200)}`}</Text>
+        {[message, ...more].slice(0, 3).map((one) => <Text key={one.id} tone="muted" size="small">{`${one.name}: ${(plainOf(one.text) || (one.file?.name ?? '')).slice(0, 200)}`}</Text>)}
+        {more.length > 2 ? <Text tone="muted" size="small">{t('forward.more').replace('{count}', String(more.length - 2))}</Text> : null}
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cancel')}</Button>
           <Button type="submit" variant="filled" disabled={to.length === 0}>{t('forward')}</Button>
@@ -83,9 +85,9 @@ function Opened({ message, onClose }: { message: MessageView; onClose: () => voi
 export function Wishes({ wished, frame, act, onClose }: { wished: Wished; frame: Frame; act: Act; onClose: () => void }) {
   const t = useT()
   if (wished === null) return null
-  const { wish, message } = wished
+  const { wish, message, more } = wished
   const at = `/c/${message.room}` as const
-  if (wish === 'forward') return <Forwarding frame={frame} message={message} act={act} onClose={onClose} />
+  if (wish === 'forward') return <Forwarding frame={frame} message={message} more={more} act={act} onClose={onClose} />
   if (wish === 'remind') {
     return (
       <Reminding

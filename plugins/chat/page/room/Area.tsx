@@ -114,9 +114,11 @@ function useTalk({ data, act, onWish, onKey }: Props): Heard {
   const { room, messages, thread, older, newer, panel, files } = data
   const pages = shown.room === room.id ? shown.pages : 1
   const open = (more: Record<string, string | number | null | undefined>) => void visit('get', pathOf(room.id, { list: data.list, at: data.at, pages: pages > 1 ? pages : undefined, ...more }), undefined, { background: true })
-  const wish = (what: NonNullable<Wished>['wish'], id: string) => {
-    const message = [...messages, ...(thread?.messages ?? []), ...(files ?? [])].find((one) => one.id === id)
-    if (message) onWish({ wish: what, message })
+  const wish = (what: NonNullable<Wished>['wish'], ids: string[]) => {
+    const known = [...messages, ...(thread?.messages ?? []), ...(files ?? [])]
+    const wanted = ids.flatMap((id) => known.find((one) => one.id === id) ?? [])
+    const [message, ...more] = wanted
+    if (message) onWish({ wish: what, message, more })
     return message
   }
   return {
@@ -132,12 +134,12 @@ function useTalk({ data, act, onWish, onKey }: Props): Heard {
     newer: () => void visit('get', pathOf(room.id, { after: newer, list: data.list })),
     newest: () => void visit('get', pathOf(room.id, { list: data.list })),
     file: (said) => {
-      const found = wish('file', String(said))
+      const found = wish('file', [String(said)])
       if (found?.file && !found.file.ready) open({ thread: thread?.root, panel, file: found.file.address })
     },
     wish: (said) => {
-      const { wish: what, message } = said as { wish: 'remind' | 'forward'; message: string }
-      wish(what, message)
+      const { wish: what, messages: ids } = said as { wish: 'remind' | 'forward'; messages: string[] }
+      wish(what, ids)
     },
   }
 }

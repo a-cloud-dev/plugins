@@ -16,20 +16,18 @@ pub struct OriginView {
     pub thread: Option<String>,
 }
 
-pub fn keep(entry: &Entry, to: &[String], sent: &[String]) -> Result<()> {
-    for (room, event) in to.iter().zip(sent) {
-        acloud::db::statement(
-            r#"INSERT INTO "origin" ("event", "room", "from_room", "from_event", "from_thread")
+pub fn keep(entry: &Entry, room: &str, event: &str) -> Result<()> {
+    acloud::db::statement(
+        r#"INSERT INTO "origin" ("event", "room", "from_room", "from_event", "from_thread")
                 VALUES ($1, $2, $3, $4, $5) ON CONFLICT ("event") DO NOTHING"#,
-        )
-        .bind(event.clone())
-        .bind(room.clone())
-        .bind(entry.room.clone())
-        .bind(entry.id.clone())
-        .bind(entry.thread.clone())
-        .execute()?;
-    }
-    Ok(())
+    )
+    .bind(event.to_owned())
+    .bind(room.to_owned())
+    .bind(entry.room.clone())
+    .bind(entry.id.clone())
+    .bind(entry.thread.clone())
+    .execute()
+    .map(drop)
 }
 
 pub fn of_room(caller: &Caller, room: &str) -> Result<HashMap<String, OriginView>> {

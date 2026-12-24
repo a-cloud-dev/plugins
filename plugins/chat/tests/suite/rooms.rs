@@ -80,7 +80,7 @@ fn a_stranger_reaches_nothing_of_a_room() {
         ),
         (
             "forward",
-            json!({"event": event, "to": ["x"], "text": "", "key": "5"}),
+            json!({"events": [event], "to": ["x"], "text": "", "key": "5"}),
         ),
         ("draft", json!({"text": "x"})),
         ("typing", json!({"on": true})),

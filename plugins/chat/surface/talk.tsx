@@ -54,7 +54,7 @@ export default function draw(surface: SurfaceArea<DeskData>): void {
   const fixed: Fixed = {
     call: callsOf(surface),
     tell: (type, data = null) => surface.send(type, data),
-    wish: (wish, message) => surface.send('wish', { wish, message: message.id }),
+    wish: (wish, messages) => surface.send('wish', { wish, messages: messages.map((message) => message.id) }),
     upload: inTurn(UPLOADS, surface.upload),
     read: inTurn(READS, surface.read),
     open: surface.open,

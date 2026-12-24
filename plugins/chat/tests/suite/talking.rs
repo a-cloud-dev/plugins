@@ -165,7 +165,7 @@ fn a_message_is_passed_on_with_its_author() {
     let mut office = Office::start();
     let event = office.heard("ben", "Tide at six");
     let other = office.room("watch", &["ada"]);
-    let wanted = json!({"event": event, "to": [other], "text": "fyi", "key": "p"});
+    let wanted = json!({"events": [event], "to": [other], "text": "fyi", "key": "p"});
     crate::kit::value(office.act("forward", wanted));
     let shown = office.props(&format!("/c/{other}"));
     assert_eq!(texts(&shown["messages"]), ["fyi\n> *ben*\n> Tide at six"]);

@@ -19,6 +19,8 @@ mod messages;
 mod messenger;
 mod notices;
 mod origins;
+mod passing;
+
 mod people;
 mod polls;
 pub mod programs;

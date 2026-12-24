@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { pathOf } from '../../page/shared/rooms.ts'
 import { useLink, useRun } from './context.ts'
+import { ChosenBar, useChoosing } from './Chosen.tsx'
 import { Composer } from './Composer.tsx'
 import { Feed } from './Feed.tsx'
 import { FileList } from './FileList.tsx'
@@ -27,9 +28,9 @@ function usePending() {
   return { waiting, change }
 }
 
-type PaneProps = { around: Around; pending: ReturnType<typeof usePending>; quote: Quote | null; onQuote: (quote: Quote | null) => void }
+type PaneProps = { around: Around; pending: ReturnType<typeof usePending>; quote: Quote | null; onQuote: (quote: Quote | null) => void; onEnd: () => void }
 
-function Thread({ around, pending, quote, onQuote }: PaneProps) {
+function Thread({ around, pending, quote, onQuote, onEnd }: PaneProps) {
   const { data, t, tell, barred } = useLink()
   const run = useRun()
   const { thread } = data
@@ -44,7 +45,7 @@ function Thread({ around, pending, quote, onQuote }: PaneProps) {
         <Tool icon="close" label={t('thread.close')} onPress={() => tell('thread', null)} />
       </header>}
       <Feed messages={thread.messages} start={{ at: null, fresh: null }} fresh={null} pending={pending.waiting.filter((one) => one.thread === thread.root)} around={around} hasOlder={thread.older !== null} hasNewer={false} label={t('thread.title')} />
-      {data.canSend ? <Composer key={thread.root} thread={thread.root} draft={thread.draft} quote={quote} onQuote={onQuote} onPending={pending.change} onEditLast={() => (last ? around.onEdit(last.id) : undefined)} placeholder={t('thread.answer')} /> : null}
+      {around.chosen ? <ChosenBar ids={around.chosen} messages={thread.messages} onEnd={onEnd} /> : data.canSend ? <Composer key={thread.root} thread={thread.root} draft={thread.draft} quote={quote} onQuote={onQuote} onPending={pending.change} onEditLast={() => (last ? around.onEdit(last.id) : undefined)} placeholder={t('thread.answer')} /> : null}
     </section>
   )
 }
@@ -66,6 +67,7 @@ export function Room() {
   const { data, t, tell, call, leaving, barred } = useLink()
   const reading = useReading()
   const pending = usePending()
+  const choosing = useChoosing()
   const [quote, setQuote] = useState<{ quote: Quote; inThread: boolean } | null>(null)
   const [editing, setEditing] = useState<string | null>(startedIn(data.room))
   const last = data.messages.findLast((message) => message.mine && message.kind === 'text')
@@ -87,8 +89,8 @@ export function Room() {
     }),
     [editing, leaving, data.room],
   )
-  const main: Around = { ...common, inThread: false, onQuote: (chosen) => setQuote({ quote: chosen, inThread: false }) }
-  const side: Around = { ...common, inThread: true, onQuote: (chosen) => setQuote({ quote: chosen, inThread: true }) }
+  const main: Around = { ...common, inThread: false, chosen: choosing.of(false), onPick: (id) => choosing.pick(id, false), onQuote: (chosen) => setQuote({ quote: chosen, inThread: false }) }
+  const side: Around = { ...common, inThread: true, chosen: choosing.of(true), onPick: (id) => choosing.pick(id, true), onQuote: (chosen) => setQuote({ quote: chosen, inThread: true }) }
   const lastOther = data.messages.findLast((message) => !message.mine && message.kind === 'text')
   useKeys({
     readAll: reading.readAll,
@@ -109,9 +111,9 @@ export function Room() {
         <Pinned />
         <Feed messages={data.messages} start={{ at: data.at, fresh: reading.line }} fresh={isAnswering ? null : reading.line} pending={waiting} around={main} hasOlder={data.older !== null} hasNewer={data.newer !== null} label={data.title} />
         <p className="told" aria-live="polite"><Told /></p>
-        {data.canBegin ? <Composer thread={null} draft={data.draft} quote={quote && !quote.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onPending={pending.change} onEditLast={() => (last ? setEditing(last.id) : undefined)} placeholder={t(data.posts ? 'post.write' : 'write.to').replace('{room}', data.title)} asPost={data.posts} /> : <p className="closed">{t(data.shut ? 'room.shut' : data.encrypted ? 'room.encrypted' : data.canSend ? 'room.led' : 'room.readOnly')}</p>}
+        {main.chosen ? <ChosenBar ids={main.chosen} messages={data.messages} onEnd={choosing.end} /> : data.canBegin ? <Composer thread={null} draft={data.draft} quote={quote && !quote.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onPending={pending.change} onEditLast={() => (last ? setEditing(last.id) : undefined)} placeholder={t(data.posts ? 'post.write' : 'write.to').replace('{room}', data.title)} asPost={data.posts} /> : <p className="closed">{t(data.shut ? 'room.shut' : data.encrypted ? 'room.encrypted' : data.canSend ? 'room.led' : 'room.readOnly')}</p>}
       </section> : <FileList />}
-      {isOver ? <Thread around={side} pending={pending} quote={quote?.inThread ? quote.quote : null} onQuote={() => setQuote(null)} /> : null}
+      {isOver ? <Thread around={side} pending={pending} quote={quote?.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onEnd={choosing.end} /> : null}
     </div>
   )
 }

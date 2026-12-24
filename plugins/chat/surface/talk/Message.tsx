@@ -16,7 +16,7 @@ import { Choices, type Choice } from './Popup.tsx'
 import { RichField } from './RichField.tsx'
 import { Words } from './Words.tsx'
 
-export type Around = { inThread: boolean; editing: string | null; onEdit: (id: string | null) => void; onThread: (root: string) => void; onQuote: (quote: Quote) => void; onUnread: (message: MessageView) => void; leaving: string[]; onRemove: (message: MessageView) => void; onUndo: (id: string) => void }
+export type Around = { inThread: boolean; editing: string | null; onEdit: (id: string | null) => void; onThread: (root: string) => void; onQuote: (quote: Quote) => void; onUnread: (message: MessageView) => void; leaving: string[]; onRemove: (message: MessageView) => void; onUndo: (id: string) => void; chosen: string[] | null; onPick: (id: string) => void }
 
 function choicesFor(message: MessageView, canThread: boolean): (Choice & { does: string; only?: boolean })[] {
   const isMine = message.mine && message.file === null && message.poll === null
@@ -24,6 +24,7 @@ function choicesFor(message: MessageView, canThread: boolean): (Choice & { does:
     { id: 'thread', does: 'thread.answer', label: '', keys: 'T', only: canThread },
     { id: 'quote', does: 'quote.answer', label: '', keys: 'Q' },
     { id: 'forward', does: 'forward', label: '', keys: 'F' },
+    { id: 'choose', does: 'choose.do', label: '', keys: 'X' },
     { id: 'save', does: message.saved ? 'save.undo' : 'save.do', label: '', keys: 'A', apart: true },
     { id: 'remind', does: 'remind.do', label: '', keys: 'M' },
     { id: 'unread', does: 'unread.do', label: '', keys: 'U' },
@@ -58,7 +59,8 @@ function useDoings(message: MessageView, around: Around) {
     else if (id === 'link') copy(addressOf(pathOf(message.room, { at: message.thread ?? message.id, thread: message.thread })))
     else if (id === 'copy') copy(message.text)
     else if (id === 'delete') around.onRemove(message)
-    else if (id === 'remind' || id === 'forward') wish(id, message)
+    else if (id === 'remind' || id === 'forward') wish(id, [message])
+    else if (id === 'choose') around.onPick(message.id)
   }
   return { items, react, choose }
 }
@@ -175,7 +177,7 @@ function ReadBy({ message }: { message: MessageView }) {
 }
 
 type Opened = 'menu' | 'emoji' | null
-const KEYS: Record<string, string> = { t: 'thread', f: 'forward', a: 'save', m: 'remind', u: 'unread', p: 'pin', l: 'link', c: 'copy', e: 'edit', q: 'quote', Delete: 'delete', Backspace: 'delete' }
+const KEYS: Record<string, string> = { t: 'thread', f: 'forward', a: 'save', m: 'remind', u: 'unread', p: 'pin', l: 'link', c: 'copy', x: 'choose', e: 'edit', q: 'quote', Delete: 'delete', Backspace: 'delete' }
 
 export const Message = memo(function Message({ line, around }: { line: Line; around: Around }) {
   const { t, locale, data } = useLink()
@@ -185,6 +187,14 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
   const isLeaving = around.leaving.includes(message.id)
   const isQuiet = isLeaving || message.kind === 'deleted' || message.kind === 'encrypted'
   const time = timeOf(message.at, locale)
+  const isPicked = around.chosen?.includes(message.id) === true
+  const canPick = around.chosen !== null && !isQuiet
+  const onPick = (event: MouseEvent) => {
+    if (!canPick) return
+    event.preventDefault()
+    event.stopPropagation()
+    around.onPick(message.id)
+  }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey || isQuiet) return
     const does = KEYS[event.key]
@@ -201,7 +211,8 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
     setOpened('menu')
   }
   return (
-    <article className={`message${message.mine ? ' mine' : ''}${head ? ' head' : ''}${message.saved ? ' saved' : ''}${message.pinned ? ' pinned' : ''}${message.to_me ? ' to-me' : ''}`} data-id={message.id} tabIndex={-1} aria-label={`${message.name}, ${time}`} onKeyDown={onKeyDown} onContextMenu={onContextMenu}>
+    <article className={`message${message.mine ? ' mine' : ''}${head ? ' head' : ''}${message.saved ? ' saved' : ''}${message.pinned ? ' pinned' : ''}${message.to_me ? ' to-me' : ''}${canPick ? ' picking' : ''}${isPicked ? ' picked' : ''}`} data-id={message.id} tabIndex={-1} aria-label={`${message.name}, ${time}`} onKeyDown={onKeyDown} onContextMenu={onContextMenu} onClickCapture={onPick}>
+      {canPick ? <input type="checkbox" className="pick" checked={isPicked} readOnly aria-label={`${t('choose.one')}: ${message.name}, ${time}`} /> : null}
       {message.pinned || message.saved ? <div className="marks"><Icon name={message.pinned ? 'pin' : 'save'} /> {t(message.pinned ? 'pin.is' : 'save.is')}</div> : null}
       <div className="gutter">{head ? <Face name={message.name} /> : <time dateTime={message.at}>{time}</time>}</div>
       <div className="content">
@@ -209,7 +220,7 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
         <div className="bubble">
           {isQuiet ? null : <Level level={message.level} />}
           {isLeaving ? <Leaving onUndo={() => around.onUndo(message.id)} /> : around.editing === message.id ? <Editing message={message} onClose={() => around.onEdit(null)} /> : <Body message={message} />}
-          {isQuiet || around.editing === message.id ? null : <Toolbar message={message} doings={doings} opened={opened} setOpened={setOpened} />}
+          {isQuiet || canPick || around.editing === message.id ? null : <Toolbar message={message} doings={doings} opened={opened} setOpened={setOpened} />}
         </div>
         {isQuiet ? null : <Reactions message={message} onReact={doings.react} />}
         {isLeaving ? null : <ReadBy message={message} />}

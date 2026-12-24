@@ -41,6 +41,7 @@ const MESSAGE: [string, string][] = [
   ['R', 'react.more'],
   ['E', 'message.edit'],
   ['F', 'forward'],
+  ['X', 'choose.do'],
   ['A', 'save.do'],
   ['M', 'remind.do'],
   ['P', 'pin.do'],

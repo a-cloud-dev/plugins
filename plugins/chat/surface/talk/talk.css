@@ -164,3 +164,10 @@ kbd{font:12px Inter,sans-serif;color:var(--muted-foreground)}
 .rich,.emoji input{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chosen-bar{display:flex;align-items:center;gap:8px;margin:8px 20px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--background)}
+.chosen-bar span[role=status]{flex:1}
+.chosen-bar .button{display:flex;align-items:center;gap:6px}
+.message.picking{cursor:pointer;padding-left:44px}
+.message.picking .content *{pointer-events:none}
+.room .message.picked.picking{background:var(--accent)}
+.message>.pick{position:absolute;left:14px;top:12px;width:18px;height:18px;margin:0;accent-color:var(--primary)}

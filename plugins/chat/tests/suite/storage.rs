@@ -251,7 +251,7 @@ fn a_file_is_let_go_with_the_last_message_that_carries_it() {
         .attach("plan.pdf", "application/pdf", b"berths");
     let event = office.say("The plan")["event"].clone();
     let other = office.room("watch", &["ada"]);
-    let wanted = json!({"event": event, "to": [other], "text": "fyi", "key": "p"});
+    let wanted = json!({"events": [event], "to": [other], "text": "fyi", "key": "p"});
     value(office.act("forward", wanted));
     let kept = |office: &mut Office| {
         let held = office.app.stand_ins();

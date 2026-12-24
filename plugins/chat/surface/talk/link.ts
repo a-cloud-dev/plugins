@@ -56,7 +56,7 @@ export type Link = {
   locale: string
   call: (path: string, input: object, files?: string[]) => Promise<Answer>
   tell: (type: string, data?: string | null) => void
-  wish: (wish: SharedWish, message: MessageView) => void
+  wish: (wish: SharedWish, messages: MessageView[]) => void
   open: (address: string) => Promise<void>
   download: (name: string) => Promise<void>
   upload: (name: string, blob: Blob) => Promise<string>

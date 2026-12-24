@@ -5,6 +5,7 @@ pub mod said {
     use acloud::prelude::*;
 
     use crate::context::caller;
+    use crate::passing::{self, Passed};
     use crate::polls::WantedPoll;
     use crate::shelf::WantedReminder;
     use crate::writing::{Outcome, Words};
@@ -80,14 +81,6 @@ pub mod said {
     }
 
     #[data]
-    struct Passed {
-        event: String,
-        to: Vec<String>,
-        text: String,
-        key: String,
-    }
-
-    #[data]
     struct RemindAt {
         event: String,
         at: Timestamp,
@@ -150,15 +143,7 @@ pub mod said {
 
     #[post("/c/{room}/forward")]
     fn forward(room: String, passed: Json<Passed>) -> Result<Answer> {
-        let caller = caller()?;
-        writing::forward(
-            &caller,
-            &room,
-            passed.0.event,
-            &passed.0.to,
-            &passed.0.text,
-            &passed.0.key,
-        )?;
+        passing::forward(&caller()?, &room, &passed.0)?;
         data(&Outcome::default())
     }
 

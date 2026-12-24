@@ -25,4 +25,10 @@ export const rooms = {
   'team.shutAbout': 'Dieses Team ist archiviert. Seine Kanäle lassen sich lesen, aber niemand schreibt darin.',
   'room.shut': 'Dieses Team ist archiviert. Du kannst alles lesen, aber niemand schreibt mehr.',
   'problem.shut': 'Dieses Team ist archiviert. Wer es besitzt, kann es wieder benutzen.',
+  'choose.do': 'Mehrere auswählen',
+  'choose.one': 'Auswählen',
+  'choose.count': '{count} ausgewählt',
+  'choose.end': 'Auswahl beenden',
+  'choose.most': 'Höchstens {count} auf einmal',
+  'forward.more': 'und {count} weitere',
 }
