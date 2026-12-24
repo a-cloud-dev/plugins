@@ -4,7 +4,11 @@ People, phone numbers and addresses, in the address books that phones and comput
 
 ## Where the data is
 
-The address books of a.cloud are the truth: a contact is a vCard there, and CardDAV clients read and write the same one. The plugin keeps a copy of what lists and search need in its own tables (`card`, `card_key`, `card_text`, `tally`) and brings it up to date before each page with the changes since the last time (`src/mirror.rs`). A change is always written to the address book first (`src/change.rs`), then read back.
+In tables of this app, nowhere else. `card` holds each contact once: the vCard as it was written, beside it what lists and search need from it. `card_key` holds its addresses and numbers, `tally` the counts shown in the navigation. Every write goes through `src/shelf/` and does all of it in one transaction: card, keys, counts, history, and the counter of its address book that phones ask for.
+
+`scope` says who sees a card: the number of its book is everyone who reads the book, the same number with a minus is only its owner (private cards), 0 is a group of a phone, which is no person.
+
+Phones and computers reach the same cards through CardDAV: `plugin.toml` names the paths, `src/door.rs` takes the request, `src/dav/` answers it. They sign in with an app password.
 
 What the plugin does not know in a vCard stays in it: `src/vcard/` changes single lines and leaves the others as they were.
 
@@ -14,13 +18,14 @@ Every change is noted with the contact as it was before (`change`), for 30 days.
 
 | Path | What is in it |
 | --- | --- |
-| `src/mirror.rs`, `store.rs`, `record.rs`, `tally.rs` | bring the copy up to date, count |
-| `src/change.rs`, `history.rs`, `deeds.rs` | change, undo, history |
+| `src/list.rs`, `record.rs`, `tally.rs` | the list, what is read from a vCard, counts |
+| `src/change.rs`, `journal.rs`, `history.rs`, `deeds.rs` | change, note, undo, history |
 | `src/vcard/` | read, change and write vCards |
 | `src/merge.rs`, `union.rs` | find duplicates, unite them |
 | `src/exchange/` | import and export: vCard, Google CSV, Outlook CSV |
 | `src/sharing.rs`, `labels.rs`, `birthdays.rs`, `photos.rs` | address books and rights, labels, agenda, pictures |
-| `src/dav/` | CardDAV: a request of a phone in, an answer out; knows no server |
+| `src/dav/` | CardDAV: a request of a phone in, an answer out; knows no server. `large.rs` keeps an answer that is too large for one piece for an hour |
+| `src/door.rs` | the way from the server to `src/dav/`, with the account of the person |
 | `src/shelf/` | address books, their cards, shares and the counter of changes; nothing else touches these tables |
 | `src/lookup.rs`, `api.rs` | what other apps may ask |
 | `src/screens.rs`, `views.rs` | pages and actions |
@@ -39,7 +44,7 @@ Every change is noted with the contact as it was before (`change`), for 30 days.
 
 - Upper and lower case do not matter, in `find` accents neither: `jorg` finds Jörg. In `known` they do: `moller@…` is not `möller@…`.
 - `find` is made to be asked while typing: 13 to 33 ms with 10,000 contacts. `known` takes about 10 ms, ask for all addresses at once.
-- What a phone or computer changed is there with the next call. Somebody who never opened Contacts and has thousands of cards gets them in portions of 500 with the first calls.
+- What a phone or computer changed is there with the next call.
 - An address in a book says that the person wrote it down, not that a mail really came from there.
 
 ## Work on it

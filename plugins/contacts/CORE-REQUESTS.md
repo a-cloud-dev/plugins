@@ -1,16 +1,10 @@
 # Requests to the core
 
-What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK ee75d9e, a.cloud 73fdd82f.
+What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 871c1bf, a.cloud efc3b144.
 
 Delivered with this pair and in use here: links to mail addresses, numbers and web pages on cells, `Property` and `ListItem`, pictures and sizes of `Avatar`, `copy`, `count` on `NavItem`, `collections::Version::new`; since the correction release also counts of any size, a large `Avatar` beside a text, and sequences like `g s` beside `s`. An action on `Toast` is there too; the undo stays in its own line, for the reason in number 8.
 
-Numbers 1 to 3 (row actions under the pointer, buttons in the head, short messages) are delivered with 0.76.0, buttons that lead to `mailto:`, `tel:` and `sms:` with 0.77.0, all in use here; the others keep their numbers.
-
-## 4. Share an address book with everyone
-
-- **What:** `Grantee::Everyone` exists, but `collections::grant` refuses it for calendars and address books.
-- **What a person notices:** an address book for the whole house needs a group with everybody in it.
-- **Wanted:** `collections::grant(id, &Grantee::Everyone, role)`.
+Number 4 (an address book for everyone) is done in this app since the books are its own. The account name of the caller and the paths for phones came with this pair. Numbers 1 to 3 (row actions under the pointer, buttons in the head, short messages) are delivered with 0.76.0, buttons that lead to `mailto:`, `tel:` and `sms:` with 0.77.0, all in use here; the others keep their numbers.
 
 ## 5. Open a mail in the mail plugin
 
@@ -49,11 +43,10 @@ Numbers 1 to 3 (row actions under the pointer, buttons in the head, short messag
 - Lossless reading and writing of vCard in the SDK, beside `acloud::collections`. This plugin has its own in `src/vcard/`; a mail plugin will need the same.
 - `index` on an expression or on `jsonb`, for search over 10,000 rows without reading each.
 
-## 9. The account name of the caller
+## 9. Found on the way out of the core
 
-A phone asks for `/remote.php/dav/addressbooks/users/{user}/`. The plugin has to know whether `{user}` is the person who signed in, and writes the name into the addresses it answers. `me()` gives id and name, not the account. Wanted: `me()?.account`, as `lead/calendar-storage` uses it already. A list of accounts for other people is not needed here: the address of a shared book ends in the id of its owner, so it stays when an account is renamed.
-
-Also needed for step 4: `/remote.php/dav/addressbooks` and `/.well-known/carddav` free to claim.
+- **An app that no longer starts stops every other installation.** On a test server with a calendar app built for the pair before, a.cloud efc3b144 refused to install Contacts: "acloud:platform/scheduling@1.0.0: the platform does not offer this interface". The message does not name the app it is about, and the same error is in the log every 30 seconds. Wanted: the old app is set aside with its name and the reason, the others go on.
+- **A large answer of `serve` has to be kept.** `Response::blob` with a blob that was just stored gives 502, unless the app calls `keep()`, and then the app has to remember and release it itself (`src/dav/large.rs`, table `reply`). Wanted: the server sends a blob made in this request and lets it go afterwards, or the guide says that it does not.
 
 ## Things
 
