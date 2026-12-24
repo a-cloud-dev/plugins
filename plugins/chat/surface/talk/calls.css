@@ -37,3 +37,20 @@
 .ways{margin:0 0 0 -8px}
 .ways button{padding:0 10px}
 }
+.poll{min-width:min(320px,100%);padding:2px 0}
+.poll .asked{display:flex;align-items:flex-start;gap:6px;margin:0 0 6px;font-weight:600}
+.poll .asked svg{flex:none;margin-top:1px}
+.option{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:36px;margin-top:4px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:var(--foreground);text-align:left;overflow:hidden}
+.option:hover{border-color:var(--ring)}
+.option[aria-disabled=true]{cursor:default;border-color:var(--border)}
+.option i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--primary),transparent 84%);transition:width .2s}
+.option span,.option b{position:relative}
+.option .text{flex:1;overflow-wrap:anywhere}
+.option .mark{display:grid;place-items:center;flex:none;width:18px;height:18px;border:1px solid var(--muted-foreground);border-radius:4px}
+.option[role=radio] .mark{border-radius:50%}
+.option[aria-checked=true] .mark{color:var(--primary-foreground);background:var(--primary);border-color:transparent}
+.option .mark svg{width:14px;height:14px}
+.voters{margin:2px 0 0 10px;font-size:12px;color:var(--muted-foreground)}
+.poll .small{margin:6px 0 0}
+.poll .link{margin-left:8px}
+@media (prefers-reduced-motion:reduce){.option i{transition:none}}

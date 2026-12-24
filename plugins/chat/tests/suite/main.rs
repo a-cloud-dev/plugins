@@ -18,6 +18,8 @@ mod meetings;
 #[cfg(test)]
 mod pier;
 #[cfg(test)]
+mod polls;
+#[cfg(test)]
 mod programs;
 #[cfg(test)]
 mod removing;

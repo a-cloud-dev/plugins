@@ -5,9 +5,10 @@ pub mod said {
     use acloud::prelude::*;
 
     use crate::context::caller;
+    use crate::polls::WantedPoll;
     use crate::shelf::WantedReminder;
     use crate::writing::{Outcome, Words};
-    use crate::{commands, live, shelf, threads, writing};
+    use crate::{commands, live, polls, shelf, threads, writing};
 
     #[data]
     struct Pointed {
@@ -16,6 +17,12 @@ pub mod said {
         on: bool,
         #[serde(default)]
         key: String,
+    }
+
+    #[data]
+    struct Cast {
+        event: String,
+        chosen: Vec<usize>,
     }
 
     #[data]
@@ -96,6 +103,23 @@ pub mod said {
             return data(&outcome);
         }
         data(&writing::say(&caller, &room, &words.0, &files)?)
+    }
+
+    #[post("/c/{room}/poll")]
+    fn ask(room: String, wanted: Json<WantedPoll>) -> Result<Answer> {
+        data(&polls::ask(&caller()?, &room, wanted.0)?)
+    }
+
+    #[post("/c/{room}/vote")]
+    fn vote(room: String, cast: Json<Cast>) -> Result<Answer> {
+        polls::vote(&caller()?, &room, &cast.event, &cast.chosen)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/poll/close")]
+    fn close_poll(room: String, pointed: Json<Pointed>) -> Result<Answer> {
+        polls::close(&caller()?, &room, &pointed.event)?;
+        Ok(done())
     }
 
     #[post("/c/{room}/edit")]

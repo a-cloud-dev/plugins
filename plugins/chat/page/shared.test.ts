@@ -23,7 +23,7 @@ import { readReminder } from './shared/remind.ts'
 import { suggestions } from './shared/suggest.ts'
 
 const PEOPLE = ['Ada Berg', 'Ada']
-const said = (id: string, more: Partial<MessageView> = {}): MessageView => ({ id, room: '!a', cursor: 1, person: '1', name: 'Ada Berg', at: '2026-05-04T09:00:00Z', kind: 'text', about: '', text: id, file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0, quote: null, reactions: [], saved: false, pinned: false, level: '', ...more })
+const said = (id: string, more: Partial<MessageView> = {}): MessageView => ({ id, room: '!a', cursor: 1, person: '1', name: 'Ada Berg', at: '2026-05-04T09:00:00Z', kind: 'text', about: '', text: id, file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0, quote: null, reactions: [], saved: false, pinned: false, level: '', poll: null, origin: null, ...more })
 const pressed = (key: string, more: object = {}) => ({ key, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...more })
 
 test('words are formatted by signs', () => {

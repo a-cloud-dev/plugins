@@ -230,3 +230,39 @@ pub struct Seat {
     pub here: bool,
     pub touched_at: Timestamp,
 }
+
+#[derive(Table)]
+pub struct Poll {
+    pub id: Id,
+    #[unique]
+    pub event: String,
+    #[index]
+    pub room: String,
+    pub person: String,
+    pub question: String,
+    pub options: Json<Vec<String>>,
+    pub many: bool,
+    pub named: bool,
+    pub closed: bool,
+}
+
+#[derive(Table)]
+#[table(unique(poll, person, choice))]
+pub struct Vote {
+    pub id: Id,
+    pub poll: Id,
+    pub person: String,
+    pub choice: i32,
+}
+
+#[derive(Table)]
+pub struct Origin {
+    pub id: Id,
+    #[unique]
+    pub event: String,
+    #[index]
+    pub room: String,
+    pub from_room: String,
+    pub from_event: String,
+    pub from_thread: Option<String>,
+}

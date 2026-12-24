@@ -1,10 +1,15 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::messenger::{Entry, Member};
+use crate::messenger::{Details, Entry, Member};
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
-use crate::context::shortened;
+use crate::context::{Caller, shortened};
+use crate::frame::saved_events;
+use crate::origins::{self, OriginView};
+use crate::polls::{self, PollView};
+use crate::tables::Pin;
+use crate::urgency;
 
 #[data]
 #[derive(Clone)]
@@ -57,6 +62,8 @@ pub struct MessageView {
     pub saved: bool,
     pub pinned: bool,
     pub level: String,
+    pub poll: Option<PollView>,
+    pub origin: Option<OriginView>,
 }
 
 #[derive(Default)]
@@ -66,6 +73,8 @@ pub struct Around {
     pub saved: HashSet<String>,
     pub pinned: Vec<String>,
     pub levels: HashMap<String, String>,
+    pub polls: HashMap<String, PollView>,
+    pub origins: HashMap<String, OriginView>,
     pub quoted: HashMap<String, Quote>,
 }
 
@@ -147,7 +156,10 @@ pub fn shown(entry: Entry, around: &Around) -> MessageView {
         }
         _ => None,
     };
+    let is_there = !entry.redacted;
     MessageView {
+        poll: around.polls.get(&entry.id).filter(|_| is_there).cloned(),
+        origin: around.origins.get(&entry.id).filter(|_| is_there).cloned(),
         kind: kind.to_owned(),
         about,
         mine: entry.person == around.me,
@@ -187,4 +199,28 @@ pub fn quote_of(entry: &Entry) -> Quote {
             shortened(entry.text(), 140)
         },
     }
+}
+
+pub fn around(caller: &Caller, details: &Details) -> Result<Around> {
+    let room = details.room.id.as_str();
+    let pinned = Pin::query()
+        .filter(Pin::ROOM.eq(room))
+        .order_by_desc("id")
+        .all()?
+        .into_iter()
+        .map(|pin| pin.event)
+        .collect();
+    let known = Around {
+        me: caller.id.clone(),
+        saved: saved_events(&caller.id, Some(room))?,
+        pinned,
+        levels: urgency::of_room(room)?,
+        origins: origins::of_room(caller, room)?,
+        ..Around::default()
+    }
+    .knowing(&details.members);
+    Ok(Around {
+        polls: polls::of_room(&caller.id, room, &known.names)?,
+        ..known
+    })
 }

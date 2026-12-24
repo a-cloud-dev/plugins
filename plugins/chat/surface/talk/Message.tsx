@@ -11,6 +11,7 @@ import { dropStarted, keepStarted, startedText } from './started.ts'
 import { Face } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { isChannelRoom, newKey, type MessageView, type Quote } from './link.ts'
+import { Poll } from './Poll.tsx'
 import { Choices, type Choice } from './Popup.tsx'
 import { RichField } from './RichField.tsx'
 import { Words } from './Words.tsx'
@@ -18,7 +19,7 @@ import { Words } from './Words.tsx'
 export type Around = { inThread: boolean; editing: string | null; onEdit: (id: string | null) => void; onThread: (root: string) => void; onQuote: (quote: Quote) => void; onUnread: (message: MessageView) => void; leaving: string[]; onRemove: (message: MessageView) => void; onUndo: (id: string) => void }
 
 function choicesFor(message: MessageView, canThread: boolean): (Choice & { does: string; only?: boolean })[] {
-  const isMine = message.mine && message.file === null
+  const isMine = message.mine && message.file === null && message.poll === null
   return [
     { id: 'thread', does: 'thread.answer', label: '', keys: 'T', only: canThread },
     { id: 'quote', does: 'quote.answer', label: '', keys: 'Q' },
@@ -137,8 +138,10 @@ function Editing({ message, onClose }: { message: MessageView; onClose: () => vo
 }
 
 function Body({ message }: { message: MessageView }) {
-  const { t, data } = useLink()
+  const { t, data, tell } = useLink()
+  const { origin } = message
   if (message.kind === 'deleted' || message.kind === 'encrypted') return <p className="quiet">{t(`message.${message.kind}`)}</p>
+  if (message.poll) return <Poll message={message} poll={message.poll} />
   const { subject, rest } = isChannelRoom(data) ? subjectOf(message.text) : { subject: '', rest: message.text }
   return (
     <>
@@ -146,6 +149,7 @@ function Body({ message }: { message: MessageView }) {
       {message.quote ? <div className="quoted"><b>{message.quote.name}</b> {message.quote.words || t('message.deleted')}</div> : null}
       {message.text === '' ? null : <div className={`words${message.kind === 'emote' ? ' emote' : ''}`}><Words text={rest} people={data.people} me={data.name} />{message.edited ? <span className="quiet small"> {t('message.edited')}</span> : null}</div>}
       <Attached message={message} />
+      {origin ? <button type="button" className="link small" onClick={() => tell('go', pathOf(origin.room, { at: origin.thread ?? origin.event, thread: origin.thread }))}>{t('forward.origin')}</button> : null}
     </>
   )
 }

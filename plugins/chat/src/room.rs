@@ -4,9 +4,9 @@ use crate::messenger::{self as chat, Details, Entry, Notify, Position, Timeline}
 use acloud::prelude::*;
 
 use crate::context::Caller;
-use crate::frame::{Status, saved_events, statuses};
+use crate::frame::{Status, statuses};
 use crate::messages::{Around, MessageView, Quote, quote_of, shown};
-use crate::tables::{Bookmark, Draft, Follow, Pin, Placement};
+use crate::tables::{Bookmark, Draft, Follow, Placement};
 
 const PER_VIEW: u32 = 50;
 const PER_THREAD: u32 = 100;
@@ -286,25 +286,6 @@ fn drafts(me: &str, room: &str) -> Result<HashMap<String, String>> {
         .collect())
 }
 
-pub fn around(caller: &Caller, details: &Details) -> Result<Around> {
-    let room = details.room.id.as_str();
-    let pinned = Pin::query()
-        .filter(Pin::ROOM.eq(room))
-        .order_by_desc("id")
-        .all()?
-        .into_iter()
-        .map(|pin| pin.event)
-        .collect();
-    Ok(Around {
-        me: caller.id.clone(),
-        saved: saved_events(&caller.id, Some(room))?,
-        pinned,
-        levels: crate::urgency::of_room(room)?,
-        ..Around::default()
-    }
-    .knowing(&details.members))
-}
-
 fn read(caller: &Caller, room: &str, place: &Place) -> Result<Timeline> {
     let mut line = chat::read(caller, room, None, &position(place), PER_VIEW)?;
     for _ in 1..place.pages.unwrap_or(1).min(MOST_PAGES) {
@@ -322,7 +303,7 @@ fn read(caller: &Caller, room: &str, place: &Place) -> Result<Timeline> {
 pub fn open(caller: &Caller, room: &str, place: &Place) -> Result<Opened> {
     let details = chat::open(caller, room)?;
     remember_name(&details)?;
-    let mut around = around(caller, &details)?;
+    let mut around = crate::messages::around(caller, &details)?;
     let mut drafts = drafts(&caller.id, room)?;
     let line = read(caller, room, place)?;
     around.quoted = quotes(caller, &line.events)?;

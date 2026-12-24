@@ -1,6 +1,7 @@
 import { AppHeader, CommandPicker, Hotkey, NavAction, NavItem, NavSection, Notice, Page, Toast, useEffect, useNarrow, useState, useT } from '@a-cloud/ui'
 import { NewChannel } from '../dialogs/NewChannel.tsx'
 import { NewMeeting } from '../dialogs/NewMeeting.tsx'
+import { NewPoll } from '../dialogs/NewPoll.tsx'
 import { NewTeam } from '../dialogs/NewTeam.tsx'
 import { NewShelf, ShelfDialog } from '../dialogs/ShelfDialog.tsx'
 import { Shortcuts } from '../dialogs/Shortcuts.tsx'
@@ -75,6 +76,7 @@ function Dialogs({ opened, frame, act, team, onClose }: OpenedProps) {
   const shelf = isMade && 'shelf' in opened ? frame.shelves.find((one) => one.id === opened.shelf) : undefined
   if (shelf) return <ShelfDialog shelf={shelf} rooms={frame.rooms.filter((one) => !isChannel(one))} act={act} onClose={onClose} />
   if (isMade && 'sorted' in opened) return <NewShelf room={opened.sorted} act={act} onClose={onClose} />
+  if (isMade && 'poll' in opened) return <NewPoll room={opened.poll} act={act} onClose={onClose} />
   if (isMade) return 'team' in opened ? <NewChannel teams={frame.teams} team={opened.team} act={act} onClose={onClose} /> : null
   switch (opened) {
     case 'jump':

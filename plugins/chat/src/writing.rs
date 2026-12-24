@@ -19,6 +19,7 @@ pub struct Hidden {
 }
 
 #[data]
+#[derive(Default)]
 pub struct Words {
     pub text: String,
     pub thread: Option<String>,
@@ -222,6 +223,9 @@ pub fn edit(caller: &Caller, room: &str, event: &str, text: &str, key: &str) -> 
     if text.trim().is_empty() {
         return Err(Error::invalid("problem.empty"));
     }
+    if crate::polls::is_poll(event)? {
+        return Err(Error::invalid("problem.poll"));
+    }
     chat::edit(caller, room, event, text.trim_end(), key)?;
     live::room_changed(room)
 }
@@ -263,6 +267,8 @@ fn tidy(room: &str, event: &str) -> Result<()> {
         .execute()?;
     alarm::forget(event)?;
     urgency::forget(event)?;
+    crate::polls::forget(event)?;
+    crate::origins::forget(event)?;
     notices::forget_event(event)?;
     crate::programs::untie(event)?;
     live::room_changed(room)
@@ -371,6 +377,7 @@ pub fn forward(
         })
         .collect();
     let sent = chat::send(caller, &messages)?;
+    crate::origins::keep(&entry, to, &sent)?;
     answered(caller, to, &sent)?;
     for target in to {
         live::room_changed(target)?;
