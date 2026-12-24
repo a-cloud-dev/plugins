@@ -435,6 +435,7 @@ version = "0.1.0"
 dependencies = [
  "acloud",
  "mail-parser",
+ "mailcraft-html",
  "serde",
 ]
 
@@ -450,6 +451,29 @@ dependencies = [
  "memchr",
  "simdutf8",
 ]
+
+[[package]]
+name = "mailcraft-html"
+version = "0.18.0"
+source = "git+https://github.com/UCSLabs/mailcraft?rev=b0ad4dc3dfa6f39e36bd27585b1b5822d6c6f761#b0ad4dc3dfa6f39e36bd27585b1b5822d6c6f761"
+dependencies = [
+ "mailcraft-link",
+ "mailcraft-names",
+ "serde",
+]
+
+[[package]]
+name = "mailcraft-link"
+version = "0.18.0"
+source = "git+https://github.com/UCSLabs/mailcraft?rev=b0ad4dc3dfa6f39e36bd27585b1b5822d6c6f761#b0ad4dc3dfa6f39e36bd27585b1b5822d6c6f761"
+dependencies = [
+ "mailcraft-names",
+]
+
+[[package]]
+name = "mailcraft-names"
+version = "0.18.0"
+source = "git+https://github.com/UCSLabs/mailcraft?rev=b0ad4dc3dfa6f39e36bd27585b1b5822d6c6f761#b0ad4dc3dfa6f39e36bd27585b1b5822d6c6f761"
 
 [[package]]
 name = "md-5"
