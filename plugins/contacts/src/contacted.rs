@@ -8,8 +8,8 @@ use crate::books::Books;
 use crate::change;
 use crate::details::{self, Suits};
 use crate::list::{self, ListQuery};
-use crate::mailbox::{self, Contacted, Letter};
 use crate::photos;
+use crate::reached::{self, Contacted};
 use crate::text::fold;
 use crate::text::id_list;
 use crate::vcard::{self, Labeled};
@@ -21,7 +21,7 @@ pub struct Mailed {
     pub contact: Option<Id>,
     pub name: String,
     pub address: String,
-    pub count: u64,
+    pub count: i64,
     pub last: Timestamp,
     pub suits: Option<Suits>,
     pub photo: bool,
@@ -29,7 +29,6 @@ pub struct Mailed {
 
 #[acloud::data]
 pub struct Circle {
-    pub known: bool,
     pub people: Vec<Mailed>,
 }
 
@@ -53,13 +52,8 @@ fn owners(books: &Books, people: &[Contacted]) -> Result<BTreeMap<String, Owner>
     Ok(found.collect())
 }
 
-fn circle(books: &Books, saved: bool) -> Result<Circle> {
-    let Some(people) = mailbox::contacted()? else {
-        return Ok(Circle {
-            known: false,
-            people: Vec::new(),
-        });
-    };
+fn circle(books: &Books, person: &str, saved: bool) -> Result<Circle> {
+    let people = reached::contacted(person)?;
     let owners = owners(books, &people)?;
     let mut shown: Vec<Mailed> = Vec::new();
     for one in people {
@@ -88,14 +82,11 @@ fn circle(books: &Books, saved: bool) -> Result<Circle> {
     }
     shown.sort_by_key(|one| std::cmp::Reverse((one.count, one.last)));
     shown.truncate(MOST_SHOWN);
-    Ok(Circle {
-        known: true,
-        people: shown,
-    })
+    Ok(Circle { people: shown })
 }
 
-pub fn often(books: &Books) -> Result<(Circle, Vec<(Id, String)>)> {
-    let mut found = circle(books, true)?;
+pub fn often(books: &Books, person: &str) -> Result<(Circle, Vec<(Id, String)>)> {
+    let mut found = circle(books, person, true)?;
     let ids: Vec<Id> = found.people.iter().filter_map(|one| one.contact).collect();
     let faces = photos::faces(&ids)?;
     for one in &mut found.people {
@@ -105,32 +96,20 @@ pub fn often(books: &Books) -> Result<(Circle, Vec<(Id, String)>)> {
 }
 
 pub fn others(books: &Books, person: &str) -> Result<Circle> {
-    let mut found = circle(books, false)?;
+    let mut found = circle(books, person, false)?;
     details::suggest(books, person, &mut found.people)?;
     Ok(found)
 }
 
-#[acloud::data]
-pub struct Letters {
-    pub letters: Vec<Letter>,
-    pub numbers: Vec<Labeled>,
-}
-
-pub fn letters(books: &Books, person: &str, id: Id) -> Result<Letters> {
+pub fn numbers(books: &Books, person: &str, id: Id) -> Result<Vec<Labeled>> {
     let held = change::one(books, id)?;
+    if !books.by_scope(held.scope)?.can_write() {
+        return Ok(Vec::new());
+    }
     let fields = vcard::fields(&held.node()?);
     let addresses: Vec<String> = fields.emails.into_iter().map(|one| one.value).collect();
-    let letters = mailbox::letters(&addresses)?;
-    let numbers = if books.by_scope(held.scope)?.can_write() {
-        let texts = mailbox::written_by(&addresses, &letters).unwrap_or_else(|error| {
-            acloud::log::warn!("mails of a contact could not be read: {:?}", error.kind());
-            Vec::new()
-        });
-        details::numbers(person, id, &fields.phones, &texts)?
-    } else {
-        Vec::new()
-    };
-    Ok(Letters { letters, numbers })
+    let found = reached::numbers(person, &addresses)?;
+    details::numbers(person, id, &fields.phones, found)
 }
 
 pub fn addresses(books: &Books, label: &str, ids: &[Id]) -> Result<Vec<String>> {

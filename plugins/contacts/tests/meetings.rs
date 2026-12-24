@@ -82,3 +82,23 @@ fn without_a_calendar_a_contact_has_no_meetings_and_no_error() {
     let found = kit.data(&format!("/c/{id}/meetings"));
     assert_eq!(found, json!({"coming": [], "past": []}));
 }
+
+#[test]
+fn a_colleague_is_found_in_a_meeting_by_the_name_of_the_account() {
+    let mut kit = Kit::start();
+    kit.app
+        .stand_ins()
+        .confirm_address("2", "ben.cole@example.org");
+    let mut make = |name: &str, address: &str| {
+        let emails = json!([{"label": "work", "value": address}]);
+        kit.create(json!({"name": name, "emails": emails}))
+    };
+    let ben = make("Ben Cole", "Ben.Cole@example.org");
+    let guessed = make("Somebody", "ben@example.org");
+    let now = Timestamp::now().unix_seconds();
+    holds(&mut kit, vec![dated("crew", "Crew", "ben", now + DAY)]);
+    let found = kit.data(&format!("/c/{ben}/meetings"));
+    assert_eq!(titles(&found["coming"]), ["Crew"]);
+    let found = kit.data(&format!("/c/{guessed}/meetings"));
+    assert!(titles(&found["coming"]).is_empty());
+}

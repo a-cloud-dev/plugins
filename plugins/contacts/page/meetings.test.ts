@@ -13,7 +13,7 @@ const open = (meetings: Meetings | null) =>
     view: 'Person',
     data: JSON.parse(JSON.stringify({ frame, person })),
     visit: ({ path }) => {
-      if (path === '/c/1/mail') return { value: { letters: [], numbers: [] } }
+      if (path === '/c/1/numbers') return { value: [] }
       return meetings === null ? { errors: { call: 'failed 403' } } : { value: meetings }
     },
   })

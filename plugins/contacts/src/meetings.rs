@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use acloud::ErrorKind;
+use acloud::directory::{self, PartyKind};
 use acloud::prelude::*;
 
 use crate::books::Books;
@@ -37,6 +38,22 @@ fn dates(now: i64) -> Vec<Dated> {
     })
 }
 
+fn with_accounts(mut addresses: Vec<String>) -> Result<Vec<String>> {
+    let asked: Vec<&str> = addresses.iter().map(String::as_str).collect();
+    let known = directory::by_address(&asked)?.into_iter().flatten();
+    let known = known.filter(|party| party.kind == PartyKind::User);
+    let ids: Vec<String> = known.map(|party| party.id).collect();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    addresses.extend(directory::accounts(&ids)?.into_iter().flatten());
+    Ok(addresses)
+}
+
+fn is_same(address: &str, guest: &str) -> bool {
+    let guest = guest.trim();
+    let guest = guest.strip_prefix("mailto:").unwrap_or(guest);
+    address.trim().eq_ignore_ascii_case(guest)
+}
+
 fn first_of_each<'a>(dates: impl Iterator<Item = &'a Dated>) -> Vec<Meeting> {
     let mut seen = BTreeSet::new();
     dates
@@ -57,7 +74,7 @@ fn with(addresses: &[String], mut dates: Vec<Dated>, now: i64) -> Meetings {
         one.guests.iter().any(|guest| {
             addresses
                 .iter()
-                .any(|address| address.trim().eq_ignore_ascii_case(guest.address.trim()))
+                .any(|address| is_same(address, &guest.address))
         })
     });
     dates.sort_by_key(|one| one.start);
@@ -75,6 +92,11 @@ pub fn meetings(books: &Books, id: Id) -> Result<Meetings> {
         Vec::new()
     } else {
         dates(now)
+    };
+    let addresses = if dates.is_empty() {
+        addresses
+    } else {
+        with_accounts(addresses)?
     };
     Ok(with(&addresses, dates, now))
 }

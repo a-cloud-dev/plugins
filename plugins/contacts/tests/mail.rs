@@ -1,23 +1,24 @@
 use crate::kit::Kit;
-use acloud::mail::Draft;
+use acloud::Result;
 use acloud::serde_json::{Value, json};
+use contacts::api::api::{self, Person};
 
-fn writes(kit: &mut Kit, to: &[&str], subject: &str) {
-    kit.app
-        .run(|| {
-            let mut draft = Draft::from("1@example.org").subject(subject).text("Hello");
-            for one in to {
-                draft = draft.to(*one);
-            }
-            draft.send(subject)
-        })
-        .expect("the mail leaves");
-    kit.app.stand_ins().mail.send_waiting();
+fn wrote(kit: &mut Kit, to: &[(&str, &str)]) -> Result<()> {
+    let to = to.iter().map(|(name, address)| Person {
+        name: (*name).to_owned(),
+        address: (*address).to_owned(),
+    });
+    let to = to.collect();
+    kit.app.run(|| api::wrote(to))
+}
+
+fn heard(kit: &mut Kit, from: &str, text: &str) {
+    let told = kit.app.run(|| api::heard(from.to_owned(), text.to_owned()));
+    told.expect("a mail is heard of");
 }
 
 fn people(kit: &mut Kit, path: &str) -> Vec<(String, u64)> {
     let circle = kit.props(path)["circle"].clone();
-    assert_eq!(circle["known"], true);
     let rows = circle["people"].as_array().cloned().unwrap_or_default();
     rows.iter()
         .map(|one| {
@@ -39,12 +40,14 @@ fn mira(kit: &mut Kit) -> i64 {
 fn who_one_writes_to_is_frequent_or_another_contact() {
     let mut kit = Kit::start();
     let id = mira(&mut kit);
-    writes(&mut kit, &["mira@example.com", "tom@example.com"], "Tide");
-    writes(&mut kit, &["mira.holm@example.net"], "Boat");
-    kit.app
-        .stand_ins()
-        .mail
-        .receive("1", "news@example.com", "Offers", "Buy");
+    let both = [("Mira", "MIRA@example.com"), ("", "tom@example.com")];
+    wrote(&mut kit, &both).expect("told");
+    wrote(
+        &mut kit,
+        &[("", "mira.holm@example.net"), ("Odd", "no address")],
+    )
+    .expect("told");
+    heard(&mut kit, "news@example.com", "Call +49 1555 0012345");
     let often = kit.props("/often")["circle"]["people"].clone();
     assert_eq!(often[0]["contact"], id);
     assert_eq!(often[0]["name"], "Mira Holm");
@@ -57,34 +60,27 @@ fn who_one_writes_to_is_frequent_or_another_contact() {
     kit.post("/many", json!({"text": "Tom Berg <tom@example.com>"}));
     assert!(people(&mut kit, "/others").is_empty());
     assert_eq!(people(&mut kit, "/often").len(), 2);
+    kit.ben();
+    assert!(people(&mut kit, "/others").is_empty());
+    assert!(people(&mut kit, "/often").is_empty());
+    kit.ada();
+    let crowd = vec![("", "tom@example.com"); 501];
+    assert!(wrote(&mut kit, &crowd).is_err());
 }
 
 #[test]
-fn the_last_mails_with_a_person_are_found_and_stay_with_their_owner() {
+fn a_name_once_known_stays_and_the_most_written_to_come_first() {
     let mut kit = Kit::start();
-    let id = mira(&mut kit);
-    writes(&mut kit, &["mira.holm@example.net"], "Boat");
-    kit.app
-        .stand_ins()
-        .mail
-        .receive("1", "mira@example.com", "Re: Tide", "At noon");
-    kit.app
-        .stand_ins()
-        .mail
-        .receive("1", "tom@example.com", "Rope", "Red");
-    let subjects = |found: &Value| {
-        let rows = found.as_array().cloned().unwrap_or_default();
-        let mut all: Vec<String> = rows
-            .iter()
-            .map(|one| one["subject"].as_str().unwrap_or_default().to_owned())
-            .collect();
-        all.sort();
-        all
-    };
-    let found = kit.data(&format!("/c/{id}/mail"))["letters"].clone();
-    assert_eq!(subjects(&found), ["Boat", "Re: Tide"]);
-    let other = kit.ben().get(&format!("/c/{id}/mail"));
-    assert_eq!(other, acloud::pages::Answer::NotFound);
+    wrote(&mut kit, &[("Tom Berg", "tom@example.com")]).expect("told");
+    wrote(
+        &mut kit,
+        &[("", "tom@example.com"), ("Lina", "lina@example.com")],
+    )
+    .expect("told");
+    let shown = kit.props("/others")["circle"]["people"].clone();
+    let row = |at: usize| (shown[at]["name"].clone(), shown[at]["count"].clone());
+    assert_eq!(row(0), (json!("Tom Berg"), json!(2)));
+    assert_eq!(row(1), (json!("Lina"), json!(1)));
 }
 
 #[test]
@@ -110,9 +106,8 @@ fn a_label_gives_the_addresses_of_its_contacts_only() {
 fn an_address_missing_at_a_saved_contact_is_suggested_added_and_dismissed() {
     let mut kit = Kit::start();
     let id = mira(&mut kit);
-    let to = |address: &str| format!("Holm Mira <{address}>");
     let (first, second) = ("mira@boat.example", "mira@choir.example");
-    writes(&mut kit, &[&to(first), &to(second)], "Tide");
+    wrote(&mut kit, &[("Holm Mira", first), ("Holm Mira", second)]).expect("told");
     let suits = |kit: &mut Kit| {
         let people = kit.props("/others")["circle"]["people"].clone();
         let rows = people.as_array().cloned().unwrap_or_default();
@@ -148,21 +143,18 @@ fn an_address_missing_at_a_saved_contact_is_suggested_added_and_dismissed() {
 fn a_number_under_a_mail_of_a_person_is_suggested_added_and_dismissed() {
     let mut kit = Kit::start();
     let id = mira(&mut kit);
-    let receive = |kit: &mut Kit, from: &str, text: &str| {
-        kit.app.stand_ins().mail.receive("1", from, "Tide", text);
-    };
-    receive(
+    heard(
         &mut kit,
         "mira@example.com",
         "Hello\n\nMira\nMobile: +49 1555 0012345\nTel. 030 5550 1234",
     );
-    receive(
+    heard(
         &mut kit,
         "tom@example.com",
         "To mira@example.com\nMobile: +49 1555 0077777",
     );
-    let path = format!("/c/{id}/mail");
-    let numbers = kit.data(&path)["numbers"].clone();
+    let path = format!("/c/{id}/numbers");
+    let numbers = kit.data(&path);
     assert_eq!(
         numbers,
         json!([{"label": "mobile", "value": "+49 1555 0012345"}, {"label": "work", "value": "030 5550 1234"}])
@@ -179,5 +171,13 @@ fn a_number_under_a_mail_of_a_person_is_suggested_added_and_dismissed() {
         "/details/dismiss",
         json!({"id": id, "address": "030 5550 1234"}),
     );
-    assert_eq!(kit.data(&path)["numbers"], json!([]));
+    assert_eq!(kit.data(&path), json!([]));
+    heard(&mut kit, "mira@example.com", "Short, without a number");
+    heard(&mut kit, "MIRA@example.com", "Mira\nTel. 030 5550 7777");
+    assert_eq!(
+        kit.data(&path),
+        json!([{"label": "work", "value": "030 5550 7777"}])
+    );
+    let other = kit.ben().get(&path);
+    assert_eq!(other, acloud::pages::Answer::NotFound);
 }

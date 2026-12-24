@@ -27,6 +27,7 @@ Every change is noted with the contact as it was before (`change`), for 30 days.
 | `src/dav/` | CardDAV: a request of a phone in, an answer out; knows no server. `large.rs` keeps an answer that is too large for one piece for an hour |
 | `src/door.rs` | the way from the server to `src/dav/`, with the account of the person |
 | `src/shelf/` | address books, their cards, shares and the counter of changes; nothing else touches these tables |
+| `src/reached.rs` | whom a person wrote to, numbers found under mails, as told by a mail app |
 | `src/lookup.rs`, `api.rs` | what other apps may ask |
 | `src/screens.rs`, `views.rs` | pages and actions |
 | `page/` | the pages; `texts/` in English and German |
@@ -40,9 +41,13 @@ Every change is noted with the contact as it was before (`change`), for 30 days.
 | --- | --- | --- |
 | `find` | words, how many (at most 50) | name and mail address, one line for each address, best first: the name begins so, a word of it begins so, the address, anything else of the contact. The same address stands once |
 | `known` | up to 50 addresses | those of them that stand in a book, written as they were given |
+| `wrote` | up to 500 people: name (may be empty) and address | nothing. Call it once for each mail that is sent, with everybody in To, Cc and Bcc but the sender. It feeds "Frequently contacted" and "Other contacts" |
+| `heard` | the address a mail came from, its text without HTML | nothing. Call it when somebody opens a mail. Telephone numbers in the last lines are offered on the page of the contact; nothing else of the text is kept, and nothing at all when the address stands in no book |
 | `birthdays` | from, to as `2026-12-24`, up to 800 days | contact, book, uid, name, date, age |
 
 - Upper and lower case do not matter, in `find` accents neither: `jorg` finds Jörg. In `known` they do: `moller@…` is not `möller@…`.
+- `wrote` and `heard` write, so they cannot be called from a route that may only read. They take 8 and 20 ms.
+- Contacts calls the calendar, never mail: the platform refuses apps that call each other in a circle.
 - `find` is made to be asked while typing: 13 to 33 ms with 10,000 contacts. `known` takes about 10 ms, ask for all addresses at once.
 - What a phone or computer changed is there with the next call.
 - An address in a book says that the person wrote it down, not that a mail really came from there.

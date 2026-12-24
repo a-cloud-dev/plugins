@@ -6,12 +6,12 @@ Delivered with this pair and in use here: links to mail addresses, numbers and w
 
 Number 4 (an address book for everyone) is done in this app since the books are its own. The account name of the caller and the paths for phones came with this pair. Numbers 1 to 3 (row actions under the pointer, buttons in the head, short messages) are delivered with 0.76.0, buttons that lead to `mailto:`, `tel:` and `sms:` with 0.77.0, all in use here; the others keep their numbers.
 
-## 5. Open a mail in the mail plugin
+## 5. Mails on the page of a contact
 
-- **What:** `acloud::mail` gives the conversations with a person, and no address under which the mail plugin shows one.
-- **What a person notices:** the recent mails on the page of a contact can be read as a line and not opened; in Google Contacts one click opens them.
-- **Wanted:** `thread.path`, or an exported `mail::open(thread) -> path`. The same for "write to these people": a way into the mail plugin that takes hundreds of recipients, which a `mailto:` link cannot hold.
-- **Seen besides:** whoever has no mailbox and whoever did not allow it look the same to a plugin (`NotFound`, `Denied`), so the page can only name both.
+- **What:** Mail calls Contacts (`find`, `known`), so Contacts cannot call Mail: two apps that call each other are refused ("bindings form a cycle", `crates/runtime/src/generation.rs`). The recent mails with a person, which stood on their page until today, therefore need the slot `contact.activity` (below), filled by Mail.
+- **What a person notices:** the page of a contact shows meetings and no mails; in Google Contacts one click opens them.
+- **Before anybody runs into it:** Contacts calls Calendar (`between`), so Calendar cannot use `known` of Contacts for "only from people I know". The same circle, found only when both are installed.
+- **Also wanted:** a way into the mail app that takes hundreds of recipients, which a `mailto:` link cannot hold.
 
 ## 6. More of the directory
 

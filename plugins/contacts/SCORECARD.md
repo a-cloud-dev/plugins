@@ -21,8 +21,8 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Mail or call from the list | 2 | equal | `the list shows faces and leads to a mail and a call, the navigation counts`, B: one click on the address or the number, the list stays where it is. On a phone the columns are hidden, there it takes the page of the contact |
 | Copy an address or a number *(known)* | 2 | equal | `every way to reach a person is a link and can be copied`, B: a button beside every address and number, clipboard read back |
 | Star, starred on top *(known)* | 2 | equal | `the_list_is_sorted_…`, B |
-| Frequently contacted [6174430] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, B with 3,000 invented mails. Counted from the 500 newest conversations in "Sent"; Google also counts other apps |
-| Recent mails and meetings with a person *(known)* | 2 | worse | `the_last_mails_with_a_person_are_found_and_stay_with_their_owner`, `the_next_and_last_meetings_with_a_person_are_shown_a_series_once`, B: the five newest mails, the next three and the last three meetings on the page of the contact. Neither can be opened from there (core request 5) |
+| Frequently contacted [6174430] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, `a_name_once_known_stays_and_the_most_written_to_come_first`, B with a second app that reports as Mail will (`wrote`). Empty until Mail calls it. Google also counts other apps |
+| Recent mails and meetings with a person *(known)* | 2 | worse | `the_next_and_last_meetings_with_a_person_are_shown_a_series_once`, `a_colleague_is_found_in_a_meeting_by_the_name_of_the_account`, B: the next three and the last three meetings, also with colleagues. The mails left the page with the mail part of the core, they come back through a slot (core request 5) |
 | Birthday with age, on the home page of the day [13748346, calendar] | 2 | equal | `birthdays_are_on_the_home_page_and_for_other_plugins`; other plugins can ask for them |
 | Print [6174430] | 1 | missing | the browser prints the page with its navigation (core request 7) |
 
@@ -57,7 +57,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Suggestions, merge one, merge all [7078226] | 2 | better | `duplicates_are_suggested_and_merged_without_loss`, B: each says why, shows the result before, and can be put aside |
 | Merge chosen contacts [7078226] | 2 | better | `chosen_contacts_are_merged_with_the_chosen_name`, B: where they differ, one chooses |
 | Take a merge back | 2 | better | B: one click or `z`. In Google only by taking all contacts back to an earlier time [7078226] |
-| Suggestions to add missing details *(known)* | 1 | equal | `an_address_missing_at_a_saved_contact_is_suggested_added_and_dismissed`, `a_number_under_a_mail_of_a_person_is_suggested_added_and_dismissed`, B: a mail address one wrote to, and the telephone numbers under a mail of the person, each with one click. Google also knows jobs and pictures from profiles, which do not exist here |
+| Suggestions to add missing details *(known)* | 1 | equal | `an_address_missing_at_a_saved_contact_is_suggested_added_and_dismissed`, `a_number_under_a_mail_of_a_person_is_suggested_added_and_dismissed`, B: a mail address one wrote to, and the telephone numbers under a mail of the person (`heard`, told by a mail app), each with one click. Google also knows jobs and pictures from profiles, which do not exist here |
 
 ### Bring along, take along
 
@@ -174,7 +174,7 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 4. No short message to a mobile number. Now there is one.
 5. The hints above merging, history and bin were squeezed on a phone, beside their button. Now they have the whole line.
 6. Email, Call and Message were 22 pixels high. Now they are buttons under the name.
-7. A recent mail cannot be opened from the contact (request 5).
+7. Recent mails are not on the page of the contact (request 5).
 8. The list has pages and does not go on by itself while scrolling (request 8).
 9. Undo stands in a line at the top and not at the lower edge (question in `STATUS.md`).
 10. Colleagues have no page of their own with address and number (request 6).
@@ -189,7 +189,7 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 
 **One bar, one search field (B, server 73fdd82f).** At 1440 light English and 375 dark German: the list follows while one types, also within a label; on every other page `Enter` leads to all contacts found. The words stand in the address and in the title, so back and reload keep them. Letters, view and the menu of a label stand in the head, and while contacts are chosen the head shows how many and what can be done with them, so nothing in the list moves (`the field of the bar searches within the list…`, `on every other page the field leads to all contacts…`).
 
-**Meetings with a person (B, server 73fdd82f with the calendar app bac76b7, invented dates).** From the function `between` of the calendar app, half a year back and seven months ahead, with the rights of the person who looks. A series stands once with its next and its last date, a whole day without a time, the address of a guest in any writing. At 1440, 768 and 375, light, dark, both languages, axe finds nothing. Without the calendar app the page says nothing about meetings (`without a calendar the page of a person says nothing about it`). Colleagues of the same a.cloud are not found: the calendar has only their account name as an address. A calendar that is installed later is seen after the next start of the server, the lead mends that.
+**Meetings with a person (B, server 73fdd82f with the calendar app bac76b7, invented dates).** From the function `between` of the calendar app, half a year back and seven months ahead, with the rights of the person who looks. A series stands once with its next and its last date, a whole day without a time, the address of a guest in any writing. At 1440, 768 and 375, light, dark, both languages, axe finds nothing. Without the calendar app the page says nothing about meetings (`without a calendar the page of a person says nothing about it`). Colleagues of the same a.cloud are found by the name of their account, when their confirmed address stands on the contact: `a_colleague_is_found_in_a_meeting_by_the_name_of_the_account` (test only, not yet with the calendar app). A calendar that is installed later is seen after the next start of the server, the lead mends that.
 
 **Own address books, out of the core.** Tables `address_book`, `card`, `gone`; rights are those of the platform. `tests/shelf.rs`: `a_person_starts_with_one_address_book_of_their_own`, `what_changed_since_is_told_once_and_what_is_gone_too`, `a_first_round_in_pages_misses_nothing_that_goes_meanwhile`, `traces_end_after_ninety_days_and_old_places_start_again`, `a_card_somebody_else_changed_is_not_written_over`, `a_card_with_a_large_photo_comes_back_byte_for_byte` (600 KB), `a_card_moves_to_another_book_and_leaves_a_trace`, `two_writers_and_a_reader_in_between_lose_no_change`. On a real server two people went through sharing to read, to edit, with everyone, leaving and deleting.
 

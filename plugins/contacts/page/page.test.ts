@@ -116,7 +116,7 @@ test('a right this version does not know is shown and cannot be chosen', async (
   expect(page.all('Select')).toHaveLength(0)
 })
 
-const circle = { known: true, people: [{ contact: null, name: 'Berg, Tom', address: 'tom@example.com', count: 3, last: '2026-01-01T00:00:00Z', suits: null, photo: false }] }
+const circle = { people: [{ contact: null, name: 'Berg, Tom', address: 'tom@example.com', count: 3, last: '2026-01-01T00:00:00Z', suits: null, photo: false }] }
 
 test('other contacts are saved with name and address', async () => {
   const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle })) })
@@ -124,9 +124,9 @@ test('other contacts are saved with name and address', async () => {
   expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/many', data: { text: 'Berg  Tom <tom@example.com>' } })
 })
 
-test('without leave to read the mail the page says so', async () => {
-  const page = await openPage({ view: 'Often', data: JSON.parse(JSON.stringify({ frame, circle: { known: false, people: [] } })) })
-  expect(page.find('Empty', 'No mailbox to look into')).toBeTruthy()
+test('who has written to nobody yet reads what will stand here', async () => {
+  const page = await openPage({ view: 'Often', data: JSON.parse(JSON.stringify({ frame, circle: { people: [] } })) })
+  expect(page.find('Empty', 'Nobody here yet')).toBeTruthy()
 })
 
 test('a mail to many hides the addresses from each other and copies what is too long', () => {
@@ -172,7 +172,7 @@ test('a right that is gone is named', async () => {
 
 test('an address that suits a saved contact is added there with one click', async () => {
   const suited = { ...circle.people[0], suits: { id: 1, name: 'Tom Berg' } }
-  const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle: { known: true, people: [suited] } })) })
+  const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle: { people: [suited] } })) })
   expect(page.all('Table')).toHaveLength(0)
   await page.fire(page.find('ListItem', 'Tom Berg'), 'action', 'add')
   expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/details', data: { id: 1, address: 'tom@example.com' } })
@@ -195,8 +195,8 @@ test('a long action goes on by itself and adds up what was done', async () => {
 })
 
 test('a number found in a mail is added with one press and leaves the list', async () => {
-  const mail = { letters: [], numbers: [{ label: 'mobile', value: '+49 1555 0012345' }] }
-  const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: { ...fields, emails: [{ label: 'work', value: 'ada@example.com' }] } } })), visit: (visit) => (visit.path === '/c/1/mail' ? { value: mail } : {}) })
+  const mail = [{ label: 'mobile', value: '+49 1555 0012345' }]
+  const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: { ...fields, emails: [{ label: 'work', value: 'ada@example.com' }] } } })), visit: (visit) => (visit.path === '/c/1/numbers' ? { value: mail } : {}) })
   await page.fire(page.find('ListItem', '+49 1555 0012345'), 'action', 'add')
   expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/details', data: { id: 1, address: '+49 1555 0012345', label: 'mobile' } })
   expect(page.all('ListItem').some((item) => JSON.stringify(item).includes('0012345'))).toBe(false)

@@ -11,9 +11,9 @@ const mails = (t: Texts, amount: number): string => (amount === 1 ? t('mails.one
 
 const nameOf = (one: Mailed): string => one.name.slice(0, 200) || one.address.slice(0, 200)
 
-function Nobody({ circle, body }: { circle: Circle; body: string }) {
+function Nobody({ body }: { body: string }) {
   const t = useT()
-  return circle.known ? <Empty icon="people" title={t('circle.none')} body={body} /> : <Empty icon="people" title={t('circle.closed')} body={t('circle.closed.body')} />
+  return <Empty icon="people" title={t('circle.none')} body={body} />
 }
 
 export function Often({ frame, circle }: CircleData) {
@@ -22,7 +22,7 @@ export function Often({ frame, circle }: CircleData) {
   return (
     <Frame title={t('nav.often')} frame={frame} at="often" act={act} here="/often" readable>
       {circle.people.length === 0 ? (
-        <Nobody circle={circle} body={t('often.none.body')} />
+        <Nobody body={t('often.none.body')} />
       ) : (
         <List label={t('nav.often')}>
           {circle.people.map((one) => (
@@ -98,7 +98,7 @@ export function Others({ frame, circle }: CircleData) {
   return (
     <Frame title={t('nav.others')} frame={frame} at="others" act={act} here="/others" actions={saving}>
       {suited.length > 0 ? <Suggested people={suited} act={act} /> : null}
-      {circle.people.length === 0 ? <Nobody circle={circle} body={t('others.none.body')} /> : null}
+      {circle.people.length === 0 ? <Nobody body={t('others.none.body')} /> : null}
       {rows.length === 0 ? null : (
         <>
           <Text tone="muted">{t('others.hint')}</Text>

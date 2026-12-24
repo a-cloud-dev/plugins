@@ -17,7 +17,7 @@ Sort people with labels, star the ones you need most, and change many contacts a
 
 Nothing gets lost: undo a change with one key, return a single contact or all of them to an earlier time, and take deleted contacts out of the bin for 30 days.
 
-See who you write to most, save people you wrote to with one click, and find the recent mails with a person on their page. For this the app looks into your mailbox in a.cloud, and into nobody else's.
+See who you write to most, save people you wrote to with one click, and add a phone number that stood under a mail. The mail app tells Contacts for this; Contacts itself cannot look into your mailbox.
 
 Share an address book with people or groups, to read or to edit. Bring contacts along from Google, Outlook or any vCard file and take them with you just as easily. Phones and computers stay up to date through your a.cloud account.
 """
@@ -28,7 +28,7 @@ Ordne Menschen mit Labels, markiere die wichtigsten und ändere viele Kontakte a
 
 Nichts geht verloren: Mach eine Änderung mit einer Taste rückgängig, bring einen einzelnen Kontakt oder alle auf einen früheren Stand und hol gelöschte Kontakte 30 Tage lang aus dem Papierkorb.
 
-Sieh, wem du am meisten schreibst, speichere Leute, denen du geschrieben hast, mit einem Klick, und finde die letzten Mails mit einer Person auf ihrer Seite. Dafür schaut die App in dein Postfach in a.cloud und in kein anderes.
+Sieh, wem du am meisten schreibst, speichere Leute, denen du geschrieben hast, mit einem Klick, und übernimm eine Telefonnummer, die unter einer Mail stand. Das erfährt Kontakte von der Mail-App; in dein Postfach schauen kann die App nicht.
 
 Teile ein Adressbuch mit Personen oder Gruppen, zum Lesen oder zum Bearbeiten. Bring Kontakte aus Google, Outlook oder jeder vCard-Datei mit und nimm sie genauso leicht wieder mit. Handys und Computer bleiben über dein a.cloud-Konto auf dem neuesten Stand.
 """
@@ -44,8 +44,8 @@ de = "Alle Kontakte mit E-Mail, Firma, Telefon und Labels"
 file = "assets/person.webp"
 
 [screenshots.alt]
-en = "A contact with photo, details, a note and the recent mails"
-de = "Ein Kontakt mit Foto, Angaben, einer Notiz und den letzten Mails"
+en = "A contact with details, a note and a number found under a mail"
+de = "Ein Kontakt mit Angaben, einer Notiz und einer Nummer aus einer Mail"
 
 [[screenshots]]
 file = "assets/merge.webp"

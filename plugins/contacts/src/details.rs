@@ -10,7 +10,6 @@ use crate::change;
 use crate::contacted::Mailed;
 use crate::journal::Step;
 use crate::record;
-use crate::signature;
 use crate::text::id_list;
 use crate::text::{digits, fold};
 use crate::vcard::{self, Labeled, Patch};
@@ -65,11 +64,18 @@ pub fn suggest(books: &Books, person: &str, people: &mut [Mailed]) -> Result<()>
     Ok(())
 }
 
-pub fn numbers(person: &str, id: Id, known: &[Labeled], texts: &[String]) -> Result<Vec<Labeled>> {
+pub fn numbers(
+    person: &str,
+    id: Id,
+    known: &[Labeled],
+    heard: Vec<Labeled>,
+) -> Result<Vec<Labeled>> {
     let mut found: Vec<Labeled> = Vec::new();
-    for text in texts {
-        let had: Vec<Labeled> = known.iter().chain(&found).cloned().collect();
-        found.extend(signature::numbers(text, &had));
+    for one in heard {
+        let mut had = known.iter().chain(&found);
+        if !had.any(|had| record::same_number(&had.value, &one.value)) {
+            found.push(one);
+        }
     }
     if !found.is_empty() {
         let dismissed = apart::dismissed(person)?;

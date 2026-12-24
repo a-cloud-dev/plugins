@@ -226,3 +226,23 @@ pub struct Reply {
     #[index]
     pub at: Timestamp,
 }
+
+#[derive(Table)]
+#[table(unique(person, address))]
+pub struct Reached {
+    pub id: Id,
+    pub person: String,
+    pub address: String,
+    pub name: String,
+    pub count: i64,
+    pub last: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(person, address))]
+pub struct Heard {
+    pub id: Id,
+    pub person: String,
+    pub address: String,
+    pub numbers: Json<Vec<(String, String)>>,
+}

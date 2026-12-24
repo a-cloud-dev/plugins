@@ -1,11 +1,11 @@
-#[acloud::export(version = "1.1.0")]
+#[acloud::export(version = "1.2.0")]
 pub mod api {
     use acloud::prelude::*;
 
     use crate::birthdays;
     use crate::books::Books;
     use crate::dates::Date;
-    use crate::lookup;
+    use crate::{lookup, reached};
 
     pub struct Birthday {
         pub contact: Id,
@@ -32,6 +32,15 @@ pub mod api {
 
     pub fn known(addresses: Vec<String>) -> Result<Vec<String>> {
         lookup::known(&Books::load()?, addresses)
+    }
+
+    pub fn wrote(to: Vec<Person>) -> Result<()> {
+        let to = to.into_iter().map(|one| (one.name, one.address));
+        reached::wrote(&me()?.id, &to.collect::<Vec<_>>())
+    }
+
+    pub fn heard(address: String, text: String) -> Result<()> {
+        reached::heard(&Books::load()?, &me()?.id, &address, &text)
     }
 
     pub fn birthdays(from: String, to: String) -> Result<Vec<Birthday>> {

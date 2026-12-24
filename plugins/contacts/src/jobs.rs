@@ -7,6 +7,7 @@ pub mod work {
         crate::journal::purge()?;
         crate::shelf::forget_old()?;
         crate::dav::forget_replies()?;
+        crate::reached::forget_old()?;
         crate::exchange::import::forget_old()?;
         crate::exchange::export::forget_old()?;
         acloud::db::save()?;

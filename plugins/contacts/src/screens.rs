@@ -52,7 +52,7 @@ mod handlers {
     #[get("/often")]
     fn often() -> Result<Answer> {
         let books = Books::load()?;
-        let (circle, faces) = contacted::often(&books)?;
+        let (circle, faces) = contacted::often(&books, &me()?.id)?;
         let page = views::Often {
             frame: Frame::load(&books, &me()?.id)?,
             circle,
@@ -78,9 +78,9 @@ mod handlers {
         )?)
     }
 
-    #[get("/c/{id}/mail")]
-    fn letters(id: Id) -> Result<Answer> {
-        data(&contacted::letters(&Books::load()?, &me()?.id, id)?)
+    #[get("/c/{id}/numbers")]
+    fn numbers(id: Id) -> Result<Answer> {
+        data(&contacted::numbers(&Books::load()?, &me()?.id, id)?)
     }
 
     #[get("/c/{id}/meetings")]
