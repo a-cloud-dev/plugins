@@ -83,10 +83,11 @@ fn steps(project: i64, by_epic: bool, chosen: i64, has_points: bool) -> Result<V
 }
 
 const EPICS: &str = concat!(
-    r#"SELECT i."id", i."summary" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
-  WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    r#"SELECT i."id", i."summary" FROM "issue" i
+  WHERE i."type_id" = ANY(ARRAY(SELECT t."id" FROM "issue_type" t WHERE t."project_id" = $1 AND t."level" = 0))
+    AND i."project_id" = $1 AND i."archived_at" IS NULL"#,
     seen!("i", "$2"),
-    r#" AND t."level" = 0
+    r#"
   ORDER BY i."resolved_at" IS NOT NULL, i."rank", i."id" LIMIT 490"#
 );
 

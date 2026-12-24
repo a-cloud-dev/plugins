@@ -49,11 +49,12 @@ const EPICS: &str = concat!(
       'summary', i."summary", 'startDate', i."start_date", 'dueDate', i."due_date", 'parentId', i."parent_id",
       'sprintId', i."sprint_id", 'resolved', i."resolved_at" IS NOT NULL,
       'started', w."category" = 'progress', 'points', i."points", 'teamId', i."team_id")
-    FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "issue_type" t ON t."id" = i."type_id"
-    JOIN "status" w ON w."id" = i."status_id"
-    WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND i."archived_at" IS NULL"#,
+    FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "status" w ON w."id" = i."status_id"
+    WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
+      AND i."type_id" = ANY(ARRAY(SELECT t."id" FROM "issue_type" t WHERE t."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND t."level" = 0))
+      AND i."archived_at" IS NULL"#,
     seen!("i", "$2"),
-    r#" AND t."level" = 0
+    r#"
     ORDER BY i."project_id", COALESCE(i."start_date", i."due_date", '9999'), i."rank", i."id" LIMIT 400"#
 );
 
@@ -65,9 +66,9 @@ const CHILDREN: &str = concat!(
       'started', w."category" = 'progress', 'points', i."points", 'teamId', i."team_id")
     FROM (SELECT i.* FROM "issue" i
       WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND i."archived_at" IS NULL
-        AND i."parent_id" = ANY(ARRAY(SELECT e."id" FROM "issue" e JOIN "issue_type" t ON t."id" = e."type_id"
-          WHERE e."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-            AND e."archived_at" IS NULL AND t."level" = 0"#,
+        AND i."parent_id" = ANY(ARRAY(SELECT e."id" FROM "issue" e
+          WHERE e."type_id" = ANY(ARRAY(SELECT t."id" FROM "issue_type" t WHERE t."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND t."level" = 0))
+            AND e."archived_at" IS NULL"#,
     seen!("e", "$2"),
     r#"))"#,
     seen!("i", "$2"),

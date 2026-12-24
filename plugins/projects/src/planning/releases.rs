@@ -47,8 +47,9 @@ pub fn epic_progress(projects: &[i64]) -> Result<Vec<EpicProgress>> {
     let rows: Vec<(i64, i64, i64)> = acloud::db::statement(concat!(
         r#"SELECT i."parent_id", count(*), count(i."resolved_at") FROM "issue" i
            JOIN "issue" e ON e."id" = i."parent_id"
-           JOIN "issue_type" t ON t."id" = e."type_id"
-           WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND i."archived_at" IS NULL AND t."level" = 0"#,
+           WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
+             AND e."type_id" = ANY(ARRAY(SELECT t."id" FROM "issue_type" t WHERE t."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND t."level" = 0))
+             AND i."archived_at" IS NULL"#,
         seen!("i", "$2"),
         seen!("e", "$2"),
         r#"

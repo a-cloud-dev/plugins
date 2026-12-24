@@ -1,5 +1,5 @@
 {
-  "migration": 39,
+  "migration": 40,
   "floor": 5,
   "tables": [
     {
@@ -1055,7 +1055,7 @@
           "type": "i64",
           "nullable": false,
           "unique": false,
-          "index": false,
+          "index": true,
           "references": null
         },
         {

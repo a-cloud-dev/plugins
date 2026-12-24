@@ -8,6 +8,7 @@ pub struct Issue {
     pub id: Id,
     pub project_id: i64,
     pub number: i64,
+    #[index]
     pub type_id: i64,
     pub summary: String,
     pub description: Option<Json<Value>>,

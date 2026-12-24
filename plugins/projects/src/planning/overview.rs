@@ -75,8 +75,9 @@ const CELLS: &str = concat!(
 
 const EPICS: &str = concat!(
     r#"SELECT i."id", concat(p."key", '-', i."number"), i."summary"
-    FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "issue_type" t ON t."id" = i."type_id"
-    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND i."resolved_at" IS NULL AND t."level" = 0"#,
+    FROM "issue" i JOIN "project" p ON p."id" = i."project_id"
+    WHERE i."type_id" = ANY(ARRAY(SELECT t."id" FROM "issue_type" t WHERE t."project_id" = $1 AND t."level" = 0))
+      AND i."project_id" = $1 AND i."archived_at" IS NULL AND i."resolved_at" IS NULL"#,
     seen!("i", "$2"),
     r#" ORDER BY i."rank", i."id" LIMIT 8"#
 );
