@@ -74,6 +74,8 @@ Tried on 73fdd82f with the real calendar app beside chat and two people: a plann
 
 **Changing a meeting** is done, with `meeting` and `change` of the calendar app (its commit `fe5f490`): only what a person touched is sent. The guest sees the new name after 1 s.
 
+**Wished from the calendar app:** `busy(people: Vec<String>, from: i64, to: i64) -> Result<Vec<Busy>>` in `dates`, with `person`, `is_visible` and the taken spans. `src/schedule/busy.rs` there knows it already. Then the form for a meeting says under each guest whether the time is free, as Teams does; today it says nothing. We do not work it out ourselves: only the calendar knows who may see whose times.
+
 ## 30. A call to an optional app that is missing answers 403 for the whole page
 
 The guide says: "The call then answers that the plugin is not there, and you can go on." On 73fdd82f the server ends the whole request instead: `route` in `crates/runtime/src/hop.rs` asks the authorizer first, that denies without an edge, and `Error::Denied` traps the guest. So "Calendar" in chat is "No access" (403) as long as no calendar offers the functions; everything else in chat works. A plugin cannot catch that. In the tests of the SDK the same call answers `Unavailable`, and our page for it is there.
