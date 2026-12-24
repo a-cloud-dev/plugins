@@ -2,6 +2,7 @@
 
 ## 3.0.0
 
+- A meeting written on a phone also invites guests from outside by email, and an answer given on a phone reaches an organizer outside.
 - A note with an answer also reaches an organizer of the same a.cloud. No other guest reads it.
 - Other apps can ask for the dates of a person, plan a meeting, read it as it stands now, change parts of it and call it off.
 - An answer to an invitation from outside can carry a note, and the organizer sees it beside the guest.

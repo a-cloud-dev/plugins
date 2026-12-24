@@ -4,6 +4,7 @@ use super::address::{People, attendees, key_of, organizer};
 use super::compare::{Guest, answer_of, content_differs, guests, mark_guests, times_differ};
 use super::read::{events, head, head_text, tree};
 use crate::ical::tree::Node;
+use crate::invitations;
 
 const MOST_LETTERS: usize = 100;
 const ANSWERS: [&str; 3] = ["ACCEPTED", "DECLINED", "TENTATIVE"];
@@ -80,7 +81,9 @@ impl Case<'_> {
         let current = self.guests(&root);
         let earlier = self.earlier();
         let is_moved = self.old.is_some_and(|(old, _)| times_differ(old, &root));
-        mark_guests(&mut root, is_moved, &current, self.people);
+        let is_outside = |guest: &Guest| self.people.find(&guest.key).is_none();
+        let can_mail = current.iter().any(is_outside) && invitations::sender().is_some();
+        mark_guests(&mut root, is_moved, &current, (self.people, can_mail));
         let text = root.render();
         let is_changed = self.old.is_none_or(|(old, _)| content_differs(old, &root));
         let knew = |guest: &Guest| earlier.iter().any(|one| one.key == guest.key);

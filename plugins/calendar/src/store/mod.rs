@@ -33,7 +33,7 @@ pub use tables::Calendar;
 pub use transfer::{Transfer, transfer};
 pub use upkeep::{due, forget_old_changes, forget_person};
 pub use who::{accounts, my_account};
-pub use write::{Condition, Kept, put, remove, uid_of, whole};
+pub use write::{Condition, Kept, is_over, put, remove, uid_of, whole};
 
 pub const LARGEST_EVENT: usize = 1024 * 1024;
 const MOST_CALENDARS: i64 = 100;

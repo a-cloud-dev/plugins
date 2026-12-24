@@ -1,6 +1,7 @@
 mod calendars;
 mod client;
 mod objects;
+mod outside;
 mod reports;
 mod scheduling;
 mod sharing;

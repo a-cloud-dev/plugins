@@ -79,15 +79,17 @@ pub fn answer_of(root: &Node, person: &str, people: &People) -> Option<(String, 
     Some((answer.to_ascii_uppercase(), note_of(own)))
 }
 
-fn told(prop: Prop, is_reached: bool) -> Prop {
-    if is_reached {
-        prop.with_param(STATUS, "1.2").without_param(NOT_TOLD)
+fn told(prop: Prop, is_reached: bool, is_mailed: bool) -> Prop {
+    if is_reached || is_mailed {
+        let status = if is_reached { "1.2" } else { "1.0" };
+        prop.with_param(STATUS, status).without_param(NOT_TOLD)
     } else {
         prop.with_param(STATUS, "5.1").with_param(NOT_TOLD, "TRUE")
     }
 }
 
-pub fn mark_guests(root: &mut Node, is_moved: bool, guests: &[Guest], people: &People) {
+pub fn mark_guests(root: &mut Node, is_moved: bool, guests: &[Guest], case: (&People, bool)) {
+    let (people, can_mail) = case;
     for event in events_mut(root) {
         event.map_props(|prop| {
             if prop.name != "ATTENDEE" {
@@ -105,7 +107,8 @@ pub fn mark_guests(root: &mut Node, is_moved: bool, guests: &[Guest], people: &P
             if guest.is_skipped {
                 return Some(next);
             }
-            Some(told(next, people.find(&key).is_some()))
+            let is_mailed = can_mail && key.starts_with("mailto:");
+            Some(told(next, people.find(&key).is_some(), is_mailed))
         });
     }
 }

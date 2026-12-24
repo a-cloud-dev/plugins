@@ -4,15 +4,15 @@ use acloud::serde_json::json;
 use super::{Reply, count, event};
 use crate::common::{ANNA, BEN, MIA, World};
 
-const ANNAS: &str = "mailto:anna@example.org";
-const BENS: &str = "mailto:ben@example.org";
-const MIAS: &str = "mailto:mia@example.org";
-const OUTSIDE: &str = "mailto:eve@outside.example";
+pub const ANNAS: &str = "mailto:anna@example.org";
+pub const BENS: &str = "mailto:ben@example.org";
+pub const MIAS: &str = "mailto:mia@example.org";
+pub const OUTSIDE: &str = "mailto:eve@outside.example";
 const BEN_BY_PATH: &str = "/remote.php/dav/principals/users/ben/";
 const MIA_BY_NAME: &str = "principal:principals/users/mia";
-const TEXT: &[(&str, &str)] = &[("content-type", "text/calendar")];
+pub const TEXT: &[(&str, &str)] = &[("content-type", "text/calendar")];
 
-fn planned(uid: &str, organizer: &str, guests: &[&str]) -> String {
+pub fn planned(uid: &str, organizer: &str, guests: &[&str]) -> String {
     let guests: String = guests
         .iter()
         .map(|guest| format!("ATTENDEE;PARTSTAT=NEEDS-ACTION:{guest}\r\n"))
@@ -24,11 +24,11 @@ fn planned(uid: &str, organizer: &str, guests: &[&str]) -> String {
     )
 }
 
-fn alike(who: (&str, &str), uid: &str) -> String {
+pub fn alike(who: (&str, &str), uid: &str) -> String {
     format!("/remote.php/dav/calendars/{}/personal/{uid}.ics", who.0)
 }
 
-fn status_of(data: &str, address: &str) -> String {
+pub fn status_of(data: &str, address: &str) -> String {
     let line = data
         .lines()
         .find(|line| line.starts_with("ATTENDEE") && line.ends_with(&format!(":{address}")));
@@ -38,7 +38,7 @@ fn status_of(data: &str, address: &str) -> String {
     })
 }
 
-fn answered(data: &str, address: &str, status: &str) -> String {
+pub fn answered(data: &str, address: &str, status: &str) -> String {
     let before = format!("PARTSTAT={}", status_of(data, address));
     data.lines()
         .map(|line| {
@@ -53,7 +53,7 @@ fn answered(data: &str, address: &str, status: &str) -> String {
         .collect()
 }
 
-fn with_addresses() -> World {
+pub fn with_addresses() -> World {
     let mut w = World::new();
     for (person, address) in [(ANNA.0, ANNAS), (BEN.0, BENS), (MIA.0, MIAS)] {
         let address = address.trim_start_matches("mailto:");
@@ -63,19 +63,19 @@ fn with_addresses() -> World {
 }
 
 impl World {
-    fn save(&mut self, who: (&str, &str), uid: &str, data: &str) {
+    pub fn save(&mut self, who: (&str, &str), uid: &str, data: &str) {
         self.act(who);
         let reply = self.dav("PUT", &alike(who, uid), TEXT, data);
         assert!(matches!(reply.status, 201 | 204), "{}", reply.text());
     }
 
-    fn copy(&mut self, who: (&str, &str), uid: &str) -> Option<String> {
+    pub fn copy(&mut self, who: (&str, &str), uid: &str) -> Option<String> {
         self.act(who);
         let reply = self.dav("GET", &alike(who, uid), &[], "");
         (reply.status == 200).then(|| reply.text().replace("\r\n ", ""))
     }
 
-    fn held(&mut self, who: (&str, &str), uid: &str) -> String {
+    pub fn held(&mut self, who: (&str, &str), uid: &str) -> String {
         self.copy(who, uid).expect("the event")
     }
 
@@ -84,7 +84,7 @@ impl World {
         self.own()
     }
 
-    fn answer(&mut self, who: (&str, &str), uid: &str, address: &str, status: &str) {
+    pub fn answer(&mut self, who: (&str, &str), uid: &str, address: &str, status: &str) {
         let copy = self.held(who, uid);
         self.save(who, uid, &answered(&copy, address, status));
     }
@@ -116,8 +116,8 @@ fn an_invitation_reaches_people_and_says_who_was_not_told() {
     let mine = w.held(ANNA, "plan");
     assert!(mine.contains("SCHEDULE-STATUS=1.2"), "{mine}");
     let outside = mine.lines().find(|line| line.ends_with(OUTSIDE)).unwrap();
-    assert!(outside.contains("SCHEDULE-STATUS=5.1"), "{outside}");
-    assert!(outside.contains("X-ACLOUD-NOT-NOTIFIED=TRUE"), "{outside}");
+    assert!(outside.contains("SCHEDULE-STATUS=1.0"), "{outside}");
+    assert!(!outside.contains("X-ACLOUD-NOT-NOTIFIED"), "{outside}");
     let copy = w.held(BEN, "plan");
     assert_eq!(status_of(&copy, BENS), "NEEDS-ACTION");
     assert!(copy.contains("SUMMARY:Event plan"), "{copy}");

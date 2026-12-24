@@ -73,7 +73,7 @@ The core test `iam/collections::a_rule_can_take_writing_away_from_a_calendar_edi
 | **calendar_invites_names** `a_guest_chosen_by_user_name_is_invited_and_answers` | `dav::scheduling::guests_chosen_by_name_are_invited_and_answer` | green |
 | `an_organizer_without_an_address_invites_and_unknown_names_are_reported` | the same test | green |
 
-Guests with an address elsewhere get a mail when the meeting is written on the page. When a phone writes it, they are marked as not told, as the core did.
+Guests with an address elsewhere get a mail when the meeting is written on the page. When a phone writes it, they get the same mail, and an answer given on a phone reaches an organizer elsewhere: `dav::outside`. Nobody gets a mail for a meeting that is over. They are marked as "on the way" (`SCHEDULE-STATUS=1.0`), and as not told only when the organizer has no mailbox here.
 
 ## Reminders
 

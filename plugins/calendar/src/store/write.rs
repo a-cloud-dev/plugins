@@ -169,6 +169,10 @@ pub fn uid_of(data: &str) -> Outcome<String> {
     Ok(facts::read(data)?.uid)
 }
 
+pub fn is_over(data: &str, now: i64) -> bool {
+    facts::read(data).is_ok_and(|facts| facts.ends <= now)
+}
+
 pub fn put(calendar: &Calendar, name: &str, data: &str, condition: &Condition) -> Outcome<Kept> {
     check_name(name)?;
     if data.len() > LARGEST_EVENT {

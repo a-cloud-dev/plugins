@@ -3,11 +3,12 @@ use acloud::prelude::*;
 use acloud::{Timestamp, Uuid, blobs, log};
 
 use crate::ical::{self, Letter, Mine};
-use crate::provider;
 use crate::words::Words;
+use crate::{provider, schedule, store};
 
 const CALLED_BACK_FOR: u32 = 30;
 const DECLINED: &str = "DECLINED";
+const ANSWERS: [&str; 3] = ["ACCEPTED", "TENTATIVE", DECLINED];
 const FILE: &str = "invite.ics";
 
 #[derive(Default)]
@@ -106,10 +107,56 @@ fn told(before: Option<&str>, after: Option<&str>) -> Result<Told> {
         };
     }
     let from = sender().filter(|_| is_mine);
+    let is_me = |guest: &String| own.iter().any(|mine| mine.eq_ignore_ascii_case(guest));
     Ok(letters
-        .iter()
-        .map(|letter| posted(letter, from.as_ref()))
+        .into_iter()
+        .filter_map(|mut letter| {
+            letter.to.retain(|guest| !is_me(guest));
+            (!letter.to.is_empty()).then_some(letter)
+        })
+        .map(|letter| posted(&letter, from.as_ref()))
         .collect())
+}
+
+fn told_ahead(owner: &str, before: Option<&str>, after: Option<&str>) -> Result<Told> {
+    let now = Timestamp::now().unix_seconds();
+    let is_over = |data: &str| store::is_over(data, now);
+    let Some(data) = after.or(before) else {
+        return Ok(Told::default());
+    };
+    if before.into_iter().chain(after).all(is_over) || me()?.id != owner {
+        return Ok(Told::default());
+    }
+    if ical::is_organized_by(data, &mine()?)? {
+        return told(before, after);
+    }
+    match before {
+        Some(before) if schedule::is_organized_outside(owner, data)? => {
+            answered_ahead(before, after)
+        }
+        _ => Ok(Told::default()),
+    }
+}
+
+fn answered_ahead(before: &str, after: Option<&str>) -> Result<Told> {
+    let all = mine()?;
+    let own = Mine {
+        address: "",
+        all: &all,
+    };
+    let Some(earlier) = ical::said(before, &own)? else {
+        return Ok(Told::default());
+    };
+    let answer = match after {
+        Some(data) => ical::said(data, &own)?,
+        None => Some(DECLINED.to_owned()),
+    };
+    match answer {
+        Some(answer) if answer != earlier && ANSWERS.contains(&answer.as_str()) => {
+            replied(after.unwrap_or(before), &answer, "")
+        }
+        _ => Ok(Told::default()),
+    }
 }
 
 fn unless_broken(told: Result<Told>) -> Told {
@@ -121,6 +168,10 @@ fn unless_broken(told: Result<Told>) -> Told {
 
 pub fn tell(before: Option<&str>, after: Option<&str>) -> Told {
     unless_broken(told(before, after))
+}
+
+pub fn tell_ahead(owner: &str, before: Option<&str>, after: Option<&str>) {
+    unless_broken(told_ahead(owner, before, after));
 }
 
 pub fn called_back(mails: &[String]) -> bool {

@@ -181,7 +181,7 @@ impl Work {
         if self.is_quiet {
             return store::remove(&access.calendar, name, condition);
         }
-        schedule::remove(access, name, condition)
+        schedule::remove(access, name, condition).map(drop)
     }
 
     fn shift(&self, key: &Key, etag: &str, to: &str) -> Outcome<()> {
