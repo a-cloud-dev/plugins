@@ -1,5 +1,5 @@
 import { Avatar, Button, Callout, Hotkey, IconButton, Menu, Row, Stack, Text, TitleField, useState, useT, useVisit } from '@a-cloud/ui'
-import { More, Reach } from '../parts/Details.tsx'
+import { More, Reach, Ways } from '../parts/Details.tsx'
 import { Letters } from '../parts/Letters.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
 import { PersonHistory } from '../parts/PersonHistory.tsx'
@@ -91,6 +91,7 @@ export function Person({ frame, person }: PersonData) {
           <Text>{t('damaged')}</Text>
         </Callout> : null}
       <Head frame={frame} person={person} title={title} act={act} />
+      <Ways fields={person.fields} />
       <Reach fields={person.fields} />
       <More fields={person.fields} />
       <Notes key={person.id} person={person} act={act} />

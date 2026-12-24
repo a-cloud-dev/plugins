@@ -1,5 +1,6 @@
-import { Button, Empty, Hotkey, Menu, Row, SearchField, Select, Spacer, Table, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Empty, Hotkey, Menu, Row, Select, Spacer, Table, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
 import { LabelTools } from '../parts/LabelTools.tsx'
+import { Search } from '../parts/Search.tsx'
 import { Selection, cleared } from '../parts/Selection.tsx'
 import { COLUMNS, columnsOf, lineOf, pageOf } from '../parts/table.ts'
 import { Frame, type Place } from '../shared/Frame.tsx'
@@ -10,29 +11,6 @@ import { listPath, rememberList, withQuery } from '../shared/paths.ts'
 import { canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
 
 export type PeopleData = { frame: FrameData; query: Query; found: Found }
-
-const TYPING = 120
-
-function useSearch(query: Query) {
-  const visit = useVisit()
-  const [typed, type] = useState(query.q)
-  const sent = useRef(query.q)
-  useEffect(() => {
-    if (typed === sent.current) return
-    const timer = setTimeout(() => {
-      sent.current = typed
-      void visit('get', listPath({ ...query, q: typed, page: 0 }), undefined, { background: true })
-    }, TYPING)
-    return () => clearTimeout(timer)
-  }, [typed])
-  useEffect(() => {
-    if (query.q !== sent.current) {
-      sent.current = query.q
-      type(query.q)
-    }
-  }, [query.q])
-  return { typed, type }
-}
 
 function placeOf(query: Query): { at: Place; chosen: string } {
   if (query.label !== '') return { at: 'label', chosen: query.label }
@@ -127,10 +105,8 @@ export function People({ frame, query, found }: PeopleData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
-  const { typed, type } = useSearch(query)
   const [ids, select] = useState<number[]>([])
   const [cursor, setCursor] = useState(-1)
-  const [asked, ask] = useState(0)
   const { at, chosen } = placeOf(query)
   const { prefs } = frame
   const writable = new Set(frame.books.filter(canWrite).map((book) => book.id))
@@ -157,7 +133,7 @@ export function People({ frame, query, found }: PeopleData) {
         <Selection frame={frame} query={query} rows={found.rows} total={found.total} ids={ids} act={act} onSelect={select} />
       ) : (
         <Row gap={2} align="between">
-          <SearchField key={asked} autoFocus={asked > 0} label={t('search')} placeholder={t('search')} value={typed} onChange={type} />
+          <Search query={query} />
           <Letters found={found} onGo={(page) => go({ page })} />
           <Spacer />
           {at === 'label' ? <LabelTools key={chosen} name={chosen} count={found.total} act={act} /> : null}
@@ -181,7 +157,6 @@ export function People({ frame, query, found }: PeopleData) {
           onPage={(way) => go({ page: found.page + (way === 'next' ? 1 : -1) })}
         />
       )}
-      <Hotkey keys="/" label={t('search')} onPress={() => ask(asked + 1)} />
       <Hotkey keys="j" label={t('keys.next')} onPress={step(1)} />
       <Hotkey keys="k" label={t('keys.previous')} onPress={step(-1)} />
       <Hotkey keys="a" label={t('keys.all')} onPress={() => select(found.rows.map((row) => row.id))} />

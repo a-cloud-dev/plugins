@@ -1,8 +1,8 @@
-import { Properties, Property, Section, Text, useT } from '@a-cloud/ui'
+import { Button, Properties, Property, Row, Section, Text, useT } from '@a-cloud/ui'
 import { ageOn, chatPath, labelName, lines, mailPath, mapPath, phonePath, shownDay, sitePath } from '../shared/people.ts'
 import { fill } from '../shared/format.ts'
 import type { Fields, Labeled } from '../shared/types.ts'
-import { waysAsMarks, waysTo } from '../shared/ways.ts'
+import { waysTo } from '../shared/ways.ts'
 import { Linked } from './Linked.tsx'
 
 type Texts = ReturnType<typeof useT>
@@ -30,12 +30,26 @@ function birthdayText(t: Texts, birthday: string): string {
   return age === null ? day : fill(t('birthday.age'), { day, age })
 }
 
+export function Ways({ fields }: { fields: Fields }) {
+  const t = useT()
+  const ways = waysTo(t, fields)
+  if (ways.length === 0) return null
+  return (
+    <Row gap={2} wrap>
+      {ways.map(({ label, href }, at) => (
+        <Button key={label} variant={at === 0 ? 'filled' : 'outlined'} to={href}>
+          {label}
+        </Button>
+      ))}
+    </Row>
+  )
+}
+
 export function Reach({ fields }: { fields: Fields }) {
   const t = useT()
   if (!hasReach(fields)) return null
-  const ways = waysTo(t, fields)
   return (
-    <Section title={t('section.reach')} facts={ways.length > 0 ? waysAsMarks(ways) : undefined}>
+    <Section title={t('section.reach')}>
       <Properties label={t('section.reach')}>
         <Values base="field.email" entries={fields.emails} href={({ value }) => mailPath(value)} />
         <Values base="field.phone" entries={fields.phones} href={({ value }) => phonePath(value)} />

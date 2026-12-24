@@ -1,10 +1,10 @@
 # Score card: Contacts against Google Contacts
 
-State of 2026-12-23, SDK caa4e90, a.cloud 5aec211c. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
+State of 2026-12-23, SDK b8509db, a.cloud f8849ccf. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
 The number in brackets is the help page, `https://support.google.com/contacts/answer/<number>`. Rows with *(known)* have no help page that says it; there the verdict rests on general knowledge of the product. Google Contacts itself was not operated for this comparison, so its seconds are not measurable here.
 
-**43 functions: 14 better, 24 equal, 3 worse, 2 missing.** Not finished: the worse and missing rows below stay open.
+**43 functions: 14 better, 25 equal, 2 worse, 2 missing.** Not finished: the worse and missing rows below stay open.
 
 ## Function by function
 
@@ -16,7 +16,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Choose the columns and their order *(known)* | 1 | equal | `a_contact_is_sorted_as_it_is_filed_and_columns_keep_their_order`, B: birthday and city included, order by dragging or the menu of a line |
 | Actions of a row: star, edit, delete under the pointer [7280886] | 3 | equal | B: they appear under the pointer and with the keyboard, a set star stays; on a phone they are behind one button in the row, each used there (star, edit, delete, undo) |
 | Search by name, address, number while typing, key `/` [6174430] | 3 | better | `search_finds_every_field_without_accents_and_numbers_as_typed`, B: also in notes, dates, own fields and labels, without accents, a number in any spelling. What is not found is created from the same words |
-| Open a contact, read every field | 3 | worse | B, `the page of a person offers the ways to reach them`. Photo or initials stand large beside the name, 64 pixels, smaller than there. Email, Call and Message (else Chat, else Map) stand with icon and word at the head of the details, as small buttons and not as large round ones |
+| Open a contact, read every field | 3 | equal | B, `every way to reach a person is a link and can be copied`: photo or initials large beside the name, below them Email, Call, Message, Chat and Map as buttons, as many as the contact has ways. They carry words and no icons, there they are round with an icon and a word |
 | Write a mail, call, message, open the map from the contact | 3 | equal | `the page of a person offers the ways to reach them`, B: mail, call, short message to a mobile number, messenger and map. A mail opens in the program for mail of the device |
 | Mail or call from the list | 2 | equal | `the list shows faces and leads to a mail and a call, the navigation counts`, B: one click on the address or the number, the list stays where it is. On a phone the columns are hidden, there it takes the page of the contact |
 | Copy an address or a number *(known)* | 2 | equal | `every way to reach a person is a link and can be copied`, B: a button beside every address and number, clipboard read back |
@@ -143,7 +143,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (81 tests against PostgreSQL 17) and `build` are green, 35 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (82 tests against PostgreSQL 17) and `build` are green, 35 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 
@@ -164,7 +164,7 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 
 **Nothing typed is lost (B).** A form left without saving is offered on every other page and comes back as it was, also after a reload (a new photo only without one); Cancel, Save and Discard forget it. Two forms open at once each keep their own words. A note changed in two windows keeps both versions until one is chosen. `what was typed into a form and not saved comes back to its own contact only`, `a note two people changed keeps my words, shows theirs and asks`.
 
-**Barriers, looked for by axe-core 4 (B).** 13 pages at 1440 light English and 375 dark German: nothing in this app is left; three things of the elements are in request 8. Two suggestions to merge had the same name, now each names its person. What is said aloud was listened to in the browser: errors, undone, and all messages are; a deletion, a star and the number of hits are not (request 8). The focus stays on a button that was pressed as long as its row stays.
+**Barriers, looked for by axe-core 4 (B).** 13 pages at 1440 light English and 375 dark German: nothing in this app is left, and on server f8849ccf nothing at all. Two suggestions to merge had the same name, now each names its person. What is said aloud was listened to in the browser: errors, undone, and all messages are; a deletion, a star and the number of hits are not (request 8). The focus stays on a button that was pressed as long as its row stays.
 
 **The first things that disappoint a person who comes from Google Contacts.** Walked through on server 5aec211c:
 
@@ -173,7 +173,7 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 3. No arrow led from a contact back to the list. Now one does, and the list comes back with its search and its page.
 4. No short message to a mobile number. Now there is one.
 5. The hints above merging, history and bin were squeezed on a phone, beside their button. Now they have the whole line.
-6. Email, Call and Message are small and not round (request 8).
+6. Email, Call and Message were 22 pixels high. Now they are buttons under the name.
 7. A recent mail cannot be opened from the contact (request 5).
 8. The list has pages and does not go on by itself while scrolling (request 8).
 9. Undo stands in a line at the top and not at the lower edge (question in `STATUS.md`).
@@ -183,6 +183,8 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 **Reading only (B, server 5aec211c).** A second person with the right to read opens a contact from the list, at 1440 and 375: no star, no Edit, no Delete in the head, no buttons in the rows, `e` does nothing, the address of the form shows the contact and not the form. The number in the address bar belongs to one person; to hand a contact on there is "Copy link", which works for everybody who may see it.
 
 **Labels** stand in the order people count in, "Team 2" before "Team 10", accents beside their letter (`labels_stand_in_the_order_people_count_in`).
+
+**Several actions at the same time (B, server f8849ccf).** Four stars set within one moment, then taken away: all eight arrive and are shown. The history gave some of them to "Another app or device", because the call beside had read them first; so they could not be taken back as one's own step. Now each keeps its step (`a_change_another_call_read_first_keeps_its_step`, which failed before the repair). Files are read in pieces of at most 512 KiB.
 
 **The window for a photo (B, server a2f98fe7).** Taken by click, by Enter on the picture and by Enter on the button, each time saved and on the card; Escape closes the window and leaves the form.
 
