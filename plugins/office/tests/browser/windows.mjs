@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { browser, opened, server, test } from './opened.mjs'
+import { browser, opened, savedFrom, server, test } from './opened.mjs'
 import { part } from './zip.mjs'
 
 const CONFIRM = {
@@ -176,6 +176,31 @@ test('a text is written in the shape itself', async () => {
   while (!(await uploads()).length) await at.page.waitForTimeout(20)
   const drawing = part((await uploads()).at(-1), 'xl/drawings/drawing1.xml')
   assert.deepEqual([...drawing.matchAll(/<a:t>([^<]*)/g)].map(([, line]) => line), ['Miete', 'ab März'])
+  await at.page.close()
+})
+
+test('what is typed ahead of the sheet lands in its cells and replaces what stood there', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  const { keyboard } = at.page
+  const fill = async (cell, texts) => {
+    const box = at.frame.locator('.formula-bar input').first()
+    await box.focus()
+    await keyboard.insertText(cell)
+    await keyboard.press('Enter')
+    for (const text of texts) {
+      await keyboard.type(text)
+      await keyboard.press('Enter')
+    }
+  }
+  const columns = ['A', 'B', 'C', 'D', 'E', 'F']
+  for (const column of columns) await fill(`${column}1`, ['alt', 'älter', 'uralt', '7'])
+  for (const column of columns) await fill(`${column}1`, [`${column}a`, `${column}b`, `${column}c`, '8'])
+  const file = await savedFrom(at)
+  const sheet = part(file, 'xl/worksheets/sheet1.xml')
+  const strings = [...part(file, 'xl/sharedStrings.xml').matchAll(/<si>.*?<\/si>/gs)].map(([text]) => text.replace(/<[^>]+>/g, ''))
+  const cells = Object.fromEntries([...sheet.matchAll(/<c r="([A-Z]+\d+)"([^>]*)>.*?<v>([^<]*)<\/v>/gs)].map(([, name, kind, value]) => [name, kind.includes('t="s"') ? strings[Number(value)] : value]))
+  const wanted = Object.fromEntries(columns.flatMap((column) => [[`${column}1`, `${column}a`], [`${column}2`, `${column}b`], [`${column}3`, `${column}c`], [`${column}4`, '8']]))
+  assert.deepEqual(cells, wanted)
   await at.page.close()
 })
 

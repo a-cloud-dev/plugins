@@ -7,6 +7,7 @@ use acloud::{ErrorKind, blobs, blobs::Blob};
 
 use crate::{Kind, model, names, templates};
 
+const NAMES_TRIED: usize = 50;
 const EXPORTS: &[&str] = &[
     "pdf", "docx", "odt", "rtf", "html", "md", "txt", "xlsx", "csv", "tsv", "pptx",
 ];
@@ -104,11 +105,21 @@ fn target(folder: Option<String>) -> Result<String> {
 }
 
 fn create_in(folder: &str, wanted: &str, extension: &str, content: &Blob) -> Result<Entry> {
-    let taken: HashSet<String> = files::all(Some(folder))?
+    let mut taken: HashSet<String> = files::all(Some(folder))?
         .into_iter()
         .map(|entry| entry.name.to_lowercase())
         .collect();
-    let entry = files::create(folder, &names::free(&taken, wanted, extension), content)?;
+    let mut tries = 1;
+    let entry = loop {
+        let name = names::free(&taken, wanted, extension);
+        match files::create(folder, &name, content) {
+            Err(error) if error.kind() == ErrorKind::Conflict && tries < NAMES_TRIED => {
+                taken.insert(name.to_lowercase());
+                tries += 1;
+            }
+            done => break done?,
+        }
+    };
     model::keep_place(folder)?;
     Ok(entry)
 }

@@ -72,7 +72,7 @@ export function Typed({ editing, now, place, field, shown, label, dark, readOnly
         onFocus={onFocus}
         onKeyDown={onKey}
         onChange={({ currentTarget: { value, selectionStart, selectionEnd } }) => {
-          if (!editing.now) editing.begin(null, place === 'cell' ? 'enter' : 'edit', place)
+          if (!editing.now) place === 'cell' ? editing.begin('', 'enter') : editing.begin(null, 'edit', place)
           editing.change(value, selectionStart, selectionEnd)
         }}
         onSelect={({ currentTarget: { selectionStart, selectionEnd } }) => own && editing.caret(selectionStart, selectionEnd)}

@@ -11,7 +11,9 @@ export function Combo({ words, value, options, width, onChoose, free, disabled }
   const say = useWords()
   const list = useId()
   const anchor = useRef<HTMLInputElement>(null)
-  const [text, setText] = useFollowed(value, value)
+  const [writing, setWriting] = useState(false)
+  const [text, setHeld] = useFollowed(value, value, writing)
+  const setText = (next: string) => (setWriting(false), setHeld(next))
   const [open, setOpen] = useState(false)
   const [at, setAt] = useState(-1)
   const choose = (chosen: string) => {
@@ -42,7 +44,8 @@ export function Combo({ words, value, options, width, onChoose, free, disabled }
     }
   }
   const typed = (next: string) => {
-    setText(next)
+    setWriting(true)
+    setHeld(next)
     setAt(options.findIndex((option) => next !== '' && option.label.toLowerCase().startsWith(next.toLowerCase())))
   }
   return (
@@ -58,15 +61,15 @@ export function Combo({ words, value, options, width, onChoose, free, disabled }
         value={text}
         disabled={disabled}
         spellCheck={false}
-        onFocus={(event) => event.currentTarget.select()}
+        onFocus={(event) => (setWriting(true), event.currentTarget.select())}
         onChange={(event) => typed(event.currentTarget.value)}
-        onBlur={() => !open && setText(value)}
+        onBlur={() => (open ? setWriting(false) : setText(value))}
         onKeyDown={onKeyDown}
       />
       <button type="button" tabIndex={-1} aria-hidden disabled={disabled} onClick={() => setOpen(!open)}>
         <ChevronDown size={12} />
       </button>
-      {open ? <Options id={list} anchor={anchor} options={options} at={at} value={value} label={say(words)} onChoose={choose} onClose={() => setOpen(false)} /> : null}
+      {open ? <Options id={list} anchor={anchor} options={options} at={at} value={value} label={say(words)} onChoose={choose} onClose={() => (setOpen(false), document.activeElement !== anchor.current && setText(value))} /> : null}
     </span>
   )
 }

@@ -31,3 +31,10 @@ export async function opened(file, drawn, name = '') {
   const gone = () => frame.locator('.dialog').waitFor({ state: 'detached' })
   return { page, frame, tab, press, gone, refused }
 }
+
+export async function savedFrom(at) {
+  await at.page.keyboard.press('Control+s')
+  const uploads = () => at.frame.locator('body').evaluate(() => window.uploads)
+  while (!(await uploads()).length) await at.page.waitForTimeout(20)
+  return (await uploads()).at(-1)
+}

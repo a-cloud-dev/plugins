@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict'
-import { opened, test } from './opened.mjs'
+import { opened, savedFrom, test } from './opened.mjs'
 import { part } from './zip.mjs'
-
-async function savedFrom(at) {
-  await at.page.keyboard.press('Control+s')
-  const uploads = () => at.frame.locator('body').evaluate(() => window.uploads)
-  while (!(await uploads()).length) await at.page.waitForTimeout(20)
-  return (await uploads()).at(-1)
-}
 
 test('a German document says that the browser checks it and takes what was mended', async () => {
   const at = await opened('blank-de.docx', '.sheet')

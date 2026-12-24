@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useFollowed } from '../core/followed.ts'
 import { useWords, type Words } from '../core/words.ts'
 import { useHost } from './Control.tsx'
@@ -8,13 +9,16 @@ type Props = { words: Words; value: number; unit: Unit; step: number; least: num
 export function Amount({ words, value, unit, step, least, id = 'ui.amount', onChoose }: Props) {
   const say = useWords()
   const host = useHost()
-  const [text, setText] = useFollowed(toShown(value, unit), toShown(value, unit))
+  const [writing, setWriting] = useState(false)
+  const [text, setText] = useFollowed(toShown(value, unit), toShown(value, unit), writing)
   const choose = (typed: string) => {
+    setWriting(false)
     const next = fromShown(typed, unit)
     if (next === null) return setText(toShown(value, unit))
     if (Math.abs(next - value) > 0.01) onChoose(Math.max(least, next))
   }
   const stepped = (by: number) => {
+    setWriting(false)
     const next = fromShown(String(Math.round(((fromShown(text, 'plain') ?? 0) + by * step) * 100) / 100), unit) ?? 0
     setText(toShown(Math.max(least, next), unit))
     onChoose(Math.max(least, next))
@@ -28,7 +32,7 @@ export function Amount({ words, value, unit, step, least, id = 'ui.amount', onCh
         aria-valuenow={value}
         disabled={host.off(id)}
         value={text}
-        onChange={(event) => setText(event.currentTarget.value)}
+        onChange={(event) => (setWriting(true), setText(event.currentTarget.value))}
         onBlur={(event) => choose(event.currentTarget.value)}
         onKeyDown={(event) => {
           event.stopPropagation()
