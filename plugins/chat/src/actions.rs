@@ -48,8 +48,8 @@ pub mod said {
         event: Option<String>,
     }
 
-    fn newest(room: &str) -> Result<String> {
-        let found = chat::summaries(&[room.to_owned()])?;
+    fn newest(caller: &crate::context::Caller, room: &str) -> Result<String> {
+        let found = chat::summaries(caller, &[room.to_owned()])?;
         let room = found.into_iter().next().ok_or_else(Error::not_found)?;
         Ok(room.latest.ok_or_else(Error::not_found)?.id)
     }
@@ -100,15 +100,15 @@ pub mod said {
 
     #[post("/c/{room}/edit")]
     fn edit(room: String, changed: Json<Changed>) -> Result<Answer> {
-        caller()?;
-        writing::edit(&room, &changed.event, &changed.text, &changed.key)?;
+        let caller = caller()?;
+        writing::edit(&caller, &room, &changed.event, &changed.text, &changed.key)?;
         Ok(done())
     }
 
     #[post("/c/{room}/remove")]
     fn remove(room: String, pointed: Json<Pointed>) -> Result<Answer> {
-        caller()?;
-        writing::remove(&room, &pointed.event, &pointed.key)?;
+        let caller = caller()?;
+        writing::remove(&caller, &room, &pointed.event, &pointed.key)?;
         Ok(done())
     }
 
@@ -135,7 +135,7 @@ pub mod said {
     #[post("/c/{room}/draft")]
     fn draft(room: String, written: Json<Written>) -> Result<Answer> {
         let caller = caller()?;
-        chat::summaries(std::slice::from_ref(&room))?
+        chat::summaries(&caller, std::slice::from_ref(&room))?
             .first()
             .ok_or_else(Error::not_found)?;
         writing::keep_draft(&caller.id, &room, written.thread.as_deref(), &written.text)?;
@@ -144,8 +144,8 @@ pub mod said {
 
     #[post("/c/{room}/typing")]
     fn typing(room: String, typing: Json<Typing>) -> Result<Answer> {
-        caller()?;
-        chat::set_typing(&room, typing.on)?;
+        let caller = caller()?;
+        chat::set_typing(&caller, &room, typing.on)?;
         live::typing_changed(&room)?;
         Ok(done())
     }
@@ -156,7 +156,7 @@ pub mod said {
         let reached = reached.0;
         let event = match reached.event {
             Some(event) => event,
-            None => newest(&room)?,
+            None => newest(&caller, &room)?,
         };
         let mark = Mark { room, event };
         writing::read_up_to(&caller, vec![mark])?;
@@ -179,7 +179,7 @@ pub mod said {
     #[post("/seen/all")]
     fn seen_everything() -> Result<Answer> {
         let caller = caller()?;
-        writing::read_up_to(&caller, crate::frame::unread_marks()?)?;
+        writing::read_up_to(&caller, crate::frame::unread_marks(&caller)?)?;
         Ok(done())
     }
 
@@ -188,7 +188,7 @@ pub mod said {
         let caller = caller()?;
         let event = match place.0.event {
             Some(event) => event,
-            None => newest(&room)?,
+            None => newest(&caller, &room)?,
         };
         shelf::unread_from(&caller, &room, &event)?;
         Ok(done())

@@ -104,8 +104,9 @@ pub mod kept {
 
     #[post("/c/{room}/join")]
     fn join(room: String) -> Result<Answer> {
-        chat::join(&room)?;
-        live::inbox_changed(&caller()?.id)?;
+        let caller = caller()?;
+        chat::join(&caller, &room)?;
+        live::inbox_changed(&caller.id)?;
         live::room_changed(&room)?;
         Ok(done())
     }
@@ -113,7 +114,7 @@ pub mod kept {
     #[post("/c/{room}/leave")]
     fn leave(room: String) -> Result<Answer> {
         let caller = caller()?;
-        chat::leave(&room)?;
+        chat::leave(&caller, &room)?;
         alarm::heard(&caller.id, std::slice::from_ref(&room))?;
         live::inbox_changed(&caller.id)?;
         live::room_changed(&room)?;
@@ -128,29 +129,29 @@ pub mod kept {
 
     #[post("/c/{room}/wishes")]
     fn answer_wish(room: String, asked: Json<Person>) -> Result<Answer> {
-        caller()?;
-        channels::answer_wish(&room, &asked.person, asked.welcome)?;
+        let caller = caller()?;
+        channels::answer_wish(&caller, &room, &asked.person, asked.welcome)?;
         Ok(done())
     }
 
     #[post("/c/{room}/invite")]
     fn invite(room: String, wanted: Json<Invited>) -> Result<Answer> {
-        caller()?;
-        members::invite(&room, &wanted.people)?;
+        let caller = caller()?;
+        members::invite(&caller, &room, &wanted.people)?;
         Ok(done())
     }
 
     #[post("/c/{room}/expel")]
     fn expel(room: String, wanted: Json<Person>) -> Result<Answer> {
-        caller()?;
-        members::remove(&room, &wanted.person)?;
+        let caller = caller()?;
+        members::remove(&caller, &room, &wanted.person)?;
         Ok(done())
     }
 
     #[post("/c/{room}/role")]
     fn role(room: String, wanted: Json<Person>) -> Result<Answer> {
-        caller()?;
-        members::set_role(&room, &wanted.person, &wanted.role)?;
+        let caller = caller()?;
+        members::set_role(&caller, &room, &wanted.person, &wanted.role)?;
         Ok(done())
     }
 
@@ -162,8 +163,8 @@ pub mod kept {
 
     #[post("/c/{room}/settings")]
     fn settings(room: String, wanted: Json<WantedSettings>) -> Result<Answer> {
-        caller()?;
-        members::change(&room, wanted.0)?;
+        let caller = caller()?;
+        members::change(&caller, &room, wanted.0)?;
         Ok(done())
     }
 
@@ -175,15 +176,15 @@ pub mod kept {
 
     #[post("/c/{room}/bookmarks")]
     fn bookmark(room: String, linked: Json<Linked>) -> Result<Answer> {
-        caller()?;
-        members::add_bookmark(&room, &linked.title, &linked.address)?;
+        let caller = caller()?;
+        members::add_bookmark(&caller, &room, &linked.title, &linked.address)?;
         Ok(done())
     }
 
     #[delete("/c/{room}/bookmarks/{id}")]
     fn drop_bookmark(room: String, id: Id) -> Result<Answer> {
-        caller()?;
-        members::drop_bookmark(&room, id)?;
+        let caller = caller()?;
+        members::drop_bookmark(&caller, &room, id)?;
         Ok(done())
     }
 

@@ -18,40 +18,40 @@ pub struct WantedSettings {
     pub posts: Option<bool>,
 }
 
-fn writable(room: &str) -> Result<chat::Details> {
-    let details = chat::open(room)?;
+fn writable(caller: &Caller, room: &str) -> Result<chat::Details> {
+    let details = chat::open(caller, room)?;
     if !details.can_send {
         return Err(Error::denied());
     }
     Ok(details)
 }
 
-pub fn invite(room: &str, people: &[String]) -> Result<()> {
+pub fn invite(caller: &Caller, room: &str, people: &[String]) -> Result<()> {
     if people.is_empty() {
         return Err(Error::invalid("problem.nobody"));
     }
     for person in people {
-        chat::change_membership(room, person, MembershipChange::Invite)?;
+        chat::change_membership(caller, room, person, MembershipChange::Invite)?;
         live::inbox_changed(person)?;
     }
     live::room_changed(room)
 }
 
-pub fn remove(room: &str, person: &str) -> Result<()> {
-    chat::change_membership(room, person, MembershipChange::Remove)?;
+pub fn remove(caller: &Caller, room: &str, person: &str) -> Result<()> {
+    chat::change_membership(caller, room, person, MembershipChange::Remove)?;
     crate::alarm::heard(person, &[room.to_owned()])?;
     live::inbox_changed(person)?;
     live::room_changed(room)
 }
 
-pub fn set_role(room: &str, person: &str, role: &str) -> Result<()> {
+pub fn set_role(caller: &Caller, room: &str, person: &str, role: &str) -> Result<()> {
     let role = match role {
         "admin" => Role::Admin,
         "moderator" => Role::Moderator,
         "member" => Role::Member,
         _ => return Err(Error::invalid("problem.state")),
     };
-    chat::set_role(room, person, role)?;
+    chat::set_role(caller, room, person, role)?;
     live::room_changed(room)
 }
 
@@ -62,13 +62,13 @@ pub fn set_notify(caller: &Caller, room: &str, notify: &str) -> Result<()> {
         "nothing" => Notify::Nothing,
         _ => return Err(Error::invalid("problem.state")),
     };
-    chat::set_notify(room, wanted)?;
+    chat::set_notify(caller, room, wanted)?;
     crate::shelf::mute(caller, room, wanted == Notify::Nothing)?;
     live::inbox_changed(&caller.id)
 }
 
-pub fn change(room: &str, wanted: WantedSettings) -> Result<()> {
-    if !chat::open(room)?.can_manage {
+pub fn change(caller: &Caller, room: &str, wanted: WantedSettings) -> Result<()> {
+    if !chat::open(caller, room)?.can_manage {
         return Err(Error::denied());
     }
     let name = wanted.name.as_deref().map(channel_name);
@@ -78,6 +78,7 @@ pub fn change(room: &str, wanted: WantedSettings) -> Result<()> {
     let topic = wanted.topic.map(|topic| topic.trim().to_owned());
     if name.is_some() || topic.is_some() {
         chat::set_room(
+            caller,
             room,
             &Settings {
                 name: name.clone(),
@@ -85,7 +86,7 @@ pub fn change(room: &str, wanted: WantedSettings) -> Result<()> {
             },
         )?;
     }
-    channels::describe(room, |channel| {
+    channels::describe(caller, room, |channel| {
         if let Some(name) = name {
             channel.name = name;
         }
@@ -99,7 +100,7 @@ pub fn change(room: &str, wanted: WantedSettings) -> Result<()> {
 }
 
 pub fn pin(caller: &Caller, room: &str, event: &str, on: bool) -> Result<()> {
-    writable(room)?;
+    writable(caller, room)?;
     if !on {
         acloud::db::statement(r#"DELETE FROM "pin" WHERE "room" = $1 AND "event" = $2"#)
             .bind(room.to_owned())
@@ -107,7 +108,7 @@ pub fn pin(caller: &Caller, room: &str, event: &str, on: bool) -> Result<()> {
             .execute()?;
         return live::room_changed(room);
     }
-    let found = chat::events(&[event.to_owned()])?;
+    let found = chat::events(caller, &[event.to_owned()])?;
     if !found
         .iter()
         .any(|entry| entry.room == room && !entry.redacted)
@@ -129,8 +130,8 @@ pub fn pin(caller: &Caller, room: &str, event: &str, on: bool) -> Result<()> {
     live::room_changed(room)
 }
 
-pub fn add_bookmark(room: &str, title: &str, address: &str) -> Result<()> {
-    writable(room)?;
+pub fn add_bookmark(caller: &Caller, room: &str, title: &str, address: &str) -> Result<()> {
+    writable(caller, room)?;
     let address = address.trim();
     let is_web = address.starts_with("https://") || address.starts_with("http://");
     if !is_web || address.len() > 2000 || address.contains(char::is_whitespace) {
@@ -151,8 +152,8 @@ pub fn add_bookmark(room: &str, title: &str, address: &str) -> Result<()> {
     live::room_changed(room)
 }
 
-pub fn drop_bookmark(room: &str, id: Id) -> Result<()> {
-    writable(room)?;
+pub fn drop_bookmark(caller: &Caller, room: &str, id: Id) -> Result<()> {
+    writable(caller, room)?;
     if Bookmark::get(id)?.room != room {
         return Err(Error::not_found());
     }

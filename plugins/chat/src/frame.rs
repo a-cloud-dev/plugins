@@ -124,11 +124,11 @@ pub fn statuses(people: &[String]) -> Result<HashMap<String, Status>> {
     Ok(known)
 }
 
-fn every_room() -> Result<(Vec<Room>, bool)> {
+fn every_room(caller: &Caller) -> Result<(Vec<Room>, bool)> {
     let mut rooms = Vec::new();
     let mut next = None;
     for _ in 0..MOST_PAGES {
-        let page = chat::rooms(next.as_deref(), PER_PAGE)?;
+        let page = chat::rooms(caller, next.as_deref(), PER_PAGE)?;
         rooms.extend(page.items);
         next = page.next;
         if next.is_none() {
@@ -232,9 +232,9 @@ fn line(room: Room, own: &Own) -> RoomLine {
     }
 }
 
-pub fn rooms(me: &str, teams: &[TeamLine]) -> Result<(Vec<RoomLine>, bool)> {
-    let (found, more) = every_room()?;
-    let mut own = own(me)?;
+pub fn rooms(caller: &Caller, teams: &[TeamLine]) -> Result<(Vec<RoomLine>, bool)> {
+    let (found, more) = every_room(caller)?;
+    let mut own = own(&caller.id)?;
     own.teams = teams.iter().map(|team| team.id).collect();
     own.meetings = Meeting::query()
         .filter(Meeting::ROOM.is_in(found.iter().map(|room| room.id.clone())))
@@ -261,7 +261,7 @@ pub fn rooms(me: &str, teams: &[TeamLine]) -> Result<(Vec<RoomLine>, bool)> {
 pub fn frame(caller: &Caller) -> Result<Frame> {
     let me = caller.id.as_str();
     let teams = teams::lines(me)?;
-    let (rooms, more_rooms) = rooms(me, &teams)?;
+    let (rooms, more_rooms) = rooms(caller, &teams)?;
     let ringing = calls::ringing(me, &rooms)?;
     let shelves = Shelf::query()
         .filter(Shelf::PERSON.eq(me))
@@ -312,8 +312,9 @@ pub fn saved_events(me: &str, room: Option<&str>) -> Result<HashSet<String>> {
 }
 
 pub fn waiting() -> Result<u32> {
-    let (rooms, _) = every_room()?;
-    let me = me()?.id;
+    let caller = &crate::context::caller()?;
+    let (rooms, _) = every_room(caller)?;
+    let me = caller.id.clone();
     let own: Vec<Id> = Teammate::query()
         .filter(Teammate::PERSON.eq(me.as_str()))
         .all()?
@@ -345,8 +346,8 @@ pub fn waiting() -> Result<u32> {
         .sum())
 }
 
-pub fn unread_marks() -> Result<Vec<Mark>> {
-    let (rooms, _) = every_room()?;
+pub fn unread_marks(caller: &Caller) -> Result<Vec<Mark>> {
+    let (rooms, _) = every_room(caller)?;
     let unread = rooms
         .into_iter()
         .filter(|room| room.unread > 0 && !room.invited);

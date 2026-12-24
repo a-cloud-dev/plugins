@@ -68,7 +68,7 @@ pub fn save(caller: &Caller, room: &str, event: &str, on: bool) -> Result<()> {
 }
 
 fn fresh(caller: &Caller, room: &str, event: &str) -> Result<Saved> {
-    let entry = chat::events(&[event.to_owned()])?
+    let entry = chat::events(caller, &[event.to_owned()])?
         .into_iter()
         .find(|entry| entry.room == room && !entry.redacted)
         .ok_or_else(Error::not_found)?;
@@ -203,7 +203,7 @@ pub fn lines(
     let entries = if ids.is_empty() {
         Vec::new()
     } else {
-        chat::events(&ids)?
+        chat::events(caller, &ids)?
     };
     let now = Timestamp::now();
     let mut lines: Vec<SavedLine> = found
@@ -233,7 +233,7 @@ pub fn lines(
 }
 
 fn place(caller: &Caller, room: &str, change: impl FnOnce(&mut Placement)) -> Result<()> {
-    chat::summaries(&[room.to_owned()])?
+    chat::summaries(caller, &[room.to_owned()])?
         .first()
         .ok_or_else(Error::not_found)?;
     acloud::db::statement(
@@ -265,7 +265,7 @@ pub fn hide(caller: &Caller, room: &str, on: bool) -> Result<()> {
     if !on {
         return place(caller, room, |place| place.hidden_at = None);
     }
-    let found = chat::summaries(&[room.to_owned()])?;
+    let found = chat::summaries(caller, &[room.to_owned()])?;
     let latest = found
         .into_iter()
         .next()

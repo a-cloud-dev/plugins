@@ -39,7 +39,7 @@ pub fn answered(
     text: &str,
     members: &[Member],
 ) -> Result<()> {
-    let first = chat::events(&[root.to_owned()])?;
+    let first = chat::events(caller, &[root.to_owned()])?;
     let entry = first
         .into_iter()
         .find(|entry| entry.room == room)
@@ -60,7 +60,7 @@ pub fn answered(
 }
 
 pub fn set_following(caller: &Caller, room: &str, root: &str, on: bool) -> Result<()> {
-    let found = chat::events(&[root.to_owned()])?;
+    let found = chat::events(caller, &[root.to_owned()])?;
     if !found.iter().any(|entry| entry.room == room) {
         return Err(Error::not_found());
     }

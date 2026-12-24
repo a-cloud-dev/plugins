@@ -58,7 +58,7 @@ pub fn channel_name(typed: &str) -> String {
     words.join("-").chars().take(80).collect()
 }
 
-pub fn describe(room: &str, change: impl FnOnce(&mut Channel)) -> Result<()> {
+pub fn describe(caller: &Caller, room: &str, change: impl FnOnce(&mut Channel)) -> Result<()> {
     let found = Channel::query().filter(Channel::ROOM.eq(room)).first()?;
     if let Some(mut channel) = found {
         change(&mut channel);
@@ -66,7 +66,7 @@ pub fn describe(room: &str, change: impl FnOnce(&mut Channel)) -> Result<()> {
         channel.update()?;
         return Ok(());
     }
-    let details = chat::open(room)?;
+    let details = chat::open(caller, room)?;
     let mut channel = Channel::insert(NewChannel {
         room: room.to_owned(),
         name: details.room.name,
@@ -99,16 +99,20 @@ pub fn create(caller: &Caller, wanted: WantedRoom) -> Result<String> {
     people.sort();
     people.dedup();
     let told = people.clone();
-    let room = chat::create(&NewRoom {
-        name: name.clone(),
-        people,
-        direct: false,
-        past: true,
-        key: wanted.key,
-    })?;
+    let room = chat::create(
+        caller,
+        &NewRoom {
+            name: name.clone(),
+            people,
+            direct: false,
+            past: true,
+            key: wanted.key,
+        },
+    )?;
     let topic = wanted.topic.trim().to_owned();
     if !topic.is_empty() {
         chat::set_room(
+            caller,
             &room,
             &Settings {
                 topic: Some(topic.clone()),
@@ -160,13 +164,16 @@ pub fn talk_to(caller: &Caller, mut people: Vec<String>, key: String) -> Result<
         return Err(Error::invalid("problem.nobody"));
     }
     let direct = people.len() == 1;
-    let room = chat::create(&NewRoom {
-        name: String::new(),
-        people,
-        direct,
-        past: false,
-        key,
-    })?;
+    let room = chat::create(
+        caller,
+        &NewRoom {
+            name: String::new(),
+            people,
+            direct,
+            past: false,
+            key,
+        },
+    )?;
     if !direct {
         let group = Register {
             gathering: true,
@@ -236,8 +243,8 @@ pub fn wish(caller: &Caller, room: &str) -> Result<()> {
     live::room_changed(room)
 }
 
-pub fn answer_wish(room: &str, person: &str, welcome: bool) -> Result<()> {
-    let details = chat::open(room)?;
+pub fn answer_wish(caller: &Caller, room: &str, person: &str, welcome: bool) -> Result<()> {
+    let details = chat::open(caller, room)?;
     if !details.can_invite {
         return Err(Error::denied());
     }
@@ -247,7 +254,7 @@ pub fn answer_wish(room: &str, person: &str, welcome: bool) -> Result<()> {
         .first()?
         .ok_or_else(Error::not_found)?;
     if welcome {
-        chat::change_membership(room, person, MembershipChange::Invite)?;
+        chat::change_membership(caller, room, person, MembershipChange::Invite)?;
     }
     Wish::delete(wish.id)?;
     live::inbox_changed(person)?;

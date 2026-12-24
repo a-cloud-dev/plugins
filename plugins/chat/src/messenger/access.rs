@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use super::tables::{Conversation, Membership};
+use crate::context::Caller;
 
 pub const MANAGES: i32 = 50;
 pub const OWNS: i32 = 100;
@@ -25,25 +26,28 @@ pub fn talk(room: &str) -> Result<Conversation> {
         .ok_or_else(Error::not_found)
 }
 
-pub fn known(room: &str) -> Result<Access> {
-    let me = me()?.id;
-    let own = membership(room, &me)?
+pub fn known(caller: &Caller, room: &str) -> Result<Access> {
+    let own = membership(room, &caller.id)?
         .filter(|own| matches!(own.state.as_str(), "join" | "invite"))
         .ok_or_else(Error::not_found)?;
     let talk = talk(room)?;
-    Ok(Access { me, talk, own })
+    Ok(Access {
+        me: caller.id.clone(),
+        talk,
+        own,
+    })
 }
 
-pub fn joined(room: &str) -> Result<Access> {
-    let access = known(room)?;
+pub fn joined(caller: &Caller, room: &str) -> Result<Access> {
+    let access = known(caller, room)?;
     if access.own.state != "join" {
         return Err(Error::not_found());
     }
     Ok(access)
 }
 
-pub fn writing(room: &str) -> Result<Access> {
-    let access = joined(room)?;
+pub fn writing(caller: &Caller, room: &str) -> Result<Access> {
+    let access = joined(caller, room)?;
     if access.talk.encrypted {
         return Err(Error::conflict("problem.state"));
     }

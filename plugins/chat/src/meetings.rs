@@ -61,13 +61,16 @@ fn code() -> String {
 }
 
 fn opened(caller: &Caller, title: &str, people: Vec<String>, key: String) -> Result<Meeting> {
-    let room = chat::create(&NewRoom {
-        name: title.to_owned(),
-        people,
-        direct: false,
-        past: false,
-        key,
-    })?;
+    let room = chat::create(
+        caller,
+        &NewRoom {
+            name: title.to_owned(),
+            people,
+            direct: false,
+            past: false,
+            key,
+        },
+    )?;
     if let Some(known) = Meeting::query()
         .filter(Meeting::ROOM.eq(room.as_str()))
         .first()?

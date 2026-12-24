@@ -11,7 +11,7 @@ use crate::tables::{Bookmark, Draft, Follow, Pin, Placement};
 const PER_VIEW: u32 = 50;
 const PER_THREAD: u32 = 100;
 const MOST_PAGES: u8 = 5;
-const PER_POST: u32 = 5;
+const MOST_NAMED: usize = 5;
 const MOST_ANSWERED: usize = 12;
 
 #[data]
@@ -161,7 +161,7 @@ fn position(place: &Place) -> Position {
     }
 }
 
-pub fn quotes(entries: &[Entry]) -> Result<HashMap<String, Quote>> {
+pub fn quotes(caller: &Caller, entries: &[Entry]) -> Result<HashMap<String, Quote>> {
     let mut wanted: Vec<String> = entries
         .iter()
         .filter(|entry| entry.reply_to != entry.thread)
@@ -173,7 +173,7 @@ pub fn quotes(entries: &[Entry]) -> Result<HashMap<String, Quote>> {
     if wanted.is_empty() {
         return Ok(HashMap::new());
     }
-    let found = chat::events(&wanted)?;
+    let found = chat::events(caller, &wanted)?;
     Ok(found
         .iter()
         .map(|entry| (entry.id.clone(), quote_of(entry)))
@@ -181,22 +181,22 @@ pub fn quotes(entries: &[Entry]) -> Result<HashMap<String, Quote>> {
 }
 
 fn thread(
-    me: &str,
+    caller: &Caller,
     room: &str,
     root: &str,
     around: &mut Around,
     drafts: &HashMap<String, String>,
 ) -> Result<ThreadView> {
-    let line = chat::read(room, Some(root), &Position::Newest, PER_THREAD)?;
+    let line = chat::read(caller, room, Some(root), &Position::Newest, PER_THREAD)?;
     let mut entries = line.events;
     if !entries.iter().any(|entry| entry.id == root) {
-        let first = chat::events(&[root.to_owned()])?;
+        let first = chat::events(caller, &[root.to_owned()])?;
         let first = first.into_iter().find(|entry| entry.room == room);
         entries.insert(0, first.ok_or_else(Error::not_found)?);
     }
-    around.quoted.extend(quotes(&entries)?);
+    around.quoted.extend(quotes(caller, &entries)?);
     let following = Follow::query()
-        .filter(Follow::PERSON.eq(me))
+        .filter(Follow::PERSON.eq(&caller.id))
         .filter(Follow::EVENT.eq(root))
         .first()?
         .is_some_and(|follow| follow.following);
@@ -212,13 +212,13 @@ fn thread(
     })
 }
 
-fn pinned(room: &str, around: &Around) -> Result<Vec<MessageView>> {
+fn pinned(caller: &Caller, room: &str, around: &Around) -> Result<Vec<MessageView>> {
     let mut ids: Vec<String> = around.pinned.iter().cloned().collect();
     ids.truncate(100);
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let mut found: Vec<Entry> = chat::events(&ids)?;
+    let mut found: Vec<Entry> = chat::events(caller, &ids)?;
     found.retain(|entry| entry.room == room && !entry.redacted);
     found.sort_by_key(|entry| std::cmp::Reverse(entry.cursor));
     Ok(found
@@ -305,13 +305,13 @@ pub fn around(caller: &Caller, details: &Details) -> Result<Around> {
     .knowing(&details.members))
 }
 
-fn read(room: &str, place: &Place) -> Result<Timeline> {
-    let mut line = chat::read(room, None, &position(place), PER_VIEW)?;
+fn read(caller: &Caller, room: &str, place: &Place) -> Result<Timeline> {
+    let mut line = chat::read(caller, room, None, &position(place), PER_VIEW)?;
     for _ in 1..place.pages.unwrap_or(1).min(MOST_PAGES) {
         let Some(earlier) = line.previous.take() else {
             break;
         };
-        let mut more = chat::read(room, None, &Position::Before(earlier), PER_VIEW)?;
+        let mut more = chat::read(caller, room, None, &Position::Before(earlier), PER_VIEW)?;
         more.events.append(&mut line.events);
         line.events = more.events;
         line.previous = more.previous;
@@ -320,22 +320,22 @@ fn read(room: &str, place: &Place) -> Result<Timeline> {
 }
 
 pub fn open(caller: &Caller, room: &str, place: &Place) -> Result<Opened> {
-    let details = chat::open(room)?;
+    let details = chat::open(caller, room)?;
     remember_name(&details)?;
     let mut around = around(caller, &details)?;
     let mut drafts = drafts(&caller.id, room)?;
-    let line = read(room, place)?;
-    around.quoted = quotes(&line.events)?;
+    let line = read(caller, room, place)?;
+    around.quoted = quotes(caller, &line.events)?;
     let messages = line
         .events
         .into_iter()
         .map(|entry| shown(entry, &around))
         .collect();
     let thread = match &place.thread {
-        Some(root) => Some(thread(&caller.id, room, root, &mut around, &drafts)?),
+        Some(root) => Some(thread(caller, room, root, &mut around, &drafts)?),
         None => None,
     };
-    let pins = pinned(room, &around)?;
+    let pins = pinned(caller, room, &around)?;
     let seen = details
         .receipts
         .iter()
@@ -365,24 +365,23 @@ pub fn open(caller: &Caller, room: &str, place: &Place) -> Result<Opened> {
     })
 }
 
-pub fn answers(room: &str, roots: &[MessageView]) -> Result<Vec<AnswersView>> {
+pub fn answers(caller: &Caller, room: &str, roots: &[MessageView]) -> Result<Vec<AnswersView>> {
     let answered = roots.iter().rev().filter(|message| message.replies > 0);
-    answered
+    let mut views: Vec<AnswersView> = answered
         .take(MOST_ANSWERED)
-        .map(|message| {
-            let line = chat::read(room, Some(&message.id), &Position::Newest, PER_POST)?;
-            let mut names: Vec<String> = Vec::new();
-            for entry in line.events.into_iter().rev() {
-                if entry.id != message.id && !names.contains(&entry.sender_name) {
-                    names.push(entry.sender_name);
-                }
-            }
-            Ok(AnswersView {
-                root: message.id.clone(),
-                names,
-            })
+        .map(|message| AnswersView {
+            root: message.id.clone(),
+            names: Vec::new(),
         })
-        .collect()
+        .collect();
+    let ids = views.iter().map(|view| view.root.clone()).collect();
+    for (root, name) in chat::answered_by(caller, room, ids)? {
+        let view = views.iter_mut().find(|view| view.root == root);
+        if let Some(view) = view.filter(|view| view.names.len() < MOST_NAMED) {
+            view.names.push(name);
+        }
+    }
+    Ok(views)
 }
 
 fn remember_name(details: &Details) -> Result<()> {

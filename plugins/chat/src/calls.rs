@@ -114,7 +114,7 @@ fn sit(call: Id, person: &str, name: &str, joined: bool) -> Result<()> {
 }
 
 fn begin(caller: &Caller, room: &str, video: bool) -> Result<Call> {
-    let details = chat::open(room)?;
+    let details = chat::open(caller, room)?;
     if !details.can_send {
         return Err(Error::denied());
     }
@@ -187,7 +187,7 @@ fn answered(me: &str, call: Id) -> Result<()> {
 }
 
 pub fn enter(caller: &Caller, room: &str, video: bool) -> Result<()> {
-    chat::open(room)?;
+    chat::open(caller, room)?;
     let call = match running(room)? {
         Some(call) => call,
         None => begin(caller, room, video)?,

@@ -7,6 +7,7 @@ use super::log::{self, Fresh, Placed};
 use super::tables::{Membership, NewMembership};
 use super::types::{Mark, MembershipChange, Notify, Role, Settings};
 use super::{names, tally};
+use crate::context::Caller;
 use crate::live;
 
 const TYPING: Duration = Duration::from_secs(30);
@@ -40,8 +41,8 @@ fn moved(member: Membership, state: &str, position: i64) -> Result<()> {
     .map(drop)
 }
 
-pub fn join(room: &str) -> Result<()> {
-    let access = access::known(room)?;
+pub fn join(caller: &Caller, room: &str) -> Result<()> {
+    let access = access::known(caller, room)?;
     if access.own.state == "join" {
         return Ok(());
     }
@@ -50,16 +51,16 @@ pub fn join(room: &str) -> Result<()> {
     log::announce(room)
 }
 
-pub fn return_to(room: &str) -> Result<()> {
-    let me = me()?.id;
+pub fn return_to(caller: &Caller, room: &str) -> Result<()> {
+    let me = caller.id.clone();
     let own = membership(room, &me)?.ok_or_else(Error::not_found)?;
     let placed = stated(room, &me, &me, "join")?;
     moved(own, "join", placed.position)?;
     log::announce(room)
 }
 
-pub fn leave(room: &str) -> Result<()> {
-    let access = access::known(room)?;
+pub fn leave(caller: &Caller, room: &str) -> Result<()> {
+    let access = access::known(caller, room)?;
     gone(access.own, &access.me)
 }
 
@@ -92,8 +93,9 @@ fn invite(access: &Access, person: &str) -> Result<()> {
     {
         return Ok(());
     }
-    let name = names::of(std::iter::once(person))?
-        .remove(person)
+    let name = names::of(&[person.to_owned()])?
+        .pop()
+        .map(|(_, name)| name)
         .ok_or_else(Error::not_found)?;
     let placed = stated(&access.talk.room, &access.me, person, "invite")?;
     let since = if access.talk.past { 0 } else { placed.position };
@@ -136,8 +138,13 @@ fn paired(two: &str, person: &str) -> bool {
     two.split(' ').any(|one| one == person)
 }
 
-pub fn change_membership(room: &str, person: &str, change: MembershipChange) -> Result<()> {
-    let access = access::joined(room)?;
+pub fn change_membership(
+    caller: &Caller,
+    room: &str,
+    person: &str,
+    change: MembershipChange,
+) -> Result<()> {
+    let access = access::joined(caller, room)?;
     if change == MembershipChange::Invite {
         return invite(&access, person);
     }
@@ -153,8 +160,8 @@ pub fn change_membership(room: &str, person: &str, change: MembershipChange) -> 
     gone(member, &access.me)
 }
 
-pub fn set_role(room: &str, person: &str, role: Role) -> Result<()> {
-    let access = access::joined(room)?;
+pub fn set_role(caller: &Caller, room: &str, person: &str, role: Role) -> Result<()> {
+    let access = access::joined(caller, room)?;
     if access.own.power < OWNS {
         return Err(Error::denied());
     }
@@ -179,8 +186,8 @@ pub fn set_role(room: &str, person: &str, role: Role) -> Result<()> {
     log::announce(room)
 }
 
-pub fn set_notify(room: &str, notify: Notify) -> Result<()> {
-    let access = access::joined(room)?;
+pub fn set_notify(caller: &Caller, room: &str, notify: Notify) -> Result<()> {
+    let access = access::joined(caller, room)?;
     let changed = tally::one()?;
     Membership {
         notify: notify.as_str().to_owned(),
@@ -191,8 +198,8 @@ pub fn set_notify(room: &str, notify: Notify) -> Result<()> {
     .map(drop)
 }
 
-pub fn set_room(room: &str, wanted: &Settings) -> Result<()> {
-    let access = access::joined(room)?;
+pub fn set_room(caller: &Caller, room: &str, wanted: &Settings) -> Result<()> {
+    let access = access::joined(caller, room)?;
     if access.own.power < MANAGES {
         return Err(Error::denied());
     }
@@ -234,11 +241,11 @@ pub fn set_room(room: &str, wanted: &Settings) -> Result<()> {
     log::announce(room)
 }
 
-pub fn mark_read(marks: &[Mark]) -> Result<()> {
+pub fn mark_read(caller: &Caller, marks: &[Mark]) -> Result<()> {
     if marks.is_empty() || marks.len() > MOST_MARKS {
         return Err(Error::invalid("problem.tooMany"));
     }
-    let me = me()?.id;
+    let me = caller.id.clone();
     let changed = tally::one()?;
     for mark in marks {
         let known: Option<(i64,)> = acloud::db::statement(
@@ -267,8 +274,8 @@ pub fn mark_read(marks: &[Mark]) -> Result<()> {
     Ok(())
 }
 
-pub fn set_typing(room: &str, on: bool) -> Result<()> {
-    let access = access::joined(room)?;
+pub fn set_typing(caller: &Caller, room: &str, on: bool) -> Result<()> {
+    let access = access::joined(caller, room)?;
     if !on {
         return acloud::db::statement(
             r#"DELETE FROM "typing" WHERE "room" = $1 AND "person" = $2"#,

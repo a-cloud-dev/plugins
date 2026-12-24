@@ -1,7 +1,8 @@
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
-#[derive(Clone, Debug)]
+#[data]
+#[derive(Clone)]
 pub struct Reaction {
     pub key: String,
     pub count: u32,
@@ -9,10 +10,20 @@ pub struct Reaction {
     pub mine: Option<String>,
 }
 
-#[derive(Clone, Debug)]
+#[data]
+#[derive(Clone)]
+pub struct Given {
+    pub key: String,
+    pub person: String,
+    pub event: String,
+}
+
+#[data]
+#[derive(Clone)]
 pub struct Entry {
     pub id: String,
     pub room: String,
+    #[serde(skip)]
     pub cursor: u64,
     pub person: String,
     pub sender_name: String,
@@ -23,12 +34,15 @@ pub struct Entry {
     pub file: Option<Blob>,
     pub edited: bool,
     pub redacted: bool,
+    #[serde(skip, default = "Timestamp::now")]
     pub at: Timestamp,
     pub key: Option<String>,
     pub thread: Option<String>,
     pub reply_to: Option<String>,
     pub replies: u32,
     pub to_me: bool,
+    pub given: Vec<Given>,
+    #[serde(skip)]
     pub reactions: Vec<Reaction>,
 }
 
@@ -42,7 +56,7 @@ impl Entry {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Room {
     pub id: String,
     pub name: String,

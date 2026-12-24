@@ -11,7 +11,7 @@ mod tally;
 mod types;
 mod write;
 
-pub use entries::{blobs, events, files, find, read};
+pub use entries::{answered_by, blobs, events, files, find, read};
 pub use make::create;
 pub use members::{
     change_membership, forget, join, leave, mark_read, set_notify, set_role, set_room, set_typing,

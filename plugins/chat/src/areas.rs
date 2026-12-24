@@ -308,7 +308,7 @@ pub mod shown {
         let line = frame.rooms.iter().find(|line| line.id == room).cloned();
         let line = line.ok_or_else(Error::not_found)?;
         if line.entering || line.invited {
-            chat::join(&room)?;
+            chat::join(&caller, &room)?;
         }
         let answer = show(&InCall {
             status: frame.status.clone(),

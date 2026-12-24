@@ -8,12 +8,13 @@ use super::members;
 use super::tables::{Conversation, Membership, NewConversation, NewMembership};
 use super::types::{MembershipChange, NewRoom, Notify};
 use super::{bell, names, tally};
+use crate::context::Caller;
 
 const MOST_PEOPLE: usize = 500;
 const LONGEST_NAME: usize = 200;
 
 struct Wanted<'a> {
-    me: acloud::Actor,
+    me: &'a Caller,
     people: Vec<(String, String)>,
     pair: Option<String>,
     room: &'a NewRoom,
@@ -28,13 +29,11 @@ fn invited(me: &str, people: &[String]) -> Result<Vec<(String, String)>> {
     if ids.len() > MOST_PEOPLE {
         return Err(Error::invalid("problem.tooMany"));
     }
-    let known = names::of(ids.iter().copied())?;
-    ids.into_iter()
-        .map(|id| {
-            let name = known.get(id).ok_or_else(Error::not_found)?;
-            Ok((id.to_owned(), name.clone()))
-        })
-        .collect()
+    let ids: Vec<String> = ids.into_iter().map(str::to_owned).collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    names::of(&ids)
 }
 
 fn of_pair(pair: &str) -> Result<Option<Conversation>> {
@@ -43,23 +42,23 @@ fn of_pair(pair: &str) -> Result<Option<Conversation>> {
         .first()
 }
 
-fn back_in(room: &str, me: &str, other: &str) -> Result<()> {
+fn back_in(caller: &Caller, room: &str, other: &str) -> Result<()> {
     let is_out = |person: &str| -> Result<bool> {
         let found = access::membership(room, person)?;
         Ok(found.is_none_or(|one| !matches!(one.state.as_str(), "join" | "invite")))
     };
-    if is_out(me)? {
-        members::return_to(room)?;
+    if is_out(&caller.id)? {
+        members::return_to(caller, room)?;
     }
     if is_out(other)? {
-        members::change_membership(room, other, MembershipChange::Invite)?;
+        members::change_membership(caller, room, other, MembershipChange::Invite)?;
     }
     Ok(())
 }
 
-pub fn create(wanted: &NewRoom) -> Result<String> {
+pub fn create(caller: &Caller, wanted: &NewRoom) -> Result<String> {
     access::key(&wanted.key)?;
-    let me = me()?;
+    let me = caller;
     let name = wanted.name.trim();
     if name.chars().count() > LONGEST_NAME {
         return Err(Error::invalid("problem.tooLong"));
@@ -76,7 +75,7 @@ pub fn create(wanted: &NewRoom) -> Result<String> {
     let mut numbers = tally::reserve(people.len() + 2)?;
     if let Some(found) = pair.as_deref().map(of_pair).transpose()?.flatten() {
         if let Some((other, _)) = people.first() {
-            back_in(&found.room, &me.id, other)?;
+            back_in(caller, &found.room, other)?;
         }
         return Ok(found.room);
     }

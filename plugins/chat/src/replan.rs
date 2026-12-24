@@ -96,8 +96,8 @@ fn guests(caller: &Caller, people: Vec<TeamPerson>) -> Result<Vec<String>> {
     Ok(ids.filter(|id| *id != caller.id).collect())
 }
 
-fn seat(room: &str, before: &[String], now: &[String]) -> Result<()> {
-    let inside: Vec<String> = chat::open(room)?
+fn seat(caller: &Caller, room: &str, before: &[String], now: &[String]) -> Result<()> {
+    let inside: Vec<String> = chat::open(caller, room)?
         .members
         .into_iter()
         .map(|member| member.person)
@@ -105,11 +105,11 @@ fn seat(room: &str, before: &[String], now: &[String]) -> Result<()> {
     let new = now.iter().filter(|id| !inside.contains(id)).cloned();
     let new: Vec<String> = new.collect();
     if !new.is_empty() {
-        members::invite(room, &new)?;
+        members::invite(caller, room, &new)?;
     }
     for person in before {
         if !now.contains(person) && inside.contains(person) {
-            chat::change_membership(room, person, MembershipChange::Remove)?;
+            chat::change_membership(caller, room, person, MembershipChange::Remove)?;
             crate::alarm::heard(person, &[room.to_owned()])?;
             live::inbox_changed(person)?;
         }
@@ -135,10 +135,10 @@ pub fn change(caller: &Caller, room: &str, wanted: WantedChange) -> Result<()> {
             name: Some(name.clone()),
             ..Settings::default()
         };
-        chat::set_room(room, &settings)?;
+        chat::set_room(caller, room, &settings)?;
     }
     if let Some(now) = &people {
-        seat(room, &before.guests, now)?;
+        seat(caller, room, &before.guests, now)?;
     }
     let (starts_at, ends_at) = match &wanted.when {
         Some(when) => (Some(when.starts_at), Some(when.ends_at)),

@@ -7,7 +7,8 @@ use super::access::{self, Access, MANAGES};
 use super::log::{self, Fresh};
 use super::tables::{Conversation, Membership, Said};
 use super::types::{Content, Message};
-use super::{bell, tally};
+use super::{bell, names, tally};
+use crate::context::Caller;
 
 const MOST_AT_ONCE: usize = 20;
 const MOST_BYTES: usize = 32 * 1024;
@@ -63,9 +64,12 @@ fn fresh(me: &str, message: &Message) -> Result<Fresh> {
     Ok(made)
 }
 
-fn rooms(messages: &[Message]) -> Result<Vec<Access>> {
+fn rooms(caller: &Caller, messages: &[Message]) -> Result<Vec<Access>> {
     let rooms: BTreeSet<&str> = messages.iter().map(|one| one.room.as_str()).collect();
-    rooms.into_iter().map(access::writing).collect()
+    rooms
+        .into_iter()
+        .map(|room| access::writing(caller, room))
+        .collect()
 }
 
 fn answered(message: &Message) -> Result<()> {
@@ -85,7 +89,7 @@ fn answered(message: &Message) -> Result<()> {
     Ok(())
 }
 
-pub fn send(messages: &[Message]) -> Result<Vec<String>> {
+pub fn send(caller: &Caller, messages: &[Message]) -> Result<Vec<String>> {
     if messages.is_empty() || messages.len() > MOST_AT_ONCE {
         return Err(Error::invalid("problem.tooMany"));
     }
@@ -95,18 +99,16 @@ pub fn send(messages: &[Message]) -> Result<Vec<String>> {
             return Err(Error::invalid("problem.tooMany"));
         }
     }
-    let access = rooms(messages)?;
-    let Some(me) = access.first().map(|one| one.me.clone()) else {
-        return Err(Error::not_found());
-    };
+    let access = rooms(caller, messages)?;
     let mut numbers = tally::reserve(messages.len())?;
+    names::keep(caller)?;
     let mut sent = Vec::with_capacity(messages.len());
     for message in messages {
-        if let Some(event) = log::known(&me, &message.key)? {
+        if let Some(event) = log::known(&caller.id, &message.key)? {
             sent.push(event);
             continue;
         }
-        let made = fresh(&me, message)?;
+        let made = fresh(&caller.id, message)?;
         if let Some(blob) = &made.file {
             blob.keep()?;
         }
@@ -115,7 +117,7 @@ pub fn send(messages: &[Message]) -> Result<Vec<String>> {
         for placed in log::append(&mut numbers, &made)? {
             let talk = access.iter().find(|one| one.talk.room == message.room);
             if let (Some(one), [made]) = (talk, &made) {
-                bell::ring(&one.talk, made, &placed.event)?;
+                bell::ring(caller, &one.talk, made, &placed.event)?;
             }
             sent.push(placed.event);
         }
@@ -141,10 +143,10 @@ fn seen(access: &Access, said: &Said) -> Result<()> {
     Ok(())
 }
 
-pub fn edit(room: &str, event: &str, text: &str, key: &str) -> Result<()> {
+pub fn edit(caller: &Caller, room: &str, event: &str, text: &str, key: &str) -> Result<()> {
     access::key(key)?;
     long_enough(text)?;
-    let access = access::writing(room)?;
+    let access = access::writing(caller, room)?;
     let said = message_in(room, event)?;
     seen(&access, &said)?;
     if said.person != access.me || said.kind != "message" {
@@ -173,12 +175,12 @@ pub fn edit(room: &str, event: &str, text: &str, key: &str) -> Result<()> {
     log::announce(room)
 }
 
-pub fn react(room: &str, event: &str, sign: &str, key: &str) -> Result<()> {
+pub fn react(caller: &Caller, room: &str, event: &str, sign: &str, key: &str) -> Result<()> {
     access::key(key)?;
     if sign.is_empty() || sign.len() > LONGEST_SIGN {
         return Err(Error::invalid("problem.state"));
     }
-    let access = access::writing(room)?;
+    let access = access::writing(caller, room)?;
     let said = message_in(room, event)?;
     seen(&access, &said)?;
     if said.kind != "message" {
@@ -237,9 +239,9 @@ fn wiped(said: &Said) -> Result<()> {
     Ok(())
 }
 
-pub fn redact(room: &str, event: &str, key: &str) -> Result<()> {
+pub fn redact(caller: &Caller, room: &str, event: &str, key: &str) -> Result<()> {
     access::key(key)?;
-    let access = access::joined(room)?;
+    let access = access::joined(caller, room)?;
     let said = message_in(room, event)?;
     if said.position < access.own.since
         || !matches!(said.kind.as_str(), "message" | "reaction" | "encrypted")

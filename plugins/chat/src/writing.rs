@@ -76,7 +76,7 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
         return Err(Error::invalid("problem.empty"));
     }
     urgency::known(&words.level)?;
-    let details = chat::open(room)?;
+    let details = chat::open(caller, room)?;
     let members = &details.members;
     let mut messages: Vec<Message> = files
         .iter()
@@ -98,8 +98,8 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
         again.reply_to = words.thread.clone();
         messages.push(again);
     }
-    let sent = chat::send(&messages)?;
-    chat::set_typing(room, false)?;
+    let sent = chat::send(caller, &messages)?;
+    chat::set_typing(caller, room, false)?;
     urgency::mark(room, &sent, &words.level)?;
     if words.thread.is_none() {
         answered(caller, &[room.to_owned()], &sent)?;
@@ -166,7 +166,7 @@ fn tell(caller: &Caller, room: &str, words: &Words, event: &str, members: &[Memb
         None => Vec::new(),
     };
     if let Some(quote) = &words.quote {
-        let found = chat::events(std::slice::from_ref(quote))?;
+        let found = chat::events(caller, std::slice::from_ref(quote))?;
         let same = found.into_iter().filter(|entry| entry.room == room);
         answered.extend(same.map(|entry| entry.person));
     }
@@ -181,16 +181,16 @@ fn tell(caller: &Caller, room: &str, words: &Words, event: &str, members: &[Memb
     notices::tell(caller, &answered, &told("answer"))
 }
 
-pub fn edit(room: &str, event: &str, text: &str, key: &str) -> Result<()> {
+pub fn edit(caller: &Caller, room: &str, event: &str, text: &str, key: &str) -> Result<()> {
     if text.trim().is_empty() {
         return Err(Error::invalid("problem.empty"));
     }
-    chat::edit(room, event, text.trim_end(), key)?;
+    chat::edit(caller, room, event, text.trim_end(), key)?;
     live::room_changed(room)
 }
 
-pub fn remove(room: &str, event: &str, key: &str) -> Result<()> {
-    chat::redact(room, event, key)?;
+pub fn remove(caller: &Caller, room: &str, event: &str, key: &str) -> Result<()> {
+    chat::redact(caller, room, event, key)?;
     acloud::db::statement(r#"DELETE FROM "pin" WHERE "room" = $1 AND "event" = $2"#)
         .bind(room.to_owned())
         .bind(event.to_owned())
@@ -205,7 +205,7 @@ pub fn remove(room: &str, event: &str, key: &str) -> Result<()> {
 }
 
 pub fn react(caller: &Caller, room: &str, event: &str, reaction: &str, key: &str) -> Result<()> {
-    let found = chat::events(&[event.to_owned()])?;
+    let found = chat::events(caller, &[event.to_owned()])?;
     let entry = found
         .into_iter()
         .find(|entry| entry.room == room)
@@ -217,8 +217,8 @@ pub fn react(caller: &Caller, room: &str, event: &str, reaction: &str, key: &str
         .and_then(|given| given.mine.clone());
     let is_new = own.is_none();
     match own {
-        Some(given) => chat::redact(room, &given, key)?,
-        None => chat::react(room, event, reaction, key)?,
+        Some(given) => chat::redact(caller, room, &given, key)?,
+        None => chat::react(caller, room, event, reaction, key)?,
     }
     notices::reacted(caller, &entry, reaction, is_new)?;
     live::room_changed(room)
@@ -230,7 +230,7 @@ pub fn read_up_to(caller: &Caller, marks: Vec<Mark>) -> Result<()> {
     }
     let rooms: Vec<String> = marks.iter().map(|mark| mark.room.clone()).collect();
     let read = rooms.clone();
-    chat::mark_read(&marks)?;
+    chat::mark_read(caller, &marks)?;
     acloud::db::statement(
         r#"UPDATE "placement" SET "unread_from" = NULL WHERE "person" = $1 AND "unread_from" IS NOT NULL
             AND "room" = ANY(ARRAY(SELECT jsonb_array_elements_text($2::jsonb)))"#,
@@ -283,7 +283,7 @@ pub fn forward(
     if to.is_empty() || to.len() > 10 || key.is_empty() || key.len() > MOST_KEY {
         return Err(Error::invalid("problem.nobody"));
     }
-    let entry = chat::events(&[event])?
+    let entry = chat::events(caller, &[event])?
         .into_iter()
         .find(|entry| entry.room == room && !entry.redacted)
         .ok_or_else(Error::not_found)?;
@@ -306,7 +306,7 @@ pub fn forward(
             None => Message::text(target, body.clone(), format!("{key}-{at}")),
         })
         .collect();
-    let sent = chat::send(&messages)?;
+    let sent = chat::send(caller, &messages)?;
     answered(caller, to, &sent)?;
     for target in to {
         live::room_changed(target)?;

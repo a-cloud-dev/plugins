@@ -123,13 +123,16 @@ pub fn create(caller: &Caller, wanted: WantedTeam) -> Result<String> {
     }
     let mut people: Vec<String> = wanted.people.iter().map(|one| one.id.clone()).collect();
     people.retain(|person| *person != caller.id);
-    let room = chat::create(&NewRoom {
-        name: general.clone(),
-        people,
-        direct: false,
-        past: true,
-        key: wanted.key,
-    })?;
+    let room = chat::create(
+        caller,
+        &NewRoom {
+            name: general.clone(),
+            people,
+            direct: false,
+            past: true,
+            key: wanted.key,
+        },
+    )?;
     if Channel::query()
         .filter(Channel::ROOM.eq(room.as_str()))
         .count()?
@@ -174,7 +177,7 @@ pub fn add(caller: &Caller, team: Id, people: &[TeamPerson]) -> Result<Option<St
     }
     let mut is_missing = false;
     for channel in channels(team)?.into_iter().filter(|channel| channel.listed) {
-        let Ok(details) = chat::open(&channel.room) else {
+        let Ok(details) = chat::open(caller, &channel.room) else {
             is_missing = true;
             continue;
         };
@@ -185,7 +188,8 @@ pub fn add(caller: &Caller, team: Id, people: &[TeamPerson]) -> Result<Option<St
             });
             if !is_inside {
                 let change = MembershipChange::Invite;
-                is_missing |= chat::change_membership(&channel.room, &person.id, change).is_err();
+                is_missing |=
+                    chat::change_membership(caller, &channel.room, &person.id, change).is_err();
             }
         }
         live::room_changed(&channel.room)?;
@@ -215,7 +219,7 @@ pub fn remove(caller: &Caller, team: Id, person: &str) -> Result<Option<String>>
     }
     let mut is_missing = false;
     for channel in channels(team)? {
-        let Ok(details) = chat::open(&channel.room) else {
+        let Ok(details) = chat::open(caller, &channel.room) else {
             is_missing |= !own;
             continue;
         };
@@ -226,9 +230,10 @@ pub fn remove(caller: &Caller, team: Id, person: &str) -> Result<Option<String>>
             continue;
         }
         is_missing |= if own {
-            chat::leave(&channel.room).is_err()
+            chat::leave(caller, &channel.room).is_err()
         } else {
-            chat::change_membership(&channel.room, person, MembershipChange::Remove).is_err()
+            chat::change_membership(caller, &channel.room, person, MembershipChange::Remove)
+                .is_err()
         };
         live::room_changed(&channel.room)?;
     }

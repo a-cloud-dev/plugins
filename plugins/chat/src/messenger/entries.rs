@@ -1,42 +1,41 @@
-use std::collections::HashMap;
-
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
-use super::names::{self, named};
-use super::types::{Entry, Position, Reaction, Timeline};
+use super::types::{Entry, Given, Position, Reaction, Timeline};
+use crate::context::Caller;
 
 const MOST: u32 = 100;
 const SHORTEST: usize = 2;
 const LONGEST: usize = 200;
 
-type Row = (
-    String,
-    String,
-    i64,
-    String,
-    String,
-    Option<String>,
-    String,
-    Option<Json<Blob>>,
-    bool,
-    bool,
-    Timestamp,
-    Option<String>,
-    Option<String>,
-    Option<String>,
-    i32,
-    bool,
-);
+type Row = (i64, Timestamp, Json<Entry>);
+
+macro_rules! entry {
+    () => {
+        r#"jsonb_build_object('id', s."event", 'room', s."room", 'person', s."person",
+            'kind', CASE WHEN s."emote" THEN 'emote' ELSE s."kind" END, 'whom', s."whom",
+            'text', s."text", 'file', s."file", 'edited', s."edited", 'redacted', s."redacted",
+            'thread', s."root", 'reply_to', s."quoted", 'replies', s."replies",
+            'key', CASE WHEN s."person" = $1 THEN s."key" END,
+            'to_me', EXISTS (SELECT 1 FROM "mention" n WHERE n."event" = s."event" AND n."person" = $1),
+            'sender_name', coalesce((SELECT o."name" FROM "membership" o
+                WHERE o."room" = s."room" AND o."person" = s."person"), ''),
+            'whom_name', coalesce((SELECT o."name" FROM "membership" o
+                WHERE o."room" = s."room" AND o."person" = s."whom"), ''),
+            'given', coalesce((SELECT jsonb_agg(jsonb_build_object(
+                    'key', r."text", 'person', r."person", 'event', r."event") ORDER BY r."position")
+                FROM "said" r WHERE r."about" = s."event" AND r."kind" = 'reaction' AND NOT r."redacted"),
+                '[]'::jsonb))"#
+    };
+}
+pub(super) use entry;
 
 macro_rules! said {
     ($rest:literal) => {
         concat!(
-            r#"SELECT s."event", s."room", s."position", s."person",
-                CASE WHEN s."emote" THEN 'emote' ELSE s."kind" END, s."whom", s."text", s."file",
-                s."edited", s."redacted", s."at", s."key", s."root", s."quoted", s."replies",
-                EXISTS (SELECT 1 FROM "mention" n WHERE n."event" = s."event" AND n."person" = $1)
-            FROM "said" s JOIN "membership" m ON m."room" = s."room" AND m."person" = $1
+            r#"SELECT s."position", s."at", "#,
+            entry!(),
+            r#" FROM "said" s JOIN "membership" m ON m."room" = s."room" AND m."person" = $1
                 AND m."state" = 'join' AND s."position" >= m."since" "#,
             $rest
         )
@@ -68,92 +67,51 @@ const FILES: &str = said!(
         ORDER BY s."position" DESC LIMIT $4"#
 );
 
-fn reactions(me: &str, entries: &[Entry]) -> Result<HashMap<String, Vec<Reaction>>> {
-    let ids: Vec<String> = entries.iter().map(|entry| entry.id.clone()).collect();
-    let rows: Vec<(String, String, String, String)> = acloud::db::statement(
-        r#"SELECT "about", "text", "person", "event" FROM "said"
-            WHERE "about" = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)))
-            AND "kind" = 'reaction' AND NOT "redacted" ORDER BY "position""#,
-    )
-    .bind(Json(ids))
-    .rows()?;
-    let mut found: HashMap<String, Vec<Reaction>> = HashMap::new();
-    for (about, key, person, event) in rows {
-        let given = found.entry(about).or_default();
-        let at = given.iter().position(|one| one.key == key);
+fn folded(me: &str, given: Vec<Given>) -> Vec<Reaction> {
+    let mut found: Vec<Reaction> = Vec::new();
+    for one in given {
+        let at = found.iter().position(|known| known.key == one.key);
         let at = at.unwrap_or_else(|| {
-            given.push(Reaction {
-                key,
+            found.push(Reaction {
+                key: one.key,
                 count: 0,
                 people: Vec::new(),
                 mine: None,
             });
-            given.len() - 1
+            found.len() - 1
         });
-        if let Some(one) = given.get_mut(at) {
-            one.count += 1;
-            if person == me {
-                one.mine = Some(event);
+        if let Some(known) = found.get_mut(at) {
+            known.count += 1;
+            if one.person == me {
+                known.mine = Some(one.event);
             }
-            one.people.push(person);
+            known.people.push(one.person);
         }
     }
-    Ok(found)
+    found
 }
 
-fn entry(row: Row, me: &str) -> Entry {
-    let mine = row.3 == me;
-    Entry {
-        id: row.0,
-        room: row.1,
-        cursor: u64::try_from(row.2).unwrap_or_default(),
-        sender_name: String::new(),
-        person: row.3,
-        kind: row.4,
-        whom: row.5,
-        whom_name: String::new(),
-        text: row.6,
-        file: row.7.map(|file| file.0),
-        edited: row.8,
-        redacted: row.9,
-        at: row.10,
-        key: row.11.filter(|_| mine),
-        thread: row.12,
-        reply_to: row.13,
-        replies: u32::try_from(row.14).unwrap_or_default(),
-        to_me: row.15,
-        reactions: Vec::new(),
-    }
+pub fn filled(me: &str, (position, at, entry): Row) -> Entry {
+    let mut entry = entry.0;
+    entry.cursor = u64::try_from(position).unwrap_or_default();
+    entry.at = at;
+    entry.reactions = folded(me, std::mem::take(&mut entry.given));
+    entry
 }
 
-fn filled(rows: Vec<Row>, me: &str) -> Result<Vec<Entry>> {
-    if rows.is_empty() {
+fn all(me: &str, rows: Vec<Row>) -> Vec<Entry> {
+    rows.into_iter().map(|row| filled(me, row)).collect()
+}
+
+pub fn events(caller: &Caller, ids: &[String]) -> Result<Vec<Entry>> {
+    if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let mut entries: Vec<Entry> = rows.into_iter().map(|row| entry(row, me)).collect();
-    let mut given = reactions(me, &entries)?;
-    let people = entries
-        .iter()
-        .flat_map(|entry| std::iter::once(entry.person.as_str()).chain(entry.whom.as_deref()));
-    let known = names::of(people)?;
-    for entry in &mut entries {
-        entry.sender_name = named(&known, &entry.person);
-        entry.whom_name = entry
-            .whom
-            .as_ref()
-            .map_or_else(String::new, |whom| named(&known, whom));
-        entry.reactions = given.remove(&entry.id).unwrap_or_default();
-    }
-    Ok(entries)
-}
-
-pub fn events(ids: &[String]) -> Result<Vec<Entry>> {
-    let me = me()?.id;
     let rows = acloud::db::statement(NAMED)
-        .bind(me.clone())
+        .bind(caller.id.clone())
         .bind(Json(ids.to_vec()))
         .rows()?;
-    filled(rows, &me)
+    Ok(all(&caller.id, rows))
 }
 
 struct Reading<'a> {
@@ -202,11 +160,16 @@ fn place_of(room: &str, event: &str) -> Result<i64> {
     found.map(|(place,)| place).ok_or_else(Error::not_found)
 }
 
-pub fn read(room: &str, thread: Option<&str>, position: &Position, limit: u32) -> Result<Timeline> {
-    let me = super::access::joined(room)?.me;
+pub fn read(
+    caller: &Caller,
+    room: &str,
+    thread: Option<&str>,
+    position: &Position,
+    limit: u32,
+) -> Result<Timeline> {
     let limit = limit.clamp(1, MOST);
     let reading = Reading {
-        me: &me,
+        me: &caller.id,
         room,
         thread,
     };
@@ -231,29 +194,28 @@ pub fn read(room: &str, thread: Option<&str>, position: &Position, limit: u32) -
             (rows, earlier, later)
         }
     };
-    let edge = |row: Option<&Row>| row.map(|row| row.2.to_string());
+    let edge = |row: Option<&Row>| row.map(|row| row.0.to_string());
     let previous = edge(rows.first()).filter(|_| earlier);
     let next = edge(rows.last()).filter(|_| later);
     Ok(Timeline {
-        events: filled(rows, &me)?,
+        events: all(&caller.id, rows),
         previous,
         next,
     })
 }
 
-fn listed(rows: Vec<Row>, limit: u32, me: &str) -> Result<Timeline> {
-    let mut rows = rows;
+fn listed(mut rows: Vec<Row>, limit: u32, me: &str) -> Timeline {
     let has_more = rows.len() > limit as usize;
     rows.truncate(limit as usize);
     let next = rows
         .last()
-        .map(|row| row.2.to_string())
+        .map(|row| row.0.to_string())
         .filter(|_| has_more);
-    Ok(Timeline {
-        events: filled(rows, me)?,
+    Timeline {
+        events: all(me, rows),
         previous: None,
         next,
-    })
+    }
 }
 
 fn pattern(text: &str) -> String {
@@ -264,33 +226,59 @@ fn pattern(text: &str) -> String {
     format!("%{escaped}%")
 }
 
-pub fn find(room: Option<&str>, text: &str, after: Option<&str>, limit: u32) -> Result<Timeline> {
+pub fn find(
+    caller: &Caller,
+    room: Option<&str>,
+    text: &str,
+    after: Option<&str>,
+    limit: u32,
+) -> Result<Timeline> {
     let length = text.chars().count();
     if !(SHORTEST..=LONGEST).contains(&length) {
         return Err(Error::invalid("problem.searchMore"));
     }
-    let me = me()?.id;
     let limit = limit.clamp(1, MOST);
     let rows = acloud::db::statement(FOUND)
-        .bind(me.clone())
+        .bind(caller.id.clone())
         .bind(pattern(text))
         .bind(after.map_or(Ok(i64::MAX), cursor)?)
         .bind(i64::from(limit) + 1)
         .bind(room.map(str::to_owned))
         .rows()?;
-    listed(rows, limit, &me)
+    Ok(listed(rows, limit, &caller.id))
 }
 
-pub fn files(room: &str, after: Option<&str>, limit: u32) -> Result<Timeline> {
-    let me = super::access::joined(room)?.me;
+pub fn files(caller: &Caller, room: &str, after: Option<&str>, limit: u32) -> Result<Timeline> {
     let limit = limit.clamp(1, MOST);
     let rows = acloud::db::statement(FILES)
-        .bind(me.clone())
+        .bind(caller.id.clone())
         .bind(room.to_owned())
         .bind(after.map_or(Ok(i64::MAX), cursor)?)
         .bind(i64::from(limit) + 1)
         .rows()?;
-    listed(rows, limit, &me)
+    Ok(listed(rows, limit, &caller.id))
+}
+
+pub fn answered_by(
+    caller: &Caller,
+    room: &str,
+    roots: Vec<String>,
+) -> Result<Vec<(String, String)>> {
+    if roots.is_empty() {
+        return Ok(Vec::new());
+    }
+    acloud::db::statement(
+        r#"SELECT s."root", o."name" FROM "said" s
+            JOIN "membership" m ON m."room" = s."room" AND m."person" = $1 AND m."state" = 'join'
+            JOIN "membership" o ON o."room" = s."room" AND o."person" = s."person"
+            WHERE s."room" = $2 AND s."root" = ANY(ARRAY(SELECT jsonb_array_elements_text($3::jsonb)))
+                AND s."kind" = 'message' AND NOT s."redacted" AND s."position" >= m."since"
+            GROUP BY s."root", o."id", o."name" ORDER BY max(s."position") DESC"#,
+    )
+    .bind(caller.id.clone())
+    .bind(room.to_owned())
+    .bind(Json(roots))
+    .rows()
 }
 
 pub fn blobs(ids: Vec<String>) -> Result<Vec<Blob>> {

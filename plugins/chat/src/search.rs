@@ -195,18 +195,18 @@ impl Asked<'_> {
             .filter(|word| word.len() >= 2 && word.len() <= 200)
             .max_by_key(|word| word.len());
         if let Some(word) = longest {
-            let found = chat::find(room, word, after, PER_CALL)?;
+            let found = chat::find(self.caller, room, word, after, PER_CALL)?;
             return Ok((found.events, found.next));
         }
         let Some(room) = room else {
             return Err(Error::invalid("problem.searchMore"));
         };
         if self.wanted.has.iter().any(|what| is_file(what)) {
-            let found = chat::files(room, after, PER_CALL)?;
+            let found = chat::files(self.caller, room, after, PER_CALL)?;
             return Ok((found.events, found.next));
         }
         let from = after.map_or(Position::Newest, |at| Position::Before(at.to_owned()));
-        let mut found = chat::read(room, None, &from, PER_CALL)?;
+        let mut found = chat::read(self.caller, room, None, &from, PER_CALL)?;
         found.events.reverse();
         Ok((found.events, found.previous))
     }

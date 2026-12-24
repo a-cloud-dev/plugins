@@ -5,7 +5,7 @@ use acloud::sharing::Grantee;
 use super::log::Fresh;
 use super::tables::Conversation;
 use super::write::listeners;
-use crate::context::shortened;
+use crate::context::{Caller, shortened};
 
 const LONGEST: usize = 120;
 const AT_ONCE: usize = 500;
@@ -15,7 +15,7 @@ pub fn hang(talk: &Conversation) -> Result<()> {
         .register_shared(&[(Grantee::Everyone, &["view", "share"])])
 }
 
-pub fn ring(talk: &Conversation, fresh: &Fresh, event: &str) -> Result<()> {
+pub fn ring(caller: &Caller, talk: &Conversation, fresh: &Fresh, event: &str) -> Result<()> {
     if talk.kind != "dm" && fresh.mentions.is_empty() {
         return Ok(());
     }
@@ -33,7 +33,7 @@ pub fn ring(talk: &Conversation, fresh: &Fresh, event: &str) -> Result<()> {
         "mention"
     };
     let told = Notification::new(kind, talk, format!("/c/{}?at={event}", talk.room))
-        .argument("name", me()?.name)
+        .argument("name", &caller.name)
         .argument("text", shortened(words, LONGEST))
         .key(format!("room-{}", talk.room));
     for some in people.chunks(AT_ONCE) {

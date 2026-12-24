@@ -92,7 +92,7 @@ pub fn opened(
 ) -> Result<Answer> {
     let room = line.id.clone();
     if line.entering {
-        chat::join(&room)?;
+        chat::join(caller, &room)?;
     }
     let mut files = match place.panel.as_deref() {
         Some("files") => Some(search::files(caller, &frame.rooms, &room)?),
@@ -105,7 +105,7 @@ pub fn opened(
     };
     let mut opened = room::open(caller, &room, &place)?;
     let answers = if line.posts {
-        room::answers(&room, &opened.messages)?
+        room::answers(caller, &room, &opened.messages)?
     } else {
         Vec::new()
     };

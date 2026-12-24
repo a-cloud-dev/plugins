@@ -39,7 +39,7 @@ fn emote(caller: &Caller, room: &str, words: &Words, text: &str) -> Result<Outco
     let mut message = Message::emote(room, text, words.key.clone());
     message.thread = words.thread.clone();
     let is_main = message.thread.is_none();
-    let sent = chat::send(&[message])?;
+    let sent = chat::send(caller, &[message])?;
     if is_main {
         crate::writing::answered(caller, &[room.to_owned()], &sent)?;
     }
@@ -51,9 +51,9 @@ fn emote(caller: &Caller, room: &str, words: &Words, text: &str) -> Result<Outco
     })
 }
 
-fn member_named(room: &str, name: &str) -> Result<String> {
+fn member_named(caller: &Caller, room: &str, name: &str) -> Result<String> {
     let wanted = name.trim().trim_start_matches('@').to_lowercase();
-    let details = chat::open(room)?;
+    let details = chat::open(caller, room)?;
     let mut found = details
         .members
         .iter()
@@ -64,10 +64,10 @@ fn member_named(room: &str, name: &str) -> Result<String> {
     }
 }
 
-fn change_room(room: &str, changes: &Settings) -> Result<()> {
-    chat::set_room(room, changes)?;
+fn change_room(caller: &Caller, room: &str, changes: &Settings) -> Result<()> {
+    chat::set_room(caller, room, changes)?;
     if let Some(name) = &changes.name {
-        channels::describe(room, |channel| channel.name.clone_from(name))?;
+        channels::describe(caller, room, |channel| channel.name.clone_from(name))?;
     }
     live::room_changed(room)
 }
@@ -102,13 +102,13 @@ fn presence_of(name: &str) -> &str {
 }
 
 fn mute(caller: &Caller, room: &str) -> Result<Outcome> {
-    let muted = chat::open(room)?.notify == Notify::Nothing;
+    let muted = chat::open(caller, room)?.notify == Notify::Nothing;
     let next = if muted {
         Notify::Everything
     } else {
         Notify::Nothing
     };
-    chat::set_notify(room, next)?;
+    chat::set_notify(caller, room, next)?;
     shelf::mute(caller, room, !muted)?;
     live::room_changed(room)?;
     Ok(noted(if muted { "note.unmuted" } else { "note.muted" }))
@@ -135,7 +135,7 @@ fn page_of(name: &str, room: &str) -> Option<String> {
     Some(page)
 }
 
-fn rename(room: &str, wanted: &str) -> Result<Outcome> {
+fn rename(caller: &Caller, room: &str, wanted: &str) -> Result<Outcome> {
     let name = channel_name(wanted);
     if name.is_empty() {
         return Err(Error::invalid("problem.channelName"));
@@ -144,29 +144,29 @@ fn rename(room: &str, wanted: &str) -> Result<Outcome> {
         name: Some(name),
         ..Settings::default()
     };
-    change_room(room, &changes)?;
+    change_room(caller, room, &changes)?;
     Ok(noted("note.renamed"))
 }
 
-fn describe(room: &str, topic: &str) -> Result<Outcome> {
+fn describe(caller: &Caller, room: &str, topic: &str) -> Result<Outcome> {
     let changes = Settings {
         topic: Some(topic.to_owned()),
         ..Settings::default()
     };
-    change_room(room, &changes)?;
+    change_room(caller, room, &changes)?;
     Ok(noted("note.topic"))
 }
 
 fn invite(caller: &Caller, room: &str, name: &str) -> Result<Outcome> {
     let person = people::named(caller, name)?;
-    chat::change_membership(room, &person.id, MembershipChange::Invite)?;
+    chat::change_membership(caller, room, &person.id, MembershipChange::Invite)?;
     live::room_changed(room)?;
     Ok(noted("note.invited"))
 }
 
-fn remove(room: &str, name: &str) -> Result<Outcome> {
-    let person = member_named(room, name)?;
-    crate::members::remove(room, &person)?;
+fn remove(caller: &Caller, room: &str, name: &str) -> Result<Outcome> {
+    let person = member_named(caller, room, name)?;
+    crate::members::remove(caller, room, &person)?;
     Ok(noted("note.removed"))
 }
 
@@ -196,12 +196,12 @@ fn done(caller: &Caller, room: &str, words: &Words, name: &str, rest: &str) -> R
     match name {
         "me" => emote(caller, room, words, rest),
         "shrug" => shrug(caller, room, words, rest),
-        "topic" | "description" => describe(room, rest),
-        "rename" => rename(room, rest),
+        "topic" | "description" => describe(caller, room, rest),
+        "rename" => rename(caller, room, rest),
         "invite" => invite(caller, room, rest),
-        "remove" | "kick" => remove(room, rest),
+        "remove" | "kick" => remove(caller, room, rest),
         "leavechat" | "leave" => {
-            chat::leave(room)?;
+            chat::leave(caller, room)?;
             crate::alarm::heard(&caller.id, &[room.to_owned()])?;
             Ok(going("/"))
         }
