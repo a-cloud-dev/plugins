@@ -177,6 +177,7 @@ export const en = {
   'shelf.add': 'Add a conversation',
   'shelf.empty': 'No conversations in this section yet',
   'shelf.into': 'Move to',
+  'shelf.intoNew': 'Move to a new section …',
   'shelf.out': 'Take out of the section',
   'shelf.remove': 'Remove section',
   'shelf.removed': 'The section is gone, its conversations are not',

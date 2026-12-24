@@ -179,6 +179,7 @@ export const de: Record<keyof typeof en, string> = {
   'shelf.add': 'Unterhaltung hinzufügen',
   'shelf.empty': 'Noch keine Unterhaltungen in diesem Abschnitt',
   'shelf.into': 'Verschieben nach',
+  'shelf.intoNew': 'In einen neuen Abschnitt …',
   'shelf.out': 'Aus dem Abschnitt nehmen',
   'shelf.remove': 'Abschnitt entfernen',
   'shelf.removed': 'Der Abschnitt ist weg, seine Unterhaltungen nicht',

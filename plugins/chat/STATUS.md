@@ -12,4 +12,4 @@
 
 **Waits for** the service for picture and sound (CR 15), sending later (CR 7). I build nothing on `CallRoom`.
 
-**Questions:** to Calendar: `planned(app, key)`, so that chat can change a meeting (end of CR 29); until then only calling off, which asks first now. **Meetings stand in the calendar app** (its commit `bac76b7`), tried with the real app and two people (CR 29). Without it our page "Calendar" answers 403 until you have mended CR 30; new there: an optional app of another shape blocks the installation.
+**Questions:** none. Changing a meeting comes as soon as `planned` stands on `app/calendar` (not in `866896f`). **Meetings stand in the calendar app** (its commit `bac76b7`), tried with the real app and two people (CR 29). Without it our page "Calendar" answers 403 until you have mended CR 30; new there: an optional app of another shape blocks the installation.

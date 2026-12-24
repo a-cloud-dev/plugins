@@ -5,14 +5,15 @@ import { matching, titleOf } from '../shared/rooms.ts'
 
 const MOST = 6
 
-export function NewShelf({ act, onClose }: { act: Act; onClose: () => void }) {
+export function NewShelf({ room, act, onClose }: { room?: string; act: Act; onClose: () => void }) {
   const t = useT()
   const [name, setName] = useState('')
   const [problem, setProblem] = useState('')
   const create = async () => {
-    const { ok, reason } = await act.ask(post('/shelves'), { name })
-    if (ok) onClose()
-    else setProblem(reason)
+    const { ok, value, reason } = await act.ask<number>(post('/shelves'), { name })
+    if (!ok) return setProblem(reason)
+    onClose()
+    if (room !== undefined && value !== undefined) await act.run(post(`/c/${room}/place`), { shelf: value, moved: true })
   }
   return (
     <Dialog title={t('shelf.new')} description={t('shelf.about')} open onClose={onClose}>

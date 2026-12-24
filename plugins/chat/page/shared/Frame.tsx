@@ -74,6 +74,7 @@ function Dialogs({ opened, frame, act, team, onClose }: OpenedProps) {
   const isMade = typeof opened === 'object' && opened !== null
   const shelf = isMade && 'shelf' in opened ? frame.shelves.find((one) => one.id === opened.shelf) : undefined
   if (shelf) return <ShelfDialog shelf={shelf} rooms={frame.rooms.filter((one) => !isChannel(one))} act={act} onClose={onClose} />
+  if (isMade && 'sorted' in opened) return <NewShelf room={opened.sorted} act={act} onClose={onClose} />
   if (isMade) return 'team' in opened ? <NewChannel teams={frame.teams} team={opened.team} act={act} onClose={onClose} /> : null
   switch (opened) {
     case 'jump':

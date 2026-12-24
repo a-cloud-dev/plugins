@@ -25,6 +25,7 @@ function useRowMenu(row: RailRow) {
     { id: 'pin', label: t(row.starred ? 'star.undo' : 'star.do') },
     { id: 'read', label: t(row.unread > 0 ? 'unreads.read' : 'unread.do') },
     ...(rail.area === 'chat' ? rail.shelves.filter((shelf) => shelf.id !== row.shelf).map((shelf, index) => ({ id: `into:${shelf.id}`, label: `${t('shelf.into')} ${shelf.name}`, apart: index === 0 })) : []),
+    ...(rail.area === 'chat' ? [{ id: 'fresh', label: t('shelf.intoNew'), apart: rail.shelves.every((shelf) => shelf.id === row.shelf) }] : []),
     ...(row.shelf === null ? [] : [{ id: 'out', label: t('shelf.out') }]),
     ...(rail.area === 'chat' && !row.invited ? [{ id: 'hide', label: t('chat.hide'), apart: true }] : []),
   ]
@@ -32,6 +33,7 @@ function useRowMenu(row: RailRow) {
   const choose = (id: string) => {
     if (id === 'pin') void run(`${at}/place`, { starred: !row.starred })
     else if (id === 'hide') hide()
+    else if (id === 'fresh') tell('shelfWith', row.id)
     else if (id === 'read') void run(`${at}/${row.unread > 0 ? 'seen' : 'unread'}`, {})
     else void run(`${at}/place`, { shelf: id === 'out' ? null : Number(id.slice(5)), moved: true })
   }

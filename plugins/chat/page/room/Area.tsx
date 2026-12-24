@@ -156,6 +156,7 @@ export function Area(props: Props) {
     ring: (said) => (data ? void startCall(act, data.room.id, said === 'audio') : undefined),
     channelIn: (said) => props.onKey('channelIn', String(said)),
     shelf: (said) => props.onKey('shelf', String(said)),
+    shelfWith: (said) => props.onKey('shelfWith', String(said)),
   }
   const all = data ? [...data.messages, ...(data.thread?.messages ?? []), ...(data.files ?? [])] : []
   return <Surface name="talk" height="fill" autoFocus={data !== null} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls), leaving: leaving.ids }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />

@@ -199,4 +199,6 @@ Meetings with the calendar app: planned, the guest sees it after 0.5 s, called o
 
 Calling a meeting off asks first now, and it is offered on its card in the week and in the list, not only in the details of the chat. Before, one press told everybody, and it was also offered for meetings without a date and to people who may not. Changing a planned meeting waits for one function of the calendar app (CR 29).
 
+A chat can be moved to a new section from its own menu (run); before, a new section was only found behind the own picture. The dialogs for a new team, a new section and calling off were run with the keyboard alone: they open in their first field (calling off on "Keep it"), Escape closes them and the keyboard is back where it was.
+
 Most costly first: picture and sound (wait for the service, CR 15), sending later (CR 7), the calling card in the calendar (CR 23), files over 20 MB (CR 24).
