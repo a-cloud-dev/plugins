@@ -10,6 +10,7 @@ mod dates;
 pub mod dav;
 mod deeds;
 mod details;
+mod door;
 mod exchange;
 mod hidden;
 mod history;

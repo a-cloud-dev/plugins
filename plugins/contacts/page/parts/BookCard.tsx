@@ -1,7 +1,7 @@
 import { Button, ColourField, Form, IconButton, Menu, Row, Section, Select, Stack, Text, TextField, useForm, useState, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { asHex, colours, hexOf, signalOf } from '../shared/colours.ts'
-import { count, fill, type Texts } from '../shared/format.ts'
+import { fill, many, type Texts } from '../shared/format.ts'
 import { canManage, type Book, type Share } from '../shared/types.ts'
 import { PeoplePicker } from './PeoplePicker.tsx'
 
@@ -61,7 +61,7 @@ function Delete({ book, act, onCancel }: { book: Book; act: Act; onCancel: () =>
   const run = () => void act.run('delete', `/books/${book.id}`, { name }).then((done) => (done ? onCancel() : undefined))
   return (
     <Form label={t('book.delete')} onSubmit={run}>
-      <Text>{fill(t('book.delete.sure'), { name: book.name, n: count(t, book.count) })}</Text>
+      <Text>{many(t, 'book.delete.sure', book.count, { name: book.name })}</Text>
       <TextField label={t('book.delete.name')} autoFocus value={name} onChange={setName} />
       <Row gap={2}>
         <Button onPress={onCancel}>{t('cancel')}</Button>
@@ -77,7 +77,7 @@ export function BookCard({ book, act, last }: { book: Book; act: Act; last: bool
   const t = useT()
   const [opened, open] = useState<'share' | 'change' | 'delete' | null>(null)
   const own = book.role === 'owner'
-  const hint = own ? fill(t('book.count'), { n: count(t, book.count) }) : fill(t('book.from'), { owner: book.owner, role: t(`role.${book.role}`), n: count(t, book.count) })
+  const hint = own ? many(t, 'book.count', book.count) : many(t, 'book.from', book.count, { owner: book.owner, role: t(`role.${book.role}`) })
   const items = [
     ...(canManage(book) ? [{ id: 'change', label: t('book.change'), icon: 'edit' as const }] : []),
     ...(own && !last ? [{ id: 'delete', label: t('book.delete'), icon: 'trash' as const, danger: true, separator: true }] : []),

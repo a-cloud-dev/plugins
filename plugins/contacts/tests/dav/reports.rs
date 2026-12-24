@@ -143,7 +143,7 @@ fn two_phones_write_while_a_third_syncs_and_loses_nothing() {
             for at in 0..EACH {
                 let path = format!("{BOOK}{who}{at}.vcf");
                 let data = card(&format!("{who}{at}"), "Ida Lund", "");
-                let made = ask(&mut app, "ada", ("PUT", &path), &[], data.as_bytes());
+                let made = ask(&mut app, ("PUT", &path), &[], data.as_bytes());
                 assert_eq!(made.status, 201, "{}", made.text());
             }
         })
@@ -179,7 +179,7 @@ fn hostile_questions_are_refused() {
         let refused = kit.dav("PROPFIND", BOOK, &[("Depth", "0")], body);
         assert_eq!(refused.status, 400, "{body}");
     }
-    let broken = ask(&mut kit.app, "ada", ("REPORT", BOOK), &[], &[0xff, 0xfe]);
+    let broken = ask(&mut kit.app, ("REPORT", BOOK), &[], &[0xff, 0xfe]);
     assert_eq!(broken.status, 400);
     for headers in [&[][..], &[("Depth", "infinity")]] {
         let endless = kit.dav("PROPFIND", BOOK, headers, "");

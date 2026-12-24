@@ -21,7 +21,7 @@ use refusal::{Answer, METHODS, Refusal};
 use xml::tree::Element;
 
 const XML: &str = "application/xml; charset=utf-8";
-const LARGEST_QUESTION: usize = 1024 * 1024;
+pub const LARGEST_QUESTION: usize = 1024 * 1024;
 
 pub struct Request {
     pub method: String,

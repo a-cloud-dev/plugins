@@ -1,7 +1,7 @@
 import { Button, Dialog, Menu, NameField, Row, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { WriteTo } from './WriteTo.tsx'
 import type { Act } from '../shared/act.ts'
-import { count, fill } from '../shared/format.ts'
+import { fill, many } from '../shared/format.ts'
 import { listPath, withQuery } from '../shared/paths.ts'
 
 type Props = { name: string; count: number; act: Act }
@@ -43,7 +43,7 @@ export function LabelTools({ name, count: held, act }: Props) {
             <Button onPress={() => open(null)}>{t('cancel')}</Button>
             {held > 0 ? (
               <Button variant="danger" disabled={act.busy} onPress={() => void remove(true)}>
-                {fill(t('label.delete.both'), { n: count(t, held) })}
+                {many(t, 'label.delete.both', held)}
               </Button>
             ) : null}
             <Button variant="filled" disabled={act.busy} onPress={() => void remove(false)}>

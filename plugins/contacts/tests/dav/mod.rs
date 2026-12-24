@@ -4,8 +4,8 @@ mod phones;
 mod reports;
 
 use acloud::http::Response;
+use acloud::serve::Served;
 use acloud::testing::TestApp;
-use contacts::dav::{Request, answer};
 
 use crate::kit::Kit;
 
@@ -24,21 +24,20 @@ pub fn between<'a>(text: &'a str, from: &str, to: &str) -> &'a str {
 
 pub fn ask(
     app: &mut TestApp,
-    account: &str,
     line: (&str, &str),
     headers: &[(&str, &str)],
     body: &[u8],
 ) -> Response {
     let headers = headers.iter();
-    let headers = headers.map(|(name, value)| ((*name).to_owned(), (*value).to_owned()));
-    let request = Request {
-        method: line.0.to_owned(),
-        path: line.1.to_owned(),
-        headers: headers.collect(),
-        body: body.to_vec(),
-        is_too_large: false,
-    };
-    app.run(|| Ok(answer(request, account))).expect("an answer")
+    let headers = headers.map(|(name, value)| (name.to_lowercase(), (*value).to_owned()));
+    let asked = Served::handed(
+        line.0.to_owned(),
+        line.1.to_owned(),
+        String::new(),
+        headers.collect(),
+        (body.to_vec(), None),
+    );
+    app.served(asked).expect("an answer")
 }
 
 pub trait Reply {
@@ -65,14 +64,7 @@ impl Kit {
         headers: &[(&str, &str)],
         body: &str,
     ) -> Response {
-        let account = if path.starts_with(BENS) { "ben" } else { "ada" };
-        ask(
-            &mut self.app,
-            account,
-            (method, path),
-            headers,
-            body.as_bytes(),
-        )
+        ask(&mut self.app, (method, path), headers, body.as_bytes())
     }
 
     pub fn put_card(&mut self, name: &str, data: &str) -> Response {

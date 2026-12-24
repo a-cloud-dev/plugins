@@ -74,6 +74,7 @@ export const people: Record<string, string> = {
   'label.delete.body': 'Keep the contacts, or delete them too? You can undo both.',
   'label.delete.only': 'Keep contacts',
   'label.delete.both': 'Delete with {n} contacts',
+  'label.delete.both.one': 'Delete with 1 contact',
   'empty.all': 'No contacts yet',
   'empty.all.body': 'Create the first one, or bring your contacts along as a file.',
   'empty.starred': 'Nobody starred yet',

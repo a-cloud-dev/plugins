@@ -1,3 +1,5 @@
+use acloud::serve::Served;
+
 use super::{BENS, BOOK, HOME, Reply, count, sync, token};
 use crate::kit::{Kit, Right, card};
 
@@ -133,10 +135,10 @@ fn nobody_reaches_the_book_of_someone_else() {
     kit.ben();
     let bens = |path: &str| path.replace("/ada/", "/ben/");
     for path in [format!("{BOOK}s.vcf"), BOOK.to_owned(), HOME.to_owned()] {
-        let foreign = super::ask(&mut kit.app, "ben", ("GET", &path), &[], b"");
+        let foreign = super::ask(&mut kit.app, ("GET", &path), &[], b"");
         assert_eq!(foreign.status, 404, "{path}");
         let look = [("depth", "0")];
-        let foreign = super::ask(&mut kit.app, "ben", ("PROPFIND", &path), &look, b"");
+        let foreign = super::ask(&mut kit.app, ("PROPFIND", &path), &look, b"");
         assert_eq!(foreign.status, 404, "{path}");
     }
     let own = bens(&format!("{BOOK}s.vcf"));
@@ -226,4 +228,29 @@ fn cards_are_copied_and_moved_between_own_books() {
     assert_eq!(status(&mut kit, &format!("{team}b.vcf")), 201);
     assert_eq!(kit.dav("MOVE", &to, &[], "").status, 400);
     assert_eq!(kit.dav("GET", &to, &[], "").status, 404);
+}
+
+#[test]
+fn a_card_the_server_took_for_a_file_is_stored_and_a_huge_one_is_refused() {
+    let mut kit = Kit::start();
+    let mut send = |name: &str, data: Vec<u8>| {
+        let upload = kit.app.run(|| {
+            let blob = acloud::blobs::store(name, "image/jpeg", &data)?;
+            blob.keep()?;
+            Ok(blob)
+        });
+        let asked = Served::handed(
+            "PUT".to_owned(),
+            format!("{BOOK}{name}"),
+            String::new(),
+            Vec::new(),
+            (Vec::new(), Some(upload.expect("a blob"))),
+        );
+        kit.app.served(asked).expect("an answer").status
+    };
+    let data = card("a", "Ida Lund", &format!("NOTE:{}", "a".repeat(100_000)));
+    assert_eq!(send("a.vcf", data.clone().into_bytes()), 201);
+    assert_eq!(send("b.vcf", vec![b'a'; 1_100_000]), 413);
+    let stored = kit.dav("GET", &format!("{BOOK}a.vcf"), &[], "");
+    assert_eq!(stored.text(), data);
 }

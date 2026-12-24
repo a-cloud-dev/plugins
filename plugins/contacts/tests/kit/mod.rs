@@ -63,6 +63,9 @@ impl Kit {
             held.add_person("1", "Ada Berg");
             held.add_person("2", "Ben Cole");
             held.add_person("3", "Cleo Diaz");
+            held.name_account("1", "ada");
+            held.name_account("2", "ben");
+            held.name_account("3", "cleo");
             held.add_group("20", "Harbour crew", &["2"]);
         }
         app.sign_in("1", "Ada Berg");

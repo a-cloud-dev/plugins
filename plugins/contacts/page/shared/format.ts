@@ -24,3 +24,4 @@ export const day = (t: Texts, at: string): string => new Intl.DateTimeFormat(t('
 
 export const count = (t: Texts, amount: number): string => new Intl.NumberFormat(t('locale')).format(amount)
 
+export const many = (t: Texts, key: string, amount: number, values: Record<string, string> = {}): string => fill(t(amount === 1 ? `${key}.one` : key), { ...values, n: count(t, amount) })

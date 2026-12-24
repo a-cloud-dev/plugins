@@ -74,6 +74,7 @@ export const people: Record<string, string> = {
   'label.delete.body': 'Die Kontakte behalten oder mit löschen? Beides lässt sich rückgängig machen.',
   'label.delete.only': 'Kontakte behalten',
   'label.delete.both': 'Mit {n} Kontakten löschen',
+  'label.delete.both.one': 'Mit 1 Kontakt löschen',
   'empty.all': 'Noch keine Kontakte',
   'empty.all.body': 'Lege den ersten an oder bringe deine Kontakte als Datei mit.',
   'empty.starred': 'Noch niemand markiert',

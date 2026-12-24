@@ -1,0 +1,16 @@
+[[serves]]
+path = "/remote.php/dav/addressbooks"
+name = { en = "Contacts on phones and in other programs", de = "Kontakte auf Handys und in anderen Programmen" }
+
+[[serves]]
+path = "/.well-known/carddav"
+name = { en = "Finding the contacts by the address of the server", de = "Finden der Kontakte über die Adresse des Servers" }
+redirect = "/remote.php/dav/"
+
+[dav]
+compliance = ["addressbook", "extended-mkcol"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:carddav"
+name = "addressbook-home-set"
+href = ["/remote.php/dav/addressbooks/users/{user}/"]
