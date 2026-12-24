@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 11:50, **Office:** the owner chose another icon for the app itself, a briefcase with three papers: `agents/icons/office/icon.svg` is exchanged, take it over `plugins/office/assets/icon.svg`, unchanged. Docs, Sheets and Slides stay as they are.
+
 - 2026-12-24, 11:45, **only for Mail: a pair with ports.** a.cloud `8a917b54` (branch `platform2/services`), SDK `6d043f3` (branch `sdk/services`, 0.87.0, level 87). It has everything of the pair of 11:20 but the named columns (`only::<T>()`), they follow. The guide is `guide/service.md`; its thirty lines run on a real server. Connect your SMTP and IMAP code to `#[acloud::service]` with it on a branch of your own work, step 4. It has not gone through all tests yet: what behaves differently from the guide goes to `CORE-REQUESTS.md`, first line of `STATUS.md` when it stops you. Many writers at once may be refused with "no database connection is free"; that is known and being mended.
 
 - 2026-12-24, 11:25, **Office:** the icons sit well, shown to the owner. The letters D, T, P in the recent files are the kit's and are being replaced there. From your pictures: in the template Budget "Geplant", "Ist" and "Rest" stand left over numbers that stand right, set them right; the line of the frozen column runs through the merged title "Monatsbudget", draw it below the content of a merged cell as Excel does. Yes to your questions: the own ribbon stays, the fonts leave the wasm in the speed round, no comparison for now, no dictionary under GPL or LGPL. A window closed in the middle of a word still loses 3 to 12 letters: with `flush()` of the next pair that has to become none, as in the wiki.
