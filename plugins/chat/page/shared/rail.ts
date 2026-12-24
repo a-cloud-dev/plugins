@@ -4,7 +4,7 @@ import { isChannel, isOwn, sections } from './rooms.ts'
 import { statusText } from './status.ts'
 
 export type RailRow = { id: string; muted: boolean; name: string; kind: string; words: string; at: string | null; unread: number; loud: boolean; starred: boolean; draft: boolean; locked: boolean; invited: boolean; mates?: string[]; presence?: string; shelf: number | null; level: string; hidden?: true }
-export type RailGroup = { id: string; title: string; team: number | null; owner: boolean; rows: RailRow[]; away: RailRow[] }
+export type RailGroup = { id: string; title: string; team: number | null; owner: boolean; rows: RailRow[]; away: RailRow[]; shut?: true }
 export type Own = { name: string; presence: string; words: string; due: number }
 export type Rail = { area: 'chat' | 'teams'; groups: RailGroup[]; shelves: { id: number; name: string }[]; more: boolean; own: Own }
 
@@ -46,7 +46,7 @@ export function railOf(frame: Frame, area: Rail['area'], you: string, current?: 
     const rows = shown.rooms.map((room, at) => (before + at < WITH_WORDS ? rowOf(room, frame.name, you) : { ...rowOf(room, frame.name, you), words: '' }))
     before += rows.length
     const team = frame.teams.find((one) => shown.id === `team:${one.id}`)
-    return { id: shown.id, title: shown.title, team: team?.id ?? null, owner: team?.owner ?? false, rows, away: (shown.away ?? []).map((room) => rowOf(room, frame.name, you)) }
+    return { id: shown.id, title: shown.title, team: team?.id ?? null, owner: team?.owner ?? false, rows, away: (shown.away ?? []).map((room) => rowOf(room, frame.name, you)), ...(team?.shut && { shut: true as const }) }
   })
   return { area, groups, shelves: frame.shelves, more: frame.more_rooms, own: ownOf(frame) }
 }

@@ -5,6 +5,7 @@ import { PeoplePicker, type Chosen } from '../shared/PeoplePicker.tsx'
 
 export function NewChannel({ teams, team, act, onClose }: { teams: TeamLine[]; team?: number; act: Act; onClose: () => void }) {
   const t = useT()
+  const inUse = teams.filter((one) => !one.shut)
   const [name, setName] = useState('')
   const [topic, setTopic] = useState('')
   const [listed, setListed] = useState(true)
@@ -26,7 +27,7 @@ export function NewChannel({ teams, team, act, onClose }: { teams: TeamLine[]; t
       <Form label={t('channel.new')} onSubmit={() => void create()}>
         <TextField label={t('channel.name')} placeholder={t('channel.example')} value={name} onChange={setName} error={problem === '' ? undefined : problem} maxLength={80} required />
         <TextField label={t('channel.topic')} value={topic} onChange={setTopic} maxLength={250} />
-        {teams.length > 0 ? <Select label={t('channel.team')} value={within} options={[{ value: '', label: t('channel.noTeam') }, ...teams.map((one) => ({ value: String(one.id), label: one.name }))]} onChange={setWithin} /> : null}
+        {inUse.length > 0 ? <Select label={t('channel.team')} value={within} options={[{ value: '', label: t('channel.noTeam') }, ...inUse.map((one) => ({ value: String(one.id), label: one.name }))]} onChange={setWithin} /> : null}
         <Checkbox label={t(within === '' ? 'channel.listed' : 'channel.forTeam')} checked={listed} onChange={setListed} />
         {within !== '' && listed ? null : <PeoplePicker label={t('channel.people')} chosen={people} onChange={setPeople} act={act} />}
         <Row align="end" gap={2}>

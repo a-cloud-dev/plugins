@@ -96,7 +96,7 @@ fn levels(place: &Place) -> Value {
         "users": users,
         "users_default": EVERYBODY,
         "events": { "m.room.name": MANAGES, "m.room.topic": MANAGES, "m.room.power_levels": 100 },
-        "events_default": if place.room.led { MANAGES } else { EVERYBODY },
+        "events_default": place.room.least,
         "state_default": MANAGES,
         "invite": EVERYBODY,
         "kick": MANAGES,

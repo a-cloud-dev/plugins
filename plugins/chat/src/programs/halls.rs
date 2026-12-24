@@ -23,7 +23,7 @@ fn shown(hall: Hall) -> Room {
         topic: hall.topic,
         direct: hall.kind == "dm",
         past: hall.past,
-        led: hall.led,
+        least: hall.least,
         sealed: hall.sealed,
         made_by: hall.maker,
         made_at: hall.made_at,

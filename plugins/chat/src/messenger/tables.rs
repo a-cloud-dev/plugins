@@ -16,6 +16,7 @@ pub struct Conversation {
     pub encrypted: bool,
     pub past: bool,
     pub led: bool,
+    pub shut: bool,
     pub last: i64,
     pub heard: Timestamp,
     #[unique]

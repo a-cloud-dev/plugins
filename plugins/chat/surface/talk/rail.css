@@ -24,6 +24,7 @@
 .groups h2 .tool svg{width:16px;height:16px}
 .groups h2:hover .tool,.groups h2:focus-within .tool{opacity:1}
 .fold.down>svg{transform:rotate(90deg)}
+.fold .shut{margin-left:4px;font-size:12px;font-weight:400}
 .groups ul{list-style:none;padding:0}
 .groups li{position:relative}
 .conv{display:grid;grid-template-columns:36px minmax(0,1fr) auto;column-gap:10px;align-items:center;width:100%;padding:7px 8px;border-radius:8px;text-align:left;line-height:1.35}
@@ -128,6 +129,7 @@ h2 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 .heap .face+.face{margin-left:-6px}
 .reply{display:flex;align-items:center;gap:6px;height:32px;margin-left:-8px;padding:0 10px 0 8px;border-radius:6px;font-size:13px;font-weight:500;color:var(--muted-foreground)}
 .folded+.reply{margin-left:0}
+.fold .shut{margin-left:4px;font-size:12px;font-weight:400}
 .reply:hover{color:var(--foreground);background:var(--muted)}
 .reply svg{width:16px;height:16px}
 .composer.large .line-in{display:block}

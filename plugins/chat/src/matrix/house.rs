@@ -48,7 +48,7 @@ pub struct Room {
     pub topic: String,
     pub direct: bool,
     pub past: bool,
-    pub led: bool,
+    pub least: i32,
     pub made_by: String,
     pub made_at: i64,
     pub standing: Standing,

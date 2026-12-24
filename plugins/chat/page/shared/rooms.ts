@@ -31,11 +31,15 @@ function chats(frame: Frame, rooms: RoomLine[]): Shown[] {
   ]
 }
 
+const isShut = (frame: Frame, id: string): boolean => frame.teams.some((team) => team.shut && id === `team:${team.id}`)
+
 function teams(frame: Frame, rooms: RoomLine[]): Shown[] {
   const inOrder = (one: RoomLine, other: RoomLine) => Number(other.general) - Number(one.general) || byName(one, other)
+  const shown = frame.teams.map((team) => ({ id: `team:${team.id}`, title: team.name, rooms: rooms.filter((room) => room.team === team.id).sort(inOrder) }))
   return [
-    ...frame.teams.map((team) => ({ id: `team:${team.id}`, title: team.name, rooms: rooms.filter((room) => room.team === team.id).sort(inOrder) })),
+    ...shown.filter((one) => !isShut(frame, one.id)),
     { id: 'others', title: '', rooms: rooms.filter((room) => room.team === null).sort(byName) },
+    ...shown.filter((one) => isShut(frame, one.id)),
   ]
 }
 

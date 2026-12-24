@@ -88,7 +88,7 @@ function Away({ rows, open, onOpen }: { rows: RailRow[]; open: string; onOpen: (
 
 function Group({ group, open, onOpen, isFiltered }: { group: RailGroup; open: string; onOpen: (room: string) => void; isFiltered: boolean }) {
   const { t, tell } = useLink()
-  const [isShut, setShut] = useState(false)
+  const [isShut, setShut] = useState(group.shut === true && group.rows.every((row) => row.id !== open))
   const title = group.title || t(`rail.${group.id}`)
   const [, shelf] = /^shelf:(\d+)$/.exec(group.id) ?? []
   const news = group.rows.filter((row) => row.unread > 0).length
@@ -96,8 +96,8 @@ function Group({ group, open, onOpen, isFiltered }: { group: RailGroup; open: st
   return (
     <section>
       <h2>
-          <button type="button" className={`fold${isShut ? '' : ' down'}`} aria-expanded={!isShut} onClick={() => setShut(!isShut)}><Icon name="fold" />{group.team === null ? null : <TeamSign name={title} />}<span className="name">{title}</span>{isShut && news > 0 ? <span className="dot" role="img" aria-label={t('rail.unread').replace('{count}', String(news))} /> : null}</button>
-          {group.team === null ? null : <Tool icon="plus" label={`${t('channel.new')}: ${title}`} onPress={() => tell('channelIn', String(group.team))} />}
+          <button type="button" className={`fold${isShut ? '' : ' down'}`} aria-expanded={!isShut} onClick={() => setShut(!isShut)}><Icon name="fold" />{group.team === null ? null : <TeamSign name={title} />}<span className="name">{title}</span>{group.shut ? <span className="quiet shut">{t('team.shut')}</span> : null}{isShut && news > 0 ? <span className="dot" role="img" aria-label={t('rail.unread').replace('{count}', String(news))} /> : null}</button>
+          {group.team === null || group.shut ? null : <Tool icon="plus" label={`${t('channel.new')}: ${title}`} onPress={() => tell('channelIn', String(group.team))} />}
           {group.team === null ? null : <Tool icon="more" label={`${t('team.about')}: ${title}`} onPress={() => tell('go', `/teams/${group.team}`)} />}
           {shelf === undefined ? null : <Tool icon="edit" label={`${t('shelf.edit')}: ${title}`} onPress={() => tell('shelf', shelf)} />}
         </h2>

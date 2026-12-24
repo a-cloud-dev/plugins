@@ -154,6 +154,7 @@ pub struct Team {
     pub id: Id,
     pub name: String,
     pub about: String,
+    pub shut: bool,
     pub created_at: Timestamp,
 }
 

@@ -6,13 +6,21 @@ import { pathOf } from './shared/rooms.ts'
 import { pathFound, toldSearch } from './shared/finding.ts'
 
 const room = (id: string, more: Partial<RoomLine> = {}): RoomLine => ({ id, name: id, topic: '', kind: 'direct', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: null, general: false, posts: false, entering: false, hidden: false, level: '', mates: [{ name: 'Ben Cole', presence: 'busy' }], said: 'x'.repeat(300), by: 'Ben Cole', at: '2026-05-04T09:00:00Z', ...more })
-const frame = (rooms: RoomLine[]): Frame => ({ me: '1', name: 'Ada Berg', status: { emoji: '', words: '', until: null, presence: '' }, rooms, more_rooms: false, shelves: [{ id: 4, name: 'Suppliers' }], due: 0, news: 0, teams: [{ id: 7, name: 'Harbour', about: '', owner: true }], ringing: null })
+const frame = (rooms: RoomLine[]): Frame => ({ me: '1', name: 'Ada Berg', status: { emoji: '', words: '', until: null, presence: '' }, rooms, more_rooms: false, shelves: [{ id: 4, name: 'Suppliers' }], due: 0, news: 0, teams: [{ id: 7, name: 'Harbour', about: '', owner: true, shut: false }], ringing: null })
 
 test('the list puts pinned chats on top and channels below their team', () => {
   const rooms = [room('ben', { at: '2026-05-04T11:00:00Z' }), room('cleo', { starred: true }), room('dario', { shelf: 4 }), room('pier', { kind: 'channel', team: 7 }), room('general', { kind: 'channel', team: 7, general: true })]
   const shown = (area: 'chat' | 'teams') => railOf(frame(rooms), area, 'You').groups.map((group) => [group.id, group.rows.map((row) => row.id)])
   expect(shown('chat')).toEqual([['starred', ['cleo']], ['shelf:4', ['dario']], ['chats', ['ben']]])
   expect(shown('teams')).toEqual([['starred', []], ['team:7', ['general', 'pier']], ['others', []]])
+})
+
+test('an archived team waits at the end of the list', () => {
+  const [harbour] = frame([]).teams
+  if (!harbour) throw new Error('no team')
+  const shut = { ...harbour, id: 6, name: 'Autumn fair', shut: true }
+  const all = { ...frame([room('fair', { kind: 'channel', team: 6 }), room('pier', { kind: 'channel', team: 7 }), room('lunch', { kind: 'channel' })]), teams: [shut, harbour] }
+  expect(railOf(all, 'teams', 'You').groups.map((group) => [group.id, group.shut])).toEqual([['starred', undefined], ['team:7', undefined], ['others', undefined], ['team:6', true]])
 })
 
 test('the list knows how the other one is and who a group is', () => {

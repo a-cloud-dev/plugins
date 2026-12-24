@@ -159,15 +159,16 @@ pub fn open(caller: &Caller, room: &str) -> Result<Details> {
             power: one.power,
         })
         .collect();
-    let led = access::talk(room)?.led;
-    let can_send = is_inside && !summary.encrypted;
+    let talk = access::talk(room)?;
+    let led = talk.led;
+    let can_send = is_inside && !summary.encrypted && !talk.shut;
     Ok(Details {
         members,
         can_send,
         can_begin: can_send && (!led || power >= MANAGES),
         led,
-        can_invite: is_inside && summary.kind != "dm",
-        can_manage: is_inside && power >= MANAGES,
+        can_invite: is_inside && !talk.shut && summary.kind != "dm",
+        can_manage: is_inside && !talk.shut && power >= MANAGES,
         notify,
         receipts,
         typing: typing(room)?,

@@ -16,6 +16,7 @@ pub struct TeamLine {
     pub name: String,
     pub about: String,
     pub owner: bool,
+    pub shut: bool,
 }
 
 #[data]
@@ -56,6 +57,7 @@ pub fn lines(me: &str) -> Result<Vec<TeamLine>> {
             id: team.id,
             name: team.name,
             about: team.about,
+            shut: team.shut,
         })
         .collect())
 }
@@ -143,6 +145,7 @@ pub fn create(caller: &Caller, wanted: WantedTeam) -> Result<String> {
     let team = Team::insert(NewTeam {
         name,
         about: shortened(&wanted.about, 250),
+        shut: false,
         created_at: Timestamp::now(),
     })?;
     join(team.id, &caller.id, &caller.name, true)?;
@@ -268,8 +271,24 @@ pub fn rename(caller: &Caller, id: Id, name: &str, about: &str) -> Result<()> {
     live::inboxes_changed(&everybody(id)?)
 }
 
+fn rooms(team: Id) -> Result<Vec<String>> {
+    Ok(channels(team)?.into_iter().map(|one| one.room).collect())
+}
+
+pub fn put_away(caller: &Caller, id: Id, shut: bool) -> Result<()> {
+    let team = owned(caller, id)?;
+    if team.shut == shut {
+        return Ok(());
+    }
+    Team { shut, ..team }.update()?;
+    chat::rest(caller, &rooms(id)?, shut)?;
+    live::inboxes_changed(&everybody(id)?)
+}
+
 pub fn dissolve(caller: &Caller, id: Id) -> Result<()> {
-    owned(caller, id)?;
+    if owned(caller, id)?.shut {
+        chat::rest(caller, &rooms(id)?, false)?;
+    }
     let people = everybody(id)?;
     acloud::db::statement(
         r#"UPDATE "channel" SET "team" = NULL, "general" = false WHERE "team" = $1"#,

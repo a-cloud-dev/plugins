@@ -76,7 +76,7 @@ fn rooms(caller: &Caller, messages: &[Message]) -> Result<Vec<Access>> {
     rooms
         .into_iter()
         .map(|room| {
-            let access = access::joined(caller, room)?;
+            let access = access::changing(caller, room)?;
             let begins = messages
                 .iter()
                 .any(|one| one.room == room && one.thread.is_none());
@@ -205,7 +205,7 @@ pub fn react(caller: &Caller, room: &str, event: &str, sign: &str, key: &str) ->
     if sign.is_empty() || sign.len() > LONGEST_SIGN {
         return Err(Error::invalid("problem.state"));
     }
-    let access = access::joined(caller, room)?;
+    let access = access::changing(caller, room)?;
     let said = message_in(room, event)?;
     seen(&access, &said)?;
     if !matches!(said.kind.as_str(), "message" | "encrypted") {

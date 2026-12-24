@@ -1,4 +1,6 @@
 #[cfg(test)]
+mod archive;
+#[cfg(test)]
 mod areas;
 #[cfg(test)]
 mod calendar;

@@ -259,7 +259,7 @@ impl Room {
             typing: Vec::new(),
             notify: super::house::Notify::Everything,
             sealed: false,
-            led: false,
+            least: 0,
         }
     }
 }

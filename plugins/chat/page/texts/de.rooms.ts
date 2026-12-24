@@ -17,4 +17,12 @@ export const rooms = {
   'room.led': 'Neues beginnt hier nur, wer den Kanal verwaltet. Antworten und reagieren kannst du.',
   'room.encrypted': 'Diese Unterhaltung ist Ende-zu-Ende verschlüsselt. Schreib hier mit einer App, die deine Schlüssel hat.',
   'room.readOnly': 'Du kannst hier lesen, aber nicht schreiben.',
+  'team.shut': 'archiviert',
+  'team.putAway': 'Team archivieren',
+  'team.bringBack': 'Team wieder benutzen',
+  'team.isShut': 'Das Team ist archiviert',
+  'team.isBack': 'Das Team ist wieder in Gebrauch',
+  'team.shutAbout': 'Dieses Team ist archiviert. Seine Kanäle lassen sich lesen, aber niemand schreibt darin.',
+  'room.shut': 'Dieses Team ist archiviert. Du kannst alles lesen, aber niemand schreibt mehr.',
+  'problem.shut': 'Dieses Team ist archiviert. Wer es besitzt, kann es wieder benutzen.',
 }

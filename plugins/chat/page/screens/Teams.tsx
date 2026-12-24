@@ -49,7 +49,7 @@ function Channels({ data, team, act }: { data: Data; team: TeamLine; act: Act })
   const [creating, setCreating] = useState(false)
   const own = data.frame.rooms.filter((room) => room.team === team.id)
   return (
-    <Section title={t('nav.channels')} actions={[{ id: 'new', label: t('channel.new') }]} onAction={() => setCreating(true)}>
+    <Section title={t('nav.channels')} actions={team.shut ? undefined : [{ id: 'new', label: t('channel.new') }]} onAction={() => setCreating(true)}>
       <List label={t('nav.channels')}>
         {own.map((room) => <ListItem key={room.id} title={titleOf(room, t('room.nameless'))} description={room.topic || undefined} leading={[{ kind: 'icon', icon: room.listed ? 'comment' : 'lock', label: t(room.listed ? 'channel.standard' : 'channel.private') }]} trailing={room.listed ? undefined : [{ kind: 'tag', label: t('channel.private') }]} to={pathOf(room.id)} />)}
         {data.listed.map((channel) => <ListItem key={channel.room} title={channel.name} description={channel.topic || undefined} leading={[{ kind: 'icon', icon: 'comment', label: t('channel.standard') }]} actions={[{ id: 'join', icon: 'plus', label: t('channels.join') }]} onAction={() => void act.run(post(`/c/${channel.room}/join`)).then((ok) => (ok ? act.go(pathOf(channel.room)) : undefined))} />)}
@@ -64,6 +64,7 @@ function Settings({ team, act }: { team: TeamLine; act: Act }) {
   const [asked, ask] = useState<'leave' | 'dissolve' | null>(null)
   const at = `/teams/${team.id}` as const
   const change = (input: { name?: string; about?: string }) => void act.run(post(at), { name: team.name, about: team.about, ...input }, t('saved'))
+  const putAway = (shut: boolean) => void act.run(post(`${at}/archive`), { shut }, t(shut ? 'team.isShut' : 'team.isBack'))
   const go = async () => {
     const isDone = asked === 'leave' ? await act.run(post(`${at}/leave`)) : await act.drop(remove(at))
     if (isDone) act.go('/teams')
@@ -75,6 +76,7 @@ function Settings({ team, act }: { team: TeamLine; act: Act }) {
         {team.owner ? <TextField label={t('team.words')} value={team.about} maxLength={250} onCommit={(about) => change({ about })} /> : null}
         <Row gap={2} wrap>
           {asked === null ? <Button onPress={() => ask('leave')}>{t('team.leave')}</Button> : null}
+          {asked === null && team.owner ? <Button onPress={() => putAway(!team.shut)}>{t(team.shut ? 'team.bringBack' : 'team.putAway')}</Button> : null}
           {asked === null && team.owner ? <Button onPress={() => ask('dissolve')}>{t('team.dissolve')}</Button> : null}
           {asked === null ? null : <Button variant="danger" onPress={() => void go()}>{t(`team.sure.${asked}`)}</Button>}
           {asked === null ? null : <Button onPress={() => ask(null)}>{t('cancel')}</Button>}
@@ -94,6 +96,7 @@ export function Teams(data: Data) {
   if (!team) return <NoTeams data={data} />
   return (
     <Frame title={team.name} frame={frame} at="teams" act={act} team={team.id} actions={<Button onPress={() => act.go('/teams')}>{t('team.back')}</Button>}>
+      {team.shut ? <Text>{t('team.shutAbout')}</Text> : null}
       {team.about === '' || team.owner ? null : <Text tone="muted">{team.about}</Text>}
       <Channels data={data} team={team} act={act} />
       <Mates team={team} mates={mates} me={frame.me} act={act} />

@@ -1,5 +1,5 @@
 {
-  "migration": 12,
+  "migration": 13,
   "floor": 7,
   "tables": [
     {
@@ -312,6 +312,14 @@
         },
         {
           "name": "led",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "shut",
           "type": "bool",
           "nullable": false,
           "unique": false,
@@ -1929,6 +1937,14 @@
         {
           "name": "about",
           "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "shut",
+          "type": "bool",
           "nullable": false,
           "unique": false,
           "index": false,

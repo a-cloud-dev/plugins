@@ -46,8 +46,16 @@ pub fn joined(caller: &Caller, room: &str) -> Result<Access> {
     Ok(access)
 }
 
-pub fn writing(caller: &Caller, room: &str) -> Result<Access> {
+pub fn changing(caller: &Caller, room: &str) -> Result<Access> {
     let access = joined(caller, room)?;
+    if access.talk.shut {
+        return Err(Error::conflict("problem.shut"));
+    }
+    Ok(access)
+}
+
+pub fn writing(caller: &Caller, room: &str) -> Result<Access> {
+    let access = changing(caller, room)?;
     if access.talk.encrypted {
         return Err(Error::conflict("problem.state"));
     }

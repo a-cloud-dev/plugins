@@ -7,6 +7,7 @@ mod make;
 mod members;
 mod names;
 mod removal;
+mod rest;
 mod rooms;
 mod tables;
 mod tally;
@@ -24,6 +25,7 @@ pub use members::{
 };
 pub use names::{others, partners};
 pub use removal::{clear, hidden, hide, redact, restore};
+pub use rest::rest;
 pub use rooms::{open, rooms, summaries};
 pub use tally::hold;
 pub use types::{

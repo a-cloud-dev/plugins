@@ -67,6 +67,11 @@ pub mod shown {
     }
 
     #[data]
+    struct Shut {
+        shut: bool,
+    }
+
+    #[data]
     struct Renamed {
         name: String,
         about: String,
@@ -158,6 +163,12 @@ pub mod shown {
     #[post("/teams/{id}")]
     fn rename_team(id: Id, renamed: Json<Renamed>) -> Result<Answer> {
         teams::rename(&caller()?, id, &renamed.name, &renamed.about)?;
+        Ok(done())
+    }
+
+    #[post("/teams/{id}/archive")]
+    fn put_away(id: Id, wanted: Json<Shut>) -> Result<Answer> {
+        teams::put_away(&caller()?, id, wanted.shut)?;
         Ok(done())
     }
 

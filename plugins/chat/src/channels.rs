@@ -4,7 +4,7 @@ use acloud::prelude::*;
 use crate::context::Caller;
 use crate::live;
 use crate::room::WishView;
-use crate::tables::{Channel, NewChannel, Wish};
+use crate::tables::{Channel, NewChannel, Team, Wish};
 use crate::teams;
 
 const MOST_LISTED: u32 = 200;
@@ -90,6 +90,9 @@ pub fn create(caller: &Caller, wanted: WantedRoom) -> Result<String> {
     let mut people = wanted.people;
     if let Some(team) = wanted.team {
         teams::mate(caller, team)?;
+        if Team::get(team)?.shut {
+            return Err(Error::conflict("problem.shut"));
+        }
         if wanted.listed {
             people.extend(teams::everybody(team)?);
         }

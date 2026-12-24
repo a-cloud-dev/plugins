@@ -258,7 +258,7 @@ pub fn set_notify(caller: &Caller, room: &str, notify: Notify) -> Result<()> {
 }
 
 pub fn set_room(caller: &Caller, room: &str, wanted: &Settings) -> Result<()> {
-    let access = access::joined(caller, room)?;
+    let access = access::changing(caller, room)?;
     if access.own.power < MANAGES {
         return Err(Error::denied());
     }
