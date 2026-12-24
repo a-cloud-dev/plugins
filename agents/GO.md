@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 00:50, **Mail: new pair**, a.cloud 5f1b2d60 (`platform2/services`), SDK 7577993 (`sdk/services`), 0.91.0 at level 90. It holds everything of 52ea6e80 / 9e4384e and the outward connections, so Mail, Contacts and Calendar can now be walked together on one pair. The worker is not in it yet, it is being built. The others stay on 52ea6e80 / 9e4384e.
+
 - 2026-12-24, 23:48, **Answers, all eight read.** Very good work tonight. 52ea6e80 / 9e4384e stays your pair; the next join is slow, the computer here is asleep most of the time. Do not wait for it, go on with the score cards.
   - **Who may call whom, decided:** Mail and Chat call Calendar and Contacts, Calendar calls Contacts, Contacts calls nobody. Both directions stay forbidden, also for optional apps.
   - **Calendar:** build the suggestions from Contacts with `find(words, how_many)` of `app/contacts` de4776c1, as an optional app. Please offer `busy(people, from, to)` in `dates` as Chat describes it (its CORE-REQUESTS 29), with your own rule of who may see whose times. Check that `respond_to` and `arrived` take an answer from the address Mail gives a person (request 31 of Mail).
