@@ -168,7 +168,7 @@ test('a search is exported for Excel, and the file is offered by its name', asyn
   expect(page.all('Text').flatMap((node) => node.children)).toContain('The first 5,000 issues are ready:')
   expect(page.find('FileLink', 'issues.xlsx').props).toMatchObject({ file: 'issues.xlsx' })
   const more = page.all('Menu').find((menu) => menu.props.items.some((item) => item.id === 'excel'))!
-  expect(more.props.items.filter((item) => ['excel', 'csv'].includes(item.id)).map((item) => item.label)).toEqual(['Export for Excel', 'Export CSV'])
+  expect(more.props.items.filter((item) => ['excel', 'csv', 'whole'].includes(item.id)).map((item) => item.label)).toEqual(['Export for Excel', 'Export CSV', 'Export CSV with all fields'])
   await page.fire(more, 'choose', 'excel')
   expect(page.visits.at(-1)?.path).toBe('/search?q=labels%20%3D%20ports&export=excel')
   page.close()

@@ -78,6 +78,8 @@ mod web_links;
 #[cfg(test)]
 mod web_requests;
 #[cfg(test)]
+mod whole;
+#[cfg(test)]
 mod workflow;
 #[cfg(test)]
 mod workflow_types;

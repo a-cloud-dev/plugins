@@ -1,6 +1,6 @@
 import { useRemember, useState } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
-import { listAddress } from './address.ts'
+import { type Exported, listAddress } from './address.ts'
 import type { Finding } from './finding.ts'
 import { useText } from './model.ts'
 import { isWritten, readQuery, writeQuery, type Query } from './narrowing.ts'
@@ -11,7 +11,7 @@ import type { Config, Found } from './types.ts'
 const LONGEST = 500
 const LONGEST_COMMAND = 200
 
-export type Asking = { read: Query; isQuery: boolean; isLong: boolean; onWriting: () => void; load: (q: string, exported?: 'csv' | 'excel' | '') => Promise<unknown>; finding: Finding }
+export type Asking = { read: Query; isQuery: boolean; isLong: boolean; onWriting: () => void; load: (q: string, exported?: Exported) => Promise<unknown>; finding: Finding }
 
 export function useAsking({ path, found, project = '', config }: { path: string; found: Found; project?: string; config?: Config }): Asking {
   const t = useText()
@@ -25,7 +25,7 @@ export function useAsking({ path, found, project = '', config }: { path: string;
   const text = typed.base === found.q && typed.isQuery === isQuery ? typed.text : start
   const onType = (next: string) => setTyped({ base: found.q, isQuery, text: next })
   const known = useKnown(project, text !== start && (isQuery || isWritten(text)))
-  const load = (q: string, exported: 'csv' | 'excel' | '' = '') => visit('get', listAddress(path, { q, exported }))
+  const load = (q: string, exported: Exported = '') => visit('get', listAddress(path, { q, exported }))
   const onEnter = (next: string) => {
     if (isQuery) return void load(next)
     const own = readQuery(next)

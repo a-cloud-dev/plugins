@@ -2,6 +2,7 @@ use acloud::blobs::Blob;
 use acloud::prelude::*;
 
 use super::excel::{self, Cell, Column};
+use super::whole;
 use crate::access::Visible;
 use crate::dates;
 use crate::issue::rows::{self, IssueRow};
@@ -73,6 +74,13 @@ pub fn csv(query: &str) -> Result<String> {
     written(&rows, &names).ok_or_else(|| acloud::Error::internal("the export could not be written"))
 }
 
+pub fn whole(query: &str) -> Result<String> {
+    let rows = gathered(query)?;
+    let names = Lookup::of(&rows)?;
+    whole::csv(&rows, &names)?
+        .ok_or_else(|| acloud::Error::internal("the export could not be written"))
+}
+
 pub fn table<const N: usize>(rows: &[[String; N]]) -> Option<String> {
     let mut out = csv::Writer::from_writer(Vec::new());
     for row in rows {
@@ -114,7 +122,7 @@ const fn column(title: &'static str, width: u32) -> Column {
     Column { title, width }
 }
 
-fn priority(value: i32) -> &'static str {
+pub fn priority(value: i32) -> &'static str {
     match value {
         5 => "Highest",
         4 => "High",
@@ -157,6 +165,7 @@ pub fn name(wanted: &str) -> &'static str {
     match wanted {
         "" => "",
         "excel" => "issues.xlsx",
+        "whole" => "issues-all-fields.csv",
         _ => "issues.csv",
     }
 }
@@ -164,6 +173,7 @@ pub fn name(wanted: &str) -> &'static str {
 pub fn file(wanted: &str, query: &str) -> Result<Blob> {
     match wanted {
         "excel" => workbook(query),
+        "whole" => kept("issues-all-fields.csv", &whole(query)?),
         _ => kept("issues.csv", &csv(query)?),
     }
 }

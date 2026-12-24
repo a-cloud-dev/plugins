@@ -3,6 +3,7 @@ use acloud::prelude::*;
 
 use crate::dashboard::change::{self, DashboardChange, GadgetInput};
 use crate::dashboard::{self, DashboardView, GadgetData, GadgetView};
+use crate::fail;
 use crate::personal::{self, Work};
 use crate::quiet::{self, Choices};
 use crate::search::filters::{self, FilterInput, FilterView};
@@ -10,6 +11,8 @@ use crate::search::run::{self, IssueHit, IssuePage};
 use crate::search::subscriptions::{self, Subscribed};
 use crate::shares::{self, ShareInput, ShareView};
 use crate::transfer::export;
+
+const LONGEST_ANSWER: usize = 1_000_000;
 
 #[acloud::data]
 struct SearchQuery {
@@ -37,6 +40,8 @@ struct DashboardQuery {
 struct Exported {
     #[serde(default)]
     q: String,
+    #[serde(default)]
+    fields: String,
 }
 
 #[get("/", read_only)]
@@ -66,7 +71,16 @@ fn quick(query: Query<QuickQuery>) -> Result<Json<Vec<IssueHit>>> {
 
 #[get("/export", read_only)]
 fn export_issues(query: Query<Exported>) -> Result<Response> {
-    let text = export::csv(&query.q)?;
+    let text = match query.fields.as_str() {
+        "all" => export::whole(&query.q)?,
+        _ => export::csv(&query.q)?,
+    };
+    if text.len() > LONGEST_ANSWER {
+        return Err(fail::invalid(
+            "The file is too large for one answer. Narrow the search or export it on the page.",
+            "Die Datei ist zu groß für eine Antwort. Bitte die Suche eingrenzen oder auf der Seite exportieren.",
+        ));
+    }
     let mut response = Response::new(200, "text/csv; charset=utf-8", text);
     response.headers.push((
         "content-disposition".to_owned(),

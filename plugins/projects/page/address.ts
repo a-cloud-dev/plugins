@@ -1,7 +1,9 @@
 import { get } from './generated.ts'
 import type { BacklogAsked } from './types.ts'
 
-type Asked = { q?: string; offset?: number; issue?: string; exported?: 'csv' | 'excel' | '' }
+export type Exported = 'csv' | 'excel' | 'whole' | ''
+
+type Asked = { q?: string; offset?: number; issue?: string; exported?: Exported }
 
 export function listAddress(path: string, { q = '', offset = 0, issue = '', exported = '' }: Asked): ReturnType<typeof get> {
   const parts = [q === '' ? '' : `q=${encodeURIComponent(q)}`, offset > 0 ? `offset=${offset}` : '', issue === '' ? '' : `issue=${issue}`, exported === '' ? '' : `export=${exported}`].filter(Boolean)

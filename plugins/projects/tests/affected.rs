@@ -36,7 +36,17 @@ fn a_bug_names_the_versions_it_was_found_in_apart_from_the_one_that_repairs_it()
         w.found("affectedVersion in unreleasedVersions()"),
         ["BUG-1"]
     );
+}
 
+#[test]
+fn affected_versions_go_along_when_an_issue_is_copied_or_moved() {
+    let mut w = World::new();
+    w.project("BUG");
+    w.project("OTH");
+    let one = version(&mut w, "BUG", "1.0");
+    let there = version(&mut w, "OTH", "1.0");
+    let id = w.issue("BUG", "Tide table is empty");
+    assert_eq!(patched(&mut w, id, json!({"affectedIds": [one]})), 200);
     let copy = w.send(&format!("/issue/{id}/copy"), json!({"summary": "Again"}));
     assert!(copy.is_object(), "{copy}");
     assert_eq!(w.found("affectedVersion = \"1.0\"").len(), 2);

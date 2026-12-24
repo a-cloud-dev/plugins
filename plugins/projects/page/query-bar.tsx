@@ -54,7 +54,7 @@ export function QueryBar({ asking, where, found, filters, onImport, children }: 
     if (id === 'archived') return void load(ARCHIVED)
     if (id === 'import') return onImport?.()
     if (id === 'written') return asking.onWriting()
-    if (id === 'csv' || id === 'excel') return void load(found.q, id)
+    if (id === 'csv' || id === 'excel' || id === 'whole') return void load(found.q, id)
     if (id !== 'delete') return setOpened(id as Opened)
     if (saved) await call('delete', remove(`/filters/${saved.id}`))
     setSaid(t('prj.filter.deleted'))
@@ -65,6 +65,7 @@ export function QueryBar({ asking, where, found, filters, onImport, children }: 
     ...(onImport ? [{ id: 'import', label: t('prj.import.action'), icon: 'upload' } as const] : []),
     { id: 'excel', label: t('prj.export.excel'), icon: 'download' } as const,
     { id: 'csv', label: t('prj.export.action'), icon: 'download' } as const,
+    { id: 'whole', label: t('prj.export.whole'), icon: 'download' } as const,
     { id: 'archived', label: t('prj.list.archived'), icon: 'folder' } as const,
     ...(saved ? [{ id: 'days', label: t('prj.subscribe.action'), icon: 'bell', checked: (saved.days ?? []).length > 0 } as const] : []),
     ...(saved?.mine
@@ -96,6 +97,7 @@ export function QueryBar({ asking, where, found, filters, onImport, children }: 
         <Row gap={2}>
           <Text>{t(found.page.total > MOST_EXPORTED ? 'prj.export.part' : 'prj.export.ready')}</Text>
           <FileLink label={found.exported} file={found.exported} />
+          {found.exported === 'issues-all-fields.csv' ? <Text tone="muted">{t('prj.export.without')}</Text> : null}
         </Row>
       ) : null}
       {said === '' ? null : <Toast message={said} />}

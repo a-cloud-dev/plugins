@@ -102,6 +102,14 @@ export const views = {
     used: ['{n} of {all} columns are used', '{n} von {all} Spalten werden verwendet'],
     work: ['Logged time', 'Erfasste Zeit'],
   },
+  export: {
+    action: ['Export CSV', 'CSV exportieren'],
+    excel: ['Export for Excel', 'Für Excel exportieren'],
+    part: ['The first 5,000 issues are ready:', 'Die ersten 5.000 Vorgänge sind fertig:'],
+    ready: ['The export is ready:', 'Der Export ist fertig:'],
+    without: ['Without files and without comments for certain roles.', 'Ohne Dateien und ohne Kommentare für einzelne Rollen.'],
+    whole: ['Export CSV with all fields', 'CSV mit allen Feldern exportieren'],
+  },
   subscribe: {
     action: ['Subscribe', 'Abonnieren'],
     end: ['Unsubscribe', 'Abo beenden'],

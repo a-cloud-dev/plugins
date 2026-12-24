@@ -14,12 +14,6 @@ export const setup: Texts = {
     remove: ['Remove holiday', 'Freien Tag entfernen'],
     title: ['Working days', 'Arbeitstage'],
   },
-  export: {
-    action: ['Export CSV', 'CSV exportieren'],
-    excel: ['Export for Excel', 'Für Excel exportieren'],
-    part: ['The first 5,000 issues are ready:', 'Die ersten 5.000 Vorgänge sind fertig:'],
-    ready: ['The export is ready:', 'Der Export ist fertig:'],
-  },
   fieldKind: {
     date: ['Date', 'Datum'],
     multiselect: ['Multiple choice', 'Mehrfachauswahl'],
