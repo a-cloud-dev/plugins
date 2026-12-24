@@ -10,10 +10,7 @@ import { Choices, type Choice } from './Popup.tsx'
 
 type Filter = 'unread' | 'meetings' | 'muted' | null
 
-const plain = (text: string): string => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
-
-export function passing(row: RailRow, typed: string, filter: Filter): boolean {
-  if (typed !== '' && !plain(row.name).includes(plain(typed))) return false
+export function passing(row: RailRow, filter: Filter): boolean {
   if (filter === 'unread') return row.unread > 0 || row.invited
   if (filter === 'meetings') return row.kind === 'meeting'
   return filter !== 'muted' || row.muted
@@ -99,14 +96,13 @@ function step(event: KeyboardEvent<HTMLElement>) {
 
 export function RailList() {
   const { t, rail, data, tell } = useLink()
-  const [typed, setTyped] = useState('')
   const [filter, setFilter] = useState<Filter>(null)
   const [going, setGoing] = useState<{ to: string; from: string } | null>(null)
   const current = going && going.from === data.room ? going.to : data.room
   const isChat = rail.area === 'chat'
   const offered = isChat ? (['unread', 'meetings', 'muted'] as const) : (['unread'] as const)
-  const isFiltered = typed.trim() !== '' || filter !== null
-  const groups = rail.groups.map((group) => ({ ...group, rows: group.rows.filter((row) => passing(row, typed.trim(), filter)) }))
+  const isFiltered = filter !== null
+  const groups = rail.groups.map((group) => ({ ...group, rows: group.rows.filter((row) => passing(row, filter)) }))
   const rows = groups.flatMap((group) => group.rows)
   const open = (room: string) => {
     if (room === data.room && data.files === null) return document.querySelector<HTMLElement>('.composer .rich')?.focus()
@@ -116,10 +112,6 @@ export function RailList() {
   return (
     <nav className="rail" aria-label={t(`nav.${rail.area}`)} onKeyDown={step}>
       <ListHead title={t(`nav.${rail.area}`)} filters={offered.map((id) => ({ id, label: t(`rail.only.${id}`) }))} chosen={filter ? [filter] : []} onFilter={(id) => setFilter(filter === id ? null : (id as Filter))} make={isChat ? { label: t('message.new'), does: 'message' } : { label: t('team.new'), does: 'team' }} />
-      <div className="find">
-        <Icon name="search" />
-        <input value={typed} placeholder={t(`rail.find.${rail.area}`)} aria-label={t(`rail.find.${rail.area}`)} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => { const [first] = rows; if (event.key === 'Enter' && first) open(first.id); if (event.key === 'Escape' && typed !== '') { event.stopPropagation(); setTyped('') } }} />
-      </div>
       <div className="groups">
         {groups.map((group) => <Group key={group.id} group={group} open={current} onOpen={open} isFiltered={isFiltered} />)}
         {rows.length === 0 ? <p className="none">{t(isFiltered ? 'rail.nothing' : `rail.empty.${rail.area}`)}</p> : null}

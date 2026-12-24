@@ -183,7 +183,6 @@ export const de: Record<keyof typeof en, string> = {
   'shelf.remove': 'Abschnitt entfernen',
   'shelf.removed': 'Der Abschnitt ist weg, seine Unterhaltungen nicht',
   'search.label': 'Nachrichten, Personen und Chats suchen',
-  'search.example': 'Nachrichten, Personen und Chats suchen',
   'search.none': 'Nichts gefunden',
   'search.try': 'Versuche es mit weniger Wörtern, einer anderen Person oder einem anderen Kanal.',
   'search.further': 'Nichts in den neuesten Nachrichten. Suche weiter zurück.',

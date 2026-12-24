@@ -49,7 +49,7 @@ export function InCall({ frame, room, video, code, call }: Data) {
     if (await act.run(post(`${at}/leave`))) act.go(pathOf(room.id))
   }
   return (
-    <Frame title={title} frame={frame} at={room.kind === 'meeting' ? 'meetings' : areaOf(room)} act={act} actions={<Button onPress={() => act.go(pathOf(room.id))}>{t('meeting.chat')}</Button>}>
+    <Frame title={title} frame={frame} at={room.kind === 'meeting' ? 'meetings' : areaOf(room)} act={act} writing actions={<Button onPress={() => act.go(pathOf(room.id))}>{t('meeting.chat')}</Button>}>
       <Callout tone="info" title={t('call.soon')}><Text>{t('call.soonAbout')}</Text></Callout>
       <Stack gap={3}>
         <Row gap={2} wrap><Avatar name={frame.name} /><Text size="large">{isIn ? `${t('call.in')} · ${clock}` : here.length > 0 ? t('call.others').replace('{count}', String(here.length)) : t('call.ready')}</Text></Row>
@@ -68,7 +68,7 @@ export function Join({ frame, title, problem }: JoinData) {
   const t = useT()
   const act = useAct()
   return (
-    <Frame title={title || t('meeting.join')} frame={frame} at="meetings" act={act}>
+    <Frame title={title || t('meeting.join')} frame={frame} at="meetings" act={act} writing>
       <Empty icon={problem ? 'calendar' : 'people'} title={problem ? t('problem.meetingCode') : t('join.waiting').replace('{title}', title)} body={problem ? undefined : t('join.about')}>
         <Button onPress={() => act.go('/meetings')}>{t('nav.meetings')}</Button>
       </Empty>

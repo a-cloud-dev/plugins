@@ -29,7 +29,6 @@ const FAMILIES: Record<string, string[]> = {
   'presence.': ['available', 'busy', 'dnd', 'back', 'away', 'offline', 'call'],
   'rail.': ['starred', 'others', 'chats'],
   'rail.empty.': ['chat', 'teams'],
-  'rail.find.': ['chat', 'teams'],
   'rail.only.': ['unread', 'meetings', 'muted'],
   'react.': ['0', '1', '2', '3'],
   'remind.': ['in20', 'in60', 'in180', 'tomorrow', 'monday'],

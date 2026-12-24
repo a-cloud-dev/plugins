@@ -44,7 +44,7 @@ export function ListHead({ title, filters, chosen, onFilter, make }: Props) {
         <Own />
         <h1>{title}</h1>
         <div ref={place}><Tool icon="filter" label={t('list.filter')} pressed={chosen.length > 0} expanded={isOpen} onPress={() => setOpen(!isOpen)} /></div>
-        {make ? <Tool icon={make.does === 'message' ? 'edit' : 'plus'} label={make.label} onPress={() => tell('key', make.does)} /> : null}
+        {make ? <span className={make.does === 'message' ? 'wide' : undefined}><Tool icon={make.does === 'message' ? 'edit' : 'plus'} label={make.label} onPress={() => tell('key', make.does)} /></span> : null}
         {isOpen ? <Choices anchor={place} label={t('list.filter')} items={filters.map((one) => ({ ...one, checked: chosen.includes(one.id) }))} onChoose={onFilter} onClose={() => setOpen(false)} /> : null}
       </header>
       {shown.length === 0 ? null : <div className="filters">{shown.map((one) => <button key={one.id} type="button" className="chip" aria-label={`${t('list.unfilter')}: ${one.label}`} onClick={() => onFilter(one.id)}>{one.label} <Icon name="close" /></button>)}</div>}

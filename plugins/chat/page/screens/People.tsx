@@ -21,7 +21,7 @@ export function People({ frame }: Data) {
     else if (value?.go) act.go(value.go)
   }
   return (
-    <Frame title={t('message.new')} frame={frame} at="chat" act={act} listed>
+    <Frame title={t('message.new')} frame={frame} at="chat" act={act} listed writing>
       <Form label={t('message.new')} onSubmit={() => void start()}>
         <PeoplePicker label={t('people.to')} chosen={people} onChange={setPeople} act={act} autoFocus />
         <TextField label={t('people.message')} value={text} onChange={setText} multiline maxLength={8000} />

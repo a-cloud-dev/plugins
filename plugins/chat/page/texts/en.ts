@@ -181,7 +181,6 @@ export const en = {
   'shelf.remove': 'Remove section',
   'shelf.removed': 'The section is gone, its conversations are not',
   'search.label': 'Search messages, people and chats',
-  'search.example': 'Search messages, people and chats',
   'search.none': 'Nothing found',
   'search.try': 'Try fewer words or another person or channel.',
   'search.further': 'Nothing in the newest messages. Look further back.',

@@ -1,4 +1,4 @@
-import { AppHeader, CommandPicker, Hotkey, NavAction, NavItem, NavSection, Notice, Page, Toast, useEffect, useState, useT } from '@a-cloud/ui'
+import { AppHeader, CommandPicker, Hotkey, NavAction, NavItem, NavSection, Notice, Page, Toast, useEffect, useNarrow, useState, useT } from '@a-cloud/ui'
 import { NewChannel } from '../dialogs/NewChannel.tsx'
 import { NewMeeting } from '../dialogs/NewMeeting.tsx'
 import { NewTeam } from '../dialogs/NewTeam.tsx'
@@ -8,12 +8,13 @@ import { StatusDialog } from '../dialogs/StatusDialog.tsx'
 import type { Frame as FrameData, RoomLine } from '../generated.ts'
 import type { Act } from './act.ts'
 import { Column } from './Column.tsx'
+import { pathFound, searchPath, toldSearch, type Finding } from './finding.ts'
 import { PAGE_KEYS, useDoes, type Does, type Opened } from './keys.ts'
 import { isChannel, newest, pathOf, titleOf } from './rooms.ts'
 
 export type Place = 'activity' | 'chat' | 'teams' | 'meetings' | 'calls'
 export type Pressed = { does: string; value?: string; count: number } | null
-type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; actions?: Parameters<typeof AppHeader>[0]['actions']; listed?: boolean; bare?: boolean; filled?: boolean; main?: { label: string; onPress: () => void }; children?: Parameters<typeof Page>[0]['children'] }
+type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; actions?: Parameters<typeof AppHeader>[0]['actions']; find?: Finding; writing?: boolean; listed?: boolean; bare?: boolean; filled?: boolean; main?: { label: string; onPress: () => void }; children?: Parameters<typeof Page>[0]['children'] }
 
 const counted = (label: string, count: number): string => (count > 0 ? `${label} (${count > 99 ? '99+' : count})` : label)
 
@@ -94,17 +95,24 @@ function Dialogs({ opened, frame, act, team, onClose }: OpenedProps) {
   }
 }
 
-export function Frame({ title, tabTitle, frame, at, act, room, team, tools, actions, listed = false, bare = false, filled = false, main, pressed = null, children }: Props) {
+export function Frame({ title, tabTitle, frame, at, act, room, team, tools, actions, find, writing = false, listed = false, bare = false, filled = false, main, pressed = null, children }: Props) {
   const t = useT()
   const [opened, open] = useState<Opened>(null)
   const does = useDoes(frame, room, act, open, t('unreads.allRead'))
   const unread = frame.rooms.filter((one) => one.unread > 0).length
   const named = tabTitle ?? title
+  const isNarrow = useNarrow()
+  const search = find?.onSearch ?? ((text: string) => (text === '' ? undefined : act.go(searchPath(text))))
+  const choose = (id: string) => {
+    const path = pathFound(id)
+    if (path === null) does[id]?.()
+    else act.go(path)
+  }
   return (
-    <Page title={title} tabTitle={unread > 0 ? `(${unread}) ${named}` : named} fill={bare || filled} nav="strip">
+    <Page title={title} tabTitle={unread > 0 ? `(${unread}) ${named}` : named} fill={bare || filled} nav="strip" search={toldSearch(frame, t, find)} onSearch={search} onSearchChange={find?.onType} onCommand={choose}>
       {listed ? <Column frame={frame} act={act} /> : null}
       {bare ? null : <AppHeader title={title} actions={actions}>{tools}</AppHeader>}
-      <NavAction label={main?.label ?? t('message.new')} icon={main ? 'calendar' : 'edit'} onPress={main?.onPress ?? (() => act.go('/people'))} />
+      {writing && isNarrow ? null : <NavAction label={main?.label ?? t('message.new')} icon={main ? 'calendar' : 'edit'} onPress={main?.onPress ?? (() => act.go('/people'))} />}
       <Areas frame={frame} at={at} />
       <Ringing frame={frame} does={does} />
       {children}

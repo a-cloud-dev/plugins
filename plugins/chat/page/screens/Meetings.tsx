@@ -42,11 +42,14 @@ function Views({ shown, onShow }: Pick<BarProps, 'shown' | 'onShow'>) {
 
 function Steps({ shown, day, onDay }: Omit<BarProps, 'onShow'>) {
   const t = useT()
+  const isNarrow = useNarrow()
+  const today = <Button onPress={() => onDay(dayKey(Date.now()))}>{t('week.today')}</Button>
   return (
     <>
-      <Button onPress={() => onDay(dayKey(Date.now()))}>{t('week.today')}</Button>
+      {isNarrow ? null : today}
       <IconButton icon="arrow-left" label={t('week.back')} onPress={() => onDay(stepped(day, shown, -1))} />
       <IconButton icon="arrow-right" label={t('week.on')} onPress={() => onDay(stepped(day, shown, 1))} />
+      {isNarrow ? today : null}
     </>
   )
 }
@@ -87,7 +90,7 @@ export function Meetings({ frame, meetings, live, from }: Data) {
   const actions = (
     <>
       {isNear ? <Button variant="filled" onPress={() => act.go(`/call/${next.room}`)}>{t('call.join')}</Button> : null}
-      <Button variant={isNear ? undefined : 'filled'} onPress={() => plan()}>{t('meeting.new')}</Button>
+      {isNarrow ? null : <Button variant={isNear ? undefined : 'filled'} onPress={() => plan()}>{t('meeting.new')}</Button>}
       <Button onPress={() => void now()}>{t('meeting.meetNow')}</Button>
       <Button onPress={() => open('join')}>{t('meeting.join')}</Button>
     </>

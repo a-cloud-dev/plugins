@@ -69,7 +69,7 @@ function Dialling() {
   return (
     <>
       <div className="find">
-        <Icon name="search" />
+        <Icon name="phone" />
         <input value={typed} placeholder={t('calls.whom')} aria-label={t('calls.whom')} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => (event.key === 'Enter' ? add(found[0]) : undefined)} />
       </div>
       {chosen.length === 0 ? null : (

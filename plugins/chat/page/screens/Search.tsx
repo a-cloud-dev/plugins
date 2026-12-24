@@ -1,7 +1,7 @@
-import { Button, Callout, Empty, List, ListItem, Row, SearchField, Section, Select, Stack, ToggleChip, useState, useT } from '@a-cloud/ui'
+import { Button, Callout, Empty, List, ListItem, Row, Section, Select, ToggleChip, useT } from '@a-cloud/ui'
 import { post, type Search as Data } from '../generated.ts'
 import { problemKey, useAct, type Outcome } from '../shared/act.ts'
-import { offsetNow } from '../shared/clock.ts'
+import { searchPath } from '../shared/finding.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { Hits } from '../shared/Hits.tsx'
 import { FLAGS, readQuery, wordsIn, writeQuery, type Asked } from '../shared/query.ts'
@@ -11,8 +11,6 @@ import { statusText } from '../shared/status.ts'
 const MOST_CHATS = 5
 const MOST_OFFERED = 300
 const TIMES = ['', 'today', 'week', 'month'] as const
-
-const addressOf = (query: string, after?: string): string => `/search?query=${encodeURIComponent(query)}&offset=${offsetNow()}${after === undefined ? '' : `&after=${encodeURIComponent(after)}`}`
 
 const named = (names: string[], chosen: string) => [...new Set([chosen, ...names])].filter((name) => name.trim() !== '').slice(0, MOST_OFFERED).map((name) => ({ value: name, label: name }))
 
@@ -34,14 +32,12 @@ function Filters({ asked, frame, onChange }: { asked: Asked; frame: Data['frame'
 export function Search({ frame, query, people, hits, next, problem }: Data) {
   const t = useT()
   const act = useAct()
-  const [asked, setAsked] = useState(() => readQuery(query))
-  const find = (wanted: Asked) => act.go(addressOf(writeQuery(wanted)))
+  const asked = readQuery(query)
+  const { words } = asked
   const change = (more: Partial<Asked>) => {
-    const wanted = { ...asked, ...more }
-    setAsked(wanted)
-    if (writeQuery(wanted) !== '') find(wanted)
+    const wanted = writeQuery({ ...asked, ...more })
+    act.go(wanted === '' ? '/search' : searchPath(wanted))
   }
-  const { words } = readQuery(query)
   const isPlain = words !== '' && words === query.trim()
   const chats = isPlain ? matching(frame.rooms.filter((room) => !(room.kind === 'direct' && people.some((person) => person.name === room.name))), words).slice(0, MOST_CHATS) : []
   const talk = async (person: string) => {
@@ -51,11 +47,8 @@ export function Search({ frame, query, people, hits, next, problem }: Data) {
   }
   const isFound = hits.length + people.length + chats.length > 0
   return (
-    <Frame title={t('nav.search')} frame={frame} at="chat" act={act} listed>
-      <Stack gap={2}>
-        <SearchField label={t('search.label')} placeholder={t('search.example')} value={asked.words} onChange={(typed) => setAsked({ ...asked, words: typed })} onSubmit={(typed) => find({ ...asked, words: typed })} autoFocus wide />
-        <Filters asked={asked} frame={frame} onChange={change} />
-      </Stack>
+    <Frame title={t('nav.search')} frame={frame} at="chat" act={act} listed find={{ placeholder: t('search.label'), value: words, onSearch: (typed) => change({ words: typed }) }}>
+      <Filters asked={asked} frame={frame} onChange={change} />
       {problem ? <Callout tone="info">{t(problemKey(problem))}</Callout> : null}
       {people.length === 0 ? null : (
         <Section title={t('search.people')}>
@@ -71,9 +64,10 @@ export function Search({ frame, query, people, hits, next, problem }: Data) {
           </List>
         </Section>
       )}
+      {query === '' ? <Empty icon="search" title={t('search.start')} body={t('search.how')} /> : null}
       {query !== '' && !problem && !isFound ? <Empty icon="search" title={t('search.none')} body={next ? t('search.further') : t('search.try')} /> : null}
       {hits.length > 0 ? <Section title={t('search.messages')}><Hits hits={hits} marked={wordsIn(query)} label={t('search.messages')} /></Section> : null}
-      {next ? <Row><Button onPress={() => act.go(addressOf(query, next))}>{t('search.more')}</Button></Row> : null}
+      {next ? <Row><Button onPress={() => act.go(searchPath(query, next))}>{t('search.more')}</Button></Row> : null}
     </Frame>
   )
 }

@@ -17,7 +17,8 @@ import { inTurn } from './shared/queue.ts'
 import { sorted } from './shared/PeoplePicker.tsx'
 import { oftenOf, runsOf } from './shared/calls.ts'
 import { shortOf, spanOf } from './shared/clock.ts'
-import { seenOf } from './shared/rooms.ts'
+import { pathFound, toldSearch } from './shared/finding.ts'
+import { pathOf, seenOf } from './shared/rooms.ts'
 import { freshFrom, linesOf, subjectOf, toldOf, withSubject } from './shared/feed.ts'
 import { readQuery, wordsIn, writeQuery } from './shared/query.ts'
 import { railOf } from './shared/rail.ts'
@@ -229,6 +230,17 @@ test('filters of a search are read from its words and written back', () => {
   expect(asked).toEqual({ words: 'rope -wet before:2026-05-19', from: 'Ben Cole', inside: 'harbour-tours', since: 'week', flags: ['has:file'] })
   expect(readQuery(writeQuery(asked, now), now)).toEqual(asked)
   expect(readQuery('"two words" after:2020-01-01', now)).toMatchObject({ words: '"two words" after:2020-01-01', since: '' })
+})
+
+test('the search field offers chats before things to do, and leads to what was chosen', () => {
+  const told = toldSearch(frame([room('!pier', { name: 'Ada Berg' })]), (key) => key)
+  expect(told?.commands?.[0]).toMatchObject({ id: 'room:!pier', label: 'Ada Berg' })
+  expect(told?.commands?.some((one) => one.id === 'message')).toBe(true)
+  expect([pathFound('room:!pier'), pathFound('message')]).toEqual([pathOf('!pier'), null])
+  const many = Array.from({ length: 500 }, (_, at) => room(`!${at}`, { name: 'n'.repeat(400) }))
+  const most = toldSearch(frame(many), (key) => key)?.commands ?? []
+  expect(most.length).toBeLessThanOrEqual(300)
+  expect(Math.max(...most.map((one) => one.label.length))).toBeLessThanOrEqual(200)
 })
 
 test('a chat that only waits behind the list of a phone does not count as open', () => {

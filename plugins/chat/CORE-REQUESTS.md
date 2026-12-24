@@ -21,6 +21,13 @@ An upload may have 256 MiB now, a file in a message still only 20 (`MOST_FILE` i
 The fault of 24 December, 02:45, hits going to a page too. Measured in the browser: two chats pressed 0 or 40 ms apart, 4 of 6 times the first one stays open and the second press is lost (`busy` in `remote/host/session.ts`). From 120 ms on all was right here; on a slow line the time grows with the answer. Changes are not lost with us, they go through `useCall`, which has no such lock.
 **Interface:** for a `get` the last press wins at once, and the answer of the one before is thrown away. In a line behind each other, somebody who runs down the list would wait for every chat in between.
 
+## 26. The search field of the bar
+
+It took over our three fields well. Two things are missing:
+
+- What was typed stays after an entry was chosen with Enter: "cle", Cleo's chat opens, the field still says "cle", and the next search begins with "cletours". `value` cannot empty it, for it was empty all the time. **Interface:** choosing an entry of `commands` empties what was typed.
+- A page cannot lead into the field. "Search in this chat" (Ctrl F, as in the original) opens our search with the filter set, and the person has to press the field. **Interface:** a flag in `search`, or an effect, that puts the cursor there.
+
 ## 6. Rooms in the search of the cloud
 
 `mod+K` belongs to the cloud, also while a surface has the focus. In a chat people expect it to jump to a conversation. Entries of `acloud::search` hang on grants of the plugin; copying the members of rooms into grants would show rooms to people who were removed elsewhere, so this was not done. The plugin uses `Ctrl/⌘ J` in a room and `K` elsewhere.

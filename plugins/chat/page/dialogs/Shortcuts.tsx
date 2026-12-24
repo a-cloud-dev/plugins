@@ -4,7 +4,7 @@ import { PAGE_KEYS } from '../shared/keys.ts'
 const EVERYWHERE: [string, string][] = [
   ['Ctrl/⌘ G', 'keys.jump'],
   ['Alt N', 'message.new'],
-  ['Ctrl/⌘ Alt E', 'nav.search'],
+  ['Ctrl/⌘ K', 'nav.search'],
   ['Ctrl/⌘ F', 'keys.searchHere'],
   ['Ctrl/⌘ ⇧ 1 … 5', 'keys.areas'],
   ['Alt ↑ ↓', 'keys.next'],
@@ -49,7 +49,7 @@ const MESSAGE: [string, string][] = [
   ['C', 'message.copy'],
   ['Del', 'message.delete'],
 ]
-const LISTS: [string, string][] = PAGE_KEYS.map(([keys, , label]) => [keys.toUpperCase(), label])
+const LISTS: [string, string][] = [['/', 'nav.search'], ...PAGE_KEYS.map(([keys, , label]) => [keys.toUpperCase(), label] as [string, string])]
 const GROUPS: [string, [string, string][]][] = [
   ['keys.everywhere', EVERYWHERE],
   ['keys.writing', WRITING],
