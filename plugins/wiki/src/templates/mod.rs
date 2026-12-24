@@ -1,6 +1,7 @@
 pub mod editing;
 pub mod files;
 pub mod routes;
+pub mod sharing;
 
 use acloud::prelude::*;
 use acloud::serde_json::Value;
@@ -49,6 +50,7 @@ pub struct TemplateRow {
     pub emoji: String,
     pub description: String,
     pub custom: Option<Id>,
+    pub shared: bool,
 }
 
 #[data]
@@ -67,30 +69,22 @@ pub fn list(access: &Access, space: Id) -> Result<Vec<TemplateRow>> {
         emoji: one.emoji.to_owned(),
         description: pick(german, one.description.0, one.description.1).to_owned(),
         custom: None,
+        shared: false,
     });
     let mut out: Vec<TemplateRow> = built.collect();
     out.extend(custom(access, space)?);
+    out.extend(sharing::from_elsewhere(space)?);
     Ok(out)
 }
 
 pub fn custom(access: &Access, space: Id) -> Result<Vec<TemplateRow>> {
     access.require_space(space, Role::View)?;
-    let rows: Vec<(Id, String, String, String)> = acloud::db::statement(
-        "SELECT id, title, emoji, description FROM template WHERE space = $1 ORDER BY lower(title), id LIMIT 200",
+    let rows: Vec<sharing::Row> = acloud::db::statement(
+        "SELECT id, title, emoji, description, shared_at IS NOT NULL FROM template WHERE space = $1 ORDER BY lower(title), id LIMIT 200",
     )
     .bind(space)
     .rows()?;
-    let shown = rows
-        .into_iter()
-        .map(|(id, title, emoji, description)| TemplateRow {
-            id: format!("custom:{id}"),
-            group: "own".to_owned(),
-            title,
-            emoji,
-            description,
-            custom: Some(id),
-        });
-    Ok(shown.collect())
+    Ok(sharing::shown(rows, "own"))
 }
 
 pub fn preview(access: &Access, space: Id, id: &str) -> Result<Loaded> {
@@ -126,7 +120,7 @@ pub fn load(access: &Access, space: Id, id: &str) -> Result<Loaded> {
             Vec::new(),
         ));
     }
-    let found = in_space(space, own(id).ok_or_else(Error::not_found)?)?;
+    let found = sharing::usable(space, own(id).ok_or_else(Error::not_found)?)?;
     let labels = found.labels.map(|labels| labels.0).unwrap_or_default();
     Ok(Loaded::new(
         &found.title,
@@ -170,6 +164,7 @@ pub fn save(access: &Access, page: Id, input: &TemplateInput) -> Result<Id> {
         doc: Json(doc.clone()),
         created_at: Timestamp::now(),
         labels: Some(Json(social::labels_of(page.id)?)),
+        shared_at: None,
     })?;
     files::borrow(made.id, &doc, &attachments::of(page.id)?)?;
     Ok(made.id)
@@ -177,7 +172,7 @@ pub fn save(access: &Access, page: Id, input: &TemplateInput) -> Result<Id> {
 
 pub fn delete(access: &Access, space: Id, id: Id) -> Result<()> {
     access.require_open_space(space, Role::Edit)?;
-    in_space(space, id)?;
+    sharing::require_change(access, &in_space(space, id)?)?;
     let left = files::of(id)?.into_iter().map(|one| one.blob).collect();
     Template::delete(id)?;
     attachments::release_if_unused(left)

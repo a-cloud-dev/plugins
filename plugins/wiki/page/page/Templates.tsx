@@ -8,7 +8,7 @@ type Loaded = { title: string; emoji: string; doc: Doc; labels: string[]; gaps: 
 type Values = { [name: string]: string }
 type Props = { page: number; space: string; onUse: () => void }
 
-const GROUPS = ['meetings', 'planning', 'decisions', 'guides', 'own']
+const GROUPS = ['meetings', 'planning', 'decisions', 'guides', 'own', 'all']
 
 export function offered(templates: TemplateRow[], group: string, query: string): TemplateRow[] {
   const words = query.trim().toLowerCase()

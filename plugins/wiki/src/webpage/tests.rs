@@ -106,7 +106,7 @@ fn broken_markup_never_makes_a_broken_page() {
 #[test]
 fn lists_that_fill_themselves_become_blocks() {
     let text = r#"<ac:structured-macro ac:name="children" /><ac:structured-macro ac:name="recently-updated" />
-<ac:structured-macro ac:name="tasks-report-macro" />
+<ac:structured-macro ac:name="tasks-report-macro" /><ac:structured-macro ac:name="blog-posts" />
 <ac:structured-macro ac:name="contentbylabel"><ac:parameter ac:name="cql">label = "crane rules" and space = currentSpace()</ac:parameter></ac:structured-macro>
 <ac:structured-macro ac:name="contentbylabel"><ac:parameter ac:name="labels">pier,crew</ac:parameter></ac:structured-macro>"#;
     let found = read(text);
@@ -116,6 +116,7 @@ fn lists_that_fill_themselves_become_blocks() {
         "children",
         "recent",
         "tasks",
+        "posts",
         "label:crane:20:rules",
         "label:pier",
     ];

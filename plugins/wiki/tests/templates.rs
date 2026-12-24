@@ -44,3 +44,60 @@ fn a_template_brings_its_labels_and_asks_for_its_gaps() {
     let labels = wiki.props(&path)["labels"].clone();
     assert_eq!(labels, json!(["own", "sales", "visit"]));
 }
+
+#[test]
+fn a_template_for_all_spaces_is_in_the_hands_of_who_runs_its_space() {
+    let mut wiki = Wiki::start();
+    let team = wiki.space("team", json!({}));
+    wiki.space("crew", json!({}));
+    wiki.grant("TEAM", "user", "2", "edit");
+    let page = wiki.page(team, None, "Round", "Look at the winch");
+    wiki.post(
+        &format!("/pages/{page}/template"),
+        json!({"title": "Round"}),
+    );
+    let list = wiki.data("/spaces/TEAM/templates");
+    let number = list[24]["custom"].as_i64().expect("a number");
+    let path = format!("/spaces/TEAM/templates/{number}");
+    let other = format!("/spaces/BEN/templates/custom:{number}");
+
+    let refused = |answer: &Answer| !matches!(answer, Answer::Done | Answer::Redirect(_));
+    wiki.ben().space("ben", json!({}));
+    assert_eq!(
+        wiki.data("/spaces/BEN/templates").as_array().unwrap().len(),
+        24
+    );
+    assert!(!matches!(wiki.get(&other), Answer::Data(_)));
+    assert!(refused(
+        &wiki.put(&format!("{path}/shared"), json!({"on": true}))
+    ));
+    assert_eq!(
+        wiki.ada()
+            .put(&format!("{path}/shared"), json!({"on": true})),
+        Answer::Done
+    );
+
+    let offered = wiki.ben().data("/spaces/BEN/templates");
+    assert_eq!(offered[24]["group"], "all");
+    assert_eq!(offered[24]["title"], "Round");
+    assert_eq!(wiki.data(&other)["doc"], text("Look at the winch"));
+    assert!(refused(&wiki.delete(&path)));
+    assert!(refused(
+        &wiki.delete(&format!("/spaces/BEN/templates/{number}"))
+    ));
+    let input = json!({"title": "Mine", "emoji": "", "doc": text("x"), "force": true});
+    assert!(refused(&wiki.put(&path, input)));
+    let home = wiki.home("BEN");
+    let space = wiki.props("/spaces/BEN/pages")["frame"]["space"]["id"]
+        .as_i64()
+        .unwrap();
+    let new = wiki.draft(space, Some(home), "");
+    let start = json!({"template": format!("custom:{number}"), "values": {}});
+    wiki.post(&format!("/pages/{new}/start"), start);
+    let draft = wiki.props(&format!("/pages/{new}/edit"))["draft"].clone();
+    assert_eq!(draft["doc"], text("Look at the winch"));
+
+    wiki.ada()
+        .put(&format!("{path}/shared"), json!({"on": false}));
+    assert!(!matches!(wiki.ben().get(&other), Answer::Data(_)));
+}

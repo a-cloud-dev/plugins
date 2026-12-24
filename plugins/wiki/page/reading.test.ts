@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { blocksOf, keysIn } from './shared/blocks.ts'
+import { blocksOf, keysIn, labelIn } from './shared/blocks.ts'
 import { paragraph, text } from './shared/doc.ts'
 import { marked, within } from './shared/passage.ts'
 import type { Remark } from './shared/types.ts'
@@ -34,4 +34,15 @@ test('open threads with a quote are marked, a resolved one only while it is open
   const all = [remark(1, {}), remark(2, { resolved_at: 'x' }), remark(3, { quote: null }), remark(4, { parent: 1 })]
   expect(marked(all, null)).toEqual([{ id: 1, quote: 'pier', active: false }])
   expect(marked(all, 2).map((one) => one.id)).toEqual([1, 2])
+})
+
+test('a label is read from the key of its block', () => {
+  expect(labelIn('label:crane')).toBe('crane')
+  expect(labelIn('label:k:fc:che:20:oben')).toBe('küche oben')
+  expect(labelIn('label:a:zz:b')).toBe('ab')
+  expect(labelIn('children')).toBe('')
+  const [shown] = blocksOf(t, ['label:pier'], [])
+  expect(shown?.label).toBe('block.label: pier')
+  const [page] = blocksOf(t, ['include:9'], [])
+  expect(page?.label).toBe('block.include')
 })

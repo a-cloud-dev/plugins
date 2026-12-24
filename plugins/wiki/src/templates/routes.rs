@@ -5,9 +5,9 @@ pub mod handlers {
 
     use crate::access::Access;
     use crate::frame;
-    use crate::inputs::Spoken;
+    use crate::inputs::{On, Spoken};
     use crate::templates::editing::{self, TextInput};
-    use crate::templates::{self, TemplateInput};
+    use crate::templates::{self, TemplateInput, sharing};
 
     #[get("/spaces/{key}/templates", read_only)]
     fn space_templates(key: String, spoken: Query<Spoken>) -> Result<Answer> {
@@ -46,6 +46,14 @@ pub mod handlers {
         let access = Access::load()?;
         let space = frame::by_key(&access, &key)?;
         editing::change(&access, (&space, id), input.0, &files())
+    }
+
+    #[put("/spaces/{key}/templates/{id}/shared")]
+    fn share_template(key: String, id: Id, input: Json<On>) -> Result<Answer> {
+        let access = Access::load()?;
+        let space = frame::by_key(&access, &key)?;
+        sharing::set(&access, (space.id, id), input.on)?;
+        Ok(done())
     }
 
     #[delete("/spaces/{key}/templates/{id}")]

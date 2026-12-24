@@ -14,7 +14,7 @@ test('starts', async () => {
 })
 
 test('a search for a template looks through all groups', () => {
-  const row = (id: string, group: string, title: string): TemplateRow => ({ id, group, title, emoji: '', description: '', custom: null })
+  const row = (id: string, group: string, title: string): TemplateRow => ({ id, group, title, emoji: '', description: '', custom: null, shared: false })
   const all = [row('a', 'meetings', 'Notes'), row('b', 'guides', 'Handover')]
   expect(offered(all, 'meetings', '').map((one) => one.id)).toEqual(['a'])
   expect(offered(all, 'meetings', ' hand').map((one) => one.id)).toEqual(['b'])

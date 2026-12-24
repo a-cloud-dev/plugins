@@ -287,6 +287,7 @@ pub struct Template {
     pub doc: Json<Value>,
     pub created_at: Timestamp,
     pub labels: Option<Json<Vec<String>>>,
+    pub shared_at: Option<Timestamp>,
 }
 
 #[derive(Table)]

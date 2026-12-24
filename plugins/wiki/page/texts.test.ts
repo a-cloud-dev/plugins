@@ -36,7 +36,7 @@ const FAMILIES: Record<string, string[]> = {
   'status.': ['draft', 'progress', 'review', 'done'],
   'status.colour.': ['gray', 'blue', 'green', 'amber', 'red', 'violet'],
   'role.': ['view', 'comment', 'edit', 'admin'],
-  'template.group.': ['meetings', 'planning', 'decisions', 'guides', 'own'],
+  'template.group.': ['meetings', 'planning', 'decisions', 'guides', 'own', 'all'],
   'transfer.kind.': ['import', 'export'],
   'transfer.state.': ['reading', 'scanning', 'making', 'filling', 'talking', 'gathering', 'packing', 'joining'],
   'transfer.status.': ['running', 'done', 'failed'],

@@ -1,5 +1,5 @@
 {
-  "migration": 22,
+  "migration": 23,
   "floor": 5,
   "tables": [
     {
@@ -1225,6 +1225,14 @@
         {
           "name": "labels",
           "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "shared_at",
+          "type": "timestamp",
           "nullable": true,
           "unique": false,
           "index": false,

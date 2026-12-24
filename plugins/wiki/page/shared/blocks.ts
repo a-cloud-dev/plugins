@@ -15,10 +15,21 @@ export const keysIn = (node: Doc | null): string[] => {
   return [...new Set([...own, ...(node.content ?? []).flatMap(keysIn)])]
 }
 
+const signOf = (hex: string): string => {
+  const code = Number.parseInt(hex, 16)
+  return code <= 0x10ffff ? String.fromCodePoint(code) : ''
+}
+
+export function labelIn(key: string): string {
+  if (!key.startsWith('label:')) return ''
+  const parts = key.slice('label:'.length).split(':')
+  return parts.map((part, at) => (at % 2 === 0 ? part : signOf(part))).join('')
+}
+
 function labelOf(t: Words, key: string, name: string): string {
   const [kind = ''] = key.split(':')
   if (FIXED.includes(key)) return t(`block.${key}`)
-  if (kind === 'label' || kind === 'include') return `${t(`block.${kind}`)}: ${name}`.slice(0, 200)
+  if (kind === 'label' || kind === 'include') return (name === '' ? t(`block.${kind}`) : `${t(`block.${kind}`)}: ${name}`).slice(0, 200)
   return key
 }
 
@@ -32,7 +43,7 @@ function shown(t: Words, fill: Fill): Block {
 
 export function blocksOf(t: Words, keys: string[], fills: Fill[], offers: Offer[] = []): Block[] {
   const known = new Set(fills.map((fill) => fill.key))
-  const waiting = keys.filter((key) => !known.has(key)).map((key) => ({ key, label: labelOf(t, key, offers.find((one) => one.key === key)?.name ?? ''), offered: false }))
+  const waiting = keys.filter((key) => !known.has(key)).map((key) => ({ key, label: labelOf(t, key, offers.find((one) => one.key === key)?.name ?? labelIn(key)), offered: false }))
   const taken = new Set([...known, ...keys])
   const free = [...FIXED.map((key) => ({ key, name: '' })), ...offers].filter((one) => !taken.has(one.key))
   const open = free.map(({ key, name }) => ({ key, label: labelOf(t, key, name || t('untitled')) }))

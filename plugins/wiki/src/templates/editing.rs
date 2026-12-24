@@ -5,7 +5,7 @@ use acloud::pages::{Answer, invalid, redirect};
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
-use super::{TemplateInput, clean, files, in_space};
+use super::{TemplateInput, clean, files, in_space, sharing};
 use crate::access::{Access, Role};
 use crate::document;
 use crate::frame::Frame;
@@ -68,6 +68,7 @@ pub fn show_new(access: &Access, space: &Space) -> Result<Answer> {
 pub fn show_one(access: &Access, space: &Space, id: Id) -> Result<Answer> {
     access.require_open_space(space.id, Role::Edit)?;
     let found = in_space(space.id, id)?;
+    sharing::require_change(access, &found)?;
     let held = files::of(id)?;
     let answer = acloud::pages::show(&EditTemplate {
         frame: Frame::in_space(access, space)?,
@@ -105,6 +106,7 @@ pub fn create(access: &Access, space: &Space, input: TextInput, new: &[Blob]) ->
         doc: Json(input.doc.clone()),
         created_at: Timestamp::now(),
         labels: None,
+        shared_at: None,
     })?;
     files::settle(access, made.id, (&input.doc, new))?;
     Ok(redirect(format!("/spaces/{}/settings", space.key)))
@@ -121,6 +123,7 @@ pub fn change(
     let emoji = emoji_of(&input)?;
     document::check(&input.doc)?;
     let found = in_space(space.id, id)?;
+    sharing::require_change(access, &found)?;
     if !input.force && input.seen != sign(&found) {
         return Ok(invalid("newer", "-"));
     }

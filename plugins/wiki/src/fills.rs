@@ -15,7 +15,7 @@ use crate::tasks::{self, TaskFilter};
 use crate::tree;
 
 mod written;
-pub use written::{named, portable, words, written};
+pub use written::{named, portable, written};
 
 const MOST_BLOCKS: usize = 25;
 const MOST_LINKS: i64 = 50;

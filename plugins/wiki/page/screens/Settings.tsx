@@ -73,6 +73,8 @@ function Templates({ space, templates, act }: { space: Space; templates: Templat
   const visit = useVisit()
   const [doomed, setDoomed] = useState<TemplateRow | null>(null)
   const path = (row: TemplateRow) => `/spaces/${space.key}/templates/${row.custom}`
+  const admin = space.role === 'admin'
+  const share = (row: TemplateRow) => void act.run('put', `${path(row)}/shared`, { on: !row.shared }, t(row.shared ? 'settings.templates.unshared' : 'settings.templates.shared'))
   const remove = (row: TemplateRow) => void act.run('delete', path(row)).then(() => setDoomed(null))
   return (
     <Section title={t('settings.templates')} hint={t('settings.templates.hint')} actions={[{ id: 'new', label: t('template.new') }]} onAction={() => void visit('get', `/spaces/${space.key}/template`)}>
@@ -86,12 +88,22 @@ function Templates({ space, templates, act }: { space: Space; templates: Templat
             title={row.title}
             description={row.description}
             leading={[{ kind: 'text', text: row.emoji || '📄' }]}
-            to={`${path(row)}/edit`}
+            meta={row.shared ? t('template.group.all') : undefined}
+            to={admin || !row.shared ? `${path(row)}/edit` : undefined}
             actions={[
-              { id: 'edit', icon: 'edit', label: t('settings.templates.edit') },
-              { id: 'delete', icon: 'trash', label: t('settings.templates.delete'), danger: true },
+              ...(admin ? [{ id: 'share', icon: 'share' as const, label: t(row.shared ? 'settings.templates.unshare' : 'settings.templates.share') }] : []),
+              ...(admin || !row.shared
+                ? [
+                    { id: 'edit', icon: 'edit' as const, label: t('settings.templates.edit') },
+                    { id: 'delete', icon: 'trash' as const, label: t('settings.templates.delete'), danger: true },
+                  ]
+                : []),
             ]}
-            onAction={(action) => (action === 'edit' ? void visit('get', `${path(row)}/edit`) : setDoomed(row))}
+            onAction={(action) => {
+              if (action === 'share') share(row)
+              else if (action === 'edit') void visit('get', `${path(row)}/edit`)
+              else setDoomed(row)
+            }}
           />
         ))}
       />

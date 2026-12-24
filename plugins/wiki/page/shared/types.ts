@@ -88,7 +88,7 @@ export type TransferRow = { id: number; kind: string; form: string; title: strin
 type Change = 'same' | 'added' | 'removed'
 export type LookChange = { change: 'gained' | 'lost' | 'other'; what: string; text: string }
 export type DiffLine = { kind: Change | 'changed' | 'skipped'; parts: { kind: Change | 'skipped'; text: string }[]; looks: LookChange[] }
-export type TemplateRow = { id: string; group: string; title: string; emoji: string; description: string; custom: number | null }
+export type TemplateRow = { id: string; group: string; title: string; emoji: string; description: string; custom: number | null; shared: boolean }
 export type Grant = { kind: string; id: string; name: string; role: Role }
 export type FoundPage = { id: number; title: string; above: string; space: string; space_id: number }
 
