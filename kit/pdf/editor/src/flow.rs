@@ -9,6 +9,7 @@ const NEARLY_FULL: f64 = 0.25;
 pub(crate) const EVEN: f64 = 1.0;
 const NEAR: f64 = 3.0;
 const LOOSE: f64 = 1.15;
+const NUDGES: u8 = 24;
 const BULLETS: [char; 6] = ['-', '–', '—', '•', '▪', '*'];
 
 fn begins_a_point(row: &str) -> bool {
@@ -208,6 +209,59 @@ impl Desk {
     }
 
     pub(crate) fn written(&mut self, edit: Edit) -> Result<(), String> {
+        let Edit::EditTextBlock { page, block, .. } = &edit else {
+            return self.apply(edit);
+        };
+        let lowered = self.raise_first(*page, *block)?;
+        let done = match lowered {
+            true => self.set_whole(edit),
+            false => self.set(edit),
+        };
+        self.first = None;
+        done
+    }
+
+    fn set_whole(&mut self, edit: Edit) -> Result<(), String> {
+        let Edit::EditTextBlock {
+            page,
+            block,
+            text,
+            style,
+        } = &edit
+        else {
+            return self.apply(edit);
+        };
+        let evened = self.frames.evened.get();
+        let steps = if style.ranges.is_empty() { NUDGES } else { 1 };
+        let wanted = letters([text.as_str()].into_iter());
+        for step in 0..steps {
+            let ranges = match step {
+                0 => style.ranges.clone(),
+                _ => self.nudged(*page, *block, text, step)?,
+            };
+            let nudged = Edit::EditTextBlock {
+                page: *page,
+                block: *block,
+                text: text.clone(),
+                style: BlockStyle {
+                    ranges,
+                    ..style.clone()
+                },
+            };
+            self.frames.evened.set(evened);
+            self.set(nudged)?;
+            let blocks = self.document()?.text_blocks(*page);
+            let mut texts = blocks.iter().map(|held| held.editor_text.as_str());
+            if texts.any(|text| letters([text].into_iter()) == wanted) {
+                return Ok(());
+            }
+            self.back()?;
+        }
+        self.frames.evened.set(evened);
+        self.set(edit)
+    }
+
+    fn set(&mut self, edit: Edit) -> Result<(), String> {
         let guessed = self.frames.evened.take();
         let Edit::EditTextBlock {
             page,

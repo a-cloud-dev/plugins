@@ -26,6 +26,9 @@ mod made;
 #[path = "suite/paragraphs.rs"]
 mod paragraphs;
 #[cfg(test)]
+#[path = "suite/raised.rs"]
+mod raised;
+#[cfg(test)]
 #[path = "suite/redaction.rs"]
 mod redaction;
 #[cfg(test)]

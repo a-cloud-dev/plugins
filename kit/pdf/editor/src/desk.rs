@@ -1,5 +1,6 @@
 use crate::flow::Frames;
 use crate::orders::{Order, Reach};
+use crate::spread::together;
 use crate::{answers, clock};
 use pdf_pages::Drawer;
 use pdfcraft_engine::{DocId, Document, Edit, Session};
@@ -13,6 +14,7 @@ pub struct Desk {
     pub(crate) person: String,
     pub(crate) drawer: Drawer,
     pub(crate) frames: Frames,
+    pub(crate) first: Option<Edit>,
     saved: u64,
 }
 
@@ -38,6 +40,7 @@ impl Desk {
             person: person.into(),
             drawer,
             frames: Frames::default(),
+            first: None,
             saved: 0,
         };
         desk.saved = desk.document()?.edit_generation();
@@ -66,6 +69,10 @@ impl Desk {
     }
 
     pub(crate) fn apply(&mut self, edit: Edit) -> Result<(), String> {
+        let edit = match self.first.clone() {
+            Some(first) => together(vec![first, edit]),
+            None => edit,
+        };
         self.session
             .apply(self.doc, edit)
             .map_err(|error| answers::trouble(&error))

@@ -168,7 +168,7 @@ impl Desk {
             .is_ok_and(|document| aim.held(&document.text_blocks(aim.page)).is_some())
     }
 
-    fn back(&mut self) -> Result<(), String> {
+    pub(crate) fn back(&mut self) -> Result<(), String> {
         self.session
             .undo(self.doc)
             .map(|_| ())
@@ -180,7 +180,7 @@ fn total(wide: &[f64]) -> f64 {
     wide.iter().map(|wide| wide.abs()).sum()
 }
 
-fn together(edits: Vec<Edit>) -> Edit {
+pub(crate) fn together(edits: Vec<Edit>) -> Edit {
     Edit::Batch {
         label: "text".into(),
         edits,
