@@ -7,7 +7,7 @@ use acloud::prelude::*;
 use crate::context::Caller;
 use crate::live;
 use crate::notices::{self, Told};
-use crate::{alarm, threads, urgency, work};
+use crate::{alarm, tags, threads, urgency, work};
 
 const MOST_KEY: usize = 40;
 const MOST_CALLED: usize = 1000;
@@ -19,7 +19,7 @@ pub struct Hidden {
 }
 
 #[data]
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Words {
     pub text: String,
     pub thread: Option<String>,
@@ -41,10 +41,10 @@ pub struct Outcome {
     pub note: Option<String>,
 }
 
+pub const EVERYBODY: [&str; 4] = ["@channel", "@here", "@everyone", "@team"];
+
 pub fn calls_everybody(text: &str) -> bool {
-    ["@channel", "@here", "@everyone", "@team"]
-        .iter()
-        .any(|word| holds_name(text, word))
+    EVERYBODY.iter().any(|word| holds_name(text, word))
 }
 
 pub fn mentioned<'m>(text: &str, members: &'m [Member]) -> Vec<&'m Member> {
@@ -104,6 +104,9 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
     urgency::known(&words.level)?;
     let details = chat::open(caller, room)?;
     let members = &details.members;
+    let mut words = words.clone();
+    words.mentions.extend(tags::mentioned(room, &words.text)?);
+    let words = &words;
     let mut messages: Vec<Message> = files
         .iter()
         .enumerate()

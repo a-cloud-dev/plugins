@@ -31,4 +31,13 @@ export const rooms = {
   'choose.end': 'Stop choosing',
   'choose.most': 'At most {count} at once',
   'forward.more': 'and {count} more',
+  'tag.many': 'Tags',
+  'tag.new': 'New tag',
+  'tag.edit': 'Change the tag',
+  'tag.remove': 'Remove the tag',
+  'tag.name': 'Name of the tag',
+  'tag.example': 'for example night shift',
+  'tag.about': 'A tag calls several people at once: write @ and its name in a channel of the team.',
+  'problem.tagName': 'This name is not possible for a tag.',
+  'problem.tagTaken': 'The team has a tag of this name already.',
 }

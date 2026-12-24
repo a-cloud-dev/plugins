@@ -70,7 +70,7 @@ pub fn mate(caller: &Caller, team: Id) -> Result<Teammate> {
         .ok_or_else(Error::not_found)
 }
 
-fn owned(caller: &Caller, team: Id) -> Result<Team> {
+pub fn owned(caller: &Caller, team: Id) -> Result<Team> {
     if !mate(caller, team)?.owner {
         return Err(Error::denied());
     }

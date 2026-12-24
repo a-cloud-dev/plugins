@@ -71,7 +71,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 2 | Files of a chat: sort, move | worse | run: sorted by name, person, time and size with a click on the head. Not moved or put into folders | [page](https://support.microsoft.com/en-us/teams/files/move-or-copy-files-in-microsoft-teams) |
 | 1 | Voice and video messages | missing | needs the microphone, CR 15 | [page](https://support.microsoft.com/en-us/teams/chat/record-a-video-or-audio-clip-in-microsoft-teams) |
 | 1 | Translate a message | missing |  | [page](https://support.microsoft.com/en-us/office/translate-a-message-in-microsoft-teams-d8926ce9-d6a6-47df-a416-f1adb62d3194) |
-| 1 | Code with colours for its language | missing | plain code only | [page](https://support.microsoft.com/en-us/teams/chat/use-code-blocks-in-microsoft-teams) |
+| 1 | Code with colours for its language | equal | run, light and dark: the language is guessed, or named in the first line of the block; 40 names in four families. No choice from a list, `code is coloured for its language and never loses a letter` | [page](https://support.microsoft.com/en-us/teams/chat/use-code-blocks-in-microsoft-teams) |
 
 ### Teams and channels
 
@@ -88,7 +88,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 2 | `@team` calls the whole team | equal | the whole team is in its open channels, new people get in by themselves; in a private channel it calls those inside, and nobody who left. `a_team_has_a_general_channel_that_everybody_in_it_enters_at_once` | [page](https://support.microsoft.com/en-us/teams/notifications-settings/use-mentions-to-get-someone-s-attention-in-microsoft-teams) |
 | 1 | Only some may post | equal | a switch of the channel: who manages it begins posts, polls, pins and meetings, everybody answers, reacts and joins. Programs are told and held to it. Run wide and on a phone; `where_only_some_begin_everybody_answers_and_nobody_gets_around_it`, `a_program_learns_that_only_some_begin_and_is_held_to_it` | [page](https://support.microsoft.com/en-us/office/change-moderator-roles-and-settings-in-a-channel-in-microsoft-teams-6ac54758-3440-4f6a-9bd5-cebf97cb7ea6) |
 | 1 | Archive a team | equal | run, wide and on a phone: an owner puts it away and brings it back with one click, everybody reads, nobody writes; the others see it after 0.3 s, `an_archived_team_is_read_by_all_written_by_nobody_and_comes_back`, `an_archived_team_that_is_dissolved_leaves_channels_that_can_be_used` | [page](https://support.microsoft.com/en-us/teams/teams-channels/archive-or-restore-a-team-in-microsoft-teams) |
-| 1 | Tags for groups of people | missing |  | [page](https://support.microsoft.com/en-us/teams/teams-channels/use-tags-to-mention-groups-in-microsoft-teams) |
+| 1 | Tags for groups of people | equal | run: an owner makes them on the page of the team, `@` offers them in its channels, `a_tag_calls_its_people_and_nobody_else`, `a_tag_has_a_name_of_its_own_and_loses_who_leaves_the_team`. No chat with a tag | [page](https://support.microsoft.com/en-us/teams/teams-channels/use-tags-to-mention-groups-in-microsoft-teams) |
 | 1 | One post in several channels, announcements | missing |  | [page](https://support.microsoft.com/en-us/teams/teams-channels/cross-post-a-channel-conversation-in-microsoft-teams) |
 | 1 | Mail to a channel | missing |  | [page](https://support.microsoft.com/en-us/teams/teams-channels/send-an-email-to-a-channel-in-microsoft-teams) |
 

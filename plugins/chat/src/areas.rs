@@ -4,6 +4,7 @@ use crate::channels::ListedChannel;
 use crate::frame::Frame;
 use crate::meetings::MeetingLine;
 use crate::notices::NoticeLine;
+use crate::tags::TagView;
 use crate::teams::TeammateView;
 
 #[acloud::view]
@@ -18,6 +19,7 @@ struct Teams {
     team: Option<Id>,
     mates: Vec<TeammateView>,
     listed: Vec<ListedChannel>,
+    tags: Vec<TagView>,
 }
 
 #[acloud::view]
@@ -50,9 +52,10 @@ pub mod shown {
     use crate::replan::{self, WantedChange};
     use crate::room::Place;
     use crate::screens::{newest, opened};
+    use crate::tags::WantedTag;
     use crate::teams::{TeamPerson, WantedTeam};
     use crate::writing::Outcome;
-    use crate::{calls, channels, meetings, notices, teams};
+    use crate::{calls, channels, meetings, notices, tags, teams};
 
     #[data]
     struct Added {
@@ -134,6 +137,7 @@ pub mod shown {
             team: None,
             mates: Vec::new(),
             listed: Vec::new(),
+            tags: Vec::new(),
         })?;
         Ok(with_inbox(answer, &caller.id))
     }
@@ -151,6 +155,7 @@ pub mod shown {
             team: Some(id),
             mates,
             listed,
+            tags: tags::of_team(&caller, id)?,
         })?;
         Ok(with_inbox(answer, &caller.id))
     }
@@ -175,6 +180,24 @@ pub mod shown {
     #[delete("/teams/{id}")]
     fn dissolve_team(id: Id) -> Result<Answer> {
         teams::dissolve(&caller()?, id)?;
+        Ok(done())
+    }
+
+    #[post("/teams/{id}/tags")]
+    fn add_tag(id: Id, wanted: Json<WantedTag>) -> Result<Answer> {
+        tags::save(&caller()?, id, None, &wanted)?;
+        Ok(done())
+    }
+
+    #[post("/teams/{id}/tags/{tag}")]
+    fn change_tag(id: Id, tag: Id, wanted: Json<WantedTag>) -> Result<Answer> {
+        tags::save(&caller()?, id, Some(tag), &wanted)?;
+        Ok(done())
+    }
+
+    #[delete("/teams/{id}/tags/{tag}")]
+    fn drop_tag(id: Id, tag: Id) -> Result<Answer> {
+        tags::drop_one(&caller()?, id, tag)?;
         Ok(done())
     }
 

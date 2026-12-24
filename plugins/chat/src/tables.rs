@@ -267,3 +267,22 @@ pub struct Origin {
     pub from_event: String,
     pub from_thread: Option<String>,
 }
+
+#[derive(Table)]
+#[table(unique(team, name))]
+pub struct Tag {
+    pub id: Id,
+    #[references(Team, on_delete = cascade)]
+    pub team: Id,
+    pub name: String,
+}
+
+#[derive(Table)]
+#[table(unique(tag, mate))]
+pub struct Tagged {
+    pub id: Id,
+    #[references(Tag, on_delete = cascade)]
+    pub tag: Id,
+    #[references(Teammate, on_delete = cascade)]
+    pub mate: Id,
+}

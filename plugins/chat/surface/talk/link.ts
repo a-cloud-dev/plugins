@@ -13,6 +13,7 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   me: string
   name: string
   people: string[]
+  tags: { name: string; mine: boolean }[]
   joined: number
   alone: boolean
   channels: string[]
@@ -39,7 +40,7 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
 export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean }
 
 export const NOTHING: TalkData = {
-  messages: [], older: null, newer: null, at: null, thread: null, seen: [], typing: [], panel: null, meeting: null, list: null, room: '', title: '', kind: '', posts: false, about: '', team: '', me: '', name: '', people: [], joined: 0, alone: false, channels: [],
+  messages: [], older: null, newer: null, at: null, thread: null, seen: [], typing: [], panel: null, meeting: null, list: null, room: '', title: '', kind: '', posts: false, about: '', team: '', me: '', name: '', people: [], joined: 0, alone: false, channels: [], tags: [],
   shut: false, canSend: false, canBegin: false, canManage: false, encrypted: false, starred: false, shelf: null, notify: '', links: [], pins: 0, pin: null, draft: '', readUpTo: null, flagged: null, latest: null, unread: 0, answers: [], files: null, inCall: null,
 }
 

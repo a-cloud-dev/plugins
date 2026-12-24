@@ -7,6 +7,7 @@ use crate::context::Caller;
 use crate::frame::{Status, statuses};
 use crate::messages::{Around, MessageView, Quote, quote_of, shown};
 use crate::tables::{Bookmark, Draft, Follow, Placement};
+use crate::tags::{self, TagLine};
 
 const PER_VIEW: u32 = 50;
 const PER_THREAD: u32 = 100;
@@ -76,6 +77,7 @@ pub struct RoomHead {
     pub read_up_to: Option<String>,
     pub latest: Option<String>,
     pub flagged: Option<String>,
+    pub tags: Vec<TagLine>,
 }
 
 #[data]
@@ -119,6 +121,7 @@ impl RoomHead {
             read_up_to: None,
             latest: None,
             flagged: None,
+            tags: Vec::new(),
         }
     }
 }
@@ -278,6 +281,7 @@ fn head(caller: &Caller, details: &Details, draft: String) -> Result<RoomHead> {
             .map(|receipt| receipt.event.clone()),
         latest: details.room.latest.as_ref().map(|entry| entry.id.clone()),
         flagged,
+        tags: tags::of_room(caller, room)?,
     })
 }
 

@@ -42,7 +42,7 @@ function useOffered(writing: Writing, field: Field) {
   const [at, setAt] = useState(0)
   const [closed, setClosed] = useState<string | null>(null)
   const before = field.current ? beforeCaret(field.current) : ''
-  const found = before === '' || closed === writing.text ? [] : suggestions(before, { people: data.people.filter((name) => name !== data.name), channels: data.channels, hint: (name) => t(`command.${name}`) })
+  const found = before === '' || closed === writing.text ? [] : suggestions(before, { people: [...data.people.filter((name) => name !== data.name), ...data.tags.map((tag) => tag.name)], channels: data.channels, hint: (name) => t(`command.${name}`) })
   const offered = found.some((one) => one.next.trimEnd() === before) ? [] : found
   useEffect(() => setAt(0), [writing.text])
   const pick = (one: Suggestion) => within(field, (node) => replaceBefore(beforeCaret(node), one.next))

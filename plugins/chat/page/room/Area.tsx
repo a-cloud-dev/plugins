@@ -63,6 +63,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     me: frame.me,
     name: frame.name,
     people: joined.map((member) => member.name).slice(0, 500),
+    tags: head.tags,
     joined: joined.length,
     alone: isOwn(room, frame.name),
     channels: frame.rooms.filter(isChannel).map((one) => one.name).slice(0, 300),

@@ -36,6 +36,8 @@ mod short;
 #[cfg(test)]
 mod storage;
 #[cfg(test)]
+mod tags;
+#[cfg(test)]
 mod talking;
 #[cfg(test)]
 mod talks;

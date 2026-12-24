@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
+import { tokensOf } from '../surface/talk/coloured.ts'
 import { hasMarks, partsOf } from '../surface/talk/markup.ts'
 import { draftOf, draftParts, withSubject } from './shared/feed.ts'
+import { listingOf } from './shared/languages.ts'
 import { plainOf } from './shared/plain.ts'
 
 const bold = (text: string) => ({ kind: 'styled', style: 'bold', parts: [{ kind: 'text', text }] })
@@ -26,4 +28,27 @@ test('a draft of a post holds its subject, also without a word below it', () => 
   expect(draftParts(draftOf('', 'only *words*'))).toEqual({ subject: '', rest: 'only *words*' })
   expect(draftOf('Tides', 'at six')).toBe(withSubject('Tides', 'at six'))
   expect(draftOf('  ', '')).toBe('')
+})
+
+test('code is coloured for its language and never loses a letter', () => {
+  const told = (text: string) => {
+    const { family, code } = listingOf(text)
+    const tokens = tokensOf(code, family)
+    expect(tokens.map((token) => token.text).join('')).toBe(code)
+    return tokens.filter((token) => token.kind !== 'plain').map((token) => `${token.kind}:${token.text}`)
+  }
+  expect(told('rust\nlet high = 4; // tide')).toEqual(['word:let', 'number:4', 'note:// tide'])
+  expect(told('def tide(day):\n    return "high" # noon')).toEqual(['word:def', 'word:return', 'text:"high"', 'note:# noon'])
+  expect(told("SELECT name FROM boats WHERE berth = 3")).toEqual(['word:SELECT', 'word:FROM', 'word:WHERE', 'number:3'])
+  expect(told('<b class="x">Pier</b>')).toEqual(['word:<b', 'text:"x"', 'word:>', 'word:</b', 'word:>'])
+  expect(told('Low water at 6, high water for all')).toEqual([])
+  expect(told('js\nconst open = "never closed')).toEqual(['word:const'])
+})
+
+test('the language of a code is no word of the message', () => {
+  expect(listingOf('hello\nworld')).toEqual({ language: '', family: null, code: 'hello\nworld' })
+  expect(plainOf('See ```\nsql\nselect 1\n``` please')).toBe('See select 1 please')
+  expect(plainOf('Try: ``` rust fn low(day: u32) { ... ')).toBe('Try: fn low(day: u32) { ...')
+  expect(plainOf('See ```go there``` please')).toBe('See go there please')
+  expect(plainOf('See ```hello``` please')).toBe('See hello please')
 })

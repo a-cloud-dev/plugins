@@ -31,4 +31,13 @@ export const rooms = {
   'choose.end': 'Auswahl beenden',
   'choose.most': 'Höchstens {count} auf einmal',
   'forward.more': 'und {count} weitere',
+  'tag.many': 'Tags',
+  'tag.new': 'Neues Tag',
+  'tag.edit': 'Tag ändern',
+  'tag.remove': 'Tag entfernen',
+  'tag.name': 'Name des Tags',
+  'tag.example': 'zum Beispiel Nachtschicht',
+  'tag.about': 'Ein Tag ruft mehrere Personen auf einmal: Schreib in einem Kanal des Teams @ und seinen Namen.',
+  'problem.tagName': 'Dieser Name geht für ein Tag nicht.',
+  'problem.tagTaken': 'Das Team hat schon ein Tag mit diesem Namen.',
 }

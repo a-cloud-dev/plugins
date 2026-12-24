@@ -19,7 +19,7 @@ function Waiting({ pending }: { pending: Pending[] }) {
       <div className="gutter"><Face name={data.name} /></div>
       <div className="content">
         <header><b>{data.name}</b></header>
-        <div className="bubble"><Level level={one.level} /><div className="words">{one.text === '' ? t('write.uploading') : <Words text={one.text} people={data.people} me={data.name} />}</div></div>
+        <div className="bubble"><Level level={one.level} /><div className="words">{one.text === '' ? t('write.uploading') : <Words text={one.text} people={data.people} tags={data.tags} me={data.name} />}</div></div>
         {one.failed === '' ? null : <p className="problem" role="alert">{one.failed} <button type="button" className="link" onClick={one.again}>{t('write.again')}</button></p>}
       </div>
     </article>

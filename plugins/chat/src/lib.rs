@@ -32,6 +32,7 @@ mod search;
 mod shelf;
 mod shelves;
 pub mod tables;
+mod tags;
 mod teams;
 mod threads;
 mod urgency;

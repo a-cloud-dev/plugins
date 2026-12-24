@@ -1,6 +1,7 @@
 import { Button, Empty, List, ListItem, Row, Section, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
 import { NewChannel } from '../dialogs/NewChannel.tsx'
-import { post, remove, type TeamLine, type TeammateView, type Teams as Data } from '../generated.ts'
+import { TagDialog } from '../dialogs/TagDialog.tsx'
+import { post, remove, type TagView, type TeamLine, type TeammateView, type Teams as Data } from '../generated.ts'
 import { newKey, useAct, type Act, type Outcome } from '../shared/act.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { PeoplePicker, type Chosen } from '../shared/PeoplePicker.tsx'
@@ -59,6 +60,24 @@ function Channels({ data, team, act }: { data: Data; team: TeamLine; act: Act })
   )
 }
 
+function Tags({ team, tags, mates, act }: { team: TeamLine; tags: TagView[]; mates: TeammateView[]; act: Act }) {
+  const t = useT()
+  const [asked, ask] = useState<TagView | 'new' | null>(null)
+  if (tags.length === 0 && !team.owner) return null
+  const namesOf = (tag: TagView) => mates.filter((mate) => tag.people.includes(mate.person)).map((mate) => mate.name).join(', ')
+  const choose = (tag: TagView, id: string) => (id === 'edit' ? ask(tag) : void act.drop(remove(`/teams/${team.id}/tags/${tag.id}`)))
+  const actions = [{ id: 'edit', icon: 'edit' as const, label: t('tag.edit') }, { id: 'drop', icon: 'trash' as const, label: t('tag.remove'), danger: true }]
+  return (
+    <Section title={t('tag.many')} actions={team.owner ? [{ id: 'new', label: t('tag.new') }] : undefined} onAction={() => ask('new')}>
+      {tags.length === 0 ? <Text tone="muted">{t('tag.about')}</Text> : null}
+      <List label={t('tag.many')}>
+        {tags.map((tag) => <ListItem key={tag.id} title={`@${tag.name}`} description={namesOf(tag)} leading={[{ kind: 'icon', icon: 'people', label: t('tag.many') }]} actions={team.owner ? actions : undefined} onAction={(id) => choose(tag, id)} />)}
+      </List>
+      {asked === null ? null : <TagDialog team={team.id} tag={asked === 'new' ? null : asked} mates={mates} act={act} onClose={() => ask(null)} />}
+    </Section>
+  )
+}
+
 function Settings({ team, act }: { team: TeamLine; act: Act }) {
   const t = useT()
   const [asked, ask] = useState<'leave' | 'dissolve' | null>(null)
@@ -100,6 +119,7 @@ export function Teams(data: Data) {
       {team.about === '' || team.owner ? null : <Text tone="muted">{team.about}</Text>}
       <Channels data={data} team={team} act={act} />
       <Mates team={team} mates={mates} me={frame.me} act={act} />
+      <Tags team={team} tags={data.tags} mates={mates} act={act} />
       <Settings team={team} act={act} />
     </Frame>
   )

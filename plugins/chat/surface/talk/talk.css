@@ -73,6 +73,11 @@ p,h1,h2,ul,ol,pre,blockquote{margin:0}
 .words ul,.words ol{padding-left:24px}
 .words code{font:13px/1.4 ui-monospace,monospace;color:color-mix(in srgb,var(--signal-red),var(--foreground) 30%);background:var(--muted);border:1px solid var(--border);border-radius:4px;padding:1px 4px}
 .words pre{font:13px/1.5 ui-monospace,monospace;background:var(--muted);border:1px solid var(--border);border-radius:6px;padding:8px 10px;overflow-x:auto}
+.words pre[data-language]::before{content:attr(data-language);display:block;margin-bottom:4px;font:12px/1.4 Inter,system-ui,sans-serif;color:var(--muted-foreground)}
+.is-note{color:var(--muted-foreground);font-style:italic}
+.is-text{color:color-mix(in srgb,var(--signal-green),var(--foreground) 35%)}
+.is-number{color:color-mix(in srgb,var(--signal-amber),var(--foreground) 45%)}
+.is-word{color:color-mix(in srgb,var(--signal-blue),var(--foreground) 25%);font-weight:500}
 .words blockquote,.quoted{border-left:4px solid var(--border);padding-left:10px}
 .words .large{font-size:32px;line-height:1.3}
 .quoted{color:var(--muted-foreground);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
