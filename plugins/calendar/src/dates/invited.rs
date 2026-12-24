@@ -3,7 +3,7 @@ use acloud::prelude::*;
 
 use super::plan::writable;
 use crate::api::dates::{Invited, Reply};
-use crate::ical::{self, Age, Incoming, Method, Mine, Word};
+use crate::ical::{self, Age, Incoming, Method, Mine, Said, Word};
 use crate::invitations;
 use crate::proof;
 use crate::provider::{self, Batch, Key, Stored};
@@ -150,7 +150,13 @@ pub fn respond(text: &str, sender: Option<&str>, answer: &Reply) -> Result<()> {
         wanted.proof.as_deref(),
         sender.unwrap_or_default(),
     )?;
-    let told = invitations::reply(&data, status, &Word::default());
+    let said = Said {
+        date: None,
+        answer: status.to_owned(),
+        word: Word::default(),
+        is_same: false,
+    };
+    let told = invitations::reply(&data, &said);
     if told.missed.is_empty() {
         Ok(())
     } else {
@@ -178,8 +184,13 @@ pub fn follow(text: &str, sender: &str) -> Result<bool> {
         Method::Cancel => wanted.called_off(&object.data, Timestamp::now())?,
         _ => {
             let kept = wanted.answer(&object.data, &mine)?;
-            let status = kept.unwrap_or_else(|| "NEEDS-ACTION".to_owned());
-            wanted.merged(&object.data, &mine, &status)?
+            let status = kept.as_deref().unwrap_or("NEEDS-ACTION");
+            let next = wanted.merged(&object.data, &mine, status)?;
+            if kept.is_some() {
+                ical::keep_dates(&next, &object.data, &own.all)?
+            } else {
+                next
+            }
         }
     };
     if next == object.data {

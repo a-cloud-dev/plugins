@@ -272,6 +272,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.links': 'Links',
   'cal.cancelled': 'Abgesagt',
   'cal.cancelled.remove': 'Aus dem Kalender entfernen',
+  'cal.scope.answer': 'Auf wiederkehrenden Termin antworten',
   'cal.scope.delete': 'Wiederkehrenden Termin löschen',
   'cal.people.day': 'Personen nebeneinander',
   'cal.people.unknown': 'Freie Zeiten nicht geteilt',

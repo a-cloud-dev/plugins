@@ -3,11 +3,10 @@ use acloud::{Result, Timestamp};
 use super::address::{key_of, plain};
 use super::letter::PROOF;
 use super::model::{EventPatch, Participant, ParticipationStatus, Scope};
-use super::read::{
-    duration_seconds, events, exdate_keys, key_of as date_key, master, participants, start_of,
-};
+use super::read::{duration_seconds, events, key_of as date_key, master, participants, start_of};
+use super::said::takes_place;
 use super::scope::{self, Edit};
-use super::series::{matching_key, occurrences_before};
+use super::series::matching_key;
 use super::time::When;
 use super::tree::{Node, Prop, parse};
 use super::{
@@ -122,20 +121,6 @@ pub fn answers(text: &str, sender: Option<&str>) -> Vec<Answer> {
         .filter_map(answer)
         .take(MOST_ANSWERS)
         .collect()
-}
-
-fn takes_place(head: &Node, date: &When) -> Result<bool> {
-    let zone = start_of(head)?.zone_name();
-    let key = date_key(date, zone.as_deref());
-    let own = start_of(head)?.with_local(super::time::parse_local(&key)?);
-    let step = if own.is_date() {
-        chrono::Duration::days(1)
-    } else {
-        chrono::Duration::seconds(1)
-    };
-    let after = own.with_local(own.local() + step);
-    let is_off = exdate_keys(head, zone.as_deref()).contains(&key);
-    Ok(!is_off && occurrences_before(head, &after)? > occurrences_before(head, &own)?)
 }
 
 impl Answer {

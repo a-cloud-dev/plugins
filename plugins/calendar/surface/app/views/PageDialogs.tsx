@@ -79,8 +79,15 @@ function Scopes({ view, dispatch, model, actions, words }: Noticed & Pick<Props,
     if (occurrence) actions.remove(occurrence, scope)
     dispatch({ type: 'deleting', value: null })
   }
+  const answer = (scope: Scope) => {
+    const target = view.answering
+    const occurrence = target ? model.occurrenceMap.get(target.occurrenceId) : undefined
+    if (target && occurrence) actions.answer(occurrence, target.said, scope === 'this' ? 'this' : 'all')
+    dispatch({ type: 'answering', value: null })
+  }
   return (
     <>
+      {view.answering ? <ScopeDialog heading={t('cal.scope.answer')} choices={['this', 'all']} onChoose={answer} onCancel={() => dispatch({ type: 'answering', value: null })} /> : null}
       {view.scope ? <ScopeDialog heading={t('cal.scope.title')} choices={view.scope.rules ? ['following', 'all'] : ['this', 'following', 'all']} onChoose={change} onCancel={() => (view.scope?.isWritten ? words.reopen() : dispatch({ type: 'scope', value: null }))} /> : null}
       {view.deleting ? <ScopeDialog heading={t('cal.scope.delete')} choices={['this', 'following', 'all']} onChoose={remove} onCancel={() => dispatch({ type: 'deleting', value: null })} /> : null}
     </>

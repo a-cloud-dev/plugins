@@ -8,6 +8,8 @@ use super::incoming::origin_sequence;
 use super::model::ParticipationStatus;
 use super::note::{self, Word};
 use super::read::{RICH_PROP, events, exdate_keys, fields, key_of as date_key, start_of};
+use super::said::Said;
+use super::series::matching_key;
 use super::time::{When, local_of};
 use super::tree::{Item, Node, Prop};
 use super::{clock, scope};
@@ -190,7 +192,14 @@ pub fn letters(before: Option<&Node>, after: Option<&Node>) -> Vec<Letter> {
         .collect()
 }
 
-pub fn reply(root: &Node, mine: &[String], from: &str, (status, word): (&str, &Word)) -> Letter {
+pub fn reply(root: &Node, mine: &[String], from: &str, said: &Said) -> Letter {
+    let (status, word) = (said.answer.as_str(), &said.word);
+    let zone = events(root).next().and_then(|node| start_of(node).ok());
+    let zone = zone.and_then(|start| start.zone_name());
+    let is_asked = |node: &&Node| {
+        let key = said.date.as_deref();
+        key.is_none_or(|key| matching_key(node, key, zone.as_deref()))
+    };
     let answered = |node: &Node| {
         let own = node
             .all("ATTENDEE")
@@ -216,7 +225,7 @@ pub fn reply(root: &Node, mine: &[String], from: &str, (status, word): (&str, &W
         );
         Some(answer)
     };
-    let events: Vec<Node> = events(root).filter_map(answered).collect();
+    let events: Vec<Node> = events(root).filter(is_asked).filter_map(answered).collect();
     let to = events
         .iter()
         .find_map(|event| event.get("ORGANIZER"))

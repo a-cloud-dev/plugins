@@ -2,7 +2,7 @@ import type { Dispatch } from 'react'
 import { isMe } from '../engine/identity'
 import type { CalendarEnv } from '../state/env'
 import { copyOf, participantsFor, type Guest } from '../state/editorDraft'
-import { intervalOf, withAnswer } from '../state/proposal'
+import { intervalOf, isOfSeries, reachOf, withAnswer } from '../state/proposal'
 import { remindersFor, usualMinutes } from '../state/reminders'
 import type { CalendarMessageKey } from '../messages'
 import type { ViewAction, ViewState } from '../state/viewState'
@@ -68,7 +68,7 @@ export function createActions(ctx: Context) {
   }
 
   const requestEdit = (label: string, occurrence: Occurrence, patch: EventPatch) => {
-    if (occurrence.source.recurrenceRules.length > 0 && occurrence.recurrenceId !== null) {
+    if (isOfSeries(occurrence)) {
       dispatch({ type: 'scope', value: { label, eventId: occurrence.eventId, recurrenceId: occurrence.recurrenceId, patch } })
       return
     }
@@ -149,10 +149,18 @@ export function createActions(ctx: Context) {
     dispatch({ type: 'popover', value: null })
   }
 
+  const answer = (occurrence: Occurrence, said: Said, scope: 'this' | 'all') => {
+    const isSingle = scope === 'this'
+    const own = { participationStatus: said.status, note: said.note, proposed: said.proposed }
+    const participants = withAnswer(isSingle ? occurrence.fields : occurrence.source, (email) => isMe(env.myAddresses, email), own)
+    const recurrenceId = isSingle ? occurrence.recurrenceId : null
+    store.commit('edited', editOccurrence(occurrence.source, occurrence.recurrenceId, { participants }, scope, newId), { kind: 'rsvp', event: occurrence.source, said, recurrenceId })
+  }
+
   const rsvp = (occurrence: Occurrence, said: Said) => {
-    const { status, note, proposed } = said
-    const participants = withAnswer(occurrence.source, (email) => isMe(env.myAddresses, email), { participationStatus: status, note, proposed })
-    store.commit('edited', editOccurrence(occurrence.source, occurrence.recurrenceId, { participants }, 'all', newId), { kind: 'rsvp', event: occurrence.source, said })
+    const reach = reachOf(said, occurrence, (email) => isMe(env.myAddresses, email))
+    if (reach === 'ask') dispatch({ type: 'answering', value: { occurrenceId: occurrence.id, said } })
+    else answer(occurrence, said, reach)
   }
 
   const accept = (occurrence: Occurrence, proposed: Proposed) => {
@@ -162,5 +170,5 @@ export function createActions(ctx: Context) {
 
   const duplicate = (occurrence: Occurrence, calendarId: string) => dispatch({ type: 'editor', value: copyOf(occurrence, zone, calendarId, env.myAddresses) })
 
-  return { open, createAt, change, duplicate, saveQuick, remove, requestDelete, rsvp, accept, openQuick, commitEdit, requestEdit, announce }
+  return { open, createAt, change, duplicate, saveQuick, remove, requestDelete, answer, rsvp, accept, openQuick, commitEdit, requestEdit, announce }
 }

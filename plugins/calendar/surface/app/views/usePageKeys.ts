@@ -25,7 +25,7 @@ function focusedEntry(): string | null {
 }
 
 export function usePageKeys({ env, view, dispatch, model, actions, onCreate, onAddCalendar, onGoto, onSettings }: Params) {
-  const isBusy = view.quick !== null || view.editor !== null || view.scope !== null || view.deleting !== null || view.shortcuts
+  const isBusy = view.quick !== null || view.editor !== null || view.scope !== null || view.deleting !== null || view.answering !== null || view.shortcuts
   const step = (direction: 1 | -1) => dispatch({ type: 'goto', day: stepAnchor(view.view, view.anchorDay, direction) })
   const selected = () => {
     const occurrence = model.occurrenceMap.get(focusedEntry() ?? view.selectedId ?? view.popover?.occurrenceId ?? '')

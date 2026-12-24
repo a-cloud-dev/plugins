@@ -1,6 +1,6 @@
 # Status
 
-**Now:** on the pair a.cloud 805397b1 / SDK 4413667 (0.87.0). The calendar reads no mail any more. Without the mail app: invitations leave as before, answers go to the confirmed address of the person, and the file of an answer (`.ics`) is imported and then enters it. Guests invited before are suggested by the calendar itself. New: another time that a guest proposes in another program is read. All tests green; walked in the browser with two people and without a mail app.
+**Now:** on the pair a.cloud 805397b1 / SDK 4413667 (0.87.0). The calendar reads no mail any more. Without the mail app: invitations leave as before, answers go to the confirmed address of the person, and the file of an answer (`.ics`) is imported and then enters it. Guests invited before are suggested by the calendar itself. New: another time that a guest proposes in another program is read. A guest can now answer a single date of a series, on every way. All tests green; walked in the browser with two people and without a mail app.
 
 **For Mail:** call `arrived(text, from)` of `dates` 1.4.0 for every mail with a `text/calendar` part, From as it was received. It enters answers, proposals, changes and cancelling, and says whether anything changed; calling it again does no harm. Answer an invitation with `respond_to(text, from, answer)`. Until Mail calls `arrived`, answers do not come in by themselves.
 

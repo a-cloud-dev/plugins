@@ -2,15 +2,12 @@ use acloud::mail::{self, Draft, Identity, Sending};
 use acloud::prelude::*;
 use acloud::{Timestamp, Uuid, blobs, log};
 
-use crate::ical::Word;
-use crate::ical::{self, Letter, Mine};
+use crate::ical::{self, Letter, Mine, Said};
 use crate::tables::Signer;
 use crate::words::Words;
 use crate::{guests, proof, provider, schedule, store};
 
 const CALLED_BACK_FOR: u32 = 30;
-const DECLINED: &str = "DECLINED";
-const ANSWERS: [&str; 3] = ["ACCEPTED", "TENTATIVE", DECLINED];
 const FILE: &str = "invite.ics";
 
 #[derive(Default)]
@@ -101,12 +98,8 @@ fn told(before: Option<&str>, after: Option<&str>) -> Result<Told> {
         address: "",
         all: &own,
     };
-    if let Some(said) = ical::said(data, &guest)?.filter(|_| !is_mine) {
-        return if after.is_none() && said != DECLINED {
-            replied(data, DECLINED, &Word::default())
-        } else {
-            Ok(Told::default())
-        };
+    if !is_mine && ical::said(data, &guest)?.is_some() {
+        return answered(before, after);
     }
     let from = sender().filter(|_| is_mine);
     let is_me = |guest: &String| own.iter().any(|mine| mine.eq_ignore_ascii_case(guest));
@@ -143,31 +136,23 @@ fn told_ahead(owner: &str, before: Option<&str>, after: Option<&str>) -> Result<
     }
     match before {
         Some(before) if schedule::is_organized_outside(owner, data)? => {
-            answered_ahead(before, after)
+            answered(Some(before), after)
         }
         _ => Ok(Told::default()),
     }
 }
 
-fn answered_ahead(before: &str, after: Option<&str>) -> Result<Told> {
-    let all = mine()?;
-    let own = Mine {
-        address: "",
-        all: &all,
-    };
-    let Some(earlier) = ical::said(before, &own)? else {
+fn answered(before: Option<&str>, after: Option<&str>) -> Result<Told> {
+    let Some(before) = before else {
         return Ok(Told::default());
     };
-    let answer = match after {
-        Some(data) => ical::said(data, &own)?,
-        None => Some(DECLINED.to_owned()),
-    };
-    match answer {
-        Some(answer) if answer != earlier && ANSWERS.contains(&answer.as_str()) => {
-            replied(after.unwrap_or(before), &answer, &Word::default())
-        }
-        _ => Ok(Told::default()),
-    }
+    let own = mine()?;
+    let changes = ical::answers_between(before, after, &own)?;
+    let told = changes.iter().map(|said| {
+        let newer = after.filter(|data| ical::has_date(data, said.date.as_deref()));
+        replied(newer.unwrap_or(before), said)
+    });
+    told.collect()
 }
 
 fn unless_broken(told: Result<Told>) -> Told {
@@ -190,7 +175,7 @@ pub fn called_back(mails: &[String]) -> bool {
     !mails.is_empty() && gone == mails.len()
 }
 
-fn replied(data: &str, status: &str, word: &Word) -> Result<Told> {
+fn replied(data: &str, said: &Said) -> Result<Told> {
     let all = mine()?;
     let own = Mine {
         address: "",
@@ -203,7 +188,7 @@ fn replied(data: &str, status: &str, word: &Word) -> Result<Told> {
             mails: Vec::new(),
         });
     };
-    let mut letter = ical::reply(data, &all, &from.address, (status, word))?;
+    let mut letter = ical::reply(data, &all, &from.address, said)?;
     if letter.to.is_empty() {
         return Ok(Told::default());
     }
@@ -211,6 +196,6 @@ fn replied(data: &str, status: &str, word: &Word) -> Result<Told> {
     Ok(posted(&letter, Some(&from)))
 }
 
-pub fn reply(data: &str, status: &str, word: &Word) -> Told {
-    unless_broken(replied(data, status, word))
+pub fn reply(data: &str, said: &Said) -> Told {
+    unless_broken(replied(data, said))
 }

@@ -5,7 +5,9 @@ import { formatLocal, MS_DAY, MS_MINUTE, parseLocal, zoneTable } from '../engine
 
 export type Wish = { date: string; minutes: number }
 
-export const canPropose = (occurrence: Occurrence): boolean => !occurrence.allDay && occurrence.source.recurrenceRules.length === 0
+export const isOfSeries = ({ source, recurrenceId }: Occurrence): boolean => source.recurrenceRules.length > 0 && recurrenceId !== null
+
+export const canPropose = (occurrence: Occurrence): boolean => !occurrence.allDay
 
 export function wishOf(startMs: number, zone: string): Wish {
   const local = zoneTable(zone).instantToLocal(startMs)
@@ -28,11 +30,17 @@ export function intervalOf(proposed: Proposed, zone: string): Interval {
 
 export const isStanding = (proposed: Proposed, event: Occurrence): boolean => proposed.start * 1000 === event.startMs && proposed.end * 1000 === event.endMs
 
+export function reachOf(said: Said, occurrence: Occurrence, isMine: (email: string) => boolean): 'this' | 'all' | 'ask' {
+  if (!isOfSeries(occurrence)) return 'all'
+  const own = Object.values(occurrence.fields.participants).find((one) => isMine(one.email) && !one.roles.includes('owner'))
+  return said.proposed || own?.proposed ? 'this' : 'ask'
+}
+
 export function saidAgain(status: ParticipationStatus, occurrence: Occurrence, isMine: (email: string) => boolean): Said {
   const own = Object.values(occurrence.fields.participants).find((one) => isMine(one.email) && !one.roles.includes('owner'))
   return { status, note: own?.note ?? '', proposed: status === 'accepted' ? null : (own?.proposed ?? null) }
 }
 
-export function withAnswer(event: CalendarEvent, isMine: (email: string) => boolean, said: Pick<Participant, 'participationStatus' | 'note' | 'proposed'>): Record<string, Participant> {
+export function withAnswer(event: Pick<CalendarEvent, 'participants'>, isMine: (email: string) => boolean, said: Pick<Participant, 'participationStatus' | 'note' | 'proposed'>): Record<string, Participant> {
   return Object.fromEntries(Object.entries(event.participants).map(([key, one]) => [key, isMine(one.email) ? { ...one, ...said } : one]))
 }

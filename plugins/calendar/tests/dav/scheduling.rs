@@ -80,7 +80,7 @@ impl World {
         self.copy(who, uid).expect("the event")
     }
 
-    fn calendar_of(&mut self, who: (&str, &str)) -> String {
+    pub fn calendar_of(&mut self, who: (&str, &str)) -> String {
         self.act(who);
         self.own()
     }
@@ -96,7 +96,7 @@ impl World {
         count(&self.propfind(&inbox, "1", ""), &format!("method={method}"))
     }
 
-    fn told(&mut self) -> Vec<Vec<String>> {
+    pub fn told(&mut self) -> Vec<Vec<String>> {
         let told = std::mem::take(&mut self.app.stand_ins().notifications);
         told.into_iter().map(|(people, _)| people).collect()
     }

@@ -5,7 +5,7 @@ use serde::Deserialize;
 use super::commit::{Write, answered, commit, unless_stale};
 use super::{Changes, one, shown};
 use crate::ical::{self, EventFields, EventPatch, RecurrenceRule, Scope};
-use crate::ical::{Proposed, Word};
+use crate::ical::{Proposed, Said, Word};
 use crate::invitations::{self, Told};
 use crate::provider::{self, Reply as Answer, Stored};
 
@@ -49,6 +49,7 @@ pub struct Reply {
     #[serde(default)]
     pub note: String,
     pub proposed: Option<Proposed>,
+    pub recurrence_id: Option<String>,
 }
 
 fn new_uid() -> String {
@@ -143,11 +144,18 @@ pub fn answer(wanted: &Reply) -> Result<Changes> {
     if word.proposed != wanted.proposed {
         return Err(Error::invalid("this time cannot be proposed"));
     }
-    let unreached = provider::respond(&object.key, reply, &word)?;
+    let date = wanted.recurrence_id.clone();
+    let unreached = provider::respond(&object.key, reply, &word, date.as_deref())?;
     let told = if unreached.is_empty() {
         Told::default()
     } else {
-        invitations::reply(&object.data, &wanted.status.to_ascii_uppercase(), &word)
+        let said = Said {
+            date,
+            answer: wanted.status.to_ascii_uppercase(),
+            word,
+            is_same: false,
+        };
+        invitations::reply(&object.data, &said)
     };
     answered(object, told)
 }

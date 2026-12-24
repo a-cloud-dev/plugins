@@ -2,6 +2,7 @@
 
 ## 3.0.0
 
+- A guest answers one date of a series, or proposes another time for it. The organizer sees it on that date, also when the answer comes from a phone.
 - Another time that a guest proposes in another program, such as Google Calendar, stands beside the guest.
 - Answers by email come through the mail app, or by importing the file of an answer.
 - A calendar can be shared with everybody who can sign in, with one switch.

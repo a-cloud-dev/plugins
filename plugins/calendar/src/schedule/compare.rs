@@ -1,7 +1,7 @@
 use super::address::{People, attendees, is_left_to_the_client, key_of};
-use super::read::{events, events_mut, head};
+use super::read::{events, events_mut};
 use crate::ical::tree::{Node, Prop};
-use crate::ical::{Word, without_word};
+use crate::ical::without_word;
 
 const VOLATILE: [&str; 3] = ["DTSTAMP", "LAST-MODIFIED", "SEQUENCE"];
 const TIMES: [&str; 7] = [
@@ -72,12 +72,6 @@ pub fn guests(root: &Node, owner: &str, people: &People) -> Vec<Guest> {
         }
     }
     found
-}
-
-pub fn answer_of(root: &Node, person: &str, people: &People) -> Option<(String, Word)> {
-    let own = attendees(head(root)?).find(|prop| people.is(person, &prop.value))?;
-    let answer = own.param("PARTSTAT").unwrap_or("NEEDS-ACTION");
-    Some((answer.to_ascii_uppercase(), Word::of(own)))
 }
 
 fn told(prop: Prop, is_reached: bool, is_mailed: bool) -> Prop {

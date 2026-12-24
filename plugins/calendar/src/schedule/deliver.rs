@@ -7,7 +7,7 @@ use super::compare::{NOT_TOLD, STATUS};
 use super::prepare::{Letter, What};
 use super::read::{events_mut, head};
 use crate::ical::tree::{Item, Node, Prop, parse};
-use crate::ical::{Word, is_beside, without_word};
+use crate::ical::{Said, is_beside, said, without_word};
 use crate::store::{self, Calendar, Condition, Fault, Held, Outcome};
 
 const FOREIGN: Fault = Fault::Denied("Somebody else organizes this event");
@@ -126,26 +126,7 @@ fn cancel(letter: &Letter, data: &str) -> Outcome<Option<Calendar>> {
     Ok(Some(calendar))
 }
 
-pub fn answer(
-    root: &mut Node,
-    is_from: impl Fn(&str) -> bool,
-    (answer, word): (&str, &Word),
-) -> bool {
-    let mut is_known = false;
-    for event in events_mut(root) {
-        event.map_props(|prop| {
-            if prop.name != "ATTENDEE" || !is_from(&prop.value) {
-                return None;
-            }
-            is_known = true;
-            let next = prop.clone().with_param("PARTSTAT", answer);
-            Some(word.beside(next.without_param("RSVP")))
-        });
-    }
-    is_known
-}
-
-fn reply(letter: &Letter, from: &str, said: (&str, &Word)) -> Outcome<Option<Calendar>> {
+fn reply(letter: &Letter, from: &str, said: &Said) -> Outcome<Option<Calendar>> {
     let Some(Held { calendar, object }) = store::held(&letter.to, &letter.uid)? else {
         return Ok(None);
     };
@@ -156,7 +137,15 @@ fn reply(letter: &Letter, from: &str, said: (&str, &Word)) -> Outcome<Option<Cal
     if organizer.is_none_or(|party| party.id != letter.to) {
         return Err(FOREIGN);
     }
-    if !answer(&mut root, |address| people.is(from, address), said) {
+    if let Some(key) = &said.date {
+        let Some(opened) = said::with_date(root, key)? else {
+            return Ok(None);
+        };
+        root = opened;
+    }
+    let is_from = |address: &str| people.is(from, address);
+    let told = (said.answer.as_str(), &said.word);
+    if !said::answer(&mut root, said.date.as_deref(), is_from, told) {
         return Ok(None);
     }
     let text = root.render();
@@ -166,19 +155,26 @@ fn reply(letter: &Letter, from: &str, said: (&str, &Word)) -> Outcome<Option<Cal
     Ok(Some(calendar))
 }
 
+fn date_of(letter: &Letter) -> &str {
+    match &letter.what {
+        What::Reply { said, .. } => said.date.as_deref().unwrap_or_default(),
+        _ => "",
+    }
+}
+
 fn announce(letter: &Letter, calendar: &Calendar, who: &str) -> Result<()> {
     let kind = match &letter.what {
         What::Request { is_new: true, .. } => "invited",
         What::Request { .. } => "changed",
         What::Cancel { .. } => "cancelled",
-        What::Reply { word, .. } if word.proposed.is_some() => "proposed",
+        What::Reply { said, .. } if said.word.proposed.is_some() => "proposed",
         What::Reply { .. } => "answered",
     };
     let about = Subject::new("calendar", calendar.id);
     Notification::new(kind, about, "/")
         .argument("title", &letter.title)
         .argument("who", who)
-        .key(format!("{kind}-{}", letter.uid))
+        .key(format!("{kind}-{}{}", letter.uid, date_of(letter)))
         .send(std::slice::from_ref(&letter.to))
         .map(drop)
 }
@@ -187,14 +183,12 @@ fn hand_over(letter: &Letter) -> Outcome<Option<Calendar>> {
     match &letter.what {
         What::Request { data, .. } => request(letter, data),
         What::Cancel { data } => cancel(letter, data),
-        What::Reply {
-            from, answer, word, ..
-        } => reply(letter, from, (answer, word)),
+        What::Reply { from, said } => reply(letter, from, said),
     }
 }
 
 fn is_quiet(letter: &Letter) -> bool {
-    matches!(letter.what, What::Reply { is_quiet: true, .. })
+    matches!(&letter.what, What::Reply { said, .. } if said.is_same && said.word.is_empty())
 }
 
 pub fn deliver(letters: &[Letter]) -> Outcome<()> {

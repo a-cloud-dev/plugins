@@ -16,6 +16,7 @@ mod occasion;
 mod participant_tests;
 mod read;
 mod rrule;
+pub mod said;
 mod scope;
 mod series;
 pub mod spans;
@@ -38,6 +39,7 @@ pub use letter::{Letter, Method, Span, Summary};
 pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
 pub use note::{Proposed, Word, is_beside, without as without_word};
 pub use occasion::{at, duration, end};
+pub use said::Said;
 use scope::Edit;
 use time::When;
 pub use time::parse_duration;
@@ -99,9 +101,34 @@ pub fn letters(before: Option<&str>, after: Option<&str>) -> Result<Vec<Letter>>
     Ok(letter::letters(before.as_ref(), after.as_ref()))
 }
 
-pub fn reply(data: &str, mine: &[String], from: &str, said: (&str, &Word)) -> Result<Letter> {
+pub fn reply(data: &str, mine: &[String], from: &str, said: &Said) -> Result<Letter> {
     let mine: Vec<String> = mine.iter().filter_map(|own| address::key_of(own)).collect();
-    Ok(letter::reply(&parsed(data)?, &mine, from, said))
+    let mut root = parsed(data)?;
+    if let Some(key) = &said.date {
+        root = said::with_date(root, key)?.ok_or_else(Error::not_found)?;
+    }
+    Ok(letter::reply(&root, &mine, from, said))
+}
+
+fn named(mine: &[String]) -> impl Fn(&str) -> bool {
+    let mine: Vec<String> = mine.iter().filter_map(|own| address::key_of(own)).collect();
+    move |value| address::key_of(value).is_some_and(|key| mine.contains(&key))
+}
+
+pub fn keep_dates(next: &str, held: &str, mine: &[String]) -> Result<String> {
+    let kept = said::keep_dates(parsed(next)?, &parsed(held)?, named(mine))?;
+    Ok(finish::finish(kept))
+}
+
+pub fn answers_between(before: &str, after: Option<&str>, mine: &[String]) -> Result<Vec<Said>> {
+    let is_me = named(mine);
+    let after = after.map(parsed).transpose()?;
+    Ok(said::changes(Some(&parsed(before)?), after.as_ref(), is_me))
+}
+
+pub fn has_date(data: &str, date: Option<&str>) -> bool {
+    let opened = |key| said::with_date(parsed(data)?, key);
+    date.is_none_or(|key| matches!(opened(key), Ok(Some(_))))
 }
 
 pub fn organizer(data: &str) -> Result<Option<String>> {

@@ -1,6 +1,6 @@
 import type { Interval } from '@/ui/schedule/machine'
 import type { Scope } from '../engine/series'
-import type { EventPatch, RecurrenceRule } from '../engine/model'
+import type { EventPatch, RecurrenceRule, Said } from '../engine/model'
 import { LIST_DAYS, longerList, type ViewKind } from './range'
 import type { EditorDraft, Guest } from './editorDraft'
 
@@ -27,6 +27,7 @@ export type ViewState = {
   editorBase: EditorDraft | null
   scope: PendingEdit | null
   deleting: { eventId: string; recurrenceId: string | null } | null
+  answering: { occurrenceId: string; said: Said } | null
   findTime: { open: boolean; people: string[]; duration: number; picked: number | null; relax: boolean }
   shortcuts: boolean
   printing: boolean
@@ -50,6 +51,7 @@ export type ViewAction =
   | { type: 'reopen'; draft: EditorDraft; base: EditorDraft | null; place: Place }
   | { type: 'scope'; value: ViewState['scope'] }
   | { type: 'deleting'; value: ViewState['deleting'] }
+  | { type: 'answering'; value: ViewState['answering'] }
   | { type: 'findTime'; value: Partial<ViewState['findTime']> }
   | { type: 'shortcuts'; value: boolean }
   | { type: 'printing'; value: boolean }
@@ -72,6 +74,7 @@ export function initialViewState(today: number, view: ViewKind, secondZone: stri
     editorBase: null,
     scope: null,
     deleting: null,
+    answering: null,
     findTime: { open: false, people: [], duration: 60, picked: null, relax: false },
     shortcuts: false,
     printing: false,
@@ -106,6 +109,8 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
       return { ...state, scope: action.value }
     case 'deleting':
       return { ...state, deleting: action.value, popover: null }
+    case 'answering':
+      return { ...state, answering: action.value }
     case 'findTime':
       return { ...state, findTime: { ...state.findTime, ...action.value } }
     case 'printing':
@@ -121,7 +126,7 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
     case 'dismiss':
       return { ...state, dismissedAction: action.value }
     case 'closeAll':
-      return { ...state, popover: null, quick: null, editor: null, scope: null, deleting: null, editorBase: null, shortcuts: false }
+      return { ...state, popover: null, quick: null, editor: null, scope: null, deleting: null, answering: null, editorBase: null, shortcuts: false }
   }
 }
 

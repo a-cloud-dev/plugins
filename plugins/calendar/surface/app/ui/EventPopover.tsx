@@ -72,7 +72,7 @@ export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, o
           <EventDetails occurrence={occurrence} calendarName={calendar?.name ?? ''} onAccept={canEdit && !occurrence.isInvitation ? onAccept : null} />
         </div>
         {isCalledOff && canEdit ? <div className="flex justify-end border-t border-border px-4 py-3"><Button onClick={onDelete}>{t('cal.cancelled.remove')}</Button></div> : null}
-        {occurrence.isInvitation && !isCalledOff && occurrence.myStatus !== null ? <Answer key={occurrence.eventId} occurrence={occurrence} status={occurrence.myStatus} onRsvp={onRsvp} /> : null}
+        {occurrence.isInvitation && !isCalledOff && occurrence.myStatus !== null ? <Answer key={occurrence.id} occurrence={occurrence} status={occurrence.myStatus} onRsvp={onRsvp} /> : null}
       </div>
     </Card>
   )

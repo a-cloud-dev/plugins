@@ -1,29 +1,18 @@
 use acloud::prelude::*;
 
 use super::address::{People, attendees, key_of, organizer};
-use super::compare::{Guest, answer_of, content_differs, guests, mark_guests, times_differ};
+use super::compare::{Guest, content_differs, guests, mark_guests, times_differ};
 use super::read::{events, head, head_text, tree};
-use crate::ical::Word;
 use crate::ical::tree::Node;
+use crate::ical::{Said, said};
 use crate::invitations;
 
 const MOST_LETTERS: usize = 100;
-const ANSWERS: [&str; 3] = ["ACCEPTED", "DECLINED", "TENTATIVE"];
 
 pub enum What {
-    Request {
-        data: String,
-        is_new: bool,
-    },
-    Cancel {
-        data: String,
-    },
-    Reply {
-        from: String,
-        answer: String,
-        word: Word,
-        is_quiet: bool,
-    },
+    Request { data: String, is_new: bool },
+    Cancel { data: String },
+    Reply { from: String, said: Said },
 }
 
 pub struct Letter {
@@ -110,36 +99,26 @@ impl Case<'_> {
         }
     }
 
-    fn answered(&self, boss: &str, new: Option<&Node>) -> Prepared {
-        let mut prepared = Prepared::default();
-        let reference = self.old.map(|(root, _)| root).or(new);
-        let before = self
-            .old
-            .and_then(|(root, _)| answer_of(root, self.owner, self.people));
-        let after = match new {
-            Some(root) => answer_of(root, self.owner, self.people),
-            None => Some(("DECLINED".to_owned(), Word::default())),
+    fn answered(&self, boss: &str, new: Option<&Node>) -> Vec<Letter> {
+        let old = self.old.map(|(root, _)| root);
+        let boss = key_of(boss).and_then(|key| self.people.find(&key));
+        let (Some(boss), Some(root)) = (boss, old.or(new)) else {
+            return Vec::new();
         };
-        let after = after.filter(|(answer, _)| ANSWERS.contains(&answer.as_str()));
-        let after = after.filter(|after| before.as_ref() != Some(after));
-        let (Some((answer, word)), Some(root)) = (after, reference) else {
-            return prepared;
+        let is_me = |address: &str| self.people.is(self.owner, address);
+        let letter = |said| Letter {
+            to: boss.id.clone(),
+            uid: head_text(root, "UID"),
+            title: head_text(root, "SUMMARY"),
+            what: What::Reply {
+                from: self.owner.to_owned(),
+                said,
+            },
         };
-        let is_same = before.is_some_and(|(earlier, _)| earlier == answer);
-        if let Some(boss) = key_of(boss).and_then(|key| self.people.find(&key)) {
-            prepared.letters.push(Letter {
-                to: boss.id.clone(),
-                uid: head_text(root, "UID"),
-                title: head_text(root, "SUMMARY"),
-                what: What::Reply {
-                    from: self.owner.to_owned(),
-                    answer,
-                    is_quiet: is_same && word.is_empty(),
-                    word,
-                },
-            });
-        }
-        prepared
+        said::changes(old, new, is_me)
+            .into_iter()
+            .map(letter)
+            .collect()
     }
 }
 
@@ -176,6 +155,6 @@ pub fn prepare(owner: &str, old: Option<&str>, new: Option<&str>) -> Result<Prep
     }
     Ok(Prepared {
         text: untouched.text,
-        ..case.answered(&boss, new_root.as_ref())
+        letters: case.answered(&boss, new_root.as_ref()),
     })
 }

@@ -7,7 +7,6 @@ mod read;
 
 pub use address::{People, address, key_of};
 pub use busy::{Busy, busy};
-pub use deliver::answer;
 
 use crate::store::{self, Access, Condition, Kept, Outcome};
 
