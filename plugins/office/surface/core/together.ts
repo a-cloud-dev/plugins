@@ -1,6 +1,7 @@
 import type { Json } from '@a-cloud/ui/protocol'
 import { Bell, Queue } from './bell.ts'
-import { Courier } from './courier.ts'
+import { Courier, WAIT } from './courier.ts'
+import { Due } from './due.ts'
 import { Log, type Entry } from './log.ts'
 import type { Bytes, Desk, Handlers, Joining, Shelf, Told } from './roles.ts'
 import { Roster, type Other } from './roster.ts'
@@ -16,15 +17,13 @@ export class Together {
   private log = new Log()
   private bell = new Bell()
   private courier: Courier
-  private roster: Roster
+  readonly roster: Roster
   private seq = -1
-  private lastStep = 0
-  private filed = 0
+  private due = new Due(() => this.isDue() && this.told.onWork())
   private sick = 0
   private stopped = false
   private line = new Queue()
   private timer: ReturnType<typeof setTimeout> | null = null
-  readonly look = () => this.roster.now()
 
   constructor(
     private desk: Desk,
@@ -52,10 +51,6 @@ export class Together {
       this.timer = null
       this.soon(() => this.flush())
     }, SOON_MS)
-  }
-
-  stand(at: Json): void {
-    this.roster.stand(at)
   }
 
   async save(): Promise<string> {
@@ -91,7 +86,8 @@ export class Together {
     this.courier.leave()
     this.bell.ring()
     void this.desk.run('room.end').catch(() => undefined)
-    if (this.lastStep > this.filed) this.told.onWork()
+    this.due.rest()
+    if (this.due.isBehind) this.told.onWork()
   }
 
   private handlers(): Handlers {
@@ -114,14 +110,14 @@ export class Together {
         if (this.isDue()) this.told.onWork()
         if (this.seq < 0 && !this.roster.write && this.roster.isLed()) this.soon(() => this.settle())
       },
-      onSignal: (_, data) => this.heard(data),
+      onSignal: (_, data) => (data === WAIT ? this.courier.hush() : this.heard(data)),
       onRights: () => this.told.onStale(),
       onClosed: () => this.stop(),
     }
   }
 
   private isDue(): boolean {
-    return this.on && this.lastStep > this.filed && this.roster.leads()
+    return this.on && this.due.isBehind && (this.roster.leads() || (this.roster.write && this.due.isLate))
   }
 
   private soon(work: () => Promise<unknown>): void {
@@ -142,8 +138,9 @@ export class Together {
       const mark = this.log.marked(this.version)
       if (mark) return this.sit(mark.upto)
       if (this.roster.begins()) {
-        if (await this.claim()) return this.sit(this.log.end)
-        continue
+        const seq = await this.claim()
+        if (seq === null) continue
+        return this.sit(seq)
       }
       if (tries > 1) this.courier.signal('whole')
       await this.until(() => this.log.marked(this.version) !== null || this.roster.begins())
@@ -153,7 +150,7 @@ export class Together {
   }
 
   private async sit(seq: number): Promise<void> {
-    this.seq = this.filed = this.lastStep = seq
+    this.seq = this.due.begin(seq)
     this.log.broken = false
     this.roster.ready = true
     this.store.set({ on: true })
@@ -162,17 +159,18 @@ export class Together {
     this.changed()
   }
 
-  private async claim(): Promise<boolean> {
+  private async claim(): Promise<number | null> {
     if ((await this.shelf.now()) !== this.version) await this.renew(false)
     return this.courier.mark({ v: this.version, upto: this.log.end, whole: true })
   }
 
   private async apply(): Promise<void> {
+    const { end } = this.log
     for (const entry of this.log.after(this.seq)) {
       if (this.stopped || !(await this.follow(entry))) return
       this.seq = entry.seq
     }
-    this.seq = Math.max(this.seq, this.log.end)
+    this.seq = Math.max(this.seq, end)
     this.sick = 0
     if (this.isDue()) this.told.onWork()
   }
@@ -180,16 +178,15 @@ export class Together {
   private async follow(entry: Entry): Promise<boolean> {
     if ('step' in entry) return this.take(entry.step, entry.seq)
     const { v, upto, whole } = entry.mark
-    if (v === this.version) return true
-    if (whole) return this.lost()
-    await this.keep(v, upto)
+    if (whole && v !== this.version) return this.lost()
+    if (v !== this.version) await this.keep(v, upto)
     return true
   }
 
   private async take(step: string, seq: number): Promise<boolean> {
     try {
       await this.desk.run('room.take', JSON.parse(step) as Record<string, unknown>)
-      this.lastStep = seq
+      this.due.stepped(seq)
       return true
     } catch (cause) {
       if (!(cause instanceof Error && cause.message.startsWith('clash'))) return this.lost()
@@ -201,7 +198,7 @@ export class Together {
 
   private async keep(version: string, upto: number): Promise<void> {
     this.version = version
-    this.filed = upto
+    this.due.kept(upto)
     this.shelf.known(version)
     await this.desk.run('room.stored')
   }
@@ -236,7 +233,7 @@ export class Together {
       const seq = await this.courier.step(text, this.seq)
       if (seq === null) continue
       await this.desk.run('room.take', { own: true })
-      this.seq = this.lastStep = seq
+      this.seq = this.due.stepped(seq)
       return true
     }
     return false
@@ -250,9 +247,9 @@ export class Together {
 
   private async file(version: string, upto: number): Promise<void> {
     await this.keep(version, upto)
-    while (this.on && !(await this.courier.mark({ v: version, upto }))) continue
+    while (this.on && (await this.courier.mark({ v: version, upto })) === null) continue
     await this.apply()
-    await this.courier.trim({ v: this.version, upto: this.filed })
+    await this.courier.trim({ v: this.version, upto: this.due.filed })
   }
 
   private async moved(): Promise<void> {
@@ -268,9 +265,10 @@ export class Together {
   }
 
   private async wholeMark(): Promise<boolean> {
-    if (!(await this.courier.mark({ v: this.version, upto: this.seq, whole: true }, this.seq))) return false
+    const seq = await this.courier.mark({ v: this.version, upto: this.seq, whole: true }, this.seq)
+    if (seq === null) return false
     this.shelf.known(this.version)
-    this.seq = this.filed = this.lastStep = this.log.end
+    this.seq = this.due.begin(seq)
     return true
   }
 

@@ -9,11 +9,17 @@ const JOIN_MS = 5000
 const JOINS = 6
 const MANY = 100
 const HEAVY = 1_000_000
+const HUSH_MS = 2000
+const SLOW_MS = 350
+
+export const WAIT = 'wait'
 
 export class Courier {
   room: LiveRoom | null = null
   private left = false
   private trimmed = 0
+  private calm = 0
+  private refused = 0
 
   constructor(
     private log: Log,
@@ -35,11 +41,16 @@ export class Courier {
     }
   }
 
-  async mark(mark: Mark, after = this.log.end): Promise<boolean> {
-    return (await this.told(markText(mark), after, this.name())) !== null
+  mark(mark: Mark, after = this.log.end): Promise<number | null> {
+    return this.told(markText(mark), after, this.name())
+  }
+
+  hush(): void {
+    this.calm = Date.now() + HUSH_MS
   }
 
   async step(text: string, after: number): Promise<number | null> {
+    if (await this.isPassed(after)) return null
     const id = this.name()
     let at = after
     for (const [number, piece] of piecesOf(id, text).entries()) {
@@ -67,13 +78,27 @@ export class Courier {
     this.room = null
   }
 
+  private async isPassed(after: number): Promise<boolean> {
+    const isPassed = await this.bell.until(() => this.log.end > after, this.calm - Date.now())
+    this.calm = 0
+    return isPassed
+  }
+
+  private ask(took: number): void {
+    this.refused += 1
+    if (this.refused > 1 || took > SLOW_MS) this.signal(WAIT)
+  }
+
   private async told(text: string, after: number, batch: string): Promise<number | null> {
+    const start = Date.now()
     const { outcome, version } = await this.sent(text, after, batch)
     if (outcome === 'full') throw new Error('the room is full')
     if (outcome === 'behind') {
+      this.ask(Date.now() - start)
       await this.bell.until(() => this.log.end >= version, LATE_MS)
       return null
     }
+    this.refused = 0
     this.log.take([{ seq: version, data: text }])
     return version
   }

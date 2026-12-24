@@ -41,6 +41,21 @@ test('who may only read sees what the others write', async () => {
   await ada.page.close()
 })
 
+test('two who type at the same time without a pause lose no letter', async () => {
+  const [ada, ben] = [await opened('letter-de.docx', '.sheet', 'Ada'), await opened('letter-de.docx', '.sheet', 'Ben')]
+  await Promise.all([faces(ada, 1), faces(ben, 1)])
+  await ada.page.keyboard.press('Control+Home')
+  await ben.page.keyboard.press('Control+End')
+  const counted = (letter) => Array.from({ length: 60 }, (_, at) => `${letter}${String(at).padStart(2, '0')}`).join('')
+  const [first, last] = [counted('Q'), counted('Z')]
+  await Promise.all([ada.page.keyboard.type(first, { delay: 40 }), ben.page.keyboard.type(last, { delay: 33 })])
+  for (const at of [ada, ben]) {
+    await has(at, first, 1)
+    await has(at, last, 1)
+  }
+  await Promise.all([ada, ben].map(({ page }) => page.close()))
+})
+
 const entered = async (at, cell, text) => {
   await at.frame.locator('.formula-bar input').first().fill(cell)
   await at.page.keyboard.press('Enter')

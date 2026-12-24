@@ -54,7 +54,7 @@ function follow(session: Session, live: Together): void {
     last = others
     const placed = await session.ask<{ own: Json; others: readonly unknown[] }>('surface.places', { others: others.map(({ at }) => at) })
     if (!placed) return
-    live.stand(placed.own)
+    live.roster.stand(placed.own)
     const tones = tonesOf(others.map(({ id }) => id))
     session.near.set({ others: others.map(({ id, name }, at) => ({ id, name, tone: tones.get(id) ?? '', place: placed.others[at] ?? null })) })
   }
@@ -77,7 +77,7 @@ export async function joined({ surface, session, saving, file }: Held): Promise<
     if (['held', 'conflict'].includes(saving.store.get().state)) return
     saving.live = live
     follow(session, live)
-    document.addEventListener('visibilitychange', live.look)
+    document.addEventListener('visibilitychange', () => live.roster.now())
     await live.start((handlers) => surface.live.join('file', file.file, handlers))
   }
   return { live, start: () => void start().catch(() => live.stop()) }
