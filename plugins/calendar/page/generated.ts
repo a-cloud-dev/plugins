@@ -18,10 +18,12 @@ export type Trusted = { id: number; person: string; uid: string; proof: string; 
 export type NewTrusted = { person: string; uid: string; proof: string; sender: string }
 export type Undo = { id: number; person: string; steps: unknown; mails: unknown }
 export type NewUndo = { person: string; steps: unknown; mails: unknown }
+export type Watch = { id: number; person: string; calendar: number; added: boolean; changed: boolean; removed: boolean; answered: boolean }
+export type NewWatch = { person: string; calendar: number; added?: boolean; changed?: boolean; removed?: boolean; answered?: boolean }
 
-export type GetPath = '/' | '/busy' | '/calendars' | `/calendars/${string}/export` | `/calendars/${string}/shares` | '/days' | '/events' | '/export' | '/guests' | '/offers' | '/people' | '/search'
+export type GetPath = '/' | '/busy' | '/calendars' | `/calendars/${string}/export` | `/calendars/${string}/shares` | `/calendars/${string}/watched` | '/days' | '/events' | '/export' | '/guests' | '/offers' | '/people' | '/search'
 export type PostPath = '/calendars' | `/calendars/${string}/import` | `/calendars/${string}/leave` | '/events' | '/events/answer' | '/events/delete' | '/events/undo'
-export type PutPath = `/calendars/${string}` | `/calendars/${string}/listed` | `/calendars/${string}/shares` | `/calendars/${string}/shown` | '/events' | '/settings'
+export type PutPath = `/calendars/${string}` | `/calendars/${string}/listed` | `/calendars/${string}/shares` | `/calendars/${string}/shown` | `/calendars/${string}/watched` | '/events' | '/settings'
 export type DeletePath = `/calendars/${string}` | `/calendars/${string}/shares/${string}`
 
 export const get = (path: GetPath): GetPath => path

@@ -85,7 +85,7 @@ mod pages {
     use crate::events::range::{self, Asked as Span};
     use crate::events::{search, undo};
     use crate::people;
-    use crate::provider;
+    use crate::provider::{self, Watched};
     use crate::settings::{self, Settings};
     use crate::sharing::{self, Wanted as Share};
     use crate::transfer::{self, Text};
@@ -148,6 +148,17 @@ mod pages {
     #[put("/calendars/{id}/shown")]
     fn show_calendar(id: String, wanted: Json<Shown>) -> Result<Answer> {
         settings::show(&id, wanted.shown)?;
+        Ok(done())
+    }
+
+    #[get("/calendars/{id}/watched", read_only)]
+    fn watched(id: String) -> Result<Answer> {
+        data(&provider::watched(&id)?)
+    }
+
+    #[put("/calendars/{id}/watched")]
+    fn watch(id: String, wanted: Json<Watched>) -> Result<Answer> {
+        provider::watch(&id, wanted.0)?;
         Ok(done())
     }
 

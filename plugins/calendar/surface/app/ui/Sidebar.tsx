@@ -50,7 +50,7 @@ export function Sidebar(props: Props) {
       ...(props.calendars.length > 1 ? [{ id: 'only', label: t(isAlone ? 'cal.manage.all' : 'cal.manage.only'), icon: EyeIcon, onSelect: showing((id) => isAlone || id === calendar.id) }] : []),
       ...(mayAdmin ? [{ id: 'share', label: t('cal.share'), icon: UserPlusIcon, onSelect: () => patchManage({ sharing: calendar }) }] : []),
       ...(mayAdmin ? [{ id: 'edit', label: t('cal.manage.edit'), icon: PencilIcon, onSelect: aim('edit', calendar) }] : []),
-      ...(mayWriteAll ? [{ id: 'reminders', label: t('cal.reminders'), icon: BellIcon, onSelect: () => patchManage({ reminding: calendar }) }] : []),
+      ...(mayReadItems ? [{ id: 'reminders', label: t('cal.reminders'), icon: BellIcon, onSelect: () => patchManage({ reminding: calendar }) }] : []),
       ...(mayWriteAll ? [{ id: 'import', label: t('cal.import'), icon: UploadIcon, onSelect: () => start(calendar.id) }] : []),
       ...(mayReadItems ? [{ id: 'export', label: t('cal.export'), icon: DownloadIcon, onSelect: () => tell('export', { id: calendar.id }) }] : []),
       ...(calendar.leavable ? [{ id: 'leave', label: t('cal.leave'), icon: LogOutIcon, onSelect: aim('leave', calendar) }] : []),

@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
 #[acloud::resource("busy", "view", "edit", "share")]
-#[derive(Table)]
+#[derive(Table, Clone)]
 #[table(unique(owner, name))]
 pub struct Calendar {
     pub id: Id,
@@ -24,6 +24,20 @@ pub struct Listed {
     pub person: String,
     #[references(Calendar, on_delete = cascade)]
     pub calendar: Id,
+}
+
+#[derive(Table)]
+#[table(unique(person, calendar))]
+pub struct Watch {
+    pub id: Id,
+    pub person: String,
+    #[references(Calendar, on_delete = cascade)]
+    #[index]
+    pub calendar: Id,
+    pub added: bool,
+    pub changed: bool,
+    pub removed: bool,
+    pub answered: bool,
 }
 
 #[derive(Table)]

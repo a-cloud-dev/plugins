@@ -1,5 +1,5 @@
 {
-  "migration": 7,
+  "migration": 8,
   "floor": 6,
   "tables": [
     {
@@ -545,6 +545,66 @@
         [
           "person",
           "id"
+        ]
+      ]
+    },
+    {
+      "name": "watch",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "calendar",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "calendar",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "added",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "changed",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "removed",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "answered",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "calendar"
         ]
       ]
     }

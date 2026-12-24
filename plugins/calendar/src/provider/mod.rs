@@ -16,6 +16,7 @@ use crate::schedule::{self, People};
 use crate::store::{self, Access, Fault, Head};
 use crate::transfer::Imported;
 
+pub use crate::store::Watched;
 pub use batch::Batch;
 pub use types::{
     Calendar, Details, Free, Key, Occurrence, Offer, Reminder, Reply, Role, Share, Span, Stored,
@@ -111,6 +112,14 @@ pub fn offers() -> Result<Vec<Offer>> {
 
 pub fn list(calendar: &str, is_listed: bool) -> Result<()> {
     Ok(store::list(&store::by_id(calendar)?, is_listed)?)
+}
+
+pub fn watched(calendar: &str) -> Result<Watched> {
+    store::watched(&store::by_id(calendar)?).map_err(Error::from)
+}
+
+pub fn watch(calendar: &str, wanted: Watched) -> Result<()> {
+    store::watch(&store::by_id(calendar)?, wanted).map_err(Error::from)
 }
 
 pub fn shares(calendar: &str) -> Result<Vec<Share>> {

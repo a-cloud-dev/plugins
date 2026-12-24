@@ -16,6 +16,7 @@ mod spans;
 mod tables;
 mod transfer;
 mod upkeep;
+mod watched;
 mod who;
 mod write;
 
@@ -28,6 +29,7 @@ pub use events::{
     Head, Object, all, in_range, in_ranges, named, of_uids, one, series_in_range, texts, texts_of,
     titled, to_change, visible,
 };
+pub use facts::{Facts, read as facts};
 pub use fault::{Fault, Outcome};
 pub use letters::{Received, drop_letter, leave_letter, letter, letter_text, letters};
 pub use listed::{list, offers};
@@ -39,6 +41,7 @@ pub use spans::between;
 pub use tables::Calendar;
 pub use transfer::{Transfer, transfer};
 pub use upkeep::{due, forget_old_changes, forget_person};
+pub use watched::{News, Watched, watch, watched, watched_by, watchers};
 pub use who::{accounts, my_account};
 pub use write::{Condition, Kept, is_over, put, remove, uid_of, whole};
 

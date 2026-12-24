@@ -8,7 +8,7 @@
 
 **For the lead:** `app/calendar-functions` is contained in `app/calendar` and can go.
 
-**New too:** a calendar shared with everyone no longer lands in every list; it is offered, and each person ticks it. **Next:** the open lines of the score card.
+**New too:** a calendar shared with everyone no longer lands in every list; it is offered, and each person ticks it. For every calendar one chooses what to hear of. **Next:** the open lines of the score card.
 
 **Waits for:** the three points above, `directory::members(group)`, `acloud::caller()`, and Mail calling `arrived`.
 

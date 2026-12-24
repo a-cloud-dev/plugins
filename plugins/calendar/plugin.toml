@@ -22,6 +22,18 @@ de = "{who} hat auf {title} geantwortet"
 en = "{who} proposes another time for {title}"
 de = "{who} schlägt für {title} eine andere Zeit vor"
 
+[notifications.added]
+en = "{who} added {title} to {calendar}"
+de = "{who} hat {title} in {calendar} eingetragen"
+
+[notifications.edited]
+en = "{who} changed {title} in {calendar}"
+de = "{who} hat {title} in {calendar} geändert"
+
+[notifications.removed]
+en = "{who} removed {title} from {calendar}"
+de = "{who} hat {title} aus {calendar} gelöscht"
+
 [[serves]]
 path = "/remote.php/dav/calendars"
 name = { en = "Calendars on phones and other programs", de = "Kalender auf Handys und in anderen Programmen" }

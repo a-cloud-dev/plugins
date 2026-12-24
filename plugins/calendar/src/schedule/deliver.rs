@@ -4,11 +4,15 @@ use acloud::prelude::*;
 
 use super::address::{People, key_of, organizer};
 use super::compare::{NOT_TOLD, STATUS};
+use super::news;
 use super::prepare::{Letter, What};
 use super::read::{events_mut, head};
+use crate::around;
 use crate::ical::tree::{Item, Node, Prop, parse};
 use crate::ical::{Said, is_beside, said, without_word};
-use crate::store::{self, Calendar, Condition, Fault, Held, Outcome};
+use crate::store::{self, Calendar, Condition, Fault, Held, News, Outcome};
+
+type Delivered = (Calendar, String);
 
 const FOREIGN: Fault = Fault::Denied("Somebody else organizes this event");
 
@@ -76,7 +80,7 @@ fn keep(calendar: &Calendar, name: &str, data: &str) -> Outcome<()> {
     store::tell(calendar)
 }
 
-fn request(letter: &Letter, data: &str) -> Outcome<Option<Calendar>> {
+fn request(letter: &Letter, data: &str) -> Outcome<Option<Delivered>> {
     let mut root = read(data)?;
     let from = boss(&root).ok_or(Fault::NotFound)?;
     without_personal(&mut root);
@@ -100,10 +104,10 @@ fn request(letter: &Letter, data: &str) -> Outcome<Option<Calendar>> {
     keep(&calendar, &name, &text)?;
     let message = message("REQUEST", &text);
     store::leave_letter(&letter.to, "REQUEST", &letter.uid, message)?;
-    Ok(Some(calendar))
+    Ok(Some((calendar, text)))
 }
 
-fn cancel(letter: &Letter, data: &str) -> Outcome<Option<Calendar>> {
+fn cancel(letter: &Letter, data: &str) -> Outcome<Option<Delivered>> {
     let Some(Held { calendar, object }) = store::held(&letter.to, &letter.uid)? else {
         return Ok(None);
     };
@@ -123,10 +127,10 @@ fn cancel(letter: &Letter, data: &str) -> Outcome<Option<Calendar>> {
     keep(&calendar, &object.head.name, &text)?;
     let message = message("CANCEL", &text);
     store::leave_letter(&letter.to, "CANCEL", &letter.uid, message)?;
-    Ok(Some(calendar))
+    Ok(Some((calendar, text)))
 }
 
-fn reply(letter: &Letter, from: &str, said: &Said) -> Outcome<Option<Calendar>> {
+fn reply(letter: &Letter, from: &str, said: &Said) -> Outcome<Option<Delivered>> {
     let Some(Held { calendar, object }) = store::held(&letter.to, &letter.uid)? else {
         return Ok(None);
     };
@@ -152,7 +156,7 @@ fn reply(letter: &Letter, from: &str, said: &Said) -> Outcome<Option<Calendar>> 
     keep(&calendar, &object.head.name, &text)?;
     let message = message("REPLY", &text);
     store::leave_letter(&letter.to, "REPLY", &letter.uid, message)?;
-    Ok(Some(calendar))
+    Ok(Some((calendar, text)))
 }
 
 fn date_of(letter: &Letter) -> &str {
@@ -162,24 +166,31 @@ fn date_of(letter: &Letter) -> &str {
     }
 }
 
-fn announce(letter: &Letter, calendar: &Calendar, who: &str) -> Result<()> {
-    let kind = match &letter.what {
-        What::Request { is_new: true, .. } => "invited",
-        What::Request { .. } => "changed",
-        What::Cancel { .. } => "cancelled",
-        What::Reply { said, .. } if said.word.proposed.is_some() => "proposed",
-        What::Reply { .. } => "answered",
+fn announce(letter: &Letter, (calendar, data): &Delivered, who: &str) -> Outcome<()> {
+    let (kind, news) = match &letter.what {
+        What::Request { is_new: true, .. } => ("invited", News::Added),
+        What::Request { .. } => ("changed", News::Changed),
+        What::Cancel { .. } => ("cancelled", News::Removed),
+        What::Reply { said, .. } if said.word.proposed.is_some() => ("proposed", News::Answered),
+        What::Reply { .. } => ("answered", News::Answered),
     };
+    let facts = store::facts(data)?;
+    if news != News::Answered {
+        news::tell_others(calendar, news, &facts)?;
+    }
+    if !store::watched_by(calendar, &letter.to)?.has(news) {
+        return Ok(());
+    }
     let about = Subject::new("calendar", calendar.id);
-    Notification::new(kind, about, "/")
+    Notification::new(kind, about, around::path_of(&facts))
         .argument("title", &letter.title)
         .argument("who", who)
         .key(format!("{kind}-{}{}", letter.uid, date_of(letter)))
-        .send(std::slice::from_ref(&letter.to))
-        .map(drop)
+        .send(std::slice::from_ref(&letter.to))?;
+    Ok(())
 }
 
-fn hand_over(letter: &Letter) -> Outcome<Option<Calendar>> {
+fn hand_over(letter: &Letter) -> Outcome<Option<Delivered>> {
     match &letter.what {
         What::Request { data, .. } => request(letter, data),
         What::Cancel { data } => cancel(letter, data),
@@ -198,7 +209,7 @@ pub fn deliver(letters: &[Letter]) -> Outcome<()> {
     let who = me()?.name;
     for letter in letters {
         match store::whole(|| hand_over(letter)) {
-            Ok(Some(calendar)) if !is_quiet(letter) => announce(letter, &calendar, &who)?,
+            Ok(Some(delivered)) if !is_quiet(letter) => announce(letter, &delivered, &who)?,
             Ok(_) => {}
             Err(Fault::Platform(error)) => return Err(Fault::Platform(error)),
             Err(fault) => acloud::log::warn!("an invitation was not delivered: {fault:?}"),

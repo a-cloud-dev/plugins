@@ -152,7 +152,7 @@ pub fn transfer(call: &Call, is_move: bool) -> Answer<Response> {
         .header("overwrite")
         .is_none_or(|value| !value.trim().eq_ignore_ascii_case("f"));
     let (from, to) = (open(from)?.calendar, open(to)?.calendar);
-    let done = store::transfer(&Transfer {
+    let done = schedule::transfer(&Transfer {
         from: &from,
         name,
         to: &to,

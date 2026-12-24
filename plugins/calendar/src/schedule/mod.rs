@@ -2,13 +2,14 @@ mod address;
 mod busy;
 mod compare;
 mod deliver;
+mod news;
 mod prepare;
 mod read;
 
 pub use address::{People, address, key_of};
 pub use busy::{Busy, busy};
 
-use crate::store::{self, Access, Condition, Kept, Outcome};
+use crate::store::{self, Access, Condition, Kept, Outcome, Transfer};
 
 pub struct Written {
     pub kept: Kept,
@@ -38,6 +39,7 @@ pub fn put(access: &Access, name: &str, data: &str, condition: &Condition) -> Ou
     let kept = store::whole(|| {
         let kept = store::put(calendar, name, &after, condition)?;
         deliver::deliver(&prepared.letters)?;
+        news::tell(calendar, old.as_deref(), Some(&after))?;
         Ok(kept)
     })?;
     Ok(Written {
@@ -53,7 +55,26 @@ pub fn remove(access: &Access, name: &str, condition: &Condition) -> Outcome<Opt
     let prepared = prepare::prepare(&calendar.owner, old.as_deref(), None)?;
     store::whole(|| {
         store::remove(calendar, name, condition)?;
-        deliver::deliver(&prepared.letters)
+        deliver::deliver(&prepared.letters)?;
+        news::tell(calendar, old.as_deref(), None)
     })?;
     Ok(old)
+}
+
+pub fn transfer(plan: &Transfer<'_>) -> Outcome<Kept> {
+    store::whole(|| {
+        let kept = store::transfer(plan)?;
+        if plan.from.id == plan.to.id {
+            return Ok(kept);
+        }
+        let access = Access::own(plan.to.clone());
+        let Some(object) = store::to_change(&access, plan.new_name)? else {
+            return Ok(kept);
+        };
+        if plan.is_move {
+            news::tell(plan.from, Some(&object.data), None)?;
+        }
+        news::tell(plan.to, None, Some(&object.data))?;
+        Ok(kept)
+    })
 }

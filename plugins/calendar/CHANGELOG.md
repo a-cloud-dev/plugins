@@ -3,6 +3,7 @@
 ## 3.0.0
 
 - One bar instead of two: Today, the arrows, the view, the month and one gear stand in the bar of a.cloud, and there is one button to create.
+- Choose for every calendar whether you hear of events others add, change or remove. A notice opens the event.
 - A calendar shared with everyone is offered to all, and stands only in the list of whoever ticks it.
 - On a phone a swipe goes to the next or the previous days, and the menu holds the views.
 - A guest answers one date of a series, or proposes another time for it. The organizer sees it on that date, also when the answer comes from a phone.

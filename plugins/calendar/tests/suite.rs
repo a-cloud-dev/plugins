@@ -19,6 +19,7 @@ mod invited;
 #[cfg(test)]
 mod keeping;
 #[cfg(test)]
+mod news;
 mod offered;
 #[cfg(test)]
 mod people;

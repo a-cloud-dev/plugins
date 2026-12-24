@@ -192,7 +192,7 @@ impl Work {
             let reason = "move between two calendars of one person";
             return Err(Fault::Invalid(reason.to_owned()));
         }
-        store::transfer(&Transfer {
+        schedule::transfer(&Transfer {
             from: &from.calendar,
             name: &head.name,
             to: &to.calendar,

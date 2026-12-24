@@ -9,6 +9,7 @@ use crate::ical;
 use crate::ical::model::EventStatus;
 use crate::provider::{self, Reminder};
 use crate::settings;
+use crate::store::Facts;
 
 #[acloud::shell]
 mod home {
@@ -25,6 +26,10 @@ mod home {
 pub fn changed(calendar: &str) -> Result<()> {
     live::changed(Subject::new("calendar", calendar))?;
     DATES_CHANGED.publish(calendar)
+}
+
+pub fn path_of(facts: &Facts) -> String {
+    path(&facts.uid, Timestamp::from_unix_seconds(facts.starts))
 }
 
 fn path(uid: &str, start: Timestamp) -> String {

@@ -1,4 +1,4 @@
-import type { CalendarRequest, CalendarView, ImportResult } from '@/host/api'
+import type { CalendarRequest, CalendarView, CalendarWatched, ImportResult } from '@/host/api'
 import { call } from '@/host/link'
 import { partsOf } from './parts'
 
@@ -11,6 +11,8 @@ export const calendarsApi = {
   remove: (id: string) => call<null>('delete', one(id)),
   leave: (id: string) => call<null>('post', `${one(id)}/leave`),
   show: (id: string, shown: boolean) => call<null>('put', `${one(id)}/shown`, { shown }),
+  watched: (id: string) => call<CalendarWatched>('get', `${one(id)}/watched`),
+  watch: (id: string, wanted: CalendarWatched) => call<null>('put', `${one(id)}/watched`, wanted),
   importFile: async (id: string, text: string, onProgress: (percent: number) => void) => {
     let sum: ImportResult = { added: 0, updated: 0, skipped: 0 }
     const parts = partsOf(text)
