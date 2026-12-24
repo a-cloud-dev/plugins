@@ -4,6 +4,7 @@ import { ActionRow, COMPUTED, WORDS, type Known } from './rule-action.tsx'
 import { RuleFits } from './rule-fits.tsx'
 import { EVENTS, FIELDS, isReady, SCOPES, step as made, WRITTEN, type Draft, EMPTY, HOURS } from './rules.ts'
 import type { ProjectView, RuleAction, RuleStep } from './types.ts'
+import { isChanged, useUnsaved } from './unsaved.ts'
 
 const MOST = 10
 
@@ -50,6 +51,7 @@ export function RuleEditor({ projectKey, start, config, people, servers, others,
   const t = useText()
   const [draft, setDraft] = useState(start)
   const [busy, setBusy] = useState(false)
+  useUnsaved('editor', isChanged(draft, start))
   const set = (changes: Partial<Draft>) => setDraft((old) => ({ ...old, ...changes }))
   const put = (at: number, next?: RuleStep) => {
     const steps = draft.steps.flatMap((one, index) => (index === at ? (next ? [next] : []) : [one]))

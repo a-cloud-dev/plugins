@@ -196,6 +196,10 @@ Release build of a.cloud a2f98fe7, PostgreSQL 16 on the same machine (4 cores), 
 
 ⁴ Measured after teams were added, in one run of 20 calls. The same run had every other page between 14 and 77 ms, the slowest 90th percentile was 81 ms.
 
+**What was typed is not lost by a wrong click.** Since server 805397b1 a page with a new issue, a rule, a form or changed details of a project asks before a link, the way back and a reload (`page/unsaved.test.ts`, `55-asks-before-leaving`, B); untouched it lets go. A comment that is being written does not ask yet (core).
+
+**Correction to the pictures of 2026-12-24 after 13:45:** the server ran in the version named, but the interface it delivered in the browser was built at 03:30, from kit 0.83. It is built from 0.87 since 15:38; nine main pages were looked at again at 1440 px and, dark and in German, at 375 px, and none runs over its edge.
+
 **The plan had crept up to the limit by 2026-12-24.** On server 873c51e5 the plan of the project with 10,000 issues had medians between 90 and 102 ms in four runs: to find 60 epics the database read every issue, twice. Epics are found by their type now, with an index. After it, one run of 20 calls: plan 78 (90th percentile 81), roadmap 68 (71), backlog 69 (73), plan of teams 83 (86). Before it 98, 84, 81 and 90.
 
 **Two were over 100 ms before, on a.cloud 6496f3cd.** After the repair, 12 calls each, two runs: dashboard median 82 and 70 (slowest 100 and 81), backlog 99.5 and 79 (slowest 118 and 93), summary 62 and 54. A single call of the backlog still goes over 100 ms. The numbers below are from the round before, with a.cloud 49d1ecae.

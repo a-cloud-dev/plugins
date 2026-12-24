@@ -19,6 +19,7 @@ import { Notice, Sharing, UsedBy } from './settings-shared.tsx'
 import { Workflow } from './settings-workflow.tsx'
 import { Shell } from './shell.tsx'
 import type { BoardRef, CodeSource, Config, DaysOff, Drawing, FormView, Frame, Person, ProjectView, Rule, RuleLine, Shared } from './types.ts'
+import { isChanged, useUnsaved } from './unsaved.ts'
 
 export type Send = (method: 'post' | 'put' | 'delete', path: string, body?: object) => Promise<boolean>
 
@@ -46,6 +47,7 @@ function Details(props: SettingsProps) {
   const t = useText()
   const visit = useTurn()
   const [draft, setDraft] = useState({ name: project.name, description: project.description, color: project.color })
+  useUnsaved('editor', isChanged(draft, { name: project.name, description: project.description, color: project.color }))
   const [asking, setAsking] = useState(false)
   const [typed, setTyped] = useState('')
   const set = (changes: Partial<typeof draft>) => setDraft({ ...draft, ...changes })

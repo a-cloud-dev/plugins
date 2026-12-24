@@ -10,6 +10,7 @@ import { CreateMore, NO_MORE } from './create-more.tsx'
 import type { Epic } from './picks.ts'
 import { firstFields, furtherFields, missingIn, Needed, NO_EXTRA, sentWith, startedWith, type Catalogue, type Extra } from './needed-fields.tsx'
 import type { Config, Doc, IssueType, Person, ProjectView, SecurityLevel } from './types.ts'
+import { useUnsaved } from './unsaved.ts'
 
 export type Child = { parent: number; childLevel: number }
 export type IssueRequest = { parent?: number; childLevel?: number; status?: number; sprint?: number; project?: string; examples?: boolean }
@@ -77,6 +78,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const template = chosen?.layout?.template ?? null
   const description = draft.description ?? template
   const isWriting = writing || description !== null || needs.includes('description')
+  useUnsaved('create', request !== null && (draft.summary.trim() !== '' || draft.description !== null))
   const change = (changes: Partial<typeof EMPTY>) => setDraft({ ...draft, ...changes })
   const own = { catalogue: options, people, extra, onChange: (next: Extra) => change({ extra: next }) }
   const close = () => {

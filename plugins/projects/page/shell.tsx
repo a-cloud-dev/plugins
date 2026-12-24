@@ -12,6 +12,7 @@ import { isTab } from './header.tsx'
 import { isWritable, useText } from './model.ts'
 import { projectHome } from './nav.ts'
 import type { Frame, ProjectView } from './types.ts'
+import { useIsUnsaved } from './unsaved.ts'
 
 const NAV_PROJECTS = 6
 const NAV_FILTERS = 12
@@ -36,12 +37,13 @@ export function Shell({ frame, title, active, back, current, finding, creating, 
   const search = useFinding(finding, offers, current?.key)
   const isHidden = useNarrow() && finding !== undefined && finding.value !== ''
   const [adding, setAdding] = useState(false)
+  const isUnsaved = useIsUnsaved()
   const starred = frame.projects.filter((project) => project.starred)
   const tab = current && isTab(active) ? t(`prj.tab.${active}`) : ''
   const first = !frame.projects.some(isWritable)
   const listed = starred.length > 0 ? starred : frame.projects.slice(0, NAV_PROJECTS)
   return (
-    <Page title={title} tabTitle={tab === '' ? undefined : `${tab} · ${title}`} {...search}>
+    <Page title={title} tabTitle={tab === '' ? undefined : `${tab} · ${title}`} unsaved={isUnsaved} {...search}>
       <NavAction label={t(first ? 'prj.project.create' : 'prj.issue.create')} icon="plus" onPress={() => onCreating({})} />
       <NavSection>
         <NavItem label={t('prj.nav.work')} to={get('/')} icon="inbox" active={active === 'work'} />
