@@ -10,6 +10,10 @@ export type Message = { id: number; person: string; name: string; method: string
 export type NewMessage = { person: string; name: string; method: string; uid: string; data: string; at: number }
 export type Preference = { id: number; person: string; settings: unknown; hidden: unknown }
 export type NewPreference = { person: string; settings: unknown; hidden: unknown }
+export type Signer = { id: number; person: string; key: string }
+export type NewSigner = { person: string; key: string }
+export type Trusted = { id: number; person: string; uid: string; proof: string; sender: string }
+export type NewTrusted = { person: string; uid: string; proof: string; sender: string }
 export type Undo = { id: number; person: string; steps: unknown; mails: unknown }
 export type NewUndo = { person: string; steps: unknown; mails: unknown }
 

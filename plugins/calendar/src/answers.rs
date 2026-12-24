@@ -7,7 +7,7 @@ use acloud::{ErrorKind, Subject, Timestamp, live, log};
 use crate::dates::invited;
 use crate::ical::{self, Answer};
 use crate::provider::{self, Batch, Key};
-use crate::tables::{Mailbox, NewMailbox};
+use crate::tables::{Mailbox, NewMailbox, Signer};
 
 const CHANGES_AT_ONCE: u32 = 50;
 const MOST_ROUNDS: usize = 10;
@@ -52,7 +52,7 @@ fn sent(message: &Message) -> Result<Option<Sent>> {
     Ok(None)
 }
 
-fn enter(answer: &Answer, sender: &str) -> Result<()> {
+fn enter(answer: &Answer) -> Result<()> {
     let held = provider::calendars()?;
     let keys: Vec<Key> = held
         .iter()
@@ -61,20 +61,28 @@ fn enter(answer: &Answer, sender: &str) -> Result<()> {
         .collect();
     let now = Timestamp::now();
     for object in provider::get(&keys)? {
-        if let Some(data) = answer.applied(&object.data, sender, now)? {
+        if let Some(data) = answer.applied(&object.data, now)? {
             Batch::new().quietly().replace(&object, data).apply()?;
         }
     }
     Ok(())
 }
 
-fn latest(all: &[Sent]) -> Vec<(Answer, &str)> {
+fn is_proven(answer: &Answer, sender: &str, signer: Option<&Signer>) -> bool {
+    answer.is_from(sender)
+        || signer
+            .zip(answer.proof.as_deref())
+            .is_some_and(|(signer, proof)| signer.proves((&answer.uid, &answer.guest), proof))
+}
+
+fn latest(all: &[Sent], signer: Option<&Signer>) -> Vec<Answer> {
     let mut found = BTreeMap::new();
     for one in all {
-        for answer in ical::answers(&one.text) {
+        let answers = ical::answers(&one.text).into_iter();
+        for answer in answers.filter(|answer| is_proven(answer, &one.by, signer)) {
             let date = answer.date.as_ref().map(|date| date.instant());
             let place = (answer.uid.clone(), date, answer.guest.clone());
-            found.insert(place, (answer, one.by.as_str()));
+            found.insert(place, answer);
         }
     }
     found.into_values().collect()
@@ -126,9 +134,12 @@ fn take(threads: &[String], unwanted: &[String]) -> Result<()> {
     for one in &all {
         unless_changed(invited::follow(&one.text, &one.by))?;
     }
-    latest(&all)
-        .into_iter()
-        .try_for_each(|(answer, sender)| unless_changed(enter(&answer, sender)))
+    if all.is_empty() {
+        return Ok(());
+    }
+    latest(&all, Signer::known()?.as_ref())
+        .iter()
+        .try_for_each(|answer| unless_changed(enter(answer)))
 }
 
 fn news(mut token: String) -> Result<String> {

@@ -28,3 +28,21 @@ pub struct Mailbox {
     pub person: String,
     pub token: String,
 }
+
+#[derive(Table)]
+pub struct Signer {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub key: String,
+}
+
+#[derive(Table)]
+#[table(unique(person, uid))]
+pub struct Trusted {
+    pub id: Id,
+    pub person: String,
+    pub uid: String,
+    pub proof: String,
+    pub sender: String,
+}

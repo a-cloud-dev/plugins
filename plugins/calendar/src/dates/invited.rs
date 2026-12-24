@@ -5,6 +5,7 @@ use super::plan::writable;
 use crate::api::dates::{Invited, Reply};
 use crate::ical::{self, Age, Incoming, Method, Mine, Word};
 use crate::invitations;
+use crate::proof;
 use crate::provider::{self, Batch, Key, Stored};
 use crate::settings;
 
@@ -126,7 +127,7 @@ fn entered(wanted: &Incoming, own: &Own, status: &str) -> Result<String> {
     Ok(data)
 }
 
-pub fn respond(text: &str, answer: &Reply) -> Result<()> {
+pub fn respond(text: &str, sender: Option<&str>, answer: &Reply) -> Result<()> {
     let wanted = ical::incoming(text).ok_or_else(|| Error::invalid("this is no invitation"))?;
     if wanted.method != Method::Request {
         return Err(Error::invalid("this event was called off"));
@@ -144,6 +145,11 @@ pub fn respond(text: &str, answer: &Reply) -> Result<()> {
         .find(|(_, reply)| std::mem::discriminant(reply) == std::mem::discriminant(answer))
         .map_or("TENTATIVE", |(name, _)| *name);
     let data = entered(&wanted, &own, status)?;
+    proof::keep(
+        &wanted.uid,
+        wanted.proof.as_deref(),
+        sender.unwrap_or_default(),
+    )?;
     let told = invitations::reply(&data, status, &Word::default());
     if told.missed.is_empty() {
         Ok(())
@@ -156,7 +162,8 @@ pub fn follow(text: &str, sender: &str) -> Result<()> {
     let Some(wanted) = ical::incoming(text) else {
         return Ok(());
     };
-    if !wanted.organizer.eq_ignore_ascii_case(sender.trim()) {
+    let is_organizer = wanted.organizer.eq_ignore_ascii_case(sender.trim());
+    if !is_organizer && !proof::is_trusted(&wanted.uid, wanted.proof.as_deref(), sender)? {
         return Ok(());
     }
     let own = Own::load()?;

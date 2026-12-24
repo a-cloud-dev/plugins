@@ -58,8 +58,8 @@ fn a_guest_from_outside_is_invited_by_mail() {
 
     assert_eq!(made["notNotified"], json!([]));
     let sent = w.sent();
-    assert_eq!(sent.len(), 1);
-    assert_eq!(sent[0].to, [CARA, DAN]);
+    assert_eq!(sent.len(), 2);
+    assert_eq!([&sent[0].to[..], &sent[1].to[..]], [[CARA], [DAN]]);
     assert_eq!(sent[0].subject, "Invitation: Planning");
     for part in [
         "Anna Berg (anna@example.org) invites you to this event.",
@@ -78,6 +78,7 @@ fn a_guest_from_outside_is_invited_by_mail() {
     ] {
         assert!(file.contains(line), "{file}");
     }
+    let file = &file.replace("X-ACLOUD-PROOF", "");
     for own in ["VALARM", "COLOR", "X-ACLOUD", "principal:", "SCHEDULE"] {
         assert!(!file.contains(own), "{own} in {file}");
     }

@@ -2,6 +2,7 @@
 
 ## 3.0.0
 
+- Answers and changes between two a.clouds count even when their mails come from the address of the server: a secret in each invitation proves them.
 - A guest can propose another time, and the organizer takes it with one click.
 - Every mail about an event says in its first sentence who writes and why.
 - A meeting written on a phone also invites guests from outside by email, and an answer given on a phone reaches an organizer outside.

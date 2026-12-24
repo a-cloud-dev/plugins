@@ -1,5 +1,5 @@
 mod core;
-mod mail;
+pub mod mail;
 
 pub use core::{local, stamp};
 pub use mail::{person, with_guests};

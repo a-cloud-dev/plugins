@@ -37,7 +37,8 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `cancel` | name of the asking app, key | whether there was one; the guests are told |
 | `calendars` | | ids of the calendars the person sees |
 | `invitation` | the text of an `.ics` from a mail | `Invited`, or nothing when it is no invitation; enters nothing |
-| `respond` | the same text and `Reply` | nothing; the event stands in the calendar and the organizer gets a mail |
+| `respond_to` | the same text, the address in From of that mail and `Reply` | nothing; the event stands in the calendar and the organizer gets a mail. Later changes from that address count when they carry the secret of this invitation |
+| `respond` | the same without From | the same, but later changes count only from the address of the organizer |
 
 - `key` is made of letters, digits and `-_.:`. In `between` it comes back for everybody who may read the event, also for guests, but only to the app that made it. An event with the UID `<key>@<app>` counts as made by that app, so meetings Chat planned before are found.
 - `start` and `end` of `Planned` look like `2027-03-02T09:00:00`, in `time_zone`. `guests` are ids of people; the list replaces the one before.

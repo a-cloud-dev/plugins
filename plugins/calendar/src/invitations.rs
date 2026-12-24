@@ -4,8 +4,9 @@ use acloud::{Timestamp, Uuid, blobs, log};
 
 use crate::ical::Word;
 use crate::ical::{self, Letter, Mine};
+use crate::tables::Signer;
 use crate::words::Words;
-use crate::{provider, schedule, store};
+use crate::{proof, provider, schedule, store};
 
 const CALLED_BACK_FOR: u32 = 30;
 const DECLINED: &str = "DECLINED";
@@ -109,14 +110,20 @@ fn told(before: Option<&str>, after: Option<&str>) -> Result<Told> {
     }
     let from = sender().filter(|_| is_mine);
     let is_me = |guest: &String| own.iter().any(|mine| mine.eq_ignore_ascii_case(guest));
-    Ok(letters
+    let signer = from.as_ref().map(|_| Signer::load()).transpose()?;
+    letters
         .into_iter()
         .filter_map(|mut letter| {
             letter.to.retain(|guest| !is_me(guest));
             (!letter.to.is_empty()).then_some(letter)
         })
-        .map(|letter| posted(&letter, from.as_ref()))
-        .collect())
+        .map(|mut letter| {
+            if let Some((signer, guest)) = signer.as_ref().zip(letter.to.first()) {
+                letter.proof = Some(signer.proof(&letter.uid(), guest)?);
+            }
+            Ok(posted(&letter, from.as_ref()))
+        })
+        .collect()
 }
 
 fn told_ahead(owner: &str, before: Option<&str>, after: Option<&str>) -> Result<Told> {
@@ -193,10 +200,11 @@ fn replied(data: &str, status: &str, word: &Word) -> Result<Told> {
             mails: Vec::new(),
         });
     };
-    let letter = ical::reply(data, &all, &from.address, (status, word))?;
+    let mut letter = ical::reply(data, &all, &from.address, (status, word))?;
     if letter.to.is_empty() {
         return Ok(Told::default());
     }
+    letter.proof = proof::given(&letter.uid())?;
     Ok(posted(&letter, Some(&from)))
 }
 

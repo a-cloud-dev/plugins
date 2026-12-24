@@ -3,7 +3,7 @@ use acloud::{Result, Timestamp};
 use super::address::{key_of, plain};
 use super::feed::{calendar_node, split};
 use super::finish::finish;
-use super::letter::Method;
+use super::letter::{Method, PROOF};
 use super::model::AlertOffset;
 use super::read::{duration_seconds, events, exdate_keys, key_of as date_key, master, start_of};
 use super::series::matching_key;
@@ -38,6 +38,7 @@ pub struct Incoming {
     pub method: Method,
     pub uid: String,
     pub organizer: String,
+    pub proof: Option<String>,
     root: Node,
 }
 
@@ -123,6 +124,7 @@ pub fn incoming(text: &str) -> Option<Incoming> {
     if events(&root).count() > MOST_DATES {
         return None;
     }
+    let proof = events(&root).find_map(|node| node.text(PROOF));
     let clean: Vec<Node> = events(&root).map(taken).collect::<Option<_>>()?;
     let organizer = organizer_key(clean.first()?)?;
     if clean
@@ -138,6 +140,7 @@ pub fn incoming(text: &str) -> Option<Incoming> {
         method,
         uid: one.uid,
         organizer: plain(&organizer),
+        proof,
         root,
     })
 }

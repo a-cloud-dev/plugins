@@ -1,6 +1,7 @@
 use acloud::{Result, Timestamp};
 
 use super::address::{key_of, plain};
+use super::letter::PROOF;
 use super::model::{EventPatch, Participant, ParticipationStatus, Scope};
 use super::read::{events, exdate_keys, key_of as date_key, master, participants, start_of};
 use super::scope::{self, Edit};
@@ -20,6 +21,7 @@ pub struct Answer {
     pub uid: String,
     pub guest: String,
     pub date: Option<When>,
+    pub proof: Option<String>,
     start: Option<When>,
     sequence: i64,
     status: ParticipationStatus,
@@ -38,6 +40,7 @@ fn answer(node: &Node) -> Option<Answer> {
         uid: node.text("UID")?.trim().to_owned(),
         guest: key_of(&guest.value).filter(|key| key.starts_with("mailto:"))?,
         date: when(node, "RECURRENCE-ID"),
+        proof: node.text(PROOF),
         start: when(node, "DTSTART"),
         sequence: scope::sequence(node),
         status,
@@ -73,7 +76,7 @@ fn takes_place(head: &Node, date: &When) -> Result<bool> {
 }
 
 impl Answer {
-    fn is_from(&self, sender: &str) -> bool {
+    pub fn is_from(&self, sender: &str) -> bool {
         plain(&self.guest).eq_ignore_ascii_case(sender.trim())
     }
 
@@ -162,10 +165,7 @@ impl Answer {
         Ok(head)
     }
 
-    pub fn applied(&self, data: &str, sender: &str, now: Timestamp) -> Result<Option<String>> {
-        if !self.is_from(sender) {
-            return Ok(None);
-        }
+    pub fn applied(&self, data: &str, now: Timestamp) -> Result<Option<String>> {
         let root = super::parsed(data)?;
         let next = match &self.date {
             Some(date) if scope::is_recurring(master(&root)?) => self.to_one(root, date, now)?,

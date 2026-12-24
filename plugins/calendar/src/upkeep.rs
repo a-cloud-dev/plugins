@@ -11,6 +11,7 @@ mod heard {
 
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(person: String) -> Result<()> {
+        crate::proof::forget(&person)?;
         crate::store::forget_person(&person)
     }
 

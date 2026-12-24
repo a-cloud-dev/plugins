@@ -16,9 +16,12 @@ path = "tests/suite.rs"
 acloud = { workspace = true }
 chrono = { version = "0.4.46", default-features = false, features = ["std"] }
 chrono-tz = { version = "0.10.4", default-features = false }
+hmac = { version = "0.13", default-features = false }
 percent-encoding = "2"
 quick-xml = "0.42"
 serde = { version = "1", features = ["derive"] }
+sha2 = { version = "0.11", default-features = false }
+subtle = { version = "2", default-features = false }
 
 [dev-dependencies]
 acloud = { workspace = true, features = ["testing"] }

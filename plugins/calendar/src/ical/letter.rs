@@ -12,6 +12,7 @@ use super::time::{When, local_of};
 use super::tree::{Item, Node, Prop};
 use super::{clock, scope};
 
+pub const PROOF: &str = "X-ACLOUD-PROOF";
 const DAY: i64 = 86_400;
 const SCHEDULED_HERE: &str = "1.2";
 const TOLD: [&str; 18] = [
@@ -57,6 +58,7 @@ pub struct Letter {
     pub method: Method,
     pub is_new: bool,
     pub to: Vec<String>,
+    pub proof: Option<String>,
     events: Vec<Node>,
 }
 
@@ -172,6 +174,7 @@ fn letter_to(guest: &str, before: Option<&Node>, after: Option<&Node>) -> Option
         method,
         is_new: old.is_empty(),
         to: vec![guest.to_owned()],
+        proof: None,
         events,
     })
 }
@@ -181,21 +184,10 @@ pub fn letters(before: Option<&Node>, after: Option<&Node>) -> Vec<Letter> {
     everyone.extend(all_guests(before));
     everyone.sort_unstable();
     everyone.dedup();
-    let mut all: Vec<Letter> = Vec::new();
-    let found = everyone
+    everyone
         .iter()
-        .filter_map(|guest| letter_to(guest, before, after));
-    for mut letter in found {
-        let same = all.iter_mut().find(|other| {
-            (other.method, other.is_new) == (letter.method, letter.is_new)
-                && other.events == letter.events
-        });
-        match same {
-            Some(other) => other.to.append(&mut letter.to),
-            None => all.push(letter),
-        }
-    }
-    all
+        .filter_map(|guest| letter_to(guest, before, after))
+        .collect()
 }
 
 pub fn reply(root: &Node, mine: &[String], from: &str, (status, word): (&str, &Word)) -> Letter {
@@ -234,6 +226,7 @@ pub fn reply(root: &Node, mine: &[String], from: &str, (status, word): (&str, &W
         method: Method::Reply,
         is_new: false,
         to: to.into_iter().collect(),
+        proof: None,
         events,
     }
 }
@@ -277,6 +270,11 @@ impl Letter {
         self.to.iter().map(|key| plain(key)).collect()
     }
 
+    pub fn uid(&self) -> String {
+        let uid = self.events.first().and_then(|event| event.text("UID"));
+        uid.unwrap_or_default()
+    }
+
     pub fn summary(&self) -> Option<Summary> {
         let first = self.events.first()?;
         let fields = fields(first).ok()?;
@@ -300,6 +298,9 @@ impl Letter {
     fn event(&self, node: &Node, from: (&str, &str), now: Timestamp) -> Node {
         let mut event = node.clone();
         scope::stamp(&mut event, clock(now));
+        if let Some(proof) = &self.proof {
+            event.push(Prop::new(PROOF, &[], proof));
+        }
         if self.method == Method::Reply {
             return event;
         }

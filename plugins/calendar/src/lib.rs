@@ -9,6 +9,7 @@ mod events;
 mod ical;
 mod invitations;
 mod people;
+mod proof;
 mod provider;
 mod schedule;
 mod screens;
