@@ -32,7 +32,7 @@ impl Batch {
         Self(self.0.move_to(&object.sent(), calendar))
     }
 
-    pub fn apply(self) -> Result<Vec<String>> {
-        self.0.apply().map(|applied| applied.not_notified)
+    pub fn apply(self) -> Result<()> {
+        self.0.apply().map(drop)
     }
 }

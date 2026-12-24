@@ -33,7 +33,7 @@ function Matches({ query, taken, useMatches, onPick }: { query: string; taken: R
           >
             <Avatar name={person.name} size={24} />
             <span className="min-w-0 flex-1 truncate">{person.name}</span>
-            <span className="truncate text-xs text-subtle">{person.address}</span>
+            {person.address === person.name ? null : <span className="truncate text-xs text-subtle">{person.address}</span>}
           </button>
         </li>
       ))}

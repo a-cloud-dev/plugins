@@ -3,7 +3,7 @@ import { de, en } from './messages.ts'
 import { isAsk, relay, type Json } from './relay.ts'
 
 type Asked = { event?: string | null; at?: number | null; new?: string | null; title?: string | null; find?: string | null }
-type CalendarProps = { me: Json; calendars: Json; settings: Json; asked: Asked; exported: boolean; seen: number }
+type CalendarProps = { me: Json; calendars: Json; settings: Json; asked: Asked; exported: boolean; seen: number; mailed: number }
 
 const COMMANDS = [
   { id: 'create', icon: 'plus' },
@@ -24,7 +24,7 @@ function exportOf({ id }: { id: string | null }): string {
   return id === null ? '/export' : `/calendars/${encodeURIComponent(id)}/export`
 }
 
-function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarProps) {
+function Calendar({ me, calendars, settings, asked, exported, seen, mailed }: CalendarProps) {
   const t = useT()
   const call = useCall()
   const visit = useVisit()
@@ -47,6 +47,9 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
     last.current = seen
     grid.send('changed', {})
   }, [seen])
+  useEffect(() => {
+    void relay(call, { id: 0, method: 'post', path: '/answers', body: {} })
+  }, [mailed])
   const exportFile = async (wanted: { id: string | null }) => {
     setHeldBack(false)
     await visit('get', exportOf(wanted))

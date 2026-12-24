@@ -1,0 +1,151 @@
+use std::collections::{BTreeMap, BTreeSet};
+
+use acloud::mail::{self, Header, Message, Part, Purpose};
+use acloud::prelude::*;
+use acloud::{ErrorKind, Subject, Timestamp, live, log};
+
+use crate::ical::{self, Answer};
+use crate::provider::{self, Batch, Key};
+use crate::tables::{Mailbox, NewMailbox};
+
+const CHANGES_AT_ONCE: u32 = 50;
+const MOST_ROUNDS: usize = 10;
+const MESSAGES_AT_ONCE: usize = 20;
+const LARGEST_FILE: u64 = 256 * 1024;
+
+pub fn mailbox_of(person: &str) -> Subject {
+    Subject::new("mailbox", person)
+}
+
+pub fn arrived(person: &str) -> Result<()> {
+    live::changed(mailbox_of(person))
+}
+
+fn is_calendar(part: &Part) -> bool {
+    let kind = part.media_type.to_ascii_lowercase();
+    part.size <= LARGEST_FILE
+        && (kind.starts_with("text/calendar")
+            || kind == "application/ics"
+            || part.name.to_lowercase().ends_with(".ics"))
+}
+
+fn said(message: &Message) -> Result<Vec<Answer>> {
+    for part in message.parts.iter().filter(|part| is_calendar(part)) {
+        let bytes = mail::attachment(&message.header.id, part.index)?.bytes()?;
+        let found = ical::answers(&String::from_utf8_lossy(&bytes));
+        if !found.is_empty() {
+            return Ok(found);
+        }
+    }
+    Ok(Vec::new())
+}
+
+fn enter(answer: &Answer, sender: &str) -> Result<()> {
+    let held = provider::calendars()?;
+    let keys: Vec<Key> = held
+        .iter()
+        .filter(|found| found.role.can_write())
+        .map(|found| Key::new(&found.id, &answer.uid))
+        .collect();
+    let now = Timestamp::now();
+    for object in provider::get(&keys)? {
+        if let Some(data) = answer.applied(&object.data, sender, now)? {
+            Batch::new().quietly().replace(&object, data).apply()?;
+        }
+    }
+    Ok(())
+}
+
+fn latest(messages: &[Message]) -> Result<Vec<(Answer, String)>> {
+    let mut found = BTreeMap::new();
+    for message in messages {
+        let Some(author) = &message.author else {
+            continue;
+        };
+        for answer in said(message)? {
+            let date = answer.date.as_ref().map(|date| date.instant());
+            let place = (answer.uid.clone(), date, answer.guest.clone());
+            found.insert(place, (answer, author.address.clone()));
+        }
+    }
+    Ok(found.into_values().collect())
+}
+
+fn messages(threads: &[String], unwanted: &[String]) -> Result<Vec<Message>> {
+    let is_wanted = |header: &Header| {
+        header.has_attachments
+            && !header.draft
+            && !header.mailboxes.iter().any(|id| unwanted.contains(id))
+    };
+    let mut headers = mail::headers(threads)?;
+    headers.retain(is_wanted);
+    headers.sort_by_key(|header| header.at.unix_micros());
+    let ids: Vec<String> = headers.into_iter().map(|header| header.id).collect();
+    let mut all = Vec::with_capacity(ids.len());
+    for chunk in ids.chunks(MESSAGES_AT_ONCE) {
+        all.extend(mail::messages(chunk)?);
+    }
+    all.sort_by_key(|message| message.header.at.unix_micros());
+    Ok(all)
+}
+
+fn unwanted() -> Result<Vec<String>> {
+    let is_unwanted = |purpose| matches!(purpose, Purpose::Junk | Purpose::Trash | Purpose::Sent);
+    Ok(mail::mailboxes()?
+        .into_iter()
+        .filter(|found| is_unwanted(found.purpose))
+        .map(|found| found.id)
+        .collect())
+}
+
+fn take(threads: &[String], unwanted: &[String]) -> Result<()> {
+    for (answer, sender) in latest(&messages(threads, unwanted)?)? {
+        match enter(&answer, &sender) {
+            Err(error) if error.kind() == ErrorKind::Conflict => return Err(error),
+            Err(error) => log::warn!("an answer was not entered: {}", error.message()),
+            Ok(()) => {}
+        }
+    }
+    Ok(())
+}
+
+fn news(mut token: String) -> Result<String> {
+    let unwanted = unwanted()?;
+    for _ in 0..MOST_ROUNDS {
+        let changes = mail::changes(Some(&token), CHANGES_AT_ONCE)?;
+        let threads: BTreeSet<String> = changes
+            .threads
+            .into_iter()
+            .filter(|change| !change.gone)
+            .map(|change| change.thread)
+            .collect();
+        if !threads.is_empty() {
+            take(&threads.into_iter().collect::<Vec<_>>(), &unwanted)?;
+        }
+        token = changes.token;
+        if !changes.more {
+            break;
+        }
+    }
+    Ok(token)
+}
+
+pub fn read() -> Result<()> {
+    let person = me()?.id;
+    let known = Mailbox::query()
+        .filter(Mailbox::PERSON.eq(&person))
+        .first()?;
+    let Some(known) = known else {
+        let Ok(start) = mail::changes(None, 1) else {
+            return Ok(());
+        };
+        let token = start.token;
+        return Mailbox::insert(NewMailbox { person, token }).map(drop);
+    };
+    let token = news(known.token)?;
+    acloud::db::statement(r#"UPDATE "mailbox" SET "token" = $2 WHERE "person" = $1"#)
+        .bind(person)
+        .bind(token)
+        .execute()
+        .map(drop)
+}

@@ -54,7 +54,8 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 
 | Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
-| Invite people and see their answers (37161) | 3 | worse | People of this a.cloud only: nobody outside gets an invitation, and no groups. `tests/people.rs::a_guest_is_found_invited_and_answers` |
+| Invite people and see their answers (37161) | 3 | worse | No groups. People of this a.cloud: `tests/people.rs::a_guest_is_found_invited_and_answers`. Guests from outside by email, with changes, cancelling and their answers: `tests/invitations.rs`; **B** between two invented mailboxes of one server, the answer stood on the open page after 4 s. Not tried with the mail programs of others |
+| Undo an invitation | 2 | unproven | Undo within 30 seconds calls the email back, so the guest never hears of a slip: `tests/invitations.rs::undo_calls_the_mail_back_while_it_waits_and_cancels_it_afterwards`, **B**. What Google does was not looked at |
 | Optional guests, what guests may do, mail to all guests (37161) | 2 | worse | **B** a guest made optional, saved and shown. The rights of guests are missing. A mail to all, or a copy of their addresses, is offered only where every guest has a mail address, as in an imported event (`surface/app/ui/links.mail.test.ts`); the core names people of the same a.cloud only by their account, see [CORE-REQUESTS.md](CORE-REQUESTS.md) |
 | Answer yes, no, maybe (37135) | 3 | equal | `tests/people.rs::a_guest_is_found_invited_and_answers` |
 | Note with the answer, propose another time, forward (37135) | 2 | missing | |
@@ -186,7 +187,7 @@ Walked on 2026-12-24 on server `5aec211c`, every line tried in the browser:
 | An export took a window and a second click | repaired: the file is saved at once, in half a second |
 | The search only finds titles | needs the core |
 | No holidays, no birthdays | needs the core |
-| Guests from outside get no invitation | needs the core |
+| Guests from outside get no invitation | repaired: an email with an invitation, answers come back by themselves |
 | No tasks beside the events | not planned |
 
 A series was walked too (**B**): one, the following or all of its events moved, renamed, deleted, copied and taken back. Found there and repaired: "every 1 days". Another walk found that "30. Dezember 15 Uhr" was read as the year 2015 and the event was gone without a word; repaired, also for "30.12.", "15.30 Uhr" and "Dec 30 15-16" (`surface/app/nlp/clock-words.test.ts`), and a day of another year is now always shown with its year.
@@ -195,8 +196,8 @@ Found later on the same day and repaired: a calendar can be shown alone, and all
 
 ## The largest gaps
 
-1. Guests outside of this a.cloud get no invitation.
-2. A notification is easy to miss.
-3. The search only finds titles.
-4. Guests cannot propose another time or add a note.
+1. A notification is easy to miss.
+2. The search only finds titles.
+3. Guests cannot propose another time or add a note.
+4. Groups cannot be invited, and invitations from outside do not come into the calendar by themselves.
 5. No holidays, birthdays or subscribed calendars.

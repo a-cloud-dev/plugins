@@ -1,4 +1,5 @@
 mod address;
+mod answer;
 mod checks;
 #[cfg(test)]
 mod differential_rrule_tests;
@@ -6,6 +7,7 @@ mod exceptions;
 mod expand;
 mod feed;
 mod finish;
+mod letter;
 pub mod model;
 mod occasion;
 #[cfg(test)]
@@ -25,8 +27,10 @@ mod zones;
 use acloud::{Error, Result, Timestamp};
 use chrono::{DateTime, NaiveDateTime};
 
+pub use answer::{Answer, answers};
 pub use checks::check_zone;
 pub use feed::{Entry, merge, split};
+pub use letter::{Letter, Method, Summary};
 pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
 pub use occasion::{at, duration};
 use scope::Edit;
@@ -68,6 +72,52 @@ pub fn view(data: &str, calendar: &str) -> Result<EventView> {
 
 pub fn short(address: &str) -> String {
     address::plain(address)
+}
+
+pub fn is_mail(address: &str) -> bool {
+    let clean = |text: &str| {
+        !text.is_empty()
+            && !text
+                .contains(|c: char| c.is_whitespace() || c.is_control() || "<>,;:\"@/".contains(c))
+    };
+    address
+        .split_once('@')
+        .is_some_and(|(name, host)| clean(name) && clean(host) && host.contains('.'))
+}
+
+pub fn letters(before: Option<&str>, after: Option<&str>) -> Result<Vec<Letter>> {
+    let (before, after) = (
+        before.map(parsed).transpose()?,
+        after.map(parsed).transpose()?,
+    );
+    Ok(letter::letters(before.as_ref(), after.as_ref()))
+}
+
+pub fn reply(data: &str, mine: &[String], from: &str, status: &str) -> Result<Letter> {
+    let mine: Vec<String> = mine.iter().filter_map(|own| address::key_of(own)).collect();
+    Ok(letter::reply(&parsed(data)?, &mine, from, status))
+}
+
+pub fn organizer(data: &str) -> Result<Option<String>> {
+    let root = parsed(data)?;
+    let organizer = read::master(&root)?.get("ORGANIZER");
+    Ok(organizer.map(|prop| short(&prop.value)))
+}
+
+pub fn is_organized_by(data: &str, mine: &[String]) -> Result<bool> {
+    let organizer = organizer(data)?;
+    Ok(organizer.is_some_and(|boss| {
+        mine.iter()
+            .any(|own| short(own).eq_ignore_ascii_case(&boss))
+    }))
+}
+
+pub fn renewed(data: &str, over: Option<&str>) -> Result<String> {
+    let mut root = parsed(data)?;
+    let last = over.map(parsed).transpose()?;
+    let last = last.as_ref().map(read::master).transpose()?;
+    scope::outrun(&mut root, last)?;
+    Ok(root.render())
 }
 
 pub fn create(

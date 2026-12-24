@@ -92,7 +92,7 @@ fn apply_time(node: &mut Node, patch: &EventPatch) -> Result<()> {
     Ok(())
 }
 
-fn quote(value: &str) -> String {
+pub(super) fn quote(value: &str) -> String {
     let clean = value.replace('"', "");
     if clean.contains([';', ':', ',']) {
         format!("\"{clean}\"")

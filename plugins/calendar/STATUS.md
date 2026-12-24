@@ -1,13 +1,13 @@
-# Status of the calendar, 2026-12-24, 09:30 CET
+# Status of the calendar, 2026-12-24, 11:15 CET
 
-**Now, for the lead:** the module stands, it is `src/provider`, the only place that touches `acloud::collections`. Its functions: `calendars, create, update, delete, leave`; `shares, grant, revoke`; `get, one, events_of, between, titled`; `Batch` with `add, replace, remove, quietly, apply`; `relocate`; `respond`; `my_addresses, addresses, free_times`. It calls out only twice: `around::changed(calendar)` and `around::remind(reminder)`. What shows through its types: iCalendar text in `Stored.data`, an etag, `acloud::sharing::Grantee`. `tests/provider.rs` says what it does for a person; only `tests/common/core.rs` touches the test kit of the core. Moving into a calendar somebody else has shared works now; without the right to write there it is refused before anything changes.
+**Now:** invitations by mail stand. Guests from outside get an email with an `invite.ics`, hear of changes and cancelling, and their answers come back from the organizer's mail (`src/invitations.rs`, `src/answers.rs`, `tests/invitations.rs`). Undo calls the email back for 30 seconds. Tried on a real server between two invented mailboxes; not with Gmail or Outlook. New table `mailbox`, new column `undo.mails`.
 
-**Now, for Chat, Contacts, Mail and Projects:** the functions for other apps stand: `acloud-plugin add --optional calendar`, then `between`, `plan`, `cancel`, `calendars` and the event `DATES_CHANGED`; how to use them is in `README.md`, "For other apps". Proven with a second app on a real server and two people: a guest gets the key too, series come as single dates over the change of the clock, a month takes 26 ms, a year with 868 dates 59 ms. Meetings Chat planned before keep their key, as `<uuid>@chat`. For people of the same a.cloud the address of a guest is their account name, not a mail address; the core gives none.
+**For the storage of the lead:** the app only writes to guests with a mail address that do not carry `SCHEDULE-STATUS=1.2`, the mark for "told by the storage itself"; please keep it. `src/provider` stays the only place that touches `acloud::collections`; the handler of `COLLECTION_CHANGED` now sits in `src/around.rs`, because a plugin has one place for events.
 
-**Pair:** server `73fdd82f`, SDK `ee75d9e`; checker, tests, check and build are green. Speed measured on `7d7c1397`: 10,000 events, every view in at most 60 ms and the search in at most 78 ms, opening in 573 ms (median of six), import in 2.8 s (46 s before).
+**Pair:** server `73fdd82f`, SDK `ee75d9e`; checker, tests, check and build are green.
 
-**Next:** the pair with 0.84 as soon as you name it, in a commit of its own. Then the open lines of the score card that need no core, and the rest of the first ten disappointments (`SCORECARD.md`): three need the core, tasks are not planned.
+**Next:** `invitation` and `respond` for Mail, as ordered at 10:35. Then the first argument of `between`, `plan` and `cancel` goes as soon as `acloud::caller()` comes, and the pair with 0.84.
 
-**Waits for:** nothing that holds me up. A `NavItem` draws the open page anew and with it the surface, so "Find a time" stays inside the grid (`CORE-REQUESTS.md`). New there: the core always writes notices of plugins in English.
+**Waits for:** nothing that holds me up.
 
-**Questions:** a function cannot learn which app calls it, so each app says its own name as the first argument; without an answer it stays so until the SDK tells (`CORE-REQUESTS.md`, "Between apps"). `DATES_CHANGED` is about a calendar, not a person, because only the storage knows who sees one; without an answer it stays so.
+**Questions:** in which language does a guest from outside read? Until `me().language` comes, the emails say their few fixed words in English and German; without an answer they take the language of the organizer from then on.

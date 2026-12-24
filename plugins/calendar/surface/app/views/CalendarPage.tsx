@@ -46,6 +46,7 @@ export type CalendarPageProps = {
   store: CalendarStore
   displayZone: string
   myAddresses: readonly string[]
+  myMail: string | null
   people: readonly Person[]
   busy: ReadonlyMap<string, readonly BusyInterval[]>
   onSearchPeople: (query: string) => void
@@ -67,8 +68,8 @@ const ZONES = Intl.supportedValuesOf('timeZone')
 function useEnvOf(props: CalendarPageProps): CalendarEnv {
   const locale = useLocale()
   const now = useMinuteClock()
-  const { store, displayZone, myAddresses, people, busy, prefs } = props
-  return { store, displayZone, myAddresses, people, busy, prefs, weekStart: props.settings.weekStart, locale, t: calendarTranslator(locale), fmt: makeFormatter(clockLocale(locale, prefs.clock), displayZone), now, reload: props.onReload }
+  const { store, displayZone, myAddresses, myMail, people, busy, prefs } = props
+  return { store, displayZone, myAddresses, myMail, people, busy, prefs, weekStart: props.settings.weekStart, locale, t: calendarTranslator(locale), fmt: makeFormatter(clockLocale(locale, prefs.clock), displayZone), now, reload: props.onReload }
 }
 
 export function CalendarPage(props: CalendarPageProps) {

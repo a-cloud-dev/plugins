@@ -13,17 +13,6 @@ pub use types::{
 
 pub const AT_ONCE: usize = 200;
 
-#[acloud::events]
-mod heard {
-    use acloud::events::platform;
-    use acloud::prelude::*;
-
-    #[on(platform::COLLECTION_CHANGED)]
-    fn calendar_changed(calendar: String) -> Result<()> {
-        crate::around::changed(&calendar)
-    }
-}
-
 #[acloud::on_alarm]
 fn ring(alarm: Alarm) -> Result<()> {
     crate::around::remind(&Reminder {
@@ -102,7 +91,7 @@ pub fn relocate(object: &Stored, calendar: &str) -> Result<()> {
             .remove(object)
             .add(calendar, &object.key.uid, object.data.clone())
     };
-    batch.apply().map(drop)
+    batch.apply()
 }
 
 pub fn events_of(calendar: &str) -> Result<Vec<Stored>> {

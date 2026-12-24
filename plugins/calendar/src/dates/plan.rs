@@ -10,6 +10,7 @@ use crate::ical::model::{
     ParticipantKind, ParticipantRole, ParticipationStatus, Privacy, Weekday,
 };
 use crate::ical::{self, EventFields, EventPatch, EventView, RecurrenceRule, Scope};
+use crate::invitations;
 use crate::provider::{self, Batch, Calendar, Key, Role, Stored};
 use crate::settings;
 
@@ -78,7 +79,13 @@ fn people(wanted: &[String], before: Option<&People>) -> Result<People> {
     let mut ids: Vec<String> = wanted.iter().filter(|id| **id != own.id).cloned().collect();
     ids.sort_unstable();
     ids.dedup();
-    if ids.is_empty() {
+    let by_mail: People = before
+        .into_iter()
+        .flatten()
+        .filter(|(address, _)| ical::is_mail(address))
+        .map(|(address, one)| (address.clone(), one.clone()))
+        .collect();
+    if ids.is_empty() && by_mail.is_empty() {
         return Ok(People::new());
     }
     if ids.len() > MOST_GUESTS {
@@ -94,7 +101,8 @@ fn people(wanted: &[String], before: Option<&People>) -> Result<People> {
         let name = name_of(id).map_or("", |one| one.name.as_str());
         person(name, &address, ParticipantRole::Attendee)
     });
-    let mut all: People = guests.collect();
+    let mut all: People = by_mail;
+    all.extend(guests);
     all.extend([person(&own.name, mine, ParticipantRole::Owner)]);
     for (address, one) in &mut all {
         if let Some(held) = before.and_then(|people| people.get(address)) {
@@ -188,6 +196,12 @@ fn patch(old: &EventFields, new: EventFields) -> EventPatch {
     }
 }
 
+fn told(before: Option<&str>, key: &Key) -> Result<()> {
+    let after = provider::one(key.clone())?;
+    invitations::tell(before, after.as_ref().map(|object| object.data.as_str()));
+    Ok(())
+}
+
 fn change(object: &Stored, view: &EventView, wanted: &Planned) -> Result<()> {
     let new = fields(wanted, Some(&view.fields.participants))?;
     let rules = rules(&wanted.repeat);
@@ -204,7 +218,8 @@ fn change(object: &Stored, view: &EventView, wanted: &Planned) -> Result<()> {
     };
     let changed = ical::change(&object.data, &change, &view.uid, Timestamp::now())?;
     let data = changed.head.ok_or_else(Error::not_found)?;
-    Batch::new().replace(object, data).apply().map(drop)
+    Batch::new().replace(object, data).apply()?;
+    told(Some(&object.data), &object.key)
 }
 
 pub fn plan(app: &str, wanted: &Planned) -> Result<()> {
@@ -223,7 +238,7 @@ pub fn plan(app: &str, wanted: &Planned) -> Result<()> {
         .map(|minutes_before| AlertOffset { minutes_before })
         .collect();
     let data = ical::create(&uid, &fields, &rules(&wanted.repeat), Timestamp::now())?;
-    Batch::new().add(&home.id, &uid, data).apply().map(drop)
+    Batch::new().add(&home.id, &uid, data).apply()
 }
 
 pub fn cancel(app: &str, key: &str) -> Result<bool> {
@@ -232,5 +247,6 @@ pub fn cancel(app: &str, key: &str) -> Result<bool> {
         return Ok(false);
     };
     Batch::new().remove(&object).apply()?;
+    invitations::tell(Some(&object.data), None);
     Ok(true)
 }

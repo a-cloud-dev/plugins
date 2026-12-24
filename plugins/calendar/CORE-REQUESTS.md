@@ -46,8 +46,9 @@ What Calendar needs once the core no longer does it. Read in SDK ee75d9e.
 
 | Part | There today | Missing |
 | --- | --- | --- |
-| Invitations | People of this a.cloud: a copy in the calendar of the guest can be written by the storage itself, with a notice. `mail::Draft` sends text and attachments. | the mail address of a person (`directory::Party` has none); a part `text/calendar; method=REQUEST` beside the text, which other programs show with Yes and No, an attachment is not enough |
-| Answers | People of this a.cloud: the storage writes the answer to the event of the organizer. | hearing a mail with `method=REPLY` or `CANCEL` in the background: `MAIL_CHANGED` names the person, but no handler may read their mail |
+| Invitations | People of this a.cloud: a copy in the calendar of the guest can be written by the storage itself, with a notice. `mail::Draft` sends text and attachments. | Mail to guests from outside is built (`src/invitations.rs`) with an attachment `text/calendar; method=REQUEST`. Missing: a part of that kind beside the text (`multipart/alternative`), which is what other programs surely show with Yes and No; and the mail address of a person (`directory::Party` has none) |
+| Answers | People of this a.cloud: the storage writes the answer to the event of the organizer. | Answers by mail are read while the calendar is open (`src/answers.rs`). In the background nothing may read them, so an answer waits until the organizer opens the calendar |
+| Who is reached | The storage marks a guest it has told itself with `SCHEDULE-STATUS=1.2`; all other guests with a mail address get an email. | the new storage has to keep that mark; a change made on a phone sends no email, because no person's request of this app is behind it |
 | Reminders | `jobs` at a time and with a key that replaces the older run; a notice to one person | the notice in the language of its reader and on an open page within seconds, both announced; for a series only the next reminder should wait, the job then sets the one after it |
 | Shared calendars | `sharing::Resource` with people, groups and everyone, `accessible`, `who_may` | "busy" as a right that shows only times is an action like any other, nothing is missing; `who_may` needs the caller to have a right, so a job cannot ask who sees a calendar |
 

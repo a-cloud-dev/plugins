@@ -9,6 +9,7 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `src/ical` | reading and writing events as iCalendar, repeating rules, time zones; knows nothing of the rest |
 | `src/events` | creating, changing, answering, undoing and finding events |
 | `src/calendars.rs`, `src/sharing.rs`, `src/people.rs`, `src/settings.rs` | calendars, who sees them, who is invited, what a person has set |
+| `src/invitations.rs`, `src/answers.rs` | emails to guests from outside, and what they answer |
 | `src/provider` | the only place that talks to the calendars of a.cloud, with types of its own |
 | `src/api.rs`, `src/dates` | what other apps may ask, see below |
 | `src/screens.rs` | every address the page and the grid ask |
@@ -35,6 +36,12 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 - `busy_only` marks events of which the person may only see the time: title, place, guests and key are empty.
 - Only the organizer changes or cancels; anybody else gets "not allowed".
 - `DATES_CHANGED` tells the id of a calendar in which something changed. A page watches the calendars from `calendars` and draws again.
+
+## Guests from outside
+
+A guest with a mail address gets an email with an `invite.ics` from the default mailbox of the organizer: when invited, when the time, place, title or text changes, and when it is called off or they are taken off the list. Reminders, colours and other guests are no reason to write. Whoever is invited to one date of a series hears only of that date. The email waits 30 seconds, and Undo calls it back in that time.
+
+Answers are read from the mail of the organizer while the calendar is open, or on the next opening. An answer counts only when it comes from the address of the guest, and only for the time it was given for. Mail in the spam folder is not read.
 
 ## Work on it
 

@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use super::undo::{self, Held, Kept, Step};
 use super::{Change, Changes, found, shown};
 use crate::calendars;
+use crate::invitations::{self, Told};
 use crate::provider::{self, Batch, Stored};
 
 pub enum Write {
@@ -98,7 +99,20 @@ fn relocate(writes: &[Write]) -> Result<()> {
     Ok(())
 }
 
-fn outcome(write: &Write) -> Result<(Vec<Change>, Step)> {
+struct Outcome {
+    changes: Vec<Change>,
+    step: Step,
+    now: Option<String>,
+}
+
+impl Outcome {
+    fn told(&self) -> Told {
+        let before = self.step.before.as_ref().map(|kept| kept.data.as_str());
+        invitations::tell(before, self.now.as_deref())
+    }
+}
+
+fn outcome(write: &Write) -> Result<Outcome> {
     let after = match write.home() {
         Some(home) => found(home, write.uid())?,
         None => None,
@@ -120,32 +134,62 @@ fn outcome(write: &Write) -> Result<(Vec<Change>, Step)> {
             })
         })
         .transpose()?;
-    let step = Step {
-        uid: write.uid().to_owned(),
-        before,
-        after: after.map(|object| Held {
-            calendar: object.key.calendar,
-            etag: object.etag,
-        }),
-    };
-    Ok((left.into_iter().chain(kept).collect(), step))
+    Ok(Outcome {
+        changes: left.into_iter().chain(kept).collect(),
+        now: after.as_ref().map(|object| object.data.clone()),
+        step: Step {
+            uid: write.uid().to_owned(),
+            before,
+            after: after.map(|object| Held {
+                calendar: object.key.calendar,
+                etag: object.etag,
+            }),
+        },
+    })
+}
+
+fn written(writes: &[Write]) -> Result<Vec<Outcome>> {
+    check_homes(writes)?;
+    first(writes).apply()?;
+    relocate(writes)?;
+    writes.iter().map(outcome).collect()
 }
 
 pub fn commit(writes: &[Write]) -> Result<Changes> {
-    check_homes(writes)?;
-    let not_notified = first(writes).apply()?;
-    relocate(writes)?;
-    settle(writes, not_notified)
+    let outcomes = written(writes)?;
+    let told = outcomes.iter().map(Outcome::told).collect();
+    settled(outcomes, told)
 }
 
-pub fn settle(writes: &[Write], not_notified: Vec<String>) -> Result<Changes> {
-    let outcomes = writes.iter().map(outcome).collect::<Result<Vec<_>>>()?;
-    let (changes, steps): (Vec<_>, Vec<_>) = outcomes.into_iter().unzip();
+pub fn commit_after(writes: &[Write], mails: &[String]) -> Result<Changes> {
+    let outcomes = written(writes)?;
+    let told = if invitations::called_back(mails) {
+        Told::default()
+    } else {
+        outcomes.iter().map(Outcome::told).collect()
+    };
+    settled(outcomes, told)
+}
+
+pub fn answered(object: Stored, told: Told) -> Result<Changes> {
+    let data = object.data.clone();
+    settled(vec![outcome(&Write::Replace { object, data })?], told)
+}
+
+fn settled(outcomes: Vec<Outcome>, told: Told) -> Result<Changes> {
+    let (changes, steps): (Vec<_>, Vec<_>) = outcomes
+        .into_iter()
+        .map(|outcome| (outcome.changes, outcome.step))
+        .unzip();
+    let id = undo::record(steps)?;
+    if !told.mails.is_empty() {
+        undo::remember(id, told.mails)?;
+    }
     Ok(Changes {
         status: super::Status::Done,
-        change_id: Some(undo::record(steps)?),
+        change_id: Some(id.to_string()),
         changes: changes.into_iter().flatten().collect(),
-        not_notified,
+        not_notified: told.missed,
     })
 }
 

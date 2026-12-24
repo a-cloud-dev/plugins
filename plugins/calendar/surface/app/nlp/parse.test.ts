@@ -37,6 +37,8 @@ describe('quick creation parsing', () => {
 
   test('full names stay together', () => {
     expect(parseQuick('Lunch with Ben Sample and Mia tomorrow 1pm', now, 'en').participants).toEqual(['Ben Sample', 'Mia'])
+    expect(parseQuick('Lunch with Sandra Undset & Amanda tomorrow 1pm', now, 'en').participants).toEqual(['Sandra Undset', 'Amanda'])
+    expect(parseQuick('Call with cara.land@outside.example and Ben tomorrow 1pm', now, 'en')).toMatchObject({ participants: ['cara.land@outside.example', 'Ben'], location: '' })
     expect(parseQuick('Mittag mit Ben Muster, Mia Sommer morgen 13 Uhr', now, 'de').participants).toEqual(['Ben Muster', 'Mia Sommer'])
   })
 

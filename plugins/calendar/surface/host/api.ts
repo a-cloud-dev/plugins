@@ -21,7 +21,7 @@ export type CalendarSettings = {
 }
 
 export type CalendarView = CalendarInfo
-export type Me = { id: string; name: string; addresses: string[] }
+export type Me = { id: string; name: string; addresses: string[]; mail: string | null }
 export type DayCounts = { calendars: Record<string, Record<string, number>> }
 export type EventRange = { events: CalendarEvent[]; next: string | null }
 export type EventChanges = { status: 'done' | 'stale'; changeId: string | null; changes: Array<{ id: string; after: CalendarEvent | null }>; notNotified: string[] }
@@ -31,6 +31,7 @@ export type CalendarRequest = { name: string; color: string }
 export type ImportResult = { added: number; updated: number; skipped: number }
 export type ShareRole = 'busy' | 'view' | 'edit' | 'manage'
 export type Party = { kind: 'user' | 'group'; id: string; name: string; address: string }
+export type GuestParty = { kind: 'user' | 'mail'; id: string; name: string; address: string }
 export type CalendarShare = { id: string; party: string; kind: 'user' | 'group'; name: string; role: ShareRole }
 export type BusyPerson = { id: string; visible: boolean; intervals: Array<{ startMs: number; endMs: number; status: 'busy' | 'tentative' }> }
 export type Start = { me: Me; calendars: CalendarView[]; settings: CalendarSettings; path: string }

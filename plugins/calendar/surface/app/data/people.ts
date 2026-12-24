@@ -1,4 +1,4 @@
-import type { BusyPerson, Party } from '@/host/api'
+import type { BusyPerson, GuestParty, Party } from '@/host/api'
 import { call } from '@/host/link'
 import type { BusyInterval, Person, WorkingHours } from '../engine/model'
 
@@ -10,6 +10,10 @@ export function hueOf(id: string): number {
 
 export function findParties(text: string): Promise<Party[]> {
   return call<Party[]>('get', `/people?${new URLSearchParams({ q: text }).toString()}`)
+}
+
+export function findGuests(text: string): Promise<GuestParty[]> {
+  return call<GuestParty[]>('get', `/guests?${new URLSearchParams({ q: text }).toString()}`)
 }
 
 export async function loadDirectory(zone: string, query = ''): Promise<Person[]> {

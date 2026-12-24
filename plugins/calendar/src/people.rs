@@ -1,7 +1,9 @@
 use acloud::Timestamp;
 use acloud::directory::{self, Party, PartyKind};
+use acloud::mail;
 use acloud::prelude::*;
 
+use crate::invitations;
 use crate::provider::{self, Taken};
 
 const FOUND: u32 = 20;
@@ -21,6 +23,7 @@ pub struct Me {
     pub id: String,
     pub name: String,
     pub addresses: Vec<String>,
+    pub mail: Option<String>,
 }
 
 #[acloud::data]
@@ -48,6 +51,7 @@ pub fn myself() -> Result<Me> {
             .iter()
             .map(|address| crate::ical::short(address))
             .collect(),
+        mail: invitations::sender().map(|own| own.address),
     })
 }
 
@@ -83,6 +87,37 @@ pub fn find(text: &str) -> Result<Vec<PartyView>> {
             },
         })
         .collect())
+}
+
+fn by_mail(address: String, name: String) -> PartyView {
+    PartyView {
+        kind: "mail".to_owned(),
+        id: address.to_lowercase(),
+        name: if name.is_empty() {
+            address.clone()
+        } else {
+            name
+        },
+        address,
+    }
+}
+
+pub fn guests(text: &str) -> Result<Vec<PartyView>> {
+    let mut found = find(text)?;
+    found.retain(|party| party.kind == "user");
+    let typed = text.trim();
+    let written = crate::ical::is_mail(typed).then(|| by_mail(typed.to_owned(), String::new()));
+    let known = mail::recent_people(typed, FOUND).unwrap_or_default();
+    let known = known
+        .into_iter()
+        .filter(|one| crate::ical::is_mail(&one.address))
+        .map(|one| by_mail(one.address, one.name));
+    for one in known.chain(written) {
+        if !found.iter().any(|other| other.id == one.id) {
+            found.push(one);
+        }
+    }
+    Ok(found)
 }
 
 fn intervals(spans: Vec<Taken>) -> Vec<Interval> {

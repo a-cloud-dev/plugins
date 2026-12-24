@@ -10,6 +10,7 @@ export type CalendarEnv = {
   store: CalendarStore
   displayZone: string
   myAddresses: readonly string[]
+  myMail: string | null
   people: readonly Person[]
   busy: ReadonlyMap<string, readonly BusyInterval[]>
   weekStart: number

@@ -1,7 +1,28 @@
 {
-  "migration": 1,
+  "migration": 2,
   "floor": 0,
   "tables": [
+    {
+      "name": "mailbox",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "token",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
     {
       "name": "preference",
       "columns": [
@@ -44,6 +65,14 @@
         },
         {
           "name": "steps",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "mails",
           "type": "json",
           "nullable": false,
           "unique": false,
