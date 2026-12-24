@@ -4,10 +4,11 @@ import { Drafts } from '../core/drafts.ts'
 import { Store } from '../core/store.ts'
 import { isProtected, isSigned, isWhole } from '../core/facts.ts'
 import { signaturesOf, type Signed } from '../core/signatures.ts'
+import { checkOf, type Check } from '../core/unchanged.ts'
 import { Painter } from './painter.ts'
 import type { Acted, Bytes, Chosen, Comment, Compared, Hit, Notice, Order, Spot, Standing, View } from './model.ts'
 
-export type State = { view: View; stamps: ReadonlyMap<number, number>; every: number; chosen: Chosen | null; editing: 'no' | 'loading' | 'yes'; refused: string | null; notices: Notice[]; crashed: boolean; working: number }
+export type State = { view: View; stamps: ReadonlyMap<number, number>; every: number; chosen: Chosen | null; editing: 'no' | 'loading' | 'yes'; refused: string | null; notices: Notice[]; crashed: boolean; working: number; checks: readonly Check[] | null }
 type Start = (name: 'view' | 'editor', crashed: () => void) => Promise<Engine>
 
 const CLOSED: Standing = {
@@ -43,7 +44,7 @@ export class Session {
     private file: { name: string; person: string; bytes: Bytes; password: string | undefined },
     view: View,
   ) {
-    this.store = new Store<State>({ view, stamps: new Map(), every: 0, chosen: null, editing: 'no', refused: null, notices: [], crashed: false, working: 0 })
+    this.store = new Store<State>({ view, stamps: new Map(), every: 0, chosen: null, editing: 'no', refused: null, notices: [], crashed: false, working: 0, checks: null })
   }
 
   static async open(start: Start, engine: Engine, file: { name: string; person: string; bytes: Bytes }, password?: string): Promise<Session> {
@@ -51,11 +52,18 @@ export class Session {
     const view = await engine.call<View>('open', file.bytes, password)
     const session = new Session(engine, start, { ...file, password }, { ...view, fields: [], ...(guarded ? { state: CLOSED } : {}) })
     session.whole = whole
-    session.signed = signed
-    session.signatures = signed ? signaturesOf(file.bytes, guarded) : []
     session.guarded = guarded
+    session.look(file.bytes, signed)
     session.hasFields = view.fields.length > 0
     return session
+  }
+
+  private look(bytes: Bytes, signed: boolean): void {
+    const found = signed ? signaturesOf(bytes, this.guarded) : []
+    this.signed = signed
+    this.signatures = found
+    this.store.set({ checks: null })
+    void Promise.all(found.map((one) => checkOf(bytes, one))).then((checks) => this.signatures === found && this.store.set({ checks }))
   }
 
   ready(): Promise<boolean> {
@@ -147,8 +155,7 @@ export class Session {
     try {
       const view = await (this.full ? this.together(bytes) : this.reopened(bytes))
       if (!view) return false
-      this.signed = isSigned(bytes)
-      this.signatures = this.signed ? signaturesOf(bytes, this.guarded) : []
+      this.look(bytes, isSigned(bytes))
       this.painter.clear()
       this.store.set({ view, every: this.store.get().every + 1, chosen: null, notices: [] })
       this.onMerged()

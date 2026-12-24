@@ -10,7 +10,7 @@ const changed = (from: string, to: string) => {
 }
 
 test('who signed, when, why and where is read from the file', () => {
-  expect(signaturesOf(FILE, false)).toEqual([{ name: 'Ada Beispiel', issuer: 'Erfundene Prüfstelle 1', at: "D:20261124103000+01'00'", reason: 'Ich stimme (ganz) zu', place: 'München', stamp: false, kind: 'whole' }])
+  expect(signaturesOf(FILE, false)).toMatchObject([{ name: 'Ada Beispiel', issuer: 'Erfundene Prüfstelle 1', at: "D:20261124103000+01'00'", reason: 'Ich stimme (ganz) zu', place: 'München', stamp: false, kind: 'whole' }])
 })
 
 test('what was added after the signature is noticed', () => {

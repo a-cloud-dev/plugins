@@ -1,6 +1,6 @@
-export type Signed = { name: string | null; issuer: string | null; at: string | null; reason: string | null; place: string | null; stamp: boolean; kind: 'whole' | 'later' | 'odd' }
+import { hexOf, itemsOf, messageOf, type Item } from './der.ts'
 
-type Item = { tag: number; from: number; start: number; end: number }
+export type Signed = { name: string | null; issuer: string | null; at: string | null; reason: string | null; place: string | null; stamp: boolean; kind: 'whole' | 'later' | 'odd'; format: string; range: readonly [number, number, number, number] }
 
 const RANGE = /\/ByteRange\s*\[\s*(\d{1,10})\s+(\d{1,10})\s+(\d{1,10})\s+(\d{1,10})\s*\]/g
 const NAMES = { common: '550403', organisation: '55040a' }
@@ -8,10 +8,9 @@ const MOST = 100
 const NEAR = 20_000
 
 const latin = (bytes: Uint8Array): string => new TextDecoder('latin1').decode(bytes)
-const hexOf = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 const codes = (text: string): Uint8Array => Uint8Array.from(text, (sign) => sign.charCodeAt(0))
 
-function unhex(text: string): Uint8Array {
+export function unhex(text: string): Uint8Array<ArrayBuffer> {
   const clean = text.replace(/[^0-9a-f]/gi, '')
   return Uint8Array.from({ length: Math.ceil(clean.length / 2) }, (_, at) => parseInt(clean.slice(at * 2, at * 2 + 2).padEnd(2, '0'), 16))
 }
@@ -77,21 +76,6 @@ function entries(text: string): Map<string, string> {
   return held
 }
 
-function itemsOf(bytes: Uint8Array, start: number, end: number): Item[] {
-  const items: Item[] = []
-  for (let from = start; from + 2 <= end; ) {
-    const [tag = 0, short = 0] = bytes.subarray(from, from + 2)
-    const wide = short > 128 ? short - 128 : 0
-    if (short === 128 || wide > 4) return items
-    const length = wide ? bytes.subarray(from + 2, from + 2 + wide).reduce((sum, byte) => sum * 256 + byte, 0) : short
-    const inner = from + 2 + wide
-    if (inner + length > end) return items
-    items.push({ tag, from, start: inner, end: inner + length })
-    from = inner + length
-  }
-  return items
-}
-
 function named(bytes: Uint8Array, name: Item | undefined): string | null {
   const parts = new Map<string, string>()
   for (const set of name ? itemsOf(bytes, name.start, name.end) : [])
@@ -103,17 +87,8 @@ function named(bytes: Uint8Array, name: Item | undefined): string | null {
 }
 
 export function signerOf(bytes: Uint8Array): { name: string | null; issuer: string | null } {
-  const inside = (item: Item | undefined) => (item ? itemsOf(bytes, item.start, item.end) : [])
-  const same = (one: Item | undefined, other: Item | undefined) => one && other && hexOf(bytes.subarray(one.from, one.end)) === hexOf(bytes.subarray(other.from, other.end))
-  const [outer] = itemsOf(bytes, 0, bytes.length)
-  const parts = inside(inside(inside(outer)[1])[0])
-  const [signer] = inside(parts.findLast(({ tag }) => tag === 0x31))
-  const [issuer, serial] = inside(inside(signer)[1])
-  for (const held of inside(parts.find(({ tag }) => tag === 0xa0))) {
-    const fields = inside(inside(held)[0]).filter(({ tag }) => tag !== 0xa0)
-    if (same(fields[0], serial) && same(fields[2], issuer)) return { name: named(bytes, fields[4]), issuer: named(bytes, fields[2]) }
-  }
-  return { name: null, issuer: null }
+  const fields = messageOf(bytes)?.certificate
+  return fields ? { name: named(bytes, fields[4]), issuer: named(bytes, fields[2]) } : { name: null, issuer: null }
 }
 
 function kindOf(bytes: Uint8Array, [from, first, second, last]: readonly [number, number, number, number], at: number): Signed['kind'] {
@@ -133,6 +108,6 @@ export function signaturesOf(bytes: Uint8Array, guarded: boolean): Signed[] {
     const held = entries(near)
     const signer = kind === 'odd' ? { name: null, issuer: null } : signerOf(unhex(text.slice(first + 1, second - 1)))
     const told = (key: string) => (guarded ? null : wordsOf(held.get(key) ?? ''))
-    return { name: signer.name ?? told('/Name'), issuer: signer.issuer, at: told('/M'), reason: told('/Reason'), place: told('/Location'), stamp: held.get('/SubFilter') === '/ETSI.RFC3161', kind }
+    return { name: signer.name ?? told('/Name'), issuer: signer.issuer, at: told('/M'), reason: told('/Reason'), place: told('/Location'), stamp: held.get('/SubFilter') === '/ETSI.RFC3161', kind, format: held.get('/SubFilter') ?? '', range: [from, first, second, last] }
   })
 }

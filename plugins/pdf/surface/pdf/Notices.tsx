@@ -84,6 +84,7 @@ export function Signed() {
   const say = useWords()
   const { session, frame } = useHost()
   const signed = useSession(({ view }) => session.signed || view.state?.signed === true)
+  const checks = useSession((state) => state.checks)
   const [seen, setSeen] = useState(false)
   if (!signed || seen) return null
   const [first] = session.signatures
@@ -91,10 +92,14 @@ export function Signed() {
   const claimed: Words = first?.name
     ? [`According to the file it is signed by ${first.name}${others > 0 ? ` and ${others} more` : ''}.`, `Laut Datei signiert von ${first.name}${others > 0 ? ` und ${others} weiteren` : ''}.`]
     : ['This file carries a digital signature.', 'Diese Datei trägt eine digitale Signatur.']
+  const broken = checks?.includes('changed') === true
+  const found: Words = broken
+    ? ['The signed content does not match the signature: it was changed or damaged.', 'Der unterschriebene Inhalt passt nicht zur Unterschrift: Er wurde geändert oder beschädigt.']
+    : ['Who that is was not checked. You are asked before a change.', 'Wer das ist, wurde nicht geprüft. Vor einer Änderung wirst du gefragt.']
   return (
-    <Bar>
+    <Bar alert={broken}>
       <ShieldAlert size={16} aria-hidden />
-      <p>{`${say(claimed)} ${say(['It was not checked. You are asked before a change.', 'Sie wurde nicht geprüft. Vor einer Änderung wirst du gefragt.'])}`}</p>
+      <p>{`${say(claimed)} ${say(found)}`}</p>
       <button type="button" onClick={() => frame.set({ dialog: 'about' })}>
         {say(['Details', 'Einzelheiten'])}
       </button>
