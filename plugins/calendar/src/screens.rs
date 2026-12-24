@@ -25,6 +25,9 @@ pub struct Asked {
     pub new: Option<String>,
     pub title: Option<String>,
     pub find: Option<String>,
+    pub view: Option<String>,
+    pub side: Option<String>,
+    pub settings: Option<String>,
 }
 
 #[acloud::data]

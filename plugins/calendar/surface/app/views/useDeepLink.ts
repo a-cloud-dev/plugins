@@ -4,6 +4,7 @@ import { besideEntry } from '@/ui/schedule/beside'
 import type { Occurrence } from '../engine/occurrence'
 import { dayNumberOf, zoneTable } from '../engine/time'
 import type { ViewAction } from '../state/viewState'
+import { viewNamed } from './useCommands'
 
 type Wanted = { uid: string; day: number | null }
 type Params = {
@@ -14,6 +15,8 @@ type Params = {
   centre: () => { x: number; y: number }
   create: (title: string) => void
   findTime: () => void
+  side: () => void
+  settings: () => void
   reveal: (uid: string) => void
 }
 
@@ -22,7 +25,7 @@ function dayOf(seconds: string | null, zone: string): number | null {
   return seconds === null || !Number.isFinite(instant) ? null : dayNumberOf(zoneTable(zone).instantToLocal(instant * 1000))
 }
 
-export function useDeepLink({ path, zone, occurrences, dispatch, centre, create, findTime, reveal }: Params): (uid: string, day: number | null) => void {
+export function useDeepLink({ path, zone, occurrences, dispatch, centre, create, findTime, side, settings, reveal }: Params): (uid: string, day: number | null) => void {
   const [wanted, setWanted] = useState<Wanted | null>(null)
   const open = (uid: string, day: number | null) => {
     if (day !== null) dispatch({ type: 'goto', day })
@@ -34,6 +37,10 @@ export function useDeepLink({ path, zone, occurrences, dispatch, centre, create,
     const day = dayOf(params.get('at'), zone)
     if (params.get('new') === '1') create(params.get('title') ?? '')
     if (params.has('find')) findTime()
+    if (params.has('side')) side()
+    if (params.has('settings')) settings()
+    const view = viewNamed(params.get('view'))
+    if (view) dispatch({ type: 'view', view })
     if (uid) open(uid, day)
     else if (day !== null) dispatch({ type: 'goto', day })
   }

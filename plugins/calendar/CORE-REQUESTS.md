@@ -1,6 +1,6 @@
 # What Calendar needs from the core
 
-Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK 9e4384e and a.cloud 805397b1, by reading the source unless a line says otherwise.
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK 9e4384e and a.cloud 52ea6e80, by reading the source unless a line says otherwise.
 
 Calendars and scheduling live in this app since they left the core. What the storage still needs from the platform stands at the end of [MOVE.md](MOVE.md).
 
@@ -17,11 +17,14 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Missing | Why | Could look like |
 | --- | --- | --- |
 | Time grid | Week, day and month are the app. The host has them as `ui/ScheduleGrid`. | `Schedule` with the properties of `ScheduleGridProps`: `view, columns, items, busy, onCreate, onMove, onResize, onOpen` |
-| Small month in the side bar | Jumping to a date. Until then it opens from the title of the view. | `MonthPicker value marked weekNumbers onChange`, allowed as a child of `Page` beside `NavSection` |
+| Small month in the side bar | Jumping to a date. Until then it stands in the side bar the page draws itself. | `MonthPicker value marked weekNumbers onChange`, allowed as a child of `Page` beside `NavSection` |
 | Side bar entries that can be ticked | Every calendar needs its colour, a tick and a menu; `NavItem` only is a link. Until then the calendars stay in a side bar of the page's own, and the page asks for `nav="none"`. | `NavItem checked onCheck actions onAction`, with `colour` beside the tick |
-| Side bar entries that act, or keep the page | A `NavItem` of the page that is open draws it anew, so a `Surface` starts again and loses the week and what is written; seen in the browser. Every app with a surface or a filter in its side bar meets this. | `NavItem onPress pressed` instead of `to`, or links within one view visited with `preserveState` as `useVisit` does |
-| A single `NavAction` without a menu | With `nav="none"` "New" opens a menu with one entry, one click more. | the shell runs the only action at once, with its own label |
-| `Hotkey` for `mod+z`, `delete` and the arrows | Keys work in the surface only while it has the focus. | the same names as today |
+| Side bar entries that act, or keep the page | A `NavItem` of the page that is open draws it anew, so a `Surface` starts again and loses the week and what is written; seen in the browser. Every app with a surface or a filter in its side bar meets this. The gear of `settings` is such a link too: it loads the grid again, about 0.7 s, and Undo forgets what was done. The days in view are carried over since 0.91.0 with `useShared`. | `NavItem onPress pressed` instead of `to`, or links within one view visited with `preserveState` as `useVisit` does |
+| A phone keeps 80 px free below a `Surface` once the page has an `AppHeader` | `shell.tsx` leaves the room for the round button out only when `sole` is a `Surface`, and `sole` is only looked for without a header. So the grid ends 80 px too early on every phone; seen in the browser at 375 px. | `sole` looked for with a header as well |
+| Buttons on the left of the bar | Google Calendar has Today, the arrows and the month together on the left. With `AppHeader` all buttons stand to the right of the search, and before a `Spacer` they make a second row. | in a filled page, what stands before a `Spacer` goes between the name of the app and the title, as `start` of a `FileBar` does |
+| The menu button for a side bar the page draws | With `nav="none"` it opens a drawer over the page. Our calendars stand in a column of the grid, so the bar needs a second button "My calendars". | `Page onMenu`: the page folds its own column, or the ticked entries above, then the column can go |
+| The drawer closes when its open entry is pressed again | It closes when the address changes, so pressing the entry of the address one is at leaves it open. | the drawer closes with every press on an entry |
+| `Hotkey` for `mod+z`, `delete` and the arrows | Letters now also work while the bar has the focus, these do not. | the same names as today |
 
 ## Notices
 

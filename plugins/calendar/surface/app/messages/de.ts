@@ -3,9 +3,6 @@ import { deSettings } from './settings.de'
 import type { enCalendar } from './en'
 
 export const deCalendar: Record<keyof typeof enCalendar, string> = {
-  'cal.today': 'Heute',
-  'cal.previous': 'Voriger Zeitraum',
-  'cal.next': 'Nächster Zeitraum',
   'cal.create': 'Erstellen',
   'cal.view.day': 'Tag',
   'cal.view.4days': '4 Tage',
@@ -207,7 +204,6 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.share.role.manage': 'Verwalten',
   'cal.share.role.manage.hint': 'Kann auch Freigaben ändern',
   'cal.share': 'Kalender freigeben',
-  'cal.menu': 'Seitenleiste',
   'cal.leave': 'Kalender verlassen',
   'cal.manage.leaveTitle': '„{name}“ verlassen?',
   'cal.manage.leaveBody': 'Du siehst diesen Kalender dann nicht mehr. Wer ihn freigegeben hat, kann dich wieder einladen.',

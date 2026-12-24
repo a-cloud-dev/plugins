@@ -1,5 +1,4 @@
 export const enSettings = {
-  'cal.settings': 'Settings',
   'cal.settings.title': 'Calendar settings',
   'cal.settings.open': 'Settings…',
   'cal.settings.defaultView': 'Default view',

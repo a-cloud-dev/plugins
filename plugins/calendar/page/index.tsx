@@ -1,24 +1,22 @@
-import { Button, Dialog, FileLink, NavAction, Page, Row, Surface, definePlugin, useCall, useEffect, useRef, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, FileLink, NavAction, NavItem, NavSection, Page, Row, Surface, definePlugin, useCall, useEffect, useLocale, useNarrow, useRef, useShared, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { Bar } from './Bar.tsx'
+import { Keys } from './Keys.tsx'
 import { de, en } from './messages.ts'
 import { isAsk, relay, type Json } from './relay.ts'
+import { atFirst, pathOf, placeOf, VIEWS, type Asked, type Shown } from './shown.ts'
 
-type Asked = { event?: string | null; at?: number | null; new?: string | null; title?: string | null; find?: string | null }
-type CalendarProps = { me: Json; calendars: Json; settings: Json; asked: Asked; exported: boolean; seen: number }
+type CalendarProps = { me: Json; calendars: Json; settings: { defaultView: string; [key: string]: Json }; asked: Asked; exported: boolean; seen: number }
 
 const COMMANDS = [
   { id: 'create', icon: 'plus' },
   { id: 'today', icon: 'calendar' },
+  { id: 'goto', icon: 'arrow-right' },
   { id: 'findTime', icon: 'people' },
   { id: 'calendar', icon: 'plus' },
   { id: 'settings', icon: 'settings' },
   { id: 'print', icon: 'print' },
   { id: 'shortcuts', icon: 'list' },
 ] as const
-
-function pathOf(asked: Asked): string {
-  const wanted = Object.entries(asked).flatMap(([key, value]) => (value === null || value === undefined ? [] : [`${key}=${encodeURIComponent(String(value))}`]))
-  return `/?${wanted.join('&')}`
-}
 
 function exportOf({ id }: { id: string | null }): string {
   return id === null ? '/export' : `/calendars/${encodeURIComponent(id)}/export`
@@ -31,9 +29,11 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   const grid = useSurface()
   const [isHeldBack, setHeldBack] = useState(false)
   const [query, setQuery] = useState('')
-  const [isCovered, setCovered] = useState(false)
+  const locale = useLocale()
+  const narrow = useNarrow()
+  const [shown, setShown] = useShared<Shown>('shown', atFirst(locale, settings.defaultView, narrow))
   const [due, setDue] = useState<string | null>(null)
-  const [start] = useState({ me, calendars, settings, path: pathOf(asked) })
+  const [start] = useState({ me, calendars, settings, path: pathOf(asked), place: placeOf(shown, asked) })
   const path = pathOf(asked)
   const followed = useRef(path)
   useEffect(() => {
@@ -41,6 +41,10 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
     followed.current = path
     grid.send('open', { path })
   }, [path])
+  const isSetting = typeof asked.settings === 'string'
+  useEffect(() => {
+    if (isSetting) void visit('get', '/')
+  }, [isSetting])
   const last = useRef(seen)
   useEffect(() => {
     if (last.current === seen) return
@@ -57,7 +61,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
     if (type === 'export') void exportFile(data as { id: string | null })
     if (type === 'due') setDue((data as { title: string | null }).title)
     if (type === 'searched') setQuery('')
-    if (type === 'covered') setCovered((data as { isCovered: boolean }).isCovered)
+    if (type === 'shown') setShown(data as Shown)
     if (type === 'saved') void visit('get', '/')
     if (type === 'heldBack') setHeldBack(true)
   }
@@ -66,15 +70,26 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
     if (isEntered) grid.focus()
     grid.send('search', { text, isEntered })
   }
+  const press = (id: string) => grid.send('command', { id })
   const command = (id: string) => {
     search('', false)
     grid.focus()
-    grid.send('command', { id })
+    press(id)
   }
   const commands = COMMANDS.map(({ id, icon }) => ({ id, icon, label: t(`cal.${id}`) }))
   return (
-    <Page title={due ?? t('cal.title')} fill nav="none" search={{ placeholder: t('cal.search'), value: query, commands }} onSearchChange={(text) => search(text, false)} onSearch={(text) => search(text, text !== '')} onCommand={command}>
-      {isCovered ? null : <NavAction label={t('cal.create')} icon="plus" onPress={() => command('create')} />}
+    <Page title={shown.title} tabTitle={due ?? t('cal.title')} fill nav="none" settings="/?settings=1" search={{ placeholder: t('cal.search'), value: query, commands }} onSearchChange={(text) => search(text, false)} onSearch={(text) => search(text, text !== '')} onCommand={command}>
+      <Bar shown={shown} onCommand={press} />
+      <Keys onPress={press} onOpen={command} />
+      <NavSection title={t('cal.view.label')}>
+        {VIEWS.map((view) => (
+          <NavItem key={view} label={t(`cal.view.${view}`)} to={`/?view=${view}`} icon={view === 'agenda' ? 'list' : 'calendar'} active={view === shown.view} />
+        ))}
+      </NavSection>
+      <NavSection>
+        <NavItem label={t('cal.side')} to="/?side=1" icon="checklist" />
+      </NavSection>
+      {!shown.isRound ? null : <NavAction label={t('cal.create')} icon="plus" onPress={() => command('create')} />}
       <Surface name="calendar" label={t('cal.title')} surface={grid} data={start} files={exported ? { export: 'export' } : undefined} height="fill" autoFocus onMessage={({ type, data }) => hear(type, data)} />
       <Dialog title={t('cal.export.ready')} open={exported && isHeldBack} onClose={() => void visit('get', '/')}>
         <FileLink label={t('cal.export.save')} file="export" />

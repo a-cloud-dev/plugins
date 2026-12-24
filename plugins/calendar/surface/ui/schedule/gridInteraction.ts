@@ -8,6 +8,7 @@ import { useTouchLock } from '../hooks/useTouchLock'
 import { later } from '../timers'
 import { machineConfig } from './geometry'
 
+const SLIP_PX = 10
 const LONG_PRESS_MS = 420
 
 type Params = {
@@ -128,7 +129,8 @@ export function useGridInteraction(params: Params): GridInteraction {
         const press = readonlyPress.current
         readonlyPress.current = null
         if (press) {
-          params.onEmit({ kind: 'click-event', id: press }, at)
+          const from = lastPoint.current ?? at
+          if (Math.hypot(at.x - from.x, at.y - from.y) < SLIP_PX) params.onEmit({ kind: 'click-event', id: press }, at)
           return
         }
         if (store.get().kind === 'idle') return

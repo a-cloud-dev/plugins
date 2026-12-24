@@ -34,4 +34,5 @@ export type Party = { kind: 'user' | 'group'; id: string; name: string; address:
 export type GuestParty = { kind: 'user' | 'mail'; id: string; name: string; address: string }
 export type CalendarShare = { id: string; party: string; kind: 'user' | 'group' | 'everyone'; name: string; role: ShareRole }
 export type BusyPerson = { id: string; visible: boolean; intervals: Array<{ startMs: number; endMs: number; status: 'busy' | 'tentative' }> }
-export type Start = { me: Me; calendars: CalendarView[]; settings: CalendarSettings; path: string }
+export type Place = { view: ViewKind; day: number; isSideOpen: boolean }
+export type Start = { me: Me; calendars: CalendarView[]; settings: CalendarSettings; path: string; place: Place | null }

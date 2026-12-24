@@ -1,7 +1,6 @@
 import type { enSettings } from './settings.en'
 
 export const deSettings: Record<keyof typeof enSettings, string> = {
-  'cal.settings': 'Einstellungen',
   'cal.settings.title': 'Kalender-Einstellungen',
   'cal.settings.open': 'Einstellungen …',
   'cal.settings.defaultView': 'Standardansicht',

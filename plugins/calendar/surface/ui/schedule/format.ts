@@ -25,7 +25,6 @@ export type Formatter = {
   dayMedium: (day: number) => string
   monthYear: (day: number) => string
   monthLong: (day: number) => string
-  monthShort: (day: number) => string
   dayMonth: (day: number) => string
   rangeTitle: (firstDay: number, lastDay: number) => string
   dateTimeRange: (startMs: number, endMs: number, allDay: boolean, startDay: number, endDay: number) => string
@@ -74,7 +73,6 @@ export function makeFormatter(locale: string, zone: string): Formatter {
     dayMedium,
     monthYear,
     monthLong,
-    monthShort: day({ month: 'short' }),
     dayMonth: day({ day: 'numeric', month: 'short' }),
     rangeTitle: (first, last) => {
       const a = utc(first)

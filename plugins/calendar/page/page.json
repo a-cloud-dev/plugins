@@ -1,5 +1,5 @@
 {
-  "name": "Calendar",
+  "name": { "en": "Calendar", "de": "Kalender" },
   "icon": "calendar",
   "nav": []
 }

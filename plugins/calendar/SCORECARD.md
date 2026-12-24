@@ -10,7 +10,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 
 | Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
-| Day, week, month, schedule, 4 days, year (6084644) | 3 | equal | **B** all views at 1440, 768 and 375 pixels, light and dark; `surface/app/state/range.test.ts`, `surface/app/views/schedule.test.ts`; the schedule goes on by scrolling, the month stays at the top: `range.test.ts`, **B** at 1440 and 375 |
+| Day, week, month, schedule, 4 days, year (6084644) | 3 | equal | **B** all views at 1440, 768 and 375 pixels, light and dark; `surface/app/state/range.test.ts`, `surface/app/views/schedule.test.ts`; one bar holds Today, the arrows, the month and the views, also as entries of the menu on a phone, and a finger swipes from week to week: `surface/app/state/swipe.test.ts`, `page/shown.test.ts`, **B** at 1440, 768 and 375; the schedule goes on by scrolling, the month stays at the top: `range.test.ts`, **B** at 1440 and 375 |
 | Work week, hiding weekends (6084644) | 2 | equal | **B** key `6`; settings |
 | Working hours in the grid (7638168) | 2 | worse | Every day has its own hours, up to three spans, shaded in the grid and used when a time is searched: **B**; `surface/app/state/work.test.ts`, `tests/text.rs`. Nothing declines meetings outside of them |
 | Previous, next, today, small month, go to a date (37034) | 3 | equal | **B** `n` `p` `t` `g` |
@@ -188,6 +188,8 @@ Ours were counted by a script in a real browser on 2026-12-23. The other column 
 | Delete | 2, or 1 and the key Delete | not looked up |
 
 On server `805397b1` and SDK `4413667`, measured inside the page itself, 7 times each: 662 ms right after the first visit, 661 ms later (599 to 742). Week 62, day 56, month 72, schedule 68, year 26 ms in the middle. The older numbers for opening come from a script that asks at most every 500 ms and may be too high.
+
+On server `52ea6e80` and SDK `9e4384e`, with one bar, measured the same way: 768 ms right after the first visit, 610 ms later (574 to 797).
 
 First visit without a cache, three times each, until the events stand: 0.7 s, with 9 Mbit/s and 40 ms 2.0 s, with 1.6 Mbit/s and 150 ms 8.0 s, for 1,148 KB. 246 KB of that are the grid and 153 KB the page, which the core sends uncompressed (`CORE-REQUESTS.md`).
 

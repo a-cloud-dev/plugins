@@ -2,6 +2,8 @@
 
 ## 3.0.0
 
+- One bar instead of two: Today, the arrows, the view, the month and one gear stand in the bar of a.cloud, and there is one button to create.
+- On a phone a swipe goes to the next or the previous days, and the menu holds the views.
 - A guest answers one date of a series, or proposes another time for it. The organizer sees it on that date, also when the answer comes from a phone.
 - Another time that a guest proposes in another program, such as Google Calendar, stands beside the guest.
 - Answers by email come through the mail app, or by importing the file of an answer.

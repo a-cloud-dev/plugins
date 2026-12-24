@@ -1,9 +1,6 @@
 import { enSettings } from './settings.en'
 
 export const enCalendar = {
-  'cal.today': 'Today',
-  'cal.previous': 'Previous period',
-  'cal.next': 'Next period',
   'cal.create': 'Create',
   'cal.view.day': 'Day',
   'cal.view.4days': '4 days',
@@ -205,7 +202,6 @@ export const enCalendar = {
   'cal.share.role.manage': 'Manage',
   'cal.share.role.manage.hint': 'Can also change sharing',
   'cal.share': 'Share calendar',
-  'cal.menu': 'Side bar',
   'cal.leave': 'Leave calendar',
   'cal.manage.leaveTitle': 'Leave “{name}”?',
   'cal.manage.leaveBody': 'You no longer see this calendar. Whoever shared it can invite you again.',
