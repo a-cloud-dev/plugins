@@ -130,7 +130,8 @@ fn the_contacts_app_hears_whom_one_wrote_to_once_it_has_left() {
 
     post.deliver_all();
     post.page("/");
-    post.page("/");
+    assert!(told.borrow().is_empty());
+    post.ask("/index", json!({}));
     post.ask("/index", json!({}));
     assert_eq!(*told.borrow(), ["wrote  <2@example.org>"]);
 }

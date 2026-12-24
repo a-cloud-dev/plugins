@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 use acloud::search::{self, Entry};
 
-use crate::acquaintance::Fresh;
+use crate::acquaintance::{self, Fresh};
 use crate::bin;
 use crate::category::Sorter;
 use crate::mailbox::{self, Folders, Letter, Narrow};
@@ -131,6 +131,7 @@ pub fn step() -> Result<Progress> {
     let folders = Folders::load()?;
     bin::sweep(prefs::load(&me.id)?, &folders, Timestamp::now())?;
     acloud::db::save()?;
+    acquaintance::sent(&me.id)?;
     let sorter = Sorter::load(&me, &folders)?;
     let row = prefs::load(&me.id)?;
     let about = subject(row.id);

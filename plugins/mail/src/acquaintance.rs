@@ -5,7 +5,8 @@ use acloud::prelude::*;
 use crate::addressees;
 use crate::category::Sorter;
 use crate::doc;
-use crate::mailbox::{self, Contact, Folders, Handed, Kind, Letter};
+use crate::mailbox::{self, Contact, Folders, Kind, Letter};
+use crate::outbox;
 use crate::people::Me;
 
 pub struct Fresh<'a> {
@@ -65,13 +66,11 @@ impl<'a> Fresh<'a> {
     }
 }
 
-pub fn sent(mails: &[&Handed]) -> Result<()> {
-    if mails.is_empty() {
-        return Ok(());
-    }
+pub fn sent(person: &str) -> Result<()> {
+    let sent = outbox::arrived(person)?;
     acloud::db::save()?;
-    for draft in mails.iter().filter_map(|mail| mail.draft.as_deref()) {
-        if let Some(letter) = mailbox::still(draft)? {
+    for letter in &sent {
+        if let Some(letter) = mailbox::still(letter)? {
             addressees::wrote(&receivers(&letter))?;
         }
     }

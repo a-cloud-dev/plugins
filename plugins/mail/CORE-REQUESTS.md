@@ -6,9 +6,17 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 
 ## 20. A way out of the server for mail
 
-- **What:** a plugin can listen on ports, but it cannot open a connection. Mail to other servers needs one to port 25 of a server that is only known at run time, with encryption that starts later, and answers of the name server: MX, A, TXT (for DKIM, SPF and DMARC of what arrives) and PTR.
+- **What:** a plugin can listen on ports, but it cannot open a connection. Mail to other servers needs one to port 25 of a server that is only known at run time, with encryption that starts later, and answers of the name server: MX, A, **TXT** and PTR. `dns::mx` is announced; without TXT nobody can check SPF, DKIM and DMARC of what arrives, and a forged sender looks like a real one.
 - **What a person notices:** mail to other servers stands under "Sent" and is named as not delivered.
 - **Wished:** in a service `connect(host, port, secure_later)` with the same `Connection`, allowed by the administrator with the port ("may reach any server on port 25"), and `lookup(name, kind)`. Private addresses refused by the server.
+
+## 29. Apps that hold each other up
+
+Seen on 05876c23 while Mail and Contacts were installed side by side.
+
+- **An app built on an older SDK stops every installation.** `collections` changed its shape, Contacts and Calendar of yesterday were still there, and Mail could not be installed: "cannot be prepared: acloud:platform/collections@1.0.0#all: signature differs from the platform", without a word which app is meant. Switching the old apps off did not help, only removing them did, which deletes their data. Wished: the refusal names the app, and an app that is switched off is left out.
+- **An optional app that comes later is not found.** Contacts was installed after Mail: every call was refused with 403 until Mail was installed again with a change.
+- **Without the optional app the request ends with 403**, though the error is caught (30 of Chat). Mail therefore calls Contacts only from a step in the background, never while a page is drawn; suggestions while writing still fail.
 
 ## 28. Ask another app for a person who is not there
 

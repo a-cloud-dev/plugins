@@ -2,7 +2,6 @@ use std::collections::HashSet;
 
 use acloud::prelude::*;
 
-use crate::acquaintance;
 use crate::language::{refuse, say};
 use crate::listing::{Listing, Row};
 use crate::mailbox::{self, Fate, Handed};
@@ -96,6 +95,21 @@ pub fn waiting_drafts(person: &str) -> Result<HashSet<String>> {
     Ok(rows.all()?.into_iter().map(|row| row.draft).collect())
 }
 
+pub fn arrived(person: &str) -> Result<Vec<String>> {
+    let past = of(person).filter(Outgoing::SEND_AT.le(Timestamp::now()));
+    let past = past.all()?;
+    let ids: Vec<String> = past.iter().map(|row| row.submission.clone()).collect();
+    let mut sent = Vec::new();
+    for one in mailbox::handed(&ids)? {
+        if one.fate == Fate::Sent {
+            let row = past.iter().find(|row| row.submission == one.id);
+            row.map_or(Ok(()), |row| Outgoing::delete(row.id))?;
+            sent.extend(one.draft);
+        }
+    }
+    Ok(sent)
+}
+
 fn explained(reason: &str) -> String {
     let text = match reason {
         office::OUTSIDE => say(
@@ -124,7 +138,6 @@ pub fn settle(person: &str) -> Result<Vec<Trouble>> {
     let ids: Vec<String> = past.iter().map(|row| row.submission.clone()).collect();
     let found = mailbox::handed(&ids)?;
     let mut troubles = Vec::new();
-    let mut sent = Vec::new();
     for row in past {
         let one = found.iter().find(|one| one.id == row.submission);
         match one {
@@ -140,14 +153,10 @@ pub fn settle(person: &str) -> Result<Vec<Trouble>> {
                     reason: explained(reason.unwrap_or_default()),
                 });
             }
-            Some(one) if one.fate != Fate::Sent => {}
-            left => {
-                Outgoing::delete(row.id)?;
-                sent.extend(left);
-            }
+            Some(_) => {}
+            None => Outgoing::delete(row.id)?,
         }
     }
-    acquaintance::sent(&sent)?;
     Ok(troubles)
 }
 
