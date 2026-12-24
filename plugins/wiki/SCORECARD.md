@@ -44,7 +44,8 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 2 | Archive and restore | g, k | **better** | with everything below; there only in the Premium plan. `trash_and_archive_take_the_subtree_along_and_restore_brings_it_back` |
 | 2 | Trash: restore, delete for good | f | **better** | whoever may edit restores, with the child pages, in the old place; there an administrator does, and the page returns to the top of the space without the rights it had from above. Run 10, `a_page_never_comes_back_without_the_restriction_from_above` |
 | 2 | Lists inside the text: child pages, tasks, pages with a label, changed last; another page inside this one; link to a page | b, t | equal | from the slash menu, `[[` and a few letters for a link. A link follows the title of its page when it is renamed, as there: `a_link_shows_the_new_title_of_its_page_to_those_who_may_see_it`. The latest posts of the blog and the tasks of the space that are late, too: `a_page_shows_the_latest_posts_and_the_tasks_that_are_late`, run "blocks in a page". Everybody sees in them only what they may see: `tests/fills.rs`. An archive, a Markdown file and the import from Confluence keep them. Run "blocks" |
-| 1 | Excerpts, layouts in columns | b | **missing** | CR 3 |
+| 1 | Excerpts | b | equal | one section of a page, or its start, is shown on other pages and changes with it. There a part is marked in the text and may have a name; here a heading is chosen in the menu of the page, one per page, and the choice stays when the heading gets other words: `a_page_shows_one_section_of_another_and_follows_it`. Whoever may not read the source sees neither text nor title: `an_excerpt_is_shown_and_chosen_only_by_those_who_may`. Copies: `a_copied_branch_shows_its_own_excerpts`. Run "excerpt": 64 to 85 ms for the page that shows it. An archive keeps a link in its place. The slash menu offers the eight changed last, see CR 3 |
+| 1 | Layouts in columns | b | **missing** | CR 3 |
 | 1 | Folders | m | equal | a page with pages below does the same; there is no kind of its own without a text |
 | 1 | Emoji, cover, full width | q | equal | `the_look_and_marks_of_a_page_are_kept`, `a_cover_is_uploaded_moved_and_copied_by_those_who_may_edit`; in the browser a picture was uploaded, moved with the mouse and stood there after a reload. Moving with the keys needs a click first, see `CORE-REQUESTS.md` |
 | 1 | Publish at a set time | a | equal | `a_draft_is_published_at_the_planned_time`, `a_planned_draft_waits_when_the_page_or_the_right_changed`. Any minute, as there |
@@ -252,7 +253,7 @@ Found this way and corrected: red and green in the comparison that were too pale
 ## 6. What a strict reviewer who prefers Confluence would say
 
 - "I typed, went to another page at once, came back, and Publish asked me for another letter." Mended with 0.87: the words are there and go out with "Publish", 185 ms, run "flush".
-- "Where are my macros?" Child pages, tasks, lists by label, changed last, included pages, contents, panels and expand are there. Excerpts and columns are not: CR 3.
+- "Where are my macros?" Child pages, tasks, lists by label, changed last, included pages, contents, panels and expand are there. Excerpts are, too. Columns are not: CR 3.
 - "I cannot send a page to a customer." True: CR 13. An export is a file, not a link.
 
 A strict reviewer also read the whole code without knowing its reasons and found 15 faults. All are corrected, most with a test in `tests/branches.rs`:
@@ -281,7 +282,7 @@ The reviews of the lead session, what is open:
 
 ## 7. Verdict
 
-Not finished. Of the 61 functions above, counted without weight: 9 better, 43 equal, 5 worse, 4 missing. None with weight 3 is worse.
+Not finished. Of the 62 functions above, counted without weight: 9 better, 44 equal, 5 worse, 4 missing. None with weight 3 is worse.
 
 ## 8. Writing together
 

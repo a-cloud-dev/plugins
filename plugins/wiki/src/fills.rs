@@ -8,6 +8,7 @@ use crate::blocks::{self, key_of};
 use crate::blog;
 use crate::content;
 use crate::document;
+use crate::excerpts;
 use crate::home;
 use crate::social;
 use crate::tables::{Space, WikiPage};
@@ -24,6 +25,7 @@ const MOST_BYTES: usize = 150 * 1024;
 const MOST_OFFERED: usize = 10;
 const MOST_PAGES: usize = 20;
 const MOST_TODOS: usize = 5;
+const MOST_EXCERPTS: i64 = 8;
 
 #[data]
 pub struct FillLink {
@@ -100,31 +102,42 @@ fn titled(emoji: &str, title: &str) -> String {
 }
 
 impl Filler<'_> {
-    fn include(&mut self, key: &str, id: Id) -> Result<Fill> {
-        let mut fill = Fill::of(key, "");
+    fn whole(&self, id: Id) -> Result<Option<(WikiPage, Value)>> {
         let Ok(found) = self.access.page(id, Role::View) else {
+            return Ok(None);
+        };
+        let page = found.page;
+        if page.state != "current" {
+            return Ok(None);
+        }
+        let doc = content::published_doc(&page)?;
+        Ok(doc.map(|doc| (page, doc)))
+    }
+
+    fn include(&mut self, key: &str, id: Id, is_excerpt: bool) -> Result<Fill> {
+        let mut fill = Fill::of(key, "");
+        let found = if id == self.page.id {
+            None
+        } else if is_excerpt {
+            excerpts::view(self.access, id)?
+        } else {
+            self.whole(id)?
+        };
+        let Some((page, mut doc)) = found else {
             fill.is_there = false;
             return Ok(fill);
         };
-        let page = found.page;
-        if page.published.is_none() || page.state != "current" || page.id == self.page.id {
-            fill.is_there = false;
-            return Ok(fill);
-        }
         fill.name = titled(&page.emoji, &page.title);
         fill.links.push(FillLink {
             title: fill.name.clone(),
             path: format!("/pages/{id}"),
             note: String::new(),
         });
-        let doc = content::published_doc(&page)?.map(|mut doc| {
-            readable(&mut doc);
-            doc
-        });
+        readable(&mut doc);
         let size = to_string(&doc)?.len();
         if size <= self.room {
             self.room -= size;
-            fill.doc = doc.filter(|doc| !document::children(doc).is_empty());
+            fill.doc = Some(doc).filter(|doc| !document::children(doc).is_empty());
         }
         Ok(fill)
     }
@@ -265,9 +278,9 @@ impl Filler<'_> {
             ("mine", "") => self.tasks(key, "", &TaskFilter::default())?,
             ("recent", "") => self.recent(key)?,
             ("label", rest) if !rest.is_empty() => self.labelled(key, label_of(rest))?,
-            ("include", id) => match id.parse::<i64>() {
-                Ok(id) => self.include(key, Id::from(id))?,
-                Err(_) => return Ok(None),
+            ("include" | "excerpt", _) => match blocks::page_in(key) {
+                Some(id) => self.include(key, Id::from(id), kind == "excerpt")?,
+                None => return Ok(None),
             },
             _ => return Ok(None),
         };
@@ -327,7 +340,12 @@ pub fn offers(access: &Access, page: &WikiPage) -> Result<Vec<Offer>> {
         name: one.title,
     });
     let pages = pages.take(MOST_PAGES);
-    Ok(lists.chain(pages).chain(todos).collect())
+    let parts = excerpts::offered(access, page, MOST_EXCERPTS)?.into_iter();
+    let parts = parts.map(|(id, name)| Offer {
+        key: format!("excerpt:{id}"),
+        name,
+    });
+    Ok(lists.chain(parts).chain(pages).chain(todos).collect())
 }
 
 #[cfg(test)]

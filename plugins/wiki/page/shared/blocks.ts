@@ -3,7 +3,7 @@ import { useAsk } from './act.ts'
 import type { Fill, Offer } from './types.ts'
 
 const FIXED = ['children', 'tasks', 'late', 'below', 'mine', 'recent', 'posts']
-const NAMED = ['label', 'include', 'todo']
+const NAMED = ['label', 'include', 'excerpt', 'todo']
 const MOST = 50
 
 export type Block = { key: string; label: string; title?: string; links?: { title: string; to: string; note?: string }[]; doc?: Doc; empty?: string; offered?: boolean }
@@ -38,7 +38,7 @@ function shown(t: Words, fill: Fill): Block {
   const links = fill.links.map(({ title, path, note }) => ({ title: (title || t('untitled')).slice(0, 200), to: path, ...(note && { note: note.slice(0, 200) }) }))
   const label = labelOf(t, fill.key, fill.name)
   if (!fill.is_there) return { key: fill.key, label: t('block.gone'), empty: t('block.gone.body'), offered: false }
-  const isPage = fill.key.startsWith('include:')
+  const isPage = /^(include|excerpt):/.test(fill.key)
   return { key: fill.key, label, ...(isPage && { title: fill.name || t('untitled') }), links: isPage && fill.doc ? [] : links, ...(fill.doc && { doc: fill.doc }), empty: t('block.empty') }
 }
 

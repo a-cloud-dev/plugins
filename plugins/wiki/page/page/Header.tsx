@@ -5,7 +5,7 @@ import { Path } from '../shared/Path.tsx'
 import { setShortcut } from '../shared/Shortcuts.tsx'
 import { reaches, type FrameData, type PageInfo } from '../shared/types.ts'
 
-export type Tool = 'move' | 'copy' | 'restrict' | 'template' | 'look' | 'attach' | 'status' | 'day' | 'share' | 'owner' | 'watchers' | null
+export type Tool = 'move' | 'copy' | 'restrict' | 'template' | 'excerpt' | 'look' | 'attach' | 'status' | 'day' | 'share' | 'owner' | 'watchers' | null
 type Props = { page: PageInfo; frame: FrameData; act: Act; wide: boolean; panel: boolean; comments: number; onWide: () => void; onTool: (tool: Tool) => void; onComments: () => void; onWrite: () => void }
 
 function entries(page: PageInfo, archived: boolean, isHome: boolean, isPost: boolean, wide: boolean, isShortcut: boolean, t: (key: string) => string) {
@@ -27,6 +27,7 @@ function entries(page: PageInfo, archived: boolean, isHome: boolean, isPost: boo
     { id: 'copy', label: t('page.copy'), icon: 'copy' as const, separator: !canEdit },
     canEdit && { id: 'move', label: t('page.move'), icon: 'open' as const },
     canEdit && { id: 'template', label: t('template.save'), icon: 'note' as const },
+    canEdit && page.published && { id: 'excerpt', label: t('page.excerpt'), icon: 'note' as const },
     canEdit && !isHome && !isPost && { id: 'home', label: t('page.home'), icon: 'app' as const },
     canEdit && page.published && page.role === 'admin' && { id: 'shortcut', label: t('shortcuts.page'), icon: 'bookmark' as const, checked: isShortcut },
     canEdit && !isHome && { id: 'archive', label: t('page.archive'), icon: 'package' as const, separator: true },
@@ -61,7 +62,7 @@ export function Header({ page, frame, act, wide, panel, comments, onWide, onTool
     else if (id === 'home') void act.run('put', `${path}/home`, {}, t('page.home.done'))
     else if (id === 'trash') void act.run('put', `${path}/state`, { state: 'trashed' })
     else if (id === 'archive') void act.run('put', `${path}/state`, { state: 'archived' })
-    else if (id === 'move' || id === 'copy' || id === 'restrict' || id === 'template' || id === 'look' || id === 'attach' || id === 'day' || id === 'owner' || id === 'watchers') onTool(id)
+    else if (id === 'move' || id === 'copy' || id === 'restrict' || id === 'template' || id === 'excerpt' || id === 'look' || id === 'attach' || id === 'day' || id === 'owner' || id === 'watchers') onTool(id)
   }
   return (
     <AppHeader title={page.title || t('untitled')}>

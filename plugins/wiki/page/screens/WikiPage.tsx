@@ -1,4 +1,5 @@
 import { Avatar, Icon, Row, Stack, StatusChip, Text, TitleField, useEffect, useRef, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
+import { Excerpt } from '../dialogs/Excerpt.tsx'
 import { Look } from '../dialogs/Look.tsx'
 import { Owner } from '../dialogs/Owner.tsx'
 import { Watchers } from '../dialogs/Watchers.tsx'
@@ -142,6 +143,7 @@ export function WikiPage(data: WikiPageData) {
       {tool === 'share' ? <Share page={page.id} me={page.me.id} act={act} onClose={close} /> : null}
       {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}
       {tool === 'template' ? <SaveTemplate page={page.id} title={page.title} act={act} onClose={close} /> : null}
+      {tool === 'excerpt' ? <Excerpt page={page.id} act={act} onClose={close} /> : null}
       {tool === 'look' ? <Look page={page} home={data.home !== null} attachments={attachments} act={act} onClose={close} /> : null}
     </Frame>
   )

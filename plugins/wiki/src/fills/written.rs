@@ -3,7 +3,7 @@ use acloud::serde_json::{Value, json};
 
 use super::{Filler, MOST_BYTES, label_of};
 use crate::access::{Access, Role};
-use crate::blocks::{app, h, key_of, link, p};
+use crate::blocks::{app, h, key_of, link, p, page_in};
 use crate::document::{self, PAGE_PREFIX};
 use crate::language::pick;
 use crate::tables::WikiPage;
@@ -78,7 +78,7 @@ pub fn written(access: &Access, page: &WikiPage, mut doc: Value) -> Result<Value
         let Some(fill) = filler.fill(key)?.filter(|fill| fill.is_there) else {
             return Ok(vec![p(&words(key, german))]);
         };
-        if key.starts_with("include:") {
+        if page_in(key).is_some() {
             let text = fill.doc.as_ref().map_or(&[][..], document::children);
             let head = fill
                 .links
@@ -102,15 +102,12 @@ pub fn written(access: &Access, page: &WikiPage, mut doc: Value) -> Result<Value
 pub fn portable(access: &Access, mut doc: Value) -> Result<Value> {
     let german = access.german();
     swap(&mut doc, &mut |key| {
-        let Some(id) = key.strip_prefix("include:") else {
+        let Some(id) = page_in(key) else {
             let mut block = app(key);
             block["attrs"]["label"] = json!(words(key, german));
             return Ok(vec![block]);
         };
-        let found = id
-            .parse()
-            .map(|id: i64| access.page(Id::from(id), Role::View));
-        let Ok(Ok(found)) = found else {
+        let Ok(found) = access.page(Id::from(id), Role::View) else {
             return Ok(Vec::new());
         };
         Ok(vec![linked(&found.page.title, &format!("/pages/{id}"), "")])

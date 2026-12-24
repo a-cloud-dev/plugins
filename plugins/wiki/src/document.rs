@@ -104,8 +104,7 @@ fn walk(node: &Value, out: &mut Extract) {
         }
         "appBlock" => {
             let key = attrs["key"].as_str().unwrap_or_default();
-            let page = key.strip_prefix("include:");
-            out.links.extend(page.and_then(|id| id.parse::<i64>().ok()));
+            out.links.extend(crate::blocks::page_in(key));
             out.blocks.insert(key.to_owned());
         }
         "fileEmbed" | "issueEmbed" => {

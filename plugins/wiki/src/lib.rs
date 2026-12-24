@@ -18,6 +18,7 @@ mod document;
 mod drafts;
 mod editing;
 mod embed;
+mod excerpts;
 mod exchange;
 mod export;
 mod feed;

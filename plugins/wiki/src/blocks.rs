@@ -37,6 +37,12 @@ pub fn key_in(address: &str) -> Option<&str> {
     address.strip_prefix(PREFIX).filter(|key| is_key(key))
 }
 
+pub fn page_in(key: &str) -> Option<i64> {
+    let id = key.strip_prefix("include:");
+    let id = id.or_else(|| key.strip_prefix("excerpt:"))?;
+    id.parse().ok()
+}
+
 pub fn key_of(node: &Value) -> Option<&str> {
     if node["type"] == "appBlock" {
         return node["attrs"]["key"].as_str();

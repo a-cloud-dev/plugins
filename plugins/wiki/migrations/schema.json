@@ -1,5 +1,5 @@
 {
-  "migration": 24,
+  "migration": 25,
   "floor": 5,
   "tables": [
     {
@@ -510,6 +510,28 @@
           "page",
           "restriction"
         ]
+      ]
+    },
+    {
+      "name": "page_excerpt",
+      "columns": [
+        {
+          "name": "page",
+          "type": "i64",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": "wiki_page",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "section",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
       ]
     },
     {

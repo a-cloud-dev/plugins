@@ -26,7 +26,8 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **The compact field does not look like a field.** Before the first click, `RichText onSave` is grey text without an edge (`Reading` in `RichField.tsx`). Wanted: the edge of a `TextField` around it when it is empty. The picture of the person stands beside it already and `mod+enter` sends. A `TextField multiline` has the edge, but no mentions and no formatting.
 - **Very fast typing stops the page.** More than 200 messages in one second end the realm with "This app page stopped" (`flooding` in `remote/realm/realm.ts`). 318 keys at 4 ms each in a `RichText` are enough, at 8 ms they are not. People do not type like that, but programs that fill in text, dictation and tests do. The words are gone, because the plugin has no moment to keep them. Wanted: changes of one field are put together before they are sent, or the realm slows down and does not end.
 - **Words that were not saved** are kept with `useRemember` now. It lives in the tab only and has one place per view. Wanted: a place that survives closing the tab, is emptied at sign-out and belongs to one person.
-- **More blocks:** columns, an excerpt that other pages can show.
+- **More blocks:** columns. Excerpts exist now: a heading is chosen in the menu of the page.
+- **Lists lose their mark in a block.** In the `doc` of an app block a line of a list is indented, but the bullet is not drawn.
 - **A comment on a picture.** `onComment` starts from words only. Wanted: the same button on a selected picture, with its `block` and an empty quote.
 - **Pictures in an included page.** The `doc` of a block shows pictures only from `data:` addresses, so the wiki puts the name of the picture there. Wanted: the `images` of the text hold for the blocks in it, too.
 - **More than 50 blocks to choose from.** `blocks` ends at 50 and has no search. The wiki offers the pages seen or changed last; any other page can only be linked. Wanted: `onBlocksearch`, like `onPagesearch`.
@@ -36,6 +37,8 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **Internal links open in the same tab**, and headings have an address (`#heading`).
 
 - **The link in an app block is too pale.** On the grey ground of the block axe finds too little contrast (`_childItem`, WCAG 1.4.3). It is the only finding on eleven pages at 1440 and 390.
+
+- **A page asked for as data ends in status 500.** `GET` of a view with the header `X-Plugin-Call: 1` answers with the error page of the server. No screen does that, only a script did. Wanted: a refusal with 4xx.
 
 ## 4. The tree
 

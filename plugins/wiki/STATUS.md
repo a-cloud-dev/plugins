@@ -2,7 +2,7 @@
 
 **Now:** on the pair 52ea6e80 and 9e4384e. New since the last review:
 
-- Several pages are moved, labelled, archived or deleted at once. All files of a space stand in one list, with filter, order and size.
+- A page can offer one section as an excerpt that other pages show. Several pages are moved, labelled, archived or deleted at once. All files of a space stand in one list, with filter, order and size.
 - The length of a page as you asked, with a sentence of its own; the search now finds every word of a long page; the archive of a space keeps its shortcuts.
 - From 0.87: one title, in the content; `flush()` for "Publish", 0.3 s also with two people typing; a question stands below its row; the last words of someone who leaves are kept.
 - Shortcuts of a space in the side bar, only to pages of the wiki, because `NavItem` cannot lead out (CR 12).
@@ -10,6 +10,6 @@
 
 **Next:** the walk of a person who comes from Confluence is done, its ten disappointments stand at the end of the score card: seven are mended, three wait on the core. Next the other lines of the score card that are only equal, most used first.
 
-**Waits for:** `render` for the export as PDF (CR 8); a sign for words that are not sent yet (CR 9); comments on pictures, columns and excerpts (CR 3); a public page (CR 13).
+**Waits for:** `render` for the export as PDF (CR 8); a sign for words that are not sent yet (CR 9); comments on pictures and columns (CR 3); a public page (CR 13).
 
 **Questions:** none.

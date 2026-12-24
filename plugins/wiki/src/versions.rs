@@ -9,7 +9,7 @@ use crate::names::{Names, PersonRef};
 use crate::tables::{
     NewPageLink, NewPageVersion, NewVersionAuthor, PageLink, PageVersion, VersionAuthor, WikiPage,
 };
-use crate::{content, index, tasks};
+use crate::{content, excerpts, index, tasks};
 
 pub const RESTORED: &str = "restored:";
 pub const IMPORTED: &str = "imported:";
@@ -55,6 +55,7 @@ pub fn write(
             .bind(page.id)
             .one()?;
     let number = last.map_or(0, |(number,)| number) + 1;
+    excerpts::follow(page.id, number - 1, doc)?;
     let now = Timestamp::now();
     let version = PageVersion::insert(NewPageVersion {
         page: page.id,

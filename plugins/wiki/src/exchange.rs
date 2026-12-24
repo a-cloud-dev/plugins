@@ -11,6 +11,7 @@ pub mod handlers {
     use crate::content;
     use crate::digest;
     use crate::drafts;
+    use crate::excerpts::{self, SectionInput};
     use crate::fills::{self, KeysInput};
     use crate::frame;
     use crate::inputs::{
@@ -126,6 +127,17 @@ pub mod handlers {
     #[put("/pages/{id}/status")]
     fn set_status(id: Id, input: Json<Status>) -> Result<Answer> {
         status::set(&Access::load()?, id, &input)?;
+        Ok(done())
+    }
+
+    #[get("/pages/{id}/excerpt", read_only)]
+    fn excerpt(id: Id) -> Result<Answer> {
+        data(&excerpts::sections(&Access::load()?, id)?)
+    }
+
+    #[put("/pages/{id}/excerpt")]
+    fn set_excerpt(id: Id, input: Json<SectionInput>) -> Result<Answer> {
+        excerpts::set(&Access::load()?, id, &input)?;
         Ok(done())
     }
 

@@ -9,7 +9,7 @@ use crate::document::{PAGE_PREFIX, link_of};
 use crate::language::{pick, refuse};
 use crate::pages::{Look, Place, blank_if_missing, clean_title, insert, require_place};
 use crate::tables::{NewPageLabel, PageLabel, WikiPage};
-use crate::{attachments, blog, content, index, versions};
+use crate::{attachments, blog, content, excerpts, index, versions};
 
 const MOST_COPIED: usize = 200;
 
@@ -93,9 +93,10 @@ impl Twins {
 
     fn block(&self, node: &mut Value) {
         let key = node["attrs"]["key"].as_str().unwrap_or_default();
-        let page = key.strip_prefix("include:").and_then(|id| id.parse().ok());
-        if let Some((made, _, _)) = page.and_then(|id: i64| self.0.get(&id)) {
-            node["attrs"]["key"] = json!(format!("include:{made}"));
+        let page = crate::blocks::page_in(key);
+        if let Some((made, _, _)) = page.and_then(|id| self.0.get(&id)) {
+            let kind = key.split(':').next().unwrap_or_default();
+            node["attrs"]["key"] = json!(format!("{kind}:{made}"));
         }
     }
 
@@ -201,6 +202,9 @@ fn fill(access: &Access, one: &Copied, twins: &Twins) -> Result<()> {
         .bind(cover)
         .bind(source.cover_at)
         .execute()?;
+    if let Some(section) = excerpts::of(source.id)? {
+        excerpts::put(made.id, &section)?;
+    }
     let labels = PageLabel::query()
         .filter(PageLabel::PAGE.eq(source.id))
         .all()?;

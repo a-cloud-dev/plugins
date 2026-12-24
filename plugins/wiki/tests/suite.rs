@@ -9,6 +9,7 @@ mod content;
 mod copying;
 mod digest;
 mod drafts;
+mod excerpts;
 mod feed;
 mod files;
 mod fills;
