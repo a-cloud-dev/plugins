@@ -106,7 +106,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 2 | Table of contents, footnotes, captions | equal | run "references"; `a_press_leads_from_a_footnote_back_to_the_text` |
 | 2 | Export as PDF, OpenDocument, web page, Markdown, text | equal | run "export": all six written, PDF, OpenDocument, rich text and web page opened again in LibreOffice with all words, table and picture; `an_export_lies_beside_and_is_not_a_recent_file` |
 | 2 | Save a file or an export to the device | equal | from Export with two clicks, in the own format or any other; a file nobody changed comes byte for byte; when writing took too long for the browser one more click saves it: `saving.test.ts`, browser test "a changed document goes to the device as a PDF and in its own format", walked in a real cloud |
-| 1 | Export with nothing lost | **worse** | rich text loses the footer, Markdown names a picture that does not come with it |
+| 1 | Export with nothing lost | **worse** | rich text loses the footer. Markdown carries its pictures in the file: `a_picture_comes_with_the_markdown_and_is_there_when_it_is_opened` |
 | 2 | Find a command by its name | equal | `a command is found by its own words, …` |
 | 2 | Compare two documents | missing | |
 | 1 | Mail merge | equal without sending mail | run "mail": list from CSV or typed, address block, greeting, rules, preview, find, filter, errors, letters, labels, envelope; the made files read back. In the cloud the letters open as a file of their own. The list is not kept in the file and has to be chosen again after opening. Tests in `kit/office/word/tests/mail.rs`, `letters_of_a_mail_merge_get_a_name_of_their_own` |
@@ -268,6 +268,8 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 11 | Typing fast into cells that hold something mixed old and new text, and going to a cell by the name box could end in the wrong one | mended, found by a test that failed one time in five: `what is typed before the last answer came replaces the cell…`, browser test `what is typed ahead of the sheet lands in its cells…` (red on the old state, 50 runs of the case that failed are green) |
 | 12 | The same template opened in two windows at the same moment: one of them came back to the start page | mended, walked with three windows in a real a.cloud: three files, three names |
 | 13 | On a phone the controls of a show stood outside the screen, the end of the show too | mended: `on a phone every control of the show can be reached` |
+| 14 | Heads stood left over numbers that stand right in six templates, the line of the frozen column ran through the merged title, an average showed ten decimals | mended in both languages, pictures `icons-sheet-*`; `the line of what is frozen passes below a cell merged across it…` |
+| 15 | A key right after a click in a sheet could reach the cell chosen before, when the engine was busy | mended: `what is typed right after a click is entered behind the click, however long it takes` |
 
 Points 1, 3, 6, 7 and 10 were also walked in a real a.cloud, and a date was typed there (4) in a column that was wide already. That walk showed that Export wrote a changed CSV another way than saving it; both write the same bytes now.
 

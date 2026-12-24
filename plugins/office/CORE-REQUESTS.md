@@ -11,7 +11,7 @@ The element `Ribbon` of SDK 0.76.0 was compared with our own, `surface/ui/Ribbon
 
 ## What is missing, and what we wish for
 
-Here with SDK 0.83.0 and in use: the page for one surface, the keyboard at the start, opening from Files, new files, the live channel of a file, `FileBar`, `Page search`, `open`.
+Here with SDK 0.85.0 and in use: the page for one surface, the keyboard at the start, opening from Files, new files, the live channel of a file, `FileBar`, `Page search`, `open`.
 
 | | What | Why | Wished interface |
 | --- | --- | --- | --- |
