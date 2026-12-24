@@ -1,0 +1,170 @@
+use acloud::prelude::*;
+use mail_parser::{AddressList, ContentType, Message, MessageParser};
+
+const LONGEST_ID: usize = 255;
+const MOST_REFERENCES: usize = 50;
+const MOST_IN_A_LIST: usize = 32 * 1024;
+const LONGEST_SUBJECT: usize = 1000;
+const LONGEST_NAME: usize = 320;
+const MOST_PARAMETERS: usize = 12;
+
+#[data]
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Who {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    pub address: String,
+}
+
+#[data]
+#[derive(Clone, Default, PartialEq, Eq)]
+#[serde(default)]
+pub struct Envelope {
+    pub date: String,
+    pub at: Option<i64>,
+    pub subject: String,
+    pub topic: String,
+    pub from: Vec<Who>,
+    pub sender: Vec<Who>,
+    pub reply_to: Vec<Who>,
+    pub to: Vec<Who>,
+    pub cc: Vec<Who>,
+    pub bcc: Vec<Who>,
+    pub id: Option<String>,
+    pub answers: Option<String>,
+    pub references: Vec<String>,
+}
+
+#[data]
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Placed {
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub params: Vec<(String, String)>,
+}
+
+#[derive(Default)]
+pub struct Described {
+    pub kind: Placed,
+    pub id: Option<String>,
+    pub about: Option<String>,
+    pub encoding: String,
+    pub placed: Option<Placed>,
+    pub name: Option<String>,
+}
+
+pub fn clean(text: &str, most: usize) -> String {
+    let words = text
+        .split(|c: char| c.is_whitespace() || c.is_control())
+        .filter(|word| !word.is_empty());
+    let mut found = String::new();
+    for word in words {
+        if found.chars().count() >= most {
+            break;
+        }
+        if !found.is_empty() {
+            found.push(' ');
+        }
+        found.push_str(word);
+    }
+    match found.char_indices().nth(most) {
+        Some((end, _)) => found[..end].trim_end().to_owned(),
+        None => found,
+    }
+}
+
+pub fn clean_id(raw: &str) -> Option<String> {
+    let id = raw.trim().trim_start_matches('<').trim_end_matches('>');
+    let id = id.trim();
+    let is_usable = !id.is_empty()
+        && id.len() <= LONGEST_ID
+        && !id.contains(|c: char| c.is_control() || c.is_whitespace());
+    is_usable.then(|| id.to_owned())
+}
+
+fn people(list: Option<AddressList<'_>>) -> Vec<Who> {
+    let Some(list) = list else {
+        return Vec::new();
+    };
+    let found = list.mailboxes().map(|one| Who {
+        name: clean(one.name().unwrap_or_default(), LONGEST_NAME),
+        address: clean(one.address().unwrap_or_default(), LONGEST_NAME),
+    });
+    let mut room = MOST_IN_A_LIST;
+    found
+        .filter(|one| !one.name.is_empty() || !one.address.is_empty())
+        .take_while(|one| {
+            let size = one.name.len() + one.address.len() + 24;
+            let fits = size <= room;
+            room = room.saturating_sub(size);
+            fits
+        })
+        .collect()
+}
+
+fn parsed(head: &[u8]) -> Option<Message<'_>> {
+    MessageParser::default().parse_headers(head)
+}
+
+pub fn envelope(head: &[u8]) -> Envelope {
+    let Some(message) = parsed(head) else {
+        return Envelope::default();
+    };
+    let date = message.headers().get("Date");
+    let date = date.map(|one| String::from_utf8_lossy(one.raw_value()).into_owned());
+    let references = message.references().map(|list| {
+        let all: Vec<String> = list.iter().filter_map(clean_id).collect();
+        let skipped = all.len().saturating_sub(MOST_REFERENCES);
+        all.into_iter().skip(skipped).collect()
+    });
+    Envelope {
+        date: clean(&date.unwrap_or_default(), LONGEST_NAME),
+        at: message.date().map(|date| date.to_timestamp()),
+        subject: clean(message.subject().unwrap_or_default(), LONGEST_SUBJECT),
+        topic: clean(message.thread_name().unwrap_or_default(), LONGEST_SUBJECT).to_lowercase(),
+        from: people(message.from()),
+        sender: people(message.sender()),
+        reply_to: people(message.reply_to()),
+        to: people(message.to()),
+        cc: people(message.cc()),
+        bcc: people(message.bcc()),
+        id: message.message_id().and_then(clean_id),
+        answers: message
+            .in_reply_to()
+            .and_then(|list| list.iter().find_map(clean_id)),
+        references: references.unwrap_or_default(),
+    }
+}
+
+fn placed(found: ContentType<'_>) -> Placed {
+    let kind = match found.subtype() {
+        Some(subtype) => format!("{}/{subtype}", found.ctype()),
+        None => found.ctype().to_owned(),
+    };
+    let params = found.attributes().map(|(name, value)| {
+        let (name, value) = (clean(name, LONGEST_NAME), clean(value, LONGEST_ID));
+        (name.to_lowercase(), value)
+    });
+    Placed {
+        kind: clean(&kind, LONGEST_ID).to_lowercase(),
+        params: params.take(MOST_PARAMETERS).collect(),
+    }
+}
+
+pub fn describe(head: &[u8]) -> Described {
+    let Some(message) = parsed(head) else {
+        return Described::default();
+    };
+    let root = message.root_part();
+    let text = |found: Option<&str>| found.map(|one| clean(one, LONGEST_ID));
+    Described {
+        kind: root.content_type().map(placed).unwrap_or_default(),
+        id: root.content_id().and_then(clean_id),
+        about: text(root.content_description()),
+        encoding: text(root.content_transfer_encoding())
+            .unwrap_or_default()
+            .to_lowercase(),
+        placed: root.content_disposition().map(placed),
+        name: text(root.attachment_name()).filter(|name| !name.is_empty()),
+    }
+}
