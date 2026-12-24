@@ -26,6 +26,7 @@ pub struct Read {
     pub emoji: String,
     pub labels: Vec<String>,
     pub posted: String,
+    pub shortcut: Option<i32>,
 }
 
 enum End {
@@ -89,6 +90,7 @@ struct Page {
     emoji: String,
     labels: Vec<String>,
     posted: String,
+    shortcut: Option<i32>,
     is_ours: bool,
 }
 
@@ -133,6 +135,7 @@ pub fn read(text: &str) -> Read {
         emoji: String::new(),
         labels: Vec::new(),
         posted: String::new(),
+        shortcut: None,
         is_ours: false,
     };
     for token in tokens(text) {
@@ -148,6 +151,7 @@ pub fn read(text: &str) -> Read {
         emoji: page.emoji,
         labels: page.labels,
         posted: page.posted,
+        shortcut: page.shortcut,
     }
 }
 
@@ -182,6 +186,7 @@ impl Page {
                     let labels = tag.get("data-labels").split(',');
                     self.labels = labels.map(str::to_owned).collect();
                     tag.get("data-posted").clone_into(&mut self.posted);
+                    self.shortcut = tag.get("data-shortcut").parse().ok();
                     self.stack.push((tag.name, End::Body));
                 }
             }

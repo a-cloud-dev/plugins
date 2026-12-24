@@ -16,7 +16,9 @@ use crate::blocks::{child_pages, document};
 use crate::pages::{self, Look, Place};
 use crate::tables::{Transfer, WikiPage};
 use crate::webpage::{self, Read as WebRead};
-use crate::{blog, compose, document as doc, import, index, reader, shape, social, versions};
+use crate::{
+    blog, compose, document as doc, import, index, reader, shape, shortcuts, social, versions,
+};
 
 const MAKE_AT_ONCE: i64 = 60;
 const FILL_AT_ONCE: i64 = 10;
@@ -172,6 +174,7 @@ pub fn text_at(transfer: &Transfer, source: &str) -> Result<Option<String>> {
 struct Front {
     emoji: String,
     posted: String,
+    shortcut: Option<i32>,
     labels: Vec<String>,
     files: Vec<String>,
 }
@@ -196,6 +199,7 @@ fn front(text: &str) -> Front {
     Front {
         emoji: word("emoji:"),
         posted: word("posted:"),
+        shortcut: get("shortcut:").and_then(|found| from_value(found).ok()),
         labels: list("labels:"),
         files: list("files:"),
     }
@@ -210,6 +214,7 @@ fn read_text(form: &str, text: &str) -> WebRead {
         blocks: reader::read(text),
         emoji: front.emoji,
         posted: front.posted,
+        shortcut: front.shortcut,
         labels: front.labels,
         files: front
             .files
@@ -302,6 +307,9 @@ fn fill_one(
     }
     .update()?;
     social::put_labels(page.id, &read.labels)?;
+    if transfer.work.0.parent.is_none() {
+        shortcuts::bring_in(access, &page, read.shortcut)?;
+    }
     let posted = match item.more["posted"].as_str() {
         Some(posted) => Some(posted.to_owned()),
         None => Some(read.posted).filter(|posted| !posted.is_empty()),

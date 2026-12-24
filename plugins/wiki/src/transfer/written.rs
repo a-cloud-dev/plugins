@@ -27,6 +27,7 @@ pub struct Writer<'a> {
     pub place: &'a str,
     pub pages: BTreeMap<i64, String>,
     pub files: BTreeMap<String, String>,
+    pub shortcut: Option<i32>,
 }
 
 impl Writer<'_> {
@@ -62,6 +63,7 @@ impl Writer<'_> {
             for (name, value, is_empty) in [
                 ("posted", json!(page.posted_at), page.posted_at.is_none()),
                 ("emoji", emoji, page.emoji.is_empty()),
+                ("shortcut", json!(self.shortcut), self.shortcut.is_none()),
                 ("labels", json!(labels), labels.is_empty()),
                 ("files", json!(files), files.is_empty()),
             ] {
@@ -90,8 +92,11 @@ impl Writer<'_> {
             let at = json!(at);
             format!(" data-posted=\"{}\"", at.as_str().unwrap_or_default())
         });
+        let shortcut = self
+            .shortcut
+            .map_or(String::new(), |at| format!(" data-shortcut=\"{at}\""));
         let body = format!(
-            "<nav><a href=\"{}\">⌂</a></nav><h1>{} {}</h1><main data-emoji=\"{}\" data-labels=\"{}\"{posted}>{}</main>{footer}",
+            "<nav><a href=\"{}\">⌂</a></nav><h1>{} {}</h1><main data-emoji=\"{}\" data-labels=\"{}\"{posted}{shortcut}>{}</main>{footer}",
             beside(self.place, "index.html"),
             escape(&page.emoji),
             escape(&page.title),

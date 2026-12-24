@@ -1,3 +1,4 @@
+use crate::archives::{bring, fetch};
 use crate::kit::{Wiki, is_refused, paragraph, titles};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
@@ -90,4 +91,31 @@ fn a_space_holds_twenty_shortcuts_and_a_strange_page_is_not_found() {
     let moved = json!({"on": true, "before": pages[0]});
     assert!(!is_refused(&set(&mut wiki, pages[19], moved)));
     assert_eq!(shown(&mut wiki, "/spaces/TEAM/pages")[..2], ["P19", "P0"]);
+}
+
+#[test]
+fn an_archive_of_a_space_keeps_its_shortcuts_for_an_admin() {
+    for form in ["markdown", "html"] {
+        let mut wiki = Wiki::start();
+        let space = wiki.space("team", json!({}));
+        let titles = ["Rules", "Radio", "Rota"];
+        let pages = titles.map(|title| wiki.page(space, None, title, "x"));
+        for page in [pages[2], pages[0]] {
+            set(&mut wiki, page, json!({"on": true}));
+        }
+        let bytes = fetch(&mut wiki, "/spaces/TEAM/export", form);
+        let there = wiki.space("copy", json!({"default_role": "edit"}));
+        let own = wiki.page(there, None, "Own", "x");
+        wiki.put(
+            &format!("/spaces/COPY/shortcuts/{own}"),
+            json!({"on": true}),
+        );
+        wiki.ben();
+        bring(&mut wiki, "COPY", "harbour.zip", &bytes);
+        assert_eq!(shown(&mut wiki, "/spaces/COPY/pages"), ["Own"], "{form}");
+        wiki.ada();
+        bring(&mut wiki, "COPY", "harbour.zip", &bytes);
+        let all = shown(&mut wiki, "/spaces/COPY/pages");
+        assert_eq!(all, ["Own", "Rota", "Rules"], "{form}");
+    }
 }

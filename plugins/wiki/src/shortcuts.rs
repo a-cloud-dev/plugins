@@ -4,8 +4,10 @@ use acloud::prelude::*;
 use crate::access::{Access, Role};
 use crate::language::refuse;
 use crate::live;
+use crate::tables::WikiPage;
 
 const MOST: usize = 20;
+const BEHIND: i32 = 100;
 
 #[derive(Table)]
 #[table(unique(space, page))]
@@ -107,5 +109,28 @@ fn write(space: Id, pages: &[Id]) -> Result<()> {
     if !rows.is_empty() {
         Shortcut::insert_all(rows)?;
     }
+    Ok(())
+}
+
+pub fn place_of(space: Id, page: Id) -> Result<Option<i32>> {
+    let place = all(space)?.iter().position(|one| *one == page);
+    Ok(place.map(i32::try_from).transpose()?)
+}
+
+pub fn bring_in(access: &Access, page: &WikiPage, place: Option<i32>) -> Result<()> {
+    let Some(place) = place else {
+        return Ok(());
+    };
+    let is_admin = access.require_open_space(page.space, Role::Admin).is_ok();
+    if !is_admin || all(page.space)?.len() >= MOST {
+        return Ok(());
+    }
+    statement(
+        "INSERT INTO shortcut (space, page, position) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+    )
+    .bind(page.space)
+    .bind(page.id)
+    .bind(BEHIND + place.clamp(0, BEHIND))
+    .execute()?;
     Ok(())
 }

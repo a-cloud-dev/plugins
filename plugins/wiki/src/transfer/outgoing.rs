@@ -14,7 +14,7 @@ use super::{ResultFile, insert_items};
 use crate::access::{Access, Role};
 use crate::markup::escape;
 use crate::tables::{Attachment, Transfer};
-use crate::{attachments, content, html};
+use crate::{attachments, content, html, shortcuts};
 
 const ROWS: i64 = 5000;
 const PACK_AT_ONCE: i64 = 25;
@@ -212,7 +212,12 @@ fn pack_one(
         }
     }
     let mut doc = crate::fills::portable(access, doc)?;
+    let shortcut = match transfer.work.0.page {
+        Some(_) => None,
+        None => shortcuts::place_of(transfer.space, page.id)?,
+    };
     let writer = Writer {
+        shortcut,
         form: &transfer.form,
         place: &item.place,
         pages: places_of(transfer.id, &doc)?,
