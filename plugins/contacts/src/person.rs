@@ -1,6 +1,5 @@
 use std::collections::BTreeSet;
 
-use acloud::ErrorKind;
 use acloud::prelude::*;
 use acloud::serde_json::{Map, Value, to_value};
 use serde::{Deserialize, Serialize};
@@ -175,10 +174,7 @@ fn try_edit(books: &Books, id: Id, edit: &Edit) -> Result<Saved> {
 }
 
 pub fn edit(books: &Books, id: Id, edit: &Edit) -> Result<Saved> {
-    match try_edit(books, id, edit) {
-        Err(error) if error.kind() == ErrorKind::Conflict => try_edit(&Books::load()?, id, edit),
-        other => other,
-    }
+    change::until_free(books, || try_edit(books, id, edit))
 }
 
 pub fn create(books: &Books, draft: &Draft) -> Result<Id> {

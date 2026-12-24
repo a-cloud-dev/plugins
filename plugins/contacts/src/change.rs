@@ -250,15 +250,10 @@ fn try_some(
     Ok(done)
 }
 
-fn try_until_free(
-    books: &Books,
-    step: &Step,
-    ids: &[Id],
-    work: &mut impl FnMut(&mut Plan, &Book, &Held) -> Result<()>,
-) -> Result<Taken> {
+pub fn until_free<T>(books: &Books, mut work: impl FnMut() -> Result<T>) -> Result<T> {
     let mut tries = 1;
     loop {
-        match try_some(books, step, ids, work) {
+        match work() {
             Err(error) if error.kind() == ErrorKind::Conflict && tries < MOST_TRIES => {
                 tries += 1;
                 pull(books, &books.mirrors().into_iter().collect(), None)?;
@@ -286,7 +281,7 @@ pub fn each(
     let (mut count, mut left, mut budget) = (0, ids, call_budget());
     while !left.is_empty() && !budget.is_spent() {
         let some = &left[..left.len().min(AT_ONCE)];
-        let taken = try_until_free(books, step, some, &mut work)?;
+        let taken = until_free(books, || try_some(books, step, some, &mut work))?;
         acloud::db::save()?;
         count += taken.changed;
         left = &left[taken.ids..];
