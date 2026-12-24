@@ -7,6 +7,7 @@ export type BarState = {
   redo: boolean
   print: boolean
   panel: string | null
+  losing: boolean
 }
 
 type Props = { file: string; name: string; told: BarState | null; surface: ReturnType<typeof useSurface> }

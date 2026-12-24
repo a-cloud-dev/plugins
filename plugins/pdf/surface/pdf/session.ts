@@ -7,7 +7,7 @@ import { signaturesOf, type Signed } from '../core/signatures.ts'
 import { Painter } from './painter.ts'
 import type { Acted, Bytes, Chosen, Comment, Compared, Hit, Notice, Order, Spot, Standing, View } from './model.ts'
 
-export type State = { view: View; stamps: ReadonlyMap<number, number>; every: number; chosen: Chosen | null; editing: 'no' | 'loading' | 'yes'; refused: string | null; notices: Notice[]; crashed: boolean }
+export type State = { view: View; stamps: ReadonlyMap<number, number>; every: number; chosen: Chosen | null; editing: 'no' | 'loading' | 'yes'; refused: string | null; notices: Notice[]; crashed: boolean; working: number }
 type Start = (name: 'view' | 'editor', crashed: () => void) => Promise<Engine>
 
 const CLOSED: Standing = {
@@ -43,7 +43,7 @@ export class Session {
     private file: { name: string; person: string; bytes: Bytes; password: string | undefined },
     view: View,
   ) {
-    this.store = new Store<State>({ view, stamps: new Map(), every: 0, chosen: null, editing: 'no', refused: null, notices: [], crashed: false })
+    this.store = new Store<State>({ view, stamps: new Map(), every: 0, chosen: null, editing: 'no', refused: null, notices: [], crashed: false, working: 0 })
   }
 
   static async open(start: Start, engine: Engine, file: { name: string; person: string; bytes: Bytes }, password?: string): Promise<Session> {
@@ -85,7 +85,7 @@ export class Session {
 
   act(order: Order, payload?: Bytes): Promise<Acted | null> {
     if (this.merging && ('index' in order || 'block' in order)) return Promise.resolve((this.refuse('meanwhile'), null))
-    const run = async () => ((await this.ready()) ? this.change(() => this.engine.call<Acted>('act', order, payload)) : null)
+    const run = () => this.working(async () => ((await this.ready()) ? this.change(() => this.engine.call<Acted>('act', order, payload)) : null))
     const acting = run().finally(() => this.pending.delete(acting))
     this.pending.add(acting)
     return acting
@@ -108,7 +108,13 @@ export class Session {
 
   private async back(way: 'undo' | 'redo'): Promise<Acted | null> {
     if (!this.store.get().view.state?.[way]) return null
-    return this.change(() => this.engine.call<Acted>(way))
+    return this.working(() => this.change(() => this.engine.call<Acted>(way)))
+  }
+
+  private async working<Made>(run: () => Promise<Made>): Promise<Made> {
+    const count = (more: number) => this.store.set({ working: this.store.get().working + more })
+    count(1)
+    return run().finally(() => count(-1))
   }
 
   private async change(run: () => Promise<Acted>): Promise<Acted | null> {

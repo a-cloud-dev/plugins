@@ -3,6 +3,7 @@ import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { openPanel, takeTool, useFrame, useSession, type Host, type Panel } from './host.ts'
 
+const SAFE: readonly string[] = ['saved', 'locked']
 const PANELS: readonly string[] = ['all', 'comment', 'edit', 'pages', 'sign', 'form', 'combine', 'export', 'compress', 'protect', 'redact', 'compare', 'access', 'scan'] satisfies Panel[]
 
 const isPanel = (action: string): action is Panel => PANELS.includes(action)
@@ -10,6 +11,8 @@ const isPanel = (action: string): action is Panel => PANELS.includes(action)
 function useTelling({ surface, session, saving }: Host): void {
   const saved = useStore(saving.store, ({ state }) => state)
   const open = useStore(session.drafts.store, (held) => held.open)
+  const working = useSession((state) => state.working > 0)
+  const losing = open || working || !SAFE.includes(saved)
   const loading = useSession(({ editing }) => editing === 'loading')
   const undo = useSession(({ view }) => view.state?.undo ?? false)
   const redo = useSession(({ view }) => view.state?.redo ?? false)
@@ -17,7 +20,7 @@ function useTelling({ surface, session, saving }: Host): void {
   const panel = useFrame((frame) => frame.panel)
   const quiet = saved === 'saved' && open ? 'open' : saved
   const state = loading && (saved === 'saved' || saved === 'locked') ? 'loading' : quiet
-  useEffect(() => surface.send('state', { state, undo, redo, print, panel }), [surface, state, undo, redo, print, panel])
+  useEffect(() => surface.send('state', { state, undo, redo, print, panel, losing }), [surface, state, undo, redo, print, panel, losing])
 }
 
 function useHearing(host: Host): void {

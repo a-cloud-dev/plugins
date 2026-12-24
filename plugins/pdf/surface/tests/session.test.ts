@@ -50,3 +50,20 @@ test('the password for changes opens the limits without counting as a change', a
   await session.unlock('right')
   expect([store.get().view.state?.allows.protect, changes]).toEqual([true, 0])
 })
+
+test('a change counts as unsaved from its first moment, also while the editor loads', async () => {
+  const held: (() => void)[] = []
+  const acted = { changed: false, view: VIEW, notices: [], redraw: [] }
+  const answering = { call: async (method: string) => (method === 'act' ? new Promise((resolve) => held.push(() => resolve(acted))) : VIEW), stop: () => undefined } as never
+  const session = await Session.open(async () => answering, answering, { name: 'Trip.pdf', person: 'Ada Example', bytes: new Uint8Array([37]) })
+  const working = () => session.store.get().working
+
+  expect(working()).toBe(0)
+  const done = session.act({ on: 'content', do: 'text' } as never)
+  expect(working()).toBe(1)
+  await expect.poll(() => held.length).toBe(1)
+  expect(working()).toBe(1)
+  held[0]?.()
+  await done
+  expect(working()).toBe(0)
+})

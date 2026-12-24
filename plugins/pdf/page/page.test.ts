@@ -42,11 +42,24 @@ test('the bar holds the name, the state and the tools of the open file', async (
   expect(bar.title()).toBe('Trip.pdf')
   expect(bar.action('edit').disabled).toBe(true)
 
-  await page.fire(page.find('Surface'), 'message', { type: 'state', data: { state: 'changed', undo: true, redo: false, print: true, panel: 'edit' } })
+  await page.fire(page.find('Surface'), 'message', { type: 'state', data: { state: 'changed', undo: true, redo: false, print: true, panel: 'edit', losing: true } })
 
   expect(bar.status()).toBe('Saving…')
   expect(bar.action('undo').disabled).toBe(false)
   expect(bar.action('edit').pressed).toBe(true)
   expect(bar.action('download').disabled).toBe(true)
+  page.close()
+})
+
+test('leaving is asked about only while something is not saved', async () => {
+  const page = await openPage({ view: 'Editor', data: { file: '4', name: 'Trip.pdf', version: '1', size: 9, writable: true, person: 'Pia Nord' } })
+  const asks = async (losing: boolean) => {
+    await page.fire(page.find('Surface'), 'message', { type: 'state', data: { state: 'loading', undo: false, redo: false, print: true, panel: null, losing } })
+    return page.find('Page').props['unsaved']
+  }
+
+  expect(page.find('Page').props['unsaved']).toBe(false)
+  expect(await asks(true)).toBe(true)
+  expect(await asks(false)).toBe(false)
   page.close()
 })

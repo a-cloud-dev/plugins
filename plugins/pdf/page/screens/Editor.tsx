@@ -102,7 +102,7 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
     if (type === 'copy' || type === 'export') keep(keptOf(data), null)
   }
   return (
-    <Page title={name} fill nav="none">
+    <Page title={name} fill nav="none" unsaved={bar?.losing ?? false}>
       <Bar file={file} name={name} told={bar} surface={surface} />
       <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, version, size, writable, person, signature, stamps, habits }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
       <FilePicker
