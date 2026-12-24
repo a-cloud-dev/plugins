@@ -2,7 +2,6 @@ import { AppHeader, Button, Callout, Diff, Empty, List, ListItem, Row, Section, 
 import { changes } from '../shared/changes.ts'
 import { Reader } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
-import { AskList, type Question } from '../shared/AskList.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill, moment, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
@@ -76,17 +75,15 @@ function Shown({ shown }: { shown: NonNullable<HistoryData['shown']> }) {
 
 const before = (versions: Version[], number: number): number | undefined => versions.find((one) => one.number < number)?.number
 
-type VersionsProps = { id: number; role: Role; current: number; versions: Version[]; shown?: number; at: number | null; question: Question; onChoose: (number: number, action: string) => void }
+type VersionsProps = { id: number; role: Role; current: number; versions: Version[]; shown?: number; at: number | null; question: ReturnType<typeof Confirm> | undefined; onChoose: (number: number, action: string) => void }
 
 function Versions({ id, role, current, versions, shown, at, question, onChoose }: VersionsProps) {
   const t = useT()
   const describe = (one: Version) => [moment(t, one.created_at), one.imported ? t('history.imported') : one.restored === null ? one.summary : fill(t('history.restored'), { number: one.restored })].filter(Boolean).join(' · ')
   return (
     <Section title={t('history.versions')}>
-      <AskList
-        at={at === null ? null : String(at)}
-        question={question}
-        rows={versions.map((one) => (
+      <List>
+        {versions.map((one) => (
         <ListItem
           key={one.number}
           title={fill(t('history.version'), { number: one.number })}
@@ -101,9 +98,10 @@ function Versions({ id, role, current, versions, shown, at, question, onChoose }
             ...(one.number !== current && role === 'admin' ? [{ id: 'delete', icon: 'trash' as const, label: t('history.delete') }] : []),
           ]}
           onAction={(action) => onChoose(one.number, action)}
+          below={at === one.number ? question : undefined}
         />
-      ))}
-      />
+        ))}
+      </List>
     </Section>
   )
 }
@@ -126,7 +124,7 @@ export function History({ frame, id, title, role, current, versions, discarded, 
     if (what === 'restore') await act.run('post', `${path}/restore`)
     else if (await act.run('delete', path)) setAsked(null)
   }
-  const question = asked ? <Confirm question={fill(t(`history.${asked.what}.sure`), { number: asked.number })} action={t(`history.${asked.what}`)} busy={act.busy} harmless={asked.what === 'restore'} onConfirm={() => void agree(asked)} onCancel={() => setAsked(null)} /> : null
+  const question = asked ? <Confirm question={fill(t(`history.${asked.what}.sure`), { number: asked.number })} action={t(`history.${asked.what}`)} busy={act.busy} harmless={asked.what === 'restore'} onConfirm={() => void agree(asked)} onCancel={() => setAsked(null)} /> : undefined
   return (
     <Frame title={fill(t('history.title'), { title })} frame={frame} at="page" act={act}>
       <AppHeader title={fill(t('history.title'), { title })}>

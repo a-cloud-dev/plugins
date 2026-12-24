@@ -18,7 +18,6 @@ use crate::{attachments, document, live, ticks};
 pub struct Reached {
     pub version: u64,
     pub saved: i64,
-    pub is_left: bool,
 }
 
 fn room_of(page: Id, room: Id) -> Result<Room> {
@@ -85,14 +84,9 @@ pub fn reached(access: &Access, page: Id, room: Id) -> Result<Reached> {
     access.editable(page)?;
     let room = room_of(page, room)?;
     let held = Room::item(room.id).live().read()?;
-    let is_stored = held.snapshot.is_some() && held.snapshot_version == held.version;
-    let is_alone = rooms::present(room.id)?
-        .iter()
-        .all(|person| person == access.me());
     Ok(Reached {
-        version: held.version,
+        version: held.snapshot_version,
         saved: room.saved,
-        is_left: is_stored && is_alone && i64::try_from(held.version)? > room.saved,
     })
 }
 

@@ -50,7 +50,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 1 | Blog posts in a space | d | equal | a blog in every space, by month, newest first, with own drafts and a mark for what is new. Posts have comments, labels, versions and restrictions like pages and stay out of the tree: `posts_stand_in_the_blog_by_day_and_not_in_the_tree`, `others_see_new_posts_marked_but_no_drafts_and_nothing_restricted`, `a_post_never_gets_into_the_tree_but_a_copy_of_it_can`, `the_day_of_a_post_is_set_by_hand_but_never_ahead` |
 | 1 | Ask the assistant: find, read, list tasks, draft a page, comment | – | equal | it does what the person may do and nothing more, and a draft stays a draft until the person publishes it: `tests/assistant.rs`. Not tried with a real assistant |
 | 1 | Whiteboards, databases, automation | – | **missing** | products of their own; a.cloud has them as other plugins |
-| 1 | Write without a connection | – | **worse** | a page that is open goes on, and the words arrive once the connection is back, run "restart". Loading the page again or closing the tab before that loses them, and the wiki cannot warn, because it does not know of them: CR 9. The editor names the time of the last save, which stays true without a connection. A new page cannot be started without one |
+| 1 | Write without a connection | – | equal | a page that is open goes on, and the words arrive once the connection is back, runs "restart" and "flush". Whoever loads the page again or closes the tab before that is asked first. A new page cannot be started without a connection; whether it can there was not looked up |
 
 ### Versions
 
@@ -250,7 +250,7 @@ Found this way and corrected: red and green in the comparison that were too pale
 
 ## 6. What a strict reviewer who prefers Confluence would say
 
-- "I typed, went to another page at once, came back, and Publish asked me for another letter." True, and the words are there: CR 9.
+- "I typed, went to another page at once, came back, and Publish asked me for another letter." Mended with 0.87: the words are there and go out with "Publish", 185 ms, run "flush".
 - "Where are my macros?" Child pages, tasks, lists by label, changed last, included pages, contents, panels and expand are there. Excerpts and columns are not: CR 3.
 - "I cannot send a page to a customer." True: CR 13. An export is a file, not a link.
 
@@ -280,7 +280,7 @@ The reviews of the lead session, what is open:
 
 ## 7. Verdict
 
-Not finished. Of the 60 functions above, counted without weight: 9 better, 41 equal, 6 worse, 4 missing. None with weight 3 is worse.
+Not finished. Of the 60 functions above, counted without weight: 9 better, 42 equal, 5 worse, 4 missing. None with weight 3 is worse.
 
 ## 8. Writing together
 
@@ -306,7 +306,7 @@ Creating a page and opening its editor takes 50 ms, the middle of 15, the slowes
 **Limits:**
 
 - A version names everybody who was in the editor while the text changed, also someone who only watched. The platform does not say who typed (CR 9).
-- Whoever leaves the editor by a link within two seconds after the last letter leaves these words in the room, not in the draft. The page says "There are unpublished changes", the words are there when the editor opens again, but publishing asks for one more letter (CR 9). A plan made before does not contain them.
+- Whoever leaves the editor right after the last letter may leave these words in the room, not in the draft. The next person who opens the editor brings them in without doing anything. A plan made for later publishes without them if nobody opens the page before.
 - Below more than nine restricted pages a guard has no room for more lists. There everybody keeps a draft of their own, and the second to publish is shown the changes first: `two_people_publishing_at_once_do_not_overwrite_each_other`. A save there names the state it started from; if another window saved since, the person chooses which text stays: `an_older_window_never_replaces_a_newer_draft_silently`, run "nine".
 
 ## The first ten things that disappointed

@@ -1,6 +1,7 @@
 import { AppHeader, Button, Callout, Hotkey, IconButton, Menu, Spacer, useT, useVisit } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
+import { Path } from '../shared/Path.tsx'
 import { setShortcut } from '../shared/Shortcuts.tsx'
 import { reaches, type FrameData, type PageInfo } from '../shared/types.ts'
 
@@ -64,6 +65,7 @@ export function Header({ page, frame, act, wide, panel, comments, onWide, onTool
   }
   return (
     <AppHeader title={page.title || t('untitled')}>
+      <Path frame={frame} />
       <Spacer />
       {panel ? null : (
         <IconButton icon="comment" label={comments === 0 ? t('comments') : fill(t('comments.count'), { n: comments })} count={comments} onPress={onComments} />

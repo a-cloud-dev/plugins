@@ -1,6 +1,5 @@
-import { AppHeader, Empty, ListItem, Section, useState, useT } from '@a-cloud/ui'
+import { AppHeader, Empty, List, ListItem, Section, useState, useT } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
-import { AskList, type RowElement } from '../shared/AskList.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill, named, size, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
@@ -23,6 +22,7 @@ export function Trash({ frame, trashed, archived, files }: TrashData) {
     if (action === 'restore') void act.run('put', `/attachments/${file.id}/restore`, undefined, t('trash.restored'))
     else setDoomed({ path: `/attachments/${file.id}/purge`, question: fill(t('trash.sure.file'), { title: file.name }) })
   }
+  const asked = (path: string) => (doomed?.path === path ? <Confirm question={doomed.question} action={t('trash.purge')} busy={act.busy} onConfirm={() => purge(path)} onCancel={() => setDoomed(null)} /> : undefined)
   const rows = (pages: Removed[]) =>
     pages.map((page) => (
       <ListItem
@@ -33,6 +33,7 @@ export function Trash({ frame, trashed, archived, files }: TrashData) {
         to={`/pages/${page.id}`}
         actions={[{ id: 'restore', icon: 'clock', label: t('trash.restore') }, ...(page.state === 'trashed' ? [{ id: 'purge', icon: 'trash' as const, label: t('trash.purge'), danger: true }] : [])]}
         onAction={(action) => choose(page, action)}
+        below={asked(`/pages/${page.id}`)}
       />
     ))
   const fileRows = files.map((file) => (
@@ -48,22 +49,27 @@ export function Trash({ frame, trashed, archived, files }: TrashData) {
         { id: 'purge', icon: 'trash', label: t('trash.purge'), danger: true },
       ]}
       onAction={(action) => chooseFile(file, action)}
+      below={asked(`/attachments/${file.id}/purge`)}
     />
   ))
-  const asked = doomed ? <Confirm question={doomed.question} action={t('trash.purge')} busy={act.busy} onConfirm={() => purge(doomed.path)} onCancel={() => setDoomed(null)} /> : null
-  const list = (shown: RowElement[]) => <AskList rows={shown} at={doomed?.path ?? null} question={asked} />
   return (
     <Frame title={t('space.trash')} frame={frame} at="trash" act={act}>
       <AppHeader title={t('space.trash')} />
       {trashed.length + archived.length + files.length === 0 ? <Empty icon="trash" title={t('trash.empty')} body={t('trash.empty.body')} /> : null}
       {trashed.length > 0 ? (
-        <Section title={t('trash.trashed')}>{list(rows(trashed))}</Section>
+        <Section title={t('trash.trashed')}>
+          <List>{rows(trashed)}</List>
+        </Section>
       ) : null}
       {files.length > 0 ? (
-        <Section title={t('trash.files')}>{list(fileRows)}</Section>
+        <Section title={t('trash.files')}>
+          <List>{fileRows}</List>
+        </Section>
       ) : null}
       {archived.length > 0 ? (
-        <Section title={t('trash.archived')}>{list(rows(archived))}</Section>
+        <Section title={t('trash.archived')}>
+          <List>{rows(archived)}</List>
+        </Section>
       ) : null}
     </Frame>
   )

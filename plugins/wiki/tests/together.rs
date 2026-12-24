@@ -90,11 +90,8 @@ fn publishing_waits_for_words_that_are_not_saved_yet() {
         .stand_ins()
         .page_stored(&Room::item(room), "1", "two");
     let reached = wiki.data(&format!("/pages/{page}/room?room={room}"));
-    assert_eq!(reached, json!({"version": 2, "saved": 1, "is_left": true}));
+    assert_eq!(reached, json!({"version": 2, "saved": 1}));
     assert!(is_refused(&publish(&mut wiki, page, room, Some(2))));
-    enter(wiki.ben(), page);
-    let reached = wiki.ada().data(&format!("/pages/{page}/room?room={room}"));
-    assert_eq!(reached["is_left"], false);
     let input = json!({"room": room, "doc": text("two")});
     wiki.put(&format!("/pages/{page}/room"), input);
     publish(&mut wiki, page, room, Some(2));

@@ -35,7 +35,7 @@ export function useOwn({ id, me, draft }: EditData, act: Act, onAgain: () => voi
   }
   return {
     ...text,
-    open: true,
+    editor: undefined,
     locked: false,
     conflict,
     save: () => text.flush(),

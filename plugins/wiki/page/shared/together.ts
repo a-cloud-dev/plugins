@@ -1,4 +1,4 @@
-import { useCall, useEffect, useRef, useState, useT, type Doc, type Json } from '@a-cloud/ui'
+import { useCall, useEditor, useEffect, useRef, useState, useT, type Doc, type Json } from '@a-cloud/ui'
 import type { Act } from './act.ts'
 import { told, type Status } from './draft.ts'
 import type { EditData, Writing } from './editing.ts'
@@ -7,15 +7,12 @@ import { useWrite } from './visits.ts'
 const PAUSE = 800
 const AGAIN = 3000
 const HERE = 45_000
-const ECHO = 150
-const STEP = 50
-const LAST_WORDS = 600
 const TRIES = 10
 const BETWEEN = 300
 
 type Waiting = { title?: string; doc?: Doc | null; files: string[] }
 export type Start = { title: string; doc: Doc | null; saved_at: string | null }
-export type Reached = { version: number; saved: number; is_left: boolean }
+export type Reached = { version: number; saved: number }
 
 type Settled = { reach: number | null; is_whole: boolean }
 
@@ -92,8 +89,7 @@ function useText(id: number, room: number, start: Start) {
   const [title, setTitle] = useState(start.title)
   const [doc, setDoc] = useState(start.doc)
   const [locked, setLocked] = useState(false)
-  const [open, setOpen] = useState(true)
-  const said = useRef(0)
+  const editor = useEditor()
   useStay(id, room)
   useEffect(() => {
     if (parts.waiting.current.title === undefined) setTitle(start.title)
@@ -104,42 +100,28 @@ function useText(id: number, room: number, start: Start) {
       setTitle(changes.title)
       parts.setState({ status: 'unsaved', reason: '' })
     }
-    if (changes.doc !== undefined) {
-      said.current += 1
-      setDoc(changes.doc)
-    }
+    if (changes.doc !== undefined) setDoc(changes.doc)
     parts.add(changes, changes.doc === undefined ? PAUSE : 0)
   }
   const reached = async () => (await call('get', `/pages/${id}/room?room=${room}`)).data as Reached | undefined
-  const arrives = async (reach: number): Promise<boolean> => {
-    for (let tries = 0; tries < TRIES; tries += 1) {
-      const now = await reached()
-      if (now !== undefined && now.saved >= reach) return true
-      if (now?.is_left) return false
-      setOpen(true)
-      await pause(BETWEEN)
-    }
-    return false
-  }
   const settle = async (): Promise<Settled> => {
     setLocked(true)
-    await pause(ECHO)
-    const start = await reached()
-    const before = said.current
-    setOpen(false)
-    for (let waited = 0; waited < LAST_WORDS && said.current === before; waited += STEP) await pause(STEP)
+    const { stored, value } = await editor.flush()
+    if (stored && value !== null) parts.add({ doc: value }, 0)
     const sent = await parts.flush()
-    const end = said.current === before ? await reached() : start
-    if (!sent || end === undefined) return { reach: null, is_whole: false }
-    return { reach: end.version, is_whole: await arrives(end.version) }
+    const end = stored && sent ? await reached() : undefined
+    if (end === undefined) return { reach: null, is_whole: false }
+    let now: Reached | undefined = end
+    for (let tries = 0; tries < TRIES && (now?.saved ?? 0) < end.version; tries += 1) {
+      await pause(BETWEEN)
+      now = await reached()
+    }
+    return { reach: end.version, is_whole: (now?.saved ?? 0) >= end.version }
   }
-  const enter = () => {
-    setLocked(false)
-    setOpen(true)
-  }
-  const status: Status = parts.status ?? (start.saved_at === null ? 'fresh' : 'saved')
+  const enter = () => setLocked(false)
+  const status: Status = locked ? 'saving' : parts.status ?? (start.saved_at === null ? 'fresh' : 'saved')
   const savedAt = later(parts.savedAt, start.saved_at)
-  return { title, doc, status, reason: parts.reason, savedAt, open, locked, change, add: (file: string) => parts.add({ files: [file] }, 0), settle, enter }
+  return { title, doc, status, reason: parts.reason, savedAt, editor, locked, change, add: (file: string) => parts.add({ files: [file] }, 0), settle, enter }
 }
 
 export function useTogether({ id, draft }: EditData, room: number, act: Act): Writing {

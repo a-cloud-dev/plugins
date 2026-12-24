@@ -9,7 +9,7 @@ import { hasPersonal, reaches, type FrameData } from './types.ts'
 
 type Place = 'overview' | 'mine' | 'spaces' | 'tasks' | 'search' | 'pages' | 'blog' | 'trash' | 'settings' | 'page'
 type Opened = 'page' | 'space' | null
-type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; readable?: boolean; typed?: Typed; finder?: Finder; children?: Parameters<typeof Page>[0]['children'] }
+type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; readable?: boolean; titled?: boolean; unsaved?: boolean; typed?: Typed; finder?: Finder; children?: Parameters<typeof Page>[0]['children'] }
 
 type Nav = Pick<Props, 'frame' | 'at' | 'act' | 'typed'> & { onAdd: (parent: number | null) => void; onRelocate: ReturnType<typeof useRelocate>['open'] }
 
@@ -50,7 +50,7 @@ function Keys({ onCreate }: { onCreate?: () => void }) {
   )
 }
 
-export function Frame({ title, lead, frame, at, act, readable = false, typed, finder, children }: Props) {
+export function Frame({ title, lead, frame, at, act, readable = false, titled = false, unsaved, typed, finder, children }: Props) {
   const t = useT()
   const relocate = useRelocate(frame, act)
   const [opened, open] = useState<Opened>(null)
@@ -70,7 +70,7 @@ export function Frame({ title, lead, frame, at, act, readable = false, typed, fi
   const bar = useBar(frame, finder, canCreate ? create : undefined)
   const primary = canCreate ? t('page.new') : t('space.new')
   return (
-    <Page title={title} lead={lead} settings={settings} width={readable ? 'readable' : 'full'} {...bar}>
+    <Page title={title} lead={lead} settings={settings} width={readable ? 'readable' : 'full'} heading={titled ? 'content' : undefined} unsaved={unsaved} {...bar}>
       <NavAction label={primary} icon="plus" onPress={() => (canCreate ? create() : open('space'))} />
       <NavSection>
         <NavItem label={t('nav.overview')} icon="board" to="/" active={at === 'overview'} />

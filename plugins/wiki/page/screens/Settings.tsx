@@ -2,7 +2,6 @@ import { AppHeader, Avatar, Button, Form, IconButton, List, ListItem, Row, Secti
 import { PeoplePicker } from '../dialogs/PeoplePicker.tsx'
 import { put } from '../generated.ts'
 import { useAct, type Act } from '../shared/act.ts'
-import { AskList } from '../shared/AskList.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
@@ -79,11 +78,8 @@ function Templates({ space, templates, act }: { space: Space; templates: Templat
   const remove = (row: TemplateRow) => void act.run('delete', path(row)).then(() => setDoomed(null))
   return (
     <Section title={t('settings.templates')} hint={t('settings.templates.hint')} actions={[{ id: 'new', label: t('template.new') }]} onAction={() => void visit('get', `/spaces/${space.key}/template`)}>
-      <AskList
-        empty={t('settings.templates.empty')}
-        at={doomed?.id ?? null}
-        question={doomed ? <Confirm question={fill(t('settings.templates.sure'), { title: doomed.title })} action={t('settings.templates.delete')} busy={act.busy} onConfirm={() => remove(doomed)} onCancel={() => setDoomed(null)} /> : null}
-        rows={templates.map((row) => (
+      <List empty={t('settings.templates.empty')}>
+        {templates.map((row) => (
           <ListItem
             key={row.id}
             title={row.title}
@@ -105,9 +101,10 @@ function Templates({ space, templates, act }: { space: Space; templates: Templat
               else if (action === 'edit') void visit('get', `${path(row)}/edit`)
               else setDoomed(row)
             }}
+            below={doomed?.id === row.id ? <Confirm question={fill(t('settings.templates.sure'), { title: doomed.title })} action={t('settings.templates.delete')} busy={act.busy} onConfirm={() => remove(doomed)} onCancel={() => setDoomed(null)} /> : undefined}
           />
         ))}
-      />
+      </List>
     </Section>
   )
 }

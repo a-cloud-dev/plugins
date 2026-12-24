@@ -139,9 +139,9 @@ function Editor({ data, text, act, onAgain }: { data: EditData; text: Writing; a
     if (entry === 'save') void text.save()
   }
   return (
-    <Frame title={fill(t('edit.heading'), { title: text.title || t('untitled') })} frame={frame} at="page" act={act} typed={{ id, title: text.title }} readable>
-      <Path frame={frame} />
+    <Frame title={fill(t('edit.heading'), { title: text.title || t('untitled') })} frame={frame} at="page" act={act} typed={{ id, title: text.title }} titled unsaved={text.status === 'failed' || undefined} readable>
       <AppHeader title={text.title || t('untitled')}>
+        <Path frame={frame} />
         <Spacer />
         <Saving text={text} />
         <IconButton icon="close" label={t('close')} onPress={() => void close()} />
@@ -161,7 +161,8 @@ function Editor({ data, text, act, onAgain }: { data: EditData; text: Writing; a
         below={frame.space?.home === id ? null : <StatusLine status={status} onChange={() => setAsking('status')} />}
         page={id}
         space={frame.space?.id}
-        room={text.open ? room : null}
+        room={room}
+        editor={text.editor}
         locked={text.locked}
         fills={data.blocks}
         offers={data.offers}

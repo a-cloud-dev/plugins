@@ -1,4 +1,4 @@
-import type { Doc } from '@a-cloud/ui'
+import type { Doc, EditorHandle } from '@a-cloud/ui'
 import type { Status as Saved } from './draft.ts'
 import type { Fill, FrameData, Offer, Person, Picture, Status } from './types.ts'
 
@@ -24,7 +24,7 @@ export type Writing = {
   status: Saved
   reason: string
   savedAt: string | null
-  open: boolean
+  editor: EditorHandle | undefined
   locked: boolean
   conflict: boolean
   newer: boolean
