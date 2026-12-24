@@ -56,7 +56,7 @@ export function NewMeeting({ act, drawn, onClose }: { act: Act; drawn?: Drawn; o
   return (
     <Dialog title={t('meeting.new')} description={t('meeting.about')} open onClose={onClose}>
       <Form label={t('meeting.new')} error={problem === '' ? undefined : problem} onSubmit={() => void plan()}>
-        <TextField label={t('meeting.title')} placeholder={t('meeting.example')} value={title} onChange={setTitle} maxLength={120} autoFocus required />
+        <TextField label={t('meeting.title')} placeholder={t('meeting.example')} value={title} onChange={setTitle} maxLength={120} required />
         <PeoplePicker label={t('meeting.people')} chosen={people} onChange={setPeople} act={act} />
         <Row gap={2} wrap>
           <DateField label={t('remind.day')} value={start.day} min={dayKey(Date.now())} onChange={(day) => setStart({ day, time: start.time })} />

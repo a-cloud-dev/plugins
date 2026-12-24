@@ -24,7 +24,7 @@ export function NewChannel({ teams, team, act, onClose }: { teams: TeamLine[]; t
   return (
     <Dialog title={t('channel.new')} description={t('channel.about')} open onClose={onClose}>
       <Form label={t('channel.new')} onSubmit={() => void create()}>
-        <TextField label={t('channel.name')} placeholder={t('channel.example')} value={name} onChange={setName} error={problem === '' ? undefined : problem} maxLength={80} autoFocus required />
+        <TextField label={t('channel.name')} placeholder={t('channel.example')} value={name} onChange={setName} error={problem === '' ? undefined : problem} maxLength={80} required />
         <TextField label={t('channel.topic')} value={topic} onChange={setTopic} maxLength={250} />
         {teams.length > 0 ? <Select label={t('channel.team')} value={within} options={[{ value: '', label: t('channel.noTeam') }, ...teams.map((one) => ({ value: String(one.id), label: one.name }))]} onChange={setWithin} /> : null}
         <Checkbox label={t(within === '' ? 'channel.listed' : 'channel.forTeam')} checked={listed} onChange={setListed} />

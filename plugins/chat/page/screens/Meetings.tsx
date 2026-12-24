@@ -23,7 +23,7 @@ function Joining({ act, onClose }: { act: Act; onClose: () => void }) {
   return (
     <Dialog title={t('meeting.join')} description={t('meeting.joinAbout')} open onClose={onClose}>
       <Form label={t('meeting.join')} onSubmit={() => void join()}>
-        <TextField label={t('meeting.code')} value={typed} onChange={setTyped} error={problem === '' ? undefined : problem} autoFocus required />
+        <TextField label={t('meeting.code')} value={typed} onChange={setTyped} error={problem === '' ? undefined : problem} required />
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cancel')}</Button>
           <Button type="submit" variant="filled" disabled={codeOf(typed) === ''}>{t('call.join')}</Button>

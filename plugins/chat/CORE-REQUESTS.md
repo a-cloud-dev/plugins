@@ -28,6 +28,12 @@ It took over our three fields well. Two things are missing:
 - What was typed stays after an entry was chosen with Enter: "cle", Cleo's chat opens, the field still says "cle", and the next search begins with "cletours". `value` cannot empty it, for it was empty all the time. **Interface:** choosing an entry of `commands` empties what was typed.
 - A page cannot lead into the field. "Search in this chat" (Ctrl F, as in the original) opens our search with the filter set, and the person has to press the field. **Interface:** a flag in `search`, or an effect, that puts the cursor there.
 
+## 27. The title of a page cannot scroll away
+
+The rule of 2026-12-24, 09:00 wants the title as the heading of the content, without a line and never stuck below the bar. `AppHeader` is `sticky` with a line, and a page without it gets the same head from `Page`, above the part that scrolls. So it stands on our pages Later, Channels, People, Team and Call. Mail has found the same.
+
+Wished: `Page` draws its title and the buttons beside it in the part that scrolls, without a line. We leave our `AppHeader` until then. The calendar is different: its head holds the steps from week to week and the views, which must stay in reach, so it waits for the actions in the one bar.
+
 ## 6. Rooms in the search of the cloud
 
 `mod+K` belongs to the cloud, also while a surface has the focus. In a chat people expect it to jump to a conversation. Entries of `acloud::search` hang on grants of the plugin; copying the members of rooms into grants would show rooms to people who were removed elsewhere, so this was not done. The plugin uses `Ctrl/⌘ J` in a room and `K` elsewhere.

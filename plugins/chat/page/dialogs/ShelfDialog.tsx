@@ -17,7 +17,7 @@ export function NewShelf({ act, onClose }: { act: Act; onClose: () => void }) {
   return (
     <Dialog title={t('shelf.new')} description={t('shelf.about')} open onClose={onClose}>
       <Form label={t('shelf.new')} onSubmit={() => void create()}>
-        <TextField label={t('shelf.name')} value={name} onChange={setName} error={problem === '' ? undefined : problem} maxLength={60} autoFocus required />
+        <TextField label={t('shelf.name')} value={name} onChange={setName} error={problem === '' ? undefined : problem} maxLength={60} required />
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cancel')}</Button>
           <Button type="submit" variant="filled" disabled={name.trim() === ''}>{t('create')}</Button>

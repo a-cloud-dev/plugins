@@ -22,7 +22,7 @@ export function NewTeam({ act, onClose }: { act: Act; onClose: () => void }) {
   return (
     <Dialog title={t('team.new')} description={t('teams.about')} open onClose={onClose}>
       <Form label={t('team.new')} onSubmit={() => void create()}>
-        <TextField label={t('team.name')} placeholder={t('team.example')} value={name} onChange={setName} error={problem === '' ? undefined : problem} maxLength={60} autoFocus required />
+        <TextField label={t('team.name')} placeholder={t('team.example')} value={name} onChange={setName} error={problem === '' ? undefined : problem} maxLength={60} required />
         <TextField label={t('team.words')} value={about} onChange={setAbout} maxLength={250} />
         <PeoplePicker label={t('channel.people')} chosen={people} onChange={setPeople} act={act} />
         <Row align="end" gap={2}>

@@ -236,7 +236,7 @@ pub fn read_up_to(caller: &Caller, marks: Vec<Mark>) -> Result<()> {
     chat::mark_read(&marks)?;
     acloud::db::statement(
         r#"UPDATE "placement" SET "unread_from" = NULL WHERE "person" = $1 AND "unread_from" IS NOT NULL
-            AND "room" IN (SELECT value FROM jsonb_array_elements_text($2::jsonb))"#,
+            AND "room" = ANY(ARRAY(SELECT jsonb_array_elements_text($2::jsonb)))"#,
     )
     .bind(caller.id.clone())
     .bind(Json(rooms))

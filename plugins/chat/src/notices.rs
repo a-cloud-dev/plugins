@@ -142,7 +142,7 @@ pub fn lines(caller: &Caller, rooms: &[RoomLine]) -> Result<Vec<NoticeLine>> {
 pub fn seen_in(me: &str, rooms: &[String]) -> Result<()> {
     acloud::db::statement(
         r#"UPDATE "notice" SET "seen" = true WHERE "person" = $1 AND NOT "seen"
-            AND "room" IN (SELECT value FROM jsonb_array_elements_text($2::jsonb))"#,
+            AND "room" = ANY(ARRAY(SELECT jsonb_array_elements_text($2::jsonb)))"#,
     )
     .bind(me.to_owned())
     .bind(Json(rooms.to_vec()))

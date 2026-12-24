@@ -20,7 +20,7 @@ function NewReminder({ act, onClose }: { act: Act; onClose: () => void }) {
   return (
     <Dialog title={t('remind.new')} open onClose={onClose}>
       <Form label={t('remind.new')} onSubmit={() => setTiming(true)}>
-        <TextField label={t('remind.about')} value={text} onChange={setText} maxLength={200} autoFocus required />
+        <TextField label={t('remind.about')} value={text} onChange={setText} maxLength={200} required />
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cancel')}</Button>
           <Button type="submit" variant="filled" disabled={text.trim() === ''}>{t('remind.when')}</Button>

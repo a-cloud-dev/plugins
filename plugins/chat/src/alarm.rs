@@ -124,7 +124,7 @@ pub fn forget(event: &str) -> Result<()> {
 pub fn heard(person: &str, rooms: &[String]) -> Result<()> {
     acloud::db::statement(
         r#"DELETE FROM "unheard" WHERE "person" = $1
-            AND "room" IN (SELECT value FROM jsonb_array_elements_text($2::jsonb))"#,
+            AND "room" = ANY(ARRAY(SELECT jsonb_array_elements_text($2::jsonb)))"#,
     )
     .bind(person.to_owned())
     .bind(Json(rooms.to_vec()))

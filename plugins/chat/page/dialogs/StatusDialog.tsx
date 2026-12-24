@@ -43,7 +43,7 @@ export function StatusDialog({ status, act, onClose }: { status: Status; act: Ac
     <Dialog title={t('status.set')} open onClose={onClose}>
       <Form label={t('status.set')} onSubmit={() => void save(words)}>
         <Select label={t('presence.title')} value={presence} options={PRESENCES.map((value) => ({ value, label: t(`presence.${value}`), signal: SIGNAL_OF[value] }))} onChange={(value) => { setPresence(value); void act.ask(post('/presence'), { presence: value }) }} />
-        <TextField label={t('status.words')} placeholder={t('status.example')} value={words} onChange={setWords} maxLength={100} autoFocus />
+        <TextField label={t('status.words')} placeholder={t('status.example')} value={words} onChange={setWords} maxLength={100} />
         <Row gap={1} wrap>
           {PRESETS.map((preset) => {
             const text = `${preset.emoji} ${t(`status.preset.${preset.id}`)}`

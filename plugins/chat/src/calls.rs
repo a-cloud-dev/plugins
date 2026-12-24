@@ -309,7 +309,7 @@ pub fn busy(people: &[String]) -> Result<HashSet<String>> {
     let found: Vec<(String,)> = acloud::db::statement(
         r#"SELECT DISTINCT s."person" FROM "seat" s JOIN "call" c ON c."id" = s."call"
             WHERE s."here" AND s."touched_at" > $2 AND c."ended_at" IS NULL
-            AND s."person" IN (SELECT value FROM jsonb_array_elements_text($1::jsonb))"#,
+            AND s."person" = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)))"#,
     )
     .bind(Json(people.to_vec()))
     .bind(ago(SILENT))
