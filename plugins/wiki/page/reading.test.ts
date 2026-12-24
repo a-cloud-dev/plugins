@@ -18,7 +18,7 @@ test('a block shows what the server gave, one still loading its name, and the ot
   const all = blocksOf(t, ['include:4', 'label:crane'], [fill], [{ key: 'label:crane', name: 'crane' }, { key: 'label:pier', name: 'pier' }])
   expect(all[0]).toMatchObject({ title: 'Tides', links: [{ title: 'Tides', to: '/pages/4' }] })
   expect(all[1]).toEqual({ key: 'label:crane', label: 'block.label: crane', offered: false })
-  expect(all.filter((one) => one.offered !== false).map((one) => one.key)).toEqual(['include:4', 'children', 'tasks', 'late', 'mine', 'recent', 'posts', 'label:pier'])
+  expect(all.filter((one) => one.offered !== false).map((one) => one.key)).toEqual(['include:4', 'children', 'tasks', 'late', 'below', 'mine', 'recent', 'posts', 'label:pier'])
   expect(blocksOf(t, [], [{ ...fill, is_there: false }])[0]).toMatchObject({ label: 'block.gone', offered: false })
 })
 
@@ -40,6 +40,7 @@ test('a label is read from the key of its block', () => {
   expect(labelIn('label:crane')).toBe('crane')
   expect(labelIn('label:k:fc:che:20:oben')).toBe('küche oben')
   expect(labelIn('label:a:zz:b')).toBe('ab')
+  expect(labelIn('todo:k:fc:che')).toBe('küche')
   expect(labelIn('children')).toBe('')
   const [shown] = blocksOf(t, ['label:pier'], [])
   expect(shown?.label).toBe('block.label: pier')

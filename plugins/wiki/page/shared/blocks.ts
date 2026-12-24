@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, useT, type Doc } from '@a-cloud/ui'
 import { useAsk } from './act.ts'
 import type { Fill, Offer } from './types.ts'
 
-const FIXED = ['children', 'tasks', 'late', 'mine', 'recent', 'posts']
+const FIXED = ['children', 'tasks', 'late', 'below', 'mine', 'recent', 'posts']
+const NAMED = ['label', 'include', 'todo']
 const MOST = 50
 
 export type Block = { key: string; label: string; title?: string; links?: { title: string; to: string; note?: string }[]; doc?: Doc; empty?: string; offered?: boolean }
@@ -21,15 +22,15 @@ const signOf = (hex: string): string => {
 }
 
 export function labelIn(key: string): string {
-  if (!key.startsWith('label:')) return ''
-  const parts = key.slice('label:'.length).split(':')
+  const [kind = '', ...parts] = key.split(':')
+  if (kind !== 'label' && kind !== 'todo') return ''
   return parts.map((part, at) => (at % 2 === 0 ? part : signOf(part))).join('')
 }
 
 function labelOf(t: Words, key: string, name: string): string {
   const [kind = ''] = key.split(':')
   if (FIXED.includes(key)) return t(`block.${key}`)
-  if (kind === 'label' || kind === 'include') return (name === '' ? t(`block.${kind}`) : `${t(`block.${kind}`)}: ${name}`).slice(0, 200)
+  if (NAMED.includes(kind)) return (name === '' ? t(`block.${kind}`) : `${t(`block.${kind}`)}: ${name}`).slice(0, 200)
   return key
 }
 

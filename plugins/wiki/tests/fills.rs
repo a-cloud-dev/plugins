@@ -219,3 +219,44 @@ fn a_page_shows_the_latest_posts_and_the_tasks_that_are_late() {
     let ben = wiki.ben().props(&format!("/pages/{hub}"));
     assert_eq!(links(block(&ben, "posts")), ["Gate news"]);
 }
+
+#[test]
+fn tasks_are_gathered_from_the_pages_below_and_from_those_with_a_label() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "view"}));
+    let hub = wiki.page(space, None, "Meetings", "start");
+    let year = wiki.page(space, Some(hub), "2026", "x");
+    let deep = wiki.page(space, Some(year), "June", "x");
+    let closed = wiki.page(space, Some(year), "Wages", "x");
+    let beside = wiki.page(space, None, "Beside", "x");
+    let tasks = [(deep, "paint "), (closed, "raise "), (beside, "sweep ")];
+    for (page, words) in tasks {
+        wiki.publish(page, "Notes", todo(words));
+    }
+    for page in [beside, closed] {
+        let labels = json!({"labels": ["küche"]});
+        wiki.put(&format!("/pages/{page}/labels"), labels);
+    }
+    let only = json!({"view": [{"kind": "user", "id": "1"}], "edit": []});
+    wiki.put(&format!("/pages/{closed}/restrictions"), only);
+    let named = "todo:k:fc:che";
+    wiki.publish(hub, "Meetings", with(&["below", named]));
+    let ada = wiki.props(&format!("/pages/{hub}"));
+    let mut found = links(block(&ada, "below"));
+    found.sort_unstable();
+    assert_eq!(found, ["paint", "raise"]);
+    assert_eq!(block(&ada, named)["name"], "küche");
+    let offers = wiki.props(&format!("/pages/{hub}/edit"))["offers"].clone();
+    let offered = json!({"key": named, "name": "küche"});
+    assert!(offers.as_array().unwrap().contains(&offered));
+    let ben = wiki.ben().props(&format!("/pages/{hub}"));
+    assert_eq!(links(block(&ben, "below")), ["paint"]);
+    assert_eq!(links(block(&ben, named)), ["sweep"]);
+    let home = wiki.ada().data("/find/pages?q=Home")[0]["id"].clone();
+    let input = json!({"title": "Home", "doc": with(&["below"]), "expected": 1});
+    wiki.post(&format!("/pages/{home}/publish"), input);
+    let shown = wiki.ben().props(&format!("/pages/{home}"));
+    let mut whole = links(block(&shown, "below"));
+    whole.sort_unstable();
+    assert_eq!(whole, ["paint", "sweep"]);
+}

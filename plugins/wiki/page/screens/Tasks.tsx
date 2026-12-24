@@ -6,7 +6,7 @@ import { Frame } from '../shared/Frame.tsx'
 import { TaskItem } from '../shared/TaskItem.tsx'
 import type { FrameData, Person, TaskRow } from '../shared/types.ts'
 
-type Filter = { who: string; space: string; done: string; label: string; author: string; due: string; day: string; most: string }
+type Filter = { who: string; space: string; done: string; label: string; author: string; due: string; day: string; most: string; below: string }
 
 const DUE = ['late', 'today', 'week', 'none']
 export type TasksData = { frame: FrameData; filter: Filter; tasks: TaskRow[]; more: boolean; people: Person[]; authors: Person[]; labels: string[] }

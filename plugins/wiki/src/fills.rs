@@ -23,6 +23,7 @@ const MOST_RECENT: i64 = 10;
 const MOST_BYTES: usize = 150 * 1024;
 const MOST_OFFERED: usize = 10;
 const MOST_PAGES: usize = 20;
+const MOST_TODOS: usize = 5;
 
 #[data]
 pub struct FillLink {
@@ -57,8 +58,8 @@ struct Filler<'a> {
     room: usize,
 }
 
-pub fn label_key(label: &str) -> String {
-    let mut key = "label:".to_owned();
+pub fn label_key(kind: &str, label: &str) -> String {
+    let mut key = format!("{kind}:");
     for c in label.chars() {
         if c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-') {
             key.push(c);
@@ -128,21 +129,43 @@ impl Filler<'_> {
         Ok(fill)
     }
 
-    fn tasks(&self, key: &str, who: &str, due: &str) -> Result<Fill> {
-        let space = Space::get(self.page.space)?.key;
-        let filter = TaskFilter {
-            who: who.to_owned(),
-            space: if who.is_empty() { String::new() } else { space },
+    fn everybody(&self, due: &str) -> Result<TaskFilter> {
+        Ok(TaskFilter {
+            who: "all".to_owned(),
+            space: Space::get(self.page.space)?.key,
             due: due.to_owned(),
             day: Timestamp::now().to_string().chars().take(10).collect(),
             ..TaskFilter::default()
+        })
+    }
+
+    fn below(&self, key: &str) -> Result<Fill> {
+        let is_home = Space::get(self.page.space)?.home_page == Some(self.page.id.get());
+        let below = if is_home {
+            String::new()
+        } else {
+            self.page.id.to_string()
         };
-        let mut fill = Fill::of(key, "");
-        let found = tasks::list(self.access, &filter, MOST_LINKS)?;
+        let all = self.everybody("")?;
+        self.tasks(key, "", &TaskFilter { below, ..all })
+    }
+
+    fn todo(&self, key: &str, label: String) -> Result<Fill> {
+        let all = self.everybody("")?;
+        let name = label.clone();
+        self.tasks(key, &name, &TaskFilter { label, ..all })
+    }
+
+    fn tasks(&self, key: &str, name: &str, filter: &TaskFilter) -> Result<Fill> {
+        let mut fill = Fill::of(key, name);
+        let found = tasks::list(self.access, filter, MOST_LINKS)?;
         fill.links = found
             .into_iter()
             .map(|task| {
-                let person = task.person.filter(|_| !who.is_empty()).map(|one| one.name);
+                let person = task
+                    .person
+                    .filter(|_| !filter.who.is_empty())
+                    .map(|one| one.name);
                 let notes = [Some(task.title), person, task.due];
                 let notes: Vec<String> = notes.into_iter().flatten().collect();
                 FillLink {
@@ -234,10 +257,12 @@ impl Filler<'_> {
         let (kind, rest) = key.split_once(':').unwrap_or((key, ""));
         let fill = match (kind, rest) {
             ("children", "") => self.children(key)?,
-            ("tasks", "") => self.tasks(key, "all", "")?,
-            ("late", "") => self.tasks(key, "all", "late")?,
+            ("tasks", "") => self.tasks(key, "", &self.everybody("")?)?,
+            ("late", "") => self.tasks(key, "", &self.everybody("late")?)?,
+            ("below", "") => self.below(key)?,
+            ("todo", rest) if !rest.is_empty() => self.todo(key, label_of(rest))?,
             ("posts", "") => self.posts(key)?,
-            ("mine", "") => self.tasks(key, "", "")?,
+            ("mine", "") => self.tasks(key, "", &TaskFilter::default())?,
             ("recent", "") => self.recent(key)?,
             ("label", rest) if !rest.is_empty() => self.labelled(key, label_of(rest))?,
             ("include", id) => match id.parse::<i64>() {
@@ -283,11 +308,16 @@ pub fn asked(access: &Access, page: Id, keys: &str) -> Result<Vec<Fill>> {
 
 pub fn offers(access: &Access, page: &WikiPage) -> Result<Vec<Offer>> {
     let labels = social::known_labels(access, Some(page.space))?;
-    let labels = labels.into_iter().map(|label| Offer {
-        key: label_key(&label),
-        name: label,
-    });
-    let labels = labels.filter(|one| blocks::is_key(&one.key));
+    let offered = |kind: &str, most: usize| -> Vec<Offer> {
+        let all = labels.iter().map(|label| Offer {
+            key: label_key(kind, label),
+            name: label.clone(),
+        });
+        let all = all.filter(|one| blocks::is_key(&one.key));
+        all.take(most).collect()
+    };
+    let lists = offered("label", MOST_OFFERED).into_iter();
+    let todos = offered("todo", MOST_TODOS);
     let visited = home::visited(access, MOST_OFFERED as i64)?;
     let changed = home::changed(access, page.space, page.id, MOST_PAGES as i64)?;
     let mut seen = BTreeSet::from([page.id]);
@@ -297,7 +327,7 @@ pub fn offers(access: &Access, page: &WikiPage) -> Result<Vec<Offer>> {
         name: one.title,
     });
     let pages = pages.take(MOST_PAGES);
-    Ok(labels.take(MOST_OFFERED).chain(pages).collect())
+    Ok(lists.chain(pages).chain(todos).collect())
 }
 
 #[cfg(test)]
@@ -307,7 +337,7 @@ mod tests {
     #[test]
     fn a_label_keeps_its_signs_in_a_key() {
         for label in ["crane", "küche oben", "ünü", "a:b"] {
-            let key = label_key(label);
+            let key = label_key("label", label);
             let rest = key.strip_prefix("label:").unwrap_or_default();
             assert_eq!(label_of(rest), label);
             assert!(

@@ -15,6 +15,17 @@ pub fn words(key: &str, german: bool) -> String {
         "tasks" => pick(german, "Offene Aufgaben", "Open tasks").to_owned(),
         "mine" => pick(german, "Meine offenen Aufgaben", "My open tasks").to_owned(),
         "late" => pick(german, "Überfällige Aufgaben", "Overdue tasks").to_owned(),
+        "below" => pick(
+            german,
+            "Offene Aufgaben auf den Seiten darunter",
+            "Open tasks on the pages below",
+        )
+        .to_owned(),
+        "todo" => format!(
+            "{}: #{}",
+            pick(german, "Offene Aufgaben", "Open tasks"),
+            label_of(rest)
+        ),
         "posts" => pick(german, "Neues im Blog", "Latest blog posts").to_owned(),
         "recent" => pick(german, "Zuletzt geändert", "Recently changed").to_owned(),
         "label" => format!("#{}", label_of(rest)),

@@ -43,6 +43,8 @@ pub struct TaskFilter {
     pub day: String,
     #[serde(default)]
     pub most: String,
+    #[serde(default)]
+    pub below: String,
 }
 
 #[data]
@@ -183,8 +185,11 @@ pub fn list(access: &Access, filter: &TaskFilter, limit: i64) -> Result<Vec<Task
     };
     let (from, before) = filter.days();
     let rows: Vec<Row> = access
-        .ask(crate::visible!(
-            "SELECT k.id, p.id, p.title, s.name, s.id, p.published, k.item, k.text, k.person, k.due, k.is_done,
+        .ask(crate::visible_with!(
+            "below AS (
+                SELECT id FROM wiki_page WHERE parent = $14
+                UNION ALL SELECT p.id FROM wiki_page p JOIN below ON p.parent = below.id)
+             SELECT k.id, p.id, p.title, s.name, s.id, p.published, k.item, k.text, k.person, k.due, k.is_done,
                     p.owner = $1 OR p.space IN (SELECT id FROM my_admin) OR NOT EXISTS (
                         SELECT 1 FROM guard g WHERE g.page = p.id AND g.kind = 'edit' AND g.restriction NOT IN (SELECT id FROM my_key))
              FROM task k JOIN wiki_page p ON p.id = k.page JOIN space s ON s.id = p.space
@@ -192,6 +197,7 @@ pub fn list(access: &Access, filter: &TaskFilter, limit: i64) -> Result<Vec<Task
                AND ($9 = '' OR p.owner = $9) AND ($10::text IS NULL OR k.due >= $10) AND ($11::text IS NULL OR k.due < $11)
                AND (NOT $12 OR k.due IS NULL)
                AND ($13 = '' OR EXISTS (SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = $13))
+               AND ($14::bigint IS NULL OR p.id IN (SELECT id FROM below))
                AND p.published IS NOT NULL AND p.state = 'current' AND s.archived_at IS NULL AND ",
             crate::may_see!(),
             " ORDER BY k.due NULLS LAST, p.edited_at DESC, p.id, k.item LIMIT $8"
@@ -205,6 +211,7 @@ pub fn list(access: &Access, filter: &TaskFilter, limit: i64) -> Result<Vec<Task
         .bind(before)
         .bind(filter.due == "none")
         .bind(filter.label.clone())
+        .bind(filter.below.parse::<i64>().ok())
         .rows()?;
     let names = Names::of(rows.iter().filter_map(|row| row.8.as_ref()))?;
     let shown = rows.into_iter().map(|row| TaskRow {
