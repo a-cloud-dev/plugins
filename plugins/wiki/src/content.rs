@@ -13,7 +13,7 @@ use crate::language::refuse;
 use crate::pages::{blank_if_missing, clean_title};
 use crate::tables::WikiPage;
 use crate::versions::Authors;
-use crate::{attachments, document, notify, removal, rooms, together, versions};
+use crate::{attachments, document, notify, removal, rooms, titles, together, versions};
 
 #[data]
 pub struct DraftView {
@@ -40,7 +40,8 @@ pub fn published_doc(page: &WikiPage) -> Result<Option<Value>> {
 
 pub fn shown_doc(access: &Access, page: &WikiPage) -> Result<Value> {
     if page.published.is_some() {
-        return Ok(renewed(blank_if_missing(published_doc(page)?)));
+        let doc = renewed(blank_if_missing(published_doc(page)?));
+        return titles::current(access, page.id, doc);
     }
     let draft = drafts::own(page.id, access.me())?;
     Ok(renewed(blank_if_missing(draft.map(|draft| draft.doc.0))))

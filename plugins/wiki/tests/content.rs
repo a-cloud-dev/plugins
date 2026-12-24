@@ -344,3 +344,30 @@ fn a_cover_is_uploaded_moved_and_copied_by_those_who_may_edit() {
     let shown = wiki.props(&format!("/pages/{page}"));
     assert_eq!(shown["page"]["cover_at"], Value::Null);
 }
+
+#[test]
+fn a_link_shows_the_new_title_of_its_page_to_those_who_may_see_it() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "view"}));
+    let berth = wiki.page(space, None, "Berth plan", "x");
+    let link = |words: &str| {
+        json!({"type": "text", "text": words, "marks": [
+            {"type": "link", "attrs": {"href": format!("/apps/wiki/pages/{berth}")}}
+        ]})
+    };
+    let body = |first: &str| {
+        json!({"type": "doc", "content": [
+            {"type": "paragraph", "content": [link(first), link("our plan")]}
+        ]})
+    };
+    let hub = wiki.page(space, None, "Hub", "x");
+    wiki.publish(hub, "Hub", body("Berth plan"));
+    wiki.publish(berth, "Mooring plan", text("x"));
+    let path = format!("/pages/{hub}");
+    assert_eq!(wiki.ben().props(&path)["doc"], body("Mooring plan"));
+    let closed = json!({"view": [{"kind": "user", "id": "1"}], "edit": []});
+    wiki.ada()
+        .put(&format!("/pages/{berth}/restrictions"), closed);
+    assert_eq!(wiki.props(&path)["doc"], body("Mooring plan"));
+    assert_eq!(wiki.ben().props(&path)["doc"], body("Berth plan"));
+}

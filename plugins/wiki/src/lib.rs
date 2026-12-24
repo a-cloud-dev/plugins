@@ -66,6 +66,7 @@ pub mod tables;
 mod tasks;
 mod templates;
 mod ticks;
+mod titles;
 mod together;
 mod transfer;
 mod tree;
