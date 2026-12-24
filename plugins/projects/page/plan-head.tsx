@@ -6,7 +6,7 @@ import { useText } from './model.ts'
 import { ShareWith } from './share-with.tsx'
 import type { ProjectView, SavedPlan } from './types.ts'
 
-const TABS = { timeline: '/plan', releases: '/plan/releases', calendar: '/plan/calendar', program: '/plan/program', teams: '/plan/teams' } as const
+const TABS = { summary: '/plan/summary', timeline: '/plan', releases: '/plan/releases', calendar: '/plan/calendar', program: '/plan/program', teams: '/plan/teams' } as const
 
 export type PlanTab = keyof typeof TABS
 
@@ -45,7 +45,7 @@ export function PlanHead({ active, asked, plans, projects, all }: HeadProps) {
   return (
     <Stack gap={2}>
       <Row gap={2} wrap>
-        <Tabs label={t('prj.nav.plan')} active={active} onChange={(id) => void visit('get', planAddress(id as PlanTab, asked))} items={[{ id: 'timeline', label: t('prj.tab.roadmap') }, { id: 'releases', label: t('prj.tab.releases') }, { id: 'calendar', label: t('prj.tab.calendar') }, { id: 'program', label: t('prj.program.title') }, { id: 'teams', label: t('prj.team.title') }]} />
+        <Tabs label={t('prj.nav.plan')} active={active} onChange={(id) => void visit('get', planAddress(id as PlanTab, asked))} items={[{ id: 'summary', label: t('prj.tab.summary') }, { id: 'timeline', label: t('prj.tab.roadmap') }, { id: 'releases', label: t('prj.tab.releases') }, { id: 'calendar', label: t('prj.tab.calendar') }, { id: 'program', label: t('prj.program.title') }, { id: 'teams', label: t('prj.team.title') }]} />
         <Spacer />
         {plans.length === 0 ? null : <Select compact label={t('prj.nav.plan')} value={saved === undefined ? '' : asked} options={[{ value: '', label: t('prj.saved.free') }, ...plans.map((plan) => ({ value: String(plan.id), label: labelOf(plan) }))]} onChange={show} />}
         {items.length === 0 ? null : <Menu label={t('prj.saved.menu')} icon="more" items={items} onChoose={choose} />}

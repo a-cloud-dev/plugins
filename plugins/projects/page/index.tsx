@@ -1,6 +1,7 @@
 import { definePlugin } from '@a-cloud/ui'
 import { PlanCalendar } from './plan-calendar.tsx'
 import { PlanProgram } from './plan-program.tsx'
+import { PlanSummary } from './plan-summary.tsx'
 import { PlanReleases } from './plan-releases.tsx'
 import { PlanTeams } from './plan-teams.tsx'
 import { Plans } from './plan.tsx'
@@ -27,6 +28,6 @@ import { YourWork } from './work.tsx'
 import { de, en } from './messages/index.ts'
 
 definePlugin({
-  views: { Dashboard, Directory, FillForm, Goals, IssueGone, PlanCalendar, PlanProgram, PlanReleases, PlanTeams, Plans, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectCalendar, ProjectIssue, ProjectIssues, ProjectRelease, ProjectReleases, ProjectReports, ProjectRoadmap, ProjectSettings, ProjectSummary, Search, Timesheet, YourWork },
+  views: { Dashboard, Directory, FillForm, Goals, IssueGone, PlanCalendar, PlanProgram, PlanReleases, PlanSummary, PlanTeams, Plans, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectCalendar, ProjectIssue, ProjectIssues, ProjectRelease, ProjectReleases, ProjectReports, ProjectRoadmap, ProjectSettings, ProjectSummary, Search, Timesheet, YourWork },
   messages: { en, de },
 })

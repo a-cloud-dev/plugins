@@ -8,6 +8,7 @@ use crate::planning::program::{self, Program};
 use crate::planning::releases::{self, ReleaseView};
 use crate::planning::saved::{self, PlanInput, SavedPlanView};
 use crate::planning::scenarios::ScenarioInput;
+use crate::planning::standing::{self, Standing};
 use crate::project::config::{self, Looks};
 
 #[acloud::view]
@@ -25,6 +26,16 @@ pub struct PlanReleases {
     pub projects: Vec<i64>,
     pub asked: String,
     pub plans: Vec<SavedPlanView>,
+    pub releases: Vec<ReleaseView>,
+}
+
+#[acloud::view]
+pub struct PlanSummary {
+    pub frame: Frame,
+    pub projects: Vec<i64>,
+    pub asked: String,
+    pub plans: Vec<SavedPlanView>,
+    pub standing: Standing,
     pub releases: Vec<ReleaseView>,
 }
 
@@ -121,6 +132,22 @@ fn show_releases(query: &PlanOpen) -> Result<Answer> {
     Ok(followed(screen, &watched))
 }
 
+fn show_summary(query: &PlanOpen) -> Result<Answer> {
+    let projects = plan::chosen(query.asked())?;
+    let watched = projects.clone();
+    let mut releases = releases::list(&projects)?;
+    releases.retain(|release| !release.released && !release.archived);
+    let screen = show(&PlanSummary {
+        frame: frame()?,
+        standing: standing::of(&projects)?,
+        releases,
+        asked: query.asked().to_owned(),
+        plans: saved::list()?,
+        projects,
+    })?;
+    Ok(followed(screen, &watched))
+}
+
 fn show_calendar(query: &PlanOpen) -> Result<Answer> {
     let projects = plan::chosen(query.asked())?;
     let watched = projects.clone();
@@ -173,6 +200,11 @@ pub mod pages {
     #[get("/plan/releases")]
     fn show_plan_releases(query: Query<PlanOpen>) -> Result<Answer> {
         once::during(|| super::show_releases(&query))
+    }
+
+    #[get("/plan/summary")]
+    fn show_plan_summary(query: Query<PlanOpen>) -> Result<Answer> {
+        once::during(|| super::show_summary(&query))
     }
 
     #[get("/plan/calendar")]

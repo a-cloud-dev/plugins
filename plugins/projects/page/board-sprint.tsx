@@ -5,7 +5,7 @@ import type { Config, IssueRow, ProjectView, Sprint } from './types.ts'
 
 export const mayComplete = (project: ProjectView): boolean => may(project, 'sprints') && !project.archived
 
-export function daysLeft(sprint: Sprint, t: ReturnType<typeof useText>): string {
+export function daysLeft(sprint: Pick<Sprint, 'endsAt'>, t: ReturnType<typeof useText>): string {
   if (sprint.endsAt === null) return ''
   const days = Math.ceil((sprint.endsAt - Date.now() / 1000) / DAY_SECONDS)
   return t(days < 0 ? 'prj.sprint.over' : days === 1 ? 'prj.sprint.left.one' : 'prj.sprint.left.other', { n: Math.abs(days) })

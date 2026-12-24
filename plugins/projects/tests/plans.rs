@@ -220,3 +220,54 @@ fn a_plan_knows_the_pace_of_its_projects_and_what_is_in_progress() {
         (&json!(6.0), &json!(false))
     );
 }
+
+fn standing(w: &mut World) -> Value {
+    let answer = w
+        .app
+        .visit(Method::Get, "/plan/summary?projects=WEB,OPS", &json!({}));
+    let Answer::Page(screen) = answer else {
+        panic!("{answer:?}");
+    };
+    assert_eq!(screen.name, "PlanSummary");
+    acloud::serde_json::from_str(&screen.props).unwrap()
+}
+
+#[test]
+fn a_plan_tells_how_its_projects_stand() {
+    let mut w = World::new();
+    let web = w.project("WEB");
+    w.project("OPS");
+    let rope = w.issue("WEB", "Rope");
+    let late = w.issue("WEB", "Late");
+    let quay = w.issue("OPS", "Quay");
+    for change in [json!({"dueDate": "2020-01-02"}), json!({"flagged": true})] {
+        let answer = w.app.patch(&format!("/issue/{late}"), &change);
+        w.ok(answer);
+    }
+    let sprint = w.send("/WEB/sprints", json!({}))["id"].clone();
+    for id in [rope, late] {
+        w.send(&format!("/issue/{id}/move"), json!({"sprintId": sprint}));
+    }
+    let span = json!({"goal": "", "startsAt": 1_000_000, "endsAt": 2_209_600});
+    w.send(&format!("/sprint/{sprint}/start"), span);
+    let done = w.named("WEB", "statuses", "Done");
+    w.send(&format!("/issue/{rope}/move"), json!({"statusId": done}));
+    let version = json!({"action": "addVersion", "name": "One"});
+    w.send("/WEB/config", version);
+    w.member("WEB", BEN, "viewer");
+    let props = standing(&mut w);
+    let counted = json!({"projectId": web, "open": 1, "resolved": 1, "created": 2, "overdue": 1, "flagged": 1});
+    let projects = props["standing"]["projects"].as_array().unwrap();
+    assert!(projects.contains(&counted), "{projects:?}");
+    assert_eq!(projects.len(), 2);
+    let running = &props["standing"]["sprints"][0];
+    assert_eq!(
+        (&running["done"], &running["total"]),
+        (&json!(1), &json!(2))
+    );
+    assert_eq!(props["releases"][0]["name"], "One");
+    w.act(BEN);
+    let props = standing(&mut w);
+    assert_eq!(props["standing"]["projects"], json!([counted]));
+    assert!(!props.to_string().contains(&format!("\"id\":{quay},")));
+}

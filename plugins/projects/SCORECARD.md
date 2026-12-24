@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 3 are better than in Jira, 57 equal, 8 worse and 2 missing. The page has 174,290 bytes when compressed, of 250 KB, the built plugin 5,080,004. Checked with SDK ee75d9e and a.cloud 73fdd82f: `acloud-plugin check` and `build` are green, 244 tests of the server and 131 of the page pass.
+**Not finished.** Of 70 functions 3 are better than in Jira, 57 equal, 8 worse and 2 missing. The page has 175,462 bytes when compressed, of 250 KB, the built plugin 5,099,137. Checked with SDK ee75d9e and a.cloud 73fdd82f: `acloud-plugin check` and `build` are green, 245 tests of the server and 132 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -51,7 +51,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Points per person. *Understand backlog insights in company-managed spaces* | 1 | equal | `tests/planning.rs`, `page/advice.test.ts`, B: points per person in every sprint; the next sprint is compared with what the last five finished, and issues without points are named; `21-advice`; a planned sprint tells the shares of its types; `21-types` |
 | Epics. *Manage epics in a scrum space* | 2 | equal | `tests/gathered.rs`, B: panel, filter, progress |
 | Timeline. *What does the space timeline show?* | 2 | equal | `tests/planning.rs`, B: ends moved and dependencies drawn with the mouse; what is wrong is said in words. An issue without dates cannot be placed by dragging (core) |
-| Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, `page/plan.test.ts`, `page/program.test.ts`, B: capacity, trying out before saving; releases of all projects, those with one name together (`20-plan-releases`); a month over all projects to drag in (`20-plan-calendar`); sprints of all projects side by side, a card moves between them and tells what it waits for (`22-program`), without lines between the cards; scenarios are kept by name and compared by their end and by what starts too early (`23-scenarios`, `page/scenario.test.ts`, `tests/scenarios.rs`); a plan has a name and is shared with people and groups, who see only what is open to them (`24-plans`). "Suggest dates" plans by the order of the backlog, by what blocks an issue, by working days and by the pace of the last sprints, for the gaps or for everything, 10,000 issues in about 0.1 s, and only as a try (`page/schedule.test.ts`, `26-suggest`). Teams plan as a unit: people and a pace, a field on each issue, `team = ...` in the search, weeks measured by the pace, the work of each team on the time line, and "Suggest dates" lets teams work side by side, each at its own pace (`tests/teams.rs`, `page/teams.test.ts`, `28-teams`, `28-teams-phone`). Missing: lines between the cards of the sprints (core) |
+| Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, `page/plan.test.ts`, `page/program.test.ts`, B: a summary with open, done, new, overdue and flagged issues of each project, the running sprints against their time and the next releases, 32 ms, with five projects and 25,000 issues 63 ms (`46-plan-summary`); capacity, trying out before saving; releases of all projects, those with one name together (`20-plan-releases`); a month over all projects to drag in (`20-plan-calendar`); sprints of all projects side by side, a card moves between them and tells what it waits for (`22-program`), without lines between the cards; scenarios are kept by name and compared by their end and by what starts too early (`23-scenarios`, `page/scenario.test.ts`, `tests/scenarios.rs`); a plan has a name and is shared with people and groups, who see only what is open to them (`24-plans`). "Suggest dates" plans by the order of the backlog, by what blocks an issue, by working days and by the pace of the last sprints, for the gaps or for everything, 10,000 issues in about 0.1 s, and only as a try (`page/schedule.test.ts`, `26-suggest`). Teams plan as a unit: people and a pace, a field on each issue, `team = ...` in the search, weeks measured by the pace, the work of each team on the time line, and "Suggest dates" lets teams work side by side, each at its own pace (`tests/teams.rs`, `page/teams.test.ts`, `28-teams`, `28-teams-phone`). Missing: lines between the cards of the sprints (core) |
 | Releases. *Release a version*°, *Check the progress of a version*° | 2 | equal | `tests/releases.rs`, `page/release-page.test.ts`, `tests/workflow.rs`, `tests/upkeep.rs`, B: releasing asks for the day and moves open issues to another release (this stood here since the first score card without being built, and was built on 2026-12-24); a page per release with what is open, done and slipped out, warnings about open pull requests and failed builds, and notes to copy; 76 ms with 1,162 issues; `44-release`, `45-release-notes`; a driver, and people who approve or decline and are asked by a notice; `12-approval`. Related pages stand as links on the release (`tests/web_links.rs`) |
 | Components. *Configure Jira components*°, *View a space's components*° | 1 | equal | `tests/upkeep.rs`, `tests/views.rs`, B: description, lead, and the lead gets new issues without an assignee; everybody sees them on the summary with their open issues, a click lists them; `12-components` |
 | Goals. *Link work to goals on a work item* | 1 | equal | `tests/ahead.rs`, `page/ahead.test.ts`, B |
@@ -473,6 +473,14 @@ The ninth walk, as somebody who prepares a release:
 | Finished issues with an open pull request or a failed build went out unseen | fixed: a warning that leads to them |
 | Nothing to send to the customers | fixed: notes by type, with or without keys, to change and copy (`45-release-notes`). Over 2,000 letters the text is selected by hand, the element copies no more |
 
+The tenth walk, as somebody who leads several teams and asks on Monday how things stand:
+
+| Seen | State |
+| --- | --- |
+| No page told how each project stands; the list of projects has the open issues only | fixed: the summary of a plan (`46-plan-summary`), every number leads to its issues |
+| A sprint that falls behind was seen only on its own board | fixed: the running sprints of all projects, yellow when far behind their time |
+| The summary cannot be sent by mail every Monday | stays, a rule reports issues, not projects |
+
 Found while measuring: the queries of one project read the issues of all projects, so every page grew slower with every other project. With 28,000 issues the plan took 133 ms and the roadmap 106 ms; now 84 and 74 ms, and all pages with the project of 10,000 are under 100 ms (p90) again.
 
 Only the first twenty open projects are followed on "Your work", the dashboard and the plan; the page takes no more. The search is not followed, so that its rows stay in place.
@@ -491,6 +499,5 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. A tenth walk, as somebody who leads several teams.
-2. Read the rest of this score card against the tests; about thirty claims are done.
-3. Listen to a real screen reader; what it is handed was checked.
+1. Read the rest of this score card against the tests; about thirty claims are done.
+2. Listen to a real screen reader; what it is handed was checked.

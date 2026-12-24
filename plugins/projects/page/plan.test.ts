@@ -1,6 +1,7 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
+import { sprintSignal } from './plan-summary.tsx'
 import { config, frame, issue, project } from './samples.ts'
 
 const other = { ...project, id: 2, key: 'OPS', name: 'Operations', role: 1 }
@@ -53,4 +54,20 @@ test('a saved plan is chosen, renamed only by its owner, and keeps its address',
   await foreign.change(foreign.find('MultiSelectField', 'Projects'), ['WEB'])
   expect(foreign.visits.at(-1)).toMatchObject({ method: 'get', path: '/plan/releases?projects=WEB' })
   foreign.close()
+})
+
+test('the summary of a plan leads from every number to its issues', async () => {
+  const counts = { projectId: 1, open: 4, resolved: 1, created: 3, overdue: 2, flagged: 0 }
+  const sprint = { id: 5, projectId: 1, name: 'Sprint 5', startsAt: 1_000_000, endsAt: 2_000_000, total: 4, done: 1 }
+  const data = { frame: both, projects: [1, 2], asked: 'WEB,OPS', plans: [], standing: { projects: [counts], sprints: [sprint] }, releases: [release(1, 1, 'Summer')] }
+  const page = await openPage({ view: 'PlanSummary', data, visit: () => ({}) })
+  const [website, operations] = page.find('Table').props.rows
+  expect(website?.cells[4]).toMatchObject({ text: '2', tone: 'danger' })
+  expect(JSON.stringify(website?.cells[4])).toContain('/WEB/issues?q=due')
+  expect(page.find('ListItem', 'Summer').props).toMatchObject({ to: '/WEB/releases/1' })
+  expect(page.find('ListItem', 'Sprint 5').props).toMatchObject({ to: '/WEB/board', trailing: [{ value: 0.25 }, { signal: 'red' }] })
+  expect(operations?.cells[1]).toMatchObject({ text: '–' })
+  expect(page.find('Callout').props.tone).toBe('warning')
+  expect([500_000, 1_800_000, 3_000_000].map((now) => sprintSignal(sprint, now))).toEqual(['blue', 'amber', 'red'])
+  page.close()
 })

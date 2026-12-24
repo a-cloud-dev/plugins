@@ -19,6 +19,7 @@ pub mod scenarios;
 pub mod scope;
 pub mod setup;
 pub mod sprints;
+pub mod standing;
 pub mod timesheet;
 
 use acloud::prelude::*;
