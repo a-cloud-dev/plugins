@@ -24,7 +24,7 @@ function Seats({ seats, me, leads, sound, onAction }: SeatsProps) {
   const actionsOf = (seat: SeatView) => {
     if (!leads || !seat.here || seat.person === me) return undefined
     const dismiss = { id: 'dismiss', icon: 'close', label: t('call.dismiss') } as const
-    return sound ? [{ id: 'hush', icon: 'muted', label: t('call.hush') } as const, dismiss] : [dismiss]
+    return sound ? [{ id: 'hush', icon: 'offline', label: t('call.hush') } as const, dismiss] : [dismiss]
   }
   const stateOf = (seat: SeatView) => t(seat.here ? 'call.here' : seat.state === 'rung' ? 'call.ringing' : seat.state === 'declined' ? 'call.declined' : 'call.gone')
   return (
@@ -69,7 +69,7 @@ export function InCall({ frame, room, video, code, call, leads, sound }: Data) {
         <Row gap={2} wrap>
           {isIn ? <Button variant="danger" onPress={() => void leave()}>{t('call.leave')}</Button> : <Button variant="filled" onPress={() => enter(!video)}>{t(video ? 'call.enterVideo' : 'call.enterAudio')}</Button>}
           {isIn && leads && sound && here.length > 1 ? <Button onPress={() => void act.run(post(`${at}/hush`), { person: null })}>{t('call.hushAll')}</Button> : null}
-          {isIn && leads && here.length > 1 ? <Button variant="danger" onPress={() => setEnding(true)}>{t('call.end')}</Button> : null}
+          {isIn && leads && here.length > 1 ? <Button onPress={() => setEnding(true)}>{t('call.end')}</Button> : null}
           {isIn ? null : <Button onPress={() => enter(video)}>{t(video ? 'call.enterAudio' : 'call.enterVideo')}</Button>}
         </Row>
         {code === null ? null : <Text tone="muted">{`${t('meeting.code')}: ${code}`}</Text>}

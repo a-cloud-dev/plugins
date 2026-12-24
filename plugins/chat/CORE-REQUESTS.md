@@ -114,6 +114,8 @@ A `struct Guest` in `#[acloud::export]` clashes with the generated trait `Guest`
 
 Also: sound that plays without a click before, for ringing. And a webhook whose secret is a `[signing]` key the administrator typed (`[webhooks.media] key = "media_key"`): the media server signs its reports with that same key, so "in a call" would be right at once when somebody loses the line. Today the page says every 40 seconds that it is still there.
 
+The symbols of the kit have no microphone, camera or screen; "Mute" uses `offline` until then.
+
 **In a later step of ours:** raise a hand, reactions, captions, breakout rooms. Waiting room, background and recording need the three points first.
 
 ## 16. Presence
