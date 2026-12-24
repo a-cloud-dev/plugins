@@ -89,6 +89,7 @@ const FIRST: WordState = {
 }
 
 const KNOWN: readonly (readonly [string, Words])[] = [
+  ['Merged cells are in the way', ['Merged cells are below, so nothing can move up. Split them first.', 'Darunter sind verbundene Zellen, deshalb kann nichts nach oben rücken. Teile sie zuerst.']],
   ['no comment here', ['Click into a text with a comment first.', 'Klicke zuerst in einen Text mit einem Kommentar.']],
   ['select the text that stays editable', ['Select the text that everybody may edit first.', 'Markiere zuerst den Text, den jeder bearbeiten darf.']],
   ['no such object', ['There are no objects in this document.', 'In diesem Dokument gibt es keine Objekte.']],

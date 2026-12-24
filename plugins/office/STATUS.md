@@ -4,7 +4,7 @@
 
 **New since then:** a serious one, found by a test that failed one time in four: working together could put typed text into the wrong cell, line or table cell, when contents were alike. Mended in all three apps and proven with thousands of random rounds (SCORECARD, own list 21). Also: text boxes and footers in rich text, German words, dates and samples in German documents, clear refusals (`inserted-*`, `cross-reference-*`).
 
-**Then:** pictures in documents are cropped by pulling their edges, with the same handles as on slides, by keys and on the phone (`crop-*`); an inserted picture is selected at once. Page breaks in spreadsheets are pulled with the mouse (`breaks-*`), and long German words on buttons are no longer cut by a hyphen where they fit.
+**Then:** pictures in documents are cropped by pulling their edges, with the same handles as on slides, by keys and on the phone (`crop-*`); an inserted picture is selected at once. In a Word table every selected cell is deleted (before it was only one), the rest moves left or up (`cells-*`). Page breaks in spreadsheets are pulled with the mouse (`breaks-*`), and long German words on buttons are no longer cut by a hyphen where they fit.
 
 **Next:** the rest of my own review, then more that is clearly better than the original.
 

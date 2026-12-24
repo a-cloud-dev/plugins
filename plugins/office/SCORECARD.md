@@ -94,7 +94,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 3 | Lists, alignment, distances, indents | equal | runs "type" and "ruler": the three markers by mouse and arrow keys, the file holds the new indents |
 | 3 | Undo, redo | equal | runs |
 | 3 | Search and replace | equal | run "text": count, whole word, case, next, previous, one, all with the number replaced |
-| 3 | Tables: insert by grid, rows, columns, merge, styles, borders | equal | runs "table": every step read back from the saved file; deleting cells asks as Word does, but cannot move the rest up |
+| 3 | Tables: insert by grid, rows, columns, merge, styles, borders | equal | runs "table": every step read back from the saved file; deleting cells asks as Word does and moves the rest left or up, for every selected cell, and says why when merged cells are in the way (`kit/office/word/tests/cells.rs`, `tests/browser/cells.mjs`, pictures `cells-*`) |
 | 3 | Pictures: insert, resize, wrap | equal | run "picture": insert, drag a corner, exact size, wrap, move, style, turn, alt text, crop, delete, undo; cropped by pulling the edges as in Word, on a phone too, a second time from where it stood: `a picture in a document is cropped by its edges, …`, pictures `crop-*`; only a turned picture is cropped by numbers |
 | 3 | Comments, answer, resolve | equal | run "text": write, answer, resolve, delete, read back from the saved file |
 | 3 | Print | equal | runs "cloud" and "print": `Ctrl+P` and File, Print open the print window of the browser with the pages as drawn. The text on them is a picture, exporting a PDF keeps it as text |

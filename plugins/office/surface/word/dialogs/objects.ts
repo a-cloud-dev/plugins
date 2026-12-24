@@ -14,20 +14,21 @@ const splitCells: Make = (model) => ({
 
 const deleteCells: Make = (model) => ({
   words: ['Delete cells', 'Zellen löschen'],
-  start: { what: 'deleteCells' },
+  start: { what: 'left' },
   fields: [
     {
       key: 'what',
       words: ['Delete', 'Löschen'],
       type: 'choice',
       options: [
-        ['deleteCells', ['Cells, move the rest left', 'Zellen, Rest nach links verschieben']],
+        ['left', ['Cells, move the rest left', 'Zellen, Rest nach links verschieben']],
+        ['up', ['Cells, move the rest up', 'Zellen, Rest nach oben verschieben']],
         ['deleteRow', ['Whole row', 'Ganze Zeile']],
         ['deleteColumn', ['Whole column', 'Ganze Spalte']],
       ],
     },
   ],
-  done: ({ what }) => send(model, `table.${String(what)}`, {}),
+  done: ({ what }) => (what === 'left' || what === 'up' ? send(model, 'surface.deleteCells', { up: what === 'up' }) : send(model, `table.${String(what)}`, {})),
 })
 
 const tableSort: Make = (model) => ({

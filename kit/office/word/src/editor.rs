@@ -11,6 +11,7 @@ use wordcraft_engine::render::{RenderOptions, render_area_to};
 use wordcraft_geom::Rect;
 
 use crate::aloud::SENTENCES;
+use crate::cells::CELLS;
 use crate::changed::{Changed, changes};
 use crate::crop::PICTURE;
 use crate::edges::whole;
@@ -84,6 +85,7 @@ impl Editor {
             STYLES => Ok(self.styles()),
             FOLLOW => self.follow(),
             PICTURE => Ok(self.picture()),
+            CELLS => self.delete_cells(params),
             _ => return None,
         })
     }
