@@ -10,12 +10,21 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 - **What a person notices:** mail to other servers stands under "Sent" and is named as not delivered.
 - **Wished:** in a service `connect(host, port, secure_later)` with the same `Connection`, allowed by the administrator with the port ("may reach any server on port 25"), and `lookup(name, kind)`. Private addresses refused by the server.
 
+## 30. The pair of 15:16 refuses apps with events of their own
+
+- **Seen:** Calendar bb0bc5af on a.cloud 05876c23: "invalid type: string "Dates in a calendar changed.", expected a map in `events.text`". `EventSection.text` of the server is a map of languages since aefbcff5, `#[event]` of SDK 7a8ac1f still writes one sentence. Main (873c51e5 and 871c1bf) agrees with itself.
+
+## 31. An address Mail gives is unknown to the others
+
+- **What:** Mail gives everybody an address (`ada.berg@example.org`), the directory knows only the confirmed one of the account. An invitation to the address of Mail is answered by Calendar with "You are not on the guest list".
+- **Wished:** an app the administrator allows to do so tells the directory which addresses it has given to whom, and they count as confirmed: the server itself takes mail for them.
+
 ## 29. Apps that hold each other up
 
 Seen on 05876c23 while Mail and Contacts were installed side by side.
 
 - **An app built on an older SDK stops every installation.** `collections` changed its shape, Contacts and Calendar of yesterday were still there, and Mail could not be installed: "cannot be prepared: acloud:platform/collections@1.0.0#all: signature differs from the platform", without a word which app is meant. Switching the old apps off did not help, only removing them did, which deletes their data. Wished: the refusal names the app, and an app that is switched off is left out.
-- **An optional app that comes later is not found.** Contacts was installed after Mail: every call was refused with 403 until Mail was installed again with a change.
+- **An optional app that comes later is not found.** Contacts was installed after Mail: every call was refused with 403 until Mail was installed again with a change; switching it off and on was not enough.
 - **Without the optional app the request ends with 403**, though the error is caught (30 of Chat). Mail therefore calls Contacts only from a step in the background, never while a page is drawn; suggestions while writing still fail.
 
 ## 28. Ask another app for a person who is not there
