@@ -7,6 +7,7 @@ import type { Scope } from '../engine/series'
 import type { QuickParse } from '../nlp/parse'
 import { draftFromInterval, draftFromOccurrence, type EditorDraft } from '../state/editorDraft'
 import { useEnv } from '../state/env'
+import { outOfSight } from '../state/outOfSight'
 import { hiddenTargets } from '../state/hidden'
 import { alignedPatch, choiceForRule } from '../state/repeat'
 import type { Named } from '../state/named'
@@ -23,6 +24,7 @@ import { isChangedByOthers, useKeptWords, type KeptWords } from './keptWords'
 import { toastLabel, type createActions } from './pageActions'
 import { PrintSheet } from './PrintSheet'
 import { saveDraft } from './saveDraft'
+import { showEvent } from './showEvent'
 import type { CalendarModel } from './useCalendarModel'
 
 type Props = {
@@ -41,14 +43,16 @@ type Props = {
 type Noticed = Pick<Props, 'view' | 'dispatch' | 'model'> & { words: KeptWords }
 
 function useStoreNotices({ view, dispatch, model, words, onShow }: Noticed & Pick<Props, 'onShow'>): void {
-  const { store, t } = useEnv()
+  const { store, t, fmt, displayZone } = useEnv()
   const action = model.state.lastAction
   useNotice(action !== null && view.dismissedAction !== action ? action : null, (done) => {
     hiddenTargets(done.changes, model.state.calendars).forEach(onShow)
     const what = toastLabel(done.label, t)
     const isUndone = done.kind === 'undo'
     const text = done.kind === 'commit' ? what : t(isUndone ? 'cal.toast.undone' : 'cal.toast.redone', { what })
-    notify(text, { action: { label: t(isUndone ? 'cal.redo' : 'cal.undo'), run: () => (isUndone ? store.redo() : store.undo()) } })
+    const away = done.kind === 'commit' ? outOfSight(done.changes, model.range, new Set(model.occurrences.map(({ source }) => source.uid)), displayZone) : null
+    const show = away ? { label: t('cal.toast.show'), run: () => showEvent(store.uidNow(away.uid), away.startMs) } : undefined
+    notify(away ? `${text} · ${fmt.dayMedium(away.day)}` : text, { second: show, action: { label: t(isUndone ? 'cal.redo' : 'cal.undo'), run: () => (isUndone ? store.redo() : store.undo()) } })
     dispatch({ type: 'dismiss', value: done })
   })
   useNotice(model.state.failure, (failure) => {

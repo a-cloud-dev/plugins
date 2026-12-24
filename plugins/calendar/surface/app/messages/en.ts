@@ -102,6 +102,7 @@ export const enCalendar = {
   'cal.undo': 'Undo',
   'cal.redo': 'Redo',
   'cal.toast.created': 'Event created',
+  'cal.toast.show': 'Show',
   'cal.toast.moved': 'Event moved',
   'cal.toast.resized': 'Event changed',
   'cal.toast.deleted': 'Event deleted',

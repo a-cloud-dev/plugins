@@ -104,6 +104,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.undo': 'Rückgängig',
   'cal.redo': 'Wiederholen',
   'cal.toast.created': 'Termin erstellt',
+  'cal.toast.show': 'Anzeigen',
   'cal.toast.moved': 'Termin verschoben',
   'cal.toast.resized': 'Termin geändert',
   'cal.toast.deleted': 'Termin gelöscht',

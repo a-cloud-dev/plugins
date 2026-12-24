@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BellIcon, XIcon } from 'lucide-react'
 import { useLocale } from '@/host/i18n'
-import { follow, hear, tell } from '@/host/link'
+import { hear, tell } from '@/host/link'
 import { Button, IconButton } from '@/ui/Button'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
 import { allIn } from '../data/loadRange'
@@ -11,6 +11,7 @@ import { MS_DAY, MS_MINUTE } from '../engine/time'
 import type { HourClock } from '@/host/api'
 import { clockLocale, makeFormatter } from '@/ui/schedule/format'
 import { calendarTranslator } from '../messages'
+import { showEvent } from '../views/showEvent'
 import { dismissed, dueNow, mine, snoozed, type Due, type Handled } from '../state/due'
 
 type Props = { zone: string; myAddresses: readonly string[]; calendars: readonly CalendarInfo[]; clock: HourClock }
@@ -40,7 +41,7 @@ export function DueReminders({ zone, myAddresses, calendars, clock }: Props) {
   useEffect(() => tell('due', { title: inTab }), [inTab])
   const open = (found: Due) => {
     setHandled(dismissed(handled, found.key))
-    follow('open', { path: `?${new URLSearchParams({ event: found.occurrence.source.uid, at: String(Math.floor(found.occurrence.startMs / 1000)) }).toString()}` })
+    showEvent(found.occurrence.source.uid, found.occurrence.startMs)
   }
   return (
     <div role="alert" aria-label={t('cal.due')} className="pointer-events-none fixed right-4 bottom-20 z-40 flex w-80 max-w-[calc(100%-2rem)] flex-col gap-2 md:bottom-4">
