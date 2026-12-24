@@ -118,3 +118,24 @@ fn a_page_read_on_its_side_is_put_upright_with_its_words() {
         );
     }
 }
+
+#[test]
+fn words_of_a_leaning_page_lie_along_their_line() {
+    let mut desk = desk(SCAN.to_vec());
+    let sheet = desk.view().unwrap()["pages"][0].clone();
+    let middle = sheet["height"].as_f64().unwrap() / 2.0;
+    let word =
+        |text: &str, left: f64| json!({ "text": text, "box": [left, middle, 40, 10], "sure": 95 });
+    let words = json!([word("left", 40.0), word("right", 500.0)]);
+
+    act(
+        &mut desk,
+        json!({ "on": "scan", "do": "lay", "pages": [{ "page": 0, "lean": 2.0, "words": words }] }),
+    );
+
+    let mut later = again(&desk);
+    let mut top = |text: &str| found(&mut later, 0, text)[0][1].as_f64().unwrap();
+    let falls = top("right") - top("left");
+    let wanted = 460.0 * 2.0_f64.to_radians().sin();
+    assert!((falls - wanted).abs() < 2.0, "{falls} is not {wanted}");
+}

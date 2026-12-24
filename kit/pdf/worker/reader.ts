@@ -1,3 +1,6 @@
+import { cleaned } from './clean.ts'
+import { leanOf, straightened } from './lean.ts'
+
 type Api = {
   Init(folder: string, languages: string, mode: number): number
   SetImageFile(exif: number, angle: number): number
@@ -14,6 +17,8 @@ declare const TesseractCore: (options: object) => Promise<Module>
 const FOLDER = '/models'
 const LEARNED = 1
 const DOTS = 300
+
+type Read = { table: string; lean: number }
 
 let core: Module | null = null
 let api: Api | null = null
@@ -33,7 +38,7 @@ function learn(models: Record<string, Uint8Array>): void {
   api = made
 }
 
-function grey(picture: ImageBitmap, turn: number): Uint8Array {
+function grey(picture: ImageBitmap, turn: number): { file: Uint8Array; lean: number } {
   const lying = turn % 180 !== 0
   const [width, height] = lying ? [picture.height, picture.width] : [picture.width, picture.height]
   const canvas = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })
@@ -43,22 +48,27 @@ function grey(picture: ImageBitmap, turn: number): Uint8Array {
   canvas.drawImage(picture, -picture.width / 2, -picture.height / 2)
   const { data } = canvas.getImageData(0, 0, width, height)
   const head = new TextEncoder().encode(`P5\n${width} ${height}\n255\n`)
-  const file = new Uint8Array(head.length + width * height)
+  const page = new Uint8Array(width * height)
+  for (let from = 0, to = 0; from < data.length; from += 4, to += 1) page[to] = (data[from]! * 77 + data[from + 1]! * 151 + data[from + 2]! * 28) >> 8
+  const file = new Uint8Array(head.length + page.length)
   file.set(head)
-  for (let from = 0, to = head.length; from < data.length; from += 4, to += 1) file[to] = (data[from]! * 77 + data[from + 1]! * 151 + data[from + 2]! * 28) >> 8
-  return file
+  const clean = cleaned(page, width, height)
+  const lean = leanOf(clean, width, height)
+  file.set(straightened(clean, width, height, lean), head.length)
+  return { file, lean }
 }
 
-function read(picture: ImageBitmap, turn: number): string {
+function read(picture: ImageBitmap, turn: number): Read {
   if (!core || !api) throw new Error('the reader did not load')
-  core.FS.writeFile('/input', grey(picture, turn))
+  const { file, lean } = grey(picture, turn)
+  core.FS.writeFile('/input', file)
   picture.close()
   if (api.SetImageFile(1, 0) !== 0) throw new Error('the page could not be read')
   api.SetSourceResolution(DOTS)
   if (api.Recognize(null) !== 0) throw new Error('the page could not be read')
   const table = api.GetTSVText(0)
   api.Clear()
-  return table
+  return { table, lean }
 }
 
 async function answer({ id, method, args }: Order): Promise<void> {

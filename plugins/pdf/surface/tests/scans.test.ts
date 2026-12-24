@@ -11,7 +11,7 @@ function reading(read: (turn: number) => Promise<string>, pages: number[], stopp
   let ended = 0
   const start = (): Promise<Reader> => {
     made += 1
-    return Promise.resolve({ learn: () => Promise.resolve(), read: (_, turn) => read(turn), stop: () => void (ended += 1) })
+    return Promise.resolve({ learn: () => Promise.resolve(), read: async (_, turn) => ({ table: await read(turn), lean: 0 }), stop: () => void (ended += 1) })
   }
   const work = { pages, readers: 2, start, models: () => Promise.resolve({}), picture: () => Promise.resolve({ picture, scale: 4 }), stopped: stopped.signal, onRead }
   return { found: readPages(work), made: () => made, ended: () => ended }
@@ -21,6 +21,12 @@ describe('words of a scan', () => {
   test('are placed in points and lose what nobody could read', () => {
     const table = [`4\t1\t1\t1\t1\t0\t0\t0\t9\t9\t-1\t`, row('Tür'), row('•', 40), row('xq', 12), row('  '), ''].join('\n')
     expect(wordsOf(table, 4)).toEqual([{ text: 'Tür', box: [25, 50, 75, 10], sure: 95 }])
+  })
+
+  test('are no taller than their line', () => {
+    const at = (left: number, width: number, height: number, text: string) => `5\t1\t1\t1\t1\t1\t${left}\t0\t${width}\t${height}\t95\t${text}`
+    const [first, second, third] = wordsOf([at(0, 100, 10, 'der'), at(101, 100, 10, 'Vorstand'), at(300, 50, 30, 'hat')].join('\n'), 1)
+    expect([first?.box, second?.box, third?.box]).toEqual([[0, 0, 100, 10], [101, 0, 100, 10], [300, 9, 50, 12]])
   })
 
   test('are read at 300 dots an inch, on huge pages at less', () => {
@@ -44,7 +50,7 @@ describe('reading pages', () => {
 
   test('leaves a page without text as it lies', async () => {
     const [page] = await reading(() => Promise.resolve(''), [0]).found
-    expect(page).toEqual({ page: 0, turn: 0, words: [] })
+    expect(page).toEqual({ page: 0, turn: 0, lean: 0, words: [] })
   })
 
   test('keeps what was read when it is stopped', async () => {

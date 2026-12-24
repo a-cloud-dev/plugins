@@ -23,6 +23,8 @@ pub struct ReadPage {
     page: usize,
     #[serde(default)]
     turn: i64,
+    #[serde(default)]
+    lean: f64,
     words: Vec<ReadWord>,
 }
 
@@ -43,9 +45,28 @@ fn upright(sheet: &PageInfo, turn: i64, [x, y]: Point) -> Point {
     point(sheet, held)
 }
 
-fn placed(sheet: &PageInfo, turn: i64, word: ReadWord) -> PlacedWord {
+fn leaning(sheet: &PageInfo, turn: i64, lean: f64, [x, y]: Point) -> Point {
+    let (mut wide, mut tall) = (f64::from(sheet.width), f64::from(sheet.height));
+    if turn.rem_euclid(180) != 0 {
+        (wide, tall) = (tall, wide);
+    }
+    let (sine, cosine) = lean.to_radians().sin_cos();
+    let (right, low) = (x - wide / 2.0, y - tall / 2.0);
+    [
+        right * cosine - low * sine + wide / 2.0,
+        right * sine + low * cosine + tall / 2.0,
+    ]
+}
+
+fn placed(sheet: &PageInfo, (turn, lean): (i64, f64), word: ReadWord) -> PlacedWord {
     let [x, y, width, height] = word.area;
-    let corner = |across: f64, down: f64| upright(sheet, turn, [x + across, y + down]);
+    let corner = |across: f64, down: f64| {
+        upright(
+            sheet,
+            turn,
+            leaning(sheet, turn, lean, [x + across, y + down]),
+        )
+    };
     let (origin, along, above) = (corner(0.0, height), corner(width, height), corner(0.0, 0.0));
     PlacedWord {
         text: word.text,
@@ -61,7 +82,13 @@ impl ScanOrder {
     pub fn edit(self, desk: &Desk) -> Result<Edit, String> {
         let Self::Lay { pages } = self;
         let mut edits = Vec::new();
-        for ReadPage { page, turn, words } in pages {
+        for ReadPage {
+            page,
+            turn,
+            lean,
+            words,
+        } in pages
+        {
             if desk.letters(page, true)? > 0 {
                 continue;
             }
@@ -69,7 +96,7 @@ impl ScanOrder {
             let words: Vec<PlacedWord> = words
                 .into_iter()
                 .filter(|word| !word.text.trim().is_empty())
-                .map(|word| placed(sheet, turn, word))
+                .map(|word| placed(sheet, (turn, lean), word))
                 .collect();
             if words.is_empty() {
                 continue;

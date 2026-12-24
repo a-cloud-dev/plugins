@@ -13,7 +13,7 @@ for language in deu eng; do
 done
 (cd "$work" && sha256sum --check --quiet ../../reader.sha256)
 tar xzf "$work/core.tgz" -C "$work" package/tesseract-core-simd-lstm.js package/tesseract-core-simd-lstm.wasm
-"$esbuild" worker/reader.ts --minify --target=es2023 --outfile="$work/reader.js" --log-level=warning
+"$esbuild" worker/reader.ts --bundle --minify --target=es2023 --outfile="$work/reader.js" --log-level=warning
 "$esbuild" "$work/package/tesseract-core-simd-lstm.js" --minify --target=es2023 --log-level=warning > "$work/core.js"
 cat "$work/core.js" "$work/reader.js" > "$assets/reader.js"
 install -m 644 "$work/package/tesseract-core-simd-lstm.wasm" "$assets/reader.wasm"

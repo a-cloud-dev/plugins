@@ -1,6 +1,6 @@
 import { Engine } from '../core/engine.ts'
 import type { Host } from './host.ts'
-import { readPages, scaleOf, type Reader, type Scan } from './scans.ts'
+import { readPages, scaleOf, type Reader, type Scan, type Table } from './scans.ts'
 
 const LANGUAGES = ['deu', 'eng'] as const
 const MOST_READERS = 3
@@ -20,7 +20,7 @@ async function readerOf(assets: string): Promise<Reader> {
   const engine = await Engine.start('reader', assets, () => undefined)
   return {
     learn: (models) => engine.call('learn', models),
-    read: (picture, turn) => engine.call<string>('read', picture, turn),
+    read: (picture, turn) => engine.call<Table>('read', picture, turn),
     stop: () => engine.stop(),
   }
 }
