@@ -1,4 +1,4 @@
-# Status of the calendar, 2026-12-24, 00:48 CET
+# Status of the calendar, 2026-12-24, 00:59 CET
 
 **Now:** on the new pair, server `5aec211c` and SDK `caa4e90`; checker, tests, check and build are green. The grid fills the whole page, links in events open, an import invites nobody by itself. New: 12 or 24 hours by choice, the side bar with month and calendars is open from the start, "Create" is one click at every size, the list names the month. Time spent goes by week or month, by calendar or colour; an event may end in another zone than it starts; all own calendars come in one file. Repaired: filled buttons turned white under the mouse. Store pictures taken again.
 
@@ -6,7 +6,7 @@
 
 **Speed, measured on `7d7c1397`:** 10,000 events, every view in at most 60 ms and the search in at most 78 ms, opening in 573 ms (median of six), import in 2.8 s (46 s before).
 
-**Next:** walked as somebody from Google, the first ten disappointments stand in `SCORECARD.md`: six are repaired (right click, double click, wheel in the month, short times, the time in the small card, export in one click), three need the core, tasks are not planned. A mail to all guests is there where they have addresses; for people of the same a.cloud the core gives none (`CORE-REQUESTS.md`), and copying gave their account names, repaired. A note with the answer waits for `scheduling::respond`. A reminder came up to 20 seconds late, now with the full minute, and the tab of the browser carries the name of the event. On a phone, holding an event keeps moving it and opens no menu. Month, menu and schedule looked at again at 1440, 768 and 375. Next: the open lines that need no core.
+**Next:** walked as somebody from Google, the first ten disappointments stand in `SCORECARD.md`: six are repaired (right click, double click, wheel in the month, short times, the time in the small card, export in one click), three need the core, tasks are not planned. A mail to all guests is there where they have addresses; for people of the same a.cloud the core gives none (`CORE-REQUESTS.md`), and copying gave their account names, repaired. A note with the answer waits for `scheduling::respond`. A reminder came up to 20 seconds late, now with the full minute, and the tab of the browser carries the name of the event. On a phone, holding an event keeps moving it and opens no menu. Month, menu and schedule looked at again at 1440, 768 and 375. An event made in a calendar that is not shown vanished at once; now its calendar is shown. Next: the open lines that need no core.
 
 **Waits for:** nothing that holds me up. A `NavItem` draws the open page anew and with it the surface, so "Find a time" stays inside the grid (`CORE-REQUESTS.md`). New there: the core sends the bundle of a page uncompressed, and it always writes notices of plugins in English.
 

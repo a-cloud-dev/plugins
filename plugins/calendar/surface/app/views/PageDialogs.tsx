@@ -7,6 +7,7 @@ import type { Scope } from '../engine/series'
 import type { QuickParse } from '../nlp/parse'
 import { draftFromInterval, draftFromOccurrence, type EditorDraft } from '../state/editorDraft'
 import { useEnv } from '../state/env'
+import { hiddenTargets } from '../state/hidden'
 import { alignedPatch, choiceForRule } from '../state/repeat'
 import type { Named } from '../state/named'
 import { rescuedDraft } from '../state/rescue'
@@ -34,14 +35,16 @@ type Props = {
   quickInterval: Interval | null
   editing: Occurrence | undefined
   popover: Occurrence | null
+  onShow: (calendarId: string) => void
 }
 
 type Noticed = Pick<Props, 'view' | 'dispatch' | 'model'> & { words: KeptWords }
 
-function useStoreNotices({ view, dispatch, model, words }: Noticed): void {
+function useStoreNotices({ view, dispatch, model, words, onShow }: Noticed & Pick<Props, 'onShow'>): void {
   const { store, t } = useEnv()
   const action = model.state.lastAction
   useNotice(action !== null && view.dismissedAction !== action ? action : null, (done) => {
+    hiddenTargets(done.changes, model.state.calendars).forEach(onShow)
     const what = toastLabel(done.label, t)
     const isUndone = done.kind === 'undo'
     const text = done.kind === 'commit' ? what : t(isUndone ? 'cal.toast.undone' : 'cal.toast.redone', { what })
@@ -80,7 +83,7 @@ function Scopes({ view, dispatch, model, actions, words }: Noticed & Pick<Props,
   )
 }
 
-function Quick({ view, dispatch, model, actions, parsedQuick, named, quickInterval, words }: Omit<Props, 'editing' | 'popover'> & { words: KeptWords }) {
+function Quick({ view, dispatch, model, actions, parsedQuick, named, quickInterval, words }: Omit<Props, 'editing' | 'popover' | 'onShow'> & { words: KeptWords }) {
   const env = useEnv()
   const { quick } = view
   if (!quick || !quickInterval) return null
@@ -110,10 +113,10 @@ function Quick({ view, dispatch, model, actions, parsedQuick, named, quickInterv
   )
 }
 
-export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named, quickInterval, editing, popover }: Props) {
+export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named, quickInterval, editing, popover, onShow }: Props) {
   const env = useEnv()
   const words = useKeptWords(env.store, dispatch)
-  useStoreNotices({ view, dispatch, model, words })
+  useStoreNotices({ view, dispatch, model, words, onShow })
   const { editor, editorBase } = view
   const rescued = editor ? rescuedDraft(editor, editing, model.state.calendars) : null
   const save = () => {

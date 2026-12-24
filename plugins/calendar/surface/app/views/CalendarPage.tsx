@@ -216,7 +216,7 @@ export function CalendarPage(props: CalendarPageProps) {
             />
           ) : null}
         </div>
-        <PageDialogs view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} named={named} quickInterval={quickInterval} editing={editing} popover={popover} />
+        <PageDialogs view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} named={named} quickInterval={quickInterval} editing={editing} popover={popover} onShow={(id) => toggle(id, true)} />
         <div className="sr-only" role="status" aria-live="polite">{view.announcement}</div>
       </div>
     </CalendarEnvContext.Provider>

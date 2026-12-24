@@ -20,7 +20,7 @@ const place = { view: 'week', anchorDay: 20_000 } as const
 function setting() {
   const state = { lastAction: null as StoreState['lastAction'] }
   const opened: unknown[] = []
-  const commit = () => { state.lastAction = { kind: 'commit', label: 'edited' } }
+  const commit = () => { state.lastAction = { kind: 'commit', label: 'edited' , changes: []} }
   return { opened, commit, words: new KeptWords({ getState: () => state as StoreState }, (kept) => opened.push(kept)) }
 }
 

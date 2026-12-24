@@ -17,7 +17,7 @@ export type StoreState = {
   redoStack: readonly HistoryEntry[]
   pending: number
   failure: FailureKind | null
-  lastAction: { kind: 'commit' | 'undo' | 'redo'; label: string } | null
+  lastAction: { kind: 'commit' | 'undo' | 'redo'; label: string; changes: readonly EntityChange[] } | null
 }
 
 const HISTORY_LIMIT = 100
@@ -114,7 +114,7 @@ export class CalendarStore {
       events: applyChanges(this.state.events, changes),
       undoStack: [...this.state.undoStack, entry].slice(-HISTORY_LIMIT),
       redoStack: [],
-      lastAction: { kind: 'commit', label },
+      lastAction: { kind: 'commit', label, changes },
     })
     this.enqueue(
       () => this.port.apply(intent),
@@ -131,7 +131,7 @@ export class CalendarStore {
       events: applyChanges(this.state.events, invert(entry.changes)),
       undoStack: this.state.undoStack.slice(0, -1),
       redoStack: [...this.state.redoStack, entry],
-      lastAction: { kind: 'undo', label: entry.label },
+      lastAction: { kind: 'undo', label: entry.label, changes: [] },
     })
     this.enqueue(
       () => this.callUndo(entry.changeId),
@@ -147,7 +147,7 @@ export class CalendarStore {
       events: applyChanges(this.state.events, entry.changes),
       redoStack: this.state.redoStack.slice(0, -1),
       undoStack: [...this.state.undoStack, entry],
-      lastAction: { kind: 'redo', label: entry.label },
+      lastAction: { kind: 'redo', label: entry.label, changes: entry.changes },
     })
     this.enqueue(
       () => this.callUndo(entry.undoneAs),
