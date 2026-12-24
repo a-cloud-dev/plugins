@@ -58,7 +58,7 @@ impl Running<'_> {
         }
         for target in fitting {
             for action in &step.actions {
-                act::on(&self.rule.name, target, action)?;
+                act::on(self.rule, target, action)?;
             }
         }
         Ok(Some(

@@ -1,5 +1,5 @@
 {
-  "migration": 32,
+  "migration": 35,
   "floor": 5,
   "tables": [
     {
@@ -180,6 +180,135 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "code_item",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "issue",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "reference",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "author",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "issue_id",
+          "kind",
+          "reference"
+        ]
+      ]
+    },
+    {
+      "name": "code_source",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "project",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "repository",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "opened_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "heard_at",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "project_id",
+          "kind"
+        ]
       ]
     },
     {

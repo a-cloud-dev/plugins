@@ -2,6 +2,7 @@
 mod access;
 mod agenda;
 mod assistant;
+mod code;
 mod dashboard;
 mod dates;
 pub mod exports;

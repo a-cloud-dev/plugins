@@ -2,6 +2,7 @@ use acloud::prelude::*;
 
 use super::{Frame, Panel};
 use crate::access::Level;
+use crate::code::sources::{self, SourceView};
 use crate::dashboard::{DashboardView, GadgetData};
 use crate::forms::{self, FormView};
 use crate::issue::rows::IssueRow;
@@ -114,6 +115,8 @@ pub struct ProjectSettings {
     pub people: Vec<Person>,
     pub days_off: DaysOff,
     pub drawing: Drawing,
+    pub sources: Vec<SourceView>,
+    pub servers: Vec<String>,
 }
 
 pub fn names_of<'a>(rows: impl IntoIterator<Item = &'a IssueRow>) -> Result<Names> {
@@ -166,5 +169,7 @@ pub fn settings(project: i64) -> Result<ProjectSettings> {
         people: members::people_who_may(project, "", Level::Member)?,
         days_off: DaysOff::of(&held),
         drawing: drawing::of(&held),
+        sources: sources::list(project)?,
+        servers: rules::web::known()?,
     })
 }

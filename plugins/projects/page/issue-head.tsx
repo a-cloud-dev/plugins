@@ -2,6 +2,7 @@ import { Callout, Crumbs, Dialog, Icon, IconButton, Menu, NameField, Row, Spacer
 import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import { get, patch, put, remove } from './generated.ts'
+import { branchName } from './issue-code.tsx'
 import { IssueActions, type Doing } from './issue-actions.tsx'
 import { Steps } from './issue-steps.tsx'
 import { useOffers } from './offers.ts'
@@ -40,7 +41,8 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
   const { act, error } = useAct()
   const [asking, setAsking] = useState(false)
   const [doing, setDoing] = useState<Doing | null>(null)
-  const [copied, setCopied] = useState(0)
+  const [copied, setCopied] = useState({ count: 0, text: '' })
+  const tell = (text: string) => setCopied({ count: copied.count + 1, text })
   const { detail, config, project } = data
   const type = config.types.find((entry) => entry.id === detail.issue.typeId)
   const level = type?.level ?? 1
@@ -51,6 +53,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
     { id: 'watch', label: t(detail.watching ? 'prj.issue.unwatch' : 'prj.issue.watch'), icon: 'eye', checked: detail.watching } as const,
     { id: 'vote', label: `${t(detail.voted ? 'prj.issue.unvote' : 'prj.issue.vote')} (${detail.votes})`, icon: 'star', checked: detail.voted } as const,
     { id: 'copy', label: t('prj.issue.copyLink'), icon: 'link', copy: get(page) } as const,
+    ...(detail.hasSource ? [{ id: 'branch', label: t('prj.code.branchName'), icon: 'copy', copy: branchName(detail.issue.key, detail.issue.summary) } as const] : []),
     ...(detail.mayEdit ? [
       { id: 'flag', label: t(detail.issue.flagged ? 'prj.issue.unflag' : 'prj.issue.flag'), icon: 'flag', checked: detail.issue.flagged } as const,
       { id: 'clone', label: t('prj.issue.clone'), icon: 'copy', separator: true } as const,
@@ -66,10 +69,11 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
     if (id === 'clone' || id === 'relocate' || id === 'convert') setDoing(id)
     if (id === 'flag') void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { flagged: !detail.issue.flagged }, back })
     if (id === 'archive') void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { archived: !detail.issue.archived }, back })
-    if (id === 'copy') setCopied(copied + 1)
+    if (id === 'copy') tell(t('prj.issue.linkCopied'))
+    if (id === 'branch') tell(t('prj.code.branchCopied'))
     if (id === 'delete') setAsking(true)
   }
-  useOffers('head', items.filter(({ id }) => id !== 'copy').map(({ id, label }) => ({ id, label: `${detail.issue.key}: ${label}`, run: () => choose(id) })))
+  useOffers('head', items.filter(({ id }) => id !== 'copy' && id !== 'branch').map(({ id, label }) => ({ id, label: `${detail.issue.key}: ${label}`, run: () => choose(id) })))
   const menu = <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
   return (
     <Stack gap={2}>
@@ -94,7 +98,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
         </Row>
       ) : null}
       {detail.issue.archived ? <Callout>{t('prj.issue.isArchived')}</Callout> : null}
-      {copied > 0 ? <Toast key={copied} message={t('prj.issue.linkCopied')} /> : null}
+      {copied.count > 0 ? <Toast key={copied.count} message={copied.text} /> : null}
       {error ? <Callout tone="danger">{error}</Callout> : null}
       <IssueActions key={doing ?? 'none'} doing={doing} data={data} projects={projects} back={back} onClose={() => setDoing(null)} />
       <Dialog title={`${t('prj.delete')}: ${detail.issue.key}`} open={asking} onClose={() => setAsking(false)}>

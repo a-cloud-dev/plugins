@@ -31,6 +31,10 @@ pub enum Field {
     Archived,
     Voter,
     Comment,
+    Pull,
+    Build,
+    Commit,
+    Branch,
     Own(usize),
 }
 
@@ -68,6 +72,10 @@ impl Field {
             "archived" => Self::Archived,
             "voter" => Self::Voter,
             "comment" => Self::Comment,
+            "pullrequest" | "mergerequest" => Self::Pull,
+            "build" | "pipeline" => Self::Build,
+            "commit" => Self::Commit,
+            "branch" => Self::Branch,
             _ => return None,
         })
     }

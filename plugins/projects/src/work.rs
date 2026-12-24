@@ -4,11 +4,17 @@ use crate::{reminders, rules};
 pub mod jobs {
     use acloud::prelude::*;
 
+    use crate::rules::web::Sending;
     use crate::rules::{RuleRun, RunNow};
 
     #[job]
     pub fn run_rules(run: RuleRun) -> Result<()> {
         super::rules::apply(&run)
+    }
+
+    #[job]
+    pub fn send_web(sending: Sending) -> Result<()> {
+        super::rules::web::send(&sending)
     }
 
     #[job]

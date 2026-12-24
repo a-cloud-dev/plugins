@@ -31,7 +31,7 @@ function Runs({ runs, rules, projectKey }: { runs: RuleLine[]; rules: Rule[]; pr
   )
 }
 
-export function Automation({ project, projects, config, rules, runs, people, send }: SettingsProps) {
+export function Automation({ project, projects, config, rules, runs, people, servers, send }: SettingsProps) {
   const t = useText()
   const [draft, setDraft] = useState<Draft | null>(null)
   const [started, setStarted] = useState('')
@@ -54,7 +54,7 @@ export function Automation({ project, projects, config, rules, runs, people, sen
     if (id === 'copy') copy(rule)
     if (id === 'switch') void save({ ...rule, enabled: !rule.enabled })
   }
-  if (draft !== null) return <RuleEditor projectKey={project.key} start={draft} config={config} people={people} others={others} onSave={save} onClose={() => setDraft(null)} />
+  if (draft !== null) return <RuleEditor projectKey={project.key} start={draft} config={config} people={people} servers={servers} others={others} onSave={save} onClose={() => setDraft(null)} />
   const choice = (
     <List label={t('prj.rule.new')}>
       {[...Object.keys(ready), 'empty'].map((id) => <ListItem key={id} title={t(`prj.rule.template.${id}`)} leading={[{ kind: 'icon', icon: id === 'empty' ? 'plus' : 'bolt', label: t('prj.rule.new'), signal: id === 'empty' ? 'gray' : 'amber' }]} onPress={() => start(id)} />)}

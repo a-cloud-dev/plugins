@@ -37,3 +37,15 @@ de = "{actor} hat dich in das Projekt {project} aufgenommen"
 [notifications.approval]
 en = "{actor} asks you to approve the release {release}"
 de = "{actor} bittet dich, das Release {release} freizugeben"
+
+[webhooks.git]
+title = { en = "Hear about commits, branches, pull requests and builds", de = "Von Commits, Branches, Pull Requests und Builds hören" }
+signature = { scheme = "hmac-sha256", header = "X-Hub-Signature-256", prefix = "sha256=" }
+
+[webhooks.gitlab]
+title = { en = "Hear about commits, branches, merge requests and pipelines of GitLab", de = "Von Commits, Branches, Merge Requests und Pipelines aus GitLab hören" }
+signature = { scheme = "token", header = "X-Gitlab-Token" }
+
+[servers.requests]
+why = { en = "Rules of a project send web requests to these servers", de = "Regeln eines Projekts senden Web-Anfragen an diese Server" }
+many = true

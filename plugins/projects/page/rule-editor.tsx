@@ -1,14 +1,15 @@
 import { Button, Form, IconButton, MultiSelectField, Row, SearchField, Section, Select, Stack, Switch, Text, TextField, useState } from '@a-cloud/ui'
 import { useText } from './model.ts'
 import { RuleFits } from './rule-fits.tsx'
+import { RuleWeb } from './rule-web.tsx'
 import { ACTIONS, choicesOf, EVENTS, FIELDS, firstOf, isReady, PLAIN, SCOPES, step as made, type Draft } from './rules.ts'
 import type { Config, Person, ProjectView, RuleAction, RuleStep } from './types.ts'
 
 const MOST = 10
 
-type Known = { config: Config; people: Person[] }
+type Known = { config: Config; people: Person[]; servers: string[] }
 
-function ActionRow({ action, config, people, onChange, onDrop }: Known & { action: RuleAction; onChange: (action: RuleAction) => void; onDrop?: () => void }) {
+function ActionRow({ action, config, people, servers, onChange, onDrop }: Known & { action: RuleAction; onChange: (action: RuleAction) => void; onDrop?: () => void }) {
   const t = useText()
   const choices = choicesOf(action.kind, config, people, t)
   const pick = (kind: string) => onChange({ kind, argument: firstOf(kind, choicesOf(kind, config, people, t)) })
@@ -16,7 +17,7 @@ function ActionRow({ action, config, people, onChange, onDrop }: Known & { actio
   return (
     <Row gap={2}>
       <Select compact label={t('prj.rule.action')} value={action.kind} options={ACTIONS.map((id) => ({ value: id, label: t(`prj.rule.${id}`) }))} onChange={pick} />
-      {PLAIN.includes(action.kind) ? null : choices ? (
+      {action.kind === 'web' ? <RuleWeb argument={action.argument} servers={servers} onChange={type} /> : PLAIN.includes(action.kind) ? null : choices ? (
         <Select compact label={t('prj.rule.argument')} value={action.argument} options={choices} onChange={type} />
       ) : (
         <TextField label={t(action.kind === 'due' ? 'prj.rule.dueDays' : 'prj.rule.argument')} maxLength={1000} value={action.argument} onChange={type} />
@@ -30,7 +31,7 @@ function StepPart({ step, isFirst, isOnly, onChange, onDrop, ...known }: Known &
   const t = useText()
   const put = (at: number, action?: RuleAction) => onChange({ ...step, actions: step.actions.flatMap((one, index) => (index === at ? (action ? [action] : []) : [one])) })
   const hasCondition = !isOnly || step.scope !== 'issue' || step.query !== ''
-  const usesText = step.actions.some((one) => one.kind === 'comment' || one.kind === 'subtask')
+  const usesText = step.actions.some((one) => ['comment', 'subtask', 'web'].includes(one.kind))
   return (
     <Section title={t(step.otherwise ? 'prj.rule.otherwise' : 'prj.rule.then')}>
       <Stack gap={3}>
@@ -51,7 +52,7 @@ function StepPart({ step, isFirst, isOnly, onChange, onDrop, ...known }: Known &
   )
 }
 
-export function RuleEditor({ projectKey, start, config, people, others, onSave, onClose }: Known & { projectKey: string; start: Draft; others: ProjectView[]; onSave: (rule: Draft) => Promise<boolean>; onClose: () => void }) {
+export function RuleEditor({ projectKey, start, config, people, servers, others, onSave, onClose }: Known & { projectKey: string; start: Draft; others: ProjectView[]; onSave: (rule: Draft) => Promise<boolean>; onClose: () => void }) {
   const t = useText()
   const [draft, setDraft] = useState(start)
   const [busy, setBusy] = useState(false)
@@ -86,7 +87,7 @@ export function RuleEditor({ projectKey, start, config, people, others, onSave, 
           <MultiSelectField label={t('prj.rule.projects')} options={reachable} values={draft.projects.map(String)} onChange={(ids) => set({ projects: ids.map(Number) })} />
         )}
         {draft.projects.length === 0 ? null : <Text tone="muted" size="small">{t('prj.rule.projectsHint')}</Text>}
-        {draft.steps.map((step, at) => <StepPart key={at} step={step} isFirst={at === 0} isOnly={draft.steps.length === 1} config={config} people={people} onChange={(next) => put(at, next)} onDrop={() => put(at)} />)}
+        {draft.steps.map((step, at) => <StepPart key={at} step={step} isFirst={at === 0} isOnly={draft.steps.length === 1} config={config} people={people} servers={servers} onChange={(next) => put(at, next)} onDrop={() => put(at)} />)}
         <Row gap={2} wrap>
           {['otherwise', 'then'].map((id) => <Button key={id} variant="outlined" disabled={draft.steps.length >= MOST} onPress={() => add(id)}>{t(`prj.rule.add.${id}`)}</Button>)}
           <Switch label={t('prj.rule.enabled')} checked={draft.enabled} onChange={(enabled) => set({ enabled })} />

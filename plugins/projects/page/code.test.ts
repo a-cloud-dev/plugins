@@ -1,0 +1,76 @@
+import { expect, test } from 'vitest'
+import { openPage } from '@a-cloud/ui/testing'
+import './index.tsx'
+import { branchName } from './issue-code.tsx'
+import { config, detail, frame, panel, project } from './samples.ts'
+
+const item = (id: number, kind: string, reference: string, state: string, at: number, url = 'https://git.example/1') => ({ id, kind, reference, title: `${kind} ${id}`, url, state, author: 'Nele Kai', at })
+type Item = ReturnType<typeof item>
+const shown = (code: Item[], hasSource = true) => ({ view: 'ProjectIssue', data: { frame, project, packed: false, panel: { ...panel, detail: { ...detail, code, hasSource } } } })
+
+test('an issue lists its pull request first, then builds, branches and commits, six at first', async () => {
+  const commits = [1, 2, 3, 4, 5].map((id) => item(id, 'commit', `abcdef12345${id}`, '', id))
+  const page = await openPage(shown([...commits, item(8, 'build', 'a/b#Tests#main', 'failed', 9, ''), item(9, 'pull', 'a/b#41', 'open', 3)]))
+  const rows = () => page.find('List', 'Development').children.map((id) => page.all('ListItem').find((row) => row.id === id)!)
+  expect(rows().map(({ props }) => props.title)).toEqual(['pull 9', 'build 8', 'commit 5', 'commit 4', 'commit 3', 'commit 2'])
+  expect(rows()[0]!.props.leading).toEqual([{ kind: 'text', text: '#41', tone: 'muted' }])
+  expect(rows()[1]!.props.trailing).toEqual([{ kind: 'chip', label: 'Failed', signal: 'red' }])
+  expect(rows()[1]!.props.to).toBeUndefined()
+  await page.press(page.find('Button', 'Show all (7)'))
+  expect(rows()).toHaveLength(7)
+  page.close()
+})
+
+test('a project without a connection says nothing about development, one with it tells how', async () => {
+  const without = await openPage(shown([], false))
+  const said = (page: Awaited<ReturnType<typeof openPage>>) => page.all('Text').map((node) => node.children.join(''))
+  expect(said(without)).not.toContain('Development')
+  without.close()
+  const page = await openPage(shown([]))
+  expect(said(page)).toContain('Name WEB-1 in a branch, a commit or a pull request, and it shows up here.')
+  page.close()
+})
+
+test('the name of a branch is the key and the plain summary', () => {
+  expect(branchName('HARB-6', 'Größe & Preis: Übergabe')).toBe('HARB-6-groesse-preis-uebergabe')
+  expect(branchName('HARB-6', '波止場')).toBe('HARB-6')
+  expect(branchName('HARB-6', 'rope '.repeat(40)).length).toBeLessThanOrEqual(60)
+})
+
+test('an administrator connects a repository and sees address and secret once', async () => {
+  const own = { from: null, key: null, with: [], hidden: 0 }
+  const data = { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: own, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], sources: [{ kind: 'gitlab', repository: 'harbour/web', openedAt: 1, heardAt: null }] }
+  const page = await openPage({ view: 'ProjectSettings', data, visit: ({ method }) => (method === 'post' ? { value: { url: 'https://cloud.example/hooks/projects/abc', secret: 'only-once' } } : {}) })
+  await page.fire(page.find('Tabs', 'Settings'), 'change', 'code')
+  expect(page.find('ListItem', 'GitLab').props.description).toBe('harbour/web · Nothing heard yet')
+  await page.press(page.find('ListItem', 'GitHub, Gitea or Forgejo'))
+  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/WEB/sources', data: { kind: 'git' } })
+  expect(page.all('Property').map(({ props }) => props.copy)).toEqual(expect.arrayContaining(['https://cloud.example/hooks/projects/abc', 'only-once']))
+  await page.press(page.find('Button', 'Done'))
+  expect(page.all('Property')).toHaveLength(0)
+  await page.fire(page.find('ListItem', 'GitLab'), 'action', 'close')
+  await page.press(page.find('Button', 'Disconnect'))
+  expect(page.visits.at(-1)).toMatchObject({ method: 'delete', path: '/WEB/sources/gitlab' })
+  page.close()
+})
+
+test('a rule sends a web request to a server that was entered', async () => {
+  const own = { from: null, key: null, with: [], hidden: 0 }
+  const data = { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: own, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], sources: [], servers: ['hooks.example.org'] }
+  const page = await openPage({ view: 'ProjectSettings', data, visit: () => ({}) })
+  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  await page.press(page.find('ListItem', 'Finish an issue when its pull request is merged'))
+  await page.change(page.find('Select', 'Then'), 'web')
+  const save = () => page.find('Button', 'Save')
+  expect(save().props.disabled).toBe(true)
+  await page.change(page.find('Select', 'Server'), 'hooks.example.org')
+  await page.change(page.find('TextField', 'Path'), '/chat')
+  await page.change(page.find('TextField', 'Content (JSON)'), '{"text": "{key}"}')
+  expect(save().props.disabled).toBeFalsy()
+  await page.fire(page.find('Form', 'New rule'), 'submit', null)
+  const sent = page.visits.at(-1)?.data as { rule: { event: string; steps: { actions: { kind: string; argument: string }[] }[] } }
+  expect(sent.rule.event).toBe('pullMerged')
+  const action = sent.rule.steps[0]!.actions[0]!
+  expect([action.kind, JSON.parse(action.argument)]).toEqual(['web', { to: 'hooks.example.org', method: 'POST', path: '/chat', body: '{"text": "{key}"}' }])
+  page.close()
+})

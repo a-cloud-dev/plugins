@@ -11,6 +11,8 @@ mod automation;
 #[cfg(test)]
 mod boards;
 #[cfg(test)]
+mod code;
+#[cfg(test)]
 mod collaboration;
 #[cfg(test)]
 mod common;
@@ -68,6 +70,8 @@ mod views;
 mod waiting;
 #[cfg(test)]
 mod web_links;
+#[cfg(test)]
+mod web_requests;
 #[cfg(test)]
 mod workflow;
 #[cfg(test)]

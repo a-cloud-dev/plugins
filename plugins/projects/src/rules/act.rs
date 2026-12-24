@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
-use super::{Action, reach};
+use super::{Action, reach, web};
 use crate::access::{self, Level};
 use crate::issue::create::{self, Draft};
 use crate::issue::movement::{self, MoveTo};
@@ -9,27 +9,30 @@ use crate::issue::patch::{self, Patch};
 use crate::issue::{Loaded, comments, unchecked, watch};
 use crate::names::Names;
 use crate::project::config;
-use crate::tables::{Sprint, Status};
+use crate::tables::{Rule, Sprint, Status};
 use crate::{dates, fail, signals};
 
-fn filled(loaded: &Loaded, text: &str) -> Result<String> {
-    if !text.contains('{') {
-        return Ok(text.to_owned());
-    }
+pub fn values(loaded: &Loaded) -> Result<[(&'static str, String); 6]> {
     let Loaded { issue, project } = loaded;
     let names = Names::load(issue.assignee_id.iter().chain(&issue.reporter_id).cloned())?;
     let name = |id: &Option<String>| names.of(id.as_deref()).unwrap_or_default();
-    let status = Status::get(Id::from(issue.status_id))?.name;
-    let values = [
+    Ok([
         ("{key}", format!("{}-{}", project.key, issue.number)),
-        ("{status}", status),
+        ("{status}", Status::get(Id::from(issue.status_id))?.name),
         ("{assignee}", name(&issue.assignee_id)),
         ("{reporter}", name(&issue.reporter_id)),
         ("{due}", issue.due_date.clone().unwrap_or_default()),
         ("{summary}", issue.summary.clone()),
-    ];
+    ])
+}
+
+pub fn filled(loaded: &Loaded, text: &str, written: fn(&str) -> String) -> Result<String> {
+    if !text.contains('{') {
+        return Ok(text.to_owned());
+    }
+    let values = values(loaded)?;
     Ok(values.iter().fold(text.to_owned(), |text, (word, value)| {
-        text.replace(word, value)
+        text.replace(word, &written(value))
     }))
 }
 
@@ -51,7 +54,7 @@ fn person(loaded: &Loaded, argument: &str) -> Option<String> {
 }
 
 fn comment(loaded: &Loaded, text: &str) -> Result<()> {
-    let text = filled(loaded, text)?;
+    let text = filled(loaded, text, str::to_owned)?;
     let body = json!({
         "type": "doc",
         "content": [{"type": "paragraph", "content": [{"type": "text", "text": text}]}]
@@ -89,7 +92,10 @@ fn subtask(loaded: &Loaded, summary: &str) -> Result<()> {
     })?;
     let draft = Draft {
         type_id: below.id.get(),
-        summary: filled(loaded, summary)?.chars().take(255).collect(),
+        summary: filled(loaded, summary, str::to_owned)?
+            .chars()
+            .take(255)
+            .collect(),
         parent_id: Some(loaded.issue.id.get()),
         ..Draft::default()
     };
@@ -123,12 +129,13 @@ fn change(loaded: &mut Loaded, action: &Action) -> Result<()> {
     patch::apply(loaded, &wanted)
 }
 
-pub fn on(rule: &str, issue: i64, action: &Action) -> Result<()> {
+pub fn on(rule: &Rule, issue: i64, action: &Action) -> Result<()> {
     let mut loaded = unchecked(issue)?;
     match action.kind.as_str() {
         "comment" => comment(&loaded, &action.argument),
-        "notify" => notify(rule, &loaded, &action.argument),
+        "notify" => notify(&rule.name, &loaded, &action.argument),
         "subtask" => subtask(&loaded, &action.argument),
+        "web" => web::queue(rule, &loaded, action),
         "move" => {
             let meant = action.argument.parse().unwrap_or_default();
             let there = reach::status_in(loaded.project.id.get(), meant)?;

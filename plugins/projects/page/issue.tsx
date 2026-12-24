@@ -1,6 +1,7 @@
 import { Button, Row, Section, Stack, Tabs, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { Key } from './key.tsx'
 import { Description } from './description.tsx'
+import { Code } from './issue-code.tsx'
 import { Stream, type Shown } from './issue-comments.tsx'
 import { Links, Subtasks } from './issue-extras.tsx'
 import { Files } from './issue-files.tsx'
@@ -76,6 +77,7 @@ export function Issue(props: IssueProps) {
       {isBeside ? null : <Details {...props} />}
       <Subtasks {...props} />
       <Links {...props} {...opened('links')} />
+      <Code detail={detail} />
       <Files {...props} {...opened('files')} />
       <Worklog {...props} {...opened('worklog')} />
       <Row gap={2} align="between">

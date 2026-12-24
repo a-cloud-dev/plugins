@@ -16,6 +16,7 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | --- | --- | --- |
 | **Fault:** the focus is lost after a choice | `ui/kit/Select.tsx` opens its menu with `restoreFocus={false}`: after Escape or a choice in a compact `Select` or one in a `Property` the focus is on the body, and a person without a mouse starts at the top of the page again. | back to the button |
 | **Fault:** the focus is lost after a dialog with `autoFocus` | `useReturnFocus` remembers what has the focus when the dialog opens, and a field with `autoFocus` has it by then, so nothing gets it back. Projects dropped `autoFocus` where the field is the first one, which the dialog chooses by itself; it is left where a `Select` stands before it, as in "Link". | remember before the children are drawn |
+| `Page search`: commands are kept only when their label holds the typed text | While a query such as `assignee = jon` is written, the page suggests how it goes on. The bar throws those away, so ours read "Jonas Brandt · assignee = jon". A query over 500 letters does not fit and gets a field of its own on the page. | `commands` marked `always`, `value` up to 2,000 letters |
 | `Board`: left and right without a card in hand | Up and down walk a column, left and right do nothing, so the next column takes Tab. Moving a card with space and the arrows works and is said aloud. | the card at the same height beside it |
 | `SidePanel` over the page between 768 and about 1100 px | At 768 px an open issue leaves about 90 px for the list, all titles disappear. | cover the page as on a phone until the page keeps 560 px |
 | `Timeline`: a pale bar, dragging in an empty line, a text on a link | Dates that come from the sprint look like real ones, issues without dates cannot get them on the plan, and a red line does not say what is wrong. | `soft` on a row, `onSpan(row, start, end)`, `title` and `tone` on a link |
@@ -58,19 +59,10 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | Limits of one call | An import of 2,500 rows ends in "budget exhausted: calls to the platform", 500 rows already in "too much at once", though the test kit lets both pass. Ours goes in pieces of 200 now. Wanted: the limits written down in the guide, the same limits in the test kit, `publish_all` for events. |
 | Mail in | Issues from mail. | event `mail.received` with an address per project |
 
-## What for: the general pieces of 16:45
-
-| Piece | What Projects does with it |
-| --- | --- |
-| Messages from outside | A forge reports a push, a branch, a pull request or a build. The plugin finds keys such as HARB-12 in it and shows them on the issue; a rule can start from it. One address per project with its own secret, which an administrator of the project makes, renews and removes. Needed of a message: the body up to 1 MiB, the headers, the id of the delivery against doubles. |
-| Servers an administrator enters | The action "send a web request" of a rule: method, path, headers and a body with values of the issue, to one of the entered servers, chosen by name. Needed: the list of names for the menu, the secret put in by the server and never seen by the plugin, status and first 4 KiB of the answer for the log of the rule, a time limit of 10 s. |
-| Both | Work in a job, with repeats when the other side does not answer, and a stop after many failures in a row. |
-
 ## Tools
 
 | Seen | Effect |
 | --- | --- |
-| `[fetch] hosts` is fixed in `plugin.toml` | A rule that calls a server needs one the plugin cannot know. Wanted: the plugin declares that it asks for servers, the administrator adds and removes them, the plugin reads the list. |
 | `Image` is as wide as its column | Files on an issue as small tiles need a height or a size, as in a strip of pictures. |
 | `#[event]` asks for a `///` sentence, `xtask verify --rules plugin` forbids every comment | A plugin with an event can never be green. `comments` could let the line above `#[event]` pass, or the sentence becomes `#[event("…")]`. |
 | Installing takes over 30 s while the machine is busy | `acloud-plugin dev` says "Server Error" although the install would finish. |

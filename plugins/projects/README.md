@@ -8,6 +8,7 @@ Plan and follow work inside a.cloud: issues with a workflow, boards, backlog and
 | --- | --- |
 | `src/tables` | the tables; `migrations` is made from them with `acloud-plugin migrate <name>` |
 | `src/issue`, `src/planning`, `src/project`, `src/search`, `src/personal` | what the plugin does |
+| `src/code` | what GitHub, Gitea, Forgejo and GitLab report |
 | `src/screens`, `src/http_api` | pages and the interface for other programs |
 | `page` | the pages, built only from `@a-cloud/ui`; `page/messages` holds the texts |
 | `tests` | tests against a real PostgreSQL |

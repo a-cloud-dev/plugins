@@ -1,6 +1,6 @@
 import type { Config } from './types.ts'
 
-export const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter', 'level', 'team']
+export const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter', 'level', 'team', 'pullRequest', 'build', 'branch', 'commit']
 const WORDS = ['AND', 'OR', 'ORDER BY']
 const PEOPLE = ['currentUser()']
 const DATES = ['startOfDay()', 'endOfDay()', 'startOfWeek()', 'endOfWeek()', 'startOfMonth()', 'endOfMonth()', 'startOfYear()', 'endOfYear()', 'now()']
@@ -36,6 +36,8 @@ function valuesOf(field: string, { config, known: seen }: Source): string[] {
     reporter: [...PEOPLE, ...(seen?.people ?? [])],
     watcher: PEOPLE,
     voter: PEOPLE,
+    pullrequest: ['open', 'draft', 'merged', 'closed'],
+    build: ['running', 'passed', 'failed', 'stopped'],
     team: seen?.team ?? [],
     key: ISSUES,
     created: DATES,

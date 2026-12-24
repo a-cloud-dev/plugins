@@ -1,14 +1,14 @@
 use acloud::Error;
 use acloud::prelude::*;
 
-use super::{Action, RuleInput, Step, reach};
+use super::{Action, RuleInput, Step, reach, web};
 use crate::access::{Level, Visible};
 use crate::issue::{comments, fields};
 use crate::project::statuses;
 use crate::search::{self, run};
 use crate::{fail, input, names};
 
-const EVENTS: [&str; 8] = [
+const EVENTS: [&str; 16] = [
     "created",
     "moved",
     "edited",
@@ -17,6 +17,14 @@ const EVENTS: [&str; 8] = [
     "sprintCompleted",
     "released",
     "daily",
+    "branched",
+    "committed",
+    "pullOpened",
+    "pullMerged",
+    "pullClosed",
+    "buildPassed",
+    "buildFailed",
+    "deployed",
 ];
 const SCOPES: [&str; 4] = ["issue", "parent", "children", "linked"];
 const FIELDS: [&str; 13] = [
@@ -112,6 +120,7 @@ fn argument(project: i64, action: &Action) -> Result<String> {
         "comment" => words(project, argument),
         "subtask" => fields::summary(argument),
         "due" => days(argument),
+        "web" => web::checked(argument),
         "flag" | "unflag" | "sprint" => Ok(String::new()),
         "move" => {
             let unknown = || fail::invalid("Choose a status.", "Bitte einen Status wählen.");

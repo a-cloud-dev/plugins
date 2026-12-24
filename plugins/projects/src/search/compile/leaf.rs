@@ -6,10 +6,11 @@ use super::super::QueryError;
 use super::super::ast::{Field, Func, Op, Value};
 use super::super::values::{category_of, moment, number_of, people_of, priority_of, text_of};
 use super::atom::{Atom, Bound, Slot};
-use super::keys;
+use super::empties::slot_of;
 use super::own::Own;
 use super::scope::{Named, Scope};
 use super::{Clauses, cross, one};
+use super::{code, keys};
 use crate::dates::{self, DAY};
 
 const CONTAINS_CHARS: usize = 200;
@@ -72,7 +73,8 @@ impl Leaf<'_> {
             | Field::Due
             | Field::Start => self.spans(field, values),
             Field::Resolution => self.resolution(values),
-            Field::Rank => Err(unfit(
+            Field::Pull | Field::Build => Ok(self.set("id", code::equal(field, values)?)),
+            Field::Rank | Field::Commit | Field::Branch => Err(unfit(
                 "this field cannot be compared with =",
                 "Dieses Feld kann nicht mit = verglichen werden",
             )),
@@ -269,40 +271,19 @@ impl Leaf<'_> {
     }
 
     pub fn empty(&self, field: Field) -> Result<Clauses> {
-        if let Field::Own(at) = field {
-            let filled = self.own_field(at)?.filled()?;
+        let filled = match field {
+            Field::Own(at) => Some(self.own_field(at)?.filled()?),
+            _ => code::filled(field)?,
+        };
+        if let Some(filled) = filled {
             let opposite = Leaf {
                 negated: !self.negated,
                 ..*self
             };
             return Ok(opposite.set("id", filled));
         }
-        let slot = match field {
-            Field::Assignee => "assignee",
-            Field::Reporter => "reporter",
-            Field::Labels => "label",
-            Field::Component => "component",
-            Field::FixVersion => "fixversion",
-            Field::Sprint => "sprint",
-            Field::Due => "due",
-            Field::Start => "start",
-            Field::Resolved => "resolved",
-            Field::Resolution => "resolution",
-            Field::Parent => "parent",
-            Field::Security => "security",
-            Field::Team => "team",
-            Field::Points => "points",
-            Field::Description => "description",
-            Field::Watcher => "watcher",
-            Field::Flagged => "flagged",
-            Field::Archived => "archived",
-            _ => {
-                return Err(unfit(
-                    "this field is never empty",
-                    "Dieses Feld ist nie leer",
-                ));
-            }
-        };
+        let slot = slot_of(field)
+            .ok_or_else(|| unfit("this field is never empty", "Dieses Feld ist nie leer"))?;
         Ok(one(Atom::Empty(slot, !self.negated)))
     }
 }

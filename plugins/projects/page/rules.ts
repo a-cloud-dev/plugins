@@ -5,10 +5,10 @@ type Text = (key: string, values?: Record<string, string | number>) => string
 type Option = { value: string; label: string }
 export type Draft = Omit<Rule, 'id' | 'home'> & { id?: number }
 
-export const EVENTS = ['created', 'moved', 'edited', 'commented', 'sprintStarted', 'sprintCompleted', 'released', 'daily'] as const
+export const EVENTS = ['created', 'moved', 'edited', 'commented', 'sprintStarted', 'sprintCompleted', 'released', 'daily', 'branched', 'committed', 'pullOpened', 'pullMerged', 'pullClosed', 'buildPassed', 'buildFailed', 'deployed'] as const
 export const SCOPES = ['issue', 'parent', 'children', 'linked'] as const
 export const FIELDS = ['summary', 'description', 'type', 'priority', 'assignee', 'labels', 'parent', 'sprint', 'points', 'startDate', 'dueDate', 'components', 'fixVersions'] as const
-export const ACTIONS = ['assign', 'move', 'priority', 'label', 'unlabel', 'comment', 'notify', 'due', 'flag', 'unflag', 'subtask', 'sprint'] as const
+export const ACTIONS = ['assign', 'move', 'priority', 'label', 'unlabel', 'comment', 'notify', 'due', 'flag', 'unflag', 'subtask', 'sprint', 'web'] as const
 export const PLAIN: readonly string[] = ['flag', 'unflag', 'sprint']
 
 const action = (kind: string, argument = ''): RuleAction => ({ kind, argument })
@@ -27,6 +27,8 @@ export function templates(config: Config): Record<string, Partial<Draft>> {
     parent: { event: 'moved', toStatusId: started?.id ?? null, steps: [step(move(started), { scope: 'parent', query: 'statusCategory = "To Do"' })] },
     children: { event: 'moved', toStatusId: done?.id ?? null, steps: [step(move(done), { scope: 'children', query: 'statusCategory != Done' })] },
     overdue: { event: 'daily', query: 'due < startOfDay() AND statusCategory != Done', steps: [step([action('notify', 'assignee')])] },
+    branched: { event: 'branched', query: 'statusCategory = "To Do"', steps: [step(move(started))] },
+    merged: { event: 'pullMerged', query: 'statusCategory != Done', steps: [step(move(done))] },
     stale: { event: 'daily', query: 'statusCategory = "In Progress" AND updated < -14d', steps: [step([action('flag')])] },
   }
 }
@@ -42,10 +44,23 @@ export function choicesOf(kind: string, config: Config, people: Person[], t: Tex
   return known[kind] ?? null
 }
 
+export type WebCall = { to: string; method: string; path: string; body: string }
+
+export function callOf(argument: string): WebCall {
+  const start = { to: '', method: 'POST', path: '/', body: '' }
+  try {
+    return { ...start, ...(JSON.parse(argument) as Partial<WebCall>) }
+  } catch {
+    return start
+  }
+}
+
 export const firstOf = (kind: string, choices: Option[] | null): string => (kind === 'due' ? '3' : (choices?.[0]?.value ?? ''))
 
 export function isReady(draft: Draft): boolean {
-  const filled = ({ kind, argument }: RuleAction) => PLAIN.includes(kind) || kind === 'assign' || argument.trim() !== ''
+  const isCall = ({ to, path }: WebCall) => to !== '' && path.startsWith('/')
+  const filled = ({ kind, argument }: RuleAction) => (kind === 'web' ? isCall(callOf(argument)) : isFilled(kind, argument))
+  const isFilled = (kind: string, argument: string) => PLAIN.includes(kind) || kind === 'assign' || argument.trim() !== ''
   return draft.name.trim() !== '' && draft.steps.every((one) => one.actions.length > 0 && one.actions.every(filled))
 }
 
@@ -53,6 +68,7 @@ function shown({ kind, argument }: RuleAction, config: Config, people: Person[],
   const label = t(`prj.rule.${kind}`)
   if (PLAIN.includes(kind)) return label
   if (kind === 'priority') return `${label}: ${t(priorityOf(Number(argument)).key)}`
+  if (kind === 'web') return `${label}: ${callOf(argument).to}${callOf(argument).path}`
   const choices = choicesOf(kind, config, people, t)
   return `${label}: ${choices === null ? argument : (choices.find((choice) => choice.value === argument)?.label ?? t('prj.deletedUser'))}`
 }

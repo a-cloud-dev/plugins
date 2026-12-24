@@ -1,3 +1,4 @@
+mod code;
 mod config;
 mod form;
 mod goal;
@@ -8,6 +9,7 @@ mod plan;
 mod project;
 mod team;
 
+pub use code::*;
 pub use config::*;
 pub use form::*;
 pub use goal::*;

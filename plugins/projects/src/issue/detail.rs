@@ -11,6 +11,7 @@ use super::rows::{self, IssueRow};
 use super::worklogs::{self, WorklogView};
 use super::{Loaded, load, watch};
 use crate::access::{self, Level};
+use crate::code::{self, CodeView};
 use crate::dates;
 use crate::names::Names;
 use crate::project::config::TransitionView;
@@ -54,6 +55,8 @@ pub struct Detail {
     pub values: BTreeMap<String, Value>,
     pub links: Vec<LinkView>,
     pub web_links: Vec<WebLinkView>,
+    pub code: Vec<CodeView>,
+    pub has_source: bool,
     pub watchers: Vec<Who>,
     pub watching: bool,
     pub votes: i64,
@@ -165,6 +168,8 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
         values: extras.values.into_iter().collect(),
         links: links::list(id)?,
         web_links: web_links::list(Place::Issue(id))?,
+        code: code::list(id)?,
+        has_source: code::sources::has_any(issue.project_id)?,
         watchers,
         watching,
         votes: extras.voters.len() as i64,

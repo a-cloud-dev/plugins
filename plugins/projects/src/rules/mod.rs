@@ -3,6 +3,7 @@ mod check;
 mod reach;
 mod run;
 mod today;
+pub mod web;
 
 use acloud::http::Json;
 use acloud::prelude::*;
@@ -119,6 +120,13 @@ fn listens(project: i64, event: &str) -> Result<bool> {
 
 pub fn queue(issue: &Issue, event: &str) -> Result<()> {
     queue_all(issue.project_id, std::slice::from_ref(issue), event)
+}
+
+pub fn queue_heard(issue: &Issue, event: &str) -> Result<()> {
+    if !listens(issue.project_id, event)? {
+        return Ok(());
+    }
+    enqueue(issue, event, Vec::new())
 }
 
 pub fn queue_all(project: i64, issues: &[Issue], event: &str) -> Result<()> {

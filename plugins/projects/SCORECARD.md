@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 169,012 bytes when compressed, of 250 KB, the built plugin 4,902,029. Checked with SDK ee75d9e and a.cloud 73fdd82f: `acloud-plugin check` and `build` are green, 227 tests of the server and 124 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 56 equal, 8 worse and 2 missing. The page has 172,321 bytes when compressed, of 250 KB, the built plugin 5,058,834. Checked with SDK ee75d9e and a.cloud 73fdd82f: `acloud-plugin check` and `build` are green, 240 tests of the server and 129 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -34,7 +34,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Flag. *Flag a work item* | 2 | equal | `tests/workflow.rs`; also a query |
 | Archive and restore. *Archive a work item* | 1 | equal | `tests/archive.rs`, B |
 | Who may see an issue. *View and change a work item's security level* | 1 | equal | `tests/secrecy.rs`, B as another person: hidden in lists, searches, counts, reports, links, calendar and summary |
-| Development panel. *View development information for a work item* | 2 | missing | stage 5, needs the http client and secrets |
+| Development panel. *View development information for a work item* | 2 | worse | `tests/code.rs`, `page/code.test.ts`, B with signed reports: branches, commits, pull requests, builds and deployments of GitHub, Gitea, Forgejo and GitLab stand on the issue with their state; the name for a branch is copied; `pullRequest = open AND build = failed` finds them; `43-development`. A deployment reaches only the issues of its last commit, and a branch is not created from here |
 | Smart links, connected pages. *Smart Links in Jira* | 1 | missing | a link is a link |
 
 ### Plan and follow
@@ -105,14 +105,14 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Workflow per type with conditions. *What are the different workflow rule types?* | 2 | equal | `tests/upkeep.rs`, `page/upkeep.test.ts`, `tests/workflow.rs`, `tests/workflow_types.rs`, B: as a drawing, moved and joined by mouse and keys, and as a table; a status that goes hands its issues and rules to another; `9-workflow`, `37-delete-a-status` |
 | Types, own fields, needed and hidden fields. *Configure field layout in the work item* | 1 | equal | `tests/domain.rs`, `tests/layout.rs`, B |
 | Default values per type | 1 | equal | `tests/layout.rs`, `page/ahead.test.ts`, B |
-| Automation. *Add rules to your team-managed board* | 2 | worse | `tests/automation.rs`, `tests/reach.rs`, `page/settings.test.ts`, B: branches, otherwise, every day, twelve actions, log, rules over several projects, how many issues a condition fits, run now, copy; `16-rules`, `38-run-a-rule-now`. No web requests |
+| Automation. *Add rules to your team-managed board* | 2 | equal | `tests/automation.rs`, `tests/reach.rs`, `tests/code.rs`, `tests/web_requests.rs`, `page/settings.test.ts`, `page/code.test.ts`, B: sixteen events with branch, commit, pull request, build and deployment, branches, otherwise, every day, thirteen actions, a web request with values of the issue, log, rules over several projects, how many issues a condition fits, run now, copy; `16-rules`, `38-run-a-rule-now`. A web request has no headers of its own |
 | Roles and rights. *Add users and agents to space roles in your space* | 2 | equal | `tests/access.rs`, `tests/rights.rs`, B |
 | Shared settings for several projects. *Use custom space templates* | 1 | equal | `tests/shared_settings.rs`, B |
 | Templates. *What are the space templates?* | 1 | worse | `tests/templates.rs`, B, `27-templates`: twenty-three, from Scrum to hiring, incidents, contracts and the month-end closing, each with its own types, statuses, questions in the description and examples, in the language of the page; Jira has dozens |
 | Forms, requests from outside. *What are forms and what can they do?* | 2 | worse | `tests/forms.rs`, `page/forms.test.ts`, B: own wording, required answers, own fields, order, label, files, questions that depend on an answer; somebody without access hands in, sees how it is doing and nothing else; `17-forms`, `17-forms-question`. Nobody without an account |
 | Shortcuts of a project. *Add, edit, or delete a shortcut*° | 1 | equal | `tests/web_links.rs`, `page/issue.test.ts`, B: administrators add, change and remove them, everybody finds them on the summary; `20-shortcuts`. There they stand in the side bar of the project |
-| Chat, mail, calendar of others. *Get Jira notifications in Slack* | 1 | missing | stage 5, needs the http client and mail in |
-| Webhooks, coding tools. *Integrate your work items and development tools* | 1 | missing | stage 5 |
+| Chat, mail, calendar of others. *Get Jira notifications in Slack* | 1 | worse | `tests/web_requests.rs`: a rule writes into any chat that takes a web request. Nothing comes back from there, and no mail comes in |
+| Webhooks, coding tools. *Integrate your work items and development tools* | 1 | equal | `tests/code.rs`, `tests/web_requests.rs`, B: one address per project with its own secret, made anew and taken back by its administrators; a wrong key gets 401; rules send to servers an administrator entered, tried four times, what fails stands in the log |
 
 ## What the open lines wait for
 
@@ -120,9 +120,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | --- | --- |
 | List, choices in a cell (3) | element: `Table` |
 | Query, `membersOf` (3) | platform: members of a group |
-| Automation, web requests (2) | platform: servers an administrator adds |
 | Forms without an account (2) | platform: pages without sign-in |
-| Development panel (2) | platform: webhooks from outside |
 | Colour rows by a rule (1) | element: `Table` |
 | Smart links (1) | platform: things |
 | Chat and mail (1) | platform: things, mail in |
