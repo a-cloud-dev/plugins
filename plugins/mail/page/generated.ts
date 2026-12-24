@@ -12,6 +12,8 @@ export type Outgoing = { id: number; person: string; submission: string; draft: 
 export type NewOutgoing = { person: string; submission: string; draft: string; send_at: string; scheduled?: boolean }
 export type Preference = { id: number; person: string; undo_seconds: number; pane: string; after: string; reply_all: boolean; previews: boolean; layout: string; categories: string; density: string; binned_at: number; token: string; swept: number; index_token: string; index_place: string; indexed_all: boolean }
 export type NewPreference = { person: string; undo_seconds: number; pane: string; after: string; reply_all?: boolean; previews?: boolean; layout: string; categories: string; density: string; binned_at: number; token: string; swept: number; index_token: string; index_place: string; indexed_all?: boolean }
+export type Searched = { id: number; person: string; words: string }
+export type NewSearched = { person: string; words: string }
 export type Sender = { id: number; person: string; address: string; category: string }
 export type NewSender = { person: string; address: string; category: string }
 export type Shown = { id: number; person: string; message: string; part: number; blob: string; seen_at: string }
@@ -28,7 +30,7 @@ export type Weight = { id: number; person: string; address: string; important: b
 export type NewWeight = { person: string; address: string; important?: boolean }
 export type Writing = { id: number; person: string; message: string; body: unknown; quote: unknown; gone_at: string | null; line: string }
 export type NewWriting = { person: string; message: string; body: unknown; quote: unknown; gone_at?: string | null; line: string }
-export type Mail = { frame: Frame; place: string; query: string; marked: Array<string>; unread: boolean; tabs: Array<Tab>; list: Listing; open: Conversation | null; gone: boolean; compose: string }
+export type Mail = { frame: Frame; place: string; query: string; searched: Array<string>; marked: Array<string>; unread: boolean; tabs: Array<Tab>; list: Listing; open: Conversation | null; gone: boolean; compose: string }
 export type Original = { id: string; talk: string; subject: string; message_id: string; from: Contact; at: string; text: string; cut: boolean }
 export type Setup = { frame: Frame; tab: string; filters: Array<FilterRow>; absence: Absence; templates: Array<TemplateRow>; subscriptions: Array<SubscriptionRow> }
 export type Frame = { person: string; folders: Array<Folder>; labels: Array<LabelRow>; identities: Array<Identity>; signatures: Array<SignatureRow>; prefs: Prefs; scheduled: number; snoozed: number; away: boolean; troubles: Array<Trouble> }
@@ -55,9 +57,9 @@ export type Body = { files: Array<Attached>; reply_to: Array<Contact>; bcc: Arra
 export type Attached = { index: number; name: string; media_type: string; size: number; picture: boolean; readable: boolean; key: string }
 
 export type GetPath = '/' | `/drafts/${string}` | '/more' | `/original/${string}` | '/settings' | '/suggest' | '/templates'
-export type PostPath = '/block' | '/cancel' | '/do' | '/drafts' | '/empty' | '/everything' | '/filters' | `/filters/${string}/apply` | '/folders' | '/index' | '/keep' | '/labels' | '/peek' | '/send' | '/signatures' | '/templates' | '/undo'
+export type PostPath = '/block' | '/cancel' | '/do' | '/drafts' | '/empty' | '/everything' | '/filters' | `/filters/${string}/apply` | '/folders' | '/index' | '/keep' | '/labels' | '/peek' | '/searched' | '/send' | '/signatures' | '/templates' | '/undo'
 export type PutPath = '/absence' | `/filters/${string}` | `/folders/${string}` | `/labels/${string}` | '/prefs' | `/signatures/${string}` | `/templates/${string}`
-export type DeletePath = `/drafts/${string}` | `/filters/${string}` | `/folders/${string}` | `/labels/${string}` | `/signatures/${string}` | `/templates/${string}` | `/troubles/${string}`
+export type DeletePath = `/drafts/${string}` | `/filters/${string}` | `/folders/${string}` | `/labels/${string}` | '/searched' | `/signatures/${string}` | `/templates/${string}` | `/troubles/${string}`
 
 export const get = (path: GetPath): GetPath => path
 export const post = (path: PostPath): PostPath => path

@@ -92,6 +92,7 @@ export const de = {
   'search.hint': 'E-Mails durchsuchen',
   'search.options': 'Suchoptionen',
   'search.of': 'E-Mails von {name}',
+  'search.forget': 'Frühere Suchen vergessen',
   'search.results': 'Suchergebnisse',
   'search.words': 'Enthält die Wörter',
   'search.without': 'Enthält nicht',

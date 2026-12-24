@@ -18,6 +18,7 @@ mod handlers {
     use crate::places::Place;
     use crate::prefs;
     use crate::search;
+    use crate::searched;
     use crate::shown;
     use crate::snooze;
     use crate::sorting;
@@ -77,6 +78,7 @@ mod handlers {
             frame: frame::load(&me, &folders, &sight, shown, &keywords)?,
             place: place.name(),
             query: query.q.clone(),
+            searched: searched::all(&me.id)?,
             marked: search::marked(&search::parse(&query.q)),
             unread: query.unread == "1",
             tabs,
@@ -130,6 +132,17 @@ mod handlers {
         };
         let complete = deeds::empty(&Folders::load()?, kind)?;
         data(&Emptied { complete })
+    }
+
+    #[post("/searched")]
+    fn keep_words(input: Json<SearchedInput>) -> Result<Answer> {
+        data(&searched::keep(&me()?.id, &input.words)?)
+    }
+
+    #[delete("/searched")]
+    fn forget_words() -> Result<Answer> {
+        searched::forget(&me()?.id)?;
+        Ok(done())
     }
 
     #[post("/index")]

@@ -100,7 +100,7 @@ export function Mail(view: View) {
   const keys = useKeys({ view, box, onCompose: () => opener.begin(frame), teller, listed, starred, muted, run, ask, answer, openRow, onHelp: () => setHelp(true) })
 
   const onCompose = hasAddress(frame) ? () => opener.begin(frame) : undefined
-  const search = useSearch(box.where, onCompose)
+  const search = useSearch(box.where, view.searched, onCompose)
   const here = mailPath(box.where, { open: open?.id ?? '' })
   const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} narrow={narrow} />
   useEffect(() => windows.setHere(here), [here])

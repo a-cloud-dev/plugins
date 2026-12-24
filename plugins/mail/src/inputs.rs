@@ -102,3 +102,8 @@ pub struct TabQuery {
     #[serde(default)]
     pub tab: String,
 }
+
+#[data]
+pub struct SearchedInput {
+    pub words: String,
+}

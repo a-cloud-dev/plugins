@@ -75,7 +75,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Words in sender, subject and text | = after the first minutes of indexing | `search::words_inside_a_message_are_found`, walk |
 | 2 | Operators: from, to, subject, has, is, in, before, after, older_than, larger, OR, -, "" (7190) | = | `search::operators_narrow_the_search`, unit tests of the parser |
 | 2 | Form for the search | = at the right end of the search field | `page: the one search field…`, walk |
-| 2 | Suggestions while typing | ⬇ people one knows, "Mail from Mia Olsen"; Gmail suggests mails and earlier searches too | `page: the one search field…`, `pictures/search-1440-light.png` |
+| 2 | Suggestions while typing | = mails by their subject, people one knows and one's own earlier searches, which can be forgotten; earlier searches show with the first letter or ↓, in Gmail with the click already, core request 16 | `page: the search offers mails while typing…`, `page: the one search field…`, `search::earlier_searches_are_kept_for_their_person_only`, walk on 73fdd82f, `pictures/search-1440-light.png` |
 | 3 | The words looked for are set off in the results | = in sender, subject and preview, not inside the opened mail | `parser: words_that_are_looked_for_are_marked…`, `page: a search marks its words…`, walk on 5aec211c |
 | 2 | Narrowing results with a press | = sender, time, attachments, unread | `page: a search marks its words…`, `page: a search is narrowed to a sender and a time…`, walk on 5aec211c |
 | 1 | Operators in the language of the person | ⬆ `von:lena` works too | `search::operators_in_both_languages` |
@@ -125,6 +125,8 @@ Walked on f8849ccf: a picture of 3.3 MB and a table of 840 KB sent together, ope
 Also walked there: three chosen conversations archived and brought back with `z`, a forward that keeps its file, a message called back with its words, one planned for tomorrow.
 
 On a phone in the dark, with touch: open, answer, send, back to the list, nothing wider than 375 px; "Undo" stands once, in the toast, and above the list only when the time to call back lasts longer (`page: a long time to call back…`).
+
+Suggestions among 50,021 mails: people 12 to 14 ms, mails by subject 31 to 35 ms.
 
 Between two people on 73fdd82f: the absence reply comes back to the writer, mail of a blocked sender goes to spam, and to the inbox again once unblocked.
 

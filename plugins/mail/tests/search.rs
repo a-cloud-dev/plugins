@@ -119,3 +119,24 @@ fn new_mail_is_learned_later() {
     post.ask("/index", json!({}));
     assert_eq!(asked(&mut post, "anchor"), ["Rope"]);
 }
+
+#[test]
+fn earlier_searches_are_kept_for_their_person_only() {
+    let mut post = Post::start();
+    for words in ["boat", "from:lena", " boat ", ""] {
+        post.ask("/searched", json!({ "words": words }));
+    }
+    assert_eq!(post.page("/")["searched"], json!(["boat", "from:lena"]));
+    assert_eq!(post.ben().page("/")["searched"], json!([]));
+
+    post.ada();
+    for number in 0..12 {
+        post.ask("/searched", json!({ "words": format!("trip {number}") }));
+    }
+    let kept = post.page("/")["searched"].clone();
+    assert_eq!(kept.as_array().map(Vec::len), Some(10));
+    assert_eq!(kept[0], "trip 11");
+
+    post.delete("/searched");
+    assert_eq!(post.page("/")["searched"], json!([]));
+}

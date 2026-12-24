@@ -24,6 +24,7 @@ mod places;
 mod prefs;
 mod screens;
 mod search;
+mod searched;
 mod sections;
 mod shown;
 mod snippets;

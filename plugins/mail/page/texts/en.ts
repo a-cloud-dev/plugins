@@ -92,6 +92,7 @@ export const en = {
   'search.hint': 'Search mail',
   'search.options': 'Search options',
   'search.of': 'Mail from {name}',
+  'search.forget': 'Forget earlier searches',
   'search.results': 'Search results',
   'search.words': 'Has the words',
   'search.without': 'Does not have',

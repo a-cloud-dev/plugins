@@ -178,3 +178,11 @@ pub struct Weight {
     pub address: String,
     pub important: bool,
 }
+
+#[derive(Table)]
+#[table(unique(person, words))]
+pub struct Searched {
+    pub id: Id,
+    pub person: String,
+    pub words: String,
+}
