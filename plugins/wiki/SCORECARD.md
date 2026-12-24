@@ -102,6 +102,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 1 | Give a page to another owner | – | equal | by the owner or whoever runs the space, to anyone who may edit there; the new one is told: `a_page_goes_to_another_owner_with_all_that_comes_with_it`, run "owner" |
 | 1 | Ask for access | h | equal | whoever opens the address of a locked page can ask, with a sentence. Those who may allow it are told and answer on the page with one click; the person is told, too. A locked page and one that does not exist look the same, so nobody learns whether it exists. `tests/asking.rs`, run "ask" |
 | 2 | Create, change, archive, delete a space; personal space | – | equal | `tests/spaces.rs` |
+| 2 | Shortcuts of a space in the side bar | – | **worse** | one press in the menu of a page, or in the settings, where they are put in order. The name follows the title, and nobody sees a shortcut to a page they may not read: `shortcuts_of_a_space_stand_in_their_order_and_follow_the_title`, `only_an_admin_sets_shortcuts_and_nobody_sees_one_to_a_closed_page`, run "shortcuts". There they can also lead to any web address: CR 12. An archive of the space does not keep them |
 | 2 | Export | s | **worse** | a zip archive of web pages or Markdown, with folders like the tree, pictures, files and working links, for whoever may read; there for administrators. `a_space_leaves_as_an_archive_and_comes_back_whole`, `large_files_leave_with_the_export_whole`. A page or up to 200 pages of a space as one Word file, with counted lists, joined cells, panels, code, pictures and contents to click: `a_page_exported_to_word_comes_back_the_same`, `a_space_exported_to_word_has_a_list_of_its_pages`, run "paper", looked at in LibreOffice, not tried in Word itself. A PDF takes one step more than there: print the web page. CR 8 |
 | 2 | Import of documents | s | equal | Word, Markdown, HTML and text, several at once: `markdown_files_become_pages_for_those_who_may_write`, `a_word_document_keeps_its_headings_lists_and_tables`, `a_word_document_becomes_a_page_with_its_pictures`, run "word". From Word come headings, lists, tables with joined cells, links, footnotes, code, contents and pictures in their size. Google Docs come as a downloaded Word file, there from the account directly. Comments come with their person, day, words marked and replies, up to 1,000 in a file: `the_comments_of_a_word_document_come_along`, and when there are more, a comment says how many are missing. Tracked changes in Word are taken as accepted, drawings keep only their name. Tried with files written by pandoc, LibreOffice and python-docx, **not with one from Microsoft Word** |
 | 1 | Move a whole space in | s | equal | a zip of this wiki, folders of Markdown, the HTML and the XML export of a Confluence space, see below |
@@ -279,7 +280,7 @@ The reviews of the lead session, what is open:
 
 ## 7. Verdict
 
-Not finished. Of the 59 functions above, counted without weight: 9 better, 41 equal, 5 worse, 4 missing. None with weight 3 is worse.
+Not finished. Of the 60 functions above, counted without weight: 9 better, 41 equal, 6 worse, 4 missing. None with weight 3 is worse.
 
 ## 8. Writing together
 

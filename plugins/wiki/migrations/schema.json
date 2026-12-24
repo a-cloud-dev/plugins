@@ -1,5 +1,5 @@
 {
-  "migration": 23,
+  "migration": 24,
   "floor": 5,
   "tables": [
     {
@@ -960,6 +960,43 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "shortcut",
+      "columns": [
+        {
+          "name": "space",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "space",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "page",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "wiki_page",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "position",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "space",
+          "page"
+        ]
       ]
     },
     {

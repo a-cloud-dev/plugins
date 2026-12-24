@@ -2,6 +2,7 @@ import { CommandPicker, Hotkey, NavAction, NavItem, NavSection, Page, Text, Toas
 import { NewSpace } from '../dialogs/NewSpace.tsx'
 import { PageTree, useRelocate, type Typed } from './PageTree.tsx'
 import type { Act } from './act.ts'
+import { ShortcutNav } from './Shortcuts.tsx'
 import { useBar, type Finder } from './bar.ts'
 import { named } from './format.ts'
 import { hasPersonal, reaches, type FrameData } from './types.ts'
@@ -26,6 +27,7 @@ function SpaceNav({ frame, at, act, typed, onAdd, onRelocate }: Nav) {
         {reaches(space.role, 'edit') ? <NavItem label={t('space.trash')} icon="trash" to={`${base}/trash`} active={at === 'trash'} /> : null}
         {reaches(space.role, 'admin') ? <NavItem label={t('space.settings')} icon="settings" to={`${base}/settings`} active={at === 'settings'} /> : null}
       </NavSection>
+      <ShortcutNav frame={frame} />
       {tree.length > 0 ? (
         <NavSection title={t('nav.pages')} action={canAdd ? t('page.new') : undefined} onAction={canAdd ? () => onAdd(null) : undefined}>
           <PageTree frame={frame} act={act} typed={typed} onAdd={onAdd} onRelocate={onRelocate} />

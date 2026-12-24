@@ -22,6 +22,7 @@ pub mod handlers {
     use crate::rooms;
     use crate::search::{self, Filter};
     use crate::sharing::{self, ShareInput};
+    use crate::shortcuts::{self, ShortcutInput};
     use crate::social::{self, Mark};
     use crate::status::{self, Status};
     use crate::ticks::{self, TickInput};
@@ -113,6 +114,14 @@ pub mod handlers {
     #[put("/pages/{id}/status")]
     fn set_status(id: Id, input: Json<Status>) -> Result<Answer> {
         status::set(&Access::load()?, id, &input)?;
+        Ok(done())
+    }
+
+    #[put("/spaces/{key}/shortcuts/{page}")]
+    fn set_shortcut(key: String, page: Id, input: Json<ShortcutInput>) -> Result<Answer> {
+        let access = Access::load()?;
+        let space = frame::by_key(&access, &key)?.id;
+        shortcuts::set(&access, space, page, &input)?;
         Ok(done())
     }
 

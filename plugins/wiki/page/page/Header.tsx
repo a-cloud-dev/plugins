@@ -1,12 +1,13 @@
 import { AppHeader, Button, Callout, Hotkey, IconButton, Menu, Spacer, useT, useVisit } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
+import { setShortcut } from '../shared/Shortcuts.tsx'
 import { reaches, type FrameData, type PageInfo } from '../shared/types.ts'
 
 export type Tool = 'move' | 'copy' | 'restrict' | 'template' | 'look' | 'attach' | 'status' | 'day' | 'share' | 'owner' | 'watchers' | null
 type Props = { page: PageInfo; frame: FrameData; act: Act; wide: boolean; panel: boolean; comments: number; onWide: () => void; onTool: (tool: Tool) => void; onComments: () => void; onWrite: () => void }
 
-function entries(page: PageInfo, archived: boolean, isHome: boolean, isPost: boolean, wide: boolean, t: (key: string) => string) {
+function entries(page: PageInfo, archived: boolean, isHome: boolean, isPost: boolean, wide: boolean, isShortcut: boolean, t: (key: string) => string) {
   const canEdit = reaches(page.role, 'edit') && page.state === 'current' && !archived
   const all = [
     { id: 'link', label: t('page.link'), icon: 'link' as const, copy: `/pages/${page.id}` },
@@ -26,6 +27,7 @@ function entries(page: PageInfo, archived: boolean, isHome: boolean, isPost: boo
     canEdit && { id: 'move', label: t('page.move'), icon: 'open' as const },
     canEdit && { id: 'template', label: t('template.save'), icon: 'note' as const },
     canEdit && !isHome && !isPost && { id: 'home', label: t('page.home'), icon: 'app' as const },
+    canEdit && page.published && page.role === 'admin' && { id: 'shortcut', label: t('shortcuts.page'), icon: 'bookmark' as const, checked: isShortcut },
     canEdit && !isHome && { id: 'archive', label: t('page.archive'), icon: 'package' as const, separator: true },
     canEdit && !isHome && { id: 'trash', label: t('page.trash'), icon: 'trash' as const, danger: true },
   ]
@@ -38,6 +40,7 @@ export function Header({ page, frame, act, wide, panel, comments, onWide, onTool
   const path = `/pages/${page.id}`
   const archived = frame.space?.archived ?? false
   const canEdit = reaches(page.role, 'edit') && page.state === 'current' && !archived
+  const isShortcut = frame.shortcuts.some((one) => one.page === page.id)
   const edit = () => void visit('get', `${path}/edit`)
   const mark = (name: 'star' | 'watch') => {
     const on = name === 'star' ? !page.starred : !page.watching
@@ -52,6 +55,7 @@ export function Header({ page, frame, act, wide, panel, comments, onWide, onTool
     else if (id === 'history' || id === 'export') void visit('get', `${path}/${id}`)
     else if (id === 'watch') mark('watch')
     else if (id === 'follow') follow()
+    else if (id === 'shortcut' && frame.space) setShortcut(act, frame.space, page.id, !isShortcut)
     else if (id === 'wide') onWide()
     else if (id === 'home') void act.run('put', `${path}/home`, {}, t('page.home.done'))
     else if (id === 'trash') void act.run('put', `${path}/state`, { state: 'trashed' })
@@ -67,7 +71,7 @@ export function Header({ page, frame, act, wide, panel, comments, onWide, onTool
       <IconButton icon="star" label={t(page.starred ? 'page.unstar' : 'page.star')} pressed={page.starred} onPress={() => mark('star')} />
       {page.published && page.state === 'current' ? <IconButton icon="share" label={t('share.title')} onPress={() => onTool('share')} /> : null}
       {canEdit ? <Button onPress={edit}>{t('page.edit')}</Button> : null}
-      <Menu label={t('page.more')} icon="more" items={entries(page, archived, frame.space?.home === page.id, frame.post, wide, t)} onChoose={choose} />
+      <Menu label={t('page.more')} icon="more" items={entries(page, archived, frame.space?.home === page.id, frame.post, wide, isShortcut, t)} onChoose={choose} />
       {canEdit ? <Hotkey keys="e" label={t('page.edit')} onPress={edit} /> : null}
       <Hotkey keys="f" label={t('page.star')} onPress={() => mark('star')} />
       <Hotkey keys="w" label={t('page.watch')} onPress={() => mark('watch')} />

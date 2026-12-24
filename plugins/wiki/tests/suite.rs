@@ -21,6 +21,7 @@ mod publishing;
 mod remarks;
 mod search;
 mod sharing;
+mod shortcuts;
 mod signs;
 mod spaces;
 mod tasks;

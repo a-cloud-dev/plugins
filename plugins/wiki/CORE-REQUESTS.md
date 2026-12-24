@@ -107,6 +107,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **An empty second line.** When every mark of a row has `hideOnNarrow`, the row still keeps the height of the second line on a phone (`stacks` in `ui/List.tsx` counts marks that are hidden). With `oneLine` it goes away; the wiki uses both.
 - **`ListItem` with something below it**, as `below` of the row in the kit has it: a question before deleting belongs to its row, not to the top of a long list. The wiki splits the list in two there, which costs the round corners in between.
 - **An icon for bringing something back** (a curved arrow), for versions, the trash and discarded drafts. The wiki uses the clock.
+- **`NavItem` leads only into the own app.** An address on the web, or a page of another app, gives an entry that is not drawn, without a word. Wanted for the shortcuts of a space: `to` with an `https` address, opened in a new tab and marked as leading out.
 
 ## 13. A page for people without an account
 

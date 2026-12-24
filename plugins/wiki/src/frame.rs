@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use crate::access::{Access, Role};
+use crate::shortcuts::{self, ShortcutView};
 use crate::tables::{Space, WikiPage};
 use crate::tree::{Node, ancestors, open_tree};
 
@@ -38,6 +39,7 @@ pub struct Frame {
     pub post: bool,
     pub tree: Vec<Node>,
     pub crumbs: Vec<Crumb>,
+    pub shortcuts: Vec<ShortcutView>,
 }
 
 type Row = (
@@ -147,12 +149,14 @@ impl Frame {
             post: false,
             tree: Vec::new(),
             crumbs: Vec::new(),
+            shortcuts: Vec::new(),
         })
     }
 
     pub fn in_space(access: &Access, space: &Space) -> Result<Self> {
         let mut frame = Self::plain(access)?;
         frame.enter(access, space.id)?;
+        frame.shortcuts = shortcuts::list(access, space.id)?;
         frame.tree = open_tree(
             access,
             space.id,
@@ -171,6 +175,7 @@ impl Frame {
             Some(space) => frame.show(space.clone()),
             None => frame.enter(access, page.space)?,
         }
+        frame.shortcuts = shortcuts::list(access, page.space)?;
         frame.page = Some(page.id);
         frame.post = page.is_post;
         let above = ancestors(access, page.id)?;

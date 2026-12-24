@@ -6,6 +6,7 @@ import { AskList } from '../shared/AskList.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { ShortcutSettings } from '../shared/Shortcuts.tsx'
 import { ACCESS, readRole, ROLES } from '../shared/roles.ts'
 import { EVERYONE, type FrameData, type Grant, type Party, type Space, type TemplateRow } from '../shared/types.ts'
 
@@ -150,6 +151,7 @@ export function Settings({ frame, grants, templates }: SettingsData) {
       <Stack gap={6}>
         <Details space={space} act={act} />
         <Access space={space} grants={grants} act={act} />
+        <ShortcutSettings space={space} shortcuts={frame.shortcuts} act={act} />
         <Templates space={space} templates={templates} act={act} />
         <Archive space={space} act={act} />
       </Stack>

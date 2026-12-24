@@ -59,6 +59,7 @@ mod screens;
 mod search;
 mod shape;
 mod sharing;
+mod shortcuts;
 mod social;
 mod spaces;
 mod standing;
