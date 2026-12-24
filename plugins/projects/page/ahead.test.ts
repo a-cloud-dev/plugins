@@ -31,6 +31,8 @@ test('the time sheet hides an empty weekend and is filled by typing into its day
 
 test('on a phone a pressed issue opens a line with its days', async () => {
   const page = await openPage({ view: 'Timesheet', data: { frame, sheet, exported: false, panel: null }, narrow: true })
+  const rows = page.find('Table', 'Time sheet').props.rows
+  expect(rows.map((row) => row.cells[0])).toEqual([{ text: 'WEB-1  Site', below: '2 Mon: 1h 30m' }, { text: 'Total', below: '2 Mon: 1h 30m' }])
   await page.fire(page.find('Table', 'Time sheet'), 'press', 'WEB-1')
   await page.fire(page.all('TextField').find((field) => String(field.props.label).includes('Tue'))!, 'commit', '45m')
   expect(page.visits.at(-1)).toEqual({ method: 'post', path: '/timesheet', data: { issue: 'WEB-1', entry: { minutes: 45, workedOn: '2026-03-03', note: '' }, back: '/timesheet?week=2026-03-02' } })

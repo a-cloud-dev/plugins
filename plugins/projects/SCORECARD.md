@@ -411,6 +411,14 @@ The third walk, as a person who is handed a project without a word:
 | 5654 beside 5,654 on the summary | fixed |
 | The settings of a project end for a member in a bare page "No access" that leads to the files | true, the page is of the platform; no link of ours leads there |
 
+The fourth walk, as somebody who works on a phone:
+
+| Seen | State |
+| --- | --- |
+| The views of a project are a strip that shows two of nine, and not the open one | fixed: one choice in the head that names the open view, `36-on-a-phone` |
+| The page of an issue names its assignee and fields below all comments | fixed: status and person on top, the details folded under the description, as in the panel |
+| The time sheet shows neither days nor hours | fixed: each issue with its sum and its days, and a line that says how to enter hours |
+
 ## What each role can do, tried on the real server
 
 Every main action was sent as a member and as a viewer, not only the pages opened.
@@ -425,6 +433,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. A fourth walk, as somebody who works on a phone all day.
+1. A fifth walk, as an administrator who sets up a workflow and rules.
 2. Web requests in rules, webhooks and the development panel wait for the platform.
 3. Listen to a real screen reader; what it is handed was checked.

@@ -60,10 +60,16 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
     ...(person === '' || sheet.everyone ? [] : [{ value: person, label: sheet.name || t('prj.deletedUser') }]),
   ]
   const isWide = shown.length > WORKDAYS
-  const named = (text: string, sum: number) => (isWide && sum > 0 ? { text, below: minutesText(sum) } : text)
-  const atEnd = (sum: number) => (isWide ? [] : [cell(sum)])
-  const lines = sheet.lines.map((line) => ({ id: line.key || line.id, cells: [named(line.key === '' ? line.title || t('prj.deletedUser') : `${line.key}  ${line.title}`.slice(0, 500), total(line.days)), ...shown.map((day) => (mayType ? { text: cell(line.days[day] ?? 0), edit: true as const } : cell(line.days[day] ?? 0))), ...atEnd(total(line.days))], ...(line.key === '' ? {} : { actions: [{ id: 'open', icon: 'open' as const, label: `${t('prj.issue.open')}: ${line.key}` }] }) }))
-  const sums = { id: 'sum', cells: [named(t('prj.time.total'), total(sheet.days)), ...shown.map((day) => cell(sheet.days[day] ?? 0)), ...atEnd(total(sheet.days))] }
+  const byDay = (days: number[]) => {
+    const parts = shown.flatMap((day) => (days[day] ? [`${weekday(dates[day] ?? '', t)}: ${minutesText(days[day])}`] : []))
+    return (parts.length > 1 ? [minutesText(total(days)), ...parts] : parts).join(' · ')
+  }
+  const below = (days: number[]) => (isNarrow ? byDay(days) : isWide && total(days) > 0 ? minutesText(total(days)) : '')
+  const isSummed = !isNarrow && !isWide
+  const named = (text: string, days: number[]) => (below(days) === '' ? text : { text, below: below(days) })
+  const atEnd = (sum: number) => (isSummed ? [cell(sum)] : [])
+  const lines = sheet.lines.map((line) => ({ id: line.key || line.id, cells: [named(line.key === '' ? line.title || t('prj.deletedUser') : `${line.key}  ${line.title}`.slice(0, 500), line.days), ...shown.map((day) => (mayType ? { text: cell(line.days[day] ?? 0), edit: true as const } : cell(line.days[day] ?? 0))), ...atEnd(total(line.days))], ...(line.key === '' ? {} : { actions: [{ id: 'open', icon: 'open' as const, label: `${t('prj.issue.open')}: ${line.key}` }] }) }))
+  const sums = { id: 'sum', cells: [named(t('prj.time.total'), sheet.days), ...shown.map((day) => cell(sheet.days[day] ?? 0)), ...atEnd(total(sheet.days))] }
   const open = (id: string) => {
     if (id === 'sum') return
     if (isMine && isNarrow) return setTyping(id)
@@ -108,12 +114,13 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
             onClose={() => setTyping('')}
           />
         ) : null}
+        {isMine && isNarrow && lines.length > 0 && !picked ? <Text tone="muted">{t('prj.phone.tap')}</Text> : null}
         <Table
           label={t('prj.nav.time')}
           columns={[
             { key: 'title', title: t(sheet.everyone ? 'prj.time.person' : 'prj.time.issue'), grow: true },
             ...shown.map((day) => ({ key: dates[day] ?? '', title: weekday(dates[day] ?? '', t), hideOnNarrow: true, align: 'end' as const })),
-            ...(isWide ? [] : [{ key: 'total', title: t('prj.time.total'), align: 'end' as const }]),
+            ...(!isSummed ? [] : [{ key: 'total', title: t('prj.time.total'), align: 'end' as const }]),
           ]}
           rows={lines.length === 0 ? [] : [...lines, sums]}
           empty={t('prj.time.empty')}

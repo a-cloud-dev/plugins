@@ -19,6 +19,10 @@ export const views = {
     people: ['People in this project', 'Personen in diesem Projekt'],
     title: ['About this project', 'Über dieses Projekt'],
   },
+  phone: {
+    tap: ['Tap an issue to enter its hours.', 'Tippe auf einen Vorgang, um Stunden einzutragen.'],
+    views: ['View', 'Ansicht'],
+  },
   summary: {
     changes: ['Recent activity', 'Letzte Änderungen'],
     completed: ['completed in the last 7 days', 'in 7 Tagen erledigt'],

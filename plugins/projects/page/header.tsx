@@ -1,4 +1,4 @@
-import { AppHeader, IconButton, Tabs } from '@a-cloud/ui'
+import { AppHeader, IconButton, Select, Tabs, useNarrow } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { get, put } from './generated.ts'
 import { ROLE, useText } from './model.ts'
@@ -14,24 +14,17 @@ export function ProjectHeader({ project, active, back }: { project: ProjectView;
   const t = useText()
   const visit = useTurn()
   const boardLabel = t(project.kind === 'scrum' ? 'prj.tab.sprint' : 'prj.tab.board')
+  const isNarrow = useNarrow()
+  const isShown = (id: ProjectTab) => (id !== 'backlog' || project.kind === 'scrum') && (id !== 'settings' || project.role >= ROLE.admin)
+  const items = TABS.filter(isShown).map((id) => ({ id, label: id === 'board' ? boardLabel : t(`prj.tab.${id}`), to: get(`/${project.key}/${id}`) }))
+  const go = (id: string) => {
+    const chosen = items.find((item) => item.id === id)
+    if (chosen) void visit('get', chosen.to)
+  }
   return (
     <AppHeader title={project.name} colour={project.color}>
       <IconButton icon="star" label={t(project.starred ? 'prj.unstar' : 'prj.star')} pressed={project.starred} onPress={() => void visit('put', put(`/projects/${project.key}/star`), { starred: !project.starred, back })} />
-      <Tabs
-        label={project.name}
-        active={active}
-        items={[
-          { id: 'summary', label: t('prj.tab.summary'), to: get(`/${project.key}/summary`) },
-          { id: 'roadmap', label: t('prj.tab.roadmap'), to: get(`/${project.key}/roadmap`) },
-          ...(project.kind === 'scrum' ? [{ id: 'backlog', label: t('prj.tab.backlog'), to: get(`/${project.key}/backlog`) }] : []),
-          { id: 'board', label: boardLabel, to: get(`/${project.key}/board`) },
-          { id: 'calendar', label: t('prj.tab.calendar'), to: get(`/${project.key}/calendar`) },
-          { id: 'issues', label: t('prj.tab.issues'), to: get(`/${project.key}/issues`) },
-          { id: 'releases', label: t('prj.tab.releases'), to: get(`/${project.key}/releases`) },
-          { id: 'reports', label: t('prj.tab.reports'), to: get(`/${project.key}/reports`) },
-          ...(project.role >= ROLE.admin ? [{ id: 'settings', label: t('prj.tab.settings'), to: get(`/${project.key}/settings`) }] : []),
-        ]}
-      />
+      {isNarrow ? <Select compact label={t('prj.phone.views')} value={active} options={items.map(({ id, label }) => ({ value: id, label }))} onChange={go} /> : <Tabs label={project.name} active={active} items={items} />}
     </AppHeader>
   )
 }

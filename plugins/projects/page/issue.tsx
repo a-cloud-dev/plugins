@@ -69,6 +69,8 @@ function Details(props: IssueProps) {
 
 export function Issue(props: IssueProps) {
   const t = useText()
+  const isNarrow = useNarrow()
+  const isBeside = props.full === true && !isNarrow
   const [tab, setTab] = useRemember('comments', 'activity')
   const [oldest, setOldest] = useRemember(false, 'oldest-first')
   const [writing, setWriting] = useState(false)
@@ -84,11 +86,11 @@ export function Issue(props: IssueProps) {
     <Stack gap={4}>
       <Row gap={2} wrap>
         <StatusChoice data={props.data} back={props.back} />
-        {props.full ? null : <PersonChoice data={props.data} back={props.back} />}
+        {isBeside ? null : <PersonChoice data={props.data} back={props.back} />}
       </Row>
       <Add {...props} onAdd={setPart} />
       <Description {...props} />
-      {props.full ? null : <Details {...props} />}
+      {isBeside ? null : <Details {...props} />}
       <Subtasks {...props} />
       <Links {...props} {...opened('links')} />
       <Files {...props} {...opened('files')} />
@@ -110,7 +112,7 @@ export function Issue(props: IssueProps) {
       <Head {...props} />
       <Key keys="m" label={t('prj.comment.add')} onPress={write} />
       <IssueKeys onWrite={write} data={props.data} back={props.back} full={props.full} />
-      {props.full ? (
+      {isBeside ? (
         <Stack gap={6} aside>
           {body}
           <Fields {...props} />
