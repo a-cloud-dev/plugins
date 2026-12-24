@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use super::Turn;
+use super::lookup::split;
 use crate::dates;
 use crate::issue::{Loaded, catalogue};
 use crate::names::Names;
@@ -76,7 +77,7 @@ impl Turn<'_> {
             "parent" => parent(issue)?,
             "today" => dates::date_text(dates::now()),
             "rule" => self.name.to_owned(),
-            _ => return Ok(None),
+            _ => return self.computed(loaded, word),
         }))
     }
 
@@ -90,7 +91,7 @@ impl Turn<'_> {
         let mut rest = text;
         while let Some((before, after)) = rest.split_once('{') {
             out.push_str(before);
-            let word = after.split_once('}');
+            let word = split(after);
             let value = match word {
                 Some((word, _)) => self.value(loaded, word)?,
                 None => None,

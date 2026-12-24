@@ -118,6 +118,6 @@ export const automation: Texts = {
     unflag: ['Remove flag', 'Markierung entfernen'],
     unlabel: ['Remove label', 'Label entfernen'],
     web: ['Send web request', 'Web-Anfrage senden'],
-    words: ['Filled in: {list}', 'Wird ersetzt: {list}'],
+    words: ['Filled in: {list}. Shifts a day, counts and lists issues of this project that everybody may see, or calculates: {more}', 'Wird ersetzt: {list}. Verschiebt einen Tag, zählt und listet Vorgänge dieses Projekts, die alle sehen dürfen, oder rechnet: {more}'],
   },
 }

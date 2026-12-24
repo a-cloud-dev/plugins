@@ -1,6 +1,6 @@
 import { Button, Form, MultiSelectField, Row, Select, Stack, Text, TextField, useState } from '@a-cloud/ui'
 import { useText } from './model.ts'
-import { ActionRow, WORDS } from './rule-action.tsx'
+import { ActionRow, COMPUTED, WORDS } from './rule-action.tsx'
 import { RuleFits } from './rule-fits.tsx'
 import { IN_A_STEP, isWhole, WRITTEN } from './rules.ts'
 import type { Config, Gate, Person, RuleAction } from './types.ts'
@@ -45,7 +45,7 @@ export function StepEditor({ title, start, projectKey, config, people, needs, on
         <MultiSelectField label={t('prj.step.need')} values={gate.needs} options={needs} onChange={(values) => set({ needs: values })} />
         <Select label={t('prj.step.assign')} value={gate.assign} options={ASSIGN.map((id) => ({ value: id, label: t(assignKey(id)) }))} onChange={(assign) => set({ assign })} />
         {gate.actions.map((action, at) => <ActionRow key={at} kinds={IN_A_STEP} config={config} people={people} servers={[]} action={action} onChange={(next) => put(at, next)} onDrop={() => put(at)} />)}
-        {gate.actions.some((one) => WRITTEN.includes(one.kind)) ? <Text tone="muted" size="small">{t('prj.rule.words', { list: WORDS })}</Text> : null}
+        {gate.actions.some((one) => WRITTEN.includes(one.kind)) ? <Text tone="muted" size="small">{t('prj.rule.words', { list: WORDS, more: COMPUTED })}</Text> : null}
         <Row><Button variant="text" disabled={gate.actions.length >= MOST} onPress={() => set({ actions: [...gate.actions, { kind: 'label', argument: '' }] })}>{t('prj.rule.addAction')}</Button></Row>
         <Row gap={2}>
           <Button type="submit" variant="filled" disabled={busy || !isReady}>{t('prj.save')}</Button>

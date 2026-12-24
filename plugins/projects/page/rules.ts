@@ -11,7 +11,7 @@ export const SCOPES = ['issue', 'parent', 'children', 'linked'] as const
 export const FIELDS = ['summary', 'description', 'type', 'priority', 'assignee', 'labels', 'parent', 'sprint', 'points', 'startDate', 'dueDate', 'components', 'fixVersions', 'affectedVersions', 'resolution', 'reporter', 'team', 'flag', 'originalEstimate', 'remainingEstimate', 'fields'] as const
 export const ACTIONS = ['assign', 'move', 'comment', 'notify', 'watch', 'summary', 'describe', 'type', 'priority', 'label', 'unlabel', 'component', 'version', 'resolution', 'points', 'start', 'due', 'value', 'flag', 'unflag', 'sprint', 'log', 'link', 'create', 'subtask', 'clone', 'archive', 'web'] as const
 export const PLAIN: readonly string[] = ['flag', 'unflag', 'sprint', 'clone', 'archive']
-export const WRITTEN: readonly string[] = ['comment', 'summary', 'describe', 'subtask', 'create', 'log', 'web']
+export const WRITTEN: readonly string[] = ['comment', 'summary', 'describe', 'points', 'value', 'subtask', 'create', 'log', 'web']
 export const IN_A_STEP = ACTIONS.filter((kind) => !['move', 'archive', 'clone', 'web'].includes(kind))
 export const BY_THE_CLOCK: readonly string[] = ['daily', 'hourly']
 

@@ -1,6 +1,6 @@
 import { Button, Form, MultiSelectField, Row, SearchField, Section, Select, Stack, Switch, Text, TextField, ToggleChip, useState } from '@a-cloud/ui'
 import { nameOfDay, useText, WEEK } from './model.ts'
-import { ActionRow, WORDS, type Known } from './rule-action.tsx'
+import { ActionRow, COMPUTED, WORDS, type Known } from './rule-action.tsx'
 import { RuleFits } from './rule-fits.tsx'
 import { EVENTS, FIELDS, isReady, SCOPES, step as made, WRITTEN, type Draft } from './rules.ts'
 import type { ProjectView, RuleAction, RuleStep } from './types.ts'
@@ -22,7 +22,7 @@ function StepPart({ step, isFirst, isOnly, onChange, onDrop, ...known }: Known &
         {step.actions.map((action, at) => (
           <ActionRow key={at} {...known} action={action} onChange={(next) => put(at, next)} onDrop={step.actions.length > 1 ? () => put(at) : undefined} />
         ))}
-        {usesText ? <Text tone="muted" size="small">{t('prj.rule.words', { list: WORDS })}</Text> : null}
+        {usesText ? <Text tone="muted" size="small">{t('prj.rule.words', { list: WORDS, more: COMPUTED })}</Text> : null}
         <Row gap={2}>
           <Button variant="text" disabled={step.actions.length >= MOST} onPress={() => onChange({ ...step, actions: [...step.actions, { kind: 'label', argument: '' }] })}>{t('prj.rule.addAction')}</Button>
           {isFirst ? null : <Button variant="text" onPress={onDrop}>{t('prj.rule.dropStep')}</Button>}

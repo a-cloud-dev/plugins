@@ -8,6 +8,7 @@ import type { Config, Person, RuleAction } from './types.ts'
 const LONG = ['comment', 'describe']
 const TALL = [...LONG, 'web', 'create']
 export const WORDS = ['key', 'summary', 'description', 'project', 'status', 'type', 'priority', 'assignee', 'reporter', 'initiator', 'start', 'due', 'points', 'labels', 'components', 'versions', 'resolution', 'sprint', 'parent', 'today', 'rule'].map((word) => `{${word}}`).join(', ')
+export const COMPUTED = ['{today+7}', '{count: parent = {key}}', '{issues: parent = {key} ORDER BY due}', '{= {points} * 2}'].join(', ')
 
 export type Known = { config: Config; people: Person[]; servers: string[] }
 

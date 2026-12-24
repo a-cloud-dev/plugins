@@ -56,6 +56,16 @@ impl Turn<'_> {
         })
     }
 
+    fn points(&self, loaded: &Loaded, argument: &str) -> Result<f64> {
+        let text = self.filled(loaded, argument, str::to_owned)?;
+        text.trim().parse().map_err(|_| {
+            fail::invalid(
+                "The points are not a number.",
+                "Die Punkte sind keine Zahl.",
+            )
+        })
+    }
+
     fn comment(&self, loaded: &Loaded, text: &str) -> Result<()> {
         let text = self.filled(loaded, text, str::to_owned)?;
         comments::write(loaded, &document(&text), None).map(drop)
@@ -131,7 +141,7 @@ impl Turn<'_> {
             "flag" | "unflag" => wanted.flagged = Some(action.kind == "flag"),
             "due" => wanted.due_date = day_in(argument),
             "start" => wanted.start_date = day_in(argument),
-            "points" => wanted.points = Some(argument.parse().ok()),
+            "points" => wanted.points = Some(Some(self.points(loaded, argument)?)),
             "resolution" => wanted.resolution = Some(argument.clone()),
             "summary" => wanted.summary = Some(self.title(loaded, argument)?),
             "describe" => {

@@ -57,6 +57,8 @@ mod rights;
 #[cfg(test)]
 mod rule_actions;
 #[cfg(test)]
+mod rule_texts;
+#[cfg(test)]
 mod scenarios;
 #[cfg(test)]
 mod screens;

@@ -200,6 +200,7 @@ pub fn checked(project: i64, kind: &str, argument: &str) -> Result<String> {
         "comment" => comment(project, argument),
         "describe" => within(argument),
         "summary" | "subtask" => fields::summary(argument),
+        "points" if argument.contains('{') => within(argument),
         "points" => fields::points(number(argument)?).map(|points| points.to_string()),
         "start" | "due" => days(argument),
         "web" => web::checked(argument),
