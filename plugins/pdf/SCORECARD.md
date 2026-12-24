@@ -14,7 +14,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Highlight, underline, strike | tool, then drag; key U only after a setting | tool or key U, then drag; or drag first, then one click | better | tried, saved, opened again |
 | Comments with answers, done, search | yes | yes; no mentions of people | worse | tried |
 | Draw, shapes, text, stamps | yes, own stamps too | yes, also a stamp with own words or a picture, the last eight kept for their person | equal | tried: made, opened again, used, forgotten; `tests/suite/visits.rs` |
-| Fill in forms | yes | text, ticks, choices, lists | equal | tried; `editor/tests/suite/forms.rs` |
+| Fill in forms | yes; scripts of the form run | text, ticks, menus (also with words of one's own), lists with one or several answers. Sums, products and formulas work themselves out, amounts and dates read as the form wants them, without running a script. What does not fit is refused in words, with what belongs there. Fields with a script of their own stay as they are, and a notice names them | equal | tried in the browser, read again with `pdftotext`; `forms.rs`, `totals.rs`, `fields.test.tsx`; [picture](../../kit/pdf/docs/pictures/order-1200.webp) |
 | Drawn or typed signature | yes, kept for next time | yes, kept for next time if wanted, seen by its person only | equal | tried; `tests/suite/visits.rs` |
 | Organise pages: turn, move, copy, delete, insert, extract | yes | yes, with one undo each | equal | tried; `sheets.rs` |
 | Combine, split | yes, from many places | from Files or the computer, order can be changed, one undo each | equal | tried, six pages split into three files; `sheets.rs` |

@@ -27,11 +27,15 @@ export type Comment = {
 }
 export type Link = { page: number; index: number; boxes: Box[]; to: Goal }
 export type FieldPlace = { place: number; page: number; box: Box; on: string | null; chosen: boolean; hidden: boolean; round: boolean }
+export type Rule = { kind: 'free' | 'number' | 'percent' | 'date' | 'time' | 'mask'; pattern: string | null; comma: boolean; least: number | null; most: number | null }
 export type Field = {
   name: string
   kind: 'text' | 'check' | 'radio' | 'button' | 'choice' | 'list' | 'signature'
   signed: boolean
-  value: string | null
+  value: string[]
+  reads: string | null
+  rule: Rule | null
+  script: boolean
   hint: string | null
   places: FieldPlace[]
   options: { value: string; name: string }[]

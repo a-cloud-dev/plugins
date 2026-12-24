@@ -19,5 +19,6 @@ export class Store<T extends object> {
 }
 
 export function useStore<T extends object, Part>(store: Store<T>, pick: (value: T) => Part): Part {
-  return useSyncExternalStore(store.subscribe, () => pick(store.get()))
+  const now = () => pick(store.get())
+  return useSyncExternalStore(store.subscribe, now, now)
 }

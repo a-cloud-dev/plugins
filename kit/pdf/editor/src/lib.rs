@@ -17,6 +17,7 @@ mod figures;
 mod files;
 mod filling;
 mod flow;
+mod formats;
 mod gaps;
 mod growing;
 mod letters;

@@ -8,6 +8,7 @@ import './panels.css'
 import { Editor } from './pdf/Editor.tsx'
 import { useOpened } from './pdf/opened.ts'
 import { Opening } from './ui/Opening.tsx'
+import { Safe } from './ui/Safe.tsx'
 
 type Area = SurfaceArea<OpenFile>
 
@@ -22,7 +23,9 @@ function Root({ surface }: { surface: Area }) {
   useEffect(() => surface.onTheme(setTheme), [surface])
   return (
     <LocaleContext value={theme.locale}>
-      <Shown surface={surface} />
+      <Safe onAgain={() => surface.send('again')}>
+        <Shown surface={surface} />
+      </Safe>
     </LocaleContext>
   )
 }

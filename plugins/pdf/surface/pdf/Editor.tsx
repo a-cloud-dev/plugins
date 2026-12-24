@@ -11,7 +11,7 @@ import { HostContext, newFrame, useFrame, useHost, type Host, type Panel } from 
 import { useKeys } from './keys.ts'
 import { reached } from './model.ts'
 import { drawnOf } from './signature.ts'
-import { Conflict, Crashed, Cut, Notices, Reading, Signed, Told } from './Notices.tsx'
+import { Conflict, Crashed, Cut, Notices, Reading, Scripted, Signed, Told } from './Notices.tsx'
 import { Organise } from './Organise.tsx'
 import { Pages, QUIETLY, type Goer } from './Pages.tsx'
 import { AccessPanel } from './panels/AccessPanel.tsx'
@@ -130,6 +130,7 @@ function Frame({ goer }: { goer: Goer }) {
       <Crashed />
       <Conflict />
       <Cut />
+      <Scripted />
       <Reading />
       <Signed />
       <Notices />

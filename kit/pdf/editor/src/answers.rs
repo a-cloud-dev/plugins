@@ -1,6 +1,8 @@
+use crate::formats::{reads, rule};
 use crate::measures::shown;
 use pdf_pages::hex;
 use pdfcraft_engine::{Document, EditError, EditNotice, FormField, FormFieldKind, field_flags};
+use pdfcraft_forms::FormError;
 use serde_json::{Value, json};
 
 pub fn trouble(error: &EditError) -> String {
@@ -11,6 +13,8 @@ pub fn trouble(error: &EditError) -> String {
         EditError::Protection(_) => "protection",
         EditError::Signed | EditError::SignedRewrite(_) => "signed",
         EditError::NothingToUndo | EditError::NothingToRedo => "nothing",
+        EditError::Form(FormError::Format(_)) => "format",
+        EditError::Form(FormError::Rejected(_)) => "range",
         EditError::Cancelled => "cancelled",
         _ => "failed",
     };
@@ -120,6 +124,9 @@ fn one(document: &Document, field: &FormField) -> Value {
         "kind": kind(field.kind),
         "signed": is_signed,
         "value": field.value,
+        "reads": reads(field),
+        "rule": rule(field),
+        "script": field.actions.unsupported.contains(&"calculate"),
         "hint": field.tooltip,
         "places": places,
         "options": options,

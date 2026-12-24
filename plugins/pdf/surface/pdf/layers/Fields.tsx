@@ -1,34 +1,74 @@
-import { useEffect, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { useWords } from '../../core/words.ts'
 import { useDraft } from '../draft.ts'
+import { isRefusedValue, refusalOf, typed } from '../formats.ts'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import type { Field, FieldPlace } from '../model.ts'
 import { placedStyle } from '../Sheet.tsx'
 
 type Props = { field: Field; place: FieldPlace; style: CSSProperties; scale: number }
 
+function useWriting(field: Field) {
+  const { session, frame } = useHost()
+  const say = useWords()
+  const own = typed(field)
+  const kept = field.options.find(({ value }) => value === own)?.name ?? own
+  const [writing, setWriting] = useState(false)
+  const box = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
+  const draft = useDraft(kept, async (words) => {
+    const acted = await (field.kind === 'choice' ? session.act({ on: 'form', do: 'choose', name: field.name, values: [exportOf(field, words)] }) : session.act({ on: 'form', do: 'write', name: field.name, text: words }))
+    const { refused } = session.store.get()
+    if (acted) return
+    draft.begin(kept)
+    if (refused === null || !isRefusedValue(refused)) return
+    session.store.set({ refused: null })
+    frame.set({ told: say(refusalOf(field, words, refused)) })
+  })
+  const { begin } = draft
+  useEffect(() => begin(kept), [begin, kept])
+  useLayoutEffect(() => void (writing && field.reads !== null && box.current?.select()), [writing, field.reads])
+  return {
+    ref: box,
+    value: writing || draft.text !== kept ? draft.text : (field.reads ?? draft.text),
+    write: draft.write,
+    onFocus: () => setWriting(!field.readOnly),
+    onBlur: () => (setWriting(false), draft.finish()),
+  }
+}
+
+const exportOf = (field: Field, words: string): string => field.options.find(({ name }) => name === words)?.value ?? words
+
 function TextField({ field, place, style, scale }: Props) {
-  const { session } = useHost()
-  const { text, write, begin, finish } = useDraft(field.value ?? '', (words) => session.act({ on: 'form', do: 'write', name: field.name, text: words }))
-  useEffect(() => begin(field.value ?? ''), [begin, field.value])
+  const { write, ref, ...writing } = useWriting(field)
   const size = field.manyLines ? 11 * scale : Math.min(14, place.box[3] * 0.62) * scale
+  const listed = field.kind === 'choice' ? `${field.name}.${place.place}` : undefined
   const shared = {
+    ...writing,
     'aria-label': field.hint ?? field.name,
     'aria-required': field.needed,
     title: field.hint ?? undefined,
     style: { ...style, fontSize: size, color: field.color ?? undefined },
-    value: text,
     readOnly: field.readOnly,
     maxLength: field.most ?? undefined,
-    onBlur: finish,
   }
-  if (field.manyLines) return <textarea {...shared} onChange={(event) => write(event.currentTarget.value)} />
-  return <input {...shared} type={field.secret ? 'password' : 'text'} onChange={(event) => write(event.currentTarget.value)} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()} />
+  if (field.manyLines) return <textarea ref={ref} {...shared} onChange={(event) => write(event.currentTarget.value)} />
+  return (
+    <>
+      <input ref={ref} {...shared} list={listed} type={field.secret ? 'password' : 'text'} onChange={(event) => write(event.currentTarget.value)} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()} />
+      {listed ? (
+        <datalist id={listed}>
+          {field.options.map(({ value, name }) => (
+            <option key={value} value={name} />
+          ))}
+        </datalist>
+      ) : null}
+    </>
+  )
 }
 
 function Choice({ field, style, scale, place }: Props) {
   const { session } = useHost()
-  const values = field.several ? (field.value ?? '').split('\n') : (field.value ?? '')
+  const [first = ''] = field.value
   return (
     <select
       aria-label={field.hint ?? field.name}
@@ -37,10 +77,10 @@ function Choice({ field, style, scale, place }: Props) {
       size={field.kind === 'list' ? Math.max(2, field.options.length) : undefined}
       disabled={field.readOnly}
       style={{ ...style, fontSize: Math.min(12, place.box[3] * 0.6) * scale }}
-      value={values}
+      value={field.several ? field.value : first}
       onChange={(event) => void session.act({ on: 'form', do: 'choose', name: field.name, values: [...event.currentTarget.selectedOptions].map((option) => option.value) })}
     >
-      {field.kind === 'choice' && !field.options.some(({ value }) => value === field.value) ? <option value={field.value ?? ''}>{field.value ?? ''}</option> : null}
+      {field.kind === 'choice' && !field.options.some(({ value }) => value === first) ? <option value={first}>{first}</option> : null}
       {field.options.map(({ value, name }) => (
         <option key={value} value={value}>
           {name}
@@ -70,7 +110,9 @@ function SignField({ field, place, style }: Props) {
   )
 }
 
-const SHOWN = { text: TextField, choice: Choice, list: Choice, check: Tick, radio: Tick, signature: SignField, button: null }
+const Menu = (props: Props) => (props.field.editable ? <TextField {...props} /> : <Choice {...props} />)
+
+const SHOWN = { text: TextField, choice: Menu, list: Choice, check: Tick, radio: Tick, signature: SignField, button: null }
 
 export function Fields({ page, scale }: { page: number; scale: number }) {
   const fields = useSession((state) => state.view.fields)

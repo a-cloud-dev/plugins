@@ -2,7 +2,7 @@ import { CloudAlert, FileWarning, Lock, ShieldAlert } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
-import { useFrame, useHost, useSession } from './host.ts'
+import { useFrame, useHost, useMay, useSession } from './host.ts'
 import type { Notice } from './model.ts'
 
 const REFUSED: Record<string, Words> = {
@@ -103,6 +103,23 @@ export function Signed() {
       <button type="button" onClick={() => frame.set({ dialog: 'about' })}>
         {say(['Details', 'Einzelheiten'])}
       </button>
+      <button type="button" onClick={() => setSeen(true)}>
+        {say(['Understood', 'Verstanden'])}
+      </button>
+    </Bar>
+  )
+}
+
+export function Scripted() {
+  const say = useWords()
+  const names = useSession(({ view }) => view.fields.filter(({ script }) => script).map(({ name, hint }) => hint ?? name).join(', '))
+  const may = useMay('fill')
+  const [seen, setSeen] = useState(false)
+  if (!names || !may || seen) return null
+  return (
+    <Bar>
+      <ShieldAlert size={16} aria-hidden />
+      <p>{say([`This form wants to work something out with a script of its own. Scripts never run here, so check these fields yourself: ${names}.`, `Dieses Formular will mit einem eigenen Skript rechnen. Skripte laufen hier nie, prüfe diese Felder also selbst: ${names}.`])}</p>
       <button type="button" onClick={() => setSeen(true)}>
         {say(['Understood', 'Verstanden'])}
       </button>

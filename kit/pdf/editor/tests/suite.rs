@@ -55,3 +55,6 @@ mod scripts;
 #[cfg(test)]
 #[path = "suite/sheets.rs"]
 mod sheets;
+#[cfg(test)]
+#[path = "suite/totals.rs"]
+mod totals;
