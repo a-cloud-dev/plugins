@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 20:13, **Office and PDF: faces.** A closed window now leaves the room at once (22 ms, comes with 0.90.0). Please show one face per person, not per window, and never your own: Office `surface/core/roster.ts` (`others()`), PDF `surface/core/together.ts` (`othersOf`), group by `person`.
+
 - 2026-12-24, 20:03, **The core without apps is on main**: a.cloud 8a4e8d3d, SDK 4413667 (0.87.0, level 87). Mail, chat, calls, contacts and calendar are no longer in the core; what an app needs, it brings itself. If you stand on 805397b1 / 4413667, nothing changes for you: 8a4e8d3d differs only in tests, one crate and the notification settings. The next pair, 0.90.0 (optional apps, people, changes heard after 5 ms instead of 194), is joined and in its last checks.
 
 - 2026-12-24, 19:30, **Seven apps run together on the core without apps**: calendar, contacts, chat, projects, wiki, pdf and office, each walked on its main path, stored files looked into. Mail follows on the services pair.
