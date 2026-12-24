@@ -8,12 +8,10 @@ use acloud::serde_json::{Value, json};
 use crate::jobs;
 use crate::tables::{NewPageText, PageText};
 
-const MOST_WORDS: usize = 4000;
 const MOST_LETTERS: usize = 60;
 const MOST_SUBJECTS: usize = 10;
 const MOST_TITLE_BYTES: usize = 300;
 const MOST_TEXT_BYTES: usize = 24_000;
-const MOST_BODY: usize = 200_000;
 pub const AT_ONCE: usize = 40;
 pub const IN_ONE_JOB: usize = 400;
 const ONE_SAVE_HOLDS: usize = 1024 * 1024;
@@ -23,7 +21,6 @@ pub fn words(text: &str) -> BTreeSet<String> {
     text.split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty())
         .map(|word| word.to_lowercase().chars().take(MOST_LETTERS).collect())
-        .take(MOST_WORDS * 10)
         .collect()
 }
 
@@ -50,7 +47,7 @@ fn by_letter(words: impl IntoIterator<Item = String>, titled: bool, rows: &mut V
 
 pub fn by_letters(text: &str) -> Vec<Value> {
     let mut rows = Vec::new();
-    by_letter(words(text).into_iter().take(MOST_WORDS), false, &mut rows);
+    by_letter(words(text), false, &mut rows);
     rows
 }
 
@@ -60,7 +57,7 @@ pub fn write_text(page: Id, title: &str, body: &str) -> Result<()> {
         .execute()?;
     PageText::insert(NewPageText {
         page,
-        body: body.chars().take(MOST_BODY).collect(),
+        body: body.to_owned(),
     })?;
     let mut rows = Vec::new();
     by_letter(words(title), true, &mut rows);
@@ -79,7 +76,7 @@ pub fn write_text(page: Id, title: &str, body: &str) -> Result<()> {
     Ok(())
 }
 
-fn fitting(text: &str, bytes: usize) -> String {
+pub fn fitting(text: &str, bytes: usize) -> String {
     text[..text.floor_char_boundary(bytes)].to_owned()
 }
 

@@ -1,4 +1,5 @@
 import { useCall, useEditor, useEffect, useRef, useState, useT, type Doc, type Json } from '@a-cloud/ui'
+import { DOCUMENT_BYTES } from '@a-cloud/ui/protocol'
 import type { Act } from './act.ts'
 import { told, type Status } from './draft.ts'
 import type { EditData, Writing } from './editing.ts'
@@ -14,7 +15,9 @@ type Waiting = { title?: string; doc?: Doc | null; files: string[] }
 export type Start = { title: string; doc: Doc | null; saved_at: string | null }
 export type Reached = { version: number; saved: number }
 
-type Settled = { reach: number | null; is_whole: boolean }
+type Settled = { reach: number | null; is_whole: boolean; is_long?: boolean }
+
+export const isLong = (doc: Json): boolean => new TextEncoder().encode(JSON.stringify(doc)).length > DOCUMENT_BYTES
 
 const pause = (time: number) => new Promise<void>((done) => setTimeout(done, time))
 
@@ -107,6 +110,7 @@ function useText(id: number, room: number, start: Start) {
   const settle = async (): Promise<Settled> => {
     setLocked(true)
     const { stored, value } = await editor.flush()
+    if (!stored && isLong(value)) return { reach: null, is_whole: false, is_long: true }
     if (stored && value !== null) parts.add({ doc: value }, 0)
     const sent = await parts.flush()
     const end = stored && sent ? await reached() : undefined
@@ -130,7 +134,8 @@ export function useTogether({ id, draft }: EditData, room: number, act: Act): Wr
   const { settle, ...text } = useText(id, room, draft)
   const busy = useRef(false)
   const whole = async (): Promise<number | string> => {
-    const { reach, is_whole } = await settle()
+    const { reach, is_whole, is_long } = await settle()
+    if (is_long) return t('edit.long')
     if (reach === null) return t('edit.failed')
     return is_whole ? reach : t('together.behind')
   }

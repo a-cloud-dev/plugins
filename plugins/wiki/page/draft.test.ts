@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { pauseFor, told } from './shared/draft.ts'
 import { since } from './shared/format.ts'
-import { later } from './shared/together.ts'
+import { isLong, later } from './shared/together.ts'
 import { fits, type Kept } from './shared/unsent.ts'
 
 test('a lost connection is never told as a code, a real reason is', () => {
@@ -36,4 +36,11 @@ test('the editor tells when it was last saved, by whomever', () => {
   const at = new Date(2026, 11, 24, 14, 32).toISOString()
   expect(since(words, at, new Date(2026, 11, 24, 18).getTime())).toMatch(/^2:32\sPM$/)
   expect(since(words, at, new Date(2026, 11, 25, 9).getTime())).toContain('Dec 24, 2026')
+})
+
+test('a text is too long by its bytes, not by its letters', () => {
+  const page = (letter: string, count: number) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: letter.repeat(count) }] }] })
+  expect(isLong(page('a', 230_000))).toBe(false)
+  expect(isLong(page('a', 236_000))).toBe(true)
+  expect(isLong(page('ü', 120_000))).toBe(true)
 })

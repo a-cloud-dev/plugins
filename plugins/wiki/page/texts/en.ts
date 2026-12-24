@@ -63,6 +63,7 @@ export const en = {
   'edit.failed': "Trying again …",
   'edit.fresh': "Draft",
   'edit.heading': "Edit {title}",
+  'edit.long': "The page is too long. Shorten it, or split it into several pages.",
   'edit.other': "{name} is also working on this page ({when}).",
   'edit.placeholder': "Write. / adds blocks, [[ links to a page",
   'edit.saveDraft': "Save draft now",

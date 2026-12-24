@@ -66,7 +66,7 @@ fn body_of(file: &Blob) -> Result<String> {
 }
 
 fn hold(blob: &str, body: &str) -> Result<()> {
-    let body: String = body.chars().take(MOST_BODY).collect();
+    let body = index::fitting(body, MOST_BODY);
     let lines: Vec<Value> = index::by_letters(&body);
     let held = statement("UPDATE file_text SET body = $2 WHERE blob = $1")
         .bind(blob.to_owned())

@@ -65,6 +65,7 @@ export const de: Record<keyof typeof en, string> = {
   'edit.failed': "Neuer Versuch …",
   'edit.fresh': "Entwurf",
   'edit.heading': "{title} bearbeiten",
+  'edit.long': "Die Seite ist zu lang. Kürze sie, oder verteile sie auf mehrere Seiten.",
   'edit.other': "{name} arbeitet auch an dieser Seite ({when}).",
   'edit.placeholder': "Schreibe los. / fügt Blöcke ein, [[ verlinkt eine Seite",
   'edit.saveDraft': "Entwurf jetzt speichern",

@@ -1,12 +1,11 @@
 use std::collections::BTreeSet;
 
+use acloud::pages::DOCUMENT_BYTES;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json, to_string};
 
 use crate::language::refuse;
 
-const MOST_CHARACTERS: usize = 199_000;
-const MOST_BYTES: usize = 230 * 1024;
 const MOST_DEPTH: usize = 32;
 pub const PAGE_PREFIX: &str = "/apps/wiki/pages/";
 pub const CHILDREN: &str = "/apps/wiki/children";
@@ -27,10 +26,7 @@ pub fn blank() -> Value {
 
 pub fn check(doc: &Value) -> Result<()> {
     let is_document = doc["type"] == "doc" && doc["content"].is_array();
-    let text = to_string(doc)?;
-    let fits = text.len() <= MOST_BYTES
-        && text.encode_utf16().count() <= MOST_CHARACTERS
-        && depth(doc) <= MOST_DEPTH;
+    let fits = to_string(doc)?.len() <= DOCUMENT_BYTES && depth(doc) <= MOST_DEPTH;
     if is_document && fits {
         return Ok(());
     }

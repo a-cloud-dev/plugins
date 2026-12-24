@@ -1,4 +1,4 @@
-use crate::kit::{Wiki, text, titles};
+use crate::kit::{Wiki, is_refused, paragraph, text, titles};
 use acloud::Timestamp;
 use acloud::db::statement;
 use acloud::pages::Answer;
@@ -332,4 +332,30 @@ fn a_long_list_of_hits_goes_on_to_the_end_without_a_page_twice() {
     wiki.ben();
     assert_eq!(wiki.data("/search/more?q=quay&from=50")["hits"], json!([]));
     assert_eq!(wiki.data("/search/more?q=quay&from=-7")["hits"], json!([]));
+}
+
+#[test]
+fn a_very_long_page_is_kept_and_found_by_its_last_word() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.draft(space, None, "Log book");
+    let many = |line: usize| {
+        let words: Vec<String> = (0..95).map(|n| format!("w{line}n{n} an")).collect();
+        words.join(" ")
+    };
+    let body = |lines: usize| {
+        let mut lines: Vec<Value> = (0..lines)
+            .map(|n| paragraph(&format!("{n:05} {}", many(n))))
+            .collect();
+        lines.push(paragraph("zenith"));
+        json!({"type": "doc", "content": lines})
+    };
+    let long = body(213);
+    assert!(long.to_string().len() > 200_000);
+    wiki.publish(page, "Log book", long);
+    assert_eq!(wiki.found("q=zenith"), ["Log book"]);
+    let input = json!({"title": "Log book", "doc": body(250)});
+    assert!(is_refused(
+        &wiki.post(&format!("/pages/{page}/publish"), input)
+    ));
 }
