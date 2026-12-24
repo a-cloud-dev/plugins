@@ -70,6 +70,7 @@ pub mod shown {
     use crate::live::{with_dates, with_inbox, with_room};
     use crate::meetings::{Entrance, WantedMeeting};
     use crate::messenger as chat;
+    use crate::replan::{self, WantedChange};
     use crate::room::Place;
     use crate::screens::{newest, opened};
     use crate::teams::{TeamPerson, WantedTeam};
@@ -243,6 +244,17 @@ pub mod shown {
         let wanted = wanted.0;
         let made = meetings::begin(&caller()?, &wanted.title, wanted.key)?;
         gone_to(format!("/call/{}", made.room))
+    }
+
+    #[post("/c/{room}/meeting")]
+    fn arranged(room: String) -> Result<Answer> {
+        data(&replan::arranged(&caller()?, &room)?)
+    }
+
+    #[post("/c/{room}/meeting/change")]
+    fn replan(room: String, wanted: Json<WantedChange>) -> Result<Answer> {
+        replan::change(&caller()?, &room, wanted.0)?;
+        Ok(done())
     }
 
     #[post("/c/{room}/cancel")]

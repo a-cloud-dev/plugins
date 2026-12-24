@@ -1,6 +1,7 @@
 import { Button, Calendar, Menu, Row, Stack, Tag, Text, useState, useT } from '@a-cloud/ui'
+import { ChangeMeeting } from '../dialogs/ChangeMeeting.tsx'
 import { CancelMeeting, type Ending } from '../dialogs/CancelMeeting.tsx'
-import { drawnOf, type Drawn } from '../dialogs/NewMeeting.tsx'
+import { drawnOf, type Drawn } from '../shared/meeting.ts'
 import type { MeetingLine } from '../generated.ts'
 import type { Act } from '../shared/act.ts'
 import { dayKey, dayOf } from '../shared/clock.ts'
@@ -35,12 +36,12 @@ export function entryOf(meeting: MeetingLine, isLive: boolean, title: string) {
   }
 }
 
-function Card({ meeting, isLive, act, onCancel }: { meeting: MeetingLine; isLive: boolean; act: Act; onCancel: () => void }) {
+function Card({ meeting, isLive, act, onAsk }: { meeting: MeetingLine; isLive: boolean; act: Act; onAsk: (what: 'change' | 'cancel') => void }) {
   const t = useT()
   const { room, code } = meeting
   const more = [
     ...(code === null ? [] : [{ id: 'link', label: t('meeting.link'), icon: 'link' as const, copy: `/join/${code}` }]),
-    ...(meeting.mine ? [{ id: 'cancel', label: t('meeting.cancel'), icon: 'trash' as const, danger: true }] : []),
+    ...(meeting.mine ? [{ id: 'change', label: t('meeting.change'), icon: 'edit' as const }, { id: 'cancel', label: t('meeting.cancel'), icon: 'trash' as const, danger: true }] : []),
   ]
   return (
     <Stack gap={3}>
@@ -55,7 +56,7 @@ function Card({ meeting, isLive, act, onCancel }: { meeting: MeetingLine; isLive
         <Row gap={2}>
           <Button variant="filled" onPress={() => act.go(`/call/${room}`)}>{t('call.join')}</Button>
           <Button onPress={() => act.go(pathOf(room))}>{t('meeting.chat')}</Button>
-          {more.length === 0 ? null : <Menu label={t('meeting.more')} icon="more" items={more} onChoose={(id) => id === 'cancel' && onCancel()} />}
+          {more.length === 0 ? null : <Menu label={t('meeting.more')} icon="more" items={more} onChoose={(id) => (id === 'change' || id === 'cancel' ? onAsk(id) : undefined)} />}
         </Row>
       )}
     </Stack>
@@ -67,7 +68,7 @@ type Props = { shown: Exclude<Shown, 'list'>; day: string; meetings: MeetingLine
 export function Week({ shown, day, meetings, isLive, act, onDay, onDrawn }: Props) {
   const t = useT()
   const [chosen, choose] = useState<string | null>(null)
-  const [ending, end] = useState<Ending | null>(null)
+  const [asked, ask] = useState<(Ending & { what: 'change' | 'cancel' }) | null>(null)
   const meeting = meetings.find((one) => idOf(one) === chosen)
   return (
     <>
@@ -84,9 +85,10 @@ export function Week({ shown, day, meetings, isLive, act, onDay, onDrawn }: Prop
         onDay={onDay}
         onCreate={(span) => onDrawn(drawnOf(span))}
       >
-        {meeting ? <Card meeting={meeting} isLive={isLive(meeting.room)} act={act} onCancel={() => { end({ room: meeting.room ?? '', title: namedIn(meeting, t) }); choose(null) }} /> : null}
+        {meeting ? <Card meeting={meeting} isLive={isLive(meeting.room)} act={act} onAsk={(what) => { ask({ what, room: meeting.room ?? '', title: namedIn(meeting, t) }); choose(null) }} /> : null}
       </Calendar>
-      {ending === null ? null : <CancelMeeting ending={ending} act={act} onClose={() => end(null)} />}
+      {asked?.what === 'change' ? <ChangeMeeting room={asked.room} act={act} onClose={() => ask(null)} /> : null}
+      {asked?.what === 'cancel' ? <CancelMeeting ending={asked} act={act} onClose={() => ask(null)} /> : null}
     </>
   )
 }

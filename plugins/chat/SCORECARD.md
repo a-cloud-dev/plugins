@@ -197,7 +197,7 @@ Fifth walk, dialogs with the keyboard only: after "Forward" or "Set a status" th
 
 Meetings with the calendar app: planned, the guest sees it after 0.5 s, called off it is gone there after 1.7 s, no page loaded again. A time somebody only keeps free is shown as "Busy".
 
-Calling a meeting off asks first now, and it is offered on its card in the week and in the list, not only in the details of the chat. Before, one press told everybody, and it was also offered for meetings without a date and to people who may not. Changing a planned meeting waits for one function of the calendar app (CR 29).
+Calling a meeting off asks first now, and it is offered on its card in the week and in the list, not only in the details of the chat. Before, one press told everybody, and it was also offered for meetings without a date and to people who may not. A planned meeting is changed from its card, from the list and from the chat: title, people, time, length, repeat and text (run with two people, `a_planned_meeting_is_changed_with_its_conversation_and_only_where_wanted`). Who is no longer invited leaves its chat, too.
 
 A chat can be moved to a new section from its own menu (run); before, a new section was only found behind the own picture. The dialogs for a new team, a new section and calling off were run with the keyboard alone: they open in their first field (calling off on "Keep it"), Escape closes them and the keyboard is back where it was.
 

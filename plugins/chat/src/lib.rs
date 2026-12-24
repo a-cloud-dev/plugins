@@ -17,6 +17,7 @@ mod messages;
 mod messenger;
 mod notices;
 mod people;
+mod replan;
 mod room;
 mod rooms;
 mod screens;

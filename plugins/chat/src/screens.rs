@@ -37,7 +37,7 @@ struct Talk {
     files: Option<Vec<MessageView>>,
     call: Option<CallView>,
     meeting: Option<String>,
-    cancellable: bool,
+    planned_by_me: bool,
 }
 
 #[acloud::view]
@@ -141,7 +141,7 @@ pub fn opened(
         seen: opened.seen,
         typing: opened.typing,
         call: calls::view(&room)?,
-        cancellable: meeting
+        planned_by_me: meeting
             .as_ref()
             .is_some_and(|meeting| meeting.is_dated_by(&caller.id)),
         meeting: meeting.map(|meeting| meeting.code),
@@ -298,6 +298,6 @@ fn invitation(frame: Frame, room: RoomLine) -> Talk {
         files: None,
         call: None,
         meeting: None,
-        cancellable: false,
+        planned_by_me: false,
     }
 }

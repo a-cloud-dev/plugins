@@ -1,4 +1,5 @@
 import { Button, Form, List, ListItem, Row, Section, SidePanel, Stack, Switch, Tabs, Text, TextField, useState, useT, type Mark } from '@a-cloud/ui'
+import { ChangeMeeting } from '../dialogs/ChangeMeeting.tsx'
 import { CancelMeeting } from '../dialogs/CancelMeeting.tsx'
 import { post, remove, type MemberView, type Talk } from '../generated.ts'
 import { newKey, type Act, type Outcome } from '../shared/act.ts'
@@ -113,10 +114,10 @@ function Pins({ data: { room, head, pins }, act }: Props) {
   )
 }
 
-function About({ data: { room, head, cancellable, call }, act }: Props) {
+function About({ data: { room, head, planned_by_me, call }, act }: Props) {
   const t = useT()
   const [leaving, setLeaving] = useState(false)
-  const [ending, setEnding] = useState(false)
+  const [asked, ask] = useState<'change' | 'cancel' | null>(null)
   const at = `/c/${room.id}` as const
   const change = (input: object) => void act.run(post(`${at}/settings`), input, t('saved'))
   const leave = async () => {
@@ -137,10 +138,12 @@ function About({ data: { room, head, cancellable, call }, act }: Props) {
       {room.team === null ? null : <Button onPress={() => act.go(`/teams/${room.team}`)}>{t('team.about')}</Button>}
       {call === null ? null : <Text>{`${t('call.running')}: ${call.seats.filter((seat) => seat.here).map((seat) => seat.name).join(', ')}`}</Text>}
       <Row gap={2} wrap>
-        {cancellable ? <Button onPress={() => setEnding(true)}>{t('meeting.cancel')}</Button> : null}
+        {planned_by_me ? <Button onPress={() => ask('change')}>{t('meeting.change')}</Button> : null}
+        {planned_by_me ? <Button onPress={() => ask('cancel')}>{t('meeting.cancel')}</Button> : null}
         {leaving ? <Button variant="danger" onPress={() => void leave()}>{t('channel.leaveSure')}</Button> : <Button onPress={() => setLeaving(true)}>{t(room.kind === 'channel' ? 'channel.leave' : 'chat.leave')}</Button>}
       </Row>
-      {ending ? <CancelMeeting ending={{ room: room.id, title: titleOf(room, t('room.nameless')) }} act={act} onClose={() => setEnding(false)} /> : null}
+      {asked === 'change' ? <ChangeMeeting room={room.id} act={act} onClose={() => ask(null)} /> : null}
+      {asked === 'cancel' ? <CancelMeeting ending={{ room: room.id, title: titleOf(room, t('room.nameless')) }} act={act} onClose={() => ask(null)} /> : null}
     </Stack>
   )
 }

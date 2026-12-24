@@ -1,4 +1,5 @@
 import { Button, List, ListItem, Menu, Row, Section, Stack, Tag, Text, useState, useT, type Mark } from '@a-cloud/ui'
+import { ChangeMeeting } from '../dialogs/ChangeMeeting.tsx'
 import { CancelMeeting } from '../dialogs/CancelMeeting.tsx'
 import type { MeetingLine } from '../generated.ts'
 import type { Act } from '../shared/act.ts'
@@ -31,12 +32,12 @@ export type ItemProps = { meeting: MeetingLine; isLive: boolean; act: Act }
 export function Next({ meeting, isLive, act }: ItemProps) {
   const t = useT()
   const isNear = isLive || isSoon(meeting)
-  const [ending, setEnding] = useState(false)
+  const [asked, ask] = useState<'change' | 'cancel' | null>(null)
   const room = meeting.room ?? ''
   const more = [
     ...(meeting.code === null ? [] : [{ id: 'link', label: t('meeting.link'), icon: 'link' as const, copy: `/join/${meeting.code}` }]),
     { id: 'chat', label: t('meeting.chat'), icon: 'comment' as const },
-    ...(meeting.mine ? [{ id: 'cancel', label: t('meeting.cancel'), icon: 'trash' as const, danger: true }] : []),
+    ...(meeting.mine ? [{ id: 'change', label: t('meeting.change'), icon: 'edit' as const }, { id: 'cancel', label: t('meeting.cancel'), icon: 'trash' as const, danger: true }] : []),
   ]
   return (
     <Section title={t('meeting.next')}>
@@ -48,9 +49,10 @@ export function Next({ meeting, isLive, act }: ItemProps) {
         </Stack>
         <Row gap={2}>
           <Button variant={isNear ? 'filled' : 'outlined'} onPress={() => act.go(`/call/${meeting.room}`)}>{t('call.join')}</Button>
-          <Menu label={t('meeting.more')} icon="more" items={more} onChoose={(id) => (id === 'chat' ? act.go(pathOf(room)) : id === 'cancel' ? setEnding(true) : undefined)} />
+          <Menu label={t('meeting.more')} icon="more" items={more} onChoose={(id) => (id === 'chat' ? act.go(pathOf(room)) : id === 'change' || id === 'cancel' ? ask(id) : undefined)} />
         </Row>
-        {ending ? <CancelMeeting ending={{ room, title: namedIn(meeting, t) }} act={act} onClose={() => setEnding(false)} /> : null}
+        {asked === 'change' ? <ChangeMeeting room={room} act={act} onClose={() => ask(null)} /> : null}
+        {asked === 'cancel' ? <CancelMeeting ending={{ room, title: namedIn(meeting, t) }} act={act} onClose={() => ask(null)} /> : null}
         {meeting.people.length === 0 ? null : (
           <List label={t('panel.members')}>
             {meeting.people.map((name) => <ListItem key={name} title={name} leading={[{ kind: 'avatar', name }]} />)}

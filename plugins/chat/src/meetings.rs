@@ -143,11 +143,17 @@ impl Meeting {
     }
 }
 
-pub fn cancel(caller: &Caller, room: &str) -> Result<()> {
+pub fn planned_by(caller: &Caller, room: &str) -> Result<Meeting> {
     let meeting = of_room(room)?.ok_or_else(Error::not_found)?;
-    if meeting.person != caller.id {
-        return Err(Error::denied());
+    if meeting.is_dated_by(&caller.id) {
+        Ok(meeting)
+    } else {
+        Err(Error::denied())
     }
+}
+
+pub fn cancel(caller: &Caller, room: &str) -> Result<()> {
+    let meeting = planned_by(caller, room)?;
     datebook::cancel(&meeting.uid)?;
     Meeting {
         starts_at: None,

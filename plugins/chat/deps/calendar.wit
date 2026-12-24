@@ -1,4 +1,4 @@
-package plugin:calendar@1.0.0;
+package plugin:calendar@1.2.0;
 
 interface api {
   variant failure {
@@ -28,6 +28,12 @@ interface api {
     busy-only: bool,
   }
 
+  record span {
+    start: string,
+    end: string,
+    time-zone: string,
+  }
+
   enum repeat {
     never,
     daily,
@@ -48,13 +54,58 @@ interface api {
     guests: list<string>,
   }
 
+  record standing {
+    now: planned,
+    own-rhythm: bool,
+    whole-day: bool,
+    others: list<attendee>,
+  }
+
+  record changes {
+    title: option<string>,
+    text: option<string>,
+    place: option<string>,
+    when: option<span>,
+    repeat: option<repeat>,
+    guests: option<list<string>>,
+  }
+
+  enum reply {
+    yes,
+    maybe,
+    no,
+  }
+
+  record invited {
+    title: string,
+    start: s64,
+    end: s64,
+    whole-day: bool,
+    repeats: bool,
+    place: string,
+    organizer: string,
+    address: string,
+    is-guest: bool,
+    answer: option<reply>,
+    called-off: bool,
+    outdated: bool,
+  }
+
   calendars: func() -> result<list<string>, failure>;
 
   between: func(app: string, %from: s64, to: s64) -> result<list<dated>, failure>;
 
   plan: func(app: string, wanted: planned) -> result<_, failure>;
 
+  meeting: func(app: string, key: string) -> result<option<standing>, failure>;
+
+  change: func(app: string, key: string, wanted: changes) -> result<bool, failure>;
+
   cancel: func(app: string, key: string) -> result<bool, failure>;
+
+  invitation: func(text: string) -> result<option<invited>, failure>;
+
+  respond: func(text: string, answer: reply) -> result<_, failure>;
 }
 world use-calendar {
   import api;

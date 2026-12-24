@@ -1,5 +1,6 @@
 import { Button, Dialog, Empty, Form, IconButton, Row, Select, Stack, Text, TextField, useNarrow, useRemember, useState, useT } from '@a-cloud/ui'
-import { NewMeeting, type Drawn } from '../dialogs/NewMeeting.tsx'
+import { NewMeeting } from '../dialogs/NewMeeting.tsx'
+import type { Drawn } from '../shared/meeting.ts'
 import { post, type MeetingLine, type Meetings as Data } from '../generated.ts'
 import { Agenda, isSoon, nearest, Next } from '../meetings/Agenda.tsx'
 import { stepped, VIEWS, Week, type Shown } from '../meetings/Week.tsx'

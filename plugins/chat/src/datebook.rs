@@ -1,7 +1,7 @@
 use acloud::ErrorKind;
 use acloud::prelude::*;
 
-use crate::calendar::{self, Planned, Repeat};
+use crate::calendar::{self, Changes, Planned, Repeat};
 
 const APP: &str = "chat";
 
@@ -30,6 +30,32 @@ pub struct Entry<'a> {
     pub text: &'a str,
     pub place: &'a str,
     pub guests: Vec<String>,
+}
+
+pub struct Moved<'a> {
+    pub zone: &'a str,
+    pub start: &'a str,
+    pub end: &'a str,
+}
+
+pub struct Rework<'a> {
+    pub title: Option<String>,
+    pub text: Option<String>,
+    pub when: Option<Moved<'a>>,
+    pub repeat: Option<&'a str>,
+    pub guests: Option<Vec<String>>,
+}
+
+pub struct Standing {
+    pub title: String,
+    pub text: String,
+    pub zone: String,
+    pub start: String,
+    pub end: String,
+    pub repeat: Option<&'static str>,
+    pub all_day: bool,
+    pub guests: Vec<String>,
+    pub others: Vec<String>,
 }
 
 fn is_local(time: &str) -> bool {
@@ -75,6 +101,64 @@ pub fn plan(entry: Entry<'_>, span: &Span<'_>) -> Result<()> {
         guests: entry.guests,
     };
     calendar::plan(APP, &wanted)
+}
+
+fn name_of(repeat: &Repeat) -> &'static str {
+    match repeat {
+        Repeat::Never => "",
+        Repeat::Daily => "daily",
+        Repeat::Workdays => "workdays",
+        Repeat::Weekly => "weekly",
+        Repeat::Monthly => "monthly",
+    }
+}
+
+fn gone() -> Error {
+    Error::invalid("problem.noMeeting")
+}
+
+pub fn meeting(key: &str) -> Result<Standing> {
+    let answer = if_there(calendar::meeting(APP, key))?;
+    let found = answer.ok_or_else(|| Error::invalid("problem.noCalendar"))?;
+    let found = found.ok_or_else(gone)?;
+    let others = found.others.into_iter().map(|guest| {
+        if guest.name.is_empty() {
+            guest.address
+        } else {
+            guest.name
+        }
+    });
+    Ok(Standing {
+        repeat: (!found.own_rhythm).then(|| name_of(&found.now.repeat)),
+        all_day: found.whole_day,
+        others: others.collect(),
+        title: found.now.title,
+        text: found.now.text,
+        zone: found.now.time_zone,
+        start: found.now.start,
+        end: found.now.end,
+        guests: found.now.guests,
+    })
+}
+
+pub fn change(key: &str, wanted: Rework<'_>) -> Result<()> {
+    let changes = Changes {
+        title: wanted.title,
+        text: wanted.text,
+        place: None,
+        when: wanted.when.map(|when| calendar::Span {
+            start: when.start.to_owned(),
+            end: when.end.to_owned(),
+            time_zone: when.zone.to_owned(),
+        }),
+        repeat: wanted.repeat.map(repeat_of).transpose()?,
+        guests: wanted.guests,
+    };
+    if calendar::change(APP, key, &changes)? {
+        Ok(())
+    } else {
+        Err(gone())
+    }
 }
 
 pub fn cancel(key: &str) -> Result<bool> {

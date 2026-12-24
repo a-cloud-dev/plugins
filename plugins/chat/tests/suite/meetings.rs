@@ -93,13 +93,13 @@ fn only_a_meeting_with_a_date_is_called_off_and_only_by_who_planned_it() {
     let dated = go(office.post("/meetings", planned("plan")));
     let now = json!({"title": "Tides", "key": "now"});
     let undated = go(office.post("/meetings/now", now)).replace("/call/", "/c/");
-    assert_eq!(office.props(&dated)["cancellable"], true);
-    assert_eq!(office.props(&undated)["cancellable"], false);
+    assert_eq!(office.props(&dated)["planned_by_me"], true);
+    assert_eq!(office.props(&undated)["planned_by_me"], false);
     office.be("ben");
-    assert_eq!(office.props(&dated)["cancellable"], false);
+    assert_eq!(office.props(&dated)["planned_by_me"], false);
     office.be("ada");
     office.post(&format!("{dated}/cancel"), json!({}));
-    assert_eq!(office.props(&dated)["cancellable"], false);
+    assert_eq!(office.props(&dated)["planned_by_me"], false);
 }
 
 #[test]
@@ -131,4 +131,62 @@ fn meeting_now_opens_a_call_page() {
     let props = office.props(&path);
     assert_eq!(props["room"]["kind"], "meeting");
     assert_eq!(props["call"], Value::Null);
+}
+
+#[test]
+fn a_planned_meeting_is_changed_with_its_conversation_and_only_where_wanted() {
+    let mut office = Office::with_calendar();
+    let path = go(office.post("/meetings", planned("plan")));
+    let read = format!("{path}/meeting");
+    let change = format!("{path}/meeting/change");
+    let now = value(office.post(&read, json!({})));
+    assert_eq!(now["about"], "Bring the plan");
+    assert_eq!(now["local_start"], "2027-03-01T09:00:00");
+    assert_eq!(now["people"], json!([{"id": "ben", "name": "ben"}]));
+    assert_eq!(now["others"], json!(["dock@example.com"]));
+    let wanted = json!({
+        "title": "Crane at noon", "repeat": "weekly", "people": [{"id": "cleo", "name": "cleo"}],
+        "when": {
+            "starts_at": "2027-03-02T11:00:00Z", "ends_at": "2027-03-02T11:30:00Z", "zone": "Europe/Berlin",
+            "local_start": "2027-03-02T12:00:00", "local_end": "2027-03-02T12:30:00",
+        },
+    });
+    assert_eq!(office.post(&change, wanted), Answer::Done);
+    let now = value(office.post(&read, json!({})));
+    assert_eq!(now["title"], "Crane at noon");
+    assert_eq!(now["about"], "Bring the plan");
+    assert_eq!(now["repeat"], "weekly");
+    assert_eq!(now["local_end"], "2027-03-02T12:30:00");
+    assert_eq!(now["people"], json!([{"id": "cleo", "name": "cleo"}]));
+    assert_eq!(
+        room_named(&office.props("/"), "Crane at noon")["kind"],
+        "meeting"
+    );
+    assert_eq!(office.be("ben").status(&path), 404);
+    let theirs = office.be("cleo").props("/");
+    assert_eq!(room_named(&theirs, "Crane at noon")["kind"], "meeting");
+}
+
+#[test]
+fn only_who_planned_a_meeting_changes_it_and_never_to_a_wrong_time() {
+    let mut office = Office::with_calendar();
+    let path = go(office.post("/meetings", planned("plan")));
+    let read = format!("{path}/meeting");
+    let change = format!("{path}/meeting/change");
+    let time = json!({"when": {
+        "starts_at": "2027-03-02T11:00:00Z", "ends_at": "2027-03-02T11:00:00Z", "zone": "Europe/Berlin",
+        "local_start": "2027-03-02T12:00:00", "local_end": "2027-03-02T12:00:00",
+    }});
+    for wrong in [time, json!({"title": " "}), json!({"repeat": "hourly"})] {
+        assert_eq!(refused(&office.post(&change, wrong)), 422);
+    }
+    office.be("ben");
+    assert_eq!(refused(&office.post(&read, json!({}))), 403);
+    let mine = json!({"title": "Mine"});
+    assert_eq!(refused(&office.post(&change, mine)), 403);
+    office.be("ada");
+    let now = value(office.post(&read, json!({})));
+    assert_eq!(now["title"], "Crane, tides; and more");
+    office.post(&format!("{path}/cancel"), json!({}));
+    assert_eq!(refused(&office.post(&read, json!({}))), 403);
 }
