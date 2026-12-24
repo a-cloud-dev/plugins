@@ -4,6 +4,7 @@ import { useWords, type Words } from '../../core/words.ts'
 import { openPanel, takeTool, useFrame, useHost, useMay, useSession } from '../host.ts'
 import type { Field, FieldKind } from '../model.ts'
 import { PanelFrame } from './Panel.tsx'
+import { Wants } from './Wants.tsx'
 
 const KINDS: readonly { kind: FieldKind; words: Words; icon: LucideIcon }[] = [
   { kind: 'text', words: ['Text', 'Text'], icon: TextCursorInput },
@@ -50,6 +51,7 @@ function Traits({ field }: { field: Field }) {
           <textarea rows={4} value={options} onChange={(event) => setOptions(event.currentTarget.value)} onBlur={() => lines.length > 0 && lines.join('\n') !== field.options.map((option) => option.name).join('\n') && void change({ options: lines })} />
         </label>
       ) : null}
+      {field.kind === 'text' && !field.manyLines ? <Wants field={field} change={change} /> : null}
       {switches.map(({ key, on, words }) => (
         <label key={key} className="check">
           <input type="checkbox" checked={on} onChange={(event) => void change({ [key]: event.currentTarget.checked })} />

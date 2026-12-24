@@ -1,6 +1,7 @@
 use crate::flow::Frames;
 use crate::links::marked;
 use crate::orders::{Order, Reach};
+use crate::replacing::Gathered;
 use crate::spread::together;
 use crate::steps::{Steps, What};
 use crate::{answers, clock};
@@ -20,6 +21,7 @@ pub struct Desk {
     pub(crate) under: Vec<bool>,
     pub(crate) starts: Vec<(usize, Vec<(f64, f64)>)>,
     pub(crate) last: Option<Edit>,
+    pub(crate) gathered: Gathered,
     pub(crate) name: String,
     pub(crate) password: Option<String>,
     pub(crate) origin: Vec<u8>,
@@ -53,6 +55,7 @@ impl Desk {
             under: Vec::new(),
             starts: Vec::new(),
             last: None,
+            gathered: Gathered::default(),
             name: name.into(),
             password: password.map(Into::into),
             origin: Vec::new(),
@@ -107,6 +110,9 @@ impl Desk {
 
     pub fn act(&mut self, order: &str, payload: Option<Vec<u8>>) -> Result<Value, String> {
         let told: Value = serde_json::from_str(order).map_err(|error| error.to_string())?;
+        if told["on"] == "content" && told["do"] == "replace" {
+            return self.replace(told);
+        }
         let order = Order::read(order)?;
         let before = self.document()?.edit_generation();
         let reach = order.reach();

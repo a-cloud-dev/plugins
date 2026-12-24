@@ -1,4 +1,3 @@
-use crate::carrier::Changes;
 use crate::desk::Desk;
 use crate::fields::fields;
 use crate::flow::BULLETS;
@@ -7,6 +6,7 @@ use crate::links::Place;
 use crate::rules::{Rule, rules};
 use crate::shows::shows;
 use crate::spread::together;
+use pdf_pages::Changes;
 use pdfcraft_content::Op;
 use pdfcraft_engine::{BlockStyle, Edit, TextBlock, TextLine};
 use std::ops::Range;

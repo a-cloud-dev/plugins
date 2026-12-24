@@ -1,4 +1,3 @@
-use crate::carrier::Changes;
 use crate::cells::{Cell, is_cell};
 use crate::desk::Desk;
 use crate::flow::letters;
@@ -6,6 +5,7 @@ use crate::growing::Push;
 use crate::room::{floor_of, is_beside, whole_cell};
 use crate::rules::{Rule, rules};
 use crate::spread::together;
+use pdf_pages::Changes;
 use pdfcraft_engine::{Edit, TextBlock};
 
 const EVEN: f64 = 1.0;

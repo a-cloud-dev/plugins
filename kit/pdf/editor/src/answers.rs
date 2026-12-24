@@ -1,5 +1,6 @@
 use crate::formats::{reads, rule};
 use crate::measures::shown;
+use crate::wants::works;
 use pdf_pages::hex;
 use pdfcraft_engine::{Document, EditError, EditNotice, FormField, FormFieldKind, field_flags};
 use pdfcraft_forms::FormError;
@@ -126,6 +127,7 @@ fn one(document: &Document, field: &FormField) -> Value {
         "value": field.value,
         "reads": reads(field),
         "rule": rule(field),
+        "works": works(field),
         "script": field.actions.unsupported.contains(&"calculate"),
         "hint": field.tooltip,
         "places": places,

@@ -1,9 +1,9 @@
-use crate::carrier::Changes;
 use crate::desk::Desk;
 use crate::figures::{Figure, figures};
 use crate::riders::{Drawing, Rider, drawings};
 use crate::shows::shows;
 use crate::spread::together;
+use pdf_pages::Changes;
 use pdfcraft_content::Op;
 use pdfcraft_engine::{Edit, PageImage, TextBlock};
 

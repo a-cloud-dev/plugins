@@ -1,7 +1,7 @@
-use crate::carrier::Changes;
 use crate::desk::Desk;
 use crate::letters::{Letter, carried, letters, over};
 use crate::rules::rules;
+use pdf_pages::Changes;
 use pdfcraft_content::Op;
 use pdfcraft_engine::{Edit, RangeStyle, TextBlock, TextLine};
 use std::ops::Range;

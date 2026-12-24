@@ -99,6 +99,17 @@ export class Session {
     return acting
   }
 
+  async replaceAll(query: Record<string, unknown>, done: (pages: number) => boolean): Promise<Acted | null> {
+    if (!(await this.ready())) return null
+    const pages = this.store.get().view.pages.length
+    for (let page = 0; page < pages; page += 1) {
+      if (!done(page)) return null
+      const count = await this.engine.call<number>('ask', { ask: 'replacing', page, ...query }).catch((cause: unknown) => (this.refuse(cause), null))
+      if (count === null) return null
+    }
+    return done(pages) ? this.act({ on: 'content', do: 'replace', ...query }) : null
+  }
+
   async settled(): Promise<void> {
     this.drafts.keep()
     while (this.pending.size > 0) await Promise.all(this.pending)

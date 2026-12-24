@@ -1,10 +1,10 @@
-use crate::carrier::Changes;
 use crate::desk::Desk;
 use crate::flow::begins_a_point;
 use crate::letters::seen;
 use crate::rules::rules;
 use crate::shows::shows;
 use crate::spread::together;
+use pdf_pages::Changes;
 use pdfcraft_content::Op;
 use pdfcraft_engine::{Edit, TextBlock};
 

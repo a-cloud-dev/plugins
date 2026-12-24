@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { isRefusedValue, refusalOf, typed } from '../pdf/formats.ts'
 import type { Rule } from '../pdf/model.ts'
 
-const rule = (parts: Partial<Rule>): Rule => ({ kind: 'number', pattern: null, comma: false, least: null, most: null, ...parts })
+const rule = (parts: Partial<Rule>): Rule => ({ kind: 'number', pattern: null, comma: false, least: null, most: null, decimals: 2, unit: '', ahead: false, ...parts })
 
 test('a number is written with a comma where the form reads it so', () => {
   const of = (value: string, comma: boolean) => typed({ value: [value], rule: rule({ comma }) })

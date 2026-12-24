@@ -44,6 +44,9 @@ mod raised;
 #[path = "suite/redaction.rs"]
 mod redaction;
 #[cfg(test)]
+#[path = "suite/replacing.rs"]
+mod replacing;
+#[cfg(test)]
 #[path = "suite/riding.rs"]
 mod riding;
 #[cfg(test)]
@@ -58,3 +61,6 @@ mod sheets;
 #[cfg(test)]
 #[path = "suite/totals.rs"]
 mod totals;
+#[cfg(test)]
+#[path = "suite/wants.rs"]
+mod wants;

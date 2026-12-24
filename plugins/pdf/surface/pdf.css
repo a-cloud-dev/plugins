@@ -110,6 +110,7 @@ ul, ol { list-style: none; }
 .piece.chosen > button { border: 1.5px solid #1855ee; cursor: move; touch-action: none; }
 .piece > i[data-handle] { position: absolute; right: -8px; bottom: -8px; width: 12px; height: 12px; border: 2px solid #1855ee; border-radius: 50%; background: #fff; cursor: nwse-resize; touch-action: none; }
 .planned > button { background: rgb(239 233 251 / 88%); border-color: #7a4fd6; color: #43258a; font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 4px; text-align: left; }
+.piece.planned > button:hover, .piece.planned.chosen > button { background: rgb(239 233 251 / 96%); }
 .rewriting { position: absolute; left: -3px; top: -3px; padding: 2px; border: 1.5px solid #1855ee; background: #fff; line-height: 1.2; resize: none; overflow: hidden; white-space: pre-wrap; }
 .marks .difference { background: rgb(255 200 0 / 30%); mix-blend-mode: multiply; }
 .marks .difference.inserted { background: rgb(31 157 85 / 26%); }

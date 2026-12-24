@@ -13,6 +13,7 @@ struct Told<'all> {
     color: [f64; 3],
     turned: f64,
     fixed: bool,
+    unseen: bool,
 }
 
 impl<'all> Told<'all> {
@@ -25,6 +26,7 @@ impl<'all> Told<'all> {
             color: held.color,
             turned: held.rotation,
             fixed: held.clips,
+            unseen: held.invisible,
         }
     }
 
@@ -58,6 +60,7 @@ impl Desk {
                 "color": hex(held.color.map(|part| part as f32)),
                 "turned": held.turned,
                 "fixed": held.fixed,
+                "unseen": held.unseen,
             })
         };
         let mut blocks: Vec<Value> = Vec::new();

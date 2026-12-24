@@ -13,7 +13,8 @@ import type { OwnStamp } from './stamps.ts'
 export type Panel = 'all' | 'comment' | 'edit' | 'pages' | 'sign' | 'form' | 'combine' | 'export' | 'compress' | 'protect' | 'redact' | 'compare' | 'access' | 'scan'
 export type Rail = 'comments' | 'bookmarks' | 'pages' | 'attachments' | null
 export type Looks = Record<'highlight' | 'underline' | 'strike' | 'draw' | 'shape' | 'text' | 'type' | 'sign', Look>
-export type Searching = { open: boolean; words: string; exact: boolean; whole: boolean; hits: Hit[]; at: number; done: number; running: boolean }
+export type Resume = { page: number; nth: number; quiet?: boolean } | null
+export type Searching = { open: boolean; words: string; exact: boolean; whole: boolean; hits: Hit[]; at: number; done: number; running: boolean; replacing: boolean; put: string; resume: Resume }
 export type Signature = { strokes: [number, number][][]; wide: number; high: number } | { text: string } | null
 export type Writer = { tool: Tool; page: number; box: Box; link?: Link } | null
 export type Frame = {
@@ -72,7 +73,7 @@ const FIRST: Frame = {
   comment: null,
   writing: false,
   dialog: null,
-  search: { open: false, words: '', exact: false, whole: false, hits: [], at: -1, done: 0, running: false },
+  search: { open: false, words: '', exact: false, whole: false, hits: [], at: -1, done: 0, running: false, replacing: false, put: '', resume: null },
   signature: null,
   stamps: [],
   habits: {},

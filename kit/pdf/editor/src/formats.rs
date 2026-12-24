@@ -29,5 +29,15 @@ pub fn rule(field: &FormField) -> Value {
     if kind == "free" && least.is_none() && most.is_none() {
         return Value::Null;
     }
-    json!({ "kind": kind, "pattern": pattern, "comma": comma, "least": least, "most": most })
+    let (decimals, unit, ahead) = match &field.actions.format {
+        Format::Number {
+            decimals,
+            currency,
+            prepend,
+            ..
+        } => (*decimals, currency.trim(), *prepend),
+        Format::Percent { decimals, .. } => (*decimals, "", false),
+        _ => (0, "", false),
+    };
+    json!({ "decimals": decimals, "unit": unit, "ahead": ahead, "kind": kind, "pattern": pattern, "comma": comma, "least": least, "most": most })
 }

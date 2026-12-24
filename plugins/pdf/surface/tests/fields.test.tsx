@@ -8,7 +8,7 @@ import { Fields } from '../pdf/layers/Fields.tsx'
 import type { Field } from '../pdf/model.ts'
 
 const place = { place: 0, page: 0, box: [10, 10, 200, 20] as const, on: null, chosen: false, hidden: false, round: false }
-const field = (parts: Partial<Field>) => ({ name: 'Feld', kind: 'text', signed: false, value: [], reads: null, rule: null, script: false, hint: null, places: [place], options: [], most: null, color: null, readOnly: false, needed: false, manyLines: false, secret: false, editable: false, several: false, comb: false, ...parts }) as Field
+const field = (parts: Partial<Field>) => ({ name: 'Feld', kind: 'text', signed: false, value: [], reads: null, rule: null, works: null, script: false, hint: null, places: [place], options: [], most: null, color: null, readOnly: false, needed: false, manyLines: false, secret: false, editable: false, several: false, comb: false, ...parts }) as Field
 const options = ['Bern', 'Wien', 'Graz'].map((name) => ({ value: name.toLowerCase(), name }))
 
 function drawn(...fields: Field[]): string {
@@ -43,7 +43,7 @@ test('a menu for words of ones own is a field with suggestions', () => {
 })
 
 test('an amount reads as the form wants it', () => {
-  expect(drawn(field({ value: ['1200.5'], reads: '1.200,50 €', rule: { kind: 'number', pattern: null, comma: true, least: null, most: null } }))).toContain('value="1.200,50 €"')
+  expect(drawn(field({ value: ['1200.5'], reads: '1.200,50 €', rule: { kind: 'number', pattern: null, comma: true, least: null, most: null, decimals: 2, unit: '', ahead: false } }))).toContain('value="1.200,50 €"')
 })
 
 test('every kind of field is drawn, empty and filled', () => {

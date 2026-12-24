@@ -3,6 +3,7 @@ use crate::desk::Desk;
 use crate::drawing::{added, lines};
 use crate::measures::{Area, Point, area, point};
 use crate::orders::{Payload, needed};
+use crate::wants::{Wants, Works, limits};
 use pdfcraft_engine::{
     Edit, FieldProps, FieldValue, FillMark, NewField, Shape, SignatureImage, field_flags,
     typed_signature_shape,
@@ -64,6 +65,9 @@ pub struct Traits {
     several: Option<bool>,
     editable: Option<bool>,
     value: Option<String>,
+    wants: Option<Wants>,
+    limits: Option<[Option<f64>; 2]>,
+    works: Option<Works>,
 }
 
 #[derive(Deserialize)]
@@ -179,10 +183,16 @@ impl FormOrder {
                 kind: kind.into(),
                 name,
             },
-            Self::Change { name, traits } => Edit::SetFieldProps {
-                name,
-                props: Box::new(traits.into()),
-            },
+            Self::Change { name, mut traits } => {
+                let works = traits.works.take();
+                let works = works.map(|works| works.read(desk, &name)).transpose()?;
+                let mut props = FieldProps::from(traits);
+                props.calculate = works;
+                Edit::SetFieldProps {
+                    name,
+                    props: Box::new(props),
+                }
+            }
             Self::Place {
                 name,
                 place,
@@ -338,6 +348,8 @@ impl From<Traits> for FieldProps {
                 .filter_map(|(flag, on)| on.map(|on| (flag, on)))
                 .collect(),
             default_value: traits.value.map(Some),
+            format: traits.wants.map(Into::into),
+            validate: traits.limits.map(limits),
             ..Self::default()
         }
     }

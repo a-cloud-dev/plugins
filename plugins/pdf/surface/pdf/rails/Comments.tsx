@@ -1,4 +1,4 @@
-import { CheckCheck, CornerDownRight, Ellipsis } from 'lucide-react'
+import { CheckCheck, CornerDownRight, Ellipsis, FileDown } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useWords } from '../../core/words.ts'
 import { IconButton } from '../../ui/Button.tsx'
@@ -8,6 +8,8 @@ import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import { kindOf, removeComment } from '../layers/Annotations.tsx'
 import { sameComment, type Comment } from '../model.ts'
 import { inOrder, ORDERS, timeOf, type Order } from '../sorting.ts'
+import { stemOf } from '../panels/ExportPanel.tsx'
+import { summaryOf, withWords, type Told } from '../summary.ts'
 import { Form } from '../../ui/Form.tsx'
 
 const LISTED = 300
@@ -157,6 +159,7 @@ export function Comments() {
     const at = timeOf(changed)
     return at === null ? say(['No date', 'Ohne Datum']) : new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(at)
   }
+  const told = () => threads.map((thread) => ({ ...thread, heading: headingOf(thread.comment) }))
   const headings = threads.slice(0, shown).map(({ comment }) => headingOf(comment))
   if (threads.length === 0 && !words && !open) return <p className="empty">{say(['No comments yet. Choose a text and press “Highlight”, or press S and click on the page.', 'Noch keine Kommentare. Wähle einen Text und drücke „Hervorheben“, oder drücke S und klicke auf die Seite.'])}</p>
   return (
@@ -170,10 +173,13 @@ export function Comments() {
             </option>
           ))}
         </select>
-        <label className="check">
-          <input type="checkbox" checked={open} onChange={(event) => setOpen(event.currentTarget.checked)} />
-          {say(['Hide what is done', 'Erledigtes ausblenden'])}
-        </label>
+        <div className="kept-row">
+          <label className="check">
+            <input type="checkbox" checked={open} onChange={(event) => setOpen(event.currentTarget.checked)} />
+            {say(['Hide what is done', 'Erledigtes ausblenden'])}
+          </label>
+          <Summary told={told} off={threads.length === 0} />
+        </div>
       </div>
       <ol className="threads">
         {threads.slice(0, shown).map(({ comment, answers }, at) => (
@@ -189,6 +195,20 @@ export function Comments() {
       ) : null}
     </>
   )
+}
+
+function Summary({ told, off }: { told: () => Told[]; off: boolean }) {
+  const { session, saving, file } = useHost()
+  const say = useWords()
+  const [busy, setBusy] = useState(false)
+  const save = async () => {
+    setBusy(true)
+    const page = summaryOf(await withWords(session, told()), { name: file.name, at: new Date() }, say)
+    const name = `${stemOf(file.name)} ${say(['comments', 'Kommentare'])}.html`
+    await saving.export([{ name, bytes: new TextEncoder().encode(page) }], session.refuse)
+    setBusy(false)
+  }
+  return <IconButton icon={FileDown} words={['Save these comments as a list', 'Diese Kommentare als Liste sichern']} off={off || busy} onPress={() => void save()} />
 }
 
 function Entry({ heading, children }: { heading: string | null; children: ReactNode }) {

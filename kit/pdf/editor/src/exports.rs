@@ -73,6 +73,7 @@ impl Desk {
         let answer = match parsed["ask"].as_str().unwrap_or_default() {
             "scans" => self.scans()?,
             "content" => self.content(page_of(&parsed))?,
+            "replacing" => self.gather(page_of(&parsed), parsed)?,
             "pattern" => self.patterned(
                 page_of(&parsed),
                 parsed["pattern"].as_str().unwrap_or_default(),

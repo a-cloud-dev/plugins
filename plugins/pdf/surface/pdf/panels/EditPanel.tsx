@@ -1,4 +1,4 @@
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Crop, Droplets, ImagePlus, Italic, Link, PanelTop, PenLine, RotateCw, Trash2, Type } from 'lucide-react'
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Crop, Droplets, ImagePlus, Italic, Link, PanelTop, PenLine, Replace, RotateCw, Trash2, Type } from 'lucide-react'
 import { useWords } from '../../core/words.ts'
 import { IconButton } from '../../ui/Button.tsx'
 import { useDraft } from '../draft.ts'
@@ -8,6 +8,7 @@ import { Colors } from '../LookPicker.tsx'
 import type { Letters, TextBlock } from '../model.ts'
 import { pickedFiles } from '../picked.ts'
 import { addPicture } from '../placing.ts'
+import { replaceIn } from '../replacing.ts'
 import { PanelFrame } from './Panel.tsx'
 import { ToolList, type Choice } from './ToolList.tsx'
 
@@ -109,6 +110,7 @@ export function EditPanel() {
   }
   const more = [
     { words: ['Add a picture', 'Bild hinzufügen'], icon: ImagePlus, run: () => void picture() },
+    { words: ['Find and replace', 'Suchen und ersetzen'], icon: Replace, run: () => replaceIn(host) },
     { words: ['Header and page numbers', 'Kopfzeile und Seitenzahlen'], icon: PanelTop, run: () => host.frame.set({ dialog: 'header' }) },
     { words: ['Watermark', 'Wasserzeichen'], icon: Droplets, run: () => host.frame.set({ dialog: 'watermark' }) },
     { words: ['Turn this page', 'Diese Seite drehen'], icon: RotateCw, run: () => void host.session.act({ on: 'sheet', do: 'turn', pages: [page], by: 90 }) },

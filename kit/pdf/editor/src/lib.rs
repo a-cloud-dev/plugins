@@ -30,6 +30,7 @@ mod paper;
 mod pieces;
 mod points;
 mod raised;
+mod replacing;
 mod riders;
 mod room;
 mod rules;
@@ -41,6 +42,7 @@ mod spread;
 mod standins;
 mod steps;
 mod turns;
+mod wants;
 
 pub use desk::Desk;
 pub use exports::Joined;

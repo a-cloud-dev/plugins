@@ -29,7 +29,7 @@ function useWriting(field: Field) {
   useLayoutEffect(() => void (writing && field.reads !== null && box.current?.select()), [writing, field.reads])
   return {
     ref: box,
-    value: writing || draft.text !== kept ? draft.text : (field.reads ?? draft.text),
+    value: (writing && !field.readOnly) || draft.text !== kept ? draft.text : (field.reads ?? draft.text),
     write: draft.write,
     onFocus: () => setWriting(!field.readOnly),
     onBlur: () => (setWriting(false), draft.finish()),

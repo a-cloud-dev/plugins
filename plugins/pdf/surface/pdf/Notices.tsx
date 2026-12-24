@@ -2,6 +2,7 @@ import { CloudAlert, FileWarning, Lock, ShieldAlert } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
+import { formulaRefused } from './formulas.ts'
 import { useFrame, useHost, useMay, useSession } from './host.ts'
 import type { Notice } from './model.ts'
 
@@ -180,7 +181,7 @@ export function Told() {
     return () => clearTimeout(timer)
   }, [refused, told, session, frame])
   const code = refused?.split(':')[0] ?? ''
-  const text = refused ? (REFUSED[code] ? say(REFUSED[code]) : `${say(['That did not work', 'Das hat nicht geklappt'])}: ${refused.replace(/^failed: /, '')}`) : told
+  const text = code === 'formula' ? say(formulaRefused(refused ?? '')) : refused ? (REFUSED[code] ? say(REFUSED[code]) : `${say(['That did not work', 'Das hat nicht geklappt'])}: ${refused.replace(/^failed: /, '')}`) : told
   return text ? (
     <div className="toast" role="status">
       {text}

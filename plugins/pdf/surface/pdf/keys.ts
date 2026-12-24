@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { APPLE } from '../core/words.ts'
+import { step } from './finding.ts'
 import { readIn, takeTool, turnTo, type Host } from './host.ts'
 import { removeComment } from './layers/Annotations.tsx'
 import { nextArea } from './areas.ts'
 import { stepped } from './layout.ts'
+import { replaceIn } from './replacing.ts'
 import { sameComment, type Tool } from './model.ts'
-import { step } from './Search.tsx'
 
 const TOOLS: Record<string, Tool> = { v: 'select', h: 'hand', s: 'note', u: 'highlight', d: 'draw', x: 'text', e: 'erase' }
 
@@ -26,7 +27,7 @@ function held(host: Host, key: string, shift: boolean): boolean {
     f: () => frame.set({ search: { ...frame.get().search, open: true } }),
     g: () => step(host, shift ? -1 : 1),
     a: all,
-    h: () => readIn(host, !frame.get().reading),
+    h: () => (shift ? replaceIn(host) : readIn(host, !frame.get().reading)),
     '+': () => zoomed(host, 1),
     '=': () => zoomed(host, 1),
     '-': () => zoomed(host, -1),
@@ -104,7 +105,7 @@ export function useKeys(host: Host): void {
         event.preventDefault()
         return nextArea(event.shiftKey ? -1 : 1)
       }
-      const done = mod ? (!inField || ['p', 's', 'f', 'd'].includes(key)) && held(host, key, event.shiftKey) : !inField && !event.altKey && plain(host, event.key)
+      const done = mod ? (!inField || (['p', 's', 'f', 'd'].includes(key) || (key === 'h' && event.shiftKey))) && held(host, key, event.shiftKey) : !inField && !event.altKey && plain(host, event.key)
       if (done) event.preventDefault()
     }
     const onCopy = (event: ClipboardEvent) => {

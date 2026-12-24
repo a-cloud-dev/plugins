@@ -27,7 +27,9 @@ export type Comment = {
 }
 export type Link = { page: number; index: number; boxes: Box[]; to: Goal }
 export type FieldPlace = { place: number; page: number; box: Box; on: string | null; chosen: boolean; hidden: boolean; round: boolean }
-export type Rule = { kind: 'free' | 'number' | 'percent' | 'date' | 'time' | 'mask'; pattern: string | null; comma: boolean; least: number | null; most: number | null }
+export type Rule = { kind: 'free' | 'number' | 'percent' | 'date' | 'time' | 'mask'; pattern: string | null; comma: boolean; least: number | null; most: number | null; decimals: number; unit: string; ahead: boolean }
+export type Way = 'sum' | 'product' | 'average' | 'least' | 'most'
+export type Works = { by: 'fields'; way: Way; of: string[] } | { by: 'formula'; text: string } | null
 export type Field = {
   name: string
   kind: 'text' | 'check' | 'radio' | 'button' | 'choice' | 'list' | 'signature'
@@ -35,6 +37,7 @@ export type Field = {
   value: string[]
   reads: string | null
   rule: Rule | null
+  works: Works
   script: boolean
   hint: string | null
   places: FieldPlace[]
@@ -55,7 +58,7 @@ export type Allows = Record<'change' | 'comment' | 'fill' | 'arrange' | 'extract
 export type Standing = { changed: boolean; undo: boolean; redo: boolean; signed: boolean; readOnly: string | null; redactions: number; allows: Allows; protected: { method: string; owner: boolean } | null }
 export type View = { pages: SheetInfo[]; bookmarks: Bookmark[]; comments: Comment[]; links: Link[]; fields: Field[]; attachments: Attached[]; about: About; start: Goal | null; state?: Standing }
 export type Notice = { kind: 'undrawn'; letter: string; page: number } | { kind: 'backdrops'; pages: number[] } | { kind: 'elsewhere'; bookmarks: number; attachments: number; comments: number; unsearched: number } | { kind: 'standard' }
-export type Acted = { changed: boolean; redraw: number[] | null; notices: Notice[]; view: View }
+export type Acted = { changed: boolean; redraw: number[] | null; notices: Notice[]; view: View; replaced?: number }
 
 export type Look = { color?: string; fill?: string | null; opacity?: number; width?: number }
 export type Order = { on: 'comment' | 'form' | 'sheet' | 'content' | 'mark' | 'file' | 'access' | 'scan'; do: string } & Record<string, unknown>

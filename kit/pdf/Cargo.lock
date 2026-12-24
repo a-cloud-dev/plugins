@@ -2390,6 +2390,9 @@ dependencies = [
 name = "pdf-pages"
 version = "0.1.0"
 dependencies = [
+ "pdfcraft-content",
+ "pdfcraft-cos",
+ "pdfcraft-model",
  "pdfcraft-render",
  "serde_json",
 ]

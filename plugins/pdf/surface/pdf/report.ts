@@ -14,9 +14,13 @@ const PARTS: readonly { status: Judged['status']; words: Words; none: Words }[] 
 ]
 
 const STYLE =
-  'body{font:1rem/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1c1f26;background:#fff}h1{font-size:1.5rem;line-height:1.25;overflow-wrap:anywhere}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.5rem .75rem .5rem 0;border-bottom:1px solid #d5d8de}th{width:40%}p{margin:.25rem 0}td p{margin:0}'
+  'body{font:1rem/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1c1f26;background:#fff}h1{font-size:1.5rem;line-height:1.25;overflow-wrap:anywhere}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.5rem .75rem .5rem 0;border-bottom:1px solid #d5d8de}th{width:40%}p{margin:.25rem 0}td p{margin:0}blockquote{margin:0 0 .25rem;padding:0 .75rem;border-left:3px solid #d5d8de;font-style:italic}ul{margin:.5rem 0 0;padding-left:1.25rem}small{color:#5b6270}tr{break-inside:avoid}'
 
-const safe = (text: string): string => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`)
+export const safe = (text: string): string => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`)
+
+export function sheetOf(language: string, title: string, content: string): string {
+  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${safe(title)}</title><style>${STYLE}</style></head><body><main><h1>${safe(title)}</h1>${content}</main></body></html>`
+}
 
 export function pagesOf({ places, count }: Judged, say: Say): string {
   const pages = [...new Set(places.flatMap(({ page }) => (page === null ? [] : [page + 1])))].sort((a, b) => a - b)
@@ -47,5 +51,5 @@ export function reportOf(rules: readonly Judged[], { name, pages, at }: About, s
   })
   const about = say([`Checked on ${day}, ${pages} ${pages === 1 ? 'page' : 'pages'}, ${rules.length} points.`, `Geprüft am ${day}, ${pages} ${pages === 1 ? 'Seite' : 'Seiten'}, ${rules.length} Punkte.`])
   const limit = say(['A program finds only a part of what matters. The points for a person are open until someone has looked.', 'Ein Programm findet nur einen Teil. Die Punkte für einen Menschen sind offen, bis jemand nachgesehen hat.'])
-  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${safe(title)}</title><style>${STYLE}</style></head><body><main><h1>${safe(title)}</h1><p>${safe(about)}</p><p>${limit}</p>${parts.join('')}</main></body></html>`
+  return sheetOf(language, title, `<p>${safe(about)}</p><p>${limit}</p>${parts.join('')}`)
 }

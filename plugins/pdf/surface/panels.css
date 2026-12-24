@@ -195,7 +195,8 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .running button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); }
 .numbers { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .numbers button { min-width: 32px; min-height: 32px; padding: 0 8px; border: 1px solid var(--border); justify-content: center; }
-.search .line .filled { min-height: 32px; padding: 0 12px; flex: none; }
+.search .line button:not(.control) { min-height: 32px; padding: 0 12px; flex: none; border: 1px solid var(--border); }
+.search .line button:not(.control, :disabled):hover { background: var(--muted); }
 progress { appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: var(--border); }
 progress::-webkit-progress-bar { background: var(--border); }
 progress::-webkit-progress-value { background: var(--tint); }
@@ -208,3 +209,7 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .faces { position: absolute; top: 12px; right: 20px; z-index: 5; display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--background); box-shadow: 0 1px 4px rgb(0 0 0 / 20%); }
 .faces li { display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; background: #4a5060; color: #fff; font-size: 10px; font-weight: 600; }
 .side .language { display: grid; gap: 4px; width: 100%; }
+.format .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.format .pairs input { width: 100%; }
+.format fieldset { border: 0; margin: 0; padding: 0; min-width: 0; max-height: 200px; overflow: auto; }
+.filters .kept-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
