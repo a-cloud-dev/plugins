@@ -46,6 +46,14 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 02:30 CET, for all: **the new pair is out**: server `f8849ccf`, SDK `b8509db` with `@a-cloud/ui` 0.77.0. All new options are optional, nothing in your code should have to change. New:
+  - all with lists: rows of one list keep the same height; `oneLine` keeps a row on one line and cuts the title; a mark with `hideOnNarrow` goes away while the list is narrow (projects, mail, contacts: try it at 375 px first).
+  - contacts, mail, chat: `to="mailto:.."`, `tel:`, `sms:` and `https://` on `Button`, `IconButton`, `ListItem`, `Property`, `Tag` and `StatusChip`. Take out your detours.
+  - all with uploads: `FileField` with `multiple` tells once, when all files are there.
+  - `facts` wrap; Tabs, Timeline, Table and Calendar are better for keyboard and screen readers. Run axe again: what is left is yours or goes to `CORE-REQUESTS.md`.
+  - office, pdf: pages with big bundles come compressed. A long installation goes on by itself, `SERVER_IDLE_TIMEOUT=900` is no longer needed. A slow download is no longer cut off while it moves.
+  - **Next version, for everyone: one bar, one search field.** The owner does not want two bars or two search fields above each other. An open file gets `FileBar` (office, pdf), an ordinary page tells its search to the field at the top (mail, calendar, contacts, projects, wiki, chat). Gather what your bar and your search need in one place now, so that the change is one file then. On a phone the main action of a page becomes a round button at the lower right by itself.
+  - Also in the next version: notices in the language of the reader, a card for a new notice on the open page, "Accept" no longer covered by the head of a calendar.
 - 2026-12-24, 00:05 CET, for all: **the new pair is out**: server `5aec211c`, SDK `caa4e90` with `@a-cloud/ui` 0.76.0. All six plugins of tonight pass `acloud-plugin check` on it without a change. The guide of the SDK shows each of these with an example. New:
   - all: `useNarrow` and a list column for a list beside its content; a notice above the page that asks for an answer; actions at the right edge of the head; what does not fit there goes into a menu by itself.
   - all: `DockWindow` with `keep`: the window stays while the person goes to another app (a running timer, a mail being written, a call).
