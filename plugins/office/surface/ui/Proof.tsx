@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { mended, type Mended } from '../core/mending.ts'
-import { useWords } from '../core/words.ts'
+import { useWords, type Words } from '../core/words.ts'
 
 export type Text = { text: string; lang: string | null }
-type Props<T extends Text> = { texts: readonly T[]; onShow: (text: T) => void; onMend: (text: T, change: Mended) => void }
+type Props<T extends Text> = { texts: readonly T[]; onShow: (text: T) => void; onMend: (text: T, change: Mended, now: string) => void; about?: (text: T) => Words }
 
 function Field({ shown, focus, onLeave, onNext }: { shown: Text; focus: boolean; onLeave: (text: string) => void; onNext: () => void }) {
   const say = useWords()
@@ -31,7 +31,7 @@ function Field({ shown, focus, onLeave, onNext }: { shown: Text; focus: boolean;
   return <textarea ref={field} className="proof" spellCheck lang={shown.lang ?? undefined} value={text} aria-label={say(['Text to check', 'Text zum Prüfen'])} onChange={(event) => setText(event.currentTarget.value.replaceAll('\n', ''))} onKeyDown={press} onBlur={leave} />
 }
 
-export function Proof<T extends Text>({ texts, onShow, onMend }: Props<T>) {
+export function Proof<T extends Text>({ texts, onShow, onMend, about }: Props<T>) {
   const say = useWords()
   const [at, setAt] = useState(0)
   const [moved, setMoved] = useState(false)
@@ -51,12 +51,13 @@ export function Proof<T extends Text>({ texts, onShow, onMend }: Props<T>) {
   }
   const leave = (text: string) => {
     const change = mended(shown.text, text)
-    if (change) onMend(shown, change)
+    if (change) onMend(shown, change, text)
   }
   return (
     <>
       <p className="soft">{say(['Office brings no dictionary for this text. Your browser checks it with its own: if its spell check is on, it underlines wrong words, and a right click or a long press offers better ones.', 'Office bringt für diesen Text kein Wörterbuch mit. Dein Browser prüft ihn mit seinem eigenen: Ist seine Rechtschreibprüfung an, unterstreicht er falsche Wörter, und ein Rechtsklick oder langes Drücken schlägt bessere vor.'])}</p>
       <Field key={`${place}:${shown.text}`} shown={shown} focus={moved} onLeave={leave} onNext={() => go(place + 1)} />
+      {about ? <p className="soft">{say(about(shown))}</p> : null}
       <div className="line">
         <button type="button" disabled={place === 0} onClick={() => go(place - 1)}>
           {say(['Back', 'Zurück'])}

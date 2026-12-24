@@ -72,3 +72,31 @@ test('Enter and closing the pane both keep what was typed', async () => {
   assert.match(text, /Ideen für morgen!/)
   await at.page.close()
 })
+
+test('a sheet is checked text by text, a text that stands in many cells is mended in all of them', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  const { keyboard } = at.page
+  for (const text of ['Strasse', 'ofen', '12', 'ofen']) {
+    await keyboard.type(text)
+    await keyboard.press('Enter')
+  }
+  await keyboard.press('F7')
+  const pane = at.frame.locator('.pane')
+  await pane.getByText('Zelle A1').waitFor()
+  await pane.getByRole('button', { name: 'Weiter' }).click()
+  await pane.getByText('Steht in 2 Zellen, eine Änderung gilt für alle.').waitFor()
+  await keyboard.press('End')
+  await keyboard.press('ArrowLeft')
+  await keyboard.press('ArrowLeft')
+  await keyboard.type('f')
+  await pane.getByRole('button', { name: 'Zurück' }).click()
+  await pane.getByText('1 von 2').waitFor()
+  await pane.getByRole('button', { name: 'Weiter' }).click()
+  assert.equal(await pane.getByRole('textbox', { name: 'Text zum Prüfen' }).inputValue(), 'offen')
+  assert.equal(await at.frame.getByRole('combobox', { name: 'Namenfeld' }).inputValue(), 'A2')
+  const texts = part(await savedFrom(at), 'xl/sharedStrings.xml')
+  assert.match(texts, /offen/)
+  assert.doesNotMatch(texts, /ofen/)
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})

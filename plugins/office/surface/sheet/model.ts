@@ -5,7 +5,7 @@ import type { Editing } from './editing.ts'
 import type { SheetSession, SheetState } from './session.ts'
 import type { PageSetup } from './types.ts'
 
-export type Pane = 'find' | 'replace' | 'comments' | 'names' | 'functions' | 'pivot' | 'rules' | 'watched'
+export type Pane = 'find' | 'replace' | 'comments' | 'names' | 'functions' | 'pivot' | 'rules' | 'watched' | 'spelling'
 
 export type FrameState = {
   pane: Pane | null

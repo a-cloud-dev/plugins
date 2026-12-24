@@ -6,6 +6,7 @@ use serde_json::{Value as Json, json};
 
 use crate::editor::Editor;
 use crate::language::Language;
+use crate::tables::MAKES_TABLES;
 
 const SHEET: &str = "Sheet";
 const OWN_SHEET: &str = "Tabelle";
@@ -59,6 +60,9 @@ impl Editor {
         if id.starts_with("insert.") && id.ends_with("hart") || id == "insert.recommendedCharts" {
             return self.charted(id, params);
         }
+        if MAKES_TABLES.contains(&id) {
+            return self.tabled(id, params);
+        }
         if !(orders || MAKES_SHEETS.contains(&id)) {
             return self.session.run(id, params);
         }
@@ -99,13 +103,17 @@ impl Editor {
         self.end(group, done)
     }
 
-    fn begin(&mut self, id: &str) -> Result<GroupToken, String> {
+    pub(crate) fn begin(&mut self, id: &str) -> Result<GroupToken, String> {
         self.session
             .group_begin(id)
             .map_err(|error| error.to_string())
     }
 
-    fn end(&mut self, group: GroupToken, done: Result<Json, String>) -> Result<Json, String> {
+    pub(crate) fn end(
+        &mut self,
+        group: GroupToken,
+        done: Result<Json, String>,
+    ) -> Result<Json, String> {
         let closed = match done {
             Ok(_) => self.session.group_end(group).map(|_| ()),
             Err(_) => self.session.group_rollback(group),

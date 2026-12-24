@@ -16,6 +16,7 @@ use crate::live::PLACES;
 use crate::objects;
 use crate::paper::Paper;
 use crate::plain::{Plain, is_plain};
+use crate::proof::{MEND, TEXTS};
 use crate::reason::WHY;
 use crate::steps::{Row, STEP};
 use crate::together::Grid;
@@ -176,6 +177,12 @@ impl Editor {
         }
         if id == WHY {
             return Ok(json!({ "value": self.why()?, "requests": [] }));
+        }
+        if id == TEXTS {
+            return Ok(json!({ "value": self.texts()?, "requests": [] }));
+        }
+        if id == MEND {
+            return self.mend(params);
         }
         if reserved(id) {
             return Err(format!("{id} is not available here"));
