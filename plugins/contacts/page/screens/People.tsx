@@ -122,7 +122,7 @@ export function People({ frame, query, found }: PeopleData) {
   const onAction = ({ row, action }: { row: string; action: string }) => {
     const id = Number(row)
     if (action === 'edit') return void visit('get', `/c/${id}/edit`)
-    if (action === 'delete') return void act.run('post', '/delete', { ids: [id] })
+    if (action === 'delete') return void act.run('post', '/delete', { ids: [id] }).then((done) => (done ? select((all) => all.filter((one) => one !== id)) : undefined))
     void act.run('put', '/star', { ids: [id], on: !found.rows.find((one) => one.id === id)?.starred })
   }
   const shownIds = new Set(found.rows.map((row) => String(row.id)))

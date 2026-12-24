@@ -24,3 +24,13 @@ test('on every other page the field leads to all contacts, and only when it is s
   await page.fire(page.all('Page')[0]!, 'search', 'tom')
   expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/?q=tom' })
 })
+
+test('a ticked contact that is deleted by its row is no longer counted', async () => {
+  const row = (id: number) => ({ id, name: `Ida ${id}`, company: '', job: '', email: '', phone: '', city: '', labels: [], starred: false, book: 'b1', birthday: '', photo: false })
+  const query = { q: '', label: '', book: '', view: '', page: 0 }
+  const page = await open('People', { query, found: { rows: [row(1), row(2)], total: 2, page: 0, pages: 1, letters: [] } })
+  await page.fire(page.find('Table', 'Contacts'), 'select', ['1', '2'])
+  expect(page.all('AppHeader')[0]?.props.title).toBe('2 selected')
+  await page.fire(page.find('Table', 'Contacts'), 'action', { row: '1', action: 'delete' })
+  expect(page.all('AppHeader')[0]?.props.title).toBe('1 selected')
+})
