@@ -1,5 +1,5 @@
 {
-  "migration": 6,
+  "migration": 7,
   "floor": 6,
   "tables": [
     {
@@ -72,6 +72,14 @@
         {
           "name": "forgotten",
           "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "offered",
+          "type": "bool",
           "nullable": false,
           "unique": false,
           "index": false,
@@ -322,6 +330,34 @@
         [
           "person",
           "address"
+        ]
+      ]
+    },
+    {
+      "name": "listed",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "calendar",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "calendar",
+          "on_delete": "cascade"
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "calendar"
         ]
       ]
     },

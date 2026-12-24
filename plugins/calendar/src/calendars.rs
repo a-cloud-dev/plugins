@@ -63,21 +63,21 @@ fn is_color(text: &str) -> bool {
         .is_some_and(|rest| rest.len() == 6 && rest.bytes().all(|byte| byte.is_ascii_hexdigit()))
 }
 
+fn colour(details: &Details) -> String {
+    let short = details.color.get(..7).filter(|color| is_color(color));
+    short.unwrap_or(DEFAULT_COLOR).to_owned()
+}
+
 fn view(found: Calendar, hidden: &[String]) -> CalendarView {
     let is_mine = found.role == Role::Owner;
-    let color = found
-        .details
-        .color
-        .get(..7)
-        .filter(|color| is_color(color))
-        .unwrap_or(DEFAULT_COLOR);
+    let color = colour(&found.details);
     CalendarView {
         name: if is_mine {
             found.details.name.clone()
         } else {
             format!("{} ({})", found.details.name, found.owner_name)
         },
-        color: color.to_owned(),
+        color,
         kind: if is_mine { "personal" } else { "person" }.to_owned(),
         rights: rights(found.role),
         is_default: is_mine && found.is_default,
@@ -104,6 +104,30 @@ pub fn list() -> Result<Vec<CalendarView>> {
     let hidden = settings::mine()?.hidden;
     let shown = held()?.into_iter().map(|found| view(found, &hidden));
     Ok(told_apart(shown.collect()))
+}
+
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct OfferView {
+    pub id: String,
+    pub name: String,
+    pub owner: String,
+    pub color: String,
+    pub is_listed: bool,
+}
+
+pub fn offers() -> Result<Vec<OfferView>> {
+    let found = provider::offers()?;
+    Ok(found
+        .into_iter()
+        .map(|offer| OfferView {
+            name: offer.calendar.details.name.clone(),
+            owner: offer.calendar.owner_name.clone(),
+            is_listed: offer.is_listed,
+            color: colour(&offer.calendar.details),
+            id: offer.calendar.id,
+        })
+        .collect())
 }
 
 fn told_apart(calendars: Vec<CalendarView>) -> Vec<CalendarView> {

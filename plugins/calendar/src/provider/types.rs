@@ -26,6 +26,11 @@ impl From<Details> for store::Patch {
     }
 }
 
+pub struct Offer {
+    pub calendar: Calendar,
+    pub is_listed: bool,
+}
+
 #[derive(Clone, Debug)]
 pub struct Calendar {
     pub id: String,

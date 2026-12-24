@@ -18,7 +18,8 @@ use crate::transfer::Imported;
 
 pub use batch::Batch;
 pub use types::{
-    Calendar, Details, Free, Key, Occurrence, Reminder, Reply, Role, Share, Span, Stored, Taken,
+    Calendar, Details, Free, Key, Occurrence, Offer, Reminder, Reply, Role, Share, Span, Stored,
+    Taken,
 };
 
 pub const AT_ONCE: usize = 200;
@@ -92,6 +93,24 @@ pub fn delete(calendar: &str) -> Result<()> {
 
 pub fn leave(calendar: &str) -> Result<()> {
     Ok(store::leave(&store::by_id(calendar)?)?)
+}
+
+pub fn offers() -> Result<Vec<Offer>> {
+    let (listed, all): (Vec<bool>, Vec<Access>) = store::offers()?
+        .into_iter()
+        .map(|offer| (offer.is_listed, offer.access))
+        .unzip();
+    let calendars = seen(all)?.into_iter().zip(listed);
+    Ok(calendars
+        .map(|(calendar, is_listed)| Offer {
+            calendar,
+            is_listed,
+        })
+        .collect())
+}
+
+pub fn list(calendar: &str, is_listed: bool) -> Result<()> {
+    Ok(store::list(&store::by_id(calendar)?, is_listed)?)
 }
 
 pub fn shares(calendar: &str) -> Result<Vec<Share>> {

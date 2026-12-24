@@ -112,6 +112,17 @@ mod pages {
         data(&calendars::list()?)
     }
 
+    #[get("/offers", read_only)]
+    fn list_offers() -> Result<Answer> {
+        data(&calendars::offers()?)
+    }
+
+    #[put("/calendars/{id}/listed")]
+    fn list_calendar(id: String, wanted: Json<Shown>) -> Result<Answer> {
+        provider::list(&id, wanted.shown)?;
+        Ok(done())
+    }
+
     #[post("/calendars")]
     fn create_calendar(wanted: Json<Wanted>) -> Result<Answer> {
         data(&calendars::create(&wanted)?)

@@ -8,8 +8,8 @@
 
 **For the lead:** `app/calendar-functions` is contained in `app/calendar` and can go.
 
-**Next:** the open lines of the score card. Suggestions from Contacts as an optional app.
+**New too:** a calendar shared with everyone no longer lands in every list; it is offered, and each person ticks it. **Next:** the open lines of the score card.
 
 **Waits for:** the three points above, `directory::members(group)`, `acloud::caller()`, and Mail calling `arrived`.
 
-**Questions:** none. The secret of invitations is not tried between two real servers yet.
+**Questions:** Suggestions from Contacts cannot be built: Contacts calls `between` of the calendar, so the calendar may not call Contacts (circle). May both directions be allowed for optional apps, or should Contacts drop `between`? Without an answer the calendar keeps suggesting the directory and guests invited before. The secret of invitations is not tried between two real servers yet.

@@ -5,6 +5,7 @@ use acloud::sharing::{self, Grantee};
 
 use super::Access;
 use super::fault::{Fault, Outcome};
+use super::listed;
 use super::roles::Role;
 
 pub struct Share {
@@ -74,6 +75,14 @@ pub fn grant(access: &Access, grantee: &Grantee, role: Role) -> Outcome<()> {
     if !is_everyone && names(std::slice::from_ref(grantee))?.is_empty() {
         return Err(Fault::Invalid("nobody has this name".to_owned()));
     }
+    if is_everyone {
+        listed::open_to_all(&access.calendar)?;
+    }
+    if let Grantee::User(id) = grantee
+        && access.calendar.offered
+    {
+        listed::add(&access.calendar, std::slice::from_ref(id))?;
+    }
     let resource = access.calendar.resource();
     resource.share(grantee, role.actions())?;
     Ok(())
@@ -88,6 +97,9 @@ pub fn revoke(access: &Access, share: i64) -> Outcome<()> {
         may_change(access, found.role)?;
     }
     sharing::revoke(share)?;
+    if found.grantee == Grantee::Everyone {
+        listed::close_to_all(&access.calendar)?;
+    }
     Ok(())
 }
 
@@ -95,6 +107,9 @@ pub fn leave(access: &Access) -> Outcome<()> {
     let through_others = Fault::Denied("This calendar is shared with a group, not with you alone");
     if access.role == Role::Owner {
         return Err(Fault::Denied("The owner cannot leave a calendar"));
+    }
+    if access.calendar.offered {
+        return Ok(listed::drop_mine(&access.calendar)?);
     }
     let myself = Grantee::User(me()?.id);
     if access.role.can_manage() {

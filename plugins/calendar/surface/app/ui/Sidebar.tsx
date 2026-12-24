@@ -14,6 +14,7 @@ import { CalendarManager, type ManageTarget } from './CalendarManager'
 import { CalendarShareDialog } from './CalendarShareDialog'
 import { CalendarRemindersDialog } from './CalendarRemindersDialog'
 import { MiniMonth } from './MiniMonth'
+import { OfferedCalendars } from './OfferedCalendars'
 import { signalFor } from './palette'
 import { TimeSpent } from './TimeSpent'
 import { useImport } from './useImport'
@@ -31,13 +32,13 @@ type Props = {
   onToggle: (id: string, visible: boolean) => void
 }
 
-type Manage = { target: ManageTarget | null; sharing: CalendarInfo | null; reminding: CalendarInfo | null }
+type Manage = { target: ManageTarget | null; sharing: CalendarInfo | null; reminding: CalendarInfo | null; isBrowsing: boolean }
 const mergeManage = (state: Manage, change: Partial<Manage>): Manage => ({ ...state, ...change })
 
 export function Sidebar(props: Props) {
   const { t } = useEnv()
   const { picker, start, take } = useImport()
-  const [manage, patchManage] = useReducer(mergeManage, { target: null, sharing: null, reminding: null })
+  const [manage, patchManage] = useReducer(mergeManage, { target: null, sharing: null, reminding: null, isBrowsing: false })
   const mine = props.calendars.filter((calendar) => calendar.owner === null)
   const others = props.calendars.filter((calendar) => calendar.owner !== null)
   const aim = (kind: 'edit' | 'delete' | 'leave', calendar: CalendarInfo) => () => patchManage({ target: { kind, calendar } })
@@ -73,10 +74,11 @@ export function Sidebar(props: Props) {
         {t('cal.ft.title')}
       </Button>
       <SideList title={t('cal.myCalendars')} items={entries(mine)} add={{ label: t('cal.manage.create'), onClick: () => patchManage({ target: { kind: 'create' } }) }} collapsible />
-      {others.length > 0 ? <SideList title={t('cal.otherCalendars')} items={entries(others)} collapsible /> : null}
+      <SideList title={t('cal.otherCalendars')} items={entries(others)} add={{ label: t('cal.offers'), onClick: () => patchManage({ isBrowsing: true }) }} collapsible />
       <TimeSpent calendars={props.calendars} anchorDay={props.anchorDay} />
       <WorldClock />
       <FilePicker ref={picker} accept=".ics,.csv,text/calendar,text/csv" onFiles={(files) => files[0] && take(files[0])} />
+      {manage.isBrowsing ? <OfferedCalendars onClose={() => patchManage({ isBrowsing: false })} /> : null}
       {manage.sharing ? <CalendarShareDialog calendar={manage.sharing} onClose={() => patchManage({ sharing: null })} /> : null}
       {manage.reminding ? <CalendarRemindersDialog calendar={manage.reminding} onClose={() => patchManage({ reminding: null })} /> : null}
       {manage.target ? <CalendarManager target={manage.target} onClose={() => patchManage({ target: null })} /> : null}

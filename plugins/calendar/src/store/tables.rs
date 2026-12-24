@@ -14,6 +14,16 @@ pub struct Calendar {
     pub components: Json<Vec<String>>,
     pub seq: i64,
     pub forgotten: i64,
+    pub offered: bool,
+}
+
+#[derive(Table)]
+#[table(unique(person, calendar))]
+pub struct Listed {
+    pub id: Id,
+    pub person: String,
+    #[references(Calendar, on_delete = cascade)]
+    pub calendar: Id,
 }
 
 #[derive(Table)]

@@ -5,6 +5,7 @@ mod events;
 mod facts;
 mod fault;
 mod letters;
+mod listed;
 mod many;
 mod mask;
 mod reach;
@@ -29,6 +30,7 @@ pub use events::{
 };
 pub use fault::{Fault, Outcome};
 pub use letters::{Received, drop_letter, leave_letter, letter, letter_text, letters};
+pub use listed::{list, offers};
 pub use many::take_in;
 pub use reach::{Held, first, free_name, held, unused};
 pub use roles::{Role, Sight};

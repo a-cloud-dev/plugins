@@ -21,6 +21,7 @@ export type CalendarSettings = {
 }
 
 export type CalendarView = CalendarInfo
+export type CalendarOffer = { id: string; name: string; owner: string; color: string; isListed: boolean }
 export type Me = { id: string; name: string; addresses: string[]; mail: string | null }
 export type DayCounts = { calendars: Record<string, Record<string, number>> }
 export type EventRange = { events: CalendarEvent[]; next: string | null }

@@ -6,7 +6,7 @@ use acloud::sharing;
 use super::fault::{Fault, Outcome};
 use super::roles::{Role, Sight};
 use super::tables::{Calendar, NewCalendar};
-use super::{DEFAULT, MOST_CALENDARS, check_name, split_shared, who};
+use super::{DEFAULT, MOST_CALENDARS, check_name, listed, split_shared, who};
 
 const COMPONENTS: [&str; 3] = ["VEVENT", "VTODO", "VJOURNAL"];
 const KIND: &str = "calendar";
@@ -99,6 +99,7 @@ fn add(owner: &str, name: &str, details: Details, components: Vec<String>) -> Re
         components: Json(components),
         seq: 0,
         forgotten: 0,
+        offered: false,
     })?;
     calendar.resource().register()?;
     if me()?.id != owner {
@@ -181,6 +182,16 @@ pub fn own() -> Result<Vec<Calendar>> {
 }
 
 pub fn shared() -> Result<Vec<Access>> {
+    let found = reachable()?;
+    if !found.iter().any(|one| one.calendar.offered) {
+        return Ok(found);
+    }
+    let listed = listed::mine()?;
+    let is_mine = |one: &Access| !one.calendar.offered || listed.contains(&one.calendar.id);
+    Ok(found.into_iter().filter(is_mine).collect())
+}
+
+pub(super) fn reachable() -> Result<Vec<Access>> {
     let me = me()?.id;
     let held = sharing::accessible(KIND, "busy")?;
     let ids: Vec<Id> = held.iter().filter_map(|one| one.id.parse().ok()).collect();

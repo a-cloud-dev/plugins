@@ -207,6 +207,56 @@ fn one_answer_holds_all_calendars_each_with_its_own_rights() {
     assert!(!seen.contains("Annas secret"), "{seen}");
 }
 
+fn add_to_list(w: &mut World, calendar: &str, shown: bool) {
+    let path = format!("/calendars/{calendar}/listed");
+    w.call(Method::Put, &path, &json!({ "shown": shown }));
+}
+
+#[test]
+fn a_calendar_for_everyone_is_offered_and_stands_only_in_the_lists_that_took_it() {
+    let mut w = World::new();
+    let own = w.own();
+    let path = format!("/calendars/{own}/shares");
+    let count = |w: &mut World| w.read("/calendars").as_array().unwrap().len();
+    let share = |w: &mut World, id: &str, kind: &str| {
+        let wanted = json!({"id": id, "kind": kind, "role": "view"});
+        w.call(Method::Put, &path, &wanted)
+    };
+    w.act(BEN);
+    assert_eq!(w.read("/offers"), json!([]));
+    let refused = w.visit(
+        Method::Put,
+        &format!("/calendars/{own}/listed"),
+        &json!({"shown": true}),
+    );
+    assert!(!matches!(refused, Answer::Done), "{refused:?}");
+
+    w.act(ANNA);
+    share(&mut w, BEN.0, "user");
+    share(&mut w, "", "everyone");
+    w.act(BEN);
+    assert_eq!(count(&mut w), 2, "who had it before keeps it");
+    let offers = w.read("/offers");
+    assert_eq!(
+        (&offers[0]["id"], &offers[0]["isListed"]),
+        (&json!(own), &json!(true))
+    );
+
+    w.act(MIA);
+    assert_eq!(count(&mut w), 1);
+    assert_eq!(w.read("/offers")[0]["isListed"], json!(false));
+    add_to_list(&mut w, &own, true);
+    assert_eq!(count(&mut w), 2);
+    w.call(Method::Post, &format!("/calendars/{own}/leave"), &json!({}));
+    assert_eq!(count(&mut w), 1);
+
+    w.act(ANNA);
+    assert_eq!(w.read("/offers"), json!([]), "ones own is no offer");
+    share(&mut w, MIA.0, "user");
+    w.act(MIA);
+    assert_eq!(count(&mut w), 2, "whoever is named gets it into the list");
+}
+
 #[test]
 fn a_calendar_is_shared_with_everyone_and_taken_back() {
     let mut w = World::new();
@@ -227,6 +277,8 @@ fn a_calendar_is_shared_with_everyone_and_taken_back() {
         (&json!("everyone"), &json!("busy"))
     );
     w.act(MIA);
+    assert!(!has(&mut w));
+    add_to_list(&mut w, &own, true);
     let seen = Value::from(w.events(MARCH, APRIL)).to_string();
     assert!(!seen.contains("Surprise"), "{seen}");
     assert!(has(&mut w));
@@ -235,6 +287,8 @@ fn a_calendar_is_shared_with_everyone_and_taken_back() {
     let shares = w.call(Method::Put, &path, &ask("view"));
     assert_eq!(shares.as_array().unwrap().len(), 1);
     w.act(BEN);
+    assert!(w.events(MARCH, APRIL).is_empty());
+    add_to_list(&mut w, &own, true);
     assert!(
         Value::from(w.events(MARCH, APRIL))
             .to_string()
