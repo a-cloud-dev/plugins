@@ -8,6 +8,7 @@ import type { Mailbox } from '../state/useMailbox.ts'
 type Props = { frame: Frame; box: Mailbox; marked: string[]; open: string; height?: number; menu: MenuEntry[]; onMenu: (id: string, wanted: string) => void; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
 
 const PREVIEW = 160
+const TILES = 3
 
 function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
   const names = row.people.map((name) => (name === '' ? t('me') : name))
@@ -28,6 +29,8 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
     unread: row.unread,
     starred: row.starred,
     files: row.files,
+    tiles: row.tiles.slice(0, TILES).map((tile) => ({ key: `${tile.message}-${tile.index}`, name: tile.name })),
+    more: row.tiles.length > TILES ? t('files.more') : '',
     muted: row.muted,
     snoozed: row.until !== null,
     when: coming ? soon(t, at) : short(t, at),
@@ -79,6 +82,7 @@ export function MessageList({ frame, box, marked, open, height, menu, onMenu, on
     if (type === 'key') return onKey(String(sent))
     const { id, shift, act } = sent as { id: string; shift?: boolean; act?: Act }
     if (type === 'choose') return box.toggle(id, shift ?? false)
+    if (type === 'file' && act) return box.openFile(id, act)
     if (type === 'menu' && act) return onMenu(id, act)
     if (type === 'act' && act) onAct(act, id)
   }

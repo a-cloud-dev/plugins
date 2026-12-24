@@ -76,6 +76,7 @@ mod tests {
             handed: false,
             preview: words.to_owned(),
             files: false,
+            enclosed: Vec::new(),
             size: 0,
             at: Timestamp::from_unix_seconds(1_800_000_000 + minute * 60),
         }

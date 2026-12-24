@@ -14,7 +14,7 @@ export const frame = {
   away: false,
   troubles: [],
 }
-export const row = (id: string, subject: string, changes: object = {}) => ({ id, message: `m${id}`, people: ['Lena Park'], address: 'lena@example.com', to: false, drafts: 0, subject, preview: 'In the shed.', section: '', labels: [], count: 1, unread: true, starred: false, files: false, inbox: true, muted: false, at: '2026-12-23T08:00:00Z', until: null, submission: '', trouble: '', ...changes })
+export const row = (id: string, subject: string, changes: object = {}) => ({ id, message: `m${id}`, people: ['Lena Park'], address: 'lena@example.com', to: false, drafts: 0, subject, preview: 'In the shed.', section: '', labels: [], count: 1, unread: true, starred: false, files: false, tiles: [], inbox: true, muted: false, at: '2026-12-23T08:00:00Z', until: null, submission: '', trouble: '', ...changes })
 export const list = { rows: [row('5', 'Boat keys'), row('6', 'Dinner')], next: null }
 export const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
 export const lena = { name: 'Lena Park', address: 'lena@example.com' }

@@ -86,6 +86,21 @@ function star(row: ListRow, data: ListData, tell: Tell): HTMLElement {
   return button
 }
 
+function tiles(row: ListRow, tell: Tell): HTMLElement {
+  const held = made('div', 'tiles')
+  for (const tile of row.tiles) {
+    const button = made('button', 'tile')
+    button.type = 'button'
+    button.tabIndex = -1
+    button.title = tile.name
+    button.append(icon('clip'), made('span', '', tile.name))
+    button.addEventListener('click', () => tell('file', { id: row.id, act: tile.key }))
+    held.append(button)
+  }
+  if (row.more) held.append(made('span', 'more', row.more))
+  return held
+}
+
 export function heading(name: string, data: ListData): HTMLLIElement {
   const line = made('li', 'heading', data.sections[name] ?? '')
   line.setAttribute('role', 'heading')
@@ -121,6 +136,7 @@ export function drawRow(row: ListRow, data: ListData, tell: Tell): HTMLLIElement
   main.addEventListener('click', (event) => (event.shiftKey && data.selectable ? tell('choose', { id: row.id, shift: true }) : tell('open', row.id)))
   const sheet = made('div', 'sheet')
   sheet.append(box(row, data, tell), star(row, data, tell), main, acts(row, data, tell))
+  if (row.tiles.length > 0) sheet.append(tiles(row, tell))
   line.append(under(data), sheet)
   return line
 }

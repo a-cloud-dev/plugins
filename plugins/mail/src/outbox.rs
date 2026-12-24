@@ -58,6 +58,7 @@ fn row(found: Handed) -> Row {
         unread: false,
         starred: false,
         files: false,
+        tiles: Vec::new(),
         inbox: false,
         muted: false,
         at: found.send_at,

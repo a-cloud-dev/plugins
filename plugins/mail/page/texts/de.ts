@@ -81,6 +81,7 @@ export const de = {
   'empty.label.body': 'Mit l gibst du einer Unterhaltung ein Label.',
   'empty.folder': 'Dieser Ordner ist leer',
   'empty.folder.body': 'Mit v verschiebst du eine Unterhaltung hierher.',
+  'files.more': 'und mehr',
   'empty.fresh': 'Hier kommt deine Post an',
   'empty.fresh.body': 'Bring deine E-Mails aus Gmail, Thunderbird oder Apple Mail mit. Neue erscheinen hier von selbst.',
   'empty.fresh.do': 'E-Mails mitbringen',

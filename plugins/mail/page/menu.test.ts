@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { frame, found, list, mail, open, row } from './testkit.ts'
+import { body, frame, found, list, mail, message, open, row } from './testkit.ts'
 
 test('the one search field finds words, suggests people and opens the options', async () => {
   const page = await mail({}, (visit) => (visit.path.startsWith('/suggest') ? { value: [{ name: 'Lena Park', address: 'lena@example.com' }] } : {}))
@@ -51,4 +51,16 @@ test('beside an open conversation the menu of another row leaves the open one al
   await page.press(page.find('IconButton', 'Label'))
   await page.fire(page.find('CommandPicker', 'Label'), 'choose', 'l-trips')
   expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { talks: ['5'] } })
+})
+
+test('a file in the list opens at once, in its conversation', async () => {
+  const file = { index: 0, name: 'map.png', media_type: 'image/png', size: 2048, picture: true, inside: false, readable: false, key: 'm5-0' }
+  const rows = [row('5', 'Boat keys', { files: true, tiles: [{ message: 'm5', index: 0, name: 'map.png' }] })]
+  const shown = { ...open, messages: [{ ...message, body: { ...body, files: [file] } }], with_files: true }
+  const before = { frame, place: 'inbox', query: '', searched: [], marked: [], unread: false, tabs: [], list: { rows, next: null }, open: null, gone: false, compose: '' }
+  const page = await mail({ list: { rows, next: null } }, (visit) => (visit.path.includes('open=5') ? { data: JSON.parse(JSON.stringify({ ...before, open: shown })) } : {}))
+  expect((page.find('Surface', 'Messages').props.data as { rows: { tiles: unknown }[] }).rows[0]?.tiles).toEqual([{ key: 'm5-0', name: 'map.png' }])
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'file', data: { id: '5', act: 'm5-0' } })
+  expect(page.visits.find((visit) => visit.path.includes('open=5'))?.path).toMatch(/show=m5.*files=1/)
+  expect(page.find('Dialog', 'map.png').props.open).toBe(true)
 })

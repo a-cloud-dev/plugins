@@ -1,5 +1,5 @@
 {
-  "migration": 18,
+  "migration": 19,
   "floor": 15,
   "tables": [
     {
@@ -711,6 +711,14 @@
         },
         {
           "name": "proof",
+          "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "enclosed",
           "type": "json",
           "nullable": true,
           "unique": false,

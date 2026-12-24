@@ -13,11 +13,18 @@ use crate::tables::{Mute, Snooze};
 use crate::twins::twins;
 
 pub const PAGE: u32 = 50;
+const MOST_TILES: usize = 4;
 const PAGES_AT_ONCE: usize = 8;
 const ENOUGH: usize = 25;
 
 #[data]
-#[derive(Clone)]
+pub struct Tile {
+    pub message: String,
+    pub index: u32,
+    pub name: String,
+}
+
+#[data]
 pub struct Row {
     pub id: String,
     pub message: String,
@@ -33,6 +40,7 @@ pub struct Row {
     pub unread: bool,
     pub starred: bool,
     pub files: bool,
+    pub tiles: Vec<Tile>,
     pub inbox: bool,
     pub muted: bool,
     pub at: Timestamp,
@@ -159,6 +167,7 @@ impl<'a> Sight<'a> {
             unread: within.iter().any(|head| !head.read && !head.draft),
             starred: kept.iter().any(|head| head.starred),
             files: kept.iter().any(|head| head.files),
+            tiles: tiles(&kept),
             inbox: kept.iter().any(|head| head.is_in(inbox)),
             muted: self.muted.contains(&last.talk),
             at: last.at,
@@ -167,6 +176,17 @@ impl<'a> Sight<'a> {
             trouble: String::new(),
         })
     }
+}
+
+fn tiles(heads: &[&Head]) -> Vec<Tile> {
+    let files = heads.iter().rev().flat_map(|head| {
+        head.enclosed.iter().map(|file| Tile {
+            message: head.id.clone(),
+            index: file.index,
+            name: file.name.clone(),
+        })
+    });
+    files.take(MOST_TILES).collect()
 }
 
 fn shown_labels(heads: &[&Head]) -> Vec<String> {

@@ -1,6 +1,7 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
+use super::tables::Enclosed;
 use super::turn::numbers;
 use crate::mime::Part;
 use crate::proof::Proof;
@@ -24,6 +25,7 @@ pub struct Found {
     pub handed: bool,
     pub preview: String,
     pub files: bool,
+    pub enclosed: Vec<Enclosed>,
     pub size: i64,
     pub at: i64,
 }
@@ -32,7 +34,8 @@ macro_rules! rows_by {
     ($column:literal) => {
         concat!("SELECT jsonb_build_object('id', l.id, 'talk', l.talk, 'subject', l.subject,
         'sender', l.sender, 'address', l.address, 'recipients', l.recipients, 'copies', l.copies,
-        'preview', l.preview, 'files', l.files, 'size', l.size,
+        'preview', l.preview, 'files', l.files,
+        'enclosed', coalesce(l.enclosed, '[]'::jsonb), 'size', l.size,
         'at', cast(extract(epoch FROM l.arrived_at) * 1000000 AS bigint),
         'folders', p.folders, 'seen', p.seen, 'flagged', p.flagged, 'draft', p.draft,
         'answered', p.answered, 'handed', coalesce(l.delivery LIKE 'send:%', false),

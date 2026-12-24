@@ -9,6 +9,8 @@ export type ListRow = {
   unread: boolean
   starred: boolean
   files: boolean
+  tiles: { key: string; name: string }[]
+  more: string
   muted: boolean
   snoozed: boolean
   when: string

@@ -5,7 +5,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::settle::settle;
-use super::tables::{Letter, NewLetter, NewSlot, Slot};
+use super::tables::{Enclosed, Letter, NewLetter, NewSlot, Slot};
 use super::threads;
 use super::turn::Turn;
 use crate::mime::{self, Envelope, Part, Who};
@@ -13,6 +13,8 @@ use crate::proof::Proof;
 
 const LONGEST_LINE: usize = 2000;
 const PREVIEW: usize = 256;
+const MOST_NAMED: usize = 5;
+const LONGEST_NAME: usize = 80;
 const READ_FOR_PREVIEW: u64 = 16 * 1024;
 
 pub struct Arrived {
@@ -20,6 +22,7 @@ pub struct Arrived {
     pub shape: Part,
     pub preview: String,
     pub files: bool,
+    pub enclosed: Vec<Enclosed>,
     pub proof: Option<Proof>,
 }
 
@@ -73,12 +76,18 @@ pub fn prepare(blob: Blob) -> Result<Arrived> {
     let is_drawn = |part: &&Part| {
         part.id.is_some() && part.kind.starts_with("image/") && !part.is_placed("attachment")
     };
-    let files = !files.iter().all(is_drawn);
+    let shown = files.iter().enumerate().filter(|(_, part)| !is_drawn(part));
+    let enclosed = shown.take(MOST_NAMED).map(|(index, part)| Enclosed {
+        index: u32::try_from(index).unwrap_or(u32::MAX),
+        name: mime::clean(&mime::file_name(index, part), LONGEST_NAME),
+    });
+    let enclosed: Vec<Enclosed> = enclosed.collect();
     Ok(Arrived {
         blob,
         shape,
         preview,
-        files,
+        files: !enclosed.is_empty(),
+        enclosed,
         proof: None,
     })
 }
@@ -128,6 +137,7 @@ fn row(turn: &Turn, talk: i64, arrived: &Arrived, placed: &Placed) -> NewLetter 
         delivery: placed.delivery.clone(),
         shape: Json(arrived.shape.clone()),
         proof: arrived.proof.clone().map(Json),
+        enclosed: Some(Json(arrived.enclosed.clone())),
     }
 }
 

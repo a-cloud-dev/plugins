@@ -55,6 +55,13 @@ pub struct Clue {
     pub talk: i64,
 }
 
+#[data]
+#[derive(Clone, PartialEq, Eq)]
+pub struct Enclosed {
+    pub index: u32,
+    pub name: String,
+}
+
 #[derive(Table)]
 #[table(unique(person, delivery), index(person, topic, arrived_at))]
 pub struct Letter {
@@ -78,6 +85,7 @@ pub struct Letter {
     pub delivery: Option<String>,
     pub shape: Json<Part>,
     pub proof: Option<Json<Proof>>,
+    pub enclosed: Option<Json<Vec<Enclosed>>>,
 }
 
 #[derive(Table)]

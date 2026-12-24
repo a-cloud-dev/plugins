@@ -21,6 +21,9 @@ export type Mailbox = {
   loadMore: () => Promise<void>
   act: (deed: Deed) => Promise<void>
   open: (id: string) => void
+  openFile: (id: string, file: string) => void
+  wanted: string
+  found: () => void
   close: () => void
   beside: (step: 1 | -1) => string
   show: (ids: string[], files: boolean) => Promise<void>
@@ -89,7 +92,11 @@ function useWay(view: Mail) {
     detail.current = wanted
     await visit('get', here(openId, wanted), undefined, { background: true })
   }
-  return { where, openId, go: (open: string) => void visit('get', here(open)), refresh, show }
+  const goTo = (open: string, message: string) => {
+    detail.current = { id: open, ids: [message], files: true }
+    void visit('get', here(open))
+  }
+  return { where, openId, go: (open: string) => void visit('get', here(open)), goTo, refresh, show }
 }
 
 function useRows(view: Mail, all: Row[], changes: Record<string, Change>) {
@@ -116,7 +123,8 @@ function useRows(view: Mail, all: Row[], changes: Record<string, Change>) {
 
 export function useMailbox(view: Mail, teller: Teller): Mailbox {
   const t = useT()
-  const { where, openId, go, refresh, show } = useWay(view)
+  const { where, openId, go, goTo, refresh, show } = useWay(view)
+  const [wanted, setWanted] = useState('')
   const { rows: all, next, load } = useMore(view, where)
   const { pending, changes, put, drop } = useChanges(view.list)
   const { passOn, ...list } = useRows(view, all, changes)
@@ -161,7 +169,12 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
     list.setCurrent(id)
     go(id)
   }
-  return { ...list, where, more: next !== null, loadMore: load, act, open, close: () => go(''), beside, show, refresh }
+  const openFile = (id: string, file: string) => {
+    list.setCurrent(id)
+    setWanted(file)
+    goTo(id, file.slice(0, file.lastIndexOf('-')))
+  }
+  return { ...list, where, more: next !== null, loadMore: load, act, open, openFile, wanted, found: () => setWanted(''), close: () => go(''), beside, show, refresh }
 }
 
 export const shownIds = (open: Conversation | null): string[] => (open?.messages ?? []).filter((message) => message.body !== null).map((message) => message.id)

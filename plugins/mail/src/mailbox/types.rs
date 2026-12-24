@@ -3,7 +3,7 @@ use acloud::prelude::*;
 use crate::mime::{self, Who};
 use crate::office;
 use crate::proof::Proof;
-use crate::store::tables::{Parcel, Reached, Shelf};
+use crate::store::tables::{Enclosed, Parcel, Reached, Shelf};
 use crate::store::{self, Content, Found};
 
 #[data]
@@ -98,6 +98,7 @@ pub struct Head {
     pub handed: bool,
     pub preview: String,
     pub files: bool,
+    pub enclosed: Vec<Enclosed>,
     pub size: u64,
     pub at: Timestamp,
 }
@@ -120,6 +121,7 @@ impl From<Found> for Head {
             handed: found.handed,
             preview: found.preview,
             files: found.files,
+            enclosed: found.enclosed,
             size: amount(found.size),
             at: Timestamp::from_unix_micros(found.at),
         }

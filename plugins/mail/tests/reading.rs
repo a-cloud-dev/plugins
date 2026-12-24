@@ -70,6 +70,10 @@ fn attachments_are_handed_over_when_asked_for() {
         panic!("a page");
     };
 
+    let tiles = &post.page("/")["list"]["rows"][0]["tiles"];
+    let named = json!([{"message": id, "index": 0, "name": "map.png"}]);
+    assert_eq!(tiles, &named);
+
     let keys: Vec<&str> = screen.files.iter().map(|file| file.key.as_str()).collect();
     assert_eq!(keys, [format!("{id}-0"), format!("{id}-0-picture")]);
     let Answer::Page(plain) = post.get(&format!("/?open={id}")) else {
