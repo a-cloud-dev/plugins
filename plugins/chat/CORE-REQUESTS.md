@@ -38,6 +38,18 @@ Wished: `Page` draws its title and the buttons beside it in the part that scroll
 
 `Dialog` and `SidePane` use `useReturnFocus`, `CommandPalette` does not. After Escape in "Remind me" or in the switcher the focus is on `body`, so the next arrow or letter goes nowhere (walked on 73fdd82f). Wished: the same hook there. Our surface already puts the keyboard back on the message once it gets the focus.
 
+## 29. Meetings when the calendar leaves the core
+
+`agents/calendar-leaves-the-core.md` of 2026-12-24 takes `acloud::collections` for events away. Chat uses it in one module, `src/datebook.rs`, for "New meeting", cancelling, the list of meetings and the week. The calendar app offers nothing to other apps yet. What we need, as plain fields without iCalendar text, always for the person who asks:
+
+| Function | Given | Answer |
+| --- | --- | --- |
+| `between` | from, to | uid, title, place, names of the guests, start, end, whole day; series as single dates; own and shared calendars |
+| `plan` | uid of ours, title, text, place, time zone, local start and end, repeat (`daily`, `workdays`, `weekly`, `monthly` or none), ids of the guests | nothing, or that there is no calendar; the same uid again changes the entry instead of doubling it |
+| `cancel` | uid | whether there was one; the guests are told |
+
+Also: a word when dates change (to redraw the week), and a clear answer when the calendar app is not installed. Then chat hides the dates and keeps chats and calls. Please keep `acloud::collections` until such a way exists; the change here is that one module.
+
 ## 6. Rooms in the search of the cloud
 
 `mod+K` belongs to the cloud, also while a surface has the focus. In a chat people expect it to jump to a conversation. Entries of `acloud::search` hang on grants of the plugin; copying the members of rooms into grants would show rooms to people who were removed elsewhere, so this was not done. The plugin uses `Ctrl/⌘ J` in a room and `K` elsewhere.
