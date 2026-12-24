@@ -25,7 +25,7 @@ Meetings of Chat stand in the calendar. No bridge in a.cloud for that: **the cal
 - Two apps never see or change each other's keys: the key belongs to the app that calls.
 - An event tells when dates of a person change, so that others draw anew.
 - The app that calls declares the calendar as **optional**. Without it, it hides the dates and goes on.
-- Calendar builds and tests this now, on the storage of today. Chat changes `src/datebook.rs` once Calendar says in `STATUS.md` that it stands; until then `acloud::collections` stays.
+- Calendar builds and tests this now, on the storage of today. Chat changes `src/datebook.rs` at once against the table above, with a stand-in in its tests, and does not wait for Calendar. `acloud::collections` for calendars goes away.
 
 ## What the app answers in the end
 
@@ -33,6 +33,6 @@ Meetings of Chat stand in the calendar. No bridge in a.cloud for that: **the cal
 - Limits: 100 calendars, 1 MiB for an event, 50,000 events in a calendar.
 - Methods: PROPFIND, PROPPATCH (name, description, colour, time zone), MKCALENDAR, MKCOL, GET, HEAD, PUT with `If-Match` and `If-None-Match`, DELETE, COPY and MOVE between own calendars, POST to the outbox for free times.
 - Reports: calendar-query, calendar-multiget, sync-collection.
-- Proven today by `crates/dav/tests/dav/caldav*.rs` and `crates/core/tests/it/{collections*,calendar_*}.rs` in a.cloud. The same proofs have to hold for the app before the core code goes.
+- Proven today by `crates/dav/tests/dav/caldav*.rs` and `crates/core/tests/it/{collections*,calendar_*}.rs` in a.cloud. The same proofs have to hold for the app; the core code does not wait for them.
 
-Until the core code is gone an app cannot claim these paths; nothing changes for people before that.
+**No transition.** Nobody has a.cloud installed yet, so nothing has to go on working in between: the calendar code of the core is being deleted now, on a branch of its own, and goes as soon as the storage of the app answers for the first time.
