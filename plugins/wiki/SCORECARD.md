@@ -50,7 +50,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 1 | Blog posts in a space | d | equal | a blog in every space, by month, newest first, with own drafts and a mark for what is new. Posts have comments, labels, versions and restrictions like pages and stay out of the tree: `posts_stand_in_the_blog_by_day_and_not_in_the_tree`, `others_see_new_posts_marked_but_no_drafts_and_nothing_restricted`, `a_post_never_gets_into_the_tree_but_a_copy_of_it_can`, `the_day_of_a_post_is_set_by_hand_but_never_ahead` |
 | 1 | Ask the assistant: find, read, list tasks, draft a page, comment | – | equal | it does what the person may do and nothing more, and a draft stays a draft until the person publishes it: `tests/assistant.rs`. Not tried with a real assistant |
 | 1 | Whiteboards, databases, automation | – | **missing** | products of their own; a.cloud has them as other plugins |
-| 1 | Write without a connection | – | **worse** | a page that is open goes on, and the words arrive once the connection is back, run "restart". Loading the page again or closing the tab before that loses them, and a new page cannot be started without a connection |
+| 1 | Write without a connection | – | **worse** | a page that is open goes on, and the words arrive once the connection is back, run "restart". Loading the page again or closing the tab before that loses them, and the wiki cannot warn, because it does not know of them: CR 9. The editor names the time of the last save, which stays true without a connection. A new page cannot be started without one |
 
 ### Versions
 

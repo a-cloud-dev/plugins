@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
 import { pauseFor, told } from './shared/draft.ts'
+import { since } from './shared/format.ts'
+import { later } from './shared/together.ts'
 import { fits, type Kept } from './shared/unsent.ts'
 
 test('a lost connection is never told as a code, a real reason is', () => {
@@ -21,4 +23,17 @@ test('unsent words come back only to the same person, page and state of the draf
   expect(fits(kept, { page: 7, me: '2', since: null })).toBe(false)
   expect(fits(kept, { page: 7, me: '1', since: '2026-12-23T10:00:00Z' })).toBe(false)
   expect(fits(null, { page: 7, me: '1', since: null })).toBe(false)
+})
+
+test('the editor tells when it was last saved, by whomever', () => {
+  const [early, late] = ['2026-12-24T10:00:00Z', '2026-12-24T10:00:00.500Z']
+  expect(later(null, null)).toBe(null)
+  expect(later(early, null)).toBe(early)
+  expect(later(null, early)).toBe(early)
+  expect(later(early, late)).toBe(late)
+  expect(later(late, early)).toBe(late)
+  const words = () => 'en'
+  const at = new Date(2026, 11, 24, 14, 32).toISOString()
+  expect(since(words, at, new Date(2026, 11, 24, 18).getTime())).toMatch(/^2:32\sPM$/)
+  expect(since(words, at, new Date(2026, 11, 25, 9).getTime())).toContain('Dec 24, 2026')
 })

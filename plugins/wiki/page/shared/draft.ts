@@ -50,13 +50,14 @@ function useSender(id: number, me: string, start: Text & { base: number; saved_a
     else keep(true)
   }
   const add = (file: string) => void (files.current = [...files.current, file])
-  return { latest, files, add, send, isSaved, keep, drop: unsent.drop, close: unsent.close }
+  return { latest, files, lastSaved: () => since.current, add, send, isSaved, keep, drop: unsent.drop, close: unsent.close }
 }
 
 export function useDraft(id: number, me: string, start: Text & { base: number; saved_at: string | null }) {
-  const { latest, files, add, send, isSaved, keep, drop, close } = useSender(id, me, start)
+  const { latest, files, lastSaved, add, send, isSaved, keep, drop, close } = useSender(id, me, start)
   const [text, setText] = useState<Text>(latest.current)
   const [state, setState] = useState<State>({ status: start.saved_at === null ? 'fresh' : 'saved', reason: '' })
+  const [savedAt, setSavedAt] = useState(start.saved_at)
   const [newer, setNewer] = useState(false)
   const stopped = useRef(false)
   const gone = useRef(false)
@@ -74,6 +75,7 @@ export function useDraft(id: number, me: string, start: Text & { base: number; s
       if (failure.reason === '' && !gone.current) timer.start(() => void flush(), AGAIN)
       return false
     }
+    setSavedAt(lastSaved())
     setState({ status: isSaved() ? 'saved' : 'unsaved', reason: '' })
     return save()
   }
@@ -111,5 +113,5 @@ export function useDraft(id: number, me: string, start: Text & { base: number; s
     stopped.current = false
     if (!isSaved()) void flush()
   }
-  return { ...text, doc: text.doc ?? EMPTY, ...state, newer, change, flush, add, stop, resume }
+  return { ...text, doc: text.doc ?? EMPTY, ...state, savedAt, newer, change, flush, add, stop, resume }
 }

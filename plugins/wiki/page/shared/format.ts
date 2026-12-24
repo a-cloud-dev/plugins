@@ -20,6 +20,12 @@ export function when(t: Texts, at: string, now = Date.now()): string {
 
 export const moment = (t: Texts, at: string): string => new Intl.DateTimeFormat(t('locale'), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at))
 
+export function since(t: Texts, at: string, now = Date.now()): string {
+  const date = new Date(at)
+  if (date.toDateString() !== new Date(now).toDateString()) return moment(t, at)
+  return new Intl.DateTimeFormat(t('locale'), { timeStyle: 'short' }).format(date)
+}
+
 export const day = (t: Texts, date: string): string => new Intl.DateTimeFormat(t('locale'), { dateStyle: 'medium' }).format(new Date(`${date}T12:00:00`))
 
 export const month = (t: Texts, at: string): string => new Intl.DateTimeFormat(t('locale'), { month: 'long', year: 'numeric' }).format(new Date(at))

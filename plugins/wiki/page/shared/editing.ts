@@ -23,6 +23,7 @@ export type Writing = {
   doc: Doc | null
   status: Saved
   reason: string
+  savedAt: string | null
   open: boolean
   locked: boolean
   conflict: boolean

@@ -23,6 +23,8 @@ const pause = (time: number) => new Promise<void>((done) => setTimeout(done, tim
 
 const isEmpty = (waiting: Waiting): boolean => waiting.title === undefined && waiting.doc === undefined && waiting.files.length === 0
 
+export const later = (one: string | null, other: string | null): string | null => (one !== null && (other === null || Date.parse(one) > Date.parse(other)) ? one : other)
+
 export const joined = (older: Waiting, newer: Waiting): Waiting => ({ ...older, ...newer, files: [...older.files, ...newer.files] })
 
 function useStay(id: number, room: number) {
@@ -43,6 +45,7 @@ function useParts(id: number, room: number) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const gone = useRef(false)
   const [state, setState] = useState<{ status: Status | null; reason: string }>({ status: null, reason: '' })
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   const send = async (): Promise<boolean> => {
     if (isEmpty(waiting.current)) return true
     const { files, ...text } = waiting.current
@@ -51,6 +54,7 @@ function useParts(id: number, room: number) {
     const failure = Object.values(errors)[0] ?? (data === undefined ? 'failed 0' : undefined)
     if (failure === undefined) {
       setState({ status: 'saved', reason: '' })
+      setSavedAt((data as { saved_at: string }).saved_at)
       return send()
     }
     waiting.current = joined({ ...text, files }, waiting.current)
@@ -79,7 +83,7 @@ function useParts(id: number, room: number) {
     },
     [],
   )
-  return { ...state, waiting, add, flush, setState }
+  return { ...state, savedAt, waiting, add, flush, setState }
 }
 
 function useText(id: number, room: number, start: Start) {
@@ -134,7 +138,8 @@ function useText(id: number, room: number, start: Start) {
     setOpen(true)
   }
   const status: Status = parts.status ?? (start.saved_at === null ? 'fresh' : 'saved')
-  return { title, doc, status, reason: parts.reason, open, locked, change, add: (file: string) => parts.add({ files: [file] }, 0), settle, enter }
+  const savedAt = later(parts.savedAt, start.saved_at)
+  return { title, doc, status, reason: parts.reason, savedAt, open, locked, change, add: (file: string) => parts.add({ files: [file] }, 0), settle, enter }
 }
 
 export function useTogether({ id, draft }: EditData, room: number, act: Act): Writing {

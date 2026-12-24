@@ -9,7 +9,7 @@ import { useAct, type Act } from '../shared/act.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { isBlank } from '../shared/doc.ts'
 import type { EditData, Writing } from '../shared/editing.ts'
-import { fill, moment, when } from '../shared/format.ts'
+import { fill, moment, since, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { useOwn } from '../shared/own.ts'
 import { Path } from '../shared/Path.tsx'
@@ -34,8 +34,11 @@ const SIGNS: Record<Writing['status'], Signal> = { fresh: 'gray', unsaved: 'gray
 
 function Saving({ text }: { text: Writing }) {
   const t = useT()
-  const words = text.status === 'failed' && text.reason !== '' ? text.reason : t(`edit.${text.status}`)
-  return <StatusChip label={words.slice(0, 100)} signal={SIGNS[text.status]} outlined />
+  const words = () => {
+    if (text.status === 'failed' && text.reason !== '') return text.reason
+    return text.status === 'saved' && text.savedAt !== null ? fill(t('edit.savedAt'), { when: since(t, text.savedAt) }) : t(`edit.${text.status}`)
+  }
+  return <StatusChip label={words().slice(0, 100)} signal={SIGNS[text.status]} outlined />
 }
 
 function Planned({ at, busy, onCancel }: { at: string; busy: boolean; onCancel: () => void }) {

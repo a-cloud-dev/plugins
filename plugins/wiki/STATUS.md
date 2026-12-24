@@ -6,6 +6,6 @@ The search knows "very words", OR and a minus; before, a minus was ignored and t
 
 **Next:** the walk of a person who comes from Confluence is done, its ten disappointments stand at the end of the score card: seven are mended, three wait on the core. Next the other lines of the score card that are only equal, most used first.
 
-**Waits for:** a title line that scrolls (CR 5); `render` for the export as PDF (CR 8); the last words of someone who leaves the editor (CR 9); comments on pictures, columns and excerpts (CR 3); a public page (CR 13).
+**Waits for:** a title line that scrolls (CR 5); `render` for the export as PDF (CR 8); the last words of someone who leaves the editor, and words typed without a connection, which are lost without a warning when the page is loaded again (CR 9, the most important one); comments on pictures, columns and excerpts (CR 3); a public page (CR 13).
 
 **Questions:** none.

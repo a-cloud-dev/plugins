@@ -67,6 +67,7 @@ export const de: Record<keyof typeof en, string> = {
   'edit.placeholder': "Schreibe los. / fügt Blöcke ein, [[ verlinkt eine Seite",
   'edit.saveDraft': "Entwurf jetzt speichern",
   'edit.saved': "Gespeichert",
+  'edit.savedAt': "Gespeichert, {when}",
   'edit.saving': "Wird gespeichert …",
   'edit.unsaved': "Noch nicht gespeichert",
   'emoji.hint': "Ein Emoji",

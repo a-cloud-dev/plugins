@@ -65,6 +65,7 @@ export const en = {
   'edit.placeholder': "Write. / adds blocks, [[ links to a page",
   'edit.saveDraft': "Save draft now",
   'edit.saved': "Saved",
+  'edit.savedAt': "Saved, {when}",
   'edit.saving': "Saving …",
   'edit.unsaved': "Not saved yet",
   'emoji.hint': "One emoji",
