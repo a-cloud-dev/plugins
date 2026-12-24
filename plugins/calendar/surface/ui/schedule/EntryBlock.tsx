@@ -60,7 +60,7 @@ export const EntryBlock = memo(function EntryBlock({ block, hourHeight, columnPx
   }
   const line = { lineHeight: `${height}px` }
   const title = entry.title || labels.untitled
-  const range = `${fmt.time(item.startMs)} – ${fmt.time(item.endMs)}`
+  const range = fmt.timeRange(item.startMs, item.endMs)
   const bufferBefore = ((entry.bufferMinutes ?? 0) / 60) * hourHeight
   return (
     <Fragment>
@@ -82,7 +82,7 @@ export const EntryBlock = memo(function EntryBlock({ block, hourHeight, columnPx
         <span className={cn('block truncate font-medium', roomy && 'whitespace-normal', compact && 'max-w-full')} style={compact ? line : roomy ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines } : undefined}>
           {title}
         </span>
-        {narrow ? null : <span className={cn('block truncate', compact && 'flex-none')} style={compact ? line : undefined}>{compact ? fmt.time(item.startMs) : fmt.timeRange(item.startMs, item.endMs)}</span>}
+        {narrow ? null : <span className={cn('block truncate', compact && 'flex-none')} style={compact ? line : undefined}>{compact ? fmt.time(item.startMs) : range}</span>}
         {roomy && !narrow && entry.detail ? <span className="block truncate">{entry.detail}</span> : null}
         {entry.editable && !block.continuesAfter ? (
           <div className="absolute inset-x-0 bottom-0 z-1 h-1.5 cursor-ns-resize" data-handle="end">

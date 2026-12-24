@@ -43,7 +43,7 @@ function Month({ first, props, counts }: { first: number; props: Props; counts: 
   const start = startOfWeekDay(first, weekStart)
   const rows = Math.ceil((first - start + daysInMonthOf(first)) / 7)
   return (
-    <section aria-label={fmt.monthYear(first)} className="min-w-0 p-2">
+    <section aria-label={fmt.monthYear(first)} className="min-w-0 p-1 sm:p-2">
       <RowButton onClick={() => props.onGotoMonth(first)} className="h-dense min-h-0 w-full justify-start px-1 text-sm font-semibold" aria-label={t('cal.year.openMonth', { month: fmt.monthYear(first) })}>
         {fmt.monthLong(first)}
       </RowButton>
@@ -84,7 +84,7 @@ export function YearView(props: Props) {
   }, [year, month])
   const counts = useDayCounts(year)
   return (
-    <div role="group" aria-label={t('cal.year.label')} className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-20 sm:px-6 sm:pb-2">
+    <div role="group" aria-label={t('cal.year.label')} className="min-h-0 flex-1 overflow-y-auto px-1 pt-2 pb-20 sm:px-6 sm:pb-2">
       <div ref={list} className="grid grid-cols-2 gap-x-2 gap-y-2 md:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: 12 }, (_, i) => dayOfYmd(year, i + 1, 1)).map((first) => (
           <Month key={first} first={first} props={props} counts={counts} />
