@@ -45,6 +45,7 @@ export function shortOf(at: string, locale: string, now = Date.now()): string {
   const time = Date.parse(at)
   const apart = daysApart(time, now)
   if (apart === 0) return timeOf(at, locale)
+  if (apart === -1) return dayOf(at, locale, now)
   if (apart > -7 && apart < 0) return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(time))
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric', ...(new Date(time).getFullYear() === new Date(now).getFullYear() ? {} : { year: '2-digit' }) }).format(new Date(time))
 }

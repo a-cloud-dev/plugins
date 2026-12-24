@@ -175,4 +175,14 @@ Run on 2026-12-23. **Keyboard alone:** every control is reached with Tab in the 
 | No presence that sets itself | open, CR 16 |
 | No picture and sound | open, CR 15 |
 
+Second walk, through a channel:
+
+| What disappointed | Now |
+| --- | --- |
+| The tab with the files took none: one had to go back and write a message | a button and dropping share up to 10 at once; two small ones were listed after 0.8 s (run) |
+| The menu of a message said "Reply" twice | "Reply" goes below the post, "Reply with quote" sets it off |
+| A channel was left as a "conversation" | "Leave channel", "Leave chat" |
+| The lists said "Wed" for yesterday, the calls said "Yesterday" | all say "Yesterday" |
+| Of two chats pressed quickly the first opened | open, CR 25 |
+
 Most costly first: picture and sound (wait for the service, CR 15), sending later (CR 7), the calling card in the calendar (CR 23), files over 20 MB (CR 24).

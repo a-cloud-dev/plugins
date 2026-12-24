@@ -16,7 +16,7 @@ import { dropStarted, keepStarted, startedIn, startedText } from '../surface/tal
 import { inTurn } from './shared/queue.ts'
 import { sorted } from './shared/PeoplePicker.tsx'
 import { oftenOf, runsOf } from './shared/calls.ts'
-import { spanOf } from './shared/clock.ts'
+import { shortOf, spanOf } from './shared/clock.ts'
 import { freshFrom, linesOf, subjectOf, toldOf, withSubject } from './shared/feed.ts'
 import { readQuery, wordsIn, writeQuery } from './shared/query.ts'
 import { railOf } from './shared/rail.ts'
@@ -228,6 +228,13 @@ test('filters of a search are read from its words and written back', () => {
   expect(asked).toEqual({ words: 'rope -wet before:2026-05-19', from: 'Ben Cole', inside: 'harbour-tours', since: 'week', flags: ['has:file'] })
   expect(readQuery(writeQuery(asked, now), now)).toEqual(asked)
   expect(readQuery('"two words" after:2020-01-01', now)).toMatchObject({ words: '"two words" after:2020-01-01', since: '' })
+})
+
+test('a list says the time of today, yesterday by its word, then the day and the date', () => {
+  const now = new Date(2026, 11, 24, 9).getTime()
+  const at = (day: number, month = 11) => new Date(2026, month, day, 8, 5).toISOString()
+  expect([at(24), at(23), at(21), at(3), at(3, 5)].map((one) => shortOf(one, 'en-GB', now))).toEqual(['8:05', 'Yesterday', 'Mon', '03/12', '03/06'])
+  expect(shortOf(at(23), 'de', now)).toBe('Gestern')
 })
 
 test('a search sets off its words, not its filters', () => {

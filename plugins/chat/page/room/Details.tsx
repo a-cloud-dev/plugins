@@ -136,7 +136,7 @@ function About({ data: { room, head, meeting, call }, act }: Props) {
       {call === null ? null : <Text>{`${t('call.running')}: ${call.seats.filter((seat) => seat.here).map((seat) => seat.name).join(', ')}`}</Text>}
       <Row gap={2} wrap>
         {meeting !== null && head.can_manage ? <Button onPress={() => void act.run(post(`${at}/cancel`), {}, t('meeting.cancelled'))}>{t('meeting.cancel')}</Button> : null}
-        {leaving ? <Button variant="danger" onPress={() => void leave()}>{t('channel.leaveSure')}</Button> : <Button onPress={() => setLeaving(true)}>{t('channel.leave')}</Button>}
+        {leaving ? <Button variant="danger" onPress={() => void leave()}>{t('channel.leaveSure')}</Button> : <Button onPress={() => setLeaving(true)}>{t(room.kind === 'channel' ? 'channel.leave' : 'chat.leave')}</Button>}
       </Row>
     </Stack>
   )
