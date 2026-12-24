@@ -52,6 +52,7 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | Cheaper host calls | A page with 25 calls spends about half of its time on the platform's own statements. Counted for the plan on server 52ea6e80, average of 12 calls: 16 statements of Projects and 213 of the platform, among them `SELECT now() = statement_timestamp()` 109 times (5 ms), the question for grants 25 times (4 ms) and the one for the schema 18 times; each is also a way to the database and back. | keep caller, grants and plugin for one request |
 | Savepoints | A bulk change stops at the first refused statement. | `acloud::db::savepoint(|| …)` |
 | Limits of one call | An import of 2,500 rows ends in "budget exhausted: calls to the platform", 500 rows already in "too much at once", though the test kit lets both pass. Ours goes in pieces of 200 now. Wanted: the limits written down in the guide, the same limits in the test kit, `publish_all` for events. |
+| An index for a word inside a text | Searching a word in 10,000 issues reads every description and comment, about 35 of 113 ms, and grows with every issue. `pg_trgm` is on the server, but a plugin may not use it, and the test kit does not have it. Tried by hand on a copy of the tables: 28 ms become 10. | `gin_trgm_ops` allowed in migrations and there in the test kit, or `#[index(text)]` on a column |
 | Mail in | Issues from mail. | event `mail.received` with an address per project |
 
 ## Tools
