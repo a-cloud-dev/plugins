@@ -67,33 +67,6 @@ fn pages_move_with_their_children_only_with_edit_rights_on_both_sides() {
 }
 
 #[test]
-fn copying_takes_children_labels_and_files_along() {
-    let mut wiki = Wiki::start();
-    let space = wiki.space("team", json!({}));
-    let page = wiki.page(space, None, "Guide", "x");
-    wiki.page(space, Some(page), "Part", "y");
-    wiki.draft(space, Some(page), "Unfinished");
-    wiki.put(
-        &format!("/pages/{page}/labels"),
-        json!({"labels": ["How To", "#ops"]}),
-    );
-    wiki.app.stand_ins().attach("map.txt", "text/plain", b"map");
-    assert_eq!(
-        wiki.post(&format!("/pages/{page}/attachments"), json!({})),
-        Answer::Done
-    );
-    let input = json!({"space": space, "children": true});
-    let Answer::Redirect(to) = wiki.post(&format!("/pages/{page}/copy"), input) else {
-        panic!("the copy opens");
-    };
-    let copy = wiki.props(&to);
-    assert_eq!(copy["page"]["title"], "Copy of Guide");
-    assert_eq!(copy["labels"], json!(["how-to", "ops"]));
-    assert_eq!(copy["attachments"][0]["name"], "map.txt");
-    assert_eq!(titles(&copy["children"]), ["Part"]);
-}
-
-#[test]
 fn trash_and_archive_take_the_subtree_along_and_restore_brings_it_back() {
     let mut wiki = Wiki::start();
     let space = wiki.space("team", json!({}));

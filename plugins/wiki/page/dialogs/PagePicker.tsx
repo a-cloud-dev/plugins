@@ -24,7 +24,7 @@ export function PagePicker({ label, near, moving, selected, onPick }: Props) {
     <Stack gap={2}>
       <SearchField label={label} placeholder={label} value={query} onChange={setQuery} />
       <List label={t('move.results')} empty={t(failed ? 'load.failed' : 'search.empty')}>
-        {found.slice(0, 8).map((page) => (
+        {found.slice(0, query.trim() === '' ? 4 : 8).map((page) => (
           <ListItem key={page.id} title={page.title || t('untitled')} description={[page.space, page.above].filter(Boolean).join(' · ')} marked={wordsOf(query)} selected={page.id === selected} onPress={() => onPick(page)} />
         ))}
       </List>

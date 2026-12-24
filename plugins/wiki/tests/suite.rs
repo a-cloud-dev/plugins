@@ -6,6 +6,7 @@ mod assistant;
 mod blog;
 mod branches;
 mod content;
+mod copying;
 mod digest;
 mod drafts;
 mod feed;
