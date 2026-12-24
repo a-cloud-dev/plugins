@@ -46,7 +46,9 @@ The address books and the calendar leave the core. Mail asks the apps then, both
 | `invitation` | the text of the `.ics` of a mail | title, start, end, whole day, place, who invites, my answer so far, whether it was called off or is out of date; nothing when it is none |
 | `respond` | the same text, the answer | nothing; the event stands in the calendar and the one who invites is told |
 
-Mail hands over the text of the attachment and knows nothing of iCalendar.
+Mail hands over the text of the attachment and knows nothing of iCalendar. That text is the part `text/calendar`, or else a file `application/ics` or `*.ics`.
+
+**The core** names such a part without a name `attachment-1.calendar`, which no program opens. Wished: `invitation.ics`, and in general the usual ending of the kind instead of its second half.
 
 ## 0. What mail needs of the four general pieces
 
