@@ -120,7 +120,7 @@ fn a_forwarded_message_leads_back_only_whom_may_see_the_original() {
 fn several_messages_go_on_together_in_their_order() {
     let mut office = Office::start();
     let first = office.heard("ben", "Tide at six");
-    let second = office.heard("cleo", "Crane at seven");
+    let second = office.heard("ada", "Crane at seven");
     let other = office.room("pier", &["ada"]);
     let path = format!("/c/{other}");
     let passed = |events: Vec<String>| json!({"events": events, "to": [other], "text": "For tomorrow", "key": "f"});
@@ -132,10 +132,17 @@ fn several_messages_go_on_together_in_their_order() {
         crate::kit::texts(&shown["messages"]),
         [
             "For tomorrow\n> *ben*\n> Tide at six",
-            "> *cleo*\n> Crane at seven"
+            "> *ada*\n> Crane at seven"
         ]
     );
-    assert_eq!(shown["messages"][1]["origin"]["event"], second);
+    let origins: Vec<&Value> = shown["messages"]
+        .as_array()
+        .expect("messages")
+        .iter()
+        .filter(|message| message["kind"] == "text")
+        .map(|message| &message["origin"]["event"])
+        .collect();
+    assert_eq!(origins, [&json!(first), &json!(second)]);
     assert_eq!(shown["room"]["unread"], 0);
     let twice = passed(vec![first.clone(), first.clone()]);
     assert_eq!(refused(&office.act("forward", twice)), 404);
