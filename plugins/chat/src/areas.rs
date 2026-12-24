@@ -1,8 +1,7 @@
 use acloud::prelude::*;
 
-use crate::calls::{CallLine, CallView};
 use crate::channels::ListedChannel;
-use crate::frame::{Frame, RoomLine, Status};
+use crate::frame::Frame;
 use crate::meetings::MeetingLine;
 use crate::notices::NoticeLine;
 use crate::teams::TeammateView;
@@ -30,27 +29,6 @@ struct Meetings {
 }
 
 #[acloud::view]
-struct Calls {
-    frame: Frame,
-    calls: Vec<CallLine>,
-}
-
-#[acloud::view]
-struct InCall {
-    frame: Frame,
-    room: RoomLine,
-    video: bool,
-    code: Option<String>,
-    call: Option<CallView>,
-    status: Status,
-}
-
-#[data]
-struct Staying {
-    here: bool,
-}
-
-#[acloud::view]
 struct Join {
     frame: Frame,
     title: String,
@@ -63,13 +41,12 @@ pub mod shown {
     use acloud::pages::{Answer, data, done, redirect, show};
     use acloud::prelude::*;
 
-    use super::{Activity, Calls, InCall, Join, Meetings, Staying, Teams};
+    use super::{Activity, Join, Meetings, Teams};
     use crate::context::caller;
     use crate::datebook;
     use crate::frame::frame;
-    use crate::live::{with_dates, with_inbox, with_room};
+    use crate::live::{with_dates, with_inbox};
     use crate::meetings::{Entrance, WantedMeeting};
-    use crate::messenger as chat;
     use crate::replan::{self, WantedChange};
     use crate::room::Place;
     use crate::screens::{newest, opened};
@@ -104,12 +81,6 @@ pub mod shown {
     #[data]
     struct Typed {
         code: String,
-    }
-
-    #[data]
-    struct Kind {
-        #[serde(default)]
-        audio: bool,
     }
 
     #[data]
@@ -291,58 +262,5 @@ pub mod shown {
             problem,
         })?;
         Ok(with_inbox(answer, &caller.id))
-    }
-
-    #[get("/calls", read_only)]
-    fn history() -> Result<Answer> {
-        let caller = caller()?;
-        let frame = frame(&caller)?;
-        let calls = calls::history(&caller, &frame.rooms)?;
-        Ok(with_inbox(show(&Calls { frame, calls })?, &caller.id))
-    }
-
-    #[get("/call/{room}")]
-    fn call(room: String, kind: Query<Kind>) -> Result<Answer> {
-        let caller = caller()?;
-        let frame = frame(&caller)?;
-        let line = frame.rooms.iter().find(|line| line.id == room).cloned();
-        let line = line.ok_or_else(Error::not_found)?;
-        if line.entering || line.invited {
-            chat::join(&caller, &room)?;
-        }
-        let answer = show(&InCall {
-            status: frame.status.clone(),
-            call: calls::view(&room)?,
-            code: meetings::of_room(&room)?.map(|meeting| meeting.code),
-            video: !kind.0.audio,
-            room: line,
-            frame,
-        })?;
-        Ok(with_room(answer, &caller.id, &room))
-    }
-
-    #[post("/call/{room}/enter")]
-    fn enter_call(room: String, kind: Json<Kind>) -> Result<Answer> {
-        calls::enter(&caller()?, &room, !kind.audio)?;
-        Ok(done())
-    }
-
-    #[post("/call/{room}/stay")]
-    fn stay_in_call(room: String) -> Result<Answer> {
-        data(&Staying {
-            here: calls::stay(&caller()?, &room)?,
-        })
-    }
-
-    #[post("/call/{room}/leave")]
-    fn leave_call(room: String) -> Result<Answer> {
-        calls::leave(&caller()?, &room)?;
-        Ok(done())
-    }
-
-    #[post("/call/{room}/decline")]
-    fn decline_call(room: String) -> Result<Answer> {
-        calls::decline(&caller()?, &room)?;
-        Ok(done())
     }
 }

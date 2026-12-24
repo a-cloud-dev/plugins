@@ -102,16 +102,19 @@ A `struct Guest` in `#[acloud::export]` clashes with the generated trait `Guest`
 - A `NavItem` with a `count` in the strip is spoken as "Chat, 1" but written the other way round (axe, `label-content-name-mismatch`).
 - For screen readers: a page with `fill` has no heading of the first level, although it has a `title`, and the frame `/plugin-realm` has no `lang`.
 
-## 15. What the service for calls needs for meetings
+## 15. A page that hears, sees and talks to an entered server
 
-Most costly first. **Daily:** raise a hand; blur the background; see and choose camera, microphone and speaker before joining; share a screen; a list of who is in with mute for all. **Weekly:** a waiting room with letting in; recording into the files; live captions; reactions during a call. **Rarely:** breakout rooms; dialling in by phone.
-Calls with picture and sound come as a service outside the core, and our own surface draws them. Until then `/call/{room}` shows who is in, rings, counts missed calls and keeps the history, without picture and sound. `acloud::calls` tickets are not used.
+**What the app does itself now** (2026-12-24): who may enter a call, a pass for one minute and this call only, ringing, declining, silencing, removing, ending for all, one call at a time for each person, missed calls and history. It uses `[servers.media]`, `[signing.media_key]`, `secrets::sign_jwt` and `bearer_signed`, and commands to the media server go as jobs. Nothing of `acloud::calls` or `CallRoom` is used. `POST /call/{room}/pass` answers address, place, identity and token.
 
-**For a part that keeps running (`#[acloud::service]`), exactly:** it passes sound and pictures between the people of one call, up to 50, mostly over UDP on one port for all calls, with TCP or TLS on 443 as the way out of strict networks; it needs the address under which browsers reach it.
-Who may enter is decided by a `#[step]` with the database: room, person, a pass that lives a minute. The other way it tells who came, left or lost the line, so that "in a call" and missed calls stay right, also when it stops in the middle.
-It holds nothing on disk except a recording that somebody started, which goes to the files as that person. A restart may end the calls that run; the browsers dial again by themselves.
+**Missing, so that people hear and see each other**, all three in general words, a recorder, a scanner of codes or a remote desktop needs the same:
 
-**For a page:** camera, microphone and screen inside a surface, a list of the devices, and sound that plays without a click before, for ringing. Today a call rings aloud only after the person has clicked into the chat once.
+1. **Devices in a surface.** `[surface] devices = ["camera", "microphone", "screen", "speaker"]` with a reason for each, approved by the administrator; the browser then asks the person. Today the surface has `camera=(), microphone=(), display-capture=()` and its frame allows only `fullscreen; clipboard-write`.
+2. **A surface may reach servers the administrator entered.** `[servers.media] browser = true` puts `wss://` and `https://` of this server into `connect-src` of our surface, nothing else. Today it is `'none'`.
+3. **A surface that lives on** while the person walks to other pages and apps: small, always reachable, and one at a time. `DockWindow` does this for elements of the page, not for a surface.
+
+Also: sound that plays without a click before, for ringing. And a webhook whose secret is a `[signing]` key the administrator typed (`[webhooks.media] key = "media_key"`): the media server signs its reports with that same key, so "in a call" would be right at once when somebody loses the line. Today the page says every 40 seconds that it is still there.
+
+**In a later step of ours:** raise a hand, reactions, captions, breakout rooms. Waiting room, background and recording need the three points first.
 
 ## 16. Presence
 

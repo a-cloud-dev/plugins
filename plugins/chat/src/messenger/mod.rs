@@ -12,11 +12,13 @@ mod types;
 mod write;
 
 pub use entries::{answered_by, blobs, events, files, find, read};
+pub use log::new_id;
 pub use make::create;
 pub use members::{
     change_membership, forget, join, leave, mark_read, set_notify, set_role, set_room, set_typing,
 };
 pub use rooms::{open, rooms, summaries};
+pub use tally::hold;
 pub use types::{
     Details, Entry, Mark, Member, MembershipChange, Message, NewRoom, Notify, Position, Role, Room,
     Settings, Timeline,

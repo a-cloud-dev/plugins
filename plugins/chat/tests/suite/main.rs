@@ -3,6 +3,8 @@ mod areas;
 #[cfg(test)]
 mod calendar;
 #[cfg(test)]
+mod calls;
+#[cfg(test)]
 mod commands;
 #[cfg(test)]
 mod keeping;

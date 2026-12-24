@@ -1,3 +1,9 @@
+[servers.media]
+why = { en = "Carries picture and sound of calls (LiveKit)", de = "Überträgt Bild und Ton von Anrufen (LiveKit)" }
+
+[signing.media_key]
+why = { en = "Signs who may enter a call: the secret of the key of the media server", de = "Unterschreibt, wer in einen Anruf darf: das Geheimnis zum Schlüssel des Medienservers" }
+
 [notifications.reminder]
 en = "Reminder: {title}"
 de = "Erinnerung: {title}"

@@ -44,3 +44,7 @@ pub fn reserve_each<'a>(
         .map(|(room, count)| Ok((room, reserve(room, count)?)))
         .collect()
 }
+
+pub fn hold(room: &str) -> Result<()> {
+    reserve(room, 0).map(drop)
+}

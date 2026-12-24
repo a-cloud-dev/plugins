@@ -39,6 +39,7 @@ pub fn invite(caller: &Caller, room: &str, people: &[String]) -> Result<()> {
 
 pub fn remove(caller: &Caller, room: &str, person: &str) -> Result<()> {
     chat::change_membership(caller, room, person, MembershipChange::Remove)?;
+    crate::calls::shut_out(room, person)?;
     crate::alarm::heard(person, &[room.to_owned()])?;
     live::inbox_changed(person)?;
     live::room_changed(room)

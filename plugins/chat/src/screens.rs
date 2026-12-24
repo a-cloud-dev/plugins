@@ -152,7 +152,7 @@ pub fn opened(
     Ok(with_room(answer, &caller.id, &room))
 }
 
-#[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::areas::shown])]
+#[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::areas::shown, crate::calls::answering::answered])]
 mod pages {
     use acloud::ErrorKind;
     use acloud::pages::{Answer, show};

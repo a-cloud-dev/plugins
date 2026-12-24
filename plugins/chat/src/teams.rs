@@ -235,6 +235,7 @@ pub fn remove(caller: &Caller, team: Id, person: &str) -> Result<Option<String>>
             chat::change_membership(caller, &channel.room, person, MembershipChange::Remove)
                 .is_err()
         };
+        crate::calls::shut_out(&channel.room, person)?;
         live::room_changed(&channel.room)?;
     }
     Teammate::delete(gone.id)?;

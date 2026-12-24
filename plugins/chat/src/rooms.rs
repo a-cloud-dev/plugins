@@ -115,6 +115,7 @@ pub mod kept {
     fn leave(room: String) -> Result<Answer> {
         let caller = caller()?;
         chat::leave(&caller, &room)?;
+        crate::calls::shut_out(&room, &caller.id)?;
         alarm::heard(&caller.id, std::slice::from_ref(&room))?;
         live::inbox_changed(&caller.id)?;
         live::room_changed(&room)?;

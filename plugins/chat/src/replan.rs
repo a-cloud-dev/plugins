@@ -110,6 +110,7 @@ fn seat(caller: &Caller, room: &str, before: &[String], now: &[String]) -> Resul
     for person in before {
         if !now.contains(person) && inside.contains(person) {
             chat::change_membership(caller, room, person, MembershipChange::Remove)?;
+            crate::calls::shut_out(room, person)?;
             crate::alarm::heard(person, &[room.to_owned()])?;
             live::inbox_changed(person)?;
         }

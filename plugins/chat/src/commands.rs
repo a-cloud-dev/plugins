@@ -202,6 +202,7 @@ fn done(caller: &Caller, room: &str, words: &Words, name: &str, rest: &str) -> R
         "remove" | "kick" => remove(caller, room, rest),
         "leavechat" | "leave" => {
             chat::leave(caller, room)?;
+            crate::calls::shut_out(room, &caller.id)?;
             crate::alarm::heard(&caller.id, &[room.to_owned()])?;
             Ok(going("/"))
         }

@@ -1,4 +1,4 @@
-pub use jobs::{ALARM, REMIND};
+pub use jobs::{ALARM, REMIND, STAGE};
 
 #[acloud::jobs]
 mod jobs {
@@ -6,6 +6,7 @@ mod jobs {
     use acloud::prelude::*;
 
     use crate::alarm::Again;
+    use crate::calls::Order;
     use crate::shelf::Due;
     use crate::tables::Saved;
 
@@ -27,6 +28,11 @@ mod jobs {
     #[job]
     fn alarm(again: Again) -> Result<()> {
         crate::alarm::again(again.alarm)
+    }
+
+    #[job]
+    fn stage(order: Order) -> Result<()> {
+        crate::calls::carry_out(&order)
     }
 
     #[job(daily = "03:00")]

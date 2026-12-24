@@ -16,7 +16,7 @@ export type Act = {
 
 export const newKey = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 
-const KNOWN = ['empty', 'key', 'channelName', 'nobody', 'past', 'state', 'searchMore', 'unknownPerson', 'tooLong', 'tooLarge', 'command', 'name', 'tooMany', 'address', 'time', 'lastOwner', 'meetingCode', 'noCalendar', 'noMeeting', 'level']
+const KNOWN = ['empty', 'key', 'channelName', 'nobody', 'past', 'state', 'searchMore', 'unknownPerson', 'tooLong', 'tooLarge', 'command', 'name', 'tooMany', 'address', 'time', 'lastOwner', 'meetingCode', 'noCalendar', 'noMeeting', 'level', 'media']
 
 export const problemKey = (reason: string): string => (KNOWN.some((name) => reason === `problem.${name}`) ? reason : 'problem.failed')
 
