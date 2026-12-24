@@ -179,7 +179,7 @@ impl Kit {
     }
 
     #[track_caller]
-    fn entries(&mut self, book: &str) -> Vec<Entry> {
+    pub fn entries(&mut self, book: &str) -> Vec<Entry> {
         let shelves = self.shelves();
         let shelf = shelves.iter().find(|shelf| shelf.id == book);
         let shelf = shelf.expect("the address book");

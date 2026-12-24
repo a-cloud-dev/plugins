@@ -2,7 +2,7 @@ use acloud::prelude::*;
 
 use crate::dates::Yearly;
 use crate::tables::NewCard;
-use crate::text::{digits, fold, letter, sort_key};
+use crate::text::{MOST_INDEXED, digits, fold, letter, sort_key};
 use crate::vcard::{self, Fields, Node};
 use crate::{photos, text};
 
@@ -85,6 +85,7 @@ pub fn keys(fields: &Fields) -> Vec<String> {
         }
     }
     found.extend(name_key(&fields.name));
+    found.retain(|key| key.len() <= MOST_INDEXED);
     found.sort_unstable();
     found.dedup();
     found
@@ -115,6 +116,8 @@ fn of_fields(place: Place, fields: Fields) -> NewCard {
     } else {
         sort_key(&[&fields.family, &fields.given, &fields.middle])
     };
+    let known = fields.labels.iter().filter(|name| vcard::is_label(name));
+    let labels = known.cloned().collect();
     let born = Yearly::parse(&fields.birthday);
     NewCard {
         book: place.book,
@@ -150,7 +153,7 @@ fn of_fields(place: Place, fields: Fields) -> NewCard {
         department: fields.department,
         job: fields.job,
         starred: fields.starred,
-        labels: Json(fields.labels),
+        labels: Json(labels),
     }
 }
 

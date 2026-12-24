@@ -8,6 +8,7 @@ use super::work::Work;
 use super::{Right, Shelf, read};
 use crate::journal::Step;
 use crate::record::{self, Place};
+use crate::text::MOST_INDEXED;
 use crate::vcard::{self, Node};
 
 pub const LARGEST_CARD: usize = 1_000_000;
@@ -103,6 +104,9 @@ impl Incoming {
             return Err(unknown);
         };
         let uid = vcard::first_text(&node, "UID");
+        if uid.len() > MOST_INDEXED {
+            return Err(Fault::Invalid("the UID of the card is too long"));
+        }
         if !uid.trim().is_empty() {
             return Ok(Self {
                 uid,

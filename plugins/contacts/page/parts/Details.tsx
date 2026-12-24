@@ -1,6 +1,6 @@
 import { Button, Properties, Property, Row, Section, Text, useT } from '@a-cloud/ui'
 import { ageOn, chatPath, labelName, lines, mailPath, mapPath, phonePath, shownDay, sitePath } from '../shared/people.ts'
-import { fill } from '../shared/format.ts'
+import { fill, short } from '../shared/format.ts'
 import type { Fields, Labeled } from '../shared/types.ts'
 import { waysTo } from '../shared/ways.ts'
 import { Linked } from './Linked.tsx'
@@ -80,8 +80,8 @@ export function More({ fields }: { fields: Fields }) {
     <Section title={t('section.more')}>
       <Properties label={t('section.more')}>
         {pairs.map(([label, value], at) => (
-          <Property key={at} label={label.slice(0, 200)}>
-            <Text>{value}</Text>
+          <Property key={at} label={short(label, 200)}>
+            <Text>{short(value, 20_000)}</Text>
           </Property>
         ))}
       </Properties>

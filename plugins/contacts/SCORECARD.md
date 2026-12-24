@@ -37,7 +37,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | All fields: prefix, middle, suffix, phonetic, nickname, file as, company, title, department, addresses, birthday, dates, relations, websites, own fields, notes [15147365] | 3 | equal | `a_new_card_holds_every_field`, `a_contact_is_sorted_as_it_is_filed_…`, B. In addition messengers with their link. |
 | Several values with a label, also an own label [15147365] | 3 | equal | the same |
 | Photo: choose, drop, paste, move, enlarge *(known)* | 2 | equal | `a_photo_is_kept_shown_and_removed`, B, with the keyboard too. The list, the merge suggestions and the frequently contacted show it too, `a_photo_is_kept_shown_and_removed` |
-| Up to 500 fields and 1,024 characters each [148779] | 1 | equal | 1,000 characters each; what is longer on a phone stays as it is |
+| Up to 500 fields and 1,024 characters each [148779] | 1 | equal | `a_field_holds_1024_signs_of_every_script`, `a_card_of_a_phone_is_kept_however_long_its_lines_are`, `… stands however long the values are` for every page, B: 1,024 characters of any script. What is longer on a phone stays as it is, is shown cut, and stops neither the sync nor a page |
 
 ### Order
 

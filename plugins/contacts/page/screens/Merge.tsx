@@ -3,7 +3,7 @@ import { MergeResult } from '../parts/MergeResult.tsx'
 import { Pager } from '../parts/Pager.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { count, fill } from '../shared/format.ts'
+import { count, fill, short } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
 import { face } from '../shared/people.ts'
 import type { FrameData, Group } from '../shared/types.ts'
@@ -16,15 +16,15 @@ function Suggestion({ group, act, books }: { group: Group; act: Act; books: bool
   const t = useT()
   const visit = useVisit()
   const ids = idsOf(group)
-  const title = `${t(`merge.by.${group.reason}`)}: ${group.members[0]?.name || t('nameless')}`.slice(0, 300)
+  const title = `${t(`merge.by.${group.reason}`)}: ${short(group.members[0]?.name ?? '', 200) || t('nameless')}`
   return (
     <Section title={title}>
       <List label={title}>
         {group.members.map((member) => (
           <ListItem
             key={member.id}
-            title={member.name || t('nameless')}
-            description={[member.company, member.email, member.phone].filter((part) => part !== '').join(' · ') || undefined}
+            title={short(member.name) || t('nameless')}
+            description={[member.company, member.email, member.phone].filter((part) => part !== '').map((part) => short(part, 150)).join(' · ') || undefined}
             meta={books ? member.book : undefined}
             leading={[face(member.id, member.photo, member.name)]}
             to={`/c/${member.id}`}

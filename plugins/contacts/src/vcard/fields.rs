@@ -63,6 +63,15 @@ macro_rules! contact {
         }
 
         impl Patch {
+            pub fn fresh(&self, before: &Fields) -> Fields {
+                let mut fresh = Fields::default();
+                $(if let Some(value) = self.$name.as_ref().filter(|one| **one != before.$name) {
+                    fresh.$name.clone_from(value);
+                })+
+                fresh.labels.retain(|label| !before.labels.contains(label));
+                fresh
+            }
+
             pub fn onto(self, mut fields: Fields) -> Fields {
                 $(if let Some(value) = self.$name {
                     fields.$name = value;
@@ -106,8 +115,12 @@ const MOST_NOTES: usize = 20_000;
 const MOST_VALUES: usize = 100;
 const MOST_LABEL: usize = 100;
 
+fn is_longer(text: &str, most: usize) -> bool {
+    text.len() > most && text.chars().nth(most).is_some()
+}
+
 fn line(value: &str) -> Result<()> {
-    if value.len() > MOST_LINE || value.contains(['\r', '\n', '\0']) {
+    if is_longer(value, MOST_LINE) || value.contains(['\r', '\n', '\0']) {
         return Err(Error::invalid(
             "use a single line of at most 2000 characters",
         ));
@@ -115,12 +128,13 @@ fn line(value: &str) -> Result<()> {
     Ok(())
 }
 
+pub fn is_label(name: &str) -> bool {
+    !is_longer(name, MOST_LABEL)
+}
+
 pub fn check_label(name: &str) -> Result<()> {
     let is_reserved = name.eq_ignore_ascii_case(super::read::STAR);
-    if name.trim().is_empty()
-        || name.len() > MOST_LABEL
-        || is_reserved
-        || name.contains(['\r', '\n', '\0'])
+    if name.trim().is_empty() || !is_label(name) || is_reserved || name.contains(['\r', '\n', '\0'])
     {
         return Err(Error::invalid("a label has 1 to 100 characters"));
     }
@@ -146,7 +160,7 @@ impl Fields {
         ] {
             line(text)?;
         }
-        if self.notes.len() > MOST_NOTES || self.notes.contains('\0') {
+        if is_longer(&self.notes, MOST_NOTES) || self.notes.contains('\0') {
             return Err(Error::invalid("the notes are too long"));
         }
         for list in self.lists() {

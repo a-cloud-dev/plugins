@@ -60,6 +60,7 @@ export const people: Record<string, string> = {
   'copy.to': 'Nach „{book}“ kopieren',
   'link.copy': 'Link kopieren',
   readonly: 'Nur lesen',
+  endless: 'Dieser Kontakt enthält einen Text mit mehr als 20.000 Zeichen. Er bleibt erhalten und wird angezeigt, ändern lässt er sich nur auf dem Gerät, von dem er kommt.',
   damaged: 'Einige Zeilen dieses Kontakts sind beschädigt. Sie bleiben unverändert erhalten.',
   'selection.count': '{n} ausgewählt',
   'selection.all': 'Alle {n} auswählen',

@@ -87,6 +87,9 @@ fn what_is_no_contact_is_refused() {
         assert_eq!(refused.status, 400, "{bad}");
         assert!(refused.text().contains("<card:valid-address-data/>"));
     }
+    let endless = "u".repeat(1001);
+    let refused = kit.put_card("d.vcf", &card(&endless, "Ida Lund", ""));
+    assert_eq!(refused.status, 400);
     let huge = card(
         "huge",
         "Ida Lund",

@@ -1,11 +1,11 @@
 import { List, ListItem, useT, type IconName } from '@a-cloud/ui'
-import { count, fill, when, type Texts } from '../shared/format.ts'
+import { count, fill, short, when, type Texts } from '../shared/format.ts'
 import type { Deed, Event } from '../shared/types.ts'
 
 const ICONS: Record<Event['kind'], IconName> = { created: 'plus', changed: 'edit', removed: 'trash' }
 
 export function didText(t: Texts, deed: { action: string; count: number; name: string; kind?: string }): string {
-  const what = deed.count === 1 ? deed.name || t('nameless') : fill(t('people.many'), { n: count(t, deed.count) })
+  const what = deed.count === 1 ? short(deed.name, 200) || t('nameless') : fill(t('people.many'), { n: count(t, deed.count) })
   return fill(deed.action === '' ? t(`elsewhere.${deed.kind}`) : t(`did.${deed.action}`), { what })
 }
 

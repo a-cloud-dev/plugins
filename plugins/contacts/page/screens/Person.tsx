@@ -6,7 +6,7 @@ import { PersonHistory } from '../parts/PersonHistory.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { fill } from '../shared/format.ts'
+import { fill, short } from '../shared/format.ts'
 import { lastList, withQuery } from '../shared/paths.ts'
 import { role } from '../shared/people.ts'
 import { canWrite, type Fields, type FrameData, type Person as Shown } from '../shared/types.ts'
@@ -21,7 +21,7 @@ function Head({ frame, person, title, act }: HeadProps) {
   const t = useT()
   return (
     <Row gap={3} align="start">
-      <Avatar name={title.slice(0, 100)} size="large" file={person.photo ? 'photo' : undefined} label={person.photo ? fill(t('photo.of'), { name: title }).slice(0, 200) : undefined} />
+      <Avatar name={short(title, 100)} size="large" file={person.photo ? 'photo' : undefined} label={person.photo ? short(fill(t('photo.of'), { name: title }), 100) : undefined} />
       <Stack gap={2}>
         <TitleField readOnly label={t('column.name')} value={title} />
         {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}
@@ -80,7 +80,7 @@ export function Person({ frame, person }: PersonData) {
   const act = useAct()
   const visit = useVisit()
   const [opened, open] = useState<'history' | 'delete' | null>(null)
-  const title = titleOf(person.fields, t('nameless')).slice(0, 400)
+  const title = short(titleOf(person.fields, t('nameless')))
   const remove = async () => {
     if (await act.quiet('post', '/delete', { ids: [person.id] })) await visit('get', lastList())
   }

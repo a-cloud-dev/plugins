@@ -11,6 +11,8 @@ mod kit;
 mod labels;
 
 #[cfg(test)]
+mod lengths;
+#[cfg(test)]
 mod lookup;
 
 #[cfg(test)]

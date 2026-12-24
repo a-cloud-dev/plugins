@@ -60,6 +60,7 @@ export const people: Record<string, string> = {
   'copy.to': 'Copy to “{book}”',
   'link.copy': 'Copy link',
   readonly: 'Read only',
+  endless: 'This contact holds a text of more than 20,000 characters. It is kept and shown, but it can only be changed on the device it came from.',
   damaged: 'Some lines of this contact are damaged. They are kept as they are.',
   'selection.count': '{n} selected',
   'selection.all': 'Select all {n}',

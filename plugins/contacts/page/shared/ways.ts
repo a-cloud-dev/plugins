@@ -1,4 +1,5 @@
 import { chatPath, mailPath, mapPath, phonePath, smsPath } from './people.ts'
+import { link } from './format.ts'
 import type { Fields } from './types.ts'
 
 type Way = { label: string; href: string }
@@ -15,5 +16,5 @@ export function waysTo(t: (key: string) => string, fields: Fields): Way[] {
     chat ? { label: t('way.chat'), href: chat } : null,
     address ? { label: t('way.map'), href: mapPath(address) } : null,
   ]
-  return all.filter((way) => way !== null)
+  return all.filter((way) => way !== null).filter((way) => link(way.href) !== undefined)
 }

@@ -5,7 +5,7 @@ import { COLUMNS, columnsOf, lineOf, pageOf } from '../parts/table.ts'
 import { Frame, type Place } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { Columns } from '../parts/Columns.tsx'
-import { count, fill, type Texts } from '../shared/format.ts'
+import { count, fill, short, type Texts } from '../shared/format.ts'
 import { listPath, rememberList, withQuery } from '../shared/paths.ts'
 import { canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
 
@@ -23,11 +23,11 @@ function Nobody({ frame, query }: Pick<PeopleData, 'frame' | 'query'>) {
   const go = (path: string) => () => void visit('get', path)
   if (query.q !== '')
     return (
-      <Empty icon="search" title={fill(t('empty.search'), { q: query.q })}>
+      <Empty icon="search" title={fill(t('empty.search'), { q: short(query.q, 200) })}>
         <Row gap={2} align="start" wrap>
           <Button onPress={go(cleared(query))}>{t('search.clear')}</Button>
           <Button variant="filled" onPress={go(withQuery('/new', { name: query.q }))}>
-            {fill(t('person.new.named'), { name: query.q })}
+            {fill(t('person.new.named'), { name: short(query.q, 100) })}
           </Button>
         </Row>
       </Empty>
@@ -135,7 +135,7 @@ export function People({ frame, query, found }: PeopleData) {
       <View frame={frame} query={query} act={act} />
     </>
   )
-  const sought = query.q === '' ? place : fill(t('search.in'), { place, q: query.q }).slice(0, 300)
+  const sought = query.q === '' ? place : fill(t('search.in'), { place, q: short(query.q, 200) })
   const heading = found.total > 0 ? `${sought} (${count(t, found.total)})` : sought
   return (
     <Frame title={place} heading={ids.length > 0 ? selection.heading : heading} frame={frame} at={at} act={act} chosen={chosen} here={listPath(query)} query={query} actions={ids.length > 0 ? selection.actions : tools}>

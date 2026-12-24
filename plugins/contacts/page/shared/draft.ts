@@ -1,3 +1,4 @@
+import { short } from './format.ts'
 import { changes, fullName } from './people.ts'
 import { NOTHING, type Address, type Fields, type Labeled } from './types.ts'
 
@@ -35,7 +36,7 @@ export const isEmpty = (fields: Fields): boolean => {
   return Object.values(rest).every((value) => value.length === 0)
 }
 
-export const heading = (fields: Fields): string => fullName(fields) || fields.company
+export const heading = (fields: Fields): string => short(fullName(fields) || fields.company)
 
 export type Extra = 'names' | 'phonetic' | 'nickname' | 'file_as' | 'department' | 'sites' | 'chats' | 'dates' | 'relations' | 'custom'
 

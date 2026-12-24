@@ -6,6 +6,7 @@ use super::work::Work;
 use super::{Right, Shelf};
 use crate::journal::Step;
 use crate::record::{self, Place};
+use crate::text::MOST_INDEXED;
 use crate::vcard;
 use acloud::prelude::*;
 
@@ -157,6 +158,9 @@ impl Writing<'_> {
         let node = vcard::parse(&data).map_err(|_| Error::invalid("this is not a vCard"))?;
         if vcard::first_text(&node, "UID") != uid {
             return Err(Error::invalid("the UID of the card is another one"));
+        }
+        if uid.len() > MOST_INDEXED {
+            return Err(Error::invalid("the UID of the card is too long"));
         }
         let turn = self.work.next(book, i64::from(card.is_none()))?;
         let place = Place {

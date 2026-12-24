@@ -1,5 +1,5 @@
 import type { Mark, Table } from '@a-cloud/ui'
-import type { Texts } from '../shared/format.ts'
+import { link, short, type Texts } from '../shared/format.ts'
 import { face, mailPath, phonePath, shownDay, work } from '../shared/people.ts'
 import type { Row } from '../shared/types.ts'
 
@@ -17,18 +17,18 @@ export const COLUMNS = ['email', 'phone', 'company', 'labels', 'city', 'birthday
 export const shownColumns = (chosen: string[]): string[] => chosen.filter((key) => COLUMNS.includes(key))
 
 const labels = (names: string[]): Mark[] => [
-  ...names.slice(0, SHOWN_LABELS).map((name): Mark => ({ kind: 'tag', label: name.slice(0, 100) })),
+  ...names.slice(0, SHOWN_LABELS).map((name): Mark => ({ kind: 'tag', label: short(name, 100) })),
   ...(names.length > SHOWN_LABELS ? [{ kind: 'text' as const, text: `+${names.length - SHOWN_LABELS}`, tone: 'muted' as const }] : []),
 ]
 
-const linked = (value: string, path: (value: string) => string): Line['cells'][number] => (value === '' ? '' : [{ kind: 'text', text: value.slice(0, 400), to: path(value.slice(0, 400)) }])
+const linked = (value: string, path: (value: string) => string): Line['cells'][number] => (value === '' ? '' : [{ kind: 'text', text: short(value, 200), to: link(path(value)) }])
 
 const CELLS: Record<string, (t: Texts, row: Row) => Line['cells'][number]> = {
   email: (_, row) => linked(row.email, mailPath),
   phone: (_, row) => linked(row.phone, phonePath),
-  company: (_, row) => work(row),
+  company: (_, row) => short(work(row)),
   labels: (_, row) => labels(row.labels),
-  city: (_, row) => row.city,
+  city: (_, row) => short(row.city),
   birthday: (t, row) => (row.birthday === '' ? '' : shownDay(t, row.birthday)),
 }
 
@@ -40,7 +40,7 @@ export function columnsOf(t: Texts, chosen: string[]): Column[] {
 }
 
 export function lineOf(t: Texts, row: Row, chosen: string[], canWrite: boolean): Line {
-  const name = shownName(t, row).slice(0, 200)
+  const name = short(shownName(t, row), 200)
   return {
     id: String(row.id),
     to: `/c/${row.id}`,

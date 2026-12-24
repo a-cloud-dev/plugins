@@ -1,25 +1,27 @@
 import { Button, CommandPicker, IconButton, Row, Select, Stack, TextField, useState, useT } from '@a-cloud/ui'
 import { KINDS, isKnown, labelName } from '../shared/people.ts'
+import { short } from '../shared/format.ts'
 import type { Labeled } from '../shared/types.ts'
 
 export type ListName = 'emails' | 'phones' | 'sites' | 'chats' | 'relations' | 'custom'
 type Kind = { group: string; label: string; onChange: (label: string) => void }
 
 const OWN = '+own'
+const LONGEST_KIND = 100
 
 export function KindField({ group, label, onChange }: Kind) {
   const t = useT()
   const known = KINDS[group] ?? []
   const [writing, write] = useState(false)
   const all = label === '' || known.includes(label) ? known : [...known, label]
-  if (group === 'custom' || writing)
+  if (group === 'custom' || writing || label.length > LONGEST_KIND)
     return <TextField label={t('field.kind')} value={isKnown(label) && writing ? '' : label} maxLength={100} onChange={onChange} />
   return (
     <Select
       compact
       label={t('field.kind')}
       value={label}
-      options={[{ value: '', label: t('kind.none') }, ...all.map((value) => ({ value, label: labelName(t, value) })), { value: OWN, label: t('kind.own') }]}
+      options={[{ value: '', label: t('kind.none') }, ...all.map((value) => ({ value, label: short(labelName(t, value), 30) })), { value: OWN, label: t('kind.own') }]}
       onChange={(value) => (value === OWN ? write(true) : onChange(value))}
     />
   )
@@ -40,7 +42,7 @@ export function Rows({ name, label, entries, error, onChange }: Props) {
       {entries.map((entry, at) => (
         <Row key={at} gap={2} align="start">
           <Stack>
-            <TextField label={label} value={entry.value} maxLength={1000} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />
+            <TextField label={label} value={entry.value} maxLength={1024} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />
           </Stack>
           <KindField group={name} label={entry.label} onChange={(kind) => put(at, { label: kind })} />
           <IconButton icon="close" label={t('remove')} onPress={() => onChange(entries.filter((_, index) => index !== at))} />

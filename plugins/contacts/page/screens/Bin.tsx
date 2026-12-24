@@ -3,7 +3,7 @@ import { Pager } from '../parts/Pager.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
-import { count, fill, when } from '../shared/format.ts'
+import { count, fill, short, when } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
 import type { Events, FrameData, Outcome } from '../shared/types.ts'
 
@@ -18,7 +18,7 @@ function Removed({ events, ids, onSelect, onRestore }: { events: Events; ids: st
   ]
   const rows = events.rows.map((event) => ({
     id: String(event.id),
-    cells: [[{ kind: 'avatar' as const, name: event.name.slice(0, 100) || '?' }, { kind: 'text' as const, text: event.name.slice(0, 200) || t('nameless') }], event.mine ? t('me') : (event.who ?? t('elsewhere')), when(t, event.at)],
+    cells: [[{ kind: 'avatar' as const, name: short(event.name, 100) || '?' }, { kind: 'text' as const, text: short(event.name, 200) || t('nameless') }], event.mine ? t('me') : (event.who ?? t('elsewhere')), when(t, event.at)],
     actions: event.restorable ? [{ id: 'restore', icon: 'clock' as const, label: t('restore') }] : undefined,
   }))
   return <Table label={t('nav.bin')} columns={columns} rows={rows} selectable selected={ids} onSelect={onSelect} onAction={({ row }) => onRestore(Number(row))} />

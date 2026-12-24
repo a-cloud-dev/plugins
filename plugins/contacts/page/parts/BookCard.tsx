@@ -1,7 +1,7 @@
 import { Button, ColourField, Form, IconButton, Menu, Row, Section, Select, Stack, Text, TextField, useForm, useState, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { asHex, colours, hexOf, signalOf } from '../shared/colours.ts'
-import { fill, many, type Texts } from '../shared/format.ts'
+import { fill, many, short, type Texts } from '../shared/format.ts'
 import { canManage, type Book, type Share } from '../shared/types.ts'
 import { PeoplePicker } from './PeoplePicker.tsx'
 
@@ -89,7 +89,7 @@ export function BookCard({ book, act, last }: { book: Book; act: Act; last: bool
   }
   const people = book.shares.map((share) => partyName(t, share)).join(', ')
   return (
-    <Section title={book.name} hint={[hint, book.description].filter((part) => part !== '').join(' · ')}>
+    <Section title={book.name} hint={short([hint, book.description].filter((part) => part !== '').join(' · '), 500)}>
       {people === '' || opened === 'share' ? null : <Text tone="muted">{fill(t('share.with'), { people: people.slice(0, 400) })}</Text>}
       <Row gap={2}>
         {canManage(book) ? <Button onPress={() => open(opened === 'share' ? null : 'share')}>{t('share')}</Button> : null}

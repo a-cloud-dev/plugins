@@ -1,5 +1,5 @@
 import { Button, Row, Text, useRemember, useShared, useT, useVisit } from '@a-cloud/ui'
-import { fill } from './format.ts'
+import { fill, short } from './format.ts'
 import type { Fields } from './types.ts'
 
 export type Written = { title: string; version: string; before: Fields; fields: Fields; photo: string | null }
@@ -34,7 +34,7 @@ export function Unsaved({ here }: { here: string }) {
   const discard = () => setAll((before) => Object.fromEntries(Object.entries(before as All).filter(([key]) => key !== place)))
   return (
     <Row gap={2} wrap>
-      <Text tone="muted">{fill(t('unsaved'), { name: written.title || t('nameless') }).slice(0, 400)}</Text>
+      <Text tone="muted">{fill(t('unsaved'), { name: short(written.title, 300) || t('nameless') })}</Text>
       <Button variant="text" onPress={() => void visit('get', place)}>
         {t('unsaved.go')}
       </Button>

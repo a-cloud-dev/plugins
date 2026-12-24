@@ -1,7 +1,7 @@
 import { Button, Empty, List, ListItem, Section, Table, Text, useState, useT } from '@a-cloud/ui'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { count, fill, when, type Texts } from '../shared/format.ts'
+import { count, fill, link, short, when, type Texts } from '../shared/format.ts'
 import { face, mailPath } from '../shared/people.ts'
 import { canWrite, type Circle, type FrameData, type Mailed } from '../shared/types.ts'
 
@@ -9,7 +9,9 @@ export type CircleData = { frame: FrameData; circle: Circle }
 
 const mails = (t: Texts, amount: number): string => (amount === 1 ? t('mails.one') : fill(t('mails'), { n: count(t, amount) }))
 
-const nameOf = (one: Mailed): string => one.name.slice(0, 200) || one.address.slice(0, 200)
+const nameOf = (one: Mailed): string => short(one.name || one.address, 200)
+
+const keyOf = (one: Mailed): string => one.address.slice(0, 200)
 
 function Nobody({ body }: { body: string }) {
   const t = useT()
@@ -29,11 +31,11 @@ export function Often({ frame, circle }: CircleData) {
             <ListItem
               key={one.address}
               title={nameOf(one)}
-              description={one.address.slice(0, 200)}
+              description={one.address}
               meta={`${mails(t, one.count)} · ${when(t, one.last)}`}
               leading={[face(one.contact, one.photo, nameOf(one))]}
               to={`/c/${one.contact}`}
-              copy={one.address.slice(0, 200)}
+              copy={one.address}
             />
           ))}
         </List>
@@ -53,9 +55,9 @@ function Suggested({ people, act }: { people: Mailed[]; act: Act }) {
         {people.map((one) => (
           <ListItem
             key={one.address}
-            title={(one.suits?.name || nameOf(one)).slice(0, 200)}
-            description={one.address.slice(0, 200)}
-            leading={[{ kind: 'avatar', name: nameOf(one).slice(0, 100) }]}
+            title={short(one.suits?.name || nameOf(one), 200)}
+            description={one.address}
+            leading={[{ kind: 'avatar', name: short(nameOf(one), 100) }]}
             to={`/c/${one.suits?.id}`}
             actions={[
               { id: 'add', icon: 'plus', label: t('details.add') },
@@ -75,7 +77,7 @@ export function Others({ frame, circle }: CircleData) {
   const [chosen, choose] = useState<string[]>([])
   const mayWrite = frame.books.some(canWrite)
   const save = async (addresses: string[]) => {
-    const lines = circle.people.filter((one) => addresses.includes(one.address)).map((one) => `${one.name.replace(/[<>,;\t\n]/g, ' ')} <${one.address}>`)
+    const lines = circle.people.filter((one) => addresses.includes(keyOf(one))).map((one) => `${one.name.replace(/[<>,;\t\n]/g, ' ')} <${one.address}>`)
     if (await act.run('post', '/many', { text: lines.join('\n') })) choose([])
   }
   const saving =
@@ -86,8 +88,8 @@ export function Others({ frame, circle }: CircleData) {
     ) : null
   const suited = circle.people.filter((one) => one.suits !== null)
   const rows = circle.people.filter((one) => one.suits === null).map((one) => ({
-    id: one.address,
-    cells: [[{ kind: 'avatar' as const, name: nameOf(one).slice(0, 100) }, { kind: 'text' as const, text: nameOf(one) }], [{ kind: 'text' as const, text: one.address.slice(0, 200), to: mailPath(one.address.slice(0, 200)) }], `${mails(t, one.count)} · ${when(t, one.last)}`],
+    id: keyOf(one),
+    cells: [[{ kind: 'avatar' as const, name: short(nameOf(one), 100) }, { kind: 'text' as const, text: nameOf(one) }], [{ kind: 'text' as const, text: short(one.address, 200), to: link(mailPath(one.address)) }], `${mails(t, one.count)} · ${when(t, one.last)}`],
     actions: mayWrite ? [{ id: 'save', icon: 'plus' as const, label: t('others.save') }] : undefined,
   }))
   const columns = [

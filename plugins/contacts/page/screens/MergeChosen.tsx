@@ -2,7 +2,7 @@ import { Button, Hotkey, Section, Select, Text, useState, useT, useVisit } from 
 import { More, Reach } from '../parts/Details.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
-import { fill } from '../shared/format.ts'
+import { fill, short } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
 import { shownDay } from '../shared/people.ts'
 import type { Fields, FrameData, Group, Member } from '../shared/types.ts'
@@ -44,7 +44,7 @@ export function MergeChosen({ frame, group }: MergeChosenData) {
               key={name}
               label={t(`field.${name}`)}
               value={String(options(members, name).find((member) => member.fields[name] === valueOf(name))?.id ?? '')}
-              options={options(members, name).map((member) => ({ value: String(member.id), label: name === 'birthday' ? shownDay(t, member.fields[name]) : member.fields[name].slice(0, 400) }))}
+              options={options(members, name).map((member) => ({ value: String(member.id), label: name === 'birthday' ? shownDay(t, member.fields[name]) : short(member.fields[name]) }))}
               onChange={(id) => setChoose({ ...choose, [name]: Number(id) })}
             />
           ))}

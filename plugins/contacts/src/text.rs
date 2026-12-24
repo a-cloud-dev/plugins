@@ -3,6 +3,7 @@ use unicode_normalization::char::is_combining_mark;
 
 const NAMELESS: &str = "zzzz ";
 const COUNTED: usize = 12;
+pub const MOST_INDEXED: usize = 1_000;
 
 pub fn id_list<T: ToString>(ids: &[T]) -> String {
     let ids: Vec<String> = ids.iter().map(T::to_string).collect();
@@ -41,7 +42,8 @@ pub fn sort_key(parts: &[&str]) -> String {
         .filter(|part| !part.is_empty())
         .collect::<Vec<_>>()
         .join(" ");
-    let folded = fold(&joined);
+    let mut folded = fold(&joined);
+    folded.truncate(folded.floor_char_boundary(MOST_INDEXED));
     let starts_well = folded.chars().next().is_some_and(char::is_alphabetic);
     if starts_well {
         folded

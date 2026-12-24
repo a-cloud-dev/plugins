@@ -6,10 +6,11 @@ import { AddField } from '../parts/Rows.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { reasonOf, useAct } from '../shared/act.ts'
 import { EXTRAS, cleaned, filled, heading, isEmpty, patchOf, started, type Extra } from '../shared/draft.ts'
-import { fill } from '../shared/format.ts'
+import { fill, fits } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
 import { acted } from '../shared/undo.ts'
 import { useWritten, type Written } from '../shared/unsaved.tsx'
+import { split } from '../shared/labels.ts'
 import { canWrite, usual, type Fields, type FrameData, type Person } from '../shared/types.ts'
 
 export type EditPersonData = { frame: FrameData; person: Person | null; label: string; book: string; name: string }
@@ -107,7 +108,8 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
   const [added, setAdded] = useState<Extra[]>([])
   const extras = EXTRAS.filter((extra) => added.includes(extra) || filled(fields).includes(extra))
   const left = EXTRAS.filter((extra) => !extras.includes(extra))
-  const names = [...new Set([...frame.labels.map((one) => one.name), ...fields.labels])].slice(0, 500)
+  const { usable, foreign } = split(fields.labels)
+  const names = [...new Set([...frame.labels.map((one) => one.name), ...usable])].slice(0, 500)
   const books = frame.books.filter(canWrite)
   return (
     <Form label={t(person ? 'person.edit' : 'person.new')} error={draft.error === '' ? undefined : draft.error} onSubmit={() => void draft.save()}>
@@ -124,7 +126,7 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
       <FieldSet fields={fields} extras={extras} fresh onChange={draft.change} />
       <AddField left={left.map((id) => ({ id, label: t(`extra.${id}`) }))} onAdd={(id) => setAdded([...added, id as Extra])} />
       <Stack gap={3}>
-        {names.length === 0 ? null : <MultiSelectField label={t('nav.labels')} values={fields.labels.slice(0, 100)} options={names.map((value) => ({ value, label: value }))} onChange={(labels) => draft.change({ labels })} />}
+        {names.length === 0 ? null : <MultiSelectField label={t('nav.labels')} values={usable} options={names.map((value) => ({ value, label: value }))} onChange={(labels) => draft.change({ labels: [...labels, ...foreign] })} />}
         {person === null && books.length > 1 ? <Select label={t('book')} value={draft.target} options={books.map((one) => ({ value: one.id, label: one.name }))} onChange={draft.setTarget} /> : null}
       </Stack>
     </Form>
@@ -166,6 +168,19 @@ function Editing(data: EditPersonData) {
   )
 }
 
+function Endless({ frame, person }: { frame: FrameData; person: Person }) {
+  const t = useT()
+  const act = useAct()
+  return (
+    <Frame title={t('person.edit')} heading={heading(person.fields)} above={{ label: t('back'), to: `/c/${person.id}` }} frame={frame} at="person" act={act} here={placeOf({ frame, person, label: '', book: '', name: '' })} readable quiet>
+      <Callout tone="warning">
+        <Text>{t('endless')}</Text>
+      </Callout>
+    </Frame>
+  )
+}
+
 export function EditPerson(data: EditPersonData) {
+  if (data.person && !fits(data.person.fields)) return <Endless frame={data.frame} person={data.person} />
   return <Editing key={placeOf(data)} {...data} />
 }

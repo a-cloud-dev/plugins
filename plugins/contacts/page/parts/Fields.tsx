@@ -13,7 +13,7 @@ const LISTS: Record<ListName, string> = { emails: 'field.email', phones: 'field.
 
 export function FieldSet({ fields, extras, fresh, onChange }: Props) {
   const t = useT()
-  const text = (name: Plain, label: string, autoFocus = false) => <TextField label={t(label)} value={fields[name]} maxLength={1000} autoFocus={autoFocus} onChange={(value) => onChange({ [name]: value })} />
+  const text = (name: Plain, label: string, autoFocus = false) => <TextField label={t(label)} value={fields[name]} maxLength={1024} autoFocus={autoFocus} onChange={(value) => onChange({ [name]: value })} />
   const list = (name: ListName) => <Rows name={name} label={t(LISTS[name])} entries={fields[name]} onChange={(entries) => onChange({ [name]: entries })} />
   const has = (extra: Extra) => extras.includes(extra)
   return (

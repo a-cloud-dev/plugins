@@ -10,7 +10,7 @@ mod sync;
 mod write;
 
 pub use adopt::adopt;
-pub use fields::{Address, Fields, Labeled, Patch, check_label};
+pub use fields::{Address, Fields, Labeled, Patch, check_label, is_label};
 pub use line::{Prop, unescape};
 pub use names::{composed, shown_name, split};
 pub use node::{Node, parse};

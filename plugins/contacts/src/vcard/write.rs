@@ -122,8 +122,8 @@ fn name_parts(fields: &Fields) -> [&str; 5] {
 pub fn apply(node: &mut Node, patch: Patch, now: Timestamp) -> Result<()> {
     let before = read::fields(node);
     let touches_dates = patch.birthday.is_some() || patch.dates.is_some();
+    patch.fresh(&before).tidy().check()?;
     let mut fields = patch.onto(before.clone()).tidy();
-    fields.check()?;
     if touches_dates {
         normal_dates(&mut fields)?;
     }
