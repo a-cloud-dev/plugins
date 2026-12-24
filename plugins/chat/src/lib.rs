@@ -10,6 +10,7 @@ mod datebook;
 mod frame;
 mod hooks;
 mod live;
+pub mod matrix;
 mod media;
 mod meetings;
 mod members;

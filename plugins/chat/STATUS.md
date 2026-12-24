@@ -1,4 +1,4 @@
-**leaves the core: step 2 stands** for rooms, messages and the setting up of calls (own tables, own passes; nothing of `acloud::chat` or `acloud::calls` is used). Step 3, the Matrix protocol as plain code, is next.
+**leaves the core: step 3 stands for the messages** (rooms, sync, threads, files, read marks; two real programs recorded). Step 2 stands for rooms, messages and calls. Step 4 waits for **CR 37**.
 
 # Status of chat
 
@@ -6,8 +6,8 @@
 Measured on the release server: a room with 100,000 messages opens in 75 ms, sending takes 60 ms, a search 130 ms. Others see a message after 360 ms; 200 of them are the fixed gathering of the server, **CR 32**.
 Calls between two and in groups: the app decides who may enter, signs the pass for the media server, silences, removes and ends. Picture and sound wait for CR 15.
 
-**Next:** the Matrix protocol as plain code with recorded dialogues, then its paths with `#[acloud::serve]`. Then the score card again.
+**Next:** the rest of step 3: keys of devices and their backup (rooms with encryption), the short sync of new programs, notices to phones. Then storage behind the protocol, then `#[acloud::serve]`, then the score card.
 
 **Waits for:** **CR 37 before step 4** (sign-in, waiting answers and `_matrix` at served paths), CR 32 (delivery under 100 ms), CR 15 (camera, microphone and an entered server in a surface). Without a calendar app our page "Calendar" answers 403 until CR 30 is mended.
 
-**Questions:** none.
+**Questions:** Shall rooms with encryption stay possible for Matrix programs? Our pages, search and notices cannot read them. If nobody answers: yes, for programs only, shown in our pages as "encrypted".

@@ -28,3 +28,18 @@ acloud-plugin test
 ```bash
 npx vitest run page && npx tsc --noEmit -p page && npx tsc --noEmit -p surface
 ```
+- `src/matrix/` answers programs that speak Matrix. It is plain code: a question as bytes, an answer as bytes, and `House` in between, which says what it needs to know. It knows no server and no table.
+
+## Recording a dialogue with a real program
+
+`tests/matrix/dialogues/` keeps what real programs asked and what they were told; the tests ask the same again. To record anew, run the program outside of this folder with its own packages:
+
+```bash
+DIALOGUE=nio.json PROGRAM="matrix-nio 0.25.2" cargo test --test matrix record -- --ignored
+```
+
+```bash
+python tests/matrix/programs/python.py --finish
+```
+
+`web.mjs` does the same for `js-sdk.json` with matrix-js-sdk 45.4.0, started in a folder that has it. Both programs check for themselves that they understood every answer.

@@ -1,0 +1,2357 @@
+{
+  "program": "matrix-nio 0.25.2",
+  "turns": [
+    {
+      "token": "",
+      "method": "POST",
+      "path": "/_matrix/client/v3/login",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"type\":\"m.login.password\",\"identifier\":{\"type\":\"m.id.user\",\"user\":\"@ada:cloud.test\"},\"password\":\"a-wrong-word\"}",
+      "status": 403,
+      "answer": {
+        "errcode": "M_FORBIDDEN",
+        "error": "Wrong name or password"
+      }
+    },
+    {
+      "token": "",
+      "method": "POST",
+      "path": "/_matrix/client/v3/login",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"type\":\"m.login.password\",\"identifier\":{\"type\":\"m.id.user\",\"user\":\"@ada:cloud.test\"},\"password\":\"a-word-for-programs\",\"initial_device_display_name\":\"nio of Ada\"}",
+      "status": 200,
+      "answer": {
+        "access_token": "token1",
+        "device_id": "DEVICE2",
+        "home_server": "cloud.test",
+        "user_id": "@1:cloud.test",
+        "well_known": {
+          "m.homeserver": {
+            "base_url": "https://cloud.test"
+          }
+        }
+      }
+    },
+    {
+      "token": "",
+      "method": "POST",
+      "path": "/_matrix/client/v3/login",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"type\":\"m.login.password\",\"identifier\":{\"type\":\"m.id.user\",\"user\":\"ben\"},\"password\":\"a-word-for-programs\",\"initial_device_display_name\":\"nio of Ben\"}",
+      "status": 200,
+      "answer": {
+        "access_token": "token3",
+        "device_id": "DEVICE4",
+        "home_server": "cloud.test",
+        "user_id": "@2:cloud.test",
+        "well_known": {
+          "m.homeserver": {
+            "base_url": "https://cloud.test"
+          }
+        }
+      }
+    },
+    {
+      "token": "token1",
+      "method": "GET",
+      "path": "/_matrix/client/v3/sync",
+      "query": "",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "account_data": {
+          "events": [
+            {
+              "content": {},
+              "type": "m.direct"
+            },
+            {
+              "content": {
+                "global": {
+                  "content": [],
+                  "override": [
+                    {
+                      "actions": [],
+                      "conditions": [],
+                      "default": true,
+                      "enabled": false,
+                      "rule_id": ".m.rule.master"
+                    },
+                    {
+                      "actions": [],
+                      "conditions": [
+                        {
+                          "key": "content.msgtype",
+                          "kind": "event_match",
+                          "pattern": "m.notice"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.suppress_notices"
+                    },
+                    {
+                      "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        },
+                        {
+                          "set_tweak": "highlight"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "key": "content.m\\.mentions.user_ids",
+                          "kind": "event_property_contains",
+                          "value": "@1:cloud.test"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.is_user_mention"
+                    },
+                    {
+                      "actions": [],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.reaction"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.reaction"
+                    }
+                  ],
+                  "room": [],
+                  "sender": [],
+                  "underride": [
+                    {
+                      "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "is": "2",
+                          "kind": "room_member_count"
+                        },
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.message"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.room_one_to_one"
+                    },
+                    {
+                      "actions": [
+                        "notify"
+                      ],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.message"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.message"
+                    }
+                  ]
+                }
+              },
+              "type": "m.push_rules"
+            }
+          ]
+        },
+        "device_lists": {
+          "changed": [],
+          "left": []
+        },
+        "device_one_time_keys_count": {},
+        "next_batch": "n0",
+        "presence": {
+          "events": []
+        },
+        "rooms": {
+          "invite": {},
+          "join": {},
+          "leave": {}
+        },
+        "to_device": {
+          "events": []
+        }
+      }
+    },
+    {
+      "token": "token3",
+      "method": "GET",
+      "path": "/_matrix/client/v3/sync",
+      "query": "",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "account_data": {
+          "events": [
+            {
+              "content": {},
+              "type": "m.direct"
+            },
+            {
+              "content": {
+                "global": {
+                  "content": [],
+                  "override": [
+                    {
+                      "actions": [],
+                      "conditions": [],
+                      "default": true,
+                      "enabled": false,
+                      "rule_id": ".m.rule.master"
+                    },
+                    {
+                      "actions": [],
+                      "conditions": [
+                        {
+                          "key": "content.msgtype",
+                          "kind": "event_match",
+                          "pattern": "m.notice"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.suppress_notices"
+                    },
+                    {
+                      "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        },
+                        {
+                          "set_tweak": "highlight"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "key": "content.m\\.mentions.user_ids",
+                          "kind": "event_property_contains",
+                          "value": "@2:cloud.test"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.is_user_mention"
+                    },
+                    {
+                      "actions": [],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.reaction"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.reaction"
+                    }
+                  ],
+                  "room": [],
+                  "sender": [],
+                  "underride": [
+                    {
+                      "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "is": "2",
+                          "kind": "room_member_count"
+                        },
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.message"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.room_one_to_one"
+                    },
+                    {
+                      "actions": [
+                        "notify"
+                      ],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.message"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.message"
+                    }
+                  ]
+                }
+              },
+              "type": "m.push_rules"
+            }
+          ]
+        },
+        "device_lists": {
+          "changed": [],
+          "left": []
+        },
+        "device_one_time_keys_count": {},
+        "next_batch": "n1",
+        "presence": {
+          "events": []
+        },
+        "rooms": {
+          "invite": {},
+          "join": {},
+          "leave": {}
+        },
+        "to_device": {
+          "events": []
+        }
+      }
+    },
+    {
+      "token": "token1",
+      "method": "POST",
+      "path": "/_matrix/client/v3/createRoom",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"visibility\":\"private\",\"creation_content\":{\"m.federate\":true},\"is_direct\":false,\"name\":\"Harbour tours\",\"topic\":\"Boats and guests\",\"invite\":[\"@2:cloud.test\"]}",
+      "status": 200,
+      "answer": {
+        "room_id": "!room5:cloud.test"
+      }
+    },
+    {
+      "token": "token3",
+      "method": "GET",
+      "path": "/_matrix/client/v3/sync",
+      "query": "since=n1&timeout=2000",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "account_data": {
+          "events": [
+            {
+              "content": {},
+              "type": "m.direct"
+            },
+            {
+              "content": {
+                "global": {
+                  "content": [],
+                  "override": [
+                    {
+                      "actions": [],
+                      "conditions": [],
+                      "default": true,
+                      "enabled": false,
+                      "rule_id": ".m.rule.master"
+                    },
+                    {
+                      "actions": [],
+                      "conditions": [
+                        {
+                          "key": "content.msgtype",
+                          "kind": "event_match",
+                          "pattern": "m.notice"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.suppress_notices"
+                    },
+                    {
+                      "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        },
+                        {
+                          "set_tweak": "highlight"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "key": "content.m\\.mentions.user_ids",
+                          "kind": "event_property_contains",
+                          "value": "@2:cloud.test"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.is_user_mention"
+                    },
+                    {
+                      "actions": [],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.reaction"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.reaction"
+                    }
+                  ],
+                  "room": [],
+                  "sender": [],
+                  "underride": [
+                    {
+                      "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "is": "2",
+                          "kind": "room_member_count"
+                        },
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.message"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.room_one_to_one"
+                    },
+                    {
+                      "actions": [
+                        "notify"
+                      ],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.message"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.message"
+                    }
+                  ]
+                }
+              },
+              "type": "m.push_rules"
+            }
+          ]
+        },
+        "device_lists": {
+          "changed": [],
+          "left": []
+        },
+        "device_one_time_keys_count": {},
+        "next_batch": "n2",
+        "presence": {
+          "events": []
+        },
+        "rooms": {
+          "invite": {
+            "!room5:cloud.test": {
+              "invite_state": {
+                "events": [
+                  {
+                    "content": {
+                      "creator": "@1:cloud.test",
+                      "room_version": "11"
+                    },
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.create"
+                  },
+                  {
+                    "content": {
+                      "ban": 50,
+                      "events": {
+                        "m.room.name": 50,
+                        "m.room.power_levels": 100,
+                        "m.room.topic": 50
+                      },
+                      "events_default": 0,
+                      "invite": 0,
+                      "kick": 50,
+                      "redact": 50,
+                      "state_default": 50,
+                      "users": {
+                        "@1:cloud.test": 100
+                      },
+                      "users_default": 0
+                    },
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.power_levels"
+                  },
+                  {
+                    "content": {
+                      "join_rule": "invite"
+                    },
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.join_rules"
+                  },
+                  {
+                    "content": {
+                      "history_visibility": "shared"
+                    },
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.history_visibility"
+                  },
+                  {
+                    "content": {
+                      "guest_access": "forbidden"
+                    },
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.guest_access"
+                  },
+                  {
+                    "content": {
+                      "name": "Harbour tours"
+                    },
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.name"
+                  },
+                  {
+                    "content": {
+                      "topic": "Boats and guests"
+                    },
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.topic"
+                  },
+                  {
+                    "content": {
+                      "displayname": "Ada Winter",
+                      "membership": "join"
+                    },
+                    "sender": "@1:cloud.test",
+                    "state_key": "@1:cloud.test",
+                    "type": "m.room.member"
+                  },
+                  {
+                    "content": {
+                      "displayname": "Ben Okafor",
+                      "membership": "invite"
+                    },
+                    "sender": "@1:cloud.test",
+                    "state_key": "@2:cloud.test",
+                    "type": "m.room.member"
+                  }
+                ]
+              }
+            }
+          },
+          "join": {},
+          "leave": {}
+        },
+        "to_device": {
+          "events": []
+        }
+      }
+    },
+    {
+      "token": "token3",
+      "method": "POST",
+      "path": "/_matrix/client/v3/join/!room5:cloud.test",
+      "query": "",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "room_id": "!room5:cloud.test"
+      }
+    },
+    {
+      "token": "token3",
+      "method": "GET",
+      "path": "/_matrix/client/v3/sync",
+      "query": "since=n2",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "account_data": {
+          "events": []
+        },
+        "device_lists": {
+          "changed": [],
+          "left": []
+        },
+        "device_one_time_keys_count": {},
+        "next_batch": "n3",
+        "presence": {
+          "events": []
+        },
+        "rooms": {
+          "invite": {},
+          "join": {
+            "!room5:cloud.test": {
+              "account_data": {
+                "events": []
+              },
+              "ephemeral": {
+                "events": []
+              },
+              "state": {
+                "events": [
+                  {
+                    "content": {
+                      "creator": "@1:cloud.test",
+                      "room_version": "11"
+                    },
+                    "event_id": "$create-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.create",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "ban": 50,
+                      "events": {
+                        "m.room.name": 50,
+                        "m.room.power_levels": 100,
+                        "m.room.topic": 50
+                      },
+                      "events_default": 0,
+                      "invite": 0,
+                      "kick": 50,
+                      "redact": 50,
+                      "state_default": 50,
+                      "users": {
+                        "@1:cloud.test": 100
+                      },
+                      "users_default": 0
+                    },
+                    "event_id": "$power_levels-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.power_levels",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "join_rule": "invite"
+                    },
+                    "event_id": "$join_rules-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.join_rules",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "history_visibility": "shared"
+                    },
+                    "event_id": "$history_visibility-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.history_visibility",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "guest_access": "forbidden"
+                    },
+                    "event_id": "$guest_access-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.guest_access",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "name": "Harbour tours"
+                    },
+                    "event_id": "$name-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.name",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "topic": "Boats and guests"
+                    },
+                    "event_id": "$topic-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.topic",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "displayname": "Ada Winter",
+                      "membership": "join"
+                    },
+                    "event_id": "$member-room5-1",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "@1:cloud.test",
+                    "type": "m.room.member",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "displayname": "Ben Okafor",
+                      "membership": "join"
+                    },
+                    "event_id": "$member-room5-2",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@2:cloud.test",
+                    "state_key": "@2:cloud.test",
+                    "type": "m.room.member",
+                    "unsigned": {}
+                  }
+                ]
+              },
+              "summary": {
+                "m.heroes": [
+                  "@1:cloud.test"
+                ],
+                "m.invited_member_count": 0,
+                "m.joined_member_count": 2
+              },
+              "timeline": {
+                "events": [
+                  {
+                    "content": {
+                      "displayname": "Ada Winter",
+                      "membership": "join"
+                    },
+                    "event_id": "$event8",
+                    "origin_server_ts": 1790000007000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "@1:cloud.test",
+                    "type": "m.room.member",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "displayname": "Ben Okafor",
+                      "membership": "invite"
+                    },
+                    "event_id": "$event10",
+                    "origin_server_ts": 1790000009000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "@2:cloud.test",
+                    "type": "m.room.member",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "displayname": "Ben Okafor",
+                      "membership": "join"
+                    },
+                    "event_id": "$event12",
+                    "origin_server_ts": 1790000011000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@2:cloud.test",
+                    "state_key": "@2:cloud.test",
+                    "type": "m.room.member",
+                    "unsigned": {}
+                  }
+                ],
+                "limited": false,
+                "prev_batch": "p1"
+              },
+              "unread_notifications": {
+                "highlight_count": 0,
+                "notification_count": 0
+              }
+            }
+          },
+          "leave": {}
+        },
+        "to_device": {
+          "events": []
+        }
+      }
+    },
+    {
+      "token": "token1",
+      "method": "PUT",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/send/m.room.message/one",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"msgtype\":\"m.text\",\"body\":\"The boat leaves at nine\"}",
+      "status": 200,
+      "answer": {
+        "event_id": "$event14"
+      }
+    },
+    {
+      "token": "token1",
+      "method": "PUT",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/send/m.room.message/one",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"msgtype\":\"m.text\",\"body\":\"The boat leaves at nine\"}",
+      "status": 200,
+      "answer": {
+        "event_id": "$event14"
+      }
+    },
+    {
+      "token": "token3",
+      "method": "GET",
+      "path": "/_matrix/client/v3/sync",
+      "query": "since=n3&timeout=10000",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "account_data": {
+          "events": []
+        },
+        "device_lists": {
+          "changed": [],
+          "left": []
+        },
+        "device_one_time_keys_count": {},
+        "next_batch": "n4",
+        "presence": {
+          "events": []
+        },
+        "rooms": {
+          "invite": {},
+          "join": {
+            "!room5:cloud.test": {
+              "account_data": {
+                "events": []
+              },
+              "ephemeral": {
+                "events": []
+              },
+              "state": {
+                "events": []
+              },
+              "summary": {
+                "m.heroes": [
+                  "@1:cloud.test"
+                ],
+                "m.invited_member_count": 0,
+                "m.joined_member_count": 2
+              },
+              "timeline": {
+                "events": [
+                  {
+                    "content": {
+                      "body": "The boat leaves at nine",
+                      "msgtype": "m.text"
+                    },
+                    "event_id": "$event14",
+                    "origin_server_ts": 1790000013000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "type": "m.room.message",
+                    "unsigned": {}
+                  }
+                ],
+                "limited": false,
+                "prev_batch": "p4"
+              },
+              "unread_notifications": {
+                "highlight_count": 0,
+                "notification_count": 1
+              }
+            }
+          },
+          "leave": {}
+        },
+        "to_device": {
+          "events": []
+        }
+      }
+    },
+    {
+      "token": "token3",
+      "method": "PUT",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/send/m.reaction/two",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"m.relates_to\":{\"rel_type\":\"m.annotation\",\"event_id\":\"$event14\",\"key\":\"\\ud83d\\udc4d\"}}",
+      "status": 200,
+      "answer": {
+        "event_id": "$event16"
+      }
+    },
+    {
+      "token": "token3",
+      "method": "PUT",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/send/m.room.message/three",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"msgtype\":\"m.text\",\"body\":\"I am there\",\"m.relates_to\":{\"m.in_reply_to\":{\"event_id\":\"$event14\"}}}",
+      "status": 200,
+      "answer": {
+        "event_id": "$event18"
+      }
+    },
+    {
+      "token": "token3",
+      "method": "POST",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/read_markers",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"m.fully_read\":\"$event14\",\"m.read\":\"$event14\"}",
+      "status": 200,
+      "answer": {}
+    },
+    {
+      "token": "token3",
+      "method": "PUT",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/typing/@2:cloud.test",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"typing\":true,\"timeout\":30000}",
+      "status": 200,
+      "answer": {}
+    },
+    {
+      "token": "token1",
+      "method": "GET",
+      "path": "/_matrix/client/v3/sync",
+      "query": "since=n0",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "account_data": {
+          "events": [
+            {
+              "content": {},
+              "type": "m.direct"
+            },
+            {
+              "content": {
+                "global": {
+                  "content": [],
+                  "override": [
+                    {
+                      "actions": [],
+                      "conditions": [],
+                      "default": true,
+                      "enabled": false,
+                      "rule_id": ".m.rule.master"
+                    },
+                    {
+                      "actions": [],
+                      "conditions": [
+                        {
+                          "key": "content.msgtype",
+                          "kind": "event_match",
+                          "pattern": "m.notice"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.suppress_notices"
+                    },
+                    {
+                      "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        },
+                        {
+                          "set_tweak": "highlight"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "key": "content.m\\.mentions.user_ids",
+                          "kind": "event_property_contains",
+                          "value": "@1:cloud.test"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.is_user_mention"
+                    },
+                    {
+                      "actions": [],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.reaction"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.reaction"
+                    }
+                  ],
+                  "room": [],
+                  "sender": [],
+                  "underride": [
+                    {
+                      "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "is": "2",
+                          "kind": "room_member_count"
+                        },
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.message"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.room_one_to_one"
+                    },
+                    {
+                      "actions": [
+                        "notify"
+                      ],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.message"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.message"
+                    }
+                  ]
+                }
+              },
+              "type": "m.push_rules"
+            }
+          ]
+        },
+        "device_lists": {
+          "changed": [],
+          "left": []
+        },
+        "device_one_time_keys_count": {},
+        "next_batch": "n5",
+        "presence": {
+          "events": []
+        },
+        "rooms": {
+          "invite": {},
+          "join": {
+            "!room5:cloud.test": {
+              "account_data": {
+                "events": []
+              },
+              "ephemeral": {
+                "events": [
+                  {
+                    "content": {
+                      "$event14": {
+                        "m.read": {
+                          "@2:cloud.test": {
+                            "ts": 1790000000000
+                          }
+                        }
+                      }
+                    },
+                    "type": "m.receipt"
+                  },
+                  {
+                    "content": {
+                      "user_ids": [
+                        "@2:cloud.test"
+                      ]
+                    },
+                    "type": "m.typing"
+                  }
+                ]
+              },
+              "state": {
+                "events": [
+                  {
+                    "content": {
+                      "creator": "@1:cloud.test",
+                      "room_version": "11"
+                    },
+                    "event_id": "$create-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.create",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "ban": 50,
+                      "events": {
+                        "m.room.name": 50,
+                        "m.room.power_levels": 100,
+                        "m.room.topic": 50
+                      },
+                      "events_default": 0,
+                      "invite": 0,
+                      "kick": 50,
+                      "redact": 50,
+                      "state_default": 50,
+                      "users": {
+                        "@1:cloud.test": 100
+                      },
+                      "users_default": 0
+                    },
+                    "event_id": "$power_levels-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.power_levels",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "join_rule": "invite"
+                    },
+                    "event_id": "$join_rules-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.join_rules",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "history_visibility": "shared"
+                    },
+                    "event_id": "$history_visibility-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.history_visibility",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "guest_access": "forbidden"
+                    },
+                    "event_id": "$guest_access-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.guest_access",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "name": "Harbour tours"
+                    },
+                    "event_id": "$name-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.name",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "topic": "Boats and guests"
+                    },
+                    "event_id": "$topic-room5-",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.topic",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "displayname": "Ada Winter",
+                      "membership": "join"
+                    },
+                    "event_id": "$member-room5-1",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "@1:cloud.test",
+                    "type": "m.room.member",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "displayname": "Ben Okafor",
+                      "membership": "join"
+                    },
+                    "event_id": "$member-room5-2",
+                    "origin_server_ts": 1790000006000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@2:cloud.test",
+                    "state_key": "@2:cloud.test",
+                    "type": "m.room.member",
+                    "unsigned": {}
+                  }
+                ]
+              },
+              "summary": {
+                "m.heroes": [
+                  "@2:cloud.test"
+                ],
+                "m.invited_member_count": 0,
+                "m.joined_member_count": 2
+              },
+              "timeline": {
+                "events": [
+                  {
+                    "content": {
+                      "displayname": "Ada Winter",
+                      "membership": "join"
+                    },
+                    "event_id": "$event8",
+                    "origin_server_ts": 1790000007000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "@1:cloud.test",
+                    "type": "m.room.member",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "displayname": "Ben Okafor",
+                      "membership": "invite"
+                    },
+                    "event_id": "$event10",
+                    "origin_server_ts": 1790000009000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "@2:cloud.test",
+                    "type": "m.room.member",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "displayname": "Ben Okafor",
+                      "membership": "join"
+                    },
+                    "event_id": "$event12",
+                    "origin_server_ts": 1790000011000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@2:cloud.test",
+                    "state_key": "@2:cloud.test",
+                    "type": "m.room.member",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "body": "The boat leaves at nine",
+                      "msgtype": "m.text"
+                    },
+                    "event_id": "$event14",
+                    "origin_server_ts": 1790000013000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "type": "m.room.message",
+                    "unsigned": {
+                      "transaction_id": "one"
+                    }
+                  },
+                  {
+                    "content": {
+                      "m.relates_to": {
+                        "event_id": "$event14",
+                        "key": "👍",
+                        "rel_type": "m.annotation"
+                      }
+                    },
+                    "event_id": "$event16",
+                    "origin_server_ts": 1790000015000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@2:cloud.test",
+                    "type": "m.reaction",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "body": "I am there",
+                      "m.relates_to": {
+                        "m.in_reply_to": {
+                          "event_id": "$event14"
+                        }
+                      },
+                      "msgtype": "m.text"
+                    },
+                    "event_id": "$event18",
+                    "origin_server_ts": 1790000017000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@2:cloud.test",
+                    "type": "m.room.message",
+                    "unsigned": {}
+                  }
+                ],
+                "limited": false,
+                "prev_batch": "p1"
+              },
+              "unread_notifications": {
+                "highlight_count": 0,
+                "notification_count": 1
+              }
+            }
+          },
+          "leave": {}
+        },
+        "to_device": {
+          "events": []
+        }
+      }
+    },
+    {
+      "token": "token3",
+      "method": "PUT",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/typing/@2:cloud.test",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"typing\":false}",
+      "status": 200,
+      "answer": {}
+    },
+    {
+      "token": "token1",
+      "method": "GET",
+      "path": "/_matrix/client/v3/sync",
+      "query": "since=n5",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "account_data": {
+          "events": []
+        },
+        "device_lists": {
+          "changed": [],
+          "left": []
+        },
+        "device_one_time_keys_count": {},
+        "next_batch": "n6",
+        "presence": {
+          "events": []
+        },
+        "rooms": {
+          "invite": {},
+          "join": {
+            "!room5:cloud.test": {
+              "account_data": {
+                "events": []
+              },
+              "ephemeral": {
+                "events": [
+                  {
+                    "content": {
+                      "user_ids": []
+                    },
+                    "type": "m.typing"
+                  }
+                ]
+              },
+              "state": {
+                "events": []
+              },
+              "timeline": {
+                "events": [],
+                "limited": false
+              },
+              "unread_notifications": {
+                "highlight_count": 0,
+                "notification_count": 1
+              }
+            }
+          },
+          "leave": {}
+        },
+        "to_device": {
+          "events": []
+        }
+      }
+    },
+    {
+      "token": "token1",
+      "method": "POST",
+      "path": "/_matrix/media/v3/upload",
+      "query": "filename=plan.txt",
+      "media_type": "text/plain",
+      "body": "08:00 Pier 3",
+      "status": 200,
+      "answer": {
+        "content_uri": "mxc://cloud.test/file20"
+      }
+    },
+    {
+      "token": "token1",
+      "method": "PUT",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/send/m.room.message/four",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"msgtype\":\"m.file\",\"body\":\"plan.txt\",\"url\":\"mxc://cloud.test/file20\"}",
+      "status": 200,
+      "answer": {
+        "event_id": "$event22"
+      }
+    },
+    {
+      "token": "token3",
+      "method": "GET",
+      "path": "/_matrix/client/v1/media/download/cloud.test/file20",
+      "query": "allow_remote=true",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": "08:00 Pier 3"
+    },
+    {
+      "token": "token3",
+      "method": "GET",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/messages",
+      "query": "limit=3&dir=b",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "chunk": [
+          {
+            "content": {
+              "body": "plan.txt",
+              "filename": "plan.txt",
+              "info": {
+                "mimetype": "text/plain",
+                "size": 12
+              },
+              "msgtype": "m.file",
+              "url": "mxc://cloud.test/file20"
+            },
+            "event_id": "$event22",
+            "origin_server_ts": 1790000021000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "type": "m.room.message",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "body": "I am there",
+              "m.relates_to": {
+                "m.in_reply_to": {
+                  "event_id": "$event14"
+                }
+              },
+              "msgtype": "m.text"
+            },
+            "event_id": "$event18",
+            "origin_server_ts": 1790000017000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@2:cloud.test",
+            "type": "m.room.message",
+            "unsigned": {
+              "transaction_id": "three"
+            }
+          },
+          {
+            "content": {
+              "m.relates_to": {
+                "event_id": "$event14",
+                "key": "👍",
+                "rel_type": "m.annotation"
+              }
+            },
+            "event_id": "$event16",
+            "origin_server_ts": 1790000015000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@2:cloud.test",
+            "type": "m.reaction",
+            "unsigned": {
+              "transaction_id": "two"
+            }
+          }
+        ],
+        "end": "p5",
+        "start": "p8",
+        "state": []
+      }
+    },
+    {
+      "token": "token3",
+      "method": "GET",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/messages",
+      "query": "limit=50&from=p5&dir=b",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "chunk": [
+          {
+            "content": {
+              "body": "The boat leaves at nine",
+              "msgtype": "m.text"
+            },
+            "event_id": "$event14",
+            "origin_server_ts": 1790000013000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "type": "m.room.message",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "displayname": "Ben Okafor",
+              "membership": "join"
+            },
+            "event_id": "$event12",
+            "origin_server_ts": 1790000011000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@2:cloud.test",
+            "state_key": "@2:cloud.test",
+            "type": "m.room.member",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "displayname": "Ben Okafor",
+              "membership": "invite"
+            },
+            "event_id": "$event10",
+            "origin_server_ts": 1790000009000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "@2:cloud.test",
+            "type": "m.room.member",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "displayname": "Ada Winter",
+              "membership": "join"
+            },
+            "event_id": "$event8",
+            "origin_server_ts": 1790000007000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "@1:cloud.test",
+            "type": "m.room.member",
+            "unsigned": {}
+          }
+        ],
+        "start": "p5",
+        "state": []
+      }
+    },
+    {
+      "token": "token1",
+      "method": "GET",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/joined_members",
+      "query": "",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "joined": {
+          "@1:cloud.test": {
+            "display_name": "Ada Winter"
+          },
+          "@2:cloud.test": {
+            "display_name": "Ben Okafor"
+          }
+        }
+      }
+    },
+    {
+      "token": "token1",
+      "method": "PUT",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/state/m.room.topic",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"topic\":\"Only boats\"}",
+      "status": 200,
+      "answer": {
+        "event_id": "$event24"
+      }
+    },
+    {
+      "token": "token3",
+      "method": "PUT",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/state/m.room.name",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"name\":\"Mine\"}",
+      "status": 403,
+      "answer": {
+        "errcode": "M_FORBIDDEN",
+        "error": "You may not do this here"
+      }
+    },
+    {
+      "token": "token1",
+      "method": "PUT",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/redact/$event14/five",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{}",
+      "status": 200,
+      "answer": {
+        "event_id": "$event26"
+      }
+    },
+    {
+      "token": "token3",
+      "method": "GET",
+      "path": "/_matrix/client/v3/sync",
+      "query": "since=n4",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "account_data": {
+          "events": []
+        },
+        "device_lists": {
+          "changed": [],
+          "left": []
+        },
+        "device_one_time_keys_count": {},
+        "next_batch": "n7",
+        "presence": {
+          "events": []
+        },
+        "rooms": {
+          "invite": {},
+          "join": {
+            "!room5:cloud.test": {
+              "account_data": {
+                "events": [
+                  {
+                    "content": {
+                      "event_id": "$event14"
+                    },
+                    "type": "m.fully_read"
+                  }
+                ]
+              },
+              "ephemeral": {
+                "events": [
+                  {
+                    "content": {
+                      "$event14": {
+                        "m.read": {
+                          "@2:cloud.test": {
+                            "ts": 1790000000000
+                          }
+                        }
+                      }
+                    },
+                    "type": "m.receipt"
+                  }
+                ]
+              },
+              "state": {
+                "events": []
+              },
+              "summary": {
+                "m.heroes": [
+                  "@1:cloud.test"
+                ],
+                "m.invited_member_count": 0,
+                "m.joined_member_count": 2
+              },
+              "timeline": {
+                "events": [
+                  {
+                    "content": {
+                      "m.relates_to": {
+                        "event_id": "$event14",
+                        "key": "👍",
+                        "rel_type": "m.annotation"
+                      }
+                    },
+                    "event_id": "$event16",
+                    "origin_server_ts": 1790000015000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@2:cloud.test",
+                    "type": "m.reaction",
+                    "unsigned": {
+                      "transaction_id": "two"
+                    }
+                  },
+                  {
+                    "content": {
+                      "body": "I am there",
+                      "m.relates_to": {
+                        "m.in_reply_to": {
+                          "event_id": "$event14"
+                        }
+                      },
+                      "msgtype": "m.text"
+                    },
+                    "event_id": "$event18",
+                    "origin_server_ts": 1790000017000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@2:cloud.test",
+                    "type": "m.room.message",
+                    "unsigned": {
+                      "transaction_id": "three"
+                    }
+                  },
+                  {
+                    "content": {
+                      "body": "plan.txt",
+                      "filename": "plan.txt",
+                      "info": {
+                        "mimetype": "text/plain",
+                        "size": 12
+                      },
+                      "msgtype": "m.file",
+                      "url": "mxc://cloud.test/file20"
+                    },
+                    "event_id": "$event22",
+                    "origin_server_ts": 1790000021000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "type": "m.room.message",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "topic": "Only boats"
+                    },
+                    "event_id": "$event24",
+                    "origin_server_ts": 1790000023000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "",
+                    "type": "m.room.topic",
+                    "unsigned": {}
+                  },
+                  {
+                    "content": {
+                      "redacts": "$event14"
+                    },
+                    "event_id": "$event26",
+                    "origin_server_ts": 1790000025000,
+                    "redacts": "$event14",
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "type": "m.room.redaction",
+                    "unsigned": {}
+                  }
+                ],
+                "limited": false,
+                "prev_batch": "p5"
+              },
+              "unread_notifications": {
+                "highlight_count": 0,
+                "notification_count": 1
+              }
+            }
+          },
+          "leave": {}
+        },
+        "to_device": {
+          "events": []
+        }
+      }
+    },
+    {
+      "token": "token3",
+      "method": "GET",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/context/$event14",
+      "query": "",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "end": "p10",
+        "event": {
+          "content": {},
+          "event_id": "$event14",
+          "origin_server_ts": 1790000013000,
+          "room_id": "!room5:cloud.test",
+          "sender": "@1:cloud.test",
+          "type": "m.room.message",
+          "unsigned": {
+            "redacted_because": {
+              "content": {
+                "redacts": "$event14"
+              },
+              "event_id": "$event26",
+              "origin_server_ts": 1790000026000,
+              "redacts": "$event14",
+              "sender": "@1:cloud.test",
+              "type": "m.room.redaction",
+              "unsigned": {}
+            }
+          }
+        },
+        "events_after": [
+          {
+            "content": {
+              "m.relates_to": {
+                "event_id": "$event14",
+                "key": "👍",
+                "rel_type": "m.annotation"
+              }
+            },
+            "event_id": "$event16",
+            "origin_server_ts": 1790000015000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@2:cloud.test",
+            "type": "m.reaction",
+            "unsigned": {
+              "transaction_id": "two"
+            }
+          },
+          {
+            "content": {
+              "body": "I am there",
+              "m.relates_to": {
+                "m.in_reply_to": {
+                  "event_id": "$event14"
+                }
+              },
+              "msgtype": "m.text"
+            },
+            "event_id": "$event18",
+            "origin_server_ts": 1790000017000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@2:cloud.test",
+            "type": "m.room.message",
+            "unsigned": {
+              "transaction_id": "three"
+            }
+          },
+          {
+            "content": {
+              "body": "plan.txt",
+              "filename": "plan.txt",
+              "info": {
+                "mimetype": "text/plain",
+                "size": 12
+              },
+              "msgtype": "m.file",
+              "url": "mxc://cloud.test/file20"
+            },
+            "event_id": "$event22",
+            "origin_server_ts": 1790000021000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "type": "m.room.message",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "topic": "Only boats"
+            },
+            "event_id": "$event24",
+            "origin_server_ts": 1790000023000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "",
+            "type": "m.room.topic",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "redacts": "$event14"
+            },
+            "event_id": "$event26",
+            "origin_server_ts": 1790000025000,
+            "redacts": "$event14",
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "type": "m.room.redaction",
+            "unsigned": {}
+          }
+        ],
+        "events_before": [
+          {
+            "content": {
+              "displayname": "Ben Okafor",
+              "membership": "join"
+            },
+            "event_id": "$event12",
+            "origin_server_ts": 1790000011000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@2:cloud.test",
+            "state_key": "@2:cloud.test",
+            "type": "m.room.member",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "displayname": "Ben Okafor",
+              "membership": "invite"
+            },
+            "event_id": "$event10",
+            "origin_server_ts": 1790000009000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "@2:cloud.test",
+            "type": "m.room.member",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "displayname": "Ada Winter",
+              "membership": "join"
+            },
+            "event_id": "$event8",
+            "origin_server_ts": 1790000007000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "@1:cloud.test",
+            "type": "m.room.member",
+            "unsigned": {}
+          }
+        ],
+        "start": "p1",
+        "state": [
+          {
+            "content": {
+              "creator": "@1:cloud.test",
+              "room_version": "11"
+            },
+            "event_id": "$create-room5-",
+            "origin_server_ts": 1790000006000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "",
+            "type": "m.room.create",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "ban": 50,
+              "events": {
+                "m.room.name": 50,
+                "m.room.power_levels": 100,
+                "m.room.topic": 50
+              },
+              "events_default": 0,
+              "invite": 0,
+              "kick": 50,
+              "redact": 50,
+              "state_default": 50,
+              "users": {
+                "@1:cloud.test": 100
+              },
+              "users_default": 0
+            },
+            "event_id": "$power_levels-room5-",
+            "origin_server_ts": 1790000006000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "",
+            "type": "m.room.power_levels",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "join_rule": "invite"
+            },
+            "event_id": "$join_rules-room5-",
+            "origin_server_ts": 1790000006000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "",
+            "type": "m.room.join_rules",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "history_visibility": "shared"
+            },
+            "event_id": "$history_visibility-room5-",
+            "origin_server_ts": 1790000006000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "",
+            "type": "m.room.history_visibility",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "guest_access": "forbidden"
+            },
+            "event_id": "$guest_access-room5-",
+            "origin_server_ts": 1790000006000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "",
+            "type": "m.room.guest_access",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "name": "Harbour tours"
+            },
+            "event_id": "$name-room5-",
+            "origin_server_ts": 1790000006000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "",
+            "type": "m.room.name",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "topic": "Only boats"
+            },
+            "event_id": "$topic-room5-",
+            "origin_server_ts": 1790000006000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "",
+            "type": "m.room.topic",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "displayname": "Ada Winter",
+              "membership": "join"
+            },
+            "event_id": "$member-room5-1",
+            "origin_server_ts": 1790000006000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@1:cloud.test",
+            "state_key": "@1:cloud.test",
+            "type": "m.room.member",
+            "unsigned": {}
+          },
+          {
+            "content": {
+              "displayname": "Ben Okafor",
+              "membership": "join"
+            },
+            "event_id": "$member-room5-2",
+            "origin_server_ts": 1790000006000,
+            "room_id": "!room5:cloud.test",
+            "sender": "@2:cloud.test",
+            "state_key": "@2:cloud.test",
+            "type": "m.room.member",
+            "unsigned": {}
+          }
+        ]
+      }
+    },
+    {
+      "token": "token1",
+      "method": "POST",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/kick",
+      "query": "",
+      "media_type": "application/json",
+      "body": "{\"user_id\":\"@2:cloud.test\"}",
+      "status": 200,
+      "answer": {}
+    },
+    {
+      "token": "token3",
+      "method": "GET",
+      "path": "/_matrix/client/v3/sync",
+      "query": "since=n7",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "account_data": {
+          "events": [
+            {
+              "content": {},
+              "type": "m.direct"
+            },
+            {
+              "content": {
+                "global": {
+                  "content": [],
+                  "override": [
+                    {
+                      "actions": [],
+                      "conditions": [],
+                      "default": true,
+                      "enabled": false,
+                      "rule_id": ".m.rule.master"
+                    },
+                    {
+                      "actions": [],
+                      "conditions": [
+                        {
+                          "key": "content.msgtype",
+                          "kind": "event_match",
+                          "pattern": "m.notice"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.suppress_notices"
+                    },
+                    {
+                      "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        },
+                        {
+                          "set_tweak": "highlight"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "key": "content.m\\.mentions.user_ids",
+                          "kind": "event_property_contains",
+                          "value": "@2:cloud.test"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.is_user_mention"
+                    },
+                    {
+                      "actions": [],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.reaction"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.reaction"
+                    }
+                  ],
+                  "room": [],
+                  "sender": [],
+                  "underride": [
+                    {
+                      "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "is": "2",
+                          "kind": "room_member_count"
+                        },
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.message"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.room_one_to_one"
+                    },
+                    {
+                      "actions": [
+                        "notify"
+                      ],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.message"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.message"
+                    }
+                  ]
+                }
+              },
+              "type": "m.push_rules"
+            }
+          ]
+        },
+        "device_lists": {
+          "changed": [],
+          "left": []
+        },
+        "device_one_time_keys_count": {},
+        "next_batch": "n8",
+        "presence": {
+          "events": []
+        },
+        "rooms": {
+          "invite": {},
+          "join": {},
+          "leave": {
+            "!room5:cloud.test": {
+              "account_data": {
+                "events": []
+              },
+              "state": {
+                "events": []
+              },
+              "timeline": {
+                "events": [
+                  {
+                    "content": {
+                      "displayname": "Ben Okafor",
+                      "membership": "leave"
+                    },
+                    "event_id": "$event28",
+                    "origin_server_ts": 1790000027000,
+                    "room_id": "!room5:cloud.test",
+                    "sender": "@1:cloud.test",
+                    "state_key": "@2:cloud.test",
+                    "type": "m.room.member",
+                    "unsigned": {}
+                  }
+                ],
+                "limited": false
+              }
+            }
+          }
+        },
+        "to_device": {
+          "events": []
+        }
+      }
+    },
+    {
+      "token": "token3",
+      "method": "GET",
+      "path": "/_matrix/client/v3/rooms/!room5:cloud.test/messages",
+      "query": "limit=10&dir=b",
+      "media_type": "application/json",
+      "body": "",
+      "status": 403,
+      "answer": {
+        "errcode": "M_FORBIDDEN",
+        "error": "You are not in this room"
+      }
+    },
+    {
+      "token": "token1",
+      "method": "GET",
+      "path": "/_matrix/client/v3/profile/@2:cloud.test/displayname",
+      "query": "",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "displayname": "Ben Okafor"
+      }
+    },
+    {
+      "token": "token1",
+      "method": "GET",
+      "path": "/_matrix/client/v3/devices",
+      "query": "",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {
+        "devices": [
+          {
+            "device_id": "DEVICE2",
+            "display_name": "nio of Ada",
+            "last_seen_ip": null,
+            "last_seen_ts": 1790000000000
+          }
+        ]
+      }
+    },
+    {
+      "token": "token1",
+      "method": "POST",
+      "path": "/_matrix/client/v3/logout",
+      "query": "",
+      "media_type": "application/json",
+      "body": "",
+      "status": 200,
+      "answer": {}
+    },
+    {
+      "token": "",
+      "method": "GET",
+      "path": "/_matrix/client/v3/account/whoami",
+      "query": "access_token=",
+      "media_type": "application/json",
+      "body": "",
+      "status": 401,
+      "answer": {
+        "errcode": "M_MISSING_TOKEN",
+        "error": "Missing access token"
+      }
+    }
+  ]
+}
