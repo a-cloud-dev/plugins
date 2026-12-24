@@ -1,4 +1,5 @@
 export const moving = {
+  'bar.filter': "Seiten filtern",
   'comments.draft': "Nicht gesendet",
   'comments.send': "Senden",
   'export.archive': "Alle Seiten als Zip-Archiv",

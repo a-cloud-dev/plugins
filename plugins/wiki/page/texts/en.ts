@@ -239,7 +239,7 @@ export const en = {
   'search.more.failed': "More results could not be loaded. Please try again.",
   'search.space.all': "All spaces",
   'search.start': "Search all pages you can see",
-  'search.start.body': "Type the beginning of a word, or pick a filter.",
+  'search.start.body': "Type the beginning of a word in the field at the top, or pick a filter.",
   'search.titles': "Titles only",
   'search.today': "Last 24 hours",
   'search.under': "Below “{title}”",

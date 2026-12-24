@@ -1,4 +1,4 @@
-import { AppHeader, Button, Empty, List, Row, SearchField, Spacer, Tabs, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, Spacer, Tabs, useState, useT, useVisit } from '@a-cloud/ui'
 import { NewSpace } from '../dialogs/NewSpace.tsx'
 import { useAct } from '../shared/act.ts'
 import { Frame } from '../shared/Frame.tsx'
@@ -11,19 +11,10 @@ export function Spaces({ frame, query, archived, found }: SpacesData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
-  const [typed, setTyped] = useState(query)
   const [creating, setCreating] = useState(false)
-  const shown = useRef(query)
-  useEffect(() => {
-    if (typed === shown.current) return
-    const timer = setTimeout(() => {
-      shown.current = typed
-      void visit('get', `/spaces?q=${encodeURIComponent(typed)}&archived=${archived}`, undefined, { only: ['found', 'query'], background: true })
-    }, 200)
-    return () => clearTimeout(timer)
-  }, [typed])
+  const find = (text: string) => void visit('get', `/spaces?q=${encodeURIComponent(text)}&archived=${archived}`, undefined, { only: ['found', 'query'], background: true })
   return (
-    <Frame title={t('nav.spaces')} frame={frame} at="spaces" act={act}>
+    <Frame title={t('nav.spaces')} frame={frame} at="spaces" act={act} finder={{ value: query, placeholder: t('spaces.filter'), onType: find }}>
       <AppHeader title={t('nav.spaces')}>
         <Tabs
           label={t('nav.spaces')}
@@ -33,12 +24,9 @@ export function Spaces({ frame, query, archived, found }: SpacesData) {
             { id: 'archived', label: t('spaces.archived'), to: '/spaces?archived=true' },
           ]}
         />
-      </AppHeader>
-      <Row gap={2}>
-        <SearchField label={t('spaces.filter')} placeholder={t('spaces.filter')} value={typed} onChange={setTyped} />
         <Spacer />
         <Button onPress={() => setCreating(true)}>{t('space.new')}</Button>
-      </Row>
+      </AppHeader>
       {found.length === 0 ? (
         <Empty icon="folder" title={t(archived ? 'spaces.archived.empty' : 'spaces.empty')} body={archived ? undefined : t('spaces.empty.body')} />
       ) : (

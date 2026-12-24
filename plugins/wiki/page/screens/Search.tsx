@@ -1,4 +1,4 @@
-import { AppHeader, Button, Empty, List, ListItem, Row, SearchField, Select, Text, ToggleChip, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, ListItem, Row, Select, Text, ToggleChip, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import { useAct, useAsk } from '../shared/act.ts'
 import { fill, named, when, wordsOf } from '../shared/format.ts'
 import { Frame, Loading } from '../shared/Frame.tsx'
@@ -73,14 +73,17 @@ export function Search({ frame, filter, place, hits, few, more, labels, editors 
   const waiting = wanted !== forms.of && wanted !== ''
   const all = waiting ? hits : withForms([...hits, ...added.hits], wanted === '' ? [] : forms.hits)
   const change = (changes: Partial<Filter>) => setAsked({ ...asked, ...changes })
+  const type = (q: string) => {
+    change({ q })
+    search({ ...asked, q })
+  }
   const words = wordsOf(filter.q)
   const blank = Object.values({ ...asked, titles: '' }).every((value) => value.trim() === '')
   const people = [{ value: 'me', label: t('search.mine') }, ...editors.map(({ id, name }) => ({ value: id, label: name }))]
   const spaces = frame.spaces.map((space) => ({ value: space.key, label: named(space.emoji, space.name) }))
   return (
-    <Frame title={t('nav.search')} frame={frame} at="search" act={act}>
+    <Frame title={t('nav.search')} frame={frame} at="search" act={act} finder={{ value: asked.q, onType: type }}>
       <AppHeader title={t('nav.search')} />
-      <SearchField label={t('search.label')} placeholder={t('search.label')} autoFocus value={asked.q} onChange={(q) => change({ q })} onSubmit={(q) => search({ ...asked, q })} />
       <Row gap={2} wrap>
         <Select label={t('nav.space')} compact value={asked.space} onChange={(space) => change({ space })} options={[{ value: '', label: t('search.space.all') }, ...spaces]} />
         <Select label={t('labels')} compact value="" onChange={(label) => change({ label: joined(asked.label, label) })} options={[{ value: '', label: t(asked.label === '' ? 'search.label.all' : 'search.label.more') }, ...left(asked.label, labels.map((value) => ({ value, label: value })))]} />

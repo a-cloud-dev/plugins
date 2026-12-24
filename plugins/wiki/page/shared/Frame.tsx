@@ -2,12 +2,13 @@ import { CommandPicker, Hotkey, NavAction, NavItem, NavSection, Page, Text, Toas
 import { NewSpace } from '../dialogs/NewSpace.tsx'
 import { PageTree, useRelocate, type Typed } from './PageTree.tsx'
 import type { Act } from './act.ts'
+import { useBar, type Finder } from './bar.ts'
 import { named } from './format.ts'
 import { hasPersonal, reaches, type FrameData } from './types.ts'
 
 type Place = 'overview' | 'mine' | 'spaces' | 'tasks' | 'search' | 'pages' | 'blog' | 'trash' | 'settings' | 'page'
 type Opened = 'page' | 'space' | null
-type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; readable?: boolean; typed?: Typed; children?: Parameters<typeof Page>[0]['children'] }
+type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; readable?: boolean; typed?: Typed; finder?: Finder; children?: Parameters<typeof Page>[0]['children'] }
 
 type Nav = Pick<Props, 'frame' | 'at' | 'act' | 'typed'> & { onAdd: (parent: number | null) => void; onRelocate: ReturnType<typeof useRelocate>['open'] }
 
@@ -39,7 +40,6 @@ function Keys({ onCreate }: { onCreate?: () => void }) {
   const visit = useVisit()
   return (
     <>
-      <Hotkey keys="/" label={t('nav.search')} onPress={() => void visit('get', '/search')} />
       <Hotkey keys="g d" label={t('nav.overview')} onPress={() => void visit('get', '/')} />
       <Hotkey keys="g s" label={t('nav.spaces')} onPress={() => void visit('get', '/spaces')} />
       <Hotkey keys="g t" label={t('nav.tasks')} onPress={() => void visit('get', '/tasks')} />
@@ -48,7 +48,7 @@ function Keys({ onCreate }: { onCreate?: () => void }) {
   )
 }
 
-export function Frame({ title, lead, frame, at, act, readable = false, typed, children }: Props) {
+export function Frame({ title, lead, frame, at, act, readable = false, typed, finder, children }: Props) {
   const t = useT()
   const relocate = useRelocate(frame, act)
   const [opened, open] = useState<Opened>(null)
@@ -65,16 +65,16 @@ export function Frame({ title, lead, frame, at, act, readable = false, typed, ch
     else open('page')
   }
   const settings = reaches(frame.space?.role, 'admin') ? `/spaces/${frame.space?.key}/settings` : undefined
+  const bar = useBar(frame, finder, canCreate ? create : undefined)
   const primary = canCreate ? t('page.new') : t('space.new')
   return (
-    <Page title={title} lead={lead} settings={settings} width={readable ? 'readable' : 'full'}>
+    <Page title={title} lead={lead} settings={settings} width={readable ? 'readable' : 'full'} {...bar}>
       <NavAction label={primary} icon="plus" onPress={() => (canCreate ? create() : open('space'))} />
       <NavSection>
         <NavItem label={t('nav.overview')} icon="board" to="/" active={at === 'overview'} />
         <NavItem label={t('nav.mine')} icon="note" to="/mine" active={at === 'mine'} />
         <NavItem label={t('nav.spaces')} icon="folder" to="/spaces" active={at === 'spaces'} />
         <NavItem label={t('nav.tasks')} icon="checklist" to="/tasks" active={at === 'tasks'} />
-        <NavItem label={t('nav.search')} icon="search" to="/search" active={at === 'search'} />
       </NavSection>
       <SpaceNav frame={frame} at={at} act={act} typed={typed} onRelocate={relocate.open} onAdd={(parent) => (here ? start(here.id, parent) : undefined)} />
       {children}
