@@ -1,7 +1,7 @@
 :root:has(.editor.grid) { --tint: #1d7a4c; --cell-ring: #1d7a4c; }
 html.dark:has(.editor.grid) { --tint: #6fd19e; --cell-ring: #6fd19e; }
 
-.cells { position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; background: var(--background); user-select: none; -webkit-user-select: none; }
+.cells { position: relative; flex: 1; min-height: 0; min-width: 0; overflow: clip; background: var(--background); user-select: none; -webkit-user-select: none; }
 .cells > canvas { position: absolute; inset: 0; }
 .cells-scroll { position: absolute; inset: 0; overflow: auto; touch-action: pan-x pan-y; outline: 0; }
 .cells.painting, .cells.painting .cells-scroll { cursor: copy !important; }
@@ -38,6 +38,9 @@ html.dark:has(.editor.grid) { --tint: #6fd19e; --cell-ring: #6fd19e; }
 .cell-card { position: absolute; max-width: 280px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); box-shadow: 0 6px 18px rgb(0 0 0 / 14%); z-index: 3; }
 .cell-card .link { display: flex; align-items: center; gap: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .cell-card .remark { display: flex; flex-direction: column; gap: 4px; text-align: left; white-space: pre-wrap; padding: 0; }
+.chart-text { position: absolute; z-index: 3; box-sizing: border-box; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 2px; background: none; text-align: center; cursor: text; }
+button.chart-text:hover, button.chart-text:focus-visible { border-color: var(--border); outline: none; }
+input.chart-text { border-color: var(--cell-ring); outline: none; background: var(--background); color: var(--foreground); }
 .shape-text { position: absolute; display: flex; box-sizing: border-box; z-index: 3; pointer-events: none; line-height: 1.22; }
 .shape-text textarea { width: 100%; margin: 0; padding: 0; border: 0; outline: none; resize: none; overflow: hidden; background: none; font: inherit; color: inherit; text-align: inherit; pointer-events: auto; user-select: text; -webkit-user-select: text; }
 .object.still { pointer-events: none; z-index: 2; }

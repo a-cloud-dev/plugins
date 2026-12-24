@@ -63,7 +63,7 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
     const own = new Map(app.keys.map((key) => [key.id, shown(key)]))
     return {
       run,
-      off: (id) => id !== '' && ((readOnly && changes(id)) || session.store.get().disabled.has(id)),
+      off: (id) => id !== '' && (id === 'ui.nothing' || (readOnly && changes(id)) || session.store.get().disabled.has(id)),
       keys: (id) => own.get(id) ?? (id.startsWith('ui.') ? FIXED[id.slice(3)] : null) ?? session.commands.get(app.shortcuts[id] ?? id)?.shortcut ?? null,
     }
   }, [app, run, session, readOnly])

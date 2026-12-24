@@ -53,6 +53,7 @@ pub(crate) fn list(painter: &Painter<'_>, rows: &Lines, cols: &Lines) -> Vec<Jso
 
 fn facts(chart: &Chart) -> Json {
     json!({
+        "kind": format!("{:?}", chart.kind).to_lowercase(),
         "legend": format!("{:?}", chart.legend).to_lowercase(),
         "labels": chart.data_labels,
         "gridlines": chart.gridlines,

@@ -1,4 +1,3 @@
-import { MessageSquare, UserPlus } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { OpenFile } from '../core/file.ts'
 import type { Params, Request, Session } from '../core/session.ts'
@@ -8,12 +7,12 @@ import { Backstage } from '../ui/Backstage.tsx'
 import { HostContext } from '../ui/Control.tsx'
 import type { Exporting } from '../ui/Export.tsx'
 import { FormDialog, type FormSpec } from '../ui/FormDialog.tsx'
-import { Refused, TitleBar } from '../ui/Frame.tsx'
+import { Head } from '../ui/Head.tsx'
 import { KeyTips } from '../ui/KeyTips.tsx'
 import { Notices } from '../ui/Notices.tsx'
 import { Opening } from '../ui/Opening.tsx'
 import { Ribbon } from '../ui/Ribbon.tsx'
-import { Search } from '../ui/Search.tsx'
+import { Refused } from '../ui/Refused.tsx'
 import { useTabs } from '../ui/tabs.ts'
 import { Zoom } from '../ui/Zoom.tsx'
 import { useActions } from './actions.ts'
@@ -101,17 +100,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
   return (
     <HostContext value={host}>
       <div className={`editor ${app.engine}`} onKeyDownCapture={press}>
-        <TitleBar file={file} saving={saving} onHome={() => void home()} onFile={about}>
-          <Search tabs={parts.tabs} onDone={refocus} />
-          <button type="button" className="aside" title={say(['Comments', 'Kommentare'])} aria-pressed={parts.comments} onClick={() => void open('comments')}>
-            <MessageSquare size={16} aria-hidden />
-            <span>{say(['Comments', 'Kommentare'])}</span>
-          </button>
-          <button type="button" className="aside" title={say(['Share, rename, earlier versions, download', 'Teilen, umbenennen, frühere Fassungen, herunterladen'])} onClick={about}>
-            <UserPlus size={16} aria-hidden />
-            <span>{say(['Share', 'Teilen'])}</span>
-          </button>
-        </TitleBar>
+        <Head file={file} saving={saving} tabs={parts.tabs} comments={parts.comments} onHome={() => void home()} onFile={about} onComments={() => void open('comments')} onSearched={refocus} />
         <Ribbon tabs={parts.tabs} {...ribbon} onFile={() => setBackstage(true)} />
         <Notices saving={saving} name={file.name} />
         {parts.body}

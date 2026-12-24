@@ -40,7 +40,10 @@ export class Stage {
   private listeners = new Set<() => void>()
 
   constructor(readonly session: SheetSession) {
-    this.drawings = new Drawings(session.engine, () => this.paint())
+    this.drawings = new Drawings(session.engine, () => {
+      this.shifted = true
+      this.paint()
+    })
   }
 
   attach(parts: Parts): () => void {

@@ -66,7 +66,7 @@ export type Thing = {
   id: number
   frame: Frame
   title: string | null
-  chart?: { legend: string; labels: boolean; gridlines: boolean; table: boolean; x: string | null; y: string | null; source: string | null }
+  chart?: { kind: string; legend: string; labels: boolean; gridlines: boolean; table: boolean; x: string | null; y: string | null; source: string | null }
   shape?: string
   turn?: number
   math?: Equation | null

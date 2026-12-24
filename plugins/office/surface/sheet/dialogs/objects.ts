@@ -1,4 +1,5 @@
 import type { Words } from '../../core/words.ts'
+import { CHART_KINDS, type ChartKind } from '../charts.ts'
 import type { Model } from '../model.ts'
 import { amount, check, choice, firstArea, region, same, selected, send, sendAll, sheetNow, text, said, type Choices, type Make } from './send.ts'
 
@@ -53,6 +54,24 @@ const chartTitles: Make = (model) => {
       check('dataTable', ['Data table', 'Datentabelle']),
     ],
     done: (values, changed) => send(model, 'chart.set', { chart: id, ...Object.fromEntries([...changed].map((key) => [key, values[key]])) }),
+  }
+}
+
+const nameOf = ({ type, subtype = '' }: ChartKind) => `${type}${subtype}`.toLowerCase()
+
+const chartType: Make = (model) => {
+  const thing = things(model)
+  if (!thing?.chart) return null
+  const now = CHART_KINDS.find((kind) => nameOf(kind) === thing.chart?.kind)
+  return {
+    words: ['Change chart type', 'Diagrammtyp ändern'],
+    start: { kind: now ? nameOf(now) : '' },
+    fields: [choice('kind', ['Type', 'Typ'], [...(now ? [] : [['', ['As it is', 'Wie jetzt']] as const]), ...CHART_KINDS.map((kind) => [nameOf(kind), kind.words] as const)])],
+    done: ({ kind }) => {
+      const chosen = CHART_KINDS.find((each) => nameOf(each) === kind)
+      if (!chosen || chosen === now) return Promise.resolve(null)
+      return send(model, 'chart.changeType', { chart: thing.id, type: chosen.type, ...(chosen.subtype ? { subtype: chosen.subtype } : {}) })
+    },
   }
 }
 
@@ -144,4 +163,4 @@ const accessibility: Make = async (model) => {
   }
 }
 
-export const objectDialogs: Readonly<Record<string, Make>> = { objectSize, chartTitles, chartData, moveChart, sparkline, slicer, pivotTable, pivotChart, pivotSource, accessibility }
+export const objectDialogs: Readonly<Record<string, Make>> = { objectSize, chartTitles, chartType, chartData, moveChart, sparkline, slicer, pivotTable, pivotChart, pivotSource, accessibility }

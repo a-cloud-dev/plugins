@@ -63,7 +63,7 @@ export function chartTools(model: Model): Tab {
         icon: LayoutTemplate,
         blocks: [
           {
-            big: menu('chart.addElement', ['Add chart element', 'Diagramm- element hinzufügen'], Plus, [
+            big: menu('chart.addElement', ['Add element', 'Element hinzufügen'], Plus, [
               { id: 'ui.chartTitles', words: ['Titles and legend…', 'Titel und Legende …'] },
               { heading: ['Data labels', 'Datenbeschriftungen'] },
               element('dataLabels', ['Show', 'Anzeigen']),

@@ -1,12 +1,12 @@
-import { ArrowLeft, Check, CloudAlert, CloudUpload, Lock, Redo2, Undo2, type LucideIcon } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { ArrowLeft, Check, CloudAlert, CloudUpload, Lock, MessageSquare, Redo2, Undo2, UserPlus, type LucideIcon } from 'lucide-react'
 import type { OpenFile } from '../core/file.ts'
 import type { SaveState, Saving } from '../core/saving.ts'
-import { useStore, type Store } from '../core/store.ts'
+import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
 import { useHint, useHost } from './Control.tsx'
 import { Logo } from './Logo.tsx'
-import type { Action } from './ribbon.ts'
+import type { Action, Tab } from './ribbon.ts'
+import { Search } from './Search.tsx'
 
 const STATES: Record<SaveState, { words: Words; icon: LucideIcon }> = {
   saved: { words: ['Saved', 'Gespeichert'], icon: Check },
@@ -33,7 +33,9 @@ function Quick({ action }: { action: Action }) {
 export const UNDO: Action = { id: 'edit.undo', words: ['Undo', 'Rückgängig'], icon: Undo2 }
 export const REDO: Action = { id: 'edit.redo', words: ['Redo', 'Wiederholen'], icon: Redo2 }
 
-export function TitleBar({ file, saving, onHome, onFile, children }: { file: OpenFile; saving: Saving; onHome: () => void; onFile: () => void; children?: ReactNode }) {
+type Props = { file: OpenFile; saving: Saving; tabs: readonly Tab[]; comments: boolean; onHome: () => void; onFile: () => void; onComments: () => void; onSearched: () => void }
+
+export function Head({ file, saving, tabs, comments, onHome, onFile, onComments, onSearched }: Props) {
   const say = useWords()
   const { state } = useStore(saving.store, (held) => held)
   const { words, icon: Icon } = STATES[state]
@@ -54,21 +56,15 @@ export function TitleBar({ file, saving, onHome, onFile, children }: { file: Ope
         <Icon size={14} aria-hidden />
         <span>{say(words)}</span>
       </span>
-      {children}
+      <Search tabs={tabs} onDone={onSearched} />
+      <button type="button" className="aside" title={say(['Comments', 'Kommentare'])} aria-pressed={comments} onClick={onComments}>
+        <MessageSquare size={16} aria-hidden />
+        <span>{say(['Comments', 'Kommentare'])}</span>
+      </button>
+      <button type="button" className="aside" title={say(['Share, rename, earlier versions, download', 'Teilen, umbenennen, frühere Fassungen, herunterladen'])} onClick={onFile}>
+        <UserPlus size={16} aria-hidden />
+        <span>{say(['Share', 'Teilen'])}</span>
+      </button>
     </header>
   )
-}
-
-export function Refused<State extends { refused: string | null }>({ store }: { store: Store<State> }) {
-  const refused = useStore(store, (state) => state.refused)
-  useEffect(() => {
-    if (!refused) return
-    const timer = setTimeout(() => store.set({ refused: null } as Partial<State>), 5000)
-    return () => clearTimeout(timer)
-  }, [refused, store])
-  return refused ? (
-    <div className="toast" role="status">
-      {refused}
-    </div>
-  ) : null
 }

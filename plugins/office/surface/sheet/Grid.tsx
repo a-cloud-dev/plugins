@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
+import { ChartTexts } from './ChartTexts.tsx'
 import { CellInput } from './CellInput.tsx'
 import { loadFonts } from './draw/fonts.ts'
 import type { Ringed } from './draw/painter.ts'
@@ -140,6 +141,7 @@ export function Grid(props: Props) {
         <div ref={sizer} />
       </div>
       {chosen ? <ThingFrame stage={stage} pointer={pointer} thing={chosen} readOnly={readOnly} /> : null}
+      {chosen?.chart && !readOnly ? <ChartTexts key={chosen.id} model={model} stage={stage} thing={chosen} /> : null}
       {writing && written ? <ShapeText key={writing.id} model={model} stage={stage} thing={written} typed={writing.typed} dark={dark} /> : null}
       <Grips stage={stage} model={model} />
       {!editing.now && !chosen ? <CellCard model={model} stage={stage} /> : null}

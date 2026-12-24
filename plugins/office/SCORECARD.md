@@ -127,7 +127,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 3 | Undo, redo | equal | runs; `a_question_leaves_the_history_and_the_file_alone` |
 | 3 | Sort and filter | equal | run "lists"; `a_filter_lists_every_value_of_its_column` |
 | 3 | Tables with styles | equal | run "lists", pictures |
-| 3 | Charts | equal | run "lists": insert and choose, read back from the saved file; columns, bars, lines, pie, ring, points, bubbles and net seen in a workbook made with Excel; titles and change of type are built, not walked yet |
+| 3 | Charts | equal | run "lists": insert and choose, read back from the saved file; columns, bars, lines, pie, ring, points, bubbles and net seen in a workbook made with Excel; titles of chart and axes are written where they stand, the type is changed from the ribbon and the right button: browser test `a chart takes its title where it stands and its type from the menu`, pictures `chart-*` |
 | 3 | Saves itself, sums right after opening again | equal | `a_changed_number_reaches_every_sum_and_the_saved_file` |
 | 3 | Print and PDF | equal | run "export"; `pages_are_printed_and_kept_as_pdf` |
 | 3 | Work in one workbook at the same time | **worse** | not there, as with documents |
