@@ -43,7 +43,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | This, following, all (37115) | 3 | equal | `tests/events.rs::one_day_of_a_series_is_moved_and_the_rest_is_split_off`; days that were changed or removed move along with their series: `tests/series.rs`; **B** |
 | Length of new events, quick meetings (19029742) | 2 | equal | **B** with the key `c`, from a sentence and with a click in the grid; `surface/app/state/reminders.test.ts` |
 | Duplicate, copy to another calendar | 2 | equal | **B** both, from the menu of the event, opened for changes before it is saved. `surface/app/state/editorDraft.test.ts` |
-| Move to another calendar (72143) | 2 | equal | `tests/events.rs::an_event_moves_to_another_calendar` |
+| Move to another calendar (72143) | 2 | equal | `tests/events.rs::an_event_moves_to_another_calendar`; also into one somebody else has shared, and back with undo: **B**, `tests/provider.rs::an_event_moves_only_into_a_calendar_one_may_change` |
 | Other time zone for one event (37064) | 2 | equal | **B** 9:00 in Tokyo saved, shown with both clocks; a flight that starts in Tokyo and ends in Los Angeles, read again after a reload. `tests/zones.rs`, `surface/app/state/editorDraft.test.ts` |
 | Trash, restoring for 30 days (37113) | 2 | worse | Undo only. `tests/events.rs::a_deleted_event_comes_back_with_undo` |
 | Files at an event, video call, rooms (72143) | 2 | missing | A meeting whose address stands in the place, the links or the text gets a "Join" button in the card and in the reminder: **B** in both; `surface/app/ui/meeting.test.ts`. Making a new call, files and rooms are missing |

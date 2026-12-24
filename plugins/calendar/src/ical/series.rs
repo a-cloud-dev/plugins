@@ -118,10 +118,8 @@ pub(super) fn new_override(master_node: &Node, when: &When) -> Result<Node> {
     }
     node.replace(when.prop("RECURRENCE-ID"));
     node.replace(when.prop("DTSTART"));
-    if node.get("DURATION").is_none() {
-        if seconds > 0 || when.is_date() {
-            node.replace(end_of(when, seconds, zone.as_deref()).prop("DTEND"));
-        }
+    if node.get("DURATION").is_none() && (seconds > 0 || when.is_date()) {
+        node.replace(end_of(when, seconds, zone.as_deref()).prop("DTEND"));
     }
     Ok(node)
 }

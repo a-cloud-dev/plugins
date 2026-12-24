@@ -146,6 +146,15 @@ pub struct Mine {
     pub hidden: Vec<String>,
 }
 
+impl Mine {
+    pub fn reminders_for(&self, calendar: &str) -> Vec<i32> {
+        match self.settings.reminders.get(calendar) {
+            Some(own) => own.timed.clone(),
+            None => self.settings.default_reminder.into_iter().collect(),
+        }
+    }
+}
+
 fn row() -> Result<Option<Preference>> {
     Preference::query()
         .filter(Preference::PERSON.eq(me()?.id))

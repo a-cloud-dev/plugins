@@ -1,0 +1,73 @@
+use super::model::{EventFields, EventPatch, EventView};
+use super::time::{When, format_duration, parse_local};
+use acloud::{Error, Result};
+
+fn instant(text: &str, zone: Option<&str>, is_all_day: bool) -> Option<i64> {
+    let local = parse_local(text).ok()?;
+    Some(When::build(local, zone, is_all_day).instant())
+}
+
+fn starts_at(view: &EventView, key: &str, patch: &EventPatch) -> Option<i64> {
+    let zone = patch.time_zone.as_ref().unwrap_or(&view.fields.time_zone);
+    let is_all_day = patch
+        .show_without_time
+        .unwrap_or(view.fields.show_without_time);
+    match &patch.start {
+        Some(start) => instant(start, zone.as_deref(), is_all_day),
+        None => instant(
+            key,
+            view.fields.time_zone.as_deref(),
+            view.fields.show_without_time,
+        ),
+    }
+}
+
+pub fn at(view: &EventView, start: i64) -> EventFields {
+    let mut fields = view.fields.clone();
+    let own = view
+        .recurrence_overrides
+        .iter()
+        .find(|(key, one)| starts_at(view, key, &one.patch) == Some(start));
+    let Some((_, own)) = own else {
+        return fields;
+    };
+    let patch = own.patch.clone();
+    fields.title = patch.title.unwrap_or(fields.title);
+    fields.location = patch.location.unwrap_or(fields.location);
+    fields.status = patch.status.unwrap_or(fields.status);
+    fields.participants = patch.participants.unwrap_or(fields.participants);
+    fields.show_without_time = patch.show_without_time.unwrap_or(fields.show_without_time);
+    fields
+}
+
+pub fn duration(start: &str, end: &str, zone: &str) -> Result<String> {
+    super::check_zone(Some(zone))?;
+    let at = |text: &str| {
+        let local = parse_local(text)?;
+        Ok::<i64, Error>(When::build(local, Some(zone), false).instant())
+    };
+    let seconds = at(end)? - at(start)?;
+    if seconds <= 0 {
+        return Err(Error::invalid("an event ends after it starts"));
+    }
+    Ok(format_duration(seconds, false))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::at;
+    use crate::ical::view;
+
+    const DATA: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART;TZID=Europe/Berlin:20270302T090000\r\nDTEND;TZID=Europe/Berlin:20270302T100000\r\nRRULE:FREQ=DAILY;COUNT=3\r\nSUMMARY:Daily\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a\r\nRECURRENCE-ID;TZID=Europe/Berlin:20270303T090000\r\nDTSTART;TZID=Europe/Berlin:20270303T110000\r\nDTEND;TZID=Europe/Berlin:20270303T120000\r\nSUMMARY:Moved\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    const FIRST: i64 = 1_803_974_400;
+    const DAY: i64 = 86_400;
+
+    #[test]
+    fn one_date_of_a_series_has_its_own_title() -> acloud::Result<()> {
+        let series = view(DATA, "1")?;
+        assert_eq!(at(&series, FIRST).title, "Daily");
+        assert_eq!(at(&series, FIRST + DAY + 7200).title, "Moved");
+        assert_eq!(at(&series, FIRST + 2 * DAY).title, "Daily");
+        Ok(())
+    }
+}

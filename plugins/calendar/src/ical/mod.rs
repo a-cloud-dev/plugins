@@ -7,6 +7,7 @@ mod expand;
 mod feed;
 mod finish;
 pub mod model;
+mod occasion;
 #[cfg(test)]
 mod participant_tests;
 mod read;
@@ -27,6 +28,7 @@ use chrono::{DateTime, NaiveDateTime};
 pub use checks::check_zone;
 pub use feed::{Entry, merge, split};
 pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
+pub use occasion::{at, duration};
 use scope::Edit;
 use time::When;
 use tree::{Item, Node, Prop};

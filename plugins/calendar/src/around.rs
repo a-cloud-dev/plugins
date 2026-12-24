@@ -4,6 +4,7 @@ use acloud::shell::AgendaEntry;
 use acloud::{Subject, Timestamp, live};
 
 use crate::calendars;
+use crate::dates::DATES_CHANGED;
 use crate::ical;
 use crate::ical::model::EventStatus;
 use crate::provider::{self, Reminder};
@@ -22,7 +23,8 @@ mod home {
 }
 
 pub fn changed(calendar: &str) -> Result<()> {
-    live::changed(Subject::new("calendar", calendar))
+    live::changed(Subject::new("calendar", calendar))?;
+    DATES_CHANGED.publish(calendar)
 }
 
 fn path(uid: &str, start: Timestamp) -> String {
