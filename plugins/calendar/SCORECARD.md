@@ -201,6 +201,6 @@ Found later on the same day and repaired: a calendar can be shown alone, and all
 
 1. A notification comes only while a.cloud is open in the browser, and then twice.
 2. The search only finds titles.
-3. Guests cannot propose another time or add a note.
+3. Guests cannot propose another time, and a note with an answer reaches only organizers from outside.
 4. Groups cannot be invited, and invitations from outside do not come into the calendar by themselves.
 5. No holidays, birthdays or subscribed calendars.
