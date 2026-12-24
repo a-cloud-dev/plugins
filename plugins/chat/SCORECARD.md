@@ -186,5 +186,9 @@ Second walk, through a channel:
 | Of two chats pressed quickly the first opened | open, CR 25 |
 | On a phone the newest chat did not open: it waited unseen behind the list and counted as open | mended; every chat opens within 0.4 s of the touch (run at 375 px) |
 | Two search fields above each other | one, in the bar: "cle", arrow down, Enter opens the chat (run at 1440 and 375 px) |
+| Holding a finger on a chat opened it where the browser sends no `contextmenu` (Safari on a phone), so pinning and hiding were out of reach | the menu opens after half a second, a swipe does nothing (run with touch in Chromium, not on a real phone) |
+| The round button lay over the last call | the lists of a phone have room below |
+
+The offers of the search field cost nothing one could measure: 467 channels, changing between them 278 to 295 ms with and 277 to 279 ms without (debug server).
 
 Most costly first: picture and sound (wait for the service, CR 15), sending later (CR 7), the calling card in the calendar (CR 23), files over 20 MB (CR 24).

@@ -7,6 +7,7 @@ import { RoomFace, TeamSign } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { ListHead } from './ListHead.tsx'
 import { Choices, type Choice } from './Popup.tsx'
+import { useHold } from './useHold.ts'
 
 type Filter = 'unread' | 'meetings' | 'muted' | null
 
@@ -45,13 +46,14 @@ function Row({ row, current, onOpen }: { row: RailRow; current: boolean; onOpen:
   const isNew = row.unread > 0 || row.invited
   const name = row.name.trim() || t('room.nameless')
   const isChannel = row.kind === 'channel'
+  const hold = useHold(() => setOpen(true))
   const onContextMenu = (event: MouseEvent) => {
     event.preventDefault()
     setOpen(true)
   }
   return (
     <li ref={place} className={`${isNew ? 'new' : ''}${isChannel ? ' flat' : ''}`} onContextMenu={onContextMenu}>
-      <button type="button" className="conv" aria-current={current ? 'page' : undefined} onClick={() => onOpen(row.id)}>
+      <button type="button" className="conv" {...hold} aria-current={current ? 'page' : undefined} onClick={() => onOpen(row.id)}>
         {isChannel ? null : <RoomFace name={name} kind={row.kind} />}
         <span className="named">{name}{isChannel && row.locked ? <Icon name="lock" /> : null}</span>
         {row.at && !isChannel ? <time dateTime={row.at}>{shortOf(row.at, locale)}</time> : null}

@@ -154,6 +154,7 @@ h2 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 .desk{grid-template-columns:minmax(0,1fr)}
 .opened .rail,.desk>.choose{display:none}
 .rail{border:0}
+.groups{padding-bottom:88px}
 .only-small{display:block;margin-left:-8px}
 .split .main{display:none}
 .split{grid-template-columns:minmax(0,1fr)}
@@ -166,6 +167,7 @@ h2 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 }
 @media(pointer:coarse){
 .act{display:none}
+.conv{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .chip{height:32px;padding:0 12px}
 .groups h2 .tool{opacity:1}
 .find input{font-size:16px}

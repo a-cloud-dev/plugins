@@ -30,10 +30,10 @@
 @media(max-width:760px){
 .head-bar>.heap{display:none}
 .calling{display:block;overflow-y:auto}
-.calling .groups{overflow:visible}
+.calling .groups{overflow:visible;padding-bottom:12px}
 .calling>.choose{display:block}
 .history .head-bar{flex-wrap:wrap;padding:8px 12px;row-gap:6px}
-.history ul{overflow:visible;padding:4px 0}
+.history ul{overflow:visible;padding:4px 0 88px}
 .ways{margin:0 0 0 -8px}
 .ways button{padding:0 10px}
 }
