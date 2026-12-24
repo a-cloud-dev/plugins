@@ -14,6 +14,7 @@ mod handlers {
     use crate::labels;
     use crate::language::refuse;
     use crate::list::{self, ListQuery};
+    use crate::meetings;
     use crate::person::{self, Draft, Edit, Saved};
     use crate::photos;
     use crate::prefs::{self, Prefs};
@@ -79,6 +80,11 @@ mod handlers {
     #[get("/c/{id}/mail")]
     fn letters(id: Id) -> Result<Answer> {
         data(&contacted::letters(&Books::seen()?, &me()?.id, id)?)
+    }
+
+    #[get("/c/{id}/meetings")]
+    fn meetings(id: Id) -> Result<Answer> {
+        data(&meetings::meetings(&Books::seen()?, id)?)
     }
 
     #[get("/person")]

@@ -60,7 +60,7 @@ export type Row = { id: number; name: string; company: string; job: string; emai
 export type ShareRow = { id: string; kind: string; party: string; name: string; role: string }
 export type Suits = { id: number; name: string }
 
-export type GetPath = '/' | '/addresses' | '/bin' | '/books' | `/c/${string}` | `/c/${string}/edit` | `/c/${string}/history` | `/c/${string}/mail` | '/exchange' | `/export/${string}` | '/history' | `/history/${string}` | '/ids' | `/import/${string}` | '/merge' | '/merge/chosen' | '/new' | '/often' | '/others' | '/parties' | '/person'
+export type GetPath = '/' | '/addresses' | '/bin' | '/books' | `/c/${string}` | `/c/${string}/edit` | `/c/${string}/history` | `/c/${string}/mail` | `/c/${string}/meetings` | '/exchange' | `/export/${string}` | '/history' | `/history/${string}` | '/ids' | `/import/${string}` | '/merge' | '/merge/chosen' | '/new' | '/often' | '/others' | '/parties' | '/person'
 export type PostPath = '/books' | `/books/${string}/leave` | `/books/${string}/shares` | '/c' | '/delete' | '/details' | '/details/dismiss' | '/export' | `/export/${string}/next` | '/import' | `/import/${string}/next` | '/labels' | '/many' | '/merge' | '/merge/all' | '/merge/chosen' | '/merge/dismiss' | '/move' | '/restore' | '/restore/time' | '/undo'
 export type PutPath = `/books/${string}` | `/c/${string}` | '/hidden' | '/labels' | '/labels/apply' | '/prefs' | '/star'
 export type DeletePath = '/bin' | `/books/${string}` | `/books/${string}/shares/${string}` | '/labels' | '/merge/dismiss'

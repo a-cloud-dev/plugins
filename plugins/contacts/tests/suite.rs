@@ -12,6 +12,7 @@ mod labels;
 
 #[cfg(test)]
 mod mail;
+mod meetings;
 
 #[cfg(test)]
 mod people;

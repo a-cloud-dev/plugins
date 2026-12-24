@@ -83,4 +83,4 @@ Who may not read one of them sees "No access", the same as for a thing that does
 | `selection.actions` | up to 5000 chosen contacts | menu of the selection | menu entries |
 | `label.actions` | one label | menu of the label | menu entries |
 
-`contact.activity` would replace the recent mails this app reads itself today through `src/mailbox.rs`: next meetings, shared files and open tasks with a person belong in the same place.
+`contact.activity` would replace the recent mails and meetings this app reads itself today through `src/mailbox.rs` and `src/meetings.rs`; mails, meetings, shared files and open tasks with a person belong in the same place.

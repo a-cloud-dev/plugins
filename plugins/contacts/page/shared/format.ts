@@ -20,5 +20,7 @@ export function when(t: Texts, at: string, now = Date.now()): string {
 
 export const moment = (t: Texts, at: string): string => new Intl.DateTimeFormat(t('locale'), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at))
 
+export const day = (t: Texts, at: string): string => new Intl.DateTimeFormat(t('locale'), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(at))
+
 export const count = (t: Texts, amount: number): string => new Intl.NumberFormat(t('locale')).format(amount)
 

@@ -9,7 +9,7 @@ export type Act = {
   run: (method: Method, path: string, data?: object, done?: string, options?: VisitOptions) => Promise<boolean>
   quiet: (method: Method, path: string, data: object) => Promise<boolean>
   tell: <T extends Json>(path: string, data: object, words: (value: T) => string) => Promise<boolean>
-  ask: <T extends Json>(path: string, otherwise: T) => Promise<T>
+  ask: <T extends Json>(path: string, otherwise: T, silent?: boolean) => Promise<T>
   go: (path: string, data: object) => Promise<void>
   place: { current: string }
   message: string
@@ -83,9 +83,9 @@ export function useAct(): Act {
     say(words(answer.data as Parameters<typeof words>[0]))
     return true
   }
-  const ask: Act['ask'] = async (path, otherwise) => {
+  const ask: Act['ask'] = async (path, otherwise, silent = false) => {
     const { data } = await call('get', path)
-    if (data === undefined) say(t('failed'))
+    if (data === undefined && !silent) say(t('failed'))
     return data === undefined ? otherwise : (data as typeof otherwise)
   }
   const go: Act['go'] = async (path, data) => {
