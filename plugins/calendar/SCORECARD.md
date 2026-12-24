@@ -59,7 +59,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Answer yes, no, maybe (37135) | 3 | equal | `tests/people.rs::a_guest_is_found_invited_and_answers` |
 | Note with the answer, propose another time, forward (37135) | 2 | missing | |
 | An event called off by its organizer (37113) | 2 | worse | **B** with two people: struck through at the guest, no answer asked for, gone with one click; it counts neither as busy nor for time spent, print or the day ahead: `tests/around.rs::the_day_ahead_has_no_cancelled_events`, `surface/app/views/printing.test.ts`. Google takes it away from every guest by itself; ours stays until that click, so that one sees what was called off |
-| Free times of up to 50 people, suggested times (6294878) | 2 | equal | **B** one stripe per person in the grid; `surface/app/engine/availability.test.ts`. Rooms are missing |
+| Free times of up to 50 people, suggested times (6294878) | 2 | equal | **B** one stripe per person in the grid; the editor says under each guest whether that time is free, maybe busy, busy or not shared, tried with two people (`surface/app/state/guestTimes.test.ts`); `surface/app/engine/availability.test.ts`. Rooms are missing |
 | Calendars of several people side by side in the day view (6294878) | 2 | equal | **B** with two people: a column each with working hours, a click makes an event with everybody as guests, whoever does not share is named so and never counted as free; `surface/app/views/personColumns.test.ts`, `myBusy.test.ts` |
 | Share with people and groups: busy, see, change, manage (37082) | 3 | worse | **B**; `tests/people.rs`. No way to publish, or to share with everybody at once |
 | Private events are only busy for others (34580) | 3 | equal | **B** with two people; for free and busy only: `tests/people.rs::whoever_sees_only_free_and_busy_learns_no_titles` |
@@ -189,7 +189,7 @@ Walked on 2026-12-24 on server `5aec211c`, every line tried in the browser:
 | Guests from outside get no invitation | needs the core |
 | No tasks beside the events | not planned |
 
-A series was walked too (**B**): one, the following or all of its events moved, renamed, deleted, copied and taken back. Found there and repaired: "every 1 days".
+A series was walked too (**B**): one, the following or all of its events moved, renamed, deleted, copied and taken back. Found there and repaired: "every 1 days". Another walk found that "30. Dezember 15 Uhr" was read as the year 2015 and the event was gone without a word; repaired, also for "30.12.", "15.30 Uhr" and "Dec 30 15-16" (`surface/app/nlp/clock-words.test.ts`), and a day of another year is now always shown with its year.
 
 Found later on the same day and repaired: a calendar can be shown alone, and all of them again with one click (**B**); an event with the address of a call had only the bare address, now it has "Join" (**B**). In the month a click on the number of a day or on "3 more" opened a new event, because the grid took every press for itself; now the number opens the day, and "3 more" lists the events of that day in place, from where each opens its card (**B**). `E` and `Delete` took the event selected before, not the one with the focus; now the focus goes first, also in the schedule (**B**).
 

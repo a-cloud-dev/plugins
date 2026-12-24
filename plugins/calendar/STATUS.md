@@ -1,4 +1,4 @@
-# Status of the calendar, 2026-12-24, 05:22 CET
+# Status of the calendar, 2026-12-24, 08:59 CET
 
 **Now:** on the new pair, server `73fdd82f` and SDK `ee75d9e`; checker, tests, check, build and the walk in the browser are green. Everything to tap has room of 24 pixels, checked with axe. One search field: the calendar searches from the bar of a.cloud, hits stand in the page while typing, Enter leads into them, and the field also finds seven commands. On a phone "Create" is the round button of a.cloud. The row with today, arrows and views stays, it is neither a title bar nor a search; the calendar opens no file, so it has no `FileBar`. The two faults of the wiki: files are never read in pieces here, and 7,000 invented events (1.9 MB) came in and went out whole; `visit: 'busy'` is only met in `page/relay.ts`, no change was dropped. The look found a fault of my own: six calendars ticked in the same instant lost some of the ticks, because each request wrote back the whole list; repaired by holding the row (`src/settings.rs`). The grid fills the whole page, links in events open, an import invites nobody by itself. New: 12 or 24 hours by choice, the side bar with month and calendars is open from the start, "Create" is one click at every size, the list names the month. Time spent goes by week or month, by calendar or colour; an event may end in another zone than it starts; all own calendars come in one file. Repaired: filled buttons turned white under the mouse. Store pictures taken again.
 
@@ -10,4 +10,4 @@
 
 **Waits for:** nothing that holds me up. A `NavItem` draws the open page anew and with it the surface, so "Find a time" stays inside the grid (`CORE-REQUESTS.md`). New there: the core always writes notices of plugins in English.
 
-**Questions:** none. Focus time and out of office stay out, as answered.
+**Questions:** none. The rules of 09:00 were looked at: no list behind a query of our own, the focus comes back from every dialog, the title line waits for 0.84. Focus time and out of office stay out, as answered.

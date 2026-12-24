@@ -3,6 +3,7 @@ import { XIcon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { InlineInput, Properties } from '@/ui/kit'
+import { useGuestTimes } from '../data/useGuestTimes'
 import type { CalendarInfo } from '../engine/model'
 import { isBackwards, type EditorDraft } from '../state/editorDraft'
 import { useEnv } from '../state/env'
@@ -34,6 +35,7 @@ export function EventEditor({ draft, base, isLost, isChanged, calendars, onChang
   const heading = isNew ? t('cal.details') : t('cal.edit')
   const title = t('cal.editor.title')
   const isWrong = isBackwards(draft)
+  const times = useGuestTimes(draft, base)
   const save = <Button variant="filled" disabled={isWrong} onClick={onSave}>{t('cal.save')}</Button>
   const phoneBar = <><IconButton icon={XIcon} label={t('cal.cancel')} onClick={leave} />{save}</>
   const actions = <><Button onClick={leave}>{t('cal.cancel')}</Button>{save}</>
@@ -49,7 +51,7 @@ export function EventEditor({ draft, base, isLost, isChanged, calendars, onChang
             <Repeat draft={draft} set={set} />
           </Properties>
           <div className="min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1">
-            <GuestFields guests={draft.guests} onChange={(guests) => set({ guests })} />
+            <GuestFields guests={draft.guests} times={times} onChange={(guests) => set({ guests })} />
           </div>
           <Properties top>
             <EditorDetails draft={draft} set={set} calendars={calendars} />
