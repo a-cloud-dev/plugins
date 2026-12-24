@@ -7,6 +7,7 @@ mod handlers {
 
     use crate::access::Access;
     use crate::content;
+    use crate::copies::{self, CopyInput};
     use crate::editing;
     use crate::feed::FeedInput;
     use crate::frame::{self, Frame};
@@ -14,7 +15,7 @@ mod handlers {
     use crate::inputs::*;
     use crate::language::Speaker;
     use crate::mine::MineInput;
-    use crate::moves::{CopyInput, MoveInput};
+    use crate::moves::MoveInput;
     use crate::pages::PageInput;
     use crate::restrictions::{self, RestrictionInput};
     use crate::search::Filter;
@@ -269,7 +270,7 @@ mod handlers {
 
     #[post("/pages/{id}/copy")]
     fn copy_page(id: Id, input: Json<CopyInput>) -> Result<Answer> {
-        to_page(moves::copy(&Access::load()?, id, &input)?)
+        to_page(copies::copy(&Access::load()?, id, &input)?)
     }
 
     #[put("/pages/{id}/look")]

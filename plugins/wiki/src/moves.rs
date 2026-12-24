@@ -2,13 +2,11 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
-use crate::access::{Access, Role};
-use crate::language::{pick, refuse};
-use crate::pages::{Look, Place, blank_if_missing, clean_title, insert_published, require_place};
-use crate::tables::{NewPageLabel, PageLabel, WikiPage};
-use crate::{attachments, blog, content, guards, index};
-
-const MOST_COPIED: usize = 200;
+use crate::access::Access;
+use crate::language::refuse;
+use crate::pages::{Place, require_place};
+use crate::tables::WikiPage;
+use crate::{guards, index};
 
 #[data]
 pub struct MoveInput {
@@ -17,45 +15,6 @@ pub struct MoveInput {
     pub parent: Option<Id>,
     #[serde(default)]
     pub before: Option<Id>,
-}
-
-#[data]
-pub struct CopyInput {
-    pub space: Id,
-    #[serde(default)]
-    pub parent: Option<Id>,
-    #[serde(default)]
-    pub children: bool,
-    #[serde(default)]
-    pub start: String,
-    #[serde(default)]
-    pub find: String,
-    #[serde(default)]
-    pub with: String,
-}
-
-impl CopyInput {
-    fn renamed(&self, title: &str) -> String {
-        let changed = match self.find.trim() {
-            "" => title.to_owned(),
-            find => title.replace(find, self.with.trim()),
-        };
-        let whole = format!("{} {}", self.start.trim(), changed.trim());
-        let kept = match whole.trim() {
-            "" => title,
-            whole => whole,
-        };
-        kept.chars().take(250).collect()
-    }
-
-    fn first(&self, title: &str, german: bool) -> String {
-        let renamed = self.renamed(title);
-        if renamed != title {
-            return renamed;
-        }
-        let prefix = pick(german, "Kopie von", "Copy of");
-        format!("{prefix} {title}").chars().take(250).collect()
-    }
 }
 
 fn is_inside(candidate: Id, ancestor: Id) -> Result<bool> {
@@ -178,79 +137,4 @@ pub fn move_page(access: &Access, id: Id, input: &MoveInput) -> Result<()> {
         renumber(id, input)?;
     }
     crate::live::tree_changed(page.space)
-}
-
-pub fn copy(access: &Access, id: Id, input: &CopyInput) -> Result<Id> {
-    let source = access.page(id, Role::View)?.page;
-    let place = Place {
-        space: input.space,
-        parent: input.parent,
-    };
-    require_place(access, place)?;
-    let title = clean_title(&input.first(&source.title, access.german()))?;
-    let mut waiting = vec![(source, place, title)];
-    let mut made = Vec::new();
-    while let Some((page, place, title)) = waiting.pop() {
-        if made.len() == MOST_COPIED {
-            return Err(refuse(
-                "At most 200 pages can be copied at once",
-                "Höchstens 200 Seiten können auf einmal kopiert werden",
-            ));
-        }
-        let new = copy_one(access, &page, place, &title)?;
-        made.push(new);
-        if input.children {
-            let below = Place {
-                space: place.space,
-                parent: Some(new),
-            };
-            let children = readable_children(access, page.id)?;
-            waiting.extend(children.into_iter().rev().map(|child| {
-                let title = input.renamed(&child.title);
-                (child, below, title)
-            }));
-        }
-    }
-    index::refresh(&made)?;
-    crate::live::tree_changed(input.space)?;
-    made.first().copied().ok_or_else(Error::not_found)
-}
-
-fn readable_children(access: &Access, page: Id) -> Result<Vec<WikiPage>> {
-    let rows: Vec<(Id,)> = access
-        .ask(crate::visible!(
-            "SELECT p.id FROM wiki_page p WHERE p.parent = $5 AND p.state = 'current'
-             AND p.published IS NOT NULL AND ",
-            crate::may_see!(),
-            " ORDER BY p.position, p.id LIMIT 500"
-        ))
-        .bind(page)
-        .rows()?;
-    rows.into_iter().map(|(id,)| WikiPage::get(id)).collect()
-}
-
-fn copy_one(access: &Access, page: &WikiPage, place: Place, title: &str) -> Result<Id> {
-    let doc = blank_if_missing(content::published_doc(page)?);
-    let look = Look {
-        title,
-        emoji: &page.emoji,
-    };
-    let made = insert_published(access.me(), place, look, &doc)?;
-    if page.is_post {
-        blog::make(&WikiPage::get(made)?, Some(Timestamp::now()))?;
-    }
-    let cover = attachments::copy_all(page.id, made, &page.cover)?;
-    statement("UPDATE wiki_page SET cover = $2, cover_at = $3 WHERE id = $1")
-        .bind(made)
-        .bind(cover)
-        .bind(page.cover_at)
-        .execute()?;
-    let labels = PageLabel::query()
-        .filter(PageLabel::PAGE.eq(page.id))
-        .all()?;
-    PageLabel::insert_all(labels.into_iter().map(|label| NewPageLabel {
-        page: made,
-        label: label.label,
-    }))?;
-    Ok(made)
 }

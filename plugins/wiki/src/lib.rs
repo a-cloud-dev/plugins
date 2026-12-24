@@ -8,6 +8,7 @@ mod builtins;
 mod comments;
 mod compose;
 mod content;
+mod copies;
 mod covers;
 mod details;
 mod diff;

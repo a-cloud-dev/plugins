@@ -73,3 +73,44 @@ fn a_branch_is_copied_with_other_words_in_its_titles() {
     let (title, _) = copied(json!({"find": "nowhere", "with": "x"}));
     assert_eq!(title, "Copy of Harbour 2026");
 }
+
+#[test]
+fn links_inside_a_copied_branch_lead_to_the_copies() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let far = wiki.page(space, None, "Far", "f");
+    let top = wiki.page(space, None, "Plan 2026", "x");
+    let part = wiki.page(space, Some(top), "Part 2026", "y");
+    let link = |words: &str, to: &str| {
+        json!({"type": "text", "text": words, "marks": [
+            {"type": "link", "attrs": {"href": format!("/apps/wiki/pages/{to}")}}
+        ]})
+    };
+    let body = |top: i64, part: i64, title: &str| {
+        json!({"type": "doc", "content": [
+            {"type": "paragraph", "content": [
+                link(title, &part.to_string()),
+                link("see there", &format!("{part}#ropes")),
+                link("Far", &far.to_string()),
+                link("back", &top.to_string())
+            ]},
+            {"type": "appBlock", "attrs": {"key": format!("include:{part}")}}
+        ]})
+    };
+    wiki.publish(top, "Plan 2026", body(top, part, "Part 2026"));
+    let input =
+        json!({"space": space, "parent": top, "children": true, "find": "2026", "with": "2027"});
+    let Answer::Redirect(to) = wiki.post(&format!("/pages/{top}/copy"), input) else {
+        panic!("the copy opens");
+    };
+    let copy = wiki.props(&to);
+    assert_eq!(titles(&copy["children"]), ["Part 2027"]);
+    let new = copy["page"]["id"].as_i64().unwrap();
+    let below = copy["children"][0]["id"].as_i64().unwrap();
+    assert_eq!(copy["doc"], body(new, below, "Part 2027"));
+    let old = wiki.props(&format!("/pages/{top}"));
+    assert_eq!(old["doc"], body(top, part, "Part 2026"));
+    assert_eq!(titles(&old["children"]), ["Part 2026", "Plan 2027"]);
+    let shown = wiki.props(&format!("/pages/{below}"));
+    assert_eq!(shown["backlinks"][0]["title"], "Plan 2027");
+}
