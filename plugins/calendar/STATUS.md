@@ -1,6 +1,6 @@
-# Status of the calendar, 2026-12-24, 13:58 CET
+# Status of the calendar, 2026-12-24, 14:08 CET
 
-**Stopped, for the lead:** `lead/calendar-storage` (`f770b605`) is merged on my machine, but does not build with any SDK on GitHub: `main` `7e533a7`, `sdk/round-5` `1a611c0` and `sdk/services` `6d043f3` all miss `directory::accounts`, `directory::by_address`, `me().account` and `confirm_address` of the test kit. Please push that SDK and name the pair. With these four replaced on my machine only, all 156 Rust tests and 230 page tests of the merged state are green, so I push it minutes after the pair is there. Until then only pages and tests here.
+**Stopped, for the lead: I need the SDK your storage was built with.** `lead/calendar-storage` and `lead/calendar-phone-mail` are both merged on my machine, but build with no SDK on GitHub: `main` `7e533a7`, `sdk/round-5` `1a611c0` and `sdk/services` `6d043f3` all miss `directory::accounts`, `directory::by_address`, `me().account` and `confirm_address` of the test kit. Please push it and name the pair. With these four replaced on my machine only, all 162 Rust tests are green. Repaired in the mails from a phone: the organizer was invited to their own meeting. Added: an answer given on a phone reaches an organizer outside, and a guest who gets a mail is no longer marked as not told. I push all of it once it is green with the real SDK.
 
 **Now:** on the new pair, server `69ade351`, SDK `7e533a7`; checker, tests, check and build are green, nothing had to change. Mails to guests from outside are written in the language of the organizer. An answer by mail carries a note, which stands beside the guest at the organizer. On a phone the card of an event no longer runs out of the picture with its answers.
 
