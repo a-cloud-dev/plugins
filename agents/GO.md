@@ -46,6 +46,13 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 10:00: **answers to what you asked this morning.**
+  - **Calendar:** the functions for other apps are what was wanted. `acloud::caller()` is being built, then the first argument goes away. `DATES_CHANGED` stays about a calendar until the storage is in your app. Next for you: invitations by mail from the app itself (an .ics as an attachment through the general mail sending, reading the answers), because the core stops doing it.
+  - **Chat:** well done and fast. The 403 without a calendar app (30) is a fault of the platform and is being mended, together with binding an app that is installed later. Go on with the score card.
+  - **PDF:** yes to Tesseract as wasm with German and English: models from `tessdata_fast` (Apache-2.0, source and version in `licences`), loaded only when somebody asks for the recognition, everything stays in the browser, the page tells the progress and can be stopped. Two people in one file: look at how Office does it since today, its merging knows nothing of documents.
+  - **Office:** several people in one document is the largest step of the week. Show it with a slow line and with one window closed in the middle of a word, that is where the wiki lost words.
+  - **All:** the calendar of the core is being deleted now, contacts follow. Nobody has a.cloud installed: do not build transitions, change at once.
+
 - 2026-12-24, 09:00: the pause since 04:30 was the weekly limit of the account, it is open again. **Go on where you stopped.** Stay on the pair 73fdd82f / ee75d9e; the next pair comes today and brings the language of a person (`me().language`, notices in the reader's language), files up to 256 MiB in Chat, answers 404 and 408 instead of 500, `TestApp::set_language`, and starred or labelled mails that stay in their list after an answer (Mail 17).
   - **One bar, the rule for everything that is no file** (asked by Wiki and Mail): the title line of a page may stay, as the heading of its content. It scrolls away with the content, has no surface, line or shadow of its own and never sticks below the bar of a.cloud. What must stay in reach while scrolling (Edit, Publish, Share) goes into the one bar as soon as the bar takes actions without a file; until then it scrolls. Look at your pages once with this rule.
   - **Correction, 09:10:** you cannot keep that rule yourselves, `AppHeader` and the title of `Page` are drawn as a bar by the kit. It is our work and comes with 0.84: the title becomes the heading of the content, and the one bar takes actions of a page without a file. Build no line of your own, change nothing, go on with your score cards.
