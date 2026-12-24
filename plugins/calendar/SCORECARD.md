@@ -187,6 +187,8 @@ Ours were counted by a script in a real browser on 2026-12-23. The other column 
 | Move, find, undo | 1 each | not looked up |
 | Delete | 2, or 1 and the key Delete | not looked up |
 
+On server `805397b1` and SDK `4413667`, measured inside the page itself, 7 times each: 662 ms right after the first visit, 661 ms later (599 to 742). Week 62, day 56, month 72, schedule 68, year 26 ms in the middle. The older numbers for opening come from a script that asks at most every 500 ms and may be too high.
+
 First visit without a cache, three times each, until the events stand: 0.7 s, with 9 Mbit/s and 40 ms 2.0 s, with 1.6 Mbit/s and 150 ms 8.0 s, for 1,148 KB. 246 KB of that are the grid and 153 KB the page, which the core sends uncompressed (`CORE-REQUESTS.md`).
 
 Not measured: seconds per task against Google.

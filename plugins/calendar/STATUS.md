@@ -6,7 +6,7 @@
 
 **For the lead:** `app/calendar-functions` is contained in `app/calendar` and can go.
 
-**Next:** why the first opening after a start takes 1.05 s, 0.7 s when warm (before: 0.62 s); then the open lines of the score card. Suggestions from Contacts with 0.90.0, because today a missing optional app ends the page.
+**Next:** the open lines of the score card. Suggestions from Contacts with 0.90.0, because today a missing optional app ends the page.
 
 **Waits for:** 0.90.0, `directory::members(group)`, `acloud::caller()`, and Mail calling `arrived`.
 
