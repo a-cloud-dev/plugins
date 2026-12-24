@@ -77,11 +77,14 @@ const SPRINTS: &str = concat!(
 const PEOPLE: &str = concat!(
     r#"SELECT i."assignee_id", cast(coalesce(sum(i."points"), 0) AS double precision), count(*),
       count(*) FILTER (WHERE i."due_date" < $3)
-    FROM "issue" i LEFT JOIN "sprint" s ON s."id" = i."sprint_id" JOIN "status" t ON t."id" = i."status_id"
+    FROM "issue" i
     WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
       AND i."archived_at" IS NULL AND i."resolved_at" IS NULL AND i."assignee_id" IS NOT NULL"#,
     seen!("i", "$2"),
-    r#" AND (s."state" = 'active' OR (i."sprint_id" IS NULL AND t."category" = 'progress'))
+    r#" AND (i."sprint_id" = ANY(ARRAY(SELECT s."id" FROM "sprint" s
+        WHERE s."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND s."state" = 'active'))
+      OR (i."sprint_id" IS NULL AND i."status_id" = ANY(ARRAY(SELECT t."id" FROM "status" t
+        WHERE t."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND t."category" = 'progress'))))
     GROUP BY i."assignee_id" ORDER BY 2 DESC, 3 DESC, 1 LIMIT 50"#
 );
 

@@ -46,12 +46,11 @@ pub struct ApproverView {
 pub fn epic_progress(projects: &[i64]) -> Result<Vec<EpicProgress>> {
     let rows: Vec<(i64, i64, i64)> = acloud::db::statement(concat!(
         r#"SELECT i."parent_id", count(*), count(i."resolved_at") FROM "issue" i
-           JOIN "issue" e ON e."id" = i."parent_id"
            WHERE i."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-             AND e."type_id" = ANY(ARRAY(SELECT t."id" FROM "issue_type" t WHERE t."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND t."level" = 0))
-             AND i."archived_at" IS NULL"#,
-        seen!("i", "$2"),
+             AND i."parent_id" = ANY(ARRAY(SELECT e."id" FROM "issue" e WHERE e."type_id" = ANY(ARRAY(SELECT t."id" FROM "issue_type" t WHERE t."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND t."level" = 0))"#,
         seen!("e", "$2"),
+        r#")) AND i."archived_at" IS NULL"#,
+        seen!("i", "$2"),
         r#"
            GROUP BY i."parent_id" ORDER BY i."parent_id""#
     ))

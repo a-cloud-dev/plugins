@@ -1,5 +1,5 @@
 {
-  "migration": 45,
+  "migration": 46,
   "floor": 42,
   "tables": [
     {

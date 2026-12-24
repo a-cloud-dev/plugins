@@ -77,16 +77,11 @@ const CHILDREN: &str = concat!(
     ORDER BY i."resolved_at" IS NOT NULL, i."rank", i."id""#
 );
 
-const AHEAD: &str = concat!(
-    r#"SELECT l."from_id", l."to_id" FROM "issue_link" l
-    JOIN "issue" a ON a."id" = l."from_id" JOIN "issue" b ON b."id" = l."to_id"
-    WHERE a."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))"#,
-    seen!("a", "$2"),
-    r#" AND b."project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))"#,
-    seen!("b", "$2"),
-    r#" AND l."kind" = 'blocks'
-    ORDER BY l."id" LIMIT 1000"#
-);
+const AHEAD: &str = r#"SELECT "from_id", "to_id" FROM "issue_link"
+    WHERE "from_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+      AND "to_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+      AND "kind" = 'blocks'
+    ORDER BY "id" LIMIT 1000"#;
 
 const MILESTONES: &str = r#"SELECT "project_id", "release_date", "name" FROM "fix_version"
     WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
@@ -113,22 +108,24 @@ fn milestones(projects: &[i64]) -> Result<Vec<Milestone>> {
     Ok(rows.into_iter().map(one).collect())
 }
 
+fn ahead<'a>(shown: impl Iterator<Item = &'a Bar>) -> Result<Vec<Ahead>> {
+    let ids: Vec<i64> = shown.map(|bar| bar.id).collect();
+    let rows: Vec<(i64, i64)> = acloud::db::statement(AHEAD).bind(Json(ids)).rows()?;
+    let one = |(source, target)| Ahead { source, target };
+    Ok(rows.into_iter().map(one).collect())
+}
+
 pub fn of(projects: &[i64]) -> Result<Roadmap> {
     for project in projects {
         access::require(*project, Level::Viewer)?;
     }
-    let ahead: Vec<(i64, i64)> = acloud::db::statement(AHEAD)
-        .bind(Json(projects.to_vec()))
-        .bind(access::sight()?)
-        .rows()?;
+    let epics = bars(EPICS, projects)?;
+    let children = bars(CHILDREN, projects)?;
     Ok(Roadmap {
-        epics: bars(EPICS, projects)?,
         progress: releases::epic_progress(projects)?,
-        children: bars(CHILDREN, projects)?,
-        links: ahead
-            .into_iter()
-            .map(|(source, target)| Ahead { source, target })
-            .collect(),
+        links: ahead(epics.iter().chain(&children))?,
         milestones: milestones(projects)?,
+        epics,
+        children,
     })
 }
