@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use acloud::prelude::*;
 
 use super::dots::Dots;
-use super::{Fate, Host, Load, Road, Roads, Source, carry, order};
+use super::{Fate, Host, Known, Load, Road, Roads, Source, carry, order};
 use crate::wire::script::{Script, finish};
 
 impl Road for Script {
@@ -30,12 +30,15 @@ struct World {
 impl Roads for World {
     type Road = Script;
 
-    async fn hosts(&self, _: &str) -> Result<Vec<Host>> {
+    async fn hosts(&self, _: &str) -> Result<Known> {
         let named = |(preference, name): &(u16, &str)| Host {
             preference: *preference,
             name: (*name).to_owned(),
         };
-        Ok(self.hosts.iter().map(named).collect())
+        Ok(match self.hosts.is_empty() {
+            true => Known::Itself,
+            false => Known::Hosts(self.hosts.iter().map(named).collect()),
+        })
     }
 
     async fn open(&self, host: &str) -> Result<Script> {
@@ -196,6 +199,11 @@ fn a_domain_without_mail_is_never_asked() {
         [Fate::Never("the domain does not accept mail".to_owned())]
     );
     assert!(asked.is_empty());
+    let nowhere = order("example.con", Known::Nowhere);
+    assert_eq!(
+        nowhere,
+        Err(Fate::Never("the domain could not be found".to_owned()))
+    );
     let host = |name: &str| Host {
         preference: 1,
         name: name.to_owned(),
@@ -207,7 +215,7 @@ fn a_domain_without_mail_is_never_asked() {
         host("OK.example.com."),
     ];
     assert_eq!(
-        order("example.com", odd),
+        order("example.com", Known::Hosts(odd)),
         Ok(vec!["ok.example.com".to_owned()])
     );
 }

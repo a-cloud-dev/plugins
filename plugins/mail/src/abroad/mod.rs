@@ -1,6 +1,7 @@
 mod answer;
 mod dots;
 mod hand;
+mod net;
 mod route;
 
 use std::future::Future;
@@ -11,7 +12,8 @@ use crate::wire::Way;
 
 pub use answer::Fate;
 pub use hand::{Greeting, hand};
-pub use route::{Host, order};
+pub use net::Internet;
+pub use route::{Host, Known, order};
 
 #[data]
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,7 +32,7 @@ pub trait Road: Way {
 pub trait Roads {
     type Road: Road;
 
-    fn hosts(&self, domain: &str) -> impl Future<Output = Result<Vec<Host>>>;
+    fn hosts(&self, domain: &str) -> impl Future<Output = Result<Known>>;
     fn open(&self, host: &str) -> impl Future<Output = Result<Self::Road>>;
 }
 

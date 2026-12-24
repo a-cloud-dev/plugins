@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use acloud::ErrorKind;
 use acloud::prelude::*;
-use acloud::service::{Connection, Heard, SignedIn};
+use acloud::service::{Connection, Heard, SignedIn, Trust};
 
 use super::{More, Way, Wire};
 
@@ -19,6 +19,12 @@ pub struct Port {
 impl Port {
     pub fn new(client: Connection, is_secure: bool) -> Self {
         Self { client, is_secure }
+    }
+
+    pub async fn lock(&mut self, trust: Trust, wait: Duration) -> Result<()> {
+        self.client.encrypt(trust).within(wait).await?;
+        self.is_secure = true;
+        Ok(())
     }
 
     async fn here(&mut self, count: usize) -> Option<Vec<u8>> {

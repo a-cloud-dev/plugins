@@ -3,8 +3,9 @@ use std::cell::Cell;
 use acloud::prelude::*;
 use acloud::service::SignedIn;
 
+use crate::abroad::{Internet, Load, Source, carry};
 use crate::office::errands::{BEYOND, Beyond};
-use crate::proof::{self, Claim, Internet, Proof, Seen};
+use crate::proof::{self, Claim, Proof, Seen};
 use crate::smtp::{Desk, Handed, Reach, Reply, Role};
 
 thread_local! {
@@ -13,6 +14,7 @@ thread_local! {
 
 const MOST_MAILS: usize = 100;
 const MOST_PROGRAMS: usize = 400;
+const AT_ONCE: u32 = 256 * 1024;
 
 #[derive(Clone, Copy)]
 enum Hall {
@@ -73,7 +75,7 @@ impl Desk<SignedIn> for Counter {
     }
 
     async fn prove(&self, claim: &Claim<'_>, seen: &Seen) -> Proof {
-        proof::prove(&Internet, claim, seen).await
+        proof::prove(&proof::Internet, claim, seen).await
     }
 
     async fn take(&self, by: Option<&SignedIn>, mail: Handed) -> Result<Reply> {
@@ -83,6 +85,24 @@ impl Desk<SignedIn> for Counter {
         };
         Ok(Reply::new(code, &text))
     }
+}
+
+struct Stored;
+
+impl Source for Stored {
+    async fn piece(&self, load: &Load, start: u64) -> Result<Vec<u8>> {
+        let text = ports::outgoing(load.errand, start, AT_ONCE).await?;
+        crate::wire::raw_of(&text).ok_or_else(|| Error::invalid("broken bytes"))
+    }
+}
+
+pub async fn deliver() -> Result<()> {
+    let name = ports::host().await?;
+    while let Some(load) = ports::errand().await? {
+        let fates = carry(&Internet, &Stored, &name, &load).await;
+        ports::settle(load.errand, fates).await?;
+    }
+    Ok(())
 }
 
 pub fn name_of(person: &str) -> String {
@@ -99,11 +119,13 @@ pub mod ports {
     use acloud::service::Connection;
 
     use super::{Counter, Hall, Marked, Place};
+    use crate::abroad::{Fate, Load};
     use crate::imap;
-    use crate::office::{self, Receiving};
+    use crate::office::{self, Receiving, errands};
     use crate::smtp::{Handed, Reach, Role, Session, Setup};
     use crate::store::programs::{self, Line, Opened, Shown, Since, Totals};
     use crate::store::{self, Chosen, Hunt, Inside, Marks, Turn};
+    use crate::wire::packed::text_of;
     use crate::wire::{Port, raw_of};
 
     #[step]
@@ -132,6 +154,21 @@ pub mod ports {
         let host = store::host()?;
         let reply = office::receive(&Receiving { host, mail })?;
         Ok((reply.code, reply.text))
+    }
+
+    #[step]
+    pub fn errand() -> Result<Option<Load>> {
+        errands::next()
+    }
+
+    #[step]
+    pub fn outgoing(errand: i64, start: u64, size: u32) -> Result<String> {
+        Ok(text_of(&errands::piece(errand, start, size)?))
+    }
+
+    #[step]
+    pub fn settle(errand: i64, fates: Vec<Fate>) -> Result<()> {
+        errands::settle(errand, &fates)
     }
 
     #[step]

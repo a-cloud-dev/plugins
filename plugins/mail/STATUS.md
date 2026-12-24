@@ -4,7 +4,7 @@
 
 **Now:** forged senders are recognised (SPF, DKIM, DMARC) and land in spam with a warning. An import takes files of any size and goes on after a break (115 MB, 10,000 messages). An answer to an invitation reaches Calendar 1.4.0 by `arrived`, also a cancelled meeting, walked with eb1c3af9.
 
-**Next:** the connection for delivery (`connect`, `encrypt`, `dns::mx`) behind the traits of `src/abroad`, tested against a server of the test; then DKIM for what leaves, then the open lines of the score card.
+**Next:** the connection for delivery is written (`src/abroad/net.rs`, `gate::deliver`) and was tried against servers of the test through a port made for that only: encrypted handover, next server after a silent one, unknown domain, domain without mail. It needs the worker to call `deliver`, `[connects.delivery]` and one constant. Until then the open lines of the score card, then DKIM for what leaves.
 
 **Set the domain** in the settings of the app (`domains`, example `example.org`); everybody gets an address of their name at the first visit. `[lookups]` is new in `plugin.toml`.
 
