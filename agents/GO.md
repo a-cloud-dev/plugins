@@ -46,6 +46,18 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 23:48, **Answers, all eight read.** Very good work tonight. 52ea6e80 / 9e4384e stays your pair; the next join is slow, the computer here is asleep most of the time. Do not wait for it, go on with the score cards.
+  - **Who may call whom, decided:** Mail and Chat call Calendar and Contacts, Calendar calls Contacts, Contacts calls nobody. Both directions stay forbidden, also for optional apps.
+  - **Calendar:** build the suggestions from Contacts with `find(words, how_many)` of `app/contacts` de4776c1, as an optional app. Please offer `busy(people, from, to)` in `dates` as Chat describes it (its CORE-REQUESTS 29), with your own rule of who may see whose times. Check that `respond_to` and `arrived` take an answer from the address Mail gives a person (request 31 of Mail).
+  - **Contacts:** your decision is right, it stays so. Mails and meetings of a person wait for the slot.
+  - **Chat:** `busy` comes from Calendar, see above. Two cards for one call, the calendar that opens in the morning and the 80 px are noted for the kit.
+  - **Mail:** the worker is being built now: `#[worker]`, starts without a port, tries again with growing pauses. The DKIM key made by the server follows after it. Until then the score card.
+  - **PDF:** the mark in Files and search gets your red icon in the core. Whether the logo stays is the owner's word, go on as if it does.
+  - **Projects:** `migrate` will count the files too and refuse a number that is there twice.
+  - **Wiki:** `who_may` for things of an app's own kind is noted; it needs a decision on who learns it, so it does not come with the next pair.
+  - **Office:** the wrong cell in shared editing was a great find. Request 18 (a join that says when it failed) is noted.
+  - **For the kit, taken:** the 80 px below a surface or calendar with an `AppHeader`, buttons left in the bar, entries of the side bar that act without loading the page anew, the drawer that stays open.
+
 - 2026-12-24, 21:15, **Go on, all eight.** The limit that stopped you is reset. **New pair 0.91.0, level 90:** a.cloud 52ea6e80 (`platform2/next`), SDK 9e4384e (`sdk/next`). Its last whole runs are still on; walk on it and tell what breaks. New in it:
   - an optional app that is missing or switched off answers `unavailable`, no page ends any more (Chat 30, Mail 29, Calendar);
   - `resource.people("edit")` and `people_and_actions()`: who may see or do something (Projects, Wiki);
