@@ -93,7 +93,7 @@ function Pins({ data: { room, head, pins }, act }: Props) {
               title={plainOf(message.text) || (message.file?.name ?? '')}
               description={`${message.name} · ${whenOf(message.at, t('locale'))}`}
               to={pathOf(room.id, { at: message.thread ?? message.id, thread: message.thread })}
-              actions={head.can_send ? [{ id: 'unpin', icon: 'close', label: t('pin.undo') }] : undefined}
+              actions={head.can_begin ? [{ id: 'unpin', icon: 'close', label: t('pin.undo') }] : undefined}
               onAction={() => void act.run(post(`${at}/pin`), { event: message.id, on: false })}
             />
           ))}
@@ -102,10 +102,10 @@ function Pins({ data: { room, head, pins }, act }: Props) {
       <Section title={t('bookmark.all')}>
         <List label={t('bookmark.all')} empty={t('bookmark.none')}>
           {head.bookmarks.map((mark) => (
-            <ListItem key={mark.id} title={mark.title} description={mark.address} {...(mark.address.startsWith('https://') ? { to: mark.address } : { copy: mark.address })} leading={[{ kind: 'icon', icon: 'link', label: t('bookmark.one') }]} actions={head.can_send ? [{ id: 'drop', icon: 'trash', label: t('bookmark.remove') }] : undefined} onAction={() => void act.drop(remove(`${at}/bookmarks/${mark.id}`))} />
+            <ListItem key={mark.id} title={mark.title} description={mark.address} {...(mark.address.startsWith('https://') ? { to: mark.address } : { copy: mark.address })} leading={[{ kind: 'icon', icon: 'link', label: t('bookmark.one') }]} actions={head.can_begin ? [{ id: 'drop', icon: 'trash', label: t('bookmark.remove') }] : undefined} onAction={() => void act.drop(remove(`${at}/bookmarks/${mark.id}`))} />
           ))}
         </List>
-        {head.can_send ? (
+        {head.can_begin ? (
           <Form label={t('bookmark.add')} onSubmit={() => void add()}>
             <TextField label={t('bookmark.address')} value={address} onChange={setAddress} placeholder="https://" />
             <TextField label={t('bookmark.title')} value={title} onChange={setTitle} maxLength={60} />
@@ -149,6 +149,7 @@ function About({ data: { frame, room, head, planned_by_me, call, meeting }, act 
           <TextField label={t('channel.topic')} value={head.topic} onCommit={(topic) => change({ topic })} maxLength={250} />
           <Switch label={t(room.team === null ? 'channel.listed' : 'channel.forTeam')} checked={room.listed} disabled={room.general} onChange={(listed) => change({ listed })} />
           <Switch label={t('channel.posts')} checked={room.posts} onChange={(posts) => change({ posts })} />
+          <Switch label={t('channel.led')} checked={head.led} onChange={(led) => change({ led })} />
         </>
       ) : (
         <Text tone={head.topic === '' ? 'muted' : undefined}>{head.topic === '' ? t('channel.noTopic') : head.topic}</Text>

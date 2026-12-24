@@ -66,7 +66,7 @@ export function FileList() {
   const sort = (by: Column) => setOrder(by === order.by ? { by, down: !order.down } : { by, down: by === 'when' || by === 'size' })
   return (
     <section className="pane main" aria-label={t('tabs.files')}>
-      {data.canSend ? <Sharing /> : null}
+      {data.canBegin ? <Sharing /> : null}
       {files.length === 0 ? <p className="choose">{t('files.none')}</p> : (
         <div className="feed">
           <table className="file-list">

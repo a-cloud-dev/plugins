@@ -108,6 +108,8 @@ pub struct Details {
     pub room: Room,
     pub members: Vec<Member>,
     pub can_send: bool,
+    pub can_begin: bool,
+    pub led: bool,
     pub can_invite: bool,
     pub can_manage: bool,
     pub notify: Notify,
@@ -207,6 +209,7 @@ pub struct Settings {
     pub name: Option<String>,
     pub topic: Option<String>,
     pub sealed: bool,
+    pub led: Option<bool>,
 }
 
 pub struct Mark {

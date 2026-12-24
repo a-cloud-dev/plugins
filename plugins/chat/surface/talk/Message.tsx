@@ -35,14 +35,15 @@ function choicesFor(message: MessageView, canThread: boolean): (Choice & { does:
   ]
 }
 
-const NEED_WRITING = new Set(['thread', 'quote', 'pin', 'edit'])
+const NEED_WRITING = new Set(['thread', 'edit'])
+const NEED_BEGINNING = new Set(['quote', 'pin'])
 
 function useDoings(message: MessageView, around: Around) {
   const { data, wish, tell, t, addressOf } = useLink()
   const run = useRun()
   const at = `/c/${message.room}`
   const items = choicesFor(message, isChannelRoom(data) && !around.inThread)
-    .filter((one) => one.only !== false && (data.canSend || !NEED_WRITING.has(one.id)) && (one.id !== 'delete' || message.mine || data.canManage))
+    .filter((one) => one.only !== false && (data.canSend || !NEED_WRITING.has(one.id)) && (data.canBegin || !NEED_BEGINNING.has(one.id)) && (one.id !== 'delete' || message.mine || data.canManage))
     .map(({ does, only: _, ...one }) => ({ ...one, label: t(does) }))
   const react = (reaction: string) => void run(`${at}/react`, { event: message.id, reaction, key: newKey() })
   const copy = (text: string) => void navigator.clipboard.writeText(text).then(() => tell('say', t('message.copied')))

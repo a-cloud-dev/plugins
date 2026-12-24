@@ -40,6 +40,7 @@ pub struct Hall {
     pub kind: String,
     pub sealed: bool,
     pub past: bool,
+    pub led: bool,
     pub maker: String,
     pub made_at: i64,
     pub state: String,
@@ -122,7 +123,7 @@ const PARTING: &str = concat!(
         WHERE s."room" = $2 AND s."position" = m."position""#
 );
 const HALLS: &str = r#"SELECT jsonb_build_object('room', t."room", 'name', t."name", 'topic', t."topic",
-    'kind', t."kind", 'sealed', t."encrypted", 'past', t."past", 'maker', t."person",
+    'kind', t."kind", 'sealed', t."encrypted", 'past', t."past", 'led', t."led", 'maker', t."person",
     'made_at', floor(extract(epoch FROM t."made_at") * 1000)::bigint,
     'state', m."state", 'notify', m."notify", 'last', t."last",
     'heard', floor(extract(epoch FROM t."heard") * 1000)::bigint,

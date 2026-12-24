@@ -1,9 +1,11 @@
 import { areas } from './de.areas.ts'
+import { rooms } from './de.rooms.ts'
 
 import type { en } from './en.ts'
 
 export const de: Record<keyof typeof en, string> = {
   ...areas,
+  ...rooms,
   'locale': 'de',
   'cancel': 'Abbrechen',
   'create': 'Anlegen',
@@ -142,8 +144,6 @@ export const de: Record<keyof typeof en, string> = {
   'invite.accept': 'Annehmen',
   'invite.refuse': 'Ablehnen',
   'room.nameless': 'Ohne Namen',
-  'room.encrypted': 'Diese Unterhaltung ist Ende-zu-Ende verschlüsselt. Schreib hier mit einer App, die deine Schlüssel hat.',
-  'room.readOnly': 'Du kannst hier lesen, aber nicht schreiben.',
   'panel.title': 'Details',
   'panel.members': 'Mitglieder',
   'panel.pins': 'Angeheftet und Links',

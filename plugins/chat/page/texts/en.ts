@@ -1,7 +1,9 @@
 import { areas } from './en.areas.ts'
+import { rooms } from './en.rooms.ts'
 
 export const en = {
   ...areas,
+  ...rooms,
   'locale': 'en',
   'cancel': 'Cancel',
   'create': 'Create',
@@ -140,8 +142,6 @@ export const en = {
   'invite.accept': 'Accept',
   'invite.refuse': 'Decline',
   'room.nameless': 'Unnamed',
-  'room.encrypted': 'This conversation is end-to-end encrypted. Write here in an app that holds your keys.',
-  'room.readOnly': 'You can read here, but not write.',
   'panel.title': 'Details',
   'panel.members': 'Members',
   'panel.pins': 'Pins and links',

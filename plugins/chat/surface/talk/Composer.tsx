@@ -153,7 +153,7 @@ function useTyping({ writing, field, large, onSend, onLarge, onEditLast }: Typin
 }
 
 export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast, placeholder, asPost = false }: Props) {
-  const { t, barred } = useLink()
+  const { t, barred, data } = useLink()
   const writing = useWriting({ asPost, thread, draft, quote, onQuote, onPending })
   const field = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState<Format[]>([])
@@ -193,7 +193,7 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
           <Bar asks={!barred && thread === null} writing={writing} insert={(what) => within(field, () => typeIn(what))} formats={formats || large} onFormats={() => setFormats(!formats)} large={large} onLarge={() => setLarge(!large)} onSend={onSend} />
         </div>
       </div>
-      {thread !== null ? <label className="everywhere"><input type="checkbox" checked={writing.everywhere} onChange={(event) => writing.setEverywhere(event.target.checked)} /> {t('write.everywhere')}</label> : null}
+      {thread !== null && data.canBegin ? <label className="everywhere"><input type="checkbox" checked={writing.everywhere} onChange={(event) => writing.setEverywhere(event.target.checked)} /> {t('write.everywhere')}</label> : null}
       {large ? <p className="hint">{t('write.largeHint')}</p> : null}
     </div>
   )

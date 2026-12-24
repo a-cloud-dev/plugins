@@ -17,6 +17,7 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   alone: boolean
   channels: string[]
   canSend: boolean
+  canBegin: boolean
   canManage: boolean
   encrypted: boolean
   starred: boolean
@@ -38,7 +39,7 @@ export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; no
 
 export const NOTHING: TalkData = {
   messages: [], older: null, newer: null, at: null, thread: null, seen: [], typing: [], panel: null, meeting: null, list: null, room: '', title: '', kind: '', posts: false, about: '', team: '', me: '', name: '', people: [], joined: 0, alone: false, channels: [],
-  canSend: false, canManage: false, encrypted: false, starred: false, shelf: null, notify: '', links: [], pins: 0, pin: null, draft: '', readUpTo: null, flagged: null, latest: null, unread: 0, answers: [], files: null, inCall: null,
+  canSend: false, canBegin: false, canManage: false, encrypted: false, starred: false, shelf: null, notify: '', links: [], pins: 0, pin: null, draft: '', readUpTo: null, flagged: null, latest: null, unread: 0, answers: [], files: null, inCall: null,
 }
 
 export type Answer = { ok: boolean; value: { event: string | null; go: string | null; note: string | null } | null; reason: string }

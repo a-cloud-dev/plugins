@@ -280,11 +280,19 @@ pub fn set_room(caller: &Caller, room: &str, wanted: &Settings) -> Result<()> {
     let named = name.filter(|name| *name != access.talk.name);
     let about = topic.filter(|topic| *topic != access.talk.topic);
     let sealed = wanted.sealed && !access.talk.encrypted;
+    let led = wanted.led.filter(|led| *led != access.talk.led);
+    if led.is_some() && access.talk.kind == "dm" {
+        return Err(Error::invalid("problem.state"));
+    }
     let changes: Vec<Fresh> = named
         .map(|name| happened("named", name))
         .into_iter()
         .chain(about.map(|topic| happened("topic", topic)))
         .chain(sealed.then(|| happened("sealed", "")))
+        .chain(led.map(|_| Fresh {
+            shown: false,
+            ..happened("role", "")
+        }))
         .collect();
     if changes.is_empty() {
         return Ok(());
@@ -293,13 +301,15 @@ pub fn set_room(caller: &Caller, room: &str, wanted: &Settings) -> Result<()> {
     log::append(&mut numbers, &changes)?;
     acloud::db::statement(
         r#"UPDATE "conversation" SET "name" = coalesce($2, "name"), "topic" = coalesce($3, "topic"),
-            "encrypted" = "encrypted" OR $4
+            "encrypted" = "encrypted" OR $4,
+            "led" = coalesce($5, "led")
             WHERE "room" = $1"#,
     )
     .bind(room.to_owned())
     .bind(named.map(str::to_owned))
     .bind(about.map(str::to_owned))
     .bind(sealed)
+    .bind(led)
     .execute()?;
     log::announce(room)
 }

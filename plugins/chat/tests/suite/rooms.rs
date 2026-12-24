@@ -234,3 +234,42 @@ fn a_message_in_a_crowd_is_one_piece_of_news_and_not_one_for_each_person() {
     };
     assert!(shown.watch.iter().any(|one| one.about.kind == "crowd"));
 }
+
+#[test]
+fn where_only_some_begin_everybody_answers_and_nobody_gets_around_it() {
+    let mut office = Office::start();
+    let path = format!("/c/{}", office.harbour);
+    let led = json!({"led": true});
+    let settings = format!("{path}/settings");
+    assert_eq!(refused(&office.be("ben").post(&settings, led.clone())), 403);
+    assert_eq!(office.be("ada").post(&settings, led), Answer::Done);
+    let begun = json!({"text": "The pier is shut", "key": "a"});
+    let event = value(office.post(&format!("{path}/say"), begun))["event"].clone();
+    let head = office.be("ben").props(&path)["head"].clone();
+    assert_eq!(
+        (&head["can_send"], &head["can_begin"]),
+        (&json!(true), &json!(false))
+    );
+    let mut say = |more: Value| {
+        let mut words = json!({"text": "Until when?", "key": office.key()});
+        for (name, value) in more.as_object().expect("fields") {
+            words[name] = value.clone();
+        }
+        office.post(&format!("{path}/say"), words)
+    };
+    assert_eq!(refused(&say(json!({}))), 403);
+    assert_eq!(refused(&say(json!({"quote": event}))), 403);
+    let loud = json!({"thread": event, "everywhere": true});
+    assert_eq!(refused(&say(loud)), 403);
+    assert!(matches!(say(json!({"thread": event})), Answer::Data(_)));
+    let poll = json!({"question": "Open?", "options": ["Yes", "No"], "many": false, "named": false, "key": "p"});
+    assert_eq!(refused(&office.post(&format!("{path}/poll"), poll)), 403);
+    let pin = json!({"event": event, "on": true});
+    assert_eq!(refused(&office.post(&format!("{path}/pin"), pin)), 403);
+    let enter = format!("/call/{}/enter", office.harbour);
+    assert_eq!(refused(&office.post(&enter, json!({}))), 403);
+    office.be("ada").post(&enter, json!({}));
+    assert_eq!(office.be("ben").post(&enter, json!({})), Answer::Done);
+    let react = json!({"event": event, "reaction": "👍", "key": "r"});
+    assert_eq!(office.post(&format!("{path}/react"), react), Answer::Done);
+}

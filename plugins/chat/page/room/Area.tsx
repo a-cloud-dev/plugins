@@ -67,6 +67,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     alone: isOwn(room, frame.name),
     channels: frame.rooms.filter(isChannel).map((one) => one.name).slice(0, 300),
     canSend: head.can_send,
+    canBegin: head.can_begin,
     canManage: head.can_manage,
     encrypted: room.encrypted,
     starred: room.starred,

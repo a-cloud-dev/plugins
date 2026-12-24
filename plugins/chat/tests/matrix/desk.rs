@@ -109,6 +109,7 @@ pub fn summary(id: &str, hall: &Hall, me: &str) -> Option<Room> {
         direct: hall.direct,
         sealed: hall.sealed,
         past: hall.past,
+        led: false,
         made_by: hall.made_by.clone(),
         made_at: hall.made_at,
         standing: seat.standing?,

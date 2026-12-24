@@ -13,7 +13,7 @@ function Calling() {
   const go = (audio: boolean) => tell('go', `/call/${room}${audio ? '?audio=true' : ''}`)
   const ring = (audio: boolean) => tell('ring', audio ? 'audio' : 'video')
   if (inCall) return <button type="button" className="button strong joining" onClick={() => go(!inCall.video)}><Icon name="video" /> {t('call.join')} · {inCall.count}</button>
-  if (!data.canSend || data.alone) return null
+  if (!data.canSend || data.alone || (!data.canBegin && data.inCall === null)) return null
   if (data.kind === 'meeting') return <button type="button" className="button strong joining" onClick={() => go(false)}><Icon name="video" /> {t('call.join')}</button>
   if (isChannelRoom(data)) return <button type="button" className="button joining" aria-label={t('meeting.meetNow')} onClick={() => go(false)}><Icon name="video" /> <span className="wide">{t('meeting.meetNow')}</span></button>
   return (
@@ -58,7 +58,7 @@ function Tabs() {
       <button type="button" aria-current={isFiles ? undefined : 'page'} onClick={() => tell('panel', null)}>{t(data.posts ? 'tabs.posts' : 'tabs.chat')}</button>
       <button type="button" aria-current={isFiles ? 'page' : undefined} onClick={() => tell('panel', 'files')}>{t('tabs.files')}</button>
       {data.links.slice(0, 8).map((link) => <button key={link.id} type="button" className="page" title={link.address} onClick={() => open(link.address)}>{link.title}</button>)}
-      {data.canSend ? <Tool icon="plus" label={t('tabs.add')} onPress={() => tell('panel', 'pins')} /> : null}
+      {data.canBegin ? <Tool icon="plus" label={t('tabs.add')} onPress={() => tell('panel', 'pins')} /> : null}
     </nav>
   )
 }

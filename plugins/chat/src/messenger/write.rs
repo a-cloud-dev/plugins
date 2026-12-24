@@ -77,6 +77,12 @@ fn rooms(caller: &Caller, messages: &[Message]) -> Result<Vec<Access>> {
         .into_iter()
         .map(|room| {
             let access = access::joined(caller, room)?;
+            let begins = messages
+                .iter()
+                .any(|one| one.room == room && one.thread.is_none());
+            if begins && access.talk.led && access.own.power < access::MANAGES {
+                return Err(Error::denied());
+            }
             let fits = messages
                 .iter()
                 .filter(|one| one.room == room)

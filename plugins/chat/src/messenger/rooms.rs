@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use acloud::prelude::*;
 
-use super::access::MANAGES;
+use super::access::{self, MANAGES};
 use super::tables::{Membership, Typing};
 use super::types::{Details, Latest, Member, Notify, Receipt, Room, RoomPage};
 use crate::context::Caller;
@@ -159,9 +159,13 @@ pub fn open(caller: &Caller, room: &str) -> Result<Details> {
             power: one.power,
         })
         .collect();
+    let led = access::talk(room)?.led;
+    let can_send = is_inside && !summary.encrypted;
     Ok(Details {
         members,
-        can_send: is_inside && !summary.encrypted,
+        can_send,
+        can_begin: can_send && (!led || power >= MANAGES),
+        led,
         can_invite: is_inside && summary.kind != "dm",
         can_manage: is_inside && power >= MANAGES,
         notify,

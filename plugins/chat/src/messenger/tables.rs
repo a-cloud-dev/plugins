@@ -15,6 +15,7 @@ pub struct Conversation {
     pub topic: String,
     pub encrypted: bool,
     pub past: bool,
+    pub led: bool,
     pub last: i64,
     pub heard: Timestamp,
     #[unique]

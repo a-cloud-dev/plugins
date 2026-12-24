@@ -1,5 +1,5 @@
 {
-  "migration": 11,
+  "migration": 12,
   "floor": 7,
   "tables": [
     {
@@ -304,6 +304,14 @@
         },
         {
           "name": "past",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "led",
           "type": "bool",
           "nullable": false,
           "unique": false,

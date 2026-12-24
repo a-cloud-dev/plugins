@@ -23,6 +23,7 @@ fn shown(hall: Hall) -> Room {
         topic: hall.topic,
         direct: hall.kind == "dm",
         past: hall.past,
+        led: hall.led,
         sealed: hall.sealed,
         made_by: hall.maker,
         made_at: hall.made_at,
@@ -48,6 +49,7 @@ impl Desk {
             topic: topic.map(str::to_owned),
             listed: None,
             posts: None,
+            led: None,
         };
         members::change(&self.caller, room, wanted).told()?;
         self.newest(room)

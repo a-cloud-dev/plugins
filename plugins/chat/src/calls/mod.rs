@@ -56,7 +56,7 @@ fn sit(call: Id, person: &str, name: &str, joined: bool) -> Result<()> {
 
 fn begin(caller: &Caller, room: &str, video: bool) -> Result<Call> {
     let details = chat::open(caller, room)?;
-    if !details.can_send {
+    if !details.can_begin {
         return Err(Error::denied());
     }
     let now = Timestamp::now();

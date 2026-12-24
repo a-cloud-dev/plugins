@@ -107,9 +107,9 @@ fn begun(wanted: &Wanted<'_>, room: &str) -> Result<bool> {
     let now = Timestamp::now();
     let count = i64::try_from(beginning(wanted, room).len()).map_err(Error::internal)?;
     let made = acloud::db::statement(
-        r#"INSERT INTO "conversation" ("room", "kind", "name", "topic", "encrypted", "past",
+        r#"INSERT INTO "conversation" ("room", "kind", "name", "topic", "encrypted", "past", "led",
                 "last", "heard", "pair", "person", "key", "made_at")
-            VALUES ($1, $2, $3, '', false, $4, $5, $6, $7, $8, $9, $6) ON CONFLICT DO NOTHING"#,
+            VALUES ($1, $2, $3, '', false, $4, false, $5, $6, $7, $8, $9, $6) ON CONFLICT DO NOTHING"#,
     )
     .bind(room.to_owned())
     .bind(if wanted.room.direct { "dm" } else { "group" }.to_owned())

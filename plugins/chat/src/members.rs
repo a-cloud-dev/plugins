@@ -17,11 +17,12 @@ pub struct WantedSettings {
     pub topic: Option<String>,
     pub listed: Option<bool>,
     pub posts: Option<bool>,
+    pub led: Option<bool>,
 }
 
 fn writable(caller: &Caller, room: &str) -> Result<chat::Details> {
     let details = chat::open(caller, room)?;
-    if !details.can_send {
+    if !details.can_begin {
         return Err(Error::denied());
     }
     Ok(details)
@@ -94,13 +95,14 @@ pub fn change(caller: &Caller, room: &str, wanted: WantedSettings) -> Result<()>
         return Err(Error::invalid("problem.channelName"));
     }
     let topic = wanted.topic.map(|topic| topic.trim().to_owned());
-    if name.is_some() || topic.is_some() {
+    if name.is_some() || topic.is_some() || wanted.led.is_some() {
         chat::set_room(
             caller,
             room,
             &Settings {
                 name: name.clone(),
                 topic: topic.clone(),
+                led: wanted.led,
                 ..Settings::default()
             },
         )?;

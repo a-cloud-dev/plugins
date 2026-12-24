@@ -135,3 +135,25 @@ fn a_group_keeps_the_name_as_it_was_written() {
     let told = room.to_string();
     assert!(told.contains("Harbour tours 2027"), "{told}");
 }
+
+#[test]
+fn a_program_learns_that_only_some_begin_and_is_held_to_it() {
+    let mut pier = Pier::new();
+    let (_, mark) = pier.news("");
+    pier.town.app.sign_in("1", "Ada Berg");
+    let settings = format!("/c/{}/settings", pier.bare());
+    let led = json!({"led": true});
+    let changed = pier.town.app.visit(Method::Post, &settings, &led);
+    assert_eq!(changed, Answer::Done);
+    let (news, _) = pier.news(&mark);
+    let told = news["timeline"]["events"].as_array().expect("events");
+    let levels = told
+        .iter()
+        .find(|one| one["type"] == "m.room.power_levels")
+        .expect("the new rule");
+    assert_eq!(levels["content"]["events_default"], 50);
+    let line = format!("PUT /rooms/{}/send/m.room.message/late", pier.room);
+    let words = json!({"msgtype": "m.text", "body": "Me too"});
+    let answer = pier.town.asked(&pier.ben, &question(&line, &words));
+    assert_eq!(answer.status, 403);
+}
