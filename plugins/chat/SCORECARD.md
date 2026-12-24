@@ -1,6 +1,6 @@
 # Score card of the chat
 
-Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-24, SDK 871c1bf, a.cloud 873c51e5. Rooms and messages are in tables of our own.
+Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-24, SDK 4413667, a.cloud 805397b1; the times were measured on the pair before. Rooms and messages are in tables of our own.
 
 **How to read it.** Weight 3 is used daily, 2 weekly, 1 rarely. The state compares with Teams: **better**, **equal**, **worse**, **missing**. The proof is a test in `tests/suite/` (real PostgreSQL, with the stand-in of the SDK for the rooms of the server), a test in `page/`, or **run**: a scripted browser with two people signed in to a real a.cloud. `CR n` is an entry in `CORE-REQUESTS.md`. Some help pages were read only as an excerpt of a search: mentions, saving, tabs, joining by code, meeting now, waiting room, meeting chat.
 
@@ -32,7 +32,7 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | A call goes on while one looks elsewhere | done: a small window with name and time stays at the lower edge in the chat and in other apps, leads back and ends the call (run: from the call to Teams, then to Files). Without picture and sound, CR 15 |
 | Whoever writes has read: the line "New" goes, a chat with my message at the end is not unread | done, `a_chat_i_have_answered_is_not_unread`, `page/shared.test.ts` |
 | A group shows up to three pictures of its members, in the list and in its head | done, same test |
-| On a phone an open conversation has one bar | done: way back, name, presence, search and menu stand in the bar of a.cloud, below it only the tabs with the call buttons; the bottom bar gives its room to the messages. Replies open the same way and the arrow leads back to the channel (run at 375 px) |
+| On a phone an open conversation has one bar | done with the `AppHeader` of the kit 0.87.0: way back, name, search and menu stand in the bar of a.cloud, below it only the face with the presence, the tabs and the call buttons. Replies open the same way and the arrow leads back to the channel (run at 375 px). The bottom bar stays below it, CR 38 |
 | Joining is not told in a chat of two, and once per person elsewhere | done, `page/shared.test.ts` |
 | Drafts in the list, saved messages in the menu of the person | done |
 

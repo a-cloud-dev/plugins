@@ -168,11 +168,9 @@ Needed for step 4 (Matrix programs). `#[acloud::serve]` in 69ade351 fits CalDAV,
 
 **Until then:** the protocol is built and tested as plain code that knows no server, and `programs::answer(ask, device, (server name, address))` answers it from our tables. Two real programs walk through it in a test. Only the path is missing.
 
-## 38. The bar of an open thing on a phone
+## 38. The bar of a page on a phone
 
-Seen at 375 px with a.cloud 873c51e5, an open conversation with a `FileBar`.
+Seen at 375 px with a.cloud 805397b1, an open conversation with `Page fill`, `AppHeader` and an open `ListColumn`. One bar, the way back and the search of this conversation work well there.
 
-1. **A menu inside the menu leaves the screen.** An action with `items` lies under "More" on a phone. Its entries open to the left of the menu and are cut off at the edge: the ticks of the chosen entry and a part of the words are not to be seen. We put the choices into our panel instead.
-2. **No action stays in the bar.** `FileRow` folds everything on a phone, also the `main` one, though there is room for two buttons beside a short name. Calling is the most used action of a chat, so our call buttons stand in the row of the tabs. Wished: `main` stays as an icon.
-3. **A thing that is no file.** Wished: `icon` may be left out or be an avatar, and the words of the search do not say "in this file".
-4. **Old words for the old apps.** `noticeText.ts` still takes a notice of kind `call` of an app `chat` (and `received` of `mail`) for one of the apps that were built in, and shows "is calling" without a name. Ours is called `ringing` now; the special cases can go with the old apps.
+1. **The bottom bar stays.** Below an open conversation it takes 57 of 812 px from the messages, although the arrow leads back to where it belongs. A `FileBar` puts it away. Wished: a page can say so, or it goes when an open `ListColumn` has a way back.
+2. **An icon button cannot stay.** Only a button with words does, the rest goes under "More". Calling is the most used action of a chat, so our call buttons stand in the row of the tabs. Wished: one `IconButton` may stay, there is room beside a short name.
