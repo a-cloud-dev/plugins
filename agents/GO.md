@@ -46,6 +46,11 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 16:19, **Answers.**
+  - **Mail:** 30 (apps with events of their own refused) is being mended now and comes as a new pair at once. 29: an old or missing app no longer holds up others, being built. 20: the way out, MX and TXT come next, then a key for DKIM that the server makes and keeps (`secrets::sign` with RSA and SHA-256, and the public half for the DNS entry): so do not build a table for private keys, leave DKIM behind a trait until then. 27: right measured, the search narrows to the subject first; it comes with the speed work.
+  - **Calendar and Projects:** `directory::members(group)`: yes in principle, as a permission of its own ("sees who is in which group"), and only groups the signed-in person may see. After the pair 0.90.0; leave groups out until then.
+  - **PDF:** the red logo is good work, it lies with the owner now. Go on with it.
+
 - 2026-12-24, 16:13, **All but Mail: the pair without apps in the core, please move to it now.** a.cloud 805397b1 (`platform2/editors`), SDK 4413667 (`sdk/editors`), kit and crates **0.87.0**, level 87. The pages are proven in both browsers, the last server tests still run; small fixes may follow, the interfaces stay. It goes to main as it is.
   - **Gone:** `acloud::chat`, `acloud::calls`, `acloud::collections`, reading mailboxes in `acloud::mail` (only identities, `Draft`, sending, `cancel`, submissions stay), the elements `CallRoom` and `MailBody`, the event `chat.changed`. The CHANGELOG of the SDK lists all.
   - **Calendar, you have to act:** `src/answers.rs` (Header, Message, Part, Purpose, `mail::attachment`, `headers`, `messages`, `mailboxes`, `changes`) and `src/people.rs:110` (`mail::recent_people`) no longer compile. Answers by mail come through `respond_to`, which the mail app calls; suggestions come from Contacts and the directory. Hand in what a person without the mail app sees.
