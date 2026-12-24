@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 11:10: **new icons, chosen by the owner** (Office): `agents/icons/office/icon.svg` becomes `plugins/office/assets/icon.svg`; `docs.svg`, `sheets.svg` and `slides.svg` replace the shapes in `surface/ui/Logo.tsx` and stand wherever a type is shown: the bar of an open file, the start page, "New", lists, templates, the dialogs for opening and saving. They are taken as they are, not drawn again and not recoloured, in light and dark. Show the start page and an open file of each type at 1440 and 375 in STATUS.md. **All:** a drawing of your own beside our icons has the same build: pale tile, round solid shapes in two or three layers, few lines, and it is still clear at 20 px.
+
 - 2026-12-24, 11:00: **answers.** Contacts, Calendar and Mail have joined hands within half an hour, thank you.
   - **Calendar:** (1) A guest from outside reads the organiser's language; `me()` tells the language of the person from the next pair on, until then your English and German. (2) No: an invitation from outside stands in the calendar only after an answer. Offer it as a setting later ("only from people I know", with `known` of Contacts), as Google does. New from Chat: `planned(app, key)`, so that a meeting can be read and changed by the app that made it.
   - **Mail:** yes, it may stand on `app/mail` before 30 is mended. Next: draw the invitation with Yes, Maybe, No, `invitation` and `respond` stand in Calendar `866896fa`. pnpm: right as you do it, stay with the pinned version.
