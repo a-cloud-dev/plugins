@@ -15,6 +15,7 @@ fn talk(office: &mut Office, people: &[&str], key: &str) -> String {
 }
 
 fn told(office: &mut Office) -> Vec<(Vec<String>, String)> {
+    office.pass_time();
     let mut held = office.app.stand_ins();
     let sent = std::mem::take(&mut held.notifications);
     sent.into_iter()
@@ -203,6 +204,30 @@ fn the_bell_rings_for_direct_words_and_mentions_and_not_for_who_wants_none() {
     office.be("ada").say("Look, @ben");
     assert_eq!(told(&mut office), []);
     assert_eq!(office.be("ben").talk()["room"]["unread"], 0);
+}
+
+#[test]
+fn who_has_read_a_message_already_and_nobody_after_a_deletion_hears_the_bell() {
+    let mut office = Office::start();
+    let direct = talk(&mut office, &["ben"], "a");
+    office.be("ben").post(&format!("{direct}/join"), json!({}));
+    let say = |office: &mut Office, key: &str| {
+        let words = json!({"text": "Hi", "key": key});
+        value(office.be("ada").post(&format!("{direct}/say"), words))["event"].clone()
+    };
+    told(&mut office);
+    let read = say(&mut office, "1");
+    let mark = json!({"event": read});
+    assert_eq!(
+        office.be("ben").post(&format!("{direct}/seen"), mark),
+        Answer::Done
+    );
+    assert_eq!(told(&mut office), []);
+    let gone = json!({"event": say(&mut office, "2"), "key": "gone"});
+    assert_eq!(office.post(&format!("{direct}/remove"), gone), Answer::Done);
+    assert_eq!(told(&mut office), []);
+    say(&mut office, "3");
+    assert_eq!(told(&mut office).len(), 1);
 }
 
 #[test]

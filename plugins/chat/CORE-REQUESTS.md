@@ -22,7 +22,7 @@ Still wished for the rest: a change may carry a few KB of data, and the page or 
 
 ## 34. Notifications of a conversation
 
-- `withdraw` takes a notice back for everybody. When one person has read a room, the notice in **their** bell should go, on all their devices. Wished: `withdraw_for(&people)`.
+- `withdraw` takes a notice back for everybody. When one person has read a room, the notice in **their** bell should go, on all their devices. We send a notice only after two seconds and only to who has not read by then, so an open conversation makes none; one read later still stays in the bell. Wished: `withdraw_for(&people)`.
 - A notice needs a thing that each reader may see, and a thing holds at most 200 shares. A channel has more people than that, so each conversation is shared with everybody and the app alone decides who gets a notice. Wished: a notice about a thing whose readers the plugin itself decides.
 
 ## 35. Space for the files of messages

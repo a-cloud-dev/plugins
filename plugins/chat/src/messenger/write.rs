@@ -136,7 +136,7 @@ pub fn send(caller: &Caller, messages: &[Message]) -> Result<Vec<String>> {
         for placed in log::append(own, &made)? {
             let talk = access.iter().find(|one| one.talk.room == message.room);
             if let (Some(one), [made]) = (talk, &made) {
-                bell::ring(caller, &one.talk, made, &placed.event)?;
+                bell::soon(&one.talk, made, &placed.event)?;
             }
             sent.push(placed.event);
         }
@@ -229,20 +229,20 @@ pub fn react(caller: &Caller, room: &str, event: &str, sign: &str, key: &str) ->
     log::announce(room)
 }
 
-pub fn listeners(talk: &Conversation, fresh: &Fresh) -> Result<Vec<String>> {
+pub fn listeners(talk: &Conversation, said: &Said, mentions: &[String]) -> Result<Vec<String>> {
     let inside = Membership::query()
         .filter(Membership::ROOM.eq(talk.room.as_str()))
         .filter(Membership::STATE.eq("join"));
     let inside = if talk.kind == "dm" {
         inside
     } else {
-        inside.filter(Membership::PERSON.is_in(fresh.mentions.iter().cloned()))
+        inside.filter(Membership::PERSON.is_in(mentions.iter().cloned()))
     };
-    let named = |person: &String| fresh.mentions.contains(person);
+    let named = |person: &String| mentions.contains(person);
     Ok(inside
         .all()?
         .into_iter()
-        .filter(|one| one.person != fresh.person)
+        .filter(|one| one.person != said.person && one.read < said.position)
         .filter(|one| match one.notify.as_str() {
             "everything" => true,
             "mentions" => named(&one.person),

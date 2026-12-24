@@ -1,4 +1,4 @@
-pub use jobs::{ALARM, CLEAR, REMIND, STAGE, UNANSWERED};
+pub use jobs::{ALARM, CLEAR, REMIND, RING, STAGE, UNANSWERED};
 
 #[acloud::jobs]
 mod jobs {
@@ -7,6 +7,7 @@ mod jobs {
 
     use crate::alarm::Again;
     use crate::calls::{Order, Unanswered};
+    use crate::messenger::Rung;
     use crate::shelf::Due;
     use crate::tables::Saved;
     use crate::writing::Hidden;
@@ -24,6 +25,11 @@ mod jobs {
             .argument("title", saved.words.clone())
             .send(std::slice::from_ref(&saved.person))?;
         crate::live::inbox_changed(&saved.person)
+    }
+
+    #[job]
+    fn ring(rung: Rung) -> Result<()> {
+        crate::messenger::ring(&rung.event)
     }
 
     #[job]

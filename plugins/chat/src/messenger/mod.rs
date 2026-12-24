@@ -14,6 +14,7 @@ mod types;
 mod write;
 
 pub use access::seated;
+pub use bell::{Rung, ring};
 pub use entries::{answered_by, blobs, events, files, find, read};
 pub use log::new_id;
 pub use make::create;
