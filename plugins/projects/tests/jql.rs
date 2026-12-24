@@ -235,3 +235,17 @@ fn what_a_person_touched_or_saw_is_found_only_within_what_is_visible() {
     assert!(w.found("lastViewed is not EMPTY").is_empty());
     assert_eq!(w.found("votes = 0").len(), 4);
 }
+
+#[test]
+fn a_refusal_speaks_the_language_of_the_person() {
+    let (mut w, _) = nets();
+    let mut said = |code: &str| {
+        w.app.set_language(code);
+        let refused = w.get("/search?q=foo%20%3D%20bar");
+        refused.json().unwrap()["error"].clone()
+    };
+    assert_eq!(said("de"), "Unbekanntes Feld foo");
+    assert_eq!(said("de-AT"), "Unbekanntes Feld foo");
+    assert_eq!(said("en"), "Unknown field foo");
+    assert_eq!(said(""), "Unknown field foo");
+}
