@@ -51,20 +51,19 @@ function useMarks({ issue, config, columns, selected }: LineProps) {
   const parent = parentMark(issue)
   const epic = parent?.kind === 'tag' ? padded({ ...parent, label: epicOf(issue) }, columns.epic) : gap(columns.epic)
   const leading: Mark[] = [type, { kind: 'text', text: filled(issue.key, columns.key), tone: 'muted' }]
-  const trailing: Mark[] = [
+  const about: Mark[] = [
     ...(selected === undefined ? epic : []),
     ...inPlace(signs, columns.signs),
     ...(status ? padded({ kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, config.statuses) }, columns.status) : []),
-    points,
-    person,
   ]
+  const trailing = [...about.map((mark) => ({ ...mark, hideOnNarrow: true })), points, person]
   return { leading, trailing }
 }
 
 function IssueLine(props: LineProps) {
   const { issue, selected, onOpen } = props
   const marks = useMarks(props)
-  return <ListItem id={String(issue.id)} title={issue.summary} struck={issue.resolved} selected={selected === issue.key} {...marks} onPress={() => onOpen(issue.key)} />
+  return <ListItem id={String(issue.id)} title={issue.summary} struck={issue.resolved} selected={selected === issue.key} oneLine {...marks} onPress={() => onOpen(issue.key)} />
 }
 
 function useHeadline({ sprint, issues, more }: Pick<StretchProps, 'sprint' | 'issues' | 'more'>) {

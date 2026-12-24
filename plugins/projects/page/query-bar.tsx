@@ -1,4 +1,4 @@
-import { Button, FileLink, Menu, Row, SearchField, Spacer, Stack, Text, Toast, useCall, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Button, FileLink, Menu, Row, Spacer, Stack, Text, Toast, useCall, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { AskName } from './ask.tsx'
 import { useRefusal, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
@@ -6,6 +6,7 @@ import { post, put, remove } from './generated.ts'
 import { usePlural, useText } from './model.ts'
 import { NarrowMenus } from './narrow-menus.tsx'
 import { isWritten, readQuery, writeQuery } from './narrowing.ts'
+import { QuerySearch } from './page-search.tsx'
 import { useKnown } from './picks.ts'
 import { ShareWith } from './share-with.tsx'
 import { starters, suggest, type Suggestion } from './suggest.ts'
@@ -96,7 +97,7 @@ export function QueryBar({ path, found, filters, project = '', config, onImport,
   return (
     <Stack gap={2}>
       <Row gap={2} wrap={!isNarrow}>
-        <SearchField key={taken} wide={isQuery} autoFocus={taken > 0} label={t('prj.query.label')} placeholder={t(isQuery ? 'prj.query.placeholder' : 'prj.nav.search')} value={text} onChange={type} onSubmit={submit} />
+        <QuerySearch key={taken} wide={isQuery} autoFocus={taken > 0} label={t('prj.query.label')} placeholder={t(isQuery ? 'prj.query.placeholder' : 'prj.nav.search')} value={text} onChange={type} onSubmit={submit} />
         <NarrowMenus query={found.q} project={project} config={config} onQuery={(next) => void load(next)} />
         {isNarrow ? null : <Spacer />}
         {canSave ? <Button variant="outlined" onPress={() => setOpened('save')}>{t('prj.filter.save')}</Button> : null}

@@ -1,4 +1,4 @@
-import { Button, Callout, Menu, Row, SearchField, Select, Spacer, Stack, Text, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Menu, Row, Select, Spacer, Stack, Text, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { optionsOf, quickly } from './board-choice.ts'
 import { BoardFilter, useChoice } from './board-filter.tsx'
@@ -11,6 +11,7 @@ import { Cursor } from './cursor.tsx'
 import { get, patch } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { addDays, dateOf, dayOf, ROLE, shortDate, useText, weekday } from './model.ts'
+import { PageSearch } from './page-search.tsx'
 import { Panel } from './panel.tsx'
 import { QuickLine } from './quick-line.tsx'
 import { Shell } from './shell.tsx'
@@ -94,7 +95,7 @@ export function ProjectCalendar({ frame, project, config, calendar, panel }: Pro
           <Menu label={t('prj.more')} icon="more" items={[...(small ? [{ id: TODAY, label: t('prj.report.today') }] : []), ...STARTS.map((at) => ({ id: String(at), label: t('prj.calendar.starts', { day: dayName(at) }), ...(at === starts ? { icon: 'check' as const } : {}) }))]} onChoose={(id) => (id === TODAY ? go({ day: '' }) : setStarts(Number(id)))} />
         </Row>
         <Row gap={2} wrap>
-          {small ? null : <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={setText} />}
+          {small ? null : <PageSearch text={text} onText={setText} />}
           <BoardFilter options={optionsOf([...calendar.issues, ...calendar.undated], config.types)} choice={choice} me={frame.me} onChange={keep} />
         </Row>
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}

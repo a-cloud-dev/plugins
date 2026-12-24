@@ -30,6 +30,7 @@ export function IssueLines({ label, issues, names, checked, onCheck, onOpen, ope
             key={issue.id}
             id={String(issue.id)}
             title={issue.summary}
+            oneLine
             struck={issue.resolved}
             selected={issue.key === open}
             description={words(issue)}

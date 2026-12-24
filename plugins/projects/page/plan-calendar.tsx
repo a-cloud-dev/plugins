@@ -1,4 +1,4 @@
-import { Button, Callout, Row, SearchField, Spacer, Stack, Text, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Row, Spacer, Stack, Text, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { Agenda } from './calendar-agenda.tsx'
 import { monthBeside, type Dated } from './calendar-days.ts'
@@ -7,6 +7,7 @@ import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
 import { patch } from './generated.ts'
 import { ROLE, useText } from './model.ts'
+import { PageSearch } from './page-search.tsx'
 import { Panel } from './panel.tsx'
 import { planAddress, PlanHead } from './plan-head.tsx'
 import { Shell } from './shell.tsx'
@@ -55,7 +56,7 @@ export function PlanCalendar({ frame, projects, asked, plans, config, calendar, 
           <Button variant="outlined" onPress={() => go('')}>{t('prj.report.today')}</Button>
           <Spacer />
           <ToggleChip label={t('prj.plan.epics')} pressed={epics} onChange={setEpics} />
-          <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={setText} />
+          <PageSearch text={text} onText={setText} />
         </Row>
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         {calendar.cut ? <Text tone="muted">{t('prj.plan.cut', { n: calendar.issues.length })}</Text> : null}
