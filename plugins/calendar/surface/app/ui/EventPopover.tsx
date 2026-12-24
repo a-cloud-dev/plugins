@@ -11,6 +11,7 @@ import { ruleText } from '../state/repeatText'
 import { Card } from './Card'
 import { EventDetails } from './EventDetails'
 import { EventMenu } from './EventMenu'
+import { JoinButton } from './JoinButton'
 import { signalFor } from './palette'
 
 type Props = {
@@ -89,6 +90,7 @@ export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, o
           </div>
         </div>
         <When occurrence={occurrence} />
+        <div className="empty:hidden"><JoinButton fields={occurrence.fields} t={t} /></div>
         <EventDetails occurrence={occurrence} calendarName={calendar?.name ?? ''} />
         {isCalledOff && canEdit ? <div className="flex justify-end border-t border-border pt-3"><Button onClick={onDelete}>{t('cal.cancelled.remove')}</Button></div> : null}
         {occurrence.isInvitation && !isCalledOff && occurrence.myStatus !== null ? <Answer status={occurrence.myStatus} onRsvp={onRsvp} /> : null}

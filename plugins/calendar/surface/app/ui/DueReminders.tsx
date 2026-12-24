@@ -12,6 +12,7 @@ import type { HourClock } from '@/host/api'
 import { clockLocale, makeFormatter } from '@/ui/schedule/format'
 import { calendarTranslator } from '../messages'
 import { showEvent } from '../views/showEvent'
+import { JoinButton } from './JoinButton'
 import { dismissed, dueNow, mine, snoozed, type Due, type Handled } from '../state/due'
 
 type Props = { zone: string; myAddresses: readonly string[]; calendars: readonly CalendarInfo[]; clock: HourClock }
@@ -61,9 +62,10 @@ export function DueReminders({ zone, myAddresses, calendars, clock }: Props) {
               </button>
               <IconButton small icon={XIcon} label={t('cal.due.dismiss')} onClick={() => setHandled(dismissed(handled, key))} />
             </div>
-            <div className="mt-2 flex justify-end gap-1">
+            <div className="mt-2 flex flex-wrap justify-end gap-1">
               {left > SNOOZE && !occurrence.allDay ? <Button onClick={() => setHandled(snoozed(handled, key, occurrence.startMs))}>{t('cal.due.atStart')}</Button> : null}
               <Button onClick={() => setHandled(snoozed(handled, key, now + SNOOZE * MS_MINUTE))}>{t('cal.due.later', { n: SNOOZE })}</Button>
+              <JoinButton fields={occurrence.fields} t={t} />
             </div>
           </section>
         )

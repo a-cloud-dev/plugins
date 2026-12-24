@@ -1,5 +1,5 @@
 import { useReducer } from 'react'
-import { BellIcon, DownloadIcon, LogOutIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
+import { BellIcon, EyeIcon, DownloadIcon, LogOutIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { tell } from '@/host/link'
 import { Button } from '@/ui/Button'
 import { FilePicker } from '@/ui/FilePicker'
@@ -42,8 +42,11 @@ export function Sidebar(props: Props) {
   const others = props.calendars.filter((calendar) => calendar.owner !== null)
   const aim = (kind: 'edit' | 'delete' | 'leave', calendar: CalendarInfo) => () => patchManage({ target: { kind, calendar } })
   const menuOf = (calendar: CalendarInfo): MenuEntry[] => {
+    const isAlone = calendar.isVisible && props.calendars.every((other) => other.id === calendar.id || !other.isVisible)
+    const showing = (wanted: (id: string) => boolean) => () => props.calendars.filter((other) => other.isVisible !== wanted(other.id)).forEach((other) => props.onToggle(other.id, wanted(other.id)))
     const { mayAdmin, mayWriteAll, mayReadItems, mayDelete } = calendar.rights
     return [
+      ...(props.calendars.length > 1 ? [{ id: 'only', label: t(isAlone ? 'cal.manage.all' : 'cal.manage.only'), icon: EyeIcon, onSelect: showing((id) => isAlone || id === calendar.id) }] : []),
       ...(mayAdmin ? [{ id: 'share', label: t('cal.share'), icon: UserPlusIcon, onSelect: () => patchManage({ sharing: calendar }) }] : []),
       ...(mayAdmin ? [{ id: 'edit', label: t('cal.manage.edit'), icon: PencilIcon, onSelect: aim('edit', calendar) }] : []),
       ...(mayWriteAll ? [{ id: 'reminders', label: t('cal.reminders'), icon: BellIcon, onSelect: () => patchManage({ reminding: calendar }) }] : []),
