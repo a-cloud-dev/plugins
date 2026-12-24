@@ -170,6 +170,8 @@ First visit without a cache, three times each, until the events stand: 0.7 s, wi
 
 Not measured: seconds per task against Google.
 
+Checked on 2026-12-24 with server `f8849ccf`: 7,000 invented events, a file of 1.9 MB, came in without one skipped and went out again as one whole file with all 7,000. Six calendars ticked at once, with 0, 120 and 250 ms between the clicks, all stand as ticked after opening the page again; with 0 ms some were lost before.
+
 ## The first ten disappointments of somebody from Google
 
 Walked on 2026-12-24 on server `5aec211c`, every line tried in the browser:

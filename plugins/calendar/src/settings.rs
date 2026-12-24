@@ -4,7 +4,7 @@ use std::ops::RangeInclusive;
 use acloud::prelude::*;
 
 use crate::ical;
-use crate::tables::{NewPreference, Preference};
+use crate::tables::Preference;
 
 const VIEWS: [&str; 7] = [
     "day", "4days", "week", "workweek", "month", "year", "agenda",
@@ -165,42 +165,53 @@ pub fn mine() -> Result<Mine> {
     ))
 }
 
-fn store(mine: Mine) -> Result<()> {
-    let (settings, hidden) = (Json(mine.settings), Json(mine.hidden));
-    match row()? {
-        Some(found) => Preference {
-            settings,
-            hidden,
-            ..found
-        }
-        .update()
-        .map(drop),
-        None => Preference::insert(NewPreference {
-            person: me()?.id,
-            settings,
-            hidden,
-        })
-        .map(drop),
-    }
+const HELD: &str = r#"INSERT INTO "preference" ("person", "settings", "hidden") VALUES ($1, $2, $3)
+ON CONFLICT ("person") DO UPDATE SET "person" = excluded."person"
+RETURNING "settings", "hidden""#;
+
+fn change(with: impl FnOnce(Mine) -> Result<Mine>) -> Result<()> {
+    let person = me()?.id;
+    let held: Option<(Json<Settings>, Json<Vec<String>>)> = acloud::db::statement(HELD)
+        .bind(person.clone())
+        .bind(Json(Settings::default()))
+        .bind(Json(Vec::<String>::new()))
+        .one()?;
+    let (settings, hidden) = held.ok_or_else(|| Error::invalid("no settings"))?;
+    let next = with(Mine {
+        settings: settings.0,
+        hidden: hidden.0,
+    })?;
+    acloud::db::statement(
+        r#"UPDATE "preference" SET "settings" = $2, "hidden" = $3 WHERE "person" = $1"#,
+    )
+    .bind(person)
+    .bind(Json(next.settings))
+    .bind(Json(next.hidden))
+    .execute()
+    .map(drop)
 }
 
 pub fn save(settings: Settings) -> Result<Settings> {
     settings.check()?;
-    store(Mine {
-        settings: settings.clone(),
-        hidden: mine()?.hidden,
+    let wanted = settings.clone();
+    change(|held| {
+        Ok(Mine {
+            settings: wanted,
+            ..held
+        })
     })?;
     Ok(settings)
 }
 
 pub fn show(calendar: &str, is_shown: bool) -> Result<()> {
-    let held = mine()?;
-    let others = held.hidden.into_iter().filter(|id| id != calendar);
-    let hidden: Vec<String> = others
-        .chain((!is_shown).then(|| calendar.to_owned()))
-        .collect();
-    if hidden.len() > MOST_HIDDEN {
-        return Err(Error::invalid("too many hidden calendars"));
-    }
-    store(Mine { hidden, ..held })
+    change(|held| {
+        let others = held.hidden.into_iter().filter(|id| id != calendar);
+        let hidden: Vec<String> = others
+            .chain((!is_shown).then(|| calendar.to_owned()))
+            .collect();
+        if hidden.len() > MOST_HIDDEN {
+            return Err(Error::invalid("too many hidden calendars"));
+        }
+        Ok(Mine { hidden, ..held })
+    })
 }
