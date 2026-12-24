@@ -94,6 +94,17 @@ pub fn all(access: &Access) -> Result<Vec<Head>> {
     Ok(seen(access.role, heads))
 }
 
+pub fn series_in_range(access: &Access, kind: &str, from: i64, to: i64) -> Result<Vec<Head>> {
+    let heads = paged(|| {
+        of(access.calendar.id)
+            .filter(Event::ENDS.ge(from))
+            .filter(Event::STARTS.lt(to))
+            .filter(Event::KIND.eq(kind))
+            .filter(Event::REPEATS.eq(true))
+    })?;
+    Ok(seen(access.role, heads))
+}
+
 pub fn in_range(access: &Access, kind: Option<&str>, from: i64, to: i64) -> Result<Vec<Head>> {
     let mut heads = paged(|| {
         let found = of(access.calendar.id)
@@ -116,12 +127,17 @@ pub(super) fn changed(calendar: &Calendar, since: i64) -> Result<Vec<Head>> {
     })
 }
 
-pub fn named(access: &Access, names: &[String]) -> Result<Vec<Head>> {
+pub(super) fn of_names(calendar: Id, names: &[String]) -> Result<Vec<Head>> {
     let mut found = Vec::with_capacity(names.len());
     for some in names.chunks(PAGE) {
         let wanted = Event::NAME.is_in(some.iter().cloned());
-        found.extend(of(access.calendar.id).filter(wanted).all()?);
+        found.extend(of(calendar).filter(wanted).all()?);
     }
+    Ok(found)
+}
+
+pub fn named(access: &Access, names: &[String]) -> Result<Vec<Head>> {
+    let found = of_names(access.calendar.id, names)?;
     Ok(seen(access.role, found))
 }
 

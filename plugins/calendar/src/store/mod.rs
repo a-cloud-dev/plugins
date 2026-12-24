@@ -1,9 +1,11 @@
 mod calendars;
 mod changes;
+mod days;
 mod events;
 mod facts;
 mod fault;
 mod letters;
+mod many;
 mod mask;
 mod reach;
 mod ringing;
@@ -20,11 +22,14 @@ pub use calendars::{
     Access, Patch, begin, by_id, create, delete, open, open_to_me, own, shared, update,
 };
 pub use changes::since;
+pub use days::{Tally, tally};
 pub use events::{
-    Head, Object, all, in_range, named, of_uids, one, texts, titled, to_change, visible,
+    Head, Object, all, in_range, named, of_uids, one, series_in_range, texts, titled, to_change,
+    visible,
 };
 pub use fault::{Fault, Outcome};
 pub use letters::{Received, drop_letter, leave_letter, letter, letter_text, letters};
+pub use many::take_in;
 pub use reach::{Held, first, free_name, held, unused};
 pub use roles::{Role, Sight};
 pub use shares::{Share, grant, leave, revoke, shares};

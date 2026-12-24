@@ -79,23 +79,18 @@ fn add(days: &mut Days, span: &Span, zone: Tz) {
 pub fn count(asked: &Asked) -> Result<Days> {
     check_span(asked.from, asked.to)?;
     let zone = ical::zone(&asked.zone).ok_or_else(|| Error::invalid("unknown time zone"))?;
-    let held = calendars::held()?;
-    let ids: Vec<&str> = held.iter().map(|found| found.id.as_str()).collect();
     let mut days = Days {
         calendars: BTreeMap::new(),
     };
-    let (from, to) = (
-        Timestamp::from_unix_seconds(asked.from),
-        Timestamp::from_unix_seconds(asked.to),
-    );
-    let mut after = None;
-    while !ids.is_empty() {
-        let span = provider::between(&ids, from, to, after.as_deref())?;
-        add(&mut days, &span, zone);
-        after = span.next;
-        if after.is_none() {
-            break;
+    for held in calendars::held()? {
+        let span = (asked.from, asked.to);
+        for (first, last, count) in provider::tally(&held.id, span, zone.name())? {
+            let counts = days.calendars.entry(held.id.clone()).or_default();
+            for day in first..=last.min(first + LONGEST_SHOWN) {
+                *counts.entry(day).or_default() += u32::try_from(count).unwrap_or(u32::MAX);
+            }
         }
+        add(&mut days, &provider::series_between(&held.id, span)?, zone);
     }
     Ok(days)
 }

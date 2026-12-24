@@ -91,7 +91,7 @@ impl Listing<'_> {
             heads.into_iter().partition(|head| head.repeats && !is_open);
         self.write(&mut multistatus, sure)?;
         for object in &store::texts(&self.access, unsure)? {
-            if !store::between(&object.data, from, to).is_empty() {
+            if !store::between(object, from, to).is_empty() {
                 self.push(&mut multistatus, &object.head, Some(&object.data));
             }
         }

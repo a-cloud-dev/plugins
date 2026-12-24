@@ -35,6 +35,7 @@ pub struct Event {
     pub starts: i64,
     pub ends: i64,
     pub repeats: bool,
+    pub floats: bool,
     pub size: i32,
     pub seq: i64,
     pub changed: i64,

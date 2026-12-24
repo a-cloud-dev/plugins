@@ -131,7 +131,8 @@ impl Series {
 
     pub fn repeats(&self) -> bool {
         let repeats = |base: &Base| !base.rules.is_empty() || !base.extra.is_empty();
-        self.base.as_ref().is_some_and(repeats)
+        let singles = self.moved.len() + usize::from(self.base.is_some());
+        singles > 1 || self.base.as_ref().is_some_and(repeats)
     }
 
     fn all(&self, window: Option<Window>, most: usize) -> Vec<Window> {

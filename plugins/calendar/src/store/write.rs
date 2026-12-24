@@ -110,7 +110,7 @@ fn pieces(data: &str) -> (&str, &str) {
     data.split_at(at)
 }
 
-fn row(calendar: Id, name: &str, facts: Facts, seq: i64, data: &str) -> NewEvent {
+pub(super) fn row(calendar: Id, name: &str, facts: Facts, seq: i64, data: &str) -> NewEvent {
     NewEvent {
         calendar,
         name: name.to_owned(),
@@ -121,6 +121,7 @@ fn row(calendar: Id, name: &str, facts: Facts, seq: i64, data: &str) -> NewEvent
         starts: facts.starts,
         ends: facts.ends,
         repeats: facts.repeats,
+        floats: facts.floats,
         size: i32::try_from(data.len()).unwrap_or(i32::MAX),
         seq,
         changed: now(),
@@ -132,7 +133,7 @@ fn row(calendar: Id, name: &str, facts: Facts, seq: i64, data: &str) -> NewEvent
 fn replace(id: Id, new: NewEvent) -> Result<Id> {
     db::statement(
         r#"UPDATE "event" SET "uid" = $2, "kind" = $3, "class" = $4, "title" = $5, "starts" = $6,
-             "ends" = $7, "repeats" = $8, "size" = $9, "seq" = $10, "changed" = $11, "rings" = $12, "data" = $13
+             "ends" = $7, "repeats" = $8, "size" = $9, "seq" = $10, "changed" = $11, "rings" = $12, "data" = $13, "floats" = $14
            WHERE "id" = $1"#,
     )
     .bind(id)
@@ -148,11 +149,12 @@ fn replace(id: Id, new: NewEvent) -> Result<Id> {
     .bind(new.changed)
     .bind(new.rings)
     .bind(new.data)
+    .bind(new.floats)
     .execute()?;
     Ok(id)
 }
 
-fn finish(id: Id, data: &str) -> Result<()> {
+pub(super) fn finish(id: Id, data: &str) -> Result<()> {
     let mut rest = pieces(data).1;
     while !rest.is_empty() {
         let (piece, later) = pieces(rest);

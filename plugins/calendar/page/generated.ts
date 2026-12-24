@@ -1,7 +1,7 @@
 export type Calendar = { id: number; owner: string; name: string; title: string; description: string; color: string; timezone: string; components: unknown; seq: number; forgotten: number }
 export type NewCalendar = { owner: string; name: string; title: string; description: string; color: string; timezone: string; components: unknown; seq: number; forgotten: number }
-export type Event = { id: number; calendar: number; name: string; uid: string; kind: string; class: string; title: string; starts: number; ends: number; repeats: boolean; size: number; seq: number; changed: number; rings: number; data: string }
-export type NewEvent = { calendar: number; name: string; uid: string; kind: string; class: string; title: string; starts: number; ends: number; repeats?: boolean; size: number; seq: number; changed: number; rings: number; data: string }
+export type Event = { id: number; calendar: number; name: string; uid: string; kind: string; class: string; title: string; starts: number; ends: number; repeats: boolean; floats: boolean; size: number; seq: number; changed: number; rings: number; data: string }
+export type NewEvent = { calendar: number; name: string; uid: string; kind: string; class: string; title: string; starts: number; ends: number; repeats?: boolean; floats?: boolean; size: number; seq: number; changed: number; rings: number; data: string }
 export type Gone = { id: number; calendar: number; name: string; seq: number; at: number }
 export type NewGone = { calendar: number; name: string; seq: number; at: number }
 export type Mailbox = { id: number; person: string; token: string }

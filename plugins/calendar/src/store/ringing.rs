@@ -60,7 +60,7 @@ pub fn schedule(data: &str, since: i64, now: i64) -> Schedule {
     if triggers.is_empty() {
         return answer;
     }
-    let spans = spans::between(data, since - MAX_LEAD, now + 2 * MAX_LEAD);
+    let spans = spans::read(data, since - MAX_LEAD, now + 2 * MAX_LEAD);
     for trigger in &triggers {
         for (start, end) in &spans {
             let anchor = if trigger.is_from_end { *end } else { *start };

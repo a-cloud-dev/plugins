@@ -68,18 +68,18 @@ fn busy_of(person: &str, from: i64, to: i64) -> Outcome<Busy> {
         let objects = store::texts(access, heads)?;
         trees.extend(objects.into_iter().filter_map(|object| {
             let root = tree(Some(&object.data))?;
-            Some((root, object.data))
+            Some((root, object))
         }));
     }
     let roots: Vec<Option<&Node>> = trees.iter().map(|(root, _)| Some(root)).collect();
     let people = People::named_in(&roots)?;
     let mut taken = Vec::new();
-    for (root, data) in &trees {
+    for (root, object) in &trees {
         let Some(is_tentative) = head(root).and_then(|event| tentative(event, person, &people))
         else {
             continue;
         };
-        let spans = store::between(data, from, to);
+        let spans = store::between(object, from, to);
         taken.extend(spans.into_iter().map(|(start, end)| Taken {
             start,
             end,

@@ -18,6 +18,7 @@ pub struct Facts {
     pub starts: i64,
     pub ends: i64,
     pub repeats: bool,
+    pub floats: bool,
 }
 
 fn invalid(reason: &str) -> Fault {
@@ -62,6 +63,11 @@ fn class_of(root: &Node) -> &'static str {
     }
 }
 
+fn floats(root: &Node) -> bool {
+    let start = mains(root).next().and_then(|node| node.get("DTSTART"));
+    start.is_some_and(|prop| prop.param("TZID").is_none() && !prop.value.trim().ends_with('Z'))
+}
+
 fn title(root: &Node) -> String {
     mains(root)
         .find(|node| node.get("RECURRENCE-ID").is_none())
@@ -87,5 +93,6 @@ pub fn read(data: &str) -> Outcome<Facts> {
         starts: spans.first().map_or(NEVER_BEGAN, |(start, _)| *start),
         ends: ends.filter(|_| !is_cut).unwrap_or(ALWAYS),
         repeats,
+        floats: floats(&root),
     })
 }

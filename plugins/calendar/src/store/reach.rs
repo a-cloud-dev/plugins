@@ -49,8 +49,12 @@ pub fn unused(calendar: &Calendar, name: &str, uid: &str) -> Result<String> {
     free_name(calendar, uid)
 }
 
+pub(super) fn plain_name(uid: &str) -> String {
+    format!("{}.ics", clean(uid))
+}
+
 pub fn free_name(calendar: &Calendar, uid: &str) -> Result<String> {
-    let name = format!("{}.ics", clean(uid));
+    let name = plain_name(uid);
     let is_taken = !super::write::alike(calendar.id, &name, "")?.is_empty();
     let is_short = name.len() <= ".ics".len();
     if is_taken || is_short {

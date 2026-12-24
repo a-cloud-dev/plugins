@@ -59,7 +59,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Undo an invitation | 2 | unproven | Undo within 30 seconds calls the email back, so the guest never hears of a slip: `tests/invitations.rs::undo_calls_the_mail_back_while_it_waits_and_cancels_it_afterwards`, **B**. What Google does was not looked at |
 | Optional guests, what guests may do, mail to all guests (37161) | 2 | worse | **B** a guest made optional, saved and shown. The rights of guests are missing. A mail to all, or a copy of their addresses, is offered only where every guest has a mail address, as in an imported event (`surface/app/ui/links.mail.test.ts`); the core names people of the same a.cloud only by their account, see [CORE-REQUESTS.md](CORE-REQUESTS.md) |
 | Answer yes, no, maybe (37135) | 3 | equal | `tests/people.rs::a_guest_is_found_invited_and_answers` |
-| Note with the answer, propose another time, forward (37135) | 2 | worse | A note to an organizer by mail, and the note of a guest by mail beside their name: `tests/invited.rs::a_note_goes_with_the_answer_and_stays_with_ones_own_event`, `tests/invitations.rs::a_note_of_a_guest_is_seen_by_the_organizer_and_by_no_other_guest`; **B** from a phone in German to the open page of the organizer. Between people of one a.cloud too, and no other guest reads it: `tests/dav/scheduling.rs::a_note_reaches_the_organizer_and_no_other_guest`, not yet seen in the browser. No other time, no forwarding |
+| Note with the answer, propose another time, forward (37135) | 2 | worse | A note to an organizer by mail, and the note of a guest by mail beside their name: `tests/invited.rs::a_note_goes_with_the_answer_and_stays_with_ones_own_event`, `tests/invitations.rs::a_note_of_a_guest_is_seen_by_the_organizer_and_by_no_other_guest`; **B** from a phone in German to the open page of the organizer. Between people of one a.cloud too, and no other guest reads it: `tests/dav/scheduling.rs::a_note_reaches_the_organizer_and_no_other_guest`, **B** with two people. No other time, no forwarding |
 | An event called off by its organizer (37113) | 2 | worse | **B** with two people: struck through at the guest, no answer asked for, gone with one click; it counts neither as busy nor for time spent, print or the day ahead: `tests/around.rs::the_day_ahead_has_no_cancelled_events`, `surface/app/views/printing.test.ts`. Google takes it away from every guest by itself; ours stays until that click, so that one sees what was called off |
 | Free times of up to 50 people, suggested times (6294878) | 2 | equal | **B** one stripe per person in the grid; the editor says under each guest whether that time is free, maybe busy, busy or not shared, tried with two people (`surface/app/state/guestTimes.test.ts`); `surface/app/engine/availability.test.ts`. Rooms are missing |
 | Calendars of several people side by side in the day view (6294878) | 2 | equal | **B** with two people: a column each with working hours, a click makes an event with everybody as guests, whoever does not share is named so and never counted as free; `surface/app/views/personColumns.test.ts`, `myBusy.test.ts` |
@@ -83,7 +83,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Loading and failing | 1 | unproven | A bar while loading, a notice with a way to try again when it fails, and never "no events" before the answer is there: **B** in three sizes; `surface/app/state/loading.test.ts`. What Google shows was not looked at |
 | Keys stay out of open dialogs | 1 | unproven | Settings, date, new calendar and shortcuts open, then `c` and `m`: nothing happens behind them: **B** |
 | Import and export (37118) | 2 | equal | `.ics` and `.csv` as Google writes it, also with days first; a second import changes instead of doubling, bad rows are counted, zones of Outlook are understood: **B**; `surface/app/data/csv.test.ts`, `tests/files.rs`; **B** all own calendars in one `.zip`, opened with another program; `tests/files.rs::all_own_calendars_come_in_one_file_with_names_of_their_own` |
-| Phones and other programs over CalDAV | 2 | equal | Same calendars. `tests/around.rs::an_open_page_hears_of_changes_made_on_a_phone`; no phone was used |
+| Phones and other programs over CalDAV | 2 | equal | The app answers them itself: `tests/dav`. **B** on server `873c51e5` with a script that speaks as a phone: signing in with an app password, the password of the account refused, inviting somebody here and somebody outside by mail, the answer of the guest at the organizer. No real phone was used |
 | Languages (6084644) | 2 | worse | English and German. `surface/app/messages/messages.test.ts` |
 | Every window by click and by keyboard | 2 | unproven | New calendar, its name, its notifications, deleting it, settings, date, the question about a series, leaving with changes, sharing, guests and the list of keys, each once by click and once by key; the focus goes into the window and back to the calendar: **B** on server `a2f98fe7`; `surface/app/ui/keys.test.ts`, `surface/ui/matchKeys.test.ts`. What Google does was not looked at |
 | Screen reader | 2 | unproven | Names and announcements are built; a script found no control without a name in five views, five dialogs and the editor, English in 1440 and German in 375 pixels; the card is named when it opens and the focus returns to the event: **B**. axe-core over five views, six dialogs, the editor and the card, light, dark and 375 pixels in German: no fault of contrast, names or roles; what is left is that a day's name does not repeat the events inside it, which have names of their own. Nobody has listened to it |
@@ -152,6 +152,24 @@ Measured a fourth time on 2026-12-23 with server `7d7c1397` and SDK `8e4924b`, s
 The schedule goes on while one scrolls, to a year in 4 steps, measured with the same events: each request 49 to 63 ms, the longest frame of the page 41 ms with 916 rows.
 
 The import is no longer slow. What made it 46 s before was not found; since then the server is newer and the import invites nobody.
+
+Measured a fifth time on 2026-12-24 on the own tables of the app, server `873c51e5` and SDK `871c1bf`, same machine, same 10,000 events:
+
+| Step | Median | Slowest |
+| --- | --- | --- |
+| Week, 12 requests | 71 ms | 101 ms |
+| Day, 6 requests | 62 ms | 64 ms |
+| Month, 19 requests | 73 ms | 90 ms |
+| Schedule, 12 requests | 67 ms | 94 ms |
+| Year, 6 requests | 32 ms | 34 ms |
+| Search, 2 requests | 61 and 74 ms | |
+| Opening the page until the events stand, 4 times | 975 ms | 984 ms |
+| Import of 10,000 events, and the same again | 3.4 and 3.9 s | |
+| A phone asks for a month with 837 events | 45 ms | 46 ms |
+| A phone asks what is new, nothing is | 27 ms | 28 ms |
+| A phone reads all 10,000 names for the first time | 133 ms | 133 ms |
+
+Slower than on the storage of the core, which was compiled for the machine: a week takes 71 instead of 42 ms, and one of 12 was 1 ms above the 100 ms. Repaired on the way: the import failed as a whole above about 1,100 events in one part, and the year with 10,000 events broke off, both at the limits of the server for one request.
 
 ### Clicks for the main tasks
 

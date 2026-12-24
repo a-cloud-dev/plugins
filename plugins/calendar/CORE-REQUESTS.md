@@ -37,29 +37,22 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Which app calls | A key of `plan` belongs to the app that calls, but a function of `#[acloud::export]` cannot learn who that is, so each app says its own name. An app that gave a false name could change the meetings of another one. Every app that keeps things for others has this. | `acloud::caller()` with the name of the plugin; the first argument of three functions then goes away |
 | A struct called `Guest` in an export | `cargo test` passes, the build for the server fails with "expected a type, found a trait": the name is taken by the generated code. | refuse it by name, as `Failure` is |
 | An event about a person | `Event` is about a table of the plugin. `DATES_CHANGED` tells the calendar, so an app has to watch each calendar instead of the person. | with the storage in this app: publish it for everybody who sees the calendar |
-| The test kit with free and busy | On the server a calendar shared as free and busy shows its events as "Busy" with `masked`; the stand-in shows none. | the same in the stand-in |
 
 ## Invitations, answers, reminders and shared calendars through the general parts
 
-What Calendar needs once the core no longer does it. Read in SDK ee75d9e.
+The storage is part of the app now, so what stood here about it is ours to do. Read in SDK 871c1bf.
 
 | Part | There today | Missing |
 | --- | --- | --- |
 | Invitations | People of this a.cloud: a copy in the calendar of the guest can be written by the storage itself, with a notice. `mail::Draft` sends text and attachments. | Mail to guests from outside is built (`src/invitations.rs`) with an attachment `text/calendar; method=REQUEST`. Missing: a part of that kind beside the text (`multipart/alternative`), which is what other programs surely show with Yes and No; and the mail address of a person (`directory::Party` has none) |
 | Answers | People of this a.cloud: the storage writes the answer to the event of the organizer. | Answers by mail are read while the calendar is open (`src/answers.rs`). In the background nothing may read them, so an answer waits until the organizer opens the calendar |
-| Reminders | `jobs` at a time and with a key that replaces the older run; a notice to one person | the notice in the language of its reader and on an open page within seconds, both announced; for a series only the next reminder should wait, the job then sets the one after it |
 | Shared calendars | `sharing::Resource` with people, groups and everyone, `accessible`, `who_may` | "busy" as a right that shows only times is an action like any other, nothing is missing; `who_may` needs the caller to have a right, so a job cannot ask who sees a calendar |
 
 ## Data
 
 | Missing | Why | Could look like |
 | --- | --- | --- |
-| Which occurrence of a series | `Occurrence` has key, start and end. Changing "only this one" needs its recurrence id; the plugin expands the series a second time to know it. | `Occurrence.recurrence_id: Option<String>` |
-| Working hours and time zone of others | Suggestions for a common time should respect them. | in `scheduling::free_busy` |
-| Repeating events and time zones in the test stand-ins | `between` reads all times as UTC and shows a series once, so clock changes can only be tested in the plugin's own functions and on a real server. | the expansion of the server in the test kit |
-| Search in all of an event | `collections::entries` looks at titles only, so a place or a guest finds nothing. | `Filter { text, within: Title \| Everything }` |
-| A note with an answer, and another time | "Yes, but ten minutes late" reaches an organizer by mail; one of the same a.cloud not, because `scheduling::respond` takes only the answer. "How about Thursday?" reaches nobody. For the new storage: the note stands as `X-RESPONSE-COMMENT` at the `ATTENDEE`. | `respond(key, reply, note)` and `propose(key, start, end, note)`, which the organizer accepts with one click |
-| The mail address of a guest | "Email guests" cannot write to anybody of the same a.cloud: `scheduling::addresses` gives `principal:principals/users/ben`, and `directory::Party` has no address. | An optional `email` in `directory::Party`, for people who show theirs, or a way to open a new mail to these people by their ids |
+| The mail address of a guest | "Email guests" cannot write to anybody of the same a.cloud: an event names them `principal:principals/users/ben`, and `directory::Party` has no address. | An optional `email` in `directory::Party`, for people who show theirs, or a way to open a new mail to these people by their ids |
 | Birthdays | Another app may not read the birthdays of the address book as a calendar. | a calendar `birthdays` the core fills, like the holidays of a region |
 
 ## Done or in work

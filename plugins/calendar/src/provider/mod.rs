@@ -7,10 +7,12 @@ use acloud::Timestamp;
 use acloud::prelude::*;
 use acloud::sharing::Grantee;
 
+use crate::ical::Entry;
 use crate::ical::tree::parse;
 use crate::invitations;
 use crate::schedule::{self, People};
 use crate::store::{self, Access, Fault, Head};
+use crate::transfer::Imported;
 
 pub use batch::Batch;
 pub use types::{
@@ -153,6 +155,18 @@ pub fn relocate(object: &Stored, calendar: &str) -> Result<()> {
     batch.apply()
 }
 
+pub fn take_in(calendar: &str, entries: &[Entry]) -> Result<Imported> {
+    let access = store::by_id(calendar)?;
+    let texts: Vec<&str> = entries.iter().map(|entry| entry.data.as_str()).collect();
+    let done = store::take_in(&access, &texts)?;
+    store::tell(&access.calendar)?;
+    Ok(Imported {
+        added: done.added,
+        updated: done.updated,
+        skipped: done.skipped,
+    })
+}
+
 pub fn events_of(calendar: &str) -> Result<Vec<Stored>> {
     let access = store::by_id(calendar)?;
     let mut heads = store::all(&access)?;
@@ -175,6 +189,29 @@ fn first_page(mut heads: Vec<(usize, Head)>, after: i64) -> (Vec<(usize, Head)>,
     let last = heads.last().filter(|_| has_more);
     let next = last.map(|(_, head)| head.id.to_string());
     (heads, next)
+}
+
+pub fn tally(calendar: &str, span: (i64, i64), zone: &str) -> Result<Vec<store::Tally>> {
+    store::tally(&store::by_id(calendar)?, span, zone)
+}
+
+pub fn series_between(calendar: &str, (from, to): (i64, i64)) -> Result<Span> {
+    let access = store::by_id(calendar)?;
+    let heads = store::series_in_range(&access, EVENT, from, to)?;
+    let mut span = Span::default();
+    for object in store::texts(&access, heads)? {
+        let taken = store::between(&object, from, to);
+        let event = Stored::of(access.role, object);
+        let at = Timestamp::from_unix_seconds;
+        span.occurrences
+            .extend(taken.into_iter().map(|(start, end)| Occurrence {
+                key: event.key.clone(),
+                start: at(start),
+                end: at(end),
+            }));
+        span.events.push(event);
+    }
+    Ok(span)
 }
 
 pub fn between(
@@ -205,11 +242,12 @@ pub fn between(
     for (place, access) in open.iter().enumerate() {
         let own = heads.iter().filter(|(at, _)| *at == place);
         let own = own.map(|(_, head)| head.clone()).collect();
-        for event in stored(access, own)? {
-            let taken = store::between(&event.data, from, to);
+        for object in store::texts(access, own)? {
+            let taken = store::between(&object, from, to);
             if taken.is_empty() {
                 continue;
             }
+            let event = Stored::of(access.role, object);
             let at = Timestamp::from_unix_seconds;
             span.occurrences
                 .extend(taken.into_iter().map(|(start, end)| Occurrence {

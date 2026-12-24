@@ -1,0 +1,133 @@
+use std::collections::{HashMap, HashSet};
+
+use acloud::db;
+use acloud::prelude::*;
+
+use super::events::{Head, of_names, of_uids};
+use super::facts::{self, Facts};
+use super::fault::Outcome;
+use super::reach::plain_name;
+use super::roles::Sight;
+use super::tables::{Event, NewEvent};
+use super::write::{advance, finish, row, whole};
+use super::{Access, LARGEST_EVENT, MOST_EVENTS, check_name};
+
+#[derive(Default)]
+pub struct TakenIn {
+    pub added: usize,
+    pub updated: usize,
+    pub skipped: usize,
+}
+
+struct Wanted<'a> {
+    facts: Facts,
+    data: &'a str,
+}
+
+fn readable<'a>(all: &[&'a str]) -> Vec<Wanted<'a>> {
+    let mut seen = HashSet::new();
+    let fitting = all.iter().filter(|data| data.len() <= LARGEST_EVENT);
+    fitting
+        .filter_map(|data| {
+            let facts = facts::read(data).ok()?;
+            Some(Wanted { facts, data })
+        })
+        .filter(|one| seen.insert(one.facts.uid.clone()))
+        .collect()
+}
+
+fn held(access: &Access, wanted: &[Wanted<'_>]) -> Result<HashMap<String, Head>> {
+    let uids: Vec<String> = wanted.iter().map(|one| one.facts.uid.clone()).collect();
+    let heads = of_uids(access, &uids)?.into_iter();
+    Ok(heads.map(|head| (head.uid.clone(), head)).collect())
+}
+
+fn room(access: &Access) -> Result<usize> {
+    let count = Event::query()
+        .filter(Event::CALENDAR.eq(access.calendar.id))
+        .count()?;
+    Ok(usize::try_from(MOST_EVENTS - count).unwrap_or(0))
+}
+
+fn taken_names(access: &Access, wanted: &[Wanted<'_>]) -> Result<HashSet<String>> {
+    let names: Vec<String> = wanted
+        .iter()
+        .map(|one| plain_name(&one.facts.uid))
+        .collect();
+    let heads = of_names(access.calendar.id, &names)?;
+    Ok(heads.into_iter().map(|head| head.name).collect())
+}
+
+fn drop_old(ids: Vec<Id>) -> Result<()> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    db::statement(
+        r#"DELETE FROM "event" WHERE "id" IN (SELECT jsonb_array_elements_text($1)::bigint)"#,
+    )
+    .bind(Json(ids))
+    .execute()
+    .map(drop)
+}
+
+fn recall(calendar: Id, names: Vec<String>) -> Result<()> {
+    db::statement(
+        r#"DELETE FROM "gone" WHERE "calendar" = $1
+             AND "name" IN (SELECT jsonb_array_elements_text($2))"#,
+    )
+    .bind(calendar)
+    .bind(Json(names))
+    .execute()
+    .map(drop)
+}
+
+pub fn take_in(access: &Access, all: &[&str]) -> Outcome<TakenIn> {
+    access.require_write()?;
+    let mut wanted = readable(all);
+    let calendar = access.calendar.id;
+    whole(|| {
+        let seq = advance(calendar)?;
+        let known = held(access, &wanted)?;
+        let mut room = room(access)?;
+        wanted.retain(|one| match known.get(&one.facts.uid) {
+            Some(head) => access.role.sight(&head.class) == Sight::Full,
+            None if room == 0 => false,
+            None => {
+                room -= 1;
+                true
+            }
+        });
+        let mut names = taken_names(access, &wanted)?;
+        let mut old = Vec::new();
+        let mut rows: Vec<NewEvent> = Vec::with_capacity(wanted.len());
+        let texts: Vec<&str> = wanted.iter().map(|one| one.data).collect();
+        for Wanted { facts, data } in wanted {
+            let name = if let Some(head) = known.get(&facts.uid) {
+                old.push(head.id);
+                head.name.clone()
+            } else {
+                let plain = plain_name(&facts.uid);
+                let is_good = plain.len() > ".ics".len() && check_name(&plain).is_ok();
+                if is_good && names.insert(plain.clone()) {
+                    plain
+                } else {
+                    format!("{}.ics", Uuid::random())
+                }
+            };
+            rows.push(row(calendar, &name, facts, seq, data));
+        }
+        let updated = old.len();
+        let kept = rows.len();
+        drop_old(old)?;
+        recall(calendar, rows.iter().map(|one| one.name.clone()).collect())?;
+        let stored = Event::insert_all(rows)?;
+        for (event, data) in stored.iter().zip(texts) {
+            finish(event.id, data)?;
+        }
+        Ok(TakenIn {
+            added: kept - updated,
+            updated,
+            skipped: all.len() - kept,
+        })
+    })
+}

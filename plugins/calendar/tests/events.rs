@@ -185,3 +185,42 @@ fn an_unknown_zone_or_a_longer_span_is_not_counted() {
         assert!(!matches!(answer, Answer::Data(_)), "{answer:?}");
     }
 }
+
+#[test]
+fn a_year_counts_series_single_dates_of_a_series_and_nothing_private() {
+    let mut w = World::new();
+    let own = w.own();
+    let day = |uid: &str, at: &str, more: &str| {
+        format!(
+            "BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:20270101T000000Z\r\nDTSTART:{at}T090000Z\r\nDTEND:{at}T100000Z\r\nSUMMARY:{uid}\r\n{more}END:VEVENT\r\n"
+        )
+    };
+    let text = [
+        day("weekly", "20270302", "RRULE:FREQ=WEEKLY;COUNT=2\r\n"),
+        day("parts", "20270303", "RECURRENCE-ID:20270303T080000Z\r\n"),
+        day("parts", "20270305", "RECURRENCE-ID:20270305T080000Z\r\n"),
+        day("secret", "20270302", "CLASS:PRIVATE\r\n"),
+    ]
+    .concat();
+    let text = format!("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n{text}END:VCALENDAR\r\n");
+    let import = format!("/calendars/{own}/import");
+    assert_eq!(
+        w.call(Method::Post, &import, &json!({"text": text}))["added"],
+        3
+    );
+    let asked = format!("/days?from={MARCH}&to={APRIL}&zone=UTC");
+
+    let mine = w.read(&asked)["calendars"][&own].clone();
+
+    assert_eq!(
+        mine,
+        json!({"20879": 2, "20880": 1, "20882": 1, "20886": 1})
+    );
+    w.share(&own, "view");
+    w.act(BEN);
+    let theirs = w.read(&asked)["calendars"][&own].clone();
+    assert_eq!(
+        theirs,
+        json!({"20879": 1, "20880": 1, "20882": 1, "20886": 1})
+    );
+}
