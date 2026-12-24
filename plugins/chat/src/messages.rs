@@ -84,6 +84,7 @@ fn happened(entry: &Entry) -> (&'static str, String) {
     match (entry.kind.as_str(), entry.text.as_str()) {
         ("named", name) => ("renamed", name.to_owned()),
         ("topic", topic) => ("topic", topic.to_owned()),
+        ("sealed", _) => ("sealed", String::new()),
         ("member", "join") => ("joined", String::new()),
         ("member", "invite") => ("invited", entry.whom_name.clone()),
         ("member", "leave") if own => ("left", String::new()),

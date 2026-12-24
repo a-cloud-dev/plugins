@@ -40,7 +40,7 @@ fn words(content: &Value, server: &str) -> Answered<Words> {
     })
 }
 
-fn letter(content: &Value, server: &str) -> Answered<Letter> {
+fn letter(content: &Value, server: &str, words: Words) -> Answered<Letter> {
     let root = relation(content, "m.thread")
         .map(names::event_of)
         .transpose()?;
@@ -52,7 +52,7 @@ fn letter(content: &Value, server: &str) -> Answered<Letter> {
     let named = content.pointer("/m.mentions/user_ids");
     let mentions = named.and_then(Value::as_array).into_iter().flatten();
     Ok(Letter {
-        words: words(content, server)?,
+        words,
         root: root.map(str::to_owned),
         quoted: quoted.map(str::to_owned),
         mentions: mentions
@@ -77,8 +77,15 @@ pub fn send(
                     .ok_or_else(|| Refusal::absent("m.new_content"))?;
                 house.edit(room, names::event_of(about)?, text, transaction)?
             } else {
-                house.send(room, &letter(&content, &house.server())?, transaction)?
+                let server = house.server();
+                let words = words(&content, &server)?;
+                house.send(room, &letter(&content, &server, words)?, transaction)?
             }
+        }
+        "m.room.encrypted" => {
+            let mut sealed = letter(&content, &house.server(), Words::Sealed(content.clone()))?;
+            sealed.quoted = None;
+            house.send(room, &sealed, transaction)?
         }
         "m.reaction" => {
             let about = relation(&content, "m.annotation")

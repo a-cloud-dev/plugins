@@ -1,6 +1,6 @@
 use acloud::serde_json::{Map, Value, json};
 
-use super::house::{File, Member, Room, Said, Standing, What};
+use super::house::{File, Member, Room, Said, Standing, Was, What};
 use super::names;
 
 pub const ROOM_VERSION: &str = "11";
@@ -105,6 +105,10 @@ fn levels(place: &Place) -> Value {
     })
 }
 
+fn sealing() -> Value {
+    json!({ "algorithm": "m.megolm.v1.aes-sha2" })
+}
+
 fn told(place: &Place, said: &Said) -> (&'static str, Option<String>, Value) {
     let blank = || Some(String::new());
     match &said.what {
@@ -135,10 +139,16 @@ fn told(place: &Place, said: &Said) -> (&'static str, Option<String>, Value) {
         What::Power => ("m.room.power_levels", blank(), levels(place)),
         What::Name(name) => ("m.room.name", blank(), json!({ "name": name })),
         What::Topic(topic) => ("m.room.topic", blank(), json!({ "topic": topic })),
-        What::Gone { reaction: true, .. } => ("m.reaction", None, json!({})),
-        What::Gone {
-            reaction: false, ..
-        } => ("m.room.message", None, json!({})),
+        What::Sealed(content) => ("m.room.encrypted", None, content.clone()),
+        What::Sealing => ("m.room.encryption", blank(), sealing()),
+        What::Gone { was, .. } => {
+            let kind = match was {
+                Was::Message => "m.room.message",
+                Was::Reaction => "m.reaction",
+                Was::Sealed => "m.room.encrypted",
+            };
+            (kind, None, json!({}))
+        }
     }
 }
 
@@ -233,6 +243,9 @@ pub fn state(place: &Place) -> Vec<Value> {
             json!({ "guest_access": "forbidden" }),
         ),
     ];
+    if room.sealed {
+        facts.push(("m.room.encryption", sealing()));
+    }
     if !room.name.is_empty() && !room.direct {
         facts.push(("m.room.name", json!({ "name": room.name })));
     }

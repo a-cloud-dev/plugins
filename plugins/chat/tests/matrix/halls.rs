@@ -55,6 +55,7 @@ impl Halls for Desk<'_> {
             name: wanted.name.clone(),
             topic: wanted.topic.clone(),
             direct: wanted.direct,
+            sealed: wanted.sealed,
             past: wanted.past,
             made_by: me.clone(),
             made_at: at,
@@ -117,6 +118,14 @@ impl Halls for Desk<'_> {
         city.manages(room, &me)?;
         topic.clone_into(&mut city.hall_mut(room, &me)?.topic);
         Ok(city.say(room, &me, What::Topic(topic.to_owned())).event)
+    }
+
+    fn seal(&self, room: &str) -> Answered<String> {
+        let me = self.me();
+        let mut city = self.city.borrow_mut();
+        city.manages(room, &me)?;
+        city.hall_mut(room, &me)?.sealed = true;
+        Ok(city.say(room, &me, What::Sealing).event)
     }
 
     fn set_power(&self, room: &str, person: &str, power: i32) -> Answered<()> {

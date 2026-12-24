@@ -122,6 +122,7 @@ pub enum Content {
     Text(String),
     Emote(String),
     File { blob: Blob, caption: String },
+    Sealed(String),
 }
 
 #[derive(Clone)]
@@ -162,6 +163,10 @@ impl Message {
         Self::new(room, content, key)
     }
 
+    pub fn sealed(room: &str, content: String, key: String) -> Self {
+        Self::new(room, Content::Sealed(content), key)
+    }
+
     pub fn in_thread(mut self, root: String) -> Self {
         self.thread = Some(root);
         self
@@ -190,6 +195,7 @@ pub struct NewRoom {
 pub struct Settings {
     pub name: Option<String>,
     pub topic: Option<String>,
+    pub sealed: bool,
 }
 
 pub struct Mark {

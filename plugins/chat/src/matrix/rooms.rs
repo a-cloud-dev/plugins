@@ -25,9 +25,6 @@ fn started<'a>(body: &'a Value, kind: &str) -> Option<&'a Value> {
 
 pub fn create(house: &dyn House, ask: &Ask) -> Answered<Value> {
     let (body, server) = (ask.json()?, house.server());
-    if started(&body, "m.room.encryption").is_some() {
-        return Err(Refusal::forbidden("Rooms with encryption are not offered"));
-    }
     let people = listed(&body["invite"])
         .map(|user| names::person_of(user, &server).map(str::to_owned))
         .collect::<Answered<Vec<_>>>()?;
@@ -42,6 +39,7 @@ pub fn create(house: &dyn House, ask: &Ask) -> Answered<Value> {
         name: said("name", "m.room.name"),
         topic: said("topic", "m.room.topic"),
         direct: body["is_direct"] == true && people.len() == 1,
+        sealed: started(&body, "m.room.encryption").is_some(),
         past: !matches!(visible, Some("invited" | "joined")),
         people,
     };
@@ -178,6 +176,7 @@ pub fn set_fact(house: &dyn House, room: &str, kind: &str, ask: &Ask) -> Answere
     let event = match kind {
         "m.room.name" => house.set_name(room, text(&content, "/name").unwrap_or_default())?,
         "m.room.topic" => house.set_topic(room, text(&content, "/topic").unwrap_or_default())?,
+        "m.room.encryption" => house.seal(room)?,
         "m.room.power_levels" => {
             set_levels(house, room, &content)?;
             format!("power_levels-{room}-")

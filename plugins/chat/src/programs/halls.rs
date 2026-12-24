@@ -6,7 +6,7 @@ use crate::matrix::house::{Halls, Member, Notify, Person, Receipt, Room, Said, S
 use crate::matrix::wire::{Answered, Refusal};
 use crate::members::WantedSettings;
 use crate::messenger::ledger::{self, Hall};
-use crate::messenger::{self as chat, NewRoom};
+use crate::messenger::{self as chat, NewRoom, Settings};
 use crate::{alarm, calls, channels, live, members};
 
 fn standing(state: &str) -> Standing {
@@ -23,6 +23,7 @@ fn shown(hall: Hall) -> Room {
         topic: hall.topic,
         direct: hall.kind == "dm",
         past: hall.past,
+        sealed: hall.sealed,
         made_by: hall.maker,
         made_at: hall.made_at,
         standing: standing(&hall.state),
@@ -141,6 +142,9 @@ impl Halls for Desk {
 
     fn create(&self, wanted: &Wanted) -> Answered<String> {
         let room = self.created(wanted).told()?;
+        if wanted.sealed {
+            self.seal(&room)?;
+        }
         if !wanted.topic.is_empty() {
             self.change(&room, (None, Some(&wanted.topic)))?;
         }
@@ -178,6 +182,15 @@ impl Halls for Desk {
 
     fn set_topic(&self, room: &str, topic: &str) -> Answered<String> {
         self.change(room, (None, Some(topic)))
+    }
+
+    fn seal(&self, room: &str) -> Answered<String> {
+        let wanted = Settings {
+            sealed: true,
+            ..Settings::default()
+        };
+        chat::set_room(&self.caller, room, &wanted).told()?;
+        self.newest(room)
     }
 
     fn set_power(&self, room: &str, person: &str, power: i32) -> Answered<()> {

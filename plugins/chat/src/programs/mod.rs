@@ -1,8 +1,10 @@
 mod halls;
 mod keeping;
+mod keys;
 mod log;
 mod people;
 mod tables;
+mod vaults;
 
 use acloud::ErrorKind;
 use acloud::prelude::*;
@@ -11,7 +13,7 @@ use crate::context::{Caller, caller};
 use crate::matrix;
 use crate::matrix::wire::{Answered, Ask, Refusal, Reply};
 
-pub use keeping::{forget, tidy};
+pub use keeping::{forget, tidy, untie};
 
 pub struct Desk {
     caller: Caller,

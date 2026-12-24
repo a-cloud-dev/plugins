@@ -21,7 +21,7 @@ pub fn versions() -> Value {
 pub fn well_known(house: &dyn House) -> Value {
     json!({
         "m.homeserver": { "base_url": house.address() },
-        "io.element.e2ee": { "default": false, "force_disable": true },
+        "io.element.e2ee": { "default": false },
     })
 }
 

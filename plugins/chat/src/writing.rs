@@ -141,6 +141,18 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
     })
 }
 
+pub fn sealed(caller: &Caller, message: Message) -> Result<String> {
+    let room = message.room.clone();
+    let is_answer = message.thread.is_some();
+    let sent = chat::send(caller, &[message])?;
+    chat::set_typing(caller, &room, false)?;
+    if !is_answer {
+        answered(caller, std::slice::from_ref(&room), &sent)?;
+    }
+    live::room_changed(&room)?;
+    sent.into_iter().next().ok_or_else(Error::not_found)
+}
+
 pub fn answered(caller: &Caller, rooms: &[String], sent: &[String]) -> Result<()> {
     let marks = if rooms.len() == sent.len() {
         rooms.iter().zip(sent).map(mark).collect()
@@ -213,6 +225,7 @@ pub fn remove(caller: &Caller, room: &str, event: &str, key: &str) -> Result<()>
     alarm::forget(event)?;
     urgency::forget(event)?;
     notices::forget_event(event)?;
+    crate::programs::untie(event)?;
     live::room_changed(room)
 }
 

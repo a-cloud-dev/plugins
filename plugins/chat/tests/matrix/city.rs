@@ -21,6 +21,7 @@ pub struct Hall {
     pub name: String,
     pub topic: String,
     pub direct: bool,
+    pub sealed: bool,
     pub past: bool,
     pub made_by: String,
     pub made_at: i64,

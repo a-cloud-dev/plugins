@@ -15,6 +15,16 @@ pub fn hang(talk: &Conversation) -> Result<()> {
         .register_shared(&[(Grantee::Everyone, &["view", "share"])])
 }
 
+fn sealed(caller: &Caller, talk: &Conversation, event: &str, people: &[String]) -> Result<()> {
+    let told = Notification::new("sealed", talk, format!("/c/{}?at={event}", talk.room))
+        .argument("name", &caller.name)
+        .key(format!("room-{}", talk.room));
+    for some in people.chunks(AT_ONCE) {
+        told.send(some)?;
+    }
+    Ok(())
+}
+
 pub fn ring(caller: &Caller, talk: &Conversation, fresh: &Fresh, event: &str) -> Result<()> {
     if talk.kind != "dm" && fresh.mentions.is_empty() {
         return Ok(());
@@ -22,6 +32,9 @@ pub fn ring(caller: &Caller, talk: &Conversation, fresh: &Fresh, event: &str) ->
     let people = listeners(talk, fresh)?;
     if people.is_empty() {
         return Ok(());
+    }
+    if fresh.kind == "encrypted" {
+        return sealed(caller, talk, event, &people);
     }
     let words = match &fresh.file {
         Some(blob) if fresh.text.is_empty() => blob.name.as_str(),

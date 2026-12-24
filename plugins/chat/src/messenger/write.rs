@@ -12,6 +12,7 @@ use crate::context::Caller;
 
 const MOST_AT_ONCE: usize = 20;
 const MOST_BYTES: usize = 32 * 1024;
+const MOST_SEALED: usize = 64 * 1024;
 const MOST_FILE: u64 = 20 * 1024 * 1024;
 const MOST_MENTIONS: usize = 1000;
 const LONGEST_SIGN: usize = 64;
@@ -60,6 +61,13 @@ fn fresh(me: &str, message: &Message) -> Result<Fresh> {
             made.text.clone_from(caption);
             made.file = Some(blob.clone());
         }
+        Content::Sealed(content) => {
+            if content.len() > MOST_SEALED {
+                return Err(Error::invalid("problem.tooLong"));
+            }
+            made.kind = "encrypted";
+            made.text.clone_from(content);
+        }
     }
     Ok(made)
 }
@@ -68,7 +76,15 @@ fn rooms(caller: &Caller, messages: &[Message]) -> Result<Vec<Access>> {
     let rooms: BTreeSet<&str> = messages.iter().map(|one| one.room.as_str()).collect();
     rooms
         .into_iter()
-        .map(|room| access::writing(caller, room))
+        .map(|room| {
+            let access = access::joined(caller, room)?;
+            let fits = messages
+                .iter()
+                .filter(|one| one.room == room)
+                .all(|one| access.talk.encrypted == matches!(one.content, Content::Sealed(_)));
+            fits.then_some(access)
+                .ok_or_else(|| Error::conflict("problem.state"))
+        })
         .collect()
 }
 
@@ -78,7 +94,8 @@ fn answered(message: &Message) -> Result<()> {
     };
     let moved = acloud::db::statement(
         r#"UPDATE "said" SET "replies" = "replies" + 1
-            WHERE "event" = $1 AND "room" = $2 AND "root" IS NULL AND "kind" = 'message'"#,
+            WHERE "event" = $1 AND "room" = $2 AND "root" IS NULL
+                AND "kind" IN ('message', 'encrypted')"#,
     )
     .bind(root.clone())
     .bind(message.room.clone())
@@ -183,10 +200,10 @@ pub fn react(caller: &Caller, room: &str, event: &str, sign: &str, key: &str) ->
     if sign.is_empty() || sign.len() > LONGEST_SIGN {
         return Err(Error::invalid("problem.state"));
     }
-    let access = access::writing(caller, room)?;
+    let access = access::joined(caller, room)?;
     let said = message_in(room, event)?;
     seen(&access, &said)?;
-    if said.kind != "message" {
+    if !matches!(said.kind.as_str(), "message" | "encrypted") {
         return Err(Error::not_found());
     }
     let mut numbers = tally::reserve(room, 1)?;

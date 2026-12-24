@@ -5,6 +5,7 @@ use acloud::serde_json::{self, Map, Value, json};
 use super::account;
 use super::events::{self, Place};
 use super::house::{House, Kept, Member, Receipt, Room, Said, Session, Span, Standing};
+use super::keys;
 use super::marks::{Marks, Seen, boundary, is_changed, marked};
 use super::names;
 use super::wire::{Answered, Ask, Refusal, Reply};
@@ -254,6 +255,7 @@ impl Room {
             mentions: 0,
             typing: Vec::new(),
             notify: super::house::Notify::Everything,
+            sealed: false,
         }
     }
 }
@@ -332,14 +334,15 @@ pub fn sync(house: &dyn House, me: &Session, ask: &Ask) -> Answered {
     let base = since.as_ref().filter(|_| !is_full);
     let (revision, found) = house.kept_since(base.map_or(0, |marks| marks.kept))?;
     let (mut kept, mut general) = sorted(found);
-    let marks = marked(&rooms, revision);
+    let mut marks = marked(&rooms, revision);
+    let private = keys::private(house, since.as_ref(), &mut marks)?;
     let told = told(&round, &rooms, base, &mut kept)?;
     let is_quiet;
     if base.is_none_or(|before| before.levels() != marks.levels()) {
         is_quiet = false;
         general.extend(account::shown(&rooms, house, &server)?);
     } else {
-        is_quiet = is_bare(&told) && general.is_empty();
+        is_quiet = is_bare(&told) && general.is_empty() && private.is_quiet;
     }
     let next = match token {
         Some(token) if since.as_ref() == Some(&marks) => token.clone(),
@@ -350,9 +353,10 @@ pub fn sync(house: &dyn House, me: &Session, ask: &Ask) -> Answered {
         "rooms": told,
         "account_data": { "events": general },
         "presence": { "events": [] },
-        "to_device": { "events": [] },
-        "device_lists": { "changed": [], "left": [] },
-        "device_one_time_keys_count": {},
+        "to_device": { "events": private.post },
+        "device_lists": private.lists,
+        "device_one_time_keys_count": marks.keys,
+        "device_unused_fallback_key_types": private.spare,
     }));
     let wait = asked.get("timeout").and_then(|text| text.parse().ok());
     reply.wait = wait

@@ -96,6 +96,7 @@ pub fn change(caller: &Caller, room: &str, wanted: WantedSettings) -> Result<()>
             &Settings {
                 name: name.clone(),
                 topic: topic.clone(),
+                ..Settings::default()
             },
         )?;
     }

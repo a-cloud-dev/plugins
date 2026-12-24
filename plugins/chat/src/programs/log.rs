@@ -1,12 +1,13 @@
 use acloud::prelude::*;
+use acloud::serde_json::{Value, from_str};
 
 use super::{Desk, Told, keeping};
 use crate::matrix::house::{
-    File, Letter, Log, Page, Person, Relation, Removed, Said, Span, Thread, What, Words,
+    File, Letter, Log, Page, Person, Relation, Removed, Said, Span, Thread, Was, What, Words,
 };
 use crate::matrix::wire::{Answered, Refusal};
 use crate::messenger::ledger::{self, Line, Lines, Reach};
-use crate::messenger::{self as chat, Mark};
+use crate::messenger::{self as chat, Mark, Message};
 use crate::writing;
 
 const LONGEST_NAME: usize = 30;
@@ -45,8 +46,12 @@ fn what(line: Line) -> What {
                 at: by.at,
             },
         );
-        let reaction = line.kind == "reaction";
-        return What::Gone { reaction, by };
+        let was = match line.kind.as_str() {
+            "reaction" => Was::Reaction,
+            "encrypted" => Was::Sealed,
+            _ => Was::Message,
+        };
+        return What::Gone { was, by };
     }
     match line.kind.as_str() {
         "edit" => What::Edit {
@@ -66,6 +71,8 @@ fn what(line: Line) -> What {
             state: line.text,
         },
         "role" => What::Power,
+        "sealed" => What::Sealing,
+        "encrypted" => What::Sealed(from_str(&line.text).unwrap_or_default()),
         "named" => What::Name(line.text),
         "topic" => What::Topic(line.text),
         _ => match line.file {
@@ -130,6 +137,20 @@ impl Desk {
         }
     }
 
+    fn sealed(
+        &self,
+        room: &str,
+        content: &Value,
+        letter: &Letter,
+        key: String,
+    ) -> Answered<String> {
+        let mut message = Message::sealed(room, content.to_string(), key);
+        message.thread.clone_from(&letter.root);
+        let event = writing::sealed(&self.caller, message).told()?;
+        keeping::tie(&self.caller.id, &event).told()?;
+        Ok(event)
+    }
+
     fn written(&self, key: &str) -> Answered<String> {
         let event = ledger::written(&self.caller, key).told()?;
         event.ok_or_else(|| Refusal::missing("Unknown event"))
@@ -187,6 +208,7 @@ impl Log for Desk {
         let key = key(&self.device, transaction);
         let (text, files) = match &letter.words {
             Words::Text { text, .. } => (text.clone(), Vec::new()),
+            Words::Sealed(content) => return self.sealed(room, content, letter, key),
             Words::File { id, caption } => {
                 let blob = self.blob(id)?;
                 keeping::used(id).told()?;

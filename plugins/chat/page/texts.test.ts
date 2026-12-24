@@ -16,7 +16,7 @@ const FAMILIES: Record<string, string[]> = {
   'calls.only.': ['all', 'in', 'out', 'missed'],
   'calls.way.': ['in', 'out', 'missed', 'declined'],
   'command.': [...COMMANDS],
-  'event.': ['renamed', 'topic', 'joined', 'invited', 'left', 'removed', 'banned'],
+  'event.': ['renamed', 'sealed', 'topic', 'joined', 'invited', 'left', 'removed', 'banned'],
   'fold.': ['joined', 'invited', 'invitedMany', 'left', 'removed', 'removedMany'],
   'level.': ['important', 'urgent'],
   'later.': ['open', 'archived', 'done'],

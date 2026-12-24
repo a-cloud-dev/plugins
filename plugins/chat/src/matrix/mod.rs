@@ -1,12 +1,14 @@
 mod account;
 mod events;
 pub mod house;
+mod keys;
 mod marks;
 mod names;
 mod rooms;
 mod rules;
 mod saying;
 mod sync;
+mod vault;
 pub mod wire;
 
 use acloud::serde_json::{Value, json};
@@ -17,7 +19,8 @@ use self::wire::{Answered, Ask, Carried, Refusal, Reply, text};
 const CLIENT: [&str; 2] = ["v3", "r0"];
 
 pub fn answer(house: &dyn House, ask: &Ask) -> Reply {
-    let parts: Vec<&str> = ask.path.split('/').skip(1).collect();
+    let parts: Vec<String> = ask.path.split('/').skip(1).map(wire::decoded).collect();
+    let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
     routed(house, ask, &parts).unwrap_or_else(Reply::from)
 }
 
@@ -99,12 +102,17 @@ fn client(house: &dyn House, me: &Session, parts: &[&str], ask: &Ask) -> Answere
                 change(house, room, rest, ask)
             };
         }
+        (_, ["room_keys", rest @ ..]) => return vault::answer(house, rest, ask),
+        ("POST", ["keys", "device_signing", "upload"]) => {
+            return keys::set_crossing(house, me, ask);
+        }
         (_, ["user", user, rest @ ..]) => return own(house, me, user, rest, ask),
         (_, ["pushrules", rest @ ..]) => return push_rules(house, rest, ask),
         _ => {}
     }
     let told = match parts {
         ["profile" | "presence" | "user_directory", ..] => people(house, me, parts, ask)?,
+        ["keys" | "sendToDevice", ..] => private(house, me, parts, ask)?,
         ["joined_rooms" | "createRoom" | "join", ..] => entering(house, parts, ask)?,
         _ => general(house, me, parts, ask)?,
     };
@@ -135,6 +143,18 @@ fn people(house: &dyn House, me: &Session, parts: &[&str], ask: &Ask) -> Answere
         ("GET", ["presence", user, "status"]) => account::presence(house, user),
         ("PUT", ["presence", user, "status"]) => account::set_presence(house, me, user, ask),
         ("POST", ["user_directory", "search"]) => account::directory(house, ask),
+        _ => Err(Refusal::unrecognized()),
+    }
+}
+
+fn private(house: &dyn House, me: &Session, parts: &[&str], ask: &Ask) -> Answered<Value> {
+    match (ask.method.as_str(), parts) {
+        ("POST", ["keys", "upload", ..]) => keys::upload(house, me, ask),
+        ("POST", ["keys", "query"]) => keys::query(house, me, ask),
+        ("POST", ["keys", "claim"]) => keys::claim(house, ask),
+        ("GET", ["keys", "changes"]) => keys::changes(house, ask),
+        ("POST", ["keys", "signatures", "upload"]) => keys::sign(house, me, ask),
+        ("PUT", ["sendToDevice", kind, _]) => keys::post(house, kind, ask),
         _ => Err(Refusal::unrecognized()),
     }
 }

@@ -8,7 +8,7 @@ use crate::matrix::wire::{Answered, Carried, Refusal};
 use crate::messenger::ledger;
 use crate::{frame, people};
 
-const LARGEST: u64 = 256 * 1024 * 1024;
+const LARGEST: u64 = 20 * 1024 * 1024;
 const IN_MEMORY: u64 = 1024 * 1024;
 
 fn later() -> Refusal {
@@ -22,8 +22,16 @@ impl Desk {
     }
 
     pub fn blob(&self, id: &str) -> Answered<Blob> {
-        let is_own = keeping::has_brought(&self.caller.id, id).told()?;
-        if !is_own && !ledger::may_read(&self.caller, id).told()? {
+        let may_read = match keeping::bearer(id).told()? {
+            Some((person, _)) if person == self.caller.id => true,
+            Some((person, true)) => {
+                let near = ledger::reachable(&self.caller, &[person]).told()?;
+                !near.is_empty()
+            }
+            Some(_) => false,
+            None => ledger::may_read(&self.caller, id).told()?,
+        };
+        if !may_read {
             return Err(Refusal::missing("Unknown file"));
         }
         acloud::blobs::get(id).told()
@@ -146,6 +154,9 @@ impl Keeping for Desk {
 
     fn store(&self, name: &str, media_type: &str, body: &Carried) -> Answered<String> {
         let name = if name.is_empty() { "file" } else { name };
+        if matches!(body, Carried::Bytes(bytes) if bytes.len() as u64 > LARGEST) {
+            return Err(Refusal::new(413, "M_TOO_LARGE", "The file is too large"));
+        }
         let blob = match body {
             Carried::Bytes(bytes) => acloud::blobs::store(name, media_type, bytes),
             Carried::Stored(id) => acloud::blobs::get(id),

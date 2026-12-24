@@ -16,9 +16,13 @@ mod line;
 #[cfg(test)]
 mod meetings;
 #[cfg(test)]
+mod pier;
+#[cfg(test)]
 mod programs;
 #[cfg(test)]
 mod rooms;
+#[cfg(test)]
+mod sealed;
 #[cfg(test)]
 mod search;
 #[cfg(test)]

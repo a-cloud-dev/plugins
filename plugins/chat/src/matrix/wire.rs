@@ -95,7 +95,7 @@ impl Refusal {
     }
 }
 
-fn decoded(text: &str) -> String {
+pub fn decoded(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut at = 0;
@@ -110,12 +110,15 @@ fn decoded(text: &str) -> String {
                 out.push(value);
                 at += 2;
             }
-            (b'+', _) => out.push(b' '),
             _ => out.push(*byte),
         }
         at += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+fn asked(text: &str) -> String {
+    decoded(&text.replace('+', " "))
 }
 
 impl Ask {
@@ -132,7 +135,7 @@ impl Ask {
             .split('&')
             .filter(|part| !part.is_empty())
             .map(|part| part.split_once('=').unwrap_or((part, "")))
-            .map(|(name, value)| (decoded(name), decoded(value)))
+            .map(|(name, value)| (asked(name), asked(value)))
             .collect()
     }
 }

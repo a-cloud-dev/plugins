@@ -1,5 +1,5 @@
 use chat::matrix::house::{
-    Keeping, Letter, Log, Page, Relation, Removed, Said, Span, Thread, What, Words,
+    Keeping, Letter, Log, Page, Relation, Removed, Said, Span, Thread, Was, What, Words,
 };
 use chat::matrix::wire::{Answered, Refusal};
 
@@ -54,6 +54,7 @@ impl Log for Desk<'_> {
                 text: text.clone(),
                 emote: *emote,
             },
+            Words::Sealed(content) => What::Sealed(content.clone()),
             Words::File { id, caption } => What::File {
                 file: self.file(id)?.0,
                 caption: caption.clone(),
@@ -100,13 +101,17 @@ impl Log for Desk<'_> {
         let at = 1_790_000_000_000 + city.clock * 1000;
         let said = &mut city.hall_mut(room, &me)?.said;
         if let Some(one) = said.iter_mut().find(|one| one.event == event) {
-            let reaction = matches!(one.what, What::Reaction { .. });
+            let was = match one.what {
+                What::Reaction { .. } => Was::Reaction,
+                What::Sealed(_) => Was::Sealed,
+                _ => Was::Message,
+            };
             let by = Removed {
                 event: done.clone(),
                 person: me,
                 at,
             };
-            one.what = What::Gone { reaction, by };
+            one.what = What::Gone { was, by };
             one.mentions.clear();
         }
         Ok(done)

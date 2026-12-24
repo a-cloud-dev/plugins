@@ -12,6 +12,10 @@ de = "Erinnerung: {title}"
 en = "{name}: {text}"
 de = "{name}: {text}"
 
+[notifications.sealed]
+en = "{name} sent an encrypted message"
+de = "{name} hat eine verschlüsselte Nachricht geschickt"
+
 [notifications.mention]
 en = "{name} mentioned you: {text}"
 de = "{name} hat dich erwähnt: {text}"

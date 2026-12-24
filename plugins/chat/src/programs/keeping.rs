@@ -1,9 +1,12 @@
+use std::collections::BTreeSet;
+
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 const KEPT_MARKS: i64 = 10;
 const LARGEST: usize = 65_536;
 const UNUSED_SECONDS: i64 = 86_400;
+const POSTED_SECONDS: i64 = 30 * 86_400;
 
 pub struct Kept {
     pub room: String,
@@ -11,29 +14,57 @@ pub struct Kept {
     pub value: Value,
 }
 
-fn next(person: &str, column: &'static str) -> Result<i64> {
-    let statement = match column {
-        "note" => {
-            r#"INSERT INTO "reader" ("person", "revision", "note") VALUES ($1, 0, 1)
-                ON CONFLICT ("person") DO UPDATE SET "note" = "reader"."note" + 1 RETURNING "note""#
-        }
-        _ => {
-            r#"INSERT INTO "reader" ("person", "revision", "note") VALUES ($1, 1, 0)
-                ON CONFLICT ("person") DO UPDATE SET "revision" = "reader"."revision" + 1
-                RETURNING "revision""#
-        }
-    };
-    let number: Option<(i64,)> = acloud::db::statement(statement)
-        .bind(person.to_owned())
-        .one()?;
-    number.map(|(number,)| number).ok_or_else(Error::not_found)
+#[derive(Clone, Copy)]
+pub enum Counter {
+    Revision,
+    Note,
+    Ring,
+    Post,
+}
+
+const BUMPED: &str = r#"INSERT INTO "reader" ("person", "revision", "note", "ring", "post")
+    SELECT p.person, ($2 = 0)::int, ($2 = 1)::int, ($2 = 2)::int, ($2 = 3)::int
+        FROM jsonb_array_elements_text($1::jsonb) AS p(person) ORDER BY p.person
+    ON CONFLICT ("person") DO UPDATE SET "revision" = "reader"."revision" + excluded."revision",
+        "note" = "reader"."note" + excluded."note", "ring" = "reader"."ring" + excluded."ring",
+        "post" = "reader"."post" + excluded."post""#;
+
+pub fn bump(people: &[String], counter: Counter) -> Result<()> {
+    let people: BTreeSet<String> = people.iter().cloned().collect();
+    acloud::db::statement(BUMPED)
+        .bind(Json(people))
+        .bind(counter as i32)
+        .execute()
+        .map(drop)
+}
+
+fn next(person: &str, counter: Counter) -> Result<i64> {
+    bump(&[person.to_owned()], counter)?;
+    let found: Option<(i64, i64)> =
+        acloud::db::statement(r#"SELECT "revision", "note" FROM "reader" WHERE "person" = $1"#)
+            .bind(person.to_owned())
+            .one()?;
+    let (revision, note) = found.ok_or_else(Error::not_found)?;
+    Ok(match counter {
+        Counter::Note => note,
+        _ => revision,
+    })
+}
+
+pub fn rings(people: &[String]) -> Result<Vec<(String, i64)>> {
+    acloud::db::statement(
+        r#"SELECT p.person, coalesce(r."ring", 0) FROM jsonb_array_elements_text($1::jsonb) AS p(person)
+            LEFT JOIN "reader" r ON r."person" = p.person"#,
+    )
+    .bind(Json(people.to_vec()))
+    .rows()
 }
 
 pub fn keep(person: &str, room: &str, kind: &str, value: &Value) -> Result<()> {
     if value.to_string().len() > LARGEST || kind.len() > 200 {
         return Err(Error::invalid("problem.tooLarge"));
     }
-    let revision = next(person, "revision")?;
+    let revision = next(person, Counter::Revision)?;
     acloud::db::statement(
         r#"INSERT INTO "keepsake" ("person", "room", "kind", "value", "revision")
             VALUES ($1, $2, $3, $4, $5) ON CONFLICT ("person", "room", "kind")
@@ -77,7 +108,7 @@ pub fn since(person: &str, revision: i64) -> Result<(i64, Vec<Kept>)> {
 }
 
 pub fn note(person: &str, device: &str, marks: &Value) -> Result<i64> {
-    let number = next(person, "note")?;
+    let number = next(person, Counter::Note)?;
     acloud::db::statement(
         r#"INSERT INTO "waypoint" ("person", "device", "number", "marks") VALUES ($1, $2, $3, $4)"#,
     )
@@ -129,6 +160,24 @@ pub fn used(blob: &str) -> Result<()> {
         .map(drop)
 }
 
+pub fn tie(person: &str, event: &str) -> Result<()> {
+    acloud::db::statement(
+        r#"UPDATE "brought" SET "event" = $2 WHERE "person" = $1 AND "event" IS NULL"#,
+    )
+    .bind(person.to_owned())
+    .bind(event.to_owned())
+    .execute()
+    .map(drop)
+}
+
+pub fn untie(event: &str) -> Result<()> {
+    let left =
+        acloud::db::statement(r#"DELETE FROM "brought" WHERE "event" = $1 RETURNING "blob""#)
+            .bind(event.to_owned())
+            .rows()?;
+    give_back(left)
+}
+
 fn give_back(left: Vec<(String,)>) -> Result<()> {
     left.into_iter()
         .try_for_each(|(blob,)| acloud::blobs::release(&blob))
@@ -136,21 +185,25 @@ fn give_back(left: Vec<(String,)>) -> Result<()> {
 
 pub fn tidy() -> Result<()> {
     let limit = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() - UNUSED_SECONDS);
-    let left: Vec<(String,)> =
-        acloud::db::statement(r#"DELETE FROM "brought" WHERE "at" < $1 RETURNING "blob""#)
-            .bind(limit)
-            .rows()?;
-    give_back(left)
+    let left: Vec<(String,)> = acloud::db::statement(
+        r#"DELETE FROM "brought" WHERE "at" < $1 AND "event" IS NULL RETURNING "blob""#,
+    )
+    .bind(limit)
+    .rows()?;
+    give_back(left)?;
+    let limit = Timestamp::now().unix_seconds() - POSTED_SECONDS;
+    acloud::db::statement(r#"DELETE FROM "posted" WHERE "at" < $1"#)
+        .bind(Timestamp::from_unix_seconds(limit))
+        .execute()
+        .map(drop)
 }
 
-pub fn has_brought(person: &str, blob: &str) -> Result<bool> {
-    let found: Option<(bool,)> = acloud::db::statement(
-        r#"SELECT EXISTS (SELECT 1 FROM "brought" WHERE "blob" = $1 AND "person" = $2)"#,
+pub fn bearer(blob: &str) -> Result<Option<(String, bool)>> {
+    acloud::db::statement(
+        r#"SELECT "person", "event" IS NOT NULL FROM "brought" WHERE "blob" = $1"#,
     )
     .bind(blob.to_owned())
-    .bind(person.to_owned())
-    .one()?;
-    Ok(found.is_some_and(|(is_own,)| is_own))
+    .one()
 }
 
 pub fn forget(person: &str) -> Result<()> {
@@ -163,10 +216,28 @@ pub fn forget(person: &str) -> Result<()> {
         r#"DELETE FROM "reader" WHERE "person" = $1"#,
         r#"DELETE FROM "keepsake" WHERE "person" = $1"#,
         r#"DELETE FROM "waypoint" WHERE "person" = $1"#,
+        r#"DELETE FROM "lock" WHERE "person" = $1"#,
+        r#"DELETE FROM "signet" WHERE "person" = $1"#,
+        r#"DELETE FROM "signed" WHERE "person" = $1 OR "signer" = $1"#,
+        r#"DELETE FROM "spare" WHERE "person" = $1"#,
+        r#"DELETE FROM "posted" WHERE "person" = $1"#,
+        r#"DELETE FROM "vault" WHERE "person" = $1"#,
+        r#"DELETE FROM "deposit" WHERE "person" = $1"#,
     ] {
         acloud::db::statement(forgotten)
             .bind(person.to_owned())
             .execute()?;
     }
     Ok(())
+}
+
+pub fn taken(person: &str, device: &str, number: i64) -> Result<()> {
+    acloud::db::statement(
+        r#"DELETE FROM "posted" WHERE "person" = $1 AND "device" = $2 AND "number" <= $3"#,
+    )
+    .bind(person.to_owned())
+    .bind(device.to_owned())
+    .bind(number)
+    .execute()
+    .map(drop)
 }

@@ -158,6 +158,29 @@
                     },
                     {
                       "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "is": "2",
+                          "kind": "room_member_count"
+                        },
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.encrypted"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.encrypted_room_one_to_one"
+                    },
+                    {
+                      "actions": [
                         "notify"
                       ],
                       "conditions": [
@@ -170,6 +193,21 @@
                       "default": true,
                       "enabled": true,
                       "rule_id": ".m.rule.message"
+                    },
+                    {
+                      "actions": [
+                        "notify"
+                      ],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.encrypted"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.encrypted"
                     }
                   ]
                 }
@@ -183,6 +221,7 @@
           "left": []
         },
         "device_one_time_keys_count": {},
+        "device_unused_fallback_key_types": [],
         "next_batch": "n0",
         "presence": {
           "events": []
@@ -301,6 +340,29 @@
                     },
                     {
                       "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "is": "2",
+                          "kind": "room_member_count"
+                        },
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.encrypted"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.encrypted_room_one_to_one"
+                    },
+                    {
+                      "actions": [
                         "notify"
                       ],
                       "conditions": [
@@ -313,6 +375,21 @@
                       "default": true,
                       "enabled": true,
                       "rule_id": ".m.rule.message"
+                    },
+                    {
+                      "actions": [
+                        "notify"
+                      ],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.encrypted"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.encrypted"
                     }
                   ]
                 }
@@ -326,6 +403,7 @@
           "left": []
         },
         "device_one_time_keys_count": {},
+        "device_unused_fallback_key_types": [],
         "next_batch": "n1",
         "presence": {
           "events": []
@@ -456,6 +534,29 @@
                     },
                     {
                       "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "is": "2",
+                          "kind": "room_member_count"
+                        },
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.encrypted"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.encrypted_room_one_to_one"
+                    },
+                    {
+                      "actions": [
                         "notify"
                       ],
                       "conditions": [
@@ -468,6 +569,21 @@
                       "default": true,
                       "enabled": true,
                       "rule_id": ".m.rule.message"
+                    },
+                    {
+                      "actions": [
+                        "notify"
+                      ],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.encrypted"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.encrypted"
                     }
                   ]
                 }
@@ -481,6 +597,7 @@
           "left": []
         },
         "device_one_time_keys_count": {},
+        "device_unused_fallback_key_types": [],
         "next_batch": "n2",
         "presence": {
           "events": []
@@ -620,6 +737,7 @@
           "left": []
         },
         "device_one_time_keys_count": {},
+        "device_unused_fallback_key_types": [],
         "next_batch": "n3",
         "presence": {
           "events": []
@@ -869,6 +987,7 @@
           "left": []
         },
         "device_one_time_keys_count": {},
+        "device_unused_fallback_key_types": [],
         "next_batch": "n4",
         "presence": {
           "events": []
@@ -1072,6 +1191,29 @@
                     },
                     {
                       "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "is": "2",
+                          "kind": "room_member_count"
+                        },
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.encrypted"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.encrypted_room_one_to_one"
+                    },
+                    {
+                      "actions": [
                         "notify"
                       ],
                       "conditions": [
@@ -1084,6 +1226,21 @@
                       "default": true,
                       "enabled": true,
                       "rule_id": ".m.rule.message"
+                    },
+                    {
+                      "actions": [
+                        "notify"
+                      ],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.encrypted"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.encrypted"
                     }
                   ]
                 }
@@ -1097,6 +1254,7 @@
           "left": []
         },
         "device_one_time_keys_count": {},
+        "device_unused_fallback_key_types": [],
         "next_batch": "n5",
         "presence": {
           "events": []
@@ -1399,6 +1557,7 @@
           "left": []
         },
         "device_one_time_keys_count": {},
+        "device_unused_fallback_key_types": [],
         "next_batch": "n6",
         "presence": {
           "events": []
@@ -1683,6 +1842,7 @@
           "left": []
         },
         "device_one_time_keys_count": {},
+        "device_unused_fallback_key_types": [],
         "next_batch": "n7",
         "presence": {
           "events": []
@@ -2220,6 +2380,29 @@
                     },
                     {
                       "actions": [
+                        "notify",
+                        {
+                          "set_tweak": "sound",
+                          "value": "default"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "is": "2",
+                          "kind": "room_member_count"
+                        },
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.encrypted"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.encrypted_room_one_to_one"
+                    },
+                    {
+                      "actions": [
                         "notify"
                       ],
                       "conditions": [
@@ -2232,6 +2415,21 @@
                       "default": true,
                       "enabled": true,
                       "rule_id": ".m.rule.message"
+                    },
+                    {
+                      "actions": [
+                        "notify"
+                      ],
+                      "conditions": [
+                        {
+                          "key": "type",
+                          "kind": "event_match",
+                          "pattern": "m.room.encrypted"
+                        }
+                      ],
+                      "default": true,
+                      "enabled": true,
+                      "rule_id": ".m.rule.encrypted"
                     }
                   ]
                 }
@@ -2245,6 +2443,7 @@
           "left": []
         },
         "device_one_time_keys_count": {},
+        "device_unused_fallback_key_types": [],
         "next_batch": "n8",
         "presence": {
           "events": []

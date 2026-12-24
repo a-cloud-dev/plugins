@@ -136,6 +136,7 @@ export const areas = {
   'call.soon': 'Picture and sound come later',
   'call.soonAbout': 'You can already ring people, see who is there and use the chat. Camera, microphone and sharing the screen are not built in yet.',
   'call.in': 'You are in the call',
+  'event.sealed': '{name} turned on encryption',
   'call.others': '{count} in the call',
   'call.ready': 'Ready to start?',
   'call.leave': 'Leave',

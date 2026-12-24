@@ -18,6 +18,9 @@ pub struct Seen {
 pub struct Marks {
     pub rooms: BTreeMap<String, Seen>,
     pub kept: i64,
+    pub people: BTreeMap<String, i64>,
+    pub post: i64,
+    pub keys: BTreeMap<String, i64>,
 }
 
 impl Marks {
@@ -30,7 +33,7 @@ impl Marks {
                 (room.clone(), line)
             })
             .collect();
-        json!({ "rooms": rooms, "kept": self.kept })
+        json!({ "rooms": rooms, "kept": self.kept, "people": self.people, "post": self.post, "keys": self.keys })
     }
 
     pub fn levels(&self) -> Vec<(&String, i64)> {
@@ -54,6 +57,9 @@ impl Marks {
                 .map(|(room, line)| (room.clone(), seen(line)))
                 .collect(),
             kept: value["kept"].as_i64().unwrap_or_default(),
+            people: serde_json::from_value(value["people"].clone()).unwrap_or_default(),
+            post: value["post"].as_i64().unwrap_or_default(),
+            keys: serde_json::from_value(value["keys"].clone()).unwrap_or_default(),
         }
     }
 }
@@ -90,6 +96,7 @@ pub fn marked(rooms: &[Room], kept: i64) -> Marks {
             .map(|room| (room.id.clone(), seen(room)))
             .collect(),
         kept,
+        ..Marks::default()
     }
 }
 

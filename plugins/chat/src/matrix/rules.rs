@@ -54,6 +54,7 @@ pub fn all(rooms: &[Room], house: &dyn House) -> Value {
         .map(|room| own(room, &json!([])))
         .collect();
     let message = matching("type", "m.room.message");
+    let sealed = matching("type", "m.room.encrypted");
     let two = json!({ "kind": "room_member_count", "is": "2" });
     json!({
         "override": first,
@@ -66,7 +67,13 @@ pub fn all(rooms: &[Room], house: &dyn House) -> Value {
                 json!([two, message]),
                 json!(["notify", { "set_tweak": "sound", "value": "default" }]),
             ),
+            rule(
+                ".m.rule.encrypted_room_one_to_one",
+                json!([two, sealed]),
+                json!(["notify", { "set_tweak": "sound", "value": "default" }]),
+            ),
             rule(".m.rule.message", json!([message]), json!(["notify"])),
+            rule(".m.rule.encrypted", json!([sealed]), json!(["notify"])),
         ],
     })
 }

@@ -151,9 +151,6 @@ fn broken_questions_get_a_plain_answer() {
     );
     let from = format!("GET /rooms/{room}/messages?from=later");
     assert_eq!(town.refused(&town.ada, &from, ""), code("M_INVALID_PARAM"));
-    let secret = json!({"initial_state": [{"type": "m.room.encryption", "content": {}}]});
-    let refused = town.refused(&town.ada, "POST /createRoom", &secret.to_string());
-    assert_eq!(refused.0, 403);
 }
 
 #[test]

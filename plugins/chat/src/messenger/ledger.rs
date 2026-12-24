@@ -38,6 +38,7 @@ pub struct Hall {
     pub name: String,
     pub topic: String,
     pub kind: String,
+    pub sealed: bool,
     pub past: bool,
     pub maker: String,
     pub made_at: i64,
@@ -120,13 +121,13 @@ const PARTING: &str = concat!(
         WHERE s."room" = $2 AND s."position" = m."position""#
 );
 const HALLS: &str = r#"SELECT jsonb_build_object('room', t."room", 'name', t."name", 'topic', t."topic",
-    'kind', t."kind", 'past', t."past", 'maker', t."person",
+    'kind', t."kind", 'sealed', t."encrypted", 'past', t."past", 'maker', t."person",
     'made_at', floor(extract(epoch FROM t."made_at") * 1000)::bigint,
     'state', m."state", 'notify', m."notify", 'last', t."last",
     'read', (SELECT coalesce(sum(o."read"), 0) FROM "membership" o WHERE o."room" = t."room"),
     'unread', CASE WHEN m."state" = 'join' AND m."notify" = 'everything' THEN
         (SELECT count(*) FROM (SELECT 1 FROM "said" s WHERE s."room" = t."room"
-            AND s."kind" = 'message' AND s."position" > m."read" AND s."person" <> $1
+            AND s."kind" IN ('message', 'encrypted') AND s."position" > m."read" AND s."person" <> $1
             AND NOT s."redacted" ORDER BY s."position" LIMIT 100) u) ELSE 0 END,
     'mentions', CASE WHEN m."state" = 'join' AND m."notify" <> 'nothing' THEN
         (SELECT count(*) FROM "mention" n WHERE n."person" = $1 AND n."room" = t."room"
@@ -146,7 +147,7 @@ const THREADS: &str = r#"SELECT s."root", max(s."position"), count(*),
     FROM "said" s JOIN "said" r ON r."event" = s."root"
     JOIN "membership" m ON m."room" = s."room" AND m."person" = $1 AND m."state" = 'join'
         AND r."position" >= m."since"
-    WHERE s."room" = $2 AND s."root" IS NOT NULL AND s."kind" = 'message' AND NOT s."redacted"
+    WHERE s."room" = $2 AND s."root" IS NOT NULL AND s."kind" IN ('message', 'encrypted') AND NOT s."redacted"
     GROUP BY s."root" HAVING max(s."position") < $3 ORDER BY 2 DESC LIMIT $4"#;
 
 type Row = (i64, Timestamp, Json<Line>);
@@ -254,6 +255,32 @@ pub fn threads(caller: &Caller, room: &str, reach: Reach) -> Result<(Vec<Thread>
         mine,
     });
     Ok((found.collect(), more))
+}
+
+pub fn near(caller: &Caller) -> Result<Vec<String>> {
+    let rows: Vec<(String,)> = acloud::db::statement(
+        r#"SELECT DISTINCT o."person" FROM "membership" m
+            JOIN "conversation" t ON t."room" = m."room" AND t."encrypted"
+            JOIN "membership" o ON o."room" = m."room" AND o."state" IN ('join', 'invite')
+            WHERE m."person" = $1 AND m."state" = 'join'"#,
+    )
+    .bind(caller.id.clone())
+    .rows()?;
+    Ok(rows.into_iter().map(|(person,)| person).collect())
+}
+
+pub fn reachable(caller: &Caller, people: &[String]) -> Result<Vec<String>> {
+    let rows: Vec<(String,)> = acloud::db::statement(
+        r#"SELECT p.person FROM jsonb_array_elements_text($2::jsonb) AS p(person)
+            WHERE p.person = $1 OR EXISTS (SELECT 1 FROM "membership" m
+                JOIN "membership" o ON o."room" = m."room" AND o."state" IN ('join', 'invite')
+                WHERE m."person" = $1 AND m."state" IN ('join', 'invite') AND o."person" = p.person)
+            ORDER BY p.person"#,
+    )
+    .bind(caller.id.clone())
+    .bind(Json(people.to_vec()))
+    .rows()?;
+    Ok(rows.into_iter().map(|(person,)| person).collect())
 }
 
 pub fn written(caller: &Caller, key: &str) -> Result<Option<String>> {

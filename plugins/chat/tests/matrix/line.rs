@@ -8,20 +8,6 @@ pub struct Heard {
     pub token: String,
 }
 
-fn decoded(path: &str) -> String {
-    let mut out = Vec::new();
-    let mut bytes = path.bytes();
-    while let Some(byte) = bytes.next() {
-        if byte != b'%' {
-            out.push(byte);
-            continue;
-        }
-        let pair: String = bytes.by_ref().take(2).map(char::from).collect();
-        out.push(u8::from_str_radix(&pair, 16).expect("two digits"));
-    }
-    String::from_utf8(out).expect("a path in UTF-8")
-}
-
 pub fn heard(stream: &TcpStream) -> Option<Heard> {
     let mut reader = BufReader::new(stream);
     let mut line = String::new();
@@ -32,7 +18,7 @@ pub fn heard(stream: &TcpStream) -> Option<Heard> {
     let mut found = Heard {
         ask: Ask {
             method,
-            path: decoded(path),
+            path: path.to_owned(),
             query: query.to_owned(),
             ..Ask::default()
         },

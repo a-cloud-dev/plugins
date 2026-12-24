@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use acloud::serde_json::Value;
 
 use super::wire::{Answered, Carried};
@@ -55,6 +57,7 @@ pub struct Room {
     pub mentions: u32,
     pub typing: Vec<String>,
     pub notify: Notify,
+    pub sealed: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -80,6 +83,13 @@ pub struct Removed {
     pub at: i64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Was {
+    Message,
+    Reaction,
+    Sealed,
+}
+
 #[derive(Clone, Debug)]
 pub enum What {
     Text { text: String, emote: bool },
@@ -91,7 +101,9 @@ pub enum What {
     Power,
     Name(String),
     Topic(String),
-    Gone { reaction: bool, by: Removed },
+    Sealed(Value),
+    Sealing,
+    Gone { was: Was, by: Removed },
 }
 
 #[derive(Clone, Debug)]
@@ -140,12 +152,14 @@ pub struct Wanted {
     pub people: Vec<String>,
     pub direct: bool,
     pub past: bool,
+    pub sealed: bool,
 }
 
 #[derive(Clone, Debug)]
 pub enum Words {
     Text { text: String, emote: bool },
     File { id: String, caption: String },
+    Sealed(Value),
 }
 
 #[derive(Clone, Debug)]
@@ -174,6 +188,67 @@ pub struct Status {
     pub words: String,
 }
 
+#[derive(Clone, Debug)]
+pub struct OneTime {
+    pub algorithm: String,
+    pub id: String,
+    pub value: Value,
+}
+
+#[derive(Clone, Debug)]
+pub struct Signature {
+    pub person: String,
+    pub target: String,
+    pub signer: String,
+    pub key: String,
+    pub value: String,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Ring {
+    pub person: String,
+    pub devices: BTreeMap<String, Value>,
+    pub crossing: BTreeMap<String, Value>,
+    pub signatures: Vec<Signature>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Posted {
+    pub person: String,
+    pub device: String,
+    pub content: Value,
+}
+
+#[derive(Clone, Debug)]
+pub struct Waiting {
+    pub number: i64,
+    pub sender: String,
+    pub kind: String,
+    pub content: Value,
+}
+
+#[derive(Clone, Debug)]
+pub struct Vault {
+    pub version: i64,
+    pub algorithm: String,
+    pub auth: Value,
+    pub etag: i64,
+    pub count: i64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Deposit {
+    pub room: String,
+    pub session: String,
+    pub first: i64,
+    pub forwarded: i64,
+    pub verified: bool,
+    pub data: Value,
+}
+
+pub type Place<'a> = (Option<&'a str>, Option<&'a str>);
+pub type Counts = (BTreeMap<String, i64>, Vec<String>);
+
 pub trait People {
     fn server(&self) -> String;
     fn address(&self) -> String;
@@ -200,6 +275,7 @@ pub trait Halls {
     fn remove(&self, room: &str, person: &str) -> Answered<()>;
     fn set_name(&self, room: &str, name: &str) -> Answered<String>;
     fn set_topic(&self, room: &str, topic: &str) -> Answered<String>;
+    fn seal(&self, room: &str) -> Answered<String>;
     fn set_power(&self, room: &str, person: &str, power: i32) -> Answered<()>;
     fn set_notify(&self, room: &str, notify: Notify) -> Answered<()>;
 }
@@ -228,6 +304,31 @@ pub trait Keeping {
     fn largest(&self) -> u64;
 }
 
-pub trait House: People + Halls + Log + Keeping {}
+pub trait Keys {
+    fn rings(&self, people: &[String]) -> Answered<Vec<Ring>>;
+    fn near(&self) -> Answered<BTreeMap<String, i64>>;
+    fn set_device(&self, keys: &Value) -> Answered<()>;
+    fn set_crossing(&self, kind: &str, key: &Value) -> Answered<()>;
+    fn confirm(&self, password: &str) -> Answered<bool>;
+    fn sign(&self, signatures: &[Signature]) -> Answered<()>;
+    fn bring_keys(&self, keys: &[OneTime], spare: bool) -> Answered<()>;
+    fn key_counts(&self) -> Answered<Counts>;
+    fn claim(&self, person: &str, device: &str, algorithm: &str) -> Answered<Option<OneTime>>;
+    fn post(&self, kind: &str, posted: &[Posted]) -> Answered<()>;
+    fn waiting(&self) -> Answered<Vec<Waiting>>;
+    fn taken(&self, number: i64) -> Answered<()>;
+}
 
-impl<T: People + Halls + Log + Keeping> House for T {}
+pub trait Vaults {
+    fn vault(&self, version: Option<i64>) -> Answered<Option<Vault>>;
+    fn open_vault(&self, algorithm: &str, auth: &Value) -> Answered<i64>;
+    fn change_vault(&self, version: i64, auth: &Value) -> Answered<()>;
+    fn drop_vault(&self, version: i64) -> Answered<()>;
+    fn deposit(&self, version: i64, found: &[Deposit]) -> Answered<()>;
+    fn deposits(&self, version: i64, place: Place<'_>) -> Answered<Vec<Deposit>>;
+    fn withdraw(&self, version: i64, place: Place<'_>) -> Answered<()>;
+}
+
+pub trait House: People + Halls + Log + Keeping + Keys + Vaults {}
+
+impl<T: People + Halls + Log + Keeping + Keys + Vaults> House for T {}

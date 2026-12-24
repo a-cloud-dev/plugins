@@ -45,4 +45,6 @@ python tests/matrix/programs/python.py --finish
 
 `web.mjs` does the same for `js-sdk.json` with matrix-js-sdk 45.4.0, started in a folder that has it. Both programs check for themselves that they understood every answer.
 
+`sealed.mjs` walks through rooms with encryption: signatures, a backup of the keys, a second device that reads the old messages again. It needs our real tables.
+
 To let the same programs talk to our real tables, start `cargo test --test suite programs::serve -- --ignored` in place of the recorder.

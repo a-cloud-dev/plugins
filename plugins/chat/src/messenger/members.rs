@@ -224,10 +224,12 @@ pub fn set_room(caller: &Caller, room: &str, wanted: &Settings) -> Result<()> {
     };
     let named = name.filter(|name| *name != access.talk.name);
     let about = topic.filter(|topic| *topic != access.talk.topic);
+    let sealed = wanted.sealed && !access.talk.encrypted;
     let changes: Vec<Fresh> = named
         .map(|name| happened("named", name))
         .into_iter()
         .chain(about.map(|topic| happened("topic", topic)))
+        .chain(sealed.then(|| happened("sealed", "")))
         .collect();
     if changes.is_empty() {
         return Ok(());
@@ -235,12 +237,14 @@ pub fn set_room(caller: &Caller, room: &str, wanted: &Settings) -> Result<()> {
     let mut numbers = tally::reserve(room, changes.len())?;
     log::append(&mut numbers, &changes)?;
     acloud::db::statement(
-        r#"UPDATE "conversation" SET "name" = coalesce($2, "name"), "topic" = coalesce($3, "topic")
+        r#"UPDATE "conversation" SET "name" = coalesce($2, "name"), "topic" = coalesce($3, "topic"),
+            "encrypted" = "encrypted" OR $4
             WHERE "room" = $1"#,
     )
     .bind(room.to_owned())
     .bind(named.map(str::to_owned))
     .bind(about.map(str::to_owned))
+    .bind(sealed)
     .execute()?;
     log::announce(room)
 }
