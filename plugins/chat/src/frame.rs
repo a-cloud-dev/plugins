@@ -10,8 +10,8 @@ use crate::tables::{Channel, Draft, Meeting, Placement, Profile, Saved, Shelf, T
 use crate::teams::{self, TeamLine};
 use crate::urgency;
 
-const PER_PAGE: u32 = 100;
-const MOST_PAGES: usize = 5;
+const PER_PAGE: u32 = 250;
+const MOST_PAGES: usize = 2;
 
 #[data]
 #[derive(Clone)]
@@ -218,7 +218,7 @@ fn line(room: Room, own: &Own) -> RoomLine {
         starred: place.is_some_and(|found| found.starred),
         shelf: place.and_then(|found| found.shelf),
         draft: own.drafts.contains(&room.id),
-        said: latest.map_or_else(String::new, |entry| shortened(entry.text(), 90)),
+        said: latest.map_or_else(String::new, |entry| shortened(&entry.text, 90)),
         by: latest.map_or_else(String::new, |entry| entry.sender_name.clone()),
         at: latest.map(|entry| entry.at),
         unread: unread.max(u32::from(flagged)),

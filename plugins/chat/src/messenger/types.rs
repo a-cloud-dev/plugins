@@ -56,6 +56,17 @@ impl Entry {
     }
 }
 
+#[data]
+#[derive(Clone)]
+pub struct Latest {
+    pub id: String,
+    pub person: String,
+    pub sender_name: String,
+    pub text: String,
+    #[serde(skip, default = "Timestamp::now")]
+    pub at: Timestamp,
+}
+
 #[derive(Clone)]
 pub struct Room {
     pub id: String,
@@ -66,7 +77,7 @@ pub struct Room {
     pub invited: bool,
     pub unread: u32,
     pub mentions: u32,
-    pub latest: Option<Entry>,
+    pub latest: Option<Latest>,
 }
 
 pub struct RoomPage {

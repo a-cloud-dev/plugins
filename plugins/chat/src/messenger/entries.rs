@@ -28,7 +28,6 @@ macro_rules! entry {
                 '[]'::jsonb))"#
     };
 }
-pub(super) use entry;
 
 macro_rules! said {
     ($rest:literal) => {

@@ -3,12 +3,11 @@ use std::time::Duration;
 use acloud::prelude::*;
 
 use super::access::MANAGES;
-use super::entries::{entry, filled};
 use super::tables::{Membership, Typing};
-use super::types::{Details, Entry, Member, Notify, Receipt, Room, RoomPage};
+use super::types::{Details, Latest, Member, Notify, Receipt, Room, RoomPage};
 use crate::context::Caller;
 
-const MOST: u32 = 100;
+const MOST: u32 = 250;
 const AHEAD: Duration = Duration::from_secs(86400);
 
 type Row = (
@@ -21,9 +20,8 @@ type Row = (
     Timestamp,
     i64,
     i64,
-    Option<i64>,
     Option<Timestamp>,
-    Option<Json<Entry>>,
+    Option<Json<Latest>>,
 );
 
 macro_rules! rooms {
@@ -45,9 +43,11 @@ macro_rules! rooms {
                 CASE WHEN m."state" = 'join' AND m."notify" <> 'nothing' THEN
                     (SELECT count(*) FROM "mention" n WHERE n."person" = $1 AND n."room" = t."room"
                         AND n."position" > m."read") ELSE 0 END,
-                s."position", s."at", CASE WHEN s."event" IS NOT NULL THEN "#,
-            entry!(),
-            r#" END FROM "membership" m JOIN "conversation" t ON t."room" = m."room"
+                s."at", CASE WHEN s."event" IS NOT NULL THEN jsonb_build_object(
+                    'id', s."event", 'person', s."person",
+                    'text', CASE WHEN s."kind" = 'message' THEN left(s."text", 300) ELSE '' END,
+                    'sender_name', coalesce((SELECT o."name" FROM "membership" o
+                        WHERE o."room" = s."room" AND o."person" = s."person"), '')) END FROM "membership" m JOIN "conversation" t ON t."room" = m."room"
             LEFT JOIN LATERAL (SELECT * FROM "said" s WHERE s."room" = t."room"
                 AND s."kind" IN ('message', 'encrypted') AND NOT s."redacted" AND s."position" >= m."since"
                 AND m."state" = 'join' ORDER BY s."position" DESC LIMIT 1) s ON true
@@ -67,8 +67,8 @@ fn count(number: i64) -> u32 {
     u32::try_from(number).unwrap_or(u32::MAX)
 }
 
-fn shown(me: &str, row: Row) -> Room {
-    let latest = row.9.zip(row.10).zip(row.11);
+fn shown(row: Row) -> Room {
+    let latest = row.9.zip(row.10);
     Room {
         id: row.0,
         kind: row.1,
@@ -78,7 +78,7 @@ fn shown(me: &str, row: Row) -> Room {
         invited: row.5 == "invite",
         unread: count(row.7).max(count(row.8)),
         mentions: count(row.8),
-        latest: latest.map(|((position, at), entry)| filled(me, (position, at, entry))),
+        latest: latest.map(|(at, said)| Latest { at, ..said.0 }),
     }
 }
 
@@ -106,7 +106,7 @@ pub fn rooms(caller: &Caller, after: Option<&str>, limit: u32) -> Result<RoomPag
         .map(|row| format!("{} {}", row.6.unix_micros(), row.0))
         .filter(|_| has_more);
     Ok(RoomPage {
-        items: rows.into_iter().map(|row| shown(&caller.id, row)).collect(),
+        items: rows.into_iter().map(shown).collect(),
         next,
     })
 }
@@ -116,7 +116,7 @@ pub fn summaries(caller: &Caller, rooms: &[String]) -> Result<Vec<Room>> {
         .bind(caller.id.clone())
         .bind(Json(rooms.to_vec()))
         .rows()?;
-    Ok(rows.into_iter().map(|row| shown(&caller.id, row)).collect())
+    Ok(rows.into_iter().map(shown).collect())
 }
 
 fn typing(room: &str) -> Result<Vec<String>> {

@@ -121,11 +121,11 @@ Measured on 2026-12-24 with SDK 871c1bf and a.cloud 873c51e5, on tables of our o
 
 | What | Median | Slowest |
 | --- | --- | --- |
-| Open the channel with 100,000 messages, answer of the server | 69 ms | 76 ms |
-| Go back to message 500 | 65 ms | 74 ms |
-| Search one word | 120 ms | 154 ms |
-| Search `from:` and a word | 104 ms | 141 ms |
-| Activity, Teams, Calls | 36 to 58 ms | 66 ms |
+| Open the channel with 100,000 messages, answer of the server | 57 ms | 62 ms |
+| Go back to message 500 | 47 ms | 51 ms |
+| Search one word | 104 ms | 114 ms |
+| Search `from:` and a word | 89 ms | 101 ms |
+| Activity, Teams, Calls | 29 to 46 ms | 51 ms |
 | Sending, answer of the server | 47 to 60 ms | |
 | Message on the screen of the other person | 360 ms | |
 
@@ -135,12 +135,12 @@ One person with 465 chats of up to eight people, and many pages at once:
 
 | What | Median | Slowest |
 | --- | --- | --- |
-| Open a chat, answer of the server (20 times) | 139 ms | 154 ms |
-| Chat opened in a new tab until the messages stand there (5 times) | 551 ms | 867 ms, the first |
-| 10 pages asked for at once, 7 seconds long | 396 ms, 25 pages a second | 551 ms |
-| 30 pages asked for at once, 7 seconds long | 1276 ms, 26 pages a second | 1427 ms |
+| Open a chat, answer of the server (20 times) | 80 ms | 97 ms |
+| Chat opened in a new tab until the messages stand there (5 times) | 456 ms | 553 ms, the first |
+| 10 pages asked for at once, 7 seconds long | 260 ms, 39 pages a second | 356 ms |
+| 30 pages asked for at once, 7 seconds long | 765 ms, 42 pages a second | 934 ms |
 
-No request was refused. Many pages at once are slower than on 23 December (34 to 36 a second then): chats and channels come from our tables now, with the faces and the presence of everybody in them. A person sees the newest 500 chats and channels; the list says so when there are more. Letters in the list are drawn after 22 ms (463 rows, measured on 23 December).
+No request was refused. On 23 December there were 34 to 36 pages a second: the list is read in two steps instead of five now, and only with what it shows. A person sees the newest 500 chats and channels; the list says so when there are more. Letters in the list are drawn after 22 ms (463 rows, measured on 23 December).
 
 ## 5. Better than Teams
 
