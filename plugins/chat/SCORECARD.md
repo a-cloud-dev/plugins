@@ -1,12 +1,12 @@
 # Score card of the chat
 
-Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-24, SDK 4413667, a.cloud 805397b1; the times were measured on the pair before. Rooms and messages are in tables of our own.
+Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-24, SDK 9e4384e, a.cloud 52ea6e80. Rooms and messages are in tables of our own.
 
 **How to read it.** Weight 3 is used daily, 2 weekly, 1 rarely. The state compares with Teams: **better**, **equal**, **worse**, **missing**. The proof is a test in `tests/suite/` (real PostgreSQL, with the stand-in of the SDK for the rooms of the server), a test in `page/`, or **run**: a scripted browser with two people signed in to a real a.cloud. `CR n` is an entry in `CORE-REQUESTS.md`. Some help pages were read only as an excerpt of a search: mentions, saving, tabs, joining by code, meeting now, waiting room, meeting chat.
 
 ## 1. Layout
 
-Pictures at 1440 and 375, light and dark: `pictures/`. Those of the meetings are older than the pair 0.87.0: without a calendar app the page answers 403 (CR 30).
+Pictures at 1440 and 375, light and dark: `pictures/`.
 
 | Point | State |
 | --- | --- |
@@ -26,9 +26,9 @@ Pictures at 1440 and 375, light and dark: `pictures/`. Those of the meetings are
 | One rounded writing line, format bar on demand | done |
 | Formatting visible while writing | done, also when editing |
 | Activity in the list, place beside it, message marked | done |
-| Calendar: work week, week, day or list. A click on an entry shows people, Join, chat and the link; drawing a span plans a meeting there. One that is near puts Join in the head | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`, `the week walks over the end of a year`. Entries cannot be moved by dragging. A phone starts with one day and walks through the menu |
+| Calendar: work week, week, day or list. A click on an entry shows people, Join, chat and the link; drawing a span plans a meeting there. One that is near puts Join in the head | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`, `the week walks over the end of a year`. Entries cannot be moved by dragging. A phone starts with one day; arrows and month stand above it (run). Without a calendar app the page says so and offers "Meet now" (run) |
 | Calls: people with pictures of 36 px and icons for video and audio beside the history, filters from All, a call button in each row, the same again and again as one line with a number | done, `page/shared.test.ts`, picture and sound wait for the service |
-| Somebody is calling: a card at the top right that moves nothing | done on every page with the card of the kit. In the calendar its lower half is covered by the head of the days, so "Accept" cannot be pressed there: CR 23 |
+| Somebody is calling: a card at the top right that moves nothing | done on every page with the card of the kit, also in the calendar (run). The cloud shows a second one above it, CR 38 |
 | A call goes on while one looks elsewhere | done: a small window with name and time stays at the lower edge in the chat and in other apps, leads back and ends the call (run: from the call to Teams, then to Files). Without picture and sound, CR 15 |
 | Whoever writes has read: the line "New" goes, a chat with my message at the end is not unread | done, `a_chat_i_have_answered_is_not_unread`, `page/shared.test.ts` |
 | A group shows up to three pictures of its members, in the list and in its head | done, same test |
@@ -127,9 +127,10 @@ Measured on 2026-12-24 with SDK 871c1bf and a.cloud 873c51e5, on tables of our o
 | Search `from:` and a word | 89 ms | 101 ms |
 | Activity, Teams, Calls | 29 to 46 ms | 51 ms |
 | Sending, answer of the server | 47 to 60 ms | |
-| Message on the screen of the other person | 360 ms | |
+| Message on the screen of the other person | 157 ms | 385 ms |
+| Sending in a channel with 1503 people, answer of the server (8 times) | 124 ms | 147 ms |
 
-200 of the 360 ms are the time the server gathers changes before it tells open pages, CR 32.
+These two are of the pair 0.91.0; it was 360 ms before. On the same evening the computer swung by a factor of two for minutes, the same page took 54 and 147 ms in one row; then a message took 355 ms. The best values are those of the table, so nothing became slower, but the rest of the table was not measured anew under calm conditions.
 
 One person with 465 chats of up to eight people, and many pages at once:
 
@@ -166,7 +167,7 @@ Run on 2026-12-23. **Keyboard alone:** every control is reached with Tab in the 
 | Search finds only messages, no people and chats | people and chats stand above the messages, a press opens the chat, `a_name_finds_the_person_only_without_filters` |
 | A new message takes three steps: choose, open, write | written and sent in one form (run); the chat opens with it |
 | In a chat of two: "Leave conversation", "No topic yet" | gone |
-| A ringing call pushes the page or is missing | a card above every page, the calendar waits for CR 23 |
+| A ringing call pushes the page or is missing | a card above every page, also in the calendar |
 | A call ends when one opens another app | goes on in a small window |
 | Files over 20 MB | open, CR 24 |
 | Search, saved messages and a new message stand without the list of chats beside them | the list stays, with the column of the kit; on a phone an arrow leads back (run) |
@@ -213,4 +214,4 @@ Calling a meeting off asks first now, and it is offered on its card in the week 
 
 A chat can be moved to a new section from its own menu (run); before, a new section was only found behind the own picture. The dialogs for a new team, a new section and calling off were run with the keyboard alone: they open in their first field (calling off on "Keep it"), Escape closes them and the keyboard is back where it was.
 
-Most costly first: picture and sound (wait for the service, CR 15), sending later (a safety design first), the calling card in the calendar (CR 23), files over 20 MB (CR 24).
+Most costly first: picture and sound (wait for the service, CR 15), sending later (a safety design first), files over 20 MB (CR 24).

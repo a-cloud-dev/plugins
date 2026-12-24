@@ -41,16 +41,17 @@ function Views({ shown, onShow }: Pick<BarProps, 'shown' | 'onShow'>) {
   return <Select compact label={t('week.view')} value={shown} options={VIEWS.map((value) => ({ value, label: t(`week.${value}`) }))} onChange={(next) => onShow(VIEWS.find((one) => one === next) ?? 'work')} />
 }
 
+function Today({ onDay }: Pick<BarProps, 'onDay'>) {
+  const t = useT()
+  return <Button onPress={() => onDay(dayKey(Date.now()))}>{t('week.today')}</Button>
+}
+
 function Steps({ shown, day, onDay }: Omit<BarProps, 'onShow'>) {
   const t = useT()
-  const isNarrow = useNarrow()
-  const today = <Button onPress={() => onDay(dayKey(Date.now()))}>{t('week.today')}</Button>
   return (
     <>
-      {isNarrow ? null : today}
       <IconButton icon="arrow-left" label={t('week.back')} onPress={() => onDay(stepped(day, shown, -1))} />
       <IconButton icon="arrow-right" label={t('week.on')} onPress={() => onDay(stepped(day, shown, 1))} />
-      {isNarrow ? today : null}
     </>
   )
 }
@@ -106,12 +107,16 @@ function Dates({ frame, meetings, live, from }: Data & { meetings: MeetingLine[]
   const coming = meetings.filter((meeting) => Date.parse(meeting.end) > since)
   const next = isToday ? nearest(coming) : undefined
   const isNear = next !== undefined && (isLive(next.room) || isSoon(next))
-  const tools = (
+  const month = shown === 'list' ? null : <Text size={isNarrow ? undefined : 'large'}>{monthOf(from, t('locale'))}</Text>
+  const steps = <Steps shown={shown} day={day} onDay={goTo} />
+  const views = <Views shown={shown} onShow={show} />
+  const tools = isNarrow ? (
     <>
-      <Steps shown={shown} day={day} onDay={goTo} />
-      {isNarrow || shown === 'list' ? null : <Text size="large">{monthOf(from, t('locale'))}</Text>}
-      <Views shown={shown} onShow={show} />
+      <Row gap={2}>{steps}{month}{views}</Row>
+      <Today onDay={goTo} />
     </>
+  ) : (
+    <><Today onDay={goTo} />{steps}{month}{views}</>
   )
   const actions = (
     <>

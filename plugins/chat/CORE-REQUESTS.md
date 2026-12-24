@@ -4,16 +4,17 @@ Each entry says what is missing, what a user notices today, and the interface th
 
 **Delivered and taken up:** with SDK d71ddcb 1 the narrow side bar, 2 the times, 3 the focus, 4 the height, 5 links and downloads, 11 the counts, and `theme.dark` of 14; with SDK caa4e90 20 the card above the page, 21 the window that stays, 22 the bar from 720 px, heads that fit, and `useNarrow`. 18 the list column is there; it stands beside search, saved and new messages. Beside a conversation our list stays in the surface, because it folds groups, has a menu per line and changes with what is typed without asking the server. The numbers of the others stay.
 
+With SDK 9e4384e (0.91.0): 23 the card above a calendar, 30 an optional app that is missing ("Calendar" says so and offers "Meet now"; a calendar installed later is found by itself), the main part of 32, and `onBack` of `AppHeader`.
+
 **Taken over by the app** with rooms and messages in our own tables (2026-12-24): 7 sending later, 8 channels anyone may join, 9 lists of mentions and files, 10 the other person of a direct message, 12 files without a copy, 13 the stand-in.
 
-## 32. A change reaches an open page only after 200 ms
+## 32. News that carries its data
 
-Asked for is that others see a message in under 100 ms. Measured on 69ade351 as a release build, two browsers, a room with 100,000 messages, 15 messages: **360 ms** from sending until it stands in the surface of the other (345 to 377). Of that saving takes 60 ms, `GATHERING` in `server/src/http/handlers/plugin_watch.rs` always 200 ms, and asking for the page and drawing it 100 ms.
+Delivered with 0.91.0 and taken up: the first change goes out at once, and `changed_all`. Others see a message **157 ms** after Enter instead of 360 (median of 20, two browsers); 63 of them are the answer of the server.
 
-Wished, the small step: the first change goes out at once, and only what follows within 200 ms is gathered. That alone gives about 160 ms, for every plugin.
-Wished, the whole step: a change may carry a few KB of data, and the page or surface gets it without asking again: `live::told(&resource, &value)`, received like a subject the page watches. Who may see the page of the subject gets it. A board, a list with ticks or a counter would use the same.
+Still wished for the rest: a change may carry a few KB of data, and the page or surface gets it without asking again: `live::told(&resource, &value)`, received like a subject the page watches. Who may see the page of the subject gets it. A board, a list with ticks or a counter would use the same.
 
-Also: `live::changed` takes one subject for each call. A message in a room of 300 people makes 301 calls. Wished: `live::changed_all(&[..])`.
+**For the guide:** one call of a plugin holds at most 1000 pieces of work, and each subject of `changed_all` counts. A message in a channel of more than 1000 people was refused therefore; we tell a crowd with one subject of its own now (tried with 1503 people). The number stands nowhere.
 
 ## 33. Search by a part of a word
 
@@ -31,13 +32,6 @@ One plugin keeps at most 5 GiB. 200 people who send each other pictures fill tha
 ## 36. Two lists of columns in `#[table(..)]`
 
 `#[table(index(room, position), index(room, blob))]` makes clippy report `duplicated_attributes`, because the column stands twice. Wished: the derive hides the lists from the lint, or takes them as `index = "room, position"`.
-
-## 23. The card is covered on a page with a calendar
-
-`Notice` stands in a layer with `z-2` (`ui/hooks/noticeHost.ts`), but the page below has no layer of its own, so whatever sticks in it lies above: `AppHeader` with `z-10`, the head of `Calendar` with `z-6`, of `Table` with `z-10`, of `Timeline` with `z-30`.
-**A user notices:** a call that rings while the calendar is open shows half a card, and "Accept" cannot be pressed. On the other pages it works.
-**Seen with:** SDK caa4e90, a.cloud 5aec211c, `/apps/chat/meetings` at 1440 by 900; `elementFromPoint` on "Accept" gives the head of the day.
-**Fix:** `isolate` on the page, or the layer of the notices above all that sticks.
 
 ## 24. Files over 20 MB in a message
 
@@ -75,16 +69,6 @@ Tried on 73fdd82f with the real calendar app beside chat and two people: a plann
 **Changing a meeting** is done, with `meeting` and `change` of the calendar app (its commit `fe5f490`): only what a person touched is sent. The guest sees the new name after 1 s.
 
 **Wished from the calendar app:** `busy(people: Vec<String>, from: i64, to: i64) -> Result<Vec<Busy>>` in `dates`, with `person`, `is_visible` and the taken spans. `src/schedule/busy.rs` there knows it already. Then the form for a meeting says under each guest whether the time is free, as Teams does; today it says nothing. We do not work it out ourselves: only the calendar knows who may see whose times.
-
-## 30. A call to an optional app that is missing answers 403 for the whole page
-
-The guide says: "The call then answers that the plugin is not there, and you can go on." On 73fdd82f the server ends the whole request instead: `route` in `crates/runtime/src/hop.rs` asks the authorizer first, that denies without an edge, and `Error::Denied` traps the guest. So "Calendar" in chat is "No access" (403) as long as no calendar offers the functions; everything else in chat works. A plugin cannot catch that. In the tests of the SDK the same call answers `Unavailable`, and our page for it is there.
-
-Wished: an unbound optional import answers `failure.unavailable` to the caller.
-
-Also seen: the calendar installed **after** chat was not bound until chat was installed again. Wished: a new app binds the optional imports that wait for it.
-
-And: an optional app whose functions have another shape than expected blocks the installation ("between does not match between"), in both directions, so neither of the two can be renewed first. Wished: such an app counts as missing.
 
 ## 31. Names that an `export` module cannot use
 
@@ -177,3 +161,6 @@ Seen at 375 px with a.cloud 805397b1, an open conversation with `Page fill`, `Ap
 1. **The bottom bar stays.** Below an open conversation it takes 57 of 812 px from the messages, although the arrow leads back to where it belongs. A `FileBar` puts it away. Wished: a page can say so, or it goes when an open `ListColumn` has a way back.
 2. **An icon button cannot stay.** Only a button with words does, the rest goes under "More". Calling is the most used action of a chat, so our call buttons stand in the row of the tabs. Wished: one `IconButton` may stay, there is room beside a short name.
 3. **A shrunken `DockWindow` lies on the bottom bar.** While a call runs, its bar hides the words of the five entries on every page. Wished: it stands above the bottom bar.
+4. **A calendar ends 80 px too early.** In a page with `fill` the room for the round button is kept below a `Calendar`: a white strip stands between the grid and the bottom bar. Wished: that room only below what does not scroll by itself.
+5. **A calendar in the evening opens in the morning.** At 21:40 the grid of today begins at 8:00, the line of now and a meeting just planned for 22:00 are out of sight. Wished: today opens where now is, when that is outside of `workHours`.
+6. **A call shows two cards** on the pages of chat: ours with Accept and Decline, and above it "Ben Cole is calling, Open" of the cloud. Wished: `[notifications.ringing] own_card = true`, and the cloud shows no card for it while a page of the app is open.
