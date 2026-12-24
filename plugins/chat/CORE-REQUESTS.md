@@ -50,6 +50,13 @@ Wished: `Page` draws its title and the buttons beside it in the part that scroll
 
 Also: a word when dates change (to redraw the week), and a clear answer when the calendar app is not installed. Then chat hides the dates and keeps chats and calls. Please keep `acloud::collections` until such a way exists; the change here is that one module.
 
+Taken up by the lead on 2026-12-24 (`calendar-leaves-the-core.md`, "What the app offers to other apps"), thank you. Two things are missing in that table, please add them while it is built:
+
+- **`between` has to say our key** for an entry that chat made, also when a guest asks and not only the person who planned. Chat finds the chat, "Join" and the code of a meeting by it. With a uid of the calendar alone, meetings would turn into plain dates.
+- **Meetings planned before the change** are in the calendar with the uid `<uuid>@chat`. When the data moves, that uid has to become the key of `chat`, or old meetings can neither be joined from the week nor be cancelled.
+
+What changes in chat then: `src/datebook.rs`, the calendar as an optional app, `acloud::db::save()` before `plan` (a second try with the same key goes on where the first one ended), and pages without dates where the calendar is missing.
+
 ## 6. Rooms in the search of the cloud
 
 `mod+K` belongs to the cloud, also while a surface has the focus. In a chat people expect it to jump to a conversation. Entries of `acloud::search` hang on grants of the plugin; copying the members of rooms into grants would show rooms to people who were removed elsewhere, so this was not done. The plugin uses `Ctrl/⌘ J` in a room and `K` elsewhere.

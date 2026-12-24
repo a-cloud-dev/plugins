@@ -12,4 +12,4 @@
 
 **Waits for** the service for picture and sound (CR 15), sending later (CR 7). I build nothing on `CallRoom`.
 
-**Questions:** the calendar leaves the core, our meetings stand on it: which way does the calendar app offer dates to chat? What we need is CR 29. If nobody replies I leave `src/datebook.rs` on `acloud::collections` until that way exists.
+**Questions:** none. The calendar for other apps: chat changes `src/datebook.rs` once Calendar says it stands. Please look at the two points at the end of CR 29 first: `between` must give back our key, and old meetings must keep it.
