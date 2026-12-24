@@ -17,6 +17,7 @@ pub mod handlers {
         BodyInput, CoverInput, DayInput, DraftInput, LabelInput, On, ReactionInput, RoomInput,
         RoomQuery, Saved, TogetherInput,
     };
+    use crate::owners::{self, OwnerInput};
     use crate::pages;
     use crate::rooms;
     use crate::search::{self, Filter};
@@ -58,6 +59,12 @@ pub mod handlers {
     #[put("/pages/{id}/posted")]
     fn set_day(id: Id, input: Json<DayInput>) -> Result<Answer> {
         blog::set_day(&Access::load()?, id, input.at)?;
+        Ok(done())
+    }
+
+    #[put("/pages/{id}/owner")]
+    fn change_owner(id: Id, input: Json<OwnerInput>) -> Result<Answer> {
+        owners::change(&Access::load()?, id, &input)?;
         Ok(done())
     }
 

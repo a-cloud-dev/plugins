@@ -57,3 +57,41 @@ fn nobody_is_told_of_a_page_that_one_of_them_may_not_see() {
     assert!(is_refused(&share(&mut wiki, draft, &["2"], "")));
     assert!(words_sent(&mut wiki).is_empty());
 }
+
+#[test]
+fn a_page_goes_to_another_owner_with_all_that_comes_with_it() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "edit");
+    wiki.grant("TEAM", "user", "3", "view");
+    let page = wiki.page(space, None, "Tide table", "x");
+    let theirs = wiki.ben().page(space, None, "Berths", "y");
+    let path = format!("/pages/{page}");
+    let owner = format!("{path}/owner");
+    assert_eq!(wiki.put(&owner, json!({"person": "2"})), Answer::Denied);
+    let closed = json!({"view": [{"kind": "user", "id": "1"}], "edit": []});
+    wiki.ada().put(&format!("{path}/restrictions"), closed);
+    assert!(wiki.ben().is_closed(page));
+    assert!(is_refused(&wiki.ada().put(&owner, json!({"person": "3"}))));
+    words_sent(&mut wiki);
+    assert_eq!(wiki.put(&owner, json!({"person": "2"})), Answer::Done);
+    assert_eq!(words_sent(&mut wiki)[0][0], "owner");
+    assert_eq!(wiki.ben().props(&path)["page"]["owner"]["id"], "2");
+    assert_eq!(wiki.found("q=tide").len(), 1);
+    let remark = json!({"body": crate::kit::text("Is it right?")});
+    wiki.ada().post(&format!("{path}/comments"), remark);
+    let told = words_sent(&mut wiki);
+    assert_eq!(
+        (&told[0][0], &told[0][1]),
+        (&json!("comment"), &json!(["2"]))
+    );
+    wiki.ben();
+    let given = format!("/pages/{theirs}/owner");
+    assert_eq!(wiki.ada().put(&given, json!({"person": "1"})), Answer::Done);
+    assert_eq!(wiki.put(&given, json!({"person": "2"})), Answer::Done);
+    let draft = wiki.draft(space, None, "Plan");
+    let input = json!({"person": "2"});
+    assert!(is_refused(
+        &wiki.put(&format!("/pages/{draft}/owner"), input)
+    ));
+}

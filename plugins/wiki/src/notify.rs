@@ -61,15 +61,7 @@ pub fn tell_more(
     title: &str,
     people: &BTreeSet<String>,
 ) -> Result<()> {
-    let people: Vec<String> = people.iter().cloned().collect();
     if people.is_empty() {
-        return Ok(());
-    }
-    let guards: Vec<(Id,)> =
-        statement("SELECT restriction FROM guard WHERE page = $1 AND kind = 'view'")
-            .bind(page.id)
-            .rows()?;
-    if guards.len() > MOST_SUBJECTS {
         return Ok(());
     }
     let short: String = title.chars().take(150).collect();
@@ -83,10 +75,25 @@ pub fn tell_more(
     for (name, value) in more {
         note = note.argument(name, value.clone());
     }
+    let guards: Vec<(Id,)> =
+        statement("SELECT restriction FROM guard WHERE page = $1 AND kind = 'view'")
+            .bind(page.id)
+            .rows()?;
+    let is_locked = !guards.is_empty();
+    let (owner, others): (Vec<String>, Vec<String>) = people
+        .iter()
+        .cloned()
+        .partition(|person| is_locked && *person == page.owner);
+    if !owner.is_empty() {
+        note.send(&owner)?;
+    }
+    if guards.len() > MOST_SUBJECTS {
+        return Ok(());
+    }
     for (guard,) in guards {
         note = note.about(Subject::new("restriction", guard));
     }
-    for some in people.chunks(MOST_RECIPIENTS) {
+    for some in others.chunks(MOST_RECIPIENTS) {
         note.send(some)?;
     }
     Ok(())

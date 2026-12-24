@@ -98,6 +98,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 3 | Rights for people, groups and everyone | i | equal | four roles, `people_groups_and_everyone_get_the_role_they_were_given`, `a_revoked_right_ends_at_once`. Own roles are missing |
 | 3 | Restrict who sees or edits a page | h | **better** | reading *and* editing hold for everything below; there editing does not, and the free plan has none of it. `a_view_restriction_hides_the_page_and_everything_below_it`, `an_edit_restriction_lets_others_read_and_comment_but_not_change` |
 | 2 | Links for people without a right or an account | i | **missing** | a plugin cannot offer a public page: CR 13. There it needs a paid plan |
+| 1 | Give a page to another owner | – | equal | by the owner or whoever runs the space, to anyone who may edit there; the new one is told: `a_page_goes_to_another_owner_with_all_that_comes_with_it`, run "owner" |
 | 1 | Ask for access | h | equal | whoever opens the address of a locked page can ask, with a sentence. Those who may allow it are told and answer on the page with one click; the person is told, too. A locked page and one that does not exist look the same, so nobody learns whether it exists. `tests/asking.rs`, run "ask" |
 | 2 | Create, change, archive, delete a space; personal space | – | equal | `tests/spaces.rs` |
 | 2 | Export | s | **worse** | a zip archive of web pages or Markdown, with folders like the tree, pictures, files and working links, for whoever may read; there for administrators. `a_space_leaves_as_an_archive_and_comes_back_whole`, `large_files_leave_with_the_export_whole`. A page or up to 200 pages of a space as one Word file, with counted lists, joined cells, panels, code, pictures and contents to click: `a_page_exported_to_word_comes_back_the_same`, `a_space_exported_to_word_has_a_list_of_its_pages`, run "paper", looked at in LibreOffice, not tried in Word itself. A PDF takes one step more than there: print the web page. CR 8 |
@@ -277,7 +278,7 @@ The reviews of the lead session, what is open:
 
 ## 7. Verdict
 
-Not finished. Of the 57 functions above, counted without weight: 9 better, 39 equal, 5 worse, 4 missing. None with weight 3 is worse.
+Not finished. Of the 58 functions above, counted without weight: 9 better, 40 equal, 5 worse, 4 missing. None with weight 3 is worse.
 
 ## 8. Writing together
 

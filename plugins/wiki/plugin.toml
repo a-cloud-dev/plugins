@@ -34,6 +34,10 @@ de = "{person} hat „{title}“ mit dir geteilt"
 en = "{person} shared {title} with you: {words}"
 de = "{person} hat „{title}“ mit dir geteilt: {words}"
 
+[notifications.owner]
+en = "{person} made you the owner of {title}"
+de = "{person} hat dir „{title}“ übergeben"
+
 [notifications.daily]
 en = "Changed since yesterday: {titles}"
 de = "Seit gestern geändert: {titles}"
