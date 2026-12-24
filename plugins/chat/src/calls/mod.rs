@@ -1,14 +1,15 @@
 pub mod answering;
+mod bell;
 mod look;
 mod stage;
 
+pub use bell::{Unanswered, unanswered};
 pub use look::{
     CallLine, CallView, Ringing, busy, history, live_rooms, ringing, ringing_events, view,
 };
 pub use stage::{Order, Pass, carry_out, hush, is_there as has_sound, pass};
 
 use crate::messenger as chat;
-use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::sharing::Grantee;
 
@@ -113,10 +114,7 @@ fn ring(caller: &Caller, room: &str, call: &Call, others: &[(String, String)]) -
             words: "",
         },
     )?;
-    Notification::new("call", call, format!("/call/{room}"))
-        .argument("name", &caller.name)
-        .send(&people)
-        .map(drop)
+    bell::ring(caller, room, call, &people)
 }
 
 fn answered(me: &str, call: Id) -> Result<()> {
@@ -137,6 +135,7 @@ pub fn enter(caller: &Caller, room: &str, video: bool) -> Result<()> {
     hang_up_elsewhere(caller, call.id)?;
     sit(call.id, &caller.id, &caller.name, true)?;
     answered(&caller.id, call.id)?;
+    bell::rest(&call)?;
     touch(call.id)?;
     changed(room, call.id)
 }
@@ -201,6 +200,7 @@ fn step_out(call: Call, person: &str) -> Result<()> {
 
 fn over(call: Call) -> Result<()> {
     let (room, id) = (call.room.clone(), call.id);
+    bell::stop(&call)?;
     Call {
         ended_at: Some(Timestamp::now()),
         ..call
@@ -273,6 +273,7 @@ pub fn decline(caller: &Caller, room: &str) -> Result<()> {
     .bind(caller.id.clone())
     .execute()?;
     answered(&caller.id, call.id)?;
+    bell::rest(&call)?;
     if chat::open(caller, room)?.room.kind == "dm" && !is_here(call.id, &caller.id)? {
         return over(call);
     }

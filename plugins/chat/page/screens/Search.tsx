@@ -66,7 +66,7 @@ export function Search({ frame, query, people, hits, next, problem }: Data) {
       )}
       {query === '' ? <Empty icon="search" title={t('search.start')} body={t('search.how')} /> : null}
       {query !== '' && !problem && !isFound ? <Empty icon="search" title={t('search.none')} body={next ? t('search.further') : t('search.try')} /> : null}
-      {hits.length > 0 ? <Section title={t('search.messages')}><Hits hits={hits} marked={wordsIn(query)} label={t('search.messages')} /></Section> : null}
+      {hits.length > 0 ? <Section title={t('search.messages')}><Hits hits={hits} marked={wordsIn(words)} label={t('search.messages')} /></Section> : null}
       {next ? <Row><Button onPress={() => act.go(searchPath(query, next))}>{t('search.more')}</Button></Row> : null}
     </Frame>
   )

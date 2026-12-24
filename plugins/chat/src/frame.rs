@@ -144,7 +144,7 @@ struct Own {
     me: String,
     levels: HashMap<String, String>,
     places: HashMap<String, Placement>,
-    drafts: HashSet<String>,
+    drafts: HashMap<String, String>,
     channels: HashMap<String, Channel>,
     meetings: HashSet<String>,
     teams: HashSet<Id>,
@@ -159,9 +159,10 @@ fn own(me: &str) -> Result<Own> {
         .collect();
     let drafts = Draft::query()
         .filter(Draft::PERSON.eq(me))
+        .filter(Draft::THREAD.eq(""))
         .all()?
         .into_iter()
-        .map(|draft| draft.room)
+        .map(|draft| (draft.room, shortened(&draft.text, 90)))
         .collect();
     Ok(Own {
         me: me.to_owned(),
@@ -190,6 +191,7 @@ fn is_hidden(room: &Room, place: Option<&Placement>) -> bool {
 
 fn line(room: Room, own: &Own) -> RoomLine {
     let place = own.places.get(&room.id);
+    let draft = own.drafts.get(&room.id);
     let channel = own.channels.get(&room.id);
     let kind = if is_direct(&room.kind) {
         "direct"
@@ -217,8 +219,11 @@ fn line(room: Room, own: &Own) -> RoomLine {
         muted: place.is_some_and(|found| found.muted),
         starred: place.is_some_and(|found| found.starred),
         shelf: place.and_then(|found| found.shelf),
-        draft: own.drafts.contains(&room.id),
-        said: latest.map_or_else(String::new, |entry| shortened(&entry.text, 90)),
+        draft: draft.is_some(),
+        said: draft
+            .cloned()
+            .or_else(|| latest.map(|entry| shortened(&entry.text, 90)))
+            .unwrap_or_default(),
         by: latest.map_or_else(String::new, |entry| entry.sender_name.clone()),
         at: latest.map(|entry| entry.at),
         unread: unread.max(u32::from(flagged)),

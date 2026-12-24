@@ -176,6 +176,7 @@ fn a_call_rings_is_answered_and_stands_in_the_history() {
     );
     let props = office.props(&call);
     assert_eq!(props["frame"]["ringing"], Value::Null);
+    assert_eq!(office.app.stand_ins().notifications.len(), 0);
     assert_eq!(props["call"]["seats"].as_array().map(Vec::len), Some(2));
     let members = office.talk()["head"]["members"].clone();
     assert_eq!(members[0]["status"]["presence"], "call");
@@ -193,11 +194,34 @@ fn a_call_rings_is_answered_and_stands_in_the_history() {
 }
 
 #[test]
+fn a_call_stops_ringing_by_itself_and_tells_who_missed_it() {
+    let mut office = Office::start();
+    let call = format!("/call/{}", office.harbour);
+    office.post(&format!("{call}/enter"), json!({}));
+    let kinds = |office: &mut Office| -> Vec<String> {
+        let sent = office.app.stand_ins().notifications.clone();
+        sent.into_iter().map(|(_, one)| one.kind).collect()
+    };
+    assert_eq!(kinds(&mut office), ["ringing"]);
+    for job in &mut office.app.stand_ins().jobs {
+        job.run_at = None;
+    }
+    office.app.run_jobs().expect("jobs run");
+    assert_eq!(kinds(&mut office), ["missed"]);
+    office.post(&format!("{call}/leave"), json!({}));
+    assert_eq!(kinds(&mut office), ["missed"]);
+    office.be("ben");
+    assert_eq!(office.props("/")["frame"]["ringing"], Value::Null);
+}
+
+#[test]
 fn a_call_nobody_answers_is_missed_and_strangers_do_not_get_in() {
     let mut office = Office::start();
     let call = format!("/call/{}", office.harbour);
     office.post(&format!("{call}/enter"), json!({}));
     office.post(&format!("{call}/leave"), json!({}));
+    let sent = office.app.stand_ins().notifications.clone();
+    assert_eq!((sent.len(), sent[0].1.kind.as_str()), (1, "missed"));
     office.be("ben");
     assert_eq!(office.props("/calls")["calls"][0]["way"], "missed");
     assert_eq!(

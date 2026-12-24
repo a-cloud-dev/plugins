@@ -14,7 +14,7 @@ const SIGNS: Record<string, IconName> = { mention: 'mention', answer: 'answer', 
 function Row({ notice, current, onOpen }: { notice: NoticeLine; current: boolean; onOpen: () => void }) {
   const { t, locale } = useLink()
   const sign = SIGNS[notice.kind]
-  const said = t(`activity.did.${notice.kind}`).replace('{name}', notice.name).replace('{place}', notice.room_name || t('room.nameless'))
+  const said = t(notice.direct && notice.kind !== 'call' ? `activity.here.${notice.kind}` : `activity.did.${notice.kind}`).replace('{name}', notice.name).replace('{place}', notice.room_name || t('room.nameless'))
   return (
     <li className={notice.seen ? undefined : 'new'}>
       <button type="button" className={`conv told-row${notice.kind === 'call' ? ' missed' : ''}`} aria-current={current ? 'page' : undefined} onClick={onOpen}>

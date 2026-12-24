@@ -1,7 +1,7 @@
 import { FileBar, useT, useVisit } from '@a-cloud/ui'
 import { post, type Frame, type Talk } from '../generated.ts'
 import type { Act } from '../shared/act.ts'
-import { pathFound, toldSearch } from '../shared/finding.ts'
+import { pathFound, searchPath, toldSearch } from '../shared/finding.ts'
 import { doingOf, placedOf, starOf } from '../shared/more.ts'
 import { isChannel, pathOf, titleOf } from '../shared/rooms.ts'
 import { presenceText, SIGNAL_OF, statusText } from '../shared/status.ts'
@@ -35,7 +35,7 @@ export function Bar({ data, frame, act, onKey }: Props) {
     if (found) act.go(found)
     else if (doing) void act.run(post(doing.path), doing.input, doing.done && t(doing.done))
     else if (id === 'follow') follow()
-    else if (id === 'here') act.go(`/search?query=${encodeURIComponent(`in:"${room.name}" `)}`)
+    else if (id === 'here') here('')
     else if (id === 'members' || id === 'pins' || id === 'about') open(id)
     else onKey(id)
   }
@@ -43,6 +43,7 @@ export function Bar({ data, frame, act, onKey }: Props) {
     if (inThread) void visit('get', pathOf(room.id, { at: data.at, list: data.list }), undefined, { background: true })
     else act.go(data.list ? '/activity' : isChannel(room) ? '/teams' : '/')
   }
+  const here = (words: string) => act.go(searchPath(`in:"${room.name}" ${words}`))
   const { placeholder, commands } = toldSearch(frame, t)
   const name = titleOf(room, t('room.nameless'))
   return (
@@ -60,6 +61,7 @@ export function Bar({ data, frame, act, onKey }: Props) {
         { ...starOf(placed, t), icon: 'star' },
       ]}
       search={{ placeholder, commands }}
+      onSearch={here}
       onAction={choose}
       onBack={back}
     />

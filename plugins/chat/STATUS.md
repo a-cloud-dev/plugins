@@ -7,8 +7,8 @@ Calls between two and in groups: the app decides who may enter, signs the pass f
 **Phone:** an open conversation has one bar: way back, name, presence, search and menu stand in the bar of a.cloud, below it only the tabs with the call buttons; the bottom bar gives its room to the messages. Replies the same, the arrow leads back to the channel. It is a `FileBar`, because `AppHeader` still draws a bar of its own.
 
 New from our own tables: an open channel is entered with one click, the list shows presence and the faces of a group. Score card and speed are measured again on this pair, pictures are new.
-Walked as two people on phones: the buttons over a message stood outside the screen and their menu did not open by touch; both mended.
-**Next:** the same walk for files, search and calls on a phone; answers to a review come first.
+Walked as two people on phones through writing, files, search and calls: eight things mended (score card, sixth walk), among them the menu of a message by touch, the search inside a conversation, and a call that rang in the bell for ever.
+**Next:** the same walk for teams, meetings and the smaller dialogs on a phone; answers to a review come first.
 
 **Waits for:** CR 32 (delivery under 100 ms), CR 15 (camera, microphone and an entered server in a surface), CR 30 (without a calendar app our page "Calendar" answers 403), CR 38 (menus of the bar on a phone). After the release: CR 37, notices to phones, CR 35.
 

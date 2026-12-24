@@ -194,6 +194,10 @@ Sixth walk, two people on phones (375 px, touch):
 | The buttons over a short message of somebody else stood half outside the screen | they end at the edge of the screen (10 messages in three conversations) |
 | A finger on "More" closed the buttons, no menu came | the menu opens; forwarding, a quick reaction and one from the emoji field were run by touch |
 | Menus showed keys, the field for a post spoke of Ctrl and Enter | gone where there is only a finger |
+| Searching from inside a conversation led to the search of everything, which knows no messages: 0 results | it searches this conversation; "Anywhere" widens it with one touch |
+| Whoever took a call still had "is calling" in the bell, for ever | the ringing goes when it is answered or declined, and turns into "Missed call from …" after 45 seconds, `a_call_stops_ringing_by_itself_and_tells_who_missed_it` |
+| The list was empty beside a chat whose last message was a file, and showed "Draft:" before a message already sent | the name of the file; the words of the draft |
+| "Ben Cole reacted in Ben Cole" | "Ben Cole reacted to your message" |
 | The choice of notices opened outside the screen | stands under "About and settings"; the menu itself is CR 38 |
 
 The offers of the search field cost nothing one could measure: 467 channels, changing between them 278 to 295 ms with and 277 to 279 ms without (debug server).

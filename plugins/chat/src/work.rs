@@ -1,4 +1,4 @@
-pub use jobs::{ALARM, REMIND, STAGE};
+pub use jobs::{ALARM, REMIND, STAGE, UNANSWERED};
 
 #[acloud::jobs]
 mod jobs {
@@ -6,7 +6,7 @@ mod jobs {
     use acloud::prelude::*;
 
     use crate::alarm::Again;
-    use crate::calls::Order;
+    use crate::calls::{Order, Unanswered};
     use crate::shelf::Due;
     use crate::tables::Saved;
 
@@ -28,6 +28,11 @@ mod jobs {
     #[job]
     fn alarm(again: Again) -> Result<()> {
         crate::alarm::again(again.alarm)
+    }
+
+    #[job]
+    fn unanswered(wanted: Unanswered) -> Result<()> {
+        crate::calls::unanswered(&wanted)
     }
 
     #[job]

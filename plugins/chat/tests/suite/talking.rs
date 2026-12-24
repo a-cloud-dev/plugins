@@ -134,6 +134,7 @@ fn a_draft_waits_until_it_is_sent() {
     office.does("draft", json!({"text": "half a thought"}));
     assert_eq!(office.talk()["head"]["draft"], "half a thought");
     assert_eq!(office.talk()["room"]["draft"], true);
+    assert_eq!(office.talk()["room"]["said"], "half a thought");
     assert_eq!(office.be("ben").talk()["head"]["draft"], "");
     office.be("ada").say("a whole thought");
     assert_eq!(office.talk()["room"]["draft"], false);
@@ -151,6 +152,12 @@ fn a_file_is_sent_kept_and_offered() {
     assert_eq!(message["kind"], "file");
     assert_eq!(message["file"]["name"], "plan.pdf");
     assert_eq!(message["text"], "The plan");
+    office
+        .app
+        .stand_ins()
+        .attach("tide.pdf", "application/pdf", b"tides");
+    office.say("");
+    assert_eq!(office.talk()["room"]["said"], "tide.pdf");
 }
 
 #[test]

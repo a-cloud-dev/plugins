@@ -14,6 +14,7 @@ export const areaOf = (room: Pick<RoomLine, 'kind'>): Rail['area'] => (isChannel
 
 const saidIn = (room: RoomLine, me: string, you: string): string => {
   if (room.said === '') return room.topic.slice(0, 90)
+  if (room.draft) return plainOf(room.said).slice(0, 90)
   return `${room.by === me ? you : (room.by.split(' ')[0] ?? room.by)}: ${plainOf(room.said).slice(0, 90)}`
 }
 
