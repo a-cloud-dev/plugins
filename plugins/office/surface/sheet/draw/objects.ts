@@ -81,23 +81,41 @@ function stroke(pen: Pen, arrow: boolean, width: number, height: number): void {
   pen.stroke()
 }
 
-function shapeText(pen: Pen, thing: Thing, theme: Theme, behind: string): void {
-  if (!thing.title || !thing.text) return
+export type Written = { size: number; weight: number; italic: boolean; family: string; side: 'left' | 'center' | 'right'; upright: 'top' | 'middle' | 'bottom' }
+
+export function writtenAs({ shape, text }: Thing): Written | null {
+  if (!text) return null
+  const box = shape === 'TextBox'
+  const anchor = text.anchor ?? (box ? 'top' : 'middle')
+  return {
+    size: text.size * PER_POINT,
+    weight: text.bold || shape === 'WordArt' ? 700 : 400,
+    italic: text.italic,
+    family: family(text.font ?? 'Calibri'),
+    side: text.align ? (text.align.toLowerCase() as Written['side']) : box ? 'left' : 'center',
+    upright: /middle|center/i.test(anchor) ? 'middle' : /bottom/i.test(anchor) ? 'bottom' : 'top',
+  }
+}
+
+export function shapeInk({ shape, fill, text }: Thing, theme: Theme): string {
+  if (shape === 'WordArt' && fill) return fill
+  return inkFor(theme, text?.color ?? null, fill && shape !== 'WordArt' ? fillFor(theme, fill) : theme.paper)
+}
+
+function shapeText(pen: Pen, thing: Thing, theme: Theme): void {
+  const look = writtenAs(thing)
+  if (!thing.title || !look) return
   const [, , width, height] = thing.frame
-  const { size, bold, italic, font, color, align, anchor } = thing.text
-  const art = thing.shape === 'WordArt'
-  const px = size * PER_POINT
-  const face = `${italic ? 'italic ' : ''}${bold || art ? '700 ' : ''}${px}px ${family(font ?? 'Calibri')}`
+  const { size, weight, italic, side, upright } = look
+  const face = `${italic ? 'italic ' : ''}${weight} ${size}px ${look.family}`
   const lines = wrapped(pen, face, thing.title, width - 14)
-  const step = px * 1.22
+  const step = size * 1.22
   const free = height - lines.length * step
-  const middle = anchor ? /middle|center/i.test(anchor) : thing.shape !== 'TextBox'
-  const top = middle ? free / 2 : /bottom/i.test(anchor ?? '') ? free - 5 : 5
-  const side = align ? (align.toLowerCase() as 'left' | 'center' | 'right') : thing.shape === 'TextBox' ? 'left' : 'center'
+  const top = { top: 5, middle: free / 2, bottom: free - 5 }[upright]
   pen.font = face
   pen.textAlign = side
-  pen.fillStyle = art && thing.fill ? thing.fill : inkFor(theme, color, behind)
-  const x = side === 'left' ? 7 : side === 'right' ? width - 7 : width / 2
+  pen.fillStyle = shapeInk(thing, theme)
+  const x = { left: 7, center: width / 2, right: width - 7 }[side]
   lines.forEach((line, at) => pen.fillText(line, x, top + (at + 0.79) * step))
 }
 
@@ -120,7 +138,7 @@ function drawShape(pen: Pen, thing: Thing, theme: Theme): void {
     pen.fill()
   }
   if (line && thing.shape !== 'WordArt') pen.stroke()
-  shapeText(pen, thing, theme, fill ? fillFor(theme, fill) : theme.paper)
+  shapeText(pen, thing, theme)
 }
 
 export const TILE = { top: 30, height: 24, gap: 3, pad: 8 }

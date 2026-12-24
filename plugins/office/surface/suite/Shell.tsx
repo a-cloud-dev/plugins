@@ -90,9 +90,10 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
     setBackstage(false)
     then?.()
   }
-  const written = (extension: string) => () => session.engine.call<Uint8Array<ArrayBuffer>>('save', `file.${extension}`)
+  const own = file.name.split('.').pop()?.toLowerCase() ?? ''
+  const written = (extension: string) => () => session.engine.call<Uint8Array<ArrayBuffer>>('save', extension === own ? file.name : `file.${extension}`)
   const exporting: Exporting = {
-    own: { extension: file.name.split('.').pop()?.toLowerCase() ?? '', words: ['The file as it is now', 'Die Datei, wie sie jetzt ist'] },
+    own: { extension: own, words: ['The file as it is now', 'Die Datei, wie sie jetzt ist'] },
     formats: app.formats,
     onExport: (extension) => saving.export(extension, written(extension)),
     onDevice: (extension) => saving.device(extension, written(extension)),

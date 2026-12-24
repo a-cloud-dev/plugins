@@ -136,7 +136,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 2 | PivotTable | equal in its steps, **worse** in German | run "lists"; months sort by letters in German |
 | 2 | Freeze, group, page breaks | equal | `grouped_rows_are_drawn_with_their_level`; page breaks are shown, not yet dragged |
 | 2 | Protect a sheet, comments, trace formulas, next error | equal | runs "protect", "lists" |
-| 2 | Text in a shape | **worse** | typing opens a window, Excel writes in the shape |
+| 2 | Text in a shape | equal | written in the shape, as in Excel |
 | 1 | Export as CSV | equal | semicolons, decimal commas and dates as the reader writes them, with the mark by which Excel knows the signs: `an_export_is_read_by_the_program_of_the_reader` |
 | 2 | Open and change a CSV file | **better** | fields nobody touched stay sign by sign, where Excel turns `01067` into `1067`, `+49…` into a number, cuts long numbers and makes dates of `1.10`; separator, code page and line ends stay; German and English numbers are told apart by the file; columns open as wide as their content; another sheet never replaces the file: nine tests in `grid/tests/plain.rs`, browser test "one changed cell of a customer list…". A row with fewer fields gets the missing separators |
 
@@ -253,7 +253,9 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 7 | A PDF for an e-mail lay in the cloud and had to be fetched from there | mended: Export saves to the device |
 | 8 | Two people cannot write in one file | open, needs the live channel |
 | 9 | Calibri and Cambria are replaced, lines break elsewhere | open, CORE-REQUESTS 5 |
-| 10 | Text in a shape of a sheet opens a window | open |
+| 10 | Text in a shape of a sheet opened a window | mended: written in the shape, browser test `a text is written in the shape itself`, pictures `shape-text-*` |
+
+Points 1, 3, 4, 6, 7 and 10 were also walked in a real a.cloud. That walk showed that Export wrote a changed CSV another way than saving it; both write the same bytes now.
 
 ## 6. Worst lines, next
 

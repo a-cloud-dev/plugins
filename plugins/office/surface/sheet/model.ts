@@ -19,6 +19,7 @@ export type FrameState = {
   renaming: number | null
   arrows: Scene['arrows']
   rings: readonly Ringed[]
+  writing: { id: number; sheet: number; typed: string } | null
   told: Words | null
 }
 

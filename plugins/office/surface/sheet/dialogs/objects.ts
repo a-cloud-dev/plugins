@@ -28,13 +28,6 @@ const objectSize: Make = (model) => {
   }
 }
 
-const shapeText: Make = (model, params) => {
-  const { chosen } = model.state
-  const thing = things(model)
-  if (!chosen || !thing) return null
-  return { words: ['Edit text', 'Text bearbeiten'], start: { text: `${thing.title ?? ''}${params?.typed ?? ''}` }, fields: [text('text', ['Text', 'Text'], { long: true })], done: ({ text: typed }) => send(model, 'shape.setText', { id: chosen.id, text: typed }) }
-}
-
 const LEGEND: Choices = [
   ['none', ['None', 'Keine']],
   ['bottom', ['Bottom', 'Unten']],
@@ -151,4 +144,4 @@ const accessibility: Make = async (model) => {
   }
 }
 
-export const objectDialogs: Readonly<Record<string, Make>> = { objectSize, shapeText, chartTitles, chartData, moveChart, sparkline, slicer, pivotTable, pivotChart, pivotSource, accessibility }
+export const objectDialogs: Readonly<Record<string, Make>> = { objectSize, chartTitles, chartData, moveChart, sparkline, slicer, pivotTable, pivotChart, pivotSource, accessibility }

@@ -12,6 +12,7 @@ import type { Model } from './model.ts'
 import { areaName } from './names.ts'
 import { Asking, CellCard, ListButton } from './Overlays.tsx'
 import type { Pointer } from './pointer.ts'
+import { ShapeText } from './ShapeText.tsx'
 import type { Stage } from './stage.ts'
 import type { Suggestions } from './Suggest.tsx'
 import { ThingFrame } from './ThingFrame.tsx'
@@ -40,7 +41,7 @@ function useScene({ model, stage }: Props, dark: boolean): void {
   const left = useStore(editing.store, (held) => held.left)
   const closed = now ?? left
   const hidden = closed && closed.sheet === sheet ? closed.cell : null
-  useEffect(() => stage.set({ zoom, dark, readOnly, hidden, rings, arrows: frame.arrows }), [stage, zoom, dark, readOnly, hidden, rings, frame.arrows])
+  useEffect(() => stage.set({ zoom, dark, readOnly, hidden, rings, arrows: frame.arrows, writing: frame.writing?.id ?? null }), [stage, zoom, dark, readOnly, hidden, rings, frame.arrows, frame.writing])
 }
 
 function useReveal({ model, stage }: Props): void {
@@ -100,6 +101,8 @@ export function Grid(props: Props) {
     }
   }
   const chosen = state.window?.objects.find(({ kind, id }) => kind === state.chosen?.kind && id === state.chosen.id)
+  const { writing } = frame
+  const written = writing && writing.sheet === state.view.sheet && !readOnly ? state.window?.objects.find(({ kind, id }) => kind === 'shape' && id === writing.id) : null
   const filter = frame.filter && stage.framed(stage.cellFrame(frame.filter.row, frame.filter.col) ?? state.view.cell.frame)
   return (
     <div ref={area} className={frame.painter ? 'cells painting' : 'cells'}>
@@ -137,6 +140,7 @@ export function Grid(props: Props) {
         <div ref={sizer} />
       </div>
       {chosen ? <ThingFrame stage={stage} pointer={pointer} thing={chosen} readOnly={readOnly} /> : null}
+      {writing && written ? <ShapeText key={writing.id} model={model} stage={stage} thing={written} typed={writing.typed} dark={dark} /> : null}
       <Grips stage={stage} model={model} />
       {!editing.now && !chosen ? <CellCard model={model} stage={stage} /> : null}
       {state.view.cell.list && !readOnly ? <ListButton model={model} stage={stage} open={frame.list} onOpen={(list) => change({ list })} /> : null}

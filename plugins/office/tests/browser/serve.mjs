@@ -33,11 +33,28 @@ const surface = {
 ;(await import(surface.assets + 'editor.js')).default(surface)
 </script>`
 
-const built = new Map()
+let built = new Map()
+
+const sizes = (files) => [...files].map(([name, bytes]) => `${name}:${bytes.length}`).join()
+
+async function readBuilt() {
+  const folder = `${ROOT}target/acloud/assets/`
+  const found = new Map()
+  for (const name of (await readdir(folder)).sort()) found.set(`/assets/${name}`, await readFile(folder + name))
+  return found
+}
 
 async function keepBuilt() {
-  const folder = `${ROOT}target/acloud/assets/`
-  for (const name of await readdir(folder)) built.set(`/assets/${name}`, await readFile(folder + name))
+  const until = Date.now() + 30_000
+  let last = ''
+  while (Date.now() < until) {
+    built = await readBuilt().catch(() => new Map())
+    const now = sizes(built)
+    if (built.has('/assets/editor.js') && now === last) return
+    last = now
+    await new Promise((ready) => setTimeout(ready, 700))
+  }
+  throw new Error('the plugin is not built: run acloud-plugin build')
 }
 
 async function answer({ pathname, searchParams }) {

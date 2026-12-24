@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { after, before, test } from 'node:test'
+import { after, before, test as limited } from 'node:test'
 import { serve } from './serve.mjs'
 import { part } from './zip.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
+
+const test = (name, run) => limited(name, { timeout: 30_000 }, run)
 
 let server
 let browser
@@ -187,6 +189,28 @@ test('a header is written on the page itself', async () => {
   await at.page.close()
 })
 
+test('a text is written in the shape itself', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  await at.tab('Einfügen')
+  await at.press('Textfeld')
+  await at.frame.locator('.object.still').waitFor()
+  const field = at.frame.getByRole('textbox', { name: 'Text in der Form' })
+  await at.page.keyboard.type('Miete steigt')
+  await field.waitFor()
+  assert.match(await field.inputValue(), /Miete steigt$/)
+  await field.fill('Miete')
+  await at.page.keyboard.press('Enter')
+  await at.page.keyboard.type('ab März')
+  await at.page.keyboard.press('Escape')
+  await field.waitFor({ state: 'detached' })
+  await at.page.keyboard.press('Control+s')
+  const uploads = () => at.frame.locator('body').evaluate(() => window.uploads)
+  while (!(await uploads()).length) await at.page.waitForTimeout(20)
+  const drawing = part((await uploads()).at(-1), 'xl/drawings/drawing1.xml')
+  assert.deepEqual([...drawing.matchAll(/<a:t>([^<]*)/g)].map(([, line]) => line), ['Miete', 'ab März'])
+  await at.page.close()
+})
+
 test('a changed document goes to the device as a PDF and in its own format', async () => {
   const at = await opened('report-de.docx', '.sheet')
   await at.page.keyboard.type('Hafen ')
@@ -216,6 +240,13 @@ test('one changed cell of a customer list leaves every other field as it was', a
   await at.frame.locator('body').evaluate(() => new Promise((ready) => setInterval(() => window.uploads.length > 0 && ready(), 50)))
   const kept = await readFile(new URL('files/kunden.csv', import.meta.url), 'utf8')
   assert.equal(Buffer.from((await uploads()).at(-1)).toString(), kept.replace('980,00', '1000,5'))
+  await at.frame.getByRole('button', { name: 'Datei', exact: true }).click()
+  await at.frame.getByRole('button', { name: 'Exportieren' }).click()
+  await at.frame.getByRole('radio', { name: 'Dieses Gerät' }).check()
+  await at.frame.getByRole('button', { name: /^CSV/ }).click()
+  await at.frame.locator('body').evaluate(() => new Promise((ready) => setInterval(() => window.given.length === 1 && ready(), 50)))
+  const [given] = await at.frame.locator('body').evaluate(() => window.given)
+  assert.equal(Buffer.from(given.bytes).toString(), kept.replace('980,00', '1000,5'))
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })

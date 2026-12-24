@@ -22,6 +22,7 @@ export type Scene = {
   drawings: Drawings
   revision: number
   moved: { thing: Thing; frame: Frame } | null
+  writing?: number | null
 }
 
 const EDGES = {
@@ -117,7 +118,7 @@ function arrows(pen: Pen, scene: Scene, sight: Sight): void {
   }
 }
 
-export function drawThings(pen: Pen, things: readonly Thing[], sight: Sight, sheet: number, { drawings, revision, moved }: Pick<Scene, 'drawings' | 'revision' | 'moved'>): void {
+export function drawThings(pen: Pen, things: readonly Thing[], sight: Sight, sheet: number, { drawings, revision, moved, writing = null }: Pick<Scene, 'drawings' | 'revision' | 'moved' | 'writing'>): void {
   for (const thing of things) {
     const own = moved && moved.thing.kind === thing.kind && moved.thing.id === thing.id ? { ...thing, frame: moved.frame } : thing
     const [x, y, width, height] = own.frame
@@ -126,7 +127,7 @@ export function drawThings(pen: Pen, things: readonly Thing[], sight: Sight, she
     pen.save()
     pen.translate(left, top)
     pen.scale(sight.zoom, sight.zoom)
-    drawThing(pen, own, sight.theme, drawings, sheet, revision)
+    drawThing(pen, own.kind === 'shape' && own.id === writing ? { ...own, title: null } : own, sight.theme, drawings, sheet, revision)
     pen.restore()
   }
 }

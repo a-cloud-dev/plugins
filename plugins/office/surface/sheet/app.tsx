@@ -26,7 +26,7 @@ import type { PageSetup } from './types.ts'
 import { gridKey } from './typing.ts'
 
 const PANES = ['find', 'replace', 'comments', 'names', 'functions', 'pivot', 'rules', 'watched'] as const
-const START: FrameState = { pane: null, bar: 30, formulaBar: true, white: false, painter: false, menu: null, filter: null, list: false, renaming: null, arrows: [], rings: [], told: null }
+const START: FrameState = { pane: null, bar: 30, formulaBar: true, white: false, painter: false, menu: null, filter: null, list: false, renaming: null, arrows: [], rings: [], writing: null, told: null }
 
 function useLists(session: SheetSession) {
   const [functions, setFunctions] = useState<readonly Known[]>([])
@@ -59,7 +59,7 @@ function useParts(session: SheetSession, readOnly: boolean, latest: { current: {
         rim: () => latest.current?.run({ id: 'ui.headerFooter', words: ['Header and footer', 'Kopf- und Fußzeile'] }),
         link: (link) => latest.current?.run(openLink(link)),
         edit: (thing) => {
-          const name = thing.shape === 'Equation' ? 'equation' : { chart: 'chartTitles', shape: 'shapeText', image: 'objectSize', slicer: '' }[thing.kind]
+          const name = ['Line', 'Arrow'].includes(thing.shape ?? '') ? '' : thing.shape === 'Equation' ? 'equation' : { chart: 'chartTitles', shape: 'shapeText', image: 'objectSize', slicer: '' }[thing.kind]
           if (name) latest.current?.run({ id: `ui.${name}`, words: ['Edit', 'Bearbeiten'] })
         },
       },
@@ -79,6 +79,10 @@ function ownActions(model: Model): Parts['own'] {
     formulaBar: () => change({ formulaBar: !frame.formulaBar }),
     whitePage: () => change({ white: !frame.white }),
     picture: () => choosePictures((files) => files.forEach((file) => void insertPicture(session, file))),
+    shapeText: ({ typed }) => {
+      const { chosen } = state
+      if (chosen?.kind === 'shape') change({ writing: { id: chosen.id, sheet: state.view.sheet, typed: String(typed ?? '') } })
+    },
     renameSheet: ({ sheet }) => change({ renaming: Number(sheet ?? state.view.sheet) }),
     painter: () => void session.run('edit.formatPainter').then(() => change({ painter: !frame.painter })),
     trace: ({ kind }) => void traced(session, String(kind)).then((arrows) => change({ arrows: [...frame.arrows, ...arrows] })),

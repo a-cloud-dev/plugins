@@ -20,6 +20,7 @@ export type Shown = {
   hidden: readonly [row: number, col: number] | null
   rings: readonly Ringed[]
   arrows: Scene['arrows']
+  writing: number | null
 }
 
 export class Stage {
@@ -28,7 +29,7 @@ export class Stage {
   moved: Scene['moved'] = null
   guide: { x: number | null; y: number | null; text: string } | null = null
   private parts: Parts | null = null
-  private shown: Shown = { zoom: 1, dark: false, readOnly: false, hidden: null, rings: [], arrows: [] }
+  private shown: Shown = { zoom: 1, dark: false, readOnly: false, hidden: null, rings: [], arrows: [], writing: null }
   private extra: readonly Ringed[] = []
   private waiting = false
   private shifted = false
@@ -268,11 +269,11 @@ export class Stage {
     if (!lens || !pen || !this.parts) return
     const size = this.fit(this.parts.canvas, this.parts.area)
     const { view, chosen } = this.session.store.get()
-    const { dark, hidden, rings, arrows, readOnly } = this.shown
+    const { dark, hidden, rings, arrows, readOnly, writing } = this.shown
     const theme = themeOf(dark)
     pen.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0)
     const areas: readonly Area[] = chosen ? [] : view.ranges
-    drawScene(pen, { lens: { ...lens, size }, theme, areas, active: view.cell.frame, rings: [...rings, ...this.extra], arrows, handle: !readOnly && !hidden, hidden: hidden && keyOf(...hidden), drawings: this.drawings, revision: view.revision, moved: this.moved })
+    drawScene(pen, { lens: { ...lens, size }, theme, areas, active: view.cell.frame, rings: [...rings, ...this.extra], arrows, handle: !readOnly && !hidden, hidden: hidden && keyOf(...hidden), drawings: this.drawings, revision: view.revision, moved: this.moved, writing })
     if (!this.guide) return
     pen.fillStyle = theme.tint
     if (this.guide.x !== null) pen.fillRect(Math.round(this.guide.x), 0, 1, size[1])
