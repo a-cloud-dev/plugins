@@ -237,6 +237,8 @@ export const de: Record<keyof typeof en, string> = {
   'search.label.more': "Weiteres Label",
   'search.lastDays': "Letzte {n} Tage",
   'search.mine': "Von mir bearbeitet",
+  'search.more': "Mehr zeigen",
+  'search.more.failed': "Weitere Treffer konnten nicht geladen werden. Bitte versuch es noch einmal.",
   'search.space.all': "Alle Bereiche",
   'search.start': "Durchsuche alle Seiten, die du sehen darfst",
   'search.start.body': "Tippe den Anfang eines Wortes oder wähle einen Filter.",

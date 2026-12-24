@@ -36,6 +36,7 @@ pub struct Tasks {
     pub frame: Frame,
     pub filter: TaskFilter,
     pub tasks: Vec<TaskRow>,
+    pub more: bool,
     pub people: Vec<PersonRef>,
     pub authors: Vec<PersonRef>,
     pub labels: Vec<String>,
@@ -149,6 +150,7 @@ pub struct Search {
     pub place: Option<Backlink>,
     pub hits: Vec<Hit>,
     pub few: bool,
+    pub more: bool,
     pub labels: Vec<String>,
     pub editors: Vec<PersonRef>,
 }

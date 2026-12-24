@@ -295,3 +295,35 @@ fn a_page_is_offered_only_places_it_may_move_to() {
         (&json!("Winch"), &json!("Crane"))
     );
 }
+
+fn walk(wiki: &mut Wiki, query: &str) -> Vec<String> {
+    let first = wiki.props(&format!("/search?{query}"));
+    let mut found = titles(&first["hits"]);
+    let mut more = first["more"] == true;
+    while more {
+        let next = wiki.data(&format!("/search/more?{query}&from={}", found.len()));
+        found.extend(titles(&next["hits"]));
+        more = next["more"] == true;
+    }
+    found
+}
+
+#[test]
+fn a_long_list_of_hits_goes_on_to_the_end_without_a_page_twice() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    for number in 0..120 {
+        wiki.page(space, None, &format!("Quay {number}"), "harbour");
+    }
+    for query in ["q=quay", "q=harbour", "space=TEAM&q="] {
+        let mut found = walk(&mut wiki, query);
+        found.retain(|title| title.starts_with("Quay"));
+        assert_eq!(found.len(), 120, "{query}");
+        found.sort();
+        found.dedup();
+        assert_eq!(found.len(), 120, "{query}");
+    }
+    wiki.ben();
+    assert_eq!(wiki.data("/search/more?q=quay&from=50")["hits"], json!([]));
+    assert_eq!(wiki.data("/search/more?q=quay&from=-7")["hits"], json!([]));
+}

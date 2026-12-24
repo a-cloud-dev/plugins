@@ -13,6 +13,8 @@ use crate::ticks::is_done;
 const MOST_TEXT: usize = 300;
 const MOST_TASKS: usize = 500;
 const MOST_PEOPLE: usize = 100;
+const AT_FIRST: usize = 200;
+const AT_LAST: usize = 2000;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Found {
@@ -39,6 +41,8 @@ pub struct TaskFilter {
     pub due: String,
     #[serde(default)]
     pub day: String,
+    #[serde(default)]
+    pub most: String,
 }
 
 #[data]
@@ -160,6 +164,15 @@ impl TaskFilter {
             _ => (None, None),
         }
     }
+}
+
+pub fn screen(access: &Access, filter: &TaskFilter) -> Result<(Vec<TaskRow>, bool)> {
+    let most = filter.most.parse().unwrap_or(AT_FIRST);
+    let most = most.clamp(AT_FIRST, AT_LAST);
+    let mut rows = list(access, filter, i64::try_from(most + 1)?)?;
+    let more = rows.len() > most && most < AT_LAST;
+    rows.truncate(most);
+    Ok((rows, more))
 }
 
 pub fn list(access: &Access, filter: &TaskFilter, limit: i64) -> Result<Vec<TaskRow>> {

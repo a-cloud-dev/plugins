@@ -43,6 +43,11 @@ pub mod handlers {
         data(&search::other_forms(&Access::load()?, &filter)?)
     }
 
+    #[get("/search/more", read_only)]
+    fn more_hits(filter: Query<Filter>) -> Result<Answer> {
+        data(&search::search(&Access::load()?, &filter)?)
+    }
+
     #[put("/daily")]
     fn set_daily(input: Json<On>) -> Result<Answer> {
         digest::set(&Access::load()?, input.on)?;

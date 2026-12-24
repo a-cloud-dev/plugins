@@ -1,11 +1,9 @@
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
-use super::{Filter, Hit, authors, from_a_word, on_pages, since};
+use super::{Filter, Hit, Part, authors, from_a_word, on_pages, since};
 use crate::access::Access;
 use crate::names::Names;
-
-const FOUND: i64 = 50;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Beside {
@@ -41,7 +39,7 @@ const COMMENTS: &str = crate::visible_with!(
        AND ($9::timestamptz IS NULL OR o.created_at >= $9) AND ",
     on_page!(),
     crate::may_see!(),
-    " ORDER BY o.created_at DESC, o.id DESC LIMIT $11"
+    " ORDER BY o.created_at DESC, o.id DESC LIMIT $11 OFFSET $12"
 );
 
 const FILES: &str = crate::visible_with!(
@@ -60,12 +58,12 @@ const FILES: &str = crate::visible_with!(
       hit AS MATERIALIZED (
           SELECT o.id, p.id AS page, p.title, p.emoji, s.name AS space, o.name, o.blob, o.owner, o.created_at
           FROM attachment o JOIN wiki_page p ON p.id = o.page JOIN space s ON s.id = p.space
-          WHERE ($10::jsonb = '[]'::jsonb OR o.id IN (SELECT id FROM matched WHERE inside OR NOT $12))
+          WHERE ($10::jsonb = '[]'::jsonb OR o.id IN (SELECT id FROM matched WHERE inside OR NOT $13))
             AND ($8::jsonb IS NULL OR o.owner IN (SELECT jsonb_array_elements_text($8::jsonb)))
             AND ($9::timestamptz IS NULL OR o.created_at >= $9) AND ",
     on_page!(),
     crate::may_see!(),
-    "     ORDER BY o.created_at DESC, o.id DESC LIMIT $11)
+    "     ORDER BY o.created_at DESC, o.id DESC LIMIT $11 OFFSET $12)
       SELECT h.id, h.page, h.title, h.emoji, h.space,
           CASE WHEN strpos(lower(t.body), $10::jsonb ->> 0) > 0 THEN
               CASE WHEN strpos(lower(t.body), $10::jsonb ->> 0) > 61 THEN '…' ELSE '' END ||
@@ -87,7 +85,7 @@ pub fn find(
     access: &Access,
     filter: &Filter,
     words: &[String],
-    (what, most): (Beside, i64),
+    (what, part): (Beside, Part),
 ) -> Result<Vec<Hit>> {
     let query = access.ask(match what {
         Beside::Comment => COMMENTS,
@@ -97,7 +95,8 @@ pub fn find(
         .bind(authors(access, filter).map(Json))
         .bind(since(&filter.days))
         .bind(Json(json!(words)))
-        .bind(most.min(FOUND));
+        .bind(part.most)
+        .bind(part.from);
     let rows: Vec<Row> = match what {
         Beside::Comment => query.rows()?,
         _ => query.bind(what == Beside::InFile).rows()?,

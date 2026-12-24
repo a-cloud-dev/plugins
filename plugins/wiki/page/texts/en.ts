@@ -235,6 +235,8 @@ export const en = {
   'search.label.more': "Another label",
   'search.lastDays': "Last {n} days",
   'search.mine': "Edited by me",
+  'search.more': "Show more",
+  'search.more.failed': "More results could not be loaded. Please try again.",
   'search.space.all': "All spaces",
   'search.start': "Search all pages you can see",
   'search.start.body': "Type the beginning of a word, or pick a filter.",

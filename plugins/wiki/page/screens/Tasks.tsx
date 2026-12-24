@@ -1,4 +1,4 @@
-import { AppHeader, Empty, List, Row, Select, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, Row, Select, useT, useVisit } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
 import { asDay } from '../shared/clock.ts'
 import { named } from '../shared/format.ts'
@@ -6,17 +6,17 @@ import { Frame } from '../shared/Frame.tsx'
 import { TaskItem } from '../shared/TaskItem.tsx'
 import type { FrameData, Person, TaskRow } from '../shared/types.ts'
 
-type Filter = { who: string; space: string; done: string; label: string; author: string; due: string; day: string }
+type Filter = { who: string; space: string; done: string; label: string; author: string; due: string; day: string; most: string }
 
 const DUE = ['late', 'today', 'week', 'none']
-export type TasksData = { frame: FrameData; filter: Filter; tasks: TaskRow[]; people: Person[]; authors: Person[]; labels: string[] }
+export type TasksData = { frame: FrameData; filter: Filter; tasks: TaskRow[]; more: boolean; people: Person[]; authors: Person[]; labels: string[] }
 
-export function Tasks({ frame, filter, tasks, people, authors, labels }: TasksData) {
+export function Tasks({ frame, filter, tasks, more, people, authors, labels }: TasksData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
   const change = (changes: Partial<Filter>) => {
-    const next = { ...filter, ...changes }
+    const next = { ...filter, most: '', ...changes }
     const set = Object.entries({ ...next, day: next.due === '' ? '' : asDay(new Date()) }).filter(([, value]) => value !== '')
     void visit('get', `/tasks?${set.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')}`)
   }
@@ -43,6 +43,11 @@ export function Tasks({ frame, filter, tasks, people, authors, labels }: TasksDa
           ))}
         </List>
       )}
+      {more ? (
+        <Row gap={2}>
+          <Button onPress={() => change({ most: String(tasks.length + 200) })}>{t('search.more')}</Button>
+        </Row>
+      ) : null}
     </Frame>
   )
 }

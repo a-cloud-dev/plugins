@@ -49,6 +49,7 @@ const FEW: usize = 10;
 const OTHER_FORMS: u32 = 20;
 const MOST_HITS: i64 = 50;
 const MOST_REMARKS: i64 = 10;
+const FARTHEST: i64 = 5000;
 const MOST_EDITORS: i64 = 100;
 
 #[data]
@@ -70,6 +71,8 @@ pub struct Filter {
     pub kind: String,
     #[serde(default)]
     pub under: String,
+    #[serde(default)]
+    pub from: String,
 }
 
 #[data]
@@ -85,10 +88,17 @@ pub struct Hit {
     pub edited_at: Option<Timestamp>,
 }
 
+#[data]
 #[derive(Default)]
 pub struct Results {
     pub hits: Vec<Hit>,
     pub few: bool,
+    pub more: bool,
+}
+
+pub struct Part {
+    pub from: i64,
+    pub most: i64,
 }
 
 type Row = (
@@ -137,23 +147,48 @@ pub fn search(access: &Access, filter: &Filter) -> Result<Results> {
         return Ok(Results::default());
     }
     if let Some(what) = beside::asked(&filter.kind) {
-        let hits = beside::find(access, filter, &words, (what, MOST_HITS))?;
-        return Ok(Results { hits, few: false });
+        let mut hits = beside::find(access, filter, &words, (what, part(filter)))?;
+        let more = cut(&mut hits);
+        return Ok(Results {
+            hits,
+            few: false,
+            more,
+        });
     }
-    let rows = if words.is_empty() {
+    let mut rows = if words.is_empty() {
         by_filter(access, filter)?
     } else {
         by_words(access, filter, &words)?
     };
-    let few = !words.is_empty() && filter.titles.is_empty() && rows.len() < FEW;
+    let more = cut(&mut rows);
+    let is_first = part(filter).from == 0;
+    let few = is_first && !words.is_empty() && filter.titles.is_empty() && rows.len() < FEW;
     let mut hits = shown(rows)?;
     if few && filter.kind.is_empty() {
         for what in [beside::Beside::InFile, beside::Beside::Comment] {
-            let more = beside::find(access, filter, &words, (what, MOST_REMARKS))?;
-            hits.extend(more);
+            let some = Part {
+                from: 0,
+                most: MOST_REMARKS,
+            };
+            hits.extend(beside::find(access, filter, &words, (what, some))?);
         }
     }
-    Ok(Results { hits, few })
+    Ok(Results { hits, few, more })
+}
+
+fn part(filter: &Filter) -> Part {
+    let from: i64 = filter.from.parse().unwrap_or_default();
+    Part {
+        from: from.clamp(0, FARTHEST),
+        most: MOST_HITS + 1,
+    }
+}
+
+fn cut<T>(rows: &mut Vec<T>) -> bool {
+    let most = MOST_HITS as usize;
+    let more = rows.len() > most;
+    rows.truncate(most);
+    more
 }
 
 pub fn other_forms(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
@@ -209,7 +244,7 @@ fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Ro
              WHERE ",
         wanted!(),
         crate::may_see!(),
-        " ORDER BY rank DESC, p.edited_at DESC, p.id LIMIT 50)
+        " ORDER BY rank DESC, p.edited_at DESC, p.id LIMIT $14 OFFSET $15)
          SELECT h.id, h.title, h.emoji, s.name,
              CASE WHEN strpos(lower(t.body), $11::jsonb ->> 0) > 0 OR h.rank > 0 THEN NULL
                  ELSE (SELECT a.name FROM attachment a
@@ -220,10 +255,13 @@ fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Ro
          FROM hit h JOIN space s ON s.id = h.space JOIN page_text t ON t.page = h.id
          ORDER BY h.rank DESC, h.edited_at DESC, h.id"
     ));
+    let part = part(filter);
     narrowed(query, access, filter)
         .bind(Json(json!(words)))
         .bind(!filter.titles.is_empty())
         .bind(filter.q.trim().to_owned())
+        .bind(part.most)
+        .bind(part.from)
         .rows()
 }
 
@@ -234,9 +272,13 @@ fn by_filter(access: &Access, filter: &Filter) -> Result<Vec<Row>> {
           FROM wiki_page p JOIN space s ON s.id = p.space WHERE ",
         wanted!(),
         crate::may_see!(),
-        " ORDER BY p.edited_at DESC, p.id LIMIT 50"
+        " ORDER BY p.edited_at DESC, p.id LIMIT $11 OFFSET $12"
     ));
-    narrowed(query, access, filter).rows()
+    let part = part(filter);
+    narrowed(query, access, filter)
+        .bind(part.most)
+        .bind(part.from)
+        .rows()
 }
 
 fn by_forms(access: &Access, filter: &Filter) -> Result<Vec<Row>> {

@@ -44,9 +44,11 @@ mod handlers {
     #[get("/tasks", read_only)]
     fn all_tasks(filter: Query<TaskFilter>) -> Result<Answer> {
         let access = Access::load()?;
+        let (tasks, more) = tasks::screen(&access, &filter)?;
         show(&views::Tasks {
             frame: Frame::plain(&access)?,
-            tasks: tasks::list(&access, &filter, 200)?,
+            tasks,
+            more,
             people: tasks::people(&access)?,
             authors: tasks::authors(&access)?,
             labels: social::known_labels(&access, None)?,
@@ -336,6 +338,7 @@ mod handlers {
             place: search::place(&access, &filter),
             hits: found.hits,
             few: found.few,
+            more: found.more,
             labels: social::known_labels(&access, None)?,
             editors: search::editors(&access)?,
             filter: filter.0,

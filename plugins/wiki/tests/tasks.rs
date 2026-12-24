@@ -129,3 +129,20 @@ fn tasks_are_narrowed_by_day_label_and_author() {
     let authors = shown["authors"].as_array().expect("a list");
     assert_eq!(authors.len(), 2);
 }
+
+#[test]
+fn a_long_list_of_tasks_can_be_shown_to_its_end() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "x");
+    let lines: Vec<Value> = (0..230)
+        .map(|number| item("☐", None, &format!("rope {number}"), ""))
+        .collect();
+    wiki.publish(page, "Plan", doc(&lines));
+    let first = wiki.props("/tasks?who=all");
+    assert_eq!((names(&first).len(), &first["more"]), (200, &json!(true)));
+    let all = wiki.props("/tasks?who=all&most=400");
+    assert_eq!((names(&all).len(), &all["more"]), (230, &json!(false)));
+    let odd = wiki.props("/tasks?who=all&most=-4");
+    assert_eq!(names(&odd).len(), 200);
+}
