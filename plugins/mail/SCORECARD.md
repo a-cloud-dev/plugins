@@ -46,7 +46,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 1 | Block a sender (8151) | = | `sorting::a_blocked_sender_lands_in_spam` |
 | 1 | Unsubscribe (15433283) | ⬇ a button opens the link of the message | `page: the way out of a newsletter is a button` |
 | 1 | List of all subscriptions (15621070) | ⬇ opens the page of the sender; messages of the last 30 days are counted, at most 200 | `inbox::messages_of_a_sender_are_counted_once_and_for_30_days`, `inbox::senders_with_a_way_out_are_listed_for_their_reader_only`, `pictures/subscriptions-375-light.png` |
-| 1 | Trash and spam empty themselves after 30 days | ⬇ with the first visit after that time | `inbox::the_trash_empties_itself_after_30_days` |
+| 1 | Trash and spam empty themselves after 30 days | = by an hourly job while nobody looks, 2,000 messages an hour, counted from the day a message came into the folder, also when a mail program moved it there | `inbox::the_trash_empties_itself_after_30_days` |
 
 ## Writing
 

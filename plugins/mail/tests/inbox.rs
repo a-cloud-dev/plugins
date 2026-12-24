@@ -170,10 +170,7 @@ fn messages_of_a_sender_are_counted_once_and_for_30_days() {
 
 fn a_month_passes(post: &mut Post) {
     post.app
-        .run(|| {
-            statement("UPDATE binned SET since = since - interval '31 days'").execute()?;
-            statement("UPDATE preference SET binned_at = 0").execute()
-        })
+        .run(|| statement("UPDATE slot SET since = since - interval '31 days'").execute())
         .unwrap();
 }
 
@@ -190,10 +187,14 @@ fn the_trash_empties_itself_after_30_days() {
     a_month_passes(&mut post);
     post.deed("inbox", &[&back], "trash", "");
     post.deed("trash", &[&back], "inbox", "");
-    post.learn();
+    post.app.run_job("sweep", "null").unwrap();
 
     assert_eq!(post.subjects("/?in=trash"), ["Back again"]);
     assert_eq!(post.subjects("/"), ["Kept"]);
+    let left = post
+        .app
+        .run(|| statement("SELECT count(*) FROM letter WHERE person = '1'").one::<(i64,)>());
+    assert_eq!(left.unwrap(), Some((2,)));
 }
 
 #[test]

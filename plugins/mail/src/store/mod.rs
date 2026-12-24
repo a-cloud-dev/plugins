@@ -1,6 +1,7 @@
 mod arrive;
 mod change;
 mod clear;
+mod expire;
 mod folders;
 mod hunt;
 mod lists;
@@ -21,6 +22,7 @@ mod turn;
 pub use arrive::{Added, Arrived, Placed, add, delivered, prepare};
 pub use change::{Chosen, Marks, Words, mark};
 pub use clear::clear;
+pub use expire::expire;
 pub use folders::{
     ARCHIVE, Box, DRAFTS, INBOX, JUNK, SENT, TRASH, create, find, of_kind, remove as remove_folder,
     rename,

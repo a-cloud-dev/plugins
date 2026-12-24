@@ -60,6 +60,7 @@ pub mod work {
     fn sweep() -> Result<()> {
         office::resume()?;
         store::sweep()?;
+        crate::bin::empty(Timestamp::now())?;
         crate::shown::sweep()
     }
 

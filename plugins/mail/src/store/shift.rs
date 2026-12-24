@@ -52,23 +52,23 @@ fn drop(turn: &Turn, ids: &[i64]) -> Result<()> {
     Ok(())
 }
 
-fn forget(letters: &[i64]) -> Result<()> {
+fn forget(letters: &[i64]) -> Result<Vec<i64>> {
     let gone = statement(
         "DELETE FROM letter l WHERE l.id = ANY(cast(cast($1 AS text) AS bigint[]))
-         AND NOT EXISTS (SELECT 1 FROM slot p WHERE p.letter = l.id) RETURNING l.blob",
+         AND NOT EXISTS (SELECT 1 FROM slot p WHERE p.letter = l.id) RETURNING l.id, l.blob",
     )
     .bind(numbers(letters))
-    .rows::<(String,)>()?;
-    let gone: BTreeSet<String> = gone.into_iter().map(|(blob,)| blob).collect();
-    for blob in gone {
+    .rows::<(i64, String)>()?;
+    let blobs: BTreeSet<&str> = gone.iter().map(|(_, blob)| blob.as_str()).collect();
+    for blob in blobs {
         let held = statement("SELECT 1 FROM letter WHERE blob = $1 LIMIT 1")
-            .bind(blob.clone())
+            .bind(blob.to_owned())
             .one::<(i32,)>()?;
         if held.is_none() {
-            blobs::release(&blob)?;
+            blobs::release(blob)?;
         }
     }
-    Ok(())
+    Ok(gone.into_iter().map(|(letter, _)| letter).collect())
 }
 
 fn talks(spots: &[&Spot]) -> Vec<i64> {
@@ -86,8 +86,8 @@ fn copy(turn: &Turn, ids: &[i64], to: i64) -> Result<Vec<(i64, i64)>> {
             SELECT id, row_number() OVER () AS place
             FROM unnest(cast(cast($1 AS text) AS bigint[])) id
         ), made AS (
-            INSERT INTO slot (folder, uid, letter, seq, seen, answered, flagged, deleted, draft, keywords)
-            SELECT $2, $3 + a.place - 1, p.letter, $4, p.seen, p.answered, p.flagged, false, p.draft, p.keywords
+            INSERT INTO slot (folder, uid, letter, seq, seen, answered, flagged, deleted, draft, keywords, since)
+            SELECT $2, $3 + a.place - 1, p.letter, $4, p.seen, p.answered, p.flagged, false, p.draft, p.keywords, now()
             FROM asked a JOIN slot p ON p.id = a.id ORDER BY a.place
             RETURNING uid
         )
@@ -162,6 +162,14 @@ fn at(turn: &Turn, folder: i64, uids: &[i64], deleted: bool) -> Result<Vec<Spot>
         talk,
     });
     Ok(spots.collect())
+}
+
+pub fn expire(turn: &Turn, folder: i64, uids: &[i64]) -> Result<Vec<i64>> {
+    let found = at(turn, folder, uids, false)?;
+    drop(turn, &found.iter().map(|spot| spot.id).collect::<Vec<_>>())?;
+    let gone = forget(&found.iter().map(|spot| spot.letter).collect::<Vec<_>>())?;
+    settle(turn, &talks(&found.iter().collect::<Vec<_>>()))?;
+    Ok(gone)
 }
 
 pub fn expunge(turn: &Turn, folder: i64, uids: &[i64]) -> Result<Vec<i64>> {

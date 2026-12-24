@@ -68,10 +68,10 @@ pub fn load(person: &str) -> Result<Preference> {
     }
     let made = statement(
         "INSERT INTO preference (person, undo_seconds, pane, after, reply_all, previews, layout,
-           categories, density, binned_at, index_token, index_place, indexed_all, told,
+           categories, density, index_token, index_place, indexed_all, told,
            notices)
          VALUES ($1, 10, 'none', 'list', false, true, 'tabs',
-           'promotions,social,updates', 'normal', 0, '', '', false, 0, 'main') ON CONFLICT DO NOTHING",
+           'promotions,social,updates', 'normal', '', '', false, 0, 'main') ON CONFLICT DO NOTHING",
     )
     .bind(person.to_owned())
     .execute()?;
@@ -138,14 +138,6 @@ pub fn keep_indexed(id: Id, token: &str, place: &str, complete: bool) -> Result<
     Ok(())
 }
 
-pub fn keep_binned(id: Id, now: Timestamp) -> Result<()> {
-    statement("UPDATE preference SET binned_at = $2 WHERE id = $1")
-        .bind(id)
-        .bind(now.unix_seconds())
-        .execute()?;
-    Ok(())
-}
-
 pub fn forget(person: &str) -> Result<()> {
     for text in [
         "DELETE FROM preference WHERE person = $1",
@@ -159,7 +151,6 @@ pub fn forget(person: &str) -> Result<()> {
         "DELETE FROM filter WHERE person = $1",
         "DELETE FROM sender WHERE person = $1",
         "DELETE FROM subscription WHERE person = $1",
-        "DELETE FROM binned WHERE person = $1",
         "DELETE FROM lesson WHERE person = $1",
         "DELETE FROM weight WHERE person = $1",
     ] {

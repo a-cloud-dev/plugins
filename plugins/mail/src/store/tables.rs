@@ -95,6 +95,7 @@ pub struct Slot {
     pub deleted: bool,
     pub draft: bool,
     pub keywords: Json<Vec<String>>,
+    pub since: Timestamp,
 }
 
 #[derive(Table)]

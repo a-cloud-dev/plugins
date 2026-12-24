@@ -166,6 +166,7 @@ pub fn add(turn: &Turn, arrived: &Arrived, placed: &Placed) -> Result<Option<Add
         deleted: placed.deleted,
         draft: placed.draft,
         keywords: Json(super::change::sorted(&placed.keywords)),
+        since: Timestamp::now(),
     })?;
     arrived.blob.keep()?;
     let mut talks = found.joined;

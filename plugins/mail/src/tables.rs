@@ -18,7 +18,6 @@ pub struct Preference {
     pub categories: String,
     pub density: String,
     pub notices: String,
-    pub binned_at: i64,
     pub index_token: String,
     pub index_place: String,
     pub indexed_all: bool,
@@ -145,15 +144,6 @@ pub struct Subscription {
     pub link: String,
     pub last_at: Timestamp,
     pub recent: String,
-}
-
-#[derive(Table)]
-#[table(unique(person, message))]
-pub struct Binned {
-    pub id: Id,
-    pub person: String,
-    pub message: String,
-    pub since: Timestamp,
 }
 
 #[derive(Table)]

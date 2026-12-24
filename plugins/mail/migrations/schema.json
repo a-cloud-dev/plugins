@@ -1,6 +1,6 @@
 {
-  "migration": 14,
-  "floor": 12,
+  "migration": 15,
+  "floor": 15,
   "tables": [
     {
       "name": "address",
@@ -42,41 +42,6 @@
         [
           "domain",
           "local"
-        ]
-      ]
-    },
-    {
-      "name": "binned",
-      "columns": [
-        {
-          "name": "person",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "message",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "since",
-          "type": "timestamp",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        }
-      ],
-      "unique": [
-        [
-          "person",
-          "message"
         ]
       ]
     },
@@ -994,14 +959,6 @@
           "references": null
         },
         {
-          "name": "binned_at",
-          "type": "i64",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
           "name": "index_token",
           "type": "text",
           "nullable": false,
@@ -1443,6 +1400,14 @@
         {
           "name": "keywords",
           "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "since",
+          "type": "timestamp",
           "nullable": false,
           "unique": false,
           "index": false,

@@ -2,7 +2,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::prelude::*;
 
-use crate::bin;
 use crate::category;
 use crate::index;
 use crate::language::refuse;
@@ -122,7 +121,6 @@ impl<'a> Doer<'a> {
                 }),
             }
         }
-        bin::forget(&self.me.id, messages)?;
         mailbox::move_to(messages, to)
     }
 
