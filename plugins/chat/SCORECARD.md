@@ -187,6 +187,15 @@ Second walk, through a channel:
 | Holding a finger on a chat opened it where the browser sends no `contextmenu` (Safari on a phone), so pinning and hiding were out of reach | the menu opens after half a second, a swipe does nothing (run with touch in Chromium, not on a real phone) |
 | The round button lay over the last call | the lists of a phone have room below |
 
+Sixth walk, two people on phones (375 px, touch):
+
+| What disappointed | Now |
+| --- | --- |
+| The buttons over a short message of somebody else stood half outside the screen | they end at the edge of the screen (10 messages in three conversations) |
+| A finger on "More" closed the buttons, no menu came | the menu opens; forwarding, a quick reaction and one from the emoji field were run by touch |
+| Menus showed keys, the field for a post spoke of Ctrl and Enter | gone where there is only a finger |
+| The choice of notices opened outside the screen | stands under "About and settings"; the menu itself is CR 38 |
+
 The offers of the search field cost nothing one could measure: 467 channels, changing between them 278 to 295 ms with and 277 to 279 ms without (debug server).
 
 The three points of 24 December, 09:00: after closing a dialog the keyboard was nowhere, now it is back on the button that opened it (four dialogs tried in the browser). Four queries now ask with `= ANY(...)`; none of them read a whole table before, on 300,000 rows both forms used the index (0.25 against 0.09 ms, 8.6 against 8.1 ms). The title that scrolls away waits for the core (CR 27).

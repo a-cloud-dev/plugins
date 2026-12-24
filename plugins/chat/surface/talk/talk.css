@@ -158,7 +158,7 @@ kbd{font:12px Inter,sans-serif;color:var(--muted-foreground)}
 @media(pointer:coarse){
 .tool{width:38px;height:38px}
 .message:hover .toolbar,.message:focus-within .toolbar{display:none}
-.message:focus .toolbar,.toolbar[data-opened=true]{display:flex}
+.message:focus .toolbar,.message .toolbar[data-opened=true]{display:flex}
 .message:focus-within .toolbar:focus-within{display:flex}
 .reaction{height:30px}
 .rich,.emoji input{font-size:16px}

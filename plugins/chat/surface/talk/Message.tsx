@@ -65,8 +65,11 @@ function Toolbar({ message, doings, opened, setOpened }: { message: MessageView;
   const { t, data } = useLink()
   const bar = useRef<HTMLDivElement>(null)
   const can = (id: string) => doings.items.some((one) => one.id === id)
+  const stay = (event: MouseEvent) => {
+    if (event.target instanceof Element && !event.target.closest('.popup')) event.preventDefault()
+  }
   return (
-    <div ref={bar} className="toolbar" role="toolbar" aria-label={t('message.more')} data-opened={opened !== null}>
+    <div ref={bar} className="toolbar" role="toolbar" onMouseDown={stay} aria-label={t('message.more')} data-opened={opened !== null}>
       {data.canSend ? QUICK.slice(0, 3).map((sign) => <button key={sign} type="button" className="tool quick" tabIndex={-1} title={t(`react.${QUICK.indexOf(sign)}`)} aria-label={t(`react.${QUICK.indexOf(sign)}`)} onClick={() => doings.react(sign)}>{sign}</button>) : null}
       {data.canSend ? <Tool icon="smile" label={t('react.more')} tabbable={false} expanded={opened === 'emoji'} onPress={() => setOpened('emoji')} /> : null}
       {can('thread') ? <Tool icon="answer" label={t('thread.answer')} tabbable={false} onPress={() => doings.choose('thread')} /> : null}
