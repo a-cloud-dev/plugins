@@ -1,11 +1,13 @@
 mod aloud;
 mod changed;
 mod dark;
+mod edges;
 mod editor;
 mod flow;
 mod lent;
 mod link;
 mod live;
+mod local;
 mod made;
 mod markdown;
 mod press;

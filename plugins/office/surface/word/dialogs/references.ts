@@ -18,6 +18,7 @@ const toc: Make = (model) => ({
 const LABELS: readonly (readonly [string, Words])[] = [
   ['Abbildung', ['Abbildung', 'Abbildung']],
   ['Tabelle', ['Tabelle', 'Tabelle']],
+  ['Formel', ['Formel', 'Formel']],
   ['Figure', ['Figure', 'Figure']],
   ['Table', ['Table', 'Table']],
   ['Equation', ['Equation', 'Equation']],

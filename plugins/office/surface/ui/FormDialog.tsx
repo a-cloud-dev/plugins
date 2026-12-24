@@ -104,6 +104,9 @@ function Row({ field, children }: { field: Field; children: ReactNode }) {
 
 const WRITTEN = 'input:not([type=checkbox], [type=radio]), textarea'
 
+const HALF = 24
+const long = (field: Field, say: (words: Words) => string) => field.type === 'choice' && field.options.some(([, words]) => say(words).length > HALF)
+
 export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => void }) {
   const say = useWords()
   const [values, setValues] = useState(spec.start)
@@ -121,7 +124,7 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => v
     <Dialog words={spec.words} submit={spec.submit} onClose={onClose} onSubmit={() => void submit()} error={error}>
       {spec.note ? <p className="note">{say(spec.note)}</p> : null}
       {spec.fields.map((field) => (
-        <div key={field.key} className={`field ${field.type}`}>
+        <div key={field.key} className={`field ${field.type}${long(field, say) ? ' long' : ''}`}>
           {field.section ? <h3>{say(field.section)}</h3> : null}
           <Row field={field}>
             <FieldInput

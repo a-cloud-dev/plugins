@@ -1,3 +1,4 @@
+import { said } from '../../ui/fields.ts'
 import type { Words } from '../../core/words.ts'
 import type { Values } from '../../ui/FormDialog.tsx'
 import { send, type Make } from './send.ts'
@@ -104,25 +105,28 @@ const equation: Make = (model) => ({
   done: ({ builtin, latex }) => send(model, 'insert.equation', { ...(builtin ? { builtin } : { latex }), display: true, edit: false }),
 })
 
-const KINDS: readonly (readonly [string, Words])[] = [
+const SOURCES: readonly (readonly [string, Words])[] = [
   ['heading', ['Heading', 'Überschrift']],
   ['bookmark', ['Bookmark', 'Textmarke']],
-  ['figure', ['Figure', 'Abbildung']],
-  ['table', ['Table', 'Tabelle']],
+  ...['Figure', 'Abbildung', 'Table', 'Tabelle', 'Equation', 'Formel'].map((label) => [`label:${label}`, ['', '']] as const),
 ]
 
 const crossReference: Make = async (model) => {
-  const headings = (await model.session.ask<string[]>('insert.crossReference')) ?? []
+  const lists = await Promise.all(SOURCES.map(async ([to, [en, de]]) => ((await model.session.ask<string[]>('insert.crossReference', { to })) ?? []).map((target) => [JSON.stringify([to, target]), [en ? `${en}: ${target}` : target, de ? `${de}: ${target}` : target]] as const)))
+  const targets = lists.flat()
+  if (targets.length === 0) return said(['Nothing to refer to yet', 'Noch nichts zum Verweisen'], ['Put in a heading, a caption or a bookmark first.', 'Füge zuerst eine Überschrift, eine Beschriftung oder eine Textmarke ein.'])
   return {
     words: ['Cross-reference', 'Querverweis'],
     submit: ['Insert', 'Einfügen'],
-    start: { to: 'heading', target: headings[0] ?? '', show: 'text' },
+    start: { target: targets[0]?.[0] ?? '', show: 'text' },
     fields: [
-      { key: 'to', words: ['Refer to', 'Verweisen auf'], type: 'choice', options: KINDS },
-      { key: 'show', words: ['Show', 'Anzeigen'], type: 'choice', options: [['text', ['Text', 'Text']], ['page', ['Page number', 'Seitenzahl']], ['number', ['Number', 'Nummer']], ['aboveBelow', ['Above or below', 'Oben oder unten']]] },
-      { key: 'target', words: ['Heading, bookmark or number', 'Überschrift, Textmarke oder Nummer'], type: 'text', suggestions: headings },
+      { key: 'target', words: ['Refer to', 'Verweisen auf'], type: 'choice', options: targets },
+      { key: 'show', words: ['Show', 'Anzeigen'], type: 'choice', options: [['text', ['Whole text', 'Ganzer Text']], ['number', ['Label and number only', 'Nur Bezeichnung und Nummer']], ['page', ['Page number', 'Seitenzahl']], ['aboveBelow', ['Above or below', 'Oben oder unten']]] },
     ],
-    done: ({ to, target, show }) => send(model, 'insert.crossReference', { to, target, show }),
+    done: ({ target, show }) => {
+      const [to, name] = JSON.parse(String(target)) as [string, string]
+      return send(model, 'insert.crossReference', { to, target: name, show })
+    },
   }
 }
 

@@ -12,6 +12,7 @@ use wordcraft_geom::Rect;
 
 use crate::aloud::SENTENCES;
 use crate::changed::{Changed, changes};
+use crate::edges::beside;
 use crate::flow::FLOW;
 use crate::link::FOLLOW;
 use crate::live::PLACES;
@@ -38,6 +39,7 @@ pub struct Editor {
     pub(crate) shown: Arc<DocLayout>,
     pub(crate) repaint: bool,
     theme: Option<Theme>,
+    pub(crate) paged: bool,
     pub(crate) lock: Option<(String, Password)>,
     pub(crate) room: Option<Room<Word>>,
 }
@@ -52,6 +54,7 @@ impl Editor {
             shown: Arc::default(),
             repaint: true,
             theme: Theme::of(bytes),
+            paged: false,
             lock: password.map(|password| (ending(name), Password::new(password))),
             room: None,
         })
@@ -104,7 +107,10 @@ impl Editor {
         if id == INSERT && self.after_an_address(params) {
             self.session.prefs.autocorrect.cap_sentences = false;
         }
-        let result = self.session.run(id, quoted.as_ref().unwrap_or(params));
+        let own = self.before_words(id, params);
+        let given = quoted.as_ref().or(own.as_ref()).unwrap_or(params);
+        let result = self.session.run(id, given);
+        self.after_words(id, params, result.is_ok());
         if id == INSERT {
             self.session.prefs.autocorrect.cap_sentences = capitals;
         }
@@ -219,6 +225,14 @@ impl Editor {
         let lock = self.lock.as_ref().filter(|(kind, _)| *kind == ending(name));
         let password = lock.map(|(_, password)| password.as_str());
         let options = ExportOptions::default();
+        if ending(name) == "rtf"
+            && let Some(edges) = beside(document)
+        {
+            let written = save_bytes_with(name, &edges.document, password, &options)?;
+            if let Some(whole) = edges.placed(&String::from_utf8_lossy(&written)) {
+                return Ok(whole.into_bytes());
+            }
+        }
         let saved = save_bytes_with(name, document, password, &options)?;
         match &self.theme {
             _ if ending(name) == "md" => with_pictures(document, saved),
