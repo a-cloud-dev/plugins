@@ -6,9 +6,9 @@
 
 **New with the pair:** the development panel (`43-development`): GitHub, Gitea, Forgejo and GitLab report branches, commits, pull requests, builds and deployments, rules start from them, and rules send web requests to entered servers. **Correction:** the score card said open issues go to another release when one is released. That was never built, which the ninth walk found; it is built now, with a page per release (`44-release`). I then searched for a test behind some thirty of its other claims, not behind every word: "move an issue" is equal, not better, since Jira leads on from old keys too; two lines without a test got one.
 
-**Tenth walk**, as somebody who leads several teams: a plan has a summary now (`46-plan-summary`).
+**Tenth walk**, as somebody who leads several teams: a plan has a summary now (`46-plan-summary`). **After the news of 09:00:** no page here has a bar of its own; the sticky title line with its border is `AppHeader` itself, asked for in `CORE-REQUESTS.md`. The last two dialogs with `autoFocus` on their first field are without it. New: a gadget for the time in each status (`47-time-in-status`) and ten more templates, thirty-three now.
 
-**Next:** the rest of the score card against the tests, then the worst lines (templates, list cells). Of the first walk three points wait for elements (menus on cards and rows, a floating bar).
+**Next:** the rest of the score card against the tests, then the worst lines (list cells, plan over several projects). Of the first walk three points wait for elements (menus on cards and rows, a floating bar).
 
 **Waits for** (since 2026-12-23, all in `CORE-REQUESTS.md`): the language of a person (`me().language` is still empty on 73fdd82f, so every refusal is English); members of a group for `membersOf`; `#[event]` without a comment; pages without sign-in, for forms; choices in the cells of a `Table`.
 

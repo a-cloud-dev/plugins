@@ -201,8 +201,8 @@ macro_rules! asked {
                 .rows()
         }
     };
-    ($name:ident, $text:expr, $row:ty, since) => {
-        pub fn $name(query: &str, since: i64, visible: &Visible) -> Result<Vec<$row>> {
+    ($name:ident, $text:expr, $row:ty, since $(, $now:ident)?) => {
+        pub fn $name(query: &str, since: i64, $($now: i64,)? visible: &Visible) -> Result<Vec<$row>> {
             let compiled = compile::compile(&parse::parse(query)?, visible)?;
             let Some(clause) = single(compiled.clauses, visible)? else {
                 return Ok(Vec::new());
@@ -211,6 +211,7 @@ macro_rules! asked {
                 .bind(visible.sight_of(clause.projects()))
                 .bind(Json(clause.parameter()))
                 .bind(since)
+                $(.bind($now))?
                 .rows()
         }
     };
@@ -221,6 +222,7 @@ asked!(ahead, sql::AHEAD, AheadRow);
 asked!(latest, sql::LATEST, (i64,));
 asked!(flowing, sql::FLOWING, (i64, i64, i64), since);
 asked!(ages, sql::AGES, (i64, i64, f64), since);
+asked!(staying, sql::STAYS, (String, i64, f64), since, now);
 asked!(solved, sql::SOLVED, (i64, i64, f64), since);
 
 pub fn search(query: &str, offset: usize, limit: usize) -> Result<IssuePage> {

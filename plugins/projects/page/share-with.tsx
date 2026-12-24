@@ -44,7 +44,7 @@ export function ShareWith({ kind, id, title, hint, onClose }: ShareWithProps) {
     <Dialog title={title} open onClose={onClose}>
       <Stack gap={3}>
         {hint === undefined ? null : <Text tone="muted">{hint}</Text>}
-        <SearchField label={t('prj.filter.shareWith')} placeholder={t('prj.filter.shareWith')} autoFocus value={words} onChange={(text) => void search(text)} />
+        <SearchField label={t('prj.filter.shareWith')} placeholder={t('prj.filter.shareWith')} value={words} onChange={(text) => void search(text)} />
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         <List label={t('prj.query.suggestions')}>
           {found.people.filter(isNew).map((person) => <ListItem key={person.id} title={person.name} leading={[{ kind: 'avatar', name: person.name }]} onPress={() => void add({ userId: person.id })} />)}

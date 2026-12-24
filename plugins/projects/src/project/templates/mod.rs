@@ -2,7 +2,9 @@ mod care;
 mod office;
 mod outward;
 mod plans;
+mod supply;
 mod teams;
+mod voice;
 
 pub type Words = (&'static str, &'static str);
 
@@ -63,7 +65,7 @@ const fn software(name: &'static str) -> Template {
     }
 }
 
-pub const ALL: [&Template; 23] = [
+pub const ALL: [&Template; 33] = [
     &software("scrum"),
     &software("kanban"),
     &teams::BUGS,
@@ -87,6 +89,16 @@ pub const ALL: [&Template; 23] = [
     &care::COMPLAINTS,
     &care::CONTRACTS,
     &care::CLOSING,
+    &supply::ORDERS,
+    &supply::TENDERS,
+    &supply::GRANTS,
+    &supply::MAINTENANCE,
+    &supply::STOCK,
+    &voice::TRANSLATIONS,
+    &voice::NEWSLETTERS,
+    &voice::WEBSITE,
+    &voice::POLICIES,
+    &voice::TRAINING,
 ];
 
 pub fn of(name: &str) -> Option<&'static Template> {

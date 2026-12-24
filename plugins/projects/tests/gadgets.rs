@@ -83,6 +83,34 @@ fn a_text_is_no_query_and_has_an_end() {
 }
 
 #[test]
+fn a_gadget_tells_how_long_issues_stay_in_each_status() {
+    let mut w = harbour();
+    w.project("BAY");
+    w.issue("BAY", "Another quay");
+    add(&mut w, "stays", "project in (GAD, BAY)");
+    add(&mut w, "stays", "project = GAD");
+    let shown = w.read("/dashboard");
+    let of = |at: usize| shown[at]["stays"].as_array().unwrap().clone();
+    assert_eq!((of(4).len(), of(5).len()), (1, 1), "{shown}");
+    assert_eq!(
+        (&of(4)[0]["issues"], &of(5)[0]["issues"]),
+        (&json!(3), &json!(2))
+    );
+    assert_eq!(of(5)[0]["days"], 0.0);
+    let id = w.read("/dashboards")[0]["id"].as_i64().unwrap();
+    w.send(
+        &format!("/dashboards/{id}/shares"),
+        json!({"userId": BEN.0}),
+    );
+    w.act(BEN);
+    let shown = w.read(&format!("/dashboard?id={id}"));
+    assert_eq!(
+        (&shown[4]["stays"], &shown[4]["error"]),
+        (&json!([]), &Value::Null)
+    );
+}
+
+#[test]
 fn a_ring_counts_like_the_bars() {
     let mut w = harbour();
     let ring =

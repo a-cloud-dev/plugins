@@ -200,6 +200,21 @@ pub const SOLVED: &str = concat!(
     r#" AND i."resolved_at" >= $3 GROUP BY 1"#
 );
 
+pub const STAYS: &str = concat!(
+    r#"WITH "hit" AS (SELECT i."id" FROM "issue" i"#,
+    scope!(),
+    matching!("$2"),
+    r#"), "stay" AS (SELECT l."issue_id", l."status_id", l."at" AS "since",
+      lead(l."at") OVER (PARTITION BY l."issue_id" ORDER BY l."at", l."id") AS "until"
+    FROM "status_log" l JOIN "hit" h ON h."id" = l."issue_id")
+  SELECT s."name", count(DISTINCT y."issue_id"),
+    cast(sum(coalesce(y."until", $4) - y."since") / 86400.0 / count(DISTINCT y."issue_id") AS double precision)
+  FROM "stay" y JOIN "status" s ON s."id" = y."status_id"
+  WHERE s."category" <> 'done' AND (y."until" IS NULL OR y."until" >= $3)
+  GROUP BY s."name", s."category"
+  ORDER BY CASE s."category" WHEN 'todo' THEN 0 ELSE 1 END, min(s."position"), s."name" LIMIT 20"#
+);
+
 pub const AHEAD: &str = concat!(
     r#"SELECT f."id", f."name", p."name", p."key", f."release_date", count(*), count(i."resolved_at")
   FROM "issue" i JOIN "issue_version" h ON h."issue_id" = i."id"

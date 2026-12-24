@@ -14,6 +14,13 @@ pub struct Days {
 }
 
 #[acloud::data]
+pub struct Stayed {
+    pub status: String,
+    pub issues: i64,
+    pub days: f64,
+}
+
+#[acloud::data]
 #[serde(rename_all = "camelCase")]
 pub struct Ahead {
     pub id: i64,
@@ -29,13 +36,17 @@ fn since() -> i64 {
     dates::now() - WEEKS * 7 * DAY + 1
 }
 
+fn tenth(days: f64) -> f64 {
+    (days * 10.0).round() / 10.0
+}
+
 fn weekly(since: i64, found: &[(i64, i64, f64)]) -> Vec<Days> {
     let week = |at: i64| {
         let held = found.iter().find(|(week, ..)| *week == at);
         Days {
             at: since + at * 7 * DAY,
             issues: held.map_or(0, |(_, issues, _)| *issues),
-            days: held.map(|(.., days)| (days * 10.0).round() / 10.0),
+            days: held.map(|(.., days)| tenth(*days)),
         }
     };
     (0..WEEKS).map(week).collect()
@@ -57,6 +68,22 @@ pub fn solved(query: &str, visible: &Visible) -> Result<Found> {
     Ok(Found {
         total: days.iter().map(|week| week.issues).sum(),
         days,
+        ..Found::default()
+    })
+}
+
+pub fn stays(query: &str, visible: &Visible) -> Result<Found> {
+    let found = run::staying(query, since(), dates::now(), visible)?.into_iter();
+    let stays: Vec<Stayed> = found
+        .map(|(status, issues, days)| Stayed {
+            status,
+            issues,
+            days: tenth(days),
+        })
+        .collect();
+    Ok(Found {
+        total: stays.len() as i64,
+        stays,
         ..Found::default()
     })
 }

@@ -5,7 +5,7 @@ import { useText } from './model.ts'
 import { sharedOptions } from './settings-shared.tsx'
 import type { ProjectView } from './types.ts'
 
-const KINDS = ['scrum', 'kanban', 'tasks', 'bugs', 'requests', 'marketing', 'content', 'design', 'events', 'sales', 'purchasing', 'approvals', 'hiring', 'onboarding', 'ideas', 'milestones', 'launch', 'risks', 'research', 'incidents', 'complaints', 'contracts', 'closing']
+const KINDS = ['scrum', 'kanban', 'tasks', 'bugs', 'requests', 'marketing', 'content', 'design', 'events', 'sales', 'purchasing', 'approvals', 'hiring', 'onboarding', 'ideas', 'milestones', 'launch', 'risks', 'research', 'incidents', 'complaints', 'contracts', 'closing', 'orders', 'tenders', 'grants', 'maintenance', 'stock', 'translations', 'newsletters', 'website', 'policies', 'training']
 const KEY_LENGTH = 4
 
 function keyFrom(name: string): string {

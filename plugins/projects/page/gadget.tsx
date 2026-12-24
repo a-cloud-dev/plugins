@@ -104,6 +104,17 @@ function Days({ data }: { data: GadgetData }) {
   return <Chart label={data.gadget.title} kind="bar" x={{ kind: 'days', label: t('prj.report.week'), values: data.days.map(({ at }) => dayOf(at)), notes }} series={series} />
 }
 
+function Stays({ data }: { data: GadgetData }) {
+  const t = useText()
+  const plural = usePlural()
+  const { gadget, stays } = data
+  const open = useNarrowed(gadget)
+  if (stays.length === 0) return <Text tone="muted">{t('prj.dashboard.none')}</Text>
+  const notes = stays.map(({ issues }) => plural('prj.plan.issues', issues))
+  const series = [{ id: 'days', label: t('prj.report.averageDays'), signal: 'indigo' as const, values: stays.map(({ days }) => days) }]
+  return <Chart label={gadget.title} kind="bar" x={{ kind: 'words', label: t('prj.group.status'), values: stays.map(({ status }) => status), notes }} series={series} onPress={({ at }) => open(['status', stays[at]?.status])} />
+}
+
 function Releases({ data }: { data: GadgetData }) {
   const t = useText()
   return (
@@ -133,6 +144,7 @@ function Content({ data, names }: { data: GadgetData; names: Names }) {
   if (kind === 'burndown') return <Burndown data={data} />
   if (kind === 'trend') return <Trend data={data} />
   if (kind === 'age' || kind === 'resolution') return <Days data={data} />
+  if (kind === 'stays') return <Stays data={data} />
   if (kind === 'releases') return <Releases data={data} />
   if (kind === 'activity') return <Changes label={title} changes={data.changes} />
   if (kind === 'note') return <Note text={data.gadget.query} />
@@ -149,7 +161,7 @@ export function Gadget({ data, names, onEdit }: GadgetProps) {
   const actions = [...(isNote ? [] : [{ id: 'open', label: t('prj.release.issues') }]), ...(onEdit ? [{ id: 'edit', label: t('prj.edit') }] : [])]
   const act = (id: string) => (id === 'edit' ? onEdit?.() : void visit('get', listAddress('/search', { q: gadget.query })))
   return (
-    <Section title={isNote || gadget.kind === 'activity' ? gadget.title : `${gadget.title} (${total})`} actions={actions} onAction={act}>
+    <Section title={isNote || gadget.kind === 'activity' || gadget.kind === 'stays' ? gadget.title : `${gadget.title} (${total})`} actions={actions} onAction={act}>
       {error === null ? <Content data={data} names={names} /> : <Text tone="danger">{error}</Text>}
     </Section>
   )

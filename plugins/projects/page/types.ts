@@ -228,7 +228,7 @@ export type Gadget = { id: number; title: string; kind: string; query: string; g
 
 export type DashboardView = { id: number; name: string; mine: boolean; ownerName: string }
 
-export type GadgetData = { gadget: Gadget; total: number; issues: IssueRow[]; buckets: { label: string; count: number }[]; columns: string[]; lines: { label: string; total: number; counts: number[] }[]; weeks: { at: number; created: number; resolved: number }[]; sprints: { id: number; name: string; project: string; endsAt: number | null; issues: number; done: number; points: number; pointsDone: number }[]; burndown: Report['burndown']; days: { at: number; issues: number; days: number | null }[]; ahead: { id: number; name: string; project: string; projectKey: string; date: string | null; issues: number; done: number }[]; changes: OverviewData['changes']; error: string | null }
+export type GadgetData = { gadget: Gadget; total: number; issues: IssueRow[]; buckets: { label: string; count: number }[]; columns: string[]; lines: { label: string; total: number; counts: number[] }[]; weeks: { at: number; created: number; resolved: number }[]; sprints: { id: number; name: string; project: string; endsAt: number | null; issues: number; done: number; points: number; pointsDone: number }[]; burndown: Report['burndown']; days: { at: number; issues: number; days: number | null }[]; stays: { status: string; issues: number; days: number }[]; ahead: { id: number; name: string; project: string; projectKey: string; date: string | null; issues: number; done: number }[]; changes: OverviewData['changes']; error: string | null }
 
 export type RuleAction = { kind: string; argument: string }
 export type RuleStep = { scope: string; query: string; otherwise: boolean; actions: RuleAction[] }

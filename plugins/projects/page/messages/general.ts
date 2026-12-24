@@ -114,6 +114,7 @@ export const general: Texts = {
     releases: ['Releases ahead', 'Kommende Versionen'],
     resolution: ['Average time to resolve', 'Mittlere Dauer bis erledigt'],
     resolutionDays: ['Days until resolved on average', 'Tage bis erledigt im Mittel'],
+    stays: ['Time in status', 'Zeit im Status'],
     text: ['Text', 'Text'],
     trend: ['Created and resolved per week', 'Erstellt und erledigt je Woche'],
     up: ['Move up', 'Nach oben'],

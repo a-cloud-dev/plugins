@@ -80,6 +80,7 @@ pub struct Found {
     pub sprints: Vec<Running>,
     pub burndown: Vec<BurndownPoint>,
     pub days: Vec<measured::Days>,
+    pub stays: Vec<measured::Stayed>,
     pub ahead: Vec<measured::Ahead>,
     pub changes: Vec<Happened>,
 }
@@ -241,6 +242,7 @@ fn evaluate(gadget: &GadgetView, visible: &Visible) -> Result<Found> {
         ("burndown", _, _) => burning(query, visible),
         ("age", _, _) => measured::ages(query, visible),
         ("resolution", _, _) => measured::solved(query, visible),
+        ("stays", _, _) => measured::stays(query, visible),
         ("releases", _, _) => measured::releases(query, visible),
         ("activity", _, _) => measured::activity(query, visible),
         ("note", _, _) => Ok(Found::default()),

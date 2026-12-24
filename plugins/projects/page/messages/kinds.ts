@@ -2,6 +2,16 @@ import type { Texts } from './texts.ts'
 
 export const kinds: Texts = {
   kind: {
+    orders: ['Orders', 'Bestellungen'],
+    tenders: ['Tenders', 'Ausschreibungen'],
+    grants: ['Grants', 'Förderanträge'],
+    maintenance: ['Maintenance', 'Wartung'],
+    stock: ['Equipment', 'Geräte und Ausstattung'],
+    translations: ['Translations', 'Übersetzungen'],
+    newsletters: ['Newsletters', 'Newsletter'],
+    website: ['Website', 'Website'],
+    policies: ['Policies', 'Richtlinien'],
+    training: ['Training', 'Schulungen'],
     milestones: ['Project with milestones', 'Projekt mit Meilensteinen'],
     launch: ['Launch', 'Einführung'],
     risks: ['Risks', 'Risiken'],
@@ -27,6 +37,16 @@ export const kinds: Texts = {
     tasks: ['Simple tasks', 'Einfache Aufgaben'],
   },
   kindHint: {
+    orders: ['Orders of customers from receipt until they are delivered and paid.', 'Aufträge von Kunden vom Eingang bis geliefert und bezahlt.'],
+    tenders: ['From the published call to the offer and the answer.', 'Von der Bekanntmachung bis zum Angebot und zur Antwort.'],
+    grants: ['Applications for money, from the idea to the final report.', 'Anträge auf Fördergeld, von der Idee bis zum Schlussbericht.'],
+    maintenance: ['What is due for a check, what is broken and when it runs again.', 'Was geprüft werden muss, was kaputt ist und wann es wieder läuft.'],
+    stock: ['Who has which device, and what comes back.', 'Wer welches Gerät hat und was zurückkommt.'],
+    translations: ['Texts on their way into other languages, each read by a second person.', 'Texte auf dem Weg in andere Sprachen, jeder von einer zweiten Person gelesen.'],
+    newsletters: ['Every issue from the topic through the test mail to what it brought.', 'Jede Ausgabe vom Thema über die Testmail bis zum Ergebnis.'],
+    website: ['A new website from the structure to the day it is switched over.', 'Eine neue Website von der Struktur bis zur Umschaltung.'],
+    policies: ['House rules that are written, agreed, known and looked at again.', 'Regeln, die geschrieben, abgestimmt, bekannt gemacht und wieder geprüft werden.'],
+    training: ['Courses from the wish to the certificate.', 'Kurse vom Wunsch bis zum Nachweis.'],
     milestones: ['Results, risks and dates of a project that ends one day.', 'Ergebnisse, Risiken und Termine eines Projekts, das einmal endet.'],
     launch: ['Everything that has to be ready on one day.', 'Alles, was an einem Tag bereit sein muss.'],
     risks: ['What could go wrong, how bad it is and what is done about it.', 'Was schiefgehen kann, wie schlimm es ist und was dagegen getan wird.'],

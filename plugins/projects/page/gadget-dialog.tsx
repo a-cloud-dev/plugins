@@ -3,8 +3,8 @@ import { Buttons } from './ask.tsx'
 import { useText } from './model.ts'
 import type { Frame, Gadget } from './types.ts'
 
-const KINDS = ['list', 'count', 'ring', 'matrix', 'trend', 'sprint', 'burndown', 'releases', 'activity', 'age', 'resolution', 'note']
-const START: Record<string, string> = { sprint: '', burndown: '', releases: '', activity: '', age: 'statusCategory != Done', resolution: '', note: '' }
+const KINDS = ['list', 'count', 'ring', 'matrix', 'trend', 'sprint', 'burndown', 'releases', 'activity', 'age', 'resolution', 'stays', 'note']
+const START: Record<string, string> = { sprint: '', burndown: '', releases: '', activity: '', age: 'statusCategory != Done', resolution: '', stays: '', note: '' }
 const GROUPS = ['status', 'priority', 'assignee', 'type', 'project', 'sprint']
 const PARTED = [...GROUPS, 'labels', 'component', 'fixVersion']
 const FIRST_QUERY = 'assignee = currentUser() AND statusCategory != Done'

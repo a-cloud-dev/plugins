@@ -94,7 +94,7 @@ fn checked(input: &GadgetInput) -> Result<Checked> {
         ));
     }
     let (group_by, across) = match input.kind.as_str() {
-        "list" | "trend" | "sprint" | "burndown" | "age" | "resolution" | "releases"
+        "list" | "trend" | "sprint" | "burndown" | "age" | "resolution" | "stays" | "releases"
         | "activity" | "note" => (None, None),
         "count" | "ring" => (parted(input.group_by.as_deref())?, None),
         "matrix" => (
