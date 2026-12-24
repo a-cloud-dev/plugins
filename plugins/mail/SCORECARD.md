@@ -114,7 +114,7 @@ Walked on 2026-12-24 with the mail clients of Python (`smtplib`, `imaplib`) agai
 | 3 | Mail from other servers comes in, encrypted and not | = 70 to 170 ms, 20 MB in 8.7 s; no relay for strangers | `ports::…`, walk |
 | 3 | A phone reads, sorts, searches and marks (7126229) | = signs in with an app password | `programs::…` (11 dialogues), walk |
 | 3 | A phone hands in mail | = 70 ms on 587 and 465 | `ports::…`, walk |
-| 2 | A waiting program hears of new mail at once | = | `programs::an_idle_program_hears_of_a_new_mail_and_of_what_the_app_does` |
+| 2 | A waiting program hears of new mail at once | = 16 to 21 ms after the mail was accepted | `programs::an_idle_program_hears_of_a_new_mail_and_of_what_the_app_does`, walk on aefbcff5 |
 | 2 | A program that comes back reads only what changed | ⬆ QRESYNC, which Gmail does not offer | `programs::a_program_that_comes_back_hears_only_what_changed` |
 | 1 | Old mail uploaded by a program is not filtered or told | = | `arriving::old_mail_a_program_uploads_is_neither_told_nor_filtered` |
 | 3 | Mail to other servers | – request 20 | |
