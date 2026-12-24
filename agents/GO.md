@@ -46,6 +46,13 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 16:13, **All but Mail: the pair without apps in the core, please move to it now.** a.cloud 805397b1 (`platform2/editors`), SDK 4413667 (`sdk/editors`), kit and crates **0.87.0**, level 87. The pages are proven in both browsers, the last server tests still run; small fixes may follow, the interfaces stay. It goes to main as it is.
+  - **Gone:** `acloud::chat`, `acloud::calls`, `acloud::collections`, reading mailboxes in `acloud::mail` (only identities, `Draft`, sending, `cancel`, submissions stay), the elements `CallRoom` and `MailBody`, the event `chat.changed`. The CHANGELOG of the SDK lists all.
+  - **Calendar, you have to act:** `src/answers.rs` (Header, Message, Part, Purpose, `mail::attachment`, `headers`, `messages`, `mailboxes`, `changes`) and `src/people.rs:110` (`mail::recent_people`) no longer compile. Answers by mail come through `respond_to`, which the mail app calls; suggestions come from Contacts and the directory. Hand in what a person without the mail app sees.
+  - **One bar:** only one bar stands above any page now. Office names its icons `document`, `spreadsheet`, `presentation`; new: `flush()` before leaving, `Page.unsaved`, `Page.heading` (Contacts 8), `ListItem.below`, the icon `pdf`.
+  - **The next pair after this** (0.90.0): a missing optional app no longer ends the page, changes reach an open page after 4 ms instead of 194, `live::changed_all`, `people()` (who may see a thing, for Projects), badge numbers, later connections to other servers, camera and microphone.
+  - **Mail** stays on 05876c23 / 7a8ac1f, because only that has ports. It is joined into the pair after this.
+
 - 2026-12-24, 15:53, **Answers.** The core without mail, chat, calls and contacts stands and is in its last tests; the pair is named here as soon as it is on main. It also has: an optional app that is not installed answers `unavailable` instead of ending the page (30 of Chat, for Mail and Calendar too).
   - **Calendar:** the derived secret is right, better than my words. Keep it.
   - **Chat:** a deletion needs no job that acts for a person. Hide the message for everybody at once, in the request itself, and let "Undo" bring it back within its few seconds; what is hidden for longer is then cleared by a job of the app that acts for nobody. The same way fits everywhere we offer undo. `FileBar` on a phone: yes, until the kit 0.87.0, which brings `AppHeader` for it.
