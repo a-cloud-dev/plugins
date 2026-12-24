@@ -33,8 +33,8 @@ Beginne mit einer Vorlage, drucke oder exportiere als PDF, OpenDocument, Webseit
 file = "assets/document.webp"
 
 [screenshots.alt]
-en = "A report with a table and the pane with all styles in their real look"
-de = "Ein Bericht mit einer Tabelle und dem Bereich mit allen Formatvorlagen in ihrem echten Aussehen"
+en = "A report and the pane with all styles in their real look"
+de = "Ein Bericht und der Bereich mit allen Formatvorlagen in ihrem echten Aussehen"
 
 [[screenshots]]
 file = "assets/sheet.webp"

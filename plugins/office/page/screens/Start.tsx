@@ -1,4 +1,4 @@
-import { Button, FilePicker, List, ListItem, NavAction, Page, Row, SearchField, Section, Surface, Text, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { Button, FilePicker, List, ListItem, NavAction, Page, Row, Section, Surface, Text, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { post, remove, type Recent, type Start as Props } from '../generated.ts'
 import type { en } from '../texts/en.ts'
 import { Nav } from '../shared/Nav.tsx'
@@ -11,16 +11,14 @@ type Texts = keyof typeof en
 
 type Wish = { kind: Kind; template: string | null; name: string | null }
 
-function Files({ recent }: { recent: readonly Recent[] }) {
+function Files({ recent, words }: { recent: readonly Recent[]; words: string }) {
   const t = useT()
   const visit = useVisit()
-  const [words, setWords] = useState('')
   const wanted = words.trim().toLowerCase()
   const shown = recent.filter(({ name }) => name.toLowerCase().includes(wanted))
   const act = (file: Recent, action: string) => void (action === 'pin' ? visit('post', post(`/recent/${file.file}/pin`), { pinned: !file.pinned }) : visit('delete', remove(`/recent/${file.file}`)))
   return (
     <Section title={t('recent')}>
-      {recent.length > 8 ? <SearchField label={t('search')} value={words} onChange={setWords} /> : null}
       <List empty={t(wanted ? 'search.empty' : 'recent.empty')}>
         {shown.map((file) => {
           const kind = kindOf(file.kind) ?? 'document'
@@ -71,6 +69,7 @@ export function Start({ kind = null, recent = [], folder = null }: Partial<Props
   const visit = useVisit()
   const [asking, setAsking] = useState<Asking>(null)
   const [all, setAll] = useState(false)
+  const [words, setWords] = useState('')
   const at = kindOf(kind)
   const create = (wish: Wish, target: string | null = folder?.id ?? null) => {
     if (target === null) return setAsking({ what: 'target', wish })
@@ -78,7 +77,7 @@ export function Start({ kind = null, recent = [], folder = null }: Partial<Props
     void visit('post', post('/new'), { ...wish, folder: target, language: t('language') })
   }
   return (
-    <Page title={at ? t(FACTS[at].plural) : t('all')}>
+    <Page title={at ? t(FACTS[at].plural) : t('all')} search={{ placeholder: t('search'), value: words }} onSearch={setWords} onSearchChange={setWords}>
       <NavAction label={t(at ?? 'document')} icon="plus" onPress={() => create({ kind: at ?? 'document', template: null, name: null })} />
       <Nav at={at ?? 'all'} />
       <Section
@@ -100,7 +99,7 @@ export function Start({ kind = null, recent = [], folder = null }: Partial<Props
           </Text>
         )}
       </Section>
-      <Files recent={recent} />
+      <Files recent={recent} words={words} />
       <FilePicker label={t('open')} kind="file" write open={asking?.what === 'file'} onClose={() => setAsking(null)} onChoose={({ id }) => void visit('post', post('/open'), { file: String(id) })} />
       <FilePicker label={t('folder')} kind="folder" write open={asking?.what === 'target' || asking?.what === 'folder'} onClose={() => setAsking(null)} onChoose={({ id }) => (asking?.what === 'target' ? create(asking.wish, String(id)) : void visit('post', post('/place'), { folder: String(id) }).then(() => setAsking(null)))} />
     </Page>

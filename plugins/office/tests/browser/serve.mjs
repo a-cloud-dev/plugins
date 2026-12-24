@@ -18,14 +18,16 @@ const inside = (file) => `<!doctype html><html lang="de"><meta charset="utf-8"><
 const listeners = []
 window.uploads = []
 window.given = []
+window.heard = {}
+window.tell = (type, data) => listeners.forEach((listener) => listener({ type, data }))
 const surface = {
   data: { file: '1', name: ${JSON.stringify(file)}, kind: ${JSON.stringify(KINDS[file.split('.').pop()])}, size: 1, writable: true, person: 'Ada Muster', options: ${JSON.stringify(KEPT)} },
   theme: { dark: false, locale: 'de', tokens: {} },
   files: ['content'],
   assets: location.protocol + '//' + location.host + '/assets/',
   onData: () => () => {}, onTheme: () => () => {}, onFiles: () => () => {}, onFocus: () => () => {},
-  onMessage: (heard) => (listeners.push(heard), () => {}),
-  send: (type) => type === 'save' && setTimeout(() => listeners.forEach((heard) => heard({ type: 'saved', data: 'saved' }))),
+  onMessage: (listener) => (listeners.push(listener), () => {}),
+  send: (type, data) => (heard[type] = data ?? true, type === 'save') && setTimeout(() => tell('saved', 'saved')),
   read: async () => (await fetch('${folderOf(file)}${file}')).arrayBuffer(),
   upload: async (name, blob) => String(uploads.push([...new Uint8Array(await blob.arrayBuffer())])),
   open: async () => {}, download: async (name, blob) => void given.push({ name, bytes: [...new Uint8Array(await blob.arrayBuffer())] }), print: () => {},

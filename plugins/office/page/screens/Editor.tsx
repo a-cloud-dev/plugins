@@ -1,23 +1,14 @@
-import { Dialog, FileActions, Page, Stack, Surface, Text, Toast, useCall, useEffect, useRef, useState, useSurface, useT, useVisit, FilePicker } from '@a-cloud/ui'
+import { FilePicker, Page, Surface, Toast, useCall, useEffect, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, type Editor as Props } from '../generated.ts'
+import { Bar, NO_COMMANDS, UNTOLD, type Commands, type Told } from '../shared/Bar.tsx'
+import { kindOf } from '../shared/kinds.ts'
+import { useKept } from '../shared/news.ts'
 
 type Message = { type: string; data: unknown }
 
 type Kept = { upload: string; extension: string; name: string | null; open: boolean }
 
 const textOf = (data: unknown, key: string): string => String((data as Record<string, unknown> | null)?.[key] ?? '')
-
-function useSaving(file: string, start: string, tell: (outcome: string) => void) {
-  const call = useCall()
-  const version = useRef(start)
-  return async (upload: string) => {
-    const { data, errors } = await call('post', post(`/edit/${file}/save`), { version: version.current }, { files: [upload] })
-    const saved = data as { version: string | null; conflict: boolean } | undefined
-    if (Object.keys(errors).length > 0 || !saved) return tell('failed')
-    if (saved.version) version.current = saved.version
-    tell(saved.conflict ? 'conflict' : 'saved')
-  }
-}
 
 export function Editor({ file = '', name = '', kind = 'document', version = '', size = 0, writable = false, person = '', options = '' }: Partial<Props>) {
   const t = useT()
@@ -26,9 +17,18 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
   const surface = useSurface()
   const [keeping, setKeeping] = useState<Kept | null>(null)
   const [kept, setKept] = useState<string | null>(null)
-  const [asked, setAsked] = useState(false)
-  const save = useSaving(file, version, (outcome) => surface.send('saved', outcome))
+  const [told, setTold] = useState<Told>(UNTOLD)
+  const [commands, setCommands] = useState<Commands>(NO_COMMANDS)
+  const [turn, setTurn] = useState(0)
+  const { title, save, leave, come } = useKept(file, name, version, { onSaved: (outcome) => surface.send('saved', outcome), onChanged: () => surface.send('changed') })
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
+  const home = () => void visit('get', get('/'))
+  const reload = async () => {
+    await visit('get', get(`/edit/${file}`))
+    setTold(UNTOLD)
+    setTurn((held) => held + 1)
+    setKept(t('changed.elsewhere'))
+  }
   const keep = async (wanted: Kept, folder: string | null) => {
     const { upload, extension, name, open } = wanted
     const { data } = !open
@@ -39,15 +39,29 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
     if (open) void visit('get', get(`/edit/${data}`))
   }
   const hear = ({ type, data }: Message) => {
-    if (type === 'file') setAsked(true)
-    if (type === 'home') void visit('get', get('/'))
+    if (type === 'bar') setTold(data as Told)
+    if (type === 'commands') setCommands(data as Commands)
+    if (type === 'home') home()
+    if (type === 'away') leave()
+    if (type === 'back') come()
+    if (type === 'reload') void reload()
     if (type === 'options') void call('post', post('/options'), { kind, content: String(data) })
     if (type === 'save') void save(textOf(data, 'upload'))
     if (type === 'copy' || type === 'export') void keep({ upload: textOf(data, 'upload'), extension: textOf(data, 'extension'), name: textOf(data, 'name') || null, open: type === 'copy' }, null)
   }
   return (
-    <Page title={name} fill>
-      <Surface key={file} name="editor" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, kind, size, writable, person, options }} files={{ content: 'content' }} onMessage={hear} />
+    <Page title={title} fill>
+      <Bar
+        file={file}
+        name={title}
+        kind={kindOf(kind) ?? 'document'}
+        told={told}
+        commands={commands}
+        onAction={(id) => surface.send('run', id)}
+        onFind={(text) => surface.send('find', text)}
+        onBack={() => (told.state ? surface.send('home') : home())}
+      />
+      <Surface key={`${file}:${turn}`} name="editor" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ file, name: title, kind, size, writable, person, options }} files={{ content: 'content' }} onMessage={hear} />
       <FilePicker
         label={t('folder')}
         kind="folder"
@@ -59,19 +73,6 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
           if (keeping) void keep(keeping, String(id))
         }}
       />
-      <Dialog
-        title={name}
-        open={asked}
-        onClose={() => {
-          setAsked(false)
-          void visit('get', get(`/edit/${file}`)).then(() => surface.focus())
-        }}
-      >
-        <Stack gap={3}>
-          <Text>{t('file.actions')}</Text>
-          <FileActions node={file} actions={['share', 'rename', 'versions', 'download']} />
-        </Stack>
-      </Dialog>
       {kept ? <Toast key={kept} message={kept} /> : null}
     </Page>
   )

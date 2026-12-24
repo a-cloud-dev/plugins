@@ -7,7 +7,7 @@ import { Backstage } from '../ui/Backstage.tsx'
 import { HostContext } from '../ui/Control.tsx'
 import type { Exporting, Format } from '../ui/Export.tsx'
 import { FormDialog, type FormSpec } from '../ui/FormDialog.tsx'
-import { Head } from '../ui/Head.tsx'
+import { Search } from '../ui/Search.tsx'
 import { KeyTips } from '../ui/KeyTips.tsx'
 import { Notices } from '../ui/Notices.tsx'
 import { Opening } from '../ui/Opening.tsx'
@@ -16,6 +16,7 @@ import { Refused } from '../ui/Refused.tsx'
 import { useTabs } from '../ui/tabs.ts'
 import { Zoom } from '../ui/Zoom.tsx'
 import { useActions } from './actions.ts'
+import { useBar } from './bar.ts'
 import type { App, Area, Parts } from './app.ts'
 import { useOpened, type Opened } from './opened.ts'
 import { Options } from './options.ts'
@@ -84,7 +85,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
     setBackstage(false)
     setForm({ ...LEAVING, done: () => surface.send('home') })
   }
-  const about = () => void keep().then(() => surface.send('file'))
+  useBar({ surface, saving, host, tabs: parts.tabs, comments: parts.comments, onHome: () => void home() })
   const close = (then?: () => void) => {
     setBackstage(false)
     then?.()
@@ -102,7 +103,6 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
   return (
     <HostContext value={host}>
       <div className={`editor ${app.engine}`} onKeyDownCapture={press}>
-        <Head file={file} saving={saving} tabs={parts.tabs} comments={parts.comments} onHome={() => void home()} onFile={about} onComments={() => void open('comments')} onSearched={refocus} />
         <Ribbon tabs={parts.tabs} {...ribbon} onFile={() => setBackstage(true)} />
         <Notices saving={saving} name={file.name} />
         {parts.body}
@@ -124,6 +124,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
           </div>
         ) : null}
         <KeyTips />
+        <Search tabs={parts.tabs} onDone={refocus} />
         <Refused store={session.store} />
       </div>
     </HostContext>

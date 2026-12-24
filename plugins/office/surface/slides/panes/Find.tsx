@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSought } from '../../core/sought.ts'
 import { useWords, type Words } from '../../core/words.ts'
 import { Pane } from '../../ui/Pane.tsx'
 import type { Model } from '../model.ts'
@@ -24,6 +25,7 @@ const TICKS: readonly (readonly ['matchCase' | 'wholeWords', Words])[] = [
 
 function useHits({ session, state }: Model) {
   const [text, setText] = useState('')
+  useSought(setText)
   const [options, setOptions] = useState({ matchCase: false, wholeWords: false })
   const [hits, setHits] = useState<readonly Hit[] | null>(null)
   const [at, setAt] = useState(-1)

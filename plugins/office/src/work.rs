@@ -31,12 +31,23 @@ pub struct Saved {
     pub conflict: bool,
 }
 
+#[data]
+pub struct Now {
+    pub name: String,
+    pub version: String,
+}
+
 pub fn openable(file: &str) -> Result<Entry> {
     let entry = files::get(file)?;
     if entry.is_folder() || Kind::of(&entry.name).is_none() {
         return Err(Error::invalid("Office cannot open this kind of file"));
     }
     Ok(entry)
+}
+
+pub fn now(file: &str) -> Result<Now> {
+    let Entry { name, version, .. } = openable(file)?;
+    Ok(Now { name, version })
 }
 
 pub fn screen(file: &str) -> Result<Answer> {

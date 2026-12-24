@@ -12,8 +12,8 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 
 | Part | State |
 | --- | --- |
-| Head line: name, state, undo, redo, command search `Alt+Q`, Comments | stands |
-| Head line: click the name to rename, Share | stands: both open a window with share, rename, earlier versions and download |
+| Head line: name, state, undo, redo, command search, Comments | stands, as the one bar of a.cloud (`FileBar`, pictures `bar-*`): no bar and no field of our own above the ribbon. The search finds 300 commands, text in this file and everything else; `Alt+Q` opens a small window that finds every command. Undo needs two taps on a phone, CORE-REQUESTS 16. Tests `undo, a command and a search from the bar reach the document`, `the bar shows the state of the file and sends its presses to the editor`; walked in a real a.cloud |
+| Head line: click the name to rename, Share | Share is one click, rename, earlier versions and download are two. A new name shows within 5 s, a version brought back is read again by itself; so is a file someone else changed, as long as nothing here would be lost: `a file changed elsewhere is read again only when nothing would be lost` |
 | Files: a click opens the file here, "New" offers document, workbook and presentation | stands |
 | Start page: blank files and 24 templates as pictures of their first page, recent files with the mark of their kind and the time in words, pins | stands; the folder of a recent file is missing (CORE-REQUESTS 11) |
 | Links: `Ctrl` and click, right click, in cells also the card at the cell | stands, also to places inside the file |

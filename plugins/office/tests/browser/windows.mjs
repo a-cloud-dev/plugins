@@ -60,7 +60,7 @@ test('the keys written last are in the file saved by Ctrl+S', { timeout: 20000 }
   const body = at.frame.locator('body')
   const uploads = () => body.evaluate(() => window.uploads)
   while (!(await uploads()).length) await at.page.waitForTimeout(20)
-  await at.frame.locator('.state.saved').waitFor()
+  await body.evaluate(() => new Promise((ready) => setInterval(() => window.heard.bar?.state === 'saved' && ready(), 20)))
   assert.match(part((await uploads()).at(-1), 'word/document.xml'), /Hafen/)
   await at.page.close()
 })

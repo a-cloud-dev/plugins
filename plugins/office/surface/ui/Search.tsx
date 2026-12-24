@@ -10,20 +10,25 @@ export function Search({ tabs, onDone }: { tabs: readonly Tab[]; onDone: () => v
   const say = useWords()
   const host = useHost()
   const german = say(['en', 'de']) === 'de'
+  const [open, setOpen] = useState(false)
   const [wanted, setWanted] = useState('')
   const [at, setAt] = useState(0)
   const field = useRef<HTMLInputElement>(null)
   const found = useMemo(() => (wanted ? search(commandsOf(tabs), wanted, german) : []), [tabs, wanted, german])
   useEffect(() => {
-    const open = (event: globalThis.KeyboardEvent) => {
+    const press = (event: globalThis.KeyboardEvent) => {
       if (!event.altKey || event.ctrlKey || event.code !== 'KeyQ') return
       event.preventDefault()
-      field.current?.focus()
+      setOpen(true)
     }
-    addEventListener('keydown', open, true)
-    return () => removeEventListener('keydown', open, true)
+    addEventListener('keydown', press, true)
+    return () => removeEventListener('keydown', press, true)
   }, [])
+  useEffect(() => {
+    if (open) field.current?.focus()
+  }, [open])
   const leave = () => {
+    setOpen(false)
     setWanted('')
     onDone()
   }
@@ -41,6 +46,7 @@ export function Search({ tabs, onDone }: { tabs: readonly Tab[]; onDone: () => v
     else return
     event.preventDefault()
   }
+  if (!open) return null
   const label = say(['Search commands', 'Befehle suchen'])
   return (
     <label className="search">
@@ -52,10 +58,11 @@ export function Search({ tabs, onDone }: { tabs: readonly Tab[]; onDone: () => v
         aria-controls="commands"
         aria-activedescendant={found[at] ? `command-${at}` : undefined}
         aria-label={label}
-        placeholder={`${label} (Alt+Q)`}
+        placeholder={label}
         value={wanted}
         onChange={(event) => (setWanted(event.target.value), setAt(0))}
         onKeyDown={press}
+        onBlur={(event) => event.relatedTarget?.closest('#commands') || (setOpen(false), setWanted(''))}
       />
       {wanted ? (
         <Popup anchor={field} label={label} role="listbox" focus={false} onClose={() => setWanted('')}>

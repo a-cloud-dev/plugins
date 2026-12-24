@@ -124,6 +124,11 @@ mod screens {
         work::screen(&file)
     }
 
+    #[get("/edit/{file}/now", read_only)]
+    fn now(file: String) -> Result<Answer> {
+        data(&work::now(&file)?)
+    }
+
     #[post("/edit/{file}/seen")]
     fn seen(file: String) -> Result<Answer> {
         model::remember(&work::openable(&file)?)?;

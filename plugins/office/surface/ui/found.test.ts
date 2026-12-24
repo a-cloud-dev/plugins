@@ -1,6 +1,6 @@
 import { Bold, Table } from 'lucide-react'
 import { expect, test } from 'vitest'
-import { commandsOf, search, tips } from './found.ts'
+import { commandsOf, foremost, numbered, search, tips } from './found.ts'
 import { button, menu, type Tab } from './ribbon.ts'
 
 const TABS: Tab[] = [
@@ -23,6 +23,15 @@ test('a command is found by its own words, its accents left out and the words of
   expect(ids('zeile loschen', true)).toEqual(['table.deleteRow'])
   expect(ids('bold', true)).toEqual(['format.bold'])
   expect(ids('nothing', false)).toEqual([])
+})
+
+test('the bar gets the buttons first and every command keeps its number', () => {
+  const commands = commandsOf(TABS)
+  const { of } = numbered()
+
+  expect(foremost([...commands].reverse(), 1).map(({ action }) => action.id)).toEqual(['format.bold'])
+  const [first] = of(commands)
+  expect(of([...commands].reverse()).at(-1)?.key).toBe(first?.key)
 })
 
 test('key tips never repeat and never begin another one', () => {

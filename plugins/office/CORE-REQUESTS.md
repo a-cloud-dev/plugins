@@ -11,19 +11,21 @@ The element `Ribbon` of SDK 0.76.0 was compared with our own, `surface/ui/Ribbon
 
 ## What is missing, and what we wish for
 
-Here with SDK 0.77.0 and in use: the page for one surface, the keyboard at the start, opening from Files, new files, `FileActions`, `open`.
+Here with SDK 0.83.0 and in use: the page for one surface, the keyboard at the start, opening from Files, new files, `FileBar`, `Page search`, `open`.
 
 | | What | Why | Wished interface |
 | --- | --- | --- | --- |
 | 3 | Entries in the launcher | Documents, spreadsheets and presentations are three apps for the reader | announced |
-| 4 | Share in one click | `FileActions` draws a button that opens a menu; from the head line of an editor Share is four clicks away | a call `visit`-like of the page, `fileAction(node, 'share')`, that opens the window of the cloud right away |
 | 5 | The shared fonts of the cloud | A document written with Calibri or Cambria is measured with other widths and breaks its lines elsewhere | a list of families and their files for a surface; `addFont` of the engine takes them |
 | 6 | Reading the clipboard | The button Paste can only ask for `Ctrl+V`: the sealed frame may not read the clipboard | `surface.clipboard.read()` after a click |
 | 7 | The live channel for a file | Two people in one document; today a second writer keeps a copy | announced |
 | 9 | A template of `[[creates]]` per language | The first sheet of a new workbook is called Sheet1 for a German reader too | `template = { en = "blank.xlsx", de = "blank-de.xlsx" }` |
 | 11 | Where a file lies | The start page shall show the folder of a recent file; `files::Entry` does not say it, and what we keep ourselves is wrong after the first move | `Entry.folder: Option<{ id, name }>`, empty when the person may not see the folder |
 | 8 | Labels of a surface in the language of the person without passing them | The language comes with our data today | `surface.language` |
-| 12 | A heading for a page that is one surface | axe names it: the heading stands inside the frame, the page around it has none | `Page fill` or the coming `FileBar` gives its `title` as `h1`, seen or not |
+| 13 | A word when `rename` or `versions` of the bar is done | The cloud does both itself and tells the page nothing: the old name and the old text stay. We ask for name and version every 5 s while the keyboard is elsewhere, and when it comes back | `onCloud(action)` of `FileBar` after the window closes, or an event for a renamed file |
+| 14 | Opening the search from a surface | Word opens it with `Alt+Q`; the keys of a surface end in the surface, `Ctrl+K` is Insert link there. A small window of our own answers `Alt+Q` until then | `surface.search()`, or `keys` of `search` in `FileBar` |
+| 15 | More than 300 commands, and words they are also found by | The spreadsheet has 802 entries, so long lists such as the functions are left out of the bar; ours also finds a command by its name in the other language | `commands` up to 1,000 with an optional `also` that is searched, not shown |
+| 16 | Undo in one tap on a phone | At 375 px undo and redo go into the menu of the bar: two taps for the most used button of an editor | one action of `start` marked to stay |
 
 ## Things
 

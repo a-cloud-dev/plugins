@@ -1,15 +1,15 @@
 import type { Words } from '../core/words.ts'
 import { controlsOf, type Action, type Tab } from './ribbon.ts'
 
-export type Command = { action: Action; place: Words }
+export type Command = { action: Action; place: Words; among: number }
 
 const plain = (text: string): string => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 const sameAs = (action: Action): string => `${action.id}:${JSON.stringify(action.params ?? null)}`
 
 export function commandsOf(tabs: readonly Tab[]): Command[] {
   const held = new Map<string, Command>()
-  const add = (action: Action, place: Words) => {
-    if (action.id && !held.has(sameAs(action))) held.set(sameAs(action), { action, place })
+  const add = (action: Action, place: Words, among = 0) => {
+    if (action.id && !held.has(sameAs(action))) held.set(sameAs(action), { action, place, among })
   }
   for (const tab of tabs) {
     for (const group of tab.groups) {
@@ -18,11 +18,27 @@ export function commandsOf(tabs: readonly Tab[]): Command[] {
         if (control.kind === 'own') continue
         if (control.kind === 'button' || control.main) add(control, tab.words)
         if (control.kind !== 'menu') continue
-        for (const item of control.items) if ('id' in item) add({ ...item, words: [`${control.words[0]}: ${item.words[0]}`, `${control.words[1]}: ${item.words[1]}`] }, tab.words)
+        for (const item of control.items) if ('id' in item) add({ ...item, words: [`${control.words[0]}: ${item.words[0]}`, `${control.words[1]}: ${item.words[1]}`] }, tab.words, control.items.length)
       }
     }
   }
   return [...held.values()]
+}
+
+export const foremost = (commands: readonly Command[], most: number): Command[] => [...commands].sort((a, b) => a.among - b.among).slice(0, most)
+
+export type Numbered = Command & { key: string }
+
+export function numbered(): { of: (commands: readonly Command[]) => Numbered[] } {
+  const numbers = new Map<string, string>()
+  const numberOf = (action: Action): string => {
+    const known = numbers.get(sameAs(action))
+    if (known) return known
+    const made = `c${numbers.size}`
+    numbers.set(sameAs(action), made)
+    return made
+  }
+  return { of: (commands) => commands.map((command) => ({ ...command, key: numberOf(command.action) })) }
 }
 
 export function search(commands: readonly Command[], wanted: string, german: boolean): Command[] {

@@ -9,7 +9,7 @@ export type Start = { kind: string | null; recent: Array<Recent>; folder: Folder
 export type Recent = { file: string; name: string; kind: string; seen: string; pinned: boolean }
 export type Folder = { id: string; name: string }
 
-export type GetPath = '/' | '/documents' | `/edit/${string}` | '/sheets' | '/slides'
+export type GetPath = '/' | '/documents' | `/edit/${string}` | `/edit/${string}/now` | '/sheets' | '/slides'
 export type PostPath = `/edit/${string}/copy` | `/edit/${string}/export` | `/edit/${string}/save` | `/edit/${string}/seen` | '/new' | '/open' | '/options' | '/place' | `/recent/${string}/pin`
 export type DeletePath = `/recent/${string}`
 

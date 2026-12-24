@@ -43,6 +43,7 @@ fn everything_with(app: &mut TestApp, file: &str, folder: &str) -> Vec<(String, 
     let edit = format!("/edit/{file}");
     [
         (Method::Get, edit.clone(), json!({})),
+        (Method::Get, format!("{edit}/now"), json!({})),
         (Method::Post, "/open".into(), json!({ "file": file })),
         (Method::Post, format!("{edit}/seen"), json!({})),
         (
