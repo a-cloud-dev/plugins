@@ -42,7 +42,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Review | Proofing, Speech, Accessibility, Language, Comments, Tracking, Changes, Protect | Compare: the engine reads the second document only from a path of the computer |
 | View | Views, Show, Zoom | Window |
 | Table design, Table layout, Picture, Shape, Header and footer | stand | |
-| Work area | grey, ruler above, status bar with page, words, language, page or flowing view, zoom | ruler at the left |
+| Work area | grey, rulers above and at the left with margins and tab stops to pull, status bar with page, words, language, page or flowing view, zoom | – |
 
 ### Spreadsheets
 
@@ -270,6 +270,7 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 13 | On a phone the controls of a show stood outside the screen, the end of the show too | mended: `on a phone every control of the show can be reached` |
 | 14 | Heads stood left over numbers that stand right in six templates, the line of the frozen column ran through the merged title, an average showed ten decimals | mended in both languages, pictures `icons-sheet-*`; `the line of what is frozen passes below a cell merged across it…` |
 | 15 | A key right after a click in a sheet could reach the cell chosen before, when the engine was busy | mended: `what is typed right after a click is entered behind the click, however long it takes` |
+| 16 | Word had no ruler on the left, margins could not be pulled, tab stops could not be set at all | mended: both rulers with margins to pull, tab stops by a click, moved, pulled off, and a window with alignment and leaders; `tests/browser/ruler.mjs`, pictures `icons-document-1440-*`, `tab-stops.webp` |
 
 Points 1, 3, 6, 7 and 10 were also walked in a real a.cloud, and a date was typed there (4) in a column that was wide already. That walk showed that Export wrote a changed CSV another way than saving it; both write the same bytes now.
 

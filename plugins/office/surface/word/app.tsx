@@ -51,7 +51,7 @@ function useZoom(frame: FrameState, session: WordSession): number {
   if (!frame.fit) return frame.zoom
   if (flows) return size[0] < PHONE ? READING : 1
   const [width, height] = pages[0] ?? [595, 842]
-  const room = size[0] - (frame.navigation && size[0] > PHONE ? 240 : 0) - (frame.pane && size[0] > PHONE ? 300 : 0) - 32
+  const room = size[0] - (frame.navigation && size[0] > PHONE ? 240 : 0) - (frame.pane && size[0] > PHONE ? 300 : 0) - (frame.ruler ? 54 : 32)
   const wide = room / cssScale(width)
   return Math.min(5, Math.max(0.1, frame.fit === 'width' ? Math.min(wide, 2.5) : Math.min(wide, (size[1] - 240) / cssScale(height))))
 }

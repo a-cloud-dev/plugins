@@ -38,6 +38,10 @@ export type Look = {
   styleName?: string
 } & Params
 
+export type TabKind = 'left' | 'center' | 'right' | 'decimal' | 'bar' | 'clear'
+export type TabLeader = 'none' | 'dot' | 'hyphen' | 'underscore' | 'middleDot'
+export type TabStop = { pos: number; align: TabKind; leader: TabLeader }
+
 export type Paragraph = {
   align: string
   left: number
@@ -51,6 +55,7 @@ export type Paragraph = {
   pageBreakBefore: boolean
   widowControl: boolean
   outline: number | null
+  tabs: readonly TabStop[]
   numbering: { num: number; level: number } | null
 }
 

@@ -169,6 +169,7 @@ const spacing = (model: Model): Control =>
     ...SPACINGS.map((value) => ({ id: 'para.lineSpacing', params: { value }, words: [value.toFixed(2), value.toFixed(2).replace('.', ',')] as const, on: () => model.state.status.paragraph?.lineSpacing?.value === value })),
     { line: true },
     { id: 'ui.paragraph', words: ['Line spacing options…', 'Zeilenabstandsoptionen …'] },
+    { id: 'ui.tabs', words: ['Tab stops…', 'Tabstopps …'] },
     { id: 'para.addSpaceBefore', words: ['Add space before paragraph', 'Abstand vor Absatz hinzufügen'] },
     { id: 'para.removeSpaceAfter', words: ['Remove space after paragraph', 'Abstand nach Absatz entfernen'] },
   ])

@@ -179,6 +179,22 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 .ruler canvas { position: absolute; inset: 0; }
 .ruler .mark { position: absolute; width: 11px; height: 8px; margin-left: -5.5px; padding: 0; border-radius: 0; background: var(--tint); touch-action: none; cursor: ew-resize; }
 .ruler .left, .ruler .right { bottom: 0; clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); }
+.ruler .edge { position: absolute; top: 0; bottom: 0; width: 6px; min-width: 0; padding: 0; border-radius: 0; background: none; cursor: ew-resize; touch-action: none; }
+.ruler .stop { position: absolute; bottom: 0; height: 10px; width: 11px; min-width: 0; margin-left: -5.5px; padding: 0; display: grid; color: var(--foreground); background: none; cursor: ew-resize; touch-action: none; }
+.ruler .away { opacity: 0.25; }
+.work.ruled > .ruler:not(.side), .work.ruled > .pages { margin-left: 22px; }
+.ruler.side { position: absolute; left: 0; top: 22px; bottom: 0; width: 22px; height: auto; border-bottom: 0; border-right: 1px solid var(--border); }
+.ruler.side > div { top: auto; left: 2px; width: 18px; height: auto; }
+.ruler.side .out { left: 0; right: 0; bottom: auto; }
+.ruler.side .edge { left: 0; right: 0; bottom: auto; width: auto; height: 6px; cursor: ns-resize; }
+.work > .corner { position: absolute; left: 0; top: 0; width: 22px; height: 22px; min-width: 0; min-height: 0; padding: 0; border-radius: 0; display: grid; place-items: center; background: var(--background); border: 0 solid var(--border); border-width: 0 1px 1px 0; }
+.stops { display: grid; gap: 6px; }
+.stops > div, .stops > p { display: grid; grid-template-columns: 1fr 1.3fr 1.4fr 28px; gap: 6px; margin: 0; align-items: center; }
+.stops > p { color: var(--muted-foreground); font-size: 12px; }
+.stops > .none { display: block; }
+.stops .icon { display: grid; place-items: center; height: 28px; padding: 0; }
+.stops > .link { display: flex; align-items: center; gap: 6px; }
+.stops input, .stops select { min-width: 0; width: 100%; }
 .ruler .first { top: 0; clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); }
 .object { position: absolute; border: 1.5px solid var(--tint); cursor: move; touch-action: none; }
 .object i { position: absolute; width: 9px; height: 9px; margin: -4.5px; border: 1.5px solid var(--tint); border-radius: 50%; background: var(--background); }

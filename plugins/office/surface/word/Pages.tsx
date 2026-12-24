@@ -7,10 +7,11 @@ import type { Model } from './model.ts'
 import { InkLayer } from './InkLayer.tsx'
 import { Others } from './Others.tsx'
 import { ObjectFrame } from './ObjectFrame.tsx'
-import { Ruler } from './Ruler.tsx'
+import { Ruler } from './ruler/Ruler.tsx'
+import { Corner, SideRuler } from './ruler/SideRuler.tsx'
 import { cssScale, Painter } from './painter.ts'
 import { GAP, place, pageAt, tilesOf, within, type Placed, type Tile } from './places.ts'
-import type { Box, WordSession } from './session.ts'
+import type { Box, TabKind, WordSession } from './session.ts'
 
 type Props = { model: Model; zoom: number; dark: boolean; readOnly: boolean; field: RefObject<HTMLTextAreaElement | null>; onPage: (page: number) => void }
 
@@ -185,13 +186,17 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
     if (at && view.empty) await session.run('caret.set', { ...at })
     setMenu({ x, y })
   }
+  const [kind, setKind] = useState<TabKind>('left')
+  const ruled = model.frame.ruler && !flows
   const [mini, setMini] = useState(false)
   const first = mini && !view.empty && !view.object && !readOnly && !menu ? view.marked[0] : undefined
   const over = first && boxStyle(first, layout.placed, css, left)
   const framed = view.object && layout.placed[view.object.page]
   return (
-    <div className="work">
-      {model.frame.ruler && !flows ? <Ruler model={model} css={css} left={left} scrolled={shown.left} readOnly={readOnly} /> : null}
+    <div className={ruled ? 'work ruled' : 'work'}>
+      {ruled ? <Corner kind={kind} onKind={setKind} /> : null}
+      {ruled ? <Ruler model={model} css={css} left={left} scrolled={shown.left} readOnly={readOnly} dark={dark} kind={kind} /> : null}
+      {ruled ? <SideRuler model={model} css={css} at={layout.placed[current]} scrolled={shown.top} readOnly={readOnly} dark={dark} /> : null}
       <div className="pages" ref={area} onKeyDown={() => setMini(false)} onPointerDown={(event) => (setMini(false), void down(event))} onPointerMove={move} onPointerUp={(event) => (up(), setMini(event.pointerType === 'mouse'))} onPointerCancel={up} onContextMenu={(event) => void context(event)}>
         <div className="paper" style={{ height: layout.height, width: Math.max(layout.width + (flows ? 0 : 24), shown.width) }}>
           {within(layout.placed, shown.top - AHEAD, shown.top + shown.height + AHEAD).map((at) => (
