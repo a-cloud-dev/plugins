@@ -170,7 +170,7 @@ impl Halls for Desk {
     }
 
     fn invite(&self, room: &str, person: &str) -> Answered<()> {
-        members::invite(&self.caller, room, &[person.to_owned()]).told()
+        members::invite(&self.caller, room, &[person.to_owned()], false).told()
     }
 
     fn remove(&self, room: &str, person: &str) -> Answered<()> {

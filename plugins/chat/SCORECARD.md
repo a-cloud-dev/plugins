@@ -64,7 +64,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 3 | Forward a message | worse | run: one message to up to ten places at once. In Teams several messages at once, and a way back to the original | [page](https://support.microsoft.com/en-us/office/forward-a-message-in-microsoft-teams-b3190ce7-00da-45aa-978d-a45a7b041d21) |
 | 2 | Pinned message at the top | better | run: one line for everybody, the one pinned last, one click leads to it. Up to 100, Teams keeps one. `what_was_pinned_last_stands_first` | [page](https://support.microsoft.com/en-us/teams/chat/pin-a-chat-message-to-the-top-of-a-chat-in-microsoft-teams) |
 | 2 | Chat with oneself | equal | run, under New message with the own name, `a_person_writes_to_themselves_in_one_chat_of_their_own` | [page](https://support.microsoft.com/en-us/teams/chat/chat-with-others-in-microsoft-teams) |
-| 2 | Choose how much a new member of a group sees | missing | new people see nothing from before | [page](https://support.microsoft.com/en-us/teams/chat/chat-with-others-in-microsoft-teams) |
+| 2 | Choose how much a new member of a group sees | equal | run: nothing or everything, never more than the one who adds them sees, `who_adds_somebody_shares_the_past_only_when_asked_and_never_more_than_they_see`. No choice by days | [page](https://support.microsoft.com/en-us/teams/chat/chat-with-others-in-microsoft-teams) |
 | 2 | Polls | missing |  | [page](https://support.microsoft.com/en-us/teams/apps-service/create-a-poll-in-microsoft-teams) |
 | 2 | GIFs and stickers | missing | would need a service from outside | [page](https://support.microsoft.com/en-us/teams/chat/send-an-emoji-gif-or-sticker-in-microsoft-teams) |
 | 2 | A chat in its own window | missing | a second window of the browser does it | [page](https://support.microsoft.com/en-us/office/pop-out-a-chat-in-teams-cff95cb0-34af-423f-8f69-fe9106973790) |
@@ -236,6 +236,6 @@ Calling a meeting off asks first now, and it is offered on its card in the week 
 
 A chat can be moved to a new section from its own menu (run); before, a new section was only found behind the own picture. The dialogs for a new team, a new section and calling off were run with the keyboard alone: they open in their first field (calling off on "Keep it"), Escape closes them and the keyboard is back where it was.
 
-Seventh walk, the public help read again for what this list did not name: 22 functions added, four of them built at once (chat with oneself, the pinned line, hidden channels, sorted files). The pages were read through a summary, so the wording of Teams may differ in details.
+Seventh walk, the public help read again for what this list did not name: 22 functions added, five of them built at once (chat with oneself, the pinned line, hidden channels, sorted files, the past for new members). The pages were read through a summary, so the wording of Teams may differ in details.
 
 Most costly first: picture and sound (wait for the service, CR 15), sending later (a safety design first), files over 20 MB (CR 24).

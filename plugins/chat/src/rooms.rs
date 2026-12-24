@@ -16,6 +16,8 @@ pub mod kept {
         people: Vec<String>,
         #[serde(default)]
         key: String,
+        #[serde(default)]
+        past: bool,
     }
 
     #[data]
@@ -138,7 +140,7 @@ pub mod kept {
     #[post("/c/{room}/invite")]
     fn invite(room: String, wanted: Json<Invited>) -> Result<Answer> {
         let caller = caller()?;
-        members::invite(&caller, &room, &wanted.people)?;
+        members::invite(&caller, &room, &wanted.people, wanted.past)?;
         Ok(done())
     }
 

@@ -75,7 +75,7 @@ fn gone(member: Membership, by: &str) -> Result<()> {
     log::announce(&room)
 }
 
-fn invite(access: &Access, person: &str) -> Result<()> {
+fn invite(access: &Access, person: &str, with_past: bool) -> Result<()> {
     if access.talk.kind == "dm"
         && access
             .talk
@@ -101,6 +101,7 @@ fn invite(access: &Access, person: &str) -> Result<()> {
         name,
         by: &access.me,
         state: "invite",
+        from: with_past.then_some(access.own.since),
     };
     seat(&access.talk, known, coming)
 }
@@ -110,11 +111,16 @@ struct Coming<'a> {
     name: String,
     by: &'a str,
     state: &'static str,
+    from: Option<i64>,
 }
 
 fn seat(talk: &Conversation, known: Option<Membership>, coming: Coming<'_>) -> Result<()> {
     let placed = stated(&talk.room, coming.by, coming.person, coming.state)?;
-    let since = if talk.past { 0 } else { placed.position };
+    let since = if talk.past {
+        0
+    } else {
+        coming.from.unwrap_or(placed.position)
+    };
     match known {
         Some(member) => moved(
             Membership {
@@ -176,6 +182,7 @@ pub fn walk_in(caller: &Caller, room: &str) -> Result<()> {
         name: caller.name.clone(),
         by: &caller.id,
         state: "join",
+        from: None,
     };
     seat(&access::talk(room)?, known, coming)
 }
@@ -191,8 +198,8 @@ pub fn change_membership(
     change: MembershipChange,
 ) -> Result<()> {
     let access = access::joined(caller, room)?;
-    if change == MembershipChange::Invite {
-        return invite(&access, person);
+    if change != MembershipChange::Remove {
+        return invite(&access, person, change == MembershipChange::InviteWithPast);
     }
     if access.own.power < MANAGES {
         return Err(Error::denied());

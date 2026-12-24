@@ -217,6 +217,7 @@ pub struct Mark {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum MembershipChange {
     Invite,
+    InviteWithPast,
     Remove,
 }
 

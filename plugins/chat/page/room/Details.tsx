@@ -21,6 +21,7 @@ const marksOf = (member: MemberView, t: (key: string) => string): Mark[] => [
 function Members({ data: { room, head }, me, act }: Props) {
   const t = useT()
   const [people, setPeople] = useState<Chosen[]>([])
+  const [past, setPast] = useState(false)
   const at = `/c/${room.id}` as const
   const shown = head.members.filter((member) => member.membership === 'join' || member.membership === 'invite')
   const talk = async (person: string) => {
@@ -43,13 +44,14 @@ function Members({ data: { room, head }, me, act }: Props) {
       if (value?.go) act.go(value.go)
       return
     }
-    if (await act.run(post(`${at}/invite`), { people: people.map((person) => person.id) }, t('member.asked'))) setPeople([])
+    if (await act.run(post(`${at}/invite`), { people: people.map((person) => person.id), past }, t('member.asked'))) setPeople([])
   }
   return (
     <Stack gap={3}>
       {head.can_invite ? (
         <Stack gap={2}>
           <PeoplePicker label={t('member.add')} chosen={people} onChange={setPeople} without={shown.map((member) => member.person)} act={act} />
+          {people.length > 0 && (room.kind === 'group' || room.kind === 'meeting') ? <Switch label={t('member.past')} checked={past} onChange={setPast} /> : null}
           {people.length > 0 ? <Button variant="filled" onPress={() => void invite()}>{t(room.kind === 'direct' ? 'people.group' : 'member.invite')}</Button> : null}
         </Stack>
       ) : null}

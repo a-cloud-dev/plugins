@@ -105,7 +105,7 @@ fn seat(caller: &Caller, room: &str, before: &[String], now: &[String]) -> Resul
     let new = now.iter().filter(|id| !inside.contains(id)).cloned();
     let new: Vec<String> = new.collect();
     if !new.is_empty() {
-        members::invite(caller, room, &new)?;
+        members::invite(caller, room, &new, false)?;
     }
     for person in before {
         if !now.contains(person) && inside.contains(person) {

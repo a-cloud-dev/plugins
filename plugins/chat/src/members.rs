@@ -27,12 +27,17 @@ fn writable(caller: &Caller, room: &str) -> Result<chat::Details> {
     Ok(details)
 }
 
-pub fn invite(caller: &Caller, room: &str, people: &[String]) -> Result<()> {
+pub fn invite(caller: &Caller, room: &str, people: &[String], with_past: bool) -> Result<()> {
     if people.is_empty() {
         return Err(Error::invalid("problem.nobody"));
     }
+    let change = if with_past {
+        MembershipChange::InviteWithPast
+    } else {
+        MembershipChange::Invite
+    };
     for person in people {
-        chat::change_membership(caller, room, person, MembershipChange::Invite)?;
+        chat::change_membership(caller, room, person, change)?;
         live::inbox_changed(person)?;
     }
     live::room_changed(room)

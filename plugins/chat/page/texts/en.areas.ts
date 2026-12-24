@@ -238,6 +238,7 @@ export const areas = {
   'chat.hide': 'Hide',
   'chat.hidden': 'Hidden until the next message',
   'channel.hidden': 'Hidden. It comes back when somebody mentions you',
+  'member.past': 'They see what was written so far',
   'channel.show': 'Show in the list',
   'channel.allHidden': '{count} hidden',
   'channel.lessHidden': 'Show less',

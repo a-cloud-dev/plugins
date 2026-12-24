@@ -1,8 +1,9 @@
 use crate::kit::{Office, go, refused, texts, value};
 use acloud::events::platform;
+use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::prelude::Timestamp;
-use acloud::serde_json::{Value, json};
+use acloud::serde_json::{Value, from_str, json};
 
 fn from_now(seconds: i64) -> String {
     Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + seconds).to_string()
@@ -222,4 +223,42 @@ fn what_was_pinned_last_stands_first() {
         office.does("pin", json!({"event": event, "on": true}));
     }
     assert_eq!(texts(&office.talk()["pins"]), ["Old rule", "New rule"]);
+}
+
+#[test]
+fn who_adds_somebody_shares_the_past_only_when_asked_and_never_more_than_they_see() {
+    let mut office = Office::start();
+    let people = json!({"people": ["ben", "cleo"], "key": "crew"});
+    let way = go(office.post("/talk", people));
+    let room = way.trim_start_matches("/c/").to_owned();
+    office.be("ben").post(&format!("{way}/join"), json!({}));
+    office.heard_in(&room, "ada", "Before Dario");
+    let invite = format!("{way}/invite");
+    office.be("ada");
+    assert_eq!(
+        office.post(&invite, json!({"people": ["dario"]})),
+        Answer::Done
+    );
+    office.be("dario").post(&format!("{way}/join"), json!({}));
+    assert!(texts(&office.props(&way)["messages"]).is_empty());
+
+    office.app.stand_ins().add_person("emma", "emma");
+    office.app.stand_ins().add_person("finn", "finn");
+    office.heard_in(&room, "ada", "Before Emma");
+    let mut comes = |by: &str, new: &str| {
+        let wanted = json!({"people": [new], "past": true});
+        let asked = office.be(by).post(&invite, wanted);
+        office.be(new).post(&format!("{way}/join"), json!({}));
+        (asked, office.app.visit(Method::Get, &way, &json!({})))
+    };
+    let (asked, page) = comes("ada", "emma");
+    assert_eq!(asked, Answer::Done);
+    let said = |page: &Answer| match page {
+        Answer::Page(page) => from_str::<Value>(&page.props).expect("JSON")["messages"].clone(),
+        _ => Value::Null,
+    };
+    assert_eq!(texts(&said(&page)), ["Before Dario", "Before Emma"]);
+    let (asked, page) = comes("dario", "finn");
+    assert_eq!(asked, Answer::Done);
+    assert_eq!(texts(&said(&page)), ["Before Emma"]);
 }
