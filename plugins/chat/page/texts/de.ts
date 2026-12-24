@@ -223,6 +223,7 @@ export const de: Record<keyof typeof en, string> = {
   'problem.searchMore': 'Ergänze ein Wort mit mindestens zwei Buchstaben oder einen Kanal mit in:',
   'problem.unknownPerson': 'Mit diesem Namen gibt es niemanden oder mehrere Personen.',
   'problem.tooLong': 'Das ist zu lang.',
+  'problem.tooLarge': 'Eine Datei darf bis zu 20 MB haben.',
   'problem.command': 'Diesen Befehl gibt es nicht. Mit / siehst du alle.',
   'problem.name': 'Gib einen Namen an.',
   'problem.tooMany': 'Es sind schon zu viele. Entferne zuerst etwas.',

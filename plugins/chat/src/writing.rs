@@ -8,6 +8,7 @@ use crate::notices::{self, Told};
 use crate::{alarm, threads, urgency};
 
 const MOST_KEY: usize = 40;
+const MOST_CALLED: usize = 1000;
 
 #[data]
 pub struct Words {
@@ -35,9 +36,9 @@ pub fn mentioned<'m>(text: &str, members: &'m [Member]) -> Vec<&'m Member> {
         .any(|word| holds_name(text, word));
     members
         .iter()
-        .filter(|member| member.membership == "join" && member.person.is_some())
+        .filter(|member| member.is_inside())
         .filter(|member| everybody || holds_name(text, &format!("@{}", member.name)))
-        .take(50)
+        .take(MOST_CALLED)
         .collect()
 }
 
@@ -52,9 +53,7 @@ pub fn holds_name(text: &str, name: &str) -> bool {
 fn message(room: &str, words: &Words, members: &[Member], key: String) -> Message {
     let mut made = Message::text(room, words.text.trim_end(), key);
     for member in mentioned(&words.text, members) {
-        if let Some(person) = &member.person {
-            made = made.mention(person.clone());
-        }
+        made = made.mention(member.person.clone());
     }
     made
 }
@@ -151,7 +150,7 @@ fn mark((room, event): (&String, &String)) -> Mark {
 fn tell(caller: &Caller, room: &str, words: &Words, event: &str, members: &[Member]) -> Result<()> {
     let named: Vec<String> = mentioned(&words.text, members)
         .into_iter()
-        .filter_map(|member| member.person.clone())
+        .map(|member| member.person.clone())
         .collect();
     let told = |kind| Told {
         kind,
@@ -169,7 +168,7 @@ fn tell(caller: &Caller, room: &str, words: &Words, event: &str, members: &[Memb
     if let Some(quote) = &words.quote {
         let found = chat::events(std::slice::from_ref(quote))?;
         let same = found.into_iter().filter(|entry| entry.room == room);
-        answered.extend(same.filter_map(|entry| entry.person));
+        answered.extend(same.map(|entry| entry.person));
     }
     answered.sort();
     answered.dedup();
@@ -177,7 +176,7 @@ fn tell(caller: &Caller, room: &str, words: &Words, event: &str, members: &[Memb
         !named.contains(person)
             && members
                 .iter()
-                .any(|member| member.membership == "join" && member.person.as_ref() == Some(person))
+                .any(|member| member.is_inside() && member.person == *person)
     });
     notices::tell(caller, &answered, &told("answer"))
 }
@@ -214,14 +213,12 @@ pub fn react(caller: &Caller, room: &str, event: &str, reaction: &str, key: &str
     let own = entry
         .reactions
         .iter()
-        .find(|given| given.key == reaction && given.people.contains(&caller.id))
+        .find(|given| given.key == reaction)
         .and_then(|given| given.mine.clone());
     let is_new = own.is_none();
     match own {
         Some(given) => chat::redact(room, &given, key)?,
-        None => {
-            chat::react(room, event, reaction, key)?;
-        }
+        None => chat::react(room, event, reaction, key)?,
     }
     notices::reacted(caller, &entry, reaction, is_new)?;
     live::room_changed(room)
@@ -301,17 +298,10 @@ pub fn forward(
     } else {
         format!("{}\n{head}", text.trim())
     };
-    let file = entry
-        .content
-        .as_ref()
-        .and_then(|content| content.get("url"))
-        .and_then(|address| address.as_str())
-        .map(chat::media)
-        .transpose()?;
     let messages: Vec<Message> = to
         .iter()
         .enumerate()
-        .map(|(at, target)| match &file {
+        .map(|(at, target)| match &entry.file {
             Some(file) => Message::file(target, file, body.clone(), format!("{key}-{at}")),
             None => Message::text(target, body.clone(), format!("{key}-{at}")),
         })

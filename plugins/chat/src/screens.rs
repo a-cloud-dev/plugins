@@ -115,7 +115,7 @@ pub fn opened(
         .flatten()
         .chain(threaded.rev())
         .chain(opened.messages.iter().rev());
-    let copies = media::copies(newest_first, place.file.as_deref())?;
+    let copies = media::offered(newest_first, place.file.as_deref())?;
     media::mark_ready(&mut opened.messages, &copies);
     if let Some(thread) = &mut opened.thread {
         media::mark_ready(&mut thread.messages, &copies);

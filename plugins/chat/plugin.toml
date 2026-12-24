@@ -2,6 +2,14 @@
 en = "Reminder: {title}"
 de = "Erinnerung: {title}"
 
+[notifications.message]
+en = "{name}: {text}"
+de = "{name}: {text}"
+
+[notifications.mention]
+en = "{name} mentioned you: {text}"
+de = "{name} hat dich erwähnt: {text}"
+
 [notifications.call]
 en = "{name} is calling"
 de = "{name} ruft an"

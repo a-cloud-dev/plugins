@@ -41,8 +41,8 @@ pub fn begin(caller: &Caller, details: &Details, event: &str) -> Result<()> {
     let people: Vec<String> = details
         .members
         .iter()
-        .filter(|member| member.membership == "join")
-        .filter_map(|member| member.person.clone())
+        .filter(|member| member.is_inside())
+        .map(|member| member.person.clone())
         .filter(|person| *person != caller.id && !silent.contains(person))
         .collect();
     let is_known = Alarm::query()

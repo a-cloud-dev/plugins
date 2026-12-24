@@ -127,6 +127,7 @@ pub fn create(caller: &Caller, wanted: WantedTeam) -> Result<String> {
         name: general.clone(),
         people,
         direct: false,
+        past: true,
         key: wanted.key,
     })?;
     if Channel::query()
@@ -179,7 +180,7 @@ pub fn add(caller: &Caller, team: Id, people: &[TeamPerson]) -> Result<Option<St
         };
         for person in people {
             let is_inside = details.members.iter().any(|member| {
-                member.person.as_ref() == Some(&person.id)
+                member.person == person.id
                     && matches!(member.membership.as_str(), "join" | "invite")
             });
             if !is_inside {
@@ -219,8 +220,7 @@ pub fn remove(caller: &Caller, team: Id, person: &str) -> Result<Option<String>>
             continue;
         };
         let is_inside = details.members.iter().any(|member| {
-            member.person.as_deref() == Some(person)
-                && matches!(member.membership.as_str(), "join" | "invite")
+            member.person == person && matches!(member.membership.as_str(), "join" | "invite")
         });
         if !is_inside {
             continue;

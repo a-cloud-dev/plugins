@@ -1,0 +1,129 @@
+use std::collections::BTreeSet;
+
+use acloud::Uuid;
+use acloud::blobs::Blob;
+use acloud::prelude::*;
+
+use super::tables::{Mention, NewMention, NewSaid, Said};
+use super::tally::Numbers;
+use crate::live;
+
+#[derive(Default)]
+pub struct Fresh {
+    pub room: String,
+    pub person: String,
+    pub kind: &'static str,
+    pub emote: bool,
+    pub whom: Option<String>,
+    pub text: String,
+    pub file: Option<Blob>,
+    pub shown: bool,
+    pub root: Option<String>,
+    pub quoted: Option<String>,
+    pub about: Option<String>,
+    pub key: Option<String>,
+    pub mentions: Vec<String>,
+}
+
+pub struct Placed {
+    pub event: String,
+    pub position: i64,
+}
+
+impl Fresh {
+    fn row(&self, placed: &Placed, at: Timestamp) -> NewSaid {
+        NewSaid {
+            position: placed.position,
+            event: placed.event.clone(),
+            room: self.room.clone(),
+            person: self.person.clone(),
+            kind: self.kind.to_owned(),
+            emote: self.emote,
+            whom: self.whom.clone(),
+            text: self.text.clone(),
+            blob: self.file.as_ref().map(|blob| blob.id.clone()),
+            file: self.file.clone().map(Json),
+            shown: self.shown,
+            root: self.root.clone(),
+            quoted: self.quoted.clone(),
+            about: self.about.clone(),
+            replies: 0,
+            edited: false,
+            redacted: false,
+            key: self.key.clone(),
+            at,
+        }
+    }
+}
+
+pub fn new_id() -> String {
+    Uuid::random().to_string().replace('-', "")
+}
+
+pub fn append(numbers: &mut Numbers, fresh: &[Fresh]) -> Result<Vec<Placed>> {
+    let now = Timestamp::now();
+    let placed: Vec<Placed> = fresh
+        .iter()
+        .map(|_| Placed {
+            event: new_id(),
+            position: numbers.take(),
+        })
+        .collect();
+    let rows = fresh.iter().zip(&placed);
+    Said::insert_all(rows.map(|(one, at)| one.row(at, now)).collect::<Vec<_>>())?;
+    let mentions: Vec<NewMention> = fresh.iter().zip(&placed).flat_map(mentioned).collect();
+    if !mentions.is_empty() {
+        Mention::insert_all(mentions)?;
+    }
+    for (one, at) in fresh.iter().zip(&placed) {
+        if one.shown || one.root.is_some() {
+            moved(&one.room, at.position)?;
+        }
+    }
+    Ok(placed)
+}
+
+fn mentioned((fresh, placed): (&Fresh, &Placed)) -> Vec<NewMention> {
+    let people: BTreeSet<&String> = fresh.mentions.iter().collect();
+    people
+        .into_iter()
+        .filter(|person| **person != fresh.person)
+        .map(|person| NewMention {
+            event: placed.event.clone(),
+            room: fresh.room.clone(),
+            person: person.clone(),
+            position: placed.position,
+        })
+        .collect()
+}
+
+fn moved(room: &str, position: i64) -> Result<()> {
+    acloud::db::statement(
+        r#"UPDATE "conversation" SET "last" = $2 WHERE "room" = $1 AND "last" < $2"#,
+    )
+    .bind(room.to_owned())
+    .bind(position)
+    .execute()
+    .map(drop)
+}
+
+pub fn known(person: &str, key: &str) -> Result<Option<String>> {
+    let found: Option<(String,)> =
+        acloud::db::statement(r#"SELECT "event" FROM "said" WHERE "person" = $1 AND "key" = $2"#)
+            .bind(person.to_owned())
+            .bind(key.to_owned())
+            .one()?;
+    Ok(found.map(|(event,)| event))
+}
+
+pub fn announce(room: &str) -> Result<()> {
+    let found: Vec<(String,)> = acloud::db::statement(
+        r#"SELECT "person" FROM "membership" WHERE "room" = $1 AND "state" IN ('join', 'invite')"#,
+    )
+    .bind(room.to_owned())
+    .rows()?;
+    for (person,) in found {
+        live::inbox_changed(&person)?;
+    }
+    live::room_changed(room)
+}

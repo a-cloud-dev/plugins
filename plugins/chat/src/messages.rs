@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::messenger::{Entry, Member};
+use acloud::blobs::Blob;
 use acloud::prelude::*;
-use acloud::serde_json::Value;
 
 use crate::context::shortened;
 
@@ -62,9 +62,7 @@ pub struct MessageView {
 #[derive(Default)]
 pub struct Around {
     pub me: String,
-    pub my_name: String,
     pub names: HashMap<String, String>,
-    pub addresses: HashMap<String, String>,
     pub saved: HashSet<String>,
     pub pinned: HashSet<String>,
     pub levels: HashMap<String, String>,
@@ -74,99 +72,45 @@ pub struct Around {
 impl Around {
     pub fn knowing(mut self, members: &[Member]) -> Self {
         for member in members {
-            self.addresses
-                .insert(member.address.clone(), member.name.clone());
-            if let Some(person) = &member.person {
-                self.names.insert(person.clone(), member.name.clone());
-            }
+            self.names
+                .insert(member.person.clone(), member.name.clone());
         }
         self
     }
-
-    fn name_at(&self, address: &str) -> String {
-        let local = address.trim_start_matches('@').split(':').next();
-        self.addresses
-            .get(address)
-            .cloned()
-            .unwrap_or_else(|| local.unwrap_or_default().to_owned())
-    }
 }
 
-fn field<'a>(content: &'a Value, path: &str) -> &'a str {
-    content
-        .pointer(path)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-}
-
-fn file_of(content: &Value) -> Option<FileView> {
-    let address = field(content, "/url");
-    if address.is_empty() {
-        return None;
-    }
-    let named = field(content, "/filename");
-    Some(FileView {
-        address: address.to_owned(),
-        name: if named.is_empty() {
-            field(content, "/body").to_owned()
-        } else {
-            named.to_owned()
-        },
-        media_type: field(content, "/info/mimetype").to_owned(),
-        size: content
-            .pointer("/info/size")
-            .and_then(Value::as_u64)
-            .unwrap_or_default(),
-        ready: false,
-    })
-}
-
-fn happened(entry: &Entry, content: &Value, around: &Around) -> (&'static str, String) {
-    let address = entry.state_key.as_deref().unwrap_or_default();
-    let own = address == entry.sender;
-    match entry.kind.as_str() {
-        "m.room.name" => ("renamed", field(content, "/name").to_owned()),
-        "m.room.topic" => ("topic", field(content, "/topic").to_owned()),
-        "m.room.member" => match field(content, "/membership") {
-            "join" => ("joined", String::new()),
-            "invite" => ("invited", around.name_at(address)),
-            "leave" if own => ("left", String::new()),
-            "leave" => ("removed", around.name_at(address)),
-            "ban" => ("banned", around.name_at(address)),
-            _ => ("other", String::new()),
-        },
+fn happened(entry: &Entry) -> (&'static str, String) {
+    let own = entry.whom.as_deref() == Some(entry.person.as_str());
+    match (entry.kind.as_str(), entry.text.as_str()) {
+        ("named", name) => ("renamed", name.to_owned()),
+        ("topic", topic) => ("topic", topic.to_owned()),
+        ("member", "join") => ("joined", String::new()),
+        ("member", "invite") => ("invited", entry.whom_name.clone()),
+        ("member", "leave") if own => ("left", String::new()),
+        ("member", "leave") => ("removed", entry.whom_name.clone()),
         _ => ("other", String::new()),
     }
 }
 
-fn kind_of(entry: &Entry, content: &Value) -> &'static str {
-    if entry.redacted {
-        return "deleted";
-    }
-    if entry.encrypted || entry.kind == "m.room.encrypted" {
-        return "encrypted";
-    }
-    match field(content, "/msgtype") {
-        "m.emote" => "emote",
-        "m.image" => "image",
-        "m.video" | "m.audio" | "m.file" => "file",
-        _ => "text",
+fn kind_of(entry: &Entry) -> &'static str {
+    match &entry.file {
+        _ if entry.redacted => "deleted",
+        _ if entry.kind == "encrypted" => "encrypted",
+        Some(blob) if blob.media_type.starts_with("image/") => "image",
+        Some(_) => "file",
+        None if entry.kind == "emote" => "emote",
+        None => "text",
     }
 }
 
-fn mentions(content: &Value, text: &str, around: &Around) -> bool {
-    let people = content
-        .pointer("/m.mentions/user_ids")
-        .and_then(Value::as_array);
-    let named = people.is_some_and(|all| {
-        all.iter().filter_map(Value::as_str).any(|address| {
-            around
-                .names
-                .get(&around.me)
-                .is_some_and(|name| around.addresses.get(address) == Some(name))
-        })
-    });
-    named || text.contains(&format!("@{}", around.my_name))
+fn file_of(blob: &Blob) -> FileView {
+    FileView {
+        address: blob.id.clone(),
+        name: blob.name.clone(),
+        media_type: blob.media_type.clone(),
+        size: blob.size,
+        ready: false,
+    }
 }
 
 fn reactions(entry: &Entry, around: &Around) -> Vec<ReactionView> {
@@ -190,21 +134,12 @@ fn reactions(entry: &Entry, around: &Around) -> Vec<ReactionView> {
 }
 
 pub fn shown(entry: Entry, around: &Around) -> MessageView {
-    let content = entry.content.clone().unwrap_or(Value::Null);
-    let is_said = entry.is_message() || entry.kind == "m.room.encrypted";
+    let is_said = entry.is_message() || entry.kind == "encrypted";
     let (kind, about) = if is_said {
-        (kind_of(&entry, &content), String::new())
+        (kind_of(&entry), String::new())
     } else {
-        happened(&entry, &content, around)
+        happened(&entry)
     };
-    let file = file_of(&content).filter(|_| matches!(kind, "image" | "file"));
-    let said = entry.text();
-    let text = match &file {
-        Some(file) if file.name == said => String::new(),
-        _ if is_said && !entry.redacted => said.to_owned(),
-        _ => String::new(),
-    };
-    let person = entry.person.clone().unwrap_or_default();
     let quote = match (&entry.reply_to, &entry.thread) {
         (Some(answered), thread) if thread.as_ref() != Some(answered) => {
             around.quoted.get(answered).cloned()
@@ -214,18 +149,15 @@ pub fn shown(entry: Entry, around: &Around) -> MessageView {
     MessageView {
         kind: kind.to_owned(),
         about,
-        mine: person == around.me,
-        to_me: person != around.me && mentions(&content, &text, around),
+        mine: entry.person == around.me,
+        to_me: entry.to_me,
         reactions: reactions(&entry, around),
         saved: around.saved.contains(&entry.id),
         pinned: around.pinned.contains(&entry.id),
         level: around.levels.get(&entry.id).cloned().unwrap_or_default(),
-        key: entry
-            .transaction
-            .as_deref()
-            .and_then(|own| own.split_once(':'))
-            .map(|(_, key)| key.to_owned())
-            .unwrap_or_default(),
+        text: entry.text().to_owned(),
+        file: entry.file.as_ref().map(file_of),
+        key: entry.key.unwrap_or_default(),
         name: entry.sender_name,
         room: entry.room,
         cursor: entry.cursor,
@@ -234,9 +166,7 @@ pub fn shown(entry: Entry, around: &Around) -> MessageView {
         thread: entry.thread,
         replies: entry.replies,
         id: entry.id,
-        person,
-        text,
-        file,
+        person: entry.person,
         quote,
     }
 }

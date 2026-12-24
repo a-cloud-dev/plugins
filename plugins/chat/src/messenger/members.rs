@@ -1,0 +1,309 @@
+use std::time::Duration;
+
+use acloud::prelude::*;
+
+use super::access::{self, Access, MANAGES, OWNS, membership};
+use super::log::{self, Fresh, Placed};
+use super::tables::{Membership, NewMembership};
+use super::types::{Mark, MembershipChange, Notify, Role, Settings};
+use super::{names, tally};
+use crate::live;
+
+const TYPING: Duration = Duration::from_secs(30);
+const MOST_MARKS: usize = 100;
+const LONGEST_NAME: usize = 200;
+const LONGEST_TOPIC: usize = 2000;
+
+fn stated(room: &str, by: &str, whom: &str, state: &str) -> Result<Placed> {
+    let happened = Fresh {
+        room: room.to_owned(),
+        person: by.to_owned(),
+        kind: "member",
+        whom: Some(whom.to_owned()),
+        text: state.to_owned(),
+        shown: true,
+        ..Fresh::default()
+    };
+    let mut numbers = tally::reserve(1)?;
+    let mut placed = log::append(&mut numbers, &[happened])?;
+    placed.pop().ok_or_else(Error::not_found)
+}
+
+fn moved(member: Membership, state: &str, position: i64) -> Result<()> {
+    Membership {
+        state: state.to_owned(),
+        position,
+        changed: position,
+        ..member
+    }
+    .update()
+    .map(drop)
+}
+
+pub fn join(room: &str) -> Result<()> {
+    let access = access::known(room)?;
+    if access.own.state == "join" {
+        return Ok(());
+    }
+    let placed = stated(room, &access.me, &access.me, "join")?;
+    moved(access.own, "join", placed.position)?;
+    log::announce(room)
+}
+
+pub fn return_to(room: &str) -> Result<()> {
+    let me = me()?.id;
+    let own = membership(room, &me)?.ok_or_else(Error::not_found)?;
+    let placed = stated(room, &me, &me, "join")?;
+    moved(own, "join", placed.position)?;
+    log::announce(room)
+}
+
+pub fn leave(room: &str) -> Result<()> {
+    let access = access::known(room)?;
+    gone(access.own, &access.me)
+}
+
+fn gone(member: Membership, by: &str) -> Result<()> {
+    let (room, person) = (member.room.clone(), member.person.clone());
+    let placed = stated(&room, by, &person, "leave")?;
+    moved(member, "leave", placed.position)?;
+    acloud::db::statement(r#"DELETE FROM "typing" WHERE "room" = $1 AND "person" = $2"#)
+        .bind(room.clone())
+        .bind(person.clone())
+        .execute()?;
+    live::inbox_changed(&person)?;
+    log::announce(&room)
+}
+
+fn invite(access: &Access, person: &str) -> Result<()> {
+    if access.talk.kind == "dm"
+        && access
+            .talk
+            .pair
+            .as_ref()
+            .is_none_or(|two| !paired(two, person))
+    {
+        return Err(Error::denied());
+    }
+    let known = membership(&access.talk.room, person)?;
+    if known
+        .as_ref()
+        .is_some_and(|one| matches!(one.state.as_str(), "join" | "invite"))
+    {
+        return Ok(());
+    }
+    let name = names::of(std::iter::once(person))?
+        .remove(person)
+        .ok_or_else(Error::not_found)?;
+    let placed = stated(&access.talk.room, &access.me, person, "invite")?;
+    let since = if access.talk.past { 0 } else { placed.position };
+    match known {
+        Some(member) => moved(
+            Membership {
+                name,
+                since: if access.talk.kind == "dm" {
+                    member.since
+                } else {
+                    since
+                },
+                read: placed.position,
+                power: 0,
+                ..member
+            },
+            "invite",
+            placed.position,
+        )?,
+        None => {
+            Membership::insert(NewMembership {
+                room: access.talk.room.clone(),
+                person: person.to_owned(),
+                name,
+                state: "invite".to_owned(),
+                power: 0,
+                position: placed.position,
+                since,
+                read: placed.position,
+                read_event: None,
+                notify: Notify::Everything.as_str().to_owned(),
+                changed: placed.position,
+            })?;
+        }
+    }
+    log::announce(&access.talk.room)
+}
+
+fn paired(two: &str, person: &str) -> bool {
+    two.split(' ').any(|one| one == person)
+}
+
+pub fn change_membership(room: &str, person: &str, change: MembershipChange) -> Result<()> {
+    let access = access::joined(room)?;
+    if change == MembershipChange::Invite {
+        return invite(&access, person);
+    }
+    if access.own.power < MANAGES {
+        return Err(Error::denied());
+    }
+    let member = membership(room, person)?
+        .filter(|one| matches!(one.state.as_str(), "join" | "invite"))
+        .ok_or_else(Error::not_found)?;
+    if person != access.me && member.power >= access.own.power {
+        return Err(Error::denied());
+    }
+    gone(member, &access.me)
+}
+
+pub fn set_role(room: &str, person: &str, role: Role) -> Result<()> {
+    let access = access::joined(room)?;
+    if access.own.power < OWNS {
+        return Err(Error::denied());
+    }
+    let member = membership(room, person)?
+        .filter(|one| matches!(one.state.as_str(), "join" | "invite"))
+        .ok_or_else(Error::not_found)?;
+    let changed = tally::one()?;
+    let owners = Membership::query()
+        .filter(Membership::ROOM.eq(room))
+        .filter(Membership::STATE.eq("join"))
+        .filter(Membership::POWER.eq(OWNS))
+        .count()?;
+    if member.power >= OWNS && role != Role::Admin && owners < 2 {
+        return Err(Error::conflict("problem.lastOwner"));
+    }
+    Membership {
+        power: role.power(),
+        changed,
+        ..member
+    }
+    .update()?;
+    log::announce(room)
+}
+
+pub fn set_notify(room: &str, notify: Notify) -> Result<()> {
+    let access = access::joined(room)?;
+    let changed = tally::one()?;
+    Membership {
+        notify: notify.as_str().to_owned(),
+        changed,
+        ..access.own
+    }
+    .update()
+    .map(drop)
+}
+
+pub fn set_room(room: &str, wanted: &Settings) -> Result<()> {
+    let access = access::joined(room)?;
+    if access.own.power < MANAGES {
+        return Err(Error::denied());
+    }
+    let name = wanted.name.as_deref().map(str::trim);
+    let topic = wanted.topic.as_deref().map(str::trim);
+    if name.is_some_and(|name| name.chars().count() > LONGEST_NAME)
+        || topic.is_some_and(|topic| topic.chars().count() > LONGEST_TOPIC)
+    {
+        return Err(Error::invalid("problem.tooLong"));
+    }
+    let happened = |kind, text: &str| Fresh {
+        room: room.to_owned(),
+        person: access.me.clone(),
+        kind,
+        text: text.to_owned(),
+        shown: true,
+        ..Fresh::default()
+    };
+    let named = name.filter(|name| *name != access.talk.name);
+    let about = topic.filter(|topic| *topic != access.talk.topic);
+    let changes: Vec<Fresh> = named
+        .map(|name| happened("named", name))
+        .into_iter()
+        .chain(about.map(|topic| happened("topic", topic)))
+        .collect();
+    if changes.is_empty() {
+        return Ok(());
+    }
+    let mut numbers = tally::reserve(changes.len())?;
+    log::append(&mut numbers, &changes)?;
+    acloud::db::statement(
+        r#"UPDATE "conversation" SET "name" = coalesce($2, "name"), "topic" = coalesce($3, "topic")
+            WHERE "room" = $1"#,
+    )
+    .bind(room.to_owned())
+    .bind(named.map(str::to_owned))
+    .bind(about.map(str::to_owned))
+    .execute()?;
+    log::announce(room)
+}
+
+pub fn mark_read(marks: &[Mark]) -> Result<()> {
+    if marks.is_empty() || marks.len() > MOST_MARKS {
+        return Err(Error::invalid("problem.tooMany"));
+    }
+    let me = me()?.id;
+    let changed = tally::one()?;
+    for mark in marks {
+        let known: Option<(i64,)> = acloud::db::statement(
+            r#"SELECT s."position" FROM "said" s JOIN "membership" m ON m."room" = s."room"
+                WHERE s."event" = $1 AND s."room" = $2 AND m."person" = $3 AND m."state" = 'join'"#,
+        )
+        .bind(mark.event.clone())
+        .bind(mark.room.clone())
+        .bind(me.clone())
+        .one()?;
+        let (position,) = known.ok_or_else(Error::not_found)?;
+        let moved = acloud::db::statement(
+            r#"UPDATE "membership" SET "read" = greatest("read", $3), "read_event" = $4, "changed" = $5
+                WHERE "room" = $1 AND "person" = $2 AND ("read" < $3 OR "read_event" IS NULL)"#,
+        )
+        .bind(mark.room.clone())
+        .bind(me.clone())
+        .bind(position)
+        .bind(mark.event.clone())
+        .bind(changed)
+        .execute()?;
+        if moved > 0 {
+            live::room_changed(&mark.room)?;
+        }
+    }
+    Ok(())
+}
+
+pub fn set_typing(room: &str, on: bool) -> Result<()> {
+    let access = access::joined(room)?;
+    if !on {
+        return acloud::db::statement(
+            r#"DELETE FROM "typing" WHERE "room" = $1 AND "person" = $2"#,
+        )
+        .bind(room.to_owned())
+        .bind(access.me)
+        .execute()
+        .map(drop);
+    }
+    acloud::db::statement(
+        r#"INSERT INTO "typing" ("room", "person", "until") VALUES ($1, $2, $3)
+            ON CONFLICT ("room", "person") DO UPDATE SET "until" = excluded."until""#,
+    )
+    .bind(room.to_owned())
+    .bind(access.me)
+    .bind(Timestamp::now().plus(TYPING))
+    .execute()
+    .map(drop)
+}
+
+pub fn forget(person: &str) -> Result<()> {
+    let inside = Membership::query()
+        .filter(Membership::PERSON.eq(person))
+        .filter(Membership::STATE.is_in(["join", "invite"]))
+        .all()?;
+    for member in inside {
+        gone(member, person)?;
+    }
+    for forgotten in [
+        r#"DELETE FROM "mention" WHERE "person" = $1"#,
+        r#"DELETE FROM "typing" WHERE "person" = $1"#,
+    ] {
+        acloud::db::statement(forgotten)
+            .bind(person.to_owned())
+            .execute()?;
+    }
+    Ok(())
+}

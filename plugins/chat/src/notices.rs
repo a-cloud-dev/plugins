@@ -67,9 +67,7 @@ pub fn tell(caller: &Caller, people: &[String], told: &Told<'_>) -> Result<()> {
 }
 
 pub fn reacted(caller: &Caller, entry: &Entry, sign: &str, on: bool) -> Result<()> {
-    let Some(author) = &entry.person else {
-        return Ok(());
-    };
+    let author = &entry.person;
     if on {
         let told = Told {
             kind: "reaction",

@@ -119,7 +119,7 @@ impl RoomHead {
     }
 }
 
-pub fn role_of(power: i64) -> &'static str {
+pub fn role_of(power: i32) -> &'static str {
     match power {
         100.. => "admin",
         50..=99 => "moderator",
@@ -131,14 +131,14 @@ fn members(details: &Details) -> Result<Vec<MemberView>> {
     let ids: Vec<String> = details
         .members
         .iter()
-        .filter_map(|member| member.person.clone())
+        .map(|member| member.person.clone())
         .collect();
     let mut known = statuses(&ids)?;
     let mut found: Vec<MemberView> = details
         .members
         .iter()
         .map(|member| {
-            let person = member.person.clone().unwrap_or_default();
+            let person = member.person.clone();
             MemberView {
                 status: known.remove(&person).unwrap_or_default(),
                 person,
@@ -297,7 +297,6 @@ pub fn around(caller: &Caller, details: &Details) -> Result<Around> {
         .collect();
     Ok(Around {
         me: caller.id.clone(),
-        my_name: caller.name.clone(),
         saved: saved_events(&caller.id, Some(room))?,
         pinned,
         levels: crate::urgency::of_room(room)?,

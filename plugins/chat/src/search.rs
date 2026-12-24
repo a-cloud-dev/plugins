@@ -109,11 +109,13 @@ struct Asked<'a> {
     around: Around,
 }
 
+fn is_file(what: &str) -> bool {
+    matches!(what, "file" | "datei")
+}
+
 fn has(entry: &Entry, what: &str, around: &Around) -> bool {
-    let content = entry.content.as_ref();
-    let is_file = content.is_some_and(|found| found.get("url").is_some());
     match what {
-        "file" | "datei" => is_file,
+        _ if is_file(what) => entry.file.is_some(),
         "link" => entry.text().contains("http://") || entry.text().contains("https://"),
         "pin" => around.pinned.contains(&entry.id),
         "reaction" => !entry.reactions.is_empty(),
@@ -126,7 +128,7 @@ impl Asked<'_> {
         let wanted = self.wanted;
         let text = entry.text().to_lowercase();
         let sender = entry.sender_name.to_lowercase();
-        let mine = entry.person.as_deref() == Some(self.caller.id.as_str());
+        let mine = entry.person == self.caller.id;
         let from = |name: &String| {
             (mine && matches!(name.as_str(), "me" | "mir")) || sender.contains(name.as_str())
         };
@@ -199,6 +201,10 @@ impl Asked<'_> {
         let Some(room) = room else {
             return Err(Error::invalid("problem.searchMore"));
         };
+        if self.wanted.has.iter().any(|what| is_file(what)) {
+            let found = chat::files(room, after, PER_CALL)?;
+            return Ok((found.events, found.next));
+        }
         let from = after.map_or(Position::Newest, |at| Position::Before(at.to_owned()));
         let mut found = chat::read(room, None, &from, PER_CALL)?;
         found.events.reverse();
@@ -230,7 +236,6 @@ pub fn find(
         rooms,
         around: Around {
             me: caller.id.clone(),
-            my_name: caller.name.clone(),
             saved: saved_events(&caller.id, None)?,
             pinned,
             ..Around::default()

@@ -1,4 +1,4 @@
-use crate::messenger::{self as chat, Content, MembershipChange, Message, Notify, Settings};
+use crate::messenger::{self as chat, MembershipChange, Message, Notify, Settings};
 use acloud::prelude::*;
 
 use crate::channels::{self, channel_name};
@@ -36,8 +36,7 @@ fn emote(caller: &Caller, room: &str, words: &Words, text: &str) -> Result<Outco
     if text.is_empty() {
         return Err(Error::invalid("problem.empty"));
     }
-    let mut message = Message::text(room, text, words.key.clone());
-    message.content = Content::Emote(text.to_owned());
+    let mut message = Message::emote(room, text, words.key.clone());
     message.thread = words.thread.clone();
     let is_main = message.thread.is_none();
     let sent = chat::send(&[message])?;
@@ -60,7 +59,7 @@ fn member_named(room: &str, name: &str) -> Result<String> {
         .iter()
         .filter(|member| member.name.to_lowercase().starts_with(&wanted));
     match (found.next(), found.next()) {
-        (Some(one), None) => one.person.clone().ok_or_else(Error::not_found),
+        (Some(one), None) => Ok(one.person.clone()),
         _ => Err(Error::invalid("problem.unknownPerson")),
     }
 }

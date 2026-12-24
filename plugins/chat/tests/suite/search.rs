@@ -15,18 +15,10 @@ fn found(office: &mut Office, query: &str) -> Vec<String> {
 #[test]
 fn the_modifiers_narrow_the_search() {
     let mut office = Office::start();
-    let watch = office
-        .app
-        .stand_ins()
-        .chat
-        .add_room("watch", &["ada", "cleo"]);
+    let watch = office.room("watch", &["ada", "cleo"]);
     office.heard("ben", "Crane one is broken");
     office.heard("ada", "Crane two works https://example.org");
-    office
-        .app
-        .stand_ins()
-        .chat
-        .say(&watch, "cleo", "Crane three hums");
+    office.heard_in(&watch, "cleo", "Crane three hums");
 
     assert_eq!(found(&mut office, "crane").len(), 3);
     assert_eq!(

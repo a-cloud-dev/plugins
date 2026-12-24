@@ -82,7 +82,6 @@ pub fn change(room: &str, wanted: WantedSettings) -> Result<()> {
             &Settings {
                 name: name.clone(),
                 topic: topic.clone(),
-                ..Settings::default()
             },
         )?;
     }

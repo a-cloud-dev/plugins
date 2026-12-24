@@ -4,28 +4,44 @@ use acloud::pages::Answer;
 use acloud::serde_json::{Value, from_str, json};
 use acloud::testing::TestApp;
 
+const HAPPENED: [&str; 7] = [
+    "joined", "invited", "left", "removed", "renamed", "topic", "other",
+];
+
 pub struct Office {
     pub app: TestApp,
     pub harbour: String,
+    who: String,
     keys: u32,
 }
 
 impl Office {
     pub fn start() -> Self {
         let mut app = TestApp::start(env!("CARGO_MANIFEST_DIR")).expect("the test app starts");
-        let harbour = {
-            let mut held = app.stand_ins();
-            for person in ["ada", "ben", "cleo"] {
-                held.add_person(person, person);
-            }
-            held.chat.add_room("harbour", &["ada", "ben"])
-        };
-        app.sign_in("ada", "ada");
-        Self {
-            app,
-            harbour,
-            keys: 0,
+        for person in ["ada", "ben", "cleo", "dario"] {
+            app.stand_ins().add_person(person, person);
         }
+        let mut office = Self {
+            app,
+            harbour: String::new(),
+            who: String::new(),
+            keys: 0,
+        };
+        office.harbour = office.room("harbour", &["ada", "ben"]);
+        office.be("ada");
+        office
+    }
+
+    pub fn room(&mut self, name: &str, people: &[&str]) -> String {
+        let before = self.who.clone();
+        let wanted = json!({"name": name, "topic": "", "people": people[1..], "listed": false, "key": self.key()});
+        let way = go(self.be(people[0]).post("/channels", wanted));
+        for person in &people[1..] {
+            let joined = self.be(person).post(&format!("{way}/join"), json!({}));
+            assert_eq!(joined, Answer::Done);
+        }
+        self.be(&before);
+        way.trim_start_matches("/c/").to_owned()
     }
 
     pub fn with_calendar() -> Self {
@@ -36,6 +52,7 @@ impl Office {
 
     pub fn be(&mut self, person: &str) -> &mut Self {
         self.app.sign_in(person, person);
+        person.clone_into(&mut self.who);
         self
     }
 
@@ -46,7 +63,15 @@ impl Office {
 
     pub fn heard(&mut self, person: &str, text: &str) -> String {
         let room = self.harbour.clone();
-        self.app.stand_ins().chat.say(&room, person, text)
+        self.heard_in(&room, person, text)
+    }
+
+    pub fn heard_in(&mut self, room: &str, person: &str, text: &str) -> String {
+        let before = self.who.clone();
+        let words = json!({"text": text, "key": self.key()});
+        let sent = value(self.be(person).post(&format!("/c/{room}/say"), words));
+        self.be(&before);
+        sent["event"].as_str().expect("an event").to_owned()
     }
 
     pub fn post(&mut self, path: &str, input: Value) -> Answer {
@@ -101,8 +126,17 @@ impl Office {
     #[track_caller]
     pub fn talk(&mut self) -> Value {
         let path = format!("/c/{}", self.harbour);
-        self.props(&path)
+        let mut shown = self.props(&path);
+        if let Some(messages) = shown["messages"].as_array_mut() {
+            messages.retain(|message| !happened(message));
+        }
+        shown
     }
+}
+
+pub fn happened(message: &Value) -> bool {
+    let kind = message["kind"].as_str().unwrap_or_default();
+    HAPPENED.contains(&kind)
 }
 
 #[track_caller]
@@ -128,6 +162,7 @@ pub fn texts(messages: &Value) -> Vec<&str> {
         .as_array()
         .into_iter()
         .flatten()
+        .filter(|message| !happened(message))
         .filter_map(|message| message["text"].as_str())
         .collect()
 }

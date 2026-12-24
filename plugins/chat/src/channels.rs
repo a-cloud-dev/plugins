@@ -103,6 +103,7 @@ pub fn create(caller: &Caller, wanted: WantedRoom) -> Result<String> {
         name: name.clone(),
         people,
         direct: false,
+        past: true,
         key: wanted.key,
     })?;
     let topic = wanted.topic.trim().to_owned();
@@ -163,6 +164,7 @@ pub fn talk_to(caller: &Caller, mut people: Vec<String>, key: String) -> Result<
         name: String::new(),
         people,
         direct,
+        past: false,
         key,
     })?;
     if !direct {

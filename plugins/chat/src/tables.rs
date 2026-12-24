@@ -150,16 +150,6 @@ pub struct Wish {
 }
 
 #[derive(Table)]
-pub struct MediaCopy {
-    pub id: Id,
-    #[unique]
-    pub address: String,
-    pub blob: Json<acloud::blobs::Blob>,
-    #[index]
-    pub made_at: Timestamp,
-}
-
-#[derive(Table)]
 pub struct Team {
     pub id: Id,
     pub name: String,

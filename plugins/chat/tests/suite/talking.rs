@@ -94,7 +94,7 @@ fn an_answer_also_sent_to_the_channel_stands_in_both() {
     let root = office.heard("ben", "Lunch?");
     office.say_with("Yes", json!({"thread": root, "everywhere": true}));
     let talk = office.talk();
-    let again = &talk["messages"][2];
+    let again = &talk["messages"][1];
     assert_eq!(again["text"], "Yes");
     assert_eq!(again["thread"], json!(null));
     assert_eq!(again["quote"]["words"], "Lunch?");
@@ -157,7 +157,7 @@ fn a_file_is_sent_kept_and_offered() {
 fn a_message_is_passed_on_with_its_author() {
     let mut office = Office::start();
     let event = office.heard("ben", "Tide at six");
-    let other = office.app.stand_ins().chat.add_room("watch", &["ada"]);
+    let other = office.room("watch", &["ada"]);
     let wanted = json!({"event": event, "to": [other], "text": "fyi", "key": "p"});
     crate::kit::value(office.act("forward", wanted));
     let shown = office.props(&format!("/c/{other}"));

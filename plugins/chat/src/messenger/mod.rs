@@ -1,0 +1,24 @@
+mod access;
+mod bell;
+mod entries;
+mod log;
+mod make;
+mod members;
+mod names;
+mod rooms;
+mod tables;
+mod tally;
+mod types;
+mod write;
+
+pub use entries::{blobs, events, files, find, read};
+pub use make::create;
+pub use members::{
+    change_membership, forget, join, leave, mark_read, set_notify, set_role, set_room, set_typing,
+};
+pub use rooms::{open, rooms, summaries};
+pub use types::{
+    Details, Entry, Mark, Member, MembershipChange, Message, NewRoom, Notify, Position, Role, Room,
+    Settings, Timeline,
+};
+pub use write::{edit, react, redact, send};

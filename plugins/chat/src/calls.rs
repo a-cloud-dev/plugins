@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use crate::messenger as chat;
+use crate::messenger::{self as chat, Member};
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::sharing::Grantee;
@@ -132,8 +132,8 @@ fn begin(caller: &Caller, room: &str, video: bool) -> Result<Call> {
     let others: Vec<(String, String)> = details
         .members
         .into_iter()
-        .filter(|member| member.membership == "join")
-        .filter_map(|member| Some((member.person?, member.name)))
+        .filter(Member::is_inside)
+        .map(|member| (member.person, member.name))
         .filter(|(person, _)| *person != caller.id)
         .collect();
     if others.is_empty() || others.len() > MOST_RUNG {

@@ -161,7 +161,12 @@ fn pins_and_bookmarks_belong_to_the_room() {
 fn an_encrypted_room_is_shown_but_not_written() {
     let mut office = Office::start();
     let room = office.harbour.clone();
-    office.app.stand_ins().chat.encrypt(&room);
+    let locked = office.app.run(|| {
+        acloud::db::statement(r#"UPDATE "conversation" SET "encrypted" = true WHERE "room" = $1"#)
+            .bind(room)
+            .execute()
+    });
+    assert_eq!(locked.expect("the room is found"), 1);
     let shown = office.talk();
     assert_eq!(
         (&shown["room"]["encrypted"], &shown["head"]["can_send"]),

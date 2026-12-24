@@ -1,4 +1,4 @@
-use crate::kit::{Office, refused, value};
+use crate::kit::{Office, refused, texts, value};
 use acloud::events::platform;
 use acloud::pages::Answer;
 use acloud::prelude::Timestamp;
@@ -110,7 +110,10 @@ fn a_person_who_is_gone_leaves_nothing_behind() {
         .deliver(platform::PERSON_REMOVED, "ada")
         .expect("the event is handled");
     assert_eq!(office.props("/later")["saved"], json!([]));
-    assert_eq!(office.talk()["room"]["draft"], false);
+    assert_eq!(office.props("/")["frame"]["rooms"], json!([]));
+    let shown = office.be("ben").talk();
+    assert_eq!(texts(&shown["messages"]), ["Bye"]);
+    assert_eq!(shown["head"]["members"].as_array().map(Vec::len), Some(1));
 }
 
 #[test]

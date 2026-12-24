@@ -173,10 +173,7 @@ fn own(me: &str) -> Result<Own> {
 }
 
 fn others_unread(room: &Room, me: &str) -> (u32, u32) {
-    let is_answered = room
-        .latest
-        .as_ref()
-        .is_some_and(|entry| entry.person.as_deref() == Some(me));
+    let is_answered = room.latest.as_ref().is_some_and(|entry| entry.person == me);
     if is_answered {
         (0, 0)
     } else {

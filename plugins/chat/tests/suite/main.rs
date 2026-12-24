@@ -15,4 +15,5 @@ mod rooms;
 #[cfg(test)]
 mod search;
 #[cfg(test)]
+mod storage;
 mod talking;

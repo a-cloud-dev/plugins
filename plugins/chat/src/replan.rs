@@ -100,7 +100,7 @@ fn seat(room: &str, before: &[String], now: &[String]) -> Result<()> {
     let inside: Vec<String> = chat::open(room)?
         .members
         .into_iter()
-        .filter_map(|member| member.person)
+        .map(|member| member.person)
         .collect();
     let new = now.iter().filter(|id| !inside.contains(id)).cloned();
     let new: Vec<String> = new.collect();

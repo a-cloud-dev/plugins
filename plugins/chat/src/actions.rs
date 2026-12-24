@@ -153,15 +153,16 @@ pub mod said {
     #[post("/c/{room}/seen")]
     fn seen(room: String, reached: Json<Reached>) -> Result<Answer> {
         let caller = caller()?;
-        if let Some(root) = &reached.root {
-            threads::seen(&caller.id, root, reached.replies.unwrap_or_default())?;
-        }
-        let event = match reached.0.event {
+        let reached = reached.0;
+        let event = match reached.event {
             Some(event) => event,
             None => newest(&room)?,
         };
         let mark = Mark { room, event };
         writing::read_up_to(&caller, vec![mark])?;
+        if let Some(root) = &reached.root {
+            threads::seen(&caller.id, root, reached.replies.unwrap_or_default())?;
+        }
         Ok(done())
     }
 

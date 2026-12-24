@@ -27,9 +27,7 @@ pub fn begun(room: &str, event: &str, text: &str, members: &[Member]) -> Result<
         return Ok(());
     }
     for member in mentioned(text, members) {
-        if let Some(person) = &member.person {
-            follow(person, room, event)?;
-        }
+        follow(&member.person, room, event)?;
     }
     Ok(())
 }
@@ -47,9 +45,7 @@ pub fn answered(
         .find(|entry| entry.room == room)
         .ok_or_else(Error::not_found)?;
     follow(&caller.id, room, root)?;
-    if let Some(author) = &entry.person {
-        follow(author, room, root)?;
-    }
+    follow(&entry.person, room, root)?;
     begun(room, root, text, members)?;
     acloud::db::statement(
         r#"UPDATE "follow" SET "touched_at" = $2, "seen" = CASE WHEN "person" = $3 THEN $4 ELSE "seen" END

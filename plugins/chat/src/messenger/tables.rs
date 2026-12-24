@@ -1,0 +1,96 @@
+use acloud::blobs::Blob;
+use acloud::prelude::*;
+
+#[derive(Table)]
+pub struct Tally {
+    pub id: Id,
+    #[unique]
+    pub name: String,
+    pub value: i64,
+}
+
+#[acloud::resource("view", "share")]
+#[derive(Table)]
+#[table(unique(person, key))]
+pub struct Conversation {
+    pub id: Id,
+    #[unique]
+    pub room: String,
+    pub kind: String,
+    pub name: String,
+    pub topic: String,
+    pub encrypted: bool,
+    pub past: bool,
+    pub last: i64,
+    #[unique]
+    pub pair: Option<String>,
+    pub person: String,
+    pub key: String,
+    pub made_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(person, key), index(room, position))]
+pub struct Said {
+    pub id: Id,
+    #[unique]
+    pub position: i64,
+    #[unique]
+    pub event: String,
+    pub room: String,
+    pub person: String,
+    pub kind: String,
+    pub emote: bool,
+    pub whom: Option<String>,
+    pub text: String,
+    pub file: Option<Json<Blob>>,
+    #[index]
+    pub blob: Option<String>,
+    pub shown: bool,
+    #[index]
+    pub root: Option<String>,
+    pub quoted: Option<String>,
+    #[index]
+    pub about: Option<String>,
+    pub replies: i32,
+    pub edited: bool,
+    pub redacted: bool,
+    pub key: Option<String>,
+    pub at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(event, person), index(person, room, position))]
+pub struct Mention {
+    pub id: Id,
+    pub event: String,
+    pub room: String,
+    pub person: String,
+    pub position: i64,
+}
+
+#[derive(Table)]
+#[table(unique(room, person), index(person, state))]
+pub struct Membership {
+    pub id: Id,
+    pub room: String,
+    pub person: String,
+    pub name: String,
+    pub state: String,
+    pub power: i32,
+    pub position: i64,
+    pub since: i64,
+    pub read: i64,
+    pub read_event: Option<String>,
+    pub notify: String,
+    pub changed: i64,
+}
+
+#[derive(Table)]
+#[table(unique(room, person))]
+pub struct Typing {
+    pub id: Id,
+    pub room: String,
+    pub person: String,
+    pub until: Timestamp,
+}

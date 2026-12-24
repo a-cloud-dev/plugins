@@ -221,6 +221,7 @@ export const en = {
   'problem.searchMore': 'Add a word of at least two letters, or a channel with in:',
   'problem.unknownPerson': 'There is nobody, or more than one person, with this name.',
   'problem.tooLong': 'That is too long.',
+  'problem.tooLarge': 'A file may have up to 20 MB.',
   'problem.command': 'There is no such command. Type / to see all.',
   'problem.name': 'Give it a name.',
   'problem.tooMany': 'There are too many already. Remove one first.',

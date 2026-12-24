@@ -65,6 +65,7 @@ fn opened(caller: &Caller, title: &str, people: Vec<String>, key: String) -> Res
         name: title.to_owned(),
         people,
         direct: false,
+        past: false,
         key,
     })?;
     if let Some(known) = Meeting::query()
