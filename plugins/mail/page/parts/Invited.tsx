@@ -2,7 +2,7 @@ import { Button, Callout, Row, Stack, Text, ToggleChip, useCall, useEffect, useR
 import type { GetPath } from '../generated.ts'
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
-import { fill, span } from '../shared/format.ts'
+import { fill, span, times } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
 import type { Invitation, Meeting, Message, Reply } from '../shared/types.ts'
 
@@ -59,6 +59,7 @@ export function Invited({ message, index, teller }: Props) {
     setFound(told ?? found)
     if (told) teller.say(fill(t('invitation.told'), { who: nameOf(host) }))
   }
+  const clashes = event.clashes.map((one) => `${one.title || t('invitation.busy')} (${times(t, one.start, one.end)})`).join(', ')
   const isOther = message.from.address.toLowerCase() !== event.address.toLowerCase()
   const when = span(t, event.start, event.end, event.whole_day)
   return (
@@ -69,6 +70,7 @@ export function Invited({ message, index, teller }: Props) {
           {event.place ? <Text>{event.place.slice(0, 500)}</Text> : null}
           <Text tone="muted">{fill(t('invitation.from'), { who: written(host) })}</Text>
           {isOther ? <Text tone="muted">{fill(t('invitation.other'), { who: written(message.from) })}</Text> : null}
+          {clashes ? <Text>{fill(t('invitation.clash'), { what: clashes })}</Text> : null}
         </Stack>
         <Answers event={event} onAnswer={(reply) => void answer(reply)} />
       </Stack>

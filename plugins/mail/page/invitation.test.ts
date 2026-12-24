@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import type { Visit } from '@a-cloud/ui/testing'
 import { body, found, mail, message, open, tom } from './testkit.ts'
 
-const event = { title: 'Boat day', start: '2027-01-15T08:00:00Z', end: '2027-01-15T09:00:00Z', whole_day: false, repeats: false, place: 'Pier 4', organizer: 'Lena Park', address: 'lena@example.com', is_guest: true, answer: '', called_off: false, outdated: false }
+const event = { title: 'Boat day', start: '2027-01-15T08:00:00Z', end: '2027-01-15T09:00:00Z', whole_day: false, repeats: false, place: 'Pier 4', organizer: 'Lena Park', address: 'lena@example.com', is_guest: true, answer: '', called_off: false, outdated: false, clashes: [] }
 type Changes = { event?: object | null; missing?: boolean; message?: object; locale?: string }
 
 const opened = (changes: Changes = {}, broken = false) => {
@@ -31,6 +31,13 @@ test('an invitation stands on top of its mail and is answered there', async () =
   expect(chips(page)).toEqual([false, true, false])
   await page.fire(page.find('ToggleChip', 'Maybe'), 'change', false)
   expect(found(page.visits, '/invitation')).toHaveLength(1)
+})
+
+test('dates at the same time are named', async () => {
+  const clashes = [{ title: 'Choir', start: '2027-01-15T08:30:00Z', end: '2027-01-15T09:30:00Z' }, { title: '', start: '2027-01-15T08:00:00Z', end: '2027-01-15T08:15:00Z' }]
+  const page = await opened({ event: { clashes } })
+  expect(text(page)).toMatch(/You already have at this time: Choir \(.*30.*\), busy \(/)
+  expect(text(await opened())).not.toContain('already have')
 })
 
 test('an organizer who did not send the mail is named beside the sender', async () => {

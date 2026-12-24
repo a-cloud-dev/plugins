@@ -199,6 +199,8 @@ export const settingsEn = {
   'invitation.stranger': 'You are not on the guest list, so there is nothing to answer.',
   'invitation.question': 'Will you come?',
   'invitation.told': 'Your answer is on its way to {who}.',
+  'invitation.clash': 'You already have at this time: {what}',
+  'invitation.busy': 'busy',
   'invitation.yes': 'Yes',
   'invitation.maybe': 'Maybe',
   'invitation.no': 'No',

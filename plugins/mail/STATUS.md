@@ -4,7 +4,7 @@
 
 **Taken today:** the one search field in the bar, with people suggested while typing; Mail's own is gone. "To" and "Subject" are lines, the round button writes on a phone. Pictures: `pictures/list-1440-light.png`, `list-375-light.png`, `search-1440-light.png`, `conversation-375-light.png`.
 
-**New:** an invitation stands on top of its mail with Yes, Maybe, No, read and answered by Calendar 866896fa (`src/invitation.rs`, `page/parts/Invited.tsx`); walked on one server with the three usual shapes, a whole day, a series, a foreign sender, a mail not meant for the reader and a cancellation. The answer stands in the calendar; that it arrives at a stranger's Gmail or Outlook is not tried. People come from Contacts (`find`, `known`, `src/addressees.rs`).
+**New:** an invitation stands on top of its mail with Yes, Maybe, No, read and answered by Calendar 866896fa (`src/invitation.rs`, `page/parts/Invited.tsx`); walked on one server with the three usual shapes, a whole day, a series, a foreign sender, a mail not meant for the reader and a cancellation; it names one's dates at the same time (`between`). The answer stands in the calendar; that it arrives at a stranger's Gmail or Outlook is not tried. People come from Contacts (`find`, `known`, `src/addressees.rs`).
 
 **To know before you try it:** until request 30 of Chat is mended, a missing optional app ends the request with 403. Without Calendar only the invitation says that the calendar app does not answer; without Contacts the suggestions fail, and new mail would do the same to the inbox. Install Contacts and Calendar first, then Mail.
 

@@ -26,6 +26,8 @@ export const full = (t: Texts, at: string): string => format(t, 'full', { weekda
 
 export const soon = (t: Texts, at: string): string => format(t, 'soon', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, new Date(at))
 
+export const times = (t: Texts, start: string, end: string): string => new Intl.DateTimeFormat(t('locale'), { hour: 'numeric', minute: '2-digit' }).formatRange(new Date(start), new Date(end))
+
 export function span(t: Texts, start: string, end: string, wholeDay: boolean): string {
   const day = { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' } as const
   const [from, to] = [new Date(start), new Date(end)]

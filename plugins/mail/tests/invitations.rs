@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use mail::calendar::{Invited, Reply};
+use mail::calendar::{Dated, Invited, Reply};
 
 use crate::kit::Post;
 
@@ -130,4 +130,50 @@ fn only_a_calendar_file_of_ones_own_mail_is_handed_over() {
     ));
     assert_eq!(Post::told(post.get(&path(1)))["event"], Value::Null);
     assert_eq!(post.ben().get(&path(1)), Answer::NotFound);
+}
+
+fn dated(title: &str, start: i64, end: i64) -> Dated {
+    Dated {
+        uid: title.to_owned(),
+        key: None,
+        calendar: "home".to_owned(),
+        title: title.to_owned(),
+        place: String::new(),
+        guests: Vec::new(),
+        start,
+        end,
+        whole_day: false,
+        busy_only: title.is_empty(),
+    }
+}
+
+#[test]
+fn dates_at_the_same_time_are_named_but_not_the_event_itself() {
+    let mut post = Post::start();
+    let id = with_files(&mut post, &[("invite.ics", "text/calendar")]);
+    let (start, end) = (1_800_000_000, 1_800_003_600);
+    let mut held = post.app.stand_ins();
+    held.peer("calendar::invitation", |_: (String,)| {
+        Ok(Some(invited(Some(Reply::Yes))))
+    });
+    held.peer("calendar::between", move |asked: (String, i64, i64)| {
+        assert_eq!(asked, ("mail".to_owned(), start, end));
+        let whole = Dated {
+            whole_day: true,
+            ..dated("Holiday", start - 3_600, end + 3_600)
+        };
+        Ok(vec![
+            whole,
+            dated("Before", start - 3_600, start),
+            dated("Boat day", start, end),
+            dated("Choir", start + 1_800, end + 1_800),
+            dated("", start, start + 600),
+        ])
+    });
+    drop(held);
+
+    let read = Post::told(post.get(&format!("/invitation?message={id}&index=0")));
+    let clashes = read["event"]["clashes"].as_array().unwrap();
+    let titles: Vec<&Value> = clashes.iter().map(|one| &one["title"]).collect();
+    assert_eq!(titles, ["Choir", ""]);
 }
