@@ -9,7 +9,7 @@ Calls between two and in groups: the app decides who may enter, signs the pass f
 New from our own tables: an open channel is entered with one click, the list shows presence and the faces of a group. Score card and speed are measured again on this pair, pictures are new.
 Walked as two people on phones through writing, files, search and calls: eight things mended (score card, sixth walk), among them the menu of a message by touch, the search inside a conversation, and a call that rang in the bell for ever.
 **CR 30 walked:** without a calendar app "Calendar" says so and offers "Meet now"; installed later, it is found by itself. Planned on a phone, the guest sees it after 0.3 s. Arrows and month stand above the grid there now. CR 23 is gone too.
-**Next:** the score card against Teams, line by line on this pair; answers to a review; CR 15 as soon as it is there.
+**Next:** the score card has 22 new lines from the public help; built: chat with oneself, the pinned line on top, hidden channels, sorted files. Then: how much a new member of a group sees, a way back from a forwarded message, polls.
 **Waits for:** CR 15 (camera, microphone and an entered server in a surface); CR 38 (six small things on a phone and with a call, new: two cards for one call); from Calendar: `busy(people, from, to)`, so a meeting shows who is free (CR 29). After the release: CR 37, notices to phones, CR 35.
 
 **Questions:** none. Your two answers are carried out: a deletion hides the message for everybody at once, undo brings it back whole, a job of the app clears it after 15 seconds; `FileBar` is gone.

@@ -61,6 +61,17 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 2 | Add pages as tabs | equal | `pins_and_bookmarks_belong_to_the_room`. Opens outside, not inside | [page](https://support.microsoft.com/en-us/teams/chat-channels/use-a-tab-in-a-channel-or-chat-in-microsoft-teams) |
 | 1 | Parts edited by everybody in a message | missing | not planned | [page](https://support.microsoft.com/en-us/teams/apps-service/send-a-loop-component-in-microsoft-teams-chats) |
 | 2 | Commands | equal | `commands_do_what_they_say` | [page](https://support.microsoft.com/en-us/office/use-commands-in-microsoft-teams-88f61508-284d-417f-a53d-9e082164050b) |
+| 3 | Forward a message | worse | run: one message to up to ten places at once. In Teams several messages at once, and a way back to the original | [page](https://support.microsoft.com/en-us/office/forward-a-message-in-microsoft-teams-b3190ce7-00da-45aa-978d-a45a7b041d21) |
+| 2 | Pinned message at the top | better | run: one line for everybody, the one pinned last, one click leads to it. Up to 100, Teams keeps one. `what_was_pinned_last_stands_first` | [page](https://support.microsoft.com/en-us/teams/chat/pin-a-chat-message-to-the-top-of-a-chat-in-microsoft-teams) |
+| 2 | Chat with oneself | equal | run, under New message with the own name, `a_person_writes_to_themselves_in_one_chat_of_their_own` | [page](https://support.microsoft.com/en-us/teams/chat/chat-with-others-in-microsoft-teams) |
+| 2 | Choose how much a new member of a group sees | missing | new people see nothing from before | [page](https://support.microsoft.com/en-us/teams/chat/chat-with-others-in-microsoft-teams) |
+| 2 | Polls | missing |  | [page](https://support.microsoft.com/en-us/teams/apps-service/create-a-poll-in-microsoft-teams) |
+| 2 | GIFs and stickers | missing | would need a service from outside | [page](https://support.microsoft.com/en-us/teams/chat/send-an-emoji-gif-or-sticker-in-microsoft-teams) |
+| 2 | A chat in its own window | missing | a second window of the browser does it | [page](https://support.microsoft.com/en-us/office/pop-out-a-chat-in-teams-cff95cb0-34af-423f-8f69-fe9106973790) |
+| 2 | Files of a chat: sort, move | worse | run: sorted by name, person, time and size with a click on the head. Not moved or put into folders | [page](https://support.microsoft.com/en-us/teams/files/move-or-copy-files-in-microsoft-teams) |
+| 1 | Voice and video messages | missing | needs the microphone, CR 15 | [page](https://support.microsoft.com/en-us/teams/chat/record-a-video-or-audio-clip-in-microsoft-teams) |
+| 1 | Translate a message | missing |  | [page](https://support.microsoft.com/en-us/office/translate-a-message-in-microsoft-teams-d8926ce9-d6a6-47df-a416-f1adb62d3194) |
+| 1 | Code with colours for its language | missing | plain code only | [page](https://support.microsoft.com/en-us/teams/chat/use-code-blocks-in-microsoft-teams) |
 
 ### Teams and channels
 
@@ -73,6 +84,13 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 1 | Channels shared with other organisations | missing | not planned | [page](https://learn.microsoft.com/en-us/microsoftteams/teams-channels-overview) |
 | 2 | Join by link or code | equal | an open channel is entered with one click and read from its beginning, `a_listed_channel_is_found_and_entered_at_once_with_its_past`; who was removed does not get in again by themself, `who_was_shown_out_does_not_walk_in_again_and_who_left_does`. A team itself has no code | [page](https://support.microsoft.com/en-us/teams/teams-channels/use-a-link-or-code-to-join-a-team-in-microsoft-teams) |
 | 2 | Notifications per channel | equal | `commands_do_what_they_say` | [page](https://support.microsoft.com/en-us/teams/teams-channels/manage-channel-notifications-in-microsoft-teams) |
+| 2 | Hide channels | equal | run. A hidden channel waits below its team and comes back when somebody mentions one, `a_hidden_channel_stays_away_until_somebody_is_mentioned` | [page](https://support.microsoft.com/en-us/teams/teams-channels/show-hide-or-favorite-a-channel-in-microsoft-teams) |
+| 2 | `@team` calls the whole team | worse | it calls the people of this channel | [page](https://support.microsoft.com/en-us/teams/notifications-settings/use-mentions-to-get-someone-s-attention-in-microsoft-teams) |
+| 1 | Only some may post | missing |  | [page](https://support.microsoft.com/en-us/office/change-moderator-roles-and-settings-in-a-channel-in-microsoft-teams-6ac54758-3440-4f6a-9bd5-cebf97cb7ea6) |
+| 1 | Archive a team | missing | it can only be dissolved | [page](https://support.microsoft.com/en-us/teams/teams-channels/archive-or-restore-a-team-in-microsoft-teams) |
+| 1 | Tags for groups of people | missing |  | [page](https://support.microsoft.com/en-us/teams/teams-channels/use-tags-to-mention-groups-in-microsoft-teams) |
+| 1 | One post in several channels, announcements | missing |  | [page](https://support.microsoft.com/en-us/teams/teams-channels/cross-post-a-channel-conversation-in-microsoft-teams) |
+| 1 | Mail to a channel | missing |  | [page](https://support.microsoft.com/en-us/teams/teams-channels/send-an-email-to-a-channel-in-microsoft-teams) |
 
 ### Activity
 
@@ -97,6 +115,10 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 3 | Presence by itself | worse | set by hand; only "in a call" sets itself: CR 16 | [page](https://learn.microsoft.com/en-us/microsoftteams/presence-admins) |
 | 2 | Status message with an end | equal | `a_status_is_seen_by_others_until_it_is_over` | [page](https://support.microsoft.com/en-us/teams/notifications-settings/set-your-status-message-in-microsoft-teams) |
 | 2 | Keys | worse | the areas have 1 to 5, Ctrl with a digit belongs to the browser | [page](https://support.microsoft.com/en-us/accessibility/teams/keyboard-shortcuts-for-microsoft-teams) |
+| 2 | Voicemail | missing | needs sound, CR 15 | [page](https://support.microsoft.com/en-us/teams/calls-devices/get-to-know-the-calling-experience-in-microsoft-teams) |
+| 2 | Quiet hours | missing | notices to phones come after the release | [page](https://support.microsoft.com/en-us/office/quiet-time-in-microsoft-teams-for-mobile-devices-174c4d2d-c7c1-4228-80a7-031c14f9bcf2) |
+| 1 | Forward a call or hand it over | missing |  | [page](https://support.microsoft.com/en-us/teams/calls-devices/transfer-a-call-in-microsoft-teams) |
+| 1 | Tell me when somebody is available | missing | after CR 16 | [page](https://support.microsoft.com/en-us/teams/notifications-settings/get-notified-when-someone-s-status-changes-in-microsoft-teams) |
 
 ### Safety
 
@@ -213,5 +235,7 @@ Meetings with the calendar app: planned, the guest sees it after 0.5 s, called o
 Calling a meeting off asks first now, and it is offered on its card in the week and in the list, not only in the details of the chat. Before, one press told everybody, and it was also offered for meetings without a date and to people who may not. A planned meeting is changed from its card, from the list and from the chat: title, people, time, length, repeat and text (run with two people, `a_planned_meeting_is_changed_with_its_conversation_and_only_where_wanted`). Who is no longer invited leaves its chat, too.
 
 A chat can be moved to a new section from its own menu (run); before, a new section was only found behind the own picture. The dialogs for a new team, a new section and calling off were run with the keyboard alone: they open in their first field (calling off on "Keep it"), Escape closes them and the keyboard is back where it was.
+
+Seventh walk, the public help read again for what this list did not name: 22 functions added, four of them built at once (chat with oneself, the pinned line, hidden channels, sorted files). The pages were read through a summary, so the wording of Teams may differ in details.
 
 Most costly first: picture and sound (wait for the service, CR 15), sending later (a safety design first), files over 20 MB (CR 24).

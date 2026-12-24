@@ -64,13 +64,14 @@ pub fn create(caller: &Caller, wanted: &NewRoom) -> Result<String> {
         return Err(Error::invalid("problem.tooLong"));
     }
     let people = invited(&me.id, &wanted.people)?;
-    if wanted.direct && people.len() != 1 {
+    let is_alone = wanted.people.contains(&me.id);
+    if wanted.direct && people.len() != 1 && !(people.is_empty() && is_alone) {
         return Err(Error::invalid("problem.nobody"));
     }
-    let pair = people.first().filter(|_| wanted.direct).map(|(other, _)| {
-        let mut two = [me.id.as_str(), other.as_str()];
+    let pair = wanted.direct.then(|| {
+        let mut two = [&me.id, people.first().map_or(&me.id, |(other, _)| other)];
         two.sort_unstable();
-        two.join(" ")
+        two.map(String::as_str).join(" ")
     });
     let wanted = Wanted {
         me,
@@ -90,9 +91,9 @@ pub fn create(caller: &Caller, wanted: &NewRoom) -> Result<String> {
 
 fn known(wanted: &Wanted<'_>) -> Result<Option<String>> {
     if let Some(found) = wanted.pair.as_deref().map(of_pair).transpose()?.flatten() {
-        if let Some((other, _)) = wanted.people.first() {
-            back_in(wanted.me, &found.room, other)?;
-        }
+        let me = wanted.me;
+        let other = wanted.people.first().map_or(&me.id, |(other, _)| other);
+        back_in(me, &found.room, other)?;
         return Ok(Some(found.room));
     }
     let found = Conversation::query()

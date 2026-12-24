@@ -8,7 +8,7 @@ import { useAct, type Act } from '../shared/act.ts'
 import { Frame, type Pressed } from '../shared/Frame.tsx'
 import { searchPath } from '../shared/finding.ts'
 import { areaOf, type Rail } from '../shared/rail.ts'
-import { pathOf, titleOf } from '../shared/rooms.ts'
+import { calledOf, pathOf, titleOf } from '../shared/rooms.ts'
 
 function Invited({ data, act }: { data: Data; act: Act }) {
   const t = useT()
@@ -62,7 +62,7 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   const isNarrow = useNarrow()
   const place = calls ? 'calls' : notices ? 'activity' : area
   const title = t(`nav.${place}`)
-  const named = data ? titleOf(data.room, t('room.nameless')) : title
+  const named = data ? calledOf(data.room, frame.name, t) : title
   if (data?.room.invited) return <Frame title={title} tabTitle={named} frame={frame} at={area} room={data.room.id} act={act}><Invited data={data} act={act} /></Frame>
   const close = () => (data ? void visit('get', pathOf(data.room.id, { at: data.at, thread: data.thread?.root, list: data.list }), undefined, { background: true }) : undefined)
   const onKey = (does: string, value?: string) => press({ does, value, count: (pressed?.count ?? 0) + 1 })

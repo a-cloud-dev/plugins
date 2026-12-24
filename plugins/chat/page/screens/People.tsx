@@ -23,7 +23,7 @@ export function People({ frame }: Data) {
   return (
     <Frame title={t('message.new')} frame={frame} at="chat" act={act} listed writing>
       <Form label={t('message.new')} onSubmit={() => void start()}>
-        <PeoplePicker label={t('people.to')} chosen={people} onChange={setPeople} act={act} autoFocus />
+        <PeoplePicker label={t('people.to')} chosen={people} onChange={setPeople} act={act} autoFocus own />
         <TextField label={t('people.message')} value={text} onChange={setText} multiline maxLength={8000} />
         <Row gap={3}>
           <Button type="submit" variant="filled" disabled={people.length === 0 || busy}>{t(text.trim() !== '' ? 'people.send' : people.length > 1 ? 'people.group' : 'people.write')}</Button>

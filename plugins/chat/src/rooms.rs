@@ -67,6 +67,8 @@ pub mod kept {
     #[data]
     struct Sought {
         text: String,
+        #[serde(default)]
+        own: bool,
     }
 
     #[data]
@@ -99,7 +101,11 @@ pub mod kept {
 
     #[post("/find-people")]
     fn find_people(sought: Json<Sought>) -> Result<Answer> {
-        data(&people::find(&caller()?, &sought.text)?)
+        let caller = caller()?;
+        if sought.own {
+            return data(&people::anybody(&sought.text)?);
+        }
+        data(&people::find(&caller, &sought.text)?)
     }
 
     #[post("/c/{room}/join")]

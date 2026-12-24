@@ -4,9 +4,23 @@ import { pathOf } from '../../page/shared/rooms.ts'
 import { sizeOf } from '../../page/shared/sizes.ts'
 import { useLink, useSave } from './context.ts'
 import { Icon } from './icons.tsx'
-import { newKey } from './link.ts'
+import { newKey, type MessageView } from './link.ts'
 import { useDropping } from './useDropping.ts'
 import { useFiles } from './useWriting.ts'
+
+type Column = 'name' | 'by' | 'when' | 'size'
+type Order = { by: Column; down: boolean }
+
+const COLUMNS: readonly Column[] = ['name', 'by', 'when', 'size']
+
+const compared: Record<Column, (one: MessageView, other: MessageView) => number> = {
+  name: (one, other) => (one.file?.name ?? '').localeCompare(other.file?.name ?? '', undefined, { numeric: true }),
+  by: (one, other) => one.name.localeCompare(other.name),
+  when: (one, other) => Date.parse(one.at) - Date.parse(other.at),
+  size: (one, other) => (one.file?.size ?? 0) - (other.file?.size ?? 0),
+}
+
+export const inOrder = (files: MessageView[], { by, down }: Order): MessageView[] => files.toSorted((one, other) => compared[by](one, other) * (down ? -1 : 1))
 
 function useSharing() {
   const { data, call, tell, t } = useLink()
@@ -46,14 +60,17 @@ function Sharing() {
 export function FileList() {
   const { data, t, tell, locale } = useLink()
   const save = useSave()
-  const files = data.files ?? []
+  const [order, setOrder] = useState<Order>({ by: 'when', down: true })
+  const files = inOrder(data.files ?? [], order)
+  const titles: Record<Column, string> = { name: t('files.name'), by: t('files.by'), when: t('files.when'), size: t('files.size') }
+  const sort = (by: Column) => setOrder(by === order.by ? { by, down: !order.down } : { by, down: by === 'when' || by === 'size' })
   return (
     <section className="pane main" aria-label={t('tabs.files')}>
       {data.canSend ? <Sharing /> : null}
       {files.length === 0 ? <p className="choose">{t('files.none')}</p> : (
         <div className="feed">
           <table className="file-list">
-            <thead><tr><th scope="col">{t('files.name')}</th><th scope="col">{t('files.by')}</th><th scope="col">{t('files.when')}</th><th scope="col">{t('files.size')}</th></tr></thead>
+            <thead><tr>{COLUMNS.map((id) => <th key={id} scope="col" aria-sort={id === order.by ? (order.down ? 'descending' : 'ascending') : undefined}><button type="button" onClick={() => sort(id)}>{titles[id]}{id === order.by ? <span className={order.down ? 'sorted down' : 'sorted'}><Icon name="fold" /></span> : null}</button></th>)}</tr></thead>
             <tbody>
               {files.map((message) => (
                 <tr key={message.id}>

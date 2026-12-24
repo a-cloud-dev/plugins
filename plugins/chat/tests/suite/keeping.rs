@@ -1,8 +1,8 @@
-use crate::kit::{Office, refused, texts, value};
+use crate::kit::{Office, go, refused, texts, value};
 use acloud::events::platform;
 use acloud::pages::Answer;
 use acloud::prelude::Timestamp;
-use acloud::serde_json::json;
+use acloud::serde_json::{Value, json};
 
 fn from_now(seconds: i64) -> String {
     Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + seconds).to_string()
@@ -119,9 +119,20 @@ fn a_person_who_is_gone_leaves_nothing_behind() {
 #[test]
 fn a_hidden_chat_comes_back_with_the_next_message() {
     let mut office = Office::start();
+    let started = go(office.post("/talk", json!({"people": ["ben"], "key": "two"})));
+    started
+        .trim_start_matches("/c/")
+        .clone_into(&mut office.harbour);
+    office.be("ben").does("join", json!({}));
     office.heard("ben", "Bye");
+    office.be("ada");
     office.does("place", json!({"hidden": true}));
-    let line = |office: &mut Office| office.props("/")["frame"]["rooms"][0].clone();
+    let line = |office: &mut Office| {
+        let shown = office.props("/calls");
+        let rooms = shown["frame"]["rooms"].as_array().expect("rooms");
+        let found = rooms.iter().find(|room| room["kind"] == "direct");
+        found.expect("the chat").clone()
+    };
     let hidden = line(&mut office);
     assert_eq!(
         (&hidden["hidden"], &hidden["unread"]),
@@ -153,4 +164,62 @@ fn the_first_page_does_not_open_a_hidden_chat() {
     let place = format!("{way}/place");
     assert_eq!(office.post(&place, json!({"hidden": true})), Answer::Done);
     assert!(office.props("/").get("room").is_none());
+}
+
+#[test]
+fn a_hidden_channel_stays_away_until_somebody_is_mentioned() {
+    let mut office = Office::start();
+    office.does("place", json!({"hidden": true}));
+    let hidden = |office: &mut Office| office.props("/")["frame"]["rooms"][0]["hidden"].clone();
+    office.heard("ben", "Nothing for you");
+    assert_eq!(hidden(&mut office), true);
+    office.heard("ben", "@ada look here");
+    assert_eq!(hidden(&mut office), false);
+    office.does("place", json!({"hidden": false}));
+    assert_eq!(hidden(&mut office), false);
+}
+
+#[test]
+fn a_person_writes_to_themselves_in_one_chat_of_their_own() {
+    let mut office = Office::start();
+    let own = |office: &mut Office| {
+        let key = office.key();
+        go(office.post("/talk", json!({"people": ["ada"], "key": key})))
+    };
+    let way = own(&mut office);
+    assert_eq!(own(&mut office), way);
+    let words = json!({"text": "Buy rope", "key": "rope"});
+    value(office.post(&format!("{way}/say"), words));
+    let shown = office.props(&way);
+    assert_eq!(texts(&shown["messages"]), ["Buy rope"]);
+    assert_eq!(
+        (
+            &shown["room"]["name"],
+            &shown["room"]["kind"],
+            &shown["room"]["unread"]
+        ),
+        (&json!("ada"), &json!("direct"), &json!(0))
+    );
+    assert_eq!(office.be("ben").status(&way), 404);
+    let nobody = office.post("/talk", json!({"people": [], "key": "none"}));
+    assert_eq!(refused(&nobody), 422);
+}
+
+#[test]
+fn only_who_asks_for_it_finds_themselves() {
+    let mut office = Office::start();
+    let mut found = |more: Value| value(office.post("/find-people", more));
+    assert_eq!(found(json!({"text": "ada"})), json!([]));
+    assert_eq!(found(json!({"text": "ada", "own": true}))[0]["id"], "ada");
+}
+
+#[test]
+fn what_was_pinned_last_stands_first() {
+    let mut office = Office::start();
+    let first = office.heard("ben", "Old rule");
+    let second = office.heard("ben", "New rule");
+    for event in [second, first] {
+        office.does("pin", json!({"event": event, "on": true}));
+    }
+    assert_eq!(texts(&office.talk()["pins"]), ["Old rule", "New rule"]);
 }

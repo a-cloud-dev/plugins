@@ -24,8 +24,14 @@ pub struct WantedStatus {
 }
 
 pub fn find(caller: &Caller, text: &str) -> Result<Vec<PersonLine>> {
+    let mut found = anybody(text)?;
+    found.retain(|person| person.id != caller.id);
+    Ok(found)
+}
+
+pub fn anybody(text: &str) -> Result<Vec<PersonLine>> {
     let mut found = directory::find(text.trim().trim_start_matches('@'), MOST_FOUND)?;
-    found.retain(|party| party.kind == PartyKind::User && party.id != caller.id);
+    found.retain(|party| party.kind == PartyKind::User);
     let ids: Vec<String> = found.iter().map(|party| party.id.clone()).collect();
     let mut known = statuses(&ids)?;
     Ok(found

@@ -154,11 +154,14 @@ pub fn register(caller: &Caller, room: &str, wanted: Register<'_>) -> Result<()>
 }
 
 pub fn talk_to(caller: &Caller, mut people: Vec<String>, key: String) -> Result<String> {
+    if people.is_empty() {
+        return Err(Error::invalid("problem.nobody"));
+    }
     people.retain(|person| *person != caller.id);
     people.sort();
     people.dedup();
     if people.is_empty() {
-        return Err(Error::invalid("problem.nobody"));
+        people.push(caller.id.clone());
     }
     let direct = people.len() == 1;
     let room = chat::create(

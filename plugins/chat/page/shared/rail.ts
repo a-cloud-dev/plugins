@@ -1,10 +1,10 @@
 import type { Frame, RoomLine } from '../generated.ts'
 import { plainOf } from './plain.ts'
-import { isChannel, sections } from './rooms.ts'
+import { isChannel, isOwn, sections } from './rooms.ts'
 import { statusText } from './status.ts'
 
-export type RailRow = { id: string; muted: boolean; name: string; kind: string; words: string; at: string | null; unread: number; loud: boolean; starred: boolean; draft: boolean; locked: boolean; invited: boolean; mates?: string[]; presence?: string; shelf: number | null; level: string }
-export type RailGroup = { id: string; title: string; team: number | null; owner: boolean; rows: RailRow[] }
+export type RailRow = { id: string; muted: boolean; name: string; kind: string; words: string; at: string | null; unread: number; loud: boolean; starred: boolean; draft: boolean; locked: boolean; invited: boolean; mates?: string[]; presence?: string; shelf: number | null; level: string; hidden?: true }
+export type RailGroup = { id: string; title: string; team: number | null; owner: boolean; rows: RailRow[]; away: RailRow[] }
 export type Own = { name: string; presence: string; words: string; due: number }
 export type Rail = { area: 'chat' | 'teams'; groups: RailGroup[]; shelves: { id: number; name: string }[]; more: boolean; own: Own }
 
@@ -20,7 +20,7 @@ const saidIn = (room: RoomLine, me: string, you: string): string => {
 
 const rowOf = (room: RoomLine, me: string, you: string): RailRow => ({
   id: room.id,
-  name: room.name.slice(0, 90),
+  name: isOwn(room, me) ? `${room.name.slice(0, 90)} (${you.toLowerCase()})` : room.name.slice(0, 90),
   kind: room.kind,
   words: isChannel(room) ? '' : saidIn(room, me, you),
   at: room.at,
@@ -35,6 +35,7 @@ const rowOf = (room: RoomLine, me: string, you: string): RailRow => ({
   ...(room.kind === 'direct' && { presence: room.mates[0]?.presence }),
   shelf: room.shelf,
   level: room.unread > 0 ? room.level : '',
+  ...(room.hidden && { hidden: true as const }),
 })
 
 export const ownOf = ({ name, status, due }: Frame): Own => ({ name, presence: status.presence || 'available', words: statusText(status), due })
@@ -45,7 +46,7 @@ export function railOf(frame: Frame, area: Rail['area'], you: string, current?: 
     const rows = shown.rooms.map((room, at) => (before + at < WITH_WORDS ? rowOf(room, frame.name, you) : { ...rowOf(room, frame.name, you), words: '' }))
     before += rows.length
     const team = frame.teams.find((one) => shown.id === `team:${one.id}`)
-    return { id: shown.id, title: shown.title, team: team?.id ?? null, owner: team?.owner ?? false, rows }
+    return { id: shown.id, title: shown.title, team: team?.id ?? null, owner: team?.owner ?? false, rows, away: (shown.away ?? []).map((room) => rowOf(room, frame.name, you)) }
   })
   return { area, groups, shelves: frame.shelves, more: frame.more_rooms, own: ownOf(frame) }
 }

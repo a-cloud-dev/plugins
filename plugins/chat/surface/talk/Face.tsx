@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react'
 import { Icon, type IconName } from './icons.tsx'
 
 function lookOf(name: string): { style: CSSProperties; initials: string } {
-  const { initials, background, color } = avatarLook(name)
+  const { initials, background, color } = avatarLook(name.replace(/ \([^)]*\)$/, ''))
   return { style: { background, color }, initials }
 }
 

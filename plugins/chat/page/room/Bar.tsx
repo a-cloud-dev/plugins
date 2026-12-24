@@ -2,7 +2,7 @@ import { AppHeader, IconButton, useT, useVisit } from '@a-cloud/ui'
 import { post, type Frame, type Talk } from '../generated.ts'
 import type { Act } from '../shared/act.ts'
 import { doingOf, placedOf, starOf } from '../shared/more.ts'
-import { isChannel, pathOf, titleOf } from '../shared/rooms.ts'
+import { calledOf, isChannel, pathOf } from '../shared/rooms.ts'
 
 type Props = { data: Talk; frame: Frame; act: Act; onHere: (words: string) => void }
 
@@ -13,7 +13,7 @@ export function Bar({ data, frame, act, onHere }: Props) {
   const inThread = thread !== null && data.files === null
   const placed = placedOf(room, head, frame)
   const star = starOf(placed, t)
-  const name = titleOf(room, t('room.nameless'))
+  const name = calledOf(room, frame.name, t)
   const open = (panel: string) => void visit('get', pathOf(room.id, { at: data.at, thread: inThread ? thread.root : null, list: data.list, panel }), undefined, { background: true })
   const follow = () => {
     if (thread) void act.run(post(`/c/${room.id}/follow`), { event: thread.root, on: !thread.following }, t(thread.following ? 'thread.unfollowed' : 'thread.followed'))

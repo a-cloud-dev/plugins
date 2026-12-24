@@ -2,10 +2,11 @@ import { Surface, useState, useSurface, useT, useVisit, type Json } from '@a-clo
 import type { DeskData, TalkData } from '../../surface/talk/link.ts'
 import type { CallLine, Frame, MessageView, NoticeLine, PostPath, Talk } from '../generated.ts'
 import type { Act, Outcome } from '../shared/act.ts'
+import { plainOf } from '../shared/plain.ts'
 import type { Rail } from '../shared/rail.ts'
 import { startCall } from '../shared/keys.ts'
 import { ownOf, railOf } from '../shared/rail.ts'
-import { isChannel, pathOf, titleOf } from '../shared/rooms.ts'
+import { calledOf, isChannel, isOwn, pathOf, titleOf } from '../shared/rooms.ts'
 import { presenceText, statusText } from '../shared/status.ts'
 import { useLeaving } from './leaving.ts'
 import type { Wished } from './Wishes.tsx'
@@ -35,6 +36,8 @@ function first<T>(list: T[], room: number): T[] {
 
 type Say = (key: string) => string
 
+const pinOf = (pin: MessageView | undefined): TalkData['pin'] => (pin === undefined ? null : { id: pin.id, thread: pin.thread, name: pin.name, words: (plainOf(pin.text) || (pin.file?.name ?? '')).slice(0, 200) })
+
 function talkOf(data: Talk, t: Say): TalkData {
   const { frame, room, head, older, newer, at, seen, typing, panel, meeting, call } = data
   const joined = head.members.filter((member) => member.membership === 'join')
@@ -52,7 +55,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     thread: data.thread && { ...data.thread, ...fitted(data.thread.messages, data.thread.older, 45_000) },
     typing: typing.slice(0, 5),
     room: room.id,
-    title: titleOf(room, t('room.nameless')),
+    title: calledOf(room, frame.name, t),
     kind: room.kind,
     posts: room.posts,
     about: other ? [presenceText(other.status, t), statusText(other.status)].filter(Boolean).join(' · ') : head.topic,
@@ -61,6 +64,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     name: frame.name,
     people: joined.map((member) => member.name).slice(0, 500),
     joined: joined.length,
+    alone: isOwn(room, frame.name),
     channels: frame.rooms.filter(isChannel).map((one) => one.name).slice(0, 300),
     canSend: head.can_send,
     canManage: head.can_manage,
@@ -70,6 +74,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     notify: head.notify,
     links: head.bookmarks,
     pins: data.pins.length,
+    pin: pinOf(data.pins[0]),
     draft: head.draft,
     readUpTo: head.read_up_to,
     flagged: head.flagged,

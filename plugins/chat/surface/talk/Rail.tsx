@@ -27,9 +27,13 @@ function useRowMenu(row: RailRow) {
     ...(rail.area === 'chat' ? rail.shelves.filter((shelf) => shelf.id !== row.shelf).map((shelf, index) => ({ id: `into:${shelf.id}`, label: `${t('shelf.into')} ${shelf.name}`, apart: index === 0 })) : []),
     ...(rail.area === 'chat' ? [{ id: 'fresh', label: t('shelf.intoNew'), apart: rail.shelves.every((shelf) => shelf.id === row.shelf) }] : []),
     ...(row.shelf === null ? [] : [{ id: 'out', label: t('shelf.out') }]),
-    ...(rail.area === 'chat' && !row.invited ? [{ id: 'hide', label: t('chat.hide'), apart: true }] : []),
+    ...(row.invited ? [] : [{ id: 'hide', label: t(row.hidden ? 'channel.show' : 'chat.hide'), apart: true }]),
   ]
-  const hide = () => void run(`${at}/place`, { hidden: true }, 'chat.hidden').then((ok) => (ok && data.room === row.id ? tell('go', '/') : undefined))
+  const hide = () => {
+    if (row.hidden) return void run(`${at}/place`, { hidden: false })
+    const isChat = rail.area === 'chat'
+    void run(`${at}/place`, { hidden: true }, isChat ? 'chat.hidden' : 'channel.hidden').then((ok) => (ok && data.room === row.id ? tell('go', isChat ? '/' : '/teams') : undefined))
+  }
   const choose = (id: string) => {
     if (id === 'pin') void run(`${at}/place`, { starred: !row.starred })
     else if (id === 'hide') hide()
@@ -70,13 +74,25 @@ function Row({ row, current, onOpen }: { row: RailRow; current: boolean; onOpen:
   )
 }
 
+function Away({ rows, open, onOpen }: { rows: RailRow[]; open: string; onOpen: (room: string) => void }) {
+  const { t } = useLink()
+  const [isShown, show] = useState(false)
+  if (rows.length === 0) return null
+  return (
+    <>
+      <button type="button" className="more-row quiet" aria-expanded={isShown} onClick={() => show(!isShown)}>{t(isShown ? 'channel.lessHidden' : 'channel.allHidden').replace('{count}', String(rows.length))}</button>
+      {isShown ? <ul>{rows.map((row) => <Row key={row.id} row={row} current={row.id === open} onOpen={onOpen} />)}</ul> : null}
+    </>
+  )
+}
+
 function Group({ group, open, onOpen, isFiltered }: { group: RailGroup; open: string; onOpen: (room: string) => void; isFiltered: boolean }) {
   const { t, tell } = useLink()
   const [isShut, setShut] = useState(false)
   const title = group.title || t(`rail.${group.id}`)
   const [, shelf] = /^shelf:(\d+)$/.exec(group.id) ?? []
   const news = group.rows.filter((row) => row.unread > 0).length
-  if (group.rows.length === 0 && ((group.team === null && shelf === undefined) || isFiltered)) return null
+  if (group.rows.length === 0 && (isFiltered || group.away.length === 0) && ((group.team === null && shelf === undefined) || isFiltered)) return null
   return (
     <section>
       <h2>
@@ -86,7 +102,8 @@ function Group({ group, open, onOpen, isFiltered }: { group: RailGroup; open: st
           {shelf === undefined ? null : <Tool icon="edit" label={`${t('shelf.edit')}: ${title}`} onPress={() => tell('shelf', shelf)} />}
         </h2>
       {isShut ? null : <ul>{group.rows.map((row) => <Row key={row.id} row={row} current={row.id === open} onOpen={onOpen} />)}</ul>}
-      {!isShut && group.rows.length === 0 ? <p className="none">{t(group.team === null ? 'shelf.empty' : 'team.noChannel')}</p> : null}
+      {isShut || isFiltered ? null : <Away rows={group.away} open={open} onOpen={onOpen} />}
+      {!isShut && group.rows.length === 0 && group.away.length === 0 ? <p className="none">{t(group.team === null ? 'shelf.empty' : 'team.noChannel')}</p> : null}
     </section>
   )
 }

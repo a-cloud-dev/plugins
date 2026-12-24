@@ -184,9 +184,14 @@ fn others_unread(room: &Room, me: &str) -> (u32, u32) {
     }
 }
 
-fn is_hidden(room: &Room, place: Option<&Placement>) -> bool {
-    let latest = room.latest.as_ref().map_or("", |entry| entry.id.as_str());
-    place.and_then(|found| found.hidden_at.as_deref()) == Some(latest)
+fn is_hidden(room: &Room, place: Option<&Placement>, kind: &str) -> bool {
+    let Some(at) = place.and_then(|found| found.hidden_at.as_deref()) else {
+        return false;
+    };
+    if kind == "channel" {
+        return room.mentions == 0;
+    }
+    room.latest.as_ref().map_or("", |entry| entry.id.as_str()) == at
 }
 
 fn line(room: Room, own: &Own) -> RoomLine {
@@ -209,7 +214,7 @@ fn line(room: Room, own: &Own) -> RoomLine {
     let latest = room.latest.as_ref();
     let (unread, mentions) = others_unread(&room, &own.me);
     RoomLine {
-        hidden: is_hidden(&room, place),
+        hidden: is_hidden(&room, place, kind),
         mates: Vec::new(),
         level: latest
             .and_then(|entry| own.levels.get(&entry.id).cloned())

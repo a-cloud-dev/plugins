@@ -64,7 +64,7 @@ pub struct Around {
     pub me: String,
     pub names: HashMap<String, String>,
     pub saved: HashSet<String>,
-    pub pinned: HashSet<String>,
+    pub pinned: Vec<String>,
     pub levels: HashMap<String, String>,
     pub quoted: HashMap<String, Quote>,
 }

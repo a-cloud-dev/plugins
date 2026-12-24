@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use crate::messenger::{self as chat, Details, Entry, Notify, Position, Timeline};
 use acloud::prelude::*;
@@ -213,14 +213,13 @@ fn thread(
 }
 
 fn pinned(caller: &Caller, room: &str, around: &Around) -> Result<Vec<MessageView>> {
-    let mut ids: Vec<String> = around.pinned.iter().cloned().collect();
-    ids.truncate(100);
+    let ids: Vec<String> = around.pinned.iter().take(100).cloned().collect();
     if ids.is_empty() {
         return Ok(Vec::new());
     }
     let mut found: Vec<Entry> = chat::events(caller, &ids)?;
     found.retain(|entry| entry.room == room && !entry.redacted);
-    found.sort_by_key(|entry| std::cmp::Reverse(entry.cursor));
+    found.sort_by_key(|entry| ids.iter().position(|id| *id == entry.id));
     Ok(found
         .into_iter()
         .map(|entry| shown(entry, around))
@@ -289,8 +288,9 @@ fn drafts(me: &str, room: &str) -> Result<HashMap<String, String>> {
 
 pub fn around(caller: &Caller, details: &Details) -> Result<Around> {
     let room = details.room.id.as_str();
-    let pinned: HashSet<String> = Pin::query()
+    let pinned = Pin::query()
         .filter(Pin::ROOM.eq(room))
+        .order_by_desc("id")
         .all()?
         .into_iter()
         .map(|pin| pin.event)

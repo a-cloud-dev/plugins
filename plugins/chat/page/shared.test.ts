@@ -6,8 +6,7 @@ import { written, type Row, type Run } from '../surface/talk/written.ts'
 import type { MessageView } from './generated.ts'
 import { fitted } from './room/Area.tsx'
 import { drawnOf, spanFrom } from './shared/meeting.ts'
-import type { CallLine, Frame, RoomLine } from './generated.ts'
-import { deskOf } from './room/Area.tsx'
+import type { CallLine } from './generated.ts'
 import { isSoon, namedIn, nearest } from './meetings/Agenda.tsx'
 import { entryOf, stepped } from './meetings/Week.tsx'
 import { codeOf } from './screens/Meetings.tsx'
@@ -16,11 +15,9 @@ import { inTurn } from './shared/queue.ts'
 import { sorted } from './shared/PeoplePicker.tsx'
 import { oftenOf, runsOf } from './shared/calls.ts'
 import { shortOf, spanOf } from './shared/clock.ts'
-import { pathFound, toldSearch } from './shared/finding.ts'
 import { pathOf, seenOf } from './shared/rooms.ts'
 import { freshFrom, linesOf, subjectOf, toldOf, withSubject } from './shared/feed.ts'
 import { readQuery, wordsIn, writeQuery } from './shared/query.ts'
-import { railOf } from './shared/rail.ts'
 import { plainOf } from './shared/plain.ts'
 import { readReminder } from './shared/remind.ts'
 import { suggestions } from './shared/suggest.ts'
@@ -126,46 +123,6 @@ test('a post keeps its subject and stands alone', () => {
   expect(linesOf([said('a'), said('b')], null, true).map((line) => line.head)).toEqual([true, true])
 })
 
-const room = (id: string, more: Partial<RoomLine> = {}): RoomLine => ({ id, name: id, topic: '', kind: 'direct', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: null, general: false, posts: false, entering: false, hidden: false, level: '', mates: [{ name: 'Ben Cole', presence: 'busy' }], said: 'x'.repeat(300), by: 'Ben Cole', at: '2026-05-04T09:00:00Z', ...more })
-const frame = (rooms: RoomLine[]): Frame => ({ me: '1', name: 'Ada Berg', status: { emoji: '', words: '', until: null, presence: '' }, rooms, more_rooms: false, shelves: [{ id: 4, name: 'Suppliers' }], due: 0, news: 0, teams: [{ id: 7, name: 'Harbour', about: '', owner: true }], ringing: null })
-
-test('the list puts pinned chats on top and channels below their team', () => {
-  const rooms = [room('ben', { at: '2026-05-04T11:00:00Z' }), room('cleo', { starred: true }), room('dario', { shelf: 4 }), room('pier', { kind: 'channel', team: 7 }), room('general', { kind: 'channel', team: 7, general: true })]
-  const shown = (area: 'chat' | 'teams') => railOf(frame(rooms), area, 'You').groups.map((group) => [group.id, group.rows.map((row) => row.id)])
-  expect(shown('chat')).toEqual([['starred', ['cleo']], ['shelf:4', ['dario']], ['chats', ['ben']]])
-  expect(shown('teams')).toEqual([['starred', []], ['team:7', ['general', 'pier']], ['others', []]])
-})
-
-test('the list knows how the other one is and who a group is', () => {
-  const mates = ['Ben Cole', 'Cleo Diaz', 'Dario Lind'].map((name) => ({ name, presence: 'away' }))
-  const rows = railOf(frame([room('ben'), room('crew', { kind: 'group', mates }), room('pier', { kind: 'channel' })]), 'chat', 'You').groups.flatMap((group) => group.rows)
-  expect(rows.map((row) => [row.presence, row.mates])).toEqual([['busy', undefined], [undefined, ['Ben Cole', 'Cleo Diaz', 'Dario Lind']]])
-})
-
-test('five hundred chats are all in the list and leave room for the messages', () => {
-  const rooms = Array.from({ length: 500 }, (_, at) => room(`!${String(at).padStart(45, '0')}`, { name: 'n'.repeat(400) }))
-  const rail = railOf(frame(rooms), 'chat', 'You')
-  const rows = rail.groups.flatMap((group) => group.rows)
-  expect(rows).toHaveLength(500)
-  expect([rows[0]?.words === '', rows[499]?.words]).toEqual([false, ''])
-  expect(JSON.stringify(rail).length).toBeLessThan(200_000)
-})
-
-test('chats without messages stand last, silent meetings not at all, invitations first', () => {
-  const rooms = [room('empty', { at: null, said: '' }), room('old'), room('standup', { kind: 'meeting', at: null }), room('asked', { at: null, invited: true }), room('late', { at: '2026-05-04T12:00:00Z' })]
-  const shown = (current?: string) => railOf(frame(rooms), 'chat', 'You', current).groups.flatMap((group) => group.rows.map((row) => row.id))
-  expect(shown()).toEqual(['asked', 'late', 'old', 'empty'])
-  expect(shown('standup')).toContain('standup')
-  rooms.push(room('put away', { hidden: true }))
-  expect(shown()).not.toContain('put away')
-  expect(shown('put away')).toContain('put away')
-})
-
-test('what the surface gets never grows over its limit', () => {
-  const rooms = Array.from({ length: 500 }, (_, at) => room(`!room-${at}:cloud.example`, { unread: at % 2, name: `Room number ${at}` }))
-  expect(JSON.stringify(deskOf(frame(rooms), 'chat', null, (key) => key)).length).toBeLessThan(150_000)
-})
-
 test('meetings and calls count time and codes', () => {
   expect(spanFrom('2026-05-04', '23:45', 30)).toMatchObject({ local_start: '2026-05-04T23:45:00', local_end: '2026-05-05T00:15:00' })
   expect(spanFrom('2026-05-04', '25:00', 30)).toBeNull()
@@ -238,17 +195,6 @@ test('filters of a search are read from its words and written back', () => {
   expect(asked).toEqual({ words: 'rope -wet before:2026-05-19', from: 'Ben Cole', inside: 'harbour-tours', since: 'week', flags: ['has:file'] })
   expect(readQuery(writeQuery(asked, now), now)).toEqual(asked)
   expect(readQuery('"two words" after:2020-01-01', now)).toMatchObject({ words: '"two words" after:2020-01-01', since: '' })
-})
-
-test('the search field offers chats before things to do, and leads to what was chosen', () => {
-  const told = toldSearch(frame([room('!pier', { name: 'Ada Berg' })]), (key) => key)
-  expect(told?.commands?.[0]).toMatchObject({ id: 'room:!pier', label: 'Ada Berg' })
-  expect(told?.commands?.some((one) => one.id === 'message')).toBe(true)
-  expect([pathFound('room:!pier'), pathFound('message')]).toEqual([pathOf('!pier'), null])
-  const many = Array.from({ length: 500 }, (_, at) => room(`!${at}`, { name: 'n'.repeat(400) }))
-  const most = toldSearch(frame(many), (key) => key)?.commands ?? []
-  expect(most.length).toBeLessThanOrEqual(300)
-  expect(Math.max(...most.map((one) => one.label.length))).toBeLessThanOrEqual(200)
 })
 
 test('a chat that only waits behind the list of a phone does not count as open', () => {

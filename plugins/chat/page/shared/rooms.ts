@@ -21,7 +21,7 @@ const timeOf = (room: RoomLine): number => (room.invited ? Number.MAX_SAFE_INTEG
 const byTime = (one: RoomLine, other: RoomLine): number => timeOf(other) - timeOf(one) || byName(one, other)
 const isSilent = (room: RoomLine): boolean => room.kind === 'meeting' && room.at === null && !room.starred && !room.draft && !room.invited && room.unread === 0
 
-export type Shown = { id: string; title: string; rooms: RoomLine[] }
+export type Shown = { id: string; title: string; rooms: RoomLine[]; away?: RoomLine[] }
 
 function chats(frame: Frame, rooms: RoomLine[]): Shown[] {
   const known = new Set(frame.shelves.map((shelf) => shelf.id))
@@ -39,10 +39,21 @@ function teams(frame: Frame, rooms: RoomLine[]): Shown[] {
   ]
 }
 
+export const isOwn = (room: Pick<RoomLine, 'kind' | 'name' | 'mates'>, me: string): boolean => room.kind === 'direct' && room.mates.length === 0 && room.name === me
+
+export const calledOf = (room: RoomLine, me: string, t: (key: string) => string): string => {
+  const title = titleOf(room, t('room.nameless'))
+  return isOwn(room, me) ? `${title} (${t('you')})` : title
+}
+
 export function sections(frame: Frame, area: 'chat' | 'teams', current?: string): Shown[] {
-  const own = frame.rooms.filter((room) => isChannel(room) === (area === 'teams') && (room.id === current || !(room.hidden || isSilent(room))))
+  const all = frame.rooms.filter((room) => isChannel(room) === (area === 'teams'))
+  const own = all.filter((room) => room.id === current || !(room.hidden || isSilent(room)))
   const rest = own.filter((room) => !room.starred)
-  return [{ id: 'starred', title: '', rooms: own.filter((room) => room.starred).sort(area === 'teams' ? byName : byTime) }, ...(area === 'teams' ? teams(frame, rest) : chats(frame, rest))]
+  const starred = { id: 'starred', title: '', rooms: own.filter((room) => room.starred).sort(area === 'teams' ? byName : byTime) }
+  if (area === 'chat') return [starred, ...chats(frame, rest)]
+  const away = teams(frame, all.filter((room) => !own.includes(room)))
+  return [starred, ...teams(frame, rest).map((shown, at) => ({ ...shown, away: away[at]?.rooms ?? [] }))]
 }
 
 export function neighbour(frame: Frame, current: string | undefined, step: 1 | -1, onlyUnread: boolean): RoomLine | undefined {

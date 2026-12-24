@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { pathOf } from '../../page/shared/rooms.ts'
 import { useLink, useRun } from './context.ts'
 import { Composer } from './Composer.tsx'
 import { Feed } from './Feed.tsx'
 import { FileList } from './FileList.tsx'
 import { Head } from './Head.tsx'
-import { Tool } from './icons.tsx'
+import { Icon, Tool } from './icons.tsx'
 import { useKeys } from './keys.ts'
 import { isChannelRoom, type Pending, type Quote } from './link.ts'
 import type { Around } from './Message.tsx'
@@ -45,6 +46,19 @@ function Thread({ around, pending, quote, onQuote }: PaneProps) {
       <Feed messages={thread.messages} start={{ at: null, fresh: null }} fresh={null} pending={pending.waiting.filter((one) => one.thread === thread.root)} around={around} hasOlder={thread.older !== null} hasNewer={false} label={t('thread.title')} />
       {data.canSend ? <Composer key={thread.root} thread={thread.root} draft={thread.draft} quote={quote} onQuote={onQuote} onPending={pending.change} onEditLast={() => (last ? around.onEdit(last.id) : undefined)} placeholder={t('thread.answer')} /> : null}
     </section>
+  )
+}
+
+function Pinned() {
+  const { data, t, tell } = useLink()
+  const { pin, pins, room } = data
+  if (pin === null) return null
+  return (
+    <div className="pinned-line">
+      <Icon name="pin" />
+      <button type="button" className="to" aria-label={`${t('pin.is')}: ${pin.name}, ${pin.words}`} onClick={() => tell('go', pathOf(room, { at: pin.thread ?? pin.id, thread: pin.thread }))}><b>{pin.name}</b> {pin.words}</button>
+      {pins > 1 ? <button type="button" className="link" onClick={() => tell('panel', 'pins')}>{t('pin.every').replace('{count}', String(pins))}</button> : null}
+    </div>
   )
 }
 
@@ -92,6 +106,7 @@ export function Room() {
     <div className={`room${isOver ? ' split' : ''}${barred && isOver ? ' alone' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
       {barred && isOver ? null : <Head />}
       {data.files === null ? <section className="pane main" aria-label={data.title}>
+        <Pinned />
         <Feed messages={data.messages} start={{ at: data.at, fresh: reading.line }} fresh={isAnswering ? null : reading.line} pending={waiting} around={main} hasOlder={data.older !== null} hasNewer={data.newer !== null} label={data.title} />
         <p className="told" aria-live="polite"><Told /></p>
         {data.canSend ? <Composer thread={null} draft={data.draft} quote={quote && !quote.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onPending={pending.change} onEditLast={() => (last ? setEditing(last.id) : undefined)} placeholder={t(data.posts ? 'post.write' : 'write.to').replace('{room}', data.title)} asPost={data.posts} /> : <p className="closed">{t(data.encrypted ? 'room.encrypted' : 'room.readOnly')}</p>}

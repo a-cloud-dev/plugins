@@ -13,7 +13,7 @@ function Calling() {
   const go = (audio: boolean) => tell('go', `/call/${room}${audio ? '?audio=true' : ''}`)
   const ring = (audio: boolean) => tell('ring', audio ? 'audio' : 'video')
   if (inCall) return <button type="button" className="button strong joining" onClick={() => go(!inCall.video)}><Icon name="video" /> {t('call.join')} · {inCall.count}</button>
-  if (!data.canSend) return null
+  if (!data.canSend || data.alone) return null
   if (data.kind === 'meeting') return <button type="button" className="button strong joining" onClick={() => go(false)}><Icon name="video" /> {t('call.join')}</button>
   if (isChannelRoom(data)) return <button type="button" className="button joining" aria-label={t('meeting.meetNow')} onClick={() => go(false)}><Icon name="video" /> <span className="wide">{t('meeting.meetNow')}</span></button>
   return (

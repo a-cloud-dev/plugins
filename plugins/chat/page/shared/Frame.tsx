@@ -31,7 +31,7 @@ function Keys({ does, pressed, isRoom }: { isRoom: boolean; does: Does; pressed:
 
 function Areas({ frame, at }: { frame: FrameData; at: Place }) {
   const t = useT()
-  const unread = (inTeams: boolean) => frame.rooms.filter((room) => isChannel(room) === inTeams && (room.unread > 0 || room.invited)).length
+  const unread = (inTeams: boolean) => frame.rooms.filter((room) => isChannel(room) === inTeams && !room.hidden && (room.unread > 0 || room.invited)).length
   return (
     <NavSection>
       <NavItem label={t('nav.activity')} icon="bell" to="/activity" count={numbered(frame.news)} strong={frame.news > 0} active={at === 'activity'} />
@@ -100,7 +100,7 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, acti
   const t = useT()
   const [opened, open] = useState<Opened>(null)
   const does = useDoes(frame, room, act, open, t('unreads.allRead'))
-  const unread = frame.rooms.filter((one) => one.unread > 0).length
+  const unread = frame.rooms.filter((one) => one.unread > 0 && !one.hidden).length
   const named = tabTitle ?? title
   const isNarrow = useNarrow()
   const search = find?.onSearch ?? ((text: string) => (text === '' ? undefined : act.go(searchPath(text))))

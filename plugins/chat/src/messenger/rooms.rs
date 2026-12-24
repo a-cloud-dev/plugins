@@ -33,7 +33,7 @@ macro_rules! rooms {
                         SELECT o."id", o."name" FROM "membership" o
                         WHERE o."room" = t."room" AND o."person" <> $1
                             AND (t."kind" = 'dm' OR o."state" IN ('join', 'invite'))
-                        ORDER BY o."id" LIMIT 4) o), '') END,
+                        ORDER BY o."id" LIMIT 4) o), CASE WHEN t."kind" = 'dm' THEN m."name" ELSE '' END) END,
                 t."topic", t."encrypted", m."state",
                 t."heard",
                 CASE WHEN m."state" = 'join' AND m."notify" = 'everything' THEN
