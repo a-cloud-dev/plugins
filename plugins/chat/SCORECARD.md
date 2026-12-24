@@ -184,5 +184,6 @@ Second walk, through a channel:
 | A channel was left as a "conversation" | "Leave channel", "Leave chat" |
 | The lists said "Wed" for yesterday, the calls said "Yesterday" | all say "Yesterday" |
 | Of two chats pressed quickly the first opened | open, CR 25 |
+| On a phone the newest chat did not open: it waited unseen behind the list and counted as open | mended; every chat opens within 0.4 s of the touch (run at 375 px) |
 
 Most costly first: picture and sound (wait for the service, CR 15), sending later (CR 7), the calling card in the calendar (CR 23), files over 20 MB (CR 24).

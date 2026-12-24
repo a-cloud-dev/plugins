@@ -17,6 +17,7 @@ import { inTurn } from './shared/queue.ts'
 import { sorted } from './shared/PeoplePicker.tsx'
 import { oftenOf, runsOf } from './shared/calls.ts'
 import { shortOf, spanOf } from './shared/clock.ts'
+import { seenOf } from './shared/rooms.ts'
 import { freshFrom, linesOf, subjectOf, toldOf, withSubject } from './shared/feed.ts'
 import { readQuery, wordsIn, writeQuery } from './shared/query.ts'
 import { railOf } from './shared/rail.ts'
@@ -228,6 +229,12 @@ test('filters of a search are read from its words and written back', () => {
   expect(asked).toEqual({ words: 'rope -wet before:2026-05-19', from: 'Ben Cole', inside: 'harbour-tours', since: 'week', flags: ['has:file'] })
   expect(readQuery(writeQuery(asked, now), now)).toEqual(asked)
   expect(readQuery('"two words" after:2020-01-01', now)).toMatchObject({ words: '"two words" after:2020-01-01', since: '' })
+})
+
+test('a chat that only waits behind the list of a phone does not count as open', () => {
+  expect(seenOf('pier', true, 375)).toBeNull()
+  expect(seenOf('pier', true, 1280)).toBe('pier')
+  expect(seenOf('pier', false, 375)).toBe('pier')
 })
 
 test('a list says the time of today, yesterday by its word, then the day and the date', () => {

@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { de } from '../page/texts/de.ts'
 import { en } from '../page/texts/en.ts'
 import { inTurn } from '../page/shared/queue.ts'
+import { seenOf } from '../page/shared/rooms.ts'
 import { ActivityList } from './talk/ActivityList.tsx'
 import { LinkContext } from './talk/context.ts'
 import { readyToType } from './talk/ready.ts'
@@ -34,14 +35,14 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   }, [])
   const texts: Record<string, string> = locale.startsWith('de') ? de : en
   const t = (key: string) => texts[key] ?? key
-  const link: Link = { ...fixed, data: open ?? NOTHING, rail, ringing, leaving, files, locale: texts.locale ?? 'en', t }
+  const seen = seenOf(open, resting, innerWidth)
+  const link: Link = { ...fixed, data: seen ?? NOTHING, rail, ringing, leaving, files, locale: texts.locale ?? 'en', t }
   useTone(ringing !== null && rail.own.presence !== 'dnd')
-  const isShown = open !== null && !(resting && innerWidth <= 760)
   return (
     <LinkContext value={link}>
-      <main className={`desk${isShown ? ' opened' : ''}${calls ? ' calling' : ''}`}>
+      <main className={`desk${seen ? ' opened' : ''}${calls ? ' calling' : ''}`}>
         {calls ? <CallsArea calls={calls} /> : notices ? <ActivityList notices={notices} /> : <RailList />}
-        {calls ? null : isShown ? <Room key={`${open.room} ${open.at ?? ''}`} /> : <div className="choose">{t(notices ? 'activity.choose' : rail.area === 'chat' ? 'chat.choose' : 'teams.choose')}</div>}
+        {calls ? null : seen ? <Room key={`${seen.room} ${seen.at ?? ''}`} /> : <div className="choose">{t(notices ? 'activity.choose' : rail.area === 'chat' ? 'chat.choose' : 'teams.choose')}</div>}
       </main>
     </LinkContext>
   )

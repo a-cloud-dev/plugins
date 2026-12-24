@@ -5,6 +5,10 @@ export const pathOf = (room: string, more: Record<string, string | number | null
   return `/c/${room}${asked.length > 0 ? `?${asked.join('&')}` : ''}`
 }
 
+const PHONE = 760
+
+export const seenOf = <T>(open: T | null, resting: boolean, width: number): T | null => (resting && width <= PHONE ? null : open)
+
 export const isChannel = (room: Pick<RoomLine, 'kind'>): boolean => room.kind === 'channel'
 
 export const titleOf = (room: Pick<RoomLine, 'kind' | 'name'>, nameless: string): string => {
