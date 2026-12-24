@@ -6,11 +6,10 @@ Delivered with this pair and in use here: links to mail addresses, numbers and w
 
 Number 4 (an address book for everyone) is done in this app since the books are its own. The account name of the caller and the paths for phones came with this pair. Numbers 1 to 3 (row actions under the pointer, buttons in the head, short messages) are delivered with 0.76.0, buttons that lead to `mailto:`, `tel:` and `sms:` with 0.77.0, all in use here; the others keep their numbers.
 
-## 5. Mails on the page of a contact
+## 5. Mails and meetings on the page of a contact
 
-- **What:** Mail calls Contacts (`find`, `known`), so Contacts cannot call Mail: two apps that call each other are refused ("bindings form a cycle", `crates/runtime/src/generation.rs`). The recent mails with a person, which stood on their page until today, therefore need the slot `contact.activity` (below), filled by Mail.
-- **What a person notices:** the page of a contact shows meetings and no mails; in Google Contacts one click opens them.
-- **Before anybody runs into it:** Contacts calls Calendar (`between`), so Calendar cannot use `known` of Contacts for "only from people I know". The same circle, found only when both are installed.
+- **What:** two apps that call each other are refused ("bindings form a cycle", `crates/runtime/src/generation.rs`), also when both are optional. Mail and Calendar call Contacts for suggestions, so Contacts calls neither. The recent mails and the meetings with a person therefore need the slot `contact.activity` (below), filled by Mail and by Calendar.
+- **What a person notices:** the page of a contact shows neither; in Google Contacts they are one click away.
 - **Also wanted:** a way into the mail app that takes hundreds of recipients, which a `mailto:` link cannot hold.
 
 ## 6. More of the directory
@@ -25,7 +24,6 @@ Done in the plugin: a `Surface` draws the contacts and `surface.print()` prints 
 
 ## 8. Small ones
 
-- `Page` with `width="readable"` (kit 0.87.0): the title stands at the left edge, the content in a column in the middle, 90 pixels apart at 1440. Wanted: the title begins where the column begins, as in a page with `heading="content"`.
 - On a phone a `Menu` of the head becomes a second level under More, and there its `checked` entries lose their tick: "Sort by first name" does not say that it is chosen (0.87.0).
 - A `Dialog` opened from a `Menu` gives the focus to the whole page when it closes; opened by a button it goes back to the button. Wanted: back to the button of the menu.
 - On a phone the new round button lies over the arrow to the next page of a `Table` until the page is scrolled to its end. Wanted: the row with the pages keeps clear of it.
@@ -76,9 +74,9 @@ Who may not read one of them sees "No access", the same as for a thing that does
 | Slot | About | Where | Size |
 | --- | --- | --- | --- |
 | `contact.actions` | one contact | under the name, beside Email, Call and Map | buttons in one line |
-| `contact.activity` | one contact with all its mail addresses and numbers | below the notes, where the meetings stand now | full width of the page, up to 5 rows and a link "all" per app |
+| `contact.activity` | one contact with all its mail addresses and numbers | below the notes | full width of the page, up to 5 rows and a link "all" per app |
 | `contact.facts` | one contact | below "About" | lines of name and value |
 | `selection.actions` | up to 5000 chosen contacts | menu of the selection | menu entries |
 | `label.actions` | one label | menu of the label | menu entries |
 
-`contact.activity` would replace the meetings this app reads itself today through `src/meetings.rs`; mails, meetings, shared files and open tasks with a person belong in the same place.
+`contact.activity`: mails, meetings, shared files and open tasks with a person belong in the same place.

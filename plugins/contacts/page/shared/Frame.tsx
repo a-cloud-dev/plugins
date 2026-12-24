@@ -1,4 +1,4 @@
-import { AppHeader, Button, Crumbs, Hotkey, NameField, NavAction, NavItem, NavSection, Page, Row, Stack, Text, Toast, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { AppHeader, Button, Hotkey, NameField, NavAction, NavItem, NavSection, Page, Row, Stack, Text, Toast, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
 import { didText } from '../parts/EventList.tsx'
 import type { Act } from './act.ts'
 import { asHex } from './colours.ts'
@@ -94,7 +94,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
   const start = withQuery('/new', at === 'label' ? { label: chosen } : at === 'book' ? { book: chosen } : {})
   return (
     <Page title={title} width={readable ? 'readable' : 'full'} heading={above ? 'content' : 'page'} {...search}>
-      <AppHeader title={heading} actions={actions}>{above ? <Crumbs label={t('back')} items={[above]} /> : null}</AppHeader>
+      <AppHeader title={heading} actions={actions} back={above?.label} onBack={above ? () => void visit('get', above.to) : undefined} />
       {frame.books.some(canWrite) ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
       <NavSection>
         <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} count={frame.total} />

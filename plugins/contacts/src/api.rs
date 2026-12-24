@@ -22,7 +22,12 @@ pub mod api {
     }
 
     pub fn find(words: String, how_many: u32) -> Result<Vec<Person>> {
-        let found = lookup::find(&Books::load()?, &words, usize::try_from(how_many)?)?;
+        let found = lookup::find(
+            &Books::load()?,
+            &me()?.id,
+            &words,
+            usize::try_from(how_many)?,
+        )?;
         let shown = found.into_iter().map(|one| Person {
             name: one.name,
             address: one.address,

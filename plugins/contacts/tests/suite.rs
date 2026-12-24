@@ -17,9 +17,6 @@ mod lookup;
 mod mail;
 
 #[cfg(test)]
-mod meetings;
-
-#[cfg(test)]
 mod paper;
 
 #[cfg(test)]

@@ -68,7 +68,7 @@ export type Letter = { letter: string; page: number }
 export type ShareRow = { id: string; kind: string; party: string; name: string; role: string }
 export type Suits = { id: number; name: string }
 
-export type GetPath = '/' | '/addresses' | '/bin' | '/books' | `/c/${string}` | `/c/${string}/edit` | `/c/${string}/history` | `/c/${string}/meetings` | `/c/${string}/numbers` | '/exchange' | `/export/${string}` | '/history' | `/history/${string}` | '/ids' | `/import/${string}` | '/merge' | '/merge/chosen' | '/new' | '/often' | '/others' | '/parties' | '/person' | '/print' | '/print/cards'
+export type GetPath = '/' | '/addresses' | '/bin' | '/books' | `/c/${string}` | `/c/${string}/edit` | `/c/${string}/history` | `/c/${string}/numbers` | '/exchange' | `/export/${string}` | '/history' | `/history/${string}` | '/ids' | `/import/${string}` | '/merge' | '/merge/chosen' | '/new' | '/often' | '/others' | '/parties' | '/person' | '/print' | '/print/cards'
 export type PostPath = '/books' | `/books/${string}/leave` | `/books/${string}/shares` | '/c' | '/delete' | '/details' | '/details/dismiss' | '/export' | `/export/${string}/next` | '/import' | `/import/${string}/next` | '/labels' | '/many' | '/merge' | '/merge/all' | '/merge/chosen' | '/merge/dismiss' | '/move' | '/restore' | '/restore/time' | '/undo'
 export type PutPath = `/books/${string}` | `/c/${string}` | '/hidden' | '/labels' | '/labels/apply' | '/prefs' | '/star'
 export type DeletePath = '/bin' | `/books/${string}` | `/books/${string}/shares/${string}` | '/labels' | '/merge/dismiss'

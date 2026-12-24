@@ -14,7 +14,6 @@ declare global {
 const ACTIONS = ['created', 'changed', 'deleted', 'starred', 'unstarred', 'labelled', 'label_renamed', 'label_deleted', 'moved', 'copied', 'merged', 'imported', 'undone', 'restored', 'rolled_back']
 
 const FAMILIES: Record<string, string[]> = {
-  'meetings.': ['coming', 'past'],
   'did.': ACTIONS,
   'event.': [...ACTIONS, 'removed'],
   'elsewhere.': ['created', 'changed', 'removed'],

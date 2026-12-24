@@ -34,7 +34,7 @@ pub struct Circle {
 
 type Owner = (Id, String);
 
-fn owners(books: &Books, people: &[Contacted]) -> Result<BTreeMap<String, Owner>> {
+pub fn owners(books: &Books, people: &[Contacted]) -> Result<BTreeMap<String, Owner>> {
     let keys: Vec<String> = people
         .iter()
         .map(|one| format!("e:{}", fold(&one.address)))

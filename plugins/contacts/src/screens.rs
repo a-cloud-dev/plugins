@@ -15,7 +15,6 @@ mod handlers {
     use crate::labels;
     use crate::language::refuse;
     use crate::list::{self, ListQuery};
-    use crate::meetings;
     use crate::person::{self, Draft, Edit, Saved};
     use crate::photos;
     use crate::prefs::{self, Prefs};
@@ -81,11 +80,6 @@ mod handlers {
     #[get("/c/{id}/numbers")]
     fn numbers(id: Id) -> Result<Answer> {
         data(&contacted::numbers(&Books::load()?, &me()?.id, id)?)
-    }
-
-    #[get("/c/{id}/meetings")]
-    fn meetings(id: Id) -> Result<Answer> {
-        data(&meetings::meetings(&Books::load()?, id)?)
     }
 
     #[get("/person")]

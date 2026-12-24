@@ -126,3 +126,36 @@ fn a_card_from_a_phone_is_found_before_contacts_was_ever_opened() {
     kit.phone_adds("p2", &card("p2", "Linus Falk", "EMAIL:linus@example.com"));
     assert_eq!(known(&mut kit, &["linus@example.com"]).len(), 1);
 }
+
+#[test]
+fn whom_one_writes_to_is_suggested_first_saved_or_not() {
+    let mut kit = Kit::start();
+    kit.create(person("Mira Adler", &["adler@example.com"]));
+    kit.create(person("Mira Holm", &["Holm@Example.com"]));
+    let mut wrote = |name: &str, address: &str| {
+        let (name, address) = (name.to_owned(), address.to_owned());
+        let to = vec![api::Person { name, address }];
+        kit.app.run(|| api::wrote(to)).expect("noted");
+    };
+    for _ in 0..3 {
+        wrote("Holm, M.", "holm@example.com");
+    }
+    wrote("Mira Zimmer", "zimmer@example.net");
+    wrote("", "tom@example.net");
+    assert_eq!(
+        addresses(&mut kit, "mira"),
+        [
+            "Holm@Example.com",
+            "zimmer@example.net",
+            "adler@example.com"
+        ]
+    );
+    assert_eq!(addresses(&mut kit, "tom"), ["tom@example.net"]);
+    let first = found(&mut kit, "").remove(0);
+    assert_eq!(
+        first,
+        ("Mira Holm".to_owned(), "holm@example.com".to_owned())
+    );
+    assert_eq!(found(&mut kit, "").len(), 3);
+    assert!(found(kit.ben(), "").is_empty() && found(kit.ben(), "tom").is_empty());
+}

@@ -1,6 +1,5 @@
 import { Avatar, Button, Callout, Hotkey, IconButton, Menu, Row, Stack, Text, TitleField, useState, useT, useVisit } from '@a-cloud/ui'
 import { More, Reach, Ways } from '../parts/Details.tsx'
-import { Meetings } from '../parts/Meetings.tsx'
 import { Numbers } from '../parts/Numbers.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
 import { PersonHistory } from '../parts/PersonHistory.tsx'
@@ -97,7 +96,6 @@ export function Person({ frame, person }: PersonData) {
       <Reach fields={person.fields} />
       <More fields={person.fields} />
       <Notes key={person.id} person={person} act={act} />
-      {person.fields.emails.length > 0 ? <Meetings id={person.id} act={act} /> : null}
       {person.fields.emails.length > 0 ? <Numbers id={person.id} act={act} /> : null}
       {frame.books.length > 1 ? (
         <Text tone="muted" size="small">

@@ -113,5 +113,3 @@ export const usual = (books: Book[]): Book | undefined => books.find((book) => b
 
 export type Mailed = { contact: number | null; name: string; address: string; count: number; last: string; suits: { id: number; name: string } | null; photo: boolean }
 export type Circle = { people: Mailed[] }
-export type Meeting = { uid: string; title: string; place: string; at: string; whole_day: boolean }
-export type Meetings = { coming: Meeting[]; past: Meeting[] }

@@ -40,7 +40,7 @@ Every change is noted with the contact as it was before (`change`), for 30 days.
 
 | Function | Given | Answer |
 | --- | --- | --- |
-| `find` | words, how many (at most 50) | name and mail address, one line for each address, best first: the name begins so, a word of it begins so, the address, anything else of the contact. The same address stands once |
+| `find` | words, how many (at most 50) | name and mail address, one line for each address, best first: the name begins so, a word of it begins so, the address, anything else of the contact; among equals those written to most (`wrote`). People one wrote to and has not saved are found too. Without words: whom the person writes to most, for a field that has just been entered. The same address stands once |
 | `known` | up to 50 addresses | those of them that stand in a book, written as they were given |
 | `wrote` | up to 500 people: name (may be empty) and address | nothing. Call it once for each mail that is sent, with everybody in To, Cc and Bcc but the sender. It feeds "Frequently contacted" and "Other contacts" |
 | `heard` | the address a mail came from, its text without HTML | nothing. Call it when somebody opens a mail. Telephone numbers in the last lines are offered on the page of the contact; nothing else of the text is kept, and nothing at all when the address stands in no book |
@@ -48,8 +48,8 @@ Every change is noted with the contact as it was before (`change`), for 30 days.
 
 - Upper and lower case do not matter, in `find` accents neither: `jorg` finds Jörg. In `known` they do: `moller@…` is not `möller@…`.
 - `wrote` and `heard` write, so they cannot be called from a route that may only read. They take 8 and 20 ms.
-- Contacts calls the calendar, never mail: the platform refuses apps that call each other in a circle.
-- `find` is made to be asked while typing: 13 to 33 ms with 10,000 contacts. `known` takes about 10 ms, ask for all addresses at once.
+- Contacts calls no other app, so every app may call it: the platform refuses apps that call each other in a circle.
+- `find` is made to be asked while typing: 28 to 44 ms with 10,000 contacts and 2,000 people written to. `known` takes about 10 ms, ask for all addresses at once.
 - What a phone or computer changed is there with the next call.
 - An address in a book says that the person wrote it down, not that a mail really came from there.
 

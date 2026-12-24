@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::db::statement;
@@ -5,6 +6,8 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 
 use crate::books::Books;
+use crate::contacted;
+use crate::reached::{self, Contacted};
 use crate::text::id_list;
 use crate::text::{fold, words};
 use crate::{shelf, vcard};
@@ -12,6 +15,7 @@ use crate::{shelf, vcard};
 const MOST_FOUND: usize = 50;
 const MOST_ASKED: usize = 50;
 const CANDIDATES: i64 = 60;
+const FAR: usize = 5;
 
 pub struct Person {
     pub name: String,
@@ -75,31 +79,70 @@ fn distance(name: &str, address: &str, wanted: &[String]) -> usize {
     {
         4
     } else {
-        5
+        FAR
     }
 }
 
-pub fn find(books: &Books, asked: &str, how_many: usize) -> Result<Vec<Person>> {
-    let wanted = words(asked);
-    if wanted.is_empty() || how_many == 0 {
-        return Ok(Vec::new());
-    }
-    let people = candidates(books, &wanted)?;
+fn most_written_to(
+    books: &Books,
+    mut people: Vec<Contacted>,
+    how_many: usize,
+) -> Result<Vec<Person>> {
+    people.truncate(how_many);
+    let owners = contacted::owners(books, &people)?;
+    let named = people.into_iter().map(|one| {
+        let owner = owners.get(&format!("e:{}", fold(&one.address)));
+        Person {
+            name: owner.map_or(one.name, |(_, name)| name.clone()),
+            address: one.address,
+        }
+    });
+    Ok(named.collect())
+}
+
+fn saved(books: &Books, wanted: &[String]) -> Result<Vec<Person>> {
+    let people = candidates(books, wanted)?;
     let ids: Vec<Id> = people.iter().map(|(id, _)| *id).collect();
     let mut held = addresses(&ids)?;
-    let mut lines: Vec<(usize, Person)> = Vec::new();
+    let mut lines = Vec::new();
     for (id, name) in people {
         for address in held.remove(&id).unwrap_or_default() {
-            let place = distance(&name, &address, &wanted);
             let name = name.clone();
-            lines.push((place, Person { name, address }));
+            lines.push(Person { name, address });
         }
     }
-    lines.sort_by_key(|(place, _)| *place);
+    Ok(lines)
+}
+
+pub fn find(books: &Books, person: &str, asked: &str, how_many: usize) -> Result<Vec<Person>> {
+    let wanted = words(asked);
+    let how_many = how_many.min(MOST_FOUND);
+    if how_many == 0 {
+        return Ok(Vec::new());
+    }
+    let reached = reached::contacted(person)?;
+    if wanted.is_empty() {
+        return most_written_to(books, reached, how_many);
+    }
+    let mut lines = saved(books, &wanted)?;
+    let counts: BTreeMap<String, i64> = reached
+        .iter()
+        .map(|one| (one.address.clone(), one.count))
+        .collect();
+    let others = reached.into_iter().map(|one| Person {
+        name: one.name,
+        address: one.address,
+    });
+    lines.extend(others.filter(|one| distance(&one.name, &one.address, &wanted) < FAR));
+    lines.sort_by_cached_key(|one| {
+        let count = counts.get(&one.address.to_lowercase()).copied();
+        let place = distance(&one.name, &one.address, &wanted);
+        (place, Reverse(count.unwrap_or_default()))
+    });
     let mut seen = BTreeSet::new();
-    let lines = lines.into_iter().map(|(_, person)| person);
-    let once = lines.filter(|one| seen.insert(one.address.to_lowercase()));
-    Ok(once.take(how_many.min(MOST_FOUND)).collect())
+    lines.retain(|one| seen.insert(one.address.to_lowercase()));
+    lines.truncate(how_many);
+    Ok(lines)
 }
 
 pub fn known(books: &Books, asked: Vec<String>) -> Result<Vec<String>> {
