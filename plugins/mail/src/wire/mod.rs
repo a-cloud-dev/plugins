@@ -5,6 +5,7 @@ use acloud::prelude::*;
 
 pub enum More {
     Data(Vec<u8>),
+    Told,
     Late,
     Gone,
 }
@@ -15,6 +16,8 @@ pub trait Wire {
     fn peer(&self) -> &str;
     fn is_secure(&self) -> bool;
     fn more(&mut self, wait: Duration) -> impl Future<Output = Result<More>>;
+    fn listen(&mut self, person: &Self::Person) -> Result<()>;
+    fn news(&mut self, wait: Duration) -> impl Future<Output = Result<More>>;
     fn send(&mut self, data: &[u8]) -> impl Future<Output = Result<()>>;
     fn secure(&mut self, last: &[u8]) -> impl Future<Output = Result<()>>;
     fn sign_in(&mut self, name: &str, password: &str)
@@ -109,7 +112,7 @@ impl<W: Wire> Stream<W> {
                 self.held.extend(bytes);
                 Ok(Next::Found(()))
             }
-            More::Late => Ok(Next::Late),
+            More::Told | More::Late => Ok(Next::Late),
             More::Gone => Ok(Next::Gone),
         }
     }
@@ -137,6 +140,28 @@ impl<W: Wire> Stream<W> {
                 Next::Gone => return Ok(Next::Gone),
             }
         }
+    }
+
+    pub async fn line_or_news(
+        &mut self,
+        most: usize,
+        wait: Duration,
+    ) -> Result<Next<Option<Vec<u8>>>> {
+        if !self.held().contains(&b'\n') {
+            self.flush().await?;
+            match self.wire.news(wait).await? {
+                More::Data(bytes) => self.held.extend(bytes),
+                More::Told => return Ok(Next::Found(None)),
+                More::Late => return Ok(Next::Late),
+                More::Gone => return Ok(Next::Gone),
+            }
+        }
+        Ok(match self.line(most, wait).await? {
+            Next::Found(line) => Next::Found(Some(line)),
+            Next::TooLong => Next::TooLong,
+            Next::Late => Next::Late,
+            Next::Gone => Next::Gone,
+        })
     }
 
     pub fn calm(&mut self) {

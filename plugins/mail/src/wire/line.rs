@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use acloud::ErrorKind;
 use acloud::prelude::*;
-use acloud::service::{Connection, SignedIn};
+use acloud::service::{Connection, Heard, SignedIn};
 
 use super::{More, Wire};
 
@@ -57,6 +57,20 @@ impl Wire for Port {
             count /= 2;
         }
         Ok(More::Data(found))
+    }
+
+    fn listen(&mut self, person: &SignedIn) -> Result<()> {
+        self.client.listen(&crate::gate::name_of(person.id()))
+    }
+
+    async fn news(&mut self, wait: Duration) -> Result<More> {
+        match self.client.next().within(wait).await {
+            Ok(Some(Heard::Line(line))) => Ok(More::Data(format!("{line}\n").into_bytes())),
+            Ok(Some(_)) => Ok(More::Told),
+            Ok(None) => Ok(More::Gone),
+            Err(error) if error.kind() == ErrorKind::Limit => Ok(More::Late),
+            Err(error) => Err(error),
+        }
     }
 
     async fn send(&mut self, data: &[u8]) -> Result<()> {

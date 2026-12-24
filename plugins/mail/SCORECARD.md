@@ -40,7 +40,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Right click on a conversation (menu of the row) | = answer, forward, put away, snooze, move, label, mute, spam, mail of this person; also with Shift+F10; a row outside the chosen ones stands for itself; no "open in a new window", a drawing area cannot open one | `menu: the menu of a row…`, `menu: beside an open conversation the menu…`, walk on 73fdd82f, `pictures/menu-1440-light.png` |
 | 2 | Drag a conversation onto a label | – core request 9 | |
 | 2 | Move to a folder | = | `acting::folders_are_made_filled_renamed_and_deleted` |
-| 2 | Snooze with suggestions and own time (7622010) | ⬇ comes back with the next visit, core request 6 | `sorting::a_snoozed_conversation_comes_back_unread`, walk |
+| 2 | Snooze with suggestions and own time (7622010) | = comes back at its time, unread and with a notice, nobody has to look | `sorting::a_snoozed_conversation_comes_back_unread`, `sorting::the_end_of_a_snooze_is_told_once` |
 | 2 | Mute (16594169) | = | `acting::a_muted_conversation_stays_out_of_the_inbox` |
 | 2 | Report spam, not spam (1366858) | ⬇ teaches by sender and by words of the subject, for this person only; works at the next visit; Gmail learns from everybody | `inbox::spam_teaches_by_sender_and_not_spam_takes_it_back`, `inbox::spam_teaches_by_words_but_never_hides_known_people` |
 | 1 | Block a sender (8151) | = | `sorting::a_blocked_sender_lands_in_spam` |
@@ -89,7 +89,8 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | W | Gmail | Ours | Proof |
 | --- | --- | --- | --- |
 | 3 | New mail appears without loading | = | `sorting::changed_mail_reloads_open_pages` |
-| 2 | Filters: conditions, actions, for older mail too (6579) | ⬇ with several conditions or labels only at the next visit; no forwarding; core request 5 | `sorting::a_filter_is_applied_to_older_mail`, walk |
+| 2 | Filters: conditions, actions, for older mail too (6579) | ⬇ no forwarding; they act while a mail is delivered, before anybody sees it | `arriving::a_filter_for_words_works_while_nobody_looks`, `sorting::a_filter_is_applied_to_older_mail`, walk |
+| 3 | Notice of new mail: first tab, all, never (1075549) | = 0.1 s after the mail came | `arriving::new_mail_is_told_once_to_its_owner`, `arriving::a_person_chooses_what_is_told`, walk |
 | 2 | Absence reply (25922) | ⬇ not only to contacts | `sorting::the_absence_reply_is_kept` |
 | 1 | Forward all mail (15162918), delegation | – core request 11 | |
 
@@ -104,24 +105,39 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Empty, nothing found, gone, failed, loading | = a failed action puts the row back and says so | `page: a refused action…`, `pictures/state-…` |
 | 2 | Two languages | = | `texts.test.ts` |
 
+## Mail programs
+
+Walked on 2026-12-24 with the mail clients of Python (`smtplib`, `imaplib`) against server 8a917b54. Outlook, Apple Mail and Thunderbird themselves are not tried yet.
+
+| W | Gmail | Ours | Proof |
+| --- | --- | --- | --- |
+| 3 | Mail from other servers comes in, encrypted and not | = 70 to 170 ms, 20 MB in 8.7 s; no relay for strangers | `ports::…`, walk |
+| 3 | A phone reads, sorts, searches and marks (7126229) | = signs in with an app password | `programs::…` (11 dialogues), walk |
+| 3 | A phone hands in mail | = 70 ms on 587 and 465 | `ports::…`, walk |
+| 2 | A waiting program hears of new mail at once | = | `programs::an_idle_program_hears_of_a_new_mail_and_of_what_the_app_does` |
+| 2 | A program that comes back reads only what changed | ⬆ QRESYNC, which Gmail does not offer | `programs::a_program_that_comes_back_hears_only_what_changed` |
+| 1 | Old mail uploaded by a program is not filtered or told | = | `arriving::old_mail_a_program_uploads_is_neither_told_nor_filtered` |
+| 3 | Mail to other servers | – request 20 | |
+
+With 50,000 mails in the inbox: open 41 ms, unread 41 ms, search by sender 78 ms, the newest 50 heads 89 ms, the marks of all 50,000 in 1.9 s, 1000 heads in 1.4 s. A file of 15 MB came back byte for byte in 3.6 s.
+
 ## With 50,000 messages
 
-One mailbox with 50,021 invented messages, 800 of them promotions, server 5aec211c on the same computer, each address 9 times over HTTP. The goal of 100 ms is set for 10,000 messages; this is what comes after.
+Own storage, one mailbox with 50,013 invented messages in 36,000 conversations, release build of server 8a917b54 on the same computer, each address 9 times over HTTP, 2026-12-24. The goal of 100 ms is set for 10,000 messages; this is what comes after.
 
 | Page | Median ms | Worst ms |
 | --- | --- | --- |
-| Inbox, first tab | 98 | 113 |
-| Promotions | 109 | 117 |
-| Social, empty | 192 | 220 |
-| All mail | 76 | 79 |
-| Starred | 84 | 98 |
-| Unread only | 104 | 137 |
-| Conversation | 99 | 104 |
-| Settings, filters | 53 | 55 |
-| Inbox, important first | 94 | 131 |
-| Search with an operator (`from:lena`) | 89 | 95 |
-| Search for a word, 10,000 messages in the index | 241 | 387 |
-| Search for a word, 20,000 messages in the index | 654 | 680 |
+| Inbox, first tab | 109 | 130 |
+| Promotions | 90 | 121 |
+| All mail | 93 | 126 |
+| Starred | 112 | 156 |
+| Unread only | 111 | 163 |
+| Conversation | 57 | 70 |
+| Settings, filters | 43 | 53 |
+| Search with an operator (`from:lena`) | 143 | 188 |
+| Search for a word | 1122 | 1388 |
+
+Of the search for a word 780 to 1080 ms are one lookup in the shared index of the server, for a mailbox of six mails as well (request 27).
 
 Walked on f8849ccf: a picture of 3.3 MB and a table of 840 KB sent together, opened and downloaded whole; a star and "unread" reach every chosen conversation, a draft too (`acting::a_star_and_unread_reach…`, `acting::a_draft_can_be_starred`).
 
@@ -215,7 +231,6 @@ Compared with the public help of Gmail, not with a trial in an account.
 
 - "Starred" and the lists of labels leave out a conversation whose newest message lies in another folder, for instance one's own answer. The core asks only the newest folder, request 17.
 - Seconds of Gmail: not measurable here, that needs an account there. Its clicks and keys below follow the public help, not a trial.
-- Searching for a word with 10,000 messages takes about 220 ms on the server, once 499, over the 100 ms allowed. About 150 ms of it are the core's own full text search, request 7.
-- Pages in the browser were walked with ready-made mail, not with a real mail program on the other side.
+- Searching for a word takes over a second, against the 100 ms allowed, request 27.
 - axe finds one thing of Mail's own: a row is read as "Unread, Mia Olsen, Lunch tomorrow?, Wed, December 23", without the first words of the mail and with the full date, so it is not the visible text word for word. That is meant: the words that count come first.
 - Screen reader: the tree a reader gets was read for list and conversation and corrected (drafts, stars, attachments and labels are said, senders are headings, `page: what signs show…`). No walk with a real reader, there is none here.

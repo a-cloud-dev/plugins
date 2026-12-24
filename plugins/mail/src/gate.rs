@@ -79,6 +79,14 @@ impl Desk<SignedIn> for Counter {
     }
 }
 
+pub fn name_of(person: &str) -> String {
+    format!("box-{person}")
+}
+
+pub fn tell(person: &str) -> Result<()> {
+    ports::tell(name_of(person), "changed")
+}
+
 #[acloud::service]
 pub mod ports {
     use acloud::prelude::*;

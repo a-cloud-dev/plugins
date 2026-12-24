@@ -1,6 +1,6 @@
 # Requests to the core
 
-What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 6d043f3, a.cloud 8a917b54. Numbers stay as they were; what the pair of 2026-12-23, evening, brought is gone from the list (Mod+Enter, mails as they were sent, compose windows, people, signs as keys, counts) and the correction release (line breaks of mails, counts of any size).
+What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 336adef, a.cloud aefbcff5. Numbers stay as they were; what the pair of 2026-12-23, evening, brought is gone from the list (Mod+Enter, mails as they were sent, compose windows, people, signs as keys, counts) and the correction release (line breaks of mails, counts of any size).
 
 Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15 and 17.
 
@@ -27,11 +27,6 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 
 - **What:** `OF_THE_SERVER` in `crates/plugins/src/package/component_admission/provided_sections.rs` lacks `acloud:shell/`. So `8a917b54` refuses any plugin with `#[acloud::shell]`: "acloud:shell/contributions@1.0.0: the component exports it and the manifest does not describe it in provides". For the walk I left the badge out, on my machine only.
 - **Also:** the ports 25, 465, 587, 143 and 993 are free for the app only with `MAIL_SMTP_PORT=0` and its four siblings, as long as the core has mail; and with `PLUGIN_TLS_CERT` and `PLUGIN_TLS_KEY`. `acloud-plugin dev` could make a certificate by itself.
-
-## 25. Telling a connection
-
-- **What:** `Connection::listen` and `Heard::Told` are there, but the SDK has no function for a step or a page to tell a name, though `service-interface.md` calls `tell` of `acloud:platform/live` existing. Until then an idle mail program looks again every 15 seconds.
-- **Wished:** `acloud::service::tell(name, text)`, after the changes are saved. Together with 24 a wait for "bytes or news".
 
 ## 24. Reading what is there, on a connection
 

@@ -23,7 +23,7 @@ impl Program {
 
     fn say(&mut self, text: &str) -> String {
         self.0.send(text).unwrap();
-        String::from_utf8(self.0.received()).unwrap()
+        String::from_utf8(self.0.received().unwrap()).unwrap()
     }
 
     fn ask(&mut self, command: &str) -> String {
@@ -236,8 +236,9 @@ fn an_idle_program_hears_of_a_new_mail_and_of_what_the_app_does() {
     program.done("SELECT INBOX");
     assert_eq!(program.say("a IDLE\r\n"), "+ idling\r\n");
     post.arrive("lena@example.com", "Third", "Hello");
-    post.app.let_pass(Duration::from_secs(16)).unwrap();
     assert_eq!(program.say(""), "* 3 EXISTS\r\n");
+    post.app.let_pass(Duration::from_secs(121)).unwrap();
+    assert_eq!(program.say(""), "* OK still here\r\n");
     assert_eq!(program.say("DONE\r\n"), "a OK IDLE completed\r\n");
 }
 

@@ -6,12 +6,12 @@ use super::session::{Handled, Selected, Session, Stop};
 use super::uids::{Uids, set_text};
 use crate::gate::ports;
 use crate::store::programs::Line;
-use crate::wire::Next;
+use crate::wire::{Next, Wire};
 
 const FLAGS: &str = "* FLAGS (\\Answered \\Flagged \\Deleted \\Seen \\Draft)\r\n";
 const PERMANENT: &str = "PERMANENTFLAGS (\\Answered \\Flagged \\Deleted \\Seen \\Draft \\*)";
-const LOOK_AGAIN: Duration = Duration::from_secs(15);
-const MOST_LOOKS: u32 = 4 * 29;
+const STILL_HERE: Duration = Duration::from_secs(120);
+const MOST_WAITS: u32 = 15;
 
 pub fn flags(line: &Line) -> String {
     let own = [
@@ -213,15 +213,23 @@ impl Session {
     }
 
     pub(super) async fn idle(&mut self) -> Handled {
+        if let Some(person) = &self.person {
+            self.stream.wire.listen(person)?;
+        }
         self.stream.say("+ idling\r\n");
-        for _ in 0..MOST_LOOKS {
+        let mut waits = 0;
+        while waits < MOST_WAITS {
             self.sync(true).await?;
             self.stream.calm();
-            match self.stream.line(1024, LOOK_AGAIN).await? {
-                Next::Found(line) if line.trim_ascii().eq_ignore_ascii_case(b"DONE") => {
+            match self.stream.line_or_news(1024, STILL_HERE).await? {
+                Next::Found(Some(line)) if line.trim_ascii().eq_ignore_ascii_case(b"DONE") => {
                     return Ok(Reply::ok("IDLE completed"));
                 }
-                Next::Late => {}
+                Next::Found(None) => {}
+                Next::Late => {
+                    self.stream.say("* OK still here\r\n");
+                    waits += 1;
+                }
                 Next::Gone => return Err(Stop::Gone),
                 _ => return Ok(Reply::bad("DONE is expected")),
             }

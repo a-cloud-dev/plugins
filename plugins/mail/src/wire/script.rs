@@ -59,6 +59,14 @@ impl Wire for Script {
         Ok(next.map_or(More::Gone, More::Data))
     }
 
+    fn listen(&mut self, _: &String) -> Result<()> {
+        Ok(())
+    }
+
+    async fn news(&mut self, wait: Duration) -> Result<More> {
+        self.more(wait).await
+    }
+
     async fn send(&mut self, data: &[u8]) -> Result<()> {
         self.0.borrow_mut().output.extend_from_slice(data);
         Ok(())

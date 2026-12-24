@@ -5,7 +5,7 @@ use acloud::testing::Client;
 
 fn say(client: &mut Client, line: &str) -> String {
     client.send(format!("{line}\r\n")).expect("it listens");
-    let said = String::from_utf8(client.received()).expect("text");
+    let said = String::from_utf8(client.received().expect("an answer")).expect("text");
     said.lines().last().unwrap_or_default().to_owned()
 }
 
