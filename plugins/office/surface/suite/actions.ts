@@ -13,7 +13,7 @@ const COMMON: readonly Key[] = [
 ]
 const FIXED: Readonly<Record<string, string>> = { print: 'Mod+P', copy: 'Mod+C', cut: 'Mod+X', paste: 'Mod+V' }
 
-const shown = ({ key, alt, shift }: Key): string => ['Mod', shift && 'Shift', alt && 'Alt', key.toUpperCase()].filter(Boolean).join('+')
+const shown = ({ key, alt, shift, plain }: Key): string => [!plain && 'Mod', shift && 'Shift', alt && 'Alt', key.toUpperCase()].filter(Boolean).join('+')
 
 type Held<S extends Session> = {
   app: App<S>
@@ -68,8 +68,9 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
     }
   }, [app, run, session, readOnly])
   const press = (event: KeyboardEvent) => {
-    if (!(event.ctrlKey || event.metaKey) || (event.target as Element).closest('.show')) return
-    const found = [...app.keys, ...COMMON].find(({ key, alt = false, shift = false }) => key === event.key.toLowerCase() && alt === event.altKey && shift === event.shiftKey)
+    if ((event.target as Element).closest('.show')) return
+    const held = event.ctrlKey || event.metaKey
+    const found = [...app.keys, ...COMMON].find(({ key, alt = false, shift = false, plain = false }) => held !== plain && key === event.key.toLowerCase() && alt === event.altKey && shift === event.shiftKey)
     if (!found || host.off(found.id)) return
     event.preventDefault()
     event.stopPropagation()

@@ -9,7 +9,7 @@ import { ACTIONS } from './names/shapes.ts'
 
 type Own = Record<string, (params: Params) => void>
 
-const PANES: readonly Pane[] = ['format', 'selection', 'animations', 'comments', 'find', 'replace', 'ideas', 'accessibility', 'background']
+const PANES: readonly Pane[] = ['format', 'selection', 'animations', 'comments', 'find', 'replace', 'ideas', 'accessibility', 'spelling', 'background']
 const OPENERS: Readonly<Record<string, string>> = { font: 'format.fontDialog', paragraph: 'format.paragraphDialog', columns: 'format.columns', colours: 'design.colors', themeFonts: 'design.fonts' }
 
 function picture({ session }: Model, id: string): void {

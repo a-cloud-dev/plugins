@@ -157,6 +157,7 @@ export const SLIDES: App<SlidesSession> = {
   reading: new Set(['find', 'comments', 'selection', 'accessibility', 'mode', 'zoom', 'fit', 'notes', 'toggle', 'show', 'showHere', 'presenter', 'playShow', 'preview', 'statistics', 'animations']),
   shortcuts: {},
   keys: [
+    { key: 'f7', plain: true, id: 'ui.spelling' },
     { key: 'm', id: 'slide.new' },
     { key: 'f', id: 'ui.find' },
     { key: 'h', id: 'ui.replace' },

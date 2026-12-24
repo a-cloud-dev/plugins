@@ -10,7 +10,7 @@ import type { Start } from './opened.ts'
 import type { Correcting } from './options.ts'
 
 export type Area = SurfaceArea<OpenFile>
-export type Key = { key: string; alt?: boolean; shift?: boolean; id: string }
+export type Key = { key: string; alt?: boolean; plain?: boolean; shift?: boolean; id: string }
 
 export type Setting<S extends Session> = {
   session: S

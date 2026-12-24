@@ -2,9 +2,11 @@ use deckcraft_engine::geom::Point;
 use deckcraft_engine::model::{ShapeId, ShapeKind};
 use deckcraft_engine::tools::Hit;
 use deckcraft_engine::{EngineError, Mods, PointerEvent, PointerKind, ToolKind};
+use office_bridge::read;
 use serde_json::{Value, json};
 
 use crate::Editor;
+use crate::proof::TEXTS;
 
 pub const POINT: &str = "office.point";
 pub const KEY: &str = "office.key";
@@ -13,10 +15,6 @@ const TITLES: &[&str] = &["title", "ctrTitle"];
 pub const TOOL: &str = "office.tool";
 pub const SIGN: &str = "office.sign";
 pub const TOGETHER: &str = "office.together";
-
-fn read<T: serde::de::DeserializeOwned>(value: &Value) -> Result<T, String> {
-    serde_json::from_value(value.clone()).map_err(|error| error.to_string())
-}
 
 fn told(result: Result<Value, EngineError>) -> Result<Value, String> {
     result.map_err(|error| error.to_string())
@@ -30,6 +28,7 @@ impl Editor {
             TYPE => Some(self.typed(params)),
             TOOL => Some(self.tool(params)),
             SIGN => Some(Ok(self.signed(params))),
+            TEXTS => Some(Ok(self.texts())),
             TOGETHER => Some(self.together(params)),
             _ => None,
         }

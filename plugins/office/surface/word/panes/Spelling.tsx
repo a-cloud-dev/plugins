@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useWords } from '../../core/words.ts'
 import { Pane } from '../../ui/Pane.tsx'
+import { Proof, type Text } from '../../ui/Proof.tsx'
 import type { Model } from '../model.ts'
 
 type Issue = { done?: boolean; text?: string; kind?: string; message?: string; suggestions?: string[]; lang?: string }
+
+type Placed = Text & { place: object }
 
 export function Spelling({ model, onClose }: { model: Model; onClose: () => void }) {
   const say = useWords()
@@ -11,13 +14,18 @@ export function Spelling({ model, onClose }: { model: Model; onClose: () => void
   const { session } = model
   const next = useCallback(async () => setIssue((await session.run('review.spelling')) as Issue), [session])
   useEffect(() => void next(), [next])
+  const [texts, setTexts] = useState<readonly Placed[] | null>(null)
+  const { revision } = model.state.view
+  useEffect(() => void session.ask<Placed[]>('surface.texts').then((list) => setTexts(list ?? [])), [session, revision])
+  const show = ({ place, text }: Placed) => session.run('select.range', { anchor: place, focus: { ...place, off: new TextEncoder().encode(text).length } })
   const act = async (id: string, params: Record<string, unknown> = {}) => {
     await session.run(id, params)
     await next()
   }
   return (
     <Pane words={['Spelling', 'Rechtschreibung']} onClose={onClose}>
-      {issue?.done ? <p>{say(['No more mistakes found.', 'Keine weiteren Fehler gefunden.'])}</p> : null}
+      {issue?.done && texts?.length ? <Proof texts={texts} onShow={(text) => void show(text)} onMend={({ place }, change) => void session.run('surface.mend', { place, ...change })} /> : null}
+      {issue?.done && texts?.length === 0 ? <p>{say(['No more mistakes found.', 'Keine weiteren Fehler gefunden.'])}</p> : null}
       {issue?.text ? (
         <>
           <p>

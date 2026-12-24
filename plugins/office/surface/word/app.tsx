@@ -173,6 +173,7 @@ export const WORD: App<WordSession> = {
   reading: new Set(['find', 'comments', 'changes', 'accessibility', 'readAloud', 'navigation', 'ruler', 'whitePage', 'zoom', 'wordCount']),
   shortcuts: { 'ui.bookmark': 'insert.bookmark' },
   keys: [
+    { key: 'f7', plain: true, id: 'ui.spelling' },
     { key: 'f', id: 'ui.find' },
     { key: 'h', id: 'ui.replace' },
     { key: 'k', id: 'ui.link' },

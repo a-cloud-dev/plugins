@@ -6,8 +6,9 @@ import { Find } from './Find.tsx'
 import { Format } from './Format.tsx'
 import { Accessible, DiagramText, Ideas, Reuse } from './Helpers.tsx'
 import { Selection } from './Selection.tsx'
+import { Spelling } from './Spelling.tsx'
 
-const SIMPLE = { format: Format, selection: Selection, animations: Animations, comments: Comments, ideas: Ideas, accessibility: Accessible, reuse: Reuse, background: Background, diagram: DiagramText }
+const SIMPLE = { format: Format, selection: Selection, animations: Animations, comments: Comments, ideas: Ideas, accessibility: Accessible, spelling: Spelling, reuse: Reuse, background: Background, diagram: DiagramText }
 
 export function Side({ model, onChange }: { model: Model; onChange: (pane: Pane | null) => void }) {
   const { pane } = model.frame

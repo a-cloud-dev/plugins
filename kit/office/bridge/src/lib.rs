@@ -58,6 +58,10 @@ pub fn fits(bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+pub fn read<T: serde::de::DeserializeOwned>(value: &Value) -> Result<T, String> {
+    serde_json::from_value(value.clone()).map_err(|error| error.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

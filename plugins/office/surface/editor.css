@@ -209,6 +209,7 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 .thread .reply { flex: 1; }
 .thread.delete p { text-decoration: line-through; }
 .thread.delete .soft { display: inline-block; text-decoration: none; }
+.proof { width: 100%; min-height: 96px; field-sizing: content; max-height: 50vh; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); color: var(--foreground); font: inherit; line-height: 1.5; resize: vertical; }
 .wrong { text-decoration: underline wavy #d33; text-underline-offset: 3px; font-size: 15px; }
 .status button { padding: 0 4px; height: 22px; }
 .status button:hover { background: var(--muted); }

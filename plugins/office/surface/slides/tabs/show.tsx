@@ -1,4 +1,4 @@
-import { Accessibility, AppWindow, ArrowLeft, ArrowRight, BookOpen, Calculator, Check, EyeOff, Grid2x2, Hand, Highlighter, LayoutDashboard, LayoutPanelTop, ListTree, Lock, MessageSquare, MessageSquarePlus, MonitorPlay, MousePointer2, Eraser, PenLine, Play, Presentation, Printer, Rows3, Ruler, Settings2, Shapes, StickyNote, Trash2, X, ZoomIn } from 'lucide-react'
+import { Accessibility, AppWindow, ArrowLeft, ArrowRight, BookOpen, Calculator, Check, EyeOff, Grid2x2, Hand, Highlighter, LayoutDashboard, LayoutPanelTop, ListTree, Lock, MessageSquare, MessageSquarePlus, MonitorPlay, MousePointer2, Eraser, PenLine, Play, Presentation, Printer, Rows3, Ruler, Settings2, Shapes, SpellCheck, StickyNote, Trash2, X, ZoomIn } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { Tick } from '../../ui/Tick.tsx'
 import { button, menu, type Control, type Entry, type Tab } from '../../ui/ribbon.ts'
@@ -43,7 +43,7 @@ export const review = (model: Model): Tab => {
     key: 'review',
     words: ['Review', 'Überprüfen'],
     groups: [
-      { key: 'proofing', words: ['Proofing', 'Dokumentprüfung'], icon: Calculator, blocks: [{ big: button('ui.statistics', ['Word count', 'Wörter zählen'], Calculator) }] },
+      { key: 'proofing', words: ['Proofing', 'Dokumentprüfung'], icon: Calculator, blocks: [{ big: button('ui.spelling', ['Spelling', 'Rechtschreibung'], SpellCheck, { on: () => frame.pane === 'spelling' }) }, { big: button('ui.statistics', ['Word count', 'Wörter zählen'], Calculator) }] },
       { key: 'accessibility', words: ['Accessibility', 'Barrierefreiheit'], icon: Accessibility, blocks: [{ big: button('ui.accessibility', ['Check accessibility', 'Barrierefreiheit überprüfen'], Accessibility, { on: () => frame.pane === 'accessibility' }) }] },
       {
         key: 'comments',

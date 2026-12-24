@@ -69,7 +69,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Transitions | Preview, Transition, Timing | sound |
 | Animations | Preview, Animation, Advanced, Timing | |
 | Slide Show | Start, Set up, Monitors | rehearsing times, recording |
-| Review | Word count, Accessibility, Comments, Protect | spelling: the engine brings no dictionary for slides; compare |
+| Review | Spelling, Word count, Accessibility, Comments, Protect | a dictionary of our own for slides, the browser checks instead (pictures `spelling-*`); compare |
 | View | Presentation views, Master views, Show, Zoom | Window |
 | Shape, Picture, Table, Diagram, Chart, Playback, Slide master | stand when chosen | |
 | Work area | slides with numbers at the left, on the phone below; notes; panes for format, selection, animations, comments, search; buttons for the views and zoom in the status bar; ruler, grid, guides | |
@@ -101,7 +101,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 3 | Work in one document at the same time | **worse** | the largest gap; a second writer keeps a copy: `a_file_changed_by_someone_else_is_never_overwritten` |
 | 3 | Lines break as in Word with Calibri and Cambria | **worse** | other fonts are taken, CORE-REQUESTS 5 |
 | 2 | Track changes, accept, reject | equal | run "use" |
-| 2 | Spelling | equal | run "use"; which languages have a dictionary is not measured yet |
+| 2 | Spelling | equal in English, **worse** in German and others | until now the pane said "no more mistakes" for German text that nobody had checked. Now it says that there is no dictionary and goes through these paragraphs with the checker of the browser; a word mended keeps its look: `text_without_a_dictionary_is_named_and_mended_with_its_looks`. No red lines on the page itself. Not proven here: the marks of the browser, the one for the tests brings no dictionary; headers and notes are not gone through |
 | 2 | Header, footer, page number | equal | run "references": placeholder in the language of the person, different first page, close, page number |
 | 2 | Table of contents, footnotes, captions | equal | run "references"; `a_press_leads_from_a_footnote_back_to_the_text` |
 | 2 | Export as PDF, OpenDocument, web page, Markdown, text | equal | run "export": all six written, PDF, OpenDocument, rich text and web page opened again in LibreOffice with all words, table and picture; `an_export_lies_beside_and_is_not_a_recent_file` |
@@ -160,7 +160,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 2 | Comments | equal | run "slides d"; `comments_carry_the_name_of_who_wrote_them` |
 | 2 | Export as PDF, print | equal for the PDF | run "slides a"; handouts with several slides on a page are built, not walked yet |
 | 2 | Video and sound in the show | equal | run "slides b": the video plays |
-| 2 | Spelling | missing | |
+| 2 | Spelling | **worse** | F7 or Review: every text of the slides and tables, one by one, checked by the browser, not by a dictionary of our own; `every_text_of_the_slides_is_named_and_one_word_of_it_mended`, `a presentation is checked text by text`. Speaker notes are not gone through; the marks are not proven here either |
 | 1 | Record a show, rehearse times | missing | |
 | 1 | Change upper and lower case without a selection | **worse** | PowerPoint takes the word at the caret |
 
@@ -268,7 +268,7 @@ Points 1, 3, 6, 7 and 10 were also walked in a real a.cloud, and a date was type
 
 ## 6. Worst lines, next
 
-Two people at once; spelling on slides; grouped pictures and foreign PivotTables, which are only announced, not kept.
+Two people at once; a German dictionary; grouped pictures and foreign PivotTables, which are only announced, not kept.
 
 ## Rights
 

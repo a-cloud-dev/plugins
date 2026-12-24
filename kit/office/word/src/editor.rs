@@ -13,6 +13,7 @@ use crate::changed::{Changed, changes};
 use crate::flow::FLOW;
 use crate::link::FOLLOW;
 use crate::press::PRESS;
+use crate::proof::{MEND, TEXTS};
 use crate::quotes::INSERT;
 use crate::styles::STYLES;
 
@@ -58,6 +59,12 @@ impl Editor {
         }
         if id == SENTENCES {
             return Ok(self.sentences());
+        }
+        if id == TEXTS {
+            return Ok(self.texts());
+        }
+        if id == MEND {
+            return self.mend(params);
         }
         if id == STYLES {
             return Ok(self.styles());

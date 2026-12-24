@@ -4,6 +4,7 @@ mod gallery;
 pub mod language;
 mod outline;
 mod paint;
+mod proof;
 mod quotes;
 mod scene;
 mod show;
