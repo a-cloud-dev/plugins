@@ -1,8 +1,6 @@
 use crate::common::*;
 use acloud::Subject;
 use acloud::Timestamp;
-use acloud::collections::Key;
-use acloud::events::platform;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::json;
@@ -20,7 +18,7 @@ fn an_open_page_hears_of_changes_made_on_a_phone() {
     };
     assert!(screen.watch.iter().any(|watch| watch.about == about));
 
-    w.app.deliver(platform::COLLECTION_CHANGED, &own).unwrap();
+    w.changed_on_a_phone(&own);
 
     assert_eq!(w.app.stand_ins().changes, [about]);
 }
@@ -53,9 +51,7 @@ fn a_reminder_leads_to_its_event() {
     let own = w.own();
     let made = w.create(&own, fields("Review", "2027-03-02T09:00:00"), json!([]));
 
-    w.app
-        .ring(&Key::new(&own, made["uid"].as_str().unwrap()))
-        .unwrap();
+    w.ring(&made);
 
     let stand_ins = w.app.stand_ins();
     let (people, told) = &stand_ins.notifications[0];

@@ -41,8 +41,6 @@ function Home({ draft, set, calendars }: EditProps & { calendars: readonly Calen
   const { t } = useEnv()
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
   const calendar = writable.find((item) => item.id === draft.calendarId)
-  const [origin] = useState(calendar)
-  const choices = draft.occurrenceId === null ? writable : writable.filter((item) => item.owner === origin?.owner)
   const home = calendar?.color ?? ''
   const trigger = (
     <Button compact aria-label={t('cal.color')} endIcon={ChevronDownIcon}>
@@ -52,7 +50,7 @@ function Home({ draft, set, calendars }: EditProps & { calendars: readonly Calen
   return (
     <Property label={t('cal.calendar')}>
       <div className="flex w-full items-center gap-2">
-        <Choice label={t('cal.calendar')} value={draft.calendarId} options={choices.map((item) => ({ value: item.id, label: item.name, text: item.name, icon: <Dot signal={signalFor(item.color)} /> }))} onChange={(calendarId) => set({ calendarId })} />
+        <Choice label={t('cal.calendar')} value={draft.calendarId} options={writable.map((item) => ({ value: item.id, label: item.name, text: item.name, icon: <Dot signal={signalFor(item.color)} /> }))} onChange={(calendarId) => set({ calendarId })} />
         <Menu align="end" trigger={trigger} entries={colorEntries(t, draft.color, home, (color) => set({ color }))} />
       </div>
     </Property>

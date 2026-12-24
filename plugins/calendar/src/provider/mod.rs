@@ -83,6 +83,28 @@ pub fn get(keys: &[Key]) -> Result<Vec<Stored>> {
     Ok(found)
 }
 
+pub fn one(key: Key) -> Result<Option<Stored>> {
+    Ok(get(&[key])?.into_iter().next())
+}
+
+pub fn relocate(object: &Stored, calendar: &str) -> Result<()> {
+    let held = calendars()?;
+    let owner_of = |id: &str| {
+        held.iter()
+            .find(|found| found.id == id)
+            .map(|one| &one.owner)
+    };
+    let batch = if owner_of(&object.key.calendar) == owner_of(calendar) {
+        Batch::new().move_to(object, calendar)
+    } else {
+        Batch::new()
+            .quietly()
+            .remove(object)
+            .add(calendar, &object.key.uid, object.data.clone())
+    };
+    batch.apply().map(drop)
+}
+
 pub fn events_of(calendar: &str) -> Result<Vec<Stored>> {
     const PAGE: u32 = 200;
     let mut events = Vec::new();

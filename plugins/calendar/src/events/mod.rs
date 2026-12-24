@@ -45,8 +45,7 @@ impl Changes {
 }
 
 fn found(calendar: &str, uid: &str) -> Result<Option<Stored>> {
-    let key = Key::new(calendar, uid);
-    Ok(provider::get(&[key])?.into_iter().next())
+    provider::one(Key::new(calendar, uid))
 }
 
 fn one(calendar: &str, uid: &str) -> Result<Stored> {

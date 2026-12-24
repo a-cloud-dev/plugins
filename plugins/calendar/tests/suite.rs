@@ -9,6 +9,8 @@ mod files;
 #[cfg(test)]
 mod people;
 #[cfg(test)]
+mod provider;
+#[cfg(test)]
 mod series;
 #[cfg(test)]
 mod text;

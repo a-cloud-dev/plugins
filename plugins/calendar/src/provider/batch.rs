@@ -28,7 +28,7 @@ impl Batch {
         Self(self.0.remove(&object.sent()))
     }
 
-    pub fn move_to(self, object: &Stored, calendar: &str) -> Self {
+    pub(super) fn move_to(self, object: &Stored, calendar: &str) -> Self {
         Self(self.0.move_to(&object.sent(), calendar))
     }
 

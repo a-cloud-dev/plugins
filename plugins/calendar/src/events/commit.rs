@@ -3,7 +3,8 @@ use acloud::prelude::*;
 
 use super::undo::{self, Held, Kept, Step};
 use super::{Change, Changes, found, shown};
-use crate::provider::{Batch, Stored};
+use crate::calendars;
+use crate::provider::{self, Batch, Stored};
 
 pub enum Write {
     Add {
@@ -72,6 +73,17 @@ fn first(writes: &[Write]) -> Batch {
         })
 }
 
+fn check_homes(writes: &[Write]) -> Result<()> {
+    for write in writes {
+        if let Write::Relocate { calendar, .. } = write
+            && !calendars::one(calendar)?.role.can_write()
+        {
+            return Err(Error::denied());
+        }
+    }
+    Ok(())
+}
+
 fn relocate(writes: &[Write]) -> Result<()> {
     for write in writes {
         let Write::Relocate {
@@ -81,7 +93,7 @@ fn relocate(writes: &[Write]) -> Result<()> {
             continue;
         };
         let current = super::one(&object.key.calendar, &object.key.uid)?;
-        Batch::new().move_to(&current, calendar).apply()?;
+        provider::relocate(&current, calendar)?;
     }
     Ok(())
 }
@@ -120,6 +132,7 @@ fn outcome(write: &Write) -> Result<(Vec<Change>, Step)> {
 }
 
 pub fn commit(writes: &[Write]) -> Result<Changes> {
+    check_homes(writes)?;
     let not_notified = first(writes).apply()?;
     relocate(writes)?;
     settle(writes, not_notified)

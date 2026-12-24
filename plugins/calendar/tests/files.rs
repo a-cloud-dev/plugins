@@ -1,5 +1,4 @@
 use crate::common::*;
-use acloud::collections::Key;
 use acloud::http::Method;
 use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::{Value, json};
@@ -24,13 +23,13 @@ fn a_file_is_imported_once_without_inviting_anybody_and_exported() {
     let FileSource::Blob(id) = &file.source else {
         panic!("not a blob");
     };
+    assert!(w.told_nobody(&own, "one"));
     let stand_ins = w.app.stand_ins();
     let (bytes, is_kept) = stand_ins.blob(id).unwrap();
     let text = String::from_utf8_lossy(bytes).replace("\r\n ", "");
     assert!(is_kept);
     assert!(text.contains("SUMMARY:Imported"));
     assert!(!text.contains("SCHEDULE-AGENT"));
-    assert!(stand_ins.calendars.was_quiet(&Key::new(own, "one")));
 }
 
 fn zones_of(tzid: &str) -> (Value, Value) {
