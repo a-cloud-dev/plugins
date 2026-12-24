@@ -1,0 +1,77 @@
+mod calendars;
+mod changes;
+mod events;
+mod facts;
+mod fault;
+mod letters;
+mod mask;
+mod reach;
+mod ringing;
+mod roles;
+mod shares;
+mod spans;
+mod tables;
+mod transfer;
+mod upkeep;
+mod who;
+mod write;
+
+pub use calendars::{
+    Access, Patch, begin, by_id, create, delete, open, open_to_me, own, shared, update,
+};
+pub use changes::since;
+pub use events::{
+    Head, Object, all, in_range, named, of_uids, one, texts, titled, to_change, visible,
+};
+pub use fault::{Fault, Outcome};
+pub use letters::{Received, drop_letter, leave_letter, letter, letter_text, letters};
+pub use reach::{Held, first, free_name, held, unused};
+pub use roles::{Role, Sight};
+pub use shares::{Share, grant, leave, revoke, shares};
+pub use spans::between;
+pub use tables::Calendar;
+pub use transfer::{Transfer, transfer};
+pub use upkeep::{due, forget_old_changes, forget_person};
+pub use who::{accounts, my_account};
+pub use write::{Condition, Kept, put, remove, uid_of, whole};
+
+pub const LARGEST_EVENT: usize = 1024 * 1024;
+const MOST_CALENDARS: i64 = 100;
+const MOST_EVENTS: i64 = 50_000;
+const DEFAULT: &str = "personal";
+const MARKER: &str = "_shared_by_";
+
+pub fn shared_name(name: &str, account: &str) -> String {
+    format!("{name}{MARKER}{account}")
+}
+
+pub fn is_shared_name(name: &str) -> bool {
+    name.contains(MARKER)
+}
+
+fn split_shared(name: &str) -> Option<(&str, &str)> {
+    name.rsplit_once(MARKER)
+        .filter(|(name, account)| !name.is_empty() && !account.is_empty())
+}
+
+fn check_name(name: &str) -> Outcome<()> {
+    let is_bad = name.is_empty()
+        || name.len() > 255
+        || matches!(name, "." | "..")
+        || name.contains(['/', '\\'])
+        || is_shared_name(name)
+        || name.chars().any(char::is_control);
+    if is_bad {
+        let reason = "a name has 1 to 255 characters without slashes";
+        return Err(Fault::Invalid(reason.to_owned()));
+    }
+    Ok(())
+}
+
+pub fn tell(calendar: &Calendar) -> Outcome<()> {
+    crate::around::changed(&calendar.id.to_string()).map_err(Fault::from)
+}
+
+fn now() -> i64 {
+    acloud::Timestamp::now().unix_seconds()
+}

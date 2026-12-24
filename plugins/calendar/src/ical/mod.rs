@@ -18,11 +18,12 @@ mod read;
 mod rrule;
 mod scope;
 mod series;
+pub mod spans;
 mod time;
 mod timezone;
 #[cfg(test)]
 mod timezone_tests;
-mod tree;
+pub mod tree;
 mod write;
 mod zones;
 
@@ -39,6 +40,7 @@ pub use note::{clean as clean_note, with_mine as with_my_note};
 pub use occasion::{at, duration, end};
 use scope::Edit;
 use time::When;
+pub use time::parse_duration;
 use tree::{Item, Node, Prop};
 pub use zones::zone;
 

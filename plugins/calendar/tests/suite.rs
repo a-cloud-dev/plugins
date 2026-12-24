@@ -1,9 +1,13 @@
 #[cfg(test)]
+mod alarms;
+#[cfg(test)]
 mod around;
 #[cfg(test)]
 mod common;
 #[cfg(test)]
 mod dates;
+#[cfg(test)]
+mod dav;
 #[cfg(test)]
 mod events;
 #[cfg(test)]
@@ -12,6 +16,8 @@ mod files;
 mod invitations;
 #[cfg(test)]
 mod invited;
+#[cfg(test)]
+mod keeping;
 #[cfg(test)]
 mod people;
 #[cfg(test)]

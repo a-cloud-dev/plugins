@@ -2,7 +2,7 @@
 
 Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK 7e533a7 and a.cloud 69ade351, by reading the source unless a line says otherwise.
 
-Calendars and scheduling will leave the core and become a provider of their own. Calendar calls them only in `src/provider`, so nothing else has to change then; the entries under Data are for that provider, not for the platform.
+Calendars and scheduling live in this app since they left the core. What the storage still needs from the platform stands at the end of [MOVE.md](MOVE.md).
 
 ## First of all
 

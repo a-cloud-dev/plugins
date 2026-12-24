@@ -3,8 +3,10 @@ use std::ops::RangeInclusive;
 use chrono::{Datelike, Duration, Months, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 
 use super::model::{Frequency, NDay, RecurrenceRule, Weekday};
+use super::time::parse_local;
 
 const MOST_PERIODS: u32 = 40_000;
+const MOST_DATES: usize = 500_000;
 const WEEK: i64 = 7;
 
 struct Pattern<'a> {
@@ -49,22 +51,21 @@ impl Pattern<'_> {
 
     fn period(&self, step: u32) -> Option<RangeInclusive<NaiveDate>> {
         let first = self.start.date();
-        let days = |from: NaiveDate, count: i64| from..=from + Duration::days(count - 1);
-        Some(match self.rule.frequency {
+        let later = |from: NaiveDate, count: i64| from.checked_add_signed(Duration::days(count));
+        let days = |from: NaiveDate, count: i64| Some(from..=later(from, count - 1)?);
+        match self.rule.frequency {
             Frequency::Yearly => {
-                let year = NaiveDate::from_ymd_opt(first.year() + i32::try_from(step).ok()?, 1, 1)?;
+                let year = first.year().checked_add(i32::try_from(step).ok()?)?;
+                let year = NaiveDate::from_ymd_opt(year, 1, 1)?;
                 days(year, year_length(year))
             }
             Frequency::Monthly => {
                 let month = first.with_day(1)?.checked_add_months(Months::new(step))?;
                 days(month, month_length(month))
             }
-            Frequency::Weekly => days(
-                self.week_start(first) + Duration::days(WEEK * i64::from(step)),
-                WEEK,
-            ),
-            _ => days(first + Duration::days(step.into()), 1),
-        })
+            Frequency::Weekly => days(later(self.week_start(first), WEEK * i64::from(step))?, WEEK),
+            _ => days(later(first, step.into())?, 1),
+        }
     }
 
     fn fits_weekday(&self, date: NaiveDate, wanted: &[NDay]) -> bool {
@@ -164,44 +165,105 @@ impl Pattern<'_> {
             .collect()
     }
 
-    fn by_days(&self, end: NaiveDateTime) -> usize {
-        let times = self.times();
-        let step = self.rule.interval.unwrap_or(1).max(1);
-        let mut count = 0;
-        for period in (0..MOST_PERIODS).map_while(|index| self.period(index.checked_mul(step)?)) {
-            if period.start().and_time(NaiveTime::MIN) >= end {
-                break;
-            }
-            let days = period
-                .start()
-                .iter_days()
-                .take_while(|day| day <= period.end());
-            let all = days
-                .filter(|day| self.fits(*day))
-                .flat_map(|day| times.iter().map(move |time| day.and_time(*time)))
-                .collect();
-            count += self
-                .chosen(all)
-                .into_iter()
-                .filter(|at| *at >= self.start && *at < end)
-                .count();
-        }
-        count
+    fn interval(&self) -> u32 {
+        self.rule.interval.unwrap_or(1).max(1)
     }
 
-    fn by_clock(&self, unit: i64, end: NaiveDateTime) -> usize {
-        let step = Duration::seconds(unit * i64::from(self.rule.interval.unwrap_or(1).max(1)));
-        let is_in = |list: Option<&Vec<u32>>, value: u32| list.is_none_or(|l| l.contains(&value));
-        (0..MOST_PERIODS)
-            .map(|index| self.start + step * i32::try_from(index).unwrap_or(i32::MAX))
-            .take_while(|at| *at < end)
-            .filter(|at| {
-                self.fits(at.date())
-                    && is_in(self.rule.by_hour.as_ref(), at.hour())
-                    && is_in(self.rule.by_minute.as_ref(), at.minute())
-            })
-            .count()
+    fn unit(&self) -> Option<i64> {
+        match self.rule.frequency {
+            Frequency::Hourly => Some(3600),
+            Frequency::Minutely => Some(60),
+            Frequency::Secondly => Some(1),
+            _ => None,
+        }
     }
+
+    fn first_step(&self, from: NaiveDateTime) -> u32 {
+        let (first, date) = (self.start.date(), from.date());
+        let days = (date - first).num_days();
+        let years = i64::from(date.year()) - i64::from(first.year());
+        let months = years * 12 + i64::from(date.month()) - i64::from(first.month());
+        let passed = match (self.unit(), self.rule.frequency) {
+            (Some(unit), _) => (from - self.start).num_seconds() / unit,
+            (None, Frequency::Yearly) => years,
+            (None, Frequency::Monthly) => months,
+            (None, Frequency::Weekly) => days / WEEK,
+            _ => days,
+        };
+        let step = passed / i64::from(self.interval()) - 1;
+        u32::try_from(step.max(0)).unwrap_or(u32::MAX)
+    }
+
+    fn by_day(&self, step: u32, times: &[NaiveTime]) -> Option<Vec<NaiveDateTime>> {
+        let period = self.period(step.checked_mul(self.interval())?)?;
+        let days = period
+            .start()
+            .iter_days()
+            .take_while(|day| day <= period.end());
+        let all = days
+            .filter(|day| self.fits(*day))
+            .flat_map(|day| times.iter().map(move |time| day.and_time(*time)))
+            .collect();
+        Some(self.chosen(all))
+    }
+
+    fn by_clock(&self, step: u32, unit: i64) -> Option<Vec<NaiveDateTime>> {
+        let seconds = unit * i64::from(self.interval());
+        let passed = seconds.checked_mul(step.into())?;
+        let at = self
+            .start
+            .checked_add_signed(Duration::try_seconds(passed)?)?;
+        let is_in = |list: Option<&Vec<u32>>, value: u32| list.is_none_or(|l| l.contains(&value));
+        let is_wanted = self.fits(at.date())
+            && is_in(self.rule.by_hour.as_ref(), at.hour())
+            && is_in(self.rule.by_minute.as_ref(), at.minute());
+        Some(if is_wanted { vec![at] } else { Vec::new() })
+    }
+
+    fn walk(&self, from: Option<NaiveDateTime>, visit: &mut dyn FnMut(NaiveDateTime) -> bool) {
+        let first = from.map_or(0, |from| self.first_step(from));
+        let times = self.times();
+        let mut seen = 0;
+        for step in (0..MOST_PERIODS).map_while(|index| first.checked_add(index)) {
+            let found = match self.unit() {
+                Some(unit) => self.by_clock(step, unit),
+                None => self.by_day(step, &times),
+            };
+            let Some(found) = found else {
+                return;
+            };
+            seen += found.len();
+            let mut later = found.into_iter().filter(|at| *at >= self.start);
+            if seen > MOST_DATES || !later.all(&mut *visit) {
+                return;
+            }
+        }
+    }
+}
+
+pub(super) fn visit(
+    rule: &RecurrenceRule,
+    start: NaiveDateTime,
+    from: Option<NaiveDateTime>,
+    visit: &mut dyn FnMut(NaiveDateTime) -> bool,
+) {
+    let pattern = Pattern {
+        rule,
+        start,
+        first_day: number(rule.first_day_of_week.unwrap_or(Weekday::Mo)),
+    };
+    let until = rule
+        .until
+        .as_deref()
+        .and_then(|until| parse_local(until).ok());
+    let mut left = rule.count.unwrap_or(u32::MAX);
+    pattern.walk(from.filter(|_| rule.count.is_none()), &mut |at| {
+        if left == 0 || until.is_some_and(|until| at > until) {
+            return false;
+        }
+        left -= 1;
+        visit(at)
+    });
 }
 
 pub(super) fn count_before(
@@ -209,17 +271,15 @@ pub(super) fn count_before(
     start: NaiveDateTime,
     end: NaiveDateTime,
 ) -> usize {
-    let pattern = Pattern {
-        rule,
-        start,
-        first_day: number(rule.first_day_of_week.unwrap_or(Weekday::Mo)),
+    let mut count = 0;
+    let endless = RecurrenceRule {
+        until: None,
+        ..rule.clone()
     };
-    let found = match rule.frequency {
-        Frequency::Hourly => pattern.by_clock(3600, end),
-        Frequency::Minutely => pattern.by_clock(60, end),
-        Frequency::Secondly => pattern.by_clock(1, end),
-        _ => pattern.by_days(end),
-    };
-    let most = rule.count.and_then(|count| usize::try_from(count).ok());
-    found.min(most.unwrap_or(usize::MAX))
+    visit(&endless, start, None, &mut |at| {
+        let is_before = at < end;
+        count += usize::from(is_before);
+        is_before
+    });
+    count
 }

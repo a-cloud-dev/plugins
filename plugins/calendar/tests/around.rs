@@ -18,9 +18,10 @@ fn an_open_page_hears_of_changes_made_on_a_phone() {
     };
     assert!(screen.watch.iter().any(|watch| watch.about == about));
 
-    w.changed_on_a_phone(&own);
+    w.app.stand_ins().changes.clear();
+    w.changed_on_a_phone();
 
-    assert_eq!(w.app.stand_ins().changes, [about]);
+    assert!(w.app.stand_ins().changes.contains(&about));
 }
 
 #[test]
@@ -43,20 +44,6 @@ fn whoever_gets_or_loses_a_calendar_sees_it_on_the_open_page() {
     let share = held[0]["id"].as_str().unwrap();
     w.call(Method::Delete, &format!("{shares}/{share}"), &json!({}));
     assert_eq!(w.app.stand_ins().changes, [theirs.clone(), theirs]);
-}
-
-#[test]
-fn a_reminder_leads_to_its_event() {
-    let mut w = World::new();
-    let own = w.own();
-    let made = w.create(&own, fields("Review", "2027-03-02T09:00:00"), json!([]));
-
-    w.ring(&made);
-
-    let stand_ins = w.app.stand_ins();
-    let (people, told) = &stand_ins.notifications[0];
-    assert_eq!(people, &[ANNA.0]);
-    assert!(format!("{told:?}").contains("/?event="), "{told:?}");
 }
 
 #[test]

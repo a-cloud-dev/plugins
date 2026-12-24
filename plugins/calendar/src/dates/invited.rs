@@ -138,6 +138,7 @@ pub fn respond(text: &str, answer: &Reply) -> Result<()> {
     if invitations::sender().is_none() {
         return Err(Error::invalid("there is no mailbox to answer from"));
     }
+    provider::begin()?;
     let status = ANSWERS
         .iter()
         .find(|(_, reply)| std::mem::discriminant(reply) == std::mem::discriminant(answer))

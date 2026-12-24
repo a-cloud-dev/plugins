@@ -1,6 +1,6 @@
 # Calendar
 
-The calendar of a.cloud in the browser: day, four days, week, month, year and agenda, several calendars, sharing, invitations, search, undo, import and export. In English and German. Events are kept in the calendars of the core, so phones and other programs see the same ones over CalDAV.
+The calendar of a.cloud in the browser: day, four days, week, month, year and agenda, several calendars, sharing, invitations, search, undo, import and export. In English and German. Events are kept in tables of its own, and the app answers CalDAV itself, so phones and other programs see the same ones. [MOVE.md](MOVE.md) lists the proofs.
 
 ## What is where
 
@@ -11,7 +11,11 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `src/calendars.rs`, `src/sharing.rs`, `src/people.rs`, `src/settings.rs` | calendars, who sees them, who is invited, what a person has set |
 | `src/invitations.rs`, `src/answers.rs` | emails to guests from outside, and what they answer |
 | `src/words.rs` | the words of these emails in both languages |
-| `src/provider` | the only place that talks to the calendars of a.cloud, with types of its own |
+| `src/provider` | what the page and other apps ask of the calendars, with types of its own |
+| `src/store` | the tables: calendars, events, changes, rights, reminders that are due |
+| `src/dav` | CalDAV under `/remote.php/dav/calendars` |
+| `src/schedule` | invitations and answers between people of this a.cloud, free and busy times |
+| `src/upkeep.rs`, `src/work.rs` | reminders, old changes, what goes when a person goes |
 | `src/api.rs`, `src/dates` | what other apps may ask, see below |
 | `src/screens.rs` | every address the page and the grid ask |
 | `page` | the frame of the page; passes questions of the grid on to the server part |

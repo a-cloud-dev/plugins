@@ -2,7 +2,7 @@ use super::error::{Error, Result};
 use super::line::{Prop, unescape, unfold};
 
 pub const MAX_DEPTH: usize = 6;
-pub const MAX_LINES: usize = 20_000;
+pub const MAX_LINES: usize = 400_000;
 pub const MAX_FEED_LINES: usize = 400_000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

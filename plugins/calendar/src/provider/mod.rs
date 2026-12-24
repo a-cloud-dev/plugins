@@ -1,10 +1,16 @@
 mod batch;
 mod types;
 
+use std::collections::BTreeMap;
+
 use acloud::Timestamp;
-use acloud::collections::{self as platform, Alarm, Filter, Kind, scheduling};
 use acloud::prelude::*;
 use acloud::sharing::Grantee;
+
+use crate::ical::tree::parse;
+use crate::invitations;
+use crate::schedule::{self, People};
+use crate::store::{self, Access, Fault, Head};
 
 pub use batch::Batch;
 pub use types::{
@@ -12,63 +18,116 @@ pub use types::{
 };
 
 pub const AT_ONCE: usize = 200;
+const LONGEST_SPAN: i64 = 427 * 86_400;
+const PAGE: usize = 500;
+const PAGE_BYTES: usize = 2 * 1024 * 1024;
+const EVENT: &str = "VEVENT";
 
-#[acloud::on_alarm]
-fn ring(alarm: Alarm) -> Result<()> {
-    crate::around::remind(&Reminder {
-        id: alarm.id,
-        person: alarm.person,
-        key: alarm.key.into(),
-        title: alarm.title,
-        start: alarm.start,
-    })
-}
-
-pub fn calendars() -> Result<Vec<Calendar>> {
-    Ok(platform::all(Kind::Calendar)?
+fn seen(all: Vec<Access>) -> Result<Vec<Calendar>> {
+    let owners: Vec<String> = all.iter().map(|one| one.calendar.owner.clone()).collect();
+    let people = acloud::people(&owners)?;
+    let name = |id: &str| {
+        let found = people.iter().find(|person| person.id == id);
+        found.map(|person| person.name.clone()).unwrap_or_default()
+    };
+    Ok(all
         .into_iter()
-        .filter(types::takes_events)
-        .map(Calendar::from)
+        .map(|access| {
+            let owner = name(&access.calendar.owner);
+            Calendar::of(access, owner)
+        })
         .collect())
 }
 
+fn view(access: Access) -> Result<Calendar> {
+    let found = seen(vec![access])?.into_iter().next();
+    found.ok_or_else(Error::not_found)
+}
+
+pub fn begin() -> Result<()> {
+    store::begin()
+}
+
+pub fn calendars() -> Result<Vec<Calendar>> {
+    let own = store::own()?.into_iter().map(Access::own);
+    let all = own.chain(store::shared()?).filter(types::takes_events);
+    seen(all.collect())
+}
+
+fn require_name(details: &Details) -> Result<()> {
+    if details.name.trim().is_empty() {
+        return Err(Error::invalid("a name is needed"));
+    }
+    Ok(())
+}
+
 pub fn create(details: Details) -> Result<Calendar> {
-    platform::create(Kind::Calendar, &details.sent()).map(Calendar::from)
+    require_name(&details)?;
+    let name = Uuid::random().to_string();
+    let patch = store::Patch::from(details);
+    let made = store::create(&name, patch.into_details(), Vec::new())?;
+    view(Access::own(made))
 }
 
 pub fn update(calendar: &str, details: Details) -> Result<Calendar> {
-    platform::update(calendar, &details.sent()).map(Calendar::from)
+    require_name(&details)?;
+    let access = store::by_id(calendar)?;
+    if !access.role.can_manage() {
+        return Err(Error::denied());
+    }
+    store::update(&access.calendar, details.into())?;
+    store::tell(&access.calendar)?;
+    view(store::by_id(calendar)?)
 }
 
 pub fn delete(calendar: &str) -> Result<()> {
-    platform::delete(calendar)
+    let access = store::by_id(calendar)?;
+    if access.role != Role::Owner {
+        return Err(Error::denied());
+    }
+    Ok(store::delete(&access.calendar)?)
 }
 
 pub fn leave(calendar: &str) -> Result<()> {
-    platform::leave(calendar)
+    Ok(store::leave(&store::by_id(calendar)?)?)
 }
 
 pub fn shares(calendar: &str) -> Result<Vec<Share>> {
-    let found = platform::shares(calendar)?;
+    let found = store::shares(&store::by_id(calendar)?)?;
     Ok(found.into_iter().map(Share::from).collect())
 }
 
 pub fn grant(calendar: &str, grantee: &Grantee, role: Role) -> Result<()> {
-    platform::grant(calendar, grantee, role.sent()).map(drop)
+    Ok(store::grant(&store::by_id(calendar)?, grantee, role)?)
 }
 
 pub fn revoke(calendar: &str, share: &str) -> Result<()> {
-    platform::revoke(calendar, share)
+    let share = share.parse().map_err(|_| Error::not_found())?;
+    Ok(store::revoke(&store::by_id(calendar)?, share)?)
+}
+
+fn stored(access: &Access, heads: Vec<Head>) -> Result<Vec<Stored>> {
+    let objects = store::texts(access, heads)?;
+    Ok(objects
+        .into_iter()
+        .map(|object| Stored::of(access.role, object))
+        .collect())
 }
 
 pub fn get(keys: &[Key]) -> Result<Vec<Stored>> {
-    let mut wanted: Vec<_> = keys.iter().map(Key::sent).collect();
-    let mut found = Vec::with_capacity(keys.len());
-    while !wanted.is_empty() {
-        let page = platform::get(&wanted)?;
-        found.extend(page.items.into_iter().map(Stored::from));
-        wanted = page.rest;
+    let mut wanted: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for key in keys {
+        let uids = wanted.entry(&key.calendar).or_default();
+        uids.push(key.uid.clone());
     }
+    let mut found = Vec::with_capacity(keys.len());
+    for (calendar, uids) in wanted {
+        let access = store::by_id(calendar)?;
+        let heads = store::visible(&access, store::of_uids(&access, &uids)?);
+        found.extend(stored(&access, heads)?);
+    }
+    let place = |object: &Stored| keys.iter().position(|key| *key == object.key);
+    found.sort_by_key(place);
     Ok(found)
 }
 
@@ -95,18 +154,27 @@ pub fn relocate(object: &Stored, calendar: &str) -> Result<()> {
 }
 
 pub fn events_of(calendar: &str) -> Result<Vec<Stored>> {
-    const PAGE: u32 = 200;
-    let mut events = Vec::new();
-    let mut after = None;
-    loop {
-        let page = platform::objects(calendar, after.as_deref(), PAGE)?;
-        let stored = page.items.into_iter().map(Stored::from);
-        events.extend(stored.filter(|object| object.is_event));
-        after = page.next;
-        if after.is_none() {
-            return Ok(events);
-        }
-    }
+    let access = store::by_id(calendar)?;
+    let mut heads = store::all(&access)?;
+    heads.retain(|head| head.kind == EVENT);
+    stored(&access, heads)
+}
+
+fn first_page(mut heads: Vec<(usize, Head)>, after: i64) -> (Vec<(usize, Head)>, Option<String>) {
+    heads.retain(|(_, head)| head.id.get() > after);
+    heads.sort_by_key(|(_, head)| head.id);
+    let mut bytes = 0;
+    let fitting = heads.iter().take(PAGE).take_while(|(_, head)| {
+        let is_first = bytes == 0;
+        bytes += usize::try_from(head.size).unwrap_or(PAGE_BYTES);
+        is_first || bytes <= PAGE_BYTES
+    });
+    let count = fitting.count();
+    let has_more = count < heads.len();
+    heads.truncate(count);
+    let last = heads.last().filter(|_| has_more);
+    let next = last.map(|(_, head)| head.id.to_string());
+    (heads, next)
 }
 
 pub fn between(
@@ -115,48 +183,113 @@ pub fn between(
     end: Timestamp,
     after: Option<&str>,
 ) -> Result<Span> {
-    platform::between(calendars, start, end, after).map(Span::from)
+    let (from, to) = (start.unix_seconds(), end.unix_seconds());
+    if from >= to || to - from > LONGEST_SPAN {
+        return Err(Error::invalid("ask for at most 14 months at a time"));
+    }
+    let after = after.map_or(Ok(0), str::parse);
+    let after = after.map_err(|_| Error::invalid("this page does not exist"))?;
+    let mut open = Vec::with_capacity(calendars.len());
+    let mut heads = Vec::new();
+    for (place, id) in calendars.iter().enumerate() {
+        let access = store::by_id(id)?;
+        let found = store::in_range(&access, Some(EVENT), from, to)?;
+        heads.extend(found.into_iter().map(|head| (place, head)));
+        open.push(access);
+    }
+    let (heads, next) = first_page(heads, after);
+    let mut span = Span {
+        next,
+        ..Span::default()
+    };
+    for (place, access) in open.iter().enumerate() {
+        let own = heads.iter().filter(|(at, _)| *at == place);
+        let own = own.map(|(_, head)| head.clone()).collect();
+        for event in stored(access, own)? {
+            let taken = store::between(&event.data, from, to);
+            if taken.is_empty() {
+                continue;
+            }
+            let at = Timestamp::from_unix_seconds;
+            span.occurrences
+                .extend(taken.into_iter().map(|(start, end)| Occurrence {
+                    key: event.key.clone(),
+                    start: at(start),
+                    end: at(end),
+                }));
+            span.events.push(event);
+        }
+    }
+    Ok(span)
 }
 
 pub fn titled(calendars: &[&str], text: &str, limit: u32) -> Result<Vec<Key>> {
-    let filter = Filter {
-        text: Some(text.to_owned()),
-        category: None,
-    };
-    let found = platform::entries(calendars, &filter, None, limit)?;
-    Ok(found
-        .items
-        .into_iter()
-        .map(|entry| entry.key.into())
-        .collect())
+    let mut found = Vec::new();
+    for calendar in calendars {
+        let heads = store::titled(&store::by_id(calendar)?, text, limit)?;
+        found.extend(heads.iter().map(|head| Key::new(calendar, &head.uid)));
+    }
+    found.truncate(limit as usize);
+    Ok(found)
 }
 
 pub fn respond(key: &Key, reply: Reply) -> Result<Vec<String>> {
-    scheduling::respond(&key.sent(), reply.sent()).map(|applied| applied.not_notified)
+    let access = store::by_id(&key.calendar)?;
+    if access.role != Role::Owner {
+        return Err(Error::denied());
+    }
+    let held = get(std::slice::from_ref(key))?;
+    let held = held.first().ok_or_else(Error::not_found)?;
+    let mut root = parse(&held.data).map_err(|error| Error::invalid(error.to_string()))?;
+    let people = People::named_in(&[Some(&root)])?;
+    let own = invitations::mine()?;
+    let is_me = |address: &str| {
+        people.is(&access.calendar.owner, address)
+            || own.iter().any(|mine| mine.eq_ignore_ascii_case(address))
+    };
+    if !schedule::answer(&mut root, is_me, reply.word()) {
+        return Err(Error::invalid("you are not invited"));
+    }
+    let data = root.render();
+    if data == held.data {
+        return Ok(Vec::new());
+    }
+    Batch::new().replace(held, data).apply()?;
+    Ok(people
+        .organizer_not_told(&root, &access.calendar.owner)
+        .into_iter()
+        .collect())
 }
 
 pub fn my_addresses() -> Result<Vec<String>> {
-    scheduling::my_addresses()
+    let account = store::my_account()?.ok_or_else(Error::denied)?;
+    Ok(vec![schedule::address(&account)])
 }
 
 pub fn addresses(people: &[&str]) -> Result<Vec<String>> {
-    scheduling::addresses(people)
+    let accounts = store::accounts(people)?;
+    accounts
+        .into_iter()
+        .map(|account| Ok(schedule::address(&account.ok_or_else(Error::not_found)?)))
+        .collect()
 }
 
 pub fn free_times(people: &[&str], start: Timestamp, end: Timestamp) -> Result<Vec<Free>> {
-    let found = scheduling::free_busy(people, start, end)?;
+    let found = schedule::busy(people, start.unix_seconds(), end.unix_seconds());
+    let at = Timestamp::from_unix_seconds;
     Ok(found
+        .map_err(|fault: Fault| Error::from(fault))?
         .into_iter()
-        .map(|free| Free {
-            person: free.person,
-            visible: free.visible,
-            taken: free
-                .spans
+        .map(|busy| Free {
+            person: busy.person,
+            visible: busy.is_visible,
+            taken: busy
+                .taken
                 .into_iter()
                 .map(|span| Taken {
-                    start: span.start,
-                    end: span.end,
-                    tentative: span.tentative,
+                    start: at(span.start),
+                    end: at(span.end),
+                    tentative: span.is_tentative,
                 })
                 .collect(),
         })

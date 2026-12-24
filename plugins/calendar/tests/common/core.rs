@@ -1,40 +1,40 @@
-use acloud::Timestamp;
-use acloud::collections::Key;
-use acloud::events::platform;
-use acloud::serde_json::Value;
+use chrono::DateTime;
 
 use super::World;
+use crate::dav::event;
 
-fn key_of(event: &Value) -> Key {
-    let part = |name: &str| event[name].as_str().unwrap();
-    Key::new(part("calendarId"), part("uid"))
+const STAMP: &str = "%Y%m%dT%H%M%SZ";
+
+fn written(seconds: i64, form: &str) -> String {
+    let at = DateTime::from_timestamp(seconds, 0).unwrap();
+    at.format(form).to_string()
+}
+
+pub fn stamp(seconds: i64) -> String {
+    written(seconds, STAMP)
+}
+
+pub fn local(seconds: i64) -> String {
+    written(seconds, "%Y-%m-%dT%H:%M:%S")
 }
 
 impl World {
-    pub fn changed_on_a_phone(&mut self, calendar: &str) {
-        self.app
-            .deliver(platform::COLLECTION_CHANGED, calendar.to_owned())
-            .unwrap();
-    }
-
-    pub fn ring(&mut self, event: &Value) {
-        self.app.ring(&key_of(event)).unwrap();
-    }
-
-    pub fn invited(&mut self, person: &str, event: &Value, organizer: &str) {
-        let key = key_of(event);
-        let calendars = &mut self.app.stand_ins().calendars;
-        calendars.invite(person, &key, organizer);
+    pub fn changed_on_a_phone(&mut self) {
+        let written = self.put("phone.ics", &event("phone", "20270302T090000Z", ""));
+        assert_eq!(written.status, 201);
     }
 
     pub fn taken(&mut self, person: &str, from: i64, to: i64) {
-        let at = Timestamp::from_unix_seconds;
-        let calendars = &mut self.app.stand_ins().calendars;
-        calendars.busy(person, at(from), at(to));
+        self.act((person, person));
+        let data = event("taken", &stamp(from), "").replace(
+            &format!("DTEND:{}", stamp(from)),
+            &format!("DTEND:{}", stamp(to)),
+        );
+        let path = format!("/remote.php/dav/calendars/{person}/personal/taken.ics");
+        assert_eq!(self.dav("PUT", &path, &[], &data).status, 201);
     }
 
-    pub fn told_nobody(&mut self, calendar: &str, uid: &str) -> bool {
-        let calendars = &self.app.stand_ins().calendars;
-        calendars.was_quiet(&Key::new(calendar, uid))
+    pub fn told_nobody(&mut self) -> bool {
+        self.app.stand_ins().notifications.is_empty()
     }
 }

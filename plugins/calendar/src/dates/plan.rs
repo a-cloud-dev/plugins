@@ -178,6 +178,7 @@ fn replace(object: &Stored, view: &EventView, wanted: &Planned) -> Result<()> {
 
 pub fn plan(app: &str, wanted: &Planned) -> Result<()> {
     let uid = key::uid(app, &wanted.key)?;
+    provider::begin()?;
     let calendars = writable()?;
     if let Some((object, view)) = held(&calendars, &uid)? {
         return replace(&object, &view, wanted);

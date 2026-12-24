@@ -1,0 +1,37 @@
+use acloud::Timestamp;
+use acloud::prelude::*;
+
+use crate::provider::{Key, Reminder};
+use crate::store;
+
+#[acloud::events]
+mod heard {
+    use acloud::events::platform;
+    use acloud::prelude::*;
+
+    #[on(platform::PERSON_REMOVED)]
+    fn person_removed(person: String) -> Result<()> {
+        crate::store::forget_person(&person)
+    }
+
+    #[on(platform::MAIL_CHANGED)]
+    fn mail_changed(person: String) -> Result<()> {
+        crate::answers::arrived(&person)
+    }
+}
+
+pub fn ring() -> Result<()> {
+    for due in store::due()? {
+        let calendar = due.calendar.to_string();
+        for ring in &due.rings {
+            crate::around::remind(&Reminder {
+                id: format!("{}-{}-{}", due.id, ring.start, ring.minutes),
+                person: due.person.clone(),
+                key: Key::new(&calendar, &due.uid),
+                title: due.title.clone(),
+                start: Timestamp::from_unix_seconds(ring.start),
+            })?;
+        }
+    }
+    Ok(())
+}

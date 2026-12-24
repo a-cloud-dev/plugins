@@ -1,3 +1,56 @@
 [notifications.reminder]
 en = "Soon: {title}"
 de = "Gleich: {title}"
+
+[notifications.invited]
+en = "{who} invited you to {title}"
+de = "{who} hat dich zu {title} eingeladen"
+
+[notifications.changed]
+en = "{who} changed {title}"
+de = "{who} hat {title} geändert"
+
+[notifications.cancelled]
+en = "{who} cancelled {title}"
+de = "{who} hat {title} abgesagt"
+
+[notifications.answered]
+en = "{who} answered {title}"
+de = "{who} hat auf {title} geantwortet"
+
+[[serves]]
+path = "/remote.php/dav/calendars"
+name = { en = "Calendars on phones and other programs", de = "Kalender auf Handys und in anderen Programmen" }
+
+[[serves]]
+path = "/.well-known/caldav"
+name = { en = "Finding the calendars by the address of the server", de = "Finden der Kalender über die Adresse des Servers" }
+redirect = "/remote.php/dav/"
+
+[dav]
+compliance = ["calendar-access", "extended-mkcol", "calendar-auto-schedule"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "calendar-home-set"
+href = ["/remote.php/dav/calendars/{user}/"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "calendar-user-address-set"
+href = ["mailto:{email}"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "schedule-default-calendar-URL"
+href = ["/remote.php/dav/calendars/{user}/personal/"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "schedule-inbox-URL"
+href = ["/remote.php/dav/calendars/{user}/inbox/"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "schedule-outbox-URL"
+href = ["/remote.php/dav/calendars/{user}/outbox/"]

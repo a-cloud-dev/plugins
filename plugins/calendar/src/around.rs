@@ -10,22 +10,6 @@ use crate::ical::model::EventStatus;
 use crate::provider::{self, Reminder};
 use crate::settings;
 
-#[acloud::events]
-mod heard {
-    use acloud::events::platform;
-    use acloud::prelude::*;
-
-    #[on(platform::COLLECTION_CHANGED)]
-    fn calendar_changed(calendar: String) -> Result<()> {
-        super::changed(&calendar)
-    }
-
-    #[on(platform::MAIL_CHANGED)]
-    fn mail_changed(person: String) -> Result<()> {
-        crate::answers::arrived(&person)
-    }
-}
-
 #[acloud::shell]
 mod home {
     use acloud::Timestamp;

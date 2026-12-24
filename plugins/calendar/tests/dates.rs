@@ -222,7 +222,7 @@ fn a_cancelled_event_and_a_strange_wish_are_left_out() {
 fn others_hear_that_dates_changed() {
     let mut w = World::new();
     let own = w.own();
-    w.changed_on_a_phone(&own);
+    w.changed_on_a_phone();
 
     let told = format!("{:?}", w.app.stand_ins().events);
     assert!(

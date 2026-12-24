@@ -1,47 +1,11 @@
 use acloud::Timestamp;
-use acloud::collections as platform;
 use acloud::sharing::Grantee;
 
+use crate::store::{self, Access};
+
+pub use crate::store::Role;
+
 const EVENT: &str = "VEVENT";
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Role {
-    Busy,
-    View,
-    Edit,
-    Manage,
-    Owner,
-}
-
-const ROLES: [(Role, platform::Role); 5] = [
-    (Role::Busy, platform::Role::Busy),
-    (Role::View, platform::Role::View),
-    (Role::Edit, platform::Role::Edit),
-    (Role::Manage, platform::Role::Manage),
-    (Role::Owner, platform::Role::Owner),
-];
-
-impl Role {
-    pub fn can_write(self) -> bool {
-        self >= Self::Edit
-    }
-
-    pub(super) fn sent(self) -> platform::Role {
-        ROLES
-            .iter()
-            .find(|(own, _)| *own == self)
-            .map_or(platform::Role::Busy, |(_, sent)| *sent)
-    }
-}
-
-impl From<platform::Role> for Role {
-    fn from(sent: platform::Role) -> Self {
-        ROLES
-            .iter()
-            .find(|(_, theirs)| *theirs == sent)
-            .map_or(Self::Busy, |(own, _)| *own)
-    }
-}
 
 #[derive(Clone, Debug)]
 pub struct Details {
@@ -51,13 +15,13 @@ pub struct Details {
     pub timezone: String,
 }
 
-impl Details {
-    pub(super) fn sent(self) -> platform::Details {
-        platform::Details {
-            name: self.name,
-            description: self.description,
-            color: self.color,
-            timezone: self.timezone,
+impl From<Details> for store::Patch {
+    fn from(details: Details) -> Self {
+        Self {
+            title: Some(details.name),
+            description: Some(details.description),
+            color: Some(details.color),
+            timezone: Some(details.timezone),
         }
     }
 }
@@ -72,26 +36,28 @@ pub struct Calendar {
     pub is_default: bool,
 }
 
-impl From<platform::Collection> for Calendar {
-    fn from(found: platform::Collection) -> Self {
+impl Calendar {
+    pub(super) fn of(access: Access, owner_name: String) -> Self {
+        let calendar = access.calendar;
         Self {
-            id: found.id,
+            id: calendar.id.to_string(),
+            is_default: access.role == Role::Owner && calendar.is_default(),
             details: Details {
-                name: found.name,
-                description: found.description,
-                color: found.color,
-                timezone: found.timezone,
+                name: calendar.title,
+                description: calendar.description,
+                color: calendar.color,
+                timezone: calendar.timezone,
             },
-            role: found.role.into(),
-            owner: found.owner,
-            owner_name: found.owner_name,
-            is_default: found.is_default,
+            role: access.role,
+            owner: calendar.owner,
+            owner_name,
         }
     }
 }
 
-pub(super) fn takes_events(found: &platform::Collection) -> bool {
-    found.components.is_empty() || found.components.iter().any(|name| name == EVENT)
+pub(super) fn takes_events(access: &Access) -> bool {
+    let components = &access.calendar.components.0;
+    components.is_empty() || components.iter().any(|name| name == EVENT)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -107,19 +73,6 @@ impl Key {
             uid: uid.to_owned(),
         }
     }
-
-    pub(super) fn sent(&self) -> platform::Key {
-        platform::Key::new(&self.calendar, &self.uid)
-    }
-}
-
-impl From<platform::Key> for Key {
-    fn from(key: platform::Key) -> Self {
-        Self {
-            calendar: key.collection,
-            uid: key.uid,
-        }
-    }
 }
 
 #[derive(Clone, Debug)]
@@ -129,24 +82,17 @@ pub struct Stored {
     pub data: String,
     pub is_event: bool,
     pub masked: bool,
-    handle: platform::Object,
 }
 
 impl Stored {
-    pub(super) fn sent(&self) -> platform::Object {
-        self.handle.clone()
-    }
-}
-
-impl From<platform::Object> for Stored {
-    fn from(mut object: platform::Object) -> Self {
+    pub(super) fn of(role: Role, object: store::Object) -> Self {
+        let head = object.head;
         Self {
-            key: object.key.clone().into(),
-            etag: object.etag.clone(),
-            is_event: object.component == EVENT,
-            data: std::mem::take(&mut object.data),
-            masked: object.masked,
-            handle: object,
+            key: Key::new(&head.calendar.to_string(), &head.uid),
+            etag: head.etag(),
+            is_event: head.kind == EVENT,
+            masked: role.sight(&head.class) == store::Sight::Masked,
+            data: object.data,
         }
     }
 }
@@ -158,34 +104,11 @@ pub struct Occurrence {
     pub end: Timestamp,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Span {
     pub events: Vec<Stored>,
     pub occurrences: Vec<Occurrence>,
     pub next: Option<String>,
-}
-
-impl From<platform::Span> for Span {
-    fn from(span: platform::Span) -> Self {
-        Self {
-            events: span
-                .objects
-                .into_iter()
-                .map(Stored::from)
-                .filter(|object| object.is_event)
-                .collect(),
-            occurrences: span
-                .occurrences
-                .into_iter()
-                .map(|taken| Occurrence {
-                    key: taken.key.into(),
-                    start: taken.start,
-                    end: taken.end,
-                })
-                .collect(),
-            next: span.next,
-        }
-    }
 }
 
 #[derive(Clone, Debug)]
@@ -196,13 +119,13 @@ pub struct Share {
     pub role: Role,
 }
 
-impl From<platform::Share> for Share {
-    fn from(share: platform::Share) -> Self {
+impl From<store::Share> for Share {
+    fn from(share: store::Share) -> Self {
         Self {
-            id: share.id,
+            id: share.id.to_string(),
             grantee: share.grantee,
             name: share.name,
-            role: share.role.into(),
+            role: share.role,
         }
     }
 }
@@ -215,11 +138,11 @@ pub enum Reply {
 }
 
 impl Reply {
-    pub(super) fn sent(self) -> platform::scheduling::Rsvp {
+    pub(super) fn word(self) -> &'static str {
         match self {
-            Self::Accepted => platform::scheduling::Rsvp::Accepted,
-            Self::Tentative => platform::scheduling::Rsvp::Tentative,
-            Self::Declined => platform::scheduling::Rsvp::Declined,
+            Self::Accepted => "ACCEPTED",
+            Self::Tentative => "TENTATIVE",
+            Self::Declined => "DECLINED",
         }
     }
 }

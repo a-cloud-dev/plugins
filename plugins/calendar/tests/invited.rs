@@ -317,7 +317,6 @@ fn a_note_goes_with_the_answer_and_stays_with_ones_own_event() {
     w.respond(&file(&FIRST), Reply::Yes).unwrap();
     w.sent();
     let event = w.mine();
-    w.invited(ANNA.0, &event, "Cara Land");
     let say = |w: &mut World, status: &str, note: &str| {
         let input = json!({"calendarId": event["calendarId"], "uid": event["uid"], "status": status, "note": note});
         w.call(Method::Post, "/events/answer", &input);
@@ -342,7 +341,6 @@ fn a_note_goes_with_the_answer_and_stays_with_ones_own_event() {
     let note = w.mine()["participants"][ANNA.0]["note"].clone();
     assert_eq!(note, "Ten minutes; 'late', sorry");
 
-    w.invited(ANNA.0, &event, "Cara Land");
     let input =
         json!({"calendarId": event["calendarId"], "uid": event["uid"], "status": "declined"});
     w.call(Method::Post, "/events/answer", &input);

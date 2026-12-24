@@ -177,15 +177,15 @@ pub fn parse_duration(text: &str) -> Option<i64> {
             unit => {
                 let value: i64 = number.parse().ok()?;
                 number.clear();
-                total += value
-                    * match (unit, in_time) {
-                        ('W', false) => 604_800,
-                        ('D', false) => 86_400,
-                        ('H', true) => 3600,
-                        ('M', true) => 60,
-                        ('S', true) => 1,
-                        _ => return None,
-                    };
+                let length = match (unit, in_time) {
+                    ('W', false) => 604_800,
+                    ('D', false) => 86_400,
+                    ('H', true) => 3600,
+                    ('M', true) => 60,
+                    ('S', true) => 1,
+                    _ => return None,
+                };
+                total = value.checked_mul(length)?.checked_add(total)?;
             }
         }
     }
