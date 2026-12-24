@@ -46,6 +46,13 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 11:20, for all: **new pair: a.cloud 69ade351, SDK 7e533a7 (`@a-cloud/ui` 0.85.0, level 85).** Take it now, in a commit of its own. Nothing in your code should have to change. New:
+  - **Paths of the server:** `#[acloud::serve]` with `[[serves]]`, `[dav]` and `[[dav.principal]]` in `plugin.toml`, see the guide. Only app passwords sign in there; a body over 4 MiB comes as `request.upload`; an answer up to 8 MiB. `calendars/`, `addressbooks/` and their well-known paths cannot be claimed on this server yet: Contacts tests with the test kit until the lead frees them, that is the next step.
+  - **Named columns:** `#[derive(Fields)] #[fields(Event)] struct Listed { .. }` and `Event::query().filter(..).only::<Listed>().all()`: a list reads only what it shows.
+  - **Language:** `me().language`, notices in the reader's language, `TestApp::set_language`.
+  - Files up to 256 MiB. 404 and 408 where it was 500. Notice cards. A mail with a star or a label stays in its list after an answer (Mail 17).
+  - Coming next, do not wait: an optional app that is missing answers `unavailable` instead of 403, `acloud::caller()`, titles as heading of the content.
+
 - 2026-12-24, 11:25: **Mail, Chat, Contacts: your part leaves the core now, and you do it yourselves.** `agents/apps-leave-the-core.md` says how; it comes before the score card and all polish. Start at once with the steps that need nothing new. **Calendar:** the lead has your storage and CalDAV running on a real server; next for you `planned(app, key)` for Chat, then go on. **Wiki:** the title of a page is the name of the page, the space stands as a path above it: with the next pair the title is the heading of the content, and "Harbour Handbook" would stand twice as large as "Home".
 
 - 2026-12-24, 11:10: **new icons, chosen by the owner** (Office): `agents/icons/office/icon.svg` becomes `plugins/office/assets/icon.svg`; `docs.svg`, `sheets.svg` and `slides.svg` replace the shapes in `surface/ui/Logo.tsx` and stand wherever a type is shown: the bar of an open file, the start page, "New", lists, templates, the dialogs for opening and saving. They are taken as they are, not drawn again and not recoloured, in light and dark. Show the start page and an open file of each type at 1440 and 375 in STATUS.md. **All:** a drawing of your own beside our icons has the same build: pale tile, round solid shapes in two or three layers, few lines, and it is still clear at 20 px.
