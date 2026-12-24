@@ -1,13 +1,13 @@
 # What Projects needs from the core
 
-Each entry says what is missing, why, and what it could look like. Until an entry arrives, Projects does without it; nothing here is built around the platform. Checked with SDK caa4e90 and a.cloud 5aec211c.
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Projects does without it; nothing here is built around the platform. Checked with SDK b8509db and a.cloud f8849ccf.
 
 ## First of all
 
 | Missing | Why | Could look like |
 | --- | --- | --- |
-| **Fault:** a plugin never hears the language of a person | `crates/core/src/capabilities/identity.rs` answers `language: None` for every user, so `me().language` is always empty and every refusal of a plugin is English on a German page. Seen on server 5aec211c. Wanted: the language of the request (the cookie `acloud.locale`, then `Accept-Language`), and a way to set it in the test kit. New projects now get the language from our page, as part of the form. |
-| **Fault:** the address of a data route answers 500 | A `#[get]` that returns `acloud::pages::data` works for `useCall`. Opened without the header `x-plugin-call`, for example `/apps/projects/words` in the address bar, the server answers 500 "Server Error" where 404 would be right. Seen on server 5aec211c. |
+| **Fault:** a plugin never hears the language of a person | `crates/core/src/capabilities/identity.rs` answers `language: None` for every user, so `me().language` is always empty and every refusal of a plugin is English on a German page. Seen on server f8849ccf. Wanted: the language of the request (the cookie `acloud.locale`, then `Accept-Language`), and a way to set it in the test kit. New projects now get the language from our page, as part of the form. |
+| **Fault:** the address of a data route answers 500 | A `#[get]` that returns `acloud::pages::data` works for `useCall`. Opened without the header `x-plugin-call`, for example `/apps/projects/words` in the address bar, the server answers 500 "Server Error" where 404 would be right. Seen on server f8849ccf. |
 | Who holds a right on a thing | An assignee field needs the people of a project, and members may not read the shares. Projects now keeps a list of the people whom an administrator added, and asks `who_may` about them and about those who have or reported an issue. Members of a group are missing until they get their first issue, unless they are among the first 20 of the directory. | `resource.people(action, text, limit)` for everybody who may `view` it |
 
 ## Page elements

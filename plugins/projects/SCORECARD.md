@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 162,049 bytes when compressed, of 250 KB, the built plugin 4,644,973. Checked with SDK caa4e90 and a.cloud 5aec211c: `acloud-plugin check` and `build` are green, 213 tests of the server and 111 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 162,049 bytes when compressed, of 250 KB, the built plugin 4,644,973. Checked with SDK b8509db and a.cloud f8849ccf: `acloud-plugin check` and `build` are green, 216 tests of the server and 116 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
