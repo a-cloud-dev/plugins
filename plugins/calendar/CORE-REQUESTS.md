@@ -1,6 +1,6 @@
 # What Calendar needs from the core
 
-Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK ee75d9e and a.cloud 73fdd82f, by reading the source unless a line says otherwise.
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK 7e533a7 and a.cloud 69ade351, by reading the source unless a line says otherwise.
 
 Calendars and scheduling will leave the core and become a provider of their own. Calendar calls them only in `src/provider`, so nothing else has to change then; the entries under Data are for that provider, not for the platform.
 
@@ -27,7 +27,6 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 
 | Missing | Why | Could look like |
 | --- | --- | --- |
-| A notice of a plugin in the language of its reader | `text_of` in `crates/core/src/capabilities/notices.rs` always takes `en`; seen in a German account: "Soon: Dentist" between German notices. The German text is in `plugin.toml`. Every app with notices has this. | keep the kind and the arguments, choose the text when the feed is read |
 | `/` inside a surface leads into the search | The guide says `/` leads into the field, but a surface passes on only `mod` keys. In the calendar the keyboard is nearly always in the surface, so `/` does nothing there and only `Ctrl` `K` works. | pass on `/` like the `mod` keys while nobody types, or `surface.search()` |
 | A new notice shows itself on an open page | A reminder only puts a dot on the bell, up to a minute late, and up to ten minutes late in a tab in the background. Every app has this gap. | `features/shell/Overlays.tsx` already asks for `notifications` every minute. It remembers the ids it has seen, takes the first answer as known, and calls `notify` of `ui/hooks/snackbar.ts` with the text, "Open" and the id of the notice for each new unread one. Apps a person has silenced are not in the answer. `showNotification` of `ui/hooks/browserNotifications.ts` exists and is used nowhere: it can do the same for a tab in the background, once the person has allowed it, if the poll keeps running there |
 

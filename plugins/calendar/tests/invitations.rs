@@ -60,10 +60,10 @@ fn a_guest_from_outside_is_invited_by_mail() {
     let sent = w.sent();
     assert_eq!(sent.len(), 1);
     assert_eq!(sent[0].to, [CARA, DAN]);
-    assert_eq!(sent[0].subject, "Invitation / Einladung: Planning");
+    assert_eq!(sent[0].subject, "Invitation: Planning");
     for part in [
         "Planning",
-        "2027-03-02 09:00 – 10:00 (Europe/Berlin)",
+        "Tuesday, March 2, 2027, 9:00 – 10:00 (Europe/Berlin)",
         "Room 4",
     ] {
         assert!(sent[0].text.contains(part), "{}", sent[0].text);
@@ -99,7 +99,7 @@ fn guests_hear_of_what_changes_for_them_and_of_nothing_else() {
     let made = made["changes"][0]["after"].clone();
     let made = w.change(&made, "all", None, json!({"start": "2027-03-02T11:00:00"}));
     let sent = w.sent();
-    assert_eq!(sent[0].subject, "Changed / Geändert: Planning");
+    assert_eq!(sent[0].subject, "Changed: Planning");
     assert!(sent[0].file.contains("T110000"));
 
     let made = made["changes"][0]["after"].clone();
@@ -305,4 +305,19 @@ fn a_note_of_a_guest_is_seen_by_the_organizer_and_by_no_other_guest() {
     assert_eq!(seen(&mut w), "On time");
     let sent = w.sent();
     assert!(!sent.is_empty() && sent.iter().all(|one| !one.file.contains("On time")));
+}
+
+#[test]
+fn a_mail_speaks_the_language_of_the_organizer() {
+    let mut w = World::new();
+    w.app.set_language("de");
+    let made = meeting(&mut w, &[CARA], json!([]));
+
+    let sent = w.sent().remove(0);
+    assert_eq!(sent.subject, "Einladung: Planning");
+    for part in ["Dienstag, 2. März 2027, 9:00 – 10:00", "Gäste: "] {
+        assert!(sent.text.contains(part), "{}", sent.text);
+    }
+    w.change(&made, "all", None, json!({"title": "Plan"}));
+    assert_eq!(w.sent()[0].subject, "Geändert: Plan");
 }

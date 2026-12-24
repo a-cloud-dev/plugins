@@ -1,15 +1,18 @@
 use acloud::Timestamp;
+use chrono::NaiveDateTime;
 
 use super::address::{key_of, plain};
 use super::feed::calendar_node;
 use super::finish::finish;
 use super::incoming::origin_sequence;
+use super::model::ParticipationStatus;
 use super::note::{self, NOTE};
 use super::read::{RICH_PROP, events, exdate_keys, fields, key_of as date_key, start_of};
 use super::time::{When, local_of};
 use super::tree::{Item, Node, Prop};
 use super::{clock, scope};
 
+const DAY: i64 = 86_400;
 const SCHEDULED_HERE: &str = "1.2";
 const TOLD: [&str; 18] = [
     "UID",
@@ -57,14 +60,22 @@ pub struct Letter {
     events: Vec<Node>,
 }
 
+pub struct Span {
+    pub from: NaiveDateTime,
+    pub to: NaiveDateTime,
+    pub whole_day: bool,
+    pub zone: Option<String>,
+}
+
 pub struct Summary {
     pub title: String,
-    pub time: String,
+    pub time: Option<Span>,
     pub place: String,
     pub text: String,
     pub guests: Vec<String>,
     pub repeats: bool,
     pub note: String,
+    pub answer: Option<ParticipationStatus>,
 }
 
 fn is_mailed(prop: &Prop) -> bool {
@@ -229,33 +240,27 @@ pub fn reply(root: &Node, mine: &[String], from: &str, (status, note): (&str, &s
     }
 }
 
-fn span_text(node: &Node) -> String {
-    let Ok(start) = start_of(node) else {
-        return String::new();
-    };
+fn span(node: &Node) -> Option<Span> {
+    let start = start_of(node).ok()?;
     let seconds = super::read::duration_seconds(node, &start);
     let from = start.local();
-    if start.is_date() {
-        let last = from + chrono::Duration::seconds((seconds - 86_400).max(0));
-        let (first, last) = (from.format("%Y-%m-%d"), last.format("%Y-%m-%d"));
-        return if from.date().to_string() == last.to_string() {
-            first.to_string()
-        } else {
-            format!("{first} – {last}")
-        };
-    }
     let zone = start.zone_name();
     let to = match zone.as_deref() {
+        _ if start.is_date() => from + chrono::Duration::seconds((seconds - DAY).max(0)),
         Some(name) => local_of(Some(name), start.instant() + seconds),
         None => from + chrono::Duration::seconds(seconds),
     };
-    let end = if to.date() == from.date() {
-        to.format("%H:%M")
-    } else {
-        to.format("%Y-%m-%d %H:%M")
-    };
-    let zone = zone.map_or_else(String::new, |name| format!(" ({name})"));
-    format!("{} – {end}{zone}", from.format("%Y-%m-%d %H:%M"))
+    Some(Span {
+        from,
+        to,
+        whole_day: start.is_date(),
+        zone,
+    })
+}
+
+fn said(node: &Node) -> Option<ParticipationStatus> {
+    let guest = node.get("ATTENDEE")?;
+    Some(super::read::participant(guest, false).participation_status)
 }
 
 impl Letter {
@@ -272,12 +277,13 @@ impl Letter {
         };
         Some(Summary {
             title: fields.title,
-            time: span_text(first),
+            time: span(first),
             place: fields.location,
             text: fields.description,
             guests: fields.participants.values().map(named).collect(),
             repeats: scope::is_recurring(first),
             note: first.text("COMMENT").unwrap_or_default(),
+            answer: said(first).filter(|_| self.method == Method::Reply),
         })
     }
 

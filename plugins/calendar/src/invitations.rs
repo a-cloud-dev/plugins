@@ -2,8 +2,9 @@ use acloud::mail::{self, Draft, Identity, Sending};
 use acloud::prelude::*;
 use acloud::{Timestamp, Uuid, blobs, log};
 
-use crate::ical::{self, Letter, Method, Mine, Summary};
+use crate::ical::{self, Letter, Mine};
 use crate::provider;
+use crate::words::Words;
 
 const CALLED_BACK_FOR: u32 = 30;
 const DECLINED: &str = "DECLINED";
@@ -45,39 +46,6 @@ pub fn mine() -> Result<Vec<String>> {
     Ok(all)
 }
 
-fn heading(letter: &Letter, title: &str) -> String {
-    let words = match (letter.method, letter.is_new) {
-        (Method::Request, true) => "Invitation / Einladung",
-        (Method::Request, false) => "Changed / Geändert",
-        (Method::Cancel, _) => "Cancelled / Abgesagt",
-        (Method::Reply, _) => "Answer / Antwort",
-    };
-    let title: String = title.split_whitespace().collect::<Vec<_>>().join(" ");
-    format!("{words}: {title}")
-}
-
-fn body(summary: &Summary) -> String {
-    let repeats = if summary.repeats {
-        "Repeats / Wiederholt sich"
-    } else {
-        ""
-    };
-    let guests = match summary.guests.as_slice() {
-        [] => String::new(),
-        names => format!("Guests / Gäste: {}", names.join(", ")),
-    };
-    let head = [&summary.title, &summary.time, repeats, &summary.place];
-    let head: Vec<&str> = head.into_iter().filter(|line| !line.is_empty()).collect();
-    let parts = [
-        summary.note.clone(),
-        head.join("\n"),
-        summary.text.clone(),
-        guests,
-    ];
-    let parts: Vec<String> = parts.into_iter().filter(|part| !part.is_empty()).collect();
-    parts.join("\n\n")
-}
-
 fn post(letter: &Letter, from: &Identity) -> Result<String> {
     let summary = letter.summary().ok_or_else(Error::not_found)?;
     let file = letter.file((&from.name, &from.address), Timestamp::now());
@@ -86,9 +54,10 @@ fn post(letter: &Letter, from: &Identity) -> Result<String> {
         letter.method.name()
     );
     let file = blobs::store(FILE, &kind, file.as_bytes())?;
+    let words = Words::of(me()?.language.as_deref());
     let draft = Draft::from(&from.address)
-        .subject(heading(letter, &summary.title))
-        .text(body(&summary))
+        .subject(words.heading(letter, &summary))
+        .text(words.body(&summary))
         .attach(&file);
     let draft = letter.addresses().into_iter().fold(draft, Draft::to);
     let sent = draft.send_with(&Sending {

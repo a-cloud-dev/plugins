@@ -1,0 +1,204 @@
+use chrono::{Datelike, NaiveDateTime, Timelike};
+
+use crate::ical::model::ParticipationStatus;
+use crate::ical::{Letter, Method, Span, Summary};
+
+pub struct Words {
+    is_german: bool,
+    invited: &'static str,
+    changed: &'static str,
+    cancelled: &'static str,
+    accepted: &'static str,
+    tentative: &'static str,
+    declined: &'static str,
+    repeats: &'static str,
+    guests: &'static str,
+    days: [&'static str; 7],
+    months: [&'static str; 12],
+}
+
+const ENGLISH: Words = Words {
+    is_german: false,
+    invited: "Invitation",
+    changed: "Changed",
+    cancelled: "Cancelled",
+    accepted: "Accepted",
+    tentative: "Maybe",
+    declined: "Declined",
+    repeats: "Repeats",
+    guests: "Guests",
+    days: [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+    ],
+    months: [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ],
+};
+
+const GERMAN: Words = Words {
+    is_german: true,
+    invited: "Einladung",
+    changed: "Geändert",
+    cancelled: "Abgesagt",
+    accepted: "Zugesagt",
+    tentative: "Vielleicht",
+    declined: "Abgelehnt",
+    repeats: "Wiederholt sich",
+    guests: "Gäste",
+    days: [
+        "Montag",
+        "Dienstag",
+        "Mittwoch",
+        "Donnerstag",
+        "Freitag",
+        "Samstag",
+        "Sonntag",
+    ],
+    months: [
+        "Januar",
+        "Februar",
+        "März",
+        "April",
+        "Mai",
+        "Juni",
+        "Juli",
+        "August",
+        "September",
+        "Oktober",
+        "November",
+        "Dezember",
+    ],
+};
+
+fn clock(at: NaiveDateTime) -> String {
+    format!("{}:{:02}", at.hour(), at.minute())
+}
+
+impl Words {
+    pub fn of(language: Option<&str>) -> &'static Self {
+        if language.is_some_and(|code| code.to_ascii_lowercase().starts_with("de")) {
+            &GERMAN
+        } else {
+            &ENGLISH
+        }
+    }
+
+    pub fn heading(&self, letter: &Letter, summary: &Summary) -> String {
+        let word = match (letter.method, summary.answer) {
+            (Method::Request, _) if letter.is_new => self.invited,
+            (Method::Request, _) => self.changed,
+            (Method::Cancel, _) => self.cancelled,
+            (Method::Reply, Some(ParticipationStatus::Accepted)) => self.accepted,
+            (Method::Reply, Some(ParticipationStatus::Declined)) => self.declined,
+            (Method::Reply, _) => self.tentative,
+        };
+        let title: Vec<&str> = summary.title.split_whitespace().collect();
+        format!("{word}: {}", title.join(" "))
+    }
+
+    fn day(&self, at: NaiveDateTime) -> String {
+        let day = self.days[at.weekday().num_days_from_monday() as usize];
+        let month = self.months[at.month0() as usize];
+        let (date, year) = (at.day(), at.year());
+        if self.is_german {
+            format!("{day}, {date}. {month} {year}")
+        } else {
+            format!("{day}, {month} {date}, {year}")
+        }
+    }
+
+    fn time(&self, span: &Span) -> String {
+        let (from, to) = (self.day(span.from), self.day(span.to));
+        let is_one_day = span.from.date() == span.to.date();
+        if span.whole_day {
+            return if is_one_day {
+                from
+            } else {
+                format!("{from} – {to}")
+            };
+        }
+        let zone = span.zone.as_ref();
+        let zone = zone.map_or_else(String::new, |name| format!(" ({})", name.replace('_', " ")));
+        let (start, end) = (clock(span.from), clock(span.to));
+        if is_one_day {
+            format!("{from}, {start} – {end}{zone}")
+        } else {
+            format!("{from}, {start} – {to}, {end}{zone}")
+        }
+    }
+
+    pub fn body(&self, summary: &Summary) -> String {
+        let time = summary.time.as_ref().map(|span| self.time(span));
+        let time = time.unwrap_or_default();
+        let repeats = if summary.repeats { self.repeats } else { "" };
+        let guests = match summary.guests.as_slice() {
+            [] => String::new(),
+            names => format!("{}: {}", self.guests, names.join(", ")),
+        };
+        let head = [&summary.title, &time, repeats, &summary.place];
+        let head: Vec<&str> = head.into_iter().filter(|line| !line.is_empty()).collect();
+        let parts = [
+            summary.note.clone(),
+            head.join("\n"),
+            summary.text.clone(),
+            guests,
+        ];
+        let parts: Vec<String> = parts.into_iter().filter(|part| !part.is_empty()).collect();
+        parts.join("\n\n")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Words;
+    use crate::ical::Span;
+    use chrono::NaiveDateTime;
+
+    fn span(from: &str, to: &str, whole_day: bool) -> Span {
+        let at = |text| NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M").unwrap();
+        Span {
+            from: at(from),
+            to: at(to),
+            whole_day,
+            zone: (!whole_day).then(|| "America/New_York".to_owned()),
+        }
+    }
+
+    #[test]
+    fn a_time_is_written_out_in_the_language_of_the_sender() {
+        let (english, german) = (Words::of(None), Words::of(Some("de-AT")));
+        let short = span("2027-03-02T09:05", "2027-03-02T10:00", false);
+        assert_eq!(
+            english.time(&short),
+            "Tuesday, March 2, 2027, 9:05 – 10:00 (America/New York)"
+        );
+        assert_eq!(
+            german.time(&short),
+            "Dienstag, 2. März 2027, 9:05 – 10:00 (America/New York)"
+        );
+        let night = span("2027-03-02T23:00", "2027-03-03T01:00", false);
+        assert_eq!(
+            german.time(&night),
+            "Dienstag, 2. März 2027, 23:00 – Mittwoch, 3. März 2027, 1:00 (America/New York)"
+        );
+        let whole = span("2027-03-02T00:00", "2027-03-02T00:00", true);
+        assert_eq!(german.time(&whole), "Dienstag, 2. März 2027");
+    }
+}

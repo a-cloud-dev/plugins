@@ -103,6 +103,7 @@ fn an_answer_enters_the_event_and_tells_only_the_organizer() {
         (sent.len(), sent[0].to.as_slice()),
         (1, [CARA.to_owned()].as_slice())
     );
+    assert_eq!(sent[0].subject, "Accepted: Garden plan");
     let file = &sent[0].file;
     assert!(file.contains("METHOD:REPLY\r\n"), "{file}");
     assert!(

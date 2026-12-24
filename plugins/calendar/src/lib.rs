@@ -14,4 +14,5 @@ mod settings;
 mod sharing;
 mod tables;
 mod transfer;
+mod words;
 mod work;
