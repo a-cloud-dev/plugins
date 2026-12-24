@@ -41,7 +41,7 @@ macro_rules! rooms {
                 CASE WHEN m."state" = 'join' AND m."notify" = 'everything' THEN
                     (SELECT count(*) FROM (SELECT 1 FROM "said" s WHERE s."room" = t."room"
                         AND s."kind" = 'message' AND s."position" > m."read" AND s."person" <> $1
-                        AND NOT s."redacted" LIMIT 100) u) ELSE 0 END,
+                        AND NOT s."redacted" ORDER BY s."position" LIMIT 100) u) ELSE 0 END,
                 CASE WHEN m."state" = 'join' AND m."notify" <> 'nothing' THEN
                     (SELECT count(*) FROM "mention" n WHERE n."person" = $1 AND n."room" = t."room"
                         AND n."position" > m."read") ELSE 0 END,

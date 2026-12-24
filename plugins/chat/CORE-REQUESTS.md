@@ -4,6 +4,34 @@ Each entry says what is missing, what a user notices today, and the interface th
 
 **Delivered and taken up:** with SDK d71ddcb 1 the narrow side bar, 2 the times, 3 the focus, 4 the height, 5 links and downloads, 11 the counts, and `theme.dark` of 14; with SDK caa4e90 20 the card above the page, 21 the window that stays, 22 the bar from 720 px, heads that fit, and `useNarrow`. 18 the list column is there; it stands beside search, saved and new messages. Beside a conversation our list stays in the surface, because it folds groups, has a menu per line and changes with what is typed without asking the server. The numbers of the others stay.
 
+**Taken over by the app** with rooms and messages in our own tables (2026-12-24): 7 sending later, 8 channels anyone may join, 9 lists of mentions and files, 10 the other person of a direct message, 12 files without a copy, 13 the stand-in.
+
+## 32. A change reaches an open page only after 200 ms
+
+Asked for is that others see a message in under 100 ms. Measured on 69ade351 as a release build, two browsers, a room with 100,000 messages, 15 messages: **360 ms** from sending until it stands in the surface of the other (345 to 377). Of that saving takes 60 ms, `GATHERING` in `server/src/http/handlers/plugin_watch.rs` always 200 ms, and asking for the page and drawing it 100 ms.
+
+Wished, the small step: the first change goes out at once, and only what follows within 200 ms is gathered. That alone gives about 160 ms, for every plugin.
+Wished, the whole step: a change may carry a few KB of data, and the page or surface gets it without asking again: `live::told(&resource, &value)`, received like a subject the page watches. Who may see the page of the subject gets it. A board, a list with ticks or a counter would use the same.
+
+Also: `live::changed` takes one subject for each call. A message in a room of 300 people makes 301 calls. Wished: `live::changed_all(&[..])`.
+
+## 33. Search by a part of a word
+
+"harb" must find "harbour". Without an index for parts of words each search reads all messages the person may see: 130 ms with 100,000, ten times that with a million. Wished: `#[index(parts)]` on a text column (`gin_trgm_ops`), also in the database of the tests.
+
+## 34. Notifications of a conversation
+
+- `withdraw` takes a notice back for everybody. When one person has read a room, the notice in **their** bell should go, on all their devices. Wished: `withdraw_for(&people)`.
+- A notice needs a thing that each reader may see, and a thing holds at most 200 shares. A channel has more people than that, so each conversation is shared with everybody and the app alone decides who gets a notice. Wished: a notice about a thing whose readers the plugin itself decides.
+
+## 35. Space for the files of messages
+
+One plugin keeps at most 5 GiB. 200 people who send each other pictures fill that in a few months. Wished: the limit is set by the administrator for each app, with the space used shown there, and a warning before it is full.
+
+## 36. Two lists of columns in `#[table(..)]`
+
+`#[table(index(room, position), index(room, blob))]` makes clippy report `duplicated_attributes`, because the column stands twice. Wished: the derive hides the lists from the lint, or takes them as `index = "room, position"`.
+
 ## 23. The card is covered on a page with a calendar
 
 `Notice` stands in a layer with `z-2` (`ui/hooks/noticeHost.ts`), but the page below has no layer of its own, so whatever sticks in it lies above: `AppHeader` with `z-10`, the head of `Calendar` with `z-6`, of `Table` with `z-10`, of `Timeline` with `z-30`.
@@ -64,38 +92,6 @@ A `struct Guest` in `#[acloud::export]` clashes with the generated trait `Guest`
 
 `mod+K` belongs to the cloud, also while a surface has the focus. In a chat people expect it to jump to a conversation. Entries of `acloud::search` hang on grants of the plugin; copying the members of rooms into grants would show rooms to people who were removed elsewhere, so this was not done. The plugin uses `Ctrl/⌘ J` in a room and `K` elsewhere.
 **Interface:** rooms as entries of the provider of the chat, or `<Page find={options}>` that adds entries of the plugin to `mod+K`.
-
-## 7. Sending as the person at a later time
-
-**Missing:** only a request of a person reaches rooms. A job gets no access.
-**A user notices:** "Schedule message" does not exist.
-**Interface:** `chat::send_at(room, message, at)`, kept by the server, with a list and a way to take it back.
-The undo of a deletion needs the same: today the browser waits, and a closed tab loses the deletion. A deletion booked as the person with a delay of seconds, which can be called back, closes this.
-
-## 8. Channels that anyone may join
-
-**Missing:** rooms are private. The plugin offers a listed channel and a request to join that a member grants.
-**A user notices:** joining a channel needs somebody else instead of one click.
-**Interface:** `NewRoom { listed: true }`, `chat::listed()`, `chat::join`.
-
-## 9. Lists the server knows already
-
-Mentions of the person across rooms, files of a room, pinned events, and `Notify` in the room list. The plugin reads the newest messages of the newest rooms instead, so old mentions are missing.
-**Interface:** `chat::mentions(after)`, `chat::files(room, after)`, `Room::notify`.
-
-## 10. The other person of a direct message
-
-`Room` has a name but not who the other person is. Their status is shown only after the room was opened.
-**Interface:** `Room::person: Option<String>`.
-
-## 12. Files of a message without a copy
-
-A page cannot show a file of a room. The plugin copies it into its own storage for a day.
-**Interface:** `page.chat_media(name, uri)`.
-
-## 13. The stand-in differs from the server
-
-Room kinds (`direct`, `room` instead of `dm`, `group`), the key of mentions in the content, and whether a thread holds its first message. New with d71ddcb: a file of a message may be kept on the server but not in the stand-in (`the content of a file or message is not yours to keep`), so no test sees a file of a room arrive on a page.
 
 ## 14. Smaller things
 
