@@ -163,4 +163,4 @@ Needed for step 4 (Matrix programs). `#[acloud::serve]` in 69ade351 fits CalDAV,
 4. **An answer that waits.** A program asks "what is new since X" and stays on the line for up to 30 seconds. The app would answer `Response::wait_for("topic", seconds)`: the platform holds the line without holding an instance or a transaction, and calls the app again when the topic is sent or the time is over. Without it a program asks again at once and forever.
 5. **Pages of other addresses.** A program in the browser at another address needs `Access-Control-Allow-Origin` and an answer to `OPTIONS`; `sec-fetch-site: cross-site` is refused today. `[[serves]] any_origin = true`, only sensible together with `Bearer`, never with cookies.
 
-**Until then:** the protocol is built and tested as plain code that knows no server.
+**Until then:** the protocol is built and tested as plain code that knows no server, and `programs::answer(ask, device, (server name, address))` answers it from our tables. Two real programs walk through it in a test. Only the path is missing.

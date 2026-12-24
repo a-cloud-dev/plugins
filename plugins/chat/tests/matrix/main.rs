@@ -7,6 +7,8 @@ mod dialogue;
 #[cfg(test)]
 mod halls;
 #[cfg(test)]
+mod line;
+#[cfg(test)]
 mod log;
 #[cfg(test)]
 mod manners;

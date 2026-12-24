@@ -32,7 +32,7 @@ fn person_and_rest(rest: &str) -> (&str, &str) {
     rest.split_once(char::is_whitespace).unwrap_or((rest, ""))
 }
 
-fn emote(caller: &Caller, room: &str, words: &Words, text: &str) -> Result<Outcome> {
+pub fn emote(caller: &Caller, room: &str, words: &Words, text: &str) -> Result<Outcome> {
     if text.is_empty() {
         return Err(Error::invalid("problem.empty"));
     }
@@ -83,6 +83,7 @@ fn message_to(caller: &Caller, words: &Words, rest: &str) -> Result<Outcome> {
             quote: None,
             everywhere: false,
             level: String::new(),
+            mentions: Vec::new(),
             key: words.key.clone(),
         };
         say(caller, &room, &sent, &[])?;
@@ -177,6 +178,7 @@ fn shrug(caller: &Caller, room: &str, words: &Words, rest: &str) -> Result<Outco
         quote: words.quote.clone(),
         everywhere: false,
         level: words.level.clone(),
+        mentions: Vec::new(),
         key: words.key.clone(),
     };
     say(caller, room, &shrugged, &[])

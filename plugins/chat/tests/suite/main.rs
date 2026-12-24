@@ -11,7 +11,12 @@ mod keeping;
 #[cfg(test)]
 mod kit;
 #[cfg(test)]
+#[path = "../matrix/line.rs"]
+mod line;
+#[cfg(test)]
 mod meetings;
+#[cfg(test)]
+mod programs;
 #[cfg(test)]
 mod rooms;
 #[cfg(test)]
@@ -19,3 +24,5 @@ mod search;
 #[cfg(test)]
 mod storage;
 mod talking;
+#[cfg(test)]
+mod talks;

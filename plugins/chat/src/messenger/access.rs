@@ -60,3 +60,7 @@ pub fn key(key: &str) -> Result<()> {
     }
     Ok(())
 }
+
+pub fn seated(caller: &Caller, room: &str) -> Result<()> {
+    joined(caller, room).map(drop)
+}

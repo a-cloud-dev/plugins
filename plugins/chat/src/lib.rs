@@ -18,6 +18,7 @@ mod messages;
 mod messenger;
 mod notices;
 mod people;
+pub mod programs;
 mod replan;
 mod room;
 mod rooms;

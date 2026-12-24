@@ -1,6 +1,7 @@
 mod access;
 mod bell;
 mod entries;
+pub mod ledger;
 mod log;
 mod make;
 mod members;
@@ -11,6 +12,7 @@ mod tally;
 mod types;
 mod write;
 
+pub use access::seated;
 pub use entries::{answered_by, blobs, events, files, find, read};
 pub use log::new_id;
 pub use make::create;

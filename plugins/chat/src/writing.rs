@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use crate::messenger::{self as chat, Mark, Member, Message};
 use acloud::blobs::Blob;
 use acloud::prelude::*;
@@ -19,6 +21,8 @@ pub struct Words {
     pub everywhere: bool,
     #[serde(default)]
     pub level: String,
+    #[serde(skip)]
+    pub mentions: Vec<String>,
     pub key: String,
 }
 
@@ -50,12 +54,23 @@ pub fn holds_name(text: &str, name: &str) -> bool {
     })
 }
 
+fn called(words: &Words, members: &[Member]) -> Vec<String> {
+    let named = mentioned(&words.text, members).into_iter();
+    let chosen = members
+        .iter()
+        .filter(|member| member.is_inside() && words.mentions.contains(&member.person));
+    let all: BTreeSet<String> = named
+        .chain(chosen)
+        .map(|member| member.person.clone())
+        .collect();
+    all.into_iter().take(MOST_CALLED).collect()
+}
+
 fn message(room: &str, words: &Words, members: &[Member], key: String) -> Message {
-    let mut made = Message::text(room, words.text.trim_end(), key);
-    for member in mentioned(&words.text, members) {
-        made = made.mention(member.person.clone());
-    }
-    made
+    let made = Message::text(room, words.text.trim_end(), key);
+    called(words, members)
+        .into_iter()
+        .fold(made, Message::mention)
 }
 
 fn placed(mut message: Message, words: &Words) -> Message {
@@ -148,10 +163,7 @@ fn mark((room, event): (&String, &String)) -> Mark {
 }
 
 fn tell(caller: &Caller, room: &str, words: &Words, event: &str, members: &[Member]) -> Result<()> {
-    let named: Vec<String> = mentioned(&words.text, members)
-        .into_iter()
-        .map(|member| member.person.clone())
-        .collect();
+    let named = called(words, members);
     let told = |kind| Told {
         kind,
         room,

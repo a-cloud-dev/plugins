@@ -29,6 +29,7 @@ acloud-plugin test
 npx vitest run page && npx tsc --noEmit -p page && npx tsc --noEmit -p surface
 ```
 - `src/matrix/` answers programs that speak Matrix. It is plain code: a question as bytes, an answer as bytes, and `House` in between, which says what it needs to know. It knows no server and no table.
+- `src/programs/` is that `House` with our tables behind it. Programs write through the same functions as our pages, so names, threads, notices and rights are the same. What is refused leaves nothing behind. It only waits for a path to be served at.
 
 ## Recording a dialogue with a real program
 
@@ -43,3 +44,5 @@ python tests/matrix/programs/python.py --finish
 ```
 
 `web.mjs` does the same for `js-sdk.json` with matrix-js-sdk 45.4.0, started in a folder that has it. Both programs check for themselves that they understood every answer.
+
+To let the same programs talk to our real tables, start `cargo test --test suite programs::serve -- --ignored` in place of the recorder.

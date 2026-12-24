@@ -2,13 +2,14 @@ use crate::messenger::{self as chat, MembershipChange, Notify, Role, Settings};
 use acloud::prelude::*;
 
 use crate::channels::{self, channel_name};
-use crate::context::Caller;
+use crate::context::{Caller, shortened};
 use crate::live;
 use crate::shelves::named;
-use crate::tables::{Bookmark, NewBookmark, Pin};
+use crate::tables::{Bookmark, Channel, NewBookmark, Pin};
 
 const MOST_PINS: i64 = 100;
 const MOST_BOOKMARKS: i64 = 100;
+const LONGEST_NAME: usize = 80;
 
 #[data]
 pub struct WantedSettings {
@@ -72,7 +73,18 @@ pub fn change(caller: &Caller, room: &str, wanted: WantedSettings) -> Result<()>
     if !chat::open(caller, room)?.can_manage {
         return Err(Error::denied());
     }
-    let name = wanted.name.as_deref().map(channel_name);
+    let is_group = Channel::query()
+        .filter(Channel::ROOM.eq(room))
+        .filter(Channel::GATHERING.eq(true))
+        .count()?
+        > 0;
+    let name = wanted.name.as_deref().map(|name| {
+        if is_group {
+            shortened(name, LONGEST_NAME)
+        } else {
+            channel_name(name)
+        }
+    });
     if name.as_ref().is_some_and(String::is_empty) {
         return Err(Error::invalid("problem.channelName"));
     }
