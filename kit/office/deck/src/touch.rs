@@ -6,17 +6,29 @@ use office_bridge::read;
 use serde_json::{Value, json};
 
 use crate::Editor;
+use crate::near::PLACES;
 use crate::proof::TEXTS;
 
 pub const POINT: &str = "office.point";
 pub const KEY: &str = "office.key";
 pub const TYPE: &str = "office.type";
-const TITLES: &[&str] = &["title", "ctrTitle"];
 pub const TOOL: &str = "office.tool";
 pub const SIGN: &str = "office.sign";
 pub const TOGETHER: &str = "office.together";
 
-fn told(result: Result<Value, EngineError>) -> Result<Value, String> {
+pub fn stepping(id: &str, params: &Value) -> Option<&'static str> {
+    let modifiers: Mods = read(&params["mods"]).ok()?;
+    if id != KEY || !modifiers.cmd || modifiers.alt {
+        return None;
+    }
+    match (params["key"].as_str()?, modifiers.shift) {
+        ("z" | "Z", false) => Some("edit.undo"),
+        ("z" | "Z", true) | ("y" | "Y", false) => Some("edit.redo"),
+        _ => None,
+    }
+}
+
+pub fn told(result: Result<Value, EngineError>) -> Result<Value, String> {
     result.map_err(|error| error.to_string())
 }
 
@@ -25,10 +37,11 @@ impl Editor {
         match id {
             POINT => Some(self.point(params)),
             KEY => Some(self.key(params)),
-            TYPE => Some(self.typed(params)),
+            TYPE => Some(self.write(params)),
             TOOL => Some(self.tool(params)),
             SIGN => Some(Ok(self.signed(params))),
             TEXTS => Some(Ok(self.texts())),
+            PLACES => Some(self.places(params)),
             TOGETHER => Some(self.together(params)),
             _ => None,
         }
@@ -77,7 +90,7 @@ impl Editor {
         }
     }
 
-    fn enter_table(&mut self) -> Result<(), String> {
+    pub(crate) fn enter_table(&mut self) -> Result<(), String> {
         let chosen = self.state().and_then(|state| match &state.selection {
             chosen if chosen.text.is_none() && chosen.shapes.len() == 1 => {
                 chosen.shapes.first().copied()
@@ -135,37 +148,6 @@ impl Editor {
         Ok(())
     }
 
-    fn typed(&mut self, params: &Value) -> Result<Value, String> {
-        let text = params["text"].as_str().unwrap_or_default();
-        self.enter_table()?;
-        self.enter_title()?;
-        match params["as"].as_str() {
-            Some("draft") => told(self.session.compose_text(text, None)),
-            Some("final") => told(self.session.commit_text(text)),
-            _ => told(self.session.type_text(self.quoted(text).unwrap_or(text))),
-        }
-    }
-
-    fn enter_title(&mut self) -> Result<(), String> {
-        let idle = self.state().is_some_and(|state| {
-            let chosen = &state.selection;
-            chosen.text.is_none() && chosen.shapes.is_empty() && chosen.cells.is_none()
-        });
-        if !idle {
-            return Ok(());
-        }
-        let slide = self.run("slide.inspect", &Value::Null)?;
-        let shapes = slide["value"]["shapes"].as_array();
-        let title = shapes.into_iter().flatten().find(|shape| {
-            let place = shape["placeholder"].as_str().unwrap_or_default();
-            TITLES.contains(&place) && shape["text"].is_null()
-        });
-        if let Some(shape) = title {
-            self.run("text.edit", &json!({ "id": shape["id"] }))?;
-        }
-        Ok(())
-    }
-
     fn tool(&mut self, params: &Value) -> Result<Value, String> {
         if params["cancel"].as_bool() == Some(true) {
             self.session.cancel_drag();
@@ -188,7 +170,7 @@ impl Editor {
         self.settled(|editor| {
             let mut last = Value::Null;
             for (id, step) in &steps {
-                last = editor.run(id, step)?["value"].take();
+                last = editor.run_alone(id, step)?["value"].take();
             }
             Ok(last)
         })

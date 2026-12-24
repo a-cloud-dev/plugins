@@ -7,6 +7,7 @@ import { Input } from './Input.tsx'
 import { fitting, lensOf, onScreen, onSlide, type Lens } from './lens.ts'
 import { Menu, MiniBar } from './Menu.tsx'
 import type { Model } from './model.ts'
+import { Others } from './Others.tsx'
 import { Overlay } from './Overlay.tsx'
 import { Painter } from './painter.ts'
 import { usePointer } from './pointer.ts'
@@ -107,6 +108,7 @@ export function Stage({ model, onZoomed }: { model: Model; onZoomed: (zoom: numb
             onKeyDown={() => setQuiet(true)}
           >
             <Overlay view={view} lens={lens} gridlines={frame.gridlines} guides={frame.guides} readOnly={readOnly} onComment={() => change({ pane: 'comments' })} />
+            {view.target.kind === 'slides' ? <Others model={model} lens={lens} /> : null}
             <Input model={model} lens={lens} field={field} />
             {frame.cropping && state.status.shape?.is === 'picture' ? <Crop key={state.status.shape.data.id} model={model} place={state.status.shape.place} lens={lens} /> : null}
             {bar ? (

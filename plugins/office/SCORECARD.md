@@ -151,9 +151,9 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 3 | Tables: type in the first click, cells by dragging, merge, rows, columns, styles | equal | run "slides b"; `one_click_reaches_a_table_cell_and_dragging_picks_cells` |
 | 3 | Charts with a data table | equal | run "slides e": data window and type; figures can be pasted from a spreadsheet |
 | 3 | Show with F5, presenter view, all slides, pen, pointer, black | equal | run "show": a stroke of the pen is kept on its slide or thrown away; `the_show_runs_through_every_slide_to_its_end` |
-| 3 | Undo, redo | equal | runs; `several_commands_are_one_step_back` |
+| 3 | Undo, redo | equal | runs; what was typed in one go is one step, a correction made by itself a step of its own: `undo_by_key_takes_back_all_i_typed_and_nothing_of_the_other`, `several_commands_are_one_step_back` |
 | 3 | Saves itself | equal | runs; clicking alone is no change: `choosing_a_shape_is_no_change_of_the_file` |
-| 3 | Work in one presentation at the same time | **worse** | not there yet, a second writer keeps a copy: `a_file_changed_by_someone_else_is_never_overwritten` |
+| 3 | Work in one presentation at the same time | equal | letters of others appear while they write, also in the same title; their shape has a frame, their caret a name, and a dot in the slide list shows who is where; undo takes back only one's own: `whatever_three_people_do_at_once_ends_in_one_presentation` (24 random runs of 50 commands, saved files compared, with files read again in between; 399 runs once by hand), `two_write_in_one_text_box`, `moving_a_shape_and_writing_in_it_go_together`, `grouping_does_not_lose_what_the_other_writes`, `a_shape_being_dragged_and_text_from_the_other_both_stay`, browser test `two people work in one presentation…`; walked with five windows in a real a.cloud, pictures `together-slides-*`. 384 slides: a letter costs the writer 2 ms and the others 2 ms (native build). A window closed in the middle of a word lost 3 and 12 letters, with 600 ms delay 26, the other writer none (four pairs of windows at once on one machine). Two who change the same diagram keep the later one; two equal shapes drawn on the same spot at the same moment count once |
 | 2 | Themes, background, slide size, slide master | equal | runs "slides d" and "views" |
 | 2 | Transitions and animations with a pane for their order | equal | run "slides a": both read back from the saved file |
 | 2 | Notes | equal | run "slides a", read back from the saved file |
@@ -246,7 +246,7 @@ Ours counted in the browser from an open document with the Home tab in front, ru
 3. A new file from a template takes the name of the template instead of a number.
 4. A CSV file can be edited without harm: what nobody touched is written back as it was. In Excel one saved change costs leading zeros, phone numbers and the end of long numbers.
 
-The first three are small. Nothing here outweighs that two people cannot work in one presentation yet.
+The first three are small, the fourth is large.
 
 ## 5c. What disappoints someone from the original
 
@@ -261,7 +261,7 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 5 | `1/2` became 2 January for a German reader, not 1 February | mended: `typed_values_are_read_the_german_way` |
 | 6 | An address at the start of a line became `Www.` | mended: `an_address_at_the_start_of_a_line_keeps_its_small_letter` |
 | 7 | A PDF for an e-mail lay in the cloud and had to be fetched from there | mended: Export saves to the device |
-| 8 | Two people cannot write in one file | mended for documents, open for workbooks and presentations |
+| 8 | Two people cannot write in one file | mended for documents, workbooks and presentations |
 | 9 | Calibri and Cambria are replaced, lines break elsewhere | open, CORE-REQUESTS 5 |
 | 10 | Text in a shape of a sheet opened a window | mended: written in the shape, browser test `a text is written in the shape itself`, pictures `shape-text-*` |
 
@@ -269,7 +269,7 @@ Points 1, 3, 6, 7 and 10 were also walked in a real a.cloud, and a date was type
 
 ## 6. Worst lines, next
 
-Two people at once in a presentation; a German dictionary; grouped pictures and foreign PivotTables, which are only announced, not kept.
+A German dictionary; grouped pictures and foreign PivotTables, which are only announced, not kept.
 
 ## Rights
 

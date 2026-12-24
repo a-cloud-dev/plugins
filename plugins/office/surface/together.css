@@ -6,6 +6,11 @@
 
 .other { pointer-events: none; }
 .other .held { position: absolute; background: var(--tone); opacity: .22; }
+.other .drawn { position: absolute; inset: 0; overflow: visible; }
+.other .drawn polygon { fill: none; stroke: var(--tone); stroke-width: 2; }
+.other .drawn .kept { fill: var(--tone); stroke: none; opacity: .22; }
+.seen { position: absolute; right: 14px; bottom: 6px; display: flex; gap: 3px; }
+.seen i { width: 10px; height: 10px; border: 1.5px solid var(--surface, #fff); border-radius: 5px; background: var(--tone); }
 .other .stands { position: absolute; width: 0; border-left: 2px solid var(--tone); font-style: normal; }
 .other .stands span { position: absolute; left: -2px; bottom: 100%; max-width: 160px; padding: 1px 5px; border-radius: 4px 4px 4px 0; background: var(--tone); color: #fff; font: 500 11px/1.4 var(--font, system-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: named 4s forwards; }
 .other .stands::before { content: ''; position: absolute; left: -4px; top: -4px; width: 6px; height: 6px; border-radius: 2px; background: var(--tone); }

@@ -101,7 +101,15 @@ fn changed_line(old: &[Value], steps: &[Value]) -> Result<Value, String> {
     Ok(Value::Array(out))
 }
 
+pub type Special = fn(&str, [&Value; 3]) -> Option<Merged<Value>>;
+
+const NOTHING: Special = |_, _| None;
+
 pub fn merge(base: &Value, theirs: &Value, mine: &Value) -> Merged<Value> {
+    merge_by(base, theirs, mine, NOTHING)
+}
+
+fn merge_by(base: &Value, theirs: &Value, mine: &Value, special: Special) -> Merged<Value> {
     if mine == base || mine == theirs {
         return Ok(theirs.clone());
     }
@@ -110,20 +118,19 @@ pub fn merge(base: &Value, theirs: &Value, mine: &Value) -> Merged<Value> {
     }
     match (base, theirs, mine) {
         (Value::Object(base), Value::Object(theirs), Value::Object(mine)) => {
-            merge_objects(base, theirs, mine, false).map(Value::Object)
+            merge_objects([base, theirs, mine], false, special).map(Value::Object)
         }
         (Value::Array(base), Value::Array(theirs), Value::Array(mine)) => {
-            merge_lists([base, theirs, mine]).map(Value::Array)
+            merge_lists([base, theirs, mine], special).map(Value::Array)
         }
         _ => Ok(mine.clone()),
     }
 }
 
 fn merge_objects(
-    base: &Map<String, Value>,
-    theirs: &Map<String, Value>,
-    mine: &Map<String, Value>,
+    [base, theirs, mine]: [&Map<String, Value>; 3],
     numbered: bool,
+    special: Special,
 ) -> Merged<Map<String, Value>> {
     let mut out = Map::new();
     let added = mine.keys().filter(|key| !theirs.contains_key(*key));
@@ -133,7 +140,10 @@ fn merge_objects(
                 return Err(Clash(key.clone()));
             }
             (base, Some(theirs), Some(mine)) => {
-                Some(merge(base.unwrap_or(&Value::Null), theirs, mine)?)
+                let all = [base.unwrap_or(&Value::Null), theirs, mine];
+                let apart = base != Some(theirs) && base != Some(mine) && theirs != mine;
+                let own = apart.then(|| special(key, all)).flatten();
+                Some(own.unwrap_or_else(|| merge_by(all[0], theirs, mine, special))?)
             }
             (None, one, other) => one.or(other).cloned(),
             (Some(base), one, other) => one.or(other).filter(|value| *value != base).cloned(),
@@ -161,9 +171,9 @@ fn by_name(list: &[Value]) -> Option<Map<String, Value>> {
     (named.len() == list.len()).then_some(named)
 }
 
-fn merge_lists([base, theirs, mine]: [&[Value]; 3]) -> Merged<Vec<Value>> {
+fn merge_lists([base, theirs, mine]: [&[Value]; 3], special: Special) -> Merged<Vec<Value>> {
     if let (Some(a), Some(b), Some(c)) = (by_name(base), by_name(theirs), by_name(mine)) {
-        let mut found = merge_objects(&a, &b, &c, true)?;
+        let mut found = merge_objects([&a, &b, &c], true, special)?;
         let order = merged(
             [&names(base), &names(theirs), &names(mine)],
             String::eq,
@@ -182,7 +192,7 @@ fn merge_lists([base, theirs, mine]: [&[Value]; 3]) -> Merged<Vec<Value>> {
                 mine.to_vec()
             };
         }
-        let one = |((base, theirs), mine)| merge(base, theirs, mine);
+        let one = |((base, theirs), mine)| merge_by(base, theirs, mine, special);
         base.iter()
             .zip(theirs)
             .zip(mine)
@@ -203,13 +213,20 @@ fn names(list: &[Value]) -> Vec<String> {
 pub fn merge_numbered(base: &Value, theirs: &Value, mine: &Value) -> Merged<Value> {
     match (base.as_object(), theirs.as_object(), mine.as_object()) {
         (Some(base), Some(theirs), Some(mine)) => {
-            merge_objects(base, theirs, mine, true).map(Value::Object)
+            merge_objects([base, theirs, mine], true, NOTHING).map(Value::Object)
         }
         _ => merge(base, theirs, mine),
     }
 }
 
 pub fn merge_as<T>(base: &T, theirs: &T, mine: &T) -> Merged<T>
+where
+    T: Clone + PartialEq + serde::Serialize + serde::de::DeserializeOwned,
+{
+    merge_as_by(base, theirs, mine, NOTHING)
+}
+
+pub fn merge_as_by<T>(base: &T, theirs: &T, mine: &T, special: Special) -> Merged<T>
 where
     T: Clone + PartialEq + serde::Serialize + serde::de::DeserializeOwned,
 {
@@ -220,7 +237,7 @@ where
         return Ok(mine.clone());
     }
     let read = |value: &T| serde_json::to_value(value).map_err(|error| Clash(error.to_string()));
-    let value = merge(&read(base)?, &read(theirs)?, &read(mine)?)?;
+    let value = merge_by(&read(base)?, &read(theirs)?, &read(mine)?, special)?;
     serde_json::from_value(value).map_err(|error| Clash(error.to_string()))
 }
 

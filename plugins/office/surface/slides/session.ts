@@ -64,6 +64,7 @@ export class SlidesSession extends Session<SlidesState> {
   }
 
   override run(id: string, params: Params = {}): Promise<unknown> {
+    void this.pointed()
     void this.flush()
     return this.send(id, params)
   }
@@ -73,11 +74,13 @@ export class SlidesSession extends Session<SlidesState> {
   }
 
   type(text: string): void {
+    void this.pointed()
     this.typed += text
     if (!this.typing) void this.drain()
   }
 
   press(event: Press): Promise<void> {
+    if (this.typed) void this.flush()
     if (joins(this.presses.at(-1), event)) this.presses.pop()
     this.presses.push(event)
     this.pressing ??= this.pressed()
@@ -103,13 +106,15 @@ export class SlidesSession extends Session<SlidesState> {
   }
 
   private async pressed(): Promise<void> {
-    await this.flush()
-    while (this.presses.length) {
-      const events = this.presses
-      this.presses = []
-      await this.send('office.point', { events })
-    }
+    while (this.presses.length) await this.pointed()
     this.pressing = null
+  }
+
+  private async pointed(): Promise<void> {
+    if (!this.presses.length) return
+    const events = this.presses
+    this.presses = []
+    await this.send('office.point', { events })
   }
 
   private flush(): Promise<unknown> {

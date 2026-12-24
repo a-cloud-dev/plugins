@@ -2,6 +2,8 @@ mod clips;
 mod editor;
 mod gallery;
 pub mod language;
+mod live;
+mod near;
 mod outline;
 mod paint;
 mod proof;
@@ -9,7 +11,9 @@ mod quotes;
 mod scene;
 mod show;
 mod status;
+mod together;
 mod touch;
+mod typing;
 mod view;
 
 use std::sync::Once;
@@ -152,6 +156,16 @@ impl Engine {
 
     pub fn save(&self, name: &str) -> Result<Vec<u8>, JsError> {
         self.editor.save(name).map_err(|error| JsError::new(&error))
+    }
+
+    pub fn agreed(&mut self, name: &str, sent: bool) -> Result<Vec<u8>, JsError> {
+        let done = self.editor.agreed(name, sent);
+        done.map_err(|error| JsError::new(&error))
+    }
+
+    pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), JsError> {
+        let done = self.editor.renew(name, bytes, alone);
+        done.map_err(|error| JsError::new(&error))
     }
 
     pub fn pdf(&self, options: &str) -> Result<Vec<u8>, JsError> {

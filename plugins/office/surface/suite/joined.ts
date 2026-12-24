@@ -10,7 +10,7 @@ import type { Area } from './app.ts'
 
 export type Joined = { live: Together; start: () => void }
 
-const SHARED = /\.(docx|xlsx)$/i
+const SHARED = /\.(docx|xlsx|pptx)$/i
 const REST_MS = 120
 
 type Held = { surface: Area; session: Session; saving: Saving; file: OpenFile }

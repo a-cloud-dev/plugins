@@ -81,14 +81,17 @@ impl<S: Shared> Room<S> {
         self.join(held, &base, after)
     }
 
+    pub fn base(&self, alone: bool) -> &S::Doc {
+        if alone { &self.filed } else { &self.agreed }
+    }
+
     pub fn renew(
         &mut self,
         held: &mut impl Held<S>,
         read: S::Doc,
         alone: bool,
     ) -> Result<(), String> {
-        let base = if alone { &self.filed } else { &self.agreed };
-        let base = base.clone();
+        let base = self.base(alone).clone();
         self.filed = read.clone();
         self.join(held, &base, read)
     }

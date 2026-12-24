@@ -3000,6 +3000,7 @@ dependencies = [
 name = "office-deck"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "deckcraft-anim",
  "deckcraft-engine",
  "deckcraft-fonts",

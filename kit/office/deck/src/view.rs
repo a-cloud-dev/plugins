@@ -9,7 +9,7 @@ use crate::Editor;
 use crate::outline::slides;
 use crate::scene::{chosen, drawing, spot, spots};
 
-fn corners(area: Rect, turn: Affine) -> Value {
+pub fn corners(area: Rect, turn: Affine) -> Value {
     let points = [
         Point::new(area.x0, area.y0),
         Point::new(area.x1, area.y0),
@@ -19,7 +19,7 @@ fn corners(area: Rect, turn: Affine) -> Value {
     spots(&points.map(|point| turn * point))
 }
 
-fn marked(state: &DocState, text: &TextSel) -> Vec<Value> {
+pub fn marked(state: &DocState, text: &TextSel) -> Vec<Value> {
     if !text.is_range() {
         return Vec::new();
     }

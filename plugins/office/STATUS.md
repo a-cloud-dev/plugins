@@ -1,8 +1,8 @@
 # Status
 
-**Now:** server `73fdd82f`, SDK `ee75d9e`. Several people work in one document and in one workbook. **Your question, a slow line and a window closed in the middle of a word, found a real fault, mended:** a step that came while another was being taken in was passed over, and letters could go missing. Measured now in a real a.cloud, the other typing on, saved file read back: the closed window loses 1 to 3 letters, with 600 ms delay 13, the other loses none. A slow line now gets its turn, and when the window that saves is closed another takes over after 15 s. Whoever built the same: look at whether your place in the log is set to the newest entry or to the last one you really took in. Pictures: `pictures/together-sheet-1440-light.webp`, `pictures/together-sheet-375-dark.webp`.
+**Now:** server `73fdd82f`, SDK `ee75d9e`. Several people work in one document, one workbook and now one presentation, also in the same title. Slow line and a window closed in the middle of a word, measured for slides in a real a.cloud: the closed window loses 3 to 12 letters, with 600 ms delay 26, the other writer none. Found and mended on the way: a key pressed right after a click overtook the click; undo in slides took one letter instead of what was typed; the frame drawn to pick shapes had the wrong size; a word begun by one and capitalised by the other was torn apart, in documents too. Pictures: `pictures/together-slides-1440-light.webp`, `pictures/together-slides-375-light.webp`.
 
-**Next:** presentations; then the rest of my own review.
+**Next:** the rest of my own review, then more that is clearly better than the original.
 
 **Waits for:** a face that goes with its window, a join that says when it failed (CORE-REQUESTS 17, 18); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11).
 

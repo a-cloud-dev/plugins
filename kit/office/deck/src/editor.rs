@@ -3,18 +3,25 @@ use std::sync::Arc;
 use deckcraft_engine::cmd::file::{add_opened, open_checked, pdf_bytes, save_bytes};
 use deckcraft_engine::model::Presentation;
 use deckcraft_engine::{DocState, Session, Target, command_specs};
+use office_bridge::together::Room;
 use office_bridge::{fits, reserved};
 use serde_json::{Value, json};
 
 use crate::language::Language;
 use crate::outline::Stamps;
 use crate::show::Show;
+use crate::together::Deck;
+use crate::touch::stepping;
+use crate::typing::Typed;
 
 pub struct Editor {
     pub(crate) session: Session,
     pub(crate) language: Language,
     pub(crate) stamps: Stamps,
     pub(crate) show: Option<Show>,
+    pub(crate) room: Option<Room<Deck>>,
+    pub(crate) trimmed: u64,
+    pub(crate) typed: Option<Typed>,
     edits: (u64, Option<Arc<Presentation>>),
 }
 
@@ -33,6 +40,9 @@ impl Editor {
             language: Language::default(),
             stamps: Stamps::default(),
             show: None,
+            room: None,
+            trimmed: 0,
+            typed: None,
             edits: (0, None),
         })
     }
@@ -61,6 +71,17 @@ impl Editor {
     }
 
     pub fn run(&mut self, id: &str, params: &Value) -> Result<Value, String> {
+        let id = stepping(id, params).unwrap_or(id);
+        if let Some(done) = self.shared(id, params) {
+            return done;
+        }
+        let before = self.written();
+        let done = self.run_alone(id, params);
+        self.wrote(before);
+        done
+    }
+
+    pub(crate) fn run_alone(&mut self, id: &str, params: &Value) -> Result<Value, String> {
         let value = match self.touch(id, params) {
             Some(result) => result?,
             None if reserved(id) => return Err(format!("{id} is not available here")),
@@ -74,7 +95,7 @@ impl Editor {
     }
 
     pub fn ask(&mut self, id: &str, params: &Value) -> Result<Value, String> {
-        self.kept(|editor| editor.run(id, params))
+        self.kept(|editor| editor.run_alone(id, params))
     }
 
     pub(crate) fn supposed(
@@ -83,7 +104,7 @@ impl Editor {
         params: &Value,
     ) -> Option<(Arc<Presentation>, Target, usize)> {
         self.kept(|editor| {
-            editor.run(id, params).ok()?;
+            editor.run_alone(id, params).ok()?;
             let state = editor.state()?;
             Some((
                 state.doc.clone(),
@@ -193,13 +214,17 @@ impl Editor {
 
     pub fn save(&self, name: &str) -> Result<Vec<u8>, String> {
         let state = self.state().ok_or("no file is open")?;
+        Self::save_of(&state.doc, name)
+    }
+
+    pub(crate) fn save_of(document: &Presentation, name: &str) -> Result<Vec<u8>, String> {
         let format = name.rsplit('.').next().unwrap_or_default().to_lowercase();
         let format = if format == "potx" || format == "ppsx" {
             format
         } else {
             "pptx".into()
         };
-        save_bytes(&state.doc, &format).map_err(|error| error.to_string())
+        save_bytes(document, &format).map_err(|error| error.to_string())
     }
 
     pub fn pdf(&self, options: &Value) -> Result<Vec<u8>, String> {

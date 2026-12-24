@@ -70,7 +70,7 @@ function Drawing({ view, put, scale }: { view: View; put: Put; scale: number }) 
   const at = preview && put([preview.x, preview.y])
   return (
     <>
-      {marquee && from ? <rect className="marquee" x={from[0]} y={from[1]} width={marquee[2] * scale} height={marquee[3] * scale} /> : null}
+      {marquee && from ? <rect className="marquee" x={from[0]} y={from[1]} width={(marquee[2] - marquee[0]) * scale} height={(marquee[3] - marquee[1]) * scale} /> : null}
       {preview && at ? <rect className="drawn" x={at[0]} y={at[1]} width={preview.w * scale} height={preview.h * scale} transform={preview.rot ? `rotate(${preview.rot} ${at[0] + (preview.w * scale) / 2} ${at[1] + (preview.h * scale) / 2})` : undefined} /> : null}
       {drawing.guides.map(({ vertical, pos, from: start, to }, index) => {
         const [a, b] = vertical ? [put([pos, start]), put([pos, to])] : [put([start, pos]), put([to, pos])]

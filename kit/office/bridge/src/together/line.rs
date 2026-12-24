@@ -193,6 +193,14 @@ impl<T, F: Fn(&T, &T) -> bool> Table<'_, T, F> {
     }
 }
 
+pub fn same_letter(a: char, b: char) -> bool {
+    a == b || a.to_lowercase().eq(b.to_lowercase())
+}
+
+pub fn newest(base: char, theirs: char, mine: char) -> char {
+    if mine == base { theirs } else { mine }
+}
+
 pub fn moved(cuts: &[Cut], at: usize) -> usize {
     let mut shift = (0, 0);
     for cut in cuts {

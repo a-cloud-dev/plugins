@@ -1,9 +1,11 @@
 import { ChevronDown, ChevronRight, EyeOff, MessageSquare, Sparkles, Star } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { useClipboard } from './clipboard.ts'
 import type { Model } from './model.ts'
 import { SlideMenu } from './Menu.tsx'
+import { Seen } from './Others.tsx'
 import { Thumb } from './Thumb.tsx'
 import { Thumbs } from './thumbs.ts'
 import type { SlideFacts } from './types.ts'
@@ -107,6 +109,7 @@ export function Slides({ model, grid, width }: Props) {
   const { session, state, outline, readOnly, change } = model
   const { view } = state
   const thumbs = useMemo(() => new Thumbs(session), [session])
+  const others = useStore(session.near, (near) => near.others)
   const list = useRef<HTMLDivElement>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; section: number | null } | null>(null)
   const { over, start, move, end } = useDragging(model)
@@ -159,6 +162,7 @@ export function Slides({ model, grid, width }: Props) {
               <b>{view.first + index}</b>
               <Thumb thumbs={thumbs} wanted={{ method: 'small', args: [index], stamp: String(facts.stamp) }} width={width} size={view.size} />
               <Marks facts={facts} />
+              <Seen others={others} slide={index} />
             </div>
           ) : null}
         </div>

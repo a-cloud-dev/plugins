@@ -1,7 +1,7 @@
 use std::mem::discriminant;
 use std::sync::Arc;
 
-use office_bridge::together::line::cuts;
+use office_bridge::together::line::{cuts, newest, same_letter};
 use office_bridge::together::tree::merge_as;
 use office_bridge::together::weave::{Woven, merged, woven};
 use office_bridge::together::{Clash, Merged};
@@ -26,7 +26,8 @@ pub fn same_block(a: &Arc<Block>, b: &Arc<Block>) -> bool {
 pub fn same_item(a: &Item, b: &Item) -> bool {
     match (a, b) {
         (Item::Letter(a, _, one), Item::Letter(b, _, other)) => {
-            a == b && one.as_deref().map(discriminant) == other.as_deref().map(discriminant)
+            same_letter(*a, *b)
+                && one.as_deref().map(discriminant) == other.as_deref().map(discriminant)
         }
         (Item::End(_), Item::End(_)) | (Item::Table(_), Item::Table(_)) => true,
         _ => false,
@@ -127,9 +128,9 @@ impl Builder {
 fn both(items: [&Item; 3]) -> Merged<Item> {
     Ok(match items {
         [
-            Item::Letter(letter, a, one),
-            Item::Letter(_, b, two),
-            Item::Letter(_, c, three),
+            Item::Letter(x, a, one),
+            Item::Letter(y, b, two),
+            Item::Letter(z, c, three),
         ] => {
             let props = if Arc::ptr_eq(b, c) {
                 b.clone()
@@ -140,7 +141,7 @@ fn both(items: [&Item; 3]) -> Merged<Item> {
                 (Some(a), Some(b), Some(c)) => Some(Arc::new(merge_as(&**a, &**b, &**c)?)),
                 _ => None,
             };
-            Item::Letter(*letter, props, object)
+            Item::Letter(newest(*x, *y, *z), props, object)
         }
         [Item::End(a), Item::End(b), Item::End(c)] => {
             Item::End(Arc::new(merge_as(&**a, &**b, &**c)?))

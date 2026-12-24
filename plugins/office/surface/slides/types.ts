@@ -38,7 +38,7 @@ export type View = {
     tool: Tool
     sticky: boolean
     dragging: boolean
-    marquee: readonly [number, number, number, number] | null
+    marquee: readonly [left: number, top: number, right: number, bottom: number] | null
     preview: Place | null
     guides: readonly { vertical: boolean; pos: number; from: number; to: number }[]
     ink: Quad
