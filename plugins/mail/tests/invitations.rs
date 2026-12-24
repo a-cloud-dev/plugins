@@ -177,3 +177,40 @@ fn dates_at_the_same_time_are_named_but_not_the_event_itself() {
     let titles: Vec<&Value> = clashes.iter().map(|one| &one["title"]).collect();
     assert_eq!(titles, ["Choir", ""]);
 }
+
+#[test]
+fn an_answer_reaches_the_calendar_by_itself_and_once() {
+    let mut post = Post::start();
+    with_files(&mut post, &[("old.ics", "text/calendar")]);
+    post.learn();
+    let given: Rc<RefCell<Vec<String>>> = Rc::default();
+    let heard = Rc::clone(&given);
+    let mut held = post.app.stand_ins();
+    held.peer(
+        "calendar::arrived",
+        move |(text, sender): (String, String)| {
+            assert_eq!(text.as_bytes(), FILE);
+            heard.borrow_mut().push(sender);
+            Ok(true)
+        },
+    );
+    drop(held);
+
+    with_files(&mut post, &[("map.png", "image/png")]);
+    with_files(
+        &mut post,
+        &[("map.png", "image/png"), ("reply.ics", "text/calendar")],
+    );
+    post.ask("/index", json!({}));
+    post.ask("/index", json!({}));
+    assert_eq!(*given.borrow(), ["lena@example.com"]);
+}
+
+#[test]
+fn an_answer_is_no_trouble_without_a_calendar() {
+    let mut post = Post::start();
+    post.learn();
+    with_files(&mut post, &[("reply.ics", "text/calendar")]);
+    post.ask("/index", json!({}));
+    assert_eq!(post.subjects("/"), ["Boat day"]);
+}

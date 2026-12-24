@@ -5,6 +5,7 @@ use acloud::prelude::*;
 use crate::addressees;
 use crate::category::Sorter;
 use crate::doc;
+use crate::invitation;
 use crate::mailbox::{self, Contact, Folders, Kind, Letter};
 use crate::outbox;
 use crate::people::Me;
@@ -17,6 +18,7 @@ pub struct Fresh<'a> {
     spam: String,
     wrote: Vec<Vec<Contact>>,
     heard: BTreeMap<String, String>,
+    dates: Vec<(String, u32)>,
 }
 
 fn receivers(letter: &Letter) -> Vec<Contact> {
@@ -34,6 +36,7 @@ impl<'a> Fresh<'a> {
             spam: folders.of(Kind::Spam)?.to_owned(),
             wrote: Vec::new(),
             heard: BTreeMap::new(),
+            dates: Vec::new(),
         })
     }
 
@@ -48,7 +51,12 @@ impl<'a> Fresh<'a> {
                 if head.is_in(&self.sent) && !head.handed {
                     self.wrote.push(receivers(letter));
                 }
-            } else if sorter.is_in_books(&head.address) {
+                continue;
+            }
+            if let Some(index) = invitation::among(&letter.parts) {
+                self.dates.push((head.id.clone(), index));
+            }
+            if sorter.is_in_books(&head.address) {
                 let own = doc::split(&letter.text).0.to_owned();
                 self.heard.insert(head.address.to_lowercase(), own);
             }
@@ -61,6 +69,9 @@ impl<'a> Fresh<'a> {
         }
         for (address, text) in &self.heard {
             addressees::heard(address, text)?;
+        }
+        for (message, index) in &self.dates {
+            invitation::arrived(message, *index)?;
         }
         Ok(())
     }

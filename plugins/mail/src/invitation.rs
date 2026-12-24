@@ -144,6 +144,18 @@ pub fn read(message: &str, index: u32) -> Result<Invitation> {
     asked(&text(message, index)?)
 }
 
+pub fn arrived(message: &str, index: u32) -> Result<()> {
+    let text = text(message, index)?;
+    let sender = mailbox::letter(message)?.from.address;
+    match calendar::arrived(&text, &sender) {
+        Err(error) if error.kind() != ErrorKind::Internal => {
+            log::info!("an event was not passed on: {error}");
+            Ok(())
+        }
+        entered => entered.map(|_| ()),
+    }
+}
+
 pub fn respond(message: &str, index: u32, answer: &str) -> Result<Invitation> {
     let reply = match answer {
         "yes" => Reply::Yes,

@@ -4,7 +4,7 @@
 mod raw {
     acloud::wit_bindgen::generate!({
         path: "deps/calendar.wit",
-        world: "plugin:calendar/use-calendar@1.3.0",
+        world: "plugin:calendar/use-calendar@1.4.0",
         runtime_path: "acloud::wit_bindgen::rt",
         generate_all,
     });
@@ -106,6 +106,18 @@ pub fn respond(text: &str, answer: Reply) -> acloud::Result<()> {
     }
     acloud::peer::call("calendar::respond", || {
         raw::plugin::calendar::api::respond(text, answer).map_err(failed)
+    })
+}
+
+#[track_caller]
+pub fn arrived(text: &str, sender: &str) -> acloud::Result<bool> {
+    let stand_in =
+        acloud::peer::stand_in("calendar::arrived", || (text.to_owned(), sender.to_owned()));
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("calendar::arrived", || {
+        raw::plugin::calendar::api::arrived(text, sender).map_err(failed)
     })
 }
 

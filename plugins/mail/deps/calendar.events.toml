@@ -4,4 +4,6 @@ version = "3.0.0"
 [[events]]
 name = "dates-changed"
 subject = "calendar"
-text = "Dates in a calendar changed."
+
+[events.text]
+en = "Dates in a calendar changed."
