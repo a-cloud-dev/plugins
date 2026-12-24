@@ -14,6 +14,10 @@ de = "{who} hat {title} geändert"
 en = "{who} cancelled {title}"
 de = "{who} hat {title} abgesagt"
 
+[notifications.forwarded]
+en = "{who} invited {guests} to {title}"
+de = "{who} hat {guests} zu {title} eingeladen"
+
 [notifications.answered]
 en = "{who} answered {title}"
 de = "{who} hat auf {title} geantwortet"

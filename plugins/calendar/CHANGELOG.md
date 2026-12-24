@@ -3,6 +3,7 @@
 ## 3.0.0
 
 - One bar instead of two: Today, the arrows, the view, the month and one gear stand in the bar of a.cloud, and there is one button to create.
+- A guest can invite others, and the organizer hears of it. The organizer decides whether guests may do so, and whether they see each other.
 - Guests are suggested from Contacts.
 - An invitation to an address of the mail app can be answered, and the answer names the address that was invited.
 - Choose for every calendar whether you hear of events others add, change or remove. A notice opens the event.

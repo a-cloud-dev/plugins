@@ -331,6 +331,13 @@ pub fn respond(key: &Key, reply: Reply, word: &Word, date: Option<&str>) -> Resu
         .collect())
 }
 
+pub fn forward(key: &Key, guests: &[&str]) -> Result<()> {
+    let access = store::by_id(&key.calendar)?;
+    let found = store::of_uids(&access, std::slice::from_ref(&key.uid))?;
+    let head = found.first().ok_or_else(Error::not_found)?;
+    schedule::forward(&access, &head.name, guests).map_err(Error::from)
+}
+
 pub fn my_addresses() -> Result<Vec<String>> {
     let account = store::my_account()?.ok_or_else(Error::denied)?;
     Ok(vec![schedule::address(&account)])

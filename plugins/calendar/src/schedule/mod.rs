@@ -2,12 +2,14 @@ mod address;
 mod busy;
 mod compare;
 mod deliver;
+mod forward;
 mod news;
 mod prepare;
 mod read;
 
 pub use address::{People, address, key_of};
 pub use busy::{Busy, busy};
+pub use forward::forward;
 
 use crate::store::{self, Access, Condition, Kept, Outcome, Transfer};
 

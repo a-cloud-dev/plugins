@@ -23,6 +23,7 @@ type Props = {
   onDelete: () => void
   onCopy: (calendarId: string) => void
   onColor: (color: string | null) => void
+  onForward: () => void
   onRsvp: (said: Said) => void
   onAccept: (proposed: Proposed) => void
 }
@@ -44,7 +45,7 @@ function When({ occurrence }: { occurrence: Occurrence }) {
   )
 }
 
-export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, onDelete, onCopy, onColor, onRsvp, onAccept }: Props) {
+export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, onDelete, onCopy, onColor, onForward, onRsvp, onAccept }: Props) {
   const { t } = useEnv()
   if (!occurrence || !anchor) return null
   const calendar = calendars.find((candidate) => candidate.id === occurrence.calendarId)
@@ -63,7 +64,7 @@ export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, o
             <div className="-mt-1 -mr-1 flex shrink-0">
               {canEdit && !occurrence.isInvitation ? <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} /> : null}
               {canEdit ? <IconButton small icon={Trash2Icon} label={t('cal.delete')} onClick={onDelete} /> : null}
-              <EventMenu occurrence={occurrence} calendars={calendars} canEdit={canEdit} onCopy={onCopy} onColor={onColor} />
+              <EventMenu occurrence={occurrence} calendars={calendars} canEdit={canEdit} onCopy={onCopy} onColor={onColor} onForward={onForward} />
               <IconButton small icon={XIcon} label={t('cal.close')} onClick={onClose} />
             </div>
           </div>

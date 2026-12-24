@@ -1,7 +1,9 @@
 use acloud::prelude::*;
 
 use super::address::{People, attendees, key_of, organizer};
-use super::compare::{Guest, content_differs, guests, mark_guests, times_differ};
+use super::compare::{
+    Guest, content_differs, differs_beyond_guests, guests, mark_guests, times_differ,
+};
 use super::read::{events, head, head_text, tree};
 use crate::ical::tree::Node;
 use crate::ical::{Said, said};
@@ -10,9 +12,18 @@ use crate::invitations;
 const MOST_LETTERS: usize = 100;
 
 pub enum What {
-    Request { data: String, is_new: bool },
-    Cancel { data: String },
-    Reply { from: String, said: Said },
+    Request {
+        data: String,
+        is_new: bool,
+        is_quiet: bool,
+    },
+    Cancel {
+        data: String,
+    },
+    Reply {
+        from: String,
+        said: Said,
+    },
 }
 
 pub struct Letter {
@@ -76,6 +87,9 @@ impl Case<'_> {
         mark_guests(&mut root, is_moved, &current, (self.people, can_mail));
         let text = root.render();
         let is_changed = self.old.is_none_or(|(old, _)| content_differs(old, &root));
+        let is_news = self
+            .old
+            .is_none_or(|(old, _)| differs_beyond_guests(old, &root));
         let knew = |guest: &Guest| earlier.iter().any(|one| one.key == guest.key);
         let asked = current.iter().filter_map(|guest| {
             let to = self.people.find(&guest.key).filter(|_| !guest.is_skipped)?;
@@ -86,6 +100,7 @@ impl Case<'_> {
                 what: What::Request {
                     data: text.clone(),
                     is_new: !knew(guest),
+                    is_quiet: knew(guest) && !is_news,
                 },
             })
         });

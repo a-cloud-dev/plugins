@@ -16,6 +16,7 @@ import { remindersFor, withReminders } from '../state/reminders'
 import type { ViewAction, ViewState } from '../state/viewState'
 import { EventEditor } from '../ui/EventEditor'
 import { EventPopover } from '../ui/EventPopover'
+import { ForwardDialog } from '../ui/ForwardDialog'
 import { QuickCreate } from '../ui/QuickCreate'
 import { ScopeDialog } from '../ui/ScopeDialog'
 import { ShortcutsDialog } from '../ui/ShortcutsDialog'
@@ -130,6 +131,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named
   useStoreNotices({ view, dispatch, model, words, onShow })
   const { editor, editorBase } = view
   const rescued = editor ? rescuedDraft(editor, editing, model.state.calendars) : null
+  const forwarding = view.forwarding === null ? undefined : model.occurrenceMap.get(view.forwarding)
   const save = () => {
     if (!editor) return
     dispatch({ type: 'editor', value: null })
@@ -146,6 +148,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named
         onDelete={() => popover && actions.requestDelete(popover)}
         onCopy={(calendarId) => popover && actions.duplicate(popover, calendarId)}
         onColor={(color) => popover && actions.requestEdit('edited', popover, { color })}
+        onForward={() => popover && dispatch({ type: 'forwarding', value: popover.id })}
         onRsvp={(said) => popover && actions.rsvp(popover, said)}
         onAccept={(proposed) => popover && actions.accept(popover, proposed)}
       />
@@ -163,6 +166,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named
         />
       ) : null}
       <Scopes view={view} dispatch={dispatch} model={model} actions={actions} words={words} />
+      {forwarding ? <ForwardDialog occurrence={forwarding} onClose={() => dispatch({ type: 'forwarding', value: null })} /> : null}
       {view.printing ? <PrintSheet view={view} model={model} onDone={() => dispatch({ type: 'printing', value: false })} /> : null}
       <ShortcutsDialog open={view.shortcuts} onClose={() => dispatch({ type: 'shortcuts', value: false })} />
     </>

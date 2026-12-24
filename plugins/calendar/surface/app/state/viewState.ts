@@ -28,6 +28,7 @@ export type ViewState = {
   scope: PendingEdit | null
   deleting: { eventId: string; recurrenceId: string | null } | null
   answering: { occurrenceId: string; said: Said } | null
+  forwarding: string | null
   findTime: { open: boolean; people: string[]; duration: number; picked: number | null; relax: boolean }
   shortcuts: boolean
   printing: boolean
@@ -52,6 +53,7 @@ export type ViewAction =
   | { type: 'scope'; value: ViewState['scope'] }
   | { type: 'deleting'; value: ViewState['deleting'] }
   | { type: 'answering'; value: ViewState['answering'] }
+  | { type: 'forwarding'; value: ViewState['forwarding'] }
   | { type: 'findTime'; value: Partial<ViewState['findTime']> }
   | { type: 'shortcuts'; value: boolean }
   | { type: 'printing'; value: boolean }
@@ -75,6 +77,7 @@ export function initialViewState(today: number, view: ViewKind, secondZone: stri
     scope: null,
     deleting: null,
     answering: null,
+    forwarding: null,
     findTime: { open: false, people: [], duration: 60, picked: null, relax: false },
     shortcuts: false,
     printing: false,
@@ -111,6 +114,8 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
       return { ...state, deleting: action.value, popover: null }
     case 'answering':
       return { ...state, answering: action.value }
+    case 'forwarding':
+      return { ...state, forwarding: action.value, popover: null }
     case 'findTime':
       return { ...state, findTime: { ...state.findTime, ...action.value } }
     case 'printing':
@@ -126,7 +131,7 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
     case 'dismiss':
       return { ...state, dismissedAction: action.value }
     case 'closeAll':
-      return { ...state, popover: null, quick: null, editor: null, scope: null, deleting: null, answering: null, editorBase: null, shortcuts: false }
+      return { ...state, popover: null, quick: null, editor: null, scope: null, deleting: null, answering: null, forwarding: null, editorBase: null, shortcuts: false }
   }
 }
 

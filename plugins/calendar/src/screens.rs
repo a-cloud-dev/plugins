@@ -81,7 +81,7 @@ mod pages {
     use super::{Asked, BusyAsked, Shown, UndoAsked, Words};
     use crate::calendars::{self, Wanted};
     use crate::events::days::{self, Asked as DaysAsked};
-    use crate::events::edit::{self, Create, Delete, Reply, Update};
+    use crate::events::edit::{self, Create, Delete, Forward, Reply, Update};
     use crate::events::range::{self, Asked as Span};
     use crate::events::{search, undo};
     use crate::people;
@@ -225,6 +225,12 @@ mod pages {
     #[post("/events/answer")]
     fn answer_event(wanted: Json<Reply>) -> Result<Answer> {
         data(&edit::answer(&wanted)?)
+    }
+
+    #[post("/events/forward")]
+    fn forward_event(wanted: Json<Forward>) -> Result<Answer> {
+        edit::forward(&wanted)?;
+        Ok(done())
     }
 
     #[post("/events/undo")]

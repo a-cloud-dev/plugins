@@ -9,7 +9,7 @@ use super::prepare::{Letter, What};
 use super::read::{events_mut, head};
 use crate::around;
 use crate::ical::tree::{Item, Node, Prop, parse};
-use crate::ical::{Said, is_beside, said, without_word};
+use crate::ical::{Said, is_beside, may_see, said, without_word};
 use crate::store::{self, Calendar, Condition, Fault, Held, News, Outcome};
 
 type Delivered = (Calendar, String);
@@ -39,6 +39,20 @@ fn without_notes_of_others(root: &mut Node, person: &str) -> Result<()> {
         event.map_props(|prop| {
             let is_told = is_beside(prop) && !people.is(person, &prop.value);
             is_told.then(|| without_word(prop.clone()))
+        });
+    }
+    Ok(())
+}
+
+fn without_other_guests(root: &mut Node, person: &str) -> Result<()> {
+    if head(root).is_none_or(may_see) {
+        return Ok(());
+    }
+    let people = People::named_in(&[Some(root)])?;
+    let boss = boss(root);
+    for event in events_mut(root) {
+        event.retain_props(|prop| {
+            prop.name != "ATTENDEE" || people.is(person, &prop.value) || key_of(&prop.value) == boss
         });
     }
     Ok(())
@@ -85,6 +99,7 @@ fn request(letter: &Letter, data: &str) -> Outcome<Option<Delivered>> {
     let from = boss(&root).ok_or(Fault::NotFound)?;
     without_personal(&mut root);
     without_notes_of_others(&mut root, &letter.to)?;
+    without_other_guests(&mut root, &letter.to)?;
     let (calendar, name) = match store::held(&letter.to, &letter.uid)? {
         Some(Held { calendar, object }) => {
             let current = read(&object.data)?;
@@ -199,7 +214,11 @@ fn hand_over(letter: &Letter) -> Outcome<Option<Delivered>> {
 }
 
 fn is_quiet(letter: &Letter) -> bool {
-    matches!(&letter.what, What::Reply { said, .. } if said.is_same && said.word.is_empty())
+    match &letter.what {
+        What::Request { is_quiet, .. } => *is_quiet,
+        What::Reply { said, .. } => said.is_same && said.word.is_empty(),
+        What::Cancel { .. } => false,
+    }
 }
 
 pub fn deliver(letters: &[Letter]) -> Outcome<()> {

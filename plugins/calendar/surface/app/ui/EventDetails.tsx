@@ -44,7 +44,7 @@ function Guest({ participant, occurrence, onAccept }: { participant: Participant
   )
 }
 
-function Guests({ guests, ...accepting }: { guests: readonly Participant[] } & Accepting) {
+function Guests({ guests, isHidden, ...accepting }: { guests: readonly Participant[]; isHidden: boolean } & Accepting) {
   const { t, myAddresses } = useEnv()
   if (guests.length === 0) return null
   const count = (status: ParticipationStatus) => guests.filter((guest) => !guest.roles.includes('owner') && guest.participationStatus === status).length
@@ -54,6 +54,7 @@ function Guests({ guests, ...accepting }: { guests: readonly Participant[] } & A
       <div className="w-full py-1">
         {isMine && guests.length > 1 ? <p className="mb-1 text-xs text-muted-foreground">{REPLIES.filter(([status]) => count(status) > 0).map(([status, key]) => t(key, { n: count(status) })).join(', ')}</p> : null}
         <ul className="flex max-h-40 flex-col overflow-y-auto">{guests.map((guest) => <Guest key={guest.email} participant={guest} {...accepting} />)}</ul>
+        {isHidden ? <p className="mt-1 text-xs text-muted-foreground">{t(isMine ? 'cal.guests.hiddenMine' : 'cal.guests.hidden')}</p> : null}
       </div>
     </Property>
   )
@@ -68,7 +69,7 @@ export function EventDetails({ occurrence, calendarName, onAccept }: { calendarN
   return (
     <Properties>
       {fields.location ? <Property label={t('cal.location')}><span className="min-w-0 break-words"><Linked text={fields.location} /></span></Property> : null}
-      <Guests guests={Object.values(fields.participants)} occurrence={occurrence} onAccept={onAccept} />
+      <Guests guests={Object.values(fields.participants)} isHidden={!fields.guestsMaySee} occurrence={occurrence} onAccept={onAccept} />
       {fields.description ? (
         <Property label={t('cal.description')}>
           <span className="max-h-40 min-w-0 overflow-y-auto break-words whitespace-pre-wrap">{rich === null ? <Linked text={fields.description} /> : <RichView html={rich} />}</span>

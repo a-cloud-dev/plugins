@@ -7,7 +7,9 @@ use super::finish::finish;
 use super::incoming::origin_sequence;
 use super::model::ParticipationStatus;
 use super::note::{self, Word};
-use super::read::{RICH_PROP, events, exdate_keys, fields, key_of as date_key, start_of};
+use super::read::{
+    RICH_PROP, events, exdate_keys, fields, key_of as date_key, master, may_see, start_of,
+};
 use super::said::Said;
 use super::series::matching_key;
 use super::time::{When, local_of};
@@ -141,7 +143,18 @@ fn seen_by(root: &Node, guest: &str) -> Vec<Node> {
             left_out(head, other);
         }
     }
+    if root_hides(root) {
+        for node in &mut seen {
+            node.retain_props(|prop| {
+                prop.name != "ATTENDEE" || key_of(&prop.value).is_some_and(|key| key == guest)
+            });
+        }
+    }
     seen
+}
+
+fn root_hides(root: &Node) -> bool {
+    master(root).is_ok_and(|head| !may_see(head))
 }
 
 fn all_guests(root: Option<&Node>) -> Vec<String> {

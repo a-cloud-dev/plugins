@@ -57,6 +57,11 @@ pub fn content_differs(old: &Node, new: &Node) -> bool {
     content(old) != content(new)
 }
 
+pub fn differs_beyond_guests(old: &Node, new: &Node) -> bool {
+    let content = |root| lines(root, |name| name != "ATTENDEE" && !VOLATILE.contains(&name));
+    content(old) != content(new)
+}
+
 pub fn guests(root: &Node, owner: &str, people: &People) -> Vec<Guest> {
     let mut found: Vec<Guest> = Vec::new();
     for prop in events(root).flat_map(attendees) {

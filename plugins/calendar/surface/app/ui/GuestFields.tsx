@@ -2,15 +2,18 @@ import { UserIcon, UserRoundXIcon, XIcon } from 'lucide-react'
 import { cn } from '@/ui/cn'
 import { Avatar } from '@/ui/Avatar'
 import { IconButton } from '@/ui/Button'
+import { Checkbox } from '@/ui/Fields'
 import { PersonPicker } from '@/ui/PersonPicker'
 import { useTargetPeople } from '../data/useTargetPeople'
 import type { GuestTimes } from '../data/useGuestTimes'
-import type { Guest } from '../state/editorDraft'
+import type { EditorDraft, Guest } from '../state/editorDraft'
 import { isMailAddress } from '../state/named'
 import { useEnv } from '../state/env'
 import type { GuestTime } from '../state/guestTimes'
 
-type Props = { guests: readonly Guest[]; times: GuestTimes; onChange: (guests: Guest[]) => void }
+export type GuestRights = Pick<EditorDraft, 'guestsMayInvite' | 'guestsMaySee'>
+
+type Props = { guests: readonly Guest[]; rights: GuestRights; times: GuestTimes; onChange: (guests: Guest[]) => void; onRights: (rights: Partial<GuestRights>) => void }
 
 const TIME = { free: 'cal.guests.free', maybe: 'cal.guests.maybe', busy: 'cal.guests.busy', unknown: 'cal.people.unknown' } as const
 
@@ -24,7 +27,7 @@ function TimeOf({ time }: { time: GuestTime }) {
   return <span className={cn('block truncate text-xs', time === 'busy' ? 'font-medium text-destructive' : 'text-muted-foreground')}>{t(TIME[time])}</span>
 }
 
-export function GuestFields({ guests, times, onChange }: Props) {
+export function GuestFields({ guests, rights, times, onChange, onRights }: Props) {
   const { t, myAddresses } = useEnv()
   const replace = (email: string, next: Guest | null) => onChange(guests.flatMap((guest) => (guest.email === email ? (next ? [next] : []) : [guest])))
   const add = t('cal.guests.add')
@@ -47,6 +50,12 @@ export function GuestFields({ guests, times, onChange }: Props) {
           </li>
         ))}
       </ul>
+      {guests.length > 0 ? (
+        <div role="group" aria-label={t('cal.guests.rights')} className="mt-1 grid gap-1 px-2">
+          <Checkbox label={t('cal.guests.mayInvite')} checked={rights.guestsMayInvite} onChange={(event) => onRights({ guestsMayInvite: event.target.checked })} />
+          <Checkbox label={t('cal.guests.maySee')} checked={rights.guestsMaySee} onChange={(event) => onRights({ guestsMaySee: event.target.checked })} />
+        </div>
+      ) : null}
     </section>
   )
 }

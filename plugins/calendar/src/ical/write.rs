@@ -7,8 +7,9 @@ use super::model::{
 };
 use super::note;
 use super::read::{
-    BUFFER_AFTER_PROP, BUFFER_BEFORE_PROP, KIND_PROP, RICH_PROP, alert_minutes, duration_seconds,
-    end_zone, links, participant, participants, start_of,
+    BUFFER_AFTER_PROP, BUFFER_BEFORE_PROP, KIND_PROP, NO_INVITES, NO_LIST, RICH_PROP, RIGHTS_PROP,
+    alert_minutes, duration_seconds, end_zone, links, may_invite, may_see, participant,
+    participants, start_of,
 };
 use super::time::{When, format_duration, local_of, parse_duration, parse_local};
 use super::tree::{Node, Prop, escape};
@@ -93,7 +94,7 @@ fn apply_time(node: &mut Node, patch: &EventPatch) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn quote(value: &str) -> String {
+pub fn quote(value: &str) -> String {
     let clean = value.replace('"', "");
     if clean.contains([';', ':', ',']) {
         format!("\"{clean}\"")
@@ -286,6 +287,19 @@ fn apply_markers(node: &mut Node, patch: &EventPatch) {
     }
 }
 
+fn apply_rights(node: &mut Node, patch: &EventPatch) {
+    if patch.guests_may_invite.is_none() && patch.guests_may_see.is_none() {
+        return;
+    }
+    let invites = patch.guests_may_invite.unwrap_or_else(|| may_invite(node));
+    let sees = patch.guests_may_see.unwrap_or_else(|| may_see(node));
+    let forbidden = [(invites, NO_INVITES), (sees, NO_LIST)];
+    let forbidden = forbidden.iter().filter(|(is_allowed, _)| !is_allowed);
+    let forbidden: Vec<&str> = forbidden.map(|(_, name)| *name).collect();
+    let value = (!forbidden.is_empty()).then(|| forbidden.join(","));
+    set_marker(node, RIGHTS_PROP, value);
+}
+
 fn apply_lists(node: &mut Node, patch: &EventPatch) {
     if let Some(wanted) = &patch.participants {
         apply_participants(node, wanted);
@@ -320,6 +334,7 @@ pub fn apply(node: &mut Node, patch: &EventPatch) -> Result<()> {
     apply_time(node, patch)?;
     apply_flags(node, patch);
     apply_markers(node, patch);
+    apply_rights(node, patch);
     apply_lists(node, patch);
     Ok(())
 }
@@ -345,5 +360,7 @@ pub fn full_patch(fields: &EventFields) -> EventPatch {
         kind: Some(fields.kind),
         buffer_before: Some(fields.buffer_before),
         buffer_after: Some(fields.buffer_after),
+        guests_may_invite: Some(fields.guests_may_invite),
+        guests_may_see: Some(fields.guests_may_see),
     }
 }

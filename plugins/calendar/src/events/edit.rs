@@ -7,7 +7,7 @@ use super::{Changes, one, shown};
 use crate::ical::{self, EventFields, EventPatch, RecurrenceRule, Scope};
 use crate::ical::{Proposed, Said, Word};
 use crate::invitations::{self, Told};
-use crate::provider::{self, Reply as Answer, Stored};
+use crate::provider::{self, Key, Reply as Answer, Stored};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -50,6 +50,14 @@ pub struct Reply {
     pub note: String,
     pub proposed: Option<Proposed>,
     pub recurrence_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Forward {
+    pub calendar_id: String,
+    pub uid: String,
+    pub guests: Vec<String>,
 }
 
 fn new_uid() -> String {
@@ -130,6 +138,11 @@ fn removed(wanted: &Delete) -> Result<Changes> {
 
 pub fn delete(wanted: &Delete) -> Result<Changes> {
     unless_stale(removed(wanted))
+}
+
+pub fn forward(wanted: &Forward) -> Result<()> {
+    let guests: Vec<&str> = wanted.guests.iter().map(String::as_str).collect();
+    provider::forward(&Key::new(&wanted.calendar_id, &wanted.uid), &guests)
 }
 
 pub fn answer(wanted: &Reply) -> Result<Changes> {

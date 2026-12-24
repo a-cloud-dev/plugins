@@ -17,6 +17,23 @@ pub const KIND_PROP: &str = "X-ACLOUD-KIND";
 pub const BUFFER_BEFORE_PROP: &str = "X-ACLOUD-BUFFER-BEFORE";
 pub const BUFFER_AFTER_PROP: &str = "X-ACLOUD-BUFFER-AFTER";
 
+pub const RIGHTS_PROP: &str = "X-ACLOUD-GUESTS";
+pub const NO_INVITES: &str = "NO-INVITES";
+pub const NO_LIST: &str = "NO-LIST";
+
+fn forbids(node: &Node, what: &str) -> bool {
+    let rights = node.get(RIGHTS_PROP);
+    rights.is_some_and(|prop| prop.value.split(',').any(|one| one.trim() == what))
+}
+
+pub fn may_invite(node: &Node) -> bool {
+    !forbids(node, NO_INVITES)
+}
+
+pub fn may_see(node: &Node) -> bool {
+    !forbids(node, NO_LIST)
+}
+
 pub fn events(root: &Node) -> impl Iterator<Item = &Node> {
     root.nodes().filter(|node| node.name == "VEVENT")
 }
@@ -234,6 +251,8 @@ pub fn fields(node: &Node) -> Result<EventFields> {
         },
         buffer_before: number(node, BUFFER_BEFORE_PROP),
         buffer_after: number(node, BUFFER_AFTER_PROP),
+        guests_may_invite: may_invite(node),
+        guests_may_see: may_see(node),
     })
 }
 
@@ -261,6 +280,8 @@ pub fn diff(base: &EventFields, other: &EventFields, recurrence_id: &str) -> Eve
         kind: changed(&base.kind, &other.kind),
         buffer_before: changed(&base.buffer_before, &other.buffer_before),
         buffer_after: changed(&base.buffer_after, &other.buffer_after),
+        guests_may_invite: changed(&base.guests_may_invite, &other.guests_may_invite),
+        guests_may_see: changed(&base.guests_may_see, &other.guests_may_see),
     }
 }
 

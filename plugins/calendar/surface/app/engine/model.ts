@@ -65,6 +65,8 @@ export type EventFields = {
   kind: EventKind
   bufferBefore: number
   bufferAfter: number
+  guestsMayInvite: boolean
+  guestsMaySee: boolean
 }
 
 export type EventPatch = Partial<EventFields>
@@ -164,6 +166,8 @@ export const EVENT_DEFAULTS: EventFields = {
   kind: 'event',
   bufferBefore: 0,
   bufferAfter: 0,
+  guestsMayInvite: true,
+  guestsMaySee: true,
 }
 
 export function canEdit(calendar: CalendarInfo | undefined): boolean {

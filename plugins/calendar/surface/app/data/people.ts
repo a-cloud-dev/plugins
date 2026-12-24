@@ -1,6 +1,6 @@
 import type { BusyPerson, GuestParty, Party } from '@/host/api'
 import { call } from '@/host/link'
-import type { BusyInterval, Person, WorkingHours } from '../engine/model'
+import type { BusyInterval, CalendarEvent, Person, WorkingHours } from '../engine/model'
 
 const OFFICE: WorkingHours = { 1: [[540, 1020]], 2: [[540, 1020]], 3: [[540, 1020]], 4: [[540, 1020]], 5: [[540, 1020]] }
 
@@ -14,6 +14,10 @@ export function findParties(text: string): Promise<Party[]> {
 
 export function findGuests(text: string): Promise<GuestParty[]> {
   return call<GuestParty[]>('get', `/guests?${new URLSearchParams({ q: text }).toString()}`)
+}
+
+export function passOn(event: Pick<CalendarEvent, 'calendarId' | 'uid'>, guests: readonly string[]): Promise<null> {
+  return call<null>('post', '/events/forward', { calendarId: event.calendarId, uid: event.uid, guests })
 }
 
 export async function loadDirectory(zone: string, query = ''): Promise<Person[]> {

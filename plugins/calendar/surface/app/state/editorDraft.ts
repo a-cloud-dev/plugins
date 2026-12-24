@@ -27,6 +27,8 @@ export type EditorDraft = {
   busy: FreeBusyStatus
   kind: EventKind
   guests: Guest[]
+  guestsMayInvite: boolean
+  guestsMaySee: boolean
   alerts: number[]
   links: Link[]
   color: string | null
@@ -65,6 +67,8 @@ export function draftFromInterval(interval: Interval, calendarId: string, title:
     busy: 'busy',
     kind: 'event',
     guests,
+    guestsMayInvite: true,
+    guestsMaySee: true,
     alerts: [],
     links: [],
     color: null,
@@ -104,6 +108,8 @@ export function draftFromOccurrence(occurrence: Occurrence, displayZone: string)
     rich,
     busy: fields.freeBusyStatus,
     kind: fields.kind,
+    guestsMayInvite: fields.guestsMayInvite,
+    guestsMaySee: fields.guestsMaySee,
     alerts: fields.alerts.map((alert) => alert.minutesBefore),
     links: Object.values(fields.links),
     color: fields.color,
@@ -210,6 +216,8 @@ export function fieldsOf(draft: EditorDraft, displayZone: string, previous: Reco
     privacy: draft.privacy,
     color: draft.color,
     participants: participantsFor(draft.guests, previous, me),
+    guestsMayInvite: draft.guestsMayInvite,
+    guestsMaySee: draft.guestsMaySee,
     alerts: draft.alerts.map((minutesBefore) => ({ minutesBefore })),
     links: Object.fromEntries(draft.links.map((link) => [link.href, link])),
   }

@@ -51,7 +51,7 @@ export function EventEditor({ draft, base, isLost, isChanged, calendars, onChang
             <Repeat draft={draft} set={set} />
           </Properties>
           <div className="min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1">
-            <GuestFields guests={draft.guests} times={times} onChange={(guests) => set({ guests })} />
+            <GuestFields guests={draft.guests} rights={draft} times={times} onChange={(guests) => set({ guests })} onRights={set} />
           </div>
           <Properties top>
             <EditorDetails draft={draft} set={set} calendars={calendars} />

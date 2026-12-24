@@ -13,6 +13,8 @@ mod events;
 #[cfg(test)]
 mod files;
 #[cfg(test)]
+mod forward;
+#[cfg(test)]
 mod invitations;
 #[cfg(test)]
 mod invited;
@@ -20,6 +22,7 @@ mod invited;
 mod keeping;
 #[cfg(test)]
 mod news;
+#[cfg(test)]
 mod offered;
 #[cfg(test)]
 mod people;
@@ -27,6 +30,7 @@ mod people;
 mod proof;
 #[cfg(test)]
 mod provider;
+#[cfg(test)]
 mod reached;
 #[cfg(test)]
 mod series;

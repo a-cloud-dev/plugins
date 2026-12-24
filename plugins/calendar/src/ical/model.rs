@@ -192,6 +192,14 @@ pub struct EventFields {
     pub kind: EventKind,
     pub buffer_before: u32,
     pub buffer_after: u32,
+    #[serde(default = "allowed")]
+    pub guests_may_invite: bool,
+    #[serde(default = "allowed")]
+    pub guests_may_see: bool,
+}
+
+const fn allowed() -> bool {
+    true
 }
 
 mod nullable {
@@ -258,6 +266,10 @@ pub struct EventPatch {
     pub buffer_before: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub buffer_after: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guests_may_invite: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guests_may_see: Option<bool>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

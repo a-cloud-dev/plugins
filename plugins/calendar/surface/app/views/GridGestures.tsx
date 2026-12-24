@@ -60,7 +60,7 @@ export function GridGestures({ view, dispatch, model, actions, children }: Props
   const edit = (occurrence: Occurrence) => dispatch({ type: 'editor', value: draftFromOccurrence(occurrence, env.displayZone) })
   const entriesFor = (occurrence: Occurrence): MenuEntry[] => {
     const mayEdit = canEdit(occurrence)
-    const more = eventEntries(env, { occurrence, calendars: model.state.calendars, canEdit: mayEdit, onCopy: (calendarId) => actions.duplicate(occurrence, calendarId), onColor: (color) => actions.requestEdit('edited', occurrence, { color }) })
+    const more = eventEntries(env, { occurrence, calendars: model.state.calendars, canEdit: mayEdit, onCopy: (calendarId) => actions.duplicate(occurrence, calendarId), onColor: (color) => actions.requestEdit('edited', occurrence, { color }), onForward: () => dispatch({ type: 'forwarding', value: occurrence.id }) })
     return [
       ...(mayEdit && !occurrence.isInvitation ? [{ id: 'edit', label: t('cal.edit'), icon: PencilIcon, onSelect: () => edit(occurrence) }] : []),
       ...more,

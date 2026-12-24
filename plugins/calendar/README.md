@@ -59,6 +59,10 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 
 Guests are suggested from Contacts with `find` where that app is installed, and from the directory and earlier invitations without it.
 
+## Rights of guests
+
+`X-ACLOUD-GUESTS` in an event holds what guests may not do: `NO-INVITES`, `NO-LIST`. Without it they may invite others here (`POST /events/forward`) and see each other. With `NO-LIST` the copy of a guest and the mail to one name only the organizer and that guest.
+
 ## Guests from outside
 
 A guest with a mail address gets an email with an `invite.ics` in the name of the organizer: when invited, when the time, place, title or text changes, and when it is called off or they are taken off the list. Reminders, colours and other guests are no reason to write. Whoever is invited to one date of a series hears only of that date. The email is written in the language of whoever sends it, English or German. It waits 30 seconds, and Undo calls it back in that time.
