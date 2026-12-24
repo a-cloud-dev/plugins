@@ -9,11 +9,11 @@ use pdf as _;
 
 const TYPE: &str = "application/octet-stream";
 
-fn started() -> acloud::Result<TestApp> {
+pub fn started() -> acloud::Result<TestApp> {
     TestApp::start(env!("CARGO_MANIFEST_DIR"))
 }
 
-fn props(answer: Answer) -> Value {
+pub fn props(answer: Answer) -> Value {
     match answer {
         Answer::Page(screen) => from_str(&screen.props).unwrap_or_default(),
         Answer::Data(data) => from_str(&data).unwrap_or_default(),
@@ -21,7 +21,7 @@ fn props(answer: Answer) -> Value {
     }
 }
 
-fn opened(app: &mut TestApp, name: &str, writable: bool) -> String {
+pub fn opened(app: &mut TestApp, name: &str, writable: bool) -> String {
     let file = app.stand_ins().add_file(None, name, b"first");
     app.stand_ins().give_file("1", &file, writable);
     app.visit(Method::Post, "/open", &json!({ "file": file }));

@@ -1,7 +1,42 @@
 {
-  "migration": 3,
+  "migration": 4,
   "floor": 0,
   "tables": [
+    {
+      "name": "habit",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "settings",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "kind"
+        ]
+      ]
+    },
     {
       "name": "opened",
       "columns": [

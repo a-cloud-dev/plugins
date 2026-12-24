@@ -1,9 +1,11 @@
+mod habits;
 mod model;
 mod names;
 mod stamps;
 mod start;
 mod work;
 
+pub use habits::Habit;
 pub use model::{Opened, Place, Signature};
 pub use stamps::{OwnStamp, Stamp};
 pub use start::{Recent, Start};
@@ -15,7 +17,7 @@ mod screens {
     use acloud::prelude::*;
 
     use crate::stamps::OwnStamp;
-    use crate::{model, stamps, start, work};
+    use crate::{habits, model, stamps, start, work};
 
     #[data]
     struct Wanted {
@@ -46,6 +48,12 @@ mod screens {
     #[data]
     struct Drawn {
         drawing: Option<String>,
+    }
+
+    #[data]
+    struct Habit {
+        kind: String,
+        settings: String,
     }
 
     #[data]
@@ -83,6 +91,12 @@ mod screens {
     #[post("/signature")]
     fn signature(drawn: Json<Drawn>) -> Result<Answer> {
         work::keep_signature(drawn.drawing.as_deref())?;
+        Ok(done())
+    }
+
+    #[post("/habits")]
+    fn keep_habit(habit: Json<Habit>) -> Result<Answer> {
+        habits::keep(&habit.kind, &habit.settings)?;
         Ok(done())
     }
 
@@ -139,7 +153,7 @@ mod heard {
     use acloud::files::Node;
     use acloud::prelude::*;
 
-    use crate::{model, stamps};
+    use crate::{habits, model, stamps};
 
     #[on(platform::FILE_REMOVED)]
     fn removed(node: Node) -> Result<()> {
@@ -148,6 +162,7 @@ mod heard {
 
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(person: String) -> Result<()> {
+        habits::person_gone(&person)?;
         stamps::person_gone(&person)?;
         model::person_gone(&person)
     }

@@ -6,6 +6,7 @@ import { Store, useStore } from '../core/store.ts'
 import { turned, type Fit, type Side } from './layout.ts'
 import type { Allows, Box, Change, FieldKind, Goal, Hit, Look, Piece, Tool, Link } from './model.ts'
 import type { Session, State } from './session.ts'
+import type { Habits } from './habits.ts'
 import type { OwnStamp } from './stamps.ts'
 
 export type Panel = 'all' | 'comment' | 'edit' | 'pages' | 'sign' | 'form' | 'combine' | 'export' | 'compress' | 'protect' | 'redact' | 'compare' | 'access'
@@ -31,6 +32,7 @@ export type Frame = {
   search: Searching
   signature: Signature
   stamps: readonly OwnStamp[]
+  habits: Habits
   stamp: { name: string; color: string; own?: OwnStamp | undefined }
   sheets: ReadonlySet<number>
   field: string | null
@@ -72,6 +74,7 @@ const FIRST: Frame = {
   search: { open: false, words: '', exact: false, whole: false, hits: [], at: -1, done: 0, running: false },
   signature: null,
   stamps: [],
+  habits: {},
   stamp: { name: 'Approved', color: '#1f9d55' },
   sheets: new Set(),
   field: null,
@@ -98,7 +101,7 @@ export type Host = {
 
 export const HostContext = createContext<Host | null>(null)
 
-export const newFrame = (signature: Signature, stamps: readonly OwnStamp[]): Store<Frame> => new Store<Frame>({ ...FIRST, signature, stamps, panel: innerWidth >= 1100 ? 'all' : null })
+export const newFrame = (signature: Signature, stamps: readonly OwnStamp[], habits: Habits): Store<Frame> => new Store<Frame>({ ...FIRST, signature, stamps, habits, panel: innerWidth >= 1100 ? 'all' : null })
 
 export function useHost(): Host {
   const host = use(HostContext)

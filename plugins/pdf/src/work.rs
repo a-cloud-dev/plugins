@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use acloud::files::{self, Entry};
 use acloud::pages::{self, Answer, Presentation, show};
@@ -6,7 +6,7 @@ use acloud::prelude::*;
 use acloud::{ErrorKind, blobs::Blob};
 
 use crate::stamps::{self, OwnStamp};
-use crate::{model, names, start};
+use crate::{habits, model, names, start};
 
 const EXPORTS: &[&str] = &[
     "pdf", "docx", "xlsx", "pptx", "html", "rtf", "md", "txt", "csv", "xfdf", "png",
@@ -31,6 +31,7 @@ pub struct Editor {
     pub person: String,
     pub signature: Option<String>,
     pub stamps: Vec<OwnStamp>,
+    pub habits: BTreeMap<String, String>,
     pub added: Option<Added>,
 }
 
@@ -84,6 +85,7 @@ pub fn screen(file: &str, other: Option<&str>) -> Result<Answer> {
         person: me()?.name,
         signature: model::signature()?,
         stamps: stamps::kept()?,
+        habits: habits::kept()?,
         added,
     })?;
     let answer = answer.drive_file("content", &entry.id, Presentation::Download);

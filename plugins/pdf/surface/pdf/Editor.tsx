@@ -46,7 +46,7 @@ function hostOf({ surface, session, saving }: Props, goer: Goer): Host {
     session,
     saving,
     file: surface.data,
-    frame: newFrame(drawnOf(surface.data.signature), surface.data.stamps.map(stampOf)),
+    frame: newFrame(drawnOf(surface.data.signature), surface.data.stamps.map(stampOf), surface.data.habits),
     go: (to) => goer.current(to),
     follow: (to) => {
       if (reached(to)) return goer.current(to)
