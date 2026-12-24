@@ -1,6 +1,6 @@
 # Status
 
-**Now:** on the new pair, server `5aec211c`, SDK `caa4e90` (0.76.0). All 15 windows walked on it.
+**Now:** on the new pair, server `f8849ccf`, SDK `b8509db` (0.77.0). All 15 windows walked on it.
 
 **Taken from the pair:** exports, the smaller file and the redacted copy go to Files or straight to the computer; when making takes longer than the browser allows after a click, a bar says "is ready" with a button. Attached files of any kind can be downloaded. The picker for a PDF asks "Open and allow changes". A refused folder is tried to the end: it is said, the picker comes again, the copy opens. Found on the way: our picker offered text files too, and choosing one did nothing.
 
