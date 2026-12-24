@@ -61,6 +61,8 @@ function useOffered(writing: Writing, field: Field) {
   return { offered, at, pick, onKey }
 }
 
+const SHORT = 14
+
 const LEVELS = ['', 'important', 'urgent']
 
 function Weight({ writing }: { writing: Writing }) {
@@ -171,7 +173,7 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
     if (!hints.onKey(event)) onKey(event)
   }
   return (
-    <div ref={whole} className={`composer${large ? ' large' : ''}`}>
+    <div ref={whole} className={`composer${large ? ' large' : ''}${formats || quote || writing.text.length > SHORT || writing.text.includes('\n') ? ' long' : ''}`}>
       <Offered offered={hints.offered} at={hints.at} onPick={hints.pick} />
       <div className="field">
         {asPost ? <div className="subject-line"><input autoFocus value={writing.subject} maxLength={150} placeholder={t('post.subject')} aria-label={t('post.subject')} onChange={(event) => writing.about(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); field.current?.focus() } }} /><Tool icon="close" label={t('post.close')} onPress={() => setOpen(false)} /></div> : null}

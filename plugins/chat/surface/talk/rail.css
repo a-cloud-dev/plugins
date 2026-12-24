@@ -154,6 +154,7 @@ h2 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 .head-bar .who{flex:1 1 0}
 .tabs{order:3;flex:1 0 100%;height:36px;margin:0 0 0 -8px}
 .doing{order:2}
+.composer.long .line-in{display:block}
 .slim{flex-wrap:nowrap;height:44px;padding:0 4px 0 12px}
 .slim .face{width:28px;height:28px;font-size:11px}
 .slim .tabs{order:0;flex:1 1 0;height:auto}

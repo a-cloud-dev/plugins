@@ -174,3 +174,4 @@ Seen at 375 px with a.cloud 805397b1, an open conversation with `Page fill`, `Ap
 
 1. **The bottom bar stays.** Below an open conversation it takes 57 of 812 px from the messages, although the arrow leads back to where it belongs. A `FileBar` puts it away. Wished: a page can say so, or it goes when an open `ListColumn` has a way back.
 2. **An icon button cannot stay.** Only a button with words does, the rest goes under "More". Calling is the most used action of a chat, so our call buttons stand in the row of the tabs. Wished: one `IconButton` may stay, there is room beside a short name.
+3. **A shrunken `DockWindow` lies on the bottom bar.** While a call runs, its bar hides the words of the five entries on every page. Wished: it stands above the bottom bar.

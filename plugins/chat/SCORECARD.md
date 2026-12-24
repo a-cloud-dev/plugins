@@ -6,7 +6,7 @@ Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-24
 
 ## 1. Layout
 
-Pictures at 1440 and 375, light and dark: `pictures/`.
+Pictures at 1440 and 375, light and dark: `pictures/`. Those of the meetings are older than the pair 0.87.0: without a calendar app the page answers 403 (CR 30).
 
 | Point | State |
 | --- | --- |
