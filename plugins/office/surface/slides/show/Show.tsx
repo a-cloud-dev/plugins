@@ -6,8 +6,10 @@ import { Thumb } from '../Thumb.tsx'
 import { Thumbs } from '../thumbs.ts'
 import { Clips } from './Clips.tsx'
 import { Ink, type Pen, type Strokes } from './ink.tsx'
-import { KeepInk, keepInk } from './Keep.tsx'
+import { Keep, keepInk } from './Keep.tsx'
 import { Typed, type Command } from './keys.ts'
+import { shownTime } from './pace.ts'
+import { Rehearse, usePace } from './Rehearse.tsx'
 import { useShow } from './run.ts'
 
 const PENS: readonly (readonly [Pen['kind'], Words, typeof PenLine])[] = [
@@ -72,12 +74,16 @@ export function Show({ model, presenting, onLeave }: Props) {
   const [pen, setPen] = useState<Pen>({ kind: 'arrow', colour: '' })
   const [changed, setChanged] = useState(0)
   const strokes = useRef<Strokes>(new Map())
-  const [asking, setAsking] = useState(false)
+  const [asking, setAsking] = useState<'ink' | 'times' | null>(null)
   const typed = useRef(new Typed())
   const thumbs = useMemo(() => new Thumbs(session), [session])
   const last = useRef<number | null>(null)
-  const end = () => (!model.readOnly && [...strokes.current.values()].some(({ length }) => length) ? setAsking(true) : onLeave(last.current))
-  const { told, step, touch, draw } = useShow(session, presenting.from, canvas, end)
+  const drawn = () => !model.readOnly && [...strokes.current.values()].some(({ length }) => length)
+  const finish = () => (drawn() ? setAsking('ink') : onLeave(last.current))
+  const end = () => (pace ? setAsking('times') : finish())
+  const { told, step, touch, draw } = useShow(session, presenting.from, canvas, () => end(), presenting.rehearsal)
+  const pace = usePace(presenting.rehearsal === true, told, asking !== null)
+  useEffect(() => void (pace && told?.ended && end()), [pace, told?.ended])
   const slide = told?.slide ?? presenting.from ?? 0
   last.current = told?.ended ? last.current : slide
   useFull(!presenting.preview && !presenting.window, end)
@@ -115,7 +121,7 @@ export function Show({ model, presenting, onLeave }: Props) {
       style={{ '--wide': size[0] / size[1] } as CSSProperties}
       onKeyDown={(event) => {
         event.stopPropagation()
-        if (asking) return void (event.key === 'Escape' && (setAsking(false), root.current?.focus()))
+        if (asking) return void (event.key === 'Escape' && (setAsking(null), root.current?.focus()))
         if ((event.target as HTMLElement).closest('.all') && ['Enter', ' '].includes(event.key)) return
         const command = typed.current.read({ key: event.key, held: event.ctrlKey || event.metaKey }, slides.length - 1)
         if (!command) return
@@ -142,7 +148,9 @@ export function Show({ model, presenting, onLeave }: Props) {
         </aside>
       ) : null}
       {tools}
-      {asking ? <KeepInk onKeep={() => void keepInk(session, strokes.current, size).then(() => onLeave(last.current))} onDrop={() => onLeave(last.current)} /> : null}
+      {pace && !asking ? <Rehearse pace={pace} onNext={() => (void step('next'), root.current?.focus())} /> : null}
+      {pace && asking === 'times' ? <Keep words={[`The show took ${shownTime(pace.all(performance.now()))}. Keep the time of each slide?`, `Die Präsentation hat ${shownTime(pace.all(performance.now()))} gedauert. Die Dauer jeder Folie behalten?`]} onKeep={() => void session.together(pace.steps(performance.now())).then(finish)} onDrop={finish} /> : null}
+      {asking === 'ink' ? <Keep words={['Keep what you drew on the slides?', 'Deine Zeichnungen auf den Folien behalten?']} onKeep={() => void keepInk(session, strokes.current, size).then(() => onLeave(last.current))} onDrop={() => onLeave(last.current)} /> : null}
       {all ? (
         <div className="all" role="listbox" aria-label={say(['All slides', 'Alle Folien'])}>
           {(told?.order ?? []).map((index) => (

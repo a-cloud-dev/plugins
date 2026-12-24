@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict'
+import { opened, savedFrom, test } from './opened.mjs'
+import { part } from './zip.mjs'
+
+test('times are rehearsed, kept with the slides, shown in the sorter and removed again', async () => {
+  const at = await opened('pitch-de.pptx', '.stage')
+  await at.tab('Bildschirmpräsentation')
+  await at.press('Anzeigedauern testen')
+  const show = at.frame.locator('.show')
+  const bar = show.getByRole('toolbar', { name: 'Anzeigedauern testen' })
+  await bar.getByText('00:02').first().waitFor()
+  await bar.getByRole('button', { name: 'Weiter' }).click()
+  await bar.getByRole('button', { name: 'Anhalten' }).click()
+  const held = await bar.locator('time').last().innerText()
+  await at.page.waitForTimeout(1300)
+  assert.equal(await bar.locator('time').last().innerText(), held)
+  await bar.getByRole('button', { name: 'Anhalten' }).click()
+  await bar.getByText('00:01').first().waitFor()
+  await at.page.keyboard.press('Escape')
+  await show.getByRole('alertdialog').getByText(/Die Dauer jeder Folie behalten\?/).waitFor()
+  await show.getByRole('button', { name: 'Behalten' }).click()
+  await show.waitFor({ state: 'detached' })
+  await at.tab('Ansicht')
+  await at.press('Foliensortierung')
+  const times = at.frame.locator('.sorter time')
+  await times.first().waitFor()
+  assert.equal(await times.count(), 2)
+  const file = await savedFrom(at)
+  assert.match(part(file, 'ppt/slides/slide1.xml'), /advTm="[23]000"/)
+  assert.doesNotMatch(part(file, 'ppt/slides/slide3.xml'), /advTm/)
+  await at.tab('Bildschirmpräsentation')
+  await at.frame.getByRole('button', { name: /Anzeigedauern testen/ }).last().click()
+  await at.frame.getByRole('menuitem', { name: 'Alle Anzeigedauern entfernen' }).click()
+  await times.first().waitFor({ state: 'detached' })
+  await at.page.close()
+})
+
+test('on a phone every control of the show can be reached', async () => {
+  const at = await opened('pitch-de.pptx', '.stage')
+  await at.page.setViewportSize({ width: 375, height: 812 })
+  await at.tab('Bildschirmpräsentation')
+  await at.press('Von Beginn an')
+  const controls = at.frame.getByRole('navigation', { name: 'Steuerung der Präsentation' })
+  await controls.waitFor()
+  for (const name of ['Zurück', 'Weiter', 'Stift', 'Präsentation beenden']) {
+    const box = await controls.getByRole('button', { name, exact: true }).boundingBox()
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 375 && box.width >= 28, `${name}: ${JSON.stringify(box)}`)
+  }
+  await controls.getByRole('button', { name: 'Präsentation beenden' }).click()
+  await controls.waitFor({ state: 'detached' })
+  await at.page.close()
+})

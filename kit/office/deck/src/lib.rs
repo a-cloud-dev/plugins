@@ -121,8 +121,9 @@ impl Engine {
         self.editor.pattern(master, layout, width)
     }
 
-    pub fn present(&mut self, from: Option<usize>) -> String {
-        self.editor.present(from).to_string()
+    pub fn present(&mut self, from: Option<usize>, by_hand: Option<bool>) -> String {
+        let by_hand = by_hand.unwrap_or_default();
+        self.editor.present(from, by_hand).to_string()
     }
 
     pub fn advance(&mut self, step: &str, value: f64, now: f64) -> String {

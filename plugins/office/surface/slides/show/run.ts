@@ -8,7 +8,7 @@ const IDLE_MS = 200
 
 export const clock = (): number => performance.now() / 1000
 
-export function useShow(session: SlidesSession, from: number | null, canvas: RefObject<HTMLCanvasElement | null>, onEnd: () => void) {
+export function useShow(session: SlidesSession, from: number | null, canvas: RefObject<HTMLCanvasElement | null>, onEnd: () => void, byHand = false) {
   const [told, setTold] = useState<Told | null>(null)
   const latest = useRef<Told | null>(null)
   const drawing = useRef(false)
@@ -54,8 +54,8 @@ export function useShow(session: SlidesSession, from: number | null, canvas: Ref
     [session, take, draw],
   )
   useEffect(() => {
-    void session.engine.call<Told | null>('present', from ?? undefined).then(() => step('start'))
-  }, [session, from, step])
+    void session.engine.call<Told | null>('present', from ?? undefined, byHand).then(() => step('start'))
+  }, [session, from, step, byHand])
   const busy = told?.busy === true
   const timed = told?.timed === true && !told.ended
   useEffect(() => {

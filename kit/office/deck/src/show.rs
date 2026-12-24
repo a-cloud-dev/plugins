@@ -29,6 +29,7 @@ pub struct Show {
     begun: f64,
     entered: f64,
     change: Option<Change>,
+    by_hand: bool,
 }
 
 fn options(document: &Presentation, size: [u32; 2]) -> RenderOpts<'static> {
@@ -69,7 +70,7 @@ fn hits(placed: &Placed, at: Point) -> Vec<HitShape> {
 }
 
 impl Show {
-    fn new(document: &Presentation, from: Option<usize>) -> Self {
+    fn new(document: &Presentation, from: Option<usize>, by_hand: bool) -> Self {
         let state = from.map_or_else(
             || ShowState::new(document),
             |slide| ShowState::start_at(document, slide),
@@ -81,6 +82,7 @@ impl Show {
             begun: 0.0,
             entered: 0.0,
             change: None,
+            by_hand,
         }
     }
 
@@ -134,7 +136,10 @@ impl Show {
         if self.state.playing && self.change.is_none() && now - self.begun >= length {
             self.state.step_done(document);
         }
-        if self.change.is_none() && self.state.auto_advance_due(document, now - self.entered) {
+        if !self.by_hand
+            && self.change.is_none()
+            && self.state.auto_advance_due(document, now - self.entered)
+        {
             let from = self.state.slide;
             let action = self.state.next(document);
             self.apply(document, action, from, now);
@@ -179,7 +184,7 @@ impl Show {
             "steps": ShowState::steps(document, slide),
             "ended": self.state.ended,
             "busy": self.change.is_some() || self.state.playing || self.state.trigger_playing(),
-            "timed": self.state.advance_after(document).is_some(),
+            "timed": !self.by_hand && self.state.advance_after(document).is_some(),
             "next": self.state.peek_next(document),
             "order": order,
             "loops": looping(document),
@@ -268,11 +273,11 @@ impl Show {
 }
 
 impl Editor {
-    pub fn present(&mut self, from: Option<usize>) -> Value {
+    pub fn present(&mut self, from: Option<usize>, by_hand: bool) -> Value {
         let Some(state) = self.session.active() else {
             return Value::Null;
         };
-        let mut show = Show::new(&state.doc, from);
+        let mut show = Show::new(&state.doc, from, by_hand);
         show.enter(&state.doc, None, 0.0);
         let told = show.told(&state.doc);
         self.show = Some(show);

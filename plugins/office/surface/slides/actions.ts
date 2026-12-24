@@ -107,6 +107,8 @@ function shows(model: Model): Own {
     showHere: () => present(state.view.slide),
     startShow: ({ from }) => present(typeof from === 'number' ? from : null),
     presenter: () => present(null, true),
+    rehearse: () => change({ presenting: { from: null, presenter: false, window: false, rehearsal: true } }),
+    clearTimings: () => void session.together(state.view.slides.flatMap(({ after }, index) => (after === null ? [] : [['transition.timing', { index, after: null }] as const]))),
     playShow: ({ name }) => {
       const before = state.status.show.customShow
       void session.run('show.setup', { custom: name }).then(() => change({ presenting: { from: null, presenter: frame.presenterView, window: false, after: before } }))

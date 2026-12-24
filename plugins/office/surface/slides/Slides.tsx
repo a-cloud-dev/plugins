@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEve
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { useClipboard } from './clipboard.ts'
+import { shownTime } from './show/pace.ts'
 import type { Model } from './model.ts'
 import { SlideMenu } from './Menu.tsx'
 import { Seen } from './Others.tsx'
@@ -78,7 +79,7 @@ function keysFor(model: Model, grid: boolean) {
   }
 }
 
-function Marks({ facts }: { facts: SlideFacts }) {
+function Marks({ facts, timed }: { facts: SlideFacts; timed: boolean }) {
   const say = useWords()
   const sign = (Icon: typeof Star, words: readonly [string, string]) => <Icon size={12} role="img" aria-label={say(words)} />
   return (
@@ -87,6 +88,7 @@ function Marks({ facts }: { facts: SlideFacts }) {
       {facts.animated ? sign(Star, ['Has animations', 'Hat Animationen']) : null}
       {facts.comments ? sign(MessageSquare, ['Has comments', 'Hat Kommentare']) : null}
       {facts.hidden ? sign(EyeOff, ['Hidden', 'Ausgeblendet']) : null}
+      {timed && facts.after !== null ? <time title={say(['Shown for', 'Anzeigedauer'])}>{shownTime(facts.after)}</time> : null}
     </span>
   )
 }
@@ -161,7 +163,7 @@ export function Slides({ model, grid, width }: Props) {
             >
               <b>{view.first + index}</b>
               <Thumb thumbs={thumbs} wanted={{ method: 'small', args: [index], stamp: String(facts.stamp) }} width={width} size={view.size} />
-              <Marks facts={facts} />
+              <Marks facts={facts} timed={grid} />
               <Seen others={others} slide={index} />
             </div>
           ) : null}

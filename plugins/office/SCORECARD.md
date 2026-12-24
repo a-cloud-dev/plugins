@@ -161,7 +161,8 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 2 | Export as PDF, print | equal for the PDF | run "slides a"; handouts with 1, 2, 3 (with lines), 4, 6 or 9 slides on a page and notes pages as a PDF from File, Export (pictures `handouts-*`, test `handouts and notes pages go to the device as a PDF of their own`). Until 2026-12-24 this line called handouts built, yet only the engine had them, no button. `Ctrl+P` prints whole slides only: handouts are printed from their PDF |
 | 2 | Video and sound in the show | equal | run "slides b": the video plays |
 | 2 | Spelling | **worse** | F7 or Review: every text of the slides and tables, one by one, checked by the browser, not by a dictionary of our own; `every_text_of_the_slides_is_named_and_one_word_of_it_mended`, `a presentation is checked text by text`. Speaker notes are gone through with them and keep their look: `speaker_notes_are_named_too_and_keep_their_look_when_a_word_is_mended`, `speaker notes are checked too and mended beside the slide`. The marks are not proven here either |
-| 1 | Record a show, rehearse times | missing | |
+| 1 | Rehearse times | equal | from the tab Slide show: a bar with next, pause, slide again, time of the slide and of the whole; at the end the times are kept as one step, stand under the slides in the sorter and drive the next show, one click removes them all; times already there do not turn the page while rehearsing: `a_rehearsal_waits_for_the_speaker_and_its_times_drive_the_next_show`, `pace.test.ts`, browser test `times are rehearsed…`, pictures `rehearse-*` |
+| 1 | Record a show with voice and camera | missing | |
 | 1 | Change upper and lower case without a selection | equal | the word at the caret is taken: `the_word_at_the_caret_changes_its_case_without_a_selection` |
 
 ## 3. Fidelity
@@ -264,6 +265,9 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 8 | Two people cannot write in one file | mended for documents, workbooks and presentations |
 | 9 | Calibri and Cambria are replaced, lines break elsewhere | open, CORE-REQUESTS 5 |
 | 10 | Text in a shape of a sheet opened a window | mended: written in the shape, browser test `a text is written in the shape itself`, pictures `shape-text-*` |
+| 11 | Typing fast into cells that hold something mixed old and new text, and going to a cell by the name box could end in the wrong one | mended, found by a test that failed one time in five: `what is typed before the last answer came replaces the cell…`, browser test `what is typed ahead of the sheet lands in its cells…` (red on the old state, 50 runs of the case that failed are green) |
+| 12 | The same template opened in two windows at the same moment: one of them came back to the start page | mended, walked with three windows in a real a.cloud: three files, three names |
+| 13 | On a phone the controls of a show stood outside the screen, the end of the show too | mended: `on a phone every control of the show can be reached` |
 
 Points 1, 3, 6, 7 and 10 were also walked in a real a.cloud, and a date was typed there (4) in a column that was wide already. That walk showed that Export wrote a changed CSV another way than saving it; both write the same bytes now.
 

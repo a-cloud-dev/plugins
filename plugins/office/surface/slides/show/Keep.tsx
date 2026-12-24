@@ -1,4 +1,4 @@
-import { useWords } from '../../core/words.ts'
+import { useWords, type Words } from '../../core/words.ts'
 import type { Params } from '../../core/session.ts'
 import type { Mods, SlidesSession } from '../session.ts'
 import type { Stroke, Strokes } from './ink.tsx'
@@ -26,11 +26,11 @@ export function inkSteps(strokes: Strokes, size: readonly [number, number]): rea
 
 export const keepInk = (session: SlidesSession, strokes: Strokes, size: readonly [number, number]): Promise<unknown> => session.together(inkSteps(strokes, size))
 
-export function KeepInk({ onKeep, onDrop }: { onKeep: () => void; onDrop: () => void }) {
+export function Keep({ words, onKeep, onDrop }: { words: Words; onKeep: () => void; onDrop: () => void }) {
   const say = useWords()
   return (
-    <div className="keep" role="alertdialog" aria-labelledby="keep-ink">
-      <p id="keep-ink">{say(['Keep what you drew on the slides?', 'Deine Zeichnungen auf den Folien behalten?'])}</p>
+    <div className="keep" role="alertdialog" aria-labelledby="keep-question">
+      <p id="keep-question">{say(words)}</p>
       <button type="button" autoFocus onClick={onKeep}>
         {say(['Keep', 'Behalten'])}
       </button>

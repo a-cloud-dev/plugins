@@ -15,7 +15,7 @@ export type Item = {
   points: { vertices: readonly Quad[]; chosen: { at: Point; in: Point | null; out: Point | null; path: number; index: number } | null } | null
 }
 
-export type SlideFacts = { id: number; stamp: number; hidden: boolean; section: number | null; moves: boolean; animated: boolean; comments: number }
+export type SlideFacts = { id: number; stamp: number; hidden: boolean; section: number | null; moves: boolean; after: number | null; animated: boolean; comments: number }
 
 export type Target = { kind: 'slides' | 'handout' | 'notesMaster' } | { kind: 'master'; master: number } | { kind: 'layout'; master: number; layout: number }
 

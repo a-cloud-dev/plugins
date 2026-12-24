@@ -49,6 +49,7 @@ html.dark:has(.editor.deck) { --tint: #ff9d78; }
 .slide.before::before, .slide.after::after { content: ''; position: absolute; left: 24px; right: 4px; height: 2px; top: -1px; background: var(--tint); }
 .slide.after::after { top: auto; bottom: -1px; }
 .slide .marks { grid-column: 1; grid-row: 1; align-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding-right: 5px; color: var(--muted-foreground); }
+.slide .marks time { font-size: 10px; font-variant-numeric: tabular-nums; }
 .section { display: flex; align-items: center; gap: 4px; width: 100%; height: 26px; padding: 0 6px; text-align: left; font-weight: 600; font-size: 12px; }
 .section span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .section small { color: var(--muted-foreground); font-weight: 400; }
@@ -169,6 +170,10 @@ html.dark:has(.editor.deck) { --tint: #ff9d78; }
 .presenter aside h3 { font-size: 12px; color: #aaa; font-weight: 600; }
 .spoken-notes { font-size: 18px; line-height: 1.5; white-space: pre-wrap; }
 .presenter nav { position: static; transform: none; grid-column: 1 / -1; justify-self: center; background: none; }
+.show .pace { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 2px; padding: 4px 12px 4px 4px; border-radius: 8px; background: rgb(30 30 30 / 92%); font-variant-numeric: tabular-nums; }
+.show .pace button { width: 34px; height: 34px; display: grid; place-items: center; }
+.show .pace button:hover, .show .pace [aria-pressed=true] { background: #444; }
+.show .pace time { min-width: 48px; text-align: right; font-size: 16px; }
 .show .keep { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 16px; border-radius: 8px; background: #2a2a2a; display: flex; flex-wrap: wrap; gap: 8px; width: min(380px, 100vw - 24px); }
 .show .keep p { flex-basis: 100%; margin: 0 0 8px; }
 .show .keep button { padding: 6px 14px; background: #444; }
@@ -186,5 +191,8 @@ html.dark:has(.editor.deck) { --tint: #ff9d78; }
   .deck .slides.outline { width: auto; flex: 1; flex-direction: column; overflow: hidden auto; }
   .show.presenter { grid-template: 36px auto 1fr 56px / 1fr; padding: 8px 12px; }
   .presenter .screen { height: 40vh; }
-  .show nav { opacity: 1; }
+  .show nav { opacity: 1; width: calc(100vw - 8px); gap: 0; }
+  .show nav > * { flex: 1 1 0; min-width: 0; }
+  .show nav button { width: 100%; padding: 0; }
+  .show nav output { flex: 1.4 1 0; min-width: 0; font-size: 13px; white-space: nowrap; }
 }

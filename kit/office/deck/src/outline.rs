@@ -97,6 +97,7 @@ pub fn slides(document: &Presentation, stamps: &[u64]) -> Value {
                 "hidden": slide.hidden,
                 "section": section_of(document, slide),
                 "moves": slide.transition.as_ref().is_some_and(|transition| transition.kind != "none"),
+                "after": slide.transition.as_ref().and_then(|transition| transition.advance_after_ms),
                 "animated": !slide.animations.is_empty(),
                 "comments": slide.comments.len(),
             })

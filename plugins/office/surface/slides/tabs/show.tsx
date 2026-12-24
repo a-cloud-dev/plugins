@@ -1,4 +1,4 @@
-import { Accessibility, AppWindow, ArrowLeft, ArrowRight, BookOpen, Calculator, Check, EyeOff, Grid2x2, Hand, Highlighter, LayoutDashboard, LayoutPanelTop, ListTree, Lock, MessageSquare, MessageSquarePlus, MonitorPlay, MousePointer2, Eraser, PenLine, Play, Presentation, Printer, Rows3, Ruler, Settings2, Shapes, SpellCheck, StickyNote, Trash2, X, ZoomIn } from 'lucide-react'
+import { Accessibility, AppWindow, ArrowLeft, ArrowRight, BookOpen, Calculator, Check, EyeOff, Grid2x2, Hand, Highlighter, LayoutDashboard, LayoutPanelTop, ListTree, Lock, MessageSquare, MessageSquarePlus, MonitorPlay, MousePointer2, Eraser, PenLine, Play, Presentation, Printer, Rows3, Ruler, Settings2, Shapes, SpellCheck, StickyNote, Timer, Trash2, X, ZoomIn } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { Tick } from '../../ui/Tick.tsx'
 import { button, menu, type Control, type Entry, type Tab } from '../../ui/ribbon.ts'
@@ -29,6 +29,7 @@ export const show = (model: Model): Tab => {
         blocks: [
           { big: button('ui.setup', ['Set up slide show', 'Präsentation einrichten'], Settings2) },
           { big: button('slide.hide', ['Hide slide', 'Folie ausblenden'], EyeOff, { on: () => state.status.hidden }) },
+          { big: menu('ui.rehearse', ['Rehearse timings', 'Anzeigedauern testen'], Timer, [{ id: 'ui.rehearse', words: ['Rehearse timings', 'Anzeigedauern testen'], icon: Timer }, { id: 'ui.clearTimings', words: ['Remove all timings', 'Alle Anzeigedauern entfernen'], icon: Trash2 }], { main: true }) },
           { stack: [setting(['Use timings', 'Anzeigedauern verwenden'], setup.useTimings, (useTimings) => ({ useTimings })), setting(['Loop until Esc', 'Wiederholen, bis Esc gedrückt wird'], setup.loopUntilEsc, (loop) => ({ loop })), setting(['Show animations', 'Animationen anzeigen'], !setup.withoutAnimation, (on) => ({ noAnimation: !on }))] },
         ],
       },

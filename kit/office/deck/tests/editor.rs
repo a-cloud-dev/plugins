@@ -115,7 +115,7 @@ fn copying_keeps_what_was_copied_before() -> Done {
 #[test]
 fn the_show_runs_through_every_slide_to_its_end() -> Done {
     let mut editor = opened()?;
-    let mut told = editor.present(None);
+    let mut told = editor.present(None, false);
     assert_eq!(told["slide"], 0);
     let mut now = 0.0;
     for _ in 0..80 {
@@ -210,5 +210,27 @@ fn choosing_a_shape_is_no_change_of_the_file() -> Done {
     assert_eq!(editor.view()["edits"], before);
     run(&mut editor, TYPE, json!({ "text": "Neu" }))?;
     assert_ne!(editor.view()["edits"], before);
+    Ok(())
+}
+
+#[test]
+fn a_rehearsal_waits_for_the_speaker_and_its_times_drive_the_next_show() -> Result<(), String> {
+    let mut editor = Editor::open("pitch.pptx", PITCH)?;
+    let timing = json!(["transition.timing", { "index": 0, "after": 2000 }]);
+    let steps = json!({ "steps": [timing, ["show.setup", { "useTimings": true }]] });
+    editor.run(TOGETHER, &steps)?;
+    editor.present(None, true);
+    editor.advance("start", 0.0, 0.0);
+    let told = editor.advance("tick", 0.0, 60.0);
+    assert_eq!((&told["slide"], &told["timed"]), (&json!(0), &json!(false)));
+    editor.present(None, false);
+    editor.advance("start", 0.0, 100.0);
+    let told = editor.advance("tick", 0.0, 101.0);
+    assert_eq!((&told["slide"], &told["timed"]), (&json!(0), &json!(true)));
+    assert_eq!(editor.advance("tick", 0.0, 110.0)["slide"], 1);
+    editor.run("edit.undo", &json!({}))?;
+    editor.present(None, false);
+    editor.advance("start", 0.0, 200.0);
+    assert_eq!(editor.advance("tick", 0.0, 300.0)["slide"], 0);
     Ok(())
 }
