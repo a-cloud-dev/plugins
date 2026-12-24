@@ -5,7 +5,6 @@ export const people: Record<string, string> = {
   'failed.right': 'Das darfst du nicht mehr.',
   'failed.gone': 'Das gibt es nicht mehr.',
   failed: 'Das hat nicht geklappt. Bitte versuche es noch einmal.',
-  'loading.first': 'Deine Kontakte werden zum ersten Mal eingelesen. Bisher {n}.',
   'nav.all': 'Kontakte',
   'nav.starred': 'Markiert',
   'nav.labels': 'Labels',

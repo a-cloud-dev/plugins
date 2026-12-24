@@ -5,7 +5,7 @@ use acloud::shell::AgendaEntry;
 use crate::books::Books;
 use crate::dates::{DAY, Date, Yearly};
 use crate::language::german;
-use crate::mirror::id_list;
+use crate::text::id_list;
 
 const MOST_DAYS: i64 = 800;
 
@@ -23,15 +23,15 @@ pub fn between(books: &Books, from: Date, to: Date) -> Result<Vec<Birthday>> {
     if to < from || to.number() - from.number() > MOST_DAYS {
         return Err(Error::invalid("use a range of at most 800 days"));
     }
-    let rows: Vec<(Id, Id, String, String, i32, Option<i32>)> = statement(
-        "SELECT id, mirror, uid, name, birthday, birth_year FROM card
+    let rows: Vec<(Id, i64, String, String, i32, Option<i32>)> = statement(
+        "SELECT id, scope, uid, name, birthday, birth_year FROM card
          WHERE birthday IS NOT NULL
-           AND mirror = ANY(cast(cast($1 AS text) AS bigint[])) LIMIT 5000",
+           AND scope = ANY(cast(cast($1 AS text) AS bigint[])) LIMIT 5000",
     )
-    .bind(id_list(&books.mirrors()))
+    .bind(id_list(&books.scopes()))
     .rows()?;
     let mut found = Vec::new();
-    for (contact, mirror, uid, name, day, year) in rows {
+    for (contact, scope, uid, name, day, year) in rows {
         let (month, day) = (u32::try_from(day / 100)?, u32::try_from(day % 100)?);
         let yearly = Yearly {
             year: year.map(i64::from),
@@ -41,7 +41,7 @@ pub fn between(books: &Books, from: Date, to: Date) -> Result<Vec<Birthday>> {
         for (date, age) in yearly.within(from, to) {
             found.push(Birthday {
                 contact,
-                book: books.by_mirror(mirror)?.held.id.clone(),
+                book: books.by_scope(scope)?.held.id.clone(),
                 uid: uid.clone(),
                 name: name.clone(),
                 date: date.to_string(),
@@ -63,7 +63,7 @@ fn detail(age: Option<i64>) -> String {
 }
 
 pub fn agenda(start: Timestamp, end: Timestamp, limit: u32) -> Result<Vec<AgendaEntry>> {
-    let books = Books::seen()?;
+    let books = Books::load()?;
     let last = Date::of(end.minus(std::time::Duration::from_secs(1)));
     let first = Date::of(start);
     let last = last.max(first).min(Date::of(start.plus(DAY * 30)));

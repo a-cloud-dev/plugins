@@ -20,7 +20,6 @@ pub struct Frame {
     pub books: Vec<BookRow>,
     pub labels: Vec<LabelRow>,
     pub prefs: Prefs,
-    pub loading: bool,
     pub total: i64,
     pub undo: Option<Undo>,
 }
@@ -37,7 +36,6 @@ impl Frame {
             books: rows,
             labels: labels::all(books, person)?,
             prefs: prefs::load(person)?,
-            loading: !books.is_complete(),
             undo: history::latest(books, person)?,
         })
     }

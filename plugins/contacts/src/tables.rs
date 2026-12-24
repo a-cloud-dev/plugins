@@ -1,19 +1,6 @@
 use acloud::prelude::*;
 
 #[derive(Table)]
-#[table(unique(collection, view))]
-pub struct Mirror {
-    pub id: Id,
-    pub collection: String,
-    pub view: String,
-    pub token: String,
-    pub complete: bool,
-    pub round: i32,
-    #[index]
-    pub seen_at: Timestamp,
-}
-
-#[derive(Table)]
 pub struct Photo {
     pub id: Id,
     #[unique]
@@ -25,17 +12,26 @@ pub struct Photo {
 
 #[derive(Table)]
 #[table(
-    unique(mirror, uid),
-    index(mirror, starred, first),
-    index(mirror, starred, last)
+    unique(book, uri),
+    unique(book, uid),
+    index(book, turn),
+    index(scope, starred, first),
+    index(scope, starred, last)
 )]
 pub struct Card {
     pub id: Id,
-    #[references(Mirror, on_delete = cascade)]
-    pub mirror: Id,
+    #[references(AddressBook, on_delete = cascade)]
+    pub book: Id,
+    pub scope: i64,
+    pub uri: String,
     pub uid: String,
     pub etag: String,
-    pub round: i32,
+    pub turn: i64,
+    pub private: bool,
+    pub size: i32,
+    pub data: String,
+    pub picture_at: i32,
+    pub picture_size: i32,
     pub name: String,
     pub first: String,
     pub last: String,
@@ -56,14 +52,14 @@ pub struct Card {
     pub labels: Json<Vec<String>>,
     pub keys: Json<Vec<String>>,
     pub haystack: String,
-    pub updated_at: Timestamp,
+    pub changed_at: Timestamp,
 }
 
 #[derive(Table)]
-#[table(index(mirror, key, card))]
+#[table(index(scope, key, card))]
 pub struct CardKey {
     pub id: Id,
-    pub mirror: Id,
+    pub scope: i64,
     #[references(Card, on_delete = cascade)]
     #[index]
     pub card: Id,
@@ -71,11 +67,13 @@ pub struct CardKey {
 }
 
 #[derive(Table)]
+#[table(unique(scope, kind, name))]
 pub struct Tally {
     pub id: Id,
-    #[references(Mirror, on_delete = cascade)]
+    #[references(AddressBook, on_delete = cascade)]
     #[index]
-    pub mirror: Id,
+    pub book: Id,
+    pub scope: i64,
     pub kind: String,
     pub name: String,
     pub place: String,
@@ -83,21 +81,13 @@ pub struct Tally {
 }
 
 #[derive(Table)]
-pub struct CardText {
-    pub id: Id,
-    #[references(Card, on_delete = cascade)]
-    #[unique]
-    pub card: Id,
-    pub data: String,
-}
-
-#[derive(Table)]
-#[table(index(mirror, at), index(person, at))]
+#[table(index(scope, at), index(scope, uid), index(person, at))]
 pub struct Change {
     pub id: Id,
-    #[references(Mirror, on_delete = cascade)]
-    pub mirror: Id,
+    #[references(AddressBook, on_delete = cascade)]
     #[index]
+    pub book: Id,
+    pub scope: i64,
     pub uid: String,
     pub name: String,
     pub kind: String,
@@ -111,6 +101,7 @@ pub struct Change {
     pub step: String,
     pub action: String,
     pub person: String,
+    #[index]
     pub at: Timestamp,
     pub undone: bool,
 }
@@ -213,22 +204,6 @@ pub struct AddressBook {
     pub floor: i64,
     pub sheets: i64,
     pub made_at: Timestamp,
-}
-
-#[derive(Table)]
-#[table(unique(book, uri), unique(book, uid), index(book, turn))]
-pub struct Sheet {
-    pub id: Id,
-    #[references(AddressBook, on_delete = cascade)]
-    pub book: Id,
-    pub uri: String,
-    pub uid: String,
-    pub etag: String,
-    pub private: bool,
-    pub size: i32,
-    pub data: String,
-    pub turn: i64,
-    pub changed_at: Timestamp,
 }
 
 #[derive(Table)]

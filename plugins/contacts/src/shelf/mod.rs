@@ -3,22 +3,24 @@ use std::collections::BTreeMap;
 use acloud::db::statement;
 use acloud::prelude::*;
 
-mod news;
+mod put;
 mod rights;
 mod round;
 mod rows;
 mod sheets;
+mod texts;
 mod turns;
+mod work;
 mod write;
 
 use crate::tables::AddressBook;
 
-pub use news::{News, news, read};
 pub use rights::{Party, Right, grant, leave, revoke, shares};
 pub use round::{Head, Round, changes, holding, named};
 pub use sheets::{Condition, Fault, Kept, LARGEST_CARD, Outcome, Transfer, put, remove, transfer};
+pub use texts::{Held, held, ids, read};
 pub use turns::forget_old;
-pub use write::{Changes, Version, Written};
+pub use write::{Changes, Version};
 
 const MOST_BOOKS: i64 = 100;
 const USUAL: &str = "contacts";
@@ -45,12 +47,6 @@ pub struct Face {
     pub colour: String,
 }
 
-pub struct Entry {
-    pub uid: String,
-    pub etag: String,
-    pub data: String,
-}
-
 type Row = (Id, String, String, String, String, String, bool, i64);
 
 fn found(person: &str) -> Result<Vec<Shelf>> {
@@ -62,7 +58,7 @@ fn found(person: &str) -> Result<Vec<Shelf>> {
          ORDER BY owner <> $1, usual DESC, id",
     )
     .bind(person.to_owned())
-    .bind(crate::mirror::id_list(&ids))
+    .bind(crate::text::id_list(&ids))
     .rows()?;
     let owners: Vec<String> = rows.iter().map(|row| row.1.clone()).collect();
     let names = names(owners)?;
@@ -180,6 +176,13 @@ impl From<&str> for Face {
 }
 
 impl Shelf {
+    pub fn scopes(&self) -> Vec<i64> {
+        match self.right {
+            Right::Owner => vec![self.key.get(), -self.key.get()],
+            _ => vec![self.key.get()],
+        }
+    }
+
     fn is_usual_of(&self, person: &str) -> bool {
         self.is_default && self.owner == person
     }

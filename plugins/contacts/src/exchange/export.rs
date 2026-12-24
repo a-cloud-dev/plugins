@@ -189,7 +189,7 @@ fn portion(books: &Books, format: &str, cards: &[Id]) -> Result<(Part, i64, usiz
             };
             count += 1;
             if format == "vcard" {
-                let text = change::whole(&node, held.old.photo)?;
+                let text = change::whole(&node, held.photo)?;
                 budget.spend(0, text.len());
                 writer.write(text.as_bytes())?;
             } else {

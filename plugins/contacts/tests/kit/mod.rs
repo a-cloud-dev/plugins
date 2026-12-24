@@ -2,9 +2,46 @@ use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, from_str, json};
 use acloud::testing::TestApp;
-use contacts::shelf::{self, Changes, Entry, Party, Shelf, Version};
+use acloud::{Error, Result};
+use contacts::journal::Step;
+use contacts::shelf::{self, Changes, Party, Shelf, Version};
 
 pub use contacts::shelf::Right;
+
+pub struct Entry {
+    pub uid: String,
+    pub etag: String,
+    pub data: String,
+}
+
+pub struct News {
+    pub changed: Vec<Entry>,
+    pub removed: Vec<String>,
+    pub token: String,
+    pub more: bool,
+}
+
+pub fn news(shelf: &Shelf, token: Option<&str>, limit: u32) -> Result<News> {
+    let unknown = || Error::invalid("this place is not known");
+    let round = shelf::changes(shelf, token, limit)?.ok_or_else(unknown)?;
+    let read = shelf::read(round.heads)?.into_iter();
+    let changed = read.map(|(head, data)| Entry {
+        uid: head.uid,
+        etag: head.etag,
+        data,
+    });
+    let plain = |uri: String| uri.trim_end_matches(".vcf").to_owned();
+    Ok(News {
+        changed: changed.collect(),
+        removed: round.gone.into_iter().map(plain).collect(),
+        token: round.token,
+        more: round.more,
+    })
+}
+
+pub fn write(changes: Changes) -> Result<()> {
+    changes.apply(&Step::elsewhere()?)
+}
 
 pub struct Kit {
     pub app: TestApp,
@@ -134,7 +171,7 @@ impl Kit {
         let mut changes = Changes::default();
         change(&mut changes);
         self.app
-            .run(|| changes.apply())
+            .run(|| write(changes))
             .expect("the change is taken");
     }
 
@@ -143,7 +180,7 @@ impl Kit {
         let shelves = self.shelves();
         let shelf = shelves.iter().find(|shelf| shelf.id == book);
         let shelf = shelf.expect("the address book");
-        let news = self.app.run(|| shelf::news(shelf, None, 500));
+        let news = self.app.run(|| news(shelf, None, 500));
         news.expect("contacts").changed
     }
 

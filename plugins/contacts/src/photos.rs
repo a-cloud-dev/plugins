@@ -4,8 +4,8 @@ use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 use sha2::{Digest, Sha256};
 
-use crate::mirror::id_list;
 use crate::tables::{NewPhoto, Photo};
+use crate::text::id_list;
 use crate::vcard::Picture;
 
 pub const MOST_BYTES: usize = 600 * 1024;

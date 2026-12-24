@@ -33,7 +33,7 @@ fn a_viewer_reads_and_changes_nothing() {
     kit.ben();
     assert_eq!(kit.names("/"), ["Ida Lund"]);
     let seen = kit.id("Ida Lund");
-    assert_ne!(seen, id);
+    assert_eq!(seen, id);
     assert_eq!(kit.person(seen)["can_write"], false);
     let path = format!("/c/{seen}");
     assert_eq!(kit.put(&path, json!({"patch": {"job": "x"}})), refused());
@@ -205,4 +205,29 @@ fn a_link_outlives_a_move_and_an_undone_deletion() {
     kit.post("/move", json!({"ids": [back], "book": books[1]["id"]}));
     let moved = kit.id("Ida Lund");
     assert_eq!(kit.get(link), Answer::Redirect(format!("/c/{moved}")));
+}
+
+#[test]
+fn a_contact_made_private_on_a_phone_leaves_the_others_and_comes_back() {
+    let mut kit = Kit::start();
+    let phone = "TEL:+49 40 5550101";
+    kit.phone_adds("p1", &card("p1", "Ida Lund", phone));
+    let book = kit.book();
+    kit.share(&book, "2", Right::Edit);
+    let id = kit.ben().id("Ida Lund");
+    let hide = |text: &str| Some(text.replace("END:", "CLASS:PRIVATE\r\nEND:"));
+    kit.ada().phone_changes("p1", hide);
+    assert_eq!(kit.names("/"), ["Ida Lund"]);
+    assert_eq!(kit.props("/")["frame"]["total"], 1);
+    assert_eq!(kit.data(&format!("/c/{id}/history"))["total"], 2);
+    assert!(kit.ben().names("/").is_empty());
+    assert_eq!(kit.props("/")["frame"]["total"], 0);
+    assert_eq!(kit.get(&format!("/c/{id}")), Answer::NotFound);
+    let seen = kit.props("/history")["deeds"]["rows"].clone();
+    assert_eq!(seen.as_array().map(Vec::len), Some(1));
+    assert_eq!(seen[0]["who"], "Ada Berg");
+    let show = |text: &str| Some(text.replace("CLASS:PRIVATE\r\n", ""));
+    kit.ada().phone_changes("p1", show);
+    assert_eq!(kit.ben().id("Ida Lund"), id);
+    assert_eq!(kit.props("/")["frame"]["total"], 1);
 }

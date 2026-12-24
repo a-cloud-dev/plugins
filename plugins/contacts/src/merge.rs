@@ -7,9 +7,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::apart::{dismissed, pair};
 use crate::books::Books;
-use crate::change::{self, Held, Plan, Step};
+use crate::change::{self, Plan};
+use crate::journal::Step;
 use crate::language::refuse;
-use crate::mirror::id_list;
+use crate::shelf::Held;
+use crate::text::id_list;
 use crate::union::{choose, union};
 use crate::vcard::{self, Fields, Labeled, Node};
 
@@ -71,9 +73,9 @@ fn root(parents: &mut BTreeMap<Id, Id>, id: Id) -> Id {
     at
 }
 
-fn writable(books: &Books) -> Vec<Id> {
+fn writable(books: &Books) -> Vec<i64> {
     let own = books.all.iter().filter(|book| book.can_write());
-    own.map(|book| book.mirror).collect()
+    own.flat_map(|book| book.scopes()).collect()
 }
 
 fn numbers(joined: &str) -> Vec<Vec<Id>> {
@@ -86,15 +88,15 @@ fn numbers(joined: &str) -> Vec<Vec<Id>> {
     groups.map(ids).collect()
 }
 
-fn alike(mirrors: &[Id]) -> Result<Vec<Vec<Id>>> {
+fn alike(scopes: &[i64]) -> Result<Vec<Vec<Id>>> {
     let row: Option<(String, Json<Vec<String>>)> = statement(
         "SELECT coalesce(string_agg(a || ',' || b, ';') FILTER (WHERE n = 2), ''),
            coalesce(jsonb_agg(key) FILTER (WHERE n > 2), '[]')
          FROM (SELECT key, min(card) a, max(card) b, count(*) n FROM card_key
-           WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
+           WHERE scope = ANY(cast(cast($1 AS text) AS bigint[]))
            GROUP BY key HAVING count(*) BETWEEN 2 AND $2 LIMIT 5000) found",
     )
-    .bind(id_list(mirrors))
+    .bind(id_list(scopes))
     .bind(i64::try_from(MOST_WITH_KEY)?)
     .one()?;
     let (pairs, more) = row.map(|(pairs, more)| (pairs, more.0)).unwrap_or_default();
@@ -105,10 +107,10 @@ fn alike(mirrors: &[Id]) -> Result<Vec<Vec<Id>>> {
     let row: Option<(String,)> = statement(
         "SELECT coalesce(string_agg(ids, ';'), '')
          FROM (SELECT string_agg(card::text, ',') ids FROM card_key
-           WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
+           WHERE scope = ANY(cast(cast($1 AS text) AS bigint[]))
              AND key = ANY(ARRAY(SELECT jsonb_array_elements_text($2))) GROUP BY key) found",
     )
-    .bind(id_list(mirrors))
+    .bind(id_list(scopes))
     .bind(Json(json!(more)))
     .one()?;
     found.extend(numbers(&row.map(|(ids,)| ids).unwrap_or_default()));
@@ -177,26 +179,26 @@ fn member(books: &Books, held: &Held, fields: &Fields) -> Result<Member> {
             .unwrap_or_default()
     };
     Ok(Member {
-        id: held.old.id,
-        name: held.old.name.clone(),
+        id: held.id,
+        name: held.name.clone(),
         email: first(&fields.emails),
         phone: first(&fields.phones),
         company: fields.company.clone(),
-        book: books.by_mirror(held.mirror)?.held.name.clone(),
-        photo: held.old.photo.is_some(),
+        book: books.by_scope(held.scope)?.held.name.clone(),
+        photo: held.photo.is_some(),
         fields: to_value(fields)?,
     })
 }
 
 fn weight(held: &Held) -> (bool, usize) {
-    (held.old.photo.is_some(), held.old.data.len())
+    (held.photo.is_some(), held.data.len())
 }
 
 fn richest(held: &[Held]) -> Option<Id> {
     let best = held
         .iter()
-        .max_by_key(|one| (weight(one), std::cmp::Reverse(one.old.id)));
-    best.map(|one| one.old.id)
+        .max_by_key(|one| (weight(one), std::cmp::Reverse(one.id)));
+    best.map(|one| one.id)
 }
 
 fn group(books: &Books, found: &Found, held: Vec<Held>) -> Result<Option<Group>> {
@@ -209,7 +211,7 @@ fn group(books: &Books, found: &Found, held: Vec<Held>) -> Result<Option<Group>>
         return Ok(None);
     }
     let keep = richest(&held);
-    let first = held.iter().position(|one| Some(one.old.id) == keep);
+    let first = held.iter().position(|one| Some(one.id) == keep);
     if let Some(first) = first {
         held[..=first].rotate_right(1);
         all[..=first].rotate_right(1);
@@ -228,7 +230,7 @@ fn grouped(books: &Books, found: &[Found]) -> Result<Vec<Group>> {
     let ids: Vec<Id> = found.iter().flat_map(|one| one.ids.clone()).collect();
     let mut held: BTreeMap<Id, Held> = change::held(books, &ids)?
         .into_iter()
-        .map(|one| (one.old.id, one))
+        .map(|one| (one.id, one))
         .collect();
     let mut groups = Vec::new();
     for one in found {
@@ -285,12 +287,12 @@ pub fn chosen(books: &Books, ids: &[Id]) -> Result<Group> {
 fn plan_one(books: &Books, plan: &mut Plan, held: Vec<Held>, choice: &Choice) -> Result<()> {
     let keep = choice.keep.or_else(|| richest(&held));
     let mut held = held;
-    held.sort_by_key(|one| Some(one.old.id) != keep);
+    held.sort_by_key(|one| Some(one.id) != keep);
     let nodes: Vec<Node> = held.iter().map(Held::node).collect::<Result<_>>()?;
     let all: Vec<Fields> = nodes.iter().map(vcard::fields).collect();
     let mut fields = union(&all);
     for (name, id) in &choice.choose {
-        if let Some(at) = held.iter().position(|one| one.old.id == *id) {
+        if let Some(at) = held.iter().position(|one| one.id == *id) {
             choose(&mut fields, &all[at], name);
         }
     }
@@ -305,17 +307,17 @@ fn plan_one(books: &Books, plan: &mut Plan, held: Vec<Held>, choice: &Choice) ->
     let wanted = choice.choose.get("photo");
     let photo = held
         .iter()
-        .find(|one| Some(&one.old.id) == wanted)
-        .and_then(|one| one.old.photo)
-        .or_else(|| held.iter().find_map(|one| one.old.photo));
+        .find(|one| Some(&one.id) == wanted)
+        .and_then(|one| one.photo)
+        .or_else(|| held.iter().find_map(|one| one.photo));
     plan.replace(
-        books.by_mirror(first.mirror)?,
+        books.by_scope(first.scope)?,
         first,
         change::whole(&node, photo)?,
     )?;
     held[1..]
         .iter()
-        .try_for_each(|one| plan.remove(books.by_mirror(one.mirror)?, one))
+        .try_for_each(|one| plan.remove(books.by_scope(one.scope)?, one))
 }
 
 pub fn merge(books: &Books, choice: &Choice) -> Result<Id> {
@@ -333,7 +335,7 @@ pub fn merge(books: &Books, choice: &Choice) -> Result<Id> {
         .ok_or_else(Error::not_found)?;
     let mut plan = Plan::new();
     plan_one(books, &mut plan, held, choice)?;
-    plan.apply(books, &Step::new("merged")?)?;
+    plan.apply(&Step::new("merged")?)?;
     Ok(kept)
 }
 
@@ -346,13 +348,13 @@ pub fn merge_all(books: &Books, step: &Step) -> Result<bool> {
         }
         let mut held: BTreeMap<Id, Held> = change::held(books, &some.concat())?
             .into_iter()
-            .map(|one| (one.old.id, one))
+            .map(|one| (one.id, one))
             .collect();
         let mut plan = Plan::new();
         for one in some {
             if plan.is_heavy() || !plan.has_room(MOST_MERGED) {
                 budget.spend(0, plan.weight());
-                std::mem::replace(&mut plan, Plan::new()).apply(books, step)?;
+                std::mem::replace(&mut plan, Plan::new()).apply(step)?;
                 acloud::db::save()?;
             }
             if budget.is_spent() {
@@ -368,7 +370,7 @@ pub fn merge_all(books: &Books, step: &Step) -> Result<bool> {
             merged += 1;
         }
         budget.spend(0, plan.weight());
-        plan.apply(books, step)?;
+        plan.apply(step)?;
         acloud::db::save()?;
     }
     Ok(seen == found.len() || merged == 0)

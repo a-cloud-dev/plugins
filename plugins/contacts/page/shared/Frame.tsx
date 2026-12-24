@@ -1,4 +1,4 @@
-import { AppHeader, Button, Hotkey, NameField, NavAction, NavItem, NavSection, Page, ProgressBar, Row, Stack, Text, Toast, useEffect, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { AppHeader, Button, Hotkey, NameField, NavAction, NavItem, NavSection, Page, Row, Stack, Text, Toast, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
 import { didText } from '../parts/EventList.tsx'
 import type { Act } from './act.ts'
 import { asHex } from './colours.ts'
@@ -59,24 +59,6 @@ function Keys({ frame }: { frame: FrameData }) {
 }
 
 const QUIET: Place[] = ['exchange', 'books', 'history']
-const LONG_WAIT = 200
-
-function Loading({ frame, here }: { frame: FrameData; here: string }) {
-  const t = useT()
-  const visit = useVisit()
-  useEffect(() => {
-    if (!frame.loading) return
-    const timer = setTimeout(() => void visit('get', here, undefined, { background: true }), LONG_WAIT)
-    return () => clearTimeout(timer)
-  }, [frame])
-  if (!frame.loading) return null
-  return (
-    <Stack gap={1}>
-      <Text tone="muted">{fill(t('loading.first'), { n: count(t, frame.total) })}</Text>
-      <ProgressBar value={1 - 1 / (1 + frame.total / 1000)} label={t('loading')} />
-    </Stack>
-  )
-}
 
 function UndoLine({ frame, act, here, quiet }: { frame: FrameData; act: Act; here: string; quiet: boolean }) {
   const t = useT()
@@ -135,7 +117,6 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
       </NavSection>
       {naming ? <NewLabel frame={frame} act={act} onClose={() => setNaming(false)} /> : null}
       <Unsaved here={here} />
-      <Loading frame={frame} here={here} />
       <UndoLine frame={frame} act={act} here={here} quiet={quiet || QUIET.includes(at) || (at === 'person' && frame.undo?.count !== 1)} />
       {children}
       {act.message === '' ? null : <Toast message={act.message} />}

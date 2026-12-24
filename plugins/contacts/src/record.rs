@@ -1,7 +1,6 @@
 use acloud::prelude::*;
 
 use crate::dates::Yearly;
-use crate::shelf::Entry;
 use crate::tables::NewCard;
 use crate::text::{digits, fold, letter, sort_key};
 use crate::vcard::{self, Fields, Node};
@@ -10,15 +9,11 @@ use crate::{photos, text};
 const MOST_HAYSTACK: usize = 6_000;
 const SAME_DIGITS: usize = 7;
 
-pub struct Record {
-    pub card: NewCard,
-    pub data: String,
-}
-
 pub struct Place {
-    pub mirror: Id,
-    pub round: i32,
-    pub is_own: bool,
+    pub book: Id,
+    pub uid: String,
+    pub etag: String,
+    pub turn: i64,
     pub now: Timestamp,
 }
 
@@ -101,36 +96,7 @@ fn first(list: &[vcard::Labeled]) -> String {
         .unwrap_or_default()
 }
 
-fn nameless(place: &Place, object: &Entry) -> NewCard {
-    let key = sort_key(&[]);
-    NewCard {
-        mirror: place.mirror,
-        uid: object.uid.clone(),
-        etag: object.etag.clone(),
-        round: place.round,
-        name: String::new(),
-        letter_first: letter(&key),
-        letter_last: letter(&key),
-        first: key.clone(),
-        last: key,
-        company: String::new(),
-        department: String::new(),
-        job: String::new(),
-        email: String::new(),
-        phone: String::new(),
-        city: String::new(),
-        starred: false,
-        photo: None,
-        birthday: None,
-        birth_year: None,
-        labels: Json(Vec::new()),
-        keys: Json(Vec::new()),
-        haystack: String::new(),
-        updated_at: place.now,
-    }
-}
-
-fn of_fields(empty: NewCard, fields: Fields) -> NewCard {
+fn of_fields(place: Place, fields: Fields) -> NewCard {
     let is_company = vcard::composed(&fields).is_empty();
     let shown = match fields.name.trim() {
         "" => vcard::shown_name(&fields),
@@ -151,6 +117,19 @@ fn of_fields(empty: NewCard, fields: Fields) -> NewCard {
     };
     let born = Yearly::parse(&fields.birthday);
     NewCard {
+        book: place.book,
+        scope: place.book.get(),
+        uri: String::new(),
+        uid: place.uid,
+        etag: place.etag,
+        turn: place.turn,
+        private: false,
+        size: 0,
+        data: String::new(),
+        picture_at: 0,
+        picture_size: 0,
+        photo: None,
+        changed_at: place.now,
         letter_first: letter(&first_key),
         letter_last: letter(&last_key),
         first: first_key,
@@ -172,7 +151,6 @@ fn of_fields(empty: NewCard, fields: Fields) -> NewCard {
         job: fields.job,
         starred: fields.starred,
         labels: Json(fields.labels),
-        ..empty
     }
 }
 
@@ -183,25 +161,31 @@ pub fn is_person(node: &Node) -> bool {
         .any(|name| vcard::first_text(node, name).eq_ignore_ascii_case("group"))
 }
 
-pub fn read(place: &Place, object: &Entry) -> Result<Option<Record>> {
-    let empty = nameless(place, object);
-    let Ok(mut node) = vcard::parse(&object.data) else {
-        return Ok(Some(Record {
-            card: empty,
-            data: String::new(),
-        }));
+fn number(count: usize) -> Result<i32> {
+    i32::try_from(count).map_err(|_| Error::invalid("this contact is too large"))
+}
+
+pub fn read(place: Place, mut node: Node, data: String) -> Result<NewCard> {
+    let size = number(data.len())?;
+    let private = vcard::is_private(&node);
+    let scope = match (is_person(&node), private) {
+        (false, _) => 0,
+        (true, true) => -place.book.get(),
+        (true, false) => place.book.get(),
     };
-    if (!place.is_own && vcard::is_private(&node)) || !is_person(&node) {
-        return Ok(None);
-    }
-    let photo = vcard::take_picture(&mut node)
-        .map(|picture| photos::keep(&picture))
-        .transpose()?;
-    Ok(Some(Record {
-        card: NewCard {
-            photo,
-            ..of_fields(empty, vcard::fields(&node))
-        },
-        data: node.render(),
-    }))
+    let picture = vcard::take_picture(&mut node);
+    let cut = picture
+        .as_ref()
+        .and_then(|_| vcard::picture_place(&data, &node));
+    let (picture_at, picture_size) = cut.unwrap_or_default();
+    Ok(NewCard {
+        scope,
+        private,
+        size,
+        data,
+        picture_at: number(picture_at)?,
+        picture_size: number(picture_size)?,
+        photo: picture.as_ref().map(photos::keep).transpose()?,
+        ..of_fields(place, vcard::fields(&node))
+    })
 }

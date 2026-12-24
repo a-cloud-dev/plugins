@@ -2,10 +2,11 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::books::Books;
-use crate::change::{self, MOST_SELECTED, Reached, Step};
+use crate::change::{self, MOST_SELECTED, Reached};
+use crate::journal::Step;
 use crate::list::{self, ListQuery};
-use crate::mirror::id_list;
 use crate::text::counted_key;
+use crate::text::id_list;
 use crate::vcard::{self, Patch};
 
 const MOST_LABELS: i64 = 500;
@@ -20,11 +21,11 @@ pub fn all(books: &Books, person: &str) -> Result<Vec<LabelRow>> {
     let rows: Vec<(String, i64)> = statement(
         "SELECT name, sum(count)::bigint FROM (
            SELECT name, count FROM tally WHERE kind = 'label'
-             AND mirror = ANY(cast(cast($1 AS text) AS bigint[]))
+             AND scope = ANY(cast(cast($1 AS text) AS bigint[]))
            UNION ALL SELECT name, 0 FROM label WHERE person = $2) found
          GROUP BY name ORDER BY lower(name), name LIMIT $3",
     )
-    .bind(id_list(&books.mirrors()))
+    .bind(id_list(&books.scopes()))
     .bind(person.to_owned())
     .bind(MOST_LABELS)
     .rows()?;

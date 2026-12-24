@@ -4,6 +4,11 @@ use unicode_normalization::char::is_combining_mark;
 const NAMELESS: &str = "zzzz ";
 const COUNTED: usize = 12;
 
+pub fn id_list<T: ToString>(ids: &[T]) -> String {
+    let ids: Vec<String> = ids.iter().map(T::to_string).collect();
+    format!("{{{}}}", ids.join(","))
+}
+
 pub fn fold(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     if text.is_ascii() {

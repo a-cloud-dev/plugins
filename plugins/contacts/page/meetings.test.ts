@@ -4,7 +4,7 @@ import './index.tsx'
 import { NOTHING, type FrameData, type Meetings } from './shared/types.ts'
 
 const book = { id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner' as const, owner: 'Anna', usual: true, count: 1, shares: [] }
-const frame: FrameData = { books: [book], labels: [], prefs: { sort: 'first', columns: ['email'] }, loading: false, total: 1, undo: null }
+const frame: FrameData = { books: [book], labels: [], prefs: { sort: 'first', columns: ['email'] }, total: 1, undo: null }
 const fields = { ...NOTHING, name: 'Ida Lund', emails: [{ label: 'work', value: 'ida@example.com' }] }
 const person = { id: 1, version: 'v1', book: 'b1', book_name: 'Contacts', can_write: true, fields, photo: false, updated_at: '2026-01-01T00:00:00Z', reference: '/person?book=b1&uid=u1', damaged: false, hidden: false }
 

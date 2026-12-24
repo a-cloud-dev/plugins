@@ -5,12 +5,13 @@ mod handlers {
     use acloud::prelude::*;
 
     use crate::books::Books;
-    use crate::change::{self, Step};
+    use crate::change;
     use crate::contacted;
     use crate::details;
     use crate::hidden;
     use crate::history;
     use crate::inputs::*;
+    use crate::journal::Step;
     use crate::labels;
     use crate::language::refuse;
     use crate::list::{self, ListQuery};
@@ -45,7 +46,7 @@ mod handlers {
 
     #[get("/ids")]
     fn all_ids(query: Query<ListQuery>) -> Result<Answer> {
-        data(&list::ids(&Books::seen()?, &query)?)
+        data(&list::ids(&Books::load()?, &query)?)
     }
 
     #[get("/often")]
@@ -71,7 +72,7 @@ mod handlers {
     #[get("/addresses")]
     fn addresses(query: Query<AddressQuery>) -> Result<Answer> {
         data(&contacted::addresses(
-            &Books::seen()?,
+            &Books::load()?,
             &query.label,
             &query.ids(),
         )?)
@@ -79,12 +80,12 @@ mod handlers {
 
     #[get("/c/{id}/mail")]
     fn letters(id: Id) -> Result<Answer> {
-        data(&contacted::letters(&Books::seen()?, &me()?.id, id)?)
+        data(&contacted::letters(&Books::load()?, &me()?.id, id)?)
     }
 
     #[get("/c/{id}/meetings")]
     fn meetings(id: Id) -> Result<Answer> {
-        data(&meetings::meetings(&Books::seen()?, id)?)
+        data(&meetings::meetings(&Books::load()?, id)?)
     }
 
     #[get("/person")]
@@ -141,7 +142,7 @@ mod handlers {
 
     #[get("/c/{id}/history")]
     fn person_history(id: Id) -> Result<Answer> {
-        data(&history::of_card(&Books::seen()?, id)?)
+        data(&history::of_card(&Books::load()?, id)?)
     }
 
     #[post("/c")]
@@ -195,7 +196,7 @@ mod handlers {
 
     #[post("/details/dismiss")]
     fn dismiss_detail(input: Json<DetailInput>) -> Result<Answer> {
-        details::dismiss(&Books::seen()?, &me()?.id, input.id, &input.address)?;
+        details::dismiss(&Books::load()?, &me()?.id, input.id, &input.address)?;
         Ok(done())
     }
 

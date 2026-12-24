@@ -2,8 +2,8 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::books::Books;
-use crate::mirror::id_list;
 use crate::people;
+use crate::text::id_list;
 
 const PER_PAGE: i64 = 50;
 
@@ -39,7 +39,7 @@ type Raw = (
     String,
     i64,
     String,
-    Id,
+    i64,
     String,
     Timestamp,
     bool,
@@ -50,22 +50,22 @@ type Raw = (
 const DEEDS: &str = "WITH deed AS (
         SELECT max(id) AS id, step, bool_and(undone) AS undone, count(*) OVER () AS total
         FROM change
-        WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
+        WHERE scope = ANY(cast(cast($1 AS text) AS bigint[]))
         GROUP BY step, CASE WHEN step = '' THEN id ELSE 0 END
         ORDER BY max(id) DESC LIMIT $2 OFFSET $3)
     SELECT h.id, h.step, h.action, h.kind,
            CASE WHEN h.step = '' THEN 1 ELSE (SELECT count(DISTINCT n.uid) FROM change n
-             WHERE n.step = h.step AND n.mirror = ANY(cast(cast($1 AS text) AS bigint[]))) END,
-           h.name, h.mirror, h.person, h.at, d.undone,
+             WHERE n.step = h.step AND n.scope = ANY(cast(cast($1 AS text) AS bigint[]))) END,
+           h.name, h.scope, h.person, h.at, d.undone,
            c.id, d.total
     FROM deed d JOIN change h ON h.id = d.id
-    LEFT JOIN card c ON c.mirror = h.mirror AND c.uid = h.uid
+    LEFT JOIN card c ON c.book = h.book AND c.uid = h.uid
     ORDER BY h.id DESC";
 
 pub fn all(books: &Books, page: i64) -> Result<Deeds> {
     let page = page.max(0);
     let rows: Vec<Raw> = statement(DEEDS)
-        .bind(id_list(&books.mirrors()))
+        .bind(id_list(&books.scopes()))
         .bind(PER_PAGE)
         .bind(page * PER_PAGE)
         .rows()?;
@@ -73,17 +73,21 @@ pub fn all(books: &Books, page: i64) -> Result<Deeds> {
     let names = people::names(rows.iter().map(|row| row.7.as_str()))?;
     let total = rows.first().map_or(0, |row| row.11);
     let shown = rows.into_iter().map(|row| {
-        let book = books.by_mirror(row.6)?;
+        let book = books.by_scope(row.6)?;
+        let has_step = !row.1.is_empty();
         Ok(Deed {
             id: row.0,
+            mine: row.7 == mine && has_step,
             step: row.1,
             action: row.2,
             kind: row.3,
             count: row.4,
             name: row.5,
             card: row.10.filter(|_| row.4 == 1),
-            mine: row.7 == mine,
-            who: names.get(&row.7).cloned(),
+            who: names
+                .get(&row.7)
+                .filter(|_| row.7 != mine || has_step)
+                .cloned(),
             at: row.8,
             book: book.held.name.clone(),
             undone: row.9,

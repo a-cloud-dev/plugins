@@ -5,11 +5,13 @@ use acloud::serde_json::{Map, Value, to_value};
 use serde::{Deserialize, Serialize};
 
 use crate::books::Books;
-use crate::change::{self, Held, Plan, Reached, Step, new_uid};
+use crate::change::{self, Plan, Reached, new_uid};
 use crate::hidden;
 use crate::history;
+use crate::journal::Step;
 use crate::language::refuse;
 use crate::photos::{self, MOST_BYTES};
+use crate::shelf::Held;
 use crate::vcard::{self, Fields, Node, Patch, Picture};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -68,7 +70,7 @@ fn take_photo(node: &mut Node, address: &str) -> Result<()> {
 pub fn show(books: &Books, id: Id) -> Result<Shown> {
     let card = change::card(books, id)?;
     let held = change::one(books, id)?;
-    let book = books.by_mirror(card.mirror)?;
+    let book = books.by_scope(card.scope)?;
     let node = held.node().ok();
     let fields = node.as_ref().map_or_else(
         || Fields {
@@ -85,8 +87,8 @@ pub fn show(books: &Books, id: Id) -> Result<Shown> {
         can_write: book.can_write() && node.is_some(),
         fields: to_value(fields)?,
         photo: card.photo.is_some(),
-        updated_at: card.updated_at,
-        reference: reference(&book.held.id, &held.old.uid),
+        updated_at: card.changed_at,
+        reference: reference(&book.held.id, &held.uid),
         damaged: node.is_none(),
         hidden: hidden::is_hidden(&me()?.id, id)?,
     })
@@ -112,12 +114,12 @@ fn as_map(fields: &Fields) -> Result<Map<String, Value>> {
 }
 
 fn clashes(held: &Held, now: &Fields, edit: &Edit) -> Result<Vec<String>> {
-    if edit.force || edit.version.is_empty() || edit.version == held.old.etag {
+    if edit.force || edit.version.is_empty() || edit.version == held.etag {
         return Ok(Vec::new());
     }
     let wanted = as_map(&edit.patch.clone().onto(now.clone()))?;
     let now = as_map(now)?;
-    let Some(seen) = history::version(held.mirror, &held.old.uid, &edit.version)? else {
+    let Some(seen) = history::version(held.scope, &held.uid, &edit.version)? else {
         let differ = now
             .iter()
             .filter(|(name, value)| wanted.get(*name) != Some(value));
@@ -152,7 +154,7 @@ fn named(patch: Patch) -> Patch {
 
 fn try_edit(books: &Books, id: Id, edit: &Edit) -> Result<Saved> {
     let held = change::one(books, id)?;
-    let book = books.by_mirror(held.mirror)?;
+    let book = books.by_scope(held.scope)?;
     book.require_write()?;
     let mut node = held.node()?;
     let clashes = clashes(&held, &vcard::fields(&node), edit)?;
@@ -165,16 +167,16 @@ fn try_edit(books: &Books, id: Id, edit: &Edit) -> Result<Saved> {
             take_photo(&mut node, address)?;
             node.render()
         }
-        None => change::whole(&node, held.old.photo)?,
+        None => change::whole(&node, held.photo)?,
     };
     let mut plan = Plan::new();
     plan.replace(book, &held, data)?;
-    plan.apply(books, &Step::new("changed")?)?;
+    plan.apply(&Step::new("changed")?)?;
     Ok(Saved::Done)
 }
 
 pub fn edit(books: &Books, id: Id, edit: &Edit) -> Result<Saved> {
-    change::until_free(books, || try_edit(books, id, edit))
+    change::until_free(|| try_edit(books, id, edit))
 }
 
 pub fn create(books: &Books, draft: &Draft) -> Result<Id> {
@@ -186,7 +188,7 @@ pub fn create(books: &Books, draft: &Draft) -> Result<Id> {
     }
     let mut plan = Plan::new();
     plan.add(book, &uid, node.render())?;
-    plan.apply(books, &Step::new("created")?)?;
+    plan.apply(&Step::new("created")?)?;
     change::by_uid(books, &book.held.id, &uid)
 }
 
@@ -247,7 +249,7 @@ pub fn create_many(books: &Books, book: &str, text: &str, labels: &[String]) -> 
         let node = vcard::new_card(&uid, fields, Timestamp::now())?;
         plan.add(book, &uid, node.render())?;
     }
-    plan.apply(books, &Step::new("created")?)?;
+    plan.apply(&Step::new("created")?)?;
     Ok(count)
 }
 
@@ -284,16 +286,16 @@ pub fn relocate(
             let mut node = held.node()?;
             let uid = new_uid();
             vcard::set_uid(&mut node, &uid);
-            return plan.add(to, &uid, change::whole(&node, held.old.photo)?);
+            return plan.add(to, &uid, change::whole(&node, held.photo)?);
         }
-        if book.mirror == to.mirror {
+        if book.held.id == to.held.id {
             return Ok(());
         }
         if book.held.owner == to.held.owner {
             return plan.relocate(book, held, to);
         }
         let node = held.node()?;
-        plan.add(to, &held.old.uid, change::whole(&node, held.old.photo)?)?;
+        plan.add(to, &held.uid, change::whole(&node, held.photo)?)?;
         plan.remove(book, held)
     })
 }

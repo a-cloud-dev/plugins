@@ -60,6 +60,33 @@ pub fn take_picture(node: &mut Node) -> Option<Picture> {
     Some(found)
 }
 
+fn is_photo(line: &str) -> bool {
+    let name = line.split([':', ';']).next().unwrap_or_default();
+    let name = name.rsplit('.').next().unwrap_or_default();
+    name.eq_ignore_ascii_case("PHOTO")
+}
+
+pub fn picture_place(data: &str, bare: &Node) -> Option<(usize, usize)> {
+    let (mut at, mut found, mut is_inside) = (0, None, false);
+    let mut rest = String::new();
+    for line in data.split_inclusive('\n') {
+        let size = line.chars().count();
+        if !line.starts_with([' ', '\t']) {
+            is_inside = is_photo(line);
+            if is_inside && found.replace((at, 0)).is_some() {
+                return None;
+            }
+        }
+        match found.as_mut().filter(|_| is_inside) {
+            Some((_, whole)) => *whole += size,
+            None => rest.push_str(line),
+        }
+        at += size;
+    }
+    let is_exact = super::parse(&rest).is_ok_and(|node| node.render() == bare.render());
+    found.filter(|_| is_exact)
+}
+
 pub fn set_picture(node: &mut Node, wanted: Option<&Picture>) {
     node.retain_props(|prop| super::read::base_name(prop) != "PHOTO");
     let Some(wanted) = wanted else {

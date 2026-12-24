@@ -4,10 +4,10 @@ use acloud::serde_json::json;
 
 use crate::books::Books;
 use crate::hidden;
-use crate::mirror::id_list;
 use crate::prefs::Prefs;
 use crate::tally::{self, Counted};
 use crate::text;
+use crate::text::id_list;
 
 pub const AT_ONCE: i64 = 100;
 const MOST_IDS: i64 = 1000;
@@ -63,7 +63,7 @@ pub struct Found {
 
 type Raw = (
     Id,
-    Id,
+    i64,
     String,
     String,
     String,
@@ -85,7 +85,7 @@ const ROWS: &str = "WITH chosen AS (
           starred DESC,
           CASE WHEN $6 THEN last ELSE first END COLLATE \"C\", id) AS place
       FROM card
-      WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
+      WHERE scope = ANY(cast(cast($1 AS text) AS bigint[]))
         AND ($2 = '' OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(labels) l WHERE l.value = $2))
         AND (NOT $3 OR starred)
         AND ($4 = '' OR strpos(haystack, $4) > 0)
@@ -93,7 +93,7 @@ const ROWS: &str = "WITH chosen AS (
                         WHERE strpos(haystack, w.value) = 0))
         AND ($9 = 'all' OR ($9 = 'only') = (id IN (SELECT card FROM hidden WHERE person = $10)))
       ORDER BY place LIMIT $7 OFFSET $8)
-    SELECT c.id, mirror, name, company, job, email, phone, city, labels, starred,
+    SELECT c.id, scope, name, company, job, email, phone, city, labels, starred,
         birthday, birth_year, photo, total
     FROM chosen JOIN card c ON c.id = chosen.id ORDER BY place";
 
@@ -108,7 +108,7 @@ fn shown_day(day: Option<i32>, year: Option<i32>) -> String {
 fn shown(books: &Books, raw: Raw) -> Result<Row> {
     Ok(Row {
         id: raw.0,
-        book: books.by_mirror(raw.1)?.held.id.clone(),
+        book: books.by_scope(raw.1)?.held.id.clone(),
         name: raw.2,
         company: raw.3,
         job: raw.4,
@@ -122,13 +122,13 @@ fn shown(books: &Books, raw: Raw) -> Result<Row> {
     })
 }
 
-fn letters(mirrors: &[Id], by_last: bool) -> Result<Vec<Letter>> {
+fn letters(scopes: &[i64], by_last: bool) -> Result<Vec<Letter>> {
     let kind = if by_last { "last" } else { "first" };
-    let mut counted = tally::of(mirrors, &["starred", kind])?;
-    for less in hidden::counted(&me()?.id, mirrors, by_last)? {
+    let mut counted = tally::of(scopes, &["starred", kind])?;
+    for less in hidden::counted(&me()?.id, scopes, by_last)? {
         let place = counted.iter_mut().find(|one| {
             let same_kind = (one.kind == "starred") == (less.kind == "starred");
-            one.mirror == less.mirror && same_kind && one.name == less.name
+            one.scope == less.scope && same_kind && one.name == less.name
         });
         if let Some(place) = place {
             place.count -= less.count;
@@ -190,8 +190,8 @@ pub fn find(books: &Books, prefs: &Prefs, query: &ListQuery) -> Result<Found> {
     let total = found.first().map_or(0, |row| row.13);
     let is_plain = query.q.trim().is_empty() && query.label.is_empty() && query.view.is_empty();
     let letters = if is_plain && total > AT_ONCE {
-        let mirrors = books.within(Some(&query.book))?;
-        letters(&mirrors, by_last)?
+        let scopes = books.within(Some(&query.book))?;
+        letters(&scopes, by_last)?
     } else {
         Vec::new()
     };
@@ -215,18 +215,18 @@ pub fn ids(books: &Books, query: &ListQuery) -> Result<Vec<Id>> {
 }
 
 pub fn every_id(books: &Books, query: &ListQuery) -> Result<Vec<Id>> {
-    let mirrors = id_list(&books.within(Some(&query.book))?);
+    let scopes = id_list(&books.within(Some(&query.book))?);
     let mut found = Vec::new();
     loop {
         let (ids,): (String,) = statement(
             "SELECT coalesce(string_agg(id::text, ',' ORDER BY first COLLATE \"C\", id), '')
              FROM (SELECT id, first FROM card
-               WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
+               WHERE scope = ANY(cast(cast($1 AS text) AS bigint[]))
                  AND ($2 = '' OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(labels) l WHERE l.value = $2))
                  AND ($5 OR id NOT IN (SELECT card FROM hidden WHERE person = $6))
                ORDER BY first COLLATE \"C\", id LIMIT $3 OFFSET $4) portion",
         )
-        .bind(mirrors.clone())
+        .bind(scopes.clone())
         .bind(query.label.clone())
         .bind(i64::try_from(IDS_AT_ONCE)?)
         .bind(i64::try_from(found.len())?)

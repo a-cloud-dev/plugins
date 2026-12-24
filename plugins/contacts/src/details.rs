@@ -6,11 +6,12 @@ use acloud::serde_json::json;
 
 use crate::apart;
 use crate::books::Books;
-use crate::change::{self, Step};
+use crate::change;
 use crate::contacted::Mailed;
-use crate::mirror::id_list;
+use crate::journal::Step;
 use crate::record;
 use crate::signature;
+use crate::text::id_list;
 use crate::text::{digits, fold};
 use crate::vcard::{self, Labeled, Patch};
 
@@ -29,14 +30,14 @@ fn key_of(id: Id, address: &str) -> String {
 
 fn namesakes(books: &Books, keys: &[String]) -> Result<BTreeMap<String, Suits>> {
     let own = books.all.iter().filter(|book| book.can_write());
-    let mirrors: Vec<Id> = own.map(|book| book.mirror).collect();
+    let scopes: Vec<i64> = own.flat_map(|book| book.scopes()).collect();
     let rows: Vec<(String, Id, String)> = statement(
         "SELECT k.key, min(c.id), min(c.name) FROM card_key k JOIN card c ON c.id = k.card
-         WHERE k.mirror = ANY(cast(cast($1 AS text) AS bigint[]))
+         WHERE k.scope = ANY(cast(cast($1 AS text) AS bigint[]))
            AND k.key = ANY(ARRAY(SELECT jsonb_array_elements_text($2)))
          GROUP BY k.key HAVING count(*) = 1 LIMIT 5000",
     )
-    .bind(id_list(&mirrors))
+    .bind(id_list(&scopes))
     .bind(Json(json!(keys)))
     .rows()?;
     let found = rows

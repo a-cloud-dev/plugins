@@ -1,38 +1,34 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::mirror::id_list;
-use crate::tables::{NewSheet as Row, Sheet};
-
-const MOST_NAME: usize = 200;
-const MOST_TOGETHER: usize = 400 * 1024;
+use crate::text::id_list;
 
 pub(super) struct Kept {
-    pub sheet: Option<Id>,
+    pub card: Option<Id>,
     pub etag: String,
     pub private: bool,
 }
 
 pub(super) struct Spot {
-    pub sheet: Id,
+    pub card: Id,
     pub book: Id,
     pub turn: i64,
     pub etag: String,
 }
 
-pub(super) struct NewSheet {
-    pub sheet: Option<Id>,
-    pub book: Id,
-    pub uri: Option<String>,
-    pub uid: String,
-    pub etag: String,
-    pub private: bool,
-    pub data: String,
-    pub turn: i64,
+impl Spot {
+    pub fn gone(card: Id, book: Id, turn: i64) -> Self {
+        Self {
+            card,
+            book,
+            turn,
+            etag: String::new(),
+        }
+    }
 }
 
 pub(super) fn etag(book: Id, turn: i64, uid: &str, now: Timestamp) -> String {
@@ -69,13 +65,13 @@ pub(super) fn kept(keys: &[(Id, String)]) -> Result<BTreeMap<(Id, String), Kept>
     let rows: Vec<(Id, Id, String, String, bool)> = statement(
         "SELECT s.id, s.book, s.uid, s.etag, s.private
          FROM jsonb_array_elements($1) AS w
-         JOIN sheet s ON s.book = (w.value ->> 'book')::bigint AND s.uid = w.value ->> 'uid'",
+         JOIN card s ON s.book = (w.value ->> 'book')::bigint AND s.uid = w.value ->> 'uid'",
     )
     .bind(Json(json!(wanted)))
     .rows()?;
-    let found = rows.into_iter().map(|(sheet, book, uid, etag, private)| {
+    let found = rows.into_iter().map(|(card, book, uid, etag, private)| {
         let kept = Kept {
-            sheet: Some(sheet),
+            card: Some(card),
             etag,
             private,
         };
@@ -86,7 +82,7 @@ pub(super) fn kept(keys: &[(Id, String)]) -> Result<BTreeMap<(Id, String), Kept>
 
 fn spots(all: &[Spot]) -> Json<Value> {
     let rows = all.iter().map(
-        |spot| json!({"id": spot.sheet, "book": spot.book, "turn": spot.turn, "etag": spot.etag}),
+        |spot| json!({"id": spot.card, "book": spot.book, "turn": spot.turn, "etag": spot.etag}),
     );
     Json(rows.collect())
 }
@@ -98,20 +94,19 @@ pub(super) fn trace(gone: &[Spot]) -> Result<()> {
     statement(
         "INSERT INTO gone (book, uri, uid, turn, at)
          SELECT s.book, s.uri, s.uid, (r.value ->> 'turn')::bigint, now()
-         FROM jsonb_array_elements($1) AS r JOIN sheet s ON s.id = (r.value ->> 'id')::bigint",
+         FROM jsonb_array_elements($1) AS r JOIN card s ON s.id = (r.value ->> 'id')::bigint",
     )
     .bind(spots(gone))
     .execute()?;
     Ok(())
 }
 
-pub(super) fn delete(gone: &[Spot], but: &[Id]) -> Result<()> {
-    let ids: Vec<Id> = gone.iter().map(|spot| spot.sheet).collect();
-    let ids: Vec<Id> = ids.into_iter().filter(|id| !but.contains(id)).collect();
+pub(super) fn delete(gone: &[Spot]) -> Result<()> {
+    let ids: Vec<Id> = gone.iter().map(|spot| spot.card).collect();
     if ids.is_empty() {
         return Ok(());
     }
-    statement("DELETE FROM sheet WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))")
+    statement("DELETE FROM card WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))")
         .bind(id_list(&ids))
         .execute()?;
     Ok(())
@@ -122,136 +117,38 @@ pub(super) fn relocate(moved: &[Spot]) -> Result<()> {
         return Ok(());
     }
     statement(
-        "UPDATE sheet SET book = (r.value ->> 'book')::bigint, etag = r.value ->> 'etag',
+        "UPDATE card SET book = (r.value ->> 'book')::bigint,
+           scope = (r.value ->> 'book')::bigint
+             * CASE WHEN card.scope > 0 THEN 1 WHEN card.scope < 0 THEN -1 ELSE 0 END,
+           etag = r.value ->> 'etag',
            turn = (r.value ->> 'turn')::bigint, changed_at = now(),
-           uri = CASE WHEN EXISTS (SELECT 1 FROM sheet o
-               WHERE o.book = (r.value ->> 'book')::bigint AND o.uri = sheet.uri)
-             THEN (r.value ->> 'etag') || '.vcf' ELSE sheet.uri END
-         FROM jsonb_array_elements($1) AS r WHERE sheet.id = (r.value ->> 'id')::bigint",
+           uri = CASE WHEN EXISTS (SELECT 1 FROM card o
+               WHERE o.book = (r.value ->> 'book')::bigint AND o.uri = card.uri)
+             THEN (r.value ->> 'etag') || '.vcf' ELSE card.uri END
+         FROM jsonb_array_elements($1) AS r WHERE card.id = (r.value ->> 'id')::bigint",
     )
     .bind(spots(moved))
     .execute()?;
     Ok(())
 }
 
-pub(super) fn put(all: Vec<NewSheet>, now: Timestamp) -> Result<()> {
-    let (added, changed): (Vec<_>, Vec<_>) = all.into_iter().partition(|one| one.sheet.is_none());
-    let mut texts = Vec::new();
-    let taken = taken(&added)?;
-    let mut rows = Vec::new();
-    let mut data = Vec::new();
-    for one in added {
-        let wanted = name(&one.uid);
-        let is_free = |uri: &String| !taken.contains(&(one.book, uri.clone()));
-        rows.push(Row {
-            book: one.book,
-            uri: one
-                .uri
-                .or(wanted.filter(is_free))
-                .unwrap_or(format!("{}.vcf", one.etag)),
-            uid: one.uid,
-            etag: one.etag,
-            private: one.private,
-            size: length(&one.data)?,
-            data: String::new(),
-            turn: one.turn,
-            changed_at: now,
-        });
-        data.push(one.data);
-    }
-    let made = Sheet::insert_all(rows)?;
-    texts.extend(made.iter().map(|sheet| sheet.id).zip(data));
-    rewrite(changed, &mut texts)?;
-    fill(texts)
-}
-
-fn length(data: &str) -> Result<i32> {
-    i32::try_from(data.len()).map_err(|_| Error::invalid("this contact is too large"))
-}
-
-fn name(uid: &str) -> Option<String> {
-    let is_plain = !uid.is_empty()
-        && uid.len() <= MOST_NAME
-        && !uid.starts_with('.')
-        && !uid
-            .chars()
-            .any(|one| one.is_control() || "/\\".contains(one));
-    is_plain.then(|| format!("{uid}.vcf"))
-}
-
-fn taken(added: &[NewSheet]) -> Result<BTreeSet<(Id, String)>> {
-    let wanted: Vec<Value> = added
-        .iter()
-        .filter_map(|one| Some(json!({"book": one.book, "uri": name(&one.uid)?})))
-        .collect();
-    if wanted.is_empty() {
-        return Ok(BTreeSet::new());
-    }
-    let rows: Vec<(Id, String)> = statement(
-        "SELECT s.book, s.uri FROM jsonb_array_elements($1) AS w
-         JOIN sheet s ON s.book = (w.value ->> 'book')::bigint AND s.uri = w.value ->> 'uri'",
-    )
-    .bind(Json(json!(wanted)))
-    .rows()?;
-    Ok(rows.into_iter().collect())
-}
-
-fn rewrite(changed: Vec<NewSheet>, texts: &mut Vec<(Id, String)>) -> Result<()> {
-    let mut rows = Vec::new();
-    for one in changed {
-        let Some(sheet) = one.sheet else { continue };
-        rows.push(json!({
-            "id": sheet, "uid": one.uid, "etag": one.etag, "private": one.private,
-            "size": length(&one.data)?, "turn": one.turn,
-        }));
-        texts.push((sheet, one.data));
-    }
-    if rows.is_empty() {
+pub(super) fn index(cards: &[Id]) -> Result<()> {
+    if cards.is_empty() {
         return Ok(());
     }
-    statement(
-        "UPDATE sheet SET uid = r.value ->> 'uid', etag = r.value ->> 'etag',
-           private = (r.value ->> 'private')::boolean,
-           size = (r.value ->> 'size')::int, turn = (r.value ->> 'turn')::bigint,
-           changed_at = now()
-         FROM jsonb_array_elements($1) AS r WHERE sheet.id = (r.value ->> 'id')::bigint",
-    )
-    .bind(Json(json!(rows)))
-    .execute()?;
-    Ok(())
-}
-
-fn fill(texts: Vec<(Id, String)>) -> Result<()> {
-    let mut portion = Vec::new();
-    let mut filled = 0;
-    for (id, data) in texts {
-        if data.len() > MOST_TOGETHER {
-            statement("UPDATE sheet SET data = $2 WHERE id = $1")
-                .bind(id)
-                .bind(data)
-                .execute()?;
-            continue;
-        }
-        if filled + data.len() > MOST_TOGETHER {
-            write(std::mem::take(&mut portion))?;
-            filled = 0;
-        }
-        filled += data.len();
-        portion.push(json!({"id": id, "data": data}));
+    for text in [
+        "DELETE FROM card_key k WHERE card = ANY(cast(cast($1 AS text) AS bigint[]))
+           AND NOT EXISTS (SELECT 1 FROM card c, jsonb_array_elements_text(c.keys) n
+             WHERE c.id = k.card AND c.scope = k.scope AND n.value = k.key
+               AND c.id = ANY(cast(cast($1 AS text) AS bigint[])))",
+        "INSERT INTO card_key (scope, card, key)
+         SELECT c.scope, c.id, n.value FROM card c, jsonb_array_elements_text(c.keys) n
+         WHERE c.id = ANY(cast(cast($1 AS text) AS bigint[]))
+           AND NOT EXISTS (SELECT 1 FROM card_key k WHERE k.card = c.id AND k.key = n.value
+             AND k.card = ANY(cast(cast($1 AS text) AS bigint[])))",
+    ] {
+        statement(text).bind(id_list(cards)).execute()?;
     }
-    write(portion)
-}
-
-fn write(rows: Vec<Value>) -> Result<()> {
-    if rows.is_empty() {
-        return Ok(());
-    }
-    statement(
-        "UPDATE sheet SET data = r.value ->> 'data'
-         FROM jsonb_array_elements($1) AS r WHERE sheet.id = (r.value ->> 'id')::bigint",
-    )
-    .bind(Json(json!(rows)))
-    .execute()?;
     Ok(())
 }
 

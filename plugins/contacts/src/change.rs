@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use acloud::ErrorKind;
@@ -6,78 +6,30 @@ use acloud::prelude::*;
 
 use crate::books::{Book, Books};
 use crate::budget::Budget;
-use crate::mirror::{self, Cause};
-use crate::shelf::{Changes, Version};
-use crate::store::{self, Old};
+use crate::journal::Step;
+use crate::shelf::{self, Changes, Held, Version};
 use crate::tables::Card;
 use crate::vcard::{self, Node};
 use crate::{photos, text};
 
 const AT_ONCE: usize = 100;
 const MOST_OPERATIONS: usize = 200;
-const PULL_FOR: Duration = Duration::from_secs(10);
-const CARDS_A_CHANGE: usize = 1_000;
 const WORK_FOR: Duration = Duration::from_secs(8);
 const CARDS_A_CALL: usize = 700;
 const MOST_TRIES: usize = 6;
 const HEAVY: usize = 600 * 1024;
 pub const MOST_SELECTED: usize = 1000;
 
-pub struct Step {
-    pub id: String,
-    pub action: String,
-    pub person: String,
-}
-
-pub struct Held {
-    pub mirror: Id,
-    pub old: Old,
-}
-
 pub struct Plan {
     changes: Changes,
     weight: usize,
-    touched: BTreeSet<Id>,
 }
 
-impl Step {
-    pub fn new(action: &str) -> Result<Self> {
-        Ok(Self {
-            id: Uuid::random().to_string(),
-            action: action.to_owned(),
-            person: me()?.id,
-        })
-    }
-
-    pub fn again(action: &str, given: &str) -> Result<Self> {
-        let mut step = Self::new(action)?;
-        let known: Option<(String,)> = acloud::db::statement(
-            "SELECT step FROM change WHERE step = $1 AND person = $2 AND action = $3
-               AND at > now() - interval '1 hour' LIMIT 1",
-        )
-        .bind(text::cut(given, 100).to_owned())
-        .bind(step.person.clone())
-        .bind(action.to_owned())
-        .one()?;
-        if let Some((id,)) = known.filter(|_| !given.is_empty()) {
-            step.id = id;
-        }
-        Ok(step)
-    }
-}
-
-impl Held {
-    pub fn node(&self) -> Result<Node> {
-        vcard::parse(&self.old.data)
-            .map_err(|_| Error::invalid("this contact is too large or damaged to change"))
-    }
-
-    fn version(&self, book: &Book) -> Version {
-        Version {
-            shelf: book.held.id.clone(),
-            uid: self.old.uid.clone(),
-            etag: self.old.etag.clone(),
-        }
+fn version(book: &Book, held: &Held) -> Version {
+    Version {
+        shelf: book.held.id.clone(),
+        uid: held.uid.clone(),
+        etag: held.etag.clone(),
     }
 }
 
@@ -96,7 +48,6 @@ impl Plan {
         Self {
             changes: Changes::default(),
             weight: 0,
-            touched: BTreeSet::new(),
         }
     }
 
@@ -119,7 +70,6 @@ impl Plan {
     fn with(&mut self, book: &Book, add: impl FnOnce(&mut Changes)) -> Result<()> {
         book.require_write()?;
         add(&mut self.changes);
-        self.touched.insert(book.mirror);
         Ok(())
     }
 
@@ -130,79 +80,59 @@ impl Plan {
 
     pub fn replace(&mut self, book: &Book, held: &Held, data: String) -> Result<()> {
         self.weigh(data.len());
-        self.with(book, |changes| changes.replace(held.version(book), data))
+        self.with(book, |changes| changes.replace(version(book, held), data))
     }
 
     pub fn save(&mut self, book: &Book, held: &Held, node: &Node) -> Result<()> {
-        self.replace(book, held, whole(node, held.old.photo)?)
+        self.replace(book, held, whole(node, held.photo)?)
     }
 
     pub fn remove(&mut self, book: &Book, held: &Held) -> Result<()> {
-        self.with(book, |changes| changes.remove(held.version(book)))
+        self.with(book, |changes| changes.remove(version(book, held)))
     }
 
     pub fn relocate(&mut self, from: &Book, held: &Held, to: &Book) -> Result<()> {
         to.require_write()?;
-        if let Some(photo) = held.old.photo {
+        if let Some(photo) = held.photo {
             self.weigh(photos::size(photo)?);
         }
-        self.touched.insert(to.mirror);
         self.with(from, |changes| {
-            changes.relocate(held.version(from), &to.held.id);
+            changes.relocate(version(from, held), &to.held.id);
         })
     }
 
-    pub fn apply(self, books: &Books, step: &Step) -> Result<()> {
-        if self.changes.is_empty() {
-            return Ok(());
-        }
-        let written = self.changes.apply()?;
-        let cause = Cause {
-            step: step.id.clone(),
-            action: step.action.clone(),
-            person: step.person.clone(),
-            written,
-        };
-        pull(books, &self.touched, Some(&cause))
+    pub fn apply(self, step: &Step) -> Result<()> {
+        self.changes.apply(step)
     }
-}
-
-fn pull(books: &Books, touched: &BTreeSet<Id>, cause: Option<&Cause>) -> Result<()> {
-    let mut budget = Budget::new(PULL_FOR, CARDS_A_CHANGE);
-    for mirror in touched {
-        mirror::pull(books.by_mirror(*mirror)?, cause, &mut budget)?;
-    }
-    Ok(())
 }
 
 pub fn held(books: &Books, ids: &[Id]) -> Result<Vec<Held>> {
-    let rows: Vec<(Id, Id)> = acloud::db::statement(
-        "SELECT id, mirror FROM card
-         WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))
-           AND mirror = ANY(cast(cast($2 AS text) AS bigint[]))",
-    )
-    .bind(mirror::id_list(ids))
-    .bind(mirror::id_list(&books.mirrors()))
-    .rows()?;
-    let places: BTreeMap<Id, Id> = rows.into_iter().collect();
-    let seen: Vec<Id> = places.keys().copied().collect();
-    let found = store::read(&seen)?.into_iter().filter_map(|old| {
-        Some(Held {
-            mirror: *places.get(&old.id)?,
-            old,
-        })
-    });
-    Ok(found.collect())
+    let scopes = books.scopes();
+    let mut found = shelf::held(ids)?;
+    found.retain(|held| scopes.contains(&held.scope));
+    Ok(found)
 }
 
 pub fn one(books: &Books, id: Id) -> Result<Held> {
     held(books, &[id])?.pop().ok_or_else(Error::not_found)
 }
 
-pub fn card(books: &Books, id: Id) -> Result<Card> {
-    let card = Card::get(id)?;
-    books.by_mirror(card.mirror)?;
+pub fn card(books: &Books, id: Id) -> Result<Brief> {
+    let found = Card::query().filter(Card::ID.eq(id)).only::<Brief>();
+    let card = found.first()?.ok_or_else(Error::not_found)?;
+    books.by_scope(card.scope)?;
     Ok(card)
+}
+
+#[derive(Fields)]
+#[fields(Card)]
+pub struct Brief {
+    pub scope: i64,
+    pub uid: String,
+    pub etag: String,
+    pub name: String,
+    pub photo: Option<Id>,
+    pub changed_at: Timestamp,
 }
 
 pub struct Reached {
@@ -229,7 +159,7 @@ fn try_some(
     let mut plan = Plan::new();
     let mut found: BTreeMap<Id, Held> = held(books, ids)?
         .into_iter()
-        .map(|held| (held.old.id, held))
+        .map(|held| (held.id, held))
         .collect();
     let mut taken = 0;
     for id in ids {
@@ -238,7 +168,7 @@ fn try_some(
         }
         taken += 1;
         if let Some(held) = found.remove(id) {
-            work(&mut plan, books.by_mirror(held.mirror)?, &held)?;
+            work(&mut plan, books.by_scope(held.scope)?, &held)?;
         }
     }
     let done = Taken {
@@ -246,17 +176,16 @@ fn try_some(
         ids: taken,
         weight: plan.weight,
     };
-    plan.apply(books, step)?;
+    plan.apply(step)?;
     Ok(done)
 }
 
-pub fn until_free<T>(books: &Books, mut work: impl FnMut() -> Result<T>) -> Result<T> {
+pub fn until_free<T>(mut work: impl FnMut() -> Result<T>) -> Result<T> {
     let mut tries = 1;
     loop {
         match work() {
             Err(error) if error.kind() == ErrorKind::Conflict && tries < MOST_TRIES => {
                 tries += 1;
-                pull(books, &books.mirrors().into_iter().collect(), None)?;
             }
             other => return other,
         }
@@ -281,7 +210,7 @@ pub fn each(
     let (mut count, mut left, mut budget) = (0, ids, call_budget());
     while !left.is_empty() && !budget.is_spent() {
         let some = &left[..left.len().min(AT_ONCE)];
-        let taken = until_free(books, || try_some(books, step, some, &mut work))?;
+        let taken = until_free(|| try_some(books, step, some, &mut work))?;
         acloud::db::save()?;
         count += taken.changed;
         left = &left[taken.ids..];
@@ -294,15 +223,15 @@ pub fn each(
 }
 
 fn writable_only(books: &Books, ids: &[Id]) -> Result<bool> {
-    let rows: Vec<(Id,)> = acloud::db::statement(
-        "SELECT DISTINCT mirror FROM card
+    let rows: Vec<(i64,)> = acloud::db::statement(
+        "SELECT DISTINCT scope FROM card
          WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))",
     )
-    .bind(mirror::id_list(ids))
+    .bind(text::id_list(ids))
     .rows()?;
     let allowed = rows
         .iter()
-        .all(|(mirror,)| books.by_mirror(*mirror).is_ok_and(|book| book.can_write()));
+        .all(|(scope,)| books.by_scope(*scope).is_ok_and(|book| book.can_write()));
     Ok(allowed)
 }
 
@@ -311,15 +240,18 @@ pub fn new_uid() -> String {
 }
 
 pub fn by_uid(books: &Books, collection: &str, uid: &str) -> Result<Id> {
-    let near = books.by_id(collection).ok().map(|book| book.mirror);
+    let near = books
+        .by_id(collection)
+        .ok()
+        .map(|book| book.held.id.clone());
     let row: Option<(Id,)> = acloud::db::statement(
         "SELECT id FROM card WHERE uid = $1
-           AND mirror = ANY(cast(cast($2 AS text) AS bigint[]))
-         ORDER BY mirror IS NOT DISTINCT FROM $3 DESC, id LIMIT 1",
+           AND scope = ANY(cast(cast($2 AS text) AS bigint[]))
+         ORDER BY book::text = $3 DESC, id LIMIT 1",
     )
     .bind(text::cut(uid, 1000).to_owned())
-    .bind(mirror::id_list(&books.mirrors()))
-    .bind(near)
+    .bind(text::id_list(&books.scopes()))
+    .bind(near.unwrap_or_default())
     .one()?;
     row.map(|(id,)| id).ok_or_else(Error::not_found)
 }

@@ -4,7 +4,7 @@ import './index.tsx'
 import type { FrameData } from './shared/types.ts'
 
 const book = { id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner' as const, owner: 'Anna', usual: true, count: 0, shares: [] }
-const frame: FrameData = { books: [book], labels: [], prefs: { sort: 'first', columns: ['email'] }, loading: false, total: 0, undo: null }
+const frame: FrameData = { books: [book], labels: [], prefs: { sort: 'first', columns: ['email'] }, total: 0, undo: null }
 
 const open = (view: string, data: object) => openPage({ view, data: JSON.parse(JSON.stringify({ frame, ...data })) })
 

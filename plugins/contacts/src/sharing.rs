@@ -114,9 +114,11 @@ fn shares(book: &Book) -> Result<Vec<ShareRow>> {
 }
 
 pub fn rows(books: &Books, with_shares: bool) -> Result<Vec<BookRow>> {
-    let counted = tally::of(&books.mirrors(), &["all", "starred"])?;
+    let counted = tally::of(&books.scopes(), &["all", "starred"])?;
     let shown = books.all.iter().map(|book| {
-        let held = counted.iter().filter(|one| one.mirror == book.mirror);
+        let held = counted
+            .iter()
+            .filter(|one| book.scopes().contains(&one.scope));
         Ok(BookRow {
             id: book.held.id.clone(),
             name: book.held.name.clone(),
@@ -185,11 +187,7 @@ pub fn delete(books: &Books, id: &str, name: &str) -> Result<()> {
             "Schreib den Namen des Adressbuchs, um es zu löschen",
         ));
     }
-    shelf::delete(&book.held)?;
-    acloud::db::statement("DELETE FROM mirror WHERE collection = $1")
-        .bind(id.to_owned())
-        .execute()?;
-    Ok(())
+    shelf::delete(&book.held)
 }
 
 pub fn grant(books: &Books, id: &str, input: &GrantInput) -> Result<()> {

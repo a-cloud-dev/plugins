@@ -50,7 +50,7 @@ export function Merge({ frame, suggestions }: MergeData) {
   const act = useAct()
   const { groups, total, page, pages } = suggestions
   const here = withQuery('/merge', { page })
-  const nothing = !frame.loading && total === 0
+  const nothing = total === 0
   const all =
     total > 1 ? (
       <Button disabled={act.busy} onPress={() => void act.run('post', '/merge/all', {})}>

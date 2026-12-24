@@ -21,7 +21,6 @@ function Nobody({ frame, query }: Pick<PeopleData, 'frame' | 'query'>) {
   const t = useT()
   const visit = useVisit()
   const go = (path: string) => () => void visit('get', path)
-  if (frame.loading) return null
   if (query.q !== '')
     return (
       <Empty icon="search" title={fill(t('empty.search'), { q: query.q })}>

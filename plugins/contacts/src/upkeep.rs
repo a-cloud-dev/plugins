@@ -6,12 +6,12 @@ pub mod handlers {
 
     use crate::apart;
     use crate::books::Books;
-    use crate::change::Step;
     use crate::deeds;
     use crate::exchange::export::{self, Wanted};
     use crate::exchange::import;
     use crate::history;
     use crate::inputs::*;
+    use crate::journal::Step;
     use crate::language::refuse;
     use crate::merge::{self, Choice};
     use crate::photos;
@@ -64,7 +64,7 @@ pub mod handlers {
 
     #[post("/merge/dismiss")]
     fn dismiss(input: Json<IdsInput>) -> Result<Answer> {
-        apart::dismiss(&Books::seen()?, &me()?.id, &input.ids)?;
+        apart::dismiss(&Books::load()?, &me()?.id, &input.ids)?;
         Ok(done())
     }
 
@@ -153,7 +153,7 @@ pub mod handlers {
     #[get("/history/{id}")]
     fn before(id: Id) -> Result<Answer> {
         data(&views::Before {
-            fields: history::before(&Books::seen()?, id)?,
+            fields: history::before(&Books::load()?, id)?,
         })
     }
 

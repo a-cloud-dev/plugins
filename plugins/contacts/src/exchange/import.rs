@@ -7,9 +7,10 @@ use acloud::prelude::*;
 use super::source::{self, AT_ONCE, MOST_PEOPLE, Piece, Surveyed};
 use crate::books::{Book, Books};
 use crate::budget::Budget;
-use crate::change::{Plan, Step};
+use crate::change::Plan;
+use crate::journal::Step;
 use crate::language::refuse;
-use crate::store;
+use crate::shelf;
 use crate::tables::{Import, NewImport};
 use crate::vcard::{self, Node};
 
@@ -111,7 +112,7 @@ fn portion(piece: &Piece, book: &Book, state: &Import) -> Result<Portion> {
         .iter()
         .filter_map(|(_, one)| one.as_ref().ok().map(|(uid, _)| uid.as_str()))
         .collect();
-    let known = store::etags(book.mirror, &uids)?;
+    let known = shelf::ids(&book.held, &uids)?;
     let mut out = Portion {
         plan: Plan::new(),
         count: 0,
@@ -154,13 +155,13 @@ fn labeled(mut node: Node, label: &str) -> Result<Node> {
     Ok(node)
 }
 
-fn apply(books: &Books, step: &Step, done: Portion, state: &mut Import) -> Result<()> {
+fn apply(step: &Step, done: Portion, state: &mut Import) -> Result<()> {
     state.created += done.count;
     state.skipped += done.skipped;
     state.failed.0.extend(done.failed);
     state.failed.0.truncate(MOST_FAILURES);
     state.place = i64::try_from(done.end)?;
-    done.plan.apply(books, step)
+    done.plan.apply(step)
 }
 
 pub fn proceed(books: &Books, id: Id) -> Result<()> {
@@ -190,7 +191,7 @@ pub fn proceed(books: &Books, id: Id) -> Result<()> {
         }
         let next = portion(&piece, book, &state)?;
         budget.spend(AT_ONCE, next.bytes);
-        apply(books, &step, next, &mut state)?;
+        apply(&step, next, &mut state)?;
         state = state.update()?;
         acloud::db::save()?;
     }

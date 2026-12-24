@@ -9,9 +9,9 @@ use crate::change;
 use crate::details::{self, Suits};
 use crate::list::{self, ListQuery};
 use crate::mailbox::{self, Contacted, Letter};
-use crate::mirror::id_list;
 use crate::photos;
 use crate::text::fold;
+use crate::text::id_list;
 use crate::vcard::{self, Labeled};
 
 const MOST_SHOWN: usize = 100;
@@ -42,11 +42,11 @@ fn owners(books: &Books, people: &[Contacted]) -> Result<BTreeMap<String, Owner>
         .collect();
     let rows: Vec<(String, Id, String)> = statement(
         "SELECT k.key, c.id, c.name FROM card_key k JOIN card c ON c.id = k.card
-         WHERE k.mirror = ANY(cast(cast($1 AS text) AS bigint[]))
+         WHERE k.scope = ANY(cast(cast($1 AS text) AS bigint[]))
            AND k.key = ANY(ARRAY(SELECT jsonb_array_elements_text($2)))
          ORDER BY c.id DESC LIMIT 5000",
     )
-    .bind(id_list(&books.mirrors()))
+    .bind(id_list(&books.scopes()))
     .bind(Json(json!(keys)))
     .rows()?;
     let found = rows.into_iter().map(|(key, id, name)| (key, (id, name)));
@@ -121,7 +121,7 @@ pub fn letters(books: &Books, person: &str, id: Id) -> Result<Letters> {
     let fields = vcard::fields(&held.node()?);
     let addresses: Vec<String> = fields.emails.into_iter().map(|one| one.value).collect();
     let letters = mailbox::letters(&addresses)?;
-    let numbers = if books.by_mirror(held.mirror)?.can_write() {
+    let numbers = if books.by_scope(held.scope)?.can_write() {
         let texts = mailbox::written_by(&addresses, &letters).unwrap_or_else(|error| {
             acloud::log::warn!("mails of a contact could not be read: {:?}", error.kind());
             Vec::new()
@@ -146,11 +146,11 @@ pub fn addresses(books: &Books, label: &str, ids: &[Id]) -> Result<Vec<String>> 
     let rows: Vec<(String,)> = statement(
         "SELECT DISTINCT email COLLATE \"C\" FROM card WHERE email <> ''
            AND id = ANY(cast(cast($1 AS text) AS bigint[]))
-           AND mirror = ANY(cast(cast($2 AS text) AS bigint[]))
+           AND scope = ANY(cast(cast($2 AS text) AS bigint[]))
          ORDER BY 1 LIMIT 5000",
     )
     .bind(id_list(&ids))
-    .bind(id_list(&books.mirrors()))
+    .bind(id_list(&books.scopes()))
     .rows()?;
     Ok(rows.into_iter().map(|(email,)| email).collect())
 }

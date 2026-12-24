@@ -5,9 +5,9 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 
 use crate::books::Books;
-use crate::mirror::id_list;
+use crate::text::id_list;
 use crate::text::{fold, words};
-use crate::{store, vcard};
+use crate::{shelf, vcard};
 
 const MOST_FOUND: usize = 50;
 const MOST_ASKED: usize = 50;
@@ -26,8 +26,8 @@ fn is_address(text: &str) -> bool {
 }
 
 fn addresses(ids: &[Id]) -> Result<BTreeMap<Id, Vec<String>>> {
-    let cards = store::read(ids)?.into_iter().filter_map(|old| {
-        let fields = vcard::fields(&vcard::parse(&old.data).ok()?);
+    let cards = shelf::held(ids)?.into_iter().filter_map(|old| {
+        let fields = vcard::fields(&old.node().ok()?);
         let emails = fields.emails.into_iter();
         let emails = emails.map(|one| one.value.trim().to_owned());
         Some((old.id, emails.filter(|one| is_address(one)).collect()))
@@ -39,7 +39,7 @@ fn candidates(books: &Books, wanted: &[String]) -> Result<Vec<(Id, String)>> {
     let first = wanted.first().cloned().unwrap_or_default();
     statement(
         "SELECT id, name FROM card
-         WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
+         WHERE scope = ANY(cast(cast($1 AS text) AS bigint[]))
            AND email <> '' AND strpos(haystack, $2) > 0
            AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text($3) w
                  WHERE strpos(haystack, w.value) = 0)
@@ -48,7 +48,7 @@ fn candidates(books: &Books, wanted: &[String]) -> Result<Vec<(Id, String)>> {
                WHEN strpos(first, $2) > 0 OR starts_with(lower(email), $2) THEN 2 ELSE 3 END,
              starred DESC, first COLLATE \"C\", id LIMIT $4",
     )
-    .bind(id_list(&books.mirrors()))
+    .bind(id_list(&books.scopes()))
     .bind(first)
     .bind(Json(json!(wanted)))
     .bind(CANDIDATES)
@@ -111,12 +111,12 @@ pub fn known(books: &Books, asked: Vec<String>) -> Result<Vec<String>> {
         .map(|address| format!("e:{}", fold(address.trim())))
         .collect();
     let rows: Vec<(Id,)> = statement(
-        "SELECT DISTINCT ON (k.key, k.mirror) k.card FROM card_key k
-         WHERE k.mirror = ANY(cast(cast($1 AS text) AS bigint[]))
+        "SELECT DISTINCT ON (k.key, k.scope) k.card FROM card_key k
+         WHERE k.scope = ANY(cast(cast($1 AS text) AS bigint[]))
            AND k.key = ANY(ARRAY(SELECT jsonb_array_elements_text($2)))
-         ORDER BY k.key, k.mirror, k.card LIMIT 500",
+         ORDER BY k.key, k.scope, k.card LIMIT 500",
     )
-    .bind(id_list(&books.mirrors()))
+    .bind(id_list(&books.scopes()))
     .bind(Json(json!(keys)))
     .rows()?;
     let ids: Vec<Id> = rows.into_iter().map(|(id,)| id).collect();

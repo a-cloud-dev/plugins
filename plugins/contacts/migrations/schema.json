@@ -1,6 +1,6 @@
 {
-  "migration": 4,
-  "floor": 0,
+  "migration": 5,
+  "floor": 5,
   "tables": [
     {
       "name": "address_book",
@@ -97,13 +97,29 @@
       "name": "card",
       "columns": [
         {
-          "name": "mirror",
+          "name": "book",
           "type": "i64",
           "nullable": false,
           "unique": false,
           "index": false,
-          "references": "mirror",
+          "references": "address_book",
           "on_delete": "cascade"
+        },
+        {
+          "name": "scope",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "uri",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         },
         {
           "name": "uid",
@@ -122,7 +138,47 @@
           "references": null
         },
         {
-          "name": "round",
+          "name": "turn",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "private",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "size",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "data",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "picture_at",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "picture_size",
           "type": "i32",
           "nullable": false,
           "unique": false,
@@ -274,7 +330,7 @@
           "references": null
         },
         {
-          "name": "updated_at",
+          "name": "changed_at",
           "type": "timestamp",
           "nullable": false,
           "unique": false,
@@ -284,18 +340,26 @@
       ],
       "unique": [
         [
-          "mirror",
+          "book",
+          "uri"
+        ],
+        [
+          "book",
           "uid"
         ]
       ],
       "index": [
         [
-          "mirror",
+          "book",
+          "turn"
+        ],
+        [
+          "scope",
           "starred",
           "first"
         ],
         [
-          "mirror",
+          "scope",
           "starred",
           "last"
         ]
@@ -305,7 +369,7 @@
       "name": "card_key",
       "columns": [
         {
-          "name": "mirror",
+          "name": "scope",
           "type": "i64",
           "nullable": false,
           "unique": false,
@@ -332,52 +396,38 @@
       ],
       "index": [
         [
-          "mirror",
+          "scope",
           "key",
           "card"
         ]
       ]
     },
     {
-      "name": "card_text",
+      "name": "change",
       "columns": [
         {
-          "name": "card",
+          "name": "book",
           "type": "i64",
           "nullable": false,
-          "unique": true,
-          "index": false,
-          "references": "card",
+          "unique": false,
+          "index": true,
+          "references": "address_book",
           "on_delete": "cascade"
         },
         {
-          "name": "data",
-          "type": "text",
+          "name": "scope",
+          "type": "i64",
           "nullable": false,
           "unique": false,
           "index": false,
           "references": null
-        }
-      ]
-    },
-    {
-      "name": "change",
-      "columns": [
-        {
-          "name": "mirror",
-          "type": "i64",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": "mirror",
-          "on_delete": "cascade"
         },
         {
           "name": "uid",
           "type": "text",
           "nullable": false,
           "unique": false,
-          "index": true,
+          "index": false,
           "references": null
         },
         {
@@ -457,7 +507,7 @@
           "type": "timestamp",
           "nullable": false,
           "unique": false,
-          "index": false,
+          "index": true,
           "references": null
         },
         {
@@ -471,8 +521,12 @@
       ],
       "index": [
         [
-          "mirror",
+          "scope",
           "at"
+        ],
+        [
+          "scope",
+          "uid"
         ],
         [
           "person",
@@ -801,65 +855,6 @@
       ]
     },
     {
-      "name": "mirror",
-      "columns": [
-        {
-          "name": "collection",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "view",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "token",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "complete",
-          "type": "bool",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "round",
-          "type": "i32",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "seen_at",
-          "type": "timestamp",
-          "nullable": false,
-          "unique": false,
-          "index": true,
-          "references": null
-        }
-      ],
-      "unique": [
-        [
-          "collection",
-          "view"
-        ]
-      ]
-    },
-    {
       "name": "photo",
       "columns": [
         {
@@ -926,110 +921,24 @@
       ]
     },
     {
-      "name": "sheet",
+      "name": "tally",
       "columns": [
         {
           "name": "book",
           "type": "i64",
           "nullable": false,
           "unique": false,
-          "index": false,
+          "index": true,
           "references": "address_book",
           "on_delete": "cascade"
         },
         {
-          "name": "uri",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "uid",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "etag",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "private",
-          "type": "bool",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "size",
-          "type": "i32",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "data",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "turn",
+          "name": "scope",
           "type": "i64",
           "nullable": false,
           "unique": false,
           "index": false,
           "references": null
-        },
-        {
-          "name": "changed_at",
-          "type": "timestamp",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        }
-      ],
-      "unique": [
-        [
-          "book",
-          "uri"
-        ],
-        [
-          "book",
-          "uid"
-        ]
-      ],
-      "index": [
-        [
-          "book",
-          "turn"
-        ]
-      ]
-    },
-    {
-      "name": "tally",
-      "columns": [
-        {
-          "name": "mirror",
-          "type": "i64",
-          "nullable": false,
-          "unique": false,
-          "index": true,
-          "references": "mirror",
-          "on_delete": "cascade"
         },
         {
           "name": "kind",
@@ -1063,6 +972,13 @@
           "index": false,
           "references": null
         }
+      ],
+      "unique": [
+        [
+          "scope",
+          "kind",
+          "name"
+        ]
       ]
     }
   ]

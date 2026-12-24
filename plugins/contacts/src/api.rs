@@ -22,7 +22,7 @@ pub mod api {
     }
 
     pub fn find(words: String, how_many: u32) -> Result<Vec<Person>> {
-        let found = lookup::find(&Books::at_once()?, &words, usize::try_from(how_many)?)?;
+        let found = lookup::find(&Books::load()?, &words, usize::try_from(how_many)?)?;
         let shown = found.into_iter().map(|one| Person {
             name: one.name,
             address: one.address,
@@ -31,14 +31,14 @@ pub mod api {
     }
 
     pub fn known(addresses: Vec<String>) -> Result<Vec<String>> {
-        lookup::known(&Books::at_once()?, addresses)
+        lookup::known(&Books::load()?, addresses)
     }
 
     pub fn birthdays(from: String, to: String) -> Result<Vec<Birthday>> {
         let read = |text: &str| {
             Date::parse(text).ok_or_else(|| Error::invalid("a day is written like 2026-12-24"))
         };
-        let found = birthdays::between(&Books::seen()?, read(&from)?, read(&to)?)?;
+        let found = birthdays::between(&Books::load()?, read(&from)?, read(&to)?)?;
         let shown = found.into_iter().map(|one| Birthday {
             contact: one.contact,
             book: one.book,

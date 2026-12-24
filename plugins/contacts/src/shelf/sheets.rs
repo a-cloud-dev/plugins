@@ -1,13 +1,14 @@
-use std::collections::BTreeMap;
-
 use acloud::db;
 use acloud::prelude::*;
 
+use super::put::Wanted;
 use super::round::{Head, by_uri};
-use super::rows::{self, NewSheet, Spot};
-use super::write::MOST_SHEETS;
+use super::rows::{self, Spot};
+use super::work::Work;
 use super::{Right, Shelf, read};
-use crate::vcard;
+use crate::journal::Step;
+use crate::record::{self, Place};
+use crate::vcard::{self, Node};
 
 pub const LARGEST_CARD: usize = 1_000_000;
 
@@ -50,14 +51,9 @@ pub struct Transfer<'a> {
 
 struct Incoming {
     uid: String,
-    private: bool,
+    node: Node,
     data: String,
     is_as_sent: bool,
-}
-
-struct Desk {
-    turns: BTreeMap<Id, (i64, i64)>,
-    now: Timestamp,
 }
 
 impl From<Error> for Fault {
@@ -106,12 +102,11 @@ impl Incoming {
         let Ok(mut node) = vcard::parse(&data) else {
             return Err(unknown);
         };
-        let private = vcard::is_private(&node);
         let uid = vcard::first_text(&node, "UID");
         if !uid.trim().is_empty() {
             return Ok(Self {
                 uid,
-                private,
+                node,
                 data,
                 is_as_sent: true,
             });
@@ -120,8 +115,8 @@ impl Incoming {
         vcard::set_uid(&mut node, &uid);
         Ok(Self {
             uid,
-            private,
             data: node.render(),
+            node,
             is_as_sent: false,
         })
     }
@@ -146,76 +141,44 @@ fn guard(shelf: &Shelf, old: Option<&Head>, condition: &Condition) -> Outcome<()
     if is_met { Ok(()) } else { Err(Fault::Changed) }
 }
 
-impl Desk {
-    fn open(shelves: &[&Shelf]) -> Outcome<Self> {
-        let turns = rows::lock(shelves.iter().map(|shelf| shelf.key).collect())?;
-        Ok(Self {
-            turns,
-            now: Timestamp::now(),
-        })
+fn store(
+    work: &mut Work,
+    shelf: &Shelf,
+    uri: &str,
+    old: Option<&Head>,
+    sent: Incoming,
+) -> Outcome<Kept> {
+    let card = old.map(|old| old.card);
+    let key = (shelf.key, sent.uid);
+    let held = rows::kept(std::slice::from_ref(&key))?;
+    let is_taken = |other: &rows::Kept| other.card != card && !work.takes_out(other.card);
+    if held.values().any(is_taken) {
+        return Err(Fault::UidTaken(key.1));
     }
-
-    fn next(&mut self, shelf: &Shelf, more: i64) -> Outcome<i64> {
-        let (turn, sheets) = self.turns.get_mut(&shelf.key).ok_or(Fault::Missing)?;
-        *turn += 1;
-        *sheets += more;
-        if more > 0 && *sheets > MOST_SHEETS {
-            return Err(Fault::Full("an address book has at most 50,000 contacts"));
-        }
-        Ok(*turn)
+    if let Some(old) = old.filter(|old| old.uid != key.1) {
+        let turn = work.next(shelf.key, 0)?;
+        work.renamed.push(Spot::gone(old.card, shelf.key, turn));
     }
-
-    fn trace(&mut self, shelf: &Shelf, old: &Head, more: i64) -> Outcome<Vec<Spot>> {
-        let gone = vec![Spot {
-            sheet: old.sheet,
-            book: shelf.key,
-            turn: self.next(shelf, more)?,
-            etag: String::new(),
-        }];
-        rows::trace(&gone)?;
-        Ok(gone)
-    }
-
-    fn take_out(&mut self, shelf: &Shelf, old: &Head) -> Outcome<()> {
-        let gone = self.trace(shelf, old, -1)?;
-        Ok(rows::delete(&gone, &[])?)
-    }
-
-    fn store(
-        &mut self,
-        shelf: &Shelf,
-        uri: &str,
-        old: Option<&Head>,
-        card: Incoming,
-    ) -> Outcome<Kept> {
-        let sheet = old.map(|old| old.sheet);
-        let key = (shelf.key, card.uid);
-        let held = rows::kept(std::slice::from_ref(&key))?;
-        if held.values().any(|other| other.sheet != sheet) {
-            return Err(Fault::UidTaken(key.1));
-        }
-        if let Some(old) = old.filter(|old| old.uid != key.1) {
-            self.trace(shelf, old, 0)?;
-        }
-        let turn = self.next(shelf, i64::from(old.is_none()))?;
-        let etag = rows::etag(shelf.key, turn, &key.1, self.now);
-        let written = NewSheet {
-            sheet,
-            book: shelf.key,
-            uri: Some(uri.to_owned()),
-            uid: key.1,
-            etag: etag.clone(),
-            private: card.private,
-            data: card.data,
-            turn,
-        };
-        rows::put(vec![written], self.now)?;
-        Ok(Kept {
-            etag,
-            is_new: old.is_none(),
-            is_as_sent: card.is_as_sent,
-        })
-    }
+    let turn = work.next(shelf.key, i64::from(old.is_none()))?;
+    let place = Place {
+        book: shelf.key,
+        etag: rows::etag(shelf.key, turn, &key.1, work.now),
+        uid: key.1,
+        turn,
+        now: work.now,
+    };
+    let new = record::read(place, sent.node, sent.data)?;
+    let kept = Kept {
+        etag: new.etag.clone(),
+        is_new: old.is_none(),
+        is_as_sent: sent.is_as_sent,
+    };
+    work.put.push(Wanted {
+        card,
+        uri: Some(uri.to_owned()),
+        new,
+    });
+    Ok(kept)
 }
 
 fn at(shelf: &Shelf, uri: &str) -> Outcome<Option<Head>> {
@@ -226,11 +189,11 @@ pub fn put(shelf: &Shelf, uri: &str, data: String, condition: &Condition) -> Out
     writable(shelf)?;
     let card = Incoming::read(data)?;
     whole(|| {
-        let mut desk = Desk::open(&[shelf])?;
+        let mut work = Work::open(vec![shelf.key])?;
         let old = at(shelf, uri)?;
         guard(shelf, old.as_ref(), condition)?;
-        let kept = desk.store(shelf, uri, old.as_ref(), card)?;
-        rows::advance(&desk.turns)?;
+        let kept = store(&mut work, shelf, uri, old.as_ref(), card)?;
+        work.settle(&Step::elsewhere()?)?;
         Ok(kept)
     })
 }
@@ -238,11 +201,11 @@ pub fn put(shelf: &Shelf, uri: &str, data: String, condition: &Condition) -> Out
 pub fn remove(shelf: &Shelf, uri: &str, condition: &Condition) -> Outcome<()> {
     writable(shelf)?;
     whole(|| {
-        let mut desk = Desk::open(&[shelf])?;
+        let mut work = Work::open(vec![shelf.key])?;
         let old = at(shelf, uri)?.ok_or(Fault::Missing)?;
         guard(shelf, Some(&old), condition)?;
-        desk.take_out(shelf, &old)?;
-        Ok(rows::advance(&desk.turns)?)
+        work.leave(shelf.key, old.card)?;
+        Ok(work.settle(&Step::elsewhere()?)?)
     })
 }
 
@@ -256,7 +219,7 @@ pub fn transfer(wanted: &Transfer<'_>) -> Outcome<Kept> {
         return Err(Fault::Denied("The source and the destination are the same"));
     }
     whole(|| {
-        let mut desk = Desk::open(&[from, to])?;
+        let mut work = Work::open(vec![from.key, to.key])?;
         let source = at(from, wanted.uri)?.ok_or(Fault::Missing)?;
         guard(from, Some(&source), &Condition::None)?;
         let old = at(to, wanted.new_uri)?;
@@ -267,11 +230,11 @@ pub fn transfer(wanted: &Transfer<'_>) -> Outcome<Kept> {
         let mut held = read(vec![source])?;
         let (source, data) = held.pop().ok_or(Fault::Missing)?;
         if wanted.is_move {
-            desk.take_out(from, &source)?;
+            work.leave(from.key, source.card)?;
         }
         let card = Incoming::read(data)?;
-        let kept = desk.store(to, wanted.new_uri, old.as_ref(), card)?;
-        rows::advance(&desk.turns)?;
+        let kept = store(&mut work, to, wanted.new_uri, old.as_ref(), card)?;
+        work.settle(&Step::elsewhere()?)?;
         Ok(kept)
     })
 }

@@ -10,7 +10,7 @@ import { acted } from './shared/undo.ts'
 import { NOTHING, type FrameData, type Row } from './shared/types.ts'
 
 const book = { id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner' as const, owner: 'Anna', usual: true, count: 2, shares: [] }
-const frame: FrameData = { books: [book], labels: [{ name: 'Choir', count: 1 }], prefs: { sort: 'first', columns: ['email', 'phone'] }, loading: false, total: 2, undo: null }
+const frame: FrameData = { books: [book], labels: [{ name: 'Choir', count: 1 }], prefs: { sort: 'first', columns: ['email', 'phone'] }, total: 2, undo: null }
 const row = (id: number, name: string): Row => ({ id, name, company: '', job: '', email: `${id}@example.com`, phone: '', city: '', labels: [], starred: id === 1, book: 'b1', birthday: '', photo: false })
 const query = { q: '', label: '', book: '', view: '', page: 0 }
 const found = { rows: [row(1, 'Ida Lund'), row(2, 'Tom Berg')], total: 2, page: 0, pages: 1, letters: [] }
