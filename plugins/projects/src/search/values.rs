@@ -85,11 +85,26 @@ fn candidates(name: &str) -> acloud::Result<Vec<(String, String)>> {
     Ok(people)
 }
 
+fn at_address(text: String) -> Result<Vec<String>, QueryError> {
+    if names::must_be_written_out() {
+        return Err(QueryError::new(
+            format!("write the name of the person instead of {text}"),
+            format!("Bitte den Namen der Person statt {text} schreiben"),
+            0,
+        ));
+    }
+    let found = names::at_address(&text).ok().flatten();
+    Ok(vec![found.map_or(text, |party| party.id)])
+}
+
 pub fn people_of(value: &Value) -> Result<Vec<String>, QueryError> {
     if matches!(value, Value::Func(Func::CurrentUser, _)) {
         return Ok(vec![access::person()]);
     }
     let name = text_of(value)?.to_owned();
+    if name.contains('@') {
+        return at_address(name);
+    }
     let lower = name.to_lowercase();
     let mut ids: Vec<String> = candidates(&name)
         .unwrap_or_default()

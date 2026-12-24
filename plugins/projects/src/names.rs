@@ -1,6 +1,7 @@
 use std::cell::Cell;
 use std::collections::HashMap;
 
+use acloud::directory::{self, Party, PartyKind};
 use acloud::prelude::*;
 
 use crate::tables::KnownName;
@@ -74,6 +75,20 @@ pub fn learning<T>(work: impl FnOnce() -> T) -> T {
     let done = work();
     LEARNING.set(false);
     done
+}
+
+pub fn at_address(text: &str) -> Result<Option<Party>> {
+    if !text.contains('@') {
+        return Ok(None);
+    }
+    let found = directory::by_address(&[text.trim()])?.into_iter().next();
+    Ok(found
+        .flatten()
+        .filter(|party| party.kind == PartyKind::User))
+}
+
+pub fn must_be_written_out() -> bool {
+    LEARNING.get() || access::is_acting()
 }
 
 pub fn met(id: &str, name: &str) -> Result<()> {

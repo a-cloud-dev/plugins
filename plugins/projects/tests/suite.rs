@@ -1,6 +1,8 @@
 #[cfg(test)]
 mod access;
 #[cfg(test)]
+mod addresses;
+#[cfg(test)]
 mod affected;
 #[cfg(test)]
 mod ahead;

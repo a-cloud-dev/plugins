@@ -172,6 +172,16 @@ fn person(party: Party) -> Person {
     }
 }
 
+fn alike(text: &str) -> Result<Vec<Party>> {
+    let short: String = text.chars().take(50).collect();
+    let mut found = directory::find(crate::input::to_find(&short), CANDIDATES)?;
+    let addressed = names::at_address(text)?;
+    if let Some(party) = addressed.filter(|party| found.iter().all(|one| one.id != party.id)) {
+        found.insert(0, party);
+    }
+    Ok(found)
+}
+
 pub fn candidates(project: i64, text: &str) -> Result<Candidates> {
     access::require(project, Level::Admin)?;
     let taken: Vec<Grantee> = Project::item(project)
@@ -179,12 +189,10 @@ pub fn candidates(project: i64, text: &str) -> Result<Candidates> {
         .into_iter()
         .map(|s| s.grantee)
         .collect();
-    let text: String = text.chars().take(50).collect();
-    let (groups, people): (Vec<Party>, Vec<Party>) =
-        directory::find(crate::input::to_find(&text), CANDIDATES)?
-            .into_iter()
-            .filter(|p| !taken.contains(&p.grantee()))
-            .partition(|p| p.kind == PartyKind::Group);
+    let (groups, people): (Vec<Party>, Vec<Party>) = alike(text)?
+        .into_iter()
+        .filter(|p| !taken.contains(&p.grantee()))
+        .partition(|p| p.kind == PartyKind::Group);
     Ok(Candidates {
         people: people.into_iter().map(person).collect(),
         groups: groups.into_iter().map(person).collect(),
@@ -192,11 +200,9 @@ pub fn candidates(project: i64, text: &str) -> Result<Candidates> {
 }
 
 pub fn everyone(text: &str) -> Result<Candidates> {
-    let text: String = text.chars().take(50).collect();
-    let (groups, people): (Vec<Party>, Vec<Party>) =
-        directory::find(crate::input::to_find(&text), CANDIDATES)?
-            .into_iter()
-            .partition(|p| p.kind == PartyKind::Group);
+    let (groups, people): (Vec<Party>, Vec<Party>) = alike(text)?
+        .into_iter()
+        .partition(|p| p.kind == PartyKind::Group);
     Ok(Candidates {
         people: people.into_iter().map(person).collect(),
         groups: groups.into_iter().map(person).collect(),
@@ -298,11 +304,12 @@ fn read_people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Per
 }
 
 pub fn named(project: i64, text: &str) -> Result<Option<String>> {
+    if let Some(party) = names::at_address(text)? {
+        let may = access::may(project, &party.id, Level::Member)?;
+        return Ok(may.then_some(party.id));
+    }
     let short: String = text.chars().take(50).collect();
     let found = people_who_may(project, &short, Level::Member)?;
-    if text.contains('@') && found.len() == 1 {
-        return Ok(found.into_iter().next().map(|person| person.id));
-    }
     let fits = |person: &Person| person.name.to_lowercase() == text.to_lowercase();
     let mut same = found.into_iter().filter(fits);
     let first = same.next().filter(|_| same.next().is_none());
