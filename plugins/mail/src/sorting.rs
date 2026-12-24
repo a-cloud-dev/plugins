@@ -10,6 +10,7 @@ use crate::listing::Sight;
 use crate::mailbox::{self, Folders, Head, Kind, Narrow};
 use crate::people::Me;
 use crate::places::Place;
+use crate::prefs;
 use crate::search::{self, Judge, parse};
 use crate::spam::Nose;
 use crate::tables::{Filter, Mute, Preference};
@@ -36,17 +37,11 @@ fn latest() -> Result<Vec<Head>> {
 fn start(row: Preference, heads: &[Head]) -> Result<()> {
     let news = mailbox::news("", 1)?;
     let newest = heads.iter().map(number).max();
-    Preference {
-        token: news.token,
-        swept: newest.unwrap_or(0),
-        ..row
-    }
-    .update()?;
-    Ok(())
+    prefs::keep_sorted(row.id, &news.token, newest.unwrap_or(0))
 }
 
 pub fn arm(person: &str) -> Result<()> {
-    let row = crate::prefs::load(person)?;
+    let row = prefs::load(person)?;
     if row.token.is_empty() {
         start(row, &latest()?)?;
     }
@@ -63,11 +58,7 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
     let has_tabs = !row.categories.is_empty() && row.layout == "tabs";
     if wanted.is_empty() && muted.is_empty() && !has_tabs && nose.is_none() {
         if !row.token.is_empty() {
-            Preference {
-                token: String::new(),
-                ..row
-            }
-            .update()?;
+            prefs::keep_sorted(row.id, "", 0)?;
         }
         return Ok(false);
     }
@@ -95,12 +86,7 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
         sorter.meet(fresh.iter().copied())?;
     }
     let swept = fresh.iter().map(|head| number(head)).max();
-    Preference {
-        token: news.token,
-        swept: swept.unwrap_or(row.swept).max(row.swept),
-        ..row
-    }
-    .update()?;
+    prefs::keep_sorted(row.id, &news.token, swept.unwrap_or(0))?;
     let (bad, fresh) = match &nose {
         Some(nose) => sniff(&sorter, folders, nose, fresh)?,
         None => (Vec::new(), fresh),

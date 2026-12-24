@@ -8,7 +8,6 @@ use crate::peek;
 use crate::people::Me;
 use crate::prefs;
 use crate::subscriptions;
-use crate::tables::Preference;
 
 const HITS: u32 = 50;
 const TALKS_A_STEP: u32 = 10;
@@ -139,13 +138,7 @@ pub fn step() -> Result<Progress> {
     let changed =
         news.token != row.index_token || place != row.index_place || complete != row.indexed_all;
     if changed {
-        Preference {
-            index_token: news.token,
-            index_place: place,
-            indexed_all: complete,
-            ..row
-        }
-        .update()?;
+        prefs::keep_indexed(row.id, &news.token, &place, complete)?;
     }
     Ok(Progress {
         complete: complete && !news.more,

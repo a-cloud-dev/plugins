@@ -169,3 +169,26 @@ fn changed_mail_reloads_open_pages() {
     post.arrive("lena@example.com", "Boat", "Hi");
     assert_eq!(post.app.stand_ins().changes[0].kind, "box");
 }
+
+#[test]
+fn a_changed_setting_stays_while_mail_is_sorted_and_indexed() {
+    let mut post = Post::start();
+    post.arrive("lena@example.com", "Boat", "Text");
+    post.page("/");
+    let stale = "SELECT density, index_token FROM preference WHERE person = '1'";
+    let read = |post: &mut Post| {
+        let rows = post.app.run(|| statement(stale).rows::<(String, String)>());
+        rows.unwrap().remove(0)
+    };
+    let before = read(&mut post);
+
+    let wished = json!({"undo_seconds": 10, "pane": "none", "after": "list", "reply_all": false,
+        "previews": true, "layout": "tabs", "categories": ["promotions"], "density": "compact"});
+    post.put("/prefs", wished);
+    post.ask("/index", json!({}));
+    post.page("/");
+
+    let after = read(&mut post);
+    assert_eq!(after.0, "compact");
+    assert_ne!(after.1, before.1);
+}

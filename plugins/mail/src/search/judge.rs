@@ -10,6 +10,7 @@ use crate::listing::Sight;
 use crate::mailbox::{self, Head, Kind};
 
 const MOST_LETTERS: usize = 40;
+const ENOUGH_TOGETHER: usize = 30;
 
 pub struct Judge<'a> {
     pub sight: &'a Sight<'a>,
@@ -29,6 +30,14 @@ fn each<'e>(expr: &'e Expr, work: &mut impl FnMut(&'e Term)) {
         Expr::All(parts) | Expr::Any(parts) => parts.iter().for_each(|part| each(part, work)),
         Expr::Not(part) => each(part, work),
         Expr::Is(term) => work(term),
+    }
+}
+
+fn asks_for_all(expr: &Expr) -> bool {
+    match expr {
+        Expr::All(parts) => parts.iter().all(asks_for_all),
+        Expr::Is(_) => true,
+        Expr::Any(_) | Expr::Not(_) => false,
     }
 }
 
@@ -103,8 +112,12 @@ impl<'a> Judge<'a> {
             found.extend(index::find(&self.person, &all)?);
         }
         let together: HashSet<String> = found.iter().map(|hit| hit.message.clone()).collect();
+        let is_enough = asks_for_all(expr) && together.len() >= ENOUGH_TOGETHER;
         for words in wanted {
-            let hits = index::find(&self.person, words)?;
+            let hits = match is_enough {
+                true => Vec::new(),
+                false => index::find(&self.person, words)?,
+            };
             let ids = hits.iter().map(|hit| hit.message.clone());
             let ids = ids.chain(together.iter().cloned()).collect();
             self.bodies.borrow_mut().insert(words.to_owned(), ids);

@@ -6,6 +6,7 @@ use acloud::serde_json;
 
 use crate::index;
 use crate::mailbox::{self, Folders, Kind, Narrow};
+use crate::prefs;
 use crate::tables::{Binned, Preference};
 
 const PAUSE: i64 = 20 * 3600;
@@ -68,12 +69,8 @@ pub fn sweep(row: Preference, folders: &Folders, now: Timestamp) -> Result<()> {
     if now.unix_seconds() - row.binned_at < PAUSE {
         return Ok(());
     }
-    let person = row.person.clone();
-    Preference {
-        binned_at: now.unix_seconds(),
-        ..row
-    }
-    .update()?;
+    let person = row.person;
+    prefs::keep_binned(row.id, now)?;
     let old = now.unix_seconds() - KEPT_DAYS * 86_400;
     let mut here = HashSet::new();
     let mut whole = true;

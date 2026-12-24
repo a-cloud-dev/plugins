@@ -95,18 +95,49 @@ pub fn save(person: &str, prefs: Prefs) -> Result<()> {
         ));
     }
     let row = load(person)?;
-    Preference {
-        undo_seconds: prefs.undo_seconds,
-        pane: prefs.pane,
-        after: prefs.after,
-        reply_all: prefs.reply_all,
-        previews: prefs.previews,
-        layout: prefs.layout,
-        categories: prefs.categories.join(","),
-        density: prefs.density,
-        ..row
-    }
-    .update()?;
+    statement(
+        "UPDATE preference SET undo_seconds = $2, pane = $3, after = $4, reply_all = $5,
+           previews = $6, layout = $7, categories = $8, density = $9 WHERE id = $1",
+    )
+    .bind(row.id)
+    .bind(prefs.undo_seconds)
+    .bind(prefs.pane)
+    .bind(prefs.after)
+    .bind(prefs.reply_all)
+    .bind(prefs.previews)
+    .bind(prefs.layout)
+    .bind(prefs.categories.join(","))
+    .bind(prefs.density)
+    .execute()?;
+    Ok(())
+}
+
+pub fn keep_sorted(id: Id, token: &str, swept: i64) -> Result<()> {
+    statement("UPDATE preference SET token = $2, swept = greatest(swept, $3) WHERE id = $1")
+        .bind(id)
+        .bind(token.to_owned())
+        .bind(swept)
+        .execute()?;
+    Ok(())
+}
+
+pub fn keep_indexed(id: Id, token: &str, place: &str, complete: bool) -> Result<()> {
+    statement(
+        "UPDATE preference SET index_token = $2, index_place = $3, indexed_all = $4 WHERE id = $1",
+    )
+    .bind(id)
+    .bind(token.to_owned())
+    .bind(place.to_owned())
+    .bind(complete)
+    .execute()?;
+    Ok(())
+}
+
+pub fn keep_binned(id: Id, now: Timestamp) -> Result<()> {
+    statement("UPDATE preference SET binned_at = $2 WHERE id = $1")
+        .bind(id)
+        .bind(now.unix_seconds())
+        .execute()?;
     Ok(())
 }
 

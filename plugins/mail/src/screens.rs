@@ -51,6 +51,7 @@ mod handlers {
         if sorting::run(&me, &folders, row)? || woken {
             folders = Folders::load()?;
         }
+        acloud::db::save()?;
         let place = known(Place::read(&query.r#in), &folders);
         let keywords = mailbox::keywords()?;
         let tabs = match (&place, query.q.is_empty()) {

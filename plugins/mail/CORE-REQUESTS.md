@@ -10,6 +10,13 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 - **What a person notices:** mail to other servers stands under "Sent" and is named as not delivered.
 - **Wished:** in a service `connect(host, port, secure_later)` with the same `Connection`, allowed by the administrator with the port ("may reach any server on port 25"), and `lookup(name, kind)`. Private addresses refused by the server.
 
+## 27. `search::find` reads every entry of the app before it looks for the words
+
+- **Measured** on `8a917b54` with 29,000 entries of mail: one `search::find(words, Some(&subject), 50)` takes 780 to 1080 ms, for a person with six mails as well. All of it is `WITH held AS … wanted AS …` (`readable_of` in `capabilities/finding.rs`): it takes apart `about` of every entry of the app, of all people. It grows with the mail of everybody.
+- **What:** when `about` is given, narrow `wanted` to that subject. The index is there already: `plugin_search_entries_subject (tenant, plugin_id, about->0->>'kind', about->0->>'id')`. Without `about`: look for the words first; `visible_entries` checks the hits afterwards anyhow.
+- **Why not an own index:** an app cannot have one. Row rules put the tenant first, and `@>`, `ILIKE` and `@@` are not leakproof, so Postgres reads the whole table instead (tried: 121 ms at 50,000 mails, with a gin index beside it).
+- **Mine meanwhile:** one lookup instead of one per word, where the words together find enough.
+
 ## 26. The new server refuses every app with a badge
 
 - **What:** `OF_THE_SERVER` in `crates/plugins/src/package/component_admission/provided_sections.rs` lacks `acloud:shell/`. So `8a917b54` refuses any plugin with `#[acloud::shell]`: "acloud:shell/contributions@1.0.0: the component exports it and the manifest does not describe it in provides". For the walk I left the badge out, on my machine only.
