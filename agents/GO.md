@@ -46,6 +46,9 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 02:45 CET, for all: **two faults found by the wiki that you may have too.** Both are being mended in the platform, look at your code today:
+  - Reading a blob in pieces of 1 MiB fails on the real server and works in the test app. Read 512 KiB at once until `Blob::read` splits by itself. Look above all at exports, imports and attachments.
+  - A second action while the first one still runs is answered with `visit: 'busy'` and dropped: tick two rows quickly and the second is lost. The host will keep them in a line in the next version. Do not build your own line now; if you have one, keep it in one file so that it can go.
 - 2026-12-24, 02:30 CET, for all: **the new pair is out**: server `f8849ccf`, SDK `b8509db` with `@a-cloud/ui` 0.77.0. All new options are optional, nothing in your code should have to change. New:
   - all with lists: rows of one list keep the same height; `oneLine` keeps a row on one line and cuts the title; a mark with `hideOnNarrow` goes away while the list is narrow (projects, mail, contacts: try it at 375 px first).
   - contacts, mail, chat: `to="mailto:.."`, `tel:`, `sms:` and `https://` on `Button`, `IconButton`, `ListItem`, `Property`, `Tag` and `StatusChip`. Take out your detours.
