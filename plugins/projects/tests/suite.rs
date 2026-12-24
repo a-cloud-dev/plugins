@@ -63,6 +63,8 @@ mod rule_actions;
 #[cfg(test)]
 mod rule_calls;
 #[cfg(test)]
+mod rule_once;
+#[cfg(test)]
 mod rule_texts;
 #[cfg(test)]
 mod scenarios;

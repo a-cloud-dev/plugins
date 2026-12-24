@@ -43,7 +43,7 @@ export function Automation({ project, projects, config, rules, runs, people, ser
   const refusal = useRefusal()
   const [error, setError] = useState('')
   const [opened, setOpened] = useState<(Opening & { name: string }) | null>(null)
-  const ready = templates(config)
+  const ready = templates(config, t)
   const save = ({ id, home: _, ...rule }: Draft & { home?: string | null }) => (id === undefined ? send('post', post(`/${project.key}/rules`), { rule }) : send('put', put(`/rules/${id}`), { rule }))
   const start = (id: string) => {
     setChoosing(false)

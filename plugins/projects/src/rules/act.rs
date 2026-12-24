@@ -143,9 +143,9 @@ impl Turn<'_> {
             "start" => wanted.start_date = day_in(argument),
             "points" => wanted.points = Some(Some(self.points(loaded, argument)?)),
             "resolution" => wanted.resolution = Some(argument.clone()),
-            "summary" => wanted.summary = Some(self.title(loaded, argument)?),
+            "summary" => wanted.summary = Some(self.title(&*loaded, argument)?),
             "describe" => {
-                let text = self.filled(loaded, argument, str::to_owned)?;
+                let text = self.filled(&*loaded, argument, str::to_owned)?;
                 wanted.description = Some(Some(document(&text)));
             }
             _ => self.sorted(loaded, action, &mut wanted)?,

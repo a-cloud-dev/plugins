@@ -159,7 +159,11 @@ fn a_removed_link_a_file_and_a_move_between_projects_start_rules() {
     w.project("EVE");
     w.project("NEW");
     let (one, _) = (w.issue("EVE", "Rope"), w.issue("EVE", "Mast"));
-    for (key, event) in [("EVE", "unlinked"), ("EVE", "attached"), ("NEW", "relocated")] {
+    for (key, event) in [
+        ("EVE", "unlinked"),
+        ("EVE", "attached"),
+        ("NEW", "relocated"),
+    ] {
         let actions = json!([{"kind": "label", "argument": event}]);
         rule(&mut w, key, event, "", actions);
     }

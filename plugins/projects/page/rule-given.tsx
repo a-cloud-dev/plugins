@@ -21,7 +21,7 @@ function LinkPart({ argument, onChange }: Part) {
   )
 }
 
-function MakePart({ argument, config, onChange }: Part & { config: Config }) {
+function MakePart({ argument, config, alone, onChange }: Part & { config: Config; alone: boolean }) {
   const t = useText()
   const given = makingOf(argument)
   const set = (changes: Partial<typeof given>) => onChange(JSON.stringify({ ...given, ...changes }))
@@ -31,7 +31,7 @@ function MakePart({ argument, config, onChange }: Part & { config: Config }) {
       <Select label={t('prj.field.type')} value={String(given.typeId)} options={types.map((type) => ({ value: String(type.id), label: type.name }))} onChange={(type) => set({ typeId: Number(type) })} />
       <TextField label={t('prj.field.summary')} maxLength={255} value={given.summary} onChange={(summary) => set({ summary })} />
       <TextField label={t('prj.description')} multiline maxLength={1000} value={given.description} onChange={(description) => set({ description })} />
-      <Select label={t('prj.rule.tie')} value={given.tie} options={[{ value: '', label: t('prj.rule.tieNone') }, ...LINKS.map((kind) => ({ value: kind, label: t(`prj.link.${kind}`) }))]} onChange={(tie) => set({ tie })} />
+      {alone ? null : <Select label={t('prj.rule.tie')} value={given.tie} options={[{ value: '', label: t('prj.rule.tieNone') }, ...LINKS.map((kind) => ({ value: kind, label: t(`prj.link.${kind}`) }))]} onChange={(tie) => set({ tie })} />}
     </Stack>
   )
 }
@@ -64,7 +64,7 @@ function ValuePart({ argument, config, people, onChange }: Part & { config: Conf
 
 export const GIVEN: readonly string[] = ['link', 'create', 'log', 'value']
 
-export function RuleGiven({ kind, ...part }: Part & { kind: string; config: Config; people: Person[] }) {
+export function RuleGiven({ kind, ...part }: Part & { kind: string; config: Config; people: Person[]; alone: boolean }) {
   if (kind === 'link') return <LinkPart {...part} />
   if (kind === 'create') return <MakePart {...part} />
   if (kind === 'log') return <TimePart {...part} />

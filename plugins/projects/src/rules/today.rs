@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use super::{Turn, check, clock, met, owned, reach, run};
+use super::{Turn, alone, check, clock, met, owned, reach, run};
 use crate::access::{self, Level, Visible};
 use crate::search::run as found;
 use crate::tables::{Issue, Rule, Status};
@@ -27,6 +27,9 @@ fn through(rule: &Rule) -> Result<()> {
     let projects = reach::of(rule)?;
     if projects.is_empty() {
         return Ok(());
+    }
+    if projects.contains(&rule.project_id) {
+        alone::once(rule, Turn::of(rule, ""), rule.project_id)?;
     }
     match reached(rule, &projects) {
         Err(error) if error.kind().status() < 500 => {

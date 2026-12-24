@@ -1,12 +1,6 @@
 # What Projects needs from the core
 
-Each entry says what is missing, why, and what it could look like. Until an entry arrives, Projects does without it; nothing here is built around the platform. Checked with SDK 4413667 and a.cloud 805397b1.
-
-## First of all
-
-| Missing | Why | Could look like |
-| --- | --- | --- |
-| Who holds a right on a thing | An assignee field needs the people of a project, and members may not read the shares. Projects now keeps a list of the people whom an administrator added, and asks `who_may` about them and about those who have or reported an issue. Members of a group are missing until they get their first issue, unless they are among the first 20 of the directory. | `resource.people(action, text, limit)` for everybody who may `view` it |
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Projects does without it; nothing here is built around the platform. Checked with SDK 9e4384e and a.cloud 52ea6e80.
 
 ## Page elements
 

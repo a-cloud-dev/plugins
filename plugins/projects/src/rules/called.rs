@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 use acloud::webhooks;
 
+use super::alone::Happened;
 use super::{RuleRun, owned, reach, today};
 use crate::code::sources::Opened;
 use crate::issue::parse_key;
@@ -104,6 +105,13 @@ pub fn hear(id: Id, report: &Value) -> Result<()> {
         None => today::reached(&rule, &projects)?,
     };
     let told = told(report);
+    jobs::RUN_ONCE.enqueue(&Happened {
+        event: EVENT.to_owned(),
+        project: rule.project_id,
+        by: String::new(),
+        told: told.clone(),
+        rule: Some(id.get()),
+    })?;
     issues.into_iter().try_for_each(|issue| {
         jobs::RUN_RULES.enqueue(&RuleRun {
             issue,

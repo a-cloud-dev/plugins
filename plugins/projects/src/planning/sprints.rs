@@ -92,6 +92,7 @@ pub fn create(project: i64, name: Option<&str>) -> Result<SprintView> {
         capacity: None,
         created_at: dates::now(),
     })?;
+    announced(&sprint, "sprintCreated")?;
     changed(project)?;
     Ok(sprint.into())
 }
@@ -163,7 +164,16 @@ fn call(sprint: &mut Sprint, name: String) -> Result<()> {
     Ok(())
 }
 
+fn announced(sprint: &Sprint, event: &str) -> Result<()> {
+    let told = [
+        ("sprint", sprint.name.as_str()),
+        ("goal", sprint.goal.as_str()),
+    ];
+    rules::alone::announce(sprint.project_id, event, &told)
+}
+
 fn tell_rules(sprint: &Sprint, event: &str) -> Result<()> {
+    announced(sprint, event)?;
     let id = sprint.id.get();
     let held = || {
         Issue::query()

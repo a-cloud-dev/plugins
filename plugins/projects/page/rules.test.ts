@@ -99,3 +99,32 @@ test('a rule that is called from outside shows its address once', async () => {
   expect(page.find('Property', 'Secret').props.copy).toBe('harbour')
   page.close()
 })
+
+test('a step that runs once offers only what needs no issue', async () => {
+  const page = await begun()
+  const values = (label: string) => page.find('Select', label).props.options.map((option) => option.value)
+  expect(values('For')).not.toContain('once')
+  await page.change(page.find('Select', 'When'), 'sprintCreated')
+  expect(values('For')).toEqual(['once'])
+  expect(values('Then')).toEqual(['create', 'notify', 'web'])
+  expect(page.all('Select').some((one) => one.props.label === 'Link to this issue')).toBe(false)
+  await page.change(page.find('Select', 'Then'), 'notify')
+  expect(values('Value')).toEqual(['initiator', 'maya'])
+  expect(page.find('Button', 'Add “otherwise”').props.disabled).toBe(true)
+  await page.fire(page.find('Form', 'New rule'), 'submit', null)
+  const sent = (page.visits.at(-1)!.data as Sent).rule
+  expect(sent.steps).toEqual([{ scope: 'once', query: '', otherwise: false, actions: [{ kind: 'notify', argument: 'initiator' }] }])
+  page.close()
+})
+
+test('every Monday one issue is a rule that is ready to save', async () => {
+  const page = await openPage({ view: 'ProjectSettings', data: settings, visit: () => ({}) })
+  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  await page.press(page.find('ListItem', 'Create an issue every Monday'))
+  expect(page.find('Button', 'Save').props.disabled).not.toBe(true)
+  await page.fire(page.find('Form', 'New rule'), 'submit', null)
+  const sent = (page.visits.at(-1)!.data as Sent).rule
+  expect([sent.event, sent.days]).toEqual(['daily', [0]])
+  expect(JSON.parse(sent.steps[0]!.actions[0]!.argument)).toMatchObject({ summary: 'Weekly review {today}', tie: '' })
+  page.close()
+})

@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use super::{RuleRun, Step, Turn, check, follow, reach};
+use super::{RuleRun, Step, Turn, alone, check, follow, reach};
 use crate::access::{self, Visible};
 use crate::dates;
 use crate::tables::{Issue, NewRuleLog, Project, Rule, RuleLog};
@@ -71,7 +71,13 @@ impl Running<'_> {
             return Ok(done);
         }
         let mut was_met = false;
-        for step in &self.rule.steps.0 {
+        for step in self
+            .rule
+            .steps
+            .0
+            .iter()
+            .filter(|step| !alone::is_alone(step))
+        {
             if step.otherwise && was_met {
                 continue;
             }
@@ -85,6 +91,9 @@ impl Running<'_> {
 }
 
 pub fn one(rule: &Rule, turn: Turn, issue: i64, projects: &[i64]) -> Result<()> {
+    if rule.steps.0.iter().all(alone::is_alone) {
+        return Ok(());
+    }
     let Some(held) = Issue::find(Id::from(issue))? else {
         return Ok(());
     };

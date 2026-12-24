@@ -1,9 +1,8 @@
 use acloud::prelude::*;
 
-use super::{Turn, sums};
+use super::{Ground, Turn, sums};
 use crate::access::{self, Level, Visible};
 use crate::dates;
-use crate::issue::Loaded;
 use crate::search::run::{self, Wanted};
 use crate::tables::{Issue, Project};
 
@@ -31,18 +30,18 @@ fn open_to_all(project: i64) -> Visible {
     }
 }
 
-fn found(loaded: &Loaded, query: &str, limit: usize) -> Result<(Vec<i64>, i64)> {
+fn found(on: Ground, query: &str, limit: usize) -> Result<(Vec<i64>, i64)> {
     let wanted = Wanted {
         query,
         offset: 0,
         limit,
     };
-    let visible = open_to_all(loaded.project.id.get());
+    let visible = open_to_all(on.project.id.get());
     access::acting_as(NOBODY, || run::ids(&wanted, &visible))
 }
 
-fn listed(loaded: &Loaded, query: &str) -> Result<String> {
-    let (ids, total) = found(loaded, query, LISTED)?;
+fn listed(on: Ground, query: &str) -> Result<String> {
+    let (ids, total) = found(on, query, LISTED)?;
     let mut lines = Vec::new();
     for id in &ids {
         let issue = Issue::get(Id::from(*id))?;
@@ -70,7 +69,7 @@ pub fn split(text: &str) -> Option<(&str, &str)> {
 }
 
 impl Turn<'_> {
-    fn shifted(&self, loaded: &Loaded, word: &str) -> Result<Option<String>> {
+    fn shifted(&self, on: Ground, word: &str) -> Result<Option<String>> {
         let Some(at) = word.find(['+', '-']) else {
             return Ok(None);
         };
@@ -79,27 +78,27 @@ impl Turn<'_> {
         let (Some(days), true) = (days, ["today", "start", "due"].contains(&base)) else {
             return Ok(None);
         };
-        let day = self.value(loaded, base)?.unwrap_or_default();
+        let day = self.value(on, base)?.unwrap_or_default();
         let day = dates::parse_date(&day);
         Ok(Some(day.map_or_else(String::new, |day| {
             dates::date_text(day + days * dates::DAY)
         })))
     }
 
-    pub fn computed(&self, loaded: &Loaded, word: &str) -> Result<Option<String>> {
+    pub fn computed(&self, on: Ground, word: &str) -> Result<Option<String>> {
         if word.matches('{').count() > MOST_WORDS {
             return Ok(None);
         }
         if let Some(query) = word.strip_prefix("issues:") {
-            return listed(loaded, &self.filled(loaded, query, quoted)?).map(Some);
+            return listed(on, &self.filled(on, query, quoted)?).map(Some);
         }
         if let Some(query) = word.strip_prefix("count:") {
-            let (_, total) = found(loaded, &self.filled(loaded, query, quoted)?, 1)?;
+            let (_, total) = found(on, &self.filled(on, query, quoted)?, 1)?;
             return Ok(Some(total.to_string()));
         }
         if let Some(sum) = word.strip_prefix('=') {
-            return sums::result(&self.filled(loaded, sum, counted)?).map(Some);
+            return sums::result(&self.filled(on, sum, counted)?).map(Some);
         }
-        self.shifted(loaded, word)
+        self.shifted(on, word)
     }
 }

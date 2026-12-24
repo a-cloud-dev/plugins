@@ -4,6 +4,7 @@ use crate::{reminders, rules};
 pub mod jobs {
     use acloud::prelude::*;
 
+    use crate::rules::alone::Happened;
     use crate::rules::web::Sending;
     use crate::rules::{RuleRun, RunNow};
     use crate::search::subscriptions::Sending as FilterSending;
@@ -11,6 +12,11 @@ pub mod jobs {
     #[job]
     pub fn run_rules(run: RuleRun) -> Result<()> {
         super::rules::apply(&run)
+    }
+
+    #[job]
+    pub fn run_once(happened: Happened) -> Result<()> {
+        super::rules::alone::hear(&happened)
     }
 
     #[job]

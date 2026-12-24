@@ -84,6 +84,14 @@ fn carry_open(version: &FixVersion, to: i64) -> Result<()> {
     carry::open(version.id.get(), to)
 }
 
+fn announced(version: &FixVersion, event: &str) -> Result<()> {
+    let told = [
+        ("version", version.name.as_str()),
+        ("goal", version.description.as_str()),
+    ];
+    rules::alone::announce(version.project_id, event, &told)
+}
+
 fn publish(mut version: FixVersion, released: bool) -> Result<()> {
     let is_news = released && !version.released;
     version.released = released;
@@ -91,6 +99,7 @@ fn publish(mut version: FixVersion, released: bool) -> Result<()> {
     if !is_news {
         return Ok(());
     }
+    announced(&version, "released")?;
     rules::queue_many(version.project_id, "released", || {
         let held = IssueVersion::query()
             .filter(IssueVersion::VERSION_ID.eq(version.id.get()))
@@ -125,6 +134,7 @@ pub(super) fn change(project: i64, change: ConfigChange) -> Result<()> {
                 driver_id: None,
                 approvers: None,
             }))?;
+            announced(&made, "versionCreated")?;
             staffed(project, made, team)
         }
         ConfigChange::UpdateVersion {

@@ -2,13 +2,15 @@ use acloud::Error;
 use acloud::prelude::*;
 
 use super::given::{self, MOST_LETTERS};
-use super::{Action, RuleInput, Step, clock, reach};
+use super::{Action, RuleInput, Step, alone, clock, reach};
 use crate::access::{Level, Visible};
 use crate::project::statuses;
 use crate::search::{self, run};
 use crate::{fail, input, names};
 
-const EVENTS: [&str; 24] = [
+const EVENTS: [&str; 26] = [
+    "sprintCreated",
+    "versionCreated",
     "unlinked",
     "attached",
     "relocated",
@@ -34,7 +36,7 @@ const EVENTS: [&str; 24] = [
     "buildFailed",
     "deployed",
 ];
-const SCOPES: [&str; 4] = ["issue", "parent", "children", "linked"];
+const SCOPES: [&str; 5] = ["once", "issue", "parent", "children", "linked"];
 const FIELDS: [&str; 21] = [
     "summary",
     "description",
@@ -126,6 +128,23 @@ fn step(projects: &[i64], step: &Step, is_first: bool) -> Result<Step> {
     })
 }
 
+fn lone(event: &str, step: &Step) -> Result<()> {
+    if !alone::is_alone(step) {
+        return match alone::MADE.contains(&event) {
+            true => Err(unknown_step()),
+            false => Ok(()),
+        };
+    }
+    let is_plain = step.query.trim().is_empty() && !step.otherwise;
+    if is_plain && alone::is_broad(event) && step.actions.iter().all(alone::is_possible) {
+        return Ok(());
+    }
+    Err(fail::invalid(
+        "A step that runs once creates an issue, notifies a person or sends a web request.",
+        "Ein Schritt, der einmal läuft, legt einen Vorgang an, benachrichtigt eine Person oder sendet eine Web-Anfrage.",
+    ))
+}
+
 fn unknown_step() -> Error {
     fail::invalid(
         "This step is not possible.",
@@ -172,7 +191,9 @@ pub fn rule(project: i64, input: &RuleInput, kept: &[i64]) -> Result<RuleInput> 
     {
         return Err(fail::invalid("Unknown field.", "Unbekanntes Feld."));
     }
-    let is_open = |one: &Step| one.query.trim().is_empty() && one.scope == "issue";
+    let is_open = |one: &Step| {
+        one.query.trim().is_empty() && ["issue", alone::SCOPE].contains(&one.scope.as_str())
+    };
     let useless = |pair: &[Step]| pair[1].otherwise && is_open(&pair[0]);
     if input.steps.windows(2).any(useless) {
         return Err(fail::invalid(
@@ -180,6 +201,10 @@ pub fn rule(project: i64, input: &RuleInput, kept: &[i64]) -> Result<RuleInput> 
             "Der Schritt vor „Sonst“ braucht eine Bedingung.",
         ));
     }
+    input
+        .steps
+        .iter()
+        .try_for_each(|one| lone(&input.event, one))?;
     let (hour, zone) = clock::checked(input.hour, &input.zone)?;
     let steps: Result<Vec<Step>> = input
         .steps

@@ -145,6 +145,19 @@ pub fn tell(rule: &str, issue: &Issue, project_key: &str, to: &[String]) -> Resu
     Ok(())
 }
 
+pub fn tell_once(rule: &str, about: &str, project: &Project, to: &str) -> Result<()> {
+    let to = quiet::listening("rule", project.id.get(), &[to.to_owned()])?;
+    if to.is_empty() {
+        return Ok(());
+    }
+    let address = format!("/{}/summary", project.key);
+    Notification::new("rule_once", &project.resource(), address)
+        .argument("rule", rule)
+        .argument("about", about)
+        .send(&to)?;
+    Ok(())
+}
+
 pub fn ask_approval(project: i64, key: &str, release: &str, to: &[String]) -> Result<()> {
     let actor = me()?;
     let to: Vec<String> = to.iter().filter(|id| **id != actor.id).cloned().collect();

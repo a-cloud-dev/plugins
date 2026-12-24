@@ -1,4 +1,5 @@
 mod act;
+pub mod alone;
 pub mod called;
 mod check;
 mod clock;
@@ -21,8 +22,8 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
-use crate::issue::{archive, load};
-use crate::tables::{Issue, NewRule, Rule};
+use crate::issue::{Loaded, archive, load};
+use crate::tables::{Issue, NewRule, Project, Rule};
 use crate::work::jobs;
 use crate::{dates, fail, names};
 
@@ -55,6 +56,30 @@ pub struct Turn<'a> {
     pub name: &'a str,
     pub by: &'a str,
     pub told: Option<&'a BTreeMap<String, String>>,
+}
+
+#[derive(Clone, Copy)]
+pub struct Ground<'a> {
+    pub project: &'a Project,
+    pub issue: Option<&'a Issue>,
+}
+
+impl<'a> From<&'a Loaded> for Ground<'a> {
+    fn from(loaded: &'a Loaded) -> Self {
+        Self {
+            project: &loaded.project,
+            issue: Some(&loaded.issue),
+        }
+    }
+}
+
+impl<'a> From<&'a Project> for Ground<'a> {
+    fn from(project: &'a Project) -> Self {
+        Self {
+            project,
+            issue: None,
+        }
+    }
 }
 
 impl<'a> Turn<'a> {

@@ -3,8 +3,8 @@ use acloud::prelude::*;
 use acloud::serde_json::{self, Map, Value, json};
 use acloud::{fetch, jobs, servers};
 
-use super::{Action, Turn};
-use crate::issue::{Loaded, unchecked};
+use super::{Action, Ground, Turn};
+use crate::issue::unchecked;
 use crate::tables::{NewRuleLog, Rule, RuleLog};
 use crate::work::jobs as own;
 use crate::{dates, fail};
@@ -38,7 +38,7 @@ pub struct Call {
 #[acloud::data]
 pub struct Sending {
     pub rule: i64,
-    pub issue: i64,
+    pub issue: Option<i64>,
     pub call: Call,
 }
 
@@ -137,28 +137,32 @@ fn in_json(value: &str) -> String {
     quoted[1..quoted.len() - 1].to_owned()
 }
 
-fn told(turn: &Turn<'_>, loaded: &Loaded) -> Result<String> {
+fn told(turn: &Turn<'_>, on: Ground) -> Result<String> {
+    let project = &on.project.key;
+    if on.issue.is_none() {
+        return Ok(json!({"rule": turn.name, "project": project, "about": turn.told}).to_string());
+    }
     let mut issue = Map::new();
     for word in TOLD {
-        let value = turn.value(loaded, word)?.unwrap_or_default();
+        let value = turn.value(on, word)?.unwrap_or_default();
         issue.insert(word.to_owned(), Value::from(value));
     }
-    let project = &loaded.project.key;
     Ok(json!({"rule": turn.name, "project": project, "issue": issue}).to_string())
 }
 
-pub fn queue(turn: &Turn<'_>, loaded: &Loaded, action: &Action) -> Result<()> {
+pub fn queue<'g>(turn: &Turn<'_>, on: impl Into<Ground<'g>>, action: &Action) -> Result<()> {
+    let on = on.into();
     let call: Call = serde_json::from_str(&action.argument).map_err(acloud::Error::internal)?;
     let body = if call.body.trim().is_empty() {
-        told(turn, loaded)?
+        told(turn, on)?
     } else {
-        turn.filled(loaded, &call.body, in_json)?
+        turn.filled(on, &call.body, in_json)?
     };
     own::SEND_WEB.enqueue(&Sending {
         rule: turn.rule,
-        issue: loaded.issue.id.get(),
+        issue: on.issue.map(|issue| issue.id.get()),
         call: Call {
-            path: turn.filled(loaded, &call.path, in_address)?,
+            path: turn.filled(on, &call.path, in_address)?,
             body,
             ..call
         },
@@ -204,11 +208,12 @@ pub fn send(sending: &Sending) -> Result<()> {
         return Err(acloud::Error::internal(outcome));
     }
     let rule = Rule::find(Id::from(sending.rule))?;
-    if let (Some(rule), Ok(issue)) = (rule, unchecked(sending.issue)) {
+    let issue = sending.issue.map(unchecked).transpose();
+    if let (Some(rule), Ok(issue)) = (rule, issue) {
         RuleLog::insert(NewRuleLog {
             project_id: rule.project_id,
             rule_id: rule.id.get(),
-            issue_id: Some(issue.issue.id.get()),
+            issue_id: issue.map(|issue| issue.issue.id.get()),
             gone: String::new(),
             at: dates::now(),
             outcome: "failed".to_owned(),

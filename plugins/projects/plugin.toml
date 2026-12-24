@@ -26,6 +26,10 @@ de = "Eine Regel hat {key} geändert: {summary}"
 en = "{rule}: {key} {summary}"
 de = "{rule}: {key} {summary}"
 
+[notifications.rule_once]
+en = "{rule}: {about}"
+de = "{rule}: {about}"
+
 [notifications.due]
 en = "{key} is due on {date}: {summary}"
 de = "{key} ist am {date} fällig: {summary}"
