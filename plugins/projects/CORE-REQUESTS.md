@@ -1,6 +1,6 @@
 # What Projects needs from the core
 
-Each entry says what is missing, why, and what it could look like. Until an entry arrives, Projects does without it; nothing here is built around the platform. Checked with SDK b8509db and a.cloud f8849ccf.
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Projects does without it; nothing here is built around the platform. Checked with SDK ee75d9e and a.cloud 73fdd82f.
 
 ## First of all
 
