@@ -178,11 +178,11 @@ fn pull(books: &Books, touched: &BTreeSet<Id>, cause: Option<&Cause>) -> Result<
 pub fn held(books: &Books, ids: &[Id]) -> Result<Vec<Held>> {
     let rows: Vec<(Id, Id)> = acloud::db::statement(
         "SELECT id, mirror FROM card
-         WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
-           AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($2)))",
+         WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))
+           AND mirror = ANY(cast(cast($2 AS text) AS bigint[]))",
     )
-    .bind(mirror::ids_json(ids))
-    .bind(mirror::ids_json(&books.mirrors()))
+    .bind(mirror::id_list(ids))
+    .bind(mirror::id_list(&books.mirrors()))
     .rows()?;
     let places: BTreeMap<Id, Id> = rows.into_iter().collect();
     let seen: Vec<Id> = places.keys().copied().collect();
@@ -296,9 +296,9 @@ pub fn each(
 fn writable_only(books: &Books, ids: &[Id]) -> Result<bool> {
     let rows: Vec<(Id,)> = acloud::db::statement(
         "SELECT DISTINCT mirror FROM card
-         WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
+         WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))",
     )
-    .bind(mirror::ids_json(ids))
+    .bind(mirror::id_list(ids))
     .rows()?;
     let allowed = rows
         .iter()
@@ -314,11 +314,11 @@ pub fn by_uid(books: &Books, collection: &str, uid: &str) -> Result<Id> {
     let near = books.by_id(collection).ok().map(|book| book.mirror);
     let row: Option<(Id,)> = acloud::db::statement(
         "SELECT id FROM card WHERE uid = $1
-           AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($2)))
+           AND mirror = ANY(cast(cast($2 AS text) AS bigint[]))
          ORDER BY mirror IS NOT DISTINCT FROM $3 DESC, id LIMIT 1",
     )
     .bind(text::cut(uid, 1000).to_owned())
-    .bind(mirror::ids_json(&books.mirrors()))
+    .bind(mirror::id_list(&books.mirrors()))
     .bind(near)
     .one()?;
     row.map(|(id,)| id).ok_or_else(Error::not_found)

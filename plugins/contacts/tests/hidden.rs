@@ -1,5 +1,4 @@
-use crate::kit::Kit;
-use acloud::collections::Role;
+use crate::kit::{Kit, Role};
 use acloud::serde_json::json;
 
 #[test]

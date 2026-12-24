@@ -10,6 +10,7 @@ use crate::mirror;
 use crate::shelf::{self, Right, Shelf};
 
 const WORK_FOR: Duration = Duration::from_millis(1_800);
+const ANSWER_WITHIN: Duration = Duration::from_millis(100);
 const CARDS_A_VISIT: usize = 1_500;
 const SEEN_AGAIN_AFTER: Duration = Duration::from_secs(86_400);
 
@@ -69,8 +70,16 @@ fn make_missing(all: &[Shelf], found: &BTreeMap<(String, String), Row>) -> Resul
 
 impl Books {
     pub fn load() -> Result<Self> {
+        Self::up_to_date(WORK_FOR)
+    }
+
+    pub fn at_once() -> Result<Self> {
+        Self::up_to_date(ANSWER_WITHIN)
+    }
+
+    fn up_to_date(within: Duration) -> Result<Self> {
         let mut books = Self::found()?;
-        let mut budget = Budget::new(WORK_FOR, CARDS_A_VISIT);
+        let mut budget = Budget::new(within, CARDS_A_VISIT);
         for book in &mut books.all {
             if book.token != book.held.token && !budget.is_spent() {
                 book.complete = mirror::pull(book, None, &mut budget)?;

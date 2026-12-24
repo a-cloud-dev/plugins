@@ -4,7 +4,7 @@ use acloud::serde_json::json;
 
 use crate::books::Books;
 use crate::hidden;
-use crate::mirror::ids_json;
+use crate::mirror::id_list;
 use crate::prefs::Prefs;
 use crate::tally::{self, Counted};
 use crate::text;
@@ -85,7 +85,7 @@ const ROWS: &str = "WITH chosen AS (
           starred DESC,
           CASE WHEN $6 THEN last ELSE first END COLLATE \"C\", id) AS place
       FROM card
-      WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+      WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
         AND ($2 = '' OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(labels) l WHERE l.value = $2))
         AND (NOT $3 OR starred)
         AND ($4 = '' OR strpos(haystack, $4) > 0)
@@ -166,7 +166,7 @@ fn raw(books: &Books, query: &ListQuery, by_last: bool, limit: i64) -> Result<Ve
     let longest = words.iter().max_by_key(|word| word.len());
     let others: Vec<&String> = words.iter().filter(|word| Some(*word) != longest).collect();
     statement(ROWS)
-        .bind(ids_json(&books.within(Some(&query.book))?))
+        .bind(id_list(&books.within(Some(&query.book))?))
         .bind(query.label.clone())
         .bind(query.view == "starred")
         .bind(longest.cloned().unwrap_or_default())
@@ -215,13 +215,13 @@ pub fn ids(books: &Books, query: &ListQuery) -> Result<Vec<Id>> {
 }
 
 pub fn every_id(books: &Books, query: &ListQuery) -> Result<Vec<Id>> {
-    let mirrors = ids_json(&books.within(Some(&query.book))?);
+    let mirrors = id_list(&books.within(Some(&query.book))?);
     let mut found = Vec::new();
     loop {
         let (ids,): (String,) = statement(
             "SELECT coalesce(string_agg(id::text, ',' ORDER BY first COLLATE \"C\", id), '')
              FROM (SELECT id, first FROM card
-               WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+               WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
                  AND ($2 = '' OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(labels) l WHERE l.value = $2))
                  AND ($5 OR id NOT IN (SELECT card FROM hidden WHERE person = $6))
                ORDER BY first COLLATE \"C\", id LIMIT $3 OFFSET $4) portion",

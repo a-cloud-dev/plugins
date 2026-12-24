@@ -1,4 +1,5 @@
-use acloud::collections::{self, Batch, Kind, Role};
+pub use acloud::collections::Role;
+use acloud::collections::{self, Batch, Kind};
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::prelude::Grantee;

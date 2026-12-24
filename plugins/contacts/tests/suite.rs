@@ -11,7 +11,12 @@ mod kit;
 mod labels;
 
 #[cfg(test)]
+mod lookup;
+
+#[cfg(test)]
 mod mail;
+
+#[cfg(test)]
 mod meetings;
 
 #[cfg(test)]

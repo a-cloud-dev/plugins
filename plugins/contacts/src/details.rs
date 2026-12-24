@@ -8,7 +8,7 @@ use crate::apart;
 use crate::books::Books;
 use crate::change::{self, Step};
 use crate::contacted::Mailed;
-use crate::mirror::ids_json;
+use crate::mirror::id_list;
 use crate::record;
 use crate::signature;
 use crate::text::{digits, fold};
@@ -32,11 +32,11 @@ fn namesakes(books: &Books, keys: &[String]) -> Result<BTreeMap<String, Suits>> 
     let mirrors: Vec<Id> = own.map(|book| book.mirror).collect();
     let rows: Vec<(String, Id, String)> = statement(
         "SELECT k.key, min(c.id), min(c.name) FROM card_key k JOIN card c ON c.id = k.card
-         WHERE k.mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+         WHERE k.mirror = ANY(cast(cast($1 AS text) AS bigint[]))
            AND k.key = ANY(ARRAY(SELECT jsonb_array_elements_text($2)))
          GROUP BY k.key HAVING count(*) = 1 LIMIT 5000",
     )
-    .bind(ids_json(&mirrors))
+    .bind(id_list(&mirrors))
     .bind(Json(json!(keys)))
     .rows()?;
     let found = rows

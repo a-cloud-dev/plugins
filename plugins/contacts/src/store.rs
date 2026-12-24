@@ -4,7 +4,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
-use crate::mirror::{Origin, ids_json};
+use crate::mirror::{Origin, id_list};
 use crate::record::Record;
 use crate::tables::{Card, CardText, Change, NewCard, NewCardText, NewChange};
 
@@ -56,18 +56,18 @@ fn in_portions(sizes: Vec<(Id, i64)>) -> Vec<Vec<Id>> {
 pub fn read(ids: &[Id]) -> Result<Vec<Old>> {
     let sizes: Vec<(Id, i64)> = statement(
         "SELECT card, octet_length(data)::bigint FROM card_text
-         WHERE card = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))) ORDER BY card",
+         WHERE card = ANY(cast(cast($1 AS text) AS bigint[])) ORDER BY card",
     )
-    .bind(ids_json(ids))
+    .bind(id_list(ids))
     .rows()?;
     let mut found = Vec::new();
     for portion in in_portions(sizes) {
         let rows: Vec<(Id, String, String, String, Option<Id>, String)> = statement(
             "SELECT c.id, c.uid, c.etag, c.name, c.photo, t.data
              FROM card c JOIN card_text t ON t.card = c.id
-             WHERE c.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))) ORDER BY c.id",
+             WHERE c.id = ANY(cast(cast($1 AS text) AS bigint[])) ORDER BY c.id",
         )
-        .bind(ids_json(&portion))
+        .bind(id_list(&portion))
         .rows()?;
         found.extend(
             rows.into_iter()
@@ -158,11 +158,9 @@ pub fn remove(mirror: Id, uids: &[String], origin: Option<&Origin<'_>>) -> Resul
             });
             Change::insert_all(notes.collect::<Vec<_>>())?;
         }
-        statement(
-            "DELETE FROM card WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
-        )
-        .bind(ids_json(&ids))
-        .execute()?;
+        statement("DELETE FROM card WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))")
+            .bind(id_list(&ids))
+            .execute()?;
     }
     Ok(())
 }
@@ -205,17 +203,17 @@ pub fn add(records: Vec<Record>, origin: Option<&Origin<'_>>) -> Result<()> {
 
 fn index(cards: &[Id]) -> Result<()> {
     for text in [
-        "DELETE FROM card_key k WHERE card = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+        "DELETE FROM card_key k WHERE card = ANY(cast(cast($1 AS text) AS bigint[]))
            AND NOT EXISTS (SELECT 1 FROM card c, jsonb_array_elements_text(c.keys) n
              WHERE c.id = k.card AND n.value = k.key
-               AND c.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))))",
+               AND c.id = ANY(cast(cast($1 AS text) AS bigint[])))",
         "INSERT INTO card_key (mirror, card, key)
          SELECT c.mirror, c.id, n.value FROM card c, jsonb_array_elements_text(c.keys) n
-         WHERE c.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+         WHERE c.id = ANY(cast(cast($1 AS text) AS bigint[]))
            AND NOT EXISTS (SELECT 1 FROM card_key k WHERE k.card = c.id AND k.key = n.value
-             AND k.card = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))))",
+             AND k.card = ANY(cast(cast($1 AS text) AS bigint[])))",
     ] {
-        statement(text).bind(ids_json(cards)).execute()?;
+        statement(text).bind(id_list(cards)).execute()?;
     }
     Ok(())
 }

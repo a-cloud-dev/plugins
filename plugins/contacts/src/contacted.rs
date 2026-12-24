@@ -9,7 +9,7 @@ use crate::change;
 use crate::details::{self, Suits};
 use crate::list::{self, ListQuery};
 use crate::mailbox::{self, Contacted, Letter};
-use crate::mirror::ids_json;
+use crate::mirror::id_list;
 use crate::photos;
 use crate::text::fold;
 use crate::vcard::{self, Labeled};
@@ -42,11 +42,11 @@ fn owners(books: &Books, people: &[Contacted]) -> Result<BTreeMap<String, Owner>
         .collect();
     let rows: Vec<(String, Id, String)> = statement(
         "SELECT k.key, c.id, c.name FROM card_key k JOIN card c ON c.id = k.card
-         WHERE k.mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+         WHERE k.mirror = ANY(cast(cast($1 AS text) AS bigint[]))
            AND k.key = ANY(ARRAY(SELECT jsonb_array_elements_text($2)))
          ORDER BY c.id DESC LIMIT 5000",
     )
-    .bind(ids_json(&books.mirrors()))
+    .bind(id_list(&books.mirrors()))
     .bind(Json(json!(keys)))
     .rows()?;
     let found = rows.into_iter().map(|(key, id, name)| (key, (id, name)));
@@ -145,12 +145,12 @@ pub fn addresses(books: &Books, label: &str, ids: &[Id]) -> Result<Vec<String>> 
     };
     let rows: Vec<(String,)> = statement(
         "SELECT DISTINCT email COLLATE \"C\" FROM card WHERE email <> ''
-           AND id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
-           AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($2)))
+           AND id = ANY(cast(cast($1 AS text) AS bigint[]))
+           AND mirror = ANY(cast(cast($2 AS text) AS bigint[]))
          ORDER BY 1 LIMIT 5000",
     )
-    .bind(ids_json(&ids))
-    .bind(ids_json(&books.mirrors()))
+    .bind(id_list(&ids))
+    .bind(id_list(&books.mirrors()))
     .rows()?;
     Ok(rows.into_iter().map(|(email,)| email).collect())
 }

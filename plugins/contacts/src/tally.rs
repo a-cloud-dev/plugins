@@ -4,7 +4,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
-use crate::mirror::ids_json;
+use crate::mirror::id_list;
 
 const COUNT: &str = "INSERT INTO tally (mirror, kind, name, place, count)
     SELECT $1, CASE WHEN whole = 3 THEN 'all' WHEN whole = 1 THEN 'first' ELSE 'last' END,
@@ -42,11 +42,11 @@ pub fn recount(mirror: Id) -> Result<()> {
 pub fn of(mirrors: &[Id], kinds: &[&str]) -> Result<Vec<Counted>> {
     let rows: Vec<(Id, String, String, i64)> = statement(
         "SELECT mirror, kind, name, count FROM tally
-         WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+         WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
            AND kind = ANY(ARRAY(SELECT jsonb_array_elements_text($2)))
          ORDER BY kind, place COLLATE \"C\", name LIMIT 5000",
     )
-    .bind(ids_json(mirrors))
+    .bind(id_list(mirrors))
     .bind(Json(json!(kinds)))
     .rows()?;
     let counted = rows.into_iter().map(|(mirror, kind, name, count)| Counted {

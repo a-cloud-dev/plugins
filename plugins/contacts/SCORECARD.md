@@ -143,7 +143,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (84 tests against PostgreSQL 17) and `build` are green, 40 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (88 tests against PostgreSQL 17) and `build` are green, 40 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 
@@ -190,6 +190,10 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 **One bar, one search field (B, server 73fdd82f).** At 1440 light English and 375 dark German: the list follows while one types, also within a label; on every other page `Enter` leads to all contacts found. The words stand in the address and in the title, so back and reload keep them. Letters, view and the menu of a label stand in the head, and while contacts are chosen the head shows how many and what can be done with them, so nothing in the list moves (`the field of the bar searches within the list…`, `on every other page the field leads to all contacts…`).
 
 **Meetings with a person (B, server 73fdd82f with the calendar app bac76b7, invented dates).** From the function `between` of the calendar app, half a year back and seven months ahead, with the rights of the person who looks. A series stands once with its next and its last date, a whole day without a time, the address of a guest in any writing. At 1440, 768 and 375, light, dark, both languages, axe finds nothing. Without the calendar app the page says nothing about meetings (`without a calendar the page of a person says nothing about it`). Colleagues of the same a.cloud are not found: the calendar has only their account name as an address. A calendar that is installed later is seen after the next start of the server, the lead mends that.
+
+**For other apps (B, server 73fdd82f, with a second app written for the trial).** `find` and `known`: `other_plugins_find_people_with_every_address_best_first`, `other_plugins_learn_which_addresses_stand_in_a_book`, `other_plugins_see_only_what_the_person_may_see` (a private card in a shared book stays unseen, a share taken away ends at once), `a_card_from_a_phone_is_found_before_contacts_was_ever_opened`. Middle of eight calls, measured in the app that asks: 13 to 33 ms with 10,000 contacts, 29 to 94 ms with 33,511; `known` with 50 addresses 10 to 14 ms.
+
+**One person's list no longer reads everybody's contacts.** With 67,000 cards of other people on the server a question of a person with none took PostgreSQL 58 ms, now 1 ms. All 41 places are changed. With 10,000 own contacts beside those: list 68 ms, search 45, merge 54, history 46.
 
 **The window for a photo (B, server a2f98fe7).** Taken by click, by Enter on the picture and by Enter on the button, each time saved and on the card; Escape closes the window and leaves the form.
 

@@ -198,8 +198,9 @@ pub fn purge() -> Result<()> {
     Ok(())
 }
 
-pub fn ids_json(ids: &[Id]) -> Json<acloud::serde_json::Value> {
-    Json(json!(ids))
+pub fn id_list(ids: &[Id]) -> String {
+    let ids: Vec<String> = ids.iter().map(Id::to_string).collect();
+    format!("{{{}}}", ids.join(","))
 }
 
 #[cfg(test)]

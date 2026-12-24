@@ -4,7 +4,7 @@ use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 use sha2::{Digest, Sha256};
 
-use crate::mirror::ids_json;
+use crate::mirror::id_list;
 use crate::tables::{NewPhoto, Photo};
 use crate::vcard::Picture;
 
@@ -58,9 +58,9 @@ pub fn faces(cards: &[Id]) -> Result<Vec<(Id, String)>> {
     }
     statement(
         "SELECT c.id, p.blob FROM card c JOIN photo p ON p.id = c.photo
-         WHERE c.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
+         WHERE c.id = ANY(cast(cast($1 AS text) AS bigint[]))",
     )
-    .bind(ids_json(cards))
+    .bind(id_list(cards))
     .rows()
 }
 

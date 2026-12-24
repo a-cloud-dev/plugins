@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::books::Books;
-use crate::mirror::ids_json;
+use crate::mirror::id_list;
 use crate::people;
 
 const PER_PAGE: i64 = 50;
@@ -50,12 +50,12 @@ type Raw = (
 const DEEDS: &str = "WITH deed AS (
         SELECT max(id) AS id, step, bool_and(undone) AS undone, count(*) OVER () AS total
         FROM change
-        WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+        WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
         GROUP BY step, CASE WHEN step = '' THEN id ELSE 0 END
         ORDER BY max(id) DESC LIMIT $2 OFFSET $3)
     SELECT h.id, h.step, h.action, h.kind,
            CASE WHEN h.step = '' THEN 1 ELSE (SELECT count(DISTINCT n.uid) FROM change n
-             WHERE n.step = h.step AND n.mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))) END,
+             WHERE n.step = h.step AND n.mirror = ANY(cast(cast($1 AS text) AS bigint[]))) END,
            h.name, h.mirror, h.person, h.at, d.undone,
            c.id, d.total
     FROM deed d JOIN change h ON h.id = d.id
@@ -65,7 +65,7 @@ const DEEDS: &str = "WITH deed AS (
 pub fn all(books: &Books, page: i64) -> Result<Deeds> {
     let page = page.max(0);
     let rows: Vec<Raw> = statement(DEEDS)
-        .bind(ids_json(&books.mirrors()))
+        .bind(id_list(&books.mirrors()))
         .bind(PER_PAGE)
         .bind(page * PER_PAGE)
         .rows()?;

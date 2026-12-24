@@ -7,7 +7,7 @@ use acloud::prelude::*;
 use crate::books::{Book, Books};
 use crate::change::{self, Held, Plan, Step};
 use crate::language::refuse;
-use crate::mirror::ids_json;
+use crate::mirror::id_list;
 use crate::tables::Change;
 use crate::vcard::{self, Node};
 use crate::{people, store};
@@ -85,10 +85,10 @@ pub fn latest(books: &Books, person: &str) -> Result<Option<Undo>> {
     }
     let row: Option<(i64, Option<String>)> = statement(
         "SELECT count(DISTINCT uid), min(name) FROM change
-         WHERE step = $1 AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($2)))",
+         WHERE step = $1 AND mirror = ANY(cast(cast($2 AS text) AS bigint[]))",
     )
     .bind(step.clone())
-    .bind(ids_json(&books.mirrors()))
+    .bind(id_list(&books.mirrors()))
     .one()?;
     let (count, name) = row.unwrap_or_default();
     Ok((count > 0).then(|| Undo {
@@ -115,7 +115,7 @@ type Raw = (
 const EVENTS: &str = "SELECT h.id, h.mirror, c.id, h.name, h.kind, h.action, h.person, h.at,
         h.before IS NOT NULL AND h.before <> '', count(*) OVER ()
     FROM change h LEFT JOIN card c ON c.mirror = h.mirror AND c.uid = h.uid
-    WHERE h.mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+    WHERE h.mirror = ANY(cast(cast($1 AS text) AS bigint[]))
       AND ($2 = '' OR h.uid = $2)
       AND (NOT $3 OR (h.kind = 'removed' AND c.id IS NULL AND h.action <> 'merged' AND NOT EXISTS
            (SELECT 1 FROM change n WHERE n.mirror = h.mirror AND n.uid = h.uid AND n.id > h.id)))
@@ -124,7 +124,7 @@ const EVENTS: &str = "SELECT h.id, h.mirror, c.id, h.name, h.kind, h.action, h.p
 fn events(books: &Books, uid: &str, bin: bool, page: i64) -> Result<Events> {
     let page = page.max(0);
     let rows: Vec<Raw> = statement(EVENTS)
-        .bind(ids_json(&books.mirrors()))
+        .bind(id_list(&books.mirrors()))
         .bind(uid.to_owned())
         .bind(bin)
         .bind(PER_PAGE)
@@ -185,9 +185,9 @@ fn past(ids: &[Id]) -> Result<Vec<Past>> {
     for some in ids.chunks(20) {
         let rows: Vec<PastRow> = statement(
             "SELECT id, mirror, uid, kind, before, photo, etag FROM change
-             WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))) ORDER BY id",
+             WHERE id = ANY(cast(cast($1 AS text) AS bigint[])) ORDER BY id",
         )
-        .bind(ids_json(some))
+        .bind(id_list(some))
         .rows()?;
         found.extend(
             rows.into_iter()
@@ -273,9 +273,9 @@ fn go_back(books: &Books, step: &Step, ids: &[Id], only_unchanged: bool) -> Resu
         plan.apply(books, step)?;
         statement(
             "UPDATE change SET undone = true
-             WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
+             WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))",
         )
-        .bind(ids_json(&done))
+        .bind(id_list(&done))
         .execute()?;
         acloud::db::save()?;
         left = found[seen..].iter().map(|one| one.id).collect();
@@ -303,12 +303,12 @@ fn within(ids: Vec<Id>, only: Option<&[Id]>) -> Vec<Id> {
 pub fn undo(books: &Books, by: &Step, step: &str, only: Option<&[Id]>) -> Result<Outcome> {
     let rows: Vec<(Id,)> = statement(
         "SELECT id FROM change WHERE step = $1 AND person = $2 AND NOT undone
-           AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($3)))
+           AND mirror = ANY(cast(cast($3 AS text) AS bigint[]))
          ORDER BY id DESC LIMIT 5000",
     )
     .bind(step.to_owned())
     .bind(by.person.clone())
-    .bind(ids_json(&books.mirrors()))
+    .bind(id_list(&books.mirrors()))
     .rows()?;
     if step.is_empty() || rows.is_empty() {
         return Err(refuse(
@@ -346,11 +346,11 @@ pub fn restore_to(
         .collect();
     let rows: Vec<(Id,)> = statement(
         "SELECT min(id) FROM change WHERE at > $1
-           AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($2)))
+           AND mirror = ANY(cast(cast($2 AS text) AS bigint[]))
          GROUP BY mirror, uid ORDER BY min(id) LIMIT 5000",
     )
     .bind(at)
-    .bind(ids_json(&own))
+    .bind(id_list(&own))
     .rows()?;
     let mut ids: BTreeMap<Id, ()> = BTreeMap::new();
     ids.extend(only_ids(rows).into_iter().map(|id| (id, ())));
@@ -367,14 +367,14 @@ pub fn forget(books: &Books, ids: Option<&[Id]>) -> Result<()> {
         .collect();
     statement(
         "DELETE FROM change h
-         WHERE h.mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+         WHERE h.mirror = ANY(cast(cast($1 AS text) AS bigint[]))
            AND NOT EXISTS (SELECT 1 FROM card c WHERE c.mirror = h.mirror AND c.uid = h.uid)
            AND ($2 OR h.uid IN (SELECT f.uid FROM change f WHERE f.mirror = h.mirror
-                AND f.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($3)))))",
+                AND f.id = ANY(cast(cast($3 AS text) AS bigint[]))))",
     )
-    .bind(ids_json(&own))
+    .bind(id_list(&own))
     .bind(ids.is_none())
-    .bind(ids_json(ids.unwrap_or_default()))
+    .bind(id_list(ids.unwrap_or_default()))
     .execute()?;
     Ok(())
 }

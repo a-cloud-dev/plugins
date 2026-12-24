@@ -9,7 +9,7 @@ use crate::apart::{dismissed, pair};
 use crate::books::Books;
 use crate::change::{self, Held, Plan, Step};
 use crate::language::refuse;
-use crate::mirror::ids_json;
+use crate::mirror::id_list;
 use crate::union::{choose, union};
 use crate::vcard::{self, Fields, Labeled, Node};
 
@@ -91,10 +91,10 @@ fn alike(mirrors: &[Id]) -> Result<Vec<Vec<Id>>> {
         "SELECT coalesce(string_agg(a || ',' || b, ';') FILTER (WHERE n = 2), ''),
            coalesce(jsonb_agg(key) FILTER (WHERE n > 2), '[]')
          FROM (SELECT key, min(card) a, max(card) b, count(*) n FROM card_key
-           WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+           WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
            GROUP BY key HAVING count(*) BETWEEN 2 AND $2 LIMIT 5000) found",
     )
-    .bind(ids_json(mirrors))
+    .bind(id_list(mirrors))
     .bind(i64::try_from(MOST_WITH_KEY)?)
     .one()?;
     let (pairs, more) = row.map(|(pairs, more)| (pairs, more.0)).unwrap_or_default();
@@ -105,10 +105,10 @@ fn alike(mirrors: &[Id]) -> Result<Vec<Vec<Id>>> {
     let row: Option<(String,)> = statement(
         "SELECT coalesce(string_agg(ids, ';'), '')
          FROM (SELECT string_agg(card::text, ',') ids FROM card_key
-           WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+           WHERE mirror = ANY(cast(cast($1 AS text) AS bigint[]))
              AND key = ANY(ARRAY(SELECT jsonb_array_elements_text($2))) GROUP BY key) found",
     )
-    .bind(ids_json(mirrors))
+    .bind(id_list(mirrors))
     .bind(Json(json!(more)))
     .one()?;
     found.extend(numbers(&row.map(|(ids,)| ids).unwrap_or_default()));
@@ -118,10 +118,10 @@ fn alike(mirrors: &[Id]) -> Result<Vec<Vec<Id>>> {
 fn keys_of(ids: &[Id]) -> Result<Vec<(String, BTreeSet<Id>)>> {
     let rows: Vec<(String, Json<BTreeSet<Id>>)> = statement(
         "SELECT key COLLATE \"C\", jsonb_agg(card) FROM card_key
-         WHERE card = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+         WHERE card = ANY(cast(cast($1 AS text) AS bigint[]))
          GROUP BY 1 HAVING count(*) > 1 ORDER BY 1 LIMIT 5000",
     )
-    .bind(ids_json(ids))
+    .bind(id_list(ids))
     .rows()?;
     Ok(rows.into_iter().map(|(key, ids)| (key, ids.0)).collect())
 }

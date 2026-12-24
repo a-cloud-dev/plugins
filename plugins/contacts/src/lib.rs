@@ -18,6 +18,7 @@ mod jobs;
 mod labels;
 mod language;
 mod list;
+mod lookup;
 mod mailbox;
 mod meetings;
 mod merge;
