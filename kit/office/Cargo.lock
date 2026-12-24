@@ -3030,6 +3030,7 @@ dependencies = [
 name = "office-word"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "office-bridge",
  "serde",
  "serde_json",

@@ -37,7 +37,12 @@ export class Pointer {
     private asked: Asked,
     private readOnly: boolean,
   ) {
-    this.select = coalesced((params: Params) => session.run('selection.set', params))
+    const select = coalesced((params: Params) => session.run('selection.set', params))
+    this.select = (params) => {
+      const done = select(params)
+      editing.hold(done)
+      return done
+    }
   }
 
   private get view(): View {
@@ -58,7 +63,9 @@ export class Pointer {
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
     this.pressed = true
-    void this.start(event).then(() => this.pressed || this.release(event))
+    const started = this.start(event)
+    this.editing.hold(started)
+    void started.then(() => this.pressed || this.release(event))
   }
 
   move = (event: PointerEvent): void => {
@@ -108,7 +115,9 @@ export class Pointer {
     const zone = this.zone(event)
     if (!zone) return
     const again = zone.kind !== 'thing' && !zone.hit.head && this.view.active[0] === zone.hit.row && this.view.active[1] === zone.hit.col && this.view.ranges.length === 1
-    await this.start(event)
+    const started = this.start(event)
+    this.editing.hold(started)
+    await started
     this.release(event)
     if (again && !this.readOnly) this.editing.begin(null, 'edit')
   }

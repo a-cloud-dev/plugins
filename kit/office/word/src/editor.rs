@@ -15,6 +15,7 @@ use crate::changed::{Changed, changes};
 use crate::flow::FLOW;
 use crate::link::FOLLOW;
 use crate::live::PLACES;
+use crate::markdown::with_pictures;
 use crate::press::PRESS;
 use crate::proof::{MEND, TEXTS};
 use crate::quotes::INSERT;
@@ -219,9 +220,10 @@ impl Editor {
         let password = lock.map(|(_, password)| password.as_str());
         let options = ExportOptions::default();
         let saved = save_bytes_with(name, document, password, &options)?;
-        Ok(match &self.theme {
-            Some(theme) => theme.back_in(saved),
-            None => saved,
-        })
+        match &self.theme {
+            _ if ending(name) == "md" => with_pictures(document, saved),
+            Some(theme) => Ok(theme.back_in(saved)),
+            None => Ok(saved),
+        }
     }
 }

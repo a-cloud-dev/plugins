@@ -86,8 +86,10 @@ function intoThing({ session, readOnly, run }: Hands, event: KeyboardEvent): boo
   return true
 }
 
-export function gridKey(hands: Hands, event: KeyboardEvent): boolean {
-  const { editing, session, readOnly, run, list } = hands
+export function gridKey(given: Hands, event: KeyboardEvent): boolean {
+  const run = (id: string, params?: Params) => given.editing.ready(() => given.run(id, params))
+  const hands = { ...given, run }
+  const { editing, session, readOnly, list } = hands
   if (editing.now) return written(hands, event)
   const far = event.ctrlKey || event.metaKey
   const next = then(event)

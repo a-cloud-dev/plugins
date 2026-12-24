@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Window } from '../types.ts'
 import { contrast, DARK, fillFor, inkFor, LIGHT } from './colours.ts'
-import { frameOf, hitAt, type Lens, quarters, shownX, shownY } from './lens.ts'
+import { frameOf, frozenLines, hitAt, type Lens, quarters, shownX, shownY } from './lens.ts'
 
 const lines = (from: number, count: number, size: number) => Array.from({ length: count }, (_, at) => [from + at, (from + at) * size, size] as const)
 const window = { rows: [...lines(0, 2, 20), ...lines(100, 40, 20)], cols: [...lines(0, 1, 64), ...lines(5, 20, 64)], frozen: [40, 64] } as unknown as Window
@@ -24,6 +24,13 @@ test('frozen lines split the sheet into four parts that fill it', () => {
   const parts = quarters(lens)
   expect(parts).toHaveLength(4)
   expect(parts.reduce((sum, { clip }) => sum + clip[2] * clip[3], 0)).toBeCloseTo((900 - 48) * (600 - 22))
+})
+
+test('the line of what is frozen passes below a cell merged across it, as long as both sides belong together', () => {
+  const merges = [[0, 0, 0, 3, 0, 0, 256, 20]]
+  const still: Lens = { window: { ...window, merges } as unknown as Window, zoom: 1, scroll: [0, 0], size: [900, 600], heads: [48, 22] }
+  expect(frozenLines(still)).toEqual([[48, 61, 852, 1], [111, 41, 1, 559]])
+  expect(frozenLines({ ...still, scroll: [64, 0] })).toEqual([[48, 61, 852, 1], [111, 22, 1, 578]])
 })
 
 test('text stays readable on every fill of a dark sheet', () => {

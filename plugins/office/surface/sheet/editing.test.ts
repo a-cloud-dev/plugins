@@ -49,3 +49,19 @@ test('F2 before the last answer came opens the cell that is reached with its tex
   await answer()
   expect(editing.now?.text).toBe('old')
 })
+
+test('what is typed right after a click is entered behind the click, however long it takes', async () => {
+  const { heard, editing, type } = table()
+  let clicked = () => {}
+  editing.hold(new Promise<void>((done) => (clicked = done)).then(() => heard.push('click')))
+  type('5')
+  void editing.commit('down')
+  editing.ready(() => heard.push('Delete'))
+  await new Promise((done) => setTimeout(done, 5))
+  expect(heard).toEqual([])
+  clicked()
+  await new Promise((done) => setTimeout(done, 5))
+  expect(heard).toEqual(['click', 'A1 5', 'Delete'])
+  editing.ready(() => heard.push('Home'))
+  expect(heard.at(-1)).toBe('Home')
+})

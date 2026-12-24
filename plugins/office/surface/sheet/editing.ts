@@ -29,6 +29,7 @@ export class Editing {
   readonly store = new Store<Held>({ now: null, left: null, question: null, error: null })
 
   private sheet = ''
+  private waiting: Promise<unknown> | null = null
 
   constructor(
     private session: SheetSession,
@@ -41,6 +42,19 @@ export class Editing {
 
   get now(): Written | null {
     return this.store.get().now
+  }
+
+  hold(work: Promise<unknown>): void {
+    const held = Promise.allSettled([this.waiting, work])
+    this.waiting = held
+    void held.then(() => {
+      if (this.waiting === held) this.waiting = null
+    })
+  }
+
+  ready(act: () => void): void {
+    if (this.waiting) void this.waiting.then(act)
+    else act()
   }
 
   begin(text: string | null, mode: Written['mode'], place: Place = 'cell'): void {
@@ -104,6 +118,7 @@ export class Editing {
     const { now } = this
     if (!now) return true
     this.store.set({ now: null, left: now, question: null, error: null })
+    if (this.waiting) await this.waiting
     if (this.session.store.get().view.sheet !== now.sheet) void this.session.run('sheet.activate', { sheet: now.sheet })
     const { refused, value } = await this.session.attempt<Checked | null>('surface.enter', { text: closed(now.text), then, check: !sure })
     const failed = value && !value.ok

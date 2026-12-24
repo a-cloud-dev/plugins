@@ -7,6 +7,7 @@ mod lent;
 mod link;
 mod live;
 mod made;
+mod markdown;
 mod press;
 mod proof;
 mod quotes;

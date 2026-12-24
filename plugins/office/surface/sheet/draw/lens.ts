@@ -61,6 +61,33 @@ export function quarters({ window, zoom, scroll, size, heads }: Lens): Quarter[]
   return all
 }
 
+function drawnParts([from, to]: readonly [number, number], gaps: (readonly [number, number])[]): (readonly [number, number])[] {
+  const parts: (readonly [number, number])[] = []
+  let at = from
+  for (const [start, end] of gaps.sort((one, other) => one[0] - other[0])) {
+    if (start > at) parts.push([at, Math.min(start, to)])
+    at = Math.max(at, end)
+  }
+  return at < to ? [...parts, [at, to]] : parts
+}
+
+export function frozenLines(lens: Lens): Frame[] {
+  const { window, zoom, scroll, size, heads } = lens
+  const [high, wide] = window.frozen
+  const lines: Frame[] = []
+  if (high) {
+    const gaps = window.merges.flatMap(([, , , , x, y, width, height]) => (scroll[1] || y >= high || y + height <= high ? [] : [[Math.max(heads[0] + (x < wide ? 0 : wide * zoom), shownX(lens, x)), shownX(lens, x + width - 1 / zoom)] as const]))
+    const at = Math.round(heads[1] + high * zoom) - 1
+    lines.push(...drawnParts([heads[0], size[0]], gaps).map(([from, to]): Frame => [from, at, to - from, 1]))
+  }
+  if (wide) {
+    const gaps = window.merges.flatMap(([, , , , x, y, width, height]) => (scroll[0] || x >= wide || x + width <= wide ? [] : [[Math.max(heads[1] + (y < high ? 0 : high * zoom), shownY(lens, y)), shownY(lens, y + height - 1 / zoom)] as const]))
+    const at = Math.round(heads[0] + wide * zoom) - 1
+    lines.push(...drawnParts([heads[1], size[1]], gaps).map(([from, to]): Frame => [at, from, 1, to - from]))
+  }
+  return lines
+}
+
 const nearest = (lines: readonly Line[], index: number): Line | undefined => lines.find(([at]) => at >= index) ?? lines.at(-1)
 
 export function spanOf(lines: readonly Line[], from: number, to: number, end: number): readonly [start: number, size: number] {

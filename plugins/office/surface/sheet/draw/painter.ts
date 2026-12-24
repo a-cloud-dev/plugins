@@ -3,7 +3,7 @@ import { drawCells, type Sight } from './cells.ts'
 import type { Theme } from './colours.ts'
 import { drawHeads } from './heads.ts'
 import { drawLeaves } from './leaves.ts'
-import { frameOf, quarters, type Lens, type Quarter } from './lens.ts'
+import { frameOf, frozenLines, quarters, type Lens, type Quarter } from './lens.ts'
 import { drawThing, type Drawings } from './objects.ts'
 
 type Pen = CanvasRenderingContext2D
@@ -163,11 +163,10 @@ function quarter(pen: Pen, scene: Scene, { clip, offset }: Quarter): void {
 
 export function drawScene(pen: Pen, scene: Scene): void {
   const { lens, theme } = scene
-  const { window, zoom, size, heads } = lens
+  const { heads } = lens
   pen.textBaseline = 'alphabetic'
   for (const part of quarters(lens)) quarter(pen, scene, part)
   pen.fillStyle = theme.dark ? '#6b6b75' : '#a3a3ab'
-  if (window.frozen[0]) pen.fillRect(heads[0], Math.round(heads[1] + window.frozen[0] * zoom) - 1, size[0], 1)
-  if (window.frozen[1]) pen.fillRect(Math.round(heads[0] + window.frozen[1] * zoom) - 1, heads[1], 1, size[1])
+  for (const line of frozenLines(lens)) pen.fillRect(...line)
   if (heads[0] || heads[1]) drawHeads(pen, lens, scene.areas, theme)
 }
