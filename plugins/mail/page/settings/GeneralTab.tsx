@@ -23,6 +23,7 @@ export function GeneralTab({ view, teller, here }: TabProps) {
           <Select label={t('pref.layout')} value={prefs.layout} options={['tabs', 'priority', 'unread', 'starred'].map((value) => ({ value, label: t(`pref.layout.${value}`) }))} onChange={(layout) => change({ layout })} />
           {prefs.layout === 'tabs' ? CATEGORIES.map((name) => <Checkbox key={name} label={t(`category.${name}`)} checked={prefs.categories.includes(name)} onChange={(on) => flip(name, on)} />) : null}
           <Select label={t('pref.density')} value={prefs.density} options={['roomy', 'normal', 'compact'].map((value) => ({ value, label: t(`pref.density.${value}`) }))} onChange={(density) => change({ density })} />
+          <Select label={t('pref.notices')} value={prefs.notices} options={['main', 'all', 'none'].map((value) => ({ value, label: t(`pref.notices.${value}`) }))} onChange={(notices) => change({ notices })} />
         </Stack>
       </Section>
       <Section title={t('pref.reading')}>

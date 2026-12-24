@@ -8,7 +8,7 @@ export const frame = {
   labels: [{ id: 1, keyword: 'l-trips', name: 'Trips', colour: 'teal', hidden: false }],
   identities: [{ address: 'ada@example.org', name: 'Ada Berg', default: true }],
   signatures: [],
-  prefs: { undo_seconds: 10, pane: 'none', after: 'list', reply_all: false, previews: true, layout: 'tabs', categories: ['promotions'], density: 'normal' },
+  prefs: { undo_seconds: 10, pane: 'none', after: 'list', reply_all: false, previews: true, layout: 'tabs', categories: ['promotions'], density: 'normal', notices: 'main' },
   scheduled: 0,
   snoozed: 0,
   away: false,

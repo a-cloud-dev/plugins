@@ -8,6 +8,7 @@ use crate::deeds::{Deed, Doer};
 use crate::filters;
 use crate::listing::Sight;
 use crate::mailbox::{self, Folders, Head, Kind, Narrow};
+use crate::notices;
 use crate::people::Me;
 use crate::places::Place;
 use crate::prefs;
@@ -17,6 +18,7 @@ use crate::tables::{Filter, Mute, Preference};
 
 const NEWS: u32 = 100;
 const FIRST: usize = 60;
+const ROUNDS: usize = 20;
 
 fn number(head: &Head) -> i64 {
     head.id.parse().unwrap_or(0)
@@ -34,21 +36,21 @@ fn latest() -> Result<Vec<Head>> {
     mailbox::heads(&page.talks)
 }
 
-fn start(row: Preference, heads: &[Head]) -> Result<()> {
+fn start(row: &Preference, heads: &[Head]) -> Result<bool> {
     let news = mailbox::news("", 1)?;
     let newest = heads.iter().map(number).max();
-    prefs::keep_sorted(row.id, &news.token, newest.unwrap_or(0))
+    prefs::keep_sorted(row, &news.token, newest.unwrap_or(0))
 }
 
 pub fn arm(person: &str) -> Result<()> {
     let row = prefs::load(person)?;
     if row.token.is_empty() {
-        start(row, &latest()?)?;
+        start(&row, &latest()?)?;
     }
     Ok(())
 }
 
-pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
+pub fn run(me: &Me, folders: &Folders, row: &Preference) -> Result<bool> {
     let wanted: Vec<Filter> = filters::own(&me.id)?
         .into_iter()
         .filter(filters::needs_sorting)
@@ -56,12 +58,6 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
     let muted = mutes(&me.id)?;
     let nose = Nose::load(&me.id)?;
     let has_tabs = !row.categories.is_empty() && row.layout == "tabs";
-    if wanted.is_empty() && muted.is_empty() && !has_tabs && nose.is_none() {
-        if !row.token.is_empty() {
-            prefs::keep_sorted(row.id, "", 0)?;
-        }
-        return Ok(false);
-    }
     db::save()?;
     let sorter = Sorter::load(me, folders)?;
     if row.token.is_empty() {
@@ -69,8 +65,9 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
         if has_tabs {
             sorter.meet(&heads)?;
         }
-        start(row, &heads)?;
-        return Ok(has_tabs && categorize(&sorter, &heads, &newest(&heads))?);
+        return Ok(start(row, &heads)?
+            && has_tabs
+            && categorize(&sorter, &heads, &newest(&heads))?);
     }
     let news = mailbox::news(&row.token, NEWS)?;
     if news.token == row.token {
@@ -86,7 +83,10 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
         sorter.meet(fresh.iter().copied())?;
     }
     let swept = fresh.iter().map(|head| number(head)).max();
-    prefs::keep_sorted(row.id, &news.token, swept.unwrap_or(0))?;
+    if !prefs::keep_sorted(row, &news.token, swept.unwrap_or(0))? {
+        return Ok(true);
+    }
+    let arrived: Vec<String> = fresh.iter().map(|head| head.id.clone()).collect();
     let (bad, fresh) = match &nose {
         Some(nose) => sniff(&sorter, folders, nose, fresh)?,
         None => (Vec::new(), fresh),
@@ -94,6 +94,7 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
     act(me, folders, &bad, "spam", "")?;
     let sorted = has_tabs && categorize(&sorter, &heads, &fresh)?;
     let changed = sort(me, folders, &fresh, &wanted, &muted)? || sorted;
+    notices::send(me, folders, row, &arrived)?;
     Ok(changed || !bad.is_empty() || news.more)
 }
 
@@ -185,6 +186,23 @@ fn act(me: &Me, folders: &Folders, heads: &[&Head], act: &str, value: &str) -> R
         value: value.to_owned(),
     };
     Doer::new(me, folders, &deed)?.run(&deed).map(|_| ())
+}
+
+pub fn arrived(person: &str) -> Result<()> {
+    mailbox::on_behalf_of(person, || {
+        let me = Me::load()?;
+        let mut last = None;
+        for _ in 0..ROUNDS {
+            let row = prefs::find(person)?;
+            let Some(row) = row.filter(|row| last.as_ref() != Some(&row.token)) else {
+                break;
+            };
+            run(&me, &Folders::load()?, &row)?;
+            db::save()?;
+            last = Some(row.token);
+        }
+        acloud::live::changed(crate::hooks::boxes(person))
+    })
 }
 
 #[data]

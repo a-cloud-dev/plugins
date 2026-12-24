@@ -7,7 +7,7 @@ const LEAVE: &str = "New tents.\n\nUnsubscribe: https://example.net/leave?id=7";
 fn prefs(changes: Value) -> Value {
     let mut all = json!({
         "undo_seconds": 10, "pane": "none", "after": "list", "reply_all": false,
-        "previews": true, "layout": "tabs", "density": "normal",
+        "previews": true, "layout": "tabs", "density": "normal", "notices": "main",
         "categories": ["promotions", "social", "updates"],
     });
     for (name, value) in changes.as_object().unwrap() {

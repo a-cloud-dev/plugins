@@ -7,6 +7,11 @@ pub struct Waking {
 }
 
 #[data]
+pub struct Arriving {
+    pub person: String,
+}
+
+#[data]
 pub struct Leaving {
     pub parcel: i64,
 }
@@ -29,13 +34,18 @@ pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{Gone, Leaving, Reply, Waking};
+    use super::{Arriving, Gone, Leaving, Reply, Waking};
     use crate::office;
     use crate::store;
 
     #[job]
     fn wake(waking: Waking) -> Result<()> {
-        crate::snooze::tell(&waking)
+        crate::snooze::end_by_job(&waking)
+    }
+
+    #[job]
+    fn sort(arriving: Arriving) -> Result<()> {
+        crate::sorting::arrived(&arriving.person)
     }
 
     #[job]

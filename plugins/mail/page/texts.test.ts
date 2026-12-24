@@ -27,6 +27,7 @@ const FAMILIES: Record<string, string[]> = {
   'category.': ['primary', 'promotions', 'social', 'updates', 'forums'],
   'pref.after.': ['list', 'next'],
   'pref.density.': ['roomy', 'normal', 'compact'],
+  'pref.notices.': ['main', 'all', 'none'],
   'pref.layout.': ['tabs', 'priority', 'unread', 'starred'],
   'pref.pane.': ['none', 'right', 'below'],
   'search.time.': ['7d', '1m', '6m', '1y'],

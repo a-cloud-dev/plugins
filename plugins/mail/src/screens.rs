@@ -48,7 +48,7 @@ mod handlers {
         let row = prefs::load(&me.id)?;
         let shown = prefs::Prefs::from(&row);
         let woken = snooze::wake(&me.id, &folders)?;
-        if sorting::run(&me, &folders, row)? || woken {
+        if sorting::run(&me, &folders, &row)? || woken {
             folders = Folders::load()?;
         }
         acloud::db::save()?;

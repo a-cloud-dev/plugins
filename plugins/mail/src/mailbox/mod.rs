@@ -3,6 +3,7 @@ mod read;
 mod types;
 mod write;
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use acloud::prelude::*;
@@ -13,7 +14,7 @@ use crate::store::{self, Wish};
 pub use delivery::{
     Absence, Act, Look, Rule, absence, rules, set_absence, set_rules, set_signature, signature,
 };
-pub use read::{Drawn, drawn, heads, letter, letters, part, source, still};
+pub use read::{Drawn, drawn, heads, letter, letters, lines, part, source, still};
 pub use types::{
     Contact, Fate, Folder, Handed, Head, Identity, Kind, Letter, Part, Taken, TalkPage,
 };
@@ -34,8 +35,22 @@ pub struct Narrow {
 #[derive(Clone)]
 pub struct Folders(pub Vec<Folder>);
 
-fn person() -> Result<String> {
-    Ok(me()?.id)
+thread_local! {
+    static OWNER: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+pub fn on_behalf_of<T>(person: &str, work: impl FnOnce() -> Result<T>) -> Result<T> {
+    let before = OWNER.replace(Some(person.to_owned()));
+    let done = work();
+    OWNER.set(before);
+    done
+}
+
+pub fn person() -> Result<String> {
+    match OWNER.with_borrow(Clone::clone) {
+        Some(owner) => Ok(owner),
+        None => Ok(me()?.id),
+    }
 }
 
 fn number(id: &str) -> Result<i64> {
@@ -124,14 +139,20 @@ pub fn recent(text: &str, limit: u32) -> Result<Vec<Contact>> {
 }
 
 pub fn identities() -> Result<Vec<Identity>> {
-    let me = me()?;
-    let all = store::give(&me.id, &me.name)?;
+    let (name, all) = match OWNER.with_borrow(Clone::clone) {
+        Some(owner) => (String::new(), store::addresses(&owner)?),
+        None => {
+            let me = me()?;
+            let all = store::give(&me.id, &me.name)?;
+            (me.name, all)
+        }
+    };
     let found = all
         .into_iter()
         .enumerate()
         .map(|(index, address)| Identity {
             address,
-            name: me.name.clone(),
+            name: name.clone(),
             default: index == 0,
         });
     Ok(found.collect())

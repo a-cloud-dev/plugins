@@ -3,6 +3,7 @@ use acloud::prelude::*;
 
 use crate::category;
 use crate::language::refuse;
+use crate::notices;
 use crate::tables::Preference;
 
 const UNDO_CHOICES: [i32; 5] = [5, 10, 20, 30, 60];
@@ -22,6 +23,7 @@ pub struct Prefs {
     pub layout: String,
     pub categories: Vec<String>,
     pub density: String,
+    pub notices: String,
 }
 
 impl Prefs {
@@ -44,6 +46,7 @@ impl From<&Preference> for Prefs {
             layout: row.layout.clone(),
             categories: chosen(&row.categories),
             density: row.density.clone(),
+            notices: row.notices.clone(),
         }
     }
 }
@@ -53,7 +56,7 @@ fn chosen(names: &str) -> Vec<String> {
     known.map(str::to_owned).collect()
 }
 
-fn find(person: &str) -> Result<Option<Preference>> {
+pub fn find(person: &str) -> Result<Option<Preference>> {
     Preference::query()
         .filter(Preference::PERSON.eq(person.to_owned()))
         .first()
@@ -65,9 +68,10 @@ pub fn load(person: &str) -> Result<Preference> {
     }
     let made = statement(
         "INSERT INTO preference (person, undo_seconds, pane, after, reply_all, previews, layout,
-           categories, density, binned_at, token, swept, index_token, index_place, indexed_all)
+           categories, density, binned_at, token, swept, index_token, index_place, indexed_all,
+           notices)
          VALUES ($1, 10, 'none', 'list', false, true, 'tabs',
-           'promotions,social,updates', 'normal', 0, '', 0, '', '', false) ON CONFLICT DO NOTHING",
+           'promotions,social,updates', 'normal', 0, '', 0, '', '', false, 'main') ON CONFLICT DO NOTHING",
     )
     .bind(person.to_owned())
     .execute()?;
@@ -82,6 +86,7 @@ pub fn save(person: &str, prefs: Prefs) -> Result<()> {
     let known = PANES.contains(&prefs.pane.as_str())
         && AFTER.contains(&prefs.after.as_str())
         && LAYOUTS.contains(&prefs.layout.as_str())
+        && notices::CHOICES.contains(&prefs.notices.as_str())
         && DENSITIES.contains(&prefs.density.as_str())
         && prefs
             .categories
@@ -97,7 +102,7 @@ pub fn save(person: &str, prefs: Prefs) -> Result<()> {
     let row = load(person)?;
     statement(
         "UPDATE preference SET undo_seconds = $2, pane = $3, after = $4, reply_all = $5,
-           previews = $6, layout = $7, categories = $8, density = $9 WHERE id = $1",
+           previews = $6, layout = $7, categories = $8, density = $9, notices = $10 WHERE id = $1",
     )
     .bind(row.id)
     .bind(prefs.undo_seconds)
@@ -108,17 +113,22 @@ pub fn save(person: &str, prefs: Prefs) -> Result<()> {
     .bind(prefs.layout)
     .bind(prefs.categories.join(","))
     .bind(prefs.density)
+    .bind(prefs.notices)
     .execute()?;
     Ok(())
 }
 
-pub fn keep_sorted(id: Id, token: &str, swept: i64) -> Result<()> {
-    statement("UPDATE preference SET token = $2, swept = greatest(swept, $3) WHERE id = $1")
-        .bind(id)
-        .bind(token.to_owned())
-        .bind(swept)
-        .execute()?;
-    Ok(())
+pub fn keep_sorted(row: &Preference, token: &str, swept: i64) -> Result<bool> {
+    let changed = statement(
+        "UPDATE preference SET token = $2, swept = greatest(swept, $3)
+         WHERE id = $1 AND token = $4",
+    )
+    .bind(row.id)
+    .bind(token.to_owned())
+    .bind(swept)
+    .bind(row.token.clone())
+    .execute()?;
+    Ok(changed == 1)
 }
 
 pub fn keep_indexed(id: Id, token: &str, place: &str, complete: bool) -> Result<()> {

@@ -25,6 +25,7 @@ pub mod letter;
 mod listing;
 pub mod mailbox;
 pub mod mime;
+mod notices;
 pub mod office;
 mod outbox;
 mod peek;

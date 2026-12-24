@@ -10,7 +10,7 @@ pub struct Me {
 impl Me {
     pub fn load() -> Result<Self> {
         Ok(Self {
-            id: me()?.id,
+            id: mailbox::person()?,
             identities: mailbox::identities()?,
         })
     }

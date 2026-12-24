@@ -19,6 +19,11 @@ pub fn heads(talks: &[String]) -> Result<Vec<Head>> {
     Ok(found.into_iter().map(Head::from).collect())
 }
 
+pub fn lines(ids: &[String]) -> Result<Vec<Head>> {
+    let found = store::rows(&person()?, &numbers(ids), false)?;
+    Ok(found.into_iter().map(Head::from).collect())
+}
+
 pub fn letters(ids: &[String]) -> Result<Vec<Letter>> {
     let person = person()?;
     let mut found = Vec::new();

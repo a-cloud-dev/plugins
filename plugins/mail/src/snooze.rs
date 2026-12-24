@@ -4,8 +4,9 @@ use crate::jobs::{Waking, work};
 use crate::language::refuse;
 use crate::listing::{self, Listing, Sight};
 use crate::mailbox::{self, Folders, Kind, Marks};
-use crate::people;
+use crate::notices;
 use crate::places::Place;
+use crate::prefs;
 use crate::tables::{NewSnooze, Snooze};
 
 const FARTHEST: i64 = 366 * 86_400;
@@ -57,10 +58,7 @@ pub fn set(person: &str, folders: &Folders, talks: &[String], until: Timestamp) 
             person: person.to_owned(),
             thread: talk.clone(),
             messages: Json(messages),
-            subject: last.subject.clone(),
-            sender: people::shown(&last.sender, &last.address),
             until,
-            told: false,
         })?;
         let waking = Waking {
             person: person.to_owned(),
@@ -131,24 +129,17 @@ pub fn end(person: &str, folders: &Folders, talks: &[String]) -> Result<()> {
     bring_back(folders, rows, false)
 }
 
-pub fn tell(waking: &Waking) -> Result<()> {
+pub fn end_by_job(waking: &Waking) -> Result<()> {
     let found = of(&waking.person).filter(Snooze::THREAD.eq(waking.talk.clone()));
-    let Some(row) = found.first()? else {
+    let Some(row) = found.first()?.filter(|row| row.until <= Timestamp::now()) else {
         return Ok(());
     };
-    if row.told || row.until > Timestamp::now() {
-        return Ok(());
-    }
-    let owner = crate::prefs::load(&waking.person)?;
-    acloud::notifications::Notification::new(
-        "snoozed",
-        &owner,
-        format!("/?in=inbox&open={}", row.thread),
-    )
-    .argument("subject", row.subject.clone())
-    .argument("sender", row.sender.clone())
-    .key(format!("snoozed-{}", row.thread))
-    .send(std::slice::from_ref(&waking.person))?;
-    Snooze { told: true, ..row }.update()?;
-    acloud::live::changed(crate::hooks::boxes(&waking.person))
+    mailbox::on_behalf_of(&waking.person, || {
+        let last = mailbox::lines(row.messages.0.last().map_or(&[], std::slice::from_ref))?;
+        bring_back(&Folders::load()?, vec![row], true)?;
+        if let Some(head) = last.first() {
+            notices::tell("snoozed", &prefs::load(&waking.person)?, head)?;
+        }
+        acloud::live::changed(crate::hooks::boxes(&waking.person))
+    })
 }

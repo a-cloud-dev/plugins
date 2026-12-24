@@ -1,6 +1,6 @@
 {
-  "migration": 10,
-  "floor": 0,
+  "migration": 11,
+  "floor": 11,
   "tables": [
     {
       "name": "address",
@@ -842,6 +842,14 @@
           "references": null
         },
         {
+          "name": "notices",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "binned_at",
           "type": "i64",
           "nullable": false,
@@ -1346,35 +1354,11 @@
           "references": null
         },
         {
-          "name": "subject",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "sender",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
           "name": "until",
           "type": "timestamp",
           "nullable": false,
           "unique": false,
           "index": true,
-          "references": null
-        },
-        {
-          "name": "told",
-          "type": "bool",
-          "nullable": false,
-          "unique": false,
-          "index": false,
           "references": null
         }
       ],

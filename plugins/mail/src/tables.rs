@@ -17,6 +17,7 @@ pub struct Preference {
     pub layout: String,
     pub categories: String,
     pub density: String,
+    pub notices: String,
     pub binned_at: i64,
     pub token: String,
     pub swept: i64,
@@ -43,11 +44,8 @@ pub struct Snooze {
     pub person: String,
     pub thread: String,
     pub messages: Json<Vec<String>>,
-    pub subject: String,
-    pub sender: String,
     #[index]
     pub until: Timestamp,
-    pub told: bool,
 }
 
 #[derive(Table)]

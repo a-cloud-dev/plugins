@@ -45,6 +45,9 @@ fn the_end_of_a_snooze_is_told_once() {
     post.app.run_job("wake", &waking).unwrap();
 
     assert_eq!(post.app.stand_ins().notifications.len(), 1);
+    let moved = "SELECT f.kind FROM slot p JOIN shelf f ON f.id = p.folder";
+    let kinds = post.app.run(|| statement(moved).rows::<(String,)>());
+    assert_eq!(kinds.unwrap(), [("inbox".to_owned(),)]);
 }
 
 #[test]
@@ -183,7 +186,8 @@ fn a_changed_setting_stays_while_mail_is_sorted_and_indexed() {
     let before = read(&mut post);
 
     let wished = json!({"undo_seconds": 10, "pane": "none", "after": "list", "reply_all": false,
-        "previews": true, "layout": "tabs", "categories": ["promotions"], "density": "compact"});
+        "previews": true, "layout": "tabs", "categories": ["promotions"], "density": "compact",
+        "notices": "none"});
     post.put("/prefs", wished);
     post.ask("/index", json!({}));
     post.page("/");
