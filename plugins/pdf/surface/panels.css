@@ -16,6 +16,7 @@ input:not([type=checkbox], [type=radio], [type=range], .tick, .number input, .fi
 button.filled, button.filled:hover { background: var(--primary) !important; color: var(--primary-foreground, #fff); border-color: transparent !important; }
 .choices { display: flex; flex-direction: column; gap: 8px; }
 .outcome { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.outcome .segments { align-self: stretch; }
 .all-tools button, .tool-list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 10px; text-align: left; }
 .tool-list button { min-height: 34px; }
 .own-stamp { display: grid; gap: 6px; padding: 8px 0; margin-top: 6px; border-top: 1px solid var(--border); }

@@ -4,7 +4,10 @@ import { useWords, type Words } from '../../core/words.ts'
 import { Form } from '../../ui/Form.tsx'
 import { openPanel, useHost, useMay, useSession } from '../host.ts'
 import type { Box, Order } from '../model.ts'
+import { reportOf } from '../report.ts'
 import { LANGUAGES, RULES, type Judged } from '../rules.ts'
+import { Where } from '../Where.tsx'
+import { stemOf } from './ExportPanel.tsx'
 import { PanelFrame } from './Panel.tsx'
 
 type Figure = { figure: number; page: number | null; box: Box | null; text: string | null }
@@ -155,6 +158,27 @@ function Rules({ all, words, told, open }: { all: Judged[]; words: Words; told: 
   )
 }
 
+function Report({ told }: { told: Told }) {
+  const { session, saving, file } = useHost()
+  const say = useWords()
+  const [busy, setBusy] = useState(false)
+  const pages = useSession(({ view }) => view.pages.length)
+  const save = async () => {
+    setBusy(true)
+    const bytes = new TextEncoder().encode(reportOf(told.rules, { name: file.name, pages, at: new Date() }, say))
+    await saving.export([{ name: `${stemOf(file.name)} ${say(['accessibility', 'Barrierefreiheit'])}.html`, bytes }], session.refuse)
+    setBusy(false)
+  }
+  return (
+    <section className="outcome" aria-label={say(['Report', 'Bericht'])}>
+      <Where />
+      <button type="button" disabled={busy} onClick={() => void save()}>
+        {say(['Save a report', 'Bericht sichern'])}
+      </button>
+    </section>
+  )
+}
+
 export function AccessPanel() {
   const say = useWords()
   const { told, failed } = useTold()
@@ -170,6 +194,7 @@ export function AccessPanel() {
           <Rules all={wrong} words={['To mend', 'Zu beheben']} told={told} open />
           <Rules all={of('manual')} words={['Look yourself', 'Selbst ansehen']} told={told} open={wrong.length === 0} />
           <Rules all={of('passed')} words={['Fine', 'In Ordnung']} told={told} open={false} />
+          <Report told={told} />
         </>
       ) : null}
     </PanelFrame>
