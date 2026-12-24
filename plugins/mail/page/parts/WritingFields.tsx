@@ -38,7 +38,7 @@ export function Heads({ frame, compose, writing, isRefused }: { frame: Frame; co
       </Row>
       {writing.copies ? <Recipients label="Cc" value={writing.cc} error={faultOf(writing.cc)} onChange={(cc) => compose.set({ cc })} /> : null}
       {writing.blind ? <Recipients label="Bcc" value={writing.bcc} error={faultOf(writing.bcc)} onChange={(bcc) => compose.set({ bcc })} /> : null}
-      {isNamed ? <TextField label={t('subject')} value={writing.subject} maxLength={500} onChange={(subject) => compose.set({ subject })} /> : null}
+      {isNamed ? <TextField variant="line" label={t('subject')} value={writing.subject} maxLength={500} onChange={(subject) => compose.set({ subject })} /> : null}
     </Stack>
   )
 }

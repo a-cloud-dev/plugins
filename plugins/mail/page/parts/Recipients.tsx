@@ -15,5 +15,5 @@ export function Recipients({ label, value, autoFocus, error, onChange }: Props) 
     const people = (data as unknown as Contact[] | undefined) ?? []
     if (asked.current === query) setFound({ query, people: people.map(entryOf) })
   }
-  return <PeopleField label={label} value={value.map(entryOf)} found={found} error={error} autoFocus={autoFocus} onSearch={(query) => void search(query)} onChange={(next) => onChange(next.map(contactOf))} />
+  return <PeopleField variant="line" label={label} value={value.map(entryOf)} found={found} error={error} autoFocus={autoFocus} onSearch={(query) => void search(query)} onChange={(next) => onChange(next.map(contactOf))} />
 }

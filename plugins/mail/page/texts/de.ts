@@ -91,6 +91,7 @@ export const de = {
   search: 'E-Mails durchsuchen',
   'search.hint': 'E-Mails durchsuchen',
   'search.options': 'Suchoptionen',
+  'search.of': 'E-Mails von {name}',
   'search.results': 'Suchergebnisse',
   'search.words': 'Enthält die Wörter',
   'search.without': 'Enthält nicht',

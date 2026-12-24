@@ -20,7 +20,6 @@ type Uses = {
   answer: (kind: Answer) => void
   openRow: (id: string) => void
   onHelp: () => void
-  onSearch: () => void
 }
 
 function walking({ view, box, listed, openRow }: Uses): Keys {
@@ -88,7 +87,6 @@ export function useKeys(uses: Uses): Keys {
     a: () => answer('all'),
     f: () => answer('forward'),
     z: () => void teller.takeBack(),
-    '/': uses.onSearch,
     '?': uses.onHelp,
     'g i': go('inbox'),
     'g s': go('starred'),

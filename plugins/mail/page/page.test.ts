@@ -1,5 +1,5 @@
 import { openPage, type Visit } from '@a-cloud/ui/testing'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { frame, row, list, body, message, open, mail, found } from './testkit.ts'
 
 test('the list shows people, subject and what is unread', async () => {
@@ -73,7 +73,6 @@ test('a phone keeps the most used commands and puts the rest into the menu', asy
   const names = page.all('IconButton').map((button) => button.props.label)
   expect(names).toContain('Archive')
   expect(names).not.toContain('Move to')
-  expect(page.all('SearchField')).toHaveLength(0)
   const menu = page.all('Menu').find((one) => one.props.items.some((item) => item.id === 'move'))
   if (menu) await page.fire(menu, 'choose', 'move')
   expect(page.find('CommandPicker', 'Move to').props.open).toBe(true)
@@ -187,7 +186,8 @@ test('without an address nothing is offered that cannot work', async () => {
   const nobody = { ...frame, identities: [] }
   const page = await mail({ frame: nobody, list: { rows: [], next: null }, compose: 'lena@example.com' })
   expect(page.find('Empty').props.title).toBe('You have no mail address yet.')
-  expect([page.all('NavAction'), page.all('DockWindow'), page.all('SearchField')].map((some) => some.length)).toEqual([0, 0, 0])
+  expect([page.all('NavAction'), page.all('DockWindow')].map((some) => some.length)).toEqual([0, 0])
+  expect(page.find('Page').props.search).toBeUndefined()
   const old = await mail({ frame: nobody, open })
   await old.fire(old.find('Surface', 'Lena Park'), 'message', { type: 'answer', data: '' })
   expect(old.all('RichText')).toHaveLength(0)
@@ -257,4 +257,16 @@ test('who is important can be said where the inbox is sorted by it', async () =>
   await page.fire(menu(page), 'choose', 'important')
   expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { act: 'important', talks: ['5'] } })
   expect(page.find('Toast').props).toMatchObject({ message: 'Mail from this sender now counts as important', action: 'Undo' })
+})
+
+test('the one search field finds words, suggests people and opens the options', async () => {
+  const page = await mail({}, (visit) => (visit.path.startsWith('/suggest') ? { value: [{ name: 'Lena Park', address: 'lena@example.com' }] } : {}))
+  await page.fire(page.find('Page'), 'search', ' boat ')
+  expect(page.visits.at(-1)?.path).toBe('/?q=boat')
+  await page.fire(page.find('Page'), 'searchchange', 'len')
+  await vi.waitFor(() => expect(page.find('Page').props.search?.commands?.[0]?.label).toBe('Mail from Lena Park (lena@example.com)'))
+  await page.fire(page.find('Page'), 'command', 'from-0')
+  expect(page.visits.at(-1)?.path).toBe('/?q=from%3Alena%40example.com')
+  await page.fire(page.find('Page'), 'filter', null)
+  expect(page.find('Dialog', 'Search options')).toBeTruthy()
 })

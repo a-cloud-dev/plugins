@@ -7,7 +7,7 @@ import { KeysDialog } from '../parts/KeysDialog.tsx'
 import { ListBar } from '../parts/ListBar.tsx'
 import { NoAddress } from '../parts/NoAddress.tsx'
 import { MessageList } from '../parts/MessageList.tsx'
-import { SearchBar } from '../parts/SearchBar.tsx'
+import { SearchOptions } from '../parts/SearchOptions.tsx'
 import type { Answer } from '../parts/MessageCard.tsx'
 import { useTeller, type Teller } from '../shared/act.ts'
 import { Frame } from '../shared/Frame.tsx'
@@ -21,6 +21,7 @@ import { useCompose, type Compose } from '../state/useCompose.ts'
 import { useInline } from '../state/useInline.ts'
 import { useLearning } from '../state/useLearning.ts'
 import { hasAddress, useOpener, type Opener } from '../state/useOpener.ts'
+import { useSearch } from '../state/useSearch.ts'
 import { useWindows } from '../state/windows.ts'
 import { useMailbox, type Mailbox } from '../state/useMailbox.ts'
 
@@ -78,7 +79,6 @@ export function Mail(view: View) {
   const [asked, ask] = useState<Asked>('')
   const [filter, setFilter] = useState<Conditions | null>(null)
   const [help, setHelp] = useState(false)
-  const [focus, setFocus] = useState(0)
   const [hear] = useState(listener)
   const narrow = useNarrow()
   useLearning(frame.person)
@@ -97,8 +97,10 @@ export function Mail(view: View) {
   const starred = open ? open.messages.some((message) => message.starred) : touched.every((row) => row.starred)
   const unread = touched.some((row) => row.unread)
   const muted = open ? open.muted : touched.some((row) => row.muted)
-  const keys = useKeys({ view, box, onCompose: () => opener.begin(frame), teller, listed, starred, muted, run, ask, answer, openRow, onHelp: () => setHelp(true), onSearch: () => setFocus(focus + 1) })
+  const keys = useKeys({ view, box, onCompose: () => opener.begin(frame), teller, listed, starred, muted, run, ask, answer, openRow, onHelp: () => setHelp(true) })
 
+  const onCompose = hasAddress(frame) ? () => opener.begin(frame) : undefined
+  const search = useSearch(box.where, onCompose)
   const here = mailPath(box.where, { open: open?.id ?? '' })
   const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} narrow={narrow} />
   useEffect(() => windows.setHere(here), [here])
@@ -117,9 +119,10 @@ export function Mail(view: View) {
   const conversation = open ? <ConversationView narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onSeen={onSeen} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} /> : null
 
   return (
-    <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={hasAddress(frame) ? () => opener.begin(frame) : undefined} tools={(narrow && open && !isSplit) || isBare ? null : <SearchBar where={box.where} focus={focus} onFilter={setFilter} />}>
+    <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={onCompose} search={isBare ? undefined : search.told}>
       {hasAddress(frame) ? null : <NoAddress hasMail={!isBare} />}
       {isBare ? null : isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
+      {search.isOpen ? <SearchOptions onClose={search.close} onFind={search.find} onFilter={(conditions) => (search.close(), setFilter(conditions))} /> : null}
       {filter ? <FilterDialog frame={frame} start={filter} teller={teller} onClose={() => setFilter(null)} onDone={() => (setFilter(null), void box.refresh())} /> : null}
       {help ? <KeysDialog onClose={() => setHelp(false)} /> : null}
       {(windows.isWriting ? [] : forPage(keys)).map((key) => (

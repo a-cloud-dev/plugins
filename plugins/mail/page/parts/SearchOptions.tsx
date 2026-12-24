@@ -1,15 +1,12 @@
-import { Button, Checkbox, DateField, Dialog, Form, IconButton, Row, SearchField, Select, Stack, TextField, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
-import { mailPath, placePath, type Where } from '../shared/paths.ts'
+import { Button, Checkbox, DateField, Dialog, Form, Row, Select, Stack, TextField, useState, useT } from '@a-cloud/ui'
 import { NOTHING, queryOf, type Asked } from '../shared/query.ts'
 import type { Conditions } from '../shared/types.ts'
-
-type Props = { where: Where; focus: number; onFilter: (conditions: Conditions) => void }
 
 const EMPTY: Asked = { ...NOTHING, after: '', before: '', place: '' }
 const PLACES = ['', 'anywhere', 'inbox', 'sent', 'spam', 'trash']
 const SIZES = ['0', '1', '5', '10', '20']
 
-function Options({ onClose, onFind, onFilter }: { onClose: () => void; onFind: (query: string) => void; onFilter: (conditions: Conditions) => void }) {
+export function SearchOptions({ onClose, onFind, onFilter }: { onClose: () => void; onFind: (query: string) => void; onFilter: (conditions: Conditions) => void }) {
   const t = useT()
   const [asked, setAsked] = useState<Asked>(EMPTY)
   const change = (changes: Partial<Asked>) => setAsked({ ...asked, ...changes })
@@ -39,26 +36,5 @@ function Options({ onClose, onFind, onFilter }: { onClose: () => void; onFind: (
         </Row>
       </Form>
     </Dialog>
-  )
-}
-
-export function SearchBar({ where, focus, onFilter }: Props) {
-  const t = useT()
-  const visit = useVisit()
-  const [text, setText] = useState(where.query)
-  const [open, setOpen] = useState(false)
-  useEffect(() => setText(where.query), [where.query])
-  const find = (query: string) => {
-    setOpen(false)
-    void visit('get', query.trim() === '' ? placePath(where.place) : mailPath({ place: 'inbox', query: query.trim(), unread: false }))
-  }
-  return (
-    <>
-      <Row gap={1}>
-        <SearchField key={focus} label={t('search')} placeholder={t('search.hint')} value={text} autoFocus={focus > 0} onChange={setText} onSubmit={find} />
-        <IconButton icon="filter" label={t('search.options')} onPress={() => setOpen(true)} />
-      </Row>
-      {open ? <Options onClose={() => setOpen(false)} onFind={find} onFilter={onFilter} /> : null}
-    </>
   )
 }

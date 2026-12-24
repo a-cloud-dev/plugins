@@ -74,7 +74,8 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | --- | --- | --- | --- |
 | 3 | Words in sender, subject and text | = after the first minutes of indexing | `search::words_inside_a_message_are_found`, walk |
 | 2 | Operators: from, to, subject, has, is, in, before, after, older_than, larger, OR, -, "" (7190) | = | `search::operators_narrow_the_search`, unit tests of the parser |
-| 2 | Form for the search | = | walk |
+| 2 | Form for the search | = at the right end of the search field | `page: the one search field…`, walk |
+| 2 | Suggestions while typing | ⬇ people one knows, "Mail from Mia Olsen"; Gmail suggests mails and earlier searches too | `page: the one search field…`, `pictures/search-1440-light.png` |
 | 3 | The words looked for are set off in the results | = in sender, subject and preview, not inside the opened mail | `parser: words_that_are_looked_for_are_marked…`, `page: a search marks its words…`, walk on 5aec211c |
 | 2 | Narrowing results with a press | = sender, time, attachments, unread | `page: a search marks its words…`, `page: a search is narrowed to a sender and a time…`, walk on 5aec211c |
 | 1 | Operators in the language of the person | ⬆ `von:lena` works too | `search::operators_in_both_languages` |

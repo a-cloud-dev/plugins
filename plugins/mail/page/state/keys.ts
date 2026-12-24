@@ -25,7 +25,7 @@ export function listener(): (keys: Keys, key: string, now?: number) => void {
 
 const WORDS: Record<string, string> = {
   j: 'key.next', n: 'key.next', k: 'key.previous', p: 'key.previous', o: 'keys.open', enter: 'keys.open', u: 'back', x: 'choose', c: 'compose', z: 'undo',
-  e: 'act.archive', m: 'act.mute', s: 'act.star', b: 'act.snooze', l: 'act.label', v: 'act.move', r: 'reply', a: 'reply.all', f: 'forward', '/': 'search', '#': 'act.trash', '!': 'act.spam', I: 'act.read', U: 'act.unread', '?': 'keys',
+  e: 'act.archive', m: 'act.mute', s: 'act.star', b: 'act.snooze', l: 'act.label', v: 'act.move', r: 'reply', a: 'reply.all', f: 'forward', '#': 'act.trash', '!': 'act.spam', I: 'act.read', U: 'act.unread', '?': 'keys',
   '* a': 'keys.all', '* n': 'keys.all', '* u': 'keys.some', '* s': 'keys.some', 'g i': 'place.inbox', 'g s': 'place.starred', 'g b': 'place.snoozed', 'g t': 'place.sent', 'g d': 'place.drafts', 'g a': 'place.all',
 }
 
