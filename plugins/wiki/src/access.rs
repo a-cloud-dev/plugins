@@ -190,7 +190,7 @@ impl Access {
     }
 
     pub fn speaking(mut self, language: &str) -> Self {
-        self.actor = self.actor.speaking(language);
+        self.actor.language = Some(language.to_owned());
         self
     }
 

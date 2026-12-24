@@ -27,8 +27,6 @@ pub struct SpaceInput {
     pub default_role: Option<Role>,
     #[serde(default)]
     pub starter: Starter,
-    #[serde(default)]
-    pub language: String,
 }
 
 pub fn clean_key(raw: &str) -> Result<String> {

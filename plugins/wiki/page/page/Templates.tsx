@@ -22,7 +22,7 @@ function Preview({ row, space, onUse }: { row: TemplateRow; space: string; onUse
   const [shown, setShown] = useState<Loaded | null>(null)
   const [values, setValues] = useState<Values>({})
   useEffect(() => {
-    void ask<Loaded | null>(`/spaces/${space}/templates/${row.id}?language=${t('locale')}`, null).then(setShown)
+    void ask<Loaded | null>(`/spaces/${space}/templates/${row.id}`, null).then(setShown)
   }, [row.id])
   if (failed) return <Text tone="danger">{t('load.failed')}</Text>
   return (
@@ -59,10 +59,10 @@ export function Templates({ page, space, onUse }: Props) {
   const [picked, setPicked] = useState('')
   const [failure, setFailure] = useState<string | undefined>()
   useEffect(() => {
-    void ask<TemplateRow[]>(`/spaces/${space}/templates?language=${t('locale')}`, []).then(setTemplates)
+    void ask<TemplateRow[]>(`/spaces/${space}/templates`, []).then(setTemplates)
   }, [space])
   const use = async (template: string, values: Values) => {
-    const errors = await visit('post', `/pages/${page}/start`, { template, values, language: t('locale') })
+    const errors = await visit('post', `/pages/${page}/start`, { template, values })
     const [reason] = Object.values(errors)
     setFailure(reason)
     if (reason === undefined) onUse()

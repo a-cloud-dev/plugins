@@ -201,7 +201,8 @@ fn templates_make_pages_and_belong_to_one_space() {
     assert_eq!(list.as_array().map(Vec::len), Some(24));
     let shown = wiki.data("/spaces/ONE/templates/builtin:incident");
     assert_eq!(shown["title"], "Incident");
-    let german = wiki.data("/spaces/ONE/templates/builtin:incident?language=de");
+    wiki.app.set_language("de");
+    let german = wiki.data("/spaces/ONE/templates/builtin:incident");
     assert_eq!(german["title"], "Störung");
     let foreign = wiki.ben().get("/spaces/ONE/templates/builtin:incident");
     assert_eq!(foreign, Answer::NotFound);

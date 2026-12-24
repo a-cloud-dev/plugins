@@ -76,13 +76,13 @@ mod handlers {
 
     #[post("/spaces")]
     fn create_space(input: Json<SpaceInput>) -> Result<Answer> {
-        let space = spaces::create(&Speaker::me()?.speaking(&input.language), &input)?;
+        let space = spaces::create(&Speaker::me()?, &input)?;
         Ok(redirect(format!("/spaces/{}", space.key)))
     }
 
     #[post("/personal")]
-    fn personal_space(spoken: Json<Spoken>) -> Result<Answer> {
-        let space = spaces::personal(&Speaker::me()?.speaking(&spoken.language))?;
+    fn personal_space() -> Result<Answer> {
+        let space = spaces::personal(&Speaker::me()?)?;
         Ok(redirect(format!("/spaces/{}", space.key)))
     }
 
@@ -215,7 +215,7 @@ mod handlers {
 
     #[post("/pages/{id}/start")]
     fn use_template(id: Id, input: Json<TemplateChoice>) -> Result<Answer> {
-        let access = Access::load()?.speaking(&input.language);
+        let access = Access::load()?;
         pages::use_template(&access, id, (&input.template, &input.values))?;
         Ok(redirect(format!("/pages/{id}/edit")))
     }

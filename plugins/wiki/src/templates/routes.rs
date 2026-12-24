@@ -5,20 +5,20 @@ pub mod handlers {
 
     use crate::access::Access;
     use crate::frame;
-    use crate::inputs::{On, Spoken};
+    use crate::inputs::On;
     use crate::templates::editing::{self, TextInput};
     use crate::templates::{self, TemplateInput, sharing};
 
     #[get("/spaces/{key}/templates", read_only)]
-    fn space_templates(key: String, spoken: Query<Spoken>) -> Result<Answer> {
-        let access = Access::load()?.speaking(&spoken.language);
+    fn space_templates(key: String) -> Result<Answer> {
+        let access = Access::load()?;
         let space = frame::by_key(&access, &key)?;
         data(&templates::list(&access, space.id)?)
     }
 
     #[get("/spaces/{key}/templates/{id}", read_only)]
-    fn preview_template(key: String, id: String, spoken: Query<Spoken>) -> Result<Answer> {
-        let access = Access::load()?.speaking(&spoken.language);
+    fn preview_template(key: String, id: String) -> Result<Answer> {
+        let access = Access::load()?;
         let space = frame::by_key(&access, &key)?;
         data(&templates::preview(&access, space.id, &id)?)
     }
