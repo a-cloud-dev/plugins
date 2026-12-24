@@ -28,7 +28,7 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Missing | Why | Could look like |
 | --- | --- | --- |
 | `/` inside a surface leads into the search | The guide says `/` leads into the field, but a surface passes on only `mod` keys. In the calendar the keyboard is nearly always in the surface, so `/` does nothing there and only `Ctrl` `K` works. | pass on `/` like the `mod` keys while nobody types, or `surface.search()` |
-| A new notice shows itself on an open page | A reminder only puts a dot on the bell, up to a minute late, and up to ten minutes late in a tab in the background. Every app has this gap. | `features/shell/Overlays.tsx` already asks for `notifications` every minute. It remembers the ids it has seen, takes the first answer as known, and calls `notify` of `ui/hooks/snackbar.ts` with the text, "Open" and the id of the notice for each new unread one. Apps a person has silenced are not in the answer. `showNotification` of `ui/hooks/browserNotifications.ts` exists and is used nowhere: it can do the same for a tab in the background, once the person has allowed it, if the poll keeps running there |
+| A notice the open page shows by itself | Since a.cloud 69ade351 a notice comes as a card on the open page. The calendar has a card of its own for a reminder, on the minute and with "in 5 minutes", so a person sees the same reminder twice: seen in the browser. The card also covers "New" and the bell. Chat and Mail, which show new messages themselves, meet the same. | the page says which kinds it shows itself, such as `<Page ownNotices={['reminder']}>`, or a notice carries up to two actions of its app, then the calendar drops its card |
 
 ## Between apps
 

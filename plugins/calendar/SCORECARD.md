@@ -77,7 +77,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
 | Several notifications per event, default for each calendar, also for all-day events (37242) | 3 | equal | **B** a calendar with its own, taken by a new event with a time and by one of a whole day; `surface/app/state/reminders.test.ts`, `tests/text.rs::an_all_day_event_reminds_in_the_morning_of_its_day` |
-| Notification while the page is open, on the desktop, snooze (37242) | 3 | worse | **B** a card on the open page that leads to the event, is put off for 5 minutes or until the start, or dismissed; `surface/app/state/due.test.ts`. It comes with the full minute, and the tab of the browser is named after the event until it is put off or dismissed, so it is seen from another tab. The bell of a.cloud rings too, up to a minute late; `tests/around.rs::a_reminder_leads_to_its_event`. Nothing on the desktop while the page is closed |
+| Notification while the page is open, on the desktop, snooze (37242) | 3 | worse | **B** a card on the open page that leads to the event, is put off for 5 minutes or until the start, or dismissed; `surface/app/state/due.test.ts`. It comes with the full minute, and the tab of the browser is named after the event until it is put off or dismissed, so it is seen from another tab. The bell of a.cloud rings too, in the language of the reader, and shows a card as well, so the same reminder stands on the page twice (`CORE-REQUESTS.md`); `tests/around.rs::a_reminder_leads_to_its_event`. Nothing on the desktop while the page is closed |
 | Notification by mail, changes per calendar (37242) | 2 | missing | |
 | Keyboard shortcuts (37034) | 2 | equal | The same keys. **B**; `surface/app/state/range.test.ts` |
 | Loading and failing | 1 | unproven | A bar while loading, a notice with a way to try again when it fails, and never "no events" before the answer is there: **B** in three sizes; `surface/app/state/loading.test.ts`. What Google shows was not looked at |
@@ -199,8 +199,8 @@ Found later on the same day and repaired: a calendar can be shown alone, and all
 
 ## The largest gaps
 
-1. A notification is easy to miss.
+1. A notification comes only while a.cloud is open in the browser, and then twice.
 2. The search only finds titles.
-3. Guests cannot propose another time or add a note.
+3. Guests cannot propose another time, and a note with an answer reaches only organizers from outside.
 4. Groups cannot be invited, and invitations from outside do not come into the calendar by themselves.
 5. No holidays, birthdays or subscribed calendars.
