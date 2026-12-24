@@ -9,8 +9,9 @@ const LONGEST_FIELD = 20_000
 export const fits = (held: object | string): boolean => (typeof held === 'string' ? held.length <= LONGEST_FIELD : Object.values(held).every((one) => (typeof one === 'string' || (typeof one === 'object' && one !== null) ? fits(one) : true)))
 
 const LONGEST_PATH = 2000
+const EMPTY = ['tel:', 'sms:', 'mailto:']
 
-export const link = (path: string | null): string | undefined => (path === null || path.length > LONGEST_PATH ? undefined : path)
+export const link = (path: string | null): string | undefined => (path === null || path.length > LONGEST_PATH || EMPTY.includes(path) ? undefined : path)
 
 const MINUTE = 60
 const HOUR = 3600

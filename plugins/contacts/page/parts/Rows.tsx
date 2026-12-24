@@ -1,6 +1,7 @@
 import { Button, CommandPicker, IconButton, Row, Select, Stack, TextField, useState, useT } from '@a-cloud/ui'
 import { KINDS, isKnown, labelName } from '../shared/people.ts'
 import { short } from '../shared/format.ts'
+import { PartRow, usePart } from './Part.tsx'
 import type { Labeled } from '../shared/types.ts'
 
 export type ListName = 'emails' | 'phones' | 'sites' | 'chats' | 'relations' | 'custom'
@@ -36,10 +37,11 @@ export const blank = (name: string, held: Labeled[]): Labeled => {
 
 export function Rows({ name, label, entries, error, onChange }: Props) {
   const t = useT()
+  const part = usePart(entries.length)
   const put = (at: number, change: Partial<Labeled>) => onChange(entries.map((entry, index) => (index === at ? { ...entry, ...change } : entry)))
   return (
     <Stack gap={2}>
-      {entries.map((entry, at) => (
+      {entries.map((entry, at) => part.holds(at) ? (
         <Row key={at} gap={2} align="start">
           <Stack>
             <TextField label={label} value={entry.value} maxLength={1024} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />
@@ -47,7 +49,8 @@ export function Rows({ name, label, entries, error, onChange }: Props) {
           <KindField group={name} label={entry.label} onChange={(kind) => put(at, { label: kind })} />
           <IconButton icon="close" label={t('remove')} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
         </Row>
-      ))}
+      ) : null)}
+      <PartRow label={label} total={entries.length} part={part} />
       <Row>
         <Button variant="text" onPress={() => onChange([...entries, blank(name, entries)])}>
           {`+ ${label}`}

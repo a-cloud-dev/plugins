@@ -61,3 +61,27 @@ test('a label too long for this app stays on the contact when others are chosen'
   await page.press(page.find('Button', 'Save'))
   expect(page.visits.find((visit) => visit.method === 'put')).toMatchObject({ data: { patch: { labels: [long] } } })
 })
+
+test('five hundred values of a kind stand in the form in parts and are all kept', async () => {
+  const many = Array.from({ length: 499 }, (_, at) => ({ label: 'home', value: `v${at}@example.com` }))
+  const phones = many.map((_, at) => ({ label: 'mobile', value: `+49155500${at}` }))
+  const held = { ...person, fields: { ...NOTHING, name: 'Vera Vielfach', emails: many, phones, dates: many.map(() => ({ label: 'other', value: '2020-01-02' })), addresses: many.map(() => ({ ...filled('x').addresses[0], label: 'home' })) } }
+  const page = await openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person: held, label: '', book: '', name: '' })), visit: () => ({ value: null }) })
+  const mails = () => page.all('TextField').filter((one) => one.props.label === 'Email').map((one) => one.props.value)
+  expect(mails().sort()).toEqual(many.slice(0, 50).map((one) => one.value).sort())
+  await page.press(page.all('Button').filter((one) => one.children.join('') === 'Next').at(-1)!)
+  expect(mails().sort()).toEqual(many.slice(50, 100).map((one) => one.value).sort())
+  await page.press(page.find('Button', '+ Email'))
+  expect(mails()).toContain('')
+  await page.fire(page.all('TextField').find((one) => one.props.label === 'Email' && one.props.value === '')!, 'change', 'new@example.com')
+  await page.press(page.find('Button', 'Save'))
+  const sent = page.visits.find((visit) => visit.method === 'put')?.data as unknown as { patch: { emails: unknown[] } }
+  expect(sent.patch.emails).toHaveLength(500)
+  expect(Object.keys(sent.patch)).toEqual(['emails'])
+})
+
+test('a number without digits is no link', async () => {
+  const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: { ...NOTHING, name: 'Ida', phones: [{ label: 'mobile', value: 'call me' }] } } })), visit: () => ({ value: [] }) })
+  expect(page.all('Property').map((one) => one.props.to)).toEqual([undefined])
+  expect(page.all('Button').map((one) => one.props.to).filter(Boolean)).toEqual([])
+})

@@ -1,3 +1,4 @@
+import { PartRow, usePart } from './Part.tsx'
 import { Button, IconButton, Row, Select, Stack, TextField, useState, useT } from '@a-cloud/ui'
 import type { Texts } from '../shared/format.ts'
 import type { Labeled } from '../shared/types.ts'
@@ -41,10 +42,11 @@ export function DayField({ label, value, error, onChange }: { label: string; val
 
 export function DateRows({ entries, error, onChange }: { entries: Labeled[]; error?: string; onChange: (entries: Labeled[]) => void }) {
   const t = useT()
+  const part = usePart(entries.length)
   const put = (at: number, change: Partial<Labeled>) => onChange(entries.map((entry, index) => (index === at ? { ...entry, ...change } : entry)))
   return (
     <Stack gap={2}>
-      {entries.map((entry, at) => (
+      {entries.map((entry, at) => part.holds(at) ? (
         <Row key={`${at}:${entries.length}`} gap={2} align="start" wrap>
           <DayField label={t('field.date')} value={entry.value} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />
           <Row gap={2} align="start">
@@ -52,7 +54,8 @@ export function DateRows({ entries, error, onChange }: { entries: Labeled[]; err
             <IconButton icon="close" label={t('remove')} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
           </Row>
         </Row>
-      ))}
+      ) : null)}
+      <PartRow label={t('field.date')} total={entries.length} part={part} />
       <Row>
         <Button variant="text" onPress={() => onChange([...entries, blank('dates', entries)])}>
           {`+ ${t('field.date')}`}

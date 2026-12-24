@@ -1,16 +1,18 @@
 import { Button, IconButton, Row, Stack, TextField, useT } from '@a-cloud/ui'
 import type { Address } from '../shared/types.ts'
+import { PartRow, usePart } from './Part.tsx'
 import { KindField } from './Rows.tsx'
 
 const EMPTY: Address = { label: 'home', street: '', extended: '', city: '', region: '', code: '', country: '' }
 
 export function Addresses({ entries, onChange }: { entries: Address[]; onChange: (entries: Address[]) => void }) {
   const t = useT()
+  const part = usePart(entries.length)
   const put = (at: number, change: Partial<Address>) => onChange(entries.map((entry, index) => (index === at ? { ...entry, ...change } : entry)))
   const field = (entry: Address, at: number, name: Exclude<keyof Address, 'label'>) => <TextField label={t(`address.${name}`)} value={entry[name]} maxLength={500} onChange={(value) => put(at, { [name]: value })} />
   return (
     <Stack gap={3}>
-      {entries.map((entry, at) => (
+      {entries.map((entry, at) => part.holds(at) ? (
         <Stack key={at} gap={2}>
           <Row gap={2} align="start">
             <Stack>{field(entry, at, 'street')}</Stack>
@@ -27,7 +29,8 @@ export function Addresses({ entries, onChange }: { entries: Address[]; onChange:
             <Stack>{field(entry, at, 'country')}</Stack>
           </Row>
         </Stack>
-      ))}
+      ) : null)}
+      <PartRow label={t('field.address')} total={entries.length} part={part} />
       <Row>
         <Button variant="text" onPress={() => onChange([...entries, { ...EMPTY, label: entries.length === 0 ? 'home' : 'work' }])}>
           {`+ ${t('field.address')}`}

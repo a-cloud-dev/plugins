@@ -92,6 +92,7 @@ export const people: Record<string, string> = {
   'people.many': '{n} contacts',
   'section.reach': 'Contact details',
   'section.more': 'About',
+  part: '{label}: {from} to {to} of {n}',
   'field.add': 'Add more fields',
   'field.kind': 'Type',
   'field.prefix': 'Title',

@@ -1,6 +1,6 @@
 # Status of contacts
 
-2026-12-24, 23:56 CET
+2026-12-25, 00:45 CET
 
 **Leaves the core: step 4 stands, the core code can go.** On the pair without apps in the core, a.cloud 52ea6e80 and SDK 9e4384e (0.91.0), both unchanged. `/remote.php/dav/addressbooks` and `/.well-known/carddav` are answered by this app. A script that speaks as a phone walked it with two people who share a book: 33 steps, all right, also with 49,800 contacts (`SCORECARD.md`, "A phone on a real server"). A real phone has not been tried.
 

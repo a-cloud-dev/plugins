@@ -65,3 +65,18 @@ fn a_card_of_a_phone_is_kept_however_long_its_lines_are() {
     let kept = kit.entries(&book).remove(0).data;
     assert!(kept.replace("\r\n ", "").contains(&format!("ORG:{long}")));
 }
+
+#[test]
+fn five_hundred_values_of_a_kind_are_kept_and_one_more_is_refused() {
+    let mut kit = Kit::start();
+    let entries = |count: usize| {
+        let all =
+            (0..count).map(|n| json!({"label": "home", "value": format!("v{n}@example.com")}));
+        Value::Array(all.collect())
+    };
+    let id = kit.create(json!({"name": "Vera Vielfach", "emails": entries(500)}));
+    let kept = kit.person(id)["fields"]["emails"].clone();
+    assert_eq!(kept.as_array().map(Vec::len), Some(500));
+    let more = json!({"patch": {"emails": entries(501)}});
+    assert!(is_refused(&kit.put(&format!("/c/{id}"), more)));
+}

@@ -37,7 +37,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | All fields: prefix, middle, suffix, phonetic, nickname, file as, company, title, department, addresses, birthday, dates, relations, websites, own fields, notes [15147365] | 3 | equal | `a_new_card_holds_every_field`, `a_contact_is_sorted_as_it_is_filed_…`, B. In addition messengers with their link. |
 | Several values with a label, also an own label [15147365] | 3 | equal | the same |
 | Photo: choose, drop, paste, move, enlarge *(known)* | 2 | equal | `a_photo_is_kept_shown_and_removed`, B, with the keyboard too. The list, the merge suggestions and the frequently contacted show it too, `a_photo_is_kept_shown_and_removed` |
-| Up to 500 fields and 1,024 characters each [148779] | 1 | equal | `a_field_holds_1024_signs_of_every_script`, `a_card_of_a_phone_is_kept_however_long_its_lines_are`, `… stands however long the values are` for every page, B: 1,024 characters of any script. What is longer on a phone stays as it is, is shown cut, and stops neither the sync nor a page |
+| Up to 500 fields and 1,024 characters each [148779] | 1 | equal | `a_field_holds_1024_signs_of_every_script`, `a_card_of_a_phone_is_kept_however_long_its_lines_are`, `… stands however long the values are` for every page, `five_hundred_values_of_a_kind_are_kept_and_one_more_is_refused`, `five hundred values of a kind stand in the form in parts…`, B: 1,024 characters of any script; 500 values of each kind, in the form 50 at a time. What is longer on a phone stays as it is, is shown cut, and stops neither the sync nor a page |
 
 ### Order
 
@@ -143,7 +143,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (132 tests against PostgreSQL 17) and `build` are green, 40 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (141 tests against PostgreSQL 17) and `build` are green, 58 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 
@@ -159,6 +159,8 @@ Still open: a run with a screen reader.
 | Export of 9,507 contacts with 530 pictures, 37 MB | 17.9 s | 16 |
 
 A table of 24,000 rows was read to the end, 24,000 created and none failed, about 1,000 rows in 5 s, going on after it was closed at row 5,800. With 33,507 contacts afterwards (middle/slow): the list 129/152 ms, page 200 of it 120/123, search 73/78, a label 81/86, merge suggestions 156/167. The goal of 100 ms is for 10,000 contacts, where the list needs 80. On server 9628b4f1 with the same 33,507 contacts: the list 110/140 ms, search 55/64, merge suggestions 144/216, a contact 44/47, export of all as vCard with 530 pictures 32 s. On server 7d7c1397: the list 110/121 ms, search 52/57, merge suggestions 151/181, a contact 44/48; the history with 33,365 changes went from 131/141 to 65/67, it sorted all of them to count each action. The loading state was looked at in 1440 light, 768 dark and 375 light.
+
+**Odd contacts (B, invented).** A file with 500 addresses and 300 labels at one contact, control characters, text written from right to left, a name of one letter with 300 accents, HTML and `javascript:` as values, labels such as `%2F` and `?x=1&y`, a birthday `0000-13-45`: every one is taken, opened, shown in the form and found; HTML is shown as text and `javascript:` is no link. Two faults were mended: the form stopped above about 800 values, and a number without digits was a link to nothing.
 
 **Without a connection.** Saving a new contact and starring (B, network cut in the browser) and writing a note (test) say "No connection. Try again.", and what was typed stays. Before this check the form said "saved" and emptied itself although nothing had arrived; tests `without a connection nothing typed is lost…`, `a note that could not be saved…`, `a right that is gone is named`. An import whose connection breaks stops, says so, and "Continue" finished it with 300 of 300 and nothing twice.
 

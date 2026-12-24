@@ -112,7 +112,7 @@ contact! {
 
 const MOST_LINE: usize = 2_000;
 const MOST_NOTES: usize = 20_000;
-const MOST_VALUES: usize = 100;
+const MOST_VALUES: usize = 500;
 const MOST_LABEL: usize = 100;
 
 fn is_longer(text: &str, most: usize) -> bool {
@@ -165,7 +165,7 @@ impl Fields {
         }
         for list in self.lists() {
             if list.len() > MOST_VALUES {
-                return Err(Error::invalid("at most 100 values of one kind"));
+                return Err(Error::invalid("at most 500 values of one kind"));
             }
             for entry in list {
                 line(&entry.value)?;
@@ -173,7 +173,7 @@ impl Fields {
             }
         }
         if self.addresses.len() > MOST_VALUES || self.labels.len() > MOST_VALUES {
-            return Err(Error::invalid("at most 100 values of one kind"));
+            return Err(Error::invalid("at most 500 values of one kind"));
         }
         for entry in &self.addresses {
             line(&entry.label)?;
