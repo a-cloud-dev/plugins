@@ -300,3 +300,67 @@ fn the_outbox_answers_only_when_somebody_is_free() {
     let long = wanted.replace("DTEND:20270608", "DTEND:20290608");
     assert_eq!(w.ask(BEN, &long).0, 400);
 }
+
+const FRIEND: &str = "mailto:friend@outside.example";
+
+#[test]
+fn guests_from_outside_get_a_mail_when_a_phone_writes_the_meeting() {
+    let mut w = with_addresses();
+    w.save(ANNA, "plan", &planned("plan", ANNAS, &[BENS, OUTSIDE]));
+
+    let first = w.sent();
+    assert_eq!(first.len(), 1);
+    assert_eq!(first[0].to, ["eve@outside.example"]);
+    assert!(first[0].file.contains("METHOD:REQUEST"));
+
+    let same = w.held(ANNA, "plan");
+    w.save(ANNA, "plan", &same);
+    assert!(w.sent().is_empty());
+
+    let more = format!("ATTENDEE;PARTSTAT=NEEDS-ACTION:{FRIEND}\r\nEND:VEVENT");
+    let larger = same.replace("END:VEVENT", &more);
+    w.save(ANNA, "plan", &larger);
+    let second = w.sent();
+    let asked = second
+        .iter()
+        .filter(|mail| mail.to == ["friend@outside.example"]);
+    assert_eq!(asked.count(), 1);
+
+    assert_eq!(w.dav("DELETE", &alike(ANNA, "plan"), &[], "").status, 204);
+    let last = w.sent();
+    assert!(!last.is_empty());
+    assert!(last.iter().all(|mail| mail.file.contains("METHOD:CANCEL")));
+}
+
+#[test]
+fn a_phone_mails_nobody_about_the_past_or_for_somebody_else() {
+    let mut w = with_addresses();
+    let own = w.own();
+    let past = planned("past", ANNAS, &[OUTSIDE]).replace("20270602", "20200602");
+    w.save(ANNA, "past", &past);
+    assert!(w.sent().is_empty());
+
+    w.save(MIA, "forged", &planned("forged", ANNAS, &[OUTSIDE]));
+    assert!(w.sent().is_empty());
+
+    w.act(ANNA);
+    w.share(&own, "edit");
+    w.act(BEN);
+    let shared = "/remote.php/dav/calendars/ben/personal_shared_by_anna/theirs.ics";
+    let theirs = planned("theirs", BENS, &[OUTSIDE]);
+    assert_eq!(w.dav("PUT", shared, TEXT, &theirs).status, 201);
+    assert!(w.sent().is_empty());
+}
+
+#[test]
+fn a_refused_write_mails_nobody() {
+    let mut w = with_addresses();
+    w.act(ANNA);
+    let head = [TEXT[0], ("if-match", "\"wrong\"")];
+    let data = planned("plan", ANNAS, &[OUTSIDE]);
+
+    let reply = w.dav("PUT", &alike(ANNA, "plan"), &head, &data);
+
+    assert_eq!(reply.status, 412);
+    assert!(w.sent().is_empty());
+}

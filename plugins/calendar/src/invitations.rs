@@ -3,7 +3,7 @@ use acloud::prelude::*;
 use acloud::{Timestamp, Uuid, blobs, log};
 
 use crate::ical::{self, Letter, Method, Mine, Summary};
-use crate::provider;
+use crate::{provider, store};
 
 const CALLED_BACK_FOR: u32 = 30;
 const DECLINED: &str = "DECLINED";
@@ -143,6 +143,24 @@ fn told(before: Option<&str>, after: Option<&str>) -> Result<Told> {
         .collect())
 }
 
+fn told_ahead(owner: &str, before: Option<&str>, after: Option<&str>) -> Result<Told> {
+    let now = Timestamp::now().unix_seconds();
+    let is_over = |data: &str| store::is_over(data, now);
+    let nobody = ical::letters(before, after)?.is_empty();
+    if nobody || before.into_iter().chain(after).all(is_over) || acloud::me()?.id != owner {
+        return Ok(Told::default());
+    }
+    let is_mine = match after.or(before) {
+        Some(data) => ical::is_organized_by(data, &mine()?)?,
+        None => false,
+    };
+    if is_mine {
+        told(before, after)
+    } else {
+        Ok(Told::default())
+    }
+}
+
 fn unless_broken(told: Result<Told>) -> Told {
     told.unwrap_or_else(|error| {
         log::warn!("nobody was told by mail: {}", error.message());
@@ -152,6 +170,10 @@ fn unless_broken(told: Result<Told>) -> Told {
 
 pub fn tell(before: Option<&str>, after: Option<&str>) -> Told {
     unless_broken(told(before, after))
+}
+
+pub fn tell_ahead(owner: &str, before: Option<&str>, after: Option<&str>) {
+    unless_broken(told_ahead(owner, before, after));
 }
 
 pub fn called_back(mails: &[String]) -> bool {

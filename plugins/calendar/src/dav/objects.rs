@@ -6,6 +6,7 @@ use super::propfind::open;
 use super::refusal::{Answer, Refusal};
 use super::rows::{content_type, http_date};
 use super::{Call, plain};
+use crate::invitations;
 use crate::schedule;
 use crate::store::{self, Condition, Kept, LARGEST_EVENT, Transfer, is_shared_name};
 
@@ -92,7 +93,9 @@ pub fn put(call: &Call) -> Answer<Response> {
     let access = open(calendar)?;
     let done = schedule::put(&access, event, data, &condition(call))?;
     store::tell(&access.calendar)?;
-    Ok(kept(&done))
+    let (before, after) = (done.before.as_deref(), Some(done.after.as_str()));
+    invitations::tell_ahead(&access.calendar.owner, before, after);
+    Ok(kept(&done.kept))
 }
 
 pub fn delete(call: &Call) -> Answer<Response> {
@@ -115,8 +118,9 @@ pub fn delete(call: &Call) -> Answer<Response> {
                 Some(tag) if tag != "*" => Condition::Etag(tag.to_owned()),
                 _ => Condition::None,
             };
-            schedule::remove(&access, event, &condition)?;
+            let before = schedule::remove(&access, event, &condition)?;
             store::tell(&access.calendar)?;
+            invitations::tell_ahead(&access.calendar.owner, before.as_deref(), None);
             Ok(plain(204, &[]))
         }
         _ => Err(Refusal::not_allowed("The home cannot be deleted")),
