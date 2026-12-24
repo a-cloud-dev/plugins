@@ -269,6 +269,8 @@ export const general: Texts = {
     title: ['Notifications', 'Benachrichtigungen'],
   },
   work: {
+    approvals: ['Releases waiting for your approval', 'Releases warten auf deine Freigabe'],
+    approvalsHint: ['Open the release to see what is in it before you decide.', 'Das Release öffnen und ansehen, was darin steckt, bevor du entscheidest.'],
     assigned: ['Assigned to you', 'Dir zugewiesen'],
     empty: ['Nothing assigned yet', 'Noch nichts zugewiesen'],
     emptyBody: ['Issues assigned to you and recently viewed issues show up here.', 'Dir zugewiesene und zuletzt angesehene Vorgänge erscheinen hier.'],

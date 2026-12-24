@@ -3,6 +3,7 @@ use acloud::prelude::*;
 
 use crate::access::Level;
 use crate::dashboard;
+use crate::fail;
 use crate::issue::{self, attach, picks};
 use crate::personal;
 use crate::planning::reports::ReportAsked;
@@ -18,6 +19,7 @@ use crate::screens::{
 };
 use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectIssue};
 use crate::search;
+use crate::search::filters;
 use crate::signals;
 use crate::transfer::export;
 
@@ -51,6 +53,16 @@ pub fn search_issues(query: &Asked) -> Result<Answer> {
             Presentation::Download,
         )),
     }
+}
+
+pub fn search_filter(id: i64) -> Result<Answer> {
+    let filter = filters::open(id)?.ok_or_else(fail::not_found)?;
+    search_issues(&Asked {
+        q: filter.query,
+        offset: 0,
+        issue: String::new(),
+        export: String::new(),
+    })
 }
 
 pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {

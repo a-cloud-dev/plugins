@@ -1,11 +1,11 @@
-import { AppHeader, Button, Empty, IconButton, List, ListItem, Menu, Section, useState } from '@a-cloud/ui'
-import { useTurn } from './act.ts'
+import { AppHeader, Button, Callout, Empty, IconButton, List, ListItem, Menu, Section, useState } from '@a-cloud/ui'
+import { useAct, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, put } from './generated.ts'
 import { filled } from './list-columns.ts'
 import { IssueTable } from './issue-table.tsx'
-import { dateTime, isWritable, useText } from './model.ts'
+import { dateOf, dateTime, isWritable, useText } from './model.ts'
 import { Notices } from './notices.tsx'
 import { Shell } from './shell.tsx'
 import { useWalk } from './walk.ts'
@@ -13,7 +13,9 @@ import type { Frame, IssueRow, Names } from './types.ts'
 
 type Waiting = { id: number; key: string; project: string; summary: string; author: string | null; text: string; at: number; mentioned: boolean }
 
-type Work = { assigned: IssueRow[]; recent: IssueRow[]; due: IssueRow[]; waiting: Waiting[] }
+type Approval = { id: number; name: string; projectKey: string; project: string; releaseDate: string | null; total: number; done: number }
+
+type Work = { approvals: Approval[]; assigned: IssueRow[]; recent: IssueRow[]; due: IssueRow[]; waiting: Waiting[] }
 
 const SHOWN = ['priority', 'type', 'key', 'due', 'status']
 
@@ -32,12 +34,33 @@ function Answers({ waiting }: { waiting: Waiting[] }) {
   )
 }
 
+function Approvals({ approvals }: { approvals: Approval[] }) {
+  const t = useText()
+  const { act, error } = useAct()
+  if (approvals.length === 0) return null
+  const decide = ({ id, projectKey }: Approval, state: string) => void act('put', put(`/${projectKey}/releases/${id}/approval`), { state, back: get('/') })
+  return (
+    <Section title={t('prj.work.approvals')} hint={t('prj.work.approvalsHint')}>
+      {error === '' ? null : <Callout tone="danger">{error}</Callout>}
+      <List label={t('prj.work.approvals')}>
+        {approvals.map((asked) => {
+          const { id, name, project, projectKey, releaseDate, total, done } = asked
+          const progress = total === 0 ? t('prj.release.noIssues') : t('prj.release.progress', { done, total })
+          const due = releaseDate === null ? [] : [t('prj.release.due', { date: dateOf(releaseDate, t) })]
+          const decision = (state: string, icon: 'check' | 'close') => ({ id: state, icon, label: `${t(`prj.release.${state}`)}: ${name}` })
+          return <ListItem key={id} title={name} description={[project, progress, ...due].join(' · ')} leading={[{ kind: 'icon', icon: 'rocket', label: t('prj.version.release') }]} to={get(`/${projectKey}/releases/${id}`)} actions={[decision('approved', 'check'), decision('declined', 'close')]} onAction={(state) => decide(asked, state)} />
+        })}
+      </List>
+    </Section>
+  )
+}
+
 export function YourWork({ frame, work, names }: { frame: Frame; work: Work; names: Names }) {
   const t = useText()
   const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [choosing, setChoosing] = useState(false)
-  const isIdle = work.assigned.length + work.recent.length + work.waiting.length === 0
+  const isIdle = work.assigned.length + work.recent.length + work.waiting.length + work.approvals.length === 0
   const first = !frame.projects.some(isWritable)
   const dueIds = work.due.map((issue) => issue.id)
   const later = work.assigned.filter((issue) => !dueIds.includes(issue.id))
@@ -56,6 +79,7 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: Work; nam
         </Empty>
       ) : (
         <>
+          <Approvals approvals={work.approvals} />
           <Answers waiting={work.waiting} />
           {work.due.length > 0 ? (
             <Section title={t('prj.work.due')} hint={String(work.due.length)}>

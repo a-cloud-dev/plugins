@@ -102,6 +102,14 @@ export const views = {
     used: ['{n} of {all} columns are used', '{n} von {all} Spalten werden verwendet'],
     work: ['Logged time', 'Erfasste Zeit'],
   },
+  subscribe: {
+    action: ['Subscribe', 'Abonnieren'],
+    end: ['Unsubscribe', 'Abo beenden'],
+    ended: ['You are no longer told about this filter', 'Du hörst nichts mehr von diesem Filter'],
+    hint: ['On these days you get a notice in the morning: how many issues the filter finds and how many of them are new. It counts only what you may see, and says nothing when it finds nothing.', 'An diesen Tagen kommt morgens ein Hinweis: wie viele Vorgänge der Filter findet und wie viele davon neu sind. Gezählt wird nur, was du sehen darfst. Findet er nichts, kommt kein Hinweis.'],
+    started: ['You get the first notice on the next of these days', 'Der erste Hinweis kommt am nächsten dieser Tage'],
+    title: ['Subscribe to “{name}”', '„{name}“ abonnieren'],
+  },
   suggest: {
     everything: ['Plan everything anew', 'Alles neu planen'],
     gaps: ['Fill the gaps', 'Lücken füllen'],

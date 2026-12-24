@@ -210,8 +210,10 @@ pub mod pages {
     use crate::project::directory::resolve;
     use crate::screens::bodies::{Back, Words};
     use crate::screens::{IssueOpen, return_to, shown};
+    use crate::search::subscriptions::{self, Subscribed};
     use crate::search::words::{self, KnownOpen};
     use crate::{goals, once, web_links};
+    use acloud::pages::data;
 
     #[get("/timesheet")]
     fn show_timesheet(query: Query<TimeOpen>) -> Result<Answer> {
@@ -248,6 +250,16 @@ pub mod pages {
     #[get("/goals")]
     fn show_goals(query: Query<GoalsOpen>) -> Result<Answer> {
         once::during(|| super::show_all(&query))
+    }
+
+    #[get("/filters/{id}")]
+    fn show_filter(id: i64) -> Result<Answer> {
+        once::during(|| crate::screens::shown::search_filter(id))
+    }
+
+    #[put("/filters/{id}/subscription")]
+    fn subscribe(id: i64, input: Json<Subscribed>) -> Result<Answer> {
+        data(&subscriptions::choose(id, &input)?)
     }
 
     #[put("/{project}/releases/{id}/approval")]

@@ -2,6 +2,7 @@ import { Button, FileLink, Menu, Row, Spacer, Stack, Text, Toast, useCall, useNa
 import { AskName } from './ask.tsx'
 import { useRefusal } from './act.ts'
 import { post, put, remove } from './generated.ts'
+import { FilterDays } from './filter-days.tsx'
 import type { Asking } from './asking.ts'
 import { usePlural, useText } from './model.ts'
 import { NarrowMenus } from './narrow-menus.tsx'
@@ -11,7 +12,7 @@ import type { Config, FilterView, Found } from './types.ts'
 
 const ARCHIVED = 'archived is not empty ORDER BY updated DESC'
 
-type Opened = 'save' | 'rename' | 'share' | null
+type Opened = 'save' | 'days' | 'rename' | 'share' | null
 
 type QueryBarProps = { asking: Asking; where: { project: string; config?: Config }; found: Found; filters: FilterView[]; onImport?: () => void; children?: ComponentProps<'Row'>['children'] }
 
@@ -45,6 +46,10 @@ export function QueryBar({ asking, where, found, filters, onImport, children }: 
     setOpened(null)
     void load(found.q)
   }
+  const told = (days: number[]) => {
+    setSaid(t(days.length === 0 ? 'prj.subscribe.ended' : 'prj.subscribe.started'))
+    done()
+  }
   const choose = async (id: string) => {
     if (id === 'archived') return void load(ARCHIVED)
     if (id === 'import') return onImport?.()
@@ -61,6 +66,7 @@ export function QueryBar({ asking, where, found, filters, onImport, children }: 
     { id: 'excel', label: t('prj.export.excel'), icon: 'download' } as const,
     { id: 'csv', label: t('prj.export.action'), icon: 'download' } as const,
     { id: 'archived', label: t('prj.list.archived'), icon: 'folder' } as const,
+    ...(saved ? [{ id: 'days', label: t('prj.subscribe.action'), icon: 'bell', checked: (saved.days ?? []).length > 0 } as const] : []),
     ...(saved?.mine
       ? [
           { id: 'rename', label: t('prj.filter.renameAction'), icon: 'edit' } as const,
@@ -95,6 +101,7 @@ export function QueryBar({ asking, where, found, filters, onImport, children }: 
       {said === '' ? null : <Toast message={said} />}
       {opened === 'save' ? <NameFilter query={found.q} onDone={done} onClose={() => setOpened(null)} /> : null}
       {opened === 'rename' && saved ? <NameFilter filter={saved} query={found.q} onDone={done} onClose={() => setOpened(null)} /> : null}
+      {opened === 'days' && saved ? <FilterDays filter={saved} onDone={told} onClose={() => setOpened(null)} /> : null}
       {opened === 'share' && saved ? <ShareWith kind="filter" id={saved.id} title={t('prj.filter.shareTitle', { name: saved.name })} onClose={() => setOpened(null)} /> : null}
     </Stack>
   )

@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use crate::access::{self, Visible};
+use crate::asked::{self, Asked};
 use crate::dates::{self, DAY};
 use crate::issue::rows::{self, IssueRow};
 use crate::planning::ids;
@@ -19,6 +20,7 @@ pub struct Work {
     pub recent: Vec<IssueRow>,
     pub due: Vec<IssueRow>,
     pub waiting: Vec<Waiting>,
+    pub approvals: Vec<Asked>,
     pub projects: Vec<ProjectView>,
     pub filters: Vec<FilterView>,
 }
@@ -66,11 +68,21 @@ pub fn work() -> Result<Work> {
     let visible = Visible::load()?;
     let assigned = assigned_ids(&visible, 0, ASSIGNED_LIMIT)?;
     let recent = recent_ids(&visible)?;
+    let due = due_ids(&visible)?;
+    let mut every: Vec<i64> = [&assigned[..], &recent, &due].concat();
+    every.sort_unstable();
+    every.dedup();
+    let found = rows::load(&every)?;
+    let of = |ids: &[i64]| -> Vec<IssueRow> {
+        let row = |id: &i64| found.iter().find(|row| row.id == *id).cloned();
+        ids.iter().filter_map(row).collect()
+    };
     Ok(Work {
-        assigned: rows::load(&assigned)?,
-        recent: rows::load(&recent)?,
-        due: rows::load(&due_ids(&visible)?)?,
+        assigned: of(&assigned),
+        recent: of(&recent),
+        due: of(&due),
         waiting: waiting::list(&visible)?,
+        approvals: asked::list(&visible)?,
         projects: directory::open()?,
         filters: filters::list()?,
     })

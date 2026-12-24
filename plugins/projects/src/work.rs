@@ -6,6 +6,7 @@ pub mod jobs {
 
     use crate::rules::web::Sending;
     use crate::rules::{RuleRun, RunNow};
+    use crate::search::subscriptions::Sending as FilterSending;
 
     #[job]
     pub fn run_rules(run: RuleRun) -> Result<()> {
@@ -30,6 +31,16 @@ pub mod jobs {
     #[job]
     pub fn drop_export(file: String) -> Result<()> {
         acloud::blobs::release(&file)
+    }
+
+    #[job]
+    pub fn send_filter(sending: FilterSending) -> Result<()> {
+        crate::search::subscriptions::send(&sending)
+    }
+
+    #[job(daily = "07:00")]
+    pub fn send_filters() -> Result<()> {
+        crate::search::subscriptions::send_all()
     }
 
     #[job(daily = "07:00")]

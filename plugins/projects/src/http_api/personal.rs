@@ -7,6 +7,7 @@ use crate::personal::{self, Work};
 use crate::quiet::{self, Choices};
 use crate::search::filters::{self, FilterInput, FilterView};
 use crate::search::run::{self, IssueHit, IssuePage};
+use crate::search::subscriptions::{self, Subscribed};
 use crate::shares::{self, ShareInput, ShareView};
 use crate::transfer::export;
 
@@ -134,6 +135,11 @@ fn update_filter(id: i64, input: Json<FilterInput>) -> Result<Json<FilterView>> 
 #[delete("/filters/{id}")]
 fn delete_filter(id: i64) -> Result<()> {
     filters::remove(id)
+}
+
+#[put("/filters/{id}/subscription")]
+fn subscribe_to_filter(id: i64, input: Json<Subscribed>) -> Result<Json<FilterView>> {
+    subscriptions::choose(id, &input).map(Json)
 }
 
 #[get("/filters/{id}/shares", read_only)]

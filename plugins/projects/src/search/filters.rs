@@ -1,10 +1,11 @@
 use acloud::prelude::*;
 use acloud::sharing;
 
+use super::subscriptions;
 use crate::access;
 use crate::names::Names;
 use crate::tables::{NewSavedFilter, SavedFilter};
-use crate::{dates, fail, input};
+use crate::{dates, fail, input, once};
 
 const FILTER_LIMIT: usize = 200;
 
@@ -16,6 +17,7 @@ pub struct FilterInput {
 }
 
 #[acloud::data]
+#[derive(Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct FilterView {
     pub id: i64,
@@ -24,15 +26,21 @@ pub struct FilterView {
     pub owner_id: String,
     pub owner_name: String,
     pub mine: bool,
+    pub days: Vec<i32>,
 }
 
 fn views(found: Vec<SavedFilter>) -> Result<Vec<FilterView>> {
     let person = access::person();
+    let held = subscriptions::mine()?;
     let names = Names::load(found.iter().map(|f| f.owner_id.clone()))?;
     let mut views: Vec<FilterView> = found
         .into_iter()
         .map(|f| FilterView {
             id: f.id.get(),
+            days: held
+                .iter()
+                .find(|one| one.filter_id == f.id.get())
+                .map_or_else(Vec::new, |one| one.days.0.clone()),
             mine: f.owner_id == person,
             owner_name: names.get(&f.owner_id).unwrap_or_default(),
             owner_id: f.owner_id,
@@ -46,6 +54,10 @@ fn views(found: Vec<SavedFilter>) -> Result<Vec<FilterView>> {
 }
 
 pub fn list() -> Result<Vec<FilterView>> {
+    once::of("filters".to_owned(), read)
+}
+
+fn read() -> Result<Vec<FilterView>> {
     let ids = sharing::accessible("saved_filter", "view")?;
     let found = SavedFilter::query()
         .filter(
@@ -57,6 +69,10 @@ pub fn list() -> Result<Vec<FilterView>> {
         )
         .all()?;
     views(found)
+}
+
+pub fn open(id: i64) -> Result<Option<FilterView>> {
+    Ok(list()?.into_iter().find(|filter| filter.id == id))
 }
 
 fn owned(id: i64) -> Result<SavedFilter> {
@@ -88,6 +104,7 @@ pub fn update(id: i64, input: &FilterInput) -> Result<FilterView> {
     super::check(&input.query)?;
     filter.query = input.query.clone();
     filter.update()?;
+    subscriptions::learn(&filter.query)?;
     view(filter)
 }
 

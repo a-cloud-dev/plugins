@@ -41,7 +41,11 @@ test('a component gets a lead who takes its new issues', async () => {
 test('own work names who waits for an answer and shows an issue due soon only once', async () => {
   const issue = (id: number, dueDate: string | null) => ({ id, key: `WEB-${id}`, projectId: 1, projectKey: 'WEB', summary: `Issue ${id}`, typeId: 1, statusId: 10, priority: 3, assigneeId: 'maya', assigneeName: 'Maya', dueDate, startDate: null, points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], sprintId: null, resolved: false, flagged: false, createdAt: 0, updatedAt: 0 })
   const waiting = [{ id: 1, key: 'WEB-1', project: 'WEB', summary: 'Issue 1', author: 'Jonas', text: 'Ready?', at: 0, mentioned: true }]
-  const page = await openPage({ view: 'YourWork', data: { frame: data.frame, names: { types: [], statuses: [] }, work: { assigned: [issue(1, '2020-01-01'), issue(2, null)], due: [issue(1, '2020-01-01')], recent: [], waiting } } })
+  const page = await openPage({ view: 'YourWork', data: { frame: data.frame, names: { types: [], statuses: [] }, work: { assigned: [issue(1, '2020-01-01'), issue(2, null)], due: [issue(1, '2020-01-01')], recent: [], approvals: [{ id: 7, name: 'Summer', projectKey: 'WEB', project: 'Harbour', releaseDate: '2027-02-01', total: 4, done: 1 }], waiting } } })
+  const asked = page.find('ListItem', 'Summer')
+  expect(asked.props).toMatchObject({ to: '/WEB/releases/7', description: expect.stringContaining('Harbour · 1 of 4') })
+  await page.fire(asked, 'action', 'approved')
+  expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/WEB/releases/7/approval', data: { state: 'approved', back: '/' } })
 
   expect(page.find('List', 'Waiting for your answer')).toBeDefined()
   expect(page.all('ListItem').some((item) => item.props.description === 'Jonas to you: Ready?')).toBe(true)

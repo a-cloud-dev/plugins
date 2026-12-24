@@ -14,7 +14,7 @@ export type ProjectView = {
   openIssues: number | null
 }
 
-export type FilterView = { id: number; name: string; query: string; ownerName: string; mine: boolean }
+export type FilterView = { id: number; name: string; query: string; ownerName: string; mine: boolean; days?: number[] }
 
 export type Frame = { me: string; projects: ProjectView[]; filters: FilterView[]; keys: boolean }
 

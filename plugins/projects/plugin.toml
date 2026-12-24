@@ -38,6 +38,14 @@ de = "{actor} hat dich in das Projekt {project} aufgenommen"
 en = "{actor} asks you to approve the release {release}"
 de = "{actor} bittet dich, das Release {release} freizugeben"
 
+[notifications.filter]
+en = "Filter {filter}: {count} found"
+de = "Filter {filter}: {count} gefunden"
+
+[notifications.filter_new]
+en = "Filter {filter}: {count} found, {fresh} new"
+de = "Filter {filter}: {count} gefunden, {fresh} neu"
+
 [webhooks.git]
 title = { en = "Hear about commits, branches, pull requests and builds", de = "Von Commits, Branches, Pull Requests und Builds hören" }
 signature = { scheme = "hmac-sha256", header = "X-Hub-Signature-256", prefix = "sha256=" }

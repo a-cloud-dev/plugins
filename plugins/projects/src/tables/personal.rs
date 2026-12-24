@@ -1,3 +1,4 @@
+use acloud::http::Json;
 use acloud::prelude::*;
 
 #[acloud::resource("view", "edit", "delete", "share")]
@@ -8,6 +9,19 @@ pub struct SavedFilter {
     pub name: String,
     pub query: String,
     pub created_at: i64,
+}
+
+#[derive(Table)]
+#[table(unique(filter_id, user_id))]
+pub struct FilterSubscription {
+    pub id: Id,
+    #[references(SavedFilter, on_delete = cascade)]
+    pub filter_id: i64,
+    #[index]
+    pub user_id: String,
+    pub days: Json<Vec<i32>>,
+    pub known: Json<Vec<i64>>,
+    pub sent_on: Option<String>,
 }
 
 #[derive(Table)]

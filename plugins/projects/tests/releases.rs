@@ -95,3 +95,39 @@ fn a_release_warns_of_finished_issues_with_open_pull_requests() {
         .visit(Method::Get, &format!("/REL/releases/{one}"), &json!({}));
     assert_eq!(answer, Answer::NotFound);
 }
+
+#[test]
+fn a_release_waits_on_the_own_work_of_who_should_approve_it() {
+    let mut w = World::new();
+    w.project("ASK");
+    w.member("ASK", BEN, "viewer");
+    let add = |name: &str, team: Value| json!({"action": "addVersion", "name": name, "team": team});
+    w.send(
+        "/ASK/config",
+        add("Summer", json!({"approvers": ["ben", "anna"]})),
+    );
+    w.send("/ASK/config", add("Winter", json!({"approvers": ["anna"]})));
+    let asked = |w: &mut World| -> Vec<String> {
+        let list = w.read("/")["approvals"].as_array().unwrap().clone();
+        let name = |entry: &Value| entry["name"].as_str().unwrap().to_owned();
+        list.iter().map(name).collect()
+    };
+    assert_eq!(asked(&mut w), ["Summer", "Winter"]);
+    let summer = w.named("ASK", "versions", "Summer");
+    let issue = w.issue("ASK", "Lamp");
+    let planned = json!({"versionIds": [summer]});
+    let answer = w.app.patch(&format!("/issue/{issue}"), &planned);
+    w.ok(answer);
+    w.act(BEN);
+    assert_eq!(asked(&mut w), ["Summer"]);
+    assert_eq!(w.read("/")["approvals"][0]["total"], 1);
+    let yes = json!({"state": "approved", "back": "/"});
+    let address = format!("/ASK/releases/{summer}/approval");
+    w.app.visit(Method::Put, &address, &yes);
+    assert_eq!(asked(&mut w), Vec::<String>::new());
+    w.act(ANNA);
+    assert_eq!(asked(&mut w), ["Summer", "Winter"]);
+    let out = json!({"action": "releaseVersion", "id": summer, "released": true});
+    w.send("/ASK/config", out);
+    assert_eq!(asked(&mut w), ["Winter"]);
+}

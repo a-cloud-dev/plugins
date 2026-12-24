@@ -1,5 +1,5 @@
 {
-  "migration": 36,
+  "migration": 37,
   "floor": 5,
   "tables": [
     {
@@ -518,6 +518,58 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "filter_subscription",
+      "columns": [
+        {
+          "name": "filter_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "saved_filter",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "days",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "known",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "sent_on",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "filter_id",
+          "user_id"
+        ]
       ]
     },
     {

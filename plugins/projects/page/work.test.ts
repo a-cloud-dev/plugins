@@ -5,7 +5,7 @@ import { neighboursOf } from './walk.ts'
 import { board, config, frame, issue, panel, project } from './samples.ts'
 
 test('the keys can be turned off, sending and closing by key stay', async () => {
-  const work = { assigned: [], recent: [], due: [], waiting: [] }
+  const work = { assigned: [], recent: [], due: [], approvals: [], waiting: [] }
   const page = await openPage({ view: 'YourWork', data: { frame, work, names: {} }, visit: () => ({}) })
   await page.fire(page.find('Menu', 'More'), 'choose', 'keys')
   expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/keys', data: { on: false, back: '/' } })
@@ -22,7 +22,7 @@ test('the keys can be turned off, sending and closing by key stay', async () => 
 })
 
 test('without a project the first button makes one, with example issues if wanted', async () => {
-  const data = { frame: { ...frame, projects: [] }, work: { assigned: [], recent: [], due: [], waiting: [] }, names: { types: [], statuses: [] } }
+  const data = { frame: { ...frame, projects: [] }, work: { assigned: [], recent: [], due: [], approvals: [], waiting: [] }, names: { types: [], statuses: [] } }
   const page = await openPage({ view: 'YourWork', data })
   const shown = () => page.all('Dialog').filter((dialog) => dialog.props.open).map((dialog) => dialog.props.title)
   await page.press(page.find('NavAction', 'Create project'))
@@ -80,4 +80,25 @@ test('the page of an issue leads to the one before and the one after in the list
   list.close()
   expect(neighboursOf('WEB-9')).toBeNull()
   expect(neighboursOf('WEB-1')).toEqual({ at: 1, total: 3, before: undefined, after: 'WEB-2' })
+})
+
+test('a saved filter is subscribed to for days of the week and left again', async () => {
+  const filter = { id: 4, name: 'Lamps', query: 'labels = lamp', ownerName: 'Maya', mine: false, days: [] as number[] }
+  const found = { q: 'labels = lamp', offset: 0, page: { issues: [], total: 0 }, error: null, exported: '' }
+  const open = async (days: number[]) => {
+    const page = await openPage({ view: 'Search', data: { frame: { ...frame, filters: [{ ...filter, days }] }, names: { projects: [], statuses: [], types: [], people: {} }, found } })
+    const menu = page.all('Menu').find((one) => one.props.items.some((item) => 'id' in item && item.id === 'days'))!
+    await page.fire(menu, 'choose', 'days')
+    return page
+  }
+  const fresh = await open([])
+  await fresh.change(fresh.find('ToggleChip', 'Friday'), false)
+  await fresh.fire(fresh.all('Form').at(-1)!, 'submit', null)
+  expect(fresh.visits.find((visit) => visit.path === '/filters/4/subscription')).toMatchObject({ method: 'put', data: { days: [0, 1, 2, 3] } })
+  fresh.close()
+
+  const held = await open([0])
+  await held.press(held.find('Button', 'Unsubscribe'))
+  expect(held.visits.find((visit) => visit.path === '/filters/4/subscription')?.data).toEqual({ days: [] })
+  held.close()
 })

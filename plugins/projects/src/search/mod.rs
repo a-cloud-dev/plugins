@@ -4,6 +4,7 @@ pub mod filters;
 mod lex;
 mod parse;
 pub mod run;
+pub mod subscriptions;
 mod values;
 pub mod words;
 

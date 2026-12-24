@@ -169,3 +169,9 @@ export function dueSignal({ dueDate, resolved }: Pick<IssueRow, 'dueDate' | 'res
 }
 
 export const isWritable = (project: ProjectView): boolean => project.role >= ROLE.member && !project.archived
+
+const MONDAY = '2026-01-05'
+
+export const WEEK = [0, 1, 2, 3, 4, 5, 6]
+
+export const nameOfDay = (day: number, t: Translate): string => new Intl.DateTimeFormat(t('prj.locale'), { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${addDays(MONDAY, day)}T00:00:00Z`))
