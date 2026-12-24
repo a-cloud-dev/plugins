@@ -2,7 +2,7 @@
 
 # Status of chat
 
-**Now:** 2026-12-24, on the pair SDK 7e533a7, a.cloud 69ade351. Rooms, members, messages, reactions, read marks, search and files are in tables of our own, with a counter for each room: two writers and a reader are tested, and 50 people who write in 50 rooms while another room is held. Nobody waits.
+**Now:** 2026-12-24, on the pair SDK 871c1bf, a.cloud 873c51e5; nothing of `acloud::chat` or `acloud::calls` is used. Rooms, members, messages, reactions, read marks, search and files are in tables of our own, with a counter for each room: two writers and a reader are tested, and 50 people who write in 50 rooms while another room is held. Nobody waits.
 Measured on the release server: a room with 100,000 messages opens in 75 ms, sending takes 60 ms, a search 130 ms. Others see a message after 360 ms; 200 of them are the fixed gathering of the server, **CR 32**.
 Calls between two and in groups: the app decides who may enter, signs the pass for the media server, silences, removes and ends. Picture and sound wait for CR 15.
 
