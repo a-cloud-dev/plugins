@@ -10,6 +10,6 @@
 - **For Calendar and the lead:** apps must not call each other in a circle, the installation is refused. Mail calls Contacts, Contacts calls Calendar; so Calendar cannot call `known` of Contacts (CORE-REQUESTS 5).
 - **Found:** an app built for an older pair that no longer starts stops the installation of every other app (CORE-REQUESTS 9).
 - **New:** contacts can be printed.
-- **Next:** the open rows of the score card. **Waits for:** the title as heading of the content (CORE-REQUESTS 8), the slot `contact.activity` for mails (5).
+- **Next:** the pair without the core mail. **Waits for:** the title as heading of the content (CORE-REQUESTS 8), the slot `contact.activity` for mails (5), details in the directory (6). The three open rows of the score card hang on these, or on Mail (blocking).
 
 **Questions:** none.

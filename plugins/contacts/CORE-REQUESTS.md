@@ -15,7 +15,7 @@ Number 4 (an address book for everyone) is done in this app since the books are 
 
 ## 6. More of the directory
 
-- **What:** `acloud::directory` gives a name for a person, and no mail address, phone number, title or photo.
+- **What:** `acloud::directory` finds a person by name or by a confirmed address, and gives the name and the account. It gives no mail address, phone number, title or photo.
 - **What a person notices:** colleagues cannot be opened or saved as contacts from the directory.
 - **Wanted:** the fields a person allows others to see, and a search over them.
 
