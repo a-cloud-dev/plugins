@@ -1,9 +1,8 @@
-import { MailBody, Menu, RichText, Row, Stack, Text, Button, WhenVisible, useState, useT } from '@a-cloud/ui'
+import { MailBody, Menu, Row, Stack, Text, Button, WhenVisible, useState, useT } from '@a-cloud/ui'
 import type { ClosedLetter } from '../../surface/list/types.ts'
 import type { Teller } from '../shared/act.ts'
 import { full, short, type Texts } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
-import { linked } from '../shared/words.ts'
 import { Attachments } from './Attachments.tsx'
 import { Letters, type LettersEvents } from './Letters.tsx'
 import type { Body, Contact, Message } from '../shared/types.ts'
@@ -123,7 +122,7 @@ function Opened({ allFirst, message, body, last, answering, withFiles, teller, o
     <>
       <MailBody message={message.id} />
       <Attachments message={message.id} files={body.files} withFiles={withFiles} teller={teller} />
-      {body.unsubscribe ? <RichText label={t('unsubscribe')} value={linked(t('unsubscribe'), body.unsubscribe)} readOnly /> : null}
+      {body.unsubscribe ? <Row><Button variant="text" to={body.unsubscribe}>{t('unsubscribe')}</Button></Row> : null}
       {last && !answering ? (
         <Row gap={2} wrap>
           {answers.map((answer) => (

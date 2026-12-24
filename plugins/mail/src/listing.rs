@@ -112,7 +112,7 @@ impl<'a> Sight<'a> {
     }
 
     fn once<'h>(&self, heads: Vec<&'h Head>) -> Vec<&'h Head> {
-        let double = twins(self, heads.iter().copied());
+        let double = twins(self.me, self.folders, heads.iter().copied());
         let is_shown = |head: &&Head| !double.iter().any(|twin| twin.sent == head.id);
         heads.into_iter().filter(is_shown).collect()
     }

@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
-use crate::listing::Sight;
-use crate::mailbox::{Head, Kind};
+use crate::mailbox::{Folders, Head, Kind};
+use crate::people::Me;
 
 const APART_SECONDS: i64 = 600;
 
@@ -37,13 +37,17 @@ fn paired(sent: &[&Head], received: &[&Head]) -> Vec<Twin> {
     found
 }
 
-pub fn twins<'h>(sight: &Sight<'_>, heads: impl IntoIterator<Item = &'h Head>) -> Vec<Twin> {
-    let Ok(folder) = sight.folders.of(Kind::Sent) else {
+pub fn twins<'h>(
+    me: &Me,
+    folders: &Folders,
+    heads: impl IntoIterator<Item = &'h Head>,
+) -> Vec<Twin> {
+    let Ok(folder) = folders.of(Kind::Sent) else {
         return Vec::new();
     };
     let own = heads
         .into_iter()
-        .filter(|head| !head.draft && sight.me.is(&head.address));
+        .filter(|head| !head.draft && me.is(&head.address));
     let (sent, received): (Vec<&Head>, Vec<&Head>) = own.partition(|head| head.is_in(folder));
     paired(&sent, &received)
 }

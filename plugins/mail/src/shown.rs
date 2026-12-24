@@ -6,7 +6,7 @@ use crate::tables::{NewShown, Shown};
 
 pub const SOURCE: i32 = -1;
 const KEPT_FOR: i64 = 2 * 3600;
-const PIECE: u32 = 1024 * 1024;
+const PIECE: u32 = 512 * 1024;
 
 fn copied(lent: &Blob) -> Result<Blob> {
     let mut copy = blobs::create(&lent.name, &lent.media_type)?;

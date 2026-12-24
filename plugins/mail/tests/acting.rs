@@ -202,3 +202,35 @@ fn several_actions_are_taken_back_one_after_another() {
     post.post("/undo", starred);
     assert_eq!(post.row("/", "Boat")["starred"], false);
 }
+
+#[test]
+fn a_star_and_unread_reach_every_chosen_conversation() {
+    let mut post = Post::start();
+    let first = post.arrive("lena@example.com", "Boat", "Text");
+    let second = post.arrive("mia@example.com", "Sail", "Text");
+    let both = [first.as_str(), second.as_str()];
+    post.deed("read", &both, "inbox", "");
+
+    let starred = post.deed("star", &both, "inbox", "");
+    post.deed("unread", &both, "inbox", "");
+
+    for subject in ["Boat", "Sail"] {
+        let row = post.row("/", subject);
+        assert_eq!(
+            (&row["unread"], &row["starred"]),
+            (&json!(true), &json!(true))
+        );
+    }
+    post.post("/undo", starred);
+    assert!(post.subjects("/?in=starred").is_empty());
+}
+
+#[test]
+fn a_draft_can_be_starred() {
+    let mut post = Post::start();
+    let written = crate::kit::letter("a", "lena@example.com", "Boat", "Text");
+    post.ask("/drafts", written);
+    let talk = post.row("/?in=drafts", "Boat")["id"].clone();
+    post.deed("star", &[talk.as_str().unwrap()], "drafts", "");
+    assert_eq!(post.row("/?in=drafts", "Boat")["starred"], true);
+}

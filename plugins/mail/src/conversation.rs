@@ -169,7 +169,7 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
     }
     heads.sort_by_key(|head| (head.at, head.id.parse::<i64>().unwrap_or(0)));
     let (mut heads, hidden) = visible(sight, heads);
-    let double = twins(sight, &heads);
+    let double = twins(sight.me, sight.folders, &heads);
     heads.retain(|head| !double.iter().any(|twin| twin.sent == head.id));
     let mut letters = mailbox::letters(&opened(sight, &heads, more))?;
     let blocks = filters::own(&sight.me.id)?;

@@ -12,6 +12,7 @@ use crate::places::Place;
 use crate::snooze;
 use crate::spam;
 use crate::tables::{Mute, NewMute};
+use crate::twins::twins;
 use crate::undo::{self, Marked, Moved, Undo};
 use crate::weight;
 
@@ -166,11 +167,22 @@ impl<'a> Doer<'a> {
         self.moving(&others, &inbox)
     }
 
+    fn newest(&self, is_better: impl Fn(&Head) -> bool) -> Vec<&Head> {
+        let double = twins(self.me, self.folders, &self.heads);
+        let is_shown = |head: &&Head| !double.iter().any(|twin| twin.sent == head.id);
+        let mut found: BTreeMap<&str, &Head> = BTreeMap::new();
+        for head in self.heads.iter().filter(is_shown) {
+            let held = found.get(head.talk.as_str());
+            if held.is_none_or(|held| is_better(head) || !is_better(held)) {
+                found.insert(&head.talk, head);
+            }
+        }
+        found.into_values().collect()
+    }
+
     fn unread(&mut self) -> Result<()> {
-        let foreign = self.heads.iter().rev();
-        let mut foreign = foreign.filter(|head| !self.me.is(&head.address) && !head.draft);
-        let last = foreign.next().or_else(|| self.heads.last());
-        let last = ids(last);
+        let last = self.newest(|head| !self.me.is(&head.address) && !head.draft);
+        let last = ids(last.into_iter().filter(|head| head.read));
         let marks = Marks {
             read: Some(false),
             ..Marks::default()
@@ -180,7 +192,10 @@ impl<'a> Doer<'a> {
 
     fn star(&mut self, on: bool) -> Result<()> {
         let chosen = match on {
-            true => ids(self.heads.iter().rev().find(|head| !head.draft)),
+            true => {
+                let last = self.newest(|head| !head.draft);
+                ids(last.into_iter().filter(|head| !head.starred))
+            }
             false => ids(self.heads.iter().filter(|head| head.starred)),
         };
         let marks = Marks {

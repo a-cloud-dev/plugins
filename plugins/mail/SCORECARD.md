@@ -41,7 +41,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Mute (16594169) | = | `acting::a_muted_conversation_stays_out_of_the_inbox` |
 | 2 | Report spam, not spam (1366858) | ⬇ teaches by sender and by words of the subject, for this person only; works at the next visit; Gmail learns from everybody | `inbox::spam_teaches_by_sender_and_not_spam_takes_it_back`, `inbox::spam_teaches_by_words_but_never_hides_known_people` |
 | 1 | Block a sender (8151) | = | `sorting::a_blocked_sender_lands_in_spam` |
-| 1 | Unsubscribe (15433283) | ⬇ opens the link of the message | – |
+| 1 | Unsubscribe (15433283) | ⬇ a button opens the link of the message | `page: the way out of a newsletter is a button` |
 | 1 | List of all subscriptions (15621070) | ⬇ opens the page of the sender; messages of the last 30 days are counted, at most 200 | `inbox::messages_of_a_sender_are_counted_once_and_for_30_days`, `inbox::senders_with_a_way_out_are_listed_for_their_reader_only`, `pictures/subscriptions-375-light.png` |
 | 1 | Trash and spam empty themselves after 30 days | ⬇ with the first visit after that time | `inbox::the_trash_empties_itself_after_30_days` |
 
@@ -116,7 +116,10 @@ One mailbox with 50,021 invented messages, 800 of them promotions, server 5aec21
 | Settings, filters | 53 | 55 |
 | Inbox, important first | 94 | 131 |
 | Search with an operator (`from:lena`) | 89 | 95 |
-| Search for a word | 241 | 387 |
+| Search for a word, 10,000 messages in the index | 241 | 387 |
+| Search for a word, 20,000 messages in the index | 654 | 680 |
+
+Walked on f8849ccf: a picture of 3.3 MB and a table of 840 KB sent together, opened and downloaded whole; a star and "unread" reach every chosen conversation, a draft too (`acting::a_star_and_unread_reach…`, `acting::a_draft_can_be_starred`).
 
 An empty tab is the slowest list, because the core looks for its label at every conversation (request 7). A search reads the labels only when it names one; that took `from:lena` from 158 to 89 ms.
 

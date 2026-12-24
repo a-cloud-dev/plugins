@@ -1,8 +1,7 @@
-import { Avatar, Empty, Menu, RichText, Row, Section, Spacer, Stack, Text, useT, useVisit } from '@a-cloud/ui'
+import { Avatar, Button, Empty, Menu, Row, Section, Spacer, Stack, Text, useT, useVisit } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import { fill, many, short } from '../shared/format.ts'
 import { mailPath } from '../shared/paths.ts'
-import { linked } from '../shared/words.ts'
 import type { TabProps } from './tab.ts'
 
 export function SubscriptionsTab({ view, teller, here }: TabProps) {
@@ -22,7 +21,7 @@ export function SubscriptionsTab({ view, teller, here }: TabProps) {
               <Text tone="muted" size="small">{[one.count > 0 ? many(t, 'subs.count', one.count) : '', fill(t('subs.last'), { when: short(t, one.last_at) })].filter(Boolean).join(' · ')}</Text>
             </Stack>
             <Spacer />
-            <RichText label={t('subs.leave')} value={linked(t('subs.leave'), one.link)} readOnly />
+            <Button variant="outlined" to={one.link}>{t('subs.leave')}</Button>
             <Menu label={t('more')} icon="more" items={[{ id: 'show', label: t('subs.show'), icon: 'search' }, { id: 'block', label: t(one.blocked ? 'sender.unblock' : 'sender.block'), icon: 'lock' }]} onChoose={(id) => (id === 'show' ? void visit('get', mailPath({ place: 'inbox', query: `from:${one.address}`, unread: false })) : void teller.run('post', post('/block'), { address: one.address, on: !one.blocked }, here))} />
           </Row>
         ))}

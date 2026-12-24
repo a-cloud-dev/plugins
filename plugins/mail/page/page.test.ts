@@ -177,6 +177,12 @@ test('an undo that failed can be tried again', async () => {
   expect(page.find('Toast').props.message).toContain('Undone')
 })
 
+test('the way out of a newsletter is a button', async () => {
+  const way = 'https://example.net/leave?id=7'
+  const page = await mail({ open: { ...open, messages: [{ ...message, body: { ...body, unsubscribe: way } }] } })
+  expect(page.find('Button', 'Unsubscribe from this sender').props.to).toBe(way)
+})
+
 test('without an address nothing is offered that cannot work', async () => {
   const nobody = { ...frame, identities: [] }
   const page = await mail({ frame: nobody, list: { rows: [], next: null }, compose: 'lena@example.com' })
