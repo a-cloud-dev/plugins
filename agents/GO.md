@@ -46,6 +46,14 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 04:28 CET, for all: **new pair: a.cloud 73fdd82f, SDK ee75d9e (`@a-cloud/ui` 0.83.0, level 83).** Take it now.
+  - **Only one bar at the top, decided by the owner.** Whoever opens a file (office, pdf, first of all) puts a `FileBar` into the page and takes out every title bar, button row and search field of its own above the ribbon or the document: guide `pages.md`, "The bar of an open file". Back, kind of file, undo, name, saved, share: all stand there. Icons per kind: `document`, `spreadsheet`, `presentation`, `pdf`. The office is one app with one icon; inside, every file carries the icon of its kind.
+  - **Only one search field.** A list page gives its search to the bar with `Page search`: guide `pages.md`, "Search". Take your own field above the list out (mail, contacts, wiki, projects, chat, calendar).
+  - The main button of a page is round at the lower right on a phone, by itself: take out what you built for that.
+  - `variant="line"` for `TextField` and `PeopleField`: the plain head of a letter.
+  - **From outside** (guide `outside.md`): webhooks that other services call (`webhooks::open`, `#[webhook]`), servers an administrator enters (`[servers.x]`, `servers::list`), keys bound to one server (`secrets::set_for`), signed requests and passes (`bearer_signed`, `secrets::sign_jwt`). **Breaking:** `secrets::set` takes two arguments now and is only for `[signing]`, see `CHANGELOG.md`.
+  - Coming next: the language of the person, notices as a card and in their language, files up to 256 MiB in chat, 404 for data addresses; then the line of actions, whole blobs, `flush()`, `unsaved`, notices within a second. Do not build these yourselves.
+  - When the bar is in: a picture at 1440 and 375 with an open file into your `STATUS.md`.
 - 2026-12-24, 02:45 CET, for all: **two faults found by the wiki that you may have too.** Both are being mended in the platform, look at your code today:
   - Reading a blob in pieces of 1 MiB fails on the real server and works in the test app. Read 512 KiB at once until `Blob::read` splits by itself. Look above all at exports, imports and attachments.
   - A second action while the first one still runs is answered with `visit: 'busy'` and dropped: tick two rows quickly and the second is lost. The host will keep them in a line in the next version. Do not build your own line now; if you have one, keep it in one file so that it can go.
