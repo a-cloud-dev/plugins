@@ -31,8 +31,8 @@ const GROUPS: readonly (readonly [string, Words])[] = [
   ['years', ['Years', 'Jahre']],
 ]
 const SORTS: readonly (readonly [string, Words])[] = [
-  ['asc', ['A to Z', 'A bis Z']],
-  ['desc', ['Z to A', 'Z bis A']],
+  ['asc', ['Ascending', 'Aufsteigend']],
+  ['desc', ['Descending', 'Absteigend']],
   ['none', ['As in the data', 'Wie in den Daten']],
 ]
 

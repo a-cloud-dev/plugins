@@ -1,4 +1,4 @@
-import { Bold, ClipboardPaste, Copy, Eraser, Filter, Italic, Link2, MessageSquarePlus, PaintBucket, Percent, Scissors, Trash2, Type } from 'lucide-react'
+import { Bold, ClipboardPaste, Copy, Eraser, Filter, Italic, Link2, MessageSquarePlus, PaintBucket, Percent, RefreshCw, Scissors, Trash2, Type } from 'lucide-react'
 import { useRef } from 'react'
 import { useWords } from '../core/words.ts'
 import { ControlView, Entries } from '../ui/Control.tsx'
@@ -62,9 +62,21 @@ const COLS: readonly Entry[] = [
   { id: 'home.unhideColumns', words: ['Unhide', 'Einblenden'] },
 ]
 
+const PIVOT: readonly Entry[] = [
+  LINE,
+  { id: 'pivot.refresh', words: ['Refresh', 'Aktualisieren'], icon: RefreshCw },
+  { id: 'pivot.showDetails', words: ['Show details', 'Details anzeigen'] },
+  { id: 'ui.pivot', params: { open: true }, words: ['Field list', 'Feldliste'] },
+  { id: 'ui.pivotSource', words: ['Change source…', 'Datenquelle ändern …'] },
+  LINE,
+  { id: 'ui.newComment', words: ['New comment…', 'Neuer Kommentar …'], icon: MessageSquarePlus },
+  { id: 'ui.formatCells', words: ['Format cells…', 'Zellen formatieren …'], icon: Type },
+]
+
 function cellEntries({ state }: Model): readonly Entry[] {
   const { cell } = state.view
-  const { table } = state.status
+  const { table, pivot } = state.status
+  if (pivot) return PIVOT
   return [
     { id: 'ui.pasteSpecial', words: ['Paste special…', 'Inhalte einfügen …'] },
     LINE,

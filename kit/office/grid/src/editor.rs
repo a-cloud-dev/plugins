@@ -178,6 +178,9 @@ impl Editor {
 
     pub(crate) fn apply(&mut self, id: &str, params: Json) -> Result<Json, String> {
         let mut value = self.named(id, params)?;
+        if id == "pivot.fields" {
+            self.told_order(&mut value);
+        }
         self.language.answer(&mut value);
         if id == "formulas.functions" {
             self.language.functions(&mut value);

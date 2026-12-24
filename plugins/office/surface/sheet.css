@@ -82,13 +82,15 @@ html.dark:has(.editor.grid) { --tint: #6fd19e; --cell-ring: #6fd19e; }
 .pane .choices .entry b { min-width: 44px; }
 .pane .choices .entry span { overflow: hidden; text-overflow: ellipsis; }
 .pane .entry[aria-pressed=true] { background: color-mix(in srgb, var(--tint) 14%, transparent); }
-.pane .fields { gap: 2px; max-height: 200px; overflow: auto; }
+.pane .fields { flex: none; gap: 2px; max-height: 200px; overflow: auto; }
 .pane .area { border: 1px dashed var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .pane .area h3 { font-size: 12px; font-weight: 600; }
 .pane .placed { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 6px; background: var(--muted); cursor: grab; }
 .pane .placed header { gap: 4px; }
 .pane .placed header b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pane .placed header select { width: 84px; }
+.pane .placed .line select { flex: 1 1 0; min-width: 0; }
+.pane .placed .line select + select { flex-grow: 1.6; }
 
 @media (pointer: coarse) {
   .grip { display: block; }

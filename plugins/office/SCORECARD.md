@@ -133,7 +133,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 3 | Work in one workbook at the same time | **worse** | not there, as with documents |
 | 2 | Conditional formatting | equal | run "lists"; `equal_cells_share_a_style_and_rules_get_their_own` |
 | 2 | Data validation with list and refusal | equal | run "protect"; `a_checked_entry_is_held_back_until_it_fits` |
-| 2 | PivotTable | equal in its steps, **worse** in German | run "lists"; months sort by letters in German |
+| 2 | PivotTable | equal | run "lists"; months and weekdays stand in the order of the calendar in German and English, up, down or as in the data, grouped dates name their months in German: five tests in `grid/tests/pivot.rs`; own menu on the right button; pictures `pivot-*` |
 | 2 | Freeze, group, page breaks | equal | `grouped_rows_are_drawn_with_their_level`; page breaks are shown, not yet dragged |
 | 2 | Protect a sheet, comments, trace formulas, next error | equal | runs "protect", "lists" |
 | 2 | Text in a shape | equal | written in the shape, as in Excel |
@@ -255,7 +255,7 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 9 | Calibri and Cambria are replaced, lines break elsewhere | open, CORE-REQUESTS 5 |
 | 10 | Text in a shape of a sheet opened a window | mended: written in the shape, browser test `a text is written in the shape itself`, pictures `shape-text-*` |
 
-Points 1, 3, 4, 6, 7 and 10 were also walked in a real a.cloud. That walk showed that Export wrote a changed CSV another way than saving it; both write the same bytes now.
+Points 1, 3, 6, 7 and 10 were also walked in a real a.cloud, and a date was typed there (4) in a column that was wide already. That walk showed that Export wrote a changed CSV another way than saving it; both write the same bytes now.
 
 ## 6. Worst lines, next
 

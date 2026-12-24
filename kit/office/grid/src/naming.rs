@@ -51,21 +51,31 @@ fn renamed(value: &mut PivotValue) {
 
 impl Editor {
     pub(crate) fn named(&mut self, id: &str, params: Json) -> Result<Json, String> {
-        if self.language == Language::English {
+        let pivots = id.starts_with("pivot.") || id == PIVOT || id == "table.summarizePivot";
+        let orders = pivots || id.starts_with("data.refresh");
+        if self.language == Language::English && !orders {
             return self.session.run(id, params);
         }
         if id.starts_with("insert.") && id.ends_with("hart") || id == "insert.recommendedCharts" {
             return self.charted(id, params);
         }
-        let pivots = id.starts_with("pivot.") || id == PIVOT || id == "table.summarizePivot";
-        if !(pivots || MAKES_SHEETS.contains(&id)) {
+        if !(orders || MAKES_SHEETS.contains(&id)) {
             return self.session.run(id, params);
         }
+        let source = (id == "pivot.sort" && params["order"] == "none")
+            .then(|| params["field"].as_str().unwrap_or_default().to_string());
         let before = self.names();
         let group = self.begin(id)?;
         let done = self.session.run(id, params).and_then(|value| {
-            self.rename(&before)?;
-            if pivots && self.caption() {
+            let german = self.language == Language::German;
+            if german {
+                self.rename(&before)?;
+            }
+            if let Some(name) = &source {
+                self.unordered(name);
+            }
+            let ordered = source.is_some() || orders && self.calendars();
+            if pivots && german && self.caption() || ordered {
                 self.session.run("data.refreshAll", json!({}))?;
             }
             Ok(value)
