@@ -50,6 +50,10 @@ de = "Filter {filter}: {count} gefunden, {fresh} neu"
 title = { en = "Hear about commits, branches, pull requests and builds", de = "Von Commits, Branches, Pull Requests und Builds hören" }
 signature = { scheme = "hmac-sha256", header = "X-Hub-Signature-256", prefix = "sha256=" }
 
+[webhooks.rule]
+title = { en = "Let other services start a rule of a project", de = "Andere Dienste eine Regel eines Projekts starten lassen" }
+signature = { scheme = "token", header = "X-Automation-Webhook-Token" }
+
 [webhooks.gitlab]
 title = { en = "Hear about commits, branches, merge requests and pipelines of GitLab", de = "Von Commits, Branches, Merge Requests und Pipelines aus GitLab hören" }
 signature = { scheme = "token", header = "X-Gitlab-Token" }

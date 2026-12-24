@@ -114,5 +114,6 @@ pub fn remove(id: i64) -> Result<i64> {
         None,
     )?;
     signals::issue_changed(&from.issue, &from.project.key)?;
+    rules::queue(&from.issue, "unlinked")?;
     Ok(from.issue.id.get())
 }

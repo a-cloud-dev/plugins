@@ -77,6 +77,11 @@ impl Turn<'_> {
             "parent" => parent(issue)?,
             "today" => dates::date_text(dates::now()),
             "rule" => self.name.to_owned(),
+            word if word.starts_with("call.") => {
+                let name = word.trim_start_matches("call.");
+                let told = self.told.and_then(|told| told.get(name));
+                told.cloned().unwrap_or_default()
+            }
             _ => return self.computed(loaded, word),
         }))
     }

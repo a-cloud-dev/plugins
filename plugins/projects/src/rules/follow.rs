@@ -12,7 +12,7 @@ use crate::tables::Issue;
 type Pairs = HashMap<i64, i64>;
 
 const MOST_ACTIONS: usize = 10;
-const NOT_IN_A_STEP: [&str; 4] = ["move", "archive", "clone", "web"];
+const NOT_IN_A_STEP: [&str; 5] = ["move", "archive", "delete", "clone", "web"];
 
 pub fn within(issue: &Issue, key: &str, query: &str, visible: &Visible) -> Result<bool> {
     let text = format!("key = {key}-{} AND ({query})", issue.number);
@@ -31,8 +31,8 @@ pub fn following(project: i64, actions: &[Action]) -> Result<Vec<Action>> {
     let refused = |action: &Action| NOT_IN_A_STEP.contains(&action.kind.as_str());
     if actions.len() > MOST_ACTIONS || actions.iter().any(refused) {
         return Err(fail::invalid(
-            "A step has at most ten actions, and none that moves, copies or archives.",
-            "Ein Schritt hat höchstens zehn Aktionen und keine, die verschiebt, kopiert oder archiviert.",
+            "A step has at most ten actions, and none that moves, copies, archives or deletes.",
+            "Ein Schritt hat höchstens zehn Aktionen und keine, die verschiebt, kopiert, archiviert oder löscht.",
         ));
     }
     let kept = |action: &Action| {
@@ -84,6 +84,7 @@ pub fn follow(issue: i64, step: &str, actions: &[Action]) -> Result<()> {
         rule: 0,
         name: step,
         by: &by,
+        told: None,
     };
     actions
         .iter()

@@ -188,6 +188,7 @@ pub fn remove(id: i64) -> Result<()> {
     let (project, _) = access::project(id, Level::Admin)?;
     sharing::release(project.id.get())?;
     crate::code::sources::close_all(project.id.get())?;
+    crate::rules::called::close_all(project.id.get())?;
     signals::project_removed(&project)?;
     project.resource().unregister()?;
     crate::issue::attach::release_of_project(project.id.get())?;

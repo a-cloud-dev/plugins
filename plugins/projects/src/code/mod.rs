@@ -62,6 +62,11 @@ mod outside {
     use super::{Id, Result, Value, github, gitlab, record};
 
     #[webhook]
+    fn rule(rule: Id, report: Value) -> Result<()> {
+        crate::rules::called::hear(rule, &report)
+    }
+
+    #[webhook]
     fn git(project: Id, report: Value) -> Result<()> {
         record::hear(
             project,

@@ -2,7 +2,7 @@ import { Button, Form, MultiSelectField, Row, SearchField, Section, Select, Stac
 import { nameOfDay, useText, WEEK } from './model.ts'
 import { ActionRow, COMPUTED, WORDS, type Known } from './rule-action.tsx'
 import { RuleFits } from './rule-fits.tsx'
-import { EVENTS, FIELDS, isReady, SCOPES, step as made, WRITTEN, type Draft } from './rules.ts'
+import { EVENTS, FIELDS, isReady, SCOPES, step as made, WRITTEN, type Draft, EMPTY, HOURS } from './rules.ts'
 import type { ProjectView, RuleAction, RuleStep } from './types.ts'
 
 const MOST = 10
@@ -75,7 +75,13 @@ export function RuleEditor({ projectKey, start, config, people, servers, others,
             <Select label={t('prj.rule.field')} value={draft.field ?? ''} options={[{ value: '', label: t('prj.rule.anyField') }, ...FIELDS.map((id) => ({ value: id, label: t(`prj.activity.field.${id}`) }))]} onChange={(field) => set({ field: field === '' ? null : field })} />
           ) : null}
         </Row>
-        {draft.event === 'daily' ? <OnDays days={draft.days} onChange={(days) => set({ days })} /> : null}
+        {draft.event === 'daily' ? (
+          <Stack gap={2}>
+            <OnDays days={draft.days} onChange={(days) => set({ days })} />
+            <Select label={t('prj.rule.hour', { zone: draft.zone })} value={String(draft.hour)} options={HOURS} onChange={(hour) => set({ hour: Number(hour), zone: EMPTY.zone })} />
+          </Stack>
+        ) : null}
+        {draft.event === 'called' ? <Text tone="muted" size="small">{t('prj.rule.calledHint')}</Text> : null}
         {draft.event === 'manual' ? <Text tone="muted" size="small">{t('prj.rule.manualHint')}</Text> : null}
         <TextField label={t('prj.rule.onlyIf')} placeholder="type = Bug AND assignee is empty" hint={t('prj.rule.onlyIfHint')} maxLength={1000} value={draft.query} onChange={(query) => set({ query })} />
         <RuleFits projectKey={projectKey} query={draft.query} />

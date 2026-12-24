@@ -57,7 +57,11 @@ pub struct BulkResult {
 }
 
 pub fn delete(id: i64) -> Result<()> {
-    let loaded = held_by(id, Right::Remove)?.0;
+    erase(&held_by(id, Right::Remove)?.0)
+}
+
+pub fn erase(loaded: &Loaded) -> Result<()> {
+    let id = loaded.issue.id.get();
     signals::issue_removed(&loaded.issue)?;
     acloud::db::statement(r#"UPDATE "issue" SET "parent_id" = NULL WHERE "parent_id" = $1"#)
         .bind(id)

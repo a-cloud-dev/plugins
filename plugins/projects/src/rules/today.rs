@@ -1,11 +1,11 @@
 use acloud::prelude::*;
 
-use super::{check, met, owned, reach, run};
+use super::{Turn, check, clock, met, owned, reach, run};
 use crate::access::{self, Level, Visible};
 use crate::search::run as found;
 use crate::tables::{Issue, Rule, Status};
 use crate::work::jobs;
-use crate::{dates, fail, signals};
+use crate::{fail, signals};
 
 const DAILY_ISSUES: usize = 200;
 
@@ -14,7 +14,7 @@ pub struct RunNow {
     pub rule: i64,
 }
 
-fn reached(rule: &Rule, projects: &[i64]) -> Result<Vec<i64>> {
+pub fn reached(rule: &Rule, projects: &[i64]) -> Result<Vec<i64>> {
     let visible: Visible = check::inside(projects)?;
     let ids = access::acting_as(&rule.created_by, || found::every(&rule.query, &visible));
     let mut ids = ids?;
@@ -35,29 +35,35 @@ fn through(rule: &Rule) -> Result<()> {
         }
         issues => issues?
             .iter()
-            .try_for_each(|issue| run::one(rule, "", *issue, &projects)),
+            .try_for_each(|issue| run::one(rule, Turn::of(rule, ""), *issue, &projects)),
     }
 }
 
-fn all_of(event: &str) -> Result<()> {
-    let today = dates::weekday(dates::now());
+fn all_of(event: &str) -> Result<Vec<Rule>> {
     Rule::query()
         .filter(Rule::EVENT.eq(event.to_owned()))
         .filter(Rule::ENABLED.eq(true))
         .order_by("id")
-        .all()?
-        .iter()
-        .filter(|rule| rule.days.0.is_empty() || rule.days.0.contains(&today))
-        .try_for_each(through)
+        .all()
 }
 
 pub fn daily() -> Result<()> {
-    run::forget_old()?;
-    all_of("daily")
+    run::forget_old()
 }
 
 pub fn hourly() -> Result<()> {
-    all_of("hourly")
+    all_of("hourly")?.iter().try_for_each(through)?;
+    for mut rule in all_of("daily")? {
+        let before = rule.ran_on.clone();
+        let is_due = clock::due(&mut rule)?;
+        if rule.ran_on != before {
+            rule = rule.update()?;
+        }
+        if is_due {
+            through(&rule)?;
+        }
+    }
+    Ok(())
 }
 
 pub fn begin(id: i64) -> Result<()> {

@@ -235,12 +235,12 @@ export type GadgetData = { gadget: Gadget; total: number; issues: IssueRow[]; bu
 
 export type RuleAction = { kind: string; argument: string }
 export type RuleStep = { scope: string; query: string; otherwise: boolean; actions: RuleAction[] }
-export type Rule = { id: number; name: string; event: string; toStatusId: number | null; field: string | null; query: string; steps: RuleStep[]; days: number[]; enabled: boolean; projects: number[]; home: string | null }
+export type Rule = { id: number; name: string; event: string; toStatusId: number | null; field: string | null; query: string; steps: RuleStep[]; days: number[]; hour: number; zone: string; enabled: boolean; projects: number[]; home: string | null }
 export type Question = { field: string; title: string; needed: boolean; when?: { field: string; value: string } }
 export type FormView = { id: number; name: string; intro: string; typeId: number; questions: Question[]; label: string; everyone: boolean; open: boolean; entries: number }
 export type OfferedForm = { id: number; name: string; project: string; color: string }
 export type AskedForm = { id: number; name: string; intro: string; project: string; questions: Question[]; fields: OwnField[]; components: { id: number; name: string }[]; entries: { key: string; summary: string; at: number; status: string; category: string }[]; open: boolean; inside: boolean }
-export type RuleLine = { id: number; ruleId: number; key: string; at: number; outcome: 'done' | 'none' | 'failed'; detail: string }
+export type RuleLine = { id: number; ruleId: number; key: string; at: number; outcome: 'done' | 'none' | 'failed'; detail: string; gone: boolean }
 
 export type Share = { id: number; userId: string | null; groupId: string | null; everyone: boolean; name: string }
 

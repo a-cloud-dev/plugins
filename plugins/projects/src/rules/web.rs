@@ -208,7 +208,8 @@ pub fn send(sending: &Sending) -> Result<()> {
         RuleLog::insert(NewRuleLog {
             project_id: rule.project_id,
             rule_id: rule.id.get(),
-            issue_id: issue.issue.id.get(),
+            issue_id: Some(issue.issue.id.get()),
+            gone: String::new(),
             at: dates::now(),
             outcome: "failed".to_owned(),
             detail: format!("{}: {outcome}", sending.call.to),

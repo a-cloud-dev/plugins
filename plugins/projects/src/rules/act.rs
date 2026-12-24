@@ -7,7 +7,7 @@ use super::{Action, Turn, reach, web};
 use crate::access::{self, Level};
 use crate::issue::movement::{self, MoveTo};
 use crate::issue::patch::{self, Patch};
-use crate::issue::{Loaded, archive, catalogue, comments, unchecked, watch};
+use crate::issue::{Loaded, archive, bulk, catalogue, comments, unchecked, watch};
 use crate::project::config;
 use crate::{dates, fail, secrecy, signals};
 
@@ -190,6 +190,7 @@ impl Turn<'_> {
             "link" => make::link(&loaded, argument),
             "clone" => make::clone(&loaded),
             "archive" => archive::mark_all(loaded, true).map(drop),
+            "delete" => bulk::erase(&loaded),
             "web" => web::queue(self, &loaded, action),
             "move" | "sprint" => self.move_to(&mut loaded, action),
             _ => self.change(&mut loaded, action),

@@ -1,8 +1,9 @@
-import { Button, Callout, Dialog, List, ListItem, Properties, Property, Section, Stack, Text, useCall, useState } from '@a-cloud/ui'
+import { Callout, List, ListItem, Section, useCall, useState } from '@a-cloud/ui'
 import { useRefusal } from './act.ts'
 import { post, remove } from './generated.ts'
 import { dateTime, useText } from './model.ts'
 import type { SettingsProps } from './settings.tsx'
+import { OpenedAddress } from './opened-address.tsx'
 import { useSure } from './sure.tsx'
 import type { CodeSource } from './types.ts'
 
@@ -53,19 +54,7 @@ export function CodeSources({ project, sources, send, refresh }: SettingsProps) 
           )
         })}
       </List>
-      <Dialog title={opened ? t(`prj.code.${opened.kind}`) : t('prj.code.title')} open={opened !== null} onClose={shut}>
-        {opened ? (
-          <Stack gap={4}>
-            <Text>{t(`prj.code.steps.${opened.kind}`)}</Text>
-            <Properties label={t('prj.code.title')}>
-              <Property label={t('prj.code.address')} copy={opened.url}><Text>{opened.url}</Text></Property>
-              <Property label={t('prj.code.secret')} copy={opened.secret}><Text>{opened.secret}</Text></Property>
-            </Properties>
-            <Callout>{t('prj.code.once')}</Callout>
-            <Button variant="filled" onPress={shut}>{t('prj.code.finished')}</Button>
-          </Stack>
-        ) : null}
-      </Dialog>
+      {opened ? <OpenedAddress title={t(`prj.code.${opened.kind}`)} steps={t(`prj.code.steps.${opened.kind}`)} opened={opened} onClose={shut} /> : null}
       {question}
     </Section>
   )

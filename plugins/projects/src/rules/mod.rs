@@ -1,7 +1,10 @@
 mod act;
+pub mod called;
 mod check;
+mod clock;
 mod follow;
 mod given;
+mod log;
 mod lookup;
 mod make;
 mod reach;
@@ -11,6 +14,8 @@ mod sums;
 mod today;
 pub mod web;
 mod words;
+
+use std::collections::BTreeMap;
 
 use acloud::http::Json;
 use acloud::prelude::*;
@@ -22,6 +27,7 @@ use crate::work::jobs;
 use crate::{dates, fail, names};
 
 pub use follow::{condition, fits, follow, following, possible, translated};
+pub use log::{RunView, runs};
 pub use reach::leave;
 pub use revalue::revalue;
 pub use run::apply;
@@ -29,7 +35,6 @@ pub use today::{RunNow, begin, daily, finish, fitting, hourly, restatus};
 
 const RULE_LIMIT: i64 = 50;
 const ISSUES_AT_ONCE: usize = 500;
-const RUNS_SHOWN: i64 = 100;
 
 #[acloud::data]
 pub struct RuleRun {
@@ -41,12 +46,15 @@ pub struct RuleRun {
     pub by: String,
     #[serde(default)]
     pub rule: Option<i64>,
+    #[serde(default)]
+    pub told: BTreeMap<String, String>,
 }
 
 pub struct Turn<'a> {
     pub rule: i64,
     pub name: &'a str,
     pub by: &'a str,
+    pub told: Option<&'a BTreeMap<String, String>>,
 }
 
 impl<'a> Turn<'a> {
@@ -55,6 +63,7 @@ impl<'a> Turn<'a> {
             rule: rule.id.get(),
             name: &rule.name,
             by,
+            told: None,
         }
     }
 }
@@ -83,6 +92,14 @@ fn own_issue() -> String {
     "issue".to_owned()
 }
 
+fn early() -> i32 {
+    6
+}
+
+fn world() -> String {
+    "UTC".to_owned()
+}
+
 fn yes() -> bool {
     true
 }
@@ -101,6 +118,10 @@ pub struct RuleInput {
     pub steps: Vec<Step>,
     #[serde(default)]
     pub days: Vec<i32>,
+    #[serde(default = "early")]
+    pub hour: i32,
+    #[serde(default = "world")]
+    pub zone: String,
     #[serde(default = "yes")]
     pub enabled: bool,
     #[serde(default)]
@@ -118,20 +139,11 @@ pub struct RuleView {
     pub query: String,
     pub steps: Vec<Step>,
     pub days: Vec<i32>,
+    pub hour: i32,
+    pub zone: String,
     pub enabled: bool,
     pub projects: Vec<i64>,
     pub home: Option<String>,
-}
-
-#[acloud::data]
-#[serde(rename_all = "camelCase")]
-pub struct RunView {
-    pub id: i64,
-    pub rule_id: i64,
-    pub key: String,
-    pub at: i64,
-    pub outcome: String,
-    pub detail: String,
 }
 
 const LISTENING: &str = r#"SELECT count(*) FROM "rule" r
@@ -216,6 +228,7 @@ fn enqueue(issue: &Issue, event: &str, fields: Vec<String>) -> Result<()> {
         fields,
         by: access::person(),
         rule: None,
+        told: BTreeMap::new(),
     })
 }
 
@@ -242,6 +255,7 @@ pub fn pick(issue: i64, rule: i64) -> Result<()> {
         fields: Vec::new(),
         by: access::person(),
         rule: Some(id),
+        told: BTreeMap::new(),
     })
 }
 
@@ -255,6 +269,8 @@ fn view(rule: Rule, projects: Vec<i64>, home: Option<String>) -> RuleView {
         query: rule.query,
         steps: rule.steps.0,
         days: rule.days.0,
+        hour: rule.hour,
+        zone: rule.zone,
         enabled: rule.enabled,
         projects,
         home,
@@ -283,36 +299,6 @@ pub fn list(project: i64) -> Result<Vec<RuleView>> {
     Ok(shown)
 }
 
-const RUNS: &str = concat!(
-    r#"SELECT l."id", l."rule_id", concat(p."key", '-', i."number"), l."at",
-    l."outcome", l."detail"
-  FROM "rule_log" l JOIN "issue" i ON i."id" = l."issue_id" JOIN "project" p ON p."id" = i."project_id"
-  WHERE (l."project_id" = $1 OR i."project_id" = $1)
-    AND i."project_id" = ANY(cast(replace(replace(cast($3 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#,
-    seen!("i", "$3"),
-    r#" ORDER BY l."at" DESC, l."id" DESC LIMIT $2"#
-);
-
-pub fn runs(project: i64) -> Result<Vec<RunView>> {
-    access::require(project, Level::Admin)?;
-    let found: Vec<(i64, i64, String, i64, String, String)> = acloud::db::statement(RUNS)
-        .bind(project)
-        .bind(RUNS_SHOWN)
-        .bind(access::sight()?)
-        .rows()?;
-    Ok(found
-        .into_iter()
-        .map(|(id, rule_id, key, at, outcome, detail)| RunView {
-            id,
-            rule_id,
-            key,
-            at,
-            outcome,
-            detail,
-        })
-        .collect())
-}
-
 pub fn add(project: i64, input: &RuleInput) -> Result<RuleView> {
     access::require(project, Level::Admin)?;
     let count = Rule::query().filter(Rule::PROJECT_ID.eq(project)).count()?;
@@ -335,6 +321,9 @@ pub fn add(project: i64, input: &RuleInput) -> Result<RuleView> {
         query: checked.query,
         steps: Json(checked.steps),
         days: Json(checked.days),
+        ran_on: clock::already(checked.hour, &checked.zone)?,
+        hour: checked.hour,
+        zone: checked.zone,
     })?;
     reach::set(made.id.get(), &checked.projects)?;
     Ok(view(made, checked.projects, None))
@@ -354,6 +343,9 @@ pub fn change(id: i64, input: &RuleInput) -> Result<RuleView> {
         reach::others(&[id])?.remove(&id).unwrap_or_default()
     };
     let checked = check::rule(rule.project_id, input, &kept)?;
+    if checked.event != called::EVENT {
+        called::close(id)?;
+    }
     rule.name = checked.name;
     rule.event = checked.event;
     rule.to_status_id = checked.to_status_id;
@@ -361,6 +353,9 @@ pub fn change(id: i64, input: &RuleInput) -> Result<RuleView> {
     rule.query = checked.query;
     rule.steps = Json(checked.steps);
     rule.days = Json(checked.days);
+    rule.ran_on = clock::already(checked.hour, &checked.zone)?;
+    rule.hour = checked.hour;
+    rule.zone = checked.zone;
     rule.enabled = checked.enabled;
     rule.created_by = access::person();
     rule.update()?;
@@ -369,5 +364,7 @@ pub fn change(id: i64, input: &RuleInput) -> Result<RuleView> {
 }
 
 pub fn remove(id: i64) -> Result<()> {
-    Rule::delete(owned(id)?.id)
+    let rule = owned(id)?;
+    called::close(id)?;
+    Rule::delete(rule.id)
 }

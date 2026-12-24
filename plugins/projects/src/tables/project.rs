@@ -74,6 +74,9 @@ pub struct Rule {
     pub query: String,
     pub steps: Json<Vec<Step>>,
     pub days: Json<Vec<i32>>,
+    pub hour: i32,
+    pub zone: String,
+    pub ran_on: Option<String>,
 }
 
 #[derive(Table)]
@@ -95,7 +98,8 @@ pub struct RuleLog {
     #[references(Rule, on_delete = cascade)]
     pub rule_id: i64,
     #[references(Issue, on_delete = cascade)]
-    pub issue_id: i64,
+    pub issue_id: Option<i64>,
+    pub gone: String,
     pub at: i64,
     pub outcome: String,
     pub detail: String,

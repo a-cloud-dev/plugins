@@ -53,6 +53,7 @@ test('a rule by the clock runs on chosen days', async () => {
   await page.fire(page.find('ToggleChip', 'Sunday'), 'change', false)
   await page.fire(page.find('Form', 'New rule'), 'submit', null)
   const sent = (page.visits.at(-1)!.data as Sent).rule
+  expect(sent).toMatchObject({ hour: 9, zone: Intl.DateTimeFormat().resolvedOptions().timeZone })
   expect([sent.event, sent.days, sent.steps[0]!.actions[0]!.argument]).toEqual(['daily', [0, 1, 2, 3, 4, 5], '4'])
   page.close()
 })
@@ -85,5 +86,16 @@ test('a step says whom it admits, what fits and what it does afterwards', async 
   await page.fire(page.find('Form', 'Any status → Done'), 'submit', null)
   const gate = { who: 'people', people: ['maya'], except: 'mover', query: 'priority = High', told: 'Too calm', needs: [], assign: '', actions: [{ kind: 'resolution', argument: 'Done' }] }
   expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'setGate', id: 20, gate } })
+  page.close()
+})
+
+test('a rule that is called from outside shows its address once', async () => {
+  const called = { id: 5, name: 'Alarm', event: 'called', toStatusId: null, field: null, query: '', steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'delete', argument: '' }] }], days: [], hour: 9, zone: 'UTC', enabled: true, projects: [], home: null }
+  const page = await openPage({ view: 'ProjectSettings', data: { ...settings, rules: [called], sources: [], servers: [], projects: [] }, visit: () => ({ value: { url: 'https://cloud.example/hooks/1', secret: 'harbour' } }) })
+  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  await page.fire(page.find('ListItem', 'Alarm'), 'action', 'address')
+  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/rules/5/address' })
+  expect(page.find('Property', 'Address').props.copy).toBe('https://cloud.example/hooks/1')
+  expect(page.find('Property', 'Secret').props.copy).toBe('harbour')
   page.close()
 })

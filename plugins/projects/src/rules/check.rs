@@ -2,13 +2,17 @@ use acloud::Error;
 use acloud::prelude::*;
 
 use super::given::{self, MOST_LETTERS};
-use super::{Action, RuleInput, Step, reach};
+use super::{Action, RuleInput, Step, clock, reach};
 use crate::access::{Level, Visible};
 use crate::project::statuses;
 use crate::search::{self, run};
 use crate::{fail, input, names};
 
-const EVENTS: [&str; 20] = [
+const EVENTS: [&str; 24] = [
+    "unlinked",
+    "attached",
+    "relocated",
+    "called",
     "created",
     "moved",
     "edited",
@@ -92,6 +96,18 @@ fn step(projects: &[i64], step: &Step, is_first: bool) -> Result<Step> {
             "Jeder Schritt hat eine bis zehn Aktionen.",
         ));
     }
+    let last = step.actions.len() - 1;
+    if step
+        .actions
+        .iter()
+        .take(last)
+        .any(|one| one.kind == "delete")
+    {
+        return Err(fail::invalid(
+            "Deleting comes last in a step.",
+            "Löschen steht am Ende eines Schritts.",
+        ));
+    }
     let actions: Result<Vec<Action>> = step
         .actions
         .iter()
@@ -164,6 +180,7 @@ pub fn rule(project: i64, input: &RuleInput, kept: &[i64]) -> Result<RuleInput> 
             "Der Schritt vor „Sonst“ braucht eine Bedingung.",
         ));
     }
+    let (hour, zone) = clock::checked(input.hour, &input.zone)?;
     let steps: Result<Vec<Step>> = input
         .steps
         .iter()
@@ -177,6 +194,8 @@ pub fn rule(project: i64, input: &RuleInput, kept: &[i64]) -> Result<RuleInput> 
         field,
         query: query(&projects, &input.query)?,
         days: days(input)?,
+        hour,
+        zone,
         steps: steps?,
         enabled: input.enabled,
         projects: others,

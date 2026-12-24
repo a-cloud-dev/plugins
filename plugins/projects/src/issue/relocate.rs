@@ -183,8 +183,10 @@ pub fn run(id: i64, input: &RelocateInput) -> Result<Loaded> {
     let subtasks = children(id)?;
     let issue = one(from.issue, &from.project, &to, None)?;
     for subtask in subtasks {
-        one(subtask, &from.project, &to, Some(id))?;
+        let subtask = one(subtask, &from.project, &to, Some(id))?;
+        crate::rules::queue(&subtask, "relocated")?;
     }
+    crate::rules::queue(&issue, "relocated")?;
     signals::project_changed(&from.project)?;
     Ok(Loaded { issue, project: to })
 }

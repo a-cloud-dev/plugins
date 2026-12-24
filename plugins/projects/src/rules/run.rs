@@ -35,12 +35,12 @@ impl Running<'_> {
     }
 
     fn fits(&self, issue: i64, query: &str) -> Result<bool> {
-        if query.is_empty() {
-            return Ok(true);
-        }
         let Some(issue) = Issue::find(Id::from(issue))? else {
             return Ok(false);
         };
+        if query.is_empty() {
+            return Ok(true);
+        }
         let project = Project::get(Id::from(issue.project_id))?;
         follow::within(&issue, &project.key, query, &self.visible)
     }
@@ -84,10 +84,14 @@ impl Running<'_> {
     }
 }
 
-pub fn one(rule: &Rule, by: &str, issue: i64, projects: &[i64]) -> Result<()> {
+pub fn one(rule: &Rule, turn: Turn, issue: i64, projects: &[i64]) -> Result<()> {
+    let Some(held) = Issue::find(Id::from(issue))? else {
+        return Ok(());
+    };
+    let key = Project::get(Id::from(held.project_id))?.key;
     let running = Running {
         rule,
-        turn: Turn::of(rule, by),
+        turn,
         projects: projects.to_vec(),
         visible: check::inside(projects)?,
     };
@@ -97,10 +101,15 @@ pub fn one(rule: &Rule, by: &str, issue: i64, projects: &[i64]) -> Result<()> {
         Err(error) if error.kind().status() < 500 => ("failed", error.message().to_owned()),
         Err(error) => return Err(error),
     };
+    let is_there = Issue::find(held.id)?.is_some();
     RuleLog::insert(NewRuleLog {
         project_id: rule.project_id,
         rule_id: rule.id.get(),
-        issue_id: issue,
+        issue_id: is_there.then_some(issue),
+        gone: match is_there {
+            true => String::new(),
+            false => format!("{key}-{}", held.number),
+        },
         at: dates::now(),
         outcome: outcome.to_owned(),
         detail,
@@ -139,7 +148,11 @@ pub fn apply(wanted: &RuleRun) -> Result<()> {
     for rule in rules {
         let projects = reach::of(&rule)?;
         if projects.contains(&issue.project_id) && hears(&rule, &issue, wanted)? {
-            one(&rule, &wanted.by, wanted.issue, &projects)?;
+            let turn = Turn {
+                told: Some(&wanted.told),
+                ..Turn::of(&rule, &wanted.by)
+            };
+            one(&rule, turn, wanted.issue, &projects)?;
         }
     }
     Ok(())

@@ -263,9 +263,12 @@ fn a_rule_runs_on_chosen_days_and_every_hour() {
     let mut wrong = rule("daily", json!([act("flag", json!(""))]));
     wrong["days"] = json!([7]);
     assert_eq!(w.app.post("/DAY/rules", &wrong).status, 422);
-    w.app.run_job("run_daily_rules", "null").unwrap();
+    w.app
+        .run(|| acloud::db::statement(r#"UPDATE "rule" SET "ran_on" = NULL, "hour" = 0"#).execute())
+        .unwrap();
+    w.app.run_job("run_hourly_rules", "null").unwrap();
     let mut labels = || w.read(&format!("/issue/{id}"))["issue"]["labels"].clone();
-    assert_eq!(labels(), json!(["today", "always"]));
+    assert_eq!(labels(), json!(["hour", "today", "always"]));
     w.app.run_job("run_hourly_rules", "null").unwrap();
     assert_eq!(
         w.read(&format!("/issue/{id}"))["issue"]["labels"],

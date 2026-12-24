@@ -154,7 +154,7 @@ fn filling(project: i64, argument: &str) -> Result<String> {
 
 fn standing(project: i64, kind: &str, argument: &str) -> Result<Option<String>> {
     let found = match kind {
-        "flag" | "unflag" | "sprint" | "archive" | "clone" => String::new(),
+        "flag" | "unflag" | "sprint" | "archive" | "clone" | "delete" => String::new(),
         "priority" => {
             let wrong = || fail::invalid("The priority is 1 to 5.", "Die Priorität ist 1 bis 5.");
             fields::priority(argument.parse().map_err(|_| wrong())?)?.to_string()

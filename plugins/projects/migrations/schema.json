@@ -1,5 +1,5 @@
 {
-  "migration": 40,
+  "migration": 41,
   "floor": 5,
   "tables": [
     {
@@ -1906,6 +1906,30 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "hour",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "zone",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "ran_on",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ]
     },
@@ -1932,11 +1956,19 @@
         {
           "name": "issue_id",
           "type": "i64",
-          "nullable": false,
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": "issue",
           "on_delete": "cascade"
+        },
+        {
+          "name": "gone",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         },
         {
           "name": "at",

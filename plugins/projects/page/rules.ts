@@ -6,19 +6,21 @@ type Text = (key: string, values?: Record<string, string | number>) => string
 type Option = { value: string; label: string }
 export type Draft = Omit<Rule, 'id' | 'home'> & { id?: number }
 
-export const EVENTS = ['created', 'moved', 'edited', 'commented', 'linked', 'logged', 'manual', 'sprintStarted', 'sprintCompleted', 'released', 'daily', 'hourly', 'branched', 'committed', 'pullOpened', 'pullMerged', 'pullClosed', 'buildPassed', 'buildFailed', 'deployed'] as const
+export const EVENTS = ['created', 'moved', 'edited', 'commented', 'linked', 'unlinked', 'logged', 'attached', 'relocated', 'manual', 'called', 'sprintStarted', 'sprintCompleted', 'released', 'daily', 'hourly', 'branched', 'committed', 'pullOpened', 'pullMerged', 'pullClosed', 'buildPassed', 'buildFailed', 'deployed'] as const
 export const SCOPES = ['issue', 'parent', 'children', 'linked'] as const
 export const FIELDS = ['summary', 'description', 'type', 'priority', 'assignee', 'labels', 'parent', 'sprint', 'points', 'startDate', 'dueDate', 'components', 'fixVersions', 'affectedVersions', 'resolution', 'reporter', 'team', 'flag', 'originalEstimate', 'remainingEstimate', 'fields'] as const
-export const ACTIONS = ['assign', 'move', 'comment', 'notify', 'watch', 'summary', 'describe', 'type', 'priority', 'label', 'unlabel', 'component', 'version', 'resolution', 'points', 'start', 'due', 'value', 'flag', 'unflag', 'sprint', 'log', 'link', 'create', 'subtask', 'clone', 'archive', 'web'] as const
-export const PLAIN: readonly string[] = ['flag', 'unflag', 'sprint', 'clone', 'archive']
+export const ACTIONS = ['assign', 'move', 'comment', 'notify', 'watch', 'summary', 'describe', 'type', 'priority', 'label', 'unlabel', 'component', 'version', 'resolution', 'points', 'start', 'due', 'value', 'flag', 'unflag', 'sprint', 'log', 'link', 'create', 'subtask', 'clone', 'archive', 'delete', 'web'] as const
+export const PLAIN: readonly string[] = ['flag', 'unflag', 'sprint', 'clone', 'archive', 'delete']
 export const WRITTEN: readonly string[] = ['comment', 'summary', 'describe', 'points', 'value', 'subtask', 'create', 'log', 'web']
-export const IN_A_STEP = ACTIONS.filter((kind) => !['move', 'archive', 'clone', 'web'].includes(kind))
+export const IN_A_STEP = ACTIONS.filter((kind) => !['move', 'archive', 'delete', 'clone', 'web'].includes(kind))
 export const BY_THE_CLOCK: readonly string[] = ['daily', 'hourly']
 
 const action = (kind: string, argument = ''): RuleAction => ({ kind, argument })
 export const step = (actions: RuleAction[], rest: Partial<RuleStep> = {}): RuleStep => ({ scope: 'issue', query: '', otherwise: false, actions, ...rest })
 
-export const EMPTY: Draft = { name: '', event: 'created', toStatusId: null, field: null, query: '', enabled: true, steps: [step([action('label')])], days: [], projects: [] }
+const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+export const HOURS = Array.from({ length: 24 }, (_, hour) => ({ value: String(hour), label: `${String(hour).padStart(2, '0')}:00` }))
+export const EMPTY: Draft = { name: '', event: 'created', toStatusId: null, field: null, query: '', enabled: true, steps: [step([action('label')])], days: [], hour: 9, zone: ZONE, projects: [] }
 
 const statusOf = (config: Config, category: string) => [...config.statuses].sort((a, b) => a.position - b.position).find((status) => status.category === category)
 
@@ -100,7 +102,10 @@ export function eventText(rule: Draft, config: Config, t: Text): string {
   const status = config.statuses.find((entry) => entry.id === rule.toStatusId)
   if (rule.event === 'moved' && status) return `${t('prj.rule.moved')}: ${status.name}`
   if (rule.event === 'edited' && rule.field) return `${t('prj.rule.edited')}: ${t(`prj.activity.field.${rule.field}`)}`
-  if (rule.event === 'daily' && rule.days.length > 0) return WEEK.filter((day) => rule.days.includes(day)).map((day) => nameOfDay(day, t)).join(', ')
+  if (rule.event === 'daily') {
+    const days = rule.days.length === 0 ? t('prj.rule.daily') : WEEK.filter((day) => rule.days.includes(day)).map((day) => nameOfDay(day, t)).join(', ')
+    return `${days}, ${HOURS[rule.hour]?.label ?? ''}`
+  }
   return t(`prj.rule.${rule.event}`)
 }
 

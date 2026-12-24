@@ -19,6 +19,11 @@ pub mod pages {
         data(&sources::open(resolve(&project)?, &input.kind)?)
     }
 
+    #[post("/rules/{id}/address")]
+    fn open_rule(id: i64) -> Result<Answer> {
+        data(&crate::rules::called::open(id)?)
+    }
+
     #[delete("/{project}/sources/{kind}")]
     fn close_source(project: String, kind: String, input: Json<Back>) -> Result<Answer> {
         sources::close(resolve(&project)?, &kind)?;

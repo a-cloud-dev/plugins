@@ -95,7 +95,8 @@ pub fn attach(issue: i64, files: Vec<Blob>) -> Result<()> {
         ));
     }
     stored(issue, files)?;
-    signals::issue_changed(&loaded.issue, &loaded.project.key)
+    signals::issue_changed(&loaded.issue, &loaded.project.key)?;
+    crate::rules::queue(&loaded.issue, "attached")
 }
 
 pub fn stored(issue: i64, files: Vec<Blob>) -> Result<()> {
