@@ -7,7 +7,7 @@ import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
 import { patch } from './generated.ts'
 import { ROLE, useText } from './model.ts'
-import { PageSearch } from './page-search.tsx'
+import { useNarrowing } from './finding.ts'
 import { Panel } from './panel.tsx'
 import { planAddress, PlanHead } from './plan-head.tsx'
 import { Shell } from './shell.tsx'
@@ -45,8 +45,9 @@ export function PlanCalendar({ frame, projects, asked, plans, config, calendar, 
   const open = (key: string) => void visit('get', address(key))
   const move = (issue: IssueRow, dates: Dated) => void act('patch', patch(`/issues/${issue.id}`), { patch: dates, back })
   const title = new Intl.DateTimeFormat(t('prj.locale'), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
+  const finding = useNarrowing(text, setText)
   return (
-    <Shell frame={frame} title={t('prj.nav.plan')} active="plan" back={back} creating={creating} onCreating={setCreating}>
+    <Shell frame={frame} title={t('prj.nav.plan')} active="plan" back={back} finding={finding} creating={creating} onCreating={setCreating}>
       <PlanHead active="calendar" asked={asked} plans={plans} projects={held} all={frame.projects} />
       <Stack gap={3}>
         <Row gap={2} wrap>
@@ -56,7 +57,6 @@ export function PlanCalendar({ frame, projects, asked, plans, config, calendar, 
           <Button variant="outlined" onPress={() => go('')}>{t('prj.report.today')}</Button>
           <Spacer />
           <ToggleChip label={t('prj.plan.epics')} pressed={epics} onChange={setEpics} />
-          <PageSearch text={text} onText={setText} />
         </Row>
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         {calendar.cut ? <Text tone="muted">{t('prj.plan.cut', { n: calendar.issues.length })}</Text> : null}

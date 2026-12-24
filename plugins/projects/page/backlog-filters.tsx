@@ -3,18 +3,16 @@ import { useTurn } from './act.ts'
 import { backlogAddress } from './address.ts'
 import { choiceOf, quickly } from './board-choice.ts'
 import { useText } from './model.ts'
-import { PageSearch } from './page-search.tsx'
 import type { BacklogData, Config, ProjectView } from './types.ts'
 
 export const NO_EPIC = 'none'
 const TYPING_PAUSE = 300
 
-type FilterProps = { epics: BacklogData['epics']; epicsShown: boolean; onEpics: (shown: boolean) => void; text: string; onText: (text: string) => void; mine: boolean; onMine: (mine: boolean) => void; epic: string; onEpic: (epic: string) => void; version: number; onVersion: (version: number) => void; versions: Config['versions'] }
+type FilterProps = { epics: BacklogData['epics']; epicsShown: boolean; onEpics: (shown: boolean) => void; mine: boolean; onMine: (mine: boolean) => void; epic: string; onEpic: (epic: string) => void; version: number; onVersion: (version: number) => void; versions: Config['versions'] }
 
-export function Filters({ epics, epicsShown, onEpics, text, onText, mine, onMine, epic, onEpic, version, onVersion, versions }: FilterProps) {
+export function Filters({ epics, epicsShown, onEpics, mine, onMine, epic, onEpic, version, onVersion, versions }: FilterProps) {
   const t = useText()
   const phone = useNarrow()
-  const search = <PageSearch text={text} onText={onText} />
   const chosen = epic === '' || epicsShown ? null : <ToggleChip label={(epic === NO_EPIC ? t('prj.group.noEpic') : (epics.find((entry) => String(entry.id) === epic)?.summary ?? t('prj.backlog.epics'))).slice(0, 60)} pressed onChange={() => onEpic('')} />
   const chips = (
     <>
@@ -28,7 +26,6 @@ export function Filters({ epics, epicsShown, onEpics, text, onText, mine, onMine
   if (phone) {
     return (
       <Row gap={2}>
-        {search}
         <Popover label={count === 0 ? t('prj.board.narrow') : t('prj.board.narrowed', { n: count })}>
           <Row gap={2} wrap>{chips}</Row>
           {release}
@@ -38,7 +35,6 @@ export function Filters({ epics, epicsShown, onEpics, text, onText, mine, onMine
   }
   return (
     <Row gap={2} wrap>
-      {search}
       {chips}
       <Spacer />
       {release}

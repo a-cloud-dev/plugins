@@ -9,6 +9,7 @@ import { BulkBar } from './bulk-bar.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
 import { post } from './generated.ts'
+import { useNarrowing } from './finding.ts'
 import { ProjectHeader } from './header.tsx'
 import { may, ROLE, usualType, useText } from './model.ts'
 import { useBulk } from './moving.ts'
@@ -74,8 +75,9 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
     await visit('get', back)
   }
   const counted = (id: number, isDone: boolean) => backlog.issues.filter((issue) => issue.sprintId === id && issue.resolved === isDone).length
+  const finding = useNarrowing(filters.text, filters.onText)
   return (
-    <Shell frame={frame} title={project.name} active="backlog" back={back} current={project} creating={creating} onCreating={setCreating}>
+    <Shell frame={frame} title={project.name} active="backlog" back={back} current={project} finding={finding} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="backlog" back={back} />
       <Filters epics={backlog.epics} versions={config.versions.filter((version) => !version.archived)} epicsShown={epicsShown} onEpics={showEpics} {...filters} />
       {error || refused ? <Callout tone="danger">{error || refused}</Callout> : null}

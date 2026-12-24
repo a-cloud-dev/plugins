@@ -1,6 +1,7 @@
 import { Callout, Menu, Section, Select, Stack, Toast, ToggleChip, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
+import type { Asking } from './asking.ts'
 import { changeOf, writtenIn } from './cell-edit.ts'
 import { Cursor } from './cursor.tsx'
 import { patch } from './generated.ts'
@@ -39,6 +40,7 @@ type Chosen = { ids: number[]; onDone: (said: string) => void; onNone: () => voi
 
 type IssueListProps = {
   path: string
+  asking: Asking
   label: string
   found: Found
   names: Names
@@ -52,7 +54,7 @@ type IssueListProps = {
   empty: ComponentProps<'Stack'>['children']
 }
 
-export function IssueList({ path, label, found, names, filters, selected, canEdit, project, config, onImport, bulk, empty }: IssueListProps) {
+export function IssueList({ path, asking, label, found, names, filters, selected, canEdit, project, config, onImport, bulk, empty }: IssueListProps) {
   const t = useText()
   const isNarrow = useNarrow()
   const visit = useTurn()
@@ -95,7 +97,7 @@ export function IssueList({ path, label, found, names, filters, selected, canEdi
   }
   return (
     <Stack gap={3}>
-      <QueryBar path={path} found={found} filters={filters} project={project} config={config} onImport={onImport}>
+      <QueryBar asking={asking} where={{ project: project ?? '', ...(config ? { config } : {}) }} found={found} filters={filters} onImport={onImport}>
         <Tools typing={typing} onTyping={canEdit && !isNarrow ? setTyping : undefined} groups={groups} group={group} onGroup={setGroup} columns={columns} onColumns={(next) => setStored(next.join(','))} query={q} onOrder={order} />
       </QueryBar>
       {error === '' ? null : <Callout tone="danger">{error}</Callout>}

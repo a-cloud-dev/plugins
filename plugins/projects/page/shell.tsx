@@ -1,9 +1,10 @@
-import { NavAction, NavItem, NavSection, Page, useState, type ComponentProps } from '@a-cloud/ui'
+import { NavAction, NavItem, NavSection, Page, Row, ToggleChip, useNarrow, useState, type ComponentProps } from '@a-cloud/ui'
 import { Key, silence } from './key.tsx'
-import { useAim } from './aim.ts'
 import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { CommandMenu } from './command-menu.tsx'
+import { useCommands } from './commands.ts'
+import { useFinding, type Finding } from './finding.ts'
 import { CreateIssue, type IssueRequest } from './create-issue.tsx'
 import { CreateProject } from './create-project.tsx'
 import { get } from './generated.ts'
@@ -21,23 +22,26 @@ type ShellProps = {
   active: string
   back: string
   current?: ProjectView
+  finding?: Finding
   creating: IssueRequest | null
   onCreating: (request: IssueRequest | null) => void
   children?: ComponentProps<'Page'>['children']
 }
 
-export function Shell({ frame, title, active, back, current, creating, onCreating, children }: ShellProps) {
+export function Shell({ frame, title, active, back, current, finding, creating, onCreating, children }: ShellProps) {
   silence(!frame.keys)
   const t = useText()
   const visit = useTurn()
-  const { isListed, aim } = useAim()
+  const offers = useCommands(frame, () => onCreating({}))
+  const search = useFinding(finding, offers, current?.key)
+  const isHidden = useNarrow() && finding !== undefined && finding.value !== ''
   const [adding, setAdding] = useState(false)
   const starred = frame.projects.filter((project) => project.starred)
   const tab = current && isTab(active) ? t(`prj.tab.${active}`) : ''
   const first = !frame.projects.some(isWritable)
   const listed = starred.length > 0 ? starred : frame.projects.slice(0, NAV_PROJECTS)
   return (
-    <Page title={title} tabTitle={tab === '' ? undefined : `${tab} · ${title}`}>
+    <Page title={title} tabTitle={tab === '' ? undefined : `${tab} · ${title}`} {...search}>
       <NavAction label={t(first ? 'prj.project.create' : 'prj.issue.create')} icon="plus" onPress={() => onCreating({})} />
       <NavSection>
         <NavItem label={t('prj.nav.work')} to={get('/')} icon="inbox" active={active === 'work'} />
@@ -60,14 +64,14 @@ export function Shell({ frame, title, active, back, current, creating, onCreatin
           ))}
         </NavSection>
       ) : null}
+      {isHidden ? <Row><ToggleChip label={`${t('prj.nav.searched')}: ${finding.value}`.slice(0, 60)} pressed onChange={() => finding.onEnter('')} /></Row> : null}
       {children}
-      <CommandMenu frame={frame} onCreate={() => onCreating({})} />
+      <CommandMenu {...offers} />
       <Key keys="g w" label={t('prj.nav.work')} onPress={() => void visit('get', get('/'))} />
       <Key keys="g d" label={t('prj.nav.dashboard')} onPress={() => void visit('get', get('/dashboard'))} />
       <Key keys="g r" label={t('prj.nav.plan')} onPress={() => void visit('get', get('/plan'))} />
       <Key keys="g o" label={t('prj.nav.goals')} onPress={() => void visit('get', get('/goals'))} />
       <Key keys="g t" label={t('prj.nav.time')} onPress={() => void visit('get', get('/timesheet'))} />
-      <Key keys="/" label={t('prj.nav.search')} onPress={() => { aim(); if (!isListed) void visit('get', get('/search')) }} />
       <Key keys="c" label={t('prj.issue.create')} onPress={() => onCreating({})} />
       <Key keys="g p" label={t('prj.nav.allProjects')} onPress={() => void visit('get', get('/directory'))} />
       <CreateIssue request={first ? null : creating} projects={frame.projects} current={current} back={back} onClose={() => onCreating(null)} />

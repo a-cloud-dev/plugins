@@ -11,7 +11,7 @@ import { Cursor } from './cursor.tsx'
 import { get, patch } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { addDays, dateOf, dayOf, ROLE, shortDate, useText, weekday } from './model.ts'
-import { PageSearch } from './page-search.tsx'
+import { useNarrowing } from './finding.ts'
 import { Panel } from './panel.tsx'
 import { QuickLine } from './quick-line.tsx'
 import { Shell } from './shell.tsx'
@@ -80,8 +80,9 @@ export function ProjectCalendar({ frame, project, config, calendar, panel }: Pro
   const dayName = (at: number) => new Intl.DateTimeFormat(t('prj.locale'), { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${addDays(SUNDAY, at)}T00:00:00Z`))
   const move = (issue: IssueRow, dates: Dated) => void act('patch', patch(`/issues/${issue.id}`), { patch: dates, back })
   const line = adding ? <QuickLine key={adding.dueDate} project={project} config={config} where={namedDays(adding, t)} place={adding} back={back} onClose={() => setAdding(null)} /> : null
+  const finding = useNarrowing(text, setText)
   return (
-    <Shell frame={frame} title={project.name} active="calendar" back={back} current={project} creating={creating} onCreating={setCreating}>
+    <Shell frame={frame} title={project.name} active="calendar" back={back} current={project} finding={finding} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="calendar" back={back} />
       <Stack gap={3}>
         <Row gap={2} wrap>
@@ -95,7 +96,6 @@ export function ProjectCalendar({ frame, project, config, calendar, panel }: Pro
           <Menu label={t('prj.more')} icon="more" items={[...(small ? [{ id: TODAY, label: t('prj.report.today') }] : []), ...STARTS.map((at) => ({ id: String(at), label: t('prj.calendar.starts', { day: dayName(at) }), ...(at === starts ? { icon: 'check' as const } : {}) }))]} onChoose={(id) => (id === TODAY ? go({ day: '' }) : setStarts(Number(id)))} />
         </Row>
         <Row gap={2} wrap>
-          {small ? null : <PageSearch text={text} onText={setText} />}
           <BoardFilter options={optionsOf([...calendar.issues, ...calendar.undated], config.types)} choice={choice} me={frame.me} onChange={keep} />
         </Row>
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}

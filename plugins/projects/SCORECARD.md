@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 167,478 bytes when compressed, of 250 KB, the built plugin 4,902,021. Checked with SDK ee75d9e and a.cloud 73fdd82f: `acloud-plugin check` and `build` are green, 227 tests of the server and 122 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 169,012 bytes when compressed, of 250 KB, the built plugin 4,902,029. Checked with SDK ee75d9e and a.cloud 73fdd82f: `acloud-plugin check` and `build` are green, 227 tests of the server and 124 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -458,7 +458,8 @@ The eighth walk, with the keyboard only and in German, on the real server, `page
 | --- | --- |
 | Escape did not close the issue beside a board, a list or a plan | fixed on all of them; the card it was opened from keeps the focus |
 | After 10 of 13 dialogs and menus tried the focus was gone, and Tab began at the top of the page | fixed for 9; "Link" waits for the element (core) |
-| `/` left the list for the search over all projects, and the field had no focus | fixed: it takes the field of the open list, elsewhere the one over all projects |
+| `/` left the list for the search over all projects, and the field had no focus | fixed: it leads into the one field of the bar, which narrows the open board, backlog, calendar or list, and elsewhere finds issues while typing; a key such as HARB-6 and Enter opens the issue (`41-one-search`) |
+| On a phone the field is folded away, and a kept search made a board look empty | fixed: it stands on the page and goes with one press (`42-one-search-phone`) |
 | "12.5 Punkte", "18.6 von 8" | fixed: a comma in every text, card, list, report and field |
 | "Fix versions" had two German names | fixed |
 | After a choice of status or priority the focus is gone | stays: the element does not give it back (core) |

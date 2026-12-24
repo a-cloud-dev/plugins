@@ -17,7 +17,7 @@ test('the keys can be turned off, sending and closing by key stay', async () => 
     shown.close()
     return found
   }
-  expect(await keysOf(true)).toEqual(expect.arrayContaining(['j', 'c', '/', '.', 'g w']))
+  expect(await keysOf(true)).toEqual(expect.arrayContaining(['j', 'c', '.', 'g w']))
   expect((await keysOf(false)).filter((key) => key !== 'escape' && !key.includes('enter'))).toEqual([])
 })
 

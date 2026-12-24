@@ -202,6 +202,7 @@ export const general: Texts = {
     '': ['More', 'Mehr'],
   },
   nav: {
+    searched: ['Search', 'Suche'],
     allProjects: ['All projects', 'Alle Projekte'],
     dashboard: ['Dashboard', 'Dashboard'],
     filters: ['Filters', 'Filter'],

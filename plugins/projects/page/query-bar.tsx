@@ -1,23 +1,19 @@
-import { Button, FileLink, Menu, Row, Spacer, Stack, Text, Toast, useCall, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Button, FileLink, Menu, Row, Spacer, Stack, Text, Toast, useCall, useNarrow, TextField, useState, type ComponentProps } from '@a-cloud/ui'
 import { AskName } from './ask.tsx'
-import { useRefusal, useTurn } from './act.ts'
-import { listAddress } from './address.ts'
+import { useRefusal } from './act.ts'
 import { post, put, remove } from './generated.ts'
-import { useAimed } from './aim.ts'
+import type { Asking } from './asking.ts'
 import { usePlural, useText } from './model.ts'
 import { NarrowMenus } from './narrow-menus.tsx'
-import { isWritten, readQuery, writeQuery } from './narrowing.ts'
-import { QuerySearch } from './page-search.tsx'
-import { useKnown } from './picks.ts'
 import { ShareWith } from './share-with.tsx'
-import { starters, suggest, type Suggestion } from './suggest.ts'
+import { starters } from './suggest.ts'
 import type { Config, FilterView, Found } from './types.ts'
 
 const ARCHIVED = 'archived is not empty ORDER BY updated DESC'
 
 type Opened = 'save' | 'rename' | 'share' | null
 
-type QueryBarProps = { path: string; found: Found; filters: FilterView[]; project?: string; config?: Config; onImport?: () => void; children?: ComponentProps<'Row'>['children'] }
+type QueryBarProps = { asking: Asking; where: { project: string; config?: Config }; found: Found; filters: FilterView[]; onImport?: () => void; children?: ComponentProps<'Row'>['children'] }
 
 function NameFilter({ filter, query, onDone, onClose }: { filter?: FilterView; query: string; onDone: () => void; onClose: () => void }) {
   const t = useText()
@@ -36,32 +32,15 @@ function NameFilter({ filter, query, onDone, onClose }: { filter?: FilterView; q
 
 const MOST_EXPORTED = 5000
 
-export function QueryBar({ path, found, filters, project = '', config, onImport, children }: QueryBarProps) {
+export function QueryBar({ asking, where, found, filters, onImport, children }: QueryBarProps) {
   const t = useText()
   const isNarrow = useNarrow()
   const plural = usePlural()
-  const visit = useTurn()
   const call = useCall()
-  const [typed, setTyped] = useState({ base: '', isQuery: false, text: '' })
-  const [taken, setTaken] = useState(0)
-  const aimed = useAimed()
   const [opened, setOpened] = useState<Opened>(null)
   const [said, setSaid] = useState('')
-  const [writing, setWriting] = useRemember(false, 'list.written')
-  const read = readQuery(found.q)
-  const isQuery = writing || read.rest !== ''
-  const start = isQuery ? found.q : read.words
-  const text = typed.base === found.q && typed.isQuery === isQuery ? typed.text : start
-  const type = (next: string) => setTyped({ base: found.q, isQuery, text: next })
-  const known = useKnown(project, text !== start && (isQuery || isWritten(text)))
+  const { read, isQuery, load } = asking
   const saved = filters.find((filter) => filter.query === found.q && found.q !== '')
-  const load = (q: string, exported: 'csv' | 'excel' | '' = '') => visit('get', listAddress(path, { q, exported }))
-  const submit = (next: string) => {
-    if (isQuery) return void load(next)
-    const own = readQuery(next)
-    const chosen = Object.fromEntries(Object.entries(read.chosen).map(([field, values]) => [field, own.chosen[field as 'status'].length > 0 ? own.chosen[field as 'status'] : values])) as typeof read.chosen
-    void load(writeQuery({ ...own, chosen, order: own.order || read.order }))
-  }
   const done = () => {
     setOpened(null)
     void load(found.q)
@@ -69,7 +48,7 @@ export function QueryBar({ path, found, filters, project = '', config, onImport,
   const choose = async (id: string) => {
     if (id === 'archived') return void load(ARCHIVED)
     if (id === 'import') return onImport?.()
-    if (id === 'written') return setWriting(!writing)
+    if (id === 'written') return asking.onWriting()
     if (id === 'csv' || id === 'excel') return void load(found.q, id)
     if (id !== 'delete') return setOpened(id as Opened)
     if (saved) await call('delete', remove(`/filters/${saved.id}`))
@@ -90,17 +69,12 @@ export function QueryBar({ path, found, filters, project = '', config, onImport,
         ]
       : []),
   ]
-  const hints = text === start || !(isQuery || isWritten(text)) ? [] : suggest(text, { config, known })
-  const take = (hint: Suggestion) => {
-    type(hint.text)
-    setTaken(taken + 1)
-  }
   const canSave = found.q !== '' && !saved && found.error === null
   return (
     <Stack gap={2}>
+      {asking.isLong ? <TextField label={t('prj.query.label')} multiline value={found.q} onCommit={(next) => void load(next)} /> : null}
       <Row gap={2} wrap={!isNarrow}>
-        <QuerySearch key={`${taken}-${aimed}`} wide={isQuery} autoFocus={taken + aimed > 0} label={t('prj.query.label')} placeholder={t(isQuery ? 'prj.query.placeholder' : 'prj.nav.search')} value={text} onChange={type} onSubmit={submit} />
-        <NarrowMenus query={found.q} project={project} config={config} onQuery={(next) => void load(next)} />
+        <NarrowMenus query={found.q} {...where} onQuery={(next) => void load(next)} />
         {isNarrow ? null : <Spacer />}
         {canSave ? <Button variant="outlined" onPress={() => setOpened('save')}>{t('prj.filter.save')}</Button> : null}
         <Menu label={t('prj.more')} icon="more" items={items} onChoose={(id) => void choose(id)} />
@@ -111,11 +85,6 @@ export function QueryBar({ path, found, filters, project = '', config, onImport,
         <Spacer />
         {children}
       </Row>
-      {hints.length > 0 ? (
-        <Row gap={1} wrap>
-          {hints.map((hint) => <Button key={hint.text} variant="outlined" onPress={() => take(hint)}>{hint.label}</Button>)}
-        </Row>
-      ) : null}
       {found.error === null ? null : <Text tone="danger">{found.error}</Text>}
       {found.exported !== '' ? (
         <Row gap={2}>

@@ -3,7 +3,7 @@ import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { post } from './generated.ts'
 import { ROLE, usePlural, useText } from './model.ts'
-import { PageSearch } from './page-search.tsx'
+import { useNarrowing } from './finding.ts'
 import { Panel } from './panel.tsx'
 import { planAddress, PlanHead } from './plan-head.tsx'
 import { cardsOf, columnsOf, isLate, iterationsOf, lanesOf, waitsOf } from './program-board.ts'
@@ -45,12 +45,12 @@ export function PlanProgram({ frame, projects, asked, plans, config, program, pa
     if (issue) void visit('get', planAddress('program', asked, { issue: issue.key }))
   }
   const problem = error || refused
+  const finding = useNarrowing(text, setText)
   return (
-    <Shell frame={frame} title={t('prj.nav.plan')} active="plan" back={back} creating={creating} onCreating={setCreating}>
+    <Shell frame={frame} title={t('prj.nav.plan')} active="plan" back={back} finding={finding} creating={creating} onCreating={setCreating}>
       <PlanHead active="program" asked={asked} plans={plans} projects={held} all={frame.projects} />
       <Stack gap={3}>
         <Row gap={2} wrap>
-          <PageSearch text={text} onText={setText} />
           <ToggleChip label={t('prj.program.linked')} pressed={linked} onChange={setLinked} />
           {late === 0 ? null : <Text tone="danger">{plural('prj.program.tooLate', late)}</Text>}
         </Row>

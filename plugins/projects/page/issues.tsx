@@ -1,6 +1,7 @@
 import { Button, Empty, useState } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
+import { useAsking } from './asking.ts'
 import { BulkBar } from './bulk-bar.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { ProjectHeader } from './header.tsx'
@@ -20,15 +21,16 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
   const [importing, setImporting] = useState(false)
   const path = `/${project.key}/issues`
   const { q, offset } = found
+  const asking = useAsking({ path, found, project: project.key, config })
   const selected = panel?.detail.issue.key
   const closed = listAddress(path, { q, offset })
   const back = listAddress(path, { q, offset, issue: selected })
   const canEdit = project.role >= ROLE.member && !project.archived
   return (
-    <Shell frame={frame} title={project.name} active="issues" back={back} current={project} creating={creating} onCreating={setCreating}>
+    <Shell frame={frame} title={project.name} active="issues" back={back} current={project} finding={asking.finding} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="issues" back={back} />
       <IssueList
-        {...{ path, found, config, canEdit, selected }}
+        {...{ path, found, config, canEdit, selected, asking }}
         label={t('prj.tab.issues')}
         names={config}
         filters={frame.filters}

@@ -81,19 +81,22 @@ test('an empty dashboard is filled with one press', async () => {
 const known = { project: ['WEB'], status: ['To Do', 'Done'], kind: ['Task'], sprint: [], labels: ['night'], people: ['Jonas Brandt'] }
 const foundBy = (q: string) => ({ q, offset: 0, page: { issues: [], total: 0 }, error: null, exported: '' })
 const search = (q: string) => openPage({ view: 'Search', data: { frame, names: { types: [], statuses: [] }, found: foundBy(q) }, visit: (): Reply => ({ value: known }) })
+const bar = (page: Page) => page.all('Page')[0]!
+const written = (page: Page) => bar(page).props.search?.value
+const take = (page: Page, name: string) => page.fire(bar(page), 'command', bar(page).props.search!.commands!.find((command) => command.label.startsWith(`${name} · `))!.id)
 const asked = (page: Page) => decodeURIComponent(page.visits.at(-1)?.path ?? '')
 
 test('menus narrow the search, one tick each, and keep the words and the order', async () => {
   const page = await search('text ~ "lamp" AND status = "To Do" ORDER BY priority DESC')
   const tick = (label: string) => page.find('Checkbox', label)
 
-  expect(page.find('SearchField', 'Query').props.value).toBe('lamp')
+  expect(written(page)).toBe('lamp')
   expect(tick('To Do').props.checked).toBe(true)
   await page.change(tick('Done'), true)
   expect(asked(page)).toBe('/search?q=text ~ "lamp" AND status IN ("To Do", Done) ORDER BY priority DESC')
   await page.change(tick('Me'), true)
   expect(asked(page)).toBe('/search?q=text ~ "lamp" AND status = "To Do" AND assignee = currentUser() ORDER BY priority DESC')
-  await page.fire(page.find('SearchField', 'Query'), 'submit', 'buoy')
+  await page.fire(bar(page), 'search', 'buoy')
   expect(asked(page)).toBe('/search?q=text ~ "buoy" AND status = "To Do" ORDER BY priority DESC')
   page.close()
 })
@@ -101,12 +104,12 @@ test('menus narrow the search, one tick each, and keep the words and the order',
 test('a written query is still written, with the names of values it knows', async () => {
   const page = await search('')
 
-  await page.change(page.find('SearchField', 'Query'), 'labels = ')
-  await page.press(page.find('Button', 'night'))
-  expect(page.find('SearchField', 'Query').props.value).toBe('labels = night ')
-  await page.change(page.find('SearchField', 'Query'), 'assignee = jon')
-  await page.press(page.find('Button', 'Jonas Brandt'))
-  expect(page.find('SearchField', 'Query').props.value).toBe('assignee = "Jonas Brandt" ')
+  await page.fire(bar(page), 'searchchange', 'labels = ')
+  await take(page, 'night')
+  expect(written(page)).toBe('labels = night ')
+  await page.fire(bar(page), 'searchchange', 'assignee = jon')
+  await take(page, 'Jonas Brandt')
+  expect(written(page)).toBe('assignee = "Jonas Brandt" ')
   page.close()
 })
 

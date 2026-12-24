@@ -1,5 +1,6 @@
 import { AppHeader, Empty, useRef, useState } from '@a-cloud/ui'
 import { listAddress } from './address.ts'
+import { useAsking } from './asking.ts'
 import { BulkAcross } from './bulk-across.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { IssueList } from './issue-list.tsx'
@@ -14,14 +15,15 @@ export function Search({ frame, names, found, panel }: { frame: Frame; names: Na
   const { q, offset } = found
   const seen = useRef(new Map<number, IssueRow>())
   for (const issue of found.page.issues) seen.current.set(issue.id, issue)
+  const asking = useAsking({ path: '/search', found })
   const selected = panel?.detail.issue.key
   const back = listAddress('/search', { q, offset, issue: selected })
   const saved = frame.filters.find((filter) => filter.query === q)
   return (
-    <Shell frame={frame} title={saved?.name ?? t('prj.nav.search')} active={saved ? `filter${saved.id}` : 'search'} back={back} creating={creating} onCreating={setCreating}>
+    <Shell frame={frame} title={saved?.name ?? t('prj.nav.search')} active={saved ? `filter${saved.id}` : 'search'} back={back} finding={asking.finding} creating={creating} onCreating={setCreating}>
       <AppHeader title={saved?.name ?? t('prj.nav.search')} />
       <IssueList
-        {...{ found, names, selected }}
+        {...{ found, names, selected, asking }}
         path="/search"
         label={t('prj.nav.search')}
         filters={frame.filters}

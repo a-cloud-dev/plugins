@@ -1,4 +1,4 @@
-import { AppHeader, Button, Empty, Form, List, ListItem, Section, Switch, TextField, useState, type Mark } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, ListItem, Section, Switch, useState, type Mark } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { CreateProject } from './create-project.tsx'
 import type { IssueRequest } from './create-issue.tsx'
@@ -19,22 +19,19 @@ export function Directory({ frame, found, forms, q, archived }: DirectoryProps) 
   const t = useText()
   const plural = usePlural()
   const visit = useTurn()
-  const [text, setText] = useState(q)
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [adding, setAdding] = useState(false)
   const load = (words: string, old: boolean) => void visit('get', addressOf(words, old))
+  const finding = { placeholder: t('prj.directory.search'), value: q, onType: (words: string) => load(words, archived), onEnter: (words: string) => load(words, archived) }
   const star = (project: ProjectView) => void visit('put', put(`/projects/${project.key}/star`), { starred: !project.starred, back: addressOf(q, archived) })
   const trailing = (project: ProjectView): Mark[] => (project.archived ? [{ kind: 'chip', label: t('prj.project.archived') }] : [])
   const kind = (project: ProjectView) => t(project.kind === 'scrum' ? 'prj.kind.scrum' : 'prj.kind.kanban')
   return (
-    <Shell frame={frame} title={t('prj.nav.projects')} active="directory" back={get('/directory')} creating={creating} onCreating={setCreating}>
+    <Shell frame={frame} title={t('prj.nav.projects')} active="directory" back={get('/directory')} finding={finding} creating={creating} onCreating={setCreating}>
       <AppHeader title={t('prj.nav.projects')}>
         <Button variant="filled" onPress={() => setAdding(true)}>{t('prj.project.create')}</Button>
       </AppHeader>
-      <Form label={t('prj.directory.search')} onSubmit={() => load(text, archived)}>
-        <TextField label={t('prj.directory.search')} value={text} onChange={setText} />
-      </Form>
-      <Switch label={t('prj.directory.archived')} checked={archived} onChange={(old) => load(text, old)} />
+      <Switch label={t('prj.directory.archived')} checked={archived} onChange={(old) => load(q, old)} />
       {found.length === 0 ? (
         <Empty icon="folder" title={t('prj.directory.empty')} body={t('prj.directory.emptyBody')}>
           <Button variant="filled" onPress={() => setAdding(true)}>{t('prj.project.create')}</Button>

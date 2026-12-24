@@ -15,7 +15,7 @@ import { Panel } from './panel.tsx'
 import { ROLE, useText } from './model.ts'
 import { Shell } from './shell.tsx'
 import { useAct, useTurn } from './act.ts'
-import { PageSearch } from './page-search.tsx'
+import { useNarrowing } from './finding.ts'
 import type { BoardData, BoardRef, Config, Frame, PanelData, ProjectView } from './types.ts'
 
 const MOST_CARDS = 1000
@@ -64,11 +64,11 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
   }
   const narrow = (at: number, on: boolean) => void visit('get', boardAddress(project.key, { ...which, quick: on ? [...quick, at].sort((a, b) => a - b) : quick.filter((entry) => entry !== at) }))
   const groups = GROUPS.filter((value) => value !== 'query' || setup.settings.lanes.length > 0)
+  const finding = useNarrowing(text, setText)
   return (
-    <Shell frame={frame} title={project.name} active="board" back={back} current={project} creating={creating} onCreating={setCreating}>
+    <Shell frame={frame} title={project.name} active="board" back={back} current={project} finding={finding} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="board" back={back} />
       <Row gap={2} wrap={!isNarrow}>
-        <PageSearch text={text} onText={setText} />
         <BoardFilter options={optionsOf(board.issues, types)} choice={choice} me={frame.me} onChange={choose} ready={setup.settings.quickFilters.map((filter) => filter.name)} quick={quick} onQuick={narrow} />
         {isNarrow ? null : <Spacer />}
         <BoardTools project={project} config={config} boards={boards} board={board} back={back} target={target} chosen={sprint ? chosen : ALL} onSprint={setChosen} groups={groups} grouping={grouping} onGroup={setGroup} tight={selected !== undefined} />
