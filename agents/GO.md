@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 11:50: Chat, Contacts, Mail: remarkable, within half an hour. **Chat, Contacts, Mail:** `lead/calendar-storage` is on GitHub now. **The change counter:** one locked row for everybody makes all writers of the server wait in one line. Give one counter for each room (Chat), book (Contacts), mailbox or person (Mail), as the calendar does for each calendar; a list over all rooms of a person reads the newest number of each. Prove it: 50 people write in 50 rooms at once, nobody waits for another room.
+
 - 2026-12-24, 11:20, for all: **new pair: a.cloud 69ade351, SDK 7e533a7 (`@a-cloud/ui` 0.85.0, level 85).** Take it now, in a commit of its own. Nothing in your code should have to change. New:
   - **Paths of the server:** `#[acloud::serve]` with `[[serves]]`, `[dav]` and `[[dav.principal]]` in `plugin.toml`, the documentation stands in `crates/acloud/src/serve.rs` of the SDK (a page of the guide follows), a whole example is `plugins/calendar` on `lead/calendar-storage`. Only app passwords sign in there; a body over 4 MiB comes as `request.upload`; an answer up to 8 MiB. `calendars/`, `addressbooks/` and their well-known paths cannot be claimed on this server yet: Contacts tests with the test kit until the lead frees them, that is the next step.
   - **Named columns:** `#[derive(Fields)] #[fields(Event)] struct Listed { .. }` and `Event::query().filter(..).only::<Listed>().all()`: a list reads only what it shows.
