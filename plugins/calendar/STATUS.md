@@ -8,4 +8,4 @@
 
 **Next:** the open lines of the score card. The first argument of `between`, `plan` and `cancel` goes as soon as `acloud::caller()` comes.
 
-**Questions:** none; both were answered at 11:00. The setting "only from people I know" for invitations comes later, with `known` of Contacts.
+**Questions:** Mails with From as the address of the server break answers between two a.clouds: a change or an answer counts only when From is the organizer or the guest it speaks of (`src/answers.rs`), so these would be dropped. Reply-To cannot stand in, anybody can write it and call off a stranger's event. Can the receiving mail app tell me an address it has proven, or may people keep their own From where the server is allowed to send for it? Without an answer the check stays strict and such an answer has to be entered by hand. Later: the setting "only from people I know", with `known` of Contacts.
