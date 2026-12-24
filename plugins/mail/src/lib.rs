@@ -14,6 +14,7 @@ mod frame;
 mod gate;
 mod held;
 mod hooks;
+mod imap;
 mod index;
 mod inputs;
 mod invitation;

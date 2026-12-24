@@ -2,11 +2,13 @@ mod arrive;
 mod change;
 mod clear;
 mod folders;
+mod hunt;
 mod lists;
 mod loose;
 mod manner;
 mod names;
 mod people;
+pub mod programs;
 mod reach;
 mod read;
 mod rules;
@@ -23,6 +25,7 @@ pub use folders::{
     ARCHIVE, Box, DRAFTS, INBOX, JUNK, SENT, TRASH, create, find, of_kind, remove as remove_folder,
     rename,
 };
+pub use hunt::{Hunt, Inside, hunt, look};
 pub use lists::{News, Page, Wish, labels, news, talks};
 pub use loose::{keep as keep_piece, let_go, sweep};
 pub use manner::{absence, set_absence, set_signature, signature};

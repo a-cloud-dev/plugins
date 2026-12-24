@@ -10,6 +10,16 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 - **What a person notices:** mail to other servers stands under "Sent" and is named as not delivered.
 - **Wished:** in a service `connect(host, port, secure_later)` with the same `Connection`, allowed by the administrator with the port ("may reach any server on port 25"), and `lookup(name, kind)`. Private addresses refused by the server.
 
+## 26. The new server refuses every app with a badge
+
+- **What:** `OF_THE_SERVER` in `crates/plugins/src/package/component_admission/provided_sections.rs` lacks `acloud:shell/`. So `8a917b54` refuses any plugin with `#[acloud::shell]`: "acloud:shell/contributions@1.0.0: the component exports it and the manifest does not describe it in provides". For the walk I left the badge out, on my machine only.
+- **Also:** the ports 25, 465, 587, 143 and 993 are free for the app only with `MAIL_SMTP_PORT=0` and its four siblings, as long as the core has mail; and with `PLUGIN_TLS_CERT` and `PLUGIN_TLS_KEY`. `acloud-plugin dev` could make a certificate by itself.
+
+## 25. Telling a connection
+
+- **What:** `Connection::listen` and `Heard::Told` are there, but the SDK has no function for a step or a page to tell a name, though `service-interface.md` calls `tell` of `acloud:platform/live` existing. Until then an idle mail program looks again every 15 seconds.
+- **Wished:** `acloud::service::tell(name, text)`, after the changes are saved. Together with 24 a wait for "bytes or news".
+
 ## 24. Reading what is there, on a connection
 
 - **What:** `Connection` reads a line (as text, so bytes above 127 and a bare line feed are lost) or an exact number of bytes. SMTP and IMAP need "whatever has arrived". Mail asks `bytes(n)` once for halves of 64 KiB and takes what is ready (`src/wire/line.rs`); it works, but `bytes` does not end when the server is about to stop, so an idle mail program holds it for the ten seconds.

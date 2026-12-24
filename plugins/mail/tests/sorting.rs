@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use crate::kit::{Post, refused};
 use acloud::Timestamp;
+use acloud::db::statement;
 use acloud::pages::Answer;
 use acloud::serde_json::json;
 
@@ -10,16 +11,22 @@ fn in_seconds(seconds: u64) -> String {
     json!(at).as_str().unwrap().to_owned()
 }
 
+fn an_hour_passes(post: &mut Post) {
+    let earlier = "UPDATE snooze SET until = until - interval '61 minutes'";
+    let moved = post.app.run(|| statement(earlier).execute());
+    assert_eq!(moved.unwrap(), 1);
+}
+
 #[test]
 fn a_snoozed_conversation_comes_back_unread() {
     let mut post = Post::start();
     let id = post.arrive("lena@example.com", "Boat", "Text");
     post.deed("read", &[&id], "inbox", "");
 
-    post.deed("snooze", &[&id], "inbox", &in_seconds(1));
+    post.deed("snooze", &[&id], "inbox", &in_seconds(3600));
     assert!(post.subjects("/").is_empty());
     assert_eq!(post.subjects("/?in=snoozed"), ["Boat"]);
-    std::thread::sleep(Duration::from_millis(1300));
+    an_hour_passes(&mut post);
 
     assert_eq!(post.row("/", "Boat")["unread"], true);
     assert!(post.subjects("/?in=snoozed").is_empty());
@@ -30,8 +37,8 @@ fn the_end_of_a_snooze_is_told_once() {
     let mut post = Post::start();
     let id = post.arrive("lena@example.com", "Boat", "Text");
     post.page("/");
-    post.deed("snooze", &[&id], "inbox", &in_seconds(1));
-    std::thread::sleep(Duration::from_millis(1300));
+    post.deed("snooze", &[&id], "inbox", &in_seconds(3600));
+    an_hour_passes(&mut post);
 
     let waking = json!({"person": "1", "talk": id}).to_string();
     post.app.run_job("wake", &waking).unwrap();

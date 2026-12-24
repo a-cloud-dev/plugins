@@ -10,8 +10,10 @@ use std::future::Future;
 
 use acloud::prelude::*;
 
+pub use body::PIECE;
+pub use data::Pile;
 pub use reply::Reply;
-pub use session::{Role, Session, Setup};
+pub use session::{LARGEST, Role, Session, Setup};
 
 #[data]
 #[derive(Clone, Copy, PartialEq, Eq)]

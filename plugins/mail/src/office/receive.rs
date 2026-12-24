@@ -1,13 +1,13 @@
 use std::collections::BTreeSet;
 
-use acloud::blobs::{self, Blob};
+use acloud::blobs::{self, Blob, Upload};
 use acloud::prelude::*;
 use mail_parser::DateTime;
 
 use super::head::Head;
 use super::{absence, head};
 use crate::smtp::{Handed, Reply};
-use crate::store::{self, Arrived, Placed, Turn};
+use crate::store::{self, Arrived, Marks, Placed, Turn};
 
 const AT_ONCE: u32 = 256 * 1024;
 
@@ -33,6 +33,50 @@ fn first(mail: &Handed) -> Result<Vec<u8>> {
     }
 }
 
+fn pour(upload: &mut Upload, id: &str) -> Result<()> {
+    let piece = blobs::get(id)?;
+    let mut place = 0;
+    while place < piece.size {
+        let some = piece.read(place, AT_ONCE)?;
+        place += some.len() as u64;
+        upload.write(&some)?;
+    }
+    Ok(())
+}
+
+pub fn append(
+    person: &str,
+    (folder, at): (i64, Option<i64>),
+    marks: Marks,
+    (pieces, last): (&[String], &[u8]),
+) -> Result<i64> {
+    let mut upload = blobs::create("message.eml", "message/rfc822")?;
+    for id in pieces {
+        pour(&mut upload, id)?;
+    }
+    upload.write(last)?;
+    let arrived = store::prepare(upload.finish()?)?;
+    let turn = Turn::take(person)?;
+    store::find(person, folder)?;
+    let is_set = |mark: Option<bool>| mark.unwrap_or_default();
+    let placed = Placed {
+        folder,
+        at: at.map(Timestamp::from_unix_seconds),
+        seen: is_set(marks.seen),
+        answered: is_set(marks.answered),
+        flagged: is_set(marks.flagged),
+        deleted: is_set(marks.deleted),
+        draft: is_set(marks.draft),
+        keywords: marks.words.only.unwrap_or_default(),
+        ..Placed::default()
+    };
+    let added = store::add(&turn, &arrived, &placed)?;
+    for id in pieces {
+        store::let_go(id)?;
+    }
+    added.map(|added| added.uid).ok_or_else(Error::not_found)
+}
+
 pub(super) fn whole(
     mail: &Handed,
     new_head: impl FnOnce(&Head<'_>) -> Result<Result<Vec<u8>, Reply>>,
@@ -50,13 +94,7 @@ pub(super) fn whole(
     upload.write(&written)?;
     upload.write(&start[head.size..])?;
     for id in mail.pieces.iter().skip(1) {
-        let piece = blobs::get(id)?;
-        let mut place = 0;
-        while place < piece.size {
-            let some = piece.read(place, AT_ONCE)?;
-            place += some.len() as u64;
-            upload.write(&some)?;
-        }
+        pour(&mut upload, id)?;
     }
     if !mail.pieces.is_empty() {
         upload.write(&mail.last)?;

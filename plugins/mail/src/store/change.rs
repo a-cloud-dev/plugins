@@ -7,6 +7,7 @@ use super::turn::{Turn, numbers};
 const MOST_WORDS: usize = 64;
 const LONGEST_WORD: usize = 64;
 
+#[data]
 #[derive(Clone, Default)]
 pub struct Words {
     pub add: Vec<String>,
@@ -14,6 +15,7 @@ pub struct Words {
     pub only: Option<Vec<String>>,
 }
 
+#[data]
 #[derive(Clone, Default)]
 pub struct Marks {
     pub seen: Option<bool>,

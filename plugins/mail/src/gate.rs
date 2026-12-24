@@ -6,27 +6,49 @@ use acloud::service::SignedIn;
 use crate::smtp::{Desk, Handed, Reach, Reply, Role};
 
 thread_local! {
-    static OPEN: Cell<usize> = const { Cell::new(0) };
+    static OPEN: [Cell<usize>; 2] = const { [Cell::new(0), Cell::new(0)] };
 }
 
-const MOST_OPEN: usize = 150;
+const MOST_MAILS: usize = 100;
+const MOST_PROGRAMS: usize = 400;
 
-struct Place;
+#[derive(Clone, Copy)]
+enum Hall {
+    Mails,
+    Programs,
+}
+
+struct Place(Hall);
 
 impl Place {
-    fn take() -> Option<Self> {
-        let open = OPEN.get();
-        (open < MOST_OPEN).then(|| {
-            OPEN.set(open + 1);
-            Self
+    fn take(hall: Hall) -> Option<Self> {
+        let most = match hall {
+            Hall::Mails => MOST_MAILS,
+            Hall::Programs => MOST_PROGRAMS,
+        };
+        OPEN.with(|open| {
+            let open = &open[hall as usize];
+            (open.get() < most).then(|| {
+                open.set(open.get() + 1);
+                Self(hall)
+            })
         })
     }
 }
 
 impl Drop for Place {
     fn drop(&mut self) {
-        OPEN.set(OPEN.get().saturating_sub(1));
+        OPEN.with(|open| {
+            let open = &open[self.0 as usize];
+            open.set(open.get().saturating_sub(1));
+        });
     }
+}
+
+#[data]
+pub struct Marked {
+    pub seq: i64,
+    pub refused: Vec<i64>,
 }
 
 struct Counter(Role);
@@ -58,54 +80,162 @@ impl Desk<SignedIn> for Counter {
 }
 
 #[acloud::service]
-mod ports {
+pub mod ports {
     use acloud::prelude::*;
     use acloud::service::Connection;
 
-    use super::{Counter, Place};
+    use super::{Counter, Hall, Marked, Place};
+    use crate::imap;
     use crate::office::{self, Receiving};
     use crate::smtp::{Handed, Reach, Role, Session, Setup};
-    use crate::store;
+    use crate::store::programs::{self, Line, Opened, Shown, Since, Totals};
+    use crate::store::{self, Chosen, Hunt, Inside, Marks, Turn};
     use crate::wire::{Port, raw_of};
 
     #[step]
-    pub(super) fn host() -> Result<String> {
+    pub fn host() -> Result<String> {
         store::host()
     }
 
     #[step]
-    pub(super) fn may_send_as(address: String) -> Result<bool> {
+    pub fn may_send_as(address: String) -> Result<bool> {
         office::may_send_as(&me()?.id, &address)
     }
 
     #[step]
-    pub(super) fn reach(address: String) -> Result<Reach> {
+    pub fn reach(address: String) -> Result<Reach> {
         office::reach(&address)
     }
 
     #[step]
-    pub(super) fn piece(text: String) -> Result<String> {
+    pub fn piece(text: String) -> Result<String> {
         let bytes = raw_of(&text).ok_or_else(|| Error::invalid("broken bytes"))?;
         Ok(store::keep_piece(&bytes)?.id)
     }
 
     #[step]
-    pub(super) fn receive(mail: Handed) -> Result<(u16, String)> {
+    pub fn receive(mail: Handed) -> Result<(u16, String)> {
         let host = store::host()?;
         let reply = office::receive(&Receiving { host, mail })?;
         Ok((reply.code, reply.text))
     }
 
     #[step]
-    pub(super) fn submit(mail: Handed) -> Result<(u16, String)> {
+    pub fn submit(mail: Handed) -> Result<(u16, String)> {
         let me = me()?;
         store::give(&me.id, &me.name)?;
         let reply = office::submit(&me.id, &mail)?;
         Ok((reply.code, reply.text))
     }
 
+    #[step]
+    pub fn welcome() -> Result<()> {
+        let me = me()?;
+        store::give(&me.id, &me.name)?;
+        store::Box::open(&me.id).map(|_| ())
+    }
+
+    #[step]
+    pub fn folders() -> Result<Vec<Shown>> {
+        let all = store::Box::open(&me()?.id)?;
+        Ok(all.0.into_iter().map(Shown::from).collect())
+    }
+
+    #[step]
+    pub fn create(name: String) -> Result<()> {
+        store::create(&me()?.id, &name).map(|_| ())
+    }
+
+    #[step]
+    pub fn rename(folder: i64, name: String) -> Result<()> {
+        store::rename(&me()?.id, folder, &name)
+    }
+
+    #[step]
+    pub fn delete(folder: i64) -> Result<()> {
+        store::remove_folder(&me()?.id, folder)
+    }
+
+    #[step]
+    pub fn open(folder: i64) -> Result<Opened> {
+        programs::opened(&me()?.id, folder)
+    }
+
+    #[step]
+    pub fn totals(folder: i64) -> Result<Totals> {
+        programs::totals(&me()?.id, folder)
+    }
+
+    #[step]
+    pub fn since(folder: i64, seq: i64, last: i64) -> Result<Since> {
+        programs::since(&me()?.id, folder, seq, last)
+    }
+
+    #[step]
+    pub fn changed(folder: i64, seq: i64, after: i64) -> Result<Vec<Line>> {
+        programs::changed(&me()?.id, folder, seq, after)
+    }
+
+    #[step]
+    pub fn lines(folder: i64, uids: Vec<i64>, ahead: Option<u32>) -> Result<Vec<Line>> {
+        programs::lines(&me()?.id, folder, &uids, ahead)
+    }
+
+    #[step]
+    pub fn part_of(letter: i64, start: u64, size: u32) -> Result<String> {
+        programs::piece(&me()?.id, letter, start, size)
+    }
+
+    #[step]
+    pub fn hunt(folder: i64, wanted: Hunt) -> Result<Vec<i64>> {
+        store::hunt(&me()?.id, folder, &wanted)
+    }
+
+    #[step]
+    pub fn look(folder: i64, uids: Vec<i64>, inside: Inside) -> Result<Vec<i64>> {
+        store::look(&me()?.id, folder, &uids, &inside)
+    }
+
+    #[step]
+    pub fn mark(folder: i64, uids: Vec<i64>, marks: Marks, since: Option<i64>) -> Result<Marked> {
+        let turn = Turn::take(&me()?.id)?;
+        let refused = match since {
+            Some(since) => programs::newer(&turn.person, folder, &uids, since)?,
+            None => Vec::new(),
+        };
+        let mut uids = uids;
+        uids.retain(|uid| !refused.contains(uid));
+        store::mark(&turn, &Chosen::Uids(folder, &uids), &marks)?;
+        let seq = turn.seq;
+        Ok(Marked { seq, refused })
+    }
+
+    #[step]
+    pub fn expunge(folder: i64, uids: Option<Vec<i64>>) -> Result<()> {
+        programs::expunge(&me()?.id, folder, uids)
+    }
+
+    #[step]
+    pub fn transfer(from: i64, uids: Vec<i64>, to: i64, keep: bool) -> Result<Vec<(i64, i64)>> {
+        let turn = Turn::take(&me()?.id)?;
+        store::find(&turn.person, to)?;
+        store::transfer(&turn, (from, &uids), to, keep)
+    }
+
+    #[step]
+    pub fn append(
+        folder: i64,
+        marks: Marks,
+        at: Option<i64>,
+        pieces: Vec<String>,
+        last: String,
+    ) -> Result<i64> {
+        let last = raw_of(&last).ok_or_else(|| Error::invalid("broken bytes"))?;
+        office::append(&me()?.id, (folder, at), marks, (&pieces, &last))
+    }
+
     async fn talk(mut client: Connection, role: Role, is_secure: bool) -> Result<()> {
-        let Some(_place) = Place::take() else {
+        let Some(_place) = Place::take(Hall::Mails) else {
             return client.send("421 4.3.2 Too busy, try again later\r\n").await;
         };
         let setup = Setup {
@@ -130,5 +260,22 @@ mod ports {
     #[port(465, secure)]
     async fn submissions(client: Connection) -> Result<()> {
         talk(client, Role::Sending, true).await
+    }
+
+    async fn read(mut client: Connection, is_secure: bool) -> Result<()> {
+        let Some(_place) = Place::take(Hall::Programs) else {
+            return client.send("* BYE too many connections\r\n").await;
+        };
+        imap::Session::new(Port::new(client, is_secure)).run().await
+    }
+
+    #[port(143, secure_later)]
+    async fn imap(client: Connection) -> Result<()> {
+        read(client, false).await
+    }
+
+    #[port(993, secure)]
+    async fn imaps(client: Connection) -> Result<()> {
+        read(client, true).await
     }
 }
