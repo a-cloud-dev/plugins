@@ -24,10 +24,12 @@ fn the_last_settings_are_kept_for_their_person_only() -> acloud::Result<()> {
     keep(&mut app, "header", r#"{"size":9}"#);
     keep(&mut app, "header", r#"{"size":12}"#);
     keep(&mut app, "watermark", r#"{"text":"DRAFT"}"#);
+    let sets = r#"[{"name":"Letters","how":{"size":12}}]"#;
+    keep(&mut app, "headerSets", sets);
     let refused = [
         keep(&mut app, "colour", "{}"),
         keep(&mut app, "header", ""),
-        keep(&mut app, "header", &"x".repeat(4_001)),
+        keep(&mut app, "header", &"x".repeat(100_001)),
     ];
     let mine = habits(&mut app, &file);
     app.stand_ins().give_file("2", &file, false);
@@ -43,7 +45,7 @@ fn the_last_settings_are_kept_for_their_person_only() -> acloud::Result<()> {
     );
     assert_eq!(
         mine,
-        json!({ "header": r#"{"size":12}"#, "watermark": r#"{"text":"DRAFT"}"# })
+        json!({ "header": r#"{"size":12}"#, "headerSets": sets, "watermark": r#"{"text":"DRAFT"}"# })
     );
     assert_eq!(habits(&mut app, &file), json!({}));
     Ok(())

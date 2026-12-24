@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useWords, type Words } from '../../core/words.ts'
-import { useHost, useSession } from '../host.ts'
-import { readScans, scansOf, type Outcome } from '../reading.ts'
+import { useFrame, useHost, useSession } from '../host.ts'
+import { LANGUAGES, readScans, scansOf, type Outcome } from '../reading.ts'
 import type { Scan } from '../scans.ts'
 import { PanelFrame } from './Panel.tsx'
 
@@ -49,7 +49,34 @@ function useScans() {
   return scans
 }
 
-function Offer({ scans, off, onRead }: { scans: readonly Scan[]; off: boolean; onRead: () => void }) {
+function useLanguage() {
+  const { frame, surface } = useHost()
+  const kept = useFrame(({ habits }) => habits.language)
+  const known = LANGUAGES.find(({ id }) => id === kept) ?? LANGUAGES[0]!
+  const choose = (settings: string) => {
+    frame.set({ habits: { ...frame.get().habits, language: settings } })
+    surface.send('habit', { kind: 'language', settings })
+  }
+  return { language: known.id, choose }
+}
+
+function LanguagePicker({ value, onChange }: { value: string; onChange: (language: string) => void }) {
+  const say = useWords()
+  return (
+    <label className="language">
+      <span>{say(['Language of the pages', 'Sprache der Seiten'])}</span>
+      <select value={value} onChange={(event) => onChange(event.currentTarget.value)}>
+        {LANGUAGES.map(({ id, words }) => (
+          <option key={id} value={id}>
+            {say(words)}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+function Offer({ scans, off, children, onRead }: { scans: readonly Scan[]; off: boolean; children: ReactNode; onRead: () => void }) {
   const say = useWords()
   const { go } = useHost()
   const waiting = scans.filter(({ read }) => !read)
@@ -66,6 +93,7 @@ function Offer({ scans, off, onRead }: { scans: readonly Scan[]; off: boolean; o
         ))}
         {waiting.length > NAMED ? <span aria-hidden>…</span> : null}
       </div>
+      {children}
       <button type="button" className="filled" disabled={off} onClick={onRead}>
         {say(['Recognise text', 'Text erkennen'])}
       </button>
@@ -77,6 +105,7 @@ export function ScanPanel() {
   const host = useHost()
   const say = useWords()
   const scans = useScans()
+  const { language, choose } = useLanguage()
   const running = useRef<AbortController | null>(null)
   const [busy, setBusy] = useState<{ done: number; all: number } | null>(null)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
@@ -89,16 +118,20 @@ export function ScanPanel() {
     running.current = stop
     setOutcome(null)
     setBusy({ done: 0, all })
-    const made = await readScans(host, scans, stop.signal, (done) => setBusy({ done, all }))
+    const made = await readScans(host, scans, language, stop.signal, (done) => setBusy({ done, all }))
     running.current = null
     setBusy(null)
     setOutcome(made)
-  }, [host, scans])
+  }, [host, scans, language])
   return (
     <PanelFrame words={['Recognise text', 'Text erkennen']}>
-      <p className="soft">{say(['Makes scanned pages searchable. The pages keep their look, and nothing leaves your browser. German and English are read.', 'Macht gescannte Seiten durchsuchbar. Die Seiten sehen aus wie vorher, und nichts verlässt deinen Browser. Gelesen werden Deutsch und Englisch.'])}</p>
+      <p className="soft">{say(['Makes scanned pages searchable. The pages keep their look, and nothing leaves your browser.', 'Macht gescannte Seiten durchsuchbar. Die Seiten sehen aus wie vorher, und nichts verlässt deinen Browser.'])}</p>
       {scans === null ? <p role="status">{say(['Looking for scans…', 'Scans werden gesucht …'])}</p> : null}
-      {scans && !busy && !seen ? <Offer scans={scans} off={!host.file.writable} onRead={() => void read()} /> : null}
+      {scans && !busy && !seen ? (
+        <Offer scans={scans} off={!host.file.writable} onRead={() => void read()}>
+          <LanguagePicker value={language} onChange={choose} />
+        </Offer>
+      ) : null}
       {busy ? <Running {...busy} onStop={() => running.current?.abort()} /> : null}
       {outcome && !busy ? <Told outcome={outcome} /> : null}
     </PanelFrame>

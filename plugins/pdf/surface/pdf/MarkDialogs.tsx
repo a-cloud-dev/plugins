@@ -7,6 +7,7 @@ import { useHeaderHabit, useWatermarkHabit } from './habits.ts'
 import { useFrame, useHost, useSession } from './host.ts'
 import { Colors } from './LookPicker.tsx'
 import { pickedFiles, type Picked } from './picked.ts'
+import { SetPicker } from './Sets.tsx'
 
 const PLACES: readonly Words[] = [
   ['Top left', 'Oben links'],
@@ -61,7 +62,7 @@ function HeaderDialog() {
   const { session, frame } = useHost()
   const say = useWords()
   const range = useRange()
-  const { how, change, keep } = useHeaderHabit()
+  const { how, change, keep, sets } = useHeaderHabit()
   const { texts, size, color, face, upright, side, shrink } = how
   const [last, setLast] = useState(4)
   const [first, setFirst] = useState<number | null>(null)
@@ -80,6 +81,7 @@ function HeaderDialog() {
   ] as const
   return (
     <Dialog words={['Header and page numbers', 'Kopfzeile und Seitenzahlen']} submit={['Add', 'Hinzufügen']} onClose={close} onSubmit={add} more={useClearing('header')}>
+      <SetPicker sets={sets} />
       {PLACES.map((words, at) => (
         <label key={words[0]}>
           <span>{say(words)}</span>
@@ -129,7 +131,7 @@ function WatermarkDialog() {
   const { session, frame } = useHost()
   const say = useWords()
   const range = useRange()
-  const { how, change, keep } = useWatermarkHabit()
+  const { how, change, keep, sets } = useWatermarkHabit()
   const { text, size, opacity, turned, color, behind, share, right, up } = how
   const [picture, setPicture] = useState<Picked | null>(null)
   const close = () => frame.set({ dialog: null })
@@ -148,6 +150,7 @@ function WatermarkDialog() {
   }
   return (
     <Dialog words={['Watermark', 'Wasserzeichen']} submit={['Add', 'Hinzufügen']} onClose={close} onSubmit={add} more={useClearing('watermark')}>
+      <SetPicker sets={sets} />
       <div className="whole tools">
         <button type="button" className="control labelled" onClick={() => void choose()}>
           {picture ? picture.name : say(['Use a picture instead', 'Stattdessen ein Bild nehmen'])}

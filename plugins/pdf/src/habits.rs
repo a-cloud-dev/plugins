@@ -3,8 +3,14 @@ use std::collections::BTreeMap;
 use acloud::db::statement;
 use acloud::prelude::*;
 
-const KINDS: &[&str] = &["header", "watermark"];
-const LONGEST: usize = 4_000;
+const KINDS: &[&str] = &[
+    "header",
+    "headerSets",
+    "language",
+    "watermark",
+    "watermarkSets",
+];
+const LONGEST: usize = 100_000;
 
 #[derive(Table)]
 #[table(unique(person, kind))]
