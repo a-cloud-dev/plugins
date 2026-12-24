@@ -16,6 +16,11 @@ Each entry says what is missing, what a user notices today, and the interface th
 An upload may have 256 MiB now, a file in a message still only 20 (`MOST_FILE` in `capabilities/chat/send.rs`): 60 MB are uploaded and then refused with "too much at once". Teams takes far larger ones. We stay at 20 MB and say so before the upload.
 **Interface:** the same limit for both.
 
+## 25. Two quick presses on different chats open the first
+
+The fault of 24 December, 02:45, hits going to a page too. Measured in the browser: two chats pressed 0 or 40 ms apart, 4 of 6 times the first one stays open and the second press is lost (`busy` in `remote/host/session.ts`). From 120 ms on all was right here; on a slow line the time grows with the answer. Changes are not lost with us, they go through `useCall`, which has no such lock.
+**Interface:** for a `get` the last press wins at once, and the answer of the one before is thrown away. In a line behind each other, somebody who runs down the list would wait for every chat in between.
+
 ## 6. Rooms in the search of the cloud
 
 `mod+K` belongs to the cloud, also while a surface has the focus. In a chat people expect it to jump to a conversation. Entries of `acloud::search` hang on grants of the plugin; copying the members of rooms into grants would show rooms to people who were removed elsewhere, so this was not done. The plugin uses `Ctrl/⌘ J` in a room and `K` elsewhere.
