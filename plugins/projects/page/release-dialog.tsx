@@ -41,3 +41,16 @@ export function ReleaseDialog({ release, people, error, onSave, onDelete, onClos
     </Dialog>
   )
 }
+
+export function DropRelease({ release, onSave, onClose }: { release: Release; onSave: Save; onClose: () => void }) {
+  const t = useText()
+  const drop = async () => {
+    await onSave({ action: 'deleteVersion', id: release.id })
+    onClose()
+  }
+  return (
+    <Dialog title={`${t('prj.delete')}: ${release.name}`} description={t('prj.release.deleteHint')} open onClose={onClose}>
+      <Buttons label={t('prj.delete')} danger onYes={() => void drop()} onClose={onClose} />
+    </Dialog>
+  )
+}

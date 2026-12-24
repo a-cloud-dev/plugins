@@ -291,8 +291,4 @@ export const planning: Texts = {
     'tooMuch.one': ['1 point too many', '1 Punkt zu viel'],
     'tooMuch.other': ['{n} points too many', '{n} Punkte zu viel'],
   },
-  version: {
-    release: ['Release', 'Freigeben'],
-    unrelease: ['Unrelease', 'Freigabe zurücknehmen'],
-  },
 }

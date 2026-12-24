@@ -168,6 +168,8 @@ export type PanelData = { me: string; detail: Detail; project: ProjectView; conf
 
 export type Release = { id: number; projectId: number; name: string; startDate: string | null; releaseDate: string | null; description: string; released: boolean; archived: boolean; total: number; done: number; driverId: string | null; driver: string | null; approvers: Approver[]; links: WebLink[] }
 
+export type ReleaseHub = { release: Release; issues: IssueRow[]; slipped: IssueRow[]; openPulls: number; failedBuilds: number }
+
 export type CodeItem = { id: number; kind: string; reference: string; title: string; url: string; state: string; author: string; at: number }
 
 export type CodeSource = { kind: string; repository: string; openedAt: number; heardAt: number | null }

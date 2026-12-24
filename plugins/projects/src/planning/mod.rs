@@ -9,6 +9,7 @@ pub mod overview;
 pub mod pace;
 pub mod plan;
 pub mod program;
+pub mod release_hub;
 pub mod releases;
 pub mod reopen;
 pub mod reports;

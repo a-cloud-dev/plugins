@@ -12,6 +12,7 @@ use crate::{fail, input, secrecy, signals};
 pub use release::decide;
 pub use types::{ColumnInput, ConfigChange};
 
+mod carry;
 mod release;
 mod types;
 

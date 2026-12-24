@@ -6,7 +6,9 @@
 
 **New with the pair:** the development panel (`43-development`): GitHub, Gitea, Forgejo and GitLab report branches, commits, pull requests, builds and deployments, rules start from them, and rules send web requests to entered servers.
 
-**Next:** a ninth walk, as somebody who prepares a release. Of the first walk three points wait for elements (menus on cards and rows, a floating bar).
+**Correction:** the score card said open issues go to another release when one is released. That was never built, which the ninth walk found; it is built now, with a page per release (`44-release`).
+
+**Next:** every line of the score card is read against code and tests, then a walk as somebody who leads several teams. Of the first walk three points wait for elements (menus on cards and rows, a floating bar).
 
 **Waits for** (since 2026-12-23, all in `CORE-REQUESTS.md`): the language of a person (`me().language` is still empty on 73fdd82f, so every refusal is English); members of a group for `membersOf`; `#[event]` without a comment; pages without sign-in, for forms; choices in the cells of a `Table`.
 

@@ -2,7 +2,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use super::types::{ConfigChange, Team};
-use super::{owned, taken};
+use super::{carry, owned, taken};
 use crate::access::{self, Level};
 use crate::project::directory;
 use crate::tables::{Approver, FixVersion, Issue, IssueVersion, NewFixVersion};
@@ -73,6 +73,17 @@ fn staffed(project: i64, mut version: FixVersion, team: Option<Team>) -> Result<
     signals::ask_approval(project, &key, &version.name, &added)
 }
 
+fn carry_open(version: &FixVersion, to: i64) -> Result<()> {
+    let target = version_of(version.project_id, to)?;
+    if target.id == version.id || target.released || target.archived {
+        return Err(fail::invalid(
+            "Choose another release that is still open.",
+            "Bitte ein anderes, noch offenes Release wählen.",
+        ));
+    }
+    carry::open(version.id.get(), to)
+}
+
 fn publish(mut version: FixVersion, released: bool) -> Result<()> {
     let is_news = released && !version.released;
     version.released = released;
@@ -126,8 +137,20 @@ pub(super) fn change(project: i64, change: ConfigChange) -> Result<()> {
             version.description = input::short(&description, 2000)?;
             staffed(project, version, team)
         }
-        ConfigChange::ReleaseVersion { id, released } => {
-            publish(version_of(project, id)?, released)
+        ConfigChange::ReleaseVersion {
+            id,
+            released,
+            move_to,
+            release_date,
+        } => {
+            let mut version = version_of(project, id)?;
+            if let Some(to) = move_to.filter(|_| released) {
+                carry_open(&version, to)?;
+            }
+            if let Some(day) = optional_date(release_date)? {
+                version.release_date = Some(day);
+            }
+            publish(version, released)
         }
         ConfigChange::ArchiveVersion { id, archived } => {
             let mut version = version_of(project, id)?;

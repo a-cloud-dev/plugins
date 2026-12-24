@@ -4,12 +4,13 @@ import { general } from './general.ts'
 import { issue } from './issue.ts'
 import { kinds } from './kinds.ts'
 import { planning } from './planning.ts'
+import { releases } from './releases.ts'
 import { reports } from './reports.ts'
 import { setup } from './setup.ts'
 import { flat } from './texts.ts'
 import { views } from './views.ts'
 
-const texts = { ...code, ...forms, ...general, ...issue, ...kinds, ...planning, ...reports, ...setup, ...views }
+const texts = { ...code, ...forms, ...general, ...issue, ...kinds, ...planning, ...releases, ...reports, ...setup, ...views }
 
 export const en = flat(texts, 0)
 export const de = flat(texts, 1)

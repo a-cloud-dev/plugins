@@ -118,6 +118,10 @@ pub enum ConfigChange {
     ReleaseVersion {
         id: i64,
         released: bool,
+        #[serde(default)]
+        move_to: Option<i64>,
+        #[serde(default)]
+        release_date: Option<String>,
     },
     DeleteVersion {
         id: i64,

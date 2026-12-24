@@ -4,6 +4,7 @@ mod code;
 mod forms;
 mod plan;
 mod planning;
+pub mod release;
 mod routes;
 mod shown;
 mod teams;

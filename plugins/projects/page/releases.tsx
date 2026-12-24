@@ -1,12 +1,12 @@
-import { Button, Callout, Dialog, Empty, List, Row, Spacer, Switch, useState } from '@a-cloud/ui'
-import { Buttons } from './ask.tsx'
+import { Button, Callout, Empty, List, Row, Spacer, Switch, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post, put } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { ROLE, useText } from './model.ts'
 import { Shell } from './shell.tsx'
-import { ReleaseDialog, type Save } from './release-dialog.tsx'
+import { DropRelease, ReleaseDialog, type Save } from './release-dialog.tsx'
+import { PublishDialog } from './release-publish.tsx'
 import { ReleaseRow } from './release-row.tsx'
 import type { Frame, Person, ProjectView, Release } from './types.ts'
 import { WebLinkDialog } from './web-links.tsx'
@@ -17,6 +17,7 @@ export function ProjectReleases({ frame, project, releases, people }: { frame: F
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [editing, setEditing] = useState<{ release: Release | null } | null>(null)
   const [linking, setLinking] = useState<number | null>(null)
+  const [publishing, setPublishing] = useState<Release | null>(null)
   const [dropping, setDropping] = useState<Release | null>(null)
   const [archived, setArchived] = useState(false)
   const back = get(`/${project.key}/releases`)
@@ -46,7 +47,7 @@ export function ProjectReleases({ frame, project, releases, people }: { frame: F
               project={project}
               me={frame.me}
               onEdit={isAdmin ? () => setEditing({ release }) : undefined}
-              onRelease={isAdmin ? () => void change({ action: 'releaseVersion', id: release.id, released: !release.released }) : undefined}
+              onRelease={isAdmin ? () => (release.released ? void change({ action: 'releaseVersion', id: release.id, released: false }) : setPublishing(release)) : undefined}
               onLinks={isAdmin || release.links.length > 0 ? () => setLinking(release.id) : undefined}
               onDecide={(state) => decide(release, state)}
             />
@@ -55,9 +56,8 @@ export function ProjectReleases({ frame, project, releases, people }: { frame: F
       )}
       {linked ? <WebLinkDialog title={`${t('prj.web.links')}: ${linked.name}`} place={{ version: linked.id }} links={linked.links} mayEdit={isAdmin} back={back} onClose={() => setLinking(null)} /> : null}
       {editing ? <ReleaseDialog people={people} release={editing.release} error={error} onSave={change} onDelete={() => { setDropping(editing.release); setEditing(null) }} onClose={() => setEditing(null)} /> : null}
-      <Dialog title={`${t('prj.delete')}: ${dropping?.name ?? ''}`} description={t('prj.release.deleteHint')} open={dropping !== null} onClose={() => setDropping(null)}>
-        <Buttons label={t('prj.delete')} danger onYes={() => { if (dropping) void change({ action: 'deleteVersion', id: dropping.id }); setDropping(null) }} onClose={() => setDropping(null)} />
-      </Dialog>
+      {publishing ? <PublishDialog release={publishing} others={releases.filter(({ id, released, archived }) => id !== publishing.id && !released && !archived)} error={error} onSave={change} onClose={() => setPublishing(null)} /> : null}
+      {dropping ? <DropRelease release={dropping} onSave={change} onClose={() => setDropping(null)} /> : null}
     </Shell>
   )
 }

@@ -1,6 +1,6 @@
 import { ListItem, type ComponentProps, type Mark } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
-import { listAddress } from './address.ts'
+import { get } from './generated.ts'
 import { dateOf, useText } from './model.ts'
 import type { ProjectView, Release } from './types.ts'
 
@@ -46,7 +46,7 @@ export function ReleaseRow({ release, project, within, grouped, me, onEdit, onRe
       title={grouped && within ? within : name}
       description={[...(within && !grouped ? [within] : []), progress, ...due, ...(release.description === '' ? [] : [release.description.slice(0, 300)])].join(' · ')}
       trailing={trailing}
-      onPress={() => void visit('get', listAddress(`/${project.key}/issues`, { q: `fixVersion = "${name.replaceAll('"', '')}"` }))}
+      onPress={() => void visit('get', get(`/${project.key}/releases/${release.id}`))}
       actions={actions.length === 0 ? undefined : actions}
       onAction={choose}
     />
