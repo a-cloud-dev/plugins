@@ -1,5 +1,5 @@
 {
-  "migration": 42,
+  "migration": 44,
   "floor": 42,
   "tables": [
     {
@@ -1899,6 +1899,14 @@
           "name": "ran_on",
           "type": "text",
           "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "also",
+          "type": "json",
+          "nullable": false,
           "unique": false,
           "index": false,
           "references": null

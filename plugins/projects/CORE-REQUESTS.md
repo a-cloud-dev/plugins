@@ -60,6 +60,7 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | --- | --- |
 | `Image` is as wide as its column | Files on an issue as small tiles need a height or a size, as in a strip of pictures. |
 | `#[event]` asks for a `///` sentence, `xtask verify --rules plugin` forbids every comment | A plugin with an event can never be green. `comments` could let the line above `#[event]` pass, or the sentence becomes `#[event("…")]`. |
+| `acloud-plugin migrate` counts from `schema.json` alone | After a migration written by hand it hands out the same number again: two files `0043_…` lay side by side, and `check` said "Everything fits". Wanted: count the files too, and refuse a number that is there twice. |
 | Installing takes over 30 s while the machine is busy | `acloud-plugin dev` says "Server Error" although the install would finish. |
 | First view right after an install under load | "This app page stopped". It has not come back with the release server. |
 | The test kit has one organisation and one connection | Two people who change the same rank at the same time cannot be tested. |

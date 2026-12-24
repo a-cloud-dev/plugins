@@ -2,7 +2,7 @@ import { Button, Form, MultiSelectField, Row, SearchField, Section, Select, Stac
 import { nameOfDay, useText, WEEK } from './model.ts'
 import { ActionRow, COMPUTED, COMPUTED_ALONE, WORDS, WORDS_ALONE, type Known } from './rule-action.tsx'
 import { RuleFits } from './rule-fits.tsx'
-import { EVENTS, FIELDS, forEvent, isAlone, isReady, scoped, scopesFor, step as made, WRITTEN, type Draft, EMPTY, HOURS } from './rules.ts'
+import { EVENTS, FIELDS, forEvent, hears, isAlone, isReady, scoped, scopesFor, step as made, TOGETHER, WRITTEN, type Draft, EMPTY, HOURS } from './rules.ts'
 import type { ProjectView, RuleAction, RuleStep } from './types.ts'
 import { isChanged, useUnsaved } from './unsaved.ts'
 
@@ -70,12 +70,15 @@ export function RuleEditor({ projectKey, start, config, people, servers, others,
     <Form label={t(draft.id === undefined ? 'prj.rule.new' : 'prj.rule.change')} onSubmit={() => void submit()}>
       <Stack gap={4}>
         <TextField label={t('prj.rule.name')} required autoFocus maxLength={100} value={draft.name} onChange={(name) => set({ name })} />
+        <Select label={t('prj.rule.event')} value={draft.event} options={EVENTS.map((id) => ({ value: id, label: t(`prj.rule.${id}`) }))} onChange={(event) => set({ event, also: [], toStatusId: null, field: null, days: [], steps: forEvent(draft.steps, event) })} />
+        {TOGETHER.includes(draft.event) ? (
+          <MultiSelectField label={t('prj.rule.also')} options={TOGETHER.filter((id) => id !== draft.event).map((id) => ({ value: id, label: t(`prj.rule.${id}`) }))} values={draft.also} onChange={(also) => set({ also })} />
+        ) : null}
         <Row gap={2} wrap>
-          <Select label={t('prj.rule.event')} value={draft.event} options={EVENTS.map((id) => ({ value: id, label: t(`prj.rule.${id}`) }))} onChange={(event) => set({ event, toStatusId: null, field: null, days: [], steps: forEvent(draft.steps, event) })} />
-          {draft.event === 'moved' ? (
+          {hears(draft, 'moved') ? (
             <Select label={t('prj.rule.status')} value={String(draft.toStatusId ?? '')} options={[{ value: '', label: t('prj.rule.anyStatus') }, ...config.statuses.map((status) => ({ value: String(status.id), label: status.name }))]} onChange={(status) => set({ toStatusId: status === '' ? null : Number(status) })} />
           ) : null}
-          {draft.event === 'edited' ? (
+          {hears(draft, 'edited') ? (
             <Select label={t('prj.rule.field')} value={draft.field ?? ''} options={[{ value: '', label: t('prj.rule.anyField') }, ...FIELDS.map((id) => ({ value: id, label: t(`prj.activity.field.${id}`) }))]} onChange={(field) => set({ field: field === '' ? null : field })} />
           ) : null}
         </Row>

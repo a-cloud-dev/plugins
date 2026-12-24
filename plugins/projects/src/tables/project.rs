@@ -68,6 +68,7 @@ pub struct Rule {
     pub hour: i32,
     pub zone: String,
     pub ran_on: Option<String>,
+    pub also: Json<Vec<String>>,
 }
 
 #[derive(Table)]

@@ -6,6 +6,8 @@ export const automation: Texts = {
     'add.otherwise': ['Add “otherwise”', '„Sonst“ hinzufügen'],
     'add.then': ['Add step', 'Schritt hinzufügen'],
     addAction: ['Add action', 'Aktion hinzufügen'],
+    also: ['Or when', 'Oder wenn'],
+    or: ['or', 'oder'],
     anyField: ['Any field', 'Jedes Feld'],
     anyStatus: ['Any status', 'Beliebiger Status'],
     argument: ['Value', 'Wert'],

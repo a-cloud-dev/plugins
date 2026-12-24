@@ -240,3 +240,34 @@ fn a_daily_rule_can_be_counted_and_run_now() {
         403
     );
 }
+
+#[test]
+fn a_rule_hears_several_events_and_each_keeps_its_own_limit() {
+    let mut w = World::new();
+    w.project("SEV");
+    let doing = w.named("SEV", "statuses", "In Progress");
+    let id = w.issue("SEV", "Rope");
+    let steps = json!([{"actions": [act("comment", "{status}")]}]);
+    let mut wanted = json!({"name": "Both", "event": "moved", "also": ["edited", "moved"],
+        "toStatusId": doing, "field": "priority", "query": "", "steps": steps});
+    let made = w.send("/SEV/rules", wanted.clone());
+    assert_eq!(made["also"], json!(["edited"]));
+    patch(&mut w, id, json!({"summary": "Torn rope"}));
+    w.app.run_jobs().unwrap();
+    assert_eq!(w.read("/SEV/rules/runs"), json!([]));
+    patch(&mut w, id, json!({"priority": 5}));
+    w.app.run_jobs().unwrap();
+    assert_eq!(w.read("/SEV/rules/runs").as_array().unwrap().len(), 1);
+    w.send(&format!("/issue/{id}/move"), json!({"statusId": doing}));
+    w.app.run_jobs().unwrap();
+    assert_eq!(w.read("/SEV/rules/runs").as_array().unwrap().len(), 2);
+    for (event, also) in [("daily", "moved"), ("moved", "daily"), ("moved", "manual")] {
+        wanted["event"] = json!(event);
+        wanted["also"] = json!([also]);
+        assert_eq!(
+            w.app.post("/SEV/rules", &wanted).status,
+            422,
+            "{event} {also}"
+        );
+    }
+}

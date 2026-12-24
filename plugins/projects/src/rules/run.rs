@@ -126,14 +126,21 @@ pub fn one(rule: &Rule, turn: Turn, issue: i64, projects: &[i64]) -> Result<()> 
     Ok(())
 }
 
+impl Rule {
+    fn hears(&self, event: &str) -> bool {
+        self.event == event || self.also.0.iter().any(|one| one == event)
+    }
+}
+
 fn hears(rule: &Rule, issue: &Issue, wanted: &RuleRun) -> Result<bool> {
-    let status = match rule.to_status_id {
+    let status = match rule.to_status_id.filter(|_| wanted.event == "moved") {
         Some(status) => reach::status_in(issue.project_id, status)? == Some(issue.status_id),
         None => true,
     };
     let field = rule
         .field
         .as_ref()
+        .filter(|_| wanted.event == "edited")
         .is_none_or(|f| wanted.fields.contains(f));
     Ok(status && field)
 }
@@ -152,7 +159,7 @@ pub fn apply(wanted: &RuleRun) -> Result<()> {
     let rules = own
         .into_iter()
         .chain(reach::from_elsewhere(issue.project_id)?)
-        .filter(|rule| rule.enabled && rule.event == wanted.event)
+        .filter(|rule| rule.enabled && rule.hears(&wanted.event))
         .filter(|rule| wanted.rule.is_none_or(|id| rule.id.get() == id));
     for rule in rules {
         let projects = reach::of(&rule)?;

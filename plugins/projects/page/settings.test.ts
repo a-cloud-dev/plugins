@@ -81,7 +81,7 @@ test('settings from another project are shown as such and can be left', async ()
 test('a rule holds for further projects, and one from elsewhere can only be left', async () => {
   const other = { ...project, id: 2, key: 'OPS', name: 'Operations' }
   const viewed = { ...project, id: 3, key: 'LAW', name: 'Law', role: 1 }
-  const rule = { id: 5, name: 'Sort', event: 'created', toStatusId: null, field: null, query: '', enabled: true, steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'flag', argument: '' }] }], days: [], projects: [2], home: null }
+  const rule = { id: 5, name: 'Sort', event: 'created', also: [], toStatusId: null, field: null, query: '', enabled: true, steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'flag', argument: '' }] }], days: [], projects: [2], home: null }
   const foreign = { ...rule, id: 6, name: 'Tidy', projects: [], home: 'Harbour' }
   const page = await openPage({ view: 'ProjectSettings', data: { frame: { ...frame, projects: [project, other, viewed] }, project, config, boards: [], rules: [rule, foreign], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
   await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
@@ -99,7 +99,7 @@ test('a rule holds for further projects, and one from elsewhere can only be left
 })
 
 test('nothing goes without a question, and the issues of a status go to another one', async () => {
-  const daily = { id: 5, name: 'Late', event: 'daily', toStatusId: null, field: null, query: 'due < now()', enabled: true, steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'flag', argument: '' }] }], days: [], projects: [], home: null }
+  const daily = { id: 5, name: 'Late', event: 'daily', also: [], toStatusId: null, field: null, query: 'due < now()', enabled: true, steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'flag', argument: '' }] }], days: [], projects: [], home: null }
   const page = await openPage({ view: 'ProjectSettings', data: { frame, project, config, boards: [], rules: [daily], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
   await page.fire(page.find('Tabs', 'Settings'), 'change', 'workflow')
   const [first, ...others] = config.statuses

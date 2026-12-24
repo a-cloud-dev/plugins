@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import './index.tsx'
 import { config, detail, frame, OWN, panel, project } from './samples.ts'
 
-type Sent = { rule: { event: string; days: number[]; steps: { actions: { kind: string; argument: string }[] }[] } }
+type Sent = { rule: { event: string; also: string[]; toStatusId: number | null; days: number[]; steps: { actions: { kind: string; argument: string }[] }[] } }
 
 const berth = { id: 7, name: 'Berth', kind: 'text', options: [] }
 const furnished = { ...config, fields: [berth], versions: [{ id: 4, name: 'Spring', released: false, archived: false }] }
@@ -90,7 +90,7 @@ test('a step says whom it admits, what fits and what it does afterwards', async 
 })
 
 test('a rule that is called from outside shows its address once', async () => {
-  const called = { id: 5, name: 'Alarm', event: 'called', toStatusId: null, field: null, query: '', steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'delete', argument: '' }] }], days: [], hour: 9, zone: 'UTC', enabled: true, projects: [], home: null }
+  const called = { id: 5, name: 'Alarm', event: 'called', also: [], toStatusId: null, field: null, query: '', steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'delete', argument: '' }] }], days: [], hour: 9, zone: 'UTC', enabled: true, projects: [], home: null }
   const page = await openPage({ view: 'ProjectSettings', data: { ...settings, rules: [called], sources: [], servers: [], projects: [] }, visit: () => ({ value: { url: 'https://cloud.example/hooks/1', secret: 'harbour' } }) })
   await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
   await page.fire(page.find('ListItem', 'Alarm'), 'action', 'address')
@@ -126,5 +126,21 @@ test('every Monday one issue is a rule that is ready to save', async () => {
   const sent = (page.visits.at(-1)!.data as Sent).rule
   expect([sent.event, sent.days]).toEqual(['daily', [0]])
   expect(JSON.parse(sent.steps[0]!.actions[0]!.argument)).toMatchObject({ summary: 'Weekly review {today}', tie: '' })
+  page.close()
+})
+
+test('a rule listens to several events', async () => {
+  const page = await begun()
+  const has = (label: string) => page.all('Select').some((one) => one.props.label === label)
+  expect(has('Status')).toBe(false)
+  await page.change(page.find('MultiSelectField', 'Or when'), ['moved', 'commented'])
+  await page.change(page.find('Select', 'Status'), String(config.statuses[0]!.id))
+  await page.change(page.find('Select', 'Then'), 'flag')
+  await page.fire(page.find('Form', 'New rule'), 'submit', null)
+  const sent = (page.visits.at(-1)!.data as Sent).rule
+  expect([sent.event, sent.also, sent.toStatusId]).toEqual(['created', ['moved', 'commented'], config.statuses[0]!.id])
+  await page.press(page.find('ListItem', 'Empty rule'))
+  await page.change(page.find('Select', 'When'), 'manual')
+  expect(page.all('MultiSelectField').some((one) => one.props.label === 'Or when')).toBe(false)
   page.close()
 })

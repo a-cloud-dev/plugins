@@ -5,6 +5,7 @@ mod check;
 mod clock;
 mod follow;
 mod given;
+mod ground;
 mod log;
 mod lookup;
 mod make;
@@ -22,12 +23,13 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
-use crate::issue::{Loaded, archive, load};
-use crate::tables::{Issue, NewRule, Project, Rule};
+use crate::issue::{archive, load};
+use crate::tables::{Issue, NewRule, Rule};
 use crate::work::jobs;
 use crate::{dates, fail, names};
 
 pub use follow::{condition, fits, follow, following, possible, translated};
+pub use ground::Ground;
 pub use log::{RunView, runs};
 pub use reach::leave;
 pub use revalue::revalue;
@@ -56,30 +58,6 @@ pub struct Turn<'a> {
     pub name: &'a str,
     pub by: &'a str,
     pub told: Option<&'a BTreeMap<String, String>>,
-}
-
-#[derive(Clone, Copy)]
-pub struct Ground<'a> {
-    pub project: &'a Project,
-    pub issue: Option<&'a Issue>,
-}
-
-impl<'a> From<&'a Loaded> for Ground<'a> {
-    fn from(loaded: &'a Loaded) -> Self {
-        Self {
-            project: &loaded.project,
-            issue: Some(&loaded.issue),
-        }
-    }
-}
-
-impl<'a> From<&'a Project> for Ground<'a> {
-    fn from(project: &'a Project) -> Self {
-        Self {
-            project,
-            issue: None,
-        }
-    }
 }
 
 impl<'a> Turn<'a> {
@@ -135,6 +113,8 @@ pub struct RuleInput {
     pub name: String,
     pub event: String,
     #[serde(default)]
+    pub also: Vec<String>,
+    #[serde(default)]
     pub to_status_id: Option<i64>,
     #[serde(default)]
     pub field: Option<String>,
@@ -159,6 +139,7 @@ pub struct RuleView {
     pub id: i64,
     pub name: String,
     pub event: String,
+    pub also: Vec<String>,
     pub to_status_id: Option<i64>,
     pub field: Option<String>,
     pub query: String,
@@ -172,7 +153,7 @@ pub struct RuleView {
 }
 
 const LISTENING: &str = r#"SELECT count(*) FROM "rule" r
-  WHERE r."event" = $2 AND r."enabled" AND (r."project_id" = $1
+  WHERE (r."event" = $2 OR r."also" ? $2) AND r."enabled" AND (r."project_id" = $1
     OR r."id" IN (SELECT o."rule_id" FROM "rule_project" o WHERE o."project_id" = $1))"#;
 
 fn listens(project: i64, event: &str) -> Result<bool> {
@@ -289,6 +270,7 @@ fn view(rule: Rule, projects: Vec<i64>, home: Option<String>) -> RuleView {
         id: rule.id.get(),
         name: rule.name,
         event: rule.event,
+        also: rule.also.0,
         to_status_id: rule.to_status_id,
         field: rule.field,
         query: rule.query,
@@ -338,6 +320,7 @@ pub fn add(project: i64, input: &RuleInput) -> Result<RuleView> {
         project_id: project,
         name: checked.name,
         event: checked.event,
+        also: Json(checked.also),
         to_status_id: checked.to_status_id,
         created_by: access::person(),
         created_at: dates::now(),
@@ -373,6 +356,7 @@ pub fn change(id: i64, input: &RuleInput) -> Result<RuleView> {
     }
     rule.name = checked.name;
     rule.event = checked.event;
+    rule.also = Json(checked.also);
     rule.to_status_id = checked.to_status_id;
     rule.field = checked.field;
     rule.query = checked.query;

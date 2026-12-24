@@ -60,6 +60,25 @@ const FIELDS: [&str; 21] = [
     "remainingEstimate",
     "fields",
 ];
+const TOGETHER: [&str; 17] = [
+    "created",
+    "moved",
+    "edited",
+    "commented",
+    "linked",
+    "unlinked",
+    "logged",
+    "attached",
+    "relocated",
+    "branched",
+    "committed",
+    "pullOpened",
+    "pullMerged",
+    "pullClosed",
+    "buildPassed",
+    "buildFailed",
+    "deployed",
+];
 const MOST_STEPS: usize = 10;
 const MOST_ACTIONS: usize = 10;
 
@@ -152,6 +171,21 @@ fn unknown_step() -> Error {
     )
 }
 
+fn also(input: &RuleInput) -> Result<Vec<String>> {
+    let mut also = input.also.clone();
+    also.sort_unstable();
+    also.dedup();
+    also.retain(|event| *event != input.event);
+    let is_together = |event: &str| TOGETHER.contains(&event);
+    if also.is_empty() || (is_together(&input.event) && also.iter().all(|one| is_together(one))) {
+        return Ok(also);
+    }
+    Err(fail::invalid(
+        "These events do not go together in one rule.",
+        "Diese Ereignisse passen nicht zusammen in eine Regel.",
+    ))
+}
+
 fn days(input: &RuleInput) -> Result<Vec<i32>> {
     if input.event != "daily" {
         return Ok(Vec::new());
@@ -180,11 +214,13 @@ pub fn rule(project: i64, input: &RuleInput, kept: &[i64]) -> Result<RuleInput> 
     }
     let others = reach::wanted(project, &input.projects, kept)?;
     let projects: Vec<i64> = std::iter::once(project).chain(others.clone()).collect();
-    let to_status_id = input.to_status_id.filter(|_| input.event == "moved");
+    let also = also(input)?;
+    let on = |event: &str| input.event == event || also.iter().any(|one| one == event);
+    let to_status_id = input.to_status_id.filter(|_| on("moved"));
     if let Some(status) = to_status_id {
         statuses::one(project, status)?;
     }
-    let field = input.field.clone().filter(|_| input.event == "edited");
+    let field = input.field.clone().filter(|_| on("edited"));
     if field
         .as_ref()
         .is_some_and(|f| !FIELDS.contains(&f.as_str()))
@@ -215,6 +251,7 @@ pub fn rule(project: i64, input: &RuleInput, kept: &[i64]) -> Result<RuleInput> 
     Ok(RuleInput {
         name: input::name(&input.name, 100)?,
         event: input.event.clone(),
+        also,
         to_status_id,
         field,
         query: query(&projects, &input.query)?,

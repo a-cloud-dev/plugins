@@ -7,6 +7,7 @@ type Option = { value: string; label: string }
 export type Draft = Omit<Rule, 'id' | 'home'> & { id?: number }
 
 export const EVENTS = ['created', 'moved', 'edited', 'commented', 'linked', 'unlinked', 'logged', 'attached', 'relocated', 'manual', 'called', 'sprintCreated', 'sprintStarted', 'sprintCompleted', 'versionCreated', 'released', 'daily', 'hourly', 'branched', 'committed', 'pullOpened', 'pullMerged', 'pullClosed', 'buildPassed', 'buildFailed', 'deployed'] as const
+export const TOGETHER: readonly string[] = ['created', 'moved', 'edited', 'commented', 'linked', 'unlinked', 'logged', 'attached', 'relocated', 'branched', 'committed', 'pullOpened', 'pullMerged', 'pullClosed', 'buildPassed', 'buildFailed', 'deployed']
 export const SCOPES = ['once', 'issue', 'parent', 'children', 'linked'] as const
 export const FIELDS = ['summary', 'description', 'type', 'priority', 'assignee', 'labels', 'parent', 'sprint', 'points', 'startDate', 'dueDate', 'components', 'fixVersions', 'affectedVersions', 'resolution', 'reporter', 'team', 'flag', 'originalEstimate', 'remainingEstimate', 'fields'] as const
 export const ACTIONS = ['assign', 'move', 'comment', 'notify', 'watch', 'summary', 'describe', 'type', 'priority', 'label', 'unlabel', 'component', 'version', 'resolution', 'points', 'start', 'due', 'value', 'flag', 'unflag', 'sprint', 'log', 'link', 'create', 'subtask', 'clone', 'archive', 'delete', 'web'] as const
@@ -24,7 +25,7 @@ export const step = (actions: RuleAction[], rest: Partial<RuleStep> = {}): RuleS
 
 const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 export const HOURS = Array.from({ length: 24 }, (_, hour) => ({ value: String(hour), label: `${String(hour).padStart(2, '0')}:00` }))
-export const EMPTY: Draft = { name: '', event: 'created', toStatusId: null, field: null, query: '', enabled: true, steps: [step([action('label')])], days: [], hour: 9, zone: ZONE, projects: [] }
+export const EMPTY: Draft = { name: '', event: 'created', also: [], toStatusId: null, field: null, query: '', enabled: true, steps: [step([action('label')])], days: [], hour: 9, zone: ZONE, projects: [] }
 
 export const isAlone = (one: RuleStep) => one.scope === 'once'
 
@@ -119,15 +120,19 @@ export function shown({ kind, argument }: RuleAction, config: Config, people: Pe
   return `${label}: ${choices === null ? argument : (choices.find((choice) => choice.value === argument)?.label ?? t('prj.deletedUser'))}`
 }
 
-export function eventText(rule: Draft, config: Config, t: Text): string {
+export const hears = (rule: Draft, event: string) => rule.event === event || rule.also.includes(event)
+
+export const eventText = (rule: Draft, config: Config, t: Text): string => [rule.event, ...rule.also].map((event) => oneEvent(event, rule, config, t)).join(` ${t('prj.rule.or')} `)
+
+function oneEvent(event: string, rule: Draft, config: Config, t: Text): string {
   const status = config.statuses.find((entry) => entry.id === rule.toStatusId)
-  if (rule.event === 'moved' && status) return `${t('prj.rule.moved')}: ${status.name}`
-  if (rule.event === 'edited' && rule.field) return `${t('prj.rule.edited')}: ${t(`prj.activity.field.${rule.field}`)}`
-  if (rule.event === 'daily') {
+  if (event === 'moved' && status) return `${t('prj.rule.moved')}: ${status.name}`
+  if (event === 'edited' && rule.field) return `${t('prj.rule.edited')}: ${t(`prj.activity.field.${rule.field}`)}`
+  if (event === 'daily') {
     const days = rule.days.length === 0 ? t('prj.rule.daily') : WEEK.filter((day) => rule.days.includes(day)).map((day) => nameOfDay(day, t)).join(', ')
     return `${days}, ${HOURS[rule.hour]?.label ?? ''}`
   }
-  return t(`prj.rule.${rule.event}`)
+  return t(`prj.rule.${event}`)
 }
 
 const kindsOf = (rule: Rule, t: Text) => [...new Set(rule.steps.flatMap((one) => one.actions).map((one) => t(`prj.rule.${one.kind}`)))].join(', ')
