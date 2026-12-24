@@ -26,3 +26,27 @@ test('a chosen file is opened', async () => {
   expect(page.visits).toEqual([{ method: 'post', path: '/open', data: { file: '12' } }])
   page.close()
 })
+
+test('the list is searched in the bar', async () => {
+  const page = await openPage({ view: 'Start', data: { recent } })
+
+  await page.fire(page.find('Page'), 'searchchange', 'costs')
+
+  expect(page.all('ListItem').map((item) => item.props.title)).toEqual(['Costs.pdf'])
+  page.close()
+})
+
+test('the bar holds the name, the state and the tools of the open file', async () => {
+  const page = await openPage({ view: 'Editor', data: { file: '4', name: 'Trip.pdf', version: '1', size: 9, writable: true, person: 'Pia Nord' } })
+  const bar = page.fileBar()
+  expect(bar.title()).toBe('Trip.pdf')
+  expect(bar.action('edit').disabled).toBe(true)
+
+  await page.fire(page.find('Surface'), 'message', { type: 'state', data: { state: 'changed', undo: true, redo: false, print: true, panel: 'edit' } })
+
+  expect(bar.status()).toBe('Saving…')
+  expect(bar.action('undo').disabled).toBe(false)
+  expect(bar.action('edit').pressed).toBe(true)
+  expect(bar.action('download').disabled).toBe(true)
+  page.close()
+})

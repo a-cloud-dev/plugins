@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { OpenFile } from '../core/file.ts'
 import type { Saving } from '../core/saving.ts'
 import { AboutDialog } from './AboutDialog.tsx'
+import { useBar } from './bar.ts'
 import { Controls } from './Controls.tsx'
 import { HostContext, newFrame, useFrame, useHost, type Host, type Panel } from './host.ts'
 import { useKeys } from './keys.ts'
@@ -34,7 +35,6 @@ import { SignedDialog } from './SignedDialog.tsx'
 import { stampOf } from './stamps.ts'
 import { SignatureDialog } from './SignatureDialog.tsx'
 import { LinkDialog } from './LinkDialog.tsx'
-import { Modes, Title } from './Title.tsx'
 
 type Props = { surface: SurfaceArea<OpenFile>; session: Session; saving: Saving }
 
@@ -101,6 +101,7 @@ function Frame({ goer }: { goer: Goer }) {
   const host = useHost()
   const dialog = useFrame((frame) => frame.dialog)
   const reading = useFrame((frame) => frame.reading)
+  useBar(host)
   useKeys(host)
   useOneSheet(host)
   useEffect(() => {
@@ -119,8 +120,6 @@ function Frame({ goer }: { goer: Goer }) {
   }, [host])
   return (
     <div className={`editor ${reading ? 'reading' : ''}`}>
-      <Title />
-      <Modes />
       <Crashed />
       <Conflict />
       <Cut />
@@ -129,6 +128,7 @@ function Frame({ goer }: { goer: Goer }) {
       <Notices />
       <Waiting />
       <main>
+        <h1 className="unseen">{host.file.name}</h1>
         <Middle goer={goer} />
       </main>
       <Told />

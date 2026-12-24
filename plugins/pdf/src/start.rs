@@ -18,6 +18,7 @@ pub struct Recent {
 #[acloud::view]
 pub struct Start {
     pub recent: Vec<Recent>,
+    pub words: String,
 }
 
 pub fn screen(words: &str) -> Result<Answer> {
@@ -30,7 +31,10 @@ pub fn screen(words: &str) -> Result<Answer> {
             pinned: held.pinned,
         })
         .collect();
-    show(&Start { recent })
+    show(&Start {
+        recent,
+        words: words.to_owned(),
+    })
 }
 
 pub fn writable_place() -> Result<Option<String>> {

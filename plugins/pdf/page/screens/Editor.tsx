@@ -1,4 +1,5 @@
 import { FilePicker, Page, Surface, Toast, useCall, useEffect, useRef, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { Bar, type BarState } from './Bar.tsx'
 import { get, post, type Editor as Props, type OwnStamp } from '../generated.ts'
 
 type Message = { type: string; data: unknown }
@@ -52,6 +53,7 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
   const visit = useVisit()
   const surface = useSurface()
   const [keeping, setKeeping] = useState<Kept | null>(null)
+  const [bar, setBar] = useState<BarState | null>(null)
   const [turn, setTurn] = useState(0)
   const [asked, setAsked] = useState(0)
   const [told, setTold] = useState<string | null>(null)
@@ -80,8 +82,9 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
     return picture === null ? call('post', post('/stamps/forget'), { name }) : call('post', post('/stamps'), { name, picture, width, height })
   }
   const hear = ({ type, data }: Message) => {
+    if (type === 'state') setBar(data as BarState)
     if (type === 'home') void visit('get', get('/'))
-    if (type === 'again') void visit('get', get(`/edit/${file}`)).then(() => setTurn((held) => held + 1))
+    if (type === 'again') void visit('get', get(`/edit/${file}`)).then(() => (setBar(null), setTurn((held) => held + 1)))
     if (type === 'save') void save(keptOf(data).uploads)
     if (type === 'pick') adding.ask(data)
     if (type === 'signature') void call('post', post('/signature'), { drawing: typeof data === 'string' ? data : null })
@@ -91,6 +94,7 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
   }
   return (
     <Page title={name} fill nav="none">
+      <Bar file={file} name={name} told={bar} surface={surface} />
       <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, size, writable, person, signature, stamps, habits }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
       <FilePicker
         key={asked}
