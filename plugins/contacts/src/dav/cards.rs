@@ -113,7 +113,7 @@ pub fn delete(call: &Call<'_>) -> Answer<Response> {
     let book = call.library()?.take(name)?;
     match card {
         Some(card) => shelf::remove(&book.shelf, card, &condition(call))?,
-        None if book.owner.is_none() => shelf::delete(&book.shelf)?,
+        None if book.is_own() => shelf::delete(&book.shelf)?,
         None => shelf::leave(&book.shelf).map_err(|error| match error.kind() {
             acloud::ErrorKind::Invalid => Refusal::forbidden(error.message()),
             _ => error.into(),
@@ -137,7 +137,7 @@ pub fn transfer(call: &Call<'_>, is_move: bool) -> Answer<Response> {
         let reason = "The destination must be a contact in an address book";
         return Err(Refusal::bad_request(reason));
     };
-    if !account.eq_ignore_ascii_case(call.who.account) {
+    if !account.eq_ignore_ascii_case(call.account) {
         return Err(elsewhere());
     }
     if is_shared_name(from) || is_shared_name(to) {

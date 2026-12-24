@@ -43,7 +43,7 @@ fn push(call: &Call<'_>, multistatus: &mut Multistatus<'_>, book: &Book) {
     multistatus.push(&BookRow {
         book,
         base: &call.base,
-        account: call.who.account,
+        account: call.account,
     });
 }
 
@@ -51,7 +51,7 @@ fn home(call: &Call<'_>, plan: &Plan, is_deep: bool) -> Answer<Response> {
     let mut multistatus = Multistatus::new(plan);
     multistatus.push(&HomeRow {
         base: &call.base,
-        account: call.who.account,
+        account: call.account,
     });
     if is_deep {
         for book in &call.library()?.0 {

@@ -125,8 +125,7 @@ impl Listing<'_> {
         let [account, book, card] = parts.as_slice() else {
             return None;
         };
-        let is_here =
-            account.eq_ignore_ascii_case(self.call.who.account) && *book == self.book.segment;
+        let is_here = account.eq_ignore_ascii_case(self.call.account) && *book == self.book.segment;
         is_here.then(|| card.clone())
     }
 

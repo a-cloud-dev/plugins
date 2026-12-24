@@ -152,7 +152,7 @@ fn a_shared_book_shows_no_private_card_and_keeps_to_its_right() {
     let book = kit.book();
     kit.share(&book, "2", Right::View);
     kit.ben();
-    let shared = format!("{BENS}contacts_shared_by_ada/");
+    let shared = format!("{BENS}contacts_shared_by_1/");
     let home = kit.propfind(BENS, "1", "");
     assert!(
         home.contains(&shared) && home.contains("Contacts (Ada Berg)"),

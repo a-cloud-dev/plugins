@@ -11,7 +11,6 @@ mod report;
 mod rows;
 mod xml;
 
-use acloud::Result;
 use acloud::http::Response;
 
 use books::Library;
@@ -29,30 +28,23 @@ pub struct Request {
     pub is_too_large: bool,
 }
 
-type Accounts<'a> = dyn Fn(&[&str]) -> Result<Vec<Option<String>>> + 'a;
-
-pub struct Who<'a> {
-    pub account: &'a str,
-    pub accounts: &'a Accounts<'a>,
-}
-
 struct Call<'a> {
     request: Request,
-    who: &'a Who<'a>,
+    account: &'a str,
     parts: Vec<String>,
     base: String,
 }
 
 impl<'a> Call<'a> {
-    fn new(request: Request, who: &'a Who<'a>) -> Answer<Self> {
+    fn new(request: Request, account: &'a str) -> Answer<Self> {
         let mut parts = path::parts(&request.path).ok_or_else(Refusal::not_found)?;
-        if parts.is_empty() || !parts[0].eq_ignore_ascii_case(who.account) {
+        if parts.is_empty() || !parts[0].eq_ignore_ascii_case(account) {
             return Err(Refusal::not_found());
         }
         parts.remove(0);
         Ok(Self {
-            base: path::home(who.account),
-            who,
+            base: path::home(account),
+            account,
             request,
             parts,
         })
@@ -95,7 +87,7 @@ impl<'a> Call<'a> {
     }
 
     fn library(&self) -> Answer<Library> {
-        Library::open(self.who)
+        Library::open()
     }
 
     fn prefix(&self, segment: &str) -> String {
@@ -134,7 +126,7 @@ fn handle(call: &Call<'_>) -> Answer<Response> {
     }
 }
 
-pub fn answer(request: Request, who: &Who<'_>) -> Response {
-    let answered = Call::new(request, who).and_then(|call| handle(&call));
+pub fn answer(request: Request, account: &str) -> Response {
+    let answered = Call::new(request, account).and_then(|call| handle(&call));
     answered.unwrap_or_else(Refusal::into_response)
 }

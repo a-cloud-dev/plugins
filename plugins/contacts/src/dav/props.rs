@@ -34,7 +34,6 @@ known! {
     MaxResourceSize = CARD "card:max-resource-size",
     AddressData = CARD "card:address-data",
     GetCtag = CS "cs:getctag",
-    OwnerPrincipal = OC "oc:owner-principal",
     ReadOnly = OC "oc:read-only",
 }
 

@@ -5,7 +5,7 @@ mod reports;
 
 use acloud::http::Response;
 use acloud::testing::TestApp;
-use contacts::dav::{Request, Who, answer};
+use contacts::dav::{Request, answer};
 
 use crate::kit::Kit;
 
@@ -38,19 +38,7 @@ pub fn ask(
         body: body.to_vec(),
         is_too_large: false,
     };
-    let accounts = |ids: &[&str]| {
-        let name = |id: &&str| match *id {
-            "1" => Some("ada".to_owned()),
-            "2" => Some("ben".to_owned()),
-            _ => None,
-        };
-        Ok(ids.iter().map(name).collect())
-    };
-    let who = Who {
-        account,
-        accounts: &accounts,
-    };
-    app.run(|| Ok(answer(request, &who))).expect("an answer")
+    app.run(|| Ok(answer(request, account))).expect("an answer")
 }
 
 pub trait Reply {

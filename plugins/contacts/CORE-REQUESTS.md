@@ -49,6 +49,12 @@ Numbers 1 to 3 (row actions under the pointer, buttons in the head, short messag
 - Lossless reading and writing of vCard in the SDK, beside `acloud::collections`. This plugin has its own in `src/vcard/`; a mail plugin will need the same.
 - `index` on an expression or on `jsonb`, for search over 10,000 rows without reading each.
 
+## 9. The account name of the caller
+
+A phone asks for `/remote.php/dav/addressbooks/users/{user}/`. The plugin has to know whether `{user}` is the person who signed in, and writes the name into the addresses it answers. `me()` gives id and name, not the account. Wanted: `me()?.account`, as `lead/calendar-storage` uses it already. A list of accounts for other people is not needed here: the address of a shared book ends in the id of its owner, so it stays when an account is renamed.
+
+Also needed for step 4: `/remote.php/dav/addressbooks` and `/.well-known/carddav` free to claim.
+
 ## Things
 
 For the one way of working together that comes with a later pair (`agents/GO.md`, news of 2026-12-23, 12:00). No bridges to single apps are built here until then.

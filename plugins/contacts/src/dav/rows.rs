@@ -112,22 +112,23 @@ impl BookRow<'_> {
 
     fn title(&self) -> String {
         let shelf = &self.book.shelf;
-        match self.book.owner {
-            Some(_) => format!("{} ({})", shelf.name, shelf.owner_name),
-            None => shelf.name.clone(),
+        if self.book.is_own() {
+            shelf.name.clone()
+        } else {
+            format!("{} ({})", shelf.name, shelf.owner_name)
         }
     }
 
     fn more(&self, prop: Known, out: &mut String) -> bool {
         let description = &self.book.shelf.description;
-        match (prop, &self.book.owner) {
-            (Known::Description, _) if !description.is_empty() => {
+        match prop {
+            Known::Description if !description.is_empty() => {
                 text_element(out, "card:addressbook-description", description);
             }
-            (Known::OwnerPrincipal, Some(owner)) => {
-                text_element(out, "oc:owner-principal", &principal(owner));
+            Known::Owner if self.book.is_own() => {
+                link(out, "d:owner", &principal(self.account));
             }
-            (Known::ReadOnly, Some(_)) => {
+            Known::ReadOnly if !self.book.is_own() => {
                 int_element(out, "oc:read-only", i64::from(!self.can_write()));
             }
             _ => return false,
@@ -160,10 +161,6 @@ impl Row for BookRow<'_> {
             Known::CurrentUserPrivilegeSet => self.privileges(out),
             Known::CurrentUserPrincipal => {
                 link(out, "d:current-user-principal", &principal(self.account));
-            }
-            Known::Owner => {
-                let owner = self.book.owner.as_deref();
-                link(out, "d:owner", &principal(owner.unwrap_or(self.account)));
             }
             Known::MaxResourceSize => {
                 let largest = i64::try_from(LARGEST_CARD).unwrap_or(i64::MAX);

@@ -1,6 +1,3 @@
-use std::collections::BTreeMap;
-
-use super::Who;
 use super::refusal::{Answer, Refusal};
 use crate::shelf::{self, Right, Shelf};
 
@@ -9,7 +6,12 @@ const SHARED: &str = "_shared_by_";
 pub struct Book {
     pub shelf: Shelf,
     pub segment: String,
-    pub owner: Option<String>,
+}
+
+impl Book {
+    pub fn is_own(&self) -> bool {
+        self.shelf.right == Right::Owner
+    }
 }
 
 pub struct Library(pub Vec<Book>);
@@ -19,35 +21,15 @@ pub fn is_shared_name(segment: &str) -> bool {
 }
 
 impl Library {
-    pub fn open(who: &Who<'_>) -> Answer<Self> {
-        let shelves = shelf::readable()?;
-        let lent = shelves.iter().filter(|one| one.right != Right::Owner);
-        let owners: Vec<&str> = lent.map(|one| one.owner.as_str()).collect();
-        let accounts = if owners.is_empty() {
-            Vec::new()
-        } else {
-            (who.accounts)(&owners)?
-        };
-        let known: BTreeMap<String, String> = owners
-            .iter()
-            .zip(accounts)
-            .filter_map(|(id, account)| Some(((*id).to_owned(), account?)))
-            .collect();
-        let books = shelves.into_iter().filter_map(|shelf| {
-            if shelf.right == Right::Owner {
-                let segment = shelf.uri.clone();
-                return Some(Book {
-                    shelf,
-                    segment,
-                    owner: None,
-                });
-            }
-            let owner = known.get(&shelf.owner)?.clone();
-            Some(Book {
-                segment: format!("{}{SHARED}{owner}", shelf.uri),
-                shelf,
-                owner: Some(owner),
-            })
+    pub fn open() -> Answer<Self> {
+        let shelves = shelf::readable()?.into_iter();
+        let books = shelves.map(|shelf| Book {
+            segment: if shelf.right == Right::Owner {
+                shelf.uri.clone()
+            } else {
+                format!("{}{SHARED}{}", shelf.uri, shelf.owner)
+            },
+            shelf,
         });
         Ok(Self(books.collect()))
     }
