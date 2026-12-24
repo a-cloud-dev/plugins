@@ -21,6 +21,8 @@ export type Action = 'archive' | 'trash' | 'delete' | 'read' | 'snooze' | 'inbox
 
 export type ListWords = Record<'choose' | 'star' | 'unstar' | 'read' | 'unread' | 'files' | 'muted' | 'loading' | Exclude<Action, 'read'>, string>
 
+export type MenuEntry = { id: string; label: string; group: number; for: '' | 'unread' | 'seen' | 'muted' | 'heard' }
+
 export type ListData = {
   rows: ListRow[]
   chosen: string[]
@@ -32,6 +34,7 @@ export type ListData = {
   density: string
   sections: Record<string, string>
   acts: Action[]
+  menu: MenuEntry[]
   swipe: Action | ''
   selectable: boolean
   words: ListWords

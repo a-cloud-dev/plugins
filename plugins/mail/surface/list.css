@@ -46,6 +46,11 @@ mark { color: inherit; background: color-mix(in srgb, var(--signal-amber) 32%, t
 .acts button { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--muted-foreground); }
 .acts button:hover { background: var(--border); color: var(--foreground); }
 .acts svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.row.asked .sheet { background: var(--muted); }
+.menu { position: fixed; z-index: 2; min-width: 200px; max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow-y: auto; padding: 4px; background: var(--popover, var(--background)); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
+.menu button { display: block; width: 100%; padding: 5px 12px; border-radius: 6px; }
+.menu button:hover, .menu button:focus { background: var(--muted); outline: none; }
+.menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--border); }
 .end { padding: 14px; text-align: center; color: var(--muted-foreground); font-size: 13px; }
 @media (hover: hover) {
   .row:hover .acts, .row:focus-within .acts { display: flex; }

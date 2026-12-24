@@ -23,6 +23,7 @@ import { useLearning } from '../state/useLearning.ts'
 import { hasAddress, useOpener, type Opener } from '../state/useOpener.ts'
 import { useSearch } from '../state/useSearch.ts'
 import { useWindows } from '../state/windows.ts'
+import { useRowMenu } from '../state/useRowMenu.ts'
 import { useMailbox, type Mailbox } from '../state/useMailbox.ts'
 
 const BELOW = 280
@@ -89,11 +90,13 @@ export function Mail(view: View) {
   const isSplit = frame.prefs.pane !== 'none'
   const isBelow = frame.prefs.pane === 'below' && open !== null
   const listed = !open || isSplit
-  const aimed = open ? [open.id] : box.chosen.length > 0 ? box.chosen : box.current ? [box.current] : []
+  const { openRow, answer, onSeen } = useOpening(view, box, compose, opener, teller)
+  const menu = useRowMenu({ box, open, asked, ask, answer })
+  const isMeant = menu.meant.length > 0
+  const aimed = isMeant ? menu.meant : open ? [open.id] : box.chosen.length > 0 ? box.chosen : box.current ? [box.current] : []
   const touched = box.rows.filter((row) => aimed.includes(row.id))
   const run = (act: Act, value = '', name = '') => void box.act({ act, talks: aimed, value, name })
 
-  const { openRow, answer, onSeen } = useOpening(view, box, compose, opener, teller)
   const starred = open ? open.messages.some((message) => message.starred) : touched.every((row) => row.starred)
   const unread = touched.some((row) => row.unread)
   const muted = open ? open.muted : touched.some((row) => row.muted)
@@ -102,13 +105,13 @@ export function Mail(view: View) {
   const onCompose = hasAddress(frame) ? () => opener.begin(frame) : undefined
   const search = useSearch(box.where, view.searched, onCompose)
   const here = mailPath(box.where, { open: open?.id ?? '' })
-  const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} narrow={narrow} />
+  const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open && !isMeant ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} narrow={narrow} />
   useEffect(() => windows.setHere(here), [here])
   const title = view.query === '' ? placeName(t, frame, place) : t('search.results')
   const list = (
     <Stack gap={2}>
       <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} narrow={narrow} forced={asked !== ''} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
-      {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} marked={view.marked} open={open?.id ?? ''} onOpen={openRow} onAct={(act, id) => (act === 'snooze' ? (box.choose([id]), box.setCurrent(id), ask('snooze')) : void box.act({ act, talks: [id] }))} onKey={(key) => hear(keys, key)} />}
+      {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} marked={view.marked} open={open?.id ?? ''} onOpen={openRow} menu={menu.entries} onMenu={menu.choose} onAct={(act, id) => menu.act(id, act)} onKey={(key) => hear(keys, key)} />}
     </Stack>
   )
   const { writing } = compose

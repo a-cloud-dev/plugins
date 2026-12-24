@@ -259,34 +259,6 @@ test('who is important can be said where the inbox is sorted by it', async () =>
   expect(page.find('Toast').props).toMatchObject({ message: 'Mail from this sender now counts as important', action: 'Undo' })
 })
 
-test('the one search field finds words, suggests people and opens the options', async () => {
-  const page = await mail({}, (visit) => (visit.path.startsWith('/suggest') ? { value: [{ name: 'Lena Park', address: 'lena@example.com' }] } : {}))
-  await page.fire(page.find('Page'), 'search', ' boat ')
-  expect(page.visits.at(-1)?.path).toBe('/?q=boat')
-  await page.fire(page.find('Page'), 'searchchange', 'len')
-  await vi.waitFor(() => expect(page.find('Page').props.search?.commands?.[0]?.label).toBe('Mail from Lena Park (lena@example.com)'))
-  await page.fire(page.find('Page'), 'command', 'from-0')
-  expect(page.visits.at(-1)?.path).toBe('/?q=from%3Alena%40example.com')
-  await page.fire(page.find('Page'), 'filter', null)
-  expect(page.find('Dialog', 'Search options')).toBeTruthy()
-})
-
-test('the search offers mails while typing and earlier searches before', async () => {
-  const page = await mail({}, (visit) => (visit.path.startsWith('/more') ? { value: { rows: [row('5', 'Boat keys', { people: ['Lena Park', ''] })], next: null } } : visit.path === '/searched' ? { value: ['boat', 'harbour'] } : visit.path.startsWith('/suggest') ? { value: [] } : {}))
-  const labels = () => page.find('Page').props.search?.commands?.map((one) => one.label)
-  expect(labels()).toEqual(['harbour', 'Forget earlier searches', 'Write'])
-  await page.fire(page.find('Page'), 'searchchange', 'boat')
-  await vi.waitFor(() => expect(labels()?.[0]).toBe('Boat keys – Lena Park, me'))
-  expect(page.visits.some((visit) => visit.path === '/more?q=subject%3A%22boat%22')).toBe(true)
-  await page.fire(page.find('Page'), 'command', 'mail-0')
-  expect(page.visits.at(-1)?.path).toBe('/?in=all&open=5')
-  await page.fire(page.find('Page'), 'command', 'again-0')
-  expect(page.visits.at(-1)?.path).toBe('/?q=harbour')
-  await vi.waitFor(() => expect(labels()?.slice(0, 2)).toEqual(['boat', 'harbour']))
-  await page.fire(page.find('Page'), 'command', 'forget')
-  expect(labels()).toEqual(['Write'])
-})
-
 test('a message to one person offers no answer to all', async () => {
   const page = await mail({ open: { ...open, messages: [{ ...message, to: message.to.slice(0, 1), cc: [] }] } })
   const items = page.all('Menu').flatMap((menu) => menu.props.items.map((item) => item.id))

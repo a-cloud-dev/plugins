@@ -1,11 +1,11 @@
 import { Surface, useSurface, useT } from '@a-cloud/ui'
-import type { Action, ListData, ListRow } from '../../surface/list/types.ts'
+import type { Action, ListData, ListRow, MenuEntry } from '../../surface/list/types.ts'
 import { full, short, soon, type Texts } from '../shared/format.ts'
 import type { Act, Frame, Row } from '../shared/types.ts'
 import { actsFor } from '../state/deeds.ts'
 import type { Mailbox } from '../state/useMailbox.ts'
 
-type Props = { frame: Frame; box: Mailbox; marked: string[]; open: string; height?: number; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
+type Props = { frame: Frame; box: Mailbox; marked: string[]; open: string; height?: number; menu: MenuEntry[]; onMenu: (id: string, wanted: string) => void; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
 
 const PREVIEW = 160
 
@@ -37,7 +37,7 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
   }
 }
 
-export function MessageList({ frame, box, marked, open, height, onKey, onAct, onOpen }: Props) {
+export function MessageList({ frame, box, marked, open, height, menu, onMenu, onKey, onAct, onOpen }: Props) {
   const t = useT()
   const surface = useSurface()
   const { place } = box.where
@@ -53,6 +53,7 @@ export function MessageList({ frame, box, marked, open, height, onKey, onAct, on
     density: frame.prefs.density,
     sections: { important: t('section.important'), unread: t('unread'), starred: t('place.starred'), rest: t('section.rest') },
     acts,
+    menu,
     swipe: acts[0] ?? '',
     selectable: place !== 'scheduled' && place !== 'drafts',
     words: {
@@ -78,6 +79,7 @@ export function MessageList({ frame, box, marked, open, height, onKey, onAct, on
     if (type === 'key') return onKey(String(sent))
     const { id, shift, act } = sent as { id: string; shift?: boolean; act?: Act }
     if (type === 'choose') return box.toggle(id, shift ?? false)
+    if (type === 'menu' && act) return onMenu(id, act)
     if (type === 'act' && act) onAct(act, id)
   }
   return <Surface name="list" label={t('list')} surface={surface} data={data} height={height} onMessage={({ type, data: sent }) => heard(type, sent)} />

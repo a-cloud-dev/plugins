@@ -35,6 +35,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Select several, a range, all; act on everything that matches | = | `acting::everything_that_matches_is_changed_at_once`, walk |
 | 3 | Labels: give, remove, make while giving (118708) | = | `acting::labels_are_made_given_renamed_and_removed`, walk |
 | 2 | Labels in levels, colours, hidden | = | `acting::a_label_name_is_used_once`, walk |
+| 2 | Right click on a conversation (menu of the row) | = answer, forward, put away, snooze, move, label, mute, spam, mail of this person; also with Shift+F10; a row outside the chosen ones stands for itself; no "open in a new window", a drawing area cannot open one | `menu: the menu of a row…`, `menu: beside an open conversation the menu…`, walk on 73fdd82f, `pictures/menu-1440-light.png` |
 | 2 | Drag a conversation onto a label | – core request 9 | |
 | 2 | Move to a folder | = | `acting::folders_are_made_filled_renamed_and_deleted` |
 | 2 | Snooze with suggestions and own time (7622010) | ⬇ comes back with the next visit, core request 6 | `sorting::a_snoozed_conversation_comes_back_unread`, walk |
@@ -74,8 +75,8 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | --- | --- | --- | --- |
 | 3 | Words in sender, subject and text | = after the first minutes of indexing | `search::words_inside_a_message_are_found`, walk |
 | 2 | Operators: from, to, subject, has, is, in, before, after, older_than, larger, OR, -, "" (7190) | = | `search::operators_narrow_the_search`, unit tests of the parser |
-| 2 | Form for the search | = at the right end of the search field | `page: the one search field…`, walk |
-| 2 | Suggestions while typing | = mails by their subject, people one knows and one's own earlier searches, which can be forgotten; earlier searches show with the first letter or ↓, in Gmail with the click already, core request 16 | `page: the search offers mails while typing…`, `page: the one search field…`, `search::earlier_searches_are_kept_for_their_person_only`, walk on 73fdd82f, `pictures/search-1440-light.png` |
+| 2 | Form for the search | = at the right end of the search field | `menu: the one search field…`, walk |
+| 2 | Suggestions while typing | = mails by their subject, people one knows and one's own earlier searches, which can be forgotten; earlier searches show with the first letter or ↓, in Gmail with the click already, core request 16 | `menu: the search offers mails while typing…`, `menu: the one search field…`, `search::earlier_searches_are_kept_for_their_person_only`, walk on 73fdd82f, `pictures/search-1440-light.png` |
 | 3 | The words looked for are set off in the results | = in sender, subject and preview, not inside the opened mail | `parser: words_that_are_looked_for_are_marked…`, `page: a search marks its words…`, walk on 5aec211c |
 | 2 | Narrowing results with a press | = sender, time, attachments, unread | `page: a search marks its words…`, `page: a search is narrowed to a sender and a time…`, walk on 5aec211c |
 | 1 | Operators in the language of the person | ⬆ `von:lena` works too | `search::operators_in_both_languages` |
