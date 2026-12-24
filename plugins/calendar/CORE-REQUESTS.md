@@ -1,6 +1,6 @@
 # What Calendar needs from the core
 
-Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK caa4e90 and a.cloud 5aec211c, by reading the source unless a line says otherwise.
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK b8509db and a.cloud f8849ccf, by reading the source unless a line says otherwise.
 
 Calendars and scheduling will leave the core and become a provider of their own. Calendar calls them only in `src/provider`, so nothing else has to change then; the entries under Data are for that provider, not for the platform.
 
@@ -21,7 +21,6 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Side bar entries that can be ticked | Every calendar needs its colour, a tick and a menu; `NavItem` only is a link. Until then the calendars stay in a side bar of the page's own, and the page asks for `nav="none"`. | `NavItem checked onCheck actions onAction`, with `colour` beside the tick |
 | Side bar entries that act, or keep the page | A `NavItem` of the page that is open draws it anew, so a `Surface` starts again and loses the week and what is written; seen in the browser. Every app with a surface or a filter in its side bar meets this. | `NavItem onPress pressed` instead of `to`, or links within one view visited with `preserveState` as `useVisit` does |
 | A single `NavAction` without a menu | With `nav="none"` "New" opens a menu with one entry, one click more. | the shell runs the only action at once, with its own label |
-| A button in the head of a section | "New calendar" beside "My calendars". | `NavSection action={{ icon, label }} onAction` |
 | `Hotkey` for `mod+z`, `delete` and the arrows | Keys work in the surface only while it has the focus. | the same names as today |
 
 ## Notices
@@ -54,6 +53,7 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Entry | State |
 | --- | --- |
 | Many events at once | a.cloud round 4 |
+| A button in the head of a section | `NavSection action`; used once the calendars can move into the side bar |
 | Import without invitations, links out of a surface, a surface as high as the room, the right dark theme, `TimeField`, `Toast action` | SDK d71ddcb and a.cloud 9628b4f1; the first four are used |
 | Reminders reach everybody who sees the calendar | a.cloud 6496f3cd |
 | A surface could not be packaged | SDK, `sdk/surface-package` |
