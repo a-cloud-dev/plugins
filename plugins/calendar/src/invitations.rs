@@ -2,10 +2,11 @@ use acloud::mail::{self, Draft, Identity, Sending};
 use acloud::prelude::*;
 use acloud::{Timestamp, Uuid, blobs, log};
 
-use crate::ical::{self, Letter, Method, Summary};
+use crate::ical::{self, Letter, Method, Mine, Summary};
 use crate::provider;
 
 const CALLED_BACK_FOR: u32 = 30;
+const DECLINED: &str = "DECLINED";
 const FILE: &str = "invite.ics";
 
 #[derive(Default)]
@@ -24,13 +25,20 @@ impl FromIterator<Told> for Told {
     }
 }
 
-pub fn sender() -> Option<Identity> {
+fn sender_as(address: Option<&str>) -> Option<Identity> {
     let mut own = mail::identities().unwrap_or_default();
-    let at = own.iter().position(|one| one.default).unwrap_or(0);
+    let named = |one: &Identity| address.is_some_and(|name| one.address.eq_ignore_ascii_case(name));
+    let at = own.iter().position(named);
+    let at = at.or_else(|| own.iter().position(|one| one.default));
+    let at = at.unwrap_or(0);
     (at < own.len()).then(|| own.swap_remove(at))
 }
 
-fn mine() -> Result<Vec<String>> {
+pub fn sender() -> Option<Identity> {
+    sender_as(None)
+}
+
+pub fn mine() -> Result<Vec<String>> {
     let by_mail = mail::identities().unwrap_or_default().into_iter();
     let mut all = provider::my_addresses()?;
     all.extend(by_mail.map(|one| format!("mailto:{}", one.address)));
@@ -103,11 +111,26 @@ fn posted(letter: &Letter, from: Option<&Identity>) -> Told {
 }
 
 fn told(before: Option<&str>, after: Option<&str>) -> Result<Told> {
-    let letters = ical::letters(before, after)?;
-    let Some(data) = after.or(before).filter(|_| !letters.is_empty()) else {
+    let Some(data) = after.or(before) else {
         return Ok(Told::default());
     };
-    let is_mine = ical::is_organized_by(data, &mine()?)?;
+    let letters = ical::letters(before, after)?;
+    if letters.is_empty() && after.is_some() {
+        return Ok(Told::default());
+    }
+    let own = mine()?;
+    let is_mine = ical::is_organized_by(data, &own)?;
+    let guest = Mine {
+        address: "",
+        all: &own,
+    };
+    if let Some(said) = ical::said(data, &guest)?.filter(|_| !is_mine) {
+        return if after.is_none() && said != DECLINED {
+            replied(data, DECLINED)
+        } else {
+            Ok(Told::default())
+        };
+    }
     let from = sender().filter(|_| is_mine);
     Ok(letters
         .iter()
@@ -132,13 +155,19 @@ pub fn called_back(mails: &[String]) -> bool {
 }
 
 fn replied(data: &str, status: &str) -> Result<Told> {
-    let Some(from) = sender() else {
+    let all = mine()?;
+    let own = Mine {
+        address: "",
+        all: &all,
+    };
+    let invited = ical::invited_as(data, &own)?;
+    let Some(from) = sender_as(invited.as_deref()) else {
         return Ok(Told {
             missed: ical::organizer(data)?.into_iter().collect(),
             mails: Vec::new(),
         });
     };
-    let letter = ical::reply(data, &mine()?, &from.address, status)?;
+    let letter = ical::reply(data, &all, &from.address, status)?;
     if letter.to.is_empty() {
         return Ok(Told::default());
     }

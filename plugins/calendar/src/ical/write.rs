@@ -202,7 +202,7 @@ fn trigger(minutes_before: i32) -> String {
     }
 }
 
-fn apply_alerts(node: &mut Node, wanted: &[super::model::AlertOffset]) {
+pub(super) fn apply_alerts(node: &mut Node, wanted: &[super::model::AlertOffset]) {
     let mut missing: Vec<i32> = wanted.iter().map(|alert| alert.minutes_before).collect();
     node.items.retain(|item| match item {
         super::tree::Item::Node(alarm) if alarm.name == "VALARM" => match alert_minutes(alarm) {

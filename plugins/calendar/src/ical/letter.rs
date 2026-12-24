@@ -3,6 +3,7 @@ use acloud::Timestamp;
 use super::address::{key_of, plain};
 use super::feed::calendar_node;
 use super::finish::finish;
+use super::incoming::origin_sequence;
 use super::read::{RICH_PROP, events, exdate_keys, fields, key_of as date_key, start_of};
 use super::time::{When, local_of};
 use super::tree::{Item, Node, Prop};
@@ -189,8 +190,12 @@ pub fn reply(root: &Node, mine: &[String], from: &str, status: &str) -> Letter {
             .all("ATTENDEE")
             .find(|prop| key_of(&prop.value).is_some_and(|key| mine.contains(&key)))?;
         let mut own = own.clone().with_param("PARTSTAT", status);
+        own = own.without_param("EMAIL");
         own.value = format!("mailto:{from}");
         let mut answer = told(node);
+        if let Some(sequence) = origin_sequence(node) {
+            answer.replace(Prop::new("SEQUENCE", &[], &sequence.to_string()));
+        }
         answer.remove("ATTENDEE");
         answer.push(own.without_param("RSVP").without_param("SCHEDULE-STATUS"));
         answer.push(

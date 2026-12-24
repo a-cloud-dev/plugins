@@ -1,4 +1,7 @@
 mod core;
+mod mail;
+
+pub use mail::{person, with_guests};
 
 use acloud::http::Method;
 use acloud::pages::Answer;

@@ -4,6 +4,7 @@ use acloud::mail::{self, Header, Message, Part, Purpose};
 use acloud::prelude::*;
 use acloud::{ErrorKind, Subject, Timestamp, live, log};
 
+use crate::dates::invited;
 use crate::ical::{self, Answer};
 use crate::provider::{self, Batch, Key};
 use crate::tables::{Mailbox, NewMailbox};
@@ -29,15 +30,26 @@ fn is_calendar(part: &Part) -> bool {
             || part.name.to_lowercase().ends_with(".ics"))
 }
 
-fn said(message: &Message) -> Result<Vec<Answer>> {
+struct Sent {
+    text: String,
+    by: String,
+}
+
+fn sent(message: &Message) -> Result<Option<Sent>> {
+    let Some(author) = &message.author else {
+        return Ok(None);
+    };
     for part in message.parts.iter().filter(|part| is_calendar(part)) {
         let bytes = mail::attachment(&message.header.id, part.index)?.bytes()?;
-        let found = ical::answers(&String::from_utf8_lossy(&bytes));
-        if !found.is_empty() {
-            return Ok(found);
+        let text = String::from_utf8_lossy(&bytes).into_owned();
+        if ical::has_method(&text) {
+            return Ok(Some(Sent {
+                text,
+                by: author.address.clone(),
+            }));
         }
     }
-    Ok(Vec::new())
+    Ok(None)
 }
 
 fn enter(answer: &Answer, sender: &str) -> Result<()> {
@@ -56,19 +68,16 @@ fn enter(answer: &Answer, sender: &str) -> Result<()> {
     Ok(())
 }
 
-fn latest(messages: &[Message]) -> Result<Vec<(Answer, String)>> {
+fn latest(all: &[Sent]) -> Vec<(Answer, &str)> {
     let mut found = BTreeMap::new();
-    for message in messages {
-        let Some(author) = &message.author else {
-            continue;
-        };
-        for answer in said(message)? {
+    for one in all {
+        for answer in ical::answers(&one.text) {
             let date = answer.date.as_ref().map(|date| date.instant());
             let place = (answer.uid.clone(), date, answer.guest.clone());
-            found.insert(place, (answer, author.address.clone()));
+            found.insert(place, (answer, one.by.as_str()));
         }
     }
-    Ok(found.into_values().collect())
+    found.into_values().collect()
 }
 
 fn messages(threads: &[String], unwanted: &[String]) -> Result<Vec<Message>> {
@@ -98,15 +107,28 @@ fn unwanted() -> Result<Vec<String>> {
         .collect())
 }
 
-fn take(threads: &[String], unwanted: &[String]) -> Result<()> {
-    for (answer, sender) in latest(&messages(threads, unwanted)?)? {
-        match enter(&answer, &sender) {
-            Err(error) if error.kind() == ErrorKind::Conflict => return Err(error),
-            Err(error) => log::warn!("an answer was not entered: {}", error.message()),
-            Ok(()) => {}
+fn unless_changed(done: Result<()>) -> Result<()> {
+    match done {
+        Err(error) if error.kind() == ErrorKind::Conflict => Err(error),
+        Err(error) => {
+            log::warn!("a mail about an event was not entered: {}", error.message());
+            Ok(())
         }
+        Ok(()) => Ok(()),
     }
-    Ok(())
+}
+
+fn take(threads: &[String], unwanted: &[String]) -> Result<()> {
+    let mut all = Vec::new();
+    for message in messages(threads, unwanted)? {
+        all.extend(sent(&message)?);
+    }
+    for one in &all {
+        unless_changed(invited::follow(&one.text, &one.by))?;
+    }
+    latest(&all)
+        .into_iter()
+        .try_for_each(|(answer, sender)| unless_changed(enter(&answer, sender)))
 }
 
 fn news(mut token: String) -> Result<String> {

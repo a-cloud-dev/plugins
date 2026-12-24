@@ -1,4 +1,4 @@
-#[acloud::export(version = "1.0.0")]
+#[acloud::export(version = "1.1.0")]
 pub mod dates {
     use acloud::prelude::*;
 
@@ -42,6 +42,27 @@ pub mod dates {
         pub guests: Vec<String>,
     }
 
+    pub enum Reply {
+        Yes,
+        Maybe,
+        No,
+    }
+
+    pub struct Invited {
+        pub title: String,
+        pub start: i64,
+        pub end: i64,
+        pub whole_day: bool,
+        pub repeats: bool,
+        pub place: String,
+        pub organizer: String,
+        pub address: String,
+        pub is_guest: bool,
+        pub answer: Option<Reply>,
+        pub called_off: bool,
+        pub outdated: bool,
+    }
+
     pub fn calendars() -> Result<Vec<String>> {
         dates::read::calendars()
     }
@@ -56,5 +77,13 @@ pub mod dates {
 
     pub fn cancel(app: String, key: String) -> Result<bool> {
         dates::plan::cancel(&app, &key)
+    }
+
+    pub fn invitation(text: String) -> Result<Option<Invited>> {
+        dates::invited::invitation(&text)
+    }
+
+    pub fn respond(text: String, answer: Reply) -> Result<()> {
+        dates::invited::respond(&text, &answer)
     }
 }

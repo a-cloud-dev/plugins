@@ -7,6 +7,7 @@ mod exceptions;
 mod expand;
 mod feed;
 mod finish;
+mod incoming;
 mod letter;
 pub mod model;
 mod occasion;
@@ -30,6 +31,7 @@ use chrono::{DateTime, NaiveDateTime};
 pub use answer::{Answer, answers};
 pub use checks::check_zone;
 pub use feed::{Entry, merge, split};
+pub use incoming::{Age, Incoming, Mine, incoming, invited_as, said};
 pub use letter::{Letter, Method, Summary};
 pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
 pub use occasion::{at, duration};
@@ -72,6 +74,10 @@ pub fn view(data: &str, calendar: &str) -> Result<EventView> {
 
 pub fn short(address: &str) -> String {
     address::plain(address)
+}
+
+pub fn has_method(text: &str) -> bool {
+    tree::parse(text).is_ok_and(|root| root.get("METHOD").is_some())
 }
 
 pub fn is_mail(address: &str) -> bool {

@@ -11,6 +11,8 @@ mod files;
 #[cfg(test)]
 mod invitations;
 #[cfg(test)]
+mod invited;
+#[cfg(test)]
 mod people;
 #[cfg(test)]
 mod provider;
