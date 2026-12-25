@@ -73,8 +73,8 @@ version = "0.3.1"
 date = "2026-12-25"
 
 [changelog.entries]
-en = ["A birthday counts for the day at the place of the person, not for the day in Greenwich."]
-de = ["Ein Geburtstag gilt für den Tag am Ort der Person, nicht für den Tag in Greenwich."]
+en = ["A birthday counts for the day at the place of the person, not for the day in Greenwich.", "The app has its German name everywhere."]
+de = ["Ein Geburtstag gilt für den Tag am Ort der Person, nicht für den Tag in Greenwich.", "Die App heißt auf Deutsch überall Kontakte."]
 
 [[changelog]]
 version = "0.3.0"
