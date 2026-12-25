@@ -47,6 +47,14 @@ en = "Activity in the dark look, with the place opened beside the list"
 de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
+version = "0.3.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["On a phone the details of a chat stay open when the page is loaded again."]
+de = ["Auf dem Telefon bleiben die Details eines Chats offen, wenn die Seite neu geladen wird."]
+
+[[changelog]]
 version = "0.3.2"
 date = "2026-12-25"
 

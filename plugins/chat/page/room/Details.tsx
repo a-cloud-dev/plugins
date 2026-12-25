@@ -179,7 +179,7 @@ export function Details(props: Props) {
   const panel = isDirect && props.panel === 'about' ? 'members' : props.panel
   const tabs = (['members', 'pins', 'about'] as const).filter((id) => !(isDirect && id === 'about')).map((id) => ({ id, label: t(`panel.${id}`), to: pathOf(room.id, { panel: id }) }))
   return (
-    <SidePanel label={titleOf(room, t('room.nameless'))} onClose={props.onClose}>
+    <SidePanel label={titleOf(room, t('room.nameless'))} linked onClose={props.onClose}>
       <Tabs label={t('panel.title')} items={tabs} active={panel} />
       {panel === 'members' ? <Members {...props} /> : panel === 'pins' ? <Pins {...props} /> : <About {...props} />}
     </SidePanel>
