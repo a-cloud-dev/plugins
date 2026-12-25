@@ -29,7 +29,8 @@ acloud-plugin test
 npx vitest run page && npx tsc --noEmit -p page && npx tsc --noEmit -p surface
 ```
 - `surface/sealed/` is for encrypted chats, see [docs/matrix.md](docs/matrix.md): so far the index of words that is searched on the device. No page uses it yet, it waits for a store on the device.
-- `sealed/` is a crate of its own for the browser: `matrix-sdk-crypto` with a store of ours for the keys. It is not in the package yet. `cargo test` in that folder.
+- `sealed/` is a crate of its own for the browser: `matrix-sdk-crypto` with a store of ours for the keys. `cargo test` in that folder.
+  - **Before the tests and before every release: `sealed/build.sh`.** It writes `surface/assets/keys/`, which git does not hold, and the sums of sources and files into `sealed/built.sha256`, which git does hold. The same sources must give the same files, else it stops. A test of the plugin fails when the files are missing or older than their sources.
   - `Shelf` is the store on the device: names, read, and one change that is kept whole or not at all.
   - The library itself saves a new channel and the room key in it in two writes. A tab that closes in between loses the key. So `Engine::step` gathers all that one step changes and writes it at once. **What a step gives back may only be sent after the step is done.**
   - `policy` says who gets keys (only devices their own person signed) and how far a message can be trusted. What comes back from a backup counts as `Restored`: the server knows the public key of the backup, so it cannot prove who wrote.
@@ -57,14 +58,10 @@ python tests/matrix/programs/python.py --finish
 
 `short.mjs` walks through the short sync of new programs (`org.matrix.simplified_msc3575`): a list of rooms, opening one, typing, receipts, an encrypted room. It needs our real tables, too.
 
-`ours.mjs` lets our own keys (`sealed/`) talk to matrix-js-sdk in an encrypted room, starts them anew in between, loses a device and comes back with the recovery key. At the end no request may hold a readable word. It needs our real tables and our keys built for Node, with `wasm-bindgen` 0.2.131:
+`ours.mjs` lets our own keys (`sealed/`) talk to matrix-js-sdk in an encrypted room, starts them anew in between, loses a device and comes back with the recovery key. At the end no request may hold a readable word. It needs our real tables and our keys built for Node:
 
 ```bash
-cargo build --release --target wasm32-unknown-unknown --manifest-path sealed/Cargo.toml
-```
-
-```bash
-wasm-bindgen --target nodejs --out-dir /tmp/sealed sealed/target/wasm32-unknown-unknown/release/chat_sealed.wasm
+sealed/target/tools-0.2.131/bin/wasm-bindgen --target nodejs --out-dir /tmp/sealed sealed/target/wasm32-unknown-unknown/release/chat_sealed.wasm
 ```
 
 Then start the program with `SEALED=/tmp/sealed/chat_sealed.js`.

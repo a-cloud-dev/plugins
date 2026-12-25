@@ -1,2 +1,4 @@
 /target
 /node_modules
+/surface/assets/keys
+/sealed/target

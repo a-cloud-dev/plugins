@@ -3,6 +3,8 @@ mod archive;
 #[cfg(test)]
 mod areas;
 #[cfg(test)]
+mod built;
+#[cfg(test)]
 mod calendar;
 #[cfg(test)]
 mod calls;
