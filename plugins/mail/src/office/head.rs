@@ -75,6 +75,15 @@ impl Head<'_> {
         })
     }
 
+    pub fn says(&self, wanted: &str, text: &str) -> bool {
+        let mut same = self.fields.iter().filter(|field| name(field) == wanted);
+        same.any(|field| {
+            let field = String::from_utf8_lossy(field).to_ascii_lowercase();
+            let mut words = field.split_ascii_whitespace();
+            words.any(|word| word == text)
+        })
+    }
+
     pub fn count(&self, wanted: &str) -> usize {
         let same = self.fields.iter().filter(|field| name(field) == wanted);
         same.count()

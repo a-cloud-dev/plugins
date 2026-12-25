@@ -5,6 +5,8 @@ mod arriving;
 #[cfg(test)]
 mod farewells;
 #[cfg(test)]
+mod forwarding;
+#[cfg(test)]
 mod importing;
 #[cfg(test)]
 mod inbox;

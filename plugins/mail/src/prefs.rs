@@ -153,6 +153,7 @@ pub fn forget(person: &str) -> Result<()> {
         "DELETE FROM sender WHERE person = $1",
         "DELETE FROM subscription WHERE person = $1",
         "DELETE FROM farewell WHERE person = $1",
+        "DELETE FROM destination WHERE person = $1",
         "DELETE FROM lesson WHERE person = $1",
         "DELETE FROM weight WHERE person = $1",
     ] {

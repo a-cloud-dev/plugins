@@ -161,6 +161,20 @@ pub struct Farewell {
 }
 
 #[derive(Table)]
+#[table(unique(person, address))]
+pub struct Destination {
+    pub id: Id,
+    pub person: String,
+    pub address: String,
+    pub code: String,
+    pub tries: i32,
+    pub asked_at: Timestamp,
+    pub confirmed: bool,
+    pub everything: bool,
+    pub german: bool,
+}
+
+#[derive(Table)]
 #[table(unique(person, message))]
 pub struct Lesson {
     pub id: Id,

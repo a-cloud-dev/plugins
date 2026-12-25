@@ -20,6 +20,14 @@ pub struct Reply {
 }
 
 #[data]
+pub struct Passing {
+    pub person: String,
+    pub letter: i64,
+    pub to: String,
+    pub german: bool,
+}
+
+#[data]
 pub struct Carrying {
     pub import: i64,
 }
@@ -34,7 +42,7 @@ pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{Carrying, Gone, Leaving, Reply, Waking};
+    use super::{Carrying, Gone, Leaving, Passing, Reply, Waking};
     use crate::office;
     use crate::store;
 
@@ -51,6 +59,11 @@ pub mod work {
     #[job]
     fn reply(reply: Reply) -> Result<()> {
         office::reply(&reply)
+    }
+
+    #[job]
+    fn forward(passing: Passing) -> Result<()> {
+        office::forward(&passing)
     }
 
     #[job]

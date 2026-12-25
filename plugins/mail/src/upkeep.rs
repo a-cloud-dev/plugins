@@ -5,6 +5,7 @@ pub mod handlers {
 
     use crate::farewell;
     use crate::filters::{self, FilterInput};
+    use crate::forwarding;
     use crate::frame;
     use crate::hooks::boxes;
     use crate::import;
@@ -30,6 +31,7 @@ pub mod handlers {
             frame: frame::load(&me, &folders, &sight, shown, &mailbox::keywords()?)?,
             tab: query.tab.clone(),
             filters: filters::all(&me.id, &folders)?,
+            forwards: forwarding::all(&me.id)?,
             absence: mailbox::absence()?,
             templates: snippets::templates(&me.id)?,
             subscriptions: match query.tab.as_str() {
@@ -174,6 +176,29 @@ pub mod handlers {
         let me = Me::load()?;
         let folders = Folders::load()?;
         data(&sorting::apply(&me, &folders, id, input.after.as_deref())?)
+    }
+
+    #[post("/forwards")]
+    fn new_forward(input: Json<AddressInput>) -> Result<Answer> {
+        forwarding::add(&Me::load()?, &input.address)?;
+        Ok(done())
+    }
+
+    #[post("/forwards/{id}/code")]
+    fn confirm_forward(id: Id, input: Json<CodeInput>) -> Result<Answer> {
+        data(&forwarding::confirm(&me()?.id, id, &input.code)?)
+    }
+
+    #[put("/forwards/{id}")]
+    fn forward_everything(id: Id, input: Json<SwitchInput>) -> Result<Answer> {
+        forwarding::set_everything(&me()?.id, id, input.on)?;
+        Ok(done())
+    }
+
+    #[delete("/forwards/{id}")]
+    fn delete_forward(id: Id) -> Result<Answer> {
+        forwarding::delete(&me()?.id, id)?;
+        Ok(done())
     }
 
     #[post("/leave")]

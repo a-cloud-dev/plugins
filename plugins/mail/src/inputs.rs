@@ -87,6 +87,21 @@ pub struct LeaveInput {
 }
 
 #[data]
+pub struct AddressInput {
+    pub address: String,
+}
+
+#[data]
+pub struct CodeInput {
+    pub code: String,
+}
+
+#[data]
+pub struct SwitchInput {
+    pub on: bool,
+}
+
+#[data]
 pub struct ApplyInput {
     #[serde(default)]
     pub after: Option<String>,

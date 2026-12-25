@@ -18,10 +18,10 @@ export type Conversation = Swap<made.Conversation, { messages: Message[]; away: 
 export type Mail = Swap<made.Mail, { frame: Frame; open: Conversation | null }>
 export type Original = Swap<made.Original, { from: Contact }>
 export type Conditions = { from: string; to: string; subject: string; words: string; without: string; files: boolean; larger: number | null }
-export type Actions = { archive: boolean; read: boolean; star: boolean; trash: boolean; spam: boolean; never_spam: boolean; labels: string[]; folder: string }
+export type Actions = { archive: boolean; read: boolean; star: boolean; trash: boolean; spam: boolean; never_spam: boolean; labels: string[]; folder: string; forward: string }
 export type FilterRow = Swap<made.FilterRow, { conditions: Conditions; actions: Actions }>
 export type Setup = Swap<made.Setup, { frame: Frame; filters: FilterRow[]; templates: TemplateRow[] }>
-export type { Absence, ImportRow, LabelRow, Listing, Prefs, Row, SubscriptionRow, Tab, Trouble } from '../generated.ts'
+export type { Absence, ForwardRow, ImportRow, LabelRow, Listing, Prefs, Row, SubscriptionRow, Tab, Trouble } from '../generated.ts'
 
 export type Act =
   | 'archive' | 'trash' | 'delete' | 'spam' | 'inbox' | 'read' | 'unread' | 'star' | 'unstar'

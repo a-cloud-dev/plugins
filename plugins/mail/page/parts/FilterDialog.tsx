@@ -6,7 +6,7 @@ import type { Actions, Conditions, FilterRow, Frame } from '../shared/types.ts'
 
 type Props = { frame: Frame; filter?: FilterRow; start: Conditions; teller: Teller; onDone: () => void; onClose: () => void }
 
-const IDLE: Actions = { archive: false, read: false, star: false, trash: false, spam: false, never_spam: false, labels: [], folder: '' }
+const IDLE: Actions = { archive: false, read: false, star: false, trash: false, spam: false, never_spam: false, labels: [], folder: '', forward: '' }
 const SIMPLE = ['read', 'star', 'never_spam'] as const
 
 const goalOf = (actions: Actions): string => (actions.trash ? 'trash' : actions.spam ? 'spam' : actions.folder !== '' ? `folder:${actions.folder}` : actions.archive ? 'archive' : '')
@@ -57,7 +57,7 @@ export function FilterDialog({ frame, filter, start, teller, onDone, onClose }: 
     { value: 'trash', label: t('act.trash') },
   ]
   const isEmpty = !conditions.files && !conditions.larger && [conditions.from, conditions.to, conditions.subject, conditions.words, conditions.without].every((text) => text.trim() === '')
-  const isIdle = goalOf(actions) === '' && actions.labels.length === 0 && SIMPLE.every((name) => !actions[name])
+  const isIdle = goalOf(actions) === '' && actions.labels.length === 0 && actions.forward === '' && SIMPLE.every((name) => !actions[name])
   const save = async () => {
     if (isEmpty || isIdle) return
     const input = { conditions, actions, enabled: filter?.enabled ?? true }
@@ -74,6 +74,7 @@ export function FilterDialog({ frame, filter, start, teller, onDone, onClose }: 
         <Text>{t('filter.then')}</Text>
         <Select label={t('filter.goal')} value={goalOf(actions)} options={goals} onChange={(goal) => setActions(aimed(actions, goal))} />
         <MultiSelectField label={t('nav.labels')} values={actions.labels} options={frame.labels.map((label) => ({ value: label.keyword, label: label.name }))} onChange={(labels) => setActions({ ...actions, labels })} />
+        {frame.forwards.length > 0 ? <Select label={t('filter.forward')} value={actions.forward} options={[{ value: '', label: t('filter.forward.none') }, ...frame.forwards.map((one) => ({ value: one, label: one }))]} onChange={(forward) => setActions({ ...actions, forward })} /> : null}
         <Stack gap={1}>
           {SIMPLE.map((name) => (
             <Checkbox key={name} label={t(`filter.${name}`)} checked={actions[name]} onChange={(on) => setActions({ ...actions, [name]: on })} />

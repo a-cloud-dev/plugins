@@ -1,9 +1,11 @@
 use acloud::prelude::*;
 
+use crate::forwarding;
 use crate::language::refuse;
 use crate::mailbox::{self, Act, Folders, Kind, Look, Rule};
 use crate::search::{Expr, Term, parse};
-use crate::tables::{Filter, NewFilter};
+pub use crate::tables::Filter;
+use crate::tables::NewFilter;
 
 const MOST: usize = 100;
 const MOST_RULES: usize = 100;
@@ -46,6 +48,8 @@ pub struct Actions {
     pub labels: Vec<String>,
     #[serde(default)]
     pub folder: String,
+    #[serde(default)]
+    pub forward: String,
 }
 
 #[data]
@@ -167,7 +171,10 @@ impl Actions {
 }
 
 fn is_at_once(conditions: &Conditions, actions: &Actions) -> bool {
-    conditions.simple().is_some() && actions.labels.is_empty() && !actions.never_spam
+    conditions.simple().is_some()
+        && actions.labels.is_empty()
+        && !actions.never_spam
+        && actions.forward.is_empty()
 }
 
 pub fn own(person: &str) -> Result<Vec<Filter>> {
@@ -267,7 +274,7 @@ fn apply_rules(person: &str, folders: &Folders) -> Result<()> {
     mailbox::set_rules(&rules)
 }
 
-fn check(input: &FilterInput, folders: &Folders) -> Result<()> {
+fn check(person: &str, input: &FilterInput, folders: &Folders) -> Result<()> {
     if input.conditions.is_empty() {
         return Err(refuse(
             "Say which mail this filter is for.",
@@ -294,6 +301,13 @@ fn check(input: &FilterInput, folders: &Folders) -> Result<()> {
             "Eine Bedingung hat höchstens 200 Zeichen.",
         ));
     }
+    let forward = &input.actions.forward;
+    if !forward.is_empty() && !forwarding::confirmed(person)?.contains(forward) {
+        return Err(refuse(
+            "This address has not agreed yet that mail is forwarded to it.",
+            "Diese Adresse hat dem Weiterleiten noch nicht zugestimmt.",
+        ));
+    }
     let folder = &input.actions.folder;
     if !folder.is_empty() && folders.get(folder).is_none() {
         return Err(Error::not_found());
@@ -302,7 +316,7 @@ fn check(input: &FilterInput, folders: &Folders) -> Result<()> {
 }
 
 pub fn create(person: &str, folders: &Folders, input: FilterInput) -> Result<Id> {
-    check(&input, folders)?;
+    check(person, &input, folders)?;
     if all(person, folders)?.len() >= MOST {
         return Err(refuse(
             "There is no room for more filters.",
@@ -327,7 +341,7 @@ pub fn get(person: &str, id: Id) -> Result<Filter> {
 
 pub fn change(person: &str, folders: &Folders, id: Id, input: FilterInput) -> Result<()> {
     let filter = get(person, id)?;
-    check(&input, folders)?;
+    check(person, &input, folders)?;
     Filter {
         conditions: Json(input.conditions),
         actions: Json(input.actions),

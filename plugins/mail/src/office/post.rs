@@ -19,7 +19,7 @@ pub const UNKNOWN: &str = "unknown";
 const MOST_WAITING: i64 = 100;
 const FARTHEST: i64 = 366 * 86_400;
 const LONGEST_UNDO: u32 = 120;
-const HEAD: u32 = 256 * 1024;
+pub(super) const HEAD: u32 = 256 * 1024;
 
 pub struct Order {
     pub key: String,
@@ -148,9 +148,13 @@ fn shared(blob: Blob) -> Result<Blob> {
     let Some(cleaned) = head.without("bcc") else {
         return Ok(blob);
     };
+    rewritten(&blob, &cleaned, head.size)
+}
+
+pub(super) fn rewritten(blob: &Blob, head: &[u8], size: usize) -> Result<Blob> {
     let mut upload = blobs::create("message.eml", "message/rfc822")?;
-    upload.write(&cleaned)?;
-    let mut place = head.size as u64;
+    upload.write(head)?;
+    let mut place = size as u64;
     while place < blob.size {
         let some = blob.read(place, HEAD)?;
         if some.is_empty() {

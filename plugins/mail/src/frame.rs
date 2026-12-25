@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use crate::forwarding;
 use crate::labels;
 use crate::listing::Sight;
 use crate::mailbox::{self, Absence, Folders};
@@ -33,6 +34,7 @@ pub fn load(
         scheduled: outbox::count(&me.id)?,
         snoozed: i64::try_from(sight.snoozed.len()).unwrap_or(0),
         away: is_away(&mailbox::absence()?),
+        forwards: forwarding::confirmed(&me.id)?,
         troubles: outbox::settle(&me.id)?,
     })
 }

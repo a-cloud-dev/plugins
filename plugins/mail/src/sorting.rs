@@ -7,6 +7,7 @@ use acloud::prelude::*;
 use crate::category::Sorter;
 use crate::deeds::{Deed, Doer};
 use crate::filters;
+use crate::forwarding::Forwarder;
 use crate::listing::Sight;
 use crate::mailbox::{self, Folders, Head, Kind};
 use crate::notices;
@@ -41,7 +42,22 @@ fn place(added: &Added) -> Result<()> {
     };
     act(&me, &folders, &bad, "spam", "")?;
     categorize(&sorter, &heads, &fresh)?;
-    sort(&me, &folders, &fresh, &wanted, &mutes(&me.id)?)?;
+    let mut forwarder = Forwarder::load(&me.id)?;
+    let spam = folders.of(Kind::Spam)?;
+    let passable: Vec<&Head> = fresh
+        .iter()
+        .filter(|head| !head.is_in(spam))
+        .copied()
+        .collect();
+    for head in &passable {
+        forwarder.note_everything(&head.id);
+    }
+    for (head, to) in sort(&me, &folders, &fresh, &wanted, &mutes(&me.id)?)? {
+        if passable.iter().any(|one| one.id == head) {
+            forwarder.note(&head, &to);
+        }
+    }
+    forwarder.send()?;
     notices::send(&me, &folders, &id)
 }
 
@@ -86,15 +102,16 @@ fn sort(
     fresh: &[&Head],
     wanted: &[Filter],
     muted: &HashSet<String>,
-) -> Result<()> {
+) -> Result<Vec<(String, String)>> {
     let quiet: Vec<&Head> = fresh
         .iter()
         .filter(|head| muted.contains(&head.talk))
         .copied()
         .collect();
     act(me, folders, &quiet, "archive", "")?;
+    let mut passed = Vec::new();
     if wanted.is_empty() || fresh.is_empty() {
-        return Ok(());
+        return Ok(passed);
     }
     let sight = Sight::load(me, folders)?;
     let mut judge = Judge::new(&sight, &me.id);
@@ -107,6 +124,10 @@ fn sort(
             .filter(|head| judge.fits(&expr, head))
             .copied()
             .collect();
+        let forward = &filter.actions.0.forward;
+        if !forward.is_empty() {
+            passed.extend(hits.iter().map(|head| (head.id.clone(), forward.clone())));
+        }
         for (deed, value) in filter.actions.0.deeds() {
             if deed == "move" && folders.get(&value).is_none() {
                 continue;
@@ -114,7 +135,7 @@ fn sort(
             act(me, folders, &hits, deed, &value)?;
         }
     }
-    Ok(())
+    Ok(passed)
 }
 
 fn act(me: &Me, folders: &Folders, heads: &[&Head], act: &str, value: &str) -> Result<()> {

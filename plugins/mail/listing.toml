@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.4.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["New mail can be forwarded to another address, all of it or what a filter finds. The address agrees with a code first."]
+de = ["Neue E-Mails lassen sich an eine andere Adresse weiterleiten, alle oder nur die eines Filters. Die Adresse stimmt vorher mit einem Code zu."]
+
+[[changelog]]
 version = "0.3.0"
 date = "2026-12-25"
 

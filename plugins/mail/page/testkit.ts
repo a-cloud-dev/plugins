@@ -13,6 +13,7 @@ export const frame = {
   snoozed: 0,
   away: false,
   troubles: [],
+  forwards: [],
 }
 export const row = (id: string, subject: string, changes: object = {}) => ({ id, message: `m${id}`, hits: [], people: ['Lena Park'], address: 'lena@example.com', to: false, drafts: 0, subject, preview: 'In the shed.', section: '', labels: [], count: 1, unread: true, starred: false, files: false, tiles: [], inbox: true, muted: false, at: '2026-12-23T08:00:00Z', until: null, submission: '', trouble: '', ...changes })
 export const list = { rows: [row('5', 'Boat keys'), row('6', 'Dinner')], next: null }

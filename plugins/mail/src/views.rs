@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use crate::category::Tab;
 use crate::conversation::Conversation;
 use crate::filters::FilterRow;
+use crate::forwarding::ForwardRow;
 use crate::labels::LabelRow;
 use crate::listing::Listing;
 use crate::mailbox::{Absence, Contact, Folder, Identity, Letter};
@@ -23,6 +24,7 @@ pub struct Frame {
     pub scheduled: i64,
     pub snoozed: i64,
     pub away: bool,
+    pub forwards: Vec<String>,
     pub troubles: Vec<Trouble>,
 }
 
@@ -46,6 +48,7 @@ pub struct Setup {
     pub frame: Frame,
     pub tab: String,
     pub filters: Vec<FilterRow>,
+    pub forwards: Vec<ForwardRow>,
     pub absence: Absence,
     pub templates: Vec<TemplateRow>,
     pub imports: Vec<crate::import::ImportRow>,

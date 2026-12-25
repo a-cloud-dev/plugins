@@ -1,7 +1,7 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::errands::{Outgoing, dispatch};
+use super::errands::{Outgoing, dispatch, may_post};
 use crate::jobs::{Reply, work};
 use crate::letter::{self, Letter, new_id};
 use crate::mailbox::Contact;
@@ -63,14 +63,36 @@ pub fn ask(person: &str, sender: &str, envelope: &Envelope) -> Result<()> {
 
 pub fn reply(reply: &Reply) -> Result<()> {
     let absence = store::absence(&reply.person)?;
-    let Some(from) = store::addresses(&reply.person)?.into_iter().next() else {
-        return Ok(());
-    };
-    let owner = store::parse_address(&reply.to);
-    let owner = owner.as_ref().map(store::owner).transpose()?.flatten();
     if !is_active(&absence) {
         return Ok(());
     }
+    let subject = match absence.subject.is_empty() {
+        true => format!("Re: {}", reply.subject),
+        false => absence.subject,
+    };
+    let parent = reply.parent.clone();
+    write((&reply.person, &reply.to), subject, absence.text, parent)
+}
+
+pub fn write_to(person: &str, to: &str, subject: &str, text: &str) -> Result<()> {
+    if !may_post(person, 1)? {
+        return Err(crate::language::refuse(
+            "You sent too many messages today.",
+            "Du hast heute zu viele Nachrichten gesendet.",
+        ));
+    }
+    write((person, to), subject.to_owned(), text.to_owned(), None)
+}
+
+fn write(
+    (person, to): (&str, &str),
+    subject: String,
+    text: String,
+    parent: Option<String>,
+) -> Result<()> {
+    let Some(from) = store::addresses(person)?.into_iter().next() else {
+        return Ok(());
+    };
     let who = |address: &str| Contact {
         name: String::new(),
         address: address.to_owned(),
@@ -78,30 +100,28 @@ pub fn reply(reply: &Reply) -> Result<()> {
     let blob = letter::write(&Letter {
         message_id: new_id(&from),
         from: who(&from),
-        to: vec![who(&reply.to)],
+        to: vec![who(to)],
         cc: Vec::new(),
         bcc: Vec::new(),
-        subject: match absence.subject.is_empty() {
-            true => format!("Re: {}", reply.subject),
-            false => absence.subject,
-        },
-        text: absence.text,
+        subject,
+        text,
         html: None,
-        references: reply.parent.iter().cloned().collect(),
-        parent: reply.parent.clone(),
+        references: parent.iter().cloned().collect(),
+        parent,
         files: Vec::new(),
         date: Timestamp::now(),
         is_automatic: true,
     })?;
-    let Some(owner) = owner else {
+    let owner = store::parse_address(to);
+    let Some(owner) = owner.as_ref().map(store::owner).transpose()?.flatten() else {
         let outgoing = Outgoing {
-            person: &reply.person,
+            person,
             parcel: None,
             sender: "",
             blob: &blob,
             is_german: false,
         };
-        return dispatch(&outgoing, std::slice::from_ref(&reply.to));
+        return dispatch(&outgoing, &[to.to_owned()]);
     };
     let arrived = store::prepare(blob)?;
     let placed = Placed {

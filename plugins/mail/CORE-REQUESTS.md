@@ -148,7 +148,7 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - Printing one conversation without the navigation.
 - The headers `List-Unsubscribe` and `List-Id`, so that unsubscribing works without looking for a link and mailing lists are known for certain.
 - `recent_people` names everybody who ever wrote. Whether the person wrote to somebody has to be searched in the sent folder.
-- Forwarding of all mail, somebody else reading a mailbox.
+- Somebody else reading a mailbox.
 - Generated types: a struct with `#[serde(default)]` or an enum inside another struct becomes `unknown`.
 - `Answer::file` shows nothing for a blob that is not kept, because the address answers 404. The test stand-in accepts it, so no test finds this.
 - The local PostgreSQL of `acloud-plugin test` does not start as root, as in many containers.

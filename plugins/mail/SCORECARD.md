@@ -94,10 +94,11 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | W | Gmail | Ours | Proof |
 | --- | --- | --- | --- |
 | 3 | New mail appears without loading | = | `sorting::changed_mail_reloads_open_pages` |
-| 2 | Filters: conditions, actions, for older mail too (6579) | ⬇ no forwarding; they act while a mail is delivered, before anybody sees it | `arriving::a_filter_for_words_works_while_nobody_looks`, `sorting::a_filter_is_applied_to_older_mail`, walk |
+| 2 | Filters: conditions, actions, for older mail too (6579) | = they forward too, to an address that agreed; they act while a mail is delivered, before anybody sees it | `arriving::a_filter_for_words_works_while_nobody_looks`, `sorting::a_filter_is_applied_to_older_mail`, `forwarding::a_filter_forwards_what_fits_and_keeps_it`, `pictures/forward-filter-1440-light.png`, walk |
 | 3 | Notice of new mail: first tab, all, never (1075549) | = 0.1 s after the mail came | `arriving::new_mail_is_told_once_to_its_owner`, `arriving::a_person_chooses_what_is_told`, walk |
 | 2 | Absence reply (25922) | = with first and last day, once a week to each person, never to a list or a machine; on wish only to people one has written to, where Gmail asks for its contacts | `sorting::the_absence_reply_is_kept`, `office::tests::an_absence_answers_each_person_once…`, `office::tests::an_absence_may_answer_only_people_one_wrote_to` |
-| 1 | Forward all mail (15162918), delegation | – core request 11 | |
+| 1 | Forward all mail (15162918) | = the address gets a code of nine digits and nothing goes there before it is entered; spam is never forwarded, two mailboxes that forward to each other stop; mail already here is not sent on | `forwarding::an_address_agrees_with_its_code_before_anything_goes_there`, `forwarding::all_mail_leaves_for_another_server_but_spam`, `forwarding::two_mailboxes_that_forward_to_each_other_stop`, `page: an address is added, and nothing goes there before its code`, walk between two people of one server; not yet to a foreign server |
+| 1 | Delegation | – core request 11 | |
 
 ## Everywhere
 
