@@ -59,6 +59,7 @@ pub(crate) fn drawings(ops: &[Op], images: &[PageImage]) -> Option<Vec<Drawing>>
 
 pub(crate) struct Rider {
     pub levels: [f64; 2],
+    pub rect: [f64; 4],
     pub locked: bool,
     kind: Kind,
 }
@@ -69,30 +70,41 @@ enum Kind {
     Field(String, usize, [f64; 4]),
 }
 
-fn lower([left, low, right, high]: [f64; 4], by: f64) -> [f64; 4] {
-    [left, low - by, right, high - by]
+fn shifted([left, low, right, high]: [f64; 4], [dx, dy]: [f64; 2]) -> [f64; 4] {
+    [left + dx, low + dy, right + dx, high + dy]
 }
 
 impl Rider {
     pub(crate) fn sunk(&self, page: usize, by: f64) -> Edit {
+        self.shifted(page, [0.0, -by])
+    }
+
+    pub(crate) fn note(&self) -> Option<usize> {
+        match self.kind {
+            Kind::Note(index) => Some(index),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn shifted(&self, page: usize, by: [f64; 2]) -> Edit {
         match &self.kind {
             Kind::Link(index, rect) => Edit::SetLink {
                 page,
                 index: *index,
-                rect: Some(lower(*rect, by)),
+                rect: Some(shifted(*rect, by)),
                 action: None,
                 style: None,
             },
             Kind::Note(index) => Edit::MoveAnnotation {
                 page,
                 index: *index,
-                dx: 0.0,
-                dy: -by,
+                dx: by[0],
+                dy: by[1],
             },
             Kind::Field(name, place, rect) => Edit::SetFieldProps {
                 name: name.clone(),
                 props: Box::new(FieldProps {
-                    rect: Some((*place, lower(*rect, by))),
+                    rect: Some((*place, shifted(*rect, by))),
                     ..FieldProps::default()
                 }),
             },
@@ -114,6 +126,7 @@ impl Desk {
         let document = self.document()?;
         let ride = |rect: [f64; 4], locked, kind| Rider {
             levels: [rect[1], rect[3]],
+            rect,
             locked,
             kind,
         };

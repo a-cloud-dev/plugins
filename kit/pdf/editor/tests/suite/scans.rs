@@ -224,3 +224,46 @@ fn a_grey_scan_gets_white_paper_and_keeps_its_words() {
     desk.undo().unwrap();
     assert_eq!(paper(&mut desk), before);
 }
+
+#[test]
+fn comments_turn_with_the_page_they_are_on() {
+    let mut desk = leaning(3.0);
+    let straight =
+        json!({ "on": "scan", "do": "straighten", "pages": [{ "page": 0, "lean": 3.0 }] });
+    for order in [
+        json!({ "on": "comment", "do": "note", "page": 0, "at": [500, 100], "text": "Here" }),
+        json!({ "on": "comment", "do": "mark", "kind": "highlight", "parts": [{ "page": 0, "boxes": [[80, 700, 200, 14]] }] }),
+        json!({ "on": "comment", "do": "shape", "page": 0, "figure": "line", "points": [[60, 100], [500, 100]] }),
+    ] {
+        act(&mut desk, order);
+    }
+    let centre = |held: &Value| {
+        let at = |place: usize| held[place].as_f64().unwrap();
+        [at(0) + at(2) / 2.0, at(1) + at(3) / 2.0]
+    };
+    let was = desk.view().unwrap()["comments"].clone();
+    act(&mut desk, straight);
+    let now = again(&desk).view().unwrap()["comments"].clone();
+
+    let sheet = desk.view().unwrap()["pages"][0].clone();
+    let middle = [
+        sheet["width"].as_f64().unwrap() / 2.0,
+        sheet["height"].as_f64().unwrap() / 2.0,
+    ];
+    let (sine, cosine) = (-3.0_f64).to_radians().sin_cos();
+    for at in 0..3 {
+        let [x, y] = centre(&was[at]["box"]);
+        let [x, y] = [x - middle[0], y - middle[1]];
+        let [seen_x, seen_y] = centre(&now[at]["box"]);
+        let wanted = [
+            x * cosine - y * sine + middle[0],
+            x * sine + y * cosine + middle[1],
+        ];
+        assert!(
+            (seen_x - wanted[0]).abs() < 1.5 && (seen_y - wanted[1]).abs() < 1.5,
+            "{at}: {seen_x} {seen_y} {wanted:?}"
+        );
+    }
+    desk.undo().unwrap();
+    assert_eq!(desk.view().unwrap()["comments"], was);
+}

@@ -1,8 +1,8 @@
 use crate::desk::Desk;
+use crate::leaning::LeaningPage;
 use crate::measures::{Area, Point, point};
 use crate::orders::Reach;
 use crate::steps::What;
-use pdf_pages::Changes;
 use pdfcraft_engine::Edit;
 use pdfcraft_engine::scan_clean::ScanCleanSettings;
 use pdfcraft_ocr::PlacedWord;
@@ -37,12 +37,6 @@ pub struct ReadPage {
 pub enum ScanOrder {
     Lay { pages: Vec<ReadPage> },
     Straighten { pages: Vec<LeaningPage> },
-}
-
-#[derive(Deserialize)]
-pub struct LeaningPage {
-    page: usize,
-    lean: f64,
 }
 
 fn upright(sheet: &PageInfo, turn: i64, [x, y]: Point) -> Point {
@@ -135,43 +129,7 @@ fn area([left, low, right, high]: [f64; 4]) -> f64 {
     (right - left).abs() * (high - low).abs()
 }
 
-fn turned(sheet: &PageInfo, lean: f64) -> String {
-    let [x, y] = point(
-        sheet,
-        [f64::from(sheet.width) / 2.0, f64::from(sheet.height) / 2.0],
-    );
-    let (sine, cosine) = lean.to_radians().sin_cos();
-    let right = x - x * cosine + y * sine;
-    let up = y - x * sine - y * cosine;
-    format!(
-        "q {cosine:.6} {sine:.6} {:.6} {cosine:.6} {right:.4} {up:.4} cm\n",
-        -sine
-    )
-}
-
 impl Desk {
-    fn straightened(&self, pages: &[LeaningPage]) -> Result<Edit, String> {
-        let mut edits = Vec::new();
-        for held in pages {
-            let begin = turned(self.sheet(held.page)?, held.lean);
-            let edit = self.redrawing(held.page, |ops| match ops {
-                [first, .., last] => vec![
-                    (first.span.start..first.span.start, begin),
-                    (last.span.end..last.span.end, "\nQ\n".into()),
-                ],
-                _ => Changes::new(),
-            })?;
-            edits.extend(edit);
-        }
-        if edits.is_empty() {
-            return Err("no page can be straightened".into());
-        }
-        Ok(Edit::Batch {
-            label: "scan".into(),
-            edits,
-        })
-    }
-
     pub(crate) fn clean(&mut self, told: Value) -> Result<Value, String> {
         let pages: Vec<usize> =
             serde_json::from_value(told["pages"].clone()).map_err(|error| error.to_string())?;
