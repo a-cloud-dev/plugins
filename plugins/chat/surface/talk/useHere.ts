@@ -6,7 +6,7 @@ export const BEAT_MS = 60_000
 export const MOST_SHOWN = 200
 const SIGNS = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const
 
-export const shownOf = (rail: Rail): { room: string; presence: string }[] =>
+const shownOf = (rail: Rail): { room: string; presence: string }[] =>
   rail.groups.flatMap((group) => group.rows).flatMap(({ id, presence }) => (presence === undefined ? [] : [{ room: id, presence }])).slice(0, MOST_SHOWN)
 
 export function useHere(rail: Rail, call: Link['call']) {

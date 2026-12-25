@@ -12,7 +12,7 @@ export const isEmpty = (rail: Rail): boolean => rail.groups.every((group) => gro
 
 type Filter = 'unread' | 'meetings' | 'muted' | null
 
-export function passing(row: RailRow, filter: Filter): boolean {
+function passing(row: RailRow, filter: Filter): boolean {
   if (filter === 'unread') return row.unread > 0 || row.invited
   if (filter === 'meetings') return row.kind === 'meeting'
   return filter !== 'muted' || row.muted

@@ -2,7 +2,7 @@ import type { SurfaceArea } from '@a-cloud/ui/surface'
 import type { AnswersView, BookmarkView, CallLine, FilesView, MessageView, NoticeLine, Quote, Ringing, Talk } from '../../page/generated.ts'
 import type { Rail } from '../../page/shared/rail.ts'
 
-export type SharedWish = 'remind' | 'forward'
+type SharedWish = 'remind' | 'forward'
 export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'thread' | 'seen' | 'typing' | 'panel' | 'meeting' | 'list'> & {
   room: string
   title: string

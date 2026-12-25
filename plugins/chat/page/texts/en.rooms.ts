@@ -1,4 +1,5 @@
 export const rooms = {
+  'group.name': 'Name of the group',
   'poll.new': 'Ask everybody',
   'poll.is': 'Poll',
   'poll.question': 'Question',

@@ -31,10 +31,3 @@ export function suggestions(text: string, known: Known): Suggestion[] {
   if (sign === ':' && typed.length > 1 && !typed.includes(' ')) return findEmoji(typed, MOST).map(({ sign: emoji, names }) => ({ id: emoji, label: `${emoji} ${names[0] ?? ''}`, hint: '', next: `${start}${emoji} ` }))
   return []
 }
-
-export const needsPick = (text: string, offered: Suggestion[]): Suggestion | undefined => {
-  const [first] = offered
-  if (!first) return undefined
-  const isDone = offered.some((one) => one.next.trimEnd() === text.trimEnd())
-  return isDone ? undefined : first
-}

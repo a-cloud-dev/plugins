@@ -47,6 +47,14 @@ en = "Activity in the dark look, with the place opened beside the list"
 de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
+version = "0.3.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Whoever is added to a group or a team is in at once, and groups have a name.", "The search finds every word of a message, however old, and is faster. An empty cloud says what to do first."]
+de = ["Wer zu einer Gruppe oder einem Team kommt, ist sofort dabei, und Gruppen haben einen Namen.", "Die Suche findet jedes Wort einer Nachricht, auch einer alten, und ist schneller. In einer leeren Cloud steht, womit man beginnt."]
+
+[[changelog]]
 version = "0.3.0"
 date = "2026-12-25"
 

@@ -2,7 +2,7 @@ import { useCall, useState, useT, useVisit, type Json } from '@a-cloud/ui'
 import type { DeletePath, PostPath } from '../generated.ts'
 
 export type Outcome = { event: string | null; go: string | null; note: string | null; events?: string[] }
-export type Result<T> = { ok: boolean; value: T | undefined; reason: string }
+type Result<T> = { ok: boolean; value: T | undefined; reason: string }
 
 export type Act = {
   ask: <T extends Json>(path: PostPath, input?: object, files?: string[]) => Promise<Result<T>>

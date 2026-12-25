@@ -14,7 +14,7 @@ import { pathFound, searchPath, toldSearch, type Finding } from './finding.ts'
 import { PAGE_KEYS, useDoes, type Does, type Opened } from './keys.ts'
 import { isChannel, newest, pathOf, titleOf } from './rooms.ts'
 
-export type Place = 'activity' | 'chat' | 'teams' | 'meetings' | 'calls'
+type Place = 'activity' | 'chat' | 'teams' | 'meetings' | 'calls'
 export type Pressed = { does: string; value?: string; count: number } | null
 type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; actions?: Parameters<typeof AppHeader>[0]['actions']; find?: Finding; writing?: boolean; listed?: boolean; bare?: boolean; filled?: boolean; main?: { label: string; onPress: () => void }; children?: Parameters<typeof Page>[0]['children'] }
 

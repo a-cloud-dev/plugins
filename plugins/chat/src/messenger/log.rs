@@ -8,7 +8,7 @@ use super::tables::{Mention, NewMention, NewSaid, Said};
 use super::tally::Numbers;
 use crate::live;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Fresh {
     pub room: String,
     pub person: String,

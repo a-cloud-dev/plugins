@@ -1,12 +1,12 @@
-**leaves the core: step 3 stands, with our own tables behind it** (rooms, both kinds of sync, threads, files, read marks, encrypted rooms, keys, backup; matrix-nio and matrix-js-sdk walk through it against PostgreSQL). Step 2 stands for rooms, messages and calls. Step 4 comes after the release (CR 37).
-
 # Status of chat
-**Now:** 2026-12-25, version 0.3.0 on the pair SDK 711f257 (0.92.0), a.cloud 4e3818f9; nothing of `acloud::chat` or `acloud::calls` is used. The round before the release:
-1. **Worst lines:** done as far as it lies with us. Files have folders and pages, presence sets itself. Still worse: calls without picture and sound (CR 15), no link in a calendar entry (CR 17), Ctrl with a digit belongs to the browser.
-2. **Browser, two people:** folders, presence and the areas on the left walked wide and on a phone; the rest is open.
-3. **Fresh cloud**, 4. **update**, 5. **speed with much data**, 6. **code:** open.
+**Now:** 2026-12-25, version 0.3.1 on the pair SDK 711f257 (0.92.0), a.cloud 4e3818f9. The round before the release is through:
+1. **Worst lines:** what is still worse waits for others: calls without picture and sound (CR 15), no link in a calendar entry (CR 17), Ctrl with a digit belongs to the browser.
+2. **Browser, two people:** every line that only tests had proven, wide and light; a part of them on a phone and dark. Found and mended: who was added to a group or a team had to accept first and missed `@team`; a group had no field for its name.
+3. **Fresh cloud** and 4. **update** from 0.2.0 with data and open pages: walked, results in SCORECARD.
+5. **Speed after three years of messages:** search for one word 590 to 119 ms, from chat to chat 194 to 163 ms.
+6. **Code:** unused functions, exports and texts are gone, a test finds unused families of texts.
 
-`onPress` of `NavItem` works in a real browser, the way back too: from Chat to Teams the surface stays, 115 ms instead of 245.
-**Next:** 5, 3, 4, 2, 6.
-**Waits for:** CR 15 (camera, microphone and an entered server in a surface), CR 17, CR 38 (six small things on a phone and with a call). After the release: CR 37, notices to phones, CR 35.
-**Questions:** none. The description of the calendar is of its 88fd3b9; with the one pair for all I run `acloud-plugin add calendar` again (39).
+**For the platform:** `core-fix/bell` (the bell 94 to 14 ms per click) is pushed; `core-fix/installed` (a.cloud and SDK) follows, its last tests are running.
+**Next:** the patches of the others together with Chat.
+**Waits for:** CR 15, 17, 38; the one pair for all (then `acloud-plugin add calendar` again, 39, and `is_installed`). After the release: CR 33, 35, 37, notices to phones.
+**Questions:** none.

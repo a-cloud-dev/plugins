@@ -6,7 +6,7 @@ export type Format = 'bold' | 'italic' | 'strike' | 'code' | 'bullet' | 'number'
 
 const COMMANDS: Partial<Record<Format, string>> = { bold: 'bold', italic: 'italic', strike: 'strikeThrough', bullet: 'insertUnorderedList', number: 'insertOrderedList' }
 const PLACES: Partial<Record<Format, string>> = { code: 'code', quote: 'blockquote' }
-export const FORMATS: readonly Format[] = ['bold', 'italic', 'strike', 'code', 'bullet', 'number', 'quote']
+const FORMATS: readonly Format[] = ['bold', 'italic', 'strike', 'code', 'bullet', 'number', 'quote']
 const SIGNED: Record<string, Format> = { '*': 'bold', _: 'italic', '~': 'strike', '`': 'code', '**': 'bold', __: 'bold', '~~': 'strike' }
 const CLOSED = /(?:^|\s)(\*\*|__|~~|[*_~`])([^\s*_~`](?:[^*_~`]*[^\s*_~`])?)\1$/
 

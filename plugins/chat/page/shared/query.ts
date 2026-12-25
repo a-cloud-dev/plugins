@@ -1,6 +1,6 @@
 import { dayKey } from './clock.ts'
 
-export type Since = '' | 'today' | 'week' | 'month'
+type Since = '' | 'today' | 'week' | 'month'
 export type Asked = { words: string; from: string; inside: string; since: Since; flags: string[] }
 
 export const FLAGS = ['has:file', 'has:link', 'has:pin', 'is:saved', 'is:thread'] as const

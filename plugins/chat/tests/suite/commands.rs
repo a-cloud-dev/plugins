@@ -36,9 +36,8 @@ fn people_are_invited_removed_and_written_to() {
     let mut office = Office::start();
     office.say("/invite @cleo");
     let shown = office.be("cleo").talk();
-    assert_eq!(shown["room"]["invited"], true);
-    office.does("join", json!({}));
-    assert_eq!(office.talk()["room"]["invited"], false);
+    assert_eq!(shown["room"]["invited"], false);
+    assert_eq!(shown["head"]["can_send"], true);
     let answer = office.act("say", json!({"text": "/remove @ben", "key": "r"}));
     assert_eq!(refused(&answer), 403);
     office.be("ada").say("/remove @ben");

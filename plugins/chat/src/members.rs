@@ -9,7 +9,7 @@ use crate::tables::{Bookmark, Channel, NewBookmark, Pin};
 
 const MOST_PINS: i64 = 100;
 const MOST_BOOKMARKS: i64 = 100;
-const LONGEST_NAME: usize = 80;
+pub const LONGEST_NAME: usize = 80;
 
 #[data]
 pub struct WantedSettings {
@@ -28,15 +28,15 @@ fn writable(caller: &Caller, room: &str) -> Result<chat::Details> {
     Ok(details)
 }
 
-pub fn invite(caller: &Caller, room: &str, people: &[String], with_past: bool) -> Result<()> {
+pub fn invite(
+    caller: &Caller,
+    room: &str,
+    people: &[String],
+    change: MembershipChange,
+) -> Result<()> {
     if people.is_empty() {
         return Err(Error::invalid("problem.nobody"));
     }
-    let change = if with_past {
-        MembershipChange::InviteWithPast
-    } else {
-        MembershipChange::Invite
-    };
     for person in people {
         chat::change_membership(caller, room, person, change)?;
         live::inbox_changed(person)?;

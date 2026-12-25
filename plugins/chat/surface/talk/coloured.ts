@@ -1,6 +1,6 @@
 import type { Family } from '../../page/shared/languages.ts'
 
-export type Token = { kind: 'plain' | 'note' | 'text' | 'number' | 'word'; text: string }
+type Token = { kind: 'plain' | 'note' | 'text' | 'number' | 'word'; text: string }
 
 const WORDS = {
   curly: 'as async await break case catch class const continue default do else enum export extends extern false final finally fn for foreach from func function go if impl implements import in instanceof interface let loop match mod module move mut namespace new nil null override package private protected pub public ref return self static struct super switch this throw trait true try type typeof undefined use using var void where while yield',

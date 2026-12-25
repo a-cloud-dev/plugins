@@ -175,6 +175,8 @@ Seen at 375 px with a.cloud 805397b1, an open conversation with `Page fill`, `Ap
 
 Seen with a.cloud 4e3818f9 in the network of the browser: after every step to another page the shell asks for the same address again with `X-Inertia-Partial-Data: notifications` (`inertia::defer` for the notices in `server/src/http/middleware/inertia.rs`). A page of a plugin is built in full for it, although only the notices are wanted: in Chat with 300 rooms 91 to 116 ms of the server for each click, so every click costs twice.
 
+**Built:** a patch for a.cloud on the branch `core-fix/bell`; the bell takes 14 ms instead of 94.
+
 **Wished:** a partial load that names only props of the shell does not run the plugin, or the bell has an address of its own.
 
 **Until then:** nothing, the second answer changes nothing on the page.
@@ -183,6 +185,8 @@ Seen with a.cloud 4e3818f9 in the network of the browser: after every step to an
 
 A call to `calendar` answers `Unavailable` when the app is not installed and also when it is only down for a moment. In a cloud without a calendar nothing should speak of one, in a cloud whose calendar is down people must be told.
 
-**Wished:** `acloud::peer::is_installed("calendar")` for an app from `[peers]`, cheap enough for every page.
+**Wished:** `acloud::peer::is_installed("calendar")` for an app that was added with `acloud-plugin add`, cheap enough for every page.
+
+**Built:** patches for a.cloud and the SDK on the branch `core-fix/installed`.
 
 **Until then:** Chat says "The calendar cannot be reached" only to those who have planned something, and offers a meeting right now to everybody else. The name of the area stays "Calendar".

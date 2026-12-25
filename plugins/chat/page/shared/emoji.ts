@@ -19,5 +19,3 @@ export const findEmoji = (typed: string, most: number): Emoji[] => {
   const holds = EMOJI.filter((one) => !starts.includes(one) && one.names.some((name) => name.includes(wanted)))
   return [...starts, ...holds].slice(0, most)
 }
-
-export const nameOf = (sign: string): string => EMOJI.find((one) => one.sign === sign)?.names[0] ?? sign

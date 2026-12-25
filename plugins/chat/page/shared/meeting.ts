@@ -3,7 +3,7 @@ import { dayKey, isoAt } from './clock.ts'
 import type { Chosen } from './PeoplePicker.tsx'
 
 export type Arranged = { title: string; about: string; people: Chosen[]; others: string[]; zone: string; local_start: string; local_end: string; repeat: string | null; all_day: boolean }
-export type Changes = { title?: string; about?: string; people?: Chosen[]; when?: Span & { zone: string }; repeat?: string }
+type Changes = { title?: string; about?: string; people?: Chosen[]; when?: Span & { zone: string }; repeat?: string }
 export type Span = { starts_at: string; ends_at: string; local_start: string; local_end: string }
 
 export const zoneHere = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone

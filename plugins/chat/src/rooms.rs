@@ -1,10 +1,10 @@
 #[acloud::pages(part)]
 pub mod kept {
-    use crate::messenger as chat;
+    use crate::messenger::{self as chat, MembershipChange};
     use acloud::pages::{Answer, data, done};
     use acloud::prelude::*;
 
-    use crate::channels::WantedRoom;
+    use crate::channels::{Talking, WantedRoom};
     use crate::context::caller;
     use crate::here::{self, Beat};
     use crate::members::WantedSettings;
@@ -15,6 +15,8 @@ pub mod kept {
     #[data]
     struct Invited {
         people: Vec<String>,
+        #[serde(default)]
+        name: String,
         #[serde(default)]
         key: String,
         #[serde(default)]
@@ -97,7 +99,13 @@ pub mod kept {
     #[post("/talk")]
     fn talk(wanted: Json<Invited>) -> Result<Answer> {
         let caller = caller()?;
-        let room = channels::talk_to(&caller, wanted.0.people, wanted.0.key)?;
+        let wanted = Talking {
+            people: wanted.0.people,
+            name: wanted.0.name,
+            key: wanted.0.key,
+            asks: false,
+        };
+        let room = channels::talk_to(&caller, wanted)?;
         live::inbox_changed(&caller.id)?;
         gone_to(&room)
     }
@@ -141,7 +149,12 @@ pub mod kept {
     #[post("/c/{room}/invite")]
     fn invite(room: String, wanted: Json<Invited>) -> Result<Answer> {
         let caller = caller()?;
-        members::invite(&caller, &room, &wanted.people, wanted.past)?;
+        let change = if wanted.past {
+            MembershipChange::AddWithPast
+        } else {
+            MembershipChange::Add
+        };
+        members::invite(&caller, &room, &wanted.people, change)?;
         Ok(done())
     }
 

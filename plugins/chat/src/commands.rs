@@ -1,7 +1,7 @@
 use crate::messenger::{self as chat, MembershipChange, Message, Notify, Settings};
 use acloud::prelude::*;
 
-use crate::channels::{self, channel_name};
+use crate::channels::{self, Talking, channel_name};
 use crate::context::Caller;
 use crate::writing::{Outcome, Words, say};
 use crate::{live, shelf};
@@ -75,7 +75,14 @@ fn change_room(caller: &Caller, room: &str, changes: &Settings) -> Result<()> {
 fn message_to(caller: &Caller, words: &Words, rest: &str) -> Result<Outcome> {
     let (name, text) = person_and_rest(rest);
     let person = people::named(caller, name)?;
-    let room = channels::talk_to(caller, vec![person.id], words.key.clone())?;
+    let room = channels::talk_to(
+        caller,
+        Talking {
+            people: vec![person.id],
+            key: words.key.clone(),
+            ..Talking::default()
+        },
+    )?;
     if !text.is_empty() {
         let sent = Words {
             text: text.to_owned(),
@@ -160,7 +167,7 @@ fn describe(caller: &Caller, room: &str, topic: &str) -> Result<Outcome> {
 
 fn invite(caller: &Caller, room: &str, name: &str) -> Result<Outcome> {
     let person = people::named(caller, name)?;
-    chat::change_membership(caller, room, &person.id, MembershipChange::Invite)?;
+    chat::change_membership(caller, room, &person.id, MembershipChange::Add)?;
     live::room_changed(room)?;
     Ok(noted("note.invited"))
 }

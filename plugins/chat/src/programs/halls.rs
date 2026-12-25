@@ -6,7 +6,7 @@ use crate::matrix::house::{Halls, Member, Notify, Person, Receipt, Room, Said, S
 use crate::matrix::wire::{Answered, Refusal};
 use crate::members::WantedSettings;
 use crate::messenger::ledger::{self, Hall};
-use crate::messenger::{self as chat, NewRoom, Settings};
+use crate::messenger::{self as chat, MembershipChange, NewRoom, Settings};
 use crate::{alarm, calls, channels, live, members};
 
 fn standing(state: &str) -> Standing {
@@ -70,7 +70,13 @@ impl Desk {
     fn created(&self, wanted: &Wanted) -> Result<String> {
         let key = chat::new_id();
         if wanted.name.is_empty() && !wanted.people.is_empty() {
-            return channels::talk_to(&self.caller, wanted.people.clone(), key);
+            let talking = channels::Talking {
+                people: wanted.people.clone(),
+                asks: true,
+                key,
+                ..channels::Talking::default()
+            };
+            return channels::talk_to(&self.caller, talking);
         }
         let room = chat::create(
             &self.caller,
@@ -79,6 +85,7 @@ impl Desk {
                 people: wanted.people.clone(),
                 direct: false,
                 past: wanted.past,
+                asks: true,
                 key,
             },
         )?;
@@ -172,7 +179,13 @@ impl Halls for Desk {
     }
 
     fn invite(&self, room: &str, person: &str) -> Answered<()> {
-        members::invite(&self.caller, room, &[person.to_owned()], false).told()
+        members::invite(
+            &self.caller,
+            room,
+            &[person.to_owned()],
+            MembershipChange::Invite,
+        )
+        .told()
     }
 
     fn remove(&self, room: &str, person: &str) -> Answered<()> {

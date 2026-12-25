@@ -42,7 +42,7 @@ fn of_pair(pair: &str) -> Result<Option<Conversation>> {
         .first()
 }
 
-fn back_in(caller: &Caller, room: &str, other: &str) -> Result<()> {
+fn back_in(caller: &Caller, room: &str, other: &str, asks: bool) -> Result<()> {
     let is_out = |person: &str| -> Result<bool> {
         let found = access::membership(room, person)?;
         Ok(found.is_none_or(|one| !matches!(one.state.as_str(), "join" | "invite")))
@@ -51,7 +51,12 @@ fn back_in(caller: &Caller, room: &str, other: &str) -> Result<()> {
         members::return_to(caller, room)?;
     }
     if is_out(other)? {
-        members::change_membership(caller, room, other, MembershipChange::Invite)?;
+        let change = if asks {
+            MembershipChange::Invite
+        } else {
+            MembershipChange::Add
+        };
+        members::change_membership(caller, room, other, change)?;
     }
     Ok(())
 }
@@ -93,7 +98,7 @@ fn known(wanted: &Wanted<'_>) -> Result<Option<String>> {
     if let Some(found) = wanted.pair.as_deref().map(of_pair).transpose()?.flatten() {
         let me = wanted.me;
         let other = wanted.people.first().map_or(&me.id, |(other, _)| other);
-        back_in(me, &found.room, other)?;
+        back_in(me, &found.room, other, wanted.room.asks)?;
         return Ok(Some(found.room));
     }
     let found = Conversation::query()
@@ -143,11 +148,20 @@ fn beginning(wanted: &Wanted<'_>, room: &str) -> Vec<Fresh> {
             ..own("named")
         });
     }
-    first.extend(wanted.people.iter().map(|(person, _)| Fresh {
-        whom: Some(person.clone()),
-        text: "invite".to_owned(),
-        ..own("member")
-    }));
+    for (person, _) in &wanted.people {
+        let invited = Fresh {
+            whom: Some(person.clone()),
+            text: "invite".to_owned(),
+            ..own("member")
+        };
+        let joined = (!wanted.room.asks).then(|| Fresh {
+            person: person.clone(),
+            text: "join".to_owned(),
+            ..invited.clone()
+        });
+        first.push(invited);
+        first.extend(joined);
+    }
     first
 }
 
@@ -159,6 +173,7 @@ fn made(wanted: &Wanted<'_>, room: String) -> Result<String> {
     let members: Vec<NewMembership> = first
         .iter()
         .zip(&placed)
+        .filter(|(one, _)| wanted.room.asks || one.text != "invite")
         .filter_map(|(one, at)| {
             let person = one.whom.clone()?;
             let is_me = person == wanted.me.id;

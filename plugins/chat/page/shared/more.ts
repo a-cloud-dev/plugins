@@ -3,7 +3,7 @@ import { isChannel } from './rooms.ts'
 
 export type Placed = { room: string; starred: boolean; notify: string; shelf: number | null; shelves: { id: number; name: string }[]; isChannel: boolean }
 export type More = { id: string; label: string; checked?: boolean; apart?: boolean }
-export type Doing = { path: `/c/${string}/place` | `/c/${string}/notify`; input: { starred?: boolean; shelf?: number | null; moved?: boolean; notify?: string }; done?: string }
+type Doing = { path: `/c/${string}/place` | `/c/${string}/notify`; input: { starred?: boolean; shelf?: number | null; moved?: boolean; notify?: string }; done?: string }
 
 type Say = (key: string) => string
 

@@ -11,7 +11,6 @@ declare global {
 }
 
 const FAMILIES: Record<string, string[]> = {
-  'activity.': ['mention', 'answer', 'reaction', 'call'],
   'activity.here.': ['mention', 'answer', 'reaction'],
   'activity.did.': ['mention', 'answer', 'reaction', 'call'],
   'activity.only.': ['mention', 'answer', 'reaction', 'call'],
@@ -74,6 +73,10 @@ test.each([
 test('every composed key belongs to a known family', () => {
   const starts = [...source.matchAll(/`([a-z][\w.]*\.)\$\{/g)].map((found) => found[1] ?? '')
   expect([...new Set(starts)].filter((start) => !(start in FAMILIES) && start !== 'problem.')).toEqual([])
+})
+
+test('every family is asked for somewhere', () => {
+  expect(Object.keys(FAMILIES).filter((start) => !source.includes(`\`${start}\${`))).toEqual([])
 })
 
 test('no text waits unused', () => {

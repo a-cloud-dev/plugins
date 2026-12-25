@@ -16,7 +16,7 @@ const GUESSED: [Family, RegExp][] = [
   ['curly', /\b(const|let|var)\s+(mut\s+)?\w+[^=\n]*=|=>|\b(fn|func|function)\s+\w+\s*\(|\b(public|private|static)\s+\w+|#include\s*<|^\s*[{[]\s*("|\{|$)|[\w.#-]+\s*\{[^}]*:[^}]*;/m],
 ]
 
-export type Listing = { language: string; family: Family | null; code: string }
+type Listing = { language: string; family: Family | null; code: string }
 
 export function listingOf(text: string): Listing {
   const [, first = '', rest = ''] = /^([A-Za-z]{1,12})[ \t]*\n([\s\S]+)$/.exec(text) ?? []

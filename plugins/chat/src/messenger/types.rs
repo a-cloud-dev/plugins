@@ -201,6 +201,7 @@ pub struct NewRoom {
     pub people: Vec<String>,
     pub direct: bool,
     pub past: bool,
+    pub asks: bool,
     pub key: String,
 }
 
@@ -219,8 +220,9 @@ pub struct Mark {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum MembershipChange {
+    Add,
+    AddWithPast,
     Invite,
-    InviteWithPast,
     Remove,
 }
 

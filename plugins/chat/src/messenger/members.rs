@@ -42,20 +42,11 @@ fn moved(member: Membership, state: &str, position: i64) -> Result<()> {
 
 pub fn join(caller: &Caller, room: &str) -> Result<()> {
     let access = access::known(caller, room)?;
-    if access.own.state == "join" {
-        return Ok(());
-    }
-    let placed = stated(room, &access.me, &access.me, "join")?;
-    moved(access.own, "join", placed.position)?;
-    log::announce(room)
+    bring_in(room, &access.me)
 }
 
 pub fn return_to(caller: &Caller, room: &str) -> Result<()> {
-    let me = caller.id.clone();
-    let own = membership(room, &me)?.ok_or_else(Error::not_found)?;
-    let placed = stated(room, &me, &me, "join")?;
-    moved(own, "join", placed.position)?;
-    log::announce(room)
+    bring_in(room, &caller.id)
 }
 
 pub fn leave(caller: &Caller, room: &str) -> Result<()> {
@@ -73,6 +64,16 @@ fn gone(member: Membership, by: &str) -> Result<()> {
         .execute()?;
     live::inbox_changed(&person)?;
     log::announce(&room)
+}
+
+fn bring_in(room: &str, person: &str) -> Result<()> {
+    let member = membership(room, person)?.ok_or_else(Error::not_found)?;
+    if member.state == "join" {
+        return Ok(());
+    }
+    let placed = stated(room, person, person, "join")?;
+    moved(member, "join", placed.position)?;
+    log::announce(room)
 }
 
 fn invite(access: &Access, person: &str, with_past: bool) -> Result<()> {
@@ -199,7 +200,12 @@ pub fn change_membership(
 ) -> Result<()> {
     let access = access::joined(caller, room)?;
     if change != MembershipChange::Remove {
-        return invite(&access, person, change == MembershipChange::InviteWithPast);
+        invite(&access, person, change == MembershipChange::AddWithPast)?;
+        return if change == MembershipChange::Invite {
+            Ok(())
+        } else {
+            bring_in(room, person)
+        };
     }
     if access.own.power < MANAGES {
         return Err(Error::denied());

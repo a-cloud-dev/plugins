@@ -20,7 +20,7 @@ export function stepped(day: string, shown: Shown, step: number): string {
   return dayKey(new Date(year, month - 1, date + step * (shown === 'day' ? 1 : 7), 12).getTime())
 }
 
-export const idOf = (meeting: MeetingLine): string => `${meeting.start} ${meeting.uid}`.slice(0, MOST_ID)
+const idOf = (meeting: MeetingLine): string => `${meeting.start} ${meeting.uid}`.slice(0, MOST_ID)
 
 export function entryOf(meeting: MeetingLine, isLive: boolean, title: string) {
   const [start, end] = meeting.all_day ? [meeting.start.slice(0, 10), meeting.end.slice(0, 10)] : [meeting.start, meeting.end]

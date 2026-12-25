@@ -27,7 +27,7 @@ export const nearest = (meetings: MeetingLine[], now = Date.now()): MeetingLine 
 export const spanned = (meeting: MeetingLine, t: (key: string) => string): string =>
   meeting.all_day ? t('meeting.allDay') : `${timeOf(meeting.start, t('locale'))} – ${timeOf(meeting.end, t('locale'))}`
 
-export type ItemProps = { meeting: MeetingLine; isLive: boolean; act: Act }
+type ItemProps = { meeting: MeetingLine; isLive: boolean; act: Act }
 
 export function Next({ meeting, isLive, act }: ItemProps) {
   const t = useT()

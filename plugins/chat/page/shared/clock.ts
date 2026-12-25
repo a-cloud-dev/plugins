@@ -2,7 +2,7 @@ const DAY = 86_400_000
 
 export const startOfDay = (time: number): number => new Date(time).setHours(0, 0, 0, 0)
 
-export const daysApart = (one: number, other: number): number => Math.round((startOfDay(one) - startOfDay(other)) / DAY)
+const daysApart = (one: number, other: number): number => Math.round((startOfDay(one) - startOfDay(other)) / DAY)
 
 export const sameDay = (one: string, other: string): boolean => daysApart(Date.parse(one), Date.parse(other)) === 0
 

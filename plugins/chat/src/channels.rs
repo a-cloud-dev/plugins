@@ -1,8 +1,9 @@
 use crate::messenger::{self as chat, MembershipChange, NewRoom, Settings};
 use acloud::prelude::*;
 
-use crate::context::Caller;
+use crate::context::{Caller, shortened};
 use crate::live;
+use crate::members::LONGEST_NAME;
 use crate::room::WishView;
 use crate::tables::{Channel, NewChannel, Team, Wish};
 use crate::teams;
@@ -108,6 +109,7 @@ pub fn create(caller: &Caller, wanted: WantedRoom) -> Result<String> {
             people,
             direct: false,
             past: true,
+            asks: false,
             key: wanted.key,
         },
     )?;
@@ -156,7 +158,16 @@ pub fn register(caller: &Caller, room: &str, wanted: Register<'_>) -> Result<()>
     .map(drop)
 }
 
-pub fn talk_to(caller: &Caller, mut people: Vec<String>, key: String) -> Result<String> {
+#[derive(Default)]
+pub struct Talking {
+    pub people: Vec<String>,
+    pub name: String,
+    pub asks: bool,
+    pub key: String,
+}
+
+pub fn talk_to(caller: &Caller, wanted: Talking) -> Result<String> {
+    let mut people = wanted.people;
     if people.is_empty() {
         return Err(Error::invalid("problem.nobody"));
     }
@@ -167,18 +178,25 @@ pub fn talk_to(caller: &Caller, mut people: Vec<String>, key: String) -> Result<
         people.push(caller.id.clone());
     }
     let direct = people.len() == 1;
+    let name = if direct {
+        String::new()
+    } else {
+        shortened(&wanted.name, LONGEST_NAME)
+    };
     let room = chat::create(
         caller,
         &NewRoom {
-            name: String::new(),
+            name: name.clone(),
             people,
             direct,
             past: false,
-            key,
+            asks: wanted.asks,
+            key: wanted.key,
         },
     )?;
     if !direct {
         let group = Register {
+            name: &name,
             gathering: true,
             ..Register::default()
         };
@@ -244,7 +262,7 @@ pub fn answer_wish(caller: &Caller, room: &str, person: &str, welcome: bool) -> 
         .first()?
         .ok_or_else(Error::not_found)?;
     if welcome {
-        chat::change_membership(caller, room, person, MembershipChange::Invite)?;
+        chat::change_membership(caller, room, person, MembershipChange::Add)?;
     }
     Wish::delete(wish.id)?;
     live::inbox_changed(person)?;

@@ -132,6 +132,7 @@ pub fn create(caller: &Caller, wanted: WantedTeam) -> Result<String> {
             people,
             direct: false,
             past: true,
+            asks: false,
             key: wanted.key,
         },
     )?;
@@ -190,7 +191,7 @@ pub fn add(caller: &Caller, team: Id, people: &[TeamPerson]) -> Result<Option<St
                     && matches!(member.membership.as_str(), "join" | "invite")
             });
             if !is_inside {
-                let change = MembershipChange::Invite;
+                let change = MembershipChange::Add;
                 is_missing |=
                     chat::change_membership(caller, &channel.room, &person.id, change).is_err();
             }

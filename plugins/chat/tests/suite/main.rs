@@ -9,6 +9,8 @@ mod calls;
 #[cfg(test)]
 mod commands;
 #[cfg(test)]
+mod entering;
+#[cfg(test)]
 mod folders;
 #[cfg(test)]
 mod here;

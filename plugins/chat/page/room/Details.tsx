@@ -151,6 +151,8 @@ function About({ data: { frame, room, head, planned_by_me, call, meeting }, act 
           <Switch label={t('channel.posts')} checked={room.posts} onChange={(posts) => change({ posts })} />
           <Switch label={t('channel.led')} checked={head.led} onChange={(led) => change({ led })} />
         </>
+      ) : head.can_manage && room.kind === 'group' ? (
+        <TextField label={t('group.name')} value={room.name} onCommit={(name) => change({ name })} maxLength={80} />
       ) : (
         <Text tone={head.topic === '' ? 'muted' : undefined}>{head.topic === '' ? t('channel.noTopic') : head.topic}</Text>
       )}

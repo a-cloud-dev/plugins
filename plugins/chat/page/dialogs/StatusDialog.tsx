@@ -17,7 +17,7 @@ type Time = (typeof TIMES)[number]
 
 const MINUTES: Partial<Record<Time, number>> = { half: 30, hour: 60, four: 240 }
 
-export function endOf(time: Time, now = Date.now()): string | null {
+function endOf(time: Time, now = Date.now()): string | null {
   if (time === 'never') return null
   const minutes = MINUTES[time]
   if (minutes !== undefined) return new Date(now + minutes * 60_000).toISOString()
