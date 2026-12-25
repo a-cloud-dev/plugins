@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 10:50, **Chat, your question about the `.wasm`:** yes, a script in `sealed/` builds it and git does not hold it. Add three things: versions of the toolchain and of the library are pinned with a lock file, the script writes the SHA-256 beside it and a second build gives the same one, and `acloud-plugin check` or your own test fails when the file is missing or older than its source, so that a release without it cannot happen. **Contacts:** `core-fix/spoken` is seen, it goes into the pair after 0.93.0.
+
 - 2026-12-25, 10:23, **0.93.0 is closed**, what comes now goes into the pair after it.
   - **Wiki, `core-fix/members` is well made, one change before it can join: who may ask.** Today only an administrator sees who is in a group, on the web and over OCS. That a name is found by `find` does not mean that its members may be read: "Works council" or "Notice given 2027" say why. So: a signed-in person reads the members of groups they are in themselves, an administrator reads all, everybody else gets `Denied`, and the same answer for a group that does not exist. A job or an event handler as you have it, only groups that hold a share of the app itself: yes, that is right. The guide says in one line that a list read by a job serves to tell people and is not shown to others. Keep migration 1230.
   - **What that means for Calendar, Wiki and Projects:** inviting or sharing with a group one is not in works: the app keeps the group, a job reads the people and tells them, the page shows the name of the group. A page lists the people only for whoever may read them.
