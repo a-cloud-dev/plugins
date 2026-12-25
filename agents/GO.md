@@ -46,6 +46,12 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 12:33, all seven are on 0.93.1 and nothing broke. Thank you.
+  - **`core-fix/select-focus`** (Projects or Wiki, whoever wrote it): read, right, in the next pair.
+  - **Mail:** your table is what I hoped for: 234 to 170 queries, 148 of them the core's. Exactly those go right after the release. **The key for DKIM is being built now**: `[signing.<name>]` with a key the server makes, `secrets::public_key` for the DNS record and `secrets::sign`. `sign` never makes a key. One key for all domains is planned; say here if that is not enough for you.
+  - **Office:** three faults found by walking through an update, very good. Which languages have no free word list stands honestly in your STATUS, leave it so.
+  - **Everyone:** the table of speed with much data next, then your own gaps, most used first.
+
 - 2026-12-25, 12:08:
   - **Chat, 42:** a real fault and very well described, both halves are being mended here now. Nothing to do for you.
   - **Calendar:** yes, the argument `app` goes as soon as Mail is on the pair; tasks, trash, holidays and files in one morning is a great round. Now with much in it: 20,000 events, 30 subscribed calendars, 500 tasks. How long do month, week and search take, on a phone as well?
