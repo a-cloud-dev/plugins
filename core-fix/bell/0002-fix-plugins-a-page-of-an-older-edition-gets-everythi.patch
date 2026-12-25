@@ -1,0 +1,258 @@
+From 10f2cbed7f9680e39e2b547dd870f572e0860db5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 05:16:49 +0000
+Subject: [PATCH 2/2] fix(plugins): a page of an older edition gets everything
+ anew
+
+A partial reload brought the new edition of an app along, and the new page began
+with the data the old one had been loaded with: a new edition saw data in the
+shape of the old one, and a draft from before was written over a newer one. The
+page now says which edition it shows, and the answer to an older one is whole,
+whatever it asked for. This is also how an open page hears of an update once a
+minute, since the bell alone no longer runs the app.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7x95PrR7Hffs7fVeEz
+---
+ docs/feature-map.toml                         |  1 +
+ .../js/pages/plugins/View.dom.test.tsx        |  8 ++++++
+ server/resources/js/pages/plugins/View.tsx    |  2 ++
+ server/resources/js/ui/hooks/useTelling.ts    | 12 +++++++++
+ server/src/http/handlers/plugin_pages.rs      | 25 ++++++++++++++++---
+ server/src/support/plugin_page.rs             |  5 ++++
+ server/tests/component_http/live_shell.rs     | 23 ++++++++++++++++-
+ .../tests/fixtures/components/src/gallery.rs  |  2 +-
+ 8 files changed, 73 insertions(+), 5 deletions(-)
+ create mode 100644 server/resources/js/ui/hooks/useTelling.ts
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 8737dc4e..b9481305 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -1395,6 +1395,7 @@ endpoints = [
+ tests = [
+   "server/tests/component_http/pages.rs::a_page_of_a_plugin_shows_its_table_takes_a_form_and_keeps_others_out",
+   "server/tests/component_http/live_shell.rs::what_only_the_shell_asks_for_does_not_run_the_app",
++  "server/tests/component_http/live_shell.rs::a_page_of_an_older_edition_gets_everything_whatever_it_asks_for",
+   "server/resources/e2e/plugin-page.spec.ts::the page of an installed plugin shows its table and its form changes it",
+ ]
+ [feature.ui]
+diff --git a/server/resources/js/pages/plugins/View.dom.test.tsx b/server/resources/js/pages/plugins/View.dom.test.tsx
+index 6a20e304..80a2446a 100644
+--- a/server/resources/js/pages/plugins/View.dom.test.tsx
++++ b/server/resources/js/pages/plugins/View.dom.test.tsx
+@@ -67,3 +67,11 @@ test.each(cases)('the addresses of files are renewed before they expire: $files'
+   reload.mockRestore()
+   vi.useRealTimers()
+ })
++
++test('every request says which edition of the app the page shows', async () => {
++  const headers: Record<string, string> = {}
++  const ask = () => document.dispatchEvent(new CustomEvent('inertia:before', { cancelable: true, detail: { visit: { headers } } }))
++  await draw(<View plugin={notes} view="one" data={{}} />)
++  ask()
++  expect(headers).toEqual({ 'X-Plugin-Edition': 'a.b' })
++})
+diff --git a/server/resources/js/pages/plugins/View.tsx b/server/resources/js/pages/plugins/View.tsx
+index c46db37b..3d4bdb5e 100644
+--- a/server/resources/js/pages/plugins/View.tsx
++++ b/server/resources/js/pages/plugins/View.tsx
+@@ -9,6 +9,7 @@ import { RemoteView } from '@/remote/host/RemoteView'
+ import type { PluginRef } from '@/remote/host/session'
+ import { useFollowing } from '@/ui/hooks/useFollowing'
+ import { useRenewal } from '@/ui/hooks/useRenewal'
++import { useTelling } from '@/ui/hooks/useTelling'
+ import { later } from '@/ui/timers'
+ import { follow, type Watching } from '@/http/changes'
+ import { liveRooms } from '@/http/liveRooms'
+@@ -30,6 +31,7 @@ export default function View(props: Props) {
+ 
+ function Installed({ plugin, view, data, files, watching }: Shown) {
+   useFollowing(watching?.key, watching, (address) => follow(address, loadAgain, later, liveRooms))
++  useTelling('X-Plugin-Edition', `${plugin.digest}.${plugin.assets ?? ''}`)
+   const hasLinks = files !== undefined && Object.keys(files).length > 0
+   useRenewal(hasLinks ? files : undefined, LINKS_LAST_MS, () => router.reload({ only: ['files'], preserveErrors: true }))
+   const { errors } = usePage().props
+diff --git a/server/resources/js/ui/hooks/useTelling.ts b/server/resources/js/ui/hooks/useTelling.ts
+new file mode 100644
+index 00000000..c8062e5d
+--- /dev/null
++++ b/server/resources/js/ui/hooks/useTelling.ts
+@@ -0,0 +1,12 @@
++import { useEffect } from 'react'
++import { router } from '@inertiajs/react'
++
++export function useTelling(header: string, value: string) {
++  useEffect(
++    () =>
++      router.on('before', (event) => {
++        event.detail.visit.headers[header] = value
++      }),
++    [header, value],
++  )
++}
+diff --git a/server/src/http/handlers/plugin_pages.rs b/server/src/http/handlers/plugin_pages.rs
+index d317fa72..e82cdfaa 100644
+--- a/server/src/http/handlers/plugin_pages.rs
++++ b/server/src/http/handlers/plugin_pages.rs
+@@ -90,12 +90,16 @@ async fn visit(
+     let Some(page) = opened(runtime, &flight, plugin, &caller, is_visit).await? else {
+         return Ok(preparing(plugin));
+     };
+-    if is_visit && is_for_the_shell(&headers) {
++    let is_new = is_new_to_the_page(&headers, &page);
++    if is_visit && !is_new && is_for_the_shell(&headers) {
+         return Ok(inertia::render(VIEW, props! {}).into_response());
+     }
+     if request.method != "get" {
+         request.files = attached(&flight, plugin, &caller, &headers).await?;
+     }
++    if is_new {
++        request.only.clear();
++    }
+     let logo = flight.logo_of(plugin).await.map_err(runtime_failure)?;
+     let drawn = now_millis();
+     let answer = flight
+@@ -119,6 +123,7 @@ async fn visit(
+             ),
+         )?,
+         watching,
++        is_new,
+     };
+     respond(shown, asked, answer, &caller)
+ }
+@@ -161,6 +166,10 @@ fn header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+     headers.get(name).and_then(|value| value.to_str().ok())
+ }
+ 
++fn is_new_to_the_page(headers: &HeaderMap, page: &ComponentPageRef) -> bool {
++    header(headers, "x-plugin-edition").is_some_and(|shown| shown != plugin_page::edition(page))
++}
++
+ fn is_for_the_shell(headers: &HeaderMap) -> bool {
+     let wanted = header(headers, "x-inertia-partial-data").unwrap_or_default();
+     let mut names = wanted
+@@ -225,6 +234,7 @@ fn page_visit(rest: &str, incoming: Incoming) -> Result<PageVisit> {
+ struct Shown {
+     plugin: PluginRef,
+     watching: Option<Watching>,
++    is_new: bool,
+ }
+ 
+ fn respond(
+@@ -251,9 +261,18 @@ fn respond(
+ }
+ 
+ fn show(shown: Shown, page: ShownPage, caller: &acloud_runtime::Caller) -> Result<Response> {
+-    let Shown { plugin, watching } = shown;
++    let Shown {
++        plugin,
++        watching,
++        is_new,
++    } = shown;
+     let files = links(&plugin.id, caller, &page.files)?;
+     let data = json(&page.props)?;
++    let data = if is_new {
++        inertia::always(data)
++    } else {
++        inertia::IntoProp::into_prop(data)
++    };
+     Ok(inertia::render(
+         VIEW,
+         props! {
+@@ -261,7 +280,7 @@ fn show(shown: Shown, page: ShownPage, caller: &acloud_runtime::Caller) -> Resul
+             view => inertia::always(page.name),
+             files => inertia::always(files),
+             watching => inertia::always(watching),
+-            data,
++            data => data,
+         },
+     )
+     .into_response())
+diff --git a/server/src/support/plugin_page.rs b/server/src/support/plugin_page.rs
+index 483a23d1..260af6b7 100644
+--- a/server/src/support/plugin_page.rs
++++ b/server/src/support/plugin_page.rs
+@@ -96,6 +96,11 @@ impl PluginRef {
+     }
+ }
+ 
++pub fn edition(page: &ComponentPageRef) -> String {
++    let assets = page.assets_digest.as_deref().unwrap_or_default();
++    format!("{}.{assets}", page.bundle_digest)
++}
++
+ pub fn language(cookies: Option<&str>, accepted: Option<&str>) -> &'static str {
+     let chosen = cookies
+         .into_iter()
+diff --git a/server/tests/component_http/live_shell.rs b/server/tests/component_http/live_shell.rs
+index 2b66426f..770b5b1b 100644
+--- a/server/tests/component_http/live_shell.rs
++++ b/server/tests/component_http/live_shell.rs
+@@ -3,7 +3,7 @@ use std::time::Duration;
+ use acloud_core::Cloud;
+ use acloud_core::access::{ExposurePolicy, OutsideUi, TargetKind};
+ use laravel::testing::prelude::*;
+-use serde_json::Value;
++use serde_json::{Value, json};
+ 
+ use crate::component_http::live::{Editing, following};
+ 
+@@ -27,6 +27,10 @@ async fn version(editing: &Editing) -> String {
+ }
+ 
+ async fn reload(editing: &Editing, zone: &str, only: &str) -> (u16, Value) {
++    reload_from(editing, zone, only, &editing.digest).await
++}
++
++async fn reload_from(editing: &Editing, zone: &str, only: &str, edition: &str) -> (u16, Value) {
+     let response = editing
+         .world
+         .app
+@@ -37,6 +41,7 @@ async fn reload(editing: &Editing, zone: &str, only: &str) -> (u16, Value) {
+         .header("x-inertia-version", version(editing).await)
+         .header("x-inertia-partial-component", "plugins/View")
+         .header("x-inertia-partial-data", only)
++        .header("x-plugin-edition", edition)
+         .await;
+     let status = response.status().as_u16();
+     let page: Value = serde_json::from_str(&response.text()).unwrap_or_default();
+@@ -64,6 +69,22 @@ async fn what_only_the_shell_asks_for_does_not_run_the_app() {
+     }
+ }
+ 
++#[tokio::test(flavor = "multi_thread")]
++async fn a_page_of_an_older_edition_gets_everything_whatever_it_asks_for() {
++    let editing = following().await;
++    let (_, whole) = reload(&editing, "admin", "data").await;
++    assert_eq!(whole["data"]["only"], json!([]));
++
++    let (_, part) = reload(&editing, "admin", "data.only").await;
++    assert_eq!(part["data"]["only"], json!(["only"]));
++    for only in ["data.only", "data.nothing", "notifications"] {
++        let (status, props) = reload_from(&editing, "admin", only, "before.before").await;
++        assert_eq!(status, 200, "{only}");
++        assert_eq!(props["data"], whole["data"], "{only}");
++        assert_eq!(props["plugin"]["id"], "gallery", "{only}");
++    }
++}
++
+ #[tokio::test(flavor = "multi_thread")]
+ async fn the_shell_learns_nothing_on_the_page_of_an_app_that_is_closed() {
+     let editing = following().await;
+diff --git a/server/tests/fixtures/components/src/gallery.rs b/server/tests/fixtures/components/src/gallery.rs
+index 2dcd79bd..19cb3c40 100644
+--- a/server/tests/fixtures/components/src/gallery.rs
++++ b/server/tests/fixtures/components/src/gallery.rs
+@@ -75,7 +75,7 @@ impl Guest for Gallery {
+         };
+         Answer::Page(Page {
+             name: "gallery".to_owned(),
+-            props: "{}".to_owned(),
++            props: format!("{{\"only\":{:?}}}", visit.only),
+             files,
+             watch: ["1", "2"]
+                 .map(|id| Watch {
+-- 
+2.43.0
+

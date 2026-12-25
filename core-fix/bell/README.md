@@ -1,6 +1,6 @@
 # core-fix/bell
 
-One fault of the platform (CR 40 of Chat), one commit, on `platform2/core-fixes` ac2ea981. No contract and no migration change.
+Two faults of the platform (the first is CR 40 of Chat), one commit each, on `platform2/core-fixes` ac2ea981. No contract and no migration change.
 
 ## 0001: every click runs the app twice
 
@@ -21,7 +21,7 @@ One fault of the platform (CR 40 of Chat), one commit, on `platform2/core-fixes`
 
 ## Not run
 
-- The other Rust tests of the server; clippy again on ac2ea981 (only files of the browser differ from 4e3818f9).
+- The other Rust tests of the server.
 - `pages::a_page_of_a_plugin_...` is `ignored` here: it needs the package of `page-probe`.
 - Playwright of a.cloud, Firefox, WebKit.
 - A page left open for more than an hour: the renewal is proven with a stand-in clock only.
@@ -40,3 +40,21 @@ In a real a.cloud (debug build), `platform2/core-fixes` ac2ea981 with all patche
 - **Found: an open page no longer hears that its app was updated**, because the short answer leaves out `plugin`. Mended as a patch of its own on `core-fix/bell-update`, with a test that was red first. Please join the two together.
 - **Good:** the renewal of `files`, shortened to 20 s for the trial. A note typed slowly over about a minute with three renewals in between stays whole, the page does not jump and the editor is not loaded again.
 - **Not tried:** a page open for more than an hour with the real interval.
+
+## 0002: after an update a page begins with old data
+
+**Cause:** every answer carries the edition of the app, also one to a partial reload such as `data.typing`. The page then starts the new edition with the data the old one was loaded with, only the asked part is fresh. In Chat the draft from the first load came back and was saved over the newer one. An app whose data changed its shape would get the old shape.
+
+**And a fault of 0001:** the request for the bell used to bring the new edition to an open page within a minute. With 0001 alone it no longer does, and a page nobody touches stays old. Please take both together.
+
+**Now:** a page of an app says with every visit which edition it shows (`X-Plugin-Edition`, the two digests it already has). If that is not the one in force, the answer is whole: the app runs without `only`, `data` is sent complete, also to the bell. The check of the rights comes before, as always. Without the header nothing changes.
+
+**Measured with Chat:** somebody types 95 letters without a pause, 90 ms each, while the app is updated. Before, the first 45 were gone and an old draft stood behind them. Now 1 to 4 letters are missing, those typed between the last saving and the new page. That rest is not solved here.
+
+**Run**
+
+- Red first: `live_shell::a_page_of_an_older_edition_gets_everything_whatever_it_asks_for`, with the comparison switched off. The test app `gallery` now answers with the `only` it was asked for.
+- On ac2ea981 with 0001 and 0002: all of `component_http` (132 green, 10 ignored), `cargo fmt --check`, clippy for `acloud`, `cargo xtask verify` 17 of 17, `tsc`, eslint, `vitest run` (1413).
+- Chromium with Chat and the patches of the others on top: the typing above, and an open page that nobody touches hears of the update within a minute.
+
+**Not run:** the other Rust tests of the server, Playwright of a.cloud, Firefox, WebKit, an app whose data really changes its shape.
