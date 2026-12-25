@@ -107,8 +107,9 @@ export function Pages({ goer }: { goer: Goer }) {
   }
   const [first, last] = visible(layout, top, room[1])
   const shown = []
-  for (let page = Math.max(0, first - AHEAD); page <= Math.min(layout.sheets.length - 1, last + AHEAD); page += 1) shown.push(page)
-  useWhereItWas(host, goer, layout, room[0] > 0)
+  const measured = room[0] > 0
+  for (let page = Math.max(0, first - AHEAD); measured && page <= Math.min(layout.sheets.length - 1, last + AHEAD); page += 1) shown.push(page)
+  useWhereItWas(host, goer, layout, measured)
   const gesture = useGesture(box)
   const pointer = usePointer(box, gesture.handlers)
   useEffect(() => box.current?.focus(QUIETLY), [])

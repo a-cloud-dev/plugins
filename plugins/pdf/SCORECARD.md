@@ -64,6 +64,22 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Check before printing | yes, with a great many rules | pictures below 150 and 300 dots an inch, missing fonts, bleed, cutting edge, ink over ink, special inks, lines below 0.2 points, pages of different sizes, colours made for the screen, text below 5 points, comments left in the file, a password, more than 300 % of ink in drawn areas and text (not measured in pictures or where things lie over each other), each with its pages, 2 clicks, 500 pages in 1.8 to 2.4 s, 3.9 s with loading the editor (measured on a busy machine). Repairs: thin lines made 0.25 points in one step, special inks mixed from the four printing inks as the file defines them, the usual fonts put into a copy, all colours and pictures to grey, and since 0.3.0 3 mm of bleed: the edge of each page is mirrored outwards as drawing, not as a picture, the cutting edge is set, pages with enough bleed stay. Acrobat has a repair "Generate bleed from page content", people in Adobe's community report that it fails when something stops just before the edge ([one](https://community.adobe.com/questions-18/has-anyone-successfully-used-the-generate-bleed-from-page-content-fixup-preflight-600688)); not tried. Ours is not tried at a printer. Turning screen colours into printing inks is left out on purpose: without a colour profile it would look worse than what a printer does | worse, Acrobat checks much more and mends more | [picture](../../kit/pdf/docs/pictures/press-1440.webp), [thin lines](../../kit/pdf/docs/pictures/thin-1440.webp), [colours and small text](../../kit/pdf/docs/pictures/looks-1440.webp), [special inks](../../kit/pdf/docs/pictures/mix-1440.webp), `press.rs`, `press.test.ts` |
 | PDF/X for printers, checks and repairs of one's own | yes | no. No free program was found that judges PDF/X, so a file would carry a label nobody here can prove | missing | |
 
+## Speed with much data
+
+Measured on 2026-12-25 on 0.93.1, server built with `--release`, in a cloud and a Chromium on the same machine (so no real line in between), twenty openings each at 1440 px. Every time runs from the click or the address until the thing is to be seen. "Queries" is all the database is asked from the click until 1.5 s after it, "mine" are those of PDF.
+
+| Page | Amount of data | Median | Slowest of 20 | Sent | Requests | Queries, mine of all |
+| --- | --- | --- | --- | --- | --- | --- |
+| Start page | 20,002 files of one's own, 200,000 of others | 372 ms, at 375 px 314 ms | 560 ms, 357 ms | 10 KB | 34 | 1 of 213 |
+| Search on the start page | the same | 315 ms, about 260 ms of it a.cloud's search field waits before it asks | 326 ms | 2 KB | 1 | 1 of 121 |
+| Open a file from the list, until the first page | 300 pages, 3,000 comments, 1.8 MB | 697 ms, at 375 px 632 ms | 917 ms, 776 ms | 1.8 MB, the file itself | 18 | 4 of 467 |
+| The same with its address, all loaded anew | the same | 861 ms | 878 ms | 1.8 MB | 50 | 4 of 522 |
+| Open a file from the list | 1,000 pages, 61 MB | 895 ms | 1,002 ms | 58 MB, the file itself | 18 | 4 of 497 |
+| The same with its address | the same | 989 ms | 1,064 ms | 58 MB | 50 | 4 of 539 |
+| List of comments | 3,000 comments | 194 ms | 260 ms | nothing | 0 | 0 of about 107, asked by the server without a request |
+
+**Mended with it, in 0.3.2:** the start page read all 20,002 rows to sort them, now an index gives the first hundred: 17.7 ms before, 0.3 ms now for that query. The first page was drawn at a wrong size and then again, 50 to 100 ms for nothing. **Of the core:** about 210 to 520 queries for one opening are not of PDF, 97 of 265 on the start page were `SELECT now() = statement_timestamp()`. A file is loaded in full each time it is opened, because its address is a new one each time; with 61 MB that counts on a slow line, which was not measured here.
+
 ## Ten things that disappoint someone who comes from Acrobat
 
 Walked on server `5aec211c`. What is mended was tried in the browser.

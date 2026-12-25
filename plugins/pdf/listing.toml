@@ -65,6 +65,14 @@ en = "A name is marked to be removed before a copy is given away"
 de = "Ein Name ist markiert und wird entfernt, bevor eine Kopie weitergegeben wird"
 
 [[changelog]]
+version = "0.3.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The list of recent files stays quick with many thousands of files, and the first page is drawn once instead of twice when a file opens."]
+de = ["Die Liste der zuletzt geöffneten Dateien bleibt auch bei vielen Tausend Dateien schnell, und die erste Seite wird beim Öffnen nur noch einmal gezeichnet."]
+
+[[changelog]]
 version = "0.3.1"
 date = "2026-12-25"
 

@@ -1,5 +1,5 @@
 {
-  "migration": 4,
+  "migration": 5,
   "floor": 0,
   "tables": [
     {
@@ -85,6 +85,13 @@
         [
           "person",
           "file"
+        ]
+      ],
+      "index": [
+        [
+          "person",
+          "pinned",
+          "seen"
         ]
       ]
     },

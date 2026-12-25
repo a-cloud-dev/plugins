@@ -3,7 +3,7 @@ use acloud::files::Entry;
 use acloud::prelude::*;
 
 #[derive(Table)]
-#[table(unique(person, file))]
+#[table(unique(person, file), index(person, pinned, seen))]
 pub struct Opened {
     pub id: Id,
     pub person: String,
