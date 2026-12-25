@@ -1,4 +1,5 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { keeperOf } from './keeper'
 
 type Area = SurfaceArea<never>
 type Waiting = { resolve: (value: unknown) => void; reject: (reason: Refusal) => void }
@@ -51,6 +52,8 @@ export function tell(type: string, data: object = {}): void {
   area?.send(type, data as never)
 }
 
+export const hold = keeperOf((isUnsaved) => tell('unsaved', { isUnsaved }))
+
 export function openAddress(address: string): Promise<void> {
   return area?.open(address) ?? Promise.reject(new Refusal('closed'))
 }
@@ -62,8 +65,10 @@ export function printArea(): void {
 export function call<T>(method: Method, path: string, body: object = {}): Promise<T> {
   asked += 1
   const id = asked
-  return new Promise<T>((resolve, reject) => {
+  const letGo = method === 'get' ? undefined : hold()
+  const answered = new Promise<T>((resolve, reject) => {
     waiting.set(id, { resolve: (value) => resolve(value as T), reject })
     tell('ask', { id, method, path, body })
   })
+  return letGo ? answered.finally(letGo) : answered
 }
