@@ -25,3 +25,10 @@ One fault of the platform (CR 40 of Chat), one commit, on `platform2/core-fixes`
 - `pages::a_page_of_a_plugin_...` is `ignored` here: it needs the package of `page-probe`.
 - Playwright of a.cloud, Firefox, WebKit.
 - A page left open for more than an hour: the renewal is proven with a stand-in clock only.
+
+## Tried with Mail, 2026-12-25
+
+In a real a.cloud: 327240cd (Mail needs its services) joined on this machine only with `platform2/core-fixes` ac2ea981, then `bell`, `search-ready` and `unsaved` on top. Joining has one conflict, the imports of `component_runtime/generations.rs`; both lists are needed without `Artifact` and `Digest`. All three patches go on without a change by hand (`git am -3`). Five changes of place in Mail, one run each.
+
+- The request for the bell takes 11 to 21 ms, before 49 to 75 ms. The page itself stays at 53 to 64 ms (before 48 to 58).
+- Mail's list, count and pictures are complete after every change.
