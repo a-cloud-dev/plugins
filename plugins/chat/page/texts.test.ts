@@ -20,7 +20,7 @@ const FAMILIES: Record<string, string[]> = {
   'command.': [...COMMANDS],
   'event.': ['renamed', 'sealed', 'topic', 'joined', 'invited', 'left', 'removed', 'banned'],
   'fold.': ['joined', 'invited', 'invitedMany', 'left', 'removed', 'removedMany'],
-  'level.': ['important', 'urgent'],
+  'level.': ['important', 'urgent', 'announcement'],
   'later.': ['open', 'archived', 'done'],
   'later.none.': ['open', 'archived', 'done'],
   'meeting.repeat.': ['never', 'daily', 'workdays', 'weekly', 'monthly'],

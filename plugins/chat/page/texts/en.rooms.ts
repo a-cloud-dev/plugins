@@ -45,4 +45,11 @@ export const rooms = {
   'free.maybe': 'Perhaps not free: {names}',
   'free.unknown': 'Calendar not shown to you: {names}',
   'free.others': 'Free instead:',
+  'also.pick': 'Post in more channels',
+  'also.in': 'Also in',
+  'also.none': 'Only in this channel',
+  'also.search': 'Find a channel',
+  'also.done': 'Posted in {count} channels',
+  'also.missed': 'Not posted in {names}: {reason}',
+  'level.announcement': 'Announcement',
 }

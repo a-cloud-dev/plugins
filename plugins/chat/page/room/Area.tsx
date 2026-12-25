@@ -38,6 +38,14 @@ type Say = (key: string) => string
 
 const pinOf = (pin: MessageView | undefined): TalkData['pin'] => (pin === undefined ? null : { id: pin.id, thread: pin.thread, name: pin.name, words: (plainOf(pin.text) || (pin.file?.name ?? '')).slice(0, 200) })
 
+export function othersOf({ rooms, teams }: Frame, here: string): TalkData['others'] {
+  return rooms.flatMap((one) => {
+    const team = teams.find((known) => known.id === one.team)
+    const isOpen = one.posts && one.id !== here && !one.invited && !one.encrypted && !one.entering && team?.shut !== true
+    return isOpen ? [{ id: one.id, name: one.name, team: team?.name ?? '' }] : []
+  }).slice(0, 300)
+}
+
 function talkOf(data: Talk, t: Say): TalkData {
   const { frame, room, head, older, newer, at, seen, typing, panel, meeting, call } = data
   const joined = head.members.filter((member) => member.membership === 'join')
@@ -63,6 +71,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     me: frame.me,
     name: frame.name,
     people: joined.map((member) => member.name).slice(0, 500),
+    others: room.posts ? othersOf(frame, room.id) : [],
     tags: head.tags,
     joined: joined.length,
     alone: isOwn(room, frame.name),

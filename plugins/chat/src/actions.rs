@@ -5,7 +5,7 @@ pub mod said {
     use acloud::prelude::*;
 
     use crate::context::caller;
-    use crate::passing::{self, Passed};
+    use crate::passing::{self, Passed, Spread};
     use crate::polls::WantedPoll;
     use crate::shelf::WantedReminder;
     use crate::writing::{Outcome, Words};
@@ -139,6 +139,11 @@ pub mod said {
     fn react(room: String, given: Json<Reaction>) -> Result<Answer> {
         writing::react(&caller()?, &room, &given.event, &given.reaction, &given.key)?;
         Ok(done())
+    }
+
+    #[post("/c/{room}/spread")]
+    fn spread(room: String, wished: Json<Spread>) -> Result<Answer> {
+        data(&passing::spread(&caller()?, &room, wished.0)?)
     }
 
     #[post("/c/{room}/forward")]

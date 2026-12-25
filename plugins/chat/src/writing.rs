@@ -39,6 +39,8 @@ pub struct Outcome {
     pub event: Option<String>,
     pub go: Option<String>,
     pub note: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<String>,
 }
 
 pub const EVERYBODY: [&str; 4] = ["@channel", "@here", "@everyone", "@team"];
@@ -94,14 +96,18 @@ fn placed(mut message: Message, words: &Words) -> Message {
     message
 }
 
-pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result<Outcome> {
+fn checked(words: &Words, has_files: bool) -> Result<()> {
     if words.key.is_empty() || words.key.len() > MOST_KEY {
         return Err(Error::invalid("problem.key"));
     }
-    if words.text.trim().is_empty() && files.is_empty() {
+    if words.text.trim().is_empty() && !has_files {
         return Err(Error::invalid("problem.empty"));
     }
-    urgency::known(&words.level)?;
+    urgency::known(&words.level)
+}
+
+pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result<Outcome> {
+    checked(words, !files.is_empty())?;
     let details = chat::open(caller, room)?;
     let members = &details.members;
     let mut words = words.clone();
@@ -153,7 +159,8 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
     }
     live::room_changed(room)?;
     Ok(Outcome {
-        event: sent.into_iter().next(),
+        event: sent.first().cloned(),
+        events: sent,
         ..Outcome::default()
     })
 }

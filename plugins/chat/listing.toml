@@ -47,6 +47,14 @@ en = "Activity in the dark look, with the place opened beside the list"
 de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
+version = "0.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Polls, tags that call several people, announcements, one post in several channels, code in colours, archived teams and channels where only who manages them begins.", "Planning a meeting says who is free. Several messages are forwarded at once, and a forwarded one leads back to its original."]
+de = ["Umfragen, Tags, die mehrere Personen rufen, Ankündigungen, ein Beitrag in mehreren Kanälen, farbiger Code, archivierte Teams und Kanäle, in denen nur Verwaltende etwas beginnen.", "Beim Planen einer Besprechung steht dabei, wer frei ist. Mehrere Nachrichten lassen sich auf einmal weiterleiten, und eine weitergeleitete führt zum Original zurück."]
+
+[[changelog]]
 version = "0.1.0"
 date = "2026-12-23"
 

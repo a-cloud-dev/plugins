@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Frame, RoomLine } from './generated.ts'
-import { deskOf } from './room/Area.tsx'
+import { deskOf, othersOf } from './room/Area.tsx'
 import { railOf } from './shared/rail.ts'
 import { pathOf } from './shared/rooms.ts'
 import { pathFound, toldSearch } from './shared/finding.ts'
@@ -75,4 +75,13 @@ test('the chat with oneself says so', () => {
   const rows = (mates: RoomLine['mates']) => railOf(frame([room('own', { name: 'Ada Berg', mates })]), 'chat', 'You').groups.flatMap((group) => group.rows.map((row) => row.name))
   expect(rows([])).toEqual(['Ada Berg (you)'])
   expect(rows([{ name: 'Ada Berg', presence: 'away' }])).toEqual(['Ada Berg'])
+})
+
+test('a post is offered to other channels of posts one can write in', () => {
+  const [harbour] = frame([]).teams
+  if (!harbour) throw new Error('no team')
+  const channel = (id: string, more: Partial<RoomLine> = {}) => room(id, { kind: 'channel', posts: true, team: 7, ...more })
+  const rooms = [channel('here'), channel('fleet'), channel('lunch', { team: null }), channel('talk', { posts: false }), channel('asked', { invited: true }), channel('secret', { encrypted: true }), channel('old', { team: 6 }), room('ben')]
+  const all = { ...frame(rooms), teams: [harbour, { ...harbour, id: 6, shut: true }] }
+  expect(othersOf(all, 'here')).toEqual([{ id: 'fleet', name: 'fleet', team: 'Harbour' }, { id: 'lunch', name: 'lunch', team: '' }])
 })

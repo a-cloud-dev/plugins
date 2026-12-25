@@ -211,7 +211,7 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
     setOpened('menu')
   }
   return (
-    <article className={`message${message.mine ? ' mine' : ''}${head ? ' head' : ''}${message.saved ? ' saved' : ''}${message.pinned ? ' pinned' : ''}${message.to_me ? ' to-me' : ''}${canPick ? ' picking' : ''}${isPicked ? ' picked' : ''}`} data-id={message.id} tabIndex={-1} aria-label={`${message.name}, ${time}`} onKeyDown={onKeyDown} onContextMenu={onContextMenu} onClickCapture={onPick}>
+    <article className={`message${message.mine ? ' mine' : ''}${head ? ' head' : ''}${message.saved ? ' saved' : ''}${message.pinned ? ' pinned' : ''}${message.to_me ? ' to-me' : ''}${message.level === 'announcement' ? ' announced' : ''}${canPick ? ' picking' : ''}${isPicked ? ' picked' : ''}`} data-id={message.id} tabIndex={-1} aria-label={`${message.name}, ${time}`} onKeyDown={onKeyDown} onContextMenu={onContextMenu} onClickCapture={onPick}>
       {canPick ? <input type="checkbox" className="pick" checked={isPicked} readOnly aria-label={`${t('choose.one')}: ${message.name}, ${time}`} /> : null}
       {message.pinned || message.saved ? <div className="marks"><Icon name={message.pinned ? 'pin' : 'save'} /> {t(message.pinned ? 'pin.is' : 'save.is')}</div> : null}
       <div className="gutter">{head ? <Face name={message.name} /> : <time dateTime={message.at}>{time}</time>}</div>

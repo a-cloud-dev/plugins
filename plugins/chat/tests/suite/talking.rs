@@ -206,6 +206,14 @@ fn an_important_message_is_marked_for_everybody_until_it_is_deleted() {
 }
 
 #[test]
+fn an_announcement_is_known_as_one() {
+    let mut office = Office::start();
+    office.say_with("Season opens", json!({"level": "announcement"}));
+    office.be("ben");
+    assert_eq!(office.talk()["messages"][0]["level"], "announcement");
+}
+
+#[test]
 fn an_urgent_message_rings_again_until_it_is_read() {
     let mut office = Office::start();
     let people = json!({"people": ["ben", "cleo", "dario"], "key": "t"});

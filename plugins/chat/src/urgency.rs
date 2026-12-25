@@ -4,7 +4,7 @@ use acloud::prelude::*;
 
 use crate::tables::Urgency;
 
-const LEVELS: [&str; 2] = ["important", "urgent"];
+const LEVELS: [&str; 3] = ["important", "urgent", "announcement"];
 const MOST: i64 = 5000;
 
 pub fn known(level: &str) -> Result<()> {

@@ -45,4 +45,11 @@ export const rooms = {
   'free.maybe': 'Vielleicht nicht frei: {names}',
   'free.unknown': 'Kalender für dich nicht sichtbar: {names}',
   'free.others': 'Stattdessen frei:',
+  'also.pick': 'In weiteren Kanälen posten',
+  'also.in': 'Auch in',
+  'also.none': 'Nur in diesem Kanal',
+  'also.search': 'Kanal suchen',
+  'also.done': 'In {count} Kanälen gepostet',
+  'also.missed': 'Nicht gepostet in {names}: {reason}',
+  'level.announcement': 'Ankündigung',
 }

@@ -1,7 +1,9 @@
+use acloud::blobs::Blob;
 use acloud::prelude::*;
 
 use crate::context::Caller;
 use crate::messenger::{self as chat, Entry, Message};
+use crate::writing::{Outcome, Words};
 use crate::{live, origins, writing};
 
 const MOST_MESSAGES: usize = 20;
@@ -13,6 +15,14 @@ pub struct Passed {
     pub events: Vec<String>,
     pub to: Vec<String>,
     pub text: String,
+    pub key: String,
+}
+
+#[data]
+pub struct Spread {
+    pub events: Vec<String>,
+    pub to: String,
+    pub level: String,
     pub key: String,
 }
 
@@ -30,11 +40,11 @@ fn quoted(entry: &Entry, words: &str) -> String {
     }
 }
 
-fn wanted(caller: &Caller, room: &str, passed: &Passed) -> Result<Vec<Entry>> {
-    let mut found = chat::events(caller, &passed.events)?;
+fn wanted(caller: &Caller, room: &str, events: &[String]) -> Result<Vec<Entry>> {
+    let mut found = chat::events(caller, events)?;
     found.retain(|entry| entry.room == room && !entry.redacted);
     let mut entries = Vec::with_capacity(found.len());
-    for event in &passed.events {
+    for event in events {
         let at = found.iter().position(|entry| entry.id == *event);
         entries.push(found.swap_remove(at.ok_or_else(Error::not_found)?));
     }
@@ -49,7 +59,7 @@ pub fn forward(caller: &Caller, room: &str, passed: &Passed) -> Result<()> {
     if to.len() > MOST_PLACES || events.is_empty() || events.len() > MOST_MESSAGES {
         return Err(Error::invalid("problem.tooMany"));
     }
-    let entries = wanted(caller, room, passed)?;
+    let entries = wanted(caller, room, events)?;
     for (place, target) in to.iter().enumerate() {
         let messages: Vec<Message> = entries
             .iter()
@@ -72,4 +82,22 @@ pub fn forward(caller: &Caller, room: &str, passed: &Passed) -> Result<()> {
         live::room_changed(target)?;
     }
     live::inbox_changed(&caller.id)
+}
+
+pub fn spread(caller: &Caller, room: &str, wished: Spread) -> Result<Outcome> {
+    if wished.events.is_empty() || wished.events.len() > MOST_MESSAGES {
+        return Err(Error::invalid("problem.tooMany"));
+    }
+    let entries = wanted(caller, room, &wished.events)?;
+    if wished.to == room || entries.iter().any(|entry| entry.person != caller.id) {
+        return Err(Error::denied());
+    }
+    let words = Words {
+        text: entries[0].text().to_owned(),
+        level: wished.level,
+        key: wished.key,
+        ..Words::default()
+    };
+    let files: Vec<Blob> = entries.into_iter().filter_map(|entry| entry.file).collect();
+    writing::say(caller, &wished.to, &words, &files)
 }

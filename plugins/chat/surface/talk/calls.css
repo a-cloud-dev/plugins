@@ -54,3 +54,13 @@
 .poll .small{margin:6px 0 0}
 .poll .link{margin-left:8px}
 @media (prefers-reduced-motion:reduce){.option i{transition:none}}
+.also{display:flex;align-items:center;border-bottom:1px solid var(--border);padding:2px 8px 2px 6px}
+.also-in{display:flex;align-items:center;gap:6px;min-width:0;min-height:32px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--muted-foreground);font:inherit;font-size:13px;cursor:pointer}
+.also-in:hover{background:var(--accent)}
+.also-in span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.also-list{display:grid;gap:2px;width:min(300px,80vw);max-height:min(320px,50vh);overflow:auto;padding:6px}
+.also-list label{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 8px;border-radius:6px;cursor:pointer}
+.also-list label:hover{background:var(--accent)}
+.also-list input[type=search]{height:36px;margin-bottom:4px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:inherit;font:inherit}
+.announced .subject{margin:6px 0;padding:18px 16px;border-radius:8px;background:color-mix(in srgb,var(--primary) 16%,var(--background));font-size:24px}
+.level.announcement{color:var(--primary)}

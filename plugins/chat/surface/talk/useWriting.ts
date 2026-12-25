@@ -110,6 +110,7 @@ export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }:
   const [subject, setSubject] = useState(start.subject)
   const [everywhere, setEverywhere] = useState(false)
   const [level, setLevel] = useState('')
+  const [also, setAlso] = useState<string[]>([])
   const beats = useBeats(thread, draft)
   const chosen = useFiles()
   const write = (next: string) => {
@@ -128,16 +129,32 @@ export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }:
     chosen.clear()
     setEverywhere(false)
     setLevel('')
+    setAlso([])
     onQuote(null)
   }
   const local = useLocal(clear)
 
-  const say = async (pending: Pending, input: object, files: string[]) => {
+  const spread = async (rooms: string[], events: string[], level: string, key: string) => {
+    const missed: string[] = []
+    let why = ''
+    for (const [at, to] of rooms.entries()) {
+      const { ok, reason } = await call(`/c/${data.room}/spread`, { events, to, level, key: `${key}-${at}` })
+      if (ok) continue
+      missed.push(data.others.find((one) => one.id === to)?.name ?? '')
+      why = reason
+    }
+    if (missed.length > 0) tell('say', t('also.missed').replace('{names}', missed.join(', ')).replace('{reason}', why))
+    else if (rooms.length > 0) tell('say', t('also.done').replace('{count}', String(rooms.length + 1)))
+  }
+  const say = async (pending: Pending, input: object, files: string[], rooms: string[]) => {
     onPending((before) => [...before.filter((one) => one.key !== pending.key), { ...pending, failed: '' }])
     await beats.saved()
-    const { ok, reason } = await call(`/c/${data.room}/say`, input, files)
+    const { ok, value, reason } = await call(`/c/${data.room}/say`, input, files)
     if (!ok) onPending((before) => before.map((one) => (one.key === pending.key ? { ...one, failed: reason } : one)))
-    else setTimeout(() => onPending((before) => before.filter((one) => one.key !== pending.key)), 4000)
+    else {
+      setTimeout(() => onPending((before) => before.filter((one) => one.key !== pending.key)), 4000)
+      await spread(rooms, value?.events ?? [], pending.level, pending.key)
+    }
   }
   const command = async (said: string, before: string) => {
     const { ok, value, reason } = await call(`/c/${data.room}/say`, { text: said, thread, quote: null, everywhere: false, key: newKey() })
@@ -160,9 +177,9 @@ export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }:
     }
     const key = newKey()
     const input = { text: said, thread, quote: quote?.event ?? null, everywhere, level, key }
-    const pending: Pending = { key, text: said, files: files.length, failed: '', thread, quote: quote?.event ?? null, level, again: () => void say(pending, input, files) }
-    void say(pending, input, files)
+    const pending: Pending = { key, text: said, files: files.length, failed: '', thread, quote: quote?.event ?? null, level, again: () => void say(pending, input, files, also) }
+    void say(pending, input, files, also)
     return true
   }
-  return { text, write, subject, about, send, isReady, everywhere, setEverywhere, level, setLevel, chosen }
+  return { text, write, subject, about, send, isReady, everywhere, setEverywhere, level, setLevel, also, setAlso, chosen }
 }

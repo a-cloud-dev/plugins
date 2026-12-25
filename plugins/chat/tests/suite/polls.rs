@@ -149,3 +149,39 @@ fn several_messages_go_on_together_in_their_order() {
     let many = passed(vec![first; 21]);
     assert_eq!(refused(&office.act("forward", many)), 422);
 }
+
+#[test]
+fn a_post_goes_to_more_channels_with_its_files_and_only_ones_own() {
+    let mut office = Office::start();
+    let pier = office.room("pier", &["ada"]);
+    let way = office.there("say");
+    for name in ["plan.pdf", "tide.pdf"] {
+        let mut held = office.app.stand_ins();
+        held.attach(name, "application/pdf", name.as_bytes());
+    }
+    let words = json!({"text": "Season opens", "key": "s", "level": "announcement"});
+    let sent = value(office.post(&way, words));
+    let events = sent["events"].clone();
+    assert_eq!(events.as_array().map(Vec::len), Some(2));
+    let wished = |to: &str, events: &Value| json!({"events": events, "to": to, "level": "announcement", "key": "s-0"});
+    value(office.act("spread", wished(&pier, &events)));
+    let shown = office.props(&format!("/c/{pier}"))["messages"].clone();
+    let files: Vec<&Value> = shown
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|one| &one["file"]["name"])
+        .filter(|name| !name.is_null())
+        .collect();
+    assert_eq!(files, ["plan.pdf", "tide.pdf"]);
+    let harbour = office.harbour.clone();
+    assert_eq!(
+        refused(&office.act("spread", wished(&harbour, &events))),
+        403
+    );
+    let strange = json!([office.heard("ben", "Mine")]);
+    office.be("ada");
+    assert_eq!(refused(&office.act("spread", wished(&pier, &strange))), 403);
+    office.be("ben");
+    assert_ne!(refused(&office.act("spread", wished(&pier, &strange))), 200);
+}

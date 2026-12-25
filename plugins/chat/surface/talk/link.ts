@@ -13,6 +13,7 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   me: string
   name: string
   people: string[]
+  others: { id: string; name: string; team: string }[]
   tags: { name: string; mine: boolean }[]
   joined: number
   alone: boolean
@@ -39,12 +40,14 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
 }
 export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean }
 
+export const MOST_ALSO = 10
+
 export const NOTHING: TalkData = {
-  messages: [], older: null, newer: null, at: null, thread: null, seen: [], typing: [], panel: null, meeting: null, list: null, room: '', title: '', kind: '', posts: false, about: '', team: '', me: '', name: '', people: [], joined: 0, alone: false, channels: [], tags: [],
+  messages: [], older: null, newer: null, at: null, thread: null, seen: [], typing: [], panel: null, meeting: null, list: null, room: '', title: '', kind: '', posts: false, about: '', team: '', me: '', name: '', people: [], joined: 0, alone: false, channels: [], tags: [], others: [],
   shut: false, canSend: false, canBegin: false, canManage: false, encrypted: false, starred: false, shelf: null, notify: '', links: [], pins: 0, pin: null, draft: '', readUpTo: null, flagged: null, latest: null, unread: 0, answers: [], files: null, inCall: null,
 }
 
-export type Answer = { ok: boolean; value: { event: string | null; go: string | null; note: string | null } | null; reason: string }
+export type Answer = { ok: boolean; value: { event: string | null; go: string | null; note: string | null; events?: string[] } | null; reason: string }
 export type Pending = { key: string; text: string; files: number; failed: string; thread: string | null; quote: string | null; level: string; again: () => void }
 
 export type Link = {

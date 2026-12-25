@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { suggestions, type Suggestion } from '../../page/shared/suggest.ts'
 import { useLink } from './context.ts'
+import { AlsoIn } from './AlsoIn.tsx'
 import { Emoji } from './Emoji.tsx'
 import { Icon, Tool, type IconName } from './icons.tsx'
 import type { Pending, Quote } from './link.ts'
@@ -65,11 +66,11 @@ const SHORT = 14
 
 const LEVELS = ['', 'important', 'urgent']
 
-function Weight({ writing }: { writing: Writing }) {
+function Weight({ writing, asPost }: { writing: Writing; asPost: boolean }) {
   const { t } = useLink()
   const [isOpen, setOpen] = useState(false)
   const place = useRef<HTMLSpanElement>(null)
-  const items = LEVELS.map((id) => ({ id, label: t(id === '' ? 'level.normal' : `level.${id}`), checked: writing.level === id }))
+  const items = (asPost ? [...LEVELS, 'announcement'] : LEVELS).map((id) => ({ id, label: t(id === '' ? 'level.normal' : `level.${id}`), checked: writing.level === id }))
   return (
     <span ref={place}>
       <Tool icon="important" label={t('level.set')} pressed={writing.level !== ''} expanded={isOpen} onPress={() => setOpen(!isOpen)} />
@@ -83,7 +84,7 @@ const PollTool = () => {
   return <Tool icon="poll" label={t('poll.new')} onPress={() => tell('key', 'poll')} />
 }
 
-function Formats({ field, on, onChange, writing, asks }: { asks: boolean; field: Field; on: Format[]; onChange: (on: Format[]) => void; writing: Writing }) {
+function Formats({ field, on, onChange, writing, asks, asPost }: { asks: boolean; asPost: boolean; field: Field; on: Format[]; onChange: (on: Format[]) => void; writing: Writing }) {
   const { t } = useLink()
   const tool = ([name, icon]: [Format, IconName]) => <Tool key={name} icon={icon} label={t(`write.${name}`)} pressed={on.includes(name)} onPress={() => within(field, () => { format(name); onChange(formatsHere()) })} />
   return (
@@ -92,7 +93,7 @@ function Formats({ field, on, onChange, writing, asks }: { asks: boolean; field:
       <i />
       {ROWS.map(tool)}
       <i />
-      <Weight writing={writing} />
+      <Weight writing={writing} asPost={asPost} />
       {asks ? <PollTool /> : null}
     </div>
   )
@@ -184,9 +185,10 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
       <Offered offered={hints.offered} at={hints.at} onPick={hints.pick} />
       <div className="field">
         {asPost ? <div className="subject-line"><input autoFocus value={writing.subject} maxLength={150} placeholder={t('post.subject')} aria-label={t('post.subject')} onChange={(event) => writing.about(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); field.current?.focus() } }} /><Tool icon="close" label={t('post.close')} onPress={() => setOpen(false)} /></div> : null}
-        {formats || large ? <Formats asks={barred && thread === null} field={field} on={on} onChange={setOn} writing={writing} /> : null}
+        {formats || large ? <Formats asPost={asPost} asks={barred && thread === null} field={field} on={on} onChange={setOn} writing={writing} /> : null}
         {writing.level === '' ? null : <div className={`level ${writing.level}`}><Icon name="important" /> {t(`level.${writing.level}`)}<Tool icon="close" label={t('level.drop')} onPress={() => writing.setLevel('')} /></div>}
         {quote ? <div className="quoted"><b>{quote.name}</b> <span>{quote.words}</span><Tool icon="close" label={t('quote.drop')} onPress={() => onQuote(null)} /></div> : null}
+        {asPost ? <AlsoIn chosen={writing.also} onChange={writing.setAlso} /> : null}
         <Files writing={writing} />
         <div className="line-in">
           <RichField field={field} value={writing.text} label={asPost ? t('post.words') : placeholder} placeholder={asPost ? t('post.words') : placeholder} offered={{ count: hints.offered.length, at: hints.at }} onText={writing.write} onFormats={setOn} onFiles={writing.chosen.add} onKeyDown={onKeyDown} />
