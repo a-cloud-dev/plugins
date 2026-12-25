@@ -1,4 +1,4 @@
-package plugin:calendar@1.2.0;
+package plugin:calendar@1.5.0;
 
 interface api {
   variant failure {
@@ -32,6 +32,18 @@ interface api {
     start: string,
     end: string,
     time-zone: string,
+  }
+
+  record taken {
+    start: s64,
+    end: s64,
+    is-tentative: bool,
+  }
+
+  record busy-times {
+    person: string,
+    is-visible: bool,
+    taken: list<taken>,
   }
 
   enum repeat {
@@ -91,6 +103,10 @@ interface api {
     outdated: bool,
   }
 
+  busy: func(people: list<string>, %from: s64, to: s64) -> result<list<busy-times>, failure>;
+
+  reached-at: func(addresses: list<string>) -> result<_, failure>;
+
   calendars: func() -> result<list<string>, failure>;
 
   between: func(app: string, %from: s64, to: s64) -> result<list<dated>, failure>;
@@ -106,6 +122,10 @@ interface api {
   invitation: func(text: string) -> result<option<invited>, failure>;
 
   respond: func(text: string, answer: reply) -> result<_, failure>;
+
+  arrived: func(text: string, sender: string) -> result<bool, failure>;
+
+  respond-to: func(text: string, sender: string, answer: reply) -> result<_, failure>;
 }
 world use-calendar {
   import api;

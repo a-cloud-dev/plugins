@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use acloud::Timestamp;
 use acloud::testing::StandIns;
-use chat::calendar::{Attendee, Changes, Dated, Planned, Standing};
+use chat::calendar::{Attendee, BusyTimes, Changes, Dated, Planned, Standing, Taken};
 
 type Book = Rc<RefCell<Vec<(String, Planned)>>>;
 
@@ -97,12 +97,41 @@ fn changing(held: &mut StandIns, book: &Book) {
     );
 }
 
+fn times(book: &[(String, Planned)], person: String, from: i64, to: i64) -> BusyTimes {
+    let own = book
+        .iter()
+        .filter(|(owner, one)| *owner == person || one.guests.contains(&person))
+        .map(|(owner, one)| Taken {
+            start: seconds(&one.start),
+            end: seconds(&one.end),
+            is_tentative: *owner != person,
+        });
+    BusyTimes {
+        is_visible: person != "cleo",
+        taken: own.filter(|one| one.end > from && one.start < to).collect(),
+        person,
+    }
+}
+
+fn asking(held: &mut StandIns, book: &Book) {
+    let read = Rc::clone(book);
+    held.peer(
+        "calendar::busy",
+        move |(people, from, to): (Vec<String>, i64, i64)| {
+            let dates = read.borrow();
+            let found = people.into_iter().map(|one| times(&dates, one, from, to));
+            Ok(found.collect::<Vec<BusyTimes>>())
+        },
+    );
+}
+
 pub fn stand_in(held: &mut StandIns) {
     held.peer("calendar::calendars", |(): ()| {
         Ok(vec!["personal".to_owned(), "shared".to_owned()])
     });
     let book = Book::default();
     changing(held, &book);
+    asking(held, &book);
     let read = Rc::clone(&book);
     held.peer(
         "calendar::between",

@@ -1,6 +1,8 @@
 import { Button, DateField, Dialog, Form, Row, Select, Text, TextField, TimeField, useState, useT } from '@a-cloud/ui'
+import { FreeTimes } from './FreeTimes.tsx'
 import type { Act } from '../shared/act.ts'
 import { dayKey } from '../shared/clock.ts'
+import type { Slot } from '../shared/free.ts'
 import { spanFrom, type Span } from '../shared/meeting.ts'
 import { PeoplePicker, type Chosen } from '../shared/PeoplePicker.tsx'
 
@@ -10,8 +12,9 @@ const OWN = 'own'
 
 export type Shape = { title: string; about: string; people: Chosen[]; day: string; time: string; minutes: string; repeat: string | null }
 type Words = { title: string; about: string; submit: string }
-type Props = { words: Words; first: Shape; others?: string[]; allDay?: boolean; act: Act; onSend: (shape: Shape, span: Span) => Promise<string>; onClose: () => void }
+type Props = { words: Words; first: Shape; others?: string[]; allDay?: boolean; isKept?: boolean; act: Act; onSend: (shape: Shape, span: Span) => Promise<string>; onClose: () => void }
 
+const slotOf = (span: Span | null): Slot | null => (span === null ? null : { start: Date.parse(span.starts_at), end: Date.parse(span.ends_at) })
 const lengths = (minutes: string): string[] => [...new Set([...LENGTHS, minutes])].sort((one, other) => Number(one) - Number(other))
 
 function Times({ shape, first, isWrong, change }: { shape: Shape; first: Shape; isWrong: boolean; change: (part: Partial<Shape>) => void }) {
@@ -26,13 +29,15 @@ function Times({ shape, first, isWrong, change }: { shape: Shape; first: Shape; 
   )
 }
 
-export function MeetingForm({ words, first, others = [], allDay = false, act, onSend, onClose }: Props) {
+export function MeetingForm({ words, first, others = [], allDay = false, isKept = false, act, onSend, onClose }: Props) {
   const t = useT()
   const [shape, setShape] = useState(first)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const change = (part: Partial<Shape>) => setShape((before) => ({ ...before, ...part }))
   const span = spanFrom(shape.day, shape.time, Number(shape.minutes))
+  const slot = slotOf(span)
+  const own = isKept ? slotOf(spanFrom(first.day, first.time, Number(first.minutes))) : null
   const repeats = [...(first.repeat === null ? [{ value: OWN, label: t('meeting.repeat.own') }] : []), ...REPEATS.map((value) => ({ value, label: t(`meeting.repeat.${value === '' ? 'never' : value}`) }))]
   const send = async () => {
     if (!span) return
@@ -53,6 +58,7 @@ export function MeetingForm({ words, first, others = [], allDay = false, act, on
           {allDay ? null : <Times shape={shape} first={first} isWrong={span === null} change={change} />}
           <Select label={t('meeting.repeat')} value={shape.repeat ?? OWN} options={repeats} onChange={(repeat) => change({ repeat: repeat === OWN ? null : repeat })} />
         </Row>
+        {allDay || slot === null ? null : <FreeTimes people={shape.people} day={shape.day} slot={slot} own={own} act={act} onTake={(time) => change({ time })} />}
         <TextField label={t('meeting.words')} value={shape.about} onChange={(about) => change({ about })} multiline maxLength={2000} />
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cancel')}</Button>

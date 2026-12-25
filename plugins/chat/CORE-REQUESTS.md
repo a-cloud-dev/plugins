@@ -68,7 +68,13 @@ Tried on 73fdd82f with the real calendar app beside chat and two people: a plann
 
 **Changing a meeting** is done, with `meeting` and `change` of the calendar app (its commit `fe5f490`): only what a person touched is sent. The guest sees the new name after 1 s.
 
-**Wished from the calendar app:** `busy(people: Vec<String>, from: i64, to: i64) -> Result<Vec<Busy>>` in `dates`, with `person`, `is_visible` and the taken spans. `src/schedule/busy.rs` there knows it already. Then the form for a meeting says under each guest whether the time is free, as Teams does; today it says nothing. We do not work it out ourselves: only the calendar knows who may see whose times.
+**Who is free** is done, with `busy` of the calendar app (its commit `88fd3b9`): the form for a meeting names who is not free and offers other times. We only show what the calendar answers.
+
+**Wished from the calendar app:** a new person's calendar is shown to nobody, so the form mostly says "Calendar not shown to you". In Teams everybody of the organisation sees free and busy from the start, without titles. That is a decision of the owner; if wanted, it is a default share `busy` for everybody.
+
+## 39. The description of an event fits only one of the two pairs
+
+SDK 9e4384e writes `text = "..."` for an event in `deps/<app>.events.toml`, SDK 7577993 (its commit `cc2f07b`) a table of languages. Each refuses the file of the other, so chat with the calendar cannot be packed by both from one commit. Wished: the new one also reads the old sentence as English; until then a plugin runs `acloud-plugin add calendar` with the pair it is packed with.
 
 ## 31. Names that an `export` module cannot use
 

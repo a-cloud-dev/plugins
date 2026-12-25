@@ -190,3 +190,28 @@ fn only_who_planned_a_meeting_changes_it_and_never_to_a_wrong_time() {
     office.post(&format!("{path}/cancel"), json!({}));
     assert_eq!(refused(&office.post(&read, json!({}))), 403);
 }
+
+#[test]
+fn the_form_knows_who_is_free() {
+    let mut office = Office::with_calendar();
+    go(office.post("/meetings", planned("free")));
+    let asked = json!({
+        "people": ["ben", "ada", "cleo"], "start": "2027-03-01T00:00:00Z", "end": "2027-03-02T00:00:00Z",
+    });
+    let found = value(office.post("/meetings/free", asked.clone()));
+    let people: Vec<&Value> = found
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|line| &line["person"])
+        .collect();
+    assert_eq!(people, ["ada", "ben", "cleo"]);
+    assert_eq!(found[0]["taken"][0]["maybe"], false);
+    assert_eq!(found[1]["taken"][0]["maybe"], true);
+    assert_eq!(found[2]["known"], false);
+    let mut long = asked.clone();
+    long["end"] = json!("2027-04-01T00:00:00Z");
+    assert_eq!(refused(&office.post("/meetings/free", long)), 422);
+    let mut bare = Office::start();
+    assert_eq!(value(bare.post("/meetings/free", asked)), Value::Null);
+}

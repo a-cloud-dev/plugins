@@ -40,4 +40,9 @@ export const rooms = {
   'tag.about': 'A tag calls several people at once: write @ and its name in a channel of the team.',
   'problem.tagName': 'This name is not possible for a tag.',
   'problem.tagTaken': 'The team has a tag of this name already.',
+  'free.all': 'Everybody is free at this time.',
+  'free.busy': 'Not free: {names}',
+  'free.maybe': 'Perhaps not free: {names}',
+  'free.unknown': 'Calendar not shown to you: {names}',
+  'free.others': 'Free instead:',
 }

@@ -40,4 +40,9 @@ export const rooms = {
   'tag.about': 'Ein Tag ruft mehrere Personen auf einmal: Schreib in einem Kanal des Teams @ und seinen Namen.',
   'problem.tagName': 'Dieser Name geht für ein Tag nicht.',
   'problem.tagTaken': 'Das Team hat schon ein Tag mit diesem Namen.',
+  'free.all': 'Zu dieser Zeit sind alle frei.',
+  'free.busy': 'Nicht frei: {names}',
+  'free.maybe': 'Vielleicht nicht frei: {names}',
+  'free.unknown': 'Kalender für dich nicht sichtbar: {names}',
+  'free.others': 'Stattdessen frei:',
 }

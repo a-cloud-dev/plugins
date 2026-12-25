@@ -4,15 +4,45 @@
 mod raw {
     acloud::wit_bindgen::generate!({
         path: "deps/calendar.wit",
-        world: "plugin:calendar/use-calendar@1.2.0",
+        world: "plugin:calendar/use-calendar@1.5.0",
         runtime_path: "acloud::wit_bindgen::rt",
         generate_all,
     });
 }
 
 pub use raw::plugin::calendar::api::{
-    Attendee, Changes, Dated, Invited, Planned, Repeat, Reply, Span, Standing,
+    Attendee, BusyTimes, Changes, Dated, Invited, Planned, Repeat, Reply, Span, Standing, Taken,
 };
+
+#[track_caller]
+pub fn busy(
+    people: &[String],
+    from: impl Into<i64>,
+    to: impl Into<i64>,
+) -> acloud::Result<Vec<BusyTimes>> {
+    let from: i64 = from.into();
+    let to: i64 = to.into();
+    let stand_in = acloud::peer::stand_in("calendar::busy", || {
+        (people.to_vec(), from.to_owned(), to.to_owned())
+    });
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("calendar::busy", || {
+        raw::plugin::calendar::api::busy(people, from, to).map_err(failed)
+    })
+}
+
+#[track_caller]
+pub fn reached_at(addresses: &[String]) -> acloud::Result<()> {
+    let stand_in = acloud::peer::stand_in("calendar::reached_at", || (addresses.to_vec(),));
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("calendar::reached_at", || {
+        raw::plugin::calendar::api::reached_at(addresses).map_err(failed)
+    })
+}
 
 #[track_caller]
 pub fn calendars() -> acloud::Result<Vec<String>> {
@@ -106,6 +136,31 @@ pub fn respond(text: &str, answer: Reply) -> acloud::Result<()> {
     }
     acloud::peer::call("calendar::respond", || {
         raw::plugin::calendar::api::respond(text, answer).map_err(failed)
+    })
+}
+
+#[track_caller]
+pub fn arrived(text: &str, sender: &str) -> acloud::Result<bool> {
+    let stand_in =
+        acloud::peer::stand_in("calendar::arrived", || (text.to_owned(), sender.to_owned()));
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("calendar::arrived", || {
+        raw::plugin::calendar::api::arrived(text, sender).map_err(failed)
+    })
+}
+
+#[track_caller]
+pub fn respond_to(text: &str, sender: &str, answer: Reply) -> acloud::Result<()> {
+    let stand_in = acloud::peer::stand_in("calendar::respond_to", || {
+        (text.to_owned(), sender.to_owned(), answer.to_owned())
+    });
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("calendar::respond_to", || {
+        raw::plugin::calendar::api::respond_to(text, sender, answer).map_err(failed)
     })
 }
 

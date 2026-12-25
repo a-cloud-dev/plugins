@@ -1,3 +1,4 @@
+import { KNOWN } from './shared/act.ts'
 import { expect, test } from 'vitest'
 import { de } from './texts/de.ts'
 import { en } from './texts/en.ts'
@@ -53,6 +54,7 @@ const backend = Object.values(server).join('\n')
 const calls = [...source.matchAll(/\bt\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map((found) => found[1] ?? '')
 const plain = calls.flatMap((call) => [...call.matchAll(/'([a-zA-Z][\w.]+)'/g)].map((found) => found[1] ?? ''))
 const composed = Object.entries(FAMILIES).flatMap(([start, ends]) => ends.map((end) => start + end))
+const reasons = [...new Set([...backend.matchAll(/"problem\.(\w+)"/g)].map((found) => found[1] ?? ''))]
 const told = [...backend.matchAll(/"((?:problem|note)\.\w+)"/g)].map((found) => found[1] ?? '')
 const listed = [...source.matchAll(/'((?:keys|write|thread|message|save|pin|unread|unreads|remind|quote|feed|call|fold)\.\w+)'/g)].map((found) => found[1] ?? '')
 
@@ -77,4 +79,8 @@ test('every composed key belongs to a known family', () => {
 test('no text waits unused', () => {
   const used = new Set([...plain, ...composed, ...told, ...listed, ...[...source.matchAll(/'([a-z]\w*(?:\.\w+)*)'/g)].map((found) => found[1] ?? '')])
   expect(Object.keys(en).filter((key) => !used.has(key))).toEqual([])
+})
+
+test('the page tells every reason the server gives', () => {
+  expect(reasons.filter((name) => !KNOWN.includes(name))).toEqual([])
 })

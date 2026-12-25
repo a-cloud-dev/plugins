@@ -29,5 +29,5 @@ export function ChangeMeeting({ room, act, onClose }: { room: string; act: Act; 
     return ok ? '' : reason
   }
   const about = t(now.repeat === '' ? 'meeting.changeAbout' : 'meeting.changeAll')
-  return <MeetingForm words={{ title: t('meeting.change'), about, submit: t('save') }} first={first} others={now.others} allDay={now.all_day} act={act} onSend={send} onClose={onClose} />
+  return <MeetingForm words={{ title: t('meeting.change'), about, submit: t('save') }} first={first} others={now.others} allDay={now.all_day} isKept act={act} onSend={send} onClose={onClose} />
 }

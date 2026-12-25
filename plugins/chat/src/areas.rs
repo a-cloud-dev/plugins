@@ -244,6 +244,11 @@ pub mod shown {
         gone_to(format!("/c/{}", meetings::plan(&caller()?, wanted.0)?.room))
     }
 
+    #[post("/meetings/free")]
+    fn free_times(asked: Json<datebook::Asked>) -> Result<Answer> {
+        data(&datebook::free(&caller()?.id, asked.0)?)
+    }
+
     #[post("/meetings/now")]
     fn meet_now(wanted: Json<Instant>) -> Result<Answer> {
         let wanted = wanted.0;

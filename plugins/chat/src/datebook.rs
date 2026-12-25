@@ -4,6 +4,8 @@ use acloud::prelude::*;
 use crate::calendar::{self, Changes, Planned, Repeat};
 
 const APP: &str = "chat";
+const MOST_PEOPLE: usize = 50;
+const MOST_SECONDS: i64 = 3 * 86_400;
 
 pub struct Dated {
     pub key: Option<String>,
@@ -193,4 +195,52 @@ pub fn between(start: Timestamp, end: Timestamp) -> Result<Option<Vec<Dated>>> {
 
 pub fn calendars() -> Result<Vec<String>> {
     Ok(if_there(calendar::calendars())?.unwrap_or_default())
+}
+
+#[data]
+pub struct Asked {
+    pub people: Vec<String>,
+    pub start: Timestamp,
+    pub end: Timestamp,
+}
+
+#[data]
+pub struct TakenSpan {
+    pub start: Timestamp,
+    pub end: Timestamp,
+    pub maybe: bool,
+}
+
+#[data]
+pub struct FreeLine {
+    pub person: String,
+    pub known: bool,
+    pub taken: Vec<TakenSpan>,
+}
+
+fn free_line(times: calendar::BusyTimes) -> FreeLine {
+    let taken = times.taken.into_iter().map(|span| TakenSpan {
+        start: Timestamp::from_unix_seconds(span.start),
+        end: Timestamp::from_unix_seconds(span.end),
+        maybe: span.is_tentative,
+    });
+    FreeLine {
+        person: times.person,
+        known: times.is_visible,
+        taken: taken.collect(),
+    }
+}
+
+pub fn free(me: &str, asked: Asked) -> Result<Option<Vec<FreeLine>>> {
+    let (start, end) = (asked.start.unix_seconds(), asked.end.unix_seconds());
+    if start >= end || end - start > MOST_SECONDS {
+        return Err(Error::invalid("problem.time"));
+    }
+    let others = asked.people.into_iter().filter(|person| person != me);
+    let people: Vec<String> = std::iter::once(me.to_owned())
+        .chain(others)
+        .take(MOST_PEOPLE)
+        .collect();
+    let found = if_there(calendar::busy(&people, start, end))?;
+    Ok(found.map(|all| all.into_iter().map(free_line).collect()))
 }
