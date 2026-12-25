@@ -69,6 +69,14 @@ en = "The list of contacts in dark colours"
 de = "Die Liste der Kontakte in dunklen Farben"
 
 [[changelog]]
+version = "0.3.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Saving an address book, importing and exporting say in words when the connection is gone."]
+de = ["Beim Speichern eines Adressbuchs, beim Import und beim Export steht in Worten da, wenn die Verbindung fehlt."]
+
+[[changelog]]
 version = "0.3.2"
 date = "2026-12-25"
 

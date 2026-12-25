@@ -60,3 +60,19 @@ test('a note that was begun is there again after the page was loaded anew, on it
   expect((await at(2)).all('TextField')).toHaveLength(0)
   expect(told(await at(1, 'theirs'))).toContain('Somebody else changed this contact')
 })
+
+test('a visit that did not arrive says so in words, never with its code', async () => {
+  for (const [code, words] of [['failed 0', 'No connection. Try again.'], ['failed 500', 'That did not work. Please try again.']] as const) {
+    const visit = ({ method }: { method: string }) => (method === 'get' ? {} : { errors: { visit: code } })
+    const exchange = await openPage({ view: 'Exchange', data: JSON.parse(JSON.stringify({ frame, label: '', book: '' })), visit })
+    await exchange.fire(exchange.find('Form', 'Export'), 'submit', null)
+    expect(told(exchange)).toContain(words)
+    await exchange.fire(exchange.find('Form', 'Import'), 'submit', null)
+    expect(exchange.find('Form', 'Import').props.error).toBe(words)
+    const books = await openPage({ view: 'AddressBooks', data: JSON.parse(JSON.stringify({ frame })), visit })
+    await books.press(books.find('Button', 'New address book'))
+    await books.fire(books.find('Form', 'New address book'), 'submit', null)
+    expect(books.find('Form', 'New address book').props.error).toBe(words)
+    expect(told(exchange) + told(books)).not.toContain(code)
+  }
+})

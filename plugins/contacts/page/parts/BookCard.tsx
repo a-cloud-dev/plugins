@@ -1,5 +1,5 @@
 import { Button, ColourField, Form, IconButton, Menu, Row, Section, Select, Stack, Text, TextField, useForm, useState, useT } from '@a-cloud/ui'
-import type { Act } from '../shared/act.ts'
+import { formError, type Act } from '../shared/act.ts'
 import { asHex, colours, hexOf, signalOf } from '../shared/colours.ts'
 import { fill, many, short, type Texts } from '../shared/format.ts'
 import { canManage, type Book, type Share } from '../shared/types.ts'
@@ -14,7 +14,7 @@ export function BookForm({ book, onDone }: { book?: Book; onDone: () => void }) 
   const form = useForm({ name: book?.name ?? '', description: book?.description ?? '', colour: asHex(book?.colour ?? '') })
   const send = () => (book ? form.put(`/books/${book.id}`, { onSuccess: onDone }) : form.post('/books', { onSuccess: onDone }))
   return (
-    <Form label={t(book ? 'book.change' : 'book.new')} error={form.error} onSubmit={send}>
+    <Form label={t(book ? 'book.change' : 'book.new')} error={formError(t, form.errors)} onSubmit={send}>
       <TextField label={t('book.name')} autoFocus required maxLength={100} {...form.field('name')} />
       <TextField label={t('book.description')} maxLength={500} {...form.field('description')} />
       <ColourField label={t('book.colour')} value={signalOf(form.data.colour)} options={colours(t)} onChange={(colour) => form.setData({ colour: hexOf(colour) })} />

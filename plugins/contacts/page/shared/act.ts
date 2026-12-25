@@ -24,9 +24,11 @@ export function reasonOf(t: (key: string) => string, errors: Record<string, stri
   if (failure === undefined) return undefined
   const [name, text] = failure
   if (name === 'conflict') return t('clash')
-  const isCode = name === 'call' && (text === 'invalid' || text.startsWith('failed '))
+  const isCode = name === 'visit' || (name === 'call' && (text === 'invalid' || text.startsWith('failed ')))
   return isCode ? t(REASONS[text] ?? 'failed') : text
 }
+
+export const formError = (t: (key: string) => string, { '': own, visit }: Record<string, string>): string | undefined => (visit === undefined ? own : reasonOf(t, { visit }))
 
 export function useAct(): Act {
   const t = useT()
@@ -94,7 +96,7 @@ export function useAct(): Act {
     say('')
     const errors = await visit('post', path, data)
     setBusy(false)
-    say(Object.values(errors)[0] ?? '')
+    say(reasonOf(t, errors) ?? '')
   }
   return { run, go, place, quiet, tell, ask, message, busy, say }
 }
