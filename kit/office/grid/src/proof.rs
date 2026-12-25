@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use gridcraft_engine::core::{CellRef, Value};
 use gridcraft_engine::model::{Shape, ShapeKind, Sheet};
-use office_bridge::{SLIPS, german};
+use office_bridge::SLIPS;
 use serde_json::{Value as Json, json};
 
 use crate::editor::Editor;
@@ -106,19 +106,19 @@ fn change(sheet: &Sheet, params: &Json, text: &str, to: &str) -> Option<(&'stati
 }
 
 impl Editor {
-    fn usual(&self) -> &'static str {
-        match self.language {
+    fn usual(&self) -> &str {
+        self.speller.spoken().unwrap_or(match self.language {
             Language::German => "de-DE",
             Language::English => "en-US",
-        }
+        })
     }
 
-    pub fn speaks(&self) -> bool {
-        german(self.usual())
+    pub fn wanted(&self) -> Vec<&'static str> {
+        self.speller.wanted([self.usual()])
     }
 
-    pub fn teach(&mut self, list: &[u8]) -> Result<(), String> {
-        self.speller.teach(list)
+    pub fn teach(&mut self, name: &str, list: &[u8]) -> Result<(), String> {
+        self.speller.teach(name, list)
     }
 
     pub(crate) fn proofed(&mut self, id: &str, params: &Json) -> Option<Result<Json, String>> {

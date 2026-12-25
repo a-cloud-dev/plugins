@@ -14,7 +14,8 @@ fn taught() -> Result<Editor, Box<dyn std::error::Error>> {
     flate2::read::GzDecoder::new(LIST).read_to_end(&mut list)?;
     let mut editor = Editor::open("pitch.pptx", PITCH)?;
     editor.speak("de");
-    editor.teach(&list)?;
+    assert_eq!(editor.wanted(), ["german"]);
+    editor.teach("german", &list)?;
     Ok(editor)
 }
 
@@ -26,7 +27,7 @@ fn list(editor: &mut Editor, id: &str) -> Result<Vec<Value>, String> {
 #[test]
 fn the_template_is_free_of_slips_and_a_slip_gets_a_wave() -> Tried {
     let mut editor = taught()?;
-    assert!(editor.speaks());
+    assert!(editor.wanted().is_empty());
     assert_eq!(list(&mut editor, "spell.slips")?, Vec::<Value>::new());
     assert_eq!(list(&mut editor, "office.texts")?, Vec::<Value>::new());
     editor.run("insert.textBox", &json!({ "text": "Größere Umsaetze" }))?;
@@ -72,7 +73,7 @@ fn text_without_a_language_speaks_that_of_the_rest() -> Tried {
     editor.speak("de");
     assert_eq!(list(&mut editor, "spell.slips")?, Vec::<Value>::new());
     editor.run("insert.textBox", &json!({ "text": "Some wrods" }))?;
-    assert!(!editor.speaks());
+    assert!(editor.wanted().is_empty());
     let slips = list(&mut editor, "spell.slips")?;
     assert_eq!(
         (&slips[0]["word"], &slips[0]["lang"]),
@@ -93,5 +94,13 @@ fn the_word_being_typed_gets_no_wave_and_a_known_word_none_at_all() -> Tried {
     assert_eq!(list(&mut editor, "spell.waves")?.len(), 1);
     editor.run("spell.learn", &json!({ "words": ["Blorix"] }))?;
     assert_eq!(list(&mut editor, "spell.waves")?, Vec::<Value>::new());
+    Ok(())
+}
+
+#[test]
+fn a_whole_presentation_turns_to_polish() -> Tried {
+    let mut editor = taught()?;
+    editor.run("format.languageAll", &json!({ "lang": "pl-PL" }))?;
+    assert_eq!(editor.wanted(), ["polish"]);
     Ok(())
 }

@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use office_bridge::{LEARN, Tongue, WAVES, german, read};
+use office_bridge::{LEARN, Tongue, WAVES, list_of, read};
 use serde_json::{Value, json};
 use wordcraft_engine::Selection;
 use wordcraft_engine::doc::{Paragraph, Path, Pos, StoryRef};
@@ -45,29 +45,31 @@ impl Editor {
             .map(|(range, own)| {
                 let props = styles.resolve_char_in(style, None, own);
                 let read = !props.no_proof && !props.hidden && props.link.is_none();
-                (range, props.lang.filter(|lang| read && german(lang)))
+                (
+                    range,
+                    props.lang.filter(|lang| read && list_of(lang).is_some()),
+                )
             })
             .collect()
     }
 
-    pub fn speaks(&self) -> bool {
+    pub fn wanted(&self) -> Vec<&'static str> {
         let document = &self.session.doc;
         let parts = document.parts.keys().map(|id| StoryRef::Part(*id));
-        std::iter::once(StoryRef::Body).chain(parts).any(|story| {
-            document.para_paths(story).into_iter().any(|path| {
-                document.para(story, &path).is_some_and(|paragraph| {
-                    !paragraph.text.is_empty()
-                        && self
-                            .tongues(paragraph)
-                            .iter()
-                            .any(|(_, lang)| lang.is_some())
-                })
-            })
-        })
+        let mut langs = BTreeSet::new();
+        for story in std::iter::once(StoryRef::Body).chain(parts) {
+            for path in document.para_paths(story) {
+                let written = document.para(story, &path);
+                if let Some(paragraph) = written.filter(|held| !held.text.is_empty()) {
+                    langs.extend(self.tongues(paragraph).into_iter().filter_map(|run| run.1));
+                }
+            }
+        }
+        self.speller.wanted(langs.iter().map(String::as_str))
     }
 
-    pub fn teach(&mut self, list: &[u8]) -> Result<(), String> {
-        self.speller.teach(list)
+    pub fn teach(&mut self, name: &str, list: &[u8]) -> Result<(), String> {
+        self.speller.teach(name, list)
     }
 
     pub(crate) fn slips(&self, story: StoryRef, path: &Path) -> Vec<Slip> {
@@ -109,7 +111,7 @@ impl Editor {
     }
 
     fn waves(&mut self, params: &Value) -> Value {
-        if !self.speller.is_taught() || !self.session.view.proofing {
+        if !self.speller.has_lists() || !self.session.view.proofing {
             return json!([]);
         }
         let layout = self.laid();
@@ -195,7 +197,7 @@ impl Editor {
     }
 
     pub(crate) fn spelled(&mut self, id: &str, params: &Value) -> Option<Result<Value, String>> {
-        if !self.speller.is_taught() {
+        if !self.speller.has_lists() {
             return None;
         }
         if id == "review.spelling" {

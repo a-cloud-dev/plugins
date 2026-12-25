@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.5.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Spelling in French, Spanish, Portuguese, Dutch, Polish and Danish, in documents, spreadsheets and presentations, also with several languages in one document.", "Choose the language of a presentation under Review, that of a spreadsheet in the spelling pane.", "What you type after a click on a tab of the ribbon goes into your file."]
+de = ["Rechtschreibung auf Französisch, Spanisch, Portugiesisch, Niederländisch, Polnisch und Dänisch, in Dokumenten, Tabellen und Präsentationen, auch mit mehreren Sprachen in einem Dokument.", "Die Sprache einer Präsentation wählst du unter Überprüfen, die einer Tabelle im Bereich Rechtschreibung.", "Was du nach einem Klick auf einen Reiter des Menübands tippst, landet in deiner Datei."]
+
+[[changelog]]
 version = "0.4.9"
 date = "2026-12-25"
 

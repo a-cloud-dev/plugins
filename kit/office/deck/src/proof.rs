@@ -1,9 +1,10 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use deckcraft_engine::geom::Point;
 use deckcraft_engine::model::{Paragraph, ShapeId, ShapeKind, Slide, walk};
 use deckcraft_engine::{DocState, TextSel};
-use office_bridge::{Tongue, WAVES, german, read};
+use office_bridge::{Tongue, WAVES, read};
 use serde_json::{Value, json};
 
 use crate::Editor;
@@ -120,16 +121,20 @@ impl Editor {
             .unwrap_or(own)
     }
 
-    pub fn speaks(&self) -> bool {
+    pub fn wanted(&self) -> Vec<&'static str> {
         let usual = self.usual();
-        self.slides()
+        let slides = self.slides();
+        let langs = slides
             .iter()
             .flat_map(|slide| written(slide))
-            .any(|held| !held.paragraph.is_empty() && german(held.language().unwrap_or(usual)))
+            .filter(|held| !held.paragraph.is_empty())
+            .map(|held| held.language().unwrap_or(usual).to_owned())
+            .collect::<BTreeSet<_>>();
+        self.speller.wanted(langs.iter().map(String::as_str))
     }
 
-    pub fn teach(&mut self, list: &[u8]) -> Result<(), String> {
-        self.speller.teach(list)
+    pub fn teach(&mut self, name: &str, list: &[u8]) -> Result<(), String> {
+        self.speller.teach(name, list)
     }
 
     pub(crate) fn texts(&self) -> Value {

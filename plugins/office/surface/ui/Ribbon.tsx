@@ -201,6 +201,7 @@ export function Ribbon({ tabs, current, onChoose, open, onFold, onFile, end }: P
               aria-selected={item === tab}
               aria-controls={open && item === tab ? 'ribbon-panel' : undefined}
               tabIndex={item === tab ? 0 : -1}
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 onChoose(item.key)
                 if (innerWidth <= NARROW) onFold(!open || item !== tab)
@@ -213,7 +214,7 @@ export function Ribbon({ tabs, current, onChoose, open, onFold, onFile, end }: P
           ))}
         </div>
         {end}
-        <button type="button" className="fold" aria-expanded={open} title={say(['Show or hide the ribbon', 'Menüband ein- oder ausblenden'])} aria-label={say(['Show or hide the ribbon', 'Menüband ein- oder ausblenden'])} onClick={() => onFold(!open)}>
+        <button type="button" className="fold" onMouseDown={(event) => event.preventDefault()} aria-expanded={open} title={say(['Show or hide the ribbon', 'Menüband ein- oder ausblenden'])} aria-label={say(['Show or hide the ribbon', 'Menüband ein- oder ausblenden'])} onClick={() => onFold(!open)}>
           {open ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
         </button>
       </div>

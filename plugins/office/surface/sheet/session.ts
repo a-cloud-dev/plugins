@@ -52,6 +52,7 @@ export class SheetSession extends Session<SheetState> {
   private wanted: Frame | null = null
   private looking = false
   carried = ''
+  spoken: string | null = null
   sought: Params | null = null
   private done: [id: string, params: Params] | null = null
 
@@ -94,6 +95,11 @@ export class SheetSession extends Session<SheetState> {
 
   again(): Promise<unknown> {
     return this.done ? this.run(...this.done) : Promise.resolve()
+  }
+
+  async speaks(lang: string): Promise<void> {
+    await this.ask('spell.speak', { lang })
+    this.spoken = lang
   }
 
   override run(id: string, params: Params = {}): Promise<unknown> {

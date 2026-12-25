@@ -1,4 +1,4 @@
-use office_bridge::{german, read};
+use office_bridge::read;
 use serde_json::{Value, json};
 use wordcraft_engine::doc::{Pos, StoryRef};
 use wordcraft_engine::proof::missing_dictionary;
@@ -39,7 +39,7 @@ impl Editor {
                     return None;
                 }
                 let lang = self.tongue(paragraph)?;
-                let spoken = self.speller.is_taught() && german(&lang);
+                let spoken = self.speller.knows(&lang);
                 missing_dictionary(Some(&lang)).filter(|_| !spoken)?;
                 let place = Pos::new(StoryRef::Body, path, 0);
                 Some(json!({ "place": place, "text": paragraph.text, "lang": lang }))

@@ -7,6 +7,7 @@ type Tried = Result<(), Box<dyn std::error::Error>>;
 type Opened = Result<Editor, Box<dyn std::error::Error>>;
 
 const LIST: &[u8] = include_bytes!("../../../../plugins/office/surface/assets/words/german.dat");
+const FRENCH: &[u8] = include_bytes!("../../../../plugins/office/surface/assets/words/french.dat");
 const BLANK: &[u8] = include_bytes!("../../../../plugins/office/templates/blank-de.docx");
 
 fn untaught(text: &str) -> Opened {
@@ -24,7 +25,7 @@ fn written(text: &str) -> Opened {
     let mut list = Vec::new();
     flate2::read::GzDecoder::new(LIST).read_to_end(&mut list)?;
     let mut editor = untaught(text)?;
-    editor.teach(&list)?;
+    editor.teach("german", &list)?;
     editor.run("caret.docStart", &json!({}))?;
     Ok(editor)
 }
@@ -41,7 +42,7 @@ fn ask(editor: &mut Editor, id: &str, params: &Value) -> Result<Value, String> {
 #[test]
 fn german_text_asks_for_the_list_and_gets_its_waves() -> Tried {
     let mut editor = untaught("Die Addresse ist richtig, die Rechnug nicht.")?;
-    assert!(editor.speaks());
+    assert_eq!(editor.wanted(), ["german"]);
     assert_eq!(waves(&mut editor)?, 0);
     let mut editor = written("Die Addresse ist richtig, die Rechnug nicht.")?;
     assert_eq!(waves(&mut editor)?, 2);
@@ -121,5 +122,27 @@ fn headers_and_footnotes_get_waves_too() -> Tried {
     editor.run("insert.editHeader", &json!({}))?;
     editor.run("text.insert", &json!({ "text": "Unser Brifkopf hier" }))?;
     assert_eq!(waves(&mut editor)?, 2);
+    Ok(())
+}
+
+#[test]
+fn french_in_a_german_letter_is_checked_in_french() -> Tried {
+    let mut editor = written("Guten Tag. ")?;
+    editor.run("caret.docEnd", &json!({}))?;
+    editor.run("review.language", &json!({ "lang": "fr-FR" }))?;
+    editor.run(
+        "text.insert",
+        &json!({ "text": "Bonjour, voici le developpement" }),
+    )?;
+    assert_eq!(editor.wanted(), ["french"]);
+    let mut list = Vec::new();
+    flate2::read::GzDecoder::new(FRENCH).read_to_end(&mut list)?;
+    editor.teach("french", &list)?;
+    assert!(editor.wanted().is_empty());
+    editor.run("caret.docStart", &json!({}))?;
+    assert_eq!(waves(&mut editor)?, 1);
+    let found = ask(&mut editor, "review.spelling", &json!({}))?;
+    assert_eq!(found["text"], "developpement");
+    assert_eq!(found["suggestions"][0], "développement");
     Ok(())
 }

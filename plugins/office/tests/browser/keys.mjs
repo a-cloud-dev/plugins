@@ -89,6 +89,21 @@ test('signs come by key in a document: a hyphen that holds and a sign by its num
   await at.page.close()
 })
 
+test('what is typed after a click on a tab goes into the file', async () => {
+  const word = await opened('blank-de.docx', '.sheet')
+  await word.tab('Einfügen')
+  await word.page.keyboard.type('Lyon')
+  assert.match(part(await savedFrom(word), 'word/document.xml'), /Lyon/)
+  await word.page.close()
+  const sheet = await opened('blank-de.xlsx', '.cells canvas')
+  await sheet.page.keyboard.type('Ma')
+  await sheet.tab('Daten')
+  await sheet.page.keyboard.type('inz')
+  await sheet.page.keyboard.press('Enter')
+  assert.match(part(await savedFrom(sheet), 'xl/sharedStrings.xml'), />Mainz</)
+  await sheet.page.close()
+})
+
 test('Ctrl+F2 prints in all three apps', async () => {
   for (const [file, drawn] of [['blank-de.docx', '.sheet'], ['blank-de.xlsx', '.cells canvas'], ['pitch-de.pptx', '.stage']]) {
     const at = await opened(file, drawn)

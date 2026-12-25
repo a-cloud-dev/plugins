@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { opened, savedFrom, test } from './opened.mjs'
 import { part } from './zip.mjs'
 
-test('a French document says that the browser checks it and takes what was mended', async () => {
+test('an Italian document says that the browser checks it and takes what was mended', async () => {
   const at = await opened('blank-de.docx', '.sheet')
   const { keyboard } = at.page
   await at.tab('Überprüfen')
   await at.press('Sprache')
-  await at.frame.getByRole('menuitemcheckbox', { name: 'Französisch' }).click()
+  await at.frame.getByRole('menuitemcheckbox', { name: 'Italienisch' }).click()
   await keyboard.type('Dass ist gut.')
   await keyboard.press('Enter')
   await keyboard.type('Ein Fehlerr')

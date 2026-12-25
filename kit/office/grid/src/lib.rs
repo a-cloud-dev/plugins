@@ -47,13 +47,13 @@ impl Engine {
         self.editor.speak(tag);
     }
 
-    pub fn speaks(&self) -> bool {
-        self.editor.speaks()
+    pub fn wanted(&self) -> String {
+        serde_json::json!(self.editor.wanted()).to_string()
     }
 
-    pub fn teach(&mut self, list: &[u8]) -> Result<(), JsError> {
+    pub fn teach(&mut self, name: &str, list: &[u8]) -> Result<(), JsError> {
         self.editor
-            .teach(list)
+            .teach(name, list)
             .map_err(|error| JsError::new(&error))
     }
 

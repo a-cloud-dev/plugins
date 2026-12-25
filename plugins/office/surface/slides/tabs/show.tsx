@@ -1,6 +1,7 @@
-import { Accessibility, AppWindow, ArrowLeft, ArrowRight, BookOpen, Calculator, Check, EyeOff, Grid2x2, Hand, Highlighter, LayoutDashboard, LayoutPanelTop, ListTree, Lock, MessageSquare, MessageSquarePlus, MonitorPlay, MousePointer2, Eraser, PenLine, Play, Presentation, Printer, Rows3, Ruler, Settings2, Shapes, SpellCheck, StickyNote, Timer, Trash2, X, ZoomIn } from 'lucide-react'
+import { Accessibility, AppWindow, ArrowLeft, ArrowRight, BookOpen, Calculator, Check, EyeOff, Grid2x2, Hand, Highlighter, Languages, LayoutDashboard, LayoutPanelTop, ListTree, Lock, MessageSquare, MessageSquarePlus, MonitorPlay, MousePointer2, Eraser, PenLine, Play, Presentation, Printer, Rows3, Ruler, Settings2, Shapes, SpellCheck, StickyNote, Timer, Trash2, X, ZoomIn } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { Tick } from '../../ui/Tick.tsx'
+import { LANGUAGES } from '../../ui/languages.ts'
 import { button, menu, type Control, type Entry, type Tab } from '../../ui/ribbon.ts'
 import { DeckPalette } from '../colours.tsx'
 import type { FrameState, Model } from '../model.ts'
@@ -39,12 +40,20 @@ export const show = (model: Model): Tab => {
 }
 
 export const review = (model: Model): Tab => {
-  const { frame } = model
+  const { frame, state } = model
+  const language = state.view.text || state.view.shapes.length ? 'format.language' : 'format.languageAll'
+  const languages: readonly Entry[] = [
+    { heading: language === 'format.language' ? ['Of the chosen text', 'Des gewählten Textes'] : ['Of the whole presentation', 'Der ganzen Präsentation'] },
+    ...LANGUAGES.map(([lang, words]): Entry => ({ id: language, params: { lang }, words })),
+    { line: true },
+    { id: language, params: { noProof: true }, words: ['Do not check this text', 'Diesen Text nicht prüfen'] },
+  ]
   return {
     key: 'review',
     words: ['Review', 'Überprüfen'],
     groups: [
       { key: 'proofing', words: ['Proofing', 'Dokumentprüfung'], icon: Calculator, blocks: [{ big: button('ui.spelling', ['Spelling', 'Rechtschreibung'], SpellCheck, { on: () => frame.pane === 'spelling' }) }, { big: button('ui.statistics', ['Word count', 'Wörter zählen'], Calculator) }] },
+      { key: 'language', words: ['Language', 'Sprache'], icon: Languages, blocks: [{ big: menu('', ['Language', 'Sprache'], Languages, languages) }] },
       { key: 'accessibility', words: ['Accessibility', 'Barrierefreiheit'], icon: Accessibility, blocks: [{ big: button('ui.accessibility', ['Check accessibility', 'Barrierefreiheit überprüfen'], Accessibility, { on: () => frame.pane === 'accessibility' }) }] },
       {
         key: 'comments',

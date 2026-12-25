@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 pub use losses::losses;
 pub use quotes::{german, german_quote};
-pub use spell::{LEARN, NEAR, SLIPS, Speller, Tongue, WAVES, words};
+pub use spell::{LEARN, NEAR, SLIPS, Speller, Tongue, WAVES, list_of, words};
 pub use theme::Theme;
 pub use twins::twin;
 

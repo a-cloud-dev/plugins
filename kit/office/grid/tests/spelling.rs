@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 
 type Tried = Result<(), Box<dyn std::error::Error>>;
 
+const SPANISH: &[u8] =
+    include_bytes!("../../../../plugins/office/surface/assets/words/spanish.dat");
 const LIST: &[u8] = include_bytes!("../../../../plugins/office/surface/assets/words/german.dat");
 
 const BLANK: &[u8] = include_bytes!("../../../../plugins/office/templates/blank-de.xlsx");
@@ -14,7 +16,7 @@ fn filled(cells: &[(&str, &str)]) -> Result<Editor, Box<dyn std::error::Error>> 
     flate2::read::GzDecoder::new(LIST).read_to_end(&mut list)?;
     let mut editor = Editor::open("blank-de.xlsx", BLANK, None)?;
     editor.speak("de");
-    editor.teach(&list)?;
+    editor.teach("german", &list)?;
     for (cell, text) in cells {
         editor.run("edit.goTo", &json!({ "reference": cell }))?;
         editor.run("surface.enter", &json!({ "text": text, "then": "stay" }))?;
@@ -61,7 +63,7 @@ fn ignored_and_learned_words_are_right_and_an_english_person_is_checked_in_engli
     let texts = editor.ask("surface.texts", &json!({}))?;
     assert_eq!(texts["value"], json!([]));
     editor.speak("en");
-    assert!(!editor.speaks());
+    assert!(editor.wanted().is_empty());
     editor.run("edit.goTo", &json!({ "reference": "A1" }))?;
     editor.run(
         "surface.enter",
@@ -69,5 +71,26 @@ fn ignored_and_learned_words_are_right_and_an_english_person_is_checked_in_engli
     )?;
     let found = slips(&mut editor)?;
     assert_eq!((&found[0]["word"], found.len()), (&json!("reciepts"), 1));
+    Ok(())
+}
+
+#[test]
+fn a_sheet_is_checked_in_the_language_that_is_chosen() -> Tried {
+    let mut editor = Editor::open("liste.xlsx", BLANK, None)?;
+    editor.speak("de");
+    editor.run(
+        "surface.enter",
+        &json!({ "text": "exelente", "then": "stay" }),
+    )?;
+    editor.run("spell.speak", &json!({ "lang": "es-ES" }))?;
+    assert_eq!(editor.wanted(), ["spanish"]);
+    let mut list = Vec::new();
+    flate2::read::GzDecoder::new(SPANISH).read_to_end(&mut list)?;
+    editor.teach("spanish", &list)?;
+    let slips = editor.run("spell.slips", &json!({}))?["value"].take();
+    assert_eq!(
+        [&slips[0]["word"], &slips[0]["lang"]],
+        ["exelente", "es-ES"]
+    );
     Ok(())
 }

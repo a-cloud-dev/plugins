@@ -2,7 +2,7 @@ use std::io::Read;
 
 use super::Speller;
 
-type Tried = Result<(), Box<dyn std::error::Error>>;
+pub type Tried = Result<(), Box<dyn std::error::Error>>;
 
 const LIST: &[u8] = include_bytes!("../../../../../plugins/office/surface/assets/words/german.dat");
 
@@ -10,11 +10,11 @@ fn speller() -> Result<Speller, Box<dyn std::error::Error>> {
     let mut list = Vec::new();
     flate2::read::GzDecoder::new(LIST).read_to_end(&mut list)?;
     let mut speller = Speller::default();
-    speller.teach(&list)?;
+    speller.teach("german", &list)?;
     Ok(speller)
 }
 
-fn wrong<'a>(speller: &Speller, text: &'a str, lang: &str) -> Vec<&'a str> {
+pub fn wrong<'a>(speller: &Speller, text: &'a str, lang: &str) -> Vec<&'a str> {
     let runs = [(0..text.len(), Some(lang.to_owned()))];
     let places = speller.slips(text, &runs).into_iter();
     places.filter_map(|(place, _)| text.get(place)).collect()
@@ -151,7 +151,18 @@ fn english_is_checked_where_it_is_asked_for() -> Tried {
 #[test]
 fn a_damaged_list_is_refused() {
     let mut speller = Speller::default();
-    assert!(speller.teach(&[9, 0, 0, 0, 1]).is_err());
-    assert!(speller.teach(&[3, 0, 0, 0, 0, 9, 0]).is_err());
-    assert!(!speller.is_taught() && speller.right("Fehlre", "de-DE"));
+    assert!(speller.teach("german", &[9, 0, 0, 0, 1]).is_err());
+    assert!(speller.teach("german", &[3, 0, 0, 0, 0, 9, 0]).is_err());
+    assert!(!speller.knows("de-DE") && speller.right("Fehlre", "de-DE"));
+}
+
+#[test]
+fn only_lists_that_are_missing_are_wanted() -> Tried {
+    let mut speller = speller()?;
+    let langs = ["de-CH", "fr-FR", "en-US", "it-IT", "fr-BE", "pt-PT"];
+    assert_eq!(speller.wanted(langs), ["french", "portuguese"]);
+    assert!(speller.teach("french", b"no list").is_err());
+    assert_eq!(speller.wanted(["fr"]), ["french"]);
+    assert!(speller.right("maisson", "fr"));
+    Ok(())
 }

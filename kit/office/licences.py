@@ -53,6 +53,9 @@ def main():
     for name in ("Carlito 1.104", "Caladea 1.001", "Liberation 2.1.5"):
         entries.append((f"{name}, unchanged, packed as WOFF2 (OFL-1.1)", [pathlib.Path("licences", name.split()[0].lower() + ".txt")]))
     entries.append(("The German word list (CC-BY-SA-4.0)", [pathlib.Path("licences", "german.txt")]))
+    entries.append(("The other word lists (MPL-2.0, Dutch BSD-3-Clause)", [pathlib.Path("licences", "lists.txt")]))
+    for path in sorted(pathlib.Path("licences", "lists").glob("*.txt")):
+        entries.append((f"The other word lists: {path.stem}", [path]))
     groups, missing = {}, []
     for label, files in entries:
         own = pathlib.Path("licences", label.split()[0] + ".txt")

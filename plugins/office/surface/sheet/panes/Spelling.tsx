@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { Words } from '../../core/words.ts'
+import { useWords, type Words } from '../../core/words.ts'
 import { Checked, type Wrong } from '../../ui/Checked.tsx'
+import { LANGUAGES } from '../../ui/languages.ts'
 import { Pane } from '../../ui/Pane.tsx'
 import { Proof, type Text } from '../../ui/Proof.tsx'
 import type { Model } from '../model.ts'
@@ -21,6 +22,8 @@ function put(text: string, start: number, word: string, to: string): string {
 export function Spelling({ model, onClose }: { model: Model; onClose: () => void }) {
   const { session, state } = model
   const { revision, sheet } = state.view
+  const say = useWords()
+  const [language, setLanguage] = useState(() => session.spoken ?? (document.documentElement.lang.startsWith('de') ? 'de-DE' : 'en-US'))
   const [texts, setTexts] = useState<readonly Placed[] | null>(null)
   useEffect(() => {
     let here = true
@@ -28,15 +31,29 @@ export function Spelling({ model, onClose }: { model: Model; onClose: () => void
     return () => {
       here = false
     }
-  }, [session, revision, sheet])
+  }, [session, revision, sheet, language])
   const show = async ({ cell, shape }: Pick<Placed, 'cell' | 'shape'>) => {
     await session.run('edit.goTo', { reference: cell })
     session.choose(shape ? { kind: 'shape', id: shape } : null)
   }
+  const speak = async (lang: string) => {
+    await session.speaks(lang)
+    setLanguage(lang)
+  }
   return (
     <Pane words={['Spelling', 'Rechtschreibung']} onClose={onClose}>
+      <label>
+        <span>{say(['Language', 'Sprache'])}</span>
+        <select value={language} onChange={(event) => void speak(event.currentTarget.value)}>
+          {LANGUAGES.map(([lang, words]) => (
+            <option key={lang} value={lang}>
+              {say(words)}
+            </option>
+          ))}
+        </select>
+      </label>
       <Checked<Placed & Wrong>
-        key={sheet}
+        key={`${sheet} ${language}`}
         session={session}
         turn={revision}
         run={model.run}

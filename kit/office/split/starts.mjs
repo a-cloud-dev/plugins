@@ -1,6 +1,6 @@
 const command = (method, id, params = {}) => [method, id, JSON.stringify(params)]
 const fonts = ['Carlito-Regular', 'Carlito-Bold', 'LiberationSerif-Italic'].map((name) => ['dress', { font: name }])
-const spelling = [['speaks'], ['teach', { list: 'german' }], ['speaks']]
+const spelling = [['wanted'], ['teach', 'german', { list: 'german' }], ['wanted']]
 const letters = ['N', 'eu', ' ', 'Sonnenblumenkern', 'e ', 'Fehlerrr', ' ', 'teh ']
 const still = { shift: false, alt: false, cmd: false }
 const key = (name, mods = {}) => command('run', 'office.key', { key: name, mods: { ...still, ...mods } })

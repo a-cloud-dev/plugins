@@ -1,18 +1,8 @@
 import { Accessibility, AudioLines, Check, CheckCheck, ChevronLeft, ChevronRight, Languages, MessageSquare, MessageSquarePlus, MessageSquareX, PencilLine, Settings2, ShieldCheck, ShieldPlus, ShieldX, LockKeyhole, SpellCheck, Undo2, WholeWord } from 'lucide-react'
-import type { Words } from '../../core/words.ts'
+import { LANGUAGES } from '../../ui/languages.ts'
 import { button, menu, type Tab } from '../../ui/ribbon.ts'
 import { canSpeak } from '../aloud.ts'
 import type { Model } from '../model.ts'
-
-const LANGUAGES: readonly (readonly [string, Words])[] = [
-  ['de-DE', ['German', 'Deutsch']],
-  ['en-GB', ['English (UK)', 'Englisch (Vereinigtes Königreich)']],
-  ['en-US', ['English (US)', 'Englisch (USA)']],
-  ['fr-FR', ['French', 'Französisch']],
-  ['es-ES', ['Spanish', 'Spanisch']],
-  ['it-IT', ['Italian', 'Italienisch']],
-  ['pl-PL', ['Polish', 'Polnisch']],
-]
 
 export const review = (model: Model): Tab => ({
   key: 'review',

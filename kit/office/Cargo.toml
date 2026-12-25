@@ -20,6 +20,7 @@ serde = "1"
 serde_json = "1"
 base64 = "0.22"
 office-bridge = { path = "bridge" }
+spellbook = "=0.4.2"
 craft-proof = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
 wordcraft-fonts = { git = "https://github.com/storytold/wordcraft", rev = "0d2bc699200f023be3fed56ebb86c69a76cd4d50" }
 wordcraft-geom = { git = "https://github.com/storytold/wordcraft", rev = "0d2bc699200f023be3fed56ebb86c69a76cd4d50" }
