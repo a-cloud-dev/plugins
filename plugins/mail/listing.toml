@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.7"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Mail sent from a phone or a mail program now lies under Sent, once.", "Mail with a wrong or missing character set, broken parts or odd headers is readable.", "Reply to all reaches everybody, also in a mail to more than sixty people.", "Marks that mail programs set for themselves no longer appear as labels."]
+de = ["E-Mails aus dem Telefon oder einem Mailprogramm liegen jetzt genau einmal unter Gesendet.", "E-Mails mit falschem oder fehlendem Zeichensatz, kaputten Teilen oder seltsamen Kopfzeilen sind lesbar.", "Allen antworten erreicht wirklich alle, auch bei mehr als sechzig Empfängern.", "Markierungen, die Mailprogramme für sich setzen, erscheinen nicht mehr als Labels."]
+
+[[changelog]]
 version = "0.8.6"
 date = "2026-12-25"
 

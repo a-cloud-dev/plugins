@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use mail_parser::DateTime;
 
 use super::head::Head;
-use super::{absence, head};
+use super::{absence, copies, head};
 use crate::proof::Proof;
 use crate::smtp::{Handed, Reply};
 use crate::sorting;
@@ -62,7 +62,6 @@ pub fn append(
     upload.write(last)?;
     let arrived = store::prepare(upload.finish()?)?;
     let turn = Turn::take(person)?;
-    store::find(person, folder)?;
     let is_set = |mark: Option<bool>| mark.unwrap_or_default();
     let placed = Placed {
         folder,
@@ -75,11 +74,11 @@ pub fn append(
         keywords: marks.words.only.unwrap_or_default(),
         ..Placed::default()
     };
-    let added = store::add(&turn, &arrived, &placed)?;
+    let added = copies::upload(&turn, &arrived, placed)?;
     for id in pieces {
         store::let_go(id)?;
     }
-    added.map(|added| added.uid).ok_or_else(Error::not_found)
+    Ok(added.uid)
 }
 
 pub(super) fn whole(
@@ -142,11 +141,22 @@ pub(super) fn owners(addresses: &[String]) -> Result<BTreeSet<String>> {
     Ok(people)
 }
 
-pub(super) fn hand_out(mail: &Handed, people: &BTreeSet<String>, blob: Blob) -> Result<Reply> {
+pub(super) fn hand_out(
+    mail: &Handed,
+    (by, people): (Option<&str>, &BTreeSet<String>),
+    blob: Blob,
+) -> Result<Reply> {
     let mut arrived = store::prepare(blob)?;
     arrived.proof = mail.proof.clone();
-    for person in people {
-        deliver(&Turn::take(person)?, &arrived, &mail.from)?;
+    let all: BTreeSet<&str> = people.iter().map(String::as_str).chain(by).collect();
+    for person in all {
+        let turn = Turn::take(person)?;
+        if by == Some(person) {
+            copies::keep(&turn, &arrived)?;
+        }
+        if people.contains(person) {
+            deliver(&turn, &arrived, &mail.from)?;
+        }
     }
     for id in &mail.pieces {
         store::let_go(id)?;
@@ -168,5 +178,5 @@ pub fn receive(receiving: &Receiving) -> Result<Reply> {
         Ok(blob) => blob,
         Err(reply) => return Ok(reply),
     };
-    hand_out(&receiving.mail, &people, blob)
+    hand_out(&receiving.mail, (None, &people), blob)
 }

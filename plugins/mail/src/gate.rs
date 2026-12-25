@@ -290,7 +290,7 @@ pub mod ports {
     pub fn transfer(from: i64, uids: Vec<i64>, to: i64, keep: bool) -> Result<Vec<(i64, i64)>> {
         let turn = Turn::take(&me()?.id)?;
         store::find(&turn.person, to)?;
-        store::transfer(&turn, (from, &uids), to, keep)
+        office::transfer(&turn, (from, &uids), to, keep)
     }
 
     #[step]

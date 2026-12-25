@@ -103,7 +103,7 @@ impl<'a> Sight<'a> {
         for head in heads.iter().filter(|head| !self.is_draft(head)) {
             let name = match self.me.is(&head.address) {
                 true => String::new(),
-                false => people::shown(&head.sender, &head.address),
+                false => people::sender(head),
             };
             if !found.contains(&name) {
                 found.push(name);
@@ -194,7 +194,7 @@ fn tiles(heads: &[&Head]) -> Vec<Tile> {
 fn shown_labels(heads: &[&Head]) -> Vec<String> {
     let mut labels: Vec<String> = Vec::new();
     for label in heads.iter().flat_map(|head| &head.labels) {
-        if !labels.contains(label) && !label.starts_with(['$', '\\']) {
+        if !labels.contains(label) && crate::labels::is_label(label) {
             labels.push(label.clone());
         }
     }

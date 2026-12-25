@@ -150,11 +150,17 @@ fn leave(letter: &Letter) -> Result<Option<Leave>> {
     }))
 }
 
-fn body(letter: Letter, room: &mut usize) -> Result<Body> {
+struct Whole {
+    to: Vec<Contact>,
+    cc: Vec<Contact>,
+    body: Body,
+}
+
+fn body(letter: Letter, room: &mut usize) -> Result<Whole> {
     let drawn = mailbox::drawn(&letter.head.id, (*room).min(drawn::ROOM))?;
     let size: usize = drawn.blocks.iter().map(|one| one.to_string().len()).sum();
     *room = room.saturating_sub(size).max(LEAST_DRAWN);
-    Ok(Body {
+    let body = Body {
         files: letter
             .parts
             .iter()
@@ -170,10 +176,15 @@ fn body(letter: Letter, room: &mut usize) -> Result<Body> {
         blocks: drawn.blocks,
         hidden: drawn.hidden,
         cut: drawn.is_cut,
+    };
+    Ok(Whole {
+        to: letter.to,
+        cc: letter.cc,
+        body,
     })
 }
 
-fn bodies(ids: &[String]) -> Result<BTreeMap<String, Body>> {
+fn bodies(ids: &[String]) -> Result<BTreeMap<String, Whole>> {
     let mut room = MOST_DRAWN;
     let mut found = BTreeMap::new();
     for letter in mailbox::letters(ids)?.into_iter().rev() {
@@ -215,15 +226,23 @@ fn message(
     sight: &Sight<'_>,
     blocks: &[Filter],
     head: Head,
-    body: Option<Body>,
+    whole: Option<Whole>,
 ) -> Result<Message> {
+    let (to, cc, body) = match whole {
+        Some(whole) => (whole.to, whole.cc, Some(whole.body)),
+        None => (
+            people::read(&head.recipients),
+            people::read(&head.copies),
+            None,
+        ),
+    };
     Ok(Message {
         from: Contact {
-            name: people::shown(&head.sender, &head.address),
+            name: people::sender(&head),
             address: head.address.clone(),
         },
-        to: people::read(&head.recipients),
-        cc: people::read(&head.copies),
+        to,
+        cc,
         mine: sight.me.is(&head.address),
         at: head.at,
         read: head.read,
@@ -270,7 +289,7 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
         for label in head
             .labels
             .iter()
-            .filter(|label| !label.starts_with(['$', '\\']))
+            .filter(|label| crate::labels::is_label(label))
         {
             if !labels.contains(label) {
                 labels.push(label.clone());

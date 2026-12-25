@@ -1,8 +1,8 @@
 use mail_parser::Encoding;
-use mail_parser::decoders::charsets;
 use mail_parser::decoders::html::html_to_text;
 
 use super::scan::Part;
+use super::{charset, flowed};
 
 pub struct Decoder {
     encoding: Encoding,
@@ -172,10 +172,19 @@ pub fn text_of(part: &Part, raw: &[u8]) -> String {
     let mut decoder = Decoder::new(part);
     let mut bytes = decoder.feed(raw);
     bytes.extend(decoder.finish());
-    let charset = part.param("charset").unwrap_or("utf-8");
-    let text = match std::str::from_utf8(&bytes) {
-        Ok(text) => text.to_owned(),
-        Err(_) => charsets::decode(charset.as_bytes(), &bytes).into_owned(),
+    let given = part.param("charset").map(str::to_owned);
+    let inside = || match part.kind.as_str() {
+        "text/html" => charset::named_inside(&bytes),
+        _ => None,
     };
-    text.replace("\r\n", "\n").replace('\0', "")
+    let text = charset::text(given.or_else(inside).as_deref(), &bytes);
+    let text = text.replace("\r\n", "\n").replace('\0', "");
+    let says = |name: &str, wanted: &str| {
+        let found = part.param(name);
+        found.is_some_and(|found| found.eq_ignore_ascii_case(wanted))
+    };
+    match part.kind == "text/plain" && says("format", "flowed") {
+        true => flowed::joined(&text, says("delsp", "yes")),
+        false => text,
+    }
 }

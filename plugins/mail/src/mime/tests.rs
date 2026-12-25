@@ -53,7 +53,7 @@ Subject: Inner\nFrom: mia@example.com\n\nHello\nthere\n--b--\n";
     assert_eq!(inner.envelope.as_ref().unwrap().subject, "Inner");
     assert_eq!(slice(raw.as_bytes(), inner), "Hello\nthere");
     assert_eq!(inner.lines, 2);
-    assert_eq!(file_name(0, forwarded), "attachment-1.eml");
+    assert_eq!(file_name(0, forwarded), "Inner.eml");
 }
 
 #[test]

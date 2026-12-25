@@ -3,6 +3,8 @@ mod acting;
 #[cfg(test)]
 mod arriving;
 #[cfg(test)]
+mod copies;
+#[cfg(test)]
 mod farewells;
 #[cfg(test)]
 mod forwarding;
@@ -16,6 +18,8 @@ mod invitations;
 mod kit;
 #[cfg(test)]
 mod leaving;
+#[cfg(test)]
+mod odd;
 #[cfg(test)]
 mod peers;
 #[cfg(test)]

@@ -110,3 +110,17 @@ fn broken_letters_and_plain_words_still_read() {
     assert!(plain.blocks.contains("\"quote\":1"), "{}", plain.blocks);
     assert!(plain.blocks.contains("\"link\":\"https://example.org/a\""));
 }
+
+#[test]
+fn an_endless_line_and_an_empty_page_beside_words_still_read() {
+    let long = seen(&mail("text/plain", &"boat ".repeat(200_000)));
+    assert!(long.is_cut && long.blocks.contains("boat boat"));
+    let both = |page: &str| {
+        let parts = format!(
+            "--b\r\nContent-Type: text/plain\r\n\r\nThe words\r\n--b\r\nContent-Type: text/html\r\n\r\n{page}\r\n--b--\r\n"
+        );
+        seen(&mail("multipart/alternative; boundary=b", &parts)).blocks
+    };
+    assert!(both("<html><body> <br></body></html>").contains("The words"));
+    assert!(!both("<p>The page</p>").contains("The words"));
+}

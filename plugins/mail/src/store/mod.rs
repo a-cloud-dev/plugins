@@ -20,7 +20,7 @@ pub mod tables;
 mod threads;
 mod turn;
 
-pub use arrive::{Added, Arrived, Placed, add, delivered, prepare};
+pub use arrive::{Added, Arrived, Placed, add, delivered, handed, prepare};
 pub use change::{Chosen, Marks, Words, mark};
 pub use clear::clear;
 pub use expire::expire;

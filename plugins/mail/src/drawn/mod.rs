@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell};
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
-use mailcraft_html::{Block, MAX_INPUT, parse, text_blocks};
+use mailcraft_html::{Block, BlockKind, MAX_INPUT, parse, text_blocks};
 
 pub use blocks::linked;
 use blocks::{Drawing, Picture};
@@ -63,7 +63,20 @@ pub fn html_of(blob: &Blob, shape: &Part) -> Result<Option<(String, bool)>> {
             false => mailcraft_html::from_text(&text),
         });
     }
-    Ok(Some((all, is_cut)))
+    let is_empty = parse(&all).iter().all(is_blank);
+    let has_words = found.plain.iter().any(|part| part.kind == "text/plain");
+    match is_empty && has_words {
+        true => Ok(None),
+        false => Ok(Some((all, is_cut))),
+    }
+}
+
+fn is_blank(block: &Block) -> bool {
+    let is_words = !matches!(
+        block.kind,
+        BlockKind::Image { .. } | BlockKind::Table(_) | BlockKind::Rule
+    );
+    is_words && block.spans.iter().all(|span| span.text.trim().is_empty())
 }
 
 pub fn text_of(blob: &Blob, shape: &Part, room: usize) -> Result<(String, bool)> {

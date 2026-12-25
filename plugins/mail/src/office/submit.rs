@@ -85,7 +85,7 @@ pub fn submit(person: &str, mail: &Handed) -> Result<Reply> {
                 is_german: german(),
             };
             dispatch(&outgoing, &outside)?;
-            hand_out(mail, &people, blob)
+            hand_out(mail, (Some(person), &people), blob)
         }
         Err(reply) => Ok(reply),
     }

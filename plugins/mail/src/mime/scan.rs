@@ -2,6 +2,7 @@ use std::io::{self, BufRead};
 
 use acloud::prelude::*;
 
+use super::charset::loose;
 use super::head::{Described, Envelope, Placed, describe, envelope};
 use super::lines::Lines;
 use super::{MOST_DEPTH, MOST_HEAD, MOST_PARTS};
@@ -103,12 +104,23 @@ struct Scanner<R> {
     held: bool,
 }
 
-fn is_field(line: &[u8]) -> bool {
+fn field(line: &[u8]) -> Option<(&[u8], &[u8])> {
     if matches!(line.first(), Some(b' ' | b'\t')) {
-        return true;
+        return Some((b"", line));
     }
-    let name = line.iter().position(|byte| *byte == b':');
-    name.is_some_and(|end| end > 0 && line[..end].iter().all(u8::is_ascii_graphic))
+    let end = line.iter().position(|byte| *byte == b':')?;
+    let name = line[..end].trim_ascii_end();
+    let is_name = !name.is_empty() && name.iter().all(u8::is_ascii_graphic);
+    is_name.then_some((name, &line[end..]))
+}
+
+fn is_envelope(line: &[u8]) -> bool {
+    let mut words = line
+        .strip_prefix(b"From ")
+        .unwrap_or_default()
+        .split(|byte| *byte == b' ');
+    let sender = words.find(|word| !word.is_empty()).unwrap_or_default();
+    sender == b"MAILER-DAEMON" || sender.contains(&b'@') && words.next().is_some()
 }
 
 impl<R: BufRead> Scanner<R> {
@@ -180,8 +192,9 @@ impl<R: BufRead> Scanner<R> {
                 part.body = self.lines.next;
                 return Ok((head, None));
             }
-            let is_mbox = self.lines.start == 0 && self.lines.line.starts_with(b"From ");
-            if !is_mbox && !is_field(&self.lines.line) {
+            let is_mbox = is_envelope(&self.lines.line);
+            let found = field(&self.lines.line);
+            if !is_mbox && found.is_none() {
                 part.body = self.lines.start;
                 self.held = true;
                 return Ok((head, None));
@@ -193,7 +206,9 @@ impl<R: BufRead> Scanner<R> {
                 part.is_cut = true;
                 continue;
             }
-            head.extend_from_slice(&self.lines.line);
+            let (name, rest) = found.unwrap_or_default();
+            head.extend_from_slice(name);
+            head.extend_from_slice(loose(rest).as_bytes());
             head.extend_from_slice(b"\r\n");
         }
     }
@@ -244,6 +259,10 @@ impl<R: BufRead> Scanner<R> {
             part.parts.push(child);
             stop = next;
         }
+        if part.parts.is_empty() && stop.as_ref().is_none_or(|found| found.level < level) {
+            part.kind = "text/plain".to_owned();
+            part.lines = aside.lines;
+        }
         self.boundaries.truncate(level);
         if stop.as_ref().is_some_and(|found| found.level == level) {
             stop = self.skip(&mut aside)?;
@@ -253,6 +272,26 @@ impl<R: BufRead> Scanner<R> {
             None => self.lines.next,
         };
         Ok(stop)
+    }
+
+    fn boundary(&mut self, part: &Part) -> io::Result<Option<Vec<u8>>> {
+        if !part.is_multipart() {
+            return Ok(None);
+        }
+        let given = part.param("boundary").unwrap_or_default().as_bytes();
+        if !given.is_empty() {
+            return Ok((given.len() <= LONGEST_BOUNDARY).then(|| given.to_vec()));
+        }
+        while self.next(0)? {
+            if self.lines.size > 0 {
+                self.held = true;
+                break;
+            }
+        }
+        let line = self.lines.line.strip_prefix(b"--").filter(|_| self.held);
+        let guessed = line.unwrap_or_default().trim_ascii();
+        let is_usable = !guessed.is_empty() && self.stop().is_none();
+        Ok(is_usable.then(|| guessed.to_vec()))
     }
 
     fn part(&mut self, depth: usize, role: Role) -> io::Result<(Part, Option<Stop>)> {
@@ -265,11 +304,11 @@ impl<R: BufRead> Scanner<R> {
             return Ok((part, stop));
         }
         let is_deep = depth >= MOST_DEPTH || self.parts >= MOST_PARTS;
-        let boundary = part.param("boundary").filter(|one| {
-            let fits = !one.is_empty() && one.len() <= LONGEST_BOUNDARY;
-            fits && part.is_multipart()
-        });
-        let stop = match boundary.map(|one| one.as_bytes().to_vec()) {
+        let boundary = self.boundary(&part)?;
+        if boundary.is_none() && part.is_multipart() {
+            part.kind = "text/plain".to_owned();
+        }
+        let stop = match boundary {
             Some(boundary) if !is_deep => self.many(&mut part, boundary, depth)?,
             _ if part.kind == "message/rfc822" && !is_deep && is_plain(&part.encoding) => {
                 self.nested(&mut part, depth)?

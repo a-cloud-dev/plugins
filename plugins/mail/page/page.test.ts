@@ -99,6 +99,16 @@ test('an attachment opens large from its tile', async () => {
   expect(page.find('FileLink', 'Download').props.file).toBe('m5-0')
 })
 
+test('many attachments are shown in portions', async () => {
+  const files = Array.from({ length: 90 }, (_, index) => ({ index, name: `${index}.txt`, media_type: 'text/plain', size: 4, picture: false, ready: false, readable: true, key: `m5-${index}` }))
+  const page = await mail({ open: { ...open, messages: [{ ...message, body: { ...body, files } }] } })
+  const shown = () => page.all('Surface').filter((one) => one.props.label === 'Attachments').flatMap((one) => (one.props.data as { tiles: unknown[] }).tiles).length
+  expect(shown()).toBe(40)
+  await page.press(page.find('Button', 'Show 50 more files'))
+  await page.press(page.find('Button', 'Show 10 more files'))
+  expect(shown()).toBe(90)
+})
+
 test('a text attachment shows what is inside', async () => {
   const files = [{ index: 1, name: 'list.txt', media_type: 'text/plain', size: 40, picture: false, ready: true, readable: true, key: 'm5-1' }]
   const page = await mail({ open: { ...open, messages: [{ ...message, body: { ...body, files } }] } }, (visit) => (visit.path === '/peek' ? { value: { text: 'Rope, lamp', cut: false } } : {}))

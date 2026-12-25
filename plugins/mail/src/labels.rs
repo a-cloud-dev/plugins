@@ -6,7 +6,17 @@ use crate::language::refuse;
 use crate::mailbox;
 use crate::tables::{Label, NewLabel};
 
-pub const COLOURS: [&str; 10] = [
+pub const OF_PROGRAMS: [&str; 8] = [
+    "junk",
+    "nonjunk",
+    "notjunk",
+    "junkrecorded",
+    "forwarded",
+    "redirected",
+    "mdnsent",
+    "old",
+];
+const COLOURS: [&str; 10] = [
     "gray", "blue", "teal", "green", "amber", "orange", "red", "pink", "violet", "indigo",
 ];
 const MOST: usize = 190;
@@ -53,7 +63,7 @@ pub fn among(person: &str, keywords: &[String]) -> Result<Vec<LabelRow>> {
         .collect();
     for keyword in keywords {
         let known = rows.iter().any(|row| row.keyword == *keyword);
-        if known || keyword.starts_with(['$', '\\']) {
+        if known || !is_label(keyword) {
             continue;
         }
         rows.push(LabelRow {
@@ -66,6 +76,10 @@ pub fn among(person: &str, keywords: &[String]) -> Result<Vec<LabelRow>> {
     }
     rows.sort_by_cached_key(|row| row.name.to_lowercase());
     Ok(rows)
+}
+
+pub fn is_label(keyword: &str) -> bool {
+    !keyword.starts_with(['$', '\\']) && !OF_PROGRAMS.contains(&keyword)
 }
 
 fn plain(c: char) -> &'static str {
@@ -95,7 +109,7 @@ fn keyword_for(name: &str, taken: &[LabelRow]) -> String {
         "" => "label",
         slug => slug,
     };
-    let is_free = |wanted: &str| !taken.iter().any(|row| row.keyword == wanted);
+    let is_free = |wanted: &str| is_label(wanted) && !taken.iter().any(|row| row.keyword == wanted);
     if is_free(slug) {
         return slug.to_owned();
     }

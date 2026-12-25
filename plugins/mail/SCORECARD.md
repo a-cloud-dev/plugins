@@ -113,7 +113,11 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 
 ## Mail programs
 
-Walked on 2026-12-24 with the mail clients of Python (`smtplib`, `imaplib`) against server 8a917b54. Outlook, Apple Mail and Thunderbird themselves are not tried yet.
+Walked on 2026-12-25 with the programs themselves against a server of this machine: Thunderbird 153.9 esr, Evolution, Geary 44, Claws Mail, NeoMutt, Alpine; mbsync, OfflineIMAP, fetchmail, getmail; msmtp, swaks. Before that with `smtplib` and `imaplib` of Python. Outlook and Apple Mail are not tried, they do not run here.
+
+- Thunderbird: folders with their roles, read, star, tag, new folder, move, copy, delete, a PDF of 8 MB, search on the server, a draft replaced once, sending with Bcc, an unknown receiver named in its error. New mail stands there 40 ms after it was accepted.
+- mbsync and OfflineIMAP: 24 mails byte for byte the same in both directions, with folders and marks.
+- NeoMutt, Evolution, Geary, Claws: list, read, move or delete, send. Alpine: signing in only.
 
 | W | Gmail | Ours | Proof |
 | --- | --- | --- | --- |
@@ -122,6 +126,10 @@ Walked on 2026-12-24 with the mail clients of Python (`smtplib`, `imaplib`) agai
 | 3 | A phone hands in mail | = 70 ms on 587 and 465 | `ports::…`, walk |
 | 2 | A waiting program hears of new mail at once | = 16 to 21 ms after the mail was accepted | `programs::an_idle_program_hears_of_a_new_mail_and_of_what_the_app_does`, walk on aefbcff5 |
 | 2 | A program that comes back reads only what changed | ⬆ QRESYNC, which Gmail does not offer | `programs::a_program_that_comes_back_hears_only_what_changed` |
+| 3 | What a program sends lies under Sent, once | = the server keeps the copy; a program that uploads its own, as Thunderbird and Claws do, replaces it. Gmail does the same | `copies::*`, walk with Thunderbird, Evolution, Claws |
+| 1 | Marks of programs (`NonJunk`, `$Forwarded`) are no labels | = | `odd::a_letter_from_nobody_says_so_and_marks_of_programs_are_no_labels` |
+| 3 | Odd letters of the world are readable | = 87 letters made for it and the 47 of the test collection of CPython, sent over port 25 and opened in the app: wrong, missing or unknown character sets, raw bytes in the head, parts without boundary, 3,000 parts, a megabyte in one line, empty HTML beside words, `format=flowed`. Refused at the door: more than 256 KB of head, bare LF or CR, which Gmail refuses too. Uuencoded files stay text, a mail nested 200 deep shows nothing | `mime::odd_tests::*`, `drawn::tests::an_endless_line…`, `page: many attachments…`, walk |
+| 2 | Reply to all reaches everybody | = until 0.8.6 a list of more than some sixty people was cut silently | `odd::everyone_a_letter_went_to_is_there_to_be_answered` |
 | 1 | Old mail uploaded by a program is not filtered or told | = | `arriving::old_mail_a_program_uploads_is_neither_told_nor_filtered` |
 | 3 | Mail to other servers | = encrypted where the other side can, the next server after a silent one, five days of patience, a notice after a day and at the end that names the person and the reason in words; a slow server holds up nobody else; a mail that was refused stays readable in Sent. ⬇ no DKIM signature yet (request 20). Walked between two a.clouds in networks of their own behind a router: mail and answer land in one conversation with SPF confirmed, a refused address comes back within seconds, a server that greets after 20 s gets its mail and holds up nobody, one that says "later" and one that is silent are tried again; not yet with a mail server of the internet | `leaving::*`, `office::errands_tests::*`, `abroad::tests::*`, `pictures/two-servers-1440-light.png`, walk |
 | 3 | Large attachments: send 25 MB, open 28 MB | = saved in 3.9 s, sent in 3.8 s; until 0.5.0 sending failed from about 8 MB on. Files of a conversation come in portions, the opened one first; a mail above 36 MB is refused at the door, the sender is told | `writing::a_file_that_fits_into_the_draft_can_also_be_sent`, `reading::many_large_files_come_in_portions…`, `mime::tests::packed_bytes_come_back_however_they_are_cut`, `menu: a file too large…`, walk: 25 MB between two servers and 27 MB from outside, byte for byte |

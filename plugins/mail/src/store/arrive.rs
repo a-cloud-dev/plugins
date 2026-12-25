@@ -7,7 +7,7 @@ use acloud::prelude::*;
 use super::settle::settle;
 use super::tables::{Enclosed, Letter, NewLetter, NewSlot, Slot};
 use super::threads;
-use super::turn::Turn;
+use super::turn::{Turn, numbers};
 use crate::mime::{self, Envelope, Part, Who};
 use crate::proof::Proof;
 
@@ -94,12 +94,22 @@ pub fn prepare(blob: Blob) -> Result<Arrived> {
 }
 
 fn line(people: &[Who]) -> String {
+    let mut room = LONGEST_LINE;
     let all: Vec<String> = people
         .iter()
         .map(|one| match (one.name.as_str(), one.address.as_str()) {
             ("", address) => address.to_owned(),
             (name, "") => name.to_owned(),
+            (name, address) if name.contains([',', ';', '"', '<', '>']) => {
+                format!("\"{}\" <{address}>", name.replace('"', ""))
+            }
             (name, address) => format!("{name} <{address}>"),
+        })
+        .take_while(|one| {
+            let size = one.chars().count() + 2;
+            let fits = size <= room;
+            room = room.saturating_sub(size);
+            fits
         })
         .collect();
     mime::clean(&all.join(", "), LONGEST_LINE)
@@ -111,6 +121,21 @@ pub fn delivered(person: &str, delivery: &str) -> Result<Option<i64>> {
         .bind(delivery.to_owned())
         .one::<(i64,)>()?;
     Ok(found.map(|(id,)| id))
+}
+
+pub fn handed(person: &str, folder: i64, uids: &[i64]) -> Result<Vec<i64>> {
+    let found = statement(
+        "SELECT h.id FROM slot p JOIN letter l ON l.id = p.letter
+         JOIN letter h ON h.person = l.person AND h.id <> l.id
+             AND h.delivery = 'handed:' || (l.shape #>> '{envelope,id}')
+         WHERE l.person = $1 AND p.folder = $2
+         AND p.uid = ANY(cast(cast($3 AS text) AS bigint[]))",
+    )
+    .bind(person.to_owned())
+    .bind(folder)
+    .bind(numbers(uids))
+    .rows::<(i64,)>()?;
+    Ok(found.into_iter().map(|(id,)| id).collect())
 }
 
 fn row(turn: &Turn, talk: i64, arrived: &Arrived, placed: &Placed) -> NewLetter {

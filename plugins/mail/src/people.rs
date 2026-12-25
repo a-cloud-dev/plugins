@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use crate::language::german;
 use crate::mailbox::{self, Contact, Head, Identity};
 
 pub struct Me {
@@ -79,6 +80,14 @@ pub fn shown(name: &str, address: &str) -> String {
     }
     let short = address.split('@').next().unwrap_or(address);
     if short.is_empty() { address } else { short }.to_owned()
+}
+
+pub fn sender(head: &Head) -> String {
+    match shown(&head.sender, &head.address) {
+        name if !name.trim().is_empty() => name,
+        _ if german() => "Unbekannter Absender".to_owned(),
+        _ => "Unknown sender".to_owned(),
+    }
 }
 
 pub fn first(name: &str) -> String {

@@ -1,7 +1,7 @@
 import { Button, Dialog, FileLink, FilePicker, Image, Row, Stack, Surface, Text, TextField, useEffect, useState, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
-import { size } from '../shared/format.ts'
+import { fill, size } from '../shared/format.ts'
 import type { Attached, Peek } from '../shared/types.ts'
 import type { TilesData } from '../../surface/list/types.ts'
 
@@ -9,6 +9,7 @@ type Props = { message: string; files: Attached[]; onNeed: (file: string) => voi
 
 const START = 128
 const LOWEST = 80
+const AT_ONCE = 40
 const pictureOf = (file: Attached) => `${file.key}-picture`
 
 function kindOf(file: Attached): string {
@@ -16,9 +17,21 @@ function kindOf(file: Attached): string {
   return (ending || (file.media_type.split('/').at(-1) ?? '')).slice(0, 5).toUpperCase()
 }
 
-export function Attachments({ message, files, onNeed, wanted, onFound, teller }: Props) {
+function Tiles({ files, onOpen }: { files: Attached[]; onOpen: (file: Attached | undefined) => void }) {
   const t = useT()
   const [height, setHeight] = useState(START)
+  const data: TilesData = { tiles: files.map((file) => ({ key: file.picture ? pictureOf(file) : file.key, name: file.name || t('file.unnamed'), size: size(t, file.size), kind: kindOf(file) })) }
+  const pictures = files.filter((file) => file.picture && file.ready).map(pictureOf)
+  const heard = (type: string, sent: unknown) => {
+    if (type === 'height') return setHeight(Math.max(LOWEST, Number(sent)))
+    onOpen(files.find((file) => file.key === sent || pictureOf(file) === sent))
+  }
+  return <Surface name="tiles" label={t('attachments')} data={data} files={Object.fromEntries(pictures.map((key) => [key, key]))} height={height} onMessage={({ type, data: sent }) => heard(type, sent)} />
+}
+
+export function Attachments({ message, files, onNeed, wanted, onFound, teller }: Props) {
+  const t = useT()
+  const [groups, setGroups] = useState(1)
   const [shown, setShown] = useState<Attached | null>(null)
   const [looked, setLooked] = useState<{ key: string; peek: Peek } | null>(null)
   const [keeping, setKeeping] = useState<Attached | null>(null)
@@ -27,8 +40,6 @@ export function Attachments({ message, files, onNeed, wanted, onFound, teller }:
     if (keeping && (await teller.ask('post', post('/keep'), { message, index: keeping.index, folder: String(folder) })) !== null) teller.say(t('file.kept'))
     setKeeping(null)
   }
-  const data: TilesData = { tiles: files.map((file) => ({ key: file.picture ? pictureOf(file) : file.key, name: nameOf(file), size: size(t, file.size), kind: kindOf(file) })) }
-  const pictures = files.filter((file) => file.picture && file.ready).map(pictureOf)
   const open = async (file: Attached | null) => {
     setShown(file)
     if (!file?.readable) return
@@ -47,13 +58,13 @@ export function Attachments({ message, files, onNeed, wanted, onFound, teller }:
   }, [asked?.key])
   if (files.length === 0) return null
   const inside = shown && looked?.key === shown.key ? looked.peek : null
-  const heard = (type: string, sent: unknown) => {
-    if (type === 'height') return setHeight(Math.max(LOWEST, Number(sent)))
-    void open(files.find((file) => file.key === sent || pictureOf(file) === sent) ?? null)
-  }
+  const left = files.length - groups * AT_ONCE
   return (
     <>
-      <Surface name="tiles" label={t('attachments')} data={data} files={Object.fromEntries(pictures.map((key) => [key, key]))} height={height} onMessage={({ type, data: sent }) => heard(type, sent)} />
+      {Array.from({ length: groups }, (_, group) => (
+        <Tiles key={group} files={files.slice(group * AT_ONCE, (group + 1) * AT_ONCE)} onOpen={(file) => void open(file ?? null)} />
+      ))}
+      {left > 0 ? <Button variant="text" onPress={() => setGroups(groups + 1)}>{fill(t('files.further'), { count: left })}</Button> : null}
       {shown ? (
         <Dialog title={nameOf(shown)} description={size(t, shown.size)} open onClose={() => setShown(null)}>
           <Stack gap={3}>

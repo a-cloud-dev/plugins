@@ -66,6 +66,7 @@ impl<'a> Bodies<'a> {
     }
 }
 
+const LONGEST_SUBJECT: usize = 80;
 pub const INVITATION: &str = "invitation.ics";
 
 pub fn bodies(root: &Part) -> Bodies<'_> {
@@ -88,8 +89,20 @@ pub fn is_twin(part: &Part, files: &[&Part]) -> bool {
     part.kind == "text/calendar" && !is_file(&part) && files.iter().any(is_file)
 }
 
+fn subject_inside(part: &Part) -> Option<String> {
+    let inside = part
+        .parts
+        .first()
+        .filter(|_| part.kind == "message/rfc822")?;
+    let subject = &inside.envelope.as_ref()?.subject;
+    let subject = subject.replace(['/', '\\', ':'], " ");
+    let subject: String = subject.chars().take(LONGEST_SUBJECT).collect();
+    let subject = subject.trim_matches(['.', ' ']);
+    (!subject.is_empty()).then(|| format!("{subject}.eml"))
+}
+
 pub fn file_name(index: usize, part: &Part) -> String {
-    let name = part.name.as_deref().unwrap_or_default();
+    let name = super::clean(part.name.as_deref().unwrap_or_default(), LONGEST_NAME * 2);
     let name = name.rsplit(['/', '\\']).next().unwrap_or_default();
     let name: String = name
         .trim_matches(['.', ' '])
@@ -97,6 +110,9 @@ pub fn file_name(index: usize, part: &Part) -> String {
         .take(LONGEST_NAME)
         .collect();
     if !name.is_empty() {
+        return name;
+    }
+    if let Some(name) = subject_inside(part) {
         return name;
     }
     let extension = match part.kind.as_str() {

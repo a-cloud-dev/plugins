@@ -36,7 +36,8 @@ type Props = Omit<LettersEvents, 'on'> & {
 }
 
 const NAMED = 3
-const firstName = (one: Contact) => (one.name === '' ? one.address : (one.name.split(' ')[0] ?? one.name))
+const givenOf = (name: string) => name.split(',')[1]?.trim() || name
+const firstName = (one: Contact) => (one.name === '' ? one.address : (givenOf(one.name).split(' ')[0] ?? one.name))
 
 function Names({ label, people }: { label: string; people: Contact[] }) {
   const t = useT()
@@ -100,7 +101,7 @@ function Head({ message, own, last, ruled, allFirst, facts, onFacts, onLeave, on
   const t = useT()
   const { from, mine, body } = message
   const receivers = [...message.to, ...message.cc].map((one) => (own.includes(one.address.toLowerCase()) ? t('me') : firstName(one)))
-  const named = `${receivers.slice(0, NAMED).join(', ') || t('nobody')}${receivers.length > NAMED ? ` +${receivers.length - NAMED}` : ''}`
+  const named = `${receivers.slice(0, NAMED).join(', ') || t(message.draft ? 'nobody' : 'undisclosed')}${receivers.length > NAMED ? ` +${receivers.length - NAMED}` : ''}`
   const first = allFirst && receivers.length > 1 ? 'all' : 'reply'
   const choose = (id: string) => {
     if (id === 'fold') return onFold()

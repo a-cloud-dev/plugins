@@ -71,11 +71,14 @@ impl<'a> Drawing<'a> {
 
     fn span(&mut self, span: &Span) -> Option<Value> {
         let link = span.link.as_deref().and_then(linked);
-        if !self.take(span.text.len() + link.map_or(0, str::len)) {
+        let beside = A_PIECE + link.map_or(0, str::len);
+        let room = self.room.saturating_sub(beside);
+        let end = span.text.floor_char_boundary(room);
+        if !self.take(span.text.len() + link.map_or(0, str::len)) && (room == 0 || end == 0) {
             return None;
         }
         Some(slim(json!({
-            "text": span.text,
+            "text": span.text[..end],
             "bold": span.bold,
             "italic": span.italic,
             "underline": span.underline,

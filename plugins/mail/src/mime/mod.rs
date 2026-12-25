@@ -1,5 +1,7 @@
 mod bodies;
+mod charset;
 mod decode;
+mod flowed;
 mod head;
 mod lines;
 mod scan;
@@ -17,5 +19,7 @@ fn is_false(value: &bool) -> bool {
     !value
 }
 
+#[cfg(test)]
+mod odd_tests;
 #[cfg(test)]
 mod tests;

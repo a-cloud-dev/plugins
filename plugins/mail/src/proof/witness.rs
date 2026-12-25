@@ -47,7 +47,8 @@ impl Witness {
         let head = std::mem::take(&mut self.head);
         let fields = fields(&head);
         let froms = fields.iter().filter(|field| name_of(field) == "from");
-        let envelope = mime::envelope(&head);
+        let envelope = mime::scan(&head[..]).ok().and_then(|part| part.envelope);
+        let envelope = envelope.unwrap_or_default();
         self.from = envelope
             .from
             .iter()

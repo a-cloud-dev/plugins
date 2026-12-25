@@ -1,4 +1,5 @@
 mod absence;
+mod copies;
 pub mod errands;
 mod forward;
 mod head;
@@ -9,6 +10,7 @@ mod returned;
 mod submit;
 
 pub use absence::reply;
+pub use copies::transfer;
 pub use forward::forward;
 pub use note::{Post, write_to};
 pub use post::{

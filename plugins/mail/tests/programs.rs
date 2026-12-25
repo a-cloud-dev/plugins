@@ -6,7 +6,7 @@ use acloud::testing::Client;
 pub struct Program(Client);
 
 impl Program {
-    fn connect(post: &mut Post) -> Self {
+    pub fn connect(post: &mut Post) -> Self {
         post.app.app_password("1", "ada", "word");
         let mut client = post.app.connect(993).unwrap();
         assert!(
@@ -35,14 +35,14 @@ impl Program {
         said
     }
 
-    fn done(&mut self, command: &str) -> String {
+    pub fn done(&mut self, command: &str) -> String {
         let said = self.ask(command);
         let last = said.lines().last().unwrap_or_default();
         assert!(last.starts_with("a OK"), "{command}: {said}");
         said
     }
 
-    fn append(&mut self, folder: &str, flags: &str, mail: &str) -> String {
+    pub fn append(&mut self, folder: &str, flags: &str, mail: &str) -> String {
         let said = self.say(&format!("a APPEND {folder} {flags} {{{}}}\r\n", mail.len()));
         assert_eq!(said, "+ go ahead\r\n");
         self.say(&format!("{mail}\r\n"))

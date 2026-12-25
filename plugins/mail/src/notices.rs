@@ -36,7 +36,7 @@ pub fn send(me: &Me, folders: &Folders, message: &str) -> Result<()> {
 pub fn tell(kind: &str, row: &Preference, head: &Head) -> Result<()> {
     Notification::new(kind, row, format!("/?in=inbox&open={}", head.talk))
         .argument("subject", head.subject.clone())
-        .argument("sender", people::shown(&head.sender, &head.address))
+        .argument("sender", people::sender(head))
         .key(format!("mail-{}", head.talk))
         .send(std::slice::from_ref(&row.person))
         .map(|_| ())

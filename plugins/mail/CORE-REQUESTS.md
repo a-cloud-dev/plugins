@@ -11,6 +11,13 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 - **The same place for a password:** fetching mail from an account elsewhere needs its password again and again. It must lie where the app can use it to sign in but not read it, as the key. No table is built for it either.
 - **What a person notices:** large receivers put unsigned mail into spam or refuse it.
 
+## 32. Ten seconds until the first word
+
+- **What happens:** a connection to a worker's port on which the other side says nothing for 10 seconds is closed by a.cloud (`first_data` in `crates/runtime/src/service/limits.rs`). Mail itself would wait 60. The documentation does not name the limit.
+- **What a person notices:** a mail program that shows an unknown certificate and asks whether to trust it has lost its connection by the time the person has read the question. Seen with Thunderbird 153 and Evolution.
+- **Wished:** 60 seconds, or a value the plugin names, and a line in the documentation. RFC 5321 asks a mail server for five minutes.
+- **My answer until then:** leave it. With a certificate the program knows, nobody meets it.
+
 ## 31. An address Mail gives is unknown to the others
 
 - **Solved** by Calendar 1.5.0: Mail hands its addresses over with `reached_at` before it asks about an invitation. Walked with both apps on 5f1b2d60: an invitation to an address only Mail knows is answered and stands in the calendar.
