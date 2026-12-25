@@ -171,7 +171,7 @@ A type `Plan` beside a function `plan` clashes in the description. Wished: an er
 
 ## 42. An update waits for a text field, not for a `Surface`
 
-Seen with a.cloud 335dd94: somebody types a message without a pause while a new edition of Chat is installed. The page is renewed at once, the frame is loaded again, and the letters of about 0.7 seconds are gone ("the crane is booked for monday" became "the crane is r monday"). It happened in both runs that came to their end; two more were cut short. It was so before this pair too.
+Seen with a.cloud 335dd94: somebody types a message without a pause while a new edition of Chat is installed. The page is renewed at once, the frame is loaded again, and the letters of about half a second are gone ("the crane is booked for monday" became "the crane is bd for monday"). Four runs with one update each: five or six letters lost each time. It was so before this pair too.
 
 The reason: `isWriting()` in `ui/hooks/writing.ts` listens to `input` in the document of a.cloud. What is typed inside the frame of a surface never gets there.
 
@@ -179,4 +179,6 @@ The reason: `isWriting()` in `ui/hooks/writing.ts` listens to `input` in the doc
 
 **Why not `unsaved` of `Page`:** it also asks before the page is left. Our draft is kept after 0.4 seconds and when the window loses the keyboard, so nothing is lost by leaving, and people would be asked with every quick change of a chat.
 
-**Until then:** nothing is worked around. An update costs whoever is typing at that moment up to a second of letters; what was typed before is kept.
+**Until then:** nothing is worked around. An update costs whoever is typing at that moment about half a second of letters; what was typed before is kept.
+
+**Found beside it:** `component_surface.sql` and `component_asset.sql` give out only the edition that is active now. A page that still belongs to an older one, because it waits for something unsaved or a second update follows at once, gets 404 for a surface or a file it asks for only then, and shows "This app page stopped" until somebody presses "Load again". Seen three times with two updates two seconds apart. Wished: the files of the edition before stay reachable as long as a page may still wait with it, or the page takes the newest edition instead of stopping.
