@@ -1,6 +1,8 @@
+use std::collections::BTreeMap;
+
 use acloud::Result;
 
-use super::model::{EventFields, EventPatch};
+use super::model::{EventFields, EventPatch, Participant};
 use super::read::{diff, exdate_keys, fields, key_of};
 use super::time::{When, format_local, parse_local};
 use super::tree::{Item, Node};
@@ -22,6 +24,25 @@ pub(super) fn drop_all(root: &mut Node) {
 
 fn unless_own<T: Clone, O>(wanted: &Option<T>, own: &Option<O>) -> Option<T> {
     wanted.clone().filter(|_| own.is_none())
+}
+
+type Guests = BTreeMap<String, Participant>;
+
+fn guests(before: &Guests, wanted: &Guests, own: &Guests) -> Guests {
+    let is_kept = |key: &String| wanted.contains_key(key) || !before.contains_key(key);
+    let kept = own.iter().filter(|(key, _)| is_kept(key));
+    let kept = kept.map(|(key, person)| {
+        let mut person = person.clone();
+        let roles = |all: &Guests| all.get(key).map(|one| one.roles.clone());
+        if let Some(next) = roles(wanted).filter(|next| roles(before).as_ref() != Some(next)) {
+            person.roles = next;
+        }
+        (key.clone(), person)
+    });
+    let is_new = |key: &String| !before.contains_key(key) && !own.contains_key(key);
+    let new = wanted.iter().filter(|(key, _)| is_new(key));
+    let new = new.map(|(key, person)| (key.clone(), person.clone()));
+    kept.chain(new).collect()
 }
 
 fn inherited(wanted: &EventPatch, own: &EventPatch, start: &str) -> EventPatch {
@@ -86,7 +107,11 @@ impl Moved<'_> {
         let key = key_of(&when, zone);
         let own = diff(self.before, &fields(node)?, &key);
         let place = self.place(&key)?;
-        write::apply(node, &inherited(patch, &own, &format_local(place.local())))?;
+        let mut next = inherited(patch, &own, &format_local(place.local()));
+        if let Some((wanted, own)) = patch.participants.as_ref().zip(own.participants.as_ref()) {
+            next.participants = Some(guests(&self.before.participants, wanted, own));
+        }
+        write::apply(node, &next)?;
         node.replace(place.prop("RECURRENCE-ID"));
         Ok(())
     }

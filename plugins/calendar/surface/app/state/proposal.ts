@@ -1,6 +1,8 @@
 import type { Interval } from '@/ui/schedule/machine'
 import type { CalendarEvent, Participant, ParticipationStatus, Proposed, Said } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
+import { buildRule, startsBetween } from '../engine/recurrence'
+import type { EntityChange } from '../engine/series'
 import { formatLocal, MS_DAY, MS_MINUTE, parseLocal, zoneTable } from '../engine/time'
 
 export type Wish = { date: string; minutes: number }
@@ -43,4 +45,18 @@ export function saidAgain(status: ParticipationStatus, occurrence: Occurrence, i
 
 export function withAnswer(event: Pick<CalendarEvent, 'participants'>, isMine: (email: string) => boolean, said: Pick<Participant, 'participationStatus' | 'note' | 'proposed'>): Record<string, Participant> {
   return Object.fromEntries(Object.entries(event.participants).map(([key, one]) => [key, isMine(one.email) ? { ...one, ...said } : one]))
+}
+
+const MOST_KEPT = 200
+
+type Own = Parameters<typeof withAnswer>[2]
+
+export function answeredFrom(event: CalendarEvent, recurrenceId: string, isMine: (email: string) => boolean, said: Own): EntityChange[] {
+  const start = parseLocal(event.start)
+  const cut = parseLocal(recurrenceId)
+  const before = event.recurrenceRules.flatMap((rule) => (cut > start ? startsBetween(buildRule(rule, start), start, cut - 1) : []))
+  const kept = before.slice(-MOST_KEPT).map((ms) => [formatLocal(ms), { participants: event.participants, ...event.recurrenceOverrides[formatLocal(ms)] }] as const)
+  const answered = Object.entries(event.recurrenceOverrides).map(([key, own]) => [key, own.participants && parseLocal(key) >= cut ? { ...own, participants: withAnswer({ participants: own.participants }, isMine, said) } : own] as const)
+  const recurrenceOverrides = { ...Object.fromEntries(answered), ...Object.fromEntries(kept) }
+  return [{ id: event.id, before: event, after: { ...event, participants: withAnswer(event, isMine, said), recurrenceOverrides, sequence: event.sequence + 1 } }]
 }

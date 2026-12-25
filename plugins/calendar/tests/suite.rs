@@ -13,6 +13,8 @@ mod events;
 #[cfg(test)]
 mod files;
 #[cfg(test)]
+mod following;
+#[cfg(test)]
 mod forward;
 #[cfg(test)]
 mod invitations;

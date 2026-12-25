@@ -22,7 +22,7 @@ pub enum What {
     },
     Reply {
         from: String,
-        said: Said,
+        said: Vec<Said>,
     },
 }
 
@@ -121,7 +121,11 @@ impl Case<'_> {
             return Vec::new();
         };
         let is_me = |address: &str| self.people.is(self.owner, address);
-        let letter = |said| Letter {
+        let said = said::changes(old, new, is_me);
+        if said.is_empty() {
+            return Vec::new();
+        }
+        vec![Letter {
             to: boss.id.clone(),
             uid: head_text(root, "UID"),
             title: head_text(root, "SUMMARY"),
@@ -129,11 +133,7 @@ impl Case<'_> {
                 from: self.owner.to_owned(),
                 said,
             },
-        };
-        said::changes(old, new, is_me)
-            .into_iter()
-            .map(letter)
-            .collect()
+        }]
     }
 }
 

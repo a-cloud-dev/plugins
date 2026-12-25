@@ -5,7 +5,7 @@ use serde::Deserialize;
 use super::commit::{Write, answered, commit, unless_stale};
 use super::{Changes, one, shown};
 use crate::ical::{self, EventFields, EventPatch, RecurrenceRule, Scope};
-use crate::ical::{Proposed, Said, Word};
+use crate::ical::{Dates, Proposed, Said, Word};
 use crate::invitations::{self, Told};
 use crate::provider::{self, Key, Reply as Answer, Stored};
 
@@ -50,6 +50,8 @@ pub struct Reply {
     pub note: String,
     pub proposed: Option<Proposed>,
     pub recurrence_id: Option<String>,
+    #[serde(default)]
+    pub following: bool,
 }
 
 #[derive(Deserialize)]
@@ -158,7 +160,12 @@ pub fn answer(wanted: &Reply) -> Result<Changes> {
         return Err(Error::invalid("this time cannot be proposed"));
     }
     let date = wanted.recurrence_id.clone();
-    let unreached = provider::respond(&object.key, reply, &word, date.as_deref())?;
+    let dates = match date.as_deref() {
+        Some(date) if wanted.following => Dates::From(date),
+        Some(date) => Dates::One(date),
+        None => Dates::All,
+    };
+    let unreached = provider::respond(&object.key, reply, &word, &dates)?;
     let told = if unreached.is_empty() {
         Told::default()
     } else {

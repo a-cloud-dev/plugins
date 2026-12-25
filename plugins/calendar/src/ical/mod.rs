@@ -40,7 +40,7 @@ pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
 pub use note::{Proposed, Word, is_beside, without as without_word};
 pub use occasion::{at, duration, end};
 pub use read::{may_invite, may_see};
-pub use said::Said;
+pub use said::{Dates, Said};
 use scope::Edit;
 use time::When;
 pub use time::parse_duration;
@@ -49,6 +49,8 @@ pub use write::quote;
 pub use zones::zone;
 
 pub const PRODUCT: &str = "-//a.cloud//Calendar//EN";
+
+const MOST_ANSWERS_BY_MAIL: usize = 50;
 
 pub struct Change<'a> {
     pub scope: Scope,
@@ -125,7 +127,10 @@ pub fn keep_dates(next: &str, held: &str, mine: &[String]) -> Result<String> {
 pub fn answers_between(before: &str, after: Option<&str>, mine: &[String]) -> Result<Vec<Said>> {
     let is_me = named(mine);
     let after = after.map(parsed).transpose()?;
-    Ok(said::changes(Some(&parsed(before)?), after.as_ref(), is_me))
+    let mut said = said::changes(Some(&parsed(before)?), after.as_ref(), is_me);
+    said.retain(Said::is_answer);
+    said.truncate(MOST_ANSWERS_BY_MAIL);
+    Ok(said)
 }
 
 pub fn has_date(data: &str, date: Option<&str>) -> bool {

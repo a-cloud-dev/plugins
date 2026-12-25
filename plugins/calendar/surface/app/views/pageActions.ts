@@ -2,7 +2,7 @@ import type { Dispatch } from 'react'
 import { isMe } from '../engine/identity'
 import type { CalendarEnv } from '../state/env'
 import { copyOf, participantsFor, type Guest } from '../state/editorDraft'
-import { intervalOf, isOfSeries, reachOf, withAnswer } from '../state/proposal'
+import { answeredFrom, intervalOf, isOfSeries, reachOf, withAnswer } from '../state/proposal'
 import { remindersFor, usualMinutes } from '../state/reminders'
 import type { CalendarMessageKey } from '../messages'
 import type { ViewAction, ViewState } from '../state/viewState'
@@ -149,12 +149,14 @@ export function createActions(ctx: Context) {
     dispatch({ type: 'popover', value: null })
   }
 
-  const answer = (occurrence: Occurrence, said: Said, scope: 'this' | 'all') => {
-    const isSingle = scope === 'this'
+  const answer = (occurrence: Occurrence, said: Said, scope: Scope) => {
+    const { source, recurrenceId } = occurrence
+    const isMine = (email: string) => isMe(env.myAddresses, email)
     const own = { participationStatus: said.status, note: said.note, proposed: said.proposed }
-    const participants = withAnswer(isSingle ? occurrence.fields : occurrence.source, (email) => isMe(env.myAddresses, email), own)
-    const recurrenceId = isSingle ? occurrence.recurrenceId : null
-    store.commit('edited', editOccurrence(occurrence.source, occurrence.recurrenceId, { participants }, scope, newId), { kind: 'rsvp', event: occurrence.source, said, recurrenceId })
+    const from = scope === 'following' ? recurrenceId : null
+    const participants = withAnswer(scope === 'this' ? occurrence.fields : source, isMine, own)
+    const changes = from === null ? editOccurrence(source, recurrenceId, { participants }, scope, newId) : answeredFrom(source, from, isMine, own)
+    store.commit('edited', changes, { kind: 'rsvp', event: source, said, recurrenceId: scope === 'all' ? null : recurrenceId, following: from !== null })
   }
 
   const rsvp = (occurrence: Occurrence, said: Said) => {

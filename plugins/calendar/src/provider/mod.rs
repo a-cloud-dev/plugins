@@ -7,10 +7,10 @@ use acloud::Timestamp;
 use acloud::prelude::*;
 use acloud::sharing::Grantee;
 
-use crate::ical::Entry;
 use crate::ical::Word;
 use crate::ical::said;
 use crate::ical::tree::parse;
+use crate::ical::{Dates, Entry};
 use crate::invitations;
 use crate::schedule::{self, People};
 use crate::store::{self, Access, Fault, Head};
@@ -299,36 +299,33 @@ pub fn titled(calendars: &[&str], text: &str, limit: u32) -> Result<Vec<Key>> {
     Ok(found)
 }
 
-pub fn respond(key: &Key, reply: Reply, word: &Word, date: Option<&str>) -> Result<Vec<String>> {
+pub fn respond(key: &Key, reply: Reply, word: &Word, dates: &Dates<'_>) -> Result<Vec<String>> {
     let access = store::by_id(&key.calendar)?;
     if access.role != Role::Owner {
         return Err(Error::denied());
     }
     let held = get(std::slice::from_ref(key))?;
     let held = held.first().ok_or_else(Error::not_found)?;
-    let mut root = parse(&held.data).map_err(|error| Error::invalid(error.to_string()))?;
+    let root = parse(&held.data).map_err(|error| Error::invalid(error.to_string()))?;
     let people = People::named_in(&[Some(&root)])?;
     let own = invitations::mine()?;
     let is_me = |address: &str| {
         people.is(&access.calendar.owner, address)
             || own.iter().any(|mine| mine.eq_ignore_ascii_case(address))
     };
-    if let Some(date) = date {
-        let opened = said::with_date(root, date)?;
-        root = opened.ok_or_else(|| Error::invalid("the series has no such date"))?;
+    let not_told = people.organizer_not_told(&root, &access.calendar.owner);
+    if not_told.is_some() && matches!(dates, Dates::From(_)) {
+        let reason = "answer an organizer outside for one date or for all";
+        return Err(Error::invalid(reason));
     }
-    if !said::answer(&mut root, date, is_me, (reply.word(), word)) {
-        return Err(Error::invalid("you are not invited"));
-    }
+    let answered = said::answered(root, dates, is_me, (reply.word(), word))?;
+    let root = answered.ok_or_else(|| Error::invalid("you are not invited"))?;
     let data = root.render();
     if data == held.data {
         return Ok(Vec::new());
     }
     Batch::new().replace(held, data).apply()?;
-    Ok(people
-        .organizer_not_told(&root, &access.calendar.owner)
-        .into_iter()
-        .collect())
+    Ok(not_told.into_iter().collect())
 }
 
 pub fn forward(key: &Key, guests: &[&str]) -> Result<()> {

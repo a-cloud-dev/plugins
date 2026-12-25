@@ -145,7 +145,18 @@ fn cancel(letter: &Letter, data: &str) -> Outcome<Option<Delivered>> {
     Ok(Some((calendar, text)))
 }
 
-fn reply(letter: &Letter, from: &str, said: &Said) -> Outcome<Option<Delivered>> {
+fn heard(root: Node, said: &Said, is_from: impl Fn(&str) -> bool) -> Result<Option<Node>> {
+    let opened = match &said.date {
+        Some(key) => said::with_date(root, key)?,
+        None => Some(root),
+    };
+    let told = (said.answer.as_str(), &said.word);
+    Ok(opened.and_then(|mut root| {
+        said::answer(&mut root, said.date.as_deref(), is_from, told).then_some(root)
+    }))
+}
+
+fn reply(letter: &Letter, from: &str, said: &[Said]) -> Outcome<Option<Delivered>> {
     let Some(Held { calendar, object }) = store::held(&letter.to, &letter.uid)? else {
         return Ok(None);
     };
@@ -156,15 +167,15 @@ fn reply(letter: &Letter, from: &str, said: &Said) -> Outcome<Option<Delivered>>
     if organizer.is_none_or(|party| party.id != letter.to) {
         return Err(FOREIGN);
     }
-    if let Some(key) = &said.date {
-        let Some(opened) = said::with_date(root, key)? else {
-            return Ok(None);
-        };
-        root = opened;
-    }
     let is_from = |address: &str| people.is(from, address);
-    let told = (said.answer.as_str(), &said.word);
-    if !said::answer(&mut root, said.date.as_deref(), is_from, told) {
+    let mut is_heard = false;
+    for one in said {
+        if let Some(next) = heard(root.clone(), one, is_from)? {
+            root = next;
+            is_heard = true;
+        }
+    }
+    if !is_heard {
         return Ok(None);
     }
     let text = root.render();
@@ -174,19 +185,19 @@ fn reply(letter: &Letter, from: &str, said: &Said) -> Outcome<Option<Delivered>>
     Ok(Some((calendar, text)))
 }
 
-fn date_of(letter: &Letter) -> &str {
-    match &letter.what {
-        What::Reply { said, .. } => said.date.as_deref().unwrap_or_default(),
-        _ => "",
-    }
-}
-
-fn announce(letter: &Letter, (calendar, data): &Delivered, who: &str) -> Outcome<()> {
+fn announce(
+    letter: &Letter,
+    said: Option<&Said>,
+    (calendar, data): &Delivered,
+    who: &str,
+) -> Outcome<()> {
     let (kind, news) = match &letter.what {
         What::Request { is_new: true, .. } => ("invited", News::Added),
         What::Request { .. } => ("changed", News::Changed),
         What::Cancel { .. } => ("cancelled", News::Removed),
-        What::Reply { said, .. } if said.word.proposed.is_some() => ("proposed", News::Answered),
+        What::Reply { .. } if said.is_some_and(|one| one.word.proposed.is_some()) => {
+            ("proposed", News::Answered)
+        }
         What::Reply { .. } => ("answered", News::Answered),
     };
     let facts = store::facts(data)?;
@@ -196,11 +207,12 @@ fn announce(letter: &Letter, (calendar, data): &Delivered, who: &str) -> Outcome
     if !store::watched_by(calendar, &letter.to)?.has(news) {
         return Ok(());
     }
+    let date = said.and_then(|one| one.date.as_deref());
     let about = Subject::new("calendar", calendar.id);
     Notification::new(kind, about, around::path_of(&facts))
         .argument("title", &letter.title)
         .argument("who", who)
-        .key(format!("{kind}-{}{}", letter.uid, date_of(letter)))
+        .key(format!("{kind}-{}{}", letter.uid, date.unwrap_or_default()))
         .send(std::slice::from_ref(&letter.to))?;
     Ok(())
 }
@@ -213,12 +225,19 @@ fn hand_over(letter: &Letter) -> Outcome<Option<Delivered>> {
     }
 }
 
-fn is_quiet(letter: &Letter) -> bool {
-    match &letter.what {
-        What::Request { is_quiet, .. } => *is_quiet,
-        What::Reply { said, .. } => said.is_same && said.word.is_empty(),
-        What::Cancel { .. } => false,
-    }
+fn worth_telling(letter: &Letter) -> Vec<Option<&Said>> {
+    let said = match &letter.what {
+        What::Request { is_quiet: true, .. } => return Vec::new(),
+        What::Request { .. } | What::Cancel { .. } => return vec![None],
+        What::Reply { said, .. } => said,
+    };
+    let is_news = |one: &&Said| !one.is_same || !one.word.is_empty();
+    let news: Vec<&Said> = said.iter().filter(is_news).collect();
+    let whole = news.iter().find(|one| one.date.is_none());
+    whole.map_or_else(
+        || news.iter().copied().map(Some).collect(),
+        |one| vec![Some(*one)],
+    )
 }
 
 pub fn deliver(letters: &[Letter]) -> Outcome<()> {
@@ -228,8 +247,12 @@ pub fn deliver(letters: &[Letter]) -> Outcome<()> {
     let who = me()?.name;
     for letter in letters {
         match store::whole(|| hand_over(letter)) {
-            Ok(Some(delivered)) if !is_quiet(letter) => announce(letter, &delivered, &who)?,
-            Ok(_) => {}
+            Ok(Some(delivered)) => {
+                for said in worth_telling(letter) {
+                    announce(letter, said, &delivered, &who)?;
+                }
+            }
+            Ok(None) => {}
             Err(Fault::Platform(error)) => return Err(Fault::Platform(error)),
             Err(fault) => acloud::log::warn!("an invitation was not delivered: {fault:?}"),
         }

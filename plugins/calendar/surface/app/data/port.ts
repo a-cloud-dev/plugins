@@ -38,7 +38,7 @@ function send(intent: Intent): Promise<EventChanges> {
   const target = { calendarId: event.calendarId, uid: event.uid }
   if (intent.kind === 'create') return call('post', '/events', createBody(event))
   if (intent.kind === 'update') return call('put', '/events', updateBody(intent))
-  if (intent.kind === 'rsvp') return call('post', '/events/answer', { ...target, ...intent.said, recurrenceId: intent.recurrenceId })
+  if (intent.kind === 'rsvp') return call('post', '/events/answer', { ...target, ...intent.said, recurrenceId: intent.recurrenceId, following: intent.following })
   return call('post', '/events/delete', { ...target, scope: intent.scope, recurrenceId: intent.recurrenceId, expectedSequence: event.sequence })
 }
 

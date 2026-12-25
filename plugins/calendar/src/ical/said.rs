@@ -2,17 +2,26 @@ use std::collections::BTreeSet;
 
 use acloud::Result;
 
+use super::expand::visit;
 use super::note::Word;
 use super::read::{events, exdate_keys, key_of as date_key, master, start_of};
 use super::scope::is_recurring;
-use super::series::{matching_key, new_override, occurrence_when, occurrences_before};
+use super::series::{
+    current_rules, matching_key, new_override, occurrence_when, occurrences_before,
+};
 use super::time::{When, parse_local};
 use super::tree::{Item, Node};
 
 const OPEN: &str = "NEEDS-ACTION";
 const DECLINED: &str = "DECLINED";
 const ANSWERS: [&str; 3] = ["ACCEPTED", "TENTATIVE", DECLINED];
-const MOST_DATES: usize = 50;
+const MOST_DATES: usize = 200;
+
+pub enum Dates<'a> {
+    All,
+    One(&'a str),
+    From(&'a str),
+}
 
 pub struct Said {
     pub date: Option<String>,
@@ -64,11 +73,19 @@ pub fn answer(
     (answer, word): (&str, &Word),
 ) -> bool {
     let zone = zone_of(root);
-    let is_asked = |node: &Node| {
-        node.name == "VEVENT" && date.is_none_or(|key| matching_key(node, key, zone.as_deref()))
-    };
+    let is_asked = |node: &Node| date.is_none_or(|key| matching_key(node, key, zone.as_deref()));
+    mark(root, is_asked, is_from, (answer, word))
+}
+
+fn mark(
+    root: &mut Node,
+    is_asked: impl Fn(&Node) -> bool,
+    is_from: impl Fn(&str) -> bool,
+    (answer, word): (&str, &Word),
+) -> bool {
     let mut is_known = false;
-    for event in root.nodes_mut().filter(|node| is_asked(node)) {
+    let events = root.nodes_mut().filter(|node| node.name == "VEVENT");
+    for event in events.filter(|node| is_asked(node)) {
         event.map_props(|prop| {
             if prop.name != "ATTENDEE" || !is_from(&prop.value) {
                 return None;
@@ -79,6 +96,72 @@ pub fn answer(
         });
     }
     is_known
+}
+
+fn opened_until(root: &mut Node, cut: &When) -> Result<()> {
+    let head = master(root)?.clone();
+    let first = start_of(&head)?;
+    let zone = first.zone_name();
+    let mut earlier = BTreeSet::new();
+    for rule in current_rules(&head)? {
+        visit(&rule, first.local(), None, &mut |at| {
+            let is_before = at < cut.local();
+            if is_before {
+                earlier.insert(at);
+            }
+            is_before
+        });
+    }
+    let off = exdate_keys(&head, zone.as_deref());
+    for local in earlier.into_iter().rev().take(MOST_DATES) {
+        let when = first.with_local(local);
+        let key = date_key(&when, zone.as_deref());
+        let is_open = events(root).any(|node| matching_key(node, &key, zone.as_deref()));
+        if !is_open && !off.contains(&key) {
+            root.items.push(Item::Node(new_override(&head, &when)?));
+        }
+    }
+    Ok(())
+}
+
+fn answer_from(
+    root: &mut Node,
+    key: &str,
+    is_me: impl Fn(&str) -> bool,
+    told: (&str, &Word),
+) -> Result<bool> {
+    let first = start_of(master(root)?)?;
+    let zone = first.zone_name();
+    opened_until(root, &occurrence_when(&first, key)?)?;
+    let is_asked = |node: &Node| {
+        let single = node.get("RECURRENCE-ID");
+        let when = single.and_then(|prop| When::parse(prop).ok());
+        when.is_none_or(|when| date_key(&when, zone.as_deref()).as_str() >= key)
+    };
+    Ok(mark(root, is_asked, is_me, told))
+}
+
+pub fn answered(
+    root: Node,
+    dates: &Dates<'_>,
+    is_me: impl Fn(&str) -> bool,
+    told: (&str, &Word),
+) -> Result<Option<Node>> {
+    let (Dates::One(key) | Dates::From(key)) = dates else {
+        let mut root = root;
+        return Ok(answer(&mut root, None, is_me, told).then_some(root));
+    };
+    let Some(mut opened) = with_date(root.clone(), key)? else {
+        return Err(super::invalid(
+            "recurrence-id",
+            "the series has no such date",
+        ));
+    };
+    if matches!(dates, Dates::One(_)) {
+        return Ok(answer(&mut opened, Some(key), is_me, told).then_some(opened));
+    }
+    let mut root = root;
+    Ok(answer_from(&mut root, key, is_me, told)?.then_some(root))
 }
 
 struct Copy<'a, F> {
@@ -128,12 +211,18 @@ impl<'a, F: Fn(&str) -> bool> Copy<'a, F> {
 
 fn newly(date: Option<String>, before: Option<&Own>, now: Option<Own>) -> Option<Said> {
     let (answer, word) = now.filter(|now| before != Some(now))?;
-    ANSWERS.contains(&answer.as_str()).then(|| Said {
+    Some(Said {
         date,
         is_same: before.is_some_and(|(earlier, _)| *earlier == answer),
         answer,
         word,
     })
+}
+
+impl Said {
+    pub fn is_answer(&self) -> bool {
+        ANSWERS.contains(&self.answer.as_str())
+    }
 }
 
 pub fn changes(old: Option<&Node>, new: Option<&Node>, is_me: impl Fn(&str) -> bool) -> Vec<Said> {
@@ -144,7 +233,7 @@ pub fn changes(old: Option<&Node>, new: Option<&Node>, is_me: impl Fn(&str) -> b
         Some(copy) => copy.own(copy.head),
         None => Some((DECLINED.to_owned(), Word::default())),
     };
-    let whole = newly(None, before.as_ref(), now.clone());
+    let whole = newly(None, before.as_ref(), now.clone()).filter(Said::is_answer);
     let is_whole = whole.is_some();
     let mut found: Vec<Said> = whole.into_iter().collect();
     let Some(new) = new.filter(|copy| is_recurring(copy.head)) else {
@@ -160,7 +249,7 @@ pub fn changes(old: Option<&Node>, new: Option<&Node>, is_me: impl Fn(&str) -> b
         let kept = old.as_ref().filter(|_| !is_whole);
         let expected = kept.map_or_else(|| now.clone(), |copy| copy.on(&key));
         let next = new.on(&key);
-        newly(Some(key), expected.as_ref(), next)
+        newly(Some(key), expected.as_ref(), next).filter(|said| is_whole || said.is_answer())
     });
     found.extend(single.take(MOST_DATES));
     found
@@ -174,7 +263,8 @@ pub fn keep_dates(root: Node, held: &Node, is_me: impl Fn(&str) -> bool) -> Resu
     let mut kept = root;
     for key in copy.dates().take(MOST_DATES) {
         let own = copy.on(&key);
-        let Some(said) = newly(Some(key.clone()), whole.as_ref(), own) else {
+        let said = newly(Some(key.clone()), whole.as_ref(), own).filter(Said::is_answer);
+        let Some(said) = said else {
             continue;
         };
         let Some(mut opened) = with_date(kept.clone(), &key)? else {

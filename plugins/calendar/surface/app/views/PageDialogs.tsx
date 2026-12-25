@@ -9,6 +9,7 @@ import { draftFromInterval, draftFromOccurrence, type EditorDraft } from '../sta
 import { useEnv } from '../state/env'
 import { outOfSight } from '../state/outOfSight'
 import { hiddenTargets } from '../state/hidden'
+import { isFromOutside } from '../state/forward'
 import { alignedPatch, choiceForRule } from '../state/repeat'
 import type { Named } from '../state/named'
 import { rescuedDraft } from '../state/rescue'
@@ -83,12 +84,13 @@ function Scopes({ view, dispatch, model, actions, words }: Noticed & Pick<Props,
   const answer = (scope: Scope) => {
     const target = view.answering
     const occurrence = target ? model.occurrenceMap.get(target.occurrenceId) : undefined
-    if (target && occurrence) actions.answer(occurrence, target.said, scope === 'this' ? 'this' : 'all')
+    if (target && occurrence) actions.answer(occurrence, target.said, scope)
     dispatch({ type: 'answering', value: null })
   }
+  const asked = view.answering ? model.occurrenceMap.get(view.answering.occurrenceId) : undefined
   return (
     <>
-      {view.answering ? <ScopeDialog heading={t('cal.scope.answer')} choices={['this', 'all']} onChoose={answer} onCancel={() => dispatch({ type: 'answering', value: null })} /> : null}
+      {asked ? <ScopeDialog heading={t('cal.scope.answer')} choices={isFromOutside(asked.source) ? ['this', 'all'] : ['this', 'following', 'all']} onChoose={answer} onCancel={() => dispatch({ type: 'answering', value: null })} /> : null}
       {view.scope ? <ScopeDialog heading={t('cal.scope.title')} choices={view.scope.rules ? ['following', 'all'] : ['this', 'following', 'all']} onChoose={change} onCancel={() => (view.scope?.isWritten ? words.reopen() : dispatch({ type: 'scope', value: null }))} /> : null}
       {view.deleting ? <ScopeDialog heading={t('cal.scope.delete')} choices={['this', 'following', 'all']} onChoose={remove} onCancel={() => dispatch({ type: 'deleting', value: null })} /> : null}
     </>
