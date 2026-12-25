@@ -1,5 +1,6 @@
-import { Callout, List, ListItem, Section, useState } from '@a-cloud/ui'
+import { Callout, List, Section, useState } from '@a-cloud/ui'
 import { useOneCall, useRefusal } from './act.ts'
+import { ListItem } from './fitting.tsx'
 import { post, remove } from './generated.ts'
 import { dateTime, useText } from './model.ts'
 import type { SettingsProps } from './settings.tsx'

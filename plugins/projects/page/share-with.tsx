@@ -1,5 +1,6 @@
-import { Callout, Dialog, List, ListItem, SearchField, Stack, Text, useEffect, useState } from '@a-cloud/ui'
+import { Callout, Dialog, List, SearchField, Stack, Text, useEffect, useState } from '@a-cloud/ui'
 import { useOneCall, useRefusal } from './act.ts'
+import { ListItem } from './fitting.tsx'
 import { get, post, remove } from './generated.ts'
 import { useText } from './model.ts'
 import type { Candidates, Person, Share } from './types.ts'

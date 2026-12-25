@@ -1,6 +1,7 @@
-import { Button, Callout, List, ListItem, Row, Section, Stack, Text, Toast, useState } from '@a-cloud/ui'
+import { Button, Callout, List, Row, Section, Stack, Text, Toast, useState } from '@a-cloud/ui'
 import { issueAddress } from './address.ts'
 import { useOneCall, useRefusal } from './act.ts'
+import { ListItem } from './fitting.tsx'
 import { post, put, remove } from './generated.ts'
 import { dateTime, ROLE, useText } from './model.ts'
 import { OpenedAddress, type Opening } from './opened-address.tsx'

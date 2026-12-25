@@ -1,6 +1,7 @@
-import { Button, Callout, Empty, List, ListItem, Row, Section, Stack, Text, Timeline, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Empty, List, Row, Section, Stack, Text, Timeline, ToggleChip, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
+import { ListItem } from './fitting.tsx'
 import { get, post } from './generated.ts'
 import { dayOf, shortDate, usePlural, useText } from './model.ts'
 import { Panel } from './panel.tsx'

@@ -1,6 +1,7 @@
-import { Button, Callout, CommandPicker, Dialog, Form, IconButton, List, ListItem, ProgressBar, Row, Select, Stack, Text, useCall, useEffect, useForm, useState, type Mark } from '@a-cloud/ui'
+import { Button, Callout, CommandPicker, Dialog, Form, IconButton, List, ProgressBar, Row, Select, Stack, Text, useCall, useEffect, useForm, useState, type Mark } from '@a-cloud/ui'
 import { useAct, useRefusal, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
+import { ListItem } from './fitting.tsx'
 import { get, post, remove } from './generated.ts'
 import { assigneeMark, LINK_KINDS, statusSignal, typeMark, useText } from './model.ts'
 import type { IssueProps, PartProps } from './issue.tsx'

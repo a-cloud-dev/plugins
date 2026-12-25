@@ -1,6 +1,7 @@
-import { Board, Callout, Empty, Row, Stack, Text, ToggleChip, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Callout, Empty, Row, Stack, Text, ToggleChip, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
+import { Board } from './fitting.tsx'
 import { post } from './generated.ts'
 import { ROLE, usePlural, useText } from './model.ts'
 import { useNarrowing } from './finding.ts'

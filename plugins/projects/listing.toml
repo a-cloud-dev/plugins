@@ -73,6 +73,14 @@ en = "A plan with the epics of three projects and their dependencies"
 de = "Ein Plan mit den Epics von drei Projekten und ihren Abhängigkeiten"
 
 [[changelog]]
+version = "3.2.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A title close to the longest allowed, or a very long text in an own field, no longer stops the list and the search; it is shortened there."]
+de = ["Ein Titel nahe der erlaubten Länge oder ein sehr langer Text in einem eigenen Feld hält Liste und Suche nicht mehr an; er wird dort gekürzt."]
+
+[[changelog]]
 version = "3.2.4"
 date = "2026-12-25"
 

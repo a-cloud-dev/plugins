@@ -1,4 +1,5 @@
-import { Avatar, Icon, IconButton, List, ListItem, Properties, Property, Row, SearchField, Section, Select, Spacer, Stack, Text, useCall, useState } from '@a-cloud/ui'
+import { Icon, IconButton, List, Properties, Property, Row, SearchField, Section, Select, Spacer, Stack, Text, useCall, useState } from '@a-cloud/ui'
+import { Avatar, ListItem } from './fitting.tsx'
 import { get, put, remove } from './generated.ts'
 import { useText } from './model.ts'
 import type { SettingsProps } from './settings.tsx'

@@ -1,5 +1,6 @@
-import { Avatar, Button, Callout, IconButton, Menu, Row, Select, Stack, StatusChip, Tag, Text, ToggleChip, useState } from '@a-cloud/ui'
+import { Button, Callout, IconButton, Menu, Row, Select, Stack, StatusChip, Tag, Text, ToggleChip, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
+import { Avatar } from './fitting.tsx'
 import { post, put, remove } from './generated.ts'
 import { dateTime, may, priorityOf, resolutionName, ROLE, statusSignal, useText } from './model.ts'
 import type { IssueProps } from './issue.tsx'

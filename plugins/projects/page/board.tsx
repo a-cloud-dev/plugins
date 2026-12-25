@@ -1,5 +1,6 @@
-import { Board, Button, Callout, Empty, Row, Spacer, Text, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Button, Callout, Empty, Row, Spacer, Text, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { Cursor } from './cursor.tsx'
+import { Board } from './fitting.tsx'
 import { Key } from './key.tsx'
 import { boardAddress } from './address.ts'
 import { boardLanes, GROUPS } from './board-lanes.ts'

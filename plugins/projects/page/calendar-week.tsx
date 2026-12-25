@@ -1,6 +1,7 @@
-import { Board, type ComponentProps } from '@a-cloud/ui'
+import { type ComponentProps } from '@a-cloud/ui'
 import { cardOf } from './board-model.ts'
 import { dayIn, movedTo, type Dated } from './calendar-days.ts'
+import { Board } from './fitting.tsx'
 import { localDay, useText, weekday } from './model.ts'
 import type { CalendarData, Config, IssueRow } from './types.ts'
 

@@ -1,5 +1,6 @@
-import { List, ListItem } from '@a-cloud/ui'
+import { List } from '@a-cloud/ui'
 import { issueAddress } from './address.ts'
+import { ListItem } from './fitting.tsx'
 import { together, told } from './issue-comments.tsx'
 import { dateTime, useText } from './model.ts'
 import type { OverviewData } from './types.ts'

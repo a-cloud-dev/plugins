@@ -1,4 +1,5 @@
-import { List, ListItem, Section } from '@a-cloud/ui'
+import { List, Section } from '@a-cloud/ui'
+import { ListItem } from './fitting.tsx'
 import { useText } from './model.ts'
 
 const SHOWN = 50

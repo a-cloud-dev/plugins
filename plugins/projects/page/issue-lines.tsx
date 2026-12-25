@@ -1,5 +1,6 @@
-import { Button, List, ListItem, Row, Stack, Text, type ComponentProps, type Mark } from '@a-cloud/ui'
+import { Button, List, Row, Stack, Text, type ComponentProps, type Mark } from '@a-cloud/ui'
 import { issueAddress } from './address.ts'
+import { ListItem } from './fitting.tsx'
 import { assigneeMark, dateOf, stateMarks, typeMark, unusualPriority, useText } from './model.ts'
 import type { IssueRow, Names } from './types.ts'
 

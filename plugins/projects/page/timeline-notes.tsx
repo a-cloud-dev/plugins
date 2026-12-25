@@ -1,4 +1,5 @@
-import { List, ListItem, Row, Section, ToggleChip, useState } from '@a-cloud/ui'
+import { List, Row, Section, ToggleChip, useState } from '@a-cloud/ui'
+import { ListItem } from './fitting.tsx'
 import { usePlural, useText } from './model.ts'
 import type { Overlap } from './roadmap-lines.ts'
 import type { Bar } from './types.ts'

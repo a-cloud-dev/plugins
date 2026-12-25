@@ -1,5 +1,6 @@
-import { Avatar, Button, List, ListItem, Menu, Row, Section, Spacer, Text, useNarrow, type ComponentProps, type Mark } from '@a-cloud/ui'
+import { Button, List, Menu, Row, Section, Spacer, Text, useNarrow, type ComponentProps, type Mark } from '@a-cloud/ui'
 import { atEnd, epicOf, filled, gap, inPlace, padded, pointsOf, type Columns } from './columns.ts'
+import { Avatar, ListItem } from './fitting.tsx'
 import { sharesOf } from './list-columns.ts'
 import { assigneeMark, dayOf, stateMarks, parentMark, shortDate, statusSignal, typeMark, unusualPriority, usePlural, useText } from './model.ts'
 import { sharesOfTypes, type Advice } from './sprint-advice.ts'

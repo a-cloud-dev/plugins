@@ -1,4 +1,5 @@
-import { List, ListItem, Property, ProgressBar, Select, Stack, Text, type ComponentProps } from '@a-cloud/ui'
+import { List, Property, ProgressBar, Select, Stack, Text, type ComponentProps } from '@a-cloud/ui'
+import { ListItem } from './fitting.tsx'
 import { Several } from './several.tsx'
 import { goalsAddress } from './address.ts'
 import { get, put } from './generated.ts'

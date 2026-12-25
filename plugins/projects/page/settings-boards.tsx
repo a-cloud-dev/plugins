@@ -1,5 +1,6 @@
-import { Button, List, ListItem, Row, Section, Stack, useState } from '@a-cloud/ui'
+import { Button, List, Row, Section, Stack, useState } from '@a-cloud/ui'
 import { NewBoard } from './board-new.tsx'
+import { ListItem } from './fitting.tsx'
 import { get } from './generated.ts'
 import { useText } from './model.ts'
 import type { SettingsProps } from './settings.tsx'

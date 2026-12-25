@@ -103,3 +103,5 @@ Slots of Projects, which other apps can fill:
 | `dashboard.gadget` | the reader | a tile of a dashboard | a third to the whole width, 200 to 400 px high |
 
 What Projects would put into slots of others: the open issues of a project beside a page of the wiki, the issues due on a day in the calendar, the issues of a channel beside a chat.
+
+**2026-12-25, one long word stops a page.** A text above the limit of a mark (200), a label (100) or a title (500) stops the whole app page with "Invalid length: Expected <=200 but received 208". One title of a person, not a fault of the app, is enough, and a test with short data does not show it. Projects shortens everything itself now. Better for every app: the kit shortens what is only shown, with "…", and refuses only what is a key, an address or a value.

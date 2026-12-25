@@ -1,5 +1,6 @@
-import { List, ListItem, Section, Stack, Text, useState } from '@a-cloud/ui'
+import { List, Section, Stack, Text, useState } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
+import { ListItem } from './fitting.tsx'
 import { get } from './generated.ts'
 import { ROLE, useText } from './model.ts'
 import type { Colleague, ProjectView } from './types.ts'

@@ -1,6 +1,7 @@
-import { Chart, List, ListItem, Section, Stack, Text, type Signal } from '@a-cloud/ui'
+import { Chart, List, Section, Stack, Text, type Signal } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { Changes } from './changes.tsx'
+import { ListItem } from './fitting.tsx'
 import { get } from './generated.ts'
 import { listAddress } from './address.ts'
 import { IssueTable } from './issue-table.tsx'

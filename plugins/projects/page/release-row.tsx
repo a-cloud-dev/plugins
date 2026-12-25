@@ -1,5 +1,6 @@
-import { ListItem, type ComponentProps, type Mark } from '@a-cloud/ui'
+import { type ComponentProps, type Mark } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
+import { ListItem } from './fitting.tsx'
 import { get } from './generated.ts'
 import { dateOf, useText } from './model.ts'
 import type { ProjectView, Release } from './types.ts'

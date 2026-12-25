@@ -1,5 +1,6 @@
-import { Table, useNarrow, type ComponentProps } from '@a-cloud/ui'
+import { useNarrow, type ComponentProps } from '@a-cloud/ui'
 import { issueAddress } from './address.ts'
+import { Table } from './fitting.tsx'
 import { IssueLines } from './issue-lines.tsx'
 import { cellsOf, columnsOf } from './list-columns.ts'
 import { useText } from './model.ts'

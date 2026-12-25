@@ -1,5 +1,6 @@
-import { List, ListItem, Section } from '@a-cloud/ui'
+import { List, Section } from '@a-cloud/ui'
 import { NO_EPIC } from './backlog-filters.tsx'
+import { ListItem } from './fitting.tsx'
 import { labelSignal, useText } from './model.ts'
 import type { EpicName } from './types.ts'
 

@@ -1,4 +1,5 @@
-import { Button, Dialog, List, ListItem, Row, Text } from '@a-cloud/ui'
+import { Button, Dialog, List, Row, Text } from '@a-cloud/ui'
+import { ListItem } from './fitting.tsx'
 import { localDay, useText } from './model.ts'
 import type { Shift } from './plan-lines.ts'
 import { MOST_SHIFTS, proposed, USUAL_PACE } from './schedule.ts'

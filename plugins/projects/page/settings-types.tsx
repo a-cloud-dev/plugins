@@ -1,4 +1,5 @@
-import { Button, List, ListItem, MultiSelectField, Row, Section, Select, Stack, Text, TextField, useState } from '@a-cloud/ui'
+import { Button, List, MultiSelectField, Row, Section, Select, Stack, Text, TextField, useState } from '@a-cloud/ui'
+import { ListItem } from './fitting.tsx'
 import { PRIORITIES, typeLook, typeMark, useText } from './model.ts'
 import { Rich } from './rich.tsx'
 import { dropAction } from './settings-lists.tsx'

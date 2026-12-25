@@ -1,5 +1,6 @@
-import { List, ListItem, Section, Stack, Text, type Mark } from '@a-cloud/ui'
+import { List, Section, Stack, Text, type Mark } from '@a-cloud/ui'
 import { daysOf } from './calendar-days.ts'
+import { ListItem } from './fitting.tsx'
 import { dateOf, dayOf, localDay, statusSignal, typeLook, useText, weekday } from './model.ts'
 import type { CalendarData, Config, IssueRow } from './types.ts'
 

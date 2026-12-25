@@ -1,4 +1,5 @@
-import { List, ListItem, Section, Table, useNarrow, type ComponentProps } from '@a-cloud/ui'
+import { List, Section, useNarrow, type ComponentProps } from '@a-cloud/ui'
+import { ListItem, Table } from './fitting.tsx'
 import { shortDate, useText, decimal } from './model.ts'
 import type { Load } from './team-load.ts'
 import type { PlanData, Team } from './types.ts'
