@@ -81,7 +81,7 @@ impl Editor {
     }
 
     pub(crate) fn places(&mut self, params: &Value) -> Value {
-        let layout = self.session.layout();
+        let layout = self.laid();
         let document = &self.session.doc;
         let hint = self.session.page_hint;
         let others = params["others"]

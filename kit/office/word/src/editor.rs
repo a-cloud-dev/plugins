@@ -19,6 +19,7 @@ use crate::flow::FLOW;
 use crate::link::FOLLOW;
 use crate::live::PLACES;
 use crate::markdown::with_pictures;
+use crate::narrow::{BOUNDS, Narrow};
 use crate::press::PRESS;
 use crate::proof::{MEND, TEXTS};
 use crate::quotes::INSERT;
@@ -47,6 +48,7 @@ pub struct Editor {
     pub(crate) room: Option<Room<Word>>,
     pub(crate) speller: Speller,
     pub(crate) typing: bool,
+    pub(crate) narrow: Narrow,
 }
 
 impl Editor {
@@ -64,6 +66,7 @@ impl Editor {
             room: None,
             speller: Speller::default(),
             typing: false,
+            narrow: Narrow::default(),
         })
     }
 
@@ -121,6 +124,7 @@ impl Editor {
             self.session.prefs.autocorrect.cap_sentences = false;
         }
         let own = self.before_words(id, params);
+        let own = own.or_else(|| (id == BOUNDS).then(|| self.unshrunk(params)).flatten());
         let given = quoted.as_ref().or(own.as_ref()).unwrap_or(params);
         let mark = self.session.undo_mark();
         let result = self.session.run(id, given);
@@ -144,7 +148,7 @@ impl Editor {
     }
 
     pub(crate) fn refresh(&mut self) -> (Arc<DocLayout>, Changed) {
-        let layout = self.session.layout();
+        let layout = self.laid();
         let changed = if std::mem::take(&mut self.repaint) {
             Changed::Everything
         } else {
@@ -196,23 +200,25 @@ impl Editor {
         size: [u32; 2],
         dark: bool,
     ) -> Option<Vec<u8>> {
-        let layout = self.session.layout();
-        let page = layout.pages.get(page)?;
         let [x, y, w, h] = area;
         let [width, height] = size.map(|side| side.clamp(1, MAX_SIDE));
         let options = self.options(dark);
         let area = Rect::new(x, y, w, h);
-        if dark {
-            return Some(crate::dark::render(
-                &self.session.doc,
-                page,
-                area,
-                [width, height],
-                &options,
-            ));
-        }
-        let drawn = render_area_to(&self.session.doc, page, area, width, height, &options);
-        Some(drawn.to_straight())
+        self.narrowly(|session, layout| {
+            let page = layout.pages.get(page)?;
+            let sides = [width, height];
+            if dark {
+                return Some(crate::dark::render(
+                    &session.doc,
+                    page,
+                    area,
+                    sides,
+                    &options,
+                ));
+            }
+            let drawn = render_area_to(&session.doc, page, area, width, height, &options);
+            Some(drawn.to_straight())
+        })
     }
 
     fn options(&self, dark: bool) -> RenderOptions {

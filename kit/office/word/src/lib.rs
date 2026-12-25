@@ -13,6 +13,7 @@ mod live;
 mod local;
 mod made;
 mod markdown;
+mod narrow;
 mod numbers;
 mod press;
 mod proof;

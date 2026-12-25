@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.4.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["On a phone wide pictures and charts in a document fit the screen. Their size in the file stays the same."]
+de = ["Am Handy passen breite Bilder und Diagramme in einem Dokument auf den Bildschirm. Ihre Größe in der Datei bleibt gleich."]
+
+[[changelog]]
 version = "0.4.1"
 date = "2026-12-25"
 

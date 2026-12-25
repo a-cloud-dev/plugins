@@ -112,7 +112,7 @@ impl Editor {
         if !self.speller.is_taught() || !self.session.view.proofing {
             return json!([]);
         }
-        let layout = self.session.layout();
+        let layout = self.laid();
         let session = &self.session;
         let number = |name: &str| usize::try_from(params[name].as_u64().unwrap_or_default());
         let (Ok(first), Ok(last)) = (number("first"), number("last")) else {

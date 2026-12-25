@@ -38,7 +38,7 @@ impl Editor {
             return Ok(json!({ "value": { "text": false }, "requests": [] }));
         }
         self.place(at, extend)?;
-        let margin = self.session.layout().selection_bar_at(at.page, at.x, at.y);
+        let margin = self.laid().selection_bar_at(at.page, at.x, at.y);
         let wider = match (count, margin) {
             (1, None) => None,
             (1, Some(_)) => Some("select.line"),
@@ -60,7 +60,7 @@ impl Editor {
     }
 
     fn note_at(&mut self, at: Spot) -> Option<StoryRef> {
-        let layout = self.session.layout();
+        let layout = self.laid();
         let lines = layout.pages.get(at.page)?.items.iter();
         let starts = lines.filter_map(|item| match item {
             Placed::Lines { story, y, .. } if *y <= at.y => Some((*y, *story)),
@@ -79,7 +79,7 @@ impl Editor {
             _ => now,
         };
         let found = (wanted != now && !extend)
-            .then(|| self.session.layout().hit(at.page, at.x, at.y, wanted))
+            .then(|| self.laid().hit(at.page, at.x, at.y, wanted))
             .flatten();
         let params = match found {
             Some(pos) => json!({ "pos": pos }),
@@ -89,7 +89,7 @@ impl Editor {
     }
 
     fn press_object(&mut self, at: Spot) -> Result<bool, String> {
-        let layout = self.session.layout();
+        let layout = self.laid();
         let Some(hit) = layout.object_at(at.page, at.x, at.y, NEAR) else {
             return Ok(false);
         };
@@ -101,7 +101,7 @@ impl Editor {
     }
 
     fn press_header(&mut self, at: Spot, locked: bool) -> Result<bool, String> {
-        let layout = self.session.layout();
+        let layout = self.laid();
         let header = layout.header_footer_at(at.page, at.y).map(|(_, top)| top);
         let body = self.session.story() == StoryRef::Body;
         let id = match (body, header) {
