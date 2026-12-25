@@ -1,7 +1,9 @@
-import { useState, useVisit } from '@a-cloud/ui'
+import { useCall, useState, useVisit } from '@a-cloud/ui'
 import { useText } from './model.ts'
+import { sameAnswer } from './underway.ts'
 
 type Visit = ReturnType<typeof useVisit>
+type Call = ReturnType<typeof useCall>
 
 const PAUSES_MS = [150, 400, 1000, 2500]
 
@@ -9,7 +11,7 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 export function useTurn(): Visit {
   const visit = useVisit()
-  return async (...asked) => {
+  const send = async (...asked: Parameters<Visit>) => {
     let errors = await visit(...asked)
     for (const ms of PAUSES_MS) {
       if (errors.visit !== 'busy') break
@@ -18,6 +20,12 @@ export function useTurn(): Visit {
     }
     return errors
   }
+  return (...asked) => (asked[0] === 'get' ? send(...asked) : sameAnswer(asked, () => send(...asked)))
+}
+
+export function useOneCall(): Call {
+  const call = useCall()
+  return (...asked) => sameAnswer(asked, () => call(...asked))
 }
 
 export function useAct() {

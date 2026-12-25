@@ -1,5 +1,5 @@
-import { Callout, List, ListItem, Section, useCall, useState } from '@a-cloud/ui'
-import { useRefusal } from './act.ts'
+import { Callout, List, ListItem, Section, useState } from '@a-cloud/ui'
+import { useOneCall, useRefusal } from './act.ts'
 import { post, remove } from './generated.ts'
 import { dateTime, useText } from './model.ts'
 import type { SettingsProps } from './settings.tsx'
@@ -13,7 +13,7 @@ type Opened = { kind: Kind; url: string; secret: string }
 
 export function CodeSources({ project, sources, send, refresh }: SettingsProps) {
   const t = useText()
-  const call = useCall()
+  const call = useOneCall()
   const refusal = useRefusal()
   const { ask, question } = useSure()
   const [opened, setOpened] = useState<Opened | null>(null)

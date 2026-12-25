@@ -1,13 +1,13 @@
-import { Dialog, Form, Select, TextField, useCall, useState } from '@a-cloud/ui'
+import { Dialog, Form, Select, TextField, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
-import { useRefusal, useTurn } from './act.ts'
+import { useOneCall, useRefusal, useTurn } from './act.ts'
 import { get, post } from './generated.ts'
 import { useText } from './model.ts'
 import type { ProjectView } from './types.ts'
 
 export function NewBoard({ project, onClose }: { project: ProjectView; onClose: () => void }) {
   const t = useText()
-  const call = useCall()
+  const call = useOneCall()
   const refusal = useRefusal()
   const visit = useTurn()
   const [name, setName] = useState('')

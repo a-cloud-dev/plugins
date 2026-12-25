@@ -1,6 +1,6 @@
-import { Button, FileLink, Menu, Row, Spacer, Stack, Text, Toast, useCall, useNarrow, TextField, useState, type ComponentProps } from '@a-cloud/ui'
+import { Button, FileLink, Menu, Row, Spacer, Stack, Text, Toast, useNarrow, TextField, useState, type ComponentProps } from '@a-cloud/ui'
 import { AskName } from './ask.tsx'
-import { useRefusal } from './act.ts'
+import { useOneCall, useRefusal } from './act.ts'
 import { post, put, remove } from './generated.ts'
 import { FilterDays } from './filter-days.tsx'
 import type { Asking } from './asking.ts'
@@ -18,7 +18,7 @@ type QueryBarProps = { asking: Asking; where: { project: string; config?: Config
 
 function NameFilter({ filter, query, onDone, onClose }: { filter?: FilterView; query: string; onDone: () => void; onClose: () => void }) {
   const t = useText()
-  const call = useCall()
+  const call = useOneCall()
   const refusal = useRefusal()
   const [error, setError] = useState('')
   const submit = async (name: string) => {
@@ -37,7 +37,7 @@ export function QueryBar({ asking, where, found, filters, onImport, children }: 
   const t = useText()
   const isNarrow = useNarrow()
   const plural = usePlural()
-  const call = useCall()
+  const call = useOneCall()
   const [opened, setOpened] = useState<Opened>(null)
   const [said, setSaid] = useState('')
   const { read, isQuery, load } = asking

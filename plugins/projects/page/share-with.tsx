@@ -1,5 +1,5 @@
-import { Callout, Dialog, List, ListItem, SearchField, Stack, Text, useCall, useEffect, useState } from '@a-cloud/ui'
-import { useRefusal } from './act.ts'
+import { Callout, Dialog, List, ListItem, SearchField, Stack, Text, useEffect, useState } from '@a-cloud/ui'
+import { useOneCall, useRefusal } from './act.ts'
 import { get, post, remove } from './generated.ts'
 import { useText } from './model.ts'
 import type { Candidates, Person, Share } from './types.ts'
@@ -10,7 +10,7 @@ type ShareWithProps = { kind: 'filter' | 'dashboard' | 'plan'; id: number; title
 
 export function ShareWith({ kind, id, title, hint, onClose }: ShareWithProps) {
   const t = useText()
-  const call = useCall()
+  const call = useOneCall()
   const refusal = useRefusal()
   const [shares, setShares] = useState<Share[]>([])
   const [words, setWords] = useState('')

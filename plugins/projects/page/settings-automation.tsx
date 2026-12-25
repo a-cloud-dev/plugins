@@ -1,6 +1,6 @@
-import { Button, Callout, List, ListItem, Row, Section, Stack, Text, Toast, useCall, useState } from '@a-cloud/ui'
+import { Button, Callout, List, ListItem, Row, Section, Stack, Text, Toast, useState } from '@a-cloud/ui'
 import { issueAddress } from './address.ts'
-import { useRefusal } from './act.ts'
+import { useOneCall, useRefusal } from './act.ts'
 import { post, put, remove } from './generated.ts'
 import { dateTime, ROLE, useText } from './model.ts'
 import { OpenedAddress, type Opening } from './opened-address.tsx'
@@ -39,7 +39,7 @@ export function Automation({ project, projects, config, rules, runs, people, ser
   const [started, setStarted] = useState('')
   const { ask, question } = useSure()
   const [choosing, setChoosing] = useState(false)
-  const call = useCall()
+  const call = useOneCall()
   const refusal = useRefusal()
   const [error, setError] = useState('')
   const [opened, setOpened] = useState<(Opening & { name: string }) | null>(null)
