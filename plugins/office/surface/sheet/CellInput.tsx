@@ -32,6 +32,20 @@ function looked(style: Style, dark: boolean, zoom: number, formula: boolean): CS
   }
 }
 
+function useFirstKey(field: RefObject<HTMLTextAreaElement | null>): void {
+  useEffect(() => {
+    const pressed = (event: globalThis.KeyboardEvent) => {
+      const { activeElement } = document
+      const free = activeElement === document.body || activeElement?.classList.contains('cells-scroll')
+      if (!free || !field.current || document.querySelector('[role=dialog], [role=menu]')) return
+      field.current.focus({ preventScroll: true })
+      if (!field.current.dispatchEvent(new KeyboardEvent('keydown', event))) event.preventDefault()
+    }
+    document.addEventListener('keydown', pressed)
+    return () => document.removeEventListener('keydown', pressed)
+  }, [field])
+}
+
 export function CellInput({ model, stage, dark, field, suggestions, onKey, onMenu }: Props) {
   const say = useWords()
   const { editing, state, session, readOnly } = model
@@ -39,6 +53,7 @@ export function CellInput({ model, stage, dark, field, suggestions, onKey, onMen
   const box = useRef<HTMLDivElement>(null)
   const { prepare, put, paste } = useClipboard(session, readOnly)
   useStageMoves(stage)
+  useFirstKey(field)
   const here = now && now.sheet === state.view.sheet
   const at = stage.framed(here ? now.frame : state.view.cell.frame)
   const ready = at !== null

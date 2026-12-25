@@ -37,3 +37,17 @@ test('letters stand between the clicks they were typed between', async () => {
   await session.run('office.key', { key: 'Home' })
   expect(heard).toEqual(['down 1', 'up 1', 'a', 'b', 'down 3', 'c', 'Home'])
 })
+
+test('a step in turn sees what the one before it left', async () => {
+  let slide = 0
+  const call = async (_: string, id: string) => {
+    if (id === 'slide.go') slide += 1
+    await new Promise((done) => setTimeout(done, 5))
+    return { value: null, requests: [], view: { slide } }
+  }
+  const session = new SlidesSession({ call } as unknown as Engine, () => {})
+  const seen: number[] = []
+  const go = (view: { slide: number }) => (seen.push(view.slide), session.run('slide.go'))
+  await Promise.all([session.inTurn(go), session.inTurn(go), session.inTurn(go)])
+  expect(seen).toEqual([0, 1, 2])
+})

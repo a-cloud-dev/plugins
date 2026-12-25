@@ -42,6 +42,7 @@ export class SlidesSession extends Session<SlidesState> {
   private typed = ''
   private typing = false
   private presses: Press[] = []
+  private turn: Promise<unknown> = Promise.resolve()
   private pressing: Promise<void> | null = null
   private pictures = new Map<string, Promise<ImageData | null>>()
 
@@ -74,6 +75,11 @@ export class SlidesSession extends Session<SlidesState> {
 
   together(steps: readonly (readonly [id: string, params: Params])[]): Promise<unknown> {
     return this.run('office.together', { steps })
+  }
+
+  inTurn(step: (view: View) => unknown): Promise<unknown> {
+    this.turn = this.turn.then(() => this.settled()).then(() => step(this.store.get().view))
+    return this.turn
   }
 
   type(text: string): void {

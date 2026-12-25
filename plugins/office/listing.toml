@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.4.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A running slide show stays on its slide while others work in the file, and shows what they change.", "Delete right after a click in the list of slides takes the slide you clicked.", "On a tablet with a keyboard you can type into a cell right after tapping it."]
+de = ["Eine laufende Bildschirmpräsentation bleibt auf ihrer Folie, während andere in der Datei arbeiten, und zeigt, was sie ändern.", "Entf direkt nach einem Klick in der Folienliste nimmt die Folie, die du angeklickt hast.", "Am Tablet mit Tastatur kannst du direkt nach dem Antippen in eine Zelle schreiben."]
+
+[[changelog]]
 version = "0.4.3"
 date = "2026-12-25"
 

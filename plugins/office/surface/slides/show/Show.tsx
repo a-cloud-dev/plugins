@@ -85,6 +85,7 @@ export function Show({ model, presenting, onLeave }: Props) {
   const pace = usePace(presenting.rehearsal === true, told, asking !== null)
   useEffect(() => void (pace && told?.ended && end()), [pace, told?.ended])
   const slide = told?.slide ?? presenting.from ?? 0
+  const id = told?.id ?? 0
   last.current = told?.ended ? last.current : slide
   useFull(!presenting.preview && !presenting.window, end)
   useEffect(() => void root.current?.focus(), [])
@@ -96,7 +97,7 @@ export function Show({ model, presenting, onLeave }: Props) {
     if ('pen' in command) return setPen({ kind: command.pen, colour: COLOURS[command.pen] ?? '' })
     if (command.do === 'leave') return leave()
     if (command.do === 'all') return setAll(!all)
-    if (command.do === 'clear') return void (strokes.current.delete(slide), setChanged((held) => held + 1))
+    if (command.do === 'clear') return void (strokes.current.delete(id), setChanged((held) => held + 1))
     setCover(cover === command.do ? null : command.do)
   }
   const click = async (event: MouseEvent) => {
@@ -133,8 +134,8 @@ export function Show({ model, presenting, onLeave }: Props) {
       <div className="screen" onClick={(event) => void click(event)}>
         <div className="picture" style={{ aspectRatio: `${size[0]} / ${size[1]}` }}>
           <canvas ref={canvas} aria-label={say([`Slide ${first + slide}: ${outline.titles[slide] ?? ''}`, `Folie ${first + slide}: ${outline.titles[slide] ?? ''}`])} role="img" />
-          {told && !told.ended ? <Clips session={session} slide={slide} /> : null}
-          {pen.kind !== 'arrow' || strokes.current.get(slide)?.length ? <Ink slide={slide} pen={pen} strokes={strokes.current} changed={changed} onChange={() => setChanged((held) => held + 1)} /> : null}
+          {told && !told.ended ? <Clips session={session} slide={slide} id={id} /> : null}
+          {pen.kind !== 'arrow' || strokes.current.get(id)?.length ? <Ink slide={id} pen={pen} strokes={strokes.current} changed={changed} onChange={() => setChanged((held) => held + 1)} /> : null}
         </div>
         {told?.ended ? <p>{say(['End of the show. Click to leave.', 'Ende der Präsentation. Zum Beenden klicken.'])}</p> : null}
         {cover ? <div className={`cover ${cover}`} /> : null}
@@ -150,7 +151,7 @@ export function Show({ model, presenting, onLeave }: Props) {
       {tools}
       {pace && !asking ? <Rehearse pace={pace} onNext={() => (void step('next'), root.current?.focus())} /> : null}
       {pace && asking === 'times' ? <Keep words={[`The show took ${shownTime(pace.all(performance.now()))}. Keep the time of each slide?`, `Die Präsentation hat ${shownTime(pace.all(performance.now()))} gedauert. Die Dauer jeder Folie behalten?`]} onKeep={() => void session.together(pace.steps(performance.now())).then(finish)} onDrop={finish} /> : null}
-      {asking === 'ink' ? <Keep words={['Keep what you drew on the slides?', 'Deine Zeichnungen auf den Folien behalten?']} onKeep={() => void keepInk(session, strokes.current, size).then(() => onLeave(last.current))} onDrop={() => onLeave(last.current)} /> : null}
+      {asking === 'ink' ? <Keep words={['Keep what you drew on the slides?', 'Deine Zeichnungen auf den Folien behalten?']} onKeep={() => void keepInk(session, strokes.current).then(() => onLeave(last.current))} onDrop={() => onLeave(last.current)} /> : null}
       {all ? (
         <div className="all" role="listbox" aria-label={say(['All slides', 'Alle Folien'])}>
           {(told?.order ?? []).map((index) => (
@@ -165,11 +166,11 @@ export function Show({ model, presenting, onLeave }: Props) {
   )
 }
 
-function useNotes({ session }: Model, slide: number, wanted: boolean): string {
+function useNotes({ session, state }: Model, slide: number, wanted: boolean): string {
   const [notes, setNotes] = useState('')
   useEffect(() => {
     if (wanted) void session.ask<{ notes: string }>('slide.inspect', { index: slide }).then((told) => setNotes(told?.notes ?? ''))
-  }, [session, slide, wanted])
+  }, [session, slide, wanted, state.view.revision])
   return notes
 }
 

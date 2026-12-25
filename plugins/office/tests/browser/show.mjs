@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { opened, savedFrom, test } from './opened.mjs'
+import { opened, savedFrom, server, test } from './opened.mjs'
 import { part } from './zip.mjs'
 
 test('times are rehearsed, kept with the slides, shown in the sorter and removed again', async () => {
@@ -49,4 +49,45 @@ test('on a phone every control of the show can be reached', async () => {
   await controls.getByRole('button', { name: 'Präsentation beenden' }).click()
   await controls.waitFor({ state: 'detached' })
   await at.page.close()
+})
+
+test('a running show stays on its slide and shows what another changes, and the drawing stays with it', async () => {
+  const [ada, ben] = [await opened('pitch-de.pptx', '.stage', 'Ada'), await opened('pitch-de.pptx', '.stage', 'Ben')]
+  const thumb = (at, index) => at.frame.locator(`[data-slide="${index}"]`)
+  const named = (at, index, text) => at.frame.getByRole('option', { name: `Folie ${index + 1}: ${text}`, exact: true }).waitFor()
+  await ben.frame.locator('.faces button').first().waitFor()
+  await named(ada, 1, 'Problem')
+  await thumb(ada, 1).click()
+  await ada.page.keyboard.press('Shift+F5')
+  const show = ada.frame.locator('.show')
+  const picture = show.locator('.picture > canvas').first()
+  const look = () => picture.evaluate((one) => one.toDataURL())
+  await show.getByRole('img', { name: 'Folie 2: Problem' }).waitFor()
+  await ada.page.keyboard.press('Control+p')
+  const box = await picture.boundingBox()
+  await ada.page.mouse.move(box.x + 100, box.y + 100)
+  await ada.page.mouse.down()
+  await ada.page.mouse.move(box.x + 300, box.y + 160, { steps: 4 })
+  await ada.page.mouse.up()
+  await thumb(ben, 0).click()
+  await ben.page.keyboard.press('Enter')
+  await show.getByRole('img', { name: 'Folie 3: Problem' }).waitFor()
+  assert.equal(await show.locator('.ink').count(), 1)
+  const before = await look()
+  await thumb(ben, 2).click()
+  await ben.tab('Einfügen')
+  await ben.press('Textfeld')
+  const board = await ben.frame.locator('.board').boundingBox()
+  await ben.page.mouse.click(board.x + board.width / 2, board.y + board.height - 60)
+  await ben.page.keyboard.type('Gerade ergänzt')
+  for (let tries = 0; tries < 60 && (await look()) === before; tries += 1) await ada.page.waitForTimeout(100)
+  assert.notEqual(await look(), before)
+  await ada.page.keyboard.press('Escape')
+  await ada.page.keyboard.press('Escape')
+  await show.getByRole('button', { name: 'Behalten' }).click()
+  await show.waitFor({ state: 'detached' })
+  const filed = async () => Buffer.from(await (await fetch(`${server.address}/room/content/pitch-de.pptx`)).arrayBuffer())
+  const together = (file) => [1, 2, 3, 4, 5, 6, 7].map((index) => part(file, `ppt/slides/slide${index}.xml`) ?? '').some((slide) => /Gerade ergänzt/.test(slide) && /custGeom|inkml|contentPart/.test(slide))
+  while (!together(await filed())) await ada.page.waitForTimeout(100)
+  await Promise.all([ada, ben].map(({ page }) => page.close()))
 })

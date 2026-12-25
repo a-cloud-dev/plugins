@@ -9,7 +9,7 @@ import { SlideMenu } from './Menu.tsx'
 import { Seen } from './Others.tsx'
 import { Thumb } from './Thumb.tsx'
 import { Thumbs } from './thumbs.ts'
-import type { SlideFacts } from './types.ts'
+import type { SlideFacts, View } from './types.ts'
 
 type Props = { model: Model; grid: boolean; width: number }
 
@@ -41,42 +41,63 @@ function useDragging({ session, readOnly }: Model) {
   return { over, start, move, end }
 }
 
-function pick({ session, state }: Model, index: number, event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void {
-  const { slides, picked } = state.view
-  const id = slides[index]?.id ?? 0
-  if (event.shiftKey) return void session.run('slide.selectRange', { to: index })
-  if (!event.ctrlKey && !event.metaKey) return void session.run('slide.go', { index }).then(() => picked.length > 1 && session.run('slide.selectSlides', { ids: [id] }))
-  const ids = picked.includes(id) ? picked.filter((other) => other !== id) : [...picked, id]
-  if (ids.length) void session.run('slide.selectSlides', { ids })
+type Mods = { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }
+
+const pick = ({ session }: Model, id: number, event: Mods) => {
+  const { shiftKey } = event
+  const mod = event.ctrlKey || event.metaKey
+  return session.inTurn(async ({ slides, picked }) => {
+    const index = slides.findIndex((slide) => slide.id === id)
+    if (index < 0) return
+    if (shiftKey) return session.run('slide.selectRange', { to: index })
+    if (!mod) {
+      await session.run('slide.go', { index })
+      return picked.length > 1 && session.run('slide.selectSlides', { ids: [id] })
+    }
+    const ids = picked.includes(id) ? picked.filter((other) => other !== id) : [...picked, id]
+    return ids.length && session.run('slide.selectSlides', { ids })
+  })
 }
 
-function keysFor(model: Model, grid: boolean) {
-  const { session, readOnly, state, change } = model
-  return (event: KeyboardEvent) => {
-    const { slide, picked, slides } = state.view
-    const now = slides[slide]?.id ?? 0
-    const ids = picked.includes(now) ? picked : [now]
-    const mod = event.ctrlKey || event.metaKey
-    const step = { ArrowUp: -1, ArrowLeft: -1, PageUp: -1, ArrowDown: 1, ArrowRight: 1, PageDown: 1 }[event.key]
-    const go = (index: number) => void session.run('slide.go', { index: Math.min(slides.length - 1, Math.max(0, index)) })
-    const done = () => {
-      if (step && mod && !readOnly) return session.run('slide.move', { ids, to: Math.max(0, slides.findIndex(({ id }) => id === ids[0]) + step) })
-      if (step && event.shiftKey) return session.run('slide.selectRange', { to: Math.min(slides.length - 1, Math.max(0, slide + step)) })
-      if (step) return go(slide + step)
-      if (event.key === 'Home') return go(0)
-      if (event.key === 'End') return go(slides.length - 1)
-      if (event.key === 'Enter' && grid) return change({ mode: 'normal' })
-      if (event.key === 'a' && mod) return session.run('edit.selectAll', { scope: 'slides' })
-      if (event.key === 'F5') return change({ presenting: { from: event.shiftKey ? slide : null, presenter: false, window: false } })
-      if (readOnly) return false
-      if (event.key === 'Enter') return session.run('slide.new')
-      if (event.key === 'Delete' || event.key === 'Backspace') return session.run('slide.delete', { ids })
-      if (event.key === 'd' && mod) return session.run('slide.duplicate')
-      if ((event.key === 'z' || event.key === 'y') && mod) return session.run(event.key === 'z' && !event.shiftKey ? 'edit.undo' : 'edit.redo')
-      return false
-    }
-    if (done() !== false) event.preventDefault()
-  }
+const STEPS: Record<string, number> = { ArrowUp: -1, ArrowLeft: -1, PageUp: -1, ArrowDown: 1, ArrowRight: 1, PageDown: 1 }
+
+type Act = (view: View, ids: readonly number[]) => unknown
+
+function moving({ session, readOnly }: Model, event: KeyboardEvent): Act | null {
+  const step = STEPS[event.key]
+  const { shiftKey } = event
+  const within = (index: number, { slides }: View) => Math.min(slides.length - 1, Math.max(0, index))
+  const go = (index: number, view: View) => session.run('slide.go', { index: within(index, view) })
+  if (step && (event.ctrlKey || event.metaKey) && !readOnly) return ({ slides }, ids) => session.run('slide.move', { ids, to: Math.max(0, slides.findIndex(({ id }) => id === ids[0]) + step) })
+  if (step && shiftKey) return (view) => session.run('slide.selectRange', { to: within(view.slide + step, view) })
+  if (step) return (view) => go(view.slide + step, view)
+  if (event.key === 'Home') return (view) => go(0, view)
+  if (event.key === 'End') return (view) => go(view.slides.length - 1, view)
+  return null
+}
+
+function changing({ session, readOnly, change }: Model, event: KeyboardEvent, grid: boolean): Act | null {
+  const { key, shiftKey } = event
+  const mod = event.ctrlKey || event.metaKey
+  if (key === 'Enter' && grid) return () => change({ mode: 'normal' })
+  if (key === 'a' && mod) return () => session.run('edit.selectAll', { scope: 'slides' })
+  if (key === 'F5') return ({ slide }) => change({ presenting: { from: shiftKey ? slide : null, presenter: false, window: false } })
+  if (readOnly) return null
+  if (key === 'Enter') return () => session.run('slide.new')
+  if (key === 'Delete' || key === 'Backspace') return (_, ids) => session.run('slide.delete', { ids })
+  if (key === 'd' && mod) return () => session.run('slide.duplicate')
+  if ((key === 'z' || key === 'y') && mod) return () => session.run(key === 'z' && !shiftKey ? 'edit.undo' : 'edit.redo')
+  return null
+}
+
+const keysFor = (model: Model, grid: boolean) => (event: KeyboardEvent) => {
+  const act = moving(model, event) ?? changing(model, event, grid)
+  if (!act) return
+  event.preventDefault()
+  void model.session.inTurn((view) => {
+    const now = view.slides[view.slide]?.id ?? 0
+    return act(view, view.picked.includes(now) ? view.picked : [now])
+  })
 }
 
 function Marks({ facts, timed }: { facts: SlideFacts; timed: boolean }) {
@@ -120,7 +141,7 @@ export function Slides({ model, grid, width }: Props) {
   useEffect(() => void list.current?.querySelector(`[data-slide="${view.slide}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), [view.slide, grid])
   const context = (event: MouseEvent, index: number | null, section: number | null) => {
     event.preventDefault()
-    if (index !== null && !view.picked.includes(view.slides[index]?.id ?? 0)) pick(model, index, { shiftKey: false, ctrlKey: false, metaKey: false })
+    if (index !== null && !view.picked.includes(view.slides[index]?.id ?? 0)) void pick(model, view.slides[index]?.id ?? 0, { shiftKey: false, ctrlKey: false, metaKey: false })
     setMenu({ x: event.clientX, y: event.clientY, section })
   }
   return (
@@ -157,7 +178,7 @@ export function Slides({ model, grid, width }: Props) {
               aria-current={view.slide === index}
               aria-label={say([`Slide ${view.first + index}: ${outline.titles[index] ?? ''}`, `Folie ${view.first + index}: ${outline.titles[index] ?? ''}`])}
               onPointerDown={(event) => start(event, facts.id)}
-              onClick={(event) => pick(model, index, event)}
+              onClick={(event) => void pick(model, facts.id, event)}
               onDoubleClick={() => grid && change({ mode: 'normal' })}
               onContextMenu={(event) => context(event, index, null)}
             >

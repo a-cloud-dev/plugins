@@ -66,3 +66,27 @@ test('a wide picture fits a phone, and the file keeps its size', async () => {
   assert.ok(Math.abs(half / wide - 0.5) < 0.03, `${half} of ${wide}`)
   await at.page.close()
 })
+
+test('after a tap on a cell the keys of a keyboard go into it', async () => {
+  const context = await browser.newContext({ viewport: SCREEN, hasTouch: true })
+  const page = await context.newPage()
+  await page.goto(`${server.address}/?file=blank-de.xlsx`)
+  const frame = page.frameLocator('iframe')
+  const name = frame.getByRole('combobox', { name: 'Namenfeld' })
+  const cells = await frame.locator('.cells canvas').first().boundingBox()
+  const tap = async () => {
+    await page.touchscreen.tap(cells.x + 140, cells.y + 135)
+    await page.waitForTimeout(200)
+  }
+  while ((await name.inputValue()) !== 'B6') await tap()
+  await page.keyboard.type('und Mara')
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(300)
+  assert.equal(await name.inputValue(), 'B7')
+  await tap()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowUp')
+  await page.waitForTimeout(300)
+  assert.deepEqual([await name.inputValue(), await frame.locator('.formula-bar textarea').first().inputValue()], ['B6', 'und Mara'])
+  await context.close()
+})

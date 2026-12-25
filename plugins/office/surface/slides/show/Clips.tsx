@@ -57,12 +57,12 @@ function Player({ session, item, size }: { session: SlidesSession; item: Clip; s
   )
 }
 
-export function Clips({ session, slide }: { session: SlidesSession; slide: number }) {
+export function Clips({ session, slide, id }: { session: SlidesSession; slide: number; id: number }) {
   const [clips, setClips] = useState<readonly Clip[]>([])
   const { size } = session.store.get().view
   useEffect(() => {
     setClips([])
     void session.engine.call<readonly Clip[] | null>('clips', slide).then((list) => setClips((list ?? []).filter(({ held, clip }) => held && !(clip.hideWhileNotPlaying && !clip.autoplay))))
-  }, [session, slide])
-  return clips.map((item) => <Player key={`${slide}:${item.id}`} session={session} item={item} size={size} />)
+  }, [session, id])
+  return clips.map((item) => <Player key={`${id}:${item.id}`} session={session} item={item} size={size} />)
 }

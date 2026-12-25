@@ -4,7 +4,7 @@ use deckcraft_anim::{
 };
 use deckcraft_engine::geom::Point;
 use deckcraft_engine::model::text::Action;
-use deckcraft_engine::model::{Presentation, ShapeId};
+use deckcraft_engine::model::{Presentation, ShapeId, SlideId};
 use deckcraft_engine::render::{
     Image, ParaState, Placed, RenderOpts, ShapeState, SlideParts, composite_transition,
     place_slide, render_slide, render_transition,
@@ -30,6 +30,12 @@ pub struct Show {
     entered: f64,
     change: Option<Change>,
     by_hand: bool,
+    order: Vec<SlideId>,
+    revision: u64,
+}
+
+fn order(document: &Presentation) -> Vec<SlideId> {
+    document.slides.iter().map(|slide| slide.id).collect()
 }
 
 fn options(document: &Presentation, size: [u32; 2]) -> RenderOpts<'static> {
@@ -70,7 +76,7 @@ fn hits(placed: &Placed, at: Point) -> Vec<HitShape> {
 }
 
 impl Show {
-    fn new(document: &Presentation, from: Option<usize>, by_hand: bool) -> Self {
+    fn new(document: &Presentation, revision: u64, from: Option<usize>, by_hand: bool) -> Self {
         let state = from.map_or_else(
             || ShowState::new(document),
             |slide| ShowState::start_at(document, slide),
@@ -83,7 +89,40 @@ impl Show {
             entered: 0.0,
             change: None,
             by_hand,
+            order: order(document),
+            revision,
         }
+    }
+
+    fn keep_up(&mut self, document: &Presentation, revision: u64) {
+        if self.revision == revision {
+            return;
+        }
+        self.revision = revision;
+        let was = std::mem::replace(&mut self.order, order(document));
+        let now = |slide: usize| {
+            let id = was.get(slide)?;
+            self.order.iter().position(|other| other == id)
+        };
+        let last = self.order.len().saturating_sub(1);
+        let slide = now(self.state.slide);
+        self.before = self.before.and_then(now);
+        self.change = self.change.take().and_then(|change| {
+            Some(Change {
+                from: change.from.and_then(now),
+                to: now(change.to)?,
+                pictures: None,
+                ..change
+            })
+        });
+        if slide.is_none() {
+            self.state.step = 0;
+            self.state.playing = false;
+        }
+        self.state.slide = slide.unwrap_or(self.state.slide.min(last));
+        let steps = ShowState::steps(document, self.state.slide);
+        self.state.step = self.state.step.min(steps);
+        self.timeline = ShowState::timeline(document, self.state.slide);
     }
 
     fn enter(&mut self, document: &Presentation, from: Option<usize>, now: f64) {
@@ -180,6 +219,7 @@ impl Show {
         let slide = self.state.slide;
         json!({
             "slide": slide,
+            "id": document.slides.get(slide).map(|slide| slide.id),
             "step": self.state.step,
             "steps": ShowState::steps(document, slide),
             "ended": self.state.ended,
@@ -277,7 +317,7 @@ impl Editor {
         let Some(state) = self.session.active() else {
             return Value::Null;
         };
-        let mut show = Show::new(&state.doc, from, by_hand);
+        let mut show = Show::new(&state.doc, state.revision, from, by_hand);
         show.enter(&state.doc, None, 0.0);
         let told = show.told(&state.doc);
         self.show = Some(show);
@@ -289,6 +329,7 @@ impl Editor {
             return Value::Null;
         };
         let document = &state.doc;
+        show.keep_up(document, state.revision);
         let from = show.state.slide;
         let action = match step {
             "next" => show.state.next(document),
@@ -315,6 +356,7 @@ impl Editor {
         let (Some(state), Some(show)) = (self.session.active(), self.show.as_mut()) else {
             return Value::Null;
         };
+        show.keep_up(&state.doc, state.revision);
         let mut told = show.click(&state.doc, Point::new(x, y), now);
         told["show"] = show.told(&state.doc);
         told
@@ -335,6 +377,7 @@ impl Editor {
     pub fn frame(&mut self, now: f64, size: [u32; 2]) -> Option<Vec<u8>> {
         let state = self.session.active()?;
         let show = self.show.as_mut()?;
+        show.keep_up(&state.doc, state.revision);
         show.frame(&state.doc, now, size)
             .map(|image| image.to_straight())
     }

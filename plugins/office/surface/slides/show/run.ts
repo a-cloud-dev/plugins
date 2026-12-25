@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { SlidesSession } from '../session.ts'
 
-export type Told = { slide: number; step: number; steps: number; ended: boolean; busy: boolean; timed: boolean; next: number | null; order: readonly number[]; loops: boolean }
+export type Told = { slide: number; id: number; step: number; steps: number; ended: boolean; busy: boolean; timed: boolean; next: number | null; order: readonly number[]; loops: boolean }
 export type Step = 'next' | 'back' | 'to' | 'start' | 'tick'
 
 const IDLE_MS = 200
@@ -70,6 +70,7 @@ export function useShow(session: SlidesSession, from: number | null, canvas: Ref
     void beat()
     return () => void (left = true)
   }, [busy, timed, step])
+  useEffect(() => session.onView(() => void (latest.current && step('tick'))), [session, step])
   useEffect(() => {
     const resized = () => void draw()
     addEventListener('resize', resized)

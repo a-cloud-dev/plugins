@@ -18,13 +18,16 @@ function stepsOf({ colour, width, faint, points }: Stroke, [wide, high]: readonl
   ]
 }
 
-export function inkSteps(strokes: Strokes, size: readonly [number, number]): readonly Step[] {
-  const drawn = [...strokes].filter(([, list]) => list.length)
+export function inkSteps(strokes: Strokes, slides: readonly number[], size: readonly [number, number]): readonly Step[] {
+  const drawn = [...strokes].map(([id, list]) => [slides.indexOf(id), list] as const).filter(([index, list]) => index >= 0 && list.length)
   const steps = drawn.flatMap(([index, list]): readonly Step[] => [['slide.go', { index }], ...list.flatMap((stroke) => stepsOf(stroke, size))])
   return [...steps, ['office.tool', { tool: { kind: 'select' } }]]
 }
 
-export const keepInk = (session: SlidesSession, strokes: Strokes, size: readonly [number, number]): Promise<unknown> => session.together(inkSteps(strokes, size))
+export const keepInk = (session: SlidesSession, strokes: Strokes): Promise<unknown> => {
+  const { slides, size } = session.store.get().view
+  return session.together(inkSteps(strokes, slides.map(({ id }) => id), size))
+}
 
 export function Keep({ words, onKeep, onDrop }: { words: Words; onKeep: () => void; onDrop: () => void }) {
   const say = useWords()

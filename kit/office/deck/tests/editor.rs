@@ -234,3 +234,26 @@ fn a_rehearsal_waits_for_the_speaker_and_its_times_drive_the_next_show() -> Resu
     assert_eq!(editor.advance("tick", 0.0, 300.0)["slide"], 0);
     Ok(())
 }
+
+#[test]
+fn a_running_show_stays_on_its_slide_while_others_change_the_file() -> Done {
+    let mut editor = opened()?;
+    editor.present(Some(2), false);
+    let told = editor.advance("start", 0.0, 0.0);
+    let id = told["id"].clone();
+    assert_eq!(told["slide"], 2);
+    run(&mut editor, "slide.go", json!({ "index": 0 }))?;
+    run(&mut editor, "slide.new", json!({}))?;
+    let told = editor.advance("tick", 0.0, 60.0);
+    assert_eq!((&told["slide"], &told["id"]), (&json!(3), &id));
+    let before = editor.frame(60.0, [320, 180]);
+    let text = json!({ "text": "Live", "x": 300, "y": 300 });
+    run(&mut editor, "slide.go", json!({ "index": 3 }))?;
+    run(&mut editor, "insert.textBox", text)?;
+    assert_ne!(editor.frame(60.0, [320, 180]), before);
+    run(&mut editor, "slide.delete", json!({ "ids": [id] }))?;
+    let told = editor.advance("tick", 0.0, 61.0);
+    assert_eq!((&told["slide"], &told["ended"]), (&json!(3), &json!(false)));
+    assert_ne!(told["id"], id);
+    Ok(())
+}

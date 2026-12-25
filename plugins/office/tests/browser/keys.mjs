@@ -114,3 +114,26 @@ test('F8 extends the selection without holding Shift, Shift+F4 finds the next ce
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })
+
+test('Delete right after a click takes the slide that was clicked, and quick arrows are all counted', async () => {
+  const at = await opened('pitch-de.pptx', '.stage')
+  const slide = (index) => at.frame.locator(`[data-slide="${index}"]`)
+  const names = () => at.frame.locator('[data-slide]').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label').replace(/^Folie \d+: /, '')))
+  await until(at.page, async () => (await names()).filter(Boolean).length === 6)
+  const before = await names()
+  await slide(2).evaluate((one) => {
+    const list = one.closest('[role=listbox]')
+    list.focus()
+    one.click()
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }))
+  })
+  const left = before.filter((_, index) => index !== 2)
+  await until(at.page, async () => (await names()).join() === left.join())
+  await slide(0).evaluate((one) => {
+    const list = one.closest('[role=listbox]')
+    one.click()
+    for (let count = 0; count < 3; count += 1) list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+  })
+  await until(at.page, async () => (await slide(3).getAttribute('aria-current')) === 'true')
+  await at.page.close()
+})
