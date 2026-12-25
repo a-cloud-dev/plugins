@@ -196,6 +196,7 @@ pub fn may(project: i64, person: &str, level: Level) -> Result<bool> {
 
 thread_local! {
     static ACTING: RefCell<Option<String>> = const { RefCell::new(None) };
+    static CAUSE: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
 fn myself() -> Result<String> {
@@ -219,6 +220,17 @@ pub fn acting_as<T>(person: &str, work: impl FnOnce() -> T) -> T {
     let before = ACTING.replace(Some(person.to_owned()));
     let result = work();
     ACTING.set(before);
+    result
+}
+
+pub fn is_cause(person: &str) -> bool {
+    CAUSE.with_borrow(|cause| cause == person)
+}
+
+pub fn caused_by<T>(person: &str, work: impl FnOnce() -> T) -> T {
+    let before = CAUSE.replace(person.to_owned());
+    let result = work();
+    CAUSE.set(before);
     result
 }
 

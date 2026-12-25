@@ -581,7 +581,7 @@ dependencies = [
 
 [[package]]
 name = "projects"
-version = "3.6.1"
+version = "3.6.2"
 dependencies = [
  "acloud",
  "csv",

@@ -54,9 +54,14 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const [lost, setLost] = useState('')
   const [round, setRound] = useState(0)
   const [draft, setDraft] = useState(EMPTY)
+  const [held, setHeld] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [another, setAnother] = useRemember(false, 'create-another')
+  const asked = JSON.stringify(request)
+  useEffect(() => {
+    if (request !== null && held !== '' && held !== asked) setDraft(EMPTY)
+  }, [asked])
   const writable = projects.filter(isWritable)
   const wanted = draft.project || request?.project || current?.key || ''
   const project = writable.find((entry) => entry.key === wanted) ?? writable[0]
@@ -85,6 +90,10 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
     setDraft(EMPTY)
     setError('')
     setWriting(false)
+    onClose()
+  }
+  const leave = () => {
+    setHeld(JSON.stringify(request))
     onClose()
   }
   const submit = async () => {
@@ -134,7 +143,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   return (
     <>
       {said}
-      <Dialog title={t('prj.issue.create')} open={request !== null} onClose={close}>
+      <Dialog title={t('prj.issue.create')} open={request !== null} onClose={leave}>
         <Hotkey keys="mod+enter" label={t('prj.create')} onPress={() => { if (draft.summary.trim() !== '') void submit() }} />
         <Form error={error} onSubmit={() => void submit()}>
           <TextField key={`summary${round}`} label={t('prj.field.summary')} required autoFocus={round > 0} maxLength={255} value={draft.summary} onChange={(summary) => change({ summary })} />

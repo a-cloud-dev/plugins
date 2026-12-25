@@ -104,7 +104,8 @@ pub fn one(rule: &Rule, turn: Turn, issue: i64, projects: &[i64]) -> Result<()> 
         projects: projects.to_vec(),
         visible: check::inside(projects)?,
     };
-    let (outcome, detail) = match access::acting_as(&rule.created_by, || running.steps(issue)) {
+    let work = || access::acting_as(&rule.created_by, || running.steps(issue));
+    let (outcome, detail) = match access::caused_by(running.turn.by, work) {
         Ok(done) if done.is_empty() => ("none", String::new()),
         Ok(done) => ("done", done.join(",")),
         Err(error) if error.kind().status() < 500 => ("failed", error.message().to_owned()),

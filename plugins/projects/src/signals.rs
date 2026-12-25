@@ -106,7 +106,12 @@ impl Kind {
 
 pub fn notify(kind: Kind, issue: &Issue, project_key: &str, to: &[String]) -> Result<()> {
     let actor = me()?;
-    let recipients: Vec<String> = to.iter().filter(|id| **id != actor.id).cloned().collect();
+    let is_known = |id: &&String| match kind {
+        Kind::Changed | Kind::Commented => access::is_cause(id),
+        Kind::Assigned | Kind::Mentioned => false,
+    };
+    let others = to.iter().filter(|id| **id != actor.id && !is_known(id));
+    let recipients: Vec<String> = others.cloned().collect();
     let recipients = quiet::listening(kind.word(), issue.project_id, &recipients)?;
     let recipients = secrecy::only_who_see(issue, recipients)?;
     if recipients.is_empty() {

@@ -76,6 +76,26 @@ fn a_rule_has_a_condition_an_otherwise_and_a_log() {
 }
 
 #[test]
+fn nobody_is_told_of_what_a_rule_did_after_their_own_change() {
+    let mut w = World::new();
+    w.project("OWN");
+    let rule = json!({"name": "Sort", "event": "edited", "field": "priority",
+    "steps": [{"actions": [act("label", "urgent")]}]});
+    w.send("/OWN/rules", rule);
+    w.member("OWN", BEN, "member");
+    let id = w.issue("OWN", "Broken rope");
+    w.act(BEN);
+    w.put(&format!("/issue/{id}/watch"), json!({"watching": true}));
+    patch(&mut w, id, json!({"priority": 5}));
+    w.app.run_jobs().unwrap();
+    assert_eq!(labels(&mut w, id), json!(["urgent"]));
+    let told = &w.app.stand_ins().notifications;
+    let by_rule = told.iter().filter(|(_, n)| n.kind == "changed_by_rule");
+    let people: Vec<&Vec<String>> = by_rule.map(|(to, _)| to).collect();
+    assert_eq!(people, [&vec!["anna".to_owned()]]);
+}
+
+#[test]
 fn a_branch_reaches_the_parent_and_the_subtasks() {
     let mut w = World::new();
     w.project("AUT");

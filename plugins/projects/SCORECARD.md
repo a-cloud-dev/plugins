@@ -414,6 +414,8 @@ The third walk, as a person who is handed a project without a word:
 | Seen | State |
 | --- | --- |
 | Nobody tells a person that they were added to a project | fixed: a notification that leads to the summary, once, and it can be turned off, `tests/quiet.rs` |
+| A rule told people of what it did after their own change, seen while two people walked the app | fixed: whoever caused the run hears of comments and changes of the rule no more, `tests/automation.rs` |
+| Escape threw away an issue half written | fixed: it is there again when the dialog opens for the same place, Cancel empties it, `page/unsaved.test.ts` |
 | What the project is for and who leads it stands only in the settings, which a member cannot open | fixed: "About this project" on the summary, `35-about-a-project` |
 | No list of who else is in the project and may do what | fixed there too: lead first, then by role, a press shows their open work. Who is in only through a group appears once they have worked in the project (`membersOf`, core) |
 | An empty burndown says "Not enough data yet" where no sprint was ever started | fixed: it says so and what to do |
