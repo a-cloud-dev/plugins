@@ -28,4 +28,4 @@ cargo test
 ./reader.sh
 ```
 
-`reader.sh` puts the reader of scans there: Tesseract as wasm from `tesseract.js-core` 6.1.2 and the models for German, English, French, Italian, Portuguese and Spanish of `tessdata_fast` 4.1.0. The downloads are checked against `reader.sha256`; the licence texts lie in `licences/reading`.
+`reader.sh` puts the reader of scans there: Tesseract as wasm from `tesseract.js-core` 6.1.2 and the models for German, English, French, Italian, Dutch, Polish, Portuguese, Spanish and Turkish of `tessdata_fast` 4.1.0. The downloads are checked against `reader.sha256`; the licence texts lie in `licences/reading`.

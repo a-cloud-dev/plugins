@@ -7,8 +7,11 @@ export const LANGUAGES: readonly { id: string; words: Words }[] = [
   { id: 'deu+eng', words: ['German and English', 'Deutsch und Englisch'] },
   { id: 'fra', words: ['French', 'Französisch'] },
   { id: 'ita', words: ['Italian', 'Italienisch'] },
+  { id: 'nld', words: ['Dutch', 'Niederländisch'] },
+  { id: 'pol', words: ['Polish', 'Polnisch'] },
   { id: 'por', words: ['Portuguese', 'Portugiesisch'] },
   { id: 'spa', words: ['Spanish', 'Spanisch'] },
+  { id: 'tur', words: ['Turkish', 'Türkisch'] },
 ]
 const MOST_READERS = 3
 

@@ -6,7 +6,7 @@ esbuild=${ESBUILD:-../../plugins/pdf/node_modules/@a-cloud/ui/node_modules/.bin/
 core=https://registry.npmjs.org/tesseract.js-core/-/tesseract.js-core-6.1.2.tgz
 models=https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0
 work=target/reader
-languages=(deu eng fra ita por spa)
+languages=(deu eng fra ita nld pol por spa tur)
 mkdir -p "$work" "$assets"
 [ -f "$work/core.tgz" ] || curl -fsSL -o "$work/core.tgz" "$core"
 for language in "${languages[@]}"; do
