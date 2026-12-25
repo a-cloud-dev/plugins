@@ -3,6 +3,7 @@ mod gather;
 mod library;
 pub mod policy;
 mod record;
+pub mod recovery;
 mod restore;
 mod shelf;
 mod store;

@@ -1,3 +1,4 @@
+use chat_sealed::policy::Trust;
 use matrix_sdk_crypto::CollectStrategy;
 use ruma::user_id;
 
@@ -28,7 +29,7 @@ async fn a_device_the_server_slipped_in_gets_no_key() {
     assert_eq!((letters("B"), letters("LISTENER")), (1, 0));
     ben.hears(&post).await;
     let read = ben.reads_with_trust(&post).await;
-    assert_eq!(read, [("only for ben".to_owned(), true)]);
+    assert_eq!(read, [("only for ben".to_owned(), Trust::Vouched)]);
 
     listener.hears(&post).await;
     assert!(listener.cannot_read(&post).await);
@@ -41,7 +42,7 @@ async fn a_message_from_a_device_nobody_vouched_for_is_marked() {
     listener.says(&post, "I am ben").await;
     ada.hears(&post).await;
     let read = ada.reads_with_trust(&post).await;
-    assert_eq!(read, [("I am ben".to_owned(), false)]);
+    assert_eq!(read, [("I am ben".to_owned(), Trust::Nobody)]);
 }
 
 #[tokio::test]

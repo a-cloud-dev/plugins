@@ -32,6 +32,8 @@ npx vitest run page && npx tsc --noEmit -p page && npx tsc --noEmit -p surface
 - `sealed/` is a crate of its own for the browser: `matrix-sdk-crypto` with a store of ours for the keys. It is not in the package yet. `cargo test` in that folder.
   - `Shelf` is the store on the device: names, read, and one change that is kept whole or not at all.
   - The library itself saves a new channel and the room key in it in two writes. A tab that closes in between loses the key. So `Engine::step` gathers all that one step changes and writes it at once. **What a step gives back may only be sent after the step is done.**
+  - `policy` says who gets keys (only devices their own person signed) and how far a message can be trusted. What comes back from a backup counts as `Restored`: the server knows the public key of the backup, so it cannot prove who wrote.
+  - `recovery` makes the recovery key and opens everything with it on a new device, in the way Matrix describes it, so Element reads it too (not tried with Element yet).
   - The tests walk through a talk of two devices and break it at every single write, before and right after it.
 - `src/matrix/` answers programs that speak Matrix. It is plain code: a question as bytes, an answer as bytes, and `House` in between, which says what it needs to know. It knows no server and no table.
 - `src/programs/` is that `House` with our tables behind it. Programs write through the same functions as our pages, so names, threads, notices and rights are the same. What is refused leaves nothing behind. It only waits for a path to be served at.

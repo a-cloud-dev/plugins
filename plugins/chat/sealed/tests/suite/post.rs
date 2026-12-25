@@ -52,8 +52,12 @@ impl Post {
     }
 
     pub fn sign(&self, who: &UserId, keys: UploadSigningKeysRequest, asked: &Signed) {
+        self.0.lock().unwrap().signing.insert(who.to_string(), keys);
+        self.sign_devices(who, asked);
+    }
+
+    pub fn sign_devices(&self, who: &UserId, asked: &Signed) {
         let mut kept = self.0.lock().unwrap();
-        kept.signing.insert(who.to_string(), keys);
         for (id, signed) in asked.signed_keys.values().flat_map(|all| all.iter()) {
             let signed: Value = serde_json::from_str(signed.get()).unwrap();
             let place = (who.to_string(), id.to_string());

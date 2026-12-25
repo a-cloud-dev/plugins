@@ -10,6 +10,8 @@ use crate::store::{SealedStore, StoreError};
 pub enum EngineError {
     #[error(transparent)]
     Store(#[from] StoreError),
+    #[error("this is not the recovery key")]
+    WrongKey,
     #[error("{0}")]
     Library(String),
 }

@@ -27,7 +27,7 @@ fn people() -> [&'static UserId; 2] {
 }
 
 pub struct Device {
-    who: OwnedUserId,
+    pub who: OwnedUserId,
     device: OwnedDeviceId,
     pub shelf: Arc<Board>,
     pub shares: CollectStrategy,
@@ -250,7 +250,7 @@ impl Device {
         true
     }
 
-    pub async fn reads_with_trust(&self, post: &Post) -> Vec<(String, bool)> {
+    pub async fn reads_with_trust(&self, post: &Post) -> Vec<(String, policy::Trust)> {
         let engine = self.engine().await.unwrap();
         let said = post.said();
         let settings = policy::reading();
@@ -266,13 +266,13 @@ impl Device {
             let opened = opened.unwrap_or_else(|error| panic!("{}: {error} {one}", self.who));
             let event = opened.event.deserialize_as_unchecked::<Value>().unwrap();
             let text = event["content"]["body"].as_str().unwrap().to_owned();
-            texts.push((text, policy::is_vouched_for(&opened.encryption_info)));
+            texts.push((text, policy::trust(&opened.encryption_info)));
         }
         texts
     }
 }
 
-async fn sent<'a>(
+pub async fn sent<'a>(
     engine: &Engine,
     id: &TransactionId,
     told: impl Into<AnyIncomingResponse<'a>>,

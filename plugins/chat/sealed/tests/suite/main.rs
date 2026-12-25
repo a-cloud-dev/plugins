@@ -9,6 +9,8 @@ mod library;
 #[cfg(test)]
 mod listener;
 #[cfg(test)]
+mod lost;
+#[cfg(test)]
 mod post;
 #[cfg(test)]
 mod shelves;

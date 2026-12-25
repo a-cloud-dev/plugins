@@ -1,5 +1,5 @@
 use matrix_sdk_common::deserialized_responses::{
-    EncryptionInfo, VerificationLevel, VerificationState,
+    DeviceLinkProblem, EncryptionInfo, VerificationLevel, VerificationState,
 };
 use matrix_sdk_crypto::{
     CollectStrategy, DecryptionSettings, EncryptionSettings, TrustRequirement,
@@ -20,11 +20,21 @@ pub fn reading() -> DecryptionSettings {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trust {
+    Vouched,
+    Restored,
+    Nobody,
+}
+
 #[must_use]
-pub fn is_vouched_for(info: &EncryptionInfo) -> bool {
-    matches!(
-        info.verification_state,
+pub fn trust(info: &EncryptionInfo) -> Trust {
+    match &info.verification_state {
         VerificationState::Verified
-            | VerificationState::Unverified(VerificationLevel::UnverifiedIdentity)
-    )
+        | VerificationState::Unverified(VerificationLevel::UnverifiedIdentity) => Trust::Vouched,
+        VerificationState::Unverified(VerificationLevel::None(
+            DeviceLinkProblem::InsecureSource,
+        )) => Trust::Restored,
+        VerificationState::Unverified(_) => Trust::Nobody,
+    }
 }
