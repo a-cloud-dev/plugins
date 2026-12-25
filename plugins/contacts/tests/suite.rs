@@ -23,6 +23,9 @@ mod lookup;
 mod mail;
 
 #[cfg(test)]
+mod merging;
+
+#[cfg(test)]
 mod paper;
 
 #[cfg(test)]

@@ -75,7 +75,7 @@ export type Deeds = { rows: Deed[]; page: number; pages: number; total: number }
 export type Outcome = { restored: number; skipped: number }
 
 export type Member = { id: number; name: string; email: string; phone: string; company: string; book: string; fields: Fields; photo: boolean }
-export type Group = { reason: string; shared: string; members: Member[]; result: Fields }
+export type Group = { sure: boolean; reason: string; shared: string; members: Member[]; result: Fields }
 
 export const NOTHING: Fields = {
   name: '',

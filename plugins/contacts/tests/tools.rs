@@ -1,4 +1,4 @@
-use crate::kit::{Kit, card, is_refused};
+use crate::kit::{Kit, card};
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
@@ -37,95 +37,6 @@ fn exported(kit: &mut Kit, wanted: Value) -> String {
     let (bytes, kept) = held.blob(id).expect("a file");
     assert!(kept, "a file that is not kept cannot be downloaded");
     String::from_utf8(bytes.to_vec()).expect("text")
-}
-
-#[test]
-fn duplicates_are_suggested_and_merged_without_loss() {
-    let mut kit = Kit::start();
-    kit.phone_adds(
-        "a",
-        &card(
-            "a",
-            "Ida Lund",
-            "EMAIL:ida@example.org\nTEL:0151 1234567\nX-RING:bells",
-        ),
-    );
-    kit.phone_adds(
-        "b",
-        &card(
-            "b",
-            "I. Lund",
-            "EMAIL:IDA@example.org\nORG:Werft\nNOTE:oboe\nX-BOAT:Gull",
-        ),
-    );
-    kit.phone_adds(
-        "c",
-        &card("c", "Lund Ida", "TEL:+49 151 1234567\nCATEGORIES:Crew"),
-    );
-    kit.phone_adds("d", &card("d", "Ben Cole", ""));
-    let found = kit.props("/merge")["suggestions"].clone();
-    assert_eq!(found["total"], 1);
-    let ids: Vec<Value> = found["groups"][0]["members"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .map(|one| one["id"].clone())
-        .collect();
-    assert_eq!(ids.len(), 3);
-    assert_eq!(kit.post("/merge", json!({"ids": ids})), Answer::Done);
-    assert_eq!(kit.names("/").len(), 2);
-    let id = kit.id("Ida Lund");
-    let fields = kit.person(id)["fields"].clone();
-    assert_eq!(fields["company"], "Werft");
-    assert_eq!(fields["notes"], "oboe");
-    assert_eq!(fields["labels"], json!(["Crew"]));
-    assert_eq!(fields["emails"].as_array().map(Vec::len), Some(1));
-    assert_eq!(fields["phones"].as_array().map(Vec::len), Some(1));
-    let book = kit.book();
-    let stored = kit.stored(&book).join("");
-    assert!(stored.contains("X-RING:bells") && stored.contains("X-BOAT:Gull"));
-    let step = kit.props("/")["frame"]["undo"]["step"].clone();
-    kit.post("/undo", json!({"step": step}));
-    assert_eq!(kit.names("/").len(), 4);
-}
-
-#[test]
-fn a_suggestion_can_be_put_aside_and_brought_back() {
-    let mut kit = Kit::start();
-    let one = kit.create(json!({"name": "Ida Lund"}));
-    let two = kit.create(json!({"name": "ida lund"}));
-    let total = |kit: &mut Kit| kit.props("/merge")["suggestions"]["total"].clone();
-    let dismissed = |kit: &mut Kit| kit.props("/merge")["suggestions"]["dismissed"].clone();
-    assert_eq!(total(&mut kit), 1);
-    kit.post("/merge/dismiss", json!({"ids": [one, two]}));
-    assert_eq!(total(&mut kit), 0);
-    assert_eq!(dismissed(&mut kit), true);
-    kit.delete("/merge/dismiss", json!({}));
-    assert_eq!(total(&mut kit), 1);
-    kit.post("/merge/all", json!({}));
-    assert_eq!(kit.names("/").len(), 1);
-    assert_eq!(dismissed(&mut kit), false);
-}
-
-#[test]
-fn chosen_contacts_are_merged_with_the_chosen_name() {
-    let mut kit = Kit::start();
-    let one = kit.create(json!({"name": "Ida Lund", "job": "Cook"}));
-    let two = kit
-        .create(json!({"name": "Ida Holm", "job": "Pilot", "notes": "much longer than the other"}));
-    let group = kit.props(&format!("/merge/chosen?ids={one},{two}"))["group"].clone();
-    assert_eq!(group["members"][0]["id"], two);
-    let choice = json!({"ids": [one, two], "keep": two, "choose": {"name": one, "job": one}});
-    assert_eq!(
-        kit.post("/merge/chosen", choice),
-        Answer::Redirect(format!("/c/{two}"))
-    );
-    let fields = kit.person(two)["fields"].clone();
-    assert_eq!(
-        (&fields["name"], &fields["job"]),
-        (&json!("Ida Lund"), &json!("Cook"))
-    );
-    assert!(is_refused(&kit.get(&format!("/merge/chosen?ids={two}"))));
 }
 
 #[test]
@@ -391,3 +302,4 @@ fn a_long_table_is_read_in_pieces() {
     let notes = kit.person(last.expect("a contact"))["fields"]["notes"].clone();
     assert_eq!(notes, "First line\nsecond line, 229");
 }
+

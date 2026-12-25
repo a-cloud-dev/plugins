@@ -1,4 +1,4 @@
-import { Button, Empty, List, ListItem, Row, Section, Text, useT, useVisit } from '@a-cloud/ui'
+import { Button, Callout, Empty, List, ListItem, Row, Section, Text, useT, useVisit } from '@a-cloud/ui'
 import { MergeResult } from '../parts/MergeResult.tsx'
 import { Pager } from '../parts/Pager.tsx'
 import { Frame } from '../shared/Frame.tsx'
@@ -8,7 +8,7 @@ import { withQuery } from '../shared/paths.ts'
 import { face } from '../shared/people.ts'
 import type { FrameData, Group } from '../shared/types.ts'
 
-type MergeData = { frame: FrameData; suggestions: { groups: Group[]; total: number; page: number; pages: number; dismissed: boolean } }
+type MergeData = { frame: FrameData; suggestions: { groups: Group[]; total: number; sure: number; page: number; pages: number; dismissed: boolean } }
 
 const idsOf = (group: Group): number[] => group.members.map((member) => member.id)
 
@@ -19,6 +19,7 @@ function Suggestion({ group, act, books }: { group: Group; act: Act; books: bool
   const title = `${t(`merge.by.${group.reason}`)}: ${short(group.members[0]?.name ?? '', 200) || t('nameless')}`
   return (
     <Section title={title}>
+      {group.sure ? null : <Callout tone="warning"><Text>{t('merge.unsure')}</Text></Callout>}
       <List label={title}>
         {group.members.map((member) => (
           <ListItem
@@ -37,7 +38,7 @@ function Suggestion({ group, act, books }: { group: Group; act: Act; books: bool
           {t('merge.not')}
         </Button>
         <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge.choose')}</Button>
-        <Button variant="filled" disabled={act.busy} onPress={() => void act.run('post', '/merge', { ids })}>
+        <Button variant={group.sure ? 'filled' : 'outlined'} disabled={act.busy} onPress={() => void act.run('post', '/merge', { ids })}>
           {t('merge')}
         </Button>
       </Row>
@@ -48,18 +49,18 @@ function Suggestion({ group, act, books }: { group: Group; act: Act; books: bool
 export function Merge({ frame, suggestions }: MergeData) {
   const t = useT()
   const act = useAct()
-  const { groups, total, page, pages } = suggestions
+  const { groups, total, sure, page, pages } = suggestions
   const here = withQuery('/merge', { page })
   const nothing = total === 0
   const all =
-    total > 1 ? (
+    sure > 1 ? (
       <Button disabled={act.busy} onPress={() => void act.run('post', '/merge/all', {})}>
-        {fill(t('merge.all'), { n: count(t, total) })}
+        {fill(t('merge.all'), { n: count(t, sure) })}
       </Button>
     ) : null
   return (
     <Frame title={t('nav.merge')} frame={frame} at="merge" act={act} here={here} actions={all} readable>
-      {total > 1 ? <Text tone="muted">{t('merge.hint')}</Text> : null}
+      {total > 1 ? <Text tone="muted">{sure > 1 && sure < total ? fill(t('merge.hint.some'), { n: count(t, sure) }) : t('merge.hint')}</Text> : null}
       {nothing ? (
         <Empty icon="copy" title={t('merge.none')} body={t('merge.none.body')}>
           {suggestions.dismissed ? (

@@ -1,7 +1,7 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import type { FrameData } from './shared/types.ts'
+import { NOTHING, type FrameData } from './shared/types.ts'
 
 const frame: FrameData = { books: [{ id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner', owner: 'Anna', usual: true, count: 2, shares: [] }], labels: [], prefs: { sort: 'first', columns: ['email', 'phone'] }, total: 2, undo: null, has_written: true }
 const circle = { people: [{ contact: null, name: 'Berg, Tom', address: 'tom@example.com', count: 3, last: '2026-01-01T00:00:00Z', suits: null, photo: false }] }
@@ -34,4 +34,15 @@ test('an address that suits a saved contact is added there with one click', asyn
   expect(page.all('Table')).toHaveLength(0)
   await page.fire(page.find('ListItem', 'Tom Berg'), 'action', 'add')
   expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/details', data: { id: 1, address: 'tom@example.com' } })
+})
+
+test('a suggestion with two names warns, and all at once leaves it out', async () => {
+  const member = (id: number, name: string) => ({ id, name, email: 'bob@example.org', phone: '', company: '', book: 'Contacts', photo: false, fields: NOTHING })
+  const group = (sure: boolean) => ({ sure, reason: 'e', shared: 'bob@example.org', members: [member(1, 'Bob Smith'), member(2, 'Robert Smith')], result: NOTHING })
+  const open = (sure: number) => openPage({ view: 'Merge', data: JSON.parse(JSON.stringify({ frame, suggestions: { groups: [group(true), group(false)], total: 3, sure, page: 0, pages: 1, dismissed: false } })) })
+  const buttons = (page: Awaited<ReturnType<typeof open>>) => page.all('Button').map((one) => one.children.join(''))
+  const page = await open(2)
+  expect(page.all('Callout')).toHaveLength(1)
+  expect(buttons(page)).toContain('Merge all 2')
+  expect(buttons(await open(1)).filter((label) => label.startsWith('Merge all'))).toEqual([])
 })
