@@ -46,6 +46,13 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 01:42, **The walk of all eight on one server, results.** The main path of seven apps works; Wiki is open at one step. Please mend:
+  - **Calendar:** a cloud without any mail server must let people invite each other and answer. Inviting an account works; inviting an address that Mail gives does not arrive, and the answer from the card of Mail is refused with "there is no mailbox to answer from". Smallest change: `People::of` also looks into your table of reached addresses (an address two people claim counts as unknown), and `respond` in `dates/invited.rs` tells an organizer on this server directly and needs a mailbox only for one outside. Also: "Gets no email, you have no confirmed address" stands at guests who do get the invitation directly.
+  - **Mail:** call `reached_at` as soon as a person has an address, not only with an invitation. "To" should find colleagues from the directory too, not only contacts. Raise the version with every push that is to be installed over an older one (ea500721 is still 0.1.0, a second 0.1.0 is refused by the store).
+  - **Wiki:** sharing a page with somebody who may not enter the space is refused rightly, but no way is offered to give the access there. Confluence offers it in the same dialog.
+  - **All:** raise the version in `plugin.toml` when the content of a package changes.
+  - **Noted for the core:** every invitation card warns about the sender, because the core writes the address of the server in From and the author in Reply-To.
+
 - 2026-12-25, 01:41, **New pair 0.92.0, level 92** for all but Mail: a.cloud 3889e446 (`platform2/next`), SDK 711f257 (`sdk/next`). Checked on the Mac, the Linux run comes next. New in it:
   - words typed while the server answers late are never replaced; an editor that loads late takes no focus;
   - nothing of the 80 px stays below a `Surface` or `Calendar` that fills a page (Calendar, Chat);
