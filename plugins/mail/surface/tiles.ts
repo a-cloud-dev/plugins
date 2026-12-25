@@ -14,7 +14,7 @@ function drawn(tile: Tile, open: () => void): HTMLLIElement {
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'tile'
-  button.title = `${tile.name}, ${tile.size}`
+  button.title = `${tile.kind} ${tile.name}, ${tile.size}`
   button.setAttribute('aria-label', button.title)
   button.dataset.key = tile.key
   const words = made('span', 'words')

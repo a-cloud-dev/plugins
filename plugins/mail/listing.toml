@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Screen readers also hear the first words of a mail in the list, how many messages a conversation has and whether it is muted."]
+de = ["Vorleseprogramme nennen in der Liste auch die ersten Wörter einer Mail, die Zahl der Nachrichten und ob eine Unterhaltung stumm ist."]
+
+[[changelog]]
 version = "0.8.3"
 date = "2026-12-25"
 

@@ -256,5 +256,5 @@ Compared with the public help of Gmail, not with a trial in an account.
 - "Starred" and the lists of labels leave out a conversation whose newest message lies in another folder, for instance one's own answer. The core asks only the newest folder, request 17.
 - Seconds of Gmail: not measurable here, that needs an account there. Its clicks and keys below follow the public help, not a trial.
 - Searching for a word takes over a second, against the 100 ms allowed, request 27.
-- axe finds one thing of Mail's own: a row is read as "Unread, Mia Olsen, Lunch tomorrow?, Wed, December 23", without the first words of the mail and with the full date, so it is not the visible text word for word. That is meant: the words that count come first.
+- axe over list, conversation, writing and all eight tabs of the settings, light, dark and phone (2026-12-25): no fault of contrast, nothing critical. One thing of Mail's own: a row is read as "Unread, Mia Olsen, Lunch tomorrow?, Wed, December 23, …" and ends with the first words of the mail, so it is not the visible text in the same order. That is meant: the words that count come first.
 - Screen reader: the tree a reader gets was read for list and conversation and corrected (drafts, stars, attachments and labels are said, senders are headings, `page: what signs show…`). No walk with a real reader, there is none here.

@@ -11,10 +11,10 @@ test('the list shows people, subject and what is unread', async () => {
 })
 
 test('what signs show is also said', async () => {
-  const signed = row('7', 'Trip', { unread: false, drafts: 1, starred: true, files: true, labels: ['l-trips'] })
+  const signed = row('7', 'Trip', { unread: false, drafts: 1, starred: true, files: true, labels: ['l-trips'], muted: true, count: 3, preview: 'Boots and rope' })
   const page = await mail({ list: { rows: [signed], next: null } })
   const data = page.find('Surface', 'Messages').props.data as { rows: { spoken: string }[] }
-  expect(data.rows[0]?.spoken).toMatch(/^Lena Park, Draft, Trip, .*, Starred, Attachments, Trips$/)
+  expect(data.rows[0]?.spoken).toMatch(/^Lena Park 3, Draft, Trip, .*, Starred, Attachments, Trips, Muted, Boots and rope$/)
 })
 
 test('archiving takes the row away at once and offers undo', async () => {
