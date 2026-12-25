@@ -288,6 +288,10 @@ fn words_of_mail_that_is_always_read_make_a_stranger_important() {
         let from = format!("shop{number}@example.net");
         post.arrive(&from, "Garden furniture catalogue", "Text");
     }
+    for number in 0..3 {
+        let from = format!("fresh{number}@example.net");
+        post.arrive(&from, "Harbour lease, not seen yet", "Text");
+    }
     post.arrive(
         "new@example.net",
         "Question about the harbour lease",

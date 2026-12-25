@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The priority inbox no longer takes new mail you have not seen yet for mail you left unread."]
+de = ["Der wichtige Posteingang hält neue Mails, die du noch nicht gesehen hast, nicht mehr für liegen gelassene."]
+
+[[changelog]]
 version = "0.8.2"
 date = "2026-12-25"
 

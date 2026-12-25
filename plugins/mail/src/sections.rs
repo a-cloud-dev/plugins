@@ -63,9 +63,15 @@ impl Habits {
         let talks = mailbox::talks(&Narrow::default(), None, LOOKED_BACK)?.talks;
         let (mut people, mut words) = (Counts::new(), Counts::new());
         let mut all = (0, 0);
-        for head in mailbox::heads(&talks)? {
+        let mut heads = mailbox::heads(&talks)?;
+        heads.retain(|head| {
             let is_foreign = !head.draft && !sight.me.is(&head.address);
-            if !is_foreign || sight.is_away(&head) || category::of(&head).is_some() {
+            is_foreign && !sight.is_away(head) && category::of(head).is_none()
+        });
+        let looked = heads.iter().filter(|head| head.read).map(|head| head.at);
+        let looked = looked.max();
+        for head in &heads {
+            if !head.read && Some(head.at) > looked {
                 continue;
             }
             all.0 += usize::from(head.read);
