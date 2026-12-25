@@ -20,8 +20,6 @@ ul, ol { list-style: none; }
 .control:hover:not(:disabled) { background: var(--muted); }
 .control[aria-pressed=true] { background: color-mix(in srgb, var(--tint) 16%, transparent); color: var(--tint); }
 .control.labelled { padding: 0 10px; white-space: nowrap; }
-.turning { animation: turn 1s linear infinite; color: var(--muted-foreground); }
-@keyframes turn { to { transform: rotate(1turn); } }
 
 .work { flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; background: var(--desk); }
 .pages { flex: 1; min-width: 0; overflow: auto; position: relative; background: var(--desk); outline: 0; touch-action: pan-x pan-y; }
@@ -101,7 +99,6 @@ ul, ol { list-style: none; }
   .printed > div:last-of-type { break-after: auto; }
   .printed img { position: absolute; }
 }
-@media (prefers-reduced-motion: reduce) { .turning { animation: none; } }
 .piece { position: absolute; }
 .piece > button { position: absolute; inset: -2px; width: calc(100% + 4px); border: 1px solid rgb(24 85 238 / 34%); border-radius: 2px; cursor: text; }
 .piece.picture > button, .piece.planned > button { cursor: pointer; }

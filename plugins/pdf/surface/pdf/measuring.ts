@@ -3,7 +3,6 @@ import type { Frame, Host } from './host.ts'
 import { habitOf, keepHabit } from './habits.ts'
 import type { Point, Spot, Tool } from './model.ts'
 
-export type Extent = 'distance' | 'perimeter' | 'area'
 export type Units = 'mm' | 'cm' | 'm' | 'km' | 'in' | 'ft'
 export type Plan = { ratio: number; unit: Units; places: number; snap: boolean }
 export type Path = { page: number; points: readonly Point[]; at: Point | null; jumped: boolean }

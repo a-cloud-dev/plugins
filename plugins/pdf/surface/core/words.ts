@@ -26,4 +26,3 @@ export function shownKeys(shortcut: string, locale: string): string {
   return parts.map((part) => (names as Record<string, string>)[part] ?? part).join('+')
 }
 
-export const isApple = (): boolean => APPLE
