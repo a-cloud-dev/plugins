@@ -223,7 +223,7 @@ export function CalendarPage(props: CalendarPageProps) {
           <main ref={mainRef} {...swiping} className="relative flex min-w-0 flex-1 flex-col overflow-hidden outline-none" tabIndex={-1}>
             {home && model.state.events.size === 0 ? <Welcome home={home} /> : null}
             <ViewArea env={env} isLoaded={props.loading === 'ready'} view={view} dispatch={dispatch} model={model} actions={actions} taskActions={taskActions} draft={quickInterval} draftTitle={parsedQuick?.title || view.quick?.title || ''} draftColor={quickColor} />
-            <SearchResults place={`${view.view}:${view.visit}`} onPick={find} />
+            <SearchResults place={`${view.view}:${view.visit}`} onPick={find} onTask={showTasks} />
             {(compact || !sideOpen) && !small && !view.quick ? (
               <div className="absolute right-4 bottom-4 z-10">
                 <Button variant="filled" large icon={PlusIcon} onClick={() => create()}>{t('cal.create')}</Button>

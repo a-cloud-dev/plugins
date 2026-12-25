@@ -202,7 +202,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.load.retry': 'Erneut versuchen',
   'cal.notNotified': '{names} hat keine E-Mail bekommen. Nur wer einlädt, kann sie schicken, mit einer bestätigten E-Mail-Adresse in a.cloud.',
   'cal.search': 'Termine suchen',
-  'cal.search.found': 'Termine mit „{text}“',
+  'cal.search.found': 'Termine und Aufgaben mit „{text}“',
   'cal.search.none': 'Nichts gefunden',
   'cal.color.gray': 'Grau',
   'cal.color.amber': 'Bernstein',

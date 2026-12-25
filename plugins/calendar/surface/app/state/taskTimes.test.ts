@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { Task, TaskDue } from '@/host/api'
 import { parseQuick } from '../nlp/parse'
-import { dueAt, dueOn, groupOf, groupsOf, minutesOf, momentOf, wishFrom } from './taskTimes'
+import { dueAt, dueOn, groupOf, groupsOf, minutesOf, momentOf, tasksAbout, wishFrom } from './taskTimes'
 
 const ZONE = 'Europe/Berlin'
 const NOW = Date.parse('2026-06-17T10:00:00Z')
@@ -34,6 +34,11 @@ test('tasks fall into groups, the next one first and the last finished one first
   const groups = groupsOf(all, ZONE, NOW)
   const titles = (group: 'later' | 'none' | 'done') => groups.get(group)?.map((one) => one.title)
   expect([titles('later'), titles('none'), titles('done')]).toEqual([['soon', 'late'], ['b', 'z'], ['new', 'old']])
+})
+
+test('the search finds title and description without accents, open ones first', () => {
+  const all = [task('Café bill', null, 9), { ...task('Bill', null), text: 'at the cafe' }, task('Bread', null)]
+  expect(tasksAbout(all, 'CAFE bill', ZONE, NOW).map((one) => one.title)).toEqual(['Bill', 'Café bill'])
 })
 
 describe('typing a task', () => {

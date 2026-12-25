@@ -113,7 +113,7 @@ export function TasksPanel(props: Props) {
   const { tasks, loading } = useTaskState(store)
   const narrow = useIsPhone()
   const visible = new Set(props.calendars.filter((calendar) => calendar.isVisible).map((calendar) => calendar.id))
-  const shown = tasks.filter((task) => visible.has(task.calendarId))
+  const shown = tasks.filter((task) => visible.has(task.calendarId) || keyOf(task) === props.chosen)
   const groups = groupsOf(shown, displayZone, now)
   return (
     <ResizablePane storageKey="calendar-tasks" side="right" defaultWidth={352} minWidth={280} maxWidth={560} disabled={narrow} aria-label={t('cal.tasks')} className="h-full w-full border-l border-border bg-background md:w-88">

@@ -200,7 +200,7 @@ export const enCalendar = {
   'cal.load.retry': 'Try again',
   'cal.notNotified': '{names} got no email. Only the organizer can send one, with a confirmed email address in a.cloud.',
   'cal.search': 'Search events',
-  'cal.search.found': 'Events with “{text}”',
+  'cal.search.found': 'Events and tasks with “{text}”',
   'cal.search.none': 'Nothing found',
   'cal.color.gray': 'Grey',
   'cal.color.amber': 'Amber',

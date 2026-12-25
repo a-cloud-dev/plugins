@@ -1,5 +1,9 @@
 # Changes
 
+## 3.9.1
+
+- The search finds tasks by title and description.
+
 ## 3.9.0
 
 - Tasks: a list beside the calendar, also with the key `q`. "Call the dentist tomorrow 9:00" is understood; a task with a date stands in the calendar too, is ticked there, and moved by hand or key. A repeating one goes on to its next date when it is done. A task with a time reminds.

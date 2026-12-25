@@ -1,5 +1,6 @@
 import type { Task, TaskDue, TaskWish } from '@/host/api'
 import { dayNumberOf, dayOfIso, formatLocal, formatLocalDate, MS_MINUTE, parseLocal, zoneTable } from '../engine/time'
+import { plain, termsOf } from '../engine/matching'
 import type { QuickParse } from '../nlp/parse'
 
 export type TaskGroup = 'overdue' | 'today' | 'later' | 'none' | 'done'
@@ -55,6 +56,15 @@ export function groupsOf(tasks: readonly Task[], zone: string, now: number): Map
   })
   for (const task of sorted) groups.get(groupOf(task, zone, now))?.push(task)
   return groups
+}
+
+export function tasksAbout(tasks: readonly Task[], text: string, zone: string, now: number): Task[] {
+  const terms = termsOf(text)
+  const isFound = (task: Task) => {
+    const told = plain(`${task.title}\n${task.text}`)
+    return terms.every((term) => told.includes(term))
+  }
+  return [...groupsOf(tasks.filter(isFound), zone, now).values()].flat()
 }
 
 export function wishFrom(parsed: QuickParse, typed: string, zone: string): TaskWish {

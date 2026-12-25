@@ -73,6 +73,14 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "3.9.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The search finds tasks too."]
+de = ["Die Suche findet auch Aufgaben."]
+
+[[changelog]]
 version = "3.9.0"
 date = "2026-12-25"
 
