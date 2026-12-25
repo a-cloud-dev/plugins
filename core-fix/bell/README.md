@@ -15,13 +15,13 @@ One fault of the platform (CR 40 of Chat), one commit, on `platform2/core-fixes`
 ## Run
 
 - Red first: `live_shell::what_only_the_shell_asks_for_does_not_run_the_app` ("the app ran"). `live_shell::the_shell_learns_nothing_on_the_page_of_an_app_that_is_closed` is green before and after; it guards the rights.
-- Rust, on 4e3818f9: the tests of `component_http` for `live`, `live_shell`, `pages` and `surface`, 18 green, and `store_slow`, green in the run before. `cargo clippy -p acloud --all-targets -- -D warnings`.
+- Rust, on ac2ea981: every test of `component_http`, 131 green, 10 ignored (they need packages or are measurements), among them `live_shell`, `live`, `pages`, `surface` and `store_slow`. `cargo clippy -p acloud --all-targets -- -D warnings` on 4e3818f9.
 - On ac2ea981: `cargo fmt --check`, `cargo xtask verify` 17 of 17, `tsc`, eslint, `vitest run` 267 files and 1412 tests.
 - Chromium with Chat: every change of room, one full request and one short one.
 
 ## Not run
 
-- The other Rust tests of the server, and the Rust tests again on ac2ea981 (only files of the browser differ from 4e3818f9).
+- The other Rust tests of the server; clippy again on ac2ea981 (only files of the browser differ from 4e3818f9).
 - `pages::a_page_of_a_plugin_...` is `ignored` here: it needs the package of `page-probe`.
 - Playwright of a.cloud, Firefox, WebKit.
 - A page left open for more than an hour: the renewal is proven with a stand-in clock only.
