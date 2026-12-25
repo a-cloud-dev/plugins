@@ -77,7 +77,7 @@ export function Issue(props: IssueProps) {
       {isBeside ? null : <Details {...props} />}
       <Subtasks {...props} />
       <Links {...props} {...opened('links')} />
-      <Code detail={detail} />
+      <Code detail={detail} back={props.back} />
       <Files {...props} {...opened('files')} />
       <Worklog {...props} {...opened('worklog')} />
       <Row gap={2} align="between">

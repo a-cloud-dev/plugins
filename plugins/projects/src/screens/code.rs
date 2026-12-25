@@ -9,6 +9,7 @@ pub mod pages {
     use acloud::prelude::*;
 
     use super::SourceBody;
+    use crate::code::branch::{self, BranchInput};
     use crate::code::sources;
     use crate::project::directory::resolve;
     use crate::screens::bodies::Back;
@@ -17,6 +18,12 @@ pub mod pages {
     #[post("/{project}/sources")]
     fn open_source(project: String, input: Json<SourceBody>) -> Result<Answer> {
         data(&sources::open(resolve(&project)?, &input.kind)?)
+    }
+
+    #[post("/issues/{id}/branch")]
+    fn create_branch(id: i64, input: Json<BranchInput>) -> Result<Answer> {
+        branch::create(id, &input)?;
+        return_to(&input.back)
     }
 
     #[post("/rules/{id}/address")]

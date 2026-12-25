@@ -62,6 +62,18 @@ signature = { scheme = "token", header = "X-Automation-Webhook-Token" }
 title = { en = "Hear about commits, branches, merge requests and pipelines of GitLab", de = "Von Commits, Branches, Merge Requests und Pipelines aus GitLab hören" }
 signature = { scheme = "token", header = "X-Gitlab-Token" }
 
+[fetch]
+hosts = ["api.github.com", "gitlab.com"]
+
+[secrets]
+github = "GitHub: an access key that may write the contents of the repositories branches are created in"
+gitlab = "GitLab: an access key with the scope api"
+gitea = "Gitea or Forgejo: an access key that may write repositories"
+
+[servers.code]
+why = { en = "Branches are created on these servers for GitLab, Gitea or Forgejo", de = "Auf diesen Servern für GitLab, Gitea oder Forgejo werden Branches angelegt" }
+many = true
+
 [servers.requests]
 why = { en = "Rules of a project send web requests to these servers", de = "Regeln eines Projekts senden Web-Anfragen an diese Server" }
 many = true

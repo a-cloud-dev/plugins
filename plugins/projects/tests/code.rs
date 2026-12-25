@@ -3,10 +3,10 @@ use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
-const NOTHING: &str = "0000000000000000000000000000000000000000";
-const TIP: &str = "4f1c0b7e2d9a4c6f8b3e5d7a9c1b2e4f6a8d0c2e";
+pub const NOTHING: &str = "0000000000000000000000000000000000000000";
+pub const TIP: &str = "4f1c0b7e2d9a4c6f8b3e5d7a9c1b2e4f6a8d0c2e";
 
-fn asked(w: &mut World, method: Method, address: &str, body: &Value) -> Option<Value> {
+pub fn asked(w: &mut World, method: Method, address: &str, body: &Value) -> Option<Value> {
     match w.app.visit(method, address, body) {
         Answer::Data(found) => acloud::serde_json::from_str(&found).ok(),
         Answer::Redirect(_) => Some(Value::Null),
@@ -14,17 +14,17 @@ fn asked(w: &mut World, method: Method, address: &str, body: &Value) -> Option<V
     }
 }
 
-fn connect(w: &mut World, key: &str, kind: &str) -> Option<Value> {
+pub fn connect(w: &mut World, key: &str, kind: &str) -> Option<Value> {
     let path = format!("/{key}/sources");
     asked(w, Method::Post, &path, &json!({"kind": kind}))
 }
 
-fn told(w: &mut World, kind: &str, project: i64, report: &Value) {
+pub fn told(w: &mut World, kind: &str, project: i64, report: &Value) {
     let body = report.to_string();
     w.app.report(kind, project, body.as_bytes()).unwrap();
 }
 
-fn code(w: &mut World, issue: i64) -> Vec<(String, String, String)> {
+pub fn code(w: &mut World, issue: i64) -> Vec<(String, String, String)> {
     let word = |item: &Value, name: &str| item[name].as_str().unwrap_or_default().to_owned();
     let detail = w.read(&format!("/issue/{issue}"));
     let items = detail["code"].as_array().unwrap();
@@ -36,11 +36,11 @@ fn code(w: &mut World, issue: i64) -> Vec<(String, String, String)> {
     found
 }
 
-fn row(kind: &str, title: &str, state: &str) -> (String, String, String) {
+pub fn row(kind: &str, title: &str, state: &str) -> (String, String, String) {
     (kind.to_owned(), title.to_owned(), state.to_owned())
 }
 
-fn pushed(branch: &str, before: &str, after: &str, messages: &[&str]) -> Value {
+pub fn pushed(branch: &str, before: &str, after: &str, messages: &[&str]) -> Value {
     let commits: Vec<Value> = messages
         .iter()
         .enumerate()
@@ -96,7 +96,7 @@ fn a_push_shows_branches_and_commits_on_the_issues_they_name() {
     );
     assert_eq!(
         detail["codePlaces"],
-        json!([{"kind": "git", "page": "https://git.example/harbour/web"}])
+        json!([{"kind": "git", "page": "https://git.example/harbour/web", "creates": false}])
     );
     let gone = pushed("web-1-rope", TIP, NOTHING, &[]);
     told(&mut w, "git", project, &gone);

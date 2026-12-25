@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 use acloud::webhooks;
 
+use super::branch;
 use crate::access::{self, Level};
 use crate::tables::{CodeSource, NewCodeSource};
 use crate::{dates, fail};
@@ -14,12 +15,14 @@ pub struct SourceView {
     pub repository: String,
     pub opened_at: i64,
     pub heard_at: Option<i64>,
+    pub creates: bool,
 }
 
 #[acloud::data]
 pub struct CodePlace {
     pub kind: String,
     pub page: String,
+    pub creates: bool,
 }
 
 #[acloud::data]
@@ -28,7 +31,7 @@ pub struct Opened {
     pub secret: String,
 }
 
-fn one(project: i64, kind: &str) -> Result<Option<CodeSource>> {
+pub fn one(project: i64, kind: &str) -> Result<Option<CodeSource>> {
     CodeSource::query()
         .filter(CodeSource::PROJECT_ID.eq(project))
         .filter(CodeSource::KIND.eq(kind.to_owned()))
@@ -44,21 +47,27 @@ fn all(project: i64) -> Result<Vec<CodeSource>> {
 
 pub fn list(project: i64) -> Result<Vec<SourceView>> {
     access::require(project, Level::Admin)?;
-    let view = |source: CodeSource| SourceView {
-        kind: source.kind,
-        repository: source.repository,
-        opened_at: source.opened_at,
-        heard_at: source.heard_at,
+    let view = |source: CodeSource| {
+        Ok(SourceView {
+            creates: branch::is_possible(&source.kind, &source.page)?,
+            kind: source.kind,
+            repository: source.repository,
+            opened_at: source.opened_at,
+            heard_at: source.heard_at,
+        })
     };
-    Ok(all(project)?.into_iter().map(view).collect())
+    all(project)?.into_iter().map(view).collect()
 }
 
 pub fn places(project: i64) -> Result<Vec<CodePlace>> {
-    let place = |source: CodeSource| CodePlace {
-        kind: source.kind,
-        page: source.page,
+    let place = |source: CodeSource| {
+        Ok(CodePlace {
+            creates: branch::is_possible(&source.kind, &source.page)?,
+            kind: source.kind,
+            page: source.page,
+        })
     };
-    Ok(all(project)?.into_iter().map(place).collect())
+    all(project)?.into_iter().map(place).collect()
 }
 
 pub fn open(project: i64, kind: &str) -> Result<Opened> {

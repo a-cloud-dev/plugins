@@ -141,7 +141,7 @@ export type Doc = { type: string; text?: string; marks?: { type: string; attrs?:
 
 export type Comment = { id: number; authorId: string; authorName: string | null; body: Doc; bodyText: string; createdAt: number; editedAt: number | null; audience: number | null; answersId: number | null; reactions: { sign: string; people: string[]; count: number; mine: boolean }[] }
 
-export type CodePlace = { kind: string; page: string }
+export type CodePlace = { kind: string; page: string; creates: boolean }
 
 export type Detail = {
   issue: IssueRow
@@ -183,7 +183,7 @@ export type ReleaseHub = { release: Release; issues: IssueRow[]; slipped: IssueR
 
 export type CodeItem = { id: number; kind: string; reference: string; title: string; url: string; state: string; author: string; at: number }
 
-export type CodeSource = { kind: string; repository: string; openedAt: number; heardAt: number | null }
+export type CodeSource = { kind: string; repository: string; openedAt: number; heardAt: number | null; creates: boolean }
 
 export type WebLink = { id: number; title: string; url: string }
 

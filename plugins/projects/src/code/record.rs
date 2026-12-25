@@ -62,7 +62,7 @@ fn issues(project: i64, numbers: &BTreeSet<i64>) -> Result<BTreeMap<i64, Issue>>
     Ok(found)
 }
 
-fn keep(issue: &Issue, one: &Happened) -> Result<bool> {
+pub fn keep(issue: &Issue, one: &Happened) -> Result<bool> {
     let reference = short(&one.reference, REFERENCE_LETTERS);
     let held = CodeItem::query()
         .filter(CodeItem::ISSUE_ID.eq(issue.id.get()))

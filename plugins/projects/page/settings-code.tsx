@@ -1,4 +1,4 @@
-import { Callout, List, Section, useState } from '@a-cloud/ui'
+import { Callout, List, Section, Text, useState } from '@a-cloud/ui'
 import { useOneCall, useRefusal } from './act.ts'
 import { ListItem } from './fitting.tsx'
 import { post, remove } from './generated.ts'
@@ -35,6 +35,7 @@ export function CodeSources({ project, sources, send, refresh }: SettingsProps) 
     const heard = source.heardAt === null ? t('prj.code.waiting') : t('prj.code.heard', { when: dateTime(source.heardAt, t) })
     return [source.repository, heard].filter(Boolean).join(' · ')
   }
+  const keyless = sources.filter(({ heardAt, creates }) => heardAt !== null && !creates).map(({ repository }) => repository)
   return (
     <Section title={t('prj.code.title')} hint={t('prj.code.hint')}>
       {error === '' ? null : <Callout tone="danger">{error}</Callout>}
@@ -55,6 +56,7 @@ export function CodeSources({ project, sources, send, refresh }: SettingsProps) 
           )
         })}
       </List>
+      {keyless.length === 0 ? null : <Text tone="muted">{t('prj.code.noKey', { names: keyless.join(', ') })}</Text>}
       {opened ? <OpenedAddress title={t(`prj.code.${opened.kind}`)} steps={t(`prj.code.steps.${opened.kind}`)} opened={opened} onClose={shut} /> : null}
       {question}
     </Section>

@@ -15,6 +15,8 @@ mod automation;
 #[cfg(test)]
 mod boards;
 #[cfg(test)]
+mod branches;
+#[cfg(test)]
 mod code;
 #[cfg(test)]
 mod collaboration;

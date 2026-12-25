@@ -6,7 +6,7 @@ import { config, detail, frame, panel, project } from './samples.ts'
 
 const item = (id: number, kind: string, reference: string, state: string, at: number, url = 'https://git.example/1') => ({ id, kind, reference, title: `${kind} ${id}`, url, state, author: 'Nele Kai', at })
 type Item = ReturnType<typeof item>
-const shown = (code: Item[], codePlaces = [{ kind: 'git', page: 'https://git.example/harbour/web' }]) => ({ view: 'ProjectIssue', data: { frame, project, packed: false, panel: { ...panel, detail: { ...detail, code, codePlaces } } } })
+const shown = (code: Item[], codePlaces = [{ kind: 'git', page: 'https://git.example/harbour/web', creates: false }]) => ({ view: 'ProjectIssue', data: { frame, project, packed: false, panel: { ...panel, detail: { ...detail, code, codePlaces } } } })
 
 test('an issue lists its pull request first, then builds, branches and commits, six at first', async () => {
   const commits = [1, 2, 3, 4, 5].map((id) => item(id, 'commit', `abcdef12345${id}`, '', id))
@@ -39,7 +39,7 @@ test('the name of a branch is the key and the plain summary', () => {
 
 test('an administrator connects a repository and sees address and secret once', async () => {
   const own = { from: null, key: null, with: [], hidden: 0 }
-  const data = { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: own, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], sources: [{ kind: 'gitlab', repository: 'harbour/web', openedAt: 1, heardAt: null }] }
+  const data = { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: own, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], sources: [{ kind: 'gitlab', repository: 'harbour/web', openedAt: 1, heardAt: null, creates: false }] }
   const page = await openPage({ view: 'ProjectSettings', data, visit: ({ method }) => (method === 'post' ? { value: { url: 'https://cloud.example/hooks/projects/abc', secret: 'only-once' } } : {}) })
   await page.fire(page.find('Tabs', 'Settings'), 'change', 'code')
   expect(page.find('ListItem', 'GitLab').props.description).toBe('harbour/web · Nothing heard yet')
@@ -79,16 +79,48 @@ test('a rule sends a web request to a server that was entered', async () => {
 test('a branch begins on the page of the repository until there is one', async () => {
   const name = branchName(detail.issue.key, detail.issue.summary)
   const begins = (page: Awaited<ReturnType<typeof openPage>>) => page.all('Button').filter(({ children }) => children.join('') === 'Create branch').map(({ props }) => props.to)
-  const page = await openPage(shown([], [{ kind: 'gitlab', page: 'https://lab.example/harbour/web' }]))
+  const page = await openPage(shown([], [{ kind: 'gitlab', page: 'https://lab.example/harbour/web', creates: false }]))
   expect(begins(page)).toEqual([`https://lab.example/harbour/web/-/branches/new?branch_name=${name}`])
   expect(page.find('IconButton', 'Copy branch name').props.copy).toBe(name)
   page.close()
   const other = await openPage(shown([]))
   expect(begins(other)).toEqual(['https://git.example/harbour/web/branches'])
   other.close()
-  for (const data of [shown([item(1, 'branch', 'harbour/web#x', 'open', 1)]), shown([], [{ kind: 'git', page: '' }])]) {
+  for (const data of [shown([item(1, 'branch', 'harbour/web#x', 'open', 1)]), shown([], [{ kind: 'git', page: '', creates: false }])]) {
     const without = await openPage(data)
     expect(begins(without)).toEqual([])
     without.close()
+  }
+})
+
+test('with a key the branch is created here, and a refusal keeps what was typed', async () => {
+  let refused = true
+  const page = await openPage({ ...shown([], [{ kind: 'git', page: 'https://github.com/harbour/web', creates: true }]), visit: () => (refused ? { errors: { form: 'This branch exists already.' } } : {}) })
+  await page.press(page.find('Button', 'Create branch'))
+  const name = page.find('TextField', 'Name of the branch')
+  expect(name.props.value).toBe(branchName(detail.issue.key, detail.issue.summary))
+  await page.change(name, 'WEB-1-lamp')
+  await page.change(page.find('TextField', 'Start from'), 'release/1')
+  const form = () => page.all('Form').find((one) => one.children.includes(page.find('TextField', 'Name of the branch').id))!
+  const send = () => page.fire(form(), 'submit', null)
+  await send()
+  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/issues/1/branch', data: { kind: 'git', name: 'WEB-1-lamp', from: 'release/1' } })
+  expect(form().props.error).toBe('This branch exists already.')
+  expect(page.find('TextField', 'Name of the branch').props.value).toBe('WEB-1-lamp')
+  refused = false
+  await send()
+  expect(page.all('Dialog').filter(({ props }) => props.open && props.title === 'Create branch')).toEqual([])
+  page.close()
+})
+
+test('the settings say what is missing before branches can be created', async () => {
+  const own = { from: null, key: null, with: [], hidden: 0 }
+  const source = { kind: 'gitlab', repository: 'harbour/web', openedAt: 1, heardAt: 2 }
+  for (const creates of [false, true]) {
+    const data = { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: own, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], sources: [{ ...source, creates }] }
+    const page = await openPage({ view: 'ProjectSettings', data })
+    await page.fire(page.find('Tabs', 'Settings'), 'change', 'code')
+    expect(page.all('Text').some(({ children }) => children.join('').includes('entered a key for harbour/web'))).toBe(!creates)
+    page.close()
   }
 })

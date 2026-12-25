@@ -53,7 +53,7 @@ fn method(name: &str) -> Option<Method> {
     })
 }
 
-fn named(server: &servers::Server) -> String {
+pub fn named(server: &servers::Server) -> String {
     match server.port {
         443 => server.host.clone(),
         port => format!("{}:{port}", server.host),
@@ -120,7 +120,7 @@ pub fn checked(argument: &str) -> Result<String> {
     serde_json::to_string(&Call { path, ..call }).map_err(acloud::Error::internal)
 }
 
-fn in_address(value: &str) -> String {
+pub fn in_address(value: &str) -> String {
     let mut found = String::new();
     for byte in value.bytes() {
         if byte.is_ascii_alphanumeric() || b"-_.~".contains(&byte) {
