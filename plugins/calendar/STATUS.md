@@ -11,6 +11,5 @@
 **The patches `core-fix/*` with Calendar in a real a.cloud:** all lie on one another, all help, nothing broke. Bell 8 to 15 ms instead of 54 to 73, second Ctrl+K 20 ms instead of 322 without losing letters, a half-written event survives an update (lost after 55 s before). The table is in `SCORECARD.md`, not in the README of those branches, as I push only my own; please carry it over.
 
 **Next:** what comes in `GO.md`; the lines still worse need the core or Mail.
-
 **Waits for:** `directory::members(group)`, `acloud::caller()`, and Mail calling `arrived` and `reached_at`.
 **Questions:** none.
