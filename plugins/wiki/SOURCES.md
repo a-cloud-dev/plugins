@@ -20,9 +20,9 @@ There are no word lists, fonts, sounds, holidays or foreign icons. The icons in 
 
 | Table | Made from, as the crate says | Licence |
 | --- | --- | --- |
-| `core_fonts.rs`, widths of the letters of 14 fonts | the AFM files of the Adobe core fonts | not named in the crate |
-| `glyphnames.rs`, names of characters | Adobe Glyph List 2.0 | not named in the crate |
-| the same | `texglyphlist.txt` of lcdf-typetools | not named in the crate; **open** |
+| `core_fonts.rs`, widths of the letters of 14 fonts | the AFM files of the Adobe core fonts | not named in the crate; [APAFML](https://spdx.org/licenses/APAFML.html), free to use and change if its notice comes along |
+| `glyphnames.rs`, names of characters | Adobe Glyph List 2.0 | not named in the crate; the old list had [Adobe-Glyph](https://spdx.org/licenses/Adobe-Glyph), which forbids changes, today's is Apache-2.0 or BSD-3-Clause as [Debian](https://metadata.ftp-master.debian.org/changelogs/main/l/lcdf-typetools/stable_changelog) and [Qt](https://doc.qt.io/qt-6/qtgui-attribution-aglfn.html) say; **open** |
+| the same | `texglyphlist.txt` of lcdf-typetools | not named in the crate; the tools are [GPL-2 or later](https://metadata.ftp-master.debian.org/changelogs/main/l/lcdf-typetools/stable_copyright), for this file Debian's hints say [unknown](https://sources.debian.org/src/lcdf-typetools/2.110-1/debian/copyright_hints); **open** |
 | the same | `glyphlist-extended.txt` of htfgen, which starts from the list of lcdf-typetools 2.33 | not named in the crate; **open** |
 | the same | `additional.txt` of Apache PDFBox | not named in the crate |
 
