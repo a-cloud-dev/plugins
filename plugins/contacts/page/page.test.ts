@@ -47,15 +47,6 @@ test('an empty list helps to begin', async () => {
   expect(page.find('Empty', 'No contacts yet')).toBeTruthy()
 })
 
-test('who one writes to has a place only once there is somebody', async () => {
-  const names = async (has_written: boolean) => (await people({ frame: { ...frame, has_written } })).all('NavItem').map((one) => one.props.label)
-  expect(await names(true)).toEqual(expect.arrayContaining(['Frequently contacted', 'Other contacts']))
-  const without = await names(false)
-  expect(without).toContain('Starred')
-  expect(without).not.toContain('Frequently contacted')
-  expect(without).not.toContain('Other contacts')
-})
-
 test('editing sends only what changed, with the version that was read', async () => {
   const page = await edit()
   await page.fire(page.find('TextField', 'Job title'), 'change', 'Gardener')
@@ -125,19 +116,6 @@ test('a right this version does not know is shown and cannot be chosen', async (
   expect(page.all('Select')).toHaveLength(0)
 })
 
-const circle = { people: [{ contact: null, name: 'Berg, Tom', address: 'tom@example.com', count: 3, last: '2026-01-01T00:00:00Z', suits: null, photo: false }] }
-
-test('other contacts are saved with name and address', async () => {
-  const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle })) })
-  await page.fire(page.find('Table', 'Other contacts'), 'action', { row: 'tom@example.com', action: 'save' })
-  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/many', data: { text: 'Berg  Tom <tom@example.com>' } })
-})
-
-test('who has written to nobody yet reads what will stand here', async () => {
-  const page = await openPage({ view: 'Often', data: JSON.parse(JSON.stringify({ frame, circle: { people: [] } })) })
-  expect(page.find('Empty', 'Nobody here yet')).toBeTruthy()
-})
-
 test('a mail to many hides the addresses from each other and copies what is too long', () => {
   expect(mailToAll(['a@example.com', 'b+c@example.com'])).toBe('mailto:?bcc=a%40example.com,b%2Bc%40example.com')
   expect(mailToAll([])).toBeNull()
@@ -177,14 +155,6 @@ test('a right that is gone is named', async () => {
   const page = await people({}, (visit) => (visit.method === 'get' ? {} : { errors: { call: 'failed 403' } }))
   await page.fire(page.find('Table', 'Contacts'), 'action', { id: '2', action: 'star' })
   expect(told(page)).toContain(en['failed.right'])
-})
-
-test('an address that suits a saved contact is added there with one click', async () => {
-  const suited = { ...circle.people[0], suits: { id: 1, name: 'Tom Berg' } }
-  const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle: { people: [suited] } })) })
-  expect(page.all('Table')).toHaveLength(0)
-  await page.fire(page.find('ListItem', 'Tom Berg'), 'action', 'add')
-  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/details', data: { id: 1, address: 'tom@example.com' } })
 })
 
 test('a contact gets a new label on its own page, even as the first one', async () => {

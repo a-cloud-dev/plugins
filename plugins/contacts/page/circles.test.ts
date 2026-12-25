@@ -1,0 +1,37 @@
+import { openPage } from '@a-cloud/ui/testing'
+import { expect, test } from 'vitest'
+import './index.tsx'
+import type { FrameData } from './shared/types.ts'
+
+const frame: FrameData = { books: [{ id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner', owner: 'Anna', usual: true, count: 2, shares: [] }], labels: [], prefs: { sort: 'first', columns: ['email', 'phone'] }, total: 2, undo: null, has_written: true }
+const circle = { people: [{ contact: null, name: 'Berg, Tom', address: 'tom@example.com', count: 3, last: '2026-01-01T00:00:00Z', suits: null, photo: false }] }
+
+const written = (page: Awaited<ReturnType<typeof openPage>>) => page.visits.filter((visit) => visit.method !== 'get')
+
+test('who one writes to has a place only once there is somebody', async () => {
+  const names = async (has_written: boolean) => (await openPage({ view: 'Merge', data: JSON.parse(JSON.stringify({ frame: { ...frame, has_written }, suggestions: { groups: [], total: 0, page: 0, pages: 0, dismissed: false } })) })).all('NavItem').map((one) => one.props.label)
+  expect(await names(true)).toEqual(expect.arrayContaining(['Frequently contacted', 'Other contacts']))
+  const without = await names(false)
+  expect(without).toContain('Starred')
+  expect(without).not.toContain('Frequently contacted')
+  expect(without).not.toContain('Other contacts')
+})
+
+test('other contacts are saved with name and address', async () => {
+  const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle })) })
+  await page.fire(page.find('Table', 'Other contacts'), 'action', { row: 'tom@example.com', action: 'save' })
+  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/many', data: { text: 'Berg  Tom <tom@example.com>' } })
+})
+
+test('who has written to nobody yet reads what will stand here', async () => {
+  const page = await openPage({ view: 'Often', data: JSON.parse(JSON.stringify({ frame, circle: { people: [] } })) })
+  expect(page.find('Empty', 'Nobody here yet')).toBeTruthy()
+})
+
+test('an address that suits a saved contact is added there with one click', async () => {
+  const suited = { ...circle.people[0], suits: { id: 1, name: 'Tom Berg' } }
+  const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle: { people: [suited] } })) })
+  expect(page.all('Table')).toHaveLength(0)
+  await page.fire(page.find('ListItem', 'Tom Berg'), 'action', 'add')
+  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/details', data: { id: 1, address: 'tom@example.com' } })
+})
