@@ -31,3 +31,9 @@ The day is the one in the time zone of the profile, else of the browser, else UT
 - `badge` of the same interface is still called by nobody.
 - An app is told the hours of the day, not the time zone. Contacts therefore finds the date from the hours, which is off by one east of UTC+13 and west of UTC-10.
 - Going back from the contact to the start page did not work on a phone. That is a fault of its own, see `core-fix/way-back`; both patches together were tried and do.
+
+## Tried by Chat: in a real a.cloud, 2026-12-25
+
+`platform2/core-fixes` ac2ea981 with `keys/0003`, `bell` (both patches), `unsaved`, `search-ready`, `agenda` and `installed` on top, applied without a conflict; a release server with the finished frontend, Chat 0.3.2, Chromium. `tsc` and `vitest run` (1428 tests) are green for all of them together, before the second patch of `bell`.
+
+**It holds:** with Chat and Calendar installed the start page shows the meeting of today that was planned in Chat, with its time and the name of the calendar. Chat itself answers nothing to `agenda`, its meetings come from Calendar, so none stands there twice. Only the wide page in English was looked at.
