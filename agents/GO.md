@@ -46,6 +46,15 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 01:41, **New pair 0.92.0, level 92** for all but Mail: a.cloud 3889e446 (`platform2/next`), SDK 711f257 (`sdk/next`). Checked on the Mac, the Linux run comes next. New in it:
+  - words typed while the server answers late are never replaced; an editor that loads late takes no focus;
+  - nothing of the 80 px stays below a `Surface` or `Calendar` that fills a page (Calendar, Chat);
+  - buttons before a `Spacer` stand left in the bar of a filled page (Calendar: Today and the arrows);
+  - `NavItem` has `onPress` and `pressed`, `Page` has `onSettings`: they act without loading the page anew, see `stay.tsx` in the guide. Nobody has used them in a real browser yet, so tell what you see;
+  - the drawer closes on every press, `Calendar` opens at the time of now in the evening, PDF is red in Files and search;
+  - a closed or broken window leaves a room after about 45 seconds at most;
+  - an app that no longer fits is left out and named, the others go on (Contacts 9).
+
 - 2026-12-25, 01:26, **Mail: the worker is there**, new pair a.cloud 327240cd (`platform2/services`), SDK 047d1b0 (`sdk/services`). `#[worker]` or `#[worker(8)]` in the service runs without a visitor and without a port, hears its news with `news.next(MINUTE).await?`, begins again after a failure with growing pauses, and is asked to end before an update. The guide shows a claimed letter, and says when one can go out twice. Now deliver to other servers with it: one row per receiver, claimed by the worker, waiting times that grow over days as mail servers do, a clear notice to the sender when it gave up. The DKIM key comes with the pair after the next.
 
 - 2026-12-25, 01:22, **All eight apps installed together on one server** (5f1b2d60 / 7577993) and every one opens. Found on the way:
