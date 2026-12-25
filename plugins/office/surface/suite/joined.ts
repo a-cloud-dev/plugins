@@ -74,6 +74,7 @@ export async function joined({ surface, session, saving, file }: Held): Promise<
     onWork: () => saving.changed(),
     onClash: () => saving.clash(),
     onStale: () => surface.send('reload'),
+    onGone: () => saving.close(),
   }
   const live = new Together(deskOf(session, saving, file.name), shelfOf(surface, saving), told, file.version, named)
   const start = async () => {

@@ -50,10 +50,9 @@ export function linesOf(what: 'insert' | 'delete', { ranges, inTable }: Chosen):
   return rows || inTable ? `home.${what}Rows` : `ui.${what}Cells`
 }
 
-export function ownChord(pressed: Pressed, locale: 'en' | 'de', chosen: () => Chosen): { id: string; params?: Params } | null {
-  const line = MAPS.lines.find(pressed)
-  const what = line && LINES[line.id]
-  if (what) return { id: linesOf(what, chosen()) }
+export const lineChord = (pressed: Pressed): 'insert' | 'delete' | null => LINES[MAPS.lines.find(pressed)?.id ?? ''] ?? null
+
+export function ownChord(pressed: Pressed, locale: 'en' | 'de'): { id: string; params?: Params } | null {
   const found = MAPS[locale].find(pressed)
   const doing = found && (OWN[locale] as Readonly<Record<string, Doing>>)[found.id]
   return doing ? { id: doing[0], params: doing[1]?.() } : null

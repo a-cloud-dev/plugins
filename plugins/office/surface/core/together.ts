@@ -58,7 +58,7 @@ export class Together {
       const held = await this.line.run(() => this.hold()).catch(() => this.stop())
       if (!held) return this.stopped ? 'off' : 'saved'
       const { outcome, version } = await this.shelf.store(held.bytes, this.version)
-      if (outcome === 'failed') return outcome
+      if (outcome === 'failed' || outcome === 'gone') return outcome
       if (version) {
         await this.line.run(() => this.file(version, held.upto)).catch(() => this.stop())
         return 'saved'
@@ -112,7 +112,7 @@ export class Together {
       },
       onSignal: (_, data) => (data === WAIT ? this.courier.hush() : this.heard(data)),
       onRights: () => this.told.onStale(),
-      onClosed: () => this.stop(),
+      onClosed: (reason) => (reason === 'revoked' && this.told.onGone(), this.stop()),
     }
   }
 

@@ -12,6 +12,9 @@ const CONFLICT: Words = [
 const PLAIN: Words = ['This kind of file keeps only plain text and values. Formatting and formulas need another format.', 'Diese Art Datei behält nur Text und Werte. Formatierungen und Formeln brauchen ein anderes Format.']
 const UNWRITABLE: Words = ['This kind of file can be read here, but not written. Go on in a copy in another format.', 'Diese Art Datei kann hier gelesen, aber nicht geschrieben werden. Arbeite in einer Kopie in einem anderen Format weiter.']
 
+const GONE: Words = ['You can no longer change this file: your access was taken back, or the file was deleted.', 'Du kannst diese Datei nicht mehr ändern: Dein Zugriff wurde zurückgenommen, oder die Datei wurde gelöscht.']
+const UNSAVED: Words = ['Your latest changes are still here, but they are not saved.', 'Deine letzten Änderungen sind noch hier, aber nicht gespeichert.']
+
 function Notice({ text, children }: { text: string; children: ReactNode }) {
   return (
     <div className="notice" role="alert">
@@ -56,6 +59,26 @@ function Held({ saving, name }: { saving: Saving; name: string }) {
   )
 }
 
+function Gone({ saving }: { saving: Saving }) {
+  const say = useWords()
+  const isUnsaved = useStore(saving.store, (held) => held.waiting)
+  const [ready, setReady] = useState<{ give: () => Promise<void> } | null>(null)
+  const save = async () => {
+    if (ready) return ready.give()
+    const give = await saving.rescue()
+    setReady(give && { give })
+  }
+  return (
+    <Notice text={isUnsaved ? `${say(GONE)} ${say(UNSAVED)}` : say(GONE)}>
+      {isUnsaved ? (
+        <button type="button" className="filled" onClick={() => void save()}>
+          {ready ? say(['Ready, save now', 'Fertig, jetzt sichern']) : say(['Save to this device', 'Auf diesem Gerät sichern'])}
+        </button>
+      ) : null}
+    </Notice>
+  )
+}
+
 function Plain({ saving }: { saving: Saving }) {
   const say = useWords()
   const [seen, setSeen] = useState(false)
@@ -82,6 +105,7 @@ export function Notices({ saving, name }: { saving: Saving; name: string }) {
       </Notice>
     )
   }
+  if (state === 'gone') return <Gone saving={saving} />
   if (state === 'held') return <Held saving={saving} name={name} />
   return isPlain(name) ? <Plain saving={saving} /> : null
 }

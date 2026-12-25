@@ -45,3 +45,25 @@ test('leaving is asked about only while something written is still on its way', 
   expect(page.find('Page').props.unsaved).toBe(false)
   page.close()
 })
+
+test('a save refused because the file is out of reach ends the tries, a lost line does not', async () => {
+  for (const [status, outcome] of [['failed 404', 'gone'], ['failed 403', 'gone'], ['failed 0', 'failed'], ['failed 503', 'failed']]) {
+    const page = await openPage({ view: 'Editor', data, visit: ({ path }) => (path.endsWith('/save') ? { errors: { call: status ?? '' } } : {}) })
+    await page.fire(page.find('Surface'), 'message', { type: 'save', data: { upload: 'u1', version: 'a' } })
+    expect(page.surfaced.filter(({ type }) => type === 'saved').map(({ data }) => data)).toEqual([{ outcome, version: null }])
+    page.close()
+  }
+})
+
+test('a right that changed is named, and not covered by the news of a newer version', async () => {
+  let writable = false
+  const page = await openPage({ view: 'Editor', data, visit: ({ method, path }) => (method === 'get' && path === '/edit/7' ? { data: { ...data, writable } } : {}) })
+  const reload = () => page.fire(page.find('Surface'), 'message', { type: 'reload', data: null })
+  await reload()
+  await reload()
+  expect(page.find('Toast').props.message).toBe('You may only read this file now.')
+  writable = true
+  await reload()
+  expect(page.find('Toast').props.message).toBe('You may now change this file, too.')
+  page.close()
+})

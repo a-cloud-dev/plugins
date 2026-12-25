@@ -140,3 +140,30 @@ test('what is written alone is unsaved until the file is stored, what is sent to
   saving.changed()
   expect(saving.unsaved).toBe(false)
 })
+
+test('a file one may no longer reach is not tried again, what was typed can still be put on the device', async () => {
+  const { saving, sent, given, last } = started('gone')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(5000)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(HOUR)
+  expect(sent.length).toBe(1)
+  expect(saving.store.get().state).toBe('gone')
+  expect(saving.unsaved).toBe(true)
+  await saving.copy()
+  expect(last()?.type).toBe('save')
+  expect(given).toEqual([{ name: 'letter.docx', size: 1 }])
+})
+
+test('who loses the access with nothing left unsaved is not asked about leaving', async () => {
+  const { saving, sent } = started('saved')
+  saving.live = { on: true, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.written()
+  saving.sending()()
+  saving.close()
+  await vi.advanceTimersByTimeAsync(HOUR)
+  expect(saving.unsaved).toBe(false)
+  expect(sent).toEqual([])
+  saving.written()
+  expect(saving.unsaved).toBe(true)
+})

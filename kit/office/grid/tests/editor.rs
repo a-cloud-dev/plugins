@@ -109,6 +109,31 @@ fn enter_stays_inside_a_chosen_area() -> Outcome {
 }
 
 #[test]
+fn home_leads_to_the_first_cell_and_extends_from_the_cell_one_began_in() -> Outcome {
+    let mut editor = budget()?;
+    let mut home = |from: &str, params: Value| -> Result<(Value, String), String> {
+        chosen(&mut editor, from)?;
+        editor.run("surface.home", &params)?;
+        let view = editor.view();
+        Ok((active(&mut editor), view["ranges"].to_string()))
+    };
+    assert_eq!(home("D7", json!({}))?.0, "B7");
+    assert_eq!(home("D7", json!({ "far": true }))?.0, "B4");
+    let (cell, ranges) = home("C5:E6", json!({ "extend": true }))?;
+    assert_eq!((cell, ranges.as_str()), (json!("C5"), "[[4,1,5,2]]"));
+    editor.run("view.unfreezePanes", &json!({}))?;
+    let mut home = |from: &str, params: Value| -> Result<Value, String> {
+        chosen(&mut editor, from)?;
+        editor.run("surface.home", &params)?;
+        Ok(editor.view()["ranges"].clone())
+    };
+    assert_eq!(home("D7", json!({}))?, json!([[6, 0, 6, 0]]));
+    let all = json!({ "extend": true, "far": true });
+    assert_eq!(home("C5", all)?, json!([[0, 0, 4, 3]]));
+    Ok(())
+}
+
+#[test]
 fn a_checked_entry_is_held_back_until_it_fits() -> Outcome {
     let mut editor = budget()?;
     chosen(&mut editor, "F4")?;

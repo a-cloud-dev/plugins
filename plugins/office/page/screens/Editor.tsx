@@ -1,9 +1,11 @@
-import { Page, Surface, Toast, useCall, useEffect, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { Page, Surface, Toast, useCall, useEffect, useRef, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, type Editor as Props } from '../generated.ts'
 import { Bar, NO_COMMANDS, UNTOLD, type Commands, type Told } from '../shared/Bar.tsx'
 import { FolderPicker } from '../shared/FolderPicker.tsx'
 import { kindOf } from '../shared/kinds.ts'
 import { useKept } from '../shared/news.ts'
+
+const READ_MS = 8000
 
 type Message = { type: string; data: unknown }
 
@@ -29,12 +31,18 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
     await visit('get', get(`/edit/${file}`))
     setFresh((held) => held + 1)
   }
+  const right = useRef({ writable, since: 0 })
+  useEffect(() => {
+    if (right.current.writable !== writable) {
+      right.current = { writable, since: Date.now() }
+      setKept(t(writable ? 'rights.write' : 'rights.read'))
+    } else if (turn > 0 && Date.now() - right.current.since > READ_MS) setKept(t('changed.elsewhere'))
+  }, [turn])
   const home = () => void visit('get', get('/'))
   const reload = async () => {
     await visit('get', get(`/edit/${file}`))
     setTold(UNTOLD)
     setTurn((held) => held + 1)
-    setKept(t('changed.elsewhere'))
   }
   const keep = async (wanted: Kept, folder: string | null) => {
     const { upload, extension, name, open } = wanted

@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import type { Params } from '../core/session.ts'
-import { ownChord } from './chords.ts'
+import { lineChord, linesOf, ownChord } from './chords.ts'
 import type { Then, Editing } from './editing.ts'
 import { spanned, LAST_COL, LAST_ROW } from './names.ts'
 import type { SheetSession } from './session.ts'
@@ -55,16 +55,12 @@ function written(hands: Hands, event: KeyboardEvent): boolean {
 function moved({ session, stage, run }: Hands, event: KeyboardEvent): boolean {
   const far = event.ctrlKey || event.metaKey
   const step = STEPS[event.key]
-  const { view, status, extending } = session.store.get()
+  const { extending } = session.store.get()
   const extend = event.shiftKey || extending
   const by = (dr: number, dc: number, more: Params = {}) => run('selection.move', { dr, dc, extend, ...more })
   if (step && !event.altKey) by(...step, { jump: far })
-  else if (event.key === 'Home') {
-    const frozen = session.store.get().window?.frozen ?? [0, 0]
-    const col = status.frozen ? (session.store.get().window?.cols.find(([, start]) => start >= frozen[1])?.[0] ?? 0) : 0
-    const row = far && status.frozen ? (session.store.get().window?.rows.find(([, start]) => start >= frozen[0])?.[0] ?? 0) : 0
-    by(far ? row - view.active[0] : 0, col - view.active[1])
-  } else if (event.key === 'End' && far) run('edit.goToSpecial', { kind: 'lastCell' })
+  else if (event.key === 'Home') run('surface.home', { far, extend })
+  else if (event.key === 'End' && far) run('edit.goToSpecial', { kind: 'lastCell' })
   else if ((event.key === 'PageDown' || event.key === 'PageUp') && !far) {
     const sign = event.key === 'PageDown' ? 1 : -1
     if (event.altKey) by(0, sign * 8)
@@ -89,6 +85,22 @@ function intoThing({ session, readOnly, run }: Hands, event: KeyboardEvent): boo
   return true
 }
 
+function chord({ session, readOnly, run }: Hands, { nativeEvent }: KeyboardEvent): boolean {
+  const locale = document.documentElement.lang.startsWith('de') ? 'de' : 'en'
+  const what = lineChord(nativeEvent)
+  if (what) {
+    const act = () => {
+      const { view, status } = session.store.get()
+      run(linesOf(what, { ranges: view.ranges, inTable: Boolean(status.table) }))
+    }
+    if (!readOnly) void session.settled().then(act)
+    return true
+  }
+  const own = ownChord(nativeEvent, locale)
+  if (own && (!readOnly || READING.has(own.id))) run(own.id, own.params)
+  return own !== null
+}
+
 export function gridKey(given: Hands, event: KeyboardEvent): boolean {
   const run = (id: string, params?: Params) => given.editing.ready(() => given.run(id, params))
   const hands = { ...given, run }
@@ -96,13 +108,7 @@ export function gridKey(given: Hands, event: KeyboardEvent): boolean {
   if (editing.now) return written(hands, event)
   const far = event.ctrlKey || event.metaKey
   const next = then(event)
-  const { view, status } = session.store.get()
-  const locale = document.documentElement.lang.startsWith('de') ? 'de' : 'en'
-  const own = ownChord(event.nativeEvent, locale, () => ({ ranges: view.ranges, inTable: Boolean(status.table) }))
-  if (own) {
-    if (!readOnly || READING.has(own.id)) run(own.id, own.params)
-    return true
-  }
+  if (chord(hands, event)) return true
   if (moved(hands, event) || intoThing(hands, event)) return true
   if (next && !far) run('surface.step', { then: next })
   else if (event.key === 'Escape') {

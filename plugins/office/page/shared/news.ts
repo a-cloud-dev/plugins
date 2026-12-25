@@ -3,6 +3,7 @@ import { get, post } from '../generated.ts'
 
 const AGAIN_MS = 5000
 const MOST_TIMES = 60
+const SHUT = /^failed 40[34]$/
 
 type Now = { name: string; version: string }
 type Saved = { version: string | null; conflict: boolean }
@@ -23,7 +24,7 @@ export function useKept(file: string, name: string, version: string, { onSaved, 
     const { data, errors } = await call('post', post(`/edit/${file}/save`), { version: held ?? known.current }, { files: [upload] })
     saving.current -= 1
     const saved = data as Saved | undefined
-    if (Object.keys(errors).length > 0 || !saved) return onSaved({ outcome: 'failed', version: null })
+    if (Object.keys(errors).length > 0 || !saved) return onSaved({ outcome: Object.values(errors).some((error) => SHUT.test(String(error))) ? 'gone' : 'failed', version: null })
     if (saved.version) known.current = saved.version
     onSaved({ outcome: saved.conflict ? 'conflict' : 'saved', version: saved.version })
   }

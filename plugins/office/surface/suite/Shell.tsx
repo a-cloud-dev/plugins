@@ -81,8 +81,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
   }, [backstage, form])
   const home = async () => {
     await keep()
-    const { state: kept, edited } = saving.store.get()
-    if (!edited || (kept !== 'held' && kept !== 'conflict')) return surface.send('home')
+    if (!['held', 'conflict', 'gone'].includes(saving.store.get().state) || !saving.unsaved) return surface.send('home')
     setBackstage(false)
     setForm({ ...LEAVING, done: () => surface.send('home') })
   }

@@ -58,12 +58,12 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
-version = "0.2.0"
+version = "0.2.1"
 date = "2026-12-25"
 
 [changelog.entries]
-en = ["Spreadsheets: a cell with an error says why and leads to the cell to blame, a spelling check, notes and comments can be answered.", "Spreadsheets: the usual keys work, and deleting or inserting cells asks what happens to the others.", "After closing a pane the keys reach the file again, in all three kinds of files."]
-de = ["Tabellen: Eine Zelle mit Fehler sagt, warum, und führt zur schuldigen Zelle, dazu eine Rechtschreibprüfung, und auf Notizen und Kommentare lässt sich antworten.", "Tabellen: Die gewohnten Tasten wirken, und beim Löschen oder Einfügen von Zellen fragt Office, was mit den anderen geschieht.", "Nach dem Schließen eines Seitenbereichs erreichen die Tasten wieder die Datei, bei allen drei Arten von Dateien."]
+en = ["Spreadsheets: a cell with an error says why and leads to the cell to blame, a spelling check, notes and comments can be answered.", "Spreadsheets: the usual keys work, and deleting or inserting cells asks what happens to the others.", "After closing a pane the keys reach the file again, in all three kinds of files.", "Whoever loses the access to an open file is told at once and can keep unsaved changes on the device."]
+de = ["Tabellen: Eine Zelle mit Fehler sagt, warum, und führt zur schuldigen Zelle, dazu eine Rechtschreibprüfung, und auf Notizen und Kommentare lässt sich antworten.", "Tabellen: Die gewohnten Tasten wirken, und beim Löschen oder Einfügen von Zellen fragt Office, was mit den anderen geschieht.", "Nach dem Schließen eines Seitenbereichs erreichen die Tasten wieder die Datei, bei allen drei Arten von Dateien.", "Wer den Zugriff auf eine offene Datei verliert, erfährt es sofort und kann ungespeicherte Änderungen auf dem Gerät sichern."]
 
 [[changelog]]
 version = "0.1.0"

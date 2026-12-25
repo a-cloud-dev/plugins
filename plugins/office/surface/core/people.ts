@@ -92,7 +92,7 @@ export class Person {
     const { version, bytes } = cloud.file
     this.words = this.agreed = this.filed = decoded(bytes)
     let count = 0
-    const told = { onWork: () => undefined, onClash: () => void (this.clashes += 1), onStale: () => undefined }
+    const told = { onWork: () => undefined, onClash: () => void (this.clashes += 1), onStale: () => undefined, onGone: () => undefined }
     this.live = new Together(this.desk(), this.shelf(), told, version, () => `${name}${++count}`, () => false)
   }
 

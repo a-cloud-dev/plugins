@@ -13,6 +13,6 @@ export type Shelf = {
   fresh: () => Promise<{ version: string; bytes: Bytes }>
   known: (version: string) => void
 }
-export type Told = { onWork: () => void; onClash: () => void; onStale: () => void }
+export type Told = { onWork: () => void; onClash: () => void; onStale: () => void; onGone: () => void }
 export type Handlers = LiveHandlers
 export type Joining = (handlers: LiveHandlers) => Promise<LiveRoom>

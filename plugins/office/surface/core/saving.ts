@@ -4,7 +4,7 @@ import { copiedAs, type Loss } from './keeping.ts'
 import type { Bytes, Kept } from './roles.ts'
 import { Store } from './store.ts'
 
-export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked' | 'held'
+export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked' | 'held' | 'gone'
 type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null; waiting: boolean }
 
 type Work = { name: string; bytes: (name: string) => Promise<Bytes>; losses: () => Promise<readonly Loss[] | null>; settled: () => Promise<unknown> }
@@ -38,7 +38,7 @@ export class Saving {
   changed(): void {
     const { state } = this.store.get()
     this.store.set({ edited: true })
-    if (state === 'locked' || state === 'conflict' || state === 'held') return
+    if (state === 'locked' || ['conflict', 'held', 'gone'].includes(state)) return
     if (state === 'saving') return void (this.again = true)
     if (state === 'saved') this.changedAt = Date.now()
     this.store.set({ state: 'changed' })
@@ -60,6 +60,7 @@ export class Saving {
 
   get unsaved(): boolean {
     const { state, edited, waiting } = this.store.get()
+    if (state === 'gone') return waiting
     if (this.live?.on && state !== 'conflict' && state !== 'held') return waiting
     return edited && state !== 'saved' && state !== 'locked'
   }
@@ -88,6 +89,11 @@ export class Saving {
     return this.surface.upload(name, new Blob([await this.work.bytes(name)]))
   }
 
+  close(): void {
+    if (this.timer) clearTimeout(this.timer)
+    this.store.set({ waiting: this.unsaved, state: 'gone' })
+  }
+
   clash(): void {
     this.store.set({ state: 'conflict' })
   }
@@ -105,12 +111,18 @@ export class Saving {
   }
 
   async copy(): Promise<void> {
+    if (this.store.get().state === 'gone') return void (await this.rescue())
     const extension = copiedAs(this.work.name)
     const name = extension ? `${this.stem()}.${extension}` : this.work.name
     this.surface.send('copy', { upload: await this.upload(name), extension })
   }
 
+  rescue(): Promise<(() => Promise<void>) | null> {
+    return this.device(this.work.name.split('.').pop() ?? '', () => this.work.bytes(this.work.name))
+  }
+
   async export(extension: string, bytes: () => Promise<Bytes>, part?: string): Promise<void> {
+    if (this.store.get().state === 'gone') return void (await this.device(extension, bytes, part))
     const name = this.stem(part)
     const upload = await this.surface.upload(`${name}.${extension}`, new Blob([await bytes()]))
     this.surface.send('export', { upload, extension, ...(part ? { name } : {}) })
@@ -153,9 +165,11 @@ export class Saving {
     if (this.timer) clearTimeout(this.timer)
     this.again = false
     await this.check()
-    if (this.store.get().state === 'held') return
+    if (['held', 'gone'].includes(this.store.get().state)) return
     this.store.set({ state: 'saving' })
     const outcome = await this.send()
+    if (this.store.get().state === 'gone') return
+    if (outcome === 'gone') return this.close()
     if (outcome === 'saved') {
       this.store.set({ state: 'saved' })
       if (this.again) this.changed()

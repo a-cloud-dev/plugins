@@ -18,7 +18,7 @@ use crate::paper::Paper;
 use crate::plain::{Plain, is_plain};
 use crate::proof::{MEND, TEXTS};
 use crate::reason::WHY;
-use crate::steps::{Row, STEP};
+use crate::steps::{HOME, Row, STEP};
 use crate::together::Grid;
 use crate::window::Place;
 
@@ -195,6 +195,7 @@ impl Editor {
             ENTER => self.enter(&params)?,
             CHOOSE => self.choose(&params)?,
             STEP => self.step(params["then"].as_str().unwrap_or_default())?,
+            HOME => self.home(&params)?,
             "edit.paste" => self.paste(params)?,
             _ => return self.apply(id, params),
         };

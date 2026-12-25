@@ -1,14 +1,24 @@
+use gridcraft_engine::core::CellRef;
 use serde_json::{Value as Json, json};
 
 use crate::editor::Editor;
 
 pub(crate) const STEP: &str = "surface.step";
+pub(crate) const HOME: &str = "surface.home";
 
 #[derive(Clone, Copy)]
 pub(crate) struct Row {
     sheet: usize,
     at: (u32, u32),
     from: u32,
+}
+
+const FARTHEST: u32 = 10_000;
+
+fn shown(from: u32, is_hidden: impl Fn(u32) -> bool) -> u32 {
+    (from..from.saturating_add(FARTHEST))
+        .find(|at| !is_hidden(*at))
+        .unwrap_or(from)
 }
 
 impl Editor {
@@ -36,7 +46,7 @@ impl Editor {
             } else {
                 before.1.0.saturating_sub(1)
             };
-            let name = gridcraft_engine::core::CellRef {
+            let name = CellRef {
                 row: line,
                 col: row.from,
             };
@@ -50,6 +60,32 @@ impl Editor {
         let (sheet, at) = self.place()?;
         self.row = (dc != 0).then_some(Row { sheet, at, from });
         Ok(done)
+    }
+
+    pub(crate) fn home(&mut self, params: &Json) -> Result<Json, String> {
+        let is_told = |name: &str| params[name].as_bool().unwrap_or_default();
+        let selection = &self.document()?.selection;
+        let (active, edge) = (selection.active, selection.moving_end());
+        let sheet = self.sheet().ok_or("there is no sheet")?;
+        let (top, left) = sheet.freeze.unwrap_or_default();
+        let from = if is_told("extend") { edge } else { active };
+        let row = if is_told("far") {
+            shown(top, |row| sheet.is_row_hidden(row))
+        } else {
+            from.row
+        };
+        let to = CellRef {
+            row,
+            col: shown(left, |col| sheet.is_col_hidden(col)),
+        };
+        let range = if is_told("extend") {
+            format!("{}:{}", active.a1(), to.a1())
+        } else {
+            to.a1()
+        };
+        let active = if is_told("extend") { active } else { to };
+        let place = json!({ "range": range, "active": active.a1() });
+        self.session.run("selection.set", place)
     }
 
     fn place(&self) -> Result<(usize, (u32, u32)), String> {
