@@ -192,6 +192,7 @@ pub fn plan(app: &str, wanted: &Planned) -> Result<()> {
     let mut fields = fields(wanted, None)?;
     fields.alerts = settings::mine()?
         .reminders_for(&home.id)
+        .timed
         .into_iter()
         .map(|minutes_before| AlertOffset { minutes_before })
         .collect();

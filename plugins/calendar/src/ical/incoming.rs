@@ -4,7 +4,6 @@ use super::address::{key_of, plain};
 use super::feed::{calendar_node, split};
 use super::finish::finish;
 use super::letter::{Method, PROOF};
-use super::model::AlertOffset;
 use super::read::{duration_seconds, events, exdate_keys, key_of as date_key, master, start_of};
 use super::series::matching_key;
 use super::time::When;
@@ -257,17 +256,16 @@ impl Incoming {
         own
     }
 
-    pub fn fresh(&self, mine: &Mine<'_>, status: &str, alerts: &[i32]) -> Result<String> {
+    pub fn fresh<'a>(
+        &self,
+        mine: &Mine<'_>,
+        status: &str,
+        alerts: impl Fn(bool) -> &'a [i32],
+    ) -> Result<String> {
         let mut root = calendar_node();
         root.items.extend(self.zones());
-        let alerts: Vec<AlertOffset> = alerts
-            .iter()
-            .map(|minutes| AlertOffset {
-                minutes_before: *minutes,
-            })
-            .collect();
         for mut node in self.own(mine, status) {
-            write::apply_alerts(&mut node, &alerts);
+            write::remind(&mut node, &alerts);
             root.items.push(Item::Node(node));
         }
         Ok(finish(root))

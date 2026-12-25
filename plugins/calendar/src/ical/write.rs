@@ -204,7 +204,18 @@ fn trigger(minutes_before: i32) -> String {
     }
 }
 
-pub(super) fn apply_alerts(node: &mut Node, wanted: &[super::model::AlertOffset]) {
+pub fn remind<'a>(node: &mut Node, alerts: impl Fn(bool) -> &'a [i32]) {
+    let is_whole_day = start_of(node).is_ok_and(|start| start.is_date());
+    let wanted: Vec<_> = alerts(is_whole_day)
+        .iter()
+        .map(|minutes| super::model::AlertOffset {
+            minutes_before: *minutes,
+        })
+        .collect();
+    apply_alerts(node, &wanted);
+}
+
+fn apply_alerts(node: &mut Node, wanted: &[super::model::AlertOffset]) {
     let mut missing: Vec<i32> = wanted.iter().map(|alert| alert.minutes_before).collect();
     node.items.retain(|item| match item {
         super::tree::Item::Node(alarm) if alarm.name == "VALARM" => match alert_minutes(alarm) {

@@ -37,8 +37,9 @@ fn triggers(data: &str) -> Vec<Trigger> {
     let Ok(root) = parse(data) else {
         return Vec::new();
     };
-    let is_head = |node: &&Node| node.name == "VEVENT" && node.get("RECURRENCE-ID").is_none();
-    let Some(head) = root.nodes().find(is_head) else {
+    let events = || root.nodes().filter(|node| node.name == "VEVENT");
+    let series = events().find(|node| node.get("RECURRENCE-ID").is_none());
+    let Some(head) = series.or_else(|| events().next()) else {
         return Vec::new();
     };
     if head

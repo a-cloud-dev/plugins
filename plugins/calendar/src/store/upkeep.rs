@@ -9,7 +9,7 @@ const KEPT_SECONDS: i64 = 30 * 86_400;
 const KEPT_CHANGES: i64 = 10_000;
 const AT_ONCE: usize = 200;
 
-type Row = (Id, Id, String, String, String, i64, i64, i64);
+type Row = (Id, Id, String, String, String, String, i64, i64, i64);
 
 pub struct Due {
     pub id: Id,
@@ -18,6 +18,8 @@ pub struct Due {
     pub uid: String,
     pub title: String,
     pub rings: Vec<Ring>,
+    pub data: String,
+    pub own: String,
 }
 
 pub fn forget_old_changes() -> Result<()> {
@@ -55,14 +57,14 @@ pub fn forget_person(person: &str) -> Result<()> {
 pub fn due() -> Result<Vec<Due>> {
     let now = now();
     let rows = db::statement(
-        r#"SELECT e."id", e."calendar", c."owner", e."uid", e."title", e."ends", e."seq", e."rings"
+        r#"SELECT e."id", e."calendar", c."owner", e."uid", e."title", e."own", e."ends", e."seq", e."rings"
            FROM "event" e JOIN "calendar" c ON c."id" = e."calendar"
            WHERE e."rings" <= $1 ORDER BY e."rings" LIMIT 200"#,
     )
     .bind(now)
     .rows::<Row>()?;
     let mut found = Vec::with_capacity(rows.len().min(AT_ONCE));
-    for (id, calendar, person, uid, title, ends, seq, since) in rows {
+    for (id, calendar, person, uid, title, own, ends, seq, since) in rows {
         let data = raw_text(id)?;
         db::statement(r#"UPDATE "event" SET "rings" = $2 WHERE "id" = $1 AND "seq" = $3"#)
             .bind(id)
@@ -76,6 +78,8 @@ pub fn due() -> Result<Vec<Due>> {
             uid,
             title,
             rings: ringing::schedule(&data, since, now).ringing,
+            data,
+            own,
         });
     }
     Ok(found)

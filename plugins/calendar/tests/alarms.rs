@@ -1,4 +1,5 @@
-use acloud::serde_json::json;
+use acloud::http::Method;
+use acloud::serde_json::{Value, json};
 use acloud::{Timestamp, db};
 
 use crate::common::*;
@@ -102,24 +103,85 @@ fn what_was_moved_cancelled_or_deleted_stays_silent() {
     assert_eq!(w.rung(), []);
 }
 
+impl World {
+    fn invites_ben_soon(&mut self, start: &str, more: &Value) {
+        let own = self.own();
+        let mut wanted = with_guests(self, "Plan", &[BEN.0]);
+        wanted["start"] = json!(start);
+        wanted["timeZone"] = json!("UTC");
+        for (key, value) in more.as_object().into_iter().flatten() {
+            wanted[key] = value.clone();
+        }
+        self.create(&own, wanted, json!([]));
+    }
+
+    fn choose_reminders(&mut self, timed: &Value, all_day: &Value) {
+        let own = self.own();
+        let mut settings = self.page("/")["settings"].clone();
+        settings["reminders"] = json!({own.as_str(): {"timed": timed, "allDay": all_day}});
+        self.call(Method::Put, "/settings", &settings);
+    }
+
+    fn alerts_of_the_copy(&mut self) -> Value {
+        let now = Timestamp::now().unix_seconds();
+        let found = self.events(now - DAY, now + 40 * DAY);
+        found[0]["alerts"].clone()
+    }
+}
+
 #[test]
-fn a_guest_is_reminded_by_the_own_alarm() {
+fn a_guest_is_reminded_as_set_in_the_own_calendar() {
     let mut w = World::new();
-    let name = "principal:principals/users/";
-    let guests = format!("ORGANIZER:{name}anna\r\nATTENDEE:{name}anna\r\nATTENDEE:{name}ben\r\n");
-    let start = stamp(Timestamp::now().unix_seconds() + 4 * MINUTE);
-    w.put("plan.ics", &event("plan", &start, &guests));
+    let soon = Timestamp::now().unix_seconds() + 4 * MINUTE;
     w.act(BEN);
-    let path = "/remote.php/dav/calendars/ben/personal/plan.ics";
-    let copy = String::from_utf8(w.dav("GET", path, &[], "").body).unwrap();
-    let with_alarm = copy.replace("END:VEVENT", &format!("{ALARM}END:VEVENT"));
-    assert_eq!(w.dav("PUT", path, &[], &with_alarm).status, 204);
+    w.choose_reminders(&json!([5]), &json!([-540]));
+    w.act(ANNA);
+    w.invites_ben_soon(&local(soon), &json!({"alerts": []}));
     w.last_looked(2 * MINUTE);
-
     let told = w.rung();
-
     assert_eq!(told.len(), 1, "{told:?}");
     assert_eq!(told[0].0, BEN.0);
+    w.act(BEN);
+    assert_eq!(w.alerts_of_the_copy(), json!([{"minutesBefore": 5}]));
+}
+
+#[test]
+fn an_invitation_for_a_whole_day_takes_the_reminders_for_whole_days() {
+    let whole = json!({"showWithoutTime": true, "duration": "P1D"});
+    let start = local(Timestamp::now().unix_seconds() + 2 * DAY);
+    let midnight = format!("{}T00:00:00", &start[..10]);
+    for (all_day, expected) in [
+        (None, json!([])),
+        (Some(json!([-540])), json!([{"minutesBefore": -540}])),
+    ] {
+        let mut w = World::new();
+        w.act(BEN);
+        if let Some(own) = &all_day {
+            w.choose_reminders(&json!([10]), own);
+        }
+        w.act(ANNA);
+        w.invites_ben_soon(&midnight, &whole);
+        w.act(BEN);
+        assert_eq!(w.alerts_of_the_copy(), expected);
+    }
+}
+
+#[test]
+fn whoever_declined_is_not_reminded() {
+    let mut w = World::new();
+    let soon = Timestamp::now().unix_seconds() + 4 * MINUTE;
+    w.act(BEN);
+    w.choose_reminders(&json!([5]), &json!([]));
+    w.act(ANNA);
+    w.invites_ben_soon(&local(soon), &json!({"alerts": []}));
+    w.act(BEN);
+    let now = Timestamp::now().unix_seconds();
+    let copy = w.events(now - DAY, now + DAY)[0].clone();
+    let no = json!({"calendarId": copy["calendarId"], "uid": copy["uid"], "status": "declined"});
+    w.call(Method::Post, "/events/answer", &no);
+    w.last_looked(2 * MINUTE);
+
+    assert_eq!(w.rung(), []);
 }
 
 #[test]
@@ -137,4 +199,39 @@ fn an_event_written_on_the_page_rings_at_the_chosen_time() {
 
     assert_eq!(told.len(), 1);
     assert!(told[0].1.contains("/?event="), "{told:?}");
+}
+
+#[test]
+fn one_declined_date_of_a_series_is_silent_and_the_others_ring() {
+    for (is_today, expected) in [(true, 0), (false, 1)] {
+        let mut w = World::new();
+        let now = Timestamp::now().unix_seconds();
+        let first = now + 4 * MINUTE - DAY;
+        w.act(BEN);
+        w.choose_reminders(&json!([5]), &json!([]));
+        w.act(ANNA);
+        let own = w.own();
+        let mut wanted = with_guests(&mut w, "Plan", &[BEN.0]);
+        wanted["start"] = json!(local(first));
+        wanted["timeZone"] = json!("UTC");
+        w.create(&own, wanted, daily(9));
+        w.act(BEN);
+        let copy = w.events(now - 2 * DAY, now + 9 * DAY)[0].clone();
+        let date = local(first + if is_today { DAY } else { 2 * DAY });
+        let no = json!({"calendarId": copy["calendarId"], "uid": copy["uid"], "status": "declined", "recurrenceId": date});
+        w.call(Method::Post, "/events/answer", &no);
+        w.last_looked(2 * MINUTE);
+
+        assert_eq!(w.rung().len(), expected, "declined today: {is_today}");
+    }
+}
+
+#[test]
+fn whoever_is_invited_to_one_date_is_reminded_of_it() {
+    let mut w = World::new();
+    let place = stamp(Timestamp::now().unix_seconds());
+    w.alarmed("alone", 4 * MINUTE, &format!("RECURRENCE-ID:{place}\r\n"));
+    w.last_looked(2 * MINUTE);
+
+    assert_eq!(w.rung().len(), 1);
 }

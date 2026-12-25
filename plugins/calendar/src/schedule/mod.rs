@@ -9,11 +9,13 @@ mod news;
 mod original;
 mod prepare;
 mod read;
+mod silent;
 
 pub use address::{People, address, key_of};
 pub use busy::{Busy, busy};
 pub use by_guest::{Edit, Left, Shared, shared, write};
 pub use forward::forward;
+pub use silent::{is_off, own_address};
 
 use crate::store::{self, Access, Condition, Kept, Outcome, Transfer};
 

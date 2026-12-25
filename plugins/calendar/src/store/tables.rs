@@ -66,6 +66,7 @@ pub struct Event {
     #[index]
     pub rings: i64,
     pub data: String,
+    pub own: String,
 }
 
 #[derive(Table)]

@@ -161,7 +161,9 @@ impl Answered<'_> {
             .first()
             .ok_or_else(|| Error::invalid("there is no calendar to write to"))?;
         let alerts = settings::mine()?.reminders_for(&home.id);
-        let data = self.wanted.fresh(&self.own.mine(), self.status, &alerts)?;
+        let data = self
+            .wanted
+            .fresh(&self.own.mine(), self.status, |day| alerts.at(day))?;
         let batch = self.batch();
         batch
             .add(&home.id, &self.wanted.uid, data.clone())

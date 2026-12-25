@@ -247,7 +247,10 @@ fn changes_and_the_end_of_a_meeting_reach_the_guests() {
     w.save(ANNA, "plan", &planned("plan", ANNAS, &[BENS]));
     w.answer(BEN, "plan", BENS, "ACCEPTED");
     let alarm = "BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT5M\r\nEND:VALARM\r\nEND:VEVENT";
-    let own = w.held(BEN, "plan").replace("END:VEVENT", alarm);
+    let own = w
+        .held(BEN, "plan")
+        .replace("TRIGGER:-PT30M", "TRIGGER:-PT15M");
+    let own = own.replace("END:VEVENT", alarm);
     w.save(BEN, "plan", &own);
 
     let moved = w
@@ -259,7 +262,8 @@ fn changes_and_the_end_of_a_meeting_reach_the_guests() {
     let copy = w.held(BEN, "plan");
     assert!(copy.contains("SUMMARY:Moved") && copy.contains("DTSTART:20270603T110000Z"));
     assert_eq!(status_of(&copy, BENS), "NEEDS-ACTION");
-    assert_eq!(count(&copy, "BEGIN:VALARM"), 1, "{copy}");
+    assert_eq!(count(&copy, "BEGIN:VALARM"), 2, "{copy}");
+    assert!(copy.contains("TRIGGER:-PT15M") && copy.contains("TRIGGER:-PT5M"));
     assert_eq!(count(&w.held(ANNA, "plan"), "BEGIN:VALARM"), 0);
     assert_eq!(w.inbox(BEN, "REQUEST"), 2);
 

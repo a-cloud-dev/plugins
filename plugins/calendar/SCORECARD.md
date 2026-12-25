@@ -226,6 +226,19 @@ Found later on the same day and repaired: a calendar can be shown alone, and all
 
 **The update** from 3.0.0 (commit 5c67958e, SDK 0.87.0) to 3.4.0 over 400 events, with series, alarms and guests: the sum over all events is the same before and after, the open page took the new version by itself, and an event made there was still there after loading again (**B**).
 
+**The secret of an invitation between two real servers**: two a.cloud on this machine, each with its own database and Calendar, admin@lab.test and bea@two.test. The mails were taken from the outbox of one and handed to `arrived` and `respond_to` of the other by a small test app in place of Mail, as no mail server here may be reached without encryption. **B** on both sides:
+
+| Handed over | Result |
+|---|---|
+| The invitation, answered with yes | stands at Bea, and the answer carries the secret |
+| The answer with one wrong character in the secret | refused, still "No reply" |
+| The true answer, from another address of Bea | entered, "Accepted" |
+| A change with a wrong secret, or the true one from a stranger | refused, nothing moves |
+| The true change of the organizer | entered |
+| The end with a wrong secret, then the true one | refused, then "Cancelled" |
+
+**Found with it and mended**: a guest inside a.cloud got no reminder at all, one from outside got 23:30 the day before for a whole day, and declined events went on ringing (`tests/alarms.rs`, five tests).
+
 **Speed** with 40,000 to 50,000 events in one calendar, about 1,000 of them endless weekly series, measured in the browser from the request to the last byte:
 
 | What | Before | After |

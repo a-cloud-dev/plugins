@@ -2,7 +2,7 @@ use acloud::Timestamp;
 use acloud::prelude::*;
 
 use crate::provider::{Key, Reminder};
-use crate::store;
+use crate::{schedule, store};
 
 #[acloud::events]
 mod heard {
@@ -22,6 +22,9 @@ pub fn ring() -> Result<()> {
     for due in store::due()? {
         let calendar = due.calendar.to_string();
         for ring in &due.rings {
+            if schedule::is_off(&due.data, &due.own, ring.start) {
+                continue;
+            }
             crate::around::remind(&Reminder {
                 id: format!("{}-{}-{}", due.id, ring.start, ring.minutes),
                 person: due.person.clone(),

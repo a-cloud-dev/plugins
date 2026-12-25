@@ -75,8 +75,8 @@ version = "3.4.0"
 date = "2026-12-25"
 
 [changelog.entries]
-en = ["An empty calendar says how to start, and takes the events of another calendar from a file.", "Large files are imported faster and to the end, and the year opens with very many series."]
-de = ["Ein leerer Kalender sagt, wie es losgeht, und nimmt die Termine eines anderen Kalenders aus einer Datei.", "Große Dateien werden schneller und bis zum Ende importiert, und das Jahr öffnet sich auch mit sehr vielen Serien."]
+en = ["An empty calendar says how to start, and takes the events of another calendar from a file.", "Large files are imported faster and to the end, and the year opens with very many series.", "Guests are reminded as set in their own calendar, and what was declined stays silent."]
+de = ["Ein leerer Kalender sagt, wie es losgeht, und nimmt die Termine eines anderen Kalenders aus einer Datei.", "Große Dateien werden schneller und bis zum Ende importiert, und das Jahr öffnet sich auch mit sehr vielen Serien.", "Gäste werden so erinnert, wie sie es im eigenen Kalender eingestellt haben, und Abgesagtes bleibt still."]
 
 [[changelog]]
 version = "3.3.0"

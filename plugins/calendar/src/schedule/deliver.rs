@@ -9,7 +9,8 @@ use super::prepare::{Letter, What};
 use super::read::{events_mut, head};
 use crate::around;
 use crate::ical::tree::{Item, Node, Prop, parse};
-use crate::ical::{Said, is_beside, may_see, said, without_word};
+use crate::ical::{Said, is_beside, may_see, remind, said, without_word};
+use crate::settings;
 use crate::store::{self, Calendar, Condition, Fault, Held, News, Outcome};
 
 type Delivered = (Calendar, String);
@@ -118,6 +119,10 @@ fn request(letter: &Letter, data: &str) -> Outcome<Option<Delivered>> {
         None => {
             let calendar = store::first(&letter.to)?;
             let name = store::free_name(&calendar, &letter.uid)?;
+            let own = settings::of(&letter.to)?.reminders_for(&calendar.id.to_string());
+            for event in events_mut(&mut root) {
+                remind(event, |is_whole_day| own.at(is_whole_day));
+            }
             (calendar, name)
         }
     };

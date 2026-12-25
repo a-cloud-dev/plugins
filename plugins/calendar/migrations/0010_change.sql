@@ -1,0 +1,1 @@
+ALTER TABLE "event" ADD COLUMN "own" text NOT NULL DEFAULT '';

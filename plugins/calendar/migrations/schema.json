@@ -1,5 +1,5 @@
 {
-  "migration": 9,
+  "migration": 10,
   "floor": 6,
   "tables": [
     {
@@ -211,6 +211,14 @@
         },
         {
           "name": "data",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "own",
           "type": "text",
           "nullable": false,
           "unique": false,

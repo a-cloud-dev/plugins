@@ -6,6 +6,8 @@ use super::facts::{self, Facts};
 use super::fault::{Fault, Outcome};
 use super::ringing;
 use super::tables::{Event, NewEvent};
+use crate::schedule::own_address;
+
 use super::{Calendar, LARGEST_EVENT, MOST_EVENTS, check_name, now};
 
 const PIECE: usize = 300 * 1024;
@@ -127,13 +129,14 @@ pub(super) fn row(calendar: Id, name: &str, facts: Facts, seq: i64, data: &str) 
         changed: now(),
         rings: ringing::next(data, facts.ends, now()),
         data: pieces(data).0.to_owned(),
+        own: String::new(),
     }
 }
 
 fn replace(id: Id, new: NewEvent) -> Result<Id> {
     db::statement(
         r#"UPDATE "event" SET "uid" = $2, "kind" = $3, "class" = $4, "title" = $5, "starts" = $6,
-             "ends" = $7, "repeats" = $8, "size" = $9, "seq" = $10, "changed" = $11, "rings" = $12, "data" = $13, "floats" = $14
+             "ends" = $7, "repeats" = $8, "size" = $9, "seq" = $10, "changed" = $11, "rings" = $12, "data" = $13, "floats" = $14, "own" = $15
            WHERE "id" = $1"#,
     )
     .bind(id)
@@ -150,6 +153,7 @@ fn replace(id: Id, new: NewEvent) -> Result<Id> {
     .bind(new.rings)
     .bind(new.data)
     .bind(new.floats)
+    .bind(new.own)
     .execute()?;
     Ok(id)
 }
@@ -181,6 +185,7 @@ pub fn put(calendar: &Calendar, name: &str, data: &str, condition: &Condition) -
         return Err(Fault::TooLarge);
     }
     let facts = facts::read(data)?;
+    let own = own_address(data, &calendar.owner)?;
     let calendar = calendar.id;
     whole(|| {
         let seq = advance(calendar)?;
@@ -193,7 +198,10 @@ pub fn put(calendar: &Calendar, name: &str, data: &str, condition: &Condition) -
         {
             return Err(Fault::UidTaken(facts.uid));
         }
-        let new = row(calendar, name, facts, seq, data);
+        let new = NewEvent {
+            own,
+            ..row(calendar, name, facts, seq, data)
+        };
         let id = match existing {
             Some(found) => replace(found.id, new)?,
             None => {

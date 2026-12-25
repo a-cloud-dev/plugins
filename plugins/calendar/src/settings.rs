@@ -43,6 +43,14 @@ impl Reminders {
             .iter()
             .all(|list| list.len() <= MOST_REMINDERS && list.iter().all(is_reminder))
     }
+
+    pub fn at(&self, is_whole_day: bool) -> &[i32] {
+        if is_whole_day {
+            &self.all_day
+        } else {
+            &self.timed
+        }
+    }
 }
 
 #[acloud::data]
@@ -163,22 +171,24 @@ pub struct Mine {
 }
 
 impl Mine {
-    pub fn reminders_for(&self, calendar: &str) -> Vec<i32> {
-        match self.settings.reminders.get(calendar) {
-            Some(own) => own.timed.clone(),
-            None => self.settings.default_reminder.into_iter().collect(),
-        }
+    pub fn reminders_for(&self, calendar: &str) -> Reminders {
+        let own = self.settings.reminders.get(calendar);
+        own.cloned().unwrap_or_else(|| Reminders {
+            timed: self.settings.default_reminder.into_iter().collect(),
+            all_day: Vec::new(),
+        })
     }
 }
 
-fn row() -> Result<Option<Preference>> {
-    Preference::query()
-        .filter(Preference::PERSON.eq(me()?.id))
-        .first()
+pub fn mine() -> Result<Mine> {
+    of(&me()?.id)
 }
 
-pub fn mine() -> Result<Mine> {
-    Ok(row()?.map_or_else(
+pub fn of(person: &str) -> Result<Mine> {
+    let row = Preference::query()
+        .filter(Preference::PERSON.eq(person.to_owned()))
+        .first()?;
+    Ok(row.map_or_else(
         || Mine {
             settings: Settings::default(),
             hidden: Vec::new(),
