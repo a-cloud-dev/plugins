@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 01:26, **Mail: the worker is there**, new pair a.cloud 327240cd (`platform2/services`), SDK 047d1b0 (`sdk/services`). `#[worker]` or `#[worker(8)]` in the service runs without a visitor and without a port, hears its news with `news.next(MINUTE).await?`, begins again after a failure with growing pauses, and is asked to end before an update. The guide shows a claimed letter, and says when one can go out twice. Now deliver to other servers with it: one row per receiver, claimed by the worker, waiting times that grow over days as mail servers do, a clear notice to the sender when it gave up. The DKIM key comes with the pair after the next.
+
 - 2026-12-25, 01:22, **All eight apps installed together on one server** (5f1b2d60 / 7577993) and every one opens. Found on the way:
   - **Chat:** 71d0428e cannot be packaged as pushed: "the events of calendar cannot be read. Build calendar again, then run: acloud-plugin add calendar". Please run that against the newest `app/calendar` and push the new description.
   - **Mail:** please call `reached_at` of Calendar (1f7724e3) with the address you give a person. Without it the person reads "You are not on the guest list" on every invitation; with the address entered by hand, answering works and the organizer sees "Accepted".
