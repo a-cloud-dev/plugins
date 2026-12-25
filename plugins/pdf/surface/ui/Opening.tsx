@@ -1,5 +1,6 @@
-import { FileWarning, KeyRound } from 'lucide-react'
+import { CloudOff, FileWarning, KeyRound } from 'lucide-react'
 import { useState } from 'react'
+import { UNLOADED } from '../core/engine.ts'
 import type { OpenFile } from '../core/file.ts'
 import { useWords, type Words } from '../core/words.ts'
 import { Logo } from './Logo.tsx'
@@ -7,7 +8,7 @@ import { Form } from './Form.tsx'
 
 export type Step = 'loading' | 'reading' | 'password' | 'failed'
 
-type Props = { file: OpenFile; step: Step; reason: string | null; onHome: () => void; onPassword?: (password: string) => void }
+type Props = { file: OpenFile; step: Step; reason: string | null; onHome: () => void; onAgain: () => void; onPassword?: (password: string) => void }
 
 const STEPS: Partial<Record<Step, Words>> = {
   loading: ['Getting everything ready…', 'Alles wird vorbereitet …'],
@@ -36,7 +37,20 @@ function Password({ wrong, onPassword }: { wrong: boolean; onPassword: (password
   )
 }
 
-export function Opening({ file, step, reason, onHome, onPassword }: Props) {
+function Unloaded({ onAgain }: { onAgain: () => void }) {
+  const say = useWords()
+  return (
+    <div role="alert">
+      <CloudOff size={28} strokeWidth={1.5} aria-hidden />
+      <p>{say(['This file could not be loaded. Check your connection and try again.', 'Diese Datei ließ sich nicht laden. Prüfe deine Verbindung und versuche es noch einmal.'])}</p>
+      <button type="button" className="filled" onClick={onAgain}>
+        {say(['Try again', 'Noch einmal versuchen'])}
+      </button>
+    </div>
+  )
+}
+
+export function Opening({ file, step, reason, onHome, onAgain, onPassword }: Props) {
   const say = useWords()
   const words = STEPS[step]
   return (
@@ -50,7 +64,8 @@ export function Opening({ file, step, reason, onHome, onPassword }: Props) {
         </>
       ) : null}
       {step === 'password' && onPassword ? <Password wrong={reason === 'wrong'} onPassword={onPassword} /> : null}
-      {step === 'failed' ? (
+      {step === 'failed' && reason === UNLOADED ? <Unloaded onAgain={onAgain} /> : null}
+      {step === 'failed' && reason !== UNLOADED ? (
         <div role="alert">
           <FileWarning size={28} strokeWidth={1.5} aria-hidden />
           <p>{say(['This file could not be opened. It may be damaged. It was not changed.', 'Diese Datei ließ sich nicht öffnen. Vielleicht ist sie beschädigt. Sie wurde nicht verändert.'])}</p>

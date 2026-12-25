@@ -1,5 +1,7 @@
 export type Args = readonly unknown[]
 
+export const UNLOADED = 'unloaded'
+
 export class EngineError extends Error {
   constructor(
     message: string,
@@ -26,13 +28,19 @@ export class Engine {
   }
 
   static async start(name: string, assets: string, crashed: () => void): Promise<Engine> {
-    const answer = await fetch(new URL(`${name}.js`, assets))
-    if (!answer.ok) throw new EngineError('the engine did not load', false)
-    const address = URL.createObjectURL(new Blob([await answer.text()], { type: 'text/javascript' }))
+    const code = await fetch(new URL(`${name}.js`, assets)).then((answer) => (answer.ok ? answer.text() : null), () => null)
+    if (code === null) throw new EngineError(UNLOADED, false)
+    const address = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
     const engine = new Engine(new Worker(address), crashed)
-    await engine.call('start', new URL(`${name}.wasm`, assets).href)
-    URL.revokeObjectURL(address)
-    return engine
+    try {
+      await engine.call('start', new URL(`${name}.wasm`, assets).href)
+      return engine
+    } catch {
+      engine.stop()
+      throw new EngineError(UNLOADED, false)
+    } finally {
+      URL.revokeObjectURL(address)
+    }
   }
 
   call<T>(method: string, ...args: Args): Promise<T> {

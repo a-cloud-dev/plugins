@@ -88,10 +88,16 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
     const { name = '', picture = null, width = 0, height = 0 } = data as { [K in keyof OwnStamp]?: OwnStamp[K] | null }
     return picture === null ? call('post', post('/stamps/forget'), { name }) : call('post', post('/stamps'), { name, picture, width, height })
   }
+  const reopen = async () => {
+    const errors = await visit('get', get(`/edit/${file}`))
+    if (Object.keys(errors).length > 0) return
+    setBar(null)
+    setTurn((held) => held + 1)
+  }
   const hear = ({ type, data }: Message) => {
     if (type === 'state') setBar(data as BarState)
     if (type === 'home') void visit('get', get('/'))
-    if (type === 'again') void visit('get', get(`/edit/${file}`)).then(() => (setBar(null), setTurn((held) => held + 1)))
+    if (type === 'again') void reopen()
     if (type === 'save') void save(keptOf(data).uploads, String((data as { version?: string }).version))
     if (type === 'fresh') renew()
     if (type === 'pick') adding.ask(data)

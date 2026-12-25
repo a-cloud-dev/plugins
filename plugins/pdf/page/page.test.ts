@@ -72,3 +72,19 @@ test('a PDF from the computer is put into a folder and opened', async () => {
 
   page.close()
 })
+
+test('a visit that did not arrive leaves the editor as it is, and its words are never shown', async () => {
+  let errors: Record<string, string> = { visit: 'failed 0' }
+  const page = await openPage({ view: 'Editor', data: { file: '4', name: 'Trip.pdf', version: '1', size: 9, writable: true, person: 'Pia Nord' }, visit: () => ({ errors }) })
+  const again = async () => {
+    await page.fire(page.find('Surface'), 'message', { type: 'again', data: null })
+    return page.find('Surface').id
+  }
+  const before = page.find('Surface').id
+
+  expect(await again()).toBe(before)
+  expect(page.all('Toast')).toEqual([])
+  errors = {}
+  expect(await again()).not.toBe(before)
+  page.close()
+})

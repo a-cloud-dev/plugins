@@ -15,7 +15,7 @@ type Area = SurfaceArea<OpenFile>
 function Shown({ surface }: { surface: Area }) {
   const { opened, step, reason, open } = useOpened(surface)
   if (opened) return <Editor surface={surface} {...opened} />
-  return <Opening file={surface.data} step={step} reason={reason} onHome={() => surface.send('home')} onPassword={open} />
+  return <Opening file={surface.data} step={step} reason={reason} onHome={() => surface.send('home')} onAgain={() => surface.send('again')} onPassword={open} />
 }
 
 function Root({ surface }: { surface: Area }) {

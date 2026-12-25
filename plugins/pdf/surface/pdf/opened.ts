@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
-import { Engine } from '../core/engine.ts'
+import { Engine, EngineError, UNLOADED } from '../core/engine.ts'
 import type { OpenFile } from '../core/file.ts'
 import { Saving } from '../core/saving.ts'
 import { Together } from '../core/together.ts'
@@ -36,6 +36,11 @@ function workOf(surface: SurfaceArea<OpenFile>, session: Session): Pick<Opened, 
   return { saving, live }
 }
 
+const contentOf = (surface: SurfaceArea<OpenFile>): Promise<ArrayBuffer> =>
+  surface.read('content').catch(() => {
+    throw new EngineError(UNLOADED, false)
+  })
+
 export function useOpened(surface: SurfaceArea<OpenFile>) {
   const [opened, setOpened] = useState<Opened | null>(null)
   const [step, setStep] = useState<Step>('loading')
@@ -64,7 +69,7 @@ export function useOpened(surface: SurfaceArea<OpenFile>) {
   useEffect(() => {
     let gone = false
     const begin = async () => {
-      const [engine, bytes] = await Promise.all([Engine.start('view', surface.assets, () => !gone && failed('the engine stopped')), surface.read('content')])
+      const [engine, bytes] = await Promise.all([Engine.start('view', surface.assets, () => !gone && failed('the engine stopped')), contentOf(surface)])
       if (gone) return engine.stop()
       parts.current = { engine, bytes }
       setStep('reading')

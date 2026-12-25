@@ -18,6 +18,7 @@ const REFUSED: Record<string, Words> = {
   too_many: ['At most 30 files can be made at once. Choose larger parts.', 'Es lassen sich höchstens 30 Dateien auf einmal erzeugen. Wähle größere Teile.'],
   'too many files wait to be used': ['Too many files were sent within an hour. Try again in a few minutes.', 'In der letzten Stunde wurden zu viele Dateien gesendet. Versuche es in einigen Minuten noch einmal.'],
   no_text: ['There is no text in this file. If it is a scan, let the text be recognised first.', 'In dieser Datei steht kein Text. Ist sie ein Scan, lass erst den Text erkennen.'],
+  unloaded: ['PDF needs a part for this that could not be loaded. Check your connection and try again.', 'PDF braucht dafür einen Teil, der sich nicht laden ließ. Prüfe deine Verbindung und versuche es noch einmal.'],
   meanwhile: ['Someone else changed the file at this moment. Please do that again.', 'Jemand anderes hat die Datei gerade geändert. Mach das bitte noch einmal.'],
   reader: ['The text could not be recognised. Try again.', 'Der Text ließ sich nicht erkennen. Versuche es noch einmal.'],
   picture: ['This picture could not be read. PNG and JPEG work.', 'Dieses Bild ließ sich nicht lesen. PNG und JPEG gehen.'],
