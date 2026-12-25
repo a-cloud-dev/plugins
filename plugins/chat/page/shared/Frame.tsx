@@ -30,16 +30,16 @@ function Keys({ does, pressed, isRoom }: { isRoom: boolean; does: Does; pressed:
   return <>{PAGE_KEYS.map(([keys, name, label]) => <Hotkey key={keys} keys={keys} label={t(label)} onPress={() => does[name]?.()} />)}</>
 }
 
-function Areas({ frame, at }: { frame: FrameData; at: Place }) {
+function Areas({ frame, at, act }: { frame: FrameData; at: Place; act: Act }) {
   const t = useT()
   const unread = (inTeams: boolean) => frame.rooms.filter((room) => isChannel(room) === inTeams && !room.hidden && (room.unread > 0 || room.invited)).length
   return (
     <NavSection>
-      <NavItem label={t('nav.activity')} icon="bell" to="/activity" count={numbered(frame.news)} strong={frame.news > 0} active={at === 'activity'} />
-      <NavItem label={t('nav.chat')} icon="comment" to="/" count={numbered(unread(false))} strong={unread(false) > 0} active={at === 'chat'} />
-      <NavItem label={t('nav.teams')} icon="people" to="/teams" count={numbered(unread(true))} strong={unread(true) > 0} active={at === 'teams'} />
-      <NavItem label={t('nav.meetings')} icon="calendar" to="/meetings" active={at === 'meetings'} />
-      <NavItem label={t('nav.calls')} icon="phone" to="/calls" active={at === 'calls'} />
+      <NavItem label={t('nav.activity')} icon="bell" to="/activity" onPress={() => act.go('/activity')} count={numbered(frame.news)} strong={frame.news > 0} active={at === 'activity'} />
+      <NavItem label={t('nav.chat')} icon="comment" to="/" onPress={() => act.go('/')} count={numbered(unread(false))} strong={unread(false) > 0} active={at === 'chat'} />
+      <NavItem label={t('nav.teams')} icon="people" to="/teams" onPress={() => act.go('/teams')} count={numbered(unread(true))} strong={unread(true) > 0} active={at === 'teams'} />
+      <NavItem label={t('nav.meetings')} icon="calendar" to="/meetings" onPress={() => act.go('/meetings')} active={at === 'meetings'} />
+      <NavItem label={t('nav.calls')} icon="phone" to="/calls" onPress={() => act.go('/calls')} active={at === 'calls'} />
     </NavSection>
   )
 }
@@ -116,7 +116,7 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, acti
       {listed ? <Column frame={frame} act={act} area={at === 'teams' ? 'teams' : 'chat'} /> : null}
       {bare ? null : <AppHeader title={title} actions={actions}>{tools}</AppHeader>}
       {writing && isNarrow ? null : <NavAction label={main?.label ?? t('message.new')} icon={main ? 'calendar' : 'edit'} onPress={main?.onPress ?? (() => act.go('/people'))} />}
-      <Areas frame={frame} at={at} />
+      <Areas frame={frame} at={at} act={act} />
       <Ringing frame={frame} does={does} />
       {children}
       {act.message === '' ? null : <Toast key={act.count} message={act.message} />}

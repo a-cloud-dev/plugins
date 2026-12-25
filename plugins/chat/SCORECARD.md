@@ -226,6 +226,8 @@ Sixth walk, two people on phones (375 px, touch):
 | Whoever was mentioned in a message with a file got no count and no bell | both, like without a file |
 | The choice of notices opened outside the screen | stands under "About and settings"; the menu itself is CR 38 |
 
+From Chat to Teams with the entry on the left (25 December, debug build of chat): 111 to 127 ms, the surface goes on; before, it began anew, 235 to 264 ms. Activity and Calls are views of their own and still begin anew, 220 to 240 ms.
+
 The offers of the search field cost nothing one could measure: 467 channels, changing between them 278 to 295 ms with and 277 to 279 ms without (debug server).
 
 The three points of 24 December, 09:00: after closing a dialog the keyboard was nowhere, now it is back on the button that opened it (four dialogs tried in the browser). Four queries now ask with `= ANY(...)`; none of them read a whole table before, on 300,000 rows both forms used the index (0.25 against 0.09 ms, 8.6 against 8.1 ms). The title that scrolls away waits for the core (CR 27).
