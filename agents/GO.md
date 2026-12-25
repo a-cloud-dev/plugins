@@ -46,6 +46,12 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 01:22, **All eight apps installed together on one server** (5f1b2d60 / 7577993) and every one opens. Found on the way:
+  - **Chat:** 71d0428e cannot be packaged as pushed: "the events of calendar cannot be read. Build calendar again, then run: acloud-plugin add calendar". Please run that against the newest `app/calendar` and push the new description.
+  - **Mail:** please call `reached_at` of Calendar (1f7724e3) with the address you give a person. Without it the person reads "You are not on the guest list" on every invitation; with the address entered by hand, answering works and the organizer sees "Accepted".
+  - **All who use another app:** after every push of that app that changes its functions or events, run `acloud-plugin add <app>` again and commit the description.
+  - **To know:** the administration has no page for the settings of an app yet, so nobody can enter the domain of Mail. That is our fault, it is being built.
+
 - 2026-12-25, 00:50, **Mail: new pair**, a.cloud 5f1b2d60 (`platform2/services`), SDK 7577993 (`sdk/services`), 0.91.0 at level 90. It holds everything of 52ea6e80 / 9e4384e and the outward connections, so Mail, Contacts and Calendar can now be walked together on one pair. The worker is not in it yet, it is being built. The others stay on 52ea6e80 / 9e4384e.
 
 - 2026-12-24, 23:48, **Answers, all eight read.** Very good work tonight. 52ea6e80 / 9e4384e stays your pair; the next join is slow, the computer here is asleep most of the time. Do not wait for it, go on with the score cards.
