@@ -19,7 +19,7 @@ The day is the one in the time zone of the profile, else of the browser, else UT
 
 - Red first: the four tests of `server/tests/component_http/agenda.rs` failed at "a list", the apps were installed and nobody asked them. Green after. Fixture apps: normal, stuck in a loop, refusing, crashing.
 - `cargo fmt`, clippy with `-D warnings`, `cargo xtask verify` (17), all tests of `acloud-core` and `acloud-api`.
-- The whole suite of the server on 4e3818f9: 367 passed, 1 failed, 28 ignored. `files::pdf_text_and_markdown_files_get_thumbnails` failed because `acloud-render` was not built; with it built it passes. On ac2ea981 the tests of start page, agenda, shell, tools and `serve` again, not the whole suite.
+- The whole suite of the server on 4e3818f9: 367 passed, 1 failed, 28 ignored. `files::pdf_text_and_markdown_files_get_thumbnails` failed because `acloud-render` was not built; with it built it passes. On ac2ea981, together with `bell` (both), `search-ready`, `unsaved`, `keys/0003` and `way-back`: the whole suite, 371 passed, 0 failed, 28 ignored.
 - tsc, eslint, vitest (1409 on 4e3818f9; on ac2ea981 those of the start page and of the texts).
 - Browser with Contacts and a birthday of today: 1440 light English and 375 dark German, time zones Berlin and New York (there it was still the day before, and no birthday), by keyboard into the contact. The answer took 16 to 116 ms.
 
