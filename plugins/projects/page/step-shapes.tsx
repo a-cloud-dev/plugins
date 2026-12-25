@@ -19,7 +19,7 @@ export function Shapes({ shapes, fields, onChange }: { shapes: Shape[]; fields: 
   return (
     <Stack gap={2}>
       {shapes.map((shape, at) => (
-        <Row key={at} gap={2}>
+        <Row key={at} gap={2} wrap>
           <Select label={t('prj.step.patternField')} value={shape.field} options={options} onChange={(field) => put(at, { field })} />
           <TextField label={t('prj.step.pattern')} maxLength={500} value={shape.pattern} onChange={(pattern) => put(at, { pattern })} />
           <IconButton icon="trash" label={`${t('prj.delete')}: ${shapeField(shape.field, fields, t)}`} onPress={() => onChange(shapes.filter((_, index) => index !== at))} />

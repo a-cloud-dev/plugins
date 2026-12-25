@@ -215,7 +215,7 @@ export function together(activity: Told[]): Told[][] {
   }, [])
 }
 
-export function threads(comments: Comment[]): { comment: Comment; answers: Comment[] }[] {
+function threads(comments: Comment[]): { comment: Comment; answers: Comment[] }[] {
   const shown = new Set(comments.map(({ id }) => id))
   const first = comments.filter(({ answersId }) => answersId === null || !shown.has(answersId))
   return first.map((comment) => ({ comment, answers: comments.filter(({ answersId }) => answersId === comment.id) }))

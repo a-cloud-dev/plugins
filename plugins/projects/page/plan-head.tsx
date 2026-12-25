@@ -8,7 +8,7 @@ import type { ProjectView, SavedPlan } from './types.ts'
 
 const TABS = { summary: '/plan/summary', timeline: '/plan', releases: '/plan/releases', calendar: '/plan/calendar', program: '/plan/program', teams: '/plan/teams' } as const
 
-export type PlanTab = keyof typeof TABS
+type PlanTab = keyof typeof TABS
 
 export function planAddress(tab: PlanTab, asked: string, more: Record<string, string> = {}) {
   const parts = Object.entries({ [/^\d+$/.test(asked) ? 'plan' : 'projects']: asked, ...more }).filter(([, value]) => value !== '')

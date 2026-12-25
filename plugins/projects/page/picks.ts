@@ -4,7 +4,7 @@ import type { Known } from './suggest.ts'
 
 export type Epic = { id: number; key: string; summary: string }
 
-export type Named = { id: number; name: string }
+type Named = { id: number; name: string }
 
 export type Picks = { labels: string[]; parents: Epic[]; teams: Named[] }
 

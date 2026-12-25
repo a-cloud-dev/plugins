@@ -2,7 +2,7 @@ import { decimal, numberOf } from './model.ts'
 import { fieldOf, isOwn, ownText } from './own-columns.ts'
 import type { Config, IssueRow } from './types.ts'
 
-export type CellChange = { summary: string } | { points: number | null } | { dueDate: string | null } | { labels: string[] } | { values: Record<string, string | number | null> }
+type CellChange = { summary: string } | { points: number | null } | { dueDate: string | null } | { labels: string[] } | { values: Record<string, string | number | null> }
 
 export const TYPED: readonly string[] = ['summary', 'points', 'due', 'labels']
 

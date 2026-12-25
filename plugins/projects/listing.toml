@@ -73,6 +73,22 @@ en = "A plan with the epics of three projects and their dependencies"
 de = "Ein Plan mit den Epics von drei Projekten und ihren Abhängigkeiten"
 
 [[changelog]]
+version = "3.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = [
+  "A step of a workflow can ask that a field follows a pattern.",
+  "A branch begins from the issue, on the page of its repository.",
+  "Without a project, every page that needs one leads to the first.",
+]
+de = [
+  "Ein Schritt im Workflow kann verlangen, dass ein Feld einem Muster folgt.",
+  "Ein Branch beginnt beim Vorgang, auf der Seite seines Repositorys.",
+  "Ohne Projekt führt jede Seite, die eines braucht, zum ersten.",
+]
+
+[[changelog]]
 version = "3.1.0"
 date = "2026-12-25"
 

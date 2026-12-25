@@ -76,7 +76,7 @@ export type BacklogAsked = { text: string; mine: boolean; epic: string; version:
 
 export type EpicName = { id: number; key: string; summary: string; total: number; done: number }
 
-export type LeanRow = Pick<IssueRow, 'id' | 'key' | 'projectId' | 'summary' | 'typeId' | 'statusId' | 'priority'> & Partial<IssueRow>
+type LeanRow = Pick<IssueRow, 'id' | 'key' | 'projectId' | 'summary' | 'typeId' | 'statusId' | 'priority'> & Partial<IssueRow>
 
 export type LeanBacklog = Omit<BacklogData, 'issues'> & { issues: LeanRow[] }
 
@@ -113,7 +113,7 @@ export type IssueRow = {
   more?: More | null
 }
 
-export type OwnCell = { name: string; kind: string; value: unknown; unit?: string }
+type OwnCell = { name: string; kind: string; value: unknown; unit?: string }
 
 export type More = { reporter: string | null; sprint: string | null; components: string[]; versions: string[]; own: OwnCell[] }
 
@@ -187,7 +187,7 @@ export type CodeSource = { kind: string; repository: string; openedAt: number; h
 
 export type WebLink = { id: number; title: string; url: string }
 
-export type Approver = { id: string; name: string | null; state: string; at: number | null }
+type Approver = { id: string; name: string | null; state: string; at: number | null }
 
 export type Bar = Pick<IssueRow, 'id' | 'key' | 'summary' | 'startDate' | 'dueDate' | 'parentId' | 'sprintId' | 'resolved' | 'projectId'> & { teamId?: number | null; points?: number | null; started?: boolean }
 

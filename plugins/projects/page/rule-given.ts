@@ -1,8 +1,8 @@
 import type { Config } from './types.ts'
 
-export type Linking = { kind: string; key: string }
-export type Making = { typeId: number; summary: string; description: string; tie: string }
-export type Spending = { minutes: number; note: string }
+type Linking = { kind: string; key: string }
+type Making = { typeId: number; summary: string; description: string; tie: string }
+type Spending = { minutes: number; note: string }
 export type Filling = { field: number; value: string | number | string[] | null }
 
 function read<T extends object>(argument: string, start: T): T {

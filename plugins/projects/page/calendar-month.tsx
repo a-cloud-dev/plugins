@@ -24,7 +24,7 @@ type MonthProps = {
   onDay?: (day: string) => void
 }
 
-export function useEntries({ calendar, config, issues, canEdit, mayMove }: Pick<MonthProps, 'calendar' | 'config' | 'issues' | 'canEdit' | 'mayMove'>): Shown[] {
+function useEntries({ calendar, config, issues, canEdit, mayMove }: Pick<MonthProps, 'calendar' | 'config' | 'issues' | 'canEdit' | 'mayMove'>): Shown[] {
   const t = useText()
   const today = dayOf(Date.now() / 1000)
   const span = (from: string, until: string) => ({ start: from < until ? from : until, end: addDays(from < until ? until : from, 1), allDay: true })

@@ -6,7 +6,7 @@ import { sharesOfTypes, type Advice } from './sprint-advice.ts'
 import type { Asked } from './sprint-dialog.tsx'
 import type { Config, IssueRow, Sprint } from './types.ts'
 
-export const BACKLOG = 'backlog'
+const BACKLOG = 'backlog'
 const GROUP = 'issues'
 const MOST_SHARES = 8
 

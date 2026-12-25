@@ -1,6 +1,6 @@
 import { useEffect, useShared } from '@a-cloud/ui'
 
-export type Offer = { id: string; label: string; run: () => void }
+type Offer = { id: string; label: string; run: () => void }
 
 export const NAMED = 'offers.named'
 

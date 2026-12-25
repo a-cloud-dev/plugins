@@ -14,7 +14,7 @@ export function branchName(key: string, summary: string): string {
   return `${key}-${plain.replace(/[^a-z0-9]+/g, '-')}`.slice(0, LONGEST_BRANCH).replace(/-+$/, '')
 }
 
-export function branchPage({ kind, page }: CodePlace, name: string): `https://${string}` | undefined {
+function branchPage({ kind, page }: CodePlace, name: string): `https://${string}` | undefined {
   if (!page.startsWith('https://')) return undefined
   const address = page as `https://${string}`
   return kind === 'gitlab' ? `${address}/-/branches/new?branch_name=${encodeURIComponent(name)}` : `${address}/branches`

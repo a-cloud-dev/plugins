@@ -10,7 +10,7 @@ export type Total = { changed: number; failed: number; reason?: string | null }
 
 const AT_ONCE = 25
 
-export function portions(ids: readonly number[], fromEnd: boolean): number[][] {
+function portions(ids: readonly number[], fromEnd: boolean): number[][] {
   const count = Math.ceil(ids.length / AT_ONCE)
   const parts = Array.from({ length: count }, (_, at) => ids.slice(at * AT_ONCE, (at + 1) * AT_ONCE))
   return fromEnd ? parts.reverse() : parts

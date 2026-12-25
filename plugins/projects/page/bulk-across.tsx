@@ -11,7 +11,7 @@ const MOST = 49
 
 export type Step = { ids: number[]; change: Change }
 
-export function statusSteps(issues: IssueRow[], names: Names, name: string): { steps: Step[]; without: number } {
+function statusSteps(issues: IssueRow[], names: Names, name: string): { steps: Step[]; without: number } {
   const steps = new Map<number, number[]>()
   let without = 0
   for (const issue of issues) {

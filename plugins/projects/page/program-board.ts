@@ -5,7 +5,7 @@ import type { Config, IssueRow, ProgramData, ProjectView, SprintLoad } from './t
 
 const MOST_COLUMNS = 20
 
-export type Iteration = { id: string; startsAt: number | null; endsAt: number | null; sprints: SprintLoad[] }
+type Iteration = { id: string; startsAt: number | null; endsAt: number | null; sprints: SprintLoad[] }
 
 type Card = ComponentProps<'Board'>['cards'][number]
 
@@ -33,7 +33,7 @@ export function iterationsOf(sprints: SprintLoad[]): Iteration[] {
   return found.slice(0, MOST_COLUMNS)
 }
 
-export type Wait = { key: string; verdict: 'ready' | 'same' | 'late' | 'unplanned' }
+type Wait = { key: string; verdict: 'ready' | 'same' | 'late' | 'unplanned' }
 
 export function waitsOf(program: ProgramData, iterations: Iteration[]): Map<number, Wait[]> {
   const place = new Map(iterations.flatMap((iteration, at) => iteration.sprints.map((sprint) => [sprint.id, at] as const)))

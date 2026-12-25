@@ -60,7 +60,6 @@ type PlansProps = { frame: Frame; plan: PlanData; asked: string; plans: SavedPla
 
 export function Plans({ frame, plan, asked, plans, panel }: PlansProps) {
   const t = useText()
-  const plural = usePlural()
   const visit = useTurn()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)

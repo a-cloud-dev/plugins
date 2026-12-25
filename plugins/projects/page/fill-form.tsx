@@ -17,7 +17,7 @@ const isAnswered = (value: OwnValue | undefined) => (typeof value === 'string' ?
 
 const isChosen = (value: OwnValue | undefined, wanted: string) => (Array.isArray(value) ? value.includes(wanted) : value !== undefined && value !== null && (String(value) === wanted || pairOf(String(value)).first === wanted))
 
-export function shownOf(questions: Question[], answers: Answers): Question[] {
+function shownOf(questions: Question[], answers: Answers): Question[] {
   const shown: Question[] = []
   for (const question of questions) {
     const { when } = question

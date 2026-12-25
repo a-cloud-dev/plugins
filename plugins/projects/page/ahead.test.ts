@@ -1,5 +1,5 @@
 import { openPage, type Reply } from '@a-cloud/ui/testing'
-import { expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
 import './index.tsx'
 import { linesOf } from './roadmap-lines.ts'
 

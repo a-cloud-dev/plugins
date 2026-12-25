@@ -10,7 +10,7 @@ const ISSUES = ['linkedIssues(', 'childIssuesOf(', 'updatedBy(', 'watchedIssues(
 const RELATIONS = ['=', '!=', 'IN (', 'IS EMPTY', 'IS NOT EMPTY', 'WAS', 'CHANGED']
 const MOST = 6
 
-export type Suggestion = { label: string; text: string }
+type Suggestion = { label: string; text: string }
 
 const quoted = (value: string): string => (/\s/.test(value) && !value.endsWith('(') ? `"${value}"` : value)
 

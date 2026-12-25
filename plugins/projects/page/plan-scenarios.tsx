@@ -11,14 +11,14 @@ type Send = (method: 'post' | 'put' | 'delete', path: string, data: object) => P
 
 const written = (shifts: Shift[]) => JSON.stringify([...shifts].sort((a, b) => a.id - b.id).map(({ id, start, end }) => [id, start, end]))
 
-export const isSame = (one: Shift[], other: Shift[]): boolean => written(one) === written(other)
+const isSame = (one: Shift[], other: Shift[]): boolean => written(one) === written(other)
 
 export function scenarioOf(scenarios: Scenario[], chosen: number, shifts: Shift[]): Scenario | undefined {
   const same = shifts.length === 0 ? [] : scenarios.filter((entry) => isSame(entry.shifts, shifts))
   return same.find((entry) => entry.id === chosen) ?? same.at(-1) ?? scenarios.find((entry) => entry.id === chosen)
 }
 
-export function outcomeOf(plan: PlanData, projects: ProjectView[], shifts: Shift[]): { end: string; early: number } {
+function outcomeOf(plan: PlanData, projects: ProjectView[], shifts: Shift[]): { end: string; early: number } {
   const roadmap = tried(plan.roadmap, shifts)
   const ends = [...roadmap.epics, ...roadmap.children].flatMap((issue) => (issue.resolved || issue.dueDate === null ? [] : [issue.dueDate]))
   return { end: ends.sort().at(-1) ?? '', early: planLines({ roadmap, projects, sprints: plan.sprints, openOnly: true }).overlaps.length }

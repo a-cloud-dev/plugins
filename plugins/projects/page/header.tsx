@@ -6,7 +6,7 @@ import type { ProjectView } from './types.ts'
 
 const TABS = ['summary', 'roadmap', 'backlog', 'board', 'calendar', 'issues', 'releases', 'reports', 'settings'] as const
 
-export type ProjectTab = (typeof TABS)[number]
+type ProjectTab = (typeof TABS)[number]
 
 export const isTab = (id: string): boolean => TABS.some((tab) => tab === id)
 

@@ -34,7 +34,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Flag. *Flag a work item* | 2 | equal | `tests/workflow.rs`; also a query |
 | Archive and restore. *Archive a work item* | 1 | equal | `tests/archive.rs`, B |
 | Who may see an issue. *View and change a work item's security level* | 1 | equal | `tests/secrecy.rs`, B as another person: hidden in lists, searches, counts, reports, links, calendar and summary |
-| Development panel. *View development information for a work item* | 2 | worse | `tests/code.rs`, `page/code.test.ts`, B with signed reports: branches, commits, pull requests, builds and deployments of GitHub, Gitea, Forgejo and GitLab stand on the issue with their state; the name for a branch is copied; `pullRequest = open AND build = failed` finds them; `43-development`. A deployment reaches every issue with a commit since the last one in the same environment, as `git log old..new` would list them, across merged branches and up to 200 issues; a failed one is counted again by the next, and an environment that is closed says so. Until 2026-12-25 only the issues of the last commit were reached, and the old deployment that GitHub calls inactive after each new one stood there as stopped although it was still running. A commit pushed before the project was connected is unknown. A branch is not created from here |
+| Development panel. *View development information for a work item* | 2 | worse | `tests/code.rs`, `page/code.test.ts`, B with signed reports: branches, commits, pull requests, builds and deployments of GitHub, Gitea, Forgejo and GitLab stand on the issue with their state; the name for a branch is copied; `pullRequest = open AND build = failed` finds them; `43-development`. A deployment reaches every issue with a commit since the last one in the same environment, as `git log old..new` would list them, across merged branches and up to 200 issues; a failed one is counted again by the next, and an environment that is closed says so. Until 2026-12-25 only the issues of the last commit were reached, and the old deployment that GitHub calls inactive after each new one stood there as stopped although it was still running. A commit pushed before the project was connected is unknown. "Create branch" opens the page of the repository where a branch begins, in GitLab with the name filled in, for GitHub, Gitea and Forgejo beside the name to copy (`62-create-branch`); Jira creates it without leaving the issue |
 | Smart links, connected pages. *Smart Links in Jira* | 1 | missing | a link is a link |
 
 ### Plan and follow
@@ -495,6 +495,16 @@ The tenth walk, as somebody who leads several teams and asks on Monday how thing
 Found while measuring: the queries of one project read the issues of all projects, so every page grew slower with every other project. With 28,000 issues the plan took 133 ms and the roadmap 106 ms; now 84 and 74 ms, and all pages with the project of 10,000 are under 100 ms (p90) again.
 
 Only the first twenty open projects are followed on "Your work", the dashboard and the plan; the page takes no more. The search is not followed, so that its rows stay in place.
+
+## The round before the release, 2026-12-25
+
+| Asked | Seen |
+| --- | --- |
+| A cloud that is empty, without other apps, mail or data | The ten pages outside a project were opened at 1440 light and 375 dark, no error. Plan, time sheet and search showed bare tools without a project; now they lead to the first one, with or without examples (`63-empty-cloud`, `page/work.test.ts`). A project is made with the keyboard alone, and each of its nine pages, seen at 1440, says what comes next. No page refers to another app |
+| The version before with data, today's over it | 3.0.0 with three projects, 51 tables and 231 rows, updated in place while a comment was half written: every table is equal by checksum but the time of the last visit, the text stayed, went on and was sent |
+| Two people, 1440 light and 375 dark | A card moved by keyboard stands on the board of the other after 0.16 s and keeps the focus. A title that is being typed stays while the other assigns the issue, both are kept. A step that asks for a pattern says no on the phone too. All ten pages of the settings and their forms were opened at 375: the line of a pattern pushed the page aside, mended. After Enter in a cell of the list the focus is gone (core) |
+| Speed over 10,000 issues | Twenty-seven pages between 31 and 97 ms (median of each), a word searched 96 ms. Saving, median and slowest of ten: create 57 and 107 ms, title 69 and 77, priority 64 and 71, status 71 and 77, comment 81 and 90, time 75 and 80. Over 200 ms are only files with 5,000 issues to take away, about 2 s |
+| Dead code | No function without use in page or server; five names nobody read are gone, and the types are checked for that from now on |
 
 ## What each role can do, tried on the real server
 

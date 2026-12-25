@@ -2,7 +2,7 @@ import { Button, Callout, FileLink, Menu, Row, Select, Spacer, Stack, Table, Tex
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { DayLine } from './day-line.tsx'
-import { get, post, put } from './generated.ts'
+import { post, put } from './generated.ts'
 import { TimeDialog, type TimeEntry } from './issue-worklog.tsx'
 import { addDays, dateOf, dayOf, minutesText, parseMinutes, shortDate, useText, weekday } from './model.ts'
 import { Panel } from './panel.tsx'
@@ -22,7 +22,7 @@ function spanOf(from: string, t: ReturnType<typeof useText>): string {
 
 type Asked = { week?: string; person?: string; project?: string; issue?: string; export?: string }
 
-export function sheetAddress(asked: Asked): '/timesheet' {
+function sheetAddress(asked: Asked): '/timesheet' {
   const parts = Object.entries(asked).filter(([, value]) => value)
   return `/timesheet${parts.length === 0 ? '' : '?'}${parts.map(([name, value]) => `${name}=${encodeURIComponent(value ?? '')}`).join('&')}` as '/timesheet'
 }

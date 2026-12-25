@@ -1,6 +1,6 @@
 const ARROW = ' → '
 
-export type Pair = { first: string; second: string }
+type Pair = { first: string; second: string }
 
 export function pairOf(option: string): Pair {
   const at = option.indexOf(ARROW)

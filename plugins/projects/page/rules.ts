@@ -8,7 +8,7 @@ export type Draft = Omit<Rule, 'id' | 'home'> & { id?: number }
 
 export const EVENTS = ['created', 'moved', 'edited', 'commented', 'linked', 'unlinked', 'logged', 'attached', 'relocated', 'manual', 'called', 'sprintCreated', 'sprintStarted', 'sprintCompleted', 'versionCreated', 'released', 'daily', 'hourly', 'branched', 'committed', 'pullOpened', 'pullMerged', 'pullClosed', 'buildPassed', 'buildFailed', 'deployed'] as const
 export const TOGETHER: readonly string[] = ['created', 'moved', 'edited', 'commented', 'linked', 'unlinked', 'logged', 'attached', 'relocated', 'branched', 'committed', 'pullOpened', 'pullMerged', 'pullClosed', 'buildPassed', 'buildFailed', 'deployed']
-export const SCOPES = ['once', 'issue', 'parent', 'children', 'linked'] as const
+const SCOPES = ['once', 'issue', 'parent', 'children', 'linked'] as const
 export const FIELDS = ['summary', 'description', 'type', 'priority', 'assignee', 'labels', 'parent', 'sprint', 'points', 'startDate', 'dueDate', 'components', 'fixVersions', 'affectedVersions', 'resolution', 'reporter', 'team', 'flag', 'originalEstimate', 'remainingEstimate', 'fields'] as const
 export const ACTIONS = ['assign', 'move', 'comment', 'notify', 'watch', 'summary', 'describe', 'type', 'priority', 'label', 'unlabel', 'component', 'version', 'resolution', 'points', 'start', 'due', 'value', 'flag', 'unflag', 'sprint', 'log', 'link', 'create', 'subtask', 'clone', 'archive', 'delete', 'web'] as const
 export const PLAIN: readonly string[] = ['flag', 'unflag', 'sprint', 'clone', 'archive', 'delete']
@@ -122,7 +122,7 @@ export function shown({ kind, argument }: RuleAction, config: Config, people: Pe
 
 export const hears = (rule: Draft, event: string) => rule.event === event || rule.also.includes(event)
 
-export const eventText = (rule: Draft, config: Config, t: Text): string => [rule.event, ...rule.also].map((event) => oneEvent(event, rule, config, t)).join(` ${t('prj.rule.or')} `)
+const eventText = (rule: Draft, config: Config, t: Text): string => [rule.event, ...rule.also].map((event) => oneEvent(event, rule, config, t)).join(` ${t('prj.rule.or')} `)
 
 function oneEvent(event: string, rule: Draft, config: Config, t: Text): string {
   const status = config.statuses.find((entry) => entry.id === rule.toStatusId)

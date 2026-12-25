@@ -5,7 +5,7 @@ import './index.tsx'
 import { chartOf, rolling, weekly } from './report-charts.ts'
 import { missingIn, NO_EXTRA, sentWith } from './needed-fields.tsx'
 import { de, en } from './messages/index.ts'
-import { board, config, detail, frame, issue, OWN, panel, project, setup } from './samples.ts'
+import { board, config, frame, issue, OWN, project, setup } from './samples.ts'
 
 test('a dropped card moves to the status of its column, between its neighbours', async () => {
   const page = await openPage({ view: 'ProjectBoard', data: board })
