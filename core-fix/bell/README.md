@@ -75,3 +75,9 @@ All patches of `core-fix/*` that were there in the night together, 0002 in place
 - **It holds:** an open PDF that nobody touches, the app updated. The next request for the bell, 15 s later, got the whole answer and the page renewed itself at once. The two requests after it, a minute apart each, were short again.
 - **It holds with `unsaved`:** a note half written, the app updated, the words stayed for 70 s, were finished and sent; the note is whole in the file and the page renewed itself after it was saved.
 - `core-fix/bell-update` is not needed any more, its README says so.
+
+## Tried with Contacts, 2026-12-25
+
+In a real a.cloud (release build, `platform2/core-fixes` ac2ea981 with `bell`, `bell-update`, `search-ready`, `unsaved`, `keys/0003`, `agenda`, `way-back`, `panel-back`, `words` and `writing`, applied in this order without a change by hand), Contacts 0.3.2, Chromium, one run each.
+
+The request for the bell on the pages of Contacts, twelve of them: 9 to 20 ms, about 1 KB. Not compared with a server without the patch.
