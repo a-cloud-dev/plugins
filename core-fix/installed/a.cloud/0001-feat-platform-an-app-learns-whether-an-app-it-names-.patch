@@ -1,0 +1,399 @@
+From a11a164d21266311ec1b24bb66f6b823324b44d5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 04:02:51 +0000
+Subject: [PATCH] feat(platform): an app learns whether an app it names is
+ installed
+
+A call to an optional app answers unavailable both when the app is missing and
+when it is down for a moment, so nothing on a page could tell the two apart.
+peers.is-installed answers from the live members of the generation, and only
+for apps the manifest names under [peers].
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7x95PrR7Hffs7fVeEz
+---
+ crates/core/sql/plugins/peer_installed.sql |  9 +++++
+ crates/core/src/capabilities/grant.rs      |  3 +-
+ crates/core/src/capabilities/mod.rs        |  1 +
+ crates/core/src/capabilities/peers.rs      | 27 +++++++++++++++
+ crates/platform/src/access.rs              | 16 +++++++++
+ crates/platform/src/lib.rs                 |  3 +-
+ crates/platform/src/reading.rs             |  1 +
+ crates/platform/src/session.rs             |  3 +-
+ crates/platform/tests/guest/src/lib.rs     |  5 ++-
+ crates/platform/tests/guest/wit/world.wit  |  1 +
+ crates/platform/tests/suite/free.rs        |  9 ++---
+ crates/platform/tests/suite/main.rs        |  1 +
+ crates/platform/tests/suite/manifest.rs    |  1 +
+ crates/platform/tests/suite/peers.rs       | 39 ++++++++++++++++++++++
+ crates/platform/wit/peers.wit              |  7 ++++
+ docs/feature-map.toml                      | 15 +++++++++
+ docs/platform-2/interfaces/README.md       |  3 +-
+ 17 files changed, 135 insertions(+), 9 deletions(-)
+ create mode 100644 crates/core/sql/plugins/peer_installed.sql
+ create mode 100644 crates/core/src/capabilities/peers.rs
+ create mode 100644 crates/platform/tests/suite/peers.rs
+ create mode 100644 crates/platform/wit/peers.wit
+
+diff --git a/crates/core/sql/plugins/peer_installed.sql b/crates/core/sql/plugins/peer_installed.sql
+new file mode 100644
+index 00000000..e2762ca0
+--- /dev/null
++++ b/crates/core/sql/plugins/peer_installed.sql
+@@ -0,0 +1,9 @@
++SELECT COALESCE(m.manifest_json -> 'peers' -> 'optional' ? $5, false)
++           OR COALESCE(m.manifest_json -> 'peers' -> 'listens' ? $5, false) AS is_named,
++       EXISTS (
++           SELECT 1
++           FROM plugin_component_live_members other
++           WHERE (other.scope, other.generation, other.plugin_id) = (m.scope, m.generation, $5)
++       ) AS is_installed
++FROM plugin_component_live_members m
++WHERE m.scope = $1 AND m.generation = $2 AND m.plugin_id = $3 AND m.digest = $4
+diff --git a/crates/core/src/capabilities/grant.rs b/crates/core/src/capabilities/grant.rs
+index b0ad915c..35640e31 100644
+--- a/crates/core/src/capabilities/grant.rs
++++ b/crates/core/src/capabilities/grant.rs
+@@ -3,10 +3,11 @@ use super::{Capabilities, CapabilityError, CapabilityResult, Invocation};
+ const ALLOWS: &str = include_str!("../../sql/plugins/platform_grant.sql");
+ const SERVES: &str = include_str!("../../sql/plugins/platform_member.sql");
+ 
+-pub const FREE_INTERFACES: [&str; 3] = [
++pub const FREE_INTERFACES: [&str; 4] = [
+     "acloud:platform/log",
+     "acloud:platform/types",
+     "acloud:platform/transactions",
++    "acloud:platform/peers",
+ ];
+ 
+ impl Capabilities {
+diff --git a/crates/core/src/capabilities/mod.rs b/crates/core/src/capabilities/mod.rs
+index 48b96781..8df65edc 100644
+--- a/crates/core/src/capabilities/mod.rs
++++ b/crates/core/src/capabilities/mod.rs
+@@ -14,6 +14,7 @@ mod live;
+ mod log;
+ mod notices;
+ mod outgoing;
++mod peers;
+ mod reservations;
+ mod rights_changes;
+ mod secret_admin;
+diff --git a/crates/core/src/capabilities/peers.rs b/crates/core/src/capabilities/peers.rs
+new file mode 100644
+index 00000000..14bb154f
+--- /dev/null
++++ b/crates/core/src/capabilities/peers.rs
+@@ -0,0 +1,27 @@
++use super::{Capabilities, CapabilityError, CapabilityResult, Invocation};
++
++const INSTALLED: &str = include_str!("../../sql/plugins/peer_installed.sql");
++
++impl Capabilities {
++    pub async fn is_peer_installed(
++        &self,
++        invocation: &Invocation,
++        peer: &str,
++    ) -> CapabilityResult<bool> {
++        let found: Option<(bool, bool)> = sqlx::query_as(INSTALLED)
++            .bind(&invocation.scope)
++            .bind(invocation.generation)
++            .bind(&invocation.plugin)
++            .bind(&invocation.digest)
++            .bind(peer)
++            .fetch_optional(&self.db)
++            .await?;
++        match found {
++            None => Err(CapabilityError::Denied),
++            Some((false, _)) => Err(CapabilityError::Invalid(
++                "the plugin does not name this app under peers".into(),
++            )),
++            Some((true, is_installed)) => Ok(is_installed),
++        }
++    }
++}
+diff --git a/crates/platform/src/access.rs b/crates/platform/src/access.rs
+index df101d5b..ae24728a 100644
+--- a/crates/platform/src/access.rs
++++ b/crates/platform/src/access.rs
+@@ -292,6 +292,22 @@ pub(crate) async fn config(
+     }))))
+ }
+ 
++pub(crate) async fn peers(
++    capabilities: &Capabilities,
++    invocation: &Invocation,
++    function: &str,
++    args: &[Val],
++) -> Result<Option<Val>, Fault> {
++    let ("is-installed", [plugin]) = (function, args) else {
++        return Err(malformed());
++    };
++    let found = capabilities
++        .is_peer_installed(invocation, text(plugin)?)
++        .await
++        .map_err(fault)?;
++    Ok(Some(Val::Bool(found)))
++}
++
+ fn level(value: &Val) -> Result<Level, Fault> {
+     match value {
+         Val::Enum(name) => match name.as_str() {
+diff --git a/crates/platform/src/lib.rs b/crates/platform/src/lib.rs
+index eeea879a..cae935b1 100644
+--- a/crates/platform/src/lib.rs
++++ b/crates/platform/src/lib.rs
+@@ -30,7 +30,7 @@ use async_trait::async_trait;
+ pub use http::{Lookup, Outbound};
+ pub use search::entry_page;
+ 
+-pub const WIT: [(&str, &str); 20] = [
++pub const WIT: [(&str, &str); 21] = [
+     ("types", include_str!("../wit/types.wit")),
+     ("webhooks", include_str!("../wit/webhooks.wit")),
+     ("transactions", include_str!("../wit/transactions.wit")),
+@@ -39,6 +39,7 @@ pub const WIT: [(&str, &str); 20] = [
+     ("sql", include_str!("../wit/sql.wit")),
+     ("config", include_str!("../wit/config.wit")),
+     ("log", include_str!("../wit/log.wit")),
++    ("peers", include_str!("../wit/peers.wit")),
+     ("events", include_str!("../wit/events.wit")),
+     ("jobs", include_str!("../wit/jobs.wit")),
+     ("notifications", include_str!("../wit/notifications.wit")),
+diff --git a/crates/platform/src/reading.rs b/crates/platform/src/reading.rs
+index 8c5873b9..17143cb2 100644
+--- a/crates/platform/src/reading.rs
++++ b/crates/platform/src/reading.rs
+@@ -29,6 +29,7 @@ const READING: &[(&str, &[&str])] = &[
+     ("live", &["read"]),
+     ("log", &["write"]),
+     ("mail-submission", &["identities", "submissions"]),
++    ("peers", &["is-installed"]),
+     ("search", &["find"]),
+     ("secrets", &["is-set", "sign-jwt"]),
+     ("servers", &["list"]),
+diff --git a/crates/platform/src/session.rs b/crates/platform/src/session.rs
+index 95eecb3a..43e6e421 100644
+--- a/crates/platform/src/session.rs
++++ b/crates/platform/src/session.rs
+@@ -69,6 +69,7 @@ async fn shared(
+     match name {
+         "identity" => access::identity(capabilities, invocation, function, args).await,
+         "config" => access::config(capabilities, invocation, function, args).await,
++        "peers" => access::peers(capabilities, invocation, function, args).await,
+         "directory" => directory::call(capabilities, invocation, function, args).await,
+         "servers" => servers::call(capabilities, invocation, function, args).await,
+         "webhooks" => webhooks::call(capabilities, invocation, function, args).await,
+@@ -139,7 +140,7 @@ impl PlatformSession for Session {
+                 secrets::sign(capabilities, invocation, args).await
+             }
+             "secrets" => secrets::call(&mut ready.transaction, function, args).await,
+-            name @ ("identity" | "config" | "directory" | "servers" | "webhooks") => {
++            name @ ("identity" | "config" | "peers" | "directory" | "servers" | "webhooks") => {
+                 shared(name, capabilities, invocation, (function, args)).await
+             }
+             "mail-submission" => {
+diff --git a/crates/platform/tests/guest/src/lib.rs b/crates/platform/tests/guest/src/lib.rs
+index 964f5515..70bdad9c 100644
+--- a/crates/platform/tests/guest/src/lib.rs
++++ b/crates/platform/tests/guest/src/lib.rs
+@@ -5,7 +5,7 @@ wit_bindgen::generate!({
+ });
+ 
+ use self::acloud::platform::{
+-    authorization, config, events, identity, jobs, log, notifications, sql, transactions, types,
++    authorization, config, events, identity, jobs, log, notifications, peers, sql, transactions, types,
+ };
+ use self::exports::acloud::platform::{event_handler, job_handler};
+ use self::services::{finding, named, people, storing};
+@@ -345,6 +345,9 @@ fn other(step: &[&str]) -> Result<String, String> {
+                 None => "none".to_owned(),
+             })
+             .map_err(errors!(config)),
++        ["installed", plugin] => peers::is_installed(plugin)
++            .map(|found| found.to_string())
++            .map_err(errors!(peers)),
+         ["log", message] => log::write(log::Level::Info, message, &[])
+             .map(|()| String::new())
+             .map_err(errors!(log)),
+diff --git a/crates/platform/tests/guest/wit/world.wit b/crates/platform/tests/guest/wit/world.wit
+index 342d009c..470317db 100644
+--- a/crates/platform/tests/guest/wit/world.wit
++++ b/crates/platform/tests/guest/wit/world.wit
+@@ -11,6 +11,7 @@ world fixture {
+     import acloud:platform/config@1.0.0;
+     import acloud:platform/log@1.0.0;
+     import acloud:platform/transactions@1.0.0;
++    import acloud:platform/peers@1.0.0;
+     import acloud:platform/events@1.0.0;
+     import acloud:platform/jobs@1.0.0;
+     import acloud:platform/notifications@1.0.0;
+diff --git a/crates/platform/tests/suite/free.rs b/crates/platform/tests/suite/free.rs
+index 9d1eac67..29bdbd4d 100644
+--- a/crates/platform/tests/suite/free.rs
++++ b/crates/platform/tests/suite/free.rs
+@@ -2,7 +2,7 @@ use acloud_core::capabilities::CapabilityError;
+ use acloud_core::plugins::ComponentGrant;
+ use acloud_core::testing::plugin_sql as stmt;
+ 
+-use crate::harness::{Env, INTERFACES, NOTES, SCOPE};
++use crate::harness::{Env, INTERFACES, NOTES, OTHER, SCOPE};
+ use crate::lists::acting;
+ 
+ async fn revoke(env: &Env, interface: &str) {
+@@ -21,7 +21,7 @@ async fn revoke(env: &Env, interface: &str) {
+ }
+ 
+ #[tokio::test(flavor = "multi_thread")]
+-async fn log_and_transactions_need_no_grant() {
++async fn log_transactions_and_peers_need_no_grant() {
+     let env = Env::migrated().await;
+     for interface in INTERFACES {
+         revoke(&env, interface).await;
+@@ -33,10 +33,11 @@ async fn log_and_transactions_need_no_grant() {
+             &["x", stmt::ADD_NOTE, "t:refused"],
+             &["rollback"],
+             &["log", "still here"],
++            &["installed", OTHER],
+         ])
+         .await;
+ 
+-    assert_eq!(lines, ["ok:", "err:denied:", "ok:", "ok:"]);
++    assert_eq!(lines, ["ok:", "err:denied:", "ok:", "ok:", "ok:true"]);
+ }
+ 
+ #[tokio::test(flavor = "multi_thread")]
+@@ -46,7 +47,7 @@ async fn a_free_interface_still_needs_a_running_plugin() {
+     let mut stale = running.clone();
+     stale.digest = "0".repeat(64);
+ 
+-    for interface in ["log", "transactions", "types"] {
++    for interface in ["log", "transactions", "types", "peers"] {
+         let capability = format!("acloud:platform/{interface}@1.0.0");
+         env.capabilities
+             .require_grant(&running, &capability)
+diff --git a/crates/platform/tests/suite/main.rs b/crates/platform/tests/suite/main.rs
+index d8d76078..d5637f74 100644
+--- a/crates/platform/tests/suite/main.rs
++++ b/crates/platform/tests/suite/main.rs
+@@ -48,6 +48,7 @@ mod outbound;
+ #[cfg(test)]
+ mod outgoing;
+ #[cfg(test)]
++mod peers;
+ mod people;
+ #[cfg(test)]
+ mod previews;
+diff --git a/crates/platform/tests/suite/manifest.rs b/crates/platform/tests/suite/manifest.rs
+index df0f8fca..e944fd90 100644
+--- a/crates/platform/tests/suite/manifest.rs
++++ b/crates/platform/tests/suite/manifest.rs
+@@ -30,6 +30,7 @@ pub fn manifest() -> serde_json::Value {
+             "de": "{title} ist für dich freigegeben"}},
+         "jobs": [{"name": "digest"}, {"name": "hourly", "every": "1h"}],
+         "resources": resources,
++        "peers": {"optional": ["other", "absent"], "listens": ["notes"]},
+         "secrets": {"key": "Key of the server"},
+         "signing": {"ticket_key": {"why": {"en": "Signs tickets"}}},
+         "servers": {"requests": {"why": {"en": "Sends your web requests"}, "many": true},
+diff --git a/crates/platform/tests/suite/peers.rs b/crates/platform/tests/suite/peers.rs
+new file mode 100644
+index 00000000..88ba7db1
+--- /dev/null
++++ b/crates/platform/tests/suite/peers.rs
+@@ -0,0 +1,39 @@
++use crate::harness::{Env, OTHER};
++
++#[tokio::test(flavor = "multi_thread")]
++async fn an_app_learns_whether_an_app_it_names_is_installed() {
++    let env = Env::new().await;
++
++    let lines = env
++        .notes(&[&["installed", OTHER], &["installed", "absent"]])
++        .await;
++
++    assert_eq!(lines, ["ok:true", "ok:false"]);
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn an_app_that_is_switched_off_does_not_count_as_installed() {
++    let env = Env::new().await;
++    assert_eq!(env.notes(&[&["installed", OTHER]]).await, ["ok:true"]);
++
++    env.cloud
++        .plugins
++        .set_component_desired_enabled(OTHER, false, None)
++        .await
++        .unwrap();
++
++    assert_eq!(env.notes(&[&["installed", OTHER]]).await, ["ok:false"]);
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn nothing_is_said_about_an_app_the_plugin_does_not_name() {
++    let env = Env::new().await;
++
++    let lines = env
++        .notes(&[&["installed", "notes"], &["installed", "secret-app"]])
++        .await;
++
++    assert_eq!(lines[0], "ok:true");
++    assert!(lines[1].starts_with("err:invalid:"), "{lines:?}");
++    assert!(!lines[1].contains("secret-app"), "{lines:?}");
++}
+diff --git a/crates/platform/wit/peers.wit b/crates/platform/wit/peers.wit
+new file mode 100644
+index 00000000..03a267b0
+--- /dev/null
++++ b/crates/platform/wit/peers.wit
+@@ -0,0 +1,7 @@
++package acloud:platform@1.0.0;
++
++interface peers {
++    use types.{error};
++
++    is-installed: func(plugin: string) -> result<bool, error>;
++}
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 3e93f0d4..fb1bf9b4 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2931,6 +2931,21 @@ tests = [
+ route = "/files"
+ control = "Upload"
+ 
++[[feature]]
++id = "plugins.peer-installed"
++area = "plugins"
++title = "An app learns whether another app it names in its manifest is installed and switched on, and nothing about an app it does not name"
++status = "done"
++endpoints = []
++tests = [
++  "crates/platform/tests/suite/peers.rs::an_app_learns_whether_an_app_it_names_is_installed",
++  "crates/platform/tests/suite/peers.rs::an_app_that_is_switched_off_does_not_count_as_installed",
++  "crates/platform/tests/suite/peers.rs::nothing_is_said_about_an_app_the_plugin_does_not_name",
++]
++[feature.ui]
++route = "/apps/{plugin}/{path}"
++control = "A control that needs another app is not shown while that app is missing"
++
+ [[feature]]
+ id = "plugins.slow-install"
+ area = "plugins"
+diff --git a/docs/platform-2/interfaces/README.md b/docs/platform-2/interfaces/README.md
+index a9918f4b..656468af 100644
+--- a/docs/platform-2/interfaces/README.md
++++ b/docs/platform-2/interfaces/README.md
+@@ -59,7 +59,8 @@ A port is stable only after its second user.
+ - `search`: `find` searches the plugin's own entries for the person in the call, by word and by the start of a title, and returns only what that person may see. There is no full-text search of PostgreSQL in `sql`.
+ - `events`: the platform itself publishes `person.removed` and `group.removed`.
+ - Manifest: an import from another plugin can be optional. Without a provider the call answers `unavailable`.
+-- `log`, `types` and `transactions` need no grant and are not listed for approval.
++- `log`, `types`, `transactions` and `peers` need no grant and are not listed for approval.
++- `peers`: `is-installed` says whether another plugin runs in the same generation and is switched on, for plugins the manifest names under `[peers]` only. Any other name is `invalid`, whether or not it exists.
+ 
+ ## Sending mail
+ 
+-- 
+2.43.0
+

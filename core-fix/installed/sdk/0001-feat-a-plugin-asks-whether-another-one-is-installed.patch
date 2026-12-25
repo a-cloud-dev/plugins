@@ -1,0 +1,267 @@
+From 59e5816df1ba1eaf28d78c01a5d9a5c8d8b040d7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 04:02:54 +0000
+Subject: [PATCH] feat: a plugin asks whether another one is installed
+
+acloud::peer::is_installed answers without a call to the other plugin, so a page
+can leave out what only that plugin can do. In a test a plugin is there as soon
+as something stands in for one of its functions.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7x95PrR7Hffs7fVeEz
+---
+ CHANGELOG.md                          |  1 +
+ crates/acloud-cli/src/manifest.rs     |  2 +-
+ crates/acloud-conformance/src/host.rs | 10 +++++++++-
+ crates/acloud/src/host/native.rs      |  9 +++++++++
+ crates/acloud/src/host/wasm.rs        |  6 +++++-
+ crates/acloud/src/peer.rs             | 19 ++++++++++++++++---
+ crates/acloud/src/testing/host.rs     |  6 ++++++
+ crates/acloud/tests/platform.rs       | 15 +++++++++++++++
+ crates/acloud/tests/reading/list.rs   |  1 +
+ crates/acloud/wit/world.wit           |  1 +
+ guide/README.md                       |  5 +++++
+ wit/platform/peers.wit                |  7 +++++++
+ 12 files changed, 76 insertions(+), 6 deletions(-)
+ create mode 100644 wit/platform/peers.wit
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c9e726b..103acb3 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -42,6 +42,7 @@ In a page test, `openPage` takes `saves` where it took `stores`.
+ 
+ ### Added
+ 
++- `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
+ - `onBack` and `back` of `AppHeader`: the way back to a list a page draws itself.
+ - `onPress` and `pressed` of `NavItem`, and `onSettings` of `Page`.
+ - `files::set_preview`: the picture Files shows of a file.
+diff --git a/crates/acloud-cli/src/manifest.rs b/crates/acloud-cli/src/manifest.rs
+index 0e22575..8cea566 100644
+--- a/crates/acloud-cli/src/manifest.rs
++++ b/crates/acloud-cli/src/manifest.rs
+@@ -16,7 +16,7 @@ use crate::{Result, messages, surfaces, tools};
+ 
+ const PLATFORM: &str = "acloud:platform/";
+ /// Interfaces of the platform that every plugin may use without approval.
+-const FREE: [&str; 3] = ["log", "types", "transactions"];
++const FREE: [&str; 4] = ["log", "types", "transactions", "peers"];
+ /// Time and randomness, which are not another plugin.
+ const MACHINE: [&str; 2] = ["wasi:clocks/", "wasi:random/"];
+ pub const ENTRY: &str = "component.wasm";
+diff --git a/crates/acloud-conformance/src/host.rs b/crates/acloud-conformance/src/host.rs
+index 37020c7..21e38ef 100644
+--- a/crates/acloud-conformance/src/host.rs
++++ b/crates/acloud-conformance/src/host.rs
+@@ -8,7 +8,9 @@ pub mod bindings {
+     });
+ }
+ 
+-use bindings::acloud::platform::{authorization, config, identity, log, sql, transactions, types};
++use bindings::acloud::platform::{
++    authorization, config, identity, log, peers, sql, transactions, types,
++};
+ use bindings::wasi::clocks::wall_clock;
+ use bindings::wasi::random::random;
+ 
+@@ -137,6 +139,12 @@ impl config::Host for Journal {
+     }
+ }
+ 
++impl peers::Host for Journal {
++    fn is_installed(&mut self, _: String) -> Result<bool, types::Error> {
++        Ok(false)
++    }
++}
++
+ impl log::Host for Journal {
+     fn write(
+         &mut self,
+diff --git a/crates/acloud/src/host/native.rs b/crates/acloud/src/host/native.rs
+index 3063925..88bb6fd 100644
+--- a/crates/acloud/src/host/native.rs
++++ b/crates/acloud/src/host/native.rs
+@@ -67,6 +67,11 @@ pub trait Host {
+         None
+     }
+ 
++    /// Whether a test put anything in place of a function of this plugin.
++    fn is_installed(&mut self, _plugin: &str) -> Answer<bool> {
++        Ok(false)
++    }
++
+     fn register(&mut self, _kind: &str, _id: &str) -> Answer<()> {
+         not_offered()
+     }
+@@ -271,6 +276,10 @@ pub(crate) fn setting(name: &str) -> Answer<Option<SettingValue>> {
+     with((name,), |host| host.setting(name))
+ }
+ 
++pub(crate) fn is_installed(plugin: &str) -> Answer<bool> {
++    with((plugin,), |host| host.is_installed(plugin))
++}
++
+ pub(crate) fn log(level: Level, message: &str, fields: &[(&str, &str)]) {
+     let _ = with((message, fields), |host| {
+         host.log(level, message, fields);
+diff --git a/crates/acloud/src/host/wasm.rs b/crates/acloud/src/host/wasm.rs
+index 11efa10..e5b05f0 100644
+--- a/crates/acloud/src/host/wasm.rs
++++ b/crates/acloud/src/host/wasm.rs
+@@ -17,7 +17,7 @@ mod handler;
+ mod mail;
+ mod services;
+ 
+-use bindings::acloud::platform::{config, identity, log as sink, sql, transactions};
++use bindings::acloud::platform::{config, identity, log as sink, peers, sql, transactions};
+ use bindings::wasi::clocks::wall_clock;
+ use bindings::wasi::random::random;
+ 
+@@ -91,6 +91,10 @@ pub(crate) fn setting(name: &str) -> Answer<Option<SettingValue>> {
+     }))
+ }
+ 
++pub(crate) fn is_installed(plugin: &str) -> Answer<bool> {
++    Ok(peers::is_installed(plugin)?)
++}
++
+ pub(crate) fn log(level: Level, message: &str, fields: &[(&str, &str)]) {
+     let level = match level {
+         Level::Debug => sink::Level::Debug,
+diff --git a/crates/acloud/src/peer.rs b/crates/acloud/src/peer.rs
+index 506e75d..f1e1770 100644
+--- a/crates/acloud/src/peer.rs
++++ b/crates/acloud/src/peer.rs
+@@ -2,9 +2,7 @@
+ 
+ use std::panic::Location;
+ 
+-#[cfg(not(target_family = "wasm"))]
+-use crate::host;
+-use crate::{Error, ErrorKind, Result, db, log};
++use crate::{Error, ErrorKind, Result, db, host, log};
+ 
+ /// An expected failure as it travels between plugins.
+ #[derive(Debug)]
+@@ -46,6 +44,21 @@ impl Failure {
+     }
+ }
+ 
++/// Whether another plugin is installed and switched on, without calling it. Ask
++/// before you offer something only that plugin can do.
++///
++/// It answers for plugins this one was built with, after `acloud-plugin add` with
++/// `--optional`, or whose events it hears. For any other plugin it is an error.
++///
++/// A plugin that is there can still answer `Unavailable`, for example when its
++/// functions have another shape. In a test, a plugin is there as soon as
++/// `stand_ins().peer` stands in for one of its functions.
++#[track_caller]
++pub fn is_installed(plugin: &str) -> Result<bool> {
++    let location = Location::caller();
++    host::is_installed(plugin).map_err(|fault| Error::from_fault(fault, location))
++}
++
+ /// Runs a function other plugins call, with the same transaction rules as a route.
+ pub fn provide<T>(work: impl FnOnce() -> Result<T>) -> Result<T, Failure> {
+     db::run(false, work).map_err(Failure::from_error)
+diff --git a/crates/acloud/src/testing/host.rs b/crates/acloud/src/testing/host.rs
+index 00e90ee..99f5d0f 100644
+--- a/crates/acloud/src/testing/host.rs
++++ b/crates/acloud/src/testing/host.rs
+@@ -416,6 +416,12 @@ impl Host for PostgresHost {
+         self.services.0.borrow().peers.get(name).cloned()
+     }
+ 
++    fn is_installed(&mut self, plugin: &str) -> Answer<bool> {
++        let services = self.services.0.borrow();
++        let mut names = services.peers.keys();
++        Ok(names.any(|name| name.split("::").next() == Some(plugin)))
++    }
++
+     fn actor(&mut self) -> Answer<Actor> {
+         let actor = self.state.borrow().actor.clone();
+         let account = self.services.0.borrow().account(&actor.id);
+diff --git a/crates/acloud/tests/platform.rs b/crates/acloud/tests/platform.rs
+index 988714d..de24d2c 100644
+--- a/crates/acloud/tests/platform.rs
++++ b/crates/acloud/tests/platform.rs
+@@ -201,6 +201,21 @@ fn another_plugin_is_stood_in_for() -> Result<()> {
+     Ok(())
+ }
+ 
++#[test]
++fn a_plugin_is_installed_once_a_test_stands_in_for_it() -> Result<()> {
++    let mut app = app()?;
++    let mut ask = |plugin| app.run(|| acloud::peer::is_installed(plugin));
++    assert!(!ask("contacts")?);
++
++    app.stand_ins()
++        .peer("contacts::notify", |_: (Vec<i64>,)| Ok(1_u32));
++
++    let mut ask = |plugin| app.run(|| acloud::peer::is_installed(plugin));
++    assert!(ask("contacts")?);
++    assert!(!ask("contact")?);
++    Ok(())
++}
++
+ #[test]
+ fn pages_take_files_show_them_and_watch() -> Result<()> {
+     let mut app = app()?;
+diff --git a/crates/acloud/tests/reading/list.rs b/crates/acloud/tests/reading/list.rs
+index 67e6640..da47334 100644
+--- a/crates/acloud/tests/reading/list.rs
++++ b/crates/acloud/tests/reading/list.rs
+@@ -20,6 +20,7 @@ pub const READING: &[(&str, &[&str])] = &[
+     ("live", &["read"]),
+     ("log", &["write"]),
+     ("mail-submission", &["identities", "submissions"]),
++    ("peers", &["is-installed"]),
+     ("search", &["find"]),
+     ("secrets", &["is-set", "sign-jwt"]),
+     ("servers", &["list"]),
+diff --git a/crates/acloud/wit/world.wit b/crates/acloud/wit/world.wit
+index fbbf170..bc02c80 100644
+--- a/crates/acloud/wit/world.wit
++++ b/crates/acloud/wit/world.wit
+@@ -7,6 +7,7 @@ world plugin {
+     import acloud:platform/transactions@1.0.0;
+     import acloud:platform/config@1.0.0;
+     import acloud:platform/log@1.0.0;
++    import acloud:platform/peers@1.0.0;
+     import wasi:clocks/wall-clock@0.2.0;
+     import wasi:random/random@0.2.0;
+     export acloud:http/handler@1.0.0;
+diff --git a/guide/README.md b/guide/README.md
+index 2a7a30d..31ce6e9 100644
+--- a/guide/README.md
++++ b/guide/README.md
+@@ -576,6 +576,11 @@ the same while the other plugin is switched off or its functions have another
+ shape than yours expects, so either of the two can be updated first. They find
+ each other by themselves once that changes.
+ 
++To leave out a button that only works with the other plugin, ask
++`acloud::peer::is_installed("contacts")?`. It is true while the plugin is
++installed and switched on, and costs no call to it. It answers only for a plugin
++you call with `--optional` or whose events you hear.
++
+ ## Rights that come from other things
+ 
+ A wiki page may be edited by who may edit its space and is not locked out by a
+diff --git a/wit/platform/peers.wit b/wit/platform/peers.wit
+new file mode 100644
+index 0000000..03a267b
+--- /dev/null
++++ b/wit/platform/peers.wit
+@@ -0,0 +1,7 @@
++package acloud:platform@1.0.0;
++
++interface peers {
++    use types.{error};
++
++    is-installed: func(plugin: string) -> result<bool, error>;
++}
+-- 
+2.43.0
+
