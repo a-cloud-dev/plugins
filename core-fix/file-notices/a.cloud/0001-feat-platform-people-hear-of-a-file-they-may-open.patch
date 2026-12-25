@@ -1,0 +1,173 @@
+From e4de54c1cffc97ac4346279138b1d53637c24ed2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 09:57:33 +0000
+Subject: [PATCH] feat(platform): people hear of a file they may open
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7v9BnYoK53oGtePAi6
+---
+ crates/core/src/capabilities/drive/access.rs | 21 ++++++++-
+ crates/core/src/capabilities/notices.rs      | 32 ++++++++++++-
+ crates/platform/tests/suite/notifications.rs | 49 ++++++++++++++++++++
+ 3 files changed, 99 insertions(+), 3 deletions(-)
+
+diff --git a/crates/core/src/capabilities/drive/access.rs b/crates/core/src/capabilities/drive/access.rs
+index 76e0b579..656f5d31 100644
+--- a/crates/core/src/capabilities/drive/access.rs
++++ b/crates/core/src/capabilities/drive/access.rs
+@@ -1,5 +1,7 @@
++use std::collections::BTreeSet;
++
+ use super::super::{Capabilities, CapabilityError, CapabilityResult, Invocation, Principal};
+-use super::refused;
++use super::{node_of, refused};
+ use crate::files::{Entry, Permissions};
+ 
+ const COVERING: &str = include_str!("../../../sql/plugins/covering_file_grants.sql");
+@@ -46,6 +48,23 @@ impl Capabilities {
+         }
+     }
+ 
++    pub(in crate::capabilities) async fn opening(
++        &self,
++        invocation: &Invocation,
++        file: &str,
++        people: Vec<i64>,
++    ) -> CapabilityResult<Vec<i64>> {
++        let node = node_of(file)?;
++        self.file_access(invocation, node).await?;
++        let mut opening = BTreeSet::new();
++        for person in people {
++            if self.seen(person, node).await?.is_some() {
++                opening.insert(person);
++            }
++        }
++        Ok(opening.into_iter().collect())
++    }
++
+     pub(super) async fn file_access(
+         &self,
+         invocation: &Invocation,
+diff --git a/crates/core/src/capabilities/notices.rs b/crates/core/src/capabilities/notices.rs
+index 98f6c66a..fb9af498 100644
+--- a/crates/core/src/capabilities/notices.rs
++++ b/crates/core/src/capabilities/notices.rs
+@@ -13,8 +13,10 @@ const TEXTS: &str = "SELECT m.manifest_json -> 'notifications' -> $5
+ 
+ const MAX_RECIPIENTS: usize = 500;
+ const EVERYONE: &str = "everyone";
++const FILE: &str = "files.entry";
+ const MAX_EVERYONE: usize = 5000;
+ const ENABLED: &str = "SELECT id FROM users WHERE NOT is_disabled ORDER BY id LIMIT $1";
++const WORKING: &str = "SELECT id FROM users WHERE NOT is_disabled AND id = ANY($1)";
+ const MAX_SUBJECTS: usize = 10;
+ const MAX_TITLE: usize = 300;
+ const MAX_PATH: usize = 400;
+@@ -112,7 +114,33 @@ impl Capabilities {
+         about: &[(String, String)],
+         recipients: &[String],
+     ) -> CapabilityResult<Vec<i64>> {
+-        let asked = self.asked(recipients).await?;
++        let (files, things): (Vec<_>, Vec<_>) =
++            about.iter().cloned().partition(|(kind, _)| kind == FILE);
++        if !files.is_empty() && recipients.iter().any(|id| id == EVERYONE) {
++            return Err(invalid("name the people who hear of a file"));
++        }
++        let mut people = self.asked(recipients).await?;
++        if !things.is_empty() {
++            people = self.seeing(invocation, &things, &people).await?;
++        }
++        if !files.is_empty() {
++            people = sqlx::query_scalar(WORKING)
++                .bind(&people)
++                .fetch_all(&self.db)
++                .await?;
++        }
++        for (_, file) in &files {
++            people = self.opening(invocation, file, people).await?;
++        }
++        Ok(people)
++    }
++
++    async fn seeing(
++        &self,
++        invocation: &Invocation,
++        about: &[(String, String)],
++        asked: &[i64],
++    ) -> CapabilityResult<Vec<i64>> {
+         let rules = PluginRules::load(&self.db)
+             .await
+             .map_err(|_| CapabilityError::Unavailable)?;
+@@ -121,7 +149,7 @@ impl Capabilities {
+             plugin: &invocation.plugin,
+         };
+         self.require_seen(invocation, about).await?;
+-        let seeing = audience.who_sees(&self.db, &rules, about, &asked).await?;
++        let seeing = audience.who_sees(&self.db, &rules, about, asked).await?;
+         Ok(seeing.into_iter().collect())
+     }
+ 
+diff --git a/crates/platform/tests/suite/notifications.rs b/crates/platform/tests/suite/notifications.rs
+index 686e3f40..3ab07569 100644
+--- a/crates/platform/tests/suite/notifications.rs
++++ b/crates/platform/tests/suite/notifications.rs
+@@ -1,3 +1,7 @@
++use acloud_core::files::Permissions;
++
++use crate::drive::{give, own_file, share};
++use crate::everyone::set_disabled;
+ use crate::harness::{Env, NOTES, OTHER, activate};
+ use crate::manifest::manifest;
+ use crate::staging::stage;
+@@ -114,3 +118,48 @@ async fn the_choice_survives_an_update_and_an_app_without_notices_is_not_listed(
+     );
+     assert!(settings.set_enabled(env.bob, OTHER, false).await.is_err());
+ }
++
++#[tokio::test(flavor = "multi_thread")]
++async fn only_people_who_may_open_a_file_are_told_about_it() {
++    let env = Env::new().await;
++    let (ada, bob) = (env.ada.to_string(), env.bob.to_string());
++    let node = own_file(&env, env.ada, "plan.pdf").await;
++    let about = format!("files.entry/{node}");
++    let send: &[&str] = &["notify", "shared", &about, "", &ada, &bob];
++
++    assert_eq!(env.notes(&[send]).await, ["err:not-found:"]);
++    give(&env, env.ada, node, false).await.unwrap();
++    assert_eq!(env.notes(&[send]).await, ["ok:1"]);
++    assert!(bell(&env, env.bob).await.is_empty());
++
++    let shared = share(&env, node, Permissions::READ).await;
++    assert_eq!(env.notes(&[send]).await, ["ok:2"]);
++    assert_eq!(bell(&env, env.bob).await.len(), 1);
++    set_disabled(&env, true).await;
++    assert_eq!(env.notes(&[send]).await, ["ok:1"]);
++    set_disabled(&env, false).await;
++
++    env.cloud.shares.delete(env.ada, shared).await.unwrap();
++    assert_eq!(env.notes(&[send]).await, ["ok:1"]);
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn a_file_is_not_told_to_everyone_and_foreign_numbers_tell_nothing() {
++    let env = Env::new().await;
++    let ada = env.ada.to_string();
++    let mine = own_file(&env, env.ada, "plan.pdf").await;
++    let theirs = own_file(&env, env.bob, "secret.pdf").await;
++    give(&env, env.ada, mine, false).await.unwrap();
++    let [mine, theirs] = [mine, theirs].map(|node| format!("files.entry/{node}"));
++
++    let lines = env
++        .notes(&[
++            &["notify", "shared", &mine, "", "everyone"],
++            &["notify", "shared", &theirs, "", &ada],
++            &["notify", "shared", "files.entry/999999", "", &ada],
++        ])
++        .await;
++
++    assert!(lines[0].starts_with("err:invalid:"), "{lines:?}");
++    assert_eq!(lines[1..], ["err:not-found:", "err:not-found:"]);
++}
+-- 
+2.43.0
+

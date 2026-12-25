@@ -1,0 +1,240 @@
+From 6b242b0e9cf5dcfc995d1dba0fdf251a5bfcb1cd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 09:57:33 +0000
+Subject: [PATCH] feat: a notification can be about a file
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7v9BnYoK53oGtePAi6
+---
+ CHANGELOG.md                                 |  2 +
+ crates/acloud/src/notifications.rs           |  4 +-
+ crates/acloud/src/subject.rs                 | 11 ++++
+ crates/acloud/src/testing/stand_ins/files.rs |  5 ++
+ crates/acloud/src/testing/stand_ins/seen.rs  | 26 +++++++++-
+ crates/acloud/tests/told_of_files.rs         | 54 ++++++++++++++++++++
+ guide/files.md                               | 15 ++++++
+ 7 files changed, 114 insertions(+), 3 deletions(-)
+ create mode 100644 crates/acloud/tests/told_of_files.rs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 103acb3..95fc338 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -42,6 +42,8 @@ In a page test, `openPage` takes `saves` where it took `stores`.
+ 
+ ### Added
+ 
++- `Notification::new("mentioned", &entry, path)`: a notification about a file, for the
++  people named who may open it.
+ - `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
+ - `onBack` and `back` of `AppHeader`: the way back to a list a page draws itself.
+ - `onPress` and `pressed` of `NavItem`, and `onSettings` of `Page`.
+diff --git a/crates/acloud/src/notifications.rs b/crates/acloud/src/notifications.rs
+index e089980..b5740d4 100644
+--- a/crates/acloud/src/notifications.rs
++++ b/crates/acloud/src/notifications.rs
+@@ -11,7 +11,7 @@ use crate::{Result, Subject, db, error::at, host};
+ pub struct Notification {
+     pub kind: String,
+     /// Who may not see every one of these is left out. Each is a kind with
+-    /// `#[acloud::resource]`.
++    /// `#[acloud::resource]` or a file the plugin may read.
+     pub about: Vec<Subject>,
+     /// The page of the plugin it opens.
+     pub path: String,
+@@ -57,7 +57,7 @@ impl Notification {
+     }
+ 
+     /// Sends it to every person who may see what it is about. Fails with status
+-    /// 429 past 5,000 people.
++    /// 429 past 5,000 people. A file is not told to everyone.
+     #[track_caller]
+     pub fn send_to_everyone(&self) -> Result<u32> {
+         self.send(&[EVERYONE.to_owned()])
+diff --git a/crates/acloud/src/subject.rs b/crates/acloud/src/subject.rs
+index 89ad29c..dc0dcf0 100644
+--- a/crates/acloud/src/subject.rs
++++ b/crates/acloud/src/subject.rs
+@@ -3,8 +3,12 @@ use std::fmt;
+ use serde::{Deserialize, Serialize};
+ 
+ use crate::db::Table;
++use crate::files::Entry;
+ use crate::sharing::Resource;
+ 
++/// The kind of a file or folder of Files a notification is about.
++pub(crate) const FILE: &str = "files.entry";
++
+ /// What an event, a notification or a search entry is about: a kind of thing and
+ /// its id. A row or a [`Resource`] can be used wherever one is asked for.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+@@ -28,6 +32,13 @@ impl From<&Subject> for Subject {
+     }
+ }
+ 
++/// Only for a notification: who may not open the file does not hear of it.
++impl From<&Entry> for Subject {
++    fn from(entry: &Entry) -> Self {
++        Self::new(FILE, &entry.id)
++    }
++}
++
+ impl From<&Resource> for Subject {
+     fn from(resource: &Resource) -> Self {
+         Self::new(resource.kind(), resource.id())
+diff --git a/crates/acloud/src/testing/stand_ins/files.rs b/crates/acloud/src/testing/stand_ins/files.rs
+index 1af2316..4903cd2 100644
+--- a/crates/acloud/src/testing/stand_ins/files.rs
++++ b/crates/acloud/src/testing/stand_ins/files.rs
+@@ -157,6 +157,11 @@ impl StandIns {
+         found
+     }
+ 
++    pub(super) fn opens(&self, person: &str, id: &str) -> bool {
++        let file = self.stored_file(id);
++        file.is_some_and(|file| self.rights(person, file).is_some())
++    }
++
+     fn reach(&self, file: &StoredFile) -> Option<Reach<'_>> {
+         let mut found = None;
+         for given in &self.given {
+diff --git a/crates/acloud/src/testing/stand_ins/seen.rs b/crates/acloud/src/testing/stand_ins/seen.rs
+index f305fd4..ff1c792 100644
+--- a/crates/acloud/src/testing/stand_ins/seen.rs
++++ b/crates/acloud/src/testing/stand_ins/seen.rs
+@@ -8,6 +8,7 @@ use super::telling::require_seen;
+ use crate::Subject;
+ use crate::host::{Fault, FaultKind};
+ use crate::search::{Entry, Hit};
++use crate::subject::FILE;
+ 
+ type Answer<T> = Result<T, Fault>;
+ 
+@@ -45,7 +46,12 @@ fn hit(entry: &Entry, wanted: &[String]) -> Hit {
+ 
+ impl StandIns {
+     pub(super) fn recipients(&self, to: &[String], about: &[Subject]) -> Answer<Vec<String>> {
+-        require_seen(about)?;
++        let (files, things): (Vec<_>, Vec<_>) =
++            about.iter().cloned().partition(|one| one.kind == FILE);
++        require_seen(&things)?;
++        if !files.is_empty() {
++            return self.who_opens(to, &things, &files);
++        }
+         if !to.iter().any(|id| id == EVERYONE) {
+             return self.who_sees(to, about);
+         }
+@@ -62,6 +68,24 @@ impl StandIns {
+         Ok(told)
+     }
+ 
++    fn who_opens(
++        &self,
++        to: &[String],
++        things: &[Subject],
++        files: &[Subject],
++    ) -> Answer<Vec<String>> {
++        if to.iter().any(|id| id == EVERYONE) {
++            let message = "name the people who hear of a file";
++            return Err(Fault::new(FaultKind::Invalid, message));
++        }
++        files
++            .iter()
++            .try_for_each(|one| self.file(&one.id).map(drop))?;
++        let mut told = self.who_sees(to, things)?;
++        told.retain(|person| files.iter().all(|one| self.opens(person, &one.id)));
++        Ok(told)
++    }
++
+     fn who_sees(&self, people: &[String], about: &[Subject]) -> Answer<Vec<String>> {
+         let mut told = Vec::new();
+         for person in people {
+diff --git a/crates/acloud/tests/told_of_files.rs b/crates/acloud/tests/told_of_files.rs
+new file mode 100644
+index 0000000..4390668
+--- /dev/null
++++ b/crates/acloud/tests/told_of_files.rs
+@@ -0,0 +1,54 @@
++#![cfg(feature = "testing")]
++//! A notification about a file reaches only people who may open it.
++
++use std::path::{Path, PathBuf};
++
++use acloud::files;
++use acloud::notifications::Notification;
++use acloud::prelude::*;
++use acloud::sharing::Grantee;
++use acloud::testing::TestApp;
++
++fn app() -> Result<TestApp> {
++    let folder: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/app");
++    let mut app = TestApp::start(folder)?;
++    app.stand_ins().add_person("2", "Robin");
++    Ok(app)
++}
++
++fn tell(id: &str, people: &[&str]) -> Result<u32> {
++    let plan = files::get(id)?;
++    let people: Vec<String> = people.iter().map(|&person| person.into()).collect();
++    Notification::new("due", &plan, format!("/edit/{id}")).send(&people)
++}
++
++#[test]
++fn who_may_not_open_the_file_does_not_hear_of_it() -> Result<()> {
++    let mut app = app()?;
++    let plan = app.stand_ins().add_file(None, "plan.pdf", b"plan");
++    app.stand_ins().give_file("1", &plan, false);
++
++    assert_eq!(app.run(|| tell(&plan, &["1", "2"]))?, 1);
++    app.stand_ins()
++        .share_file(&plan, Grantee::User("2".into()), false);
++    assert_eq!(app.run(|| tell(&plan, &["1", "2"]))?, 2);
++    Ok(())
++}
++
++#[test]
++fn a_file_is_not_told_to_everyone_and_one_not_given_not_at_all() -> Result<()> {
++    let mut app = app()?;
++    let plan = app.stand_ins().add_file(None, "plan.pdf", b"plan");
++    let about = Subject::new("files.entry", &plan);
++
++    let hidden = app.run(|| Notification::new("due", about.clone(), "/").send(&["1".into()]));
++    app.stand_ins().give_file("1", &plan, false);
++    let all = app.run(|| {
++        let plan = files::get(&plan)?;
++        Notification::new("due", &plan, "/").send_to_everyone()
++    });
++
++    assert_eq!(hidden.err().map(|error| error.kind().status()), Some(404));
++    assert!(all.is_err());
++    Ok(())
++}
+diff --git a/guide/files.md b/guide/files.md
+index 7bd883e..0698e3d 100644
+--- a/guide/files.md
++++ b/guide/files.md
+@@ -101,6 +101,21 @@ fn main() {}
+ - An event can arrive twice and a little later, up to a minute for a lost right.
+   A handler cannot write files.
+ 
++## Tell somebody about a file
++
++A notification can be about a file. Only the people you name hear of it, and only
++if they may open the file, so its name reaches nobody else:
++
++```rust,ignore
++let plan = files::get(&id)?;
++Notification::new("mentioned", &plan, format!("/edit/{id}"))
++    .argument("name", &plan.name)
++    .send(&[person])?;
++```
++
++The answer says how many of them that were. Not to be combined with
++`send_to_everyone`.
++
+ ## Test it
+ 
+ ```rust,ignore
+-- 
+2.43.0
+
