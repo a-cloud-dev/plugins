@@ -128,7 +128,7 @@ function Dates({ frame, meetings, live, from }: Data & { meetings: MeetingLine[]
   )
   const agenda = <Agenda meetings={coming} live={live} />
   return (
-    <Frame title={t('nav.meetings')} frame={frame} at="meetings" act={act} tools={tools} actions={actions} main={{ label: t('meeting.new'), onPress: () => plan() }} filled={shown !== 'list'}>
+    <Frame title={t('nav.meetings')} frame={frame} at="meetings" act={act} tools={tools} actions={actions} main={{ label: t('meeting.new'), onPress: () => plan() }} filled={shown !== 'list'} unsaved={opened === 'plan'}>
       {shown !== 'list' ? <Week shown={shown} day={day} meetings={meetings} isLive={isLive} act={act} onDay={goTo} onDrawn={plan} /> : null}
       {shown === 'list' && coming.length === 0 ? <Empty icon="calendar" title={t('meetings.empty')} body={t('meetings.about')} /> : null}
       {shown !== 'list' ? null : next === undefined ? agenda : (

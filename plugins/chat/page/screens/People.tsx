@@ -22,7 +22,7 @@ export function People({ frame }: Data) {
     else if (value?.go) act.go(value.go)
   }
   return (
-    <Frame title={t('message.new')} frame={frame} at="chat" act={act} listed writing>
+    <Frame title={t('message.new')} frame={frame} at="chat" act={act} listed writing unsaved={text !== '' || name !== ''}>
       <Form label={t('message.new')} onSubmit={() => void start()}>
         <PeoplePicker label={t('people.to')} chosen={people} onChange={setPeople} act={act} autoFocus own />
         {people.length > 1 ? <TextField label={t('group.name')} value={name} onChange={setName} maxLength={80} /> : null}

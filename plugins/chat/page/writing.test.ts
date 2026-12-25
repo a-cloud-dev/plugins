@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { tokensOf } from '../surface/talk/coloured.ts'
 import { hasMarks, partsOf } from '../surface/talk/markup.ts'
+import { keep, newest, writtenIn, type Drafts } from './shared/drafts.ts'
 import { draftOf, draftParts, withSubject } from './shared/feed.ts'
 import { listingOf } from './shared/languages.ts'
 import { plainOf } from './shared/plain.ts'
@@ -51,4 +52,17 @@ test('the language of a code is no word of the message', () => {
   expect(plainOf('Try: ``` rust fn low(day: u32) { ... ')).toBe('Try: fn low(day: u32) { ...')
   expect(plainOf('See ```go there``` please')).toBe('See go there please')
   expect(plainOf('See ```hello``` please')).toBe('See hello please')
+})
+
+test('a page drawn before does not bring an older draft back, a page drawn later is right', () => {
+  const [first, later] = ['2026-12-25T06:00:00.100Z', '2026-12-25T06:00:00.200Z']
+  const drafts: Drafts = new Map()
+  const harbour = writtenIn('harbour', null)
+  expect(newest(drafts, harbour, 'one', first)).toBe('one')
+  keep(drafts, harbour, 'one two', first)
+  expect(newest(drafts, harbour, 'one', first)).toBe('one two')
+  expect(newest(drafts, writtenIn('harbour', 'root'), 'answer', first)).toBe('answer')
+  expect(newest(drafts, harbour, 'from the phone', later)).toBe('from the phone')
+  keep(drafts, harbour, '', later)
+  expect(newest(drafts, harbour, 'from the phone', later)).toBe('')
 })

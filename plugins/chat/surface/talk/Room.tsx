@@ -10,7 +10,7 @@ import { Icon, Tool } from './icons.tsx'
 import { useKeys } from './keys.ts'
 import { isChannelRoom, type Pending, type Quote } from './link.ts'
 import type { Around } from './Message.tsx'
-import { readyToType } from './ready.ts'
+import { readyToType, writeIn } from './ready.ts'
 import { startedIn } from './started.ts'
 import { useReading } from './useReading.ts'
 
@@ -79,7 +79,7 @@ export function Room() {
       onUndo: (id: string) => tell('undo', id),
       onEdit: (id: string | null) => {
         setEditing(id)
-        if (id === null) requestAnimationFrame(() => document.querySelector<HTMLElement>('.composer .rich')?.focus())
+        if (id === null) requestAnimationFrame(() => writeIn(document.querySelector<HTMLElement>('.composer .rich')))
       },
       onThread: (root: string) => tell('thread', root),
       onUnread: (message: { id: string }) => {

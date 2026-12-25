@@ -9,6 +9,7 @@ import { beforeCaret, format, formatsHere, newLine, replaceBefore, type as typeI
 import { Choices } from './Popup.tsx'
 import { RichField } from './RichField.tsx'
 import { useDropping } from './useDropping.ts'
+import { writeIn } from './ready.ts'
 import { useWriting } from './useWriting.ts'
 
 type Props = { thread: string | null; draft: string; quote: Quote | null; onQuote: (quote: Quote | null) => void; onPending: (change: (before: Pending[]) => Pending[]) => void; onEditLast: () => void; placeholder: string; asPost?: boolean }
@@ -21,7 +22,7 @@ type Field = RefObject<HTMLDivElement | null>
 const within = (field: Field, does: (node: HTMLElement) => void) => {
   const node = field.current
   if (!node) return
-  if (document.activeElement !== node) node.focus()
+  if (document.activeElement !== node) writeIn(node)
   does(node)
 }
 

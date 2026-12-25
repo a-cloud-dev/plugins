@@ -2,6 +2,7 @@ import { Surface, useState, useSurface, useT, useVisit, type Json } from '@a-clo
 import type { DeskData, TalkData } from '../../surface/talk/link.ts'
 import type { CallLine, Frame, MessageView, NoticeLine, PostPath, Talk, FilesView } from '../generated.ts'
 import type { Act, Outcome } from '../shared/act.ts'
+import { keep, newest, writtenIn, type Drafts } from '../shared/drafts.ts'
 import { plainOf } from '../shared/plain.ts'
 import type { Rail } from '../shared/rail.ts'
 import { startCall } from '../shared/keys.ts'
@@ -14,6 +15,13 @@ import type { Wished } from './Wishes.tsx'
 const MOST_PAGES = 5
 const MOST_LETTERS = 236_000
 const MOST_MESSAGES = 150_000
+const WRITING = /^\/c\/([^/]+)\/(draft|say)$/
+const drafts: Drafts = new Map()
+
+function remember(path: string, input: Record<string, Json>, drawn: string): void {
+  const [, room = '', does] = WRITING.exec(path) ?? []
+  if (room !== '') keep(drafts, writtenIn(room, input.thread as string | null), does === 'draft' ? String(input.text) : '', drawn)
+}
 
 const lengthOf = (value: unknown): number => JSON.stringify(value).length
 
@@ -60,7 +68,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     panel,
     meeting,
     list: data.list,
-    thread: data.thread && { ...data.thread, ...fitted(data.thread.messages, data.thread.older, 45_000) },
+    thread: data.thread && { ...data.thread, draft: newest(drafts, writtenIn(room.id, data.thread.root), data.thread.draft, head.drawn), ...fitted(data.thread.messages, data.thread.older, 45_000) },
     typing: typing.slice(0, 5),
     room: room.id,
     title: calledOf(room, frame.name, t),
@@ -87,7 +95,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     links: head.bookmarks,
     pins: data.pins.length,
     pin: pinOf(data.pins[0]),
-    draft: head.draft,
+    draft: newest(drafts, writtenIn(room.id, null), head.draft, head.drawn),
     readUpTo: head.read_up_to,
     flagged: head.flagged,
     latest: head.latest,
@@ -164,6 +172,7 @@ export function Area(props: Props) {
   const talk = useTalk(props)
   const leaving = useLeaving(act, data ? [data.room.id, data.panel, data.at, data.thread?.root].join('|') : '')
   const answer = async ({ id, path, input, files }: Called) => {
+    if (data) remember(path, input, data.head.drawn)
     const { ok, value, reason } = await act.ask<Outcome>(path as PostPath, input, files)
     canvas.send('answer', { id, ok, value: value ?? null, reason })
   }

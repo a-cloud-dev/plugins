@@ -75,6 +75,7 @@ pub struct RoomHead {
     pub can_manage: bool,
     pub notify: String,
     pub draft: String,
+    pub drawn: Timestamp,
     pub members: Vec<MemberView>,
     pub bookmarks: Vec<BookmarkView>,
     pub wishes: Vec<WishView>,
@@ -119,6 +120,7 @@ impl RoomHead {
             can_manage: false,
             notify: "everything".to_owned(),
             draft: String::new(),
+            drawn: Timestamp::now(),
             members: Vec::new(),
             bookmarks: Vec::new(),
             wishes: Vec::new(),
@@ -268,6 +270,7 @@ fn head(caller: &Caller, details: &Details, draft: String) -> Result<RoomHead> {
         }
         .to_owned(),
         draft,
+        drawn: Timestamp::now(),
         members: members(details)?,
         bookmarks: bookmarks
             .into_iter()

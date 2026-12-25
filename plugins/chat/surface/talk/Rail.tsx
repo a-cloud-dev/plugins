@@ -6,6 +6,7 @@ import { TeamSign } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { ListHead } from './ListHead.tsx'
 import { Row } from './RailRow.tsx'
+import { writeIn } from './ready.ts'
 import { Welcome } from './Welcome.tsx'
 
 export const isEmpty = (rail: Rail): boolean => rail.groups.every((group) => group.rows.length === 0 && group.away.length === 0)
@@ -71,7 +72,7 @@ export function RailList() {
   const groups = rail.groups.map((group) => ({ ...group, rows: group.rows.filter((row) => passing(row, filter)) }))
   const rows = groups.flatMap((group) => group.rows)
   const open = (room: string) => {
-    if (room === data.room && data.files === null) return document.querySelector<HTMLElement>('.composer .rich')?.focus()
+    if (room === data.room && data.files === null) return writeIn(document.querySelector<HTMLElement>('.composer .rich'))
     setGoing({ to: room, from: data.room })
     tell('go', pathOf(room))
   }

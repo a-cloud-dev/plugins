@@ -47,6 +47,14 @@ en = "Activity in the dark look, with the place opened beside the list"
 de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
+version = "0.3.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A draft goes on at its end, and going back shows its newest words. An update waits while you fill in a form."]
+de = ["Ein Entwurf geht an seinem Ende weiter, und beim Zurückgehen stehen seine neuesten Worte da. Ein Update wartet, solange du ein Formular ausfüllst."]
+
+[[changelog]]
 version = "0.3.1"
 date = "2026-12-25"
 

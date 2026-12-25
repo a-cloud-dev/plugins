@@ -7,6 +7,7 @@ import type { MessageView, Pending } from './link.ts'
 import { Face } from './Face.tsx'
 import { Level, Message, type Around } from './Message.tsx'
 import { Post } from './Post.tsx'
+import { writeIn } from './ready.ts'
 import { useScroll, type Start } from './useScroll.ts'
 import { Words } from './Words.tsx'
 
@@ -51,7 +52,7 @@ function step(event: KeyboardEvent<HTMLElement>) {
   const next = all[at < 0 ? all.length - 1 : at + (event.key === 'ArrowUp' ? -1 : 1)]
   event.preventDefault()
   if (next) next.focus()
-  else if (event.key === 'ArrowDown') document.querySelector<HTMLElement>('.composer .rich')?.focus()
+  else if (event.key === 'ArrowDown') writeIn(document.querySelector<HTMLElement>('.composer .rich'))
 }
 
 export function Feed({ messages, start, fresh, pending, around, hasOlder, hasNewer, label, foot }: Props) {

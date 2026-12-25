@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useLink } from './context.ts'
+import { writeIn } from './ready.ts'
 
 type Pressed = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
 
@@ -49,7 +50,7 @@ const press = (place: string) => last(document.querySelectorAll<HTMLElement>(pla
 const HERE: Record<string, () => void> = {
   focusList: () => (document.querySelector<HTMLElement>('.conv[aria-current]') ?? document.querySelector<HTMLElement>('.conv'))?.focus(),
   focusMessages: () => focus('.main .message[data-id]'),
-  focusWriting: () => focus('.composer .rich, .composer .start'),
+  focusWriting: () => writeIn(last(document.querySelectorAll<HTMLElement>('.composer .rich, .composer .start'))),
   unreadOnly: () => dispatchEvent(new Event('only-unread')),
   clearFilter: () => press('.chip[aria-pressed=true]'),
   attach: () => press('.composer .attach input'),
@@ -75,7 +76,7 @@ export function useKeys(own: Record<'readAll' | 'answer', () => void>) {
       }
       if (does === null) {
         const isLetter = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey
-        if (!isWritingIn(event.target) && isLetter) focus('.composer .rich')
+        if (!isWritingIn(event.target) && isLetter) writeIn(last(document.querySelectorAll<HTMLElement>('.composer .rich')))
         return
       }
       event.preventDefault()

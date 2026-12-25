@@ -256,6 +256,8 @@ Calling a meeting off asks first now, and it is offered on its card in the week 
 
 Eighth walk (25 December), ada and ben: every line that was only proven by tests, at 1440 px in light. At 375 px in dark a part of them: a named group, pinning, importance, saving, a new team, `@team`, a call that rings. Found: whoever was added to a group or a team was only invited. A group had to be accepted, and an `@team` before the first visit reached nobody new. Now people who are added in Chat are in at once; a program over Matrix still invites. A group could be renamed only with a command, now it has a field. Four unused texts and three unused functions went.
 
+Ninth walk, an update while two people write: the draft from the first load came back and was saved over the newer one (`core-fix/bell`, second patch; 4 letters of 95 are lost now, 45 before). The same happened in Chat alone after going back in the browser; a page now knows which draft is newer. The caret stood before a draft instead of behind it, in five places.
+
 A fresh cloud (25 December): each area says what to do first, wide in English and on a phone in German, without an error of the page. An update from 0.2.0 with data and two open pages: 41 tables the same, only the new ones empty; a draft stayed, a message sent from the page that was open before arrived on the other open page.
 
 A chat can be moved to a new section from its own menu (run); before, a new section was only found behind the own picture. The dialogs for a new team, a new section and calling off were run with the keyboard alone: they open in their first field (calling off on "Keep it"), Escape closes them and the keyboard is back where it was.

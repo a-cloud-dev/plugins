@@ -9,7 +9,7 @@ type Around = { kind: Row['kind']; number: number; styles: readonly Style[] }
 
 const numberOf = (item: Element): number => {
   const list = item.parentElement
-  return (list instanceof HTMLOListElement ? list.start : 1) + [...(list?.children ?? [])].indexOf(item)
+  return (list instanceof HTMLOListElement ? list.start : 1) + Array.from(list?.children ?? []).indexOf(item)
 }
 
 function within(element: Element, around: Around): Around {
@@ -49,7 +49,7 @@ export function rowsOf(root: Node): Row[] {
     const inner = node !== root && node instanceof Element ? within(node, around) : around
     if (isBlock) open = null
     if (isBlock && node.childNodes.length === 0) row(inner)
-    else for (const child of node.childNodes) read(child, inner)
+    else for (const child of Array.from(node.childNodes)) read(child, inner)
     if (isBlock) open = null
   }
   read(root, { kind: 'plain', number: 1, styles: [] })
