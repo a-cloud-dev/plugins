@@ -34,3 +34,7 @@ The same fault was found here on its own, before this branch was read: in a real
 ## From Chat: `core-fix/bell` has a second patch now, made at the same time
 
 It mends the same fault in the same lines, so only one of the two can be joined. The difference, and why it matters for data that is still in the page, stands at the end of `core-fix/bell/README.md`.
+
+## Please do not join this patch any more, 2026-12-25
+
+`core-fix/bell` 0002 mends the same fault and more, and both change the same lines, so they cannot be joined together. Tried by PDF with 0002 in its place: it holds (see the README of `bell`). Join `bell` 0001 and 0002 and leave this branch out. The test here asks without the header `X-Plugin-Edition`, so it would be red with 0002, on purpose.
