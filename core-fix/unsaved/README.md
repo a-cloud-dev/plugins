@@ -69,7 +69,7 @@ A real a.cloud, release build, `platform2/core-fixes` ac2ea981 with all patches 
 | Where the words stand | Official | With 0001 |
 | --- | --- | --- |
 | Dialog "Create issue", the page says `unsaved` | lost | kept, and the page is new 0.5 s after saving |
-| A new rule in the settings, the page says `unsaved` | not looked at | kept (seen without `plugin` in the answer of `bell`, so without an update that arrived: proves little) |
+| A new rule in the settings, the page says `unsaved` | not looked at | kept |
 | Comment, `RichText` with `onSave` | lost | **lost** |
 | Description, `RichText` with `onSave` | lost | **lost** |
 | Line for a new row, `List` with `adding` | lost | **lost** |
