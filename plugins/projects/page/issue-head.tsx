@@ -14,14 +14,19 @@ function Title({ data, back, full }: Pick<IssueProps, 'data' | 'back' | 'full'>)
   const { act, error } = useAct()
   const [editing, setEditing] = useState(false)
   const { issue, mayEdit } = data.detail
-  const save = (summary: string) => {
-    if (summary.trim() !== '') void act('patch', patch(`/issues/${issue.id}`), { patch: { summary }, back })
+  const [unsaved, setUnsaved] = useState<string | null>(null)
+  const shown = unsaved ?? issue.summary
+  const save = async (summary: string) => {
+    setEditing(false)
+    if (summary.trim() === '') return
+    const isSaved = await act('patch', patch(`/issues/${issue.id}`), { patch: { summary }, back })
+    setUnsaved(isSaved ? null : summary)
   }
-  if (editing) return <NameField label={t('prj.field.summary')} initial={issue.summary} onSave={(summary) => { setEditing(false); save(summary) }} onCancel={() => setEditing(false)} />
+  if (editing) return <NameField label={t('prj.field.summary')} initial={shown} onSave={(summary) => void save(summary)} onCancel={() => setEditing(false)} />
   if (!full) {
     return (
       <Row gap={1}>
-        <Text size="large">{issue.summary}</Text>
+        <Text size="large">{shown}</Text>
         {mayEdit ? <IconButton icon="edit" label={t('prj.issue.editSummary')} onPress={() => setEditing(true)} /> : null}
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
       </Row>
@@ -29,7 +34,7 @@ function Title({ data, back, full }: Pick<IssueProps, 'data' | 'back' | 'full'>)
   }
   return (
     <Stack gap={1}>
-      <TitleField label={t('prj.field.summary')} value={issue.summary} readOnly={!mayEdit} onCommit={save} />
+      <TitleField label={t('prj.field.summary')} value={shown} readOnly={!mayEdit} onCommit={(summary) => void save(summary)} />
       {error === '' ? null : <Callout tone="danger">{error}</Callout>}
     </Stack>
   )

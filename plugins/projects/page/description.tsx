@@ -14,12 +14,18 @@ export function Description({ data, back }: { data: PanelData; back: string }) {
   const { detail, project } = data
   const known = useRef(detail.description)
   const [mine, setMine] = useState<Kept | null>(null)
-  const keep = (description: Doc | null) => {
+  const keep = async (description: Doc | null) => {
     setMine(null)
+    const before = known.current
     known.current = description
-    void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { description }, back })
+    const isSaved = await act('patch', patch(`/issues/${detail.issue.id}`), { patch: { description }, back })
+    if (!isSaved) known.current = before
+    return isSaved
   }
-  const save = (description: Doc | null) => (isOverwriting(description, known.current, detail.description) ? setMine({ doc: description }) : keep(description))
+  const save = (description: Doc | null) => {
+    if (!isOverwriting(description, known.current, detail.description)) return keep(description)
+    setMine({ doc: description })
+  }
   const leave = () => {
     known.current = detail.description
     setMine(null)
@@ -42,8 +48,8 @@ export function Description({ data, back }: { data: PanelData; back: string }) {
           {shown(t('prj.meanwhile.theirs'), detail.description)}
           <Row gap={2} align="end" wrap>
             <Button variant="text" onPress={leave}>{t('prj.meanwhile.keepTheirs')}</Button>
-            <Button variant="outlined" onPress={() => keep(mine.doc)}>{t('prj.meanwhile.keepMine')}</Button>
-            <Button variant="filled" onPress={() => keep(both(mine.doc, detail.description))}>{t('prj.meanwhile.keepBoth')}</Button>
+            <Button variant="outlined" onPress={() => void keep(mine.doc)}>{t('prj.meanwhile.keepMine')}</Button>
+            <Button variant="filled" onPress={() => void keep(both(mine.doc, detail.description))}>{t('prj.meanwhile.keepBoth')}</Button>
           </Row>
         </Dialog>
       )}

@@ -60,7 +60,9 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
   }
   const add = async ({ column, title }: { column: string; title: string }) => {
     const statusId = board.columns.find((entry) => String(entry.id) === column)?.statusIds[0]
-    setRefused(await create(title.trim(), { statusId, sprintId: target?.id }))
+    const summary = title.trim()
+    const error = await create(summary, { statusId, sprintId: target?.id })
+    setRefused(error === '' ? '' : t('prj.refused.created', { error, summary }))
   }
   const narrow = (at: number, on: boolean) => void visit('get', boardAddress(project.key, { ...which, quick: on ? [...quick, at].sort((a, b) => a - b) : quick.filter((entry) => entry !== at) }))
   const groups = GROUPS.filter((value) => value !== 'query' || setup.settings.lanes.length > 0)

@@ -26,7 +26,8 @@ export function Subtasks({ data, back, onSubtask }: IssueProps) {
   const kind = config.types.find((type) => type.level === level + 1)
   const quick = async (summary: string) => {
     const { errors } = await call('post', post(`/${project.key}/issues`), { issue: { typeId: kind?.id, summary, parentId: detail.issue.id } })
-    setError(refusal(errors) ?? '')
+    const refused = refusal(errors)
+    setError(refused === undefined ? '' : t('prj.refused.created', { error: refused, summary }))
     void visit('get', back as `/${string}`)
   }
   const ends = (issue: IssueRow): Mark[] => {

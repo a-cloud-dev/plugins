@@ -71,7 +71,8 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   }
   const add = async (sprintId: number | undefined, summary: string) => {
     const { errors } = await call('post', post(`/${project.key}/issues`), { issue: { typeId: usualType(config.types)?.id, summary, sprintId } })
-    setRefused(refusal(errors) ?? '')
+    const error = refusal(errors)
+    setRefused(error === undefined ? '' : t('prj.refused.created', { error, summary }))
     await visit('get', back)
   }
   const counted = (id: number, isDone: boolean) => backlog.issues.filter((issue) => issue.sprintId === id && issue.resolved === isDone).length

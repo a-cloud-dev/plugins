@@ -29,12 +29,14 @@ function useHits(projectKey: string) {
   return { found, onSearch: (asked: { kind: Kind; query: string }) => void search(asked) }
 }
 
-type RichProps = { label: string; placeholder?: string; value: Doc | null; projectKey: string; autoFocus?: boolean; onSave?: (value: Doc | null) => void; onChange?: (value: Doc | null) => void }
+type RichProps = { label: string; placeholder?: string; value: Doc | null; projectKey: string; autoFocus?: boolean; onSave?: (value: Doc | null) => Promise<boolean> | void; onChange?: (value: Doc | null) => void }
 
 export function Rich({ label, placeholder, value, projectKey, autoFocus, onSave, onChange }: RichProps) {
   const hits = useHits(projectKey)
-  const shown = value as RichDoc | null
+  const [unsaved, setUnsaved] = useState<{ doc: Doc | null } | null>(null)
+  const shown = (unsaved === null ? value : unsaved.doc) as RichDoc | null
+  const save = async (next: Doc | null) => setUnsaved((await onSave?.(next)) === false ? { doc: next } : null)
   if (onChange) return <RichText label={label} placeholder={placeholder} value={shown} {...hits} onChange={(next) => onChange(next as Doc | null)} />
   if (!onSave) return <RichText label={label} value={shown} readOnly />
-  return <RichText label={label} placeholder={placeholder} value={shown} autoFocus={autoFocus} {...hits} onSave={(next) => onSave(next as Doc | null)} />
+  return <RichText label={label} placeholder={placeholder} value={shown} autoFocus={autoFocus} {...hits} onSave={(next) => void save(next as Doc | null)} />
 }

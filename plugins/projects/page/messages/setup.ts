@@ -78,6 +78,9 @@ export const setup: Texts = {
   },
   refused: {
     '': ['This was refused. Please check what you entered.', 'Das wurde abgelehnt. Bitte die Eingaben prüfen.'],
+    created: ['{error} Not created: {summary}', '{error} Nicht erstellt: {summary}'],
+    offline: ['No answer from the server. Please try again.', 'Keine Antwort vom Server. Bitte versuche es noch einmal.'],
+    server: ['Something went wrong on the server. Please try again.', 'Auf dem Server ist etwas schiefgelaufen. Bitte versuche es noch einmal.'],
   },
   role: {
     admin: ['Administrator', 'Administrator'],

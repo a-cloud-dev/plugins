@@ -26,7 +26,10 @@ function Below({ comment, data, back }: IssueProps & { comment: Comment }) {
   }
   const react = (sign: string) => void act('put', put(`/comments/${comment.id}/reaction`), { sign, given: !given(sign), back })
   const answer = async (body: Doc | null) => {
-    if (body && (await act('post', post(`/comments/${comment.id}/answers`), { body, audience: 0, back }))) setAnswering(false)
+    if (!body) return true
+    const isSaved = await act('post', post(`/comments/${comment.id}/answers`), { body, audience: 0, back })
+    if (isSaved) setAnswering(false)
+    return isSaved
   }
   return (
     <Stack gap={1}>
@@ -36,7 +39,7 @@ function Below({ comment, data, back }: IssueProps & { comment: Comment }) {
         <Button variant="outlined" onPress={() => setAnswering(!answering)}>{t('prj.comment.answer')}</Button>
       </Row>
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      {answering ? <Rich label={t('prj.comment.answer')} placeholder={t('prj.comment.answer')} autoFocus value={null} projectKey={data.project.key} onSave={(body) => void answer(body)} /> : null}
+      {answering ? <Rich label={t('prj.comment.answer')} placeholder={t('prj.comment.answer')} autoFocus value={null} projectKey={data.project.key} onSave={answer} /> : null}
     </Stack>
   )
 }
@@ -62,7 +65,7 @@ function Entry(props: IssueProps & { comment: Comment }) {
   const { ask, question } = useSure()
   const own = comment.authorId === data.me
   const name = comment.authorName ?? t('prj.deletedUser')
-  const save = (body: Doc | null) => void act('put', put(`/comments/${comment.id}`), { body, back })
+  const save = (body: Doc | null) => act('put', put(`/comments/${comment.id}`), { body, back })
   return (
     <Stack gap={1}>
       <Row gap={2} align="between">
@@ -96,7 +99,10 @@ function Write(props: IssueProps & { writing: boolean }) {
   }
   const audiences = [EVERYONE, ...(project.role >= ROLE.member ? ['2'] : []), ...(project.role >= ROLE.admin ? ['3'] : [])]
   const add = async (body: Doc | null) => {
-    if (body && (await act('post', post(`/issues/${detail.issue.id}/comments`), { body, audience: Number(audience), back: props.back }))) setWritten(written + 1)
+    if (!body) return true
+    const isSaved = await act('post', post(`/issues/${detail.issue.id}/comments`), { body, audience: Number(audience), back: props.back })
+    if (isSaved) setWritten(written + 1)
+    return isSaved
   }
   return (
     <Stack gap={1}>
@@ -104,7 +110,7 @@ function Write(props: IssueProps & { writing: boolean }) {
       <Row gap={2}>
         <Avatar {...(name ? { name } : {})} label={name || t('prj.comment.add')} />
         <Stack gap={0}>
-          <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} autoFocus={props.writing} value={null} projectKey={project.key} onSave={(body) => void add(body)} />
+          <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} autoFocus={props.writing} value={null} projectKey={project.key} onSave={add} />
         </Stack>
         {audiences.length > 1 ? <IconButton icon="lock" label={t('prj.comment.audience')} pressed={limiting} onPress={() => limit(!limiting)} /> : null}
       </Row>
