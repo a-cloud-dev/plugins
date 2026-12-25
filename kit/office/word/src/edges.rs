@@ -3,6 +3,7 @@ use std::sync::Arc;
 use wordcraft_engine::doc::section::{HeaderSet, SectionProps};
 use wordcraft_engine::doc::{Block, CharProps, Document, InlineObject, Paragraph};
 
+use crate::drawn::pictured;
 use crate::frames::framed;
 
 type Write<'a> = dyn Fn(&Document) -> Result<Vec<u8>, String> + 'a;
@@ -139,10 +140,12 @@ impl Edges {
 }
 
 pub(crate) fn whole(document: &Document, write: &Write<'_>) -> Result<Option<String>, String> {
+    let drawn = pictured(document);
+    let document = drawn.as_ref().unwrap_or(document);
     let frames = framed(document);
     let document = frames.as_ref().map_or(document, |frames| &frames.document);
     let edges = beside(document);
-    if frames.is_none() && edges.is_none() {
+    if drawn.is_none() && frames.is_none() && edges.is_none() {
         return Ok(None);
     }
     let document = edges.as_ref().map_or(document, |edges| &edges.document);

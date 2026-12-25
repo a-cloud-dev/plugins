@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.4.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Saved as rich text, a document keeps its charts, diagrams, grouped shapes and drawings as pictures, and pictures beside the text keep their place."]
+de = ["Als Rich Text gespeichert behält ein Dokument Diagramme, Schaubilder, gruppierte Formen und Zeichnungen als Bilder, und Bilder neben dem Text behalten ihren Platz."]
+
+[[changelog]]
 version = "0.4.2"
 date = "2026-12-25"
 

@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::sync::Arc;
 
 use wordcraft_engine::doc::para::{Anchor, Float, FloatAlign, ShapeKind, Wrap};
@@ -10,9 +12,18 @@ const PLACE: &str = "officeplace7f3a";
 const MARK: &str = "officeframe7f3a";
 const FAR: f32 = 1500.0;
 
+type Media = BTreeMap<String, Arc<Vec<u8>>>;
+
 struct Frame {
     look: String,
     words: bool,
+    copy: String,
+}
+
+struct Shape {
+    look: String,
+    story: Option<u32>,
+    copy: String,
 }
 
 pub(crate) struct Frames {
@@ -126,7 +137,67 @@ fn placed(float: &Float, (w, h): (f32, f32)) -> String {
     out
 }
 
-fn drawn(object: &InlineObject) -> Option<(String, Option<u32>)> {
+fn turned(float: &Float) -> String {
+    let mut look = String::new();
+    if float.rot != 0.0 {
+        look.push_str(&say("rotation", (float.rot * 65536.0).round() as i32));
+    }
+    for (name, on) in [("fFlipH", float.flip_h), ("fFlipV", float.flip_v)] {
+        if on {
+            look.push_str(&say(name, 1));
+        }
+    }
+    look
+}
+
+fn photo(media: &Media, object: &InlineObject) -> Option<Shape> {
+    let InlineObject::Image {
+        media: name,
+        w,
+        h,
+        float,
+        crop,
+        ..
+    } = object
+    else {
+        return None;
+    };
+    let bytes = media.get(name).filter(|_| object.is_floating())?;
+    let kind = match bytes.get(..3)? {
+        [0x89, b'P', b'N'] => "\\pngblip",
+        [0xff, 0xd8, 0xff] => "\\jpegblip",
+        _ => return None,
+    };
+    let mut look = placed(float, (*w, *h));
+    look.push_str(&say("shapeType", 75));
+    look.push_str(&turned(float));
+    let sides = ["Left", "Top", "Right", "Bottom"].iter().zip(crop);
+    for (side, part) in sides.filter(|(_, part)| **part != 0.0) {
+        let share = (part * 65536.0).round() as i32;
+        look.push_str(&say(&format!("cropFrom{side}"), share));
+    }
+    look.push_str(&say("fLine", 0));
+    let mut picture = format!(
+        "{{\\pict{kind}\\picwgoal{}\\pichgoal{} ",
+        twips(*w),
+        twips(*h)
+    );
+    for byte in bytes.iter() {
+        let _ = write!(picture, "{byte:02x}");
+    }
+    picture.push('}');
+    look.push_str(&say("pib", &picture));
+    Some(Shape {
+        look,
+        story: None,
+        copy: format!("{{\\shprslt {picture}}}"),
+    })
+}
+
+fn drawn(media: &Media, object: &InlineObject) -> Option<Shape> {
+    if let Some(shape) = photo(media, object) {
+        return Some(shape);
+    }
     let InlineObject::Shape {
         kind,
         w,
@@ -144,14 +215,7 @@ fn drawn(object: &InlineObject) -> Option<(String, Option<u32>)> {
     let kind = number(*kind).or(story.map(|_| 202))?;
     let mut look = placed(float, (*w, *h));
     look.push_str(&say("shapeType", kind));
-    if float.rot != 0.0 {
-        look.push_str(&say("rotation", (float.rot * 65536.0).round() as i32));
-    }
-    for (name, on) in [("fFlipH", float.flip_h), ("fFlipV", float.flip_v)] {
-        if on {
-            look.push_str(&say(name, 1));
-        }
-    }
+    look.push_str(&turned(float));
     look.push_str(&say("fFilled", u8::from(fill.is_some())));
     if let Some(fill) = fill {
         look.push_str(&say("fillColor", colour(fill.main_color())));
@@ -161,12 +225,16 @@ fn drawn(object: &InlineObject) -> Option<(String, Option<u32>)> {
         look.push_str(&say("lineColor", colour(*stroke)));
         look.push_str(&say("lineWidth", (stroke_width * 12700.0).round() as i32));
     }
-    Some((look, *story))
+    Some(Shape {
+        look,
+        story: *story,
+        copy: String::new(),
+    })
 }
 
-fn take(blocks: &mut Blocks, found: &mut Vec<(String, Option<u32>)>) {
+fn take(media: &Media, blocks: &mut Blocks, found: &mut Vec<Shape>) {
     for block in blocks {
-        let drawing = |object: &InlineObject| drawn(object).is_some();
+        let drawing = |object: &InlineObject| drawn(media, object).is_some();
         let plain = block
             .as_para()
             .is_some_and(|one| !one.objects.iter().any(drawing));
@@ -176,7 +244,9 @@ fn take(blocks: &mut Blocks, found: &mut Vec<(String, Option<u32>)>) {
         match Arc::make_mut(block) {
             Block::Para(paragraph) => {
                 for object in &mut paragraph.objects {
-                    let Some(shape) = drawn(object) else { continue };
+                    let Some(shape) = drawn(media, object) else {
+                        continue;
+                    };
                     *object = InlineObject::Field {
                         instr: "QUOTE".into(),
                         result: format!("{PLACE}{}.", found.len()),
@@ -190,7 +260,7 @@ fn take(blocks: &mut Blocks, found: &mut Vec<(String, Option<u32>)>) {
             }
             Block::Table(table) => {
                 let cells = table.rows.iter_mut().flat_map(|row| &mut row.cells);
-                cells.for_each(|cell| take(&mut cell.blocks, found));
+                cells.for_each(|cell| take(media, &mut cell.blocks, found));
             }
         }
     }
@@ -199,7 +269,7 @@ fn take(blocks: &mut Blocks, found: &mut Vec<(String, Option<u32>)>) {
 pub(crate) fn framed(document: &Document) -> Option<Frames> {
     let mut out = document.clone();
     let mut found = Vec::new();
-    take(&mut out.body, &mut found);
+    take(&document.media, &mut out.body, &mut found);
     let ends = [&out.last_section.headers, &out.last_section.footers];
     let edges: Vec<u32> = ends
         .iter()
@@ -208,20 +278,21 @@ pub(crate) fn framed(document: &Document) -> Option<Frames> {
         .collect();
     for (id, part) in &mut out.parts {
         if edges.contains(id) {
-            take(&mut part.blocks, &mut found);
+            take(&document.media, &mut part.blocks, &mut found);
         }
     }
     if found.is_empty() {
         return None;
     }
     let mut frames = Vec::new();
-    for (index, (look, story)) in found.into_iter().enumerate() {
+    for (index, shape) in found.into_iter().enumerate() {
         out.body.push(mark(MARK, index));
-        let part = story.and_then(|story| document.parts.get(&story));
+        let part = shape.story.and_then(|story| document.parts.get(&story));
         out.body
             .extend(part.into_iter().flat_map(|part| part.blocks.clone()));
         let words = part.is_some();
-        frames.push(Frame { look, words });
+        let Shape { look, copy, .. } = shape;
+        frames.push(Frame { look, words, copy });
     }
     out.body.push(mark(MARK, frames.len()));
     Some(Frames {
@@ -244,7 +315,10 @@ impl Frames {
             } else {
                 String::new()
             };
-            let shape = format!("{{\\shp{{\\*\\shpinst{}{words}}}}}", frame.look);
+            let shape = format!(
+                "{{\\shp{{\\*\\shpinst{}{words}}}{}}}",
+                frame.look, frame.copy
+            );
             out = out.replace(&format!("{PLACE}{index}."), &shape);
         }
         Some(out)

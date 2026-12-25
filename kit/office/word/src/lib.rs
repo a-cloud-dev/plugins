@@ -3,6 +3,7 @@ mod cells;
 mod changed;
 mod crop;
 mod dark;
+mod drawn;
 mod edges;
 mod editor;
 mod flow;
