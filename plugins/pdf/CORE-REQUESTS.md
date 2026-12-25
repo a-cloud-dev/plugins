@@ -1,18 +1,18 @@
 # What PDF needs from the platform
 
-What costs people most comes first. Nothing here is worked around in the plugin. Numbers that are missing were answered, up to SDK `caa4e90`, and are in use: any number of saves in an hour, choosing a file again keeps the right to write, the whole page, links, download of the open file and of what was made here, the question "Open and allow changes", folders with a new one in My files, opening from Files, the keyboard at the start.
+What costs people most comes first. Nothing here is worked around in the plugin. Numbers that are missing were answered, up to SDK `711f257`, and are in use: any number of saves in an hour, choosing a file again keeps the right to write, the whole page, links, download of the open file and of what was made here, the question "Open and allow changes", folders with a new one in My files, opening from Files, the keyboard at the start.
 
 | | What is missing | What a person notices today | Wished interface |
 | --- | --- | --- | --- |
 | 1 | A `FilePicker` that was closed opens again only after the next click of the person (`remote/host/files.tsx`: `sequence() <= dismissed`) | When a folder is refused, the page wants to ask again at once, and nothing came. We give each question a `FilePicker` with a `key` of its own | `open` that went from false to true opens it, whoever caused it |
 | 2 | A surface cannot fill the screen: its frame has no `allowfullscreen` | Ctrl+L or F11 for one page on the whole screen, as Acrobat has it. The reading view hides everything of ours, the bar of a.cloud stays | `allow="fullscreen"` on the frame, or `surface.fullscreen(true)` right after a click |
 | 3 | A notification cannot be about a file of Files, only about a kind of ours, a calendar or an address book | Comments cannot name a person who then hears of it (`@Pia`), as Acrobat does in shared files. A thing of our own would show names of files to people who may not open them | `Notification::new("mentioned", Node, path)`: only who may open the file hears of it, and the link opens the file in the app |
-| 6 | Name, sharing and versions of the open file | The name in the head line cannot be changed, there is no button Share | announced; one place each is kept in `surface/pdf/Title.tsx` |
 | 7 | More files from Files for the open page | It works through a second visit of the page, one file at a time | `<Surface>` with `surface.choose({ accept, several })`, answering with files the page handed over |
 | 9 | `acloud-plugin dev` does not see files that were renamed or that replace a file by a move | The old version keeps running until the command is started again | watch the folder, not the single files |
 | 10 | Two built files with one name | `surface/editor.tsx` and `surface/assets/editor.js` clash in the package. The message is clear; `check` and `build` could say it before `dev` does | assets in a folder of their own |
 | 12 | The text of a PDF may hold the sign U+0000, and PostgreSQL refuses it: `crates/core/src/search/extract.rs:106` fails with "invalid byte sequence for encoding UTF8: 0x00" | Such a file is never found by its words, and the server log says "search job failed" | take U+0000 out of the text before it goes to `search_extract_cache` |
-| 13 | `server/resources/js/ui/marks/pdf.svg` still holds the old blue drawing of PDF, also in `52ea6e80` | In Files and in search a PDF looks like a document of Office. The bar above an open PDF shows the red logo now, through `icon={{ asset: 'logo.svg' }}` | take `plugins/pdf/assets/icon.svg` of `app/pdf` for `marks/pdf.svg` |
+| 14 | An update of the app renews the open page also while somebody is typing. `remote/host/session.ts:294` keeps the old session only when `unsavedIn(tree)` holds, and that (`host/kept.ts`) looks at `DockWindow` alone, not at `Page unsaved` | Somebody types a note, the administrator updates PDF: the note is empty afterwards, although the head line said "Not saved yet" and the page had set `unsaved` | `unsavedIn` also asks `Page unsaved`; the page is renewed as soon as that is false again |
+| 15 | The first Ctrl+K of a visit opens the search after about 340 ms, the next ones after 30 ms (same in Files) | What is typed in between goes to the page: in a PDF the letters S, U, D choose tools | load the search when the browser has time, right after the page is shown |
 
 ## Things
 
