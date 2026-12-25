@@ -4,7 +4,8 @@ use acloud::search::{self, Entry};
 use crate::acquaintance::{self, Fresh};
 use crate::category::Sorter;
 use crate::invitation;
-use crate::mailbox::{self, Folders, Letter, Narrow};
+use crate::jobs::{Delving, work};
+use crate::mailbox::{self, Folders, Letter, Narrow, Part};
 use crate::peek;
 use crate::people::Me;
 use crate::prefs;
@@ -60,12 +61,26 @@ fn cut(text: &str, most: usize) -> &str {
     &text[..end]
 }
 
-fn inside(letter: &Letter) -> String {
+fn is_text(part: &Part) -> bool {
+    part.size <= LARGEST_FILE && peek::is_text(&part.name, &part.media_type)
+}
+
+fn is_document(part: &Part) -> bool {
+    peek::is_document(&part.name, &part.media_type, part.size)
+}
+
+fn inside(letter: &Letter, is_deep: bool) -> String {
+    let mut room = peek::LARGEST_PACKED;
     let texts = letter
         .parts
         .iter()
-        .filter(|part| part.size <= LARGEST_FILE && peek::is_text(&part.name, &part.media_type))
+        .filter(|part| is_text(part) || is_deep && is_document(part))
         .take(FILES_READ)
+        .filter(|part| {
+            let fits = part.size <= room;
+            room -= if fits { part.size } else { 0 };
+            fits
+        })
         .filter_map(|part| mailbox::part(&letter.head.id, part.index).ok())
         .filter_map(|blob| peek::read(&blob).ok());
     texts
@@ -74,7 +89,16 @@ fn inside(letter: &Letter) -> String {
         .join("\n")
 }
 
-fn entry(about: &Subject, letter: &Letter) -> Entry {
+pub fn delve(delving: &Delving) -> Result<()> {
+    mailbox::on_behalf_of(&delving.person, || {
+        let about = subject(prefs::load(&delving.person)?.id);
+        let letters = mailbox::letters(std::slice::from_ref(&delving.letter))?;
+        let entries: Vec<Entry> = letters.iter().map(|one| entry(&about, one, true)).collect();
+        search::put(&entries)
+    })
+}
+
+fn entry(about: &Subject, letter: &Letter, is_deep: bool) -> Entry {
     let mut text = format!("{} {}\n", letter.from.name, letter.from.address);
     for part in &letter.parts {
         text.push_str(&part.name);
@@ -84,7 +108,7 @@ fn entry(about: &Subject, letter: &Letter) -> Entry {
     }
     text.push_str(crate::doc::split(&letter.text).0);
     text.push('\n');
-    text.push_str(&inside(letter));
+    text.push_str(&inside(letter, is_deep));
     let title = cut(&letter.head.subject, LONGEST_TITLE);
     Entry {
         id: letter.head.id.clone(),
@@ -112,8 +136,17 @@ fn put(
     let ids: Vec<String> = written.map(|head| head.id.clone()).collect();
     for some in ids.chunks(mailbox::LETTERS_AT_ONCE) {
         let letters = mailbox::letters(some)?;
-        let entries: Vec<Entry> = letters.iter().map(|one| entry(about, one)).collect();
+        let entries: Vec<Entry> = letters.iter().map(|one| entry(about, one, false)).collect();
         search::put(&entries)?;
+        for letter in letters
+            .iter()
+            .filter(|one| one.parts.iter().any(is_document))
+        {
+            work::DELVE.enqueue(&Delving {
+                person: me.id.clone(),
+                letter: letter.head.id.clone(),
+            })?;
+        }
         for letter in letters.iter().filter(|one| !me.is(&one.head.address)) {
             subscriptions::note(&me.id, letter)?;
         }

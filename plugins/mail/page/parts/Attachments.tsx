@@ -58,7 +58,8 @@ export function Attachments({ message, files, onNeed, wanted, onFound, teller }:
         <Dialog title={nameOf(shown)} description={size(t, shown.size)} open onClose={() => setShown(null)}>
           <Stack gap={3}>
             {shown.picture ? <Image file={pictureOf(shown)} alt={nameOf(shown)} /> : null}
-            {inside ? <TextField label={t('file.text')} value={inside.text} multiline disabled /> : null}
+            {inside && inside.text === '' ? <Text tone="muted">{t('file.no_text')}</Text> : null}
+            {inside && inside.text !== '' ? <TextField label={t('file.text')} value={inside.text} multiline disabled /> : null}
             {inside?.cut ? <Text tone="muted">{t('original.cut')}</Text> : null}
             {shown.huge ? <Text>{t('file.huge')}</Text> : ready ? null : <Text tone="muted">{t('files.loading')}</Text>}
             <Row gap={2}>

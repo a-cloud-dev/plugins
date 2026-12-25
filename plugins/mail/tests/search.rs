@@ -51,6 +51,31 @@ fn words_inside_a_text_attachment_are_found() {
 }
 
 #[test]
+fn words_inside_a_document_are_found_once_it_was_read() {
+    let lease = b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj \
+        2 0 obj << /Type /Pages /Kids [3 0 R] /Resources << /Font << /F 4 0 R >> >> >> endobj \
+        3 0 obj << /Type /Page /Contents 5 0 R >> endobj \
+        4 0 obj << /Type /Font /Subtype /Type1 >> endobj \
+        5 0 obj << /Length 1 >> stream\nBT /F 9 Tf (Marigold quay) Tj ET\nendstream endobj";
+    let mut post = Post::start();
+    let files = [("lease.pdf", "application/pdf", &lease[..])];
+    let id = post.arrive_with("lena@example.com", "Lease", "See inside.", &files);
+    post.learn();
+    assert_eq!(asked(&mut post, "marigold"), Vec::<String>::new());
+    post.app.run_jobs().expect("the lease is read");
+    assert_eq!(asked(&mut post, "marigold"), ["Lease"]);
+
+    let row = post.row("/", "Lease")["id"].as_str().unwrap().to_owned();
+    let open = post.page(&format!("/?open={row}"));
+    assert_eq!(
+        open["open"]["messages"][0]["body"]["files"][0]["readable"],
+        true
+    );
+    let peek = post.ask("/peek", json!({"message": id, "index": 0}));
+    assert_eq!(peek["text"], "Marigold quay");
+}
+
+#[test]
 fn operators_narrow_the_search() {
     let mut post = filled();
     assert_eq!(asked(&mut post, "from:tom"), ["Lunch", "Trip map"]);

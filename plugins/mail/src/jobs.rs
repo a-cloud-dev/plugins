@@ -33,6 +33,12 @@ pub struct Carrying {
 }
 
 #[data]
+pub struct Delving {
+    pub person: String,
+    pub letter: String,
+}
+
+#[data]
 pub struct Gone {
     pub person: String,
 }
@@ -42,7 +48,7 @@ pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{Carrying, Gone, Leaving, Passing, Reply, Waking};
+    use super::{Carrying, Delving, Gone, Leaving, Passing, Reply, Waking};
     use crate::office;
     use crate::store;
 
@@ -69,6 +75,11 @@ pub mod work {
     #[job]
     fn carry(carrying: Carrying) -> Result<()> {
         crate::import::carry(&carrying)
+    }
+
+    #[job]
+    fn delve(delving: Delving) -> Result<()> {
+        crate::index::delve(&delving)
     }
 
     #[job]

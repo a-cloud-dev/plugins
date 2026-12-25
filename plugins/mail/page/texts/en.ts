@@ -132,6 +132,7 @@ export const en = {
   'files.loading': 'Preparing the attachments …',
   'file.unnamed': 'File without a name',
   'file.huge': 'This file is too large to be taken out here. The original message holds it: download that and open it with a mail program.',
+  'file.no_text': 'No text was found inside. Download the file to see it.',
   'file.text': 'Content',
   'file.keep': 'Save to Files',
   'file.kept': 'Saved to Files',

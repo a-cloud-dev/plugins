@@ -133,7 +133,7 @@ fn a_text_attachment_can_be_looked_into() {
         ("list.txt", "text/plain", "Rope, Käse".as_bytes()),
         ("old.csv", "application/octet-stream", b"K\xe4se;2"),
         ("long.txt", "text/plain", long.as_bytes()),
-        ("map.pdf", "application/pdf", b"%PDF"),
+        ("map.zip", "application/zip", b"PK"),
     ];
     let id = post.arrive_with("lena@example.com", "Lists", "See the lists.", &files);
     let part = |index: u32| json!({"message": id, "index": index});

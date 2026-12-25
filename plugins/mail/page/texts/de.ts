@@ -132,6 +132,7 @@ export const de = {
   'files.loading': 'Die Anhänge werden vorbereitet …',
   'file.unnamed': 'Datei ohne Namen',
   'file.huge': 'Diese Datei ist zu groß, um sie hier herauszunehmen. Sie steckt in der Originalnachricht: Lade sie herunter und öffne sie mit einem Mailprogramm.',
+  'file.no_text': 'Darin wurde kein Text gefunden. Lade die Datei herunter, um sie zu sehen.',
   'file.text': 'Inhalt',
   'file.keep': 'In Dateien speichern',
   'file.kept': 'In Dateien gespeichert',

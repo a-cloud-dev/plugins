@@ -118,7 +118,8 @@ fn attached(message: &str, part: &Part, pictures: &[u32]) -> Attached {
         ready: false,
         huge: part.size > LARGEST_UNPACKED,
         picture: is_picture,
-        readable: peek::is_text(&part.name, &part.media_type),
+        readable: peek::is_text(&part.name, &part.media_type)
+            || peek::is_document(&part.name, &part.media_type, part.size),
         key: format!("{message}-{}", part.index),
     }
 }

@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["PDF files, documents, spreadsheets and presentations show their text when opened, and the search finds the words inside."]
+de = ["PDF-Dateien, Dokumente, Tabellen und Präsentationen zeigen beim Öffnen ihren Text, und die Suche findet die Wörter darin."]
+
+[[changelog]]
 version = "0.7.1"
 date = "2026-12-25"
 
