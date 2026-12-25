@@ -10,7 +10,6 @@
 6. **Code:** one unused text removed, eight functions made private, no comments, all rules green.
 
 **Tried for the platform:** `core-fix/unsaved` 0002 with two people holds; findings in its README. From it: a title typed during an update was lost, mended in 0.2.2.
-
 **Next:** the lines that are only equal, most used first, after the release.
 **Waits for:** `core-fix/unsaved` in a pair and a sign for unsent words (CR 9); PDF (CR 8); comments on pictures, columns (CR 3); a public page (CR 13).
 **Questions:** none.
