@@ -18,10 +18,11 @@ fn raw(from: &str, subject: &str, words: &str, files: &[File<'_>]) -> Vec<u8> {
     )
     .into_bytes();
     for (name, kind, bytes) in files {
-        let head = format!(
-            "--edge\r\nContent-Type: {kind}\r\n\
-             Content-Disposition: attachment; filename=\"{name}\"\r\n\r\n"
-        );
+        let placed = match name.is_empty() {
+            true => String::new(),
+            false => format!("Content-Disposition: attachment; filename=\"{name}\"\r\n"),
+        };
+        let head = format!("--edge\r\nContent-Type: {kind}\r\n{placed}\r\n");
         mail.extend(head.into_bytes());
         mail.extend(*bytes);
         mail.extend(b"\r\n");

@@ -4,12 +4,14 @@ use acloud::prelude::*;
 
 use crate::calendar::{self, Dated, Invited, Reply};
 use crate::mailbox::{self, Part};
+use crate::mime;
 use crate::peek;
 
 const LARGEST: u64 = 128 * 1024;
 const CALENDAR: &str = "text/calendar";
 const APP: &str = "mail";
 const CLASHES: usize = 3;
+const MOST_ADDRESSES: usize = 50;
 
 #[data]
 pub struct Clash {
@@ -47,7 +49,7 @@ fn kind(part: &Part) -> String {
 }
 
 fn is_calendar_file(part: &Part) -> bool {
-    kind(part) == "application/ics" || part.name.to_lowercase().ends_with(".ics")
+    mime::is_calendar_file(&kind(part), &part.name)
 }
 
 pub fn among(parts: &[Part]) -> Option<u32> {
@@ -59,8 +61,9 @@ pub fn among(parts: &[Part]) -> Option<u32> {
 }
 
 pub fn is_twin(part: &Part, parts: &[Part]) -> bool {
-    let is_unnamed = kind(part) == CALENDAR && !is_calendar_file(part);
-    is_unnamed && parts.iter().any(is_calendar_file)
+    let is_unnamed = kind(part) == CALENDAR && part.name == mime::INVITATION;
+    let mut others = parts.iter().filter(|one| one.index != part.index);
+    is_unnamed && others.any(is_calendar_file)
 }
 
 fn text(message: &str, index: u32) -> Result<String> {
@@ -140,13 +143,31 @@ fn asked(text: &str) -> Result<Invitation> {
     }
 }
 
+fn introduce() -> Result<()> {
+    let own: Vec<String> = mailbox::identities()?
+        .into_iter()
+        .map(|one| one.address)
+        .take(MOST_ADDRESSES)
+        .collect();
+    match calendar::reached_at(&own) {
+        Err(error) if error.kind() != ErrorKind::Internal => {
+            log::info!("the calendar does not take the addresses: {error}");
+            Ok(())
+        }
+        told => told,
+    }
+}
+
 pub fn read(message: &str, index: u32) -> Result<Invitation> {
-    asked(&text(message, index)?)
+    let text = text(message, index)?;
+    introduce()?;
+    asked(&text)
 }
 
 pub fn arrived(message: &str, index: u32) -> Result<()> {
     let text = text(message, index)?;
     let sender = mailbox::letter(message)?.from.address;
+    introduce()?;
     match calendar::arrived(&text, &sender) {
         Err(error) if error.kind() != ErrorKind::Internal => {
             log::info!("an event was not passed on: {error}");
@@ -165,6 +186,7 @@ pub fn respond(message: &str, index: u32, answer: &str) -> Result<Invitation> {
     };
     let text = text(message, index)?;
     let sender = mailbox::letter(message)?.from.address;
+    introduce()?;
     calendar::respond_to(&text, &sender, reply)?;
     asked(&text)
 }

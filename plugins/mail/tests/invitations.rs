@@ -43,7 +43,7 @@ fn body(post: &mut Post, id: &str) -> Value {
 #[test]
 fn an_invitation_is_found_in_every_usual_shape_and_listed_once() {
     let mut post = Post::start();
-    let hidden = ("attachment-1.calendar", "text/calendar; method=REQUEST");
+    let hidden = ("", "text/calendar; method=REQUEST");
     let shapes: [(&[File], Value, usize); 5] = [
         (&[hidden], json!(0), 1),
         (&[hidden, ("invite.ics", "application/ics")], json!(0), 1),
@@ -60,6 +60,8 @@ fn an_invitation_is_found_in_every_usual_shape_and_listed_once() {
     ];
     for (files, index, listed) in shapes {
         let id = with_files(&mut post, files);
+        let tiles = post.page("/")["list"]["rows"][0]["tiles"].clone();
+        assert_eq!(tiles.as_array().map(Vec::len), Some(listed));
         let body = body(&mut post, &id);
         assert_eq!(body["invitation"], index);
         assert_eq!(body["files"].as_array().map(Vec::len), Some(listed));
@@ -204,6 +206,28 @@ fn an_answer_reaches_the_calendar_by_itself_and_once() {
     post.ask("/index", json!({}));
     post.ask("/index", json!({}));
     assert_eq!(*given.borrow(), ["lena@example.com"]);
+}
+
+#[test]
+fn the_calendar_learns_the_own_addresses_before_it_is_asked() {
+    let mut post = Post::start();
+    let id = with_files(&mut post, &[("invite.ics", "text/calendar")]);
+    let own: Rc<RefCell<Vec<String>>> = Rc::default();
+    let (told, known) = (Rc::clone(&own), Rc::clone(&own));
+    let mut held = post.app.stand_ins();
+    held.peer("calendar::reached_at", move |(all,): (Vec<String>,)| {
+        told.replace(all);
+        Ok(())
+    });
+    held.peer("calendar::invitation", move |_: (String,)| {
+        assert!(!known.borrow().is_empty());
+        Ok(Some(invited(None)))
+    });
+    drop(held);
+
+    post.get(&format!("/invitation?message={id}&index=0"));
+    let given = post.page("/")["frame"]["identities"][0]["address"].clone();
+    assert_eq!(json!(*own.borrow()), json!([given]));
 }
 
 #[test]

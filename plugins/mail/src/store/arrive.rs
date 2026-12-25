@@ -76,7 +76,8 @@ pub fn prepare(blob: Blob) -> Result<Arrived> {
     let is_drawn = |part: &&Part| {
         part.id.is_some() && part.kind.starts_with("image/") && !part.is_placed("attachment")
     };
-    let shown = files.iter().enumerate().filter(|(_, part)| !is_drawn(part));
+    let is_listed = |part: &&Part| !is_drawn(part) && !mime::is_twin(part, &files);
+    let shown = files.iter().enumerate().filter(|(_, part)| is_listed(part));
     let enclosed = shown.take(MOST_NAMED).map(|(index, part)| Enclosed {
         index: u32::try_from(index).unwrap_or(u32::MAX),
         name: mime::clean(&mime::file_name(index, part), LONGEST_NAME),

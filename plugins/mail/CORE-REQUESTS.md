@@ -12,9 +12,8 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 
 ## 31. An address Mail gives is unknown to the others
 
-- **What:** Mail gives everybody an address (`ada.berg@example.org`), the directory knows only the confirmed one of the account. An invitation to the address of Mail is answered by Calendar with "You are not on the guest list".
-- **Also:** `mail::identities()` is empty for everybody while no outgoing mail server is set and the address is not confirmed, then Calendar knows no address of the reader at all and refuses every answer.
-- **Wished:** an app the administrator allows to do so tells the directory which addresses it has given to whom, and they count as confirmed: the server itself takes mail for them.
+- **Solved** by Calendar 1.5.0: Mail hands its addresses over with `reached_at` before it asks about an invitation. Walked with both apps on 5f1b2d60: an invitation to an address only Mail knows is answered and stands in the calendar.
+- **Left for the core:** `mail::identities()` is empty for everybody while no outgoing mail server is set and the address is not confirmed, then Calendar refuses every answer, because it sends through the core.
 
 ## 29. Apps that hold each other up
 
@@ -24,6 +23,8 @@ Seen on 05876c23 while Mail and Contacts were installed side by side.
 - **An optional app that comes later is not found.** Contacts was installed after Mail: every call was refused with 403 until Mail was installed again with a change; switching it off and on was not enough.
 - **Again on 0ed6eff9:** Contacts and Calendar of an older pair in the database, and the server loads no app at all, also not Mail, which fits: "the platform does not offer this interface: acloud:platform/mail".
 - **Solved** by 0ed6eff9: a missing optional app answers `unavailable`.
+
+- **On 5f1b2d60:** Mail, Contacts and Calendar of one pair run side by side, installed one after the other.
 
 ## 28. Ask another app for a person who is not there
 

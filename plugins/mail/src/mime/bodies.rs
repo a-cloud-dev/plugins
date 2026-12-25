@@ -66,6 +66,8 @@ impl<'a> Bodies<'a> {
     }
 }
 
+pub const INVITATION: &str = "invitation.ics";
+
 pub fn bodies(root: &Part) -> Bodies<'_> {
     let mut found = Bodies::default();
     if root.is_multipart() {
@@ -74,6 +76,16 @@ pub fn bodies(root: &Part) -> Bodies<'_> {
         found.leaf(root, "", 0);
     }
     found
+}
+
+pub fn is_calendar_file(kind: &str, name: &str) -> bool {
+    kind == "application/ics" || name.to_lowercase().ends_with(".ics")
+}
+
+pub fn is_twin(part: &Part, files: &[&Part]) -> bool {
+    let is_file =
+        |one: &&Part| is_calendar_file(&one.kind, one.name.as_deref().unwrap_or_default());
+    part.kind == "text/calendar" && !is_file(&part) && files.iter().any(is_file)
 }
 
 pub fn file_name(index: usize, part: &Part) -> String {
@@ -88,7 +100,7 @@ pub fn file_name(index: usize, part: &Part) -> String {
         return name;
     }
     let extension = match part.kind.as_str() {
-        "text/calendar" => return "invitation.ics".to_owned(),
+        "text/calendar" => return INVITATION.to_owned(),
         "message/rfc822" => "eml",
         "text/plain" => "txt",
         kind => kind.rsplit('/').next().unwrap_or("bin"),

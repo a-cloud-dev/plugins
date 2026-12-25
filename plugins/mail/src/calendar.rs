@@ -4,15 +4,45 @@
 mod raw {
     acloud::wit_bindgen::generate!({
         path: "deps/calendar.wit",
-        world: "plugin:calendar/use-calendar@1.4.0",
+        world: "plugin:calendar/use-calendar@1.5.0",
         runtime_path: "acloud::wit_bindgen::rt",
         generate_all,
     });
 }
 
 pub use raw::plugin::calendar::api::{
-    Attendee, Changes, Dated, Invited, Planned, Repeat, Reply, Span, Standing,
+    Attendee, BusyTimes, Changes, Dated, Invited, Planned, Repeat, Reply, Span, Standing, Taken,
 };
+
+#[track_caller]
+pub fn busy(
+    people: &[String],
+    from: impl Into<i64>,
+    to: impl Into<i64>,
+) -> acloud::Result<Vec<BusyTimes>> {
+    let from: i64 = from.into();
+    let to: i64 = to.into();
+    let stand_in = acloud::peer::stand_in("calendar::busy", || {
+        (people.to_vec(), from.to_owned(), to.to_owned())
+    });
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("calendar::busy", || {
+        raw::plugin::calendar::api::busy(people, from, to).map_err(failed)
+    })
+}
+
+#[track_caller]
+pub fn reached_at(addresses: &[String]) -> acloud::Result<()> {
+    let stand_in = acloud::peer::stand_in("calendar::reached_at", || (addresses.to_vec(),));
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("calendar::reached_at", || {
+        raw::plugin::calendar::api::reached_at(addresses).map_err(failed)
+    })
+}
 
 #[track_caller]
 pub fn calendars() -> acloud::Result<Vec<String>> {
