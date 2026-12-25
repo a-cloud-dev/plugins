@@ -87,3 +87,11 @@ A real a.cloud, debug build, `platform2/core-fixes` ac2ea981 with both patches, 
 - 0002 has no use for Office: its text lives in a room of its own, not in the shared editor. A word from the platform to a surface, "there is a new edition", would save every such app the way over the closed room.
 
 Not tried: two different people, Firefox, WebKit, a phone, a slow line.
+
+## Tried by Chat: 0001 in a real a.cloud, 2026-12-25
+
+`platform2/core-fixes` ac2ea981 with `keys/0003`, `bell` (both patches), `unsaved`, `search-ready`, `agenda` and `installed` on top, applied without a conflict; a release server with the finished frontend, Chat 0.3.2, Chromium. `tsc` and `vitest run` (1428 tests) are green for all of them together, before the second patch of `bell`.
+
+**It holds:** the dialog "New team" half filled in while Chat was updated. After 80 s, with the news of the update long there, the dialog and its name still stood; the new page came within 5 s after the dialog was closed.
+
+**Found beside it:** a partial reload brings the new edition along, and the new page began with the data of the first load. A page that is held back by `unsaved` meets the same. In Chat an old draft came back and was saved over the newer one. The cure is the second patch of `core-fix/bell`: the page says which edition it shows, and an older one gets everything anew. Not tried: 0002, Chat has no shared text.
