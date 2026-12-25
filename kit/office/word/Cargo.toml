@@ -22,5 +22,6 @@ wordcraft-fonts.workspace = true
 wordcraft-geom.workspace = true
 
 [dev-dependencies]
+flate2 = "1"
 base64.workspace = true
 zip = { version = "9", default-features = false, features = ["deflate"] }

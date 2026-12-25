@@ -7,4 +7,5 @@ export type OpenFile = {
   writable: boolean
   person: string
   options: string
+  words: string
 }

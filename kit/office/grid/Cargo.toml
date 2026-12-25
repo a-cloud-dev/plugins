@@ -22,4 +22,5 @@ gridcraft-xlsx.workspace = true
 office-bridge.workspace = true
 
 [dev-dependencies]
+flate2 = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }

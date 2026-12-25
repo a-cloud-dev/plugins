@@ -4,7 +4,7 @@ use deckcraft_engine::cmd::file::{add_opened, open_checked, pdf_bytes, save_byte
 use deckcraft_engine::model::Presentation;
 use deckcraft_engine::{DocState, Session, Target, command_specs};
 use office_bridge::together::Room;
-use office_bridge::{fits, reserved};
+use office_bridge::{Speller, fits, reserved};
 use serde_json::{Value, json};
 
 use crate::language::Language;
@@ -22,6 +22,7 @@ pub struct Editor {
     pub(crate) room: Option<Room<Deck>>,
     pub(crate) trimmed: u64,
     pub(crate) typed: Option<Typed>,
+    pub(crate) speller: Speller,
     edits: (u64, Option<Arc<Presentation>>),
 }
 
@@ -43,6 +44,7 @@ impl Editor {
             room: None,
             trimmed: 0,
             typed: None,
+            speller: Speller::with_english(),
             edits: (0, None),
         })
     }

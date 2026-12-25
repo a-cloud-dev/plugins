@@ -5,8 +5,9 @@ import { insertPicture } from './clipboard.ts'
 import { Crop } from './Crop.tsx'
 import { Input } from './Input.tsx'
 import { fitting, lensOf, onScreen, onSlide, type Lens } from './lens.ts'
-import { Menu, MiniBar } from './Menu.tsx'
+import { Menu, MiniBar, type Spot } from './Menu.tsx'
 import type { Model } from './model.ts'
+import { Waves } from './Waves.tsx'
 import { Others } from './Others.tsx'
 import { Overlay } from './Overlay.tsx'
 import { Painter } from './painter.ts'
@@ -78,14 +79,14 @@ export function Stage({ model, onZoomed }: { model: Model; onZoomed: (zoom: numb
   }, [painter])
   useLayoutEffect(() => painter.look({ lens, x: room.x, y: room.y, width: room.width, height: room.height }), [painter, lens, room])
   const { place, ...pointer } = usePointer({ session, lens: latest, field, readOnly })
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const [menu, setMenu] = useState<Spot | null>(null)
   const [quiet, setQuiet] = useState(true)
   const bar = quiet || readOnly || menu ? null : barSpot(view, lens, room)
   const context = async (event: { clientX: number; clientY: number; preventDefault: () => void; currentTarget: Element }) => {
     event.preventDefault()
     const box = event.currentTarget.getBoundingClientRect()
     const [x, y] = onSlide(lens, event.clientX - box.left, event.clientY - box.top)
-    const at = { x: event.clientX, y: event.clientY }
+    const at: Spot = { x: event.clientX, y: event.clientY, slide: [x, y] }
     await session.press({ kind: 'contextClick', x, y, mods: { shift: false, alt: false, cmd: false }, tol: 5 / lens.scale })
     setMenu(at)
   }
@@ -108,6 +109,7 @@ export function Stage({ model, onZoomed }: { model: Model; onZoomed: (zoom: numb
             onKeyDown={() => setQuiet(true)}
           >
             <Overlay view={view} lens={lens} gridlines={frame.gridlines} guides={frame.guides} readOnly={readOnly} onComment={() => change({ pane: 'comments' })} />
+            <Waves model={model} lens={lens} />
             {view.target.kind === 'slides' ? <Others model={model} lens={lens} /> : null}
             <Input model={model} lens={lens} field={field} />
             {frame.cropping && state.status.shape?.is === 'picture' ? <Crop key={state.status.shape.data.id} model={model} place={state.status.shape.place} lens={lens} /> : null}

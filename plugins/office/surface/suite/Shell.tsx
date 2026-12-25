@@ -21,6 +21,7 @@ import { useBar } from './bar.ts'
 import type { App, Area, Parts } from './app.ts'
 import { useOpened, type Opened } from './opened.ts'
 import { Options } from './options.ts'
+import { Vocabulary } from './vocabulary.ts'
 import { OptionsPage } from './OptionsPage.tsx'
 
 type Props<S extends Session> = { app: App<S>; surface: Area; file: OpenFile; dark: boolean }
@@ -49,7 +50,7 @@ function usePrinting(surface: Area, latest: { current: Parts | null }) {
   return { printing, print }
 }
 
-function Loaded<S extends Session>({ app, surface, file, dark, opened, options, requests }: Props<S> & { opened: Opened<S>; options: Options | null; requests: Requests }) {
+function Loaded<S extends Session>({ app, surface, file, dark, opened, options, vocabulary, requests }: Props<S> & { opened: Opened<S>; options: Options | null; vocabulary: Vocabulary; requests: Requests }) {
   const say = useWords()
   const { session, saving } = opened
   const readOnly = !file.writable
@@ -58,7 +59,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
   const [backstage, setBackstage] = useState(false)
   const { printing, print } = usePrinting(surface, latest)
   const keep = useCallback(() => session.finish().then(() => saving.now()), [session, saving])
-  const common = useMemo(() => ({ file: () => void session.finish().then(() => setBackstage(true)), print: () => void session.finish().then(print), save: () => void keep(), openLink: ({ address }: Params) => void surface.open(String(address)).catch(() => undefined) }), [print, keep, session, surface])
+  const common = useMemo(() => ({ file: () => void session.finish().then(() => setBackstage(true)), print: () => void session.finish().then(print), save: () => void keep(), learn: ({ word }: Params) => void vocabulary.add(session, String(word)), openLink: ({ address }: Params) => void surface.open(String(address)).catch(() => undefined) }), [print, keep, session, surface, vocabulary])
   const { form, setForm, open, run, host, press } = useActions({ app, session, readOnly, latest, field, common })
   const state = useStore(session.store, (held) => held) as ReturnType<S['store']['get']>
   const parts = app.use({ session, state, file, dark, readOnly, field, run, keep: (...made) => saving.made(...made) })
@@ -113,7 +114,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
           <Zoom zoom={parts.zoom} onZoom={parts.onZoom} />
         </footer>
         {backstage ? (
-          <Backstage options={options ? <OptionsPage options={options} session={session} /> : undefined} name={file.name} back={app.words.back} exporting={exporting} onClose={() => close(refocus)} onHome={() => void home()} onCopy={() => void saving.copy()} onPrint={() => close(() => void print())}>
+          <Backstage options={<OptionsPage options={options} vocabulary={vocabulary} session={session} />} name={file.name} back={app.words.back} exporting={exporting} onClose={() => close(refocus)} onHome={() => void home()} onCopy={() => void saving.copy()} onPrint={() => close(() => void print())}>
             <Fragment key={form ? 'asking' : 'shown'}>{parts.properties}</Fragment>
           </Backstage>
         ) : null}
@@ -135,8 +136,15 @@ export function Shell<S extends Session>(props: Props<S>) {
   const requests = useRef<(request: Request) => void>(() => undefined)
   const { app, surface, file } = props
   const options = useMemo(() => (app.correcting ? new Options(app.correcting, file.options, (content) => surface.send('options', content)) : null), [app, surface])
-  const prepare = useCallback((session: S) => options?.apply(session) ?? Promise.resolve(), [options])
+  const vocabulary = useMemo(() => new Vocabulary(file.words, (learned) => surface.send('words', learned)), [surface])
+  const prepare = useCallback(
+    async (session: S) => {
+      await options?.apply(session)
+      await vocabulary.apply(session)
+    },
+    [options, vocabulary],
+  )
   const { step, reason, opened, again, tryPassword } = useOpened(app, surface, file, requests, prepare)
   if (!opened) return <Opening file={props.file} assets={props.surface.assets} step={step} reason={reason} onHome={() => props.surface.send('home')} onAgain={again} onPassword={tryPassword} />
-  return <Loaded key={opened.turn} {...props} options={options} opened={opened} requests={requests} />
+  return <Loaded key={opened.turn} {...props} options={options} vocabulary={vocabulary} opened={opened} requests={requests} />
 }

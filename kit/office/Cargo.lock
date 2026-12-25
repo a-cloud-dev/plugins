@@ -2990,6 +2990,8 @@ dependencies = [
 name = "office-bridge"
 version = "0.1.0"
 dependencies = [
+ "craft-proof",
+ "flate2",
  "serde",
  "serde_json",
  "talc",
@@ -3005,6 +3007,7 @@ dependencies = [
  "deckcraft-engine",
  "deckcraft-fonts",
  "deckcraft-text",
+ "flate2",
  "office-bridge",
  "serde",
  "serde_json",
@@ -3016,6 +3019,7 @@ dependencies = [
 name = "office-grid"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "gridcraft-chart",
  "gridcraft-engine",
  "gridcraft-xlsx",
@@ -3031,6 +3035,7 @@ name = "office-word"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "flate2",
  "office-bridge",
  "serde",
  "serde_json",

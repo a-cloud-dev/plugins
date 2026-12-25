@@ -5,6 +5,7 @@ use gridcraft_engine::core::Value;
 use gridcraft_engine::io::{open_bytes_with_password, save_bytes};
 use gridcraft_engine::model::{CalcMode, Sheet, ValidationKind, Workbook};
 use gridcraft_engine::{DocState, Session, Trust, UiRequest, command_specs};
+use office_bridge::Speller;
 use office_bridge::together::Room;
 use office_bridge::{Theme, fits, reserved};
 use serde_json::{Value as Json, json};
@@ -16,7 +17,7 @@ use crate::live::PLACES;
 use crate::objects;
 use crate::paper::Paper;
 use crate::plain::{Plain, is_plain};
-use crate::proof::{MEND, TEXTS};
+use crate::proof::MEND;
 use crate::reason::WHY;
 use crate::steps::{HOME, Row, STEP};
 use crate::together::Grid;
@@ -83,6 +84,7 @@ pub struct Editor {
     pub(crate) room: Option<Room<Grid>>,
     pub(crate) trimmed: u64,
     pub(crate) password: Option<String>,
+    pub(crate) speller: Speller,
 }
 
 impl Editor {
@@ -120,6 +122,7 @@ impl Editor {
             room: None,
             trimmed: 0,
             password: password.map(String::from),
+            speller: Speller::with_english(),
         })
     }
 
@@ -178,8 +181,8 @@ impl Editor {
         if id == WHY {
             return Ok(json!({ "value": self.why()?, "requests": [] }));
         }
-        if id == TEXTS {
-            return Ok(json!({ "value": self.texts()?, "requests": [] }));
+        if let Some(value) = self.proofed(id, params) {
+            return Ok(json!({ "value": value?, "requests": [] }));
         }
         if id == MEND {
             return self.mend(params);

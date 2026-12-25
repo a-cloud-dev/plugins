@@ -33,9 +33,24 @@ fn typed(speech: &str) -> Result<String, String> {
 }
 
 #[test]
-fn quotes_follow_the_language_of_the_person_when_the_text_names_none() -> Result<(), String> {
+fn quotes_follow_the_language_of_the_text() -> Result<(), String> {
     assert_eq!(typed("de")?, "„ja“");
-    assert_eq!(typed("en")?, "“ja”");
+    assert_eq!(typed("en")?, "„ja“");
+    Ok(())
+}
+
+#[test]
+fn quotes_follow_the_language_of_the_person_when_the_text_names_none() -> Result<(), String> {
+    const BLANK: &[u8] = include_bytes!("../../../../plugins/office/assets/blank.pptx");
+    for (speech, quoted) in [("de", "„ja“"), ("en", "“ja”")] {
+        let mut editor = Editor::open("blank.pptx", BLANK)?;
+        editor.speak(speech);
+        for sign in ["\"", "ja", "\""] {
+            editor.run(TYPE, &json!({ "text": sign }))?;
+        }
+        let slide = editor.run("slide.inspect", &json!({ "index": 0 }))?;
+        assert_eq!(slide["value"]["shapes"][0]["text"], quoted);
+    }
     Ok(())
 }
 

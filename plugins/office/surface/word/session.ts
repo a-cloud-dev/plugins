@@ -104,6 +104,7 @@ export class WordSession extends Session<WordState> {
   constructor(engine: Engine, requested: (request: Request) => void) {
     super(engine, requested, FIRST)
     this.wardrobe = new Wardrobe(engine)
+    this.reads = true
   }
 
   override run(id: string, params: Params = {}): Promise<unknown> {

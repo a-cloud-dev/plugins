@@ -5,7 +5,7 @@ import type { Action, Host } from '../ui/ribbon.ts'
 import type { App, Key, Parts } from './app.ts'
 
 const NATIVE = ['copy', 'cut', 'paste']
-const READING = ['copy', 'file', 'print', 'openLink']
+const READING = ['learn', 'copy', 'file', 'print', 'openLink']
 const HISTORY = ['edit.undo', 'edit.redo']
 const COMMON: readonly Key[] = [
   { key: 'p', id: 'ui.print' },

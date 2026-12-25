@@ -109,10 +109,10 @@ pub fn keep_place(folder: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn options(kind: Kind) -> Result<String> {
+pub fn options(kind: &str) -> Result<String> {
     let found = Options::query()
         .filter(Options::PERSON.eq(me()?.id))
-        .filter(Options::KIND.eq(kind.key()))
+        .filter(Options::KIND.eq(kind))
         .all()?;
     Ok(found
         .into_iter()
@@ -121,13 +121,13 @@ pub fn options(kind: Kind) -> Result<String> {
         .unwrap_or_default())
 }
 
-pub fn keep_options(kind: Kind, content: &str) -> Result<()> {
+pub fn keep_options(kind: &str, content: &str) -> Result<()> {
     statement(
         r#"INSERT INTO "options" ("person", "kind", "content") VALUES ($1, $2, $3)
            ON CONFLICT ("person", "kind") DO UPDATE SET "content" = excluded."content""#,
     )
     .bind(me()?.id)
-    .bind(kind.key().to_owned())
+    .bind(kind.to_owned())
     .bind(content.to_owned())
     .execute()?;
     Ok(())

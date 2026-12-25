@@ -18,6 +18,7 @@ mod press;
 mod proof;
 mod quotes;
 mod samples;
+mod spelling;
 mod styles;
 mod together;
 mod twins;
@@ -48,6 +49,16 @@ impl Engine {
     pub fn dress(&mut self, font: &[u8]) -> Result<(), JsError> {
         self.editor
             .dress(font)
+            .map_err(|error| JsError::new(&error))
+    }
+
+    pub fn speaks(&self) -> bool {
+        self.editor.speaks()
+    }
+
+    pub fn teach(&mut self, list: &[u8]) -> Result<(), JsError> {
+        self.editor
+            .teach(list)
             .map_err(|error| JsError::new(&error))
     }
 

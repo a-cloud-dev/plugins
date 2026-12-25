@@ -2,9 +2,12 @@ import assert from 'node:assert/strict'
 import { opened, savedFrom, test } from './opened.mjs'
 import { part } from './zip.mjs'
 
-test('a German document says that the browser checks it and takes what was mended', async () => {
+test('a French document says that the browser checks it and takes what was mended', async () => {
   const at = await opened('blank-de.docx', '.sheet')
   const { keyboard } = at.page
+  await at.tab('Überprüfen')
+  await at.press('Sprache')
+  await at.frame.getByRole('menuitemcheckbox', { name: 'Französisch' }).click()
   await keyboard.type('Dass ist gut.')
   await keyboard.press('Enter')
   await keyboard.type('Ein Fehlerr')
@@ -23,8 +26,8 @@ test('a German document says that the browser checks it and takes what was mende
   await at.page.close()
 })
 
-test('a presentation is checked text by text, a word is mended in its place', async () => {
-  const at = await opened('pitch-de.pptx', '.stage')
+test('without the list of words a presentation is checked text by text, a word is mended in its place', async () => {
+  const at = await opened('pitch-de.pptx', '.stage', '', false)
   await at.tab('Überprüfen')
   await at.press('Rechtschreibung')
   const pane = at.frame.locator('.pane')
@@ -38,7 +41,7 @@ test('a presentation is checked text by text, a word is mended in its place', as
 })
 
 test('speaker notes are checked too and mended beside the slide', async () => {
-  const at = await opened('pitch-de.pptx', '.stage')
+  const at = await opened('pitch-de.pptx', '.stage', '', false)
   const notes = at.frame.locator('.notes textarea')
   await notes.fill('Erst gruessen, dann zeigen')
   await at.tab('Überprüfen')
@@ -56,7 +59,7 @@ test('speaker notes are checked too and mended beside the slide', async () => {
 })
 
 test('Enter and closing the pane both keep what was typed', async () => {
-  const at = await opened('pitch-de.pptx', '.stage')
+  const at = await opened('pitch-de.pptx', '.stage', '', false)
   const { keyboard } = at.page
   await at.tab('Überprüfen')
   await at.press('Rechtschreibung')
@@ -73,8 +76,8 @@ test('Enter and closing the pane both keep what was typed', async () => {
   await at.page.close()
 })
 
-test('a sheet is checked text by text, a text that stands in many cells is mended in all of them', async () => {
-  const at = await opened('blank-de.xlsx', '.cells canvas')
+test('without the list of words a sheet is checked text by text, a text that stands in many cells is mended in all of them', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas', '', false)
   const { keyboard } = at.page
   for (const text of ['Strasse', 'ofen', '12', 'ofen']) {
     await keyboard.type(text)
@@ -102,7 +105,7 @@ test('a sheet is checked text by text, a text that stands in many cells is mende
 })
 
 test('a break inside a cell survives mending, a note is gone through as well', async () => {
-  const at = await opened('blank-de.xlsx', '.cells canvas')
+  const at = await opened('blank-de.xlsx', '.cells canvas', '', false)
   const { keyboard } = at.page
   await keyboard.type('Erste Zeile')
   await keyboard.press('Alt+Enter')

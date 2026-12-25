@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use office_bridge::together::Room;
-use office_bridge::{MAX_SIDE, Theme, fits, reserved};
+use office_bridge::{MAX_SIDE, Speller, Theme, fits, reserved};
 use serde_json::{Value, json};
 use wordcraft_engine::Session;
 use wordcraft_engine::doc::Document;
@@ -22,6 +22,7 @@ use crate::markdown::with_pictures;
 use crate::press::PRESS;
 use crate::proof::{MEND, TEXTS};
 use crate::quotes::INSERT;
+use crate::spelling::OWN;
 use crate::styles::STYLES;
 use crate::together::Word;
 
@@ -44,6 +45,8 @@ pub struct Editor {
     pub(crate) paged: bool,
     pub(crate) lock: Option<(String, Password)>,
     pub(crate) room: Option<Room<Word>>,
+    pub(crate) speller: Speller,
+    pub(crate) typing: bool,
 }
 
 impl Editor {
@@ -59,6 +62,8 @@ impl Editor {
             paged: false,
             lock: password.map(|password| (ending(name), Password::new(password))),
             room: None,
+            speller: Speller::default(),
+            typing: false,
         })
     }
 
@@ -67,10 +72,12 @@ impl Editor {
             return answer.map(|value| json!({ "value": value }));
         }
         let before = self.session.rev();
+        let focus = self.session.sel.focus.clone();
         let answer = self.run_alone(id, params);
         if self.session.rev() != before {
             self.wrote();
         }
+        self.typed(id, before, &focus);
         answer
     }
 
@@ -86,6 +93,7 @@ impl Editor {
             FOLLOW => self.follow(),
             PICTURE => Ok(self.picture()),
             CELLS => self.delete_cells(params),
+
             _ => return None,
         })
     }
@@ -93,6 +101,14 @@ impl Editor {
     fn run_alone(&mut self, id: &str, params: &Value) -> Result<Value, String> {
         if let Some(answer) = self.of_surface(id, params) {
             return answer;
+        }
+        if let Some(answer) = self.proofed(id, params) {
+            return Ok(answer);
+        }
+        if OWN.contains(&id)
+            && let Some(answer) = self.spelled(id, params)
+        {
+            return answer.map(|value| json!({ "value": value, "requests": [] }));
         }
         if reserved(id) {
             return Err(format!("{id} is not available here"));

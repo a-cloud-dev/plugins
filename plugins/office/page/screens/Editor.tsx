@@ -13,7 +13,7 @@ type Kept = { upload: string; extension: string; name: string | null; open: bool
 
 const textOf = (data: unknown, key: string): string => String((data as Record<string, unknown> | null)?.[key] ?? '')
 
-export function Editor({ file = '', name = '', kind = 'document', version = '', size = 0, writable = false, person = '', options = '' }: Partial<Props>) {
+export function Editor({ file = '', name = '', kind = 'document', version = '', size = 0, writable = false, person = '', options = '', words = '' }: Partial<Props>) {
   const t = useT()
   const call = useCall()
   const visit = useVisit()
@@ -61,6 +61,7 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
     if (type === 'back') come()
     if (type === 'reload') void reload()
     if (type === 'options') void call('post', post('/options'), { kind, content: String(data) })
+    if (type === 'words') void call('post', post('/words'), data as { word: string; known: boolean })
     if (type === 'save') void save(textOf(data, 'upload'), textOf(data, 'version') || null)
     if (type === 'version') known(String(data))
     if (type === 'now') void now().then((held) => surface.send('now', held))
@@ -79,7 +80,7 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
         onFind={(text) => surface.send('find', text)}
         onBack={() => (told.state ? surface.send('home') : home())}
       />
-      <Surface key={`${file}:${turn}`} name="editor" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ file, name: title, kind, version, size, writable, person, options }} files={{ content: 'content' }} onMessage={hear} />
+      <Surface key={`${file}:${turn}`} name="editor" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ file, name: title, kind, version, size, writable, person, options, words }} files={{ content: 'content' }} onMessage={hear} />
       <FolderPicker
         open={keeping !== null}
         onClose={() => setKeeping(null)}

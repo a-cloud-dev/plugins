@@ -1,0 +1,28 @@
+The list of German words that comes with Office (assets/words/german.dat) is
+published under the Creative Commons Attribution-ShareAlike 4.0 International
+licence: https://creativecommons.org/licenses/by-sa/4.0/
+
+It was made from the works below. They were joined, brought to the spelling
+that has been in force since 2006, extended by forms and by lists of our own,
+and packed. The program that does this lies beside the engines, in
+kit/office/german.
+
+- german-pos-dict, an extensive morphological and syntactic lexicon for German
+  by the LanguageTool community, CC BY-SA 4.0:
+  https://github.com/languagetool-org/german-pos-dict
+  taken from the packages german-words-dict, german-adjectives-dict and
+  german-verbs-dict 3.4.0, copyright 2019 Ludan Stoecklé:
+  https://github.com/RosaeNLG/rosaenlg
+- german-nouns 1.2.5 by Gregor Weichbrodt, CC BY-SA 4.0:
+  https://github.com/gambolputty/german-nouns
+  taken from the German Wiktionary and its authors, CC BY-SA:
+  https://de.wiktionary.org
+- wordfreq 3.1.1 by Robyn Speer, data under CC BY-SA 4.0:
+  https://github.com/rspeer/wordfreq
+  used only to mark which words are common. It contains data from Google Books
+  Ngrams (http://books.google.com/ngrams), the Leeds Internet Corpus of the
+  University of Leeds Centre for Translation Studies, Wikipedia, ParaCrawl
+  (https://paracrawl.eu), OPUS OpenSubtitles 2018
+  (http://www.opensubtitles.org) and the freely available SUBTLEX word lists
+  by Marc Brysbaert et al.
+  (http://crr.ugent.be/programs-data/subtitle-frequencies).

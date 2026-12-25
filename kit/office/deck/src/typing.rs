@@ -15,11 +15,17 @@ pub struct Typed {
 }
 
 impl Editor {
+    pub(crate) fn is_typing(&self) -> bool {
+        self.state()
+            .zip(self.typed.as_ref())
+            .is_some_and(|(state, typed)| {
+                Arc::ptr_eq(&state.doc, &typed.document) && state.selection.text == typed.place
+            })
+    }
+
     pub(crate) fn write(&mut self, params: &Value) -> Result<Value, String> {
-        let before = self.typed.take();
-        let goes_on = self.state().zip(before).is_some_and(|(state, before)| {
-            Arc::ptr_eq(&state.doc, &before.document) && state.selection.text == before.place
-        });
+        let goes_on = self.is_typing();
+        self.typed = None;
         let steps = self.state().map_or(0, |state| state.history.undo.len());
         let done = self.typed_once(params)?;
         if params["as"].is_string() {

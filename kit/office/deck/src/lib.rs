@@ -79,6 +79,16 @@ impl Engine {
             .map_err(|error| JsError::new(&error))
     }
 
+    pub fn speaks(&self) -> bool {
+        self.editor.speaks()
+    }
+
+    pub fn teach(&mut self, list: &[u8]) -> Result<(), JsError> {
+        self.editor
+            .teach(list)
+            .map_err(|error| JsError::new(&error))
+    }
+
     pub fn run(&mut self, id: &str, params: &str) -> String {
         answer(parse(params).and_then(|params| self.editor.run(id, &params))).to_string()
     }

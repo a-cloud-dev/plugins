@@ -1,5 +1,5 @@
 import { AlignCenter, AlignLeft, Bold, ClipboardPaste, Copy, Italic, Layers, Link2, MessageSquarePlus, PaintBucket, Scissors, SquarePlus, Subtitles, Trash2, Type } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useWords } from '../core/words.ts'
 import { Combo } from '../ui/Combo.tsx'
 import { ControlView, MenuList } from '../ui/Control.tsx'
@@ -11,7 +11,8 @@ import type { Model } from './model.ts'
 import { GROUPING, ORDER } from './tabs/common.ts'
 import { DIAGRAMS } from './diagrams.ts'
 
-type Spot = { x: number; y: number }
+export type Spot = { x: number; y: number; slide?: readonly [number, number] }
+type Slip = { word: string; suggestions: readonly string[] }
 
 const LINE: Entry = { line: true }
 
@@ -109,9 +110,23 @@ const EMPTY = ({ frame }: Model): readonly Entry[] => [
   { id: 'ui.guides', params: { on: !frame.guides }, words: ['Guides', 'Führungslinien'], on: () => frame.guides },
 ]
 
+function better(slip: Slip | null): readonly Entry[] {
+  if (!slip) return []
+  const { suggestions, ...place } = slip
+  return [
+    ...suggestions.slice(0, 5).map((to): Entry => ({ id: 'review.spellingChange', params: { ...place, to }, words: [to, to] })),
+    { id: 'spell.ignore', params: { word: slip.word }, words: ['Ignore all', 'Alle ignorieren'] },
+    { id: 'ui.learn', params: { word: slip.word }, words: ['Add to dictionary', 'Zum Wörterbuch hinzufügen'] },
+    LINE,
+  ]
+}
+
 export function Menu({ model, at, onClose }: { model: Model; at: Spot; onClose: () => void }) {
   const say = useWords()
   const { view, status } = model.state
+  const [slip, setSlip] = useState<Slip | null | undefined>(undefined)
+  useEffect(() => void model.session.ask<Slip>('spell.near', { at: at.slide }).then(setSlip), [model.session])
+  if (slip === undefined) return null
   const typing = view.text !== null && status.shape?.is !== 'table'
   const own = typing ? TYPING : view.shapes.length ? objectEntries(model) : EMPTY(model)
   return (
@@ -122,7 +137,7 @@ export function Menu({ model, at, onClose }: { model: Model; at: Spot; onClose: 
           <hr />
         </>
       ) : null}
-      <MenuList items={[...(view.shapes.length ? CLIPBOARD : CLIPBOARD.slice(2)), LINE, ...own]} close={onClose} label={say(['Commands', 'Befehle'])} />
+      <MenuList items={[...better(slip), ...(view.shapes.length ? CLIPBOARD : CLIPBOARD.slice(2)), LINE, ...own]} close={onClose} label={say(['Commands', 'Befehle'])} />
     </At>
   )
 }

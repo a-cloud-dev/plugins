@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useWords } from '../../core/words.ts'
 import { Pane } from '../../ui/Pane.tsx'
 import { Proof, type Text } from '../../ui/Proof.tsx'
+import { Slip, UNKNOWN } from '../../ui/Slip.tsx'
 import type { Model } from '../model.ts'
 
 type Issue = { done?: boolean; text?: string; kind?: string; message?: string; suggestions?: string[]; lang?: string }
@@ -13,7 +14,7 @@ export function Spelling({ model, onClose }: { model: Model; onClose: () => void
   const [issue, setIssue] = useState<Issue | null>(null)
   const { session } = model
   const next = useCallback(async () => setIssue((await session.run('review.spelling')) as Issue), [session])
-  useEffect(() => void next(), [next])
+  useEffect(() => void session.speller.teach(true).then(next), [session, next])
   const [texts, setTexts] = useState<readonly Placed[] | null>(null)
   const { revision } = model.state.view
   useEffect(() => void session.ask<Placed[]>('surface.texts').then((list) => setTexts(list ?? [])), [session, revision])
@@ -27,33 +28,15 @@ export function Spelling({ model, onClose }: { model: Model; onClose: () => void
       {issue?.done && texts?.length ? <Proof texts={texts} onShow={(text) => void show(text)} onMend={({ place }, change) => void session.run('surface.mend', { place, ...change })} /> : null}
       {issue?.done && texts?.length === 0 ? <p>{say(['No more mistakes found.', 'Keine weiteren Fehler gefunden.'])}</p> : null}
       {issue?.text ? (
-        <>
-          <p>
-            <span className="soft">{issue.kind === 'spelling' ? say(['Not in the dictionary', 'Nicht im Wörterbuch']) : say(['Please check', 'Bitte prüfen'])}</span>
-            <br />
-            <b className="wrong">{issue.text}</b>
-          </p>
-          <ul className="choices">
-            {(issue.suggestions ?? []).slice(0, 8).map((text) => (
-              <li key={text}>
-                <button type="button" className="entry" onClick={() => void act('review.applySuggestion', { text })}>
-                  <span>{text}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="line">
-            <button type="button" onClick={() => void act('caret.right')}>
-              {say(['Skip', 'Überspringen'])}
-            </button>
-            <button type="button" onClick={() => void act('review.ignoreAll')}>
-              {say(['Ignore all', 'Alle ignorieren'])}
-            </button>
-            <button type="button" onClick={() => void act('review.addToDictionary', { word: issue.text })}>
-              {say(['Add', 'Hinzufügen'])}
-            </button>
-          </div>
-        </>
+        <Slip
+          word={issue.text}
+          about={issue.kind === 'spelling' ? UNKNOWN : ['Please check', 'Bitte prüfen']}
+          guesses={(issue.suggestions ?? []).slice(0, 8)}
+          onTake={(text) => void act('review.applySuggestion', { text })}
+          onSkip={() => void act('caret.right')}
+          onIgnore={() => void act('review.ignoreAll')}
+          onLearn={() => (model.run({ id: 'ui.learn', params: { word: issue.text }, words: UNKNOWN }), void session.settled().then(next))}
+        />
       ) : null}
     </Pane>
   )

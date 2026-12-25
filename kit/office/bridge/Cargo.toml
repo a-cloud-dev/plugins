@@ -10,9 +10,13 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+craft-proof.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[dev-dependencies]
+flate2 = "1"
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 talc = "5.2"

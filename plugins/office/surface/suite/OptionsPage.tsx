@@ -4,6 +4,8 @@ import type { Params, Session } from '../core/session.ts'
 import { useWords } from '../core/words.ts'
 import { Form } from '../ui/Form.tsx'
 import type { Entry, Options } from './options.ts'
+import { OwnWords } from './OwnWords.tsx'
+import type { Vocabulary } from './vocabulary.ts'
 
 type Change = (made: Promise<Params | null>) => void
 
@@ -45,7 +47,7 @@ function Entries({ options, session, entries, change }: { options: Options; sess
   )
 }
 
-export function OptionsPage({ options, session }: { options: Options; session: Session }) {
+function Correcting({ options, session }: { options: Options; session: Session }) {
   const say = useWords()
   const [held, setHeld] = useState<Params | null>(null)
   useEffect(() => void options.read(session).then(setHeld), [options, session])
@@ -53,9 +55,7 @@ export function OptionsPage({ options, session }: { options: Options; session: S
   const change: Change = (made) => void made.then((answer) => answer && setHeld(answer))
   const { groups, entries } = options.correcting
   return (
-    <section className="options">
-      <h2>{say(['Options', 'Optionen'])}</h2>
-      <p className="soft">{say(['These settings are yours and hold for every file you open.', 'Diese Einstellungen gehören dir und gelten für jede Datei, die du öffnest.'])}</p>
+    <>
       {groups.map(([words, items]) => (
         <fieldset key={words[0]}>
           <legend>{say(words)}</legend>
@@ -71,6 +71,18 @@ export function OptionsPage({ options, session }: { options: Options; session: S
         </fieldset>
       ))}
       <Entries options={options} session={session} entries={entries(held)} change={change} />
+    </>
+  )
+}
+
+export function OptionsPage({ options, vocabulary, session }: { options: Options | null; vocabulary: Vocabulary; session: Session }) {
+  const say = useWords()
+  return (
+    <section className="options">
+      <h2>{say(['Options', 'Optionen'])}</h2>
+      <p className="soft">{say(['These settings are yours and hold for every file you open.', 'Diese Einstellungen gehören dir und gelten für jede Datei, die du öffnest.'])}</p>
+      {options ? <Correcting options={options} session={session} /> : null}
+      <OwnWords vocabulary={vocabulary} session={session} />
     </section>
   )
 }

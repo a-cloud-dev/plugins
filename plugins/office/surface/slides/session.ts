@@ -48,6 +48,7 @@ export class SlidesSession extends Session<SlidesState> {
   constructor(engine: Engine, requested: (request: Request) => void) {
     super(engine, (request) => requested(wished(request as Asked)), FIRST)
     this.wardrobe = new Wardrobe(engine)
+    this.reads = true
   }
 
   override async open(name: string, bytes: ArrayBuffer, password?: string): Promise<void> {

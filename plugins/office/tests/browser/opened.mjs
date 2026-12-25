@@ -18,9 +18,10 @@ after(async () => {
   server.stop()
 })
 
-export async function opened(file, drawn, name = '') {
+export async function opened(file, drawn, name = '', words = true) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(8000)
+  if (!words) await page.route('**/words/*', (route) => route.fulfill({ body: 'damaged' }))
   const refused = []
   page.on('console', (message) => message.type() === 'error' && refused.push(message.text()))
   await page.goto(`${server.address}/?file=${file}${name && `&name=${name}`}`)

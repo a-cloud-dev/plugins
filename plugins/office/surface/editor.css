@@ -88,6 +88,9 @@ h1, h2, h3, p { margin: 0; }
 .sheet { position: absolute; background: #fff; box-shadow: var(--paper-shadow); }
 .sheet canvas { position: absolute; left: 0; }
 html.dark .sheet { background: #202024; }
+.wave { position: absolute; overflow: visible; pointer-events: none; }
+.wave path, path.wave { fill: none; stroke: #d33; stroke-width: 1; }
+html.dark .wave path { stroke: #ff7a72; }
 .marked { position: absolute; background: var(--select); pointer-events: none; }
 .caret { position: absolute; width: 0; border-left: 1.5px solid #111; pointer-events: none; animation: blink 1.06s steps(1) infinite; }
 html.dark .caret { border-color: #eee; }
@@ -103,7 +106,7 @@ html.dark .caret { border-color: #eee; }
 .pane label > span { display: block; color: var(--muted-foreground); margin-bottom: 4px; }
 .pane .check, .field.check label { display: flex; gap: 8px; align-items: center; }
 .pane .check > span { margin: 0; color: inherit; }
-.pane .line { display: flex; gap: 8px; align-items: center; }
+.pane .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pane .line output { flex: 1; color: var(--muted-foreground); }
 input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.typing) { width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); }
 .combo input { min-height: 28px; }

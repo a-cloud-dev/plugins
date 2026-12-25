@@ -14,7 +14,7 @@ function entriesOf(model: Model, issue: Issue): Entry[] {
   if (issue?.text) {
     const words = (issue.suggestions ?? []).slice(0, 5)
     entries.push(...words.map((text) => ({ id: 'review.applySuggestion', params: { text }, words: [text, text] as const })))
-    entries.push({ id: 'review.ignoreAll', words: ['Ignore all', 'Alle ignorieren'] }, { id: 'review.addToDictionary', params: { word: issue.text }, words: ['Add to dictionary', 'Zum Wörterbuch hinzufügen'] }, { line: true })
+    entries.push({ id: 'review.ignoreAll', words: ['Ignore all', 'Alle ignorieren'] }, { id: 'ui.learn', params: { word: issue.text }, words: ['Add to dictionary', 'Zum Wörterbuch hinzufügen'] }, { line: true })
   }
   entries.push({ id: 'ui.cut', words: ['Cut', 'Ausschneiden'], icon: Scissors }, { id: 'ui.copy', words: ['Copy', 'Kopieren'], icon: Copy }, { id: 'ui.paste', words: ['Paste', 'Einfügen'], icon: ClipboardPaste }, { line: true })
   if (!disabled.has('table.deleteTable')) {

@@ -35,7 +35,7 @@ const shared = {
 const alone = { save: () => setTimeout(() => window.tell('saved', { outcome: 'saved', version: null })) }
 
 const surface = {
-  data: { file: '1', name: file, kind, version: '1', size: 1, writable: name !== 'Leserin', person: name ?? 'Ada Muster', options: KEPT },
+  data: { file: '1', name: file, kind, version: '1', size: 1, writable: name !== 'Leserin', person: name ?? 'Ada Muster', options: KEPT, words: '{"words":["Blorix"]}' },
   theme: { dark: false, locale: 'de', tokens: {} },
   files: ['content'],
   assets: `${location.protocol}//${location.host}/assets/`,

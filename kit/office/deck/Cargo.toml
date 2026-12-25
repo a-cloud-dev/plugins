@@ -23,3 +23,6 @@ deckcraft-fonts.workspace = true
 deckcraft-text.workspace = true
 office-bridge.workspace = true
 wordcraft-fonts.workspace = true
+
+[dev-dependencies]
+flate2 = "1"

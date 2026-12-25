@@ -127,7 +127,7 @@ const TEMPLATES: &[Template] = &[
         Kind::Slides,
         "blank",
         include_bytes!("../assets/blank.pptx"),
-        include_bytes!("../assets/blank.pptx"),
+        include_bytes!("../templates/blank-de.pptx"),
     ),
     (
         Kind::Slides,

@@ -19,24 +19,28 @@ pub fn corners(area: Rect, turn: Affine) -> Value {
     spots(&points.map(|point| turn * point))
 }
 
-pub fn marked(state: &DocState, text: &TextSel) -> Vec<Value> {
-    if !text.is_range() {
-        return Vec::new();
-    }
-    let Some((layout, turn)) = text_frame(state, text) else {
-        return Vec::new();
-    };
+fn areas(state: &DocState, text: &TextSel) -> Option<(Vec<Rect>, Affine)> {
+    let (layout, turn) = text_frame(state, text).filter(|_| text.is_range())?;
     let ((from, start), (to, end)) = text.ordered();
     let first = Pos {
         para: from,
         ch: start,
     };
     let last = Pos { para: to, ch: end };
-    layout
-        .selection_rects(first, last)
-        .into_iter()
-        .map(|area| corners(area, turn))
-        .collect()
+    Some((layout.selection_rects(first, last), turn))
+}
+
+pub fn marked(state: &DocState, text: &TextSel) -> Vec<Value> {
+    let (areas, turn) = areas(state, text).unwrap_or_default();
+    let areas = areas.into_iter();
+    areas.map(|area| corners(area, turn)).collect()
+}
+
+pub fn covers(state: &DocState, text: &TextSel, at: Point) -> bool {
+    areas(state, text).is_some_and(|(areas, turn)| {
+        let at = turn.inverse() * at;
+        areas.iter().any(|area| area.contains(at))
+    })
 }
 
 fn cells(state: &DocState) -> Vec<Value> {

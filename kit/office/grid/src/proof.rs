@@ -2,11 +2,13 @@ use std::collections::HashMap;
 
 use gridcraft_engine::core::{CellRef, Value};
 use gridcraft_engine::model::{Shape, ShapeKind, Sheet};
+use office_bridge::{SLIPS, german};
 use serde_json::{Value as Json, json};
 
 use crate::editor::Editor;
+use crate::language::Language;
 
-pub(crate) const TEXTS: &str = "surface.texts";
+const TEXTS: &str = "surface.texts";
 pub(crate) const MEND: &str = "surface.mend";
 
 const LEAST: usize = 2;
@@ -104,7 +106,49 @@ fn change(sheet: &Sheet, params: &Json, text: &str, to: &str) -> Option<(&'stati
 }
 
 impl Editor {
-    pub(crate) fn texts(&self) -> Result<Json, String> {
+    fn usual(&self) -> &'static str {
+        match self.language {
+            Language::German => "de-DE",
+            Language::English => "en-US",
+        }
+    }
+
+    pub fn speaks(&self) -> bool {
+        german(self.usual())
+    }
+
+    pub fn teach(&mut self, list: &[u8]) -> Result<(), String> {
+        self.speller.teach(list)
+    }
+
+    pub(crate) fn proofed(&mut self, id: &str, params: &Json) -> Option<Result<Json, String>> {
+        match id {
+            TEXTS if self.speller.knows(self.usual()) => Some(Ok(json!([]))),
+            TEXTS => Some(self.texts()),
+            SLIPS => Some(self.slips()),
+            _ => self.speller.told(id, params).map(Ok),
+        }
+    }
+
+    fn slips(&self) -> Result<Json, String> {
+        let texts = self.texts()?;
+        let mut list = Vec::new();
+        for held in texts.as_array().into_iter().flatten() {
+            let text = held["text"].as_str().unwrap_or_default();
+            let runs = [(0..text.len(), Some(self.usual().to_owned()))];
+            for (place, lang) in self.speller.slips(text, &runs) {
+                let mut slip = held.clone();
+                let before = text.get(..place.start).unwrap_or_default();
+                slip["start"] = json!(before.chars().count());
+                slip["word"] = json!(text.get(place));
+                slip["lang"] = json!(lang);
+                list.push(slip);
+            }
+        }
+        Ok(Json::Array(list))
+    }
+
+    fn texts(&self) -> Result<Json, String> {
         let document = self.document()?;
         let sheet = document.wb.active().ok_or("no such sheet")?;
         let cells = texts(sheet).into_iter().map(|found| {

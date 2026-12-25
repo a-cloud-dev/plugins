@@ -1,6 +1,7 @@
 import type { Engine } from './engine.ts'
 import type { Wardrobe } from './fonts.ts'
 import { Keymap, type Command } from './keys.ts'
+import { Speller } from './speller.ts'
 import { Store } from './store.ts'
 import { speakerOf, type Words } from './words.ts'
 
@@ -22,7 +23,9 @@ export abstract class Session<State extends BaseState = BaseState> {
   keys = new Keymap([])
   author = ''
   finish: () => Promise<unknown> = () => Promise.resolve()
+  readonly speller: Speller
   protected wardrobe: Wardrobe | null = null
+  protected reads = false
   private listeners = new Set<() => void>()
   private last: Promise<unknown> = Promise.resolve()
   private resting: ReturnType<typeof setTimeout> | null = null
@@ -33,6 +36,7 @@ export abstract class Session<State extends BaseState = BaseState> {
     first: State,
   ) {
     this.store = new Store(first)
+    this.speller = new Speller(engine)
   }
 
   async open(name: string, bytes: ArrayBuffer, password?: string): Promise<void> {
@@ -124,7 +128,9 @@ export abstract class Session<State extends BaseState = BaseState> {
   }
 
   private async dressed(): Promise<void> {
-    if (await this.wardrobe?.fill()) await this.fresh()
+    const dressed = await this.wardrobe?.fill()
+    const taught = this.reads && (await this.speller.teach())
+    if (dressed || taught) await this.fresh()
   }
 
   private set(part: Partial<BaseState>): void {

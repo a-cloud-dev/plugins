@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.4.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Spelling in German: wrong words get a red wave in documents and on slides, a right click offers better ones, and F7 walks through them, in spreadsheets too.", "Slides and spreadsheets are checked in English as well.", "Words you add to the dictionary are kept for you and hold in documents, spreadsheets and presentations. You find them under File, Options."]
+de = ["Rechtschreibung auf Deutsch: Falsche Wörter bekommen in Dokumenten und auf Folien eine rote Welle, ein Rechtsklick schlägt bessere vor, und F7 geht sie durch, auch in Tabellen.", "Folien und Tabellen werden auch auf Englisch geprüft.", "Wörter, die du zum Wörterbuch hinzufügst, bleiben dir erhalten und gelten in Dokumenten, Tabellen und Präsentationen. Du findest sie unter Datei, Optionen."]
+
+[[changelog]]
 version = "0.3.0"
 date = "2026-12-25"
 

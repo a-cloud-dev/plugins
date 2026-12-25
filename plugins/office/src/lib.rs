@@ -62,6 +62,12 @@ mod screens {
     }
 
     #[data]
+    struct Learned {
+        word: String,
+        known: bool,
+    }
+
+    #[data]
     struct Pin {
         pinned: bool,
     }
@@ -164,6 +170,12 @@ mod screens {
     fn options(options: Json<Options>) -> Result<Answer> {
         let Options { kind, content } = options.0;
         work::keep_options(kind.parse()?, &content)?;
+        Ok(done())
+    }
+
+    #[post("/words")]
+    fn learn(learned: Json<Learned>) -> Result<Answer> {
+        work::learn(&learned.word, learned.known)?;
         Ok(done())
     }
 

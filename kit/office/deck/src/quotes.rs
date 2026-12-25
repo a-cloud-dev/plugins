@@ -3,7 +3,6 @@ use deckcraft_engine::model::edit::props_at;
 use office_bridge::{german, german_quote};
 
 use crate::Editor;
-use crate::language::Language;
 
 impl Editor {
     pub(crate) fn quoted(&self, sign: &str) -> Option<&'static str> {
@@ -15,7 +14,7 @@ impl Editor {
         let body = body_of(state, chosen)?;
         let (start, _) = chosen.ordered();
         let language = props_at(body, start).lang;
-        let speaks = language.map_or(self.language == Language::German, |tag| german(&tag));
+        let speaks = german(language.as_deref().unwrap_or_else(|| self.usual()));
         let line = body.paragraphs.get(start.0).map(|line| line.text())?;
         let before: String = line.chars().take(start.1).collect();
         speaks.then(|| german_quote(&before, sign)).flatten()

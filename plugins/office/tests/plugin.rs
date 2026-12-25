@@ -323,3 +323,30 @@ fn options_are_kept_for_each_person_and_program() -> acloud::Result<()> {
     assert_eq!(other["options"], "");
     Ok(())
 }
+
+#[test]
+fn own_words_are_kept_one_by_one_for_every_program() -> acloud::Result<()> {
+    let mut app = started()?;
+    let letter = opened(&mut app, "Letter.docx", true);
+    let slides = opened(&mut app, "Trip.pptx", true);
+    for (word, known) in [("Zimdal", true), ("Blorix", true), ("Zimdal", false)] {
+        app.visit(
+            Method::Post,
+            "/words",
+            &json!({ "word": word, "known": known }),
+        );
+    }
+    for word in ["", "zwei Wörter", &"a".repeat(65)] {
+        let refused = app.visit(
+            Method::Post,
+            "/words",
+            &json!({ "word": word, "known": true }),
+        );
+        assert!(!matches!(refused, Answer::Done), "{refused:?}");
+    }
+    for file in [&letter, &slides] {
+        let shown = props(app.visit(Method::Get, &format!("/edit/{file}"), &json!({})));
+        assert_eq!(shown["words"], r#"{"words":["Blorix"]}"#);
+    }
+    Ok(())
+}

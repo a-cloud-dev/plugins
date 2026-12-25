@@ -12,6 +12,7 @@ import { Ruler } from './ruler/Ruler.tsx'
 import { Corner, SideRuler } from './ruler/SideRuler.tsx'
 import { cssScale, Painter } from './painter.ts'
 import { GAP, place, pageAt, tilesOf, within, type Placed, type Tile } from './places.ts'
+import { Waves } from './Waves.tsx'
 import type { Box, TabKind, WordSession } from './session.ts'
 
 type Props = { model: Model; zoom: number; dark: boolean; readOnly: boolean; field: RefObject<HTMLTextAreaElement | null>; onPage: (page: number) => void }
@@ -184,7 +185,8 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
     event.preventDefault()
     const { clientX: x, clientY: y } = event
     const at = spot(event)
-    if (at && view.empty) await session.run('caret.set', { ...at })
+    const chosen = at && view.marked.some(([page, x, y, w, h]) => page === at.page && at.x >= x && at.x <= x + w && at.y >= y && at.y <= y + h)
+    if (at && !chosen && !view.object) await session.run('caret.set', { ...at })
     setMenu({ x, y })
   }
   const [kind, setKind] = useState<TabKind>('left')
@@ -194,6 +196,7 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
   const over = first && boxStyle(first, layout.placed, css, left)
   const { cropping } = model.frame
   useEffect(() => void (cropping && !view.object && model.setFrame(uncropped(model.frame))), [cropping, view.object])
+  const seen = within(layout.placed, shown.top - AHEAD, shown.top + shown.height + AHEAD)
   const framed = view.object && layout.placed[view.object.page]
   return (
     <div className={ruled ? 'work ruled' : 'work'}>
@@ -202,9 +205,10 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
       {ruled ? <SideRuler model={model} css={css} at={layout.placed[current]} scrolled={shown.top} readOnly={readOnly} dark={dark} /> : null}
       <div className="pages" ref={area} onKeyDown={() => setMini(false)} onPointerDown={(event) => (setMini(false), void down(event))} onPointerMove={move} onPointerUp={(event) => (up(), setMini(event.pointerType === 'mouse'))} onPointerCancel={up} onContextMenu={(event) => void context(event)}>
         <div className="paper" style={{ height: layout.height, width: Math.max(layout.width + (flows ? 0 : 24), shown.width) }}>
-          {within(layout.placed, shown.top - AHEAD, shown.top + shown.height + AHEAD).map((at) => (
+          {seen.map((at) => (
             <Sheet key={at.page} at={at} painter={painter} scale={css} left={left} shown={shown} />
           ))}
+          <Waves session={session} first={seen[0]?.page ?? 0} last={seen.at(-1)?.page ?? 0} styled={(box) => boxStyle(box, layout.placed, css, left)} />
           {view.object
             ? null
             : view.marked.map((box, index) => {

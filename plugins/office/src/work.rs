@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use acloud::files::{self, Entry};
 use acloud::pages::{self, Answer, Presentation, show};
@@ -13,6 +13,14 @@ const EXPORTS: &[&str] = &[
 ];
 
 const MOST_OPTIONS: usize = 200_000;
+const LONGEST_WORD: usize = 64;
+const WORDS: &str = "words";
+
+#[data]
+#[derive(Default)]
+struct Vocabulary {
+    words: BTreeSet<String>,
+}
 
 #[acloud::view]
 pub struct Editor {
@@ -24,6 +32,7 @@ pub struct Editor {
     pub writable: bool,
     pub person: String,
     pub options: String,
+    pub words: String,
 }
 
 #[data]
@@ -54,7 +63,10 @@ pub fn now(file: &str) -> Result<Now> {
 pub fn screen(file: &str) -> Result<Answer> {
     let entry = openable(file)?;
     let kind = Kind::of(&entry.name);
-    let options = kind.map(model::options).transpose()?.unwrap_or_default();
+    let options = kind
+        .map(|kind| model::options(kind.key()))
+        .transpose()?
+        .unwrap_or_default();
     let answer = show(&Editor {
         file: entry.id.clone(),
         name: entry.name,
@@ -64,6 +76,7 @@ pub fn screen(file: &str) -> Result<Answer> {
         writable: entry.writable,
         person: me()?.name,
         options,
+        words: model::options(WORDS)?,
     })?;
     Ok(answer.drive_file("content", &entry.id, Presentation::Download))
 }
@@ -73,7 +86,27 @@ pub fn keep_options(kind: Kind, content: &str) -> Result<()> {
     if content.len() > MOST_OPTIONS || !read.is_ok_and(|options| options.is_object()) {
         return Err(Error::invalid("these options cannot be kept"));
     }
-    model::keep_options(kind, content)
+    model::keep_options(kind.key(), content)
+}
+
+pub fn learn(word: &str, known: bool) -> Result<()> {
+    if word.is_empty() || word.chars().count() > LONGEST_WORD || word.contains(char::is_whitespace)
+    {
+        return Err(Error::invalid("this is not a word"));
+    }
+    let kept = model::options(WORDS)?;
+    let mut own: Vocabulary = acloud::serde_json::from_str(&kept).unwrap_or_default();
+    if known {
+        own.words.insert(word.to_owned());
+    } else {
+        own.words.remove(word);
+    }
+    let content = acloud::serde_json::to_string(&own)
+        .map_err(|_| Error::invalid("this word cannot be kept"))?;
+    if content.len() > MOST_OPTIONS {
+        return Err(Error::invalid("the dictionary is full"));
+    }
+    model::keep_options(WORDS, &content)
 }
 
 fn sent() -> Result<Blob> {
