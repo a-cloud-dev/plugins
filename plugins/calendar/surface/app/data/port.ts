@@ -36,6 +36,7 @@ function updateBody(intent: Extract<Intent, { kind: 'update' }>): UpdateEventReq
 function send(intent: Intent): Promise<EventChanges> {
   const { event } = intent
   const target = { calendarId: event.calendarId, uid: event.uid }
+  if (intent.kind === 'restore') return call('post', `/trash/${intent.from}/restore`)
   if (intent.kind === 'create') return call('post', '/events', createBody(event))
   if (intent.kind === 'update') return call('put', '/events', updateBody(intent))
   if (intent.kind === 'rsvp') return call('post', '/events/answer', { ...target, ...intent.said, recurrenceId: intent.recurrenceId, following: intent.following })

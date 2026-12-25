@@ -109,7 +109,7 @@ function memoryPort(initial: readonly CalendarEvent[]): CalendarPort & { stale: 
     return resultOf(changes.map((change) => ({ id: change.id, after: change.after })), id)
   }
   const changesFor = (intent: Intent) => {
-    if (intent.kind === 'create') return [{ id: intent.event.id, before: null, after: intent.event }]
+    if (intent.kind === 'create' || intent.kind === 'restore') return [{ id: intent.event.id, before: null, after: intent.event }]
     const current = events.get(intent.event.id) ?? intent.event
     if (intent.kind === 'rsvp') return []
     if (intent.kind === 'delete') return deleteOccurrence(current, intent.recurrenceId, intent.scope)

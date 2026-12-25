@@ -31,6 +31,7 @@ export type ViewState = {
   writing: string | null
   findTime: { open: boolean; people: string[]; duration: number; picked: number | null; relax: boolean }
   shortcuts: boolean
+  trash: boolean
   printing: boolean
   hourHeight: number
   secondZone: string | null
@@ -57,6 +58,7 @@ export type ViewAction =
   | { type: 'writing'; value: ViewState['writing'] }
   | { type: 'findTime'; value: Partial<ViewState['findTime']> }
   | { type: 'shortcuts'; value: boolean }
+  | { type: 'trash'; value: boolean }
   | { type: 'printing'; value: boolean }
   | { type: 'hourHeight'; value: number }
   | { type: 'secondZone'; value: string | null }
@@ -82,6 +84,7 @@ export function initialViewState(today: number, view: ViewKind, secondZone: stri
     writing: null,
     findTime: { open: false, people: [], duration: 60, picked: null, relax: false },
     shortcuts: false,
+    trash: false,
     printing: false,
     hourHeight: 48,
     secondZone,
@@ -126,6 +129,8 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
       return { ...state, printing: action.value }
     case 'shortcuts':
       return { ...state, shortcuts: action.value }
+    case 'trash':
+      return { ...state, trash: action.value }
     case 'hourHeight':
       return { ...state, hourHeight: Math.min(120, Math.max(24, action.value)) }
     case 'secondZone':
@@ -135,7 +140,7 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
     case 'dismiss':
       return { ...state, dismissedAction: action.value }
     case 'closeAll':
-      return { ...state, popover: null, quick: null, editor: null, scope: null, deleting: null, answering: null, forwarding: null, writing: null, editorBase: null, shortcuts: false }
+      return { ...state, popover: null, quick: null, editor: null, scope: null, deleting: null, answering: null, forwarding: null, writing: null, editorBase: null, shortcuts: false, trash: false }
   }
 }
 

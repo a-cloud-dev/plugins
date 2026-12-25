@@ -122,6 +122,7 @@ pub fn transfer(plan: &Transfer<'_>) -> Outcome<Kept> {
             double(plan, source, turns.to)?;
         }
         recall(plan.to.id, plan.new_name)?;
+        super::trash::take_back(plan.to.id, vec![source.uid.clone()])?;
         Ok(Kept {
             etag: etag(plan.to.id, turns.to),
             is_new: replaced.is_none(),

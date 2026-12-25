@@ -71,6 +71,14 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "3.6.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A trash keeps deleted events for 30 days, whichever device they were deleted on."]
+de = ["Ein Papierkorb bewahrt gelöschte Termine 30 Tage auf, egal auf welchem Gerät sie gelöscht wurden."]
+
+[[changelog]]
 version = "3.5.0"
 date = "2026-12-25"
 

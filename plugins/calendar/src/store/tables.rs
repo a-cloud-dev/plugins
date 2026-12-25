@@ -84,6 +84,20 @@ pub struct Gone {
 }
 
 #[derive(Table)]
+#[table(index(calendar, uid))]
+pub struct Trash {
+    pub id: Id,
+    #[references(Calendar, on_delete = cascade)]
+    pub calendar: Id,
+    pub uid: String,
+    pub class: String,
+    pub size: i32,
+    pub data: String,
+    #[index]
+    pub at: i64,
+}
+
+#[derive(Table)]
 #[table(unique(person, name))]
 pub struct Message {
     pub id: Id,

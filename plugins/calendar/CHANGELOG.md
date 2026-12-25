@@ -1,5 +1,9 @@
 # Changes
 
+## 3.6.0
+
+- A trash: deleted events wait there for 30 days, also those deleted from a phone or by somebody who may change the calendar. Restoring brings them back with their guests and can be undone. One event or all can be deleted for good. Private events of others stay hidden there too.
+
 ## 3.5.0
 
 - The search finds events by place, description and guests too, also single dates of a series, with several words in any order and without accents. The nearest events stand first, and a line shows the words that were found.

@@ -41,6 +41,7 @@ export function derivedInterval(quick: NonNullable<ViewState['quick']>, parsed: 
 function labelKey(kind: string): CalendarMessageKey {
   if (kind === 'created') return 'cal.toast.created'
   if (kind === 'deleted') return 'cal.toast.deleted'
+  if (kind === 'restored') return 'cal.toast.restored'
   if (kind === 'copied') return 'cal.toast.copied'
   if (kind === 'resized') return 'cal.toast.resized'
   if (kind === 'edited') return 'cal.toast.edited'

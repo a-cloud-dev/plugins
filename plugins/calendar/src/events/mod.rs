@@ -4,6 +4,7 @@ pub mod days;
 pub mod edit;
 pub mod range;
 pub mod search;
+pub mod trash;
 pub mod undo;
 
 use acloud::prelude::*;

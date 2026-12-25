@@ -134,6 +134,7 @@ export function CalendarPage(props: CalendarPageProps) {
     settings: () => setSettingsOpen(true),
     print: () => dispatch({ type: 'printing', value: true }),
     shortcuts: () => dispatch({ type: 'shortcuts', value: true }),
+    trash: () => dispatch({ type: 'trash', value: true }),
   }, (next) => dispatch({ type: 'view', view: next }))
   const swiping = useSwipe(compact && view.view !== 'agenda', step)
   const isRound = !useCovered() && small
@@ -194,6 +195,10 @@ export function CalendarPage(props: CalendarPageProps) {
               onFindTime={() => {
                 if (compact) setSideOpen(false)
                 dispatch({ type: 'findTime', value: { open: !view.findTime.open, picked: null } })
+              }}
+              onTrash={() => {
+                if (compact) setSideOpen(false)
+                dispatch({ type: 'trash', value: true })
               }}
               onCreate={compact ? undefined : () => create()}
               onPick={goto}

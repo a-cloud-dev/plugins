@@ -10,7 +10,7 @@ use super::reach::plain_name;
 use super::roles::Sight;
 use super::tables::{Event, NewEvent};
 use super::write::{advance, finish, row, whole};
-use super::{Access, LARGEST_EVENT, MOST_EVENTS, check_name};
+use super::{Access, LARGEST_EVENT, MOST_EVENTS, check_name, trash};
 
 #[derive(Default)]
 pub struct TakenIn {
@@ -120,6 +120,7 @@ pub fn take_in(access: &Access, all: &[&str]) -> Outcome<TakenIn> {
         let kept = rows.len();
         drop_old(old)?;
         recall(calendar, rows.iter().map(|one| one.name.clone()).collect())?;
+        trash::take_back(calendar, rows.iter().map(|one| one.uid.clone()).collect())?;
         let stored = Event::insert_all(rows)?;
         for (event, data) in stored.iter().zip(texts) {
             finish(event.id, data)?;

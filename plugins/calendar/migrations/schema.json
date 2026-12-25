@@ -1,5 +1,5 @@
 {
-  "migration": 11,
+  "migration": 12,
   "floor": 6,
   "tables": [
     {
@@ -513,6 +513,66 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "trash",
+      "columns": [
+        {
+          "name": "calendar",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "calendar",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "uid",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "class",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "size",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "data",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ],
+      "index": [
+        [
+          "calendar",
+          "uid"
+        ]
       ]
     },
     {

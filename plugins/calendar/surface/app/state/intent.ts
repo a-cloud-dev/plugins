@@ -6,6 +6,7 @@ export type Intent =
   | { kind: 'update'; event: CalendarEvent; recurrenceId: string | null; scope: Scope; patch: EventPatch; recurrenceRules?: RecurrenceRule[]; moveTo?: string }
   | { kind: 'rsvp'; event: CalendarEvent; said: Said; recurrenceId: string | null; following: boolean }
   | { kind: 'delete'; event: CalendarEvent; recurrenceId: string | null; scope: Scope }
+  | { kind: 'restore'; event: CalendarEvent; from: number }
 
 export type ServerChange = { id: string; after: CalendarEvent | null }
 export type ServerResult = { changeId: string | null; changes: readonly ServerChange[] }

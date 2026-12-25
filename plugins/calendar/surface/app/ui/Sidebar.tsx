@@ -24,6 +24,7 @@ type Props = {
   today: number
   findTimeOpen: boolean
   onFindTime: () => void
+  onTrash: () => void
   onCreate?: () => void
   onPick: (day: number) => void
   onMonth: (day: number) => void
@@ -75,6 +76,9 @@ export function Sidebar(props: Props) {
       <SideList title={t('cal.otherCalendars')} items={entries(others)} add={{ label: t('cal.offers'), onClick: () => patchManage({ isBrowsing: true }) }} collapsible />
       <TimeSpent calendars={props.calendars} anchorDay={props.anchorDay} />
       <WorldClock />
+      <Button variant="text" icon={Trash2Icon} block align="start" onClick={props.onTrash}>
+        {t('cal.trash')}
+      </Button>
       <ImportPicker picker={picker} onFile={take} />
       {manage.isBrowsing ? <OfferedCalendars onClose={() => patchManage({ isBrowsing: false })} /> : null}
       {manage.sharing ? <CalendarShareDialog calendar={manage.sharing} onClose={() => patchManage({ sharing: null })} /> : null}

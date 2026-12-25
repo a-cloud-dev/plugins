@@ -170,10 +170,17 @@ pub(super) fn raw_text(id: Id) -> Result<String> {
 }
 
 fn long_text(id: Id) -> Result<String> {
+    text_in(
+        r#"SELECT substr("data", $2, $3) FROM "event" WHERE "id" = $1"#,
+        id,
+    )
+}
+
+pub(super) fn text_in(statement: &'static str, id: Id) -> Result<String> {
     let mut text = String::new();
     let mut from = 1;
     loop {
-        let piece = db::statement(r#"SELECT substr("data", $2, $3) FROM "event" WHERE "id" = $1"#)
+        let piece = db::statement(statement)
             .bind(id)
             .bind(from)
             .bind(PIECE)

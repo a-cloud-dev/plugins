@@ -83,6 +83,7 @@ mod pages {
     use crate::events::days::{self, Asked as DaysAsked};
     use crate::events::edit::{self, Create, Delete, Forward, Reply, Update};
     use crate::events::range::{self, Asked as Span};
+    use crate::events::trash::{self, Asked as TrashAsked};
     use crate::events::{search, undo};
     use crate::people;
     use crate::provider::{self, Watched};
@@ -243,6 +244,28 @@ mod pages {
     fn undo_change(wanted: Json<UndoAsked>) -> Result<Answer> {
         let id = wanted.change_id.parse().map_err(|_| Error::not_found())?;
         data(&undo::undo(id)?)
+    }
+
+    #[get("/trash", read_only)]
+    fn list_trash(asked: Query<TrashAsked>) -> Result<Answer> {
+        data(&trash::list(&asked)?)
+    }
+
+    #[post("/trash/{id}/restore")]
+    fn restore_event(id: Id) -> Result<Answer> {
+        data(&trash::restore(id)?)
+    }
+
+    #[delete("/trash/{id}")]
+    fn drop_thrown(id: Id) -> Result<Answer> {
+        trash::drop_for_good(Some(id))?;
+        Ok(done())
+    }
+
+    #[delete("/trash")]
+    fn empty_trash() -> Result<Answer> {
+        trash::drop_for_good(None)?;
+        Ok(done())
     }
 
     #[get("/search", read_only)]

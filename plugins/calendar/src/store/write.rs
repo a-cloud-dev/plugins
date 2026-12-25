@@ -9,7 +9,7 @@ use super::ringing;
 use super::tables::{Event, NewEvent};
 use crate::schedule::own_address;
 
-use super::{Calendar, LARGEST_EVENT, MOST_EVENTS, check_name, now};
+use super::{Calendar, LARGEST_EVENT, MOST_EVENTS, check_name, now, trash};
 
 const PIECE: usize = 300 * 1024;
 
@@ -213,6 +213,7 @@ pub fn put(calendar: &Calendar, name: &str, data: &str, condition: &Condition) -
             None => {
                 check_room(calendar)?;
                 recall(calendar, name)?;
+                trash::take_back(calendar, vec![new.uid.clone()])?;
                 Event::insert(new)?.id
             }
         };
@@ -232,6 +233,7 @@ pub fn remove(calendar: &Calendar, name: &str, condition: &Condition) -> Outcome
         let existing = alike.iter().find(|found| found.name == name);
         let found = existing.ok_or(Fault::NotFound)?;
         check(condition, calendar, existing)?;
+        trash::throw(found.id)?;
         Event::delete(found.id)?;
         forget(calendar, name, seq)?;
         Ok(())

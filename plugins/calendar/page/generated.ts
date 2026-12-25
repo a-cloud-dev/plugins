@@ -16,6 +16,8 @@ export type Reached = { id: number; person: string; addresses: unknown }
 export type NewReached = { person: string; addresses: unknown }
 export type Signer = { id: number; person: string; key: string }
 export type NewSigner = { person: string; key: string }
+export type Trash = { id: number; calendar: number; uid: string; class: string; size: number; data: string; at: number }
+export type NewTrash = { calendar: number; uid: string; class: string; size: number; data: string; at: number }
 export type Trusted = { id: number; person: string; uid: string; proof: string; sender: string }
 export type NewTrusted = { person: string; uid: string; proof: string; sender: string }
 export type Undo = { id: number; person: string; steps: unknown; mails: unknown }
@@ -23,10 +25,10 @@ export type NewUndo = { person: string; steps: unknown; mails: unknown }
 export type Watch = { id: number; person: string; calendar: number; added: boolean; changed: boolean; removed: boolean; answered: boolean }
 export type NewWatch = { person: string; calendar: number; added?: boolean; changed?: boolean; removed?: boolean; answered?: boolean }
 
-export type GetPath = '/' | '/busy' | '/calendars' | `/calendars/${string}/export` | `/calendars/${string}/shares` | `/calendars/${string}/watched` | '/days' | '/events' | '/export' | '/guests' | '/offers' | '/people' | '/search'
-export type PostPath = '/calendars' | `/calendars/${string}/import` | `/calendars/${string}/leave` | '/events' | '/events/answer' | '/events/delete' | '/events/forward' | '/events/message' | '/events/undo'
+export type GetPath = '/' | '/busy' | '/calendars' | `/calendars/${string}/export` | `/calendars/${string}/shares` | `/calendars/${string}/watched` | '/days' | '/events' | '/export' | '/guests' | '/offers' | '/people' | '/search' | '/trash'
+export type PostPath = '/calendars' | `/calendars/${string}/import` | `/calendars/${string}/leave` | '/events' | '/events/answer' | '/events/delete' | '/events/forward' | '/events/message' | '/events/undo' | `/trash/${string}/restore`
 export type PutPath = `/calendars/${string}` | `/calendars/${string}/listed` | `/calendars/${string}/shares` | `/calendars/${string}/shown` | `/calendars/${string}/watched` | '/events' | '/settings'
-export type DeletePath = `/calendars/${string}` | `/calendars/${string}/shares/${string}`
+export type DeletePath = `/calendars/${string}` | `/calendars/${string}/shares/${string}` | '/trash' | `/trash/${string}`
 
 export const get = (path: GetPath): GetPath => path
 export const post = (path: PostPath): PostPath => path

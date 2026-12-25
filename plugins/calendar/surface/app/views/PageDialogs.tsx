@@ -22,6 +22,7 @@ import { ForwardDialog } from '../ui/ForwardDialog'
 import { QuickCreate } from '../ui/QuickCreate'
 import { ScopeDialog } from '../ui/ScopeDialog'
 import { ShortcutsDialog } from '../ui/ShortcutsDialog'
+import { TrashDialog } from '../ui/TrashDialog'
 import { WriteDialog } from '../ui/WriteDialog'
 import { guestsOf } from './guests'
 import { isChangedByOthers, useKeptWords, type KeptWords } from './keptWords'
@@ -176,6 +177,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named
       {forwarding ? <ForwardDialog occurrence={forwarding} onClose={() => dispatch({ type: 'forwarding', value: null })} /> : null}
       {writing ? <WriteDialog occurrence={writing} onClose={() => dispatch({ type: 'writing', value: null })} /> : null}
       {view.printing ? <PrintSheet view={view} model={model} onDone={() => dispatch({ type: 'printing', value: false })} /> : null}
+      {view.trash ? <TrashDialog onClose={() => dispatch({ type: 'trash', value: false })} /> : null}
       <ShortcutsDialog open={view.shortcuts} onClose={() => dispatch({ type: 'shortcuts', value: false })} />
     </>
   )

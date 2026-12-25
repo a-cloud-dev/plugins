@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { hear } from '@/host/link'
 import { VIEW_ORDER, type ViewKind } from '../state/range'
 
-export type Command = 'create' | 'today' | 'previous' | 'next' | 'goto' | 'findTime' | 'calendar' | 'side' | 'undo' | 'redo' | 'settings' | 'print' | 'shortcuts'
+export type Command = 'create' | 'today' | 'previous' | 'next' | 'goto' | 'findTime' | 'calendar' | 'side' | 'undo' | 'redo' | 'settings' | 'print' | 'shortcuts' | 'trash'
 
 export const viewNamed = (name: string | null): ViewKind | undefined => VIEW_ORDER.find((view) => view === name)
 

@@ -19,6 +19,7 @@ const COMMANDS = [
   { id: 'findTime', icon: 'people' },
   { id: 'calendar', icon: 'plus' },
   { id: 'settings', icon: 'settings' },
+  { id: 'trash', icon: 'trash' },
   { id: 'print', icon: 'print' },
   { id: 'shortcuts', icon: 'list' },
 ] as const
