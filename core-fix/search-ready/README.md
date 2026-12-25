@@ -27,3 +27,10 @@ One fault, one commit, on `platform2/core-fixes` ac2ea981 (`git am core-fix/sear
 - Safari has no `requestIdleCallback`: there it is a wait of 3 s, not tried.
 - clippy and the Rust tests: no Rust file changed.
 - Firefox, WebKit, the other suites of Playwright.
+
+## Tried with Mail, 2026-12-25
+
+In a real a.cloud: 327240cd (Mail needs its services) joined on this machine only with `platform2/core-fixes` ac2ea981, then `bell`, `search-ready` and `unsaved` on top. Joining has one conflict, the imports of `component_runtime/generations.rs`; both lists are needed without `Artifact` and `Digest`. All three patches go on without a change by hand (`git am -3`). Chromium, one run each, `harbour` typed with 25 ms between the letters right after Ctrl+K.
+
+- Mail has a search field of its own: the first Ctrl+K goes there, the second to the search of everything.
+- Before: the search of everything opened empty, its letters landed in Mail's field ("harbourharbour"). With the patch all letters are in the search of everything.
