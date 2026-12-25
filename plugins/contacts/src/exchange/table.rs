@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::columns::{self, AddressPart, Column, List, Part};
+use super::decode::MARK;
 use crate::dates::{self, Date};
 use crate::vcard::{Address, Fields, Labeled};
 
@@ -12,7 +13,37 @@ pub struct Rows {
     pub rows: Vec<Vec<String>>,
 }
 
-pub fn separator(bytes: &[u8]) -> u8 {
+pub struct Layout {
+    pub separator: u8,
+    pub skip: usize,
+}
+
+pub fn layout(bytes: &[u8]) -> Layout {
+    let mark = if bytes.starts_with(MARK) {
+        MARK.len()
+    } else {
+        0
+    };
+    if let [
+        b's' | b'S',
+        b'e' | b'E',
+        b'p' | b'P',
+        b'=',
+        separator,
+        b'\r' | b'\n',
+        ..,
+    ] = bytes[mark..]
+    {
+        let skip = mark + 5;
+        return Layout { separator, skip };
+    }
+    Layout {
+        separator: separator(bytes),
+        skip: 0,
+    }
+}
+
+fn separator(bytes: &[u8]) -> u8 {
     let mut lines = bytes.split(|byte| matches!(byte, b'\n' | b'\r'));
     let first = lines.find(|line| !line.is_empty()).unwrap_or_default();
     let count = |sign: u8| first.iter().filter(|byte| **byte == sign).count();
@@ -23,11 +54,12 @@ pub fn separator(bytes: &[u8]) -> u8 {
 }
 
 pub fn read(text: &str, most: usize) -> Option<Rows> {
+    let Layout { separator, skip } = layout(text.as_bytes());
     let mut reader = csv::ReaderBuilder::new()
-        .delimiter(separator(text.as_bytes()))
+        .delimiter(separator)
         .flexible(true)
         .has_headers(false)
-        .from_reader(text.as_bytes());
+        .from_reader(&text.as_bytes()[skip..]);
     let mut records = reader.records().filter_map(Result::ok);
     let head = records.next()?;
     let columns: Vec<Column> = head.iter().take(MOST_COLUMNS).map(columns::of).collect();
@@ -58,6 +90,7 @@ struct Reading {
     lists: BTreeMap<(u8, u32), Numbered>,
     places: BTreeMap<u32, Address>,
     named_places: BTreeMap<String, Address>,
+    born: [String; 3],
 }
 
 fn label(raw: &str) -> String {
@@ -198,6 +231,7 @@ fn take(reading: &mut Reading, column: &Column, value: &str) {
         Column::NumberedPlace(number, which) => {
             part(reading.places.entry(*number).or_default(), *which, value);
         }
+        Column::Born(at) => value.clone_into(&mut reading.born[*at]),
         Column::Other(name) => push(&mut reading.fields, List::Custom, name, value),
         Column::Ignored => {}
     }
@@ -213,11 +247,30 @@ const LISTS: [List; 7] = [
     List::Custom,
 ];
 
+fn birthday([year, month, day]: &[String; 3]) -> Option<String> {
+    let number = |text: &str| text.parse::<u32>().ok();
+    let (month, day) = (number(month)?, number(day)?);
+    let year = match number(year) {
+        Some(year) => format!("{year:04}"),
+        None => "-".to_owned(),
+    };
+    dates::normal(&format!("{year}-{month:02}-{day:02}")).ok()
+}
+
+fn unwrapped(value: &str) -> &str {
+    let inner = value.strip_prefix("=\"");
+    inner
+        .and_then(|rest| rest.strip_suffix('"'))
+        .unwrap_or(value)
+        .trim()
+}
+
 pub fn person(columns: &[Column], row: &[String]) -> Fields {
     let mut reading = Reading::default();
     for (column, value) in columns.iter().zip(row) {
-        if !value.trim().is_empty() {
-            take(&mut reading, column, value.trim());
+        let value = unwrapped(value.trim());
+        if !value.is_empty() {
+            take(&mut reading, column, value);
         }
     }
     let Reading {
@@ -225,7 +278,11 @@ pub fn person(columns: &[Column], row: &[String]) -> Fields {
         lists,
         places,
         named_places,
+        born,
     } = reading;
+    if fields.birthday.is_empty() {
+        fields.birthday = birthday(&born).unwrap_or_default();
+    }
     for ((kind, _), found) in lists {
         let kind = LISTS.into_iter().find(|list| *list as u8 == kind);
         let label = match found.label.as_str() {

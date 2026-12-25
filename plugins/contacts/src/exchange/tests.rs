@@ -101,12 +101,12 @@ fn counted(mut survey: impl Survey, text: &str, at_once: usize) -> (Vec<(usize, 
 fn a_table_is_counted_as_it_is_read() {
     let strange = "Name,Notes\r\n\"Berg, Ada\",\"two\nlines, \"\"quoted\"\"\"\r\n\r\nBen,5\" pipe\nCleo,\"\"\n";
     for at_once in [1, 7, 1000] {
-        let (cuts, count) = counted(TableSurvey::new(b','), strange, at_once);
+        let (cuts, count) = counted(TableSurvey::new(b"a,b"), strange, at_once);
         assert_eq!((cuts, count), (vec![(0, 12)], 3));
     }
     assert_eq!(read(strange).len(), 3);
     let rows: String = (0..250).map(|at| format!("Person {at},x\n")).collect();
-    let (cuts, count) = counted(TableSurvey::new(b','), &format!("Name,Notes\n{rows}"), 64);
+    let (cuts, count) = counted(TableSurvey::new(b"a,b"), &format!("Name,Notes\n{rows}"), 64);
     assert_eq!(count, 250);
     assert_eq!(
         cuts.iter().map(|cut| cut.0).collect::<Vec<_>>(),

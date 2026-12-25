@@ -20,12 +20,36 @@ fn western(byte: u8) -> char {
     }
 }
 
+pub const MARK: &[u8] = &[0xef, 0xbb, 0xbf];
+
+fn line(bytes: &[u8]) -> String {
+    str::from_utf8(bytes).map_or_else(
+        |_| bytes.iter().map(|byte| western(*byte)).collect(),
+        str::to_owned,
+    )
+}
+
+pub fn is_wide(start: &[u8]) -> bool {
+    matches!(
+        start,
+        [0xff, 0xfe, ..]
+            | [0xfe, 0xff, ..]
+            | [1..=255, 0, 1..=255, 0, ..]
+            | [0, 1..=255, 0, 1..=255, ..]
+    )
+}
+
 pub fn text(bytes: Vec<u8>) -> String {
     match bytes.as_slice() {
-        [0xef, 0xbb, 0xbf, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
-        [0xff, 0xfe, rest @ ..] => wide(rest, u16::from_le_bytes),
-        [0xfe, 0xff, rest @ ..] => wide(rest, u16::from_be_bytes),
-        _ => String::from_utf8(bytes)
-            .unwrap_or_else(|error| error.as_bytes().iter().map(|byte| western(*byte)).collect()),
+        [0xff, 0xfe, rest @ ..] => return wide(rest, u16::from_le_bytes),
+        [0xfe, 0xff, rest @ ..] => return wide(rest, u16::from_be_bytes),
+        [1..=255, 0, 1..=255, 0, ..] => return wide(&bytes, u16::from_le_bytes),
+        [0, 1..=255, 0, 1..=255, ..] => return wide(&bytes, u16::from_be_bytes),
+        [0xef, 0xbb, 0xbf, rest @ ..] => return text(rest.to_vec()),
+        _ => {}
     }
+    String::from_utf8(bytes).unwrap_or_else(|error| {
+        let lines = error.as_bytes().split_inclusive(|byte| *byte == b'\n');
+        lines.map(line).collect()
+    })
 }

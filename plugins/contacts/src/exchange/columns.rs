@@ -1,4 +1,4 @@
-use super::names::{IGNORED, LISTS, NUMBERED, OWNERS, OWNERS_AFTER, PLACES, SINGLE};
+use super::names::{BORN, IGNORED, LISTS, NUMBERED, OWNERS, OWNERS_AFTER, PLACES, SINGLE};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
@@ -50,6 +50,7 @@ pub enum Column {
     Place(String, AddressPart),
     NumberedPlaceLabel(u32),
     NumberedPlace(u32, AddressPart),
+    Born(usize),
     Other(String),
     Ignored,
 }
@@ -97,6 +98,9 @@ pub fn of(header: &str) -> Column {
     let name = header.trim().to_lowercase();
     if name.is_empty() || IGNORED.contains(&name.as_str()) {
         return Column::Ignored;
+    }
+    if let Some(at) = BORN.iter().position(|names| names.contains(&name.as_str())) {
+        return Column::Born(at);
     }
     if let Some((part, _)) = SINGLE
         .iter()

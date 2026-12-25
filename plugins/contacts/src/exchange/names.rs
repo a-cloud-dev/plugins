@@ -121,6 +121,10 @@ pub const LISTS: &[(List, &str, &[&str])] = &[
             "e-mail-adresse",
             "e-mail 2: adresse",
             "e-mail 3: adresse",
+            "primary email",
+            "secondary email",
+            "primäre e-mail-adresse",
+            "sekundäre e-mail-adresse",
         ],
     ),
     (
@@ -141,6 +145,7 @@ pub const LISTS: &[(List, &str, &[&str])] = &[
             "mobile",
             "cell",
             "cell phone",
+            "mobile number",
             "mobiltelefon",
             "handy",
             "mobil",
@@ -176,6 +181,7 @@ pub const LISTS: &[(List, &str, &[&str])] = &[
         &[
             "business fax",
             "home fax",
+            "fax number",
             "other fax",
             "fax",
             "fax geschäftlich",
@@ -197,6 +203,7 @@ pub const LISTS: &[(List, &str, &[&str])] = &[
             "car phone",
             "radio phone",
             "pager",
+            "pager number",
         ],
     ),
     (
@@ -206,6 +213,8 @@ pub const LISTS: &[(List, &str, &[&str])] = &[
             "web page",
             "website",
             "personal web page",
+            "web page 1",
+            "web page 2",
             "url",
             "webseite",
             "homepage",
@@ -228,6 +237,12 @@ pub const LISTS: &[(List, &str, &[&str])] = &[
         "assistant",
         &["assistant's name", "assistant", "name assistent"],
     ),
+];
+
+pub const BORN: [&[&str]; 3] = [
+    &["birth year", "geburtsjahr"],
+    &["birth month", "geburtsmonat"],
+    &["birth day", "geburtstag (tag)"],
 ];
 
 pub const IGNORED: &[&str] = &[
@@ -286,6 +301,7 @@ pub const PLACES: &[(AddressPart, &[&str])] = &[
         &[
             "extended address",
             "street 2",
+            "address 2",
             "po box",
             "address po box",
             "postfach",
@@ -298,7 +314,14 @@ pub const PLACES: &[(AddressPart, &[&str])] = &[
     ),
     (
         AddressPart::Code,
-        &["postal code", "zip", "zip code", "postleitzahl", "plz"],
+        &[
+            "postal code",
+            "zip",
+            "zip code",
+            "zipcode",
+            "postleitzahl",
+            "plz",
+        ],
     ),
     (
         AddressPart::Country,

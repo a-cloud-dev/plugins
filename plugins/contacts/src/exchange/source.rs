@@ -3,7 +3,7 @@ use acloud::prelude::*;
 use sha2::{Digest, Sha256};
 
 use super::survey::{CardSurvey, Survey, TableSurvey};
-use super::{decode, table};
+use super::{decode, mend, table};
 use crate::language::refuse;
 use crate::tables::Cut;
 use crate::vcard::{self, Fields, Node};
@@ -19,22 +19,37 @@ pub enum Source {
     Table(table::Rows),
 }
 
-fn cards(text: &str) -> Vec<String> {
+pub fn is_word(line: &[u8], word: &[u8]) -> bool {
+    let line = line.strip_prefix(decode::MARK).unwrap_or(line);
+    line.trim_ascii().eq_ignore_ascii_case(word)
+}
+
+pub const BEGIN: &[u8] = b"BEGIN:VCARD";
+pub const END: &[u8] = b"END:VCARD";
+
+fn closed(mut card: Vec<u8>) -> String {
+    card.extend_from_slice(END);
+    card.extend_from_slice(b"\r\n");
+    mend::card(card)
+}
+
+pub fn read_cards(bytes: &[u8]) -> Vec<String> {
     let mut found = Vec::new();
-    let mut current: Option<String> = None;
-    for line in text.lines() {
-        let word = line.trim();
-        if word.eq_ignore_ascii_case("BEGIN:VCARD") {
-            current = Some(String::new());
+    let mut current: Option<Vec<u8>> = None;
+    for line in bytes.split(|byte| *byte == b'\n') {
+        if is_word(line, BEGIN) {
+            found.extend(current.replace(Vec::new()).map(closed));
+        }
+        if is_word(line, END) {
+            found.extend(current.take().map(closed));
         }
         if let Some(card) = current.as_mut() {
-            card.push_str(line.trim_end_matches('\r'));
-            card.push_str("\r\n");
-        }
-        if word.eq_ignore_ascii_case("END:VCARD") {
-            found.extend(current.take());
+            let line = line.strip_prefix(decode::MARK).unwrap_or(line);
+            card.extend_from_slice(line.strip_suffix(b"\r").unwrap_or(line));
+            card.extend_from_slice(b"\r\n");
         }
     }
+    found.extend(current.map(closed));
     found
 }
 
@@ -128,8 +143,8 @@ fn range(blob: &Blob, mut from: u64, end: u64) -> Result<Vec<u8>> {
 }
 
 fn narrow(blob: &Blob) -> Result<Option<Blob>> {
-    let start = read_some(blob, 0, blob.size.min(2))?;
-    let is_wide = matches!(start.as_slice(), [0xff, 0xfe] | [0xfe, 0xff]);
+    let start = read_some(blob, 0, blob.size.min(4))?;
+    let is_wide = decode::is_wide(&start);
     let most = if is_wide { MOST_WIDE_BYTES } else { MOST_BYTES };
     if blob.size > most {
         return Err(refuse(
@@ -168,7 +183,7 @@ pub fn survey(blob: &Blob) -> Result<Surveyed> {
     let (cuts, count) = if has_cards(&start) {
         all_of(&blob, CardSurvey::default())?
     } else {
-        all_of(&blob, TableSurvey::new(table::separator(&start)))?
+        all_of(&blob, TableSurvey::new(&start))?
     };
     if count > 0 {
         piece(&blob, &cuts, count, 0)?;
@@ -189,7 +204,7 @@ pub fn piece(blob: &Blob, cuts: &[Cut], total: usize, place: usize) -> Result<Pi
     let end = cuts.get(next).map_or(blob.size, |cut| cut.offset as u64);
     let bytes = range(blob, cut.offset as u64, end)?;
     let source = if has_cards(&bytes[..bytes.len().min(20)]) {
-        Source::Cards(cards(&decode::text(bytes)))
+        Source::Cards(read_cards(&bytes))
     } else {
         let mut all = range(blob, 0, cuts[0].offset as u64)?;
         all.extend(bytes);

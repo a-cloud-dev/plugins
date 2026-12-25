@@ -1,4 +1,5 @@
-use super::source::AT_ONCE;
+use super::source::{AT_ONCE, BEGIN, END, is_word};
+use super::table::{self, Layout};
 use crate::tables::Cut;
 
 const BYTES_AT_ONCE: usize = 600 * 1024;
@@ -40,6 +41,7 @@ impl Survey for CardSurvey {
 
     fn finish(mut self) -> (Vec<Cut>, usize) {
         self.close_line();
+        self.count += usize::from(self.is_open);
         (self.cuts, self.count)
     }
 }
@@ -47,15 +49,12 @@ impl Survey for CardSurvey {
 impl CardSurvey {
     fn close_line(&mut self) {
         let is_short = self.length < MARK_AT_MOST;
-        let word = if is_short {
-            self.line.trim_ascii()
-        } else {
-            b""
-        };
-        if word.eq_ignore_ascii_case(b"BEGIN:VCARD") {
+        let is = |word: &[u8]| is_short && is_word(&self.line, word);
+        if is(BEGIN) {
+            self.count += usize::from(self.is_open);
             self.is_open = true;
             mark(&mut self.cuts, self.count, self.offset);
-        } else if self.is_open && word.eq_ignore_ascii_case(b"END:VCARD") {
+        } else if self.is_open && is(END) {
             self.count += 1;
             self.is_open = false;
         }
@@ -74,7 +73,7 @@ enum Cell {
 }
 
 pub struct TableSurvey {
-    separator: u8,
+    layout: Layout,
     cell: Cell,
     cuts: Vec<Cut>,
     lines: usize,
@@ -83,9 +82,9 @@ pub struct TableSurvey {
 }
 
 impl TableSurvey {
-    pub fn new(separator: u8) -> Self {
+    pub fn new(start: &[u8]) -> Self {
         Self {
-            separator,
+            layout: table::layout(start),
             cell: Cell::Start,
             cuts: Vec::new(),
             lines: 0,
@@ -107,7 +106,8 @@ impl TableSurvey {
 
 impl Survey for TableSurvey {
     fn feed(&mut self, bytes: &[u8]) {
-        for (at, byte) in bytes.iter().enumerate() {
+        let skipped = self.layout.skip.saturating_sub(self.offset);
+        for (at, byte) in bytes.iter().enumerate().skip(skipped) {
             let is_end = matches!(byte, b'\n' | b'\r');
             match (self.cell, byte) {
                 (Cell::Quoted, b'"') => self.cell = Cell::Closed,
@@ -119,7 +119,7 @@ impl Survey for TableSurvey {
                     }
                     self.cell = match byte {
                         b'"' if cell != Cell::Plain => Cell::Quoted,
-                        _ if *byte == self.separator => Cell::Start,
+                        _ if *byte == self.layout.separator => Cell::Start,
                         _ => Cell::Plain,
                     };
                 }
