@@ -10,7 +10,7 @@ macro_rules! on_page {
     () => {
         "p.state = 'current' AND p.published IS NOT NULL
          AND ($5::bigint IS NULL OR p.id IN (SELECT id FROM below))
-         AND p.space IN (SELECT id FROM space WHERE archived_at IS NULL AND ($6::text IS NULL OR key = $6))
+         AND p.space = ANY(ARRAY(SELECT id FROM space WHERE archived_at IS NULL AND ($6::text IS NULL OR key = $6)))
          AND ($7::jsonb IS NULL OR EXISTS (
              SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = ANY(ARRAY(SELECT jsonb_array_elements_text($7::jsonb)))))
          AND "

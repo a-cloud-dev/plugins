@@ -78,7 +78,7 @@ macro_rules! sees {
         concat!(
             "(",
             $page,
-            ".space IN (SELECT id FROM my_space) AND (",
+            ".space = ANY(ARRAY(SELECT id FROM my_space)) AND (",
             $page,
             ".owner = $1 OR (",
             $page,
