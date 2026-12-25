@@ -4,12 +4,16 @@ One wish (CR 6 of Wiki, also of Calendar and Projects), one commit for a.cloud (
 
 **Cause:** an app can share something with a group, but could not learn who is in it. So nobody in the group is told, and a list of guests or assignees cannot take a group.
 
-**Now:** `directory::members(group, after, limit)` gives the people in the order of their ids, up to 200 a page. The guide, the change log and the stand-in (`add_group`, new `set_members`) have it too.
+**Now:** `directory::members(group, after, limit)` gives the people in the order of their ids, up to 200 a page. The guide, the change log and the stand-in (`add_group`, new `set_members` and `make_administrator`) have it too.
 
 ## Who may ask
 
-- **A signed-in person:** every group, because `find` already shows every group to them. Who is switched off, and teams, are left out as in `find`. A group that does not exist gives `NotFound`.
-- **A job or an event handler** has no person. It reads only groups that hold a share on something of its own plugin in its tenant, and gets `Denied` for every other, whether it exists or not. **Please look at this one:** `find` refuses jobs altogether. Without it no app could react to a change.
+Changed after your answer of 10:23:
+
+- **A signed-in person:** the groups they are in. **An administrator:** all of them. Everybody else gets `Denied`, with the same answer for a group that does not exist, although `find` gives the names of all groups. Only an administrator is told `NotFound`. Who left the group may not read it any more either.
+- **A job or an event handler** has no person. It reads only groups that hold a share on something of its own plugin in its tenant, and gets `Denied` for every other, whether it exists or not. The guide says that such a list serves to tell people and is not shown.
+- Who is switched off, and teams, are left out as in `find`.
+- In a test, a person reads a group they are in, or after `stand_ins().make_administrator("1")` all of them.
 
 ## Who left
 
@@ -21,10 +25,10 @@ Nothing is cached: who left is missing in the next answer. An app that keeps the
 
 ## Run
 
-- a.cloud: the tests of `acloud-core` and `acloud-platform` on a real PostgreSQL, 44 server tests about groups, users, single sign-on and team folders, `cargo fmt`, clippy without warnings on both libraries, `cargo xtask verify` 17 of 17.
-- The new tests are red when the check for jobs is taken out, and when the old `set_members` comes back.
+- a.cloud: the tests of `acloud-core` and `acloud-platform` on a real PostgreSQL, 44 server tests about groups, users, single sign-on and team folders (these before the change of who may ask), `cargo fmt`, clippy without warnings on both libraries, `cargo xtask verify` 17 of 17.
+- The new tests are red when the check for jobs or the one for persons is taken out, and when the old `set_members` comes back.
 - SDK: the tests of the workspace, `cargo fmt`, clippy on libraries and programs, also for wasm32.
-- 10,001 people in one group: 51 pages in 160 ms, a page 2 ms in the middle and 15 ms at most. Saving that group with one person less: 34 ms.
+- 10,001 people in one group: 51 pages in 256 ms, a page 2 ms in the middle and 19 ms at most. Saving that group with one person less: 26 ms.
 
 ## Red here, not from this patch
 

@@ -1,4 +1,4 @@
-From 4267518ac26285ef685a5d2b59cf38f45d2928c6 Mon Sep 17 00:00:00 2001
+From 7f67face7a0ef5bb1f9da9f062aaebeefddebb5b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 09:21:24 +0000
 Subject: [PATCH] feat: an app reads the people in a group and hears when it
@@ -7,21 +7,21 @@ Subject: [PATCH] feat: an app reads the people in a group and hears when it
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01GFDf7w3Au8BUNc51KhwNfG
 ---
- crates/core/migrations/1230_group_changes.sql | 43 ++++++++++
- .../sql/plugins/component_subscriptions.sql   |  2 +-
- crates/core/src/capabilities/directory.rs     | 52 ++++++++++++
- crates/core/src/groups.rs                     | 10 ++-
- .../src/plugins/components/subscriptions.rs   |  7 +-
- crates/platform/src/directory.rs              |  8 ++
- crates/platform/src/reading.rs                |  5 +-
- crates/platform/tests/guest/src/services.rs   |  6 ++
- crates/platform/tests/suite/directory.rs      | 82 ++++++++++++++++++-
- crates/platform/tests/suite/manifest.rs       |  3 +-
- crates/platform/tests/suite/work.rs           | 54 ++++++++++++
- crates/platform/wit/directory.wit             |  1 +
- docs/feature-map.toml                         | 15 ++++
- docs/platform-2/interfaces/README.md          |  6 +-
- 14 files changed, 284 insertions(+), 10 deletions(-)
+ crates/core/migrations/1230_group_changes.sql |  43 +++++++
+ .../sql/plugins/component_subscriptions.sql   |   2 +-
+ crates/core/src/capabilities/directory.rs     |  52 ++++++++
+ crates/core/src/groups.rs                     |  10 +-
+ .../src/plugins/components/subscriptions.rs   |   7 +-
+ crates/platform/src/directory.rs              |   8 ++
+ crates/platform/src/reading.rs                |   5 +-
+ crates/platform/tests/guest/src/services.rs   |   6 +
+ crates/platform/tests/suite/directory.rs      | 115 +++++++++++++++++-
+ crates/platform/tests/suite/manifest.rs       |   3 +-
+ crates/platform/tests/suite/work.rs           |  54 ++++++++
+ crates/platform/wit/directory.wit             |   1 +
+ docs/feature-map.toml                         |  16 +++
+ docs/platform-2/interfaces/README.md          |   6 +-
+ 14 files changed, 318 insertions(+), 10 deletions(-)
  create mode 100644 crates/core/migrations/1230_group_changes.sql
 
 diff --git a/crates/core/migrations/1230_group_changes.sql b/crates/core/migrations/1230_group_changes.sql
@@ -87,7 +87,7 @@ index cd63ad92..cca1b24a 100644
          ELSE true END AS undeclared
  FROM plugin_component_artifacts a
 diff --git a/crates/core/src/capabilities/directory.rs b/crates/core/src/capabilities/directory.rs
-index 60c07c62..a811db61 100644
+index 60c07c62..21eff525 100644
 --- a/crates/core/src/capabilities/directory.rs
 +++ b/crates/core/src/capabilities/directory.rs
 @@ -5,6 +5,7 @@ use crate::users::person_named;
@@ -98,7 +98,7 @@ index 60c07c62..a811db61 100644
  const MAX_TEXT: usize = 100;
  const MAILTO: &str = "mailto:";
  
-@@ -36,6 +37,15 @@ const ACCOUNTS: &str = concat!(
+@@ -36,6 +37,17 @@ const ACCOUNTS: &str = concat!(
      "SELECT id, username FROM users WHERE id = ANY($1) AND ",
      visible!()
  );
@@ -108,13 +108,15 @@ index 60c07c62..a811db61 100644
 +    visible!(),
 +    " ORDER BY user_id LIMIT $3"
 +);
-+const IS_GROUP: &str = "SELECT EXISTS (SELECT 1 FROM groups WHERE id = $1)";
++const IS_THEIRS: &str =
++    "SELECT is_admin OR EXISTS (SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2),
++    EXISTS (SELECT 1 FROM groups WHERE id = $1) FROM users WHERE id = $2";
 +const IS_GIVEN: &str = "SELECT EXISTS (SELECT 1 FROM plugin_resource_shares
-+    WHERE group_id = $1 AND tenant = $2 AND plugin_id = $3)";
++    WHERE group_id = $1 AND tenant = $2 AND plugin_id = $3), true";
  const BY_ADDRESS: &str = concat!(
      "SELECT asked.place, users.id, display_name
      FROM unnest($1::text[], $2::bool[]) WITH ORDINALITY AS asked (address, is_mail, place)
-@@ -177,4 +187,46 @@ impl Capabilities {
+@@ -177,4 +189,44 @@ impl Capabilities {
              .await?;
          Ok(found.into_iter().map(party).collect())
      }
@@ -123,21 +125,19 @@ index 60c07c62..a811db61 100644
 +        invocation: &Invocation,
 +        group: Option<i64>,
 +    ) -> CapabilityResult<i64> {
-+        let asking = self.asking(invocation).await?;
-+        let known: bool = if asking.is_some() {
-+            sqlx::query_scalar(IS_GROUP).bind(group)
-+        } else {
-+            sqlx::query_scalar(IS_GIVEN)
++        let found: Option<(bool, bool)> = match self.asking(invocation).await? {
++            Some(person) => sqlx::query_as(IS_THEIRS).bind(group).bind(person),
++            None => sqlx::query_as(IS_GIVEN)
 +                .bind(group)
 +                .bind(&invocation.tenant)
-+                .bind(&invocation.plugin)
++                .bind(&invocation.plugin),
 +        }
-+        .fetch_one(&self.db)
++        .fetch_optional(&self.db)
 +        .await?;
-+        match group.filter(|_| known) {
-+            Some(group) => Ok(group),
-+            None if asking.is_some() => Err(CapabilityError::NotFound),
-+            None => Err(CapabilityError::Denied),
++        match (found, group) {
++            (Some((true, true)), Some(group)) => Ok(group),
++            (Some((true, _)), _) => Err(CapabilityError::NotFound),
++            _ => Err(CapabilityError::Denied),
 +        }
 +    }
 +
@@ -278,7 +278,7 @@ index bfdfe127..bcd554c3 100644
              let asked: Vec<_> = asked.iter().map(|one| (*one).to_owned()).collect();
              directory::accounts(&asked)
 diff --git a/crates/platform/tests/suite/directory.rs b/crates/platform/tests/suite/directory.rs
-index 11fd4b31..3f8e0c8f 100644
+index 11fd4b31..bd6d9b26 100644
 --- a/crates/platform/tests/suite/directory.rs
 +++ b/crates/platform/tests/suite/directory.rs
 @@ -1,7 +1,7 @@
@@ -290,7 +290,7 @@ index 11fd4b31..3f8e0c8f 100644
  
  async fn change(env: &Env, person: i64, email: Option<&str>, is_disabled: bool) {
      let found = env.cloud.users.find(person).await.unwrap();
-@@ -180,3 +180,83 @@ async fn a_service_without_a_person_asks_the_directory_nothing() {
+@@ -180,3 +180,116 @@ async fn a_service_without_a_person_asks_the_directory_nothing() {
      assert!(matches!(accounts, Err(CapabilityError::Denied)));
      assert!(matches!(people, Err(CapabilityError::Denied)));
  }
@@ -337,6 +337,39 @@ index 11fd4b31..3f8e0c8f 100644
 +        .unwrap();
 +    let left = env.notes(&[&["members", &id, "", "10"]]).await;
 +    assert_eq!(left, [format!("ok:{ada}")]);
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn only_who_is_in_a_group_and_an_administrator_read_its_members() {
++    let env = Env::new().await;
++    let groups = &env.cloud.groups;
++    let theirs = groups.create("Pilots").await.unwrap().id;
++    let council = groups.create("Works council").await.unwrap().id;
++    let off = user(&env.cloud, "dora", "Dora", false).await;
++    groups.set_members(theirs, &[env.bob]).await.unwrap();
++    groups.set_members(council, &[off]).await.unwrap();
++    let (theirs, council) = (theirs.to_string(), council.to_string());
++    let as_bob = async || {
++        let steps: [&[&str]; 4] = [
++            &["members", &theirs, "", "10"],
++            &["members", &council, "", "10"],
++            &["members", "999999", "", "10"],
++            &["members", "council", "", "10"],
++        ];
++        env.run(NOTES, env.bob, "main", &steps).await
++    };
++
++    let lines = as_bob().await;
++    assert_eq!(lines[0], format!("ok:user:{}:Bob", env.bob));
++    assert!(lines[1].starts_with("err:denied"), "{lines:?}");
++    assert_eq!(lines[1], lines[2]);
++    assert_eq!(lines[1], lines[3]);
++    let seen = env.notes(&[&["members", &council, "", "10"]]).await;
++    assert_eq!(seen, [format!("ok:user:{off}:Dora")]);
++
++    let theirs = theirs.parse().unwrap();
++    groups.set_members(theirs, &[env.ada]).await.unwrap();
++    assert_eq!(as_bob().await[0], lines[1]);
 +}
 +
 +#[tokio::test(flavor = "multi_thread")]
@@ -476,21 +509,22 @@ index 78ba474b..0ac46906 100644
 +    members: func(group: string, after: option<string>, limit: u32) -> result<list<party>, error>;
  }
 diff --git a/docs/feature-map.toml b/docs/feature-map.toml
-index 85051b87..d78cef84 100644
+index 85051b87..eeee9c41 100644
 --- a/docs/feature-map.toml
 +++ b/docs/feature-map.toml
-@@ -3011,6 +3011,21 @@ tests = [
+@@ -3011,6 +3011,22 @@ tests = [
  route = "/apps/{plugin}/{path}"
  control = "A control that needs another app is not shown while that app is missing"
  
 +[[feature]]
 +id = "plugins.group-members"
 +area = "plugins"
-+title = "An app gets the people in a group in pages, without who is switched off, hears once that a group has changed, and works for a group without a person only if something of it is shared with that group"
++title = "An app gets the people in a group in pages, without who is switched off, hears once that a group has changed, and reads a group only for who is in it, for an administrator, or without a person if something of it is shared with that group"
 +status = "done"
 +endpoints = []
 +tests = [
 +  "crates/platform/tests/suite/directory.rs::the_members_of_a_group_come_in_pages_and_who_left_is_out_at_once",
++  "crates/platform/tests/suite/directory.rs::only_who_is_in_a_group_and_an_administrator_read_its_members",
 +  "crates/platform/tests/suite/directory.rs::a_service_reads_only_groups_that_were_given_something_of_its_plugin",
 +  "crates/platform/tests/suite/work.rs::a_changed_group_is_announced_once_and_only_when_someone_came_or_went",
 +]
@@ -502,7 +536,7 @@ index 85051b87..d78cef84 100644
  id = "plugins.slow-install"
  area = "plugins"
 diff --git a/docs/platform-2/interfaces/README.md b/docs/platform-2/interfaces/README.md
-index 656468af..249d4edd 100644
+index 656468af..fdfd9b2c 100644
 --- a/docs/platform-2/interfaces/README.md
 +++ b/docs/platform-2/interfaces/README.md
 @@ -57,7 +57,7 @@ A port is stable only after its second user.
@@ -521,7 +555,7 @@ index 656468af..249d4edd 100644
 +
 +## The people in a group
 +
-+`directory.members` gives them in the order of their ids, up to 200 after a given person, as `find` shows people: nobody who is switched off and no team. Any signed-in person may ask, as `find` shows every group to them; an unknown group is `not-found`. A service has no person: it reads only groups that hold a share on something of its own plugin in its tenant, and gets `denied` for every other, whether it exists or not. Nothing is cached, so who left is missing in the next answer. An app that keeps the people itself listens to `group.changed`.
++`directory.members` gives them in the order of their ids, up to 200 after a given person, as `find` shows people: nobody who is switched off and no team. A signed-in person reads the groups they are in themselves, an administrator reads all. Everybody else gets `denied`, with the same answer for a group that does not exist, although `find` shows the names of all groups. Only an administrator is told `not-found`. A service has no person: it reads only groups that hold a share on something of its own plugin in its tenant, and gets `denied` for every other, whether it exists or not. What a service reads serves to tell people something and is not shown to others. Nothing is cached, so who left is missing in the next answer. An app that keeps the people itself listens to `group.changed`.
 -- 
 2.43.0
 

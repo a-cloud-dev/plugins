@@ -1,4 +1,4 @@
-From 3658db41fbe7ea712012e90e92747940033a6913 Mon Sep 17 00:00:00 2001
+From e334c6385784c8eeacefea378bcd3fa7d2a97fc0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 09:21:24 +0000
 Subject: [PATCH] feat: the people in a group, and an event when it changed
@@ -6,36 +6,37 @@ Subject: [PATCH] feat: the people in a group, and an event when it changed
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01GFDf7w3Au8BUNc51KhwNfG
 ---
- CHANGELOG.md                                  |  2 +
- crates/acloud-conformance/src/services.rs     | 10 +++++
+ CHANGELOG.md                                  |  3 ++
+ crates/acloud-conformance/src/services.rs     | 10 ++++
  crates/acloud-conformance/tests/features.rs   |  1 +
  .../acloud-conformance/tests/guest/src/lib.rs |  1 +
- crates/acloud/src/directory.rs                | 32 ++++++++++++++++
- crates/acloud/src/events/platform.rs          |  5 +++
+ crates/acloud/src/directory.rs                | 34 ++++++++++++
+ crates/acloud/src/events/platform.rs          |  5 ++
  crates/acloud/src/host/services.rs            |  4 ++
- crates/acloud/src/host/wasm/services.rs       |  5 +++
- .../acloud/src/testing/stand_ins/accounts.rs  | 38 +++++++++++++++++++
+ crates/acloud/src/host/wasm/services.rs       |  5 ++
+ .../acloud/src/testing/stand_ins/accounts.rs  | 54 +++++++++++++++++++
  .../acloud/src/testing/stand_ins/services.rs  |  4 ++
- .../acloud/src/testing/stand_ins/sharing.rs   |  5 +++
- crates/acloud/tests/platform.rs               | 26 +++++++++++++
- crates/acloud/tests/reading/list.rs           |  5 ++-
+ .../acloud/src/testing/stand_ins/sharing.rs   |  5 ++
+ crates/acloud/tests/platform.rs               | 37 +++++++++++++
+ crates/acloud/tests/reading/list.rs           |  5 +-
  crates/acloud/tests/refusals/plugin.rs        |  1 +
  crates/acloud/tests/refusals/table.rs         |  1 +
- crates/acloud/tests/services.rs               | 30 +++++++++++++++
- guide/README.md                               |  4 +-
+ crates/acloud/tests/services.rs               | 30 +++++++++++
+ guide/README.md                               |  5 +-
  wit/platform/directory.wit                    |  1 +
- 18 files changed, 173 insertions(+), 2 deletions(-)
+ 18 files changed, 204 insertions(+), 2 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 103acb3..ddeb6e9 100644
+index 103acb3..ab628e6 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
-@@ -42,6 +42,8 @@ In a page test, `openPage` takes `saves` where it took `stores`.
+@@ -42,6 +42,9 @@ In a page test, `openPage` takes `saves` where it took `stores`.
  
  ### Added
  
 +- `directory::members`: the people in a group, and `platform::GROUP_CHANGED` when someone
-+  joins or leaves. In a test, `stand_ins().set_members("4", &["7"])`.
++  joins or leaves. In a test, `stand_ins().set_members("4", &["7"])` and
++  `make_administrator("1")`.
  - `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
  - `onBack` and `back` of `AppHeader`: the way back to a list a page draws itself.
  - `onPress` and `pressed` of `NavItem`, and `onSettings` of `Page`.
@@ -83,10 +84,10 @@ index f88e173..45ac52e 100644
      work::COUNT.key("k").enqueue(&5)?;
      acloud::secrets::set_for("key", "value", "api.example.org")?;
 diff --git a/crates/acloud/src/directory.rs b/crates/acloud/src/directory.rs
-index 2461c27..3de0fd1 100644
+index 2461c27..c97b0f2 100644
 --- a/crates/acloud/src/directory.rs
 +++ b/crates/acloud/src/directory.rs
-@@ -69,6 +69,38 @@ pub fn by_address(addresses: &[&str]) -> Result<Vec<Option<Party>>> {
+@@ -69,6 +69,40 @@ pub fn by_address(addresses: &[&str]) -> Result<Vec<Option<Party>>> {
      in_chunks(addresses, host::by_address, Location::caller())
  }
  
@@ -114,9 +115,11 @@ index 2461c27..3de0fd1 100644
 +/// yourself, listen to [`GROUP_CHANGED`](crate::events::platform::GROUP_CHANGED)
 +/// and read them again.
 +///
-+/// `NotFound` for a group that is gone or that the person who asks may not see. A
-+/// job and an event handler have no person: they read only groups that something
-+/// of this plugin is shared with, and get `Denied` for any other.
++/// A person reads the groups they are in, an administrator reads all of them.
++/// Everybody else gets `Denied`, also for a group that does not exist, although
++/// [`find`] gives its name. A job and an event handler have no person: they read
++/// the groups that something of this plugin is shared with. Use such a list to
++/// tell people something, and do not show it to others.
 +#[track_caller]
 +pub fn members(group: &str, after: Option<&str>, limit: u32) -> Result<Vec<Party>> {
 +    at(host::members(group, after, limit), Location::caller())
@@ -180,10 +183,10 @@ index 5b22c39..f2deba3 100644
      fn from(error: types::Error) -> Self {
          use types::Error as E;
 diff --git a/crates/acloud/src/testing/stand_ins/accounts.rs b/crates/acloud/src/testing/stand_ins/accounts.rs
-index c8ca1e7..0131523 100644
+index c8ca1e7..3cd6774 100644
 --- a/crates/acloud/src/testing/stand_ins/accounts.rs
 +++ b/crates/acloud/src/testing/stand_ins/accounts.rs
-@@ -4,8 +4,10 @@ use std::collections::BTreeMap;
+@@ -4,13 +4,16 @@ use std::collections::BTreeMap;
  
  use super::StandIns;
  use crate::directory::{Party, PartyKind};
@@ -194,7 +197,13 @@ index c8ca1e7..0131523 100644
  
  #[derive(Clone, Default)]
  pub(in crate::testing) struct Account {
-@@ -19,7 +21,43 @@ fn same(one: Option<&String>, other: &str) -> bool {
+     name: Option<String>,
+     address: Option<String>,
++    is_administrator: bool,
+ }
+ 
+ pub(in crate::testing) type Accounts = BTreeMap<String, Account>;
+@@ -19,7 +22,58 @@ fn same(one: Option<&String>, other: &str) -> bool {
      one.is_some_and(|text| text.to_lowercase() == other)
  }
  
@@ -219,11 +228,19 @@ index c8ca1e7..0131523 100644
 +        after: Option<&str>,
 +        limit: u32,
 +    ) -> Result<Vec<Party>, Fault> {
-+        if self.background && !self.sharing.is_given(group) {
-+            let message = "a job reads only groups something of the plugin is shared with";
++        let members = self.sharing.groups.get(group);
++        let is_theirs = match self.background {
++            true => self.sharing.is_given(group),
++            false => {
++                let mine = self.accounts.get(&self.acting);
++                mine.is_some_and(|mine| mine.is_administrator)
++                    || members.is_some_and(|members| members.contains(&self.acting))
++            }
++        };
++        if !is_theirs {
++            let message = "a person reads their own groups, a job those something is shared with";
 +            return Err(Fault::new(FaultKind::Denied, message));
 +        }
-+        let members = self.sharing.groups.get(group);
 +        let members = members.ok_or_else(|| Fault::new(FaultKind::NotFound, ""))?;
 +        let from = after.map(place);
 +        let known = self.everybody().filter(|person| {
@@ -235,6 +252,13 @@ index c8ca1e7..0131523 100644
 +        found.truncate(limit.min(MEMBERS) as usize);
 +        Ok(found)
 +    }
++
++    /// Makes a person an administrator of the cloud, who reads every group.
++    pub fn make_administrator(&mut self, person: &str) {
++        let account = self.accounts.entry(person.to_owned()).or_default();
++        account.is_administrator = true;
++    }
++
      /// Gives a person an account name. Without one it is their id.
      pub fn name_account(&mut self, person: &str, name: &str) {
          self.accounts.entry(person.to_owned()).or_default().name = Some(name.to_owned());
@@ -270,13 +294,20 @@ index 95dd9e1..53896ab 100644
          match grantee {
              Grantee::Everyone => true,
 diff --git a/crates/acloud/tests/platform.rs b/crates/acloud/tests/platform.rs
-index de24d2c..78fb35e 100644
+index de24d2c..99e4268 100644
 --- a/crates/acloud/tests/platform.rs
 +++ b/crates/acloud/tests/platform.rs
-@@ -315,6 +315,32 @@ fn accounts_and_addresses_name_only_people_who_are_known() -> Result<()> {
+@@ -315,6 +315,43 @@ fn accounts_and_addresses_name_only_people_who_are_known() -> Result<()> {
      })
  }
  
++fn count(app: &mut TestApp, group: &str) -> std::result::Result<usize, u16> {
++    let found = app.run(|| directory::members(group, None, 10));
++    found
++        .map(|people| people.len())
++        .map_err(|error| error.kind().status())
++}
++
 +#[test]
 +fn the_people_in_a_group_come_in_pages_and_who_left_is_missing() -> Result<()> {
 +    let mut app = app()?;
@@ -293,14 +324,18 @@ index de24d2c..78fb35e 100644
 +    assert_eq!(ask("4", None, 10)?, ["1", "9", "10"]);
 +    assert_eq!(ask("4", None, 2)?, ["1", "9"]);
 +    assert_eq!(ask("4", Some("9"), 2)?, ["10"]);
-+    let unknown = ask("5", None, 2).map_err(|error| error.kind().status());
-+    assert_eq!(unknown, Err(404));
 +
 +    app.stand_ins().set_members("4", &["9"]);
-+    app.run(|| {
-+        assert_eq!(directory::members("4", None, 10)?.len(), 1);
-+        Ok(())
-+    })
++    assert_eq!(
++        (count(&mut app, "4"), count(&mut app, "5")),
++        (Err(403), Err(403))
++    );
++    app.stand_ins().make_administrator("1");
++    assert_eq!(
++        (count(&mut app, "4"), count(&mut app, "5")),
++        (Ok(1), Err(404))
++    );
++    Ok(())
 +}
 +
  #[test]
@@ -394,19 +429,20 @@ index 14c4409..23e9dd4 100644
  fn events_and_search_reach_their_functions() -> Result<()> {
      let mut app = app()?;
 diff --git a/guide/README.md b/guide/README.md
-index 31ce6e9..a6aeceb 100644
+index 31ce6e9..3e4eb67 100644
 --- a/guide/README.md
 +++ b/guide/README.md
-@@ -426,6 +426,8 @@ id. `directory::accounts(&["7", "9"])` gives the names they sign in with, and
+@@ -426,6 +426,9 @@ id. `directory::accounts(&["7", "9"])` gives the names they sign in with, and
  guest of a meeting or the sender of a message. Both answer in the order you asked,
  with `None` for nobody and for people the person who asks may not see; you cannot
  tell the two apart. Only confirmed email addresses count.
-+`directory::members("4", None, 200)` gives the people in a group, page by page; who
-+left is missing at once.
++`directory::members("4", None, 200)` gives the people in a group, page by page, to
++whoever is in it and to administrators; who left is missing at once. A job reads the
++groups that something of yours is shared with, to tell people, never to show the list.
  
  There are more: `acloud::blobs` for content and `acloud::search` to be findable. `search::find` searches your own
  entries, as far as the person who asks may see them. To open something to all,
-@@ -667,7 +669,7 @@ An event tells other plugins that something happened.
+@@ -667,7 +670,7 @@ An event tells other plugins that something happened.
    The handler takes the `Id`, the id as `String` or the whole `Delivery`. A wrong
    name does not build. Listening does not need the other plugin to be installed.
  
