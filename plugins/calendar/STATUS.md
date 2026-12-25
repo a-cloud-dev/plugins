@@ -8,7 +8,9 @@
 
 **The round before the release is done**, all six points, proof and numbers in `SCORECARD.md`. Mended: an import of 20,000 events failed, the year failed with 1,000 endless series. **The secret between two real servers holds:** invited, answered, changed and called off by mail between two clouds; forged or strange mail changed nothing. Found on the way: people invited here got no reminder at all, and declined events still rang. New: a message to all guests. What is still worse waits for the core or for Mail, or is not to be built. **Not proven:** beside the real Mail and Chat, on a real phone, with the mail programs of others. **For all:** a page that makes more than 60 calls in 10 s is stopped by a.cloud; whoever loads again on every change should look at that, ours is in `page/pace.ts`.
 
-**Next:** the patches `core-fix/*` together with Calendar in a real a.cloud, then the next worst lines.
+**The patches `core-fix/*` with Calendar in a real a.cloud:** all lie on one another, all help, nothing broke. Bell 8 to 15 ms instead of 54 to 73, second Ctrl+K 20 ms instead of 322 without losing letters, a half-written event survives an update (lost after 55 s before). The table is in `SCORECARD.md`, not in the README of those branches, as I push only my own; please carry it over.
+
+**Next:** what comes in `GO.md`; the lines still worse need the core or Mail.
 
 **Waits for:** `directory::members(group)`, `acloud::caller()`, and Mail calling `arrived` and `reached_at`.
 **Questions:** none.

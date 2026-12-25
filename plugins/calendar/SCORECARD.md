@@ -230,6 +230,16 @@ Found later on the same day and repaired: a calendar can be shown alone, and all
 
 **Half written and left**: with words in the quick entry, the editor or a changed setting, another app opened from the menu asks first, and Cancel keeps every letter; the export from changed settings and an empty calendar ask nothing: **B** at 1440. No test stands for it, the page has none that draw it.
 
+**The patches of the others together with Calendar** (2026-12-25, `platform2/core-fixes` ac2ea981 with `core-fix/bell`, `unsaved` 0001 and 0002, `search-ready`, `keys` 0003; release build, Chromium, one run each, the bell six pages):
+
+| | 4e3818f9 | With the patches |
+| --- | --- | --- |
+| `bell`: the request for the notices | 54 to 73 ms | 8 to 15 ms |
+| `search-ready`: Ctrl+K a second time, from the search of the page to that of the cloud | 322 ms, the four letters typed meanwhile are lost | 20 ms, all letters there |
+| `unsaved` 0001: an update of Calendar while an event is half written | the words are gone after 55 s | still there after 80 s; after Save the new page came within 0.5 s and the event stands |
+
+All five lay on one another without a conflict. Inviting, answering, moving by key and by drag, Undo, calling off and messages between two people went as before, twice on each. Not tried: `keys`, as Calendar has no table, no new row and no `SearchField` in a form; `unsaved` 0002, as it has no shared text; Firefox and WebKit.
+
 **The code**: about 350 lines nobody used are gone, found with the TypeScript language service, and importing a file has one way instead of two.
 
 **The secret of an invitation between two real servers**: two a.cloud on this machine, each with its own database and Calendar, admin@lab.test and bea@two.test. The mails were taken from the outbox of one and handed to `arrived` and `respond_to` of the other by a small test app in place of Mail, as no mail server here may be reached without encryption. **B** on both sides:
