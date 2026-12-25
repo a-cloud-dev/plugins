@@ -39,6 +39,10 @@ One change to 37: **no exchange of a password for a token.** Matrix now has OAut
 | Start the library | 20 ms | 42 ms |
 | Seal / open | 0.15 / 0.3 ms | 0.9 / 1.9 ms |
 
+*Tried* in our real surface, in a real a.cloud, two people in Chromium, their requests answered by our real tables: loaded in 35 ms, opened in 20 ms, one message sealed in 1 ms; four times slower 103, 122 and 6 ms. Both read each other after the library was opened anew, and the word nobody else uses is in no request of the page or of the keys. The store was still in memory. Firefox, Safari and a real phone were not tried.
+
+**What that taught the page:** a message is "from a device nobody vouched for" until we have asked who its sender is; so the page asks for the people of a chat before it opens the first message, or it would mark honest ones. After 100 messages the key of a room changes, so the page prepares before each message, not once.
+
 **F, the store on this device.** `surface.store`: `get` (several names at once), `change` (puts and deletes, all or none), `keys`, with bytes as values, and `lock(name)`, because two tabs are one device. The shell keeps it in IndexedDB under app and person, names it itself, seals each value with a key the browser does not give away, and throws that key away at sign-out. A limit for each app, and an honest answer when the browser has emptied it. No query, no index, no order.
 
 | What ends | What happens to the store, a test for each |

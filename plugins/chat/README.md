@@ -66,4 +66,6 @@ sealed/target/tools-0.2.131/bin/wasm-bindgen --target nodejs --out-dir /tmp/seal
 
 Then start the program with `SEALED=/tmp/sealed/chat_sealed.js`.
 
+`surface.mjs` does it in the browser: two people, each in the surface of Chat in a running a.cloud, with the keys the package carries. Start it with `CLOUD` (its address) and `PASSWORD` (of `admin`), in a folder that has Playwright.
+
 To let the same programs talk to our real tables, start `cargo test --test suite programs::serve -- --ignored` in place of the recorder.
