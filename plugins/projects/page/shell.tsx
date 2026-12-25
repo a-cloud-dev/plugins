@@ -1,4 +1,4 @@
-import { NavAction, NavItem, NavSection, Page, Row, ToggleChip, useNarrow, useState, type ComponentProps } from '@a-cloud/ui'
+import { AppHeader, NavAction, NavItem, NavSection, Page, Row, ToggleChip, useNarrow, useState, type ComponentProps } from '@a-cloud/ui'
 import { Key, silence } from './key.tsx'
 import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
@@ -7,6 +7,7 @@ import { useCommands } from './commands.ts'
 import { useFinding, type Finding } from './finding.ts'
 import { CreateIssue, type IssueRequest } from './create-issue.tsx'
 import { CreateProject } from './create-project.tsx'
+import { FirstProject } from './first-project.tsx'
 import { get } from './generated.ts'
 import { isTab } from './header.tsx'
 import { isWritable, useText } from './model.ts'
@@ -16,6 +17,7 @@ import { useIsUnsaved } from './unsaved.ts'
 
 const NAV_PROJECTS = 6
 const NAV_FILTERS = 12
+const NEEDS_A_PROJECT = ['plan', 'time']
 
 type ShellProps = {
   frame: Frame
@@ -42,6 +44,7 @@ export function Shell({ frame, title, active, back, current, finding, creating, 
   const tab = current && isTab(active) ? t(`prj.tab.${active}`) : ''
   const first = !frame.projects.some(isWritable)
   const listed = starred.length > 0 ? starred : frame.projects.slice(0, NAV_PROJECTS)
+  const isStart = frame.projects.length === 0 && NEEDS_A_PROJECT.includes(active)
   return (
     <Page title={title} tabTitle={tab === '' ? undefined : `${tab} · ${title}`} unsaved={isUnsaved} {...search}>
       <NavAction label={t(first ? 'prj.project.create' : 'prj.issue.create')} icon="plus" onPress={() => onCreating({})} />
@@ -67,7 +70,7 @@ export function Shell({ frame, title, active, back, current, finding, creating, 
         </NavSection>
       ) : null}
       {isHidden ? <Row><ToggleChip label={`${t('prj.nav.searched')}: ${finding.value}`.slice(0, 60)} pressed onChange={() => finding.onEnter('')} /></Row> : null}
-      {children}
+      {isStart ? <><AppHeader title={title} /><FirstProject onCreating={onCreating} /></> : children}
       <CommandMenu {...offers} />
       <Key keys="g w" label={t('prj.nav.work')} onPress={() => void visit('get', get('/'))} />
       <Key keys="g d" label={t('prj.nav.dashboard')} onPress={() => void visit('get', get('/dashboard'))} />

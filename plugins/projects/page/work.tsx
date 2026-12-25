@@ -2,6 +2,7 @@ import { AppHeader, Button, Callout, Empty, IconButton, List, ListItem, Menu, Se
 import { useAct, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
+import { FirstProject } from './first-project.tsx'
 import { get, put } from './generated.ts'
 import { filled } from './list-columns.ts'
 import { IssueTable } from './issue-table.tsx'
@@ -72,10 +73,11 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: Work; nam
         <Menu label={t('prj.more')} icon="more" items={[{ id: 'keys', label: t('prj.keys'), checked: frame.keys }]} onChoose={() => void visit('put', put('/keys'), { on: !frame.keys, back: get('/') })} />
       </AppHeader>
       {choosing ? <Notices frame={frame} onClose={() => setChoosing(false)} /> : null}
-      {isIdle ? (
-        <Empty icon="inbox" title={t(first ? 'prj.directory.empty' : 'prj.work.empty')} body={t(first ? 'prj.directory.emptyBody' : 'prj.work.emptyBody')}>
-          <Button variant="filled" onPress={() => setCreating({})}>{t(first ? 'prj.project.create' : 'prj.issue.create')}</Button>
-          {first ? <Button variant="outlined" onPress={() => setCreating({ examples: true })}>{t('prj.project.examples')}</Button> : null}
+      {isIdle && first ? (
+        <FirstProject onCreating={setCreating} />
+      ) : isIdle ? (
+        <Empty icon="inbox" title={t('prj.work.empty')} body={t('prj.work.emptyBody')}>
+          <Button variant="filled" onPress={() => setCreating({})}>{t('prj.issue.create')}</Button>
         </Empty>
       ) : (
         <>

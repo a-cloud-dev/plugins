@@ -102,3 +102,13 @@ test('a saved filter is subscribed to for days of the week and left again', asyn
   expect(held.visits.find((visit) => visit.path === '/filters/4/subscription')?.data).toEqual({ days: [] })
   held.close()
 })
+
+test('without a project every page that needs one leads to the first', async () => {
+  const bare = { ...frame, projects: [] }
+  const sheet = { from: '2026-12-21', everyone: false, person: 'maya', name: 'Maya', project: '', lines: [], days: [0, 0, 0, 0, 0, 0, 0] }
+  const page = await openPage({ view: 'Timesheet', data: { frame: bare, sheet, exported: false, panel: null } })
+  expect(page.all('Button').map((button) => JSON.stringify(button)).some((text) => text.includes('Log time'))).toBe(false)
+  await page.press(page.find('Button', 'Start with example issues'))
+  expect(page.all('Dialog').some((dialog) => dialog.props.open)).toBe(true)
+  page.close()
+})

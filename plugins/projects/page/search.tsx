@@ -3,6 +3,7 @@ import { listAddress } from './address.ts'
 import { useAsking } from './asking.ts'
 import { BulkAcross } from './bulk-across.tsx'
 import type { IssueRequest } from './create-issue.tsx'
+import { FirstProject } from './first-project.tsx'
 import { IssueList } from './issue-list.tsx'
 import { isWritable, useText } from './model.ts'
 import { Panel } from './panel.tsx'
@@ -29,7 +30,7 @@ export function Search({ frame, names, found, panel }: { frame: Frame; names: Na
         filters={frame.filters}
         canEdit={frame.projects.some(isWritable)}
         bulk={(chosen) => <BulkAcross {...chosen} frame={frame} names={names} issues={[...seen.current.values()]} />}
-        empty={<Empty icon="search" title={t('prj.list.empty')} body={t('prj.list.emptyBody')} />}
+        empty={frame.projects.length === 0 ? <FirstProject onCreating={setCreating} /> : <Empty icon="search" title={t('prj.list.empty')} body={t('prj.list.emptyBody')} />}
       />
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={listAddress('/search', { q, offset })} onSubtask={setCreating} /> : null}
     </Shell>

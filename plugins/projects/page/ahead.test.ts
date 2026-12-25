@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest'
 import './index.tsx'
 import { linesOf } from './roadmap-lines.ts'
 
-const frame = { me: 'maya', projects: [], filters: [] }
+const frame = { me: 'maya', projects: [{ id: 1, key: 'WEB', name: 'Website', kind: 'kanban', color: '#2563eb', role: 'admin', archived: false }], filters: [] }
 const sheet = { from: '2026-03-02', everyone: false, person: 'maya', name: 'Maya', project: '', lines: [{ id: '7', key: 'WEB-1', title: 'Site', days: [90, 0, 0, 0, 0, 0, 0] }], days: [90, 0, 0, 0, 0, 0, 0] }
 const goal = { id: 4, name: 'Be found', description: '', state: 'onTrack', ownerId: 'maya', ownerName: 'Maya', dueDate: null, done: 1, total: 2, mayEdit: true }
 
