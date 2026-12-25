@@ -26,6 +26,15 @@ pub struct VersionRow {
     pub summary: String,
     pub restored: Option<i32>,
     pub imported: bool,
+    pub origin: Option<String>,
+}
+
+pub struct Old {
+    pub title: String,
+    pub doc: Value,
+    pub at: Option<Timestamp>,
+    pub origin: String,
+    pub note: String,
 }
 
 #[derive(Clone, Copy)]
@@ -90,6 +99,42 @@ pub fn write(
     tasks::write(page.id, doc, number == 1)?;
     index::write_text(page.id, title, &found.text)?;
     Ok((number, found))
+}
+
+pub fn keep_old(page: Id, importer: &str, all: Vec<Old>) -> Result<()> {
+    for (at, old) in all.into_iter().enumerate() {
+        PageVersion::insert(NewPageVersion {
+            page,
+            number: i32::try_from(at)? + 1,
+            title: old.title,
+            doc: Json(old.doc),
+            author: importer.to_owned(),
+            created_at: old.at.unwrap_or_else(Timestamp::now),
+            summary: format!("{IMPORTED}{}\n{}", old.origin.replace('\n', " "), old.note),
+        })?;
+    }
+    Ok(())
+}
+
+pub fn own_words(note: &str) -> String {
+    let mut words = note.trim();
+    while let Some(rest) = [RESTORED, IMPORTED]
+        .iter()
+        .find_map(|mark| words.strip_prefix(mark))
+    {
+        words = rest.trim_start();
+    }
+    words.to_owned()
+}
+
+fn told(summary: String) -> (bool, Option<String>, String) {
+    let Some(rest) = summary.strip_prefix(IMPORTED) else {
+        return (false, None, summary);
+    };
+    match rest.split_once('\n') {
+        Some((origin, note)) => (true, Some(origin.to_owned()), note.to_owned()),
+        None => (true, None, summary),
+    }
 }
 
 fn write_links(page: Id, found: &Extract) -> Result<()> {
@@ -159,23 +204,25 @@ pub fn list(page: Id) -> Result<Vec<VersionRow>> {
     let with = co_authors(page, None)?;
     let people = rows.iter().map(|row| &row.2);
     let names = Names::of(people.chain(with.iter().map(|(_, person)| person)))?;
-    let shown = rows.into_iter().map(|row| VersionRow {
-        number: row.0,
-        title: row.1,
-        author: names.person(&row.2),
-        with: with
-            .iter()
-            .filter(|(number, _)| *number == row.0)
-            .map(|(_, person)| names.person(person))
-            .collect(),
-        created_at: row.3,
-        restored: row
-            .4
-            .strip_prefix(RESTORED)
-            .and_then(|number| number.parse().ok()),
-        imported: row.4 == IMPORTED,
-        summary: row.4,
-    });
+    let shown = rows
+        .into_iter()
+        .map(|(number, title, author, created_at, words)| {
+            let restored = words.strip_prefix(RESTORED);
+            let restored = restored.and_then(|number| number.parse().ok());
+            let (imported, origin, summary) = told(words);
+            let with = with.iter().filter(|(found, _)| *found == number);
+            VersionRow {
+                number,
+                title,
+                author: names.person(&author),
+                with: with.map(|(_, person)| names.person(person)).collect(),
+                created_at,
+                restored,
+                imported,
+                origin,
+                summary,
+            }
+        });
     Ok(shown.collect())
 }
 

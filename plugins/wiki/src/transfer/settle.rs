@@ -31,6 +31,7 @@ pub struct Asked<'a> {
     pub files: &'a [(String, String)],
     pub people: &'a BTreeMap<String, String>,
     pub load: &'a Load,
+    pub held: &'a BTreeMap<String, Option<Shown>>,
 }
 
 pub enum Settled {
@@ -315,6 +316,7 @@ pub fn settle(
     }
     let mut known = Known {
         pages: asked.pages(&links)?,
+        files: asked.held.clone(),
         ..Known::default()
     };
     if let Some(archive) = archive {

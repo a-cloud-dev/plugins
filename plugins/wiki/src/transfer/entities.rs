@@ -7,6 +7,7 @@ use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 
 use super::locks::{self, Locks};
+use super::olds::Olds;
 use super::remarks::{Remark, Talk};
 use super::survey::Found;
 use crate::webpage::decode;
@@ -41,6 +42,8 @@ pub struct Facts {
     tags: Vec<(String, String)>,
     #[serde(default)]
     locks: Locks,
+    #[serde(default)]
+    olds: Olds,
     #[serde(default)]
     pub talk: Talk,
 }
@@ -97,6 +100,11 @@ impl Object {
             .map_or_else(String::new, |text| text.trim().to_owned())
     }
 
+    pub fn first(&self, names: &[&str]) -> String {
+        let mut found = names.iter().map(|name| self.get(name));
+        found.find(|text| !text.is_empty()).unwrap_or_default()
+    }
+
     pub fn moment(&self, name: &str) -> String {
         let text = self.get(name);
         let whole = text.split('.').next().unwrap_or_default();
@@ -124,6 +132,7 @@ impl Facts {
                 };
                 self.pages.insert(id, fact);
             }
+            "Page" | "BlogPost" => self.olds.learn(object),
             "BodyContent" => {
                 if let Some(range) = object.body {
                     self.bodies.insert(object.get("content"), range);
@@ -149,16 +158,12 @@ impl Facts {
     }
 
     fn learn_file(&mut self, id: &str, object: &Object) {
-        let first = |names: [&str; 2]| {
-            let mut found = names.into_iter().map(|name| object.get(name));
-            found.find(|text| !text.is_empty()).unwrap_or_default()
-        };
-        let page = first(["containerContent", "content"]);
-        let version = first(["version", "attachmentVersion"]);
+        let page = object.first(&["containerContent", "content"]);
+        let version = object.first(&["version", "attachmentVersion"]);
         let version = if version.is_empty() { "1" } else { &version };
         self.files.push(FileFact {
             path: format!("attachments/{page}/{id}/{version}"),
-            name: first(["title", "fileName"]),
+            name: object.first(&["title", "fileName"]),
             media_type: object.get("contentType"),
             page,
         });
@@ -272,6 +277,7 @@ impl Facts {
                     more: json!({
                         "labels": labels.get(id.as_str()),
                         "files": files.get(id.as_str()),
+                        "old": self.olds.of(&id, &self.bodies),
                         "restricted": self.locks.get(&id),
                         "posted": self.pages[&id].posted,
                     }),

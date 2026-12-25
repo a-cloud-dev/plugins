@@ -53,6 +53,7 @@ export const moving = {
   'problem.too_many': "The archive has more than 10,000 pages. Import it in parts.",
   'problem.unknown': "There are no pages in the archive. It needs Markdown or HTML files, or an XML export of a Confluence space.",
   'problem.unreadable': "The archive cannot be read. Is it a complete zip file?",
+  'problem.versions': "At most {detail} old versions of a page come along, and none that is very long",
   several: "Several pages at once",
   'several.archived': "Archived",
   'several.chosen': "{n} chosen",

@@ -12,7 +12,7 @@ use crate::language::refuse;
 use crate::pages::clean_title;
 use crate::rooms::{self, Room};
 use crate::tables::WikiPage;
-use crate::{attachments, document, live, ticks};
+use crate::{attachments, document, live, ticks, versions};
 
 #[data]
 pub struct Reached {
@@ -160,7 +160,7 @@ pub fn bring_out(access: &Access, page: &WikiPage, note: &RoomInput) -> Result<(
         title: note.title.clone().unwrap_or(text.title),
         doc: text.doc,
         expected: None,
-        summary: note.summary.clone(),
+        summary: versions::own_words(&note.summary),
         quiet: note.quiet,
     };
     content::bring_out(access, page.id, input, &with)?;

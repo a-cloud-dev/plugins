@@ -158,7 +158,8 @@ pub fn ready(title: &str, doc: &Value) -> Result<String> {
     Ok(title)
 }
 
-pub fn publish(access: &Access, id: Id, input: PublishInput) -> Result<i32> {
+pub fn publish(access: &Access, id: Id, mut input: PublishInput) -> Result<i32> {
+    input.summary = versions::own_words(&input.summary);
     let number = bring_out(access, id, input, &[])?;
     together::start_again(id)?;
     drafts::clear(id, access.me())?;

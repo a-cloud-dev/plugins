@@ -79,7 +79,7 @@ type VersionsProps = { id: number; role: Role; current: number; versions: Versio
 
 function Versions({ id, role, current, versions, shown, at, question, onChoose }: VersionsProps) {
   const t = useT()
-  const describe = (one: Version) => [moment(t, one.created_at), one.imported ? t('history.imported') : one.restored === null ? one.summary : fill(t('history.restored'), { number: one.restored })].filter(Boolean).join(' · ')
+  const describe = (one: Version) => [moment(t, one.created_at), one.imported ? [t('history.imported'), one.origin, one.origin === null ? '' : one.summary].filter(Boolean).join(' · ') : one.restored === null ? one.summary : fill(t('history.restored'), { number: one.restored })].filter(Boolean).join(' · ')
   return (
     <Section title={t('history.versions')}>
       <List>
@@ -90,7 +90,7 @@ function Versions({ id, role, current, versions, shown, at, question, onChoose }
           description={describe(one)}
           to={`/pages/${id}/history?show=${one.number}`}
           selected={shown === one.number}
-          leading={[one.author, ...one.with].slice(0, 3).map(({ name }) => ({ kind: 'avatar' as const, name }))}
+          leading={(one.origin === null ? [one.author, ...one.with] : one.origin === '' ? [] : [{ name: one.origin }]).slice(0, 3).map(({ name }) => ({ kind: 'avatar' as const, name }))}
           trailing={one.number === current ? [{ kind: 'chip', label: t('history.current'), signal: 'green' }] : undefined}
           actions={[
             ...(before(versions, one.number) !== undefined ? [{ id: 'compare', icon: 'eye' as const, label: t('history.compare') }] : []),

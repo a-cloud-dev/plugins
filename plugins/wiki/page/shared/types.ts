@@ -84,7 +84,7 @@ export type Remark = {
   reactions: Reaction[]
 }
 
-export type Version = { number: number; title: string; author: Person; with: Person[]; created_at: string; summary: string; restored: number | null; imported: boolean }
+export type Version = { number: number; title: string; author: Person; with: Person[]; created_at: string; summary: string; restored: number | null; imported: boolean; origin: string | null }
 export type TransferRow = { id: number; kind: string; form: string; title: string; state: string; created_at: string }
 type Change = 'same' | 'added' | 'removed'
 export type LookChange = { change: 'gained' | 'lost' | 'other'; what: string; text: string }

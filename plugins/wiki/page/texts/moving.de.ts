@@ -53,6 +53,7 @@ export const moving = {
   'problem.too_many': "Das Archiv hat mehr als 10.000 Seiten. Importiere es in Teilen.",
   'problem.unknown': "Im Archiv sind keine Seiten. Es braucht Markdown- oder HTML-Dateien oder einen XML-Export eines Confluence-Bereichs.",
   'problem.unreadable': "Das Archiv lässt sich nicht lesen. Ist die Zip-Datei vollständig?",
+  'problem.versions': "Von einer Seite kommen höchstens {detail} alte Versionen mit, sehr lange gar nicht",
   several: "Mehrere Seiten auf einmal",
   'several.archived': "Archiviert",
   'several.chosen': "{n} ausgewählt",

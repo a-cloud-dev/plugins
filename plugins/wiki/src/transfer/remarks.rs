@@ -42,11 +42,6 @@ pub struct Talk {
     pub is_cut: bool,
 }
 
-fn first(object: &Object, names: &[&str]) -> String {
-    let mut found = names.iter().map(|name| object.get(name));
-    found.find(|text| !text.is_empty()).unwrap_or_default()
-}
-
 impl Talk {
     pub fn learn(&mut self, object: &Object) {
         match object.class.as_str() {
@@ -78,9 +73,9 @@ impl Talk {
             return;
         }
         let raw = Raw {
-            page: first(object, &["containerContent", "page", "owner"]),
+            page: object.first(&["containerContent", "page", "owner"]),
             parent: object.get("parent"),
-            person: first(object, &["creator", "creatorName"]),
+            person: object.first(&["creator", "creatorName"]),
             at: object.moment("creationDate"),
         };
         self.raw.insert(object.get("id"), raw);

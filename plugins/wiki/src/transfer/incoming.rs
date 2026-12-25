@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 
 use acloud::db::statement;
@@ -10,7 +10,7 @@ use super::entities::body_text;
 use super::load::ONE_LOAD;
 use super::settle::{Asked, FileHint, Settled, settle};
 use super::unpack::blobs_of;
-use super::{Problem, front::read_text, locks, reading, talking};
+use super::{Problem, front::read_text, locks, olds, reading, talking};
 use crate::access::Access;
 use crate::blocks::{child_pages, document};
 use crate::pages::{self, Look, Place};
@@ -186,6 +186,7 @@ fn settle_one(
         files: &read.files,
         people,
         load: &transfer.work.0.load,
+        held: &BTreeMap::new(),
     };
     let missing = match settle(&asked, &mut read.blocks, archive)? {
         Settled::Missing(names) => names,
@@ -198,6 +199,17 @@ fn settle_one(
         transfer.note(Problem::new("file", title, &name).on(item.page));
     }
     Ok(true)
+}
+
+fn tell_left_out(transfer: &mut Transfer, page: Id, (title, names): (&str, &BTreeSet<String>)) {
+    for name in names {
+        let kind = match name.as_str() {
+            webpage::PERSON => "person",
+            webpage::EMBEDDED => "embedded",
+            _ => "left_out",
+        };
+        transfer.note(Problem::new(kind, title, name).on(page));
+    }
 }
 
 fn fill_one(
@@ -219,14 +231,7 @@ fn fill_one(
         "markdown" => import::title_of(&item.title, &mut read.blocks),
         _ => item.title.clone(),
     };
-    for name in &read.left_out {
-        let kind = match name.as_str() {
-            webpage::PERSON => "person",
-            webpage::EMBEDDED => "embedded",
-            _ => "left_out",
-        };
-        transfer.note(Problem::new(kind, &title, name).on(item.page));
-    }
+    tell_left_out(transfer, item.page, (&title, &read.left_out));
     let labels: Vec<String> = from_value(item.more["labels"].clone()).unwrap_or_default();
     read.labels.extend(labels);
     let heard = transfer.problems.clone();
@@ -264,8 +269,9 @@ fn fill_one(
     if let Some(posted) = posted {
         blog::make(&page, from_value(Value::from(posted)).ok())?;
     }
+    let older = olds::bring_in(transfer, &page, &item.more, people)?;
     write(transfer, page, &title, read.blocks)?;
-    Ok(Some(size))
+    Ok(Some(size + older))
 }
 
 fn parts(blocks: Vec<Value>) -> (Vec<Vec<Value>>, bool) {

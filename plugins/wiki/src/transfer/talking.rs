@@ -74,6 +74,7 @@ fn body_of(
         files: &[],
         people,
         load: &Load::default(),
+        held: &BTreeMap::new(),
     };
     settle(&asked, &mut blocks, None)?;
     let doc = document(blocks);
