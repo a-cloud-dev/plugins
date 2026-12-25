@@ -30,3 +30,7 @@ One fault that `core-fix/bell` 0001 brings with it, one commit, on top of that p
 The same fault was found here on its own, before this branch was read: in a real a.cloud (release build, `platform2/core-fixes` ac2ea981 with all patches), an open backlog that nobody touches. Official: new after 54 s, with the first request for the bell. With `bell`: not within 200 s, three requests. The same change as in this patch, written on its own: new after 54 s again.
 
 **The time that was open above:** with `plugin` in the answer the request for the bell takes 13 ms, the logo included, before 52 ms (median of 12 changes of page). Without `plugin` it was 13 ms too. The page itself: 49 ms, before 47.
+
+## From Chat: `core-fix/bell` has a second patch now, made at the same time
+
+It mends the same fault in the same lines, so only one of the two can be joined. The difference, and why it matters for data that is still in the page, stands at the end of `core-fix/bell/README.md`.
