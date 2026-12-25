@@ -21,7 +21,7 @@ The day is the one in the time zone of the profile, else of the browser, else UT
 - `cargo fmt`, clippy with `-D warnings`, `cargo xtask verify` (17), all tests of `acloud-core` and `acloud-api`.
 - The whole suite of the server on 4e3818f9: 367 passed, 1 failed, 28 ignored. `files::pdf_text_and_markdown_files_get_thumbnails` failed because `acloud-render` was not built; with it built it passes. On ac2ea981 the tests of start page, agenda, shell, tools and `serve` again, not the whole suite.
 - tsc, eslint, vitest (1409 on 4e3818f9; on ac2ea981 those of the start page and of the texts).
-- Browser with Contacts and a birthday of today: 1440 light English and 375 dark German, time zone Berlin, by keyboard into the contact. The answer took 16 to 116 ms.
+- Browser with Contacts and a birthday of today: 1440 light English and 375 dark German, time zones Berlin and New York (there it was still the day before, and no birthday), by keyboard into the contact. The answer took 16 to 116 ms.
 
 **Not run.** Several real apps together (Calendar, Projects), a slow app in the browser (only in the test), a real phone, `npm run e2e`, macOS.
 
@@ -30,3 +30,4 @@ The day is the one in the time zone of the profile, else of the browser, else UT
 - A stuck app costs up to 2 s of one processor at every visit of the start page. It is not remembered as slow.
 - `badge` of the same interface is still called by nobody.
 - An app is told the hours of the day, not the time zone. Contacts therefore finds the date from the hours, which is off by one east of UTC+13 and west of UTC-10.
+- Going back from the contact to the start page did not work on a phone. That is a fault of its own, see `core-fix/way-back`; both patches together were tried and do.
