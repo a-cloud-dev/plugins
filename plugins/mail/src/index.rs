@@ -3,6 +3,7 @@ use acloud::search::{self, Entry};
 
 use crate::acquaintance::{self, Fresh};
 use crate::category::Sorter;
+use crate::invitation;
 use crate::mailbox::{self, Folders, Letter, Narrow};
 use crate::peek;
 use crate::people::Me;
@@ -156,6 +157,9 @@ pub fn step() -> Result<Progress> {
         news.token != row.index_token || place != row.index_place || complete != row.indexed_all;
     if changed {
         prefs::keep_indexed(row.id, &news.token, &place, complete)?;
+    }
+    if complete {
+        invitation::introduce(&me.identities)?;
     }
     Ok(Progress {
         complete: complete && !news.more,

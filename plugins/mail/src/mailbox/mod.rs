@@ -6,6 +6,9 @@ mod write;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use acloud::ErrorKind;
+use acloud::directory::{self, PartyKind};
+use acloud::log;
 use acloud::prelude::*;
 
 use crate::people;
@@ -136,6 +139,29 @@ pub fn recent(text: &str, limit: u32) -> Result<Vec<Contact>> {
     found.sort_by_key(|(place, _)| *place);
     found.truncate(limit as usize);
     Ok(found.into_iter().map(|(_, one)| one).collect())
+}
+
+pub fn colleagues(text: &str, limit: u32) -> Result<Vec<Contact>> {
+    let found = match directory::find(text, limit) {
+        Err(error) if error.kind() != ErrorKind::Internal => {
+            log::info!("the directory does not answer: {error}");
+            return Ok(Vec::new());
+        }
+        found => found?,
+    };
+    let own = person()?;
+    let mut people = Vec::new();
+    for one in found {
+        if one.kind != PartyKind::User || one.id == own {
+            continue;
+        }
+        let address = store::give(&one.id, &one.name)?.into_iter().next();
+        people.extend(address.map(|address| Contact {
+            name: one.name,
+            address,
+        }));
+    }
+    Ok(people)
 }
 
 pub fn identities() -> Result<Vec<Identity>> {

@@ -57,7 +57,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | W | Gmail | Ours | Proof |
 | --- | --- | --- | --- |
 | 3 | Write, reply, reply to all, forward | = | `writing::a_message_is_sent_and_can_be_called_back`, `page: a reply stands below…`, `pictures/answer-1440-light.png`, walk |
-| 3 | Suggested recipients | = as chips, with arrow keys, Enter and comma, from earlier mail and the contacts app | `writing::people_are_suggested_from_earlier_mail`, `peers::people_of_the_address_books_are_suggested_too`, `pictures/writing-1440-light.png`, walk |
+| 3 | Suggested recipients | = as chips, with arrow keys, Enter and comma, from earlier mail, the contacts app and the directory of the server, also colleagues who never wrote (34 ms) | `writing::people_are_suggested_from_earlier_mail`, `writing::colleagues_are_suggested_before_they_ever_wrote`, `pictures/colleagues-light.png`, `peers::people_of_the_address_books_are_suggested_too`, `pictures/writing-1440-light.png`, walk |
 | 2 | People one writes to turn up in Contacts, telephone numbers from signatures too | = each mail counted once, also one sent by a phone | `peers::the_contacts_app_hears_whom_one_wrote_to…`, `peers::the_contacts_app_hears_once_of_every_new_mail`, walk with Contacts 8de916f9 |
 | 3 | Drafts save themselves | = one draft in two windows becomes two drafts with their files, and says so (`writing::a_draft_open_in_two_windows…`, `a_file_that_is_gone…`, `page: a draft written on in two windows…`, walk); 0.7 seconds after the last letter, at the latest every 2 seconds; a window asks before it is lost, an answer below its message cannot, core request 14 | `writing::a_draft_keeps_its_formatting_and_attachments`, `page: what is typed without a pause…`, `a half written recipient never keeps…`, `a draft with nothing but a hidden copy…`, walk: typed, then another app, reload, settings, back, minimise, close |
 | 3 | Bold, lists, links | = | `doc::formatting_becomes_plain_mail_html` |
@@ -122,7 +122,7 @@ Walked on 2026-12-24 with the mail clients of Python (`smtplib`, `imaplib`) agai
 | 2 | A waiting program hears of new mail at once | = 16 to 21 ms after the mail was accepted | `programs::an_idle_program_hears_of_a_new_mail_and_of_what_the_app_does`, walk on aefbcff5 |
 | 2 | A program that comes back reads only what changed | ⬆ QRESYNC, which Gmail does not offer | `programs::a_program_that_comes_back_hears_only_what_changed` |
 | 1 | Old mail uploaded by a program is not filtered or told | = | `arriving::old_mail_a_program_uploads_is_neither_told_nor_filtered` |
-| 3 | Mail to other servers | – request 20 | |
+| 3 | Mail to other servers | = encrypted where the other side can, the next server after a silent one, five days of patience, a notice after a day and at the end that names the person and the reason in words; a slow server holds up nobody else; a mail that was refused stays readable in Sent. ⬇ no DKIM signature yet (request 20); not yet tried against a real mail server | `leaving::*`, `office::errands_tests::*`, `abroad::tests::*`, walk with an unknown domain and an unreachable server |
 
 With 50,000 mails in the inbox: open 41 ms, unread 41 ms, search by sender 78 ms, the newest 50 heads 89 ms, the marks of all 50,000 in 1.9 s, 1000 heads in 1.4 s. A file of 15 MB came back byte for byte in 3.6 s.
 

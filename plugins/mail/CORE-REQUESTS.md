@@ -4,11 +4,11 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 
 Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15 and 17.
 
-## 20. A worker without a port
+## 20. A key to sign what leaves (DKIM)
 
-- **Solved** by 0ed6eff9: `connect`, `encrypt`, `dns::mx`, `dns::txt`. The check of senders uses them.
-- **Open:** these answer only inside the running part, and there only a function of a port runs. A mail that leaves has no visitor at any port, so nothing starts its delivery. Announced as coming next.
-- **What a person notices:** mail to other servers is named as not delivered.
+- **Solved** by 327240cd: `#[worker]` delivers to other servers.
+- **Open:** a private key that the app may use for signing but not read. Announced for the pair after the next; no table is built for it.
+- **What a person notices:** large receivers put unsigned mail into spam or refuse it.
 
 ## 31. An address Mail gives is unknown to the others
 

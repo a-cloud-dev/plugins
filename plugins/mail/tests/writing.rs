@@ -160,6 +160,23 @@ fn people_are_suggested_from_earlier_mail() {
 }
 
 #[test]
+fn colleagues_are_suggested_before_they_ever_wrote() {
+    let mut post = Post::start();
+    post.app.stand_ins().add_person("3", "Benita Vo\u{df}");
+    post.app
+        .stand_ins()
+        .add_group("7", "Bench builders", &["1"]);
+    let found = Post::told(post.get("/suggest?text=ben"));
+    let people = json!([
+        {"name": "Ben Cole", "address": "2@example.org"},
+        {"name": "Benita Vo\u{df}", "address": "benita.voss@example.org"},
+    ]);
+    assert_eq!(found, people);
+    assert_eq!(Post::told(post.get("/suggest?text=ben")), people);
+    assert_eq!(Post::told(post.get("/suggest?text=ada")), json!([]));
+}
+
+#[test]
 fn templates_belong_to_one_person() {
     let mut post = Post::start();
     post.post(

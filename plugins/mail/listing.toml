@@ -30,6 +30,28 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = [
+  "Mail reaches people at other servers. When a message is late or cannot be delivered, a note tells you who did not get it and why.",
+  "Mail programs on a phone or a computer can read and send your mail.",
+  "Forged senders are recognised and land in spam with a warning.",
+  "Colleagues are suggested in \"To\" before they ever wrote to you.",
+  "Files show in the list and open with one click.",
+  "A search opens the message that holds your words and marks them.",
+]
+de = [
+  "E-Mails erreichen Menschen bei anderen Servern. Kommt eine Nachricht verspätet oder gar nicht an, sagt dir ein Hinweis, wer sie nicht bekommen hat und warum.",
+  "Mailprogramme auf Handy und Computer können deine E-Mails lesen und senden.",
+  "Gefälschte Absender werden erkannt und landen mit einer Warnung im Spam.",
+  "Kollegen werden in „An“ vorgeschlagen, auch wenn sie dir noch nie geschrieben haben.",
+  "Dateien stehen in der Liste und öffnen sich mit einem Klick.",
+  "Die Suche öffnet die Nachricht, in der deine Wörter stehen, und markiert sie.",
+]
+
+[[changelog]]
 version = "0.1.0"
 date = "2026-12-23"
 

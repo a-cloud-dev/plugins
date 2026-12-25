@@ -238,3 +238,17 @@ fn an_answer_is_no_trouble_without_a_calendar() {
     post.ask("/index", json!({}));
     assert_eq!(post.subjects("/"), ["Boat day"]);
 }
+
+#[test]
+fn the_calendar_learns_an_address_at_the_first_visit() {
+    let mut post = Post::start();
+    let own: Rc<RefCell<Vec<String>>> = Rc::default();
+    let told = Rc::clone(&own);
+    let hear = move |(all,): (Vec<String>,)| {
+        told.replace(all);
+        Ok(())
+    };
+    post.app.stand_ins().peer("calendar::reached_at", hear);
+    post.learn();
+    assert_eq!(*own.borrow(), ["1@example.org"]);
+}

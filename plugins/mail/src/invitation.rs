@@ -3,7 +3,7 @@ use acloud::log;
 use acloud::prelude::*;
 
 use crate::calendar::{self, Dated, Invited, Reply};
-use crate::mailbox::{self, Part};
+use crate::mailbox::{self, Identity, Part};
 use crate::mime;
 use crate::peek;
 
@@ -143,12 +143,13 @@ fn asked(text: &str) -> Result<Invitation> {
     }
 }
 
-fn introduce() -> Result<()> {
-    let own: Vec<String> = mailbox::identities()?
-        .into_iter()
-        .map(|one| one.address)
+pub fn introduce(own: &[Identity]) -> Result<()> {
+    let own: Vec<String> = own
+        .iter()
+        .map(|one| one.address.clone())
         .take(MOST_ADDRESSES)
         .collect();
+    acloud::db::save()?;
     match calendar::reached_at(&own) {
         Err(error) if error.kind() != ErrorKind::Internal => {
             log::info!("the calendar does not take the addresses: {error}");
@@ -160,14 +161,14 @@ fn introduce() -> Result<()> {
 
 pub fn read(message: &str, index: u32) -> Result<Invitation> {
     let text = text(message, index)?;
-    introduce()?;
+    introduce(&mailbox::identities()?)?;
     asked(&text)
 }
 
 pub fn arrived(message: &str, index: u32) -> Result<()> {
     let text = text(message, index)?;
     let sender = mailbox::letter(message)?.from.address;
-    introduce()?;
+    introduce(&mailbox::identities()?)?;
     match calendar::arrived(&text, &sender) {
         Err(error) if error.kind() != ErrorKind::Internal => {
             log::info!("an event was not passed on: {error}");
@@ -186,7 +187,7 @@ pub fn respond(message: &str, index: u32, answer: &str) -> Result<Invitation> {
     };
     let text = text(message, index)?;
     let sender = mailbox::letter(message)?.from.address;
-    introduce()?;
+    introduce(&mailbox::identities()?)?;
     calendar::respond_to(&text, &sender, reply)?;
     asked(&text)
 }

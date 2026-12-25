@@ -7,6 +7,7 @@ use crate::mailbox::{self, Contact};
 use crate::people::is_address;
 
 const BOOK_HITS: u32 = 10;
+const COLLEAGUES: u32 = 8;
 const MOST: usize = 8;
 const AT_ONCE: usize = 50;
 
@@ -61,7 +62,9 @@ pub fn suggest(text: &str) -> Result<Vec<Contact>> {
         return Ok(Vec::new());
     }
     let mut found = mailbox::recent(&text, 20)?;
-    found.extend(from_books(&text)?);
+    let books = from_books(&text)?;
+    found.extend(mailbox::colleagues(&text, COLLEAGUES)?);
+    found.extend(books);
     let mut kept: Vec<Contact> = Vec::new();
     for one in found {
         let same = |known: &Contact| known.address.eq_ignore_ascii_case(&one.address);

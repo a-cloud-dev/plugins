@@ -44,7 +44,7 @@ pub mod handlers {
         Ok(done())
     }
 
-    #[get("/suggest", read_only)]
+    #[get("/suggest")]
     fn suggest(query: Query<TextQuery>) -> Result<Answer> {
         data(&addressees::suggest(&query.text)?)
     }
