@@ -8,6 +8,15 @@ use super::wire::{Answered, Ask, Refusal, text};
 
 const USUAL: u32 = 10;
 const MOST: u32 = 100;
+const MEGOLM: &str = "m.megolm.v1.aes-sha2";
+const SEALED: [&str; 6] = [
+    "algorithm",
+    "ciphertext",
+    "device_id",
+    "m.relates_to",
+    "sender_key",
+    "session_id",
+];
 
 fn relation<'a>(content: &'a Value, kind: &str) -> Option<&'a str> {
     let is_kind = text(content, "/m.relates_to/rel_type") == Some(kind);
@@ -83,6 +92,7 @@ pub fn send(
             }
         }
         "m.room.encrypted" => {
+            only_sealed(&content)?;
             let mut sealed = letter(&content, &house.server(), Words::Sealed(content.clone()))?;
             sealed.quoted = None;
             house.send(room, &sealed, transaction)?
@@ -100,6 +110,21 @@ pub fn send(
         }
     };
     Ok(json!({ "event_id": names::event(&event) }))
+}
+
+fn only_sealed(content: &Value) -> Answered<()> {
+    let is_sealed = content["algorithm"] == MEGOLM && content["ciphertext"].is_string();
+    let fields = content.as_object().into_iter().flatten();
+    match fields
+        .map(|(name, _)| name)
+        .find(|name| !SEALED.contains(&name.as_str()))
+    {
+        Some(name) => Err(Refusal::invalid(&format!(
+            "{name} does not belong into a sealed message"
+        ))),
+        None if is_sealed => Ok(()),
+        None => Err(Refusal::absent("ciphertext")),
+    }
 }
 
 pub fn redact(house: &dyn House, room: &str, event: &str, transaction: &str) -> Answered<Value> {

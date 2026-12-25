@@ -43,6 +43,9 @@ fn quoted(entry: &Entry, words: &str) -> String {
 fn wanted(caller: &Caller, room: &str, events: &[String]) -> Result<Vec<Entry>> {
     let mut found = chat::events(caller, events)?;
     found.retain(|entry| entry.room == room && !entry.redacted);
+    if found.iter().any(|entry| entry.kind == "encrypted") {
+        return Err(Error::conflict("problem.state"));
+    }
     let mut entries = Vec::with_capacity(found.len());
     for event in events {
         let at = found.iter().position(|entry| entry.id == *event);
