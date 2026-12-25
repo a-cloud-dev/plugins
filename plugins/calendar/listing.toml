@@ -71,6 +71,14 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "3.8.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Another app can change only the meetings it planned itself."]
+de = ["Eine andere App kann nur die Termine ändern, die sie selbst geplant hat."]
+
+[[changelog]]
 version = "3.8.0"
 date = "2026-12-25"
 

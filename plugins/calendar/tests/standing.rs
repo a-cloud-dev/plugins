@@ -45,12 +45,14 @@ fn span(start: &str, end: &str) -> Option<Span> {
 impl World {
     fn planned() -> Self {
         let mut w = Self::new();
+        w.app.called_by(CHAT);
         let made = w.app.run(|| dates::plan(CHAT.to_owned(), wanted()));
         made.unwrap();
         w
     }
 
     fn meeting(&mut self, app: &str) -> Result<Option<Standing>> {
+        self.app.called_by(app);
         self.app
             .run(|| dates::meeting(app.to_owned(), "m1".to_owned()))
     }
@@ -60,6 +62,7 @@ impl World {
     }
 
     fn alter(&mut self, wanted: Changes) -> Result<bool> {
+        self.app.called_by(CHAT);
         self.app
             .run(|| dates::change(CHAT.to_owned(), "m1".to_owned(), wanted))
     }

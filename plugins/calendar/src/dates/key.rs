@@ -13,6 +13,14 @@ fn is_key(key: &str) -> bool {
     !key.is_empty() && key.len() <= LONGEST_KEY && key.bytes().all(fits)
 }
 
+pub fn is_said_by(app: &str) -> Result<()> {
+    if acloud::caller()?.as_deref() == Some(app) {
+        Ok(())
+    } else {
+        Err(Error::denied())
+    }
+}
+
 pub fn uid(app: &str, key: &str) -> Result<String> {
     if !is_app(app) || !is_key(key) {
         return Err(Error::invalid("the app or its key cannot be used"));

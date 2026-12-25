@@ -121,22 +121,27 @@ pub mod dates {
     }
 
     pub fn between(app: String, from: i64, to: i64) -> Result<Vec<Dated>> {
+        dates::key::is_said_by(&app)?;
         dates::read::between(&app, from, to)
     }
 
     pub fn plan(app: String, wanted: Planned) -> Result<()> {
+        dates::key::is_said_by(&app)?;
         dates::plan::plan(&app, &wanted)
     }
 
     pub fn meeting(app: String, key: String) -> Result<Option<Standing>> {
+        dates::key::is_said_by(&app)?;
         dates::standing::meeting(&app, &key)
     }
 
     pub fn change(app: String, key: String, wanted: Changes) -> Result<bool> {
+        dates::key::is_said_by(&app)?;
         dates::standing::change(&app, &key, &wanted)
     }
 
     pub fn cancel(app: String, key: String) -> Result<bool> {
+        dates::key::is_said_by(&app)?;
         dates::plan::cancel(&app, &key)
     }
 

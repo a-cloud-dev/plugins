@@ -27,15 +27,18 @@ fn meeting(key: &str) -> Planned {
 
 impl World {
     fn plan(&mut self, app: &str, wanted: Planned) -> Result<()> {
+        self.app.called_by(app);
         self.app.run(|| dates::plan(app.to_owned(), wanted))
     }
 
     fn cancel(&mut self, app: &str, key: &str) -> Result<bool> {
+        self.app.called_by(app);
         self.app
             .run(|| dates::cancel(app.to_owned(), key.to_owned()))
     }
 
     fn dates(&mut self, app: &str) -> Vec<Dated> {
+        self.app.called_by(app);
         self.app
             .run(|| dates::between(app.to_owned(), MARCH, APRIL))
             .unwrap()
@@ -261,4 +264,20 @@ fn other_apps_see_when_somebody_is_taken_and_never_with_what() {
     assert_eq!(shown[0].taken.len(), 1);
     assert_eq!(shown[0].taken[0].end - shown[0].taken[0].start, 3600);
     assert!(!shown[0].taken[0].is_tentative);
+}
+
+#[test]
+fn an_app_that_gives_the_name_of_another_one_is_refused() {
+    let mut w = World::new();
+    w.plan(CHAT, meeting("m1")).unwrap();
+    for caller in ["projects", ""] {
+        w.app.called_by(caller);
+        let app = || CHAT.to_owned();
+        let read = w.app.run(|| dates::meeting(app(), "m1".to_owned()));
+        let ended = w.app.run(|| dates::cancel(app(), "m1".to_owned()));
+        let planned = w.app.run(|| dates::plan(app(), meeting("m2")));
+        let listed = w.app.run(|| dates::between(app(), MARCH, APRIL));
+        assert!(read.is_err() && ended.is_err() && planned.is_err() && listed.is_err());
+    }
+    assert_eq!(w.dates(CHAT).len(), 1);
 }

@@ -1,5 +1,10 @@
 # Changes
 
+## 3.8.1
+
+- Another app can read, change and cancel only the meetings it planned itself: a.cloud now says who asks.
+- Built with the kit 0.93.1; needs an a.cloud of level 93.
+
 ## 3.8.0
 
 - Files on an event, from the device or from Files. Everybody here who sees the event opens them with one click; who sees only that somebody is busy does not learn of them. Guests outside this a.cloud do not get them.

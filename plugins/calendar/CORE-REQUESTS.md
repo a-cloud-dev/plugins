@@ -35,7 +35,6 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 
 | Missing | Why | Could look like |
 | --- | --- | --- |
-| Which app calls | A key of `plan` belongs to the app that calls, but a function of `#[acloud::export]` cannot learn who that is, so each app says its own name. An app that gave a false name could change the meetings of another one. Every app that keeps things for others has this. | `acloud::caller()` with the name of the plugin; the first argument of three functions then goes away |
 | A struct called `Guest` in an export | `cargo test` passes, the build for the server fails with "expected a type, found a trait": the name is taken by the generated code. | refuse it by name, as `Failure` is |
 | An event about a person | `Event` is about a table of the plugin. `DATES_CHANGED` tells the calendar, so an app has to watch each calendar instead of the person. | with the storage in this app: publish it for everybody who sees the calendar |
 

@@ -35,11 +35,11 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 
 | Function | Given | Answer |
 | --- | --- | --- |
-| `between` | name of the asking app, from, to in Unix seconds, up to 14 months | the dates in order, series as single dates, from own and shared calendars, a meeting in several calendars once; called-off ones are left out |
-| `plan` | name of the asking app and `Planned` | nothing; the same `key` again changes the event and keeps its colour, reminders and answers |
-| `meeting` | name of the asking app, key | `Standing`: the meeting as it stands `now`, or nothing |
-| `change` | name of the asking app, key and `Changes` | whether there was one; only what is sent changes, the rest stays |
-| `cancel` | name of the asking app, key | whether there was one; the guests are told |
+| `between` | id of the asking app, from, to in Unix seconds, up to 14 months | the dates in order, series as single dates, from own and shared calendars, a meeting in several calendars once; called-off ones are left out |
+| `plan` | id of the asking app and `Planned` | nothing; the same `key` again changes the event and keeps its colour, reminders and answers |
+| `meeting` | id of the asking app, key | `Standing`: the meeting as it stands `now`, or nothing |
+| `change` | id of the asking app, key and `Changes` | whether there was one; only what is sent changes, the rest stays |
+| `cancel` | id of the asking app, key | whether there was one; the guests are told |
 | `calendars` | | ids of the calendars the person sees |
 | `busy` | up to 50 ids of people, from, to in Unix seconds, up to 14 months | `BusyTimes` for each of them in the same order: `is_visible`, and when they are `taken`, without what for. Only who shares a calendar with the person is visible |
 | `answer` | the text of an invitation, who sent it, the answer | enters it like `respond_to`, but sends nothing: gives the finished letter (`from`, `to`, `subject`, `text`, `calendar`) for a mail app to send itself, or nothing when the organizer has been told directly |
@@ -49,6 +49,7 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `respond_to` | the same text as for `invitation`, the address in From of that mail and `Reply` | nothing; the event stands in the calendar and the organizer gets a mail. Later changes from that address count when they carry the secret of this invitation |
 | `respond` | the same without From | the same, but later changes count only from the address of the organizer |
 
+- The id of the asking app must be its own: a.cloud says who calls, and any other name is refused.
 - `key` is made of letters, digits and `-_.:`. In `between` it comes back for everybody who may read the event, also for guests, but only to the app that made it. An event with the UID `<key>@<app>` counts as made by that app, so meetings Chat planned before are found.
 - `start` and `end` of `Planned` look like `2027-03-02T09:00:00`, in `time_zone`. `guests` are ids of people; the list replaces the one before.
 - `start` and `end` of `Dated` are Unix seconds. A whole day goes from midnight to midnight in UTC, whatever the zone of the reader.

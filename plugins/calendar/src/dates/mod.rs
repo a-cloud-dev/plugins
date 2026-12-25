@@ -1,6 +1,6 @@
 mod guests;
 pub mod invited;
-mod key;
+pub mod key;
 pub mod plan;
 pub mod read;
 pub mod standing;
@@ -20,6 +20,5 @@ impl Names<Dates> for &str {
     }
 }
 
-#[doc = "Dates in a calendar changed."]
-#[event]
+#[event("Dates in a calendar changed.")]
 pub const DATES_CHANGED: Event<Dates>;
