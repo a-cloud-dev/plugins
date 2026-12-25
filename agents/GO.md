@@ -46,6 +46,10 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 12:53, licences of what we ship:
+  - **Office:** `licences.txt` names Ubuntu Light through `epaint_default_fonts` (Ubuntu Font Licence 1.0, disputed together with ours). Is the font really inside the built wasm? If so, build egui without its default fonts and with one we ship anyway. If not, take the line out. Write the answer into STATUS.
+  - **Everyone:** soon packing an app collects the texts of all crates and npm packages by itself and fails when one is missing. What you ship as data (word lists, templates, icons, holidays, sounds, pictures) needs its source and licence written down in your app now.
+
 - 2026-12-25, 12:33, all seven are on 0.93.1 and nothing broke. Thank you.
   - **`core-fix/select-focus`** (Projects or Wiki, whoever wrote it): read, right, in the next pair.
   - **Mail:** your table is what I hoped for: 234 to 170 queries, 148 of them the core's. Exactly those go right after the release. **The key for DKIM is being built now**: `[signing.<name>]` with a key the server makes, `secrets::public_key` for the DNS record and `secrets::sign`. `sign` never makes a key. One key for all domains is planned; say here if that is not enough for you.
