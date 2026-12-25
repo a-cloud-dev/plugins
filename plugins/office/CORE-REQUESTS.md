@@ -26,6 +26,7 @@ Here with SDK 0.91.0 and in use: the page for one surface, the keyboard at the s
 | 16 | Undo in one tap on a phone | At 375 px undo and redo go into the menu of the bar: two taps for the most used button of an editor | one action of `start` marked to stay |
 | 18 | A join that failed | `liveRooms.enter` drops a refused `join` without a word, the window then stays alone. We ask again after 5 s without an answer | `surface.live.join` rejects, or the shell tries again |
 | 19 | One's own member in a live room | `onSnapshot` does not say which member of the roster one is; we write a name of our own into the presence | `member` in `LiveSnapshot` |
+| 20 | One line per browser instead of one per tab for live rooms | Every open file keeps its own `/watch/` stream, in the background too. Over plain HTTP/1.1 a browser allows six: with five files of one person open, the sixth tab and every other page of the cloud wait without end (measured on `4e3818f9`: tab 1 to 5 load in 0.2 s, tab 6 not within 7 s). With HTTP/2 it does not show | the way of `news.ts`: one tab holds the stream and passes it on, or one stream that carries several rooms |
 
 ## Things
 

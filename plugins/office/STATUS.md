@@ -6,7 +6,9 @@
 
 **2, two people in a real browser:** done in documents, sheets, CSV files and presentations, at 1440 and with the second person on a phone at 375 in dark. Found and mended: a running show left its slide when others changed the file, Delete after a quick click took the wrong slide, keys after a tap on a cell were lost.
 
-**3 to 6:** open. An update with open files (part of 4) is walked, one over an older version with data is not.
+**3 and 4, a fresh cloud and an update:** done. An empty cloud with only Office: the first screen says what to do, first file with its folder in two clicks, no word of a missing app. 0.4.4 over 0.3.0 with three files open and typed in: all 44 words and cells, own options and the list of files are there. Found: five open files block a browser over HTTP/1.1 (CORE-REQUESTS 20).
+
+**5 and 6:** open.
 
 **Waits for:** a join that says when it failed (CORE-REQUESTS 18); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11).
 
