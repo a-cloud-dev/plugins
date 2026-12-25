@@ -2,7 +2,7 @@ use acloud::Timestamp;
 use acloud::prelude::*;
 
 use super::plan::writable;
-use crate::api::dates::{Invited, Reply};
+use crate::api::dates::{Invited, Letter, Reply};
 use crate::ical::{self, Age, Dates, Incoming, Method, Mine, Said, Word};
 use crate::invitations;
 use crate::proof;
@@ -172,7 +172,12 @@ impl Answered<'_> {
     }
 }
 
-pub fn respond(text: &str, sender: Option<&str>, answer: &Reply) -> Result<()> {
+fn taken(
+    text: &str,
+    sender: Option<&str>,
+    answer: &Reply,
+    can_send: impl FnOnce() -> bool,
+) -> Result<Option<(String, Said)>> {
     let wanted = ical::incoming(text).ok_or_else(|| Error::invalid("this is no invitation"))?;
     if wanted.method != Method::Request {
         return Err(Error::invalid("this event was called off"));
@@ -185,7 +190,7 @@ pub fn respond(text: &str, sender: Option<&str>, answer: &Reply) -> Result<()> {
     let organizer = format!("mailto:{}", wanted.organizer.to_lowercase());
     let people = People::of(vec![organizer.clone()])?;
     let is_direct = people.is_held_by(&organizer, &wanted.uid)?;
-    if !is_direct && invitations::sender().is_none() {
+    if !is_direct && !can_send() {
         return Err(Error::invalid("there is no mailbox to answer from"));
     }
     let status = ANSWERS
@@ -200,7 +205,7 @@ pub fn respond(text: &str, sender: Option<&str>, answer: &Reply) -> Result<()> {
     };
     let data = answered.enter()?;
     if is_direct {
-        return Ok(());
+        return Ok(None);
     }
     proof::keep(
         &wanted.uid,
@@ -212,6 +217,21 @@ pub fn respond(text: &str, sender: Option<&str>, answer: &Reply) -> Result<()> {
         answer: status.to_owned(),
         word: Word::default(),
         is_same: false,
+    };
+    Ok(Some((data, said)))
+}
+
+pub fn answer(text: &str, sender: &str, answer: &Reply) -> Result<Option<Letter>> {
+    let taken = taken(text, Some(sender), answer, || true)?;
+    taken
+        .map(|(data, said)| invitations::reply_to_send(&data, &said))
+        .transpose()
+}
+
+pub fn respond(text: &str, sender: Option<&str>, answer: &Reply) -> Result<()> {
+    let has_mailbox = || invitations::sender().is_some();
+    let Some((data, said)) = taken(text, sender, answer, has_mailbox)? else {
+        return Ok(());
     };
     let told = invitations::reply(&data, &said);
     if told.missed.is_empty() {

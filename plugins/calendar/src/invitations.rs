@@ -2,6 +2,7 @@ use acloud::mail::{self, Draft, Identity, Sending};
 use acloud::prelude::*;
 use acloud::{Timestamp, Uuid, blobs, log};
 
+use crate::api::dates;
 use crate::ical::{self, Letter, Mine, Said};
 use crate::tables::Signer;
 use crate::words::Words;
@@ -52,18 +53,32 @@ pub fn mine() -> Result<Vec<String>> {
     Ok(all)
 }
 
-fn post(letter: &Letter, from: &Identity) -> Result<String> {
+struct Written {
+    subject: String,
+    text: String,
+    file: String,
+}
+
+fn written(letter: &Letter, from: (&str, &str)) -> Result<Written> {
     let summary = letter.summary().ok_or_else(Error::not_found)?;
-    let file = letter.file((&from.name, &from.address), Timestamp::now());
+    let words = Words::of(me()?.language.as_deref());
+    Ok(Written {
+        subject: words.heading(letter, &summary),
+        text: words.body(letter, &summary, from),
+        file: letter.file(from, Timestamp::now()),
+    })
+}
+
+fn post(letter: &Letter, from: &Identity) -> Result<String> {
+    let written = written(letter, (&from.name, &from.address))?;
     let kind = format!(
         "text/calendar; charset=utf-8; method={}",
         letter.method.name()
     );
-    let file = blobs::store(FILE, &kind, file.as_bytes())?;
-    let words = Words::of(me()?.language.as_deref());
+    let file = blobs::store(FILE, &kind, written.file.as_bytes())?;
     let draft = Draft::from(&from.address)
-        .subject(words.heading(letter, &summary))
-        .text(words.body(letter, &summary, (&from.name, &from.address)))
+        .subject(written.subject)
+        .text(written.text)
         .attach(&file);
     let draft = letter.addresses().into_iter().fold(draft, Draft::to);
     let sent = draft.send_with(&Sending {
@@ -207,6 +222,26 @@ fn replied(data: &str, said: &Said) -> Result<Told> {
     }
     letter.proof = proof::given(&letter.uid())?;
     Ok(posted(&letter, Some(&from)))
+}
+
+pub fn reply_to_send(data: &str, said: &Said) -> Result<dates::Letter> {
+    let all = mine()?;
+    let own = Mine {
+        address: "",
+        all: &all,
+    };
+    let from = ical::invited_as(data, &own)?.ok_or_else(Error::denied)?;
+    let mut letter = ical::reply(data, &all, &from, said)?;
+    letter.proof = proof::given(&letter.uid())?;
+    let to = letter.addresses().into_iter().next();
+    let written = written(&letter, (&me()?.name, &from))?;
+    Ok(dates::Letter {
+        to: to.ok_or_else(Error::not_found)?,
+        from,
+        subject: written.subject,
+        text: written.text,
+        calendar: written.file,
+    })
 }
 
 pub fn reply(data: &str, said: &Said) -> Told {

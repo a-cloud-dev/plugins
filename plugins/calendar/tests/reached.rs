@@ -108,6 +108,47 @@ fn an_answer_from_an_address_that_mail_gave_reaches_the_organizer() {
 }
 
 #[test]
+fn without_a_mail_server_whoever_asks_gets_the_answer_to_send() {
+    let mut w = World::new();
+    w.anna_confirms();
+    w.without_mail();
+    w.reached_by(ANNA, "anna@mail.example");
+    w.act(ANNA);
+    let invitation = file(&FIRST).replace("anna@example.org", "anna@mail.example");
+    let organizer = w.invitation(&invitation).unwrap().address;
+
+    let refused = w.respond(&invitation, Reply::Yes).unwrap_err();
+    assert_eq!(refused.message(), "there is no mailbox to answer from");
+    let asked = (invitation.clone(), organizer.clone());
+    let letter = w.app.run(|| dates::answer(asked.0, asked.1, Reply::Yes));
+    let letter = letter.unwrap().unwrap();
+    assert_eq!(
+        (letter.from.as_str(), &letter.to),
+        ("anna@mail.example", &organizer)
+    );
+    assert!(
+        letter.subject.contains("Yes") || letter.subject.contains("Accepted"),
+        "{}",
+        letter.subject
+    );
+    for part in [
+        "METHOD:REPLY",
+        "PARTSTAT=ACCEPTED",
+        "UID:theirs-1",
+        "mailto:anna@mail.example",
+    ] {
+        assert!(
+            letter.calendar.replace("\r\n ", "").contains(part),
+            "{part}: {}",
+            letter.calendar
+        );
+    }
+    assert!(w.sent().is_empty());
+    let held = w.mine()["participants"].clone();
+    assert_eq!(held["anna"]["participationStatus"], "accepted", "{held}");
+}
+
+#[test]
 fn people_here_invite_and_answer_each_other_without_a_mail_server() {
     let mut w = World::new();
     w.anna_confirms();

@@ -40,6 +40,7 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `cancel` | name of the asking app, key | whether there was one; the guests are told |
 | `calendars` | | ids of the calendars the person sees |
 | `busy` | up to 50 ids of people, from, to in Unix seconds, up to 14 months | `BusyTimes` for each of them in the same order: `is_visible`, and when they are `taken`, without what for. Only who shares a calendar with the person is visible |
+| `answer` | the text of an invitation, who sent it, the answer | enters it like `respond_to`, but sends nothing: gives the finished letter (`from`, `to`, `subject`, `text`, `calendar`) for a mail app to send itself, or nothing when the organizer has been told directly |
 | `reached_at` | up to 50 mail addresses | nothing; from now on these addresses count as the person's own in invitations, beside the confirmed one: whoever is invited under one of them gets the event directly, without email. An address that two people give counts for neither. A new list replaces the old one. For a mail app that gives people addresses: call it when they change |
 | `invitation` | the text of an `.ics` from a mail | `Invited`, or nothing when it is no invitation; enters nothing |
 | `arrived` | the text of an `.ics` from a mail, the address in From of that mail | whether it changed anything: an answer of a guest, another time a guest proposes, or a change or cancelling of an event the person has answered. To be called for every mail that arrives with one, again does no harm. Everything else changes nothing |

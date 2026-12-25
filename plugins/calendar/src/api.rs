@@ -1,4 +1,4 @@
-#[acloud::export(version = "1.5.0")]
+#[acloud::export(version = "1.6.0")]
 pub mod dates {
     use acloud::prelude::*;
 
@@ -88,6 +88,14 @@ pub mod dates {
         pub outdated: bool,
     }
 
+    pub struct Letter {
+        pub from: String,
+        pub to: String,
+        pub subject: String,
+        pub text: String,
+        pub calendar: String,
+    }
+
     pub struct Taken {
         pub start: i64,
         pub end: i64,
@@ -146,5 +154,9 @@ pub mod dates {
 
     pub fn respond_to(text: String, sender: String, answer: Reply) -> Result<()> {
         dates::invited::respond(&text, Some(&sender), &answer)
+    }
+
+    pub fn answer(text: String, sender: String, answer: Reply) -> Result<Option<Letter>> {
+        dates::invited::answer(&text, &sender, &answer)
     }
 }

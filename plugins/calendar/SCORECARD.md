@@ -228,6 +228,8 @@ Found later on the same day and repaired: a calendar can be shown alone, and all
 
 **Without a mail server**: invited, accepted, moved, declined, deleted, taken off the calendar, by two people, **B** at 1440 in English and German; the invitation stood at the guest after 0.4 s.
 
+**Beside the real Mail** (2026-12-25, `app/mail` 0.8.5 with Calendar in one a.cloud, `platform2/services` and 4e3818f9 joined locally, no outgoing server): an invitation from outside sent over port 25 stands in Mail with Yes, Maybe, No and is not in the calendar before the answer; after Yes it is, a change moves it and asks again, calling off strikes it through, **B** at 1440. Found: Yes was refused, because the answer could only leave through the core. `dates::answer` gives the letter to Mail instead: `tests/reached.rs::without_a_mail_server_whoever_asks_gets_the_answer_to_send`; with a trial change in Mail it left from the address of the invited person. A change reaches the calendar only when Mail is opened. Still not possible: inviting somebody outside from Calendar when only the Mail app can send.
+
 **Half written and left**: with words in the quick entry, the editor or a changed setting, another app opened from the menu asks first, and Cancel keeps every letter; the export from changed settings and an empty calendar ask nothing: **B** at 1440. No test stands for it, the page has none that draw it.
 
 **The patches of the others together with Calendar** (2026-12-25, `platform2/core-fixes` ac2ea981 with `core-fix/bell`, `bell-update`, `unsaved` 0001 and 0002, `search-ready`, `keys` 0003, `agenda` and `way-back`; release build, Chromium):
