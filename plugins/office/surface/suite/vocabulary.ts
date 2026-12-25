@@ -1,4 +1,4 @@
-import type { Session } from '../core/session.ts'
+import type { Order, Session } from '../core/session.ts'
 import { Store } from '../core/store.ts'
 
 export type Learned = { word: string; known: boolean }
@@ -22,9 +22,9 @@ export class Vocabulary {
     this.store = new Store({ words: wordsFrom(content) })
   }
 
-  async apply(session: Session): Promise<void> {
+  orders(): Order[] {
     const { words } = this.store.get()
-    if (words.length) await session.run('spell.learn', { words })
+    return words.length ? [['spell.learn', { words }]] : []
   }
 
   add(session: Session, word: string): Promise<unknown> {

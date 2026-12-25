@@ -52,8 +52,7 @@ export class SlidesSession extends Session<SlidesState> {
     this.reads = true
   }
 
-  override async open(name: string, bytes: ArrayBuffer, password?: string): Promise<void> {
-    await super.open(name, bytes, password)
+  protected override async greeted(): Promise<void> {
     await this.engine.call('speak', document.documentElement.lang)
   }
 

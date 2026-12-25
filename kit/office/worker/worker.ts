@@ -14,7 +14,6 @@ type Opening = [string, Uint8Array, string?]
 const WHOLE: ReadonlySet<string> = new Set(['whole', 'losses'])
 
 let engine: Instance | null = null
-let first: Opening | null = null
 let rest: Rest | null = null
 
 function parsed(value: unknown): unknown {
@@ -27,25 +26,18 @@ function ran(engine: Instance, args: unknown[]): object {
   return answer.ok ?? {}
 }
 
-function losses(name: unknown): unknown {
-  if (!first) throw new Error('no file is open')
-  const [, bytes] = first
-  const fresh = wasm_bindgen.Engine.open(...first)
-  try {
-    return parsed(fresh.losses?.(name, bytes))
-  } finally {
-    fresh.free?.()
-    first = null
-  }
+function losses(file: Opening): unknown {
+  const [name, bytes] = file
+  return parsed(wasm_bindgen.Engine.open(...file).losses?.(name, bytes))
 }
 
 function handle(method: string, args: unknown[]): unknown {
   if (method === 'open') {
-    first = args as Opening
-    engine = wasm_bindgen.Engine.open(...first)
+    engine = wasm_bindgen.Engine.open(...(args as Opening))
     return null
   }
-  if (WHOLE.has(method)) return losses(args[0])
+  if (method === 'whole') return null
+  if (method === 'losses') return losses(args as Opening)
   if (!engine) throw new Error('no file is open')
   if (method === 'act') {
     return { ...ran(engine, args), view: parsed(engine.view?.()) }

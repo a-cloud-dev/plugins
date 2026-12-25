@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.4.6"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Large files open faster, and you can write in them at once.", "Selecting a whole long document no longer makes the page stand still."]
+de = ["Große Dateien gehen schneller auf, und du kannst sofort darin schreiben.", "Ein langes Dokument ganz zu markieren hält die Seite nicht mehr an."]
+
+[[changelog]]
 version = "0.4.5"
 date = "2026-12-25"
 

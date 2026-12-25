@@ -8,7 +8,9 @@
 
 **3 and 4, a fresh cloud and an update:** done. An empty cloud with only Office: the first screen says what to do, first file with its folder in two clicks, no word of a missing app. 0.4.4 over 0.3.0 with three files open and typed in: all 44 words and cells, own options and the list of files are there. Found: five open files block a browser over HTTP/1.1 (CORE-REQUESTS 20).
 
-**5 and 6:** open.
+**5, speed:** done (0.4.5, 0.4.6; numbers in part 4 of the score card). First page at 20 Mbit/s: documents 4.8 → 3.3 s (limit 3), workbooks 3.0 → 2.0, presentations 2.9; the rest is packing and the page of a.cloud (CORE-REQUESTS 21). Large files open faster and take keys at once; saving 20,000 rows still holds the keys for 0.4 s, inside the engine.
+
+**6, code:** in work.
 
 **Waits for:** a join that says when it failed (CORE-REQUESTS 18); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11).
 

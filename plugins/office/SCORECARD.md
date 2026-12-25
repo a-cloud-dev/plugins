@@ -213,6 +213,17 @@ Spreadsheet of 20,000 rows and five columns with a sum over all of them, same ma
 | Scrolling | 60 a second | median 16.7 ms a frame |
 | Open | | 1.0 to 1.2 s |
 
+Three years of work in one file, generated, in the test page (`0.4.5` and `0.4.6`, engine kept):
+
+| | Document, 80 chapters with tables, about 230 pages | Workbook, 20,000 rows, 60,000 formulas, five sums by name | Presentation, 160 slides |
+| --- | --- | --- | --- |
+| Open to drawn | 2.4 s, now 1.9 s: own words were taught after the first layout and made a second one | 1.9 s, now 1.9 to 2.0 s; 1.4 s are the reading in the engine | 0.9 s, now 0.5 s |
+| Keys wait right after opening, because the file is checked for losses | 0.4 s, now not at all: the check has a worker of its own and gives its memory back | 1.6 s, now not at all | 0.2 s, now not at all |
+| Select everything | the page stood 0.45 s, now less than 0.05 s: only marks in sight are drawn | less than 0.04 s | less than 0.04 s |
+| Everything in bold | 0.5 to 0.8 s, one new layout of all pages in the engine | less than 0.04 s | less than 0.04 s |
+| Search | less than 0.04 s | 0.10 to 0.14 s | less than 0.04 s |
+| Save, keys wait meanwhile | 0.1 s | **0.4 to 0.5 s**, the writer of the engine, 1.5 s after the last change | less than 0.04 s |
+
 ### Screen reader and keyboard
 
 axe-core 4.14.1, 2026-12-24, German, light and dark: every tab, all 143 menus of the ribbon, six or seven panes and windows of each app at 1440 px, the start of each app at 375 px, in the real cloud the start page and an open document. Before: tabs of the ribbon, galleries and menus were announced wrongly. Now nothing is left but

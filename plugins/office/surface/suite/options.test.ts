@@ -10,7 +10,7 @@ function session() {
   return { asked, session: { attempt } as unknown as Session }
 }
 
-test('what was kept is applied to a file opened later', async () => {
+test('what was kept is ordered for a file opened later', async () => {
   const kept: string[] = []
   const first = new Options(CORRECTING, '', (content) => kept.push(content))
   const one = session()
@@ -18,10 +18,7 @@ test('what was kept is applied to a file opened later', async () => {
   await first.add(one.session, { from: 'mfg', to: 'Mit freundlichen Grüßen' })
   await first.remove(one.session, 'teh')
 
-  const two = session()
-  await new Options(CORRECTING, kept.at(-1) ?? '', () => undefined).apply(two.session)
-
-  expect(two.asked).toEqual([
+  expect(new Options(CORRECTING, kept.at(-1) ?? '', () => undefined).orders()).toEqual([
     ['correct', { dashes: false }],
     ['correct', { remove: 'teh' }],
     ['correct', { add: ['mfg', 'Mit freundlichen Grüßen'] }],

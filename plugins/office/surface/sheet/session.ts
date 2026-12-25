@@ -59,12 +59,9 @@ export class SheetSession extends Session<SheetState> {
     super(engine, requested, FIRST)
   }
 
-  override async open(name: string, bytes: ArrayBuffer, password?: string): Promise<void> {
+  protected override async greeted(): Promise<void> {
     hangFonts(this.engine.assets)
-    await super.open(name, bytes, password)
     await this.engine.call('speak', document.documentElement.lang)
-    this.show(await this.engine.call<View>('view'))
-    await this.rest()
   }
 
   look(place: Frame): void {

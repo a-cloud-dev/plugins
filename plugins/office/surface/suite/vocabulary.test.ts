@@ -7,11 +7,9 @@ function session() {
   return { run, session: { run: (id: string, params: unknown) => (run.push([id, params]), Promise.resolve()) } as unknown as Session }
 }
 
-test('own words are taught when a file opens, and nothing is asked without any', async () => {
-  const one = session()
-  await new Vocabulary('{"words":["Blorix"]}', () => undefined).apply(one.session)
-  await new Vocabulary('', () => undefined).apply(one.session)
-  expect(one.run).toEqual([['spell.learn', { words: ['Blorix'] }]])
+test('own words are taught when a file opens, and nothing is asked without any', () => {
+  expect(new Vocabulary('{"words":["Blorix"]}', () => undefined).orders()).toEqual([['spell.learn', { words: ['Blorix'] }]])
+  expect(new Vocabulary('', () => undefined).orders()).toEqual([])
 })
 
 test('a word added and one removed reach the engine whole and the server one by one', async () => {

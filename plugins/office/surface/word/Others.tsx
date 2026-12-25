@@ -5,11 +5,11 @@ import type { Placed } from './places.ts'
 import type { Box, View, WordSession } from './session.ts'
 
 type Place = { caret: View['caret']; marked: readonly Box[] }
-type Props = { session: WordSession; area: RefObject<HTMLDivElement | null>; styled: (box: Box) => { left: number; top: number; width: number; height: number } | null; placed: readonly Placed[] }
+type Props = { session: WordSession; area: RefObject<HTMLDivElement | null>; styled: (box: Box) => { left: number; top: number; width: number; height: number } | null; placed: readonly Placed[]; isSeen: (box: Box) => boolean }
 
 const caretBox = ([page, x, top, height]: NonNullable<View['caret']>): Box => [page, x, top, 0, height]
 
-export function Others({ session, area, styled, placed }: Props) {
+export function Others({ session, area, styled, placed, isSeen }: Props) {
   const { others, toward } = useStore(session.near, (near) => near)
   const places = others.flatMap(({ id, name, tone, place }) => (place ? [{ id, name, tone, place: place as Place }] : []))
   useEffect(() => {
@@ -24,7 +24,7 @@ export function Others({ session, area, styled, placed }: Props) {
     return (
       <div key={id} className="other" style={toned(tone)}>
         {place.marked.map((box, index) => {
-          const style = styled(box)
+          const style = isSeen(box) && styled(box)
           return style ? <i key={index} className="held" style={style} /> : null
         })}
         {caret ? (

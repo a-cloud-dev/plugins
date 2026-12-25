@@ -197,6 +197,7 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
   const { cropping } = model.frame
   useEffect(() => void (cropping && !view.object && model.setFrame(uncropped(model.frame))), [cropping, view.object])
   const seen = within(layout.placed, shown.top - AHEAD, shown.top + shown.height + AHEAD)
+  const isSeen = ([page]: Box) => page >= (seen[0]?.page ?? 0) && page <= (seen.at(-1)?.page ?? 0)
   const framed = view.object && layout.placed[view.object.page]
   return (
     <div className={ruled ? 'work ruled' : 'work'}>
@@ -212,12 +213,12 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
           {view.object
             ? null
             : view.marked.map((box, index) => {
-                const style = boxStyle(box, layout.placed, css, left)
+                const style = isSeen(box) && boxStyle(box, layout.placed, css, left)
                 return style ? <i key={index} className="marked" style={style} /> : null
               })}
           {cropping && view.object && framed ? <Crop session={session} held={cropping} object={view.object} at={framed} css={css} left={left} onDone={() => model.setFrame(uncropped(model.frame))} /> : null}
           {view.object && framed && !cropping ? <ObjectFrame session={session} object={view.object} at={framed} css={css} left={left} readOnly={readOnly} /> : null}
-          <Others session={session} area={area} placed={layout.placed} styled={(box) => boxStyle(box, layout.placed, css, left)} />
+          <Others session={session} area={area} placed={layout.placed} isSeen={isSeen} styled={(box) => boxStyle(box, layout.placed, css, left)} />
           {view.empty && caret && !readOnly ? <i key={`${view.revision}:${caret.left}:${caret.top}`} className="caret" style={{ left: caret.left, top: caret.top, height: caret.height }} /> : null}
           {model.frame.ink.tool && !readOnly ? <InkLayer session={session} ink={model.frame.ink} onInk={(ink) => model.setFrame({ ink })} placed={layout.placed} css={css} left={left} spot={spot} /> : null}
           {over ? (

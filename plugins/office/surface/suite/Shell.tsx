@@ -137,14 +137,8 @@ export function Shell<S extends Session>(props: Props<S>) {
   const { app, surface, file } = props
   const options = useMemo(() => (app.correcting ? new Options(app.correcting, file.options, (content) => surface.send('options', content)) : null), [app, surface])
   const vocabulary = useMemo(() => new Vocabulary(file.words, (learned) => surface.send('words', learned)), [surface])
-  const prepare = useCallback(
-    async (session: S) => {
-      await options?.apply(session)
-      await vocabulary.apply(session)
-    },
-    [options, vocabulary],
-  )
-  const { step, reason, opened, again, tryPassword } = useOpened(app, surface, file, requests, prepare)
+  const orders = useCallback(() => [...(options?.orders() ?? []), ...vocabulary.orders()], [options, vocabulary])
+  const { step, reason, opened, again, tryPassword } = useOpened(app, surface, file, requests, orders)
   if (!opened) return <Opening file={props.file} assets={props.surface.assets} step={step} reason={reason} onHome={() => props.surface.send('home')} onAgain={again} onPassword={tryPassword} />
   return <Loaded key={opened.turn} {...props} options={options} vocabulary={vocabulary} opened={opened} requests={requests} />
 }

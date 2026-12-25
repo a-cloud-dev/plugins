@@ -6,6 +6,7 @@ import { Store } from './store.ts'
 import { speakerOf, type Words } from './words.ts'
 
 export type Params = Record<string, unknown>
+export type Order = readonly [id: string, params: Params]
 export type Request = { open?: string; params?: Params } & Params
 export type BaseView = { revision: number; edits?: number }
 export type BaseState<View extends BaseView = BaseView> = { view: View; disabled: ReadonlySet<string>; refused: string | null }
@@ -41,9 +42,11 @@ export abstract class Session<State extends BaseState = BaseState> {
     this.speller = new Speller(engine)
   }
 
-  async open(name: string, bytes: ArrayBuffer, password?: string): Promise<void> {
+  async open(name: string, bytes: ArrayBuffer, password?: string, orders: readonly Order[] = []): Promise<void> {
     await this.engine.call('open', name, new Uint8Array(bytes), password)
+    await this.greeted()
     await this.wardrobe?.fill()
+    for (const [id, params] of orders) await this.engine.call('run', id, JSON.stringify(params))
     const list = await this.engine.call<Command[]>('commands')
     this.commands = new Map(list.map((command) => [command.id, command]))
     this.keys = new Keymap(list)
@@ -103,6 +106,8 @@ export abstract class Session<State extends BaseState = BaseState> {
   protected reason(text: string): Words {
     return [`That does not work here: ${text}`, 'Das geht an dieser Stelle nicht.']
   }
+
+  protected async greeted(): Promise<void> {}
 
   protected abstract rest(): Promise<void>
 

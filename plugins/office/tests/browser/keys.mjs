@@ -137,3 +137,23 @@ test('Delete right after a click takes the slide that was clicked, and quick arr
   await until(at.page, async () => (await slide(3).getAttribute('aria-current')) === 'true')
   await at.page.close()
 })
+
+test('everything chosen in a long text marks only the pages in sight', async () => {
+  const at = await opened('blank-de.docx', '.sheet canvas')
+  await at.frame.locator('.typing').evaluate((field) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', Array.from({ length: 1500 }, (_, line) => `Zeile ${line + 1}`).join('\n'))
+    field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+  })
+  await at.frame.getByText(/^Seite \d+ von [2-9]\d$/).waitFor()
+  await at.page.keyboard.press('Control+a')
+  const marks = at.frame.locator('.marked')
+  await marks.first().waitFor()
+  const count = await marks.count()
+  assert.ok(count > 20 && count < 300, `${count} marks`)
+  await at.page.keyboard.press('Control+Home')
+  await at.page.keyboard.press('Control+a')
+  await at.frame.locator('.pages').evaluate((pages) => (pages.scrollTop = 0))
+  await marks.first().waitFor()
+  await at.page.close()
+})

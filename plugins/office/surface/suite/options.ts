@@ -1,4 +1,4 @@
-import type { Params, Session } from '../core/session.ts'
+import type { Order, Params, Session } from '../core/session.ts'
 import type { Words } from '../core/words.ts'
 
 export type Entry = { from: string; to: string }
@@ -33,12 +33,11 @@ export class Options {
     this.kept = keptFrom(content)
   }
 
-  async apply(session: Session): Promise<void> {
-    const { add, remove } = this.correcting
+  orders(): Order[] {
+    const { id, add, remove } = this.correcting
     const { switches, added, removed } = this.kept
-    if (Object.keys(switches).length) await this.told(session, switches)
-    for (const from of removed) await this.told(session, remove(from))
-    for (const entry of added) await this.told(session, add(entry))
+    const wanted = [...(Object.keys(switches).length ? [switches] : []), ...removed.map(remove), ...added.map(add)]
+    return wanted.map((params) => [id, params])
   }
 
   read(session: Session): Promise<Params | null> {
