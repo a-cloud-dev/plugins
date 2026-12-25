@@ -17,6 +17,7 @@ pub struct Words {
     said: [&'static str; 6],
     other: &'static str,
     writes: &'static str,
+    pub untitled: &'static str,
     days: [&'static str; 7],
     months: [&'static str; 12],
 }
@@ -42,6 +43,7 @@ const ENGLISH: Words = Words {
     ],
     other: "Another time is proposed",
     writes: "{who} writes to the guests of this event:",
+    untitled: "(No title)",
     days: [
         "Monday",
         "Tuesday",
@@ -88,6 +90,7 @@ const GERMAN: Words = Words {
     ],
     other: "Vorgeschlagen ist eine andere Zeit",
     writes: "{who} schreibt an die Gäste dieses Termins:",
+    untitled: "(Kein Titel)",
     days: [
         "Montag",
         "Dienstag",

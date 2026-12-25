@@ -39,7 +39,7 @@ pub use incoming::{Age, Incoming, Mine, incoming, invited_as, said};
 pub use letter::{Letter, Method, Span, Summary};
 pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
 pub use note::{Proposed, Word, is_beside, without as without_word};
-pub use occasion::{at, duration, end, span_of};
+pub use occasion::{at, duration, end, shift, span_of};
 pub use read::{may_change, may_invite, may_see, start_of};
 pub use said::{Dates, Said};
 use scope::Edit;

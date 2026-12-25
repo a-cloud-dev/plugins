@@ -56,6 +56,10 @@ pub fn duration(start: &str, end: &str, zone: &str) -> Result<String> {
     Ok(format_duration(seconds, false))
 }
 
+pub fn shift(zone: Option<&str>, at: i64) -> i64 {
+    local_of(zone, at).and_utc().timestamp() - at
+}
+
 pub fn span_of(fields: &EventFields, start: i64) -> Span {
     let whole_day = fields.show_without_time;
     let zone = fields.time_zone.clone().filter(|_| !whole_day);

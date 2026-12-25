@@ -1,4 +1,6 @@
 #[cfg(test)]
+mod ahead;
+#[cfg(test)]
 mod alarms;
 #[cfg(test)]
 mod around;

@@ -1,12 +1,8 @@
 use crate::common::*;
 use acloud::Subject;
-use acloud::Timestamp;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::json;
-
-const MARCH_SECOND: i64 = 1_803_945_600;
-const DAY: i64 = 86_400;
 
 #[test]
 fn an_open_page_hears_of_changes_made_on_a_phone() {
@@ -44,42 +40,4 @@ fn whoever_gets_or_loses_a_calendar_sees_it_on_the_open_page() {
     let share = held[0]["id"].as_str().unwrap();
     w.call(Method::Delete, &format!("{shares}/{share}"), &json!({}));
     assert_eq!(w.app.stand_ins().changes, [theirs.clone(), theirs]);
-}
-
-#[test]
-fn the_day_ahead_has_no_hidden_calendars() {
-    let mut w = World::new();
-    let own = w.own();
-    w.create(&own, fields("Review", "2027-03-02T09:00:00"), json!([]));
-    let at = Timestamp::from_unix_seconds;
-    let day = |w: &mut World| {
-        w.app
-            .agenda(at(MARCH_SECOND), at(MARCH_SECOND + DAY))
-            .unwrap()
-    };
-    assert_eq!(day(&mut w)[0].title, "Review");
-
-    let shown = format!("/calendars/{own}/shown");
-    w.call(Method::Put, &shown, &json!({"shown": false}));
-
-    assert!(day(&mut w).is_empty());
-}
-
-#[test]
-fn the_day_ahead_has_no_cancelled_events() {
-    let mut w = World::new();
-    let own = w.own();
-    let mut off = fields("Review", "2027-03-02T09:00:00");
-    off["status"] = json!("cancelled");
-    w.create(&own, off, json!([]));
-    w.create(&own, fields("Lunch", "2027-03-02T12:00:00"), json!([]));
-    let at = Timestamp::from_unix_seconds;
-
-    let day = w
-        .app
-        .agenda(at(MARCH_SECOND), at(MARCH_SECOND + DAY))
-        .unwrap();
-
-    assert_eq!(day.len(), 1);
-    assert_eq!(day[0].title, "Lunch");
 }

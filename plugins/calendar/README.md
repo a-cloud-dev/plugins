@@ -10,6 +10,7 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `src/events` | creating, changing, answering, undoing and finding events |
 | `src/calendars.rs`, `src/sharing.rs`, `src/people.rs`, `src/settings.rs` | calendars, who sees them, who is invited, what a person has set |
 | `src/invitations.rs`, `src/answers.rs` | emails to guests from outside, and what they answer |
+| `src/ahead.rs` | the day of a person for the start page |
 | `src/writing.rs` | a message to all guests of an event |
 | `src/proof.rs`, `src/guests.rs` | the secret of each invitation; whom a person has invited by email before |
 | `src/words.rs` | the words of these emails in both languages |
