@@ -1,6 +1,6 @@
 import { DateField, Dialog, Form, Select, Text, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
-import { dayOf, usePlural, useText } from './model.ts'
+import { localDay, usePlural, useText } from './model.ts'
 import type { Save } from './release-dialog.tsx'
 import type { Release } from './types.ts'
 
@@ -10,7 +10,7 @@ export function PublishDialog({ release, others, error, onSave, onClose }: Publi
   const t = useText()
   const plural = usePlural()
   const [target, setTarget] = useState('')
-  const [day, setDay] = useState(() => dayOf(Date.now() / 1000))
+  const [day, setDay] = useState(() => localDay())
   const open = release.total - release.done
   const submit = async () => {
     const change = { action: 'releaseVersion', id: release.id, released: true, releaseDate: day, moveTo: target === '' ? null : Number(target) }

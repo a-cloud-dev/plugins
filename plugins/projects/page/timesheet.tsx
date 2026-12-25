@@ -4,7 +4,7 @@ import type { IssueRequest } from './create-issue.tsx'
 import { DayLine } from './day-line.tsx'
 import { post, put } from './generated.ts'
 import { TimeDialog, type TimeEntry } from './issue-worklog.tsx'
-import { addDays, dateOf, dayOf, minutesText, parseMinutes, shortDate, useText, weekday } from './model.ts'
+import { addDays, dateOf, localDay, minutesText, parseMinutes, shortDate, useText, weekday } from './model.ts'
 import { Panel } from './panel.tsx'
 import { Shell } from './shell.tsx'
 import type { Frame, PanelData, SheetData } from './types.ts'
@@ -16,7 +16,7 @@ const LONGEST = 1440
 
 function spanOf(from: string, t: ReturnType<typeof useText>): string {
   const until = addDays(from, DAYS - 1)
-  const isThisYear = until.slice(0, 4) === dayOf(Date.now() / 1000).slice(0, 4)
+  const isThisYear = until.slice(0, 4) === localDay().slice(0, 4)
   return t('prj.time.week', { from: shortDate(from, t), until: isThisYear ? shortDate(until, t) : dateOf(until, t) })
 }
 
@@ -53,7 +53,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
   const isMine = person === ''
   const mayType = isMine && !isNarrow
   const picked = sheet.lines.find((line) => line.key !== '' && line.key === typing)
-  const isNow = dates.includes(dayOf(Date.now() / 1000))
+  const isNow = dates.includes(localDay())
   const people = [
     { value: '', label: t('prj.time.mine') },
     { value: EVERYONE, label: t('prj.time.everyone') },
@@ -109,7 +109,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
             key={picked.key + sheet.from}
             title={`${picked.key}  ${picked.title}`}
             days={shown.map((day) => ({ date: dates[day] ?? '', label: weekday(dates[day] ?? '', t), minutes: picked.days[day] ?? 0 }))}
-            today={dayOf(Date.now() / 1000)}
+            today={localDay()}
             onLog={(workedOn, minutes) => log({ minutes, workedOn, note: '' }, picked.key)}
             onClose={() => setTyping('')}
           />

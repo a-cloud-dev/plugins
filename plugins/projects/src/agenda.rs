@@ -16,18 +16,17 @@ use acloud::shell::AgendaEntry;
 use acloud::{Subject, Timestamp};
 
 use crate::access::Visible;
-use crate::dates;
 use crate::issue::rows;
 use crate::personal;
 use crate::signals;
+use crate::zone;
 
 const SEARCHED: usize = 200;
 
 pub fn entries(start: Timestamp, end: Timestamp, limit: u32) -> Result<Vec<AgendaEntry>> {
     let visible = Visible::load()?;
     let ids = personal::assigned_ids(&visible, 0, SEARCHED)?;
-    let first = dates::date_text(start.unix_seconds());
-    let last = dates::date_text(end.unix_seconds());
+    let (first, last) = zone::days_between(start.unix_seconds(), end.unix_seconds());
     Ok(rows::load(&ids)?
         .into_iter()
         .filter(|r| {
@@ -40,11 +39,7 @@ pub fn entries(start: Timestamp, end: Timestamp, limit: u32) -> Result<Vec<Agend
             about: Subject::new("issue", r.id),
             detail: r.key.clone(),
             path: signals::path(&r.project_key, r.number),
-            starts_at: r
-                .due_date
-                .as_deref()
-                .and_then(dates::parse_date)
-                .map(Timestamp::from_unix_seconds),
+            starts_at: None,
             title: r.summary,
         })
         .collect())

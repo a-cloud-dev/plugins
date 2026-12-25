@@ -4,7 +4,7 @@ use acloud::serde_json::{Value as Json, json};
 use super::QueryError;
 use super::ast::{Expr, Field, Op, Query};
 use crate::access::Visible;
-use crate::dates;
+use crate::zone;
 
 mod atom;
 mod code;
@@ -220,7 +220,7 @@ pub fn compile(query: &Query, visible: &Visible) -> Result<Compiled> {
             .map(|name| plain(&scope, name))
             .collect::<Result<_>>()?,
         scope,
-        now: dates::now(),
+        now: zone::clock(),
         own: &query.own,
     };
     let clauses = match &query.filter {

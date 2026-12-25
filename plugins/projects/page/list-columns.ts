@@ -1,6 +1,6 @@
 import type { ComponentProps, Mark } from '@a-cloud/ui'
 import { TYPED, writtenIn } from './cell-edit.ts'
-import { assigneeMark, dateOf, dayOf, dueSignal, stateMarks, parentMark, priorityMark, priorityOf, statusSignal, typeMark, decimal } from './model.ts'
+import { assigneeMark, dateOf, decimal, dueSignal, localDay, parentMark, priorityMark, priorityOf, stateMarks, statusSignal, typeMark } from './model.ts'
 import { fieldOf, hasOwn, isNumeric, isOwn, nameOf, ownCell, tagsOf } from './own-columns.ts'
 import type { Config, IssueRow, Names } from './types.ts'
 
@@ -85,8 +85,8 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
     team: () => issue.teamName ?? '',
     reporter: () => issue.more?.reporter ?? '',
     start: () => (issue.startDate === null ? '' : dateOf(issue.startDate, t)),
-    created: () => dateOf(dayOf(issue.createdAt), t),
-    updated: () => dateOf(dayOf(issue.updatedAt), t),
+    created: () => dateOf(localDay(issue.createdAt), t),
+    updated: () => dateOf(localDay(issue.updatedAt), t),
     status: () => (status ? { kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, names.statuses) } : ''),
     assignee: () => (issue.assigneeId === null ? { kind: 'text', text: t('prj.unassigned'), tone: 'muted' } : { ...assigneeMark(issue, t('prj.unassigned')), showName: true }),
   }

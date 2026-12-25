@@ -3,7 +3,7 @@ import { Buttons } from './ask.tsx'
 import { useAct } from './act.ts'
 import { IssueSearch } from './issue-search.tsx'
 import { post, remove } from './generated.ts'
-import { dateOf, dayOf, minutesText, parseMinutes, ROLE, useText } from './model.ts'
+import { dateOf, localDay, minutesText, parseMinutes, ROLE, useText } from './model.ts'
 import type { PartProps } from './issue.tsx'
 import { useSure } from './sure.tsx'
 
@@ -15,7 +15,7 @@ type TimeDialogProps = { open: boolean; choosing?: string; day?: string; error: 
 
 export function TimeDialog({ open, choosing, day, error, onClose, onLog }: TimeDialogProps) {
   const t = useText()
-  const fresh = { ...EMPTY, date: day ?? dayOf(Date.now() / 1000), issue: choosing ?? '' }
+  const fresh = { ...EMPTY, date: day ?? localDay(), issue: choosing ?? '' }
   const [draft, setDraft] = useState(fresh)
   const minutes = parseMinutes(draft.time)
   const set = (changes: Partial<typeof EMPTY>) => setDraft({ ...draft, ...changes })

@@ -6,7 +6,7 @@ use acloud::serde_json::json;
 
 use super::super::QueryError;
 use super::super::ast::{Field, Value, When};
-use super::super::values::{moment, people_of, priority_of, text_of};
+use super::super::values::{instant, people_of, priority_of, text_of};
 use super::leaf::is_day;
 use super::scope::{Scope, set_of};
 use crate::dates::DAY;
@@ -151,13 +151,13 @@ fn span(when: &When, now: i64) -> Result<(i64, i64)> {
     let last = |value: &Value| if is_day(value) { DAY - 1 } else { 0 };
     let from = match &when.from {
         None => 0,
-        Some((value, true)) => moment(value, now)?,
-        Some((value, false)) => moment(value, now)? + last(value) + 1,
+        Some((value, true)) => instant(value, now)?,
+        Some((value, false)) => instant(value, now)? + last(value) + 1,
     };
     let until = match &when.until {
         None => now + DAY,
-        Some((value, true)) => moment(value, now)? + last(value),
-        Some((value, false)) => moment(value, now)? - 1,
+        Some((value, true)) => instant(value, now)? + last(value),
+        Some((value, false)) => instant(value, now)? - 1,
     };
     Ok((from, until))
 }

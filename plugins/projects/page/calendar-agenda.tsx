@@ -1,6 +1,6 @@
 import { List, ListItem, Section, Stack, Text, type Mark } from '@a-cloud/ui'
 import { daysOf } from './calendar-days.ts'
-import { dateOf, dayOf, statusSignal, typeLook, useText, weekday } from './model.ts'
+import { dateOf, dayOf, localDay, statusSignal, typeLook, useText, weekday } from './model.ts'
 import type { CalendarData, Config, IssueRow } from './types.ts'
 
 type Line = { day: string; title: string; lead: Mark; issue?: IssueRow }
@@ -9,7 +9,7 @@ type AgendaProps = { calendar: CalendarData; config: Pick<Config, 'types' | 'sta
 
 function useLines({ calendar, config, issues }: AgendaProps): Line[] {
   const t = useText()
-  const today = dayOf(Date.now() / 1000)
+  const today = localDay()
   const ofIssue = (issue: IssueRow): Line => {
     const status = config.statuses.find((entry) => entry.id === issue.statusId)
     const isLate = !issue.resolved && issue.dueDate !== null && issue.dueDate < today

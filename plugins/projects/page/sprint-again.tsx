@@ -2,7 +2,7 @@ import { Button, Callout, DateField, Dialog, Form, Text, useState } from '@a-clo
 import { useAct } from './act.ts'
 import { Buttons } from './ask.tsx'
 import { post } from './generated.ts'
-import { DAY_SECONDS, dayOf, useText } from './model.ts'
+import { DAY_SECONDS, dayOf, localDay, useText } from './model.ts'
 import { seconds } from './sprint-dialog.tsx'
 import type { Sprint } from './types.ts'
 
@@ -13,7 +13,7 @@ export function SprintAgain({ projectKey, sprint }: { projectKey: string; sprint
   const { act, error } = useAct()
   const now = Date.now() / 1000
   const [open, setOpen] = useState(false)
-  const [end, setEnd] = useState(() => dayOf(sprint.endsAt !== null && sprint.endsAt > now ? sprint.endsAt : now + WEEK * DAY_SECONDS))
+  const [end, setEnd] = useState(() => (sprint.endsAt !== null && sprint.endsAt > now ? dayOf(sprint.endsAt) : localDay(now + WEEK * DAY_SECONDS)))
   const endsAt = seconds(end)
   const submit = async () => {
     if (endsAt !== null) await act('post', post(`/${projectKey}/sprints`), { sprint: { op: 'reopen', id: sprint.id, endsAt }, back: `/${projectKey}/board` })

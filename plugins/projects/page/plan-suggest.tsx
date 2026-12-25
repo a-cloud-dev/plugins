@@ -1,5 +1,5 @@
 import { Button, Dialog, List, ListItem, Row, Text } from '@a-cloud/ui'
-import { dayOf, useText } from './model.ts'
+import { localDay, useText } from './model.ts'
 import type { Shift } from './plan-lines.ts'
 import { MOST_SHIFTS, proposed, USUAL_PACE } from './schedule.ts'
 import type { PlanData, ProjectView } from './types.ts'
@@ -9,7 +9,7 @@ type SuggestProps = { plan: PlanData; projects: ProjectView[]; onSuggest: (shift
 export function SuggestDates({ plan, projects, onSuggest, onClose }: SuggestProps) {
   const t = useText()
   const suggest = (everything: boolean) => {
-    const { shifts, more } = proposed({ roadmap: plan.roadmap, paces: plan.paces, sprints: plan.sprints, teams: plan.teams, today: dayOf(Date.now() / 1000), everything })
+    const { shifts, more } = proposed({ roadmap: plan.roadmap, paces: plan.paces, sprints: plan.sprints, teams: plan.teams, today: localDay(), everything })
     onSuggest(shifts, shifts.length === 0 ? t('prj.suggest.nothing') : more > 0 ? t('prj.suggest.more', { shown: MOST_SHIFTS, more }) : '')
     onClose()
   }

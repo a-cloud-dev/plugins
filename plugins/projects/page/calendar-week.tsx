@@ -1,7 +1,7 @@
 import { Board, type ComponentProps } from '@a-cloud/ui'
 import { cardOf } from './board-model.ts'
 import { dayIn, movedTo, type Dated } from './calendar-days.ts'
-import { dayOf, useText, weekday } from './model.ts'
+import { localDay, useText, weekday } from './model.ts'
 import type { CalendarData, Config, IssueRow } from './types.ts'
 
 const UNDATED = 'none'
@@ -13,7 +13,7 @@ type WeekProps = { calendar: CalendarData; config: Config; issues: IssueRow[]; u
 
 export function Week({ calendar, config, issues, undated, days, waits, selected, canEdit, onOpen, onMove, onAdd }: WeekProps) {
   const t = useText()
-  const today = dayOf(Date.now() / 1000)
+  const today = localDay()
   const add = (where: string) => (canEdit ? { add: `${t('prj.issue.create')}: ${where}` } : {})
   const waiting = calendar.undatedTotal > calendar.undated.length ? t('prj.calendar.someUndated', { n: calendar.undated.length, all: calendar.undatedTotal }) : t('prj.calendar.undated')
   const columns = [...(waits ? [{ id: UNDATED, title: waiting, ...add(waiting) }] : []), ...days.map((day) => ({ id: day, title: weekday(day, t), ...(day === today ? { signal: 'blue' as const } : {}), ...add(weekday(day, t)) }))]

@@ -64,7 +64,7 @@ pub fn write(loaded: &Loaded, input: &WorklogInput) -> Result<()> {
     }
     let worked_on = match input.worked_on.as_deref() {
         Some(date) => dates::checked_date(date)?,
-        None => dates::date_text(dates::now()),
+        None => crate::zone::today(),
     };
     Worklog::insert(NewWorklog {
         issue_id: loaded.issue.id.get(),

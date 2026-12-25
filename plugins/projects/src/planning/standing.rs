@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use crate::{access, dates};
+use crate::{access, dates, zone};
 
 const WEEK: i64 = 7 * 86_400;
 
@@ -66,7 +66,7 @@ pub fn of(projects: &[i64]) -> Result<Standing> {
         .bind(Json(projects.to_vec()))
         .bind(sight.clone())
         .bind(now - WEEK)
-        .bind(dates::date_text(now))
+        .bind(zone::today())
         .rows()?;
     let running: Vec<Running> = acloud::db::statement(SPRINTS)
         .bind(Json(projects.to_vec()))

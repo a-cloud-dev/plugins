@@ -1,6 +1,6 @@
 import { Calendar, type ComponentProps } from '@a-cloud/ui'
 import { afterChange, type Dated } from './calendar-days.ts'
-import { addDays, dayOf, statusSignal, useText } from './model.ts'
+import { addDays, dayOf, localDay, statusSignal, useText } from './model.ts'
 import type { CalendarData, Config, IssueRow } from './types.ts'
 
 type Shown = ComponentProps<'Calendar'>['entries'][number]
@@ -26,7 +26,7 @@ type MonthProps = {
 
 function useEntries({ calendar, config, issues, canEdit, mayMove }: Pick<MonthProps, 'calendar' | 'config' | 'issues' | 'canEdit' | 'mayMove'>): Shown[] {
   const t = useText()
-  const today = dayOf(Date.now() / 1000)
+  const today = localDay()
   const span = (from: string, until: string) => ({ start: from < until ? from : until, end: addDays(from < until ? until : from, 1), allDay: true })
   const issueEntry = (issue: IssueRow): Shown => {
     const status = config.statuses.find((entry) => entry.id === issue.statusId)

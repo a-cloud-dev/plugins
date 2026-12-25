@@ -93,7 +93,7 @@ struct Asked {
 
 impl Asked {
     fn of(open: &SheetOpen) -> Result<Self> {
-        let day = dates::parse_date(&open.week).unwrap_or_else(dates::now);
+        let day = dates::parse_date(&open.week).unwrap_or_else(crate::zone::clock);
         let start = dates::start_of_week(day);
         let mut project = 0;
         if !open.project.is_empty() {

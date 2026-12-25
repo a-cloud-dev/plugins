@@ -4,7 +4,7 @@ use acloud::prelude::*;
 
 use super::super::QueryError;
 use super::super::ast::{Field, Op, Value};
-use super::super::values::{minutes_of, moment, number_of, priority_of, text_of};
+use super::super::values::{instant, minutes_of, moment, number_of, priority_of, text_of};
 use super::atom::{Atom, Bound, Slot};
 use super::empties::slot_of;
 use super::own::Own;
@@ -12,6 +12,7 @@ use super::scope::Scope;
 use super::{Clauses, cross, one};
 use super::{code, keys, measured};
 use crate::dates::{self, DAY};
+use crate::zone;
 
 const CONTAINS_CHARS: usize = 200;
 
@@ -200,7 +201,7 @@ impl Leaf<'_> {
         let span = if matches!(field, Field::Created | Field::Updated | Field::Resolved)
             && !is_day(value)
         {
-            whole(field, moment(value, self.now)?, 0)
+            whole(field, instant(value, self.now)?, 0)
         } else {
             span_of(field, value, self.now)?
         };
@@ -309,7 +310,7 @@ fn span_of(field: Field, value: &Value, now: i64) -> Result<Span> {
             })
         }
         Field::Created | Field::Updated | Field::Resolved => {
-            let start = moment(value, now)?.div_euclid(DAY) * DAY;
+            let start = moment(value, now)?.div_euclid(DAY) * DAY - zone::offset();
             Ok(whole(field, start, DAY - 1))
         }
         _ => Err(unfit(

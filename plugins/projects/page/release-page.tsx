@@ -5,7 +5,7 @@ import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { IssueLines } from './issue-lines.tsx'
-import { dateOf, dayOf, ROLE, usePlural, useText } from './model.ts'
+import { dateOf, localDay, ROLE, usePlural, useText } from './model.ts'
 import { DropRelease, ReleaseDialog, type Save } from './release-dialog.tsx'
 import { ReleaseNotes } from './release-notes.tsx'
 import { PublishDialog } from './release-publish.tsx'
@@ -20,7 +20,7 @@ function Warnings({ hub, project }: { hub: ReleaseHub; project: ProjectView }) {
   const t = useText()
   const plural = usePlural()
   const { release, openPulls, failedBuilds } = hub
-  const isLate = !release.released && release.releaseDate !== null && release.releaseDate < dayOf(Date.now() / 1000)
+  const isLate = !release.released && release.releaseDate !== null && release.releaseDate < localDay()
   const to = (query: string) => listAddress(`/${project.key}/issues`, { q: `fixVersion = "${release.name.replaceAll('"', '')}" AND statusCategory = Done AND ${query}` })
   const found = (text: string, query: string) => (
     <Callout tone="warning">

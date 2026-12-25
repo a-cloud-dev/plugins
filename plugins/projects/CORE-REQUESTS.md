@@ -55,6 +55,8 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | Limits of one call | An import of 2,500 rows ends in "budget exhausted: calls to the platform", 500 rows already in "too much at once", though the test kit lets both pass. Ours goes in pieces of 200 now. Wanted: the limits written down in the guide, the same limits in the test kit, `publish_all` for events. |
 | An index for a word inside a text | Searching a word in 10,000 issues reads every description and comment, about 35 of 113 ms, and grows with every issue. `pg_trgm` is on the server, but a plugin may not use it, and the test kit does not have it. Tried by hand on a copy of the tables: 28 ms become 10. | `gin_trgm_ops` allowed in migrations and there in the test kit, or `#[index(text)]` on a column |
 | Mail in | Issues from mail. | event `mail.received` with an address per project |
+| The time zone of a person who never chose one | `me().time_zone` is empty until somebody opens the profile, so "today" on the server is the day in UTC, while the page and the start page know the zone of the browser. | give the zone of the browser when the profile has none |
+| `TestApp`: a time zone | `set_language` is there, `set_time_zone` is not, so what depends on the zone of a person can only be tried by hand. | `app.set_time_zone("America/New_York")` |
 
 ## Tools
 

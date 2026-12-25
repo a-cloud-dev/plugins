@@ -3,7 +3,7 @@ import { listAddress } from './address.ts'
 import { daysLeft } from './board-sprint.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { get } from './generated.ts'
-import { dateOf, dayOf, useText } from './model.ts'
+import { dateOf, localDay, useText } from './model.ts'
 import { planAddress, PlanHead } from './plan-head.tsx'
 import { Shell } from './shell.tsx'
 import type { Frame, ProjectStanding, ProjectView, Release, SavedPlan, SprintStanding, Standing } from './types.ts'
@@ -38,7 +38,7 @@ export function PlanSummary({ frame, projects, asked, plans, standing, releases 
   const isNarrow = useNarrow()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const now = Date.now() / 1000
-  const today = dayOf(now)
+  const today = localDay(now)
   const chosen = frame.projects.filter((project) => projects.includes(project.id))
   const of = (id: number): Omit<ProjectStanding, 'projectId'> => standing.projects.find((entry) => entry.projectId === id) ?? NOTHING
   const sum = (kind: Kind) => standing.projects.reduce((all, entry) => all + entry[kind], 0)

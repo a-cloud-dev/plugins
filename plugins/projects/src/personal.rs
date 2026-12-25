@@ -8,6 +8,7 @@ use crate::planning::ids;
 use crate::project::directory::{self, ProjectView};
 use crate::search::filters::{self, FilterView};
 use crate::waiting::{self, Waiting};
+use crate::zone;
 
 const ASSIGNED_LIMIT: usize = 50;
 const RECENT_LIMIT: usize = 10;
@@ -60,7 +61,7 @@ fn due_ids(visible: &Visible) -> Result<Vec<i64>> {
     )
     .bind(visible.sight())
     .bind(access::person())
-    .bind(dates::date_text(dates::now() + DUE_DAYS * DAY))
+    .bind(dates::date_text(zone::clock() + DUE_DAYS * DAY))
     .bind(DUE_LIMIT))
 }
 

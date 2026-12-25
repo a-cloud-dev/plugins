@@ -2,7 +2,7 @@ import { Button, Callout, DateField, Dialog, Form, Row, Select, Text, TextField,
 import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import { get, post } from './generated.ts'
-import { DAY_SECONDS, dayOf, usePlural, useText } from './model.ts'
+import { addDays, DAY_SECONDS, dayOf, localDay, usePlural, useText } from './model.ts'
 import type { Sprint } from './types.ts'
 
 const SPRINT_DAYS = 14
@@ -14,8 +14,8 @@ export type Asked = { kind: 'start' | 'complete' | 'edit' | 'remove'; sprint: Sp
 
 type DialogProps = { asked: Asked; others: Sprint[]; running: string[]; counts: { done: number; open: number }; path: `/${string}/sprints`; back: string; onRemove?: () => void; onClose: () => void }
 
-function day(offset: number, from = Math.floor(Date.now() / 1000)): string {
-  return new Date((from + offset * DAY_SECONDS) * 1000).toISOString().slice(0, 10)
+function day(offset: number, from?: number): string {
+  return addDays(from === undefined ? localDay() : dayOf(from), offset)
 }
 
 export function seconds(date: string): number | null {

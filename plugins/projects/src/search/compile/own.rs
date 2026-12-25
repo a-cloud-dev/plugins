@@ -9,7 +9,7 @@ use super::super::ast::{Func, Op, Value};
 use super::super::values::{moment, number_of, people_of, text_of};
 use super::leaf::pattern;
 use super::scope::{Scope, set_of};
-use crate::{dates, pairs};
+use crate::{dates, pairs, zone};
 
 const FIELDS: &str = r#"SELECT "id", "kind" FROM "custom_field"
     WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
@@ -194,6 +194,7 @@ impl Own {
             "moment" => {
                 let at = moment(value, now)?;
                 let whole = if at % dates::DAY == 0 { dates::DAY } else { 60 };
+                let at = at - zone::offset();
                 let (first, last) = ("0000".to_owned(), "9999".to_owned());
                 let (low, high) = match op {
                     Op::Gt => (dates::moment_text(at + whole), last),

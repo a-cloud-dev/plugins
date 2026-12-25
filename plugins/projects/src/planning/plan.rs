@@ -9,7 +9,7 @@ use super::scenarios::{self, ScenarioView};
 use crate::issue::patch::{self, Patch};
 use crate::project::directory::{self, ProjectView};
 use crate::teams::{self, TeamView};
-use crate::{access, dates, fail};
+use crate::{access, fail, zone};
 
 const MOST_PROJECTS: usize = 20;
 const FIRST_PROJECTS: usize = 5;
@@ -100,7 +100,7 @@ fn people(projects: &[i64]) -> Result<Vec<PersonLoad>> {
     let rows: Vec<(String, f64, i64, i64)> = acloud::db::statement(PEOPLE)
         .bind(Json(projects.to_vec()))
         .bind(access::sight()?)
-        .bind(dates::date_text(dates::now()))
+        .bind(zone::today())
         .rows()?;
     let names = crate::names::Names::load(rows.iter().map(|(id, ..)| id.clone()))?;
     let one = |(id, points, issues, late): (String, f64, i64, i64)| PersonLoad {

@@ -112,13 +112,13 @@ const CHANGES_OF: &str = r#"SELECT a."id", concat(p."key", '-', i."number"), i."
 type CellRow = (i64, i64, i32, String, i64, i64, i64, i64, i64);
 
 fn cells(project: i64, labels: &[String]) -> Result<Vec<Cell>> {
-    let now = dates::now();
+    let (now, today) = (dates::now(), crate::zone::clock());
     let found: Vec<CellRow> = acloud::db::statement(CELLS)
         .bind(project)
         .bind(access::sight()?)
         .bind(now - LATELY * DAY)
-        .bind(dates::date_text(now))
-        .bind(dates::date_text(now + LATELY * DAY))
+        .bind(dates::date_text(today))
+        .bind(dates::date_text(today + LATELY * DAY))
         .bind(Json(labels.to_vec()))
         .rows()?;
     let people = found.iter().map(|cell| cell.3.clone());

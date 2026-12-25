@@ -3,7 +3,7 @@ use acloud::directory::{self, PartyKind};
 use super::QueryError;
 use super::ast::{Func, Value};
 use crate::dates::{self, DAY};
-use crate::{access, names};
+use crate::{access, names, zone};
 
 pub fn priority_of(text: &str) -> Result<i32, QueryError> {
     match text.to_lowercase().as_str() {
@@ -208,6 +208,10 @@ fn by_function(func: Func, argument: &str, now: i64) -> Result<i64, QueryError> 
         return Ok(at);
     }
     relative(argument, at).ok_or_else(|| bad_date(argument))
+}
+
+pub fn instant(value: &Value, now: i64) -> Result<i64, QueryError> {
+    Ok(moment(value, now)? - zone::offset())
 }
 
 pub fn moment(value: &Value, now: i64) -> Result<i64, QueryError> {

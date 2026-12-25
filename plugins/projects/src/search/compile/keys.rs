@@ -5,12 +5,13 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 
 use super::super::ast::{Func, Op, Value};
-use super::super::values::{moment, people_of, text_of};
+use super::super::values::{instant, people_of, text_of};
 use super::leaf::{is_day, pattern, unfit};
 use super::scope::{Named, Scope, set_of};
 use super::ties;
 use crate::access;
-use crate::dates::{self, DAY};
+use crate::dates::DAY;
+use crate::zone;
 
 const WATCHED: &str = r#"SELECT coalesce(jsonb_agg("issue_id"), '[]')
   FROM "watcher" WHERE "user_id" = $1"#;
@@ -39,13 +40,13 @@ const BEYOND: &str = r#"SELECT coalesce(jsonb_agg(i."id"), '[]') FROM "issue" i
   WHERE cast(i."project_id" AS text) IN (SELECT jsonb_array_elements_text($1)) AND i."number" BETWEEN $2 AND $3"#;
 
 fn touched(arguments: &[String]) -> Result<BTreeSet<String>> {
-    let now = dates::now();
+    let now = zone::clock();
     let day = |at: usize| arguments.get(at).map(|text| Value::Text(text.clone()));
     let who = people_of(&day(0).unwrap_or(Value::Empty))?;
-    let from = day(1).map_or(Ok(0), |value| moment(&value, now))?;
+    let from = day(1).map_or(Ok(0), |value| instant(&value, now))?;
     let until = match day(2) {
-        Some(value) if is_day(&value) => moment(&value, now)? + DAY - 1,
-        Some(value) => moment(&value, now)?,
+        Some(value) if is_day(&value) => instant(&value, now)? + DAY - 1,
+        Some(value) => instant(&value, now)?,
         None => now + DAY,
     };
     let asked = acloud::db::statement(TOUCHED).bind(Json(json!(who)));

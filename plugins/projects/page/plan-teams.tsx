@@ -2,7 +2,7 @@ import { Button, Callout, Empty, Section, Stack, Timeline, useState } from '@a-c
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { post } from './generated.ts'
-import { dayOf, useText } from './model.ts'
+import { localDay, useText } from './model.ts'
 import { Panel } from './panel.tsx'
 import { planAddress, PlanHead } from './plan-head.tsx'
 import { Shell } from './shell.tsx'
@@ -24,7 +24,7 @@ export function PlanTeams({ frame, plan, asked, plans, people, panel }: PlanTeam
   const base = planAddress('teams', asked)
   const beside = (key: string) => planAddress('teams', asked, { issue: key })
   const back = panel ? beside(panel.detail.issue.key) : base
-  const today = dayOf(Date.now() / 1000)
+  const today = localDay()
   const loads = loadsOf({ roadmap: plan.roadmap, paces: plan.paces, sprints: plan.sprints, today })
   const { rows, links } = teamLines(plan)
   const open = (id: string) => {

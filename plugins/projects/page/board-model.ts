@@ -1,6 +1,6 @@
 import type { Mark, Signal } from '@a-cloud/ui'
 import { laneOf, type Group } from './board-lanes.ts'
-import { assigneeMark, dueSignal, labelSignal, priorityOf, stateMarks, typeLook, DAY_SECONDS, parentMark, shortDate, statusSignal, typeMark, unusualPriority, decimal } from './model.ts'
+import { assigneeMark, DAY_SECONDS, decimal, dueSignal, labelSignal, localDay, parentMark, priorityOf, shortDate, stateMarks, statusSignal, typeLook, typeMark, unusualPriority } from './model.ts'
 import { hasOwn, isOwn, nameOf, writtenOwn } from './own-columns.ts'
 import type { BoardData, BoardSetup, Column, Config, IssueRow, IssueType, Placed } from './types.ts'
 
@@ -81,7 +81,7 @@ function details(view: Look, issue: IssueRow): { marks: Mark[]; aside: Mark[] } 
     parent: parent === null ? [] : [parent],
     age: view.since === undefined || issue.resolved || days < RESTING_DAYS ? [] : [{ kind: 'dots', count: Math.min(days, MOST_DAYS), label: view.t('prj.card.days', { n: days }) }, { kind: 'text', text: view.t('prj.card.resting', { n: days }), tone: 'muted' }],
     labels: labelMarks(issue.labels),
-    updated: [{ kind: 'text', text: shortDate(new Date(issue.updatedAt * 1000).toISOString().slice(0, 10), view.t), tone: 'muted' }],
+    updated: [{ kind: 'text', text: shortDate(localDay(issue.updatedAt), view.t), tone: 'muted' }],
   }
   const chosen = view.fields ?? PLAIN_FIELDS
   const pick = (fields: readonly string[]) => fields.filter((field) => chosen.includes(field)).flatMap((field) => marks[field] ?? [])

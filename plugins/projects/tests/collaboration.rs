@@ -186,6 +186,34 @@ fn the_home_page_lists_issues_assigned_to_the_user_and_due() {
 }
 
 #[test]
+fn the_day_of_the_home_page_is_the_day_where_the_person_is() {
+    let mut w = World::new();
+    w.project("HOME");
+    for (title, due) in [
+        ("yesterday", "2027-01-14"),
+        ("today", "2027-01-15"),
+        ("tomorrow", "2027-01-16"),
+    ] {
+        let id = w.issue("HOME", title);
+        let change = json!({"assigneeId": "anna", "dueDate": due});
+        let response = w.app.patch(&format!("/issue/{id}"), &change);
+        w.ok(response);
+    }
+    let midnight = "2027-01-15T00:00:00Z"
+        .parse::<acloud::Timestamp>()
+        .unwrap()
+        .unix_seconds();
+    for east in [-10, -5, 0, 1, 9, 13] {
+        let start = midnight - east * 3_600;
+        let at = acloud::Timestamp::from_unix_seconds;
+        let agenda = w.app.agenda(at(start), at(start + 86_400)).unwrap();
+        let titles: Vec<&str> = agenda.iter().map(|entry| entry.title.as_str()).collect();
+        assert_eq!(titles, ["today"], "{east} hours east");
+        assert!(agenda[0].starts_at.is_none());
+    }
+}
+
+#[test]
 fn a_comment_for_a_role_stays_hidden_from_everyone_else() {
     let mut w = World::new();
     w.project("WEB");

@@ -73,6 +73,14 @@ en = "A plan with the epics of three projects and their dependencies"
 de = "Ein Plan mit den Epics von drei Projekten und ihren Abhängigkeiten"
 
 [[changelog]]
+version = "3.2.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Today is the day where you are: overdue issues, the time sheet, the calendar and queries such as due < startOfDay() follow your time zone."]
+de = ["Heute ist der Tag an deinem Ort: Überfälliges, Zeiterfassung, Kalender und Abfragen wie due < startOfDay() folgen deiner Zeitzone."]
+
+[[changelog]]
 version = "3.2.3"
 date = "2026-12-25"
 

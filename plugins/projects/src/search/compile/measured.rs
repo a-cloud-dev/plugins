@@ -12,6 +12,7 @@ use super::scope::{Scope, set_of};
 use super::ties;
 use crate::access;
 use crate::dates::{self, DAY};
+use crate::zone;
 
 macro_rules! within {
     ($found:literal) => {
@@ -102,10 +103,15 @@ fn span(field: Field, op: Op, value: &Value, now: i64) -> Result<(f64, f64)> {
         Field::Viewed | Field::CategoryChanged | Field::LoggedOn => {
             let at = moment(value, now)?;
             let whole = op == Op::Eq || is_day(value) || field == Field::LoggedOn;
-            let first = at.div_euclid(DAY) * DAY;
+            let back = if field == Field::LoggedOn {
+                0
+            } else {
+                zone::offset()
+            };
+            let first = at.div_euclid(DAY) * DAY - back;
             match whole {
                 true => (first as f64, (first + DAY - 1) as f64),
-                false => (at as f64, at as f64),
+                false => ((at - back) as f64, (at - back) as f64),
             }
         }
         _ => {

@@ -163,7 +163,7 @@ fn shown(projects: &[i64], view: &str, day: &str) -> Result<Calendar> {
     }
     let day = dates::parse_date(day)
         .filter(|day| dates::is_usual(*day))
-        .unwrap_or_else(dates::now);
+        .unwrap_or_else(crate::zone::clock);
     let (from, until) = span(view, day);
     let (first, last) = (dates::date_text(from), dates::date_text(until));
     let (issues, cut) = dated(projects, &first, &last)?;
