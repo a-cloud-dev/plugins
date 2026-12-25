@@ -52,3 +52,12 @@ Two faults of the platform, one commit each, on `platform2/core-fixes` ac2ea981 
 4. **Not of these patches:** `TitleField` with `autoFocus` puts the cursor before the first letter of a title that has words already, so an app that brings back a title after an update cannot give back the focus.
 
 Not tried: Firefox, WebKit, a phone, a selection instead of a cursor, a slow line.
+
+## Tried with Mail, 2026-12-25
+
+In a real a.cloud: 327240cd (Mail needs its services) joined on this machine only with `platform2/core-fixes` ac2ea981, then `bell`, `search-ready` and `unsaved` on top. Joining has one conflict, the imports of `component_runtime/generations.rs`; both lists are needed without `Artifact` and `Digest`. All three patches go on without a change by hand (`git am -3`). Chromium, one run each, the app updated while a draft is being written.
+
+- **0001 holds in Mail.** A `DockWindow` with `unsaved`: 31 words typed without a break across the update, all there. Before the patch the page stayed old for over 20 s after the draft was saved; now it is new when the typing stops.
+- **It showed a fault of Mail:** the page renews in the moment `unsaved` ends, earlier than Mail had noted the new name of the draft, and the window did not come back. Mended in Mail 0.8.2.
+- **Open, with and without the patch: who pauses loses what follows.** Mail saves 0.7 s after the last letter, then nothing is unsaved. With pauses of 1.5 s the page renewed in one of them, the window came back without the cursor, and 23 of 26 words were lost. They go to the page, where single letters are shortcuts of the app. Proposal: the update also waits while the cursor is in a field of the app or of its windows, and comes when it leaves the field.
+- 0002 not tried: Mail has no shared text.
