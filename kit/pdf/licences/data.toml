@@ -1,0 +1,54 @@
+[[data]]
+name = "Inter, Regular and SemiBold: text written into a PDF"
+source = "https://github.com/rsms/inter"
+licence = "OFL-1.1"
+package = "pdfcraft-fonts"
+files = ["../../assets/fonts/Inter-Regular.ttf", "../../assets/fonts/Inter-SemiBold.ttf"]
+text = "../../assets/fonts/OFL-Inter.txt"
+
+[[data]]
+name = "Dancing Script: the typed signature"
+source = "https://github.com/googlefonts/DancingScript"
+licence = "OFL-1.1"
+package = "pdfcraft-fonts"
+files = ["../../assets/fonts/DancingScript.ttf"]
+text = "../../assets/fonts/OFL-DancingScript.txt"
+
+[[data]]
+name = "Fourteen Foxit fonts from PDFium: stand in for the standard fonts of a PDF"
+source = "https://pdfium.googlesource.com/pdfium"
+licence = "BSD-3-Clause"
+package = "hayro-interpret"
+files = ["assets/Foxit*.pfb"]
+text = "assets/LICENSE_FOXIT"
+
+[[data]]
+name = "Character maps of Adobe: which letter a code in a PDF means"
+source = "https://github.com/adobe-type-tools/cmap-resources, packed in https://github.com/LaurenzV/cmap-resources"
+licence = "BSD-3-Clause"
+package = "hayro-cmap"
+files = ["assets/cmaps.brotli"]
+text = "assets/LICENSE.txt"
+
+[[data]]
+name = "CGATS001Compat-v2-micro.icc by Clinton Ingram: printing inks shown on a screen"
+source = "https://github.com/saucecontrol/Compact-ICC-Profiles"
+licence = "CC0-1.0"
+package = "hayro-interpret"
+files = ["assets/CGATS001Compat-v2-micro.icc"]
+text = "assets/CGATS_LICENSE.txt"
+
+[[data]]
+name = "LAB.icc, made by the author of hayro-jpeg2000 with lcms: colours of pictures in JPEG 2000"
+source = "https://crates.io/crates/hayro-jpeg2000"
+licence = "CC0-1.0"
+package = "hayro-jpeg2000"
+files = ["assets/LAB.icc"]
+text = "assets/LICENSE.txt"
+
+[[data]]
+name = "Two printing profiles of craft-libs. The one for coated paper is made from the characterisation data FOGRA39 of Fogra Forschungsinstitut für Medientechnologien e.V., www.fogra.org, which does not certify or endorse it"
+source = "https://github.com/storytold/craft-libs, crates/cms"
+licence = "CC0-1.0"
+package = "craft-cms"
+files = ["profiles/craft-coated-fogra39.icc", "profiles/photocraft-coated-cmyk.icc"]

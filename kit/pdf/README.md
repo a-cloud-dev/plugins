@@ -22,7 +22,7 @@ cargo test
 ./build.sh
 ```
 
-`build.sh` needs `wasm-bindgen` 0.2.130 and `wasm-opt`, takes about 17 minutes and writes to `plugins/pdf/surface/assets`, with the licence texts of everything inside.
+`build.sh` needs `wasm-bindgen` 0.2.130 and `wasm-opt`, takes about 17 minutes and writes to `plugins/pdf/surface/assets`, with the licence texts of everything inside. `licences/data.toml` names every font, colour profile and table inside, with its source and licence; `licences.py` compares it with the built files, byte by byte, and stops when something is inside that is not named or named that is not inside.
 
 ```bash
 ./reader.sh
