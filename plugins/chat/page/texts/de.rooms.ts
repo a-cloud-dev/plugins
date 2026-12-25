@@ -73,6 +73,7 @@ export const rooms = {
   'problem.folderTaken': 'Einen Ordner mit diesem Namen gibt es schon',
   'welcome.title': 'Schreibe deine erste Nachricht',
   'welcome.about': 'Finde Menschen über ihren Namen und schreibe einer Person oder mehreren. Ein Team bringt euch in Kanälen zusammen, für jedes Thema einen.',
+  'nav.meet': 'Treffen',
   'meetings.nowTitle': 'Sofort treffen',
   'meetings.nowAbout': 'Starte eine Besprechung und schicke anderen den Link, oder nimm mit einem Link teil, den du bekommen hast.',
 }

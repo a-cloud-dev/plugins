@@ -1,7 +1,7 @@
 import { AppHeader, CommandPicker, Hotkey, NavAction, NavItem, NavSection, Notice, Page, Toast, useEffect, useNarrow, useState, useT } from '@a-cloud/ui'
 import { FolderDialog, folderOf } from '../dialogs/FolderDialog.tsx'
 import { NewChannel } from '../dialogs/NewChannel.tsx'
-import { PlanAnywhere } from '../dialogs/NewMeeting.tsx'
+import { NewMeeting } from '../dialogs/NewMeeting.tsx'
 import { NewPoll } from '../dialogs/NewPoll.tsx'
 import { NewTeam } from '../dialogs/NewTeam.tsx'
 import { NewShelf, ShelfDialog } from '../dialogs/ShelfDialog.tsx'
@@ -11,7 +11,7 @@ import { post, type Frame as FrameData, type RoomLine } from '../generated.ts'
 import type { Act } from './act.ts'
 import { Column } from './Column.tsx'
 import { pathFound, searchPath, toldSearch, type Finding } from './finding.ts'
-import { PAGE_KEYS, useDoes, type Does, type Opened } from './keys.ts'
+import { pageKeys, useDoes, type Does, type Opened } from './keys.ts'
 import { isChannel, newest, pathOf, titleOf } from './rooms.ts'
 
 type Place = 'activity' | 'chat' | 'teams' | 'meetings' | 'calls'
@@ -22,13 +22,13 @@ const counted = (label: string, count: number): string => (count > 0 ? `${label}
 
 const numbered = (count: number): number | undefined => (count > 0 ? count : undefined)
 
-function Keys({ does, pressed, isRoom }: { isRoom: boolean; does: Does; pressed: Pressed }) {
+function Keys({ does, pressed, isRoom, calendar }: { isRoom: boolean; calendar: boolean; does: Does; pressed: Pressed }) {
   const t = useT()
   useEffect(() => {
     if (pressed) does[pressed.does]?.(pressed.value)
   }, [pressed?.count])
   if (isRoom) return null
-  return <>{PAGE_KEYS.map(([keys, name, label]) => <Hotkey key={keys} keys={keys} label={t(label)} onPress={() => does[name]?.()} />)}</>
+  return <>{pageKeys(calendar).map(([keys, name, label]) => <Hotkey key={keys} keys={keys} label={t(label)} onPress={() => does[name]?.()} />)}</>
 }
 
 const BEAT_MS = 60_000
@@ -51,7 +51,7 @@ function Areas({ frame, at, act }: { frame: FrameData; at: Place; act: Act }) {
       <NavItem label={t('nav.activity')} icon="bell" to="/activity" onPress={() => act.go('/activity')} count={numbered(frame.news)} strong={frame.news > 0} active={at === 'activity'} />
       <NavItem label={t('nav.chat')} icon="comment" to="/" onPress={() => act.go('/')} count={numbered(unread(false))} strong={unread(false) > 0} active={at === 'chat'} />
       <NavItem label={t('nav.teams')} icon="people" to="/teams" onPress={() => act.go('/teams')} count={numbered(unread(true))} strong={unread(true) > 0} active={at === 'teams'} />
-      <NavItem label={t('nav.meetings')} icon="calendar" to="/meetings" onPress={() => act.go('/meetings')} active={at === 'meetings'} />
+      <NavItem label={t(frame.calendar ? 'nav.meetings' : 'nav.meet')} icon={frame.calendar ? 'calendar' : 'clock'} to="/meetings" onPress={() => act.go('/meetings')} active={at === 'meetings'} />
       <NavItem label={t('nav.calls')} icon="phone" to="/calls" onPress={() => act.go('/calls')} active={at === 'calls'} />
     </NavSection>
   )
@@ -102,11 +102,11 @@ function Dialogs({ opened, frame, act, team, room, onClose }: OpenedProps) {
     case 'team':
       return <NewTeam act={act} onClose={onClose} />
     case 'meeting':
-      return <PlanAnywhere act={act} onClose={onClose} />
+      return <NewMeeting act={act} onClose={onClose} />
     case 'status':
       return <StatusDialog status={frame.status} act={act} onClose={onClose} />
     case 'keys':
-      return <Shortcuts onClose={onClose} />
+      return <Shortcuts calendar={frame.calendar} onClose={onClose} />
     case 'shelf':
       return <NewShelf act={act} onClose={onClose} />
     default:
@@ -137,7 +137,7 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, acti
       {bare ? null : <Here act={act} />}
       {children}
       {act.message === '' ? null : <Toast key={act.count} message={act.message} />}
-      <Keys does={does} pressed={pressed} isRoom={room !== undefined} />
+      <Keys calendar={frame.calendar} does={does} pressed={pressed} isRoom={room !== undefined} />
       <Dialogs opened={opened} frame={frame} act={act} team={team} room={room} onClose={() => open(null)} />
     </Page>
   )

@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use crate::calls::{self, Ringing};
 use crate::company::{self, Companion};
 use crate::context::{Caller, shortened};
+use crate::datebook;
 use crate::here;
 use crate::tables::{Channel, Draft, Meeting, Placement, Profile, Saved, Shelf, Teammate};
 use crate::teams::{self, TeamLine};
@@ -82,6 +83,7 @@ pub struct Frame {
     pub news: i64,
     pub teams: Vec<TeamLine>,
     pub ringing: Option<Ringing>,
+    pub calendar: bool,
 }
 
 impl RoomLine {
@@ -314,6 +316,7 @@ pub fn frame(caller: &Caller) -> Result<Frame> {
         news,
         teams,
         ringing,
+        calendar: datebook::is_there()?,
     })
 }
 

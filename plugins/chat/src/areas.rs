@@ -27,7 +27,6 @@ struct Meetings {
     frame: Frame,
     from: Timestamp,
     meetings: Option<Vec<MeetingLine>>,
-    planned: bool,
     live: Vec<String>,
 }
 
@@ -233,7 +232,6 @@ pub mod shown {
         let calendars = datebook::calendars()?;
         let answer = show(&Meetings {
             live: calls::live_rooms(&frame.rooms)?,
-            planned: found.is_none() && meetings::any_planned(&frame.rooms)?,
             meetings: found,
             from,
             frame,

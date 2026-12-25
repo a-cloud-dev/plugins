@@ -1,5 +1,5 @@
 plugin = "calendar"
-version = "3.0.0"
+version = "3.8.0"
 
 [[events]]
 name = "dates-changed"

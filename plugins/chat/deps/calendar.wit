@@ -1,4 +1,4 @@
-package plugin:calendar@1.5.0;
+package plugin:calendar@1.6.0;
 
 interface api {
   variant failure {
@@ -32,6 +32,14 @@ interface api {
     start: string,
     end: string,
     time-zone: string,
+  }
+
+  record letter {
+    %from: string,
+    to: string,
+    subject: string,
+    text: string,
+    calendar: string,
   }
 
   record taken {
@@ -126,6 +134,8 @@ interface api {
   arrived: func(text: string, sender: string) -> result<bool, failure>;
 
   respond-to: func(text: string, sender: string, answer: reply) -> result<_, failure>;
+
+  answer: func(text: string, sender: string, answer: reply) -> result<option<letter>, failure>;
 }
 world use-calendar {
   import api;

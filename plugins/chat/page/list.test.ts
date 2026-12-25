@@ -6,7 +6,7 @@ import { pathOf } from './shared/rooms.ts'
 import { pathFound, toldSearch } from './shared/finding.ts'
 
 const room = (id: string, more: Partial<RoomLine> = {}): RoomLine => ({ id, name: id, topic: '', kind: 'direct', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: null, general: false, posts: false, entering: false, hidden: false, level: '', mates: [{ name: 'Ben Cole', presence: 'busy' }], said: 'x'.repeat(300), by: 'Ben Cole', at: '2026-05-04T09:00:00Z', ...more })
-const frame = (rooms: RoomLine[]): Frame => ({ me: '1', name: 'Ada Berg', status: { emoji: '', words: '', until: null, presence: '' }, rooms, more_rooms: false, shelves: [{ id: 4, name: 'Suppliers' }], due: 0, news: 0, teams: [{ id: 7, name: 'Harbour', about: '', owner: true, shut: false }], ringing: null })
+const frame = (rooms: RoomLine[]): Frame => ({ me: '1', name: 'Ada Berg', status: { emoji: '', words: '', until: null, presence: '' }, rooms, more_rooms: false, shelves: [{ id: 4, name: 'Suppliers' }], due: 0, news: 0, teams: [{ id: 7, name: 'Harbour', about: '', owner: true, shut: false }], ringing: null, calendar: true })
 
 test('the list puts pinned chats on top and channels below their team', () => {
   const rooms = [room('ben', { at: '2026-05-04T11:00:00Z' }), room('cleo', { starred: true }), room('dario', { shelf: 4 }), room('pier', { kind: 'channel', team: 7 }), room('general', { kind: 'channel', team: 7, general: true })]
@@ -58,6 +58,8 @@ test('the search field offers chats before things to do, and leads to what was c
   expect(told?.commands?.[0]).toMatchObject({ id: 'room:!pier', label: 'Ada Berg' })
   expect(told?.commands?.some((one) => one.id === 'message')).toBe(true)
   expect([pathFound('room:!pier'), pathFound('message')]).toEqual([pathOf('!pier'), null])
+  const offered = (calendar: boolean) => toldSearch({ ...frame([]), calendar }, (key) => key)?.commands?.some((one) => one.id === 'meeting')
+  expect([offered(true), offered(false)]).toEqual([true, false])
   const many = Array.from({ length: 500 }, (_, at) => room(`!${at}`, { name: 'n'.repeat(400) }))
   const most = toldSearch(frame(many), (key) => key)?.commands ?? []
   expect(most.length).toBeLessThanOrEqual(300)

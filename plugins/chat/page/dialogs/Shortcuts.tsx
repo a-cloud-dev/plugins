@@ -1,5 +1,5 @@
 import { Dialog, List, ListItem, Section, Text, useT } from '@a-cloud/ui'
-import { PAGE_KEYS } from '../shared/keys.ts'
+import { pageKeys } from '../shared/keys.ts'
 
 const EVERYWHERE: [string, string][] = [
   ['Ctrl/⌘ G', 'keys.jump'],
@@ -50,20 +50,20 @@ const MESSAGE: [string, string][] = [
   ['C', 'message.copy'],
   ['Del', 'message.delete'],
 ]
-const LISTS: [string, string][] = [['/', 'nav.search'], ...PAGE_KEYS.map(([keys, , label]) => [keys.toUpperCase(), label] as [string, string])]
-const GROUPS: [string, [string, string][]][] = [
+const lists = (calendar: boolean): [string, string][] => [['/', 'nav.search'], ...pageKeys(calendar).map(([keys, , label]) => [keys.toUpperCase(), label] as [string, string])]
+const groups = (calendar: boolean): [string, [string, string][]][] => [
   ['keys.everywhere', EVERYWHERE],
   ['keys.writing', WRITING],
   ['keys.message', MESSAGE],
-  ['keys.lists', LISTS],
+  ['keys.lists', lists(calendar)],
 ]
 
-export function Shortcuts({ onClose }: { onClose: () => void }) {
+export function Shortcuts({ calendar, onClose }: { calendar: boolean; onClose: () => void }) {
   const t = useT()
   return (
     <Dialog title={t('keys.title')} open onClose={onClose}>
       <Text tone="muted" size="small">{t('keys.about')}</Text>
-      {GROUPS.map(([title, keys]) => (
+      {groups(calendar).map(([title, keys]) => (
         <Section key={title} title={t(title)}>
           <List label={t(title)}>
             {keys.map(([pressed, label]) => <ListItem key={pressed} title={t(label)} trailing={[{ kind: 'tag', label: pressed }]} />)}

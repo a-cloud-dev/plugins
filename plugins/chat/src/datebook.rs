@@ -188,6 +188,10 @@ fn if_there<T>(answer: Result<T>) -> Result<Option<T>> {
     }
 }
 
+pub fn is_there() -> Result<bool> {
+    acloud::peer::is_installed("calendar")
+}
+
 pub fn between(start: Timestamp, end: Timestamp) -> Result<Option<Vec<Dated>>> {
     let found = calendar::between(APP, start.unix_seconds(), end.unix_seconds());
     Ok(if_there(found)?.map(|dates| dates.into_iter().map(read).collect()))
