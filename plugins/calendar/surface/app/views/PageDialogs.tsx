@@ -1,4 +1,5 @@
 import type { Dispatch } from 'react'
+import { hold } from '@/host/link'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { useNotice } from '@/ui/hooks/useNotice'
 import type { Interval } from '@/ui/schedule/machine'
@@ -59,7 +60,8 @@ function useStoreNotices({ view, dispatch, model, words, onShow }: Noticed & Pic
     dispatch({ type: 'dismiss', value: done })
   })
   useNotice(model.state.failure, (failure) => {
-    notifyError(t(`cal.toast.${failure}`), words.isRefused() ? { label: t('cal.editor.again'), run: () => words.reopen() } : undefined)
+    if (words.isRefused()) notifyError(t(`cal.toast.${failure}`), { label: t('cal.editor.again'), run: () => words.reopen() }, hold())
+    else notifyError(t(`cal.toast.${failure}`))
     store.clearFailure()
   })
 }

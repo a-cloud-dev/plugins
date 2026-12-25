@@ -247,6 +247,8 @@ All eight lay on one another without a conflict, and later eleven, with `bell` 0
 
 **The day ahead**, asked for by `agenda` for the first time, had three faults, each red first in `tests/ahead.rs`: a whole day came with a time and, east or west of UTC, on the wrong date; declined events stood there; a changed date of a series had the title of the series. An event without a title was left out by the start page and is now named so. **B** at 1440 in English and 375, dark, German. At most 20 entries, so on a day with more the late ones are missing.
 
+`failed-visits` and `writing`, which came later, are only read: Calendar saves with `useCall`, which has said `failed` all along, and says `unsaved` for its own drawing, as `writing` asks. Tried instead what they are about, on 4e3818f9 at 1440: the connection broken and an answer 500 while an event is saved. The change is taken back, "Open again" stands for a minute and brings every word back, Save then works, and leaving in that minute asks first (new, it did not before): **B**.
+
 Not tried: `keys`, as Calendar has no table, no new row and no `SearchField` in a form; `unsaved` 0002, as it has no shared text; Firefox and WebKit.
 
 **The code**: about 350 lines nobody used are gone, found with the TypeScript language service, and importing a file has one way instead of two.
