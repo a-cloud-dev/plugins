@@ -78,16 +78,16 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   }
   const commands = COMMANDS.map(({ id, icon }) => ({ id, icon, label: t(`cal.${id}`) }))
   return (
-    <Page title={shown.title} tabTitle={due ?? t('cal.title')} fill nav="none" settings="/?settings=1" search={{ placeholder: t('cal.search'), value: query, commands }} onSearchChange={(text) => search(text, false)} onSearch={(text) => search(text, text !== '')} onCommand={command}>
+    <Page title={shown.title} tabTitle={due ?? t('cal.title')} fill nav="none" settings="/?settings=1" onSettings={() => command('settings')} search={{ placeholder: t('cal.search'), value: query, commands }} onSearchChange={(text) => search(text, false)} onSearch={(text) => search(text, text !== '')} onCommand={command}>
       <Bar shown={shown} onCommand={press} />
       <Keys onPress={press} onOpen={command} />
       <NavSection title={t('cal.view.label')}>
         {VIEWS.map((view) => (
-          <NavItem key={view} label={t(`cal.view.${view}`)} to={`/?view=${view}`} icon={view === 'agenda' ? 'list' : 'calendar'} active={view === shown.view} />
+          <NavItem key={view} label={t(`cal.view.${view}`)} to={`/?view=${view}`} icon={view === 'agenda' ? 'list' : 'calendar'} active={view === shown.view} onPress={() => command(`view:${view}`)} />
         ))}
       </NavSection>
       <NavSection>
-        <NavItem label={t('cal.side')} to="/?side=1" icon="checklist" />
+        <NavItem label={t('cal.side')} to="/?side=1" icon="checklist" pressed={shown.isSideOpen} onPress={() => command('side')} />
       </NavSection>
       {!shown.isRound ? null : <NavAction label={t('cal.create')} icon="plus" onPress={() => command('create')} />}
       <Surface name="calendar" label={t('cal.title')} surface={grid} data={start} files={exported ? { export: 'export' } : undefined} height="fill" autoFocus onMessage={({ type, data }) => hear(type, data)} />
