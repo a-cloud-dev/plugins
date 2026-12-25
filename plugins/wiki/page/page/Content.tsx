@@ -5,15 +5,15 @@ import type { Fill, Node, Picture } from '../shared/types.ts'
 import { Children } from './Children.tsx'
 import { Reader, type Marks } from './Reader.tsx'
 
-type Props = { title: string; doc: Doc | null; images: Picture[]; pages: Node[]; fills: Fill[]; marks: Marks; onTick?: (item: number, done: boolean) => void }
+type Props = { canEdit?: boolean; title: string; doc: Doc | null; images: Picture[]; pages: Node[]; fills: Fill[]; marks: Marks; onTick?: (item: number, done: boolean) => void }
 
-export function Content({ title, doc, images, pages, fills, marks, onTick }: Props) {
+export function Content({ canEdit = false, title, doc, images, pages, fills, marks, onTick }: Props) {
   const t = useT()
   const listed = keysIn(doc).includes('children')
   return (
     <Stack gap={3}>
       <Reader label={title} doc={doc} images={images} fills={fills} marks={marks} onTick={onTick} />
-      {isBlank(doc) && pages.length === 0 ? <Empty title={t('page.blank')} body={t('page.blank.body')} icon="note" /> : null}
+      {isBlank(doc) && pages.length === 0 ? <Empty title={t('page.blank')} body={canEdit ? t('page.blank.body') : undefined} icon="note" /> : null}
       {!listed && pages.length > 0 ? (
         <Section title={t('children')}>
           <Children pages={pages} />

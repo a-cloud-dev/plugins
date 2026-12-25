@@ -136,3 +136,58 @@ fn whoever_edits_a_page_sees_who_watches_it_and_changes_that() {
     assert!(is_refused(&wiki.post(&share, to("3"))));
     assert_eq!(wiki.data(&path)["page"], json!([]));
 }
+
+fn let_in(wiki: &mut Wiki, page: i64, person: &str, role: &str) -> Answer {
+    let input = json!({"people": [person], "words": "", "role": role});
+    wiki.post(&format!("/pages/{page}/share"), input)
+}
+
+#[test]
+fn whoever_runs_the_space_lets_people_in_while_sharing() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "edit");
+    let page = wiki.page(space, None, "Tide table", "x");
+    let door = format!("/pages/{page}/share/3");
+    let seen = wiki.ada().data(&door);
+    let expected = json!({"is_open": false, "may_open": true, "space": "Space team", "pages": []});
+    assert_eq!(seen, expected);
+    assert_eq!(wiki.ben().data(&door)["may_open"], false);
+    words_sent(&mut wiki);
+    assert!(is_refused(&let_in(wiki.ben(), page, "3", "view")));
+    assert!(is_refused(&let_in(wiki.ada(), page, "3", "admin")));
+    assert!(wiki.cleo().is_closed(page));
+    assert!(words_sent(&mut wiki).is_empty());
+    assert_eq!(let_in(wiki.ada(), page, "3", "comment"), Answer::Done);
+    let told = words_sent(&mut wiki);
+    assert_eq!(
+        (&told[0][0], &told[0][1]),
+        (&json!("shared"), &json!(["3"]))
+    );
+    let shown = wiki.cleo().props(&format!("/pages/{page}"));
+    assert_eq!(shown["page"]["role"], "comment");
+    assert_eq!(wiki.ada().data(&door)["is_open"], true);
+    assert_eq!(let_in(wiki.ada(), page, "2", "view"), Answer::Done);
+    let shown = wiki.ben().props(&format!("/pages/{page}"));
+    assert_eq!(shown["page"]["role"], "edit");
+}
+
+#[test]
+fn a_restricted_page_opens_while_sharing_to_nobody_but_the_chosen() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "edit"}));
+    let top = wiki.page(space, None, "Wages", "x");
+    let page = wiki.page(space, Some(top), "Bonus", "x");
+    let only = json!({"view": [{"kind": "user", "id": "1"}], "edit": []});
+    wiki.put(&format!("/pages/{top}/restrictions"), only);
+    let seen = wiki.data(&format!("/pages/{page}/share/3"));
+    assert_eq!(
+        (&seen["space"], &seen["pages"]),
+        (&Value::Null, &json!(["Wages"]))
+    );
+    let door = format!("/pages/{page}/share/3");
+    assert_eq!(wiki.ben().get(&door), Answer::NotFound);
+    assert_eq!(let_in(wiki.ada(), page, "3", "view"), Answer::Done);
+    assert!(!wiki.cleo().is_closed(page));
+    assert!(wiki.ben().is_closed(page));
+}

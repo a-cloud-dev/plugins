@@ -61,6 +61,14 @@ en = "Search results with filters for space, label, time and person"
 de = "Suchtreffer mit Filtern für Bereich, Label, Zeit und Person"
 
 [[changelog]]
+version = "0.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Let people into the space or a restricted page while you share it.", "The import from Confluence brings old versions along and keeps restricted pages closed.", "Move, label, archive or delete several pages at once.", "Show a section of a page on other pages."]
+de = ["Lass Personen beim Teilen einer Seite gleich in den Bereich oder auf eine eingeschränkte Seite.", "Der Import aus Confluence bringt alte Versionen mit und lässt eingeschränkte Seiten geschlossen.", "Verschiebe, beschrifte, archiviere oder lösche mehrere Seiten auf einmal.", "Zeige einen Abschnitt einer Seite auf anderen Seiten."]
+
+[[changelog]]
 version = "0.1.0"
 date = "2026-12-23"
 

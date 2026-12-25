@@ -129,7 +129,7 @@ export function WikiPage(data: WikiPageData) {
       <Byline page={page} doc={doc} onStatus={canEdit && data.home === null ? () => setTool('status') : undefined} />
       {tool === 'day' && page.posted_at !== null ? <PostDay page={page.id} posted={page.posted_at} act={act} onClose={close} /> : null}
       <Stack gap={6} aside={data.home !== null}>
-        <Content title={page.title || t('untitled')} doc={doc} images={data.images} pages={data.children} fills={data.blocks} marks={threads.marks} onTick={canEdit && page.version > 0 ? tick : undefined} />
+        <Content canEdit={canEdit} title={page.title || t('untitled')} doc={doc} images={data.images} pages={data.children} fills={data.blocks} marks={threads.marks} onTick={canEdit && page.version > 0 ? tick : undefined} />
         {data.home ? <AboutSpace home={data.home} /> : null}
       </Stack>
       <Labels page={page} labels={data.labels} space={frame.space?.key ?? ''} reactions={data.reactions} canEdit={canEdit} act={act} />

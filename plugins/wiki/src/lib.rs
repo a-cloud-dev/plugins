@@ -37,6 +37,7 @@ mod index;
 mod inputs;
 mod jobs;
 mod language;
+mod letting;
 mod lists;
 mod live;
 mod looks;

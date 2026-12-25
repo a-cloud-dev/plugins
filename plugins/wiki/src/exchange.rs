@@ -83,6 +83,11 @@ pub mod handlers {
         Ok(done())
     }
 
+    #[get("/pages/{id}/share/{person}", read_only)]
+    fn share_door(id: Id, person: String) -> Result<Answer> {
+        data(&sharing::door(&Access::load()?, id, &person)?)
+    }
+
     #[post("/pages/{id}/share")]
     fn share_page(id: Id, input: Json<ShareInput>) -> Result<Answer> {
         sharing::share(&Access::load()?, id, input.0)?;
