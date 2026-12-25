@@ -11,6 +11,7 @@
 - Whoever is on the guest list writes a short message to the others: people here get a notice, guests from outside an email. It replaces the link to one's own mail program.
 - One time is written the same way in the grid, in the card and in the fields.
 - Leaving the calendar with an event, a message or settings half written asks first. The words were lost without a question before. What is being saved counts too, so an update of the app cuts no save off, and so do words that could not be saved, as long as "Open again" is offered.
+- A calendar or an export that fails says so in plain words of the reader's language.
 - The day ahead for the start page: whole days stand on their own date and without a time, declined events are left out, and a changed date of a series has its own title.
 
 ## 3.3.0

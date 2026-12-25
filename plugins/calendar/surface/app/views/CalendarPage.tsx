@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { PlusIcon } from 'lucide-react'
 import type { CalendarSettings, Place } from '@/host/api'
 import { useLocale } from '@/host/i18n'
-import { tell } from '@/host/link'
+import { hear, tell } from '@/host/link'
 import { Button } from '@/ui/Button'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { useCovered } from '@/ui/hooks/useCovered'
@@ -158,6 +158,7 @@ export function CalendarPage(props: CalendarPageProps) {
   const home = props.isNew && props.loading === 'ready' ? model.state.calendars.find((calendar) => calendar.isDefault)?.id : undefined
   const canUndo = model.state.undoStack.length > 0
   const canRedo = model.state.redoStack.length > 0
+  useEffect(() => hear('notMade', () => notifyError(t('cal.export.failed'))), [t])
   useEffect(() => tell('shown', { title, day: anchorDay, view: view.view, canUndo, canRedo, isSideOpen: sideOpen, isRound }), [title, anchorDay, view.view, canUndo, canRedo, sideOpen, isRound])
   const pickSuggestion = (index: number) => {
     dispatch({ type: 'findTime', value: { picked: index } })

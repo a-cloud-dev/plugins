@@ -61,8 +61,8 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   }, [seen])
   const exportFile = async (wanted: { id: string | null }) => {
     setHeldBack(false)
-    await visit('get', exportOf(wanted))
-    grid.send('save', {})
+    const errors = await visit('get', exportOf(wanted))
+    grid.send(Object.keys(errors).length === 0 ? 'save' : 'notMade', {})
   }
   const hear = (type: string, data: unknown) => {
     if (type === 'ask' && isAsk(data)) void relay(call, data, enter).then((reply) => grid.send('answer', reply))

@@ -109,6 +109,7 @@ export const enSettings = {
   'cal.spent.hours': '{n} h',
   'cal.spent.total': 'In events',
   'cal.spent.others': 'With others',
+  'cal.export.failed': 'The file could not be made. Try again.',
   'cal.export.all': 'Take everything along',
   'cal.export.allHint': 'Your own calendars as .ics files in one .zip.',
   'cal.export.start': 'Export all calendars',

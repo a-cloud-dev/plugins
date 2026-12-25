@@ -1,6 +1,5 @@
 import { useReducer } from 'react'
 import { CheckIcon } from 'lucide-react'
-import { Refusal } from '@/host/link'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
@@ -47,7 +46,7 @@ function useManage(target: ManageTarget, onClose: () => void) {
         reload()
         onClose()
       })
-      .catch((cause: unknown) => patch({ busy: false, error: cause instanceof Refusal && cause.reason !== '' ? cause.reason : t('cal.toast.failed') }))
+      .catch(() => patch({ busy: false, error: t('cal.toast.failed') }))
   }
   return { state, patch, run }
 }
