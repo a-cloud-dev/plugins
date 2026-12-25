@@ -69,7 +69,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 ## 8. Render, files and other plugins
 
 - **Export as PDF:** waits for `render`; `render::document` is in the SDK, no server answers it yet, 4e3818f9 included: `acloud-render` there only draws previews. Until then the web page is printed as PDF in the browser. The Word file is made by the plugin itself.
-- **Text from files:** done by the wiki itself, PDF included. The newer versions of `pdf-extract` and `lopdf` need random numbers, which `acloud-plugin build` refuses, so version 0.8.2 is in use.
+- **Text from files:** done by the wiki itself, PDF included. Newer versions of `lopdf` need random numbers, which `acloud-plugin build` refuses, so version 0.34 is in use. It opens old encryption without a password, but not AES.
 - **Reading 1 MiB of a blob at once** fails on the server ("result exceed the value limit", the list and its frame are larger than `max_value_bytes`), and works in the test app. So a page with a file over 1 MB was lost in every export, and no test saw it. The wiki reads 512 KiB now. Wanted: the same limit in the test app, and a line in the guide, or `Blob::read` that splits by itself. Other plugins that read in pieces of 1 MiB have the same fault.
 - **One archive over 256 MB:** the export of a space becomes several zip files then.
 - **Files, tasks and events inside a page**: waits for `files` and for embedding between plugins.

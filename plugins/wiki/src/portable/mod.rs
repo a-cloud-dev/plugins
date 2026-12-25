@@ -1,6 +1,16 @@
 use acloud::blobs::Blob;
 use acloud::prelude::*;
-use pdf_extract::{Document, PlainTextOutput, output_doc_page};
+use lopdf::{Document, ObjectId};
+
+mod encodings;
+mod font;
+mod leaf;
+mod lines;
+mod meanings;
+mod names;
+mod tokens;
+
+use leaf::Reader;
 
 const MOST_BYTES: u64 = 25 * 1024 * 1024;
 const MOST_LEAVES: usize = 1000;
@@ -24,20 +34,17 @@ pub fn text(file: &Blob, from: usize) -> Result<Option<String>> {
     if file.size > MOST_BYTES || from >= MOST_LEAVES {
         return Ok(None);
     }
-    let Ok(document) = Document::load_mem(&file.bytes()?) else {
+    let Ok(mut document) = Document::load_mem(&file.bytes()?) else {
         return Ok(None);
     };
-    let leaves: Vec<u32> = document.get_pages().into_keys().collect();
-    let some: Vec<u32> = leaves.into_iter().skip(from).take(AT_ONCE).collect();
-    if some.is_empty() {
+    if document.is_encrypted() && document.decrypt("").is_err() {
         return Ok(None);
     }
-    let mut text = String::new();
-    for leaf in some {
-        let mut output = PlainTextOutput::new(&mut text);
-        if output_doc_page(&document, &mut output, leaf).is_err() {
-            text.push(' ');
-        }
+    let leaves: Vec<ObjectId> = document.page_iter().skip(from).take(AT_ONCE).collect();
+    if leaves.is_empty() {
+        return Ok(None);
     }
+    let mut reader = Reader::new(&document);
+    let text: String = leaves.into_iter().map(|leaf| reader.leaf(leaf)).collect();
     Ok(Some(whole(&text)))
 }

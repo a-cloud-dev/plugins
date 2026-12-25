@@ -61,6 +61,14 @@ en = "Search results with filters for space, label, time and person"
 de = "Suchtreffer mit Filtern für Bereich, Label, Zeit und Person"
 
 [[changelog]]
+version = "0.3.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The search finds more in PDF files: filled in forms and spaced letters."]
+de = ["Die Suche findet mehr in PDF-Dateien: ausgefüllte Formulare und gesperrte Schrift."]
+
+[[changelog]]
 version = "0.3.1"
 date = "2026-12-25"
 
