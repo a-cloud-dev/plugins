@@ -81,7 +81,12 @@ pub struct Tally {
 }
 
 #[derive(Table)]
-#[table(index(scope, at), index(scope, uid), index(person, at))]
+#[table(
+    index(scope, at),
+    index(scope, uid),
+    index(scope, kind),
+    index(person, at)
+)]
 pub struct Change {
     pub id: Id,
     #[references(AddressBook, on_delete = cascade)]

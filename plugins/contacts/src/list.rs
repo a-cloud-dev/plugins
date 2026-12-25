@@ -78,12 +78,10 @@ type Raw = (
     i64,
 );
 
-const ROWS: &str = "WITH chosen AS (
-      SELECT id, count(*) OVER () AS total, row_number() OVER (ORDER BY
-          CASE WHEN $4 = '' THEN 0 WHEN starts_with(first, $4) OR starts_with(last, $4) THEN 0
-               WHEN strpos(first, $4) > 0 THEN 1 ELSE 2 END,
-          starred DESC,
-          CASE WHEN $6 THEN last ELSE first END COLLATE \"C\", id) AS place
+const ROWS: &str = "WITH matching AS MATERIALIZED (
+      SELECT id, starred, CASE WHEN $6 THEN last ELSE first END AS place,
+          CASE WHEN $4 = '' OR starts_with(first, $4) OR starts_with(last, $4) THEN 0
+               WHEN strpos(first, $4) > 0 THEN 1 ELSE 2 END AS near
       FROM card
       WHERE scope = ANY(cast(cast($1 AS text) AS bigint[]))
         AND ($2 = '' OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(labels) l WHERE l.value = $2))
@@ -91,11 +89,13 @@ const ROWS: &str = "WITH chosen AS (
         AND ($4 = '' OR strpos(haystack, $4) > 0)
         AND ($5 = '[]' OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text($5) w
                         WHERE strpos(haystack, w.value) = 0))
-        AND ($9 = 'all' OR ($9 = 'only') = (id IN (SELECT card FROM hidden WHERE person = $10)))
-      ORDER BY place LIMIT $7 OFFSET $8)
-    SELECT c.id, scope, name, company, job, email, phone, city, labels, starred,
-        birthday, birth_year, photo, total
-    FROM chosen JOIN card c ON c.id = chosen.id ORDER BY place";
+        AND ($9 = 'all' OR ($9 = 'only') = (id IN (SELECT card FROM hidden WHERE person = $10)))),
+    chosen AS (SELECT * FROM matching
+      ORDER BY near, starred DESC, place COLLATE \"C\", id LIMIT $7 OFFSET $8)
+    SELECT c.id, scope, name, company, job, email, phone, city, labels, c.starred,
+        birthday, birth_year, photo, (SELECT count(*) FROM matching)
+    FROM chosen JOIN card c ON c.id = chosen.id
+    ORDER BY near, chosen.starred DESC, place COLLATE \"C\", c.id";
 
 macro_rules! ordered {
     ($key:literal) => {

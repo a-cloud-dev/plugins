@@ -7,6 +7,7 @@ pub mod handlers {
     use crate::apart;
     use crate::books::Books;
     use crate::deeds;
+    use crate::events;
     use crate::exchange::export::{self, Wanted};
     use crate::exchange::import;
     use crate::history;
@@ -185,7 +186,7 @@ pub mod handlers {
         let books = Books::load()?;
         show(&views::Bin {
             frame: Frame::load(&books, &me()?.id)?,
-            events: history::bin(&books, query.page)?,
+            events: events::bin(&books, query.page)?,
         })
     }
 

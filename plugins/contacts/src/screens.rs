@@ -8,8 +8,8 @@ mod handlers {
     use crate::change;
     use crate::contacted;
     use crate::details;
+    use crate::events;
     use crate::hidden;
-    use crate::history;
     use crate::inputs::*;
     use crate::journal::Step;
     use crate::labels;
@@ -136,7 +136,7 @@ mod handlers {
 
     #[get("/c/{id}/history")]
     fn person_history(id: Id) -> Result<Answer> {
-        data(&history::of_card(&Books::load()?, id)?)
+        data(&events::of_card(&Books::load()?, id)?)
     }
 
     #[post("/c")]

@@ -8,15 +8,14 @@ use crate::books::{Book, Books};
 use crate::change::{self, Plan};
 use crate::journal::Step;
 use crate::language::refuse;
+use crate::shelf;
 use crate::shelf::Held;
 use crate::tables::Change;
 use crate::text::id_list;
 use crate::vcard::{self, Node};
-use crate::{people, shelf};
 
 pub const KEPT: Duration = Duration::from_secs(30 * 86_400);
 const UNDO_FOR: Duration = Duration::from_secs(180);
-const PER_PAGE: i64 = 50;
 const AT_ONCE: i64 = 50;
 
 #[acloud::data]
@@ -25,28 +24,6 @@ pub struct Undo {
     pub action: String,
     pub count: i64,
     pub name: String,
-}
-
-#[acloud::data]
-pub struct Event {
-    pub id: Id,
-    pub card: Option<Id>,
-    pub name: String,
-    pub kind: String,
-    pub action: String,
-    pub who: Option<String>,
-    pub mine: bool,
-    pub at: Timestamp,
-    pub book: String,
-    pub restorable: bool,
-}
-
-#[acloud::data]
-pub struct Events {
-    pub rows: Vec<Event>,
-    pub page: i64,
-    pub pages: i64,
-    pub total: i64,
 }
 
 #[acloud::data]
@@ -99,79 +76,6 @@ pub fn latest(books: &Books, person: &str) -> Result<Option<Undo>> {
         count,
         name: name.unwrap_or_default(),
     }))
-}
-
-type Raw = (
-    Id,
-    i64,
-    Option<Id>,
-    String,
-    String,
-    String,
-    String,
-    Timestamp,
-    bool,
-    i64,
-);
-
-const EVENTS: &str = "SELECT h.id, h.scope, c.id, h.name, h.kind, h.action, h.person, h.at,
-        h.before IS NOT NULL AND h.before <> '', count(*) OVER ()
-    FROM change h LEFT JOIN card c ON c.book = h.book AND c.uid = h.uid
-    WHERE h.scope = ANY(cast(cast($1 AS text) AS bigint[]))
-      AND ($2 = '' OR h.uid = $2)
-      AND (NOT $3 OR (h.kind = 'removed' AND c.id IS NULL AND h.action <> 'merged' AND NOT EXISTS
-           (SELECT 1 FROM change n WHERE n.book = h.book AND n.uid = h.uid AND n.id > h.id)))
-    ORDER BY h.id DESC LIMIT $4 OFFSET $5";
-
-fn events(books: &Books, uid: &str, bin: bool, page: i64) -> Result<Events> {
-    let page = page.max(0);
-    let rows: Vec<Raw> = statement(EVENTS)
-        .bind(id_list(&books.scopes()))
-        .bind(uid.to_owned())
-        .bind(bin)
-        .bind(PER_PAGE)
-        .bind(page * PER_PAGE)
-        .rows()?;
-    let mine = me()?.id;
-    let names = people::names(rows.iter().map(|row| row.6.as_str()))?;
-    let total = rows.first().map_or(0, |row| row.9);
-    let shown = rows.into_iter().map(|row| {
-        let book = books.by_scope(row.1)?;
-        let has_step = !row.5.is_empty();
-        Ok(Event {
-            id: row.0,
-            card: row.2,
-            name: row.3,
-            kind: row.4,
-            mine: row.6 == mine && has_step,
-            action: row.5,
-            who: names
-                .get(&row.6)
-                .filter(|_| row.6 != mine || has_step)
-                .cloned(),
-            at: row.7,
-            book: book.held.name.clone(),
-            restorable: row.8 && book.can_write(),
-        })
-    });
-    Ok(Events {
-        rows: shown.collect::<Result<_>>()?,
-        page,
-        pages: total.div_euclid(PER_PAGE) + i64::from(total % PER_PAGE > 0),
-        total,
-    })
-}
-
-pub fn bin(books: &Books, page: i64) -> Result<Events> {
-    events(books, "", true, page)
-}
-
-pub fn of_card(books: &Books, id: Id) -> Result<Events> {
-    let card = change::card(books, id)?;
-    let own = Books {
-        all: vec![books.by_scope(card.scope)?.clone()],
-    };
-    events(&own, &card.uid, false, 0)
 }
 
 type PastRow = (Id, i64, String, String, Option<String>, Option<Id>, String);
