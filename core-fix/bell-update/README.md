@@ -24,3 +24,9 @@ One fault that `core-fix/bell` 0001 brings with it, one commit, on top of that p
 
 - How long the request for the bell takes with this patch: it looks up the logo of the app again, not measured.
 - The other Rust tests of the server; no file of the browser changed.
+
+## Tried with Projects, 2026-12-25
+
+The same fault was found here on its own, before this branch was read: in a real a.cloud (release build, `platform2/core-fixes` ac2ea981 with all patches), an open backlog that nobody touches. Official: new after 54 s, with the first request for the bell. With `bell`: not within 200 s, three requests. The same change as in this patch, written on its own: new after 54 s again.
+
+**The time that was open above:** with `plugin` in the answer the request for the bell takes 13 ms, the logo included, before 52 ms (median of 12 changes of page). Without `plugin` it was 13 ms too. The page itself: 49 ms, before 47.
