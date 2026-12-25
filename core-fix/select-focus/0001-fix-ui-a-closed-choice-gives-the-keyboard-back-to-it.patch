@@ -1,0 +1,126 @@
+From faae91e42f8461cb0eed9bf6d2415b720ada69f8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 11:12:47 +0000
+Subject: [PATCH] fix(ui): a closed choice gives the keyboard back to its
+ button
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7uMFnGW3Pmv2mmZRZX
+---
+ docs/feature-map.toml                         | 11 +++
+ .../resources/js/ui/kit/Select.dom.test.tsx   | 68 +++++++++++++++++++
+ server/resources/js/ui/kit/Select.tsx         |  1 -
+ 3 files changed, 79 insertions(+), 1 deletion(-)
+ create mode 100644 server/resources/js/ui/kit/Select.dom.test.tsx
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 6971752b..8f336a7c 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2908,6 +2908,17 @@ tests = ["server/resources/js/ui/menuDialog.dom.test.tsx::a dialog opened from %
+ route = "/apps/{plugin}"
+ control = "Dialog"
+ 
++[[feature]]
++id = "ui.select-focus"
++area = "ui"
++title = "A closed choice gives the keyboard back to its button, unless the choice sent it elsewhere"
++status = "done"
++endpoints = []
++tests = ["server/resources/js/ui/kit/Select.dom.test.tsx::a closed choice gives the keyboard back to its button after %s", "server/resources/js/ui/kit/Select.dom.test.tsx::a choice that sends the keyboard into the text leaves it there"]
++[feature.ui]
++route = "/apps/{plugin}"
++control = "Select"
++
+ [[feature]]
+ id = "plugins.pages.strip-tablet"
+ area = "plugins"
+diff --git a/server/resources/js/ui/kit/Select.dom.test.tsx b/server/resources/js/ui/kit/Select.dom.test.tsx
+new file mode 100644
+index 00000000..6db4b0b1
+--- /dev/null
++++ b/server/resources/js/ui/kit/Select.dom.test.tsx
+@@ -0,0 +1,68 @@
++import { act, useState } from 'react'
++import { createRoot } from 'react-dom/client'
++import { afterEach, beforeEach, expect, test, vi } from 'vitest'
++import { later } from '../timers'
++import { Select } from './Select'
++
++Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
++
++let end = () => {}
++beforeEach(() => vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined })))
++afterEach(() => {
++  end()
++  vi.unstubAllGlobals()
++})
++
++const settle = () => act(() => new Promise<void>((done) => void later(done, 20)))
++const press = async (target: Element | null | undefined, key: string) => {
++  await act(async () => {
++    if (target instanceof HTMLElement) target.focus()
++    target?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
++  })
++  await settle()
++}
++const option = (name: string) => [...document.querySelectorAll('[role^="menuitem"]')].find((one) => one.textContent === name)
++
++function Page({ onPick }: { onPick: () => void }) {
++  const [value, setValue] = useState('low')
++  const change = (next: string) => {
++    setValue(next)
++    onPick()
++  }
++  return (
++    <main>
++      <Select label="Priority" property value={value} onChange={change} options={['low', 'high'].map((name) => ({ value: name, label: name }))} />
++      <textarea />
++    </main>
++  )
++}
++
++async function open(onPick: (container: HTMLElement) => void = () => undefined) {
++  const container = document.body.appendChild(document.createElement('div'))
++  const root = createRoot(container)
++  end = () => {
++    act(() => root.unmount())
++    container.remove()
++  }
++  await act(async () => root.render(<Page onPick={() => onPick(container)} />))
++  const button = container.querySelector('button')
++  await press(button, 'Enter')
++  expect(option('high')).toBeDefined()
++  return { button, text: container.querySelector('textarea') }
++}
++
++test.each([
++  ['a choice', () => press(option('high'), 'Enter')],
++  ['Escape', () => press(option('high'), 'Escape')],
++])('a closed choice gives the keyboard back to its button after %s', async (_, leave) => {
++  const { button } = await open()
++  await leave()
++  expect(option('high')).toBeUndefined()
++  expect(document.activeElement).toBe(button)
++})
++
++test('a choice that sends the keyboard into the text leaves it there', async () => {
++  const { text } = await open((container) => container.querySelector('textarea')?.focus())
++  await press(option('high'), 'Enter')
++  expect(document.activeElement).toBe(text)
++})
+diff --git a/server/resources/js/ui/kit/Select.tsx b/server/resources/js/ui/kit/Select.tsx
+index 11dc72a3..c7547900 100644
+--- a/server/resources/js/ui/kit/Select.tsx
++++ b/server/resources/js/ui/kit/Select.tsx
+@@ -43,7 +43,6 @@ export function Select<T extends string>({ label, value, options, onChange, onHi
+       <Menu
+         open={open}
+         onOpenChange={setOpen}
+-        restoreFocus={false}
+         trigger={<ToolbarButton label={label} tooltip={tooltip} disabled={disabled} icon={property || pill ? current?.icon : undefined} text={current?.text ?? (typeof current?.label === 'string' ? current.label : '')} menu width={width ?? (field ? 120 : pill ? 96 : undefined)} className={cn(mode, fill && 'w-full')} style={fill ? { minWidth: 0, maxWidth: width } : undefined} />}
+         entries={entries}
+       />
+-- 
+2.43.0
+
