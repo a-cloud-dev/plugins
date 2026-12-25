@@ -109,7 +109,7 @@ function Thread({ comment, answers }: { comment: Comment; answers: readonly Comm
         <i style={{ background: comment.color ?? 'var(--border)' }} aria-hidden />
         <b>{comment.author || say(['Unknown', 'Unbekannt'])}</b>
         <small>
-          {say(kindOf(comment.kind))} · {dateOf(comment.changed, say(['en', 'de']))}
+          {say(kindOf(comment))} · {dateOf(comment.changed, say(['en', 'de']))}
         </small>
       </button>
       {open === 'text' ? <Writing start={comment.text ?? ''} words={['Write a comment', 'Kommentar schreiben']} onKeep={keep} onLeave={leave} /> : comment.text ? <p>{comment.text}</p> : null}
@@ -152,9 +152,10 @@ export function Comments() {
       .sort((a, b) => inOrder(order)(a.comment, b.comment))
   }, [comments, words, open, order])
   const locale = say(['en', 'de'])
-  const headingOf = ({ page, author, kind, changed }: Comment): string => {
+  const headingOf = (comment: Comment): string => {
+    const { page, author, changed } = comment
     if (order === 'page') return say([`Page ${page + 1}`, `Seite ${page + 1}`])
-    if (order === 'kind') return say(kindOf(kind))
+    if (order === 'kind') return say(kindOf(comment))
     if (order === 'author') return author ?? say(['No name', 'Ohne Namen'])
     const at = timeOf(changed)
     return at === null ? say(['No date', 'Ohne Datum']) : new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(at)

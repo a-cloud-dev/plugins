@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useWords } from '../core/words.ts'
-import { useFrame, useHost } from './host.ts'
+import { useFrame, useHost, type Host } from './host.ts'
 
 export type Kind = 'header' | 'watermark'
 export type Habits = Readonly<Record<string, string>>
@@ -40,19 +40,20 @@ export const withSet = (sets: readonly NamedSet[], name: string, how: unknown): 
 const HEADER = { texts: ['', '', '', '', '<<1>>', ''], size: 9, color: '#1d2433', face: 'sans', upright: 36, side: 72, shrink: false }
 const WATERMARK = { text: '', size: 72, opacity: 25, turned: 45, color: '#d92d20', behind: false, share: 50, right: 0, up: 0 }
 
+export function keepHabit({ frame, surface }: Pick<Host, 'frame' | 'surface'>, kind: string, settings: string): void {
+  frame.set({ habits: { ...frame.get().habits, [kind]: settings } })
+  surface.send('habit', { kind, settings })
+}
+
 function useHabit<Of extends object>(kind: Kind, first: Of) {
-  const { frame, surface } = useHost()
-  const [how, setHow] = useState(() => habitOf(frame.get().habits[kind], first))
+  const host = useHost()
+  const [how, setHow] = useState(() => habitOf(host.frame.get().habits[kind], first))
   const change = (part: Partial<Of>) => setHow((held) => ({ ...held, ...part }))
-  const store = (kind: string, settings: string) => {
-    frame.set({ habits: { ...frame.get().habits, [kind]: settings } })
-    surface.send('habit', { kind, settings })
-  }
-  const keep = () => store(kind, JSON.stringify(how))
+  const keep = () => keepHabit(host, kind, JSON.stringify(how))
   const held = useFrame(({ habits }) => habits[`${kind}Sets`])
   const known = setsOf(held)
   const whole = (set: NamedSet) => habitOf(JSON.stringify(set.how), first)
-  const put = (next: readonly NamedSet[]) => store(`${kind}Sets`, JSON.stringify(next))
+  const put = (next: readonly NamedSet[]) => keepHabit(host, `${kind}Sets`, JSON.stringify(next))
   const sets: Sets = {
     sets: known,
     chosen: known.find((set) => JSON.stringify(whole(set)) === JSON.stringify(how))?.name ?? '',

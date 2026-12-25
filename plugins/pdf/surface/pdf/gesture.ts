@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useWords } from '../core/words.ts'
 import { useHost, type Host } from './host.ts'
 import { CSS_SCALE } from './layout.ts'
 import type { LiveShape } from './layers/Live.tsx'
 import type { Box, Point, Spot, Tool } from './model.ts'
+import { hover, MEASURES, setPoint } from './measuring.ts'
 import { finish, place, type Drawn } from './strokes.ts'
 
 type Held = { from: Spot; last: Spot; tool: Tool; moved: boolean; pan: { x: number; y: number; left: number; top: number } | null; strokes: Point[][]; unit: 'letter' | 'word' | 'line' }
 
-export type Press = { button: number; target: EventTarget | null; clientX: number; clientY: number; pointerType: string; pointerId: number; movementX: number; movementY: number }
+export type Press = { button: number; target: EventTarget | null; clientX: number; clientY: number; pointerType: string; pointerId: number; movementX: number; movementY: number; shiftKey?: boolean }
 
 export const BY_KEYS = -1
+const DRAGGED = 6
 export const TEXTUAL = new Set<Tool>(['highlight', 'underline', 'strike', 'cover'])
 const AREAS = new Set<Tool>(['rectangle', 'oval', 'field', 'addText', 'link', 'crop'])
 const FREE = new Set<Tool>(['draw', 'erase'])
-export const POINTS = new Set<Tool>(['note', 'text', 'type', 'check', 'cross', 'dot', 'sign', 'stamp'])
+export const POINTS = new Set<Tool>(['note', 'text', 'type', 'check', 'cross', 'dot', 'sign', 'stamp', ...MEASURES])
 
 export function spotOf(box: Element, event: { clientX: number; clientY: number }, host: Host, stay?: number): Spot | null {
   const scale = host.frame.get().zoom * CSS_SCALE
@@ -70,6 +73,7 @@ class Selecting {
 
 export function useGesture(box: RefObject<HTMLDivElement | null>) {
   const host = useHost()
+  const say = useWords()
   const [live, setLive] = useState<LiveShape | null>(null)
   const held = useRef<Held | null>(null)
   const choosing = useRef<Selecting | null>(null)
@@ -103,6 +107,12 @@ export function useGesture(box: RefObject<HTMLDivElement | null>) {
       const element = box.current
       const now = held.current
       if (event.pointerType === 'touch' && pressed.current && (Math.abs(event.movementX) > 3 || Math.abs(event.movementY) > 3)) clearTimeout(pressed.current)
+      const { tool } = host.frame.get()
+      if (element && MEASURES.has(tool) && !now?.pan) {
+        const spot = spotOf(element, event, host)
+        if (now && spot) now.last = spot
+        return void (spot && hover(host, spot, event.shiftKey === true))
+      }
       if (!element || !now) return
       if (now.pan) {
         element.scrollLeft = now.pan.left - (event.clientX - now.pan.x)
@@ -118,12 +128,19 @@ export function useGesture(box: RefObject<HTMLDivElement | null>) {
       now.strokes.at(-1)?.push(pointOf(spot))
       setLive(liveOf({ ...now, strokes: now.strokes.map((stroke) => [...stroke]) }))
     }
-    const up = async () => {
+    const pointed = async ({ from, last }: Held, straight: boolean) => {
+      const begun = (host.frame.get().path?.points.length ?? 0) > 0
+      if (!begun && (clicks.current?.count ?? 1) > 1) return
+      if (!begun) await setPoint(host, from, false, say)
+      if (begun || Math.hypot(from.x - last.x, from.y - last.y) > DRAGGED) await setPoint(host, last, straight, say)
+    }
+    const up = async (straight = false) => {
       if (pressed.current) clearTimeout(pressed.current)
       const now = held.current
       held.current = null
       if (!now || now.pan) return
       const drawn: Drawn = { ...now, box: spanned(pointOf(now.from), pointOf(now.last)) }
+      if (MEASURES.has(now.tool)) return pointed(now, straight)
       if (POINTS.has(now.tool)) return place(host, now.tool, now.from)
       if (now.tool === 'select') return
       await choosing.current?.settled()
@@ -135,8 +152,8 @@ export function useGesture(box: RefObject<HTMLDivElement | null>) {
       if (pressed.current) clearTimeout(pressed.current)
       setLive(null)
     }
-    return { onPointerDown: down, onPointerMove: move, onPointerUp: () => void up(), onPointerCancel: cancel }
-  }, [box, host])
+    return { onPointerDown: down, onPointerMove: move, onPointerUp: (event?: { shiftKey: boolean }) => void up(event?.shiftKey), onPointerCancel: cancel }
+  }, [box, host, say])
   useEffect(() => () => void (pressed.current && clearTimeout(pressed.current)), [])
   return { handlers, live }
 }

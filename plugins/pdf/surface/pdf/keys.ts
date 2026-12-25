@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
-import { APPLE } from '../core/words.ts'
+import { APPLE, type Speak } from '../core/words.ts'
 import { step } from './finding.ts'
 import { readIn, takeTool, turnTo, type Host } from './host.ts'
 import { removeComment } from './layers/Annotations.tsx'
 import { nextArea } from './areas.ts'
 import { stepped } from './layout.ts'
+import { backOne, endPath } from './measuring.ts'
 import { replaceIn } from './replacing.ts'
 import { sameComment, type Tool } from './model.ts'
 
@@ -47,6 +48,15 @@ const ASIDE: Record<string, 1 | -1> = { ArrowRight: 1, ArrowLeft: -1 }
 function sideways(): boolean {
   const pages = document.querySelector('.pages')
   return !pages || document.activeElement !== pages || pages.scrollWidth > pages.clientWidth
+}
+
+function onPath(host: Host, key: string, say: Speak): boolean {
+  if (!host.frame.get().path?.points.length) return false
+  if (key === 'Backspace') return backOne(host)
+  if (key === 'Enter') void endPath(host, say)
+  else if (key === 'Escape') host.frame.set({ path: null })
+  else return false
+  return true
 }
 
 function plain(host: Host, key: string): boolean {
@@ -94,7 +104,7 @@ function alongLine(event: KeyboardEvent): boolean {
 
 const inside = (event: Event, fields: string): boolean => event.target instanceof Element && event.target.matches(fields)
 
-export function useKeys(host: Host): void {
+export function useKeys(host: Host, say: Speak): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || document.querySelector('dialog[open]')) return
@@ -105,7 +115,7 @@ export function useKeys(host: Host): void {
         event.preventDefault()
         return nextArea(event.shiftKey ? -1 : 1)
       }
-      const done = mod ? (!inField || (['p', 's', 'f', 'd'].includes(key) || (key === 'h' && event.shiftKey))) && held(host, key, event.shiftKey) : !inField && !event.altKey && plain(host, event.key)
+      const done = mod ? (!inField || (['p', 's', 'f', 'd'].includes(key) || (key === 'h' && event.shiftKey))) && held(host, key, event.shiftKey) : !inField && !event.altKey && (onPath(host, event.key, say) || plain(host, event.key))
       if (done) event.preventDefault()
     }
     const onCopy = (event: ClipboardEvent) => {
@@ -131,5 +141,5 @@ export function useKeys(host: Host): void {
       removeEventListener('keydown', onKeyDown)
       removeEventListener('copy', onCopy)
     }
-  }, [host])
+  }, [host, say])
 }

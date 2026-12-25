@@ -39,7 +39,7 @@ export function summaryOf(all: readonly Told[], about: { name: string; at: Date 
     const place = say([`Page ${comment.page + 1}`, `Seite ${comment.page + 1}`])
     const marked = words ? `<blockquote>${safe(words)}</blockquote>` : ''
     const below = answers.length > 0 ? `<ul>${answers.map((answer) => `<li>${line(answer)}</li>`).join('')}</ul>` : ''
-    return `<tr><th scope="row" style="width:22%">${place}<br><small>${safe(say(kindOf(comment.kind)))}</small></th><td>${marked}${line(comment, done)}${below}</td></tr>`
+    return `<tr><th scope="row" style="width:22%">${place}<br><small>${safe(say(kindOf(comment)))}</small></th><td>${marked}${line(comment, done)}${below}</td></tr>`
   }
   const headings = [...new Set(all.map(({ heading }) => heading))]
   const heads = `<thead><tr><th scope="col" style="width:22%">${say(['Where', 'Wo'])}</th><th scope="col">${say(['Comment', 'Kommentar'])}</th></tr></thead>`

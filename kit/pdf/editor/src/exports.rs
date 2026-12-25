@@ -79,6 +79,7 @@ impl Desk {
                 parsed["pattern"].as_str().unwrap_or_default(),
             )?,
             "traces" => self.traces()?,
+            "snap" => self.snapped(&parsed)?,
             "access" => self.access()?,
             _ => return self.drawer.ask(asked),
         };

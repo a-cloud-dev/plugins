@@ -4,7 +4,7 @@ import { Popup } from '../ui/Popup.tsx'
 import { useFrame, useHost, type Looks } from './host.ts'
 import type { Look, Tool } from './model.ts'
 
-const OF: Partial<Record<Tool, keyof Looks>> = { highlight: 'highlight', underline: 'underline', strike: 'strike', draw: 'draw', rectangle: 'shape', oval: 'shape', line: 'shape', arrow: 'shape', text: 'text', type: 'type', check: 'type', cross: 'type', dot: 'type', sign: 'sign' }
+const OF: Partial<Record<Tool, keyof Looks>> = { highlight: 'highlight', underline: 'underline', strike: 'strike', draw: 'draw', rectangle: 'shape', oval: 'shape', line: 'shape', arrow: 'shape', text: 'text', type: 'type', check: 'type', cross: 'type', dot: 'type', sign: 'sign', distance: 'measure', perimeter: 'measure', area: 'measure' }
 
 export const COLORS: readonly { value: string; words: Words }[] = [
   { value: '#ffd84d', words: ['Yellow', 'Gelb'] },

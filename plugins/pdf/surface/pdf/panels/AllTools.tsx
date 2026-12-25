@@ -1,4 +1,4 @@
-import { Accessibility, EyeOff, Info, FileArchive, FileDiff, FileOutput, FilePlus2, Images, Lock, MessageSquareText, ScanText, PenLine, Signature, TextCursorInput, type LucideIcon } from 'lucide-react'
+import { Accessibility, EyeOff, Info, FileArchive, FileDiff, FileOutput, FilePlus2, Images, Lock, MessageSquareText, ScanText, PenLine, Ruler, Signature, TextCursorInput, type LucideIcon } from 'lucide-react'
 import { useWords, type Words } from '../../core/words.ts'
 import { openPanel, useHost, type Panel } from '../host.ts'
 import { PanelFrame } from './Panel.tsx'
@@ -12,6 +12,7 @@ const TOOLS: readonly { panel: Panel; words: Words; icon: LucideIcon; tone: stri
   { panel: 'combine', words: ['Combine files', 'Dateien zusammenführen'], icon: FilePlus2, tone: '#1855ee' },
   { panel: 'export', words: ['Export', 'Exportieren'], icon: FileOutput, tone: '#0b8a8a' },
   { panel: 'scan', words: ['Recognise text', 'Text erkennen'], icon: ScanText, tone: '#0b8a8a' },
+  { panel: 'measure', words: ['Measure', 'Messen'], icon: Ruler, tone: '#1f9d55' },
   { panel: 'compress', words: ['Make smaller', 'Verkleinern'], icon: FileArchive, tone: '#d9480f' },
   { panel: 'protect', words: ['Protect', 'Schützen'], icon: Lock, tone: '#1855ee' },
   { panel: 'redact', words: ['Redact', 'Schwärzen'], icon: EyeOff, tone: '#b42364' },

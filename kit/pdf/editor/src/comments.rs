@@ -1,6 +1,7 @@
 use crate::desk::Desk;
 use crate::drawing::{added, drawn, lines, marked, replaced, stamped};
 use crate::measures::{Area, Point, area, color, point};
+use crate::measuring::{Extent, Gauge, measured};
 use crate::orders::{Payload, Reach, needed};
 use pdfcraft_engine::{AttachIcon, Edit, MarkFile, NoteIcon, Shape, Style};
 use serde::Deserialize;
@@ -121,6 +122,14 @@ pub enum CommentOrder {
         #[serde(default)]
         look: Look,
     },
+    Measure {
+        page: usize,
+        extent: Extent,
+        points: Vec<Point>,
+        gauge: Gauge,
+        #[serde(default)]
+        look: Look,
+    },
     Stamp {
         page: usize,
         area: Area,
@@ -201,6 +210,7 @@ impl CommentOrder {
             | Self::Text { page, .. }
             | Self::Draw { page, .. }
             | Self::Shape { page, .. }
+            | Self::Measure { page, .. }
             | Self::Stamp { page, .. }
             | Self::Picture { page, .. }
             | Self::Attach { page, .. }
@@ -289,6 +299,13 @@ impl CommentOrder {
                 look.style(),
                 String::new(),
             )),
+            Self::Measure {
+                page,
+                extent,
+                points,
+                gauge,
+                look,
+            } => measured(desk, page, extent, &points, &gauge, &look),
             Self::Stamp {
                 page,
                 area: place,

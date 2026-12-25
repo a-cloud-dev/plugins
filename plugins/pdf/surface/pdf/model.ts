@@ -75,7 +75,7 @@ export type FieldKind = 'text' | 'date' | 'check' | 'radio' | 'choice' | 'list' 
 export type Change = { kind: string; before: string; after: string; page: number; oldPage: number; boxes: Box[] }
 export type Compared = { changes: Change[]; oldWords: number; newWords: number }
 
-export type Tool = 'select' | 'hand' | 'note' | 'highlight' | 'underline' | 'strike' | 'draw' | 'erase' | 'text' | 'rectangle' | 'oval' | 'line' | 'arrow' | 'sign' | 'stamp' | 'type' | 'check' | 'cross' | 'dot' | 'cover' | 'field' | 'content' | 'addText' | 'link' | 'crop'
+export type Tool = 'select' | 'hand' | 'note' | 'highlight' | 'underline' | 'strike' | 'draw' | 'erase' | 'text' | 'rectangle' | 'oval' | 'line' | 'arrow' | 'sign' | 'stamp' | 'type' | 'check' | 'cross' | 'dot' | 'cover' | 'field' | 'content' | 'addText' | 'link' | 'crop' | 'distance' | 'perimeter' | 'area' | 'gauge'
 
 export const reached = (to: Goal | null): to is { page: number; y: number } => to !== null && 'page' in to
 export const sameComment = (a: { page: number; index: number }, b: { page: number; index: number } | null): boolean => b !== null && a.page === b.page && a.index === b.index

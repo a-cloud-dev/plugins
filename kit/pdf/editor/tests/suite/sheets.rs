@@ -75,3 +75,22 @@ fn a_file_is_inserted_split_and_joined() {
     let whole = texts(&mut crate::made::desk(joined.join().unwrap()));
     assert_eq!(whole, ["a", "plain words"]);
 }
+
+#[test]
+fn pages_take_the_place_of_others_and_comments_stay() {
+    let mut desk = three();
+    act(
+        &mut desk,
+        json!({ "on": "comment", "do": "note", "page": 1, "at": [100, 100], "text": "Keep me" }),
+    );
+    let swap = |from: usize| {
+        json!({ "on": "sheet", "do": "swap", "pages": [0, 1], "name": "new.pdf", "from": from })
+            .to_string()
+    };
+    let other = pages(&["alpha", "beta", "gamma"]);
+    let answer = desk.act(&swap(1), Some(other.clone())).unwrap();
+
+    assert_eq!(answer["view"]["comments"][0]["text"], "Keep me");
+    assert_eq!(texts(&mut again(&desk)), ["beta", "gamma", "three"]);
+    assert_eq!(desk.act(&swap(2), Some(other)).unwrap_err(), "too_short: 3");
+}

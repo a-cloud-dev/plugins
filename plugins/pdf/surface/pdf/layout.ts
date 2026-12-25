@@ -78,6 +78,16 @@ const STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2
 
 export const stepped = (zoom: number, way: 1 | -1): number => (way > 0 ? STEPS.find((step) => step > zoom + 0.005) : STEPS.findLast((step) => step < zoom - 0.005)) ?? zoom
 
+export function spansOf(pages: readonly number[]): string {
+  const spans: [number, number][] = []
+  for (const page of [...pages].sort((a, b) => a - b)) {
+    const last = spans.at(-1)
+    if (last && last[1] === page - 1) last[1] = page
+    else spans.push([page, page])
+  }
+  return spans.map(([from, to]) => (from === to ? String(from + 1) : `${from + 1}-${to + 1}`)).join(', ')
+}
+
 export function ranges(text: string, pages: number): number[] | null {
   const chosen = new Set<number>()
   for (const part of text.split(/[,;]/).map((held) => held.trim()).filter(Boolean)) {

@@ -3,6 +3,7 @@ use crate::measures::{Area, area};
 use crate::orders::{Payload, needed};
 use pdfcraft_engine::{BoxSpec, Edit, FieldConflicts, LabelStyle, PageBox};
 use serde::Deserialize;
+use std::sync::Arc;
 
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,7 +49,7 @@ pub enum SheetOrder {
     Swap {
         pages: Vec<usize>,
         name: String,
-        with: Vec<usize>,
+        from: usize,
     },
     Crop {
         pages: Vec<usize>,
@@ -64,6 +65,14 @@ pub enum SheetOrder {
     },
 }
 
+fn source(desk: &Desk, name: &str, payload: Payload) -> Result<Arc<Vec<u8>>, String> {
+    let (_, bytes) = desk
+        .session
+        .insert_source_inline(desk.doc, name, &needed(payload)?)
+        .map_err(|error| crate::answers::trouble(&error))?;
+    Ok(bytes)
+}
+
 impl SheetOrder {
     pub fn edit(self, desk: &Desk, payload: Payload) -> Result<Edit, String> {
         Ok(match self {
@@ -74,11 +83,7 @@ impl SheetOrder {
             Self::Copy { pages } => Edit::DuplicatePages { pages, at: None },
             Self::Blank { at, width, height } => Edit::InsertBlankPage { at, width, height },
             Self::Insert { at, name, pages } => {
-                let bytes = needed(payload)?;
-                let (_, bytes) = desk
-                    .session
-                    .insert_source_inline(desk.doc, &name, &bytes)
-                    .map_err(|error| crate::answers::trouble(&error))?;
+                let bytes = source(desk, &name, payload)?;
                 Edit::InsertPagesFrom {
                     name,
                     bytes,
@@ -87,12 +92,23 @@ impl SheetOrder {
                     field_conflicts: FieldConflicts::Rename,
                 }
             }
-            Self::Swap { pages, name, with } => Edit::ReplacePages {
-                pages,
-                name,
-                bytes: needed(payload)?,
-                src_pages: with,
-            },
+            Self::Swap { pages, name, from } => {
+                let bytes = source(desk, &name, payload)?;
+                let held = pdfcraft_render::inspect(bytes.clone(), None)
+                    .map_err(|error| pdf_pages::trouble(&error))?
+                    .pages
+                    .len();
+                let to = from.saturating_add(pages.len());
+                if to > held {
+                    return Err(format!("too_short: {held}"));
+                }
+                Edit::ReplacePages {
+                    pages,
+                    name,
+                    bytes,
+                    src_pages: (from..to).collect(),
+                }
+            }
             Self::Crop { pages, area: place } => {
                 let first = pages.first().copied().ok_or("no page is chosen")?;
                 let spec = match place {

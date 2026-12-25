@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { useWords } from '../core/words.ts'
 import { BY_KEYS, POINTS, type Press } from './gesture.ts'
-import { useFrame } from './host.ts'
+import { useFrame, useHost } from './host.ts'
+import { MEASURES } from './measuring.ts'
 
 type Spot = { x: number; y: number }
 type Handlers = { onPointerDown: (press: Press) => void; onPointerMove: (press: Press) => void; onPointerUp: () => void; onPointerCancel: () => void }
@@ -30,6 +31,7 @@ function reveal(box: HTMLDivElement, press: Press): void {
 
 export function usePointer(box: RefObject<HTMLDivElement | null>, handlers: Handlers) {
   const tool = useFrame((frame) => frame.tool)
+  const { frame } = useHost()
   const [spot, setSpot] = useState<Spot | null>(null)
   const [held, setHeld] = useState(false)
   const reading = useRef(false)
@@ -54,7 +56,7 @@ export function usePointer(box: RefObject<HTMLDivElement | null>, handlers: Hand
     const next = { x: Math.max(0, at.x + across * far), y: Math.max(0, at.y + down * far) }
     setSpot(next)
     reveal(element, pressAt(element, next))
-    if (held) handlers.onPointerMove(pressAt(element, next))
+    if (held || MEASURES.has(tool)) handlers.onPointerMove(pressAt(element, next))
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const element = box.current
@@ -66,6 +68,7 @@ export function usePointer(box: RefObject<HTMLDivElement | null>, handlers: Hand
       return setSpot(middle(element))
     }
     if (WITHOUT.has(tool) && !reading.current) return
+    if (event.key === 'Enter' && !spot && frame.get().path?.points.length) return
     const way = WAYS[event.key]
     if (way) step(element, spot ?? middle(element), way, event.shiftKey ? 1 : STEP)
     else if (event.key === 'Enter' || event.key === ' ') enter(element, spot ?? middle(element))

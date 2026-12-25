@@ -11,6 +11,7 @@ const REFUSED: Record<string, Words> = {
   not_permitted: ['The author of this file does not allow that.', 'Das hat der Ersteller dieser Datei nicht erlaubt.'],
   password_wrong: ['That password is not right.', 'Das Passwort stimmt nicht.'],
   protection: ['The protection could not be set.', 'Der Schutz ließ sich nicht setzen.'],
+  too_short: ['The other file does not have that many pages.', 'So viele Seiten hat die andere Datei nicht.'],
   too_many: ['At most 30 files can be made at once. Choose larger parts.', 'Es lassen sich höchstens 30 Dateien auf einmal erzeugen. Wähle größere Teile.'],
   'too many files wait to be used': ['Too many files were sent within an hour. Try again in a few minutes.', 'In der letzten Stunde wurden zu viele Dateien gesendet. Versuche es in einigen Minuten noch einmal.'],
   no_text: ['There is no text in this file. If it is a scan, let the text be recognised first.', 'In dieser Datei steht kein Text. Ist sie ein Scan, lass erst den Text erkennen.'],

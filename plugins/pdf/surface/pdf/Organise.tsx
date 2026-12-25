@@ -1,6 +1,6 @@
-import { Copy, FileOutput, FilePlus, FileInput, RotateCcw, RotateCw, Scissors, Trash2, X } from 'lucide-react'
+import { Copy, FileOutput, FilePlus, FileInput, Replace, RotateCcw, RotateCw, Scissors, Trash2, X, type LucideIcon } from 'lucide-react'
 import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
-import { useWords } from '../core/words.ts'
+import { useWords, type Words } from '../core/words.ts'
 import { IconButton } from '../ui/Button.tsx'
 import { openPanel, useFrame, useHost, useMay, useSession } from './host.ts'
 import { ranges } from './layout.ts'
@@ -8,6 +8,7 @@ import type { Picked } from './picked.ts'
 import { Sources } from './panels/Sources.tsx'
 import { Popup } from '../ui/Popup.tsx'
 import { stemOf } from './panels/ExportPanel.tsx'
+import { SwapDialog } from './SwapDialog.tsx'
 import { SplitDialog } from './SplitDialog.tsx'
 import { Thumb } from './Thumb.tsx'
 
@@ -57,16 +58,16 @@ function useMoves(sheets: ReadonlySet<number>, set: (pages: Iterable<number>) =>
   }
 }
 
-function Inserting({ off, onPicked }: { off: boolean; onPicked: (picked: Picked[]) => void }) {
+function Taking({ words, icon, off, onPicked }: { words: Words; icon: LucideIcon; off: boolean; onPicked: (picked: Picked[]) => void }) {
   const say = useWords()
   const anchor = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   return (
     <div ref={anchor}>
-      <IconButton icon={FileInput} words={['Insert file', 'Datei einfügen']} shown off={off} onPress={() => setOpen(!open)} />
+      <IconButton icon={icon} words={words} shown off={off} onPress={() => setOpen(!open)} />
       {open ? (
-        <Popup anchor={anchor} label={say(['Insert file', 'Datei einfügen'])} onClose={close}>
+        <Popup anchor={anchor} label={say(words)} onClose={close}>
           <Sources kind="any" role="menuitem" onPicked={(picked) => (close(), onPicked(picked))} />
         </Popup>
       ) : null}
@@ -85,6 +86,7 @@ export function Organise() {
   const [over, setOver] = useState<number | null>(null)
   const [words, setWords] = useState('')
   const [splitting, setSplitting] = useState(false)
+  const [swapping, setSwapping] = useState<Picked | null>(null)
   const none = moves.pages.length === 0
   const drop = (event: DragEvent, to: number) => {
     event.preventDefault()
@@ -106,7 +108,8 @@ export function Organise() {
         <IconButton icon={RotateCw} words={['Turn right', 'Rechts drehen']} off={none || !may} onPress={() => moves.turn(90)} />
         <IconButton icon={Trash2} words={['Delete', 'Löschen']} keys="Delete" off={none || !may || moves.pages.length === sheets.length} onPress={moves.remove} />
         <IconButton icon={Copy} words={['Double', 'Verdoppeln']} off={none || !may} onPress={moves.copy} />
-        <Inserting off={!may} onPicked={(picked) => void moves.insert(picked)} />
+        <Taking words={['Insert file', 'Datei einfügen']} icon={FileInput} off={!may} onPicked={(picked) => void moves.insert(picked)} />
+        <Taking words={['Replace', 'Ersetzen']} icon={Replace} off={none || !may} onPicked={([picked]) => setSwapping(picked ?? null)} />
         <IconButton icon={FilePlus} words={['Blank page', 'Leere Seite']} shown off={!may} onPress={moves.blank} />
         <IconButton icon={FileOutput} words={['Extract', 'Entnehmen']} shown off={none || !mayTake} onPress={() => void moves.take()} />
         <IconButton icon={Scissors} words={['Split', 'Aufteilen']} shown off={!mayTake || sheets.length < 2} onPress={() => setSplitting(true)} />
@@ -152,6 +155,7 @@ export function Organise() {
           </li>
         ))}
       </ol>
+      {swapping ? <SwapDialog picked={swapping} pages={moves.pages} onClose={() => setSwapping(null)} /> : null}
       {splitting ? <SplitDialog onClose={() => setSplitting(false)} /> : null}
     </section>
   )

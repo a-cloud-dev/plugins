@@ -7,6 +7,7 @@ const KINDS: &[&str] = &[
     "header",
     "headerSets",
     "language",
+    "measure",
     "watermark",
     "watermarkSets",
 ];

@@ -26,6 +26,7 @@ import { ProtectPanel } from './panels/ProtectPanel.tsx'
 import { BlackDialog, RedactPanel } from './panels/RedactPanel.tsx'
 import { MarkDialogs } from './MarkDialogs.tsx'
 import { Waiting } from './Where.tsx'
+import { MeasurePanel } from './panels/MeasurePanel.tsx'
 import { ScanPanel } from './panels/ScanPanel.tsx'
 import { SignPanel } from './panels/SignPanel.tsx'
 import { PrintDialog } from './PrintDialog.tsx'
@@ -33,15 +34,17 @@ import { ReadingBar } from './Reading.tsx'
 import { Quick } from './Quick.tsx'
 import { RailButtons, RailPanel } from './Rail.tsx'
 import { Search } from './Search.tsx'
+import { useWords } from '../core/words.ts'
 import type { Session } from './session.ts'
 import { SignedDialog } from './SignedDialog.tsx'
 import { stampOf } from './stamps.ts'
 import { SignatureDialog } from './SignatureDialog.tsx'
+import { GaugeDialog } from './GaugeDialog.tsx'
 import { LinkDialog } from './LinkDialog.tsx'
 
 type Props = { surface: SurfaceArea<OpenFile>; session: Session; saving: Saving; live: Together }
 
-const PANELS: Partial<Record<Panel, () => ReactNode>> = { all: AllTools, comment: CommentPanel, sign: SignPanel, export: ExportPanel, compress: CompressPanel, protect: ProtectPanel, combine: CombinePanel, edit: EditPanel, form: FormPanel, redact: RedactPanel, compare: ComparePanel, access: AccessPanel, scan: ScanPanel }
+const PANELS: Partial<Record<Panel, () => ReactNode>> = { all: AllTools, comment: CommentPanel, sign: SignPanel, export: ExportPanel, compress: CompressPanel, protect: ProtectPanel, combine: CombinePanel, edit: EditPanel, form: FormPanel, redact: RedactPanel, compare: ComparePanel, access: AccessPanel, scan: ScanPanel, measure: MeasurePanel }
 
 function hostOf({ surface, session, saving, live }: Props, goer: Goer): Host {
   const host: Host = {
@@ -108,7 +111,7 @@ function Frame({ goer }: { goer: Goer }) {
   const dialog = useFrame((frame) => frame.dialog)
   const reading = useFrame((frame) => frame.reading)
   useBar(host)
-  useKeys(host)
+  useKeys(host, useWords())
   useOneSheet(host)
   useEffect(() => {
     const hidden = () => void (document.visibilityState === 'hidden' && host.saving.now())
@@ -146,6 +149,7 @@ function Frame({ goer }: { goer: Goer }) {
       {dialog === 'signature' ? <SignatureDialog /> : null}
       {dialog === 'about' ? <AboutDialog /> : null}
       {dialog === 'print' ? <PrintDialog /> : null}
+      {dialog === 'gauge' ? <GaugeDialog /> : null}
       {dialog === 'black' ? <BlackDialog /> : null}
     </div>
   )

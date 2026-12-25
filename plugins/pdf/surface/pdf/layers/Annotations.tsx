@@ -20,6 +20,8 @@ export const KINDS: Record<string, readonly [string, string]> = {
   StrikeOut: ['Struck text', 'Durchgestrichener Text'],
   Squiggly: ['Squiggly line', 'Wellenlinie'],
   FreeText: ['Text', 'Text'],
+  PolyLine: ['Several lines', 'Linienzug'],
+  Polygon: ['Polygon', 'Vieleck'],
   Ink: ['Drawing', 'Zeichnung'],
   Square: ['Rectangle', 'Rechteck'],
   Circle: ['Oval', 'Ellipse'],
@@ -30,7 +32,13 @@ export const KINDS: Record<string, readonly [string, string]> = {
   Redact: ['Marked for redaction', 'Zum Schwärzen markiert'],
 }
 
-export const kindOf = (kind: string): readonly [string, string] => KINDS[kind] ?? [kind, kind]
+const MEASURED: Record<string, readonly [string, string]> = {
+  LineDimension: ['Measured distance', 'Gemessene Strecke'],
+  PolyLineDimension: ['Measured distances', 'Gemessene Strecken'],
+  PolygonDimension: ['Measured area', 'Gemessene Fläche'],
+}
+
+export const kindOf = ({ kind, intent }: Pick<Comment, 'kind' | 'intent'>): readonly [string, string] => MEASURED[intent ?? ''] ?? KINDS[kind] ?? [kind, kind]
 
 export function removeComment({ session, frame }: Host, { page, index }: Comment): void {
   frame.set({ comment: null })
@@ -73,7 +81,7 @@ function Spot({ comment, scale }: { comment: Comment; scale: number }) {
     event.stopPropagation()
     void host.session.act({ on: 'comment', do: 'move', page: comment.page, index: comment.index, by })
   }
-  const label = `${say(kindOf(comment.kind))}${comment.author ? `, ${comment.author}` : ''}${comment.text ? `: ${comment.text}` : ''}`
+  const label = `${say(kindOf(comment))}${comment.author ? `, ${comment.author}` : ''}${comment.text ? `: ${comment.text}` : ''}`
   return (
     <div className={`spot ${chosen ? 'chosen' : ''} ${moves ? 'moves' : ''} ${comment.kind === 'Redact' ? 'covering' : ''}`} style={shifted(comment.box, scale, shift)}>
       <button type="button" title={comment.text || undefined} aria-label={label} aria-pressed={chosen} onKeyDown={step} onPointerDown={chosen ? start(false) : undefined} onClick={() => host.frame.set({ comment: { page: comment.page, index: comment.index } })} />

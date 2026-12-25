@@ -213,3 +213,6 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .format .pairs input { width: 100%; }
 .format fieldset { border: 0; margin: 0; padding: 0; min-width: 0; max-height: 200px; overflow: auto; }
 .filters .kept-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.plan { display: grid; gap: 10px; }
+.side .plan .known { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 1px solid var(--border); }
+.plan select { width: 100%; }

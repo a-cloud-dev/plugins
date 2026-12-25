@@ -9,6 +9,7 @@ import { Content } from './layers/Content.tsx'
 import { Fields } from './layers/Fields.tsx'
 import { FormDesign } from './layers/FormDesign.tsx'
 import { Marks } from './layers/Marks.tsx'
+import { Measuring } from './layers/Measuring.tsx'
 import { Live, type LiveShape } from './layers/Live.tsx'
 import { TextWriter } from './layers/Writer.tsx'
 
@@ -107,6 +108,7 @@ export const Sheet = memo(function Sheet({ page, placed, left, scale, near, wind
       <Links page={page} scale={unit} />
       <FormDesign page={page} scale={unit} />
       <TextWriter page={page} scale={unit} />
+      <Measuring page={page} scale={unit} />
       {live ? <Live live={live} scale={unit} /> : null}
       <Spoken page={page} />
     </section>

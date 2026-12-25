@@ -8,11 +8,12 @@ import { turned, type Fit, type Side } from './layout.ts'
 import type { Allows, Box, Change, FieldKind, Goal, Hit, Look, Piece, Tool, Link } from './model.ts'
 import type { Session, State } from './session.ts'
 import type { Habits } from './habits.ts'
+import type { Path } from './measuring.ts'
 import type { OwnStamp } from './stamps.ts'
 
-export type Panel = 'all' | 'comment' | 'edit' | 'pages' | 'sign' | 'form' | 'combine' | 'export' | 'compress' | 'protect' | 'redact' | 'compare' | 'access' | 'scan'
+export type Panel = 'all' | 'comment' | 'edit' | 'pages' | 'sign' | 'form' | 'combine' | 'export' | 'compress' | 'protect' | 'redact' | 'compare' | 'access' | 'scan' | 'measure'
 export type Rail = 'comments' | 'bookmarks' | 'pages' | 'attachments' | null
-export type Looks = Record<'highlight' | 'underline' | 'strike' | 'draw' | 'shape' | 'text' | 'type' | 'sign', Look>
+export type Looks = Record<'highlight' | 'underline' | 'strike' | 'draw' | 'shape' | 'text' | 'type' | 'sign' | 'measure', Look>
 export type Resume = { page: number; nth: number; quiet?: boolean } | null
 export type Searching = { open: boolean; words: string; exact: boolean; whole: boolean; hits: Hit[]; at: number; done: number; running: boolean; replacing: boolean; put: string; resume: Resume }
 export type Signature = { strokes: [number, number][][]; wide: number; high: number } | { text: string } | null
@@ -42,6 +43,7 @@ export type Frame = {
   link: string | null
   writer: Writer
   piece: Piece | null
+  path: Path | null
   everywhere: boolean
   kind: FieldKind
   changes: Change[]
@@ -68,6 +70,7 @@ const FIRST: Frame = {
     text: { color: '#1d2433' },
     type: { color: '#1d2433' },
     sign: { color: '#10246b', width: 1.6 },
+    measure: { color: '#d92d20', width: 1, opacity: 1 },
   },
   size: 12,
   comment: null,
@@ -84,6 +87,7 @@ const FIRST: Frame = {
   link: null,
   writer: null,
   piece: null,
+  path: null,
   everywhere: false,
   kind: 'text',
   changes: [],
@@ -122,7 +126,7 @@ export function useMay(what: keyof Allows): boolean {
 
 export function takeTool(host: Host, tool: Tool): void {
   host.session.clear()
-  host.frame.set({ tool, comment: null, writer: null, piece: null })
+  host.frame.set({ tool, comment: null, writer: null, piece: null, path: null })
   if (tool !== 'select' && tool !== 'hand') void host.session.ready()
 }
 
@@ -145,10 +149,19 @@ export function readIn(host: Host, reading: boolean): void {
   document.querySelector<HTMLElement>('.pages')?.focus({ preventScroll: true })
 }
 
-const FIRST_TOOL: Partial<Record<Panel, Tool>> = { edit: 'content', redact: 'cover' }
+const FIRST_TOOL: Partial<Record<Panel, Tool>> = { edit: 'content', redact: 'cover', measure: 'distance' }
+
+const ALONE: ReadonlySet<Tool> = new Set<Tool>(['note', 'highlight', 'underline', 'strike', 'text', 'draw', 'erase', 'line', 'arrow', 'rectangle', 'oval', 'distance', 'perimeter', 'area', 'gauge'])
+
+export function pickTool(host: Host, tool: Tool): void {
+  takeTool(host, tool)
+  if (narrow() && ALONE.has(tool)) host.frame.set({ panel: null })
+}
 
 export function openPanel(host: Host, panel: Panel | null): void {
   const own = panel ? FIRST_TOOL[panel] : undefined
   if (own || panel === 'form') void host.session.ready()
-  host.frame.set({ panel, tool: own ?? 'select', piece: null, field: null, comment: null, ...(narrow() ? { rail: null } : {}) })
+  const { tool } = host.frame.get()
+  const kept = panel === null && narrow() && ALONE.has(tool) ? tool : 'select'
+  host.frame.set({ panel, tool: own ?? kept, piece: null, path: null, field: null, comment: null, ...(narrow() ? { rail: null } : {}) })
 }

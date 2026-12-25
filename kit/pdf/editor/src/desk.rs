@@ -1,5 +1,6 @@
 use crate::flow::Frames;
 use crate::links::marked;
+use crate::measuring::Lines;
 use crate::orders::{Order, Reach};
 use crate::replacing::Gathered;
 use crate::spread::together;
@@ -22,6 +23,7 @@ pub struct Desk {
     pub(crate) starts: Vec<(usize, Vec<(f64, f64)>)>,
     pub(crate) last: Option<Edit>,
     pub(crate) gathered: Gathered,
+    pub(crate) lines: Option<Lines>,
     pub(crate) name: String,
     pub(crate) password: Option<String>,
     pub(crate) origin: Vec<u8>,
@@ -56,6 +58,7 @@ impl Desk {
             starts: Vec::new(),
             last: None,
             gathered: Gathered::default(),
+            lines: None,
             name: name.into(),
             password: password.map(Into::into),
             origin: Vec::new(),
