@@ -1,6 +1,6 @@
 # Matrix and encrypted chats: design
 
-For review. Nothing of the platform is built before it. What was tried is marked *tried* (25 December, Chromium 159, a.cloud `platform2/core-fixes`), the rest is read or planned.
+Accepted on 25 December with changes, they are worked in. Nothing of the platform is built before its own review. What was tried is marked *tried* (25 December, Chromium 159, a.cloud `platform2/core-fixes`), the rest is read or planned.
 
 ## 1. What the platform needs (takes the place of request 37)
 
@@ -10,7 +10,7 @@ One change to 37: **no exchange of a password for a token.** Matrix now has OAut
 | --- | --- | --- |
 | **A. Sign-in for programs.** a.cloud is an OAuth server: a program registers, the person agrees on a page that names program and device, short tokens that renew, an end for each. Code with PKCE only; plugin paths take `Bearer` | tools for agents: `mcp` already points to such a server, there is none; calendar programs | needed |
 | **B. Paths of a protocol.** `_matrix` and its well-known word are free to claim (37.1); a path may be `open`, asked as nobody, with a limit for each address (37.2); the path as it was sent (37.6) | a public feed, a booking page | needed |
-| **C. An answer that waits** up to 30 s without an instance or a transaction (37.4). | watching a folder, a long job | needed: programs ask again at once, forever |
+| **C. An answer that waits** up to 30 s without an instance or a transaction (37.4). At most three waiting programs for each person, the oldest is answered at once when a fourth comes | watching a folder, a long job | needed: programs ask again at once, forever |
 | **D. Other addresses.** `any_origin`, only with `Bearer`, never with cookies (37.5) | a page of a company that reads its own calendar | only for Element Web at another address. Element X does not need it |
 | **E. A device has ended**: an event with its id, from sign-out, a taken back token, a locked account (37.7) | whoever keeps something for a device | needed |
 | **F. A store on this device**, see 3 | writing without a network in Notes or Documents; whatever is too private for the server | needed for step 2, not for step 1 |
@@ -39,13 +39,22 @@ One change to 37: **no exchange of a password for a token.** Matrix now has OAut
 | Start the library | 20 ms | 42 ms |
 | Seal / open | 0.15 / 0.3 ms | 0.9 / 1.9 ms |
 
-**F, the store on this device.** `surface.store`: `get`, `put` (several at once or none), `delete`, `keys`, with bytes as values, and `lock(name)`, because two tabs are one device. The shell keeps it in IndexedDB under app and person, names it itself, seals each value with a key the browser does not give away, and throws that key away at sign-out. A limit for each app, and an honest answer when the browser has emptied it.
+**F, the store on this device.** `surface.store`: `get` (several names at once), `change` (puts and deletes, all or none), `keys`, with bytes as values, and `lock(name)`, because two tabs are one device. The shell keeps it in IndexedDB under app and person, names it itself, seals each value with a key the browser does not give away, and throws that key away at sign-out. A limit for each app, and an honest answer when the browser has emptied it. No query, no index, no order.
 
-**What people see.** A new chat with one person has "Encrypted", a lock stands in its head. At the first one: "Save your recovery key. Without it, old messages are gone when you lose this device", copy or save, one step. A new device asks for the key or for another device. A new device of the other person is a line in the chat. If their identity itself is new, we ask before the next message goes out. Once encrypted, always encrypted: the device remembers it, whatever the server says, and an open message in such a chat is marked.
+| What ends | What happens to the store, a test for each |
+| --- | --- |
+| Sign-out | emptied; said before, if no recovery key was saved |
+| The session ran out | kept for the same person |
+| The device was ended elsewhere | emptied when the page opens next |
+| Another person in the same browser | never reaches it |
+
+**What our store taught:** the library saves a new channel and the room key in it in two writes; a tab that closes in between loses the key. So `sealed/` gathers a whole step into one change, and nothing is sent before that is kept. A tab that another one has overtaken writes nothing until it has read again. The tests break a talk of two devices at every single write, before and right after it: nothing lost, no key used twice.
+
+**What people see.** A new chat with one person has "Encrypted", a lock stands in its head. At the first one: "Save your recovery key. Without it, old messages are gone when you lose this device", copy or save, one step. A new device asks for the key or for another device. A new device of the other person is a line in the chat. **A device its own person has not signed gets no keys, and what it says is marked**; so a device the server slips in reads nothing. If their identity itself is new, we ask before the next message goes out. Once encrypted, always encrypted: the device remembers it, whatever the server says, and an open message in such a chat is marked. The server takes only sealed messages there, from our page and from every program: no text, no draft, no poll, no change, and no readable field beside the sealed one.
 
 **What the server still knows:** who writes to whom, when, how much, which message is answered, and the reaction, which Element also sends open. **What it no longer gets:** drafts, words in notices, previews, "Later", reports, and pasted links are not looked up. **What encryption here cannot do:** the server also delivers the page. Whoever controls it could deliver a bad one; Element X does not have this hole.
 
-**The proof:** a walk through the page with a word nobody else uses, in message, file, draft, search and a provoked error. Then it is searched for in every request, all tables and the log.
+**The proof:** a walk through the page with a word nobody else uses, in message, file, draft, search and a provoked error. Then it is searched for in every request, all tables, the log, the notices, what the app writes about errors, the export of a person's data and the backup. For the ways to write it stands: `tests/suite/open_text.rs` tries each one and searches all tables.
 
 ## 4. Search on the device
 
@@ -70,8 +79,10 @@ So the index is cheap and opening is dear: it runs in a worker, in steps, while 
 
 ## Questions
 
-1. A as an OAuth server, or first app passwords? *I plan with OAuth.*
-2. May reactions stay open, as Element has it? *Yes, and we say so.*
-3. For the owner: are new chats of two encrypted by default? *Off, one switch of the administrator.*
-4. For the owner: notices for closed programs through the sender of their maker? *No.*
-5. For the owner: nobody, no administrator either, can open an encrypted chat without its keys. Right for a company? *Yes, and the switch says it.*
+Answered: A is an OAuth server, designed by the lead after the release. Reactions stay open, and we say so where one reads about encryption.
+
+For the owner, with pictures of the page. Until then I go on with my answer:
+
+1. Are new chats of two encrypted by default? *Off, one switch of the administrator.*
+2. Notices for closed programs through the sender of their maker? *No.*
+3. Nobody, no administrator either, can open an encrypted chat without its keys. Right for a company? *Yes, and the switch says it.*
