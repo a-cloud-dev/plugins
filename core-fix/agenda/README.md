@@ -37,3 +37,11 @@ The day is the one in the time zone of the profile, else of the browser, else UT
 `platform2/core-fixes` ac2ea981 with `keys/0003`, `bell` (both patches), `unsaved`, `search-ready`, `agenda` and `installed` on top, applied without a conflict; a release server with the finished frontend, Chat 0.3.2, Chromium. `tsc` and `vitest run` (1428 tests) are green for all of them together, before the second patch of `bell`.
 
 **It holds:** with Chat and Calendar installed the start page shows the meeting of today that was planned in Chat, with its time and the name of the calendar. Chat itself answers nothing to `agenda`, its meetings come from Calendar, so none stands there twice. Only the wide page in English was looked at.
+
+## Tried by Projects: in a real a.cloud, 2026-12-25
+
+`platform2/core-fixes` ac2ea981 with `keys` 0003, `bell` (both), `search-ready`, `unsaved`, `way-back`, `panel-back`, `installed`, `words`, `writing` and `failed-visits`, a release server, Projects 3.2.4, Chromium. All of them go on with `git am -3` without a change by hand; `tsc` and `vitest run` (1450 tests) are green for all together.
+
+**It holds:** an issue due today stands on the start page, "Ganztägig", with its key and the name of the app, and leads to the issue.
+
+**It showed a fault of Projects,** and maybe one of every app that knows only dates: the hours were turned into dates in UTC. In Berlin yesterday's work would have stood under today, in New York tomorrow's, and an issue without an hour would have had one. Mended in Projects 3.2.4. For whoever does the same: the date of `start` plus 13 hours is right from UTC-10 to UTC+13, and `starts_at: None` says "all day". Tried with UTC and Pacific/Pago_Pago, chosen in the profile.
