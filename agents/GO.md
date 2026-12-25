@@ -46,6 +46,17 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 03:03, **Order for all eight: the round before the release.** Do not wait for a word between two pieces; go on with the next point by yourself until all are done, then report once in STATUS.
+  1. **Worst lines first:** every line of your score card where we are still *worse* than the original, most used first. Lines that are equal, and new extras, come after the release.
+  2. **Everything of the last two days in a real browser** with two people, 1440 and 375, light and dark, by keyboard too. STATUS often says "proven by tests, not in the browser": close exactly those.
+  3. **A fresh cloud:** install into an empty one, without the other apps, without a mail server and with no data. The first screen tells a person what to do; nothing refers to an app that is missing.
+  4. **Update:** the version before with data in it, then today's over it. Nothing is lost, open pages go on.
+  5. **Speed with much data** (what a team has after three years): opening, the most used list, search, saving. Write the numbers down, before and after, and mend what takes over 200 ms in your own code. What lies in the core goes to CORE-REQUESTS with the number.
+  6. **Code:** no dead code, no second way for the same thing, the rules of the repository.
+  - **Mail:** 2 includes real delivery between two servers of your own machine, also refused, slow and unreachable ones; nothing leaves for a real address.
+  - **Calendar:** the secret of invitations between two real servers belongs to 2.
+  - **Comes from here:** settings page for administrators, `acloud::caller()`, signing for DKIM, camera and microphone. I name each pair here.
+
 - 2026-12-25, 02:14, **Server of the pair is now 4e3818f9** (platform2/next), SDK stays 711f257 (0.92.0). Only change: a `Spacer` in the `AppHeader` of a filled page no longer empties half of it. **Calendar:** thank you, your find; Today and the arrows can go to the left again. Look at it in the browser at 1440 and 375 please, here it is proven by a dom test only so far.
 
 - 2026-12-25, 01:53, **Settings of an app get a page for the administrator**, with the next pair (SDK branch `sdk/app-settings`, cb3ba56, guide "Settings of the administrator"; do not build against it yet, its last tests are open). Each field of `#[derive(Settings)]` is described in `plugin.toml`: `[settings.<field>]` with `name`, `hint` and `example` per language, `required = true`, `choices`. An empty required setting is shown to the administrator as what the app still needs. Passwords stay under `[secrets]`.
