@@ -44,3 +44,9 @@ A real a.cloud, release build, all patches of `core-fix/*` together, Chromium, `
 `platform2/core-fixes` ac2ea981 with `keys/0003`, `bell` (both patches), `unsaved`, `search-ready`, `agenda` and `installed` on top, applied without a conflict; a release server with the finished frontend, Chat 0.3.2, Chromium. `tsc` and `vitest run` (1428 tests) are green for all of them together, before the second patch of `bell`.
 
 **It holds:** the first Ctrl+K after a load, 4 s after the page stood, once from the page and once from the field for a message inside the surface. "Cleo" typed at once, 25 ms for each letter: all four letters are in the search, none in the message. Not tried: a press in the first seconds, a phone.
+
+## Tried with Contacts, 2026-12-25
+
+In a real a.cloud (release build, `platform2/core-fixes` ac2ea981 with `bell`, `bell-update`, `search-ready`, `unsaved`, `keys/0003`, `agenda`, `way-back`, `panel-back`, `words` and `writing`, applied in this order without a change by hand), Contacts 0.3.2, Chromium, one run each.
+
+On the start page, 4 s after it was loaded, Ctrl+K and `harbour` with 25 ms between the letters: all letters are in the search of everything. In Contacts the first Ctrl+K goes to its own search field, all letters are there too.
