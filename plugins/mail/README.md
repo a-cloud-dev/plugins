@@ -70,3 +70,20 @@ name = { en = "Name of the mail server", de = "Name des Mailservers" }
 hint = { en = "Other servers and mail programs reach Mail under this name. Left empty, Mail takes your first domain with \"mail\" before it.", de = "Unter diesem Namen erreichen andere Server und Mailprogramme die App. Bleibt das Feld leer, nimmt Mail eure erste Domain mit „mail“ davor." }
 example = { en = "mail.example.org" }
 ```
+
+## Where what Mail ships comes from
+
+Everything that is data and not code was made for this app and stands under the licence of this repository. Nothing was taken from Gmail or another mail program.
+
+| What | Where | Source |
+| --- | --- | --- |
+| Icon of the app | `assets/icon.svg` | drawn for Mail |
+| Pictures for the App Store | `assets/*.png` | screenshots of Mail with invented people and mails |
+| Signs in the list and the mail | `surface/list/icons.ts` | drawn for Mail |
+| Words that sort mail into tabs, names of networks and of mail groups | `src/category/rules.rs` | written for Mail, no list from elsewhere |
+| Words that show the way out of a list | `src/subscriptions.rs` | written for Mail |
+| Texts in English and German | `page/texts`, `src/language.rs` | written for Mail |
+
+No font, sound, dictionary, template or list of spam words is shipped. What is learnt about spam stays in the database of the server. The pictures in `pictures/` and the signed mails in `src/proof/samples/` are for tests and reviews and are not in the package.
+
+The crates are all under licences that allow this use (MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, Zlib, 0BSD, BSL-1.0, Unicode-3.0, Unlicense). One comes from a repository and not from crates.io: `mailcraft-html` (github.com/UCSLabs/mailcraft, MIT OR Apache-2.0). Its licence texts lie in the root of that repository, not beside the crate.
