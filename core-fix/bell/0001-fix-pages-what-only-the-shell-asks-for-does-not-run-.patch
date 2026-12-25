@@ -1,0 +1,310 @@
+From 831bf2ccc44b5cf5532e19d3389c0edd52b63e5b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 03:14:57 +0000
+Subject: [PATCH] fix(pages): what only the shell asks for does not run the app
+
+The bell is a deferred prop. After every navigation the browser asks the same
+address again for it, and once a minute after that, so every click ran the app
+twice. A partial reload that names no prop of the page now answers with the
+props of the shell alone, after the same check of the visitor's rights.
+
+The second run also renewed the addresses of files, which last an hour. The page
+now asks for its files again every half hour while it shows any.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7x95PrR7Hffs7fVeEz
+---
+ docs/feature-map.toml                         |  1 +
+ .../js/pages/plugins/View.dom.test.tsx        | 27 +++++-
+ server/resources/js/pages/plugins/View.tsx    |  5 ++
+ server/resources/js/ui/hooks/useRenewal.ts    |  7 ++
+ server/src/http/handlers/plugin_pages.rs      | 24 +++++-
+ server/tests/component_http/live_shell.rs     | 86 +++++++++++++++++++
+ server/tests/component_http/main.rs           |  1 +
+ 7 files changed, 147 insertions(+), 4 deletions(-)
+ create mode 100644 server/resources/js/ui/hooks/useRenewal.ts
+ create mode 100644 server/tests/component_http/live_shell.rs
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 3e93f0d4..8737dc4e 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -1394,6 +1394,7 @@ endpoints = [
+ ]
+ tests = [
+   "server/tests/component_http/pages.rs::a_page_of_a_plugin_shows_its_table_takes_a_form_and_keeps_others_out",
++  "server/tests/component_http/live_shell.rs::what_only_the_shell_asks_for_does_not_run_the_app",
+   "server/resources/e2e/plugin-page.spec.ts::the page of an installed plugin shows its table and its form changes it",
+ ]
+ [feature.ui]
+diff --git a/server/resources/js/pages/plugins/View.dom.test.tsx b/server/resources/js/pages/plugins/View.dom.test.tsx
+index 02f0e304..6a20e304 100644
+--- a/server/resources/js/pages/plugins/View.dom.test.tsx
++++ b/server/resources/js/pages/plugins/View.dom.test.tsx
+@@ -1,6 +1,8 @@
+ import { act } from 'react'
+ import { createRoot } from 'react-dom/client'
+ import { afterEach, expect, test, vi } from 'vitest'
++import { router } from '@inertiajs/react'
++import type { PluginRef } from '@/remote/host/session'
+ import View from './View'
+ 
+ const poll = vi.hoisted(() => vi.fn())
+@@ -9,6 +11,7 @@ const installed = vi.hoisted(() => {
+   return { apps }
+ })
+ 
++vi.mock('@/remote/host/RemoteView', () => ({ RemoteView: () => null }))
+ vi.mock('@inertiajs/react', async (original) => ({ ...(await original()), usePoll: poll, Head: () => null, usePage: () => ({ props: { installedApps: installed.apps } }) }))
+ 
+ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+@@ -17,10 +20,10 @@ const stops: (() => void)[] = []
+ 
+ afterEach(() => stops.splice(0).forEach((stop) => stop()))
+ 
+-async function draw() {
++async function draw(page = <View preparing="notes" />) {
+   const holder = document.body.appendChild(document.createElement('div'))
+   const root = createRoot(holder)
+-  await act(async () => root.render(<View preparing="notes" />))
++  await act(async () => root.render(page))
+   stops.push(() => {
+     act(() => root.unmount())
+     holder.remove()
+@@ -44,3 +47,23 @@ test('someone who may not open the app does not learn its name', async () => {
+   expect(holder.textContent).toContain('Getting ready')
+   expect(holder.textContent).not.toContain('notes')
+ })
++
++const notes: PluginRef = { id: 'notes', name: 'Notes', logo: null, icon: 'folder', nav: [], digest: 'a', assets: 'b', bundle: '/b.js' }
++
++const cases: { files: Record<string, string>; asked: unknown[] }[] = [
++  { files: { picture: '/apps/notes/files/1' }, asked: [[{ only: ['files'], preserveErrors: true }]] },
++  { files: {}, asked: [] },
++]
++
++test.each(cases)('the addresses of files are renewed before they expire: $files', async ({ files, asked }) => {
++  vi.useFakeTimers()
++  const reload = vi.spyOn(router, 'reload').mockImplementation(() => {})
++  await draw(<View plugin={notes} view="one" data={{}} files={files} />)
++
++  vi.advanceTimersByTime(29 * 60_000)
++  expect(reload).not.toHaveBeenCalled()
++  vi.advanceTimersByTime(60_000)
++  expect(reload.mock.calls).toEqual(asked)
++  reload.mockRestore()
++  vi.useRealTimers()
++})
+diff --git a/server/resources/js/pages/plugins/View.tsx b/server/resources/js/pages/plugins/View.tsx
+index f8b8eac0..c46db37b 100644
+--- a/server/resources/js/pages/plugins/View.tsx
++++ b/server/resources/js/pages/plugins/View.tsx
+@@ -8,6 +8,7 @@ import { NamedByFrame } from '@/remote/host/named'
+ import { RemoteView } from '@/remote/host/RemoteView'
+ import type { PluginRef } from '@/remote/host/session'
+ import { useFollowing } from '@/ui/hooks/useFollowing'
++import { useRenewal } from '@/ui/hooks/useRenewal'
+ import { later } from '@/ui/timers'
+ import { follow, type Watching } from '@/http/changes'
+ import { liveRooms } from '@/http/liveRooms'
+@@ -16,6 +17,8 @@ type Shown = { plugin: PluginRef; view: string; data: Json; files?: Record<strin
+ 
+ type Props = Shown | { preparing: string }
+ 
++const LINKS_LAST_MS = 30 * 60_000
++
+ const loadAgain = (only: readonly string[] | null) =>
+   new Promise<void>((resolve) => {
+     router.reload({ only: only?.map((name) => `data.${name}`) ?? ['data'], preserveErrors: true, onFinish: () => resolve() })
+@@ -27,6 +30,8 @@ export default function View(props: Props) {
+ 
+ function Installed({ plugin, view, data, files, watching }: Shown) {
+   useFollowing(watching?.key, watching, (address) => follow(address, loadAgain, later, liveRooms))
++  const hasLinks = files !== undefined && Object.keys(files).length > 0
++  useRenewal(hasLinks ? files : undefined, LINKS_LAST_MS, () => router.reload({ only: ['files'], preserveErrors: true }))
+   const { errors } = usePage().props
+   const locale = useLocale()
+   return (
+diff --git a/server/resources/js/ui/hooks/useRenewal.ts b/server/resources/js/ui/hooks/useRenewal.ts
+new file mode 100644
+index 00000000..3c71a6de
+--- /dev/null
++++ b/server/resources/js/ui/hooks/useRenewal.ts
+@@ -0,0 +1,7 @@
++import { useEffect, useEffectEvent } from 'react'
++import { every } from '@/ui/timers'
++
++export function useRenewal(target: unknown, ms: number, renew: () => void): void {
++  const run = useEffectEvent(renew)
++  useEffect(() => (target === undefined ? undefined : every(() => run(), ms)), [target, ms])
++}
+diff --git a/server/src/http/handlers/plugin_pages.rs b/server/src/http/handlers/plugin_pages.rs
+index 538ab1d1..d317fa72 100644
+--- a/server/src/http/handlers/plugin_pages.rs
++++ b/server/src/http/handlers/plugin_pages.rs
+@@ -23,6 +23,8 @@ use crate::support::Account;
+ use crate::support::plugin_page::{self, Asked, PageAnswer, PluginRef, ShownPage, address};
+ 
+ const MAX_PATH_BYTES: usize = 2048;
++const VIEW: &str = "plugins/View";
++const OF_THE_PAGE: [&str; 6] = ["data", "files", "plugin", "preparing", "view", "watching"];
+ 
+ struct Incoming {
+     parts: Parts,
+@@ -88,6 +90,9 @@ async fn visit(
+     let Some(page) = opened(runtime, &flight, plugin, &caller, is_visit).await? else {
+         return Ok(preparing(plugin));
+     };
++    if is_visit && is_for_the_shell(&headers) {
++        return Ok(inertia::render(VIEW, props! {}).into_response());
++    }
+     if request.method != "get" {
+         request.files = attached(&flight, plugin, &caller, &headers).await?;
+     }
+@@ -146,7 +151,7 @@ async fn is_loaded_soon(flight: &Flight) -> bool {
+ 
+ fn preparing(plugin: &str) -> Response {
+     inertia::render(
+-        "plugins/View",
++        VIEW,
+         props! { preparing => inertia::always(plugin.to_owned()) },
+     )
+     .into_response()
+@@ -156,6 +161,21 @@ fn header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+     headers.get(name).and_then(|value| value.to_str().ok())
+ }
+ 
++fn is_for_the_shell(headers: &HeaderMap) -> bool {
++    let wanted = header(headers, "x-inertia-partial-data").unwrap_or_default();
++    let mut names = wanted
++        .split(',')
++        .map(str::trim)
++        .filter(|name| !name.is_empty())
++        .peekable();
++    header(headers, "x-inertia-partial-component") == Some(VIEW)
++        && names.peek().is_some()
++        && names.all(|name| {
++            let first = name.split('.').next().unwrap_or(name);
++            !OF_THE_PAGE.contains(&first)
++        })
++}
++
+ fn asked(headers: &HeaderMap) -> Asked {
+     if header(headers, "x-plugin-call") == Some("1") {
+         Asked::Call
+@@ -235,7 +255,7 @@ fn show(shown: Shown, page: ShownPage, caller: &acloud_runtime::Caller) -> Resul
+     let files = links(&plugin.id, caller, &page.files)?;
+     let data = json(&page.props)?;
+     Ok(inertia::render(
+-        "plugins/View",
++        VIEW,
+         props! {
+             plugin => inertia::always(plugin),
+             view => inertia::always(page.name),
+diff --git a/server/tests/component_http/live_shell.rs b/server/tests/component_http/live_shell.rs
+new file mode 100644
+index 00000000..2b66426f
+--- /dev/null
++++ b/server/tests/component_http/live_shell.rs
+@@ -0,0 +1,86 @@
++use std::time::Duration;
++
++use acloud_core::Cloud;
++use acloud_core::access::{ExposurePolicy, OutsideUi, TargetKind};
++use laravel::testing::prelude::*;
++use serde_json::Value;
++
++use crate::component_http::live::{Editing, following};
++
++const QUIET: Duration = Duration::from_millis(600);
++const SOON: Duration = Duration::from_secs(5);
++const RINGS: &str = "/apps/gallery/touch/1";
++
++async fn version(editing: &Editing) -> String {
++    let first = editing
++        .world
++        .app
++        .get("/apps/gallery")
++        .acting_as(&editing.world.member)
++        .header("x-acloud-zone", "admin")
++        .await;
++    let page = first.assert_inertia();
++    serde_json::to_value(page.page()).unwrap_or_default()["version"]
++        .as_str()
++        .unwrap_or_default()
++        .to_owned()
++}
++
++async fn reload(editing: &Editing, zone: &str, only: &str) -> (u16, Value) {
++    let response = editing
++        .world
++        .app
++        .get(RINGS)
++        .acting_as(&editing.world.member)
++        .header("x-acloud-zone", zone)
++        .header("x-inertia", "true")
++        .header("x-inertia-version", version(editing).await)
++        .header("x-inertia-partial-component", "plugins/View")
++        .header("x-inertia-partial-data", only)
++        .await;
++    let status = response.status().as_u16();
++    let page: Value = serde_json::from_str(&response.text()).unwrap_or_default();
++    (status, page["props"].clone())
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn what_only_the_shell_asks_for_does_not_run_the_app() {
++    let editing = following().await;
++    let router = editing.world.database.process().await.into_router();
++    let mut page = editing.open(&router).await;
++
++    let (status, props) = reload(&editing, "admin", "notifications").await;
++    assert_eq!(
++        (status, &props["notifications"]["unread"]),
++        (200, &0.into())
++    );
++    assert!(!page.loads_again(QUIET).await, "the app ran");
++
++    for only in ["data", "data.notes", "files", "notifications,watching"] {
++        let (status, props) = reload(&editing, "admin", only).await;
++        assert_eq!(status, 200, "{only}");
++        assert_eq!(props["view"], "gallery", "{only}");
++        assert!(page.loads_again(SOON).await, "{only}");
++    }
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn the_shell_learns_nothing_on_the_page_of_an_app_that_is_closed() {
++    let editing = following().await;
++    assert_eq!(reload(&editing, "vpn", "notifications").await.0, 200);
++    let cloud = editing.world.app.resolve::<Cloud>().await;
++    let only_admins = ExposurePolicy {
++        target_kind: TargetKind::Plugin,
++        target_id: "gallery".to_owned(),
++        min_zone_id: "admin".to_owned(),
++        outside_ui: OutsideUi::Hide,
++        mask_metadata: false,
++        allow_cross_zone_write_only: false,
++    };
++    let saved = cloud.access.save_policies(&[only_admins]).await;
++    saved.expect("a policy");
++
++    let (closed, props) = reload(&editing, "vpn", "notifications").await;
++    assert!(closed >= 400, "{closed}");
++    assert_eq!(props["notifications"], Value::Null);
++}
+diff --git a/server/tests/component_http/main.rs b/server/tests/component_http/main.rs
+index 130a166e..ecf7874c 100644
+--- a/server/tests/component_http/main.rs
++++ b/server/tests/component_http/main.rs
+@@ -17,6 +17,7 @@ mod live_guards;
+ mod live_leaving;
+ mod live_news;
+ mod live_page;
++mod live_shell;
+ mod load;
+ mod pages;
+ mod platform;
+-- 
+2.43.0
+
