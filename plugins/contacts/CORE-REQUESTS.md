@@ -69,6 +69,14 @@ In `core-fix/spoken`, for the pair after 0.93.1: the title that is said, the toa
 - **What:** the app is updated while somebody writes. In the form of a new contact the cursor jumps to the first name and the rest of a note lands there; on the page of a contact the rest is taken as shortcuts.
 - **Why:** the platform renews the page unless it says `unsaved`. This app keeps every draft and does not want to ask before leaving, so it never says it.
 
+## 13. Speed: what the core does for one opening
+
+Numbers of 2026-12-25 on 335dd949, the list of Contacts with 20,120 contacts, tables in SCORECARD "Speed with much data".
+
+- **60 of 71 queries are the core's.** The 11 of the app take 2 ms together, the answer takes 63.
+- **Before every query of an app the core asks two of its own** (`SELECT EXISTS (..)` over the rights, `SELECT s.schema_name, s.authority ..`). In the log of the database 3 to 8 ms lie between two small queries of the app, which themselves take 0.1 to 0.2. Eleven queries make most of the 63 ms. Wanted: ask once for one request.
+- **`only: ['notifications']` is fetched twice at every full load,** within 40 ms, 16 ms and 18 queries each. The app is not asked for it.
+
 ## Things
 
 For the one way of working together that comes with a later pair (`agents/GO.md`, news of 2026-12-23, 12:00). No bridges to single apps are built here until then.

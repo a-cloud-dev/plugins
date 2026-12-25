@@ -1,6 +1,6 @@
 # Score card: Contacts against Google Contacts
 
-State of 2026-12-25, SDK 8abe0cf (0.93.1), a.cloud 335dd949, version 0.3.6; what was walked on this pair stands under "On 0.93.1"; what was walked on 0.3.0 stands under "The round before the release". 0.3.1 only changes which day a birthday belongs to, 0.3.2 keeps a note that was begun when the page is loaded anew, 0.3.3 gives a visit that did not arrive its words, `a visit that did not arrive says so in words, never with its code`. A B without a name of a server was on efc3b144 and the kit 0.86.0. On 805397b1 were walked again: every page at 1440 light English and 375 dark German, and the menus on a phone. On 52ea6e80: list, card, form and address books in the same two ways, two people sharing a book with the script that speaks as a phone (33 steps, all right), and the reports of a second app. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
+State of 2026-12-25, SDK 8abe0cf (0.93.1), a.cloud 335dd949, version 0.3.7; what was walked on this pair stands under "On 0.93.1"; what was walked on 0.3.0 stands under "The round before the release". 0.3.1 only changes which day a birthday belongs to, 0.3.2 keeps a note that was begun when the page is loaded anew, 0.3.3 gives a visit that did not arrive its words, `a visit that did not arrive says so in words, never with its code`. A B without a name of a server was on efc3b144 and the kit 0.86.0. On 805397b1 were walked again: every page at 1440 light English and 375 dark German, and the menus on a phone. On 52ea6e80: list, card, form and address books in the same two ways, two people sharing a book with the script that speaks as a phone (33 steps, all right), and the reports of a second app. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
 The number in brackets is the help page, `https://support.google.com/contacts/answer/<number>`. Rows with *(known)* have no help page that says it; there the verdict rests on general knowledge of the product. Google Contacts itself was not operated for this comparison, so its seconds are not measurable here.
 
@@ -144,6 +144,42 @@ Also walked: other contacts saved, printing (94 contacts, two chosen, a label on
 
 The others: list 59/61, page 60 of it 69/73, search a name 75/90, a number 72/79, a label 112/126, open 37/40, form 39/40, history 103/116, frequently contacted 76/85, create 107/121, change 86/91, star 102/111, label 100 at once 156/159, delete 130/140, merge two 125/133. Telling the open pages of others is in these numbers. Merge suggestions 163/206: one pass over 100,000 keys at every visit, left as it is.
 
+## Speed with much data, the numbers before the core gets faster
+
+2026-12-25, version 0.3.7, a.cloud 335dd949, SDK 8abe0cf, release builds of both, PostgreSQL 17, everything on one machine with 4 cores. **20,120 invented contacts**, some 1,700 of them doubles, 60,400 keys, 10 labels. Middle and slowest of 20, in ms. "Server" is the answer to an opening, over HTTP; "seen" is a full load in Chromium until the heading of the page stands there, with the files of a.cloud in the cache. KB and calls are of one such load; of the calls about 25 are files from the cache. Queries are those of the answer alone, without what the server does by itself meanwhile; "ours" are the ones of this app.
+
+| Page | Server, 1440 | Seen, 1440 | Server, 375 | Seen, 375 | KB | Calls | Queries | of them ours | ours, ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| List | 63 / 98 | 549 / 688 | 61 / 70 | 516 / 639 | 12 | 34 | 71 | 11 | 2.2 |
+| List, page 150 | 96 / 152 | 594 / 765 | 103 / 202 | 609 / 746 | 12 | 34 | 73 | 11 | 44.9 |
+| Search "ada" | 63 / 83 | 566 / 688 | 70 / 87 | 578 / 744 | 11 | 34 | 53 | 7 | 27.7 |
+| Search a number | 67 / 82 | 417 / 662 | 74 / 111 | 414 / 550 | 10 | 34 | 55 | 7 | 24.0 |
+| Label | 73 / 110 | 521 / 721 | 68 / 79 | 459 / 780 | 11 | 34 | 54 | 7 | 41.0 |
+| Starred | 46 / 73 | 479 / 696 | 50 / 63 | 468 / 610 | 10 | 34 | 64 | 9 | 1.3 |
+| Contact | 47 / 63 | 437 / 632 | 52 / 61 | 441 / 555 | 12 | 35 | 65 | 11 | 1.4 |
+| Form | 46 / 59 | 410 / 959 | 54 / 60 | 501 / 762 | 10 | 33 | 66 | 11 | 1.3 |
+| Merge suggestions | 135 / 154 | 530 / 656 | 169 / 189 | 701 / 1395 | 12 | 33 | 73 | 13 | 21.2 |
+| History | 99 / 144 | 515 / 688 | 118 / 182 | 686 / 1072 | 12 | 34 | 58 | 7 | 56.0 |
+| Bin | 44 / 60 | 383 / 612 | 50 / 55 | 536 / 1707 | 10 | 34 | 58 | 7 | 1.1 |
+| Frequently contacted | 47 / 87 | 392 / 605 | 55 / 74 | 488 / 1468 | 10 | 33 | 61 | 9 | 1.1 |
+| Address books | 46 / 66 | 366 / 606 | 48 / 70 | 465 / 598 | 10 | 34 | 71 | 6 | 0.8 |
+| Import and export | 39 / 46 | 381 / 534 | 38 / 51 | 468 / 1598 | 10 | 33 | 50 | 6 | 0.8 |
+
+The very first load with an empty cache: 718 KB, 32 calls, 0.7 to 1.0 s until it is seen.
+
+| Saving, 20 each | Middle | Slowest | | Middle | Slowest |
+| --- | --- | --- | --- | --- | --- |
+| Create | 88 | 135 | Label 100 at once | 170 | 212 |
+| Change | 80 | 152 | Delete one | 104 | 128 |
+| Star | 83 | 117 | New label | 16 | 49 |
+| Label one | 81 | 129 | Merge two | 98 | 137 |
+
+Import of 10,000 more: 19 s, in steps with progress.
+
+**Mended at once: merge suggestions,** 258 / 346 before on this server, 135 / 154 now. The app compared all 60,400 keys at every visit; now it remembers at writing which keys two contacts share (`card_key.twin`, migration 0010, run here over the 20,000), `a_double_is_found_however_the_two_came_to_share_something`. With more than 5,000 shared keys equal mail addresses and names now come before equal numbers. Two limits: when two devices write the same address in the same moment, the suggestion can appear only after the next change of one of them; and with 30,120 contacts of which 10,000 share the last seven digits with somebody else, which only invented data does, the page takes 232 to 288.
+
+**What is left is not ours.** Of 71 queries for the list 11 are of this app and take 2 ms; see CORE-REQUESTS 13.
+
 ## Speed with 10,000 contacts
 
 Release build, PostgreSQL 17, all on one machine with 4 shared cores, through HTTP from the browser on the same machine: 12 requests each, middle and second slowest, in ms. 3,000 invented mails. On the machine of the lead session the same list took 43 ms.
@@ -168,7 +204,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (166 tests against PostgreSQL 17) and `build` are green, 69 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (167 tests against PostgreSQL 17) and `build` are green, 69 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a real screen reader. What follows was read from the accessibility tree and the live regions of Chromium.
 

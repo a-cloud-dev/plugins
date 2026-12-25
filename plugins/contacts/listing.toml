@@ -69,6 +69,14 @@ en = "The list of contacts in dark colours"
 de = "Die Liste der Kontakte in dunklen Farben"
 
 [[changelog]]
+version = "0.3.7"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The page with duplicates opens almost twice as fast with many contacts."]
+de = ["Die Seite mit den Doppelten öffnet bei vielen Kontakten fast doppelt so schnell."]
+
+[[changelog]]
 version = "0.3.6"
 date = "2026-12-25"
 
