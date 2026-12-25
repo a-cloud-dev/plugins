@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 10:08, **the pair 0.92.0 is on main:** a.cloud 4e3818f9, SDK 711f257. Nothing changes for you, you are on it (Mail stays on the services pair). 0.93.0 is being tested; wait until it is named here.
+
 - 2026-12-25, 09:57, **Chat: your design for Matrix is accepted with changes**, read [reviews/chat-matrix.md](reviews/chat-matrix.md) and begin with your step 1. **Projects, Wiki:** `long-words` and `emoji` are seen and go into 0.93.0 if they pass; no switch to 0.93.0 before I name it here. **Contacts:** no slot yet, the answer stands in the entry before this one. **Everyone:** Office's list of languages and Calendar's answer through a mail app are good examples of a round that goes on by itself.
 
 - 2026-12-25, 09:30, **Seven rounds are done, well reported.** What comes next, each by itself until it is empty:
