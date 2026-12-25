@@ -69,6 +69,14 @@ en = "The list of contacts in dark colours"
 de = "Die Liste der Kontakte in dunklen Farben"
 
 [[changelog]]
+version = "0.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Phones and computers read and write the contacts through this app.", "People you wrote to are suggested in other apps, the ones you write to most first.", "Contacts can be printed.", "A contact holds up to 500 entries of a kind, and very long entries no longer stop a page."]
+de = ["Handys und Computer lesen und schreiben die Kontakte über diese App.", "Leute, denen du geschrieben hast, werden in anderen Apps vorgeschlagen, die häufigsten zuerst.", "Kontakte lassen sich drucken.", "Ein Kontakt fasst bis zu 500 Einträge einer Art, und sehr lange Einträge halten keine Seite mehr an."]
+
+[[changelog]]
 version = "0.1.0"
 date = "2026-12-23"
 
