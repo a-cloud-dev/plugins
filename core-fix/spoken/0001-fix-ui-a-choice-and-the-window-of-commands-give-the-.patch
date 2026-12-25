@@ -1,0 +1,215 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 09:24:30 +0000
+Subject: [PATCH 1/5] fix(ui): a choice and the window of commands give the
+ keyboard back
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7tdGv7AtejKnMg6jPq
+---
+ docs/feature-map.toml                         | 11 +++
+ server/resources/js/ui/CommandPalette.tsx     |  6 +-
+ server/resources/js/ui/Fields.tsx             |  1 -
+ .../resources/js/ui/choiceFocus.dom.test.tsx  | 83 +++++++++++++++++++
+ server/resources/js/ui/kit/Select.tsx         |  5 +-
+ server/resources/js/ui/ribbon/Pick.tsx        |  2 +-
+ 6 files changed, 102 insertions(+), 6 deletions(-)
+ create mode 100644 server/resources/js/ui/choiceFocus.dom.test.tsx
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 85051b87..65a562b7 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2888,6 +2888,17 @@ tests = ["server/resources/js/ui/SidePane.dom.test.tsx::a covering panel closes
+ route = "/apps/{plugin}"
+ control = "SidePanel"
+ 
++[[feature]]
++id = "plugins.pages.focus-after-choice"
++area = "plugins"
++title = "A field to choose from and the window of commands give the keyboard back to where they were opened"
++status = "done"
++endpoints = []
++tests = ["server/resources/js/ui/choiceFocus.dom.test.tsx::%s gives the keyboard back to itself once a value is chosen", "server/resources/js/ui/choiceFocus.dom.test.tsx::the window of commands says its name and gives the keyboard back to where it was opened"]
++[feature.ui]
++route = "/apps/{plugin}"
++control = "Select"
++
+ [[feature]]
+ id = "plugins.pages.column-groups"
+ area = "plugins"
+diff --git a/server/resources/js/ui/CommandPalette.tsx b/server/resources/js/ui/CommandPalette.tsx
+index 5c102f9b..2f23397f 100644
+--- a/server/resources/js/ui/CommandPalette.tsx
++++ b/server/resources/js/ui/CommandPalette.tsx
+@@ -3,6 +3,7 @@ import { IconButton } from './Button'
+ import { glyph, type LucideIcon } from './Icon'
+ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './shadcn/command'
+ import { Dialog, DialogContent, DialogDescription, DialogTitle } from './shadcn/dialog'
++import { useReturnFocus } from './hooks/useReturnFocus'
+ 
+ export type PaletteAction = { id: string; label: string; icon: LucideIcon; onSelect: () => void }
+ export type PaletteItem = { id: string; label: string; hint?: string; icon?: LucideIcon | ReactElement; keywords?: string[]; actions?: readonly PaletteAction[]; onSelect: () => void }
+@@ -23,12 +24,13 @@ type Props = {
+ }
+ 
+ export function CommandPalette({ open, onOpenChange, title, placeholder, empty, query, onQueryChange, groups, busy, footer, closeOnPick = true }: Props) {
++  const focus = useReturnFocus()
+   return (
+     <Dialog open={open} onOpenChange={onOpenChange}>
+-      <DialogContent className="top-24 translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl" aria-describedby={undefined}>
++      <DialogContent className="top-24 translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl" aria-describedby={undefined} onOpenAutoFocus={focus.remember} onCloseAutoFocus={focus.restore}>
+         <DialogTitle className="sr-only">{title}</DialogTitle>
+         <DialogDescription className="sr-only">{placeholder}</DialogDescription>
+-        <Command shouldFilter={false} loop>
++        <Command label={title} shouldFilter={false} loop>
+           <CommandInput value={query} onValueChange={onQueryChange} placeholder={placeholder} aria-busy={busy} />
+           <CommandList>
+             {busy ? null : <CommandEmpty>{empty}</CommandEmpty>}
+diff --git a/server/resources/js/ui/Fields.tsx b/server/resources/js/ui/Fields.tsx
+index e3914557..61291ee1 100644
+--- a/server/resources/js/ui/Fields.tsx
++++ b/server/resources/js/ui/Fields.tsx
+@@ -107,7 +107,6 @@ export function SelectField({ label, children, value, defaultValue, name, disabl
+       </span>
+       {name ? <input type="hidden" name={name} value={current} /> : null}
+       <Menu
+-        restoreFocus={false}
+         trigger={
+           <button type="button" disabled={disabled} aria-labelledby={`${labelId} ${valueId}`} className={cn(inputClass, 'cursor-pointer items-center justify-between gap-2 text-left hover:bg-sidebar')}>
+             <span id={valueId} className="min-w-0 truncate">{shown?.label ?? ' '}</span>
+diff --git a/server/resources/js/ui/choiceFocus.dom.test.tsx b/server/resources/js/ui/choiceFocus.dom.test.tsx
+new file mode 100644
+index 00000000..53eefdf7
+--- /dev/null
++++ b/server/resources/js/ui/choiceFocus.dom.test.tsx
+@@ -0,0 +1,83 @@
++import { act, useState, type ReactNode } from 'react'
++import { createRoot } from 'react-dom/client'
++import { afterEach, expect, test, vi } from 'vitest'
++import { PlusIcon } from 'lucide-react'
++import { CommandPalette } from './CommandPalette'
++import { SelectField } from './Fields'
++import { later } from './timers'
++import { Select } from './kit/Select'
++
++Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, ResizeObserver: class { observe() {} unobserve() {} disconnect() {} } })
++vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }))
++
++let end = () => {}
++afterEach(() => end())
++
++const settle = () => act(() => new Promise<void>((done) => void later(done, 20)))
++
++async function show(view: ReactNode) {
++  const container = document.body.appendChild(document.createElement('div'))
++  const root = createRoot(container)
++  end = () => {
++    act(() => root.unmount())
++    container.remove()
++  }
++  await act(async () => root.render(view))
++  return container
++}
++
++const press = async (target: HTMLElement | null, key: string) => {
++  await act(async () => {
++    target?.focus()
++    target?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
++  })
++  await settle()
++}
++
++const options = [
++  { value: 'low', label: 'Low' },
++  { value: 'high', label: 'High' },
++]
++
++test.each([
++  ['a field', <SelectField key="field" label="Tide">{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</SelectField>],
++  ['a compact choice', <Select key="compact" label="Tide" value="low" options={options} onChange={() => undefined} />],
++])('%s gives the keyboard back to itself once a value is chosen', async (_, view) => {
++  const container = await show(view)
++  const button = container.querySelector('button')
++  await press(button, 'Enter')
++  const [first] = document.querySelectorAll<HTMLElement>('[role="menuitem"]')
++  await press(first ?? null, 'Enter')
++
++  expect(document.querySelector('[role="menu"]')).toBeNull()
++  expect(document.activeElement).toBe(button)
++})
++
++function Commands() {
++  const [open, setOpen] = useState(false)
++  return (
++    <main tabIndex={-1}>
++      <button onClick={() => setOpen(true)}>Add a field</button>
++      {open ? (
++        <CommandPalette open onOpenChange={setOpen} title="Fields" placeholder="Find a field" empty="None" query="" onQueryChange={() => undefined} groups={[{ id: 'all', heading: 'All', items: [{ id: 'depth', label: 'Depth', icon: PlusIcon, onSelect: () => undefined }] }]} />
++      ) : null}
++    </main>
++  )
++}
++
++test('the window of commands says its name and gives the keyboard back to where it was opened', async () => {
++  const container = await show(<Commands />)
++  const button = container.querySelector('button')
++  await act(async () => {
++    button?.focus()
++    button?.click()
++  })
++  await settle()
++  const field = document.querySelector<HTMLInputElement>('[role="dialog"] input')
++  expect(field?.labels?.[0]?.textContent).toBe('Fields')
++
++  await press(field, 'Enter')
++
++  expect(document.querySelector('[role="dialog"]')).toBeNull()
++  expect(document.activeElement).toBe(button)
++})
+diff --git a/server/resources/js/ui/kit/Select.tsx b/server/resources/js/ui/kit/Select.tsx
+index 11dc72a3..e249f7c5 100644
+--- a/server/resources/js/ui/kit/Select.tsx
++++ b/server/resources/js/ui/kit/Select.tsx
+@@ -17,6 +17,7 @@ type Props<T extends string> = {
+   property?: boolean
+   tooltip?: boolean
+   disabled?: boolean
++  restoreFocus?: boolean
+ }
+ 
+ const MODES = {
+@@ -24,7 +25,7 @@ const MODES = {
+   property: 'w-full justify-start px-2 in-data-[slot=property-value]:-ml-2 text-foreground [&>svg:last-child]:ml-auto [&>svg:last-child]:opacity-0 hover:[&>svg:last-child]:opacity-100 focus-visible:[&>svg:last-child]:opacity-100',
+ }
+ 
+-export function Select<T extends string>({ label, value, options, onChange, onHighlight, width, field, pill, property, tooltip, disabled }: Props<T>) {
++export function Select<T extends string>({ label, value, options, onChange, onHighlight, width, field, pill, property, tooltip, disabled, restoreFocus }: Props<T>) {
+   const [open, setOpen] = useState(false)
+   const current = options.find((option) => option.value === value)
+   const entries: MenuEntry[] = options.map((option) => ({
+@@ -43,7 +44,7 @@ export function Select<T extends string>({ label, value, options, onChange, onHi
+       <Menu
+         open={open}
+         onOpenChange={setOpen}
+-        restoreFocus={false}
++        restoreFocus={restoreFocus}
+         trigger={<ToolbarButton label={label} tooltip={tooltip} disabled={disabled} icon={property || pill ? current?.icon : undefined} text={current?.text ?? (typeof current?.label === 'string' ? current.label : '')} menu width={width ?? (field ? 120 : pill ? 96 : undefined)} className={cn(mode, fill && 'w-full')} style={fill ? { minWidth: 0, maxWidth: width } : undefined} />}
+         entries={entries}
+       />
+diff --git a/server/resources/js/ui/ribbon/Pick.tsx b/server/resources/js/ui/ribbon/Pick.tsx
+index 70ed624b..e2fea600 100644
+--- a/server/resources/js/ui/ribbon/Pick.tsx
++++ b/server/resources/js/ui/ribbon/Pick.tsx
+@@ -35,7 +35,7 @@ export function Pick({ control }: { control: Of<'select'> }) {
+       {control.typing || control.free ? (
+         <Combobox label={label} variant="plain" width={width} popupWidth={Math.max(width, 176)} disabled={state.disabled} value={value} options={options} onChange={pick} onHighlight={highlight} onTyped={control.free ? taken : undefined} typedWins={control.free === 'number'} />
+       ) : (
+-        <Select label={state.mixed ? `${label}: ${texts.mixed}` : label} field width={width} disabled={state.disabled} value={value} options={options} onChange={pick} onHighlight={highlight} />
++        <Select label={state.mixed ? `${label}: ${texts.mixed}` : label} field width={width} disabled={state.disabled} value={value} options={options} onChange={pick} onHighlight={highlight} restoreFocus={false} />
+       )}
+     </span>
+   )
+-- 
+2.43.0
+

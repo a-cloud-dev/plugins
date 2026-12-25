@@ -1,0 +1,232 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 09:24:31 +0000
+Subject: [PATCH 2/5] fix(ui): the keyboard goes on beside what was taken away
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7tdGv7AtejKnMg6jPq
+---
+ docs/feature-map.toml                         | 11 +++
+ server/resources/js/app.tsx                   |  2 +
+ .../js/ui/hooks/keptFocus.dom.test.tsx        | 98 +++++++++++++++++++
+ server/resources/js/ui/hooks/keptFocus.ts     | 61 ++++++++++++
+ 4 files changed, 172 insertions(+)
+ create mode 100644 server/resources/js/ui/hooks/keptFocus.dom.test.tsx
+ create mode 100644 server/resources/js/ui/hooks/keptFocus.ts
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 65a562b7..f34604d1 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2899,6 +2899,17 @@ tests = ["server/resources/js/ui/choiceFocus.dom.test.tsx::%s gives the keyboard
+ route = "/apps/{plugin}"
+ control = "Select"
+ 
++[[feature]]
++id = "plugins.pages.focus-kept"
++area = "plugins"
++title = "When what holds the keyboard goes away, what stands next to it has it, and on a new page its content"
++status = "done"
++endpoints = []
++tests = ["server/resources/js/ui/hooks/keptFocus.dom.test.tsx::when the row one stands in is taken away, the keyboard goes on with the next row and never opens a text field", "server/resources/js/ui/hooks/keptFocus.dom.test.tsx::on another page the keyboard starts at its content and not in its middle"]
++[feature.ui]
++route = "/apps/{plugin}"
++control = "Page"
++
+ [[feature]]
+ id = "plugins.pages.column-groups"
+ area = "plugins"
+diff --git a/server/resources/js/app.tsx b/server/resources/js/app.tsx
+index dfe48de9..3a61aced 100644
+--- a/server/resources/js/app.tsx
++++ b/server/resources/js/app.tsx
+@@ -11,6 +11,7 @@ import { ConfirmHost } from '@/confirmHost'
+ import { WindowHost } from '@/remote/host/WindowHost'
+ import { notifyError } from '@/ui/hooks/snackbar'
+ import { failedVisit } from '@/http/failedVisit'
++import { keepFocus } from '@/ui/hooks/keptFocus'
+ import { watchBack } from '@/ui/hooks/useBackCloses'
+ 
+ function Labels({ children }: { children: ReactNode }) {
+@@ -47,6 +48,7 @@ router.on('networkError', () => notifyError(tNow('error.network')))
+ tellServer(getLocale())
+ 
+ watchBack()
++keepFocus()
+ void loadLocale(getLocale()).then(() =>
+   createInertiaApp({
+     progress: false,
+diff --git a/server/resources/js/ui/hooks/keptFocus.dom.test.tsx b/server/resources/js/ui/hooks/keptFocus.dom.test.tsx
+new file mode 100644
+index 00000000..c87f4d86
+--- /dev/null
++++ b/server/resources/js/ui/hooks/keptFocus.dom.test.tsx
+@@ -0,0 +1,98 @@
++import { afterAll, beforeEach, expect, test } from 'vitest'
++import { later } from '../timers'
++import { keepFocus } from './keptFocus'
++
++afterAll(keepFocus())
++
++const row = (name: string) => `<li><input aria-label="${name}"><button id="${name}">Remove</button></li>`
++
++beforeEach(() => {
++  history.replaceState(null, '', '/tides')
++  document.body.innerHTML = `<div id="app"><nav><button>Side</button><hr role="separator" tabindex="0"></nav><main id="main" tabindex="-1"><section><ul>${row('first')}${row('second')}</ul><button id="add">Add</button></section></main></div><div id="over"><button id="outside">Outside</button></div>`
++})
++
++const at = (id: string) => document.getElementById(id)
++const settle = () => new Promise<void>((done) => void later(done, 5))
++const removeWithFocus = async (id: string) => {
++  at(id)?.focus()
++  at(id)?.closest('li, button')?.remove()
++  await settle()
++}
++
++test('when the row one stands in is taken away, the keyboard goes on with the next row and never opens a text field', async () => {
++  await removeWithFocus('first')
++  expect(document.activeElement?.id).toBe('second')
++})
++
++test('after the last row it goes on with what follows the list', async () => {
++  await removeWithFocus('second')
++  await removeWithFocus('first')
++  expect(document.activeElement?.id).toBe('add')
++})
++
++test('when nothing follows it goes back to what stands before', async () => {
++  await removeWithFocus('add')
++  expect(document.activeElement?.id).toBe('second')
++})
++
++test('when nothing is left the page itself has it', async () => {
++  at('first')?.focus()
++  at('main')?.replaceChildren('Empty')
++  await settle()
++  expect(document.activeElement?.id).toBe('main')
++})
++
++test('when a new page takes the place of the old one the keyboard starts at its content', async () => {
++  at('first')?.focus()
++  const next = document.createElement('button')
++  at('main')?.replaceChildren(next)
++  await settle()
++  expect(document.activeElement?.id).toBe('main')
++})
++
++test('on another page the keyboard starts at its content and not in its middle', async () => {
++  at('first')?.focus()
++  history.pushState(null, '', '/moon')
++  at('main')?.replaceChildren(document.createElement('button'))
++  await settle()
++  expect(document.activeElement?.id).toBe('main')
++})
++
++test('it leaves alone what somebody put the focus on, and what is over the page', async () => {
++  at('first')?.focus()
++  at('first')?.closest('li')?.remove()
++  at('outside')?.focus()
++  await settle()
++  expect(document.activeElement?.id).toBe('outside')
++
++  await removeWithFocus('outside')
++  expect(document.activeElement).toBe(document.body)
++})
++
++test('what was left before it went away does not draw the keyboard back', async () => {
++  at('first')?.focus()
++  at('first')?.blur()
++  await settle()
++  at('first')?.closest('li')?.remove()
++  await settle()
++  expect(document.activeElement).toBe(document.body)
++})
++
++test('a button that waits for an answer has the keyboard again afterwards, or hands it on when it goes', async () => {
++  const button = document.querySelector<HTMLButtonElement>('#second')
++  const wait = async () => {
++    button?.focus()
++    button?.setAttribute('disabled', '')
++    button?.blur()
++    await settle()
++  }
++  await wait()
++  button?.removeAttribute('disabled')
++  await settle()
++  expect(document.activeElement?.id).toBe('second')
++
++  await wait()
++  button?.closest('li')?.remove()
++  await settle()
++  expect(document.activeElement?.id).toBe('first')
++})
+diff --git a/server/resources/js/ui/hooks/keptFocus.ts b/server/resources/js/ui/hooks/keptFocus.ts
+new file mode 100644
+index 00000000..333e88a2
+--- /dev/null
++++ b/server/resources/js/ui/hooks/keptFocus.ts
+@@ -0,0 +1,61 @@
++import { later } from '../timers'
++
++const APP = '#app'
++const PAGE = 'main'
++const PRESSABLE = 'button, a[href], [role="checkbox"], [role="switch"], [tabindex="0"]:not([role="separator"])'
++const TYPED = 'input, textarea, [contenteditable="true"]'
++
++type Held = { element: HTMLElement; path: string }
++
++const isWaiting = (element: HTMLElement): boolean => element.matches(':disabled')
++
++const isReady = (element: HTMLElement): boolean => !element.matches(TYPED) && !isWaiting(element) && (element.checkVisibility?.() ?? true)
++
++function nearestTo(parent: Node, next: Node | null, end: Element): HTMLElement | undefined {
++  let after = next
++  for (let scope = parent instanceof Element ? parent : null; scope !== null && scope !== end && end.contains(scope); scope = scope.parentElement) {
++    const ready = [...scope.querySelectorAll<HTMLElement>(PRESSABLE)].filter(isReady)
++    const follows = (element: HTMLElement) => after === element || (after !== null && (after.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
++    const found = ready.find(follows) ?? ready.at(-1)
++    if (found !== undefined) return found
++    after = scope
++  }
++  return undefined
++}
++
++function successor(held: Held, records: readonly MutationRecord[], app: Element): HTMLElement | null {
++  const page = app.querySelector<HTMLElement>(PAGE)
++  const lost = records.find((record) => [...record.removedNodes].some((node) => node.contains(held.element)))
++  if (lost === undefined || location.pathname !== held.path) return page
++  return nearestTo(lost.target, lost.nextSibling, page?.contains(lost.target) ? page : app) ?? page
++}
++
++export function keepFocus(): () => void {
++  let held: Held | null = null
++  const taken = ({ target }: FocusEvent) => {
++    held = target instanceof HTMLElement && target.closest(APP) ? { element: target, path: location.pathname } : null
++  }
++  const left = ({ target }: FocusEvent) =>
++    void later(() => {
++      if (held?.element === target && held?.element.isConnected && !isWaiting(held.element) && document.activeElement !== target) held = null
++    }, 0)
++  const observer = new MutationObserver((records) => {
++    if (held === null || (held.element.isConnected && isWaiting(held.element))) return
++    if (held.element.isConnected) {
++      if (records.some(({ type, target }) => type === 'attributes' && target === held?.element) && document.activeElement === document.body) held.element.focus({ preventScroll: true })
++      return
++    }
++    const lost = held
++    held = null
++    const app = document.querySelector(APP)
++    if (document.activeElement === document.body && app) successor(lost, records, app)?.focus({ preventScroll: true })
++  })
++  document.addEventListener('focusin', taken)
++  document.addEventListener('focusout', left)
++  observer.observe(document.body, { childList: true, subtree: true, attributeFilter: ['disabled'] })
++  return () => {
++    observer.disconnect()
++    document.removeEventListener('focusin', taken)
++    document.removeEventListener('focusout', left)
++  }
++}
+-- 
+2.43.0
+

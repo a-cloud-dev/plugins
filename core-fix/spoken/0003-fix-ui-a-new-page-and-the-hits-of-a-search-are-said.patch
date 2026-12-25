@@ -1,0 +1,162 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 09:24:31 +0000
+Subject: [PATCH 3/5] fix(ui): a new page and the hits of a search are said
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7tdGv7AtejKnMg6jPq
+---
+ docs/feature-map.toml                         | 11 ++++
+ server/resources/js/app.tsx                   |  2 +
+ .../js/ui/hooks/pageSaid.dom.test.tsx         | 50 +++++++++++++++++++
+ server/resources/js/ui/hooks/pageSaid.ts      | 39 +++++++++++++++
+ 4 files changed, 102 insertions(+)
+ create mode 100644 server/resources/js/ui/hooks/pageSaid.dom.test.tsx
+ create mode 100644 server/resources/js/ui/hooks/pageSaid.ts
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index f34604d1..075918b3 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2910,6 +2910,17 @@ tests = ["server/resources/js/ui/hooks/keptFocus.dom.test.tsx::when the row one
+ route = "/apps/{plugin}"
+ control = "Page"
+ 
++[[feature]]
++id = "plugins.pages.pages-said"
++area = "plugins"
++title = "A screen reader says the name of a page one comes to, and how much a search found"
++status = "done"
++endpoints = []
++tests = ["server/resources/js/ui/hooks/pageSaid.dom.test.tsx::the page one loaded is read by the browser and not said twice, the next one is said politely"]
++[feature.ui]
++route = "/apps/{plugin}"
++control = "Page"
++
+ [[feature]]
+ id = "plugins.pages.column-groups"
+ area = "plugins"
+diff --git a/server/resources/js/app.tsx b/server/resources/js/app.tsx
+index 3a61aced..884abef3 100644
+--- a/server/resources/js/app.tsx
++++ b/server/resources/js/app.tsx
+@@ -12,6 +12,7 @@ import { WindowHost } from '@/remote/host/WindowHost'
+ import { notifyError } from '@/ui/hooks/snackbar'
+ import { failedVisit } from '@/http/failedVisit'
+ import { keepFocus } from '@/ui/hooks/keptFocus'
++import { sayPages } from '@/ui/hooks/pageSaid'
+ import { watchBack } from '@/ui/hooks/useBackCloses'
+ 
+ function Labels({ children }: { children: ReactNode }) {
+@@ -49,6 +50,7 @@ tellServer(getLocale())
+ 
+ watchBack()
+ keepFocus()
++sayPages()
+ void loadLocale(getLocale()).then(() =>
+   createInertiaApp({
+     progress: false,
+diff --git a/server/resources/js/ui/hooks/pageSaid.dom.test.tsx b/server/resources/js/ui/hooks/pageSaid.dom.test.tsx
+new file mode 100644
+index 00000000..d8ba3f74
+--- /dev/null
++++ b/server/resources/js/ui/hooks/pageSaid.dom.test.tsx
+@@ -0,0 +1,50 @@
++import { afterAll, beforeEach, expect, test } from 'vitest'
++import { later } from '../timers'
++import { sayPages } from './pageSaid'
++
++afterAll(sayPages())
++
++const settle = () => new Promise<void>((done) => void later(done, 350))
++const said = () => document.querySelector('[data-slot="page-said"]')?.textContent
++const arrive = () => document.dispatchEvent(new CustomEvent('inertia:navigate'))
++const show = (title: string, heading: string) => {
++  document.title = title
++  const element = document.body.querySelector('h1') ?? document.body.appendChild(document.createElement('h1'))
++  element.textContent = heading
++}
++const turnTo = async (title: string, heading = title) => {
++  arrive()
++  show(title, heading)
++  await settle()
++}
++
++beforeEach(() => turnTo('Tides'))
++
++test('the page one loaded is read by the browser and not said twice, the next one is said politely', async () => {
++  expect(said()).toBe('')
++  await turnTo('Moon')
++
++  expect(said()).toBe('Moon')
++  expect(document.querySelector('[data-slot="page-said"]')?.getAttribute('aria-live')).toBe('polite')
++})
++
++test('the heading is said with the title where it tells more', async () => {
++  await turnTo('Tides', 'Tides: “spring” (3)')
++  expect(said()).toBe('Tides: “spring” (3)')
++  await turnTo('Edit tide', 'Spring tide')
++  expect(said()).toBe('Edit tide, Spring tide')
++})
++
++test('a title that changes while one stays, like a count, is not said', async () => {
++  show('(3) Tides', '(3) Tides')
++  await settle()
++
++  expect(said()).toBe('Tides')
++})
++
++test('of two pages in one breath only the last one is said', async () => {
++  arrive()
++  await turnTo('Sun')
++
++  expect(said()).toBe('Sun')
++})
+diff --git a/server/resources/js/ui/hooks/pageSaid.ts b/server/resources/js/ui/hooks/pageSaid.ts
+new file mode 100644
+index 00000000..60e2da04
+--- /dev/null
++++ b/server/resources/js/ui/hooks/pageSaid.ts
+@@ -0,0 +1,39 @@
++import { later } from '../timers'
++
++const SETTLE_MS = 300
++
++function voice(): HTMLElement {
++  const element = document.createElement('div')
++  element.dataset.slot = 'page-said'
++  element.setAttribute('aria-live', 'polite')
++  element.className = 'sr-only'
++  return document.body.appendChild(element)
++}
++
++const nameOf = (): string => {
++  const [title, heading] = [document.title, document.querySelector('h1')?.textContent ?? '']
++  if (heading.includes(title)) return heading
++  return title.includes(heading) ? title : `${title}, ${heading}`
++}
++
++export function sayPages(): () => void {
++  const spoken = voice()
++  let last = ''
++  let forget = () => {}
++  const say = () => {
++    const name = nameOf()
++    if (name === last) return
++    if (last !== '') spoken.textContent = name
++    last = name
++  }
++  const arrived = () => {
++    forget()
++    forget = later(say, SETTLE_MS)
++  }
++  document.addEventListener('inertia:navigate', arrived)
++  return () => {
++    forget()
++    document.removeEventListener('inertia:navigate', arrived)
++    spoken.remove()
++  }
++}
+-- 
+2.43.0
+

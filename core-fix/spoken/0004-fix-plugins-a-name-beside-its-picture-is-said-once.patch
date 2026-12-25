@@ -1,0 +1,228 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 09:24:31 +0000
+Subject: [PATCH 4/5] fix(plugins): a name beside its picture is said once
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7tdGv7AtejKnMg6jPq
+---
+ docs/feature-map.toml                         | 11 +++++
+ server/resources/js/remote/host/listItem.tsx  |  2 +-
+ server/resources/js/remote/host/marks.tsx     | 25 ++++++-----
+ .../js/remote/host/spoken.dom.test.tsx        | 42 +++++++++++++++++++
+ server/resources/js/remote/host/tables.tsx    | 11 ++++-
+ 5 files changed, 78 insertions(+), 13 deletions(-)
+ create mode 100644 server/resources/js/remote/host/spoken.dom.test.tsx
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 075918b3..a38b3f54 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2921,6 +2921,17 @@ tests = ["server/resources/js/ui/hooks/pageSaid.dom.test.tsx::the page one loade
+ route = "/apps/{plugin}"
+ control = "Page"
+ 
++[[feature]]
++id = "plugins.pages.said-once"
++area = "plugins"
++title = "A screen reader says a name beside its picture once"
++status = "done"
++endpoints = []
++tests = ["server/resources/js/remote/host/spoken.dom.test.tsx::a picture beside the name of the person is not said a second time"]
++[feature.ui]
++route = "/apps/{plugin}"
++control = "Table"
++
+ [[feature]]
+ id = "plugins.pages.column-groups"
+ area = "plugins"
+diff --git a/server/resources/js/remote/host/listItem.tsx b/server/resources/js/remote/host/listItem.tsx
+index 70d4e41e..e8d16fbb 100644
+--- a/server/resources/js/remote/host/listItem.tsx
++++ b/server/resources/js/remote/host/listItem.tsx
+@@ -32,7 +32,7 @@ export function RemoteListItem({ session, id, node, files, below }: Props) {
+       title={node.props.struck ? <Text struck>{marked(node.props.title)}</Text> : marked(node.props.title)}
+       description={node.props.description && marked(node.props.description)}
+       meta={node.props.meta}
+-      leading={node.props.leading ? <Marks session={session} marks={node.props.leading} links={!pressable} /> : undefined}
++      leading={node.props.leading ? <Marks session={session} marks={node.props.leading} links={!pressable} beside={node.props.title} /> : undefined}
+       ends={marks ? <span data-ends className="contents">{marks}</span> : null}
+       endsWide={node.props.trailing?.every((mark) => 'hideOnNarrow' in mark && mark.hideOnNarrow === true)}
+       below={below.length > 0 ? <div className="flex flex-col gap-3 p-3">{below}</div> : undefined}
+diff --git a/server/resources/js/remote/host/marks.tsx b/server/resources/js/remote/host/marks.tsx
+index 311e32c2..b35ef9d7 100644
+--- a/server/resources/js/remote/host/marks.tsx
++++ b/server/resources/js/remote/host/marks.tsx
+@@ -22,7 +22,7 @@ const AVATAR_SIZES = { small: 20, medium: 32, large: 64 }
+ const MOST_DOTS = 10
+ const DRAWN_SIZE = 20
+ 
+-export function IconMark({ icon, label, signal, framed: isAsked }: Omit<Of<'icon'>, 'kind'>) {
++export function IconMark({ icon, label, signal, framed: isAsked, quiet = false }: Omit<Of<'icon'>, 'kind'> & { quiet?: boolean }) {
+   const framed = isAsked && !isDrawn(icon)
+   const glyph = <Icon icon={PLUGIN_ICON_GLYPHS[icon]} size={isDrawn(icon) ? DRAWN_SIZE : framed ? 14 : 16} />
+   return (
+@@ -33,7 +33,7 @@ export function IconMark({ icon, label, signal, framed: isAsked }: Omit<Of<'icon
+             {glyph}
+           </SignalIcon>
+         ) : (
+-          <span role="img" aria-label={label} className="inline-flex text-muted-foreground">
++          <span role={quiet ? undefined : 'img'} aria-label={quiet ? undefined : label} className="inline-flex text-muted-foreground">
+             {glyph}
+           </span>
+         )}
+@@ -42,12 +42,12 @@ export function IconMark({ icon, label, signal, framed: isAsked }: Omit<Of<'icon
+   )
+ }
+ 
+-export function AvatarMark({ session, name, label, colour, square, showName, file, size = 'small' }: Omit<Of<'avatar'>, 'kind'> & { session: Session }) {
++export function AvatarMark({ session, name, label, colour, square, showName, file, size = 'small', quiet = false }: Omit<Of<'avatar'>, 'kind'> & { session: Session; quiet?: boolean }) {
+   const files = useSyncExternalStore(session.subscribe, session.pageFiles)
+   const src = fileAddress(files, file)
+   const pixels = AVATAR_SIZES[size]
+   const shown = name ?? label
+-  const spoken = showName ? undefined : shown
++  const spoken = showName || quiet ? undefined : shown
+   return (
+     <span className="inline-flex items-center gap-2" style={{ minWidth: pixels }}>
+       {name === undefined ? <NoAvatar size={pixels} label={spoken} /> : <Avatar name={name} size={pixels} label={spoken} color={colour} square={square} src={src} />}
+@@ -56,6 +56,10 @@ export function AvatarMark({ session, name, label, colour, square, showName, fil
+   )
+ }
+ 
++export const textsOf = (marks: readonly (Mark | RowMark)[]): string[] => marks.flatMap((mark) => (mark.kind === 'text' ? [mark.text] : []))
++
++export const isSaid = (name: string | undefined, texts: readonly string[]): boolean => name !== undefined && texts.some((text) => text.includes(name))
++
+ function linked(session: Session, to: string | undefined, content: ReactNode, links: boolean): ReactNode {
+   const href = links ? linkOf(session, to) : null
+   if (href === null) return content
+@@ -67,7 +71,7 @@ function linked(session: Session, to: string | undefined, content: ReactNode, li
+   )
+ }
+ 
+-export function MarkView({ session, mark, links, truncate = false, cell = false }: { session: Session; mark: Mark; links: boolean; truncate?: boolean; cell?: boolean }): ReactNode {
++export function MarkView({ session, mark, links, truncate = false, cell = false, beside = [] }: { session: Session; mark: Mark; links: boolean; truncate?: boolean; cell?: boolean; beside?: readonly string[] }): ReactNode {
+   switch (mark.kind) {
+     case 'text':
+       return linked(
+@@ -79,9 +83,9 @@ export function MarkView({ session, mark, links, truncate = false, cell = false
+         links,
+       )
+     case 'icon':
+-      return <IconMark {...mark} />
++      return <IconMark {...mark} quiet={isSaid(mark.label, beside)} />
+     case 'avatar':
+-      return <AvatarMark session={session} {...mark} />
++      return <AvatarMark session={session} {...mark} quiet={isSaid(mark.name ?? mark.label, beside)} />
+     case 'chip':
+       return linked(session, mark.to, <StatusChip label={mark.label} signal={mark.signal} outlined={mark.outlined} tinted={mark.tinted} />, links)
+     case 'tag':
+@@ -114,13 +118,14 @@ export function MarkView({ session, mark, links, truncate = false, cell = false
+   }
+ }
+ 
+-type MarksProps = { session: Session; marks: readonly (Mark | RowMark)[]; links: boolean; truncate?: boolean; cell?: boolean; wrap?: boolean }
++type MarksProps = { session: Session; marks: readonly (Mark | RowMark)[]; links: boolean; beside?: string; truncate?: boolean; cell?: boolean; wrap?: boolean }
+ 
+-export function Marks({ session, marks, links, truncate, cell, wrap }: MarksProps) {
++export function Marks({ session, marks, links, truncate, cell, wrap, beside }: MarksProps) {
++  const texts = [...(beside === undefined ? [] : [beside]), ...textsOf(marks)]
+   return (
+     <Row gap={2} wrap={wrap}>
+       {marks.map((mark, index) => {
+-        const shown = <MarkView key={index} session={session} mark={mark} links={links} truncate={truncate} cell={cell} />
++        const shown = <MarkView key={index} session={session} mark={mark} links={links} truncate={truncate} cell={cell} beside={texts} />
+         return 'hideOnNarrow' in mark && mark.hideOnNarrow ? (
+           <span key={index} className="inline-flex shrink-0 @max-lg/row:hidden">
+             {shown}
+diff --git a/server/resources/js/remote/host/spoken.dom.test.tsx b/server/resources/js/remote/host/spoken.dom.test.tsx
+new file mode 100644
+index 00000000..592d0e4a
+--- /dev/null
++++ b/server/resources/js/remote/host/spoken.dom.test.tsx
+@@ -0,0 +1,42 @@
++import { afterEach, beforeAll, describe, expect, test } from 'vitest'
++import type { WireNode } from '@a-cloud/ui/protocol'
++import { cleanup, draw } from './testing.dom.tsx'
++
++afterEach(cleanup)
++
++beforeAll(() => {
++  for (const name of ['offsetWidth', 'offsetHeight', 'clientWidth', 'clientHeight']) Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => 800 })
++})
++
++const boxes = () => [...document.querySelectorAll('[role="checkbox"], input[type="checkbox"]')].map((box) => box.getAttribute('aria-label') ?? box.closest('label')?.textContent)
++const images = () => [...document.querySelectorAll('[role="img"]')].map((image) => image.getAttribute('aria-label'))
++const table = (cells: unknown[]): WireNode => [2, 'Table', { label: 'People', selectable: true, columns: [{ key: 'name', title: 'Name' }], rows: [{ id: 'a', cells: [cells] }] }, ['select'], []]
++const item = (props: Record<string, unknown>): WireNode[] => [
++  [2, 'List', { label: 'Changes' }, [], [3]],
++  [3, 'ListItem', props, [], []],
++]
++
++describe('what a screen reader says of a line', () => {
++  test('a picture beside the name of the person is not said a second time', async () => {
++    await draw([table([{ kind: 'avatar', name: 'Pia Holm' }, { kind: 'text', text: 'Pia Holm' }])])
++
++    expect(images()).toEqual([])
++    expect(boxes()).toContain('Select Pia Holm')
++  })
++
++  test('a picture that stands alone, or for somebody else, is said', async () => {
++    await draw([table([{ kind: 'avatar', name: 'Pia Holm' }, { kind: 'text', text: 'Tides' }])])
++
++    expect(images()).toEqual(['Pia Holm'])
++    expect(boxes()).toContain('Select Pia Holm Tides')
++  })
++
++  test('a sign before a title is said only when the title does not say it', async () => {
++    await draw(item({ title: 'Changed Tides', leading: [{ kind: 'icon', icon: 'edit', label: 'Changed' }, { kind: 'avatar', name: 'Pia Holm' }] }))
++    expect(images()).toEqual(['Pia Holm'])
++    cleanup()
++
++    await draw(item({ title: 'Tides', leading: [{ kind: 'icon', icon: 'edit', label: 'Changed' }] }))
++    expect(images()).toEqual(['Changed'])
++  })
++})
+diff --git a/server/resources/js/remote/host/tables.tsx b/server/resources/js/remote/host/tables.tsx
+index 28e89db9..ce659098 100644
+--- a/server/resources/js/remote/host/tables.tsx
++++ b/server/resources/js/remote/host/tables.tsx
+@@ -1,4 +1,5 @@
+ import type { PropsOf } from '@a-cloud/ui/contract'
++import type { Mark } from '@a-cloud/ui/marks'
+ import { useT } from '@/i18n'
+ import { CommitInput } from '@/ui/CommitInput'
+ import { DataTable, type DataColumn } from '@/ui/DataTable'
+@@ -12,7 +13,7 @@ import { Text } from '@/ui/Text'
+ import { EllipsisVerticalIcon } from 'lucide-react'
+ import { ActionButton, rowActions } from './actions.tsx'
+ import { useDraft, useSent } from './draft.ts'
+-import { MarkView, Marks } from './marks.tsx'
++import { isSaid, MarkView, Marks, textsOf } from './marks.tsx'
+ import type { Session } from './session.ts'
+ 
+ type Props = { session: Session; id: number; props: PropsOf<'Table'>; events: readonly string[] }
+@@ -23,12 +24,18 @@ const words = (cell: Cell | undefined): string => {
+   if (cell === undefined) return ''
+   if (typeof cell === 'string') return cell
+   if ('below' in cell || 'edit' in cell) return cell.text
+-  if (Array.isArray(cell)) return cell.map((mark) => words(mark)).join(' ')
++  if (Array.isArray(cell)) return spoken(cell)
+   if (cell.kind === 'text') return cell.text
+   if (cell.kind === 'date') return String(cell.value)
+   return cell.kind === 'avatar' ? (cell.name ?? cell.label ?? '') : cell.label
+ }
+ 
++const spoken = (marks: readonly Mark[]): string =>
++  marks
++    .filter((mark) => mark.kind !== 'avatar' || !isSaid(mark.name ?? mark.label, textsOf(marks)))
++    .map((mark) => words(mark))
++    .join(' ')
++
+ type Typed = { label: string; end: boolean; commit?: (text: string) => number }
+ 
+ function TypedCell({ session, text, label, end, commit }: Typed & { session: Session; text: string; commit: (text: string) => number }) {
+-- 
+2.43.0
+
