@@ -1,10 +1,11 @@
-import { Avatar, Button, Empty, Menu, Row, Section, Spacer, Stack, Text, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
+import { Avatar, Button, Empty, Menu, Row, Section, Spacer, Stack, Text, useNarrow, useState, useT } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill, isByMail, leaveSaid, leaveWhy, many, short } from '../shared/format.ts'
 import { mailPath } from '../shared/paths.ts'
 import type { SubscriptionRow } from '../shared/types.ts'
 import type { TabProps } from './tab.ts'
+import { useGoing } from '../shared/visit.ts'
 
 function Way({ one, onAsk }: { one: SubscriptionRow; onAsk: () => void }) {
   const t = useT()
@@ -15,7 +16,7 @@ function Way({ one, onAsk }: { one: SubscriptionRow; onAsk: () => void }) {
 
 export function SubscriptionsTab({ view, teller, here }: TabProps) {
   const t = useT()
-  const visit = useVisit()
+  const visit = useGoing()
   const narrow = useNarrow()
   const [asked, setAsked] = useState<SubscriptionRow | null>(null)
   if (view.subscriptions.length === 0) return <Empty title={t('subs.none')} body={t('subs.none.body')} icon="inbox" />

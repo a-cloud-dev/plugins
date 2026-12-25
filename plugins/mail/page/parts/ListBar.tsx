@@ -1,4 +1,4 @@
-import { Button, Dialog, IconButton, Menu, Row, Spacer, Stack, Tabs, Text, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, IconButton, Menu, Row, Spacer, Stack, Tabs, Text, ToggleChip, useState, useT } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { UndoLine } from '../shared/Frame.tsx'
@@ -7,6 +7,7 @@ import { mailPath, placePath } from '../shared/paths.ts'
 import type { Act, Mail } from '../shared/types.ts'
 import { QuickSearch } from './QuickSearch.tsx'
 import type { Mailbox } from '../state/useMailbox.ts'
+import { useGoing } from '../shared/visit.ts'
 
 type Props = { view: Mail; box: Mailbox; teller: Teller; bar: Parameters<typeof Row>[0]['children']; narrow: boolean; forced: boolean; onFilter: () => void }
 
@@ -97,7 +98,7 @@ function Chosen({ view, box, teller, bar }: Pick<Props, 'view' | 'box' | 'teller
 
 function Tools({ view, box, teller, narrow, onFilter }: Pick<Props, 'view' | 'box' | 'teller' | 'narrow' | 'onFilter'>) {
   const t = useT()
-  const visit = useVisit()
+  const visit = useGoing()
   const { rows } = box
   const { place, query, unread } = view
   const isChoosable = canAct(place) && !narrow

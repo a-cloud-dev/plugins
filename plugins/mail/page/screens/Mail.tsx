@@ -1,4 +1,4 @@
-import { Button, Empty, Hotkey, Row, Stack, Text, useEffect, useNarrow, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Empty, Hotkey, Row, Stack, Text, useEffect, useNarrow, useRef, useState, useT } from '@a-cloud/ui'
 import { ComposeBelow } from '../parts/ComposeBelow.tsx'
 import { ConversationView } from '../parts/ConversationView.tsx'
 import { DeedBar, type Asked } from '../parts/DeedBar.tsx'
@@ -26,6 +26,7 @@ import { useSearch } from '../state/useSearch.ts'
 import { useWindows } from '../state/windows.ts'
 import { useRowMenu } from '../state/useRowMenu.ts'
 import { useMailbox, type Mailbox } from '../state/useMailbox.ts'
+import { useGoing } from '../shared/visit.ts'
 
 const BELOW = 280
 
@@ -138,7 +139,7 @@ export function Mail(view: View) {
 
 function Nothing({ view }: { view: View }) {
   const t = useT()
-  const visit = useVisit()
+  const visit = useGoing()
   const { query, place, unread } = view
   const [kind = ''] = place.split(':')
   if (query !== '') {

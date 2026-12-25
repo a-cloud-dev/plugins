@@ -1,4 +1,4 @@
-import { Button, Callout, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { Button, Callout, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, type IconName } from '@a-cloud/ui'
 import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
@@ -9,6 +9,7 @@ import type { Search } from '../state/useSearch.ts'
 import { isInbox } from '../state/deeds.ts'
 import { placeName, SPOTS } from './places.ts'
 import type { Frame as FrameData, LabelRow } from './types.ts'
+import { useGoing, useLost } from './visit.ts'
 
 export type Children = Parameters<typeof Page>[0]['children']
 type Props = { title: string; frame: FrameData; place: string; here: string; teller: Teller; onCompose?: () => void; search?: Search; children?: Children }
@@ -66,7 +67,7 @@ function Folders({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onN
 
 function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller'>) {
   const t = useT()
-  const visit = useVisit()
+  const visit = useGoing()
   return (
     <>
       {frame.away ? (
@@ -111,6 +112,8 @@ export function UndoLine({ teller }: { teller: Teller }) {
 export function Frame({ title, frame, place, here, teller, onCompose, search, children }: Props) {
   const t = useT()
   const [asked, setAsked] = useState<'label' | 'folder' | ''>('')
+  const [lost] = useLost()
+  const said = teller.message || lost
   const unread = frame.folders.find((folder) => folder.kind === 'inbox')?.unread ?? 0
   return (
     <Page title={title} tabTitle={place === 'inbox' && unread > 0 ? `${title} (${count(t, unread)})` : title} settings={setupPath('general')} {...search}>
@@ -122,7 +125,7 @@ export function Frame({ title, frame, place, here, teller, onCompose, search, ch
       {children}
       {asked === 'label' ? <LabelDialog labels={frame.labels} here={here} teller={teller} onClose={() => setAsked('')} /> : null}
       {asked === 'folder' ? <FolderDialog here={here} teller={teller} onClose={() => setAsked('')} /> : null}
-      {teller.message === '' ? null : <Toast message={teller.message} />}
+      {said === '' ? null : <Toast message={said} />}
     </Page>
   )
 }

@@ -1,9 +1,10 @@
-import { useCall, useEffect, useRef, useState, useT, useVisit, type Json } from '@a-cloud/ui'
+import { useCall, useEffect, useRef, useState, useT, type Json } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import { mailPath, morePath, type Where } from '../shared/paths.ts'
 import type { Teller } from '../shared/act.ts'
 import type { Act, Conversation, Listing, Mail, Row } from '../shared/types.ts'
 import { changeOf, didWords, QUIET, type Change } from './deeds.ts'
+import { useGoing } from '../shared/visit.ts'
 
 const UNDO_SECONDS = 8
 
@@ -76,7 +77,7 @@ const rangeOf = (rows: Row[], from: string, to: string): string[] => {
 const AWAY: Act[] = ['archive', 'trash', 'delete', 'spam', 'move', 'snooze', 'mute']
 
 function useWay(view: Mail) {
-  const visit = useVisit()
+  const visit = useGoing()
   const where: Where = { place: view.place, query: view.query, unread: view.unread }
   const openId = view.open?.id ?? ''
   const detail = useRef<Detail>({ id: '', ids: [], files: '' })

@@ -1,7 +1,8 @@
-import { useCall, useEffect, useRef, useShared, useState, useT, useVisit, type Json } from '@a-cloud/ui'
+import { useCall, useEffect, useRef, useShared, useState, useT, type Json } from '@a-cloud/ui'
 import { fill } from './format.ts'
+import { isLost, useGoing } from './visit.ts'
 
-type Method = Parameters<ReturnType<typeof useVisit>>[0]
+type Method = Parameters<ReturnType<typeof useGoing>>[0]
 export type Undo = { words: string; run: () => Promise<boolean>; seconds: number; quiet?: boolean; until?: number }
 type Offered = Undo & { at: number; since: number }
 
@@ -75,7 +76,7 @@ function useUndo(say: (message: string) => void) {
 export function useTeller(): Teller {
   const t = useT()
   const call = useCall()
-  const visit = useVisit()
+  const visit = useGoing()
   const [message, say] = useState('')
   const { undo, offer, takeBack } = useUndo(say)
   const [busy, setBusy] = useState(0)
@@ -84,8 +85,8 @@ export function useTeller(): Teller {
     const [failure] = Object.entries(errors)
     if (!failure) return false
     const [name, reason] = failure
-    if (name === 'visit') return true
-    say(name === 'call' && reason.startsWith('failed') ? t('failed') : reason)
+    if (name === 'visit' && !isLost(reason)) return true
+    say(isLost(reason) && (name === 'call' || name === 'visit') ? t('failed') : reason)
     return true
   }
   const ask: Teller['ask'] = async (method, path, data, options) => {

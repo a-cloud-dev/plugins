@@ -1,4 +1,4 @@
-import { Button, Callout, Row, Spacer, Stack, Text, useCall, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Callout, Row, Spacer, Stack, Text, useCall, useEffect, useState, useT } from '@a-cloud/ui'
 import type { LettersTop } from '../../surface/list/types.ts'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
@@ -8,6 +8,7 @@ import type { Act, Conversation, Frame, Message } from '../shared/types.ts'
 import { shownIds, type Mailbox } from '../state/useMailbox.ts'
 import { Letters, type LettersEvents } from './Letters.tsx'
 import { closedOf, Inset, MessageCard, type Answer, type CardAct } from './MessageCard.tsx'
+import { useGoing } from '../shared/visit.ts'
 
 type Children = Parameters<typeof Row>[0]['children']
 type Props = Omit<LettersEvents, 'on'> & {
@@ -54,7 +55,7 @@ function useOpened(open: Conversation, box: Mailbox) {
 
 function useActs({ open, box, teller, onFilter }: Pick<Props, 'open' | 'box' | 'teller' | 'onFilter'>) {
   const t = useT()
-  const visit = useVisit()
+  const visit = useGoing()
   const one = async (message: Message, act: Act) => {
     await box.act({ act, talks: [open.id], messages: [message.id, message.twin].filter(Boolean) })
   }

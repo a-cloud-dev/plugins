@@ -1,8 +1,9 @@
-import { useCall, useRef, useShared, useState, useT, useVisit } from '@a-cloud/ui'
+import { useCall, useRef, useShared, useState, useT } from '@a-cloud/ui'
 import { post, remove, type GetPath } from '../generated.ts'
 import { fill } from '../shared/format.ts'
 import { mailPath, morePath, placePath, type Where } from '../shared/paths.ts'
 import type { Contact, Listing, Row } from '../shared/types.ts'
+import { useGoing } from '../shared/visit.ts'
 
 const MOST = 3
 const EARLIER = 5
@@ -18,7 +19,7 @@ const subjectOf = (text: string): Where => ({ place: 'inbox', query: `subject:"$
 
 export function useSearch(where: Where, searched: string[], onCompose?: () => void) {
   const t = useT()
-  const visit = useVisit()
+  const visit = useGoing()
   const call = useCall()
   const [isOpen, setOpen] = useState(false)
   const [people, setPeople] = useState(NOBODY)

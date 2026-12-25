@@ -1,7 +1,8 @@
-import { Menu, ToggleChip, useT, useVisit } from '@a-cloud/ui'
+import { Menu, ToggleChip, useT } from '@a-cloud/ui'
 import { mailPath } from '../shared/paths.ts'
 import { hasTerm, replaced, toggled, valueOf } from '../shared/query.ts'
 import type { Row } from '../shared/types.ts'
+import { useGoing } from '../shared/visit.ts'
 
 const TERMS = [
   { term: 'has:attachment', words: 'search.files' },
@@ -34,7 +35,7 @@ function Times({ query, find }: { query: string; find: (query: string) => void }
 
 export function QuickSearch({ query, rows }: { query: string; rows: Row[] }) {
   const t = useT()
-  const visit = useVisit()
+  const visit = useGoing()
   const find = (next: string) => void visit('get', mailPath({ place: 'inbox', query: next, unread: false }))
   return (
     <>

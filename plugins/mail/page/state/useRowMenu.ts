@@ -1,4 +1,4 @@
-import { useEffect, useState, useT, useVisit } from '@a-cloud/ui'
+import { useEffect, useState, useT } from '@a-cloud/ui'
 import type { MenuEntry } from '../../surface/list/types.ts'
 import type { Answer } from '../parts/MessageCard.tsx'
 import type { Asked } from '../parts/DeedBar.tsx'
@@ -7,6 +7,7 @@ import { mailPath } from '../shared/paths.ts'
 import type { Act, Conversation } from '../shared/types.ts'
 import { actsFor } from './deeds.ts'
 import type { Mailbox } from './useMailbox.ts'
+import { useGoing } from '../shared/visit.ts'
 
 type Uses = { box: Mailbox; open: Conversation | null; asked: Asked; ask: (asked: Asked) => void; answer: (kind: Answer) => void }
 
@@ -31,7 +32,7 @@ function menuFor(t: Texts, place: string): MenuEntry[] {
 }
 
 export function useRowMenu({ box, open, asked, ask, answer }: Uses) {
-  const visit = useVisit()
+  const visit = useGoing()
   const t = useT()
   const [meant, setMeant] = useState<string[]>([])
   const [waiting, setWaiting] = useState<{ id: string; kind: Answer } | null>(null)

@@ -1,4 +1,3 @@
-import { useVisit } from '@a-cloud/ui'
 import type { Answer } from '../parts/MessageCard.tsx'
 import type { Asked } from '../parts/DeedBar.tsx'
 import type { Teller } from '../shared/act.ts'
@@ -6,6 +5,7 @@ import { placePath } from '../shared/paths.ts'
 import type { Act, Mail, Row } from '../shared/types.ts'
 import type { Keys } from './keys.ts'
 import type { Mailbox } from './useMailbox.ts'
+import { useGoing } from '../shared/visit.ts'
 
 type Uses = {
   view: Mail
@@ -72,7 +72,7 @@ function acting({ run, ask, starred, muted }: Uses): Keys {
 }
 
 export function useKeys(uses: Uses): Keys {
-  const visit = useVisit()
+  const visit = useGoing()
   const { view, onCompose, teller, answer } = uses
   const { frame, open } = view
   const newest = open?.messages.findLast((one) => !one.draft && !one.leaving)

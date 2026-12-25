@@ -51,6 +51,17 @@ test('a refused action puts the row back', async () => {
   expect(page.find('Toast').props.message).toBe('Not possible now')
 })
 
+test('a page that could not be loaded is told in words, once', async () => {
+  let isDown = true
+  const page = await mail({}, () => (isDown ? { errors: { visit: 'failed 0' } } : {}))
+  const open = () => page.fire(page.find('Surface', 'Messages'), 'message', { type: 'open', data: '5' })
+  await open()
+  expect(page.find('Toast').props.message).toBe('That did not work. Please try again.')
+  isDown = false
+  await open()
+  expect(page.all('Toast')).toHaveLength(0)
+})
+
 test('keys of the list act on the current message', async () => {
   const page = await mail({}, (visit) => (visit.path === '/do' ? { value: {} } : {}))
   const press = (key: string) => page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: key })

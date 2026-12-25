@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.6"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A page that could not be loaded is told in words."]
+de = ["Lässt sich eine Seite nicht laden, sagt Mail das jetzt."]
+
+[[changelog]]
 version = "0.8.5"
 date = "2026-12-25"
 

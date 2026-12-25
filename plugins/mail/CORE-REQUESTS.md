@@ -8,6 +8,7 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 
 - **Solved** by 327240cd: `#[worker]` delivers to other servers.
 - **Open:** a private key that the app may use for signing but not read. Announced for the pair after the next; no table is built for it.
+- **The same place for a password:** fetching mail from an account elsewhere needs its password again and again. It must lie where the app can use it to sign in but not read it, as the key. No table is built for it either.
 - **What a person notices:** large receivers put unsigned mail into spam or refuse it.
 
 ## 31. An address Mail gives is unknown to the others

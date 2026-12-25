@@ -1,14 +1,15 @@
-import { Button, FileLink, Page, Properties, Property, Row, Stack, Text, TextField, useT, useVisit } from '@a-cloud/ui'
+import { Button, FileLink, Page, Properties, Property, Row, Stack, Text, TextField, useT } from '@a-cloud/ui'
 import { full } from '../shared/format.ts'
 import { mailPath } from '../shared/paths.ts'
 import { written } from '../shared/people.ts'
 import type { Original } from '../shared/types.ts'
+import { useGoing } from '../shared/visit.ts'
 
 const LIMIT = 20_000
 
 export function OriginalView(view: Original) {
   const t = useT()
-  const visit = useVisit()
+  const visit = useGoing()
   return (
     <Page title={t('original')} tabTitle={`${t('original')} – ${view.subject}`}>
       <Stack gap={4}>
