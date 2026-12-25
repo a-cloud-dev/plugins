@@ -10,7 +10,6 @@ use crate::listing::Sight;
 use crate::mailbox::{self, Head, Kind};
 
 const MOST_LETTERS: usize = 40;
-const ENOUGH_TOGETHER: usize = 30;
 
 pub struct Judge<'a> {
     pub sight: &'a Sight<'a>,
@@ -106,24 +105,25 @@ impl<'a> Judge<'a> {
                 wanted.push(words);
             }
         });
-        let mut found = Vec::new();
-        if wanted.len() > 1 {
-            let all = wanted.join(" ");
-            found.extend(index::find(&self.person, &all)?);
+        if wanted.len() > 1 && asks_for_all(expr) {
+            let found = index::find(&self.person, &wanted.join(" "))?;
+            for words in wanted {
+                self.remember(words, &found);
+            }
+            return Ok(found);
         }
-        let together: HashSet<String> = found.iter().map(|hit| hit.message.clone()).collect();
-        let is_enough = asks_for_all(expr) && together.len() >= ENOUGH_TOGETHER;
+        let mut found = Vec::new();
         for words in wanted {
-            let hits = match is_enough {
-                true => Vec::new(),
-                false => index::find(&self.person, words)?,
-            };
-            let ids = hits.iter().map(|hit| hit.message.clone());
-            let ids = ids.chain(together.iter().cloned()).collect();
-            self.bodies.borrow_mut().insert(words.to_owned(), ids);
+            let hits = index::find(&self.person, words)?;
+            self.remember(words, &hits);
             found.extend(hits);
         }
         Ok(found)
+    }
+
+    fn remember(&self, words: &str, hits: &[Hit]) {
+        let ids = hits.iter().map(|hit| hit.message.clone()).collect();
+        self.bodies.borrow_mut().insert(words.to_owned(), ids);
     }
 
     pub fn learn_names(&self, expr: &Expr, heads: &[Head]) -> Result<()> {

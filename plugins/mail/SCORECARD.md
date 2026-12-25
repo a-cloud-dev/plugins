@@ -138,7 +138,7 @@ With 50,000 mails in the inbox: open 41 ms, unread 41 ms, search by sender 78 ms
 
 ## With 50,000 messages, before the core gets faster
 
-One mailbox with 50,230 invented messages in 36,000 conversations, 73,000 in the whole app. Release build of server 327240cd and PostgreSQL 17 on the same computer, each address 20 times over HTTP until the last byte, 2026-12-25. One call to the server for each opening; "sent" is compressed; queries are counted in the log of PostgreSQL for one opening. "Before" is 0.8.8, "now" is 0.8.9.
+One mailbox with 50,280 invented messages in 36,000 conversations, 73,000 in the whole app. Release build of server 327240cd and PostgreSQL 17 on the same computer, each address 20 times over HTTP until the last byte, 2026-12-25. One call to the server for each opening; "sent" is compressed; queries are counted in the log of PostgreSQL for one opening. "Before" is 0.8.8, "now" is 0.8.10.
 
 | Page | Before, median / slowest ms | Now, median / slowest ms | KB sent | Queries before | Queries now |
 | --- | --- | --- | --- | --- | --- |
@@ -153,11 +153,11 @@ One mailbox with 50,230 invented messages in 36,000 conversations, 73,000 in the
 | Bin | 37 / 58 | 28 / 35 | 2.6 | 196 | 156 |
 | Conversation of one mail | 57 / 88 | 54 / 64 | 4.6 | 294 | 243 |
 | Conversation of 200 mails | did not open | 85 / 97 | 7.2 | – | 340 |
-| `from:lena` | 127 / 176 | 102 / 109 | 3.3 | 196 | 154 |
-| Search by subject | 121 / 145 | 92 / 151 | 3.9 | 222 | 156 |
-| Files only | 79 / 100 | 68 / 78 | 3.7 | 320 | 240 |
-| Search for a word | 799 / 984 | 671 / 797 | 5.1 | 459 | 390 |
-| Search for two words | 2519 / 2887 | 2089 / 2369 | 2.4 | 693 | 593 |
+| `from:lena` | 127 / 176 | 102 / 108 | 3.3 | 196 | 152 |
+| Search by subject | 121 / 145 | 96 / 103 | 3.9 | 222 | 158 |
+| Files only | 79 / 100 | 61 / 66 | 3.7 | 320 | 208 |
+| Search for a word | 799 / 984 | 591 / 624 | 5.1 | 459 | 410 |
+| Search for two words | 2519 / 2887 | 587 / 628 | 2.4 | 693 | 248 |
 | Settings, filters | 39 / 51 | 30 / 47 | 2.4 | 231 | 191 |
 
 Whose queries they are, now:
@@ -167,7 +167,8 @@ Whose queries they are, now:
 | Inbox, first tab | 170 | 83 | 24 | 17 | 3 | 22 | 9 |
 | Conversation of one mail | 243 | 119 | 33 | 22 | 3 | 42 | 9 |
 | Conversation of 200 mails | 340 | 166 | 58 | 27 | 3 | 33 | 12 |
-| Search for a word | 390 | 191 | 24 | 18 | 1 | 30 | 58 |
+| Search for a word | 410 | 199 | 24 | 18 | 1 | 27 | 65 |
+| Search for two words | 248 | 117 | 30 | 24 | 1 | 36 | 73 |
 | Settings, filters | 191 | 93 | 22 | 17 | 1 | 37 | 1 |
 
 The rest is the core's own work for the frame, the session and the search (requests 27 and 33).
@@ -180,7 +181,7 @@ In the browser, from the address until the words can be read, 5 times each; the 
 | Inbox, again | 333 / 346 | 18 | 37 |
 | Conversation of 200 mails | 398 / 437 | 34 | 46 |
 
-Mended with it: a conversation of more than about 75 closed mails stopped the page, because its drawing area grew over 4000 px. Now the first three and the last three closed ones stand there, and "Show 193 more messages" brings 50 at a time (`page: a conversation of 200 messages opens folded…`; walked at 1440 and 375 px, by keyboard, mail 100 opened). The person is asked once for each opening, no longer 8 to 14 times, the outgoing mail once instead of three times, and the four fields of a head are searched as one.
+Mended with it: a conversation of more than about 75 closed mails stopped the page, because its drawing area grew over 4000 px. Now the first three and the last three closed ones stand there, and "Show 193 more messages" brings 50 at a time (`page: a conversation of 200 messages opens folded…`; walked at 1440 and 375 px, by keyboard, mail 100 opened). The person is asked once for each opening, no longer 8 to 14 times, the outgoing mail once instead of three times, and the four fields of a head are searched as one. Several words are one question to the index, no longer one for each word, because it knows the receivers too (`search::a_word_of_the_text_and_a_receiver…`), and a search goes over the letters once instead of eight times (`search::a_long_result_goes_on_where_it_stopped`).
 
 Of the search for a word 780 to 1080 ms are one lookup in the shared index of the server, for a mailbox of six mails as well (request 27).
 

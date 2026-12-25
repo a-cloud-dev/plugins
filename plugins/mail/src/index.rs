@@ -12,6 +12,7 @@ use crate::prefs;
 use crate::subscriptions;
 
 const HITS: u32 = 50;
+const LONGEST_PEOPLE: usize = 1000;
 const TALKS_A_STEP: u32 = 10;
 const NEWS_A_STEP: u32 = 40;
 const LONGEST: usize = 16 * 1024;
@@ -100,6 +101,10 @@ pub fn delve(delving: &Delving) -> Result<()> {
 
 fn entry(about: &Subject, letter: &Letter, is_deep: bool) -> Entry {
     let mut text = format!("{} {}\n", letter.from.name, letter.from.address);
+    for people in [&letter.head.recipients, &letter.head.copies] {
+        text.push_str(cut(people, LONGEST_PEOPLE));
+        text.push('\n');
+    }
     for part in &letter.parts {
         text.push_str(&part.name);
         text.push(' ');

@@ -114,6 +114,7 @@ pub fn talks(narrow: &Narrow, after: Option<&str>, limit: u32) -> Result<TalkPag
     let page = store::talks(&person()?, &wish, after, limit)?;
     Ok(TalkPage {
         talks: names(&page.talks),
+        places: page.places,
         next: page.next,
     })
 }

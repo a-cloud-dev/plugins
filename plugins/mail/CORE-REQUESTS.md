@@ -16,7 +16,7 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 - **Measured** on 327240cd with 50,000 mails (`SCORECARD.md`, "before the core gets faster"): the inbox takes 170 queries, 22 of them Mail's. 83 are `SELECT now() = statement_timestamp()`, 24 look up the grants of the component, 17 the schema of the app. A conversation of 200 mails: 340, of them 166, 58 and 27.
 - **What:** within one call ask grants and schema once, and check a connection when it is taken, not before each use.
 - **Also:** `me()` costs a query each time it is called. Mail asks once now; kept for the call, no app would have to watch it.
-- **Two smaller things:** `chr()` is refused in a query without naming the function (the app only hears "the request cannot be processed"), and a drawing area over 4000 px stops the whole page instead of being cut off.
+- **Smaller:** a drawing area over 4000 px stops the whole page ("This app page stopped") instead of being cut off at 4000.
 
 ## 32. Ten seconds until the first word
 
@@ -53,7 +53,7 @@ Seen on 05876c23 while Mail and Contacts were installed side by side.
 - **Again** with 73,255 mails on 327240cd: 954 ms, at worst 1860 ms; every other page of Mail stays under 200 ms at the median.
 - **What:** when `about` is given, narrow `wanted` to that subject. The index is there already: `plugin_search_entries_subject (tenant, plugin_id, about->0->>'kind', about->0->>'id')`. Without `about`: look for the words first; `visible_entries` checks the hits afterwards anyhow.
 - **Why not an own index:** an app cannot have one. Row rules put the tenant first, and `@>`, `ILIKE` and `@@` are not leakproof, so Postgres reads the whole table instead (tried: 121 ms at 50,000 mails, with a gin index beside it).
-- **Mine meanwhile:** one lookup instead of one per word, where the words together find enough.
+- **Mine meanwhile:** one lookup for all words together. On 327240cd with 50,280 mails a search takes 591 ms; 65 of them are Mail's queries.
 
 ## 26. A certificate for `acloud-plugin dev`
 

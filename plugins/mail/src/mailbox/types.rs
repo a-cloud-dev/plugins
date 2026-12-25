@@ -78,6 +78,7 @@ impl From<Who> for Contact {
 
 pub struct TalkPage {
     pub talks: Vec<String>,
+    pub places: Vec<String>,
     pub next: Option<String>,
 }
 

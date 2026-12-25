@@ -17,8 +17,9 @@ pub use judge::Judge;
 pub use marked::marked;
 pub use parse::{Expr, Term, parse};
 
-const PAGES_AT_ONCE: usize = 8;
-const TALKS_PER_PAGE: u32 = 50;
+const TALKS_AT_ONCE: u32 = 400;
+const TALKS_A_STEP: usize = 50;
+const AWAY_AT_ONCE: u32 = 50;
 const ENOUGH: usize = 30;
 const LONGEST: usize = 500;
 const MOST_HITS: usize = 5;
@@ -127,7 +128,7 @@ fn look_away(judge: &Judge<'_>, narrow: &Narrow) -> Result<Vec<String>> {
             folder: Some(judge.sight.folders.of(kind)?.to_owned()),
             ..narrow.clone()
         };
-        let page = mailbox::talks(&within, None, TALKS_PER_PAGE)?;
+        let page = mailbox::talks(&within, None, AWAY_AT_ONCE)?;
         talks.extend(page.talks);
     }
     Ok(talks)
@@ -161,13 +162,18 @@ pub fn run(sight: &Sight<'_>, person: &str, text: &str, after: Option<&str>) -> 
             &mut rows,
         )?;
     }
-    let mut next = after.map(str::to_owned);
-    for _ in 0..PAGES_AT_ONCE {
-        let page = mailbox::talks(&narrow, next.as_deref(), TALKS_PER_PAGE)?;
-        let talks = page.talks;
-        gather(&judge, &expr, &talks, &mut seen, &mut rows)?;
-        next = page.next;
-        if next.is_none() || rows.len() >= ENOUGH {
+    let page = mailbox::talks(&narrow, after, TALKS_AT_ONCE)?;
+    let mut next = page.next;
+    let steps = page.talks.chunks(TALKS_A_STEP);
+    for (talks, places) in steps.zip(page.places.chunks(TALKS_A_STEP)) {
+        gather(&judge, &expr, talks, &mut seen, &mut rows)?;
+        if rows.len() >= ENOUGH {
+            let is_last = places.last() == page.places.last();
+            next = if is_last {
+                next
+            } else {
+                places.last().cloned()
+            };
             break;
         }
     }

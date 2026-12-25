@@ -529,7 +529,7 @@ dependencies = [
 
 [[package]]
 name = "mail"
-version = "0.8.9"
+version = "0.8.10"
 dependencies = [
  "acloud",
  "mail-parser",

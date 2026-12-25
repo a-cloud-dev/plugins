@@ -14,6 +14,7 @@ pub struct Wish {
 
 pub struct Page {
     pub talks: Vec<i64>,
+    pub places: Vec<String>,
     pub next: Option<String>,
 }
 
@@ -99,9 +100,13 @@ pub fn talks(person: &str, wish: &Wish, after: Option<&str>, limit: u32) -> Resu
     }
     let found = asked.rows::<(i64, Timestamp)>()?;
     let is_full = found.len() == limit as usize;
-    let end = found.last().filter(|_| is_full);
+    let places = found
+        .iter()
+        .map(|(talk, at)| format!("{}.{talk}", at.unix_micros()));
+    let places: Vec<String> = places.collect();
     Ok(Page {
-        next: end.map(|(talk, at)| format!("{}.{talk}", at.unix_micros())),
+        next: places.last().filter(|_| is_full).cloned(),
+        places,
         talks: found.into_iter().map(|(talk, _)| talk).collect(),
     })
 }

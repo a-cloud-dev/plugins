@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.10"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A search for several words is about four times as fast and also knows the receivers."]
+de = ["Die Suche nach mehreren Wörtern ist etwa viermal so schnell und kennt auch die Empfänger."]
+
+[[changelog]]
 version = "0.8.9"
 date = "2026-12-25"
 

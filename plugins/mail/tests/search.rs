@@ -1,4 +1,4 @@
-use crate::kit::Post;
+use crate::kit::{Post, letter};
 use acloud::serde_json::json;
 
 fn filled() -> Post {
@@ -36,6 +36,45 @@ fn words_inside_a_message_are_found() {
         asked(&mut post, "lighthouse from:tom"),
         Vec::<String>::new()
     );
+}
+
+#[test]
+fn a_word_of_the_text_and_a_receiver_find_a_sent_mail_together() {
+    let mut post = Post::start();
+    let long = format!(
+        "{} The marigold stands on the quay.",
+        "Dear all. ".repeat(60)
+    );
+    let sent = letter("k1", "lena@example.com", "Flowers", &long);
+    post.ask("/send", sent);
+    post.deliver_all();
+    post.learn();
+
+    assert_eq!(asked(&mut post, "marigold lena"), ["Flowers"]);
+    assert_eq!(asked(&mut post, "marigold tom"), Vec::<String>::new());
+    assert_eq!(asked(&mut post, "marigold OR tom"), ["Flowers"]);
+}
+
+#[test]
+fn a_long_result_goes_on_where_it_stopped() {
+    let mut post = Post::start();
+    for number in 0..70 {
+        let subject = format!("Boat {number}");
+        post.arrive("lena@example.com", &subject, "At the quay.");
+    }
+    let first = post.page("/?q=subject%3Aboat")["list"].clone();
+    let next = first["next"].as_str().expect("there is more").to_owned();
+    let second = Post::told(post.get(&format!("/more?q=subject%3Aboat&after={next}")));
+    let mut found: Vec<String> = [&first, &second]
+        .iter()
+        .flat_map(|list| list["rows"].as_array().expect("rows"))
+        .map(|row| row["id"].to_string())
+        .collect();
+    assert_eq!(found.len(), 70);
+    found.sort();
+    found.dedup();
+    assert_eq!(found.len(), 70);
+    assert!(second["next"].is_null());
 }
 
 #[test]
