@@ -41,7 +41,9 @@ fn who_one_writes_to_is_frequent_or_another_contact() {
     let mut kit = Kit::start();
     let id = mira(&mut kit);
     let both = [("Mira", "MIRA@example.com"), ("", "tom@example.com")];
+    assert_eq!(kit.props("/")["frame"]["has_written"], false);
     wrote(&mut kit, &both).expect("told");
+    assert_eq!(kit.props("/")["frame"]["has_written"], true);
     wrote(
         &mut kit,
         &[("", "mira.holm@example.net"), ("Odd", "no address")],

@@ -99,8 +99,8 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
       <NavSection>
         <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} count={frame.total} />
         <NavItem label={t('nav.starred')} icon="star" to="/?view=starred" active={at === 'starred'} />
-        <NavItem label={t('nav.often')} icon="comment" to="/often" active={at === 'often'} />
-        <NavItem label={t('nav.others')} icon="user" to="/others" active={at === 'others'} />
+        {frame.has_written || at === 'often' ? <NavItem label={t('nav.often')} icon="comment" to="/often" active={at === 'often'} /> : null}
+        {frame.has_written || at === 'others' ? <NavItem label={t('nav.others')} icon="user" to="/others" active={at === 'others'} /> : null}
       </NavSection>
       <LabelNav frame={frame} at={at} chosen={chosen} onNew={() => setNaming(true)} />
       {frame.books.length > 1 ? (

@@ -132,6 +132,13 @@ pub fn contacted(person: &str) -> Result<Vec<Contacted>> {
     Ok(found.collect())
 }
 
+pub fn has_any(person: &str) -> Result<bool> {
+    let found: Vec<(i32,)> = statement("SELECT 1 FROM reached WHERE person = $1 LIMIT 1")
+        .bind(person.to_owned())
+        .rows()?;
+    Ok(!found.is_empty())
+}
+
 pub fn forget_old() -> Result<()> {
     statement(
         "DELETE FROM reached WHERE id IN (SELECT id FROM (

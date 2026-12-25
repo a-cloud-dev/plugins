@@ -4,7 +4,7 @@ import './index.tsx'
 import { inParcels, onPaper, parted } from './shared/paper.ts'
 import { NOTHING, type FrameData } from './shared/types.ts'
 
-const frame: FrameData = { books: [], labels: [], prefs: { sort: 'first', columns: [] }, total: 150, undo: null }
+const frame: FrameData = { books: [], labels: [], prefs: { sort: 'first', columns: [] }, total: 150, undo: null, has_written: false }
 const query = { q: '', label: 'Choir', book: '', view: '', page: 0 }
 const person = (name: string) => ({ ...NOTHING, name })
 const sheet = (data: object, visit: (visit: Visit) => object) => openPage({ view: 'Print', data: JSON.parse(JSON.stringify({ frame, query, ids: [], ...data })), visit: (one) => ({ value: visit(one) }) as never })

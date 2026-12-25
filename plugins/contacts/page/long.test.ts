@@ -19,7 +19,7 @@ const filled = (value: string): Fields => {
 
 const book = { id: 'b1', name: long.slice(0, 100), description: long.slice(0, 500), colour: '#427bfa', role: 'owner' as const, owner: long.slice(0, 200), usual: true, count: 2, shares: [{ id: 's', kind: 'user' as const, party: '2', name: long.slice(0, 200), role: 'edit' as const }] }
 const undo = { step: 's1', action: 'removed', count: 1, name: long }
-const frame: FrameData = { books: [book, { ...book, id: 'b2', role: 'edit' }], labels: [{ name: long.slice(0, 100), count: 1 }], prefs: { sort: 'first', columns: ['email', 'phone', 'company', 'labels', 'city', 'birthday'] }, total: 2, undo }
+const frame: FrameData = { books: [book, { ...book, id: 'b2', role: 'edit' }], labels: [{ name: long.slice(0, 100), count: 1 }], prefs: { sort: 'first', columns: ['email', 'phone', 'company', 'labels', 'city', 'birthday'] }, total: 2, undo, has_written: true }
 const person = { id: 1, version: 'v1', book: 'b1', book_name: long.slice(0, 100), can_write: true, fields: filled(long), photo: true, updated_at: at, reference: '/person?book=b1&uid=u1', damaged: true, hidden: true }
 const row = { id: 1, name: long, company: long, job: long, email: long, phone: '1'.repeat(2000), city: long, labels: [long, long], starred: false, book: 'b1', birthday: '--01-02', photo: true }
 const member = (id: number, value: string): Member => ({ id, name: value, email: value, phone: value, company: value, book: long.slice(0, 100), fields: filled(value), photo: true })

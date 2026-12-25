@@ -4,15 +4,17 @@ use acloud::serde_json::Value;
 use crate::books::Books;
 use crate::contacted::Circle;
 use crate::deeds::Deeds;
+use crate::events::Events;
 use crate::exchange::export::State;
 use crate::exchange::import::Report;
 use crate::history;
-use crate::history::{Events, Undo};
+use crate::history::Undo;
 use crate::labels::{self, LabelRow};
 use crate::list::{Found, ListQuery};
 use crate::merge::{Group, Groups};
 use crate::person::Shown;
 use crate::prefs::{self, Prefs};
+use crate::reached;
 use crate::sharing::{self, BookRow};
 
 #[data]
@@ -22,6 +24,7 @@ pub struct Frame {
     pub prefs: Prefs,
     pub total: i64,
     pub undo: Option<Undo>,
+    pub has_written: bool,
 }
 
 impl Frame {
@@ -37,6 +40,7 @@ impl Frame {
             labels: labels::all(books, person)?,
             prefs: prefs::load(person)?,
             undo: history::latest(books, person)?,
+            has_written: reached::has_any(person)?,
         })
     }
 }

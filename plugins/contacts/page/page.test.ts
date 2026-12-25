@@ -10,7 +10,7 @@ import { acted } from './shared/undo.ts'
 import { NOTHING, type FrameData, type Row } from './shared/types.ts'
 
 const book = { id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner' as const, owner: 'Anna', usual: true, count: 2, shares: [] }
-const frame: FrameData = { books: [book], labels: [{ name: 'Choir', count: 1 }], prefs: { sort: 'first', columns: ['email', 'phone'] }, total: 2, undo: null }
+const frame: FrameData = { books: [book], labels: [{ name: 'Choir', count: 1 }], prefs: { sort: 'first', columns: ['email', 'phone'] }, total: 2, undo: null, has_written: true }
 const row = (id: number, name: string): Row => ({ id, name, company: '', job: '', email: `${id}@example.com`, phone: '', city: '', labels: [], starred: id === 1, book: 'b1', birthday: '', photo: false })
 const query = { q: '', label: '', book: '', view: '', page: 0 }
 const found = { rows: [row(1, 'Ida Lund'), row(2, 'Tom Berg')], total: 2, page: 0, pages: 1, letters: [] }
@@ -45,6 +45,15 @@ test('selected people are deleted after a question', async () => {
 test('an empty list helps to begin', async () => {
   const page = await people({ found: { ...found, rows: [], total: 0 } })
   expect(page.find('Empty', 'No contacts yet')).toBeTruthy()
+})
+
+test('who one writes to has a place only once there is somebody', async () => {
+  const names = async (has_written: boolean) => (await people({ frame: { ...frame, has_written } })).all('NavItem').map((one) => one.props.label)
+  expect(await names(true)).toEqual(expect.arrayContaining(['Frequently contacted', 'Other contacts']))
+  const without = await names(false)
+  expect(without).toContain('Starred')
+  expect(without).not.toContain('Frequently contacted')
+  expect(without).not.toContain('Other contacts')
 })
 
 test('editing sends only what changed, with the version that was read', async () => {

@@ -35,7 +35,7 @@ export type Book = { id: string; name: string; description: string; colour: stri
 export type Label = { name: string; count: number }
 export type Prefs = { sort: 'first' | 'last'; columns: string[] }
 export type Undo = { step: string; action: string; count: number; name: string }
-export type FrameData = { books: Book[]; labels: Label[]; prefs: Prefs; total: number; undo: Undo | null }
+export type FrameData = { books: Book[]; labels: Label[]; prefs: Prefs; total: number; undo: Undo | null; has_written: boolean }
 
 export type Query = { q: string; label: string; book: string; view: string; page: number }
 export type Row = {
