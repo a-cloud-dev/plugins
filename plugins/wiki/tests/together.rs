@@ -1,4 +1,6 @@
 use crate::kit::{Wiki, is_refused, paragraph, text};
+use acloud::db::statement;
+use acloud::events::platform;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 use wiki::rooms::Room;
@@ -66,6 +68,29 @@ fn a_page_has_one_draft_that_everybody_writes_and_anybody_publishes() {
     assert_eq!(latest["author"]["name"], "Ben Cole");
     assert_eq!(latest["with"][0]["name"], "Ada Berg");
     assert_eq!(enter(wiki.ada(), page), room);
+}
+
+#[test]
+fn a_person_who_is_removed_leaves_the_drafts_and_touches_no_other() {
+    let (mut wiki, page) = start();
+    let space = wiki.space("quay", json!({}));
+    let other = wiki.page(space, None, "Alone", "x");
+    let room = enter(&mut wiki, page);
+    enter(wiki.ben(), page);
+    write(&mut wiki, page, room, ("2", "by ben"));
+    let alone = enter(wiki.ada(), other);
+    write(&mut wiki, other, alone, ("1", "by ada"));
+    let rows = |wiki: &mut Wiki| -> Vec<(i64, i64, String)> {
+        let all = "SELECT page, xmin::text::bigint, writers::text FROM draft ORDER BY page";
+        wiki.app.run(|| statement(all).rows()).unwrap()
+    };
+    let before = rows(&mut wiki);
+    wiki.app.deliver(platform::PERSON_REMOVED, "2").unwrap();
+    let after = rows(&mut wiki);
+    assert_eq!(before.len(), 2);
+    assert!(before[0].2.contains("\"2\""), "{before:?}");
+    assert!(!after[0].2.contains("\"2\""), "{after:?}");
+    assert_eq!(before[1], after[1]);
 }
 
 #[test]
