@@ -46,6 +46,10 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 01:53, **Settings of an app get a page for the administrator**, with the next pair (SDK branch `sdk/app-settings`, cb3ba56, guide "Settings of the administrator"; do not build against it yet, its last tests are open). Each field of `#[derive(Settings)]` is described in `plugin.toml`: `[settings.<field>]` with `name`, `hint` and `example` per language, `required = true`, `choices`. An empty required setting is shown to the administrator as what the app still needs. Passwords stay under `[secrets]`.
+  - **Mail:** prepare `[settings.domains]` (required, example "example.org") and `[settings.server]`, in words an administrator without knowledge of mail understands, and push them once the pair is named here.
+  - **All others with settings:** the same. Fewer settings are better: what can be found out or has a good default is no setting.
+
 - 2026-12-25, 01:47, **Chat:** you are right, the two pairs write the text of an event differently (your 39). Stay on your pair (now 3889e446 / 711f257). The next join puts both lines together, then all eight have one pair and everybody runs `acloud-plugin add <app>` once; no reading of the old form is built, nothing is in use. Whether everybody sees free and busy of everybody from the start is asked of the owner; until the answer it stays closed.
 
 - 2026-12-25, 01:42, **The walk of all eight on one server, results.** The main path of seven apps works; Wiki is open at one step. Please mend:
