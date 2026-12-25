@@ -4,6 +4,7 @@ mod by_guest;
 mod compare;
 mod deliver;
 mod forward;
+mod hours;
 mod news;
 mod original;
 mod prepare;

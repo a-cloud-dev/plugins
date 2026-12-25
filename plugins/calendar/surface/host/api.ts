@@ -9,6 +9,7 @@ export type CalendarSettings = {
   showWeekends: boolean
   showWeekNumbers: boolean
   work: WorkSpan[]
+  declining: { zone: string; note: string } | null
   secondZone: string | null
   clocks: string[]
   defaultReminder: number | null

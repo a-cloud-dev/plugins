@@ -12,7 +12,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | --- | --- | --- | --- |
 | Day, week, month, schedule, 4 days, year (6084644) | 3 | equal | **B** all views at 1440, 768 and 375 pixels, light and dark; `surface/app/state/range.test.ts`, `surface/app/views/schedule.test.ts`; one bar holds Today, the arrows, the month and the views, also as entries of the menu on a phone, and a finger swipes from week to week: `surface/app/state/swipe.test.ts`, `page/shown.test.ts`, **B** at 1440, 768 and 375; the schedule goes on by scrolling, the month stays at the top: `range.test.ts`, **B** at 1440 and 375 |
 | Work week, hiding weekends (6084644) | 2 | equal | **B** key `6`; settings |
-| Working hours in the grid (7638168) | 2 | worse | Every day has its own hours, up to three spans, shaded in the grid and used when a time is searched: **B**; `surface/app/state/work.test.ts`, `tests/text.rs`. Nothing declines meetings outside of them |
+| Working hours in the grid (7638168) | 2 | equal | Every day has its own hours, up to three spans, shaded in the grid and used when a time is searched: **B**; `surface/app/state/work.test.ts`, `tests/text.rs`. Invitations outside of them are declined with a message on wish, for people of one a.cloud: `tests/hours.rs`, **B** with two people at 1440 and the setting at 375. A series is declined only when none of its dates fits; a guest from outside answers for themselves |
 | Previous, next, today, small month, go to a date (37034) | 3 | equal | **B** `n` `p` `t` `g` |
 | Week numbers (6084644) | 1 | equal | **B** in the grid and the small month |
 | Second time zone (37064) | 2 | equal | **B** settings; `surface/app/engine/time.test.ts` |

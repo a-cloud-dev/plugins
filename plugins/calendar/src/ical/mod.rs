@@ -43,7 +43,7 @@ pub use read::{may_change, may_invite, may_see};
 pub use said::{Dates, Said};
 use scope::Edit;
 use time::When;
-pub use time::parse_duration;
+pub use time::{parse_duration, resolve as instant};
 use tree::{Item, Node, Prop};
 pub use write::quote;
 pub use zones::zone;

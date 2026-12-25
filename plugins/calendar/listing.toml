@@ -71,6 +71,14 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "3.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Calendar can decline invitations outside of your working hours for you, with a message."]
+de = ["Der Kalender kann Einladungen außerhalb deiner Arbeitszeit für dich ablehnen, mit einer Nachricht."]
+
+[[changelog]]
 version = "3.2.0"
 date = "2026-12-25"
 

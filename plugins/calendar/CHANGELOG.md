@@ -1,5 +1,9 @@
 # Changes
 
+## 3.3.0
+
+- On wish invitations from people of this a.cloud outside of one's working hours are declined at once, with a message to the organizer. Whole days and series with a date that fits are asked as ever, and one can still say yes.
+
 ## 3.2.0
 
 - The organizer can allow guests to change an event. They edit it, drag it to another time, change the guests, for one date, from one date on or for all, and Undo takes it back for everyone. The organizer hears who changed it.

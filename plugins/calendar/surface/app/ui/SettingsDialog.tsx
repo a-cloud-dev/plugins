@@ -15,6 +15,7 @@ import { VIEW_ORDER } from '../state/range'
 import { reminderText, usualMinutes } from '../state/reminders'
 import { isWorkable } from '../state/work'
 import { zoneOptions } from '../state/zones'
+import { DeclineOutside } from './DeclineOutside'
 import { DiscardDialog } from './DiscardDialog'
 import { onSaveKeys } from './keys'
 import { WorkHours } from './WorkHours'
@@ -147,6 +148,7 @@ export function SettingsDialog({ settings, onSaved, onClose }: Props) {
         <Events draft={draft} patch={patch} />
         <Section title={t('cal.settings.work')} hint={t('cal.settings.workHint')}>
           <WorkHours work={draft.work} onChange={(work) => patch({ work })} />
+          <DeclineOutside declining={draft.declining} onChange={(declining) => patch({ declining })} />
           {isFine ? null : <p role="alert" className="text-sm text-destructive">{t('cal.work.wrong')}</p>}
         </Section>
         <Zones draft={draft} patch={patch} />

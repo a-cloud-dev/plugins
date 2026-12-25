@@ -21,6 +21,8 @@ mod following;
 #[cfg(test)]
 mod forward;
 #[cfg(test)]
+mod hours;
+#[cfg(test)]
 mod invitations;
 #[cfg(test)]
 mod invited;

@@ -18,6 +18,7 @@ const MOST_REMINDERS: usize = 5;
 const MOST_CLOCKS: usize = 10;
 const MOST_SPANS: usize = 21;
 const EVENT_MINUTES: [u16; 9] = [10, 15, 20, 30, 45, 60, 90, 120, 180];
+const LONGEST_NOTE: usize = 500;
 const MOST_HIDDEN: usize = 200;
 
 #[acloud::data]
@@ -46,12 +47,20 @@ impl Reminders {
 
 #[acloud::data]
 #[derive(Clone)]
+pub struct Declining {
+    pub zone: String,
+    pub note: String,
+}
+
+#[acloud::data]
+#[derive(Clone)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub week_start: u8,
     pub show_weekends: bool,
     pub show_week_numbers: bool,
     pub work: Vec<WorkSpan>,
+    pub declining: Option<Declining>,
     pub second_zone: Option<String>,
     pub clocks: Vec<String>,
     pub default_reminder: Option<i32>,
@@ -76,6 +85,7 @@ impl Default for Settings {
                     end: 1020,
                 })
                 .collect(),
+            declining: None,
             second_zone: None,
             clocks: Vec::new(),
             default_reminder: Some(DEFAULT_REMINDER),
@@ -131,6 +141,12 @@ impl Settings {
         if !EVENT_MINUTES.contains(&self.event_minutes) || self.clocks.len() > MOST_CLOCKS {
             return refused("unknown length or too many clocks");
         }
+        if let Some(declining) = &self.declining {
+            if declining.note.chars().count() > LONGEST_NOTE {
+                return refused("the message is too long");
+            }
+            ical::check_zone(Some(&declining.zone))?;
+        }
         self.clocks
             .iter()
             .try_for_each(|zone| ical::check_zone(Some(zone)))?;
@@ -172,6 +188,33 @@ pub fn mine() -> Result<Mine> {
             hidden: found.hidden.0,
         },
     ))
+}
+
+pub struct Hours {
+    pub person: String,
+    pub work: Vec<WorkSpan>,
+    pub declining: Declining,
+}
+
+pub fn declining(people: &[String]) -> Result<Vec<Hours>> {
+    if people.is_empty() {
+        return Ok(Vec::new());
+    }
+    let rows = Preference::query()
+        .filter(Preference::PERSON.is_in(people.iter().cloned()))
+        .all()?;
+    let hours = |row: Preference| {
+        let Settings {
+            work, declining, ..
+        } = row.settings.0;
+        let declining = declining.filter(|_| !work.is_empty())?;
+        Some(Hours {
+            person: row.person,
+            work,
+            declining,
+        })
+    };
+    Ok(rows.into_iter().filter_map(hours).collect())
 }
 
 const HELD: &str = r#"INSERT INTO "preference" ("person", "settings", "hidden") VALUES ($1, $2, $3)
