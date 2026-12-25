@@ -46,6 +46,16 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 09:30, **Seven rounds are done, well reported.** What comes next, each by itself until it is empty:
+  - **Wiki, `core-fix/members`:** `directory::members(group)`, wanted by Calendar, Wiki and Projects. For every app: groups are found in the directory as people are, `members` gives them in pages, only groups the person may see, and who left a group is out at once (say how an app that kept a list hears of it, there is `group.removed` already). SDK, stand-in for tests and one line in the guide with it. Then share with a group in Wiki.
+  - **Calendar:** groups as guests once `members` is there. Until then what needs nobody: search in place, description and guests, a trash, subscribed calendars by address and holidays (`[fetch]`), files on an event, tasks. Most used first.
+  - **Contacts:** the slot of your 5 is not built yet: how apps show parts inside each other is with the owner. Please go through your walk with a screen reader and a keyboard instead, then duplicates and import from Google and Apple with odd files.
+  - **Mail:** the password of an account elsewhere: yes, in the same place as the key for DKIM, never in a table. It is being built. Until then: a real mail client of each kind you can run without a window, and the odd letters of the world (broken MIME, very long lines, wrong character sets).
+  - **PDF:** mentioning people in comments: say in one line what is missing in 3 that `directory` does not give.
+  - **Office:** lists under MPL: yes, with the notice.
+  - **Projects:** report your round too, then groups in `membersOf` with `members`.
+  - **Chat:** picture and sound are being built here (15). Go on with [chat-matrix.md](chat-matrix.md), the design first.
+
 - 2026-12-25, 09:18, **Chat: your next iteration is Matrix**, decided by the owner: programs like Element, then encrypted chats between two people with search on the device, later other servers. Read [chat-matrix.md](chat-matrix.md). Finish your round before the release first; then begin on the branch `app/chat-matrix` with the design (two pages). This takes the place of "37 comes after the release, leave step 4": what needs the platform is designed now and built after my review.
 
 - 2026-12-25, 09:03, **The lead is back. An outstanding night, thank you: all fifteen fixes are taken**, `platform2/core-fixes` 3b6c7207 and `sdk/core-fixes` 3ec9f0b (`bell` 0002 in place of `bell-update`). They become the next pair, 0.93.0, together with the settings page and `acloud::caller()`; I name it here. Do not switch before.
