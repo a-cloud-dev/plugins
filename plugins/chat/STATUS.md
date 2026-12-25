@@ -9,6 +9,6 @@
 6. No GIFs, no translation, no mail to a channel, no handing over of a call.
 
 **For the platform:** `core-fix/bell`, now with a second patch: after an update a page began with old data, and Chat wrote an old draft over a newer one. `core-fix/installed`, for a.cloud and the SDK. All patches of the others run together with Chat in a real a.cloud, notes are in their READMEs.
-**Next:** what of 6 needs no service from outside, then the new pair as soon as it is named.
+**Next:** Matrix on `app/chat-matrix`. The design is there for review: `plugins/chat/docs/matrix.md`, with five questions and what I take without an answer. Until then I build what needs no new piece of the platform. The new pair as soon as it is named.
 **Waits for:** CR 15, 17, 38; the pair 0.93.0 (then `acloud-plugin add calendar` again, 39, and `is_installed`). After the release: CR 33, 35, 37, notices to phones.
 **Questions:** none. `core-fix/bell` 0002 takes the place of `bell-update`, both READMEs say so.
