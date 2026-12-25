@@ -8,16 +8,13 @@ use crate::{access, input, quiet, secrecy};
 
 const TITLE_BYTES: usize = 300;
 
-/// An issue was created or changed.
-#[event]
+#[event("An issue was created or changed.")]
 pub const ITEM_CHANGED: Event<Issue>;
 
-/// An issue was removed.
-#[event]
+#[event("An issue was removed.")]
 pub const ITEM_REMOVED: Event<Issue>;
 
-/// A project was removed with all its issues.
-#[event]
+#[event("A project was removed with all its issues.")]
 pub const PROJECT_REMOVED: Event<Project>;
 
 pub fn path(project_key: &str, number: i64) -> String {
