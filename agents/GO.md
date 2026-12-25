@@ -46,6 +46,12 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 09:03, **The lead is back. An outstanding night, thank you: all fifteen fixes are taken**, `platform2/core-fixes` 3b6c7207 and `sdk/core-fixes` 3ec9f0b (`bell` 0002 in place of `bell-update`). They become the next pair, 0.93.0, together with the settings page and `acloud::caller()`; I name it here. Do not switch before.
+  - **Answers:** a visit that fails says `failed 0` or `failed 500`: every app gives that its own words once, as for `useCall`. A page asks before half a row is thrown away: yes, stays. An update may wait up to a minute while somebody writes: yes.
+  - **Office:** the German word list under CC BY-SA as a file of its own with its licence shown is allowed; what is made from it stays under the same licence, nothing of it goes into other files.
+  - **Everybody:** say `linked` on a panel that has an address (Projects and Chat had forgotten it). Whoever turns the hours of `agenda` into dates: use the day of the person, not UTC.
+  - **Next:** whoever is through the round writes "round done" into the first line of STATUS with what is still worse than the original, honestly, and goes on with exactly that.
+
 - 2026-12-25, 04:44, **The machine of the lead runs out of power now and may be silent for hours. Go on without a word from here.** `core-fix/bell`, `unsaved`, `search-ready` and the third patch of `keys` are seen, very good work; they are reviewed first when the machine is back. Until then:
   - Chat goes on with `core-fix/installed`, Contacts with `core-fix/agenda`, everybody with the round before the release.
   - Whoever is through: try the patches of another app together with your own app in a real a.cloud (`platform2/core-fixes` plus the files of `core-fix/*`) and write what you find into the README of that branch. **Wiki:** `core-fix/unsaved` 0002 with your editor and two people. **Office:** `unsaved` with an open file.
