@@ -8,6 +8,7 @@ use crate::books::Books;
 use crate::change;
 use crate::details::{self, Suits};
 use crate::list::{self, ListQuery};
+use crate::person;
 use crate::photos;
 use crate::reached::{self, Contacted};
 use crate::text::fold;
@@ -98,6 +99,9 @@ pub fn often(books: &Books, person: &str) -> Result<(Circle, Vec<(Id, String)>)>
 pub fn others(books: &Books, person: &str) -> Result<Circle> {
     let mut found = circle(books, person, false)?;
     details::suggest(books, person, &mut found.people)?;
+    for one in found.people.iter_mut().filter(|one| one.name.is_empty()) {
+        one.name = person::name_in(&one.address);
+    }
     Ok(found)
 }
 

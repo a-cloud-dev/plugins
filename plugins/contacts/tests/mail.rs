@@ -84,6 +84,17 @@ fn a_name_once_known_stays_and_the_most_written_to_come_first() {
 }
 
 #[test]
+fn who_has_no_name_yet_is_shown_by_the_name_they_would_be_saved_under() {
+    let mut kit = Kit::start();
+    wrote(&mut kit, &[("", "tom_van.berg@example.com")]).expect("told");
+    let shown = kit.props("/others")["circle"]["people"].clone();
+    assert_eq!(shown[0]["name"], "Tom Van Berg");
+    kit.post("/many", json!({"text": " <tom_van.berg@example.com>"}));
+    assert!(people(&mut kit, "/others").is_empty());
+    assert!(kit.id("Tom Van Berg") > 0);
+}
+
+#[test]
 fn a_label_gives_the_addresses_of_its_contacts_only() {
     let mut kit = Kit::start();
     let id = mira(&mut kit);

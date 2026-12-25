@@ -217,13 +217,17 @@ fn read_line(line: &str) -> Option<Fields> {
     if name.is_empty()
         && let Some(address) = fields.emails.first()
     {
-        let words = address.value.split('@').next().unwrap_or_default();
-        let words = words.split(['.', '_', '-']).filter(|one| !one.is_empty());
-        fields.name = words.map(capital).collect::<Vec<_>>().join(" ");
+        fields.name = name_in(&address.value);
     } else {
         fields.name = name.join(" ");
     }
     Some(fields)
+}
+
+pub fn name_in(address: &str) -> String {
+    let words = address.split('@').next().unwrap_or_default();
+    let words = words.split(['.', '_', '-']).filter(|one| !one.is_empty());
+    words.map(capital).collect::<Vec<_>>().join(" ")
 }
 
 fn capital(word: &str) -> String {

@@ -21,7 +21,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Mail or call from the list | 2 | equal | `the list shows faces and leads to a mail and a call, the navigation counts`, B: one click on the address or the number, the list stays where it is. On a phone the columns are hidden, there it takes the page of the contact |
 | Copy an address or a number *(known)* | 2 | equal | `every way to reach a person is a link and can be copied`, B: a button beside every address and number, clipboard read back |
 | Star, starred on top *(known)* | 2 | equal | `the_list_is_sorted_…`, B |
-| Frequently contacted [6174430] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, `a_name_once_known_stays_and_the_most_written_to_come_first`, B with a second app that reports as Mail will (`wrote`). Empty until Mail calls it. Google also counts other apps |
+| Frequently contacted [6174430] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, `a_name_once_known_stays_and_the_most_written_to_come_first`, B with the real Mail app (below, "With Mail and Calendar"). Google also counts other apps |
 | Recent mails and meetings with a person *(known)* | 2 | missing | Both left the page: Mail and Calendar call this app for suggestions and birthdays, and the platform refuses apps that call each other. They come back through a slot (core request 5). The code that read the calendar is in 49da681, `src/meetings.rs` |
 | Birthday with age, on the home page of the day [13748346, calendar] | 2 | equal | `birthdays_are_on_the_home_page_and_for_other_plugins`; other plugins can ask for them |
 | Print [6174430] | 1 | equal | `what_is_printed_is_what_the_list_shows_in_its_order`, `chosen_people_are_printed_in_the_order_given_and_foreign_ones_never`, B: the list, a search, a label, selected people or one contact on white paper without navigation, no contact cut by the end of a page; up to 5,000, ready after 3.5 s with 10,000 contacts. In B the last step was replaced: the call to print was seen, and the paper written as PDF (80 contacts, 6 pages A4). A real printer not |
@@ -82,7 +82,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | --- | --- | --- | --- |
 | Give others access to the contacts [2590392] | 2 | better | `an_editor_changes_and_a_revoked_right_ends_at_once`, B with two people. For everyone, not only paid accounts; per address book; read, edit or manage; also for groups. Google: all or nothing, up to 25 people of the same domain |
 | Directory of the organisation [9310345, a/users] | 2 | missing | the directory of a.cloud has names only (core request 6) |
-| "Other contacts": who one has written to [1069522] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, B: one click saves, several at once too. Newsletters do not get in, because only sent mail counts |
+| "Other contacts": who one has written to [1069522] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, B with the real Mail app: one click saves, several at once too. Somebody without a name is shown by the name they would be saved under, `who_has_no_name_yet_is_shown_by_the_name_they_would_be_saved_under`. Newsletters do not get in, because only sent mail counts |
 | Block or hide a contact *(known)* | 1 | worse | hiding: `a_hidden_contact_leaves_the_list_of_one_person_only`, B: hidden for oneself, also in a shared address book, search still finds it. Blocking belongs to mail and telephone |
 
 ### Keys
@@ -143,7 +143,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (141 tests against PostgreSQL 17) and `build` are green, 58 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (142 tests against PostgreSQL 17) and `build` are green, 58 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 
@@ -202,6 +202,8 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 **One card, one place.** No second copy: the vCard stands in the same row as what the list shows. `a_contact_made_private_on_a_phone_leaves_the_others_and_comes_back`, `stored_counts_follow_every_change`. One counter for each book: `fifty_people_write_in_fifty_books_and_nobody_waits_for_another_book`. A card that arrives as a file: `a_card_the_server_took_for_a_file_is_stored_and_a_huge_one_is_refused`. An answer over 1 MB: `a_large_answer_is_kept_for_the_phone_and_given_back_after_an_hour`.
 
 **49,800 contacts (B, a.cloud efc3b144, invented).** The query of the list takes PostgreSQL 1.4 ms (21 before), the whole page 57 ms, page 200 85, page 400 131, search 84, merge 164, history 79. A phone: first sync of all 1.4 s, sync of what is new 16 ms, 200 cards with text 35 ms, all with text 2.7 s (26 MB).
+
+**With Mail and Calendar (B, the real apps together).** Server 5f1b2d60, SDK 7577993, Mail 1a98ea30, Calendar 80b11eb2, 80 invented contacts, two people. In Mail three letters bring the people of Contacts under "To". A mail that arrived puts its receiver into "Other contacts"; one that was not delivered does not. Saved from there, the person stands under "Frequently contacted" and comes first in Mail. Their answer with a number in the signature brings this number to their page, to add with one click. The guests of an event in Calendar are suggested from Contacts, the one written to most first. Mail tells Contacts about 3 seconds after the person has it open, not at the moment of sending.
 
 **Suggestions (B, server 52ea6e80, a second app that asks).** `whom_one_writes_to_is_suggested_first_saved_or_not`: people one wrote to are found saved or not, among equals the one written to most stands first, and without words the most written to. The same function serves Mail, Calendar and whoever asks. Middle of eight calls with 10,000 contacts and 2,000 people written to: 28 to 44 ms; with 80 contacts 10 to 13 ms. The calendar app 9d86a33c was installed and ran beside Contacts on that server; it does not ask for suggestions yet. Not walked with the mail app: its version that calls Contacts needs the pair with services. The interface it was built against (`deps/contacts.wit`) is the one of today.
 

@@ -1,6 +1,6 @@
 # Status of contacts
 
-2026-12-25, 00:45 CET
+2026-12-25, 01:30 CET
 
 **Leaves the core: step 4 stands, the core code can go.** On the pair without apps in the core, a.cloud 52ea6e80 and SDK 9e4384e (0.91.0), both unchanged. `/remote.php/dav/addressbooks` and `/.well-known/carddav` are answered by this app. A script that speaks as a phone walked it with two people who share a book: 33 steps, all right, also with 49,800 contacts (`SCORECARD.md`, "A phone on a real server"). A real phone has not been tried.
 
@@ -9,7 +9,7 @@
 - **Suggestions, for Calendar, Mail and all:** `find(words, how_many)` of Contacts now also finds people one wrote to and has not saved, the most written to first, and without words gives those. Same signature, nothing to rebuild. `birthdays(from, to)` is there for Calendar. See `README.md`, "For other apps".
 - **Settled by the lead:** Contacts calls nobody. The meetings and mails of a person wait for the slot `contact.activity` (CORE-REQUESTS 5).
 - **Found, may concern every app:** a text over the limit of an element stops the whole page. One very long value from a phone closed the list for all who share the book; an index of PostgreSQL also refuses text over 2,700 bytes. Both mended here and tested on every page. Also: an app built for an older pair that no longer starts stops the installation of every other app (CORE-REQUESTS 8, 9).
-- **New:** one column, no word above the card, an arrow back on a phone; contacts can be printed.
-- **Next:** the score card. **Waits for:** the slot for mails and meetings (5), details in the directory (6); blocking belongs to Mail; one pair for Mail and Contacts, to walk both together (Mail is on the pair with services).
+- **New:** walked together with the real Mail 1a98ea30 and Calendar 80b11eb2 on 5f1b2d60 / 7577993: suggestions in both, "Other contacts", "Frequently contacted" and numbers from signatures all work (`SCORECARD.md`, "With Mail and Calendar"). A contact holds 500 values of a kind.
+- **Next:** the score card. **Waits for:** the slot for mails and meetings (5), details in the directory (6); blocking belongs to Mail.
 
 **Questions:** none.
