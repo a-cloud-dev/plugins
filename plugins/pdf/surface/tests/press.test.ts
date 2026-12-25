@@ -17,6 +17,8 @@ test('every rule of the print check has words in both languages', () => {
 test('pages are not listed when the cutting edge is missing on all of them', () => {
   const rule: Judged = { rule: 'trim', status: 'manual', count: 2, places: [{ page: 0, box: null }, { page: 1, box: null }] }
   expect(quieted([rule], 2)[0]?.places).toEqual([])
+  expect(quieted([{ ...rule, rule: 'screen' }], 2)[0]?.places).toEqual([])
+  expect(quieted([{ ...rule, rule: 'thin' }], 2)[0]?.places).toHaveLength(2)
   expect(quieted([rule], 3)[0]?.places).toHaveLength(2)
 })
 

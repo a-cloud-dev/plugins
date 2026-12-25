@@ -1,8 +1,9 @@
 use crate::bleed::{LEAST, with_bleed};
 use crate::desk::Desk;
+use crate::screen::screen_pages;
 use crate::standins::with_stand_ins;
 use pdfcraft_engine::printcheck::PageBoxes;
-use pdfcraft_engine::{ColourTarget, ConvertColours, Edit, Hairlines};
+use pdfcraft_engine::{ColourTarget, ConvertColours, Document, Edit, Hairlines};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -10,6 +11,8 @@ use std::collections::BTreeMap;
 const COARSE: f64 = 150.0;
 const SOFT: f64 = 300.0;
 const MOST: usize = 100;
+const TINY: f64 = 5.0;
+const QUIET: [&str; 3] = ["Link", "Widget", "Popup"];
 const NAMED: usize = 12;
 const ALIKE: f64 = 1.0;
 const THIN: Hairlines = Hairlines {
@@ -101,6 +104,36 @@ impl Desk {
         self.thin_among(second, found);
     }
 
+    fn tiny(document: &Document) -> Vec<u32> {
+        let is_tiny = |page: &usize| {
+            let blocks = document.text_blocks(*page);
+            let mut seen = blocks.iter().filter(|held| !held.invisible);
+            seen.any(|held| held.size < TINY && !held.text.trim().is_empty())
+        };
+        let pages = (0..document.info.pages.len()).filter(is_tiny);
+        let pages = pages.take(NAMED + 1);
+        pages
+            .filter_map(|page| u32::try_from(page + 1).ok())
+            .collect()
+    }
+
+    fn looks(&self) -> Result<[Value; 4], String> {
+        let document = self.document()?;
+        let notes = document.info.annotations.iter();
+        let notes = notes.filter(|note| !QUIET.contains(&note.subtype.as_str()));
+        let noted = notes.filter_map(|note| u32::try_from(note.page + 1).ok());
+        let is_locked = document.info.encrypted;
+        Ok([
+            stated("locked", if is_locked { "failed" } else { "passed" }),
+            match screen_pages(document.display.clone(), self.password.as_deref()) {
+                Some(pages) => judged("screen", "manual", pages),
+                None => stated("screen", "manual"),
+            },
+            judged("tiny", "manual", Self::tiny(document)),
+            judged("notes", "manual", noted.collect()),
+        ])
+    }
+
     pub(crate) fn for_press(&mut self, bleed: bool) -> Result<Vec<u8>, String> {
         let bytes = self.save().map(with_stand_ins)?;
         let copy = self.aside(bytes.clone())?;
@@ -170,7 +203,7 @@ impl Desk {
         ];
         let coarsest = worst.values().copied().reduce(f64::min);
         Ok(json!({
-            "rules": rules,
+            "rules": rules.into_iter().chain(self.looks()?).collect::<Vec<_>>(),
             "fonts": fonts,
             "spots": spots.iter().take(MOST).map(|ink| &ink.name).collect::<Vec<_>>(),
             "coarsest": coarsest.map(f64::round),

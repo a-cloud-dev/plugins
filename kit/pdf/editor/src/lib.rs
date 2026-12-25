@@ -39,6 +39,7 @@ mod riders;
 mod room;
 mod rules;
 mod scans;
+mod screen;
 mod sheets;
 mod shell;
 mod shows;

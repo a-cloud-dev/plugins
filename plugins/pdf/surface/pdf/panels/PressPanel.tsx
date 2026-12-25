@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useWords } from '../../core/words.ts'
-import { useHost, useMay, useSession } from '../host.ts'
+import { openPanel, useHost, useMay, useSession } from '../host.ts'
 import { lacksBleed, PRESS, quieted, verdict, type Pressed } from '../press.ts'
 import type { Judged } from '../rules.ts'
 import { Where } from '../Where.tsx'
@@ -86,6 +86,7 @@ function Copy({ told }: { told: Pressed }) {
 
 function Judging({ told }: { told: Pressed }) {
   const say = useWords()
+  const host = useHost()
   const pages = useSession(({ view }) => view.pages.length)
   const of = (status: Judged['status']) => quieted(told.rules, pages).filter((rule) => rule.status === status)
   const more: Record<string, string> = {
@@ -93,7 +94,15 @@ function Judging({ told }: { told: Pressed }) {
     spots: told.spots.slice(0, NAMED).join(', '),
     coarse: told.coarsest === null ? '' : say([`The coarsest has ${told.coarsest} dots.`, `Das gröbste hat ${told.coarsest} Punkte.`]),
   }
-  const way = ({ rule }: Judged) => (rule === 'thin' ? <Thicken onMend={() => void (mending.current = true)} /> : more[rule] ? <span>{more[rule]}</span> : null)
+  const ways: Record<string, ReactNode> = {
+    thin: <Thicken onMend={() => void (mending.current = true)} />,
+    locked: (
+      <button type="button" onClick={() => openPanel(host, 'protect')}>
+        {say(['Protect', 'Schützen'])}
+      </button>
+    ),
+  }
+  const way = ({ rule }: Judged) => ways[rule] ?? (more[rule] ? <span>{more[rule]}</span> : null)
   const wrong = of('failed')
   const verdictLine = useRef<HTMLParagraphElement>(null)
   const mending = useRef(false)

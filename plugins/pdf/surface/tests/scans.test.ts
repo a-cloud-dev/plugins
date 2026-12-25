@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { leansOf, readPages, scaleOf, wordsOf, type Reader } from '../pdf/scans.ts'
+import { chosenScans, leansOf, readPages, scaleOf, wordsOf, type Reader } from '../pdf/scans.ts'
 
 const picture = { close: () => undefined } as unknown as ImageBitmap
 const row = (text: string, sure = 95): string => `5\t1\t1\t1\t1\t1\t100\t200\t300\t40\t${sure}\t${text}`
@@ -80,4 +80,13 @@ describe('measuring how pages lean', () => {
   test('says when it breaks', async () => {
     await expect(measuring(() => Promise.reject(new Error('broken')))).rejects.toThrow('broken')
   })
+})
+
+test('only the chosen pages that are scans are touched', () => {
+  const scans = [0, 2, 3].map((page) => ({ page, read: false }))
+  const pages = (text: string) => chosenScans(scans, text, 5)?.map(({ page }) => page) ?? null
+  expect(pages('')).toEqual([0, 2, 3])
+  expect(pages('2-4')).toEqual([2, 3])
+  expect(pages('2')).toEqual([])
+  expect(pages('9')).toBeNull()
 })

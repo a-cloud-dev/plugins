@@ -238,3 +238,71 @@ fn a_long_file_names_the_first_pages_with_thin_lines() {
         .collect();
     assert_eq!(pages, (0..13).map(|at| at * 2 + 1).collect::<Vec<_>>());
 }
+
+fn painted(first: &str, more: &str) -> Desk {
+    let forms = "<< /Type /XObject /Subtype /Form /BBox [0 0 99 99]";
+    let form = |drawn: &str| {
+        format!(
+            "{forms} /Length {} >>\nstream\n{drawn}\nendstream",
+            drawn.len()
+        )
+    };
+    desk(written(&[
+        "<< /Type /Catalog /Pages 2 0 R >>".into(),
+        "<< /Type /Pages /Kids [4 0 R] /Count 1 >>".into(),
+        "<< /Title (Invented card) >>".into(),
+        format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 400] /Contents 5 0 R /Resources << /XObject << /F1 6 0 R >> /Font << /T1 7 0 R >> {more} >> >>"
+        ),
+        stream(first),
+        form("0.9 0.2 0.1 rg 0 0 9 9 re f"),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".into(),
+    ]))
+}
+
+#[test]
+fn colours_made_for_the_screen_are_told_from_those_for_paper() {
+    let shared = "/ColorSpace << /C1 [/CalRGB << /WhitePoint [1 1 1] >>] /C2 /DeviceCMYK >>";
+    for (drawn, status) in [
+        ("0 0 0 rg 0 0 9 9 re f", "passed"),
+        ("0.2 0.9 0 0 k 0 0 9 9 re f 0.4 g 9 9 9 9 re f", "passed"),
+        ("/C2 cs 1 0 0 0 sc 0 0 9 9 re f", "passed"),
+        ("0.9 0.2 0.1 rg 0 0 9 9 re f", "manual"),
+        ("/C1 cs 0.1 0.5 0.9 sc 0 0 9 9 re f", "manual"),
+        ("/F1 Do", "manual"),
+    ] {
+        let seen = told(&mut painted(drawn, shared), "screen");
+        assert_eq!(seen["status"], status, "{drawn}");
+    }
+}
+
+#[test]
+fn tiny_text_comments_and_a_password_are_named() {
+    let mut held = painted("BT /T1 4 Tf 20 300 Td (Small print) Tj ET", "");
+    assert_eq!(told(&mut held, "tiny")["status"], "manual");
+    assert_eq!(told(&mut held, "notes")["status"], "passed");
+    assert_eq!(told(&mut held, "locked")["status"], "passed");
+    act(
+        &mut held,
+        json!({ "on": "comment", "do": "note", "page": 0, "at": [90, 90], "text": "Check" }),
+    );
+    assert_eq!(told(&mut held, "notes")["places"][0]["page"], 0);
+
+    let mut fine = painted("BT /T1 6 Tf 20 300 Td (Small print) Tj ET", "");
+    assert_eq!(told(&mut fine, "tiny")["status"], "passed");
+}
+
+#[test]
+fn a_file_with_a_password_is_looked_through_all_the_same() {
+    let mut held = painted("0.9 0.2 0.1 rg 0 0 9 9 re f", "");
+    act(
+        &mut held,
+        json!({ "on": "file", "do": "protect", "open": "open-me", "change": "change-me", "print": "high", "allow": "most", "copy": true }),
+    );
+    let saved = held.save().unwrap();
+    for word in ["open-me", "change-me"] {
+        let mut again = Desk::open("a.pdf", saved.clone(), Some(word), "Ada").unwrap();
+        assert_eq!(told(&mut again, "locked")["status"], "failed");
+        assert_eq!(told(&mut again, "screen")["status"], "manual", "{word}");
+    }
+}

@@ -1,4 +1,4 @@
-use crate::made::{act, again, ask, desk, found, pages};
+use crate::made::{act, again, ask, desk, found, pages, stream, written};
 use pdf_editor::Desk;
 use serde_json::{Value, json};
 
@@ -196,6 +196,14 @@ fn words_read_on_a_leaning_page_are_put_straight_with_it() {
     );
 }
 
+fn paper(desk: &mut Desk) -> u8 {
+    let asked = json!({ "page": 0, "scale": 0.5 }).to_string();
+    let drawn = desk.picture(&asked).unwrap();
+    let mut light: Vec<u8> = drawn[8..].chunks(4).map(|dot| dot[1]).collect();
+    light.sort_unstable();
+    light[light.len() / 2]
+}
+
 #[test]
 fn a_grey_scan_gets_white_paper_and_keeps_its_words() {
     let mut desk = leaning(1.0);
@@ -203,13 +211,6 @@ fn a_grey_scan_gets_white_paper_and_keeps_its_words() {
         &mut desk,
         laid(json!([{ "text": "Bootshaus", "box": [220, 44, 100, 15], "sure": 96 }])),
     );
-    let paper = |desk: &mut Desk| {
-        let asked = json!({ "page": 0, "scale": 0.5 }).to_string();
-        let drawn = desk.picture(&asked).unwrap();
-        let mut light: Vec<u8> = drawn[8..].chunks(4).map(|dot| dot[1]).collect();
-        light.sort_unstable();
-        light[light.len() / 2]
-    };
     let before = paper(&mut desk);
 
     let done = act(
@@ -223,6 +224,43 @@ fn a_grey_scan_gets_white_paper_and_keeps_its_words() {
     assert_eq!(found(&mut later, 0, "Bootshaus").len(), 1);
     desk.undo().unwrap();
     assert_eq!(paper(&mut desk), before);
+}
+
+fn grey_paper() -> Desk {
+    let row = |at: usize| match at % 20 {
+        0..2 => format!("{}{}{}", "A0".repeat(20), "30".repeat(160), "A0".repeat(20)),
+        _ => "A0".repeat(200),
+    };
+    let dots: String = (0..280).map(row).collect();
+    desk(written(&[
+        "<< /Type /Catalog /Pages 2 0 R >>".into(),
+        "<< /Type /Pages /Kids [4 0 R] /Count 1 >>".into(),
+        "<< /Title (Invented scan) >>".into(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 280] /Contents 5 0 R /Resources << /XObject << /Im1 6 0 R >> >> >>".into(),
+        stream("200 0 0 280 0 0 cm /Im1 Do"),
+        format!(
+            "<< /Type /XObject /Subtype /Image /Width 200 /Height 280 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length {} >>\nstream\n{dots}>\nendstream",
+            dots.len() + 1
+        ),
+    ]))
+}
+
+#[test]
+fn grey_paper_gets_lighter_with_the_strength_asked_for() {
+    let cleaned = |level: Option<u32>| {
+        let mut desk = grey_paper();
+        let done = act(
+            &mut desk,
+            json!({ "on": "scan", "do": "clean", "pages": [0], "level": level }),
+        );
+        assert_eq!(done["cleaned"], json!([0]));
+        paper(&mut desk)
+    };
+    let before = paper(&mut grey_paper());
+    let (gentle, usual, strong) = (cleaned(Some(20)), cleaned(None), cleaned(Some(80)));
+
+    assert!(before < gentle && gentle < usual, "{before} {gentle}");
+    assert!(usual <= strong, "{usual} {strong}");
 }
 
 #[test]

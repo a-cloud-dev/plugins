@@ -1,9 +1,11 @@
+import { ranges } from './layout.ts'
 import type { Box } from './model.ts'
 
 export type Scan = { page: number; read: boolean }
 export type ReadWord = { text: string; box: Box; sure: number }
 export type Table = { table: string; lean: number }
 export type ReadPage = { page: number; turn: number; lean: number; words: ReadWord[] }
+export type Strength = 'gentle' | 'usual' | 'strong'
 export type Reader = { learn(models: Record<string, Uint8Array>): Promise<unknown>; read(picture: ImageBitmap, turn: number): Promise<Table>; lean(picture: ImageBitmap): Promise<number>; stop(): void }
 export type Lean = { page: number; lean: number }
 type Drawn = { picture: ImageBitmap; scale: number }
@@ -112,4 +114,12 @@ export async function readPages({ models, ...work }: Work & { models: () => Prom
 export async function leansOf(work: Work): Promise<Lean[]> {
   const all = await shared(work, async (reader, page, { picture }) => ({ page, lean: await reader.lean(picture) }))
   return all.filter(({ lean }) => lean !== 0)
+}
+
+export const LEVELS: Record<Strength, number> = { gentle: 25, usual: 50, strong: 80 }
+
+export function chosenScans(scans: readonly Scan[], text: string, count: number): Scan[] | null {
+  if (text.trim() === '') return [...scans]
+  const pages = ranges(text, count)
+  return pages && scans.filter(({ page }) => pages.includes(page))
 }

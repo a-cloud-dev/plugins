@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useWords, type Words } from '../../core/words.ts'
 import { useHost } from '../host.ts'
 import { cleanScans, straightenScans } from '../reading.ts'
-import type { Scan } from '../scans.ts'
+import { LEVELS, type Scan } from '../scans.ts'
 import { Running } from './Running.tsx'
+import { PagesField, StrengthField, useScanChoices } from './ScanChoices.tsx'
 
 type Way = 'straighten' | 'clean'
 
@@ -21,8 +22,11 @@ const TOLD: Record<Way, (count: number) => Words> = {
 export function ScanLook({ scans, off }: { scans: readonly Scan[]; off: boolean }) {
   const host = useHost()
   const say = useWords()
+  const choices = useScanChoices(scans)
+  const { chosen, strength } = choices
   const running = useRef<AbortController | null>(null)
   const [busy, setBusy] = useState<Way | null>(null)
+  const none = off || busy !== null || choices.trouble !== null
   const [done, setDone] = useState(0)
   const [told, setTold] = useState<Words | null>(null)
   const used = useRef<Way | null>(null)
@@ -40,19 +44,21 @@ export function ScanLook({ scans, off }: { scans: readonly Scan[]; off: boolean 
     setTold(null)
     setDone(0)
     setBusy(way)
-    const count = await (way === 'clean' ? cleanScans(host, scans) : straightenScans(host, scans, { stopped: stop.signal, onRead: setDone }))
+    const count = await (way === 'clean' ? cleanScans(host, chosen, LEVELS[strength]) : straightenScans(host, chosen, { stopped: stop.signal, onRead: setDone }))
     running.current = null
     setBusy(null)
     if (count !== null) setTold(TOLD[way](count))
   }
-  if (busy === 'straighten') return <Running done={done} all={scans.length} words={['Measuring', 'Seiten werden vermessen']} onStop={() => running.current?.abort()} />
+  if (busy === 'straighten') return <Running done={done} all={chosen.length} words={['Measuring', 'Seiten werden vermessen']} onStop={() => running.current?.abort()} />
   return (
     <section className="outcome" aria-label={say(['Look of the scans', 'Aussehen der Scans'])}>
       <p>{say(['Pages lie crooked, or the paper looks grey? Both can be mended and undone.', 'Seiten liegen schief, oder das Papier wirkt grau? Beides lässt sich beheben und rückgängig machen.'])}</p>
-      <button ref={(button) => void (buttons.current.straighten = button)} type="button" disabled={off || busy !== null} onClick={() => void run('straighten')}>
+      {scans.length > 1 ? <PagesField choices={choices} off={off || busy !== null} /> : null}
+      <button ref={(button) => void (buttons.current.straighten = button)} type="button" disabled={none} onClick={() => void run('straighten')}>
         {say(['Straighten pages', 'Seiten gerade rücken'])}
       </button>
-      <button ref={(button) => void (buttons.current.clean = button)} type="button" disabled={off || busy !== null} onClick={() => void run('clean')}>
+      <StrengthField choices={choices} off={off || busy !== null} />
+      <button ref={(button) => void (buttons.current.clean = button)} type="button" disabled={none} onClick={() => void run('clean')}>
         {busy === 'clean' ? say(['Cleaning up…', 'Wird gesäubert …']) : say(['Lighten and clean up', 'Aufhellen und säubern'])}
       </button>
       <p role="status">{told ? say(told) : null}</p>

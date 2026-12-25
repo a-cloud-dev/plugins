@@ -133,10 +133,14 @@ impl Desk {
     pub(crate) fn clean(&mut self, told: Value) -> Result<Value, String> {
         let pages: Vec<usize> =
             serde_json::from_value(told["pages"].clone()).map_err(|error| error.to_string())?;
+        let settings = match told["level"].as_u64() {
+            Some(level) => ScanCleanSettings::at(u8::try_from(level).unwrap_or(u8::MAX)),
+            None => ScanCleanSettings::default(),
+        };
         let before = self.stamp()?;
         let report = self
             .session
-            .enhance_scanned_pages(self.doc, &pages, ScanCleanSettings::default())
+            .enhance_scanned_pages(self.doc, &pages, settings)
             .map_err(|error| crate::answers::trouble(&error))?;
         self.noted(What::Order(told, None), None, before)?;
         let mut done = self.settled(before, Reach::Every)?;

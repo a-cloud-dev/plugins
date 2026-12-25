@@ -74,7 +74,7 @@ export async function straightenScans(host: Host, scans: readonly Scan[], watch:
   return pages.length
 }
 
-export async function cleanScans({ session }: Host, scans: readonly Scan[]): Promise<number | null> {
-  const done = await session.act({ on: 'scan', do: 'clean', pages: scans.map(({ page }) => page) })
+export async function cleanScans({ session }: Host, scans: readonly Scan[], level: number): Promise<number | null> {
+  const done = await session.act({ on: 'scan', do: 'clean', pages: scans.map(({ page }) => page), level })
   return done && (done.cleaned?.length ?? 0)
 }

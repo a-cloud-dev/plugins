@@ -12,11 +12,17 @@ export const PRESS: typeof RULES = {
   thin: { words: ['Lines that are too thin', 'Zu feine Linien'], help: ['Lines below 0.2 points can break up or vanish in print, although the screen shows them.', 'Linien unter 0,2 Punkt können im Druck abreißen oder fehlen, obwohl der Bildschirm sie zeigt.'] },
   sizes: { words: ['Pages of different sizes', 'Seiten verschiedener Größe'], help: ['These pages differ from the first. Is that meant? A booklet needs one size.', 'Diese Seiten sind anders groß als die erste. Ist das gewollt? Ein Heft braucht eine Größe.'] },
   overprint: { words: ['Ink printed over ink', 'Farbe über Farbe gedruckt'], help: ['Here one ink may be printed over another instead of leaving it out. Is that meant?', 'Hier wird eine Farbe womöglich über eine andere gedruckt, statt sie auszusparen. Ist das gewollt?'] },
+  locked: { words: ['Protected by a password', 'Mit Passwort geschützt'], help: ['Many printers cannot open such a file. Take the password off under "Protect" before you send it.', 'Viele Druckereien können so eine Datei nicht öffnen. Nimm das Passwort unter „Schützen“ heraus, bevor du sie schickst.'] },
+  screen: { words: ['Colours made for the screen', 'Farben für den Bildschirm'], help: ['Red, green and blue are turned into printing inks and can look duller on paper. Ask the printer whether they do that or want the file in printing inks.', 'Rot, Grün und Blau werden in Druckfarben umgerechnet und wirken auf Papier oft matter. Frag die Druckerei, ob sie das übernimmt oder die Datei in Druckfarben braucht.'] },
+  tiny: { words: ['Very small text', 'Sehr kleine Schrift'], help: ['Text below 5 points is hard to read on paper, above all in a light colour.', 'Schrift unter 5 Punkt ist auf Papier schwer zu lesen, vor allem in einer hellen Farbe.'] },
+  notes: { words: ['Comments in the file', 'Kommentare in der Datei'], help: ['Some printers print them along. Delete them, or ask before you send the file.', 'Manche Druckereien drucken sie mit. Lösch sie oder frag nach, bevor du die Datei schickst.'] },
   spots: { words: ['Special inks', 'Sonderfarben'], help: ['Each special ink costs a plate of its own. Ask the printer whether they are meant.', 'Jede Sonderfarbe braucht eine eigene Druckplatte. Klär mit der Druckerei, ob sie gewollt sind.'] },
 }
 
+const ON_EVERY = ['trim', 'screen']
+
 export function quieted(rules: Judged[], pages: number): Judged[] {
-  return rules.map((rule) => (rule.rule === 'trim' && rule.count === pages ? { ...rule, places: [] } : rule))
+  return rules.map((rule) => (ON_EVERY.includes(rule.rule) && rule.count === pages ? { ...rule, places: [] } : rule))
 }
 
 export function lacksBleed(rules: Judged[]): 'narrow' | 'unset' | 'no' {
