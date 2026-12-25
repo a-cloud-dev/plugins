@@ -4,6 +4,7 @@ mod keys;
 mod read;
 mod record;
 pub mod sources;
+mod way;
 
 use acloud::prelude::*;
 use acloud::serde_json::Value;
@@ -59,7 +60,7 @@ pub fn list(issue: i64) -> Result<Vec<CodeView>> {
 
 #[acloud::webhooks]
 mod outside {
-    use super::{Id, Result, Value, github, gitlab, record};
+    use super::{Id, Result, Value, github, gitlab, record, way};
 
     #[webhook]
     fn rule(rule: Id, report: Value) -> Result<()> {
@@ -73,6 +74,7 @@ mod outside {
             "git",
             github::repository(&report),
             &github::read(&report),
+            &way::steps(&report),
         )
     }
 
@@ -83,6 +85,7 @@ mod outside {
             "gitlab",
             gitlab::repository(&report),
             &gitlab::read(&report),
+            &way::steps(&report),
         )
     }
 }

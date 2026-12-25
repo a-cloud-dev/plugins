@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::prelude::*;
 
-use super::{Happened, keys, sources};
+use super::{Happened, keys, sources, way};
 use crate::tables::{CodeItem, FormerKey, Issue, NewCodeItem, Project};
 use crate::{dates, input, rules};
 
@@ -117,23 +117,50 @@ fn of_commit(project: i64, commit: &str) -> Result<Vec<i64>> {
     Ok(issues.into_iter().map(|issue| issue.number).collect())
 }
 
-fn numbers(project: &Project, one: &Happened) -> Result<BTreeSet<i64>> {
+fn numbers(project: &Project, repository: &str, one: &Happened) -> Result<BTreeSet<i64>> {
     let mut found = keys::numbers(&one.names, &project.key);
     found.extend(of_commit(project.id.get(), &one.commit)?);
+    found.extend(way::since(project.id.get(), repository, one)?);
     Ok(found)
 }
 
-pub fn hear(project: Id, source: &str, repository: &str, all: &[Happened]) -> Result<()> {
+type Named<'a> = (&'a Happened, BTreeSet<i64>);
+type Steps = [(String, String)];
+
+fn named<'a>(project: &Project, repository: &str, all: &'a [Happened]) -> Result<Vec<Named<'a>>> {
+    let id = project.id.get();
+    let mut named = Vec::new();
+    for one in all {
+        if !way::is_replaced(id, one)? {
+            named.push((one, numbers(project, repository, one)?));
+        }
+    }
+    Ok(named)
+}
+
+pub fn hear(
+    project: Id,
+    source: &str,
+    repository: &str,
+    all: &[Happened],
+    steps: &Steps,
+) -> Result<()> {
     let Some(project) = Project::find(project)?.filter(|p| p.archived_at.is_none()) else {
         return Ok(());
     };
     let id = project.id.get();
-    sources::heard(id, source, &input::within(repository, TITLE_LETTERS))?;
-    let named: Result<Vec<(&Happened, BTreeSet<i64>)>> = all
-        .iter()
-        .map(|one| Ok((one, numbers(&project, one)?)))
-        .collect();
-    let named = named?;
+    let repository = input::within(repository, TITLE_LETTERS);
+    sources::heard(id, source, &repository)?;
+    way::remember(id, &repository, steps)?;
+    let named = named(&project, &repository, all)?;
+    let mut has_ended = false;
+    for one in all {
+        way::arrived(id, one)?;
+        has_ended |= way::ended(id, one)?;
+    }
+    if has_ended {
+        acloud::live::changed(&Project::item(id))?;
+    }
     let numbers: BTreeSet<i64> = named.iter().flat_map(|(_, found)| found).copied().collect();
     if numbers.is_empty() {
         return Ok(());

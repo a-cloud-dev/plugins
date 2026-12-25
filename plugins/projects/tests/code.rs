@@ -261,3 +261,73 @@ fn a_deployment_reaches_the_issues_of_its_commit() {
         ]
     );
 }
+
+fn sha(at: usize) -> String {
+    format!("{at:040}").replace('0', "a")
+}
+
+fn commits(branch: &str, before: &str, numbers: &[(usize, &str)]) -> Value {
+    let sent = numbers.iter().map(|(at, message)| {
+        json!({"id": sha(*at), "message": message, "timestamp": "2026-12-20T10:00:00Z"})
+    });
+    let sent: Vec<Value> = sent.collect();
+    json!({"ref": format!("refs/heads/{branch}"), "before": before,
+        "after": sent.last().unwrap()["id"], "commits": sent,
+        "repository": {"full_name": "harbour/web"}, "pusher": {"login": "nele"}})
+}
+
+fn delivery(at: usize, state: &str, minute: usize) -> Value {
+    json!({"repository": {"full_name": "harbour/web"},
+        "deployment": {"environment": "Production", "ref": "main", "sha": sha(at)},
+        "deployment_status": {"state": state, "updated_at": format!("2026-12-22T09:{minute:02}:00Z")}})
+}
+
+fn deliveries(w: &mut World, issues: &[i64]) -> Vec<String> {
+    let mut found = Vec::new();
+    for issue in issues {
+        let held = code(w, *issue).into_iter().find(|item| item.0 == "deploy");
+        found.push(held.map(|item| item.2).unwrap_or_default());
+    }
+    found
+}
+
+#[test]
+fn a_deployment_reaches_everything_since_the_last_one() {
+    let mut w = World::new();
+    let project = w.project("WEB");
+    let all: Vec<i64> = ["Rope", "Bell", "Mast", "Keel"]
+        .iter()
+        .map(|name| w.issue("WEB", name))
+        .collect();
+    connect(&mut w, "WEB", "git").unwrap();
+    let first = commits("main", NOTHING, &[(1, "WEB-1 Splice"), (2, "Tidy")]);
+    let side = commits("bell", NOTHING, &[(3, "WEB-2 Cast"), (4, "Polish")]);
+    told(&mut w, "git", project, &first);
+    told(&mut w, "git", project, &side);
+    told(&mut w, "git", project, &delivery(2, "success", 1));
+    assert_eq!(deliveries(&mut w, &all), ["passed", "", "", ""]);
+    let merged = [(3, "WEB-2 Cast"), (4, "Polish"), (5, "Merge bell")];
+    told(&mut w, "git", project, &commits("main", &sha(2), &merged));
+    let later = commits("main", &sha(5), &[(6, "WEB-3 Raise"), (7, "Tidy")]);
+    told(&mut w, "git", project, &later);
+    let after = commits("main", &sha(7), &[(8, "WEB-4 Lay")]);
+    told(&mut w, "git", project, &after);
+    told(&mut w, "git", project, &delivery(7, "in_progress", 2));
+    assert_eq!(
+        deliveries(&mut w, &all),
+        ["passed", "running", "running", ""]
+    );
+    told(&mut w, "git", project, &delivery(7, "success", 3));
+    told(&mut w, "git", project, &delivery(2, "inactive", 4));
+    assert_eq!(deliveries(&mut w, &all), ["passed", "passed", "passed", ""]);
+    told(&mut w, "git", project, &delivery(8, "failure", 5));
+    assert_eq!(
+        deliveries(&mut w, &all),
+        ["passed", "passed", "passed", "failed"]
+    );
+    told(&mut w, "git", project, &delivery(7, "inactive", 6));
+    assert_eq!(
+        deliveries(&mut w, &all),
+        ["stopped", "stopped", "stopped", "failed"]
+    );
+}

@@ -3,9 +3,9 @@ use acloud::serde_json::Value;
 
 use super::Happened;
 
-const NOTHING: &str = "0000000000000000000000000000000000000000";
+pub const NOTHING: &str = "0000000000000000000000000000000000000000";
 const MOST_COMMITS: usize = 200;
-const SHORT_HASH: usize = 10;
+pub const SHORT_HASH: usize = 10;
 
 pub fn text<'a>(report: &'a Value, at: &str) -> &'a str {
     report

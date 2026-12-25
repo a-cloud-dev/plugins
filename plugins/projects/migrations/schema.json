@@ -1,5 +1,5 @@
 {
-  "migration": 46,
+  "migration": 47,
   "floor": 42,
   "tables": [
     {
@@ -183,6 +183,51 @@
       ]
     },
     {
+      "name": "code_delivery",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "project",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "place",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "hash",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "project_id",
+          "place",
+          "hash"
+        ]
+      ]
+    },
+    {
       "name": "code_item",
       "columns": [
         {
@@ -308,6 +353,52 @@
         [
           "project_id",
           "kind"
+        ]
+      ]
+    },
+    {
+      "name": "code_step",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "project",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "repository",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "hash",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "parent",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "project_id",
+          "repository",
+          "hash",
+          "parent"
         ]
       ]
     },
