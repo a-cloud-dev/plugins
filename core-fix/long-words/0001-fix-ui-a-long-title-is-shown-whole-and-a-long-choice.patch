@@ -1,0 +1,126 @@
+From f3e9aa72cfa58b66844ab3535ccaa18a47e55bcd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 08:31:13 +0000
+Subject: [PATCH] fix(ui): a long title is shown whole and a long choice stays
+ in its field
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7uMFnGW3Pmv2mmZRZX
+---
+ docs/feature-map.toml                         | 11 ++++++++++
+ .../e2e-plugins/plugins/showcase.tsx          |  7 ++++++-
+ server/resources/e2e-plugins/wide.spec.ts     | 20 +++++++++++++++++++
+ server/resources/js/ui/TitleField.tsx         |  2 +-
+ .../resources/js/ui/kit/MultiSelectField.tsx  |  6 +++---
+ 5 files changed, 41 insertions(+), 5 deletions(-)
+ create mode 100644 server/resources/e2e-plugins/wide.spec.ts
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 85051b87..16f60f30 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -3204,3 +3204,14 @@ tests = [
+ [feature.ui]
+ route = "/admin/apps/{id}"
+ control = "Callout that says the app needs an update"
++
++[[feature]]
++id = "plugins.long-words"
++area = "plugins"
++title = "On an app page a title of any length is shown whole, and a chosen word wider than its field is shortened inside it"
++status = "done"
++endpoints = []
++tests = ["server/resources/e2e-plugins/wide.spec.ts::a title of any length is shown whole, and a chosen word wider than the field is shortened inside it"]
++[feature.ui]
++route = "/apps/{id}"
++control = "Title field and field for several choices"
+diff --git a/server/resources/e2e-plugins/plugins/showcase.tsx b/server/resources/e2e-plugins/plugins/showcase.tsx
+index a5e542bd..7bcc81ca 100644
+--- a/server/resources/e2e-plugins/plugins/showcase.tsx
++++ b/server/resources/e2e-plugins/plugins/showcase.tsx
+@@ -1,5 +1,5 @@
+ import { useState } from 'react'
+-import { TitleField, Table, SearchField, AppHeader, Board, Button, Checkbox, definePlugin, Dialog, DockWindow, FileField, FileLink, Form, Hotkey, Image, List, ListItem, NavAction, Notice, Page, PeopleField, Popover, RichText, Section, Select, Text, TextField, useCall, useEditor, useForm, useRemember, useShared, useVisit, WhenVisible, type Doc, type Person } from '@a-cloud/ui'
++import { TitleField, Table, SearchField, AppHeader, Board, Button, Checkbox, definePlugin, Dialog, DockWindow, FileField, FileLink, Form, Hotkey, Image, List, ListItem, MultiSelectField, NavAction, Notice, Page, PeopleField, Popover, Properties, Property, RichText, Section, Select, Text, TextField, useCall, useEditor, useForm, useRemember, useShared, useVisit, WhenVisible, type Doc, type Person } from '@a-cloud/ui'
+ 
+ type Card = { id: string; column: string; title: string; meta?: string }
+ type Column = { id: string; title: string }
+@@ -210,6 +210,11 @@ function Echo({ kept }: { kept: Kept }) {
+   return (
+     <Page title="Kept by the server">
+       <TitleField label="Heading" value={kept.heading} onChange={(heading) => save({ heading })} />
++      <Properties>
++        <Property label="Tags">
++          <MultiSelectField label="Tags" values={[kept.heading]} options={[{ value: kept.heading, label: kept.heading }]} onChange={() => undefined} />
++        </Property>
++      </Properties>
+       <TextField label="Name" value={kept.name} onChange={(name) => save({ name })} />
+       <TextField label="Note" multiline value={kept.note} onChange={(note) => save({ note })} />
+       <TextField label="Points" value={kept.points} onCommit={(points) => save({ points })} />
+diff --git a/server/resources/e2e-plugins/wide.spec.ts b/server/resources/e2e-plugins/wide.spec.ts
+new file mode 100644
+index 00000000..a1c901f2
+--- /dev/null
++++ b/server/resources/e2e-plugins/wide.spec.ts
+@@ -0,0 +1,20 @@
++import { expect, test } from '@playwright/test'
++import { enter } from './shell.ts'
++
++const WORD = 'Harbourmaster'.repeat(16)
++
++test.beforeEach(({ page }) => enter(page))
++
++test('a title of any length is shown whole, and a chosen word wider than the field is shortened inside it', async ({ page }) => {
++  await page.setViewportSize({ width: 375, height: 800 })
++  await page.goto('/apps/showcase/echo')
++  const title = page.getByRole('textbox', { name: 'Heading' })
++  await title.fill(WORD)
++
++  const field = page.getByRole('button', { name: `Tags ${WORD}` })
++  await expect(field).toBeVisible()
++  expect(await title.evaluate((one) => one.scrollHeight - one.clientHeight)).toBeLessThanOrEqual(0)
++  const right = (locator: typeof field) => locator.evaluate((one) => one.getBoundingClientRect().right)
++  expect(await right(field)).toBeLessThanOrEqual(375)
++  expect(await right(field.getByText(WORD))).toBeLessThanOrEqual(await right(field))
++})
+diff --git a/server/resources/js/ui/TitleField.tsx b/server/resources/js/ui/TitleField.tsx
+index 613ac344..9cd90901 100644
+--- a/server/resources/js/ui/TitleField.tsx
++++ b/server/resources/js/ui/TitleField.tsx
+@@ -84,7 +84,7 @@ function Field({ label, value, placeholder, readOnly = false, autoFocus, onChang
+         if (isCommitted) onCommit?.(next)
+       }}
+       onKeyDown={onKeyDown}
+-      className={FACE}
++      className={`max-h-none ${FACE}`}
+     />
+   )
+ }
+diff --git a/server/resources/js/ui/kit/MultiSelectField.tsx b/server/resources/js/ui/kit/MultiSelectField.tsx
+index 3adb802b..3d976d03 100644
+--- a/server/resources/js/ui/kit/MultiSelectField.tsx
++++ b/server/resources/js/ui/kit/MultiSelectField.tsx
+@@ -22,7 +22,7 @@ export function MultiSelectField({ label, hideLabel, plain, options, value, onCh
+   const selected = options.filter((option) => value.includes(option.id))
+   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((item) => item !== id) : [...value, id])
+   return (
+-    <div className="grid w-full min-w-0 gap-1">
++    <div className="grid w-full min-w-0 grid-cols-1 gap-1">
+       {name ? <input type="hidden" name={name} value={value.join(',')} /> : null}
+       <span id={labelId} className={hideLabel ? 'sr-only' : 'text-xs text-muted-foreground'}>{label}</span>
+       <Popover
+@@ -44,9 +44,9 @@ export function MultiSelectField({ label, hideLabel, plain, options, value, onCh
+           >
+             <span id={`${labelId}-value`} className="flex min-w-0 flex-1 flex-wrap gap-1">
+               {selected.map((option) => (
+-                <span key={option.id} className="inline-flex items-center gap-1 rounded-sm border border-border bg-muted px-1.5 text-sm">
++                <span key={option.id} className="inline-flex max-w-full items-center gap-1 rounded-sm border border-border bg-muted px-1.5 text-sm">
+                   {option.lead}
+-                  {option.label}
++                  <span className="truncate" title={option.label}>{option.label}</span>
+                 </span>
+               ))}
+               {plain && selected.length === 0 ? <span className="text-subtle">{'\u2014'}</span> : null}
+-- 
+2.43.0
+
