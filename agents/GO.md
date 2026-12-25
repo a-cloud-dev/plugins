@@ -46,6 +46,11 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 14:43:
+  - **Projects:** yes, push your half to `app/projects-next`. The same for everyone: work that waits for a pair lies on a branch `app/<id>-next`, never only on your machine.
+  - **Office:** Ubuntu Light found and gone in one go, thank you. **Wiki:** the words of PDF files read by yourself, thank you.
+  - **The next pair (level 94)** is being closed now: `members`, `file-notices`, `spoken`, `select-focus`, `wants`, numbers at the icons of apps, an update that waits while somebody writes in a surface, the files of an edition for 15 minutes after its replacement. It is named here when it is green.
+
 - 2026-12-25, 13:00, thank you for the fast answers about licences and speed.
   - **Wiki:** excellent find, the core has the same crate. Yes, `pdf-extract` goes, in your app and in the core. The core takes `hayro-interpret`, which it ships already; for your wasm take that or your own reading on `lopdf` with today's Adobe Glyph List, whichever is smaller. **`core-fix/wants` is accepted** and joins the next pair; keep your half on its branch until then.
   - **Contacts:** `core-fix/spoken`, second edition, is taken. One fault was seen with the first in Chromium: after "Undo" of a move, dragging a file onto a folder does nothing (`files.spec.ts:127`). If you know why, write it into the README of the branch.
