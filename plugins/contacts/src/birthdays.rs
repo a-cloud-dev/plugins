@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::shell::AgendaEntry;
@@ -8,6 +10,7 @@ use crate::language::german;
 use crate::text::id_list;
 
 const MOST_DAYS: i64 = 800;
+const EARLIEST_MIDNIGHT: Duration = Duration::from_secs(13 * 3600);
 
 #[acloud::data]
 pub struct Birthday {
@@ -64,16 +67,21 @@ fn detail(age: Option<i64>) -> String {
 
 pub fn agenda(start: Timestamp, end: Timestamp, limit: u32) -> Result<Vec<AgendaEntry>> {
     let books = Books::load()?;
-    let last = Date::of(end.minus(std::time::Duration::from_secs(1)));
-    let first = Date::of(start);
+    let first = Date::of(start.plus(EARLIEST_MIDNIGHT));
+    let last = Date::of(end.plus(EARLIEST_MIDNIGHT).minus(DAY));
     let last = last.max(first).min(Date::of(start.plus(DAY * 30)));
+    let begins = |date: &str| {
+        let days = Date::parse(date)?.number() - first.number();
+        let days = u32::try_from(days).ok()?;
+        (first != last).then(|| start.plus(DAY * days))
+    };
     let found = between(&books, first, last)?.into_iter();
     let shown = found.take(usize::try_from(limit)?).map(|one| AgendaEntry {
         about: Subject::new("contact", one.contact),
+        starts_at: begins(&one.date),
         title: one.name,
         detail: detail(one.age),
         path: format!("/c/{}", one.contact),
-        starts_at: Date::parse(&one.date).map(Date::start),
     });
     Ok(shown.collect())
 }

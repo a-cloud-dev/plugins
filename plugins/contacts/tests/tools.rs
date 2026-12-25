@@ -237,6 +237,41 @@ fn the_page_of_the_day_is_told_who_has_a_birthday() {
 }
 
 #[test]
+fn the_day_is_the_one_at_the_place_of_the_person() {
+    let mut kit = Kit::start();
+    kit.create(json!({"name": "Ida Lund", "birthday": "1980-04-12"}));
+    kit.create(json!({"name": "Ben Cole", "birthday": "--04-13"}));
+    kit.create(json!({"name": "Eve Holm", "birthday": "--04-14"}));
+    let time = |text: &str| text.parse::<acloud::Timestamp>().expect("a time");
+    let mut asked = |start: &str, end: &str| {
+        let day = kit.app.agenda(time(start), time(end)).expect("an agenda");
+        day.into_iter()
+            .map(|one| (one.title, one.starts_at))
+            .collect::<Vec<_>>()
+    };
+
+    for (place, start, end) in [
+        ("Auckland", "2026-04-12T11:00:00Z", "2026-04-13T11:00:00Z"),
+        ("Berlin", "2026-04-12T22:00:00Z", "2026-04-13T22:00:00Z"),
+        ("London", "2026-04-13T00:00:00Z", "2026-04-14T00:00:00Z"),
+        ("Honolulu", "2026-04-13T10:00:00Z", "2026-04-14T10:00:00Z"),
+    ] {
+        assert_eq!(
+            asked(start, end),
+            [("Ben Cole".to_owned(), None)],
+            "{place}"
+        );
+    }
+    let two = asked("2026-04-12T22:00:00Z", "2026-04-14T22:00:00Z");
+    let begins: Vec<_> = two
+        .iter()
+        .map(|one| one.1.map(|at| at.to_string()))
+        .collect();
+    assert_eq!(two.len(), 2);
+    assert_eq!(begins[1], Some(time("2026-04-13T22:00:00Z").to_string()));
+}
+
+#[test]
 fn a_large_export_is_made_in_steps_and_loses_nothing() {
     let mut kit = Kit::start();
     let mut text = "First Name,E-mail 1 - Value,Phone 1 - Value\r\n".to_owned();

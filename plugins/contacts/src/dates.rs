@@ -65,10 +65,6 @@ impl Date {
         let of_year = (153 * month + 2) / 5 + i64::from(self.day) - 1;
         era * 146_097 + of_era * 365 + of_era / 4 - of_era / 100 + of_year - 719_468
     }
-
-    pub fn start(self) -> Timestamp {
-        Timestamp::from_unix_seconds(self.number() * 86_400)
-    }
 }
 
 impl std::fmt::Display for Date {
@@ -154,7 +150,8 @@ mod tests {
     #[test]
     fn days_are_counted_both_ways() {
         for text in ["1970-01-01", "2000-02-29", "1899-12-31", "2026-12-23"] {
-            assert_eq!(Date::of(day(text).start()).to_string(), text);
+            let noon = acloud::Timestamp::from_unix_seconds(day(text).number() * 86_400 + 43_200);
+            assert_eq!(Date::of(noon).to_string(), text);
         }
         assert!(Date::parse("2026-02-29").is_none());
     }

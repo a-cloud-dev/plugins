@@ -69,6 +69,14 @@ en = "The list of contacts in dark colours"
 de = "Die Liste der Kontakte in dunklen Farben"
 
 [[changelog]]
+version = "0.3.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A birthday counts for the day at the place of the person, not for the day in Greenwich."]
+de = ["Ein Geburtstag gilt für den Tag am Ort der Person, nicht für den Tag in Greenwich."]
+
+[[changelog]]
 version = "0.3.0"
 date = "2026-12-25"
 
