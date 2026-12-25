@@ -65,6 +65,14 @@ en = "A name is marked to be removed before a copy is given away"
 de = "Ein Name ist markiert und wird entfernt, bevor eine Kopie weitergegeben wird"
 
 [[changelog]]
+version = "0.3.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["When the connection is lost, PDF says so in plain words and lets you try again, instead of calling the file damaged."]
+de = ["Bricht die Verbindung ab, sagt PDF das in klaren Worten und bietet einen neuen Versuch an, statt die Datei beschädigt zu nennen."]
+
+[[changelog]]
 version = "0.3.0"
 date = "2026-12-25"
 
