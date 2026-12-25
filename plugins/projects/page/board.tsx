@@ -1,7 +1,8 @@
-import { Button, Callout, Empty, Row, Spacer, Text, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Button, Callout, Empty, Row, Spacer, Text, useMemo, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { Cursor } from './cursor.tsx'
 import { Board } from './fitting.tsx'
 import { Key } from './key.tsx'
+import { fullBoard } from './lean.ts'
 import { boardAddress } from './address.ts'
 import { boardLanes, GROUPS } from './board-lanes.ts'
 import { besideKey, boardCards, boardColumns, moveOf, orderedKeys, viewOf } from './board-model.ts'
@@ -17,19 +18,18 @@ import { ROLE, useText } from './model.ts'
 import { Shell } from './shell.tsx'
 import { useAct, useTurn } from './act.ts'
 import { useNarrowing } from './finding.ts'
-import type { BoardData, BoardRef, Config, Frame, PanelData, ProjectView } from './types.ts'
+import type { BoardRef, Config, Frame, LeanBoard, PanelData, ProjectView } from './types.ts'
 
-const MOST_CARDS = 1000
-
-type BoardProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; board: BoardData; quick: number[]; only: string; panel?: PanelData | null }
+type BoardProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; board: LeanBoard; quick: number[]; only: string; panel?: PanelData | null }
 
 type Move = Parameters<NonNullable<ComponentProps<'Board'>['onMove']>>[0]
 
-export function ProjectBoard({ frame, project, config, boards, board, quick, only, panel }: BoardProps) {
+export function ProjectBoard({ frame, project, config, boards, board: lean, quick, only, panel }: BoardProps) {
   const t = useText()
   const isNarrow = useNarrow()
   const visit = useTurn()
   const { act, error } = useAct()
+  const board = useMemo(() => fullBoard(lean), [lean])
   const { setup } = board
   const [text, setText] = useRemember('', `text:${project.key}`)
   const { choice, written, keep } = useChoice(project.key, only)
@@ -77,7 +77,7 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
         <BoardTools project={project} config={config} boards={boards} board={board} back={back} target={target} chosen={sprint ? chosen : ALL} onSprint={setChosen} groups={groups} grouping={grouping} onGroup={setGroup} tight={selected !== undefined} />
       </Row>
       {error || refused ? <Callout tone="danger">{error || refused}</Callout> : null}
-      {board.issues.length >= MOST_CARDS ? <Text tone="muted">{t('prj.board.full', { n: MOST_CARDS })}</Text> : null}
+      {board.cut ? <Text tone="muted">{t('prj.board.full', { n: board.issues.length })}</Text> : null}
       {setup.kind === 'scrum' && board.issues.length === 0 && quick.length === 0 ? (
         <Empty icon="board" title={t(target ? 'prj.board.emptySprint' : 'prj.board.noSprint')} body={t('prj.board.emptyBody')}>
           <Button variant="filled" onPress={() => void visit('get', get(`/${project.key}/backlog`))}>{t('prj.board.toBacklog')}</Button>

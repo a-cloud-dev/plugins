@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::json;
@@ -13,10 +15,13 @@ use crate::project::boards;
 use crate::project::config::{self, ColumnView, TypeView};
 use crate::tables::Sprint;
 
-#[derive(Default)]
+pub const MOST_ON_PAGE: usize = 2000;
+pub const MOST_IN_ANSWER: usize = 1000;
+
 pub struct Asked {
     pub board: Option<i64>,
     pub quick: Vec<usize>,
+    pub most: usize,
 }
 
 #[acloud::data]
@@ -68,7 +73,7 @@ const IN_SPRINT: &str = concat!(
     WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
     seen!("i", "$2"),
     r#" AND t."level" > 0 AND s."state" = 'active'
-    ORDER BY i."rank", i."id" LIMIT 1000"#
+    ORDER BY i."rank", i."id" LIMIT 2000"#
 );
 
 const RECENT: &str = concat!(
@@ -78,7 +83,7 @@ const RECENT: &str = concat!(
     seen!("i", "$3"),
     r#" AND t."level" > 0
       AND (i."resolved_at" IS NULL OR i."resolved_at" >= $2)
-    ORDER BY i."rank", i."id" LIMIT 1000"#
+    ORDER BY i."rank", i."id" LIMIT 2000"#
 );
 
 fn board_issues(project: i64, is_scrum: bool) -> Result<Vec<(i64, i64)>> {
@@ -112,7 +117,7 @@ pub fn board(project: i64, asked: &Asked) -> Result<Board> {
     let mut sprints = config::view(project)?.sprints;
     sprints.retain(|sprint| is_scrum && sprint.state == "active");
     let shows_age = held.settings.0.card_fields.iter().any(|f| f == "age");
-    let (wanted, since) = if scope::is_plain(&held, &asked.quick) {
+    let (mut wanted, since) = if scope::is_plain(&held, &asked.quick) {
         let found = board_issues(project, is_scrum)?;
         (found.iter().map(|(issue, _)| *issue).collect(), found)
     } else {
@@ -124,10 +129,14 @@ pub fn board(project: i64, asked: &Asked) -> Result<Board> {
         };
         (wanted, since)
     };
+    wanted.truncate(asked.most);
     let mut issues = rows::load(&wanted)?;
     more::fill_for(&mut issues, &held.settings.0.card_fields)?;
     let columns = setup::columns(&held, &found)?;
-    let aged = since.into_iter().filter(|(_, at)| shows_age && *at > 0);
+    let shown: HashSet<i64> = wanted.iter().copied().collect();
+    let aged = since
+        .into_iter()
+        .filter(|(issue, at)| shows_age && *at > 0 && shown.contains(issue));
     Ok(Board {
         since: aged.map(|(issue, at)| Since { issue, at }).collect(),
         placed: scope::placed(&held, &found, &columns, &issues)?,

@@ -66,7 +66,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Boards over projects. *Create a board based on filters* | 2 | equal | `tests/boards.rs`, B |
 | Days in column. *Customize cards* | 1 | equal | `tests/boards.rs`, B: dots, at most ten, with the days as their name |
 | Card colours. *Customize cards* | 1 | equal | `tests/boards.rs`, `page/choice.test.ts`, B, `12-colours`: by type, priority, person or own queries with ten colours. A dot instead of a strip |
-| Up to 5,000 issues. *Issue limits in company-managed projects*° | 1 | worse | 1,000 on a board, then a note asks to filter |
+| Up to 5,000 issues. *Issue limits in company-managed projects*° | 1 | worse | `tests/large_boards.rs`, B: 2,000 on a board, the most a `Board` of the kit takes, then a note asks to filter; first card after 1.5 s, an issue opens beside it after 1.4 s; with very long titles fewer, so that the answer stays below 1 MB. The interface for other programs answers with 1,000 |
 
 ### Find and change many
 
@@ -127,7 +127,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Colour rows by a rule (1) | element: `Table` |
 | Smart links (1) | platform: things |
 | Chat and mail (1) | platform: things, mail in |
-| 5,000 on a board (1) | platform: longer messages |
+| 5,000 on a board (1) | platform: a `Board` takes 2,000 cards; an answer of more than 1 MB |
 | Plan, lines between the cards of the sprints (1) | element: `Board` |
 | Points per person, export, files in an import, templates (1) | us |
 

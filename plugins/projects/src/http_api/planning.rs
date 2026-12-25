@@ -56,6 +56,7 @@ fn show_board(project: String, query: Query<BoardQuery>) -> Result<Json<Board>> 
     let asked = Asked {
         board: query.board,
         quick: quick.collect(),
+        most: board::MOST_IN_ANSWER,
     };
     board::board(resolve(&project)?, &asked).map(Json)
 }

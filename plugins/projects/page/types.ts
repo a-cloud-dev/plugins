@@ -74,9 +74,11 @@ export type Sprint = { id: number; projectId?: number; name: string; goal: strin
 
 export type BacklogAsked = { text: string; mine: boolean; epic: string; version: number; shown: number }
 
+export type Named = Pick<EpicName, 'id' | 'key' | 'summary'>
+
 export type EpicName = { id: number; key: string; summary: string; total: number; done: number }
 
-type LeanRow = Pick<IssueRow, 'id' | 'key' | 'projectId' | 'summary' | 'typeId' | 'statusId' | 'priority'> & Partial<IssueRow>
+export type LeanRow = Pick<IssueRow, 'id' | 'key' | 'projectId' | 'summary' | 'typeId' | 'statusId' | 'priority'> & Partial<IssueRow>
 
 export type LeanBacklog = Omit<BacklogData, 'issues'> & { issues: LeanRow[] }
 
@@ -135,7 +137,9 @@ export type BoardRef = { id: number; name: string; kind: string }
 
 export type Placed = { issue: number; column: number | null; lane: string | null; colour: string | null }
 
-export type BoardData = { since: { issue: number; at: number }[]; setup: BoardSetup; types: IssueType[]; placed: Placed[]; columns: Column[]; issues: IssueRow[]; sprints: Sprint[] }
+export type BoardData = { since: { issue: number; at: number }[]; setup: BoardSetup; types: IssueType[]; placed: Placed[]; columns: Column[]; issues: IssueRow[]; sprints: Sprint[]; cut?: boolean }
+
+export type LeanBoard = Omit<BoardData, 'issues'> & { issues: LeanRow[]; parents?: Named[] }
 
 export type Doc = { type: string; text?: string; marks?: { type: string; attrs?: { href?: string } }[]; content?: Doc[] }
 

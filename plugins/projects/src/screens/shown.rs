@@ -186,13 +186,14 @@ pub fn show_board(project: &str, query: &BoardOpen) -> Result<Answer> {
     let asked = board::Asked {
         board: query.board,
         quick: quick.collect(),
+        most: board::MOST_ON_PAGE,
     };
     let screen = show(&ProjectBoard {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
         boards: setup::list(id)?,
-        board: board::board(id, &asked)?,
+        board: lean::board(&board::board(id, &asked)?)?,
         quick: asked.quick,
         only: query.only.clone(),
         panel,

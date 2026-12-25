@@ -91,6 +91,18 @@ test('a quick filter narrows the board and stacks with the others', async () => 
   page.close()
 })
 
+test('a board of short rows names the epic and says when it is cut', async () => {
+  const row = { id: 1, key: 'WEB-1', projectId: 1, summary: 'Issue 1', typeId: 1, statusId: 10, priority: 3, parentId: 9 }
+  const lanes = { ...setup, settings: { ...setup.settings, swimlane: 'epic' } }
+  const page = await openPage({ view: 'ProjectBoard', data: { ...board, board: { ...board.board, setup: lanes, issues: [row], parents: [{ id: 9, key: 'WEB-9', summary: 'Lights' }], cut: true } } })
+
+  const shown = page.find('Board', 'Website').props as { lanes: { title: string }[] }
+
+  expect(shown.lanes.map((lane) => lane.title)).toContain('WEB-9 Lights')
+  expect(page.find('Text', 'Only the first 1 issues are shown. A query in the settings narrows the board.')).toBeDefined()
+  page.close()
+})
+
 test('subtasks stand in the lane of their story', async () => {
   const types = [...config.types, { id: 2, name: 'Subtask', icon: 'subdirectory_arrow_right', color: '#1a73e8', level: 2 }]
   const child = { ...issue(4, 10, null), typeId: 2, parentId: 1, parentKey: 'WEB-1', parentSummary: 'Issue 1' }

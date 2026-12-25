@@ -16,7 +16,6 @@ use acloud::serde_json::Value;
 
 use crate::issue::detail::Detail;
 use crate::issue::picks::ParentChoice;
-use crate::planning::board::Board;
 use crate::planning::setup::{BoardRef, BoardView};
 use crate::planning::sprints::SprintView;
 use crate::project::config::{self, ConfigView, TypeView};
@@ -72,7 +71,7 @@ pub struct ProjectBoard {
     pub project: ProjectView,
     pub config: ConfigView,
     pub boards: Vec<BoardRef>,
-    pub board: Board,
+    pub board: Value,
     pub quick: Vec<usize>,
     pub only: String,
     pub panel: Option<Panel>,

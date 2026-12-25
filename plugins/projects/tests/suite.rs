@@ -37,6 +37,8 @@ mod imports;
 #[cfg(test)]
 mod jql;
 #[cfg(test)]
+mod large_boards;
+#[cfg(test)]
 mod layout;
 #[cfg(test)]
 mod moving;

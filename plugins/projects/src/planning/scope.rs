@@ -11,7 +11,7 @@ use crate::project::config::{self, ColumnView};
 use crate::search::{self, run};
 use crate::tables::{Board, NamedQuery, Project, Status};
 
-const MOST_CARDS: usize = 1000;
+const MOST_CARDS: usize = 2000;
 
 #[acloud::data]
 #[derive(Clone)]
@@ -24,7 +24,7 @@ pub struct Placed {
 
 const RANKED: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     WHERE i."id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND t."level" > 0
-    ORDER BY i."rank", i."id" LIMIT 1000"#;
+    ORDER BY i."rank", i."id" LIMIT 2000"#;
 
 fn own(board: &Board, project: &Project) -> Vec<String> {
     let mut parts = Vec::new();
