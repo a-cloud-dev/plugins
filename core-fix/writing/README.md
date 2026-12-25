@@ -36,3 +36,17 @@ A page with a text that several people share (`RichText session`) is renewed at 
 - Mail with this patch, its pauses of 1.5 s above all. The field of a mail is an editor of a.cloud, not a plain field; it is counted, but tried only in code.
 - Fields inside a `Surface` (an app's own drawing): what is typed there is not seen, such a page has to say `unsaved`.
 - Firefox, WebKit, a phone, Japanese or Chinese input.
+
+## Tried by Projects: in a real a.cloud, 2026-12-25
+
+All patches of `core-fix/*` together (`bell` with both, not `bell-update`), a release server, Projects, Chromium. Five pages at once, 230 letters typed into each without a pause while the app was updated, 84 s from the update to the last letter.
+
+| Field | Letters | Cursor |
+| --- | --- | --- |
+| Title in the dialog for a new issue | all | stays |
+| Name in the dialog for a goal | all, up to its limit of 200 | stays |
+| Title of an issue | all | stays |
+| Comment (`RichText` with `onSave`) | all | stays |
+| Search of the app | all | stays |
+
+Also: a comment sent while the update waited was on the server, and the new edition came 0.4 s later. A page nobody touched had it after 54 s. After saving, leaving the page asks nothing.
