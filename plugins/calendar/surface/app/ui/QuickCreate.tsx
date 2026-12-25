@@ -1,3 +1,4 @@
+import { useUnsaved } from '@/host/useUnsaved'
 import { Button, IconButton } from '@/ui/Button'
 import { InlineInput, Properties, Property, RowButton, Select } from '@/ui/kit'
 import { Card } from './Card'
@@ -30,6 +31,7 @@ type Props = {
 
 export function QuickCreate({ quick, calendars, parsed, guests, unclear, summary, onTitle, onCalendar, onSave, onMore, onClose }: Props) {
   const { t, fmt, locale } = useEnv()
+  useUnsaved(quick.title.trim() !== '')
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
   const when = minutesToLabel(summary, fmt)
   return (

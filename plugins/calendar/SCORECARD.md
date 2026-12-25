@@ -228,6 +228,8 @@ Found later on the same day and repaired: a calendar can be shown alone, and all
 
 **Without a mail server**: invited, accepted, moved, declined, deleted, taken off the calendar, by two people, **B** at 1440 in English and German; the invitation stood at the guest after 0.4 s.
 
+**Half written and left**: with words in the quick entry, the editor or a changed setting, another app opened from the menu asks first, and Cancel keeps every letter; the export from changed settings and an empty calendar ask nothing: **B** at 1440. No test stands for it, the page has none that draw it.
+
 **The code**: about 350 lines nobody used are gone, found with the TypeScript language service, and importing a file has one way instead of two.
 
 **The secret of an invitation between two real servers**: two a.cloud on this machine, each with its own database and Calendar, admin@lab.test and bea@two.test. The mails were taken from the outbox of one and handed to `arrived` and `respond_to` of the other by a small test app in place of Mail, as no mail server here may be reached without encryption. **B** on both sides:

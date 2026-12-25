@@ -1,5 +1,6 @@
 import { useReducer, useState, type ReactNode } from 'react'
 import { DownloadIcon, PlusIcon, XIcon } from 'lucide-react'
+import { useUnsaved } from '@/host/useUnsaved'
 import type { CalendarSettings } from '@/host/api'
 import { tell } from '@/host/link'
 import { notifyError } from '@/ui/hooks/snackbar'
@@ -126,7 +127,9 @@ export function SettingsDialog({ settings, onSaved, onClose }: Props) {
   const { t } = useEnv()
   const [draft, patch] = useReducer(merge, settings)
   const [isLeaving, setLeaving] = useState(false)
-  const leave = () => (JSON.stringify(draft) === JSON.stringify(settings) ? onClose() : setLeaving(true))
+  const isTouched = JSON.stringify(draft) !== JSON.stringify(settings)
+  useUnsaved(isTouched)
+  const leave = () => (isTouched ? setLeaving(true) : onClose())
   const save = () => {
     settingsApi.save(draft).then((saved) => {
       onSaved(saved)

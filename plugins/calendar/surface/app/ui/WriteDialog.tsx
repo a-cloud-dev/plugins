@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useUnsaved } from '@/host/useUnsaved'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
@@ -14,6 +15,7 @@ export function WriteDialog({ occurrence, onClose }: { occurrence: Occurrence; o
   const { t } = useEnv()
   const [text, setText] = useState('')
   const [isSending, setSending] = useState(false)
+  useUnsaved(text.trim() !== '')
   const isReady = text.trim() !== '' && !isSending
   const send = async () => {
     if (!isReady) return

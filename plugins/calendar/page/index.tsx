@@ -37,6 +37,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   const locale = useLocale()
   const narrow = useNarrow()
   const [shown, setShown] = useShared<Shown>('shown', atFirst(locale, settings.defaultView, narrow))
+  const [isUnsaved, setUnsaved] = useState(false)
   const [due, setDue] = useState<string | null>(null)
   const [start] = useState({ me, calendars, settings, path: pathOf(asked), place: placeOf(shown, asked) })
   const path = pathOf(asked)
@@ -67,6 +68,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
     if (type === 'ask' && isAsk(data)) void relay(call, data, enter).then((reply) => grid.send('answer', reply))
     if (type === 'export') void exportFile(data as { id: string | null })
     if (type === 'due') setDue((data as { title: string | null }).title)
+    if (type === 'unsaved') setUnsaved((data as { isUnsaved: boolean }).isUnsaved)
     if (type === 'searched') setQuery('')
     if (type === 'shown') setShown(data as Shown)
     if (type === 'saved') void visit('get', '/')
@@ -85,7 +87,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   }
   const commands = COMMANDS.map(({ id, icon }) => ({ id, icon, label: t(`cal.${id}`) }))
   return (
-    <Page title={shown.title} tabTitle={due ?? t('cal.title')} fill nav="none" settings="/?settings=1" onSettings={() => command('settings')} search={{ placeholder: t('cal.search'), value: query, commands }} onSearchChange={(text) => search(text, false)} onSearch={(text) => search(text, text !== '')} onCommand={command}>
+    <Page title={shown.title} tabTitle={due ?? t('cal.title')} fill nav="none" unsaved={isUnsaved} settings="/?settings=1" onSettings={() => command('settings')} search={{ placeholder: t('cal.search'), value: query, commands }} onSearchChange={(text) => search(text, false)} onSearch={(text) => search(text, text !== '')} onCommand={command}>
       <Bar shown={shown} onCommand={press} />
       <Keys onPress={press} onOpen={command} />
       <NavSection title={t('cal.view.label')}>

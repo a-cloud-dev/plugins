@@ -10,6 +10,7 @@
 - An event one has declined no longer rings, also a single date of a series.
 - Whoever is on the guest list writes a short message to the others: people here get a notice, guests from outside an email. It replaces the link to one's own mail program.
 - One time is written the same way in the grid, in the card and in the fields.
+- Leaving the calendar with an event, a message or settings half written asks first. The words were lost without a question before.
 
 ## 3.3.0
 

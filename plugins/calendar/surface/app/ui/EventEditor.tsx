@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { XIcon } from 'lucide-react'
+import { useUnsaved } from '@/host/useUnsaved'
 import { Button, IconButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { InlineInput, Properties } from '@/ui/kit'
@@ -31,6 +32,7 @@ export function EventEditor({ draft, base, isLost, isChanged, calendars, onChang
   const set = (patch: Partial<EditorDraft>) => onChange({ ...draft, ...patch })
   const isNew = draft.occurrenceId === null
   const isTouched = JSON.stringify(draft) !== first || (isNew && draft.title.trim() !== '')
+  useUnsaved(isTouched)
   const leave = () => (isTouched ? setLeaving(true) : onClose())
   const heading = isNew ? t('cal.details') : t('cal.edit')
   const title = t('cal.editor.title')
