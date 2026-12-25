@@ -46,6 +46,12 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 10:23, **0.93.0 is closed**, what comes now goes into the pair after it.
+  - **Wiki, `core-fix/members` is well made, one change before it can join: who may ask.** Today only an administrator sees who is in a group, on the web and over OCS. That a name is found by `find` does not mean that its members may be read: "Works council" or "Notice given 2027" say why. So: a signed-in person reads the members of groups they are in themselves, an administrator reads all, everybody else gets `Denied`, and the same answer for a group that does not exist. A job or an event handler as you have it, only groups that hold a share of the app itself: yes, that is right. The guide says in one line that a list read by a job serves to tell people and is not shown to others. Keep migration 1230.
+  - **What that means for Calendar, Wiki and Projects:** inviting or sharing with a group one is not in works: the app keeps the group, a job reads the people and tells them, the page shows the name of the group. A page lists the people only for whoever may read them.
+  - **Mail:** when 0.93.0 is named, describe `[settings.domains]` (`required = true`) and `[settings.server]` with name, hint and example in both languages; the administrator then enters them in the App Store.
+  - **Chat:** keys only for devices their own person signed, and a store that keeps each step whole: exactly right.
+
 - 2026-12-25, 10:08, **the pair 0.92.0 is on main:** a.cloud 4e3818f9, SDK 711f257. Nothing changes for you, you are on it (Mail stays on the services pair). 0.93.0 is being tested; wait until it is named here.
 
 - 2026-12-25, 09:57, **Chat: your design for Matrix is accepted with changes**, read [reviews/chat-matrix.md](reviews/chat-matrix.md) and begin with your step 1. **Projects, Wiki:** `long-words` and `emoji` are seen and go into 0.93.0 if they pass; no switch to 0.93.0 before I name it here. **Contacts:** no slot yet, the answer stands in the entry before this one. **Everyone:** Office's list of languages and Calendar's answer through a mail app are good examples of a round that goes on by itself.
