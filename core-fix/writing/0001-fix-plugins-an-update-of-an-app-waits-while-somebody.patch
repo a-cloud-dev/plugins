@@ -1,0 +1,325 @@
+From 814cba17d7bdc2783c0027ae9ec3b5f77d04f044 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 05:23:00 +0000
+Subject: [PATCH] fix(plugins): an update of an app waits while somebody writes
+ in one of its fields
+
+The page was renewed in any pause of the app, the cursor was gone and
+the letters typed next were lost. Now it is renewed when the field is
+left and the app has its last words, or after a minute without a letter.
+A text that several people share is renewed at once, as before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7tdGv7AtejKnMg6jPq
+---
+ docs/feature-map.toml                         |  7 +-
+ server/resources/e2e-plugins/updates.spec.ts  | 21 +++++
+ server/resources/js/remote/host/kept.ts       |  5 +-
+ .../js/remote/host/updated.dom.test.tsx       | 79 +++++++++++++++++--
+ server/resources/js/remote/host/useSession.ts |  3 +-
+ .../js/remote/host/words.dom.test.tsx         |  5 ++
+ server/resources/js/ui/hooks/writing.ts       | 39 +++++++++
+ 7 files changed, 148 insertions(+), 11 deletions(-)
+ create mode 100644 server/resources/js/ui/hooks/writing.ts
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 2f1dde58..28987032 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2433,13 +2433,18 @@ control = "Page unsaved"
+ [[feature]]
+ id = "plugins.pages.update-waits"
+ area = "plugins"
+-title = "An update of an app waits while its open page has something unsaved, and comes as soon as that is kept"
++title = "An update of an app waits while its open page has something unsaved or somebody writes in one of its fields, and comes as soon as that is kept and the field is left"
+ status = "done"
+ endpoints = []
+ tests = [
+   "server/resources/js/remote/host/updated.dom.test.tsx::an update of the app waits until what the page says is unsaved is kept",
+   "server/resources/e2e-plugins/updates.spec.ts::a page takes the update as soon as nothing on it is unsaved any more",
+   "server/resources/js/remote/host/updated.dom.test.tsx::a page with nothing to lose takes the update at once",
++  "server/resources/js/remote/host/updated.dom.test.tsx::an update waits while somebody writes in a field, and comes when they have left it",
++  "server/resources/js/remote/host/updated.dom.test.tsx::an update comes after the field is left, also when the server answers right then",
++  "server/resources/js/remote/host/updated.dom.test.tsx::an update comes when nobody has written for a minute",
++  "server/resources/js/remote/host/updated.dom.test.tsx::a text that several people share takes the update at once, also while somebody writes",
++  "server/resources/e2e-plugins/updates.spec.ts::whoever writes in a plain field keeps the cursor and every letter, and the update comes afterwards",
+   "server/resources/js/remote/host/windows.dom.test.tsx::an update of the app does not take away what is being written",
+ ]
+ [feature.ui]
+diff --git a/server/resources/e2e-plugins/updates.spec.ts b/server/resources/e2e-plugins/updates.spec.ts
+index e7ec04f3..d387b0ea 100644
+--- a/server/resources/e2e-plugins/updates.spec.ts
++++ b/server/resources/e2e-plugins/updates.spec.ts
+@@ -72,3 +72,24 @@ test('a page takes the update as soon as nothing on it is unsaved any more', asy
+   await page.getByRole('button', { name: 'Send' }).click()
+   await expect(page.getByText('Sent Yes, at eight, And bring the oars')).toBeVisible()
+ })
++
++test('whoever writes in a plain field keeps the cursor and every letter, and the update comes afterwards', async ({ page }) => {
++  const editions = async () => new Set((await requestLog(page)).filter((line) => line.includes('/showcase/bundle/'))).size
++  const words = 'Pier 4 is'
++  await page.goto('/apps/showcase/echo')
++  const note = page.getByLabel('Note', { exact: true })
++  await note.click()
++  await page.keyboard.type(words.slice(0, 5), { delay: 40 })
++
++  await update(page)
++  await page.keyboard.type(words.slice(5), { delay: 40 })
++  await page.waitForTimeout(1500)
++  await expect(note).toBeFocused()
++  await page.keyboard.type(' open', { delay: 40 })
++  await expect(note).toHaveValue(`${words} open`)
++  expect(await editions()).toBe(1)
++
++  await note.blur()
++  await expect.poll(editions).toBe(2)
++  await expect(note).toHaveValue(`${words} open`)
++})
+diff --git a/server/resources/js/remote/host/kept.ts b/server/resources/js/remote/host/kept.ts
+index d1509550..70242cfe 100644
+--- a/server/resources/js/remote/host/kept.ts
++++ b/server/resources/js/remote/host/kept.ts
+@@ -1,4 +1,5 @@
+ import type { Tree } from '@a-cloud/ui/check'
++import { isWriting } from '@/ui/hooks/writing'
+ import type { Session } from './session.ts'
+ import { holdsWords, isTelling } from './words.ts'
+ 
+@@ -23,7 +24,9 @@ export const unsavedIn = (tree: Tree): boolean => [...tree.nodes.values()].some(
+ 
+ const isUnsaved = (tree: Tree): boolean => unsavedIn(tree) || [...tree.nodes.values()].some((node) => node.type === 'Page' && node.props.unsaved === true)
+ 
+-export const holdsWork = (session: Session): boolean => isUnsaved(session.state().tree) || holdsWords(session) || isTelling(session)
++const sharesText = (tree: Tree): boolean => [...tree.nodes.values()].some((node) => node.type === 'RichText' && node.props.session !== undefined)
++
++export const holdsWork = (session: Session): boolean => isUnsaved(session.state().tree) || holdsWords(session) || isTelling(session) || (isWriting() && !sharesText(session.state().tree))
+ 
+ export function windowIds(tree: Tree): number[] {
+   const windows = tree.roots.map((id) => tree.nodes.get(id)).find((node) => node?.type === 'Windows')
+diff --git a/server/resources/js/remote/host/updated.dom.test.tsx b/server/resources/js/remote/host/updated.dom.test.tsx
+index 1ac79e09..9f2f1e9e 100644
+--- a/server/resources/js/remote/host/updated.dom.test.tsx
++++ b/server/resources/js/remote/host/updated.dom.test.tsx
+@@ -1,10 +1,12 @@
+ import { act, createElement } from 'react'
+ import { createRoot } from 'react-dom/client'
+ import { afterEach, expect, test, vi } from 'vitest'
+-import { Button, Page, TextField, useState } from '@a-cloud/ui'
++import { Button, Page, Text, TextField, useState } from '@a-cloud/ui'
+ import { definePlugin, servePlugin } from '@a-cloud/ui/runtime'
+-import { guestMessage } from '@a-cloud/ui/protocol'
++import { guestMessage, type WireNode } from '@a-cloud/ui/protocol'
+ import * as v from 'valibot'
++import { applyCommit, emptyTree } from '@a-cloud/ui/check'
++import { holdsWork } from './kept.ts'
+ import { RemoteView } from './RemoteView.tsx'
+ import { sessionFor, type Load, type PluginRef } from './session.ts'
+ 
+@@ -17,6 +19,12 @@ vi.mock('@inertiajs/react', async (original) => ({
+ 
+ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+ 
++function Note() {
++  const [text, setText] = useState('')
++  const [kept, setKept] = useState('')
++  return createElement(Page, { title: 'Note' }, createElement(TextField, { label: 'Words', multiline: true, value: text, onChange: setText, onCommit: setKept }), createElement(Text, { children: `Kept: ${kept}` }))
++}
++
+ function Sheet() {
+   const [text, setText] = useState('')
+   const [isKept, setKept] = useState(true)
+@@ -27,7 +35,7 @@ function Sheet() {
+   return createElement(Page, { title: 'Sheet', unsaved: !isKept }, createElement(TextField, { label: 'Words', value: text, onChange: write }), createElement(Button, { onPress: () => setKept(true), children: 'Keep' }))
+ }
+ 
+-const app = { views: { sheet: Sheet } }
++const app = { views: { note: Note, sheet: Sheet } }
+ definePlugin(app)
+ 
+ const older: PluginRef = { id: 'sheets', name: 'Sheets', icon: 'note', nav: [], bundle: '/apps/sheets/bundle/x.js', digest: 'older' }
+@@ -50,13 +58,13 @@ afterEach(() => {
+ })
+ 
+ const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)))
+-const field = () => document.querySelector('input')
++const field = () => document.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')
+ 
+-async function opened() {
++async function opened(view = 'sheet') {
+   sessionFor(older, load)
+   const root = createRoot(document.body.appendChild(document.createElement('div')))
+   stops.push(() => act(() => root.unmount()))
+-  const shown = { view: 'sheet', data: {}, errors: {}, locale: 'en' }
++  const shown = { view, data: {}, errors: {}, locale: 'en' }
+   const show = async (plugin: PluginRef) => {
+     await act(async () => root.render(createElement(RemoteView, { plugin, shown })))
+     await settle()
+@@ -69,15 +77,20 @@ async function type(value: string) {
+   await act(async () => {
+     const input = field()
+     if (!input) return
+-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
++    input.focus()
++    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')?.set?.call(input, value)
+     input.dispatchEvent(new Event('input', { bubbles: true }))
+   })
+   await settle()
+ }
+ 
++const leave = () => act(async () => void field()?.blur())
++const wait = (ms: number) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)))
++
+ const keep = async () => {
+   await act(async () => [...document.querySelectorAll('button')].find((found) => found.textContent === 'Keep')?.click())
+-  await settle()
++  await leave()
++  await wait(400)
+ }
+ 
+ test('an update of the app waits until what the page says is unsaved is kept', async () => {
+@@ -96,6 +109,56 @@ test('a page with nothing to lose takes the update at once', async () => {
+   const { show } = await opened()
+ 
+   await show(newer)
++  await settle()
+ 
+   expect(sessionFor(newer).plugin.digest).toBe('newer')
+ })
++
++const edition = () => sessionFor(newer).plugin.digest
++
++async function writing() {
++  const view = await opened('note')
++  await type('half a sentence')
++  await view.show(newer)
++  return view
++}
++
++test('an update waits while somebody writes in a field, and comes when they have left it', async () => {
++  await writing()
++  expect([edition(), field()?.value, document.activeElement === field()]).toEqual(['older', 'half a sentence', true])
++
++  await leave()
++  expect([edition(), document.body.textContent]).toEqual(['older', expect.stringContaining('Kept: half a sentence')])
++
++  await wait(400)
++  expect(edition()).toBe('newer')
++})
++
++test('an update comes after the field is left, also when the server answers right then', async () => {
++  const { show } = await writing()
++
++  await leave()
++  await show({ ...newer })
++  await wait(400)
++
++  expect(edition()).toBe('newer')
++})
++
++test('an update comes when nobody has written for a minute', async () => {
++  await writing()
++
++  const now = performance.now()
++  vi.spyOn(performance, 'now').mockReturnValue(now + 60_001)
++  expect(edition()).toBe('newer')
++  vi.mocked(performance.now).mockRestore()
++})
++
++test('a text that several people share takes the update at once, also while somebody writes', async () => {
++  await writing()
++  const nodes: WireNode[] = [[1, 'Page', { title: 'x' }, [], [2]], [2, 'RichText', { label: 'Text', value: { type: 'doc', content: [{ type: 'paragraph' }] }, session: { kind: 'draft', id: '1' } }, ['change'], []]]
++  const tree = applyCommit(emptyTree, { nodes, roots: [1] }, () => true)
++  const session = sessionFor(older)
++
++  expect(holdsWork(session)).toBe(true)
++  expect(holdsWork({ ...session, state: () => ({ ...session.state(), tree }) })).toBe(false)
++})
+diff --git a/server/resources/js/remote/host/useSession.ts b/server/resources/js/remote/host/useSession.ts
+index cf3874e7..c75ca44f 100644
+--- a/server/resources/js/remote/host/useSession.ts
++++ b/server/resources/js/remote/host/useSession.ts
+@@ -1,11 +1,12 @@
+ import { useSyncExternalStore } from 'react'
++import { watchWriting } from '@/ui/hooks/writing'
+ import { sessionFor, type PluginRef, type Session } from './session.ts'
+ import { subscribeWords } from './words.ts'
+ 
+ export function useSession(plugin: PluginRef): Session {
+   const current = () => sessionFor(plugin)
+   const subscribe = (listener: () => void) => {
+-    const stops = [current().subscribe(listener), subscribeWords(listener)]
++    const stops = [current().subscribe(listener), subscribeWords(listener), watchWriting(listener)]
+     return () => stops.forEach((stop) => stop())
+   }
+   return useSyncExternalStore(subscribe, current, current)
+diff --git a/server/resources/js/remote/host/words.dom.test.tsx b/server/resources/js/remote/host/words.dom.test.tsx
+index 377f88d2..47c4e9b3 100644
+--- a/server/resources/js/remote/host/words.dom.test.tsx
++++ b/server/resources/js/remote/host/words.dom.test.tsx
+@@ -153,6 +153,7 @@ describe('words the app has not heard yet', () => {
+   test('half a row in the line for a new one outlives an update', async () => {
+     const show = await opened()
+     const field = await line('Order ro')
++    await act(async () => field?.focus())
+ 
+     await show(newer)
+     expect(field?.isConnected && field.value).toBe('Order ro')
+@@ -160,6 +161,10 @@ describe('words the app has not heard yet', () => {
+     await act(async () => void field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })))
+     await settle()
+     expect(heard.mock.calls).toEqual([['Order ro']])
++    expect([digest(), document.activeElement === field]).toEqual(['older', true])
++
++    await act(async () => field?.blur())
++    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 400)))
+     expect(digest()).toBe('newer')
+   })
+ })
+diff --git a/server/resources/js/ui/hooks/writing.ts b/server/resources/js/ui/hooks/writing.ts
+new file mode 100644
+index 00000000..a48cb41a
+--- /dev/null
++++ b/server/resources/js/ui/hooks/writing.ts
+@@ -0,0 +1,39 @@
++import { later } from '../timers'
++
++const PAUSE_MS = 60_000
++const LEFT_MS = 300
++
++let until = 0
++let field: Node | null = null
++
++const isField = (target: EventTarget | null): target is HTMLElement =>
++  target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && target.selectionStart !== null) || (target instanceof HTMLElement && target.isContentEditable)
++
++export const isWriting = (): boolean => field?.isConnected === true && performance.now() < until
++
++export function watchWriting(over: () => void): () => void {
++  const wake = () => later(over, Math.max(0, until - performance.now()) + 1)
++  let cancel = isWriting() ? wake() : () => {}
++  const wait = (ms: number) => {
++    until = performance.now() + ms
++    cancel()
++    cancel = wake()
++  }
++  const typed = ({ target }: Event) => {
++    if (!isField(target)) return
++    field = target
++    wait(PAUSE_MS)
++  }
++  const left = ({ relatedTarget }: FocusEvent) => {
++    if (!isWriting()) return
++    if (isField(relatedTarget)) field = relatedTarget
++    else wait(LEFT_MS)
++  }
++  document.addEventListener('input', typed, true)
++  document.addEventListener('focusout', left, true)
++  return () => {
++    cancel()
++    document.removeEventListener('input', typed, true)
++    document.removeEventListener('focusout', left, true)
++  }
++}
+-- 
+2.43.0
+
