@@ -7,8 +7,9 @@ import { Saving } from '../core/saving.ts'
 import type { BaseView, Request, Session } from '../core/session.ts'
 import type { Step } from '../ui/Opening.tsx'
 import { joined, type Joined } from './joined.ts'
+import { stood } from './standing.ts'
 
-export type Start<S extends Session> = { engine: string; session: new (engine: Engine, requested: (request: Request) => void) => S }
+export type Start<S extends Session> = { engine: string; session: new (engine: Engine, requested: (request: Request) => void) => S; stand: (session: S, own: unknown) => Promise<unknown> }
 export type Opened<S extends Session> = { session: S; saving: Saving; live: Joined | null; turn: number }
 
 type Held<S extends Session> = { step: Step; reason: string | null; opened: Opened<S> | null }
@@ -42,6 +43,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
       try {
         await session.open(file.name, (bytes.current ?? new ArrayBuffer(0)).slice(0), password)
         await prepare?.(session)
+        if (turn.current === 0) await stood(session, file.at, start.stand)
       } catch (cause) {
         engine.stop()
         const reason = cause instanceof Error ? cause.message : String(cause)
@@ -58,6 +60,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
         const now = editsOf(view)
         if (now === before) return
         before = now
+        if (session.isRead) return
         saving.written()
         live?.live.changed()
       })
@@ -66,7 +69,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
       turn.current += 1
       setHeld({ step: 'reading', reason: null, opened: { session, saving, live, turn: turn.current } })
     },
-    [start, surface, file.name, file.writable, requests, begin, prepare],
+    [start, surface, file.name, file.writable, file.at, requests, begin, prepare],
   )
   const load = useCallback(() => {
     joining.current?.live.stop()

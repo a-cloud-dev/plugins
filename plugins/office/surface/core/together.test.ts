@@ -169,3 +169,38 @@ test('a step that comes while another is taken in is not passed over', async () 
   expect(await agree(cloud, people)).toHaveLength(121)
   expect(people.map(({ renewed }) => renewed)).toEqual(before)
 })
+
+test('an update of the app ends the room and says so once, what is written afterwards stays', async () => {
+  const { cloud, people } = await together('ada', 'ben')
+  const [ada, ben] = people
+  ada?.write('before')
+  await later(600)
+  cloud.update()
+  await later(100)
+  expect(people.map(({ shut, live }) => [shut, live.on])).toEqual([[1, false], [1, false]])
+  ada?.write('later')
+  ben?.write('too')
+  await later(3000)
+  const saving = Promise.all(people.map(({ live }) => live.save()))
+  await later(8000)
+  expect(await saving).toEqual(['saved', 'saved'])
+  expect(inFile(cloud)).toEqual(['before', 'later', 'start', 'too'])
+  const again = new Person(cloud, 'cem').come()
+  await later(4000)
+  expect(again.live.on).toBe(true)
+  expect(again.words.toSorted()).toEqual(['before', 'later', 'start', 'too'])
+})
+
+test('who comes with a file saved outside the room and who sits in it end with the same text', async () => {
+  const { cloud, people } = await together('ada')
+  people[0]?.write('mine')
+  await later(4000)
+  await agree(cloud, people)
+  cloud.put([...inFile(cloud), 'outside'])
+  const ben = new Person(cloud, 'ben').come()
+  await later(9000)
+  expect([...people, ben].map(({ live, words }) => [live.on, words.toSorted()])).toEqual([
+    [true, ['mine', 'outside', 'start']],
+    [true, ['mine', 'outside', 'start']],
+  ])
+})

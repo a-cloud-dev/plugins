@@ -2,13 +2,14 @@ import type { Json } from '@a-cloud/ui/protocol'
 import { Bell, Queue } from './bell.ts'
 import { Courier, WAIT } from './courier.ts'
 import { Due } from './due.ts'
+import { elsewhere, WAIT_MS } from './elsewhere.ts'
 import { Log, type Entry } from './log.ts'
+import { Parting } from './parting.ts'
 import type { Bytes, Desk, Handlers, Joining, Shelf, Told } from './roles.ts'
 import { Roster, type Other } from './roster.ts'
 import { Store } from './store.ts'
 
 const SOON_MS = 300
-const WAIT_MS = 2500
 const BIG = 700_000
 const TRIES = 6
 
@@ -22,6 +23,7 @@ export class Together {
   private due = new Due(() => this.isDue() && this.told.onWork())
   private sick = 0
   private stopped = false
+  parting: Promise<Parting> | null = null
   private line = new Queue()
   private timer: ReturnType<typeof setTimeout> | null = null
 
@@ -65,27 +67,22 @@ export class Together {
       }
       await this.moved()
     }
+    if (this.parting) return (await this.parting).save()
     return this.on ? 'failed' : 'off'
   }
 
   outside(version: string): void {
-    void this.bell
-      .until(() => this.version === version, WAIT_MS)
-      .then((isKnown) => {
-        if (isKnown) return
-        if (this.roster.leads()) return this.moved()
-        if (!this.roster.isLed()) return this.told.onStale()
-        this.courier.signal('moved')
-      })
+    const { bell, roster, courier, told } = this
+    void elsewhere({ bell, roster, courier, told }, () => this.version === version, () => this.moved())
   }
 
-  stop(): void {
-    if (this.stopped) return
+  stop(isParted = false): void {
+    if (this.stopped || (this.parting && !isParted)) return
     this.stopped = true
     this.store.set({ on: false, others: [] })
     this.courier.leave()
     this.bell.ring()
-    void this.desk.run('room.end').catch(() => undefined)
+    if (!this.parting) void this.desk.run('room.end').catch(() => undefined)
     this.due.rest()
     if (this.due.isBehind) this.told.onWork()
   }
@@ -112,8 +109,16 @@ export class Together {
       },
       onSignal: (_, data) => (data === WAIT ? this.courier.hush() : this.heard(data)),
       onRights: () => this.told.onStale(),
-      onClosed: (reason) => (reason === 'revoked' && this.told.onGone(), this.stop()),
+      onClosed: (reason) => (this.told.onShut(reason), reason === 'updated' && this.on ? this.part() : this.stop()),
     }
+  }
+
+  private part(): void {
+    const isFirst = this.roster.leads()
+    this.store.set({ on: false, others: [] })
+    const applied = this.line.run(() => this.apply()).catch(() => undefined)
+    this.parting = applied.then(() => new Parting(this.desk, this.shelf, this.bell, { version: this.version, isBehind: this.due.isBehind, isFirst }))
+    void applied.then(() => this.stop(true))
   }
 
   private isDue(): boolean {
@@ -138,7 +143,8 @@ export class Together {
       const mark = this.log.marked(this.version)
       if (mark) return this.sit(mark.upto)
       if (this.roster.begins()) {
-        const seq = await this.claim()
+        if ((await this.shelf.now()) !== this.version) await this.renew(false)
+        const seq = await this.courier.mark({ v: this.version, upto: this.log.end, whole: true })
         if (seq === null) continue
         return this.sit(seq)
       }
@@ -157,11 +163,6 @@ export class Together {
     await this.apply()
     this.roster.now()
     this.changed()
-  }
-
-  private async claim(): Promise<number | null> {
-    if ((await this.shelf.now()) !== this.version) await this.renew(false)
-    return this.courier.mark({ v: this.version, upto: this.log.end, whole: true })
   }
 
   private async apply(): Promise<void> {
@@ -280,8 +281,9 @@ export class Together {
       const bytes = await this.desk.agreed(true)
       const { version } = await this.shelf.store(bytes, this.version)
       if (!version) {
-        await this.until(() => (this.log.newest() ?? this.version) !== this.version)
-        continue
+        if (await this.until(() => (this.log.newest() ?? this.version) !== this.version)) continue
+        await this.renew(true)
+        return this.wholeMark()
       }
       this.version = version
       if (!(await this.wholeMark())) continue

@@ -72,6 +72,12 @@ mod screens {
         pinned: bool,
     }
 
+    #[data]
+    struct Standing {
+        #[serde(default)]
+        at: String,
+    }
+
     #[get("/", read_only)]
     fn home() -> Result<Answer> {
         start::screen(None)
@@ -126,8 +132,8 @@ mod screens {
     }
 
     #[get("/edit/{file}", read_only)]
-    fn edit(file: String) -> Result<Answer> {
-        work::screen(&file)
+    fn edit(file: String, standing: Query<Standing>) -> Result<Answer> {
+        work::screen(&file, &standing.at)
     }
 
     #[get("/edit/{file}/now", read_only)]

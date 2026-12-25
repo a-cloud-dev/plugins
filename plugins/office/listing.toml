@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.4.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["When Office is updated while a file is open, it saves, waits for a pause and goes on at the same place, also when several people write in it.", "A file somebody else changed again and again no longer stops saving for an hour."]
+de = ["Wird Office aktualisiert, während eine Datei offen ist, speichert es, wartet auf eine Pause und macht an derselben Stelle weiter, auch wenn mehrere darin schreiben.", "Eine Datei, die jemand anderes immer wieder ändert, hält das Speichern nicht mehr für eine Stunde auf."]
+
+[[changelog]]
 version = "0.4.0"
 date = "2026-12-25"
 

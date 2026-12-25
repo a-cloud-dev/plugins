@@ -44,6 +44,22 @@ fn an_opened_file_is_shown_and_listed() -> acloud::Result<()> {
 }
 
 #[test]
+fn a_file_opened_again_knows_the_place_it_was_left_at() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = opened(&mut app, "Trip.docx", true);
+    let first = props(app.visit(Method::Get, &format!("/edit/{file}"), &json!({})));
+    let again = props(app.visit(
+        Method::Get,
+        &format!("/edit/{file}?at=%5B%22body%22%2C3%5D"),
+        &json!({}),
+    ));
+
+    assert_eq!(first["at"], "");
+    assert_eq!(again["at"], r#"["body",3]"#);
+    Ok(())
+}
+
+#[test]
 fn saving_keeps_the_new_content_and_its_version() -> acloud::Result<()> {
     let mut app = started()?;
     let file = opened(&mut app, "Trip.docx", true);

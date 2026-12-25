@@ -5,7 +5,7 @@ import type { Bytes, Kept } from './roles.ts'
 import { Store } from './store.ts'
 
 export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked' | 'held' | 'gone'
-type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null; waiting: boolean }
+type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null; waiting: boolean; renewing: boolean }
 
 type Work = { name: string; bytes: (name: string) => Promise<Bytes>; losses: () => Promise<readonly Loss[] | null>; settled: () => Promise<unknown> }
 
@@ -15,7 +15,7 @@ const AGAIN_MS = 15_000
 
 export class Saving {
   readonly store: Store<Shown>
-  live: { readonly on: boolean; save: () => Promise<string>; outside: (version: string) => void } | null = null
+  live: { readonly on: boolean; readonly parting: unknown; save: () => Promise<string>; outside: (version: string) => void } | null = null
   private changedAt = 0
   private typed = 0
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -29,7 +29,7 @@ export class Saving {
     private work: Work,
     writable: boolean,
   ) {
-    this.store = new Store({ state: writable ? 'saved' : 'locked', edited: false, losses: [], waiting: false })
+    this.store = new Store({ state: writable ? 'saved' : 'locked', edited: false, losses: [], waiting: false, renewing: false })
     surface.onMessage(({ type, data }) => {
       if (type === 'saved') this.answer?.(data as Kept)
     })
@@ -38,7 +38,7 @@ export class Saving {
   changed(): void {
     const { state } = this.store.get()
     this.store.set({ edited: true })
-    if (state === 'locked' || ['conflict', 'held', 'gone'].includes(state)) return
+    if (state === 'locked' || ['conflict', 'held', 'gone', 'failed'].includes(state)) return
     if (state === 'saving') return void (this.again = true)
     if (state === 'saved') this.changedAt = Date.now()
     this.store.set({ state: 'changed' })
@@ -180,7 +180,7 @@ export class Saving {
   }
 
   private async send(): Promise<string> {
-    if (this.live?.on) {
+    if (this.live?.on || this.live?.parting) {
       const outcome = await this.live.save()
       if (outcome !== 'off') return outcome
     }

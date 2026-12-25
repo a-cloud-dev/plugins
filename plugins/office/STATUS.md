@@ -1,10 +1,10 @@
 # Status
 
-**Now:** the round before the release (order of 03:03), version 0.4.0, server `4e3818f9`, SDK `711f257`.
+**Now:** the round before the release (order of 03:03), version 0.4.1, server `4e3818f9`, SDK `711f257`.
 
-**1, worst lines:** done: lines and pages break as in the original with Calibri, Cambria, Arial, Times New Roman and Courier New, the fonts with the same widths come along and are fetched only when needed; a new German document lay on Letter, now A4. Spelling in German and English in all three programs, with red waves, F7 and an own dictionary per person. Next: `core-fix/unsaved` with an open file, then wide pictures on a phone, rich text, grouped pictures.
+**1, worst lines:** done: lines and pages break as in the original with Calibri, Cambria, Arial, Times New Roman and Courier New, the fonts with the same widths come along and are fetched only when needed; a new German document lay on Letter, now A4. Spelling in German and English in all three programs, with red waves, F7 and an own dictionary per person. `core-fix/unsaved` was tried with open files of all three kinds; Office now goes on in the new edition by itself. Next: wide pictures on a phone, rich text, grouped pictures.
 
-**2 to 6:** open. Two people were walked in documents, sheets and CSV files, not yet in presentations.
+**2 to 6:** open. Two people were walked in documents, sheets and CSV files; in presentations only through an update. An update with open files (part of 4) is walked, one over an older version with data is not.
 
 **Waits for:** a join that says when it failed (CORE-REQUESTS 18); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11).
 

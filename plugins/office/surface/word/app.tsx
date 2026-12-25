@@ -5,6 +5,7 @@ import type { Params } from '../core/session.ts'
 import { useStore } from '../core/store.ts'
 import { speakerOf, useWords } from '../core/words.ts'
 import type { App, Parts, Setting } from '../suite/app.ts'
+import { inText } from '../suite/standing.ts'
 import { useAloud } from './aloud.ts'
 import { AloudBar } from './AloudBar.tsx'
 import { correcting } from './correcting.ts'
@@ -195,5 +196,6 @@ export const WORD: App<WordSession> = {
     { key: 's', shift: true, alt: true, id: 'ui.styles' },
   ],
   named: { insertPicture: 'picture' },
+  stand: inText,
   use: useWord,
 }

@@ -77,8 +77,8 @@ function useHeard(surface: Area, saving: Saving, run: (action: string) => void, 
 }
 
 export function useBar({ surface, saving, host, tabs, comments, onHome }: Held): void {
-  const { state } = useStore(saving.store, (held) => held)
-  useTold(surface, { state, undo: !host.off('edit.undo'), redo: !host.off('edit.redo'), comments, unsaved: saving.unsaved })
+  const { state, renewing } = useStore(saving.store, (held) => held)
+  useTold(surface, { state, undo: !host.off('edit.undo'), redo: !host.off('edit.redo'), comments, unsaved: saving.unsaved || renewing })
   const commandOf = useCommands(surface, tabs, host)
   const run = (id: string) => {
     const action = OWN[id] ?? commandOf(id)

@@ -38,6 +38,7 @@ export class Editing {
   ) {
     session.onView((view) => this.moved(view))
     session.finish = () => this.commit('stay')
+    session.busy = () => this.now !== null
   }
 
   get now(): Written | null {

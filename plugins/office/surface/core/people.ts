@@ -63,6 +63,12 @@ export class Cloud {
     })
   }
 
+  update(): void {
+    const old = this.seats
+    this.seats = []
+    old.forEach(({ handlers }) => handlers.onClosed?.('updated'))
+  }
+
   private silent(): LiveRoom {
     const never = () => new Promise<never>(() => undefined)
     return { send: never, presence: never, signal: never, snapshot: never, leave: never }
@@ -80,6 +86,7 @@ export class Person {
   words: string[] = []
   clashes = 0
   renewed = 0
+  shut = 0
   live: Together
   private agreed: string[]
   private sent: string[] | null = null
@@ -92,7 +99,7 @@ export class Person {
     const { version, bytes } = cloud.file
     this.words = this.agreed = this.filed = decoded(bytes)
     let count = 0
-    const told = { onWork: () => undefined, onClash: () => void (this.clashes += 1), onStale: () => undefined, onGone: () => undefined }
+    const told = { onWork: () => undefined, onClash: () => void (this.clashes += 1), onStale: () => undefined, onShut: () => void (this.shut += 1) }
     this.live = new Together(this.desk(), this.shelf(), told, version, () => `${name}${++count}`, () => false)
   }
 

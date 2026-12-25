@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { offered } from '../core/fonts.ts'
 import { useStore } from '../core/store.ts'
 import type { App, Parts, Setting } from '../suite/app.ts'
+import { inSlides } from '../suite/standing.ts'
 import { ownActions } from './actions.ts'
 import { cutBy, wholeOf } from '../ui/crop.ts'
 import { cropSteps, edgesOf } from './Crop.tsx'
@@ -173,5 +174,6 @@ export const SLIDES: App<SlidesSession> = {
     { key: 'm', alt: true, id: 'ui.newComment' },
   ],
   named: {},
+  stand: inSlides,
   use: useSlides,
 }

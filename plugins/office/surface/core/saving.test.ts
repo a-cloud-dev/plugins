@@ -128,7 +128,7 @@ test('what is written alone is unsaved until the file is stored, what is sent to
   await vi.advanceTimersByTimeAsync(2000)
   expect(saving.unsaved).toBe(false)
 
-  saving.live = { on: true, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
   saving.written()
   const early = saving.sending()
   saving.written()
@@ -157,7 +157,7 @@ test('a file one may no longer reach is not tried again, what was typed can stil
 
 test('who loses the access with nothing left unsaved is not asked about leaving', async () => {
   const { saving, sent } = started('saved')
-  saving.live = { on: true, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
   saving.written()
   saving.sending()()
   saving.close()
@@ -166,4 +166,18 @@ test('who loses the access with nothing left unsaved is not asked about leaving'
   expect(sent).toEqual([])
   saving.written()
   expect(saving.unsaved).toBe(true)
+})
+
+test('after a refused save writing on does not ask again with every key', async () => {
+  const { saving, sent } = started('failed')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(2000)
+  for (let key = 0; key < 26; key += 1) {
+    saving.changed()
+    await vi.advanceTimersByTimeAsync(500)
+  }
+  expect(sent.length).toBe(1)
+  expect(saving.store.get().state).toBe('failed')
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(sent.length).toBe(2)
 })

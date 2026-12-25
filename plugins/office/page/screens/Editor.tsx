@@ -13,7 +13,7 @@ type Kept = { upload: string; extension: string; name: string | null; open: bool
 
 const textOf = (data: unknown, key: string): string => String((data as Record<string, unknown> | null)?.[key] ?? '')
 
-export function Editor({ file = '', name = '', kind = 'document', version = '', size = 0, writable = false, person = '', options = '', words = '' }: Partial<Props>) {
+export function Editor({ file = '', name = '', kind = 'document', version = '', size = 0, writable = false, person = '', options = '', words = '', at = '' }: Partial<Props>) {
   const t = useT()
   const call = useCall()
   const visit = useVisit()
@@ -27,8 +27,9 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
   const [fresh, setFresh] = useState(0)
   useEffect(() => void (fresh > 0 && surface.send('fresh', version)), [fresh])
-  const renew = async () => {
-    await visit('get', get(`/edit/${file}`))
+  const again = (place: unknown) => visit('get', get(`/edit/${file}?at=${encodeURIComponent(String(place ?? ''))}`))
+  const renew = async (place: unknown) => {
+    await again(place)
     setFresh((held) => held + 1)
   }
   const right = useRef({ writable, since: 0 })
@@ -65,7 +66,8 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
     if (type === 'save') void save(textOf(data, 'upload'), textOf(data, 'version') || null)
     if (type === 'version') known(String(data))
     if (type === 'now') void now().then((held) => surface.send('now', held))
-    if (type === 'fresh') void renew()
+    if (type === 'renew') void again(data).then(() => surface.send('renewed'))
+    if (type === 'fresh') void renew(data)
     if (type === 'copy' || type === 'export') void keep({ upload: textOf(data, 'upload'), extension: textOf(data, 'extension'), name: textOf(data, 'name') || null, open: type === 'copy' }, null)
   }
   return (
@@ -80,7 +82,7 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
         onFind={(text) => surface.send('find', text)}
         onBack={() => (told.state ? surface.send('home') : home())}
       />
-      <Surface key={`${file}:${turn}`} name="editor" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ file, name: title, kind, version, size, writable, person, options, words }} files={{ content: 'content' }} onMessage={hear} />
+      <Surface key={`${file}:${turn}`} name="editor" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ file, name: title, kind, version, size, writable, person, options, words, at }} files={{ content: 'content' }} onMessage={hear} />
       <FolderPicker
         open={keeping !== null}
         onClose={() => setKeeping(null)}

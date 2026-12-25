@@ -33,6 +33,7 @@ pub struct Editor {
     pub person: String,
     pub options: String,
     pub words: String,
+    pub at: String,
 }
 
 #[data]
@@ -60,7 +61,7 @@ pub fn now(file: &str) -> Result<Now> {
     Ok(Now { name, version })
 }
 
-pub fn screen(file: &str) -> Result<Answer> {
+pub fn screen(file: &str, at: &str) -> Result<Answer> {
     let entry = openable(file)?;
     let kind = Kind::of(&entry.name);
     let options = kind
@@ -77,6 +78,7 @@ pub fn screen(file: &str) -> Result<Answer> {
         person: me()?.name,
         options,
         words: model::options(WORDS)?,
+        at: at.to_owned(),
     })?;
     Ok(answer.drive_file("content", &entry.id, Presentation::Download))
 }
@@ -118,15 +120,19 @@ fn sent() -> Result<Blob> {
 
 pub fn save(file: &str, version: &str) -> Result<Saved> {
     openable(file)?;
-    match files::autosave(file, &sent()?, version) {
+    let sent = sent()?;
+    match files::autosave(file, &sent, version) {
         Ok(entry) => Ok(Saved {
             version: Some(entry.version),
             conflict: false,
         }),
-        Err(error) if error.kind() == ErrorKind::Conflict => Ok(Saved {
-            version: None,
-            conflict: true,
-        }),
+        Err(error) if error.kind() == ErrorKind::Conflict => {
+            sent.release()?;
+            Ok(Saved {
+                version: None,
+                conflict: true,
+            })
+        }
         Err(error) => Err(error),
     }
 }

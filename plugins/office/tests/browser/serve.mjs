@@ -15,7 +15,7 @@ const outside = (query) => `<!doctype html><style>body{margin:0}iframe{border:0;
 
 const inside = (query) => {
   const file = query.get('file')
-  const opened = { file, name: query.get('name'), kind: KINDS[file.split('.').pop()], folder: folderOf(file) }
+  const opened = { file, name: query.get('name'), at: query.get('at') ?? '', kind: KINDS[file.split('.').pop()], folder: folderOf(file) }
   return `<!doctype html><html lang="de"><meta charset="utf-8"><style>${TOKENS}</style><body><script>window.opened = ${JSON.stringify(opened)}</script><script type="module" src="/tests/browser/inside.js"></script>`
 }
 

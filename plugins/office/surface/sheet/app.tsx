@@ -3,6 +3,7 @@ import type { Params } from '../core/session.ts'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import type { App, Parts, Setting } from '../suite/app.ts'
+import { inSheet } from '../suite/standing.ts'
 import { choosePictures } from '../ui/files.ts'
 import { insertPicture } from './clipboard.ts'
 import { DIALOGS } from './dialogs/index.ts'
@@ -195,5 +196,6 @@ export const SHEET: App<SheetSession> = {
     { key: 'f2', plain: true, shift: true, id: 'ui.newNote' },
   ],
   named: { insertPicture: 'picture', formatCells: 'formatCells', dataValidation: 'validation', newFormattingRule: 'ruleCell', insertName: 'putName', insertFunction: 'functions' },
+  stand: inSheet,
   use: useSheet,
 }

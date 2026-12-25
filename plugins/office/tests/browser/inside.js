@@ -1,5 +1,5 @@
 const KEPT = JSON.stringify({ switches: {}, added: [{ from: 'mfg', to: 'Mit freundlichen Grüßen' }], removed: [] })
-const { file, kind, folder, name } = window.opened
+const { file, kind, folder, name, at } = window.opened
 const listeners = []
 window.uploads = []
 window.given = []
@@ -10,6 +10,7 @@ const me = Math.random().toString(36).slice(2)
 const ask = async (act, data = null) => (await fetch(`/room/${act}/${file}?me=${me}`, { method: 'POST', body: JSON.stringify(data) })).json()
 
 async function join(_kind, _id, handlers) {
+  window.update = () => handlers.onClosed('updated')
   const line = new EventSource(`/room/listen/${file}?me=${me}&name=${name}`)
   line.onmessage = ({ data }) => {
     const message = JSON.parse(data)
@@ -35,7 +36,7 @@ const shared = {
 const alone = { save: () => setTimeout(() => window.tell('saved', { outcome: 'saved', version: null })) }
 
 const surface = {
-  data: { file: '1', name: file, kind, version: '1', size: 1, writable: name !== 'Leserin', person: name ?? 'Ada Muster', options: KEPT, words: '{"words":["Blorix"]}' },
+  data: { file: '1', name: file, kind, version: '1', size: 1, writable: name !== 'Leserin', person: name ?? 'Ada Muster', options: KEPT, words: '{"words":["Blorix"]}', at: at },
   theme: { dark: false, locale: 'de', tokens: {} },
   files: ['content'],
   assets: `${location.protocol}//${location.host}/assets/`,

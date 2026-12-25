@@ -7,6 +7,8 @@ import { Together } from '../core/together.ts'
 import { tonesOf } from '../ui/tones.ts'
 import { asking } from './asking.ts'
 import type { Area } from './app.ts'
+import { renewed } from './renewed.ts'
+import { placeOf } from './standing.ts'
 
 export type Joined = { live: Together; start: () => void }
 
@@ -27,19 +29,20 @@ function deskOf(session: Session, saving: Saving, name: string): Desk {
     },
     agreed: (sent) => session.engine.call<Bytes>('agreed', name, sent),
     renew: async (bytes, alone) => {
+      const { value: mine } = await session.engine.call<{ value: unknown }>('run', 'room.mine', '{}')
       await session.engine.call('renew', name, bytes.slice(), alone)
-      await session.fresh()
+      await (mine ? session.fresh() : session.reread())
     },
   }
 }
 
-function shelfOf(surface: Area, saving: Saving): Shelf {
+function shelfOf({ surface, session, saving }: Held): Shelf {
   const ask = asking(surface)
   return {
     store: (bytes, version) => saving.put(bytes, version),
     now: () => ask('now'),
     fresh: async () => {
-      const version = await ask('fresh')
+      const version = await ask('fresh', await placeOf(session))
       return { version, bytes: new Uint8Array(await surface.read('content')) }
     },
     known: (version) => surface.send('version', version),
@@ -74,9 +77,9 @@ export async function joined({ surface, session, saving, file }: Held): Promise<
     onWork: () => saving.changed(),
     onClash: () => saving.clash(),
     onStale: () => surface.send('reload'),
-    onGone: () => saving.close(),
+    onShut: (reason: string) => (reason === 'revoked' ? saving.close() : reason === 'updated' && renewed(surface, session, saving)),
   }
-  const live = new Together(deskOf(session, saving, file.name), shelfOf(surface, saving), told, file.version, named)
+  const live = new Together(deskOf(session, saving, file.name), shelfOf({ surface, session, saving, file }), told, file.version, named)
   const start = async () => {
     await saving.check()
     if (['held', 'conflict'].includes(saving.store.get().state)) return

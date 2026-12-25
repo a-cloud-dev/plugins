@@ -23,6 +23,8 @@ export abstract class Session<State extends BaseState = BaseState> {
   keys = new Keymap([])
   author = ''
   finish: () => Promise<unknown> = () => Promise.resolve()
+  busy: () => boolean = () => false
+  isRead = false
   readonly speller: Speller
   protected wardrobe: Wardrobe | null = null
   protected reads = false
@@ -87,6 +89,11 @@ export abstract class Session<State extends BaseState = BaseState> {
 
   async fresh(): Promise<void> {
     this.show(await this.engine.call<State['view']>('view'))
+  }
+
+  async reread(): Promise<void> {
+    this.isRead = true
+    await this.fresh().finally(() => (this.isRead = false))
   }
 
   sign(name: string): void {

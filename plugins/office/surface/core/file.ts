@@ -8,4 +8,5 @@ export type OpenFile = {
   person: string
   options: string
   words: string
+  at: string
 }
