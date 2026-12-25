@@ -141,7 +141,6 @@ export const en = {
   'look.cover': "Cover",
   'look.title': "Icon and cover",
   'move.body': "Search for the page it should go under, or choose the top level. What only some people can read stays with them.",
-  'move.done': "Page moved",
   'move.failed': "That did not work. Check whether you can edit there.",
   'move.results': "Matching pages",
   'move.search': "Search pages",

@@ -143,7 +143,6 @@ export const de: Record<keyof typeof en, string> = {
   'look.cover': "Titelbild",
   'look.title': "Symbol und Titelbild",
   'move.body': "Suche die Seite, unter der sie liegen soll, oder wähle die oberste Ebene. Was nur bestimmte Personen lesen dürfen, bleibt bei ihnen.",
-  'move.done': "Seite verschoben",
   'move.failed': "Das hat nicht geklappt. Prüfe, ob du dort bearbeiten darfst.",
   'move.results': "Passende Seiten",
   'move.search': "Seiten suchen",

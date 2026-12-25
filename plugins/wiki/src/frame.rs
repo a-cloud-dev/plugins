@@ -126,7 +126,7 @@ pub fn by_key(access: &Access, key: &str) -> Result<Space> {
     Ok(space)
 }
 
-pub fn path_of(space: &SpaceView) -> String {
+fn path_of(space: &SpaceView) -> String {
     match space.home {
         Some(home) => format!("/pages/{home}"),
         None => format!("/spaces/{}/pages", space.key),

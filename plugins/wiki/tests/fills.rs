@@ -260,3 +260,22 @@ fn tasks_are_gathered_from_the_pages_below_and_from_those_with_a_label() {
     whole.sort_unstable();
     assert_eq!(whole, ["paint", "sweep"]);
 }
+
+#[test]
+fn a_new_home_page_lists_the_pages_that_came_with_the_space() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"starter": "team"}));
+    let home = wiki.home("TEAM");
+    let front = ["Meeting notes", "Decisions", "Goals"];
+    let bare = |fill: &Value| -> Vec<String> {
+        let words = links(fill).into_iter();
+        words
+            .map(|title| title.split_once(' ').unwrap().1.to_owned())
+            .collect()
+    };
+    let shown = wiki.props(&format!("/pages/{home}"));
+    assert_eq!(bare(block(&shown, "children")), front);
+    wiki.page(space, None, "🧭 Beside", "a page next to the home page");
+    let shown = wiki.props(&format!("/pages/{home}"));
+    assert_eq!(bare(block(&shown, "children"))[3], "Beside");
+}

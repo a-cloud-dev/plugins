@@ -29,7 +29,7 @@ pub struct SpaceInput {
     pub starter: Starter,
 }
 
-pub fn clean_key(raw: &str) -> Result<String> {
+fn clean_key(raw: &str) -> Result<String> {
     let key = raw.trim().to_uppercase();
     let allowed = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
     let is_valid = !key.is_empty()

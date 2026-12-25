@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 const MOST_NAME: usize = 80;
 
-pub fn decoded(address: &str) -> String {
+fn decoded(address: &str) -> String {
     let mut bytes = Vec::with_capacity(address.len());
     let raw = address.as_bytes();
     let mut at = 0;

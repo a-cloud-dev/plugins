@@ -182,6 +182,38 @@ Opening a page took 81 before. One query now asks for marks, labels, reactions, 
 
 **Not reached:** every middle is below 100 ms, but the second slowest call of restricting a page with 20 below it takes 166 ms. The first view after a restart of the plugin takes longer than a second.
 
+### After three years: 13,000 pages with everything around them
+
+Measured on 2026-12-25 on the server 4e3818f9, 9 calls each, middle and second slowest in milliseconds, as an administrator. Before: 13,000 pages with one version each, 5,000 comments, 167 visits. After: 101,000 versions, 55,000 comments, 300,000 visits, 20,000 labels, 10,000 favourites, 20,000 tasks, 10,000 files. A member differs by at most 20.
+
+| | Before | | After | |
+| --- | --- | --- | --- | --- |
+| | middle | slow | middle | slow |
+| Overview | 36 | 40 | 35 | 38 |
+| Page | 41 | 49 | 38 | 43 |
+| History | 32 | 33 | 27 | 28 |
+| Pages visited last | 15 | 17 | 12 | 13 |
+| Own tasks | 32 | 38 | 39 | 42 |
+| Several pages at once | 36 | 37 | 40 | 42 |
+| Files of the space | 38 | 38 | 37 | 39 |
+| Search, one word | 73 | 75 | 83 | 92 |
+| Search, two words | 80 | 81 | 92 | 99 |
+| Search, very words | 87 | 89 | 101 | 122 |
+| Search, a word on no page | 41 | 43 | 102, now 67 | 109, now 69 |
+| Editor | 39 | 44 | 48 | 53 |
+| Publish | 29 | 33 | 30 | 32 |
+| Comment | 14 | 15 | 13 | 14 |
+
+First view with all of it, six times each: overview 0.27 to 0.34 s, page 0.28 to 0.31 s, search 0.32 to 0.36 s, editor 0.28 to 0.31 s.
+
+Mended: a search that finds no page asks the comments too, and looked closely at each of them. Now the longest word is compared first. Nothing takes over 200 ms. **Not reached:** very words, 101 instead of 100.
+
+### An empty cloud, and an update
+
+Run on 2026-12-25 with an own database, only the wiki, no mail server, no data. Every screen says what to do, in English at 1440 and German at 390. Mended: the first screen names the import; "Try another name" stood in a list of spaces that had none yet; the dialog for a new space starts in the name, so name and Enter are enough; the home page that comes with a space said "Nothing to show yet" although three pages lay below it (`a_new_home_page_lists_the_pages_that_came_with_the_space`).
+
+Update from 0.1.0 with a space, versions, a comment, a label, a restriction and a favourite to 0.2.0: pages, versions, label, favourites, search and the draft were there afterwards. A page open for reading goes on: a favourite is set and the next page opens. **An editor that is open while the update runs locks itself without a word**; all words typed until then are kept, and loading the page again opens it. It waits on the core, section 9 of `CORE-REQUESTS.md`.
+
 ### Tasks
 
 Measured on 2026-12-23 with 20,000 tasks on 10,000 pages, on a build of `acloud-plugin dev` with a.cloud 6496f3cd, 15 calls each, middle and second slowest in milliseconds. A member: overview 89 and 100, own tasks 56 and 62, everybody's 65 and 69, done ones 55 and 61. An administrator: overview 50 and 59, own tasks 34 and 43, everybody's 72 and 81. The other tables of this section were measured before the move to 6496f3cd.

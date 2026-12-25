@@ -9,7 +9,7 @@ const POINT: u32 = 12700;
 const WIDEST: u32 = 460;
 const FAR: [&str; 3] = ["https://", "http://", "mailto:"];
 
-pub fn safe(text: &str) -> String {
+fn safe(text: &str) -> String {
     let allowed = |c: &char| !c.is_control() && !matches!(c, '\u{fffe}' | '\u{ffff}');
     escape(&text.chars().filter(allowed).collect::<String>())
 }

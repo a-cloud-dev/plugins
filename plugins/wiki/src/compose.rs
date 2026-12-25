@@ -44,7 +44,7 @@ impl Composer {
         }
     }
 
-    pub fn close_into_outer(&mut self) {
+    fn close_into_outer(&mut self) {
         let blocks = self.close();
         blocks.into_iter().for_each(|block| self.push(block));
     }

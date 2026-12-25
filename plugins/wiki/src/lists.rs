@@ -5,7 +5,7 @@ pub struct Lists {
 }
 
 impl Lists {
-    pub fn close_to(&mut self, depth: usize) {
+    fn close_to(&mut self, depth: usize) {
         while self.open.len() > depth {
             let end = self.open.pop().unwrap_or_default();
             self.out.push_str(&format!("</li></{end}>"));

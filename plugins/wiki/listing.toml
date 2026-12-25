@@ -61,6 +61,14 @@ en = "Search results with filters for space, label, time and person"
 de = "Suchtreffer mit Filtern für Bereich, Label, Zeit und Person"
 
 [[changelog]]
+version = "0.2.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Enter takes the first person or page found, and a new space starts with its name.", "The home page of a new space lists the pages that came with it.", "Search answers faster when many comments exist."]
+de = ["Enter nimmt die erste gefundene Person oder Seite, und ein neuer Bereich beginnt mit seinem Namen.", "Die Startseite eines neuen Bereichs nennt die mitgelieferten Seiten.", "Die Suche antwortet schneller, wenn es viele Kommentare gibt."]
+
+[[changelog]]
 version = "0.2.0"
 date = "2026-12-25"
 

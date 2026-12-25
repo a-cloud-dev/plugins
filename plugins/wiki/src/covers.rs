@@ -61,7 +61,7 @@ fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], body: &[u8]) -> Result<()> {
     Ok(())
 }
 
-pub fn draw(colour: &str) -> Result<Vec<u8>> {
+fn draw(colour: &str) -> Result<Vec<u8>> {
     let base = channels(colour).ok_or_else(Error::not_found)?;
     let edges = edges();
     let mut packed = ZlibEncoder::new(Vec::new(), Compression::fast());

@@ -198,8 +198,10 @@ impl Filler<'_> {
     fn children(&self, key: &str) -> Result<Fill> {
         let mut fill = Fill::of(key, "");
         let space = Space::get(self.page.space)?;
-        let above = Some(self.page.id).filter(|id| space.home_page != Some(id.get()));
-        let found = tree::children(self.access, space.id, above)?;
+        let mut found = tree::children(self.access, space.id, Some(self.page.id))?;
+        if space.home_page == Some(self.page.id.get()) {
+            found.extend(tree::children(self.access, space.id, None)?);
+        }
         let found = found
             .into_iter()
             .filter(|node| node.published && node.id != self.page.id);

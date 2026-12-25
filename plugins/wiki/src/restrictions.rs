@@ -54,7 +54,7 @@ pub struct InheritedFrom {
 pub const EVERYONE: &str = "everyone";
 
 impl Party {
-    pub fn is_everyone(&self) -> bool {
+    fn is_everyone(&self) -> bool {
         self.kind == EVERYONE
     }
 

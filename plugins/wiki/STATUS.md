@@ -1,15 +1,14 @@
 # Wiki, 2026-12-25
 
-**Now:** on the pair 4e3818f9 and 711f257 (0.92.0). New since the last review:
+**Now:** version 0.2.1 on the pair 4e3818f9 and 711f257. The round before the release is done, all six points:
 
-- **Mended:** pages restricted in Confluence came in open to the whole space; now they stay closed and the report names them. A copy of a restricted page and a page moved out of a restricted branch were open, too; both keep their readers now. Sharing a page lets people into the space or onto a restricted page with the same press, as you asked. Whoever mentions somebody without access is told and can do it from there. The version is 0.2.0. The old versions of Confluence come along with day, name and note, 20 for each page. A page can offer one section as an excerpt that other pages show. Several pages are moved, labelled, archived or deleted at once. All files of a space stand in one list, with filter, order and size.
-- The length of a page as you asked, with a sentence of its own; the search now finds every word of a long page; the archive of a space keeps its shortcuts.
-- From 0.87: one title, in the content; `flush()` for "Publish", 0.3 s also with two people typing; a question stands below its row; the last words of someone who leaves are kept.
-- Shortcuts of a space in the side bar, only to pages of the wiki, because `NavItem` cannot lead out (CR 12).
-- The search knows "very words", OR and a minus. Watchers are shown and changed, a page goes to another owner.
+1. **Worst lines:** each line that is still worse waits on the core (CR 3, 6, 8, 12, 13), checked again on 4e3818f9.
+2. **Browser:** 19 screens and all dialogs of a page at 1440 and 375, light and dark; sharing, comments, excerpts and several pages by two people with the keys. Mended: Enter in the share dialog closed it and nothing was sent.
+3. **Empty cloud:** only the wiki, no mail, no data. Mended: four things on the first screens, among them a home page that said "Nothing to show yet" above three pages.
+4. **Update** from 0.1.0 with data: nothing lost, pages open for reading go on. **An open editor locks itself without a word** (CR 9, new): the words are kept, but nobody says that the page has to be loaded again. Every update hits everyone who is writing.
+5. **Much data:** 13,000 pages, 101,000 versions, 55,000 comments, 300,000 visits: page 38 ms, search 67 to 101, saving 30. Nothing over 200. Numbers in the score card.
+6. **Code:** one unused text removed, eight functions made private, no comments, all rules green.
 
-**Next:** the walk of a person who comes from Confluence is done, its ten disappointments stand at the end of the score card: seven are mended, three wait on the core. Next the other lines of the score card that are only equal, most used first.
-
-**Waits for:** `render` for the export as PDF (CR 8); a sign for words that are not sent yet (CR 9); comments on pictures and columns (CR 3); a public page (CR 13).
-
+**Next:** the lines that are only equal, most used first, after the release.
+**Waits for:** the locked editor and a sign for unsent words (CR 9); PDF (CR 8); comments on pictures, columns (CR 3); a public page (CR 13).
 **Questions:** none.
