@@ -34,3 +34,7 @@ In a real a.cloud: 327240cd (Mail needs its services) joined on this machine onl
 
 - Mail has a search field of its own: the first Ctrl+K goes there, the second to the search of everything.
 - Before: the search of everything opened empty, its letters landed in Mail's field ("harbourharbour"). With the patch all letters are in the search of everything.
+
+## Tried with Projects, 2026-12-25
+
+A real a.cloud, release build, all patches of `core-fix/*` together, Chromium, `pier` typed right after the keys with 40 ms between the letters, on three pages. The first Ctrl+K goes to the search field of the app, the second to the search of everything. There: official empty in 3 of 3, all four letters lost; with the patch complete in 3 of 3.
