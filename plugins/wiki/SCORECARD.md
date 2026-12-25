@@ -212,9 +212,11 @@ Mended: a search that finds no page asks the comments too, and looked closely at
 
 Run on 2026-12-25 with an own database, only the wiki, no mail server, no data. Every screen says what to do, in English at 1440 and German at 390. Mended: the first screen names the import; "Try another name" stood in a list of spaces that had none yet; the dialog for a new space starts in the name, so name and Enter are enough; the home page that comes with a space said "Nothing to show yet" although three pages lay below it (`a_new_home_page_lists_the_pages_that_came_with_the_space`).
 
-Update from 0.1.0 with a space, versions, a comment, a label, a restriction and a favourite to 0.2.0: pages, versions, label, favourites, search and the draft were there afterwards. A page open for reading goes on: a favourite is set and the next page opens. **An editor that is open while the update runs locks itself without a word**; all words typed until then are kept, and loading the page again opens it. It waits on the core, section 9 of `CORE-REQUESTS.md`.
+Update from 0.1.0 with a space, versions, a comment, a label, a restriction and a favourite to 0.2.0: pages, versions, label, favourites, search and the draft were there afterwards. A page open for reading goes on: a favourite is set and the next page opens. Until 0.92 an editor that was open while the update ran locked itself without a word; all words typed until then are kept, and loading the page again opened it.
 
-Tried again on 2026-12-25 with `core-fix/unsaved` in the server and two people writing in one page through two updates: both go on at their place without a click, both see the same text, 3 to 5 letters of about 250 are missing for each at the change. **The title lost everything since the last pause;** now it is remembered and comes back (`a title on its way comes back to the same room, for a minute`, run with 28 words typed through an update). The field has to be clicked again.
+Tried again on 2026-12-25 with `core-fix/unsaved` in the server and two people writing in one page through two updates: both go on at their place without a click, both see the same text, 3 to 5 letters of about 250 are missing for each at the change. The title lost everything since the last pause.
+
+On 0.93.1, two people again, one typing the title, one the text, through four updates: the title is whole and keeps the cursor. In the text 1, 4, 8 and 16 characters typed while the page renewed were lost, everything before and after is there, and both publish the same text. While the title is being typed, the text of the others stands still; section 9 of `CORE-REQUESTS.md`.
 
 ### Tasks
 
@@ -223,6 +225,36 @@ Measured on 2026-12-23 with 20,000 tasks on 10,000 pages, on a build of `acloud-
 The new filters, measured the same way on 2026-12-23 with 20,060 tasks: late ones 47 and 49, this week 41 and 43, with a label 74 and 87, by author 28 and 31; an administrator 51 and 63, 45 and 50, 77 and 79, 29 and 31. The page for asking 9 and 10. Search for a page by its title in the dialogs 16 to 23. Import of a Word file 80 to 130; one with 9 MB of text is refused after about 115 with "too long for one page".
 
 The blog, measured the same way with 3,000 posts in one space of 13,000 pages: first posts 29 and 36, the hundredth step back 32 and 35, a post 39 and 42; an administrator 76 and 77, 80 and 83, 90 and 95. axe finds nothing on both screens.
+
+### With much data, on 0.93.1, before the core gets faster
+
+Measured on 2026-12-25 on a.cloud 335dd949 (release build), the wiki as `acloud-plugin dev` builds it, PostgreSQL 16 on the same machine, 4 cores shared with the browser. 13,282 pages, 13,023 of them in one space, 20,056 tasks, 19,843 labels, 10,014 files, 3,000 posts, one page with 1,000 comments and 500 versions. 20 calls each from the browser of a signed-in person until the whole answer had arrived, in milliseconds: the middle one and **the slowest**. Bytes are what went over the line, compressed. The machine varies by up to a quarter from run to run.
+
+*Queries* is one answer: those of the wiki, those of the core, and, on top of both, how often the core asked `SELECT now() = statement_timestamp()` before a query to see whether the connection is alive. Work the core does in the background at that moment is counted too. *Calls* is a whole opening of the address without scripts, styles and pictures; the live channel and the news are two of them, joining the room of the editor two more.
+
+| Page | Administrator | bytes | queries | Member | bytes | queries | calls |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Start | 55, 60 | 2,144 | 8 + 62, 64 | 70, 76 | 2,261 | 8 + 67, 69 | 7 |
+| All pages of a space with 13,000 | 37, 48 | 1,551 | 5 + 48, 46 | 37, 41 | 1,400 | 5 + 62, 54 | 8 |
+| Home page of that space | 84, 96 | 2,807 | 20 + 87, 92 | 87, 108 | 2,652 | 21 + 104, 104 | 9 |
+| Page with 1,000 comments and 500 versions | 79, 93 | 5,479 | 14 + 83, 88 | 87, 102 | 5,414 | 15 + 85, 84 | 8 |
+| The same, comments open | 87, 97 | 5,496 | 14 + 81, 87 | 86, 103 | 5,431 | 15 + 98, 99 | 8 |
+| History, 500 versions | 58, 65 | 4,476 | 10 + 74, 78 | 57, 66 | 4,391 | 11 + 76, 81 | 7 |
+| Page with 87 KB of text | 58, 66 | 3,816 | 13 + 68, 72 | 57, 91 | 3,699 | 14 + 66, 71 | 8 |
+| Editor, 87 KB of text | 80, 88 | 3,726 | 19 + 84, 75 | 73, 82 | 3,733 | 20 + 71, 69 | 10 |
+| Blog, 3,000 posts | 46, 53 | 1,955 | 7 + 67, 62 | 46, 53 | 1,807 | 7 + 53, 54 | 8 |
+| Tasks, 20,000 | 66, 77 | 1,546 | 5 + 53, 51 | 71, 105 | 5,150 | 5 + 56, 54 | 7 |
+| Files, 10,014 | 65, 85 | 3,321 | 7 + 66, 61 | 63, 75 | 3,154 | 7 + 51, 52 | 7 |
+| Trash and archive | 47, 54 | 2,013 | 8 + 54, 55 | 45, 59 | 1,847 | 8 + 82, 78 | 7 |
+| Search, a word on 10,000 pages | 95, 111 | 5,692 | 4 + 48, 46 | 88, 116 | 5,636 | 4 + 49, 47 | 7 |
+| Search, no hit | 86, 101 | 1,562 | 6 + 67, 60 | 82, 105 | 1,470 | 6 + 52, 51 | 8 |
+| Several pages at once | 64, 79 | 6,660 | 7 + 68, 63 | 60, 72 | 6,554 | 7 + 67, 62 | 7 |
+
+Every middle is below 100. The slowest of 20 is above it for the search, for the home page of the large space, for the page with 1,000 comments and for the tasks of a member. More than three quarters of all queries are the core's, and nearly every query has one before it that only asks for the connection.
+
+Mended meanwhile, what was the wiki's own: the check of rights reads the list of spaces once instead of once for each page. The large query of the search takes 10 to 18 percent less, tried 25 times in turn with the old one (67 to 61, 49 to 40), the rare word stays at 9.
+
+What is left is reading things nobody asked for. A page that loads one part again makes the handler read all of them. `core-fix/wants` lets it ask; the wiki's half is ready there. From key to answer while searching: 116 to 80, the editor after somebody else's change 83 to 41.
 
 ### A large space: 10,000 pages, six levels deep
 
