@@ -32,7 +32,7 @@ One change to 37: **no exchange of a password for a token.** Matrix now has OAut
 
 **Tried in our own surface, in a real a.cloud:** storage of every kind is refused (`localStorage`, IndexedDB, caches, files). Random numbers, `crypto.subtle`, Wasm and workers run. There is no network, so opened text can only leave through our page.
 
-**Library:** `matrix-sdk-crypto` 0.21.0 with `vodozemac` 0.12.0, Apache-2.0. The build for the browser (`matrix-sdk-crypto-wasm` 19.3.1) is 4.9 MB, 1.3 MB sent. It keeps keys in memory or IndexedDB and nothing else, so it does not fit. The Rust library takes a store of ours by a public trait (about 45 functions). *Tried:* such a build, with a store in memory and the functions we need most, is 1.8 MB, 0.44 MB sent; complete it will be larger. We write a store, no cryptography.
+**Library:** `matrix-sdk-crypto` 0.21.0 with `vodozemac` 0.12.0, Apache-2.0. The build for the browser (`matrix-sdk-crypto-wasm` 19.3.1) is 4.9 MB, 1.3 MB sent. It keeps keys in memory or IndexedDB and nothing else, so it does not fit. The Rust library takes a store of ours by a public trait (about 45 functions). *Tried:* such a build, with a store in memory and the functions we need most, is 1.8 MB, 0.44 MB sent; complete, with our store and the way back, it is 3.2 MB, 0.69 MB sent, and a surface may already carry it in `surface/assets`. We write a store, no cryptography. *Tried:* it talks to matrix-js-sdk over our own server, in both directions, also after a lost device.
 
 | *Tried*, two devices, one message | This computer | Four times slower |
 | --- | --- | --- |

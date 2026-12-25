@@ -228,6 +228,7 @@ version = "0.1.0"
 dependencies = [
  "assert_matches",
  "async-trait",
+ "js-sys",
  "matrix-sdk-common",
  "matrix-sdk-crypto",
  "matrix-sdk-test",
@@ -236,6 +237,8 @@ dependencies = [
  "serde_json",
  "thiserror",
  "tokio",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
  "zeroize",
 ]
 

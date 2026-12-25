@@ -33,7 +33,8 @@ npx vitest run page && npx tsc --noEmit -p page && npx tsc --noEmit -p surface
   - `Shelf` is the store on the device: names, read, and one change that is kept whole or not at all.
   - The library itself saves a new channel and the room key in it in two writes. A tab that closes in between loses the key. So `Engine::step` gathers all that one step changes and writes it at once. **What a step gives back may only be sent after the step is done.**
   - `policy` says who gets keys (only devices their own person signed) and how far a message can be trusted. What comes back from a backup counts as `Restored`: the server knows the public key of the backup, so it cannot prove who wrote.
-  - `recovery` makes the recovery key and opens everything with it on a new device, in the way Matrix describes it, so Element reads it too (not tried with Element yet).
+  - `recovery` makes the recovery key and opens everything with it on a new device, in the way Matrix describes it, so other programs should open it too (not tried yet).
+  - `Desk` is all of it for a page: Matrix JSON in, Matrix JSON out. `letters`, `prepares`, `signs` give requests, `told` takes the answer, and only then comes the next. An error is one word (`wrongKey`, `noKey`, `overtaken`, …), never a text, so nothing readable can slip out with it. `browser` is the thin cover for Wasm.
   - The tests walk through a talk of two devices and break it at every single write, before and right after it.
 - `src/matrix/` answers programs that speak Matrix. It is plain code: a question as bytes, an answer as bytes, and `House` in between, which says what it needs to know. It knows no server and no table.
 - `src/programs/` is that `House` with our tables behind it. Programs write through the same functions as our pages, so names, threads, notices and rights are the same. What is refused leaves nothing behind. It only waits for a path to be served at.
@@ -55,5 +56,17 @@ python tests/matrix/programs/python.py --finish
 `sealed.mjs` walks through rooms with encryption: signatures, a backup of the keys, a second device that reads the old messages again. It needs our real tables.
 
 `short.mjs` walks through the short sync of new programs (`org.matrix.simplified_msc3575`): a list of rooms, opening one, typing, receipts, an encrypted room. It needs our real tables, too.
+
+`ours.mjs` lets our own keys (`sealed/`) talk to matrix-js-sdk in an encrypted room, starts them anew in between, loses a device and comes back with the recovery key. At the end no request may hold a readable word. It needs our real tables and our keys built for Node, with `wasm-bindgen` 0.2.131:
+
+```bash
+cargo build --release --target wasm32-unknown-unknown --manifest-path sealed/Cargo.toml
+```
+
+```bash
+wasm-bindgen --target nodejs --out-dir /tmp/sealed sealed/target/wasm32-unknown-unknown/release/chat_sealed.wasm
+```
+
+Then start the program with `SEALED=/tmp/sealed/chat_sealed.js`.
 
 To let the same programs talk to our real tables, start `cargo test --test suite programs::serve -- --ignored` in place of the recorder.

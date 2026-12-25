@@ -12,11 +12,30 @@ pub enum EngineError {
     Store(#[from] StoreError),
     #[error("this is not the recovery key")]
     WrongKey,
+    #[error("this device has no key for the message")]
+    NoKey,
+    #[error("the others have no key yet, ask what is to be prepared")]
+    NotReady,
     #[error("{0}")]
     Library(String),
 }
 
 impl EngineError {
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Store(StoreError::Shelf(_)) => "store",
+            Self::Store(StoreError::Overtaken) => "overtaken",
+            Self::Store(StoreError::Stopped) => "stopped",
+            Self::Store(StoreError::Torn | StoreError::Record(_)) => "torn",
+            Self::Store(StoreError::Format(_)) => "newer",
+            Self::WrongKey => "wrongKey",
+            Self::NotReady => "notReady",
+            Self::NoKey => "noKey",
+            Self::Store(StoreError::Library(_)) | Self::Library(_) => "library",
+        }
+    }
+
     pub fn of(error: impl std::fmt::Display) -> Self {
         Self::Library(error.to_string())
     }
@@ -44,6 +63,10 @@ impl Engine {
             machine,
             step: tokio::sync::Mutex::new(()),
         })
+    }
+
+    pub(crate) fn machine(&self) -> &OlmMachine {
+        &self.machine
     }
 
     pub async fn step<T>(
