@@ -6,7 +6,7 @@ import { plainOf, richOf } from '../text/rich'
 import type { Interval } from '@/ui/schedule/machine'
 import { choiceForRule, type RepeatChoice } from './repeat'
 
-export type Guest = { id: string; name: string; email: string; optional?: boolean }
+export type Guest = { id: string; name: string; email: string; optional?: boolean; isHere?: boolean }
 
 export type EditorDraft = {
   occurrenceId: string | null
@@ -86,7 +86,7 @@ function intervalIn(occurrence: Occurrence, zone: string): Interval {
 function guestsAmong(participants: Record<string, Participant>, isGuest: (participant: Participant) => boolean): Guest[] {
   return Object.entries(participants)
     .filter(([, participant]) => isGuest(participant))
-    .map(([id, { name, email, roles }]) => ({ id, name, email, optional: roles.includes('optional') }))
+    .map(([id, { name, email, roles, isHere }]) => ({ id, name, email, optional: roles.includes('optional'), isHere: isHere === true }))
 }
 
 export function draftFromOccurrence(occurrence: Occurrence, displayZone: string): EditorDraft {

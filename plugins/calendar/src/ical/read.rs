@@ -20,6 +20,7 @@ pub const BUFFER_AFTER_PROP: &str = "X-ACLOUD-BUFFER-AFTER";
 pub const RIGHTS_PROP: &str = "X-ACLOUD-GUESTS";
 pub const NO_INVITES: &str = "NO-INVITES";
 pub const NO_LIST: &str = "NO-LIST";
+const TOLD_HERE: &str = "1.2";
 
 fn forbids(node: &Node, what: &str) -> bool {
     let rights = node.get(RIGHTS_PROP);
@@ -110,6 +111,8 @@ pub fn participant(prop: &Prop, is_organizer: bool) -> Participant {
         },
         note: word.note,
         proposed: word.proposed,
+        is_here: super::is_mail(&plain(&prop.value))
+            && prop.param("SCHEDULE-STATUS") == Some(TOLD_HERE),
     }
 }
 

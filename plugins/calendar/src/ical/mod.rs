@@ -138,6 +138,12 @@ pub fn has_date(data: &str, date: Option<&str>) -> bool {
     date.is_none_or(|key| matches!(opened(key), Ok(Some(_))))
 }
 
+pub fn organizer_address(data: &str) -> Result<Option<String>> {
+    let root = parsed(data)?;
+    let organizer = read::master(&root)?.get("ORGANIZER");
+    Ok(organizer.map(|prop| prop.value.clone()))
+}
+
 pub fn organizer(data: &str) -> Result<Option<String>> {
     let root = parsed(data)?;
     let organizer = read::master(&root)?.get("ORGANIZER");

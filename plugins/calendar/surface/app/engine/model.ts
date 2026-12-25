@@ -32,6 +32,7 @@ export type Participant = {
   kind: 'individual' | 'group' | 'resource' | 'location'
   note?: string
   proposed?: Proposed | null
+  isHere?: boolean
 }
 
 export type Said = { status: ParticipationStatus; note: string; proposed: Proposed | null }

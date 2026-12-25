@@ -6,6 +6,7 @@ use acloud::{ErrorKind, log};
 use crate::guests::invited_before;
 use crate::invitations;
 use crate::provider::{self, Taken};
+use crate::schedule::People;
 use crate::{contacts, ical};
 
 const FOUND: u32 = 20;
@@ -109,11 +110,11 @@ pub fn guests(text: &str) -> Result<Vec<PartyView>> {
     let mut found = find(text)?;
     found.retain(|party| party.kind == "user");
     let typed = text.trim();
-    let written = ical::is_mail(typed).then(|| by_mail(typed.to_owned(), String::new()));
-    let known = invited_before(typed)?.into_iter();
-    let known = known.map(|(address, name)| by_mail(address, name));
-    let contacts = from_contacts(typed)?.into_iter();
-    for one in contacts.chain(known).chain(written) {
+    let written = ical::is_mail(typed).then(|| (typed.to_owned(), String::new()));
+    let mut others = in_contacts(typed);
+    others.extend(invited_before(typed)?);
+    others.extend(written);
+    for one in known_here(others)? {
         if !found.iter().any(|other| other.id == one.id) {
             found.push(one);
         }
@@ -122,11 +123,15 @@ pub fn guests(text: &str) -> Result<Vec<PartyView>> {
     Ok(found)
 }
 
-fn in_contacts(text: &str) -> Vec<contacts::Person> {
+fn in_contacts(text: &str) -> Vec<(String, String)> {
+    if text.is_empty() {
+        return Vec::new();
+    }
     match contacts::find(text, FOUND) {
         Ok(found) => found
             .into_iter()
             .filter(|one| ical::is_mail(&one.address))
+            .map(|one| (one.address, one.name))
             .collect(),
         Err(error) => {
             if error.kind() != ErrorKind::Unavailable {
@@ -137,17 +142,13 @@ fn in_contacts(text: &str) -> Vec<contacts::Person> {
     }
 }
 
-fn from_contacts(text: &str) -> Result<Vec<PartyView>> {
-    if text.is_empty() {
-        return Ok(Vec::new());
-    }
+fn known_here(found: Vec<(String, String)>) -> Result<Vec<PartyView>> {
     let own = me()?.id;
-    let found = in_contacts(text);
-    let addresses: Vec<&str> = found.iter().map(|one| one.address.as_str()).collect();
-    let here = directory::by_address(&addresses)?;
+    let key = |address: &str| format!("mailto:{}", address.to_lowercase());
+    let here = People::of(found.iter().map(|(address, _)| key(address)).collect())?;
     let mut shown = Vec::with_capacity(found.len());
-    for (one, party) in found.into_iter().zip(here) {
-        match party.filter(is_person) {
+    for (address, name) in found {
+        match here.find(&key(&address)) {
             Some(party) if party.id == own => {}
             Some(party) => shown.extend(provider::addresses(&[&party.id])?.first().map(
                 |address| PartyView {
@@ -157,7 +158,7 @@ fn from_contacts(text: &str) -> Result<Vec<PartyView>> {
                     name: party.name.clone(),
                 },
             )),
-            None => shown.push(by_mail(one.address, one.name)),
+            None => shown.push(by_mail(address, name)),
         }
     }
     Ok(shown)

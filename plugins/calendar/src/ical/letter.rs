@@ -199,6 +199,16 @@ pub fn letters(before: Option<&Node>, after: Option<&Node>) -> Vec<Letter> {
     everyone.extend(all_guests(before));
     everyone.sort_unstable();
     everyone.dedup();
+    let is_told_here = |guest: &String| {
+        let mut all = after.into_iter().flat_map(events);
+        all.any(|node| {
+            node.all("ATTENDEE").any(|prop| {
+                prop.param("SCHEDULE-STATUS") == Some(SCHEDULED_HERE)
+                    && key_of(&prop.value).as_ref() == Some(guest)
+            })
+        })
+    };
+    everyone.retain(|guest| !is_told_here(guest));
     everyone
         .iter()
         .filter_map(|guest| letter_to(guest, before, after))

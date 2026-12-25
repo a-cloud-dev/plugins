@@ -106,6 +106,8 @@ pub struct Participant {
     pub note: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proposed: Option<Proposed>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_here: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

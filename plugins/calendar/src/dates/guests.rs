@@ -66,6 +66,7 @@ fn person(name: &str, address: &str, role: ParticipantRole) -> (String, Particip
         kind: ParticipantKind::Individual,
         note: String::new(),
         proposed: None,
+        is_here: false,
     };
     (email.to_lowercase(), person)
 }

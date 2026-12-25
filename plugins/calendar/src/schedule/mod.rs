@@ -24,7 +24,7 @@ pub fn is_organized_outside(owner: &str, data: &str) -> acloud::Result<bool> {
         return Ok(false);
     };
     let people = People::named_in(&[Some(&root)])?;
-    Ok(people.organizer_not_told(&root, owner).is_some())
+    Ok(people.organizer_not_told(&root, owner)?.is_some())
 }
 
 fn earlier(access: &Access, name: &str) -> Outcome<Option<String>> {

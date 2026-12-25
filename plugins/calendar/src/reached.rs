@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use acloud::db;
 use acloud::prelude::*;
 
@@ -29,6 +31,27 @@ pub fn mine() -> Result<Vec<String>> {
         .filter(Reached::PERSON.eq(me()?.id))
         .first()?;
     Ok(found.map(|held| held.addresses.0).unwrap_or_default())
+}
+
+pub fn owners(addresses: &[&str]) -> Result<BTreeMap<String, String>> {
+    if addresses.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let asked: Vec<String> = addresses.iter().map(|one| one.to_lowercase()).collect();
+    let found = db::statement(
+        r#"SELECT "id", "person", "addresses" FROM "reached"
+           WHERE "addresses" ?| ARRAY(SELECT jsonb_array_elements_text($1::jsonb))"#,
+    )
+    .bind(Json(asked.clone()))
+    .rows::<Reached>()?;
+    let owner = |address: String| {
+        let mut claims = found
+            .iter()
+            .filter(|held| held.addresses.0.contains(&address));
+        let first = claims.next()?.person.clone();
+        claims.next().is_none().then_some((address, first))
+    };
+    Ok(asked.into_iter().filter_map(owner).collect())
 }
 
 pub fn forget(person: &str) -> Result<()> {

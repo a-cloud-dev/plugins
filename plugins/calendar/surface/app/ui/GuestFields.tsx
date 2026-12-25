@@ -41,7 +41,7 @@ export function GuestFields({ guests, rights, times, onChange, onRights }: Props
             <Avatar name={guest.name} size={24} />
             <span className="min-w-0 flex-1 text-sm">
               <span className="block truncate">{guest.name}</span>
-              {isMailAddress(guest.email) ? <ByMail /> : null}
+              {isMailAddress(guest.email) && !guest.isHere ? <ByMail /> : null}
               {times.has(guest.email) ? <TimeOf time={times.get(guest.email) ?? 'unknown'} /> : null}
             </span>
             {guest.optional ? <span className="text-xs text-muted-foreground">{t('cal.guests.optional')}</span> : null}

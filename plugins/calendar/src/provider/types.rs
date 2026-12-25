@@ -143,6 +143,11 @@ pub enum Reply {
 }
 
 impl Reply {
+    pub fn read(word: &str) -> Option<Self> {
+        let all = [Self::Accepted, Self::Tentative, Self::Declined];
+        all.into_iter().find(|one| one.word() == word)
+    }
+
     pub(super) fn word(self) -> &'static str {
         match self {
             Self::Accepted => "ACCEPTED",

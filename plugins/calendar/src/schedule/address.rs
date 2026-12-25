@@ -1,7 +1,9 @@
 use acloud::directory::{self, Party, PartyKind};
 use acloud::prelude::*;
+use acloud::sharing::Grantee;
 
 use crate::ical::tree::{Node, Prop};
+use crate::{reached, store};
 
 const MARKERS: [&str; 2] = ["/principals/users/", "principal:principals/users/"];
 const MAIL: &str = "mailto:";
@@ -39,8 +41,29 @@ pub fn is_left_to_the_client(prop: &Prop) -> bool {
         .is_some_and(|agent| matches!(agent.to_ascii_uppercase().as_str(), "CLIENT" | "NONE"))
 }
 
+type Known = (String, Option<Party>);
+
+fn find_by_mail_app(all: &mut [Known]) -> Result<()> {
+    let unknown = all.iter().filter(|(_, party)| party.is_none());
+    let unknown: Vec<&str> = unknown
+        .filter_map(|(key, _)| key.strip_prefix(MAIL))
+        .collect();
+    let owners = reached::owners(&unknown)?;
+    if owners.is_empty() {
+        return Ok(());
+    }
+    let people: Vec<Grantee> = owners.values().cloned().map(Grantee::User).collect();
+    let people = directory::lookup(&people)?;
+    for (key, party) in all.iter_mut().filter(|(_, party)| party.is_none()) {
+        let owner = key.strip_prefix(MAIL).and_then(|key| owners.get(key));
+        let person = owner.and_then(|id| people.iter().find(|one| one.id == *id));
+        *party = person.cloned();
+    }
+    Ok(())
+}
+
 #[derive(Default)]
-pub struct People(Vec<(String, Option<Party>)>);
+pub struct People(Vec<Known>);
 
 impl People {
     pub fn of(mut keys: Vec<String>) -> Result<Self> {
@@ -48,7 +71,9 @@ impl People {
         keys.dedup();
         let asked: Vec<&str> = keys.iter().map(String::as_str).collect();
         let found = directory::by_address(&asked)?;
-        Ok(Self(keys.into_iter().zip(found).collect()))
+        let mut all: Vec<_> = keys.into_iter().zip(found).collect();
+        find_by_mail_app(&mut all)?;
+        Ok(Self(all))
     }
 
     pub fn named_in(roots: &[Option<&Node>]) -> Result<Self> {
@@ -67,12 +92,29 @@ impl People {
         party.as_ref().filter(|party| party.kind == PartyKind::User)
     }
 
-    pub fn organizer_not_told(&self, root: &Node, guest: &str) -> Option<String> {
-        let event = super::read::head(root)?;
-        let organizer = &organizer(event)?.value;
-        let is_here = key_of(organizer).is_some_and(|key| self.find(&key).is_some());
+    pub fn organizer_not_told(&self, root: &Node, guest: &str) -> store::Outcome<Option<String>> {
+        let Some((event, boss)) = super::read::head(root)
+            .and_then(|event| Some((event, organizer(event)?.value.as_str())))
+        else {
+            return Ok(None);
+        };
         let is_known = attendees(event).any(|prop| self.is(guest, &prop.value));
-        (!is_here || !is_known).then(|| plain(organizer))
+        let uid = event.text("UID").unwrap_or_default();
+        let is_told = is_known && self.is_held_by(boss, &uid)?;
+        Ok((!is_told).then(|| plain(boss)))
+    }
+
+    pub fn is_held_by(&self, address: &str, uid: &str) -> store::Outcome<bool> {
+        let party = key_of(address).and_then(|key| self.find(&key));
+        party.map_or(
+            Ok(false),
+            |party| Ok(store::held(&party.id, uid)?.is_some()),
+        )
+    }
+
+    pub fn is_same(&self, one: &str, other: &str) -> bool {
+        let person = |key: &str| self.find(key).map(|party| &party.id);
+        one == other || (person(one).is_some() && person(one) == person(other))
     }
 
     pub fn is(&self, person: &str, address: &str) -> bool {

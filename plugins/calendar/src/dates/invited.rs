@@ -3,10 +3,11 @@ use acloud::prelude::*;
 
 use super::plan::writable;
 use crate::api::dates::{Invited, Reply};
-use crate::ical::{self, Age, Incoming, Method, Mine, Said, Word};
+use crate::ical::{self, Age, Dates, Incoming, Method, Mine, Said, Word};
 use crate::invitations;
 use crate::proof;
 use crate::provider::{self, Batch, Key, Stored};
+use crate::schedule::{self, People};
 use crate::settings;
 
 const ANSWERS: [(&str, Reply); 3] = [
@@ -55,6 +56,26 @@ fn own_copy(wanted: &Incoming, found: Vec<Stored>, mine: &Mine<'_>) -> Result<Op
     Ok(None)
 }
 
+fn known_copy(wanted: &Incoming, own: &Own) -> Result<Option<Stored>> {
+    let mine = own.mine();
+    let organizer = format!("mailto:{}", wanted.organizer.to_lowercase());
+    for object in held(wanted)? {
+        let boss = ical::organizer_address(&object.data)?;
+        let Some(boss) = boss.as_deref().and_then(schedule::key_of) else {
+            continue;
+        };
+        let people = People::of(vec![organizer.clone(), boss.clone()])?;
+        let is_mine = ical::is_organized_by(&object.data, mine.all)?;
+        if !is_mine
+            && people.is_same(&organizer, &boss)
+            && ical::invited_as(&object.data, &mine)?.is_some()
+        {
+            return Ok(Some(object));
+        }
+    }
+    Ok(None)
+}
+
 fn is_called_off(object: &Stored) -> Result<bool> {
     let view = ical::view(&object.data, &object.key.calendar)?;
     Ok(view.fields.status == ical::model::EventStatus::Cancelled)
@@ -75,7 +96,7 @@ pub fn invitation(text: &str) -> Result<Option<Invited>> {
     let own = Own::load()?;
     let mine = own.mine();
     let shown = wanted.shown()?;
-    let copy = own_copy(&wanted, held(&wanted)?, &mine)?;
+    let copy = known_copy(&wanted, &own)?;
     let data = copy.as_ref().map(|object| object.data.as_str());
     let age = data.map(|data| wanted.age(data)).transpose()?;
     let answer = data.map(|data| wanted.answer(data, &mine)).transpose()?;
@@ -96,35 +117,57 @@ pub fn invitation(text: &str) -> Result<Option<Invited>> {
     }))
 }
 
-fn entered(wanted: &Incoming, own: &Own, status: &str) -> Result<String> {
-    let mine = own.mine();
-    let found = held(wanted)?;
-    let is_known = !found.is_empty();
-    if let Some(object) = own_copy(wanted, found, &mine)? {
-        if is_called_off(&object)? || wanted.age(&object.data)? == Age::Outdated {
+struct Answered<'a> {
+    wanted: &'a Incoming,
+    own: &'a Own,
+    status: &'a str,
+    is_direct: bool,
+}
+
+impl Answered<'_> {
+    fn batch(&self) -> Batch {
+        if self.is_direct {
+            Batch::new()
+        } else {
+            Batch::new().quietly()
+        }
+    }
+
+    fn again(&self, object: &Stored) -> Result<String> {
+        let wanted = self.wanted;
+        if is_called_off(object)? || wanted.age(&object.data)? == Age::Outdated {
             return Err(Error::invalid("this invitation is out of date"));
         }
-        let data = wanted.merged(&object.data, &mine, status)?;
-        Batch::new()
-            .quietly()
-            .replace(&object, data.clone())
+        if !wanted.is_of_same_organizer(&object.data)? {
+            let reply = provider::Reply::read(self.status).ok_or_else(Error::not_found)?;
+            provider::respond(&object.key, reply, &Word::default(), &Dates::All)?;
+            let found = provider::one(object.key.clone())?;
+            return Ok(found.ok_or_else(Error::not_found)?.data);
+        }
+        let data = wanted.merged(&object.data, &self.own.mine(), self.status)?;
+        self.batch().replace(object, data.clone()).apply()?;
+        Ok(data)
+    }
+
+    fn enter(&self) -> Result<String> {
+        if let Some(object) = known_copy(self.wanted, self.own)? {
+            return self.again(&object);
+        }
+        if !held(self.wanted)?.is_empty() {
+            return Err(Error::denied());
+        }
+        let home = writable()?;
+        let home = home
+            .first()
+            .ok_or_else(|| Error::invalid("there is no calendar to write to"))?;
+        let alerts = settings::mine()?.reminders_for(&home.id);
+        let data = self.wanted.fresh(&self.own.mine(), self.status, &alerts)?;
+        let batch = self.batch();
+        batch
+            .add(&home.id, &self.wanted.uid, data.clone())
             .apply()?;
-        return Ok(data);
+        Ok(data)
     }
-    if is_known {
-        return Err(Error::denied());
-    }
-    let home = writable()?;
-    let home = home
-        .first()
-        .ok_or_else(|| Error::invalid("there is no calendar to write to"))?;
-    let alerts = settings::mine()?.reminders_for(&home.id);
-    let data = wanted.fresh(&mine, status, &alerts)?;
-    Batch::new()
-        .quietly()
-        .add(&home.id, &wanted.uid, data.clone())
-        .apply()?;
-    Ok(data)
 }
 
 pub fn respond(text: &str, sender: Option<&str>, answer: &Reply) -> Result<()> {
@@ -136,15 +179,27 @@ pub fn respond(text: &str, sender: Option<&str>, answer: &Reply) -> Result<()> {
     if wanted.invites(&own.mine()).is_none() {
         return Err(Error::denied());
     }
-    if invitations::sender().is_none() {
+    provider::begin()?;
+    let organizer = format!("mailto:{}", wanted.organizer.to_lowercase());
+    let people = People::of(vec![organizer.clone()])?;
+    let is_direct = people.is_held_by(&organizer, &wanted.uid)?;
+    if !is_direct && invitations::sender().is_none() {
         return Err(Error::invalid("there is no mailbox to answer from"));
     }
-    provider::begin()?;
     let status = ANSWERS
         .iter()
         .find(|(_, reply)| std::mem::discriminant(reply) == std::mem::discriminant(answer))
         .map_or("TENTATIVE", |(name, _)| *name);
-    let data = entered(&wanted, &own, status)?;
+    let answered = Answered {
+        wanted: &wanted,
+        own: &own,
+        status,
+        is_direct,
+    };
+    let data = answered.enter()?;
+    if is_direct {
+        return Ok(());
+    }
     proof::keep(
         &wanted.uid,
         wanted.proof.as_deref(),

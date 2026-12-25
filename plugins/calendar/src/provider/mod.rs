@@ -313,7 +313,7 @@ pub fn respond(key: &Key, reply: Reply, word: &Word, dates: &Dates<'_>) -> Resul
         people.is(&access.calendar.owner, address)
             || own.iter().any(|mine| mine.eq_ignore_ascii_case(address))
     };
-    let not_told = people.organizer_not_told(&root, &access.calendar.owner);
+    let not_told = people.organizer_not_told(&root, &access.calendar.owner)?;
     if not_told.is_some() && matches!(dates, Dates::From(_)) {
         let reason = "answer an organizer outside for one date or for all";
         return Err(Error::invalid(reason));

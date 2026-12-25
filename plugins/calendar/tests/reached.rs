@@ -1,6 +1,7 @@
 use crate::common::*;
 use crate::invited::{Ask, CARA, FIRST, file};
-use acloud::serde_json::json;
+use acloud::http::Method;
+use acloud::serde_json::{Value, json};
 use calendar::api::dates::{self, Reply};
 
 fn unproven(file: &str) -> String {
@@ -41,9 +42,46 @@ fn an_invitation_to_an_address_that_mail_gave_is_answered() {
     assert!(!w.invitation(&text).unwrap().is_guest);
 }
 
+const BENS: &str = "ben.holt@post.example";
+
+impl World {
+    fn reached_by(&mut self, who: (&str, &str), address: &str) {
+        self.act(who);
+        let given = vec![address.to_owned()];
+        self.app.run(|| dates::reached_at(given)).unwrap();
+    }
+
+    fn anna_confirms(&mut self) {
+        self.app
+            .stand_ins()
+            .confirm_address(ANNA.0, "anna@example.org");
+    }
+
+    fn without_mail(&mut self) {
+        self.app.stand_ins().mail.is_off = true;
+    }
+
+    fn all_answers(&mut self, address: &str) -> Vec<Value> {
+        let all = [ANNA, BEN].map(|who| {
+            self.act(who);
+            self.mine()["participants"][address]["participationStatus"].clone()
+        });
+        all.to_vec()
+    }
+}
+
+fn mailed_by_anna(event: &Value) -> String {
+    let uid = event["uid"].as_str().unwrap();
+    file(&FIRST)
+        .replace("theirs-1", uid)
+        .replace(CARA, "anna@example.org")
+        .replace(
+            "RSVP=TRUE:mailto:anna@example.org",
+            &format!("RSVP=TRUE:mailto:{BENS}"),
+        )
+}
 #[test]
 fn an_answer_from_an_address_that_mail_gave_reaches_the_organizer() {
-    const BENS: &str = "ben.holt@post.example";
     let mut w = World::new();
     let own = w.own();
     let meeting = with_guests(&mut w, "Planning", &[BENS]);
@@ -67,4 +105,107 @@ fn an_answer_from_an_address_that_mail_gave_reaches_the_organizer() {
         w.mine()["participants"][BENS]["participationStatus"],
         "accepted"
     );
+}
+
+#[test]
+fn people_here_invite_and_answer_each_other_without_a_mail_server() {
+    let mut w = World::new();
+    w.anna_confirms();
+    w.without_mail();
+    w.reached_by(BEN, BENS);
+    w.act(ANNA);
+    let own = w.own();
+    let meeting = with_guests(&mut w, "Planning", &[BENS]);
+    let input = json!({"calendarId": own, "fields": meeting, "recurrenceRules": []});
+    let made = w.call(Method::Post, "/events", &input);
+    assert_eq!(made["notNotified"], json!([]));
+    let made = made["changes"][0]["after"].clone();
+    assert_eq!(made["participants"][BENS]["isHere"], true);
+
+    let text = mailed_by_anna(&made);
+    w.act(BEN);
+    assert_eq!(w.mine()["title"], "Planning");
+    assert!(w.invitation(&text).unwrap().is_guest);
+    w.respond(&text, Reply::Yes).unwrap();
+    assert_eq!(w.all_answers(BENS), ["accepted", "accepted"]);
+    w.act(BEN);
+    let shown = w.invitation(&text).unwrap();
+    assert!(matches!(shown.answer, Some(Reply::Yes)));
+    w.respond(&text, Reply::No).unwrap();
+    assert_eq!(w.all_answers(BENS), ["declined", "declined"]);
+
+    w.act(ANNA);
+    let made = w.mine();
+    w.change(&made, "all", None, json!({"title": "Plans"}));
+    w.act(BEN);
+    assert_eq!(w.mine()["title"], "Plans");
+    assert!(w.sent().is_empty());
+}
+
+#[test]
+fn an_address_that_two_people_claim_belongs_to_nobody() {
+    let mut w = World::new();
+    w.reached_by(BEN, BENS);
+    w.reached_by(MIA, BENS);
+    w.act(ANNA);
+    let own = w.own();
+    let meeting = with_guests(&mut w, "Planning", &[BENS]);
+    w.create(&own, meeting, json!([]));
+    assert_eq!(w.sent().len(), 1);
+    for who in [BEN, MIA] {
+        w.act(who);
+        assert!(w.events(1_803_859_200, 1_806_537_600).is_empty());
+    }
+}
+
+#[test]
+fn an_invitation_answered_by_mail_goes_on_directly_once_the_address_is_known() {
+    let mut w = World::new();
+    w.anna_confirms();
+    let own = w.own();
+    let meeting = with_guests(&mut w, "Planning", &[BENS]);
+    let made = w.create(&own, meeting, json!([]));
+    let invitation = w.sent().remove(0).file;
+    w.reached_by(BEN, BENS);
+    w.respond(&invitation, Reply::Maybe).unwrap();
+    assert!(w.sent().is_empty());
+    assert_eq!(w.all_answers(BENS)[0], "tentative");
+
+    w.act(ANNA);
+    let made = json!({"calendarId": made["calendarId"], "uid": made["uid"], "sequence": w.mine()["sequence"]});
+    w.change(&made, "all", None, json!({"title": "Plans"}));
+    assert!(w.sent().is_empty());
+    w.act(BEN);
+    assert_eq!(w.mine()["title"], "Plans");
+}
+
+#[test]
+fn an_organizer_here_whose_event_lies_elsewhere_is_answered_by_mail() {
+    let mut w = World::new();
+    w.anna_confirms();
+    w.reached_by(BEN, BENS);
+    let text = mailed_by_anna(&json!({"uid": "elsewhere"}));
+    w.respond(&text, Reply::Yes).unwrap();
+    assert_eq!(w.sent()[0].to, ["anna@example.org"]);
+    let copy = w.mine();
+    let input = json!({"calendarId": copy["calendarId"], "uid": copy["uid"], "status": "declined"});
+    w.call(Method::Post, "/events/answer", &input);
+    assert_eq!(w.sent()[0].to, ["anna@example.org"]);
+
+    w.without_mail();
+    assert!(w.respond(&text, Reply::Maybe).is_err());
+}
+
+#[test]
+fn a_written_address_finds_the_person_it_belongs_to() {
+    let mut w = World::new();
+    w.reached_by(BEN, BENS);
+    w.act(ANNA);
+    let found = w.read(&format!("/guests?q={BENS}"));
+    assert_eq!(found[0]["kind"], "user");
+    assert_eq!(
+        (&found[0]["id"], &found[0]["name"]),
+        (&json!("ben"), &json!("Ben Holt"))
+    );
+    assert_eq!(found.as_array().unwrap().len(), 1);
 }

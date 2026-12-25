@@ -71,6 +71,14 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "3.1.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["People on the same a.cloud invite and answer each other without a mail server.", "The gear, the views and the calendars open without loading the page again.", "Guests can propose other days for whole-day events."]
+de = ["Personen in derselben a.cloud laden sich ohne Mailserver ein und antworten einander.", "Zahnrad, Ansichten und Kalender öffnen sich, ohne die Seite neu zu laden.", "Gäste können für ganztägige Termine andere Tage vorschlagen."]
+
+[[changelog]]
 version = "3.0.0"
 date = "2026-12-23"
 

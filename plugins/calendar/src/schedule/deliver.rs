@@ -20,6 +20,12 @@ fn boss(root: &Node) -> Option<String> {
     key_of(&organizer(head(root)?)?.value)
 }
 
+fn is_of_same_boss(one: &Node, other: &Node) -> Result<bool> {
+    let people = People::named_in(&[Some(one), Some(other)])?;
+    let both = boss(one).zip(boss(other));
+    Ok(both.is_some_and(|(one, other)| people.is_same(&one, &other)))
+}
+
 fn read(data: &str) -> Outcome<Node> {
     parse(data).map_err(|error| Fault::Invalid(error.to_string()))
 }
@@ -96,14 +102,14 @@ fn keep(calendar: &Calendar, name: &str, data: &str) -> Outcome<()> {
 
 fn request(letter: &Letter, data: &str) -> Outcome<Option<Delivered>> {
     let mut root = read(data)?;
-    let from = boss(&root).ok_or(Fault::NotFound)?;
+    boss(&root).ok_or(Fault::NotFound)?;
     without_personal(&mut root);
     without_notes_of_others(&mut root, &letter.to)?;
     without_other_guests(&mut root, &letter.to)?;
     let (calendar, name) = match store::held(&letter.to, &letter.uid)? {
         Some(Held { calendar, object }) => {
             let current = read(&object.data)?;
-            if boss(&current).as_ref() != Some(&from) {
+            if !is_of_same_boss(&current, &root)? {
                 return Err(FOREIGN);
             }
             keep_personal(&current, &mut root);
@@ -128,7 +134,7 @@ fn cancel(letter: &Letter, data: &str) -> Outcome<Option<Delivered>> {
     };
     let incoming = read(data)?;
     let mut copy = read(&object.data)?;
-    if boss(&copy) != boss(&incoming) {
+    if !is_of_same_boss(&copy, &incoming)? {
         return Err(FOREIGN);
     }
     let sequence = head(&incoming)
