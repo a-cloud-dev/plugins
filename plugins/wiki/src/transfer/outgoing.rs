@@ -14,7 +14,7 @@ use super::written::{Writer, end_of};
 use super::{ResultFile, insert_items};
 use crate::access::{Access, Role};
 use crate::markup::escape;
-use crate::tables::{Attachment, Transfer};
+use crate::tables::{Attachment, Space, Transfer};
 use crate::{attachments, content, html, shortcuts};
 
 const ROWS: i64 = 5000;
@@ -217,8 +217,14 @@ fn pack_one(
         Some(_) => None,
         None => shortcuts::place_of(transfer.space, page.id)?,
     };
+    let is_home = Space::get(transfer.space)?.home_page == Some(page.id.get());
+    let links = match is_home && transfer.work.0.page.is_none() {
+        true => shortcuts::links_of(transfer.space)?,
+        false => Vec::new(),
+    };
     let writer = Writer {
         shortcut,
+        links,
         restricted: locks::told_of(page.id, transfer.work.0.page == Some(page.id))?,
         form: &transfer.form,
         place: &item.place,

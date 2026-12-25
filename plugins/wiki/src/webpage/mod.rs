@@ -6,9 +6,10 @@ mod tokens;
 
 use std::collections::BTreeSet;
 
-use acloud::serde_json::{Value, json};
+use acloud::serde_json::{Value, from_str, json};
 
 use crate::compose::Composer;
+use crate::shortcuts::PlacedLink;
 pub use tokens::{Tag, Token, decode, tokens};
 
 pub const PERSON: &str = "@";
@@ -27,6 +28,7 @@ pub struct Read {
     pub labels: Vec<String>,
     pub posted: String,
     pub shortcut: Option<i32>,
+    pub links: Vec<PlacedLink>,
     pub restricted: Vec<String>,
 }
 
@@ -92,6 +94,7 @@ struct Page {
     labels: Vec<String>,
     posted: String,
     shortcut: Option<i32>,
+    placed: Vec<PlacedLink>,
     restricted: Vec<String>,
     is_ours: bool,
 }
@@ -138,6 +141,7 @@ pub fn read(text: &str) -> Read {
         labels: Vec::new(),
         posted: String::new(),
         shortcut: None,
+        placed: Vec::new(),
         restricted: Vec::new(),
         is_ours: false,
     };
@@ -155,6 +159,7 @@ pub fn read(text: &str) -> Read {
         labels: page.labels,
         posted: page.posted,
         shortcut: page.shortcut,
+        links: page.placed,
         restricted: page.restricted,
     }
 }
@@ -191,6 +196,8 @@ impl Page {
                     self.labels = labels.map(str::to_owned).collect();
                     tag.get("data-posted").clone_into(&mut self.posted);
                     self.shortcut = tag.get("data-shortcut").parse().ok();
+                    let placed = from_str(tag.get("data-links"));
+                    self.placed = placed.unwrap_or_default();
                     let locks = tag.get("data-restricted").split(',');
                     let locks = locks.filter(|kind| !kind.is_empty());
                     self.restricted = locks.map(str::to_owned).collect();

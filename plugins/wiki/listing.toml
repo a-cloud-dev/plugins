@@ -61,6 +61,14 @@ en = "Search results with filters for space, label, time and person"
 de = "Suchtreffer mit Filtern für Bereich, Label, Zeit und Person"
 
 [[changelog]]
+version = "0.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Shortcuts of a space also lead to the web.", "The wiki stays fast when many accounts are removed at once."]
+de = ["Schnelllinks eines Bereichs führen auch ins Netz.", "Das Wiki bleibt schnell, wenn viele Konten auf einmal gelöscht werden."]
+
+[[changelog]]
 version = "0.2.3"
 date = "2026-12-25"
 

@@ -1,12 +1,14 @@
 use acloud::serde_json::{Value, from_value};
 
 use crate::reader;
+use crate::shortcuts::PlacedLink;
 use crate::webpage::{self, Read as WebRead};
 
 struct Front {
     emoji: String,
     posted: String,
     shortcut: Option<i32>,
+    links: Vec<PlacedLink>,
     restricted: Vec<String>,
     labels: Vec<String>,
     files: Vec<String>,
@@ -33,6 +35,9 @@ fn front(text: &str) -> Front {
         emoji: word("emoji:"),
         posted: word("posted:"),
         shortcut: get("shortcut:").and_then(|found| from_value(found).ok()),
+        links: get("links:")
+            .and_then(|found| from_value(found).ok())
+            .unwrap_or_default(),
         restricted: list("restricted:"),
         labels: list("labels:"),
         files: list("files:"),
@@ -49,6 +54,7 @@ pub fn read_text(form: &str, text: &str) -> WebRead {
         emoji: front.emoji,
         posted: front.posted,
         shortcut: front.shortcut,
+        links: front.links,
         restricted: front.restricted,
         labels: front.labels,
         files: front

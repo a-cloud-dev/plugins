@@ -261,6 +261,7 @@ fn fill_one(
     social::put_labels(page.id, &read.labels)?;
     if transfer.work.0.parent.is_none() {
         shortcuts::bring_in(access, &page, read.shortcut)?;
+        shortcuts::bring_links(access, page.space, &read.links)?;
     }
     let posted = match item.more["posted"].as_str() {
         Some(posted) => Some(posted.to_owned()),

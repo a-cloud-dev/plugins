@@ -24,7 +24,7 @@ pub mod handlers {
     use crate::search::{self, Filter};
     use crate::several::{self, ChoiceInput, SeveralInput};
     use crate::sharing::{self, ShareInput};
-    use crate::shortcuts::{self, ShortcutInput};
+    use crate::shortcuts::{self, Link, PlaceInput, ShortcutInput};
     use crate::social::{self, Mark};
     use crate::status::{self, Status};
     use crate::ticks::{self, TickInput};
@@ -157,6 +157,27 @@ pub mod handlers {
         let access = Access::load()?;
         let space = frame::by_key(&access, &key)?.id;
         shortcuts::set(&access, space, page, &input)?;
+        Ok(done())
+    }
+
+    #[post("/spaces/{key}/links")]
+    fn add_link(key: String, input: Json<Link>) -> Result<Answer> {
+        let access = Access::load()?;
+        shortcuts::add_link(&access, frame::by_key(&access, &key)?.id, &input)?;
+        Ok(done())
+    }
+
+    #[put("/spaces/{key}/links/{id}")]
+    fn place_link(key: String, id: Id, input: Json<PlaceInput>) -> Result<Answer> {
+        let access = Access::load()?;
+        shortcuts::place(&access, frame::by_key(&access, &key)?.id, id, &input)?;
+        Ok(done())
+    }
+
+    #[delete("/spaces/{key}/links/{id}")]
+    fn remove_link(key: String, id: Id) -> Result<Answer> {
+        let access = Access::load()?;
+        shortcuts::remove(&access, frame::by_key(&access, &key)?.id, id)?;
         Ok(done())
     }
 
