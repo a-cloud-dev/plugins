@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.4.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Files open a third faster on a device that has not opened one before."]
+de = ["Auf einem Gerät, das noch keine Datei geöffnet hat, gehen Dateien um ein Drittel schneller auf."]
+
+[[changelog]]
 version = "0.4.4"
 date = "2026-12-25"
 

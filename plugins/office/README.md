@@ -18,7 +18,9 @@ npm install --no-package-lock
 acloud-plugin build
 ```
 
-The engine is committed because a build takes its own toolchain. To build it again (Rust with `wasm32-unknown-unknown`, `wasm-bindgen` 0.2.130, `wasm-opt`):
+Each engine comes in two parts: `word.wasm` holds what opening and writing need, `word.rest.wasm` follows by itself; a command that needs it earlier waits for it.
+
+The engine is committed because a build takes its own toolchain. To build it again (Rust with `wasm32-unknown-unknown`, `wasm-bindgen` 0.2.130, `wasm-opt` and `wasm-split` of Binaryen 133, Node 22):
 
 ```bash
 ../../kit/office/build.sh word grid deck

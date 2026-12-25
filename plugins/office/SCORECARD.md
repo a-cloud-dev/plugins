@@ -197,10 +197,11 @@ Headless Chromium in a container with 4 shared cores, own server on the same mac
 | Key to drawn in a long German document of 1700 paragraphs with 1700 wrong words, waves on | 30 ms | median 30.1 and 33.5 ms, longest 43 ms; with the check of spelling off 32.5 and 33 ms: the check costs nothing one can measure, the rest is the layout as above |
 | Scrolling | 60 a second | median 16.7 ms, 95th 19.7 ms a frame |
 | The same document open, engine kept | | 1.4 s |
-| First page of a document, engine not kept, 20 Mbit/s, opened directly | 3 s | **4.8 to 4.9 s**, of these 3.5 s are the 8.8 MB of the engine. 2.7 MB of them are its fonts, which could follow later if the engine may be changed |
-| The same for a workbook | 3 s | 3.0 to 3.1 s, 4.2 MB |
+| First page of a document, engine not kept, 20 Mbit/s, opened directly | 3 s | **3.3 to 3.5 s**, before 0.4.5 4.8 to 5.2 s. The engine comes in two parts now: 4.7 MB for opening, writing, undoing and saving, 4.5 MB follow once the page stands. 1.0 s are the page of a.cloud and our own scripts, 1.9 s the first part (CORE-REQUESTS 21). A command that is needed before the second part is there waits for it: `report-de.docx is shown and takes letters before the rest of the engine is there` |
+| The same for a workbook | 3 s | 2.0 to 2.1 s, before 3.0 to 3.1 s; 1.9 MB, 3.1 MB follow |
+| The same for a presentation | 3 s | 2.8 to 2.9 s; 4.1 MB, 3.5 MB follow |
 | The same from the start page, after a few seconds there | 3 s | 0.6 to 0.8 s: the start page fetches the engine early, unless the device saves data |
-| First page, engine kept | 0.5 s | **0.52 to 0.70 s**, from the address to the page drawn, with the frame of a.cloud |
+| First page, engine kept | 0.5 s | **0.57 to 0.63 s** for documents, 0.47 to 0.56 s for workbooks, 0.49 to 0.54 s for presentations, 0.6 to 0.86 s the first time after the engine came; from the address to the page drawn, with the frame of a.cloud |
 | Start page with 10,000 recent files, answer of the server | 100 ms | median 45 to 47 ms, longest 65 ms |
 
 Spreadsheet of 20,000 rows and five columns with a sum over all of them, same machine:

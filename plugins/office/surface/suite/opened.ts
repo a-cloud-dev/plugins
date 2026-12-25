@@ -65,7 +65,10 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
         live?.live.changed()
       })
       live?.start()
-      setTimeout(() => void saving.check(), CHECK_MS)
+      setTimeout(() => {
+        void engine.call('whole').catch(() => undefined)
+        void saving.check()
+      }, CHECK_MS)
       turn.current += 1
       setHeld({ step: 'reading', reason: null, opened: { session, saving, live, turn: turn.current } })
     },

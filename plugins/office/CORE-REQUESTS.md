@@ -27,6 +27,7 @@ Here with SDK 0.91.0 and in use: the page for one surface, the keyboard at the s
 | 18 | A join that failed | `liveRooms.enter` drops a refused `join` without a word, the window then stays alone. We ask again after 5 s without an answer | `surface.live.join` rejects, or the shell tries again |
 | 19 | One's own member in a live room | `onSnapshot` does not say which member of the roster one is; we write a name of our own into the presence | `member` in `LiveSnapshot` |
 | 20 | One line per browser instead of one per tab for live rooms | Every open file keeps its own `/watch/` stream, in the background too. Over plain HTTP/1.1 a browser allows six: with five files of one person open, the sixth tab and every other page of the cloud wait without end (measured on `4e3818f9`: tab 1 to 5 load in 0.2 s, tab 6 not within 7 s). With HTTP/2 it does not show | the way of `news.ts`: one tab holds the stream and passes it on, or one stream that carries several rooms |
+| 21 | Large files of a plugin packed as well as Brotli can | `word.wasm` goes over the line with 4.73 MB; with quality 11 it would be 4.18 MB, 0.22 s less at 20 Mbit/s for the first page. It takes 36 s once. On the way to the frame a.cloud also loads the chunk `RichText` (127 KB) and two more cuts of Inter (137 KB) that Office does not use: 0.1 s | quality 11 for files above 1 MB when the package is built or taken in, or a `.br` next to the file in the package that the cloud serves as it is; `RichText` only where a page shows it |
 
 ## Things
 

@@ -31,7 +31,7 @@ export class Engine {
     if (!answer.ok) throw new EngineError('the engine did not load', false)
     const address = URL.createObjectURL(new Blob([await answer.text()], { type: 'text/javascript' }))
     const engine = new Engine(new Worker(address), assets, crashed)
-    await engine.call('start', new URL(`${name}.wasm`, assets).href)
+    await engine.call('start', new URL(`${name}.wasm`, assets).href, new URL(`${name}.rest.wasm`, assets).href)
     URL.revokeObjectURL(address)
     return engine
   }

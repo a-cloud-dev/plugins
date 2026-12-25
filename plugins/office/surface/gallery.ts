@@ -36,7 +36,7 @@ const fetching = (assets: string) => {
     const engine = ENGINES[kind]
     if (!engine || begun.has(engine)) return
     begun.add(engine)
-    for (const name of ['editor.js', `${engine}.js`, `${engine}.wasm`]) void fetch(new URL(name, assets), { priority: 'low' }).then((answer) => answer.arrayBuffer(), () => begun.delete(engine))
+    for (const name of ['editor.js', `${engine}.js`, `${engine}.wasm`, `${engine}.rest.wasm`]) void fetch(new URL(name, assets), { priority: 'low' }).then((answer) => answer.arrayBuffer(), () => begun.delete(engine))
   }
 }
 
