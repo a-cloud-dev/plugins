@@ -62,6 +62,14 @@ pub mod said {
         Ok(room.latest.ok_or_else(Error::not_found)?.id)
     }
 
+    fn takes_open_text(caller: &crate::context::Caller, room: &str) -> Result<()> {
+        let found = chat::summaries(caller, &[room.to_owned()])?;
+        if found.first().ok_or_else(Error::not_found)?.encrypted {
+            return Err(Error::conflict("problem.state"));
+        }
+        Ok(())
+    }
+
     #[data]
     struct Reached {
         event: Option<String>,
@@ -89,6 +97,7 @@ pub mod said {
     #[post("/c/{room}/say")]
     fn say(room: String, words: Json<Words>) -> Result<Answer> {
         let caller = caller()?;
+        takes_open_text(&caller, &room)?;
         let files = files();
         if files.is_empty()
             && let Some(outcome) = commands::run(&caller, &room, &words.0)?
@@ -155,9 +164,7 @@ pub mod said {
     #[post("/c/{room}/draft")]
     fn draft(room: String, written: Json<Written>) -> Result<Answer> {
         let caller = caller()?;
-        chat::summaries(&caller, std::slice::from_ref(&room))?
-            .first()
-            .ok_or_else(Error::not_found)?;
+        takes_open_text(&caller, &room)?;
         writing::keep_draft(&caller.id, &room, written.thread.as_deref(), &written.text)?;
         Ok(done())
     }
