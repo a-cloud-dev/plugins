@@ -102,7 +102,7 @@ pub fn forget_old() -> Result<()> {
 }
 
 pub fn lines(caller: &Caller, rooms: &[RoomLine]) -> Result<Vec<NoticeLine>> {
-    let ringing = calls::ringing_events(&caller.id)?;
+    let ringing = calls::ringing(&caller.id, &[])?.events;
     let found = Notice::query()
         .filter(Notice::PERSON.eq(caller.id.as_str()))
         .order_by_desc("at")

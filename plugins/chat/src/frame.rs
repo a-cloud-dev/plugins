@@ -297,7 +297,7 @@ pub fn frame(caller: &Caller) -> Result<Frame> {
                 AND "event" NOT IN (SELECT value FROM jsonb_array_elements_text($2::jsonb)))"#,
     )
     .bind(me.to_owned())
-    .bind(Json(calls::ringing_events(me)?))
+    .bind(Json(ringing.events))
     .one()?;
     let (due, news) = counted.unwrap_or_default();
     let status = Profile::query()
@@ -315,7 +315,7 @@ pub fn frame(caller: &Caller) -> Result<Frame> {
         due,
         news,
         teams,
-        ringing,
+        ringing: ringing.shown,
         calendar: datebook::is_there()?,
     })
 }

@@ -74,16 +74,22 @@ pub fn view(room: &str) -> Result<Option<CallView>> {
     }))
 }
 
-pub fn ringing(me: &str, rooms: &[RoomLine]) -> Result<Option<Ringing>> {
-    let found: Vec<(String, String, bool)> = acloud::db::statement(
-        r#"SELECT c."room", c."name", c."video" FROM "seat" s JOIN "call" c ON c."id" = s."call"
+pub struct Rung {
+    pub shown: Option<Ringing>,
+    pub events: Vec<String>,
+}
+
+pub fn ringing(me: &str, rooms: &[RoomLine]) -> Result<Rung> {
+    let found: Vec<(Id, String, String, bool)> = acloud::db::statement(
+        r#"SELECT c."id", c."room", c."name", c."video" FROM "seat" s JOIN "call" c ON c."id" = s."call"
             WHERE s."person" = $1 AND s."state" = 'rung' AND c."ended_at" IS NULL AND c."started_at" > $2
-            ORDER BY c."started_at" DESC LIMIT 5"#,
+            ORDER BY c."started_at" DESC LIMIT 20"#,
     )
     .bind(me.to_owned())
     .bind(ago(RINGING))
     .rows()?;
-    Ok(found.into_iter().find_map(|(room, name, video)| {
+    let events = found.iter().map(|(id, ..)| format!("call-{id}")).collect();
+    let shown = found.into_iter().find_map(|(_, room, name, video)| {
         let line = rooms
             .iter()
             .find(|line| line.id == room && (!line.invited || !line.is_channel()))?;
@@ -93,21 +99,8 @@ pub fn ringing(me: &str, rooms: &[RoomLine]) -> Result<Option<Ringing>> {
             name,
             video,
         })
-    }))
-}
-
-pub fn ringing_events(me: &str) -> Result<Vec<String>> {
-    let found: Vec<(Id,)> = acloud::db::statement(
-        r#"SELECT c."id" FROM "seat" s JOIN "call" c ON c."id" = s."call"
-            WHERE s."person" = $1 AND s."state" = 'rung' AND c."ended_at" IS NULL AND c."started_at" > $2 LIMIT 20"#,
-    )
-    .bind(me.to_owned())
-    .bind(ago(RINGING))
-    .rows()?;
-    Ok(found
-        .into_iter()
-        .map(|(id,)| format!("call-{id}"))
-        .collect())
+    });
+    Ok(Rung { shown, events })
 }
 
 pub fn busy(people: &[String]) -> Result<HashSet<String>> {
