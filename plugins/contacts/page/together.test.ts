@@ -49,3 +49,14 @@ test('a note begun before somebody else wrote is never saved over theirs', async
   await page.press(page.find('Button', 'Save my version'))
   expect(saved().at(-1)?.data).toMatchObject({ patch: { notes: 'mine' } })
 })
+
+test('a note that was begun is there again after the page was loaded anew, on its own contact only', async () => {
+  const note = JSON.stringify({ person: 1, before: '', text: 'Plays the vio' })
+  const at = (id: number, notes = '') => openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, id, fields: { ...fields, notes } } })), remembered: { note } })
+  const page = await at(1)
+  expect(page.find('TextField', 'Notes').props.value).toBe('Plays the vio')
+  await page.fire(page.find('TextField', 'Notes'), 'commit', 'Plays the viola')
+  expect(written(page).at(-1)).toMatchObject({ method: 'put', path: '/c/1', data: { patch: { notes: 'Plays the viola' } } })
+  expect((await at(2)).all('TextField')).toHaveLength(0)
+  expect(told(await at(1, 'theirs'))).toContain('Somebody else changed this contact')
+})

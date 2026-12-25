@@ -1,4 +1,4 @@
-import { Button, Callout, MultiSelectField, NameField, Popover, Row, Section, Stack, StatusChip, Tag, Text, TextField, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Callout, MultiSelectField, NameField, Popover, Row, Section, Stack, StatusChip, Tag, Text, TextField, useRemember, useState, useT, useVisit } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { fill, fits, short } from '../shared/format.ts'
 import { split } from '../shared/labels.ts'
@@ -55,22 +55,30 @@ function NoteClash({ theirs, onMine, onTheirs }: { theirs: string; onMine: () =>
   )
 }
 
+type Note = { person: number; before: string; text: string }
+
+const MOST_REMEMBERED = 40_000
+
+function useNote({ id, can_write }: Person) {
+  const [remembered, remember] = useRemember<string>('', 'note')
+  const earlier = remembered === '' ? null : (JSON.parse(remembered) as Note)
+  const [note, setNote] = useState<Note | null>(can_write && earlier?.person === id ? earlier : null)
+  const put = (next: Note | null) => {
+    setNote(next)
+    const text = next === null || next.text === next.before ? '' : JSON.stringify(next)
+    remember(text.length > MOST_REMEMBERED ? '' : text)
+  }
+  return { note, put }
+}
+
 export function Notes({ person, act }: Omit<Props, 'frame'>) {
   const t = useT()
-  const [writing, write] = useState(false)
-  const [draft, keep] = useState<string | null>(null)
+  const { note, put } = useNote(person)
   const { notes } = person.fields
-  const [begun, begin] = useState(notes)
   const visit = useVisit()
-  const start = () => {
-    begin(notes)
-    write(true)
-  }
-  const stop = () => {
-    keep(null)
-    write(false)
-  }
-  if (!writing && notes === '')
+  const start = () => put({ person: person.id, before: notes, text: notes })
+  const stop = () => put(null)
+  if (note === null && notes === '')
     return person.can_write ? (
       <Row>
         <Button variant="text" onPress={start}>
@@ -78,7 +86,7 @@ export function Notes({ person, act }: Omit<Props, 'frame'>) {
         </Button>
       </Row>
     ) : null
-  if (!writing)
+  if (note === null)
     return (
       <Section title={t('field.notes')} actions={person.can_write && fits(notes) ? [{ id: 'edit', label: t('edit') }] : undefined} onAction={start}>
         <Stack gap={1}>
@@ -88,17 +96,18 @@ export function Notes({ person, act }: Omit<Props, 'frame'>) {
         </Stack>
       </Section>
     )
+  const keep = (text: string) => put({ ...note, text })
   const save = async (next: string) => {
     keep(next)
     if (next !== notes && !(await saving(person, act)({ notes: next }))) return void visit('get', `/c/${person.id}`)
     stop()
   }
-  const isOld = notes !== begun
-  const isClash = draft !== null && !act.busy && isOld
+  const isOld = notes !== note.before
+  const isClash = note.text !== note.before && !act.busy && isOld
   return (
     <Stack gap={2}>
-      <TextField label={t('field.notes')} multiline autoFocus value={draft ?? notes} onChange={keep} onCommit={(next) => (isOld ? keep(next) : void save(next))} />
-      {isClash ? <NoteClash theirs={notes} onMine={() => void save(draft)} onTheirs={stop} /> : null}
+      <TextField label={t('field.notes')} multiline autoFocus value={note.text} onChange={keep} onCommit={(next) => (isOld ? keep(next) : void save(next))} />
+      {isClash ? <NoteClash theirs={notes} onMine={() => void save(note.text)} onTheirs={stop} /> : null}
     </Stack>
   )
 }

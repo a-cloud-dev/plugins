@@ -2,7 +2,7 @@
 
 2026-12-25, 05:35 CET
 
-**Now:** version 0.3.1 on a.cloud 4e3818f9 and SDK 711f257 (0.92.0). The round before the release is done, all six points; proofs in `SCORECARD.md`. Since then a birthday belongs to the day at the place of the person, and the app is called "Kontakte" in German everywhere.
+**Now:** version 0.3.2 on a.cloud 4e3818f9 and SDK 711f257 (0.92.0). The round before the release is done, all six points; proofs in `SCORECARD.md`. Since then a birthday belongs to the day at the place of the person, and the app is called "Kontakte" in German everywhere. A note that was begun outlives a reload.
 
 **Two patches for the platform, on `platform2/core-fixes` (ac2ea981):**
 - `core-fix/agenda`: the home page asks every app for the day of the person.

@@ -69,6 +69,14 @@ en = "The list of contacts in dark colours"
 de = "Die Liste der Kontakte in dunklen Farben"
 
 [[changelog]]
+version = "0.3.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A note you have begun is still there after the page was loaded again."]
+de = ["Eine angefangene Notiz ist noch da, nachdem die Seite neu geladen wurde."]
+
+[[changelog]]
 version = "0.3.1"
 date = "2026-12-25"
 

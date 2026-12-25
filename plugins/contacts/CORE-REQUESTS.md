@@ -60,6 +60,13 @@ Done in the plugin: a `Surface` draws the contacts and `surface.print()` prints 
 - **What:** at 375 px, list, contact, back, back: the contact is there again, and so on for ever. A contact opened from the home page leads back to the list, not to the home page.
 - **Why:** for what is open the platform adds an entry to the history, back tells the app, the app visits its list, and that is a new entry.
 
+## 12. An update of the app takes the cursor away from whoever writes
+
+*Mended in `core-fix/writing`, waits for the lead.*
+
+- **What:** the app is updated while somebody writes. In the form of a new contact the cursor jumps to the first name and the rest of a note lands there; on the page of a contact the rest is taken as shortcuts.
+- **Why:** the platform renews the page unless it says `unsaved`. This app keeps every draft and does not want to ask before leaving, so it never says it.
+
 ## Things
 
 For the one way of working together that comes with a later pair (`agents/GO.md`, news of 2026-12-23, 12:00). No bridges to single apps are built here until then.

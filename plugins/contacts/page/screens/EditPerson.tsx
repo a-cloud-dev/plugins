@@ -123,7 +123,7 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
         </Row>
       ) : null}
       <PhotoField name={heading(fields)} stored={person?.photo ?? false} photo={draft.photo} onChange={draft.setPhoto} />
-      <FieldSet fields={fields} extras={extras} fresh onChange={draft.change} />
+      <FieldSet fields={fields} extras={extras} fresh={!draft.isBack} onChange={draft.change} />
       <AddField left={left.map((id) => ({ id, label: t(`extra.${id}`) }))} onAdd={(id) => setAdded([...added, id as Extra])} />
       <Stack gap={3}>
         {names.length === 0 ? null : <MultiSelectField label={t('nav.labels')} values={usable} options={names.map((value) => ({ value, label: value }))} onChange={(labels) => draft.change({ labels: [...labels, ...foreign] })} />}
