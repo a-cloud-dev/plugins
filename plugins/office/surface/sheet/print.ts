@@ -40,7 +40,7 @@ function headings(pen: Pen, part: Part, at: Frame, scale: number): void {
   pen.fillStyle = '#333333'
   pen.textAlign = 'center'
   pen.textBaseline = 'middle'
-  pen.font = `${8.5 * scale * 1.3}px "Office Narrow", Carlito, sans-serif`
+  pen.font = `${8.5 * scale * 1.3}px Carlito, sans-serif`
   let x = left
   for (const [index, , size] of part.cols) {
     pen.strokeRect(x, top - high, size * scale, high)
@@ -71,18 +71,10 @@ function blocksOf(lines: readonly Line[], [from, to]: Span): Block[] {
   })
 }
 
-async function drawPage(session: SheetSession, drawings: Drawings, page: Page): Promise<HTMLCanvasElement> {
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(page.width * DOTS)
-  canvas.height = Math.round(page.height * DOTS)
-  canvas.style.width = `${page.width}pt`
-  canvas.style.height = `${page.height}pt`
-  const pen = canvas.getContext('2d')
-  const part = await session.engine.call<Part | null>('part', page.sheet, new Uint32Array(page.rows), new Uint32Array(page.cols))
-  if (!pen || !part) return canvas
-  const { revision, sheet } = session.store.get().view
-  if (part.objects.length && page.sheet === sheet) await drawings.all(part.objects, page.sheet, revision)
-  pen.scale(DOTS, DOTS)
+type Things = { drawings: Drawings; revision: number }
+
+function paintPage(pen: Pen, page: Page, part: Part, things: Things): void {
+  pen.setTransform(DOTS, 0, 0, DOTS, 0, 0)
   pen.fillStyle = '#ffffff'
   pen.fillRect(0, 0, page.width, page.height)
   const scale = page.scale * POINTS
@@ -105,9 +97,28 @@ async function drawPage(session: SheetSession, drawings: Drawings, page: Page): 
       pen.rect(clip[0] - 1, clip[1] - 1, clip[2] + 2, clip[3] + 2)
       pen.clip()
       drawCells(pen, { ...part, gridlines: page.gridlines }, sight)
-      drawThings(pen, part.objects, sight, page.sheet, { drawings, revision, moved: null })
+      drawThings(pen, part.objects, sight, page.sheet, { ...things, moved: null })
       pen.restore()
     }
+  }
+}
+
+async function drawPage(session: SheetSession, drawings: Drawings, page: Page): Promise<HTMLCanvasElement> {
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(page.width * DOTS)
+  canvas.height = Math.round(page.height * DOTS)
+  canvas.style.width = `${page.width}pt`
+  canvas.style.height = `${page.height}pt`
+  const pen = canvas.getContext('2d')
+  const part = await session.engine.call<Part | null>('part', page.sheet, new Uint32Array(page.rows), new Uint32Array(page.cols))
+  if (!pen || !part) return canvas
+  const { revision, sheet } = session.store.get().view
+  if (part.objects.length && page.sheet === sheet) await drawings.all(part.objects, page.sheet, revision)
+  const paint = () => paintPage(pen, page, part, { drawings, revision })
+  paint()
+  if (document.fonts.status === 'loading') {
+    await document.fonts.ready
+    paint()
   }
   return canvas
 }

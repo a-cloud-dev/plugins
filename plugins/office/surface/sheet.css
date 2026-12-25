@@ -20,7 +20,7 @@ html.dark:has(.editor.grid) { --tint: #6fd19e; --cell-ring: #6fd19e; }
 .formula-bar .deciding { display: flex; align-self: flex-start; border-right: 1px solid var(--border); padding-right: 4px; }
 .glyph::before { content: attr(data-glyph); }
 .formula-bar .fx { font: italic 600 14px/1 Georgia, serif; }
-.formula-bar > .typed { flex: 1; min-width: 0; padding: 5px 6px; overflow: auto; font: 13px/20px "Office Narrow", Carlito, Calibri, sans-serif; font-size: 14px; }
+.formula-bar > .typed { flex: 1; min-width: 0; padding: 5px 6px; overflow: auto; font: 13px/20px Carlito, Calibri, sans-serif; font-size: 14px; }
 .formula-bar > .typed textarea { padding: 5px 6px; height: auto; min-height: 100%; field-sizing: content; }
 .formula-bar > .control:last-of-type { align-self: flex-start; }
 .pull { position: absolute; left: 0; right: 0; bottom: -4px; height: 7px; cursor: row-resize; z-index: 3; touch-action: none; }

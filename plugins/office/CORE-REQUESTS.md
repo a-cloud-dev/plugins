@@ -16,7 +16,6 @@ Here with SDK 0.91.0 and in use: the page for one surface, the keyboard at the s
 | | What | Why | Wished interface |
 | --- | --- | --- | --- |
 | 3 | Entries in the launcher | Documents, spreadsheets and presentations are three apps for the reader | announced |
-| 5 | The shared fonts of the cloud | A document written with Calibri or Cambria is measured with other widths and breaks its lines elsewhere | a list of families and their files for a surface; `addFont` of the engine takes them |
 | 6 | Reading the clipboard | The button Paste can only ask for `Ctrl+V`: the sealed frame may not read the clipboard | `surface.clipboard.read()` after a click |
 | 9 | A template of `[[creates]]` per language | The first sheet of a new workbook is called Sheet1 for a German reader too | `template = { en = "blank.xlsx", de = "blank-de.xlsx" }` |
 | 11 | Where a file lies | The start page shall show the folder of a recent file; `files::Entry` does not say it, and what we keep ourselves is wrong after the first move | `Entry.folder: Option<{ id, name }>`, empty when the person may not see the folder |

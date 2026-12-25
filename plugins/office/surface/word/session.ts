@@ -1,4 +1,5 @@
 import type { Engine } from '../core/engine.ts'
+import { Wardrobe } from '../core/fonts.ts'
 import { Session, type Params, type Request } from '../core/session.ts'
 import { pieces } from '../core/typing.ts'
 import type { Words } from '../core/words.ts'
@@ -102,6 +103,7 @@ export class WordSession extends Session<WordState> {
 
   constructor(engine: Engine, requested: (request: Request) => void) {
     super(engine, requested, FIRST)
+    this.wardrobe = new Wardrobe(engine)
   }
 
   override run(id: string, params: Params = {}): Promise<unknown> {

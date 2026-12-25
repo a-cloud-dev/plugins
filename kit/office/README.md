@@ -8,7 +8,7 @@ Thin wrappers that make the engines of `github.com/storytold` run in a worker of
 | `bridge/` | what they share: parameters and answers, commands that need a computer are refused, limits for files and pictures |
 | `worker/` | the worker that loads a module and takes orders |
 | `build.sh` | builds modules into `plugins/office/surface/assets`; `QUICK=1` leaves out the last optimising |
-| `licences.py` | collects the licence texts of everything linked; `licences/` holds the two that are missing in their packages |
+| `licences.py` | collects the licence texts of everything linked; `licences/` holds those that are missing in their packages and those of the fonts |
 
 ## Safety and licences
 

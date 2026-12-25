@@ -3,12 +3,14 @@ mod package;
 mod quotes;
 mod theme;
 pub mod together;
+mod twins;
 
 use serde_json::{Value, json};
 
 pub use losses::losses;
 pub use quotes::{german, german_quote};
 pub use theme::Theme;
+pub use twins::twin;
 
 #[cfg(target_family = "wasm")]
 #[global_allocator]

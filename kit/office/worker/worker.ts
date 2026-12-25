@@ -1,7 +1,7 @@
 type Method = (...args: unknown[]) => unknown
 type Instance = Record<string, Method>
 type Class = { open: (name: string, bytes: Uint8Array, password?: string) => Instance }
-type Glue = ((source: { module_or_path: Response | Promise<Response> }) => Promise<unknown>) & { Engine: Class; addFont?: (bytes: Uint8Array) => number }
+type Glue = ((source: { module_or_path: Response | Promise<Response> }) => Promise<unknown>) & { Engine: Class }
 
 type Order = { id: number; method: string; args: unknown[] }
 
@@ -40,7 +40,6 @@ function handle(method: string, args: unknown[]): unknown {
     engine = wasm_bindgen.Engine.open(...first)
     return null
   }
-  if (method === 'addFont') return wasm_bindgen.addFont?.(args[0] as Uint8Array)
   if (method === 'losses') return losses(args[0])
   if (!engine) throw new Error('no file is open')
   if (method === 'act') {

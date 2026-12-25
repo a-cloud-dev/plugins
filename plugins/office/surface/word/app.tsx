@@ -1,5 +1,6 @@
 import { FileText, WrapText } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { offered } from '../core/fonts.ts'
 import type { Params } from '../core/session.ts'
 import { useStore } from '../core/store.ts'
 import { speakerOf, useWords } from '../core/words.ts'
@@ -30,7 +31,7 @@ function useLists(session: WordSession) {
   const [themes, setThemes] = useState<readonly string[]>([])
   const look = useStore(session.store, (state) => state.look)
   useEffect(() => {
-    void session.ask<{ families: string[] }>('font.list', { all: true }).then((list) => setFonts(list?.families ?? []))
+    void session.ask<{ families: string[] }>('font.list', { all: true }).then((list) => setFonts(offered(list?.families ?? [])))
     void session.ask<string[]>('design.themes').then((list) => setThemes(list ?? []))
   }, [session])
   useEffect(() => void session.ask<Style[]>('surface.styles').then((list) => setStyles((held) => (list && JSON.stringify(list) !== JSON.stringify(held) ? list : held))), [session, look])

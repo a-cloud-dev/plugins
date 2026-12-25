@@ -3,7 +3,7 @@ import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { ChartTexts } from './ChartTexts.tsx'
 import { CellInput } from './CellInput.tsx'
-import { loadFonts } from './draw/fonts.ts'
+import { forgetWidths } from './draw/fonts.ts'
 import type { Ringed } from './draw/painter.ts'
 import { ErrorCard } from './ErrorCard.tsx'
 import { FilterMenu } from './FilterMenu.tsx'
@@ -85,8 +85,16 @@ export function Grid(props: Props) {
   const dark = model.dark && !frame.white
   useEffect(() => {
     if (!area.current || !canvas.current || !scroller.current || !sizer.current) return
-    void loadFonts(session.engine.assets).then(() => stage.paint())
-    return stage.attach({ area: area.current, canvas: canvas.current, scroller: scroller.current, sizer: sizer.current })
+    const loaded = () => {
+      forgetWidths()
+      stage.paint()
+    }
+    document.fonts.addEventListener('loadingdone', loaded)
+    const detach = stage.attach({ area: area.current, canvas: canvas.current, scroller: scroller.current, sizer: sizer.current })
+    return () => {
+      document.fonts.removeEventListener('loadingdone', loaded)
+      detach()
+    }
   }, [stage, session])
   useScene(props, dark)
   useReveal(props)

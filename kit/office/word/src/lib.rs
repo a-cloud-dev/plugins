@@ -20,6 +20,7 @@ mod quotes;
 mod samples;
 mod styles;
 mod together;
+mod twins;
 mod view;
 
 use office_bridge::{answer, parse};
@@ -38,6 +39,16 @@ impl Engine {
         let editor =
             Editor::open(name, bytes, password.as_deref()).map_err(|error| JsError::new(&error))?;
         Ok(Engine { editor })
+    }
+
+    pub fn lacks(&self) -> String {
+        serde_json::json!(self.editor.lacks()).to_string()
+    }
+
+    pub fn dress(&mut self, font: &[u8]) -> Result<(), JsError> {
+        self.editor
+            .dress(font)
+            .map_err(|error| JsError::new(&error))
     }
 
     pub fn run(&mut self, id: &str, params: &str) -> String {
@@ -108,9 +119,4 @@ impl Engine {
     pub fn save(&self, name: &str) -> Result<Vec<u8>, JsError> {
         self.editor.save(name).map_err(|error| JsError::new(&error))
     }
-}
-
-#[wasm_bindgen(js_name = addFont)]
-pub fn add_font(bytes: Vec<u8>) -> usize {
-    wordcraft_fonts::FontDb::global().add_font(bytes)
 }

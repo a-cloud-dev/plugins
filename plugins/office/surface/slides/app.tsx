@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { offered } from '../core/fonts.ts'
 import { useStore } from '../core/store.ts'
 import type { App, Parts, Setting } from '../suite/app.ts'
 import { ownActions } from './actions.ts'
@@ -33,7 +34,7 @@ type Animated = { shape: number; effect: string; class: string; start: string; d
 function useFixed(session: SlidesSession) {
   const [fixed, setFixed] = useState<Pick<Lists, 'fonts' | 'transitions' | 'animations'>>({ fonts: [], transitions: [], animations: [] })
   useEffect(() => {
-    void Promise.all([session.engine.call<string[]>('fonts'), session.ask<Named[]>('transition.list'), session.ask<Named[]>('animation.list')]).then(([fonts, transitions, animations]) => setFixed({ fonts: fonts.toSorted((one, two) => one.localeCompare(two)), transitions: transitions ?? [], animations: animations ?? [] }))
+    void Promise.all([session.engine.call<string[]>('fonts'), session.ask<Named[]>('transition.list'), session.ask<Named[]>('animation.list')]).then(([fonts, transitions, animations]) => setFixed({ fonts: offered(fonts), transitions: transitions ?? [], animations: animations ?? [] }))
   }, [session])
   return fixed
 }

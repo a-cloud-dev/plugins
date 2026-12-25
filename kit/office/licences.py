@@ -50,7 +50,8 @@ def main():
         folder = modules / name
         about = json.loads((folder / "package.json").read_text())
         entries.append((f"{name} {about['version']} ({about['license']})", texts(folder)))
-    entries.append(("Carlito, a reduced form under the name Office Narrow (OFL-1.1)", [pathlib.Path("licences", "carlito.txt")]))
+    for name in ("Carlito 1.104", "Caladea 1.001", "Liberation 2.1.5"):
+        entries.append((f"{name}, unchanged, packed as WOFF2 (OFL-1.1)", [pathlib.Path("licences", name.split()[0].lower() + ".txt")]))
     groups, missing = {}, []
     for label, files in entries:
         own = pathlib.Path("licences", label.split()[0] + ".txt")

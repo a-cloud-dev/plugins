@@ -49,6 +49,10 @@ impl Stamps {
         same
     }
 
+    pub fn forget(&mut self) {
+        self.seen.clear();
+    }
+
     pub fn of(&mut self, document: &Presentation) -> Vec<u64> {
         if !self.base(document) {
             self.seen.clear();

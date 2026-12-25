@@ -1,4 +1,5 @@
 import type { Engine } from '../core/engine.ts'
+import { Wardrobe } from '../core/fonts.ts'
 import { Session, type Params, type Request } from '../core/session.ts'
 import { pieces } from '../core/typing.ts'
 import type { Words } from '../core/words.ts'
@@ -46,6 +47,7 @@ export class SlidesSession extends Session<SlidesState> {
 
   constructor(engine: Engine, requested: (request: Request) => void) {
     super(engine, (request) => requested(wished(request as Asked)), FIRST)
+    this.wardrobe = new Wardrobe(engine)
   }
 
   override async open(name: string, bytes: ArrayBuffer, password?: string): Promise<void> {

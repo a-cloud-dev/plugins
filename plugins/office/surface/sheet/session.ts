@@ -1,6 +1,7 @@
 import type { Words } from '../core/words.ts'
 import { refusal } from './refusals.ts'
 import type { Engine } from '../core/engine.ts'
+import { hangFonts } from '../core/fonts.ts'
 import { Session, type Params, type Request } from '../core/session.ts'
 import type { Chosen, Frame, Status, Style, View, Window } from './types.ts'
 
@@ -59,6 +60,7 @@ export class SheetSession extends Session<SheetState> {
   }
 
   override async open(name: string, bytes: ArrayBuffer, password?: string): Promise<void> {
+    hangFonts(this.engine.assets)
     await super.open(name, bytes, password)
     await this.engine.call('speak', document.documentElement.lang)
     this.show(await this.engine.call<View>('view'))

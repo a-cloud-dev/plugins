@@ -1,4 +1,5 @@
 import type { Engine } from './engine.ts'
+import type { Wardrobe } from './fonts.ts'
 import { Keymap, type Command } from './keys.ts'
 import { Store } from './store.ts'
 import { speakerOf, type Words } from './words.ts'
@@ -21,6 +22,7 @@ export abstract class Session<State extends BaseState = BaseState> {
   keys = new Keymap([])
   author = ''
   finish: () => Promise<unknown> = () => Promise.resolve()
+  protected wardrobe: Wardrobe | null = null
   private listeners = new Set<() => void>()
   private last: Promise<unknown> = Promise.resolve()
   private resting: ReturnType<typeof setTimeout> | null = null
@@ -35,6 +37,7 @@ export abstract class Session<State extends BaseState = BaseState> {
 
   async open(name: string, bytes: ArrayBuffer, password?: string): Promise<void> {
     await this.engine.call('open', name, new Uint8Array(bytes), password)
+    await this.wardrobe?.fill()
     const list = await this.engine.call<Command[]>('commands')
     this.commands = new Map(list.map((command) => [command.id, command]))
     this.keys = new Keymap(list)
@@ -117,7 +120,11 @@ export abstract class Session<State extends BaseState = BaseState> {
     this.set({ view })
     for (const listener of this.listeners) listener()
     if (this.resting) clearTimeout(this.resting)
-    this.resting = setTimeout(() => void this.rest(), REST_MS)
+    this.resting = setTimeout(() => void this.rest().then(() => this.dressed()), REST_MS)
+  }
+
+  private async dressed(): Promise<void> {
+    if (await this.wardrobe?.fill()) await this.fresh()
   }
 
   private set(part: Partial<BaseState>): void {

@@ -13,6 +13,7 @@ mod show;
 mod status;
 mod together;
 mod touch;
+mod twins;
 mod typing;
 mod view;
 
@@ -27,11 +28,6 @@ pub use touch::{KEY, POINT, SIGN, TOGETHER, TOOL, TYPE};
 #[wasm_bindgen]
 pub struct Engine {
     editor: Editor,
-}
-
-#[wasm_bindgen(js_name = addFont)]
-pub fn add_font(bytes: Vec<u8>) -> usize {
-    deckcraft_fonts::FontDb::global().add_font(bytes)
 }
 
 fn load_fonts() {
@@ -71,6 +67,16 @@ impl Engine {
 
     pub fn speak(&mut self, tag: &str) {
         self.editor.speak(tag);
+    }
+
+    pub fn lacks(&self) -> String {
+        serde_json::json!(self.editor.lacks()).to_string()
+    }
+
+    pub fn dress(&mut self, font: &[u8]) -> Result<(), JsError> {
+        self.editor
+            .dress(font)
+            .map_err(|error| JsError::new(&error))
     }
 
     pub fn run(&mut self, id: &str, params: &str) -> String {

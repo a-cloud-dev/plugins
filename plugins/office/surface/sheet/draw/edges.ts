@@ -6,7 +6,7 @@ export function edgeText(pen: CanvasRenderingContext2D, texts: readonly EdgeText
   texts.forEach(({ text, bold, italic, size: given }, at) => {
     if (!text) return
     const size = given ?? USUAL
-    pen.font = `${italic ? 'italic ' : ''}${bold ? '700 ' : ''}${size}px "Office Narrow", Carlito, sans-serif`
+    pen.font = `${italic ? 'italic ' : ''}${bold ? '700 ' : ''}${size}px Carlito, sans-serif`
     pen.fillStyle = colour
     pen.textAlign = (['left', 'center', 'right'] as const)[at] ?? 'left'
     const x = [margins[0], width / 2, width - margins[1]][at] ?? margins[0]

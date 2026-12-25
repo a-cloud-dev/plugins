@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Files in Calibri, Cambria, Arial, Times New Roman and Courier New break their lines and pages where the original does.", "A new document lies on A4."]
+de = ["Dateien in Calibri, Cambria, Arial, Times New Roman und Courier New brechen Zeilen und Seiten dort um, wo es das Original tut.", "Ein neues Dokument liegt auf A4."]
+
+[[changelog]]
 version = "0.2.1"
 date = "2026-12-25"
 
