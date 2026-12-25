@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.5.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The start page searches every file you ever opened in Office, by any words of its name, and shows more of them on request."]
+de = ["Die Startseite durchsucht alle Dateien, die du je in Office geöffnet hast, nach Wörtern im Namen, und zeigt auf Wunsch mehr davon."]
+
+[[changelog]]
 version = "0.5.3"
 date = "2026-12-25"
 

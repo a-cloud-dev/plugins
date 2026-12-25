@@ -16,6 +16,7 @@ export const de: Record<keyof typeof en, string> = {
   'templates.few': 'Weniger Vorlagen',
   blank: 'Leer',
   recent: 'Zuletzt geöffnet',
+  'recent.more': 'Mehr anzeigen',
   'recent.empty': 'Dateien, die du hier öffnest, stehen hier, damit du sie wiederfindest.',
   pinned: 'Angeheftet',
   pin: 'Anheften',

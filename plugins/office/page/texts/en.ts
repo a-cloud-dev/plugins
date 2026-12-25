@@ -14,6 +14,7 @@ export const en = {
   'templates.few': 'Fewer templates',
   blank: 'Blank',
   recent: 'Recent',
+  'recent.more': 'Show more',
   'recent.empty': 'Files you open here are listed here, so you find them again.',
   pinned: 'Pinned',
   pin: 'Pin',

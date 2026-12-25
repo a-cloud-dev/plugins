@@ -5,7 +5,8 @@ use acloud::prelude::*;
 
 use crate::{Kind, Opened, model};
 
-const SHOWN: u32 = 100;
+const STEP: u32 = 100;
+const MOST: u32 = 1000;
 
 #[data]
 pub struct Recent {
@@ -14,6 +15,24 @@ pub struct Recent {
     pub kind: String,
     pub seen: Timestamp,
     pub pinned: bool,
+}
+
+impl From<Opened> for Recent {
+    fn from(opened: Opened) -> Self {
+        Self {
+            file: opened.file,
+            name: opened.name,
+            kind: opened.kind,
+            seen: opened.seen,
+            pinned: opened.pinned,
+        }
+    }
+}
+
+#[data]
+pub struct Found {
+    pub recent: Vec<Recent>,
+    pub more: bool,
 }
 
 #[data]
@@ -26,35 +45,28 @@ pub struct Folder {
 pub struct Start {
     pub kind: Option<String>,
     pub recent: Vec<Recent>,
+    pub more: bool,
     pub folder: Option<Folder>,
 }
 
 pub fn screen(kind: Option<Kind>) -> Result<Answer> {
-    let mut query = Opened::query().filter(Opened::PERSON.eq(me()?.id));
-    if let Some(kind) = kind {
-        query = query.filter(Opened::KIND.eq(kind.key()));
-    }
-    let recent = query
-        .order_by_desc("pinned")
-        .order_by_desc("seen")
-        .page(Page {
-            limit: SHOWN,
-            ..Page::default()
-        })
-        .all()?
-        .into_iter()
-        .map(|opened| Recent {
-            file: opened.file,
-            name: opened.name,
-            kind: opened.kind,
-            seen: opened.seen,
-            pinned: opened.pinned,
-        })
-        .collect();
+    let Found { recent, more } = found(kind, "", STEP)?;
     show(&Start {
         kind: kind.map(|kind| kind.key().to_owned()),
         recent,
+        more,
         folder: writable_place()?,
+    })
+}
+
+pub fn found(kind: Option<Kind>, words: &str, limit: u32) -> Result<Found> {
+    let limit = limit.clamp(1, MOST);
+    let mut recent = model::recent(kind.map(Kind::key), words, limit + 1)?;
+    let more = recent.len() > limit as usize;
+    recent.truncate(limit as usize);
+    Ok(Found {
+        recent: recent.into_iter().map(Recent::from).collect(),
+        more: more && limit < MOST,
     })
 }
 

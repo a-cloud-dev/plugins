@@ -57,3 +57,25 @@ test('a folder Office may only read is not taken, and the question stays', async
   expect(asked()?.props.write).toBe('needed')
   page.close()
 })
+
+test('the search asks for every file ever opened, and more are shown on request', async () => {
+  const old = { file: '9', name: 'Harbour plan.docx', kind: 'document', seen: '2024-12-01T10:00:00Z', pinned: false }
+  const page = await openPage({
+    view: 'Start',
+    data: { kind: 'document', recent, more: true, folder: null },
+    visit: ({ path, data }) => (path === '/recent' ? { value: (data as { words: string }).words ? { recent: [old], more: false } : { recent: [...recent, old], more: false } } : {}),
+  })
+  const titles = () => page.all('ListItem').map((item) => String(item.props.title)).sort()
+  await page.fire(page.find('Button', 'Show more'), 'press', null)
+  expect(titles()).toEqual(['Costs.xlsx', 'Harbour plan.docx', 'Trip.docx'])
+  expect(() => page.find('Button', 'Show more')).toThrow()
+
+  await page.fire(page.find('Page'), 'searchchange', 'harbour')
+  expect(titles()).toEqual(['Harbour plan.docx'])
+  expect(page.all('Surface')).toHaveLength(0)
+  expect(page.visits.map(({ path, data }) => [path, data])).toEqual([
+    ['/recent', { kind: 'document', words: '', limit: 200 }],
+    ['/recent', { kind: 'document', words: 'harbour', limit: 100 }],
+  ])
+  page.close()
+})

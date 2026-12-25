@@ -224,6 +224,23 @@ Three years of work in one file, generated, in the test page (`0.4.5` and `0.4.6
 | Search | less than 0.04 s | 0.10 to 0.14 s | less than 0.04 s |
 | Save, keys wait meanwhile | 0.1 s | **0.4 to 0.5 s**, the writer of the engine, 1.5 s after the last change | less than 0.04 s |
 
+Speed with much data (0.5.4, real a.cloud 0.93.1 with debug server and PostgreSQL on the same machine, 10,300 recent files of one person, median and slowest of 20 openings, everything the browser keeps is kept). Queries are what the database heard, without the steady work of the server in the background; nearly all are those of a.cloud, Office itself asks one for the list and one for the folder, in the editor two for options and own words:
+
+| Page | Width | Answer of the server | Shown | Sent | Calls | Queries |
+| --- | --- | --- | --- | --- | --- | --- |
+| Start, all files | 1440 | 69, 89 ms | 0.48, 0.61 s | 15 KB | 53 | 93 |
+| Start, documents | 1440 | 71, 100 ms | 0.52, 0.61 s | 15 KB | 54 | 88 |
+| Document, 230 pages | 1440 | 50, 57 ms | 2.30, 2.43 s | 169 KB | 61 | 150 |
+| Workbook, 20,000 rows | 1440 | 47, 57 ms | 1.77, 1.97 s | 1063 KB | 54 | 76 |
+| Presentation, 160 slides | 1440 | 46, 54 ms | 0.83, 0.90 s | 241 KB | 58 | 216 |
+| Start, all files | 375 | 50, 54 ms | 0.37, 0.45 s | 15 KB | 53 | 89 |
+| Start, documents | 375 | 48, 55 ms | 0.34, 0.39 s | 15 KB | 52 | 91 |
+| Document, 230 pages | 375 | 58, 77 ms | 2.19, 2.45 s | 170 KB | 60 | 202 |
+| Workbook, 20,000 rows | 375 | 51, 61 ms | 1.58, 1.94 s | 1063 KB | 54 | 104 |
+| Presentation, 160 slides | 375 | 48, 53 ms | 0.73, 0.80 s | 241 KB | 58 | 219 |
+
+The search over all 10,300 files answers in 41 to 49 ms, four measured; 9 ms of it are the database.
+
 ### Screen reader and keyboard
 
 axe-core 4.14.1, 2026-12-24, German, light and dark: every tab, all 143 menus of the ribbon, six or seven panes and windows of each app at 1440 px, the start of each app at 375 px, in the real cloud the start page and an open document. Before: tabs of the ribbon, galleries and menus were announced wrongly. Now nothing is left but
@@ -324,6 +341,7 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 52 | A letter on its way in the very moment of an update of Office was asked for without end: the window was not saved any more and did not take over the new edition, seen three times in a real a.cloud | mended: the closed room ends the asking, what was on its way goes into the file; `an update of the app while a word is on its way holds nothing up and loses nothing`; walked again with 253 and 282 words in one title at four words a second, the first counted on the picture, none missing |
 | 53 | After an update a slide came back without the chosen shape and the caret, what was typed next went nowhere | mended: `after an update of the app a slide is written on where the caret stood`, `on a slide the chosen shapes and the place in their text come back` |
 | 54 | What was typed while a file still opened was lost | mended in all three editors: `what is typed while a document opens is written into it, in order` and three more in `early.mjs`. Left: 0.21 s in which there is no frame during an update (CORE-REQUESTS 22) |
+| 55 | The start page knew only the 100 files opened last: the search missed every older one, and nothing led to them | mended: `every_file_ever_opened_is_found_by_the_words_of_its_name`, `the search asks for every file ever opened, and more are shown on request`; while searching the templates step aside, so a phone shows what was found |
 
 Known and left: when even the text between two people is made of the very letters they type, nobody can tell which of them is new, and their lines can mix.
 

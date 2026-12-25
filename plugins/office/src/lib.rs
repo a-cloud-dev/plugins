@@ -7,7 +7,7 @@ mod work;
 
 pub use kind::Kind;
 pub use model::{Opened, Options, Place};
-pub use start::{Recent, Start};
+pub use start::{Found, Recent, Start};
 pub use work::{Editor, Saved};
 
 #[acloud::pages]
@@ -20,6 +20,15 @@ mod screens {
     #[data]
     struct Chosen {
         file: String,
+    }
+
+    #[data]
+    struct Sought {
+        #[serde(default)]
+        kind: String,
+        #[serde(default)]
+        words: String,
+        limit: u32,
     }
 
     #[data]
@@ -183,6 +192,13 @@ mod screens {
     fn learn(learned: Json<Learned>) -> Result<Answer> {
         work::learn(&learned.word, learned.known)?;
         Ok(done())
+    }
+
+    #[get("/recent", read_only)]
+    fn recent(sought: Query<Sought>) -> Result<Answer> {
+        let Sought { kind, words, limit } = sought.0;
+        let kind = (!kind.is_empty()).then(|| kind.parse()).transpose()?;
+        data(&start::found(kind, &words, limit)?)
     }
 
     #[post("/recent/{file}/pin")]

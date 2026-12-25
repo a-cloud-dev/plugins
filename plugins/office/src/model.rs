@@ -4,6 +4,8 @@ use acloud::prelude::*;
 
 use crate::Kind;
 
+const MOST_WORDS: usize = 12;
+
 #[derive(Table)]
 #[table(unique(person, file))]
 pub struct Opened {
@@ -51,6 +53,24 @@ pub fn remember(entry: &Entry) -> Result<()> {
     .bind(Timestamp::now())
     .execute()?;
     Ok(())
+}
+
+pub fn recent(kind: Option<&str>, words: &str, limit: u32) -> Result<Vec<Opened>> {
+    let words = words.to_lowercase();
+    let wanted: Vec<_> = words.split_whitespace().take(MOST_WORDS).collect();
+    statement(
+        r#"SELECT "id", "person", "file", "name", "kind", "seen", "pinned" FROM "opened"
+           WHERE "person" = $1 AND ("kind" = $2 OR $2 = '')
+             AND NOT EXISTS (
+               SELECT 1 FROM jsonb_array_elements_text($3::jsonb) AS "word"
+               WHERE strpos(lower("name"), "word") = 0)
+           ORDER BY "pinned" DESC, "seen" DESC, "id" DESC LIMIT $4"#,
+    )
+    .bind(me()?.id)
+    .bind(kind.unwrap_or_default().to_owned())
+    .bind(acloud::serde_json::json!(wanted).to_string())
+    .bind(i64::from(limit))
+    .rows()
 }
 
 pub fn pin(file: &str, pinned: bool) -> Result<()> {
