@@ -153,6 +153,7 @@ pub struct Letter {
     pub text: String,
     pub parts: Vec<Part>,
     pub way_out: Option<String>,
+    pub leaves_at_once: bool,
     pub proof: Option<Proof>,
 }
 
@@ -185,6 +186,7 @@ impl Letter {
             cc: people(envelope.cc),
             bcc: people(envelope.bcc),
             way_out: envelope.way_out,
+            leaves_at_once: envelope.leaves_at_once,
             proof: content.proof,
             text,
             parts,

@@ -7,6 +7,7 @@ use acloud::serde_json::Value;
 use crate::category;
 use crate::doc;
 use crate::drawn;
+use crate::farewell;
 use crate::filters;
 use crate::invitation;
 use crate::listing::Sight;
@@ -48,11 +49,18 @@ pub struct Origin {
 }
 
 #[data]
+pub struct Leave {
+    pub link: String,
+    pub at_once: bool,
+    pub state: String,
+}
+
+#[data]
 pub struct Body {
     pub files: Vec<Attached>,
     pub reply_to: Vec<Contact>,
     pub bcc: Vec<Contact>,
-    pub unsubscribe: Option<String>,
+    pub unsubscribe: Option<Leave>,
     pub message_id: String,
     pub invitation: Option<u32>,
     pub origin: Option<Origin>,
@@ -127,6 +135,18 @@ fn origin(proof: &Proof) -> Origin {
     }
 }
 
+fn leave(letter: &Letter) -> Result<Option<Leave>> {
+    let Some(way) = subscriptions::way_out(letter)? else {
+        return Ok(None);
+    };
+    let said = farewell::to(&mailbox::person()?, &letter.from.address)?;
+    Ok(Some(Leave {
+        link: way.link,
+        at_once: way.at_once,
+        state: said.map_or_else(String::new, |said| said.state),
+    }))
+}
+
 fn body(letter: Letter, room: &mut usize) -> Result<Body> {
     let drawn = mailbox::drawn(&letter.head.id, (*room).min(drawn::ROOM))?;
     let size: usize = drawn.blocks.iter().map(|one| one.to_string().len()).sum();
@@ -140,7 +160,7 @@ fn body(letter: Letter, room: &mut usize) -> Result<Body> {
             .collect(),
         invitation: invitation::among(&letter.parts),
         origin: letter.proof.as_ref().map(origin),
-        unsubscribe: subscriptions::way_out(&letter)?,
+        unsubscribe: leave(&letter)?,
         message_id: letter.message_id.unwrap_or_default(),
         reply_to: letter.reply_to,
         bcc: letter.bcc,

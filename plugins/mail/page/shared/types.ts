@@ -11,6 +11,7 @@ export type SignatureRow = Swap<made.SignatureRow, { body: Doc }>
 export type TemplateRow = Swap<made.TemplateRow, { body: Doc }>
 export type Frame = Swap<made.Frame, { folders: Folder[]; signatures: SignatureRow[] }>
 export type Attached = made.Attached
+export type Leave = made.Leave
 export type Body = Swap<made.Body, { reply_to: Contact[]; bcc: Contact[]; blocks: Block[] }>
 export type Message = Swap<made.Message, { from: Contact; to: Contact[]; cc: Contact[]; kind: Kind; body: Body | null }>
 export type Conversation = Swap<made.Conversation, { messages: Message[]; away: Kind | null }>

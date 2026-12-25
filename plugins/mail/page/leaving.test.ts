@@ -1,0 +1,26 @@
+import { expect, test } from 'vitest'
+import { body, mail, message, open } from './testkit.ts'
+
+const leaving = (unsubscribe: object) => ({ open: { ...open, messages: [{ ...message, body: { ...body, unsubscribe } }] } })
+const wayOf = (page: Awaited<ReturnType<typeof mail>>) => page.all('Surface').map((one) => (one.props.data as { head?: { leave: unknown } }).head?.leave).find(Boolean)
+
+test('the way out of a newsletter is a button', async () => {
+  const link = 'https://example.net/leave?id=7'
+  const by = async (at_once: boolean, state: string) => wayOf(await mail(leaving({ link, at_once, state })))
+  expect(await by(false, '')).toEqual({ word: 'Unsubscribe', link, how: 'page' })
+  expect(await by(true, '')).toEqual({ word: 'Unsubscribe', link, how: 'ask' })
+  expect(await by(true, 'done')).toEqual({ word: 'Unsubscribed', link: '', how: 'said' })
+  expect(await by(true, 'failed')).toEqual({ word: 'Unsubscribe on their page', link, how: 'page' })
+})
+
+test('a newsletter is left with one click and one answer', async () => {
+  const sent: unknown[] = []
+  const page = await mail(leaving({ link: 'https://example.net/leave', at_once: true, state: '' }), (visit) => {
+    if (visit.path === '/leave') sent.push(visit.data)
+    return {}
+  })
+  await page.fire(page.find('Surface', 'Lena Park'), 'message', { type: 'leave', data: '' })
+  expect(page.find('Dialog').props.title).toBe('Unsubscribe from Lena Park?')
+  await page.press(page.all('Button').find((one) => one.children.includes('Unsubscribe'))!)
+  expect(sent).toEqual([{ message: message.id }])
+})

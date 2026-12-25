@@ -79,6 +79,14 @@ pub struct BlockInput {
 }
 
 #[data]
+pub struct LeaveInput {
+    #[serde(default)]
+    pub message: String,
+    #[serde(default)]
+    pub address: String,
+}
+
+#[data]
 pub struct ApplyInput {
     #[serde(default)]
     pub after: Option<String>,

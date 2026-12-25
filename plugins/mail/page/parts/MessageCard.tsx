@@ -1,17 +1,18 @@
 import { Menu, Row, Stack, Text, Button, WhenVisible, useState, useT } from '@a-cloud/ui'
 import type { ClosedLetter } from '../../surface/list/types.ts'
 import type { Teller } from '../shared/act.ts'
-import { full, short, type Texts } from '../shared/format.ts'
+import { fill, full, short, type Texts } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
+import { Confirm } from '../shared/Confirm.tsx'
 import { Attachments } from './Attachments.tsx'
 import { Content } from './Content.tsx'
 import { Invited } from './Invited.tsx'
 import { Forged, OriginFacts } from './Origin.tsx'
 import { Letters, type LettersEvents } from './Letters.tsx'
-import type { Body, Contact, Message } from '../shared/types.ts'
+import type { Body, Contact, Leave, Message } from '../shared/types.ts'
 
 export type Answer = 'reply' | 'all' | 'forward' | 'edit'
-export type CardAct = 'star' | 'unread' | 'trash' | 'delete' | 'original' | 'filter' | 'block' | 'unblock' | 'print' | 'search'
+export type CardAct = 'star' | 'unread' | 'trash' | 'delete' | 'original' | 'filter' | 'block' | 'unblock' | 'print' | 'search' | 'leave'
 type Children = Parameters<typeof Stack>[0]['children']
 type MenuItems = Parameters<typeof Menu>[0]['items']
 type Props = Omit<LettersEvents, 'on'> & {
@@ -90,7 +91,12 @@ function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
   ]
 }
 
-function Head({ message, own, last, ruled, allFirst, facts, onFacts, onAnswer, onAct, onFold, onKey }: Props & { facts: boolean; onFacts: () => void }) {
+function leaveOf(t: Texts, { link, at_once, state }: Leave) {
+  if (state === 'waiting' || state === 'done') return { word: t(`leave.${state}`), link: '', how: 'said' as const }
+  return { word: t(state === 'failed' ? 'leave.failed' : 'unsubscribe'), link, how: at_once && state === '' ? ('ask' as const) : ('page' as const) }
+}
+
+function Head({ message, own, last, ruled, allFirst, facts, onFacts, onLeave, onAnswer, onAct, onFold, onKey }: Props & { facts: boolean; onFacts: () => void; onLeave: () => void }) {
   const t = useT()
   const { from, mine, body } = message
   const receivers = [...message.to, ...message.cc].map((one) => (own.includes(one.address.toLowerCase()) ? t('me') : firstName(one)))
@@ -112,11 +118,11 @@ function Head({ message, own, last, ruled, allFirst, facts, onFacts, onAnswer, o
     starred: message.starred,
     star: t(message.starred ? 'act.unstar' : 'act.star'),
     answer: t(first === 'all' ? 'reply.all' : 'reply'),
-    leave: body?.unsubscribe && !body.origin?.forged && message.kind !== 'spam' ? { word: t('unsubscribe'), link: body.unsubscribe } : null,
+    leave: body?.unsubscribe && !body.origin?.forged && message.kind !== 'spam' ? leaveOf(t, body.unsubscribe) : null,
   }
   return (
     <Row gap={1}>
-      <Letters data={{ top: null, closed: [], head, line: ruled ? 'above' : '', marked: [] }} on={{ facts: onFacts, star: () => onAct('star'), answer: () => onAnswer(first) }} onKey={onKey} />
+      <Letters data={{ top: null, closed: [], head, line: ruled ? 'above' : '', marked: [] }} on={{ facts: onFacts, star: () => onAct('star'), leave: onLeave, answer: () => onAnswer(first) }} onKey={onKey} />
       <Menu label={t('more')} icon="more" items={menuOf(t, message, last)} onChoose={choose} />
     </Row>
   )
@@ -148,10 +154,12 @@ export function MessageCard(props: Props) {
   const t = useT()
   const { message, narrow, onSeen } = props
   const [facts, setFacts] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const { body } = message
   return (
     <Stack gap={1}>
-      <Head {...props} facts={facts} onFacts={() => setFacts(!facts)} />
+      <Head {...props} facts={facts} onFacts={() => setFacts(!facts)} onLeave={() => setLeaving(true)} />
+      {leaving ? <Confirm title={fill(t('leave.ask'), { name: nameOf(message.from) })} why={t('leave.why')} yes={t('unsubscribe')} onClose={() => setLeaving(false)} onYes={() => props.onAct('leave')} /> : null}
       <Inset narrow={narrow}>
         {facts && body ? (
           <Stack gap={0}>

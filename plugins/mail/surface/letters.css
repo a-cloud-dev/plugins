@@ -30,6 +30,7 @@ h3.name { display: inline; margin: 0; font-size: inherit; }
 .head .face { margin-top: 3px; }
 .who { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .address { margin-left: 8px; font-size: 13px; }
+.left { margin-left: 12px; font-size: 13px; color: var(--muted-foreground); }
 .leave { margin-left: 12px; font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
 .facts { display: flex; align-items: center; gap: 4px; max-width: 100%; font-size: 13px; color: var(--muted-foreground); }
 .facts:hover { color: var(--foreground); }

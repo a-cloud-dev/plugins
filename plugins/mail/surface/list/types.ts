@@ -52,6 +52,6 @@ export type LettersTop = { subject: string; labels: { name: string; colour: stri
 
 export type ClosedLetter = { id: string; face: string; name: string; draft: string; preview: string; when: string; files: boolean; starred: boolean; spoken: string }
 
-export type LetterHead = { face: string; name: string; address: string; when: string; to: string; open: boolean; leaving: string; starred: boolean; star: string; answer: string; leave: { word: string; link: string } | null }
+export type LetterHead = { face: string; name: string; address: string; when: string; to: string; open: boolean; leaving: string; starred: boolean; star: string; answer: string; leave: { word: string; link: string; how: 'page' | 'ask' | 'said' } | null }
 
 export type LettersData = { top: LettersTop | null; closed: ClosedLetter[]; head: LetterHead | null; line: '' | 'above' | 'below'; marked: string[] }

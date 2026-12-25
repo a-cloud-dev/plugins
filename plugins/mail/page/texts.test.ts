@@ -25,6 +25,7 @@ const FAMILIES: Record<string, string[]> = {
   'import.': ['stopped', 'full'],
   'import.to.': ['archive', 'inbox'],
   'invitation.': ['yes', 'maybe', 'no'],
+  'leave.': ['waiting', 'done'],
   'place.': places,
   'category.': ['primary', 'promotions', 'social', 'updates', 'forums'],
   'pref.after.': ['list', 'next'],

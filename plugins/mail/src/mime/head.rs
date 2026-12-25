@@ -37,6 +37,8 @@ pub struct Envelope {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub way_out: Option<String>,
     #[serde(skip_serializing_if = "super::is_false")]
+    pub leaves_at_once: bool,
+    #[serde(skip_serializing_if = "super::is_false")]
     pub is_automatic: bool,
 }
 
@@ -173,6 +175,8 @@ pub fn envelope(head: &[u8]) -> Envelope {
             .and_then(|list| list.iter().find_map(clean_id)),
         references: references.unwrap_or_default(),
         way_out: way_out(&message),
+        leaves_at_once: raw(&message, "List-Unsubscribe-Post")
+            .is_some_and(|how| how.trim() == "list-unsubscribe=one-click"),
         is_automatic: is_automatic(&message),
     }
 }

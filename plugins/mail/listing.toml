@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Mail unsubscribes you from a newsletter by itself where the sender allows it, and shows who still writes afterwards."]
+de = ["Mail meldet dich selbst von einem Newsletter ab, wo der Absender das erlaubt, und zeigt, wer danach weiter schreibt."]
+
+[[changelog]]
 version = "0.2.0"
 date = "2026-12-25"
 

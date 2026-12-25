@@ -11,6 +11,7 @@ mod deeds;
 mod doc;
 pub mod drawn;
 mod everything;
+mod farewell;
 mod filters;
 mod frame;
 pub mod gate;

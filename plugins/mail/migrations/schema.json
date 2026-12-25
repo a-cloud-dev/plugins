@@ -1,5 +1,5 @@
 {
-  "migration": 19,
+  "migration": 20,
   "floor": 15,
   "tables": [
     {
@@ -215,6 +215,79 @@
         [
           "folder",
           "seq"
+        ]
+      ]
+    },
+    {
+      "name": "farewell",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "link",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "attempts",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "asked_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "next_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "address"
+        ]
+      ],
+      "index": [
+        [
+          "state",
+          "next_at"
         ]
       ]
     },
@@ -1658,6 +1731,14 @@
           "name": "recent",
           "type": "text",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at_once",
+          "type": "bool",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null

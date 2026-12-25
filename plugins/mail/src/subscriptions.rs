@@ -2,9 +2,11 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::drawn;
+use crate::farewell;
 use crate::filters;
 use crate::mailbox::{self, Letter};
 use crate::people;
+use crate::proof::Outcome;
 use crate::tables::{NewSubscription, Subscription};
 
 const WORDS: [&str; 3] = ["unsubscribe", "abmelden", "abbestellen"];
@@ -21,6 +23,14 @@ pub struct SubscriptionRow {
     pub last_at: Timestamp,
     pub blocked: bool,
     pub count: u32,
+    pub at_once: bool,
+    pub left: String,
+    pub ignored: bool,
+}
+
+pub struct WayOut {
+    pub link: String,
+    pub at_once: bool,
 }
 
 struct Recent(Vec<(String, i64)>);
@@ -97,20 +107,37 @@ fn in_text(text: &str) -> Option<String> {
     None
 }
 
-pub fn way_out(letter: &Letter) -> Result<Option<String>> {
-    if letter.way_out.is_some() {
-        return Ok(letter.way_out.clone());
+pub fn way_out(letter: &Letter) -> Result<Option<WayOut>> {
+    if let Some(link) = letter.way_out.clone() {
+        let is_signed = |proof: &crate::proof::Proof| proof.dkim == Outcome::Pass;
+        let at_once = letter.leaves_at_once && letter.proof.as_ref().is_some_and(is_signed);
+        return Ok(Some(WayOut { link, at_once }));
     }
+    let by_hand = |link: String| WayOut {
+        link,
+        at_once: false,
+    };
     let found = in_text(&letter.text);
     if found.is_some() || !says_so(&letter.text) {
-        return Ok(found);
+        return Ok(found.map(by_hand));
     }
     let found = mailbox::drawn(&letter.head.id, drawn::ROOM)?;
-    Ok(found.blocks.iter().find_map(in_drawn))
+    Ok(found.blocks.iter().find_map(in_drawn).map(by_hand))
+}
+
+pub fn known(person: &str, address: &str) -> Result<Option<WayOut>> {
+    let held = Subscription::query()
+        .filter(Subscription::PERSON.eq(person.to_owned()))
+        .filter(Subscription::ADDRESS.eq(address.to_lowercase()))
+        .first()?;
+    Ok(held.map(|row| WayOut {
+        link: row.link,
+        at_once: row.at_once == Some(true),
+    }))
 }
 
 pub fn note(person: &str, letter: &Letter) -> Result<()> {
-    let Some(link) = way_out(letter)? else {
+    let Some(WayOut { link, at_once }) = way_out(letter)? else {
         return Ok(());
     };
     let address = letter.from.address.to_lowercase();
@@ -128,6 +155,7 @@ pub fn note(person: &str, letter: &Letter) -> Result<()> {
             link,
             last_at: at,
             recent: Recent(Vec::new()).with(message, at),
+            at_once: Some(at_once),
         })?;
         return Ok(());
     };
@@ -138,6 +166,7 @@ pub fn note(person: &str, letter: &Letter) -> Result<()> {
             link,
             last_at: at,
             recent,
+            at_once: Some(at_once),
             ..row
         }
     } else {
@@ -154,7 +183,12 @@ pub fn all(person: &str) -> Result<Vec<SubscriptionRow>> {
         .all()?;
     rows.sort_by_key(|row| std::cmp::Reverse(row.last_at));
     rows.truncate(MOST);
+    let farewells = farewell::of(person)?;
+    let farewell = |address: &str| farewells.iter().find(|one| one.address == address);
     let shown = rows.into_iter().map(|row| SubscriptionRow {
+        at_once: row.at_once == Some(true),
+        left: farewell(&row.address).map_or_else(String::new, |one| one.state.clone()),
+        ignored: farewell(&row.address).is_some_and(|one| one.is_ignored(row.last_at)),
         blocked: blocks
             .iter()
             .any(|one| filters::is_blocked(one, &row.address)),

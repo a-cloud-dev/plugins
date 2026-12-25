@@ -57,6 +57,11 @@ function closedOf(letter: ClosedLetter, marked: string[], send: Send): HTMLEleme
   return line
 }
 
+function leaveOf(leave: NonNullable<LetterHead['leave']>, send: Send, follow: (link: string) => void): HTMLElement {
+  if (leave.how === 'said') return made('span', 'left', leave.word)
+  return press('leave', leave.word, () => (leave.how === 'ask' ? send('leave') : follow(leave.link)))
+}
+
 function headOf(head: LetterHead, send: Send, follow: (link: string) => void): HTMLElement {
   const line = made('div', 'head')
   const name = made('h3', 'name', head.name)
@@ -65,7 +70,7 @@ function headOf(head: LetterHead, send: Send, follow: (link: string) => void): H
   facts.append(made('span', '', `${head.when} · ${head.to}`), icon(head.open ? 'up' : 'down'))
   const who = made('div', 'who')
   const { leave } = head
-  who.append(name, ' ', made('span', 'address', head.address), ...(leave ? [press('leave', leave.word, () => follow(leave.link))] : []), facts)
+  who.append(name, ' ', made('span', 'address', head.address), ...(leave ? [leaveOf(leave, send, follow)] : []), facts)
   const acts = made('div', 'acts')
   if (head.leaving) acts.append(made('span', 'leaving', head.leaving))
   const star = press('sign star', head.star, () => send('star'), 'star')

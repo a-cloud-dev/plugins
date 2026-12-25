@@ -3,6 +3,7 @@ pub mod handlers {
     use acloud::pages::{Answer, data, done, files, show};
     use acloud::prelude::*;
 
+    use crate::farewell;
     use crate::filters::{self, FilterInput};
     use crate::frame;
     use crate::hooks::boxes;
@@ -173,6 +174,16 @@ pub mod handlers {
         let me = Me::load()?;
         let folders = Folders::load()?;
         data(&sorting::apply(&me, &folders, id, input.after.as_deref())?)
+    }
+
+    #[post("/leave")]
+    fn leave(input: Json<LeaveInput>) -> Result<Answer> {
+        let person = me()?.id;
+        match input.message.is_empty() {
+            true => farewell::from_address(&person, &input.address)?,
+            false => farewell::from_message(&person, &input.message)?,
+        }
+        Ok(done())
     }
 
     #[post("/block")]

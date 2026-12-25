@@ -144,6 +144,20 @@ pub struct Subscription {
     pub link: String,
     pub last_at: Timestamp,
     pub recent: String,
+    pub at_once: Option<bool>,
+}
+
+#[derive(Table)]
+#[table(unique(person, address), index(state, next_at))]
+pub struct Farewell {
+    pub id: Id,
+    pub person: String,
+    pub address: String,
+    pub link: String,
+    pub state: String,
+    pub attempts: i32,
+    pub asked_at: Timestamp,
+    pub next_at: Timestamp,
 }
 
 #[derive(Table)]

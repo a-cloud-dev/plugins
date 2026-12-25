@@ -15,6 +15,7 @@ thread_local! {
 const MOST_MAILS: usize = 100;
 const MOST_PROGRAMS: usize = 400;
 const AT_ONCE: u32 = 256 * 1024;
+const FAREWELLS: &str = "farewells";
 const OUTBOX: &str = "outbox";
 const LONGEST_ERRAND: Duration = Duration::from_secs(50 * 60);
 const LOOK_AGAIN: Duration = Duration::from_secs(60);
@@ -119,6 +120,10 @@ pub fn call_the_couriers() -> Result<()> {
     ports::tell(OUTBOX, "new")
 }
 
+pub fn call_the_farewells() -> Result<()> {
+    ports::tell(FAREWELLS, "new")
+}
+
 pub fn name_of(person: &str) -> String {
     format!("box-{person}")
 }
@@ -132,8 +137,9 @@ pub mod ports {
     use acloud::prelude::*;
     use acloud::service::{Connection, News};
 
-    use super::{Counter, Hall, LOOK_AGAIN, Marked, OUTBOX, Place, deliver};
+    use super::{Counter, FAREWELLS, Hall, LOOK_AGAIN, Marked, OUTBOX, Place, deliver};
     use crate::abroad::{Fate, Load};
+    use crate::farewell::{self, Goodbye};
     use crate::imap;
     use crate::office::{self, Receiving, errands};
     use crate::smtp::{Handed, Reach, Role, Session, Setup};
@@ -304,6 +310,27 @@ pub mod ports {
         news.listen(OUTBOX)?;
         while news.next(LOOK_AGAIN).await? {
             deliver(&news).await?;
+        }
+        Ok(())
+    }
+
+    #[step]
+    pub fn goodbye() -> Result<Option<Goodbye>> {
+        farewell::next()
+    }
+
+    #[step]
+    pub fn parted(id: i64, reply: farewell::Reply) -> Result<()> {
+        farewell::settle(id, reply)
+    }
+
+    #[worker]
+    async fn farewells(mut news: News) -> Result<()> {
+        news.listen(FAREWELLS)?;
+        while news.next(LOOK_AGAIN).await? {
+            while let Some(one) = goodbye().await? {
+                parted(one.id, farewell::call(&farewell::Internet, &one.link).await).await?;
+            }
         }
         Ok(())
     }
