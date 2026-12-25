@@ -1,0 +1,1342 @@
+From 94583939958aecdbf2d7102a24aebc97945abc19 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 03:55:32 +0000
+Subject: [PATCH] feat(home): the start page asks every app for the day of the
+ person
+
+Since the built-in apps left the core nobody called the agenda of the
+apps. The start page asks all of them at once for reading, each with two
+seconds, only those the person may open, and leaves out what is slow or
+broken. It is asked for after the page, so it never holds it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7tdGv7AtejKnMg6jPq
+---
+ crates/api/routes.toml                        |   2 +-
+ crates/api/src/lib.rs                         |   4 +-
+ crates/api/src/start.rs                       |  14 ++
+ crates/core/src/profile.rs                    |  67 +++++++
+ docs/feature-map.toml                         |   4 +-
+ docs/home.md                                  |   8 +-
+ server/resources/js/features/home/Agenda.tsx  |  31 +++
+ .../js/features/home/HomePage.dom.test.tsx    |  57 ++++++
+ .../resources/js/features/home/HomePage.tsx   |  12 +-
+ server/resources/js/features/home/format.ts   |   5 +
+ server/resources/js/features/home/index.ts    |   2 +-
+ server/resources/js/features/home/types.ts    |   2 +-
+ .../resources/js/features/home/useAgenda.ts   |  13 ++
+ server/resources/js/i18n/de/apps.ts           |   3 +
+ server/resources/js/i18n/en/apps.ts           |   3 +
+ server/resources/js/pages/home/Home.tsx       |   6 +-
+ server/resources/js/types/api.ts              |   2 +
+ server/resources/mock/home.ts                 |   9 +
+ server/resources/mock/pages.ts                |   4 +-
+ server/src/http/handlers/home.rs              |  54 ++++-
+ .../src/services/component_runtime/agenda.rs  | 156 +++++++++++++++
+ .../src/services/component_runtime/engine.rs  |   7 +-
+ .../services/component_runtime/generations.rs |   4 +
+ server/src/services/component_runtime/mod.rs  |   2 +
+ .../src/services/component_runtime/serve.rs   |   3 +-
+ .../src/services/component_runtime/tools.rs   |   3 +-
+ server/src/support/home_views.rs              |  28 ++-
+ server/tests/component_http/agenda.rs         | 187 ++++++++++++++++++
+ server/tests/component_http/main.rs           |   1 +
+ server/tests/fixtures/components/Cargo.toml   |   4 +
+ server/tests/fixtures/components/src/lib.rs   |   2 +
+ server/tests/fixtures/components/src/today.rs |  83 ++++++++
+ .../fixtures/components/wit-today/today.wit   |   6 +
+ server/tests/support/components.rs            |   8 +
+ 34 files changed, 772 insertions(+), 24 deletions(-)
+ create mode 100644 server/resources/js/features/home/Agenda.tsx
+ create mode 100644 server/resources/js/features/home/HomePage.dom.test.tsx
+ create mode 100644 server/resources/js/features/home/useAgenda.ts
+ create mode 100644 server/src/services/component_runtime/agenda.rs
+ create mode 100644 server/tests/component_http/agenda.rs
+ create mode 100644 server/tests/fixtures/components/src/today.rs
+ create mode 100644 server/tests/fixtures/components/wit-today/today.wit
+
+diff --git a/crates/api/routes.toml b/crates/api/routes.toml
+index 8042997f..508a16c2 100644
+--- a/crates/api/routes.toml
++++ b/crates/api/routes.toml
+@@ -18,7 +18,7 @@
+ "GET /login" = { page = "auth/Login", props = "login: LoginOptions", access = "guest" }
+ "GET /login/flow/{token}" = { page = "auth/ConnectClient", props = "flow: LoginFlowView", access = "session" }
+ "GET /" = { redirect = "/home or /files by the personal choice", access = "session" }
+-"GET /home" = { page = "home/Home", props = "home: HomeView", access = "session" }
++"GET /home" = { page = "home/Home", props = "home: HomeView, agenda: AgendaEntry[]", access = "session" }
+ "GET /ai/status" = { returns = "AiPublicStatus (whether the built-in AI assistant is enabled and which apps are allowed)", access = "session" }
+ "POST /ai/chat" = { input = "AiChatRequest", returns = "AiChatResponse (context-aware tool-calling reply with traces, previews, rich AiBlocks and optional confirmation cards)", access = "session" }
+ "POST /ai/chat/stream" = { input = "AiChatRequest", returns = "text/event-stream of AiStreamEvent (deltas, tool traces, rich AiBlocks, pending actions and final response)", access = "session" }
+diff --git a/crates/api/src/lib.rs b/crates/api/src/lib.rs
+index 86488440..f327ea1f 100644
+--- a/crates/api/src/lib.rs
++++ b/crates/api/src/lib.rs
+@@ -126,7 +126,9 @@ pub use sharing::{
+     CreateShareRequest, NewShareGrantee, PasswordUpdate, PublicPasswordRequest, PublicShare, Role,
+     ShareGrantee, ShareTargets, ShareView, UpdateShareRequest,
+ };
+-pub use start::{AdminNote, HomeView, StartPageRequest, WaitingItem, export_start_types};
++pub use start::{
++    AdminNote, AgendaEntry, HomeView, StartPageRequest, WaitingItem, export_start_types,
++};
+ pub use store::{
+     AdminAppVersionView, AdminAppView, AdminSecretView, AdminServerNeedView, AdminServerReach,
+     AdminServerView, AppVersionRequest, InstallAppRequest, InstallationState, InstallationView,
+diff --git a/crates/api/src/start.rs b/crates/api/src/start.rs
+index cffecf2e..849e059c 100644
+--- a/crates/api/src/start.rs
++++ b/crates/api/src/start.rs
+@@ -56,6 +56,19 @@ pub struct HomeView {
+     pub start_page: String,
+ }
+ 
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
++#[ts(export_to = "api.ts")]
++#[serde(rename_all = "camelCase")]
++pub struct AgendaEntry {
++    pub app: String,
++    pub title: String,
++    pub detail: String,
++    pub href: String,
++    #[ts(type = "number | null")]
++    pub starts_at: Option<i64>,
++    pub is_ongoing: bool,
++}
++
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+ #[ts(export_to = "api.ts")]
+ #[serde(rename_all = "camelCase")]
+@@ -66,6 +79,7 @@ pub struct StartPageRequest {
+ pub fn export_start_types(config: &Config) -> Result<(), ExportError> {
+     WaitingItem::export_all(config)?;
+     AdminNote::export_all(config)?;
++    AgendaEntry::export_all(config)?;
+     HomeView::export_all(config)?;
+     StartPageRequest::export_all(config)?;
+     crate::files::SelectedIds::export_all(config)?;
+diff --git a/crates/core/src/profile.rs b/crates/core/src/profile.rs
+index 81cc4847..1684b58a 100644
+--- a/crates/core/src/profile.rs
++++ b/crates/core/src/profile.rs
+@@ -1,3 +1,4 @@
++use jiff::Timestamp;
+ use jiff::tz::TimeZoneDatabase;
+ use sqlx::PgPool;
+ 
+@@ -14,6 +15,37 @@ fn is_time_zone(name: &str) -> bool {
+         .is_ok_and(|zone| zone.iana_name() == Some(name))
+ }
+ 
++const DAY_SECONDS: i64 = 86_400;
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Day {
++    pub start: i64,
++    pub end: i64,
++}
++
++impl Day {
++    #[must_use]
++    pub fn of(now: i64, zone: &str) -> Self {
++        let there = || {
++            let zone = TimeZoneDatabase::bundled().get(zone)?;
++            let here = Timestamp::from_second(now)?.to_zoned_datetime(zone);
++            let start = here.start_of_day()?;
++            let end = here.tomorrow()?.start_of_day()?;
++            Ok::<_, jiff::Error>(Self {
++                start: start.timestamp().as_second(),
++                end: end.timestamp().as_second(),
++            })
++        };
++        there().unwrap_or_else(|_| {
++            let start = now - now.rem_euclid(DAY_SECONDS);
++            Self {
++                start,
++                end: start + DAY_SECONDS,
++            }
++        })
++    }
++}
++
+ pub const MAX_AVATAR_BYTES: usize = 512 * 1024;
+ 
+ #[derive(Clone)]
+@@ -77,6 +109,12 @@ impl Profiles {
+         )
+     }
+ 
++    pub async fn today(&self, user: i64, zone: &str) -> Result<Day> {
++        let kept = self.time_zone(user).await?;
++        let zone = if kept.is_empty() { zone } else { &kept };
++        Ok(Day::of(unix_now(), zone))
++    }
++
+     pub async fn set_time_zone(&self, user: i64, zone: &str) -> Result<()> {
+         let zone = zone.trim();
+         if !zone.is_empty() && (zone.len() > 64 || !is_time_zone(zone)) {
+@@ -176,3 +214,32 @@ impl Profiles {
+         Ok(())
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::Day;
++
++    const HOUR: i64 = 3600;
++
++    #[test]
++    fn a_day_begins_and_ends_at_midnight_of_the_place() {
++        let noon = 1_781_697_600;
++        let utc = Day::of(noon, "Etc/UTC");
++        assert_eq!((utc.start, utc.end), (noon - 12 * HOUR, noon + 12 * HOUR));
++        assert_eq!(Day::of(noon, "Nowhere/Land"), utc);
++        assert_eq!(Day::of(noon, ""), utc);
++        let berlin = Day::of(noon, "Europe/Berlin");
++        assert_eq!(berlin.start, utc.start - 2 * HOUR);
++        assert_eq!(Day::of(noon, "Pacific/Auckland").start, noon);
++    }
++
++    #[test]
++    fn a_day_of_a_clock_change_is_shorter_or_longer() {
++        let hours = |now| {
++            let day = Day::of(now, "Europe/Berlin");
++            (day.end - day.start) / HOUR
++        };
++        assert_eq!(hours(1_774_785_600), 23);
++        assert_eq!(hours(1_792_929_600), 25);
++    }
++}
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 3e93f0d4..457074fa 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -633,10 +633,10 @@ control = "Agent access form, access list, call list"
+ [[feature]]
+ id = "home.start"
+ area = "account"
+-title = "The start page Today: what is waiting, files to continue with, and the backup note for administrators, with a personal choice of start page"
++title = "The start page Today: what the installed apps have for the day, what is waiting, files to continue with, and the backup note for administrators, with a personal choice of start page"
+ status = "done"
+ endpoints = ["GET /", "GET /home", "PUT /account/start-page"]
+-tests = ["server/tests/home.rs::the_start_page_has_every_part_and_none_for_other_people", "server/tests/home.rs::the_front_door_follows_the_personal_start_page", "crates/core/tests/it/home.rs::a_part_that_fails_leaves_the_others_intact", "crates/core/tests/it/home.rs::a_stuck_part_is_left_out_and_the_others_still_arrive"]
++tests = ["server/tests/home.rs::the_start_page_has_every_part_and_none_for_other_people", "server/tests/home.rs::the_front_door_follows_the_personal_start_page", "crates/core/tests/it/home.rs::a_part_that_fails_leaves_the_others_intact", "crates/core/tests/it/home.rs::a_stuck_part_is_left_out_and_the_others_still_arrive", "server/tests/component_http/agenda.rs::the_start_page_asks_every_app_and_waits_for_none_that_fails", "server/tests/component_http/agenda.rs::an_app_the_person_may_not_open_is_not_asked", "server/tests/component_http/agenda.rs::the_day_is_the_one_of_the_person"]
+ [feature.ui]
+ route = "/home"
+ control = "Today page"
+diff --git a/docs/home.md b/docs/home.md
+index c01fe042..c1ab2303 100644
+--- a/docs/home.md
++++ b/docs/home.md
+@@ -5,9 +5,10 @@ Asked for by the owner on 2026-12-16: a start page in Google's style, really cle
+ ## Content, top to bottom
+ 
+ 1. Greeting with the date, and one search field.
+-2. Waiting for you: notices, files newly shared with me, storage nearly full. Each with its one obvious action on the spot.
+-3. Continue: the files and documents I worked on last, with preview.
+-4. The apps as a row, only those that exist. An app a zone rule blocks is shown locked.
++2. Today: what the installed apps have for the day of the person, whole days first, then by time. Each line opens its place in its app.
++3. Waiting for you: notices, files newly shared with me, storage nearly full. Each with its one obvious action on the spot.
++4. Continue: the files and documents I worked on last, with preview.
++5. The apps as a row, only those that exist. An app a zone rule blocks is shown locked.
+ 
+ Administrators also see a single line when the last backup is older than a week. Nothing when all is well.
+ 
+@@ -18,5 +19,6 @@ Administrators also see a single line when the last backup is older than a week.
+ - Product pages show the mark and name of the product, never a.cloud. The a.cloud mark is for Home and pages without a product.
+ - Home is the first entry of the switcher and the target of `/` after signing in. People can choose Files as their start page.
+ - One request: Inertia props from `GET /home`, all parts read in parallel in core, slow or failing parts never block the others.
++- Today comes after the page: a partial reload of `agenda` asks every app that exports `acloud:shell/contributions` and that the person may open, all at the same time, for reading only. An app that does not answer within two seconds, fails or answers nonsense is left out. The day is the one in the time zone of the profile, else of the browser.
+ - Only what the person may see. Nothing is fetched from foreign servers.
+ - Phone first at 390 px: one column.
+diff --git a/server/resources/js/features/home/Agenda.tsx b/server/resources/js/features/home/Agenda.tsx
+new file mode 100644
+index 00000000..3abbd8cd
+--- /dev/null
++++ b/server/resources/js/features/home/Agenda.tsx
+@@ -0,0 +1,31 @@
++import { usePage } from '@inertiajs/react'
++import { useInstalledApps } from '@/apps/installed'
++import { useLocale, useT } from '@/i18n'
++import { Item, List } from '@/ui/List'
++import { clockTime } from './format'
++import type { AgendaEntry } from './types'
++
++function When({ entry }: { entry: AgendaEntry }) {
++  const t = useT()
++  const locale = useLocale()
++  const zone = usePage().props.me?.timeZone
++  const time = entry.startsAt === null ? t('home.agenda.allDay') : clockTime(entry.startsAt * 1000, locale, zone)
++  return <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">{entry.isOngoing ? t('home.agenda.ongoing') : time}</span>
++}
++
++export function Agenda({ entries }: { entries: readonly AgendaEntry[] }) {
++  const t = useT()
++  const names = new Map(useInstalledApps().map((app) => [app.id, app.name]))
++  return (
++    <section aria-labelledby="home-agenda">
++      <h2 id="home-agenda" className="mb-2 text-base font-semibold">
++        {t('home.agenda.title')}
++      </h2>
++      <List plain className="-mx-3">
++        {entries.map((entry, index) => (
++          <Item key={`${entry.app}-${index}`} href={entry.href} leading={<When entry={entry} />} title={entry.title} description={entry.detail} meta={names.get(entry.app)} />
++        ))}
++      </List>
++    </section>
++  )
++}
+diff --git a/server/resources/js/features/home/HomePage.dom.test.tsx b/server/resources/js/features/home/HomePage.dom.test.tsx
+new file mode 100644
+index 00000000..84868bf5
+--- /dev/null
++++ b/server/resources/js/features/home/HomePage.dom.test.tsx
+@@ -0,0 +1,57 @@
++import { act, createElement } from 'react'
++import { createRoot } from 'react-dom/client'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import type { AgendaEntry } from '@/types/api'
++import { HomePage } from './HomePage'
++
++const page = vi.hoisted(() => ({ reload: vi.fn(), props: { installedApps: [{ id: 'notes', name: 'Notes', logo: null, apps: [] }], me: { displayName: 'Ada', timeZone: 'Asia/Tokyo' } } }))
++
++vi.mock('@inertiajs/react', async (original) => ({ ...(await original<object>()), usePage: () => ({ props: page.props, url: '/home' }), router: { on: () => () => undefined, reload: page.reload } }))
++
++Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
++
++const home = { waiting: null, recent: null, notes: null, startPage: 'home' }
++const entry = (over: Partial<AgendaEntry>): AgendaEntry => ({ app: 'notes', title: 'A walk', detail: 'at the lake', href: '/apps/notes/1', startsAt: null, isOngoing: false, ...over })
++
++function shown(agenda?: AgendaEntry[]): HTMLElement {
++  const holder = document.createElement('div')
++  act(() => createRoot(holder).render(createElement(HomePage, { home, agenda })))
++  return holder
++}
++
++beforeEach(() => page.reload.mockClear())
++afterEach(() => vi.useRealTimers())
++
++describe('the day on the start page', () => {
++  it('is asked for after the page is there, with the time zone of the browser', () => {
++    const holder = shown()
++    expect(holder.querySelector('#home-agenda')).toBeNull()
++    expect(page.reload).toHaveBeenCalledTimes(1)
++    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
++    expect(page.reload).toHaveBeenCalledWith({ only: ['agenda'], data: { tz }, preserveUrl: true })
++  })
++
++  it('says when, what and from which app, in the time zone of the person', () => {
++    const nine = Date.UTC(2026, 5, 17) / 1000
++    const rows = [...shown([entry({}), entry({ startsAt: nine, detail: '' }), entry({ startsAt: nine - 90_000, isOngoing: true })]).querySelectorAll('[data-slot=item]')]
++    expect(rows.map((row) => row.textContent)).toEqual(['All dayA walkat the lakeNotes', '9:00 AMA walkNotes', 'OngoingA walkat the lakeNotes'])
++    expect(rows[0]?.querySelector('a')?.getAttribute('href')).toBe('/apps/notes/1')
++  })
++
++  it('is asked for again on the next day, once the page is looked at', () => {
++    vi.useFakeTimers({ now: new Date(2026, 5, 17, 23, 59) })
++    shown()
++    act(() => void vi.advanceTimersByTime(30_000))
++    expect(page.reload).toHaveBeenCalledTimes(1)
++    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
++    act(() => void vi.advanceTimersByTime(300_000))
++    expect(page.reload).toHaveBeenCalledTimes(1)
++    visibility.mockRestore()
++    act(() => void vi.advanceTimersByTime(60_000))
++    expect(page.reload).toHaveBeenCalledTimes(2)
++  })
++
++  it('is not there when nothing is on', () => {
++    expect(shown([]).querySelector('#home-agenda')).toBeNull()
++  })
++})
+diff --git a/server/resources/js/features/home/HomePage.tsx b/server/resources/js/features/home/HomePage.tsx
+index 1009ecdb..b9541d06 100644
+--- a/server/resources/js/features/home/HomePage.tsx
++++ b/server/resources/js/features/home/HomePage.tsx
+@@ -3,25 +3,33 @@ import { useLocale, useT } from '@/i18n'
+ import { Page } from '@/ui/Page'
+ import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
+ import { AdminNotes } from './AdminNotes'
++import { Agenda } from './Agenda'
+ import { AppsRow } from './AppsRow'
+ import { Continue } from './Continue'
+ import { longDate } from './format'
+ import { greetingOf } from './Greeting'
+ import { Onboarding } from './Onboarding'
+ import { Waiting } from './Waiting'
+-import type { HomeView } from './types'
++import type { AgendaEntry, HomeView } from './types'
++import { useAgenda } from './useAgenda'
+ 
+-export function HomePage({ home }: { home: HomeView }) {
++export function HomePage({ home, agenda = [] }: { home: HomeView; agenda?: readonly AgendaEntry[] }) {
+   const t = useT()
+   const locale = useLocale()
+   const me = usePage().props.me
+   const now = useMinuteClock()
++  useAgenda(now)
+   const waiting = home.waiting ?? []
+   const recent = home.recent ?? []
+   const empty = waiting.length === 0 && recent.length === 0
+   return (
+     <Page title={greetingOf(t, me?.displayName ?? '', now)} lead={longDate(now, locale)}>
+       {home.notes && home.notes.length > 0 ? <AdminNotes notes={home.notes} /> : null}
++      {agenda.length > 0 ? (
++        <div className="mb-8">
++          <Agenda entries={agenda} />
++        </div>
++      ) : null}
+       {empty ? (
+         <Onboarding />
+       ) : (
+diff --git a/server/resources/js/features/home/format.ts b/server/resources/js/features/home/format.ts
+index ba282aac..84a64f27 100644
+--- a/server/resources/js/features/home/format.ts
++++ b/server/resources/js/features/home/format.ts
+@@ -11,6 +11,11 @@ function cachedDate(locale: Locale, key: string, options: Intl.DateTimeFormatOpt
+   return created
+ }
+ 
++export function clockTime(ms: number, locale: Locale, zone?: string): string {
++  const timeZone = zone || undefined
++  return cachedDate(locale, `clock:${zone ?? ''}`, { timeStyle: 'short', timeZone }).format(ms)
++}
++
+ export function longDate(ms: number, locale: Locale): string {
+   return cachedDate(locale, 'long', { weekday: 'long', day: 'numeric', month: 'long' }).format(ms)
+ }
+diff --git a/server/resources/js/features/home/index.ts b/server/resources/js/features/home/index.ts
+index 1ce27269..059ccb60 100644
+--- a/server/resources/js/features/home/index.ts
++++ b/server/resources/js/features/home/index.ts
+@@ -1,2 +1,2 @@
+ export { HomePage } from './HomePage'
+-export type { HomeView } from './types'
++export type { AgendaEntry, HomeView } from './types'
+diff --git a/server/resources/js/features/home/types.ts b/server/resources/js/features/home/types.ts
+index 20fa9ed6..f1b8bbc6 100644
+--- a/server/resources/js/features/home/types.ts
++++ b/server/resources/js/features/home/types.ts
+@@ -1 +1 @@
+-export type { AdminNote, HomeView, WaitingItem } from '@/types/api'
++export type { AdminNote, AgendaEntry, HomeView, WaitingItem } from '@/types/api'
+diff --git a/server/resources/js/features/home/useAgenda.ts b/server/resources/js/features/home/useAgenda.ts
+new file mode 100644
+index 00000000..79859c23
+--- /dev/null
++++ b/server/resources/js/features/home/useAgenda.ts
+@@ -0,0 +1,13 @@
++import { useState } from 'react'
++import { router } from '@inertiajs/react'
++import { useWhenVisible } from '@/ui/hooks/useWhenVisible'
++
++export function useAgenda(now: number): void {
++  const day = new Date(now).toDateString()
++  const [asked, setAsked] = useState('')
++  useWhenVisible(asked !== day, String(now), () => {
++    setAsked(day)
++    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
++    router.reload({ only: ['agenda'], data: { tz }, preserveUrl: true })
++  })
++}
+diff --git a/server/resources/js/i18n/de/apps.ts b/server/resources/js/i18n/de/apps.ts
+index a70894e9..b2df4781 100644
+--- a/server/resources/js/i18n/de/apps.ts
++++ b/server/resources/js/i18n/de/apps.ts
+@@ -51,6 +51,9 @@ export const deApps: Record<keyof typeof enApps, string> = {
+   'home.greeting.day': 'Hallo, {name}',
+   'home.greeting.evening': 'Guten Abend, {name}',
+   'home.search': 'Dateien und Personen suchen',
++  'home.agenda.title': 'Heute',
++  'home.agenda.allDay': 'Ganztägig',
++  'home.agenda.ongoing': 'Läuft',
+   'home.waiting.title': 'Wartet auf dich',
+   'home.waiting.from': 'von {name}',
+   'home.waiting.shared': '„{name}“ wurde mit dir geteilt',
+diff --git a/server/resources/js/i18n/en/apps.ts b/server/resources/js/i18n/en/apps.ts
+index 88c683aa..41fc4d6e 100644
+--- a/server/resources/js/i18n/en/apps.ts
++++ b/server/resources/js/i18n/en/apps.ts
+@@ -49,6 +49,9 @@ export const enApps = {
+   'home.greeting.day': 'Hello, {name}',
+   'home.greeting.evening': 'Good evening, {name}',
+   'home.search': 'Search files and people',
++  'home.agenda.title': 'Today',
++  'home.agenda.allDay': 'All day',
++  'home.agenda.ongoing': 'Ongoing',
+   'home.waiting.title': 'Waiting for you',
+   'home.waiting.from': 'from {name}',
+   'home.waiting.shared': '{name} was shared with you',
+diff --git a/server/resources/js/pages/home/Home.tsx b/server/resources/js/pages/home/Home.tsx
+index 6bbab196..414d8463 100644
+--- a/server/resources/js/pages/home/Home.tsx
++++ b/server/resources/js/pages/home/Home.tsx
+@@ -1,15 +1,15 @@
+ import type { ReactNode } from 'react'
+ import { Head } from '@inertiajs/react'
+ import HomeLayout from '@/layouts/HomeLayout'
+-import { HomePage, type HomeView } from '@/features/home'
++import { HomePage, type AgendaEntry, type HomeView } from '@/features/home'
+ import { useT } from '@/i18n'
+ 
+-export default function Home({ home }: { home: HomeView }) {
++export default function Home({ home, agenda }: { home: HomeView; agenda?: AgendaEntry[] }) {
+   const t = useT()
+   return (
+     <>
+       <Head title={t('home.title')} />
+-      <HomePage home={home} />
++      <HomePage home={home} agenda={agenda} />
+     </>
+   )
+ }
+diff --git a/server/resources/js/types/api.ts b/server/resources/js/types/api.ts
+index 4dcf050d..ada0bf04 100644
+--- a/server/resources/js/types/api.ts
++++ b/server/resources/js/types/api.ts
+@@ -26,6 +26,8 @@ export type AdminSessionView = { id: number, device: string, ip: string, method:
+ 
+ export type AdminUser = { id: number, username: string, displayName: string, email: string | null, emailConfirmed: boolean, isAdmin: boolean, isDisabled: boolean, usage: Usage, createdAt: number, };
+ 
++export type AgendaEntry = { app: string, title: string, detail: string, href: string, startsAt: number | null, isOngoing: boolean, };
++
+ export type AgentAppChoice = { id: string, name: string, mayWrite: boolean, };
+ 
+ export type AgentAppInput = { id: string, mayWrite: boolean, };
+diff --git a/server/resources/mock/home.ts b/server/resources/mock/home.ts
+index 79e31b33..9788c1c0 100644
+--- a/server/resources/mock/home.ts
++++ b/server/resources/mock/home.ts
+@@ -8,6 +8,15 @@ function waiting(now: number) {
+   ]
+ }
+ 
++export function agendaOf(state: string, now: number) {
++  if (state === 'new' || state === 'free') return []
++  const nine = new Date(now).setHours(9, 0, 0, 0)
++  return [
++    { app: 'contacts', title: 'Lea Hoffmann', detail: 'Geburtstag, wird 40', href: '/apps/contacts/c/1', startsAt: null, isOngoing: false },
++    { app: 'calendar', title: 'Planung Sommerfest', detail: 'Raum 3', href: '/apps/calendar', startsAt: nine / 1000, isOngoing: false },
++  ]
++}
++
+ export function homeOf(store: Store, user: User, state: string, now: number) {
+   const german: Record<string, string> = { 'Q3 report.pdf': 'Quartalsbericht Q3.pdf', 'Budget 2027.csv': 'Budget 2027.xlsx', 'Meeting notes.txt': 'Besprechungsnotizen.docx', 'Roadmap.pptx': 'Roadmap Kundentag.pptx', 'Cover.svg': 'Titelbild Sommerfest.jpg', 'Forecast.xlsx': 'Prognose 2027.xlsx', 'Handbook.md': 'Mitarbeiterhandbuch.pdf', 'NDA Acme.pdf': 'Vertraulichkeitsvereinbarung.pdf' }
+   const recent = visibleTo(store, user)
+diff --git a/server/resources/mock/pages.ts b/server/resources/mock/pages.ts
+index b7179c4e..2a90aeb4 100644
+--- a/server/resources/mock/pages.ts
++++ b/server/resources/mock/pages.ts
+@@ -2,7 +2,7 @@ import { iamProps } from './iam.ts'
+ import { searchProps } from './search.ts'
+ import { folderView, rootOf, roleOf, toEntry, ancestors, visibleTo } from './entries.ts'
+ import type { Crumb, EntryPage, FileEntry } from '../js/types/api.ts'
+-import { homeOf as suiteHome } from './home.ts'
++import { agendaOf, homeOf as suiteHome } from './home.ts'
+ import { createStore, nodeSize, type Node, type Store, type User } from './store.ts'
+ 
+ export type Session = { id: string; userId: number | null; unlocked: Set<string>; errors: Record<string, string>; flash: string | null }
+@@ -119,7 +119,7 @@ export function resolvePage(store: Store, session: Session, path: string, query:
+     if (!node || !node.isDir || roleOf(store, user, node) === null) return { status: 404, message: 'Not found' }
+     return { component: 'files/Folder', props: folderPage(store, user, node) }
+   }
+-  if (path === '/home') return { component: 'home/Home', props: { home: suiteHome(store, user, query.get('state') ?? 'day', Date.now()) } }
++  if (path === '/home') return { component: 'home/Home', props: { home: suiteHome(store, user, query.get('state') ?? 'day', Date.now()), agenda: agendaOf(query.get('state') ?? 'day', Date.now()) } }
+   if (path === '/files/home') return { component: 'files/Home', props: { home: homeOf(store, user) } }
+   const kind = path.match(/^\/files\/(recent|starred|shared|trash|search)$/)
+   if (kind) {
+diff --git a/server/src/http/handlers/home.rs b/server/src/http/handlers/home.rs
+index 8fa74029..0fa8a107 100644
+--- a/server/src/http/handlers/home.rs
++++ b/server/src/http/handlers/home.rs
+@@ -1,9 +1,16 @@
++use acloud_api::{AgendaEntry, HomeView};
+ use acloud_core::Cloud;
+ use acloud_core::home::Reader;
++use acloud_core::profile::Day;
++use acloud_runtime::Caller;
++use axum::Extension;
+ use laravel::inertia::{self, Page, props};
+ use laravel::prelude::*;
+ 
+ use crate::http::Result;
++use crate::http::handlers::plugin_api::caller;
++use crate::http::middleware::zone::ResolvedZone;
++use crate::services::component_runtime::ComponentRuntime;
+ use crate::support::{Account, home_views, places};
+ 
+ #[laravel::input]
+@@ -14,10 +21,51 @@ pub struct StartPage {
+     page: String,
+ }
+ 
+-pub async fn show(
++#[laravel::query]
++pub struct Place {
++    tz: Option<String>,
++}
++
++pub(crate) async fn show(
+     Authenticated(account): Authenticated<Account>,
++    Query(place): Query<Place>,
++    Extension(zone): Extension<ResolvedZone>,
+     cloud: Inject<Cloud>,
++    runtime: Inject<ComponentRuntime>,
+ ) -> Result<Page> {
++    let reader = caller(&account, &zone);
++    let person = account.user.id;
++    let day_cloud = Cloud::clone(&cloud);
++    let runtime = ComponentRuntime::clone(&runtime);
++    let agenda = inertia::optional(async move || -> laravel::Result<Vec<AgendaEntry>> {
++        let zone = place.tz.as_deref().unwrap_or_default();
++        let day = day_cloud.profiles.today(person, zone).await?;
++        Ok(agenda_of(&runtime, &reader, day).await)
++    });
++    let cloud = Cloud::clone(&cloud);
++    let home = inertia::lazy(async move || home_of(&cloud, &account).await);
++
++    Ok(inertia::render(
++        "home/Home",
++        props! { home => home, agenda => agenda },
++    ))
++}
++
++async fn agenda_of(runtime: &ComponentRuntime, reader: &Caller, day: Day) -> Vec<AgendaEntry> {
++    let found = match runtime.flight().await {
++        Ok(flight) => flight.agenda(reader, day).await,
++        Err(stopped) => Err(stopped),
++    };
++    match found {
++        Ok(items) => home_views::agenda(items, day),
++        Err(error) => {
++            tracing::warn!(%error, "no app was asked for the day");
++            Vec::new()
++        }
++    }
++}
++
++async fn home_of(cloud: &Cloud, account: &Account) -> laravel::Result<HomeView> {
+     let user = &account.user;
+     let parts = cloud
+         .home
+@@ -28,10 +76,10 @@ pub async fn show(
+         .await;
+     let mut home = home_views::home(parts, user.start_page.clone());
+     if let Some(recent) = home.recent.as_mut() {
+-        places::fill(&cloud, user.id, recent).await;
++        places::fill(cloud, user.id, recent).await;
+     }
+ 
+-    Ok(inertia::render("home/Home", props! { home }))
++    Ok(home)
+ }
+ 
+ #[laravel::auth::page(home)]
+diff --git a/server/src/services/component_runtime/agenda.rs b/server/src/services/component_runtime/agenda.rs
+new file mode 100644
+index 00000000..27064669
+--- /dev/null
++++ b/server/src/services/component_runtime/agenda.rs
+@@ -0,0 +1,156 @@
++use std::time::Duration;
++
++use acloud_core::profile::Day;
++use acloud_runtime::{Authorizer, Caller, Digest, EntryRequest, PluginId, Val};
++use futures_util::future::join_all;
++use tokio_util::sync::CancellationToken;
++
++use super::engine::Endpoint;
++use super::failure::RuntimeFailure;
++use super::flight::Flight;
++use super::generations::Lease;
++
++pub(super) const SHELL_INTERFACE: &str = "acloud:shell/contributions@1.0.0";
++const AGENDA_FUNCTION: &str = "agenda";
++const PATIENCE: Duration = Duration::from_secs(2);
++const ENTRIES_PER_APP: u32 = 20;
++const VALUE_BYTES: usize = 64 * 1024;
++const MICROS: i64 = 1_000_000;
++
++pub(crate) struct AgendaItem {
++    pub(crate) plugin: String,
++    pub(crate) title: String,
++    pub(crate) detail: String,
++    pub(crate) path: String,
++    pub(crate) starts_at: Option<i64>,
++}
++
++fn text(fields: &[(String, Val)], name: &str) -> Option<String> {
++    match fields.iter().find(|(key, _)| key == name)? {
++        (_, Val::String(text)) => Some(text.clone()),
++        _ => None,
++    }
++}
++
++fn starts_at(fields: &[(String, Val)]) -> Option<Option<i64>> {
++    match fields.iter().find(|(key, _)| key == "starts-at")? {
++        (_, Val::Option(None)) => Some(None),
++        (_, Val::Option(Some(at))) => match at.as_ref() {
++            Val::S64(micros) => Some(Some(micros.div_euclid(MICROS))),
++            _ => None,
++        },
++        _ => None,
++    }
++}
++
++fn item(plugin: &str, value: &Val) -> Option<AgendaItem> {
++    let Val::Record(fields) = value else {
++        return None;
++    };
++    Some(AgendaItem {
++        plugin: plugin.to_owned(),
++        title: text(fields, "title")?,
++        detail: text(fields, "detail")?,
++        path: text(fields, "path")?,
++        starts_at: starts_at(fields)?,
++    })
++}
++
++fn items(plugin: &str, results: &[Val]) -> Result<Vec<AgendaItem>, String> {
++    let malformed = || "the answer is malformed".to_owned();
++    match results {
++        [Val::Result(Ok(Some(found)))] => match found.as_ref() {
++            Val::List(entries) => entries
++                .iter()
++                .take(ENTRIES_PER_APP as usize)
++                .map(|entry| item(plugin, entry).ok_or_else(malformed))
++                .collect(),
++            _ => Err(malformed()),
++        },
++        [Val::Result(Err(Some(why)))] => match why.as_ref() {
++            Val::String(why) => Err(why.clone()),
++            _ => Err(malformed()),
++        },
++        _ => Err(malformed()),
++    }
++}
++
++impl Flight {
++    pub(crate) async fn agenda(
++        &self,
++        caller: &Caller,
++        day: Day,
++    ) -> Result<Vec<AgendaItem>, RuntimeFailure> {
++        let lease = self.lease().await?;
++        let serving = &lease.serving;
++        let mut asked: Vec<&String> = serving
++            .shell_plugins
++            .intersection(&serving.page_plugins)
++            .filter(|plugin| !serving.left_out.contains(*plugin))
++            .collect();
++        asked.sort();
++        let answers = asked.into_iter().map(async |plugin| {
++            if !self.may_enter(&lease, plugin, caller).await {
++                return Vec::new();
++            }
++            self.agenda_of(&lease, plugin, caller, day)
++                .await
++                .unwrap_or_else(|reason| {
++                    tracing::warn!(plugin, reason, "an app is left out of the day");
++                    Vec::new()
++                })
++        });
++        Ok(join_all(answers).await.into_iter().flatten().collect())
++    }
++
++    async fn may_enter(&self, lease: &Lease, plugin: &str, caller: &Caller) -> bool {
++        let engine = self.engine();
++        let (scope, number) = (caller.scope.as_str(), lease.serving.number);
++        let live = &engine.cloud.plugins;
++        let Ok(Some(digest)) = live.live_component_digest(scope, number, plugin).await else {
++            return false;
++        };
++        let entry = EntryRequest {
++            caller: caller.clone(),
++            generation: lease.serving.id.clone(),
++            plugin: PluginId::new(plugin),
++            digest: Digest::new(digest),
++            interface: SHELL_INTERFACE.to_owned(),
++            function: AGENDA_FUNCTION.to_owned(),
++        };
++        engine.authority.authorize_entry(&entry).await.is_ok()
++    }
++
++    async fn agenda_of(
++        &self,
++        lease: &Lease,
++        plugin: &str,
++        caller: &Caller,
++        day: Day,
++    ) -> Result<Vec<AgendaItem>, String> {
++        let endpoint = Endpoint {
++            interface: SHELL_INTERFACE,
++            function: AGENDA_FUNCTION,
++            missing: "no day",
++            exported: true,
++            value_bytes: Some(VALUE_BYTES),
++            timeout: PATIENCE,
++        };
++        let args = vec![
++            Val::S64(day.start.saturating_mul(MICROS)),
++            Val::S64(day.end.saturating_mul(MICROS)),
++            Val::U32(ENTRIES_PER_APP),
++        ];
++        let reader = Caller {
++            read_only: true,
++            ..caller.clone()
++        };
++        let cancel = CancellationToken::new();
++        let results = self
++            .engine()
++            .call(lease, plugin, endpoint, reader, (args, Vec::new()), cancel)
++            .await
++            .map_err(|failure| failure.to_string())?;
++        items(plugin, &results)
++    }
++}
+diff --git a/server/src/services/component_runtime/engine.rs b/server/src/services/component_runtime/engine.rs
+index 2d389930..787d90d0 100644
+--- a/server/src/services/component_runtime/engine.rs
++++ b/server/src/services/component_runtime/engine.rs
+@@ -18,7 +18,7 @@ pub(super) const HANDLER_INTERFACE: &str = "acloud:http/handler@1.0.0";
+ pub(super) const SERVE_INTERFACE: &str = "acloud:serve/handler@1.0.0";
+ pub(super) const PAGE_INTERFACE: &str = "acloud:page/handler@1.0.0";
+ pub(super) const HANDLER_FUNCTION: &str = "handle";
+-const CALL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(25);
++pub(super) const CALL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(25);
+ 
+ pub(super) struct Endpoint {
+     pub(super) interface: &'static str,
+@@ -26,6 +26,7 @@ pub(super) struct Endpoint {
+     pub(super) missing: &'static str,
+     pub(super) exported: bool,
+     pub(super) value_bytes: Option<usize>,
++    pub(super) timeout: std::time::Duration,
+ }
+ 
+ pub(super) struct Engine {
+@@ -100,6 +101,7 @@ impl Engine {
+             missing: "no HTTP endpoint",
+             exported: lease.serving.http_plugins.contains(plugin),
+             value_bytes: None,
++            timeout: CALL_TIMEOUT,
+         };
+         let args = vec![wire::request_value(request)];
+         let results = self
+@@ -122,6 +124,7 @@ impl Engine {
+             missing: "no page",
+             exported: lease.serving.page_plugins.contains(plugin),
+             value_bytes: None,
++            timeout: CALL_TIMEOUT,
+         };
+         let files = visit.files.iter().map(|file| file.id.clone()).collect();
+         let args = vec![page_wire::visit_value(visit)];
+@@ -160,7 +163,7 @@ impl Engine {
+             files,
+         };
+         let budget = Budget {
+-            timeout: CALL_TIMEOUT,
++            timeout: endpoint.timeout,
+             fuel: limits().max_fuel,
+             value_bytes: endpoint.value_bytes,
+         };
+diff --git a/server/src/services/component_runtime/generations.rs b/server/src/services/component_runtime/generations.rs
+index 083df451..336a1a26 100644
+--- a/server/src/services/component_runtime/generations.rs
++++ b/server/src/services/component_runtime/generations.rs
+@@ -10,6 +10,7 @@ use acloud_runtime::{Edge, GenerationId, GenerationSpec, PluginId};
+ use bytes::Bytes;
+ use tokio_util::task::{TaskTracker, task_tracker::TaskTrackerToken};
+ 
++use super::agenda::SHELL_INTERFACE;
+ use super::engine::{Engine, HANDLER_INTERFACE, PAGE_INTERFACE, SERVE_INTERFACE};
+ use super::failure::RuntimeFailure;
+ 
+@@ -44,6 +45,7 @@ pub(super) struct Serving {
+     pub(super) page_plugins: HashSet<String>,
+     pub(super) works_without: HashMap<String, Vec<String>>,
+     pub(super) serve_plugins: HashSet<String>,
++    pub(super) shell_plugins: HashSet<String>,
+     pub(super) left_out: HashSet<String>,
+     users: TaskTracker,
+ }
+@@ -244,6 +246,7 @@ impl Engine {
+             })
+             .collect();
+         let serve_plugins = exporting(SERVE_INTERFACE);
++        let shell_plugins = exporting(SHELL_INTERFACE);
+         Ok(Serving {
+             number,
+             id,
+@@ -251,6 +254,7 @@ impl Engine {
+             http_plugins,
+             page_plugins,
+             serve_plugins,
++            shell_plugins,
+             left_out,
+             users: TaskTracker::new(),
+         })
+diff --git a/server/src/services/component_runtime/mod.rs b/server/src/services/component_runtime/mod.rs
+index 7db9b17c..f58ec0a7 100644
+--- a/server/src/services/component_runtime/mod.rs
++++ b/server/src/services/component_runtime/mod.rs
+@@ -4,6 +4,7 @@ use acloud_core::Cloud;
+ use laravel::{Application, foundation::ApplicationBuilder};
+ use tokio::sync::{Mutex, RwLock, watch};
+ 
++mod agenda;
+ mod audit;
+ mod authority;
+ mod engine;
+@@ -24,6 +25,7 @@ mod wire;
+ mod work;
+ 
+ pub(crate) use acloud_core::plugins::PROVIDER_OFF;
++pub(crate) use agenda::AgendaItem;
+ use engine::Engine;
+ pub(crate) use failure::RuntimeFailure;
+ pub(crate) use flight::Flight;
+diff --git a/server/src/services/component_runtime/serve.rs b/server/src/services/component_runtime/serve.rs
+index fc640707..593cd215 100644
+--- a/server/src/services/component_runtime/serve.rs
++++ b/server/src/services/component_runtime/serve.rs
+@@ -2,7 +2,7 @@ use acloud_core::capabilities::{CapabilityError, CapabilityResult, PluginBlob};
+ use acloud_runtime::{Authorizer, Caller, Digest, EntryRequest, PluginId, Val};
+ use tokio_util::sync::CancellationToken;
+ 
+-use super::engine::{Endpoint, SERVE_INTERFACE};
++use super::engine::{CALL_TIMEOUT, Endpoint, SERVE_INTERFACE};
+ use super::failure::RuntimeFailure;
+ use super::flight::Flight;
+ use super::wire::{field, header, header_value, record};
+@@ -117,6 +117,7 @@ impl Flight {
+             missing: "answers no paths",
+             exported: lease.serving.serve_plugins.contains(plugin),
+             value_bytes: Some(SERVE_VALUE_BYTES),
++            timeout: CALL_TIMEOUT,
+         };
+         let files = match &request.body {
+             Content::Blob(blob) => vec![blob.id.clone()],
+diff --git a/server/src/services/component_runtime/tools.rs b/server/src/services/component_runtime/tools.rs
+index 765004db..92c4027b 100644
+--- a/server/src/services/component_runtime/tools.rs
++++ b/server/src/services/component_runtime/tools.rs
+@@ -3,7 +3,7 @@ use acloud_plugins::package::TOOLS_SCOPE;
+ use acloud_runtime::{Authorizer, Caller, Digest, EntryRequest, PluginId, Val};
+ use tokio_util::sync::CancellationToken;
+ 
+-use super::engine::Endpoint;
++use super::engine::{CALL_TIMEOUT, Endpoint};
+ use super::failure::RuntimeFailure;
+ use super::flight::Flight;
+ 
+@@ -110,6 +110,7 @@ impl Flight {
+             missing: "no tools",
+             exported: true,
+             value_bytes: None,
++            timeout: CALL_TIMEOUT,
+         };
+         let args = vec![Val::String(name), Val::String(input)];
+         let cancel = CancellationToken::new();
+diff --git a/server/src/support/home_views.rs b/server/src/support/home_views.rs
+index 7a889ed3..abe8efcb 100644
+--- a/server/src/support/home_views.rs
++++ b/server/src/support/home_views.rs
+@@ -2,8 +2,10 @@ use std::collections::BTreeMap;
+ 
+ use acloud_api as api;
+ use acloud_core::home::{AdminNote, HomeParts, Waiting};
++use acloud_core::profile::Day;
+ 
+-use super::views;
++use super::{plugin_page, views};
++use crate::services::component_runtime::AgendaItem;
+ 
+ fn waiting(item: Waiting) -> api::WaitingItem {
+     match item {
+@@ -63,3 +65,27 @@ pub fn home(parts: HomeParts, start_page: String) -> api::HomeView {
+         start_page,
+     }
+ }
++
++fn agenda_entry(item: AgendaItem, day: Day) -> Option<api::AgendaEntry> {
++    let is_later = item.starts_at.is_some_and(|at| at >= day.end);
++    if is_later || item.title.trim().is_empty() {
++        return None;
++    }
++    Some(api::AgendaEntry {
++        href: plugin_page::address(&item.plugin, &item.path)?,
++        app: item.plugin,
++        title: item.title,
++        detail: item.detail,
++        starts_at: item.starts_at,
++        is_ongoing: item.starts_at.is_some_and(|at| at < day.start),
++    })
++}
++
++pub(crate) fn agenda(items: Vec<AgendaItem>, day: Day) -> Vec<api::AgendaEntry> {
++    let mut entries: Vec<_> = items
++        .into_iter()
++        .filter_map(|item| agenda_entry(item, day))
++        .collect();
++    entries.sort_by_key(|entry| entry.starts_at);
++    entries
++}
+diff --git a/server/tests/component_http/agenda.rs b/server/tests/component_http/agenda.rs
+new file mode 100644
+index 00000000..58a16fdd
+--- /dev/null
++++ b/server/tests/component_http/agenda.rs
+@@ -0,0 +1,187 @@
++use std::time::{Duration, Instant};
++
++use acloud_core::Cloud;
++use laravel::testing::prelude::*;
++use serde_json::{Value, json};
++
++use crate::component_http::chain::restrict;
++use crate::component_http::fixtures::Fixture;
++use crate::component_http::world::{self, World};
++
++const PAGE: &str = r#"{"name":"Today","icon":"folder","nav":[]}"#;
++const HOUR: i64 = 3_600_000_000;
++const SHORT: Duration = Duration::from_secs(8);
++
++async fn installed(apps: &[(&'static str, Fixture)]) -> World {
++    let world = World::new().await;
++    let files: [(&str, &[u8]); 2] = [
++        ("page/page.js", b"export {}"),
++        ("page/page.json", PAGE.as_bytes()),
++    ];
++    let mut artifacts = Vec::new();
++    for (id, fixture) in apps {
++        let package = world::package(id, "1.0.0", *fixture, "", &files);
++        let (status, body) = world.submit(id, "1.0.0", &package).await;
++        assert_eq!(status, 200, "{body}");
++        let desired = format!("/admin/plugins/{id}/component-desired");
++        let (status, body) = world
++            .admin_send("PUT", &desired, json!({ "enabled": true }))
++            .await;
++        assert_eq!(status, 302, "{body}");
++        let digest = acloud_plugins::sha256_hex(&package);
++        artifacts.push(json!({ "plugin": id, "digest": digest }));
++    }
++    let switch = json!({ "artifacts": artifacts, "expectedRevision": world.revision().await });
++    let (status, body) = world
++        .admin_send("POST", "/admin/plugins/components/activate", switch)
++        .await;
++    assert_eq!(status, 302, "{body}");
++    world
++}
++
++async fn agenda(world: &World, path: &str, zone: &str) -> Vec<Value> {
++    let answer = world
++        .app
++        .get(path)
++        .acting_as(&world.member)
++        .header("x-acloud-zone", zone)
++        .header("x-inertia", "true")
++        .header("x-inertia-version", version(world).await)
++        .header("x-inertia-partial-component", "home/Home")
++        .header("x-inertia-partial-data", "agenda")
++        .await;
++    answer.assert_ok();
++    let page: Value = serde_json::from_str(&answer.text()).expect("a page");
++    assert!(page["props"].get("home").is_none(), "{page}");
++    page["props"]["agenda"].as_array().expect("a list").clone()
++}
++
++async fn version(world: &World) -> String {
++    let page = world.app.get("/home").acting_as(&world.member).await;
++    page.assert_ok();
++    page.assert_inertia()
++        .component("home/Home")
++        .missing("agenda");
++    let html = page.text();
++    let found = html.split(r#""version":""#).nth(1).expect("a version");
++    found.split('"').next().expect("its end").to_owned()
++}
++
++fn named(entries: &[Value]) -> Vec<(&str, &str)> {
++    entries
++        .iter()
++        .map(|entry| {
++            (
++                entry["app"].as_str().expect("the app"),
++                entry["title"].as_str().expect("the title"),
++            )
++        })
++        .collect()
++}
++
++fn span(entries: &[Value]) -> (i64, i64) {
++    let title = entries
++        .iter()
++        .find_map(|entry| entry["title"].as_str()?.split_once(" to "))
++        .expect("the asked time");
++    (
++        title.0.parse().expect("a start"),
++        title.1.parse().expect("an end"),
++    )
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn the_start_page_asks_every_app_and_waits_for_none_that_fails() {
++    let world = installed(&[
++        ("good", Fixture::Today),
++        ("stuck", Fixture::StuckToday),
++        ("refusing", Fixture::RefusingToday),
++        ("crashing", Fixture::CrashingToday),
++        ("also-good", Fixture::Today),
++    ])
++    .await;
++
++    let begun = Instant::now();
++    let entries = agenda(&world, "/home", "admin").await;
++    let took = begun.elapsed();
++    let twice = Instant::now();
++    agenda(&world, "/home", "admin").await;
++
++    assert!(took < SHORT && twice.elapsed() < SHORT, "{took:?}");
++    let apps: std::collections::BTreeSet<_> =
++        named(&entries).into_iter().map(|(app, _)| app).collect();
++    assert_eq!(
++        apps.into_iter().collect::<Vec<_>>(),
++        ["also-good", "good"],
++        "{entries:?}"
++    );
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn an_entry_leads_into_its_own_app_and_the_list_is_in_order() {
++    let world = installed(&[("good", Fixture::Today)]).await;
++
++    let entries = agenda(&world, "/home", "admin").await;
++
++    let (start, end) = span(&entries);
++    assert_eq!(end - start, 24 * HOUR);
++    let titles: Vec<_> = named(&entries)
++        .into_iter()
++        .map(|(_, title)| title)
++        .collect();
++    let asked = format!("{start} to {end}");
++    assert_eq!(
++        titles[..5],
++        [&asked, "since yesterday", "early", "late", "more 0"]
++    );
++    assert!(!titles.contains(&"tomorrow") && !titles.contains(&"climbs"));
++    assert!(!titles.contains(&"elsewhere") && !titles.contains(&" "));
++    assert!(titles.len() <= 20, "{titles:?}");
++    assert_eq!(entries[0]["href"], "/apps/good");
++    assert_eq!(entries[0]["startsAt"], Value::Null);
++    assert_eq!(entries[0]["detail"], "a detail");
++    assert_eq!(entries[1]["isOngoing"], true);
++    assert_eq!(entries[2]["href"], "/apps/good/early");
++    assert_eq!(entries[2]["startsAt"], (start + 8 * HOUR) / 1_000_000);
++    assert_eq!(entries[2]["isOngoing"], false);
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn the_day_is_the_one_of_the_person() {
++    let world = installed(&[("good", Fixture::Today)]).await;
++    let hour_of = |entries: Vec<Value>| (span(&entries).0 / HOUR).rem_euclid(24);
++
++    let browser = agenda(&world, "/home?tz=Asia/Kolkata", "admin").await;
++    let unknown = agenda(&world, "/home?tz=Nowhere/Land", "admin").await;
++    let cloud = world.app.resolve::<Cloud>().await;
++    let member = world.member.user.id;
++    let kept = cloud.profiles.set_time_zone(member, "Asia/Tokyo").await;
++    kept.expect("a time zone");
++    let profile = agenda(&world, "/home?tz=Asia/Kolkata", "admin").await;
++
++    assert_eq!(span(&browser).0.rem_euclid(24 * HOUR), 18 * HOUR + HOUR / 2);
++    assert_eq!(hour_of(unknown), 0);
++    assert_eq!(hour_of(profile), 15);
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn an_app_the_person_may_not_open_is_not_asked() {
++    let world = installed(&[("good", Fixture::Today), ("kept", Fixture::Today)]).await;
++    let apps = |entries: &[Value]| {
++        let mut apps: Vec<_> = named(entries)
++            .into_iter()
++            .map(|(app, _)| app.to_owned())
++            .collect();
++        apps.sort();
++        apps.dedup();
++        apps
++    };
++    assert_eq!(
++        apps(&agenda(&world, "/home", "public").await),
++        ["good", "kept"]
++    );
++
++    restrict(&world, "kept").await;
++
++    assert_eq!(apps(&agenda(&world, "/home", "public").await), ["good"]);
++}
+diff --git a/server/tests/component_http/main.rs b/server/tests/component_http/main.rs
+index 130a166e..1908d582 100644
+--- a/server/tests/component_http/main.rs
++++ b/server/tests/component_http/main.rs
+@@ -4,6 +4,7 @@
+ mod fixtures;
+ 
+ mod admin;
++mod agenda;
+ #[cfg(test)]
+ mod broken_upload;
+ mod chain;
+diff --git a/server/tests/fixtures/components/Cargo.toml b/server/tests/fixtures/components/Cargo.toml
+index f4e799ff..2df878d2 100644
+--- a/server/tests/fixtures/components/Cargo.toml
++++ b/server/tests/fixtures/components/Cargo.toml
+@@ -34,3 +34,7 @@ reshaped = []
+ dated = []
+ served = []
+ hooked = []
++today = []
++stuck = []
++refusing = []
++crashing = []
+diff --git a/server/tests/fixtures/components/src/lib.rs b/server/tests/fixtures/components/src/lib.rs
+index a95c96af..fc48606b 100644
+--- a/server/tests/fixtures/components/src/lib.rs
++++ b/server/tests/fixtures/components/src/lib.rs
+@@ -28,3 +28,5 @@ mod diary;
+ mod served;
+ #[cfg(feature = "hooked")]
+ mod hooked;
++#[cfg(feature = "today")]
++mod today;
+diff --git a/server/tests/fixtures/components/src/today.rs b/server/tests/fixtures/components/src/today.rs
+new file mode 100644
+index 00000000..8c2c85c5
+--- /dev/null
++++ b/server/tests/fixtures/components/src/today.rs
+@@ -0,0 +1,83 @@
++use exports::acloud::page::handler::{Answer, Guest as PageGuest, Page, Visit};
++use exports::acloud::shell::contributions::{AgendaEntry, Guest as ShellGuest};
++
++use self::acloud::platform::types::Subject;
++
++wit_bindgen::generate!({
++    path: [
++        "../../../../crates/platform/wit",
++        "../../../../docs/platform-2/interfaces/page.wit",
++        "../../../../docs/platform-2/interfaces/shell.wit",
++        "wit-today",
++    ],
++    world: "vendor:today/app@1.0.0",
++    generate_all,
++});
++
++const HOUR: i64 = 3_600_000_000;
++
++struct Today;
++
++fn entry(title: &str, path: &str, starts_at: Option<i64>) -> AgendaEntry {
++    AgendaEntry {
++        about: Subject {
++            kind: "note".to_owned(),
++            id: "1".to_owned(),
++        },
++        title: title.to_owned(),
++        detail: "a detail".to_owned(),
++        path: path.to_owned(),
++        starts_at,
++    }
++}
++
++fn day(start: i64, end: i64, limit: u32) -> Vec<AgendaEntry> {
++    let span = format!("{start} to {end}");
++    let mut found = vec![
++        entry("late", "/late", Some(start + 9 * HOUR)),
++        entry("early", "/early", Some(start + 8 * HOUR)),
++        entry("since yesterday", "/night", Some(start - HOUR)),
++        entry(&span, "/", None),
++        entry("tomorrow", "/tomorrow", Some(end)),
++        entry("elsewhere", "//elsewhere.invalid", None),
++        entry("climbs", "/../../admin", None),
++        entry(" ", "/unnamed", None),
++    ];
++    let more = (0..=limit).map(|one| entry(&format!("more {one}"), "/more", Some(start + 10 * HOUR)));
++    found.extend(more);
++    found
++}
++
++impl PageGuest for Today {
++    fn handle(_: Visit) -> Answer {
++        Answer::Page(Page {
++            name: "today".to_owned(),
++            props: "{}".to_owned(),
++            files: Vec::new(),
++            watch: Vec::new(),
++        })
++    }
++}
++
++impl ShellGuest for Today {
++    fn badge() -> Result<u32, String> {
++        Ok(0)
++    }
++
++    fn agenda(start: i64, end: i64, limit: u32) -> Result<Vec<AgendaEntry>, String> {
++        if cfg!(feature = "stuck") {
++            loop {
++                std::hint::black_box(0);
++            }
++        }
++        if cfg!(feature = "refusing") {
++            return Err("no day today".to_owned());
++        }
++        if cfg!(feature = "crashing") {
++            panic!("no day today");
++        }
++        Ok(day(start, end, limit))
++    }
++}
++
++export!(Today);
+diff --git a/server/tests/fixtures/components/wit-today/today.wit b/server/tests/fixtures/components/wit-today/today.wit
+new file mode 100644
+index 00000000..7511766a
+--- /dev/null
++++ b/server/tests/fixtures/components/wit-today/today.wit
+@@ -0,0 +1,6 @@
++package vendor:today@1.0.0;
++
++world app {
++    export acloud:page/handler@1.0.0;
++    export acloud:shell/contributions@1.0.0;
++}
+diff --git a/server/tests/support/components.rs b/server/tests/support/components.rs
+index 1144edf1..f5e40079 100644
+--- a/server/tests/support/components.rs
++++ b/server/tests/support/components.rs
+@@ -24,6 +24,10 @@ pub(crate) enum Fixture {
+     DatedDiary,
+     Served,
+     Hooked,
++    Today,
++    StuckToday,
++    RefusingToday,
++    CrashingToday,
+ }
+ 
+ impl Fixture {
+@@ -49,6 +53,10 @@ impl Fixture {
+             Self::DatedDiary => ("dated-diary", "diary,dated"),
+             Self::Served => ("served", "served"),
+             Self::Hooked => ("hooked", "hooked"),
++            Self::Today => ("today", "today"),
++            Self::StuckToday => ("stuck-today", "today,stuck"),
++            Self::RefusingToday => ("refusing-today", "today,refusing"),
++            Self::CrashingToday => ("crashing-today", "today,crashing"),
+         }
+     }
+ }
+-- 
+2.43.0
+
