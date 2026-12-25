@@ -166,12 +166,12 @@ The public page of Jira was read again on 2026-12-25. It names no number, says "
 
 | Their names, by kind of work | Ours |
 | --- | --- |
-| Scrum, sprint and product backlog, sprint review, agile plan and roadmap, agentic engineering (9) | Scrum, with the roadmap and the reports every project has |
-| Kanban, project board, workflow, task and project lists, tracking, project management (10) | Kanban, simple tasks, own work |
-| Timeline, schedule, Gantt, annual and top-level planning, portfolio, cross-team, breakdowns, status report (12) | milestones, and the roadmap, the calendar and the plan over several projects |
+| Scrum, sprint and product backlog, sprint review, agile plan and roadmap, agentic engineering (8) | Scrum, with the roadmap and the reports every project has |
+| Kanban, project board, workflow, task and project lists, tracking, project management (9) | Kanban, simple tasks, own work |
+| Timeline, schedule, Gantt, annual and top-level planning, portfolio, cross-team, breakdowns, status report (11) | milestones, and the roadmap, the calendar and the plan over several projects |
 | Bugs, issue log and tracker, acceptance test, requirements, DevOps (7) | faults, testing, requirements, operations and delivery (new) |
 | Product strategy, development, launch, go to market (4) | product strategy (new), launch, ideas |
-| Content, editorial and social calendar, campaigns, mail, SEO and content audit, assets, web design (12) | content, social media, campaigns, newsletters, audit, design, website |
+| Content, editorial and social calendar, campaigns, mail, SEO and content audit, assets, web design (11) | content, social media, campaigns, newsletters, audit, design, website |
 | Sales, leads, tenders, procurement (4) | sales, tenders, purchasing |
 | Hiring, new colleagues, appraisals (3) | the same three |
 | Expenses, budget, closing the month (3) | the same three |
