@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react'
+import { type ComponentProps } from 'react'
 import { ChevronDownIcon } from 'lucide-react'
 import { Button } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'

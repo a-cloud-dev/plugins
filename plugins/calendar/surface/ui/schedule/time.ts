@@ -98,21 +98,8 @@ export function zoneTable(zone: ZoneId): ZoneTable {
   return created
 }
 
-export function isValidZone(zone: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: zone })
-    return true
-  } catch {
-    return false
-  }
-}
-
 export function dayNumberOf(local: number): number {
   return Math.floor(local / MS_DAY)
-}
-
-export function localOfDay(day: number): number {
-  return day * MS_DAY
 }
 
 export function isoWeekday(day: number): number {
@@ -160,10 +147,6 @@ export function isoWeekNumber(day: number): number {
 
 export function formatLocalDate(day: number): string {
   return new Date(day * MS_DAY).toISOString().slice(0, 10)
-}
-
-export function minutesOfLocal(local: number): number {
-  return (local - dayNumberOf(local) * MS_DAY) / MS_MINUTE
 }
 
 export function dayOfIso(text: string): number {

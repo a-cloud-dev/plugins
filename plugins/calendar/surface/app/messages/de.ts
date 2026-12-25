@@ -1,4 +1,5 @@
 import { deSettings } from './settings.de'
+import { deWriting } from './writing.de'
 
 import type { enCalendar } from './en'
 
@@ -260,7 +261,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.guests.optional': 'optional',
   'cal.guests.makeOptional': '{name} als optional markieren',
   'cal.guests.makeRequired': '{name} als erforderlich markieren',
-  'cal.guests.mail': 'E-Mail an Gäste',
+  'cal.guests.write': 'Nachricht an Gäste',
   'cal.guests.copy': 'Adressen der Gäste kopieren',
   'cal.guests.rights': 'Rechte der Gäste',
   'cal.guests.mayChange': 'Gäste dürfen den Termin ändern',
@@ -291,4 +292,5 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.people.day': 'Personen nebeneinander',
   'cal.people.unknown': 'Freie Zeiten nicht geteilt',
   ...deSettings,
+  ...deWriting,
 }

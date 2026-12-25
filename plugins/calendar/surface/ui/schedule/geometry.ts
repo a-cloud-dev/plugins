@@ -1,8 +1,5 @@
 import type { Interval } from './machine'
 import type { Config } from './machine'
-
-export const GUTTER_PX = 56
-export const PHONE_GUTTER_PX = 40
 export const MIN_BLOCK_PX = 18
 export const LANE_PX = 7
 export const MINUTES_PER_DAY = 1440

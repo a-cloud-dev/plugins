@@ -1,12 +1,10 @@
-import { Children, isValidElement, use, useId, useState, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { use, useId, useState, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode } from 'react'
 import { IconButton } from './Button'
 import { FieldLabels } from './fieldLabels'
-import { Icon } from './Icon'
-import { Menu } from './Menu'
 import { Input as PlainInput, Textarea as PlainTextarea, inputClass } from './shadcn/input'
 import { Switch as SwitchBase } from './shadcn/switch'
 import { cn } from './shadcn/utils'
-import { CheckIcon, ChevronDownIcon, EyeIcon, EyeOffIcon } from 'lucide-react'
+import { CheckIcon, EyeIcon, EyeOffIcon } from 'lucide-react'
 
 type AnyChange = ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>
 
@@ -62,66 +60,6 @@ export function TextField({ label, error, helper, trailing, filled, className, i
   )
 }
 
-type SelectChange = (event: { target: { value: string } }) => void
-
-type SelectFieldProps = {
-  label: string
-  children: ReactNode
-  value?: string | number
-  defaultValue?: string | number
-  name?: string
-  disabled?: boolean
-  hideLabel?: boolean
-  onChange?: SelectChange
-}
-
-type Choice = { value: string; label: ReactNode; disabled: boolean }
-
-function choicesOf(children: ReactNode): Choice[] {
-  return Children.toArray(children).flatMap((child) => {
-    if (!isValidElement<{ value?: string | number; disabled?: boolean; children?: ReactNode }>(child)) return []
-    const value = child.props.value === undefined ? '' : String(child.props.value)
-    return [{ value, label: child.props.children, disabled: child.props.disabled === true }]
-  })
-}
-
-export function SelectField({ label, children, value, defaultValue, name, disabled, hideLabel, onChange }: SelectFieldProps) {
-  const choices = choicesOf(children)
-  const [picked, setOwn] = useState<string | null>(null)
-  const own = picked ?? (defaultValue === undefined ? (choices[0]?.value ?? '') : String(defaultValue))
-  const current = value === undefined ? own : String(value)
-  const labelId = useId()
-  const valueId = useId()
-  const shown = choices.find((choice) => choice.value === current)
-  return (
-    <div data-slot="field" className="flex w-full flex-col gap-1">
-      <span id={labelId} className={hideLabel ? 'sr-only' : labelClass}>
-        {label}
-      </span>
-      {name ? <input type="hidden" name={name} value={current} /> : null}
-      <Menu
-        restoreFocus={false}
-        trigger={
-          <button type="button" disabled={disabled} aria-labelledby={`${labelId} ${valueId}`} className={cn(inputClass, 'cursor-pointer items-center justify-between gap-2 text-left hover:bg-sidebar')}>
-            <span id={valueId} className="min-w-0 truncate">{shown?.label ?? ' '}</span>
-            <Icon icon={ChevronDownIcon} size={14} className="text-subtle" />
-          </button>
-        }
-        entries={choices.map((choice) => ({
-          id: choice.value,
-          label: choice.label,
-          disabled: choice.disabled,
-          selected: choice.value === current,
-          onSelect: () => {
-            setOwn(choice.value)
-            onChange?.({ target: { value: choice.value } })
-          },
-        }))}
-      />
-    </div>
-  )
-}
-
 type SwitchProps = {
   checked: boolean
   onChange: (checked: boolean) => void
@@ -152,38 +90,6 @@ export function Checkbox({ label, className, checked, defaultChecked, onChange, 
       </span>
       {label}
     </label>
-  )
-}
-
-type TextareaFieldProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> & {
-  label: string
-  error?: string | null
-  helper?: string
-}
-
-export function TextareaField({ label, error, helper, className, id, ...rest }: TextareaFieldProps) {
-  const generated = useId()
-  const areaId = id ?? generated
-  const note = `${areaId}-note`
-  const message = error ?? helper
-  return (
-    <div data-slot="field" className={cn('flex w-full flex-col gap-1', className)}>
-      <label htmlFor={areaId} className={labelClass}>
-        {label}
-      </label>
-      <PlainTextarea
-        id={areaId}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={message ? note : undefined}
-        className={cn(error && 'border-destructive')}
-        {...rest}
-      />
-      {message ? (
-        <p id={note} role={error ? 'alert' : undefined} className={cn('text-xs', error ? 'text-destructive' : 'text-muted-foreground')}>
-          {message}
-        </p>
-      ) : null}
-    </div>
   )
 }
 

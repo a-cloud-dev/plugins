@@ -2,12 +2,9 @@ import { useReducer } from 'react'
 import { BellIcon, EyeIcon, DownloadIcon, LogOutIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { tell } from '@/host/link'
 import { Button } from '@/ui/Button'
-import { FilePicker } from '@/ui/FilePicker'
 import type { MenuEntry } from '@/ui/Menu'
 import { SideList, type SideEntry } from '@/ui/SideList'
-import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { Dot } from '@/ui/kit/Dot'
-import { calendarsApi } from '../data/calendars'
 import type { CalendarInfo } from '../engine/model'
 import { useEnv } from '../state/env'
 import { CalendarManager, type ManageTarget } from './CalendarManager'
@@ -17,6 +14,7 @@ import { MiniMonth } from './MiniMonth'
 import { OfferedCalendars } from './OfferedCalendars'
 import { signalFor } from './palette'
 import { TimeSpent } from './TimeSpent'
+import { ImportPicker } from './ImportPicker'
 import { useImport } from './useImport'
 import { WorldClock } from './WorldClock'
 
@@ -77,7 +75,7 @@ export function Sidebar(props: Props) {
       <SideList title={t('cal.otherCalendars')} items={entries(others)} add={{ label: t('cal.offers'), onClick: () => patchManage({ isBrowsing: true }) }} collapsible />
       <TimeSpent calendars={props.calendars} anchorDay={props.anchorDay} />
       <WorldClock />
-      <FilePicker ref={picker} accept=".ics,.csv,text/calendar,text/csv" onFiles={(files) => files[0] && take(files[0])} />
+      <ImportPicker picker={picker} onFile={take} />
       {manage.isBrowsing ? <OfferedCalendars onClose={() => patchManage({ isBrowsing: false })} /> : null}
       {manage.sharing ? <CalendarShareDialog calendar={manage.sharing} onClose={() => patchManage({ sharing: null })} /> : null}
       {manage.reminding ? <CalendarRemindersDialog calendar={manage.reminding} onClose={() => patchManage({ reminding: null })} /> : null}

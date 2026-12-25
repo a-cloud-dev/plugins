@@ -16,8 +16,3 @@ export function canOpen(address: string): boolean {
 export function allReachable(people: readonly string[]): boolean {
   return people.length > 0 && people.every((person) => /^[^\s:/@]+@[^\s:/@]+$/.test(person))
 }
-
-export function mailTo(people: readonly string[], subject: string): string {
-  const to = people.map((person) => encodeURIComponent(person).replaceAll('%40', '@')).join(',')
-  return `mailto:${to}${subject === '' ? '' : `?subject=${encodeURIComponent(subject)}`}`
-}

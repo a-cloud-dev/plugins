@@ -1,6 +1,3 @@
-import { forwardRef, type ButtonHTMLAttributes } from 'react'
-import { UserIcon } from 'lucide-react'
-import { Icon } from './Icon'
 import { AVATAR_SIGNALS, AVATAR_BG, signalOf } from './theme/signal'
 import { cn } from './shadcn/utils'
 
@@ -38,25 +35,3 @@ export function Avatar({ name, size = 32, label, src, color, square = false }: P
     </span>
   )
 }
-
-export function NoAvatar({ size = 32, label }: { size?: number; label?: string }) {
-  return (
-    <span role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className="inline-flex shrink-0 items-center justify-center rounded-full border border-dashed border-input text-muted-foreground" style={{ width: size, height: size }}>
-      <Icon icon={UserIcon} size={Math.max(size - 8, 10)} />
-    </span>
-  )
-}
-
-export function avatarUrl(id: number, version: number | null | undefined): string | null {
-  return version ? `/avatars/${id}?v=${version}` : null
-}
-
-type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'id'> & { name: string; id?: number; size?: number; label: string; src?: string | null }
-
-export const AvatarButton = forwardRef<HTMLButtonElement, ButtonProps>(function AvatarButton({ name, id, size = 24, label, className, type = 'button', src, ...rest }, ref) {
-  return (
-    <button ref={ref} type={type} aria-label={label} data-slot="avatar-button" className={cn('inline-flex cursor-pointer rounded-full p-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40', className)} {...rest}>
-      <Avatar name={name} id={id} size={size} src={src} />
-    </button>
-  )
-})

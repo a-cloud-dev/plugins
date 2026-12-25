@@ -1,5 +1,4 @@
 import type { Interval } from '@/ui/schedule/machine'
-import type { Scope } from '../engine/series'
 import type { EventPatch, RecurrenceRule, Said } from '../engine/model'
 import { LIST_DAYS, longerList, type ViewKind } from './range'
 import type { EditorDraft, Guest } from './editorDraft'
@@ -29,6 +28,7 @@ export type ViewState = {
   deleting: { eventId: string; recurrenceId: string | null } | null
   answering: { occurrenceId: string; said: Said } | null
   forwarding: string | null
+  writing: string | null
   findTime: { open: boolean; people: string[]; duration: number; picked: number | null; relax: boolean }
   shortcuts: boolean
   printing: boolean
@@ -54,6 +54,7 @@ export type ViewAction =
   | { type: 'deleting'; value: ViewState['deleting'] }
   | { type: 'answering'; value: ViewState['answering'] }
   | { type: 'forwarding'; value: ViewState['forwarding'] }
+  | { type: 'writing'; value: ViewState['writing'] }
   | { type: 'findTime'; value: Partial<ViewState['findTime']> }
   | { type: 'shortcuts'; value: boolean }
   | { type: 'printing'; value: boolean }
@@ -78,6 +79,7 @@ export function initialViewState(today: number, view: ViewKind, secondZone: stri
     deleting: null,
     answering: null,
     forwarding: null,
+    writing: null,
     findTime: { open: false, people: [], duration: 60, picked: null, relax: false },
     shortcuts: false,
     printing: false,
@@ -116,6 +118,8 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
       return { ...state, answering: action.value }
     case 'forwarding':
       return { ...state, forwarding: action.value, popover: null }
+    case 'writing':
+      return { ...state, writing: action.value, popover: null }
     case 'findTime':
       return { ...state, findTime: { ...state.findTime, ...action.value } }
     case 'printing':
@@ -131,10 +135,8 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
     case 'dismiss':
       return { ...state, dismissedAction: action.value }
     case 'closeAll':
-      return { ...state, popover: null, quick: null, editor: null, scope: null, deleting: null, answering: null, forwarding: null, editorBase: null, shortcuts: false }
+      return { ...state, popover: null, quick: null, editor: null, scope: null, deleting: null, answering: null, forwarding: null, writing: null, editorBase: null, shortcuts: false }
   }
 }
-
-export type ScopeChoice = Scope
 
 export const hourHeightOf = (hourHeight: number, compact: boolean): number => (compact ? Math.round(hourHeight * 0.75) : hourHeight)

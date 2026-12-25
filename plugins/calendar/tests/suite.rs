@@ -47,4 +47,6 @@ mod standing;
 #[cfg(test)]
 mod text;
 #[cfg(test)]
+mod writing;
+#[cfg(test)]
 mod zones;

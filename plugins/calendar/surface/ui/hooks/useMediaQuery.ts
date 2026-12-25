@@ -27,11 +27,3 @@ export function useIsSmall(): boolean {
 export function useIsTablet(): boolean {
   return useMediaQuery(TABLET_QUERY)
 }
-
-export function useIsCoarsePointer(): boolean {
-  return useMediaQuery('(pointer: coarse)')
-}
-
-export function usePrefersReducedMotion(): boolean {
-  return useMediaQuery('(prefers-reduced-motion: reduce)')
-}

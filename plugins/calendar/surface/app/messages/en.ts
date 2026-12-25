@@ -1,4 +1,5 @@
 import { enSettings } from './settings.en'
+import { enWriting } from './writing.en'
 
 export const enCalendar = {
   'cal.create': 'Create',
@@ -258,7 +259,7 @@ export const enCalendar = {
   'cal.guests.optional': 'optional',
   'cal.guests.makeOptional': 'Make {name} optional',
   'cal.guests.makeRequired': 'Make {name} required',
-  'cal.guests.mail': 'Email guests',
+  'cal.guests.write': 'Message to guests',
   'cal.guests.copy': 'Copy guest addresses',
   'cal.guests.rights': 'Rights of guests',
   'cal.guests.mayChange': 'Guests may change the event',
@@ -289,4 +290,5 @@ export const enCalendar = {
   'cal.people.day': 'People side by side',
   'cal.people.unknown': 'Free times not shared',
   ...enSettings,
+  ...enWriting,
 }

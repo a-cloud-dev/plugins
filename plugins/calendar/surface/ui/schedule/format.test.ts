@@ -30,3 +30,10 @@ test('the month writes a time as short as it can, and leaves the 24 hours as the
   expect([said('en', '10:00'), said('en', '13:30'), said('en', '00:00')]).toEqual(['10am', '1:30pm', '12am'])
   expect(said('de', '10:00')).toBe('10:00')
 })
+
+test('one time is written alike in the grid, in the card and in a field', () => {
+  const { time, timeRange, dateTimeRange } = makeFormatter('de', 'UTC')
+  const day = Math.floor(at('06:00') / 86_400_000)
+  expect([time(at('06:00')), plain(timeRange(at('06:00'), at('06:50')))]).toEqual(['06:00', '06:00 – 06:50'])
+  expect(plain(dateTimeRange(at('06:00'), at('06:50'), false, day, day + 1))).toMatch(/· +06:00 – 06:50$/)
+})

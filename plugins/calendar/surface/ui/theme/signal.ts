@@ -34,10 +34,6 @@ export const LABEL_SIGNALS: readonly Signal[] = ['blue', 'green', 'amber', 'viol
 
 export const AVATAR_SIGNALS: readonly Signal[] = ['indigo', 'blue', 'teal', 'green', 'violet', 'pink', 'orange', 'red']
 
-export function signalPath(signal: Signal): string {
-  return `signal.${signal}`
-}
-
 export function signalOf(name: string, from: readonly Signal[]): Signal {
   let hash = 0
   for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0
@@ -69,8 +65,6 @@ export const SIGNAL_TEXT: Record<Signal, string> = {
   teal: 'text-signal-teal',
   pink: 'text-signal-pink',
 }
-
-export const AVATAR_SHADE = 0.22
 
 export const AVATAR_BG: Record<Signal, string> = {
   gray: 'bg-[color-mix(in_srgb,var(--signal-gray),black_22%)] text-white dark:bg-signal-gray dark:text-background',

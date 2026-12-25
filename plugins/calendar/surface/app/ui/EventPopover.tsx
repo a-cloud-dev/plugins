@@ -25,12 +25,13 @@ type Props = {
   onCopy: (calendarId: string) => void
   onColor: (color: string | null) => void
   onForward: () => void
+  onWrite: () => void
   onRsvp: (said: Said) => void
   onAccept: (proposed: Proposed) => void
 }
 
 function When({ occurrence }: { occurrence: Occurrence }) {
-  const { t, fmt, locale, displayZone } = useEnv()
+  const { t, fmt, locale } = useEnv()
   const { zone, startMs, endMs, source, fields } = occurrence
   const rule = source.recurrenceRules[0]
   const endZone = occurrence.fields.endTimeZone ?? zone
@@ -46,7 +47,7 @@ function When({ occurrence }: { occurrence: Occurrence }) {
   )
 }
 
-export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, onDelete, onCopy, onColor, onForward, onRsvp, onAccept }: Props) {
+export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, onDelete, onCopy, onColor, onForward, onWrite, onRsvp, onAccept }: Props) {
   const { t } = useEnv()
   if (!occurrence || !anchor) return null
   const calendar = calendars.find((candidate) => candidate.id === occurrence.calendarId)
@@ -65,7 +66,7 @@ export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, o
             <div className="-mt-1 -mr-1 flex shrink-0">
               {canEdit && mayChange(occurrence) ? <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} /> : null}
               {canEdit ? <IconButton small icon={Trash2Icon} label={t('cal.delete')} onClick={onDelete} /> : null}
-              <EventMenu occurrence={occurrence} calendars={calendars} canEdit={canEdit} onCopy={onCopy} onColor={onColor} onForward={onForward} />
+              <EventMenu occurrence={occurrence} calendars={calendars} canEdit={canEdit} onCopy={onCopy} onColor={onColor} onForward={onForward} onWrite={onWrite} />
               <IconButton small icon={XIcon} label={t('cal.close')} onClick={onClose} />
             </div>
           </div>

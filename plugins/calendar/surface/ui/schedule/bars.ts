@@ -32,7 +32,3 @@ export function packBars(items: readonly Item[], from: number, to: number): BarS
     return { item, startDay, endDay, lane, continuesBefore: item.startDay < from, continuesAfter: item.endDay > to }
   })
 }
-
-export function barLaneCount(segments: readonly BarSegment[]): number {
-  return segments.reduce((max, segment) => Math.max(max, segment.lane + 1), 0)
-}

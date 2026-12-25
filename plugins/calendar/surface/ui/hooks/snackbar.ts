@@ -13,10 +13,6 @@ function leaving(run: () => void): (event: MouseEvent<HTMLButtonElement>) => voi
   }
 }
 
-export function dismissSnackbar(id?: string | number): void {
-  toast.dismiss(id)
-}
-
 export function notify(message: string, options: Options = {}): void {
   const { action, second, id, tone = 'neutral', durationMs = action ? 8000 : 5000 } = options
   const settings = { id, duration: durationMs, action: action ? { label: action.label, onClick: action.run } : undefined, cancel: second ? { label: second.label, onClick: leaving(second.run) } : undefined }

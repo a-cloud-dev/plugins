@@ -32,7 +32,7 @@ pub fn path_of(facts: &Facts) -> String {
     path(&facts.uid, Timestamp::from_unix_seconds(facts.starts))
 }
 
-fn path(uid: &str, start: Timestamp) -> String {
+pub fn path(uid: &str, start: Timestamp) -> String {
     let encoded: String = uid
         .bytes()
         .map(|byte| match byte {

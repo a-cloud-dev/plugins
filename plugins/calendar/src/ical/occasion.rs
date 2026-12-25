@@ -1,6 +1,9 @@
+use super::letter::Span;
 use super::model::{EventFields, EventPatch, EventView};
 use super::time::{When, format_duration, format_local, local_of, parse_duration, parse_local};
 use acloud::{Error, Result};
+
+const DAY: i64 = 86_400;
 
 fn instant(text: &str, zone: Option<&str>, is_all_day: bool) -> Option<i64> {
     let local = parse_local(text).ok()?;
@@ -53,6 +56,23 @@ pub fn duration(start: &str, end: &str, zone: &str) -> Result<String> {
     Ok(format_duration(seconds, false))
 }
 
+pub fn span_of(fields: &EventFields, start: i64) -> Span {
+    let whole_day = fields.show_without_time;
+    let zone = fields.time_zone.clone().filter(|_| !whole_day);
+    let seconds = parse_duration(&fields.duration).unwrap_or(0);
+    let end = if whole_day {
+        (start + seconds - DAY).max(start)
+    } else {
+        start + seconds
+    };
+    Span {
+        from: local_of(zone.as_deref(), start),
+        to: local_of(zone.as_deref(), end),
+        whole_day,
+        zone: zone.or_else(|| (!whole_day).then(|| "UTC".to_owned())),
+    }
+}
+
 pub fn end(start: &str, duration: &str, zone: &str) -> Result<String> {
     let begin = When::build(parse_local(start)?, Some(zone), false).instant();
     let seconds = parse_duration(duration).unwrap_or(0);
@@ -61,12 +81,11 @@ pub fn end(start: &str, duration: &str, zone: &str) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::at;
+    use super::{DAY, at};
     use crate::ical::view;
 
     const DATA: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART;TZID=Europe/Berlin:20270302T090000\r\nDTEND;TZID=Europe/Berlin:20270302T100000\r\nRRULE:FREQ=DAILY;COUNT=3\r\nSUMMARY:Daily\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a\r\nRECURRENCE-ID;TZID=Europe/Berlin:20270303T090000\r\nDTSTART;TZID=Europe/Berlin:20270303T110000\r\nDTEND;TZID=Europe/Berlin:20270303T120000\r\nSUMMARY:Moved\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
     const FIRST: i64 = 1_803_974_400;
-    const DAY: i64 = 86_400;
 
     #[test]
     fn one_date_of_a_series_has_its_own_title() -> acloud::Result<()> {

@@ -1,7 +1,7 @@
 use chrono::{Datelike, NaiveDateTime, Timelike};
 
 use crate::ical::model::ParticipationStatus;
-use crate::ical::{Letter, Method, Span, Summary};
+use crate::ical::{EventFields, Letter, Method, Span, Summary};
 
 pub struct Words {
     is_german: bool,
@@ -16,6 +16,7 @@ pub struct Words {
     guests: &'static str,
     said: [&'static str; 6],
     other: &'static str,
+    writes: &'static str,
     days: [&'static str; 7],
     months: [&'static str; 12],
 }
@@ -40,6 +41,7 @@ const ENGLISH: Words = Words {
         "{who} is not coming.",
     ],
     other: "Another time is proposed",
+    writes: "{who} writes to the guests of this event:",
     days: [
         "Monday",
         "Tuesday",
@@ -85,6 +87,7 @@ const GERMAN: Words = Words {
         "{who} kommt nicht.",
     ],
     other: "Vorgeschlagen ist eine andere Zeit",
+    writes: "{who} schreibt an die Gäste dieses Termins:",
     days: [
         "Montag",
         "Dienstag",
@@ -122,6 +125,13 @@ fn kind(letter: &Letter, summary: &Summary) -> usize {
         (Method::Reply, Some(ParticipationStatus::Accepted)) => 3,
         (Method::Reply, Some(ParticipationStatus::Declined)) => 5,
         (Method::Reply, _) => 4,
+    }
+}
+
+fn named(name: &str, address: &str) -> String {
+    match name.trim() {
+        "" => address.to_owned(),
+        name => format!("{name} ({address})"),
     }
 }
 
@@ -179,16 +189,27 @@ impl Words {
         }
     }
 
+    pub fn message(
+        &self,
+        (name, address): (&str, &str),
+        fields: &EventFields,
+        span: &Span,
+        text: &str,
+    ) -> String {
+        let said = self.writes.replace("{who}", &named(name, address));
+        let time = self.time(span);
+        let head = [&fields.title, &time, &fields.location];
+        let head: Vec<&str> = head.into_iter().map(String::as_str).collect();
+        format!("{said}\n\n{text}\n\n{}", head.join("\n").trim_end())
+    }
+
     pub fn body(
         &self,
         letter: &Letter,
         summary: &Summary,
         (name, address): (&str, &str),
     ) -> String {
-        let who = match name.trim() {
-            "" => address.to_owned(),
-            name => format!("{name} ({address})"),
-        };
+        let who = named(name, address);
         let said = self.said[kind(letter, summary)].replace("{who}", &who);
         let time = summary.time.as_ref().map(|span| self.time(span));
         let time = time.unwrap_or_default();

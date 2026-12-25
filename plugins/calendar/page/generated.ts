@@ -24,7 +24,7 @@ export type Watch = { id: number; person: string; calendar: number; added: boole
 export type NewWatch = { person: string; calendar: number; added?: boolean; changed?: boolean; removed?: boolean; answered?: boolean }
 
 export type GetPath = '/' | '/busy' | '/calendars' | `/calendars/${string}/export` | `/calendars/${string}/shares` | `/calendars/${string}/watched` | '/days' | '/events' | '/export' | '/guests' | '/offers' | '/people' | '/search'
-export type PostPath = '/calendars' | `/calendars/${string}/import` | `/calendars/${string}/leave` | '/events' | '/events/answer' | '/events/delete' | '/events/forward' | '/events/undo'
+export type PostPath = '/calendars' | `/calendars/${string}/import` | `/calendars/${string}/leave` | '/events' | '/events/answer' | '/events/delete' | '/events/forward' | '/events/message' | '/events/undo'
 export type PutPath = `/calendars/${string}` | `/calendars/${string}/listed` | `/calendars/${string}/shares` | `/calendars/${string}/shown` | `/calendars/${string}/watched` | '/events' | '/settings'
 export type DeletePath = `/calendars/${string}` | `/calendars/${string}/shares/${string}`
 

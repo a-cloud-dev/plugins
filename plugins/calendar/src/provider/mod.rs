@@ -169,6 +169,13 @@ pub fn one(key: Key) -> Result<Option<Stored>> {
     Ok(get(&[key])?.into_iter().next())
 }
 
+pub fn one_of_mine(key: Key) -> Result<Stored> {
+    if store::by_id(&key.calendar)?.role != Role::Owner {
+        return Err(Error::denied());
+    }
+    one(key)?.ok_or_else(Error::not_found)
+}
+
 pub fn relocate(object: &Stored, calendar: &str) -> Result<()> {
     let held = calendars()?;
     let owner_of = |id: &str| {

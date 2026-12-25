@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { UploadIcon, XIcon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
-import { FilePicker } from '@/ui/FilePicker'
 import { useEnv } from '../state/env'
+import { ImportPicker } from './ImportPicker'
 import { useImport } from './useImport'
 
 export function Welcome({ home }: { home: string }) {
@@ -17,7 +17,7 @@ export function Welcome({ home }: { home: string }) {
       </p>
       <Button compact variant="neutral" icon={UploadIcon} onClick={() => start(home)}>{t('cal.welcome.import')}</Button>
       <IconButton small icon={XIcon} label={t('cal.close')} onClick={() => setClosed(true)} />
-      <FilePicker ref={picker} accept=".ics,.csv,text/calendar,text/csv" onFiles={(files) => files[0] && take(files[0])} />
+      <ImportPicker picker={picker} onFile={take} />
     </section>
   )
 }

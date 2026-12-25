@@ -51,7 +51,3 @@ export function Dialog({ open, onOpenChange, title, hideTitle, phoneBar, descrip
     </Root>
   )
 }
-
-export function DialogActions({ children }: { children: ReactNode }) {
-  return <DialogFooter>{children}</DialogFooter>
-}

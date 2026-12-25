@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { CalendarInfo, Participant } from '../engine/model'
-import { canPassOn, isFromOutside, mayChange } from './forward'
+import { canPassOn, canWrite, isFromOutside, mayChange } from './forward'
 
 const person = (email: string, roles: Participant['roles']): Participant => ({ name: email, email, roles, participationStatus: 'accepted', kind: 'individual' })
 const calendar = (id: string, owner: string | null) => ({ id, owner }) as CalendarInfo
@@ -39,4 +39,13 @@ test('a guest changes an event only with leave, and only from an organizer here'
   expect(mayChange(asked('eve@outside.example', true))).toBe(false)
   expect(mayChange({ ...asked('anna', true), status: 'cancelled' })).toBe(false)
   expect(mayChange({ ...asked('anna', false), isInvitation: false })).toBe(true)
+})
+
+test('whoever is on the list writes to the others, and nobody writes to themselves', () => {
+  const both = invited('anna')
+  expect(canWrite(both, CALENDARS, ['ben'])).toBe(true)
+  expect(canWrite(both, CALENDARS, ['anna'])).toBe(true)
+  expect(canWrite(both, CALENDARS, ['mia'])).toBe(false)
+  expect(canWrite({ ...both, calendarId: 'theirs' }, CALENDARS, ['ben'])).toBe(false)
+  expect(canWrite({ ...both, fields: { participants: { a: person('anna', ['owner']) } } }, CALENDARS, ['anna'])).toBe(false)
 })

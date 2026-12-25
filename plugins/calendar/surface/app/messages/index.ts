@@ -1,4 +1,4 @@
-import { interpolate, useLocale, type Locale } from '@/host/i18n'
+import { interpolate, type Locale } from '@/host/i18n'
 import { deCalendar } from './de'
 import { enCalendar } from './en'
 
@@ -10,10 +10,6 @@ const catalogues: Record<Locale, Record<CalendarMessageKey, string>> = { en: enC
 
 export function calendarTranslator(locale: Locale): CalendarTranslator {
   return (key, params) => interpolate(catalogues[locale][key], params, locale)
-}
-
-export function useCalendarT(): CalendarTranslator {
-  return calendarTranslator(useLocale())
 }
 
 export type { Locale }

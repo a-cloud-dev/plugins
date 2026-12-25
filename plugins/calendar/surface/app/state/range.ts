@@ -1,5 +1,5 @@
 import { monthWeekStarts, timeGridDays } from '@/ui/schedule/range'
-import { addMonthsToDay, dayNumberOf, dayOfYmd, ymdOfDay } from '../engine/time'
+import { addMonthsToDay, dayOfYmd, ymdOfDay } from '../engine/time'
 
 export type ViewKind = 'day' | '4days' | 'week' | 'workweek' | 'month' | 'year' | 'agenda'
 
@@ -69,8 +69,4 @@ export function stepAnchor(view: ViewKind, anchor: number, direction: 1 | -1): n
     case 'year':
       return addMonthsToDay(anchor, 12 * direction)
   }
-}
-
-export function todayOf(nowMs: number, zoneOffset: number): number {
-  return dayNumberOf(nowMs + zoneOffset)
 }

@@ -89,6 +89,7 @@ mod pages {
     use crate::settings::{self, Settings};
     use crate::sharing::{self, Wanted as Share};
     use crate::transfer::{self, Text};
+    use crate::writing::{self, Written};
 
     #[get("/")]
     fn home(asked: Query<Asked>) -> Result<Answer> {
@@ -231,6 +232,11 @@ mod pages {
     fn forward_event(wanted: Json<Forward>) -> Result<Answer> {
         edit::forward(&wanted)?;
         Ok(done())
+    }
+
+    #[post("/events/message")]
+    fn write_to_guests(wanted: Json<Written>) -> Result<Answer> {
+        data(&writing::write(&wanted)?)
     }
 
     #[post("/events/undo")]

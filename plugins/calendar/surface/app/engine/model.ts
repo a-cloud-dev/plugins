@@ -137,17 +137,6 @@ export const FULL_RIGHTS: CalendarRights = {
   mayDelete: true,
 }
 
-export const READ_ONLY_RIGHTS: CalendarRights = {
-  mayReadFreeBusy: true,
-  mayReadItems: true,
-  mayWriteAll: false,
-  mayWriteOwn: false,
-  mayUpdatePrivate: false,
-  mayRSVP: false,
-  mayAdmin: false,
-  mayDelete: false,
-}
-
 export const EVENT_DEFAULTS: EventFields = {
   title: '',
   description: '',

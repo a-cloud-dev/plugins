@@ -1,7 +1,7 @@
 import { isMe } from '../engine/identity'
 import type { CalendarInfo, EventFields, EventKind, EventPatch, FreeBusyStatus, Link, Participant, Privacy, RecurrenceRule } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
-import { dayOfIso, formatDuration, formatLocal, formatLocalDate, MS_DAY, MS_MINUTE, parseLocal, zoneTable } from '../engine/time'
+import { dayOfIso, formatDuration, formatLocal, formatLocalDate, MS_DAY, MS_MINUTE, zoneTable } from '../engine/time'
 import { plainOf, richOf } from '../text/rich'
 import type { Interval } from '@/ui/schedule/machine'
 import { choiceForRule, type RepeatChoice } from './repeat'

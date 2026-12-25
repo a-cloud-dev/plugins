@@ -1,6 +1,6 @@
 import { useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 import { ContextMenu as ContextPrimitive, DropdownMenu as DropdownPrimitive } from 'radix-ui'
-import { keepMovedFocus, returnFocusInto } from './hooks/returnFocus'
+import { returnFocusInto } from './hooks/returnFocus'
 import { glyph, type LucideIcon } from './Icon'
 import { surfaceClass } from './shadcn/popover'
 import { cn } from './shadcn/utils'
@@ -169,27 +169,5 @@ export function Menu({ trigger, entries, align = 'start', side = 'bottom', open,
         </DropdownPrimitive.Content>
       </DropdownPrimitive.Portal>
     </DropdownPrimitive.Root>
-  )
-}
-
-type ContextProps = {
-  children: ReactElement<{ onContextMenu?: (event: MouseEvent<HTMLElement>) => void }>
-  entries: readonly MenuEntry[]
-  onOpen?: () => void
-  disabled?: boolean
-}
-
-export function ContextMenu({ children, entries, onOpen, disabled }: ContextProps) {
-  return (
-    <ContextPrimitive.Root modal={false} onOpenChange={(next) => (next ? onOpen?.() : undefined)}>
-      <ContextPrimitive.Trigger asChild disabled={disabled}>
-        {children}
-      </ContextPrimitive.Trigger>
-      <ContextPrimitive.Portal>
-        <ContextPrimitive.Content data-slot="menu" className={contentClass} onCloseAutoFocus={keepMovedFocus}>
-          <Entries parts={ContextPrimitive} entries={entries} />
-        </ContextPrimitive.Content>
-      </ContextPrimitive.Portal>
-    </ContextPrimitive.Root>
   )
 }

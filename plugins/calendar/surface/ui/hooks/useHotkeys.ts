@@ -27,13 +27,6 @@ export function useHotkeys(handler: (event: HotkeyEvent) => void, enabled = true
   }, [enabled])
 }
 
-export function focusFirst(selector: string): boolean {
-  const target = document.querySelector<HTMLElement>(selector)
-  if (!target) return false
-  target.focus()
-  return true
-}
-
 export function moveFocus(selector: string, delta: number, fromSelector: string | null = null): HTMLElement | null {
   const items = [...document.querySelectorAll<HTMLElement>(selector)]
   if (items.length === 0) return null

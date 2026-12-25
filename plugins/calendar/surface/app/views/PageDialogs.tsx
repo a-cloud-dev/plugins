@@ -21,6 +21,7 @@ import { ForwardDialog } from '../ui/ForwardDialog'
 import { QuickCreate } from '../ui/QuickCreate'
 import { ScopeDialog } from '../ui/ScopeDialog'
 import { ShortcutsDialog } from '../ui/ShortcutsDialog'
+import { WriteDialog } from '../ui/WriteDialog'
 import { guestsOf } from './guests'
 import { isChangedByOthers, useKeptWords, type KeptWords } from './keptWords'
 import { toastLabel, type createActions } from './pageActions'
@@ -134,6 +135,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named
   const { editor, editorBase } = view
   const rescued = editor ? rescuedDraft(editor, editing, model.state.calendars) : null
   const forwarding = view.forwarding === null ? undefined : model.occurrenceMap.get(view.forwarding)
+  const writing = view.writing === null ? undefined : model.occurrenceMap.get(view.writing)
   const save = () => {
     if (!editor) return
     dispatch({ type: 'editor', value: null })
@@ -151,6 +153,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named
         onCopy={(calendarId) => popover && actions.duplicate(popover, calendarId)}
         onColor={(color) => popover && actions.requestEdit('edited', popover, { color })}
         onForward={() => popover && dispatch({ type: 'forwarding', value: popover.id })}
+        onWrite={() => popover && dispatch({ type: 'writing', value: popover.id })}
         onRsvp={(said) => popover && actions.rsvp(popover, said)}
         onAccept={(proposed) => popover && actions.accept(popover, proposed)}
       />
@@ -169,6 +172,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named
       ) : null}
       <Scopes view={view} dispatch={dispatch} model={model} actions={actions} words={words} />
       {forwarding ? <ForwardDialog occurrence={forwarding} onClose={() => dispatch({ type: 'forwarding', value: null })} /> : null}
+      {writing ? <WriteDialog occurrence={writing} onClose={() => dispatch({ type: 'writing', value: null })} /> : null}
       {view.printing ? <PrintSheet view={view} model={model} onDone={() => dispatch({ type: 'printing', value: false })} /> : null}
       <ShortcutsDialog open={view.shortcuts} onClose={() => dispatch({ type: 'shortcuts', value: false })} />
     </>

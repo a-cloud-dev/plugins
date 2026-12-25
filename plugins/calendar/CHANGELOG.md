@@ -8,6 +8,8 @@
 - The year opens with a thousand endless series too; it failed there before.
 - Whoever is invited, by people here or from outside, is reminded as set in their own calendar. Whole days take the reminders for whole days; an invitation from outside rang at 23:30 the day before.
 - An event one has declined no longer rings, also a single date of a series.
+- Whoever is on the guest list writes a short message to the others: people here get a notice, guests from outside an email. It replaces the link to one's own mail program.
+- One time is written the same way in the grid, in the card and in the fields.
 
 ## 3.3.0
 

@@ -6,10 +6,9 @@
 
 **For Mail** (`dates` 1.5.0): call `reached_at(addresses)` with all addresses a person has from you, when they change, and `arrived(text, from)` for every mail with a `text/calendar` part, again does no harm. **For Chat:** `busy(people, from, to)` gives `BusyTimes`.
 
-**New too:** guests are suggested from Contacts (`find`), tried with de4776c1 side by side. A calendar shared with everyone is offered instead of filling every list. For every calendar one chooses what to hear of. Guests invite others, and the organizer can forbid that or hide the guests from each other. A series can be answered from one date on. **Repaired:** a guest added to a series was missing on dates somebody had answered alone, and one taken out stayed there. Guests propose other days for whole days too. **Next:** the pieces proven by tests only, in the browser.
+**The round before the release is done**, all six points, proof and numbers in `SCORECARD.md`. Mended: an import of 20,000 events failed, the year failed with 1,000 endless series. **The secret between two real servers holds:** invited, answered, changed and called off by mail between two clouds; forged or strange mail changed nothing. Found on the way: people invited here got no reminder at all, and declined events still rang. New: a message to all guests. What is still worse waits for the core or for Mail, or is not to be built. **Not proven:** beside the real Mail and Chat, on a real phone, with the mail programs of others. **For all:** a page that makes more than 60 calls in 10 s is stopped by a.cloud; whoever loads again on every change should look at that, ours is in `page/pace.ts`.
 
-**Round before the release:** the fresh cloud, the update with data and speed are done, numbers in `SCORECARD.md`. Mended: an import of 20,000 events failed, the year failed with 1,000 endless series. **The secret between two real servers holds:** invited, answered, changed and called off by mail between two clouds; forged or strange mail changed nothing. Found on the way: people invited here got no reminder at all, and declined events still rang. **For all:** a page that makes more than 60 calls in 10 s is stopped by a.cloud; whoever loads again on every change should look at that, ours is in `page/pace.ts`.
+**Next:** the patches `core-fix/*` together with Calendar in a real a.cloud, then the next worst lines.
 
 **Waits for:** `directory::members(group)`, `acloud::caller()`, and Mail calling `arrived` and `reached_at`.
-
 **Questions:** none.

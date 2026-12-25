@@ -18,6 +18,10 @@ de = "{who} hat {title} abgesagt"
 en = "{who} invited {guests} to {title}"
 de = "{who} hat {guests} zu {title} eingeladen"
 
+[notifications.wrote]
+en = "{who}, {title}: {text}"
+de = "{who}, {title}: {text}"
+
 [notifications.answered]
 en = "{who} answered {title}"
 de = "{who} hat auf {title} geantwortet"

@@ -47,12 +47,13 @@ export function makeFormatter(locale: string, zone: string): Formatter {
   const utc = (day: number) => new Date(day * MS_DAY)
   const day = (options: Intl.DateTimeFormatOptions) => (value: number) => formatter(locale, 'UTC', options).format(utc(value))
   const hour12 = formatter(locale, zone, { hour: 'numeric' }).resolvedOptions().hour12 === true
-  const time = (ms: number) => formatter(locale, zone, { hour: 'numeric', minute: '2-digit' }).format(ms)
-  const timeIn = (ms: number, other: string) => formatter(locale, other, { hour: 'numeric', minute: '2-digit' }).format(ms)
-  const timeTight = (ms: number) => (hour12 ? tight(formatter(locale, zone, { hour: 'numeric', minute: '2-digit' }).formatToParts(ms)) : time(ms))
+  const clock: Intl.DateTimeFormatOptions = { hour: hour12 ? 'numeric' : '2-digit', minute: '2-digit' }
+  const timeIn = (ms: number, other: string) => formatter(locale, other, clock).format(ms)
+  const time = (ms: number) => timeIn(ms, zone)
+  const timeTight = (ms: number) => (hour12 ? tight(formatter(locale, zone, clock).formatToParts(ms)) : time(ms))
   const dateOf = (ms: number) => formatter(locale, zone, { dateStyle: 'short' }).format(ms)
-  const timeRange = (startMs: number, endMs: number) => (dateOf(startMs) === dateOf(endMs) ? formatter(locale, zone, { hour: 'numeric', minute: '2-digit' }).formatRange(startMs, endMs) : `${time(startMs)} – ${time(endMs)}`)
-  const hourLabelIn = (ms: number, other: string) => formatter(locale, other, hour12 ? { hour: 'numeric' } : { hour: '2-digit', minute: '2-digit' }).format(ms)
+  const timeRange = (startMs: number, endMs: number) => (hour12 && dateOf(startMs) === dateOf(endMs) ? formatter(locale, zone, clock).formatRange(startMs, endMs) : `${time(startMs)} – ${time(endMs)}`)
+  const hourLabelIn = (ms: number, other: string) => formatter(locale, other, hour12 ? { hour: 'numeric' } : clock).format(ms)
   const monthYear = day({ month: 'long', year: 'numeric' })
   const monthLong = day({ month: 'long' })
   const thisYear = new Date().getUTCFullYear()
@@ -88,7 +89,7 @@ export function makeFormatter(locale: string, zone: string): Formatter {
       }
       const sameDay = startDay === endDay - 1 || startDay >= endDay
       return sameDay
-        ? `${dayLong(startDay)}  ·  ${time(startMs)} – ${time(endMs)}`
+        ? `${dayLong(startDay)}  ·  ${timeRange(startMs, endMs)}`
         : `${dayMedium(startDay)} ${time(startMs)} – ${dayMedium(endDay - 1)} ${time(endMs)}`
     },
     zoneName: (other, ms) => formatter(locale, other, { timeZoneName: 'short' }).formatToParts(ms).find((part) => part.type === 'timeZoneName')?.value ?? other,
