@@ -69,6 +69,14 @@ en = "The list of contacts in dark colours"
 de = "Die Liste der Kontakte in dunklen Farben"
 
 [[changelog]]
+version = "0.3.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Files of old phones, spreadsheets and mail programs are read whole, also when they are damaged in places.", "People who only share a phone number are no longer suggested as duplicates. Where one address has two names, merging all at once leaves them out.", "The form can be filled in with the keyboard alone, without losing the place."]
+de = ["Dateien alter Handys, aus Tabellen und Mailprogrammen werden ganz gelesen, auch wenn sie stellenweise beschädigt sind.", "Wer nur eine Telefonnummer teilt, wird nicht mehr als doppelt vorgeschlagen. Hat eine Adresse zwei Namen, lässt „Alle zusammenführen“ sie aus.", "Das Formular lässt sich ganz mit der Tastatur ausfüllen, ohne die Stelle zu verlieren."]
+
+[[changelog]]
 version = "0.3.3"
 date = "2026-12-25"
 

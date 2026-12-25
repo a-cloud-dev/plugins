@@ -24,6 +24,8 @@ Done in the plugin: a `Surface` draws the contacts and `surface.print()` prints 
 
 ## 8. Small ones
 
+In `core-fix/spoken`: the title that is said, the toast that goes with its element, the focus after a deleted row.
+
 - On a phone the new round button lies over the arrow to the next page of a `Table` until the page is scrolled to its end. Wanted: the row with the pages keeps clear of it.
 - `to` on an action of a `Table` row, as cells have it: a `mailto:` or `tel:` link. On a phone the columns are hidden, and "Call" in the menu of a row cannot be offered.
 - A text over the limit of an element stops the whole page ("Table: Invalid length: Expected <=200"). One long value written by a phone was enough to close the list for everybody who shares the address book. Mended here by shortening each value; wanted: the kit cuts a text of a mark or a cell by itself.

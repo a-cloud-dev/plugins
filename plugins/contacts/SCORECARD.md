@@ -1,6 +1,6 @@
 # Score card: Contacts against Google Contacts
 
-State of 2026-12-25, SDK 711f257 (0.92.0), a.cloud 4e3818f9, version 0.3.3; what was walked on 0.3.0 stands under "The round before the release". 0.3.1 only changes which day a birthday belongs to, 0.3.2 keeps a note that was begun when the page is loaded anew, 0.3.3 gives a visit that did not arrive its words, `a visit that did not arrive says so in words, never with its code`. A B without a name of a server was on efc3b144 and the kit 0.86.0. On 805397b1 were walked again: every page at 1440 light English and 375 dark German, and the menus on a phone. On 52ea6e80: list, card, form and address books in the same two ways, two people sharing a book with the script that speaks as a phone (33 steps, all right), and the reports of a second app. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
+State of 2026-12-25, SDK 711f257 (0.92.0), a.cloud 4e3818f9, version 0.3.4; what was walked on 0.3.0 stands under "The round before the release". 0.3.1 only changes which day a birthday belongs to, 0.3.2 keeps a note that was begun when the page is loaded anew, 0.3.3 gives a visit that did not arrive its words, `a visit that did not arrive says so in words, never with its code`. A B without a name of a server was on efc3b144 and the kit 0.86.0. On 805397b1 were walked again: every page at 1440 light English and 375 dark German, and the menus on a phone. On 52ea6e80: list, card, form and address books in the same two ways, two people sharing a book with the script that speaks as a phone (33 steps, all right), and the reports of a second app. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
 The number in brackets is the help page, `https://support.google.com/contacts/answer/<number>`. Rows with *(known)* have no help page that says it; there the verdict rests on general knowledge of the product. Google Contacts itself was not operated for this comparison, so its seconds are not measurable here.
 
@@ -54,7 +54,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 
 | Function | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Suggestions, merge one, merge all [7078226] | 2 | better | `duplicates_are_suggested_and_merged_without_loss`, B: each says why, shows the result before, and can be put aside |
+| Suggestions, merge one, merge all [7078226] | 2 | better | `duplicates_are_suggested_and_merged_without_loss`, B: each says why, shows the result before, and can be put aside. People who share only a number are not suggested, `people_who_share_a_telephone_are_not_taken_for_one`; one address with two names carries a warning and is left out of "Merge all", `one_address_with_two_names_is_suggested_but_never_merged_unseen` |
 | Merge chosen contacts [7078226] | 2 | better | `chosen_contacts_are_merged_with_the_chosen_name`, B: where they differ, one chooses |
 | Take a merge back | 2 | better | B: one click or `z`. In Google only by taking all contacts back to an earlier time [7078226] |
 | Suggestions to add missing details *(known)* | 1 | equal | `an_address_missing_at_a_saved_contact_is_suggested_added_and_dismissed`, `a_number_under_a_mail_of_a_person_is_suggested_added_and_dismissed`, B: a mail address one wrote to, and the telephone numbers under a mail of the person (`heard`, told by a mail app), each with one click. Google also knows jobs and pictures from profiles, which do not exist here |
@@ -63,7 +63,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 
 | Function | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Import vCard and CSV [15147365] | 2 | better | `a_file_of_cards_is_taken_once_with_a_report`, `german_columns_and_semicolons_are_understood`, B: 10,000 at once (Google: 3,000), existing ones are skipped, a report names what failed, one click takes it back |
+| Import vCard and CSV [15147365] | 2 | better | `a_file_of_cards_is_taken_once_with_a_report`, `german_columns_and_semicolons_are_understood`, B: 10,000 at once (Google: 3,000), existing ones are skipped, a report names what failed, one click takes it back. Odd files, `src/exchange/odd_tests.rs`: see "Odd files" |
 | Export as Google CSV, Outlook CSV, vCard: all, a label, the chosen [7199294] | 2 | equal | `what_was_exported_for_google_comes_back_the_same`, `a_large_export_is_made_in_steps_and_loses_nothing`, B |
 | Sync with phones and computers [2753077] | 3 | equal | CardDAV of this app, walked on a real server by a script that speaks as a phone (33 steps, two people); no real phone yet. `what_a_phone_changes_is_there_at_the_next_visit`, `a_card_is_written_as_it_was_read`: unknown lines of a phone are kept |
 
@@ -168,9 +168,15 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (146 tests against PostgreSQL 17) and `build` are green, 62 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (163 tests against PostgreSQL 17) and `build` are green, 69 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
-Still open: a run with a screen reader.
+Still open: a run with a real screen reader. What follows was read from the accessibility tree and the live regions of Chromium.
+
+**The walk with the keyboard alone (B, 0.3.4).** New contact, rows added and taken away, a kind chosen, save, edit, cancel, star, note, delete with its question, undo, search, compare, merge, put aside, restore. In this app mended: a new row takes the cursor, "Remove" names the value, the question before deleting is a window with title and text, "More fields" no longer opens again by itself, `page/spoken.test.ts`. Five pages at 375 in German walked too, axe finds nothing. For the core the focus after a choice, after a deleted row and what is said of a new page lie in `core-fix/spoken`, and only with it does the whole walk keep its place; on this pair it does not yet. Not tried: Firefox and Safari.
+
+**Odd files (0.3.4).** Invented files, read by tests and five of them in the browser: vCard 2.1 with quoted-printable, bare kinds and pictures; a mark before the first card, which lost that card silently; a card cut off, which was lost silently; line ends inside a note; a letter cut in two by a line; one card or row in an old encoding, which spoiled a hundred others; `sep=;`, `="0170"` and UTF-16 without a mark; the columns of Thunderbird. A card that is right stays as it was to the letter, `a_card_that_is_right_stays_as_it_was_to_the_letter`. The files are written after the formats as they are documented, none came from a real export.
+
+**Merge suggestions with 20,000 more contacts (B, 0.3.4).** 20,109 contacts, some 2,000 of them sharing a mail address and a number: 280 to 327 ms, slowest 390. Not compared with 0.3.3 on the same data; the names of all candidates are read as well now.
 
 **Large amounts.** One call has a budget of work, and pictures use it up. Until this check the first visit with 10,000 contacts answered with an error page, an import with 150 pictures of 47 KB stopped, and a label for 100 contacts with pictures failed. Now the first visit, import, export and every action on many contacts do what fits and go on by themselves under the same step, so one undo takes all of it back (`a_large_selection_goes_on_until_all_is_done_and_is_undone_at_once`, `a_file_is_read_in_pieces_and_large_pictures_are_no_obstacle`, `a_long_table_is_read_in_pieces`). B, on a real server:
 
