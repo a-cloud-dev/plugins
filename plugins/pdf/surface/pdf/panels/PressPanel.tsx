@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useWords } from '../../core/words.ts'
 import { useHost, useMay, useSession } from '../host.ts'
-import { PRESS, quieted, verdict, type Pressed } from '../press.ts'
+import { lacksBleed, PRESS, quieted, verdict, type Pressed } from '../press.ts'
 import type { Judged } from '../rules.ts'
 import { Where } from '../Where.tsx'
 import { stemOf } from './ExportPanel.tsx'
@@ -42,21 +42,30 @@ function Grey() {
   )
 }
 
-function Copy() {
+function Copy({ told }: { told: Pressed }) {
   const { session, saving, file } = useHost()
   const say = useWords()
   const [busy, setBusy] = useState(false)
+  const lacks = lacksBleed(told.rules)
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  const bleed = lacks !== 'no' && (chosen ?? lacks === 'narrow')
   const save = async () => {
     setBusy(true)
-    const bytes = await session.export('press')
+    const bytes = await session.export('press', { bleed })
     if (bytes) await saving.export([{ name: `${stemOf(file.name)} ${say(['print', 'Druck'])}.pdf`, bytes }], session.refuse)
     setBusy(false)
   }
   return (
     <section className="outcome" aria-label={say(['Copy for the printer', 'Kopie für die Druckerei'])}>
+      {lacks === 'no' ? null : (
+        <label className="check">
+          <input type="checkbox" checked={bleed} onChange={(event) => setChosen(event.currentTarget.checked)} />
+          <span>{say(['Add 3 mm of bleed: the edge of every page is mirrored outwards', '3 mm Beschnitt ergänzen: Der Rand jeder Seite wird nach außen gespiegelt'])}</span>
+        </label>
+      )}
       <Where />
       <button type="button" className="filled" disabled={busy} onClick={() => void save()}>
-        {busy ? say(['Saving…', 'Wird gesichert …']) : say(['Save a copy with fonts', 'Kopie mit Schriften sichern'])}
+        {busy ? say(['Saving…', 'Wird gesichert …']) : say(['Save a copy', 'Kopie sichern'])}
       </button>
     </section>
   )
@@ -79,7 +88,7 @@ function Judging({ told }: { told: Pressed }) {
       <Judgements all={wrong} rules={PRESS} words={['To mend', 'Zu beheben']} way={way} open />
       <Judgements all={of('manual')} rules={PRESS} words={['Look yourself', 'Selbst ansehen']} way={way} open />
       <Judgements all={of('passed')} rules={PRESS} words={['Fine', 'In Ordnung']} way={way} open={wrong.length === 0} />
-      {told.fonts.length > 0 ? <Copy /> : null}
+      {told.fonts.length > 0 || lacksBleed(told.rules) !== 'no' ? <Copy told={told} /> : null}
       <Grey />
     </>
   )

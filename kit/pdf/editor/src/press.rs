@@ -1,3 +1,4 @@
+use crate::bleed::{LEAST, with_bleed};
 use crate::desk::Desk;
 use crate::standins::with_stand_ins;
 use pdfcraft_engine::{ColourTarget, ConvertColours, Edit};
@@ -7,7 +8,6 @@ use std::collections::BTreeMap;
 
 const COARSE: f64 = 150.0;
 const SOFT: f64 = 300.0;
-const BLEED: f64 = 2.0;
 const MOST: usize = 100;
 
 #[derive(Deserialize)]
@@ -47,13 +47,14 @@ fn stated(rule: &str, status: &str) -> Value {
 }
 
 impl Desk {
-    pub(crate) fn for_press(&mut self) -> Result<Vec<u8>, String> {
+    pub(crate) fn for_press(&mut self, bleed: bool) -> Result<Vec<u8>, String> {
         let bytes = self.save().map(with_stand_ins)?;
         let copy = self.aside(bytes.clone())?;
         let made = self.session.get(copy);
         let left = made.map(|made| made.print_readiness().fonts_not_embedded);
         self.session.close(copy);
         match left {
+            Some(left) if left.is_empty() && bleed => with_bleed(bytes),
             Some(left) if left.is_empty() => Ok(bytes),
             Some(left) => Err(format!("unembedded: {}", left.join(", "))),
             None => Err("no file is open".into()),
@@ -78,7 +79,7 @@ impl Desk {
         };
         let margin = |sides: [f64; 4]| sides.into_iter().fold(f64::INFINITY, f64::min);
         let trimmed = told.pages.iter().filter(|page| page.trim_set);
-        let tight = trimmed.filter(|page| margin(page.bleed_margin_mm) < BLEED);
+        let tight = trimmed.filter(|page| margin(page.bleed_margin_mm) < LEAST);
         let untrimmed = told.pages.iter().filter(|page| !page.trim_set);
         let mut fonts = told.fonts_not_embedded.clone();
         fonts.sort();

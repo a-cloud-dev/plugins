@@ -69,8 +69,8 @@ version = "0.3.0"
 date = "2026-12-25"
 
 [changelog.entries]
-en = ["Scanned pages can be put straight, and grey or shaded paper can be lightened and cleaned up."]
-de = ["Gescannte Seiten lassen sich gerade rücken, graues oder schattiges Papier aufhellen und säubern."]
+en = ["Scanned pages can be put straight, and grey or shaded paper can be lightened. The copy for the printer gets 3 mm of bleed if wanted."]
+de = ["Gescannte Seiten lassen sich gerade rücken, graues Papier aufhellen. Die Kopie für die Druckerei bekommt auf Wunsch 3 mm Beschnitt."]
 
 [[changelog]]
 version = "0.2.0"

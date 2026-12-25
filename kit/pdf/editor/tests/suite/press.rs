@@ -89,3 +89,84 @@ fn a_copy_for_the_printer_holds_its_fonts() {
     let refused = desk(own).export(&json!({ "as": "press" }).to_string());
     assert_eq!(refused.unwrap_err(), "unembedded: Boathouse");
 }
+
+fn with_bleed(desk: &mut Desk) -> Desk {
+    let asked = json!({ "as": "press", "bleed": true }).to_string();
+    crate::made::desk(desk.export(&asked).unwrap())
+}
+
+fn edged(boxes: &str) -> Desk {
+    let drawn =
+        "1 0 0 rg 0 0 100 400 re f 0 0 1 rg 100 0 100 400 re f 0 1 0 rg 100 380 100 20 re f";
+    desk(written(&[
+        "<< /Type /Catalog /Pages 2 0 R >>".into(),
+        "<< /Type /Pages /Kids [4 0 R] /Count 1 /MediaBox [0 0 200 400] >>".into(),
+        "<< /Title (Invented card) >>".into(),
+        format!("<< /Type /Page /Parent 2 0 R {boxes} /Contents 5 0 R >>"),
+        stream(drawn),
+    ]))
+}
+
+fn dot(desk: &mut Desk, x: usize, y: usize) -> [u8; 3] {
+    let drawn = desk
+        .picture(&json!({ "page": 0, "scale": 1.0 }).to_string())
+        .unwrap();
+    let wide = u32::from_le_bytes(drawn[..4].try_into().unwrap()) as usize;
+    let at = 8 + (y * wide + x) * 4;
+    drawn[at..at + 3].try_into().unwrap()
+}
+
+const RED: [u8; 3] = [255, 0, 0];
+const GREEN: [u8; 3] = [0, 255, 0];
+const BLUE: [u8; 3] = [0, 0, 255];
+
+#[test]
+fn colour_runs_past_the_edge_in_a_copy_with_bleed() {
+    let mut made = with_bleed(&mut edged(""));
+
+    assert_eq!(told(&mut made, "bleed")["status"], "passed");
+    assert_eq!(told(&mut made, "trim")["status"], "passed");
+    assert_eq!(
+        made.view().unwrap()["pages"][0]["width"]
+            .as_f64()
+            .unwrap()
+            .round(),
+        217.0
+    );
+    for (x, y, colour) in [
+        (2, 200, RED),
+        (8, 200, RED),
+        (214, 200, BLUE),
+        (150, 2, GREEN),
+        (214, 2, GREEN),
+        (2, 414, RED),
+        (150, 414, BLUE),
+        (150, 14, GREEN),
+    ] {
+        let seen = dot(&mut made, x, y);
+        assert_eq!(seen, colour, "{x} {y}");
+    }
+}
+
+#[test]
+fn a_file_with_enough_bleed_keeps_its_pages() {
+    let boxes = "/TrimBox [10 10 190 390]";
+    let made = with_bleed(&mut edged(boxes));
+    let page = made.view().unwrap()["pages"][0].clone();
+
+    assert_eq!(page["width"], 200.0);
+    assert!(!has(&unpacked(&made.save().unwrap()), "Bleed1"));
+}
+
+#[test]
+fn a_narrow_bleed_is_widened_around_the_cutting_edge() {
+    let mut made = with_bleed(&mut edged("/TrimBox [3 3 197 397]"));
+
+    assert_eq!(told(&mut made, "bleed")["status"], "passed");
+    let wide = made.view().unwrap()["pages"][0]["width"].as_f64().unwrap();
+    assert_eq!(wide.round(), 211.0);
+    assert_eq!(
+        [dot(&mut made, 1, 200), dot(&mut made, 209, 200)],
+        [RED, BLUE]
+    );
+}

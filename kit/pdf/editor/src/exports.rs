@@ -136,7 +136,7 @@ impl Desk {
                 .export_data(self.doc, DataFormat::Csv, false, true),
             "txt" => return self.words(),
             "archive" => return self.archived(),
-            "press" => return self.for_press(),
+            "press" => return self.for_press(asked["bleed"].as_bool().unwrap_or(false)),
             "black" => return self.blacked(asked["clean"].as_bool().unwrap_or(true)),
             _ => return Err("the format is not known".into()),
         };
