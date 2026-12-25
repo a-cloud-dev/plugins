@@ -8,8 +8,8 @@
 
 **For the platform:** nearly half of the 98 to 251 queries of a page are one and the same question of the connection pool, last paragraph of `CORE-REQUESTS.md`. Of our list three faults are gone with 0.93.1; still there is one line that concerns every app: a title of a person above 200 letters stops a page.
 
-**Next:** `membersOf` as soon as `directory::members` is named. Not tried: a real screen reader, Firefox and WebKit.
+**Next:** our half for `wants` and `members` is written against both patches and waits, not pushed, for the pair that holds them: 330 server tests and 177 page tests green there. `membersOf("Night watch")` finds the work of a group for its members and administrators, everybody else gets a clear refusal; a rule needs the project to be shared with the group. An issue opened beside a board of 2,000 reads 24 instead of 361 ms in the test program (not measured in a server yet). Not tried: a real screen reader, Firefox and WebKit.
 
-**Waits for** (since 2026-12-23, in `CORE-REQUESTS.md`): more than 2,000 cards on a `Board` for (1), members of a group for (3), pages without sign-in for (5), choices in the cells of a `Table` for (4), lines on a `Board` for (2).
+**Waits for** (since 2026-12-23, in `CORE-REQUESTS.md`): the next pair; more than 2,000 cards on a `Board` for (1), members of a group for (3), pages without sign-in for (5), choices in the cells of a `Table` for (4), lines on a `Board` for (2).
 
-**Questions:** none.
+**Questions:** may that half lie on a branch of its own, `app/projects-next`, so that it is not lost with this machine? Without an answer it stays local.
