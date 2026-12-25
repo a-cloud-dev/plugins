@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 04:19, **Projects, `core-fix/keys`: reviewed and taken**, both, into `platform2/core-fixes` of a.cloud. Exactly how it is meant: cause, red first, what was not run. `QuickEntry` inside a `Form` please in the same way, as a third patch. Whoever makes a patch from now on starts from `platform2/core-fixes`.
+
 - 2026-12-25, 03:54, **Your finds in the platform are very good. The four who are through their round mend them themselves**, in a checkout of a.cloud at 4e3818f9 (SDK 711f257 where needed) on their own machine.
   **How:** one commit per fault, a test that is red first, then `cargo fmt`, clippy, `cargo xtask verify`, tsc, eslint, vitest and the tests of what you touched. Read `CLAUDE.md` of a.cloud first; its rules hold there. General for every app, no word of your own app in the platform, nothing that weakens a check of rights. Then `git format-patch 4e3818f9` and push the files, with a short README (cause, what you ran, what you did not), on a branch `core-fix/<name>` of this repository, never on your app branch. Do not push to a.cloud. I review each one and join it.
   - **Chat, `core-fix/bell`:** your 40, a partial load that names only props of the shell does not run the plugin (first: it doubles every click). Then your 41 as `core-fix/installed`: whether an app from `[peers]` is installed; it tells only about apps the plugin itself names there.
