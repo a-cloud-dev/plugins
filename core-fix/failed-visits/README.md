@@ -30,3 +30,7 @@ One fault of the platform, one commit, on `platform2/core-fixes` ac2ea981 (`git 
 ## What did not run
 
 Firefox, WebKit, a real phone, the other apps.
+
+## Chat, read in the code only, 2026-12-25
+
+Chat uses `useVisit` for going to a page and never for saving, that all goes through `useCall`. So neither the fault nor the new `failed 0` reaches it. The patch itself was not run with Chat.
