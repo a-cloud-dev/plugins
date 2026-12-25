@@ -36,9 +36,17 @@ pub struct Editor {
 }
 
 #[data]
+#[serde(rename_all = "lowercase")]
+pub enum Outcome {
+    Saved,
+    Conflict,
+    Refused,
+}
+
+#[data]
 pub struct Saved {
     pub version: Option<String>,
-    pub conflict: bool,
+    pub outcome: Outcome,
 }
 
 fn parts(name: &str) -> (&str, &str) {
@@ -103,17 +111,23 @@ fn sent() -> Result<Blob> {
 }
 
 pub fn save(file: &str, version: &str) -> Result<Saved> {
-    openable(file)?;
-    match files::autosave(file, &sent()?, version) {
+    let written = openable(file).and_then(|entry| files::autosave(&entry.id, &sent()?, version));
+    let without = |outcome| {
+        Ok(Saved {
+            version: None,
+            outcome,
+        })
+    };
+    match written {
         Ok(entry) => Ok(Saved {
             version: Some(entry.version),
-            conflict: false,
+            outcome: Outcome::Saved,
         }),
-        Err(error) if error.kind() == ErrorKind::Conflict => Ok(Saved {
-            version: None,
-            conflict: true,
-        }),
-        Err(error) => Err(error),
+        Err(error) => match error.kind() {
+            ErrorKind::Conflict => without(Outcome::Conflict),
+            ErrorKind::Denied | ErrorKind::NotFound => without(Outcome::Refused),
+            _ => Err(error),
+        },
     }
 }
 
@@ -130,10 +144,17 @@ fn taken(folder: &str) -> Result<HashSet<String>> {
         .collect())
 }
 
-pub fn copy(file: &str, folder: Option<String>) -> Result<Entry> {
-    let entry = openable(file)?;
+pub fn bring(folder: Option<String>) -> Result<Entry> {
+    let name = sent()?.name;
+    if !parts(&name).1.eq_ignore_ascii_case("pdf") {
+        return Err(Error::invalid("only PDF files can be opened here"));
+    }
+    put(&name, folder)
+}
+
+fn put(name: &str, folder: Option<String>) -> Result<Entry> {
     let folder = target(folder)?;
-    let (stem, extension) = parts(&entry.name);
+    let (stem, extension) = parts(name);
     let name = names::free(&taken(&folder)?, stem, extension);
     let made = files::create(&folder, &name, &sent()?)?;
     model::keep_place(&folder)?;

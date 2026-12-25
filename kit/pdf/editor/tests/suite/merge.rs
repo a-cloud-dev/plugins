@@ -53,6 +53,29 @@ fn comments_of_two_people_stand_side_by_side() {
 }
 
 #[test]
+fn notes_placed_first_and_written_later_by_two_people_both_stay() {
+    let (mut ada, mut ben) = two(&pages(&["One"]));
+    let place = |at: [u32; 2]| json!({ "on": "comment", "do": "note", "page": 0, "at": at });
+    let text = |words: &str| json!({ "on": "comment", "do": "write", "page": 0, "index": 0, "text": words });
+    act(&mut ada, place([80, 400]));
+    act(&mut ben, place([80, 90]));
+    act(&mut ben, text("From Ben"));
+
+    ben.merge(stored(&mut ada)).unwrap();
+    act(&mut ada, text("From Ada"));
+    ben.merge(stored(&mut ada)).unwrap();
+    ada.merge(stored(&mut ben)).unwrap();
+
+    for held in [&ada, &ben] {
+        let said: Vec<_> = comments(held)
+            .iter()
+            .map(|one| one["text"].clone())
+            .collect();
+        assert_eq!(said, ["From Ben", "From Ada"]);
+    }
+}
+
+#[test]
 fn two_paragraphs_changed_by_two_people_are_both_changed() {
     let (mut ada, mut ben) = two(OFFICE);
     write(&mut ada, "Dach", "Dächer");

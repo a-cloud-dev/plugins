@@ -71,7 +71,7 @@ export function Search() {
   const page = useFrame((frame) => frame.page)
   const may = useMay('change')
   if (!search.open) return null
-  const count = hits.length > 0 ? `${at + 1} / ${hits.length}` : words && !running ? say(['Nothing found', 'Nichts gefunden']) : ''
+  const count = hits.length > 0 ? `${at + 1} / ${hits.length}` : words && !running && done > 0 ? say(['Nothing found', 'Nichts gefunden']) : ''
   return (
     <section className="search" role="search" aria-label={say(['Search in this file', 'In dieser Datei suchen'])}>
       <div className="line">

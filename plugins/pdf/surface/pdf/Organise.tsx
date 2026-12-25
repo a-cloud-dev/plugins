@@ -79,6 +79,7 @@ export function Organise() {
   const host = useHost()
   const say = useWords()
   const sheets = useSession((state) => state.view.pages)
+  const here = useFrame((frame) => frame.page)
   const may = useMay('arrange')
   const mayTake = useSession(({ view }) => view.state?.allows.extract ?? true)
   const choosing = useChoosing(sheets.length)
@@ -148,7 +149,7 @@ export function Organise() {
             }}
             onDrop={(event) => drop(event, over ?? page)}
           >
-            <button type="button" aria-pressed={choosing.sheets.has(page)} aria-label={say([`Page ${page + 1}`, `Seite ${page + 1}`])} onClick={(event) => choosing.choose(page, event)} onKeyDown={(event) => key(event, page)} onDoubleClick={() => (openPanel(host, null), setTimeout(() => host.go({ page }), 60))}>
+            <button type="button" autoFocus={page === here} aria-current={page === here ? 'page' : undefined} aria-pressed={choosing.sheets.has(page)} aria-label={say([`Page ${page + 1}`, `Seite ${page + 1}`])} onClick={(event) => choosing.choose(page, event)} onKeyDown={(event) => key(event, page)} onDoubleClick={() => (openPanel(host, null), setTimeout(() => host.go({ page }), 60))}>
               <Thumb page={page} width={150} />
               <span>{sheet.label && sheet.label !== String(page + 1) ? `${sheet.label} (${page + 1})` : page + 1}</span>
             </button>

@@ -15,7 +15,7 @@ export type Added = { file: string; name: string }
 export type Recent = { file: string; name: string; seen: string; pinned: boolean }
 
 export type GetPath = '/' | `/edit/${string}` | `/edit/${string}/with/${string}`
-export type PostPath = `/edit/${string}/copy` | `/edit/${string}/export` | `/edit/${string}/save` | `/edit/${string}/seen` | '/habits' | '/open' | `/recent/${string}/pin` | '/signature' | '/stamps' | '/stamps/forget'
+export type PostPath = '/bring' | `/edit/${string}/export` | `/edit/${string}/save` | `/edit/${string}/seen` | '/habits' | '/open' | `/recent/${string}/pin` | '/signature' | '/stamps' | '/stamps/forget'
 export type DeletePath = `/recent/${string}`
 
 export const get = (path: GetPath): GetPath => path

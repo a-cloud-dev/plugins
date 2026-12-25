@@ -2,6 +2,8 @@ use crate::desk::Desk;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
+const SPOT: f64 = 0.5;
+
 #[derive(Clone)]
 pub(crate) enum What {
     Order(Value, Option<Arc<Vec<u8>>>),
@@ -106,6 +108,11 @@ fn apart(a: &Value, b: &Value) -> f64 {
     (a - c).hypot(b - d)
 }
 
+fn is_made_again(thing: &Value, aim: &Value) -> bool {
+    let is_like = |key: &str| thing[key] == aim[key];
+    is_like("kind") && is_like("author") && is_like("text") && apart(thing, aim) < SPOT
+}
+
 impl Desk {
     fn things(&mut self, kind: &str, page: usize) -> Result<Vec<Value>, String> {
         let held = match kind {
@@ -150,11 +157,19 @@ impl Desk {
             return Ok(());
         };
         let wanted = sameness(kind, aim);
-        let same = self.things(kind, page as usize)?.into_iter();
-        let same = same.filter(|thing| sameness(kind, thing) == wanted);
+        let things = self.things(kind, page as usize)?;
+        let same = things
+            .iter()
+            .filter(|thing| sameness(kind, thing) == wanted);
         let near = same.min_by(|a, b| apart(a, aim).total_cmp(&apart(b, aim)));
+        let made_again = || {
+            things
+                .iter()
+                .filter(|_| kind == "comments")
+                .find(|thing| is_made_again(thing, aim))
+        };
         let key = number(kind);
-        order[key] = near.ok_or("clash")?[key].clone();
+        order[key] = near.or_else(made_again).ok_or("clash")?[key].clone();
         Ok(())
     }
 }

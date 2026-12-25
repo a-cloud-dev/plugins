@@ -36,15 +36,15 @@ test('a change is saved by itself after a rest', async () => {
   expect([saving.store.get().state, kept.mock.calls]).toEqual(['saved', [['v2']]])
 })
 
-test('after a conflict nothing is written any more, but a copy can be kept', async () => {
-  const { sent, saving, kept } = started('conflict')
+test.each(['conflict', 'refused'])('after the answer "%s" nothing is written any more, but a copy can be kept', async (outcome) => {
+  const { sent, saving, kept } = started(outcome)
   saving.changed()
   await vi.advanceTimersByTimeAsync(1600)
   saving.changed()
   await vi.advanceTimersByTimeAsync(20_000)
   await saving.copy(vi.fn())
 
-  expect(saving.store.get().state).toBe('conflict')
+  expect(saving.store.get().state).toBe(outcome)
   expect(sent.map(({ type }) => type)).toEqual(['save', 'copy'])
   expect(kept).not.toHaveBeenCalled()
 })

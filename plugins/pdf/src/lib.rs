@@ -9,7 +9,7 @@ pub use habits::Habit;
 pub use model::{Opened, Place, Signature};
 pub use stamps::{OwnStamp, Stamp};
 pub use start::{Recent, Start};
-pub use work::{Added, Editor, Saved};
+pub use work::{Added, Editor, Outcome, Saved};
 
 #[acloud::pages]
 mod screens {
@@ -78,6 +78,11 @@ mod screens {
         Ok(redirect(format!("/edit/{}", entry.id)))
     }
 
+    #[post("/bring")]
+    fn bring(place: Json<Copy>) -> Result<Answer> {
+        data(&work::bring(place.0.folder)?.id)
+    }
+
     #[get("/edit/{file}", read_only)]
     fn edit(file: String) -> Result<Answer> {
         work::screen(&file, None)
@@ -121,11 +126,6 @@ mod screens {
     #[post("/edit/{file}/save")]
     fn save(file: String, version: Json<Version>) -> Result<Answer> {
         data(&work::save(&file, &version.version)?)
-    }
-
-    #[post("/edit/{file}/copy")]
-    fn copy(file: String, copy: Json<Copy>) -> Result<Answer> {
-        data(&work::copy(&file, copy.0.folder)?.id)
     }
 
     #[post("/edit/{file}/export")]

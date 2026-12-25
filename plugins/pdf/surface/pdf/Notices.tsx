@@ -1,5 +1,6 @@
 import { CloudAlert, FileWarning, Lock, ShieldAlert } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import type { SaveState } from '../core/saving.ts'
 import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
 import { formulaRefused } from './formulas.ts'
@@ -34,15 +35,21 @@ export function Bar({ children, alert = false }: { children: ReactNode; alert?: 
   )
 }
 
-export function Conflict() {
+const UNSAVED: Partial<Record<SaveState, Words>> = {
+  conflict: ['Someone else saved this file while you were working on it. Your changes are still here, but they are not saved.', 'Jemand anderes hat diese Datei gespeichert, während du daran gearbeitet hast. Deine Änderungen sind noch hier, aber nicht gespeichert.'],
+  refused: ['You may no longer change this file, or it was deleted. Your changes are still here, but they are not saved.', 'Du darfst diese Datei nicht mehr ändern, oder sie wurde gelöscht. Deine Änderungen sind noch hier, aber nicht gespeichert.'],
+}
+
+export function Unsaved() {
   const { saving, session } = useHost()
   const say = useWords()
   const { state } = useStore(saving.store, (held) => held)
-  if (state !== 'conflict') return null
+  const words = UNSAVED[state]
+  if (!words) return null
   return (
     <Bar alert>
       <CloudAlert size={16} aria-hidden />
-      <p>{say(['Someone else saved this file while you were working on it. Your changes are still here, but they are not saved.', 'Jemand anderes hat diese Datei gespeichert, während du daran gearbeitet hast. Deine Änderungen sind noch hier, aber nicht gespeichert.'])}</p>
+      <p>{say(words)}</p>
       <button type="button" className="filled" onClick={() => void saving.copy(session.refuse)}>
         {say(['Keep my version as a copy', 'Meine Fassung als Kopie behalten'])}
       </button>

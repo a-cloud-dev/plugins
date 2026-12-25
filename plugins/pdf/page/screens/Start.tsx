@@ -1,4 +1,4 @@
-import { FilePicker, List, ListItem, Page, Section, Button, Row, useState, useT, useVisit } from '@a-cloud/ui'
+import { DropArea, FileField, FilePicker, List, ListItem, Page, Section, Button, Row, Toast, useCall, useState, useT, useVisit } from '@a-cloud/ui'
 import { get, post, remove, type Recent, type Start as Props } from '../generated.ts'
 
 const when = (at: string, language: string): string => new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at))
@@ -30,6 +30,52 @@ function Files({ recent, wanted }: { recent: readonly Recent[]; wanted: string }
   )
 }
 
+type Upload = { id: string; name: string }
+
+const PDF = 'application/pdf'
+
+function Bringing() {
+  const t = useT()
+  const call = useCall()
+  const visit = useVisit()
+  const [held, setHeld] = useState<Upload | null>(null)
+  const [asked, setAsked] = useState(0)
+  const [told, setTold] = useState<string | null>(null)
+  const bring = async (upload: Upload, folder: string | null) => {
+    const { data } = await call('post', post('/bring'), { folder }, { files: [upload.id] })
+    if (typeof data === 'string') return void visit('get', get(`/edit/${data}`))
+    if (folder !== null) setTold(t('folder.refused'))
+    setAsked((before) => before + 1)
+    setHeld(upload)
+  }
+  const take = (uploads: readonly Upload[]) => {
+    const [first] = uploads
+    setTold(null)
+    if (!first) return
+    if (!first.name.toLowerCase().endsWith('.pdf')) return setTold(t('bring.wrong'))
+    void bring(first, null)
+  }
+  return (
+    <>
+      <FileField label={t('bring')} accept={PDF} onChange={take} />
+      <DropArea label={t('bring.drop')} accept={PDF} onDrop={take} />
+      <FilePicker
+        key={asked}
+        label={t('folder')}
+        kind="folder"
+        write="needed"
+        open={held !== null}
+        onClose={() => setHeld(null)}
+        onChoose={({ id }) => {
+          setHeld(null)
+          if (held) void bring(held, String(id))
+        }}
+      />
+      {told ? <Toast key={told} message={told} /> : null}
+    </>
+  )
+}
+
 export function Start({ recent = [], words: given = '' }: Partial<Props>) {
   const t = useT()
   const visit = useVisit()
@@ -46,8 +92,9 @@ export function Start({ recent = [], words: given = '' }: Partial<Props>) {
           {t('open')}
         </Button>
       </Row>
+      <Bringing />
       <Files recent={recent} wanted={words.trim().toLowerCase()} />
-      <FilePicker label={t('open')} kind="file" accept={['application/pdf']} write="needed" open={asking} onClose={() => setAsking(false)} onChoose={({ id }) => void visit('post', post('/open'), { file: String(id) })} />
+      <FilePicker label={t('open')} kind="file" accept={[PDF]} write="needed" open={asking} onClose={() => setAsking(false)} onChoose={({ id }) => void visit('post', post('/open'), { file: String(id) })} />
     </Page>
   )
 }

@@ -79,3 +79,14 @@ export type Tool = 'select' | 'hand' | 'note' | 'highlight' | 'underline' | 'str
 
 export const reached = (to: Goal | null): to is { page: number; y: number } => to !== null && 'page' in to
 export const sameComment = (a: { page: number; index: number }, b: { page: number; index: number } | null): boolean => b !== null && a.page === b.page && a.index === b.index
+const SPOT = 0.5
+
+export function foundAgain(was: Comment | undefined, now: readonly Comment[]): Comment | null {
+  if (!was) return null
+  const like = now.filter(({ page, kind, author, text }) => page === was.page && kind === was.kind && author === was.author && text === was.text)
+  const near = ({ box }: Comment) => Math.hypot(box[0] - was.box[0], box[1] - was.box[1]) < SPOT
+  return like.find(({ name }) => name !== null && name === was.name) ?? like.find(near) ?? null
+}
+
+export const newestOf = (all: readonly Comment[], kind: string, page: number): Comment | null =>
+  all.filter((comment) => comment.page === page && comment.kind === kind).reduce<Comment | null>((held, comment) => (held && held.index > comment.index ? held : comment), null)

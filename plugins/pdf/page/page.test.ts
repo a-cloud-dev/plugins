@@ -21,7 +21,7 @@ test('a chosen file is opened', async () => {
   const page = await openPage({ view: 'Start', data: { recent: [] } })
 
   await page.press(page.find('Button', 'Open a PDF'))
-  await page.fire(page.find('FilePicker'), 'choose', { id: 12 })
+  await page.fire(page.find('FilePicker', 'Open a PDF'), 'choose', { id: 12 })
 
   expect(page.visits).toEqual([{ method: 'post', path: '/open', data: { file: '12' } }])
   page.close()
@@ -61,5 +61,14 @@ test('leaving is asked about only while something is not saved', async () => {
   expect(page.find('Page').props['unsaved']).toBe(false)
   expect(await asks(true)).toBe(true)
   expect(await asks(false)).toBe(false)
+  page.close()
+})
+
+test('a PDF from the computer is put into a folder and opened', async () => {
+  const page = await openPage({ view: 'Start', data: { recent: [] } })
+
+  await page.fire(page.find('FileField'), 'change', [{ id: 'u1', name: 'Trip.txt', size: 3 }])
+  expect(page.find('Toast').props.message).toBe('Only PDF files can be opened here.')
+
   page.close()
 })

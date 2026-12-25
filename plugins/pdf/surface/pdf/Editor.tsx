@@ -9,9 +9,9 @@ import { useBar } from './bar.ts'
 import { Controls } from './Controls.tsx'
 import { HostContext, newFrame, useFrame, useHost, type Host, type Panel } from './host.ts'
 import { useKeys } from './keys.ts'
-import { reached } from './model.ts'
+import { foundAgain, reached, sameComment } from './model.ts'
 import { drawnOf } from './signature.ts'
-import { Conflict, Crashed, Cut, Notices, Reading, Scripted, Signed, Told } from './Notices.tsx'
+import { Unsaved, Crashed, Cut, Notices, Reading, Scripted, Signed, Told } from './Notices.tsx'
 import { Organise } from './Organise.tsx'
 import { Pages, QUIETLY, type Goer } from './Pages.tsx'
 import { PressPanel } from './panels/PressPanel.tsx'
@@ -121,10 +121,14 @@ function Frame({ goer }: { goer: Goer }) {
     addEventListener('blur', left)
     return () => (document.removeEventListener('visibilitychange', hidden), removeEventListener('blur', left))
   }, [host])
-  useEffect(() => host.surface.onFocus(() => document.querySelector<HTMLElement>('.pages, .organise button')?.focus(QUIETLY)), [host])
+  useEffect(() => host.surface.onFocus(() => document.querySelector<HTMLElement>('.pages, .organise [aria-current=page]')?.focus(QUIETLY)), [host])
   useEffect(() => {
     const { session, frame } = host
-    session.onMerged = () => frame.set({ piece: null, writer: null, comment: null, field: null, sheets: new Set() })
+    session.onMerged = (was) => {
+      const { comment, writing } = frame.get()
+      const again = foundAgain(was.find((entry) => sameComment(entry, comment)), session.store.get().view.comments)
+      frame.set({ piece: null, writer: null, comment: again, writing: writing && again !== null, field: null, sheets: new Set() })
+    }
     const { start } = session.store.get().view
     if (reached(start)) host.go(start)
     if (session.guarded || (host.file.writable && session.hasFields)) void session.ready()
@@ -132,7 +136,7 @@ function Frame({ goer }: { goer: Goer }) {
   return (
     <div className={`editor ${reading ? 'reading' : ''}`}>
       <Crashed />
-      <Conflict />
+      <Unsaved />
       <Cut />
       <Scripted />
       <Reading />

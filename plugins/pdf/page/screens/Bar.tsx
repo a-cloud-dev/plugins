@@ -2,7 +2,7 @@ import { FileBar, useT, useVisit, type useSurface } from '@a-cloud/ui'
 import { get } from '../generated.ts'
 
 export type BarState = {
-  state: 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked' | 'open' | 'loading'
+  state: 'saved' | 'changed' | 'saving' | 'conflict' | 'refused' | 'failed' | 'locked' | 'open' | 'loading'
   undo: boolean
   redo: boolean
   print: boolean
@@ -19,6 +19,7 @@ const STATES = {
   open: { icon: 'refresh' },
   loading: { icon: 'timer' },
   conflict: { icon: 'warning', signal: 'red' },
+  refused: { icon: 'lock', signal: 'red' },
   failed: { icon: 'offline', signal: 'red' },
   locked: { icon: 'lock' },
 } as const

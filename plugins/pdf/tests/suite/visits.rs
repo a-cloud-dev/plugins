@@ -58,7 +58,7 @@ fn saving_keeps_the_new_content_and_its_version() -> acloud::Result<()> {
         &json!({ "version": before["version"] }),
     ));
 
-    assert_eq!(saved["conflict"], false);
+    assert_eq!(saved["outcome"], "saved");
     assert_ne!(saved["version"], before["version"]);
     assert_eq!(
         app.stand_ins().file_versions(&file).last(),
@@ -81,33 +81,11 @@ fn a_file_changed_by_someone_else_is_never_overwritten() -> acloud::Result<()> {
         &json!({ "version": before["version"] }),
     ));
 
-    assert_eq!(saved["conflict"], true);
+    assert_eq!(saved["outcome"], "conflict");
     assert_eq!(
         app.stand_ins().file_versions(&file).last(),
         Some(&b"theirs".to_vec())
     );
-    Ok(())
-}
-
-#[test]
-fn the_copy_of_a_conflict_gets_a_free_name() -> acloud::Result<()> {
-    let mut app = started()?;
-    let folder = app.stand_ins().add_folder(None, "Trips");
-    app.stand_ins().give_file("1", &folder, true);
-    let file = app
-        .stand_ins()
-        .add_file(Some(&folder), "Trip.pdf", b"theirs");
-
-    app.stand_ins().attach("Trip.pdf", TYPE, b"mine");
-    let copy = props(app.visit(
-        Method::Post,
-        &format!("/edit/{file}/copy"),
-        &json!({ "folder": folder }),
-    ));
-    let start = props(app.visit(Method::Get, "/", &json!({})));
-
-    assert!(copy.is_string());
-    assert_eq!(start["recent"][0]["name"], "Trip 2.pdf");
     Ok(())
 }
 
@@ -145,15 +123,15 @@ fn a_file_taken_back_can_neither_be_read_nor_written() -> acloud::Result<()> {
     app.stand_ins().take_back_file("1", &file);
 
     app.stand_ins().attach("Trip.pdf", TYPE, b"mine");
-    let saved = app.visit(
+    let saved = props(app.visit(
         Method::Post,
         &format!("/edit/{file}/save"),
         &json!({ "version": "1" }),
-    );
+    ));
     let shown = app.visit(Method::Get, &format!("/edit/{file}"), &json!({}));
 
     assert!(matches!(shown, Answer::NotFound | Answer::Denied));
-    assert!(matches!(saved, Answer::NotFound | Answer::Denied));
+    assert_eq!(saved["outcome"], "refused");
     assert_eq!(
         app.stand_ins().file_versions(&file),
         vec![b"first".to_vec()]
@@ -350,5 +328,29 @@ fn ten_thousand_files_are_searched_within_a_tenth_of_a_second() -> acloud::Resul
     assert_eq!(found[0]["name"], "Report 9999.pdf");
     assert_eq!(none, json!([]));
     assert!(listing < MOST && searching < MOST);
+    Ok(())
+}
+
+#[test]
+fn a_file_from_the_computer_is_kept_in_files_and_listed() -> acloud::Result<()> {
+    let mut app = started()?;
+    let folder = app.stand_ins().add_folder(None, "Trips");
+    app.stand_ins().give_file("1", &folder, true);
+    let bring = |app: &mut TestApp, name: &str, folder: Value| {
+        app.stand_ins().attach(name, TYPE, b"trip");
+        app.visit(Method::Post, "/bring", &json!({ "folder": folder }))
+    };
+
+    let unasked = bring(&mut app, "Trip.pdf", Value::Null);
+    let kept = props(bring(&mut app, "Trip.pdf", json!(folder)));
+    let again = props(bring(&mut app, "Trip.pdf", Value::Null));
+    let refused = bring(&mut app, "Trip.exe", Value::Null);
+    let start = props(app.visit(Method::Get, "/", &json!({})));
+
+    assert!(!matches!(unasked, Answer::Data(_)));
+    assert!(kept.is_string() && again.is_string());
+    assert!(!matches!(refused, Answer::Data(_)));
+    assert_eq!(start["recent"][0]["name"], "Trip 2.pdf");
+    assert_eq!(start["recent"][1]["name"], "Trip.pdf");
     Ok(())
 }

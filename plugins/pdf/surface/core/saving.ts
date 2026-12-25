@@ -2,7 +2,7 @@ import type { Json } from '@a-cloud/ui/protocol'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { Store } from './store.ts'
 
-export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked'
+export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'refused' | 'failed' | 'locked'
 
 type Work = { name: string; settled: () => Promise<unknown>; bytes: () => Promise<Uint8Array<ArrayBuffer>>; version: () => string; kept: (version: string) => void; newer: () => Promise<boolean> }
 type Answer = { outcome: string; version: string | null }
@@ -11,6 +11,7 @@ const REST_MS = 1500
 const LONGEST_MS = 10_000
 const AGAIN_MS = 15_000
 const TRIES = 5
+const OVER: readonly string[] = ['conflict', 'refused'] satisfies SaveState[]
 const FAILED: Answer = { outcome: 'failed', version: null }
 type Told = (cause: unknown) => void
 type Made = { name: string; bytes: Uint8Array<ArrayBuffer> }
@@ -39,7 +40,7 @@ export class Saving {
 
   changed(): void {
     const { state } = this.store.get()
-    if (state === 'locked' || state === 'conflict') return
+    if (state === 'locked' || OVER.includes(state)) return
     if (state === 'saving') return void (this.again = true)
     if (state === 'saved') this.changedAt = Date.now()
     this.store.set({ state: 'changed' })
@@ -135,8 +136,9 @@ export class Saving {
       if (this.again) this.changed()
       return
     }
-    this.store.set({ state: outcome === 'conflict' ? 'conflict' : 'failed' })
-    if (outcome !== 'conflict') this.plan(AGAIN_MS)
+    if (OVER.includes(outcome)) return this.store.set({ state: outcome as SaveState })
+    this.store.set({ state: 'failed' })
+    this.plan(AGAIN_MS)
   }
 
   private async send(): Promise<Answer> {

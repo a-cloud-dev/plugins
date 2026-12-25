@@ -13,9 +13,8 @@ function useSaving(file: string, tell: (answer: Outcome) => void) {
   const call = useCall()
   return async (uploads: string[], version: string) => {
     const { data, errors } = await call('post', post(`/edit/${file}/save`), { version }, { files: uploads })
-    const saved = data as { version: string | null; conflict: boolean } | undefined
-    if (Object.keys(errors).length > 0 || !saved) return tell({ outcome: 'failed', version: null })
-    tell({ outcome: saved.conflict ? 'conflict' : 'saved', version: saved.version })
+    const saved = data as Outcome | undefined
+    tell(Object.keys(errors).length > 0 || !saved ? { outcome: 'failed', version: null } : saved)
   }
 }
 
@@ -74,7 +73,7 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
     setKeeping(kept)
   }
   const copy = async (kept: Kept, folder: string | null) => {
-    const { data } = await call('post', post(`/edit/${file}/copy`), { folder }, { files: kept.uploads })
+    const { data } = await call('post', post('/bring'), { folder }, { files: kept.uploads })
     if (typeof data !== 'string') return again(kept, folder)
     setTold(t('copy.kept'))
     void visit('get', get(`/edit/${data}`))

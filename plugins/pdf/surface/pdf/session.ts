@@ -7,6 +7,7 @@ import { signaturesOf, type Signed } from '../core/signatures.ts'
 import { checkOf, type Check } from '../core/unchanged.ts'
 import { Painter } from './painter.ts'
 import type { Acted, Bytes, Chosen, Comment, Compared, Hit, Notice, Order, Spot, Standing, View } from './model.ts'
+import { newestOf } from './model.ts'
 
 export type State = { view: View; stamps: ReadonlyMap<number, number>; every: number; chosen: Chosen | null; editing: 'no' | 'loading' | 'yes'; refused: string | null; notices: Notice[]; crashed: boolean; working: number; checks: readonly Check[] | null }
 type Start = (name: 'view' | 'editor', crashed: () => void) => Promise<Engine>
@@ -30,7 +31,7 @@ export class Session {
   private full: Promise<boolean> | null = null
   private merging = false
   onChange: () => void = () => undefined
-  onMerged: () => void = () => undefined
+  onMerged: (was: readonly Comment[]) => void = () => undefined
   hasFields = false
   whole = true
   signed = false
@@ -166,10 +167,11 @@ export class Session {
     try {
       const view = await (this.full ? this.together(bytes) : this.reopened(bytes))
       if (!view) return false
+      const was = this.store.get().view.comments
       this.look(bytes, isSigned(bytes))
       this.painter.clear()
       this.store.set({ view, every: this.store.get().every + 1, chosen: null, notices: [] })
-      this.onMerged()
+      this.onMerged(was)
       return true
     } catch {
       return false
@@ -260,7 +262,7 @@ export class Session {
   }
 
   newest(kind: string, page: number): Comment | null {
-    return this.store.get().view.comments.findLast((comment) => comment.page === page && comment.kind === kind) ?? null
+    return newestOf(this.store.get().view.comments, kind, page)
   }
 
   stop(): void {
