@@ -18,6 +18,7 @@ type Params = {
   onAddCalendar: () => void
   onGoto: () => void
   onSettings: () => void
+  onTasks: () => void
 }
 
 function focusedEntry(): string | null {
@@ -25,7 +26,7 @@ function focusedEntry(): string | null {
   return entry?.getAttribute('data-occ') ?? entry?.getAttribute('data-listed') ?? null
 }
 
-export function usePageKeys({ env, view, dispatch, model, actions, onCreate, onAddCalendar, onGoto, onSettings }: Params) {
+export function usePageKeys({ env, view, dispatch, model, actions, onCreate, onAddCalendar, onGoto, onSettings, onTasks }: Params) {
   const isBusy = view.quick !== null || view.editor !== null || view.scope !== null || view.deleting !== null || view.answering !== null || view.shortcuts || view.trash
   const step = (direction: 1 | -1) => dispatch({ type: 'goto', day: stepAnchor(view.view, view.anchorDay, direction) })
   const selected = () => {
@@ -51,6 +52,7 @@ export function usePageKeys({ env, view, dispatch, model, actions, onCreate, onA
     e: edit,
     g: onGoto,
     s: onSettings,
+    q: onTasks,
     r: env.reload,
     z: () => env.store.undo(),
     delete: remove,

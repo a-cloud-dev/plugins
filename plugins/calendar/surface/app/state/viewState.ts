@@ -30,6 +30,7 @@ export type ViewState = {
   forwarding: string | null
   writing: string | null
   findTime: { open: boolean; people: string[]; duration: number; picked: number | null; relax: boolean }
+  tasks: { open: boolean; chosen: string | null }
   shortcuts: boolean
   trash: boolean
   printing: boolean
@@ -57,6 +58,7 @@ export type ViewAction =
   | { type: 'forwarding'; value: ViewState['forwarding'] }
   | { type: 'writing'; value: ViewState['writing'] }
   | { type: 'findTime'; value: Partial<ViewState['findTime']> }
+  | { type: 'tasks'; value: ViewState['tasks'] }
   | { type: 'shortcuts'; value: boolean }
   | { type: 'trash'; value: boolean }
   | { type: 'printing'; value: boolean }
@@ -83,6 +85,7 @@ export function initialViewState(today: number, view: ViewKind, secondZone: stri
     forwarding: null,
     writing: null,
     findTime: { open: false, people: [], duration: 60, picked: null, relax: false },
+    tasks: { open: false, chosen: null },
     shortcuts: false,
     trash: false,
     printing: false,
@@ -124,7 +127,9 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
     case 'writing':
       return { ...state, writing: action.value, popover: null }
     case 'findTime':
-      return { ...state, findTime: { ...state.findTime, ...action.value } }
+      return { ...state, findTime: { ...state.findTime, ...action.value }, tasks: action.value.open ? { open: false, chosen: null } : state.tasks }
+    case 'tasks':
+      return { ...state, tasks: action.value, findTime: action.value.open ? { ...state.findTime, open: false } : state.findTime }
     case 'printing':
       return { ...state, printing: action.value }
     case 'shortcuts':

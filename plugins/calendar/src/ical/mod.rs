@@ -22,6 +22,7 @@ mod series;
 mod slices;
 pub mod spans;
 mod subscribed;
+mod task;
 mod time;
 mod timezone;
 #[cfg(test)]
@@ -47,6 +48,7 @@ pub use said::{Dates, Said};
 use scope::Edit;
 pub use slices::Slices;
 pub use subscribed::subscribed;
+pub use task::{Task, Wish, changed_task, new_task, task};
 use time::When;
 pub use time::{parse_duration, resolve as instant};
 use tree::{Item, Node, Prop};

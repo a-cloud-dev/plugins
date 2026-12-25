@@ -59,6 +59,8 @@ export function scheduleLabels(t: CalendarTranslator): ScheduleLabels {
     allDay: t('cal.allDay'),
     more: t('cal.moreCount'),
     untitled: t('cal.noTitle'),
+    task: t('cal.tasks.isTask'),
+    doneTask: t('cal.tasks.isDone'),
     list: t('cal.view.agenda'),
     empty: t('cal.agenda.empty'),
     emptyDay: t('cal.noEventsDay'),

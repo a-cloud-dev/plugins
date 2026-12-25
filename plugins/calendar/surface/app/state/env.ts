@@ -5,9 +5,11 @@ import type { BusyInterval, Person } from '../engine/model'
 import type { CalendarTranslator } from '../messages'
 import type { CalendarPrefs } from './prefs'
 import type { CalendarStore, StoreState } from './store'
+import type { TaskState, TaskStore } from './taskStore'
 
 export type CalendarEnv = {
   store: CalendarStore
+  tasks: TaskStore
   displayZone: string
   myAddresses: readonly string[]
   myMail: string | null
@@ -32,4 +34,8 @@ export function useEnv(): CalendarEnv {
 
 export function useStoreState(store: CalendarStore): StoreState {
   return useSyncExternalStore(store.subscribe, store.getState, store.getState)
+}
+
+export function useTaskState(tasks: TaskStore): TaskState {
+  return useSyncExternalStore(tasks.subscribe, tasks.getState, tasks.getState)
 }

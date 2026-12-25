@@ -1,5 +1,10 @@
 # Changes
 
+## 3.9.0
+
+- Tasks: a list beside the calendar, also with the key `q`. "Call the dentist tomorrow 9:00" is understood; a task with a date stands in the calendar too, is ticked there, and moved by hand or key. A repeating one goes on to its next date when it is done. A task with a time reminds.
+- Tasks live in the calendars, so a phone that syncs tasks over CalDAV has the same ones. They come along when a file is taken in or out, and wait in the trash for 30 days.
+
 ## 3.8.1
 
 - Another app can read, change and cancel only the meetings it planned itself: a.cloud now says who asks.

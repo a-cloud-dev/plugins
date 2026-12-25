@@ -23,6 +23,8 @@ import type { CalendarPrefs } from '../state/prefs'
 import { isGridView, LOADED_MARGIN_DAYS, stepAnchor, type ViewKind } from '../state/range'
 import { usualMinutes } from '../state/reminders'
 import type { CalendarStore } from '../state/store'
+import { createTaskActions } from '../state/taskActions'
+import type { TaskStore } from '../state/taskStore'
 import { initialViewState, reduceView } from '../state/viewState'
 import { CalendarManager } from '../ui/CalendarManager'
 import { FIND_WINDOW_MS, FindTimePanel } from '../ui/FindTimePanel'
@@ -32,8 +34,9 @@ import { DEFAULT_COLOR, signalFor } from '../ui/palette'
 import { SearchResults } from '../ui/SearchResults'
 import { SettingsDialog } from '../ui/SettingsDialog'
 import { Sidebar } from '../ui/Sidebar'
+import { TasksPanel } from '../ui/TasksPanel'
 import { Welcome } from '../ui/Welcome'
-import { createActions, derivedInterval } from './pageActions'
+import { createActions, derivedInterval, writableCalendar } from './pageActions'
 import { PageDialogs } from './PageDialogs'
 import { SideColumn } from './SideColumn'
 import { useCalendarModel } from './useCalendarModel'
@@ -45,6 +48,7 @@ import { ViewArea } from './ViewArea'
 
 export type CalendarPageProps = {
   store: CalendarStore
+  tasks: TaskStore
   displayZone: string
   myAddresses: readonly string[]
   myMail: string | null
@@ -71,8 +75,8 @@ const ZONES = Intl.supportedValuesOf('timeZone')
 function useEnvOf(props: CalendarPageProps): CalendarEnv {
   const locale = useLocale()
   const now = useMinuteClock()
-  const { store, displayZone, myAddresses, myMail, people, busy, prefs } = props
-  return { store, displayZone, myAddresses, myMail, people, busy, prefs, weekStart: props.settings.weekStart, locale, t: calendarTranslator(locale), fmt: makeFormatter(clockLocale(locale, prefs.clock), displayZone), now, reload: props.onReload }
+  const { store, tasks, displayZone, myAddresses, myMail, people, busy, prefs } = props
+  return { store, tasks, displayZone, myAddresses, myMail, people, busy, prefs, weekStart: props.settings.weekStart, locale, t: calendarTranslator(locale), fmt: makeFormatter(clockLocale(locale, prefs.clock), displayZone), now, reload: props.onReload }
 }
 
 export function CalendarPage(props: CalendarPageProps) {
@@ -110,7 +114,10 @@ export function CalendarPage(props: CalendarPageProps) {
   const parsedQuick = view.quick?.title ? parse(view.quick.title) : null
   const named = useNamedGuests(parsedQuick?.participants ?? [])
   const actions = createActions({ env, view, dispatch, occurrences: model.occurrenceMap, parse, nowLocal, named: named.guests })
-  usePageKeys({ env, view, dispatch, model, actions, onCreate: () => create(), onAddCalendar: () => setAdding(true), onGoto: () => setGotoOpen(true), onSettings: () => setSettingsOpen(true) })
+  const taskActions = createTaskActions(env)
+  const showTasks = (chosen: string | null = null) => dispatch({ type: 'tasks', value: { open: true, chosen } })
+  const hideTasks = () => dispatch({ type: 'tasks', value: { open: false, chosen: null } })
+  usePageKeys({ env, view, dispatch, model, actions, onCreate: () => create(), onAddCalendar: () => setAdding(true), onGoto: () => setGotoOpen(true), onSettings: () => setSettingsOpen(true), onTasks: () => showTasks() })
   const quickInterval = view.quick ? derivedInterval(view.quick, parsedQuick) : null
   const quickColor = signalFor(model.colors.get(view.quick?.calendarId ?? '') ?? DEFAULT_COLOR)
   const create = (title = '') => {
@@ -135,14 +142,15 @@ export function CalendarPage(props: CalendarPageProps) {
     print: () => dispatch({ type: 'printing', value: true }),
     shortcuts: () => dispatch({ type: 'shortcuts', value: true }),
     trash: () => dispatch({ type: 'trash', value: true }),
+    tasks: () => showTasks(),
   }, (next) => dispatch({ type: 'view', view: next }))
   const swiping = useSwipe(compact && view.view !== 'agenda', step)
-  const isRound = !useCovered() && small
+  const isRound = !useCovered() && small && !view.tasks.open
   const reveal = (uid: string) => {
     const home = hiddenHomeOf(uid, model.state.events.values(), model.state.calendars)
     if (home) toggle(home, true)
   }
-  const openLink = useDeepLink({ path: props.path, zone: displayZone, occurrences: model.occurrences, dispatch, centre, create, reveal, side: () => setSideOpen(true), settings: () => setSettingsOpen(true), findTime: () => dispatch({ type: 'findTime', value: { open: true, picked: null } }) })
+  const openLink = useDeepLink({ path: props.path, zone: displayZone, occurrences: model.occurrences, tasks: model.tasks, dispatch, centre, create, reveal, side: () => setSideOpen(true), settings: () => setSettingsOpen(true), findTime: () => dispatch({ type: 'findTime', value: { open: true, picked: null } }) })
   const find = (found: Occurrence) => openLink(found.source.uid, found.startDay)
   const toggle = (id: string, visible: boolean) => {
     store.setCalendarVisible(id, visible)
@@ -196,6 +204,12 @@ export function CalendarPage(props: CalendarPageProps) {
                 if (compact) setSideOpen(false)
                 dispatch({ type: 'findTime', value: { open: !view.findTime.open, picked: null } })
               }}
+              tasksOpen={view.tasks.open}
+              onTasks={() => {
+                if (compact) setSideOpen(false)
+                if (view.tasks.open) hideTasks()
+                else showTasks()
+              }}
               onTrash={() => {
                 if (compact) setSideOpen(false)
                 dispatch({ type: 'trash', value: true })
@@ -208,7 +222,7 @@ export function CalendarPage(props: CalendarPageProps) {
           </SideColumn>
           <main ref={mainRef} {...swiping} className="relative flex min-w-0 flex-1 flex-col overflow-hidden outline-none" tabIndex={-1}>
             {home && model.state.events.size === 0 ? <Welcome home={home} /> : null}
-            <ViewArea env={env} isLoaded={props.loading === 'ready'} view={view} dispatch={dispatch} model={model} actions={actions} draft={quickInterval} draftTitle={parsedQuick?.title || view.quick?.title || ''} draftColor={quickColor} />
+            <ViewArea env={env} isLoaded={props.loading === 'ready'} view={view} dispatch={dispatch} model={model} actions={actions} taskActions={taskActions} draft={quickInterval} draftTitle={parsedQuick?.title || view.quick?.title || ''} draftColor={quickColor} />
             <SearchResults place={`${view.view}:${view.visit}`} onPick={find} />
             {(compact || !sideOpen) && !small && !view.quick ? (
               <div className="absolute right-4 bottom-4 z-10">
@@ -216,6 +230,7 @@ export function CalendarPage(props: CalendarPageProps) {
               </div>
             ) : null}
           </main>
+          {view.tasks.open ? <TasksPanel calendars={model.state.calendars} chosen={view.tasks.chosen} home={writableCalendar(env)} actions={taskActions} parse={(text) => parser.parseQuick(text, nowLocal, env.locale, true)} onChoose={showTasks} onClose={hideTasks} /> : null}
           {view.findTime.open ? (
             <FindTimePanel
               directory={props.people}

@@ -1,4 +1,5 @@
-import { useStoreState, type CalendarEnv } from '../state/env'
+import type { Task } from '@/host/api'
+import { useStoreState, useTaskState, type CalendarEnv } from '../state/env'
 import { isMe } from '../engine/identity'
 import { suggestSlots, type Suggestion } from '../engine/availability'
 import { indexFor, occurrencesBetween } from '../engine/index'
@@ -9,16 +10,19 @@ import { dayNumberOf, MS_DAY, MS_MINUTE, isoWeekday, zoneTable } from '../engine
 import type { Interval } from '@/ui/schedule/machine'
 import { gridDays, isGridView, LOADED_MARGIN_DAYS, visibleRange } from '../state/range'
 import type { StoreState } from '../state/store'
+import { keyOf } from '../state/taskTimes'
 import type { ViewState } from '../state/viewState'
 import { FIND_WINDOW_MS } from '../ui/FindTimePanel'
 import { myBusy } from './myBusy'
 import { entriesOf, laneOf } from './schedule'
+import { taskEntries } from './taskEntries'
 
 export type CalendarModel = {
   state: StoreState
   occurrences: Occurrence[]
   occurrenceMap: Map<string, Occurrence>
   entries: ScheduleEntry[]
+  tasks: Map<string, Task>
   colors: Map<string, string>
   editableCalendars: Set<string>
   days: number[]
@@ -33,6 +37,7 @@ export type CalendarModel = {
 
 export function useCalendarModel(env: CalendarEnv, view: ViewState): CalendarModel {
   const state = useStoreState(env.store)
+  const { tasks } = useTaskState(env.tasks)
   const zone = env.displayZone
   const table = zoneTable(zone)
   const ctx = { displayZone: zone, myAddresses: env.myAddresses }
@@ -67,7 +72,8 @@ export function useCalendarModel(env: CalendarEnv, view: ViewState): CalendarMod
   return {
     state,
     occurrences,
-    entries: entriesOf(occurrences, colors, editableCalendars, env.t),
+    entries: [...entriesOf(occurrences, colors, editableCalendars, env.t), ...taskEntries(tasks, state.calendars, { zone, ...range })],
+    tasks: new Map(tasks.map((task) => [keyOf(task), task])),
     occurrenceMap: new Map(occurrences.map((o) => [o.id, o])),
     colors,
     editableCalendars,

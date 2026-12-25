@@ -53,7 +53,7 @@ function fieldsToLocal(result: ParsedResult['start']): number {
   return result.date().getTime()
 }
 
-export function parseQuick(input: string, nowLocal: number, preferred: 'de' | 'en'): QuickParse {
+export function parseQuick(input: string, nowLocal: number, preferred: 'de' | 'en', isTask = false): QuickParse {
   let text = input
   const recurrence = findRecurrence(text)
   if (recurrence) text = `${text.slice(0, recurrence.index)} ${text.slice(recurrence.index + recurrence.text.length)}`
@@ -72,7 +72,7 @@ export function parseQuick(input: string, nowLocal: number, preferred: 'de' | 'e
   const hasTime = found ? found.start.isCertain('hour') : false
   let endLocal: number | null = found?.end ? fieldsToLocal(found.end) : null
   if (found) text = `${text.slice(0, found.index)} ${text.slice(found.index + found.text.length)}`
-  const location = LOCATION.exec(text)
+  const location = isTask ? null : LOCATION.exec(text)
   let place = ''
   if (location) {
     place = (location[1] ?? '').trim()
@@ -84,7 +84,7 @@ export function parseQuick(input: string, nowLocal: number, preferred: 'de' | 'e
   if (recurrence && startLocal === null) {
     const day = recurrence.anchor ? nextWeekday(today, recurrence.anchor) : today
     startLocal = day * MS_DAY + DEFAULT_HOUR * MS_HOUR
-    timedByDefault = true
+    timedByDefault = !isTask
   } else if (recurrence?.anchor && startLocal !== null) {
     const anchored = nextWeekday(today, recurrence.anchor)
     const moved = (anchored - dayNumberOf(startLocal)) * MS_DAY

@@ -13,6 +13,7 @@ export type ScheduleEntry = ScheduleSpan & {
   state: 'firm' | 'tentative' | 'unanswered'
   editable: boolean
   declined?: boolean
+  check?: 'open' | 'done'
   detail?: string
   bufferMinutes?: number
   actions?: readonly ScheduleAction[]
@@ -41,6 +42,8 @@ export type ScheduleLabels = {
   allDay: string
   more: string
   untitled: string
+  task: string
+  doneTask: string
   list: string
   empty: string
   emptyDay: string

@@ -4,7 +4,8 @@ import { SIGNAL_BG } from '../theme/signal'
 import { entryColor } from '../theme/entryFill'
 import type { FocusRegistry } from '../hooks/useFocusRegistry'
 import { useScheduleText } from './context'
-import { sameEntry } from './items'
+import { CheckMark } from './CheckMark'
+import { sameEntry, spokenTitle } from './items'
 import type { MachineStore } from './machineStore'
 import type { Block } from './dayLayout'
 import { MIN_BLOCK_PX } from './geometry'
@@ -60,6 +61,7 @@ export const EntryBlock = memo(function EntryBlock({ block, hourHeight, columnPx
   }
   const line = { lineHeight: `${height}px` }
   const title = entry.title || labels.untitled
+  const canResize = entry.editable && entry.check === undefined
   const range = fmt.timeRange(item.startMs, item.endMs)
   const bufferBefore = ((entry.bufferMinutes ?? 0) / 60) * hourHeight
   return (
@@ -74,17 +76,18 @@ export const EntryBlock = memo(function EntryBlock({ block, hourHeight, columnPx
         className={cn(chipClass(item, selected, dragging), 'group/ev touch-pan-y px-1.5 text-xs leading-4', compact ? 'flex flex-wrap content-start gap-x-1 py-0' : 'pt-0.5', narrow && 'px-1')}
         style={style}
         data-occ={item.key}
-        aria-label={`${title}, ${range}${entry.detail ? `, ${entry.detail}` : ''}`}
+        aria-label={`${spokenTitle(entry, labels)}, ${range}${entry.detail ? `, ${entry.detail}` : ''}`}
         aria-pressed={selected}
         title={`${title}\n${range}`}
       >
-        {entry.editable && !block.continuesBefore ? <div className="absolute inset-x-0 top-0 z-1 h-1.5 cursor-ns-resize" data-handle="start" /> : null}
+        {canResize && !block.continuesBefore ? <div className="absolute inset-x-0 top-0 z-1 h-1.5 cursor-ns-resize" data-handle="start" /> : null}
         <span className={cn('block truncate font-medium', roomy && 'whitespace-normal', compact && 'max-w-full')} style={compact ? line : roomy ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines } : undefined}>
+          {entry.check ? <CheckMark check={entry.check} className="mr-1" /> : null}
           {title}
         </span>
         {narrow ? null : <span className={cn('block truncate', compact && 'flex-none')} style={compact ? line : undefined}>{compact ? fmt.time(item.startMs) : range}</span>}
         {roomy && !narrow && entry.detail ? <span className="block truncate">{entry.detail}</span> : null}
-        {entry.editable && !block.continuesAfter ? (
+        {canResize && !block.continuesAfter ? (
           <div className="absolute inset-x-0 bottom-0 z-1 h-1.5 cursor-ns-resize" data-handle="end">
             <span className="absolute bottom-0.5 left-1/2 hidden h-0.5 w-4 -translate-x-1/2 rounded-sm bg-current opacity-60 group-hover/ev:block" />
           </div>

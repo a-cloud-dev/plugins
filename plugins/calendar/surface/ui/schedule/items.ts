@@ -1,6 +1,7 @@
+import { fill } from '../fill'
 import type { Interval } from './machine'
 import { dayNumberOf, dayOfIso, formatLocalDate, MS_DAY, MS_MINUTE, zoneTable } from './time'
-import type { ScheduleEntry, ScheduleSpan } from './types'
+import type { ScheduleEntry, ScheduleLabels, ScheduleSpan } from './types'
 
 export type Item = {
   key: string
@@ -53,10 +54,15 @@ export function byStart(a: Item, b: Item): number {
   return a.startMs - b.startMs || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
 }
 
+export function spokenTitle({ title, check }: ScheduleEntry, labels: ScheduleLabels): string {
+  const name = title || labels.untitled
+  return check === undefined ? name : fill(check === 'done' ? labels.doneTask : labels.task, { title: name })
+}
+
 export function sameEntry(a: ScheduleEntry, b: ScheduleEntry): boolean {
   return (
     a === b ||
-    (a.key === b.key && a.title === b.title && a.start === b.start && a.end === b.end && a.allDay === b.allDay && a.color === b.color && a.state === b.state && a.editable === b.editable && a.declined === b.declined && a.detail === b.detail && a.bufferMinutes === b.bufferMinutes)
+    (a.key === b.key && a.title === b.title && a.start === b.start && a.end === b.end && a.allDay === b.allDay && a.color === b.color && a.state === b.state && a.editable === b.editable && a.declined === b.declined && a.check === b.check && a.detail === b.detail && a.bufferMinutes === b.bufferMinutes)
   )
 }
 

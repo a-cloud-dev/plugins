@@ -13,7 +13,7 @@ import { eventEntries } from '../ui/eventEntries'
 import type { createActions } from './pageActions'
 import type { CalendarModel } from './useCalendarModel'
 
-type Props = { view: ViewState; dispatch: Dispatch<ViewAction>; model: CalendarModel; actions: ReturnType<typeof createActions>; children: ReactNode }
+type Props = { view: ViewState; dispatch: Dispatch<ViewAction>; model: CalendarModel; actions: ReturnType<typeof createActions>; onCheck: (key: string) => void; children: ReactNode }
 
 type Asked = { id: string; x: number; y: number }
 
@@ -37,7 +37,7 @@ function focusEntry(id: string): void {
   document.querySelector<HTMLElement>(`[data-occ="${name}"], [data-listed="${name}"]`)?.focus({ preventScroll: true })
 }
 
-export function GridGestures({ view, dispatch, model, actions, children }: Props) {
+export function GridGestures({ view, dispatch, model, actions, onCheck, children }: Props) {
   const env = useEnv()
   const { t } = env
   const phone = useIsPhone()
@@ -73,6 +73,10 @@ export function GridGestures({ view, dispatch, model, actions, children }: Props
     <div
       ref={areaRef}
       className="h-full"
+      onClick={(event) => {
+        const key = event.target instanceof Element ? event.target.closest('[data-check]')?.closest('[data-occ]')?.getAttribute('data-occ') : null
+        if (key) onCheck(key)
+      }}
       onContextMenu={(event) => {
         if (isHeldByFinger(event)) {
           event.preventDefault()

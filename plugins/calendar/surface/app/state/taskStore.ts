@@ -1,0 +1,101 @@
+import type { Task, TaskWish } from '@/host/api'
+import { keyOf } from './taskTimes'
+
+export type TaskState = { tasks: readonly Task[]; loading: 'loading' | 'ready' | 'failed' }
+
+export type TaskPort = {
+  list: () => Promise<Task[]>
+  add: (task: Task, wish: TaskWish) => Promise<Task>
+  change: (task: Task, wish: TaskWish, moveTo: string | null) => Promise<Task>
+  remove: (task: Task) => Promise<void>
+}
+
+function wished(task: Task, { isDone, ...fields }: TaskWish, now: number): Task {
+  const doneAt = isDone === undefined ? task.doneAt : isDone ? Math.floor(now / 1000) : null
+  return { ...task, ...fields, doneAt }
+}
+
+export class TaskStore {
+  private state: TaskState = { tasks: [], loading: 'loading' }
+  private readonly listeners = new Set<() => void>()
+  private readonly answers = new Map<string, Task>()
+  private last: Promise<unknown> = Promise.resolve()
+  private open = 0
+  private round = 0
+
+  constructor(private readonly port: TaskPort) {}
+
+  getState = (): TaskState => this.state
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  private set(change: Partial<TaskState>): void {
+    this.state = { ...this.state, ...change }
+    this.listeners.forEach((listener) => listener())
+  }
+
+  private put(key: string, task: Task | null): void {
+    const { tasks } = this.state
+    const isKnown = tasks.some((one) => keyOf(one) === key)
+    const left = task === null ? tasks.filter((one) => keyOf(one) !== key) : isKnown ? tasks.map((one) => (keyOf(one) === key ? task : one)) : [...tasks, task]
+    this.set({ tasks: left })
+  }
+
+  load = async (): Promise<void> => {
+    const round = ++this.round
+    try {
+      const tasks = await this.port.list()
+      if (round === this.round) this.set({ tasks, loading: 'ready' })
+    } catch {
+      if (round === this.round) this.set({ loading: this.state.loading === 'ready' ? 'ready' : 'failed' })
+    }
+  }
+
+  private async send<T>(run: () => Promise<T>, heard: (answer: T) => void, takeBack: () => void): Promise<T> {
+    this.open += 1
+    this.round += 1
+    const sent = this.last.then(run, run)
+    this.last = sent
+    try {
+      const answer = await sent
+      heard(answer)
+      return answer
+    } catch (error) {
+      takeBack()
+      throw error
+    } finally {
+      this.open -= 1
+      if (this.open === 0) this.settle()
+    }
+  }
+
+  private settle(): void {
+    this.answers.forEach((task, key) => this.put(key, task))
+    this.answers.clear()
+    void this.load()
+  }
+
+  add(task: Task, wish: TaskWish): Promise<Task> {
+    this.put(keyOf(task), task)
+    return this.send(() => this.port.add(task, wish), (answer) => this.answers.set(keyOf(answer), answer), () => this.put(keyOf(task), null))
+  }
+
+  change(task: Task, wish: TaskWish, moveTo: string | null = null): Promise<Task> {
+    const next = { ...wished(task, wish, Date.now()), calendarId: moveTo ?? task.calendarId }
+    if (keyOf(next) !== keyOf(task)) this.put(keyOf(task), null)
+    this.put(keyOf(next), next)
+    const takeBack = () => {
+      this.put(keyOf(next), null)
+      this.put(keyOf(task), task)
+    }
+    return this.send(() => this.port.change(task, wish, moveTo), (answer) => this.answers.set(keyOf(answer), answer), takeBack)
+  }
+
+  remove(task: Task): Promise<void> {
+    this.put(keyOf(task), null)
+    return this.send(() => this.port.remove(task), () => this.answers.delete(keyOf(task)), () => this.put(keyOf(task), task))
+  }
+}

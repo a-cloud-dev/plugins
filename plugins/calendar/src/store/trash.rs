@@ -29,7 +29,7 @@ pub(super) fn throw(event: Id) -> Result<()> {
     db::statement(
         r#"INSERT INTO "trash" ("calendar", "uid", "class", "size", "data", "at")
            SELECT "calendar", "uid", "class", "size", "data", $2 FROM "event"
-           WHERE "id" = $1 AND "kind" = 'VEVENT'"#,
+           WHERE "id" = $1 AND "kind" IN ('VEVENT', 'VTODO')"#,
     )
     .bind(event)
     .bind(now())

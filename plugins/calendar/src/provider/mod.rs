@@ -28,6 +28,7 @@ pub use types::{
 
 pub const AT_ONCE: usize = 200;
 const EVENT: &str = "VEVENT";
+const TASK: &str = "VTODO";
 
 fn seen(all: Vec<Access>) -> Result<Vec<Calendar>> {
     let owners: Vec<String> = all.iter().map(|one| one.calendar.owner.clone()).collect();
@@ -209,7 +210,7 @@ pub fn take_in(calendar: &str, entries: &[Entry]) -> Result<Imported> {
 pub fn events_of(calendar: &str) -> Result<Vec<Stored>> {
     let access = store::by_id(calendar)?;
     let mut heads = store::all(&access)?;
-    heads.retain(|head| head.kind == EVENT);
+    heads.retain(|head| [EVENT, TASK].contains(&head.kind.as_str()));
     stored(&access, heads)
 }
 

@@ -173,7 +173,7 @@ pub(super) fn add_missing(root: &mut Node, year: i32) {
     let index = root
         .items
         .iter()
-        .position(|item| matches!(item, Item::Node(node) if node.name == "VEVENT"))
+        .position(|item| matches!(item, Item::Node(node) if node.name != "VTIMEZONE"))
         .unwrap_or(root.items.len());
     let fresh = names
         .iter()

@@ -1,6 +1,6 @@
 export const enTrash = {
   'cal.trash': 'Trash',
-  'cal.trash.hint': 'Deleted events stay here for 30 days.',
+  'cal.trash.hint': 'Deleted events and tasks stay here for 30 days.',
   'cal.trash.none': 'The trash is empty.',
   'cal.trash.at': 'Deleted {when}',
   'cal.trash.restore': 'Restore “{title}”',

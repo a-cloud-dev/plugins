@@ -4,6 +4,8 @@ use crate::ical::parse_duration;
 use crate::ical::tree::{Node, parse};
 
 pub const LATE: i64 = 3_600;
+const RINGING: [&str; 2] = ["VEVENT", "VTODO"];
+const OVER: [&str; 2] = ["CANCELLED", "COMPLETED"];
 const MAX_LEAD: i64 = 28 * 86_400;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -37,14 +39,17 @@ fn triggers(data: &str) -> Vec<Trigger> {
     let Ok(root) = parse(data) else {
         return Vec::new();
     };
-    let events = || root.nodes().filter(|node| node.name == "VEVENT");
+    let events = || {
+        root.nodes()
+            .filter(|node| RINGING.contains(&node.name.as_str()))
+    };
     let series = events().find(|node| node.get("RECURRENCE-ID").is_none());
     let Some(head) = series.or_else(|| events().next()) else {
         return Vec::new();
     };
     if head
         .get("STATUS")
-        .is_some_and(|prop| prop.value.eq_ignore_ascii_case("CANCELLED"))
+        .is_some_and(|prop| OVER.contains(&prop.value.trim().to_ascii_uppercase().as_str()))
     {
         return Vec::new();
     }

@@ -24,6 +24,7 @@ mod settings;
 mod sharing;
 mod store;
 mod tables;
+mod tasks;
 mod transfer;
 mod upkeep;
 mod words;

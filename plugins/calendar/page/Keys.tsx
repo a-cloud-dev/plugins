@@ -15,6 +15,7 @@ const KEYS = [
 const OPENING = [
   { keys: 'c', id: 'create', label: 'cal.create' },
   { keys: 's', id: 'settings', label: 'cal.settings' },
+  { keys: 'q', id: 'tasks', label: 'cal.tasks' },
 ] as const
 
 type Props = { onPress: (id: string) => void; onOpen: (id: string) => void }

@@ -22,7 +22,7 @@ impl World {
         assert!(matches!(reply.status, 201 | 204));
     }
 
-    fn last_looked(&mut self, ago: i64) {
+    pub fn last_looked(&mut self, ago: i64) {
         let at = Timestamp::now().unix_seconds() - ago;
         let back = || {
             db::statement(r#"UPDATE "event" SET "rings" = $1 WHERE "rings" < 9000000000"#)
@@ -32,7 +32,7 @@ impl World {
         self.app.run(back).unwrap();
     }
 
-    fn rung(&mut self) -> Vec<(String, String)> {
+    pub fn rung(&mut self) -> Vec<(String, String)> {
         self.app.stand_ins().notifications.clear();
         self.app.run_job("ring", "").unwrap();
         let told = std::mem::take(&mut self.app.stand_ins().notifications);

@@ -3,9 +3,10 @@ import { CheckIcon, XIcon } from 'lucide-react'
 import { IconButton } from '../Button'
 import { cn } from '../cn'
 import { Dot } from '../kit/Dot'
+import { RoundCheck } from '../kit/RoundCheck'
 import { RowButton } from '../kit/RowButton'
 import { useScheduleText } from './context'
-import { compareItems, type Item } from './items'
+import { compareItems, spokenTitle, type Item } from './items'
 import type { ScheduleAnchor } from './types'
 
 const ACTION_ICONS = { accept: CheckIcon, decline: XIcon }
@@ -50,6 +51,7 @@ export function EntryList({ days, today, items, emptyText, onOpen, onAction, onE
             <div className="min-w-0 flex-1">
               {group.items.map(({ key, entry, startMs, endMs, isPast }) => (
                 <div key={`${key}@${group.day}`} className="flex items-center">
+                  {entry.check ? <span className="-mr-2 -ml-1 flex"><RoundCheck checked={entry.check === 'done'} label={spokenTitle(entry, labels)} signal={entry.color} disabled={!entry.editable} onChange={() => onAction?.(key, 'check')} /></span> : null}
                   <RowButton
                     data-listed={key}
                     className="min-h-row min-w-0 flex-1 flex-wrap gap-x-3 gap-y-0 px-2 py-1"
@@ -58,8 +60,8 @@ export function EntryList({ days, today, items, emptyText, onOpen, onAction, onE
                       onOpen(key, { x: rect.left, y: rect.bottom })
                     }}
                   >
-                    <Dot signal={entry.color} />
-                    <span className="flex-none text-sm text-muted-foreground max-md:order-2 max-md:w-full max-md:pl-5 md:w-36">{entry.allDay ? labels.allDay : `${fmt.time(startMs)} – ${fmt.time(endMs)}`}</span>
+                    {entry.check ? null : <Dot signal={entry.color} />}
+                    <span className={cn('flex-none text-sm text-muted-foreground max-md:order-2 max-md:w-full md:w-36', entry.check === undefined && 'max-md:pl-5')}>{entry.allDay ? labels.allDay : entry.check ? fmt.time(startMs) : `${fmt.time(startMs)} – ${fmt.time(endMs)}`}</span>
                     <span className={cn('min-w-0 flex-1 truncate font-medium max-md:order-1 max-md:basis-0', isPast && 'text-muted-foreground', entry.declined && 'text-muted-foreground line-through')}>{entry.title || labels.untitled}</span>
                     {entry.detail ? <span className="hidden max-w-56 truncate text-sm text-muted-foreground md:block">{entry.detail}</span> : null}
                   </RowButton>

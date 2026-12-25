@@ -1,5 +1,5 @@
 import { useReducer } from 'react'
-import { BellIcon, EyeIcon, DownloadIcon, LinkIcon, LogOutIcon, PartyPopperIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
+import { BellIcon, CircleCheckIcon, EyeIcon, DownloadIcon, LinkIcon, LogOutIcon, PartyPopperIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { tell } from '@/host/link'
 import { Button } from '@/ui/Button'
 import type { MenuEntry } from '@/ui/Menu'
@@ -25,6 +25,8 @@ type Props = {
   today: number
   findTimeOpen: boolean
   onFindTime: () => void
+  tasksOpen: boolean
+  onTasks: () => void
   onTrash: () => void
   onCreate?: () => void
   onPick: (day: number) => void
@@ -79,6 +81,9 @@ export function Sidebar(props: Props) {
       <MiniMonth anchorDay={props.anchorDay} today={props.today} onPick={props.onPick} onMonth={props.onMonth} />
       <Button variant={props.findTimeOpen ? 'tonal' : 'text'} icon={UsersIcon} block align="start" aria-pressed={props.findTimeOpen} onClick={props.onFindTime}>
         {t('cal.ft.title')}
+      </Button>
+      <Button variant={props.tasksOpen ? 'tonal' : 'text'} icon={CircleCheckIcon} block align="start" aria-pressed={props.tasksOpen} onClick={props.onTasks}>
+        {t('cal.tasks')}
       </Button>
       <SideList title={t('cal.myCalendars')} items={entries(mine)} add={{ label: t('cal.manage.create'), onClick: () => patchManage({ target: { kind: 'create' } }) }} collapsible />
       <SideList title={t('cal.otherCalendars')} items={entries(others)} add={{ label: t('cal.sub.more'), entries: more }} collapsible />

@@ -91,6 +91,7 @@ mod pages {
     use crate::provider::{self, Watched};
     use crate::settings::{self, Settings};
     use crate::sharing::{self, Wanted as Share};
+    use crate::tasks::{self, Asked as Task};
     use crate::transfer::{self, Text};
     use crate::writing::{self, Written};
 
@@ -277,6 +278,27 @@ mod pages {
     fn read_feed(id: String) -> Result<Answer> {
         feeds::read_now(&id)?;
         data(&calendars::list()?)
+    }
+
+    #[get("/tasks", read_only)]
+    fn list_tasks() -> Result<Answer> {
+        data(&tasks::list()?)
+    }
+
+    #[post("/tasks")]
+    fn create_task(wanted: Json<Task>) -> Result<Answer> {
+        data(&tasks::create(&wanted)?)
+    }
+
+    #[put("/tasks")]
+    fn change_task(wanted: Json<Task>) -> Result<Answer> {
+        data(&tasks::change(&wanted)?)
+    }
+
+    #[post("/tasks/delete")]
+    fn delete_task(wanted: Json<Task>) -> Result<Answer> {
+        tasks::remove(&wanted)?;
+        Ok(done())
     }
 
     #[get("/trash", read_only)]

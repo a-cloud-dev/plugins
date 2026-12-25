@@ -1,7 +1,7 @@
 use super::address::{People, attendees, key_of};
 use super::read::{events, head, tree};
-use crate::ical::start_of;
 use crate::ical::tree::Node;
+use crate::ical::{start_of, task};
 
 const DECLINED: &str = "DECLINED";
 
@@ -29,7 +29,7 @@ pub fn is_off(data: &str, own: &str, start: i64) -> bool {
     };
     let moved = events(&root).find(|event| is_at(event, start));
     let Some(event) = moved.or_else(|| head(&root)) else {
-        return true;
+        return task(data).is_none_or(|task| task.done_at.is_some());
     };
     let says = |found: Option<&str>, word: &str| {
         found.is_some_and(|found| found.eq_ignore_ascii_case(word))

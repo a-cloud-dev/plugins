@@ -52,7 +52,7 @@ export function toastLabel(label: string, t: CalendarEnv['t']): string {
   return t(labelKey(label))
 }
 
-function writableCalendar(env: CalendarEnv): string {
+export function writableCalendar(env: CalendarEnv): string {
   const calendars = env.store.getState().calendars
   return (calendars.find((calendar) => canEdit(calendar) && calendar.isVisible) ?? calendars.find((calendar) => canEdit(calendar)))?.id ?? ''
 }

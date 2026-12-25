@@ -1,6 +1,6 @@
 const MOST_CHARS = 200_000
 const MOST_SERIES = 400
-const BLOCK = /BEGIN:(VEVENT|VTIMEZONE)\r?\n[\s\S]*?\r?\nEND:\1\r?\n?/g
+const BLOCK = /BEGIN:(VEVENT|VTODO|VTIMEZONE)\r?\n[\s\S]*?\r?\nEND:\1\r?\n?/g
 
 const wrap = (zones: string, events: string) => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//a.cloud//Calendar//EN\r\n${zones}${events}END:VCALENDAR\r\n`
 
@@ -13,7 +13,7 @@ function piecesOf(text: string): Pieces {
   const zones = blocks.filter((block) => block.kind === 'VTIMEZONE').map((block) => block.text).join('')
   const series = new Map<string, string>()
   for (const { kind, text: event } of blocks) {
-    if (kind === 'VEVENT') series.set(uidOf(event), (series.get(uidOf(event)) ?? '') + event)
+    if (kind !== 'VTIMEZONE') series.set(uidOf(event), (series.get(uidOf(event)) ?? '') + event)
   }
   return { zones, series: [...series.values()] }
 }

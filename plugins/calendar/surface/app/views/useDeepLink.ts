@@ -1,4 +1,5 @@
 import { useEffect, useState, type Dispatch } from 'react'
+import type { Task } from '@/host/api'
 import { hear } from '@/host/link'
 import { besideEntry } from '@/ui/schedule/beside'
 import type { Occurrence } from '../engine/occurrence'
@@ -11,6 +12,7 @@ type Params = {
   path: string
   zone: string
   occurrences: readonly Occurrence[]
+  tasks: ReadonlyMap<string, Task>
   dispatch: Dispatch<ViewAction>
   centre: () => { x: number; y: number }
   create: (title: string) => void
@@ -25,7 +27,7 @@ function dayOf(seconds: string | null, zone: string): number | null {
   return seconds === null || !Number.isFinite(instant) ? null : dayNumberOf(zoneTable(zone).instantToLocal(instant * 1000))
 }
 
-export function useDeepLink({ path, zone, occurrences, dispatch, centre, create, findTime, side, settings, reveal }: Params): (uid: string, day: number | null) => void {
+export function useDeepLink({ path, zone, occurrences, tasks, dispatch, centre, create, findTime, side, settings, reveal }: Params): (uid: string, day: number | null) => void {
   const [wanted, setWanted] = useState<Wanted | null>(null)
   const open = (uid: string, day: number | null) => {
     if (day !== null) dispatch({ type: 'goto', day })
@@ -48,6 +50,12 @@ export function useDeepLink({ path, zone, occurrences, dispatch, centre, create,
   useEffect(() => hear<{ path: string }>('open', (link) => follow(link.path)))
   useEffect(() => {
     if (!wanted) return
+    const task = [...tasks].find(([, { uid }]) => uid === wanted.uid)
+    if (task) {
+      setWanted(null)
+      dispatch({ type: 'tasks', value: { open: true, chosen: task[0] } })
+      return
+    }
     const same = occurrences.filter((occurrence) => occurrence.source.uid === wanted.uid)
     const found = same.find((occurrence) => wanted.day === null || (occurrence.startDay <= wanted.day && occurrence.endDay >= wanted.day)) ?? (wanted.day === null ? same[0] : undefined)
     if (!found) return reveal(wanted.uid)
@@ -58,6 +66,6 @@ export function useDeepLink({ path, zone, occurrences, dispatch, centre, create,
       block?.scrollIntoView({ block: 'center' })
       dispatch({ type: 'popover', value: { occurrenceId: found.id, ...besideEntry(block, centre(), window.innerWidth) } })
     })
-  }, [wanted, occurrences])
+  }, [wanted, occurrences, tasks.size])
   return open
 }

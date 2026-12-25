@@ -17,6 +17,7 @@ The calendar your phone already syncs with, in the browser.
 - Type "Lunch with Ben tomorrow at 12:30" and Ben is invited
 - Move, stretch and undo with the mouse or the keyboard
 - Repeating events, changed once, from here on or all at once
+- Tasks beside the events, ticked in the list or in the calendar
 - Several calendars in their own colours, shared with people and groups
 - Invitations with answers, and a time that suits everybody
 - See where your time goes, by calendar or colour
@@ -29,6 +30,7 @@ Der Kalender, mit dem dein Telefon schon abgleicht, im Browser.
 - „Mittagessen mit Ben morgen um 12:30“ schreiben, und Ben ist eingeladen
 - Verschieben, verlängern und rückgängig machen mit Maus oder Tastatur
 - Wiederkehrende Termine einmal, ab hier oder alle zusammen ändern
+- Aufgaben neben den Terminen, abgehakt in der Liste oder im Kalender
 - Mehrere Kalender in eigenen Farben, geteilt mit Personen und Gruppen
 - Einladungen mit Antworten, und eine Zeit, die allen passt
 - Sehen, wohin deine Zeit geht, nach Kalender oder Farbe
@@ -69,6 +71,14 @@ file = "assets/screenshots/phone.webp"
 [screenshots.alt]
 en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
+
+[[changelog]]
+version = "3.9.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Tasks beside your calendar, with a date, a time and repeating, also on a phone that syncs them."]
+de = ["Aufgaben neben deinem Kalender, mit Datum, Uhrzeit und Wiederholung, auch auf einem Handy, das sie abgleicht."]
 
 [[changelog]]
 version = "3.8.1"

@@ -6,7 +6,9 @@ import { RowButton } from '../kit/RowButton'
 import type { BarSegment } from './bars'
 import { useScheduleText } from './context'
 import { gutterColumns } from './geometry'
+import { CheckMark } from './CheckMark'
 import { chipClass } from './chip'
+import { spokenTitle } from './items'
 import { entryColor } from '../theme/entryFill'
 
 export const LANE_HEIGHT = 24
@@ -53,10 +55,10 @@ export const AllDayRow = memo(function AllDayRow({ second, days, bars, selectedI
                     className={cn(chipClass(bar.item, selectedId === key), 'h-5 overflow-visible px-1.5 text-xs leading-5 font-medium after:absolute after:inset-x-0 after:-inset-y-0.5', bar.continuesBefore && 'rounded-l-none', bar.continuesAfter && 'rounded-r-none')}
                     style={{ ...entryColor(entry.color), top: 4 + bar.lane * LANE_HEIGHT, left: `calc(${((bar.startDay - first) / count) * 100}% + 2px)`, width: `calc(${((bar.endDay - bar.startDay) / count) * 100}% - 4px)` }}
                     data-occ={key}
-                    aria-label={`${title}, ${labels.allDay}`}
+                    aria-label={`${spokenTitle(entry, labels)}, ${labels.allDay}`}
                     title={title}
                   >
-                    <span className="block truncate">{title}</span>
+                    <span className="block truncate">{entry.check ? <CheckMark check={entry.check} className="mr-1" /> : null}{title}</span>
                   </div>
                 )
               })}

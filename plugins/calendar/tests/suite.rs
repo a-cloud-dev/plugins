@@ -50,6 +50,8 @@ mod series;
 #[cfg(test)]
 mod standing;
 #[cfg(test)]
+mod tasks;
+#[cfg(test)]
 mod text;
 #[cfg(test)]
 mod writing;

@@ -50,7 +50,8 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Trash, restoring for 30 days (37113) | 2 | worse | **B** at 1440, 768 and 375, light and dark, English and German: deleted, seen in the trash, restored, emptied, and the message without a connection. Also what a phone deletes, and only for who may change the calendar: `tests/keeping.rs`. Worse: single dates taken out of a series do not stand there, only Undo brings them back |
 | Files at an event (72143) | 2 | equal | From the device, several at once, or from Files; 40 MB from Files in 3.3 s. Whoever sees the event opens them, with one click: **B** added, saved and downloaded at 1440, 768 dark and 375 in German. Who sees only "busy" gets nothing; a guest opens them from the own calendar; a file no event holds goes after 40 days: `tests/attached.rs`. A guest outside this a.cloud does not get them |
 | Video call, rooms (72143) | 2 | missing | A meeting whose address stands in the place, the links or the text gets a "Join" button in the card and in the reminder: **B** in both; `surface/app/ui/meeting.test.ts`. Making a new call and rooms are missing |
-| Tasks (9901136), focus time, out of office, working location (18616218) | 2 | missing | |
+| Tasks (9901136) | 2 | worse | **B** at 1440, 768 and 375, light and dark, English and German: written as a sentence with day, time and repeating, ticked in the list, the grid and the schedule, moved by hand and by key, changed, deleted, taken back; empty, failed and loading; 0.2 to 0.4 s until another open window has it. They are `VTODO` in the calendars, so a phone reaches them over CalDAV; a time rings; a repeating one goes on to its next date: `tests/tasks.rs`, `src/ical/task.rs`, `surface/app/state/taskStore.test.ts`, `taskTimes.test.ts`. With 10,000 tasks the list takes 50 to 57 ms, 74 the first time, and shows the 500 due first. Worse: only the next date of a repeating task stands in the grid; no tasks below tasks, no own order, no star; the search does not find them; not tried with a real phone |
+| Focus time, out of office, working location (18616218) | 2 | missing | |
 | Appointment pages (10729749) | 1 | missing | |
 
 ## With others
@@ -185,6 +186,7 @@ Ours were counted by a script in a real browser on 2026-12-23. The other column 
 | Change the name of an event | 2, then Enter | 3 |
 | Every week | 0: `c`, "Choir every Monday 7pm", Enter | 4 |
 | Invite somebody to a new event | 1: "Lunch with Ben Sample", Enter | 2 |
+| New task | 0: `q`, "Call the dentist tomorrow 9:00", Enter; shown after 30 ms | not looked up |
 | New calendar | 2 | 3 |
 | Share a calendar | 3 | 4 before the name can be written |
 | Move, find, undo | 1 each | not looked up |
@@ -214,7 +216,7 @@ Walked on 2026-12-24 on server `5aec211c`, every line tried in the browser:
 | An export took a window and a second click | repaired: the file is saved at once, in half a second |
 | No birthdays | needs Contacts |
 | Guests from outside get no invitation | repaired: an email with an invitation, answers come back by themselves |
-| No tasks beside the events | not planned |
+| No tasks beside the events | repaired: a list beside the grid, key `q` |
 
 A series was walked too (**B**): one, the following or all of its events moved, renamed, deleted, copied and taken back. Found there and repaired: "every 1 days". Another walk found that "30. Dezember 15 Uhr" was read as the year 2015 and the event was gone without a word; repaired, also for "30.12.", "15.30 Uhr" and "Dec 30 15-16" (`surface/app/nlp/clock-words.test.ts`), and a day of another year is now always shown with its year.
 

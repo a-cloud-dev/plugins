@@ -9,10 +9,12 @@ import { allIn, loadRange, type Range } from './data/loadRange'
 import { loadBusy, loadDirectory } from './data/people'
 import { serverPort } from './data/port'
 import { settingsApi } from './data/settings'
+import { taskPort } from './data/tasks'
 import type { BusyInterval, Person } from './engine/model'
 import { createLatest, type Loading } from './state/loading'
 import { prefsOf } from './state/prefs'
 import { CalendarStore } from './state/store'
+import { TaskStore } from './state/taskStore'
 import { workingHoursOf } from './state/work'
 import { DueReminders } from './ui/DueReminders'
 import { CalendarPage } from './views/CalendarPage'
@@ -37,6 +39,7 @@ export function CalendarApp({ start }: { start: Start }) {
   const [shared, patch] = useReducer(mergeShared, { reloadKey: 0, directory: [], busy: new Map() })
   const [settings, setSettings] = useState<CalendarSettings>(start.settings)
   const [store] = useState(() => storeOf(start))
+  const [tasks] = useState(() => new TaskStore(taskPort))
   const [loading, setLoading] = useState<Loading>('loading')
   const [load] = useState(() => createLatest(setLoading))
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -46,6 +49,7 @@ export function CalendarApp({ start }: { start: Start }) {
   const update = (change: Partial<CalendarSettings>) => settingsApi.save({ ...settings, ...change }).then(setSettings)
   const reload = () => {
     store.forget()
+    void tasks.load()
     patch({ reloadKey: shared.reloadKey + 1 })
   }
   const range = useRef<Range>({ fromMs: 0, toMs: 0 })
@@ -59,7 +63,9 @@ export function CalendarApp({ start }: { start: Start }) {
     askBusy()
     return load(() => loadRange(fromMs, toMs, (events) => store.mergeEvents(events)))
   }
+  useEffect(() => void tasks.load(), [tasks])
   useEffect(() => hear('changed', () => {
+    void tasks.load()
     void calendarsApi.list().then((calendars) => store.setCalendars(calendars), () => undefined)
     askBusy()
     const { fromMs, toMs } = range.current
@@ -69,6 +75,7 @@ export function CalendarApp({ start }: { start: Start }) {
     <>
       <CalendarPage
         store={store}
+        tasks={tasks}
         displayZone={zone}
         myAddresses={me.addresses}
         myMail={me.mail}

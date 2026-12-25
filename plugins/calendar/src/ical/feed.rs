@@ -7,6 +7,7 @@ use super::finish::finish;
 use super::tree::{self, Item, Node, Prop};
 
 pub const MAX_FEED_EVENTS: usize = 5_000;
+const ENTRIES: [&str; 2] = ["VEVENT", "VTODO"];
 const MAX_OBJECT_BYTES: usize = 900 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -45,7 +46,10 @@ pub fn split(text: &str) -> Result<Split> {
     let mut groups: Vec<(String, Vec<&Node>)> = Vec::new();
     let mut places: HashMap<String, usize> = HashMap::new();
     let mut skipped = 0;
-    for event in root.nodes().filter(|node| node.name == "VEVENT") {
+    for event in root
+        .nodes()
+        .filter(|node| ENTRIES.contains(&node.name.as_str()))
+    {
         let Some(uid) = uid_of(event) else {
             skipped += 1;
             continue;
@@ -100,7 +104,10 @@ pub fn merge(name: &str, objects: &[String]) -> String {
         }
     }
     for part in &parts {
-        for event in part.nodes().filter(|node| node.name == "VEVENT") {
+        for event in part
+            .nodes()
+            .filter(|node| ENTRIES.contains(&node.name.as_str()))
+        {
             root.items.push(Item::Node(event.clone()));
         }
     }

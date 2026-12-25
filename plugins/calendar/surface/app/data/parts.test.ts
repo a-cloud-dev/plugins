@@ -33,3 +33,10 @@ test('a part that is too much for the server goes in halves, a bad event ends th
   expect(await sendPart(most(3), text)).toEqual({ added: 10, updated: 0, skipped: 4 })
   await expect(sendPart(most(0), text)).rejects.toThrow('busy')
 })
+
+test('tasks of a large file come along', () => {
+  const task = (n: number) => `BEGIN:VTODO\r\nUID:t${n}\r\nSUMMARY:Task ${n}\r\nEND:VTODO\r\n`
+  const parts = partsOf(`BEGIN:VCALENDAR\r\n${Array.from({ length: 900 }, (_, n) => task(n)).join('')}END:VCALENDAR\r\n`)
+  expect(parts.length).toBeGreaterThan(1)
+  expect(parts.join('').match(/BEGIN:VTODO/g)).toHaveLength(900)
+})

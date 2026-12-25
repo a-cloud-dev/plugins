@@ -6,7 +6,8 @@ import type { FocusRegistry } from '../hooks/useFocusRegistry'
 import { RowButton } from '../kit/RowButton'
 import { SIGNAL_BG } from '../theme/signal'
 import { useScheduleText } from './context'
-import { byStart, type Item } from './items'
+import { CheckMark } from './CheckMark'
+import { byStart, type Item, spokenTitle } from './items'
 import type { Cell, Emit, MachineState } from './machine'
 import { dayNumberOf, isoWeekNumber, isoWeekday, zoneTable, ymdOfDay } from './time'
 import { layoutMonthWeek } from './month'
@@ -152,9 +153,9 @@ export function MonthGrid(props: Props) {
                               className={cn(chipClass(bar.item, props.selectedId === key), 'h-4.5 text-left text-xs leading-4.5 font-medium', props.compact ? 'pointer-events-none h-1.5' : 'overflow-visible px-1.5 after:absolute after:inset-x-0 after:-inset-y-0.75', bar.continuesBefore && 'rounded-l-none', bar.continuesAfter && 'rounded-r-none')}
                               style={{ ...entryColor(entry.color), top: itemTop + bar.lane * lineHeight, left: `calc(${(posOf(column) / count) * 100}% + 2px)`, width: `calc(${(visibleSpan / count) * 100}% - 4px)` }}
                               title={title}
-                              aria-label={`${title}, ${fmt.dateTimeRange(startMs, endMs, entry.allDay, startDay, endDay)}`}
+                              aria-label={`${spokenTitle(entry, labels)}, ${fmt.dateTimeRange(startMs, endMs, entry.allDay, startDay, endDay)}`}
                             >
-                              {props.compact ? null : <span className="block truncate">{title}</span>}
+                              {props.compact ? null : <span className="block truncate">{entry.check ? <CheckMark check={entry.check} className="mr-1 size-3" /> : null}{title}</span>}
                             </div>
                           )
                         })}
@@ -172,9 +173,9 @@ export function MonthGrid(props: Props) {
                               className={cn('absolute box-border flex h-4.5 cursor-pointer items-center gap-1.5 rounded-sm px-1 text-xs leading-4.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60', isPast && 'text-muted-foreground', entry.declined && 'text-muted-foreground line-through', props.selectedId === key && 'ring-2 ring-primary', props.compact ? 'pointer-events-none h-2 justify-center overflow-hidden px-0' : 'after:absolute after:inset-x-0 after:-inset-y-0.75')}
                               style={{ ...entryColor(entry.color), top: itemTop + line.lane * lineHeight, left: `calc(${(posOf(line.column) / count) * 100}% + 2px)`, width: `calc(${100 / count}% - 4px)` }}
                               title={`${title}\n${fmt.time(startMs)}`}
-                              aria-label={`${fmt.timeTight(startMs)} ${title}`}
+                              aria-label={`${fmt.timeTight(startMs)} ${spokenTitle(entry, labels)}`}
                             >
-                              <span className={cn('size-2 flex-none rounded-full', entry.declined || entry.state !== 'firm' ? OUTLINE : SIGNAL_BG[entry.color], isPast && 'opacity-60', props.compact && 'size-1.5')} />
+                              {entry.check && !props.compact ? <CheckMark check={entry.check} className="size-3" /> : <span className={cn('size-2 flex-none rounded-full', entry.declined || entry.state !== 'firm' ? OUTLINE : SIGNAL_BG[entry.color], isPast && 'opacity-60', props.compact && 'size-1.5')} />}
                               {props.compact ? null : (
                                 <>
                                   <span className="flex-none text-subtle">{fmt.timeTight(startMs)}</span>{' '}

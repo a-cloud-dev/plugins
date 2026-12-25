@@ -5,6 +5,7 @@ import { Menu } from '@/ui/Menu'
 import { InlineInput, Property, Select } from '@/ui/kit'
 import { Dot } from '@/ui/kit/Dot'
 import type { CalendarInfo } from '../engine/model'
+import type { EditorDraft } from '../state/editorDraft'
 import { useEnv } from '../state/env'
 import { REPEAT_CHOICES, ruleForChoice } from '../state/repeat'
 import { RichEditor } from '../text/RichEditor'
@@ -25,7 +26,9 @@ function Choice<T extends string>(props: Omit<ComponentProps<typeof Select<T>>, 
   )
 }
 
-export function Repeat({ draft, set }: EditProps) {
+export type Repeated = Pick<EditorDraft, 'repeat' | 'startDate' | 'recurrenceRule'>
+
+export function Repeat({ draft, set }: { draft: Repeated; set: (change: Partial<Repeated>) => void }) {
   const { t } = useEnv()
   const label = t('cal.repeat')
   return (

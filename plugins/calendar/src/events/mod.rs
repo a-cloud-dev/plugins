@@ -36,6 +36,13 @@ pub struct Changes {
 }
 
 impl Changes {
+    fn nothing_shown() -> Self {
+        Self {
+            status: Status::Done,
+            ..Self::stale()
+        }
+    }
+
     fn stale() -> Self {
         Self {
             status: Status::Stale,
