@@ -95,3 +95,7 @@ Not tried: two different people, Firefox, WebKit, a phone, a slow line.
 **It holds:** the dialog "New team" half filled in while Chat was updated. After 80 s, with the news of the update long there, the dialog and its name still stood; the new page came within 5 s after the dialog was closed.
 
 **Found beside it:** a partial reload brings the new edition along, and the new page began with the data of the first load. A page that is held back by `unsaved` meets the same. In Chat an old draft came back and was saved over the newer one. The cure is the second patch of `core-fix/bell`: the page says which edition it shows, and an older one gets everything anew. Not tried: 0002, Chat has no shared text.
+
+## Two updates within a minute, tried by PDF, 2026-12-25
+
+A page held back by a half written note, and two updates of the app within a minute. The page had heard of the first only. When the note was saved it asked for the code of the first, which was gone: one 404, the page empty for 3 s, until the next request for the bell told of the second. In the worst case that takes a minute. Nothing was lost, the note was saved before. Not mended here: it needs two updates so close together, as while building an app.
