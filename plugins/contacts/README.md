@@ -55,6 +55,13 @@ Every page with contacts watches its address books. A change, a share and its en
 - What a phone or computer changed is there with the next call.
 - An address in a book says that the person wrote it down, not that a mail really came from there.
 
+## What is shipped, and where it is from
+
+- `assets/icon.svg` was drawn for this app, no template.
+- `assets/*.webp` are pictures of this app, taken in a test a.cloud. The people, addresses and companies in them are invented.
+- `src/exchange/names.rs` holds the names of columns that Google Contacts, Outlook and Thunderbird write into their tables, collected by hand so that they can be read. No text, file or picture of these products is shipped.
+- No word lists, fonts, sounds or pictures of anybody else. Icons and letters of the pages come from a.cloud.
+
 ## Work on it
 
 ```bash
