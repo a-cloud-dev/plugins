@@ -1,6 +1,6 @@
 # Status of contacts
 
-2026-12-25, 04:10 CET
+2026-12-25, 03:52 CET
 
 **The round before the release is done, all six points.** Version 0.3.0 on a.cloud 4e3818f9 and SDK 711f257 (0.92.0), both unchanged. Numbers and proofs: `SCORECARD.md`, "The round before the release".
 
