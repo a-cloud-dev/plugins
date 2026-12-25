@@ -1,7 +1,10 @@
+mod building;
 mod care;
+mod money;
 mod office;
 mod outward;
 mod plans;
+mod stage;
 mod supply;
 mod teams;
 mod voice;
@@ -65,7 +68,7 @@ const fn software(name: &'static str) -> Template {
     }
 }
 
-pub const ALL: [&Template; 33] = [
+pub const ALL: [&Template; 45] = [
     &software("scrum"),
     &software("kanban"),
     &teams::BUGS,
@@ -99,6 +102,18 @@ pub const ALL: [&Template; 33] = [
     &voice::WEBSITE,
     &voice::POLICIES,
     &voice::TRAINING,
+    &building::CONSTRUCTION,
+    &building::SNAGS,
+    &building::TESTING,
+    &building::REQUIREMENTS,
+    &money::EXPENSES,
+    &money::BUDGET,
+    &money::APPRAISALS,
+    &money::RIGHTS,
+    &stage::SOCIAL,
+    &stage::RUNDOWN,
+    &stage::AUDIT,
+    &stage::PERSONAL,
 ];
 
 pub fn of(name: &str) -> Option<&'static Template> {
