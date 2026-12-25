@@ -1,0 +1,197 @@
+From c2c976660be7ff85d290722539618d768b076779 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 03:25:52 +0000
+Subject: [PATCH] fix(ui): Enter in the line for a new row inside a form adds
+ the row and no longer loads the page again
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7uMFnGW3Pmv2mmZRZX
+---
+ docs/feature-map.toml                         |  9 ++++---
+ .../js/remote/host/fields.dom.test.tsx        | 18 ++++++++++++-
+ .../js/remote/host/lists.dom.test.tsx         |  3 +--
+ .../js/remote/host/ticks.dom.test.tsx         |  2 +-
+ .../resources/js/ui/Board.entry.dom.test.tsx  |  2 +-
+ server/resources/js/ui/QuickEntry.tsx         | 25 +++++++++----------
+ server/resources/js/ui/hooks/plainEnter.ts    |  3 +++
+ server/resources/js/ui/kit/SearchField.tsx    |  3 ++-
+ 8 files changed, 43 insertions(+), 22 deletions(-)
+ create mode 100644 server/resources/js/ui/hooks/plainEnter.ts
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 3e93f0d4..fd15c7f7 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2254,13 +2254,16 @@ control = "Table cell"
+ [[feature]]
+ id = "plugins.pages.search_in_form"
+ area = "plugins"
+-title = "Enter in a search field inside a form searches and leaves the form as it is"
++title = "Enter in a search field or in the line for a new row inside a form leaves the form as it is"
+ status = "done"
+ endpoints = []
+-tests = ["server/resources/js/remote/host/fields.dom.test.tsx::keeps Enter for itself and leaves the form as it is"]
++tests = [
++  "server/resources/js/remote/host/fields.dom.test.tsx::keeps Enter for itself and leaves the form as it is",
++  "server/resources/js/remote/host/fields.dom.test.tsx::adds on Enter and leaves the form as it is",
++]
+ [feature.ui]
+ route = "/apps/{plugin}"
+-control = "SearchField"
++control = "SearchField, List, Table"
+ 
+ [[feature]]
+ id = "plugins.pages.faces"
+diff --git a/server/resources/js/remote/host/fields.dom.test.tsx b/server/resources/js/remote/host/fields.dom.test.tsx
+index 0e14fb84..4ab32322 100644
+--- a/server/resources/js/remote/host/fields.dom.test.tsx
++++ b/server/resources/js/remote/host/fields.dom.test.tsx
+@@ -1,7 +1,7 @@
+ import { act } from 'react'
+ import { afterEach, describe, expect, test } from 'vitest'
+ import type { WireNode } from '@a-cloud/ui/protocol'
+-import { cleanup, click, draw } from './testing.dom.tsx'
++import { cleanup, click, draw, typeIn } from './testing.dom.tsx'
+ 
+ afterEach(() => cleanup())
+ 
+@@ -79,6 +79,22 @@ describe('a search field in a form', () => {
+   })
+ })
+ 
++describe('the line for a new row in a form', () => {
++  test('adds on Enter and leaves the form as it is', async () => {
++    const view = await draw([
++      [2, 'Form', { label: 'Move' }, ['submit'], [3]],
++      [3, 'Table', { label: 'Stops', columns: [{ key: 'stop', title: 'Stop' }], rows: [], adding: 'Add a stop' }, ['add'], []],
++    ])
++    const field = input(view.container)
++    await typeIn(field, 'Pier 4')
++    await key(field, 'Enter')
++
++    expect(field.form?.getAttribute('aria-label')).toBe('Move')
++    expect(view.sent).toEqual([['add', 'Pier 4']])
++    expect(field.value).toBe('')
++  })
++})
++
+ describe('the rows of a thing', () => {
+   test('name each value beside it', async () => {
+     const view = await draw(panel('TextField', { label: 'Points', value: '3' }, ['commit']))
+diff --git a/server/resources/js/remote/host/lists.dom.test.tsx b/server/resources/js/remote/host/lists.dom.test.tsx
+index 4f22ea24..4c3a9803 100644
+--- a/server/resources/js/remote/host/lists.dom.test.tsx
++++ b/server/resources/js/remote/host/lists.dom.test.tsx
+@@ -101,13 +101,12 @@ describe('lists whose rows are moved', () => {
+   test('takes a new row on Enter and stays for the next one', async () => {
+     const { container, sent } = await draw(page)
+     const input = container.querySelector<HTMLInputElement>('[data-list="sprint"] input[aria-label]:not([type="checkbox"])')
+-    const form = input?.closest('form')
+ 
+     await act(async () => {
+       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, ' Write the guide ')
+       input?.dispatchEvent(new Event('input', { bubbles: true }))
+     })
+-    await act(async () => void form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
++    await act(async () => void input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })))
+ 
+     expect(sent).toEqual([['add', 'Write the guide']])
+     expect(input?.value).toBe('')
+diff --git a/server/resources/js/remote/host/ticks.dom.test.tsx b/server/resources/js/remote/host/ticks.dom.test.tsx
+index 7a09cc2d..c4eade3b 100644
+--- a/server/resources/js/remote/host/ticks.dom.test.tsx
++++ b/server/resources/js/remote/host/ticks.dom.test.tsx
+@@ -33,7 +33,7 @@ describe('a board of a plugin page', () => {
+       set?.call(line, 'Login')
+       line?.dispatchEvent(new Event('input', { bubbles: true }))
+     })
+-    await act(async () => line?.form?.requestSubmit())
++    await act(async () => void line?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })))
+ 
+     expect(view.sent).toEqual([['quickadd', { column: 'todo', title: 'Login' }]])
+   })
+diff --git a/server/resources/js/ui/Board.entry.dom.test.tsx b/server/resources/js/ui/Board.entry.dom.test.tsx
+index a9cfadd0..b826f10f 100644
+--- a/server/resources/js/ui/Board.entry.dom.test.tsx
++++ b/server/resources/js/ui/Board.entry.dom.test.tsx
+@@ -35,7 +35,7 @@ async function enter(text: string) {
+     line.dispatchEvent(new Event('input', { bubbles: true }))
+   })
+   await act(async () => {
+-    line.form?.requestSubmit()
++    line.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+   })
+   return line
+ }
+diff --git a/server/resources/js/ui/QuickEntry.tsx b/server/resources/js/ui/QuickEntry.tsx
+index 33ad1be6..fcec737c 100644
+--- a/server/resources/js/ui/QuickEntry.tsx
++++ b/server/resources/js/ui/QuickEntry.tsx
+@@ -1,23 +1,22 @@
+-import { useState } from 'react'
++import { useState, type KeyboardEvent } from 'react'
+ import { PlusIcon } from 'lucide-react'
+ import { Icon } from './Icon'
++import { isPlainEnter } from './hooks/plainEnter'
+ import { cn } from './shadcn/utils'
+ 
+ export function QuickEntry({ label, onAdd, className }: { label: string; onAdd: (title: string) => void; className?: string }) {
+   const [title, setTitle] = useState('')
++  const enter = (event: KeyboardEvent<HTMLInputElement>) => {
++    if (!isPlainEnter(event)) return
++    event.preventDefault()
++    if (title.trim() === '') return
++    onAdd(title.trim())
++    setTitle('')
++  }
+   return (
+-    <form
+-      className={cn('flex min-h-row items-center gap-3', className)}
+-      onSubmit={(event) => {
+-        event.preventDefault()
+-        event.stopPropagation()
+-        if (title.trim() === '') return
+-        onAdd(title.trim())
+-        setTitle('')
+-      }}
+-    >
++    <div className={cn('flex min-h-row items-center gap-3', className)}>
+       <Icon icon={PlusIcon} size={16} className="shrink-0 text-muted-foreground" />
+-      <input aria-label={label} placeholder={label} value={title} enterKeyHint="enter" onChange={(event) => setTitle(event.target.value)} className="h-dense min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+-    </form>
++      <input aria-label={label} placeholder={label} value={title} enterKeyHint="enter" onChange={(event) => setTitle(event.target.value)} onKeyDown={enter} className="h-dense min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
++    </div>
+   )
+ }
+diff --git a/server/resources/js/ui/hooks/plainEnter.ts b/server/resources/js/ui/hooks/plainEnter.ts
+new file mode 100644
+index 00000000..a8e2be11
+--- /dev/null
++++ b/server/resources/js/ui/hooks/plainEnter.ts
+@@ -0,0 +1,3 @@
++import type { KeyboardEvent } from 'react'
++
++export const isPlainEnter = (event: KeyboardEvent): boolean => event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.nativeEvent.isComposing && !event.defaultPrevented
+diff --git a/server/resources/js/ui/kit/SearchField.tsx b/server/resources/js/ui/kit/SearchField.tsx
+index 7e6648d6..5fc45ba2 100644
+--- a/server/resources/js/ui/kit/SearchField.tsx
++++ b/server/resources/js/ui/kit/SearchField.tsx
+@@ -1,5 +1,6 @@
+ import type { InputHTMLAttributes, KeyboardEvent, FocusEvent, ReactNode, Ref } from 'react'
+ import { IconButton } from '../Button'
++import { isPlainEnter } from '../hooks/plainEnter'
+ import { cn } from '../shadcn/utils'
+ import { SearchIcon, XIcon } from 'lucide-react'
+ 
+@@ -25,7 +26,7 @@ type Props = {
+ export function SearchField({ label, placeholder, clearLabel, value, defaultValue, name, inputRef, inputProps, squareBottom = false, maxWidth, trailing, onChange, onClear, onSubmit, onKeyDown, onFocus }: Props) {
+   const enter = (event: KeyboardEvent<HTMLInputElement>) => {
+     onKeyDown?.(event)
+-    if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.nativeEvent.isComposing || event.defaultPrevented) return
++    if (!isPlainEnter(event)) return
+     event.preventDefault()
+     onSubmit?.()
+   }
+-- 
+2.43.0
+

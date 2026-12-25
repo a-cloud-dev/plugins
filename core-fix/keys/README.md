@@ -1,6 +1,6 @@
 # core-fix/keys
 
-Two faults of the platform, one commit each, on a.cloud 4e3818f9 (`git am core-fix/keys/*.patch`). Only `server/resources/js` and `docs/feature-map.toml` change; no Rust, no contract, no right.
+Three faults of the platform, one commit each. 0001 and 0002 are on a.cloud 4e3818f9 and taken; 0003 is on `platform2/core-fixes` ac2ea981 (`git am core-fix/keys/0003*.patch`). Only `server/resources/js` and `docs/feature-map.toml` change; no Rust, no contract, no right.
 
 ## 0001: the focus is lost after Enter in a cell of a `Table`
 
@@ -16,8 +16,6 @@ Two faults of the platform, one commit each, on a.cloud 4e3818f9 (`git am core-f
 
 **Now:** a `div role="search"` that answers Enter itself, in every place. Enter while a letter is being composed is left alone, `mod+enter` still sends the form around it.
 
-**Worth a look:** `QuickEntry` (the line "add" of a `List` or `Table`) is also a `<form>` and should fail in the same way inside a `Form`. Read, not tried, not changed.
-
 ## Run
 
 - Red first: the three new tests of 0001 and the one of 0002 on the code before.
@@ -29,4 +27,14 @@ Two faults of the platform, one commit each, on a.cloud 4e3818f9 (`git am core-f
 
 - `cargo fmt`, clippy and the Rust tests: no Rust file changed.
 - Firefox, WebKit, a real phone keyboard.
-- `e2e-plugins/kept.spec.ts`: its two tests ran out of time here before the example plugins were built; not run again, and not compared with the code before. The other suites were not run.
+- The other suites of Playwright.
+
+## 0003: Enter in the line for a new row (`QuickEntry`) inside a `Form` loads the page again
+
+**Cause:** the same as 0002; the line under a `List`, a `Table` and a column of a `Board` was a `<form>` of its own. Seen in Chromium before the change: the page loads again and nothing is added.
+
+**Now:** a `div` whose field answers Enter. When Enter counts is said once, in `ui/hooks/plainEnter.ts`, and `SearchField` uses it too. Three older tests sent the form by hand; they press Enter now.
+
+**Run:** the new test and the three changed ones red first (four red); `vitest run` 267 files, 1411 tests; `tsc --noEmit`; eslint; `cargo xtask verify` 17 of 17. Chromium: a small page with the real `QuickEntry` in a form, before and after; two rows one after the other in the backlog and on the board of Projects, no load, the field is empty and keeps the focus. Playwright `e2e-plugins` `pagesearch` and `kept` (9): `kept` ran out of time in the last round only because the example plugins were not built.
+
+**Not run:** Rust tests, clippy, `cargo fmt` (no Rust changed), Firefox, WebKit, a real phone keyboard.
