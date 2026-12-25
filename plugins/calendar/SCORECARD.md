@@ -238,9 +238,10 @@ Found later on the same day and repaired: a calendar can be shown alone, and all
 | `search-ready`: Ctrl+K a second time, from the search of the page to that of the cloud | 322 ms, the four letters typed meanwhile are lost | 20 ms, all letters there |
 | `unsaved` 0001 with `bell-update`: an update of Calendar while an event is half written, three runs | the words are gone after 55 s | still there after 80 s; the new page comes about 0.5 s after Save |
 | `agenda`: the day on the start page, seven thousand events in the calendar | nobody asks | 39 to 47 ms |
+| `bell` 0002: settings changed, then an update of Calendar while the page is open, one run each | the new page shows the old settings, and a Save there would bring them back | the settings as saved |
 | `way-back`: from the start page to an event at 375 and back | not tried | one step back stands on the start page |
 
-All eight lay on one another without a conflict. Inviting, answering, moving by key and by drag, Undo, calling off and messages between two people went as before (tried with the first five).
+All eight lay on one another without a conflict, and later eleven, with `bell` 0002 in place of `bell-update` and with `words`, `panel-back` and the server part of `installed`: the runs of this table, of leaving and of the start page again, all right. The last three change nothing Calendar uses. Inviting, answering, moving by key and by drag, Undo, calling off and messages between two people went as before (tried with the first five).
 
 **Corrected**: an earlier round here said the event stands after Save. It did not: it counted events of older runs, and without `bell-update` the page heard of no update at all. In truth the renewed page cut off the save on its way and the event was lost, because the editor closes before the server has answered. Mended in Calendar: every write on its way counts as unsaved until its answer is there (`surface/host/keeper.test.ts`); three of three runs then have the event in the database.
 
