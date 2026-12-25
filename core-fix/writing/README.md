@@ -29,7 +29,7 @@ A page with a text that several people share (`RichText session`) is renewed at 
 - `vitest run` 273 files, 1433 tests; tsc, eslint.
 - `e2e-plugins` in Chromium: `updates`, `leaving`, `kept`, `pages`, `parts`, `late`, `presses`, 57 passed.
 - With `bell` (both), `search-ready`, `unsaved`, `keys`, `agenda`, `way-back`, `panel-back` and `words` it applies without a change by hand; together 1443 tests of vitest, tsc, `cargo xtask verify` 17 of 17.
-- A real a.cloud: the table above, the update came 0.3 and 0.5 s after the field was left, and the note was saved. This was the patch as it was before `words` came: the same rule, but on top of `unsaved` alone and with `bell`, `search-ready`, `keys`, `agenda` and `way-back`.
+- A real a.cloud with all of these together, release build, Contacts 0.3.2, 1440 px: the table above. The update came 0.3 and 0.4 s after the field was left, and the note of the contact was saved.
 
 ## Not run
 
