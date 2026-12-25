@@ -1,0 +1,107 @@
+From efb80a6ce9d02ba628a9cf91fdf373747d79bd29 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 04:17:13 +0000
+Subject: [PATCH] fix(pages): what the shell asks for still names the edition
+ of the app
+
+An open page hears of an update from it, without running the app.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7v9BnYoK53oGtePAi6
+---
+ docs/feature-map.toml                     |  1 +
+ server/src/http/handlers/plugin_pages.rs  | 24 ++++++++++++-----------
+ server/tests/component_http/live_shell.rs | 13 ++++++++++++
+ 3 files changed, 27 insertions(+), 11 deletions(-)
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 8737dc4e..787f5582 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -1395,6 +1395,7 @@ endpoints = [
+ tests = [
+   "server/tests/component_http/pages.rs::a_page_of_a_plugin_shows_its_table_takes_a_form_and_keeps_others_out",
+   "server/tests/component_http/live_shell.rs::what_only_the_shell_asks_for_does_not_run_the_app",
++  "server/tests/component_http/live_shell.rs::a_page_hears_from_what_the_shell_asks_for_which_edition_of_the_app_is_there",
+   "server/resources/e2e/plugin-page.spec.ts::the page of an installed plugin shows its table and its form changes it",
+ ]
+ [feature.ui]
+diff --git a/server/src/http/handlers/plugin_pages.rs b/server/src/http/handlers/plugin_pages.rs
+index d317fa72..8dc3e625 100644
+--- a/server/src/http/handlers/plugin_pages.rs
++++ b/server/src/http/handlers/plugin_pages.rs
+@@ -90,13 +90,23 @@ async fn visit(
+     let Some(page) = opened(runtime, &flight, plugin, &caller, is_visit).await? else {
+         return Ok(preparing(plugin));
+     };
++    let logo = flight.logo_of(plugin).await.map_err(runtime_failure)?;
++    let edition = PluginRef::new(
++        plugin,
++        page,
++        logo,
++        plugin_page::language(
++            header(&headers, "cookie"),
++            header(&headers, "accept-language"),
++        ),
++    )?;
+     if is_visit && is_for_the_shell(&headers) {
+-        return Ok(inertia::render(VIEW, props! {}).into_response());
++        let answer = inertia::render(VIEW, props! { plugin => inertia::always(edition) });
++        return Ok(answer.into_response());
+     }
+     if request.method != "get" {
+         request.files = attached(&flight, plugin, &caller, &headers).await?;
+     }
+-    let logo = flight.logo_of(plugin).await.map_err(runtime_failure)?;
+     let drawn = now_millis();
+     let answer = flight
+         .handle_page(plugin, caller.clone(), request)
+@@ -109,15 +119,7 @@ async fn visit(
+         _ => None,
+     };
+     let shown = Shown {
+-        plugin: PluginRef::new(
+-            plugin,
+-            page,
+-            logo,
+-            plugin_page::language(
+-                header(&headers, "cookie"),
+-                header(&headers, "accept-language"),
+-            ),
+-        )?,
++        plugin: edition,
+         watching,
+     };
+     respond(shown, asked, answer, &caller)
+diff --git a/server/tests/component_http/live_shell.rs b/server/tests/component_http/live_shell.rs
+index 2b66426f..a788197d 100644
+--- a/server/tests/component_http/live_shell.rs
++++ b/server/tests/component_http/live_shell.rs
+@@ -64,6 +64,18 @@ async fn what_only_the_shell_asks_for_does_not_run_the_app() {
+     }
+ }
+ 
++#[tokio::test(flavor = "multi_thread")]
++async fn a_page_hears_from_what_the_shell_asks_for_which_edition_of_the_app_is_there() {
++    let editing = following().await;
++
++    let (_, whole) = reload(&editing, "admin", "data").await;
++    let (_, short) = reload(&editing, "admin", "notifications").await;
++
++    assert!(whole["plugin"]["digest"].is_string());
++    assert_eq!(short["plugin"], whole["plugin"]);
++    assert_eq!(short["view"], Value::Null, "the app ran");
++}
++
+ #[tokio::test(flavor = "multi_thread")]
+ async fn the_shell_learns_nothing_on_the_page_of_an_app_that_is_closed() {
+     let editing = following().await;
+@@ -83,4 +95,5 @@ async fn the_shell_learns_nothing_on_the_page_of_an_app_that_is_closed() {
+     let (closed, props) = reload(&editing, "vpn", "notifications").await;
+     assert!(closed >= 400, "{closed}");
+     assert_eq!(props["notifications"], Value::Null);
++    assert_eq!(props["plugin"], Value::Null);
+ }
+-- 
+2.43.0
+
