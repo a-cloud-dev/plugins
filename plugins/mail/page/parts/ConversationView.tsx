@@ -13,6 +13,7 @@ type Children = Parameters<typeof Row>[0]['children']
 type Props = Omit<LettersEvents, 'on'> & {
   frame: Frame
   open: Conversation
+  marked: string[]
   box: Mailbox
   teller: Teller
   bar: Children
@@ -97,7 +98,7 @@ function topOf(t: Texts, { frame, open, box }: Props): LettersTop {
 }
 
 export function ConversationView(props: Props) {
-  const { frame, open, box, teller, bar, narrow, written, onAnswer, onFilter, onWrite, onSeen, onKey } = props
+  const { frame, open, box, teller, bar, marked, narrow, written, onAnswer, onFilter, onWrite, onSeen, onKey } = props
   const t = useT()
   const { shut, setShut } = useOpened(open, box)
   const messages = open.messages.filter((message) => !written?.drafts.includes(message.id))
@@ -125,16 +126,16 @@ export function ConversationView(props: Props) {
         <UndoLine teller={teller} />
       </Row>
       <Notices open={open} box={box} />
-      <Letters data={{ top: topOf(t, props), closed: early.map((message) => closedOf(t, message)), head: null, line: 'below' }} {...heard} />
+      <Letters data={{ top: topOf(t, props), closed: early.map((message) => closedOf(t, message)), head: null, line: 'below', marked }} {...heard} />
       {rest.map((run, at) => {
         const [first] = run
         const before = rest[at - 1]?.[0]
         if (!first) return null
-        if (!isOpen(first)) return <Letters key={first.id} data={{ top: null, closed: run.map((message) => closedOf(t, message)), head: null, line: at < rest.length - 1 ? 'below' : '' }} {...heard} />
+        if (!isOpen(first)) return <Letters key={first.id} data={{ top: null, closed: run.map((message) => closedOf(t, message)), head: null, line: at < rest.length - 1 ? 'below' : '', marked }} {...heard} />
         const answering = written !== null && after === first.id
         return (
           <Stack key={first.id} gap={4}>
-            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} withFiles={open.with_files} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
+            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} withFiles={open.with_files} marked={marked} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
             {answering ? <Inset narrow={narrow}>{written.node}</Inset> : null}
           </Stack>
         )

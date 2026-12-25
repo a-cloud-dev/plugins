@@ -21,6 +21,7 @@ const PAGES_AT_ONCE: usize = 8;
 const TALKS_PER_PAGE: u32 = 50;
 const ENOUGH: usize = 30;
 const LONGEST: usize = 500;
+const MOST_HITS: usize = 5;
 
 fn leading(expr: &Expr) -> Vec<&Term> {
     match expr {
@@ -88,8 +89,13 @@ fn gather(
         };
         let fits = heads
             .iter()
-            .any(|head| (anywhere || !judge.sight.is_away(head)) && judge.fits(expr, head));
-        if !fits {
+            .filter(|head| (anywhere || !judge.sight.is_away(head)) && judge.fits(expr, head));
+        let hits: Vec<String> = fits
+            .rev()
+            .take(MOST_HITS)
+            .map(|head| head.id.clone())
+            .collect();
+        if hits.is_empty() {
             continue;
         }
         let away = heads.iter().all(|head| judge.sight.is_away(head));
@@ -98,7 +104,8 @@ fn gather(
             true if heads.iter().any(|head| judge.in_kind(head, Kind::Trash)) => Place::Trash,
             true => Place::Spam,
         };
-        into.extend(judge.sight.row(heads, &place));
+        let row = judge.sight.row(heads, &place);
+        into.extend(row.map(|row| Row { hits, ..row }));
     }
     Ok(vanished)
 }

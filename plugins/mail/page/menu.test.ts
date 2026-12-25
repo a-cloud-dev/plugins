@@ -64,3 +64,13 @@ test('a file in the list opens at once, in its conversation', async () => {
   expect(page.visits.find((visit) => visit.path.includes('open=5'))?.path).toMatch(/show=m5.*files=1/)
   expect(page.find('Dialog', 'map.png').props.open).toBe(true)
 })
+
+test('a hit opens at the message that holds the word, and the word is marked in it', async () => {
+  const rows = [row('5', 'Boat keys', { count: 2, hits: ['m4'] })]
+  const page = await mail({ query: 'shed', marked: ['shed'], list: { rows, next: null } })
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'open', data: '5' })
+  expect(page.visits.at(-1)?.path).toBe('/?q=shed&open=5&show=m4')
+
+  const inside = await mail({ query: 'shed', marked: ['shed'], open, list: { rows, next: null } })
+  expect(inside.find('Surface', 'Message text').props.data).toMatchObject({ marked: ['shed'] })
+})

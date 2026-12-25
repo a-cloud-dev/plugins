@@ -28,6 +28,7 @@ pub struct Tile {
 pub struct Row {
     pub id: String,
     pub message: String,
+    pub hits: Vec<String>,
     pub people: Vec<String>,
     pub address: String,
     pub to: bool,
@@ -152,6 +153,7 @@ impl<'a> Sight<'a> {
         Some(Row {
             id: last.talk.clone(),
             message: last.id.clone(),
+            hits: Vec::new(),
             people: match to {
                 true => people::receivers(last),
                 false => self.participants(&kept),

@@ -19,4 +19,15 @@ export function marking(text: string, words: string[]): (string | HTMLElement)[]
   return text.split(new RegExp(`(${wanted.join('|')})`, 'giu')).map((part, at) => (at % 2 === 1 ? made('mark', '', part) : part))
 }
 
+export function markWithin(root: HTMLElement, words: string[]): void {
+  if (words.length === 0) return
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const texts: Text[] = []
+  while (walker.nextNode()) texts.push(walker.currentNode as Text)
+  for (const text of texts) {
+    const parts = marking(text.data, words)
+    if (parts.length > 1) text.replaceWith(...parts)
+  }
+}
+
 export const isKey = (event: KeyboardEvent): boolean => !event.ctrlKey && !event.metaKey && !event.altKey && !PLAIN.has(event.key)

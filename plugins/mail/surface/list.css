@@ -76,3 +76,5 @@ mark { color: inherit; background: color-mix(in srgb, var(--signal-amber) 32%, t
 .narrow .row:hover .when, .narrow .row:focus-within .when { visibility: visible; }
 .slid .sheet { transition: transform .15s ease-out; }
 @media (prefers-reduced-motion: reduce) { .slid .sheet { transition: none; } }
+@media (hover: none) { .narrow .list:not([data-density='compact']) .tiles { display: flex; grid-column: 2 / -1; padding: 0 0 12px; } }
+@media (hover: none) { .tile { height: 36px; } }

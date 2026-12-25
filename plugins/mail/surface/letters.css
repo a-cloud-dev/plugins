@@ -50,3 +50,4 @@ h3.name { display: inline; margin: 0; font-size: inherit; }
   .leave { display: block; margin: 0; }
   .address { display: block; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+mark { color: inherit; background: color-mix(in srgb, var(--signal-amber) 32%, transparent); border-radius: 3px; }

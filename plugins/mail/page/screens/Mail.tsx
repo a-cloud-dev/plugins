@@ -119,7 +119,7 @@ export function Mail(view: View) {
   const isBeside = !narrow && open !== null && writing !== null && writing.below.talk === open.id && open.messages.some((message) => !message.draft)
   const toWindow = useInline({ frame, compose, windows, isBeside, open: open?.id ?? '', refresh: box.refresh })
   const written = isBeside ? { after: writing.below.message, drafts: [writing.draft, writing.below.draft], node: <ComposeBelow frame={frame} compose={compose} teller={teller} onLeave={toWindow} /> } : null
-  const conversation = open ? <ConversationView narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onSeen={onSeen} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} onWrite={(address) => opener.begin(frame, address)} /> : null
+  const conversation = open ? <ConversationView marked={view.marked} narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onSeen={onSeen} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} onWrite={(address) => opener.begin(frame, address)} /> : null
 
   return (
     <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={onCompose} search={isBare ? undefined : search.told}>

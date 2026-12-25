@@ -2,7 +2,7 @@ import './mail.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { drawBlocks, hasOwnLook, type Hands } from './mail/blocks.ts'
 import type { MailData } from './mail/types.ts'
-import { isKey } from './list/parts.ts'
+import { isKey, markWithin } from './list/parts.ts'
 
 const TALLEST = 4000
 
@@ -46,6 +46,9 @@ export default function draw(surface: SurfaceArea<MailData>): void {
     shown = text
     root.className = hasOwnLook(data.blocks) ? 'own' : ''
     root.replaceChildren(...drawBlocks(data.blocks, data.quoted, hands))
+    markWithin(root, data.marked)
+    const more = root.querySelector('details')
+    if (more?.querySelector('mark') && !root.querySelector(':scope > :not(details) mark, :scope > mark')) more.open = true
     dress()
     measure()
   }

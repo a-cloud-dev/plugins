@@ -54,4 +54,4 @@ export type ClosedLetter = { id: string; face: string; name: string; draft: stri
 
 export type LetterHead = { face: string; name: string; address: string; when: string; to: string; open: boolean; leaving: string; starred: boolean; star: string; answer: string; leave: { word: string; link: string } | null }
 
-export type LettersData = { top: LettersTop | null; closed: ClosedLetter[]; head: LetterHead | null; line: '' | 'above' | 'below' }
+export type LettersData = { top: LettersTop | null; closed: ClosedLetter[]; head: LetterHead | null; line: '' | 'above' | 'below'; marked: string[] }

@@ -92,8 +92,8 @@ function useWay(view: Mail) {
     detail.current = wanted
     await visit('get', here(openId, wanted), undefined, { background: true })
   }
-  const goTo = (open: string, message: string) => {
-    detail.current = { id: open, ids: [message], files: true }
+  const goTo = (open: string, ids: string[], files: boolean) => {
+    detail.current = { id: open, ids, files }
     void visit('get', here(open))
   }
   return { where, openId, go: (open: string) => void visit('get', here(open)), goTo, refresh, show }
@@ -167,12 +167,12 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
   }
   const open = (id: string) => {
     list.setCurrent(id)
-    go(id)
+    goTo(id, rows.find((row) => row.id === id)?.hits ?? [], false)
   }
   const openFile = (id: string, file: string) => {
     list.setCurrent(id)
     setWanted(file)
-    goTo(id, file.slice(0, file.lastIndexOf('-')))
+    goTo(id, [file.slice(0, file.lastIndexOf('-'))], true)
   }
   return { ...list, where, more: next !== null, loadMore: load, act, open, openFile, wanted, found: () => setWanted(''), close: () => go(''), beside, show, refresh }
 }

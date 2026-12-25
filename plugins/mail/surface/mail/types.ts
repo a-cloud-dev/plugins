@@ -4,4 +4,4 @@ export type Cell = { blocks: Block[]; header?: boolean; colspan?: number; rowspa
 export type Grid = { rows: Cell[][]; layout?: boolean; border?: boolean; width?: Size; background?: string }
 export type Shown = { local?: number; alt?: string; width?: number; height?: number; link?: string }
 export type Block = { kind: string; level?: number; quote?: number; align?: 'center' | 'right'; marker?: string; spans?: Span[]; image?: Shown; table?: Grid }
-export type MailData = { blocks: Block[]; pictures: Record<string, string>; quoted: string }
+export type MailData = { blocks: Block[]; pictures: Record<string, string>; quoted: string; marked: string[] }

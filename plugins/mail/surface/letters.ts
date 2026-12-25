@@ -1,7 +1,7 @@
 import './letters.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { icon, type Glyph } from './list/icons.ts'
-import { isKey, made, tagged } from './list/parts.ts'
+import { isKey, made, marking, tagged } from './list/parts.ts'
 import type { ClosedLetter, LetterHead, LettersData, LettersTop } from './list/types.ts'
 
 type Send = (type: string, data?: string) => void
@@ -30,10 +30,10 @@ function press(look: string, label: string, done: () => void, glyph?: Glyph): HT
   return button
 }
 
-function topOf(top: LettersTop, send: Send): HTMLElement {
+function topOf(top: LettersTop, marked: string[], send: Send): HTMLElement {
   const line = made('header', 'top')
-  const title = made('h2', 'subject', top.subject)
-  title.append(...top.labels.map(tagged))
+  const title = made('h2', 'subject')
+  title.append(...marking(top.subject, marked), ...top.labels.map(tagged))
   const previous = press('sign', top.words.previous, () => send('previous'), 'left')
   const next = press('sign', top.words.next, () => send('next'), 'right')
   previous.disabled = !top.previous
@@ -42,7 +42,7 @@ function topOf(top: LettersTop, send: Send): HTMLElement {
   return line
 }
 
-function closedOf(letter: ClosedLetter, send: Send): HTMLElement {
+function closedOf(letter: ClosedLetter, marked: string[], send: Send): HTMLElement {
   const line = press('closed', '', () => send('open', letter.id))
   line.setAttribute('aria-label', letter.spoken)
   const name = made('span', 'name', letter.name)
@@ -51,7 +51,9 @@ function closedOf(letter: ClosedLetter, send: Send): HTMLElement {
   if (letter.files) when.append(icon('clip'))
   if (letter.starred) when.append(icon('star'))
   when.append(letter.when)
-  line.append(face(letter.face), name, made('span', 'lead', letter.preview), when)
+  const lead = made('span', 'lead')
+  lead.append(...marking(letter.preview, marked))
+  line.append(face(letter.face), name, lead, when)
   return line
 }
 
@@ -84,10 +86,10 @@ export default function draw(surface: SurfaceArea<LettersData>): void {
     told = height
     surface.send('height', height)
   }
-  const drawAll = ({ top, closed, head, line }: LettersData) => {
+  const drawAll = ({ top, closed, head, line, marked }: LettersData) => {
     root.className = line === 'above' ? 'ruled' : line === 'below' ? 'last' : ''
     const held = document.activeElement?.className ?? ''
-    root.replaceChildren(...(top ? [topOf(top, send)] : []), ...closed.map((letter) => closedOf(letter, send)), ...(head ? [headOf(head, send, (link) => void surface.open(link))] : []))
+    root.replaceChildren(...(top ? [topOf(top, marked, send)] : []), ...closed.map((letter) => closedOf(letter, marked, send)), ...(head ? [headOf(head, send, (link) => void surface.open(link))] : []))
     if (held) root.querySelector<HTMLElement>(`[class="${held}"]`)?.focus({ preventScroll: true })
     measure()
   }

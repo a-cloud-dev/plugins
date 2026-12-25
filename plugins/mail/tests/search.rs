@@ -136,3 +136,16 @@ fn earlier_searches_are_kept_for_their_person_only() {
     post.delete("/searched");
     assert_eq!(post.page("/")["searched"], json!([]));
 }
+
+#[test]
+fn a_hit_names_the_messages_that_hold_the_words() {
+    let mut post = Post::start();
+    let first = post.arrive("lena@example.com", "Regatta", "Meet at the lighthouse");
+    post.arrive("lena@example.com", "Re: Regatta", "Bring a coat");
+    post.page("/");
+    post.learn();
+
+    let row = post.page("/?q=lighthouse")["list"]["rows"][0].clone();
+    assert_eq!((&row["count"], &row["hits"]), (&json!(2), &json!([first])));
+    assert_eq!(post.page("/")["list"]["rows"][0]["hits"], json!([]));
+}

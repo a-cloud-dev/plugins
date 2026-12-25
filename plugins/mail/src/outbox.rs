@@ -57,6 +57,7 @@ fn row(found: Handed) -> Row {
         count: 1,
         unread: false,
         starred: false,
+        hits: Vec::new(),
         files: false,
         tiles: Vec::new(),
         inbox: false,
