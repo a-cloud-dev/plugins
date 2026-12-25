@@ -1,0 +1,527 @@
+From 4267518ac26285ef685a5d2b59cf38f45d2928c6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 09:21:24 +0000
+Subject: [PATCH] feat: an app reads the people in a group and hears when it
+ changed
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7w3Au8BUNc51KhwNfG
+---
+ crates/core/migrations/1230_group_changes.sql | 43 ++++++++++
+ .../sql/plugins/component_subscriptions.sql   |  2 +-
+ crates/core/src/capabilities/directory.rs     | 52 ++++++++++++
+ crates/core/src/groups.rs                     | 10 ++-
+ .../src/plugins/components/subscriptions.rs   |  7 +-
+ crates/platform/src/directory.rs              |  8 ++
+ crates/platform/src/reading.rs                |  5 +-
+ crates/platform/tests/guest/src/services.rs   |  6 ++
+ crates/platform/tests/suite/directory.rs      | 82 ++++++++++++++++++-
+ crates/platform/tests/suite/manifest.rs       |  3 +-
+ crates/platform/tests/suite/work.rs           | 54 ++++++++++++
+ crates/platform/wit/directory.wit             |  1 +
+ docs/feature-map.toml                         | 15 ++++
+ docs/platform-2/interfaces/README.md          |  6 +-
+ 14 files changed, 284 insertions(+), 10 deletions(-)
+ create mode 100644 crates/core/migrations/1230_group_changes.sql
+
+diff --git a/crates/core/migrations/1230_group_changes.sql b/crates/core/migrations/1230_group_changes.sql
+new file mode 100644
+index 00000000..aa50cac2
+--- /dev/null
++++ b/crates/core/migrations/1230_group_changes.sql
+@@ -0,0 +1,43 @@
++CREATE FUNCTION public.plugin_work_announce_groups(changed bigint[]) RETURNS void
++    LANGUAGE sql SET search_path = pg_catalog, pg_temp AS $$
++    INSERT INTO public.plugin_work
++        (scope, tenant, plugin_id, kind, name, job_key, payload, run_at, created_at)
++    SELECT s.scope, s.scope, 'platform', 'published', 'group.changed', g.id::text,
++        jsonb_build_object('subject', jsonb_build_object('kind', 'group', 'id', g.id::text)),
++        m.micros, m.micros
++    FROM public.plugin_component_scopes s,
++        public.groups g,
++        (SELECT (extract(epoch FROM clock_timestamp()) * 1000000)::bigint AS micros) m
++    WHERE s.active_generation > 0 AND g.id = ANY(changed)
++    ORDER BY s.scope, g.id
++    ON CONFLICT (scope, tenant, plugin_id, kind, name, job_key)
++        WHERE job_key IS NOT NULL AND claimed_until IS NULL AND failed_at IS NULL
++        DO UPDATE SET run_at = excluded.run_at
++$$;
++
++REVOKE ALL ON FUNCTION public.plugin_work_announce_groups(bigint[]) FROM PUBLIC;
++
++CREATE FUNCTION public.group_members_changed() RETURNS trigger
++    LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
++BEGIN
++    PERFORM public.plugin_work_announce_groups(ARRAY(SELECT DISTINCT group_id FROM touched));
++    RETURN NULL;
++END $$;
++
++CREATE FUNCTION public.group_member_switched() RETURNS trigger
++    LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
++BEGIN
++    PERFORM public.plugin_work_announce_groups(ARRAY(
++        SELECT group_id FROM public.group_members WHERE user_id = NEW.id));
++    RETURN NULL;
++END $$;
++
++CREATE TRIGGER group_members_came AFTER INSERT ON group_members
++    REFERENCING NEW TABLE AS touched
++    FOR EACH STATEMENT EXECUTE FUNCTION public.group_members_changed();
++CREATE TRIGGER group_members_left AFTER DELETE ON group_members
++    REFERENCING OLD TABLE AS touched
++    FOR EACH STATEMENT EXECUTE FUNCTION public.group_members_changed();
++CREATE TRIGGER users_switched_for_groups AFTER UPDATE OF is_disabled ON users
++    FOR EACH ROW WHEN (NEW.is_disabled IS DISTINCT FROM OLD.is_disabled)
++    EXECUTE FUNCTION public.group_member_switched();
+diff --git a/crates/core/sql/plugins/component_subscriptions.sql b/crates/core/sql/plugins/component_subscriptions.sql
+index cd63ad92..cca1b24a 100644
+--- a/crates/core/sql/plugins/component_subscriptions.sql
++++ b/crates/core/sql/plugins/component_subscriptions.sql
+@@ -5,7 +5,7 @@ SELECT a.plugin_id AS consumer, a.digest AS consumer_digest,
+             = ($1, a.plugin_id, a.digest, wanted ->> 'source', wanted ->> 'name')) AS approved,
+     sent.text,
+     sent.text IS NULL AND CASE WHEN wanted ->> 'source' = 'platform'
+-        THEN wanted ->> 'name' NOT IN ('person.removed', 'group.removed', 'mail.changed',
++        THEN wanted ->> 'name' NOT IN ('person.removed', 'group.removed', 'group.changed', 'mail.changed',
+             'file.changed', 'file.removed', 'folder.withdrawn')
+         ELSE true END AS undeclared
+ FROM plugin_component_artifacts a
+diff --git a/crates/core/src/capabilities/directory.rs b/crates/core/src/capabilities/directory.rs
+index 60c07c62..a811db61 100644
+--- a/crates/core/src/capabilities/directory.rs
++++ b/crates/core/src/capabilities/directory.rs
+@@ -5,6 +5,7 @@ use crate::users::person_named;
+ 
+ const MAX_FOUND: u32 = 50;
+ const MAX_LOOKUP: usize = 200;
++const MAX_MEMBERS: u32 = 200;
+ const MAX_TEXT: usize = 100;
+ const MAILTO: &str = "mailto:";
+ 
+@@ -36,6 +37,15 @@ const ACCOUNTS: &str = concat!(
+     "SELECT id, username FROM users WHERE id = ANY($1) AND ",
+     visible!()
+ );
++const MEMBERS: &str = concat!(
++    "SELECT false, id, display_name FROM group_members JOIN users ON id = user_id
++    WHERE group_id = $1 AND user_id > $2 AND ",
++    visible!(),
++    " ORDER BY user_id LIMIT $3"
++);
++const IS_GROUP: &str = "SELECT EXISTS (SELECT 1 FROM groups WHERE id = $1)";
++const IS_GIVEN: &str = "SELECT EXISTS (SELECT 1 FROM plugin_resource_shares
++    WHERE group_id = $1 AND tenant = $2 AND plugin_id = $3)";
+ const BY_ADDRESS: &str = concat!(
+     "SELECT asked.place, users.id, display_name
+     FROM unnest($1::text[], $2::bool[]) WITH ORDINALITY AS asked (address, is_mail, place)
+@@ -177,4 +187,46 @@ impl Capabilities {
+             .await?;
+         Ok(found.into_iter().map(party).collect())
+     }
++    async fn require_group(
++        &self,
++        invocation: &Invocation,
++        group: Option<i64>,
++    ) -> CapabilityResult<i64> {
++        let asking = self.asking(invocation).await?;
++        let known: bool = if asking.is_some() {
++            sqlx::query_scalar(IS_GROUP).bind(group)
++        } else {
++            sqlx::query_scalar(IS_GIVEN)
++                .bind(group)
++                .bind(&invocation.tenant)
++                .bind(&invocation.plugin)
++        }
++        .fetch_one(&self.db)
++        .await?;
++        match group.filter(|_| known) {
++            Some(group) => Ok(group),
++            None if asking.is_some() => Err(CapabilityError::NotFound),
++            None => Err(CapabilityError::Denied),
++        }
++    }
++
++    pub async fn group_members(
++        &self,
++        invocation: &Invocation,
++        group: &str,
++        after: Option<&str>,
++        limit: u32,
++    ) -> CapabilityResult<Vec<Party>> {
++        let group = self.require_group(invocation, group.parse().ok()).await?;
++        let after: i64 = after
++            .map_or(Ok(0), str::parse)
++            .map_err(|_| CapabilityError::Invalid("after is not the id of a person".into()))?;
++        let found: Vec<(bool, i64, String)> = sqlx::query_as(MEMBERS)
++            .bind(group)
++            .bind(after)
++            .bind(i64::from(limit.min(MAX_MEMBERS)))
++            .fetch_all(&self.db)
++            .await?;
++        Ok(found.into_iter().map(party).collect())
++    }
+ }
+diff --git a/crates/core/src/groups.rs b/crates/core/src/groups.rs
+index 42a6dcd8..b56329da 100644
+--- a/crates/core/src/groups.rs
++++ b/crates/core/src/groups.rs
+@@ -70,14 +70,15 @@ impl Groups {
+             .bind(id)
+             .fetch_one(&mut *tx)
+             .await?;
+-        sqlx::query("DELETE FROM group_members WHERE group_id = $1")
++        sqlx::query("DELETE FROM group_members WHERE group_id = $1 AND NOT (user_id = ANY($2))")
+             .bind(id)
++            .bind(user_ids)
+             .execute(&mut *tx)
+             .await?;
+         sqlx::query(
+             "INSERT INTO group_members (group_id, user_id)
+              SELECT groups.id, users.id FROM groups, users
+-             WHERE groups.id = $1 AND users.id = ANY($2)",
++             WHERE groups.id = $1 AND users.id = ANY($2) ON CONFLICT DO NOTHING",
+         )
+         .bind(id)
+         .bind(user_ids)
+@@ -106,13 +107,14 @@ impl Groups {
+         .bind(user_id)
+         .fetch_one(&mut *tx)
+         .await?;
+-        sqlx::query("DELETE FROM group_members WHERE user_id = $1")
++        sqlx::query("DELETE FROM group_members WHERE user_id = $1 AND NOT (group_id = ANY($2))")
+             .bind(user_id)
++            .bind(group_ids)
+             .execute(&mut *tx)
+             .await?;
+         sqlx::query(
+             "INSERT INTO group_members (group_id, user_id)
+-             SELECT id, $1 FROM groups WHERE id = ANY($2)",
++             SELECT id, $1 FROM groups WHERE id = ANY($2) ON CONFLICT DO NOTHING",
+         )
+         .bind(user_id)
+         .bind(group_ids)
+diff --git a/crates/core/src/plugins/components/subscriptions.rs b/crates/core/src/plugins/components/subscriptions.rs
+index 07e506d7..fc31d2bc 100644
+--- a/crates/core/src/plugins/components/subscriptions.rs
++++ b/crates/core/src/plugins/components/subscriptions.rs
+@@ -9,7 +9,7 @@ use super::generations::{bump_revision, lock_scope};
+ use super::refusals::{ComponentRefusal, decide};
+ use super::resolve::ArtifactRef;
+ 
+-const PLATFORM_EVENTS: [(&str, &str, &str); 5] = [
++const PLATFORM_EVENTS: [(&str, &str, &str); 6] = [
+     (
+         "file.changed",
+         "Learn when a file you gave it changes",
+@@ -35,6 +35,11 @@ const PLATFORM_EVENTS: [(&str, &str, &str); 5] = [
+         "Learn when a group is removed",
+         "Erfahren, wenn eine Gruppe entfernt wird",
+     ),
++    (
++        "group.changed",
++        "Learn when someone joins or leaves a group",
++        "Erfahren, wenn jemand einer Gruppe beitritt oder sie verlässt",
++    ),
+ ];
+ 
+ pub fn platform_event_sentence(name: &str, language: &str) -> Option<&'static str> {
+diff --git a/crates/platform/src/directory.rs b/crates/platform/src/directory.rs
+index e16f21a6..fa9629d1 100644
+--- a/crates/platform/src/directory.rs
++++ b/crates/platform/src/directory.rs
+@@ -60,6 +60,14 @@ pub(crate) async fn call(
+                 .map(parties)
+                 .map_err(fault)
+         }
++        ("members", [group, Val::Option(after), Val::U32(limit)]) => {
++            let after = after.as_deref().map(text).transpose()?;
++            capabilities
++                .group_members(invocation, text(group)?, after, *limit)
++                .await
++                .map(parties)
++                .map_err(fault)
++        }
+         ("accounts", [people]) => capabilities
+             .accounts(invocation, &texts(people)?)
+             .await
+diff --git a/crates/platform/src/reading.rs b/crates/platform/src/reading.rs
+index 17143cb2..1c3d5b7c 100644
+--- a/crates/platform/src/reading.rs
++++ b/crates/platform/src/reading.rs
+@@ -23,7 +23,10 @@ const READING: &[(&str, &[&str])] = &[
+     ),
+     ("blobs", &["get", "read"]),
+     ("config", &["get"]),
+-    ("directory", &["accounts", "by-address", "find", "lookup"]),
++    (
++        "directory",
++        &["accounts", "by-address", "find", "lookup", "members"],
++    ),
+     ("files", &["get", "children", "granted", "open"]),
+     ("identity", &["current", "lookup"]),
+     ("live", &["read"]),
+diff --git a/crates/platform/tests/guest/src/services.rs b/crates/platform/tests/guest/src/services.rs
+index bfdfe127..bcd554c3 100644
+--- a/crates/platform/tests/guest/src/services.rs
++++ b/crates/platform/tests/guest/src/services.rs
+@@ -47,6 +47,12 @@ pub(crate) fn people(step: &[&str]) -> Option<Result<String, String>> {
+                 .map(shown_parties)
+                 .map_err(errors!(directory))
+         }
++        ["members", group, after, limit] => {
++            let after = Some(*after).filter(|after| !after.is_empty());
++            directory::members(group, after, limit.parse().unwrap_or_default())
++                .map(shown_parties)
++                .map_err(errors!(directory))
++        }
+         ["accounts", asked @ ..] => {
+             let asked: Vec<_> = asked.iter().map(|one| (*one).to_owned()).collect();
+             directory::accounts(&asked)
+diff --git a/crates/platform/tests/suite/directory.rs b/crates/platform/tests/suite/directory.rs
+index 11fd4b31..3f8e0c8f 100644
+--- a/crates/platform/tests/suite/directory.rs
++++ b/crates/platform/tests/suite/directory.rs
+@@ -1,7 +1,7 @@
+ use acloud_core::capabilities::{CapabilityError, Invocation, Principal};
+ use acloud_core::users::UserUpdate;
+ 
+-use crate::harness::{Env, NOTES, SCOPE, user};
++use crate::harness::{Env, NOTES, OTHER, SCOPE, user};
+ 
+ async fn change(env: &Env, person: i64, email: Option<&str>, is_disabled: bool) {
+     let found = env.cloud.users.find(person).await.unwrap();
+@@ -180,3 +180,83 @@ async fn a_service_without_a_person_asks_the_directory_nothing() {
+     assert!(matches!(accounts, Err(CapabilityError::Denied)));
+     assert!(matches!(people, Err(CapabilityError::Denied)));
+ }
++
++#[tokio::test(flavor = "multi_thread")]
++async fn the_members_of_a_group_come_in_pages_and_who_left_is_out_at_once() {
++    let env = Env::new().await;
++    let gone = user(&env.cloud, "carol", "Carol", false).await;
++    change(&env, gone, None, true).await;
++    let group = env.cloud.groups.create("Pilots").await.unwrap().id;
++    let empty = env.cloud.groups.create("Empty").await.unwrap().id;
++    let all = [env.ada, env.bob, gone];
++    env.cloud.groups.set_members(group, &all).await.unwrap();
++    let (id, first) = (group.to_string(), env.ada.min(env.bob).to_string());
++
++    let lines = env
++        .notes(&[
++            &["members", &id, "", "10"],
++            &["members", &id, "", "1"],
++            &["members", &id, &first, "10"],
++            &["members", &empty.to_string(), "", "10"],
++            &["members", "999999", "", "10"],
++            &["members", "pilots", "", "10"],
++            &["members", &id, "x", "10"],
++        ])
++        .await;
++
++    let (ada, bob) = (
++        format!("user:{}:Ada Lovelace", env.ada),
++        format!("user:{}:Bob", env.bob),
++    );
++    assert_eq!(lines[0], format!("ok:{ada},{bob}"));
++    assert_eq!(lines[1], format!("ok:{ada}"));
++    assert_eq!(lines[2], format!("ok:{bob}"));
++    assert_eq!(lines[3], "ok:");
++    assert!(lines[4].starts_with("err:not-found"), "{lines:?}");
++    assert_eq!(lines[4], lines[5]);
++    assert!(lines[6].starts_with("err:invalid"), "{lines:?}");
++
++    env.cloud
++        .groups
++        .set_members(group, &[env.ada])
++        .await
++        .unwrap();
++    let left = env.notes(&[&["members", &id, "", "10"]]).await;
++    assert_eq!(left, [format!("ok:{ada}")]);
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn a_service_reads_only_groups_that_were_given_something_of_its_plugin() {
++    let env = Env::new().await;
++    let groups = &env.cloud.groups;
++    let given = groups.create("Pilots").await.unwrap().id;
++    let other = groups.create("Crane drivers").await.unwrap().id;
++    groups.set_members(given, &[env.bob]).await.unwrap();
++    groups.set_members(other, &[env.bob]).await.unwrap();
++    let share = format!("group:{given}");
++    env.notes(&[
++        &["register", "page", "p1"],
++        &["grant", "page", "p1", &share, "read"],
++    ])
++    .await;
++    let service = |plugin: &str| Invocation {
++        scope: SCOPE.into(),
++        generation: env.generation,
++        tenant: "main".into(),
++        plugin: plugin.into(),
++        digest: String::new(),
++        principal: Principal::Service(plugin.into()),
++    };
++    let ask = async |who: &Invocation, group: i64| {
++        let group = group.to_string();
++        env.capabilities.group_members(who, &group, None, 10).await
++    };
++
++    let found = ask(&service(NOTES), given).await.unwrap();
++    assert_eq!(found.len(), 1);
++    assert_eq!(found[0].id, env.bob.to_string());
++    for (who, group) in [(NOTES, other), (NOTES, 999_999), (OTHER, given)] {
++        let refused = ask(&service(who), group).await;
++        assert!(matches!(refused, Err(CapabilityError::Denied)), "{who}");
++    }
++}
+diff --git a/crates/platform/tests/suite/manifest.rs b/crates/platform/tests/suite/manifest.rs
+index e944fd90..5764dc12 100644
+--- a/crates/platform/tests/suite/manifest.rs
++++ b/crates/platform/tests/suite/manifest.rs
+@@ -2,12 +2,13 @@ use serde_json::json;
+ 
+ use crate::harness::{HOSTS, INTERFACES};
+ 
+-pub const SUBSCRIBED: [(&str, &str); 5] = [
++pub const SUBSCRIBED: [(&str, &str); 6] = [
+     ("platform", "file.changed"),
+     ("platform", "file.removed"),
+     ("platform", "folder.withdrawn"),
+     ("notes", "page.saved"),
+     ("platform", "person.removed"),
++    ("platform", "group.changed"),
+ ];
+ 
+ pub const EXPORTS: [&str; 1] = ["acloud:platform/search-source@1.0.0"];
+diff --git a/crates/platform/tests/suite/work.rs b/crates/platform/tests/suite/work.rs
+index 05f48f0b..85f322bc 100644
+--- a/crates/platform/tests/suite/work.rs
++++ b/crates/platform/tests/suite/work.rs
+@@ -3,6 +3,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
+ 
+ use acloud_core::capabilities::{Claim, Delivery, Work};
+ use acloud_core::identity::AuditFilter;
++use acloud_core::users::UserUpdate;
+ use acloud_runtime::{Call, Identity, Val};
+ 
+ use crate::harness::{Env, NOTES, OTHER, SCOPE};
+@@ -222,6 +223,59 @@ async fn a_removed_person_is_announced_to_subscribers() {
+     );
+ }
+ 
++#[tokio::test(flavor = "multi_thread")]
++async fn a_changed_group_is_announced_once_and_only_when_someone_came_or_went() {
++    let env = Env::new().await;
++    let groups = &env.cloud.groups;
++    let pilots = groups.create("Pilots").await.unwrap().id;
++    let drivers = groups.create("Crane drivers").await.unwrap().id;
++    let told = async |of: &[i64]| {
++        let mut found = claimed(&env, now()).await;
++        for one in &found {
++            env.capabilities.work_done(one).await.unwrap();
++        }
++        found.retain(|one| one.plugin == NOTES);
++        let expected: Vec<String> = of
++            .iter()
++            .map(|group| format!("notes group.changed platform {group}"))
++            .collect();
++        assert_eq!(listed(&found), expected);
++    };
++    told(&[]).await;
++
++    groups.set_members(pilots, &[env.ada]).await.unwrap();
++    groups.set_members(pilots, &[env.bob]).await.unwrap();
++    told(&[pilots]).await;
++
++    groups.set_members(pilots, &[env.bob]).await.unwrap();
++    groups.set_for_user(env.bob, &[pilots]).await.unwrap();
++    told(&[]).await;
++
++    groups
++        .set_for_user(env.bob, &[pilots, drivers])
++        .await
++        .unwrap();
++    told(&[drivers]).await;
++
++    disable(&env, env.bob).await;
++    told(&[pilots, drivers]).await;
++
++    groups.delete(drivers).await.unwrap();
++    told(&[]).await;
++}
++
++async fn disable(env: &Env, person: i64) {
++    let found = env.cloud.users.find(person).await.unwrap();
++    let update = UserUpdate {
++        display_name: found.display_name,
++        email: found.email,
++        is_admin: false,
++        is_disabled: true,
++        quota_bytes: None,
++    };
++    env.cloud.users.update(person, &update).await.unwrap();
++}
++
+ fn handling(env: &Env, input: &str) -> Call {
+     let mut call = env.invocation(NOTES, env.ada, "main", &[]);
+     call.interface = "acloud:platform/job-handler@1.0.0".into();
+diff --git a/crates/platform/wit/directory.wit b/crates/platform/wit/directory.wit
+index 78ba474b..0ac46906 100644
+--- a/crates/platform/wit/directory.wit
++++ b/crates/platform/wit/directory.wit
+@@ -23,4 +23,5 @@ interface directory {
+     lookup: func(parties: list<party-ref>) -> result<list<party>, error>;
+     accounts: func(people: list<string>) -> result<list<option<string>>, error>;
+     by-address: func(addresses: list<string>) -> result<list<option<party>>, error>;
++    members: func(group: string, after: option<string>, limit: u32) -> result<list<party>, error>;
+ }
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 85051b87..d78cef84 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -3011,6 +3011,21 @@ tests = [
+ route = "/apps/{plugin}/{path}"
+ control = "A control that needs another app is not shown while that app is missing"
+ 
++[[feature]]
++id = "plugins.group-members"
++area = "plugins"
++title = "An app gets the people in a group in pages, without who is switched off, hears once that a group has changed, and works for a group without a person only if something of it is shared with that group"
++status = "done"
++endpoints = []
++tests = [
++  "crates/platform/tests/suite/directory.rs::the_members_of_a_group_come_in_pages_and_who_left_is_out_at_once",
++  "crates/platform/tests/suite/directory.rs::a_service_reads_only_groups_that_were_given_something_of_its_plugin",
++  "crates/platform/tests/suite/work.rs::a_changed_group_is_announced_once_and_only_when_someone_came_or_went",
++]
++[feature.ui]
++route = "/apps/{plugin}/{path}"
++control = "Sharing with a group and telling its people"
++
+ [[feature]]
+ id = "plugins.slow-install"
+ area = "plugins"
+diff --git a/docs/platform-2/interfaces/README.md b/docs/platform-2/interfaces/README.md
+index 656468af..249d4edd 100644
+--- a/docs/platform-2/interfaces/README.md
++++ b/docs/platform-2/interfaces/README.md
+@@ -57,7 +57,7 @@ A port is stable only after its second user.
+ - `transactions`: `begin`, `commit` and `rollback` move out of `sql` into an interface of their own that needs no grant, because events, jobs and notifications belong to the transaction too.
+ - `identity`: the kind of actor `anonymous`.
+ - `search`: `find` searches the plugin's own entries for the person in the call, by word and by the start of a title, and returns only what that person may see. There is no full-text search of PostgreSQL in `sql`.
+-- `events`: the platform itself publishes `person.removed` and `group.removed`.
++- `events`: the platform itself publishes `person.removed` and `group.removed`, and `group.changed` when someone joins or leaves a group or is switched off or on. Several changes that wait together arrive once.
+ - Manifest: an import from another plugin can be optional. Without a provider the call answers `unavailable`.
+ - `log`, `types`, `transactions` and `peers` need no grant and are not listed for approval.
+ - `peers`: `is-installed` says whether another plugin runs in the same generation and is switched on, for plugins the manifest names under `[peers]` only. Any other name is `invalid`, whether or not it exists.
+@@ -76,3 +76,7 @@ Built: `mail-submission` in `crates/platform/wit`. It sends through the one mail
+ ## People by account name and address
+ 
+ `directory.accounts` names the accounts of up to 200 ids, `directory.by-address` finds people by confirmed address or account name. Both answer in the order asked. An unknown person and one the asking person may not see get the same empty answer. A confirmed address wins over an account name that looks like it.
++
++## The people in a group
++
++`directory.members` gives them in the order of their ids, up to 200 after a given person, as `find` shows people: nobody who is switched off and no team. Any signed-in person may ask, as `find` shows every group to them; an unknown group is `not-found`. A service has no person: it reads only groups that hold a share on something of its own plugin in its tenant, and gets `denied` for every other, whether it exists or not. Nothing is cached, so who left is missing in the next answer. An app that keeps the people itself listens to `group.changed`.
+-- 
+2.43.0
+

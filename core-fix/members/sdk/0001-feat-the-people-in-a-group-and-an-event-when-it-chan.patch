@@ -1,0 +1,430 @@
+From 3658db41fbe7ea712012e90e92747940033a6913 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 09:21:24 +0000
+Subject: [PATCH] feat: the people in a group, and an event when it changed
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7w3Au8BUNc51KhwNfG
+---
+ CHANGELOG.md                                  |  2 +
+ crates/acloud-conformance/src/services.rs     | 10 +++++
+ crates/acloud-conformance/tests/features.rs   |  1 +
+ .../acloud-conformance/tests/guest/src/lib.rs |  1 +
+ crates/acloud/src/directory.rs                | 32 ++++++++++++++++
+ crates/acloud/src/events/platform.rs          |  5 +++
+ crates/acloud/src/host/services.rs            |  4 ++
+ crates/acloud/src/host/wasm/services.rs       |  5 +++
+ .../acloud/src/testing/stand_ins/accounts.rs  | 38 +++++++++++++++++++
+ .../acloud/src/testing/stand_ins/services.rs  |  4 ++
+ .../acloud/src/testing/stand_ins/sharing.rs   |  5 +++
+ crates/acloud/tests/platform.rs               | 26 +++++++++++++
+ crates/acloud/tests/reading/list.rs           |  5 ++-
+ crates/acloud/tests/refusals/plugin.rs        |  1 +
+ crates/acloud/tests/refusals/table.rs         |  1 +
+ crates/acloud/tests/services.rs               | 30 +++++++++++++++
+ guide/README.md                               |  4 +-
+ wit/platform/directory.wit                    |  1 +
+ 18 files changed, 173 insertions(+), 2 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 103acb3..ddeb6e9 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -42,6 +42,8 @@ In a page test, `openPage` takes `saves` where it took `stores`.
+ 
+ ### Added
+ 
++- `directory::members`: the people in a group, and `platform::GROUP_CHANGED` when someone
++  joins or leaves. In a test, `stand_ins().set_members("4", &["7"])`.
+ - `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
+ - `onBack` and `back` of `AppHeader`: the way back to a list a page draws itself.
+ - `onPress` and `pressed` of `NavItem`, and `onSettings` of `Page`.
+diff --git a/crates/acloud-conformance/src/services.rs b/crates/acloud-conformance/src/services.rs
+index 1bf7487..a2d223f 100644
+--- a/crates/acloud-conformance/src/services.rs
++++ b/crates/acloud-conformance/src/services.rs
+@@ -334,4 +334,14 @@ impl directory::Host for Journal {
+         self.note(format!("by-address {}", addresses.join(" ")));
+         Ok(addresses.iter().map(|_| None).collect())
+     }
++
++    fn members(
++        &mut self,
++        group: String,
++        after: Option<String>,
++        limit: u32,
++    ) -> Answer<Vec<directory::Party>> {
++        self.note(format!("members {group} {after:?} {limit}"));
++        Ok(Vec::new())
++    }
+ }
+diff --git a/crates/acloud-conformance/tests/features.rs b/crates/acloud-conformance/tests/features.rs
+index a811b38..958ae7a 100644
+--- a/crates/acloud-conformance/tests/features.rs
++++ b/crates/acloud-conformance/tests/features.rs
+@@ -143,6 +143,7 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
+             "lookup 1",
+             "accounts 3",
+             "by-address mailto:grace@example.org",
++            "members 5 Some(\"3\") 10",
+             "log: r1 0 ",
+             "enqueue count 5",
+             "secret key",
+diff --git a/crates/acloud-conformance/tests/guest/src/lib.rs b/crates/acloud-conformance/tests/guest/src/lib.rs
+index f88e173..45ac52e 100644
+--- a/crates/acloud-conformance/tests/guest/src/lib.rs
++++ b/crates/acloud-conformance/tests/guest/src/lib.rs
+@@ -59,6 +59,7 @@ fn everything() -> Result<Json<String>> {
+     acloud::directory::lookup(&[Grantee::User("3".to_owned())])?;
+     acloud::directory::accounts(&["3"])?;
+     acloud::directory::by_address(&["mailto:grace@example.org"])?;
++    acloud::directory::members("5", Some("3"), 10)?;
+     acloud::log::info!("{} {changed}", shown.id);
+     work::COUNT.key("k").enqueue(&5)?;
+     acloud::secrets::set_for("key", "value", "api.example.org")?;
+diff --git a/crates/acloud/src/directory.rs b/crates/acloud/src/directory.rs
+index 2461c27..3de0fd1 100644
+--- a/crates/acloud/src/directory.rs
++++ b/crates/acloud/src/directory.rs
+@@ -69,6 +69,38 @@ pub fn by_address(addresses: &[&str]) -> Result<Vec<Option<Party>>> {
+     in_chunks(addresses, host::by_address, Location::caller())
+ }
+ 
++/// The people in a group, in pages in the order of their ids: up to `limit`, at
++/// most 200, after the person with the id `after`. A page shorter than you asked
++/// for is the last one.
++///
++/// ```no_run
++/// # fn tell(_: &[String]) -> acloud::Result<()> { Ok(()) }
++/// # fn all(group: &str) -> acloud::Result<()> {
++/// let mut after: Option<String> = None;
++/// loop {
++///     let page = acloud::directory::members(group, after.as_deref(), 200)?;
++///     let ids: Vec<String> = page.into_iter().map(|person| person.id).collect();
++///     tell(&ids)?;
++///     if ids.len() < 200 {
++///         return Ok(());
++///     }
++///     after = ids.last().cloned();
++/// }
++/// # }
++/// ```
++///
++/// Whoever left the group is missing at once. If you keep the people of a group
++/// yourself, listen to [`GROUP_CHANGED`](crate::events::platform::GROUP_CHANGED)
++/// and read them again.
++///
++/// `NotFound` for a group that is gone or that the person who asks may not see. A
++/// job and an event handler have no person: they read only groups that something
++/// of this plugin is shared with, and get `Denied` for any other.
++#[track_caller]
++pub fn members(group: &str, after: Option<&str>, limit: u32) -> Result<Vec<Party>> {
++    at(host::members(group, after, limit), Location::caller())
++}
++
+ fn in_chunks<T, Ask>(
+     asked: &[&str],
+     ask: Ask,
+diff --git a/crates/acloud/src/events/platform.rs b/crates/acloud/src/events/platform.rs
+index bed958d..4438f57 100644
+--- a/crates/acloud/src/events/platform.rs
++++ b/crates/acloud/src/events/platform.rs
+@@ -22,6 +22,11 @@ platform_events! {
+     /// A group was removed. The id is its own.
+     GROUP_REMOVED = "group.removed" of "group";
+ 
++    /// Someone joined or left a group, or was switched off or on again. The id is
++    /// the group's own. Many changes in a short time arrive once. Read who is in it
++    /// now with [`directory::members`](crate::directory::members).
++    GROUP_CHANGED = "group.changed" of "group";
++
+     /// A given file, or one inside a given folder, is new or has other content.
+     /// Take a [`Node`](crate::files::Node): very many changes arrive as one change
+     /// of the folder.
+diff --git a/crates/acloud/src/host/services.rs b/crates/acloud/src/host/services.rs
+index d234e88..b5fe5d5 100644
+--- a/crates/acloud/src/host/services.rs
++++ b/crates/acloud/src/host/services.rs
+@@ -172,6 +172,9 @@ pub trait Services {
+     fn by_address(&mut self, _addresses: &[String]) -> Answer<Vec<Option<Party>>> {
+         not_offered()
+     }
++    fn members(&mut self, _group: &str, _after: Option<&str>, _limit: u32) -> Answer<Vec<Party>> {
++        not_offered()
++    }
+     fn render(
+         &mut self,
+         _name: &str,
+@@ -236,6 +239,7 @@ forward! {
+     party_lookup(parties: &[Grantee]) -> Vec<Party>;
+     accounts(people: &[String]) -> Vec<Option<String>>;
+     by_address(addresses: &[String]) -> Vec<Option<Party>>;
++    members(group: &str, after: Option<&str>, limit: u32) -> Vec<Party>;
+ }
+ 
+ pub(crate) type UploadHandle = u64;
+diff --git a/crates/acloud/src/host/wasm/services.rs b/crates/acloud/src/host/wasm/services.rs
+index 5b22c39..f2deba3 100644
+--- a/crates/acloud/src/host/wasm/services.rs
++++ b/crates/acloud/src/host/wasm/services.rs
+@@ -350,6 +350,11 @@ pub(crate) fn by_address(addresses: &[String]) -> Answer<Vec<Option<Party>>> {
+     Ok(found.into_iter().map(|one| one.map(party)).collect())
+ }
+ 
++pub(crate) fn members(group: &str, after: Option<&str>, limit: u32) -> Answer<Vec<Party>> {
++    let found = wit_directory::members(group, after, limit)?;
++    Ok(found.into_iter().map(party).collect())
++}
++
+ impl From<types::Error> for Fault {
+     fn from(error: types::Error) -> Self {
+         use types::Error as E;
+diff --git a/crates/acloud/src/testing/stand_ins/accounts.rs b/crates/acloud/src/testing/stand_ins/accounts.rs
+index c8ca1e7..0131523 100644
+--- a/crates/acloud/src/testing/stand_ins/accounts.rs
++++ b/crates/acloud/src/testing/stand_ins/accounts.rs
+@@ -4,8 +4,10 @@ use std::collections::BTreeMap;
+ 
+ use super::StandIns;
+ use crate::directory::{Party, PartyKind};
++use crate::host::{Fault, FaultKind};
+ 
+ const MAILTO: &str = "mailto:";
++const MEMBERS: u32 = 200;
+ 
+ #[derive(Clone, Default)]
+ pub(in crate::testing) struct Account {
+@@ -19,7 +21,43 @@ fn same(one: Option<&String>, other: &str) -> bool {
+     one.is_some_and(|text| text.to_lowercase() == other)
+ }
+ 
++/// The server counts people, so their ids have the order of numbers.
++fn place(id: &str) -> (i64, &str) {
++    (id.parse().unwrap_or(i64::MAX), id)
++}
++
+ impl StandIns {
++    /// Someone joined or left a group that was added before. Deliver
++    /// `platform::GROUP_CHANGED` for the plugin to hear of it.
++    pub fn set_members(&mut self, group: &str, members: &[&str]) {
++        let members = members.iter().map(|member| (*member).to_owned());
++        self.sharing
++            .groups
++            .insert(group.to_owned(), members.collect());
++    }
++
++    pub(super) fn members_of(
++        &self,
++        group: &str,
++        after: Option<&str>,
++        limit: u32,
++    ) -> Result<Vec<Party>, Fault> {
++        if self.background && !self.sharing.is_given(group) {
++            let message = "a job reads only groups something of the plugin is shared with";
++            return Err(Fault::new(FaultKind::Denied, message));
++        }
++        let members = self.sharing.groups.get(group);
++        let members = members.ok_or_else(|| Fault::new(FaultKind::NotFound, ""))?;
++        let from = after.map(place);
++        let known = self.everybody().filter(|person| {
++            members.contains(&person.id) && from.is_none_or(|from| place(&person.id) > from)
++        });
++        let mut found: Vec<Party> = known.collect();
++        found.sort_by(|one, other| place(&one.id).cmp(&place(&other.id)));
++        found.dedup_by(|one, other| one.id == other.id);
++        found.truncate(limit.min(MEMBERS) as usize);
++        Ok(found)
++    }
+     /// Gives a person an account name. Without one it is their id.
+     pub fn name_account(&mut self, person: &str, name: &str) {
+         self.accounts.entry(person.to_owned()).or_default().name = Some(name.to_owned());
+diff --git a/crates/acloud/src/testing/stand_ins/services.rs b/crates/acloud/src/testing/stand_ins/services.rs
+index 7c15ed4..94f0181 100644
+--- a/crates/acloud/src/testing/stand_ins/services.rs
++++ b/crates/acloud/src/testing/stand_ins/services.rs
+@@ -352,6 +352,10 @@ impl Services for Local {
+         self.with(|held| addresses.iter().map(|one| held.at_address(one)).collect())
+     }
+ 
++    fn members(&mut self, group: &str, after: Option<&str>, limit: u32) -> Answer<Vec<Party>> {
++        self.0.borrow().members_of(group, after, limit)
++    }
++
+     fn render(
+         &mut self,
+         name: &str,
+diff --git a/crates/acloud/src/testing/stand_ins/sharing.rs b/crates/acloud/src/testing/stand_ins/sharing.rs
+index 95dd9e1..53896ab 100644
+--- a/crates/acloud/src/testing/stand_ins/sharing.rs
++++ b/crates/acloud/src/testing/stand_ins/sharing.rs
+@@ -45,6 +45,11 @@ impl Sharing {
+         self.known(&thing(kind, id))
+     }
+ 
++    pub(super) fn is_given(&self, group: &str) -> bool {
++        let mut shares = self.shares.iter();
++        shares.any(|(_, share)| matches!(&share.grantee, Grantee::Group(id) if id == group))
++    }
++
+     pub(super) fn holds(&self, person: &str, grantee: &Grantee) -> bool {
+         match grantee {
+             Grantee::Everyone => true,
+diff --git a/crates/acloud/tests/platform.rs b/crates/acloud/tests/platform.rs
+index de24d2c..78fb35e 100644
+--- a/crates/acloud/tests/platform.rs
++++ b/crates/acloud/tests/platform.rs
+@@ -315,6 +315,32 @@ fn accounts_and_addresses_name_only_people_who_are_known() -> Result<()> {
+     })
+ }
+ 
++#[test]
++fn the_people_in_a_group_come_in_pages_and_who_left_is_missing() -> Result<()> {
++    let mut app = app()?;
++    app.stand_ins().add_person("10", "Grace Hopper");
++    app.stand_ins().add_person("9", "Rosa Falk");
++    app.stand_ins().add_group("4", "Pilots", &["10", "9", "1"]);
++    let mut ask = |group: &str, after: Option<&str>, limit| {
++        app.run(|| {
++            let found = directory::members(group, after, limit)?.into_iter();
++            Ok(found.map(|person| person.id).collect::<Vec<_>>())
++        })
++    };
++
++    assert_eq!(ask("4", None, 10)?, ["1", "9", "10"]);
++    assert_eq!(ask("4", None, 2)?, ["1", "9"]);
++    assert_eq!(ask("4", Some("9"), 2)?, ["10"]);
++    let unknown = ask("5", None, 2).map_err(|error| error.kind().status());
++    assert_eq!(unknown, Err(404));
++
++    app.stand_ins().set_members("4", &["9"]);
++    app.run(|| {
++        assert_eq!(directory::members("4", None, 10)?.len(), 1);
++        Ok(())
++    })
++}
++
+ #[test]
+ fn a_visit_takes_twenty_files_and_only_one_that_sends() -> Result<()> {
+     let mut app = app()?;
+diff --git a/crates/acloud/tests/reading/list.rs b/crates/acloud/tests/reading/list.rs
+index da47334..161bf87 100644
+--- a/crates/acloud/tests/reading/list.rs
++++ b/crates/acloud/tests/reading/list.rs
+@@ -14,7 +14,10 @@ pub const READING: &[(&str, &[&str])] = &[
+     ),
+     ("blobs", &["get", "read"]),
+     ("config", &["get"]),
+-    ("directory", &["accounts", "by-address", "find", "lookup"]),
++    (
++        "directory",
++        &["accounts", "by-address", "find", "lookup", "members"],
++    ),
+     ("files", &["get", "children", "granted", "open"]),
+     ("identity", &["current", "lookup"]),
+     ("live", &["read"]),
+diff --git a/crates/acloud/tests/refusals/plugin.rs b/crates/acloud/tests/refusals/plugin.rs
+index 1e127b3..555410c 100644
+--- a/crates/acloud/tests/refusals/plugin.rs
++++ b/crates/acloud/tests/refusals/plugin.rs
+@@ -100,6 +100,7 @@ fn run(name: &str) -> Result<()> {
+         "job-reads-shares" => page.shares().map(drop),
+         "job-searches" => search::find("harbour", None, 10).map(drop),
+         "job-finds-people" => directory::find("a", 10).map(drop),
++        "job-reads-a-group" => directory::members("4", None, 10).map(drop),
+         _ => shared(name),
+     }
+ }
+diff --git a/crates/acloud/tests/refusals/table.rs b/crates/acloud/tests/refusals/table.rs
+index 46c526f..6aad7a0 100644
+--- a/crates/acloud/tests/refusals/table.rs
++++ b/crates/acloud/tests/refusals/table.rs
+@@ -30,5 +30,6 @@ pub const QUEUED: &[(&str, u16)] = &[
+     ("job-reads-shares", 403),
+     ("job-searches", 403),
+     ("job-finds-people", 403),
++    ("job-reads-a-group", 403),
+     ("job-enters-a-room", 403),
+ ];
+diff --git a/crates/acloud/tests/services.rs b/crates/acloud/tests/services.rs
+index 14c4409..23e9dd4 100644
+--- a/crates/acloud/tests/services.rs
++++ b/crates/acloud/tests/services.rs
+@@ -130,6 +130,13 @@ mod listening {
+     fn group_removed(delivery: Delivery) -> Result<()> {
+         note(format!("{} {}", delivery.source, delivery.subject.kind))
+     }
++
++    #[on(platform::GROUP_CHANGED)]
++    fn group_changed(group: String) -> Result<()> {
++        let people = acloud::directory::members(&group, None, 200)?;
++        let names: Vec<String> = people.into_iter().map(|person| person.name).collect();
++        note(names.join(" and "))
++    }
+ }
+ 
+ #[acloud::search_source]
+@@ -290,6 +297,29 @@ fn a_later_job_waits_and_can_be_cancelled() -> Result<()> {
+     Ok(())
+ }
+ 
++#[test]
++fn a_changed_group_is_read_again_if_something_is_shared_with_it() -> Result<()> {
++    let mut app = app()?;
++    app.stand_ins().add_person("7", "Pia Nord");
++    app.stand_ins().add_person("8", "Tom Reed");
++    app.stand_ins().add_group("4", "Pilots", &["7"]);
++    app.stand_ins().add_group("5", "Crane drivers", &["7"]);
++    app.run(|| {
++        Note::item(1).register()?;
++        Note::item(1).share(&Grantee::Group("4".to_owned()), &["view"])
++    })?;
++
++    app.stand_ins().set_members("4", &["7", "8"]);
++    app.deliver(platform::GROUP_CHANGED, "4")?;
++    let other = app.deliver(platform::GROUP_CHANGED, "5");
++
++    let entries = app.search_entries(None, 10)?.entries;
++    assert_eq!(entries.len(), 1);
++    assert_eq!(entries[0].title, "Pia Nord and Tom Reed");
++    assert!(other.is_err(), "nothing is shared with this group");
++    Ok(())
++}
++
+ #[test]
+ fn events_and_search_reach_their_functions() -> Result<()> {
+     let mut app = app()?;
+diff --git a/guide/README.md b/guide/README.md
+index 31ce6e9..a6aeceb 100644
+--- a/guide/README.md
++++ b/guide/README.md
+@@ -426,6 +426,8 @@ id. `directory::accounts(&["7", "9"])` gives the names they sign in with, and
+ guest of a meeting or the sender of a message. Both answer in the order you asked,
+ with `None` for nobody and for people the person who asks may not see; you cannot
+ tell the two apart. Only confirmed email addresses count.
++`directory::members("4", None, 200)` gives the people in a group, page by page; who
++left is missing at once.
+ 
+ There are more: `acloud::blobs` for content and `acloud::search` to be findable. `search::find` searches your own
+ entries, as far as the person who asks may see them. To open something to all,
+@@ -667,7 +669,7 @@ An event tells other plugins that something happened.
+   The handler takes the `Id`, the id as `String` or the whole `Delivery`. A wrong
+   name does not build. Listening does not need the other plugin to be installed.
+ 
+-The platform has `platform::PERSON_REMOVED` and `platform::GROUP_REMOVED` in `acloud::events`. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
++The platform has `platform::PERSON_REMOVED`, `platform::GROUP_REMOVED` and `platform::GROUP_CHANGED` in `acloud::events`; after the last one read the group again if you keep its people. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
+ event as if it was published. Write `pub mod contacts;` to name it there.
+ 
+ Removing an event, or changing what it is about, needs a new major version.
+diff --git a/wit/platform/directory.wit b/wit/platform/directory.wit
+index 78ba474..0ac4690 100644
+--- a/wit/platform/directory.wit
++++ b/wit/platform/directory.wit
+@@ -23,4 +23,5 @@ interface directory {
+     lookup: func(parties: list<party-ref>) -> result<list<party>, error>;
+     accounts: func(people: list<string>) -> result<list<option<string>>, error>;
+     by-address: func(addresses: list<string>) -> result<list<option<party>>, error>;
++    members: func(group: string, after: option<string>, limit: u32) -> result<list<party>, error>;
+ }
+-- 
+2.43.0
+

@@ -1,0 +1,39 @@
+# core-fix/members
+
+One wish (CR 6 of Wiki, also of Calendar and Projects), one commit for a.cloud (`a.cloud/`) on `platform2/core-fixes` 3b6c7207 and one for the SDK (`sdk/`) on `sdk/core-fixes` 3ec9f0b. They belong together. They do not need `nav-out` or `emoji`; only `feature-map.toml` may want both entries kept.
+
+**Cause:** an app can share something with a group, but could not learn who is in it. So nobody in the group is told, and a list of guests or assignees cannot take a group.
+
+**Now:** `directory::members(group, after, limit)` gives the people in the order of their ids, up to 200 a page. The guide, the change log and the stand-in (`add_group`, new `set_members`) have it too.
+
+## Who may ask
+
+- **A signed-in person:** every group, because `find` already shows every group to them. Who is switched off, and teams, are left out as in `find`. A group that does not exist gives `NotFound`.
+- **A job or an event handler** has no person. It reads only groups that hold a share on something of its own plugin in its tenant, and gets `Denied` for every other, whether it exists or not. **Please look at this one:** `find` refuses jobs altogether. Without it no app could react to a change.
+
+## Who left
+
+Nothing is cached: who left is missing in the next answer. An app that keeps the people itself listens to the new `platform::GROUP_CHANGED` (`group.changed`) and reads the group again. `group.removed` stays as it is.
+
+- It comes when somebody joins or leaves, is removed, or is switched off or on. Several changes that wait together arrive once. It names the group, not the person.
+- Triggers in the database send it (migration `1230_group_changes.sql`), so it does not matter whether the admin page, an import, an invitation or single sign-on made the change.
+- `set_members` and `set_for_user` used to delete and write everybody anew. They now write only the difference, or every save would announce a change.
+
+## Run
+
+- a.cloud: the tests of `acloud-core` and `acloud-platform` on a real PostgreSQL, 44 server tests about groups, users, single sign-on and team folders, `cargo fmt`, clippy without warnings on both libraries, `cargo xtask verify` 17 of 17.
+- The new tests are red when the check for jobs is taken out, and when the old `set_members` comes back.
+- SDK: the tests of the workspace, `cargo fmt`, clippy on libraries and programs, also for wasm32.
+- 10,001 people in one group: 51 pages in 160 ms, a page 2 ms in the middle and 15 ms at most. Saving that group with one person less: 34 ms.
+
+## Red here, not from this patch
+
+- `memory::a_huge_value_is_refused_before_this_process_holds_it` is red without the patch too (SQLSTATE 42601 here on PostgreSQL 16).
+- `walls::without_the_parser_a_login_reaches_nothing_outside_its_schema` is red without the patch too (22023 instead of 42501, PostgreSQL 16).
+- SDK `a_cluster_keeps_its_rows_and_stops_when_dropped`: it starts a PostgreSQL of its own, which did not start here.
+- clippy with all targets stops at an `unwrap` in `crates/platform/tests/suite/people.rs` and one in `crates/acloud/tests/services.rs` of the SDK, both older than the patch.
+
+## Not run
+
+- The other 338 server tests, 17 that need further services, and the browser tests.
+- A plugin built with this SDK in a running a.cloud. The test guest calls `members` through the real interface.
