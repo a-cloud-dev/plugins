@@ -31,10 +31,10 @@ pub fn load(
         identities: me.identities.clone(),
         signatures: snippets::signatures(&me.id)?,
         prefs,
-        scheduled: outbox::count(&me.id)?,
+        scheduled: i64::try_from(sight.outbox.scheduled()).unwrap_or(0),
         snoozed: i64::try_from(sight.snoozed.len()).unwrap_or(0),
         away: is_away(&mailbox::absence()?),
         forwards: forwarding::confirmed(&me.id)?,
-        troubles: outbox::settle(&me.id)?,
+        troubles: outbox::settle(&sight.outbox)?,
     })
 }

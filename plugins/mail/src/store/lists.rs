@@ -35,8 +35,8 @@ const NARROWED: &str = "SELECT h.talk, h.latest_at FROM head h
             WHERE t.talk = h.talk AND t.folder = h.folder AND t.keyword = $6))
         AND (NOT $7 OR h.unread > 0) AND (NOT $8 OR h.starred)
         AND ($9 = '' OR h.talk IN (SELECT l.talk FROM letter l WHERE l.person = $1
-            AND (l.subject ILIKE $9 ESCAPE '!' OR l.sender ILIKE $9 ESCAPE '!'
-                OR l.recipients ILIKE $9 ESCAPE '!' OR l.copies ILIKE $9 ESCAPE '!')))
+            AND (l.subject || '\n' || l.sender || '\n' || l.recipients || '\n' || l.copies)
+                ILIKE $9 ESCAPE '!'))
     ORDER BY h.latest_at DESC, h.talk DESC LIMIT $5";
 
 pub fn pattern(text: &str) -> String {

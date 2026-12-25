@@ -136,21 +136,51 @@ Walked on 2026-12-25 with the programs themselves against a server of this machi
 
 With 50,000 mails in the inbox: open 41 ms, unread 41 ms, search by sender 78 ms, the newest 50 heads 89 ms, the marks of all 50,000 in 1.9 s, 1000 heads in 1.4 s. A file of 15 MB came back byte for byte in 3.6 s.
 
-## With 50,000 messages
+## With 50,000 messages, before the core gets faster
 
-Own storage, one mailbox with 50,013 invented messages in 36,000 conversations, release build of server 8a917b54 on the same computer, each address 9 times over HTTP, 2026-12-24. The goal of 100 ms is set for 10,000 messages; this is what comes after.
+One mailbox with 50,230 invented messages in 36,000 conversations, 73,000 in the whole app. Release build of server 327240cd and PostgreSQL 17 on the same computer, each address 20 times over HTTP until the last byte, 2026-12-25. One call to the server for each opening; "sent" is compressed; queries are counted in the log of PostgreSQL for one opening. "Before" is 0.8.8, "now" is 0.8.9.
 
-| Page | Median ms | Worst ms |
-| --- | --- | --- |
-| Inbox, first tab | 109 | 130 |
-| Promotions | 90 | 121 |
-| All mail | 93 | 126 |
-| Starred | 112 | 156 |
-| Unread only | 111 | 163 |
-| Conversation | 57 | 70 |
-| Settings, filters | 43 | 53 |
-| Search with an operator (`from:lena`) | 143 | 188 |
-| Search for a word | 1122 | 1388 |
+| Page | Before, median / slowest ms | Now, median / slowest ms | KB sent | Queries before | Queries now |
+| --- | --- | --- | --- | --- | --- |
+| Inbox, first tab | 46 / 65 | 44 / 52 | 4.3 | 234 | 170 |
+| Promotions | 42 / 61 | 34 / 42 | 2.6 | 204 | 162 |
+| Social, empty | 37 / 56 | 31 / 36 | 2.4 | 196 | 180 |
+| All mail | 43 / 63 | 39 / 47 | 4.3 | 206 | 164 |
+| Starred | 40 / 66 | 33 / 41 | 4.3 | 249 | 154 |
+| Unread only | 49 / 72 | 43 / 54 | 4.1 | 212 | 168 |
+| Drafts | 37 / 51 | 29 / 37 | 2.7 | 200 | 156 |
+| Sent | 33 / 68 | 27 / 32 | 2.4 | 215 | 174 |
+| Bin | 37 / 58 | 28 / 35 | 2.6 | 196 | 156 |
+| Conversation of one mail | 57 / 88 | 54 / 64 | 4.6 | 294 | 243 |
+| Conversation of 200 mails | did not open | 85 / 97 | 7.2 | – | 340 |
+| `from:lena` | 127 / 176 | 102 / 109 | 3.3 | 196 | 154 |
+| Search by subject | 121 / 145 | 92 / 151 | 3.9 | 222 | 156 |
+| Files only | 79 / 100 | 68 / 78 | 3.7 | 320 | 240 |
+| Search for a word | 799 / 984 | 671 / 797 | 5.1 | 459 | 390 |
+| Search for two words | 2519 / 2887 | 2089 / 2369 | 2.4 | 693 | 593 |
+| Settings, filters | 39 / 51 | 30 / 47 | 2.4 | 231 | 191 |
+
+Whose queries they are, now:
+
+| Page | All | "is this connection fresh" | grants | schema | person | Mail's own | ms of Mail's own |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Inbox, first tab | 170 | 83 | 24 | 17 | 3 | 22 | 9 |
+| Conversation of one mail | 243 | 119 | 33 | 22 | 3 | 42 | 9 |
+| Conversation of 200 mails | 340 | 166 | 58 | 27 | 3 | 33 | 12 |
+| Search for a word | 390 | 191 | 24 | 18 | 1 | 30 | 58 |
+| Settings, filters | 191 | 93 | 22 | 17 | 1 | 37 | 1 |
+
+The rest is the core's own work for the frame, the session and the search (requests 27 and 33).
+
+In the browser, from the address until the words can be read, 5 times each; the same at 1440 and at 375 px within 20 ms:
+
+| Page | Median / slowest ms | KB | Requests |
+| --- | --- | --- | --- |
+| Inbox, nothing kept | 358 / 364 | 885 | 37 |
+| Inbox, again | 333 / 346 | 18 | 37 |
+| Conversation of 200 mails | 398 / 437 | 34 | 46 |
+
+Mended with it: a conversation of more than about 75 closed mails stopped the page, because its drawing area grew over 4000 px. Now the first three and the last three closed ones stand there, and "Show 193 more messages" brings 50 at a time (`page: a conversation of 200 messages opens folded…`; walked at 1440 and 375 px, by keyboard, mail 100 opened). The person is asked once for each opening, no longer 8 to 14 times, the outgoing mail once instead of three times, and the four fields of a head are searched as one.
 
 Of the search for a word 780 to 1080 ms are one lookup in the shared index of the server, for a mailbox of six mails as well (request 27).
 
@@ -168,22 +198,9 @@ Between two people on 73fdd82f: the absence reply comes back to the writer, mail
 
 An empty tab is the slowest list, because the core looks for its label at every conversation (request 7). A search reads the labels only when it names one; that took `from:lena` from 158 to 89 ms.
 
-## With 73,000 messages, after an update
+## After an update
 
-The mailbox of 0.1.0 with 73,255 invented messages in 59,255 conversations, updated to 0.6.1 in under ten seconds, nothing lost. Each address 9 times over HTTP while the index of the search was being filled, 2026-12-25.
-
-| Page | Median ms | Worst ms |
-| --- | --- | --- |
-| Inbox, first tab | 141 | 151 |
-| Promotions | 91 | 97 |
-| All mail | 131 | 139 |
-| Unread only | 144 | 151 |
-| Conversation | 96 | 154 |
-| Drafts, sent | 74 | 93 |
-| Search with an operator (`from:lena`) | 191 | 608 |
-| Search for a word | 954 | 1860 |
-| Star, archive, bin | 66 | 84 |
-| Save a draft | 129 | 154 |
+The mailbox of 0.1.0 with 73,255 invented messages in 59,255 conversations was updated to 0.6.1 in under ten seconds, nothing lost. With 73,000 mails and the index being filled: star, archive, bin 66 ms (at worst 84), save a draft 129 ms (154).
 
 ## With 10,000 messages
 

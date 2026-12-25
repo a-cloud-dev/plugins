@@ -83,6 +83,7 @@ export const en = {
   'empty.folder': 'This folder is empty',
   'empty.folder.body': 'Press v to move a conversation here.',
   'files.more': 'and more',
+  'talk.further': 'Show {count} more messages',
   'files.further': 'Show {count} more files',
   'empty.fresh': 'Your inbox is waiting',
   'empty.fresh.body': 'Bring your mail from Gmail, Thunderbird or Apple Mail along. New mail appears here by itself.',

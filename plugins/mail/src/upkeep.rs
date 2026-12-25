@@ -24,11 +24,15 @@ pub mod handlers {
     #[get("/settings")]
     fn settings(query: Query<TabQuery>) -> Result<Answer> {
         let me = Me::load()?;
+        mailbox::on_behalf_of(&me.id, || setup(&me, &query))
+    }
+
+    fn setup(me: &Me, query: &TabQuery) -> Result<Answer> {
         let folders = Folders::load()?;
         let shown = Prefs::from(&prefs::load(&me.id)?);
-        let sight = Sight::load(&me, &folders)?;
+        let sight = Sight::load(me, &folders)?;
         let page = show(&Setup {
-            frame: frame::load(&me, &folders, &sight, shown, &mailbox::keywords()?)?,
+            frame: frame::load(me, &folders, &sight, shown, &mailbox::keywords()?)?,
             tab: query.tab.clone(),
             filters: filters::all(&me.id, &folders)?,
             forwards: forwarding::all(&me.id)?,

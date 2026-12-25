@@ -11,6 +11,13 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 - **The same place for a password:** fetching mail from an account elsewhere needs its password again and again. It must lie where the app can use it to sign in but not read it, as the key. No table is built for it either.
 - **What a person notices:** large receivers put unsigned mail into spam or refuse it.
 
+## 33. Most queries of an opening ask the same three things again
+
+- **Measured** on 327240cd with 50,000 mails (`SCORECARD.md`, "before the core gets faster"): the inbox takes 170 queries, 22 of them Mail's. 83 are `SELECT now() = statement_timestamp()`, 24 look up the grants of the component, 17 the schema of the app. A conversation of 200 mails: 340, of them 166, 58 and 27.
+- **What:** within one call ask grants and schema once, and check a connection when it is taken, not before each use.
+- **Also:** `me()` costs a query each time it is called. Mail asks once now; kept for the call, no app would have to watch it.
+- **Two smaller things:** `chr()` is refused in a query without naming the function (the app only hears "the request cannot be processed"), and a drawing area over 4000 px stops the whole page instead of being cut off.
+
 ## 32. Ten seconds until the first word
 
 - **What happens:** a connection to a worker's port on which the other side says nothing for 10 seconds is closed by a.cloud (`first_data` in `crates/runtime/src/service/limits.rs`). Mail itself would wait 60. The documentation does not name the limit.

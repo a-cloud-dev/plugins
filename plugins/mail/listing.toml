@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.9"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Very long conversations open again; the middle is folded and comes when you ask for it.", "Lists, conversations and searches by sender or subject are faster."]
+de = ["Sehr lange Unterhaltungen lassen sich wieder öffnen; die Mitte ist eingeklappt und kommt auf Wunsch dazu.", "Listen, Unterhaltungen und die Suche nach Absender oder Betreff sind schneller."]
+
+[[changelog]]
 version = "0.8.8"
 date = "2026-12-25"
 

@@ -43,6 +43,10 @@ mod handlers {
     #[get("/")]
     fn mail(query: Query<MailQuery>) -> Result<Answer> {
         let me = Me::load()?;
+        mailbox::on_behalf_of(&me.id, || drawn(&me, &query))
+    }
+
+    fn drawn(me: &Me, query: &MailQuery) -> Result<Answer> {
         let mut folders = Folders::load()?;
         let row = prefs::load(&me.id)?;
         let shown = prefs::Prefs::from(&row);
@@ -58,13 +62,13 @@ mod handlers {
             }
             _ => Vec::new(),
         };
-        let mut sight = Sight::load(&me, &folders)?;
+        let mut sight = Sight::load(me, &folders)?;
         sight.prefs = Some(shown.clone());
-        let mut list = listed(&sight, &query, &place)?;
+        let mut list = listed(&sight, query, &place)?;
         if place == Place::Inbox && snooze::answered(&me.id, &folders, &list)? {
-            sight = Sight::load(&me, &folders)?;
+            sight = Sight::load(me, &folders)?;
             sight.prefs = Some(shown.clone());
-            list = listed(&sight, &query, &place)?;
+            list = listed(&sight, query, &place)?;
         }
         let more: Vec<String> = query.show.split(',').map(str::to_owned).collect();
         let mut open = match query.open.is_empty() {
@@ -77,7 +81,7 @@ mod handlers {
             files = handed::choose(&me.id, open, &query.files)?;
         }
         let view = Mail {
-            frame: frame::load(&me, &folders, &sight, shown, &keywords)?,
+            frame: frame::load(me, &folders, &sight, shown, &keywords)?,
             place: place.name(),
             query: query.q.clone(),
             searched: searched::all(&me.id)?,
@@ -96,10 +100,12 @@ mod handlers {
     #[get("/more")]
     fn more(query: Query<MailQuery>) -> Result<Answer> {
         let me = Me::load()?;
-        let folders = Folders::load()?;
-        let mut sight = Sight::load(&me, &folders)?;
-        sight.prefs = Some(prefs::Prefs::from(&prefs::load(&me.id)?));
-        data(&listed(&sight, &query, &Place::read(&query.r#in))?)
+        mailbox::on_behalf_of(&me.id, || {
+            let folders = Folders::load()?;
+            let mut sight = Sight::load(&me, &folders)?;
+            sight.prefs = Some(prefs::Prefs::from(&prefs::load(&me.id)?));
+            data(&listed(&sight, &query, &Place::read(&query.r#in))?)
+        })
     }
 
     #[post("/do")]

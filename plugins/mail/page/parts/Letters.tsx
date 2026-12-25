@@ -4,6 +4,7 @@ import type { LettersData } from '../../surface/list/types.ts'
 export type LettersEvents = { onKey: (key: string) => void; on: Record<string, (data: string) => void> }
 
 const LOWEST = 80
+const HIGHEST = 4000
 const LINE = 52
 const START = 56
 
@@ -17,5 +18,5 @@ export function Letters({ data, on, onKey }: LettersEvents & { data: LettersData
     if (type === 'key') return onKey(String(sent))
     on[type]?.(String(sent))
   }
-  return <Surface name="letters" label={data.head ? data.head.name : t('talk.messages')} data={data} height={Math.max(LOWEST, height || guess(data))} onMessage={({ type, data: sent }) => heard(type, sent)} />
+  return <Surface name="letters" label={data.head ? data.head.name : t('talk.messages')} data={data} height={Math.min(HIGHEST, Math.max(LOWEST, height || guess(data)))} onMessage={({ type, data: sent }) => heard(type, sent)} />
 }

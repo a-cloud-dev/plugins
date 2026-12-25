@@ -6,8 +6,9 @@ import { UndoLine } from '../shared/Frame.tsx'
 import { many, soon, fill, type Texts } from '../shared/format.ts'
 import type { Act, Conversation, Frame, Message } from '../shared/types.ts'
 import { shownIds, type Mailbox } from '../state/useMailbox.ts'
-import { Letters, type LettersEvents } from './Letters.tsx'
-import { closedOf, Inset, MessageCard, type Answer, type CardAct } from './MessageCard.tsx'
+import { ClosedLetters } from './ClosedLetters.tsx'
+import type { LettersEvents } from './Letters.tsx'
+import { Inset, MessageCard, type Answer, type CardAct } from './MessageCard.tsx'
 import { useGoing } from '../shared/visit.ts'
 
 type Children = Parameters<typeof Row>[0]['children']
@@ -128,12 +129,12 @@ export function ConversationView(props: Props) {
         <UndoLine teller={teller} />
       </Row>
       <Notices open={open} box={box} />
-      <Letters data={{ top: topOf(t, props), closed: early.map((message) => closedOf(t, message)), head: null, line: 'below', marked }} {...heard} />
+      <ClosedLetters key={open.id} run={early} top={topOf(t, props)} below marked={marked} {...heard} />
       {rest.map((run, at) => {
         const [first] = run
         const before = rest[at - 1]?.[0]
         if (!first) return null
-        if (!isOpen(first)) return <Letters key={first.id} data={{ top: null, closed: run.map((message) => closedOf(t, message)), head: null, line: at < rest.length - 1 ? 'below' : '', marked }} {...heard} />
+        if (!isOpen(first)) return <ClosedLetters key={first.id} run={run} top={null} below={at < rest.length - 1} marked={marked} {...heard} />
         const answering = written !== null && after === first.id
         return (
           <Stack key={first.id} gap={4}>

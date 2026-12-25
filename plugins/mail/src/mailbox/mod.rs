@@ -165,23 +165,29 @@ pub fn colleagues(text: &str, limit: u32) -> Result<Vec<Contact>> {
 }
 
 pub fn identities() -> Result<Vec<Identity>> {
-    let (name, all) = match OWNER.with_borrow(Clone::clone) {
-        Some(owner) => (String::new(), store::addresses(&owner)?),
-        None => {
-            let me = me()?;
-            let all = store::give(&me.id, &me.name)?;
-            (me.name, all)
-        }
-    };
+    Ok(mine()?.1)
+}
+
+pub fn mine() -> Result<(String, Vec<Identity>)> {
+    if let Some(owner) = OWNER.with_borrow(Clone::clone) {
+        let all = named("", store::addresses(&owner)?);
+        return Ok((owner, all));
+    }
+    let me = me()?;
+    let all = store::give(&me.id, &me.name)?;
+    Ok((me.id, named(&me.name, all)))
+}
+
+fn named(name: &str, all: Vec<String>) -> Vec<Identity> {
     let found = all
         .into_iter()
         .enumerate()
         .map(|(index, address)| Identity {
             address,
-            name: name.clone(),
+            name: name.to_owned(),
             default: index == 0,
         });
-    Ok(found.collect())
+    found.collect()
 }
 
 pub struct News {

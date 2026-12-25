@@ -85,16 +85,26 @@ pub fn listing(person: &str) -> Result<Listing> {
     })
 }
 
-pub fn count(person: &str) -> Result<i64> {
-    of(person)
-        .filter(Outgoing::SCHEDULED.eq(true))
-        .filter(Outgoing::SEND_AT.gt(Timestamp::now()))
-        .count()
+pub struct Outbox {
+    waiting: Vec<Outgoing>,
+    past: Vec<Outgoing>,
 }
 
-pub fn waiting_drafts(person: &str) -> Result<HashSet<String>> {
-    let rows = of(person).filter(Outgoing::SEND_AT.gt(Timestamp::now()));
-    Ok(rows.all()?.into_iter().map(|row| row.draft).collect())
+impl Outbox {
+    pub fn load(person: &str) -> Result<Self> {
+        let now = Timestamp::now();
+        let all = of(person).order_by_desc(Outgoing::SEND_AT).all()?;
+        let (waiting, past) = all.into_iter().partition(|row| row.send_at > now);
+        Ok(Self { waiting, past })
+    }
+
+    pub fn scheduled(&self) -> usize {
+        self.waiting.iter().filter(|row| row.scheduled).count()
+    }
+
+    pub fn drafts(&self) -> HashSet<String> {
+        self.waiting.iter().map(|row| row.draft.clone()).collect()
+    }
 }
 
 pub fn arrived(person: &str) -> Result<Vec<String>> {
@@ -127,9 +137,8 @@ fn explained(reason: &str) -> String {
     text.to_owned()
 }
 
-pub fn settle(person: &str) -> Result<Vec<Trouble>> {
-    let past = of(person).filter(Outgoing::SEND_AT.le(Timestamp::now()));
-    let past = past.order_by_desc(Outgoing::SEND_AT).all()?;
+pub fn settle(outbox: &Outbox) -> Result<Vec<Trouble>> {
+    let past = &outbox.past;
     if past.is_empty() {
         return Ok(Vec::new());
     }

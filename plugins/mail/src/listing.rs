@@ -5,6 +5,7 @@ use acloud::prelude::*;
 use crate::category;
 use crate::doc;
 use crate::mailbox::{self, Folders, Head, Kind, Narrow};
+use crate::outbox::Outbox;
 use crate::people::{self, Me};
 use crate::places::Place;
 use crate::prefs::Prefs;
@@ -63,6 +64,7 @@ pub struct Sight<'a> {
     pub muted: HashSet<String>,
     pub snoozed: HashMap<String, Timestamp>,
     pub leaving: HashSet<String>,
+    pub outbox: Outbox,
     pub prefs: Option<Prefs>,
 }
 
@@ -72,6 +74,7 @@ impl<'a> Sight<'a> {
         let snoozed = Snooze::query()
             .filter(Snooze::PERSON.eq(me.id.clone()))
             .all()?;
+        let outbox = Outbox::load(&me.id)?;
         Ok(Self {
             me,
             folders,
@@ -80,7 +83,8 @@ impl<'a> Sight<'a> {
                 .into_iter()
                 .map(|row| (row.thread, row.until))
                 .collect(),
-            leaving: crate::outbox::waiting_drafts(&me.id)?,
+            leaving: outbox.drafts(),
+            outbox,
             prefs: None,
         })
     }

@@ -10,10 +10,8 @@ pub struct Me {
 
 impl Me {
     pub fn load() -> Result<Self> {
-        Ok(Self {
-            id: mailbox::person()?,
-            identities: mailbox::identities()?,
-        })
+        let (id, identities) = mailbox::mine()?;
+        Ok(Self { id, identities })
     }
 
     pub fn is(&self, address: &str) -> bool {

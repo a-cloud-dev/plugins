@@ -83,6 +83,7 @@ export const de = {
   'empty.folder': 'Dieser Ordner ist leer',
   'empty.folder.body': 'Mit v verschiebst du eine Unterhaltung hierher.',
   'files.more': 'und mehr',
+  'talk.further': '{count} weitere Nachrichten zeigen',
   'files.further': '{count} weitere Dateien zeigen',
   'empty.fresh': 'Hier kommt deine Post an',
   'empty.fresh.body': 'Bring deine E-Mails aus Gmail, Thunderbird oder Apple Mail mit. Neue erscheinen hier von selbst.',
