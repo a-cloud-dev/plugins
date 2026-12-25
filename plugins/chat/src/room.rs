@@ -76,6 +76,7 @@ pub struct RoomHead {
     pub notify: String,
     pub draft: String,
     pub drawn: Timestamp,
+    pub lookout: bool,
     pub members: Vec<MemberView>,
     pub bookmarks: Vec<BookmarkView>,
     pub wishes: Vec<WishView>,
@@ -121,6 +122,7 @@ impl RoomHead {
             notify: "everything".to_owned(),
             draft: String::new(),
             drawn: Timestamp::now(),
+            lookout: false,
             members: Vec::new(),
             bookmarks: Vec::new(),
             wishes: Vec::new(),
@@ -271,6 +273,7 @@ fn head(caller: &Caller, details: &Details, draft: String) -> Result<RoomHead> {
         .to_owned(),
         draft,
         drawn: Timestamp::now(),
+        lookout: crate::lookout::is_on(&caller.id, room)?,
         members: members(details)?,
         bookmarks: bookmarks
             .into_iter()

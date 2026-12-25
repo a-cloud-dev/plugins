@@ -1,5 +1,5 @@
 {
-  "migration": 16,
+  "migration": 17,
   "floor": 7,
   "tables": [
     {
@@ -709,6 +709,41 @@
         [
           "person",
           "device"
+        ]
+      ]
+    },
+    {
+      "name": "lookout",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "other",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "room"
         ]
       ]
     },

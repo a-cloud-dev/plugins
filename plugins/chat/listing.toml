@@ -47,6 +47,14 @@ en = "Activity in the dark look, with the place opened beside the list"
 de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
+version = "0.3.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Chat tells you once when somebody is available again: switch it on under the members of a chat of two."]
+de = ["Der Chat gibt einmal Bescheid, wenn jemand wieder verfügbar ist: einzuschalten unter den Mitgliedern eines Chats zu zweit."]
+
+[[changelog]]
 version = "0.3.4"
 date = "2026-12-25"
 

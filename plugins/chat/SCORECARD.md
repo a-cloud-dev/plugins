@@ -118,7 +118,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 2 | Voicemail | missing | needs sound, CR 15 | [page](https://support.microsoft.com/en-us/teams/calls-devices/get-to-know-the-calling-experience-in-microsoft-teams) |
 | 2 | Quiet hours | missing | notices to phones come after the release | [page](https://support.microsoft.com/en-us/office/quiet-time-in-microsoft-teams-for-mobile-devices-174c4d2d-c7c1-4228-80a7-031c14f9bcf2) |
 | 1 | Forward a call or hand it over | missing |  | [page](https://support.microsoft.com/en-us/teams/calls-devices/transfer-a-call-in-microsoft-teams) |
-| 1 | Tell me when somebody is available | missing | after CR 16 | [page](https://support.microsoft.com/en-us/teams/notifications-settings/get-notified-when-someone-s-status-changes-in-microsoft-teams) |
+| 1 | Tell me when somebody is available | equal | run, `whoever_asked_hears_once_that_somebody_is_available`. A switch under the members of a chat of two, one notice | [page](https://support.microsoft.com/en-us/teams/notifications-settings/get-notified-when-someone-s-status-changes-in-microsoft-teams) |
 
 ### Safety
 

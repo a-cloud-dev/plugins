@@ -82,6 +82,7 @@ pub fn fill(people: &[String], known: &mut HashMap<String, Status>) -> Result<()
 
 pub fn listen(caller: &Caller, beat_of: &Beat) -> Result<()> {
     beat(&caller.id, beat_of.active)?;
+    crate::lookout::seen(caller)?;
     let shown = beat_of.shown.iter().take(MOST_SHOWN);
     let shown: HashMap<&str, &str> = shown
         .map(|one| (one.room.as_str(), one.presence.as_str()))

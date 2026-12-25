@@ -13,6 +13,7 @@ mod frame;
 mod here;
 mod hooks;
 mod live;
+mod lookout;
 pub mod matrix;
 mod media;
 mod meetings;

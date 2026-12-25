@@ -21,6 +21,16 @@ pub struct Pulse {
 }
 
 #[derive(Table)]
+#[table(unique(person, room))]
+pub struct Lookout {
+    pub id: Id,
+    pub person: String,
+    pub room: String,
+    #[index]
+    pub other: String,
+}
+
+#[derive(Table)]
 pub struct Shelf {
     pub id: Id,
     #[index]

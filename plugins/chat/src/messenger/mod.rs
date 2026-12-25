@@ -17,7 +17,7 @@ mod types;
 mod write;
 
 pub use access::seated;
-pub use bell::{Rung, ring};
+pub use bell::{Rung, ring, tell_available};
 pub use entries::{answered_by, blobs, events, files, read};
 pub use finding::{Sought, find};
 pub use folders::{

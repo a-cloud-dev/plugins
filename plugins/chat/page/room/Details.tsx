@@ -24,6 +24,7 @@ function Members({ data: { room, head }, me, act }: Props) {
   const [past, setPast] = useState(false)
   const at = `/c/${room.id}` as const
   const shown = head.members.filter((member) => member.membership === 'join' || member.membership === 'invite')
+  const other = room.kind === 'direct' ? shown.find((member) => member.person !== me && member.person !== '') : undefined
   const choose = (member: MemberView, id: string) => {
     if (id === 'talk') void talkTo(act, member.person)
     else if (id === 'expel') void act.run(post(`${at}/expel`), { person: member.person }, t('member.removed'))
@@ -51,6 +52,9 @@ function Members({ data: { room, head }, me, act }: Props) {
           {people.length > 0 ? <Button variant="filled" onPress={() => void invite()}>{t(room.kind === 'direct' ? 'people.group' : 'member.invite')}</Button> : null}
         </Stack>
       ) : null}
+      {other && (head.lookout || other.status.presence !== 'available') ? (
+        <Switch label={t('member.lookout').replace('{name}', other.name)} checked={head.lookout} onChange={(on) => void act.run(post(`${at}/lookout`), { on })} />
+      ) : null}
       <List label={t('panel.members')}>
         {shown.map((member) => (
           <ListItem
@@ -58,7 +62,7 @@ function Members({ data: { room, head }, me, act }: Props) {
             title={member.person === me ? `${member.name} (${t('you')})` : member.name}
             description={statusText(member.status) || undefined}
             leading={[{ kind: 'avatar', name: member.name }]}
-            trailing={marksOf(member, t)}
+            trailing={marksOf(room.kind === 'direct' ? { ...member, role: 'member' } : member, t)}
             actions={member.person === me || member.person === '' ? undefined : actionsOf(member)}
             onAction={(id) => choose(member, id)}
           />

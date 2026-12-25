@@ -36,6 +36,15 @@ pub fn soon(talk: &Conversation, fresh: &Fresh, event: &str) -> Result<()> {
         })
 }
 
+pub fn tell_available(room: &str, name: &str, person: &str) -> Result<()> {
+    let talk = access::talk(room)?;
+    Notification::new("available", &talk, format!("/c/{room}"))
+        .argument("name", name)
+        .key(format!("available-{room}"))
+        .send(&[person.to_owned()])
+        .map(drop)
+}
+
 pub fn ring(event: &str) -> Result<()> {
     let Some(said) = Said::query().filter(Said::EVENT.eq(event)).first()? else {
         return Ok(());

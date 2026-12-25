@@ -1,4 +1,5 @@
 export const rooms = {
+  'member.lookout': 'Einmal Bescheid geben, wenn {name} verfügbar ist',
   'group.name': 'Name der Gruppe',
   'poll.new': 'Alle fragen',
   'poll.is': 'Umfrage',

@@ -1,6 +1,6 @@
 use acloud::serde_json::json;
 
-use crate::kit::Office;
+use crate::kit::{Office, refused};
 
 fn sees(office: &mut Office) -> String {
     let rooms = office.be("ada").props("/")["frame"]["rooms"].clone();
@@ -64,4 +64,45 @@ fn what_somebody_chose_by_hand_stays() {
         .be("ben")
         .post("/presence", json!({"presence": "available"}));
     assert_eq!(sees(&mut office), "available");
+}
+
+fn told(office: &mut Office) -> Vec<Vec<String>> {
+    let sent = &office.app.stand_ins().notifications;
+    let about = sent.iter().filter(|(_, one)| one.kind == "available");
+    about.map(|(people, _)| people.clone()).collect()
+}
+
+#[test]
+fn whoever_asked_hears_once_that_somebody_is_available() {
+    let mut office = two();
+    let rooms = office.props("/")["frame"]["rooms"].clone();
+    let mut all = rooms.as_array().into_iter().flatten();
+    let direct = all.find(|room| room["kind"] == "direct");
+    let room = direct.expect("a chat of two")["id"]
+        .as_str()
+        .expect("an id");
+    let way = format!("/c/{room}/lookout");
+    office.be("ada").post(&way, json!({ "on": true }));
+    let shown = office.props(&format!("/c/{room}"));
+    assert_eq!(shown["head"]["lookout"], true);
+
+    office
+        .be("ben")
+        .post("/presence", json!({"presence": "busy"}));
+    beat(&mut office, true);
+    assert!(told(&mut office).is_empty(), "busy is not available");
+    office.post("/presence", json!({"presence": "available"}));
+    assert_eq!(told(&mut office), [["ada"]]);
+    beat(&mut office, true);
+    assert_eq!(told(&mut office).len(), 1);
+    let shown = office.be("ada").props(&format!("/c/{room}"));
+    assert_eq!(shown["head"]["lookout"], false);
+
+    assert_eq!(
+        refused(&office.be("cleo").post(&way, json!({ "on": true }))),
+        404
+    );
+    let harbour = office.there("lookout");
+    let answer = office.be("ada").post(&harbour, json!({ "on": true }));
+    assert_eq!(refused(&answer), 422);
 }

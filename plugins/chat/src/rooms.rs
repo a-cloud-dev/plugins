@@ -7,6 +7,7 @@ pub mod kept {
     use crate::channels::{Talking, WantedRoom};
     use crate::context::caller;
     use crate::here::{self, Beat};
+    use crate::lookout::{self, Looking};
     use crate::members::WantedSettings;
     use crate::people::WantedStatus;
     use crate::writing::Outcome;
@@ -257,6 +258,12 @@ pub mod kept {
     #[post("/status")]
     fn status(wanted: Json<WantedStatus>) -> Result<Answer> {
         people::set_status(&caller()?, wanted.0)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/lookout")]
+    fn look_out(room: String, looking: Json<Looking>) -> Result<Answer> {
+        lookout::set(&caller()?, &room, looking.on)?;
         Ok(done())
     }
 

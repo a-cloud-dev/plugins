@@ -20,6 +20,10 @@ de = "{name} hat eine verschlüsselte Nachricht geschickt"
 en = "{name} mentioned you: {text}"
 de = "{name} hat dich erwähnt: {text}"
 
+[notifications.available]
+en = "{name} is available now"
+de = "{name} ist jetzt verfügbar"
+
 [notifications.missed]
 en = "Missed call from {name}"
 de = "Verpasster Anruf von {name}"

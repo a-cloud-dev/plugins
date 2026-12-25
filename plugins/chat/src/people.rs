@@ -91,12 +91,14 @@ pub fn set_presence(caller: &Caller, presence: &str) -> Result<()> {
     if !PRESENCES.contains(&presence) {
         return Err(Error::invalid("problem.state"));
     }
-    change(caller, |profile| presence.clone_into(&mut profile.presence)).map(drop)
+    change(caller, |profile| presence.clone_into(&mut profile.presence))?;
+    crate::lookout::seen(caller)
 }
 
 pub fn forget(person: &str) -> Result<()> {
     crate::messenger::forget(person)?;
     crate::programs::forget(person)?;
+    crate::lookout::forget(person)?;
     for forgotten in [
         r#"DELETE FROM "profile" WHERE "person" = $1"#,
         r#"DELETE FROM "pulse" WHERE "person" = $1"#,
