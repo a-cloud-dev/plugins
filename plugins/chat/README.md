@@ -83,3 +83,5 @@ Everything here was made for Chat and stands under the licence of this repositor
 | Pictures of the store | `assets/*.webp` | taken from the running app, people and words are invented |
 
 Fonts and the signs of the pages come from a.cloud. Libraries: React and `@a-cloud/ui` in the page, the crates of `Cargo.lock` in the server part.
+
+The keys for encrypted chats (`surface/assets/keys/`) are built from the crates of `sealed/Cargo.lock`, unchanged from crates.io. Most stand under MIT or Apache-2.0, among them `matrix-sdk-crypto` and `vodozemac` (Apache-2.0). Others: `as_variant`, `eyeball`, `eyeball-im` and `readlock` (MPL-2.0), `imbl` and `imbl-sized-chunks` (MPL-2.0 or later), the `dalek` crates and `subtle` (BSD-3-Clause), `const_panic`, `konst` and `typewit` (Zlib), the `icu` crates and their helpers (Unicode-3.0). To see them all: `cargo tree --target wasm32-unknown-unknown -e normal --format '{p} {l}'` in `sealed/`.
