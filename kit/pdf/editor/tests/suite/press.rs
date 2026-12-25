@@ -170,3 +170,71 @@ fn a_narrow_bleed_is_widened_around_the_cutting_edge() {
         [RED, BLUE]
     );
 }
+
+fn ruled(first: &str, second: &str) -> Desk {
+    desk(written(&[
+        "<< /Type /Catalog /Pages 2 0 R >>".into(),
+        "<< /Type /Pages /Kids [4 0 R 5 0 R] /Count 2 >>".into(),
+        "<< /Title (Invented table) >>".into(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 6 0 R >>".into(),
+        format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {second}] /Contents 7 0 R >>"),
+        stream("0.5 w 72 700 m 500 700 l S"),
+        stream(first),
+    ]))
+}
+
+#[test]
+fn lines_too_thin_to_print_are_named_and_thickened_in_one_step() {
+    let mut poor = ruled(
+        "0 w 72 700 m 500 700 l S q 0.1 0 0 0.1 0 0 cm 1 w 9 9 m 99 9 l S Q",
+        "842 595",
+    );
+    assert_eq!(told(&mut poor, "thin")["status"], "failed");
+    assert_eq!(
+        told(&mut poor, "thin")["places"],
+        json!([{ "page": 1, "box": null }])
+    );
+
+    act(&mut poor, json!({ "on": "press", "do": "thicken" }));
+    assert_eq!(told(&mut poor, "thin")["status"], "passed");
+
+    poor.undo().unwrap();
+    assert_eq!(told(&mut poor, "thin")["status"], "failed");
+}
+
+#[test]
+fn pages_of_another_size_are_named_but_not_turned_ones() {
+    let mut turned = ruled("1 w 72 700 m 500 700 l S", "842 595");
+    let mut other = ruled("1 w 72 700 m 500 700 l S", "420 595");
+
+    assert_eq!(told(&mut turned, "sizes")["status"], "passed");
+    assert_eq!(told(&mut other, "sizes")["status"], "manual");
+    assert_eq!(told(&mut other, "sizes")["places"][0]["page"], 1);
+}
+
+#[test]
+fn a_long_file_names_the_first_pages_with_thin_lines() {
+    let kids: Vec<String> = (0..40).map(|at| format!("{} 0 R", 6 + at)).collect();
+    let mut objects = vec![
+        "<< /Type /Catalog /Pages 2 0 R >>".into(),
+        format!(
+            "<< /Type /Pages /Kids [{}] /Count 40 /MediaBox [0 0 595 842] >>",
+            kids.join(" ")
+        ),
+        "<< /Title (Invented list) >>".into(),
+        stream("0 w 72 700 m 500 700 l S"),
+        stream("1 w 72 700 m 500 700 l S"),
+    ];
+    objects.extend((0..40).map(|at| {
+        let drawn = if at % 2 == 0 { 5 } else { 4 };
+        format!("<< /Type /Page /Parent 2 0 R /Contents {drawn} 0 R >>")
+    }));
+    let thin = told(&mut desk(written(&objects)), "thin");
+
+    let places = thin["places"].as_array().unwrap();
+    let pages: Vec<u64> = places
+        .iter()
+        .map(|at| at["page"].as_u64().unwrap())
+        .collect();
+    assert_eq!(pages, (0..13).map(|at| at * 2 + 1).collect::<Vec<_>>());
+}

@@ -1,7 +1,8 @@
 use crate::bleed::{LEAST, with_bleed};
 use crate::desk::Desk;
 use crate::standins::with_stand_ins;
-use pdfcraft_engine::{ColourTarget, ConvertColours, Edit};
+use pdfcraft_engine::printcheck::PageBoxes;
+use pdfcraft_engine::{ColourTarget, ConvertColours, Edit, Hairlines};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -9,11 +10,20 @@ use std::collections::BTreeMap;
 const COARSE: f64 = 150.0;
 const SOFT: f64 = 300.0;
 const MOST: usize = 100;
+const NAMED: usize = 12;
+const ALIKE: f64 = 1.0;
+const THIN: Hairlines = Hairlines {
+    narrower_than: 0.2,
+    width: 0.25,
+    type3: false,
+    patterns: false,
+};
 
 #[derive(Deserialize)]
 #[serde(tag = "do", rename_all = "camelCase")]
 pub enum PressOrder {
     Grey,
+    Thicken,
 }
 
 impl PressOrder {
@@ -26,6 +36,10 @@ impl PressOrder {
         };
         Ok(match self {
             Self::Grey => Edit::ConvertColours { pages, settings },
+            Self::Thicken => Edit::FixHairlines {
+                pages,
+                settings: THIN,
+            },
         })
     }
 }
@@ -42,11 +56,51 @@ fn judged(rule: &str, wrong: &str, mut pages: Vec<u32>) -> Value {
     json!({ "rule": rule, "status": status, "count": pages.len(), "places": places })
 }
 
+fn unlike(pages: &[PageBoxes]) -> Vec<u32> {
+    let size = |page: &PageBoxes| {
+        let [a, b] = page.trim_mm;
+        [a.min(b), a.max(b)]
+    };
+    let Some(first) = pages.first().map(size) else {
+        return Vec::new();
+    };
+    let is_other = |page: &&PageBoxes| {
+        let own = size(page);
+        (own[0] - first[0]).abs() > ALIKE || (own[1] - first[1]).abs() > ALIKE
+    };
+    pages
+        .iter()
+        .filter(is_other)
+        .map(|page| page.page)
+        .collect()
+}
+
 fn stated(rule: &str, status: &str) -> Value {
     json!({ "rule": rule, "status": status, "count": 0, "places": [] })
 }
 
 impl Desk {
+    fn thin(&self) -> Vec<u32> {
+        let pages = self.document().map_or(0, |held| held.info.pages.len());
+        let mut found = Vec::new();
+        self.thin_among(&(0..pages).collect::<Vec<_>>(), &mut found);
+        found
+    }
+
+    fn thin_among(&self, pages: &[usize], found: &mut Vec<u32>) {
+        let is_known = pages.is_empty() || found.len() > NAMED;
+        if is_known || self.session.count_hairlines(self.doc, pages, &THIN).lines == 0 {
+            return;
+        }
+        if let [page] = pages {
+            found.extend(u32::try_from(page + 1).ok());
+            return;
+        }
+        let (first, second) = pages.split_at(pages.len() / 2);
+        self.thin_among(first, found);
+        self.thin_among(second, found);
+    }
+
     pub(crate) fn for_press(&mut self, bleed: bool) -> Result<Vec<u8>, String> {
         let bytes = self.save().map(with_stand_ins)?;
         let copy = self.aside(bytes.clone())?;
@@ -94,6 +148,8 @@ impl Desk {
             judged("soft", "manual", between(COARSE, SOFT)),
             judged("bleed", "failed", tight.map(|page| page.page).collect()),
             judged("trim", "manual", untrimmed.map(|page| page.page).collect()),
+            judged("thin", "failed", self.thin()),
+            judged("sizes", "manual", unlike(&told.pages)),
             if unread {
                 stated("overprint", "manual")
             } else {

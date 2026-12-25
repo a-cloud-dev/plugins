@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useWords } from '../../core/words.ts'
 import { useHost, useMay, useSession } from '../host.ts'
 import { lacksBleed, PRESS, quieted, verdict, type Pressed } from '../press.ts'
@@ -42,6 +42,19 @@ function Grey() {
   )
 }
 
+function Thicken({ onMend }: { onMend: () => void }) {
+  const { session } = useHost()
+  const say = useWords()
+  const may = useMay('change')
+  const [busy, setBusy] = useState(false)
+  if (!may) return null
+  return (
+    <button type="button" disabled={busy} onClick={() => (onMend(), setBusy(true), void session.act({ on: 'press', do: 'thicken' }).finally(() => setBusy(false)))}>
+      {busy ? say(['Changing…', 'Wird geändert …']) : say(['Make them 0.25 points', 'Auf 0,25 Punkt verstärken'])}
+    </button>
+  )
+}
+
 function Copy({ told }: { told: Pressed }) {
   const { session, saving, file } = useHost()
   const say = useWords()
@@ -80,11 +93,21 @@ function Judging({ told }: { told: Pressed }) {
     spots: told.spots.slice(0, NAMED).join(', '),
     coarse: told.coarsest === null ? '' : say([`The coarsest has ${told.coarsest} dots.`, `Das gröbste hat ${told.coarsest} Punkte.`]),
   }
-  const way = ({ rule }: Judged) => (more[rule] ? <span>{more[rule]}</span> : null)
+  const way = ({ rule }: Judged) => (rule === 'thin' ? <Thicken onMend={() => void (mending.current = true)} /> : more[rule] ? <span>{more[rule]}</span> : null)
   const wrong = of('failed')
+  const verdictLine = useRef<HTMLParagraphElement>(null)
+  const mending = useRef(false)
+  const isThin = wrong.some(({ rule }) => rule === 'thin')
+  useEffect(() => {
+    if (!mending.current || isThin) return
+    mending.current = false
+    verdictLine.current?.focus()
+  }, [isThin])
   return (
     <>
-      <p role="status">{say(verdict(told.rules))}</p>
+      <p ref={verdictLine} role="status" tabIndex={-1}>
+        {say(verdict(told.rules))}
+      </p>
       <Judgements all={wrong} rules={PRESS} words={['To mend', 'Zu beheben']} way={way} open />
       <Judgements all={of('manual')} rules={PRESS} words={['Look yourself', 'Selbst ansehen']} way={way} open />
       <Judgements all={of('passed')} rules={PRESS} words={['Fine', 'In Ordnung']} way={way} open={wrong.length === 0} />
