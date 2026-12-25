@@ -43,11 +43,11 @@ function useOpened(open: Conversation, box: Mailbox) {
   const newest = open.messages.at(-1)?.id
   useEffect(() => {
     if (!unread) return
-    void call('post', post('/do'), { act: 'read', talks: [open.id] }).then(() => box.show(shownIds(open), open.with_files))
+    void call('post', post('/do'), { act: 'read', talks: [open.id] }).then(() => box.show(shownIds(open), open.with_files ? '1' : ''))
   }, [open.id, newest])
   const files = open.messages.some((message) => (message.body?.files.length ?? 0) > 0)
   useEffect(() => {
-    if (files && !open.with_files) void box.show(shownIds(open), true)
+    if (files && !open.with_files) void box.show(shownIds(open), '1')
   }, [open.id, files, open.with_files])
   return { shut, setShut }
 }
@@ -115,7 +115,7 @@ export function ConversationView(props: Props) {
     const message = messages.find((one) => one.id === id)
     if (message?.draft) return onAnswer('edit', message)
     setShut(shut.filter((one) => one !== id))
-    if (!message?.body) void box.show([...shownIds(open), id], false)
+    if (!message?.body) void box.show([...shownIds(open), id], '')
   }
   const heard = { onKey, on: { open: show, back: box.close, previous: () => box.open(box.beside(-1)), next: () => box.open(box.beside(1)) } }
   const after = written && messages.some((message) => message.id === written.after && isOpen(message)) ? written.after : last
@@ -136,7 +136,7 @@ export function ConversationView(props: Props) {
         const answering = written !== null && after === first.id
         return (
           <Stack key={first.id} gap={4}>
-            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} withFiles={open.with_files} marked={marked} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
+            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} onNeed={(file) => void box.show(shownIds(open), file)} marked={marked} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
             {answering ? <Inset narrow={narrow}>{written.node}</Inset> : null}
           </Stack>
         )

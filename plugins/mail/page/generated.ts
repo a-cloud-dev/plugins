@@ -95,7 +95,7 @@ export type Conditions = { from: string; to: string; subject: string; words: str
 export type Actions = { archive: boolean; read: boolean; star: boolean; trash: boolean; spam: boolean; never_spam: boolean; labels: Array<string>; folder: string; forward: string }
 export type Tile = { message: string; index: number; name: string }
 export type Body = { files: Array<Attached>; reply_to: Array<Contact>; bcc: Array<Contact>; unsubscribe: Leave | null; message_id: string; invitation: number | null; origin: Origin | null; blocks: Array<unknown>; hidden: number; cut: boolean }
-export type Attached = { index: number; name: string; media_type: string; size: number; picture: boolean; inside: boolean; readable: boolean; key: string }
+export type Attached = { ready: boolean; huge: boolean; index: number; name: string; media_type: string; size: number; picture: boolean; inside: boolean; readable: boolean; key: string }
 export type Leave = { link: string; at_once: boolean; state: string }
 export type Origin = { from: string; mailed: string; signed: string; forged: boolean; open: boolean }
 

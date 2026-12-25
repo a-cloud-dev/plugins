@@ -54,14 +54,14 @@ test('beside an open conversation the menu of another row leaves the open one al
 })
 
 test('a file in the list opens at once, in its conversation', async () => {
-  const file = { index: 0, name: 'map.png', media_type: 'image/png', size: 2048, picture: true, inside: false, readable: false, key: 'm5-0' }
+  const file = { index: 0, name: 'map.png', media_type: 'image/png', size: 2048, picture: true, inside: false, ready: true, readable: false, key: 'm5-0' }
   const rows = [row('5', 'Boat keys', { files: true, tiles: [{ message: 'm5', index: 0, name: 'map.png' }] })]
   const shown = { ...open, messages: [{ ...message, body: { ...body, files: [file] } }], with_files: true }
   const before = { frame, place: 'inbox', query: '', searched: [], marked: [], unread: false, tabs: [], list: { rows, next: null }, open: null, gone: false, compose: '' }
   const page = await mail({ list: { rows, next: null } }, (visit) => (visit.path.includes('open=5') ? { data: JSON.parse(JSON.stringify({ ...before, open: shown })) } : {}))
   expect((page.find('Surface', 'Messages').props.data as { rows: { tiles: unknown }[] }).rows[0]?.tiles).toEqual([{ key: 'm5-0', name: 'map.png' }])
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'file', data: { id: '5', act: 'm5-0' } })
-  expect(page.visits.find((visit) => visit.path.includes('open=5'))?.path).toMatch(/show=m5.*files=1/)
+  expect(page.visits.find((visit) => visit.path.includes('open=5'))?.path).toMatch(/show=m5.*files=m5-0/)
   expect(page.find('Dialog', 'map.png').props.open).toBe(true)
 })
 
@@ -73,4 +73,22 @@ test('a hit opens at the message that holds the word, and the word is marked in 
 
   const inside = await mail({ query: 'shed', marked: ['shed'], open, list: { rows, next: null } })
   expect(inside.find('Surface', 'Message text').props.data).toMatchObject({ marked: ['shed'] })
+})
+
+test('a file too large to be taken out points to the original', async () => {
+  const file = { index: 0, name: 'film.mp4', media_type: 'video/mp4', size: 40_000_000, picture: false, inside: false, ready: false, huge: true, readable: false, key: 'm5-0' }
+  const page = await mail({ open: { ...open, with_files: true, messages: [{ ...message, body: { ...body, files: [file] } }] } })
+  await page.fire(page.find('Surface', 'Attachments'), 'message', { type: 'open', data: 'm5-0' })
+  expect(page.visits.some((visit) => visit.path.includes('files='))).toBe(false)
+  expect(page.all('FileLink')).toHaveLength(0)
+  expect(page.find('Dialog', 'film.mp4').children.length).toBeGreaterThan(0)
+  expect(page.find('Button', 'Original message').props.to).toBe('/original/m5')
+})
+
+test('a file that did not come along is asked for when it is opened', async () => {
+  const file = { index: 0, name: 'film.mp4', media_type: 'video/mp4', size: 30_000_000, picture: false, inside: false, ready: false, readable: false, key: 'm5-0' }
+  const page = await mail({ open: { ...open, with_files: true, messages: [{ ...message, body: { ...body, files: [file] } }] } })
+  await page.fire(page.find('Surface', 'Attachments'), 'message', { type: 'open', data: 'm5-0' })
+  expect(page.visits.at(-1)?.path).toMatch(/open=5.*files=m5-0/)
+  expect(page.all('Text').some((one) => one.children.includes('Preparing the attachments …'))).toBe(true)
 })

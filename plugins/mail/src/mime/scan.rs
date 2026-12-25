@@ -7,6 +7,7 @@ use super::lines::Lines;
 use super::{MOST_DEPTH, MOST_HEAD, MOST_PARTS};
 
 const LONGEST_BOUNDARY: usize = 250;
+const LONGEST_LINE: u64 = 80;
 const MOST_WORDS: usize = 128 * 1024;
 
 #[data]
@@ -53,6 +54,10 @@ impl Part {
         self.placed
             .as_ref()
             .is_some_and(|placed| placed.kind == how)
+    }
+
+    pub fn is_wrapped(&self) -> bool {
+        self.encoding == "base64" && self.size() / (self.lines + 1) <= LONGEST_LINE
     }
 
     pub fn size(&self) -> u64 {

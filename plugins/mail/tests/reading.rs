@@ -82,6 +82,22 @@ fn attachments_are_handed_over_when_asked_for() {
     assert!(plain.files.is_empty());
 }
 
+#[test]
+fn many_large_files_come_in_portions_and_the_asked_one_first() {
+    let mut post = Post::start();
+    let large = vec![b'x'; 14_000_000];
+    let files = ["a", "b", "c"].map(|name| (name, "application/zip", large.as_slice()));
+    let id = post.arrive_with("lena@example.com", "Plans", "Three plans.", &files);
+    let mut ready = |file: &str| {
+        let page = post.page(&format!("/?open={id}&files={file}"));
+        let files = page["open"]["messages"][0]["body"]["files"].clone();
+        [0, 1, 2].map(|at| files[at]["ready"] == true)
+    };
+    assert_eq!(ready("1"), [true, false, false]);
+    assert_eq!(ready(&format!("{id}-2")), [true, false, true]);
+    assert_eq!(ready("1"), [true, true, true]);
+}
+
 fn held(post: &mut Post) -> i64 {
     let count = || statement("SELECT count(*) FROM shown").one::<(i64,)>();
     post.app.run(count).unwrap().unwrap().0

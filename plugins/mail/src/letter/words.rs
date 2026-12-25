@@ -2,17 +2,37 @@ const LINE: usize = 76;
 const WORD: usize = 42;
 const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
+static PAIRS: [u16; 4096] = pairs();
+
+const fn pairs() -> [u16; 4096] {
+    let mut all = [0; 4096];
+    let mut at = 0;
+    while at < all.len() {
+        all[at] = u16::from_le_bytes([LETTERS[at >> 6], LETTERS[at & 63]]);
+        at += 1;
+    }
+    all
+}
+
+fn four(some: &[u8; 3]) -> [u8; 4] {
+    let all = usize::from(some[0]) << 16 | usize::from(some[1]) << 8 | usize::from(some[2]);
+    let both = u32::from(PAIRS[all >> 12]) | u32::from(PAIRS[all & 4095]) << 16;
+    both.to_le_bytes()
+}
+
 pub fn base64(bytes: &[u8], out: &mut Vec<u8>) {
-    for some in bytes.chunks(3) {
-        let at = |index: usize| u32::from(some.get(index).copied().unwrap_or(0));
-        let all = at(0) << 16 | at(1) << 8 | at(2);
-        for index in 0..4 {
-            let place = (all >> (18 - 6 * index)) & 63;
-            out.push(match index <= some.len() {
-                true => LETTERS[place as usize],
-                false => b'=',
-            });
-        }
+    let (threes, rest) = bytes.as_chunks::<3>();
+    let start = out.len();
+    out.resize(start + threes.len() * 4, 0);
+    let (fours, _) = out[start..].as_chunks_mut::<4>();
+    for (to, some) in fours.iter_mut().zip(threes) {
+        *to = four(some);
+    }
+    if let Some(a) = rest.first() {
+        let b = rest.get(1).copied();
+        let [first, second, third, _] = four(&[*a, b.unwrap_or(0), 0]);
+        let third = if b.is_some() { third } else { b'=' };
+        out.extend_from_slice(&[first, second, third, b'=']);
     }
 }
 

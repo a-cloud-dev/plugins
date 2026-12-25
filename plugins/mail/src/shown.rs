@@ -4,30 +4,31 @@ use acloud::prelude::*;
 use crate::mailbox;
 use crate::tables::{NewShown, Shown};
 
-pub const SOURCE: i32 = -1;
 const KEPT_FOR: i64 = 2 * 3600;
 
-pub fn blob(person: &str, message: &str, part: i32) -> Result<Blob> {
-    let Ok(index) = u32::try_from(part) else {
-        return mailbox::source(message);
-    };
-    let held = Shown::query()
+pub fn held(person: &str, message: &str, part: i32) -> Result<Option<Blob>> {
+    let row = Shown::query()
         .filter(Shown::PERSON.eq(person.to_owned()))
         .filter(Shown::MESSAGE.eq(message.to_owned()))
         .filter(Shown::PART.eq(part))
         .first()?;
-    if let Some(row) = held {
-        if let Ok(blob) = blobs::get(&row.blob) {
-            Shown {
-                seen_at: Timestamp::now(),
-                ..row
-            }
-            .update()?;
-            return Ok(blob);
-        }
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    let Ok(blob) = blobs::get(&row.blob) else {
         Shown::delete(row.id)?;
+        return Ok(None);
+    };
+    Shown {
+        seen_at: Timestamp::now(),
+        ..row
     }
-    let blob = mailbox::part(message, index)?;
+    .update()?;
+    Ok(Some(blob))
+}
+
+pub fn unpack(person: &str, message: &str, part: i32) -> Result<Blob> {
+    let blob = mailbox::part(message, u32::try_from(part)?)?;
     blobs::keep(&blob.id)?;
     Shown::insert(NewShown {
         person: person.to_owned(),

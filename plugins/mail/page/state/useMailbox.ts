@@ -26,11 +26,11 @@ export type Mailbox = {
   found: () => void
   close: () => void
   beside: (step: 1 | -1) => string
-  show: (ids: string[], files: boolean) => Promise<void>
+  show: (ids: string[], files: string) => Promise<void>
   refresh: () => Promise<void>
 }
 
-type Detail = { id: string; ids: string[]; files: boolean }
+type Detail = { id: string; ids: string[]; files: string }
 type Added = { rows: Row[]; next: string | null; key: string }
 
 function useMore(view: Mail, where: Where) {
@@ -79,20 +79,20 @@ function useWay(view: Mail) {
   const visit = useVisit()
   const where: Where = { place: view.place, query: view.query, unread: view.unread }
   const openId = view.open?.id ?? ''
-  const detail = useRef<Detail>({ id: '', ids: [], files: false })
+  const detail = useRef<Detail>({ id: '', ids: [], files: '' })
   const here = (open = openId, more = detail.current) => {
     const fits = more.id === open && open !== ''
-    return mailPath(where, { open, show: fits ? more.ids.join(',') : '', files: fits && more.files ? '1' : '' })
+    return mailPath(where, { open, show: fits ? more.ids.join(',') : '', files: fits ? more.files : '' })
   }
   const address = useRef('')
   address.current = here()
   const refresh = async () => void (await visit('get', address.current, undefined, { background: true }))
-  const show = async (ids: string[], files: boolean) => {
-    const wanted = { id: openId, ids, files: files || (detail.current.id === openId && detail.current.files) }
+  const show = async (ids: string[], files: string) => {
+    const wanted = { id: openId, ids, files: files || (detail.current.id === openId ? detail.current.files : '') }
     detail.current = wanted
     await visit('get', here(openId, wanted), undefined, { background: true })
   }
-  const goTo = (open: string, ids: string[], files: boolean) => {
+  const goTo = (open: string, ids: string[], files: string) => {
     detail.current = { id: open, ids, files }
     void visit('get', here(open))
   }
@@ -167,12 +167,12 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
   }
   const open = (id: string) => {
     list.setCurrent(id)
-    goTo(id, rows.find((row) => row.id === id)?.hits ?? [], false)
+    goTo(id, rows.find((row) => row.id === id)?.hits ?? [], '')
   }
   const openFile = (id: string, file: string) => {
     list.setCurrent(id)
     setWanted(file)
-    goTo(id, [file.slice(0, file.lastIndexOf('-'))], true)
+    goTo(id, [file.slice(0, file.lastIndexOf('-'))], file)
   }
   return { ...list, where, more: next !== null, loadMore: load, act, open, openFile, wanted, found: () => setWanted(''), close: () => go(''), beside, show, refresh }
 }

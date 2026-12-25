@@ -8,6 +8,7 @@ mod handlers {
     use crate::deeds::{self, Deed, Doer};
     use crate::everything;
     use crate::frame;
+    use crate::handed;
     use crate::hooks::boxes;
     use crate::index;
     use crate::inputs::*;
@@ -20,7 +21,6 @@ mod handlers {
     use crate::prefs;
     use crate::search;
     use crate::searched;
-    use crate::shown;
     use crate::snooze;
     use crate::undo::{self, Undo};
     use crate::views::{Mail, Original};
@@ -71,8 +71,10 @@ mod handlers {
             true => None,
             false => conversation::load(&sight, &query.open, &more)?,
         };
-        if let Some(open) = &mut open {
-            open.with_files = query.files == "1";
+        let mut files = Vec::new();
+        if let Some(open) = open.as_mut().filter(|_| !query.files.is_empty()) {
+            open.with_files = true;
+            files = handed::choose(&me.id, open, &query.files)?;
         }
         let view = Mail {
             frame: frame::load(&me, &folders, &sight, shown, &keywords)?,
@@ -87,10 +89,7 @@ mod handlers {
             open,
             compose: query.compose.clone(),
         };
-        let mut answer = show(&view)?;
-        if let Some(open) = view.open.as_ref().filter(|open| open.with_files) {
-            answer = conversation::show_files(answer, &me.id, open)?;
-        }
+        let answer = handed::give(show(&view)?, &files);
         Ok(answer.watch(boxes(&me.id), &["frame", "tabs", "list", "open"]))
     }
 
@@ -179,7 +178,7 @@ mod handlers {
     #[get("/original/{id}")]
     fn original(id: String) -> Result<Answer> {
         let letter = mailbox::letter(&id)?;
-        let source = shown::blob(&me()?.id, &id, shown::SOURCE)?;
+        let source = mailbox::source(&id)?;
         let view = Original::read(letter, &source)?;
         Ok(show(&view)?.file("source", &source, Presentation::Download))
     }

@@ -86,6 +86,12 @@ pub fn add(me: &Me, address: &str) -> Result<()> {
             "Das ist keine Mailadresse.",
         ));
     }
+    if me.identities.is_empty() {
+        return Err(refuse(
+            "You have no mail address yet.",
+            "Du hast noch keine Mailadresse.",
+        ));
+    }
     if me.is(&address) {
         return Err(refuse(
             "This is your own address.",

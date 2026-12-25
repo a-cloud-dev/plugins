@@ -35,7 +35,7 @@ impl<R: BufRead> Lines<R> {
                 self.ending = 0;
                 return Ok(self.size > 0);
             }
-            let end = found.iter().position(|byte| *byte == b'\n');
+            let end = memchr::memchr(b'\n', found);
             let content = &found[..end.unwrap_or(found.len())];
             let room = keep.saturating_sub(self.line.len()).min(content.len());
             self.line.extend_from_slice(&content[..room]);

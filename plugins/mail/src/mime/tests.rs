@@ -109,3 +109,21 @@ fn no_cut_of_a_mail_breaks_the_reader() {
         }
     }
 }
+
+#[test]
+fn packed_bytes_come_back_however_they_are_cut() {
+    let part = Part {
+        encoding: "base64".to_owned(),
+        ..Part::default()
+    };
+    let packed = b"SGFsbG8g\r\nSGFm ZW4h\r\nQW\r\nJj\r\nZA==\r\n";
+    for size in 1..packed.len() {
+        let mut decoder = Decoder::new(&part);
+        let mut out: Vec<u8> = packed
+            .chunks(size)
+            .flat_map(|some| decoder.feed(some))
+            .collect();
+        out.extend(decoder.finish());
+        assert_eq!(out, b"Hallo Hafen!Abcd", "{size}");
+    }
+}

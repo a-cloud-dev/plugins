@@ -1,6 +1,5 @@
 use std::collections::BTreeMap;
 
-use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
@@ -15,7 +14,6 @@ use crate::mailbox::{self, Contact, Head, Kind, Letter, Part};
 use crate::peek;
 use crate::people;
 use crate::proof::{Outcome, Proof};
-use crate::shown;
 use crate::subscriptions;
 use crate::tables::Filter;
 use crate::twins::twins;
@@ -23,12 +21,14 @@ use crate::twins::twins;
 const OPENED: usize = 6;
 const MOST_DRAWN: usize = 600_000;
 const LEAST_DRAWN: usize = 20_000;
-const MOST_FILES: usize = 20;
 const LARGEST_SHOWN: u64 = 20 * 1024 * 1024;
+const LARGEST_UNPACKED: u64 = 28 * 1024 * 1024;
 
 #[data]
 #[derive(Clone)]
 pub struct Attached {
+    pub ready: bool,
+    pub huge: bool,
     pub index: u32,
     pub name: String,
     pub media_type: String,
@@ -115,6 +115,8 @@ fn attached(message: &str, part: &Part, pictures: &[u32]) -> Attached {
         name: part.name.clone(),
         media_type: part.media_type.clone(),
         size: part.size,
+        ready: false,
+        huge: part.size > LARGEST_UNPACKED,
         picture: is_picture,
         readable: peek::is_text(&part.name, &part.media_type),
         key: format!("{message}-{}", part.index),
@@ -295,33 +297,4 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
         with_files: false,
         messages,
     }))
-}
-
-pub fn show_files(mut answer: Answer, person: &str, conversation: &Conversation) -> Result<Answer> {
-    let bodies = conversation.messages.iter().filter_map(|message| {
-        let body = message.body.as_ref()?;
-        Some(
-            body.files
-                .iter()
-                .map(move |file| (message.id.as_str(), file)),
-        )
-    });
-    let near = bodies.flatten();
-    let near = near.filter(|(_, file)| file.size <= LARGEST_SHOWN);
-    let (inside, below): (Vec<_>, Vec<_>) = near.partition(|(_, file)| file.inside);
-    let mut room = MOST_FILES;
-    for (message, file) in inside.into_iter().chain(below) {
-        let needed = if file.picture { 2 } else { 1 };
-        if room < needed {
-            break;
-        }
-        room -= needed;
-        let blob = shown::blob(person, message, file.index as i32)?;
-        answer = answer.file(&file.key, &blob, Presentation::Download);
-        if file.picture {
-            let key = format!("{}-picture", file.key);
-            answer = answer.file(&key, &blob, Presentation::Inline);
-        }
-    }
-    Ok(answer)
 }

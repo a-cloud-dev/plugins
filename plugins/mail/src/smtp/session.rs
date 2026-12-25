@@ -8,7 +8,7 @@ use super::data::{Breaks, Pile};
 use super::reply::{Reply, lines};
 use crate::wire::{Next, Stream, Wire};
 
-pub const LARGEST: usize = 50 * 1024 * 1024;
+pub const LARGEST: usize = 36 * 1024 * 1024;
 const LONGEST_LINE: usize = 4096;
 const MOST_MISTAKES: u32 = 50;
 const MOST_COMMANDS: u32 = 2_000;

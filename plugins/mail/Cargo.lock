@@ -523,11 +523,12 @@ dependencies = [
 
 [[package]]
 name = "mail"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "acloud",
  "mail-parser",
  "mailcraft-html",
+ "memchr",
  "rsa",
  "serde",
  "sha2 0.10.9",

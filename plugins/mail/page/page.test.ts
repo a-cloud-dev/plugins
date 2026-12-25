@@ -79,7 +79,7 @@ test('a phone keeps the most used commands and puts the rest into the menu', asy
 })
 
 test('an attachment opens large from its tile', async () => {
-  const files = [{ index: 0, name: 'bay.png', media_type: 'image/png', size: 57000, picture: true, readable: false, key: 'm5-0' }]
+  const files = [{ index: 0, name: 'bay.png', media_type: 'image/png', size: 57000, picture: true, ready: true, readable: false, key: 'm5-0' }]
   const page = await mail({ open: { ...open, with_files: true, messages: [{ ...message, body: { ...body, files } }] } })
   const tiles = page.find('Surface', 'Attachments')
   expect(tiles.props.data).toEqual({ tiles: [{ key: 'm5-0-picture', name: 'bay.png', size: '57 KB', kind: 'PNG' }] })
@@ -89,7 +89,7 @@ test('an attachment opens large from its tile', async () => {
 })
 
 test('a text attachment shows what is inside', async () => {
-  const files = [{ index: 1, name: 'list.txt', media_type: 'text/plain', size: 40, picture: false, readable: true, key: 'm5-1' }]
+  const files = [{ index: 1, name: 'list.txt', media_type: 'text/plain', size: 40, picture: false, ready: true, readable: true, key: 'm5-1' }]
   const page = await mail({ open: { ...open, messages: [{ ...message, body: { ...body, files } }] } }, (visit) => (visit.path === '/peek' ? { value: { text: 'Rope, lamp', cut: false } } : {}))
   await page.fire(page.find('Surface', 'Attachments'), 'message', { type: 'open', data: 'm5-1' })
   expect(page.find('TextField', 'Content').props.value).toBe('Rope, lamp')
@@ -229,7 +229,7 @@ test('an open message is drawn as it was sent, and signs work as keys', async ()
 })
 
 test('pictures inside a message are shown in it and not below, hidden ones are counted', async () => {
-  const picture = { index: 0, name: 'map.png', media_type: 'image/png', size: 9, picture: true, inside: true, readable: false, key: 'm5-0' }
+  const picture = { index: 0, name: 'map.png', media_type: 'image/png', size: 9, picture: true, inside: true, ready: true, readable: false, key: 'm5-0' }
   const page = await mail({ open: { ...open, with_files: true, messages: [{ ...message, body: { ...body, files: [picture], hidden: 2, cut: true } }] } })
   expect(page.find('Surface', 'Message text').props).toMatchObject({ data: { pictures: { 1: 'm5-0-picture' } }, files: { 'm5-0-picture': 'm5-0-picture' } })
   expect(page.all('Surface').some((one) => one.props.name === 'tiles')).toBe(false)

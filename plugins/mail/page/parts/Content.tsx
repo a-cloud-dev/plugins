@@ -3,7 +3,7 @@ import type { Block, MailData } from '../../surface/mail/types.ts'
 import { many } from '../shared/format.ts'
 import type { Attached, Body } from '../shared/types.ts'
 
-type Props = { body: Body; marked: string[]; withFiles: boolean; onKey: (key: string) => void; onWrite: (address: string) => void; onOriginal: () => void }
+type Props = { body: Body; marked: string[]; onKey: (key: string) => void; onWrite: (address: string) => void; onOriginal: () => void }
 
 const LOWEST = 80
 const HIGHEST = 4000
@@ -22,7 +22,7 @@ function addressOf(link: string): string {
 const linesOf = (block: Block) => (block.spans ?? []).reduce((all, span) => all + span.text.split('\n').length - 1, 1)
 const guess = (blocks: Block[]) => blocks.reduce((all, block) => all + linesOf(block), 0) * LINE
 
-export function Content({ body, marked, withFiles, onKey, onWrite, onOriginal }: Props) {
+export function Content({ body, marked, onKey, onWrite, onOriginal }: Props) {
   const t = useT()
   const [height, setHeight] = useState(0)
   const inside = body.files.filter((file) => file.inside)
@@ -37,7 +37,7 @@ export function Content({ body, marked, withFiles, onKey, onWrite, onOriginal }:
     if (type === 'key') return onKey(String(sent))
     if (type === 'write') onWrite(addressOf(String(sent)))
   }
-  const files = withFiles ? Object.fromEntries(inside.map((file) => [pictureOf(file), pictureOf(file)])) : {}
+  const files = Object.fromEntries(inside.filter((file) => file.ready).map((file) => [pictureOf(file), pictureOf(file)]))
   return (
     <Stack gap={2}>
       <Surface name="mail" label={t('mail.text')} data={data} files={files} height={Math.min(HIGHEST, Math.max(LOWEST, height || guess(body.blocks)))} onMessage={({ type, data: sent }) => heard(type, sent)} />

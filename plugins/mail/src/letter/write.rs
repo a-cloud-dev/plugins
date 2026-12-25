@@ -109,6 +109,9 @@ impl Writer {
             self.say(&format!("Content-ID: <{}>\r\n", plain(id)))?;
         }
         self.say("Content-Transfer-Encoding: base64\r\n\r\n")?;
+        if let Some((blob, body, end)) = file.source.wrapped()? {
+            return pieces(&blob, (body, end), |bytes| self.upload.write(&bytes));
+        }
         let mut lines = Lines::default();
         file.source
             .each(|bytes| self.upload.write(&lines.feed(&bytes)))?;
@@ -140,7 +143,33 @@ impl Lines {
     }
 }
 
+fn pieces(
+    blob: &Blob,
+    (mut place, end): (u64, u64),
+    mut work: impl FnMut(Vec<u8>) -> Result<()>,
+) -> Result<()> {
+    while place < end {
+        let count = u32::try_from(end - place).unwrap_or(AT_ONCE).min(AT_ONCE);
+        let bytes = blob.read(place, count)?;
+        if bytes.is_empty() {
+            break;
+        }
+        place += bytes.len() as u64;
+        work(bytes)?;
+    }
+    Ok(())
+}
+
 impl Source {
+    fn wrapped(&self) -> Result<Option<(Blob, u64, u64)>> {
+        match self {
+            Self::Part { blob, part } if part.is_wrapped() => {
+                Ok(Some((blobs::get(blob)?, part.body, part.end)))
+            }
+            _ => Ok(None),
+        }
+    }
+
     fn blob(&self) -> Result<Blob> {
         match self {
             Self::Blob(blob) => Ok(blob.clone()),
@@ -157,22 +186,16 @@ impl Source {
 
     pub fn each(&self, mut work: impl FnMut(Vec<u8>) -> Result<()>) -> Result<()> {
         let blob = self.blob()?;
-        let (mut place, end, mut decoder) = match self {
-            Self::Blob(_) => (0, blob.size, None),
-            Self::Part { part, .. } => (part.body, part.end, Some(Decoder::new(part))),
+        let (place, mut decoder) = match self {
+            Self::Blob(_) => ((0, blob.size), None),
+            Self::Part { part, .. } => ((part.body, part.end), Some(Decoder::new(part))),
         };
-        while place < end {
-            let count = u32::try_from(end - place).unwrap_or(AT_ONCE).min(AT_ONCE);
-            let bytes = blob.read(place, count)?;
-            if bytes.is_empty() {
-                break;
-            }
-            place += bytes.len() as u64;
+        pieces(&blob, place, |bytes| {
             work(match &mut decoder {
                 Some(decoder) => decoder.feed(&bytes),
                 None => bytes,
-            })?;
-        }
+            })
+        })?;
         match decoder {
             Some(mut decoder) => work(decoder.finish()),
             None => Ok(()),
