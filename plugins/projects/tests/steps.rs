@@ -190,3 +190,51 @@ fn what_goes_from_a_project_goes_from_its_steps_and_a_follower_gets_its_own() {
     assert!(h.offers(id, done));
     assert_eq!(h.step(id, done).0, 422);
 }
+
+#[test]
+fn a_step_wants_a_field_to_follow_a_pattern() {
+    let mut h = Harbour::new("PAT");
+    let done = h.done;
+    let field = json!({"action": "addField", "name": "Berth", "kind": "text", "options": []});
+    h.w.send("/PAT/config", field);
+    let berth = h.w.named("PAT", "fields", "Berth");
+    let own = format!("field:{berth}");
+    let shape = |field: &str, pattern: &str| json!({"field": field, "pattern": pattern});
+    for wrong in [
+        shape("summary", "("),
+        shape("points", "a"),
+        shape("field:99", "a"),
+    ] {
+        assert!(h.gate("PAT", done, json!({"shapes": [wrong]})) >= 400);
+    }
+    let both = [shape("summary", "^Rope"), shape(&own, "^[A-Z]{2}-[0-9]+$")];
+    assert_eq!(h.gate("PAT", done, json!({"shapes": both})), 200);
+    let id = h.w.issue("PAT", "Rope");
+    assert!(h.offers(id, done));
+    let refused = h.step(id, done);
+    assert_eq!(refused.0, 422);
+    assert!(refused.1.contains("Berth has to follow the pattern"));
+    let set = |value: &str| json!({"values": {berth.to_string(): value}});
+    let path = format!("/issue/{id}");
+    let answer = h.w.app.patch(&path, &set("nk-7"));
+    h.w.ok(answer);
+    let told = json!({"shapes": both, "told": "Berths look like NK-7."});
+    assert_eq!(h.gate("PAT", done, told), 200);
+    assert!(h.step(id, done).1.contains("Berths look like NK-7."));
+    let answer = h.w.app.patch(&path, &set("NK-7"));
+    h.w.ok(answer);
+    assert_eq!(h.step(id, done).0, 200);
+    h.w.project("PAF");
+    h.w.send("/PAF/config", json!({"action": "follow", "project": "PAT"}));
+    let theirs = h.w.named("PAF", "fields", "Berth");
+    let shapes = |config: Value| {
+        let ways = config["transitions"].as_array().unwrap().clone();
+        let way = ways.into_iter().find(|way| way["gate"].is_object());
+        way.unwrap()["gate"]["shapes"].clone()
+    };
+    let followed = shapes(h.w.config("PAF"));
+    assert_eq!(followed[1]["field"], format!("field:{theirs}"));
+    h.w.send("/PAT/config", json!({"action": "deleteField", "id": berth}));
+    let kept = shapes(h.w.config("PAT"));
+    assert_eq!(kept.as_array().unwrap().len(), 1);
+}

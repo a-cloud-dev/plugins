@@ -15,6 +15,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 acloud = { workspace = true }
 csv = "1"
+regex-lite = "0.1"
 
 [dev-dependencies]
 acloud = { workspace = true, features = ["testing"] }

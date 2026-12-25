@@ -3,6 +3,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use super::gate::{Gate, demand, is_known, own_names};
+use super::shape;
 use crate::access::{self, Level};
 use crate::issue::history::Changes;
 use crate::issue::{fields, watch};
@@ -70,6 +71,7 @@ impl Gate {
             && self.except.is_empty()
             && self.query.is_empty()
             && self.needs.is_empty()
+            && self.shapes.is_empty()
             && self.assign.is_empty()
             && self.actions.is_empty()
     }
@@ -127,7 +129,8 @@ impl Gate {
         if !self.fits(issue)? {
             return Err(self.unfit());
         }
-        demand(issue, &self.needs, &[])
+        demand(issue, &self.needs, &[])?;
+        shape::demand(issue, &self.shapes, &self.told)
     }
 
     pub fn pass(&self, issue: &mut Issue, changes: &mut Changes) -> Result<()> {
@@ -163,11 +166,12 @@ pub fn settle(project: i64) -> Result<()> {
         let Some(Json(mut gate)) = step.gate.take() else {
             continue;
         };
-        let before = (gate.needs.len(), gate.actions.len());
+        let before = (gate.needs.len(), gate.shapes.len(), gate.actions.len());
+        gate.shapes = shape::possible(project, gate.shapes)?;
         gate.needs
             .retain(|need| own.contains(need) || is_known(need));
         gate.actions = rules::possible(project, &gate.actions);
-        if before != (gate.needs.len(), gate.actions.len()) {
+        if before != (gate.needs.len(), gate.shapes.len(), gate.actions.len()) {
             step.gate = (!gate.is_open()).then_some(Json(gate));
             step.update()?;
         }
@@ -217,7 +221,8 @@ pub fn checked(project: i64, gate: Gate) -> Result<Gate> {
         return Err(impossible());
     }
     let query = rules::condition(project, &gate.query)?;
-    let told = match query.is_empty() {
+    let shapes = shape::checked(project, gate.shapes)?;
+    let told = match query.is_empty() && shapes.is_empty() {
         true => String::new(),
         false => input::short(&gate.told, TOLD_LETTERS)?,
     };
@@ -228,6 +233,7 @@ pub fn checked(project: i64, gate: Gate) -> Result<Gate> {
         query,
         told,
         needs,
+        shapes,
         assign: gate.assign,
         actions: rules::following(project, &gate.actions)?,
     })

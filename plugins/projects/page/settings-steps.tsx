@@ -1,6 +1,7 @@
 import { List, ListItem, Section, useState } from '@a-cloud/ui'
 import { statusSignal, useText } from './model.ts'
 import { shown } from './rules.ts'
+import { shapeField } from './step-shapes.tsx'
 import type { SettingsProps } from './settings.tsx'
 import { assignKey, NEEDS, OPEN, StepEditor } from './step-editor.tsx'
 import type { Gate } from './types.ts'
@@ -20,6 +21,7 @@ export function Steps({ project, config, people, change, typeId }: StepsProps) {
       gate.who === 'member' ? '' : gate.who === 'people' ? t('prj.step.only', { names: namesOf(gate.people) }) : t(`prj.step.who.${gate.who}`),
       gate.except === '' ? '' : t(`prj.step.except.${gate.except}`),
       gate.query,
+      ...gate.shapes.map((shape) => `${shapeField(shape.field, config.fields, t)} ~ ${shape.pattern}`),
       gate.needs.length === 0 ? '' : t('prj.step.needs', { list: gate.needs.map((id) => needs.find((need) => need.value === id)?.label ?? '').filter(Boolean).join(', ') }),
       gate.assign === '' ? '' : t(assignKey(gate.assign)),
       ...gate.actions.map((action) => shown(action, config, people, t)),

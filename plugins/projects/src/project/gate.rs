@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use super::passing;
+use super::shape::Shape;
 use crate::rules::Action;
 use crate::tables::{Comment, CustomField, Issue, IssueComponent, IssueValue, IssueVersion};
 use crate::tables::{StatusLog, Transition, Worklog};
@@ -36,6 +37,7 @@ pub struct Gate {
     pub query: String,
     pub told: String,
     pub needs: Vec<String>,
+    pub shapes: Vec<Shape>,
     pub assign: String,
     pub actions: Vec<Action>,
 }

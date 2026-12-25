@@ -1,14 +1,14 @@
 use acloud::http::Json;
 use acloud::prelude::*;
 
-use super::boards;
+use super::{boards, shape};
 use crate::access::{self, Level};
 use crate::fail;
 use crate::tables::{BoardColumn, ColumnStatus, CustomField, IssueType, NewBoardColumn};
 use crate::tables::{NewColumnStatus, NewTransition, Project, Status, Transition};
 use parts::{Pairs, same, translated};
 
-mod parts;
+pub mod parts;
 
 const MOST: usize = 20;
 
@@ -204,6 +204,7 @@ fn take_steps(
             to_status_id: own(step.to_status_id, statuses)?,
             gate: step.gate.map(|Json(mut gate)| {
                 gate.needs = translated(&gate.needs, fields);
+                gate.shapes = shape::translated(gate.shapes, fields);
                 gate.actions = crate::rules::translated(&gate.actions, kinds, fields);
                 Json(gate)
             }),

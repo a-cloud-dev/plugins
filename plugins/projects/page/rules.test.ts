@@ -83,8 +83,12 @@ test('a step says whom it admits, what fits and what it does afterwards', async 
   await page.change(page.find('Select', 'Then'), 'resolution')
   expect(page.find('Select', 'Then').props.options.map((option) => option.value)).not.toContain('move')
   expect(isReady()).toBe(true)
+  await page.press(page.find('Button', 'Add a pattern'))
+  expect(isReady()).toBe(false)
+  await page.change(page.find('TextField', 'Pattern'), '^[A-Z]')
+  expect(isReady()).toBe(true)
   await page.fire(page.find('Form', 'Any status → Done'), 'submit', null)
-  const gate = { who: 'people', people: ['maya'], except: 'mover', query: 'priority = High', told: 'Too calm', needs: [], assign: '', actions: [{ kind: 'resolution', argument: 'Done' }] }
+  const gate = { shapes: [{ field: 'summary', pattern: '^[A-Z]' }], who: 'people', people: ['maya'], except: 'mover', query: 'priority = High', told: 'Too calm', needs: [], assign: '', actions: [{ kind: 'resolution', argument: 'Done' }] }
   expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'setGate', id: 20, gate } })
   page.close()
 })

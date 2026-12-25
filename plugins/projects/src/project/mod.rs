@@ -11,6 +11,7 @@ pub mod members;
 pub mod own_fields;
 pub mod passing;
 pub mod rights;
+pub mod shape;
 pub mod sharing;
 pub mod statuses;
 pub mod templates;
