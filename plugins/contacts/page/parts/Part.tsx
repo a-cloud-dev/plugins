@@ -14,6 +14,11 @@ export function usePart(total: number) {
   return { start, holds: (at: number) => at >= start && at < start + AT_ONCE, go: (way: number) => setFrom(start + way * AT_ONCE) }
 }
 
+export function useBorn(total: number, isNew: boolean) {
+  const [born, setBorn] = useState(isNew ? 0 : -1)
+  return { isBorn: (at: number) => at === born, bear: () => setBorn(total) }
+}
+
 type Props = { label: string; total: number; part: ReturnType<typeof usePart> }
 
 export function PartRow({ label, total, part }: Props) {

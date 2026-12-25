@@ -42,6 +42,12 @@ export type Extra = 'names' | 'phonetic' | 'nickname' | 'file_as' | 'department'
 
 export const EXTRAS: Extra[] = ['names', 'nickname', 'phonetic', 'file_as', 'department', 'sites', 'chats', 'dates', 'relations', 'custom']
 
+type ListExtra = 'sites' | 'chats' | 'dates' | 'relations' | 'custom'
+
+const LISTS: readonly Extra[] = ['sites', 'chats', 'dates', 'relations', 'custom']
+
+export const isList = (extra: Extra): extra is ListExtra => LISTS.includes(extra)
+
 const FILLED: Record<Extra, (fields: Fields) => boolean> = {
   names: (fields) => fields.prefix + fields.middle + fields.suffix !== '',
   phonetic: (fields) => fields.phonetic_given + fields.phonetic_family !== '',

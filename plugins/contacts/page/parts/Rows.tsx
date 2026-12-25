@@ -1,7 +1,7 @@
 import { Button, CommandPicker, IconButton, Row, Select, Stack, TextField, useState, useT } from '@a-cloud/ui'
 import { KINDS, isKnown, labelName } from '../shared/people.ts'
-import { short } from '../shared/format.ts'
-import { PartRow, usePart } from './Part.tsx'
+import { short, type Texts } from '../shared/format.ts'
+import { PartRow, useBorn, usePart } from './Part.tsx'
 import type { Labeled } from '../shared/types.ts'
 
 export type ListName = 'emails' | 'phones' | 'sites' | 'chats' | 'relations' | 'custom'
@@ -28,31 +28,38 @@ export function KindField({ group, label, onChange }: Kind) {
   )
 }
 
-type Props = { name: ListName; label: string; entries: Labeled[]; error?: string; onChange: (entries: Labeled[]) => void }
+type Props = { name: ListName; label: string; entries: Labeled[]; isNew?: boolean; error?: string; onChange: (entries: Labeled[]) => void }
 
 export const blank = (name: string, held: Labeled[]): Labeled => {
   const used = new Set(held.map((entry) => entry.label))
   return { label: (KINDS[name] ?? []).find((kind) => !used.has(kind) && kind !== 'other') ?? '', value: '' }
 }
 
-export function Rows({ name, label, entries, error, onChange }: Props) {
+export const removing = (t: Texts, label: string, value: string): string => `${t('remove')}: ${value.trim() === '' ? label : short(value, 100)}`
+
+export function Rows({ name, label, entries, isNew = false, error, onChange }: Props) {
   const t = useT()
   const part = usePart(entries.length)
+  const { isBorn, bear } = useBorn(entries.length, isNew)
+  const add = () => {
+    bear()
+    onChange([...entries, blank(name, entries)])
+  }
   const put = (at: number, change: Partial<Labeled>) => onChange(entries.map((entry, index) => (index === at ? { ...entry, ...change } : entry)))
   return (
     <Stack gap={2}>
       {entries.map((entry, at) => part.holds(at) ? (
         <Row key={at} gap={2} align="start">
           <Stack>
-            <TextField label={label} value={entry.value} maxLength={1024} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />
+            <TextField label={label} value={entry.value} maxLength={1024} autoFocus={isBorn(at)} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />
           </Stack>
           <KindField group={name} label={entry.label} onChange={(kind) => put(at, { label: kind })} />
-          <IconButton icon="close" label={t('remove')} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
+          <IconButton icon="close" label={removing(t, label, entry.value)} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
         </Row>
       ) : null)}
       <PartRow label={label} total={entries.length} part={part} />
       <Row>
-        <Button variant="text" onPress={() => onChange([...entries, blank(name, entries)])}>
+        <Button variant="text" onPress={add}>
           {`+ ${label}`}
         </Button>
       </Row>
@@ -66,10 +73,14 @@ export function AddField({ left, onAdd }: Add) {
   const t = useT()
   const [open, setOpen] = useState(false)
   if (left.length === 0) return null
+  const choose = (id: string) => {
+    setOpen(false)
+    onAdd(id)
+  }
   return (
     <Row>
       <Button onPress={() => setOpen(true)}>{t('field.add')}</Button>
-      <CommandPicker label={t('field.add')} open={open} options={left} onChoose={onAdd} onClose={() => setOpen(false)} />
+      <CommandPicker label={t('field.add')} open={open} options={left} onChoose={choose} onClose={() => setOpen(false)} />
     </Row>
   )
 }

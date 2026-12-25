@@ -2,10 +2,10 @@ import { Button, Callout, Form, Hotkey, Menu, MultiSelectField, Row, Select, Sta
 import { FieldSet } from '../parts/Fields.tsx'
 import { Many } from '../parts/Many.tsx'
 import { PhotoField } from '../parts/PhotoField.tsx'
-import { AddField } from '../parts/Rows.tsx'
+import { AddField, blank } from '../parts/Rows.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { reasonOf, useAct } from '../shared/act.ts'
-import { EXTRAS, cleaned, filled, heading, isEmpty, patchOf, started, type Extra } from '../shared/draft.ts'
+import { EXTRAS, cleaned, filled, heading, isEmpty, isList, patchOf, started, type Extra } from '../shared/draft.ts'
 import { fill, fits } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
 import { acted } from '../shared/undo.ts'
@@ -111,6 +111,10 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
   const { usable, foreign } = split(fields.labels)
   const names = [...new Set([...frame.labels.map((one) => one.name), ...usable])].slice(0, 500)
   const books = frame.books.filter(canWrite)
+  const add = (extra: Extra) => {
+    setAdded([...added, extra])
+    if (isList(extra)) draft.change({ [extra]: [blank(extra, [])] })
+  }
   return (
     <Form label={t(person ? 'person.edit' : 'person.new')} error={draft.error === '' ? undefined : draft.error} onSubmit={() => void draft.save()}>
       <Clash draft={draft} />
@@ -123,8 +127,8 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
         </Row>
       ) : null}
       <PhotoField name={heading(fields)} stored={person?.photo ?? false} photo={draft.photo} onChange={draft.setPhoto} />
-      <FieldSet fields={fields} extras={extras} fresh={!draft.isBack} onChange={draft.change} />
-      <AddField left={left.map((id) => ({ id, label: t(`extra.${id}`) }))} onAdd={(id) => setAdded([...added, id as Extra])} />
+      <FieldSet fields={fields} extras={extras} fresh={!draft.isBack} newest={added.at(-1)} onChange={draft.change} />
+      <AddField left={left.map((id) => ({ id, label: t(`extra.${id}`) }))} onAdd={(id) => add(id as Extra)} />
       <Stack gap={3}>
         {names.length === 0 ? null : <MultiSelectField label={t('nav.labels')} values={usable} options={names.map((value) => ({ value, label: value }))} onChange={(labels) => draft.change({ labels: [...labels, ...foreign] })} />}
         {person === null && books.length > 1 ? <Select label={t('book')} value={draft.target} options={books.map((one) => ({ value: one.id, label: one.name }))} onChange={draft.setTarget} /> : null}

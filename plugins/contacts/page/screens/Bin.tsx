@@ -50,7 +50,7 @@ export function Bin({ frame, events }: BinData) {
       ) : (
         <Empty icon="trash" title={t('bin.none')} body={fill(t('bin.keep'), { n: 30 })} />
       )}
-      {ids.length > 0 && doomed === null ? (
+      {ids.length > 0 ? (
         <Row gap={2} wrap>
           <Text>{fill(t('selection.count'), { n: ids.length })}</Text>
           <Button variant="filled" disabled={act.busy} onPress={() => void restore(ids.map(Number))}>

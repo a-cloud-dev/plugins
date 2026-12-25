@@ -2,7 +2,7 @@ import { PartRow, usePart } from './Part.tsx'
 import { Button, IconButton, Row, Select, Stack, TextField, useState, useT } from '@a-cloud/ui'
 import type { Texts } from '../shared/format.ts'
 import type { Labeled } from '../shared/types.ts'
-import { KindField, blank } from './Rows.tsx'
+import { KindField, blank, removing } from './Rows.tsx'
 
 const two = (value: string): string => value.padStart(2, '0')
 
@@ -51,7 +51,7 @@ export function DateRows({ entries, error, onChange }: { entries: Labeled[]; err
           <DayField label={t('field.date')} value={entry.value} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />
           <Row gap={2} align="start">
             <KindField group="dates" label={entry.label} onChange={(label) => put(at, { label })} />
-            <IconButton icon="close" label={t('remove')} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
+            <IconButton icon="close" label={removing(t, t('field.date'), entry.value)} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
           </Row>
         </Row>
       ) : null)}
