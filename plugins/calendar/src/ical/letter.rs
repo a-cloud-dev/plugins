@@ -348,6 +348,7 @@ impl Letter {
 
     fn event(&self, node: &Node, from: (&str, &str), now: Timestamp) -> Node {
         let mut event = node.clone();
+        event.retain_props(|prop| prop.name != "ATTACH" || !prop.value.starts_with("urn:"));
         scope::stamp(&mut event, clock(now));
         if let Some(proof) = &self.proof {
             event.push(Prop::new(PROOF, &[], proof));

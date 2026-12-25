@@ -10,6 +10,7 @@ import { REPEAT_CHOICES, ruleForChoice } from '../state/repeat'
 import { RichEditor } from '../text/RichEditor'
 import { colorEntries } from './colors'
 import type { EditProps } from './EditorTimes'
+import { FileFields } from './Files'
 import { signalFor } from './palette'
 import { ReminderList } from './ReminderList'
 import { RepeatFields } from './RepeatFields'
@@ -94,6 +95,7 @@ export function EditorDetails({ draft, set, calendars }: EditProps & { calendars
       <Property label={t('cal.description')}>
         <RichEditor label={t('cal.description')} placeholder={t('cal.description.add')} description={draft.description} rich={draft.rich} onChange={set} />
       </Property>
+      <FileFields draft={draft} set={set} />
       {draft.isAsGuest ? null : <Own draft={draft} set={set} calendars={calendars} />}
     </>
   )

@@ -1,5 +1,9 @@
 # Changes
 
+## 3.8.0
+
+- Files on an event, from the device or from Files. Everybody here who sees the event opens them with one click; who sees only that somebody is busy does not learn of them. Guests outside this a.cloud do not get them.
+
 ## 3.7.0
 
 - Holidays of 204 countries as a calendar of their own, for 36 of them by region and with the school holidays. They renew themselves and make nobody busy.

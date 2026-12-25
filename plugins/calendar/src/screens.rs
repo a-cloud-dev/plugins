@@ -86,6 +86,7 @@ mod pages {
     use crate::events::trash::{self, Asked as TrashAsked};
     use crate::events::{search, undo};
     use crate::feeds::{self, Country, Wanted as Subscribe};
+    use crate::files::{self, Chosen, Place};
     use crate::people;
     use crate::provider::{self, Watched};
     use crate::settings::{self, Settings};
@@ -188,6 +189,21 @@ mod pages {
     #[get("/calendars/{id}/export")]
     fn export_events(id: String) -> Result<Answer> {
         super::ready(&transfer::export(&id)?)
+    }
+
+    #[post("/files")]
+    fn add_files() -> Result<Answer> {
+        data(&files::take()?)
+    }
+
+    #[post("/files/chosen")]
+    fn add_chosen_file(chosen: Json<Chosen>) -> Result<Answer> {
+        data(&files::take_chosen(&chosen)?)
+    }
+
+    #[get("/files/{key}")]
+    fn give_file(key: String, place: Query<Place>) -> Result<Answer> {
+        super::ready(&files::give(&key, place.0)?)
     }
 
     #[get("/export")]

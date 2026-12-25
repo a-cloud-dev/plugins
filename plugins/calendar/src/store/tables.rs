@@ -125,3 +125,15 @@ pub struct Message {
     pub data: String,
     pub at: i64,
 }
+
+#[derive(Table)]
+pub struct Attached {
+    pub id: Id,
+    #[unique]
+    pub key: String,
+    pub person: String,
+    pub blob: String,
+    pub name: String,
+    #[index]
+    pub looked: i64,
+}

@@ -4,4 +4,7 @@ export const enWriting = {
   'cal.write.send': 'Send',
   'cal.write.done': 'Message sent',
   'cal.write.missed': 'Message sent, but it did not reach {names}',
+  'cal.files': 'Files',
+  'cal.files.add': 'Add files',
+  'cal.files.remove': 'Remove {name}',
 } as const

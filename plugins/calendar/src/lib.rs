@@ -9,6 +9,7 @@ pub mod dates;
 mod dav;
 mod events;
 mod feeds;
+mod files;
 mod guests;
 mod ical;
 mod invitations;

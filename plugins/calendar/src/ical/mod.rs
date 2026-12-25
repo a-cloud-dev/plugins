@@ -42,7 +42,7 @@ pub use letter::{Letter, Method, Span, Summary};
 pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
 pub use note::{Proposed, Word, is_beside, without as without_word};
 pub use occasion::{at, duration, end, shift, span_of};
-pub use read::{may_change, may_invite, may_see, start_of};
+pub use read::{attaches, may_change, may_invite, may_see, start_of};
 pub use said::{Dates, Said};
 use scope::Edit;
 pub use slices::Slices;

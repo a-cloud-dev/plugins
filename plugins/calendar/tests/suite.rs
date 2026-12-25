@@ -5,6 +5,8 @@ mod alarms;
 #[cfg(test)]
 mod around;
 #[cfg(test)]
+mod attached;
+#[cfg(test)]
 mod by_guest;
 #[cfg(test)]
 mod common;

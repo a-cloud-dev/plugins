@@ -30,7 +30,7 @@ impl World {
         }
     }
 
-    fn sql(&mut self, statement: &'static str) {
+    pub fn sql(&mut self, statement: &'static str) {
         self.app.run(|| db::statement(statement).execute()).unwrap();
     }
 

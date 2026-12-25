@@ -9,6 +9,8 @@ import { reminderText } from '../state/reminders'
 import { richOf } from '../text/rich'
 import { Linked, RichView } from '../text/RichView'
 import { proposedText } from './Propose'
+import { FileButton } from './Files'
+import { fileKey, filesOf } from './links'
 
 const REPLIES = [
   ['accepted', 'cal.replies.accepted'],
@@ -65,7 +67,8 @@ export function EventDetails({ occurrence, calendarName, onAccept }: { calendarN
   const { t } = env
   const { fields } = occurrence
   const rich = richOf(fields)
-  const links = Object.values(fields.links)
+  const links = Object.values(fields.links).filter(({ href }) => fileKey(href) === null)
+  const files = filesOf(Object.values(fields.links))
   return (
     <Properties>
       {fields.location ? <Property label={t('cal.location')}><span className="min-w-0 break-words"><Linked text={fields.location} /></span></Property> : null}
@@ -75,6 +78,7 @@ export function EventDetails({ occurrence, calendarName, onAccept }: { calendarN
           <span className="max-h-40 min-w-0 overflow-y-auto break-words whitespace-pre-wrap">{rich === null ? <Linked text={fields.description} /> : <RichView html={rich} />}</span>
         </Property>
       ) : null}
+      {files.length > 0 ? <Property label={t('cal.files')}><span className="-ml-2 flex min-w-0 flex-col items-start">{files.map((link) => <FileButton key={link.href} link={link} eventId={occurrence.eventId} />)}</span></Property> : null}
       {links.length > 0 ? <Property label={t('cal.links')}><span className="flex min-w-0 flex-col items-start">{links.map((link) => <Linked key={link.href} text={link.href} />)}</span></Property> : null}
       {fields.alerts.length > 0 ? <Property label={t('cal.notification')}>{fields.alerts.map(({ minutesBefore }) => reminderText(minutesBefore, occurrence.allDay, env)).join(', ')}</Property> : null}
       {fields.freeBusyStatus === 'free' ? <Property label={t('cal.status')}>{t('cal.free')}</Property> : null}

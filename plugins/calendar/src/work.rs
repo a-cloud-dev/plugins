@@ -35,6 +35,7 @@ pub mod jobs {
     #[job(daily = "03:10")]
     pub fn tidy() -> Result<()> {
         crate::store::forget_old_changes()?;
-        crate::store::drop_old_trash()
+        crate::store::drop_old_trash()?;
+        crate::store::drop_unused_files()
     }
 }

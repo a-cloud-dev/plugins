@@ -1,4 +1,5 @@
 import { Button, Dialog, FileLink, NavAction, NavItem, NavSection, Page, Row, Surface, definePlugin, useCall, useEffect, useLocale, useNarrow, useRef, useShared, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { Attach } from './Attach.tsx'
 import { Bar } from './Bar.tsx'
 import { Keys } from './Keys.tsx'
 import { de, en } from './messages.ts'
@@ -24,6 +25,12 @@ const COMMANDS = [
   { id: 'shortcuts', icon: 'list' },
 ] as const
 
+type Wanted = { key: string; event: string | null }
+
+function fileOf({ key, event }: Wanted): string {
+  return `/files/${encodeURIComponent(key)}${event === null ? '' : `?event=${encodeURIComponent(event)}`}`
+}
+
 function exportOf({ id }: { id: string | null }): string {
   return id === null ? '/export' : `/calendars/${encodeURIComponent(id)}/export`
 }
@@ -39,6 +46,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   const narrow = useNarrow()
   const [shown, setShown] = useShared<Shown>('shown', atFirst(locale, settings.defaultView, narrow))
   const [isUnsaved, setUnsaved] = useState(false)
+  const [isAttaching, setAttaching] = useState(false)
   const [due, setDue] = useState<string | null>(null)
   const [start] = useState({ me, calendars, settings, path: pathOf(asked), place: placeOf(shown, asked) })
   const path = pathOf(asked)
@@ -60,14 +68,16 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
     last.current = seen
     tellChanged()
   }, [seen])
-  const exportFile = async (wanted: { id: string | null }) => {
+  const giveFile = async (address: string) => {
     setHeldBack(false)
-    const errors = await visit('get', exportOf(wanted))
+    const errors = await visit('get', address)
     grid.send(Object.keys(errors).length === 0 ? 'save' : 'notMade', {})
   }
   const hear = (type: string, data: unknown) => {
     if (type === 'ask' && isAsk(data)) void relay(call, data, enter).then((reply) => grid.send('answer', reply))
-    if (type === 'export') void exportFile(data as { id: string | null })
+    if (type === 'export') void giveFile(exportOf(data as { id: string | null }))
+    if (type === 'file') void giveFile(fileOf(data as Wanted))
+    if (type === 'attach') setAttaching(true)
     if (type === 'due') setDue((data as { title: string | null }).title)
     if (type === 'unsaved') setUnsaved((data as { isUnsaved: boolean }).isUnsaved)
     if (type === 'searched') setQuery('')
@@ -101,6 +111,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
       </NavSection>
       {!shown.isRound ? null : <NavAction label={t('cal.create')} icon="plus" onPress={() => command('create')} />}
       <Surface name="calendar" label={t('cal.title')} surface={grid} data={start} files={exported ? { export: 'export' } : undefined} height="fill" autoFocus onMessage={({ type, data }) => hear(type, data)} />
+      <Attach open={isAttaching} onFiles={(files) => grid.send('attached', { files })} onClose={() => setAttaching(false)} />
       <Dialog title={t('cal.export.ready')} open={exported && isHeldBack} onClose={() => void visit('get', '/')}>
         <FileLink label={t('cal.export.save')} file="export" />
         <Row>

@@ -71,6 +71,14 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "3.8.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Add files to an event, from your device or from Files."]
+de = ["Hänge Dateien an einen Termin, vom Gerät oder aus Dateien."]
+
+[[changelog]]
 version = "3.7.0"
 date = "2026-12-25"
 

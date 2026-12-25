@@ -146,6 +146,15 @@ pub fn participants(node: &Node) -> BTreeMap<String, Participant> {
     found
 }
 
+pub fn attaches(text: &str, address: &str) -> bool {
+    let Ok(root) = super::tree::parse(text) else {
+        return false;
+    };
+    root.nodes()
+        .flat_map(|node| node.all("ATTACH"))
+        .any(|prop| prop.value == address)
+}
+
 pub fn links(node: &Node) -> BTreeMap<String, Link> {
     node.all("ATTACH")
         .filter(|prop| prop.param("ENCODING").is_none())
