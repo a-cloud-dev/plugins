@@ -47,9 +47,18 @@ Done in the plugin: a `Surface` draws the contacts and `surface.print()` prints 
 
 ## 10. The home page asks no app for its day
 
+*Mended in `core-fix/agenda`, waits for the lead. Tried with this app: the birthday of today stands under "Today" and leads to the contact.*
+
 - **What:** `#[agenda]` is in the SDK and in `shell.wit`, and this app answers it, but no code of the server calls it since "remove the built-in apps from the core" (4d12a29e). `app.agenda(..)` in a test works, so an app cannot see that nobody asks.
 - **What a person notices:** the birthday of today is not on the home page. For Calendar and Tasks it is the same with meetings and tasks of today.
 - **Wanted:** the home page shows the entries of all installed apps, or the function leaves the SDK.
+
+## 11. Back on a phone never leads out of an app
+
+*Mended in `core-fix/way-back`, waits for the lead.*
+
+- **What:** at 375 px, list, contact, back, back: the contact is there again, and so on for ever. A contact opened from the home page leads back to the list, not to the home page.
+- **Why:** for what is open the platform adds an entry to the history, back tells the app, the app visits its list, and that is a new entry.
 
 ## Things
 
