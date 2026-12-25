@@ -2,7 +2,7 @@
 
 **Now:** on the pair 52ea6e80 and 9e4384e. New since the last review:
 
-- **Mended:** pages restricted in Confluence came in open to the whole space; now they stay closed and the report names them. A copy of a restricted page was open, too; it keeps the readers now. A page can offer one section as an excerpt that other pages show. Several pages are moved, labelled, archived or deleted at once. All files of a space stand in one list, with filter, order and size.
+- **Mended:** pages restricted in Confluence came in open to the whole space; now they stay closed and the report names them. A copy of a restricted page and a page moved out of a restricted branch were open, too; both keep their readers now. A page can offer one section as an excerpt that other pages show. Several pages are moved, labelled, archived or deleted at once. All files of a space stand in one list, with filter, order and size.
 - The length of a page as you asked, with a sentence of its own; the search now finds every word of a long page; the archive of a space keeps its shortcuts.
 - From 0.87: one title, in the content; `flush()` for "Publish", 0.3 s also with two people typing; a question stands below its row; the last words of someone who leaves are kept.
 - Shortcuts of a space in the side bar, only to pages of the wiki, because `NavItem` cannot lead out (CR 12).

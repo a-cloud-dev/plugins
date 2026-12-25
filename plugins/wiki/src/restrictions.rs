@@ -215,6 +215,19 @@ fn parties_of(restriction: Id) -> Result<Vec<Party>> {
     Ok(parties.collect())
 }
 
+fn put_all(access: &Access, page: Id, held: &[(Id,)]) -> Result<()> {
+    let view = match held {
+        [] => return Ok(()),
+        [(only,)] => parties_of(*only)?,
+        _ => vec![Party {
+            kind: "user".to_owned(),
+            id: access.me().to_owned(),
+        }],
+    };
+    let edit = Vec::new();
+    set(access, page, &RestrictionInput { view, edit })
+}
+
 pub fn carry(access: &Access, from: Id, to: Id, is_top: bool) -> Result<()> {
     let held: Vec<(Id,)> = statement(
         "SELECT r.id FROM guard g JOIN restriction r ON r.id = g.restriction
@@ -225,16 +238,22 @@ pub fn carry(access: &Access, from: Id, to: Id, is_top: bool) -> Result<()> {
     .bind(to)
     .bind(is_top)
     .rows()?;
-    let view = match held.as_slice() {
-        [] => return Ok(()),
-        [(only,)] => parties_of(*only)?,
-        _ => vec![Party {
-            kind: "user".to_owned(),
-            id: access.me().to_owned(),
-        }],
-    };
-    let edit = Vec::new();
-    set(access, to, &RestrictionInput { view, edit })
+    put_all(access, to, &held)
+}
+
+pub fn view_guards(page: Id) -> Result<Vec<(Id,)>> {
+    statement(
+        "SELECT restriction FROM guard WHERE page = $1 AND kind = 'view' ORDER BY restriction",
+    )
+    .bind(page)
+    .rows()
+}
+
+pub fn keep_after_move(access: &Access, page: Id, before: &[(Id,)]) -> Result<()> {
+    if view_guards(page)?.is_empty() {
+        put_all(access, page, before)?;
+    }
+    Ok(())
 }
 
 pub fn close(page: Id, person: &str, kinds: &[&str]) -> Result<()> {

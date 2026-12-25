@@ -6,7 +6,7 @@ use crate::access::Access;
 use crate::language::refuse;
 use crate::pages::{Place, require_place};
 use crate::tables::WikiPage;
-use crate::{guards, index};
+use crate::{guards, index, restrictions};
 
 #[data]
 pub struct MoveInput {
@@ -123,12 +123,14 @@ pub fn move_page(access: &Access, id: Id, input: &MoveInput) -> Result<()> {
         guards::require_branch(access, id, guards::Drafts::Refused)?;
     }
     if !is_same_place {
+        let before = restrictions::view_guards(id)?;
         statement("UPDATE wiki_page SET parent = $2 WHERE id = $1")
             .bind(id)
             .bind(input.parent)
             .execute()?;
         change_space(&page, input.space)?;
         guards::rebuild(id)?;
+        restrictions::keep_after_move(access, id, &before)?;
         let below = guards::subtree(id)?;
         crate::rooms::align(&below)?;
         index::refresh(&below)?;

@@ -119,3 +119,34 @@ fn a_copy_is_read_by_no_more_people_than_its_source() {
     assert!(!refused(wiki.ben(), &to));
     assert!(refused(wiki.cleo(), &to));
 }
+
+#[test]
+fn a_page_pulled_out_of_a_closed_branch_stays_closed() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "edit"}));
+    let office = wiki.page(space, None, "Office", "x");
+    let wages = wiki.page(space, Some(office), "Wages", "y");
+    let bonus = wiki.page(space, Some(wages), "Bonus", "z");
+    let crew = wiki.page(space, None, "Crew", "x");
+    for (page, person) in [(office, "2"), (crew, "3")] {
+        let only = json!({"view": [{"kind": "user", "id": person}], "edit": []});
+        wiki.put(&format!("/pages/{page}/restrictions"), only);
+    }
+    let wages_at = format!("/pages/{wages}");
+    let bonus_at = format!("/pages/{bonus}");
+    let to = |wiki: &mut Wiki, place: Value| {
+        let answer = wiki.post(&format!("{wages_at}/move"), place);
+        assert!(!crate::kit::is_refused(&answer), "{answer:?}");
+    };
+    to(wiki.ben(), json!({"space": space}));
+    assert!(refused(wiki.cleo(), &wages_at));
+    assert!(refused(&mut wiki, &bonus_at));
+    assert!(!refused(wiki.ben(), &bonus_at));
+    let all = json!({"view": [], "edit": []});
+    wiki.put(&format!("{wages_at}/restrictions"), all);
+    assert!(!refused(wiki.cleo(), &bonus_at));
+    to(wiki.ada(), json!({"space": space, "parent": office}));
+    to(&mut wiki, json!({"space": space, "parent": crew}));
+    assert!(!refused(wiki.cleo(), &bonus_at));
+    assert!(refused(wiki.ben(), &bonus_at));
+}
