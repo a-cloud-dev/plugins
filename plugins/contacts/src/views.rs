@@ -55,7 +55,7 @@ pub struct People {
 #[acloud::view]
 pub struct Person {
     pub frame: Frame,
-    pub person: Shown,
+    pub person: Option<Shown>,
 }
 
 #[acloud::view]

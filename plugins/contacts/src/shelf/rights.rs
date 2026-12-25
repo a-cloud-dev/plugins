@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use acloud::directory;
+use acloud::live;
 use acloud::prelude::*;
 use acloud::sharing;
 
@@ -111,14 +112,16 @@ pub fn grant(shelf: &Shelf, party: &Party, right: Right) -> Result<()> {
         may_change(shelf, before.right)?;
     }
     let item = AddressBook::item(shelf.key);
-    item.share(&grantee, actions_of(right)?).map(drop)
+    item.share(&grantee, actions_of(right)?)?;
+    live::changed(shelf.subject())
 }
 
 pub fn revoke(shelf: &Shelf, share: &str) -> Result<()> {
     let given = shares(shelf)?;
     let found = given.iter().find(|held| held.id == share);
     may_change(shelf, found.ok_or_else(Error::not_found)?.right)?;
-    sharing::revoke(share.parse().map_err(|_| Error::not_found())?)
+    sharing::revoke(share.parse().map_err(|_| Error::not_found())?)?;
+    live::changed(shelf.subject())
 }
 
 pub fn leave(shelf: &Shelf) -> Result<()> {
@@ -127,5 +130,6 @@ pub fn leave(shelf: &Shelf) -> Result<()> {
     }
     let mine = Grantee::User(me()?.id);
     let share = AddressBook::item(shelf.key).share(&mine, &["view"])?;
-    sharing::revoke(share.id)
+    sharing::revoke(share.id)?;
+    live::changed(shelf.subject())
 }

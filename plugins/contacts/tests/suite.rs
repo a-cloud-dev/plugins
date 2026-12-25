@@ -12,6 +12,10 @@ mod labels;
 
 #[cfg(test)]
 mod lengths;
+
+#[cfg(test)]
+mod live;
+
 #[cfg(test)]
 mod lookup;
 

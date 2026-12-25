@@ -122,6 +122,11 @@ impl Kit {
     }
 
     #[track_caller]
+    pub fn is_gone(&mut self, path: &str) -> bool {
+        self.props(path)["person"].is_null()
+    }
+
+    #[track_caller]
     pub fn data(&mut self, path: &str) -> Value {
         value(self.get(path))
     }

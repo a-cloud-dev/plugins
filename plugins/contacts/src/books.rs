@@ -1,6 +1,10 @@
 use acloud::prelude::*;
 
+use acloud::pages::Answer;
+
 use crate::shelf::{self, Right, Shelf};
+
+const MOST_WATCHED: usize = 20;
 
 #[derive(Clone)]
 pub struct Book {
@@ -17,6 +21,13 @@ impl Books {
         Ok(Self {
             all: all.map(|held| Book { held }).collect(),
         })
+    }
+
+    pub fn watched(&self, book: &str, answer: Answer, only: &[&str]) -> Answer {
+        let held = self.all.iter().map(|book| &book.held);
+        held.filter(|one| book.is_empty() || one.id == book)
+            .take(MOST_WATCHED)
+            .fold(answer, |page, one| page.watch(one.subject(), only))
     }
 
     pub fn scopes(&self) -> Vec<i64> {

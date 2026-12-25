@@ -219,6 +219,24 @@ fn birthdays_are_on_the_home_page_and_for_other_plugins() {
 }
 
 #[test]
+fn the_page_of_the_day_is_told_who_has_a_birthday() {
+    let mut kit = Kit::start();
+    let id = kit.create(json!({"name": "Ida Lund", "birthday": "1980-04-12"}));
+    kit.create(json!({"name": "Ben Cole", "birthday": "--04-13"}));
+    let time = |text: &str| text.parse::<acloud::Timestamp>().expect("a time");
+    let (start, end) = (time("2026-04-12T00:00:00Z"), time("2026-04-13T00:00:00Z"));
+    let day = kit.app.agenda(start, end).expect("an agenda");
+    let shown: Vec<_> = day
+        .iter()
+        .map(|one| (one.title.as_str(), one.detail.as_str(), one.path.clone()))
+        .collect();
+    assert_eq!(
+        shown,
+        [("Ida Lund", "Birthday, turns 46", format!("/c/{id}"))]
+    );
+}
+
+#[test]
 fn a_large_export_is_made_in_steps_and_loses_nothing() {
     let mut kit = Kit::start();
     let mut text = "First Name,E-mail 1 - Value,Phone 1 - Value\r\n".to_owned();

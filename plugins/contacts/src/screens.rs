@@ -40,7 +40,8 @@ mod handlers {
             query,
             frame,
         };
-        Ok(photos::with_faces(show(&page)?, &faces))
+        let answer = photos::with_faces(show(&page)?, &faces);
+        Ok(books.watched(&page.query.book, answer, &["frame", "found"]))
     }
 
     #[get("/ids")]
@@ -84,8 +85,11 @@ mod handlers {
 
     #[get("/person")]
     fn by_key(query: Query<KeyQuery>) -> Result<Answer> {
-        let id = change::by_uid(&Books::load()?, &query.book, &query.uid)?;
-        Ok(redirect(format!("/c/{id}")))
+        let books = Books::load()?;
+        match change::by_uid(&books, &query.book, &query.uid) {
+            Err(error) if error.kind() == ErrorKind::NotFound => opened(&books, None),
+            found => Ok(redirect(format!("/c/{}", found?))),
+        }
     }
 
     #[get("/new")]
@@ -103,11 +107,18 @@ mod handlers {
     #[get("/c/{id}")]
     fn person_page(id: Id) -> Result<Answer> {
         let books = Books::load()?;
-        let answer = show(&views::Person {
-            frame: Frame::load(&books, &me()?.id)?,
-            person: person::show(&books, id)?,
-        })?;
-        with_photo(&books, id, answer)
+        opened(&books, person::find(&books, id)?)
+    }
+
+    fn opened(books: &Books, person: Option<person::Shown>) -> Result<Answer> {
+        let frame = Frame::load(books, &me()?.id)?;
+        let page = views::Person { frame, person };
+        let answer = show(&page)?;
+        let (book, answer) = match &page.person {
+            Some(person) => (person.book.as_str(), with_photo(books, person.id, answer)?),
+            None => ("", answer),
+        };
+        Ok(books.watched(book, answer, &["frame", "person"]))
     }
 
     fn with_photo(books: &Books, id: Id, answer: Answer) -> Result<Answer> {
@@ -120,10 +131,10 @@ mod handlers {
     #[get("/c/{id}/edit")]
     fn edit_page(id: Id) -> Result<Answer> {
         let books = Books::load()?;
-        let shown = person::show(&books, id)?;
-        if !shown.can_write {
+        let found = person::find(&books, id)?;
+        let Some(shown) = found.filter(|person| person.can_write) else {
             return Ok(redirect(format!("/c/{id}")));
-        }
+        };
         let answer = show(&views::EditPerson {
             frame: Frame::load(&books, &me()?.id)?,
             person: Some(shown),

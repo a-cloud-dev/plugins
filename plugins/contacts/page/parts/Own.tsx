@@ -93,10 +93,11 @@ export function Notes({ person, act }: Omit<Props, 'frame'>) {
     if (next !== notes && !(await saving(person, act)({ notes: next }))) return void visit('get', `/c/${person.id}`)
     stop()
   }
-  const isClash = draft !== null && !act.busy && notes !== begun
+  const isOld = notes !== begun
+  const isClash = draft !== null && !act.busy && isOld
   return (
     <Stack gap={2}>
-      <TextField label={t('field.notes')} multiline autoFocus value={draft ?? notes} onChange={keep} onCommit={(next) => (isClash ? undefined : void save(next))} />
+      <TextField label={t('field.notes')} multiline autoFocus value={draft ?? notes} onChange={keep} onCommit={(next) => (isOld ? keep(next) : void save(next))} />
       {isClash ? <NoteClash theirs={notes} onMine={() => void save(draft)} onTheirs={stop} /> : null}
     </Stack>
   )

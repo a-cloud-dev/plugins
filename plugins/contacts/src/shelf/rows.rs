@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
+use acloud::{Subject, live};
 use sha2::{Digest, Sha256};
 
 use crate::text::id_list;
@@ -164,5 +165,6 @@ pub(super) fn advance(turns: &BTreeMap<Id, (i64, i64)>) -> Result<()> {
     )
     .bind(Json(json!(rows)))
     .execute()?;
-    Ok(())
+    let books = turns.keys().map(|id| super::subject(*id));
+    live::changed_all(&books.collect::<Vec<Subject>>())
 }

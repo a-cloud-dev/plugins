@@ -168,10 +168,11 @@ pub mod handlers {
     #[get("/history")]
     fn changes(query: Query<PageQuery>) -> Result<Answer> {
         let books = Books::load()?;
-        show(&views::History {
+        let answer = show(&views::History {
             frame: Frame::load(&books, &me()?.id)?,
             deeds: deeds::all(&books, query.page)?,
-        })
+        })?;
+        Ok(books.watched("", answer, &["frame", "deeds"]))
     }
 
     #[get("/history/{id}")]
@@ -184,10 +185,11 @@ pub mod handlers {
     #[get("/bin")]
     fn bin(query: Query<PageQuery>) -> Result<Answer> {
         let books = Books::load()?;
-        show(&views::Bin {
+        let answer = show(&views::Bin {
             frame: Frame::load(&books, &me()?.id)?,
             events: events::bin(&books, query.page)?,
-        })
+        })?;
+        Ok(books.watched("", answer, &["frame", "events"]))
     }
 
     #[delete("/bin")]
@@ -226,9 +228,10 @@ pub mod handlers {
     #[get("/books")]
     fn books() -> Result<Answer> {
         let books = Books::load()?;
-        show(&views::AddressBooks {
+        let answer = show(&views::AddressBooks {
             frame: Frame::of(&books, &me()?.id, true)?,
-        })
+        })?;
+        Ok(books.watched("", answer, &["frame"]))
     }
 
     #[post("/books")]

@@ -1,4 +1,4 @@
-import { Avatar, Button, Callout, Hotkey, IconButton, Menu, Row, Stack, Text, TitleField, useState, useT, useVisit } from '@a-cloud/ui'
+import { Avatar, Button, Callout, Empty, Hotkey, IconButton, Menu, Row, Stack, Text, TitleField, useState, useT, useVisit } from '@a-cloud/ui'
 import { More, Reach, Ways } from '../parts/Details.tsx'
 import { Numbers } from '../parts/Numbers.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
@@ -75,7 +75,24 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
   )
 }
 
-export function Person({ frame, person }: PersonData) {
+function Gone({ frame }: { frame: FrameData }) {
+  const t = useT()
+  const act = useAct()
+  const visit = useVisit()
+  return (
+    <Frame title={t('gone')} above={{ label: t('nav.all'), to: lastList() }} frame={frame} at="person" act={act} here={lastList()} quiet>
+      <Empty icon="people" title={t('gone')} body={t('gone.text')}>
+        <Button onPress={() => void visit('get', lastList())}>{t('gone.back')}</Button>
+      </Empty>
+    </Frame>
+  )
+}
+
+export function Person({ frame, person }: { frame: FrameData; person: Shown | null }) {
+  return person ? <Open frame={frame} person={person} /> : <Gone frame={frame} />
+}
+
+function Open({ frame, person }: PersonData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()

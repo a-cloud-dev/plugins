@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use acloud::ErrorKind;
 use acloud::prelude::*;
 use acloud::serde_json::{Map, Value, to_value};
 use serde::{Deserialize, Serialize};
@@ -65,6 +66,13 @@ fn take_photo(node: &mut Node, address: &str) -> Result<()> {
     })?;
     vcard::set_picture(node, Some(&picture));
     Ok(())
+}
+
+pub fn find(books: &Books, id: Id) -> Result<Option<Shown>> {
+    match show(books, id) {
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        shown => shown.map(Some),
+    }
 }
 
 pub fn show(books: &Books, id: Id) -> Result<Shown> {

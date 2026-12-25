@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use acloud::db::statement;
 use acloud::prelude::*;
+use acloud::{Subject, live};
 
 mod put;
 mod rights;
@@ -121,6 +122,10 @@ fn make(owner: &str, uri: &str, face: Face, usual: bool) -> Result<Option<Id>> {
     Ok(made.map(|(id,)| id))
 }
 
+fn subject(book: Id) -> Subject {
+    Subject::new("shelf", book)
+}
+
 pub fn create(face: Face) -> Result<String> {
     Ok(create_at(&Uuid::random().to_string(), face)?)
 }
@@ -146,7 +151,7 @@ pub fn update(shelf: &Shelf, face: Face) -> Result<()> {
         .bind(face.description)
         .bind(face.colour)
         .execute()?;
-    Ok(())
+    live::changed(shelf.subject())
 }
 
 pub fn delete(shelf: &Shelf) -> Result<()> {
@@ -155,7 +160,8 @@ pub fn delete(shelf: &Shelf) -> Result<()> {
         return Err(Error::denied());
     }
     AddressBook::delete(shelf.key)?;
-    AddressBook::item(shelf.key).unregister()
+    AddressBook::item(shelf.key).unregister()?;
+    live::changed(shelf.subject())
 }
 
 pub fn forget(person: &str) -> Result<()> {
@@ -176,6 +182,10 @@ impl From<&str> for Face {
 }
 
 impl Shelf {
+    pub fn subject(&self) -> Subject {
+        subject(self.key)
+    }
+
     pub fn scopes(&self) -> Vec<i64> {
         match self.right {
             Right::Owner => vec![self.key.get(), -self.key.get()],

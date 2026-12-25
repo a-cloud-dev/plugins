@@ -34,7 +34,7 @@ fn a_contact_is_made_shown_changed_and_deleted() {
         (&json!("Ida Maria"), &json!("Lund"))
     );
     assert_eq!(kit.post("/delete", json!({"ids": [id]})), Answer::Done);
-    assert_eq!(kit.get(&format!("/c/{id}")), Answer::NotFound);
+    assert!(kit.is_gone(&format!("/c/{id}")));
     assert!(kit.names("/").is_empty());
 }
 

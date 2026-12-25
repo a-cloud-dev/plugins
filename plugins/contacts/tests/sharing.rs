@@ -15,7 +15,7 @@ fn nobody_sees_the_contacts_of_others() {
     kit.ben();
     assert!(kit.names("/").is_empty());
     let path = format!("/c/{id}");
-    assert_eq!(kit.get(&path), Answer::NotFound);
+    assert!(kit.is_gone(&path));
     assert_eq!(kit.get(&format!("{path}/history")), Answer::NotFound);
     assert_eq!(kit.put(&path, json!({"patch": {"job": "x"}})), refused());
     let answer = kit.post("/delete", json!({"ids": [id]}));
@@ -80,7 +80,7 @@ fn an_editor_changes_and_a_revoked_right_ends_at_once() {
     assert_eq!(first["rows"][0]["who"], "Ben Cole");
     kit.delete(&format!("/books/{book}/shares/{share}"), json!({}));
     kit.ben();
-    assert_eq!(kit.get(&path), Answer::NotFound);
+    assert!(kit.is_gone(&path));
     assert_eq!(kit.get(&format!("/?book={book}")), kit.get("/"));
     assert!(kit.names("/").is_empty());
     assert!(kit.names("/?q=Lund").is_empty());
@@ -169,7 +169,7 @@ fn a_link_leads_each_person_to_their_own_copy() {
         .expect("a link")
         .to_owned();
     assert_eq!(kit.get(&link), Answer::Redirect(format!("/c/{id}")));
-    assert_eq!(kit.ben().get(&link), Answer::NotFound);
+    assert!(kit.ben().is_gone(&link));
     let book = kit.ada().book();
     kit.share(&book, "2", Right::View);
     assert!(matches!(kit.ben().get(&link), Answer::Redirect(_)));
@@ -195,7 +195,7 @@ fn a_link_outlives_a_move_and_an_undone_deletion() {
     let link = kit.person(id)["reference"].clone();
     let link = link.as_str().expect("a link");
     kit.post("/delete", json!({"ids": [id]}));
-    assert_eq!(kit.get(link), Answer::NotFound);
+    assert!(kit.is_gone(link));
     let step = kit.props("/")["frame"]["undo"]["step"].clone();
     kit.post("/undo", json!({"step": step}));
     let back = kit.id("Ida Lund");
@@ -222,7 +222,7 @@ fn a_contact_made_private_on_a_phone_leaves_the_others_and_comes_back() {
     assert_eq!(kit.data(&format!("/c/{id}/history"))["total"], 2);
     assert!(kit.ben().names("/").is_empty());
     assert_eq!(kit.props("/")["frame"]["total"], 0);
-    assert_eq!(kit.get(&format!("/c/{id}")), Answer::NotFound);
+    assert!(kit.is_gone(&format!("/c/{id}")));
     let seen = kit.props("/history")["deeds"]["rows"].clone();
     assert_eq!(seen.as_array().map(Vec::len), Some(1));
     assert_eq!(seen[0]["who"], "Ada Berg");
