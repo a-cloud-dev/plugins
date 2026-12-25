@@ -58,3 +58,12 @@ In a real a.cloud (debug build), `platform2/core-fixes` ac2ea981 with all patche
 - Chromium with Chat and the patches of the others on top: the typing above, and an open page that nobody touches hears of the update within a minute.
 
 **Not run:** the other Rust tests of the server, Playwright of a.cloud, Firefox, WebKit, an app whose data really changes its shape.
+
+## 0002 and `core-fix/bell-update`: take one of them
+
+Both mend that an open page no longer hears of an update; they were made at the same time and touch the same lines (`git apply -3` stops with conflicts). They differ in what arrives with the new edition:
+
+- `bell-update` adds `plugin` to the short answer. It costs nothing, but the new page begins with the data of the last whole load, as described above. I read that in its patch; I did not run it.
+- 0002 sends everything anew once, and only after an update. The short answer stays without `plugin` as long as the edition is the same, so its test `a_page_hears_from_what_the_shell_asks_for_...` does not hold with 0002.
+
+I would take 0002.
