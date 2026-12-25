@@ -11,6 +11,8 @@ mod invitations;
 #[cfg(test)]
 mod kit;
 #[cfg(test)]
+mod leaving;
+#[cfg(test)]
 mod peers;
 #[cfg(test)]
 mod ports;

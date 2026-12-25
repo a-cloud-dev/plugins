@@ -4,7 +4,7 @@ use acloud::blobs::{self, Blob};
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::errands::{Beyond, Outgoing, dispatch, may_post};
+use super::errands::{Outgoing, dispatch, may_post};
 use super::{head, receive};
 use crate::jobs::{Leaving, work};
 use crate::language::german;
@@ -14,7 +14,6 @@ use crate::store::{self, Arrived, Marks, Placed, Turn};
 pub const WAITING: &str = "waiting";
 pub const SENT: &str = "sent";
 pub const FAILED: &str = "failed";
-pub const OUTSIDE: &str = "outside";
 pub const TOO_MANY: &str = "too many";
 pub const UNKNOWN: &str = "unknown";
 const MOST_WAITING: i64 = 100;
@@ -182,7 +181,7 @@ struct Sorted {
     error: &'static str,
 }
 
-fn sorted(parcel: &mut Parcel, beyond: Beyond) -> Result<Sorted> {
+fn sorted(parcel: &mut Parcel) -> Result<Sorted> {
     let (mut owners, mut outside) = (Vec::new(), Vec::new());
     let mut is_unknown = false;
     for one in &mut parcel.people.0 {
@@ -200,15 +199,13 @@ fn sorted(parcel: &mut Parcel, beyond: Beyond) -> Result<Sorted> {
     }
     owners.sort_unstable();
     owners.dedup();
-    let error = match beyond {
-        _ if outside.is_empty() && is_unknown => UNKNOWN,
-        _ if outside.is_empty() => "",
-        Beyond::Closed => OUTSIDE,
-        Beyond::Open if !may_post(&parcel.person, outside.len())? => TOO_MANY,
-        Beyond::Open if is_unknown => UNKNOWN,
-        Beyond::Open => "",
+    let is_too_many = !outside.is_empty() && !may_post(&parcel.person, outside.len())?;
+    let error = match (is_too_many, is_unknown) {
+        (true, _) => TOO_MANY,
+        (false, true) => UNKNOWN,
+        (false, false) => "",
     };
-    if [OUTSIDE, TOO_MANY].contains(&error) {
+    if is_too_many {
         outside.clear();
     }
     for one in &mut parcel.people.0 {
@@ -223,11 +220,11 @@ fn sorted(parcel: &mut Parcel, beyond: Beyond) -> Result<Sorted> {
     })
 }
 
-pub fn leave(id: i64, beyond: Beyond) -> Result<()> {
+pub fn leave(id: i64) -> Result<()> {
     let Some(mut parcel) = due(id)? else {
         return Ok(());
     };
-    let sorted = sorted(&mut parcel, beyond)?;
+    let sorted = sorted(&mut parcel)?;
     let owners = &sorted.owners;
     let mut turns = BTreeMap::from([(parcel.person.clone(), None)]);
     turns.extend(owners.iter().map(|person| (person.clone(), None)));

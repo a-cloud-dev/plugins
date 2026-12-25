@@ -38,6 +38,7 @@ pub trait Roads {
 
 pub trait Source {
     fn piece(&self, load: &Load, start: u64) -> impl Future<Output = Result<Vec<u8>>>;
+    fn may_finish(&self) -> bool;
 }
 
 pub async fn carry<R: Roads, S: Source>(

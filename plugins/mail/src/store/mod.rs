@@ -3,6 +3,7 @@ mod change;
 mod clear;
 mod expire;
 mod folders;
+mod held;
 mod hunt;
 mod lists;
 mod loose;
@@ -27,6 +28,7 @@ pub use folders::{
     ARCHIVE, Box, DRAFTS, INBOX, JUNK, SENT, TRASH, create, find, of_kind, remove as remove_folder,
     rename,
 };
+pub use held::release;
 pub use hunt::{Hunt, Inside, hunt, look};
 pub use lists::{News, Page, Wish, labels, news, talks};
 pub use loose::{keep as keep_piece, let_go, sweep};

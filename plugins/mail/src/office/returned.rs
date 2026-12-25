@@ -21,6 +21,7 @@ pub struct Undelivered<'a> {
     pub sender: &'a str,
     pub blob: &'a str,
     pub is_german: bool,
+    pub is_given_up: bool,
 }
 
 type Words = (&'static str, &'static str);
@@ -42,9 +43,25 @@ const NO_MAIL: Words = (
     "The domain does not take mail. Is the address spelled right?",
     "Diese Domain nimmt keine Mails an. Ist die Adresse richtig geschrieben?",
 );
+const NO_DOMAIN: Words = (
+    "There is no such domain. Is the address spelled right?",
+    "Diese Domain gibt es nicht. Ist die Adresse richtig geschrieben?",
+);
 const NO_ANSWER: Words = (
     "The other mail server could not be reached for five days.",
     "Der andere Mailserver war fünf Tage lang nicht zu erreichen.",
+);
+
+const ANSWER: Words = ("The answer was:", "Die Antwort lautete:");
+const LOST: Words = (
+    "Your message did not reach these people:",
+    "Deine Nachricht ist bei diesen Personen nicht angekommen:",
+);
+const DELAYED: Words = (
+    "Your message has not reached these people yet. Mail goes on trying for five days in all, \
+     you need not send it again:",
+    "Deine Nachricht ist bei diesen Personen noch nicht angekommen. Mail versucht es insgesamt \
+     fünf Tage lang weiter, du musst sie nicht noch einmal schicken:",
 );
 
 fn explained(reason: &str) -> Words {
@@ -64,24 +81,33 @@ fn explained(reason: &str) -> Words {
     if reason.contains("does not accept mail") {
         return NO_MAIL;
     }
+    if reason.contains("could not be found") {
+        return NO_DOMAIN;
+    }
     match reason.as_bytes().first() {
         Some(b'5') => UNWANTED,
         _ => NO_ANSWER,
     }
 }
 
-fn text(refused: &[Returned], is_german: bool) -> String {
-    let say = |words: Words| if is_german { words.1 } else { words.0 };
-    let mut text = say((
-        "Your message did not reach these people:",
-        "Deine Nachricht ist bei diesen Personen nicht angekommen:",
-    ))
+fn text(from: &Undelivered<'_>, refused: &[Returned]) -> String {
+    let say = |words: Words| if from.is_german { words.1 } else { words.0 };
+    let mut text = say(match from.is_given_up {
+        true => LOST,
+        false => DELAYED,
+    })
     .to_owned();
     for one in refused {
-        let answer = say(("The answer was:", "Die Antwort lautete:"));
-        let known = say(explained(&one.reason));
-        let (address, reason) = (&one.address, &one.reason);
-        text.push_str(&format!("\n\n{address}\n{known}\n{answer} {reason}"));
+        let known = match from.is_given_up {
+            true => format!("{}\n", say(explained(&one.reason))),
+            false => String::new(),
+        };
+        let is_said = one.reason.starts_with(|first: char| first.is_ascii_digit());
+        let answer = match is_said {
+            true => format!("{} {}", say(ANSWER), one.reason),
+            false => String::new(),
+        };
+        text.push_str(&format!("\n\n{}\n{known}{answer}", one.address));
     }
     text.push('\n');
     text
@@ -102,9 +128,11 @@ pub fn give_back(from: &Undelivered<'_>, refused: &[Returned]) -> Result<()> {
     let head = blobs::get(from.blob)?.read(0, HEAD)?;
     let envelope = mime::envelope(&head);
     let host = store::host()?;
-    let title = match from.is_german {
-        true => "Nicht zugestellt: ",
-        false => "Not delivered: ",
+    let title = match (from.is_given_up, from.is_german) {
+        (true, true) => "Nicht zugestellt: ",
+        (true, false) => "Not delivered: ",
+        (false, true) => "Verzögert: ",
+        (false, false) => "Delayed: ",
     };
     let who = |name: &str, address: String| Contact {
         name: name.to_owned(),
@@ -118,7 +146,7 @@ pub fn give_back(from: &Undelivered<'_>, refused: &[Returned]) -> Result<()> {
         cc: Vec::new(),
         bcc: Vec::new(),
         subject: format!("{title}{}", envelope.subject),
-        text: text(refused, from.is_german),
+        text: text(from, refused),
         html: None,
         references: envelope.id.iter().cloned().collect(),
         parent: envelope.id,
@@ -139,7 +167,7 @@ pub fn give_back(from: &Undelivered<'_>, refused: &[Returned]) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{FULL, LARGE, NO_ANSWER, NO_MAIL, NOBODY, UNWANTED, explained};
+    use super::{FULL, LARGE, NO_ANSWER, NO_DOMAIN, NO_MAIL, NOBODY, UNWANTED, explained};
 
     #[test]
     fn a_reason_is_said_in_plain_words() {
@@ -149,6 +177,7 @@ mod tests {
             ("552 5.3.4 too big", LARGE),
             ("the message is larger than the other server takes", LARGE),
             ("the domain does not accept mail", NO_MAIL),
+            ("the domain could not be found", NO_DOMAIN),
             ("554 5.7.1 looks like spam", UNWANTED),
             ("451 4.7.1 later", NO_ANSWER),
             ("the connection broke off", NO_ANSWER),

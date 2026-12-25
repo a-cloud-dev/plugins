@@ -23,7 +23,6 @@ pub enum Reach {
     Here,
     Unknown,
     Elsewhere,
-    Closed,
 }
 
 #[data]

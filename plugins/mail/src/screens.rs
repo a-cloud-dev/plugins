@@ -155,7 +155,7 @@ mod handlers {
         data(&peek::read(&mailbox::part(&input.message, input.index)?)?)
     }
 
-    #[get("/invitation", read_only)]
+    #[get("/invitation")]
     fn invited(query: Query<PeekInput>) -> Result<Answer> {
         data(&invitation::read(&query.message, query.index)?)
     }

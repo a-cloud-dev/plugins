@@ -50,7 +50,7 @@ fn a_mail_program_hands_in_only_what_is_its_own() {
     assert!(say(&mut client, "MAIL FROM:<2@example.org>").starts_with("553 "));
     let mut hand_in = |head: &str| {
         assert!(say(&mut client, "MAIL FROM:<1@example.org>").starts_with("250 "));
-        assert!(say(&mut client, "RCPT TO:<lena@example.com>").starts_with("550 "));
+        assert!(say(&mut client, "RCPT TO:<lena@example.com>").starts_with("250 "));
         assert!(say(&mut client, "RCPT TO:<2@example.org>").starts_with("250 "));
         assert!(say(&mut client, "DATA").starts_with("354 "));
         say(

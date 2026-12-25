@@ -1,12 +1,12 @@
 use std::cell::Cell;
+use std::time::Duration;
 
 use acloud::prelude::*;
-use acloud::service::SignedIn;
+use acloud::service::{News, SignedIn, within};
 
-use crate::abroad::{Internet, Load, Source, carry};
-use crate::office::errands::{BEYOND, Beyond};
+use crate::abroad::{Fate, Internet, Load, Source, carry};
 use crate::proof::{self, Claim, Proof, Seen};
-use crate::smtp::{Desk, Handed, Reach, Reply, Role};
+use crate::smtp::{Desk, Handed, Reach, Reply};
 
 thread_local! {
     static OPEN: [Cell<usize>; 2] = const { [Cell::new(0), Cell::new(0)] };
@@ -15,6 +15,9 @@ thread_local! {
 const MOST_MAILS: usize = 100;
 const MOST_PROGRAMS: usize = 400;
 const AT_ONCE: u32 = 256 * 1024;
+const OUTBOX: &str = "outbox";
+const LONGEST_ERRAND: Duration = Duration::from_secs(50 * 60);
+const LOOK_AGAIN: Duration = Duration::from_secs(60);
 
 #[derive(Clone, Copy)]
 enum Hall {
@@ -55,7 +58,7 @@ pub struct Marked {
     pub refused: Vec<i64>,
 }
 
-struct Counter(Role);
+struct Counter;
 
 impl Desk<SignedIn> for Counter {
     async fn may_send_as(&self, person: &SignedIn, address: &str) -> Result<bool> {
@@ -63,11 +66,7 @@ impl Desk<SignedIn> for Counter {
     }
 
     async fn reach(&self, address: &str) -> Result<Reach> {
-        let found = ports::reach(address.to_owned()).await?;
-        Ok(match (found, self.0) {
-            (Reach::Elsewhere, Role::Sending) if BEYOND == Beyond::Closed => Reach::Closed,
-            (found, _) => found,
-        })
+        ports::reach(address.to_owned()).await
     }
 
     async fn piece(&self, bytes: Vec<u8>) -> Result<String> {
@@ -87,22 +86,37 @@ impl Desk<SignedIn> for Counter {
     }
 }
 
-struct Stored;
+struct Stored<'a>(&'a News);
 
-impl Source for Stored {
+impl Source for Stored<'_> {
     async fn piece(&self, load: &Load, start: u64) -> Result<Vec<u8>> {
         let text = ports::outgoing(load.errand, start, AT_ONCE).await?;
         crate::wire::raw_of(&text).ok_or_else(|| Error::invalid("broken bytes"))
     }
+
+    fn may_finish(&self) -> bool {
+        !self.0.is_ending()
+    }
 }
 
-pub async fn deliver() -> Result<()> {
-    let name = ports::host().await?;
-    while let Some(load) = ports::errand().await? {
-        let fates = carry(&Internet, &Stored, &name, &load).await;
+async fn deliver(news: &News) -> Result<()> {
+    while !news.is_ending() {
+        let Some(load) = ports::errand().await? else {
+            break;
+        };
+        let name = ports::host().await?;
+        let work = async { Ok(carry(&Internet, &Stored(news), &name, &load).await) };
+        let fates = within(LONGEST_ERRAND, work).await.unwrap_or_else(|_| {
+            let late = Fate::Later("the other server took too long".to_owned());
+            vec![late; load.to.len()]
+        });
         ports::settle(load.errand, fates).await?;
     }
     Ok(())
+}
+
+pub fn call_the_couriers() -> Result<()> {
+    ports::tell(OUTBOX, "new")
 }
 
 pub fn name_of(person: &str) -> String {
@@ -116,9 +130,9 @@ pub fn tell(person: &str) -> Result<()> {
 #[acloud::service]
 pub mod ports {
     use acloud::prelude::*;
-    use acloud::service::Connection;
+    use acloud::service::{Connection, News};
 
-    use super::{Counter, Hall, Marked, Place};
+    use super::{Counter, Hall, LOOK_AGAIN, Marked, OUTBOX, Place, deliver};
     use crate::abroad::{Fate, Load};
     use crate::imap;
     use crate::office::{self, Receiving, errands};
@@ -285,6 +299,15 @@ pub mod ports {
         office::append(&me()?.id, (folder, at), marks, (&pieces, &last))
     }
 
+    #[worker(10)]
+    async fn courier(mut news: News) -> Result<()> {
+        news.listen(OUTBOX)?;
+        while news.next(LOOK_AGAIN).await? {
+            deliver(&news).await?;
+        }
+        Ok(())
+    }
+
     async fn talk(mut client: Connection, role: Role, is_secure: bool) -> Result<()> {
         let Some(_place) = Place::take(Hall::Mails) else {
             return client.send("421 4.3.2 Too busy, try again later\r\n").await;
@@ -294,7 +317,7 @@ pub mod ports {
             role,
             can_secure: true,
         };
-        let session = Session::new(Port::new(client, is_secure), Counter(role), setup);
+        let session = Session::new(Port::new(client, is_secure), Counter, setup);
         session.run().await
     }
 

@@ -1,10 +1,10 @@
 use std::collections::BTreeSet;
 
-use acloud::blobs;
 use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::arrive::uids;
+use super::held::release;
 use super::settle::settle;
 use super::turn::{Turn, numbers};
 
@@ -61,12 +61,7 @@ fn forget(letters: &[i64]) -> Result<Vec<i64>> {
     .rows::<(i64, String)>()?;
     let blobs: BTreeSet<&str> = gone.iter().map(|(_, blob)| blob.as_str()).collect();
     for blob in blobs {
-        let held = statement("SELECT 1 FROM letter WHERE blob = $1 LIMIT 1")
-            .bind(blob.to_owned())
-            .one::<(i32,)>()?;
-        if held.is_none() {
-            blobs::release(blob)?;
-        }
+        release(blob)?;
     }
     Ok(gone.into_iter().map(|(letter, _)| letter).collect())
 }

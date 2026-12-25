@@ -15,6 +15,10 @@ impl Road for Script {
 struct Letter(&'static [u8]);
 
 impl Source for Letter {
+    fn may_finish(&self) -> bool {
+        true
+    }
+
     async fn piece(&self, _: &Load, start: u64) -> Result<Vec<u8>> {
         let rest = &self.0[usize::try_from(start)?..];
         Ok(rest[..rest.len().min(7)].to_vec())

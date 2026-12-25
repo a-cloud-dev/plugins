@@ -35,7 +35,7 @@ pub mod work {
     use acloud::prelude::*;
 
     use super::{Carrying, Gone, Leaving, Reply, Waking};
-    use crate::office::{self, errands::BEYOND};
+    use crate::office;
     use crate::store;
 
     #[job]
@@ -45,12 +45,12 @@ pub mod work {
 
     #[job]
     fn leave(leaving: Leaving) -> Result<()> {
-        office::leave(leaving.parcel, BEYOND)
+        office::leave(leaving.parcel)
     }
 
     #[job]
     fn reply(reply: Reply) -> Result<()> {
-        office::reply(&reply, BEYOND)
+        office::reply(&reply)
     }
 
     #[job]

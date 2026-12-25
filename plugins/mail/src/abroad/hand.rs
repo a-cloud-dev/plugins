@@ -86,6 +86,9 @@ impl<R: Road> Talk<R> {
             self.stream.say(out);
             self.stream.flush().await.map_err(broken)?;
         }
+        if !source.may_finish() {
+            return Err(Fate::Later("the server is being restarted".to_owned()));
+        }
         let mut out = Vec::new();
         dots.end(&mut out);
         self.stream.say(out);

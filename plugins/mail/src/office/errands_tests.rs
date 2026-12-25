@@ -3,7 +3,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::testing::TestApp;
 
-use super::errands::{self, Beyond};
+use super::errands;
 use super::tests::app;
 use super::*;
 use crate::abroad::{Fate, Load};
@@ -29,7 +29,7 @@ fn posted(to: &str) -> Result<i64> {
 
 fn sent(app: &mut TestApp, to: &str) -> i64 {
     let id = app.run(|| posted(to)).unwrap();
-    app.run(|| leave(id, Beyond::Open)).unwrap();
+    app.run(|| leave(id)).unwrap();
     id
 }
 
@@ -185,11 +185,60 @@ fn an_absence_reply_goes_outside_and_never_comes_back() {
         subject: "Boat".to_owned(),
         parent: None,
     };
-    app.run(|| reply(&answer, Beyond::Closed)).unwrap();
-    assert_eq!(next(&mut app), None);
-    app.run(|| reply(&answer, Beyond::Open)).unwrap();
+    app.run(|| reply(&answer)).unwrap();
     let load = next(&mut app).unwrap();
     assert_eq!((load.sender.as_str(), load.to.len()), ("", 1));
     settled(&mut app, &load, &[never("550 5.1.1 nobody")]);
     assert!(returned(&mut app).is_empty());
+}
+
+#[test]
+fn a_mail_that_is_late_is_told_once_after_a_day() {
+    let mut app = app();
+    let id = sent(&mut app, "<lena@example.com>");
+    let due = "UPDATE errand SET next_at = now()";
+    for turn in 1..=11 {
+        app.run(|| statement(due).execute()).unwrap();
+        while let Some(load) = next(&mut app) {
+            let fates = vec![later("451 busy"); load.to.len()];
+            settled(&mut app, &load, &fates);
+        }
+        let told = returned(&mut app);
+        assert_eq!(told.len(), if turn < 9 { 0 } else { 2 }, "{turn}");
+    }
+    let notice = returned(&mut app).remove(0);
+    assert!(notice.contains("Subject: Delayed: Boat"), "{notice}");
+    assert!(notice.contains("goes on trying"), "{notice}");
+    assert!(told(&mut app, id).contains(&row("lena@example.com", "waiting")));
+}
+
+fn is_there(app: &mut TestApp, blob: &str) -> bool {
+    app.run(|| Ok(blobs::get(blob)?.bytes()?.len()))
+        .is_ok_and(|size| size > 0)
+}
+
+#[test]
+fn a_mail_keeps_its_file_while_a_folder_or_a_courier_needs_it() {
+    let mut app = app();
+    sent(&mut app, "<lena@example.com>");
+    let sql = "SELECT DISTINCT blob FROM errand";
+    let shared = app.run(|| statement(sql).one::<(String,)>()).unwrap();
+    let (blob,) = shared.unwrap();
+    let use_it = "UPDATE letter SET blob = $1 WHERE person = '1'";
+    let shown = || statement(use_it).bind(blob.clone()).execute();
+    app.run(shown).unwrap();
+    let first = next(&mut app).unwrap();
+    let second = next(&mut app).unwrap();
+    settled(&mut app, &first, &vec![Fate::Taken; first.to.len()]);
+    assert!(is_there(&mut app, &blob));
+    let letters = "SELECT id FROM letter WHERE person = '1'";
+    let clear = || {
+        let all = statement(letters).rows::<(i64,)>()?;
+        let all: Vec<i64> = all.into_iter().map(|(id,)| id).collect();
+        store::remove(&store::Turn::take("1")?, &all)
+    };
+    app.run(clear).unwrap();
+    assert!(is_there(&mut app, &blob));
+    settled(&mut app, &second, &vec![Fate::Taken; second.to.len()]);
+    assert!(!is_there(&mut app, &blob));
 }

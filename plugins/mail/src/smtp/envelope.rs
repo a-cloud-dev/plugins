@@ -82,9 +82,6 @@ impl<W: Wire, D: Desk<W::Person>> Session<W, D> {
                 self.stream.wire.known();
                 Ok(Reply::new(250, "2.1.5 Recipient OK"))
             }
-            (Reach::Closed, _) => {
-                Ok(self.refuse(Reply::new(550, "5.4.4 Other servers cannot be reached yet")))
-            }
             (Reach::Unknown, _) => Ok(self.refuse(Reply::new(550, "5.1.1 Mailbox unavailable"))),
             _ => Ok(self.refuse(Reply::new(554, "5.7.1 Relay access denied"))),
         }

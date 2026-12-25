@@ -1,6 +1,11 @@
 [lookups]
 why = { en = "Tells real senders from forged ones", de = "Unterscheidet echte Absender von gefälschten" }
 
+[connects.delivery]
+ports = [25]
+hosts = "any"
+why = { en = "Delivers mail to the servers of other people", de = "Stellt Mail bei den Servern anderer zu" }
+
 [notifications.arrived]
 en = "{sender}: {subject}"
 de = "{sender}: {subject}"

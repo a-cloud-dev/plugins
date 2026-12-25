@@ -7,20 +7,15 @@ use acloud::prelude::*;
 use super::post::{FAILED, SENT, WAITING};
 use super::returned::{Returned, Undelivered, give_back};
 use crate::abroad::{Fate, Load};
-use crate::store;
 use crate::store::tables::{Errand, NewErrand, Parcel};
+use crate::store::{self, Turn};
 
 const LEASE: i64 = 3600;
 const LIFETIME: i64 = 5 * 86_400;
 const MOST_A_DAY: i64 = 2000;
 const AT_ONCE: usize = 100;
+const TOLD_AT: i32 = 9;
 const PAUSES: [i64; 8] = [300, 900, 1800, 3600, 7200, 14_400, 28_800, 43_200];
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Beyond {
-    Closed,
-    Open,
-}
 
 pub struct Outgoing<'a> {
     pub person: &'a str,
@@ -29,8 +24,6 @@ pub struct Outgoing<'a> {
     pub blob: &'a Blob,
     pub is_german: bool,
 }
-
-pub const BEYOND: Beyond = Beyond::Closed;
 
 fn soon(seconds: i64) -> Timestamp {
     Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + seconds)
@@ -78,13 +71,16 @@ pub fn dispatch(outgoing: &Outgoing<'_>, addresses: &[String]) -> Result<()> {
             })?;
         }
     }
-    Ok(())
+    match addresses.is_empty() {
+        true => Ok(()),
+        false => crate::gate::call_the_couriers(),
+    }
 }
 
 pub fn next() -> Result<Option<Load>> {
     let claimed = statement(
         "UPDATE errand SET attempts = attempts + 1, next_at = $1 WHERE id =
-           (SELECT id FROM errand WHERE next_at <= now() ORDER BY next_at LIMIT 1
+           (SELECT id FROM errand WHERE next_at <= now() ORDER BY attempts > 0, next_at LIMIT 1
             FOR UPDATE SKIP LOCKED) RETURNING id",
     )
     .bind(soon(LEASE))
@@ -136,6 +132,30 @@ fn note(parcel: Option<i64>, fates: &[(&String, &Fate)]) -> Result<()> {
     Ok(())
 }
 
+fn picked(told: &[(&String, &Fate)], of: impl Fn(&Fate) -> Option<String>) -> Vec<Returned> {
+    let found = told.iter().filter_map(|(address, fate)| {
+        of(fate).map(|reason| Returned {
+            address: (*address).clone(),
+            reason,
+        })
+    });
+    found.collect()
+}
+
+fn tell_sender(errand: &Errand, people: &[Returned], is_given_up: bool) -> Result<()> {
+    if people.is_empty() || errand.sender.is_empty() {
+        return Ok(());
+    }
+    let undelivered = Undelivered {
+        person: &errand.person,
+        sender: &errand.sender,
+        blob: &errand.blob,
+        is_german: errand.german,
+        is_given_up,
+    };
+    give_back(&undelivered, people)
+}
+
 pub fn settle(id: i64, fates: &[Fate]) -> Result<()> {
     let found = Errand::query().filter(Errand::ID.eq(id)).first()?;
     let Some(errand) = found else {
@@ -154,40 +174,29 @@ pub fn settle(id: i64, fates: &[Fate]) -> Result<()> {
         .collect();
     let told: Vec<(&String, &Fate)> = errand.people.0.iter().zip(&fates).collect();
     note(errand.parcel, &told)?;
-    let refused: Vec<Returned> = told
-        .iter()
-        .filter_map(|(address, fate)| match fate {
-            Fate::Never(reason) => Some(Returned {
-                address: (*address).clone(),
-                reason: reason.clone(),
-            }),
-            _ => None,
-        })
-        .collect();
-    if !refused.is_empty() && !errand.sender.is_empty() {
-        let undelivered = Undelivered {
-            person: &errand.person,
-            sender: &errand.sender,
-            blob: &errand.blob,
-            is_german: errand.german,
-        };
-        give_back(&undelivered, &refused)?;
+    let never = |fate: &Fate| match fate {
+        Fate::Never(reason) => Some(reason.clone()),
+        _ => None,
+    };
+    let later = |fate: &Fate| match fate {
+        Fate::Later(reason) => Some(reason.clone()),
+        _ => None,
+    };
+    let refused = picked(&told, never);
+    let later = picked(&told, later);
+    tell_sender(&errand, &refused, true)?;
+    if errand.attempts == TOLD_AT {
+        tell_sender(&errand, &later, false)?;
     }
-    let later: Vec<(String, String)> = told
-        .iter()
-        .filter_map(|(address, fate)| match fate {
-            Fate::Later(reason) => Some(((*address).clone(), reason.clone())),
-            _ => None,
-        })
-        .collect();
-    let Some((_, said)) = later.first().cloned() else {
-        blobs::release(&errand.blob)?;
-        return Errand::delete(errand.id);
+    let Some(said) = later.first().map(|one| one.reason.clone()) else {
+        Turn::take(&errand.person)?;
+        Errand::delete(errand.id)?;
+        return store::release(&errand.blob);
     };
     let turn = usize::try_from(errand.attempts.max(1) - 1)?;
     let pause = PAUSES[turn.min(PAUSES.len() - 1)];
     Errand {
-        people: Json(later.into_iter().map(|(address, _)| address).collect()),
+        people: Json(later.into_iter().map(|one| one.address).collect()),
         next_at: soon(pause),
         said,
         ..errand
@@ -201,7 +210,7 @@ pub fn forget(person: &str) -> Result<()> {
         .bind(person.to_owned())
         .rows::<(String,)>()?;
     for (blob,) in gone {
-        blobs::release(&blob)?;
+        store::release(&blob)?;
     }
     statement("DELETE FROM posted WHERE person = $1")
         .bind(person.to_owned())

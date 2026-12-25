@@ -3,7 +3,6 @@ use acloud::host::SettingValue;
 use acloud::prelude::*;
 use acloud::testing::TestApp;
 
-use super::errands::Beyond;
 use super::*;
 use crate::smtp::{Handed, Reply};
 use crate::store::{
@@ -245,7 +244,7 @@ fn write_to(app: &mut TestApp, to: &str) {
     let send = || {
         let blob = blobs::store("message.eml", "message/rfc822", raw.as_bytes())?;
         let sent = send("1", "ada@example.org", blob, &order(to))?;
-        leave(sent.id.into(), Beyond::Closed)
+        leave(sent.id.into())
     };
     app.run(send).unwrap();
 }
@@ -273,7 +272,7 @@ fn a_mail_goes_to_people_here_without_its_hidden_receivers() {
     let id = app.run(|| posted("a")).unwrap();
     assert_eq!(app.run(|| posted("a")).unwrap(), id);
     app.run_jobs().unwrap();
-    app.run(|| leave(id, Beyond::Closed)).unwrap();
+    app.run(|| leave(id)).unwrap();
 
     let got = app.run(|| found("2")).unwrap();
     assert_eq!(got.len(), 1);
@@ -300,11 +299,8 @@ fn a_mail_goes_to_people_here_without_its_hidden_receivers() {
         .iter()
         .map(|one| one.status.as_str())
         .collect();
-    assert_eq!(states, [SENT, SENT, FAILED]);
-    assert_eq!(
-        (parcel.state.as_str(), parcel.error.as_str()),
-        (FAILED, OUTSIDE)
-    );
+    assert_eq!(states, [SENT, SENT, WAITING]);
+    assert_eq!((parcel.state.as_str(), parcel.error.as_str()), (SENT, ""));
     let late = app.run(|| cancel("1", id)).unwrap_err();
     assert_eq!(late.kind(), acloud::ErrorKind::Conflict);
     let other = app.run(|| cancel("2", id)).unwrap_err();
