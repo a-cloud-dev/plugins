@@ -11,6 +11,10 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 const MOST_PLACES: u8 = 4;
+const OUTSIDE: f64 = 100_000.0;
+const NOTHING: &str = "-";
+const PROBES: usize = 5;
+const EVEN: f64 = 1e-6;
 const DAMAGED: &str = "the measurement is not complete";
 
 #[derive(Clone, Copy, Deserialize)]
@@ -118,6 +122,31 @@ const fn named(kind: SnapKind) -> &'static str {
 }
 
 impl Desk {
+    pub(crate) fn gauged(&self, page: usize) -> Result<Value, String> {
+        let sheet = self.sheet(page)?;
+        let outside = [-OUTSIDE, -OUTSIDE];
+        let document = self.document()?;
+        let read = |at: Point| document.measurement_scale_or(page, at, 1.0, NOTHING).ok();
+        let plain = read(outside);
+        let (wide, high) = (f64::from(sheet.width), f64::from(sheet.height));
+        let places = (0..PROBES).flat_map(|down| (0..PROBES).map(move |across| (across, down)));
+        let part = |at: usize| (at as f64 + 0.5) / PROBES as f64;
+        let mut found = places
+            .map(|(across, down)| [part(across) * wide, part(down) * high])
+            .filter_map(|at| read(point(sheet, at)))
+            .filter(|scale| Some(scale) != plain.as_ref() && scale.unit != NOTHING);
+        let Some(scale) = found.next() else {
+            return Ok(Value::Null);
+        };
+        let (from, to) = (point(sheet, [0.0, 0.0]), point(sheet, [1.0, 0.0]));
+        let step = (from[0] - to[0]).hypot(from[1] - to[1]);
+        if (scale.x - scale.y).abs() > scale.x * EVEN {
+            return Ok(Value::Null);
+        }
+        let real = scale.x * scale.distance_factor * step * PageUnit::Mm.points();
+        Ok(json!({ "real": real, "unit": scale.unit }))
+    }
+
     pub(crate) fn snapped(&mut self, asked: &Value) -> Result<Value, String> {
         let page = page_of(asked);
         let at: Point = serde_json::from_value(asked["at"].clone()).map_err(|_| DAMAGED)?;

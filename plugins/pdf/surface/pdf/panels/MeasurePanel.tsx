@@ -1,7 +1,8 @@
 import { Pentagon, Ruler, Scaling, Spline } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useWords } from '../../core/words.ts'
 import { pickTool, useFrame, useHost, useMay } from '../host.ts'
-import { keepPlan, planOf, RATIOS, UNITS, type Units } from '../measuring.ts'
+import { keepPlan, ownPlan, planOf, RATIOS, UNITS, type Told, type Units } from '../measuring.ts'
 import { PanelFrame } from './Panel.tsx'
 import { ToolList, type Choice } from './ToolList.tsx'
 
@@ -12,6 +13,33 @@ const TOOLS: readonly Choice[] = [
 ]
 
 const OWN = 'own'
+
+function OwnScale() {
+  const host = useHost()
+  const say = useWords()
+  const page = useFrame((frame) => frame.page)
+  const habits = useFrame((frame) => frame.habits)
+  const [told, setTold] = useState<Told>(null)
+  useEffect(() => {
+    let gone = false
+    void host.session.ready().then(async (is) => {
+      const answer = is ? await host.session.ask<Told>({ ask: 'gauge', page }) : null
+      if (!gone) setTold(answer)
+    })
+    return () => void (gone = true)
+  }, [host, page])
+  const own = ownPlan(told, planOf({ habits }))
+  if (!own) return null
+  const scale = own.ratio.toLocaleString(say(['en', 'de']), { maximumFractionDigits: 2 })
+  return (
+    <div className="own-scale" role="status">
+      <p>{say([`This plan names its own scale: 1 : ${scale} in ${own.unit}.`, `Dieser Plan nennt selbst einen Maßstab: 1 : ${scale} in ${own.unit}.`])}</p>
+      <button type="button" onClick={() => keepPlan(host, own)}>
+        {say(['Use it', 'Übernehmen'])}
+      </button>
+    </div>
+  )
+}
 
 export function MeasurePanel() {
   const host = useHost()
@@ -27,6 +55,7 @@ export function MeasurePanel() {
       <ToolList label={['What to measure', 'Was gemessen wird']} choices={TOOLS} off={!may} />
       <section className="format plan" aria-label={say(['Scale', 'Maßstab'])}>
         <h3>{say(['Scale of the plan', 'Maßstab des Plans'])}</h3>
+        <OwnScale />
         <div className="pairs">
           <label>
             <span>{say(['Scale', 'Maßstab'])}</span>

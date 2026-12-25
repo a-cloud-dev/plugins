@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Point } from '../pdf/model.ts'
-import { areaOf, isDone, lengthOf, planOf, ratioOf, readingOf, straightened, type Plan } from '../pdf/measuring.ts'
+import { areaOf, isDone, lengthOf, ownPlan, planOf, ratioOf, readingOf, straightened, type Plan } from '../pdf/measuring.ts'
 import { spansOf } from '../pdf/layout.ts'
 
 const MM = 72 / 25.4
@@ -41,4 +41,11 @@ test('broken settings fall back', () => {
 
 test('pages are named in spans', () => {
   expect(spansOf([4, 1, 2, 0, 8])).toBe('1-3, 5, 9')
+})
+
+test('the scale of the file is offered only when it differs', () => {
+  expect(ownPlan({ real: 0.1000000004, unit: 'm' }, plan)).toEqual({ ratio: 100, unit: 'm' })
+  expect(ownPlan({ real: 0.05, unit: 'm' }, plan)).toBeNull()
+  expect(ownPlan({ real: 1, unit: 'parsec' }, plan)).toBeNull()
+  expect(ownPlan(null, plan)).toBeNull()
 })

@@ -216,3 +216,5 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .plan { display: grid; gap: 10px; }
 .side .plan .known { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 1px solid var(--border); }
 .plan select { width: 100%; }
+.own-scale { display: grid; gap: 8px; justify-items: start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.side .own-scale button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); }

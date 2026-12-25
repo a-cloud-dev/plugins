@@ -80,6 +80,7 @@ impl Desk {
             )?,
             "traces" => self.traces()?,
             "snap" => self.snapped(&parsed)?,
+            "gauge" => self.gauged(page_of(&parsed))?,
             "access" => self.access()?,
             _ => return self.drawer.ask(asked),
         };

@@ -91,3 +91,31 @@ fn points_jump_to_the_drawn_lines() {
     assert_eq!(near(150.0, 303.0)["at"], json!([150.0, 300.0]));
     assert_eq!(near(150.0, 340.0), Value::Null);
 }
+
+#[test]
+fn a_plan_tells_its_own_scale() {
+    let plan = |viewport: &str| {
+        written(&[
+            "<< /Type /Catalog /Pages 2 0 R >>".into(),
+            "<< /Type /Pages /Kids [4 0 R] /Count 1 >>".into(),
+            "<< /Title (Invented plan) >>".into(),
+            format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] {viewport} >>"),
+        ])
+    };
+    let factor = 0.05 / MM;
+    let format = |unit: &str, factor: f64| {
+        format!("[<< /Type /NumberFormat /U ({unit}) /C {factor:.9} /F /D /D 100 >>]")
+    };
+    let measure = format!(
+        "/VP [<< /Type /Viewport /BBox [0 0 200 200] /Measure << /Type /Measure /Subtype /RL /R (1:50) /X {} /D {} /A {} >> >>]",
+        format("m", factor),
+        format("m", 1.0),
+        format("m2", 1.0)
+    );
+    let question = json!({ "ask": "gauge", "page": 0 });
+
+    let told = ask(&mut desk(plan(&measure)), question.clone());
+    assert_eq!(told["unit"], "m");
+    assert!((told["real"].as_f64().unwrap() - 0.05).abs() < 1e-6);
+    assert_eq!(ask(&mut desk(plan("")), question), Value::Null);
+}

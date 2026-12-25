@@ -51,6 +51,15 @@ export function readingOf(tool: Tool, points: readonly Point[], { ratio, unit, p
 
 export const ratioOf = (paper: number, real: number, unit: Units): number => (paper > 0 && real > 0 ? Number(((real * UNITS[unit]) / paper).toPrecision(8)) : 0)
 
+export type Told = { real: number; unit: string } | null
+
+export function ownPlan(told: Told, plan: Plan): Pick<Plan, 'ratio' | 'unit'> | null {
+  if (!told || !(told.unit in UNITS)) return null
+  const unit = told.unit as Units
+  const ratio = Number((told.real * UNITS[unit]).toPrecision(6))
+  return ratio > 0 && (ratio !== plan.ratio || unit !== plan.unit) ? { ratio, unit } : null
+}
+
 export function straightened(from: Point, to: Point): Point {
   const far = apart(from, to)
   const turn = Math.round(Math.atan2(to[1] - from[1], to[0] - from[0]) / (Math.PI / 4)) * (Math.PI / 4)
