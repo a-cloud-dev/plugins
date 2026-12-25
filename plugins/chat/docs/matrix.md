@@ -58,6 +58,8 @@ An index of words in sealed parts of 5,000 messages, newest first. New messages 
 | Size, sealed | 0.25 MB | 2.5 MB |
 | After a loss: fetch and open all, reckoned | 4 MB, 3 / 19 s | 44 MB, 30 / 190 s |
 
+The module itself stands in `surface/sealed/`, with the place of every message in it: 100,000 messages in 1.8 s and 3.1 MB, a search at most 15 ms, in Node.
+
 So the index is cheap and opening is dear: it runs in a worker, in steps, while the page is open, and the search says "Back to 3 March". "Slower" is a brake in the browser. A real phone, Safari and Firefox were not tried.
 
 ## 5. Order of work

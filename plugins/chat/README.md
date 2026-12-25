@@ -28,6 +28,7 @@ acloud-plugin test
 ```bash
 npx vitest run page && npx tsc --noEmit -p page && npx tsc --noEmit -p surface
 ```
+- `surface/sealed/` is for encrypted chats, see [docs/matrix.md](docs/matrix.md): so far the index of words that is searched on the device. No page uses it yet, it waits for a store on the device.
 - `src/matrix/` answers programs that speak Matrix. It is plain code: a question as bytes, an answer as bytes, and `House` in between, which says what it needs to know. It knows no server and no table.
 - `src/programs/` is that `House` with our tables behind it. Programs write through the same functions as our pages, so names, threads, notices and rights are the same. What is refused leaves nothing behind. It only waits for a path to be served at.
 
