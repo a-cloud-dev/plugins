@@ -73,6 +73,14 @@ en = "A plan with the epics of three projects and their dependencies"
 de = "Ein Plan mit den Epics von drei Projekten und ihren Abhängigkeiten"
 
 [[changelog]]
+version = "3.6.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A board with 2,000 issues opens a good quarter faster."]
+de = ["Ein Board mit 2.000 Vorgängen öffnet sich um gut ein Viertel schneller."]
+
+[[changelog]]
 version = "3.6.2"
 date = "2026-12-25"
 

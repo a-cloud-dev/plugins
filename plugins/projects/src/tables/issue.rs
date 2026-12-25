@@ -88,7 +88,7 @@ pub struct Watcher {
     pub user_id: String,
 }
 
-#[derive(Table)]
+#[derive(Table, Clone)]
 pub struct Attachment {
     pub id: Id,
     pub issue_id: i64,

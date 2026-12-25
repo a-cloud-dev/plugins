@@ -5,16 +5,9 @@ use acloud::serde_json::{self, Map, Value, json};
 
 use super::backlog::Backlog;
 use super::board::{Board, MOST_ON_PAGE};
+use super::card::{Card, size_of};
 
 const MOST_BYTES: usize = 850_000;
-const UNUSED_ON_BOARD: [&str; 6] = [
-    "number",
-    "projectKey",
-    "rank",
-    "reporterId",
-    "parentKey",
-    "parentSummary",
-];
 const UNUSED: [&str; 6] = [
     "number",
     "projectKey",
@@ -68,27 +61,27 @@ fn parents(board: &Board) -> Vec<Value> {
     named.into_values().collect()
 }
 
-pub fn board(board: &Board) -> Result<Value> {
-    let mut value = serde_json::to_value(board)?;
+pub fn board(board: Board) -> Result<Value> {
+    let parents = parents(&board);
+    let found = board.issues.len();
+    let (issues, rest) = board.apart();
+    let mut value = serde_json::to_value(&rest)?;
     let Some(held) = value.as_object_mut() else {
         return Ok(value);
     };
-    let rows = held.remove("issues").unwrap_or_default();
-    held.insert("parents".to_owned(), parents(board).into());
-    let mut left = MOST_BYTES.saturating_sub(serde_json::to_vec(held)?.len());
-    let mut kept = Vec::new();
-    for mut row in rows.as_array().cloned().unwrap_or_default() {
-        if let Some(row) = row.as_object_mut() {
-            row.retain(|name, value| !is_empty(value) && !UNUSED_ON_BOARD.contains(&name.as_str()));
-        }
-        let size = serde_json::to_vec(&row)?.len() + 1;
+    held.insert("parents".to_owned(), parents.into());
+    let mut left = MOST_BYTES.saturating_sub(size_of(held)?);
+    let mut kept = Vec::with_capacity(found);
+    for issue in &issues {
+        let card = Card::of(issue);
+        let size = size_of(&card)? + 1;
         if size > left {
             break;
         }
         left -= size;
-        kept.push(row);
+        kept.push(serde_json::to_value(card)?);
     }
-    let is_cut = kept.len() < board.issues.len() || kept.len() >= MOST_ON_PAGE;
+    let is_cut = kept.len() < found || kept.len() >= MOST_ON_PAGE;
     held.insert("issues".to_owned(), kept.into());
     held.insert("cut".to_owned(), is_cut.into());
     Ok(value)

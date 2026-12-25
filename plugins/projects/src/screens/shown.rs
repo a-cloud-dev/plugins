@@ -193,7 +193,7 @@ pub fn show_board(project: &str, query: &BoardOpen) -> Result<Answer> {
         project: directory::view(id)?,
         config: config::view(id)?,
         boards: setup::list(id)?,
-        board: lean::board(&board::board(id, &asked)?)?,
+        board: lean::board(board::board(id, &asked)?)?,
         quick: asked.quick,
         only: query.only.clone(),
         panel,
@@ -231,11 +231,11 @@ fn gone(id: i64, key: &str) -> Result<Answer> {
 
 pub fn show_issue(project: &str, key: &str, pack: bool) -> Result<Answer> {
     let id = resolve(project)?;
-    if let Some((_, now)) = issue::find_by_key(key)?.filter(|(_, now)| now.id.get() != id) {
-        return moved(key, &now.key);
-    }
     let Some(open) = beside(id, key)? else {
-        return gone(id, key);
+        return match issue::find_by_key(key)? {
+            Some((_, now)) if now.id.get() != id => moved(key, &now.key),
+            _ => gone(id, key),
+        };
     };
     let issue = open.detail.issue.id;
     let screen = show(&ProjectIssue {

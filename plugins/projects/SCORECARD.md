@@ -160,6 +160,41 @@ Clicks and keys, without typing the text. "Jira" is counted from its documentati
 5. Without a project the first button makes one, "Start with example issues" fills the form: three clicks to a full board. A new project can start with an example that fills board, backlog, roadmap and reports, and is told apart by its label.
 6. It runs on the own server, complete in German and English.
 
+## Speed with much data, before the core gets faster
+
+Projects 3.6.3 on 0.93.1 (server 335dd949, release build), PostgreSQL 16 on the same machine with 4 cores, 2026-12-25. The large project holds 10,010 issues, all projects 28,000 with 60,000 changes and 17,000 comments. Each page was fetched 20 times in Chromium as somebody who may see everything. "Sent" is the compressed answer; the invented titles repeat, real ones shrink less. "Calls" are the requests of a page opened anew. "Queries" are those of Projects and all of the server, counted once in the log of PostgreSQL.
+
+| Page | Data | Median ms | Slowest ms | Sent KB | Calls | Queries |
+| --- | --- | --- | --- | --- | --- | --- |
+| Your work | 28,000 issues in 28 projects | 65 | 73 | 6 | 5 | 12 of 149 |
+| Summary | 10,010 issues | 91 | 104 | 3 | 9 | 12 of 192 |
+| Board (sprint) | 10,010 issues | 49 | 62 | 5 | 5 | 8 of 116 |
+| Board, 2,000 cards | 2,000 of 5,654 issues | 187 | 207 | 22 | 5 | 12 of 137 |
+| Backlog | 10,010 issues | 89 | 111 | 9 | 5 | 10 of 176 |
+| Roadmap | 10,010 issues | 75 | 95 | 18 | 5 | 10 of 156 |
+| Calendar, month | 10,010 issues | 86 | 98 | 15 | 5 | 10 of 132 |
+| List | 10,010 issues | 76 | 87 | 4 | 6 | 8 of 142 |
+| List, a word | 10,010 issues | 111 | 126 | 4 | 6 | 8 of 142 |
+| List, a query | 10,010 issues | 78 | 93 | 5 | 6 | 8 of 195 |
+| List, `was` | 10,010 issues | 183 | 226 | 5 | 6 | 10 of 156 |
+| Search, all projects | 28,000 issues | 124 | 183 | 4 | 6 | 9 of 131 |
+| Issue | 10,010 issues | 65 | 72 | 4 | 6 | 23 of 184 |
+| Issue beside the board | 10,010 issues | 79 | 94 | 7 | 6 | 26 of 221 |
+| Releases | 10,010 issues | 37 | 54 | 2 | 5 | 7 of 129 |
+| Reports | 10,010 issues | 47 | 57 | 4 | 5 | 10 of 151 |
+| Settings | 10,010 issues | 50 | 54 | 3 | 5 | 13 of 179 |
+| Dashboard | 28,000 issues | 91 | 98 | 4 | 5 | 18 of 251 |
+| Plan | 10,059 issues in 4 projects | 98 | 124 | 19 | 5 | 16 of 186 |
+| Plan, teams | 10,010 issues | 101 | 118 | 19 | 5 | 16 of 192 |
+| Plan, program | 10,010 issues | 66 | 77 | 8 | 5 | 11 of 146 |
+| Time sheet | 28,000 issues | 80 | 114 | 2 | 5 | 6 of 131 |
+| Goals | few | 31 | 40 | 2 | 5 | 6 of 128 |
+| All projects | 28 projects | 61 | 73 | 2 | 5 | 6 of 98 |
+
+**Mended at once:** the board with 2,000 cards took 302 ms and now takes 187; about a tenth of that is the second run, which was faster on every page. It built every card with all its fields, copied it and then threw the empty ones away, and asked for the age of cards that do not show it. The page of an issue read its project, the issue and its files twice.
+
+**Left over 100 ms:** the board with 2,000 cards, a word in the text (it reads every description, an index is in `CORE-REQUESTS.md`), the same over all projects, `was` (it reads the history of the whole project) and, by one, the plan of teams. About nine of ten queries of every page are not of Projects, see `CORE-REQUESTS.md`.
+
 ## Speed
 
 Release build of a.cloud a2f98fe7, PostgreSQL 16 on the same machine (4 cores), project with 10,000 issues, 50 sprints and 10,000 comments. Measured on 2026-12-23 with `fetch` in a browser on that machine as the full round trip of the page request, 20 calls each on a warm and otherwise idle server, two runs one after the other. **Every page is under 100 ms, the slowest 90th percentile is 81 ms.** On the same day a busy machine gave up to 112 ms for the plan and 104 ms for the backlog.

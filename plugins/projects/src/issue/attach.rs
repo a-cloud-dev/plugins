@@ -28,10 +28,12 @@ pub struct AttachmentView {
 }
 
 fn of(issue: i64) -> Result<Vec<Attachment>> {
-    Attachment::query()
-        .filter(Attachment::ISSUE_ID.eq(issue))
-        .order_by("id")
-        .all()
+    crate::once::of(format!("attachments:{issue}"), || {
+        Attachment::query()
+            .filter(Attachment::ISSUE_ID.eq(issue))
+            .order_by("id")
+            .all()
+    })
 }
 
 fn has_preview(file: &Blob) -> bool {

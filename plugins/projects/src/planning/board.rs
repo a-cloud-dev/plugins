@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::json;
@@ -50,14 +48,6 @@ fn moved(issues: &[i64]) -> Result<Vec<(i64, i64)>> {
         .rows()
 }
 
-fn dated(statement: acloud::db::Statement) -> Result<Vec<(i64, i64)>> {
-    let rows: Vec<(i64, Option<i64>)> = statement.rows()?;
-    Ok(rows
-        .into_iter()
-        .map(|(issue, at)| (issue, at.unwrap_or(0)))
-        .collect())
-}
-
 pub fn active_sprints(project: i64) -> Result<Vec<Sprint>> {
     Sprint::query()
         .filter(Sprint::PROJECT_ID.eq(project))
@@ -67,7 +57,7 @@ pub fn active_sprints(project: i64) -> Result<Vec<Sprint>> {
 }
 
 const IN_SPRINT: &str = concat!(
-    r#"SELECT i."id", (SELECT max(l."at") FROM "status_log" l WHERE l."issue_id" = i."id")
+    r#"SELECT i."id"
     FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     JOIN "sprint" s ON s."id" = i."sprint_id"
     WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
@@ -77,7 +67,7 @@ const IN_SPRINT: &str = concat!(
 );
 
 const RECENT: &str = concat!(
-    r#"SELECT i."id", (SELECT max(l."at") FROM "status_log" l WHERE l."issue_id" = i."id")
+    r#"SELECT i."id"
     FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
     seen!("i", "$3"),
@@ -86,7 +76,7 @@ const RECENT: &str = concat!(
     ORDER BY i."rank", i."id" LIMIT 2000"#
 );
 
-fn board_issues(project: i64, is_scrum: bool) -> Result<Vec<(i64, i64)>> {
+fn board_issues(project: i64, is_scrum: bool) -> Result<Vec<i64>> {
     let statement = match is_scrum {
         true => acloud::db::statement(IN_SPRINT)
             .bind(project)
@@ -96,7 +86,8 @@ fn board_issues(project: i64, is_scrum: bool) -> Result<Vec<(i64, i64)>> {
             .bind(dates::now() - 14 * dates::DAY)
             .bind(access::sight()?),
     };
-    dated(statement)
+    let rows: Vec<(i64,)> = statement.rows()?;
+    Ok(rows.into_iter().map(|(id,)| id).collect())
 }
 
 fn foreign_types(project: i64, issues: &[IssueRow]) -> Result<Vec<TypeView>> {
@@ -110,6 +101,12 @@ fn foreign_types(project: i64, issues: &[IssueRow]) -> Result<Vec<TypeView>> {
     config::type_views(&others)
 }
 
+impl Board {
+    pub fn apart(mut self) -> (Vec<IssueRow>, Self) {
+        (std::mem::take(&mut self.issues), self)
+    }
+}
+
 pub fn board(project: i64, asked: &Asked) -> Result<Board> {
     let (found, _) = access::project(project, Level::Viewer)?;
     let held = boards::one(project, asked.board)?;
@@ -117,26 +114,21 @@ pub fn board(project: i64, asked: &Asked) -> Result<Board> {
     let mut sprints = config::view(project)?.sprints;
     sprints.retain(|sprint| is_scrum && sprint.state == "active");
     let shows_age = held.settings.0.card_fields.iter().any(|f| f == "age");
-    let (mut wanted, since) = if scope::is_plain(&held, &asked.quick) {
-        let found = board_issues(project, is_scrum)?;
-        (found.iter().map(|(issue, _)| *issue).collect(), found)
+    let mut wanted = if scope::is_plain(&held, &asked.quick) {
+        board_issues(project, is_scrum)?
     } else {
-        let wanted = scope::issues(&held, &found, &asked.quick, &Visible::load()?)?;
-        let since = if shows_age {
-            moved(&wanted)?
-        } else {
-            Vec::new()
-        };
-        (wanted, since)
+        scope::issues(&held, &found, &asked.quick, &Visible::load()?)?
     };
     wanted.truncate(asked.most);
+    let since = if shows_age {
+        moved(&wanted)?
+    } else {
+        Vec::new()
+    };
     let mut issues = rows::load(&wanted)?;
     more::fill_for(&mut issues, &held.settings.0.card_fields)?;
     let columns = setup::columns(&held, &found)?;
-    let shown: HashSet<i64> = wanted.iter().copied().collect();
-    let aged = since
-        .into_iter()
-        .filter(|(issue, at)| shows_age && *at > 0 && shown.contains(issue));
+    let aged = since.into_iter().filter(|(_, at)| *at > 0);
     Ok(Board {
         since: aged.map(|(issue, at)| Since { issue, at }).collect(),
         placed: scope::placed(&held, &found, &columns, &issues)?,

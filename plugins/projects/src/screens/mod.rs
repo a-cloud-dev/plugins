@@ -127,9 +127,10 @@ fn frame() -> Result<Frame> {
     })
 }
 
-fn panel(project: i64, key: &str) -> Result<Panel> {
+fn panel(within: Option<i64>, key: &str) -> Result<Panel> {
     let (issue, of_project) = issue::find_by_key(key)?.ok_or_else(crate::fail::not_found)?;
-    if of_project.id.get() != project {
+    let project = of_project.id.get();
+    if within.is_some_and(|id| id != project) {
         return Err(crate::fail::not_found());
     }
     crate::issue::detail::viewed(issue.id.get())?;
@@ -152,24 +153,22 @@ impl Panel {
     }
 }
 
-fn beside(project: i64, key: &str) -> Result<Option<Panel>> {
+fn opened(within: Option<i64>, key: &str) -> Result<Option<Panel>> {
     if key.is_empty() {
         return Ok(None);
     }
-    match panel(project, key) {
+    match panel(within, key) {
         Err(error) if error.kind() == acloud::ErrorKind::NotFound => Ok(None),
         found => found.map(Some),
     }
 }
 
+fn beside(project: i64, key: &str) -> Result<Option<Panel>> {
+    opened(Some(project), key)
+}
+
 fn beside_any(key: &str) -> Result<Option<Panel>> {
-    if key.is_empty() {
-        return Ok(None);
-    }
-    match issue::find_by_key(key)? {
-        Some((_, home)) => beside(home.id.get(), key),
-        None => Ok(None),
-    }
+    opened(None, key)
 }
 
 const MOST_FOLLOWED: usize = 20;
