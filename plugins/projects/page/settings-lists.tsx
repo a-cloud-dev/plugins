@@ -19,8 +19,12 @@ export function Fields({ config, change }: SettingsProps) {
   const chosen = config.fields.find((field) => field.id === opened)
   const hasOptions = isChoice(kind)
   const listed = options.split(',').map((option) => (kind === 'cascade' ? spelled(option) : option.trim())).filter(Boolean)
+  const turn = (next: string) => {
+    if ((next === 'number') !== (kind === 'number')) setOptions('')
+    setKind(next)
+  }
   const add = async (name: string) => {
-    const isAdded = await change({ action: 'addField', name, kind, options: hasOptions ? listed : [] })
+    const isAdded = await change({ action: 'addField', name, kind, options: kind === 'number' ? [options] : hasOptions ? listed : [] })
     if (isAdded) setOptions('')
     return isAdded
   }
@@ -35,8 +39,8 @@ export function Fields({ config, change }: SettingsProps) {
         {question}
         {chosen ? <FieldEditor key={chosen.id} field={chosen} change={change} onClose={() => setOpened(null)} /> : null}
         <AddName label={t('prj.settings.fieldName')} onAdd={add}>
-          <Select label={t('prj.settings.fieldKind')} value={kind} options={KINDS.map((id) => ({ value: id, label: t(`prj.fieldKind.${id}`) }))} onChange={setKind} />
-          {hasOptions ? <TextField label={t('prj.settings.fieldOptions')} hint={t(kind === 'cascade' ? 'prj.settings.fieldPairsHint' : 'prj.settings.fieldOptionsHint')} value={options} onChange={setOptions} /> : null}
+          <Select label={t('prj.settings.fieldKind')} value={kind} options={KINDS.map((id) => ({ value: id, label: t(`prj.fieldKind.${id}`) }))} onChange={turn} />
+          {kind === 'number' ? <TextField label={t('prj.settings.fieldUnit')} hint={t('prj.settings.fieldUnitHint')} maxLength={12} value={options} onChange={setOptions} /> : hasOptions ? <TextField label={t('prj.settings.fieldOptions')} hint={t(kind === 'cascade' ? 'prj.settings.fieldPairsHint' : 'prj.settings.fieldOptionsHint')} value={options} onChange={setOptions} /> : null}
         </AddName>
       </Stack>
     </Section>

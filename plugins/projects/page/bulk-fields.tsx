@@ -1,6 +1,7 @@
 import { DateField, Dialog, Form, MultiSelectField, Select, Text, TextField, useState, type Mark } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { numberOf, PRIORITIES, resolutionName, RESOLUTIONS, useText } from './model.ts'
+import { titleOf } from './own-columns.ts'
 import type { Change } from './moving.ts'
 import { OwnInput, TYPED, type OwnValue } from './own-field.tsx'
 import { useTeams } from './picks.ts'
@@ -61,7 +62,7 @@ export function BulkFields({ config, people, scrum, onApply, onClose }: FieldsPr
   }
   const versions = named(config.versions.filter((version) => !version.archived))
   const plain = [...Object.keys(lists), 'dueDate', 'startDate', 'points', ...(versions.length > 0 ? ['affectedVersions'] : [])]
-  const offered = [...plain.map((id) => ({ value: id, label: t(`prj.field.${id}`) })), ...config.fields.map((field) => ({ value: `${OWN}${field.id}`, label: field.name }))]
+  const offered = [...plain.map((id) => ({ value: id, label: t(`prj.field.${id}`) })), ...config.fields.map((field) => ({ value: `${OWN}${field.id}`, label: titleOf(field) }))]
   const input = (id: string) => {
     const label = offered.find((entry) => entry.value === id)?.label ?? id
     const value = String(draft[id] ?? '')

@@ -284,3 +284,29 @@ fn a_card_of_a_board_shows_up_to_three_own_fields_and_follows_a_new_name() {
     );
     assert_eq!(shown["issues"][0]["more"]["own"][1]["value"], "tide");
 }
+
+#[test]
+fn a_number_tells_its_unit() {
+    let mut w = World::new();
+    w.project("UNI");
+    let id = w.issue("UNI", "Anchor");
+    let weight = field(&mut w, "UNI", "Weight", "number", json!([" kg ", "t"]));
+    put(&mut w, id, weight, json!(12.5));
+    let found = "/search?q=key%20%3D%20UNI-1";
+    let shown = w.read(found);
+    let cell = &shown["issues"][0]["more"]["own"][0];
+    assert_eq!(
+        (&cell["value"], &cell["unit"]),
+        (&json!(12.5), &json!("kg"))
+    );
+    let edit = |unit: &str| json!({"action": "editField", "id": weight, "name": "Weight", "options": [{"name": unit}]});
+    w.send("/UNI/config", edit("t"));
+    let unit = |w: &mut World| w.read(found)["issues"][0]["more"]["own"][0]["unit"].clone();
+    assert_eq!(unit(&mut w), "t");
+    w.send("/UNI/config", edit(""));
+    assert_eq!(unit(&mut w), Value::Null);
+    let long = edit("kilograms and more");
+    assert_eq!(w.app.post("/UNI/config", &long).status, 422);
+    let fits = edit("kilograms");
+    assert!(w.app.post("/UNI/config", &fits).status < 300);
+}

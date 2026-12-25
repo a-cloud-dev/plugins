@@ -145,6 +145,8 @@ export const setup: Texts = {
     fieldPairsHint: ['Separated by commas, a second choice as “Engine > Pump”', 'Durch Kommas getrennt, eine zweite Auswahl als „Motor > Pumpe“'],
     fieldSecond: ['Option {n}, below {name}', 'Option {n}, unter {name}'],
     fieldUnder: ['Add below {name}', 'Unter {name} hinzufügen'],
+    fieldUnit: ['Unit', 'Einheit'],
+    fieldUnitHint: ['Shown behind the number, like € or kg', 'Steht hinter der Zahl, etwa € oder kg'],
     fieldOptionsHint: ['Separated by commas', 'Durch Kommas getrennt'],
     fields: ['Custom fields', 'Eigene Felder'],
     fieldsNone: ['No custom fields yet.', 'Noch keine eigenen Felder.'],

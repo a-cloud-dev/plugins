@@ -3,6 +3,7 @@ import { Several } from './several.tsx'
 import { useAct } from './act.ts'
 import { Labels } from './issue-labels.tsx'
 import { GoalsRow, ParentRow, PersonRow, PersonSelect, Tracked, SecurityRow, TeamRow, TypeRow, WatcherRow } from './issue-people.tsx'
+import { titleOf } from './own-columns.ts'
 import { OwnInput } from './own-field.tsx'
 import { patch, post } from './generated.ts'
 import { dateTime, minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, resolutionName, RESOLUTIONS, statusSignal, useText, decimal } from './model.ts'
@@ -76,7 +77,7 @@ function catalogue({ data, change }: Rows, t: (key: string) => string): Entry[] 
 function Custom({ field, data, change }: Rows & { field: OwnField }) {
   const { detail, people } = data
   return (
-    <Property label={field.name}>
+    <Property label={titleOf(field)}>
       <OwnInput field={field} people={people} disabled={!detail.mayEdit} value={detail.values[String(field.id)]} onChange={(value) => change({ values: { [field.id]: value } })} />
     </Property>
   )

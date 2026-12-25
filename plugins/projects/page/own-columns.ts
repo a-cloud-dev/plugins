@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@a-cloud/ui'
 import { dateOf, dateTime, decimal } from './model.ts'
-import type { Config, IssueRow } from './types.ts'
+import type { Config, IssueRow, OwnField } from './types.ts'
 
 type Text = (key: string) => string
 export type Cell = ComponentProps<'Table'>['rows'][number]['cells'][number]
@@ -32,11 +32,21 @@ export function writtenOwn(issue: IssueRow, column: string, t: Text): string {
   return Array.isArray(value) ? value.map(String).join(', ') : ''
 }
 
+const MONEY = /^(€|\$|£|¥|CHF|EUR|USD|GBP)$/
+
+export function measured(value: number, unit: string | undefined, t: Text): string {
+  if (unit === undefined) return decimal(value, t)
+  const cents = MONEY.test(unit) && !Number.isInteger(value) ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}
+  return `${new Intl.NumberFormat(t('prj.locale'), cents).format(value)}\u00a0${unit}`
+}
+
+export const titleOf = ({ name, kind, options }: OwnField) => (kind === 'number' && options[0] ? `${name} (${options[0]})` : name)
+
 export function ownCell(issue: IssueRow, column: string, t: Text): Cell {
-  const { kind, value } = cellOf(issue, column) ?? {}
+  const { kind, value, unit } = cellOf(issue, column) ?? {}
   if (value === undefined || value === null) return ''
   if (Array.isArray(value)) return tagsOf(value.map(String))
-  if (typeof value === 'number') return decimal(value, t)
+  if (typeof value === 'number') return measured(value, unit, t)
   if (kind === 'date') return dateOf(String(value), t)
   if (kind === 'moment') return dateTime(new Date(`${String(value)}:00Z`).getTime() / 1000, t)
   return String(value)

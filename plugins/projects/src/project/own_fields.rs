@@ -23,6 +23,7 @@ const KINDS: [&str; 11] = [
     "url",
 ];
 const MOST_OPTIONS: usize = 100;
+const UNIT_LETTERS: usize = 12;
 const MOST_PAIRS: usize = 300;
 const OPTION_LETTERS: usize = 200;
 
@@ -74,6 +75,22 @@ fn listed(kind: &str, options: &[String]) -> Result<Vec<String>> {
     Ok(kept)
 }
 
+fn measured(options: &[String]) -> Result<Vec<String>> {
+    let units = options.iter().map(|unit| unit.trim());
+    units
+        .filter(|unit| !unit.is_empty())
+        .take(1)
+        .map(|unit| input::name(unit, UNIT_LETTERS))
+        .collect()
+}
+
+fn offered(kind: &str, options: &[String]) -> Result<Vec<String>> {
+    match kind {
+        "number" => measured(options),
+        _ => listed(kind, options),
+    }
+}
+
 pub fn add(project: i64, name: &str, kind: &str, options: &[String]) -> Result<()> {
     if !KINDS.contains(&kind) {
         return Err(fail::invalid(
@@ -85,7 +102,7 @@ pub fn add(project: i64, name: &str, kind: &str, options: &[String]) -> Result<(
         project_id: project,
         name: input::name(name, 60)?,
         kind: kind.to_owned(),
-        options: Json(listed(kind, options)?),
+        options: Json(offered(kind, options)?),
         origin_id: None,
     }))?;
     Ok(())
@@ -195,8 +212,11 @@ fn cards(project: i64, was: &str, name: &str) -> Result<()> {
 pub fn edit(project: i64, id: i64, name: &str, options: &[Renamed]) -> Result<()> {
     let found = CustomField::find(Id::from(id))?.filter(|f| f.project_id == project);
     let mut field = owned(found)?;
+    let wanted: Vec<String> = options.iter().map(|option| option.name.clone()).collect();
+    if field.kind == "number" {
+        field.options = Json(measured(&wanted)?);
+    }
     if has_options(&field.kind) {
-        let wanted: Vec<String> = options.iter().map(|option| option.name.clone()).collect();
         let wanted = listed(&field.kind, &wanted)?;
         let changed = became(&field.kind, &field.options.0, options);
         if !changed.is_empty() {

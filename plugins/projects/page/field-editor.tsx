@@ -13,6 +13,7 @@ export function FieldEditor({ field, change, onClose }: { field: OwnField; chang
   const isPaired = field.kind === 'cascade'
   const [name, setName] = useState(field.name)
   const [options, setOptions] = useState<Option[]>(openedOptions(field.options, isPaired))
+  const [unit, setUnit] = useState(field.options[0] ?? '')
   const most = isPaired ? MOST_PAIRS : MOST
   const [busy, setBusy] = useState(false)
   const gone = field.options.filter((option) => !options.some((one) => one.was === option))
@@ -22,7 +23,7 @@ export function FieldEditor({ field, change, onClose }: { field: OwnField; chang
   const isReady = name.trim() !== '' && (!isChoice(field.kind) || (names.length > 0 && isNamed && new Set(names).size === names.length))
   const submit = async () => {
     setBusy(true)
-    const isKept = await change({ action: 'editField', id: field.id, name: name.trim(), options: options.map((one, at) => ({ name: names[at], ...(one.was === null ? {} : { was: one.was }) })) })
+    const isKept = await change({ action: 'editField', id: field.id, name: name.trim(), options: field.kind === 'number' ? [{ name: unit }] : options.map((one, at) => ({ name: names[at], ...(one.was === null ? {} : { was: one.was }) })) })
     if (isKept) onClose()
     else setBusy(false)
   }
@@ -30,6 +31,7 @@ export function FieldEditor({ field, change, onClose }: { field: OwnField; chang
     <Form label={`${t('prj.settings.fieldEdit')}: ${field.name}`} onSubmit={() => void submit()}>
       <Stack gap={2}>
         <TextField label={t('prj.settings.fieldLabel')} maxLength={60} value={name} onChange={setName} />
+        {field.kind === 'number' ? <TextField label={t('prj.settings.fieldUnit')} hint={t('prj.settings.fieldUnitHint')} maxLength={12} value={unit} onChange={setUnit} /> : null}
         {isChoice(field.kind) ? (
           <>
             {options.map((option, at) => (

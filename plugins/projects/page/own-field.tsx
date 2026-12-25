@@ -1,4 +1,5 @@
 import { Button, DateField, Row, Select, Stack, TextField, TimeField, type Mark } from '@a-cloud/ui'
+import { titleOf } from './own-columns.ts'
 import { Several } from './several.tsx'
 import { decimal, numberOf, useText } from './model.ts'
 import { firsts, joined, pairOf, seconds } from './pairs.ts'
@@ -55,7 +56,8 @@ function choicesOf({ kind, options }: OwnField, people: Person[]): Choice[] {
 
 export function OwnInput({ field, value, people, disabled = false, onChange }: OwnInputProps) {
   const t = useText()
-  const { name: label, kind } = field
+  const { kind } = field
+  const label = titleOf(field)
   const text = value === undefined || value === null ? '' : typeof value === 'number' ? decimal(value, t) : String(value)
   const plain = (next: string) => onChange(next.trim() === '' ? null : next.trim())
   const choices = choicesOf(field, people)

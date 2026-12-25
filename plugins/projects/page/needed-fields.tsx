@@ -1,5 +1,6 @@
 import { DateField, MultiSelectField, TextField } from '@a-cloud/ui'
 import { numberOf, parseMinutes, useText } from './model.ts'
+import { titleOf } from './own-columns.ts'
 import { OwnInput, TYPED, type OwnValue } from './own-field.tsx'
 import type { Config, Layout, Person } from './types.ts'
 
@@ -75,7 +76,7 @@ export function Needed({ fields, needs = [], catalogue, people, extra, onChange 
   )
   const input = (need: string) => {
     const field = catalogue.fields.find((entry) => `field:${entry.id}` === need)
-    if (field && TYPED.includes(field.kind)) return line(need, field.name, field.kind === 'paragraph')
+    if (field && TYPED.includes(field.kind)) return line(need, titleOf(field), field.kind === 'paragraph')
     if (field) return <OwnInput key={need} field={field} people={people} value={extra.values[field.id]} onChange={(value) => set({ values: { ...extra.values, [field.id]: value } })} />
     if (need === 'labels') return line(need, t('prj.field.labels'))
     if (need === 'points') return line(need, t('prj.field.points'))

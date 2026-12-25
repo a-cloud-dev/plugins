@@ -18,6 +18,8 @@ pub struct OwnCell {
     pub name: String,
     pub kind: String,
     pub value: Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
 }
 
 #[acloud::data]
@@ -37,7 +39,8 @@ const MORE: &str = r#"SELECT i."id", jsonb_build_object(
       FROM "issue_component" b JOIN "component" c ON c."id" = b."component_id" WHERE b."issue_id" = i."id"),
     'versions', (SELECT coalesce(jsonb_agg(f."name" ORDER BY f."name"), '[]'::jsonb)
       FROM "issue_version" b JOIN "fix_version" f ON f."id" = b."version_id" WHERE b."issue_id" = i."id"),
-    'own', (SELECT coalesce(jsonb_agg(jsonb_build_object('name', f."name", 'kind', f."kind", 'value',
+    'own', (SELECT coalesce(jsonb_agg(jsonb_build_object('name', f."name", 'kind', f."kind",
+        'unit', CASE f."kind" WHEN 'number' THEN f."options" ->> 0 END, 'value',
         CASE f."kind" WHEN 'paragraph' THEN to_jsonb(left(v."value" #>> '{}', 201)) ELSE v."value" END) ORDER BY f."id"), '[]'::jsonb)
       FROM "issue_value" v JOIN "custom_field" f ON f."id" = v."field_id" WHERE v."issue_id" = i."id"))
   FROM "issue" i WHERE i."id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))"#;

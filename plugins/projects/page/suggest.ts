@@ -60,7 +60,7 @@ function valuesOf(field: string, { config, known: seen }: Source): string[] {
   }
   const name = field.replace(/"/g, '').toLowerCase()
   const own = config?.fields.find((entry) => entry.name.toLowerCase() === name)
-  return known[name] ?? own?.options ?? []
+  return known[name] ?? (own?.kind === 'number' ? [] : own?.options) ?? []
 }
 
 function inList(text: string, source: Source): Suggestion[] | null {

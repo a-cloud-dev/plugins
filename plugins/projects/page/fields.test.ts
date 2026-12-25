@@ -4,6 +4,7 @@ import './index.tsx'
 import { cardOf } from './board-model.ts'
 import { inOrder } from './latest.ts'
 import { localMoment, momentOf } from './own-field.tsx'
+import { measured } from './own-columns.ts'
 import { joined, namesOf, openedOptions, raised, seconds, spelled, summed, without } from './pairs.ts'
 import { config, detail, frame, issue, OWN, panel, project } from './samples.ts'
 
@@ -89,11 +90,11 @@ test('the list shows own fields as columns, sorts by them and never drops a chos
 })
 
 test('a card shows the own fields the board has chosen', () => {
-  const more = { reporter: null, sprint: null, components: ['Pier', 'Dock'], versions: [], own: [{ name: 'Unit cost', kind: 'number', value: 12.5 }, { name: 'Crew', kind: 'people', value: ['Maya Lind', 'Jonas Berg'] }] }
+  const more = { reporter: null, sprint: null, components: ['Pier', 'Dock'], versions: [], own: [{ name: 'Unit cost', kind: 'number', value: 12.5, unit: '€' }, { name: 'Crew', kind: 'people', value: ['Maya Lind', 'Jonas Berg'] }] }
   const words = { 'prj.locale': 'en' } as Record<string, string>
   const look = { types: config.types, t: (key: string) => words[key] ?? key, fields: ['components', 'own:Unit cost', 'own:Crew', 'own:Gone'] }
   const { marks } = cardOf(look, { reporterId: null, ...issue(1, 10, 'maya'), more })
-  expect(marks.map((mark) => ('text' in mark ? mark.text : ''))).toEqual(['Pier, Dock', 'Unit cost: 12.5', 'Crew: Maya Lind, Jonas Berg'])
+  expect(marks.map((mark) => ('text' in mark ? mark.text : ''))).toEqual(['Pier, Dock', 'Unit cost: 12.50\u00a0€', 'Crew: Maya Lind, Jonas Berg'])
 })
 
 test('choices made while one is still being sent go out in order, the newest last', async () => {
@@ -119,4 +120,30 @@ test('people who watch are added one after the other', async () => {
   await page.fire(field(), 'change', ['jonas', 'aiko'])
   const sent = page.visits.flatMap(({ path, data }) => (path.endsWith('/watch') ? [(data as { person: string }).person] : []))
   expect(sent).toEqual(['jonas', 'aiko'])
+})
+
+test('a number is written with its unit as the reader writes it', () => {
+  const german = () => 'de'
+  expect(measured(1249.5, '€', german)).toBe('1.249,50\u00a0€')
+  expect(measured(1200, '€', german)).toBe('1.200\u00a0€')
+  expect(measured(2.5, 'kg', german)).toBe('2,5\u00a0kg')
+  expect(measured(2.5, undefined, german)).toBe('2,5')
+})
+
+test('a number field has a unit, given with it or changed later', async () => {
+  const weight = { id: 9, name: 'Weight', kind: 'number', options: ['kg'] }
+  const data = { frame, project, config: { ...config, fields: [weight] }, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], projects: [], sources: [], servers: [] }
+  const page = await openPage({ view: 'ProjectSettings', data, visit: () => ({}) })
+  await page.fire(page.find('Tabs', 'Settings'), 'change', 'fields')
+  await page.change(page.find('Select', 'Kind'), 'number')
+  await page.change(page.find('TextField', 'Unit'), '€')
+  await page.change(page.find('TextField', 'New field'), 'Price')
+  await page.press(page.find('Button', 'Add'))
+  expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'addField', name: 'Price', kind: 'number', options: ['€'] } })
+  await page.change(page.find('Select', 'Kind'), 'text')
+  await page.press(page.find('ListItem', 'Weight'))
+  await page.change(page.find('TextField', 'Unit'), 't')
+  await page.fire(page.find('Form', 'Edit: Weight'), 'submit', null)
+  expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'editField', id: 9, options: [{ name: 't' }] } })
+  page.close()
 })

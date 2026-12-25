@@ -112,7 +112,7 @@ export type IssueRow = {
   more?: More | null
 }
 
-export type OwnCell = { name: string; kind: string; value: unknown }
+export type OwnCell = { name: string; kind: string; value: unknown; unit?: string }
 
 export type More = { reporter: string | null; sprint: string | null; components: string[]; versions: string[]; own: OwnCell[] }
 
