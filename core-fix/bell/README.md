@@ -32,3 +32,11 @@ In a real a.cloud: 327240cd (Mail needs its services) joined on this machine onl
 
 - The request for the bell takes 11 to 21 ms, before 49 to 75 ms. The page itself stays at 53 to 64 ms (before 48 to 58).
 - Not looked at: whether every part of Mail's page is right after a change, and a page left open for more than an hour.
+
+## Tried by PDF
+
+In a real a.cloud (debug build), `platform2/core-fixes` ac2ea981 with all patches of `core-fix/*` together, the PDF editor open.
+
+- **Found: an open page no longer hears that its app was updated**, because the short answer leaves out `plugin`. Mended as a patch of its own on `core-fix/bell-update`, with a test that was red first. Please join the two together.
+- **Good:** the renewal of `files`, shortened to 20 s for the trial. A note typed slowly over about a minute with three renewals in between stays whole, the page does not jump and the editor is not loaded again.
+- **Not tried:** a page open for more than an hour with the real interval.
