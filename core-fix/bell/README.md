@@ -67,3 +67,11 @@ Both mend that an open page no longer hears of an update; they were made at the 
 - 0002 sends everything anew once, and only after an update. The short answer stays without `plugin` as long as the edition is the same, so its test `a_page_hears_from_what_the_shell_asks_for_...` does not hold with 0002.
 
 I would take 0002.
+
+## Tried by PDF: 0002 in a real a.cloud, 2026-12-25
+
+All patches of `core-fix/*` that were there in the night together, 0002 in place of `core-fix/bell-update`, debug build, Chromium.
+
+- **It holds:** an open PDF that nobody touches, the app updated. The next request for the bell, 15 s later, got the whole answer and the page renewed itself at once. The two requests after it, a minute apart each, were short again.
+- **It holds with `unsaved`:** a note half written, the app updated, the words stayed for 70 s, were finished and sent; the note is whole in the file and the page renewed itself after it was saved.
+- `core-fix/bell-update` is not needed any more, its README says so.
