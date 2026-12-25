@@ -1,0 +1,366 @@
+From 7c86d0276a936d2fd9b0c09ac3e776879e376cd7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 03:24:44 +0000
+Subject: [PATCH 1/2] fix(plugins): an update of an app waits while its page
+ has something unsaved
+
+The page takes the update as soon as nothing on it is unsaved any more.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7v9BnYoK53oGtePAi6
+---
+ docs/feature-map.toml                         |  16 +++
+ server/resources/e2e-plugins/updates.spec.ts  |  24 +++++
+ .../resources/js/remote/host/RemoteView.tsx   |   5 +-
+ server/resources/js/remote/host/kept.ts       |   2 +
+ .../resources/js/remote/host/navigation.tsx   |   5 +-
+ server/resources/js/remote/host/session.ts    |   4 +-
+ .../js/remote/host/updated.dom.test.tsx       | 101 ++++++++++++++++++
+ server/resources/js/remote/host/useSession.ts |   8 ++
+ server/resources/js/remote/host/windows.tsx   |   5 +-
+ server/resources/mock/plugins.ts              |  11 +-
+ server/resources/mock/rooms.ts                |   8 ++
+ 11 files changed, 180 insertions(+), 9 deletions(-)
+ create mode 100644 server/resources/e2e-plugins/updates.spec.ts
+ create mode 100644 server/resources/js/remote/host/updated.dom.test.tsx
+ create mode 100644 server/resources/js/remote/host/useSession.ts
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 3e93f0d4..717049ca 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2420,6 +2420,22 @@ tests = [
+ route = "/apps/{plugin}"
+ control = "Page unsaved"
+ 
++[[feature]]
++id = "plugins.pages.update-waits"
++area = "plugins"
++title = "An update of an app waits while its open page has something unsaved, and comes as soon as that is kept"
++status = "done"
++endpoints = []
++tests = [
++  "server/resources/js/remote/host/updated.dom.test.tsx::an update of the app waits until what the page says is unsaved is kept",
++  "server/resources/e2e-plugins/updates.spec.ts::a page takes the update as soon as nothing on it is unsaved any more",
++  "server/resources/js/remote/host/updated.dom.test.tsx::a page with nothing to lose takes the update at once",
++  "server/resources/js/remote/host/windows.dom.test.tsx::an update of the app does not take away what is being written",
++]
++[feature.ui]
++route = "/apps/{plugin}"
++control = "Page unsaved"
++
+ [[feature]]
+ id = "plugins.pages.row-below"
+ area = "plugins"
+diff --git a/server/resources/e2e-plugins/updates.spec.ts b/server/resources/e2e-plugins/updates.spec.ts
+new file mode 100644
+index 00000000..29865fb4
+--- /dev/null
++++ b/server/resources/e2e-plugins/updates.spec.ts
+@@ -0,0 +1,24 @@
++import { expect, test, type Page } from '@playwright/test'
++import { enter, requestLog } from './shell.ts'
++
++test.beforeEach(async ({ page }) => {
++  await enter(page)
++})
++
++const update = (page: Page) => page.request.post('/__mock/plugins/update')
++
++test('a page takes the update as soon as nothing on it is unsaved any more', async ({ page }) => {
++  const editions = async () => new Set((await requestLog(page)).filter((line) => line.includes('/showcase/bundle/'))).size
++  await page.goto('/apps/showcase/answer')
++  await page.getByLabel('Your answer').fill('Yes, at eight')
++  expect(await editions()).toBe(1)
++
++  await update(page)
++  await page.getByRole('button', { name: 'Send' }).click()
++
++  await expect(page.getByText('Sent Yes, at eight')).toBeVisible()
++  await expect.poll(editions).toBe(2)
++  await page.getByLabel('Your answer').fill('And bring the oars')
++  await page.getByRole('button', { name: 'Send' }).click()
++  await expect(page.getByText('Sent Yes, at eight, And bring the oars')).toBeVisible()
++})
+diff --git a/server/resources/js/remote/host/RemoteView.tsx b/server/resources/js/remote/host/RemoteView.tsx
+index ee82b3ed..f24e79ee 100644
+--- a/server/resources/js/remote/host/RemoteView.tsx
++++ b/server/resources/js/remote/host/RemoteView.tsx
+@@ -7,10 +7,11 @@ import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
+ import { useIsPhone } from '@/ui/hooks/useMediaQuery'
+ import { useMirror } from '@/ui/hooks/useMirror'
+ import { RemoteNode } from './RemoteNode.tsx'
+-import { sessionFor, type PluginRef, type Shown } from './session.ts'
++import type { PluginRef, Shown } from './session.ts'
++import { useSession } from './useSession.ts'
+ 
+ export function RemoteView({ plugin, shown }: { plugin: PluginRef; shown: Shown }) {
+-  const session = sessionFor(plugin)
++  const session = useSession(plugin)
+   const { tree, failure } = useSyncExternalStore(session.subscribe, session.state)
+   const phone = useIsPhone()
+   useLoadOnChange(String(phone), () => session.narrowed(phone))
+diff --git a/server/resources/js/remote/host/kept.ts b/server/resources/js/remote/host/kept.ts
+index ebc83c8d..6fb57517 100644
+--- a/server/resources/js/remote/host/kept.ts
++++ b/server/resources/js/remote/host/kept.ts
+@@ -20,6 +20,8 @@ const set = (next: readonly Held[]): void => {
+ 
+ export const unsavedIn = (tree: Tree): boolean => [...tree.nodes.values()].some((node) => node.type === 'DockWindow' && node.props.unsaved === true)
+ 
++export const holdsWork = (tree: Tree): boolean => unsavedIn(tree) || [...tree.nodes.values()].some((node) => node.type === 'Page' && node.props.unsaved === true)
++
+ export function windowIds(tree: Tree): number[] {
+   const windows = tree.roots.map((id) => tree.nodes.get(id)).find((node) => node?.type === 'Windows')
+   return (windows?.children ?? []).filter((child) => typeof child === 'number')
+diff --git a/server/resources/js/remote/host/navigation.tsx b/server/resources/js/remote/host/navigation.tsx
+index 981ea38f..b8641002 100644
+--- a/server/resources/js/remote/host/navigation.tsx
++++ b/server/resources/js/remote/host/navigation.tsx
+@@ -1,7 +1,8 @@
+ import { useSyncExternalStore } from 'react'
+ import { RemoteNode } from './RemoteNode.tsx'
+-import { sessionFor, type PluginRef, type Session } from './session.ts'
++import type { PluginRef, Session } from './session.ts'
+ import { navSections } from './standing.ts'
++import { useSession } from './useSession.ts'
+ 
+ export function Navigation({ session }: { session: Session }) {
+   const tree = useSyncExternalStore(session.subscribe, () => session.state().tree)
+@@ -9,5 +10,5 @@ export function Navigation({ session }: { session: Session }) {
+ }
+ 
+ export function PluginNavigation({ plugin }: { plugin: PluginRef }) {
+-  return <Navigation session={sessionFor(plugin)} />
++  return <Navigation session={useSession(plugin)} />
+ }
+diff --git a/server/resources/js/remote/host/session.ts b/server/resources/js/remote/host/session.ts
+index 4640b05c..24538cf5 100644
+--- a/server/resources/js/remote/host/session.ts
++++ b/server/resources/js/remote/host/session.ts
+@@ -15,7 +15,7 @@ import { createSurfaceRoutes } from './surfaceRoutes.ts'
+ import { applyCommit, emptyTree, keptTree, type Tree } from '@a-cloud/ui/check'
+ import { UI_LEVEL } from '@a-cloud/ui/contract'
+ import { inSandbox, type Load } from './load.ts'
+-import { unsavedIn } from './kept.ts'
++import { holdsWork } from './kept.ts'
+ import { headers, navigate } from './navigate.ts'
+ import { createSettling } from './settling.ts'
+ import { standingTree } from './standing.ts'
+@@ -291,7 +291,7 @@ const sessions = new Map<string, Session>()
+ 
+ export function sessionFor(plugin: PluginRef, load?: Load): Session {
+   const existing = sessions.get(plugin.id)
+-  if (existing && ((existing.plugin.digest === plugin.digest && existing.plugin.assets === plugin.assets) || unsavedIn(existing.state().tree))) return existing
++  if (existing && ((existing.plugin.digest === plugin.digest && existing.plugin.assets === plugin.assets) || holdsWork(existing.state().tree))) return existing
+   existing?.destroy()
+   const created = createSession(plugin, load)
+   sessions.set(plugin.id, created)
+diff --git a/server/resources/js/remote/host/updated.dom.test.tsx b/server/resources/js/remote/host/updated.dom.test.tsx
+new file mode 100644
+index 00000000..1ac79e09
+--- /dev/null
++++ b/server/resources/js/remote/host/updated.dom.test.tsx
+@@ -0,0 +1,101 @@
++import { act, createElement } from 'react'
++import { createRoot } from 'react-dom/client'
++import { afterEach, expect, test, vi } from 'vitest'
++import { Button, Page, TextField, useState } from '@a-cloud/ui'
++import { definePlugin, servePlugin } from '@a-cloud/ui/runtime'
++import { guestMessage } from '@a-cloud/ui/protocol'
++import * as v from 'valibot'
++import { RemoteView } from './RemoteView.tsx'
++import { sessionFor, type Load, type PluginRef } from './session.ts'
++
++vi.mock('@inertiajs/react', async (original) => ({
++  ...(await original<typeof import('@inertiajs/react')>()),
++  Head: () => null,
++  usePage: () => ({ props: {}, url: '/apps/sheets' }),
++  router: { on: () => () => undefined, visit: vi.fn() },
++}))
++
++Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
++
++function Sheet() {
++  const [text, setText] = useState('')
++  const [isKept, setKept] = useState(true)
++  const write = (next: string) => {
++    setText(next)
++    setKept(false)
++  }
++  return createElement(Page, { title: 'Sheet', unsaved: !isKept }, createElement(TextField, { label: 'Words', value: text, onChange: write }), createElement(Button, { onPress: () => setKept(true), children: 'Keep' }))
++}
++
++const app = { views: { sheet: Sheet } }
++definePlugin(app)
++
++const older: PluginRef = { id: 'sheets', name: 'Sheets', icon: 'note', nav: [], bundle: '/apps/sheets/bundle/x.js', digest: 'older' }
++const newer: PluginRef = { ...older, digest: 'newer' }
++const stops: (() => void)[] = []
++
++vi.stubGlobal('fetch', () => new Promise(() => undefined))
++
++const load: Load = async () => (listener) => {
++  const { port1, port2 } = new MessageChannel()
++  port1.onmessage = ({ data }: MessageEvent<string>) => listener.message(v.parse(guestMessage, JSON.parse(data)))
++  servePlugin(app, port2)
++  return { post: (message) => port1.postMessage(message), destroy: () => port1.close() }
++}
++
++afterEach(() => {
++  stops.splice(0).forEach((stop) => stop())
++  sessionFor(newer).destroy()
++  document.body.replaceChildren()
++})
++
++const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)))
++const field = () => document.querySelector('input')
++
++async function opened() {
++  sessionFor(older, load)
++  const root = createRoot(document.body.appendChild(document.createElement('div')))
++  stops.push(() => act(() => root.unmount()))
++  const shown = { view: 'sheet', data: {}, errors: {}, locale: 'en' }
++  const show = async (plugin: PluginRef) => {
++    await act(async () => root.render(createElement(RemoteView, { plugin, shown })))
++    await settle()
++  }
++  await show(older)
++  return { show }
++}
++
++async function type(value: string) {
++  await act(async () => {
++    const input = field()
++    if (!input) return
++    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
++    input.dispatchEvent(new Event('input', { bubbles: true }))
++  })
++  await settle()
++}
++
++const keep = async () => {
++  await act(async () => [...document.querySelectorAll('button')].find((found) => found.textContent === 'Keep')?.click())
++  await settle()
++}
++
++test('an update of the app waits until what the page says is unsaved is kept', async () => {
++  const { show } = await opened()
++  await type('half a sentence')
++
++  await show(newer)
++  expect(field()?.value).toBe('half a sentence')
++  expect(sessionFor(newer).plugin.digest).toBe('older')
++
++  await keep()
++  expect(sessionFor(newer).plugin.digest).toBe('newer')
++})
++
++test('a page with nothing to lose takes the update at once', async () => {
++  const { show } = await opened()
++
++  await show(newer)
++
++  expect(sessionFor(newer).plugin.digest).toBe('newer')
++})
+diff --git a/server/resources/js/remote/host/useSession.ts b/server/resources/js/remote/host/useSession.ts
+new file mode 100644
+index 00000000..594cfe0b
+--- /dev/null
++++ b/server/resources/js/remote/host/useSession.ts
+@@ -0,0 +1,8 @@
++import { useSyncExternalStore } from 'react'
++import { sessionFor, type PluginRef, type Session } from './session.ts'
++
++export function useSession(plugin: PluginRef): Session {
++  const current = () => sessionFor(plugin)
++  const subscribe = (listener: () => void) => current().subscribe(listener)
++  return useSyncExternalStore(subscribe, current, current)
++}
+diff --git a/server/resources/js/remote/host/windows.tsx b/server/resources/js/remote/host/windows.tsx
+index 19f41933..25cc4cea 100644
+--- a/server/resources/js/remote/host/windows.tsx
++++ b/server/resources/js/remote/host/windows.tsx
+@@ -3,12 +3,13 @@ import { usePage } from '@inertiajs/react'
+ import { useWhileShown } from '@/ui/hooks/useLeaveGuard'
+ import { drop, hold, leave, unsavedIn } from './kept.ts'
+ import { LeaveGuard } from './leaving.tsx'
+-import { sessionFor, type PluginRef } from './session.ts'
++import type { PluginRef } from './session.ts'
++import { useSession } from './useSession.ts'
+ 
+ const outside = (plugin: PluginRef) => (url: URL) => url.pathname !== `/apps/${plugin.id}` && !url.pathname.startsWith(`/apps/${plugin.id}/`)
+ 
+ export function PluginWindows({ plugin }: { plugin: PluginRef }) {
+-  const session = sessionFor(plugin)
++  const session = useSession(plugin)
+   const tree = useSyncExternalStore(session.subscribe, () => session.state().tree)
+   const { me } = usePage<{ me?: { id?: number } }>().props
+   useWhileShown(
+diff --git a/server/resources/mock/plugins.ts b/server/resources/mock/plugins.ts
+index 020e979a..785e7ff5 100644
+--- a/server/resources/mock/plugins.ts
++++ b/server/resources/mock/plugins.ts
+@@ -6,6 +6,7 @@ import * as v from 'valibot'
+ import { pageManifest, type PageManifest } from '@a-cloud/ui/manifest'
+ import { realmDocument } from '../js/remote/realm/document.ts'
+ import type { PageResult, Session } from './pages.ts'
++import { closeRooms } from './rooms.ts'
+ import { pluginSurface, SURFACE_ASSETS } from './surfaces.ts'
+ import { createPluginData, pluginAction, pluginData, pluginTotal } from './pluginData.ts'
+ 
+@@ -18,16 +19,18 @@ const LOGOS: Record<string, string> = { harbour: fileURLToPath(new URL('../../pu
+ let data = createPluginData()
+ let log: string[] = []
+ let next: string | null = null
++let edition = 0
+ let uploads: readonly { name: string; bytes: Buffer }[] = []
+ 
+ export function resetPlugins(): void {
+   data = createPluginData()
+   log = []
+   next = null
++  edition = 0
+   uploads = []
+ }
+ 
+-const read = (name: string): Buffer | null => (existsSync(`${fixtures}${name}.js`) ? readFileSync(`${fixtures}${name}.js`) : null)
++const read = (name: string): Buffer | null => (existsSync(`${fixtures}${name}.js`) ? Buffer.concat([readFileSync(`${fixtures}${name}.js`), Buffer.from('\n'.repeat(edition))]) : null)
+ 
+ const manifestOf = (bundle: string): PageManifest => v.parse(pageManifest, JSON.parse(readFileSync(`${manifests}${bundle}.json`, 'utf8')))
+ 
+@@ -80,6 +83,12 @@ export function pluginAsset(request: IncomingMessage, response: ServerResponse,
+     response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(log))
+     return true
+   }
++  if (path === '/__mock/plugins/update') {
++    edition += 1
++    closeRooms('updated')
++    response.writeHead(204).end()
++    return true
++  }
+   if (path === '/__mock/plugins/next') {
+     next = new URL(request.url ?? '/', 'http://local').searchParams.get('to')
+     response.writeHead(204).end()
+diff --git a/server/resources/mock/rooms.ts b/server/resources/mock/rooms.ts
+index 6aba527c..360e5c4d 100644
+--- a/server/resources/mock/rooms.ts
++++ b/server/resources/mock/rooms.ts
+@@ -65,6 +65,14 @@ const send = (stream: string, message: RoomMessage): void => void streams.get(st
+ 
+ const shown = (room: Room) => room.members.map(({ member, state }) => ({ member, person: '1', name: 'Anna', state }))
+ 
++export function closeRooms(reason: 'revoked' | 'updated'): void {
++  rooms.forEach((room, key) => {
++    const [kind = '', id = ''] = key.split('/')
++    room.members.forEach(({ stream }) => send(stream, { t: 'closed', room: { kind, id }, reason }))
++    rooms.set(key, { ...room, members: [] })
++  })
++}
++
+ export function liveRoom(path: string, given: unknown): { status: number; body: object } | null {
+   const [, kind = '', id = '', action] = LIVE.exec(path) ?? []
+   if (!action) return null
+-- 
+2.43.0
+

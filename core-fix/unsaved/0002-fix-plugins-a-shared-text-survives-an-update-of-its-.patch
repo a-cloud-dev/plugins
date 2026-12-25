@@ -1,0 +1,724 @@
+From e164e809dd27c358c5bc761ea735d02b7adb4a61 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 03:24:44 +0000
+Subject: [PATCH 2/2] fix(plugins): a shared text survives an update of its app
+
+Whoever writes goes on at the same place with every word, and a text that stays closed says why.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7v9BnYoK53oGtePAi6
+---
+ docs/feature-map.toml                         |  20 +++
+ server/resources/e2e-plugins/updates.spec.ts  |  50 +++++++
+ server/resources/js/i18n/de/richtext.ts       |   2 +
+ server/resources/js/i18n/en/richtext.ts       |   2 +
+ server/resources/js/remote/host/collab.tsx    |   8 +-
+ .../js/remote/host/collabRenewal.dom.test.tsx |  30 +++++
+ server/resources/js/remote/host/renewal.ts    |   7 +
+ .../js/ui/RichText/collab/CollabText.tsx      |   9 +-
+ .../resources/js/ui/RichText/collab/live.ts   |  12 +-
+ .../resources/js/ui/RichText/collab/outbox.ts |  10 ++
+ .../js/ui/RichText/collab/ownPlace.ts         |  22 +++-
+ .../js/ui/RichText/collab/plugins.ts          |   6 +-
+ .../js/ui/RichText/collab/returning.ts        |  15 +++
+ .../js/ui/RichText/collab/session.ts          |  50 +++----
+ .../resources/js/ui/RichText/collab/state.ts  |  15 +++
+ .../ui/RichText/collab/updated.dom.test.tsx   | 123 ++++++++++++++++++
+ server/resources/js/ui/RichText/labels.ts     |   2 +
+ 17 files changed, 339 insertions(+), 44 deletions(-)
+ create mode 100644 server/resources/js/remote/host/collabRenewal.dom.test.tsx
+ create mode 100644 server/resources/js/remote/host/renewal.ts
+ create mode 100644 server/resources/js/ui/RichText/collab/returning.ts
+ create mode 100644 server/resources/js/ui/RichText/collab/state.ts
+ create mode 100644 server/resources/js/ui/RichText/collab/updated.dom.test.tsx
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 717049ca..cf3a7590 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2436,6 +2436,26 @@ tests = [
+ route = "/apps/{plugin}"
+ control = "Page unsaved"
+ 
++[[feature]]
++id = "plugins.pages.update-shared-text"
++area = "plugins"
++title = "Whoever writes in a shared text while its app is updated goes on at the same place with every word, or is told why the text is closed"
++status = "done"
++endpoints = []
++tests = [
++  "server/resources/js/ui/RichText/collab/updated.dom.test.tsx::whoever writes when the app is updated goes on at the same place",
++  "server/resources/js/ui/RichText/collab/updated.dom.test.tsx::words that were not sent yet when the app is updated are in the text afterwards",
++  "server/resources/js/ui/RichText/collab/updated.dom.test.tsx::a text that stays closed says why, but not while the page loads itself again",
++  "server/resources/js/ui/RichText/collab/updated.dom.test.tsx::whoever may no longer open the text is told at once",
++  "server/resources/e2e-plugins/updates.spec.ts::whoever writes goes on at the same place without a click when the app is updated",
++  "server/resources/e2e-plugins/updates.spec.ts::letters still on their way when the app is updated are in the text",
++  "server/resources/e2e-plugins/updates.spec.ts::a text that cannot be opened again after an update says so",
++  "server/resources/js/remote/host/collabRenewal.dom.test.tsx::a page whose shared texts are closed by an update loads itself again, once",
++]
++[feature.ui]
++route = "/apps/{plugin}"
++control = "RichText with a session"
++
+ [[feature]]
+ id = "plugins.pages.row-below"
+ area = "plugins"
+diff --git a/server/resources/e2e-plugins/updates.spec.ts b/server/resources/e2e-plugins/updates.spec.ts
+index 29865fb4..e7ec04f3 100644
+--- a/server/resources/e2e-plugins/updates.spec.ts
++++ b/server/resources/e2e-plugins/updates.spec.ts
+@@ -5,8 +5,58 @@ test.beforeEach(async ({ page }) => {
+   await enter(page)
+ })
+ 
++const editor = (page: Page) => page.locator('.ProseMirror')
++
+ const update = (page: Page) => page.request.post('/__mock/plugins/update')
+ 
++async function writeAround(page: Page): Promise<void> {
++  await page.goto('/apps/showcase/draft')
++  await expect(editor(page)).toHaveAttribute('contenteditable', 'true')
++  await editor(page).click()
++  await page.keyboard.type('Pier 4 opens at noon', { delay: 30 })
++  for (const _ of ' at noon') await page.keyboard.press('ArrowLeft')
++}
++
++test('whoever writes goes on at the same place without a click when the app is updated', async ({ page }) => {
++  await writeAround(page)
++  const before = await editor(page).elementHandle()
++
++  await update(page)
++  await expect.poll(() => before?.evaluate((element) => element.isConnected)).toBe(false)
++  await expect(editor(page)).toBeFocused()
++  await expect(editor(page)).toHaveAttribute('contenteditable', 'true')
++  await page.keyboard.type(' again', { delay: 30 })
++
++  await expect(editor(page)).toHaveText('Pier 4 opens again at noon')
++  await expect(page.getByText('This app was updated')).toHaveCount(0)
++  await expect(page.getByText(/"text":"Pier 4 opens again at noon"/)).toBeVisible({ timeout: 15_000 })
++})
++
++test('letters still on their way when the app is updated are in the text', async ({ page }) => {
++  await writeAround(page)
++  await page.waitForTimeout(500)
++  await page.request.post('/__mock/rooms/slow?line=700')
++  await page.keyboard.type(' again', { delay: 30 })
++
++  await update(page)
++
++  await expect(editor(page)).toHaveAttribute('contenteditable', 'true', { timeout: 15_000 })
++  await page.request.post('/__mock/rooms/slow?')
++  await page.reload()
++  await expect(editor(page)).toHaveText('Pier 4 opens again at noon')
++})
++
++test('a text that cannot be opened again after an update says so', async ({ page }) => {
++  await writeAround(page)
++  await page.route('**/apps/showcase/draft', (route) => route.abort())
++
++  await update(page)
++
++  await expect(page.getByText('This app was updated. Reload the page to go on writing.')).toBeVisible()
++  await expect(editor(page)).toHaveText('Pier 4 opens at noon')
++  await expect(editor(page)).toHaveAttribute('contenteditable', 'false')
++})
++
+ test('a page takes the update as soon as nothing on it is unsaved any more', async ({ page }) => {
+   const editions = async () => new Set((await requestLog(page)).filter((line) => line.includes('/showcase/bundle/'))).size
+   await page.goto('/apps/showcase/answer')
+diff --git a/server/resources/js/i18n/de/richtext.ts b/server/resources/js/i18n/de/richtext.ts
+index 19a0ca16..8e17832f 100644
+--- a/server/resources/js/i18n/de/richtext.ts
++++ b/server/resources/js/i18n/de/richtext.ts
+@@ -137,6 +137,8 @@ export const deRichtext: Record<keyof typeof enRichtext, string> = {
+   'rt.tooLarge': 'Das passt nicht mehr in diesen Text. Er hat seine maximale Größe fast erreicht.',
+   'rt.nearlyFull': 'Dieser Text ist fast voll. Schreibe bald in einem neuen weiter.',
+   'rt.tooLong': 'Dieser Text ist etwa {n} Zeichen zu lang zum Speichern. Es geht nichts verloren: Kürze ihn oder kopiere einen Teil in einen neuen.',
++  'rt.closed.updated': 'Diese App wurde aktualisiert. Lade die Seite neu, um weiterzuschreiben.',
++  'rt.closed.revoked': 'Du kannst hier nicht mehr schreiben. Dein Zugriff wurde geändert.',
+   'rt.upload.type': 'Nur Bilder in den Formaten PNG, JPEG, GIF und WebP können eingefügt werden.',
+   'rt.upload.size': 'Dieses Bild ist größer als 10 MB und kann nicht eingefügt werden.',
+ }
+diff --git a/server/resources/js/i18n/en/richtext.ts b/server/resources/js/i18n/en/richtext.ts
+index 23469032..5db4f552 100644
+--- a/server/resources/js/i18n/en/richtext.ts
++++ b/server/resources/js/i18n/en/richtext.ts
+@@ -135,6 +135,8 @@ export const enRichtext = {
+   'rt.tooLarge': 'That does not fit in this text. It has almost reached its maximum size.',
+   'rt.nearlyFull': 'This text is almost full. Continue in a new one soon.',
+   'rt.tooLong': 'This text is about {n} characters too long to be saved. Nothing is lost: shorten it, or copy a part into a new one.',
++  'rt.closed.updated': 'This app was updated. Reload the page to go on writing.',
++  'rt.closed.revoked': 'You can no longer write here. Your access has changed.',
+   'rt.upload.type': 'Only PNG, JPEG, GIF and WebP images can be inserted.',
+   'rt.upload.size': 'This image is larger than 10 MB and cannot be inserted.',
+ } as const
+diff --git a/server/resources/js/remote/host/collab.tsx b/server/resources/js/remote/host/collab.tsx
+index ccbc4041..7b481ca3 100644
+--- a/server/resources/js/remote/host/collab.tsx
++++ b/server/resources/js/remote/host/collab.tsx
+@@ -1,8 +1,10 @@
++import { router } from '@inertiajs/react'
+ import type { PropsOf } from '@a-cloud/ui/contract'
+ import { isRefused, liveRooms } from '@/http/liveRooms'
+ import { useCreated } from '@/ui/hooks/useCreated'
+ import { CollabText, type CollabTextProps } from '@/ui/RichText/collab/CollabText'
+ import type { CollabJoin } from '@/ui/RichText/collab/room'
++import { renewOnce } from './renewal.ts'
+ import type { Session } from './session.ts'
+ 
+ export type SharedTextProps = Omit<CollabTextProps, 'place' | 'join' | 'attach' | 'newName' | 'onSave' | 'value'> & {
+@@ -16,7 +18,11 @@ export default function SharedText({ session, id, node, events, ...props }: Shar
+   const room = node.session
+   const join = useCreated<CollabJoin>(() => (listener) => {
+     const digest = `${session.plugin.digest}.${session.plugin.assets ?? ''}`
+-    const joined = liveRooms.join({ plugin: session.plugin.id, digest, kind: room?.kind ?? '', id: room?.id ?? '' }, listener)
++    const hear: typeof listener = (message) => {
++      listener(message)
++      if (message.t === 'closed' && message.reason === 'updated') renewOnce(`${session.plugin.id} ${digest}`, () => router.reload({ preserveErrors: true }))
++    }
++    const joined = liveRooms.join({ plugin: session.plugin.id, digest, kind: room?.kind ?? '', id: room?.id ?? '' }, hear)
+     const snapshot = (version: number, data: string) =>
+       joined.snapshot(version, data).then(
+         () => true,
+diff --git a/server/resources/js/remote/host/collabRenewal.dom.test.tsx b/server/resources/js/remote/host/collabRenewal.dom.test.tsx
+new file mode 100644
+index 00000000..7a8ec483
+--- /dev/null
++++ b/server/resources/js/remote/host/collabRenewal.dom.test.tsx
+@@ -0,0 +1,30 @@
++import { act } from 'react'
++import { afterEach, expect, test, vi } from 'vitest'
++import type { WireNode } from '@a-cloud/ui/protocol'
++import { liveRooms } from '@/http/liveRooms'
++import './collab.tsx'
++import { cleanup, draw } from './testing.dom.tsx'
++
++const { reload } = vi.hoisted(() => ({ reload: vi.fn() }))
++
++vi.mock('@inertiajs/react', async (original) => ({ ...(await original<typeof import('@inertiajs/react')>()), Head: () => null, router: { reload } }))
++
++afterEach(cleanup)
++
++const text = (id: number, room: string): WireNode => [id, 'RichText', { label: 'Text', value: null, session: { kind: 'draft', id: room } }, ['change', 'save'], []]
++const closed = (id: string, reason: string) => act(async () => void liveRooms.receive({ t: 'closed', room: { kind: 'draft', id }, reason }))
++
++test('a page whose shared texts are closed by an update loads itself again, once', async () => {
++  await draw([text(2, '1'), text(3, '2'), text(4, '3')], {}, {}, [2, 3, 4])
++  await vi.waitFor(async () => {
++    await act(async () => undefined)
++    expect(liveRooms.wanted()).toBe(true)
++  })
++
++  await closed('1', 'revoked')
++  expect(reload).not.toHaveBeenCalled()
++  await closed('2', 'updated')
++  await closed('3', 'updated')
++
++  expect(reload).toHaveBeenCalledOnce()
++})
+diff --git a/server/resources/js/remote/host/renewal.ts b/server/resources/js/remote/host/renewal.ts
+new file mode 100644
+index 00000000..763f95ac
+--- /dev/null
++++ b/server/resources/js/remote/host/renewal.ts
+@@ -0,0 +1,7 @@
++const asked = new Set<string>()
++
++export function renewOnce(edition: string, load: () => void): void {
++  if (asked.has(edition)) return
++  asked.add(edition)
++  load()
++}
+diff --git a/server/resources/js/ui/RichText/collab/CollabText.tsx b/server/resources/js/ui/RichText/collab/CollabText.tsx
+index fcd9c7e9..6dce5eba 100644
+--- a/server/resources/js/ui/RichText/collab/CollabText.tsx
++++ b/server/resources/js/ui/RichText/collab/CollabText.tsx
+@@ -8,7 +8,7 @@ import styles from './CollabText.module.css'
+ import { createLiveText, type LiveText } from './live'
+ import { People } from './People'
+ import type { CollabJoin } from './room'
+-import type { CollabState } from './session'
++import type { CollabState } from './state'
+ 
+ export type CollabTextProps = Omit<RichTextProps, 'onChange' | 'onCheck'> & {
+   place: string
+@@ -23,7 +23,7 @@ function Editing({ live, state, ...props }: CollabTextProps & { live: LiveText;
+   const canWrite = state.canWrite && !props.readOnly
+   useWhenChanged(`${state.self} ${canWrite}`, () => editor.presence.writes(canWrite))
+   useWhenChanged(state.members, (members) => editor.presence.show(members, state.self))
+-  return <SessionText {...props} session={editor.text} shared readOnly={!canWrite} />
++  return <SessionText {...props} session={editor.text} shared autoFocus={props.autoFocus || editor.isBack} readOnly={!canWrite} />
+ }
+ 
+ function Shared({ live, ...props }: CollabTextProps & { live: LiveText }) {
+@@ -32,6 +32,11 @@ function Shared({ live, ...props }: CollabTextProps & { live: LiveText }) {
+   return (
+     <div className={styles.together}>
+       <People members={state.members} self={state.self} />
++      {state.closed && (
++        <p role="status" className="px-2 py-1 text-sm text-destructive">
++          {props.labels[`closed.${state.closed}`]}
++        </p>
++      )}
+       <Editing key={state.generation} {...props} live={live} state={state} />
+     </div>
+   )
+diff --git a/server/resources/js/ui/RichText/collab/live.ts b/server/resources/js/ui/RichText/collab/live.ts
+index 6bcad825..ab29f091 100644
+--- a/server/resources/js/ui/RichText/collab/live.ts
++++ b/server/resources/js/ui/RichText/collab/live.ts
+@@ -8,8 +8,10 @@ import { isTooLong } from '../document/size'
+ import { validateDocument, type Problem } from '../document/validate'
+ import type { RichTextLabels } from '../labels'
+ import type { DocNode } from '../model/wire'
++import { placeIn } from './ownPlace'
+ import { collabPlugins, contentOf, seedUpdate } from './plugins'
+ import { Presence } from './presence'
++import { comesBackTo, placeLeftIn } from './returning'
+ import type { CollabJoin } from './room'
+ import { CollabSession } from './session'
+ import type { SharedEditing } from './shared'
+@@ -24,7 +26,7 @@ export type LiveSources = {
+   newName: () => string
+ }
+ 
+-export type LiveEditor = { presence: Presence; text: RichTextSession }
++export type LiveEditor = { presence: Presence; text: RichTextSession; isBack: boolean }
+ 
+ function sessionOf(sources: LiveSources, shared?: SharedEditing): RichTextSession {
+   return new RichTextSession({ value: sources.value(), readOnly: shared === undefined, labels: sources.labels(), lang: documentLanguage(), onNavigate: followLink, shared })
+@@ -85,11 +87,17 @@ export function createLiveText(sources: LiveSources) {
+     save: tell,
+     caughtUp: compare,
+     newName: sources.newName,
++    outdated: () => {
++      const engine = editor?.text.rich?.engine
++      const place = engine?.getView()?.hasFocus() ? placeIn(engine.getState()) : null
++      if (place) comesBackTo(sources.place, place)
++    },
+   })
+   const open = (): LiveEditor => {
+     editor?.presence.stop()
+     const presence = new Presence(collab.doc, (state) => collab.announce(state))
+-    editor = { presence, text: sessionOf(sources, collabPlugins(collab.doc, presence)) }
++    const before = placeLeftIn(sources.place)
++    editor = { presence, text: sessionOf(sources, collabPlugins(collab.doc, presence, before)), isBack: before !== null }
+     if (toCompare) compare()
+     return editor
+   }
+diff --git a/server/resources/js/ui/RichText/collab/outbox.ts b/server/resources/js/ui/RichText/collab/outbox.ts
+index 9d7c0024..b3d11e60 100644
+--- a/server/resources/js/ui/RichText/collab/outbox.ts
++++ b/server/resources/js/ui/RichText/collab/outbox.ts
+@@ -8,6 +8,16 @@ export const RETRY_MS = 1500
+ 
+ export const pause = (ms: number) => new Promise<void>((resolve) => void later(resolve, ms))
+ 
++export async function sendAtOnce(room: CollabRoom, version: number, update: Uint8Array, name: string): Promise<number | null> {
++  let after = version
++  for (const [at, piece] of inPieces(update, name).entries()) {
++    const answer = await room.send(after, [piece], `${name}.${at}`)
++    if (answer.outcome !== 'stored') return null
++    after = answer.version
++  }
++  return after
++}
++
+ type Batch = { name: string; op: string }
+ 
+ export type OutboxHost = {
+diff --git a/server/resources/js/ui/RichText/collab/ownPlace.ts b/server/resources/js/ui/RichText/collab/ownPlace.ts
+index 0c056663..2cda7c8f 100644
+--- a/server/resources/js/ui/RichText/collab/ownPlace.ts
++++ b/server/resources/js/ui/RichText/collab/ownPlace.ts
+@@ -2,7 +2,7 @@ import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-
+ import { absolutePositionToRelativePosition, relativePositionToAbsolutePosition, ySyncPluginKey } from 'y-prosemirror'
+ import * as Y from 'yjs'
+ 
+-type Place = { anchor: Y.RelativePosition; head: Y.RelativePosition }
++export type Place = { anchor: Y.RelativePosition; head: Y.RelativePosition }
+ 
+ const key = new PluginKey('richOwnPlace')
+ 
+@@ -14,15 +14,20 @@ function behindWhatIsLeft(state: EditorState, at: number): Y.RelativePosition |
+   return found && Y.createRelativePositionFromTypeIndex(found.type, found.index, -1)
+ }
+ 
+-export function keepOwnPlace(): Plugin {
+-  let place: Place | null = null
++export function placeIn(state: EditorState): Place | null {
++  const anchor = behindWhatIsLeft(state, state.selection.anchor)
++  const head = behindWhatIsLeft(state, state.selection.head)
++  return anchor && head ? { anchor, head } : null
++}
++
++export function keepOwnPlace(before: Place | null): Plugin {
++  let place = before
++  let isBack = before === null
+   return new Plugin({
+     key,
+     view: () => ({
+       update: ({ state }) => {
+-        const anchor = behindWhatIsLeft(state, state.selection.anchor)
+-        const head = behindWhatIsLeft(state, state.selection.head)
+-        place = anchor && head ? { anchor, head } : null
++        if (isBack) place = placeIn(state)
+       },
+     }),
+     appendTransaction: (transactions, _, state) => {
+@@ -30,9 +35,12 @@ export function keepOwnPlace(): Plugin {
+       const sync = ySyncPluginKey.getState(state)
+       if (!sync?.binding || !(state.selection instanceof TextSelection)) return null
+       const [anchor, head] = [place.anchor, place.head].map((at) => relativePositionToAbsolutePosition(sync.doc, sync.type, at, sync.binding.mapping))
++      const isReturning = !isBack
++      isBack = true
+       if (typeof anchor !== 'number' || typeof head !== 'number') return null
+       if (anchor === state.selection.anchor && head === state.selection.head) return null
+-      return state.tr.setSelection(TextSelection.between(state.doc.resolve(anchor), state.doc.resolve(head)))
++      const tr = state.tr.setSelection(TextSelection.between(state.doc.resolve(anchor), state.doc.resolve(head)))
++      return isReturning ? tr.scrollIntoView() : tr
+     },
+   })
+ }
+diff --git a/server/resources/js/ui/RichText/collab/plugins.ts b/server/resources/js/ui/RichText/collab/plugins.ts
+index 261a8450..1463f1a8 100644
+--- a/server/resources/js/ui/RichText/collab/plugins.ts
++++ b/server/resources/js/ui/RichText/collab/plugins.ts
+@@ -1,15 +1,15 @@
+ import type { Node as PmNode, Schema } from 'prosemirror-model'
+ import { prosemirrorToYXmlFragment, redoCommand, undoCommand, yCursorPlugin, ySyncPlugin, ySyncPluginKey, yUndoPlugin, yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
+ import * as Y from 'yjs'
+-import { keepOwnPlace } from './ownPlace'
++import { keepOwnPlace, type Place } from './ownPlace'
+ import type { Presence } from './presence'
+ import type { SharedEditing } from './shared'
+ 
+ const BODY = 'body'
+ 
+-export function collabPlugins(doc: Y.Doc, presence: Presence): SharedEditing {
++export function collabPlugins(doc: Y.Doc, presence: Presence, before: Place | null = null): SharedEditing {
+   return {
+-    plugins: [ySyncPlugin(doc.getXmlFragment(BODY)), yCursorPlugin(presence.awareness), keepOwnPlace()],
++    plugins: [ySyncPlugin(doc.getXmlFragment(BODY)), yCursorPlugin(presence.awareness), keepOwnPlace(before)],
+     history: { plugins: [yUndoPlugin()], undo: undoCommand, redo: redoCommand },
+     isFromOthers: (tr) => Boolean(tr.getMeta(ySyncPluginKey)),
+   }
+diff --git a/server/resources/js/ui/RichText/collab/returning.ts b/server/resources/js/ui/RichText/collab/returning.ts
+new file mode 100644
+index 00000000..007a1ca6
+--- /dev/null
++++ b/server/resources/js/ui/RichText/collab/returning.ts
+@@ -0,0 +1,15 @@
++import type { Place } from './ownPlace'
++
++const LONGEST_MS = 30_000
++
++const left = new Map<string, { at: Place; until: number }>()
++
++export function comesBackTo(text: string, at: Place): void {
++  left.set(text, { at, until: Date.now() + LONGEST_MS })
++}
++
++export function placeLeftIn(text: string): Place | null {
++  const held = left.get(text)
++  left.delete(text)
++  return held && held.until > Date.now() ? held.at : null
++}
+diff --git a/server/resources/js/ui/RichText/collab/session.ts b/server/resources/js/ui/RichText/collab/session.ts
+index 12abb66f..2d242c56 100644
+--- a/server/resources/js/ui/RichText/collab/session.ts
++++ b/server/resources/js/ui/RichText/collab/session.ts
+@@ -2,9 +2,10 @@ import * as Y from 'yjs'
+ import { later } from '../../timers'
+ import { epochIn, epochOf, startOf } from './epoch'
+ import { holdPlace, markUnsent, releasePlace, wordsLeftAt, type Leaver } from './leaving'
+-import { Outbox, pause, RETRY_MS } from './outbox'
+-import type { CollabJoin, CollabMember, CollabMessage, CollabRoom } from './room'
++import { Outbox, pause, RETRY_MS, sendAtOnce } from './outbox'
++import type { CollabMessage, CollabRoom } from './room'
+ import { rankOf, writesAlone } from './roster'
++import { AT_THE_DOOR, type CollabOptions, type CollabState } from './state'
+ import { fromText, inPieces, Pieces, toText } from './wire'
+ 
+ const QUIET_MS = 2000
+@@ -13,25 +14,15 @@ const SEED_AGAIN_MS = 10_000
+ const LEAVE_MS = 5 * 60_000
+ const FLUSH_MS = 10_000
+ const STEP_MS = 50
++const RENEWED_MS = 3000
+ 
+ export const REMOTE = 'remote'
+ 
+-export type CollabState = { isReady: boolean; canWrite: boolean; isClosed: boolean; members: readonly CollabMember[]; self: string; generation: number }
+-
+-export type CollabOptions = {
+-  place: string
+-  join: CollabJoin
+-  seed: () => Uint8Array
+-  save: () => void
+-  caughtUp: () => void
+-  newName: () => string
+-}
+-
+ type Joined = Extract<CollabMessage, { t: 'joined' }>
+ 
+ export class CollabSession implements Leaver {
+   doc = new Y.Doc()
+-  state: CollabState = { isReady: false, canWrite: false, isClosed: false, members: [], self: '', generation: 0 }
++  state = AT_THE_DOOR
+   private room: CollabRoom | null = null
+   private applied = 0
+   private known = 0
+@@ -39,11 +30,13 @@ export class CollabSession implements Leaver {
+   private told = 0
+   private isLeaving = false
+   private isHandedOver = false
++  private isOutdated = false
+   private readonly pieces = new Pieces()
+   private readonly outbox: Outbox
+   private readonly listeners = new Set<() => void>()
+   private cancelSave: (() => void) | null = null
+   private cancelSeed: (() => void) | null = null
++  private cancelTold: (() => void) | null = null
+ 
+   constructor(private readonly options: CollabOptions) {
+     this.outbox = new Outbox({
+@@ -82,6 +75,7 @@ export class CollabSession implements Leaver {
+     this.isLeaving = true
+     this.cancelSave?.()
+     this.cancelSeed?.()
++    this.cancelTold?.()
+     holdPlace(this.options.place, this)
+     void this.leave()
+   }
+@@ -126,7 +120,7 @@ export class CollabSession implements Leaver {
+ 
+   private async leave(): Promise<void> {
+     const start = Date.now()
+-    while (this.state.isReady && !this.isSettled() && this.room && this.state.canWrite && Date.now() - start < (this.outbox.isEmpty ? FLUSH_MS : LEAVE_MS)) {
++    while (this.hasWordsToGive() && Date.now() - start < (this.outbox.isEmpty ? FLUSH_MS : LEAVE_MS)) {
+       await this.outbox.flush()
+       if (!this.isSettled()) await pause(this.outbox.isEmpty ? STEP_MS : RETRY_MS)
+     }
+@@ -137,6 +131,11 @@ export class CollabSession implements Leaver {
+     this.room?.leave()
+   }
+ 
++  private hasWordsToGive(): boolean {
++    if (this.isOutdated) return this.state.isReady && !this.outbox.isEmpty
++    return this.state.isReady && !this.isSettled() && this.room !== null && this.state.canWrite
++  }
++
+   private isSettled(): boolean {
+     return this.state.isReady && this.outbox.isEmpty && this.applied >= this.known && !this.pieces.incomplete
+   }
+@@ -213,24 +212,13 @@ export class CollabSession implements Leaver {
+ 
+   private async sendSeed(): Promise<void> {
+     const update = startOf(this.options.seed(), this.options.newName())
+-    const stored = await this.sendFirst(update)
++    const stored = this.room && (await sendAtOnce(this.room, this.known, update, this.options.newName()))
+     if (stored === null || this.state.isReady) return
+     Y.applyUpdate(this.doc, update, REMOTE)
+     this.applied = this.known = this.covered = this.told = stored
+     this.ready()
+   }
+ 
+-  private async sendFirst(update: Uint8Array): Promise<number | null> {
+-    const name = this.options.newName()
+-    let after = this.known
+-    for (const [at, piece] of inPieces(update, name).entries()) {
+-      const answer = await this.room?.send(after, [piece], `${name}.${at}`)
+-      if (answer?.outcome !== 'stored') return null
+-      after = answer.version
+-    }
+-    return after
+-  }
+-
+   private allow(write: boolean): void {
+     const isNew = write && !this.state.canWrite
+     this.set({ canWrite: write })
+@@ -241,11 +229,15 @@ export class CollabSession implements Leaver {
+   }
+ 
+   private closed(reason: 'revoked' | 'updated' | 'reverted'): void {
++    if (reason === 'updated') this.options.outdated?.()
+     this.room = null
+-    if (reason !== 'reverted') {
+-      this.set({ canWrite: false, isClosed: true })
++    if (reason === 'updated') {
++      this.isOutdated = true
++      this.set({ canWrite: false })
++      this.cancelTold = later(() => this.set({ closed: reason }), RENEWED_MS)
+       return
+     }
++    if (reason === 'revoked') return this.set({ canWrite: false, closed: reason })
+     this.restart()
+     if (!this.isLeaving) this.start()
+   }
+diff --git a/server/resources/js/ui/RichText/collab/state.ts b/server/resources/js/ui/RichText/collab/state.ts
+new file mode 100644
+index 00000000..b14b4c47
+--- /dev/null
++++ b/server/resources/js/ui/RichText/collab/state.ts
+@@ -0,0 +1,15 @@
++import type { CollabJoin, CollabMember } from './room'
++
++export type CollabState = { isReady: boolean; canWrite: boolean; closed: 'revoked' | 'updated' | null; members: readonly CollabMember[]; self: string; generation: number }
++
++export type CollabOptions = {
++  place: string
++  join: CollabJoin
++  seed: () => Uint8Array
++  save: () => void
++  caughtUp: () => void
++  newName: () => string
++  outdated?: () => void
++}
++
++export const AT_THE_DOOR: CollabState = { isReady: false, canWrite: false, closed: null, members: [], self: '', generation: 0 }
+diff --git a/server/resources/js/ui/RichText/collab/updated.dom.test.tsx b/server/resources/js/ui/RichText/collab/updated.dom.test.tsx
+new file mode 100644
+index 00000000..7d28f879
+--- /dev/null
++++ b/server/resources/js/ui/RichText/collab/updated.dom.test.tsx
+@@ -0,0 +1,123 @@
++import { act, createElement } from 'react'
++import { TextSelection } from 'prosemirror-state'
++import { createRoot, type Root } from 'react-dom/client'
++import { afterEach, beforeEach, expect, test, vi } from 'vitest'
++import { richTextLabels } from '../labels'
++import type { DocNode } from '../model/wire'
++import { CollabText } from './CollabText'
++import { createLiveText, type LiveText } from './live'
++import { hasUnsentWords } from './leaving'
++import { TestRoom } from './testing/testRoom'
++
++Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
++
++const labels = richTextLabels((key) => key)
++const text: DocNode = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'The boat house needs paint' }] }] }
++let roots: Root[] = []
++let names = 0
++
++const pass = (ms = 200) => act(() => vi.advanceTimersByTimeAsync(ms))
++
++async function open(room: TestRoom, seat: string) {
++  const root = createRoot(document.body.appendChild(document.createElement('div')))
++  roots = [...roots, root]
++  await act(async () => root.render(createElement(CollabText, { place: 'page/1', join: room.join(seat), value: text, labels, attach: () => () => undefined, newName: () => `n${++names}`, onSave: () => undefined })))
++  await pass()
++}
++
++function writing(room: TestRoom, seat: string) {
++  const live = createLiveText({ place: 'page/1', join: room.join(seat), value: () => text, labels: () => labels, onSave: () => undefined, onRefused: () => undefined, newName: () => `n${++names}` })
++  live.collab.start()
++  return live
++}
++
++async function shownIn(live: LiveText) {
++  await pass()
++  const editor = live.open()
++  const engine = editor.text.rich?.engine
++  engine?.attach(document.body.appendChild(document.createElement('div')))
++  await pass()
++  const cursor = () => engine?.getState().selection.head
++  const put = (at: number) => {
++    engine?.focus()
++    const state = engine?.getState()
++    if (state) engine?.getView()?.dispatch(state.tr.setSelection(TextSelection.create(state.doc, at)))
++  }
++  const type = (words: string) => {
++    const state = engine?.getState()
++    if (state) engine?.getView()?.dispatch(state.tr.insertText(words))
++  }
++  return { isBack: editor.isBack, cursor, put, type, written: () => engine?.getState().doc.textContent }
++}
++
++const updated = (room: TestRoom, seat: string) =>
++  act(async () => {
++    const held = room.seat(seat)
++    room.seats = room.seats.filter((other) => other !== held)
++    held.listen({ t: 'closed', reason: 'updated' })
++  })
++
++beforeEach(() => vi.useFakeTimers())
++afterEach(async () => {
++  await act(async () => roots.forEach((root) => root.unmount()))
++  roots = []
++  await pass(600_000)
++  document.body.replaceChildren()
++  vi.useRealTimers()
++})
++
++test('whoever writes when the app is updated goes on at the same place', async () => {
++  const room = new TestRoom()
++  const before = writing(room, 'before')
++  const first = await shownIn(before)
++  first.put(9)
++  expect(first.cursor()).toBe(9)
++
++  await updated(room, 'before')
++  before.stop()
++  const after = writing(room, 'after')
++  const second = await shownIn(after)
++
++  expect([first.isBack, second.isBack, second.cursor()]).toEqual([false, true, 9])
++  after.stop()
++})
++
++test('words that were not sent yet when the app is updated are in the text afterwards', async () => {
++  const room = new TestRoom()
++  const before = writing(room, 'before')
++  const first = await shownIn(before)
++  first.put(9)
++  first.type(' and')
++
++  await updated(room, 'before')
++  before.stop()
++  expect(hasUnsentWords()).toBe(true)
++  const after = writing(room, 'after')
++  const second = await shownIn(after)
++  await pass(5000)
++
++  expect(second.written()).toBe('The boat and house needs paint')
++  expect(hasUnsentWords()).toBe(false)
++  after.stop()
++})
++
++test('a text that stays closed says why, but not while the page loads itself again', async () => {
++  const room = new TestRoom()
++  await open(room, 'before')
++  const told = () => [...document.querySelectorAll('[role="status"]')].map((line) => line.textContent).join('')
++
++  await updated(room, 'before')
++  expect(told()).toBe('')
++  await pass(5000)
++
++  expect(told()).toBe('closed.updated')
++})
++
++test('whoever may no longer open the text is told at once', async () => {
++  const room = new TestRoom()
++  await open(room, 'before')
++
++  await act(async () => room.seat('before').listen({ t: 'closed', reason: 'revoked' }))
++
++  expect(document.querySelector('[role="status"]')?.textContent).toBe('closed.revoked')
++})
+diff --git a/server/resources/js/ui/RichText/labels.ts b/server/resources/js/ui/RichText/labels.ts
+index f2d681b1..282dd632 100644
+--- a/server/resources/js/ui/RichText/labels.ts
++++ b/server/resources/js/ui/RichText/labels.ts
+@@ -137,6 +137,8 @@ export const RICH_TEXT_LABELS = [
+   'tooLarge',
+   'nearlyFull',
+   'tooLong',
++  'closed.updated',
++  'closed.revoked',
+   'upload.type',
+   'upload.size',
+ ] as const
+-- 
+2.43.0
+
