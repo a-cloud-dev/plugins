@@ -2,7 +2,7 @@ import { Button, Form, IconButton, List, ListItem, Row, Section, Select, SidePan
 import { ChangeMeeting } from '../dialogs/ChangeMeeting.tsx'
 import { CancelMeeting } from '../dialogs/CancelMeeting.tsx'
 import { post, remove, type MemberView, type Talk } from '../generated.ts'
-import { newKey, type Act, type Outcome } from '../shared/act.ts'
+import { newKey, talkTo, type Act, type Outcome } from '../shared/act.ts'
 import { whenOf } from '../shared/clock.ts'
 import { PeoplePicker, type Chosen } from '../shared/PeoplePicker.tsx'
 import { plainOf } from '../shared/plain.ts'
@@ -24,12 +24,8 @@ function Members({ data: { room, head }, me, act }: Props) {
   const [past, setPast] = useState(false)
   const at = `/c/${room.id}` as const
   const shown = head.members.filter((member) => member.membership === 'join' || member.membership === 'invite')
-  const talk = async (person: string) => {
-    const { value } = await act.ask<Outcome>(post('/talk'), { people: [person], key: newKey() })
-    if (value?.go) act.go(value.go)
-  }
   const choose = (member: MemberView, id: string) => {
-    if (id === 'talk') void talk(member.person)
+    if (id === 'talk') void talkTo(act, member.person)
     else if (id === 'expel') void act.run(post(`${at}/expel`), { person: member.person }, t('member.removed'))
     else void act.run(post(`${at}/role`), { person: member.person, role: member.role === 'member' ? 'moderator' : 'member' })
   }

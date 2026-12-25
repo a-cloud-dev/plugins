@@ -17,7 +17,7 @@ export type Chosen = { key: string; name: string; id: string | null; failed: boo
 function useBeats(thread: string | null, saved: string) {
   const { call, data } = useLink()
   const typed = useRef(0)
-  const kept = useRef(saved)
+  const kept = useRef<string | null>(saved)
   const since = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const waiting = useRef<string | null>(null)
@@ -29,7 +29,12 @@ function useBeats(thread: string | null, saved: string) {
     waiting.current = null
     if (text === null || text === kept.current) return
     kept.current = text
-    saving.current = saving.current.then(() => call(`${at}/draft`, { thread, text }))
+    saving.current = saving.current.then(async () => {
+      const { ok } = await call(`${at}/draft`, { thread, text })
+      if (ok || kept.current !== text) return
+      kept.current = null
+      waiting.current ??= text
+    })
   }
   useEffect(() => {
     const leaving = ['blur', 'pagehide'] as const

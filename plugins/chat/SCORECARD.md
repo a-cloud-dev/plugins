@@ -258,6 +258,8 @@ Eighth walk (25 December), ada and ben: every line that was only proven by tests
 
 Ninth walk, an update while two people write: the draft from the first load came back and was saved over the newer one (`core-fix/bell`, second patch; 4 letters of 95 are lost now, 45 before). The same happened in Chat alone after going back in the browser; a page now knows which draft is newer. The caret stood before a draft instead of behind it, in five places.
 
+Tenth walk, a broken connection: a first message to somebody was lost when the chat was made and the sending failed, "Write" in the details and in a team said nothing, and a draft that was not saved was never tried again. All three mended; the first message and the draft run in the browser.
+
 A fresh cloud (25 December): each area says what to do first, wide in English and on a phone in German, without an error of the page. An update from 0.2.0 with data and two open pages: 41 tables the same, only the new ones empty; a draft stayed, a message sent from the page that was open before arrived on the other open page.
 
 A chat can be moved to a new section from its own menu (run); before, a new section was only found behind the own picture. The dialogs for a new team, a new section and calling off were run with the keyboard alone: they open in their first field (calling off on "Keep it"), Escape closes them and the keyboard is back where it was.

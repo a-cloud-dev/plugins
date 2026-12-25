@@ -16,10 +16,10 @@ export function People({ frame }: Data) {
   const start = async () => {
     setBusy(true)
     const { ok, value, reason } = await act.ask<Outcome>(post('/talk'), { people: people.map((person) => person.id), name: people.length > 1 ? name : '', key: `${key}-${people.length}` })
-    if (ok && value?.go && text.trim() !== '') await say(value.go)
+    const isSaid = ok && value?.go ? text.trim() === '' || (await say(value.go)) : false
     setBusy(false)
     if (!ok) act.say(reason)
-    else if (value?.go) act.go(value.go)
+    else if (isSaid && value?.go) act.go(value.go)
   }
   return (
     <Frame title={t('message.new')} frame={frame} at="chat" act={act} listed writing unsaved={text !== '' || name !== ''}>

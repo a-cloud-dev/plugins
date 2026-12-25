@@ -1,5 +1,5 @@
 import { useCall, useState, useT, useVisit, type Json } from '@a-cloud/ui'
-import type { DeletePath, PostPath } from '../generated.ts'
+import { post, type DeletePath, type PostPath } from '../generated.ts'
 
 export type Outcome = { event: string | null; go: string | null; note: string | null; events?: string[] }
 type Result<T> = { ok: boolean; value: T | undefined; reason: string }
@@ -46,4 +46,10 @@ export function useAct(): Act {
   }
 
   return { ask, run, drop, say, go: (path) => void visit('get', path), message: told.message, count: told.count }
+}
+
+export async function talkTo(act: Act, person: string): Promise<void> {
+  const { ok, value, reason } = await act.ask<Outcome>(post('/talk'), { people: [person], key: newKey() })
+  if (!ok) act.say(reason)
+  else if (value?.go) act.go(value.go)
 }

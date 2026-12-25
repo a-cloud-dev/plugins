@@ -1,6 +1,6 @@
 import { Button, Callout, Empty, List, ListItem, Row, Section, Select, ToggleChip, useT } from '@a-cloud/ui'
-import { post, type Search as Data } from '../generated.ts'
-import { problemKey, useAct, type Outcome } from '../shared/act.ts'
+import type { Search as Data } from '../generated.ts'
+import { problemKey, talkTo, useAct } from '../shared/act.ts'
 import { searchPath } from '../shared/finding.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { Hits } from '../shared/Hits.tsx'
@@ -40,11 +40,6 @@ export function Search({ frame, query, people, hits, next, problem }: Data) {
   }
   const isPlain = words !== '' && words === query.trim()
   const chats = isPlain ? matching(frame.rooms.filter((room) => !(room.kind === 'direct' && people.some((person) => person.name === room.name))), words).slice(0, MOST_CHATS) : []
-  const talk = async (person: string) => {
-    const { ok, value, reason } = await act.ask<Outcome>(post('/talk'), { people: [person], key: `search-${person}` })
-    if (!ok) act.say(reason)
-    else if (value?.go) act.go(value.go)
-  }
   const isFound = hits.length + people.length + chats.length > 0
   return (
     <Frame title={t('nav.search')} frame={frame} at="chat" act={act} listed find={{ placeholder: t('search.label'), value: words, onSearch: (typed) => change({ words: typed }) }}>
@@ -53,7 +48,7 @@ export function Search({ frame, query, people, hits, next, problem }: Data) {
       {people.length === 0 ? null : (
         <Section title={t('search.people')}>
           <List label={t('search.people')}>
-            {people.map((person) => <ListItem key={person.id} title={person.name} description={statusText(person.status) || undefined} marked={wordsIn(query)} leading={[{ kind: 'avatar', name: person.name }]} onPress={() => void talk(person.id)} />)}
+            {people.map((person) => <ListItem key={person.id} title={person.name} description={statusText(person.status) || undefined} marked={wordsIn(query)} leading={[{ kind: 'avatar', name: person.name }]} onPress={() => void talkTo(act, person.id)} />)}
           </List>
         </Section>
       )}

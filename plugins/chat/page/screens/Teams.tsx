@@ -2,7 +2,7 @@ import { Button, Empty, List, ListItem, Row, Section, Stack, Text, TextField, us
 import { NewChannel } from '../dialogs/NewChannel.tsx'
 import { TagDialog } from '../dialogs/TagDialog.tsx'
 import { post, remove, type TagView, type TeamLine, type TeammateView, type Teams as Data } from '../generated.ts'
-import { newKey, useAct, type Act, type Outcome } from '../shared/act.ts'
+import { talkTo, useAct, type Act, type Outcome } from '../shared/act.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { PeoplePicker, type Chosen } from '../shared/PeoplePicker.tsx'
 import { pathOf, titleOf } from '../shared/rooms.ts'
@@ -17,11 +17,10 @@ function Mates({ team, mates, me, act }: { team: TeamLine; mates: TeammateView[]
     if (ok) setPeople([])
     act.say(ok ? t(value?.note ?? 'member.asked') : reason)
   }
-  const choose = async (mate: TeammateView, id: string) => {
+  const choose = (mate: TeammateView, id: string) => {
     if (id === 'owner') return void act.run(post(`${at}/owner`), { person: mate.person, owner: !mate.owner })
     if (id === 'remove') return void act.run(post(`${at}/remove`), { person: mate.person }, t('member.removed'))
-    const { value } = await act.ask<Outcome>(post('/talk'), { people: [mate.person], key: newKey() })
-    if (value?.go) act.go(value.go)
+    void talkTo(act, mate.person)
   }
   const actionsOf = (mate: TeammateView) => [
     ...(mate.person === me ? [] : [{ id: 'talk', icon: 'comment' as const, label: t('member.talk') }]),

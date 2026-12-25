@@ -47,6 +47,14 @@ en = "Activity in the dark look, with the place opened beside the list"
 de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
+version = "0.3.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["When the connection breaks, the first message to somebody stays in its field, and a draft is saved later."]
+de = ["Bricht die Verbindung ab, bleibt die erste Nachricht an jemanden im Feld stehen, und ein Entwurf wird später gespeichert."]
+
+[[changelog]]
 version = "0.3.3"
 date = "2026-12-25"
 
