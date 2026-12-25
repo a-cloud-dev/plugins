@@ -249,3 +249,35 @@ fn a_refusal_speaks_the_language_of_the_person() {
     assert_eq!(said("en"), "Unknown field foo");
     assert_eq!(said(""), "Unknown field foo");
 }
+
+#[test]
+fn an_environment_is_a_field_of_the_project_and_is_searched_by_its_name() {
+    let (mut w, [_, task, _, bug]) = nets();
+    let field =
+        json!({"action": "addField", "name": "Environment", "kind": "paragraph", "options": []});
+    let answer = w.app.post("/NET/config", &field);
+    w.ok(answer);
+    let field = w.named("NET", "fields", "Environment");
+    patch(
+        &mut w,
+        bug,
+        json!({"values": {field.to_string(): "Linux on the pier"}}),
+    );
+    patch(
+        &mut w,
+        task,
+        json!({"values": {field.to_string(): "Harbour office"}}),
+    );
+    all(
+        &mut w,
+        &[
+            ("environment ~ linux", &["NET-4"]),
+            ("environment ~ \"harbour office\"", &["NET-2"]),
+            (
+                "project = NET AND environment is EMPTY",
+                &["NET-1", "NET-3"],
+            ),
+            ("environment is not EMPTY", &["NET-2", "NET-4"]),
+        ],
+    );
+}
