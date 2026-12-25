@@ -14,7 +14,7 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 ## 32. Ten seconds until the first word
 
 - **What happens:** a connection to a worker's port on which the other side says nothing for 10 seconds is closed by a.cloud (`first_data` in `crates/runtime/src/service/limits.rs`). Mail itself would wait 60. The documentation does not name the limit.
-- **What a person notices:** a mail program that shows an unknown certificate and asks whether to trust it has lost its connection by the time the person has read the question. Seen with Thunderbird 153 and Evolution.
+- **What a person notices:** a mail program that shows an unknown certificate and asks whether to trust it has lost its connection by the time the person has read the question. Seen while walking with real programs against a server with a certificate of its own.
 - **Wished:** 60 seconds, or a value the plugin names, and a line in the documentation. RFC 5321 asks a mail server for five minutes.
 - **My answer until then:** leave it. With a certificate the program knows, nobody meets it.
 

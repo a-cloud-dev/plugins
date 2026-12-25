@@ -68,6 +68,8 @@ fn odd_heads_still_name_sender_and_subject() {
         read(stored.as_bytes()),
         (wanted.to_owned(), "Hi".to_owned())
     );
+    let bent = "see \u{202e}gnp.exe";
+    assert_eq!(body("text/plain", bent.as_bytes()), "see gnp.exe");
     let turned = "Subject: bill \u{202e}fdp.exe\n\nHi";
     assert_eq!(read(turned.as_bytes()).0, "||bill fdp.exe");
 }

@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.8"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Hidden signs can no longer turn a file name in a mail around."]
+de = ["Versteckte Zeichen können einen Dateinamen in einer E-Mail nicht mehr umdrehen."]
+
+[[changelog]]
 version = "0.8.7"
 date = "2026-12-25"
 

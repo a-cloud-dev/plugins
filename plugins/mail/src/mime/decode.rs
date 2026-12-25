@@ -178,7 +178,9 @@ pub fn text_of(part: &Part, raw: &[u8]) -> String {
         _ => None,
     };
     let text = charset::text(given.or_else(inside).as_deref(), &bytes);
-    let text = text.replace("\r\n", "\n").replace('\0', "");
+    let text = text
+        .replace("\r\n", "\n")
+        .replace(['\0', '\u{202d}', '\u{202e}'], "");
     let says = |name: &str, wanted: &str| {
         let found = part.param(name);
         found.is_some_and(|found| found.eq_ignore_ascii_case(wanted))
