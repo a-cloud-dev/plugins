@@ -1,7 +1,7 @@
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::{Wiki, is_refused};
+use crate::kit::{Wiki, is_refused, mention};
 
 fn share(wiki: &mut Wiki, page: i64, people: &[&str], words: &str) -> Answer {
     let input = json!({"people": people, "words": words});
@@ -190,4 +190,25 @@ fn a_restricted_page_opens_while_sharing_to_nobody_but_the_chosen() {
     assert_eq!(let_in(wiki.ada(), page, "3", "view"), Answer::Done);
     assert!(!wiki.cleo().is_closed(page));
     assert!(wiki.ben().is_closed(page));
+}
+
+#[test]
+fn whoever_mentions_somebody_without_access_learns_it() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "edit");
+    let page = wiki.page(space, None, "Tide table", "x");
+    let path = format!("/pages/{page}/unseen");
+    assert_eq!(wiki.ada().data(&path), json!([]));
+    wiki.publish(page, "Tide table", mention(3));
+    let cleo = json!([{"id": "3", "name": "Cleo Diaz"}]);
+    assert_eq!(wiki.data(&path), cleo);
+    assert_eq!(wiki.ben().data(&path), json!([]));
+    assert_eq!(wiki.cleo().get(&path), Answer::NotFound);
+    let comments = format!("/pages/{page}/comments");
+    wiki.ben().post(&comments, json!({"body": mention(3)}));
+    assert_eq!(wiki.data(&path), cleo);
+    assert_eq!(let_in(wiki.ada(), page, "3", "view"), Answer::Done);
+    assert_eq!(wiki.data(&path), json!([]));
+    assert_eq!(wiki.ben().data(&path), json!([]));
 }

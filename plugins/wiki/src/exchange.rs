@@ -29,6 +29,7 @@ pub mod handlers {
     use crate::status::{self, Status};
     use crate::ticks::{self, TickInput};
     use crate::together;
+    use crate::unseen;
     use crate::versions;
     use crate::watching::{self, WatchInput};
 
@@ -86,6 +87,11 @@ pub mod handlers {
     #[get("/pages/{id}/share/{person}", read_only)]
     fn share_door(id: Id, person: String) -> Result<Answer> {
         data(&sharing::door(&Access::load()?, id, &person)?)
+    }
+
+    #[get("/pages/{id}/unseen", read_only)]
+    fn unseen_by(id: Id) -> Result<Answer> {
+        data(&unseen::named(&Access::load()?, id)?)
     }
 
     #[post("/pages/{id}/share")]

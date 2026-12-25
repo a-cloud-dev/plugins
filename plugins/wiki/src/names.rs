@@ -26,6 +26,10 @@ impl Names {
         Ok(Self(found))
     }
 
+    pub fn knows(&self, id: &str) -> bool {
+        self.0.contains_key(id)
+    }
+
     pub fn name(&self, id: &str) -> String {
         self.0.get(id).cloned().unwrap_or_else(|| "?".to_owned())
     }

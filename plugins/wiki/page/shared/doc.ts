@@ -22,3 +22,9 @@ export const boxes = (node: Doc | null): boolean[] => {
   const mark = (node.attrs?.list as { text?: string } | null | undefined)?.text ?? ''
   return [...(mark === '☐' || DONE.includes(mark) ? [DONE.includes(mark)] : []), ...(node.content ?? []).flatMap(boxes)]
 }
+
+export function mentioned(node: Doc | null): string[] {
+  if (node === null) return []
+  const own = node.type === 'mention' ? [String(node.attrs?.userId ?? '')] : []
+  return [...own, ...(node.content ?? []).flatMap(mentioned)]
+}

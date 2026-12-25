@@ -1,4 +1,4 @@
-import { Button, Dialog, Form, List, ListItem, Row, Select, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
+import { Button, Dialog, Form, List, ListItem, Row, Select, Stack, Text, TextField, useEffect, useState, useT } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
 import type { Party } from '../shared/types.ts'
@@ -8,9 +8,9 @@ type Door = { is_open: boolean; may_open: boolean; space: string | null; pages: 
 
 const ROLES = ['view', 'comment', 'edit']
 
-export function Share({ page, me, act, onClose }: { page: number; me: string; act: Act; onClose: () => void }) {
+export function Share({ page, me, chosen, act, onClose }: { page: number; me: string; chosen: Party[]; act: Act; onClose: () => void }) {
   const t = useT()
-  const [people, setPeople] = useState<Party[]>([])
+  const [people, setPeople] = useState(chosen)
   const [words, setWords] = useState('')
   const [failed, setFailed] = useState(false)
   const { ask } = useAsk()
@@ -20,11 +20,15 @@ export function Share({ page, me, act, onClose }: { page: number; me: string; ac
     const door = doors[one.id]
     return door && !door.is_open ? [door] : []
   })
-  const add = async (party: Party) => {
-    setPeople([...people, party])
+  const look = async (party: Party) => {
     const door = await ask<Door | null>(`/pages/${page}/share/${encodeURIComponent(party.id)}`, null)
     setDoors((all) => ({ ...all, [party.id]: door }))
   }
+  const add = (party: Party) => {
+    setPeople([...people, party])
+    void look(party)
+  }
+  useEffect(() => chosen.forEach((party) => void look(party)), [])
   const isStuck = closed.some((door) => !door.may_open)
   const opened = closed.filter((door) => door.may_open)
   const spaces = opened.flatMap((door) => (door.space === null ? [] : [door.space]))
@@ -39,7 +43,7 @@ export function Share({ page, me, act, onClose }: { page: number; me: string; ac
     <Dialog title={t('share.title')} description={t('share.body')} open onClose={onClose}>
       <Form onSubmit={() => void send()}>
         <Stack gap={3}>
-          <PeoplePicker label={t('share.people')} persons without={[{ kind: 'user', id: me, name: '' }, ...people]} onPick={(party) => void add(party)} />
+          <PeoplePicker label={t('share.people')} persons without={[{ kind: 'user', id: me, name: '' }, ...people]} onPick={add} />
           {people.length === 0 ? null : (
             <List label={t('share.people')}>
               {people.map((one) => (

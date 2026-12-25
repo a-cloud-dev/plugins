@@ -16,6 +16,7 @@ import { Backlinks, Labels } from '../page/Extras.tsx'
 import { Attachments } from '../page/Files.tsx'
 import { Gone, Header, type Tool } from '../page/Header.tsx'
 import { PostDay } from '../page/PostDay.tsx'
+import { Unseen } from '../page/Unseen.tsx'
 import { StatusLine } from '../page/StatusLine.tsx'
 import type { Marks } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
@@ -23,7 +24,7 @@ import { minutes } from '../shared/doc.ts'
 import { fill, joined, when } from '../shared/format.ts'
 import { marked, within } from '../shared/passage.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { reaches, type AskRow, type Attachment, type Fill, type FrameData, type Node, type PageInfo, type Passage, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
+import { reaches, type AskRow, type Attachment, type Fill, type FrameData, type Node, type PageInfo, type Party, type Passage, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
 
 export type WikiPageData = {
   frame: FrameData
@@ -106,7 +107,17 @@ export function WikiPage(data: WikiPageData) {
   const canEdit = live && reaches(page.role, 'edit')
   const canComment = live && reaches(page.role, 'comment')
   const open = comments.filter((one) => one.parent === null && one.resolved_at === null).length
-  const close = () => setTool(null)
+  const [chosen, setChosen] = useState<Party[]>([])
+  const [shared, setShared] = useState(0)
+  const close = () => {
+    setTool(null)
+    setChosen([])
+    setShared((count) => count + 1)
+  }
+  const share = (people: Party[]) => {
+    setChosen(people)
+    setTool('share')
+  }
   const [writing, setWriting] = useState(false)
   const toggle = (toWrite: boolean) => {
     setWriting(toWrite)
@@ -122,6 +133,7 @@ export function WikiPage(data: WikiPageData) {
     <Frame title={page.title || t('untitled')} frame={frame} at="page" act={act} titled readable={!wide && data.home === null}>
       <Header page={page} frame={frame} act={act} wide={wide} panel={panel} comments={open} onWide={() => setWide(!wide)} onTool={setTool} onComments={() => toggle(false)} onWrite={() => toggle(true)} />
       <Gone page={page} act={act} />
+      {live ? <Unseen page={page} doc={doc} comments={comments} asked={shared} onShare={share} /> : null}
       <Asks asks={data.asks} act={act} />
       <Cover page={page} attachments={attachments} drawn={data.banner} home={data.home !== null} canEdit={canEdit} act={act} />
       <TitleField label={t('page.title')} value={page.title || t('untitled')} mark={page.emoji || undefined} readOnly />
@@ -140,7 +152,7 @@ export function WikiPage(data: WikiPageData) {
       {tool === 'status' ? <StatusPick page={page} space={frame.space?.key ?? ''} act={act} onClose={close} /> : null}
       {tool === 'owner' ? <Owner page={page} act={act} onClose={close} /> : null}
       {tool === 'watchers' ? <Watchers page={page.id} act={act} onClose={close} /> : null}
-      {tool === 'share' ? <Share page={page.id} me={page.me.id} act={act} onClose={close} /> : null}
+      {tool === 'share' ? <Share page={page.id} me={page.me.id} chosen={chosen} act={act} onClose={close} /> : null}
       {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}
       {tool === 'template' ? <SaveTemplate page={page.id} title={page.title} act={act} onClose={close} /> : null}
       {tool === 'excerpt' ? <Excerpt page={page.id} act={act} onClose={close} /> : null}
