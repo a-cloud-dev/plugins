@@ -1,4 +1,5 @@
 use crate::made::{act, again, ask, desk, found, pages};
+use pdf_editor::Desk;
 use serde_json::{Value, json};
 
 const SCAN: &[u8] = include_bytes!("../../../docs/examples/scan.pdf");
@@ -138,4 +139,88 @@ fn words_of_a_leaning_page_lie_along_their_line() {
     let falls = top("right") - top("left");
     let wanted = 460.0 * 2.0_f64.to_radians().sin();
     assert!((falls - wanted).abs() < 2.0, "{falls} is not {wanted}");
+}
+
+fn leaning(by: f64) -> Desk {
+    let mut desk = desk(SCAN.to_vec());
+    let order = json!({ "on": "scan", "do": "straighten", "pages": [{ "page": 0, "lean": -by }] });
+    act(&mut desk, order);
+    again(&desk)
+}
+
+fn dark(desk: &mut Desk) -> Vec<bool> {
+    let asked = json!({ "page": 0, "scale": 1.0 }).to_string();
+    let drawn = desk.picture(&asked).unwrap();
+    drawn[8..].chunks(4).map(|dot| dot[1] < 128).collect()
+}
+
+fn unlike(a: &[bool], b: &[bool]) -> f64 {
+    let ink = a.iter().filter(|dot| **dot).count() as f64;
+    a.iter().zip(b).filter(|(a, b)| a != b).count() as f64 / ink
+}
+
+#[test]
+fn a_leaning_page_is_put_straight_and_one_step_back_undoes_it() {
+    let straight = dark(&mut desk(SCAN.to_vec()));
+    let mut desk = leaning(3.0);
+    let leant = dark(&mut desk);
+
+    act(
+        &mut desk,
+        json!({ "on": "scan", "do": "straighten", "pages": [{ "page": 0, "lean": 3.0 }] }),
+    );
+    let mended = unlike(&straight, &dark(&mut again(&desk)));
+    desk.undo().unwrap();
+
+    assert!(mended * 3.0 < unlike(&straight, &leant), "{mended}");
+    assert_eq!(dark(&mut desk), leant);
+}
+
+#[test]
+fn words_read_on_a_leaning_page_are_put_straight_with_it() {
+    let mut desk = leaning(3.0);
+    let words = json!([{ "text": "Bootshaus", "box": [220, 44, 100, 15], "sure": 96 }]);
+    act(
+        &mut desk,
+        json!({ "on": "scan", "do": "lay", "pages": [{ "page": 0, "lean": 3.0, "words": words }] }),
+    );
+
+    act(
+        &mut desk,
+        json!({ "on": "scan", "do": "straighten", "pages": [{ "page": 0, "lean": 3.0 }] }),
+    );
+
+    over(
+        &found(&mut again(&desk), 0, "Bootshaus")[0],
+        [220.0, 44.0, 100.0, 15.0],
+    );
+}
+
+#[test]
+fn a_grey_scan_gets_white_paper_and_keeps_its_words() {
+    let mut desk = leaning(1.0);
+    act(
+        &mut desk,
+        laid(json!([{ "text": "Bootshaus", "box": [220, 44, 100, 15], "sure": 96 }])),
+    );
+    let paper = |desk: &mut Desk| {
+        let asked = json!({ "page": 0, "scale": 0.5 }).to_string();
+        let drawn = desk.picture(&asked).unwrap();
+        let mut light: Vec<u8> = drawn[8..].chunks(4).map(|dot| dot[1]).collect();
+        light.sort_unstable();
+        light[light.len() / 2]
+    };
+    let before = paper(&mut desk);
+
+    let done = act(
+        &mut desk,
+        json!({ "on": "scan", "do": "clean", "pages": [0] }),
+    );
+
+    let mut later = again(&desk);
+    assert_eq!(done["cleaned"], json!([0]));
+    assert!(paper(&mut later) >= before);
+    assert_eq!(found(&mut later, 0, "Bootshaus").len(), 1);
+    desk.undo().unwrap();
+    assert_eq!(paper(&mut desk), before);
 }

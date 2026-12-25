@@ -1,5 +1,5 @@
 import { cleaned } from './clean.ts'
-import { leanOf, straightened } from './lean.ts'
+import { leanEitherWay, leanOf, straightened } from './lean.ts'
 
 type Api = {
   Init(folder: string, languages: string, mode: number): number
@@ -38,7 +38,7 @@ function learn(models: Record<string, Uint8Array>): void {
   api = made
 }
 
-function grey(picture: ImageBitmap, turn: number): { file: Uint8Array; lean: number } {
+function grey(picture: ImageBitmap, turn: number): { page: Uint8Array; width: number; height: number } {
   const lying = turn % 180 !== 0
   const [width, height] = lying ? [picture.height, picture.width] : [picture.width, picture.height]
   const canvas = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })
@@ -47,20 +47,30 @@ function grey(picture: ImageBitmap, turn: number): { file: Uint8Array; lean: num
   canvas.rotate((turn * Math.PI) / 180)
   canvas.drawImage(picture, -picture.width / 2, -picture.height / 2)
   const { data } = canvas.getImageData(0, 0, width, height)
-  const head = new TextEncoder().encode(`P5\n${width} ${height}\n255\n`)
   const page = new Uint8Array(width * height)
   for (let from = 0, to = 0; from < data.length; from += 4, to += 1) page[to] = (data[from]! * 77 + data[from + 1]! * 151 + data[from + 2]! * 28) >> 8
+  return { page: cleaned(page, width, height), width, height }
+}
+
+function level(picture: ImageBitmap, turn: number): { file: Uint8Array; lean: number } {
+  const { page, width, height } = grey(picture, turn)
+  const head = new TextEncoder().encode(`P5\n${width} ${height}\n255\n`)
   const file = new Uint8Array(head.length + page.length)
+  const lean = leanOf(page, width, height)
   file.set(head)
-  const clean = cleaned(page, width, height)
-  const lean = leanOf(clean, width, height)
-  file.set(straightened(clean, width, height, lean), head.length)
+  file.set(straightened(page, width, height, lean), head.length)
   return { file, lean }
+}
+
+function leaning(picture: ImageBitmap): number {
+  const { page, width, height } = grey(picture, 0)
+  picture.close()
+  return leanEitherWay(page, width, height)
 }
 
 function read(picture: ImageBitmap, turn: number): Read {
   if (!core || !api) throw new Error('the reader did not load')
-  const { file, lean } = grey(picture, turn)
+  const { file, lean } = level(picture, turn)
   core.FS.writeFile('/input', file)
   picture.close()
   if (api.SetImageFile(1, 0) !== 0) throw new Error('the page could not be read')
@@ -74,7 +84,13 @@ function read(picture: ImageBitmap, turn: number): Read {
 async function answer({ id, method, args }: Order): Promise<void> {
   try {
     const value =
-      method === 'start' ? await start(args[0] as string) : method === 'learn' ? learn(args[0] as Record<string, Uint8Array>) : read(args[0] as ImageBitmap, args[1] as number)
+      method === 'start'
+        ? await start(args[0] as string)
+        : method === 'learn'
+          ? learn(args[0] as Record<string, Uint8Array>)
+          : method === 'lean'
+            ? leaning(args[0] as ImageBitmap)
+            : read(args[0] as ImageBitmap, args[1] as number)
     postMessage({ id, value })
   } catch (cause) {
     const crashed = cause instanceof WebAssembly.RuntimeError || cause instanceof RangeError

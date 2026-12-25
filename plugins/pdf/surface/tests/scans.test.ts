@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { readPages, scaleOf, wordsOf, type Reader } from '../pdf/scans.ts'
+import { leansOf, readPages, scaleOf, wordsOf, type Reader } from '../pdf/scans.ts'
 
 const picture = { close: () => undefined } as unknown as ImageBitmap
 const row = (text: string, sure = 95): string => `5\t1\t1\t1\t1\t1\t100\t200\t300\t40\t${sure}\t${text}`
@@ -11,7 +11,7 @@ function reading(read: (turn: number) => Promise<string>, pages: number[], stopp
   let ended = 0
   const start = (): Promise<Reader> => {
     made += 1
-    return Promise.resolve({ learn: () => Promise.resolve(), read: async (_, turn) => ({ table: await read(turn), lean: 0 }), stop: () => void (ended += 1) })
+    return Promise.resolve({ learn: () => Promise.resolve(), read: async (_, turn) => ({ table: await read(turn), lean: 0 }), lean: async () => 0, stop: () => void (ended += 1) })
   }
   const work = { pages, readers: 2, start, models: () => Promise.resolve({}), picture: () => Promise.resolve({ picture, scale: 4 }), stopped: stopped.signal, onRead }
   return { found: readPages(work), made: () => made, ended: () => ended }
@@ -63,5 +63,21 @@ describe('reading pages', () => {
 
   test('says when the reader breaks', async () => {
     await expect(reading(() => Promise.reject(new Error('broken')), [0]).found).rejects.toThrow('broken')
+  })
+})
+
+describe('measuring how pages lean', () => {
+  const measuring = (lean: (picture: ImageBitmap) => Promise<number>, stopped = new AbortController()) => {
+    const start = (): Promise<Reader> => Promise.resolve({ learn: () => Promise.reject(new Error('no language is needed')), read: () => Promise.reject(new Error('nothing is read')), lean, stop: () => undefined })
+    return leansOf({ pages: [2, 0, 1], readers: 1, start, picture: () => Promise.resolve({ picture, scale: 2 }), stopped: stopped.signal, onRead: () => undefined })
+  }
+
+  test('names only pages that lean, in the order of the file', async () => {
+    const leans = [1.5, -2, 0]
+    expect(await measuring(() => Promise.resolve(leans.shift()!))).toEqual([{ page: 0, lean: -2 }, { page: 2, lean: 1.5 }])
+  })
+
+  test('says when it breaks', async () => {
+    await expect(measuring(() => Promise.reject(new Error('broken')))).rejects.toThrow('broken')
   })
 })

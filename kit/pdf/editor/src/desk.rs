@@ -116,6 +116,9 @@ impl Desk {
         if told["on"] == "content" && told["do"] == "replace" {
             return self.replace(told);
         }
+        if told["on"] == "scan" && told["do"] == "clean" {
+            return self.clean(told);
+        }
         let order = Order::read(order)?;
         let before = self.document()?.edit_generation();
         let reach = order.reach();

@@ -37,12 +37,20 @@ function best(dots: Dots, from: number, to: number, step: number): number {
   return tries.map((degrees) => ({ degrees, even: evenness(dots, degrees) })).reduce((a, b) => (b.even > a.even ? b : a)).degrees
 }
 
-export function leanOf(grey: Uint8Array, width: number, height: number): number {
-  const dots = inked(grey, width, height)
+function measured(dots: Dots): { lean: number; even: number } {
   const rough = best(dots, -MOST, MOST, COARSE)
   const lean = best(dots, rough - COARSE, rough + COARSE, FINE)
-  const isClear = evenness(dots, lean) > evenness(dots, 0) * CLEARER
-  return isClear && Math.abs(lean) >= LEAST ? Math.round(lean * 10) / 10 : 0
+  const even = evenness(dots, lean)
+  const isClear = even > evenness(dots, 0) * CLEARER && Math.abs(lean) >= LEAST
+  return { lean: isClear ? Math.round(lean * 10) / 10 : 0, even }
+}
+
+export const leanOf = (grey: Uint8Array, width: number, height: number): number => measured(inked(grey, width, height)).lean
+
+export function leanEitherWay(grey: Uint8Array, width: number, height: number): number {
+  const dots = inked(grey, width, height)
+  const [upright, lying] = [measured(dots), measured({ ...dots, across: dots.down, down: dots.across.map((at) => -at) })]
+  return (lying.even > upright.even ? lying : upright).lean
 }
 
 export function straightened(grey: Uint8Array, width: number, height: number, lean: number): Uint8Array {

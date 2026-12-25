@@ -4,13 +4,14 @@ export type Scan = { page: number; read: boolean }
 export type ReadWord = { text: string; box: Box; sure: number }
 export type Table = { table: string; lean: number }
 export type ReadPage = { page: number; turn: number; lean: number; words: ReadWord[] }
-export type Reader = { learn(models: Record<string, Uint8Array>): Promise<unknown>; read(picture: ImageBitmap, turn: number): Promise<Table>; stop(): void }
+export type Reader = { learn(models: Record<string, Uint8Array>): Promise<unknown>; read(picture: ImageBitmap, turn: number): Promise<Table>; lean(picture: ImageBitmap): Promise<number>; stop(): void }
+export type Lean = { page: number; lean: number }
+type Drawn = { picture: ImageBitmap; scale: number }
 type Work = {
   pages: readonly number[]
   readers: number
   start: () => Promise<Reader>
-  models: () => Promise<Record<string, Uint8Array>>
-  picture: (page: number) => Promise<{ picture: ImageBitmap; scale: number } | null>
+  picture: (page: number) => Promise<Drawn | null>
   stopped: AbortSignal
   onRead: (done: number) => void
 }
@@ -26,7 +27,8 @@ const TALLEST = 1.2
 const TURNS = [90, 270, 180] as const
 const LETTER = /[\p{L}\p{N}]/u
 
-export const scaleOf = (width: number, height: number): number => Math.min(DOTS / 72, LONGEST / Math.max(width, height, 1))
+export const MEASURED = 150
+export const scaleOf = (width: number, height: number, dots = DOTS): number => Math.min(dots / 72, LONGEST / Math.max(width, height, 1))
 
 function lowered(line: readonly ReadWord[]): ReadWord[] {
   const tall = line.map(({ box }) => box[3]).sort((a, b) => a - b)[line.length >> 1] ?? 0
@@ -72,28 +74,27 @@ export async function readPage(reader: Reader, page: number, picture: ImageBitma
   return best
 }
 
-export async function readPages({ pages, readers, start, models, picture, stopped, onRead }: Work): Promise<ReadPage[]> {
+async function shared<Found extends { page: number }>({ pages, readers, start, picture, stopped, onRead }: Work, each: (reader: Reader, page: number, drawn: Drawn) => Promise<Found>, ready: (reader: Reader) => Promise<unknown> = async () => undefined): Promise<Found[]> {
   const waiting = [...pages]
-  const found: ReadPage[] = []
+  const found: Found[] = []
   const team: Reader[] = []
   const stop = () => team.forEach((reader) => reader.stop())
   stopped.addEventListener('abort', stop)
-  const run = async (known: Record<string, Uint8Array>) => {
+  const run = async () => {
     const reader = await start()
     team.push(reader)
     if (stopped.aborted) return
-    await reader.learn(known)
+    await ready(reader)
     for (let page = waiting.shift(); page !== undefined && !stopped.aborted; page = waiting.shift()) {
       const drawn = await picture(page)
       if (!drawn) continue
-      found.push(await readPage(reader, page, drawn.picture, drawn.scale))
+      found.push(await each(reader, page, drawn))
       drawn.picture.close()
       onRead(found.length)
     }
   }
   try {
-    const known = await models()
-    await Promise.all(Array.from({ length: Math.min(readers, pages.length) }, () => run(known)))
+    await Promise.all(Array.from({ length: Math.min(readers, pages.length) }, run))
   } catch (cause) {
     if (!stopped.aborted) throw cause
   } finally {
@@ -101,4 +102,14 @@ export async function readPages({ pages, readers, start, models, picture, stoppe
     stop()
   }
   return found.sort((a, b) => a.page - b.page)
+}
+
+export async function readPages({ models, ...work }: Work & { models: () => Promise<Record<string, Uint8Array>> }): Promise<ReadPage[]> {
+  const known = models()
+  return shared(work, (reader, page, { picture, scale }) => readPage(reader, page, picture, scale), async (reader) => reader.learn(await known))
+}
+
+export async function leansOf(work: Work): Promise<Lean[]> {
+  const all = await shared(work, async (reader, page, { picture }) => ({ page, lean: await reader.lean(picture) }))
+  return all.filter(({ lean }) => lean !== 0)
 }

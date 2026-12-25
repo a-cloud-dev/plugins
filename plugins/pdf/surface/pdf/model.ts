@@ -58,7 +58,7 @@ export type Allows = Record<'change' | 'comment' | 'fill' | 'arrange' | 'extract
 export type Standing = { changed: boolean; undo: boolean; redo: boolean; signed: boolean; readOnly: string | null; redactions: number; allows: Allows; protected: { method: string; owner: boolean } | null }
 export type View = { pages: SheetInfo[]; bookmarks: Bookmark[]; comments: Comment[]; links: Link[]; fields: Field[]; attachments: Attached[]; about: About; start: Goal | null; state?: Standing }
 export type Notice = { kind: 'undrawn'; letter: string; page: number } | { kind: 'backdrops'; pages: number[] } | { kind: 'elsewhere'; bookmarks: number; attachments: number; comments: number; unsearched: number } | { kind: 'standard' }
-export type Acted = { changed: boolean; redraw: number[] | null; notices: Notice[]; view: View; replaced?: number }
+export type Acted = { changed: boolean; redraw: number[] | null; notices: Notice[]; view: View; replaced?: number; cleaned?: number[] }
 
 export type Look = { color?: string; fill?: string | null; opacity?: number; width?: number }
 export type Order = { on: 'comment' | 'form' | 'sheet' | 'content' | 'mark' | 'file' | 'access' | 'press' | 'scan'; do: string } & Record<string, unknown>

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { cleaned, grainOf } from '../../../../kit/pdf/worker/clean.ts'
-import { leanOf, straightened } from '../../../../kit/pdf/worker/lean.ts'
+import { leanEitherWay, leanOf, straightened } from '../../../../kit/pdf/worker/lean.ts'
 
 const WIDE = 400
 const TALL = 300
@@ -59,4 +59,20 @@ test('a page that leans is measured and set upright', () => {
   expect(leanOf(lines(-slope), wide, tall)).toBeCloseTo(-2, 0)
   expect(leanOf(straightened(lines(slope), wide, tall, 2), wide, tall)).toBe(0)
   expect(leanOf(new Uint8Array(wide * tall).fill(255), wide, tall)).toBe(0)
+})
+
+test('the lean is found whether lines run across or down, and straight pages have none', () => {
+  const [wide, tall] = [800, 800]
+  const lines = (degrees: number, lying: boolean) => Uint8Array.from({ length: wide * tall }, (_, at) => {
+    const [x, y] = [(at % wide) - wide / 2, Math.floor(at / wide) - tall / 2]
+    const [along, over] = lying ? [y, -x] : [x, y]
+    const line = over - along * Math.tan((degrees * Math.PI) / 180) + 400
+    return Math.abs(along) < 300 - (Math.floor(line / 40) % 5) * 40 && Math.abs(over) < 340 && line % 40 < 14 ? 40 : 255
+  })
+
+  for (const lying of [false, true]) {
+    expect(leanEitherWay(lines(0, lying), wide, tall)).toBe(0)
+    expect(leanEitherWay(lines(2, lying), wide, tall)).toBeCloseTo(2, 0)
+    expect(leanEitherWay(lines(-3, lying), wide, tall)).toBeCloseTo(-3, 0)
+  }
 })

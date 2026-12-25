@@ -4,6 +4,8 @@ import { useFrame, useHost, useSession } from '../host.ts'
 import { LANGUAGES, readScans, scansOf, type Outcome } from '../reading.ts'
 import type { Scan } from '../scans.ts'
 import { PanelFrame } from './Panel.tsx'
+import { Running } from './Running.tsx'
+import { ScanLook } from './ScanLook.tsx'
 
 const NAMED = 12
 
@@ -16,23 +18,6 @@ function Told({ outcome }: { outcome: Outcome }) {
     <div role="status" className="outcome">
       {pages > 0 ? <p>{say([`${words} words were read on ${pagesIn(pages)[0]}. You can now search, mark and copy them.`, `${words} Wörter auf ${pagesIn(pages)[1]} gelesen. Du kannst sie jetzt suchen, markieren und kopieren.`])}</p> : null}
       {empty > 0 ? <p>{say([`No text was found on ${pagesIn(empty)[0]}.`, `Auf ${pagesIn(empty)[1]} wurde kein Text gefunden.`])}</p> : null}
-    </div>
-  )
-}
-
-function Running({ done, all, onStop }: { done: number; all: number; onStop: () => void }) {
-  const say = useWords()
-  const stop = useRef<HTMLButtonElement>(null)
-  useEffect(() => stop.current?.focus(), [])
-  const words = say([`Page ${Math.min(done + 1, all)} of ${all}`, `Seite ${Math.min(done + 1, all)} von ${all}`])
-  return (
-    <div className="running">
-      <p role="status">{words}</p>
-      <progress max={all} value={done > 0 ? done : undefined} aria-label={say(['Reading', 'Text wird gelesen'])} />
-      <button ref={stop} type="button" onClick={onStop}>
-        {say(['Stop', 'Anhalten'])}
-      </button>
-      <p className="soft">{say(['What has been read by then stays.', 'Was bis dahin gelesen ist, bleibt.'])}</p>
     </div>
   )
 }
@@ -118,7 +103,7 @@ export function ScanPanel() {
     running.current = stop
     setOutcome(null)
     setBusy({ done: 0, all })
-    const made = await readScans(host, scans, language, stop.signal, (done) => setBusy({ done, all }))
+    const made = await readScans(host, scans, language, { stopped: stop.signal, onRead: (done) => setBusy({ done, all }) })
     running.current = null
     setBusy(null)
     setOutcome(made)
@@ -132,8 +117,13 @@ export function ScanPanel() {
           <LanguagePicker value={language} onChange={choose} />
         </Offer>
       ) : null}
-      {busy ? <Running {...busy} onStop={() => running.current?.abort()} /> : null}
+      {busy ? (
+        <Running {...busy} words={['Reading', 'Text wird gelesen']} onStop={() => running.current?.abort()}>
+          <p className="soft">{say(['What has been read by then stays.', 'Was bis dahin gelesen ist, bleibt.'])}</p>
+        </Running>
+      ) : null}
       {outcome && !busy ? <Told outcome={outcome} /> : null}
+      {scans && scans.length > 0 && !busy ? <ScanLook scans={scans} off={!host.file.writable} /> : null}
     </PanelFrame>
   )
 }
