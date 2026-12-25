@@ -15,10 +15,10 @@ Claude-Session: https://claude.ai/code/session_01GFDf7tdGv7AtejKnMg6jPq
  create mode 100644 server/resources/js/remote/host/spoken.dom.test.tsx
 
 diff --git a/docs/feature-map.toml b/docs/feature-map.toml
-index 075918b3..a38b3f54 100644
+index 0911e648..94cfb725 100644
 --- a/docs/feature-map.toml
 +++ b/docs/feature-map.toml
-@@ -2921,6 +2921,17 @@ tests = ["server/resources/js/ui/hooks/pageSaid.dom.test.tsx::the page one loade
+@@ -2974,6 +2974,17 @@ tests = ["server/resources/js/ui/hooks/pageSaid.dom.test.tsx::the page one loade
  route = "/apps/{plugin}"
  control = "Page"
  
@@ -50,10 +50,10 @@ index 70d4e41e..e8d16fbb 100644
        endsWide={node.props.trailing?.every((mark) => 'hideOnNarrow' in mark && mark.hideOnNarrow === true)}
        below={below.length > 0 ? <div className="flex flex-col gap-3 p-3">{below}</div> : undefined}
 diff --git a/server/resources/js/remote/host/marks.tsx b/server/resources/js/remote/host/marks.tsx
-index 311e32c2..b35ef9d7 100644
+index 156d252a..b8f97d57 100644
 --- a/server/resources/js/remote/host/marks.tsx
 +++ b/server/resources/js/remote/host/marks.tsx
-@@ -22,7 +22,7 @@ const AVATAR_SIZES = { small: 20, medium: 32, large: 64 }
+@@ -23,7 +23,7 @@ const AVATAR_SIZES = { small: 20, medium: 32, large: 64 }
  const MOST_DOTS = 10
  const DRAWN_SIZE = 20
  
@@ -62,7 +62,7 @@ index 311e32c2..b35ef9d7 100644
    const framed = isAsked && !isDrawn(icon)
    const glyph = <Icon icon={PLUGIN_ICON_GLYPHS[icon]} size={isDrawn(icon) ? DRAWN_SIZE : framed ? 14 : 16} />
    return (
-@@ -33,7 +33,7 @@ export function IconMark({ icon, label, signal, framed: isAsked }: Omit<Of<'icon
+@@ -34,7 +34,7 @@ export function IconMark({ icon, label, signal, framed: isAsked }: Omit<Of<'icon
              {glyph}
            </SignalIcon>
          ) : (
@@ -71,7 +71,7 @@ index 311e32c2..b35ef9d7 100644
              {glyph}
            </span>
          )}
-@@ -42,12 +42,12 @@ export function IconMark({ icon, label, signal, framed: isAsked }: Omit<Of<'icon
+@@ -43,12 +43,12 @@ export function IconMark({ icon, label, signal, framed: isAsked }: Omit<Of<'icon
    )
  }
  
@@ -86,7 +86,7 @@ index 311e32c2..b35ef9d7 100644
    return (
      <span className="inline-flex items-center gap-2" style={{ minWidth: pixels }}>
        {name === undefined ? <NoAvatar size={pixels} label={spoken} /> : <Avatar name={name} size={pixels} label={spoken} color={colour} square={square} src={src} />}
-@@ -56,6 +56,10 @@ export function AvatarMark({ session, name, label, colour, square, showName, fil
+@@ -57,6 +57,10 @@ export function AvatarMark({ session, name, label, colour, square, showName, fil
    )
  }
  
@@ -97,7 +97,7 @@ index 311e32c2..b35ef9d7 100644
  function linked(session: Session, to: string | undefined, content: ReactNode, links: boolean): ReactNode {
    const href = links ? linkOf(session, to) : null
    if (href === null) return content
-@@ -67,7 +71,7 @@ function linked(session: Session, to: string | undefined, content: ReactNode, li
+@@ -68,7 +72,7 @@ function linked(session: Session, to: string | undefined, content: ReactNode, li
    )
  }
  
@@ -106,7 +106,7 @@ index 311e32c2..b35ef9d7 100644
    switch (mark.kind) {
      case 'text':
        return linked(
-@@ -79,9 +83,9 @@ export function MarkView({ session, mark, links, truncate = false, cell = false
+@@ -80,9 +84,9 @@ export function MarkView({ session, mark, links, truncate = false, cell = false
          links,
        )
      case 'icon':
@@ -118,7 +118,7 @@ index 311e32c2..b35ef9d7 100644
      case 'chip':
        return linked(session, mark.to, <StatusChip label={mark.label} signal={mark.signal} outlined={mark.outlined} tinted={mark.tinted} />, links)
      case 'tag':
-@@ -114,13 +118,14 @@ export function MarkView({ session, mark, links, truncate = false, cell = false
+@@ -115,13 +119,14 @@ export function MarkView({ session, mark, links, truncate = false, cell = false
    }
  }
  

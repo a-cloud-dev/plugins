@@ -15,10 +15,10 @@ Claude-Session: https://claude.ai/code/session_01GFDf7tdGv7AtejKnMg6jPq
  create mode 100644 server/resources/js/ui/hooks/keptFocus.ts
 
 diff --git a/docs/feature-map.toml b/docs/feature-map.toml
-index 65a562b7..f34604d1 100644
+index 3a5ecfc7..3e1b09b2 100644
 --- a/docs/feature-map.toml
 +++ b/docs/feature-map.toml
-@@ -2899,6 +2899,17 @@ tests = ["server/resources/js/ui/choiceFocus.dom.test.tsx::%s gives the keyboard
+@@ -2952,6 +2952,17 @@ tests = ["server/resources/js/ui/choiceFocus.dom.test.tsx::%s gives the keyboard
  route = "/apps/{plugin}"
  control = "Select"
  
@@ -37,7 +37,7 @@ index 65a562b7..f34604d1 100644
  id = "plugins.pages.column-groups"
  area = "plugins"
 diff --git a/server/resources/js/app.tsx b/server/resources/js/app.tsx
-index dfe48de9..3a61aced 100644
+index 4a96d476..7673dbd5 100644
 --- a/server/resources/js/app.tsx
 +++ b/server/resources/js/app.tsx
 @@ -11,6 +11,7 @@ import { ConfirmHost } from '@/confirmHost'
@@ -46,9 +46,9 @@ index dfe48de9..3a61aced 100644
  import { failedVisit } from '@/http/failedVisit'
 +import { keepFocus } from '@/ui/hooks/keptFocus'
  import { watchBack } from '@/ui/hooks/useBackCloses'
+ import { watchLoadedPages } from '@/features/files/light'
  
- function Labels({ children }: { children: ReactNode }) {
-@@ -47,6 +48,7 @@ router.on('networkError', () => notifyError(tNow('error.network')))
+@@ -53,6 +54,7 @@ router.on('networkError', () => notifyError(tNow('error.network')))
  tellServer(getLocale())
  
  watchBack()

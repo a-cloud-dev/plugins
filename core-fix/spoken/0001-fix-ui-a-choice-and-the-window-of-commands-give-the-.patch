@@ -11,16 +11,14 @@ Claude-Session: https://claude.ai/code/session_01GFDf7tdGv7AtejKnMg6jPq
  server/resources/js/ui/CommandPalette.tsx     |  6 +-
  server/resources/js/ui/Fields.tsx             |  1 -
  .../resources/js/ui/choiceFocus.dom.test.tsx  | 83 +++++++++++++++++++
- server/resources/js/ui/kit/Select.tsx         |  5 +-
- server/resources/js/ui/ribbon/Pick.tsx        |  2 +-
- 6 files changed, 102 insertions(+), 6 deletions(-)
+ 4 files changed, 98 insertions(+), 3 deletions(-)
  create mode 100644 server/resources/js/ui/choiceFocus.dom.test.tsx
 
 diff --git a/docs/feature-map.toml b/docs/feature-map.toml
-index 85051b87..65a562b7 100644
+index 8f336a7c..3a5ecfc7 100644
 --- a/docs/feature-map.toml
 +++ b/docs/feature-map.toml
-@@ -2888,6 +2888,17 @@ tests = ["server/resources/js/ui/SidePane.dom.test.tsx::a covering panel closes
+@@ -2941,6 +2941,17 @@ tests = ["server/resources/js/ui/SidePane.dom.test.tsx::a covering panel closes
  route = "/apps/{plugin}"
  control = "SidePanel"
  
@@ -67,16 +65,16 @@ index 5c102f9b..2f23397f 100644
            <CommandList>
              {busy ? null : <CommandEmpty>{empty}</CommandEmpty>}
 diff --git a/server/resources/js/ui/Fields.tsx b/server/resources/js/ui/Fields.tsx
-index e3914557..61291ee1 100644
+index 1cbe4d07..da068a92 100644
 --- a/server/resources/js/ui/Fields.tsx
 +++ b/server/resources/js/ui/Fields.tsx
-@@ -107,7 +107,6 @@ export function SelectField({ label, children, value, defaultValue, name, disabl
-       </span>
+@@ -118,7 +118,6 @@ export function SelectField({ label, children, value, defaultValue, name, disabl
        {name ? <input type="hidden" name={name} value={current} /> : null}
        <Menu
+         label={label}
 -        restoreFocus={false}
          trigger={
-           <button type="button" disabled={disabled} aria-labelledby={`${labelId} ${valueId}`} className={cn(inputClass, 'cursor-pointer items-center justify-between gap-2 text-left hover:bg-sidebar')}>
+           <button type="button" disabled={disabled} aria-labelledby={`${labelId} ${valueId}`} aria-describedby={note ? noteId : undefined} data-invalid={error ? true : undefined} className={cn(inputClass, error && 'border-destructive', 'cursor-pointer items-center justify-between gap-2 text-left hover:bg-sidebar')}>
              <span id={valueId} className="min-w-0 truncate">{shown?.label ?? ' '}</span>
 diff --git a/server/resources/js/ui/choiceFocus.dom.test.tsx b/server/resources/js/ui/choiceFocus.dom.test.tsx
 new file mode 100644
@@ -167,49 +165,6 @@ index 00000000..53eefdf7
 +  expect(document.querySelector('[role="dialog"]')).toBeNull()
 +  expect(document.activeElement).toBe(button)
 +})
-diff --git a/server/resources/js/ui/kit/Select.tsx b/server/resources/js/ui/kit/Select.tsx
-index 11dc72a3..e249f7c5 100644
---- a/server/resources/js/ui/kit/Select.tsx
-+++ b/server/resources/js/ui/kit/Select.tsx
-@@ -17,6 +17,7 @@ type Props<T extends string> = {
-   property?: boolean
-   tooltip?: boolean
-   disabled?: boolean
-+  restoreFocus?: boolean
- }
- 
- const MODES = {
-@@ -24,7 +25,7 @@ const MODES = {
-   property: 'w-full justify-start px-2 in-data-[slot=property-value]:-ml-2 text-foreground [&>svg:last-child]:ml-auto [&>svg:last-child]:opacity-0 hover:[&>svg:last-child]:opacity-100 focus-visible:[&>svg:last-child]:opacity-100',
- }
- 
--export function Select<T extends string>({ label, value, options, onChange, onHighlight, width, field, pill, property, tooltip, disabled }: Props<T>) {
-+export function Select<T extends string>({ label, value, options, onChange, onHighlight, width, field, pill, property, tooltip, disabled, restoreFocus }: Props<T>) {
-   const [open, setOpen] = useState(false)
-   const current = options.find((option) => option.value === value)
-   const entries: MenuEntry[] = options.map((option) => ({
-@@ -43,7 +44,7 @@ export function Select<T extends string>({ label, value, options, onChange, onHi
-       <Menu
-         open={open}
-         onOpenChange={setOpen}
--        restoreFocus={false}
-+        restoreFocus={restoreFocus}
-         trigger={<ToolbarButton label={label} tooltip={tooltip} disabled={disabled} icon={property || pill ? current?.icon : undefined} text={current?.text ?? (typeof current?.label === 'string' ? current.label : '')} menu width={width ?? (field ? 120 : pill ? 96 : undefined)} className={cn(mode, fill && 'w-full')} style={fill ? { minWidth: 0, maxWidth: width } : undefined} />}
-         entries={entries}
-       />
-diff --git a/server/resources/js/ui/ribbon/Pick.tsx b/server/resources/js/ui/ribbon/Pick.tsx
-index 70ed624b..e2fea600 100644
---- a/server/resources/js/ui/ribbon/Pick.tsx
-+++ b/server/resources/js/ui/ribbon/Pick.tsx
-@@ -35,7 +35,7 @@ export function Pick({ control }: { control: Of<'select'> }) {
-       {control.typing || control.free ? (
-         <Combobox label={label} variant="plain" width={width} popupWidth={Math.max(width, 176)} disabled={state.disabled} value={value} options={options} onChange={pick} onHighlight={highlight} onTyped={control.free ? taken : undefined} typedWins={control.free === 'number'} />
-       ) : (
--        <Select label={state.mixed ? `${label}: ${texts.mixed}` : label} field width={width} disabled={state.disabled} value={value} options={options} onChange={pick} onHighlight={highlight} />
-+        <Select label={state.mixed ? `${label}: ${texts.mixed}` : label} field width={width} disabled={state.disabled} value={value} options={options} onChange={pick} onHighlight={highlight} restoreFocus={false} />
-       )}
-     </span>
-   )
 -- 
 2.43.0
 

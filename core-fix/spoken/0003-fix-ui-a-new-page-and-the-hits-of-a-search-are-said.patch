@@ -15,10 +15,10 @@ Claude-Session: https://claude.ai/code/session_01GFDf7tdGv7AtejKnMg6jPq
  create mode 100644 server/resources/js/ui/hooks/pageSaid.ts
 
 diff --git a/docs/feature-map.toml b/docs/feature-map.toml
-index f34604d1..075918b3 100644
+index 3e1b09b2..0911e648 100644
 --- a/docs/feature-map.toml
 +++ b/docs/feature-map.toml
-@@ -2910,6 +2910,17 @@ tests = ["server/resources/js/ui/hooks/keptFocus.dom.test.tsx::when the row one
+@@ -2963,6 +2963,17 @@ tests = ["server/resources/js/ui/hooks/keptFocus.dom.test.tsx::when the row one
  route = "/apps/{plugin}"
  control = "Page"
  
@@ -37,7 +37,7 @@ index f34604d1..075918b3 100644
  id = "plugins.pages.column-groups"
  area = "plugins"
 diff --git a/server/resources/js/app.tsx b/server/resources/js/app.tsx
-index 3a61aced..884abef3 100644
+index 7673dbd5..8c32bfdb 100644
 --- a/server/resources/js/app.tsx
 +++ b/server/resources/js/app.tsx
 @@ -12,6 +12,7 @@ import { WindowHost } from '@/remote/host/WindowHost'
@@ -46,9 +46,9 @@ index 3a61aced..884abef3 100644
  import { keepFocus } from '@/ui/hooks/keptFocus'
 +import { sayPages } from '@/ui/hooks/pageSaid'
  import { watchBack } from '@/ui/hooks/useBackCloses'
+ import { watchLoadedPages } from '@/features/files/light'
  
- function Labels({ children }: { children: ReactNode }) {
-@@ -49,6 +50,7 @@ tellServer(getLocale())
+@@ -55,6 +56,7 @@ tellServer(getLocale())
  
  watchBack()
  keepFocus()
