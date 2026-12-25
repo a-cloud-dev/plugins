@@ -21,6 +21,7 @@ import { useCompose, type Compose } from '../state/useCompose.ts'
 import { useInline } from '../state/useInline.ts'
 import { useLearning } from '../state/useLearning.ts'
 import { hasAddress, useOpener, type Opener } from '../state/useOpener.ts'
+import { useReturn } from '../state/useReturn.ts'
 import { useSearch } from '../state/useSearch.ts'
 import { useWindows } from '../state/windows.ts'
 import { useRowMenu } from '../state/useRowMenu.ts'
@@ -28,9 +29,9 @@ import { useMailbox, type Mailbox } from '../state/useMailbox.ts'
 
 const BELOW = 280
 
-function useArrival(view: View, opener: Opener, teller: Teller) {
+function useArrival(view: View, isBack: boolean, opener: Opener, teller: Teller) {
   const t = useT()
-  const started = useRef('')
+  const started = useRef(isBack ? view.compose : '')
   useEffect(() => {
     if (view.compose === '' || started.current === view.compose) return
     started.current = view.compose
@@ -84,7 +85,7 @@ export function Mail(view: View) {
   const narrow = useNarrow()
   useLearning(frame.person)
 
-  useArrival(view, opener, teller)
+  useArrival(view, useReturn(frame, windows, compose.writing?.draft ?? '', opener), opener, teller)
 
   const { place } = box.where
   const isSplit = frame.prefs.pane !== 'none'

@@ -4,9 +4,9 @@
 
 **Delivery (8f54cb55):** mail leaves for other servers with the worker, one row per receiving domain, tried for five days with pauses from five minutes to twelve hours; the sender is told after a day that it is late, and when it was given up. Walked between two a.clouds in separate networks, also refused, slow, busy and silent; not yet with a mail server of the internet.
 
-**From your walk of 01:42:** "To" suggests colleagues of the directory (34 ms), who get their address with it; the calendar learns an address at the first visit; the version is 0.6.0 and rises with every push from now on. **New:** one click leaves a newsletter; a second worker asks the sender, a list that takes only a mail gets one. Tested against a server of the test kit; walked up to the request. A filter or a switch forwards new mail to an address that agreed with a code; walked between two people of one server.
+**From your walk of 01:42:** "To" suggests colleagues of the directory (34 ms), who get their address with it; the calendar learns an address at the first visit; the version is 0.6.1 and rises with every push from now on. **New:** one click leaves a newsletter; a second worker asks the sender, a list that takes only a mail gets one. Tested against a server of the test kit; walked up to the request. A filter or a switch forwards new mail to an address that agreed with a code; walked between two people of one server.
 
-**Next, your order of 03:03:** done so far: real delivery between two a.clouds of this machine (found and mended: attachments above 8 MB could not be sent, large ones not opened), an empty cloud. To do: update over old data, speed, the walk through the last two days, worst lines, code.
+**Next, your order of 03:03:** done so far: real delivery between two a.clouds of this machine (found and mended: attachments above 8 MB could not be sent, large ones not opened), an empty cloud. Also 0.3.0 with 101 mails updated under an open page: no row lost, what is typed goes on being saved; open drafts now come back. To do: speed, the walk through the last two days, worst lines, code.
 
 **Honest gaps:** mail leaves without a DKIM signature, large receivers may treat it as spam. Pictures from the web are counted, not shown (21). A word search takes over a second with many mails, nearly all of it in the core (27).
 

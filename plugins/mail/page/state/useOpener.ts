@@ -1,4 +1,4 @@
-import { useT } from '@a-cloud/ui'
+import { useCall, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import type { Draft, Frame } from '../shared/types.ts'
@@ -7,14 +7,19 @@ import { fresh, resumed } from './writing.ts'
 
 export const hasAddress = (frame: Frame): boolean => frame.identities.length > 0
 
-export type Opener = { begin: (frame: Frame, to?: string) => void; resume: (frame: Frame, draft: string) => Promise<void>; callBack: (frame: Frame, submission: string) => Promise<boolean> }
+export type Opener = { begin: (frame: Frame, to?: string) => void; comeBack: (frame: Frame, draft: string) => Promise<void>; resume: (frame: Frame, draft: string) => Promise<void>; callBack: (frame: Frame, submission: string) => Promise<boolean> }
 
 export function useOpener(teller: Teller, windows: Windows): Opener {
   const t = useT()
+  const call = useCall()
   const isRefused = (frame: Frame) => {
     if (hasAddress(frame)) return false
     teller.say(t('address.none'))
     return true
+  }
+  const comeBack = async (frame: Frame, id: string) => {
+    const { data } = await call('get', get(`/drafts/${id}`))
+    if (data) windows.open(frame, begun(resumed(frame, data as Draft)))
   }
   const resume = async (frame: Frame, id: string) => {
     if (isRefused(frame)) return
@@ -31,5 +36,5 @@ export function useOpener(teller: Teller, windows: Windows): Opener {
   const begin = (frame: Frame, to = '') => {
     if (!isRefused(frame)) windows.open(frame, begun(fresh(frame, to)))
   }
-  return { begin, resume, callBack }
+  return { begin, comeBack, resume, callBack }
 }

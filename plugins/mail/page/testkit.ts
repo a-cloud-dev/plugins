@@ -25,6 +25,6 @@ export const body = { files: [], reply_to: [], bcc: [], unsubscribe: null, messa
 export const message = { id: 'm5', from: lena, to: [ada, tom], cc: [], mine: false, at: '2026-12-23T08:00:00Z', read: true, starred: false, draft: false, leaving: false, kind: 'inbox', preview: 'In the shed.', files: false, labels: [], blocked: false, twin: '', body }
 export const open = { id: '5', subject: 'Boat keys', labels: [], category: 'primary', messages: [message], hidden: 0, muted: false, until: null, inbox: true, away: null, with_files: false }
 
-export const mail = (changes: object = {}, answer?: (visit: Visit) => Reply, locale = 'en') =>
-  openPage({ view: 'Mail', data: JSON.parse(JSON.stringify({ frame, place: 'inbox', query: '', searched: ['harbour'], marked: [], unread: false, tabs: [], list, open: null, gone: false, compose: '', ...changes })), visit: answer, locale })
+export const mail = (changes: object = {}, answer?: (visit: Visit) => Reply, locale = 'en', remembered: Record<string, string> = {}) =>
+  openPage({ view: 'Mail', data: JSON.parse(JSON.stringify({ frame, place: 'inbox', query: '', searched: ['harbour'], marked: [], unread: false, tabs: [], list, open: null, gone: false, compose: '', ...changes })), visit: answer, locale, remembered })
 export const found = (visits: Visit[], path: string) => visits.filter((visit) => visit.path === path && visit.method === 'post')
