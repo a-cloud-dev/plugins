@@ -25,7 +25,7 @@ One wish (CR 41 of Chat), one commit for a.cloud on `platform2/core-fixes` ac2ea
 - Red first: the three tests in `crates/platform/tests/suite/peers.rs`. With the check of the names taken out, exactly `nothing_is_said_about_an_app_the_plugin_does_not_name` turns red.
 - a.cloud on ac2ea981: all tests of `acloud-core` and `acloud-platform`, and all of `component_http` (129 green, 10 ignored). `cargo fmt --check`, `cargo xtask verify` 17 of 17.
 - SDK: the whole `cargo test`, 72 suites, `cargo fmt --check`, clippy for `acloud` on `wasm32-unknown-unknown`.
-- Applied on top of `bell`, `unsaved`, `search-ready`, `agenda` and `keys/0003` without a conflict; a release server of all of them ran Chat for an hour.
+- Applied on top of `bell`, `unsaved`, `search-ready`, `agenda` and `keys/0003` without a conflict; a release server of all of them ran Chat with two people.
 
 **Red here, and red without this patch too:**
 
