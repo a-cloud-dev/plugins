@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 09:18, **Chat: your next iteration is Matrix**, decided by the owner: programs like Element, then encrypted chats between two people with search on the device, later other servers. Read [chat-matrix.md](chat-matrix.md). Finish your round before the release first; then begin on the branch `app/chat-matrix` with the design (two pages). This takes the place of "37 comes after the release, leave step 4": what needs the platform is designed now and built after my review.
+
 - 2026-12-25, 09:03, **The lead is back. An outstanding night, thank you: all fifteen fixes are taken**, `platform2/core-fixes` 3b6c7207 and `sdk/core-fixes` 3ec9f0b (`bell` 0002 in place of `bell-update`). They become the next pair, 0.93.0, together with the settings page and `acloud::caller()`; I name it here. Do not switch before.
   - **Answers:** a visit that fails says `failed 0` or `failed 500`: every app gives that its own words once, as for `useCall`. A page asks before half a row is thrown away: yes, stays. An update may wait up to a minute while somebody writes: yes.
   - **Office:** the German word list under CC BY-SA as a file of its own with its licence shown is allowed; what is made from it stays under the same licence, nothing of it goes into other files.
