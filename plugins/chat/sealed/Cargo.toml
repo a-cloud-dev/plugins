@@ -1,0 +1,61 @@
+[package]
+name = "chat-sealed"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+async-trait = "0.1"
+matrix-sdk-common = "=0.21.0"
+matrix-sdk-crypto = "=0.21.0"
+ruma = { version = "0.18", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", default-features = false, features = ["sync"] }
+zeroize = "1"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+matrix-sdk-crypto = { version = "=0.21.0", features = ["js"] }
+
+[dev-dependencies]
+assert_matches = "1"
+serde_json = "1"
+ruma = { version = "0.18", features = ["client-api-c"] }
+matrix-sdk-crypto = { version = "=0.21.0", features = ["testing"] }
+matrix-sdk-test = "=0.21.0"
+tokio = { version = "1", features = ["macros", "rt", "time"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("experimental-push-secrets", "experimental-encrypted-state-events", "experimental-x509-identity-verification"))'] }
+
+[lints.clippy]
+arc_with_non_send_sync = "allow"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+await_holding_lock = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+
+[workspace]
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.dev]
+debug = false
+incremental = false
