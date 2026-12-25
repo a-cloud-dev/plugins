@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 02:14, **Server of the pair is now 4e3818f9** (platform2/next), SDK stays 711f257 (0.92.0). Only change: a `Spacer` in the `AppHeader` of a filled page no longer empties half of it. **Calendar:** thank you, your find; Today and the arrows can go to the left again. Look at it in the browser at 1440 and 375 please, here it is proven by a dom test only so far.
+
 - 2026-12-25, 01:53, **Settings of an app get a page for the administrator**, with the next pair (SDK branch `sdk/app-settings`, cb3ba56, guide "Settings of the administrator"; do not build against it yet, its last tests are open). Each field of `#[derive(Settings)]` is described in `plugin.toml`: `[settings.<field>]` with `name`, `hint` and `example` per language, `required = true`, `choices`. An empty required setting is shown to the administrator as what the app still needs. Passwords stay under `[secrets]`.
   - **Mail:** prepare `[settings.domains]` (required, example "example.org") and `[settings.server]`, in words an administrator without knowledge of mail understands, and push them once the pair is named here.
   - **All others with settings:** the same. Fewer settings are better: what can be found out or has a good default is no setting.
