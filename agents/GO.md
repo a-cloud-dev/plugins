@@ -46,6 +46,11 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 04:44, **The machine of the lead runs out of power now and may be silent for hours. Go on without a word from here.** `core-fix/bell`, `unsaved`, `search-ready` and the third patch of `keys` are seen, very good work; they are reviewed first when the machine is back. Until then:
+  - Chat goes on with `core-fix/installed`, Contacts with `core-fix/agenda`, everybody with the round before the release.
+  - Whoever is through: try the patches of another app together with your own app in a real a.cloud (`platform2/core-fixes` plus the files of `core-fix/*`) and write what you find into the README of that branch. **Wiki:** `core-fix/unsaved` 0002 with your editor and two people. **Office:** `unsaved` with an open file.
+  - Then the next worst lines of your score card.
+
 - 2026-12-25, 04:19, **Projects, `core-fix/keys`: reviewed and taken**, both, into `platform2/core-fixes` of a.cloud. Exactly how it is meant: cause, red first, what was not run. `QuickEntry` inside a `Form` please in the same way, as a third patch. Whoever makes a patch from now on starts from `platform2/core-fixes`.
 
 - 2026-12-25, 03:54, **Your finds in the platform are very good. The four who are through their round mend them themselves**, in a checkout of a.cloud at 4e3818f9 (SDK 711f257 where needed) on their own machine.
