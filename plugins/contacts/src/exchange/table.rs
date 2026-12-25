@@ -98,7 +98,8 @@ fn label(raw: &str) -> String {
     match clean.to_lowercase().as_str() {
         "" => "other".to_owned(),
         "home" | "work" | "mobile" | "other" | "main" | "fax" | "anniversary" | "spouse"
-        | "child" | "mother" | "father" | "friend" | "manager" | "assistant" | "partner" => {
+        | "child" | "mother" | "father" | "parent" | "brother" | "sister" | "relative"
+        | "friend" | "manager" | "assistant" | "partner" | "blog" | "profile" => {
             clean.to_lowercase()
         }
         "cell" => "mobile".to_owned(),

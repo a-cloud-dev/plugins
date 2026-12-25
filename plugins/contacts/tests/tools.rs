@@ -302,4 +302,3 @@ fn a_long_table_is_read_in_pieces() {
     let notes = kit.person(last.expect("a contact"))["fields"]["notes"].clone();
     assert_eq!(notes, "First line\nsecond line, 229");
 }
-

@@ -72,7 +72,7 @@ fn types(prop: &Prop) -> impl Iterator<Item = String> {
 
 fn known(kind: String) -> String {
     match kind.as_str() {
-        "cell" => "mobile".to_owned(),
+        "cell" | "iphone" => "mobile".to_owned(),
         _ => kind,
     }
 }

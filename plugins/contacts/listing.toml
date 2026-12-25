@@ -69,6 +69,14 @@ en = "The list of contacts in dark colours"
 de = "Die Liste der Kontakte in dunklen Farben"
 
 [[changelog]]
+version = "0.3.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Brothers, sisters and relatives from a Google table and iPhone numbers from a Mac carry their name in your language."]
+de = ["Geschwister und Verwandte aus einer Google-Tabelle und iPhone-Nummern vom Mac stehen in deiner Sprache da."]
+
+[[changelog]]
 version = "0.3.4"
 date = "2026-12-25"
 

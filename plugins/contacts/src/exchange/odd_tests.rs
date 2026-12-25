@@ -196,3 +196,75 @@ fn one_row_in_an_old_encoding_does_not_spoil_the_others() {
         ["Zoë Lund", "Jürgen Berg"]
     );
 }
+
+#[test]
+fn a_card_of_a_mac_keeps_its_own_labels_dates_and_profiles() {
+    let found = person(
+        "VERSION:3.0\r\nPRODID:-//Apple Inc.//macOS 14.0//EN\r\nN:Lund;Ida;;;\r\nFN:Ida Lund\r\n\
+         ORG:Harbour Ltd;Pilots\r\nTEL;type=CELL;type=VOICE;type=pref:0170 1\r\nTEL;type=IPHONE:0170 2\r\n\
+         item1.TEL:030 3\r\nitem1.X-ABLabel:Boathouse\r\n\
+         item2.EMAIL;type=INTERNET:ida@example.org\r\nitem2.X-ABLabel:_$!<Other>!$_\r\n\
+         item3.ADR;type=HOME;type=pref:;;Quay 1\\nBack door;Kiel;;24103;Germany\r\nitem3.X-ABADR:de\r\n\
+         item4.X-ABDATE;type=pref:2010-06-01\r\nitem4.X-ABLabel:_$!<Anniversary>!$_\r\n\
+         item5.X-ABRELATEDNAMES:Tom Lund\r\nitem5.X-ABLabel:_$!<Brother>!$_\r\n\
+         X-SOCIALPROFILE;type=mastodon:https://social.example/@ida\r\n\
+         BDAY;X-APPLE-OMIT-YEAR=1604:1604-03-05",
+    );
+    let labels: Vec<_> = found.phones.iter().map(|one| one.label.as_str()).collect();
+    assert_eq!(labels, ["mobile", "mobile", "Boathouse"]);
+    assert_eq!(found.emails, [Labeled::new("other", "ida@example.org")]);
+    assert_eq!(
+        (found.company.as_str(), found.department.as_str()),
+        ("Harbour Ltd", "Pilots")
+    );
+    assert_eq!(found.addresses[0].code, "24103");
+    assert_eq!(found.birthday, "--03-05");
+    assert_eq!(found.dates, [Labeled::new("anniversary", "2010-06-01")]);
+    assert_eq!(found.relations, [Labeled::new("brother", "Tom Lund")]);
+}
+
+#[test]
+fn a_company_card_of_a_mac_has_the_name_of_the_company() {
+    let found =
+        person("VERSION:3.0\r\nN:;;;;\r\nFN:Harbour Ltd\r\nORG:Harbour Ltd;\r\nX-ABShowAs:COMPANY");
+    assert_eq!(
+        (found.name.as_str(), found.company.as_str()),
+        ("Harbour Ltd", "Harbour Ltd")
+    );
+    assert_eq!(found.department, "");
+}
+
+#[test]
+fn both_tables_of_google_are_understood() {
+    let new = rows(
+        "First Name,Middle Name,Last Name,Organization Name,Organization Title,Birthday,Notes,Labels,E-mail 1 - Label,E-mail 1 - Value,E-mail 2 - Label,E-mail 2 - Value,Phone 1 - Label,Phone 1 - Value,Address 1 - Label,Address 1 - Street,Address 1 - City,Address 1 - Postal Code,Relation 1 - Label,Relation 1 - Value,Event 1 - Label,Event 1 - Value,Custom Field 1 - Label,Custom Field 1 - Value\n\
+         Ida,,Lund,Harbour Ltd,Pilot, --03-05,\"two\nlines\",Boat ::: * myContacts,* Home,ida@example.org ::: ida@example.net,Work,i@example.com,Mobile,0170 1,Home,Quay 1,Kiel,24103,Brother,Tom Lund,Anniversary,2010-06-01,Berth,12\n"
+            .as_bytes(),
+    );
+    let old = rows(b"Name,Given Name,Family Name,Group Membership,E-mail 1 - Type,E-mail 1 - Value,Organization 1 - Name,Organization 1 - Title\nIda Lund,Ida,Lund,Boat ::: * myContacts,* Work,ida@example.org,Harbour Ltd,Pilot\n");
+    for one in [&new[0], &old[0]] {
+        assert_eq!(
+            (
+                one.given.as_str(),
+                one.family.as_str(),
+                one.company.as_str(),
+                one.job.as_str()
+            ),
+            ("Ida", "Lund", "Harbour Ltd", "Pilot")
+        );
+        assert_eq!(one.labels, ["Boat"]);
+        assert!(
+            one.emails
+                .iter()
+                .any(|mail| mail.value == "ida@example.org")
+        );
+    }
+    assert_eq!(new[0].emails.len(), 3);
+    assert_eq!(
+        (new[0].birthday.as_str(), new[0].notes.as_str()),
+        ("--03-05", "two\nlines")
+    );
+    assert_eq!(new[0].dates, [Labeled::new("anniversary", "2010-06-01")]);
+    assert_eq!(new[0].relations, [Labeled::new("brother", "Tom Lund")]);
+    assert_eq!(new[0].custom, [Labeled::new("Berth", "12")]);
+}
