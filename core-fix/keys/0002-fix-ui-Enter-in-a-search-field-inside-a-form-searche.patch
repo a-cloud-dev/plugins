@@ -1,0 +1,123 @@
+From 2d084b2f2ae6fe58a5f2b08a60723f9d245d0d1b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 03:16:33 +0000
+Subject: [PATCH 2/2] fix(ui): Enter in a search field inside a form searches
+ and no longer loads the page again
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7uMFnGW3Pmv2mmZRZX
+---
+ docs/feature-map.toml                          | 11 +++++++++++
+ .../js/remote/host/fields.dom.test.tsx         | 18 +++++++++++++++++-
+ server/resources/js/ui/kit/SearchField.tsx     | 18 ++++++++++--------
+ 3 files changed, 38 insertions(+), 9 deletions(-)
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index b0822a29..3e93f0d4 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2251,6 +2251,17 @@ tests = [
+ route = "/apps/{plugin}"
+ control = "Table cell"
+ 
++[[feature]]
++id = "plugins.pages.search_in_form"
++area = "plugins"
++title = "Enter in a search field inside a form searches and leaves the form as it is"
++status = "done"
++endpoints = []
++tests = ["server/resources/js/remote/host/fields.dom.test.tsx::keeps Enter for itself and leaves the form as it is"]
++[feature.ui]
++route = "/apps/{plugin}"
++control = "SearchField"
++
+ [[feature]]
+ id = "plugins.pages.faces"
+ area = "plugins"
+diff --git a/server/resources/js/remote/host/fields.dom.test.tsx b/server/resources/js/remote/host/fields.dom.test.tsx
+index 61ee130f..0e14fb84 100644
+--- a/server/resources/js/remote/host/fields.dom.test.tsx
++++ b/server/resources/js/remote/host/fields.dom.test.tsx
+@@ -55,7 +55,7 @@ describe('a toolbar in one line', () => {
+       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'print')
+       field.dispatchEvent(new Event('input', { bubbles: true }))
+     })
+-    await act(async () => void field.form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
++    await key(field, 'Enter')
+     await click(view.container.querySelector('[data-slot="toggle-chip"]'))
+ 
+     expect(view.sent).toEqual([['change', 'print'], ['submit', 'print'], ['change', true]])
+@@ -63,6 +63,22 @@ describe('a toolbar in one line', () => {
+   })
+ })
+ 
++describe('a search field in a form', () => {
++  const inside: WireNode[] = [
++    [2, 'Form', { label: 'Move' }, ['submit'], [3]],
++    [3, 'SearchField', { label: 'Find a page', value: '' }, ['change', 'submit'], []],
++  ]
++
++  test('keeps Enter for itself and leaves the form as it is', async () => {
++    const view = await draw(inside)
++    const field = input(view.container)
++    await key(field, 'Enter')
++
++    expect(field.form?.getAttribute('aria-label')).toBe('Move')
++    expect(view.sent).toEqual([['submit', '']])
++  })
++})
++
+ describe('the rows of a thing', () => {
+   test('name each value beside it', async () => {
+     const view = await draw(panel('TextField', { label: 'Points', value: '3' }, ['commit']))
+diff --git a/server/resources/js/ui/kit/SearchField.tsx b/server/resources/js/ui/kit/SearchField.tsx
+index 8bedafe0..7e6648d6 100644
+--- a/server/resources/js/ui/kit/SearchField.tsx
++++ b/server/resources/js/ui/kit/SearchField.tsx
+@@ -1,4 +1,4 @@
+-import type { FormEvent, InputHTMLAttributes, KeyboardEvent, FocusEvent, ReactNode, Ref } from 'react'
++import type { InputHTMLAttributes, KeyboardEvent, FocusEvent, ReactNode, Ref } from 'react'
+ import { IconButton } from '../Button'
+ import { cn } from '../shadcn/utils'
+ import { SearchIcon, XIcon } from 'lucide-react'
+@@ -23,14 +23,16 @@ type Props = {
+ }
+ 
+ export function SearchField({ label, placeholder, clearLabel, value, defaultValue, name, inputRef, inputProps, squareBottom = false, maxWidth, trailing, onChange, onClear, onSubmit, onKeyDown, onFocus }: Props) {
++  const enter = (event: KeyboardEvent<HTMLInputElement>) => {
++    onKeyDown?.(event)
++    if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.nativeEvent.isComposing || event.defaultPrevented) return
++    event.preventDefault()
++    onSubmit?.()
++  }
+   return (
+-    <form
++    <div
+       role="search"
+       data-slot="search-field"
+-      onSubmit={(event: FormEvent) => {
+-        event.preventDefault()
+-        onSubmit?.()
+-      }}
+       className={cn(
+         'flex h-control w-full items-center gap-2 border border-input bg-background pr-0.5 pl-2.5 text-base transition-[border-color,box-shadow] duration-100 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25',
+         squareBottom ? 'rounded-t-lg' : 'rounded-md',
+@@ -49,13 +51,13 @@ export function SearchField({ label, placeholder, clearLabel, value, defaultValu
+         aria-label={label}
+         enterKeyHint="search"
+         onChange={onChange ? (event) => onChange(event.target.value) : undefined}
+-        onKeyDown={onKeyDown}
++        onKeyDown={enter}
+         onFocus={onFocus}
+         className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-subtle [&::-webkit-search-cancel-button]:hidden"
+         {...inputProps}
+       />
+       {value && onClear && clearLabel ? <IconButton small icon={XIcon} label={clearLabel} onClick={onClear} /> : null}
+       {trailing}
+-    </form>
++    </div>
+   )
+ }
+-- 
+2.43.0
+
