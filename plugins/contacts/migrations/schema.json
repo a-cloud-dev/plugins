@@ -1,5 +1,5 @@
 {
-  "migration": 9,
+  "migration": 10,
   "floor": 5,
   "tables": [
     {
@@ -388,6 +388,14 @@
         {
           "name": "key",
           "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "twin",
+          "type": "bool",
           "nullable": false,
           "unique": false,
           "index": false,

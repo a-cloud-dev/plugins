@@ -136,3 +136,15 @@ fn one_address_with_two_names_is_suggested_but_never_merged_unseen() {
     assert_eq!(kit.names("/").len(), 3);
     assert_eq!(suggested(&mut kit), [bobs]);
 }
+
+#[test]
+fn a_double_is_found_however_the_two_came_to_share_something() {
+    let mut kit = Kit::start();
+    kit.phone_adds("a", &card("a", "Ida Lund", "EMAIL:ida@example.org"));
+    kit.phone_adds("b", &card("b", "I. Lund", "EMAIL:other@example.org"));
+    assert_eq!(suggested(&mut kit), []);
+    kit.phone_changes("b", |text| Some(text.replace("other@", "ida@")));
+    assert_eq!(suggested(&mut kit).len(), 1);
+    kit.phone_changes("b", |text| Some(text.replace("ida@", "other@")));
+    assert_eq!(suggested(&mut kit), []);
+}

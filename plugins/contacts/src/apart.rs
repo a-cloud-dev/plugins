@@ -15,7 +15,7 @@ pub fn dismissed(person: &str) -> Result<BTreeSet<String>> {
     Ok(rows.into_iter().map(|(pair,)| pair).collect())
 }
 
-pub fn pair(a: Id, b: Id) -> String {
+fn pair(a: Id, b: Id) -> String {
     format!("{}-{}", a.min(b), a.max(b))
 }
 

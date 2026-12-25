@@ -63,7 +63,9 @@ pub struct CardKey {
     #[references(Card, on_delete = cascade)]
     #[index]
     pub card: Id,
+    #[index]
     pub key: String,
+    pub twin: bool,
 }
 
 #[derive(Table)]

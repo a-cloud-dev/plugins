@@ -147,6 +147,11 @@ pub(super) fn index(cards: &[Id]) -> Result<()> {
          WHERE c.id = ANY(cast(cast($1 AS text) AS bigint[]))
            AND NOT EXISTS (SELECT 1 FROM card_key k WHERE k.card = c.id AND k.key = n.value
              AND k.card = ANY(cast(cast($1 AS text) AS bigint[])))",
+        "UPDATE card_key k SET twin = true
+         FROM (SELECT DISTINCT key FROM card_key
+           WHERE card = ANY(cast(cast($1 AS text) AS bigint[]))) n
+         WHERE k.key = n.key AND NOT k.twin
+           AND EXISTS (SELECT 1 FROM card_key o WHERE o.key = k.key AND o.card <> k.card)",
     ] {
         statement(text).bind(id_list(cards)).execute()?;
     }

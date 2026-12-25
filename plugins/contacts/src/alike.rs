@@ -4,7 +4,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
-use crate::apart::{dismissed, pair};
+use crate::apart::dismissed;
 use crate::books::Books;
 use crate::merge::MOST_MERGED;
 use crate::text::{fold, id_list};
@@ -46,8 +46,8 @@ fn with_one_key(scopes: &[i64]) -> Result<Vec<Shared>> {
         "SELECT coalesce(string_agg(left(key, 1) || ':' || a || ',' || b, ';') FILTER (WHERE n = 2), ''),
            coalesce(jsonb_agg(key) FILTER (WHERE n > 2), '[]')
          FROM (SELECT key, min(card) a, max(card) b, count(*) n FROM card_key
-           WHERE scope = ANY(cast(cast($1 AS text) AS bigint[]))
-           GROUP BY key HAVING count(*) BETWEEN 2 AND $2 LIMIT 5000) found",
+           WHERE twin AND scope = ANY(cast(cast($1 AS text) AS bigint[]))
+           GROUP BY key HAVING count(*) BETWEEN 2 AND $2 ORDER BY key LIMIT 5000) found",
     )
     .bind(id_list(scopes))
     .bind(i64::try_from(MOST_WITH_KEY)?)
@@ -60,7 +60,7 @@ fn with_one_key(scopes: &[i64]) -> Result<Vec<Shared>> {
     let row: Option<(String,)> = statement(
         "SELECT coalesce(string_agg(ids, ';'), '')
          FROM (SELECT left(key, 1) || ':' || string_agg(card::text, ',') ids FROM card_key
-           WHERE scope = ANY(cast(cast($1 AS text) AS bigint[]))
+           WHERE twin AND scope = ANY(cast(cast($1 AS text) AS bigint[]))
              AND key = ANY(ARRAY(SELECT jsonb_array_elements_text($2))) GROUP BY key) found",
     )
     .bind(id_list(scopes))
@@ -115,7 +115,7 @@ fn names(found: &[Shared]) -> Result<BTreeMap<Id, Vec<String>>> {
 
 struct Joining {
     names: BTreeMap<Id, Vec<String>>,
-    dismissed: BTreeSet<String>,
+    dismissed: BTreeSet<(Id, Id)>,
     group_of: BTreeMap<Id, Id>,
     groups: BTreeMap<Id, Vec<Id>>,
 }
@@ -134,7 +134,8 @@ impl Joining {
         let (some, more) = (&self.groups[&one], &self.groups[&other]);
         let is_apart = some.iter().any(|a| {
             more.iter().any(|b| {
-                self.dismissed.contains(&pair(*a, *b)) || (needs_name && !self.is_one(*a, *b))
+                self.dismissed.contains(&(*a.min(b), *a.max(b)))
+                    || (needs_name && !self.is_one(*a, *b))
             })
         });
         if is_apart || some.len() + more.len() > MOST_MERGED {
@@ -178,11 +179,19 @@ impl Joining {
     }
 }
 
+fn pairs(dismissed: &BTreeSet<String>) -> BTreeSet<(Id, Id)> {
+    let read = |pair: &String| {
+        let (a, b) = pair.split_once('-')?;
+        Some((a.parse().ok()?, b.parse().ok()?))
+    };
+    dismissed.iter().filter_map(read).collect()
+}
+
 pub fn find(books: &Books, person: &str) -> Result<Vec<Likely>> {
     let found = with_one_key(&writable(books))?;
     let mut joining = Joining {
         names: names(&found)?,
-        dismissed: dismissed(person)?,
+        dismissed: pairs(&dismissed(person)?),
         group_of: BTreeMap::new(),
         groups: BTreeMap::new(),
     };
