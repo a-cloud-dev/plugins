@@ -28,7 +28,7 @@ type Words = (&'static str, &'static str);
 
 const NOBODY: Words = (
     "This address does not exist, or it no longer takes mail.",
-    "Diese Adresse gibt es nicht, oder sie nimmt keine Mails mehr an.",
+    "Diese Adresse gibt es nicht, oder sie nimmt keine E-Mails mehr an.",
 );
 const FULL: Words = ("The mailbox is full.", "Das Postfach ist voll.");
 const LARGE: Words = (
@@ -41,7 +41,7 @@ const UNWANTED: Words = (
 );
 const NO_MAIL: Words = (
     "The domain does not take mail. Is the address spelled right?",
-    "Diese Domain nimmt keine Mails an. Ist die Adresse richtig geschrieben?",
+    "Diese Domain nimmt keine E-Mails an. Ist die Adresse richtig geschrieben?",
 );
 const NO_DOMAIN: Words = (
     "There is no such domain. Is the address spelled right?",

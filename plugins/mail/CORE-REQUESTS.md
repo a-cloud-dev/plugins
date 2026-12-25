@@ -171,6 +171,7 @@ An update of the app renews the page as soon as nothing is `unsaved`. Mail saves
 - **Attach as a sign:** `FileField` draws a label and a wide button. Its label is empty here, so the group has no name for screen readers. Wished: a form of `IconButton` that opens the file choice.
 - **Pictures inside the text:** `Draft` has `content_id` for attachments, but hidden and without a method. Wished: `Draft::embed(&blob, "cid")`, and drafts that give the picture back when opened.
 - **`MailBody` on a phone:** at 375 px in German the line about hidden pictures is wider than the screen, its second button is cut off (`pictures/newsletter-375-light.png`). Wished: the buttons below the text.
+- **`Tabs` on a phone:** a page opened on a tab further right (`/settings?tab=absence`, also after a reload) shows the row from its start, the chosen tab is out of sight and nothing is marked. Wished: the chosen tab rolls into view.
 - **Bars above a filled surface:** `<Page fill>` gives the list its exact height, but what stands above it (`Tabs`, `Row`) loses its margin: tried, "Select all" stands at 0 px on a phone. Without it the page scrolls 19 px beside the list, 83 px on a phone. Wished: a margin for everything on a filled page that is not a surface. Mail waits with `fill` for it.
 - **`FileField` in a `Row`** stands 3 px lower than the buttons beside it.
 

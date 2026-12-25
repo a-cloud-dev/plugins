@@ -89,7 +89,7 @@ fn run(id: Id) -> Result<()> {
 fn sent(files: &[Blob]) -> Result<&Blob> {
     let file = files
         .first()
-        .ok_or_else(|| refuse("Choose a file with mail.", "Wähle eine Datei mit Mails."))?;
+        .ok_or_else(|| refuse("Choose a file with mail.", "Wähle eine Datei mit E-Mails."))?;
     file.keep()?;
     Ok(file)
 }

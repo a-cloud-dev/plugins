@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["One word for mail everywhere in the German texts."]
+de = ["In den deutschen Texten heißt es überall E-Mails."]
+
+[[changelog]]
 version = "0.8.4"
 date = "2026-12-25"
 
