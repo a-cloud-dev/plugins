@@ -21,7 +21,8 @@ mod who;
 mod write;
 
 pub use calendars::{
-    Access, Patch, begin, by_id, create, delete, open, open_to_me, own, shared, update,
+    Access, Patch, begin, by_id, create, delete, is_untouched, open, open_to_me, own, shared,
+    update,
 };
 pub use changes::since;
 pub use days::{Tally, tally};

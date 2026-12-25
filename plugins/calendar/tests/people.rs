@@ -85,6 +85,15 @@ fn whoever_sees_only_free_and_busy_learns_no_titles() {
 }
 
 #[test]
+fn a_person_is_new_until_the_first_event() {
+    let mut w = World::new();
+    assert_eq!(w.page("/")["me"]["isNew"], true);
+    let own = w.own();
+    w.create(&own, fields("First", "2027-03-02T09:00:00"), json!([]));
+    assert_eq!(w.page("/")["me"]["isNew"], false);
+}
+
+#[test]
 fn the_undo_of_somebody_else_is_not_found() {
     let mut w = World::new();
     let own = w.own();

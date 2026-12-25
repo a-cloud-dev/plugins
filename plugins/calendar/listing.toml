@@ -71,6 +71,14 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "3.4.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["An empty calendar says how to start, and takes the events of another calendar from a file."]
+de = ["Ein leerer Kalender sagt, wie es losgeht, und nimmt die Termine eines anderen Kalenders aus einer Datei."]
+
+[[changelog]]
 version = "3.3.0"
 date = "2026-12-25"
 

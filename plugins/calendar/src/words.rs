@@ -5,6 +5,7 @@ use crate::ical::{Letter, Method, Span, Summary};
 
 pub struct Words {
     is_german: bool,
+    pub personal: &'static str,
     invited: &'static str,
     changed: &'static str,
     cancelled: &'static str,
@@ -21,6 +22,7 @@ pub struct Words {
 
 const ENGLISH: Words = Words {
     is_german: false,
+    personal: "Personal",
     invited: "Invitation",
     changed: "Changed",
     cancelled: "Cancelled",
@@ -65,6 +67,7 @@ const ENGLISH: Words = Words {
 
 const GERMAN: Words = Words {
     is_german: true,
+    personal: "Persönlich",
     invited: "Einladung",
     changed: "Geändert",
     cancelled: "Abgesagt",

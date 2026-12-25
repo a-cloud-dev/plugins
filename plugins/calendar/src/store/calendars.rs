@@ -7,6 +7,7 @@ use super::fault::{Fault, Outcome};
 use super::roles::{Role, Sight};
 use super::tables::{Calendar, NewCalendar};
 use super::{DEFAULT, MOST_CALENDARS, check_name, listed, split_shared, who};
+use crate::words::Words;
 
 const COMPONENTS: [&str; 3] = ["VEVENT", "VTODO", "VJOURNAL"];
 const KIND: &str = "calendar";
@@ -120,9 +121,10 @@ fn find(owner: &str, name: &str) -> Result<Option<Calendar>> {
 }
 
 fn default(owner: &str) -> Result<Calendar> {
+    let words = Words::of(me()?.language.as_deref());
     let made = db::attempt(|| {
         let details = Details {
-            title: "Personal".to_owned(),
+            title: words.personal.to_owned(),
             ..Details::default()
         };
         add(owner, DEFAULT, details, every_component())
@@ -179,6 +181,10 @@ pub fn own() -> Result<Vec<Calendar>> {
         place(one).cmp(&place(other))
     });
     Ok(found)
+}
+
+pub fn is_untouched() -> Result<bool> {
+    Ok(own()?.iter().all(|calendar| calendar.seq == 0))
 }
 
 pub fn shared() -> Result<Vec<Access>> {

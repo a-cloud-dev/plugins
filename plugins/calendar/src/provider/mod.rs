@@ -55,6 +55,10 @@ pub fn begin() -> Result<()> {
     store::begin()
 }
 
+pub fn is_untouched() -> Result<bool> {
+    store::is_untouched()
+}
+
 pub fn calendars() -> Result<Vec<Calendar>> {
     seen(open()?)
 }

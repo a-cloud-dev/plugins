@@ -88,6 +88,7 @@ export function CalendarApp({ start }: { start: Start }) {
         initialView={phone ? 'agenda' : settings.defaultView}
         path={start.path}
         place={start.place}
+        isNew={me.isNew}
         onRange={show}
       />
       <DueReminders zone={zone} myAddresses={me.addresses} calendars={start.calendars} clock={settings.clock} />

@@ -23,11 +23,13 @@ pub struct PartyView {
 }
 
 #[acloud::data]
+#[serde(rename_all = "camelCase")]
 pub struct Me {
     pub id: String,
     pub name: String,
     pub addresses: Vec<String>,
     pub mail: Option<String>,
+    pub is_new: bool,
 }
 
 #[acloud::data]
@@ -56,6 +58,7 @@ pub fn myself() -> Result<Me> {
             .map(|address| ical::short(address))
             .collect(),
         mail: invitations::sender().map(|own| own.address),
+        is_new: provider::is_untouched()?,
     })
 }
 

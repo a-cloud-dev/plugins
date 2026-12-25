@@ -32,6 +32,7 @@ import { DEFAULT_COLOR, signalFor } from '../ui/palette'
 import { SearchResults } from '../ui/SearchResults'
 import { SettingsDialog } from '../ui/SettingsDialog'
 import { Sidebar } from '../ui/Sidebar'
+import { Welcome } from '../ui/Welcome'
 import { createActions, derivedInterval } from './pageActions'
 import { PageDialogs } from './PageDialogs'
 import { SideColumn } from './SideColumn'
@@ -55,6 +56,7 @@ export type CalendarPageProps = {
   initialView: ViewKind
   path: string
   place: Place | null
+  isNew: boolean
   settings: CalendarSettings
   prefs: CalendarPrefs
   loading: Loading
@@ -153,6 +155,7 @@ export function CalendarPage(props: CalendarPageProps) {
   const editing = view.editor?.occurrenceId ? model.occurrenceMap.get(view.editor.occurrenceId) : undefined
   const { anchorDay } = view
   const title = view.view === 'year' ? String(ymdOfDay(anchorDay).year) : phone ? fmt.monthLong(anchorDay) : view.view === 'day' ? fmt.dayLong(anchorDay) : view.view === 'month' || view.view === 'agenda' ? fmt.monthYear(anchorDay) : fmt.rangeTitle(fromDay, toDay - 1)
+  const home = props.isNew && props.loading === 'ready' ? model.state.calendars.find((calendar) => calendar.isDefault)?.id : undefined
   const canUndo = model.state.undoStack.length > 0
   const canRedo = model.state.redoStack.length > 0
   useEffect(() => tell('shown', { title, day: anchorDay, view: view.view, canUndo, canRedo, isSideOpen: sideOpen, isRound }), [title, anchorDay, view.view, canUndo, canRedo, sideOpen, isRound])
@@ -198,6 +201,7 @@ export function CalendarPage(props: CalendarPageProps) {
             />
           </SideColumn>
           <main ref={mainRef} {...swiping} className="relative flex min-w-0 flex-1 flex-col overflow-hidden outline-none" tabIndex={-1}>
+            {home && model.state.events.size === 0 ? <Welcome home={home} /> : null}
             <ViewArea env={env} isLoaded={props.loading === 'ready'} view={view} dispatch={dispatch} model={model} actions={actions} draft={quickInterval} draftTitle={parsedQuick?.title || view.quick?.title || ''} draftColor={quickColor} />
             <SearchResults place={`${view.view}:${view.visit}`} onPick={find} />
             {(compact || !sideOpen) && !small && !view.quick ? (

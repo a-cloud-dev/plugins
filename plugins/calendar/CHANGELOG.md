@@ -1,5 +1,9 @@
 # Changes
 
+## 3.4.0
+
+- An empty calendar says how to start and takes a file with the events of another calendar. The first calendar of a person is named in their language.
+
 ## 3.3.0
 
 - On wish invitations from people of this a.cloud outside of one's working hours are declined at once, with a message to the organizer. Whole days and series with a date that fits are asked as ever, and one can still say yes.
