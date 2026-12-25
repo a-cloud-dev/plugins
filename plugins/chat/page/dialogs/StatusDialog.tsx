@@ -50,7 +50,7 @@ export function StatusDialog({ status, act, onClose }: { status: Status; act: Ac
           })}
         </Row>
         <Select label={t('status.until')} value={time} options={TIMES.map((value) => ({ value, label: t(`status.until.${value}`) }))} onChange={(value) => setTime(value as Time)} />
-        <Select label={t('presence.title')} value={presence} options={PRESENCES.map((value) => ({ value, label: t(`presence.${value}`), signal: SIGNAL_OF[value] }))} onChange={(value) => { setPresence(value); void act.ask(post('/presence'), { presence: value }) }} />
+        <Select label={t('presence.title')} value={presence} options={PRESENCES.map((value) => ({ value, label: t(value === 'offline' ? 'presence.hide' : `presence.${value}`), signal: SIGNAL_OF[value] }))} onChange={(value) => { setPresence(value); void act.ask(post('/presence'), { presence: value }) }} />
         <Stack gap={2}>
           <Row align="end" gap={2}>
             <Button disabled={words === ''} onPress={() => void save('')}>{t('status.clear')}</Button>

@@ -103,3 +103,21 @@ pub struct Typing {
     pub person: String,
     pub until: Timestamp,
 }
+
+#[derive(Table)]
+pub struct Folder {
+    pub id: Id,
+    #[index]
+    pub room: String,
+    pub name: String,
+}
+
+#[derive(Table)]
+pub struct Filed {
+    pub id: Id,
+    #[unique]
+    pub event: String,
+    #[references(Folder, on_delete = cascade)]
+    #[index]
+    pub folder: Id,
+}

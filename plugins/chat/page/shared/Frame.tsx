@@ -1,4 +1,5 @@
 import { AppHeader, CommandPicker, Hotkey, NavAction, NavItem, NavSection, Notice, Page, Toast, useEffect, useNarrow, useState, useT } from '@a-cloud/ui'
+import { FolderDialog, folderOf } from '../dialogs/FolderDialog.tsx'
 import { NewChannel } from '../dialogs/NewChannel.tsx'
 import { NewMeeting } from '../dialogs/NewMeeting.tsx'
 import { NewPoll } from '../dialogs/NewPoll.tsx'
@@ -6,7 +7,7 @@ import { NewTeam } from '../dialogs/NewTeam.tsx'
 import { NewShelf, ShelfDialog } from '../dialogs/ShelfDialog.tsx'
 import { Shortcuts } from '../dialogs/Shortcuts.tsx'
 import { StatusDialog } from '../dialogs/StatusDialog.tsx'
-import type { Frame as FrameData, RoomLine } from '../generated.ts'
+import { post, type Frame as FrameData, type RoomLine } from '../generated.ts'
 import type { Act } from './act.ts'
 import { Column } from './Column.tsx'
 import { pathFound, searchPath, toldSearch, type Finding } from './finding.ts'
@@ -28,6 +29,18 @@ function Keys({ does, pressed, isRoom }: { isRoom: boolean; does: Does; pressed:
   }, [pressed?.count])
   if (isRoom) return null
   return <>{PAGE_KEYS.map(([keys, name, label]) => <Hotkey key={keys} keys={keys} label={t(label)} onPress={() => does[name]?.()} />)}</>
+}
+
+const BEAT_MS = 60_000
+
+function Here({ act }: { act: Act }) {
+  useEffect(() => {
+    const beat = (active: boolean) => void act.ask(post('/here'), { active })
+    beat(true)
+    const timer = setInterval(() => beat(false), BEAT_MS)
+    return () => clearInterval(timer)
+  }, [])
+  return null
 }
 
 function Areas({ frame, at, act }: { frame: FrameData; at: Place; act: Act }) {
@@ -68,15 +81,16 @@ export function Jump({ rooms, open, title, onChoose, onClose }: { rooms: RoomLin
   return <CommandPicker label={title} open={open} placeholder={title} empty={t('jump.empty')} options={options} onChoose={onChoose} onClose={onClose} />
 }
 
-type OpenedProps = { opened: Opened; frame: FrameData; act: Act; team?: number; onClose: () => void }
+type OpenedProps = { opened: Opened; frame: FrameData; act: Act; team?: number; room?: string; onClose: () => void }
 
-function Dialogs({ opened, frame, act, team, onClose }: OpenedProps) {
+function Dialogs({ opened, frame, act, team, room, onClose }: OpenedProps) {
   const t = useT()
   const isMade = typeof opened === 'object' && opened !== null
   const shelf = isMade && 'shelf' in opened ? frame.shelves.find((one) => one.id === opened.shelf) : undefined
   if (shelf) return <ShelfDialog shelf={shelf} rooms={frame.rooms.filter((one) => !isChannel(one))} act={act} onClose={onClose} />
   if (isMade && 'sorted' in opened) return <NewShelf room={opened.sorted} act={act} onClose={onClose} />
   if (isMade && 'poll' in opened) return <NewPoll room={opened.poll} act={act} onClose={onClose} />
+  if (isMade && 'folder' in opened) return room === undefined ? null : <FolderDialog room={room} folder={folderOf(opened.folder)} act={act} onClose={onClose} />
   if (isMade) return 'team' in opened ? <NewChannel teams={frame.teams} team={opened.team} act={act} onClose={onClose} /> : null
   switch (opened) {
     case 'jump':
@@ -118,10 +132,11 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, acti
       {writing && isNarrow ? null : <NavAction label={main?.label ?? t('message.new')} icon={main ? 'calendar' : 'edit'} onPress={main?.onPress ?? (() => act.go('/people'))} />}
       <Areas frame={frame} at={at} act={act} />
       <Ringing frame={frame} does={does} />
+      {bare ? null : <Here act={act} />}
       {children}
       {act.message === '' ? null : <Toast key={act.count} message={act.message} />}
       <Keys does={does} pressed={pressed} isRoom={room !== undefined} />
-      <Dialogs opened={opened} frame={frame} act={act} team={team} onClose={() => open(null)} />
+      <Dialogs opened={opened} frame={frame} act={act} team={team} room={room} onClose={() => open(null)} />
     </Page>
   )
 }

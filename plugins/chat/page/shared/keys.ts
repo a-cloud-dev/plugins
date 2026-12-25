@@ -3,7 +3,7 @@ import { post, type Frame } from '../generated.ts'
 import type { Act } from './act.ts'
 import { neighbour, pathOf } from './rooms.ts'
 
-export type Opened = 'jump' | 'channel' | 'team' | 'meeting' | 'status' | 'keys' | 'shelf' | { shelf: number } | { team: number } | { sorted: string } | { poll: string } | null
+export type Opened = 'jump' | 'channel' | 'team' | 'meeting' | 'status' | 'keys' | 'shelf' | { shelf: number } | { team: number } | { sorted: string } | { poll: string } | { folder: string } | null
 export type Does = Record<string, (value?: string) => void>
 
 export async function startCall(act: Act, room: string, audio: boolean): Promise<void> {
@@ -32,6 +32,7 @@ export function useDoes(frame: Frame, room: string | undefined, act: Act, open: 
     shelfWith: (room) => open(room === undefined ? 'shelf' : { sorted: room }),
     meeting: () => open('meeting'),
     poll: () => (room === undefined ? undefined : open({ poll: room })),
+    folder: (folder) => (room === undefined ? undefined : open({ folder: folder ?? '' })),
     acceptVideo: answer(false),
     acceptAudio: answer(true),
     decline: () => {

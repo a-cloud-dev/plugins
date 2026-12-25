@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use crate::calls::{self, CallView};
 use crate::channels::ListedChannel;
 use crate::context::Caller;
+use crate::folders::{self, FilesView};
 use crate::frame::{Frame, RoomLine};
 use crate::live::with_room;
 use crate::media;
@@ -13,7 +14,7 @@ use crate::messenger as chat;
 use crate::notices::{self, NoticeLine};
 use crate::people::PersonLine;
 use crate::room::{self, AnswersView, Place, RoomHead, Seen, ThreadView};
-use crate::search::{self, Hit};
+use crate::search::Hit;
 use crate::shelf::SavedLine;
 
 #[acloud::view]
@@ -34,7 +35,7 @@ struct Talk {
     seen: Vec<Seen>,
     typing: Vec<String>,
     answers: Vec<AnswersView>,
-    files: Option<Vec<MessageView>>,
+    files: Option<FilesView>,
     call: Option<CallView>,
     meeting: Option<String>,
     planned_by_me: bool,
@@ -95,7 +96,7 @@ pub fn opened(
         chat::join(caller, &room)?;
     }
     let mut files = match place.panel.as_deref() {
-        Some("files") => Some(search::files(caller, &frame.rooms, &room)?),
+        Some("files") => Some(folders::view(caller, &room, &place)?),
         _ => None,
     };
     let list = place.list.clone().filter(|list| list == "activity");
@@ -112,7 +113,7 @@ pub fn opened(
     let threaded = opened.thread.iter().flat_map(|thread| &thread.messages);
     let newest_first = files
         .iter()
-        .flatten()
+        .flat_map(|files| &files.messages)
         .chain(threaded.rev())
         .chain(opened.messages.iter().rev());
     let copies = media::offered(newest_first, place.file.as_deref())?;
@@ -121,7 +122,7 @@ pub fn opened(
         media::mark_ready(&mut thread.messages, &copies);
     }
     if let Some(files) = &mut files {
-        media::mark_ready(files, &copies);
+        media::mark_ready(&mut files.messages, &copies);
     }
     let meeting = meetings::of_room(&room)?;
     let answer = show(&Talk {
@@ -152,7 +153,7 @@ pub fn opened(
     Ok(with_room(answer, &caller.id, &room))
 }
 
-#[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::areas::shown, crate::calls::answering::answered])]
+#[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::folders::sorted, crate::areas::shown, crate::calls::answering::answered])]
 mod pages {
     use acloud::ErrorKind;
     use acloud::pages::{Answer, show};

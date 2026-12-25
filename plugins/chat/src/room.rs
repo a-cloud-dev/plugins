@@ -26,6 +26,10 @@ pub struct Place {
     pub pages: Option<u8>,
     pub list: Option<String>,
     pub file: Option<String>,
+    pub folder: Option<Id>,
+    pub sort: Option<String>,
+    pub down: Option<bool>,
+    pub skip: Option<i64>,
 }
 
 #[data]

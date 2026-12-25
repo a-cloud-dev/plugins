@@ -12,6 +12,15 @@ pub struct Profile {
 }
 
 #[derive(Table)]
+pub struct Pulse {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub seen_at: Timestamp,
+    pub active_at: Timestamp,
+}
+
+#[derive(Table)]
 pub struct Shelf {
     pub id: Id,
     #[index]

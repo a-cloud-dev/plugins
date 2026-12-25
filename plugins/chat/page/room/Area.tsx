@@ -1,6 +1,6 @@
 import { Surface, useState, useSurface, useT, useVisit, type Json } from '@a-cloud/ui'
 import type { DeskData, TalkData } from '../../surface/talk/link.ts'
-import type { CallLine, Frame, MessageView, NoticeLine, PostPath, Talk } from '../generated.ts'
+import type { CallLine, Frame, MessageView, NoticeLine, PostPath, Talk, FilesView } from '../generated.ts'
 import type { Act, Outcome } from '../shared/act.ts'
 import { plainOf } from '../shared/plain.ts'
 import type { Rail } from '../shared/rail.ts'
@@ -93,7 +93,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     latest: head.latest,
     unread: room.unread,
     answers: first(data.answers, 25_000),
-    files: data.files && first(data.files, 35_000),
+    files: data.files && { ...data.files, messages: first(data.files.messages, 35_000) },
     inCall: call && here > 0 ? { count: here, video: call.video } : null,
   }
 }
@@ -117,15 +117,17 @@ type Called = { id: number; path: string; input: Record<string, Json>; files: st
 type Heard = Record<string, (said: Json) => void>
 type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; barred: boolean }
 
+const placeOf = (files: FilesView | null) => files && { folder: files.folder, sort: files.sort, down: String(files.down), skip: files.skip || undefined }
+
 function useTalk({ data, act, onWish, onKey }: Props): Heard {
   const visit = useVisit()
   const [shown, show] = useState({ room: '', pages: 1 })
   if (data === null) return { key: (said) => onKey(String(said)) }
   const { room, messages, thread, older, newer, panel, files } = data
   const pages = shown.room === room.id ? shown.pages : 1
-  const open = (more: Record<string, string | number | null | undefined>) => void visit('get', pathOf(room.id, { list: data.list, at: data.at, pages: pages > 1 ? pages : undefined, ...more }), undefined, { background: true })
+  const open = (more: Record<string, string | number | null | undefined>) => void visit('get', pathOf(room.id, { list: data.list, at: data.at, pages: pages > 1 ? pages : undefined, ...(more.panel === 'files' && placeOf(files)), ...more }), undefined, { background: true })
   const wish = (what: NonNullable<Wished>['wish'], ids: string[]) => {
-    const known = [...messages, ...(thread?.messages ?? []), ...(files ?? [])]
+    const known = [...messages, ...(thread?.messages ?? []), ...(files?.messages ?? [])]
     const wanted = ids.flatMap((id) => known.find((one) => one.id === id) ?? [])
     const [message, ...more] = wanted
     if (message) onWish({ wish: what, message, more })
@@ -135,6 +137,7 @@ function useTalk({ data, act, onWish, onKey }: Props): Heard {
     key: (said) => (said === 'searchHere' ? act.go(`/search?query=${encodeURIComponent(`in:"${room.name}" `)}`) : onKey(String(said))),
     thread: (said) => open({ thread: said === null ? null : String(said), panel: panel === 'files' ? null : panel }),
     panel: (said) => open({ panel: said === null ? null : String(said), thread: said === null ? thread?.root : null }),
+    files: (said) => open({ panel: 'files', ...(said as Record<string, string | number | null>) }),
     older: () => {
       if (older === null) return
       if (data.at !== null || newer !== null || pages >= MOST_PAGES) return void visit('get', pathOf(room.id, { before: older, list: data.list }))
@@ -173,9 +176,10 @@ export function Area(props: Props) {
     go: (said) => act.go(String(said)),
     ring: (said) => (data ? void startCall(act, data.room.id, said === 'audio') : undefined),
     channelIn: (said) => props.onKey('channelIn', String(said)),
+    folder: (said) => props.onKey('folder', String(said)),
     shelf: (said) => props.onKey('shelf', String(said)),
     shelfWith: (said) => props.onKey('shelfWith', String(said)),
   }
-  const all = data ? [...data.messages, ...(data.thread?.messages ?? []), ...(data.files ?? [])] : []
+  const all = data ? [...data.messages, ...(data.thread?.messages ?? []), ...(data.files?.messages ?? [])] : []
   return <Surface name="talk" height="fill" autoFocus={data !== null} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls), leaving: leaving.ids, barred: props.barred }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
 }

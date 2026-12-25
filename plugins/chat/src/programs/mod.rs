@@ -29,6 +29,8 @@ pub fn answer(ask: &Ask, device: &str, (server, address): (&str, &str)) -> Resul
         server: server.to_owned(),
         address: address.to_owned(),
     };
+    let is_active = ask.method != "GET" && !ask.path.ends_with("sync");
+    crate::here::beat(&desk.caller.id, is_active)?;
     let mut refusal = None;
     let answered = acloud::db::attempt(|| {
         let reply = matrix::answer(&desk, ask);

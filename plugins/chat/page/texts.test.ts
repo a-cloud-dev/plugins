@@ -44,7 +44,7 @@ const FAMILIES: Record<string, string[]> = {
   'team.sure.': ['leave', 'dissolve'],
 }
 
-const WORDS = new Set(['any', 'member', 'archived', 'done', 'open', 'never', 'direct', 'rung', 'declined', 'available', 'chat', 'reaction', 'call', 'join', 'leave', 'dissolve', 'channel'])
+const WORDS = new Set(['any', 'member', 'archived', 'done', 'open', 'never', 'direct', 'rung', 'declined', 'available', 'offline', 'chat', 'reaction', 'call', 'join', 'leave', 'dissolve', 'channel'])
 
 const page = import.meta.glob(['./**/*.{ts,tsx}', '../surface/**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
 const server = import.meta.glob(['../src/**/*.rs'], { query: '?raw', import: 'default', eager: true })

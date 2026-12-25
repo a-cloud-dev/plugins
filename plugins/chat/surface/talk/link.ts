@@ -1,5 +1,5 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
-import type { AnswersView, BookmarkView, CallLine, MessageView, NoticeLine, Quote, Ringing, Talk } from '../../page/generated.ts'
+import type { AnswersView, BookmarkView, CallLine, FilesView, MessageView, NoticeLine, Quote, Ringing, Talk } from '../../page/generated.ts'
 import type { Rail } from '../../page/shared/rail.ts'
 
 export type SharedWish = 'remind' | 'forward'
@@ -35,7 +35,7 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   latest: string | null
   unread: number
   answers: AnswersView[]
-  files: MessageView[] | null
+  files: FilesView | null
   inCall: { count: number; video: boolean } | null
 }
 export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean }
@@ -50,6 +50,8 @@ export const NOTHING: TalkData = {
 export type Answer = { ok: boolean; value: { event: string | null; go: string | null; note: string | null; events?: string[] } | null; reason: string }
 export type Pending = { key: string; text: string; files: number; failed: string; thread: string | null; quote: string | null; level: string; again: () => void }
 
+type Told = string | null | Record<string, string | number | null>
+
 export type Link = {
   data: TalkData
   rail: Rail
@@ -59,7 +61,7 @@ export type Link = {
   t: (key: string) => string
   locale: string
   call: (path: string, input: object, files?: string[]) => Promise<Answer>
-  tell: (type: string, data?: string | null) => void
+  tell: (type: string, data?: Told) => void
   wish: (wish: SharedWish, messages: MessageView[]) => void
   open: (address: string) => Promise<void>
   download: (name: string) => Promise<void>

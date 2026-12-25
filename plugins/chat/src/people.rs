@@ -99,6 +99,7 @@ pub fn forget(person: &str) -> Result<()> {
     crate::programs::forget(person)?;
     for forgotten in [
         r#"DELETE FROM "profile" WHERE "person" = $1"#,
+        r#"DELETE FROM "pulse" WHERE "person" = $1"#,
         r#"DELETE FROM "placement" WHERE "person" = $1"#,
         r#"DELETE FROM "shelf" WHERE "person" = $1"#,
         r#"DELETE FROM "saved" WHERE "person" = $1"#,

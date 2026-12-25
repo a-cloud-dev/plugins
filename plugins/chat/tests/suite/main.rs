@@ -9,6 +9,10 @@ mod calls;
 #[cfg(test)]
 mod commands;
 #[cfg(test)]
+mod folders;
+#[cfg(test)]
+mod here;
+#[cfg(test)]
 mod keeping;
 #[cfg(test)]
 mod kit;

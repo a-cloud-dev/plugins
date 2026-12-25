@@ -1,5 +1,5 @@
 {
-  "migration": 14,
+  "migration": 16,
   "floor": 7,
   "tables": [
     {
@@ -509,6 +509,49 @@
           "room",
           "thread"
         ]
+      ]
+    },
+    {
+      "name": "filed",
+      "columns": [
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "folder",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "folder",
+          "on_delete": "cascade"
+        }
+      ]
+    },
+    {
+      "name": "folder",
+      "columns": [
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
       ]
     },
     {
@@ -1385,6 +1428,35 @@
         {
           "name": "presence",
           "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "pulse",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "seen_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "active_at",
+          "type": "timestamp",
           "nullable": false,
           "unique": false,
           "index": false,

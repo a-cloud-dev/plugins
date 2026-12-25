@@ -287,13 +287,3 @@ pub fn people(caller: &Caller, wanted: &Wanted, query: &str) -> Result<Vec<Perso
     found.truncate(MOST_PEOPLE);
     Ok(found)
 }
-
-pub fn files(caller: &Caller, rooms: &[RoomLine], room: &str) -> Result<Vec<MessageView>> {
-    let wanted = Wanted {
-        has: vec!["file".to_owned()],
-        room: Some(room.to_owned()),
-        ..Wanted::default()
-    };
-    let found = find(caller, rooms, &wanted, None)?;
-    Ok(found.hits.into_iter().map(|hit| hit.message).collect())
-}

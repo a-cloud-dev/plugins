@@ -208,7 +208,7 @@ fn the_list_shows_how_the_other_one_is_and_who_is_in_a_group() {
     assert_eq!(of("direct"), json!([{"name": "ben", "presence": "dnd"}]));
     assert_eq!(
         of("group"),
-        json!([{"name": "ben", "presence": "dnd"}, {"name": "cleo", "presence": "available"}])
+        json!([{"name": "ben", "presence": "dnd"}, {"name": "cleo", "presence": "offline"}])
     );
     assert_eq!(of("channel"), json!([]));
 }

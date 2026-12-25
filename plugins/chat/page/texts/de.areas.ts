@@ -114,7 +114,7 @@ export const areas = {
   'presence.dnd': 'Nicht stören',
   'presence.back': 'Bin gleich zurück',
   'presence.away': 'Abwesend',
-  'presence.offline': 'Als offline anzeigen',
+  'presence.offline': 'Offline',
   'presence.call': 'Im Gespräch',
   'activity.new': 'neu',
   'activity.nothing': 'Mit diesem Filter ist hier nichts',

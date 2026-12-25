@@ -277,6 +277,7 @@ fn tidy(room: &str, event: &str) -> Result<()> {
         .execute()?;
     alarm::forget(event)?;
     urgency::forget(event)?;
+    chat::unfile(event)?;
     crate::polls::forget(event)?;
     crate::origins::forget(event)?;
     notices::forget_event(event)?;

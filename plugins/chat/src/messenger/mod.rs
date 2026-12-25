@@ -1,6 +1,7 @@
 mod access;
 mod bell;
 mod entries;
+mod folders;
 pub mod ledger;
 mod log;
 mod make;
@@ -17,6 +18,9 @@ mod write;
 pub use access::seated;
 pub use bell::{Rung, ring};
 pub use entries::{answered_by, blobs, events, files, find, read};
+pub use folders::{
+    Order, Span, add_folder, filed, folders, put_away, remove_folder, rename_folder, unfile,
+};
 pub use log::new_id;
 pub use make::create;
 pub use members::{

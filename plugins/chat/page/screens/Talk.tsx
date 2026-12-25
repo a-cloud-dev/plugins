@@ -47,7 +47,7 @@ function Asked({ head, act }: { head: RoomHead; act: Act }) {
 
 const freshOf = (wished: Wished, data: Data | null): Wished => {
   if (wished === null || data === null) return wished
-  const all = [...data.messages, ...(data.thread?.messages ?? []), ...(data.files ?? [])]
+  const all = [...data.messages, ...(data.thread?.messages ?? []), ...(data.files?.messages ?? [])]
   return { ...wished, message: all.find((one) => one.id === wished.message.id) ?? wished.message }
 }
 

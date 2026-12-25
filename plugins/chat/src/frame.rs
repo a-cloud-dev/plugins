@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use crate::calls::{self, Ringing};
 use crate::company::{self, Companion};
 use crate::context::{Caller, shortened};
+use crate::here;
 use crate::tables::{Channel, Draft, Meeting, Placement, Profile, Saved, Shelf, Teammate};
 use crate::teams::{self, TeamLine};
 use crate::urgency;
@@ -120,6 +121,7 @@ pub fn statuses(people: &[String]) -> Result<HashMap<String, Status>> {
         .iter()
         .map(|profile| (profile.person.clone(), status_of(profile)))
         .collect();
+    here::fill(people, &mut known)?;
     for person in calls::busy(people)? {
         known.entry(person).or_default().presence = "call".to_owned();
     }

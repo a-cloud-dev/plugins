@@ -112,7 +112,7 @@ The symbols of the kit have no microphone, camera or screen; "Mute" uses `offlin
 
 ## 16. Presence
 
-The platform does not know who is there. A person sets available, busy, do not disturb, be right back, away or offline by hand; only "in a call" is set by the plugin.
+The platform does not know who is there. Chat now finds it out for itself: its open page tells once a minute whether somebody uses it. So who writes a document or a mail for an hour is offline in Chat.
 **Interface:** `people::presence(ids)` with online, idle and last seen, an event on change, and a hand-set state that all plugins share.
 
 ## 17. The address of the server

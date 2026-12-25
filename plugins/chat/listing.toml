@@ -47,6 +47,14 @@ en = "Activity in the dark look, with the place opened beside the list"
 de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
+version = "0.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The files of a conversation have folders and pages, and are sorted over all of them.", "Chat shows by itself who is there, away or offline."]
+de = ["Die Dateien einer Unterhaltung haben Ordner und Seiten und sind über alle hinweg sortiert.", "Chat zeigt von selbst, wer da, abwesend oder offline ist."]
+
+[[changelog]]
 version = "0.2.0"
 date = "2026-12-25"
 
