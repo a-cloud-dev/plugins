@@ -214,6 +214,8 @@ Run on 2026-12-25 with an own database, only the wiki, no mail server, no data. 
 
 Update from 0.1.0 with a space, versions, a comment, a label, a restriction and a favourite to 0.2.0: pages, versions, label, favourites, search and the draft were there afterwards. A page open for reading goes on: a favourite is set and the next page opens. **An editor that is open while the update runs locks itself without a word**; all words typed until then are kept, and loading the page again opens it. It waits on the core, section 9 of `CORE-REQUESTS.md`.
 
+Tried again on 2026-12-25 with `core-fix/unsaved` in the server and two people writing in one page through two updates: both go on at their place without a click, both see the same text, 3 to 5 letters of about 250 are missing for each at the change. **The title lost everything since the last pause;** now it is remembered and comes back (`a title on its way comes back to the same room, for a minute`, run with 28 words typed through an update). The field has to be clicked again.
+
 ### Tasks
 
 Measured on 2026-12-23 with 20,000 tasks on 10,000 pages, on a build of `acloud-plugin dev` with a.cloud 6496f3cd, 15 calls each, middle and second slowest in milliseconds. A member: overview 89 and 100, own tasks 56 and 62, everybody's 65 and 69, done ones 55 and 61. An administrator: overview 50 and 59, own tasks 34 and 43, everybody's 72 and 81. The other tables of this section were measured before the move to 6496f3cd.

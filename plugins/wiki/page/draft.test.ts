@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { pauseFor, told } from './shared/draft.ts'
 import { since } from './shared/format.ts'
-import { isLong, later } from './shared/together.ts'
+import { isLong, later, titleLeft } from './shared/together.ts'
 import { fits, type Kept } from './shared/unsent.ts'
 
 test('a lost connection is never told as a code, a real reason is', () => {
@@ -43,4 +43,12 @@ test('a text is too long by its bytes, not by its letters', () => {
   expect(isLong(page('a', 230_000))).toBe(false)
   expect(isLong(page('a', 236_000))).toBe(true)
   expect(isLong(page('ü', 120_000))).toBe(true)
+})
+
+test('a title on its way comes back to the same room, for a minute', () => {
+  const left = { room: 7, title: 'Berths of May', at: 1000 }
+  expect(titleLeft(left, 7, 2000)).toBe('Berths of May')
+  expect(titleLeft(left, 8, 2000)).toBeNull()
+  expect(titleLeft(left, 7, 61_000)).toBeNull()
+  expect(titleLeft(null, 7, 2000)).toBeNull()
 })

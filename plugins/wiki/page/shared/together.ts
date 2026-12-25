@@ -1,4 +1,4 @@
-import { useCall, useEditor, useEffect, useRef, useState, useT, type Doc, type Json } from '@a-cloud/ui'
+import { useCall, useEditor, useEffect, useRef, useRemember, useState, useT, type Doc, type Json } from '@a-cloud/ui'
 import { DOCUMENT_BYTES } from '@a-cloud/ui/protocol'
 import type { Act } from './act.ts'
 import { told, type Status } from './draft.ts'
@@ -10,10 +10,13 @@ const AGAIN = 3000
 const HERE = 45_000
 const TRIES = 10
 const BETWEEN = 300
+const COMES_BACK = 60_000
 
 type Waiting = { title?: string; doc?: Doc | null; files: string[] }
 export type Start = { title: string; doc: Doc | null; saved_at: string | null }
 export type Reached = { version: number; saved: number }
+
+type LeftTitle = { room: number; title: string; at: number }
 
 type Settled = { reach: number | null; is_whole: boolean; is_long?: boolean }
 
@@ -27,6 +30,23 @@ export const later = (one: string | null, other: string | null): string | null =
 
 export const joined = (older: Waiting, newer: Waiting): Waiting => ({ ...older, ...newer, files: [...older.files, ...newer.files] })
 
+export const titleLeft = (left: LeftTitle | null, room: number, now: number): string | null => (left !== null && left.room === room && now - left.at < COMES_BACK ? left.title : null)
+
+function useLeftTitle(room: number) {
+  const [left, remember] = useRemember<LeftTitle | null>(null, 'title')
+  const [back] = useState(() => titleLeft(left, room, Date.now()))
+  const isKept = useRef(left !== null)
+  const keep = (title: string) => {
+    isKept.current = true
+    remember({ room, title, at: Date.now() })
+  }
+  const drop = () => {
+    if (isKept.current) remember(null)
+    isKept.current = false
+  }
+  return { back, keep, drop }
+}
+
 function useStay(id: number, room: number) {
   const call = useCall()
   useEffect(() => {
@@ -38,7 +58,7 @@ function useStay(id: number, room: number) {
   }, [])
 }
 
-function useParts(id: number, room: number) {
+function useParts(id: number, room: number, onTitle: () => void) {
   const call = useCall()
   const waiting = useRef<Waiting>({ files: [] })
   const running = useRef<Promise<boolean> | null>(null)
@@ -53,6 +73,7 @@ function useParts(id: number, room: number) {
     const { data, errors } = await call('put', `/pages/${id}/room`, { room, ...text } as Record<string, Json>, { files })
     const failure = Object.values(errors)[0] ?? (data === undefined ? 'failed 0' : undefined)
     if (failure === undefined) {
+      if (text.title !== undefined && waiting.current.title === undefined) onTitle()
       setState({ status: 'saved', reason: '' })
       setSavedAt((data as { saved_at: string }).saved_at)
       return send()
@@ -88,12 +109,16 @@ function useParts(id: number, room: number) {
 
 function useText(id: number, room: number, start: Start) {
   const call = useCall()
-  const parts = useParts(id, room)
-  const [title, setTitle] = useState(start.title)
+  const left = useLeftTitle(room)
+  const parts = useParts(id, room, left.drop)
+  const [title, setTitle] = useState(left.back ?? start.title)
   const [doc, setDoc] = useState(start.doc)
   const [locked, setLocked] = useState(false)
   const editor = useEditor()
   useStay(id, room)
+  useEffect(() => {
+    if (left.back !== null) parts.add({ title: left.back }, 0)
+  }, [])
   useEffect(() => {
     if (parts.waiting.current.title === undefined) setTitle(start.title)
   }, [start.title])
@@ -101,6 +126,7 @@ function useText(id: number, room: number, start: Start) {
   const change = (changes: { title?: string; doc?: Doc }) => {
     if (changes.title !== undefined) {
       setTitle(changes.title)
+      left.keep(changes.title)
       parts.setState({ status: 'unsaved', reason: '' })
     }
     if (changes.doc !== undefined) setDoc(changes.doc)

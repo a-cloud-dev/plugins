@@ -61,6 +61,14 @@ en = "Search results with filters for space, label, time and person"
 de = "Suchtreffer mit Filtern für Bereich, Label, Zeit und Person"
 
 [[changelog]]
+version = "0.2.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A title you are typing is kept when the wiki is updated meanwhile."]
+de = ["Ein Titel, den du gerade tippst, bleibt erhalten, wenn das Wiki dabei aktualisiert wird."]
+
+[[changelog]]
 version = "0.2.1"
 date = "2026-12-25"
 
