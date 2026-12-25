@@ -1,6 +1,6 @@
 # Status of Mail, 2026-12-24
 
-**Leaves the core:** 25, 587, 465, 143 and 993 answer from the app, walked with real mail clients. `acloud::mail` is called nowhere; the mail part of the core can go. On the services pair a.cloud 0ed6eff9 / SDK 94c4a9b.
+**Leaves the core:** 25, 587, 465, 143 and 993 answer from the app, walked with real mail clients. `acloud::mail` is called nowhere; the mail part of the core can go. On the services pair a.cloud 5f1b2d60 / SDK 7577993.
 
 **Now:** forged senders are recognised (SPF, DKIM, DMARC) and land in spam with a warning. An import takes files of any size and goes on after a break (115 MB, 10,000 messages). An answer to an invitation reaches Calendar 1.4.0 by `arrived`, also a cancelled meeting, walked with eb1c3af9.
 

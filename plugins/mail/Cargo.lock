@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "acloud"
-version = "0.90.0"
+version = "0.91.0"
 dependencies = [
  "acloud-gate",
  "acloud-macros",
@@ -19,14 +19,14 @@ dependencies = [
 
 [[package]]
 name = "acloud-gate"
-version = "0.90.0"
+version = "0.91.0"
 dependencies = [
  "sqlparser",
 ]
 
 [[package]]
 name = "acloud-macros"
-version = "0.90.0"
+version = "0.91.0"
 dependencies = [
  "heck",
  "proc-macro2",
