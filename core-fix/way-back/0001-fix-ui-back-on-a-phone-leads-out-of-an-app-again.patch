@@ -1,0 +1,146 @@
+From 43b9d983b976623ec0b568f9e72bfb461ec159d9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 04:07:01 +0000
+Subject: [PATCH] fix(ui): back on a phone leads out of an app again
+
+What is open over the list of an app put an entry of its own into the
+history, also when it had an address. Back told the app, the app visited
+its list, and that was a new entry: nobody got out of the app. Now only
+what was opened without a new address holds such an entry, the rest is
+left to the browser.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7tdGv7AtejKnMg6jPq
+---
+ docs/feature-map.toml                         |  3 ++
+ server/resources/e2e-plugins/presses.spec.ts  |  3 ++
+ .../js/remote/host/column.dom.test.tsx        | 37 +++++++++++++++++++
+ .../resources/js/remote/host/listColumn.tsx   |  7 +++-
+ .../resources/js/ui/hooks/useOpenedInPlace.ts |  7 ++++
+ 5 files changed, 55 insertions(+), 2 deletions(-)
+ create mode 100644 server/resources/js/ui/hooks/useOpenedInPlace.ts
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 3e93f0d4..62be852d 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -3057,6 +3057,9 @@ status = "done"
+ endpoints = []
+ tests = [
+   "server/resources/js/remote/host/column.dom.test.tsx::a page that draws its own list leads back from its header %s",
++  "server/resources/js/remote/host/column.dom.test.tsx::back closes what was opened without a new address",
++  "server/resources/js/remote/host/column.dom.test.tsx::back is left to the browser when what is open has an address of its own",
++  "server/resources/js/remote/host/column.dom.test.tsx::back leads out of an app that was opened at one of its things",
+   "server/resources/e2e-plugins/presses.spec.ts::${way} leads from what is open back to the list an app draws itself, on a phone only",
+ ]
+ [feature.ui]
+diff --git a/server/resources/e2e-plugins/presses.spec.ts b/server/resources/e2e-plugins/presses.spec.ts
+index 8e304e7b..4ac13b8b 100644
+--- a/server/resources/e2e-plugins/presses.spec.ts
++++ b/server/resources/e2e-plugins/presses.spec.ts
+@@ -52,6 +52,9 @@ for (const way of ['the arrow', 'the browser'])
+     await expect(page.getByText('Open: none')).toBeVisible()
+     await expect(page).toHaveURL(/\/talk\/none$/)
+     await expect(arrow).toHaveCount(0)
++    if (way === 'the arrow') return
++    await page.goBack()
++    await expect(page).toHaveURL(/\/talk\/Lea$/)
+   })
+ 
+ test('a call shows above an open window of an app on a phone and can be answered', async ({ page }, info) => {
+diff --git a/server/resources/js/remote/host/column.dom.test.tsx b/server/resources/js/remote/host/column.dom.test.tsx
+index d61eb102..6df8c75a 100644
+--- a/server/resources/js/remote/host/column.dom.test.tsx
++++ b/server/resources/js/remote/host/column.dom.test.tsx
+@@ -1,5 +1,7 @@
++import { act } from 'react'
+ import { afterEach, describe, expect, test, vi } from 'vitest'
+ import type { WireNode } from '@a-cloud/ui/protocol'
++import { watchBack } from '@/ui/hooks/useBackCloses'
+ import { cleanup, click, draw } from './testing.dom.tsx'
+ 
+ vi.mock('@inertiajs/react', async (original) => ({ ...(await original<typeof import('@inertiajs/react')>()), Head: () => null }))
+@@ -69,6 +71,41 @@ describe('a column for the list of an app', () => {
+     expect(main()?.querySelector('.border-b')).toBeNull()
+   })
+ 
++  const steps = vi.spyOn(history, 'pushState')
++  const opened = async (address: string) => {
++    phone(true)
++    history.replaceState({}, '', '/apps/notes')
++    const { sent, update } = await page(false)
++    history.replaceState({}, '', address)
++    steps.mockClear()
++    update(...rooms(true))
++    return sent
++  }
++
++  test('back closes what was opened without a new address', async () => {
++    watchBack()
++    const sent = await opened('/apps/notes')
++
++    expect(steps).toHaveBeenCalledTimes(1)
++    act(() => void window.dispatchEvent(new PopStateEvent('popstate', { state: null })))
++    expect(sent).toEqual([['back', null]])
++  })
++
++  test('back is left to the browser when what is open has an address of its own', async () => {
++    await opened('/apps/notes/rooms/4')
++
++    expect(steps).not.toHaveBeenCalled()
++  })
++
++  test('back leads out of an app that was opened at one of its things', async () => {
++    phone(true)
++    steps.mockClear()
++    await page(true)
++
++    expect(button('Back to Rooms')).toBeDefined()
++    expect(steps).not.toHaveBeenCalled()
++  })
++
+   test('adds no way back beside the column', async () => {
+     phone(false)
+     await page(true)
+diff --git a/server/resources/js/remote/host/listColumn.tsx b/server/resources/js/remote/host/listColumn.tsx
+index 16cb444c..414ff68c 100644
+--- a/server/resources/js/remote/host/listColumn.tsx
++++ b/server/resources/js/remote/host/listColumn.tsx
+@@ -1,8 +1,9 @@
+-import { createContext, use, type ReactNode } from 'react'
++import { createContext, use, useSyncExternalStore, type ReactNode } from 'react'
+ import type { TreeNode } from '@a-cloud/ui/check'
+ import { useT } from '@/i18n'
+ import { useBackCloses } from '@/ui/hooks/useBackCloses'
+ import { useIsPhone } from '@/ui/hooks/useMediaQuery'
++import { useOpenedInPlace } from '@/ui/hooks/useOpenedInPlace'
+ import { ListColumn } from '@/ui/ListColumn'
+ import { Section } from '@/ui/Section'
+ import { cn } from '@/ui/cn'
+@@ -32,7 +33,9 @@ export function useWayBack(session: Session, column: Column | undefined, header:
+   const phone = useIsPhone()
+   const list = phone ? leadingBack(column, header) : undefined
+   const go = () => void (list && session.emit(list.id, 'back', null))
+-  useBackCloses(list !== undefined, go)
++  const tree = useSyncExternalStore(session.subscribe, () => session.state().tree)
++  const inPlace = useOpenedInPlace(list !== undefined, tree, !session.state().standing)
++  useBackCloses(inPlace, go)
+   return list && { label: list.name ? t('plugin.column.back', { name: list.name }) : t('common.back'), go }
+ }
+ 
+diff --git a/server/resources/js/ui/hooks/useOpenedInPlace.ts b/server/resources/js/ui/hooks/useOpenedInPlace.ts
+new file mode 100644
+index 00000000..966f574b
+--- /dev/null
++++ b/server/resources/js/ui/hooks/useOpenedInPlace.ts
+@@ -0,0 +1,7 @@
++import { useState } from 'react'
++
++export function useOpenedInPlace(open: boolean, drawn: object, isComplete: boolean): boolean {
++  const [closed, setClosed] = useState<{ drawn: object; address: string } | null>(null)
++  if (!open && isComplete && closed?.drawn !== drawn) setClosed({ drawn, address: location.href })
++  return open && closed?.address === location.href
++}
+-- 
+2.43.0
+
