@@ -1,6 +1,8 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
+import { cardOf } from './board-model.ts'
+import { inOrder } from './latest.ts'
 import { localMoment, momentOf } from './own-field.tsx'
 import { joined, namesOf, openedOptions, raised, seconds, spelled, summed, without } from './pairs.ts'
 import { config, detail, frame, issue, OWN, panel, project } from './samples.ts'
@@ -76,5 +78,45 @@ test('the list shows own fields as columns, sorts by them and never drops a chos
   expect(table().columns.find(({ key }) => key === column)?.title).toBe('Unit cost')
   await page.fire(page.find('Table', 'Issues'), 'sort', { column, descending: false })
   expect(decodeURIComponent(page.visits.at(-1)!.path.replaceAll('+', ' '))).toContain('ORDER BY "Unit cost" ASC')
+  await page.fire(page.find('ToggleChip', 'Edit in place'), 'change', true)
+  const at = table().columns.findIndex(({ title }) => title === 'Unit cost')
+  expect(table().rows[0]!.cells[at]).toEqual({ text: '12.5', edit: true })
+  await page.fire(page.find('Table', 'Issues'), 'edit', { row: '1', column, text: '13,5' })
+  expect(JSON.stringify(page.visits)).toContain('"values":{"1":13.5}')
+  await page.fire(page.find('Table', 'Issues'), 'edit', { row: '1', column, text: 'much' })
+  expect(page.all('Toast')).toHaveLength(1)
   page.close()
+})
+
+test('a card shows the own fields the board has chosen', () => {
+  const more = { reporter: null, sprint: null, components: ['Pier', 'Dock'], versions: [], own: [{ name: 'Unit cost', kind: 'number', value: 12.5 }, { name: 'Crew', kind: 'people', value: ['Maya Lind', 'Jonas Berg'] }] }
+  const words = { 'prj.locale': 'en' } as Record<string, string>
+  const look = { types: config.types, t: (key: string) => words[key] ?? key, fields: ['components', 'own:Unit cost', 'own:Crew', 'own:Gone'] }
+  const { marks } = cardOf(look, { reporterId: null, ...issue(1, 10, 'maya'), more })
+  expect(marks.map((mark) => ('text' in mark ? mark.text : ''))).toEqual(['Pier, Dock', 'Unit cost: 12.5', 'Crew: Maya Lind, Jonas Berg'])
+})
+
+test('choices made while one is still being sent go out in order, the newest last', async () => {
+  const sent: string[] = []
+  const line = inOrder<string[]>()
+  const send = async (next: string[], before: string[]) => {
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    sent.push(`${before.join('+')}>${next.join('+')}`)
+  }
+  const all = [line([], ['a'], send), line([], ['a', 'b'], send), line([], ['a', 'b', 'c'], send)]
+  expect(await Promise.all(all)).toEqual([true, false, false])
+  expect(sent).toEqual(['>a', 'a>a+b+c'])
+  expect(await line(['a'], [], send)).toBe(true)
+  expect(sent.at(-1)).toBe('a>')
+})
+
+test('people who watch are added one after the other', async () => {
+  const people = [{ id: 'jonas', name: 'Jonas Berg' }, { id: 'aiko', name: 'Aiko Mori' }]
+  const data = { frame, project, panel: { ...panel, people, detail: { ...panel.detail, watchers: [] } } }
+  const page = await openPage({ view: 'ProjectIssue', data })
+  await page.press(page.all('Button').find((button) => JSON.stringify(button).includes('More fields (')) ?? page.find('Button', 'More fields'))
+  const field = () => page.find('MultiSelectField', 'Watchers')
+  await page.fire(field(), 'change', ['jonas', 'aiko'])
+  const sent = page.visits.flatMap(({ path, data }) => (path.endsWith('/watch') ? [(data as { person: string }).person] : []))
+  expect(sent).toEqual(['jonas', 'aiko'])
 })

@@ -7,6 +7,7 @@ use super::setup::{self, BoardView};
 use super::sprints::SprintView;
 use crate::access::{self, Level, Visible};
 use crate::dates;
+use crate::issue::more;
 use crate::issue::rows::{self, IssueRow};
 use crate::project::boards;
 use crate::project::config::{self, ColumnView, TypeView};
@@ -123,7 +124,8 @@ pub fn board(project: i64, asked: &Asked) -> Result<Board> {
         };
         (wanted, since)
     };
-    let issues = rows::load(&wanted)?;
+    let mut issues = rows::load(&wanted)?;
+    more::fill_for(&mut issues, &held.settings.0.card_fields)?;
     let columns = setup::columns(&held, &found)?;
     let aged = since.into_iter().filter(|(_, at)| shows_age && *at > 0);
     Ok(Board {

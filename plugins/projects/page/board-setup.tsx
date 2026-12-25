@@ -1,4 +1,4 @@
-import { Button, Callout, IconButton, MultiSelectField, Row, Section, Select, Stack, Switch, Text, TextField, useState } from '@a-cloud/ui'
+import { Button, Callout, IconButton, Row, Section, Select, Stack, Switch, Text, TextField, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { boardAddress } from './address.ts'
 import { COLOURS } from './board-model.ts'
@@ -8,10 +8,13 @@ import { get, post, put, remove } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { useText } from './model.ts'
 import { Columns } from './settings-workflow.tsx'
+import { Several } from './several.tsx'
 import { Shell } from './shell.tsx'
+import { isOwn, nameOf, ownColumn } from './own-columns.ts'
 import type { BoardSettings, BoardSetup, Config, Frame, NamedQuery, ProjectView } from './types.ts'
 
-const CARD_FIELDS = ['priority', 'points', 'start', 'due', 'parent', 'labels', 'age', 'updated'] as const
+const CARD_FIELDS = ['priority', 'points', 'start', 'due', 'parent', 'labels', 'age', 'updated', 'components', 'versions', 'sprint', 'team', 'reporter'] as const
+const MOST_OWN = 3
 const SIGNALS = ['red', 'orange', 'amber', 'green', 'teal', 'blue', 'indigo', 'violet', 'pink', 'gray'] as const
 const MOST_QUERIES = 10
 
@@ -76,14 +79,16 @@ function General({ board, save }: { board: BoardSetup; save: Save }) {
   )
 }
 
-function Cards({ board, save }: { board: BoardSetup; save: Save }) {
+function Cards({ board, config, save }: { board: BoardSetup; config: Config; save: Save }) {
   const t = useText()
   const { cardFields, swimlane } = board.settings
-  const ordered = (wanted: string[]) => CARD_FIELDS.filter((field) => wanted.includes(field))
+  const own = config.fields.map(({ name }) => ownColumn(name))
+  const ordered = (wanted: string[]) => [...CARD_FIELDS.filter((field) => wanted.includes(field)), ...wanted.filter((field) => own.includes(field)).slice(0, MOST_OWN)]
   return (
     <Section title={t('prj.board.look')}>
       <Stack gap={3}>
-        <MultiSelectField label={t('prj.board.cardFields')} values={cardFields} options={CARD_FIELDS.map((value) => ({ value, label: t(`prj.card.${value}`) }))} onChange={(wanted) => void save({}, { cardFields: ordered(wanted) })} />
+        <Several label={t('prj.board.cardFields')} values={cardFields.filter((field) => !isOwn(field) || own.includes(field))} options={[...CARD_FIELDS.map((value) => ({ value, label: t(`prj.card.${value}`) })), ...own.map((value) => ({ value, label: nameOf(value) }))]} onChange={(wanted) => save({}, { cardFields: ordered(wanted) })} />
+        {own.length > MOST_OWN ? <Text tone="muted" size="small">{t('prj.card.mostOwn')}</Text> : null}
         <Select label={t('prj.board.swimlane')} value={swimlane} options={GROUPS.filter((value) => value !== 'query' || board.settings.lanes.length > 0).map((value) => ({ value, label: t(`prj.group.${value}`) }))} onChange={(next) => void save({}, { swimlane: next })} />
         <Select label={t('prj.board.colourBy')} value={board.settings.colourBy} options={COLOURS.map((value) => ({ value, label: t(value === 'none' ? 'prj.board.colourNone' : `prj.group.${value}`) }))} onChange={(colourBy) => void save({}, { colourBy })} />
       </Stack>
@@ -117,7 +122,7 @@ export function ProjectBoardSetup({ frame, project, config, board, isMain }: Set
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         <General board={board} save={save} />
         <Columns config={config} change={change} partial={!isMain} />
-        <Cards board={board} save={save} />
+        <Cards board={board} config={config} save={save} />
         <Queries title={t('prj.board.lanes')} hint={t('prj.board.lanesHint')} queries={board.settings.lanes} onSave={(lanes) => save({}, { lanes, swimlane: laned(board.settings.swimlane, lanes) })} />
         {board.settings.colourBy === 'query' ? <Queries title={t('prj.board.colours')} hint={t('prj.board.coloursHint')} coloured queries={board.settings.colours} onSave={(colours) => save({}, { colours })} /> : null}
         <Queries title={t('prj.board.quick')} hint={t('prj.board.quickHint')} queries={board.settings.quickFilters} onSave={(quickFilters) => save({}, { quickFilters })} />

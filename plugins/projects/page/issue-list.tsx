@@ -74,7 +74,7 @@ export function IssueList({ path, asking, label, found, names, filters, selected
   const { q, offset, page } = found
   const group = groups.find((id) => id === kept) ?? 'none'
   const offered = offeredOwn(page.issues, config)
-  const wanted = stored.split(',').filter(isColumn)
+  const wanted = stored.split(',').map(decodeURIComponent).filter(isColumn)
   const columns = wanted.filter((column) => !isOwn(column) || offered.includes(column))
   const go = (asked: Parameters<typeof listAddress>[1]) => void visit('get', listAddress(path, { q, ...asked }))
   const open = (issue: string) => go({ offset, issue })
@@ -85,7 +85,7 @@ export function IssueList({ path, asking, label, found, names, filters, selected
   }
   const save = (issue: IssueRow, column: string, text: string) => {
     if (text === writtenIn(issue, column, t)) return
-    const change = changeOf(column, text)
+    const change = changeOf(column, text, config)
     if (change === null) return setSaid(t('prj.list.untyped'))
     setSaid('')
     void act('patch', patch(`/issues/${issue.id}`), { patch: change, back: listAddress(path, { q, offset, issue: selected }) })
@@ -98,6 +98,7 @@ export function IssueList({ path, asking, label, found, names, filters, selected
     checked,
     open: selected,
     onOpen: open,
+    config,
     onType: typing ? save : undefined,
     onCheck: canEdit ? setChecked : undefined,
     sort: by === undefined || by === '' ? undefined : { column: sortedBy(by, columns), descending: way?.toLowerCase() === 'desc' },
@@ -106,7 +107,7 @@ export function IssueList({ path, asking, label, found, names, filters, selected
   return (
     <Stack gap={3}>
       <QueryBar asking={asking} where={{ project: project ?? '', ...(config ? { config } : {}) }} found={found} filters={filters} onImport={onImport}>
-        <Tools typing={typing} onTyping={canEdit && !isNarrow ? setTyping : undefined} groups={groups} group={group} onGroup={setGroup} columns={wanted} offered={offered} onColumns={(next) => setStored(next.join(','))} query={q} onOrder={order} />
+        <Tools typing={typing} onTyping={canEdit && !isNarrow ? setTyping : undefined} groups={groups} group={group} onGroup={setGroup} columns={wanted} offered={offered} onColumns={(next) => setStored(next.map((column) => (isOwn(column) ? encodeURIComponent(column) : column)).join(','))} query={q} onOrder={order} />
       </QueryBar>
       {error === '' ? null : <Callout tone="danger">{error}</Callout>}
       {checked.length > 0 ? bulk({ ids: checked, onDone: done, onNone: () => setChecked([]) }) : null}

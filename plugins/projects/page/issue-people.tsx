@@ -1,4 +1,5 @@
-import { List, ListItem, MultiSelectField, Property, ProgressBar, Select, Stack, Text, type ComponentProps } from '@a-cloud/ui'
+import { List, ListItem, Property, ProgressBar, Select, Stack, Text, type ComponentProps } from '@a-cloud/ui'
+import { Several } from './several.tsx'
 import { goalsAddress } from './address.ts'
 import { get, put } from './generated.ts'
 import type { useAct } from './act.ts'
@@ -105,13 +106,13 @@ export function WatcherRow({ data, back, act }: { data: IssueProps['data']; back
   const { detail, people } = data
   const values = detail.watchers.map((person) => person.id)
   const names = new Map([...detail.watchers, ...people].map((person) => [person.id, person.name || t('prj.deletedUser')]))
-  const set = (next: string[]) => {
-    const person = next.find((id) => !values.includes(id)) ?? values.find((id) => !next.includes(id))
-    if (person !== undefined) void act('put', put(`/issues/${detail.issue.id}/watch`), { person, watching: next.includes(person), back })
+  const set = async (next: string[], before: string[]) => {
+    const changed = [...next.filter((id) => !before.includes(id)), ...before.filter((id) => !next.includes(id))]
+    for (const person of changed) await act('put', put(`/issues/${detail.issue.id}/watch`), { person, watching: next.includes(person), back })
   }
   return (
     <Property label={t('prj.field.watchers')}>
-      <MultiSelectField label={t('prj.field.watchers')} disabled={!detail.mayEdit} values={values.slice(0, 100)} options={[...names].slice(0, 500).map(([value, label]) => ({ value, label }))} onChange={set} />
+      <Several label={t('prj.field.watchers')} disabled={!detail.mayEdit} values={values.slice(0, 100)} options={[...names].slice(0, 500).map(([value, label]) => ({ value, label }))} onChange={set} />
     </Property>
   )
 }

@@ -1,4 +1,5 @@
-import { Button, DateField, MultiSelectField, Row, Select, Stack, TextField, TimeField, type Mark } from '@a-cloud/ui'
+import { Button, DateField, Row, Select, Stack, TextField, TimeField, type Mark } from '@a-cloud/ui'
+import { Several } from './several.tsx'
 import { decimal, numberOf, useText } from './model.ts'
 import { firsts, joined, pairOf, seconds } from './pairs.ts'
 import type { OwnField, Person } from './types.ts'
@@ -64,7 +65,7 @@ export function OwnInput({ field, value, people, disabled = false, onChange }: O
   if (kind === 'cascade') return <PairInput field={field} disabled={disabled} value={text} onChange={onChange} />
   if (kind === 'multiselect' || kind === 'people') {
     const values = Array.isArray(value) ? value.map(String) : []
-    return <MultiSelectField label={label} disabled={disabled} values={values} options={[...choices, ...unknown(values)]} onChange={(next) => onChange(next.length === 0 ? null : next)} />
+    return <Several label={label} disabled={disabled} values={values} options={[...choices, ...unknown(values)]} onChange={(next) => onChange(next.length === 0 ? null : next)} />
   }
   if (kind === 'select' || kind === 'user') {
     return <Select label={label} disabled={disabled} search={choices.length > MANY} value={text} options={[{ value: '', label: '—' }, ...choices, ...unknown([text])]} onChange={plain} />

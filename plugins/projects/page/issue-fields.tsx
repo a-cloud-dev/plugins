@@ -1,4 +1,5 @@
-import { Button, Callout, DateField, MultiSelectField, Properties, Property, Row, Select, Stack, Text, TextField, useRemember } from '@a-cloud/ui'
+import { Button, Callout, DateField, Properties, Property, Row, Select, Stack, Text, TextField, useRemember } from '@a-cloud/ui'
+import { Several } from './several.tsx'
 import { useAct } from './act.ts'
 import { Labels } from './issue-labels.tsx'
 import { GoalsRow, ParentRow, PersonRow, PersonSelect, Tracked, SecurityRow, TeamRow, TypeRow, WatcherRow } from './issue-people.tsx'
@@ -9,7 +10,7 @@ import { usePicks } from './picks.ts'
 import type { IssueProps } from './issue.tsx'
 import type { OwnField } from './types.ts'
 
-type Change = (changes: Record<string, unknown>) => void
+type Change = (changes: Record<string, unknown>) => unknown
 
 type Rows = { data: IssueProps['data']; change: Change }
 
@@ -59,7 +60,7 @@ function catalogue({ data, change }: Rows, t: (key: string) => string): Entry[] 
       empty: detail[id].length === 0,
       row: (
         <Property key={id} label={label}>
-          <MultiSelectField label={label} disabled={!detail.mayEdit} values={detail[id].map(String)} options={entries.map((entry) => ({ value: String(entry.id), label: entry.name }))} onChange={(values) => change({ [id]: values.map(Number) })} />
+          <Several label={label} disabled={!detail.mayEdit} values={detail[id].map(String)} options={entries.map((entry) => ({ value: String(entry.id), label: entry.name }))} onChange={(values) => change({ [id]: values.map(Number) })} />
         </Property>
       ),
     }]
@@ -158,7 +159,7 @@ export function Fields({ data, back, full = false }: IssueProps) {
   const { detail, config, me } = data
   const { issue } = detail
   const picks = usePicks(issue.id, detail.mayEdit)
-  const change: Change = (changes) => void act('patch', patch(`/issues/${issue.id}`), { patch: changes, back })
+  const change: Change = (changes) => act('patch', patch(`/issues/${issue.id}`), { patch: changes, back })
   const hidden = config.types.find((type) => type.id === issue.typeId)?.layout?.hidden ?? []
   const isHidden = (id: string) => hidden.includes(id === 'remainingEstimate' ? 'originalEstimate' : id)
   const entries: Entry[] = [

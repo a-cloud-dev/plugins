@@ -1,6 +1,7 @@
 import type { Mark, Signal } from '@a-cloud/ui'
 import { laneOf, type Group } from './board-lanes.ts'
 import { assigneeMark, dueSignal, labelSignal, priorityOf, stateMarks, typeLook, DAY_SECONDS, parentMark, shortDate, statusSignal, typeMark, unusualPriority, decimal } from './model.ts'
+import { hasOwn, isOwn, nameOf, writtenOwn } from './own-columns.ts'
 import type { BoardData, BoardSetup, Column, Config, IssueRow, IssueType, Placed } from './types.ts'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -56,15 +57,23 @@ function labelMarks(labels: string[]): Mark[] {
 
 type Look = Pick<View, 'types' | 't'> & { since?: ReadonlyMap<number, number>; fields?: readonly string[] }
 
+const LETTERS = 120
 const RESTING_DAYS = 3
-const BELOW = ['parent', 'priority', 'start', 'due', 'updated', 'labels']
+const BELOW = ['parent', 'priority', 'start', 'due', 'updated', 'components', 'versions', 'sprint', 'team', 'reporter', 'labels']
 const ASIDE = ['age', 'points']
 
 function details(view: Look, issue: IssueRow): { marks: Mark[]; aside: Mark[] } {
   const date = (value: string | null, label: string): Mark[] => (value === null ? [] : [{ kind: 'tag', label: `${label}${shortDate(value, view.t)}`, icon: 'calendar' }])
   const parent = parentMark(issue)
   const days = Math.floor((Date.now() / 1000 - (view.since?.get(issue.id) ?? issue.createdAt)) / DAY_SECONDS)
+  const said = (text: string | null | undefined): Mark[] => (text ? [{ kind: 'text', text, tone: 'muted' }] : [])
+  const { components = [], versions = [], sprint, reporter } = issue.more ?? {}
   const marks: Record<string, Mark[]> = {
+    components: said(components.join(', ')),
+    versions: said(versions.join(', ')),
+    sprint: said(sprint),
+    team: said(issue.teamName),
+    reporter: said(reporter),
     priority: unusualPriority(issue.priority, view.t),
     points: issue.points === null ? [] : [{ kind: 'tag', label: decimal(issue.points, view.t) }],
     start: date(issue.startDate, '→ '),
@@ -76,7 +85,8 @@ function details(view: Look, issue: IssueRow): { marks: Mark[]; aside: Mark[] } 
   }
   const chosen = view.fields ?? PLAIN_FIELDS
   const pick = (fields: readonly string[]) => fields.filter((field) => chosen.includes(field)).flatMap((field) => marks[field] ?? [])
-  return { marks: pick(BELOW), aside: pick(ASIDE) }
+  const own = chosen.filter((field) => isOwn(field) && hasOwn(issue, field)).flatMap((field) => said(`${nameOf(field)}: ${writtenOwn(issue, field, view.t)}`.slice(0, LETTERS)))
+  return { marks: [...pick(BELOW), ...own], aside: pick(ASIDE) }
 }
 
 export function cardOf(view: Look, issue: IssueRow) {

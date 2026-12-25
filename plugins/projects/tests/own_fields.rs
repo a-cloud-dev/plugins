@@ -246,3 +246,41 @@ fn a_found_issue_tells_its_own_fields_and_is_sorted_by_them() {
     assert_eq!(own[1]["value"], json!(["Ben"]));
     assert_eq!(own[2]["value"].as_str().unwrap().chars().count(), 201);
 }
+
+#[test]
+fn a_card_of_a_board_shows_up_to_three_own_fields_and_follows_a_new_name() {
+    let mut w = World::new();
+    w.project("CRD");
+    let id = w.issue("CRD", "Rope");
+    for name in ["Cost", "Berth", "Tide", "Wind"] {
+        let field = field(&mut w, "CRD", name, "text", json!([]));
+        put(&mut w, id, field, json!(name.to_lowercase()));
+    }
+    let set = |fields: Value| json!({"name": "Main", "kind": "kanban", "query": "", "settings": {"cardFields": fields}});
+    let shown = w.read("/CRD/board");
+    assert_eq!(shown["issues"][0]["more"], Value::Null);
+    let path = format!("/CRD/boards/{}", shown["setup"]["id"]);
+    let many = set(json!(["own:Cost", "own:Berth", "own:Tide", "own:Wind"]));
+    assert_eq!(w.app.put(&path, &many).status, 422);
+    let two = set(json!(["points", "own:Cost", "own:Tide"]));
+    assert!(w.app.put(&path, &two).status < 300);
+    let shown = w.read("/CRD/board");
+    let more = &shown["issues"][0]["more"];
+    let names: Vec<_> = more["own"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| &one["value"])
+        .collect();
+    assert_eq!(names, ["cost", "tide"]);
+    assert_eq!(more["reporter"], Value::Null);
+    let tide = w.named("CRD", "fields", "Tide");
+    let edit = json!({"action": "editField", "id": tide, "name": "Water", "options": []});
+    w.send("/CRD/config", edit);
+    let shown = w.read("/CRD/board");
+    assert_eq!(
+        shown["setup"]["settings"]["cardFields"],
+        json!(["points", "own:Cost", "own:Water"])
+    );
+    assert_eq!(shown["issues"][0]["more"]["own"][1]["value"], "tide");
+}

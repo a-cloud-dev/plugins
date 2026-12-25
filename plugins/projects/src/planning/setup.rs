@@ -2,6 +2,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
+use crate::issue::more;
 use crate::project::config::{self, ColumnView};
 use crate::project::{boards, change};
 use crate::search;
@@ -15,9 +16,23 @@ const COLOURS: [&str; 5] = ["none", "type", "priority", "assignee", "query"];
 const SIGNALS: [&str; 10] = [
     "red", "orange", "amber", "green", "teal", "blue", "indigo", "violet", "pink", "gray",
 ];
-const CARD_FIELDS: [&str; 8] = [
-    "priority", "points", "start", "due", "parent", "labels", "age", "updated",
+const CARD_FIELDS: [&str; 13] = [
+    "priority",
+    "points",
+    "start",
+    "due",
+    "parent",
+    "labels",
+    "age",
+    "updated",
+    "components",
+    "versions",
+    "sprint",
+    "team",
+    "reporter",
 ];
+const MOST_OWN: usize = 3;
+const LONGEST_NAME: usize = 260;
 
 #[acloud::data]
 #[derive(Clone)]
@@ -101,15 +116,23 @@ fn named(queries: Vec<NamedQuery>) -> Result<Vec<NamedQuery>> {
         .collect()
 }
 
+fn are_known(fields: &[String]) -> bool {
+    let (own, plain): (Vec<&String>, Vec<&String>) = fields
+        .iter()
+        .partition(|field| field.starts_with(more::OWN));
+    own.len() <= MOST_OWN
+        && own.iter().all(|field| field.len() <= LONGEST_NAME)
+        && plain
+            .iter()
+            .all(|field| CARD_FIELDS.contains(&field.as_str()))
+}
+
 fn checked(wanted: BoardInput) -> Result<BoardInput> {
     let settings = wanted.settings;
     let known = ["scrum", "kanban"].contains(&wanted.kind.as_str())
         && LANES.contains(&settings.swimlane.as_str())
         && COLOURS.contains(&settings.colour_by.as_str())
-        && settings
-            .card_fields
-            .iter()
-            .all(|field| CARD_FIELDS.contains(&field.as_str()));
+        && are_known(&settings.card_fields);
     if !known {
         return Err(unknown());
     }

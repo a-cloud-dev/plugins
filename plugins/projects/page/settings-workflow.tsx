@@ -1,4 +1,5 @@
 import { Button, IconButton, List, ListItem, MultiSelectField, Properties, Property, Row, Section, Select, Stack, Text, TextField, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
+import { Several } from './several.tsx'
 import { DropStatus } from './drop-status.tsx'
 import { statusSignal, typeMark, useText } from './model.ts'
 import { CATEGORIES, Diagram } from './settings-diagram.tsx'
@@ -136,7 +137,7 @@ type ColumnsProps = Pick<SettingsProps, 'config' | 'change'> & { partial: boolea
 export function Columns({ config, change, partial }: ColumnsProps) {
   const t = useText()
   const columns: Draft[] = config.columns.map(({ name, wipLimit, statusIds }) => ({ name, wipLimit, statusIds }))
-  const save = (next: Draft[]) => void change({ action: 'setColumns', columns: next })
+  const save = (next: Draft[]) => change({ action: 'setColumns', columns: next })
   const replace = (at: number, changes: Partial<Draft>) => save(columns.map((column, index) => (index === at ? { ...column, ...changes } : column)))
   const swap = (at: number) => save(columns.map((column, index) => (index === at - 1 ? columns[at]! : index === at ? columns[at - 1]! : column)))
   const claim = (at: number, ids: number[]) => save(columns.map((column, index) => (index === at ? { ...column, statusIds: ids } : { ...column, statusIds: column.statusIds.filter((id) => !ids.includes(id)) })))
@@ -157,7 +158,7 @@ export function Columns({ config, change, partial }: ColumnsProps) {
           <Stack key={column.id} gap={2} columns={3}>
             <TextField label={t('prj.settings.columnName')} maxLength={60} value={column.name} onCommit={(name) => { if (name.trim() !== '' && name !== column.name) replace(index, { name }) }} />
             <TextField label={t('prj.settings.wip')} maxLength={4} value={column.wipLimit === null ? '' : String(column.wipLimit)} onCommit={(text) => limit(index, text)} />
-            <MultiSelectField label={t('prj.settings.columnStatuses')} values={column.statusIds.map(String)} options={config.statuses.map((status) => ({ value: String(status.id), label: status.name }))} onChange={(ids) => claim(index, ids.map(Number))} />
+            <Several label={t('prj.settings.columnStatuses')} values={column.statusIds.map(String)} options={config.statuses.map((status) => ({ value: String(status.id), label: status.name }))} onChange={(ids) => claim(index, ids.map(Number))} />
             <Row gap={2}>
               <Button variant="text" disabled={index === 0} onPress={() => swap(index)}>{t('prj.settings.moveLeft')}</Button>
               <IconButton icon="trash" label={`${t('prj.delete')}: ${column.name}`} disabled={columns.length === 1} onPress={() => drop(index)} />

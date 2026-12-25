@@ -3,7 +3,7 @@ import { issueAddress } from './address.ts'
 import { IssueLines } from './issue-lines.tsx'
 import { cellsOf, columnsOf } from './list-columns.ts'
 import { useText } from './model.ts'
-import type { IssueRow, Names } from './types.ts'
+import type { Config, IssueRow, Names } from './types.ts'
 
 type TableProps = ComponentProps<'Table'>
 
@@ -16,17 +16,18 @@ type IssueTableProps = Pick<TableProps, 'sort' | 'onSort' | 'page' | 'onPage' | 
   onCheck?: (ids: number[]) => void
   onOpen?: (key: string) => void
   open?: string
+  config?: Config | undefined
   onType?: ((issue: IssueRow, column: string, text: string) => void) | undefined
 }
 
-export function IssueTable({ label, issues, names, columns, checked = [], onCheck, onOpen, open, onType, ...rest }: IssueTableProps) {
+export function IssueTable({ label, issues, names, columns, checked = [], onCheck, onOpen, open, onType, config, ...rest }: IssueTableProps) {
   const t = useText()
   const isNarrow = useNarrow()
   if (isNarrow && onType === undefined) return <IssueLines {...{ label, issues, names, checked, onCheck, onOpen, open }} page={rest.page} onPage={rest.onPage} empty={rest.empty} />
   const find = (id: string) => issues.find((issue) => String(issue.id) === id)
   const rows = issues.map((issue) => ({
     id: String(issue.id),
-    cells: cellsOf(issue, names, columns, t, onType !== undefined),
+    cells: cellsOf(issue, names, columns, t, onType !== undefined, config),
     ...(onOpen ? {} : { to: issueAddress(issue.projectKey, issue.key) }),
   }))
   const current = issues.find((issue) => issue.key === open)

@@ -1,8 +1,8 @@
 import type { ComponentProps, Mark } from '@a-cloud/ui'
 import { TYPED, writtenIn } from './cell-edit.ts'
 import { assigneeMark, dateOf, dayOf, dueSignal, stateMarks, parentMark, priorityMark, priorityOf, statusSignal, typeMark, decimal } from './model.ts'
-import { hasOwn, isNumeric, isOwn, nameOf, ownCell, tagsOf } from './own-columns.ts'
-import type { IssueRow, Names } from './types.ts'
+import { fieldOf, hasOwn, isNumeric, isOwn, nameOf, ownCell, tagsOf } from './own-columns.ts'
+import type { Config, IssueRow, Names } from './types.ts'
 
 type Text = (key: string) => string
 type Column = ComponentProps<'Table'>['columns'][number]
@@ -71,7 +71,7 @@ function first(issue: IssueRow, names: Names, columns: readonly string[], t: Tex
   ]
 }
 
-export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[], t: Text, typing = false): Cell[] {
+export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[], t: Text, typing = false, config?: Config): Cell[] {
   const status = names.statuses.find((entry) => entry.id === issue.statusId)
   const cells: Record<string, () => Cell> = {
     priority: () => [priorityMark(issue.priority, ''), { kind: 'text', text: t(priorityOf(issue.priority).key) }],
@@ -91,6 +91,6 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
     assignee: () => (issue.assigneeId === null ? { kind: 'text', text: t('prj.unassigned'), tone: 'muted' } : { ...assigneeMark(issue, t('prj.unassigned')), showName: true }),
   }
   const typed = (column: string): Cell => ({ text: writtenIn(issue, column, t), edit: true })
-  return [first(issue, names, columns, t, typing), ...(typing ? [typed('summary')] : []), ...own(columns).map((column) => (typing && TYPED.includes(column) ? typed(column) : isOwn(column) ? ownCell(issue, column, t) : (cells[column]?.() ?? '')))]
+  return [first(issue, names, columns, t, typing), ...(typing ? [typed('summary')] : []), ...own(columns).map((column) => (typing && (TYPED.includes(column) || fieldOf(column, config)) ? typed(column) : isOwn(column) ? ownCell(issue, column, t) : (cells[column]?.() ?? '')))]
 }
 

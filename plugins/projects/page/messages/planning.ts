@@ -81,6 +81,12 @@ export const planning: Texts = {
     priority: ['Priority', 'Priorität'],
     start: ['Start date', 'Startdatum'],
     updated: ['Last change', 'Letzte Änderung'],
+    components: ['Components', 'Komponenten'],
+    mostOwn: ['At most three custom fields', 'Höchstens drei eigene Felder'],
+    reporter: ['Reporter', 'Melder'],
+    sprint: ['Sprint', 'Sprint'],
+    team: ['Team', 'Team'],
+    versions: ['Fix versions', 'Zielversionen'],
   },
   cat: {
     done: ['Done', 'Erledigt'],

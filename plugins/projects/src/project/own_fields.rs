@@ -4,8 +4,9 @@ use acloud::serde_json::{Map, Value, json};
 
 use super::change::{Renamed, owned, taken};
 use super::passing;
+use crate::issue::more::OWN;
 use crate::rules;
-use crate::tables::{CustomField, Form, IssueType, NewCustomField};
+use crate::tables::{Board, CustomField, Form, IssueType, NewCustomField};
 use crate::{fail, input, pairs};
 
 const KINDS: [&str; 11] = [
@@ -176,6 +177,21 @@ fn questions(project: i64, field: i64, changed: &Map<String, Value>) -> Result<(
     Ok(())
 }
 
+fn cards(project: i64, was: &str, name: &str) -> Result<()> {
+    let was = format!("{OWN}{was}");
+    for mut board in Board::query()
+        .filter(Board::PROJECT_ID.eq(Some(project)))
+        .all()?
+    {
+        let fields = &mut board.settings.0.card_fields;
+        if let Some(field) = fields.iter_mut().find(|field| **field == was) {
+            *field = format!("{OWN}{name}");
+            board.update()?;
+        }
+    }
+    Ok(())
+}
+
 pub fn edit(project: i64, id: i64, name: &str, options: &[Renamed]) -> Result<()> {
     let found = CustomField::find(Id::from(id))?.filter(|f| f.project_id == project);
     let mut field = owned(found)?;
@@ -198,7 +214,16 @@ pub fn edit(project: i64, id: i64, name: &str, options: &[Renamed]) -> Result<()
         }
         field.options = Json(wanted);
     }
-    field.name = input::name(name, 60)?;
+    let name = input::name(name, 60)?;
+    if name != field.name {
+        let mut homes = vec![project];
+        let followers = CustomField::query().filter(CustomField::ORIGIN_ID.eq(id));
+        homes.extend(followers.all()?.iter().map(|one| one.project_id));
+        for home in homes {
+            cards(home, &field.name, &name)?;
+        }
+    }
+    field.name = name;
     taken(field.update())?;
     passing::settle(project)
 }
