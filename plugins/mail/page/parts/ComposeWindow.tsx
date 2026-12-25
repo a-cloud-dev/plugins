@@ -27,15 +27,16 @@ function ComposeWindow({ item, teller, windows }: { item: Item; teller: Teller; 
   const { writing, state } = compose
   const sending = useGo(compose, writing)
   const draft = writing?.draft ?? item.draft
+  const isKnown = draft === item.draft
   useEffect(() => {
-    if (draft !== item.draft) windows.change(id, { draft })
+    if (!isKnown) windows.change(id, { draft, line: writing?.line ?? '' })
   }, [draft])
   if (!writing) return null
   return (
     <DockWindow
       title={writing.subject || t(`compose.${writing.title}`)}
       size={size}
-      unsaved={state === 'dirty' || state === 'saving'}
+      unsaved={state === 'dirty' || state === 'saving' || !isKnown}
       keep={{ to: windows.here }}
       onSize={(next) => windows.change(id, { size: next })}
       onClose={() => void compose.close().then((closed) => (closed ? done() : undefined))}

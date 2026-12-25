@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A draft that is open comes back after an update of the app even when it was saved in the same moment."]
+de = ["Ein offener Entwurf kommt nach einem Update der App auch dann wieder, wenn er im selben Moment gespeichert wurde."]
+
+[[changelog]]
 version = "0.8.1"
 date = "2026-12-25"
 

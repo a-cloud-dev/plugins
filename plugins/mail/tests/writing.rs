@@ -94,6 +94,26 @@ fn a_draft_open_in_two_windows_becomes_two_drafts_with_their_files() {
 }
 
 #[test]
+fn a_draft_is_found_again_under_a_name_it_no_longer_has() {
+    let mut post = Post::start();
+    let first = post.ask("/drafts", letter("a", "lena@example.com", "Boat", "One"));
+    let (old, line) = (first["draft"].clone(), first["line"].clone());
+    let mut written = letter("b", "lena@example.com", "Boat", "One, two");
+    written["draft"] = old.clone();
+    written["line"] = line.clone();
+    let next = post.ask("/drafts", written);
+    assert_ne!(next["draft"], old);
+
+    let bare = format!("/drafts/{}", old.as_str().unwrap());
+    let named = format!("{bare}?line={}", line.as_str().unwrap());
+    let found = Post::told(post.get(&named));
+    assert_eq!(found["draft"], next["draft"]);
+    assert_eq!(found["line"], line);
+    assert_eq!(post.get(&bare), Answer::NotFound);
+    assert_eq!(post.ben().get(&named), Answer::NotFound);
+}
+
+#[test]
 fn a_file_that_is_gone_is_named_and_never_silently_left_out() {
     let mut post = Post::start();
     let mut written = letter("a", "lena@example.com", "Boat", "Hi");

@@ -17,8 +17,10 @@ pub mod handlers {
     }
 
     #[get("/drafts/{id}")]
-    fn open(id: String) -> Result<Answer> {
-        data(&compose::open(&Me::load()?, &id)?)
+    fn open(id: String, query: Query<LineQuery>) -> Result<Answer> {
+        let me = Me::load()?;
+        let id = crate::held::newest(&me.id, &id, &query.line)?;
+        data(&compose::open(&me, &id)?)
     }
 
     #[delete("/drafts/{id}")]

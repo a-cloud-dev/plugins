@@ -4,7 +4,7 @@ import type { Writing } from './writing.ts'
 
 export type Size = 'small' | 'normal' | 'large'
 export type Begun = { writing: Writing; files: string[]; drive: string[]; isChanged: boolean }
-export type Item = Begun & { id: number; frame: Frame; draft: string; size: Size }
+export type Item = Begun & { id: number; frame: Frame; draft: string; line: string; size: Size }
 export type Gone = { answer: Sent; frame: Frame } | null
 
 export const begun = (writing: Writing): Begun => ({ writing, files: [], drive: [], isChanged: false })
@@ -21,7 +21,7 @@ export function useWindows() {
   const open = (frame: Frame, start: Begun) => {
     let id = 0
     setLast((before) => (id = before + 1))
-    setItems((held) => [...held, { ...start, id, frame, draft: start.writing.draft, size: 'normal' }])
+    setItems((held) => [...held, { ...start, id, frame, draft: start.writing.draft, line: start.writing.line, size: 'normal' }])
   }
   const show = (draft: string): boolean => {
     let isOpen = false

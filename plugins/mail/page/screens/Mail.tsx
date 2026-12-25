@@ -85,7 +85,7 @@ export function Mail(view: View) {
   const narrow = useNarrow()
   useLearning(frame.person)
 
-  useArrival(view, useReturn(frame, windows, compose.writing?.draft ?? '', opener), opener, teller)
+  useArrival(view, useReturn(frame, windows, compose.writing ?? { draft: '', line: '' }, opener), opener, teller)
 
   const { place } = box.where
   const isSplit = frame.prefs.pane !== 'none'

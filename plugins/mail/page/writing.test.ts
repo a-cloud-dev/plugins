@@ -263,10 +263,10 @@ test('a draft that is refused is not sent again every second', async () => {
 
 test('after a reload the open drafts are back where they were', async () => {
   const saved = { draft: '9', line: 'l', files: [], split: false, lost: [] }
-  const answer = (visit: Visit): Reply => (visit.path === '/drafts' ? { value: saved } : visit.path === '/drafts/9' ? { value: draft } : {})
+  const answer = (visit: Visit): Reply => (visit.path === '/drafts' ? { value: saved } : visit.path === '/drafts/8?line=l' ? { value: draft } : {})
   const page = await mail({ compose: 'lena@example.com' }, answer)
   await page.fire(page.find('RichText', 'Message'), 'change', doc('First half'))
   await vi.waitFor(() => expect(found(page.visits, '/drafts')).toHaveLength(1), 3000)
-  const again = await mail({ compose: 'lena@example.com' }, answer, 'en', { 'windows.drafts': '9' })
+  const again = await mail({ compose: 'lena@example.com' }, answer, 'en', { 'windows.drafts': '8.l' })
   await vi.waitFor(() => expect(again.all('DockWindow').map((one) => one.props.title)).toEqual([draft.subject]))
 })

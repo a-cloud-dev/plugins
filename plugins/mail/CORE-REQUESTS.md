@@ -108,6 +108,10 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **What Mail does until then:** saves 0.7 seconds after the last letter and at the latest every 2 seconds, so at most the last words are lost.
 - **Wished:** `unsaved` on `Page`, with the same guard. General: every form.
 
+## 30. An update while somebody pauses in writing
+
+An update of the app renews the page as soon as nothing is `unsaved`. Mail saves 0.7 s after the last letter, so it can happen in any pause: the window comes back without the cursor, and what is typed next is lost (23 of 26 words, with and without `core-fix/unsaved`). Please let the update wait while the cursor is in a field of the app or of its windows. Written into the README of `core-fix/unsaved` too.
+
 ## 16. From the walk of 2026-12-24
 
 - **Taken from the pair ee75d9e, thank you:** the one search field with people suggested while typing, line fields for "To" and "Subject", the round button on a phone.

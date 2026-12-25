@@ -62,6 +62,12 @@ pub struct Cancelled {
 }
 
 #[data]
+pub struct LineQuery {
+    #[serde(default)]
+    pub line: String,
+}
+
+#[data]
 pub struct TextQuery {
     #[serde(default)]
     pub text: String,

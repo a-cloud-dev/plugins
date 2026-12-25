@@ -59,6 +59,19 @@ fn others(person: &str, line: &str) -> Result<Vec<Letter>> {
     Ok(letters)
 }
 
+pub fn newest(person: &str, draft: &str, line: &str) -> Result<String> {
+    if line.is_empty() || of(person, draft)?.is_some() {
+        return Ok(draft.to_owned());
+    }
+    let row = Writing::query()
+        .filter(Writing::PERSON.eq(person.to_owned()))
+        .filter(Writing::LINE.eq(line.to_owned()))
+        .filter(Writing::GONE_AT.is_null())
+        .order_by_desc(Writing::ID)
+        .first()?;
+    Ok(row.map_or_else(|| draft.to_owned(), |row| row.message))
+}
+
 fn found(letters: &[Letter], file: &Kept, taken: &[Kept]) -> Option<Kept> {
     let is_free = |one: &Kept| {
         !taken
