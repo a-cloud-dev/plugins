@@ -1,5 +1,5 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { de } from '../page/texts/de.ts'
 import { en } from '../page/texts/en.ts'
@@ -36,7 +36,7 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
     surface.send('ready')
   }, [])
   const texts: Record<string, string> = locale.startsWith('de') ? de : en
-  const t = (key: string) => texts[key] ?? key
+  const t = useCallback((key: string) => texts[key] ?? key, [texts])
   const seen = seenOf(open, resting, innerWidth)
   const link: Link = { ...fixed, data: seen ?? NOTHING, rail, ringing, leaving, barred, files, locale: texts.locale ?? 'en', t }
   useReturn()

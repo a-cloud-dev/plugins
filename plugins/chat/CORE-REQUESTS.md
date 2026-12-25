@@ -18,7 +18,7 @@ Still wished for the rest: a change may carry a few KB of data, and the page or 
 
 ## 33. Search by a part of a word
 
-"harb" must find "harbour". Without an index for parts of words each search reads all messages the person may see: 130 ms with 100,000, ten times that with a million. Wished: `#[index(parts)]` on a text column (`gin_trgm_ops`), also in the database of the tests.
+"harb" must find "harbour". Without an index for parts of words each search reads all messages the person may see: 130 ms with 100,000. With 550,000 messages in 300 rooms a word that nobody wrote takes 0.5 s, two words 0.65 s; words that were written lately 0.1 s, because Chat looks at the newest 50,000 first. Wished: `#[index(parts)]` on a text column (`gin_trgm_ops`), also in the database of the tests.
 
 ## 34. Notifications of a conversation
 
@@ -170,3 +170,11 @@ Seen at 375 px with a.cloud 805397b1, an open conversation with `Page fill`, `Ap
 4. **A calendar ends 80 px too early.** In a page with `fill` the room for the round button is kept below a `Calendar`: a white strip stands between the grid and the bottom bar. Wished: that room only below what does not scroll by itself.
 5. **A calendar in the evening opens in the morning.** At 21:40 the grid of today begins at 8:00, the line of now and a meeting just planned for 22:00 are out of sight. Wished: today opens where now is, when that is outside of `workHours`.
 6. **A call shows two cards** on the pages of chat: ours with Accept and Decline, and above it "Ben Cole is calling, Open" of the cloud. Wished: `[notifications.ringing] own_card = true`, and the cloud shows no card for it while a page of the app is open.
+
+## 40. The bell loads the whole page a second time
+
+Seen with a.cloud 4e3818f9 in the network of the browser: after every step to another page the shell asks for the same address again with `X-Inertia-Partial-Data: notifications` (`inertia::defer` for the notices in `server/src/http/middleware/inertia.rs`). A page of a plugin is built in full for it, although only the notices are wanted: in Chat with 300 rooms 91 to 116 ms of the server for each click, so every click costs twice.
+
+**Wished:** a partial load that names only props of the shell does not run the plugin, or the bell has an address of its own.
+
+**Until then:** nothing, the second answer changes nothing on the page.

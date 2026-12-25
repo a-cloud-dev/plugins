@@ -1,8 +1,10 @@
 use crate::kit::Office;
+use acloud::prelude::Json;
 use acloud::serde_json::{Value, json};
 
 fn found(office: &mut Office, query: &str) -> Vec<String> {
     let encoded = query
+        .replace('%', "%25")
         .replace(' ', "+")
         .replace('#', "%23")
         .replace('"', "%22");
@@ -36,6 +38,39 @@ fn the_modifiers_narrow_the_search() {
         ["Crane three hums"]
     );
     assert_eq!(found(&mut office, "crane in:nowhere").len(), 0);
+}
+
+#[test]
+fn every_word_counts_however_old_the_message_is() {
+    let mut office = Office::start();
+    office.heard("ben", "Pump one leaks 100%");
+    office.heard("ben", "Pump two leaks 1000 litres");
+    office.heard("ben", "Pump three is dry");
+    let burnt = r#"INSERT INTO "said" ("event", "room", "person", "kind", "emote", "text", "shown",
+            "replies", "edited", "redacted", "at", "position")
+        SELECT s."event", s."room", s."person", s."kind", s."emote", s."text", s."shown",
+            s."replies", s."edited", s."redacted", s."at", s."position"
+        FROM "said" s CROSS JOIN jsonb_array_elements($1::jsonb) a CROSS JOIN jsonb_array_elements($1::jsonb) b
+        ON CONFLICT DO NOTHING"#;
+    let many: Vec<u16> = (0..230).collect();
+    let far = office
+        .app
+        .run(|| acloud::db::statement(burnt).bind(Json(many)).execute());
+    assert_eq!(far.expect("numbers pass"), 0);
+    office.heard("ada", "Lantern pump leaks");
+
+    let both = [
+        "Lantern pump leaks",
+        "Pump two leaks 1000 litres",
+        "Pump one leaks 100%",
+    ];
+    assert_eq!(found(&mut office, "leaks pump"), both);
+    assert_eq!(found(&mut office, "pump 100%"), ["Pump one leaks 100%"]);
+    assert_eq!(found(&mut office, "leaks -lantern").len(), 2);
+    assert_eq!(
+        found(&mut office, "pump from:ben -leaks"),
+        ["Pump three is dry"]
+    );
 }
 
 #[test]

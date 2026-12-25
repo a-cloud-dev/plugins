@@ -8,7 +8,7 @@ use crate::people::PersonLine;
 use crate::tables::Pin;
 
 const PER_ANSWER: usize = 40;
-const PER_CALL: u32 = 100;
+const PER_CALL: u32 = 50;
 const MOST_CALLS: usize = 6;
 
 const LEAST_NAME: usize = 2;
@@ -183,19 +183,32 @@ impl Asked<'_> {
             .ok_or_else(Error::not_found)
     }
 
+    fn sought<'a>(&self, room: Option<&'a str>) -> chat::Sought<'a> {
+        let wanted = self.wanted;
+        let mut words = wanted.words.clone();
+        words.sort_by_key(|word| std::cmp::Reverse(word.len()));
+        let is_own = |name: &String| matches!(name.as_str(), "me" | "mir");
+        let (own, from): (Vec<String>, Vec<String>) = wanted.from.iter().cloned().partition(is_own);
+        chat::Sought {
+            words,
+            without: wanted.without.clone(),
+            from,
+            mine: !own.is_empty(),
+            room,
+            files: wanted.has.iter().any(|what| is_file(what)),
+            since: wanted.after,
+            until: wanted.before,
+        }
+    }
+
     fn batch(
         &self,
         room: Option<&str>,
         after: Option<&str>,
     ) -> Result<(Vec<Entry>, Option<String>)> {
-        let longest = self
-            .wanted
-            .words
-            .iter()
-            .filter(|word| word.len() >= 2 && word.len() <= 200)
-            .max_by_key(|word| word.len());
-        if let Some(word) = longest {
-            let found = chat::find(self.caller, room, word, after, PER_CALL)?;
+        let wanted = self.wanted;
+        if !wanted.words.is_empty() {
+            let found = chat::find(self.caller, &self.sought(room), after, PER_CALL)?;
             return Ok((found.events, found.next));
         }
         let Some(room) = room else {

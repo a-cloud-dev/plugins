@@ -5,8 +5,6 @@ use super::types::{Entry, Given, Position, Reaction, Timeline};
 use crate::context::Caller;
 
 const MOST: u32 = 100;
-const SHORTEST: usize = 2;
-const LONGEST: usize = 200;
 
 type Row = (i64, Timestamp, Json<Entry>);
 
@@ -31,13 +29,8 @@ macro_rules! entry {
 
 macro_rules! said {
     ($rest:literal) => {
-        said!("position", $rest)
-    };
-    ($cursor:literal, $rest:literal) => {
         concat!(
-            "SELECT s.\"",
-            $cursor,
-            r#"", s."at", "#,
+            r#"SELECT s."position", s."at", "#,
             entry!(),
             r#" FROM "said" s JOIN "membership" m ON m."room" = s."room" AND m."person" = $1
                 AND m."state" = 'join' AND s."position" >= m."since" "#,
@@ -61,11 +54,6 @@ const THREAD_AFTER: &str = said!(
 const NAMED: &str = said!(
     r#"WHERE s."event" = ANY(ARRAY(SELECT jsonb_array_elements_text($2::jsonb)))
         AND s."kind" IN ('message', 'encrypted')"#
-);
-const FOUND: &str = said!(
-    "id",
-    r#"WHERE s."kind" = 'message' AND NOT s."redacted" AND s."id" < $3 AND s."text" ILIKE $2
-        AND ($5::text IS NULL OR s."room" = $5) ORDER BY s."id" DESC LIMIT $4"#
 );
 const FILES: &str = said!(
     r#"WHERE s."room" = $2 AND s."kind" = 'message' AND s."blob" IS NOT NULL AND s."position" < $3
@@ -119,6 +107,12 @@ pub fn events(caller: &Caller, ids: &[String]) -> Result<Vec<Entry>> {
     Ok(all(&caller.id, rows))
 }
 
+pub fn in_turn(caller: &Caller, ids: &[String]) -> Result<Vec<Entry>> {
+    let mut found = events(caller, ids)?;
+    found.sort_by_key(|entry| ids.iter().position(|id| *id == entry.id));
+    Ok(found)
+}
+
 struct Reading<'a> {
     me: &'a str,
     room: &'a str,
@@ -151,7 +145,7 @@ impl Reading<'_> {
     }
 }
 
-fn cursor(text: &str) -> Result<i64> {
+pub fn cursor(text: &str) -> Result<i64> {
     text.parse().map_err(|_| Error::invalid("problem.state"))
 }
 
@@ -221,36 +215,6 @@ fn listed(mut rows: Vec<Row>, limit: u32, me: &str) -> Timeline {
         previous: None,
         next,
     }
-}
-
-fn pattern(text: &str) -> String {
-    let escaped = text
-        .replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_");
-    format!("%{escaped}%")
-}
-
-pub fn find(
-    caller: &Caller,
-    room: Option<&str>,
-    text: &str,
-    after: Option<&str>,
-    limit: u32,
-) -> Result<Timeline> {
-    let length = text.chars().count();
-    if !(SHORTEST..=LONGEST).contains(&length) {
-        return Err(Error::invalid("problem.searchMore"));
-    }
-    let limit = limit.clamp(1, MOST);
-    let rows = acloud::db::statement(FOUND)
-        .bind(caller.id.clone())
-        .bind(pattern(text))
-        .bind(after.map_or(Ok(i64::MAX), cursor)?)
-        .bind(i64::from(limit) + 1)
-        .bind(room.map(str::to_owned))
-        .rows()?;
-    Ok(listed(rows, limit, &caller.id))
 }
 
 pub fn files(caller: &Caller, room: &str, after: Option<&str>, limit: u32) -> Result<Timeline> {

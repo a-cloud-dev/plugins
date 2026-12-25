@@ -167,6 +167,22 @@ One person with 465 chats of up to eight people, and many pages at once:
 
 No request was refused. On 23 December there were 34 to 36 pages a second: the list is read in two steps instead of five now, and only with what it shows. A person sees the newest 500 chats and channels; the list says so when there are more. Letters in the list are drawn after 22 ms (463 rows, measured on 23 December).
 
+What a team has after three years: 550,568 messages in 300 rooms, 1000 files in one channel, 8000 notices, 3000 calls, 200 meetings. Measured on 2026-12-25 with SDK 711f257 and a.cloud 4e3818f9, answers of the server. Everything over 200 ms was mended as far as it lies in Chat:
+
+| What | Before, median and slowest | Now |
+| --- | --- | --- |
+| Open a chat, a channel, Teams, the files | 90 to 104 ms, 109 ms | the same |
+| Activity, Calls, Meetings, Later | 60 to 82 ms, 126 ms | the same |
+| Send, react | 30 to 39 ms, 54 ms | the same |
+| Search a word written lately | 590 ms, 696 ms | 119 ms, 125 ms |
+| Search two words, one of them rare | 4056 ms, 4425 ms | 322 ms, 355 ms |
+| Search `from:` and a word | 1088 ms, 1442 ms | 109 ms, 126 ms |
+| Search what nobody wrote | 410 ms, 447 ms | 495 ms, 525 ms |
+| Search in one channel | 78 ms | 70 ms, 81 ms |
+| From one chat to the next, click until it is drawn (24 times) | 194 ms, 260 ms | 163 ms, 191 ms |
+
+A rare word is still over 200 ms: the database reads every message, and an index for parts of words is point 33 of `CORE-REQUESTS.md`.
+
 ## 5. Better than Teams
 
 1. A saved message can ring at a chosen time, also in German words.

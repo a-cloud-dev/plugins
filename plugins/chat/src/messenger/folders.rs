@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
 use super::access::{Access, MANAGES, changing};
-use super::entries::events;
+use super::entries::in_turn;
 use super::tables::{Folder, NewFolder, Said};
 use super::types::Entry;
 use crate::context::Caller;
@@ -62,9 +62,7 @@ pub fn filed(
     .bind(span.skip)
     .rows()?;
     let ids: Vec<String> = found.into_iter().map(|(event,)| event).collect();
-    let mut entries = events(caller, &ids)?;
-    entries.sort_by_key(|entry| ids.iter().position(|id| *id == entry.id));
-    Ok(entries)
+    in_turn(caller, &ids)
 }
 
 fn sorting(caller: &Caller, room: &str) -> Result<Access> {
