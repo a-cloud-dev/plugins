@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useWords } from '../core/words.ts'
+import { useSeen, type Seen } from '../ui/seen.ts'
 import { clampZoom } from '../ui/Zoom.tsx'
 import { insertPicture } from './clipboard.ts'
 import { Crop } from './Crop.tsx'
@@ -15,25 +16,6 @@ import { usePointer } from './pointer.ts'
 import { Rulers } from './Ruler.tsx'
 import type { View } from './types.ts'
 
-type Room = { width: number; height: number; x: number; y: number }
-
-function useRoom(area: RefObject<HTMLDivElement | null>): Room {
-  const [room, setRoom] = useState<Room>({ width: 0, height: 0, x: 0, y: 0 })
-  useLayoutEffect(() => {
-    const element = area.current
-    if (!element) return
-    const read = () => setRoom({ width: element.clientWidth, height: element.clientHeight, x: element.scrollLeft, y: element.scrollTop })
-    const watch = new ResizeObserver(read)
-    watch.observe(element)
-    element.addEventListener('scroll', read, { passive: true })
-    return () => {
-      watch.disconnect()
-      element.removeEventListener('scroll', read)
-    }
-  }, [area])
-  return room
-}
-
 function useZooming(area: RefObject<HTMLDivElement | null>, zoom: RefObject<number>, change: Model['change']) {
   useEffect(() => {
     const element = area.current
@@ -48,13 +30,13 @@ function useZooming(area: RefObject<HTMLDivElement | null>, zoom: RefObject<numb
   }, [area, zoom, change])
 }
 
-function barSpot(view: View, lens: Lens, room: Room): { left: number; top: number } | null {
+function barSpot(view: View, lens: Lens, room: Seen): { left: number; top: number } | null {
   const first = view.text && !view.text.empty && !view.text.notes ? view.text.marked[0] : undefined
   if (!first) return null
   const top = Math.min(...first.map((at) => onScreen(lens, at)[1]))
   const left = Math.min(...first.map((at) => onScreen(lens, at)[0]))
   const bottom = Math.max(...(view.text?.marked.flat() ?? []).map((at) => onScreen(lens, at)[1]))
-  return { left: Math.max(room.x + 8, Math.min(left, room.x + room.width - 330)), top: top - room.y > 48 ? top - 44 : bottom + 12 }
+  return { left: Math.max(room.left + 8, Math.min(left, room.left + room.width - 330)), top: top - room.top > 48 ? top - 44 : bottom + 12 }
 }
 
 export function Stage({ model, onZoomed }: { model: Model; onZoomed: (zoom: number) => void }) {
@@ -63,7 +45,7 @@ export function Stage({ model, onZoomed }: { model: Model; onZoomed: (zoom: numb
   const { view } = state
   const area = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const room = useRoom(area)
+  const room = useSeen(area)
   const zoom = frame.fit && room.width ? fitting(view.size, [room.width, room.height]) : frame.zoom
   const lens = useMemo(() => lensOf(view.size, zoom, [room.width, room.height]), [view.size[0], view.size[1], zoom, room.width, room.height])
   const latest = useRef(lens)
@@ -77,7 +59,7 @@ export function Stage({ model, onZoomed }: { model: Model; onZoomed: (zoom: numb
     painter.attach(canvas.current)
     return () => painter.attach(null)
   }, [painter])
-  useLayoutEffect(() => painter.look({ lens, x: room.x, y: room.y, width: room.width, height: room.height }), [painter, lens, room])
+  useLayoutEffect(() => painter.look({ lens, x: room.left, y: room.top, width: room.width, height: room.height }), [painter, lens, room])
   const { place, ...pointer } = usePointer({ session, lens: latest, field, readOnly })
   const [menu, setMenu] = useState<Spot | null>(null)
   const [quiet, setQuiet] = useState(true)
@@ -93,7 +75,7 @@ export function Stage({ model, onZoomed }: { model: Model; onZoomed: (zoom: numb
   const drop = (files: readonly File[]) => files.filter(({ type }) => type.startsWith('image/')).forEach((file) => void insertPicture(session, file))
   return (
     <div className={frame.ruler ? 'stage ruled' : 'stage'}>
-      {frame.ruler ? <Rulers model={model} lens={lens} x={room.x} y={room.y} /> : null}
+      {frame.ruler ? <Rulers model={model} lens={lens} x={room.left} y={room.top} /> : null}
       <div className="view">
         <canvas ref={canvas} aria-hidden />
         <div className="scroller" ref={area} onDragOver={(event) => event.preventDefault()} onDrop={(event) => (event.preventDefault(), readOnly || drop([...event.dataTransfer.files]))}>

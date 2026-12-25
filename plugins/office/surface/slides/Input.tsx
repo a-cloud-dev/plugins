@@ -24,7 +24,7 @@ async function nextPlace(session: SlidesSession): Promise<void> {
   await session.run('text.selectAll')
 }
 
-export function keyFor({ session, readOnly, change }: Model) {
+function keyFor({ session, readOnly, change }: Model) {
   return (event: KeyboardEvent): boolean => {
     const mods = modsOf(event)
     if (NATIVE.has(event.key.toLowerCase()) && mods.cmd && !mods.shift && !mods.alt) return false

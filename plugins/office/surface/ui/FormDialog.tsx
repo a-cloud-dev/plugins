@@ -62,7 +62,7 @@ function NumberField({ field, value, onChange }: FieldProps & { field: Extract<F
   )
 }
 
-export function FieldInput({ field, value, onChange }: FieldProps) {
+function FieldInput({ field, value, onChange }: FieldProps) {
   const say = useWords()
   switch (field.type) {
     case 'number':

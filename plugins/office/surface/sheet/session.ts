@@ -125,10 +125,6 @@ export class SheetSession extends Session<SheetState> {
     return refusal(text)
   }
 
-  protected async rest(): Promise<void> {
-    const [off, status] = await Promise.all([this.engine.call<string[]>('disabled'), this.engine.call<Status>('status')])
-    this.store.set({ disabled: new Set(off), status })
-  }
 
   private async follow(): Promise<void> {
     this.looking = true

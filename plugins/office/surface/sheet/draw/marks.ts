@@ -104,7 +104,7 @@ export function drawBar(pen: Pen, [part, colour, gradient]: NonNullable<Extra['b
   pen.globalAlpha = 1
 }
 
-export const FILTER_SIZE = 17
+const FILTER_SIZE = 17
 
 export function filterRoom(room: Room, zoom: number): Room {
   const size = Math.min(FILTER_SIZE * zoom, room.width, room.height)

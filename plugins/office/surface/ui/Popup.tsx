@@ -21,7 +21,7 @@ export function useChoice(): (on?: boolean, one?: boolean) => AriaAttributes & {
 
 const ENTRY = ':is(:scope, :scope > [role]) > .entry:not(:disabled)'
 
-export const choicesIn = (element: HTMLElement): HTMLElement[] => [...element.querySelectorAll<HTMLElement>(CHOICES)]
+const choicesIn = (element: HTMLElement): HTMLElement[] => [...element.querySelectorAll<HTMLElement>(CHOICES)]
 
 function placed(anchor: DOMRect, box: DOMRect, side: boolean): { left: number; top: number; maxHeight: number } {
   const wantedLeft = side ? anchor.right : anchor.left

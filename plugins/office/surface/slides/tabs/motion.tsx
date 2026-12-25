@@ -74,7 +74,7 @@ export const transitions = (model: Model): Tab => {
 
 const kindOf = ({ class: short }: Named) => EFFECT_KINDS.find(([one, long]) => one === short || long === short)
 
-export function effectChoices(model: Model, id: 'animation.set' | 'animation.add', now: Effect | undefined): readonly Choice[] {
+function effectChoices(model: Model, id: 'animation.set' | 'animation.add', now: Effect | undefined): readonly Choice[] {
   const list = model.animations.filter((effect) => kindOf(effect))
   return list.map((effect, at) => {
     const kind = kindOf(effect)

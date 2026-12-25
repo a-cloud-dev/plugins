@@ -3,6 +3,7 @@ import { base64 } from '../ui/files.ts'
 import { speakerOf } from '../core/words.ts'
 import { signPicture, type ChosenSign } from '../ui/SignSheet.tsx'
 import type { SheetSession } from './session.ts'
+import { pastedFrom } from '../core/pasted.ts'
 
 type Copied = { text: string; html: string }
 
@@ -53,10 +54,8 @@ export function useClipboard(session: SheetSession, readOnly: boolean) {
   const paste = (event: ClipboardEvent) => {
     event.preventDefault()
     if (readOnly) return
-    const picture = [...event.clipboardData.files].find((file) => file.type.startsWith('image/'))
-    const text = event.clipboardData.getData('text/plain')
-    const html = event.clipboardData.getData('text/html')
-    if (text || html) void session.run('edit.paste', { text, ...(html ? { html } : {}) })
+    const { written, pictures: [picture] } = pastedFrom(event.clipboardData)
+    if (written) void session.run('edit.paste', written)
     else if (picture) void insertPicture(session, picture)
     else void session.run('edit.paste')
   }

@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.4.7"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Tidied up inside, nothing changes for you."]
+de = ["Innen aufgeräumt, für dich ändert sich nichts."]
+
+[[changelog]]
 version = "0.4.6"
 date = "2026-12-25"
 

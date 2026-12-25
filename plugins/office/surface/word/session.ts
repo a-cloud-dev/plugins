@@ -149,7 +149,7 @@ export class WordSession extends Session<WordState> {
     void this.run('file.setAuthor', { name })
   }
 
-  protected async rest(): Promise<void> {
+  protected override async rest(): Promise<void> {
     const [look, off, status] = await Promise.all([this.ask<Look>('format.state'), this.engine.call<string[]>('disabled'), this.engine.call<Omit<Status, keyof Counted>>('status')])
     const disabled = new Set(off)
     const [section, shown, table] = await Promise.all([this.ask<Section>('layout.section'), this.ask<Shown>('view.state'), disabled.has('table.deleteTable') ? null : this.ask<TableState>('table.properties')])

@@ -9,7 +9,7 @@ export type Params = Record<string, unknown>
 export type Order = readonly [id: string, params: Params]
 export type Request = { open?: string; params?: Params } & Params
 export type BaseView = { revision: number; edits?: number }
-export type BaseState<View extends BaseView = BaseView> = { view: View; disabled: ReadonlySet<string>; refused: string | null }
+type BaseState<View extends BaseView = BaseView> = { view: View; disabled: ReadonlySet<string>; status: unknown; refused: string | null }
 
 type Acted<View> = { value: unknown; requests: readonly Request[]; view: View }
 
@@ -109,7 +109,10 @@ export abstract class Session<State extends BaseState = BaseState> {
 
   protected async greeted(): Promise<void> {}
 
-  protected abstract rest(): Promise<void>
+  protected async rest(): Promise<void> {
+    const [off, status] = await Promise.all([this.engine.call<string[]>('disabled'), this.engine.call('status')])
+    this.set({ disabled: new Set(off), status })
+  }
 
   settled(): Promise<unknown> {
     return this.last

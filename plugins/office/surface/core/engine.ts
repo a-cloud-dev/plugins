@@ -1,4 +1,4 @@
-export type Args = readonly unknown[]
+type Args = readonly unknown[]
 
 export class EngineError extends Error {
   constructor(

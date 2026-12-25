@@ -12,7 +12,7 @@ import { ShapeSheet } from '../Shapes.tsx'
 import { arrangeMenu } from './common.ts'
 import { effectsMenu, fillMenu, lineMenu, styleChoices } from './shape.tsx'
 
-export function layoutChoices(model: Model, id: 'slide.new' | 'slide.layout') {
+function layoutChoices(model: Model, id: 'slide.new' | 'slide.layout') {
   const now = model.state.status.layout
   return model.outline.masters.flatMap(({ name, layouts }) =>
     layouts.map((layout, at) => ({ key: `${name}:${layout}:${at}`, id, params: { layout }, words: layoutWords(layout), named: true, on: id === 'slide.layout' && layout === now, heading: at === 0 && model.outline.masters.length > 1 ? ([name, name] as const) : undefined })),
@@ -215,7 +215,7 @@ export const drawing = (model: Model): Group => ({
     { big: shapesMenu(model) },
     { big: arrangeMenu },
     { big: menu('shape.quickStyle', ['Quick styles', 'Schnellformat'], PaintBucket, [looks({ model, choices: styleChoices(model), width: 58, columns: 7 }, 'quick')]) },
-    { stack: [fillMenu(model), lineMenu(model), effectsMenu(model)] },
+    { stack: [fillMenu(model), lineMenu(model), effectsMenu] },
   ],
 })
 

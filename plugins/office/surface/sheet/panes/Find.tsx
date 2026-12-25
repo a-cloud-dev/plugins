@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSought } from '../../core/sought.ts'
 import { useWords, type Words } from '../../core/words.ts'
+import { Ticks } from '../../ui/Ticks.tsx'
 import { Pane } from '../../ui/Pane.tsx'
 import type { Model } from '../model.ts'
 import { sheetPrefix } from '../names.ts'
 import { Form } from '../../ui/Form.tsx'
+import { Replacing } from '../../ui/Replacing.tsx'
 
 type Hit = { cell: string; sheet: string; value: string }
 type Props = { model: Model; replacing: boolean; onReplacing: () => void; onClose: () => void }
@@ -74,12 +76,7 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
             ))}
           </select>
         </label>
-        {TICKS.map(([key, words]) => (
-          <label key={key} className="check">
-            <input type="checkbox" checked={options[key]} onChange={(event) => setOptions({ ...options, [key]: event.currentTarget.checked })} />
-            <span>{say(words)}</span>
-          </label>
-        ))}
+        <Ticks ticks={TICKS} values={options} onTick={(key, on) => setOptions({ ...options, [key]: on })} />
         <div className="line">
           <output>{found ? say([`${found.count} found`, `${found.count} gefunden`]) : ''}</output>
           <button type="submit" disabled={!what || found?.count === 0}>
@@ -88,20 +85,7 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
         </div>
       </Form>
       {readOnly ? null : replacing ? (
-        <div className="replace">
-          <label>
-            <span>{say(['Replace with', 'Ersetzen durch'])}</span>
-            <input value={replacement} onChange={(event) => setReplacement(event.currentTarget.value)} />
-          </label>
-          <div className="line">
-            <button type="button" disabled={!found?.count} onClick={() => void replace(false)}>
-              {say(['Replace', 'Ersetzen'])}
-            </button>
-            <button type="button" disabled={!found?.count} onClick={() => void replace(true)}>
-              {say(['Replace all', 'Alle ersetzen'])}
-            </button>
-          </div>
-        </div>
+        <Replacing value={replacement} isReady={(found?.count ?? 0) > 0} onValue={setReplacement} onReplace={(all) => void replace(all)} />
       ) : (
         <button type="button" className="link" onClick={onReplacing}>
           {say(['Replace…', 'Ersetzen …'])}

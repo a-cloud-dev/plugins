@@ -2,7 +2,7 @@ import type { Words } from '../../core/words.ts'
 import { base64, choosePictures } from '../../ui/files.ts'
 import type { FormSpec, Values } from '../../ui/FormDialog.tsx'
 import type { Model } from '../model.ts'
-import { amount, check, choice, only, said, same, send, slideWords, text, type Choices, type Make } from './send.ts'
+import { amount, check, choice, said, same, send, slideWords, text, type Choices, type Make } from './send.ts'
 
 const tableSize: Make = (model) => ({
   words: ['Insert table', 'Tabelle einfügen'],
@@ -161,5 +161,3 @@ export const INSERT: Readonly<Record<string, Make>> = {
   zoomSection: zoom('section', ['Section zoom', 'Abschnittszoom']),
   zoomSlide: zoom('slide', ['Slide zoom', 'Folienzoom']),
 }
-
-export const changedOnly = only

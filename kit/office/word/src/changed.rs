@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use office_bridge::together::line::whole_cut;
 use wordcraft_engine::layout::{DocLayout, Page, Placed};
 
 const MARGIN: f32 = 8.0;
@@ -66,21 +67,9 @@ fn differing<'a>(
     old: &'a [Placed],
     new: &'a [Placed],
 ) -> impl Iterator<Item = (f32, f32)> + use<'a> {
-    let start = old
-        .iter()
-        .zip(new)
-        .take_while(|(old, new)| same(old, new))
-        .count();
-    let limit = old.len().min(new.len()) - start;
-    let end = old
-        .iter()
-        .rev()
-        .zip(new.iter().rev())
-        .take(limit)
-        .take_while(|(old, new)| same(old, new))
-        .count();
-    let old = old.get(start..old.len() - end).unwrap_or_default();
-    let new = new.get(start..new.len() - end).unwrap_or_default();
+    let cut = whole_cut(old, new, same);
+    let old = old.get(cut.old).unwrap_or_default();
+    let new = new.get(cut.new).unwrap_or_default();
     old.iter().chain(new).map(Placed::vertical_span)
 }
 

@@ -4,7 +4,7 @@ import { copiedAs, type Loss } from './keeping.ts'
 import type { Bytes, Kept } from './roles.ts'
 import { Store } from './store.ts'
 
-export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked' | 'held' | 'gone'
+type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked' | 'held' | 'gone'
 type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null; waiting: boolean; renewing: boolean }
 
 type Work = { name: string; bytes: (name: string) => Promise<Bytes>; losses: () => Promise<readonly Loss[] | null>; settled: () => Promise<unknown> }

@@ -12,7 +12,7 @@ export function useHost(): Host {
   return host
 }
 
-export function useHint(): (id: string, words: Words) => string {
+function useHint(): (id: string, words: Words) => string {
   const host = useHost()
   const say = useWords()
   const locale = use(LocaleContext)

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { Cloud, Person, coded, decoded } from './people.ts'
+import { Cloud, Person, decoded } from './people.ts'
 
 const later = (ms: number) => vi.advanceTimersByTimeAsync(ms)
 const inFile = (cloud: Cloud) => decoded(cloud.file.bytes).toSorted()

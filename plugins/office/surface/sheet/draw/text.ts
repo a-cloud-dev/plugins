@@ -9,7 +9,7 @@ const PAD = 3
 const INDENT = 9
 const LINE = 1.22
 
-export const sideOf = (style: Style, flags: number): Side => {
+const sideOf = (style: Style, flags: number): Side => {
   if (style.h === 'Center' || style.h === 'CenterAcross' || style.h === 'Distributed') return 'center'
   if (style.h === 'Right') return 'right'
   if (style.h === 'General') return flags & FLAG.numeric ? 'right' : flags & (FLAG.box | FLAG.error) ? 'center' : 'left'

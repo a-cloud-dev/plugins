@@ -2,7 +2,7 @@ import type { Params } from '../../core/session.ts'
 import type { Words } from '../../core/words.ts'
 import type { Field } from '../../ui/FormDialog.tsx'
 import type { Model } from '../model.ts'
-import { amount, check, choice, firstArea, same, send, sendAll, text, said, type Choices, type Make } from './send.ts'
+import { amount, check, choice, same, send, sendAll, text, said, type Choices, type Make } from './send.ts'
 
 const visible = (model: Model): Choices => model.state.view.sheets.flatMap(({ name, hidden }, at) => (hidden ? [] : [[String(at), [`Before ${name}`, `Vor ${name}`]] as const]))
 

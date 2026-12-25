@@ -141,8 +141,4 @@ export class SlidesSession extends Session<SlidesState> {
     return refusal(text)
   }
 
-  protected async rest(): Promise<void> {
-    const [off, status] = await Promise.all([this.engine.call<string[]>('disabled'), this.engine.call<Status>('status')])
-    this.store.set({ disabled: new Set(off), status })
-  }
 }

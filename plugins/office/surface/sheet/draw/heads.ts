@@ -5,7 +5,7 @@ import { shownX, shownY, type Lens } from './lens.ts'
 
 type Pen = CanvasRenderingContext2D
 
-export const HEAD_HEIGHT = 22
+const HEAD_HEIGHT = 22
 export const STEP = 14
 
 export const headsOf = (window: Window | null, digits: number, headings: boolean): readonly [width: number, height: number] => {

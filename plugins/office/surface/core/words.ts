@@ -1,7 +1,7 @@
 import { createContext, use } from 'react'
 
 export type Words = readonly [english: string, german: string]
-export type Speak = (words: Words) => string
+type Speak = (words: Words) => string
 
 export const speakerOf = (locale: string): Speak => (locale.startsWith('de') ? (words) => words[1] : (words) => words[0])
 

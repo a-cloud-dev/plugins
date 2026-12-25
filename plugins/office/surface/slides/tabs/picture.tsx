@@ -105,7 +105,7 @@ export const pictureTools = (model: Model): Tab => {
         words: ['Picture styles', 'Bildformatvorlagen'],
         icon: Image,
         dialog: { id: 'ui.format', params: { open: true }, words: ['Format picture', 'Grafik formatieren'] },
-        blocks: [{ wide: { kind: 'own', key: 'styles', words: ['Picture styles', 'Bildformatvorlagen'], draw: () => <LookStrip model={model} words={['Picture styles', 'Bildformatvorlagen']} choices={named(model, 'picture.style', 'style', STYLES)} width={72} columns={6} /> } }, { stack: [{ ...lineMenu(model), words: ['Picture border', 'Bildrahmen'], icon: PenLine }, { ...effectsMenu(model), words: ['Picture effects', 'Bildeffekte'] }] }],
+        blocks: [{ wide: { kind: 'own', key: 'styles', words: ['Picture styles', 'Bildformatvorlagen'], draw: () => <LookStrip model={model} words={['Picture styles', 'Bildformatvorlagen']} choices={named(model, 'picture.style', 'style', STYLES)} width={72} columns={6} /> } }, { stack: [{ ...lineMenu(model), words: ['Picture border', 'Bildrahmen'], icon: PenLine }, { ...effectsMenu, words: ['Picture effects', 'Bildeffekte'] }] }],
       },
       { key: 'accessibility', words: ['Accessibility', 'Barrierefreiheit'], icon: Subtitles, blocks: [{ big: button('ui.altText', ['Alt text', 'Alternativtext'], Subtitles) }] },
       arrange,

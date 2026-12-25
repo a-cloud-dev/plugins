@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { WordSession } from './session.ts'
 
 type Sentence = { text: string; lang: string | null; anchor: unknown; focus: unknown }
-export type Aloud = { state: 'off' | 'reading' | 'paused' | 'silent'; rate: number }
+type Aloud = { state: 'off' | 'reading' | 'paused' | 'silent'; rate: number }
 
 const SILENT_MS = 4000
 

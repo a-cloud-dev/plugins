@@ -19,7 +19,7 @@ export type SlideFacts = { id: number; stamp: number; hidden: boolean; section: 
 
 export type Target = { kind: 'slides' | 'handout' | 'notesMaster' } | { kind: 'master'; master: number } | { kind: 'layout'; master: number; layout: number }
 
-export type Tool = { kind: 'select' | 'textBox' } | { kind: 'shape'; preset: string } | { kind: 'ink'; mode: string; color: { r: number; g: number; b: number; a: number }; width: number }
+type Tool = { kind: 'select' | 'textBox' } | { kind: 'shape'; preset: string } | { kind: 'ink'; mode: string; color: { r: number; g: number; b: number; a: number }; width: number }
 
 export type View = {
   revision: number

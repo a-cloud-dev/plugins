@@ -80,7 +80,7 @@ export const tableDesign = (model: Model): Tab => {
             stack: [
               menu('', ['Shading', 'Schattierung'], PaintBucket, [deckColour(model, 'table.cellFill', ['Shading', 'Schattierung'], { words: ['No fill', 'Keine Füllung'], params: { none: true } })]),
               menu('', ['Borders', 'Rahmen'], Grid2x2, EDGES.map(([which, words]) => ({ id: 'table.borders', params: { which }, words }))),
-              effectsMenu(model),
+              effectsMenu,
             ],
           },
         ],

@@ -4,7 +4,7 @@ import type { Field, Values } from '../../ui/FormDialog.tsx'
 import { chooseText } from '../../ui/files.ts'
 import type { Model } from '../model.ts'
 import { areaName } from '../names.ts'
-import { amount, check, choice, columnChoices, firstArea, region, selected, send, text, type Choices, type Make } from './send.ts'
+import { check, choice, columnChoices, firstArea, region, selected, send, text, type Choices, type Make } from './send.ts'
 
 const HEADER: Words = ['The first row holds headings', 'Die erste Zeile enthält Überschriften']
 const RANGE: Words = ['Range', 'Bereich']
@@ -190,7 +190,7 @@ const TYPES: Choices = [
   ['textLength', ['Text length', 'Textlänge']],
   ['custom', ['Formula', 'Formel']],
 ]
-export const COMPARED: Choices = [
+const COMPARED: Choices = [
   ['between', ['between', 'zwischen']],
   ['notBetween', ['not between', 'nicht zwischen']],
   ['equal', ['equal to', 'gleich']],

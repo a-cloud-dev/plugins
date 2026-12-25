@@ -8,7 +8,7 @@ pub struct Cut {
     pub new: Range<usize>,
 }
 
-pub fn cuts<T>(old: &[T], new: &[T], same: impl Fn(&T, &T) -> bool) -> Vec<Cut> {
+pub fn whole_cut<T>(old: &[T], new: &[T], same: impl Fn(&T, &T) -> bool) -> Cut {
     let start = old
         .iter()
         .zip(new)
@@ -22,15 +22,18 @@ pub fn cuts<T>(old: &[T], new: &[T], same: impl Fn(&T, &T) -> bool) -> Vec<Cut> 
         .take(limit)
         .take_while(|(old, new)| same(old, new))
         .count();
-    let old_end = old.len() - end;
-    let new_end = new.len() - end;
+    Cut {
+        old: start..old.len() - end,
+        new: start..new.len() - end,
+    }
+}
+
+pub fn cuts<T>(old: &[T], new: &[T], same: impl Fn(&T, &T) -> bool) -> Vec<Cut> {
+    let whole = whole_cut(old, new, &same);
+    let (start, old_end, new_end) = (whole.old.start, whole.old.end, whole.new.end);
     if start == old_end && start == new_end {
         return Vec::new();
     }
-    let whole = Cut {
-        old: start..old_end,
-        new: start..new_end,
-    };
     if start == old_end || start == new_end {
         return vec![whole];
     }

@@ -2,11 +2,11 @@ import { areaOf } from './names.ts'
 import type { Area } from './types.ts'
 
 export type Reference = { at: number; end: number; sheet: string | null; area: Area }
-export type Call = { name: string; argument: number }
+type Call = { name: string; argument: number }
 
 const TOKENS = /"(?:[^"]|"")*"|(?<![\p{L}\p{N}_.$])((?:'(?:[^']|'')+'|[\p{L}\p{N}_.]+)!)?(\$?[A-Za-z]{1,3}\$?\d{1,7}(?::\$?[A-Za-z]{1,3}\$?\d{1,7})?|\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}|\$?\d{1,7}:\$?\d{1,7})(?![\p{L}\p{N}_(!])/gu
 
-export const isFormula = (text: string): boolean => /^[=+-]/.test(text) && text.length > 1 ? text[0] === '=' || /^[+-][A-Za-z$(]/.test(text) : text === '='
+const isFormula = (text: string): boolean => /^[=+-]/.test(text) && text.length > 1 ? text[0] === '=' || /^[+-][A-Za-z$(]/.test(text) : text === '='
 
 export function references(text: string): Reference[] {
   if (!isFormula(text)) return []

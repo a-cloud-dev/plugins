@@ -6,7 +6,7 @@ export type Break = { rows: boolean; line: number; at: number }
 const BLUE = '#2f62c9'
 const NEAR = 4
 
-export const FLOWING = 2
+const FLOWING = 2
 
 export function lineNear(lines: readonly Line[], at: number): number {
   const held = lines.findLast(([, start]) => start <= at) ?? lines[0]

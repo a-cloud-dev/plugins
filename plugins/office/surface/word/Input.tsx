@@ -1,6 +1,7 @@
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent, type RefObject } from 'react'
 import { insertPicture } from './files.ts'
 import type { WordSession } from './session.ts'
+import { pastedFrom } from '../core/pasted.ts'
 
 type Props = {
   session: WordSession
@@ -50,10 +51,8 @@ function useClipboard(session: WordSession, readOnly: boolean) {
   const paste = (event: ClipboardEvent) => {
     event.preventDefault()
     if (readOnly) return
-    const picture = [...event.clipboardData.files].find((file) => file.type.startsWith('image/'))
-    const text = event.clipboardData.getData('text/plain')
-    const html = event.clipboardData.getData('text/html')
-    if (text || html) void session.run('edit.paste', { text, ...(html ? { html } : {}) })
+    const { written, pictures: [picture] } = pastedFrom(event.clipboardData)
+    if (written) void session.run('edit.paste', written)
     else if (picture) void insertPicture(session, picture)
   }
   return { prepare, put, paste }

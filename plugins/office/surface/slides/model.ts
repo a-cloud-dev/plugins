@@ -5,7 +5,7 @@ import type { SlidesSession, SlidesState } from './session.ts'
 import type { Outline } from './types.ts'
 
 export type Pane = 'format' | 'selection' | 'animations' | 'comments' | 'find' | 'replace' | 'ideas' | 'accessibility' | 'spelling' | 'reuse' | 'background' | 'diagram'
-export type Mode = 'normal' | 'outline' | 'sorter' | 'reading'
+type Mode = 'normal' | 'outline' | 'sorter' | 'reading'
 export type Presenting = { from: number | null; presenter: boolean; window: boolean; preview?: boolean; rehearsal?: boolean; after?: string | null }
 
 export type FrameState = {

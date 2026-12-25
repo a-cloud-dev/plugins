@@ -1,6 +1,6 @@
 import type { Words } from '../core/words.ts'
 
-export type DiagramKind = { kind: string; words: Words; group: 'list' | 'process' | 'cycle' | 'hierarchy' | 'relation' | 'matrix' | 'picture' }
+type DiagramKind = { kind: string; words: Words; group: 'list' | 'process' | 'cycle' | 'hierarchy' | 'relation' | 'matrix' | 'picture' }
 
 const made = (group: DiagramKind['group'], list: readonly (readonly [string, Words])[]): readonly DiagramKind[] => list.map(([kind, words]) => ({ kind, words, group }))
 
@@ -86,5 +86,3 @@ export const CHARTS: readonly (readonly [heading: Words, kinds: readonly (readon
   [['Statistics', 'Statistik'], [['histogram', ['Histogram', 'Histogramm']], ['pareto', ['Pareto', 'Pareto']], ['boxWhisker', ['Box and whisker', 'Kastengrafik']], ['waterfall', ['Waterfall', 'Wasserfall']]]],
   [['More', 'Weitere'], [['combo', ['Combo', 'Kombi']], ['funnel', ['Funnel', 'Trichter']], ['treemap', ['Treemap', 'Treemap']], ['sunburst', ['Sunburst', 'Sunburst']]]],
 ]
-
-export const chartWords = (kind: string): Words => CHARTS.flatMap(([, kinds]) => kinds).find(([name]) => name === kind)?.[1] ?? ['Chart', 'Diagramm']

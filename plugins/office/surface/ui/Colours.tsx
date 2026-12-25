@@ -6,7 +6,7 @@ import { Form } from './Form.tsx'
 
 const THEME = ['FFFFFF', '000000', 'E8E8E8', '0E2841', '156082', 'E97132', '196B24', '0F9ED5', 'A02B93', '4EA72E']
 const SHADES = [0.8, 0.6, 0.4, -0.25, -0.5]
-export const STANDARD: readonly (readonly [string, Words])[] = [
+const STANDARD: readonly (readonly [string, Words])[] = [
   ['C00000', ['Dark red', 'Dunkelrot']],
   ['FF0000', ['Red', 'Rot']],
   ['FFC000', ['Orange', 'Orange']],

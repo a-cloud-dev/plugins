@@ -2,7 +2,7 @@ import { useLayoutEffect, type CSSProperties, type KeyboardEvent, type RefObject
 import { references } from './formula.ts'
 import type { Editing, Place, Written } from './editing.ts'
 
-export const RING_COLOURS = ['#2f62c9', '#c4512d', '#2c8a4b', '#8a3fb5', '#b8860b', '#0f8f9c']
+const RING_COLOURS = ['#2f62c9', '#c4512d', '#2c8a4b', '#8a3fb5', '#b8860b', '#0f8f9c']
 const DARK_RINGS = ['#8fb0ff', '#ff9d7a', '#7fd49b', '#d0a0ee', '#e8c15a', '#6fd3dd']
 
 export const ringColour = (index: number, dark: boolean): string => (dark ? DARK_RINGS : RING_COLOURS)[index % RING_COLOURS.length] ?? '#2f62c9'

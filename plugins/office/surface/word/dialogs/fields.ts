@@ -24,7 +24,7 @@ export const guessed = (fields: readonly string[], part: Part): string => {
 
 const codeFirst = (code: string): boolean => /^(plz|postleitzahl)$/i.test(code.trim())
 
-export const townOf = (code: string): readonly Part[] => (codeFirst(code) ? ['code', 'town'] : ['town', 'code'])
+const townOf = (code: string): readonly Part[] => (codeFirst(code) ? ['code', 'town'] : ['town', 'code'])
 
 export function labelFields(fields: readonly string[]): Record<string, string[]> {
   const of = (...parts: readonly Part[]) => parts.map((part) => guessed(fields, part)).filter(Boolean)

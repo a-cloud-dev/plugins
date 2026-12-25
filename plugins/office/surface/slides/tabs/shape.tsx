@@ -75,7 +75,7 @@ export const lineMenu = (model: Model): Control =>
 
 const effect = (words: Words, params: object): Entry => ({ id: 'shape.effects', params: { ...params }, words })
 
-export const effectsMenu = (model: Model): Control =>
+export const effectsMenu: Control =
   menu('', ['Effects', 'Formeffekte'], Layers, [
     effect(['No effects', 'Keine Effekte'], { reset: true }),
     { heading: ['Shadow', 'Schatten'] },
@@ -174,7 +174,7 @@ export const shapeTools = (model: Model): Tab => ({
       words: ['Shape styles', 'Formenarten'],
       icon: PaintBucket,
       dialog: { id: 'ui.format', params: { open: true }, words: ['Format shape', 'Form formatieren'] },
-      blocks: [{ wide: { kind: 'own', key: 'styles', words: ['Shape styles', 'Formenarten'], draw: () => <LookStrip model={model} words={['Shape styles', 'Formenarten']} choices={styleChoices(model)} quick={styleChoices(model).slice(7, 14)} width={72} columns={7} /> } }, { stack: [fillMenu(model), lineMenu(model), effectsMenu(model)] }],
+      blocks: [{ wide: { kind: 'own', key: 'styles', words: ['Shape styles', 'Formenarten'], draw: () => <LookStrip model={model} words={['Shape styles', 'Formenarten']} choices={styleChoices(model)} quick={styleChoices(model).slice(7, 14)} width={72} columns={7} /> } }, { stack: [fillMenu(model), lineMenu(model), effectsMenu] }],
     },
     wordArt(model),
     { key: 'accessibility', words: ['Accessibility', 'Barrierefreiheit'], icon: Subtitles, blocks: [{ big: button('ui.altText', ['Alt text', 'Alternativtext'], Subtitles) }] },

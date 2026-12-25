@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ClipboardEvent } from 'react'
 import { base64 } from '../ui/files.ts'
 import type { SlidesSession } from './session.ts'
+import { pastedFrom } from '../core/pasted.ts'
 
 type Copied = { text: string; html?: string }
 
@@ -52,10 +53,8 @@ export function useClipboard(session: SlidesSession, readOnly: boolean, slides: 
     if (readOnly) return
     const data = event.clipboardData
     if (data.types.includes(OWN)) return void session.run('edit.paste', scope)
-    const pictures = [...data.files].filter((file) => file.type.startsWith('image/'))
-    const text = data.getData('text/plain')
-    const html = data.getData('text/html')
-    if (text) void session.run('edit.paste', { text, ...(html ? { html } : {}) })
+    const { written, pictures } = pastedFrom(data)
+    if (written?.['text']) void session.run('edit.paste', written)
     else for (const picture of pictures) void insertPicture(session, picture)
   }
   return { put, paste }

@@ -6,7 +6,7 @@ export { amount, check, choice, said, same, text, type Choices } from '../../ui/
 
 export type Make = (model: Model, params: Params) => FormSpec | null | Promise<FormSpec | null>
 
-export const send = (model: Model, id: string, params: Params): Promise<string | null> => model.session.tried(id, params)
+export { send } from '../../ui/sending.ts'
 
 export const sendAll = async (model: Model, steps: readonly (readonly [string, Params])[]): Promise<string | null> => (steps.length ? model.session.tried('office.together', { steps }) : null)
 

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSought } from '../../core/sought.ts'
 import { useWords, type Words } from '../../core/words.ts'
+import { Ticks } from '../../ui/Ticks.tsx'
 import { Pane } from '../../ui/Pane.tsx'
 import type { Model } from '../model.ts'
 import { Form } from '../../ui/Form.tsx'
+import { Replacing } from '../../ui/Replacing.tsx'
 
 type Hit = { slide: number; shape: number | null; cell: readonly [number, number] | null; para: number; start: number; end: number; around?: readonly [string, string, string] }
 type Props = { model: Model; replacing: boolean; onReplacing: () => void; onClose: () => void }
@@ -52,7 +54,7 @@ function useHits({ session, state }: Model) {
   return { text, setText, options, setOptions, hits, at, setAt }
 }
 
-export async function showHit({ session, state, change }: Model, { slide, shape, cell, para, start, end }: Hit): Promise<void> {
+async function showHit({ session, state, change }: Model, { slide, shape, cell, para, start, end }: Hit): Promise<void> {
   if (state.view.slide !== slide) await session.run('slide.go', { index: slide })
   if (shape === null) return change({ notes: true })
   await session.run('text.edit', { id: shape, ...(cell ? { cell } : {}) })
@@ -99,12 +101,7 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
           <span>{say(['Find', 'Suchen nach'])}</span>
           <input ref={field} type="search" value={text} onChange={(event) => setText(event.currentTarget.value)} />
         </label>
-        {TICKS.map(([key, words]) => (
-          <label key={key} className="check">
-            <input type="checkbox" checked={options[key]} onChange={(event) => setOptions({ ...options, [key]: event.currentTarget.checked })} />
-            <span>{say(words)}</span>
-          </label>
-        ))}
+        <Ticks ticks={TICKS} values={options} onTick={(key, on) => setOptions({ ...options, [key]: on })} />
         <div className="line">
           <output>{hits ? say([`${hits.length} found`, `${hits.length} gefunden`]) : ''}</output>
           <button type="submit" disabled={!text || hits?.length === 0}>
@@ -113,20 +110,7 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
         </div>
       </Form>
       {readOnly ? null : replacing ? (
-        <div className="replace">
-          <label>
-            <span>{say(['Replace with', 'Ersetzen durch'])}</span>
-            <input value={replacement} onChange={(event) => setReplacement(event.currentTarget.value)} />
-          </label>
-          <div className="line">
-            <button type="button" disabled={!hits?.length} onClick={() => void replace(false)}>
-              {say(['Replace', 'Ersetzen'])}
-            </button>
-            <button type="button" disabled={!hits?.length} onClick={() => void replace(true)}>
-              {say(['Replace all', 'Alle ersetzen'])}
-            </button>
-          </div>
-        </div>
+        <Replacing value={replacement} isReady={(hits?.length ?? 0) > 0} onValue={setReplacement} onReplace={(all) => void replace(all)} />
       ) : (
         <button type="button" className="link" onClick={onReplacing}>
           {say(['Replace…', 'Ersetzen …'])}

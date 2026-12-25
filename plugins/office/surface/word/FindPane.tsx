@@ -2,12 +2,19 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSought } from '../core/sought.ts'
 import { useStore } from '../core/store.ts'
-import { useWords } from '../core/words.ts'
+import { useWords, type Words } from '../core/words.ts'
+import { Ticks } from '../ui/Ticks.tsx'
 import type { WordSession } from './session.ts'
 import { Form } from '../ui/Form.tsx'
+import { Replacing } from '../ui/Replacing.tsx'
 
 type Found = { count: number }
 type Props = { session: WordSession; replacing: boolean; readOnly: boolean; onReplacing: (on: boolean) => void; onClose: () => void }
+
+const TICKS: readonly (readonly ['matchCase' | 'wholeWord', Words])[] = [
+  ['matchCase', ['Match case', 'Groß-/Kleinschreibung beachten']],
+  ['wholeWord', ['Whole words only', 'Nur ganzes Wort']],
+]
 
 function useFind(session: WordSession) {
   const [text, setText] = useState('')
@@ -65,28 +72,10 @@ export function FindPane({ session, replacing, readOnly, onReplacing, onClose }:
             <ChevronDown size={16} aria-hidden />
           </button>
         </div>
-        {(['matchCase', 'wholeWord'] as const).map((key) => (
-          <label key={key} className="check">
-            <input type="checkbox" checked={options[key]} onChange={(event) => setOptions({ ...options, [key]: event.currentTarget.checked })} />
-            <span>{key === 'matchCase' ? say(['Match case', 'Groß-/Kleinschreibung beachten']) : say(['Whole words only', 'Nur ganzes Wort'])}</span>
-          </label>
-        ))}
+        <Ticks ticks={TICKS} values={options} onTick={(key, on) => setOptions({ ...options, [key]: on })} />
       </Form>
       {readOnly ? null : replacing ? (
-        <div className="replace">
-          <label>
-            <span>{say(['Replace with', 'Ersetzen durch'])}</span>
-            <input value={replacement} onChange={(event) => setReplacement(event.currentTarget.value)} />
-          </label>
-          <div className="line">
-            <button type="button" disabled={!count} onClick={() => void replace(false)}>
-              {say(['Replace', 'Ersetzen'])}
-            </button>
-            <button type="button" disabled={!count} onClick={() => void replace(true)}>
-              {say(['Replace all', 'Alle ersetzen'])}
-            </button>
-          </div>
-        </div>
+        <Replacing value={replacement} isReady={(count ?? 0) > 0} onValue={setReplacement} onReplace={(all) => void replace(all)} />
       ) : (
         <button type="button" className="link" onClick={() => onReplacing(true)}>
           {say(['Replace…', 'Ersetzen …'])}

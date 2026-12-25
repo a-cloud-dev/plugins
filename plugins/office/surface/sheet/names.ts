@@ -9,7 +9,7 @@ export function letters(col: number): string {
   return text
 }
 
-export const columnOf = (text: string): number => [...text.toUpperCase()].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1
+const columnOf = (text: string): number => [...text.toUpperCase()].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1
 
 export const cellName = (row: number, col: number): string => `${letters(col)}${row + 1}`
 

@@ -30,7 +30,7 @@ function sizeBox(model: Model): Control {
   }
 }
 
-const clipboard = (model: Model): Group => ({
+const clipboard: Group = {
   key: 'clipboard',
   words: ['Clipboard', 'Zwischenablage'],
   icon: ClipboardPaste,
@@ -44,7 +44,7 @@ const clipboard = (model: Model): Group => ({
       ],
     },
   ],
-})
+}
 
 const CASES: readonly (readonly [string, Words])[] = [
   ['sentence', ['Sentence case.', 'Ersten Buchstaben im Satz groß']],
@@ -221,6 +221,6 @@ const editing: Group = {
 export const home = (model: Model): Tab => ({
   key: 'home',
   words: ['Home', 'Start'],
-  groups: [clipboard(model), font(model), paragraph(model), { key: 'styles', words: ['Styles', 'Formatvorlagen'], icon: PaletteIcon, dialog: { id: 'ui.styles', words: ['Styles pane', 'Bereich Formatvorlagen'] }, blocks: [stylesBlock(model)] }, editing],
+  groups: [clipboard, font(model), paragraph(model), { key: 'styles', words: ['Styles', 'Formatvorlagen'], icon: PaletteIcon, dialog: { id: 'ui.styles', words: ['Styles pane', 'Bereich Formatvorlagen'] }, blocks: [stylesBlock(model)] }, editing],
 })
 

@@ -47,7 +47,7 @@ export type Prim =
   | { Circle: { cx: number; cy: number; r: number; fill: Rgba | null; stroke: Stroke } }
   | { Text: { x: number; y: number; text: string; size: number; color: Rgba; bold: boolean; align: string; valign: string; rotation: number } }
 
-export type ObjectKind = 'chart' | 'image' | 'shape' | 'slicer'
+type ObjectKind = 'chart' | 'image' | 'shape' | 'slicer'
 
 type Point = readonly [number, number]
 type Ink = { colour: readonly number[] | null }
@@ -109,9 +109,9 @@ export type Window = Part & {
   outline: { rows: Side; cols: Side } | null
 }
 
-export type SheetTab = { name: string; color: string | null; hidden: boolean }
+type SheetTab = { name: string; color: string | null; hidden: boolean }
 
-export type ActiveCell = {
+type ActiveCell = {
   name: string
   frame: Frame
   text: string

@@ -5,7 +5,7 @@ import type { WordSession } from './session.ts'
 export type Pen = 'pen' | 'pencil' | 'highlighter'
 export type InkTool = Pen | 'eraser' | 'lasso'
 export type Point = readonly [x: number, y: number]
-export type Looped = { page: number; box: readonly [x: number, y: number, w: number, h: number] }
+type Looped = { page: number; box: readonly [x: number, y: number, w: number, h: number] }
 export type Ink = { tool: InkTool | null; pens: Readonly<Record<Pen, { color: string; width: number }>>; shapes: boolean; looped: Looped | null }
 
 export const NO_INK: Ink = { tool: null, pens: { pen: { color: '1F2937', width: 1.5 }, pencil: { color: '6B7280', width: 1 }, highlighter: { color: 'FFE600', width: 14 } }, shapes: false, looped: null }

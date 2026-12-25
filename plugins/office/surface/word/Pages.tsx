@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
+import { useSeen, type Seen } from '../ui/seen.ts'
 import { Crop, uncropped } from './Crop.tsx'
 import { Input } from './Input.tsx'
 import { ContextMenu, MiniBar } from './ContextMenu.tsx'
@@ -17,26 +18,7 @@ import type { Box, TabKind, WordSession } from './session.ts'
 
 type Props = { model: Model; zoom: number; dark: boolean; readOnly: boolean; field: RefObject<HTMLTextAreaElement | null>; onPage: (page: number) => void }
 
-type Window = { top: number; left: number; height: number; width: number }
-
 const AHEAD = 600
-
-function useWindow(area: RefObject<HTMLDivElement | null>): Window {
-  const [shown, setShown] = useState<Window>({ top: 0, left: 0, height: 0, width: 0 })
-  useLayoutEffect(() => {
-    const element = area.current
-    if (!element) return
-    const read = () => setShown({ top: element.scrollTop, left: element.scrollLeft, height: element.clientHeight, width: element.clientWidth })
-    const watch = new ResizeObserver(read)
-    watch.observe(element)
-    element.addEventListener('scroll', read, { passive: true })
-    return () => {
-      watch.disconnect()
-      element.removeEventListener('scroll', read)
-    }
-  }, [area])
-  return shown
-}
 
 function Part({ tile, painter, width, scale }: { tile: Tile; painter: Painter; width: number; scale: number }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -50,7 +32,7 @@ function Part({ tile, painter, width, scale }: { tile: Tile; painter: Painter; w
   return <canvas ref={canvas} style={{ top: top / devicePixelRatio, width: width / devicePixelRatio, height: height / devicePixelRatio }} />
 }
 
-function Sheet({ at, painter, scale, left, shown }: { at: Placed; painter: Painter; scale: number; left: number; shown: Window }) {
+function Sheet({ at, painter, scale, left, shown }: { at: Placed; painter: Painter; scale: number; left: number; shown: Seen }) {
   const width = Math.round(at.width * devicePixelRatio)
   return (
     <div className="sheet" data-page={at.page + 1} style={{ left: left + at.left, top: at.top, width: at.width, height: at.height }}>
@@ -133,7 +115,7 @@ function useFollowCaret(area: RefObject<HTMLDivElement | null>, spot: { left: nu
   }, [area, spot?.left, spot?.top, revision])
 }
 
-function usePainter(session: WordSession, layout: { placed: Placed[] }, shown: Window, css: number, dark: boolean): Painter {
+function usePainter(session: WordSession, layout: { placed: Placed[] }, shown: Seen, css: number, dark: boolean): Painter {
   const latest = useRef({ layout, shown })
   latest.current = { layout, shown }
   const painter = useMemo(
@@ -157,7 +139,7 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const area = useRef<HTMLDivElement>(null)
   const view = useStore(session.store, (state) => state.view)
-  const shown = useWindow(area)
+  const shown = useSeen(area)
   const css = cssScale(zoom)
   const { flows } = view
   const web = model.state.shown.mode === 'web'

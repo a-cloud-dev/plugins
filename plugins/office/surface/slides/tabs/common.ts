@@ -16,7 +16,7 @@ export const GROUPING: readonly Entry[] = [
 
 const edge = (value: string, words: readonly [string, string], icon: typeof AlignCenter): Entry => ({ id: 'arrange.align', params: { edge: value }, words, icon })
 
-export const ALIGNING: readonly Entry[] = [
+const ALIGNING: readonly Entry[] = [
   edge('left', ['Align left', 'Linksbündig'], AlignStartVertical),
   edge('center', ['Align centre', 'Horizontal zentrieren'], AlignCenterVertical),
   edge('right', ['Align right', 'Rechtsbündig'], AlignEndVertical),
@@ -31,7 +31,7 @@ export const ALIGNING: readonly Entry[] = [
   { id: 'arrange.align', params: { edge: 'center', to: 'slide' }, words: ['Centre on the slide', 'Auf der Folie zentrieren'] },
 ]
 
-export const TURNING: readonly Entry[] = [
+const TURNING: readonly Entry[] = [
   { id: 'arrange.rotateRight', words: ['Rotate right 90°', 'Rechtsdrehung 90 Grad'], icon: RotateCw },
   { id: 'arrange.rotateLeft', words: ['Rotate left 90°', 'Linksdrehung 90 Grad'], icon: RotateCcw },
   { id: 'arrange.flipVertical', words: ['Flip vertical', 'Vertikal spiegeln'], icon: FlipVertical2 },

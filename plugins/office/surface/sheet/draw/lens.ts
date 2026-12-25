@@ -16,13 +16,13 @@ export type Hit = { row: number; col: number; head: 'row' | 'col' | 'corner' | n
 export const shownX = ({ window, zoom, scroll, heads }: Lens, x: number): number => heads[0] + (x < window.frozen[1] ? x : x - scroll[0]) * zoom
 export const shownY = ({ window, zoom, scroll, heads }: Lens, y: number): number => heads[1] + (y < window.frozen[0] ? y : y - scroll[1]) * zoom
 
-export function sheetPoint({ window, zoom, scroll, heads }: Lens, left: number, top: number): readonly [x: number, y: number] {
+function sheetPoint({ window, zoom, scroll, heads }: Lens, left: number, top: number): readonly [x: number, y: number] {
   const x = (left - heads[0]) / zoom
   const y = (top - heads[1]) / zoom
   return [x < window.frozen[1] ? x : x + scroll[0], y < window.frozen[0] ? y : y + scroll[1]]
 }
 
-export function lineAt(lines: readonly Line[], at: number, last: number): number {
+function lineAt(lines: readonly Line[], at: number, last: number): number {
   let low = 0
   let high = lines.length - 1
   while (low < high) {
@@ -90,7 +90,7 @@ export function frozenLines(lens: Lens): Frame[] {
 
 const nearest = (lines: readonly Line[], index: number): Line | undefined => lines.find(([at]) => at >= index) ?? lines.at(-1)
 
-export function spanOf(lines: readonly Line[], from: number, to: number, end: number): readonly [start: number, size: number] {
+function spanOf(lines: readonly Line[], from: number, to: number, end: number): readonly [start: number, size: number] {
   const first = nearest(lines, from)
   const last = [...lines].reverse().find(([at]) => at <= to) ?? lines[0]
   if (!first || !last || last[0] < from || first[0] > to) return [0, -1]
@@ -98,7 +98,7 @@ export function spanOf(lines: readonly Line[], from: number, to: number, end: nu
   return [first[1], stop - first[1]]
 }
 
-export const FAR = 1e7
+const FAR = 1e7
 
 export function frameOf(window: Window, [top, left, bottom, right]: readonly [number, number, number, number]): Frame | null {
   const [x, width] = spanOf(window.cols, left, right, FAR)

@@ -14,7 +14,7 @@ const DASHES: Record<Edge[0], readonly number[]> = { solid: [], double: [], dash
 
 const snapped = (at: number): number => Math.round(at)
 
-export function roomOf({ offset, zoom }: Sight, [x, y, width, height]: Frame): Room {
+function roomOf({ offset, zoom }: Sight, [x, y, width, height]: Frame): Room {
   const left = snapped(offset[0] + x * zoom)
   const top = snapped(offset[1] + y * zoom)
   return { x: left, y: top, width: snapped(offset[0] + (x + width) * zoom) - left, height: snapped(offset[1] + (y + height) * zoom) - top }

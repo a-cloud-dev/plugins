@@ -135,7 +135,7 @@ const PLACES: readonly (readonly [string, string, Words])[] = [
   ['bottom', 'right', ['Bottom, right', 'Seitenende, rechts']],
 ]
 
-export const headerAndFooter: Group = {
+const headerAndFooter: Group = {
   key: 'headerAndFooter',
   words: ['Header & footer', 'Kopf- und Fußzeile'],
   icon: PanelTop,

@@ -20,7 +20,7 @@ export type Written = {
   point: { from: number; end: number; area: Area; anchor: readonly [number, number] } | null
 }
 
-export type Question = { title: string | null; message: string; hard: boolean; then: Then }
+type Question = { title: string | null; message: string; hard: boolean; then: Then }
 
 type Held = { now: Written | null; left: Written | null; question: Question | null; error: string | null }
 type Checked = { ok: boolean; message?: string; title?: string; style?: string }

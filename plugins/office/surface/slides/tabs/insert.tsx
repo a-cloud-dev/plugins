@@ -18,7 +18,7 @@ export function chartChoices(model: Model, id: 'insert.chart' | 'chart.type'): r
   )
 }
 
-const diagramChoices = (model: Model): readonly Choice[] => {
+const diagramChoices = (): readonly Choice[] => {
   const items = german() ? ['Erstens', 'Zweitens', 'Drittens'] : ['First', 'Second', 'Third']
   return DIAGRAMS.map(({ kind, words, group }, at) => ({ key: kind, id: 'insert.smartArt', params: { kind, items }, words, heading: DIAGRAMS[at - 1]?.group === group ? undefined : DIAGRAM_GROUPS[group] }))
 }
@@ -43,7 +43,7 @@ export const insert = (model: Model): Tab => ({
       blocks: [
         { big: shapesMenu(model) },
         { big: menu('', ['Icons', 'Piktogramme'], Star, [{ key: 'signs', draw: (close) => <SignSheet onChoose={({ name, words }) => (close(), model.run({ id: 'insert.icon', params: { name }, words }))} /> }]) },
-        { big: menu('', ['Diagram', 'Diagrammgrafik'], Network, [looks({ model, choices: diagramChoices(model), width: 100, columns: 5 }, 'diagrams')]) },
+        { big: menu('', ['Diagram', 'Diagrammgrafik'], Network, [looks({ model, choices: diagramChoices(), width: 100, columns: 5 }, 'diagrams')]) },
         { big: menu('', ['Chart', 'Diagramm'], ChartColumn, [looks({ model, choices: chartChoices(model, 'insert.chart'), width: 100, columns: 4 }, 'charts')]) },
       ],
     },

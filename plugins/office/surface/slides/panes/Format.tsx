@@ -43,7 +43,7 @@ type Coloured = { base: { kind: string; rgb?: { r: number; g: number; b: number 
 
 const SLOTS = ['bg1', 'tx1', 'bg2', 'tx2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6']
 
-export function shownColour(colour: Coloured | undefined, colours: readonly string[]): string | null {
+function shownColour(colour: Coloured | undefined, colours: readonly string[]): string | null {
   const { rgb, slot } = colour?.base ?? {}
   if (rgb) return `rgb(${rgb.r} ${rgb.g} ${rgb.b})`
   const hex = slot ? colours[SLOTS.indexOf(slot)] : undefined

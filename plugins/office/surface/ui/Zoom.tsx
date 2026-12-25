@@ -1,7 +1,7 @@
 import { Minus, Plus } from 'lucide-react'
 import { useWords } from '../core/words.ts'
 
-export const ZOOM = { least: 0.1, most: 5 }
+const ZOOM = { least: 0.1, most: 5 }
 
 export const clampZoom = (zoom: number): number => Math.min(ZOOM.most, Math.max(ZOOM.least, Math.round(zoom * 100) / 100))
 
