@@ -126,7 +126,7 @@ export const de: Record<keyof typeof en, string> = {
   'home.changed': "Geändert",
   'home.drafts': "Deine Entwürfe",
   'home.empty': "Wissensdatenbank starten",
-  'home.empty.body': "Lege einen Bereich für dein Team oder nur für dich an.",
+  'home.empty.body': "Lege einen Bereich für dein Team oder nur für dich an. Danach holst du Seiten aus Confluence, Word oder Markdown herein oder fängst an zu schreiben.",
   'home.fresh': "Neu",
   'home.spaces': "Deine Bereiche",
   'home.starred': "Favoriten",

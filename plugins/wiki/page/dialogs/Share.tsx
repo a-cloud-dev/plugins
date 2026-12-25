@@ -1,4 +1,4 @@
-import { Button, Dialog, Form, List, ListItem, Row, Select, Stack, Text, TextField, useEffect, useState, useT } from '@a-cloud/ui'
+import { Button, Dialog, List, ListItem, Row, Select, Stack, Text, TextField, useEffect, useState, useT } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
 import type { Party } from '../shared/types.ts'
@@ -41,39 +41,37 @@ export function Share({ page, me, chosen, act, onClose }: { page: number; me: st
   }
   return (
     <Dialog title={t('share.title')} description={t('share.body')} open onClose={onClose}>
-      <Form onSubmit={() => void send()}>
-        <Stack gap={3}>
-          <PeoplePicker label={t('share.people')} persons without={[{ kind: 'user', id: me, name: '' }, ...people]} onPick={add} />
-          {people.length === 0 ? null : (
-            <List label={t('share.people')}>
-              {people.map((one) => (
-                <ListItem
-                  key={one.id}
-                  title={one.name}
-                  description={doors[one.id]?.is_open === false ? t('share.closed') : undefined}
-                  leading={[{ kind: 'avatar', name: one.name }]}
-                  actions={[{ id: 'remove', icon: 'close', label: fill(t('people.remove'), { name: one.name }) }]}
-                  onAction={() => setPeople(people.filter((other) => other.id !== one.id))}
-                />
-              ))}
-            </List>
-          )}
-          {told.map((line) => (
-            <Text key={line} size="small">
-              {line}
-            </Text>
-          ))}
-          {spaces.length > 0 ? <Select label={t('share.role')} value={role} onChange={setRole} options={ROLES.map((value) => ({ value, label: t(`role.${value}`) }))} /> : null}
-          <TextField label={t('share.words')} multiline maxLength={300} value={words} onChange={setWords} />
-          {failed && act.message !== '' ? <Text tone="danger">{act.message}</Text> : null}
-          <Row align="end" gap={2}>
-            <Button onPress={onClose}>{t('cancel')}</Button>
-            <Button type="submit" variant="filled" disabled={act.busy || people.length === 0 || people.some((one) => doors[one.id] === undefined) || isStuck}>
-              {t(closed.length === 0 ? 'share.send' : 'share.open')}
-            </Button>
-          </Row>
-        </Stack>
-      </Form>
+      <Stack gap={3}>
+        <PeoplePicker label={t('share.people')} persons without={[{ kind: 'user', id: me, name: '' }, ...people]} onPick={add} />
+        {people.length === 0 ? null : (
+          <List label={t('share.people')}>
+            {people.map((one) => (
+              <ListItem
+                key={one.id}
+                title={one.name}
+                description={doors[one.id]?.is_open === false ? t('share.closed') : undefined}
+                leading={[{ kind: 'avatar', name: one.name }]}
+                actions={[{ id: 'remove', icon: 'close', label: fill(t('people.remove'), { name: one.name }) }]}
+                onAction={() => setPeople(people.filter((other) => other.id !== one.id))}
+              />
+            ))}
+          </List>
+        )}
+        {told.map((line) => (
+          <Text key={line} size="small">
+            {line}
+          </Text>
+        ))}
+        {spaces.length > 0 ? <Select label={t('share.role')} value={role} onChange={setRole} options={ROLES.map((value) => ({ value, label: t(`role.${value}`) }))} /> : null}
+        <TextField label={t('share.words')} multiline maxLength={300} value={words} onChange={setWords} />
+        {failed && act.message !== '' ? <Text tone="danger">{act.message}</Text> : null}
+        <Row align="end" gap={2}>
+          <Button onPress={onClose}>{t('cancel')}</Button>
+          <Button variant="filled" onPress={() => void send()} disabled={act.busy || people.length === 0 || people.some((one) => doors[one.id] === undefined) || isStuck}>
+            {t(closed.length === 0 ? 'share.send' : 'share.open')}
+          </Button>
+        </Row>
+      </Stack>
     </Dialog>
   )
 }

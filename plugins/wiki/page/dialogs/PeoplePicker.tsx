@@ -11,20 +11,30 @@ export function PeoplePicker({ label, without, persons = false, onPick }: Props)
   const { ask, failed } = useAsk()
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Party[]>([])
+  const [answered, setAnswered] = useState('')
   const asked = useRef('')
   useEffect(() => {
     asked.current = query
     if (query.trim() === '') return setFound([])
     const timer = setTimeout(async () => {
       const hits = await ask<Party[]>(`/find/people?q=${encodeURIComponent(query)}`, [])
-      if (asked.current === query) setFound(hits)
+      if (asked.current !== query) return
+      setFound(hits)
+      setAnswered(query)
     }, 150)
     return () => clearTimeout(timer)
   }, [query])
   const shown = found.filter((party) => !(persons && party.kind !== 'user') && !without.some((other) => same(party, other))).slice(0, 8)
+  const pick = (party: Party) => {
+    onPick(party)
+    setQuery('')
+  }
+  const first = () => {
+    if (answered === query && shown[0]) pick(shown[0])
+  }
   return (
     <Stack gap={2}>
-      <SearchField label={label} placeholder={label} value={query} onChange={setQuery} />
+      <SearchField label={label} placeholder={label} wide value={query} onChange={setQuery} onSubmit={first} />
       {query.trim() === '' ? null : (
         <List label={t('people.results')} empty={t(failed ? 'load.failed' : 'people.none')}>
           {shown.map((party) => (
@@ -33,10 +43,7 @@ export function PeoplePicker({ label, without, persons = false, onPick }: Props)
               title={party.name}
               description={t(`people.${party.kind}`)}
               leading={[{ kind: 'avatar', name: party.name }]}
-              onPress={() => {
-                onPick(party)
-                setQuery('')
-              }}
+              onPress={() => pick(party)}
             />
           ))}
         </List>

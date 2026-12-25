@@ -124,7 +124,7 @@ export const en = {
   'home.changed': "Changed",
   'home.drafts': "Your drafts",
   'home.empty': "Start your knowledge base",
-  'home.empty.body': "Create a space for your team or just for yourself.",
+  'home.empty.body': "Create a space for your team or just for yourself. Then bring in pages from Confluence, Word or Markdown, or start writing.",
   'home.fresh': "New",
   'home.spaces': "Your spaces",
   'home.starred': "Favourites",

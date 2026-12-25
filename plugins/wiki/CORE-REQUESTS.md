@@ -68,7 +68,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 ## 8. Render, files and other plugins
 
-- **Export as PDF:** waits for `render`; `render::document` is in the SDK, the server f8849ccf was not seen to answer it. Until then the web page is printed as PDF in the browser. The Word file is made by the plugin itself.
+- **Export as PDF:** waits for `render`; `render::document` is in the SDK, no server answers it yet, 4e3818f9 included: `acloud-render` there only draws previews. Until then the web page is printed as PDF in the browser. The Word file is made by the plugin itself.
 - **Text from files:** done by the wiki itself, PDF included. The newer versions of `pdf-extract` and `lopdf` need random numbers, which `acloud-plugin build` refuses, so version 0.8.2 is in use.
 - **Reading 1 MiB of a blob at once** fails on the server ("result exceed the value limit", the list and its frame are larger than `max_value_bytes`), and works in the test app. So a page with a file over 1 MB was lost in every export, and no test saw it. The wiki reads 512 KiB now. Wanted: the same limit in the test app, and a line in the guide, or `Blob::read` that splits by itself. Other plugins that read in pieces of 1 MiB have the same fault.
 - **One archive over 256 MB:** the export of a space becomes several zip files then.
@@ -100,6 +100,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **An address that answers with `data`** gives a page "500" when it is opened by itself, without the call of a page. "Not found" would be right.
 - **A second action while the first one runs** is answered with `visit: 'busy'` and dropped. Whoever ticks two tasks quickly loses the second. The wiki lets its own actions wait in a line and tries again (`page/shared/visits.ts`); every plugin needs that, so the host should keep them in a line. More than 20 visits in 10 seconds end the whole page, also with quick ticking.
 - **The last step of `Crumbs`** is told as the current page (`aria-current`) and drawn dark (`ui/Crumbs.tsx`). Above a title it is the page above, not this one. Wanted: only a step without `to` is the current one.
+- **A `SearchField` inside a `Form`.** Both are drawn as `<form>`, one in the other. Enter in the search field sends the outer one, and an open `Dialog` is gone without a word. The wiki has no `Form` around a search field now. Wanted: Enter in a `SearchField` ends there.
 - **The focus after a dialog that was opened from a menu** goes to the whole page, not back to the button of the menu. From a button it comes back.
 - **The round button while one writes.** On a phone the main action floats over the text that is being written, where the main thing is "Publish". Without `NavAction` in the editor the side bar would jump on a wide screen. Wanted: `NavAction` that is only in the side bar, for one page.
 - **The cursor stays in the search field** after an entry was chosen with Enter or the mouse and another page opened, so `e`, `w` and the other keys of that page write into the field. After Enter on a word it leaves on a phone only.
