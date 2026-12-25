@@ -88,9 +88,9 @@ fn shift(plan: &Transfer<'_>, source: &Found, seq: i64) -> Result<()> {
 fn double(plan: &Transfer<'_>, source: &Found, seq: i64) -> Result<()> {
     db::statement(
         r#"INSERT INTO "event" ("calendar", "name", "seq", "changed", "uid", "kind", "class",
-             "title", "starts", "ends", "repeats", "size", "rings", "data")
+             "title", "starts", "ends", "repeats", "floats", "size", "rings", "data", "words", "reading")
            SELECT $2, $3, $4, $5, "uid", "kind", "class", "title", "starts", "ends", "repeats",
-             "size", "rings", "data" FROM "event" WHERE "id" = $1"#,
+             "floats", "size", "rings", "data", "words", "reading" FROM "event" WHERE "id" = $1"#,
     )
     .bind(source.id)
     .bind(plan.to.id)

@@ -1,6 +1,6 @@
 [package]
 name = "calendar"
-version = "3.4.0"
+version = "3.5.0"
 edition = "2024"
 publish = false
 autotests = false
@@ -22,6 +22,7 @@ quick-xml = "0.42"
 serde = { version = "1", features = ["derive"] }
 sha2 = { version = "0.11", default-features = false }
 subtle = { version = "2", default-features = false }
+unicode-normalization = { version = "0.1", default-features = false }
 
 [dev-dependencies]
 acloud = { workspace = true, features = ["testing"] }

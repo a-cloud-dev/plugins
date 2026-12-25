@@ -71,6 +71,14 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "3.5.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The search finds events by place, description and guests too, with several words in any order."]
+de = ["Die Suche findet Termine auch über Ort, Beschreibung und Gäste, mit mehreren Wörtern in beliebiger Reihenfolge."]
+
+[[changelog]]
 version = "3.4.0"
 date = "2026-12-25"
 

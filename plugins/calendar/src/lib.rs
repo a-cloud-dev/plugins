@@ -12,6 +12,7 @@ mod guests;
 mod ical;
 mod invitations;
 mod people;
+mod plain;
 mod proof;
 mod provider;
 mod reached;

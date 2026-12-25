@@ -1,6 +1,7 @@
 use std::fmt::Write;
 
 use crate::common::*;
+use acloud::db;
 use acloud::http::Method;
 use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::{Value, json};
@@ -216,6 +217,62 @@ fn titles_are_found_in_every_calendar_one_may_read() {
 
     assert_eq!(found.as_array().unwrap().len(), 1);
     assert_eq!(found[0]["title"], "Dental team");
+}
+
+fn found(w: &mut World, words: &str) -> Vec<String> {
+    let address = format!("/search?q={}", words.replace(' ', "%20"));
+    let hits = w.read(&address);
+    let hits = hits.as_array().unwrap().iter();
+    let mut titles: Vec<String> = hits
+        .map(|one| one["title"].as_str().unwrap().to_owned())
+        .collect();
+    titles.sort_unstable();
+    titles
+}
+
+#[test]
+fn events_are_found_by_place_text_guest_and_one_changed_date() {
+    let mut w = World::new();
+    let own = w.own();
+    let mut told = with_guests(&mut w, "Planning", &["cara@outside.example"]);
+    told["location"] = json!("Caf\u{e9} Harbour");
+    told["description"] = json!("Bring the drawings\nof the lamps");
+    w.create(&own, told, json!([]));
+    let series = w.create(&own, fields("Standup", "2027-03-01T09:00:00"), daily(5));
+    let demo = json!({"title": "Demo", "location": "Attic"});
+    w.change(&series, "this", Some("2027-03-03T09:00:00"), demo);
+
+    for words in [
+        "cafe",
+        "lamps",
+        "harbour plan",
+        "CARA@outside",
+        "drawings cafe",
+    ] {
+        assert_eq!(found(&mut w, words), ["Planning"], "{words}");
+    }
+    assert_eq!(found(&mut w, "attic"), ["Standup"]);
+    for words in ["cafe demo", "mailto", "needs-action", "2027"] {
+        assert!(found(&mut w, words).is_empty(), "{words}");
+    }
+}
+
+#[test]
+fn events_from_before_are_read_once_more_for_the_search() {
+    let mut w = World::new();
+    let own = w.own();
+    let mut told = fields("Planning", "2027-03-02T09:00:00");
+    told["location"] = json!("Harbour");
+    let made = w.create(&own, told, json!([]));
+    w.app
+        .run(|| db::statement(r#"UPDATE "event" SET "words" = '', "reading" = 0"#).execute())
+        .unwrap();
+    assert_eq!(found(&mut w, "planning"), ["Planning"]);
+    assert!(found(&mut w, "harbour").is_empty());
+
+    w.app.run_job("read_again", "").unwrap();
+    assert_eq!(found(&mut w, "harbour"), ["Planning"]);
+    assert_eq!(w.events(MARCH, APRIL)[0]["updated"], made["updated"]);
 }
 
 #[test]

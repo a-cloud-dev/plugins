@@ -219,14 +219,21 @@ pub fn open() -> Result<Vec<Access>> {
     Ok(all.filter(types::takes_events).collect())
 }
 
-pub fn titled(calendars: &[&str], text: &str, limit: u32) -> Result<Vec<Key>> {
+pub fn worded(calendars: &[&str], terms: &[String], limit: u32) -> Result<Vec<Key>> {
+    let now = Timestamp::now().unix_seconds();
     let mut found = Vec::new();
     for calendar in calendars {
-        let heads = store::titled(&store::by_id(calendar)?, text, limit)?;
-        found.extend(heads.iter().map(|head| Key::new(calendar, &head.uid)));
+        let heads = store::worded(&store::by_id(calendar)?, terms, limit)?;
+        found.extend(heads.into_iter().map(|head| (head, *calendar)));
     }
-    found.truncate(limit as usize);
-    Ok(found)
+    found.sort_by_key(|(head, _)| {
+        let ahead = head.starts.saturating_sub(now);
+        ahead.max(now.saturating_sub(head.ends)).max(0)
+    });
+    let nearest = found.iter().take(limit as usize);
+    Ok(nearest
+        .map(|(head, calendar)| Key::new(calendar, &head.uid))
+        .collect())
 }
 
 pub fn respond(key: &Key, reply: Reply, word: &Word, dates: &Dates<'_>) -> Result<Vec<String>> {

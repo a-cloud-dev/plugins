@@ -5,6 +5,7 @@ import { IconButton } from '@/ui/Button'
 import { RowButton } from '@/ui/kit'
 import { Dot } from '@/ui/kit/Dot'
 import { moveFocus, useHotkeys } from '@/ui/hooks/useHotkeys'
+import { reasonOf, termsOf } from '../engine/matching'
 import type { Occurrence } from '../engine/occurrence'
 import { useEnv, useStoreState } from '../state/env'
 import { isSearched, useFound } from '../state/useFound'
@@ -16,16 +17,18 @@ type Props = { place: string; onPick: (found: Occurrence) => void }
 const NOTHING: Asked = { text: '', isEntered: false }
 const HIT = '[data-hit]'
 
-function Hit({ hit, isNext, onPick }: { hit: Occurrence; isNext: boolean; onPick: () => void }) {
+function Hit({ hit, text, isNext, onPick }: { hit: Occurrence; text: string; isNext: boolean; onPick: () => void }) {
   const { t, fmt, store } = useEnv()
   const calendar = useStoreState(store).calendars.find((candidate) => candidate.id === hit.calendarId)
   const when = hit.allDay ? fmt.dayLong(hit.startDay) : `${fmt.dayLong(hit.startDay)}, ${fmt.time(hit.startMs)}`
+  const reason = reasonOf(hit.fields, termsOf(text))
   return (
-    <RowButton data-hit data-awaits-focus={isNext || undefined} className="h-12 gap-3 px-2" onClick={onPick}>
+    <RowButton data-hit data-awaits-focus={isNext || undefined} className="h-auto min-h-12 gap-3 px-2 py-1.5" onClick={onPick}>
       <Dot signal={signalFor(hit.color ?? calendar?.color ?? '')} />
       <span className="min-w-0 flex-1 text-left">
         <span className="block truncate text-sm font-medium">{hit.title || t('cal.noTitle')}</span>
         <span className="block truncate text-xs text-muted-foreground">{hit.location ? `${when} · ${hit.location}` : when}</span>
+        {reason && <span className="block truncate text-xs text-muted-foreground">{reason}</span>}
       </span>
     </RowButton>
   )
@@ -70,6 +73,7 @@ export function SearchResults({ place, onPick }: Props) {
             <li key={hit.id}>
               <Hit
                 hit={hit}
+                text={found.text}
                 isNext={isReady && at === 0}
                 onPick={() => {
                   close()

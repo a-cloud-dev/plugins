@@ -19,7 +19,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | World clock (37064) | 1 | equal | **B** up to ten cities in the side bar, with the day where it differs |
 | Clock changes | 2 | better | The day says that an hour is skipped or happens twice; the help of Google names nothing like it. `surface/app/engine/time.test.ts`, `src/ical/timezone_tests.rs` |
 | Several calendars shown and hidden, own colours (37095) | 3 | equal | `tests/people.rs::hidden_calendars_and_settings_belong_to_one_person`, `…a_shared_calendar_has_a_colour_of_its_own…` |
-| Search with fields for what, who, where, without, dates (37176) | 2 | worse | In the one search field of a.cloud, hits while typing, by click and by key, in 1440 and 375 pixels: **B**. Only words of the title. `tests/events.rs::an_event_found_by_its_title` |
+| Search with fields for what, who, where, without, dates (37176) | 2 | worse | In the one search field of a.cloud, hits while typing, by click and by key, in 1440 and 375 pixels: **B**. Title, place, description, guests and single dates of a series, several words in any order, without accents, the nearest first, with the words around the hit: `tests/provider.rs::events_are_found_by_place_text_guest_and_one_changed_date`, `surface/app/engine/matching.test.ts`, looked at 1440 en light and 375 de dark. Still missing: a word that must not occur, and from when to when. |
 | Print (41067) | 1 | equal | **B** `Ctrl` `P`: month as weeks, week as columns, day and schedule as a list, the year as months without events; a month printed to PDF was looked at. `surface/app/views/printing.test.ts` |
 | Events filled with the colour of their calendar, open, declined and past ones look different | 3 | equal | Text on every colour has at least 4.5:1 in both themes: `surface/ui/theme/entryFill.test.ts`, `surface/ui/schedule/chip.test.ts`; **B** |
 | 12 or 24 hours | 2 | equal | **B** As the language has it, or 12 or 24 hours by choice, everywhere at once and in reminders; `surface/ui/schedule/format.test.ts`, `tests/text.rs::settings_are_kept_and_wrong_ones_refused` |
@@ -209,7 +209,6 @@ Walked on 2026-12-24 on server `5aec211c`, every line tried in the browser:
 | "10:00 AM" in the month left no room for the title | repaired: "10am", `surface/ui/schedule/format.test.ts` |
 | The time in the small card could not be clicked | repaired: it opens the editor |
 | An export took a window and a second click | repaired: the file is saved at once, in half a second |
-| The search only finds titles | needs the core |
 | No holidays, no birthdays | needs the core |
 | Guests from outside get no invitation | repaired: an email with an invitation, answers come back by themselves |
 | No tasks beside the events | not planned |
@@ -227,6 +226,8 @@ Found later on the same day and repaired: a calendar can be shown alone, and all
 **The update** from 3.0.0 (commit 5c67958e, SDK 0.87.0) to 3.4.0 over 400 events, with series, alarms and guests: the sum over all events is the same before and after, the open page took the new version by itself, and an event made there was still there after loading again (**B**).
 
 **Without a mail server**: invited, accepted, moved, declined, deleted, taken off the calendar, by two people, **B** at 1440 in English and German; the invitation stood at the guest after 0.4 s.
+
+**The search in place, description and guests** (2026-12-25, server 4e3818f9 in release build, 10,028 events, each with a place, 700 letters and a guest, 12 times each): one hit 44 ms, none 45 ms, 50 hits 59 to 85 ms, the slowest 93 ms. Events from before are read once more, 500 a minute, in a job of its own: 2,000 at once ended the job that reminds, "budget exhausted: fuel"; until then they are found by their title.
 
 **Beside the real Mail** (2026-12-25, `app/mail` 0.8.5 with Calendar in one a.cloud, `platform2/services` and 4e3818f9 joined locally, no outgoing server): an invitation from outside sent over port 25 stands in Mail with Yes, Maybe, No and is not in the calendar before the answer; after Yes it is, a change moves it and asks again, calling off strikes it through, **B** at 1440. Found: Yes was refused, because the answer could only leave through the core. `dates::answer` gives the letter to Mail instead: `tests/reached.rs::without_a_mail_server_whoever_asks_gets_the_answer_to_send`; with a trial change in Mail it left from the address of the invited person. A change reaches the calendar only when Mail is opened. Still not possible: inviting somebody outside from Calendar when only the Mail app can send.
 
@@ -284,7 +285,7 @@ The import failed twice over: summer time was searched for day by day for each e
 ## The largest gaps
 
 1. A notification comes only while a.cloud is open in the browser, and then twice.
-2. The search only finds titles.
+2. The search has no fields for a word to leave out and for dates.
 3. Answers by email need the mail app to hand them over.
 4. Groups cannot be invited, and invitations from outside do not come into the calendar by themselves.
 5. No holidays, birthdays or subscribed calendars.

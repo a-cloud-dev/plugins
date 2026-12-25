@@ -1,5 +1,5 @@
 {
-  "migration": 10,
+  "migration": 11,
   "floor": 6,
   "tables": [
     {
@@ -223,6 +223,22 @@
           "nullable": false,
           "unique": false,
           "index": false,
+          "references": null
+        },
+        {
+          "name": "words",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "reading",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": true,
           "references": null
         }
       ],

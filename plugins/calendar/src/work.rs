@@ -12,6 +12,11 @@ pub mod jobs {
         crate::upkeep::ring()
     }
 
+    #[job(every = "1m")]
+    pub fn read_again() -> Result<()> {
+        crate::store::read_again()
+    }
+
     #[job(daily = "03:10")]
     pub fn tidy() -> Result<()> {
         crate::store::forget_old_changes()

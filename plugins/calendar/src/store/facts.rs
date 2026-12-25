@@ -1,6 +1,7 @@
 use super::fault::{Fault, Outcome};
 use crate::ical::spans::Series;
-use crate::ical::tree::{Node, parse};
+use crate::ical::tree::{Node, Prop, parse};
+use crate::plain::plain;
 
 pub const ALWAYS: i64 = i64::MAX;
 pub const NEVER_BEGAN: i64 = i64::MIN;
@@ -8,6 +9,9 @@ const KINDS: [&str; 3] = ["VEVENT", "VTODO", "VJOURNAL"];
 const EXPANDED: usize = 2048;
 const LONGEST_TITLE: usize = 200;
 const LONGEST_UID: usize = 1000;
+const MOST_LETTERS: usize = 8_000;
+const TOLD: [&str; 3] = ["SUMMARY", "LOCATION", "DESCRIPTION"];
+const PEOPLE: [&str; 2] = ["ORGANIZER", "ATTENDEE"];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Facts {
@@ -19,6 +23,7 @@ pub struct Facts {
     pub ends: i64,
     pub repeats: bool,
     pub floats: bool,
+    pub words: String,
 }
 
 fn invalid(reason: &str) -> Fault {
@@ -77,6 +82,31 @@ fn title(root: &Node) -> String {
         .unwrap_or_default()
 }
 
+fn named(prop: &Prop) -> String {
+    let address = prop.value.trim();
+    let is_mail = address
+        .get(..7)
+        .is_some_and(|start| start.eq_ignore_ascii_case("mailto:"));
+    let address = if is_mail { &address[7..] } else { "" };
+    let said = [prop.param("CN"), prop.param("EMAIL"), Some(address)];
+    said.into_iter().flatten().collect::<Vec<_>>().join(" ")
+}
+
+fn words(root: &Node) -> String {
+    let mut lines = vec![String::new()];
+    for node in mains(root) {
+        let told = TOLD.iter().filter_map(|name| node.text(name));
+        let people = PEOPLE.iter().flat_map(|name| node.all(name)).map(named);
+        for line in told.chain(people).map(|line| plain(&line)) {
+            if !lines.contains(&line) {
+                lines.push(line);
+            }
+        }
+    }
+    lines.push(String::new());
+    lines.join("\n").chars().take(MOST_LETTERS).collect()
+}
+
 pub fn read(data: &str) -> Outcome<Facts> {
     let root = parse(data).map_err(|error| invalid(&error.to_string()))?;
     let (uid, kind) = identity(&root)?;
@@ -94,5 +124,6 @@ pub fn read(data: &str) -> Outcome<Facts> {
         ends: ends.filter(|_| !is_cut).unwrap_or(ALWAYS),
         repeats,
         floats: floats(&root),
+        words: words(&root),
     })
 }

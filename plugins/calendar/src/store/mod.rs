@@ -4,6 +4,7 @@ mod days;
 mod events;
 mod facts;
 mod fault;
+mod found;
 mod letters;
 mod listed;
 mod many;
@@ -28,10 +29,11 @@ pub use changes::since;
 pub use days::{Tally, tally};
 pub use events::{
     Head, Object, all, in_range, in_ranges, named, of_uids, one, series_in_range, texts, texts_of,
-    titled, to_change, visible,
+    to_change, visible,
 };
 pub use facts::{Facts, read as facts};
 pub use fault::{Fault, Outcome};
+pub use found::{read_again, worded};
 pub use letters::{Received, drop_letter, leave_letter, letter, letter_text, letters};
 pub use listed::{list, offers};
 pub use many::take_in;

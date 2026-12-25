@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use super::events::etag;
 use super::facts::{self, Facts};
 use super::fault::{Fault, Outcome};
+use super::found::READING;
 use super::ringing;
 use super::tables::{Event, NewEvent};
 use crate::schedule::own_address;
@@ -130,13 +131,16 @@ pub(super) fn row(calendar: Id, name: &str, facts: Facts, seq: i64, data: &str) 
         rings: ringing::next(data, facts.ends, now()),
         data: pieces(data).0.to_owned(),
         own: String::new(),
+        words: facts.words,
+        reading: READING,
     }
 }
 
 fn replace(id: Id, new: NewEvent) -> Result<Id> {
     db::statement(
         r#"UPDATE "event" SET "uid" = $2, "kind" = $3, "class" = $4, "title" = $5, "starts" = $6,
-             "ends" = $7, "repeats" = $8, "size" = $9, "seq" = $10, "changed" = $11, "rings" = $12, "data" = $13, "floats" = $14, "own" = $15
+             "ends" = $7, "repeats" = $8, "size" = $9, "seq" = $10, "changed" = $11, "rings" = $12, "data" = $13, "floats" = $14, "own" = $15,
+             "words" = $16, "reading" = $17
            WHERE "id" = $1"#,
     )
     .bind(id)
@@ -154,6 +158,8 @@ fn replace(id: Id, new: NewEvent) -> Result<Id> {
     .bind(new.data)
     .bind(new.floats)
     .bind(new.own)
+    .bind(new.words)
+    .bind(new.reading)
     .execute()?;
     Ok(id)
 }

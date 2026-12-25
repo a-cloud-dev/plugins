@@ -150,23 +150,6 @@ pub fn of_uids(access: &Access, uids: &[String]) -> Result<Vec<Head>> {
     Ok(found)
 }
 
-pub fn titled(access: &Access, text: &str, limit: u32) -> Result<Vec<Head>> {
-    let calendar = access.calendar.id;
-    let ids = db::statement(
-        r#"SELECT "id" FROM "event" WHERE "calendar" = $1 AND "kind" = 'VEVENT'
-             AND strpos(lower("title"), lower($2)) > 0
-           ORDER BY "id" DESC LIMIT $3"#,
-    )
-    .bind(calendar)
-    .bind(text.to_owned())
-    .bind(i64::from(limit))
-    .rows::<(Id,)>()?;
-    let wanted = Event::ID.is_in(ids.into_iter().map(|(id,)| id));
-    let mut heads = of(calendar).filter(wanted).order_by_desc(Event::ID).all()?;
-    heads.retain(|head| access.role.sight(&head.class) == Sight::Full);
-    Ok(heads)
-}
-
 pub fn one(access: &Access, name: &str) -> Outcome<Object> {
     let heads = named(access, &[name.to_owned()])?;
     let found = texts(access, heads)?;

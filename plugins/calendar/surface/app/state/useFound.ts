@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { call } from '@/host/link'
+import { isAbout, termsOf } from '../engine/matching'
 import type { CalendarEvent } from '../engine/model'
 import { byNearness } from '../engine/nearest'
 import type { Occurrence } from '../engine/occurrence'
@@ -18,7 +19,8 @@ export function useFound(text: string): Found | null {
   useEffect(() => {
     if (!isSearched(text)) return setFound(null)
     let isLatest = true
-    const show = (events: CalendarEvent[]) => isLatest && setFound({ text, hits: byNearness(events, now, { displayZone, myAddresses }).slice(0, MOST_HITS) })
+    const terms = termsOf(text)
+    const show = (events: CalendarEvent[]) => isLatest && setFound({ text, hits: byNearness(events, now, { displayZone, myAddresses }, (one) => isAbout(one.fields, terms)).slice(0, MOST_HITS) })
     call<CalendarEvent[]>('get', `/search?${new URLSearchParams({ q: text }).toString()}`).then(show, () => show([]))
     return () => {
       isLatest = false

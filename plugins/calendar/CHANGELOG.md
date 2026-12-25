@@ -1,5 +1,9 @@
 # Changes
 
+## 3.5.0
+
+- The search finds events by place, description and guests too, also single dates of a series, with several words in any order and without accents. The nearest events stand first, and a line shows the words that were found.
+
 ## 3.4.0
 
 - An empty calendar says how to start and takes a file with the events of another calendar. The first calendar of a person is named in their language.
