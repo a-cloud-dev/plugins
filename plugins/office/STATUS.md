@@ -1,6 +1,6 @@
 # Status
 
-**Now:** server `3889e446`, SDK `711f257` (0.92.0), version 0.2.1, all tests green, walked in the real cloud; no code had to change for it, nothing broke. **Folders and files** are asked for with `write="needed"`, also where a copy is kept; whoever answers "Only read" for the folder of new files reads why that is not enough and is asked again at once. **Faces:** one per person, the window in front counts, never one's own. Two people of one name keep a face each. Closing a window right after the last letter still loses nothing.
+**Now:** server `4e3818f9`, SDK `711f257` (0.92.0), version 0.2.1, all tests green, walked in the real cloud; no code had to change for it, nothing broke. **Folders and files** are asked for with `write="needed"`, also where a copy is kept; whoever answers "Only read" for the folder of new files reads why that is not enough and is asked again at once. **Faces:** one per person, the window in front counts, never one's own. Two people of one name keep a face each. Closing a window right after the last letter still loses nothing.
 
 **New since then:** a serious one, found by a test that failed one time in four: working together could put typed text into the wrong cell, line or table cell, when contents were alike. Mended in all three apps and proven with thousands of random rounds (SCORECARD, own list 21). Also: text boxes and footers in rich text, German words, dates and samples in German documents, clear refusals (`inserted-*`, `cross-reference-*`).
 
