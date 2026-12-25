@@ -13,6 +13,7 @@ const COMMON: readonly Key[] = [
 ]
 const FIXED: Readonly<Record<string, string>> = { print: 'Mod+P', copy: 'Mod+C', cut: 'Mod+X', paste: 'Mod+V' }
 
+const drawn = () => new Promise((done) => setTimeout(done))
 const shown = ({ key, alt, shift, plain }: Key): string => [!plain && 'Mod', shift && 'Shift', alt && 'Alt', key.toUpperCase()].filter(Boolean).join('+')
 
 type Held<S extends Session> = {
@@ -34,10 +35,13 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
       if (own) return own(params)
       const wide = common[name]
       if (wide) return wide(params)
-      const made = await parts.form(name, params)
+      const before = session.store.get()
+      await session.settled()
+      if (session.store.get() !== before) await drawn()
+      const made = await (latest.current ?? parts).form(name, params)
       if (made) setForm(made)
     },
-    [latest, common],
+    [latest, common, session],
   )
   const run = useCallback(
     (action: Action) => {

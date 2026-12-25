@@ -1,4 +1,4 @@
-import { Bold, ClipboardPaste, Copy, Eraser, Filter, Italic, Link2, MessageSquarePlus, PaintBucket, Percent, RefreshCw, Scissors, Trash2, Type } from 'lucide-react'
+import { Bold, ClipboardPaste, Copy, Eraser, Filter, Italic, Link2, MessageSquarePlus, StickyNote, PaintBucket, Percent, RefreshCw, Scissors, Trash2, Type } from 'lucide-react'
 import { useRef } from 'react'
 import { useWords } from '../core/words.ts'
 import { ControlView, MenuList } from '../ui/Control.tsx'
@@ -73,6 +73,13 @@ const PIVOT: readonly Entry[] = [
   { id: 'ui.formatCells', words: ['Format cells…', 'Zellen formatieren …'], icon: Type },
 ]
 
+function remarks(held: Model['state']['view']['cell']['comment']): readonly Entry[] {
+  const comment: Entry = { id: 'ui.newComment', words: ['New comment…', 'Neuer Kommentar …'], icon: MessageSquarePlus }
+  if (!held) return [comment, { id: 'ui.newNote', words: ['New note…', 'Neue Notiz …'], icon: StickyNote }]
+  if (held.threaded) return [{ ...comment, words: ['Reply to comment…', 'Auf Kommentar antworten …'] }, { id: 'review.deleteComment', words: ['Delete comment', 'Kommentar löschen'] }]
+  return [{ id: 'ui.newNote', words: ['Edit note…', 'Notiz bearbeiten …'], icon: StickyNote }, { id: 'review.deleteComment', words: ['Delete note', 'Notiz löschen'] }]
+}
+
 function cellEntries({ state }: Model): readonly Entry[] {
   const { cell } = state.view
   const { table, pivot } = state.status
@@ -95,8 +102,7 @@ function cellEntries({ state }: Model): readonly Entry[] {
     { id: 'data.sortDescending', words: ['Sort descending', 'Absteigend sortieren'] },
     { id: 'data.filter', words: ['Filter', 'Filter'], icon: Filter, on: () => state.status.filter },
     LINE,
-    { id: 'ui.newComment', words: ['New comment…', 'Neuer Kommentar …'], icon: MessageSquarePlus },
-    ...(cell.comment ? [{ id: 'review.deleteComment', words: ['Delete comment', 'Kommentar löschen'] } as const] : []),
+    ...remarks(cell.comment),
     LINE,
     { id: 'ui.formatCells', words: ['Format cells…', 'Zellen formatieren …'], icon: Type },
     { id: 'ui.link', words: cell.link ? ['Edit link…', 'Link bearbeiten …'] : ['Link…', 'Link …'], icon: Link2 },

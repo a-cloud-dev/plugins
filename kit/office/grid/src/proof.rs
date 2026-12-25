@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use gridcraft_engine::core::Value;
-use gridcraft_engine::model::Sheet;
+use gridcraft_engine::core::{CellRef, Value};
+use gridcraft_engine::model::{Shape, ShapeKind, Sheet};
 use serde_json::{Value as Json, json};
 
 use crate::editor::Editor;
@@ -57,15 +57,60 @@ fn literally(text: &str) -> String {
     out
 }
 
+fn beside(sheet: &Sheet) -> impl Iterator<Item = Json> + '_ {
+    let notes = sheet.comments.iter().filter(|(_, held)| !held.threaded);
+    let notes = notes.filter(|(_, held)| worth(&held.text)).map(
+        |(at, held)| json!({ "cell": at.a1(), "text": held.text, "times": 1, "lang": null, "note": true }),
+    );
+    let shapes = sheet.shapes.iter().filter(|shape| written(shape));
+    notes.chain(shapes.map(|shape| {
+        json!({ "cell": shape.anchor.cell.a1(), "text": shape.text, "times": 1, "lang": null, "shape": shape.id })
+    }))
+}
+
+fn written(shape: &Shape) -> bool {
+    matches!(shape.kind, ShapeKind::TextBox | ShapeKind::WordArt) && worth(&shape.text)
+}
+
+fn cells(sheet: &Sheet, text: &str, to: &str) -> Option<(&'static str, Json)> {
+    let first = sheet.cells.iter().find(|(_, cell)| {
+        let same = matches!(&cell.value, Value::Text(held) if &**held == text);
+        same && cell.formula.is_none()
+    });
+    let with = if to.is_empty() {
+        String::new()
+    } else {
+        format!("{AS_TEXT}{to}")
+    };
+    let what = literally(&sheet.input_text(first?.0));
+    let whole =
+        json!({ "what": what, "with": with, "matchCase": true, "wholeCell": true, "all": true });
+    Some(("edit.replace", whole))
+}
+
+fn change(sheet: &Sheet, params: &Json, text: &str, to: &str) -> Option<(&'static str, Json)> {
+    if let Some(id) = params["shape"].as_u64() {
+        let same = |shape: &&Shape| u64::from(shape.id) == id && shape.text == text;
+        sheet.shapes.iter().find(same)?;
+        return Some(("shape.setText", json!({ "id": id, "text": to })));
+    }
+    if params["note"] != true {
+        return cells(sheet, text, to);
+    }
+    let at = CellRef::parse(params["cell"].as_str()?)?;
+    let note = sheet.comments.get(&at)?;
+    (!note.threaded && note.text == text)
+        .then(|| ("review.newNote", json!({ "cell": at.a1(), "text": to })))
+}
+
 impl Editor {
     pub(crate) fn texts(&self) -> Result<Json, String> {
         let document = self.document()?;
         let sheet = document.wb.active().ok_or("no such sheet")?;
-        let list: Vec<Json> = texts(sheet)
-            .into_iter()
-            .map(|found| json!({ "cell": found.cell, "text": found.text, "times": found.times, "lang": null }))
-            .collect();
-        Ok(Json::Array(list))
+        let cells = texts(sheet).into_iter().map(|found| {
+            json!({ "cell": found.cell, "text": found.text, "times": found.times, "lang": null })
+        });
+        Ok(cells.chain(beside(sheet)).collect())
     }
 
     pub(crate) fn mend(&mut self, params: &Json) -> Result<Json, String> {
@@ -73,21 +118,8 @@ impl Editor {
             return Err("nothing to mend".to_string());
         };
         let sheet = self.document()?.wb.active().ok_or("no such sheet")?;
-        let written = sheet.cells.iter().find_map(|(at, cell)| {
-            let same = matches!(&cell.value, Value::Text(held) if &**held == text);
-            (same && cell.formula.is_none()).then(|| sheet.input_text(at))
-        });
-        let Some(written) = written else {
-            return Err("the text has changed meanwhile".to_string());
-        };
-        let with = if to.is_empty() {
-            String::new()
-        } else {
-            format!("{AS_TEXT}{to}")
-        };
-        let whole = json!({
-            "what": literally(&written), "with": with, "matchCase": true, "wholeCell": true, "all": true,
-        });
-        self.apply("edit.replace", whole)
+        let (id, whole) =
+            change(sheet, params, text, to).ok_or("the text has changed meanwhile")?;
+        self.apply(id, whole)
     }
 }

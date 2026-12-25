@@ -135,7 +135,7 @@ impl Editor {
             "error": value.as_error().is_some(),
             "list": self.has_list(),
             "link": sheet.hyperlinks.get(&at).map(|link| &link.target),
-            "comment": comment.map(|comment| json!({ "author": comment.author, "text": comment.text })),
+            "comment": comment.map(|comment| json!({ "author": comment.author, "text": comment.text, "threaded": comment.threaded })),
         })
     }
 

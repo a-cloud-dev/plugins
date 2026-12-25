@@ -58,7 +58,9 @@ export function CellCard({ model, stage }: { model: Model; stage: Stage }) {
       ) : null}
       {cell.comment ? (
         <button type="button" className="remark" onClick={() => model.change({ pane: 'comments' })}>
-          <MessageSquare size={13} aria-hidden /> <b>{cell.comment.author || say(['Note', 'Notiz'])}</b>
+          <span>
+            <MessageSquare size={13} aria-hidden /> <b>{cell.comment.author || say(['Note', 'Notiz'])}</b>
+          </span>
           <p>{cell.comment.text}</p>
         </button>
       ) : null}

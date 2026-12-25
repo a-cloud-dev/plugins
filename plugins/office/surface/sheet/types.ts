@@ -120,7 +120,7 @@ export type ActiveCell = {
   error: boolean
   list: boolean
   link: string | null
-  comment: { author: string; text: string } | null
+  comment: { author: string; text: string; threaded: boolean } | null
 }
 
 export type View = {

@@ -28,7 +28,7 @@ function Field({ shown, focus, onLeave, onNext }: { shown: Text; focus: boolean;
     leave()
     onNext()
   }
-  return <textarea ref={field} className="proof" spellCheck lang={shown.lang ?? undefined} value={text} aria-label={say(['Text to check', 'Text zum Prüfen'])} onChange={(event) => setText(event.currentTarget.value.replaceAll('\n', ''))} onKeyDown={press} onBlur={leave} />
+  return <textarea ref={field} className="proof" spellCheck lang={shown.lang ?? undefined} value={text} aria-label={say(['Text to check', 'Text zum Prüfen'])} onChange={(event) => setText(shown.text.includes('\n') ? event.currentTarget.value : event.currentTarget.value.replaceAll('\n', ''))} onKeyDown={press} onBlur={leave} />
 }
 
 export function Proof<T extends Text>({ texts, onShow, onMend, about }: Props<T>) {

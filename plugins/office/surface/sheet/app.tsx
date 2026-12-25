@@ -187,6 +187,7 @@ export const SHEET: App<SheetSession> = {
     { key: 'f3', id: 'ui.names' },
     { key: 'f7', plain: true, id: 'ui.spelling' },
     { key: 'f2', shift: true, id: 'ui.newComment' },
+    { key: 'f2', plain: true, shift: true, id: 'ui.newNote' },
   ],
   named: { insertPicture: 'picture', formatCells: 'formatCells', dataValidation: 'validation', newFormattingRule: 'ruleCell', insertName: 'putName', insertFunction: 'functions' },
   use: useSheet,

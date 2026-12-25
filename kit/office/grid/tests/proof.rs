@@ -124,3 +124,41 @@ fn a_table_without_headings_gets_german_ones_in_a_german_workbook() -> Outcome {
     assert_eq!(cell(&mut editor, "D1")?["text"], "7");
     Ok(())
 }
+
+#[test]
+fn notes_and_text_boxes_are_listed_too_and_mended_in_their_place() -> Outcome {
+    let mut editor = filled(&[("A1", "Termin")])?;
+    let note = json!({ "cell": "B2", "text": "Morgen anruffen\nund fragen", "author": "Ada" });
+    editor.run("review.newNote", &note)?;
+    let talk = json!({ "cell": "B4", "text": "Stimmt dass?", "author": "Ada" });
+    editor.run("review.newComment", &talk)?;
+    editor.run("insert.textBox", &json!({ "text": "Achtnug" }))?;
+    let list = texts(&mut editor)?;
+    assert_eq!(list.as_array().map(Vec::len), Some(3));
+    assert_eq!(list[1]["note"], true);
+    assert_eq!(list[1]["cell"], "B2");
+    for (at, to) in [(1, "Morgen anrufen\nund fragen"), (2, "Achtung")] {
+        let mut mend = list[at].clone();
+        mend["to"] = json!(to);
+        editor.run("surface.mend", &mend)?;
+        let again = editor.run("surface.mend", &mend);
+        assert_eq!(
+            again.err().as_deref(),
+            Some("the text has changed meanwhile")
+        );
+        assert_eq!(texts(&mut editor)?[at]["text"], to);
+    }
+    let notes = editor.remarks();
+    assert_eq!(notes[0]["author"], "Ada");
+    Ok(())
+}
+
+#[test]
+fn a_break_inside_a_cell_stays_where_it_is() -> Outcome {
+    let mut editor = filled(&[("A1", "Erste Zeile\nzweite Zeille")])?;
+    let mend = json!({ "text": "Erste Zeile\nzweite Zeille", "to": "Erste Zeile\nzweite Zeile" });
+    editor.run("surface.mend", &mend)?;
+    let text = cell(&mut editor, "A1")?["text"].take();
+    assert_eq!(text, "Erste Zeile\nzweite Zeile");
+    Ok(())
+}

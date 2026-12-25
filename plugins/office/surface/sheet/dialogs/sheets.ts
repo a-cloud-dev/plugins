@@ -199,13 +199,21 @@ const link: Make = (model) => {
   }
 }
 
-const remark = (id: string, words: Words): Make => (model) => ({
-  words,
-  submit: ['Add', 'Hinzufügen'],
-  start: { text: '' },
-  fields: [text('text', [`For ${firstArea(model)}`, `Zu ${firstArea(model)}`], { long: true })],
-  done: ({ text: typed }) => (String(said).trim() ? send(model, id, { text: typed, author: model.session.author }) : Promise.resolve('')),
-})
+const remark = (id: string, words: Words): Make => (model) => {
+  const { name, comment } = model.state.view.cell
+  const place: Words = [`For ${name}`, `Zu ${name}`]
+  const { author } = model.session
+  const how = (words: Words, submit: Words, start: string, params: (typed: string) => Params, command = id) => ({
+    words,
+    submit,
+    start: { text: start },
+    fields: [text('text', place, { long: true })],
+    done: ({ text: typed }: { text?: unknown }) => (String(typed).trim() ? send(model, command, { ...params(String(typed)), cell: name }) : Promise.resolve('')),
+  })
+  if (!comment) return how(words, ['Add', 'Hinzufügen'], '', (typed) => ({ text: typed, author }))
+  if (comment.threaded) return how(comment.author ? [`Reply to ${comment.author}`, `${comment.author} antworten`] : ['Reply', 'Antworten'], ['Reply', 'Antworten'], '', (typed) => ({ text: typed, author }), 'review.replyComment')
+  return how(['Edit note', 'Notiz bearbeiten'], ['Save', 'Speichern'], comment.text, (typed) => ({ text: typed }), 'review.newNote')
+}
 
 export const sheetDialogs: Readonly<Record<string, Make>> = {
   moveSheet, unhideSheet, protectSheet, protectWorkbook, pageSetup, scale, headerFooter, printTitles, themeFonts, statistics, goTo, goToSpecial, link,
