@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::prelude::*;
 
-use super::{Happened, keys, sources, way};
+use super::{Happened, Repository, keys, sources, way};
 use crate::tables::{CodeItem, FormerKey, Issue, NewCodeItem, Project};
 use crate::{dates, input, rules};
 
@@ -141,7 +141,7 @@ fn named<'a>(project: &Project, repository: &str, all: &'a [Happened]) -> Result
 pub fn hear(
     project: Id,
     source: &str,
-    repository: &str,
+    told: &Repository<'_>,
     all: &[Happened],
     steps: &Steps,
 ) -> Result<()> {
@@ -149,8 +149,8 @@ pub fn hear(
         return Ok(());
     };
     let id = project.id.get();
-    let repository = input::within(repository, TITLE_LETTERS);
-    sources::heard(id, source, &repository)?;
+    let repository = input::within(told.name, TITLE_LETTERS);
+    sources::heard(id, source, &repository, &address(told.page))?;
     way::remember(id, &repository, steps)?;
     let named = named(&project, &repository, all)?;
     let mut has_ended = false;

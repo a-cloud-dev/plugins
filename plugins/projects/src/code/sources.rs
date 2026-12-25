@@ -17,6 +17,12 @@ pub struct SourceView {
 }
 
 #[acloud::data]
+pub struct CodePlace {
+    pub kind: String,
+    pub page: String,
+}
+
+#[acloud::data]
 pub struct Opened {
     pub url: String,
     pub secret: String,
@@ -47,9 +53,12 @@ pub fn list(project: i64) -> Result<Vec<SourceView>> {
     Ok(all(project)?.into_iter().map(view).collect())
 }
 
-pub fn has_any(project: i64) -> Result<bool> {
-    let held = CodeSource::query().filter(CodeSource::PROJECT_ID.eq(project));
-    Ok(held.count()? > 0)
+pub fn places(project: i64) -> Result<Vec<CodePlace>> {
+    let place = |source: CodeSource| CodePlace {
+        kind: source.kind,
+        page: source.page,
+    };
+    Ok(all(project)?.into_iter().map(place).collect())
 }
 
 pub fn open(project: i64, kind: &str) -> Result<Opened> {
@@ -70,6 +79,7 @@ pub fn open(project: i64, kind: &str) -> Result<Opened> {
                 project_id: project,
                 kind: kind.to_owned(),
                 repository: String::new(),
+                page: String::new(),
                 opened_at: now,
                 heard_at: None,
             })?;
@@ -81,13 +91,16 @@ pub fn open(project: i64, kind: &str) -> Result<Opened> {
     })
 }
 
-pub fn heard(project: i64, kind: &str, repository: &str) -> Result<()> {
+pub fn heard(project: i64, kind: &str, repository: &str, page: &str) -> Result<()> {
     let Some(mut source) = one(project, kind)? else {
         return Ok(());
     };
     source.heard_at = Some(dates::now());
     if !repository.is_empty() {
         repository.clone_into(&mut source.repository);
+    }
+    if !page.is_empty() {
+        page.clone_into(&mut source.page);
     }
     source.update().map(drop)
 }

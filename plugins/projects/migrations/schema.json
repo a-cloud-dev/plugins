@@ -1,5 +1,5 @@
 {
-  "migration": 47,
+  "migration": 48,
   "floor": 42,
   "tables": [
     {
@@ -326,6 +326,14 @@
         },
         {
           "name": "repository",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "page",
           "type": "text",
           "nullable": false,
           "unique": false,

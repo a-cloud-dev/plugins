@@ -53,7 +53,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
     { id: 'watch', label: t(detail.watching ? 'prj.issue.unwatch' : 'prj.issue.watch'), icon: 'eye', checked: detail.watching } as const,
     { id: 'vote', label: `${t(detail.voted ? 'prj.issue.unvote' : 'prj.issue.vote')} (${detail.votes})`, icon: 'star', checked: detail.voted } as const,
     { id: 'copy', label: t('prj.issue.copyLink'), icon: 'link', copy: get(page) } as const,
-    ...(detail.hasSource ? [{ id: 'branch', label: t('prj.code.branchName'), icon: 'copy', copy: branchName(detail.issue.key, detail.issue.summary) } as const] : []),
+    ...(detail.codePlaces.length > 0 ? [{ id: 'branch', label: t('prj.code.branchName'), icon: 'copy', copy: branchName(detail.issue.key, detail.issue.summary) } as const] : []),
     ...(detail.mayEdit ? [
       { id: 'flag', label: t(detail.issue.flagged ? 'prj.issue.unflag' : 'prj.issue.flag'), icon: 'flag', checked: detail.issue.flagged } as const,
       { id: 'clone', label: t('prj.issue.clone'), icon: 'copy', separator: true } as const,

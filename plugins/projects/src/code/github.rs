@@ -1,10 +1,13 @@
 use acloud::serde_json::Value;
 
-use super::Happened;
 use super::read::{Pushed, first, flag, moment, number, push, text};
+use super::{Happened, Repository};
 
-pub fn repository(report: &Value) -> &str {
-    text(report, "/repository/full_name")
+pub fn repository(report: &Value) -> Repository<'_> {
+    Repository {
+        name: text(report, "/repository/full_name"),
+        page: text(report, "/repository/html_url"),
+    }
 }
 
 fn pull(report: &Value) -> Happened {
@@ -21,7 +24,7 @@ fn pull(report: &Value) -> Happened {
     };
     Happened {
         kind: "pull",
-        reference: format!("{}#{number}", repository(report)),
+        reference: format!("{}#{number}", repository(report).name),
         title: title.to_owned(),
         url: text(report, "/pull_request/html_url").to_owned(),
         state,
@@ -51,7 +54,7 @@ fn build(report: &Value) -> Happened {
     let message = text(report, "/workflow_run/head_commit/message");
     Happened {
         kind: "build",
-        reference: format!("{}#{name}#{branch}", repository(report)),
+        reference: format!("{}#{name}#{branch}", repository(report).name),
         title: format!("{name} · {branch}"),
         url: text(report, "/workflow_run/html_url").to_owned(),
         state,
@@ -78,7 +81,7 @@ fn deployment(report: &Value) -> Happened {
     ];
     Happened {
         kind: "deploy",
-        reference: format!("{}#{place}", repository(report)),
+        reference: format!("{}#{place}", repository(report).name),
         title: place.to_owned(),
         url: first(report, &addresses).to_owned(),
         state,
@@ -104,7 +107,7 @@ pub fn read(report: &Value) -> Vec<Happened> {
         false => "tree",
     };
     let pushed = Pushed {
-        repository: repository(report),
+        repository: repository(report).name,
         branches: format!("{}/{place}/", text(report, "/repository/html_url")),
         author: first(
             report,

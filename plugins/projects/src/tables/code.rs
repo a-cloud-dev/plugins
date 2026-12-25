@@ -24,6 +24,7 @@ pub struct CodeSource {
     pub project_id: i64,
     pub kind: String,
     pub repository: String,
+    pub page: String,
     pub opened_at: i64,
     pub heard_at: Option<i64>,
 }

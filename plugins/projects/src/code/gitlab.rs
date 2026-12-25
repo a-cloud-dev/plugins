@@ -1,10 +1,13 @@
 use acloud::serde_json::Value;
 
-use super::Happened;
 use super::read::{Pushed, first, flag, moment, number, push, text};
+use super::{Happened, Repository};
 
-pub fn repository(report: &Value) -> &str {
-    text(report, "/project/path_with_namespace")
+pub fn repository(report: &Value) -> Repository<'_> {
+    Repository {
+        name: text(report, "/project/path_with_namespace"),
+        page: text(report, "/project/web_url"),
+    }
 }
 
 fn merge_request(report: &Value) -> Happened {
@@ -19,7 +22,7 @@ fn merge_request(report: &Value) -> Happened {
         kind: "pull",
         reference: format!(
             "{}!{}",
-            repository(report),
+            repository(report).name,
             number(report, "/object_attributes/iid")
         ),
         title: title.to_owned(),
@@ -46,7 +49,7 @@ fn pipeline(report: &Value) -> Happened {
     let id = number(report, "/object_attributes/id");
     Happened {
         kind: "build",
-        reference: format!("{}#{branch}", repository(report)),
+        reference: format!("{}#{branch}", repository(report).name),
         title: format!("Pipeline {id} · {branch}"),
         url: format!("{}/-/pipelines/{id}", text(report, "/project/web_url")),
         state,
@@ -68,7 +71,7 @@ fn deployment(report: &Value) -> Happened {
     };
     Happened {
         kind: "deploy",
-        reference: format!("{}#{place}", repository(report)),
+        reference: format!("{}#{place}", repository(report).name),
         title: place.to_owned(),
         url: first(report, &["/environment_external_url", "/deployable_url"]).to_owned(),
         state,
@@ -95,7 +98,7 @@ pub fn read(report: &Value) -> Vec<Happened> {
         _ => push(
             report,
             &Pushed {
-                repository: repository(report),
+                repository: repository(report).name,
                 branches: format!("{}/-/tree/", text(report, "/project/web_url")),
                 author: text(report, "/user_name"),
             },

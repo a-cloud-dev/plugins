@@ -13,6 +13,11 @@ use crate::tables::CodeItem;
 
 const SHOWN: usize = 100;
 
+pub struct Repository<'a> {
+    pub name: &'a str,
+    pub page: &'a str,
+}
+
 pub struct Happened {
     pub kind: &'static str,
     pub reference: String,
@@ -72,7 +77,7 @@ mod outside {
         record::hear(
             project,
             "git",
-            github::repository(&report),
+            &github::repository(&report),
             &github::read(&report),
             &way::steps(&report),
         )
@@ -83,7 +88,7 @@ mod outside {
         record::hear(
             project,
             "gitlab",
-            gitlab::repository(&report),
+            &gitlab::repository(&report),
             &gitlab::read(&report),
             &way::steps(&report),
         )

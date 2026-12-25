@@ -141,6 +141,8 @@ export type Doc = { type: string; text?: string; marks?: { type: string; attrs?:
 
 export type Comment = { id: number; authorId: string; authorName: string | null; body: Doc; bodyText: string; createdAt: number; editedAt: number | null; audience: number | null; answersId: number | null; reactions: { sign: string; people: string[]; count: number; mine: boolean }[] }
 
+export type CodePlace = { kind: string; page: string }
+
 export type Detail = {
   issue: IssueRow
   description: Doc | null
@@ -159,7 +161,7 @@ export type Detail = {
   links: { id: number; kind: string; outward: boolean; other: string; otherSummary: string; otherResolved: boolean }[]
   webLinks: WebLink[]
   code: CodeItem[]
-  hasSource: boolean
+  codePlaces: CodePlace[]
   watchers: Person[]
   watching: boolean
   votes: number

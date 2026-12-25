@@ -6,7 +6,7 @@ import { config, detail, frame, panel, project } from './samples.ts'
 
 const item = (id: number, kind: string, reference: string, state: string, at: number, url = 'https://git.example/1') => ({ id, kind, reference, title: `${kind} ${id}`, url, state, author: 'Nele Kai', at })
 type Item = ReturnType<typeof item>
-const shown = (code: Item[], hasSource = true) => ({ view: 'ProjectIssue', data: { frame, project, packed: false, panel: { ...panel, detail: { ...detail, code, hasSource } } } })
+const shown = (code: Item[], codePlaces = [{ kind: 'git', page: 'https://git.example/harbour/web' }]) => ({ view: 'ProjectIssue', data: { frame, project, packed: false, panel: { ...panel, detail: { ...detail, code, codePlaces } } } })
 
 test('an issue lists its pull request first, then builds, branches and commits, six at first', async () => {
   const commits = [1, 2, 3, 4, 5].map((id) => item(id, 'commit', `abcdef12345${id}`, '', id))
@@ -22,7 +22,7 @@ test('an issue lists its pull request first, then builds, branches and commits, 
 })
 
 test('a project without a connection says nothing about development, one with it tells how', async () => {
-  const without = await openPage(shown([], false))
+  const without = await openPage(shown([], []))
   const said = (page: Awaited<ReturnType<typeof openPage>>) => page.all('Text').map((node) => node.children.join(''))
   expect(said(without)).not.toContain('Development')
   without.close()
@@ -74,4 +74,21 @@ test('a rule sends a web request to a server that was entered', async () => {
   const action = sent.rule.steps[0]!.actions[0]!
   expect([action.kind, JSON.parse(action.argument)]).toEqual(['web', { to: 'hooks.example.org', method: 'POST', path: '/chat', body: '{"text": "{key}"}', headers: 'X-Team: harbour' }])
   page.close()
+})
+
+test('a branch begins on the page of the repository until there is one', async () => {
+  const name = branchName(detail.issue.key, detail.issue.summary)
+  const begins = (page: Awaited<ReturnType<typeof openPage>>) => page.all('Button').filter(({ children }) => children.join('') === 'Create branch').map(({ props }) => props.to)
+  const page = await openPage(shown([], [{ kind: 'gitlab', page: 'https://lab.example/harbour/web' }]))
+  expect(begins(page)).toEqual([`https://lab.example/harbour/web/-/branches/new?branch_name=${name}`])
+  expect(page.find('IconButton', 'Copy branch name').props.copy).toBe(name)
+  page.close()
+  const other = await openPage(shown([]))
+  expect(begins(other)).toEqual(['https://git.example/harbour/web/branches'])
+  other.close()
+  for (const data of [shown([item(1, 'branch', 'harbour/web#x', 'open', 1)]), shown([], [{ kind: 'git', page: '' }])]) {
+    const without = await openPage(data)
+    expect(begins(without)).toEqual([])
+    without.close()
+  }
 })

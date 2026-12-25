@@ -20,6 +20,7 @@ export const code: Texts = {
     'kind.commit': ['Commit', 'Commit'],
     'kind.deploy': ['Deployment', 'Auslieferung'],
     'kind.pull': ['Pull request', 'Pull Request'],
+    newBranch: ['Create branch', 'Branch anlegen'],
     once: ['The secret is shown only now. An earlier address no longer works.', 'Das Geheimnis wird nur jetzt angezeigt. Eine frühere Adresse gilt nicht mehr.'],
     renew: ['New address', 'Neue Adresse'],
     secret: ['Secret', 'Geheimnis'],

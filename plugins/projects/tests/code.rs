@@ -94,6 +94,10 @@ fn a_push_shows_branches_and_commits_on_the_issues_they_name() {
         branch["url"],
         "https://git.example/harbour/web/src/branch/web-1-rope"
     );
+    assert_eq!(
+        detail["codePlaces"],
+        json!([{"kind": "git", "page": "https://git.example/harbour/web"}])
+    );
     let gone = pushed("web-1-rope", TIP, NOTHING, &[]);
     told(&mut w, "git", project, &gone);
     assert_eq!(code(&mut w, rope), [commit]);
