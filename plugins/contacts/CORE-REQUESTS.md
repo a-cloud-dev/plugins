@@ -24,7 +24,7 @@ Done in the plugin: a `Surface` draws the contacts and `surface.print()` prints 
 
 ## 8. Small ones
 
-In `core-fix/spoken`: the title that is said, the toast that goes with its element, the focus after a deleted row.
+In `core-fix/spoken`, for the pair after 0.93.1: the title that is said, the toast that goes with its element, the focus after a deleted row.
 
 - On a phone the new round button lies over the arrow to the next page of a `Table` until the page is scrolled to its end. Wanted: the row with the pages keeps clear of it.
 - `to` on an action of a `Table` row, as cells have it: a `mailto:` or `tel:` link. On a phone the columns are hidden, and "Call" in the menu of a row cannot be offered.
@@ -44,12 +44,12 @@ In `core-fix/spoken`: the title that is said, the toast that goes with its eleme
 
 ## 9. Found on the way out of the core
 
-- **An app that no longer starts stops every other installation.** *Delivered with 0.92.0 and tried on 4e3818f9 with the same old calendar: Contacts is installed and runs with its 49,800 contacts, the administration says "Does not run until it is updated. Its data is kept." One wish is left: whoever opens the old app reads "Something went wrong. Please try again."; trying again does not help, so the page should say that the app needs an update.* On a test server with a calendar app built for the pair before, a.cloud efc3b144 refused to install Contacts: "acloud:platform/scheduling@1.0.0: the platform does not offer this interface". The message does not name the app it is about, and the same error is in the log every 30 seconds. Wanted: the old app is set aside with its name and the reason, the others go on.
+- **An app that no longer starts stops every other installation.** *Delivered with 0.92.0 and tried on 4e3818f9 with the same old calendar: Contacts is installed and runs with its 49,800 contacts, the administration says "Does not run until it is updated. Its data is kept." One wish is left: whoever opens the old app reads "Something went wrong. Please try again."; trying again does not help, so the page should say that the app needs an update. 0.93.1 says so by its log; not tried with this app.* On a test server with a calendar app built for the pair before, a.cloud efc3b144 refused to install Contacts: "acloud:platform/scheduling@1.0.0: the platform does not offer this interface". The message does not name the app it is about, and the same error is in the log every 30 seconds. Wanted: the old app is set aside with its name and the reason, the others go on.
 - **A large answer of `serve` has to be kept.** `Response::blob` with a blob that was just stored gives 502, unless the app calls `keep()`, and then the app has to remember and release it itself (`src/dav/large.rs`, table `reply`). Wanted: the server sends a blob made in this request and lets it go afterwards, or the guide says that it does not.
 
 ## 10. The home page asks no app for its day
 
-*Mended in `core-fix/agenda`, waits for the lead. Tried with this app: the birthday of today stands under "Today" and leads to the contact.*
+*Delivered with 0.93.1 and tried: the birthday of today stands under "Today" and leads to the contact.*
 
 - **What:** `#[agenda]` is in the SDK and in `shell.wit`, and this app answers it, but no code of the server calls it since "remove the built-in apps from the core" (4d12a29e). `app.agenda(..)` in a test works, so an app cannot see that nobody asks.
 - **What a person notices:** the birthday of today is not on the home page. For Calendar and Tasks it is the same with meetings and tasks of today.
@@ -57,14 +57,14 @@ In `core-fix/spoken`: the title that is said, the toast that goes with its eleme
 
 ## 11. Back on a phone never leads out of an app
 
-*Mended in `core-fix/way-back`, waits for the lead.*
+*Delivered with 0.93.1 and tried at 375 px.*
 
 - **What:** at 375 px, list, contact, back, back: the contact is there again, and so on for ever. A contact opened from the home page leads back to the list, not to the home page.
 - **Why:** for what is open the platform adds an entry to the history, back tells the app, the app visits its list, and that is a new entry.
 
 ## 12. An update of the app takes the cursor away from whoever writes
 
-*Mended in `core-fix/writing`, waits for the lead.*
+*Delivered with 0.93.1 and tried: 251 words typed through an update, all there.*
 
 - **What:** the app is updated while somebody writes. In the form of a new contact the cursor jumps to the first name and the rest of a note lands there; on the page of a contact the rest is taken as shortcuts.
 - **Why:** the platform renews the page unless it says `unsaved`. This app keeps every draft and does not want to ask before leaving, so it never says it.

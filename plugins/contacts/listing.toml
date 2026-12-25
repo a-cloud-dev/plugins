@@ -69,6 +69,14 @@ en = "The list of contacts in dark colours"
 de = "Die Liste der Kontakte in dunklen Farben"
 
 [[changelog]]
+version = "0.3.6"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The birthdays of today stand on the home page."]
+de = ["Die Geburtstage von heute stehen auf der Startseite."]
+
+[[changelog]]
 version = "0.3.5"
 date = "2026-12-25"
 
