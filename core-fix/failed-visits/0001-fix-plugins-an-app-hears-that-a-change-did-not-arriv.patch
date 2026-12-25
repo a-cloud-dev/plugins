@@ -1,0 +1,108 @@
+From 1ec60ce9cf45f33fe49e6109a0a14dd7b8655932 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 06:47:35 +0000
+Subject: [PATCH] fix(plugins): an app hears that a change did not arrive
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7uMFnGW3Pmv2mmZRZX
+---
+ docs/feature-map.toml                         | 14 ++++++
+ .../resources/js/remote/host/navigate.test.ts | 43 +++++++++++++++++++
+ server/resources/js/remote/host/navigate.ts   |  6 +++
+ 3 files changed, 63 insertions(+)
+ create mode 100644 server/resources/js/remote/host/navigate.test.ts
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 3e93f0d4..6d2e3307 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -1252,6 +1252,20 @@ tests = [
+ route = "/home"
+ control = "AI panel: SSE streaming replies, interactive visual and entity blocks, confirmation preview cards and 1-click Drive export"
+ 
++[[feature]]
++id = "plugins.pages.failed-visits"
++area = "plugins"
++title = "An app hears that a change failed when the connection broke or the server answered with an error, and does not take it for saved"
++status = "done"
++endpoints = []
++tests = [
++  "server/resources/js/remote/host/navigate.test.ts::a change that never reached the server is told to the app as failed",
++  "server/resources/js/remote/host/navigate.test.ts::an answer of %i is told to the app as failed",
++]
++[feature.ui]
++route = "/apps/{plugin}"
++control = "Everything that saves with a visit"
++
+ [[feature]]
+ id = "plugins.cli"
+ area = "plugins"
+diff --git a/server/resources/js/remote/host/navigate.test.ts b/server/resources/js/remote/host/navigate.test.ts
+new file mode 100644
+index 00000000..11ab8828
+--- /dev/null
++++ b/server/resources/js/remote/host/navigate.test.ts
+@@ -0,0 +1,43 @@
++import { expect, test, vi } from 'vitest'
++import { navigate } from './navigate.ts'
++
++type Visit = { onError: (errors: Record<string, string>) => void; onNetworkError: () => void; onHttpException: (response: { status: number }) => void; onFinish: () => void }
++
++const server = vi.hoisted(() => ({ answer: (_: Visit): void => undefined }))
++
++vi.mock('@inertiajs/react', () => ({
++  router: {
++    visit: (_: string, visit: Visit) => {
++      server.answer(visit)
++      visit.onFinish()
++    },
++  },
++}))
++
++const change = { t: 'visit', i: 1, id: 1, method: 'post', path: '/notes', data: { text: 'Pier 4' } } as const
++
++const answeredBy = (answer: (visit: Visit) => void) => void (server.answer = answer)
++
++test('a change that was taken has no errors', async () => {
++  answeredBy(() => undefined)
++
++  expect(await navigate('/apps/notes/notes', change)).toEqual({})
++})
++
++test('a change that was refused has the words of the app', async () => {
++  answeredBy(({ onError }) => onError({ text: 'Too long' }))
++
++  expect(await navigate('/apps/notes/notes', change)).toEqual({ text: 'Too long' })
++})
++
++test('a change that never reached the server is told to the app as failed', async () => {
++  answeredBy(({ onNetworkError }) => onNetworkError())
++
++  expect(await navigate('/apps/notes/notes', change)).toEqual({ visit: 'failed 0' })
++})
++
++test.each([403, 500, 503])('an answer of %i is told to the app as failed', async (status) => {
++  answeredBy(({ onHttpException }) => onHttpException({ status }))
++
++  expect(await navigate('/apps/notes/notes', change)).toEqual({ visit: `failed ${status}` })
++})
+diff --git a/server/resources/js/remote/host/navigate.ts b/server/resources/js/remote/host/navigate.ts
+index bd7a5972..9e95c3ba 100644
+--- a/server/resources/js/remote/host/navigate.ts
++++ b/server/resources/js/remote/host/navigate.ts
+@@ -19,6 +19,12 @@ export const navigate = (url: string, { method, data, only, files, background }:
+       onError: (failures) => {
+         errors = failures
+       },
++      onNetworkError: () => {
++        errors = { visit: 'failed 0' }
++      },
++      onHttpException: ({ status }) => {
++        errors = { visit: `failed ${status}` }
++      },
+       onFinish: () => resolve(errors),
+     }))
+   })
+-- 
+2.43.0
+
