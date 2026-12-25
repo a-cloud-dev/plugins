@@ -8,7 +8,7 @@
 5. Ctrl with a digit belongs to the browser.
 6. No GIFs, no translation, no mail to a channel, no handing over of a call.
 
-**For the platform:** CR 42 is new. Our patches `core-fix/bell` and `core-fix/installed` are in the pair, thank you.
+**For the platform:** thank you for taking CR 42. **Speed with much data** is measured, section 4 of `SCORECARD.md`: pages 86 to 138 ms, a rare word 432 to 645 ms (CR 33). Of about 250 queries for one page 40 are ours; about half are `SELECT now() = statement_timestamp()` when a connection goes back to the pool.
 **Next:** step 1 of Matrix on `app/chat-matrix`, switch off, nothing of it here. Stands there: the store for the keys, broken at every single write in the test (nothing lost, no key used twice); keys only for signed devices; recovery key and lost device; all of it built for the browser (0.69 MB sent), and it talks to matrix-js-sdk over our own server. Your changes are in `docs/matrix.md`. Now: the page behind the switch, then pictures for the owner.
 **Waits for:** CR 15, 17, 38, 42; `acloud::caller()` in Calendar, then our name goes out of its calls. After the release: CR 33, 35, 37, notices to phones.
 **Found on the way, mended in both branches:** the server still kept a readable draft of an encrypted chat, and took readable fields beside a sealed message.

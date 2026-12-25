@@ -4,9 +4,7 @@ mod look;
 mod stage;
 
 pub use bell::{Unanswered, unanswered};
-pub use look::{
-    CallLine, CallView, Ringing, busy, history, live_rooms, ringing, ringing_events, view,
-};
+pub use look::{CallLine, CallView, Ringing, busy, history, live_rooms, ringing, view};
 pub use stage::{Order, Pass, carry_out, hush, is_there as has_sound, pass};
 
 use crate::messenger as chat;

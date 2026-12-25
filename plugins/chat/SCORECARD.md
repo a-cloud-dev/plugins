@@ -183,6 +183,38 @@ What a team has after three years: 550,568 messages in 300 rooms, 1000 files in 
 
 A rare word is still over 200 ms: the database reads every message, and an index for parts of words is point 33 of `CORE-REQUESTS.md`.
 
+**What one opening costs**, the same team, measured on 2026-12-25 with SDK 8abe0cf and a.cloud 335dd94, 20 times each, bytes as sent (Brotli). "Queries" is what reaches the database for one answer, once counted, "ours" are those Chat asks:
+
+| Page | Amount | Median | Slowest | Sent | Queries | Ours |
+| --- | --- | --- | --- | --- | --- | --- |
+| The list of chats | 300 rooms | 120 ms | 136 ms | 11 kB | 268 | 39 |
+| A channel | 2000 messages | 118 ms | 149 ms | 12 kB | 245 | 40 |
+| An old place in it | | 117 ms | 140 ms | 11 kB | 245 | 40 |
+| A reply beside it | | 123 ms | 141 ms | 12 kB | 254 | 43 |
+| The files of a channel | 1000 files | 138 ms | 151 ms | 13 kB | 266 | 44 |
+| A long chat | 100,000 messages | 129 ms | 152 ms | 13 kB | 256 | 42 |
+| Teams | 200 channels | 120 ms | 142 ms | 10 kB | 248 | 41 |
+| Activity | 8000 notices | 96 ms | 107 ms | 13 kB | 228 | 21 |
+| Calls | 3000 calls | 90 ms | 110 ms | 10 kB | 195 | 20 |
+| Calendar | 200 meetings | 86 ms | 108 ms | 9 kB | 220 | 19 |
+| Later | 600 kept | 96 ms | 104 ms | 12 kB | 198 | 20 |
+| Search a word | 550,568 messages | 171 ms | 196 ms | 10 kB | 240 | 22 |
+| Search in one channel | 2000 messages | 110 ms | 126 ms | 11 kB | 180 | 22 |
+| Search two words, one rare | 550,568 messages | 432 ms | 620 ms | 11 kB | 221 | 23 |
+| Search what nobody wrote | 550,568 messages | 645 ms | 812 ms | 9 kB | 246 | 22 |
+
+In the browser, the whole page anew until its content stands there, 20 times each:
+
+| Page | 1440, median and slowest | 375 with the processor 4 times slower | Calls, of them to Chat | Sent, first time and later |
+| --- | --- | --- | --- | --- |
+| A channel | 652 ms, 1359 ms | 2211 ms, 2749 ms | 40, 6 | 1016 kB, 28 kB |
+| An old place in it | 627 ms, 824 ms | 2081 ms, 2759 ms | 40, 6 | later 27 kB |
+| Search a word | 554 ms, 622 ms | 1689 ms, 2025 ms | 34, 6 | later 22 kB |
+| Search what nobody wrote | 983 ms, 1290 ms | 2031 ms, 2317 ms | 34, 6 | later 21 kB |
+| Activity | 523 ms, 750 ms | 1856 ms, 2334 ms | 40, 6 | later 27 kB |
+
+**What stands out for the core:** five of six queries are not ours. About half of all is `SELECT now() = statement_timestamp()`, asked each time a connection goes back to the pool (`crates/core/src/pools.rs`), and before each query of ours the rights and the schema are read again. The search index at work in the background is counted too, a few queries each time. **Ours, mended:** two queries for a ringing call are one now, on every page. The numbers above are from before that. **Slower than this morning:** the same pages took 90 to 104 ms on the pair before; whether that is the pair or the swing of this computer was not measured by turns.
+
 ## 5. Better than Teams
 
 1. A saved message can ring at a chosen time, also in German words.
