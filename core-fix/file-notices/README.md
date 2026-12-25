@@ -28,7 +28,19 @@ Request 3 of PDF. One commit for a.cloud on `platform2/core-fixes` 3b6c7207 (`a.
 - Red here, and named as red without a patch in `core-fix/installed` too: `walls::without_the_parser_a_login_reaches_nothing_outside_its_schema` (no role `acloud` in my PostgreSQL) and `stack::local::tests::a_cluster_keeps_its_rows_and_stops_when_dropped` (PostgreSQL does not start as root). I did not run them without this patch myself.
 - Beside `core-fix/members` 0001 as it is now: the part for a.cloud applies without a conflict, the part for the SDK only collides in `CHANGELOG.md`.
 
+**On the pair 0.93.1** (335dd949, 8abe0cfa): both patches apply with `git am -3` without a conflict; the tests of notifications and of files told are green there, 7 and 2.
+
+**With PDF on a real a.cloud of that build, two people, Chromium:**
+
+| Tried | Seen |
+| --- | --- |
+| Name somebody who may not open the file | nobody hears of it, and the writer reads "Pia Nord cannot open this file and was not told. Share it first." That needs the count `send` answers |
+| Share the file, name them again | the message comes up at once and stands in the bell |
+| "Open" in the message, or the line in the bell | PDF opens the file at that comment, also when the file was open already; at 375 px in the dark too |
+
+`pdf/` holds the part of PDF that uses it. **It is not for the core**, it lies here so that it is not lost: it builds only with these two patches. I take it to `app/pdf` myself as soon as the pair is named.
+
 ## Not run
 
-- A real app that uses it on a real a.cloud, and nothing in a browser. PDF will be the first with the pair that has it.
+- Firefox, WebKit, a real phone.
 - The frontend and the other tests of the server: nothing in them changed.

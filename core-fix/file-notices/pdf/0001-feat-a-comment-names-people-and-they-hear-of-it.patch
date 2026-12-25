@@ -1,0 +1,846 @@
+From c175ab4fbfed63a120bb574059ad7327d55e2ff3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 11:01:39 +0000
+Subject: [PATCH] feat: a comment names people, and they hear of it
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7v9BnYoK53oGtePAi6
+---
+ plugins/pdf/page/generated.ts              |  4 +-
+ plugins/pdf/page/screens/Editor.tsx        | 23 +++++-
+ plugins/pdf/plugin.toml                    |  4 +
+ plugins/pdf/src/lib.rs                     | 33 +++++++-
+ plugins/pdf/src/mentions.rs                | 81 +++++++++++++++++++
+ plugins/pdf/src/work.rs                    |  4 +-
+ plugins/pdf/surface/core/file.ts           |  2 +-
+ plugins/pdf/surface/core/mentions.ts       | 84 +++++++++++++++++++
+ plugins/pdf/surface/panels.css             |  4 +
+ plugins/pdf/surface/pdf/Editor.tsx         |  4 +
+ plugins/pdf/surface/pdf/Naming.tsx         | 94 ++++++++++++++++++++++
+ plugins/pdf/surface/pdf/host.ts            |  2 +
+ plugins/pdf/surface/pdf/mentioned.ts       | 31 +++++++
+ plugins/pdf/surface/pdf/rails/Comments.tsx |  7 +-
+ plugins/pdf/surface/tests/mentions.test.ts | 72 +++++++++++++++++
+ plugins/pdf/tests/suite.rs                 |  3 +
+ plugins/pdf/tests/suite/mentions.rs        | 85 +++++++++++++++++++
+ 17 files changed, 525 insertions(+), 12 deletions(-)
+ create mode 100644 plugins/pdf/src/mentions.rs
+ create mode 100644 plugins/pdf/surface/core/mentions.ts
+ create mode 100644 plugins/pdf/surface/pdf/Naming.tsx
+ create mode 100644 plugins/pdf/surface/pdf/mentioned.ts
+ create mode 100644 plugins/pdf/surface/tests/mentions.test.ts
+ create mode 100644 plugins/pdf/tests/suite/mentions.rs
+
+diff --git a/plugins/pdf/page/generated.ts b/plugins/pdf/page/generated.ts
+index 8ba82901..68f1d7f8 100644
+--- a/plugins/pdf/page/generated.ts
++++ b/plugins/pdf/page/generated.ts
+@@ -8,14 +8,14 @@ export type Signature = { id: number; person: string; drawing: string }
+ export type NewSignature = { person: string; drawing: string }
+ export type Stamp = { id: number; person: string; name: string; picture: string; width: number; height: number; made: string }
+ export type NewStamp = { person: string; name: string; picture: string; width: number; height: number; made: string }
+-export type Editor = { file: string; name: string; version: string; size: number; writable: boolean; person: string; signature: string | null; stamps: Array<OwnStamp>; habits: Record<string, string>; added: Added | null }
++export type Editor = { file: string; name: string; version: string; size: number; writable: boolean; person: string; signature: string | null; stamps: Array<OwnStamp>; habits: Record<string, string>; added: Added | null; note: string | null }
+ export type Start = { recent: Array<Recent>; words: string }
+ export type OwnStamp = { name: string; picture: string; width: number; height: number }
+ export type Added = { file: string; name: string }
+ export type Recent = { file: string; name: string; seen: string; pinned: boolean }
+ 
+ export type GetPath = '/' | `/edit/${string}` | `/edit/${string}/with/${string}`
+-export type PostPath = '/bring' | `/edit/${string}/export` | `/edit/${string}/save` | `/edit/${string}/seen` | '/habits' | '/open' | `/recent/${string}/pin` | '/signature' | '/stamps' | '/stamps/forget'
++export type PostPath = '/bring' | `/edit/${string}/export` | `/edit/${string}/mention` | `/edit/${string}/people` | `/edit/${string}/save` | `/edit/${string}/seen` | '/habits' | '/open' | `/recent/${string}/pin` | '/signature' | '/stamps' | '/stamps/forget'
+ export type DeletePath = `/recent/${string}`
+ 
+ export const get = (path: GetPath): GetPath => path
+diff --git a/plugins/pdf/page/screens/Editor.tsx b/plugins/pdf/page/screens/Editor.tsx
+index b8e27ab6..4124059c 100644
+--- a/plugins/pdf/page/screens/Editor.tsx
++++ b/plugins/pdf/page/screens/Editor.tsx
+@@ -25,6 +25,22 @@ function useFresh(file: string, version: string, tell: (version: string) => void
+   return () => void visit('get', get(`/edit/${file}`)).then(() => setAsked((held) => held + 1))
+ }
+ 
++type Mention = { people: string[]; note: string }
++
++function usePeople(file: string, surface: ReturnType<typeof useSurface>) {
++  const call = useCall()
++  return {
++    find: async (words: string) => {
++      const { data } = await call('post', post(`/edit/${file}/people`), { words })
++      surface.send('people', { words, people: Array.isArray(data) ? data : [] })
++    },
++    tell: async ({ people, note }: Mention) => {
++      const { data } = await call('post', post(`/edit/${file}/mention`), { people, note })
++      surface.send('heard', data ?? null)
++    },
++  }
++}
++
+ const ADDED = 'added'
+ const KINDS = { pdf: ['application/pdf'], any: ['application/pdf', 'image/png', 'image/jpeg'] }
+ 
+@@ -53,7 +69,7 @@ function useAdding(file: string, added: Added | null, surface: ReturnType<typeof
+   }
+ }
+ 
+-export function Editor({ file = '', name = '', version = '', size = 0, writable = false, person = '', signature = null, stamps = [], habits = {}, added = null }: Partial<Props>) {
++export function Editor({ file = '', name = '', version = '', size = 0, writable = false, person = '', signature = null, stamps = [], habits = {}, added = null, note = null }: Partial<Props>) {
+   const t = useT()
+   const call = useCall()
+   const visit = useVisit()
+@@ -65,6 +81,7 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable
+   const [told, setTold] = useState<string | null>(null)
+   const save = useSaving(file, (answer) => surface.send('saved', answer))
+   const renew = useFresh(file, version, (newest) => surface.send('fresh', newest))
++  const people = usePeople(file, surface)
+   const adding = useAdding(file, added, surface)
+   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
+   const again = (kept: Kept, folder: string | null) => {
+@@ -103,13 +120,15 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable
+     if (type === 'pick') adding.ask(data)
+     if (type === 'signature') void call('post', post('/signature'), { drawing: typeof data === 'string' ? data : null })
+     if (type === 'stamp') void keepStamp(data)
++    if (type === 'people') void people.find(String(data))
++    if (type === 'mention') void people.tell(data as Mention)
+     if (type === 'habit') void call('post', post('/habits'), { kind: '', settings: '', ...(data as { kind?: string; settings?: string } | null) })
+     if (type === 'copy' || type === 'export') keep(keptOf(data), null)
+   }
+   return (
+     <Page title={name} fill nav="none" unsaved={bar?.losing ?? false}>
+       <Bar file={file} name={name} told={bar} surface={surface} />
+-      <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, version, size, writable, person, signature, stamps, habits }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
++      <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, version, size, writable, person, signature, stamps, habits, note }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
+       <FilePicker
+         key={asked}
+         label={t('folder')}
+diff --git a/plugins/pdf/plugin.toml b/plugins/pdf/plugin.toml
+index c5d9c313..51412632 100644
+--- a/plugins/pdf/plugin.toml
++++ b/plugins/pdf/plugin.toml
+@@ -3,3 +3,7 @@ extensions = ["pdf"]
+ types = ["application/pdf"]
+ path = "/edit/{file}"
+ write = true
++
++[notifications.mentioned]
++en = "{name} mentioned you in a comment in {file}"
++de = "{name} hat dich in einem Kommentar in {file} erwähnt"
+diff --git a/plugins/pdf/src/lib.rs b/plugins/pdf/src/lib.rs
+index a4825654..9a6dfec5 100644
+--- a/plugins/pdf/src/lib.rs
++++ b/plugins/pdf/src/lib.rs
+@@ -1,4 +1,5 @@
+ mod habits;
++mod mentions;
+ mod model;
+ mod names;
+ mod stamps;
+@@ -6,6 +7,7 @@ mod start;
+ mod work;
+ 
+ pub use habits::Habit;
++pub use mentions::{Heard, Person};
+ pub use model::{Opened, Place, Signature};
+ pub use stamps::{OwnStamp, Stamp};
+ pub use start::{Recent, Start};
+@@ -17,7 +19,7 @@ mod screens {
+     use acloud::prelude::*;
+ 
+     use crate::stamps::OwnStamp;
+-    use crate::{habits, model, stamps, start, work};
++    use crate::{habits, mentions, model, stamps, start, work};
+ 
+     #[data]
+     struct Wanted {
+@@ -61,6 +63,17 @@ mod screens {
+         name: String,
+     }
+ 
++    #[data]
++    struct Mentioned {
++        people: Vec<String>,
++        note: String,
++    }
++
++    #[data]
++    struct Noted {
++        note: Option<String>,
++    }
++
+     #[data]
+     struct Pin {
+         pinned: bool,
+@@ -84,13 +97,13 @@ mod screens {
+     }
+ 
+     #[get("/edit/{file}", read_only)]
+-    fn edit(file: String) -> Result<Answer> {
+-        work::screen(&file, None)
++    fn edit(file: String, noted: Query<Noted>) -> Result<Answer> {
++        work::screen(&file, None, noted.0.note)
+     }
+ 
+     #[get("/edit/{file}/with/{other}", read_only)]
+     fn edit_with(file: String, other: String) -> Result<Answer> {
+-        work::screen(&file, Some(&other))
++        work::screen(&file, Some(&other), None)
+     }
+ 
+     #[post("/signature")]
+@@ -128,6 +141,18 @@ mod screens {
+         data(&work::save(&file, &version.version)?)
+     }
+ 
++    #[post("/edit/{file}/people")]
++    fn people(file: String, wanted: Json<Wanted>) -> Result<Answer> {
++        let words = wanted.0.words.unwrap_or_default();
++        data(&mentions::people(&file, &words)?)
++    }
++
++    #[post("/edit/{file}/mention")]
++    fn mention(file: String, mentioned: Json<Mentioned>) -> Result<Answer> {
++        let Mentioned { people, note } = mentioned.0;
++        data(&mentions::tell(&file, people, &note)?)
++    }
++
+     #[post("/edit/{file}/export")]
+     fn export(file: String, export: Json<Export>) -> Result<Answer> {
+         let Export { folder, names } = export.0;
+diff --git a/plugins/pdf/src/mentions.rs b/plugins/pdf/src/mentions.rs
+new file mode 100644
+index 00000000..7f30ef67
+--- /dev/null
++++ b/plugins/pdf/src/mentions.rs
+@@ -0,0 +1,81 @@
++use acloud::directory::{self, Party, PartyKind};
++use acloud::notifications::Notification;
++use acloud::prelude::*;
++use acloud::sharing::Grantee;
++
++use crate::work;
++
++const SHOWN: usize = 8;
++const ASKED: u32 = 50;
++const MOST_AT_ONCE: usize = 20;
++const LONGEST_NOTE: usize = 100;
++
++#[data]
++pub struct Person {
++    pub id: String,
++    pub name: String,
++    pub account: Option<String>,
++}
++
++#[data]
++pub struct Heard {
++    pub told: Vec<String>,
++    pub missing: Vec<String>,
++}
++
++pub fn people(file: &str, words: &str) -> Result<Vec<Person>> {
++    work::openable(file)?;
++    let own = me()?.id;
++    let found = directory::find(words, ASKED)?;
++    let found: Vec<Party> = found
++        .into_iter()
++        .filter(|party| party.kind == PartyKind::User && party.id != own)
++        .take(SHOWN)
++        .collect();
++    let ids: Vec<&str> = found.iter().map(|party| party.id.as_str()).collect();
++    let accounts = directory::accounts(&ids)?;
++    Ok(found
++        .iter()
++        .zip(accounts)
++        .map(|(party, account)| Person {
++            id: party.id.clone(),
++            name: party.name.clone(),
++            account,
++        })
++        .collect())
++}
++
++fn address(file: &str, note: &str) -> String {
++    let plain = |letter: char| letter.is_ascii_alphanumeric() || "-_.".contains(letter);
++    if note.is_empty() || note.len() > LONGEST_NOTE || !note.chars().all(plain) {
++        return format!("/edit/{file}?note=any");
++    }
++    format!("/edit/{file}?note={note}")
++}
++
++pub fn tell(file: &str, people: Vec<String>, note: &str) -> Result<Heard> {
++    let entry = work::openable(file)?;
++    if people.len() > MOST_AT_ONCE {
++        return Err(Error::invalid("too many people at once"));
++    }
++    let own = me()?;
++    let named: Vec<Grantee> = people.into_iter().map(Grantee::User).collect();
++    let notification = Notification::new("mentioned", &entry, address(&entry.id, note))
++        .argument("name", own.name)
++        .argument("file", entry.name.clone());
++    let mut heard = Heard {
++        told: Vec::new(),
++        missing: Vec::new(),
++    };
++    for person in directory::lookup(&named)? {
++        if person.id == own.id {
++            continue;
++        }
++        let list = match notification.send(&[person.id])? {
++            0 => &mut heard.missing,
++            _ => &mut heard.told,
++        };
++        list.push(person.name);
++    }
++    Ok(heard)
++}
+diff --git a/plugins/pdf/src/work.rs b/plugins/pdf/src/work.rs
+index db4db9f0..0bed6534 100644
+--- a/plugins/pdf/src/work.rs
++++ b/plugins/pdf/src/work.rs
+@@ -33,6 +33,7 @@ pub struct Editor {
+     pub stamps: Vec<OwnStamp>,
+     pub habits: BTreeMap<String, String>,
+     pub added: Option<Added>,
++    pub note: Option<String>,
+ }
+ 
+ #[data]
+@@ -80,7 +81,7 @@ pub fn keep_signature(drawing: Option<&str>) -> Result<()> {
+     model::keep_signature(drawing)
+ }
+ 
+-pub fn screen(file: &str, other: Option<&str>) -> Result<Answer> {
++pub fn screen(file: &str, other: Option<&str>, note: Option<String>) -> Result<Answer> {
+     let entry = openable(file)?;
+     let added = other.map(added).transpose()?;
+     let beside = added.as_ref().map(|added| added.file.clone());
+@@ -95,6 +96,7 @@ pub fn screen(file: &str, other: Option<&str>) -> Result<Answer> {
+         stamps: stamps::kept()?,
+         habits: habits::kept()?,
+         added,
++        note,
+     })?;
+     let answer = answer.drive_file("content", &entry.id, Presentation::Download);
+     Ok(match beside {
+diff --git a/plugins/pdf/surface/core/file.ts b/plugins/pdf/surface/core/file.ts
+index d3c82d1a..1da52344 100644
+--- a/plugins/pdf/surface/core/file.ts
++++ b/plugins/pdf/surface/core/file.ts
+@@ -1,2 +1,2 @@
+ export type KeptStamp = { name: string; picture: string; width: number; height: number }
+-export type OpenFile = { file: string; name: string; version: string; size: number; writable: boolean; person: string; signature: string | null; stamps: KeptStamp[]; habits: Record<string, string> }
++export type OpenFile = { file: string; name: string; version: string; size: number; writable: boolean; person: string; signature: string | null; stamps: KeptStamp[]; habits: Record<string, string>; note: string | null }
+diff --git a/plugins/pdf/surface/core/mentions.ts b/plugins/pdf/surface/core/mentions.ts
+new file mode 100644
+index 00000000..b8e199f5
+--- /dev/null
++++ b/plugins/pdf/surface/core/mentions.ts
+@@ -0,0 +1,84 @@
++import type { SurfaceArea } from '@a-cloud/ui/surface'
++import type { Saving } from './saving.ts'
++
++export type Person = { id: string; name: string; account: string | null }
++export type Heard = { told: string[]; missing: string[] }
++type Asked = { from: number; words: string }
++type Waiting = { people: string[]; note: string }
++
++const LONGEST = 40
++const LETTER = /[\p{L}\p{N}]/u
++
++export function askedAt(text: string, caret: number): Asked | null {
++  const from = text.lastIndexOf('@', caret - 1)
++  if (from < 0 || caret - from > LONGEST || LETTER.test(text[from - 1] ?? '')) return null
++  const words = text.slice(from + 1, caret)
++  return /\n|^\s|\s\S*\s/.test(words) ? null : { from, words }
++}
++
++export function withPerson(text: string, { from, words }: Asked, name: string): { text: string; caret: number } {
++  const rest = text.slice(from + 1 + words.length)
++  const put = `${text.slice(0, from)}@${name}${rest === '' || LETTER.test(rest[0] ?? '') ? ' ' : ''}`
++  return { text: put + rest, caret: put.length }
++}
++
++export const alone = ({ name }: Person, people: readonly Person[]): boolean => people.filter((other) => other.name === name).length === 1
++
++function stands(text: string, name: string): boolean {
++  for (let at = text.indexOf(`@${name}`); at >= 0; at = text.indexOf(`@${name}`, at + 1)) {
++    if (!LETTER.test(text[at + 1 + name.length] ?? '')) return true
++  }
++  return false
++}
++
++export class Mentions {
++  onHeard: (heard: Heard | null) => void = () => undefined
++  private known = new Map<string, string>()
++  private waiting: Waiting[] = []
++  private asking: { words: string; resolve: (people: Person[]) => void } | null = null
++
++  constructor(
++    private surface: Pick<SurfaceArea, 'send' | 'onMessage'>,
++    private saving: Pick<Saving, 'store'>,
++  ) {
++    surface.onMessage(({ type, data }) => {
++      if (type === 'people') this.found(data as { words: string; people: Person[] })
++      if (type === 'heard') this.onHeard(data as Heard | null)
++    })
++    saving.store.subscribe(() => this.flush())
++  }
++
++  find(words: string): Promise<Person[]> {
++    this.asking?.resolve([])
++    return new Promise((resolve) => {
++      this.asking = { words, resolve }
++      this.surface.send('people', words)
++    })
++  }
++
++  choose({ id, name }: Person): void {
++    this.known.set(name, id)
++  }
++
++  newIn(text: string, before = ''): string[] {
++    return [...this.known].filter(([name]) => stands(text, name) && !stands(before, name)).map(([, id]) => id)
++  }
++
++  tell(people: string[], note: string): void {
++    if (people.length === 0) return
++    this.waiting.push({ people, note })
++    this.flush()
++  }
++
++  private found({ words, people }: { words: string; people: Person[] }): void {
++    if (this.asking?.words !== words) return
++    for (const person of people) if (!this.known.has(person.name) && alone(person, people)) this.choose(person)
++    this.asking.resolve(people)
++    this.asking = null
++  }
++
++  private flush(): void {
++    if (this.saving.store.get().state !== 'saved') return
++    for (const one of this.waiting.splice(0)) this.surface.send('mention', one)
++  }
++}
+diff --git a/plugins/pdf/surface/panels.css b/plugins/pdf/surface/panels.css
+index 68017277..3dfa2133 100644
+--- a/plugins/pdf/surface/panels.css
++++ b/plugins/pdf/surface/panels.css
+@@ -47,6 +47,10 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
+ .thread .jump i { width: 10px; height: 10px; border-radius: 50%; }
+ .thread .jump small { grid-column: 2; }
+ .thread p { overflow-wrap: anywhere; white-space: pre-wrap; }
++.naming ul { display: grid; gap: 2px; margin: 4px 0 0; padding: 4px; list-style: none; border: 1px solid var(--border); border-radius: 8px; max-height: 176px; overflow: auto; }
++.naming li { padding: 6px 8px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
++.naming small { color: var(--muted-foreground); }
++.naming li[aria-selected=true], .naming li:hover { background: var(--muted); }
+ .thread footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+ .thread > footer { justify-content: flex-start; }
+ .thread > footer > button:first-child { color: var(--tint); font-weight: 500; }
+diff --git a/plugins/pdf/surface/pdf/Editor.tsx b/plugins/pdf/surface/pdf/Editor.tsx
+index a9c36bf1..12783b54 100644
+--- a/plugins/pdf/surface/pdf/Editor.tsx
++++ b/plugins/pdf/surface/pdf/Editor.tsx
+@@ -3,12 +3,14 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
+ import type { OpenFile } from '../core/file.ts'
+ import type { Saving } from '../core/saving.ts'
+ import type { Together } from '../core/together.ts'
++import { Mentions } from '../core/mentions.ts'
+ import { Faces } from '../ui/Faces.tsx'
+ import { AboutDialog } from './AboutDialog.tsx'
+ import { useBar } from './bar.ts'
+ import { Controls } from './Controls.tsx'
+ import { HostContext, newFrame, useFrame, useHost, type Host, type Panel } from './host.ts'
+ import { useKeys } from './keys.ts'
++import { useMentions } from './mentioned.ts'
+ import { foundAgain, reached, sameComment } from './model.ts'
+ import { drawnOf } from './signature.ts'
+ import { Unsaved, Crashed, Cut, Notices, Reading, Scripted, Signed, Told } from './Notices.tsx'
+@@ -53,6 +55,7 @@ function hostOf({ surface, session, saving, live }: Props, goer: Goer): Host {
+     session,
+     saving,
+     live,
++    mentions: new Mentions(surface, saving),
+     file: surface.data,
+     frame: newFrame(drawnOf(surface.data.signature), surface.data.stamps.map(stampOf), surface.data.habits),
+     go: (to) => goer.current(to),
+@@ -114,6 +117,7 @@ function Frame({ goer }: { goer: Goer }) {
+   useBar(host)
+   useKeys(host, useWords())
+   useOneSheet(host)
++  useMentions(host)
+   useEffect(() => {
+     const hidden = () => void (document.visibilityState === 'hidden' && host.saving.now())
+     const left = () => void host.saving.now()
+diff --git a/plugins/pdf/surface/pdf/Naming.tsx b/plugins/pdf/surface/pdf/Naming.tsx
+new file mode 100644
+index 00000000..1d5cb854
+--- /dev/null
++++ b/plugins/pdf/surface/pdf/Naming.tsx
+@@ -0,0 +1,94 @@
++import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
++import { flushSync } from 'react-dom'
++import { alone, askedAt, withPerson, type Person } from '../core/mentions.ts'
++import { useWords } from '../core/words.ts'
++import { useHost } from './host.ts'
++
++const REST_MS = 120
++
++type Props = { label: string; text: string; onWrite: (text: string) => void }
++
++function usePeople(words: string | null): readonly Person[] {
++  const { mentions } = useHost()
++  const [people, setPeople] = useState<readonly Person[]>([])
++  useEffect(() => {
++    if (words === null) return setPeople([])
++    let gone = false
++    const timer = setTimeout(() => void mentions.find(words).then((found) => !gone && setPeople(found)), REST_MS)
++    return () => ((gone = true), clearTimeout(timer))
++  }, [words, mentions])
++  return people
++}
++
++export function Naming({ label, text, onWrite }: Props) {
++  const { mentions } = useHost()
++  const say = useWords()
++  const id = useId()
++  const field = useRef<HTMLTextAreaElement>(null)
++  const [caret, setCaret] = useState(text.length)
++  const [left, setLeft] = useState<number | null>(null)
++  const [at, setAt] = useState(0)
++  const asked = askedAt(text, caret)
++  const open = asked !== null && asked.from !== left
++  const people = usePeople(open ? asked.words : null)
++  const shown = open ? people : []
++  const chosen = Math.min(at, shown.length - 1)
++  const look = () => setCaret(field.current?.selectionStart ?? 0)
++  const choose = (person: Person | undefined) => {
++    if (!asked || !person) return
++    const next = withPerson(text, asked, person.name)
++    mentions.choose(person)
++    flushSync(() => {
++      onWrite(next.text)
++      setCaret(next.caret)
++      setLeft(asked.from)
++    })
++    field.current?.setSelectionRange(next.caret, next.caret)
++  }
++  const press = (event: KeyboardEvent) => {
++    if (shown.length === 0 || event.ctrlKey || event.metaKey) return
++    const step = { ArrowDown: 1, ArrowUp: shown.length - 1 }[event.key]
++    if (step) setAt((chosen + step) % shown.length)
++    else if (event.key === 'Enter' || event.key === 'Tab') choose(shown[chosen])
++    else if (event.key === 'Escape') setLeft(asked?.from ?? null)
++    else return
++    event.preventDefault()
++    event.stopPropagation()
++  }
++  return (
++    <div className="naming">
++      <textarea
++        ref={field}
++        autoFocus
++        rows={3}
++        aria-label={label}
++        placeholder={`${label}, ${say(['@ names someone', '@ erwähnt jemanden'])}`}
++        aria-autocomplete="list"
++        aria-controls={shown.length > 0 ? id : undefined}
++        aria-activedescendant={shown.length > 0 ? `${id}-${chosen}` : undefined}
++        value={text}
++        onChange={(event) => {
++          onWrite(event.currentTarget.value)
++          if (askedAt(event.currentTarget.value, event.currentTarget.selectionStart) === null) setLeft(null)
++          setAt(0)
++          look()
++        }}
++        onSelect={look}
++        onKeyDown={press}
++      />
++      {shown.length > 0 ? (
++        <ul id={id} role="listbox" aria-label={say(['People', 'Personen'])}>
++          {shown.map((person, place) => (
++            <li key={person.id} id={`${id}-${place}`} role="option" aria-selected={place === chosen} onPointerDown={(event) => (event.preventDefault(), choose(person))}>
++              {person.name}
++              {alone(person, shown) ? null : <small> {person.account}</small>}
++            </li>
++          ))}
++        </ul>
++      ) : null}
++      <p className="unseen" role="status">
++        {shown.length > 0 ? say([`${shown.length} people, choose with the arrow keys`, `${shown.length} Personen, wähle mit den Pfeiltasten`]) : ''}
++      </p>
++    </div>
++  )
++}
+diff --git a/plugins/pdf/surface/pdf/host.ts b/plugins/pdf/surface/pdf/host.ts
+index cb6de87b..547efa86 100644
+--- a/plugins/pdf/surface/pdf/host.ts
++++ b/plugins/pdf/surface/pdf/host.ts
+@@ -2,6 +2,7 @@ import { createContext, use } from 'react'
+ import type { SurfaceArea } from '@a-cloud/ui/surface'
+ import type { OpenFile } from '../core/file.ts'
+ import type { Saving } from '../core/saving.ts'
++import type { Mentions } from '../core/mentions.ts'
+ import type { Together } from '../core/together.ts'
+ import { Store, useStore } from '../core/store.ts'
+ import { turned, type Fit, type Side } from './layout.ts'
+@@ -100,6 +101,7 @@ export type Host = {
+   session: Session
+   saving: Saving
+   live: Together
++  mentions: Mentions
+   frame: Store<Frame>
+   go: (to: { page: number; y?: number; box?: readonly number[] }) => void
+   follow: (to: Goal | null) => void
+diff --git a/plugins/pdf/surface/pdf/mentioned.ts b/plugins/pdf/surface/pdf/mentioned.ts
+new file mode 100644
+index 00000000..7628ec8a
+--- /dev/null
++++ b/plugins/pdf/surface/pdf/mentioned.ts
+@@ -0,0 +1,31 @@
++import { useEffect } from 'react'
++import type { Heard } from '../core/mentions.ts'
++import { useWords, type Words } from '../core/words.ts'
++import { openRail, type Host } from './host.ts'
++
++export function answerOf(heard: Heard | null): Words {
++  if (!heard) return ['The people you named could not be told. Tell them yourself.', 'Die erwähnten Personen ließen sich nicht benachrichtigen. Sag ihnen selbst Bescheid.']
++  const [told, missing] = [heard.told.join(', '), heard.missing.join(', ')]
++  const reached: Words = told ? [`Told: ${told}. `, `Benachrichtigt: ${told}. `] : ['', '']
++  const shut: Words = missing ? [`${missing} cannot open this file and was not told. Share it first.`, `${missing} kann diese Datei nicht öffnen und wurde nicht benachrichtigt. Teile sie erst.`] : ['', '']
++  return [`${reached[0]}${shut[0]}`.trim(), `${reached[1]}${shut[1]}`.trim()]
++}
++
++function showNote(host: Host, note: string): void {
++  const found = host.session.store.get().view.comments.find(({ name }) => name === note)
++  openRail(host, 'comments')
++  if (!found) return
++  host.frame.set({ comment: { page: found.page, index: found.index } })
++  host.go({ page: found.page, box: found.box })
++}
++
++export function useMentions(host: Host): void {
++  const say = useWords()
++  useEffect(() => {
++    host.mentions.onHeard = (heard) => {
++      const words = say(answerOf(heard))
++      if (words) host.frame.set({ told: words })
++    }
++  }, [host, say])
++  useEffect(() => void (host.file.note && showNote(host, host.file.note)), [host])
++}
+diff --git a/plugins/pdf/surface/pdf/rails/Comments.tsx b/plugins/pdf/surface/pdf/rails/Comments.tsx
+index 8902cd10..119a30d4 100644
+--- a/plugins/pdf/surface/pdf/rails/Comments.tsx
++++ b/plugins/pdf/surface/pdf/rails/Comments.tsx
+@@ -4,6 +4,7 @@ import { useWords } from '../../core/words.ts'
+ import { IconButton } from '../../ui/Button.tsx'
+ import { Popup } from '../../ui/Popup.tsx'
+ import { ownKeys, useDraft } from '../draft.ts'
++import { Naming } from '../Naming.tsx'
+ import { useFrame, useHost, useMay, useSession } from '../host.ts'
+ import { kindOf, removeComment } from '../layers/Annotations.tsx'
+ import { sameComment, type Comment } from '../model.ts'
+@@ -35,7 +36,7 @@ function Writing({ start, words, onKeep, onLeave }: { start: string; words: read
+         if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) keep()
+       }}
+     >
+-      <textarea autoFocus rows={3} aria-label={say(words)} placeholder={say(words)} value={text} onChange={(event) => write(event.currentTarget.value)} />
++      <Naming label={say(words)} text={text} onWrite={write} />
+       <footer>
+         <button type="button" onClick={leave}>
+           {say(['Cancel', 'Abbrechen'])}
+@@ -97,7 +98,9 @@ function Thread({ comment, answers }: { comment: Comment; answers: readonly Comm
+   const keep = (text: string) => {
+     leave()
+     const there = host.session.store.get().view.comments.find((entry) => sameComment(entry, comment))
+-    if (text && there?.kind === comment.kind && there.text === comment.text) void host.session.act({ on: 'comment', do: open === 'answer' ? 'answer' : 'write', page, index, text })
++    if (!text || there?.kind !== comment.kind || there.text !== comment.text) return
++    const named = host.mentions.newIn(text, open === 'answer' ? '' : (comment.text ?? ''))
++    void host.session.act({ on: 'comment', do: open === 'answer' ? 'answer' : 'write', page, index, text }).then((acted) => acted && host.mentions.tell(named, comment.name ?? ''))
+   }
+   const jump = () => {
+     host.frame.set({ comment: { page, index }, tool: 'select' })
+diff --git a/plugins/pdf/surface/tests/mentions.test.ts b/plugins/pdf/surface/tests/mentions.test.ts
+new file mode 100644
+index 00000000..19e7165d
+--- /dev/null
++++ b/plugins/pdf/surface/tests/mentions.test.ts
+@@ -0,0 +1,72 @@
++import { expect, test } from 'vitest'
++import type { Json } from '@a-cloud/ui/protocol'
++import { askedAt, Mentions, withPerson } from '../core/mentions.ts'
++import type { SaveState } from '../core/saving.ts'
++import { Store } from '../core/store.ts'
++
++const PIA = { id: '2', name: 'Pia Nord', account: 'pia' }
++
++function desk() {
++  const sent: [string, Json | undefined][] = []
++  let hear: (message: { type: string; data: Json }) => void = () => undefined
++  const store = new Store<{ state: SaveState }>({ state: 'saved' })
++  const surface = { send: (type: string, data?: Json) => void sent.push([type, data]), onMessage: (handler: typeof hear) => ((hear = handler), () => undefined) }
++  return { sent, store, hear: (type: string, data: Json) => hear({ type, data }), mentions: new Mentions(surface, { store }) }
++}
++
++test('people are asked for behind an @ and not inside an address', () => {
++  const at = (text: string) => askedAt(text, text.length)?.words ?? null
++
++  expect([at('@'), at('See @pi'), at('(@Pia No'), at('one\n@p')]).toEqual(['', 'pi', 'Pia No', 'p'])
++  expect([at('pia@example'), at('@ pia'), at('@Pia Nord please'), at('@pi\nnext'), at('none')]).toEqual([null, null, null, null, null])
++})
++
++test('a chosen name takes the place of what was typed', () => {
++  const text = 'Ask @pi, thanks'
++  const asked = askedAt(text, 7)
++
++  expect(asked && withPerson(text, asked, PIA.name)).toEqual({ text: 'Ask @Pia Nord, thanks', caret: 13 })
++  expect(withPerson('@p', { from: 0, words: 'p' }, PIA.name)).toEqual({ text: '@Pia Nord ', caret: 10 })
++  expect(withPerson('@p now', { from: 0, words: 'p' }, PIA.name)).toEqual({ text: '@Pia Nord now', caret: 9 })
++})
++
++test('only chosen people who still stand in the text count, and nobody twice', () => {
++  const { mentions } = desk()
++  mentions.choose(PIA)
++
++  expect(mentions.newIn('@Pia Nord, look')).toEqual(['2'])
++  expect(mentions.newIn('@Pia Nordmann, look')).toEqual([])
++  expect(mentions.newIn('@Ben Example, look')).toEqual([])
++  expect(mentions.newIn('@Pia Nord, look here', '@Pia Nord, look')).toEqual([])
++})
++
++test('nobody hears of a comment that is not saved', () => {
++  const { sent, store, mentions } = desk()
++  store.set({ state: 'changed' })
++
++  mentions.tell(['2'], 'a-1')
++  store.set({ state: 'failed' })
++  expect(sent).toEqual([])
++
++  store.set({ state: 'saved' })
++  store.set({ state: 'saved' })
++  expect(sent).toEqual([['mention', { people: ['2'], note: 'a-1' }]])
++})
++
++test('only the answer to the last question is shown', async () => {
++  const { hear, mentions } = desk()
++  const first = mentions.find('p')
++  const second = mentions.find('pi')
++  hear('people', { words: 'p', people: [{ id: '3', name: 'Paul', account: 'paul' }] })
++  hear('people', { words: 'pi', people: [PIA] })
++
++  expect([await first, await second]).toEqual([[], [PIA]])
++})
++
++test('a name typed out counts too, unless two people have it', async () => {
++  const { hear, mentions } = desk()
++  void mentions.find('')
++  hear('people', { words: '', people: [PIA, { id: '4', name: 'Kim Lee', account: 'kim' }, { id: '5', name: 'Kim Lee', account: 'kim.lee' }] })
++
++  expect(mentions.newIn('@Pia Nord and @Kim Lee')).toEqual(['2'])
++})
+diff --git a/plugins/pdf/tests/suite.rs b/plugins/pdf/tests/suite.rs
+index 5087f1a7..21fd85c9 100644
+--- a/plugins/pdf/tests/suite.rs
++++ b/plugins/pdf/tests/suite.rs
+@@ -2,5 +2,8 @@
+ #[path = "suite/habits.rs"]
+ mod habits;
+ #[cfg(test)]
++#[path = "suite/mentions.rs"]
++mod mentions;
++#[cfg(test)]
+ #[path = "suite/visits.rs"]
+ mod visits;
+diff --git a/plugins/pdf/tests/suite/mentions.rs b/plugins/pdf/tests/suite/mentions.rs
+new file mode 100644
+index 00000000..2fbd66a3
+--- /dev/null
++++ b/plugins/pdf/tests/suite/mentions.rs
+@@ -0,0 +1,85 @@
++use acloud::http::Method;
++use acloud::pages::Answer;
++use acloud::serde_json::{Value, json};
++use acloud::sharing::Grantee;
++use acloud::testing::TestApp;
++
++use crate::visits::{opened, props, started};
++
++fn with_people() -> acloud::Result<TestApp> {
++    let mut app = started()?;
++    app.stand_ins().add_person("2", "Pia Nord");
++    app.stand_ins().add_person("3", "Ben Example");
++    Ok(app)
++}
++
++fn mention(app: &mut TestApp, file: &str, people: &[&str], note: &str) -> Answer {
++    let asked = json!({ "people": people, "note": note });
++    app.visit(Method::Post, &format!("/edit/{file}/mention"), &asked)
++}
++
++fn paths(app: &mut TestApp) -> Vec<(Vec<String>, String)> {
++    let held = app.stand_ins();
++    let sent = held.notifications.iter();
++    sent.map(|(to, one)| (to.clone(), one.path.clone()))
++        .collect()
++}
++
++#[test]
++fn who_may_open_the_file_hears_of_a_mention_and_the_others_are_named() -> acloud::Result<()> {
++    let mut app = with_people()?;
++    let file = opened(&mut app, "Trip.pdf", true);
++    app.stand_ins()
++        .share_file(&file, Grantee::User("2".to_owned()), false);
++
++    let heard = props(mention(&mut app, &file, &["1", "2", "3"], "a-1"));
++
++    assert_eq!(
++        heard,
++        json!({ "told": ["Pia Nord"], "missing": ["Ben Example"] })
++    );
++    let expected = (vec!["2".to_owned()], format!("/edit/{file}?note=a-1"));
++    assert_eq!(paths(&mut app), [expected]);
++    Ok(())
++}
++
++#[test]
++fn a_strange_name_of_a_note_never_reaches_the_address() -> acloud::Result<()> {
++    let mut app = with_people()?;
++    let file = opened(&mut app, "Trip.pdf", true);
++    app.stand_ins().share_file(&file, Grantee::Everyone, false);
++
++    for note in ["a&b=c", "../x", "", &"n".repeat(101)] {
++        mention(&mut app, &file, &["2"], note);
++    }
++    let many: Vec<&str> = vec!["2"; 21];
++    let refused = mention(&mut app, &file, &many, "a-1");
++
++    assert!(matches!(refused, Answer::Invalid(_)));
++    let expected = format!("/edit/{file}?note=any");
++    assert_eq!(paths(&mut app).len(), 4);
++    assert!(paths(&mut app).iter().all(|(_, path)| *path == expected));
++    Ok(())
++}
++
++#[test]
++fn people_are_found_by_name_without_oneself_and_only_beside_an_open_file() -> acloud::Result<()> {
++    let mut app = with_people()?;
++    let file = opened(&mut app, "Trip.pdf", true);
++    let hidden = app.stand_ins().add_file(None, "Diary.pdf", b"mine");
++    let mut people = |file: &str, words: &str| {
++        let asked = json!({ "words": words });
++        app.visit(Method::Post, &format!("/edit/{file}/people"), &asked)
++    };
++
++    let found = props(people(&file, "pia"));
++    let all = props(people(&file, ""));
++    let elsewhere = people(&hidden, "pia");
++
++    assert_eq!(found[0]["id"], "2");
++    assert_eq!(found[0]["name"], "Pia Nord");
++    let ids = |all: &Value| all.as_array().map_or(0, Vec::len);
++    assert_eq!(ids(&all), 2);
++    assert!(!matches!(elsewhere, Answer::Data(_)));
++    Ok(())
++}
+-- 
+2.43.0
+
