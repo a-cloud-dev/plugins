@@ -40,4 +40,10 @@ Nothing is cached: who left is missing in the next answer. An app that keeps the
 ## Not run
 
 - The other 338 server tests, 17 that need further services, and the browser tests.
-- A plugin built with this SDK in a running a.cloud. The test guest calls `members` through the real interface.
+
+## The wiki's half
+
+`wiki/0001-….patch` lets the wiki share a page with a group. It applies to `app/wiki` at 7eb52cc6 and joins once a named pair holds `members`; nothing in it needs a migration.
+
+- With both patches on the pair of 0.93.1 (they apply to 335dd949 and 8abe0cfa without a conflict): 40 and 196 tests of the wiki, its page tests and `xtask verify` are green.
+- On a running a.cloud with this patch, before 0.93.1: Ada, who is not in the group, shared a page, and both members were told once. Ada saw the name of the group and no list. A group of 10,002 people was told within about two seconds, the request itself took 117 to 128 ms.

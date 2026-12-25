@@ -1,0 +1,685 @@
+From 7839f294f21be788ec7451d596f02610c12b09c9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 10:18:23 +0000
+Subject: [PATCH] feat: share a page with a group
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7w3Au8BUNc51KhwNfG
+---
+ plugins/wiki/page/dialogs/Share.tsx   | 39 +++++++++------
+ plugins/wiki/page/generated.ts        |  2 +-
+ plugins/wiki/page/texts/sharing.de.ts |  2 +
+ plugins/wiki/page/texts/sharing.en.ts |  2 +
+ plugins/wiki/src/asking.rs            |  7 ++-
+ plugins/wiki/src/crews.rs             | 60 +++++++++++++++++++++++
+ plugins/wiki/src/exchange.rs          |  5 ++
+ plugins/wiki/src/jobs.rs              | 24 ++++++++-
+ plugins/wiki/src/letting.rs           | 64 +++++++++++++++++-------
+ plugins/wiki/src/lib.rs               |  1 +
+ plugins/wiki/src/notify.rs            |  6 +++
+ plugins/wiki/src/restrictions.rs      |  7 +++
+ plugins/wiki/src/sharing.rs           | 67 ++++++++++++++++++++-----
+ plugins/wiki/tests/telling.rs         | 70 +++++++++++++++++++++++++++
+ 14 files changed, 307 insertions(+), 49 deletions(-)
+ create mode 100644 plugins/wiki/src/crews.rs
+
+diff --git a/plugins/wiki/page/dialogs/Share.tsx b/plugins/wiki/page/dialogs/Share.tsx
+index 211b949b..da0157e6 100644
+--- a/plugins/wiki/page/dialogs/Share.tsx
++++ b/plugins/wiki/page/dialogs/Share.tsx
+@@ -2,10 +2,11 @@ import { Button, Dialog, List, ListItem, Row, Select, Stack, Text, TextField, us
+ import { useAsk, type Act } from '../shared/act.ts'
+ import { fill } from '../shared/format.ts'
+ import type { Party } from '../shared/types.ts'
+-import { PeoplePicker } from './PeoplePicker.tsx'
++import { PeoplePicker, same } from './PeoplePicker.tsx'
+ 
+ type Door = { is_open: boolean; may_open: boolean; space: string | null; pages: string[] }
+ 
++const keyOf = (party: Party): string => `${party.kind}:${party.id}`
+ const ROLES = ['view', 'comment', 'edit']
+ 
+ export function Share({ page, me, chosen, act, onClose }: { page: number; me: string; chosen: Party[]; act: Act; onClose: () => void }) {
+@@ -16,43 +17,49 @@ export function Share({ page, me, chosen, act, onClose }: { page: number; me: st
+   const { ask } = useAsk()
+   const [doors, setDoors] = useState<Record<string, Door | null>>({})
+   const [role, setRole] = useState('view')
+-  const closed = people.flatMap((one) => {
+-    const door = doors[one.id]
+-    return door && !door.is_open ? [door] : []
+-  })
++  const closedOf = (kind: string) =>
++    people.flatMap((one) => {
++      const door = doors[keyOf(one)]
++      return one.kind === kind && door && !door.is_open ? [door] : []
++    })
+   const look = async (party: Party) => {
+-    const door = await ask<Door | null>(`/pages/${page}/share/${encodeURIComponent(party.id)}`, null)
+-    setDoors((all) => ({ ...all, [party.id]: door }))
++    const door = await ask<Door | null>(`/pages/${page}/share/${party.kind === 'group' ? 'groups/' : ''}${encodeURIComponent(party.id)}`, null)
++    setDoors((all) => ({ ...all, [keyOf(party)]: door }))
+   }
+   const add = (party: Party) => {
+     setPeople([...people, party])
+     void look(party)
+   }
+   useEffect(() => chosen.forEach((party) => void look(party)), [])
++  const closed = closedOf('user')
+   const isStuck = closed.some((door) => !door.may_open)
+-  const opened = closed.filter((door) => door.may_open)
++  const mayOpen = [...closed, ...closedOf('group')].filter((door) => door.may_open)
++  const roles = [...(closed.length === 0 ? ['none'] : []), ...(mayOpen.some((door) => door.space !== null) ? ROLES : ['view'])]
++  const chosenRole = roles.includes(role) ? role : 'view'
++  const opened = chosenRole === 'none' ? [] : mayOpen
+   const spaces = opened.flatMap((door) => (door.space === null ? [] : [door.space]))
+   const pages = opened.flatMap((door) => door.pages)
+   const told = [...[...new Set(spaces)].map((title) => fill(t('share.opens.space'), { title })), ...[...new Set(pages)].map((title) => fill(t('share.opens.page'), { title })), ...(isStuck ? [t('share.stuck')] : [])]
++  const idsOf = (kind: string) => people.filter((one) => one.kind === kind).map((one) => one.id)
+   const send = async () => {
+-    const done = await act.run('post', `/pages/${page}/share`, { people: people.map((one) => one.id), words, ...(closed.length === 0 ? {} : { role }) }, t('share.done'))
++    const done = await act.run('post', `/pages/${page}/share`, { people: idsOf('user'), groups: idsOf('group'), words, ...(opened.length === 0 ? {} : { role: chosenRole }) }, t('share.done'))
+     if (done) onClose()
+     else setFailed(true)
+   }
+   return (
+     <Dialog title={t('share.title')} description={t('share.body')} open onClose={onClose}>
+       <Stack gap={3}>
+-        <PeoplePicker label={t('share.people')} persons without={[{ kind: 'user', id: me, name: '' }, ...people]} onPick={add} />
++        <PeoplePicker label={t('share.people')} without={[{ kind: 'user', id: me, name: '' }, ...people]} onPick={add} />
+         {people.length === 0 ? null : (
+           <List label={t('share.people')}>
+             {people.map((one) => (
+               <ListItem
+-                key={one.id}
++                key={keyOf(one)}
+                 title={one.name}
+-                description={doors[one.id]?.is_open === false ? t('share.closed') : undefined}
++                description={one.kind === 'group' ? t('share.group') : doors[keyOf(one)]?.is_open === false ? t('share.closed') : undefined}
+                 leading={[{ kind: 'avatar', name: one.name }]}
+                 actions={[{ id: 'remove', icon: 'close', label: fill(t('people.remove'), { name: one.name }) }]}
+-                onAction={() => setPeople(people.filter((other) => other.id !== one.id))}
++                onAction={() => setPeople(people.filter((other) => !same(other, one)))}
+               />
+             ))}
+           </List>
+@@ -62,13 +69,13 @@ export function Share({ page, me, chosen, act, onClose }: { page: number; me: st
+             {line}
+           </Text>
+         ))}
+-        {spaces.length > 0 ? <Select label={t('share.role')} value={role} onChange={setRole} options={ROLES.map((value) => ({ value, label: t(`role.${value}`) }))} /> : null}
++        {mayOpen.length > 0 && roles.length > 1 ? <Select label={t('share.role')} value={chosenRole} onChange={setRole} options={roles.map((value) => ({ value, label: t(value === 'none' ? 'share.none' : `role.${value}`) }))} /> : null}
+         <TextField label={t('share.words')} multiline maxLength={300} value={words} onChange={setWords} />
+         {failed && act.message !== '' ? <Text tone="danger">{act.message}</Text> : null}
+         <Row align="end" gap={2}>
+           <Button onPress={onClose}>{t('cancel')}</Button>
+-          <Button variant="filled" onPress={() => void send()} disabled={act.busy || people.length === 0 || people.some((one) => doors[one.id] === undefined) || isStuck}>
+-            {t(closed.length === 0 ? 'share.send' : 'share.open')}
++          <Button variant="filled" onPress={() => void send()} disabled={act.busy || people.length === 0 || people.some((one) => doors[keyOf(one)] === undefined) || isStuck}>
++            {t(opened.length === 0 ? 'share.send' : 'share.open')}
+           </Button>
+         </Row>
+       </Stack>
+diff --git a/plugins/wiki/page/generated.ts b/plugins/wiki/page/generated.ts
+index e4381763..9a1a3425 100644
+--- a/plugins/wiki/page/generated.ts
++++ b/plugins/wiki/page/generated.ts
+@@ -137,7 +137,7 @@ export type OlderFile = { id: number; size: number; person: PersonRef; created_a
+ export type DiffPart = { kind: string; text: string }
+ export type LookChange = { change: string; what: string; text: string }
+ 
+-export type GetPath = '/' | '/find/pages' | '/find/people' | '/find/places' | '/mine' | `/pages/${string}` | `/pages/${string}/blocks` | `/pages/${string}/edit` | `/pages/${string}/excerpt` | `/pages/${string}/export` | `/pages/${string}/history` | `/pages/${string}/restrictions` | `/pages/${string}/room` | `/pages/${string}/share/${string}` | `/pages/${string}/unseen` | `/pages/${string}/watchers` | '/search' | '/search/forms' | '/search/more' | '/spaces' | `/spaces/${string}` | `/spaces/${string}/blog` | `/spaces/${string}/export` | `/spaces/${string}/export/${string}` | `/spaces/${string}/files` | `/spaces/${string}/labels` | `/spaces/${string}/pages` | `/spaces/${string}/settings` | `/spaces/${string}/several` | `/spaces/${string}/statuses` | `/spaces/${string}/template` | `/spaces/${string}/templates` | `/spaces/${string}/templates/${string}` | `/spaces/${string}/templates/${string}/edit` | `/spaces/${string}/trash` | '/tasks' | `/transfers/${string}`
++export type GetPath = '/' | '/find/pages' | '/find/people' | '/find/places' | '/mine' | `/pages/${string}` | `/pages/${string}/blocks` | `/pages/${string}/edit` | `/pages/${string}/excerpt` | `/pages/${string}/export` | `/pages/${string}/history` | `/pages/${string}/restrictions` | `/pages/${string}/room` | `/pages/${string}/share/groups/${string}` | `/pages/${string}/share/${string}` | `/pages/${string}/unseen` | `/pages/${string}/watchers` | '/search' | '/search/forms' | '/search/more' | '/spaces' | `/spaces/${string}` | `/spaces/${string}/blog` | `/spaces/${string}/export` | `/spaces/${string}/export/${string}` | `/spaces/${string}/files` | `/spaces/${string}/labels` | `/spaces/${string}/pages` | `/spaces/${string}/settings` | `/spaces/${string}/several` | `/spaces/${string}/statuses` | `/spaces/${string}/template` | `/spaces/${string}/templates` | `/spaces/${string}/templates/${string}` | `/spaces/${string}/templates/${string}/edit` | `/spaces/${string}/trash` | '/tasks' | `/transfers/${string}`
+ export type PostPath = '/pages' | `/pages/${string}/ask` | `/pages/${string}/attachments` | `/pages/${string}/comments` | `/pages/${string}/copy` | `/pages/${string}/cover` | `/pages/${string}/draft/back` | `/pages/${string}/export` | `/pages/${string}/move` | `/pages/${string}/publish` | `/pages/${string}/room/here` | `/pages/${string}/room/leave` | `/pages/${string}/room/publish` | `/pages/${string}/share` | `/pages/${string}/start` | `/pages/${string}/template` | `/pages/${string}/versions/${string}/restore` | '/personal' | '/several' | '/spaces' | `/spaces/${string}/export` | `/spaces/${string}/import` | `/spaces/${string}/links` | `/spaces/${string}/template`
+ export type PutPath = `/attachments/${string}/restore` | `/comments/${string}` | `/comments/${string}/reaction` | `/comments/${string}/resolved` | '/daily' | `/following/${string}` | `/pages/${string}/cover` | `/pages/${string}/draft` | `/pages/${string}/excerpt` | `/pages/${string}/home` | `/pages/${string}/labels` | `/pages/${string}/look` | `/pages/${string}/marks/${string}` | `/pages/${string}/open` | `/pages/${string}/owner` | `/pages/${string}/plan` | `/pages/${string}/posted` | `/pages/${string}/reaction` | `/pages/${string}/restrictions` | `/pages/${string}/room` | `/pages/${string}/state` | `/pages/${string}/status` | `/pages/${string}/tick` | `/pages/${string}/watchers` | `/requests/${string}` | `/spaces/${string}` | `/spaces/${string}/archived` | `/spaces/${string}/grants` | `/spaces/${string}/links/${string}` | `/spaces/${string}/marks/${string}` | `/spaces/${string}/shortcuts/${string}` | `/spaces/${string}/templates/${string}` | `/spaces/${string}/templates/${string}/shared`
+ export type DeletePath = `/attachments/${string}` | `/attachments/${string}/purge` | `/comments/${string}` | `/pages/${string}` | `/pages/${string}/draft` | `/pages/${string}/draft/old` | `/pages/${string}/plan` | `/pages/${string}/room/draft` | `/pages/${string}/versions/${string}` | `/spaces/${string}` | `/spaces/${string}/links/${string}` | `/spaces/${string}/templates/${string}` | `/transfers/${string}/pages`
+diff --git a/plugins/wiki/page/texts/sharing.de.ts b/plugins/wiki/page/texts/sharing.de.ts
+index 8fa3e0b5..72fbc0be 100644
+--- a/plugins/wiki/page/texts/sharing.de.ts
++++ b/plugins/wiki/page/texts/sharing.de.ts
+@@ -131,6 +131,8 @@ export const sharing = {
+   'share.body': "Sie bekommen eine Benachrichtigung mit einem Link auf diese Seite.",
+   'share.closed': "Kann diese Seite noch nicht sehen",
+   'share.done': "Geteilt",
++  'share.group': "Wer sie sehen darf, erfährt es",
++  'share.none': "Nur benachrichtigen, wer sie schon sehen darf",
+   'share.open': "Hereinlassen und teilen",
+   'share.opens.page': "Mit dem Teilen sehen sie „{title}“ und die Seiten darunter.",
+   'share.opens.space': "Mit dem Teilen sehen sie den ganzen Bereich „{title}“.",
+diff --git a/plugins/wiki/page/texts/sharing.en.ts b/plugins/wiki/page/texts/sharing.en.ts
+index a211ad66..84eb805c 100644
+--- a/plugins/wiki/page/texts/sharing.en.ts
++++ b/plugins/wiki/page/texts/sharing.en.ts
+@@ -131,6 +131,8 @@ export const sharing = {
+   'share.body': "They get a notification with a link to this page.",
+   'share.closed': "Cannot see this page yet",
+   'share.done': "Shared",
++  'share.group': "Those who may see the page are told",
++  'share.none': "Tell only those who can see it already",
+   'share.open': "Let in and share",
+   'share.opens.page': "Sharing lets them see “{title}” and the pages below it.",
+   'share.opens.space': "Sharing lets them see the whole space “{title}”.",
+diff --git a/plugins/wiki/src/asking.rs b/plugins/wiki/src/asking.rs
+index 014e945f..b9669771 100644
+--- a/plugins/wiki/src/asking.rs
++++ b/plugins/wiki/src/asking.rs
+@@ -10,6 +10,7 @@ use crate::frame::Frame;
+ use crate::jobs::AskedWork;
+ use crate::letting::missing;
+ use crate::names::Names;
++use crate::restrictions::Party;
+ use crate::tables::{AccessRequest, NewAccessRequest, Space, WikiPage};
+ use crate::{home, notify};
+ 
+@@ -155,7 +156,11 @@ pub fn answer(access: &Access, id: Id, allow: bool) -> Result<()> {
+         return Err(Error::denied());
+     }
+     if allow && request.is_open {
+-        missing.let_in(access, &page, (&request.person, Role::View))?;
++        missing.let_in(
++            access,
++            &page,
++            (&Party::new("user", &request.person), Role::View),
++        )?;
+         let person = BTreeSet::from([request.person.clone()]);
+         notify::send(access, "opened", &page, &page.title, &person)?;
+     }
+diff --git a/plugins/wiki/src/crews.rs b/plugins/wiki/src/crews.rs
+new file mode 100644
+index 00000000..33b53675
+--- /dev/null
++++ b/plugins/wiki/src/crews.rs
+@@ -0,0 +1,60 @@
++use std::collections::BTreeSet;
++
++use acloud::db::attempt;
++use acloud::prelude::*;
++use acloud::{ErrorKind, directory};
++
++use crate::jobs::CrewWork;
++use crate::notify;
++use crate::tables::WikiPage;
++
++const AT_ONCE: u32 = 200;
++
++#[acloud::resource("view", "share")]
++struct Crew;
++
++pub fn know(me: &str, group: &str) -> Result<()> {
++    let party = Grantee::Group(group.to_owned());
++    if directory::lookup(std::slice::from_ref(&party))?.is_empty() {
++        return Err(Error::not_found());
++    }
++    let me = Grantee::User(me.to_owned());
++    let shares: [(Grantee, &[&str]); 2] = [(me, &["view", "share"]), (party, &["view"])];
++    let known = attempt(|| Crew::item(group).register_shared(&shares));
++    match known {
++        Err(error) if error.kind() == ErrorKind::Conflict => Ok(()),
++        known => known,
++    }
++}
++
++fn members(group: &str) -> Result<BTreeSet<String>> {
++    let mut all = BTreeSet::new();
++    let mut after: Option<String> = None;
++    loop {
++        let page = directory::members(group, after.as_deref(), AT_ONCE)?;
++        let is_last = page.len() < AT_ONCE as usize;
++        after = page.last().map(|person| person.id.clone());
++        all.extend(page.into_iter().map(|person| person.id));
++        if is_last {
++            return Ok(all);
++        }
++    }
++}
++
++pub fn tell(work: &CrewWork) -> Result<()> {
++    let page = WikiPage::query()
++        .filter(WikiPage::ID.eq(work.page))
++        .first()?;
++    let Some(page) = page.filter(|page| page.state == "current") else {
++        return Ok(());
++    };
++    let mut people = BTreeSet::new();
++    for group in &work.groups {
++        match members(group) {
++            Err(error) if error.kind() == ErrorKind::Denied => {}
++            found => people.extend(found?),
++        }
++    }
++    people.retain(|person| *person != work.from && !work.told.contains(person));
++    notify::shared(&work.name, &page, &work.words, &people)
++}
+diff --git a/plugins/wiki/src/exchange.rs b/plugins/wiki/src/exchange.rs
+index ddb8a7fc..6dc1a5cf 100644
+--- a/plugins/wiki/src/exchange.rs
++++ b/plugins/wiki/src/exchange.rs
+@@ -89,6 +89,11 @@ pub mod handlers {
+         data(&sharing::door(&Access::load()?, id, &person)?)
+     }
+ 
++    #[get("/pages/{id}/share/groups/{group}", read_only)]
++    fn group_door(id: Id, group: String) -> Result<Answer> {
++        data(&sharing::group_door(&Access::load()?, id, &group)?)
++    }
++
+     #[get("/pages/{id}/unseen", read_only)]
+     fn unseen_by(id: Id) -> Result<Answer> {
+         data(&unseen::named(&Access::load()?, id)?)
+diff --git a/plugins/wiki/src/jobs.rs b/plugins/wiki/src/jobs.rs
+index 416b2fc3..413fba14 100644
+--- a/plugins/wiki/src/jobs.rs
++++ b/plugins/wiki/src/jobs.rs
+@@ -1,3 +1,5 @@
++use std::collections::BTreeSet;
++
+ use acloud::prelude::*;
+ 
+ #[data]
+@@ -39,6 +41,16 @@ pub struct AskedWork {
+     pub name: String,
+ }
+ 
++#[data]
++pub struct CrewWork {
++    pub page: Id,
++    pub groups: BTreeSet<String>,
++    pub told: BTreeSet<String>,
++    pub from: String,
++    pub name: String,
++    pub words: String,
++}
++
+ #[data]
+ pub struct DigestWork {
+     pub after: Id,
+@@ -55,9 +67,12 @@ pub mod work {
+     use acloud::prelude::*;
+ 
+     use super::{
+-        AskedWork, DigestWork, FileWork, LeafWork, PageWork, PlannedWork, SpaceWork, TransferWork,
++        AskedWork, CrewWork, DigestWork, FileWork, LeafWork, PageWork, PlannedWork, SpaceWork,
++        TransferWork,
++    };
++    use crate::{
++        asking, comments, crews, digest, drafts, filed, index, planned, removal, transfer,
+     };
+-    use crate::{asking, comments, digest, drafts, filed, index, planned, removal, transfer};
+ 
+     #[job]
+     fn index_pages(input: PageWork) -> Result<()> {
+@@ -104,6 +119,11 @@ pub mod work {
+         asking::tell_deciders(&input)
+     }
+ 
++    #[job]
++    fn tell_crews(input: CrewWork) -> Result<()> {
++        crews::tell(&input)
++    }
++
+     #[job]
+     fn release_files(input: FileWork) -> Result<()> {
+         input
+diff --git a/plugins/wiki/src/letting.rs b/plugins/wiki/src/letting.rs
+index ffc2d5ce..b3341ade 100644
+--- a/plugins/wiki/src/letting.rs
++++ b/plugins/wiki/src/letting.rs
+@@ -6,31 +6,62 @@ use acloud::prelude::*;
+ use crate::access::{Access, Role};
+ use crate::grants::{self, GrantInput};
+ use crate::restrictions::{self, NamedParty, Party, RestrictionInput};
+-use crate::tables::WikiPage;
++use crate::tables::{Space, WikiPage};
+ 
+ pub struct Missing {
+     pub space: bool,
+     pub pages: BTreeMap<Id, String>,
+ }
+ 
+-fn is_named(guard: Id, person: &str) -> Result<bool> {
++fn is_named(guard: Id, kind: &str, id: &str) -> Result<bool> {
+     let found: Option<(bool,)> = statement(
+         "SELECT EXISTS (SELECT 1 FROM restriction_member WHERE restriction = $1
+-             AND (grantee_kind = 'everyone' OR grantee_kind = 'user' AND grantee = $2))",
++             AND (grantee_kind = 'everyone' OR grantee_kind = $3 AND grantee = $2))",
+     )
+     .bind(guard)
+-    .bind(person.to_owned())
++    .bind(id.to_owned())
++    .bind(kind.to_owned())
+     .one()?;
+     Ok(found == Some((true,)))
+ }
+ 
+-pub fn missing(access: &Access, page: &WikiPage, person: &str) -> Result<Missing> {
+-    let guards: Vec<(Id, Id, String)> = statement(
++fn guards_of(page: Id) -> Result<Vec<(Id, Id, String)>> {
++    statement(
+         "SELECT r.id, p.id, p.title FROM guard g JOIN restriction r ON r.id = g.restriction
+          JOIN wiki_page p ON p.id = r.page WHERE g.page = $1 AND g.kind = 'view' ORDER BY r.id",
+     )
+-    .bind(page.id)
+-    .rows()?;
++    .bind(page)
++    .rows()
++}
++
++fn role_of(access: &Access, space: Id, group: &str) -> Result<Option<Role>> {
++    if access.role_in(space) != Some(Role::Admin) {
++        return Ok(Some(Role::View));
++    }
++    let shares = Space::item(space).shares()?.into_iter();
++    let theirs = shares.filter(|share| match &share.grantee {
++        Grantee::Group(id) => id == group,
++        grantee => *grantee == Grantee::Everyone,
++    });
++    Ok(theirs.filter_map(|share| Role::of(&share.actions)).max())
++}
++
++pub fn missing_as_group(access: &Access, page: &WikiPage, group: &str) -> Result<Missing> {
++    let role = role_of(access, page.space, group)?;
++    let mut pages = BTreeMap::new();
++    if role != Some(Role::Admin) {
++        for (guard, page, title) in guards_of(page.id)? {
++            if !is_named(guard, "group", group)? {
++                pages.insert(page, title);
++            }
++        }
++    }
++    let space = role.is_none();
++    Ok(Missing { space, pages })
++}
++
++pub fn missing(access: &Access, page: &WikiPage, person: &str) -> Result<Missing> {
++    let guards = guards_of(page.id)?;
+     let guard = guards.iter().map(|(guard, _, _)| *guard);
+     let keys: Vec<Id> = guard.filter(|guard| access.holds(*guard)).collect();
+     let theirs = Access::in_space((person, ""), page.space, &keys)?;
+@@ -43,7 +74,7 @@ pub fn missing(access: &Access, page: &WikiPage, person: &str) -> Result<Missing
+     }
+     let mut pages = BTreeMap::new();
+     for (guard, page, title) in guards {
+-        if !theirs.holds(guard) && !is_named(guard, person)? {
++        if !theirs.holds(guard) && !is_named(guard, "user", person)? {
+             pages.insert(page, title);
+         }
+     }
+@@ -67,18 +98,17 @@ impl Missing {
+         &self,
+         access: &Access,
+         page: &WikiPage,
+-        (person, role): (&str, Role),
++        (party, role): (&Party, Role),
+     ) -> Result<()> {
+-        let party = Party {
+-            kind: "user".to_owned(),
+-            id: person.to_owned(),
+-        };
+         for page in self.pages.keys() {
+-            open_to(access, *page, &party)?;
++            open_to(access, *page, party)?;
+         }
+         if self.space {
+-            let role = Some(role);
+-            grants::set(access, page.space, &GrantInput { party, role })?;
++            let input = GrantInput {
++                party: party.clone(),
++                role: Some(role),
++            };
++            grants::set(access, page.space, &input)?;
+         }
+         Ok(())
+     }
+diff --git a/plugins/wiki/src/lib.rs b/plugins/wiki/src/lib.rs
+index 42901a4b..0a15d32c 100644
+--- a/plugins/wiki/src/lib.rs
++++ b/plugins/wiki/src/lib.rs
+@@ -10,6 +10,7 @@ mod compose;
+ mod content;
+ mod copies;
+ mod covers;
++mod crews;
+ mod details;
+ mod diff;
+ mod digest;
+diff --git a/plugins/wiki/src/notify.rs b/plugins/wiki/src/notify.rs
+index a642090d..9de8d9ec 100644
+--- a/plugins/wiki/src/notify.rs
++++ b/plugins/wiki/src/notify.rs
+@@ -104,6 +104,12 @@ pub fn tell_more(
+     Ok(())
+ }
+ 
++pub fn shared(from: &str, page: &WikiPage, words: &str, people: &BTreeSet<String>) -> Result<()> {
++    let kind = if words.is_empty() { "shared" } else { "note" };
++    let more = [("words", words.to_owned())];
++    tell_more(from, (kind, &more), page, &page.title, people)
++}
++
+ pub fn published(
+     access: &Access,
+     page: &WikiPage,
+diff --git a/plugins/wiki/src/restrictions.rs b/plugins/wiki/src/restrictions.rs
+index 81a65a5d..be3dec6c 100644
+--- a/plugins/wiki/src/restrictions.rs
++++ b/plugins/wiki/src/restrictions.rs
+@@ -54,6 +54,13 @@ pub struct InheritedFrom {
+ pub const EVERYONE: &str = "everyone";
+ 
+ impl Party {
++    pub fn new(kind: &str, id: &str) -> Self {
++        Self {
++            kind: kind.to_owned(),
++            id: id.to_owned(),
++        }
++    }
++
+     fn is_everyone(&self) -> bool {
+         self.kind == EVERYONE
+     }
+diff --git a/plugins/wiki/src/sharing.rs b/plugins/wiki/src/sharing.rs
+index 12f23fe5..a78c905b 100644
+--- a/plugins/wiki/src/sharing.rs
++++ b/plugins/wiki/src/sharing.rs
+@@ -3,19 +3,25 @@ use std::collections::BTreeSet;
+ use acloud::prelude::*;
+ 
+ use crate::access::{Access, Role};
++use crate::jobs::CrewWork;
++use crate::jobs::work::TELL_CREWS;
+ use crate::language::refuse;
+-use crate::letting::missing;
++use crate::letting::{Missing, missing, missing_as_group};
+ use crate::names::Names;
+-use crate::notify;
++use crate::restrictions::Party;
+ use crate::tables::{Space, WikiPage};
++use crate::{crews, notify};
+ 
+-const MOST_PEOPLE: usize = 20;
++const MOST_GUESTS: usize = 20;
+ const MOST_WORDS: usize = 300;
+ 
+ #[data]
+ pub struct ShareInput {
++    #[serde(default)]
+     pub people: BTreeSet<String>,
+     #[serde(default)]
++    pub groups: BTreeSet<String>,
++    #[serde(default)]
+     pub words: String,
+     #[serde(default)]
+     pub role: Option<Role>,
+@@ -32,13 +38,23 @@ pub struct Door {
+ pub fn door(access: &Access, id: Id, person: &str) -> Result<Door> {
+     let page = access.page(id, Role::View)?.page;
+     let missing = missing(access, &page, person)?;
++    shown(access, &page, missing)
++}
++
++pub fn group_door(access: &Access, id: Id, group: &str) -> Result<Door> {
++    let page = access.page(id, Role::View)?.page;
++    let missing = missing_as_group(access, &page, group)?;
++    shown(access, &page, missing)
++}
++
++fn shown(access: &Access, page: &WikiPage, missing: Missing) -> Result<Door> {
+     let space = match missing.space {
+         true => Some(Space::get(page.space)?.name),
+         false => None,
+     };
+     Ok(Door {
+         is_open: missing.is_nothing(),
+-        may_open: missing.may_be_given(access, &page),
++        may_open: missing.may_be_given(access, page),
+         space,
+         pages: missing.pages.into_values().collect(),
+     })
+@@ -60,7 +76,7 @@ fn let_in(
+     let role = role.filter(|role| *role != Role::Admin && can);
+     if let Some(role) = role {
+         for (person, missing) in &blind {
+-            missing.let_in(access, page, (person, role))?;
++            missing.let_in(access, page, (&Party::new("user", person), role))?;
+         }
+         return Ok(());
+     }
+@@ -76,6 +92,24 @@ fn let_in(
+     ))
+ }
+ 
++fn let_groups_in(
++    access: &Access,
++    page: &WikiPage,
++    (groups, role): (&BTreeSet<String>, Option<Role>),
++) -> Result<()> {
++    for group in groups {
++        crews::know(access.me(), group)?;
++        let Some(role) = role.filter(|role| *role != Role::Admin) else {
++            continue;
++        };
++        let missing = missing_as_group(access, page, group)?;
++        if missing.may_be_given(access, page) {
++            missing.let_in(access, page, (&Party::new("group", group), role))?;
++        }
++    }
++    Ok(())
++}
++
+ pub fn share(access: &Access, id: Id, input: ShareInput) -> Result<()> {
+     let page = access.page(id, Role::View)?.page;
+     if page.published.is_none() || page.state != "current" {
+@@ -86,17 +120,26 @@ pub fn share(access: &Access, id: Id, input: ShareInput) -> Result<()> {
+     }
+     let mut people = input.people;
+     people.remove(access.me());
+-    if people.is_empty() || people.len() > MOST_PEOPLE {
++    if !(1..=MOST_GUESTS).contains(&(people.len() + input.groups.len())) {
+         return Err(refuse(
+-            "Choose one to 20 people",
+-            "Wähle eine bis 20 Personen",
++            "Choose one to 20 people or groups",
++            "Wähle eine bis 20 Personen oder Gruppen",
+         ));
+     }
+     let_in(access, &page, (&people, input.role))?;
++    let_groups_in(access, &page, (&input.groups, input.role))?;
+     let words = input.words.split_whitespace().collect::<Vec<_>>().join(" ");
+     let words: String = words.chars().take(MOST_WORDS).collect();
+-    let kind = if words.is_empty() { "shared" } else { "note" };
+-    let more = [("words", words)];
+-    let title = page.title.clone();
+-    notify::tell_more(&access.actor.name, (kind, &more), &page, &title, &people)
++    notify::shared(&access.actor.name, &page, &words, &people)?;
++    if input.groups.is_empty() {
++        return Ok(());
++    }
++    TELL_CREWS.enqueue(&CrewWork {
++        page: page.id,
++        groups: input.groups,
++        told: people,
++        from: access.me().to_owned(),
++        name: access.actor.name.clone(),
++        words,
++    })
+ }
+diff --git a/plugins/wiki/tests/telling.rs b/plugins/wiki/tests/telling.rs
+index f9baff9c..a638cdcc 100644
+--- a/plugins/wiki/tests/telling.rs
++++ b/plugins/wiki/tests/telling.rs
+@@ -212,3 +212,73 @@ fn whoever_mentions_somebody_without_access_learns_it() {
+     assert_eq!(wiki.data(&path), json!([]));
+     assert_eq!(wiki.ben().data(&path), json!([]));
+ }
++
++fn with_groups(wiki: &mut Wiki, page: i64, groups: &[&str], role: Option<&str>) -> Answer {
++    let input = json!({"people": [], "groups": groups, "words": "", "role": role});
++    let answer = wiki.post(&format!("/pages/{page}/share"), input);
++    wiki.app.run_jobs().unwrap();
++    answer
++}
++
++fn told(wiki: &mut Wiki) -> Vec<Value> {
++    words_sent(wiki)
++        .iter()
++        .map(|sent| sent[1].clone())
++        .collect()
++}
++
++#[test]
++fn a_group_is_told_also_by_who_is_not_in_it_and_who_left_is_not() {
++    let mut wiki = Wiki::start();
++    let space = wiki.space("team", json!({"default_role": "view"}));
++    let page = wiki.page(space, None, "Tide table", "x");
++    wiki.app.stand_ins().set_members("20", &["2", "3"]);
++    words_sent(&mut wiki);
++    let both = json!({"people": ["2"], "groups": ["20"], "words": "Look"});
++    let path = format!("/pages/{page}/share");
++    assert_eq!(wiki.post(&path, both), Answer::Done);
++    assert_eq!(told(&mut wiki), [json!(["2"])]);
++    wiki.app.run_jobs().unwrap();
++    let sent = words_sent(&mut wiki);
++    assert_eq!((&sent[0][0], &sent[0][1]), (&json!("note"), &json!(["3"])));
++    wiki.app.stand_ins().set_members("20", &["1", "2"]);
++    assert_eq!(with_groups(&mut wiki, page, &["20"], None), Answer::Done);
++    assert_eq!(told(&mut wiki), [json!(["2"])]);
++    let unknown = with_groups(&mut wiki, page, &["99"], None);
++    assert_eq!(unknown, Answer::NotFound);
++    assert!(is_refused(&with_groups(&mut wiki, page, &[], None)));
++    assert!(told(&mut wiki).is_empty());
++}
++
++#[test]
++fn a_group_is_let_in_as_a_group_and_only_by_who_may() {
++    let mut wiki = Wiki::start();
++    let space = wiki.space("team", json!({}));
++    wiki.grant("TEAM", "user", "2", "edit");
++    let page = wiki.page(space, None, "Wages", "x");
++    wiki.app.stand_ins().set_members("20", &["2", "3"]);
++    let only = json!({"view": [{"kind": "user", "id": "2"}], "edit": []});
++    wiki.put(&format!("/pages/{page}/restrictions"), only);
++    let door = format!("/pages/{page}/share/groups/20");
++    let seen = wiki.data(&door);
++    let expected =
++        json!({"is_open": false, "may_open": true, "space": "Space team", "pages": ["Wages"]});
++    assert_eq!(seen, expected);
++    assert_eq!(wiki.cleo().get(&door), Answer::NotFound);
++    words_sent(&mut wiki);
++    let closed = with_groups(wiki.ada(), page, &["20"], None);
++    assert_eq!(closed, Answer::Done);
++    assert_eq!(told(&mut wiki), [json!(["2"])]);
++    let role = Some("admin");
++    assert_eq!(with_groups(&mut wiki, page, &["20"], role), Answer::Done);
++    assert!(wiki.cleo().is_closed(page));
++    let role = Some("view");
++    words_sent(&mut wiki);
++    let answer = with_groups(wiki.ada(), page, &["20"], role);
++    assert_eq!(answer, Answer::Done);
++    assert_eq!(told(&mut wiki), [json!(["2", "3"])]);
++    assert!(!wiki.cleo().is_closed(page));
++    assert_eq!(wiki.ada().data(&door)["is_open"], true);
++    wiki.app.stand_ins().set_members("20", &["2"]);
++    assert!(wiki.cleo().is_closed(page));
++}
+-- 
+2.43.0
+
