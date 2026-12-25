@@ -65,7 +65,7 @@ export function Goals({ frame, goals, closed, detail, people }: GoalsProps) {
         </Form>
       </Dialog>
       {detail ? (
-        <SidePanel label={detail.goal.name} onClose={() => void visit('get', get(base))}>
+        <SidePanel linked label={detail.goal.name} onClose={() => void visit('get', get(base))}>
           <GoalDetails key={detail.goal.id} detail={detail} people={people} onChange={change} closed={base} />
         </SidePanel>
       ) : null}

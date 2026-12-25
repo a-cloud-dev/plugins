@@ -22,7 +22,7 @@ export function Panel({ data, projects, back, closed, onSubtask }: PanelProps) {
   const { project, detail } = data
   const close = () => void visit('get', get(closed as `/${string}/board`))
   return (
-    <SidePanel label={pathOf(detail.issue)} actions={[{ id: 'open', label: t('prj.issue.openFull') }]} onAction={() => void visit('get', get(`/${project.key}/issues/${detail.issue.key}`))} onClose={close}>
+    <SidePanel linked label={pathOf(detail.issue)} actions={[{ id: 'open', label: t('prj.issue.openFull') }]} onAction={() => void visit('get', get(`/${project.key}/issues/${detail.issue.key}`))} onClose={close}>
       <Hotkey keys="escape" label={t('prj.issue.close')} onPress={close} />
       <Issue data={data} projects={projects} back={back} closed={closed} onSubtask={onSubtask} />
     </SidePanel>

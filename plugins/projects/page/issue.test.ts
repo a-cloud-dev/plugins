@@ -237,3 +237,10 @@ test('a finished issue offers its resolution, and a bug the versions it was foun
   expect(open.all('Select').some((node) => node.props.label === 'Resolution')).toBe(false)
   open.close()
 })
+
+test('an issue beside the board says that it has an address, so a shared link shows it on a phone', async () => {
+  const page = await openPage({ view: 'ProjectBoard', data: { ...board, panel } })
+
+  expect(page.all('SidePanel').map((shown) => shown.props.linked)).toEqual([true])
+  page.close()
+})
