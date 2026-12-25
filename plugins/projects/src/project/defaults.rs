@@ -75,9 +75,9 @@ pub fn examples(project: i64, tongue: Tongue, template: &Template) -> Result<()>
     let main = kinds.iter().find(|kind| kind.level == 1);
     let main = main.ok_or_else(fail::not_found)?.id.get();
     let statuses = super::config::statuses(project)?;
-    for (words, at) in template.examples {
+    for (words, at, kind) in template.examples {
         let draft = Draft {
-            type_id: main,
+            type_id: kinds.get(*kind).map_or(main, |kind| kind.id.get()),
             summary: tongue.say(*words),
             status_id: statuses.get(*at).map(|status| status.id.get()),
             labels: vec![tongue.say(("example", "beispiel"))],

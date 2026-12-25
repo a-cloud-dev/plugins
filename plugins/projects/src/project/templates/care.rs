@@ -24,6 +24,7 @@ pub const INCIDENTS: Template = Template {
                 "Kartenleser an Steg 2 ist tot",
             ),
             1,
+            0,
         ),
         (
             (
@@ -31,6 +32,7 @@ pub const INCIDENTS: Template = Template {
                 "Anzeigen zeigen die letzte Woche",
             ),
             2,
+            0,
         ),
         (
             (
@@ -38,6 +40,7 @@ pub const INCIDENTS: Template = Template {
                 "Eine zweite Leitung für die Kasse",
             ),
             0,
+            1,
         ),
     ],
 };
@@ -66,12 +69,14 @@ pub const COMPLAINTS: Template = Template {
                 "Gepäck blieb am Steg stehen",
             ),
             1,
+            0,
         ),
         (
             (
                 "The ferry left five minutes early",
                 "Die Fähre fuhr fünf Minuten zu früh",
             ),
+            0,
             0,
         ),
         (
@@ -80,6 +85,7 @@ pub const COMPLAINTS: Template = Template {
                 "Erstattung für eine ausgefallene Fahrt",
             ),
             2,
+            0,
         ),
     ],
 };
@@ -103,13 +109,15 @@ pub const CONTRACTS: Template = Template {
         "Mit wem:\n\nWas geregelt wird:\n\nLäuft bis, kündbar bis:",
     )),
     examples: &[
-        (("Berth for the winter", "Liegeplatz für den Winter"), 2),
+        (("Berth for the winter", "Liegeplatz für den Winter"), 2, 0),
         (
             ("Cleaning of the waiting room", "Reinigung des Warteraums"),
             1,
+            0,
         ),
         (
             ("Insurance of the new ferry", "Versicherung der neuen Fähre"),
+            0,
             0,
         ),
     ],
@@ -139,8 +147,13 @@ pub const CLOSING: Template = Template {
                 "Kassen aller Schalter zählen",
             ),
             1,
+            1,
         ),
-        (("Match the card payments", "Kartenzahlungen abgleichen"), 0),
-        (("Bill the freight", "Fracht abrechnen"), 0),
+        (
+            ("Match the card payments", "Kartenzahlungen abgleichen"),
+            0,
+            1,
+        ),
+        (("Bill the freight", "Fracht abrechnen"), 0, 1),
     ],
 };

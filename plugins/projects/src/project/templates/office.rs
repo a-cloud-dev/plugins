@@ -20,9 +20,14 @@ pub const HIRING: Template = Template {
         "Stelle:\n\nWas dafür spricht:\n\nOffene Fragen:",
     )),
     examples: &[
-        (("Example person A, deckhand", "Beispielperson A, Deck"), 1),
+        (
+            ("Example person A, deckhand", "Beispielperson A, Deck"),
+            1,
+            0,
+        ),
         (
             ("Example person B, ticket office", "Beispielperson B, Kasse"),
+            0,
             0,
         ),
         (
@@ -31,6 +36,7 @@ pub const HIRING: Template = Template {
                 "Anzeige fürs Büro schreiben",
             ),
             0,
+            1,
         ),
     ],
 };
@@ -54,12 +60,13 @@ pub const PURCHASING: Template = Template {
         "Was und wie viel:\n\nWofür:\n\nBis wann:",
     )),
     examples: &[
-        (("Forty life jackets", "Vierzig Schwimmwesten"), 1),
+        (("Forty life jackets", "Vierzig Schwimmwesten"), 1, 0),
         (
             ("A printer for the ticket office", "Drucker für die Kasse"),
             2,
+            0,
         ),
-        (("Coffee for the crew", "Kaffee für die Crew"), 3),
+        (("Coffee for the crew", "Kaffee für die Crew"), 3, 0),
     ],
 };
 
@@ -94,8 +101,9 @@ pub const IDEAS: Template = Template {
                 "Freie Plätze vor dem Einsteigen zeigen",
             ),
             2,
+            1,
         ),
-        (("A quiet deck", "Ein ruhiges Deck"), 0),
-        (("Tickets as a gift", "Fahrkarten verschenken"), 1),
+        (("A quiet deck", "Ein ruhiges Deck"), 0, 1),
+        (("Tickets as a gift", "Fahrkarten verschenken"), 1, 1),
     ],
 };

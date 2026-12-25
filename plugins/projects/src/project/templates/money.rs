@@ -19,9 +19,17 @@ pub const EXPENSES: Template = Template {
         "Wofür:\n\nBetrag und Datum:\n\nBeleg hängt an:",
     )),
     examples: &[
-        (("Train to the harbour fair", "Bahnfahrt zur Hafenmesse"), 2),
-        (("New work gloves", "Neue Arbeitshandschuhe"), 1),
-        (("Three days in the shipyard", "Drei Tage in der Werft"), 0),
+        (
+            ("Train to the harbour fair", "Bahnfahrt zur Hafenmesse"),
+            2,
+            0,
+        ),
+        (("New work gloves", "Neue Arbeitshandschuhe"), 1, 0),
+        (
+            ("Three days in the shipyard", "Drei Tage in der Werft"),
+            0,
+            1,
+        ),
     ],
 };
 
@@ -49,9 +57,13 @@ pub const BUDGET: Template = Template {
         "Betrag und Jahr:\n\nWas davon bezahlt wird:\n\nWas ohne ihn geschieht:",
     )),
     examples: &[
-        (("Paint for two ferries", "Anstrich für zwei Fähren"), 2),
-        (("Fuel for the summer", "Treibstoff für den Sommer"), 1),
-        (("Compare with last year", "Mit dem Vorjahr vergleichen"), 0),
+        (("Paint for two ferries", "Anstrich für zwei Fähren"), 2, 0),
+        (("Fuel for the summer", "Treibstoff für den Sommer"), 1, 0),
+        (
+            ("Compare with last year", "Mit dem Vorjahr vergleichen"),
+            0,
+            2,
+        ),
     ],
 };
 
@@ -80,12 +92,14 @@ pub const APPRAISALS: Template = Template {
                 "Gespräch mit dem Steg-Team",
             ),
             2,
+            0,
         ),
         (
             (
                 "Learn to steer the small ferry",
                 "Die kleine Fähre steuern lernen",
             ),
+            1,
             1,
         ),
         (
@@ -94,6 +108,7 @@ pub const APPRAISALS: Template = Template {
                 "Termine für das Frühjahr festlegen",
             ),
             0,
+            2,
         ),
     ],
 };
@@ -126,8 +141,9 @@ pub const RIGHTS: Template = Template {
                 "Unser Schiff auf Tassen eines Ladens",
             ),
             2,
+            0,
         ),
-        (("Register the new name", "Den neuen Namen anmelden"), 1),
-        (("Collect the proof", "Belege sammeln"), 0),
+        (("Register the new name", "Den neuen Namen anmelden"), 1, 1),
+        (("Collect the proof", "Belege sammeln"), 0, 2),
     ],
 };

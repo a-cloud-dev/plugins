@@ -22,6 +22,7 @@ pub const TRANSLATIONS: Template = Template {
         (
             ("Safety notes in Danish", "Sicherheitshinweise auf Dänisch"),
             1,
+            0,
         ),
         (
             (
@@ -29,8 +30,13 @@ pub const TRANSLATIONS: Template = Template {
                 "Speisekarte der Fähre auf Englisch",
             ),
             2,
+            0,
         ),
-        (("How do we say “berth”?", "Wie sagen wir „Liegeplatz“?"), 0),
+        (
+            ("How do we say “berth”?", "Wie sagen wir „Liegeplatz“?"),
+            0,
+            1,
+        ),
     ],
 };
 
@@ -56,11 +62,16 @@ pub const NEWSLETTERS: Template = Template {
         "Wer sie bekommt:\n\nWas sie bewirken soll:\n\nBetreffzeile:",
     )),
     examples: &[
-        (("Summer timetable", "Sommerfahrplan"), 1),
-        (("Thanks to the volunteers", "Dank an die Freiwilligen"), 2),
+        (("Summer timetable", "Sommerfahrplan"), 1, 0),
+        (
+            ("Thanks to the volunteers", "Dank an die Freiwilligen"),
+            2,
+            0,
+        ),
         (
             ("Collect topics for autumn", "Themen für den Herbst sammeln"),
             0,
+            1,
         ),
     ],
 };
@@ -85,14 +96,15 @@ pub const WEBSITE: Template = Template {
         "Wer diese Seite liest:\n\nWas man hier finden soll:\n\nWohin es weitergeht:",
     )),
     examples: &[
-        (("Start page", "Startseite"), 2),
-        (("Prices and tickets", "Preise und Tickets"), 1),
+        (("Start page", "Startseite"), 2, 0),
+        (("Prices and tickets", "Preise und Tickets"), 1, 0),
         (
             (
                 "The map is empty on a phone",
                 "Die Karte ist auf dem Handy leer",
             ),
             0,
+            1,
         ),
     ],
 };
@@ -117,14 +129,19 @@ pub const POLICIES: Template = Template {
         "Für wen sie gilt:\n\nWas sie regelt:\n\nWieder prüfen am:",
     )),
     examples: &[
-        (("Travel by train first", "Reisen zuerst mit der Bahn"), 1),
-        (("Passwords and devices", "Passwörter und Geräte"), 2),
+        (
+            ("Travel by train first", "Reisen zuerst mit der Bahn"),
+            1,
+            0,
+        ),
+        (("Passwords and devices", "Passwörter und Geräte"), 2, 0),
         (
             (
                 "Look at the rules for photos again",
                 "Fotoregeln erneut prüfen",
             ),
             0,
+            1,
         ),
     ],
 };
@@ -149,14 +166,15 @@ pub const TRAINING: Template = Template {
         "Was man danach kann:\n\nFür wen:\n\nPlätze und Termin:",
     )),
     examples: &[
-        (("First aid on board", "Erste Hilfe an Bord"), 2),
-        (("Radio certificate", "Funkzeugnis"), 1),
+        (("First aid on board", "Erste Hilfe an Bord"), 2, 0),
+        (("Radio certificate", "Funkzeugnis"), 1, 1),
         (
             (
                 "Ask who needs a refresher",
                 "Fragen, wer eine Auffrischung braucht",
             ),
             0,
+            2,
         ),
     ],
 };

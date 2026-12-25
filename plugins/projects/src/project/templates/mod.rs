@@ -1,9 +1,13 @@
 mod building;
 mod care;
+mod law;
 mod money;
 mod office;
 mod outward;
+mod people;
 mod plans;
+mod public;
+mod service;
 mod stage;
 mod supply;
 mod teams;
@@ -18,12 +22,14 @@ pub struct TypeSeed {
     pub level: i32,
 }
 
+pub type Example = (Words, usize, usize);
+
 pub struct Template {
     pub name: &'static str,
     pub types: &'static [TypeSeed],
     pub statuses: &'static [(Words, &'static str)],
     pub questions: Option<Words>,
-    pub examples: &'static [(Words, usize)],
+    pub examples: &'static [Example],
 }
 
 const fn kind(name: Words, icon: &'static str, color: &'static str, level: i32) -> TypeSeed {
@@ -68,7 +74,7 @@ const fn software(name: &'static str) -> Template {
     }
 }
 
-pub const ALL: [&Template; 45] = [
+pub const ALL: [&Template; 65] = [
     &software("scrum"),
     &software("kanban"),
     &teams::BUGS,
@@ -114,6 +120,26 @@ pub const ALL: [&Template; 45] = [
     &stage::RUNDOWN,
     &stage::AUDIT,
     &stage::PERSONAL,
+    &service::FEEDBACK,
+    &service::CUSTOMERS,
+    &service::CHANGES,
+    &service::ACCESS,
+    &service::MOVING,
+    &law::SECURITY,
+    &law::PRIVACY,
+    &law::CASES,
+    &law::SUPPLIERS,
+    &law::INVOICES,
+    &people::LEAVING,
+    &people::TRAVEL,
+    &people::RELOCATION,
+    &people::MEETINGS,
+    &people::LESSONS,
+    &public::PRESS,
+    &public::FILM,
+    &public::EXPERIMENTS,
+    &public::CLUB,
+    &public::IMPROVEMENTS,
 ];
 
 pub fn of(name: &str) -> Option<&'static Template> {

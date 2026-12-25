@@ -73,6 +73,14 @@ en = "A plan with the epics of three projects and their dependencies"
 de = "Ein Plan mit den Epics von drei Projekten und ihren Abhängigkeiten"
 
 [[changelog]]
+version = "3.6.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Twenty more templates, from business trips to data protection, sorted into areas."]
+de = ["Zwanzig weitere Vorlagen, von Dienstreisen bis Datenschutz, nach Bereichen geordnet."]
+
+[[changelog]]
 version = "3.5.0"
 date = "2026-12-25"
 

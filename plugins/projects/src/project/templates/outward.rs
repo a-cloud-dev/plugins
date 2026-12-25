@@ -26,9 +26,10 @@ pub const MARKETING: Template = Template {
                 "Plakat zum Sommerfahrplan",
             ),
             2,
+            1,
         ),
-        (("Letter to regular guests", "Brief an Stammgäste"), 1),
-        (("Photos of the new ferry", "Fotos der neuen Fähre"), 4),
+        (("Letter to regular guests", "Brief an Stammgäste"), 1, 1),
+        (("Photos of the new ferry", "Fotos der neuen Fähre"), 4, 1),
     ],
 };
 
@@ -51,9 +52,17 @@ pub const CONTENT: Template = Template {
         "Für wen:\n\nKernaussage:\n\nQuellen:",
     )),
     examples: &[
-        (("A day on the car ferry", "Ein Tag auf der Autofähre"), 1),
-        (("How tides are measured", "Wie man Gezeiten misst"), 0),
-        (("Five walks along the coast", "Fünf Wege an der Küste"), 3),
+        (
+            ("A day on the car ferry", "Ein Tag auf der Autofähre"),
+            1,
+            0,
+        ),
+        (("How tides are measured", "Wie man Gezeiten misst"), 0, 0),
+        (
+            ("Five walks along the coast", "Fünf Wege an der Küste"),
+            3,
+            0,
+        ),
     ],
 };
 
@@ -77,9 +86,13 @@ pub const DESIGN: Template = Template {
         "Wofür es ist:\n\nGrößen und Formate:\n\nBeispiele, die uns gefallen:",
     )),
     examples: &[
-        (("Sign for the new pier", "Schild für den neuen Steg"), 1),
-        (("Icons for the deck plan", "Zeichen für den Deckplan"), 2),
-        (("Colours of the flags", "Farben der Flaggen"), 4),
+        (("Sign for the new pier", "Schild für den neuen Steg"), 1, 1),
+        (
+            ("Icons for the deck plan", "Zeichen für den Deckplan"),
+            2,
+            1,
+        ),
+        (("Colours of the flags", "Farben der Flaggen"), 4, 1),
     ],
 };
 
@@ -109,11 +122,13 @@ pub const SALES: Template = Template {
                 "Saisonkarten für eine Schule",
             ),
             2,
+            0,
         ),
         (
             ("Freight for the island shop", "Fracht für den Inselladen"),
             1,
+            0,
         ),
-        (("Charter for a wedding", "Charter für eine Hochzeit"), 4),
+        (("Charter for a wedding", "Charter für eine Hochzeit"), 4, 0),
     ],
 };

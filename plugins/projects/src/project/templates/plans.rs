@@ -24,9 +24,10 @@ pub const MILESTONES: Template = Template {
         (
             ("Permit for the new pier", "Genehmigung für den neuen Steg"),
             3,
+            1,
         ),
-        (("Plans from the engineer", "Pläne vom Ingenieurbüro"), 2),
-        (("Order the piles", "Pfähle bestellen"), 0),
+        (("Plans from the engineer", "Pläne vom Ingenieurbüro"), 2, 1),
+        (("Order the piles", "Pfähle bestellen"), 0, 3),
     ],
 };
 
@@ -55,9 +56,10 @@ pub const LAUNCH: Template = Template {
                 "Buchung mit zehn Gästen ausprobieren",
             ),
             1,
+            1,
         ),
-        (("Tell the harbour office", "Hafenamt informieren"), 0),
-        (("Prices on the website", "Preise auf der Website"), 2),
+        (("Tell the harbour office", "Hafenamt informieren"), 0, 1),
+        (("Prices on the website", "Preise auf der Website"), 2, 1),
     ],
 };
 
@@ -83,6 +85,7 @@ pub const RISKS: Template = Template {
         (
             ("Storm in the opening week", "Sturm in der Eröffnungswoche"),
             1,
+            0,
         ),
         (
             (
@@ -90,12 +93,14 @@ pub const RISKS: Template = Template {
                 "Nur eine Person kennt die alte Maschine",
             ),
             2,
+            0,
         ),
         (
             (
                 "Spare part takes ten weeks",
                 "Ersatzteil braucht zehn Wochen",
             ),
+            0,
             0,
         ),
     ],
@@ -126,6 +131,7 @@ pub const RESEARCH: Template = Template {
                 "Gespräch mit einer pendelnden Person",
             ),
             1,
+            1,
         ),
         (
             (
@@ -133,12 +139,14 @@ pub const RESEARCH: Template = Template {
                 "Die Schlange am Samstag beobachten",
             ),
             0,
+            1,
         ),
         (
             (
                 "Why guests miss the last ferry",
                 "Warum Gäste die letzte Fähre verpassen",
             ),
+            2,
             2,
         ),
     ],

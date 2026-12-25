@@ -112,3 +112,20 @@ test('without a project every page that needs one leads to the first', async () 
   expect(page.all('Dialog').some((dialog) => dialog.props.open)).toBe(true)
   page.close()
 })
+
+test('an area narrows the templates and takes the first of them', async () => {
+  const page = await openPage({ view: 'YourWork', data: { frame: { ...frame, projects: [] }, work: { assigned: [], recent: [], due: [], approvals: [], waiting: [] }, names: { types: [], statuses: [] } } })
+  await page.press(page.find('NavAction', 'Create project'))
+  const kinds = () => (page.find('Select', 'Template').props as { options: { value: string }[] }).options.map(({ value }) => value)
+  expect(kinds()).toHaveLength(65)
+  expect(new Set(kinds()).size).toBe(65)
+
+  await page.change(page.find('Select', 'Area'), 'people')
+
+  expect(kinds()).toEqual(['hiring', 'onboarding', 'leaving', 'appraisals', 'training', 'travel', 'lessons'])
+  expect(page.find('Select', 'Template').props.value).toBe('hiring')
+  await page.change(page.find('Select', 'Template'), 'travel')
+  await page.change(page.find('Select', 'Area'), '')
+  expect(page.find('Select', 'Template').props.value).toBe('travel')
+  page.close()
+})

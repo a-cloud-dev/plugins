@@ -21,6 +21,7 @@ pub const BUGS: Template = Template {
                 "Die Lampe am Steg flackert",
             ),
             0,
+            0,
         ),
         (
             (
@@ -28,6 +29,7 @@ pub const BUGS: Template = Template {
                 "Der Automat druckt doppelt",
             ),
             2,
+            0,
         ),
         (
             (
@@ -35,6 +37,7 @@ pub const BUGS: Template = Template {
                 "Die Uhr geht eine Stunde nach",
             ),
             4,
+            0,
         ),
     ],
 };
@@ -49,9 +52,9 @@ pub const TASKS: Template = Template {
     ],
     questions: None,
     examples: &[
-        (("Order new ropes", "Neue Taue bestellen"), 0),
-        (("Paint the railing", "Geländer streichen"), 1),
-        (("Return the ladder", "Leiter zurückgeben"), 2),
+        (("Order new ropes", "Neue Taue bestellen"), 0, 0),
+        (("Paint the railing", "Geländer streichen"), 1, 0),
+        (("Return the ladder", "Leiter zurückgeben"), 2, 0),
     ],
 };
 
@@ -73,9 +76,9 @@ pub const EVENTS: Template = Template {
         "Wann und wo:\n\nWer hilft:\n\nWas es kosten darf:",
     )),
     examples: &[
-        (("Book the hall", "Halle buchen"), 2),
-        (("Find a band", "Band finden"), 1),
-        (("Print the invitations", "Einladungen drucken"), 0),
+        (("Book the hall", "Halle buchen"), 2, 1),
+        (("Find a band", "Band finden"), 1, 1),
+        (("Print the invitations", "Einladungen drucken"), 0, 1),
     ],
 };
 
@@ -97,9 +100,10 @@ pub const ONBOARDING: Template = Template {
         (
             ("Prepare desk and key", "Platz und Schlüssel vorbereiten"),
             0,
+            1,
         ),
-        (("Tour of the harbour", "Rundgang durch den Hafen"), 1),
-        (("Talk after four weeks", "Gespräch nach vier Wochen"), 2),
+        (("Tour of the harbour", "Rundgang durch den Hafen"), 1, 1),
+        (("Talk after four weeks", "Gespräch nach vier Wochen"), 2, 1),
     ],
 };
 
@@ -125,9 +129,10 @@ pub const APPROVALS: Template = Template {
         (
             ("Safety rules for the deck", "Sicherheitsregeln an Deck"),
             1,
+            0,
         ),
-        (("Lease of the kiosk", "Pacht des Kiosks"), 2),
-        (("House rules of the ferry", "Hausordnung der Fähre"), 3),
+        (("Lease of the kiosk", "Pacht des Kiosks"), 2, 0),
+        (("House rules of the ferry", "Hausordnung der Fähre"), 3, 0),
     ],
 };
 
@@ -156,8 +161,13 @@ pub const REQUESTS: Template = Template {
                 "Schirm auf der Abendfähre verloren",
             ),
             1,
+            0,
         ),
-        (("Group ticket for thirty", "Gruppenkarte für dreißig"), 2),
-        (("Key for the boathouse", "Schlüssel fürs Bootshaus"), 0),
+        (
+            ("Group ticket for thirty", "Gruppenkarte für dreißig"),
+            2,
+            0,
+        ),
+        (("Key for the boathouse", "Schlüssel fürs Bootshaus"), 0, 0),
     ],
 };

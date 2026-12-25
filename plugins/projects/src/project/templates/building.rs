@@ -26,9 +26,10 @@ pub const CONSTRUCTION: Template = Template {
                 "Fundament des Kassenhauses",
             ),
             2,
+            0,
         ),
-        (("Permit for the crane", "Genehmigung für den Kran"), 1),
-        (("Lay the power line", "Stromleitung verlegen"), 0),
+        (("Permit for the crane", "Genehmigung für den Kran"), 1, 1),
+        (("Lay the power line", "Stromleitung verlegen"), 0, 0),
     ],
 };
 
@@ -50,9 +51,13 @@ pub const SNAGS: Template = Template {
         "Wo genau:\n\nWas nicht stimmt:\n\nBeheben bis:",
     )),
     examples: &[
-        (("Scratch in the glass door", "Kratzer in der Glastür"), 2),
-        (("Railing is loose", "Geländer ist locker"), 1),
-        (("Take the scaffold down", "Gerüst abbauen"), 0),
+        (
+            ("Scratch in the glass door", "Kratzer in der Glastür"),
+            2,
+            0,
+        ),
+        (("Railing is loose", "Geländer ist locker"), 1, 0),
+        (("Take the scaffold down", "Gerüst abbauen"), 0, 1),
     ],
 };
 
@@ -78,6 +83,7 @@ pub const TESTING: Template = Template {
         (
             ("Buy a ticket as a guest", "Als Gast eine Fahrkarte kaufen"),
             3,
+            0,
         ),
         (
             (
@@ -85,6 +91,7 @@ pub const TESTING: Template = Template {
                 "Mit abgelaufener Karte zahlen",
             ),
             1,
+            0,
         ),
         (
             (
@@ -92,6 +99,7 @@ pub const TESTING: Template = Template {
                 "Auf der Quittung fehlt das Datum",
             ),
             0,
+            1,
         ),
     ],
 };
@@ -122,8 +130,13 @@ pub const REQUIREMENTS: Template = Template {
                 "Fahrkarten gelten ohne Netz",
             ),
             2,
+            0,
         ),
-        (("Prices in two currencies", "Preise in zwei Währungen"), 1),
-        (("Who may give a refund?", "Wer darf erstatten?"), 0),
+        (
+            ("Prices in two currencies", "Preise in zwei Währungen"),
+            1,
+            0,
+        ),
+        (("Who may give a refund?", "Wer darf erstatten?"), 0, 1),
     ],
 };

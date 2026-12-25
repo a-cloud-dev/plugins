@@ -60,10 +60,10 @@ fn many_issues_go_to_the_top_or_the_bottom_and_keep_their_order() {
 #[test]
 fn every_template_the_page_offers_makes_a_project_that_works() {
     let mut w = World::new();
-    let page = include_str!("../page/create-project.tsx");
-    let line = page.lines().find(|line| line.starts_with("const KINDS"));
-    let kinds: Vec<&str> = line.unwrap().split('\'').skip(1).step_by(2).collect();
-    assert_eq!(kinds.len(), 45);
+    let page = include_str!("../page/kinds.ts");
+    let listed = page.split_once("\n}").unwrap().0;
+    let kinds: Vec<&str> = listed.split('\'').skip(1).step_by(2).collect();
+    assert_eq!(kinds.len(), 65);
     for (at, kind) in kinds.iter().enumerate() {
         let key = format!("KEY{at}");
         let body = json!({"key": key, "name": kind, "kind": kind, "examples": true});
@@ -81,6 +81,11 @@ fn every_template_the_page_offers_makes_a_project_that_works() {
         assert!(types.iter().any(|entry| entry["level"] == 2), "{kind}");
         let found = w.found(&format!("project = {key} AND labels = example"));
         assert!(found.len() >= 3, "{kind}: {found:?}");
+    }
+    let at = kinds.iter().position(|kind| *kind == "travel").unwrap();
+    for (name, number) in [("Trip", 1), ("Booking", 2), ("Task", 3)] {
+        let found = w.found(&format!("project = KEY{at} AND type = {name}"));
+        assert_eq!(found, [format!("KEY{at}-{number}")]);
     }
 }
 

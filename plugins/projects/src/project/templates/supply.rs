@@ -26,9 +26,14 @@ pub const ORDERS: Template = Template {
                 "Zwanzig Seekarten für die Segelschule",
             ),
             2,
+            0,
         ),
-        (("A flag for the museum", "Eine Flagge für das Museum"), 1),
-        (("Rope in the wrong length", "Tau in falscher Länge"), 0),
+        (
+            ("A flag for the museum", "Eine Flagge für das Museum"),
+            1,
+            0,
+        ),
+        (("Rope in the wrong length", "Tau in falscher Länge"), 0, 1),
     ],
 };
 
@@ -56,14 +61,20 @@ pub const TENDERS: Template = Template {
         (
             ("Night ferry for the island", "Nachtfähre für die Insel"),
             2,
+            0,
         ),
-        (("Cleaning of the terminal", "Reinigung des Terminals"), 0),
+        (
+            ("Cleaning of the terminal", "Reinigung des Terminals"),
+            0,
+            0,
+        ),
         (
             (
                 "Ask how many trips are expected",
                 "Nachfragen, wie viele Fahrten erwartet werden",
             ),
             0,
+            1,
         ),
     ],
 };
@@ -95,10 +106,12 @@ pub const GRANTS: Template = Template {
                 "Solardach für das Bootshaus",
             ),
             1,
+            0,
         ),
         (
             ("Swimming lessons for children", "Schwimmkurse für Kinder"),
             3,
+            0,
         ),
         (
             (
@@ -106,6 +119,7 @@ pub const GRANTS: Template = Template {
                 "Zwischenbericht zu den Schwimmkursen",
             ),
             0,
+            1,
         ),
     ],
 };
@@ -133,11 +147,17 @@ pub const MAINTENANCE: Template = Template {
         (
             ("Yearly check of the crane", "Jährliche Prüfung des Krans"),
             1,
+            0,
         ),
-        (("The door of hall 2 jams", "Das Tor von Halle 2 klemmt"), 3),
+        (
+            ("The door of hall 2 jams", "Das Tor von Halle 2 klemmt"),
+            3,
+            1,
+        ),
         (
             ("Replace the fire extinguishers", "Feuerlöscher austauschen"),
             0,
+            2,
         ),
     ],
 };
@@ -162,17 +182,19 @@ pub const STOCK: Template = Template {
         "Welches Gerät:\n\nWo es ist:\n\nGarantie bis:",
     )),
     examples: &[
-        (("Radio set 7", "Funkgerät 7"), 2),
+        (("Radio set 7", "Funkgerät 7"), 2, 0),
         (
             (
                 "Projector for the harbour festival",
                 "Beamer für das Hafenfest",
             ),
             1,
+            1,
         ),
         (
             ("Tablet with a broken glass", "Tablet mit gesprungenem Glas"),
             3,
+            0,
         ),
     ],
 };
