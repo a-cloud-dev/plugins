@@ -38,3 +38,9 @@ In a real a.cloud: 327240cd (Mail needs its services) joined on this machine onl
 ## Tried with Projects, 2026-12-25
 
 A real a.cloud, release build, all patches of `core-fix/*` together, Chromium, `pier` typed right after the keys with 40 ms between the letters, on three pages. The first Ctrl+K goes to the search field of the app, the second to the search of everything. There: official empty in 3 of 3, all four letters lost; with the patch complete in 3 of 3.
+
+## Tried by Chat: in a real a.cloud, 2026-12-25
+
+`platform2/core-fixes` ac2ea981 with `keys/0003`, `bell` (both patches), `unsaved`, `search-ready`, `agenda` and `installed` on top, applied without a conflict; a release server with the finished frontend, Chat 0.3.2, Chromium. `tsc` and `vitest run` (1428 tests) are green for all of them together, before the second patch of `bell`.
+
+**It holds:** the first Ctrl+K after a load, 4 s after the page stood, once from the page and once from the field for a message inside the surface. "Cleo" typed at once, 25 ms for each letter: all four letters are in the search, none in the message. Not tried: a press in the first seconds, a phone.
