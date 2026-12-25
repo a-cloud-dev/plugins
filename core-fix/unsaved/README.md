@@ -31,3 +31,24 @@ Two faults of the platform, one commit each, on `platform2/core-fixes` ac2ea981 
 - 0002 with a selection instead of a cursor in a browser.
 - clippy and the Rust tests: no Rust file changed.
 - Firefox, WebKit, the other suites of Playwright.
+
+## Tried by Wiki: 0001 and 0002 in a real a.cloud, 2026-12-25
+
+`platform2/core-fixes` ac2ea981 with both patches, a release server with the finished frontend, Wiki 0.2.1 run by `acloud-plugin dev`, Chromium. Two people write in two lines of the same page without a pause, 25 ms for each letter, while the app is updated; twice in one run, the run done three times.
+
+**It holds:**
+
+- Both go on writing at their place without a click, in the middle of a line, with the focus. What stood behind the cursor stays there. The second update in the same tab works the same way.
+- Both see the same text afterwards, and it can be published complete.
+- No line about the update appears, as the page comes back at once.
+- Somebody who loses access while writing reads "You can no longer write here", and the text is closed.
+- When one person publishes, the other sees no line and writes on.
+
+**Found:**
+
+1. **A few letters are lost at the change:** 3 to 5 of about 250 for each person. They were typed between the old editor and the new one, about a tenth of a second, when nothing has the focus. Before the patch everything after the update was lost. Small, but in the middle of a word nobody notices it.
+2. **"Your access has changed" flashes for about 20 ms** when somebody else discards the shared draft: the app ends the room and gives the page a new one. On a slow line it stays longer, and it is not true. Waiting as with `updated` would help.
+3. **The line about access stands 8 pixels to the right of the text** (`px-2`).
+4. **Not of these patches:** `TitleField` with `autoFocus` puts the cursor before the first letter of a title that has words already, so an app that brings back a title after an update cannot give back the focus.
+
+Not tried: Firefox, WebKit, a phone, a selection instead of a cursor, a slow line.
