@@ -7,6 +7,7 @@ use acloud::serde_json::{Value, json};
 use super::compile::{self, Clause};
 use super::parse;
 use crate::access::Visible;
+use crate::issue::more;
 use crate::issue::rows::{self, IssueRow};
 use crate::names::Names;
 
@@ -233,10 +234,9 @@ pub fn search(query: &str, offset: usize, limit: usize) -> Result<IssuePage> {
         limit,
     };
     let (ids, total) = ids(&wanted, &visible)?;
-    Ok(IssuePage {
-        issues: rows::load(&ids)?,
-        total,
-    })
+    let mut issues = rows::load(&ids)?;
+    more::fill(&mut issues)?;
+    Ok(IssuePage { issues, total })
 }
 
 pub fn quick(text: &str, limit: usize) -> Result<Vec<IssueHit>> {

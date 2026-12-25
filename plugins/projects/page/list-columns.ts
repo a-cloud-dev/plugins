@@ -1,34 +1,37 @@
 import type { ComponentProps, Mark } from '@a-cloud/ui'
 import { TYPED, writtenIn } from './cell-edit.ts'
 import { assigneeMark, dateOf, dayOf, dueSignal, stateMarks, parentMark, priorityMark, priorityOf, statusSignal, typeMark, decimal } from './model.ts'
+import { hasOwn, isNumeric, isOwn, nameOf, ownCell, tagsOf } from './own-columns.ts'
 import type { IssueRow, Names } from './types.ts'
 
 type Text = (key: string) => string
 type Column = ComponentProps<'Table'>['columns'][number]
 type Cell = ComponentProps<'Table'>['rows'][number]['cells'][number]
 
-export const COLUMNS = ['type', 'key', 'parent', 'labels', 'points', 'due', 'updated', 'priority', 'status', 'assignee'] as const
+export const COLUMNS = ['type', 'key', 'parent', 'labels', 'components', 'versions', 'sprint', 'team', 'reporter', 'points', 'start', 'due', 'created', 'updated', 'priority', 'status', 'assignee'] as const
 
 export const DEFAULT_COLUMNS: readonly string[] = ['priority', 'type', 'key', 'due', 'status', 'assignee']
 
 const LEADING: readonly string[] = ['type', 'key']
-const SORTABLE: readonly string[] = ['priority', 'points', 'due', 'updated', 'status', 'assignee']
+const SORTABLE: readonly string[] = ['priority', 'points', 'start', 'due', 'created', 'updated', 'status', 'assignee']
+export const MOST_COLUMNS = 16
 const MOST_LABELS = 3
 
-export const isColumn = (name: string): boolean => COLUMNS.some((column) => column === name)
+export const isColumn = (name: string): boolean => isOwn(name) || COLUMNS.some((column) => column === name)
 
-const own = (columns: readonly string[]) => COLUMNS.filter((column) => columns.includes(column) && !LEADING.includes(column))
+const own = (columns: readonly string[]): string[] => [...columns.filter(isOwn), ...COLUMNS.filter((column) => columns.includes(column) && !LEADING.includes(column))]
 
-export function columnsOf(columns: readonly string[], t: Text, sorts: boolean, typing = false): Column[] {
+export function columnsOf(columns: readonly string[], t: Text, sorts: boolean, typing = false, issues: IssueRow[] = []): Column[] {
+  const isUsual = columns.every((column) => DEFAULT_COLUMNS.includes(column))
   return [
     ...(typing ? [{ key: 'key', title: t('prj.col.key') }] : []),
     { key: 'summary', title: t('prj.col.summary'), grow: true, sortable: sorts },
     ...own(columns).map((column) => ({
       key: column,
-      title: t(`prj.col.${column}`),
-      sortable: sorts && SORTABLE.includes(column),
-      hideOnNarrow: column !== 'status',
-      ...(column === 'points' ? { align: 'end' as const } : {}),
+      title: isOwn(column) ? nameOf(column) : t(`prj.col.${column}`),
+      sortable: sorts && ((isOwn(column) && !nameOf(column).includes('"')) || SORTABLE.includes(column)),
+      hideOnNarrow: isUsual && column !== 'status',
+      ...(column === 'points' || (isOwn(column) && isNumeric(issues, column)) ? { align: 'end' as const } : {}),
     })),
   ]
 }
@@ -38,6 +41,12 @@ const HAS: Record<string, (issue: IssueRow) => boolean> = {
   labels: (issue) => issue.labels.length > 0,
   points: (issue) => issue.points !== null,
   due: (issue) => issue.dueDate !== null,
+  start: (issue) => issue.startDate !== null,
+  team: (issue) => issue.teamName !== null,
+  sprint: (issue) => Boolean(issue.more?.sprint),
+  reporter: (issue) => Boolean(issue.more?.reporter),
+  components: (issue) => Boolean(issue.more?.components.length),
+  versions: (issue) => Boolean(issue.more?.versions.length),
 }
 
 export function sharesOf(issues: IssueRow[], nobody: string): [string, number][] {
@@ -50,7 +59,7 @@ export function sharesOf(issues: IssueRow[], nobody: string): [string, number][]
 }
 
 export function filled(columns: readonly string[], issues: IssueRow[]): readonly string[] {
-  return columns.filter((column) => issues.some(HAS[column] ?? (() => true)))
+  return columns.filter((column) => issues.some(isOwn(column) ? (issue) => hasOwn(issue, column) : (HAS[column] ?? (() => true))))
 }
 
 function first(issue: IssueRow, names: Names, columns: readonly string[], t: Text, typing: boolean): Mark[] {
@@ -70,11 +79,18 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
     labels: () => issue.labels.slice(0, MOST_LABELS).map((label) => ({ kind: 'tag', label })),
     points: () => (issue.points === null ? '' : decimal(issue.points, t)),
     due: () => (issue.dueDate === null ? '' : { kind: 'tag', label: dateOf(issue.dueDate, t), icon: 'calendar', ...dueSignal(issue) }),
+    components: () => tagsOf(issue.more?.components ?? []),
+    versions: () => tagsOf(issue.more?.versions ?? []),
+    sprint: () => issue.more?.sprint ?? '',
+    team: () => issue.teamName ?? '',
+    reporter: () => issue.more?.reporter ?? '',
+    start: () => (issue.startDate === null ? '' : dateOf(issue.startDate, t)),
+    created: () => dateOf(dayOf(issue.createdAt), t),
     updated: () => dateOf(dayOf(issue.updatedAt), t),
     status: () => (status ? { kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, names.statuses) } : ''),
     assignee: () => (issue.assigneeId === null ? { kind: 'text', text: t('prj.unassigned'), tone: 'muted' } : { ...assigneeMark(issue, t('prj.unassigned')), showName: true }),
   }
   const typed = (column: string): Cell => ({ text: writtenIn(issue, column, t), edit: true })
-  return [first(issue, names, columns, t, typing), ...(typing ? [typed('summary')] : []), ...own(columns).map((column) => (typing && TYPED.includes(column) ? typed(column) : (cells[column]?.() ?? '')))]
+  return [first(issue, names, columns, t, typing), ...(typing ? [typed('summary')] : []), ...own(columns).map((column) => (typing && TYPED.includes(column) ? typed(column) : isOwn(column) ? ownCell(issue, column, t) : (cells[column]?.() ?? '')))]
 }
 

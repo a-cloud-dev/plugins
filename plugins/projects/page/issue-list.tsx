@@ -6,9 +6,10 @@ import { changeOf, writtenIn } from './cell-edit.ts'
 import { Cursor } from './cursor.tsx'
 import { patch } from './generated.ts'
 import { IssueTable } from './issue-table.tsx'
-import { COLUMNS, DEFAULT_COLUMNS, filled, isColumn } from './list-columns.ts'
+import { COLUMNS, DEFAULT_COLUMNS, filled, isColumn, MOST_COLUMNS } from './list-columns.ts'
 import { groupsOf, GROUPS, type GroupId } from './list-groups.ts'
 import { useText } from './model.ts'
+import { isOwn, nameOf, offeredOwn } from './own-columns.ts'
 import { Pager, paging } from './pager.tsx'
 import { QueryBar } from './query-bar.tsx'
 import { orderOf, ordered } from './suggest.ts'
@@ -16,24 +17,29 @@ import type { Config, FilterView, Found, IssueRow, Names } from './types.ts'
 
 const ORDERS = ['', 'key ASC', 'priority DESC', 'updated DESC', 'created DESC', 'due ASC', 'status ASC', 'assignee ASC']
 
-type ToolsProps = { groups: readonly GroupId[]; group: GroupId; onGroup: (group: GroupId) => void; columns: string[]; onColumns: (columns: string[]) => void; query: string; onOrder: (order: string) => void; typing: boolean; onTyping?: ((typing: boolean) => void) | undefined }
+type ToolsProps = { groups: readonly GroupId[]; group: GroupId; onGroup: (group: GroupId) => void; columns: string[]; offered: string[]; onColumns: (columns: string[]) => void; query: string; onOrder: (order: string) => void; typing: boolean; onTyping?: ((typing: boolean) => void) | undefined }
 
-function Tools({ groups, group, onGroup, columns, onColumns, query, onOrder, typing, onTyping }: ToolsProps) {
+function Tools({ groups, group, onGroup, columns, offered, onColumns, query, onOrder, typing, onTyping }: ToolsProps) {
   const t = useText()
   const isNarrow = useNarrow()
   const order = orderOf(query)
   const orders = ORDERS.some((entry) => entry.toLowerCase() === order.toLowerCase()) ? ORDERS : [...ORDERS, order]
   const chosen = orders.find((entry) => entry.toLowerCase() === order.toLowerCase()) ?? ''
   const label = (entry: string) => (entry === '' ? t('prj.list.order.default') : ORDERS.includes(entry) ? t(`prj.list.order.${entry.split(' ')[0]}`) : entry)
-  const toggle = (id: string) => onColumns(COLUMNS.filter((column) => (column === id ? !columns.includes(id) : columns.includes(column))))
+  const toggle = (id: string) => onColumns(columns.includes(id) ? columns.filter((column) => column !== id) : [...columns, id])
   return (
     <>
       <Select compact label={t('prj.board.group')} value={group} options={groups.map((id) => ({ value: id, label: t(`prj.group.${id}`) }))} onChange={(next) => onGroup(next as GroupId)} />
       <Select compact label={t('prj.list.order')} value={chosen} options={orders.map((entry) => ({ value: entry, label: label(entry) }))} onChange={onOrder} />
-      {isNarrow ? null : <Menu label={t('prj.list.columns')} items={COLUMNS.map((id) => ({ id, label: t(`prj.col.${id}`), checked: columns.includes(id) }))} onChoose={toggle} />}
+      {isNarrow ? null : <Menu label={t('prj.list.columns')} items={[...COLUMNS, ...offered].map((id) => ({ id, label: isOwn(id) ? nameOf(id) : t(`prj.col.${id}`), checked: columns.includes(id), disabled: columns.length >= MOST_COLUMNS && !columns.includes(id) }))} onChoose={toggle} />}
       {onTyping ? <ToggleChip label={t('prj.list.typing')} pressed={typing} onChange={onTyping} /> : null}
     </>
   )
+}
+
+function sortedBy(by: string, columns: string[]): string {
+  const name = by.replaceAll('"', '').toLowerCase()
+  return columns.find((column) => isOwn(column) && nameOf(column).toLowerCase() === name) ?? name
 }
 
 type Chosen = { ids: number[]; onDone: (said: string) => void; onNone: () => void }
@@ -67,7 +73,9 @@ export function IssueList({ path, asking, label, found, names, filters, selected
   const [said, setSaid] = useState('')
   const { q, offset, page } = found
   const group = groups.find((id) => id === kept) ?? 'none'
-  const columns = stored.split(',').filter(isColumn)
+  const offered = offeredOwn(page.issues, config)
+  const wanted = stored.split(',').filter(isColumn)
+  const columns = wanted.filter((column) => !isOwn(column) || offered.includes(column))
   const go = (asked: Parameters<typeof listAddress>[1]) => void visit('get', listAddress(path, { q, ...asked }))
   const open = (issue: string) => go({ offset, issue })
   const done = (text: string) => {
@@ -83,7 +91,7 @@ export function IssueList({ path, asking, label, found, names, filters, selected
     void act('patch', patch(`/issues/${issue.id}`), { patch: change, back: listAddress(path, { q, offset, issue: selected }) })
   }
   const order = (next: string) => go({ q: ordered(q, next) })
-  const [by, way] = orderOf(q).split(' ')
+  const [, by, way] = /^("[^"]+"|\S+)(?:\s+(\S+))?$/.exec(orderOf(q)) ?? []
   const rows = {
     names,
     columns: typing ? columns : filled(columns, page.issues),
@@ -92,13 +100,13 @@ export function IssueList({ path, asking, label, found, names, filters, selected
     onOpen: open,
     onType: typing ? save : undefined,
     onCheck: canEdit ? setChecked : undefined,
-    sort: by === undefined || by === '' ? undefined : { column: by.toLowerCase(), descending: way?.toLowerCase() === 'desc' },
-    onSort: (sort: { column: string; descending: boolean }) => order(`${sort.column} ${sort.descending ? 'DESC' : 'ASC'}`),
+    sort: by === undefined || by === '' ? undefined : { column: sortedBy(by, columns), descending: way?.toLowerCase() === 'desc' },
+    onSort: (sort: { column: string; descending: boolean }) => order(`${isOwn(sort.column) ? `"${nameOf(sort.column)}"` : sort.column} ${sort.descending ? 'DESC' : 'ASC'}`),
   }
   return (
     <Stack gap={3}>
       <QueryBar asking={asking} where={{ project: project ?? '', ...(config ? { config } : {}) }} found={found} filters={filters} onImport={onImport}>
-        <Tools typing={typing} onTyping={canEdit && !isNarrow ? setTyping : undefined} groups={groups} group={group} onGroup={setGroup} columns={columns} onColumns={(next) => setStored(next.join(','))} query={q} onOrder={order} />
+        <Tools typing={typing} onTyping={canEdit && !isNarrow ? setTyping : undefined} groups={groups} group={group} onGroup={setGroup} columns={wanted} offered={offered} onColumns={(next) => setStored(next.join(','))} query={q} onOrder={order} />
       </QueryBar>
       {error === '' ? null : <Callout tone="danger">{error}</Callout>}
       {checked.length > 0 ? bulk({ ids: checked, onDone: done, onNone: () => setChecked([]) }) : null}

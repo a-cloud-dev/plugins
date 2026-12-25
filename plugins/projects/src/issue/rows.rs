@@ -4,6 +4,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
+use super::more::More;
 use crate::access;
 use crate::names::Names;
 
@@ -43,6 +44,8 @@ pub struct IssueRow {
     pub security_id: Option<i64>,
     pub team_id: Option<i64>,
     pub team_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub more: Option<More>,
 }
 
 const SELECT: &str = concat!(

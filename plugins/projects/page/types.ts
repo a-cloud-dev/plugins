@@ -109,7 +109,12 @@ export type IssueRow = {
   resolved: boolean; flagged: boolean; archived: boolean
   createdAt: number
   updatedAt: number
+  more?: More | null
 }
+
+export type OwnCell = { name: string; kind: string; value: unknown }
+
+export type More = { reporter: string | null; sprint: string | null; components: string[]; versions: string[]; own: OwnCell[] }
 
 export type SheetData = { from: string; everyone: boolean; person: string; name: string; project: string; lines: { id: string; key: string; title: string; days: number[] }[]; days: number[] }
 

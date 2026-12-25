@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import './index.tsx'
 import { localMoment, momentOf } from './own-field.tsx'
 import { joined, namesOf, openedOptions, raised, seconds, spelled, summed, without } from './pairs.ts'
-import { config, detail, frame, OWN, panel, project } from './samples.ts'
+import { config, detail, frame, issue, OWN, panel, project } from './samples.ts'
 
 test('a moment is shown in the time of the reader and kept in the time of the world', () => {
   const { day, time } = localMoment('2027-01-02T09:30')
@@ -56,5 +56,25 @@ test('the second choice shows what belongs to the first', async () => {
   expect((below.props.options as { value: string }[]).map(({ value }) => value)).toEqual(['', 'Pump', 'Filter'])
   await page.change(below, 'Pump')
   expect(JSON.stringify(page.visits)).toContain('Engine → Pump')
+  page.close()
+})
+
+test('the list shows own fields as columns, sorts by them and never drops a chosen one', async () => {
+  const more = { reporter: 'Maya Lind', sprint: 'Sprint 3', components: ['Pier'], versions: [], own: [{ name: 'Unit cost', kind: 'number', value: 12.5 }, { name: 'Crew', kind: 'people', value: ['Maya Lind', 'Jonas Berg'] }] }
+  const found = { q: 'ORDER BY "Unit cost" DESC', offset: 0, error: null, exported: '', page: { issues: [{ ...issue(1, 10, 'maya'), more }], total: 1 } }
+  const fields = ['Unit cost', 'Crew'].map((name, at) => ({ id: at + 1, name, kind: at === 0 ? 'number' : 'people', options: [] }))
+  const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config: { ...config, fields }, people: [], found, panel: null }, visit: () => ({}) })
+  const menu = () => page.all('Menu').find(({ props }) => props.label === 'Columns')!
+  const table = () => page.find('Table', 'Issues').props
+  expect(table().columns.map(({ title }) => title)).not.toContain('Unit cost')
+  for (const name of ['Unit cost', 'Crew', 'Reporter', 'Sprint', 'Components', 'Fix versions']) await page.fire(menu(), 'choose', menu().props.items.find(({ label }) => label === name)!.id)
+  expect(table().columns.map(({ title }) => title)).toEqual(['Summary', 'Unit cost', 'Crew', 'Components', 'Sprint', 'Reporter', 'Priority', 'Status', 'Assignee'])
+  expect(table().columns.some(({ hideOnNarrow }) => hideOnNarrow)).toBe(false)
+  expect(table().columns[1]!.align).toBe('end')
+  expect(table().rows[0]!.cells.slice(1, 6)).toEqual(['12.5', [{ kind: 'tag', label: 'Maya Lind' }, { kind: 'tag', label: 'Jonas Berg' }], [{ kind: 'tag', label: 'Pier' }], 'Sprint 3', 'Maya Lind'])
+  const { column } = table().sort!
+  expect(table().columns.find(({ key }) => key === column)?.title).toBe('Unit cost')
+  await page.fire(page.find('Table', 'Issues'), 'sort', { column, descending: false })
+  expect(decodeURIComponent(page.visits.at(-1)!.path.replaceAll('+', ' '))).toContain('ORDER BY "Unit cost" ASC')
   page.close()
 })

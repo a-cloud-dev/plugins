@@ -35,7 +35,7 @@ export function IssueTable({ label, issues, names, columns, checked = [], onChec
     <Table
       {...rest}
       label={label}
-      columns={columnsOf(columns, t, rest.onSort !== undefined, onType !== undefined)}
+      columns={columnsOf(columns, t, rest.onSort !== undefined, onType !== undefined, issues)}
       rows={rows}
       {...(current ? { current: String(current.id) } : {})}
       selectable={onCheck !== undefined}

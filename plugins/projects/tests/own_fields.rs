@@ -213,3 +213,36 @@ fn an_import_brings_a_dependent_choice_as_jira_writes_it() {
     assert_eq!(w.found("Part = \"Engine -> Pump\""), ["CAS-1"]);
     assert_eq!(w.found("Part = Hull"), ["CAS-2"]);
 }
+
+#[test]
+fn a_found_issue_tells_its_own_fields_and_is_sorted_by_them() {
+    let mut w = World::new();
+    w.project("COL");
+    w.member("COL", BEN, "member");
+    let [rope, mast] = ["Rope", "Mast"].map(|name| w.issue("COL", name));
+    let cost = field(&mut w, "COL", "Unit cost", "number", json!([]));
+    let crew = field(&mut w, "COL", "Crew", "people", json!([]));
+    let notes = field(&mut w, "COL", "Notes", "paragraph", json!([]));
+    put(&mut w, rope, cost, json!(12.5));
+    put(&mut w, mast, cost, json!(3));
+    put(&mut w, rope, crew, json!(["ben"]));
+    put(&mut w, rope, notes, json!("x".repeat(5000)));
+    assert_eq!(
+        w.found("project = COL ORDER BY \"Unit cost\" DESC"),
+        ["COL-1", "COL-2"]
+    );
+    assert_eq!(
+        w.found("project = COL ORDER BY \"Unit cost\" ASC"),
+        ["COL-2", "COL-1"]
+    );
+    let page = w.read("/search?q=key%20%3D%20COL-1");
+    let more = &page["issues"][0]["more"];
+    assert_eq!(more["reporter"], "Anna");
+    let own = more["own"].as_array().unwrap();
+    assert_eq!(
+        own[0],
+        json!({"name": "Unit cost", "kind": "number", "value": 12.5})
+    );
+    assert_eq!(own[1]["value"], json!(["Ben"]));
+    assert_eq!(own[2]["value"].as_str().unwrap().chars().count(), 201);
+}
