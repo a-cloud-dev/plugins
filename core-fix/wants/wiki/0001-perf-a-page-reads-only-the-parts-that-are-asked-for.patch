@@ -1,0 +1,324 @@
+From 105288ef12306e3ed7b2d75b5a13e2bf5f64a339 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 11:48:09 +0000
+Subject: [PATCH] perf: a page reads only the parts that are asked for
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7w3Au8BUNc51KhwNfG
+---
+ plugins/wiki/src/editing.rs   |  3 +-
+ plugins/wiki/src/feed.rs      |  9 ++---
+ plugins/wiki/src/frame.rs     | 10 +++++-
+ plugins/wiki/src/lib.rs       |  1 +
+ plugins/wiki/src/screens.rs   | 11 +++---
+ plugins/wiki/src/views.rs     | 16 ++++++---
+ plugins/wiki/src/wanted.rs    | 14 ++++++++
+ plugins/wiki/tests/partial.rs | 64 +++++++++++++++++++++++++++++++++++
+ plugins/wiki/tests/suite.rs   |  1 +
+ 9 files changed, 113 insertions(+), 16 deletions(-)
+ create mode 100644 plugins/wiki/src/wanted.rs
+ create mode 100644 plugins/wiki/tests/partial.rs
+
+diff --git a/plugins/wiki/src/editing.rs b/plugins/wiki/src/editing.rs
+index b68ed353..7dd0234a 100644
+--- a/plugins/wiki/src/editing.rs
++++ b/plugins/wiki/src/editing.rs
+@@ -15,6 +15,7 @@ use crate::status::{self, Status};
+ use crate::tables::WikiPage;
+ use crate::together;
+ use crate::views::{ShownPicture, pictures, with_files};
++use crate::wanted::when;
+ 
+ #[acloud::view]
+ pub struct EditPage {
+@@ -66,7 +67,7 @@ pub fn show_page(access: &Access, id: Id) -> Result<Answer> {
+     let used = document::extract(&draft.doc).blocks;
+     let answer = show(&EditPage {
+         blocks: fills::of(access, &page, &used)?,
+-        offers: fills::offers(access, &page)?,
++        offers: when("offers", || fills::offers(access, &page))?,
+         frame: Frame::on_page(access, &page)?,
+         me: me.to_owned(),
+         id,
+diff --git a/plugins/wiki/src/feed.rs b/plugins/wiki/src/feed.rs
+index d11a95a4..e92fab1c 100644
+--- a/plugins/wiki/src/feed.rs
++++ b/plugins/wiki/src/feed.rs
+@@ -12,6 +12,7 @@ use crate::language::refuse;
+ use crate::names::{Names, PersonRef};
+ use crate::tables::Follow;
+ use crate::tasks::{self, TaskFilter, TaskRow};
++use crate::wanted::when;
+ 
+ const MOST_FOLLOWED: i64 = 200;
+ const MOST_ROWS: i64 = 8;
+@@ -47,15 +48,15 @@ pub fn overview(access: &Access, show: &str) -> Result<Home> {
+     };
+     Ok(Home {
+         frame: Frame::plain(access)?,
+-        tasks: tasks::list(access, &TaskFilter::default(), 6)?,
+-        visited: home::visited(access, 6)?,
+-        starred: home::starred(access, 9)?,
++        tasks: when("tasks", || tasks::list(access, &TaskFilter::default(), 6))?,
++        visited: when("visited", || home::visited(access, 6))?,
++        starred: when("starred", || home::starred(access, 9))?,
+         show: show.to_owned(),
+         feed,
+         followed,
+         daily: digest::is_on(access.me())?,
+         begun: home::is_begun(access)?,
+-        drafts: home::drafts(access, 9)?,
++        drafts: when("drafts", || home::drafts(access, 9))?,
+         me: access.me().to_owned(),
+     })
+ }
+diff --git a/plugins/wiki/src/frame.rs b/plugins/wiki/src/frame.rs
+index bc7d9d64..7d804f57 100644
+--- a/plugins/wiki/src/frame.rs
++++ b/plugins/wiki/src/frame.rs
+@@ -1,9 +1,11 @@
++use acloud::pages::wants;
+ use acloud::prelude::*;
+ 
+ use crate::access::{Access, Role};
+ use crate::shortcuts::{self, ShortcutView};
+ use crate::tables::{Space, WikiPage};
+ use crate::tree::{Node, ancestors, open_tree};
++use crate::wanted::{wants_tree, when};
+ 
+ const MOST_SPACES: i64 = 300;
+ 
+@@ -143,7 +145,7 @@ pub fn title_of(node: &Node) -> String {
+ impl Frame {
+     pub fn plain(access: &Access) -> Result<Self> {
+         Ok(Self {
+-            spaces: spaces(access, "", false)?,
++            spaces: when("frame", || spaces(access, "", false))?,
+             space: None,
+             page: None,
+             post: false,
+@@ -155,6 +157,9 @@ impl Frame {
+ 
+     pub fn in_space(access: &Access, space: &Space) -> Result<Self> {
+         let mut frame = Self::plain(access)?;
++        if !wants("frame") {
++            return Ok(frame);
++        }
+         frame.enter(access, space.id)?;
+         frame.shortcuts = shortcuts::list(access, space.id)?;
+         frame.tree = open_tree(
+@@ -175,6 +180,9 @@ impl Frame {
+             Some(space) => frame.show(space.clone()),
+             None => frame.enter(access, page.space)?,
+         }
++        if !wants_tree() {
++            return Ok(frame);
++        }
+         frame.shortcuts = shortcuts::list(access, page.space)?;
+         frame.page = Some(page.id);
+         frame.post = page.is_post;
+diff --git a/plugins/wiki/src/lib.rs b/plugins/wiki/src/lib.rs
+index 42901a4b..13e85a71 100644
+--- a/plugins/wiki/src/lib.rs
++++ b/plugins/wiki/src/lib.rs
+@@ -80,6 +80,7 @@ mod tree;
+ mod unseen;
+ mod versions;
+ mod views;
++mod wanted;
+ mod watching;
+ mod webpage;
+ mod word;
+diff --git a/plugins/wiki/src/screens.rs b/plugins/wiki/src/screens.rs
+index 06a40f82..8ee9c254 100644
+--- a/plugins/wiki/src/screens.rs
++++ b/plugins/wiki/src/screens.rs
+@@ -24,6 +24,7 @@ mod handlers {
+     use crate::spaces::{self, SpaceInput};
+     use crate::tasks::{self, TaskFilter};
+     use crate::templates;
++    use crate::wanted::when;
+     use crate::{
+         asking, attachments, blog, details, discards, feed, mine, moves, pages, planned, removal,
+         search, tree, versions, views,
+@@ -57,9 +58,9 @@ mod handlers {
+             frame: Frame::plain(&access)?,
+             tasks,
+             more,
+-            people: tasks::people(&access)?,
+-            authors: tasks::authors(&access)?,
+-            labels: social::known_labels(&access, None)?,
++            people: when("people", || tasks::people(&access))?,
++            authors: when("authors", || tasks::authors(&access))?,
++            labels: when("labels", || social::known_labels(&access, None))?,
+             filter: filter.0,
+         })
+     }
+@@ -352,8 +353,8 @@ mod handlers {
+             hits: found.hits,
+             few: found.few,
+             more: found.more,
+-            labels: social::known_labels(&access, None)?,
+-            editors: search::editors(&access)?,
++            labels: when("labels", || social::known_labels(&access, None))?,
++            editors: when("editors", || search::editors(&access))?,
+             filter: filter.0,
+         })
+     }
+diff --git a/plugins/wiki/src/views.rs b/plugins/wiki/src/views.rs
+index 3e90569b..94307fbb 100644
+--- a/plugins/wiki/src/views.rs
++++ b/plugins/wiki/src/views.rs
+@@ -1,4 +1,5 @@
+ use acloud::blobs::Blob;
++use acloud::pages::wants;
+ use acloud::pages::{Answer, Presentation, show};
+ use acloud::prelude::*;
+ use acloud::serde_json::{Value, from_value, json};
+@@ -27,6 +28,7 @@ use crate::templates::TemplateRow;
+ use crate::transfer::shown::TransferRow;
+ use crate::tree::Node;
+ use crate::versions::VersionRow;
++use crate::wanted::when;
+ use crate::{asking, covers, document, tree, versions};
+ 
+ const MOST_FIRST: usize = 100;
+@@ -311,7 +313,9 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
+     let page = found.page;
+     let frame = Frame::on_page(access, &page)?;
+     let held = attachments::of(id)?;
+-    let mut children = if page.is_post && page.state == "current" {
++    let mut children = if !wants("children") {
++        Vec::new()
++    } else if page.is_post && page.state == "current" {
+         tree::children(access, page.space, Some(id))?
+     } else if page.state == "current" {
+         tree::below(access, &frame.tree, page.space, id)?
+@@ -336,16 +340,18 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
+     let doc = crate::embed::newest(&held, content::shown_doc(access, &page)?);
+     let answer = show(&WikiPageView {
+         banner: banner.is_some(),
+-        home: home_of(access, &frame, id)?,
+-        asks: asking::waiting(access, &page, found.role)?,
++        home: when("home", || home_of(access, &frame, id))?,
++        asks: when("asks", || asking::waiting(access, &page, found.role))?,
+         page: info(access, &page, found.role, &names, &with, &standing),
+-        blocks: fills::of(access, &page, &document::extract(&doc).blocks)?,
++        blocks: when("blocks", || {
++            fills::of(access, &page, &document::extract(&doc).blocks)
++        })?,
+         doc,
+         images: pictures(&held),
+         children,
+         labels: standing.labels,
+         reactions: standing.reactions,
+-        backlinks: backlinks(access, id)?,
++        backlinks: when("backlinks", || backlinks(access, id))?,
+         attachments: attachments::rows(&held, &names),
+         comments_cut: remarks.are_cut,
+         comments: remarks.shown(&names, access.me()),
+diff --git a/plugins/wiki/src/wanted.rs b/plugins/wiki/src/wanted.rs
+new file mode 100644
+index 00000000..7f1954e6
+--- /dev/null
++++ b/plugins/wiki/src/wanted.rs
+@@ -0,0 +1,14 @@
++use acloud::pages::wants;
++use acloud::prelude::*;
++
++pub fn when<T: Default>(property: &str, read: impl FnOnce() -> Result<T>) -> Result<T> {
++    if wants(property) {
++        read()
++    } else {
++        Ok(T::default())
++    }
++}
++
++pub fn wants_tree() -> bool {
++    wants("frame") || wants("children")
++}
+diff --git a/plugins/wiki/tests/partial.rs b/plugins/wiki/tests/partial.rs
+new file mode 100644
+index 00000000..c70c79fd
+--- /dev/null
++++ b/plugins/wiki/tests/partial.rs
+@@ -0,0 +1,64 @@
++use crate::kit::{Wiki, text};
++use acloud::pages::Answer;
++use acloud::serde_json::{Map, Value, from_str, json};
++
++fn all(answer: &Answer, path: &str) -> Map<String, Value> {
++    let Answer::Page(screen) = answer else {
++        panic!("{path} showed {answer:?}");
++    };
++    from_str(&screen.props).unwrap()
++}
++
++fn files(answer: &Answer) -> usize {
++    match answer {
++        Answer::Page(screen) => screen.files.len(),
++        _ => 0,
++    }
++}
++
++fn a_wiki_with_everything() -> (Wiki, i64, i64) {
++    let mut wiki = Wiki::start();
++    let space = wiki.space("team", json!({"default_role": "edit", "colour": "#1a73e8"}));
++    let home = wiki.home("TEAM");
++    let plan = wiki.page(space, None, "Plan", "harbour");
++    let below = wiki.page(space, Some(plan), "Berths", "harbour");
++    wiki.put(
++        &format!("/pages/{plan}/labels"),
++        json!({"labels": ["port"]}),
++    );
++    wiki.put(
++        &format!("/spaces/TEAM/shortcuts/{below}"),
++        json!({"on": true}),
++    );
++    wiki.put(&format!("/pages/{plan}/marks/star"), json!({"on": true}));
++    let remark = json!({"body": text("Is six too early?")});
++    wiki.post(&format!("/pages/{plan}/comments"), remark);
++    wiki.publish(below, "Berths", crate::kit::linked(plan));
++    wiki.draft(space, None, "Not yet");
++    (wiki, home, plan)
++}
++
++#[test]
++fn a_property_asked_for_alone_is_the_same_as_in_the_whole_page() {
++    let (mut wiki, home, plan) = a_wiki_with_everything();
++    let page = |id: i64| format!("/pages/{id}");
++    let mut paths = vec![page(home), page(plan), format!("/pages/{plan}/edit")];
++    for path in ["/", "/tasks", "/spaces", "/search?q=harb", "/mine"] {
++        paths.push(path.to_owned());
++    }
++    for part in ["pages", "blog", "settings", "files", "trash", "several"] {
++        paths.push(format!("/spaces/TEAM/{part}"));
++    }
++    for path in &paths {
++        wiki.get(path);
++        let whole = wiki.get(path);
++        let props = all(&whole, path);
++        for (name, value) in &props {
++            let part = wiki.app.visit_only(path, &[name]);
++            let found = all(&part, path);
++            assert_eq!(found.len(), 1, "{path} {name}");
++            assert_eq!(&found[name], value, "{path} {name}");
++            assert_eq!(files(&part), files(&whole), "{path} {name}");
++        }
++    }
++}
+diff --git a/plugins/wiki/tests/suite.rs b/plugins/wiki/tests/suite.rs
+index 8d6b6b80..e36d1b1c 100644
+--- a/plugins/wiki/tests/suite.rs
++++ b/plugins/wiki/tests/suite.rs
+@@ -20,6 +20,7 @@ mod locks;
+ mod olds;
+ mod pages;
+ mod papers;
++mod partial;
+ mod publishing;
+ mod remarks;
+ mod search;
+-- 
+2.43.0
+

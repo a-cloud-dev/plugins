@@ -1,0 +1,176 @@
+From 3d6029c25304bebc2fe1c16434d2b76296624a59 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 11:48:03 +0000
+Subject: [PATCH] feat: a page handler asks which properties are wanted
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7w3Au8BUNc51KhwNfG
+---
+ CHANGELOG.md                          |  2 ++
+ crates/acloud/src/pages.rs            | 18 ++++++++++
+ crates/acloud/src/testing/handlers.rs | 17 ++++++++-
+ crates/acloud/tests/wanted.rs         | 51 +++++++++++++++++++++++++++
+ guide/pages.md                        |  5 ++-
+ 5 files changed, 91 insertions(+), 2 deletions(-)
+ create mode 100644 crates/acloud/tests/wanted.rs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d941143..5682d98 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -42,6 +42,8 @@ In a page test, `openPage` takes `saves` where it took `stores`.
+ 
+ ### Added
+ 
++- `pages::wants("labels")`: whether a visit with `only` asks for a property, so that a
++  handler does not read what is thrown away. In a test, `app.visit_only`.
+ - `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
+ - `to` of `NavItem` also leads outside: `https:`, `mailto:`, `tel:` and `sms:`.
+ - `acloud::caller()` says which plugin calls an exported function, so a plugin can
+diff --git a/crates/acloud/src/pages.rs b/crates/acloud/src/pages.rs
+index 9ed9503..b5624f4 100644
+--- a/crates/acloud/src/pages.rs
++++ b/crates/acloud/src/pages.rs
+@@ -128,6 +128,23 @@ impl Answer {
+ 
+ thread_local! {
+     static VISIT: RefCell<(Vec<Blob>, Option<String>)> = const { RefCell::new((Vec::new(), None)) };
++    static ONLY: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
++}
++
++/// Whether the page gets this property. A visit with `only` and a change that
++/// was watched ask for some of them, and the others are thrown away, so ask
++/// before you read what takes long:
++///
++/// ```
++/// # use acloud::pages;
++/// # fn known_labels() -> acloud::Result<Vec<String>> { Ok(Vec::new()) }
++/// # fn list() -> acloud::Result<()> {
++/// let labels = if pages::wants("labels") { known_labels()? } else { Vec::new() };
++/// # Ok(())
++/// # }
++/// ```
++pub fn wants(property: &str) -> bool {
++    ONLY.with_borrow(|only| only.is_empty() || only.iter().any(|name| name == property))
+ }
+ 
+ /// The files the person sent with this request, already stored. Keep what
+@@ -259,6 +276,7 @@ pub fn handle(visit: Visit, route: fn(&Request) -> Option<Answer>) -> Answer {
+         upload: None,
+     };
+     VISIT.set((visit.files, visit.visitor));
++    ONLY.set(visit.only.clone());
+     text::take_shown();
+     match route(&request) {
+         Some(Answer::Page(screen)) if !visit.only.is_empty() => Answer::Page(Screen {
+diff --git a/crates/acloud/src/testing/handlers.rs b/crates/acloud/src/testing/handlers.rs
+index 71f9be7..0577174 100644
+--- a/crates/acloud/src/testing/handlers.rs
++++ b/crates/acloud/src/testing/handlers.rs
+@@ -129,6 +129,21 @@ impl TestApp {
+ 
+     /// Visits a page the way the browser does.
+     pub fn visit(&mut self, method: Method, address: &str, input: &impl Serialize) -> Answer {
++        self.asked(method, address, input, &[])
++    }
++
++    /// Loads some properties of a page again, as a visit with `only` does.
++    pub fn visit_only(&mut self, address: &str, only: &[&str]) -> Answer {
++        self.asked(Method::Get, address, &(), only)
++    }
++
++    fn asked(
++        &mut self,
++        method: Method,
++        address: &str,
++        input: &impl Serialize,
++        only: &[&str],
++    ) -> Answer {
+         let (path, query) = address.split_once('?').unwrap_or((address, ""));
+         let (files, visitor) = {
+             let mut held = self.stand_ins.borrow_mut();
+@@ -155,7 +170,7 @@ impl TestApp {
+                 query: query.to_owned(),
+                 input: serde_json::to_string(input).ok()?,
+                 files,
+-                only: Vec::new(),
++                only: only.iter().map(|name| (*name).to_owned()).collect(),
+                 visitor,
+             })
+         };
+diff --git a/crates/acloud/tests/wanted.rs b/crates/acloud/tests/wanted.rs
+new file mode 100644
+index 0000000..92d3ce1
+--- /dev/null
++++ b/crates/acloud/tests/wanted.rs
+@@ -0,0 +1,51 @@
++#![cfg(feature = "testing")]
++//! A handler hears which properties the page asks for.
++
++use std::path::Path;
++
++use acloud::Result;
++use acloud::http::Method;
++use acloud::pages::Answer;
++use acloud::serde_json::{Value, from_str, json};
++use acloud::testing::TestApp;
++
++#[acloud::pages]
++mod screens {
++    use acloud::pages::{Answer, show, wants};
++    use acloud::prelude::*;
++
++    #[acloud::view]
++    pub struct Found {
++        hits: Vec<String>,
++        read: Vec<String>,
++    }
++
++    #[get("/", read_only)]
++    fn find() -> Result<Answer> {
++        let read = ["hits", "labels"].into_iter().filter(|name| wants(name));
++        show(&Found {
++            hits: vec!["Plan".to_owned()],
++            read: read.map(str::to_owned).collect(),
++        })
++    }
++}
++
++fn props(answer: Answer) -> Value {
++    let Answer::Page(screen) = answer else {
++        panic!("a page answers");
++    };
++    from_str(&screen.props).unwrap()
++}
++
++#[test]
++fn a_handler_hears_what_a_partial_visit_asks_for() -> Result<()> {
++    let mut app = TestApp::start(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/app"))?;
++
++    let whole = json!({"hits": ["Plan"], "read": ["hits", "labels"]});
++    assert_eq!(props(app.visit(Method::Get, "/", &json!({}))), whole);
++    let part = props(app.visit_only("/", &["hits", "read"]));
++    assert_eq!(part, json!({"hits": ["Plan"], "read": ["hits"]}));
++    assert_eq!(props(app.visit_only("/", &["read"])), json!({"read": []}));
++    assert_eq!(props(app.visit(Method::Get, "/", &json!({}))), whole);
++    Ok(())
++}
+diff --git a/guide/pages.md b/guide/pages.md
+index 869eaec..1312712 100644
+--- a/guide/pages.md
++++ b/guide/pages.md
+@@ -18,7 +18,10 @@ A page handler in Rust answers each visit. It does one of these.
+ | not found, denied, failed | the page a.cloud shows for that |
+ 
+ To load only some properties again, name them:
+-`visit('get', '/', undefined, { only: ['notes'] })`.
++`visit('get', '/', undefined, { only: ['notes'] })`. The handler still runs as a
++whole, and what was not named is thrown away. Ask before you read what takes
++long: `if pages::wants("labels") { known_labels()? } else { Vec::new() }`. The
++same goes for the properties of `watch`. In a test, `app.visit_only("/", &["notes"])`.
+ 
+ You need Node 22.18 or newer. Until `@a-cloud/ui` is published, run
+ `pnpm install` once in the `ui` folder of the SDK; `acloud-plugin build` tells you if
+-- 
+2.43.0
+
