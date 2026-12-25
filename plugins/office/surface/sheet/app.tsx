@@ -83,6 +83,7 @@ function ownActions(model: Model, stage: Stage): Parts['own'] {
     extend: () => session.extend(!state.extending),
     findNext: () => (session.sought ? void session.findNext().then((found) => found || model.tell(['Nothing found.', 'Nichts gefunden.'])) : change({ pane: 'find' })),
     repeat: () => void session.again(),
+    above: ({ value }) => void session.ask<string>('surface.above', { value: value === true }).then((text) => text && editing.begin(text, 'edit')),
     whitePage: () => change({ white: !frame.white }),
     picture: () => choosePictures((files) => files.forEach((file) => void insertPicture(session, file))),
     shapeText: ({ typed }) => {

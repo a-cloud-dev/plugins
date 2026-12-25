@@ -13,13 +13,16 @@ const BOLD: Doing = ['home.bold']
 const ITALIC: Doing = ['home.italic']
 const UNDERLINE: Doing = ['home.underline']
 const REPEAT: Doing = ['ui.repeat']
+const FORMULA_ABOVE: Doing = ['ui.above']
+const VALUE_ABOVE: Doing = ['ui.above', () => ({ value: true })]
 
 const EVERYWHERE: Readonly<Record<string, Doing>> = {
   'Mod+2': BOLD, 'Mod+3': ITALIC, 'Mod+4': UNDERLINE, 'Mod+5': ['home.strikethrough'],
   'Mod+Shift+1': numbers('#,##0.00'),
   'Mod+Shift+4': ['home.numberFormat', () => formatParams('Currency')],
   'Mod+Shift+5': ['home.percent'],
-  'Mod+Shift+-': borders('none'), 'Mod+Shift+_': borders('none'),
+  'Mod+Shift+-': borders('none'),
+  "Mod+'": FORMULA_ABOVE, "Mod+Shift+'": FORMULA_ABOVE, 'Mod+Shift+"': VALUE_ABOVE,
   'Mod+L': ['ui.table'],
   'Mod+Shift+Space': ['edit.selectAll'],
   'Mod+Shift+O': ['edit.goToSpecial', () => ({ kind: 'comments' })],
@@ -34,6 +37,7 @@ const ENGLISH: Readonly<Record<string, Doing>> = {
   'Mod+Shift+F': ['ui.formatCells'], 'Mod+Shift+P': ['ui.formatCells'], 'Mod+Shift+U': ['ui.barHeight'],
 }
 const GERMAN: Readonly<Record<string, Doing>> = {
+  'Mod+,': FORMULA_ABOVE, 'Mod+Shift+;': VALUE_ABOVE,
   'Mod+#': numbers('Short Date'),
   'Mod+Shift+F': BOLD, 'Mod+Shift+K': ITALIC, 'Mod+Shift+U': UNDERLINE,
 }

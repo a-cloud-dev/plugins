@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.4.8"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["In spreadsheets, Ctrl+' takes the formula of the cell above and Ctrl+Shift+\" its value.", "A hidden formula in a protected sheet no longer shows in the formula bar.", "Ctrl+F2 prints."]
+de = ["In Tabellen holt Strg+Komma die Formel der Zelle darüber und Strg+Umschalt+Komma ihren Wert, Strg+Punkt schreibt das Datum.", "Eine ausgeblendete Formel in einem geschützten Blatt steht nicht mehr in der Bearbeitungsleiste.", "Strg+F2 druckt."]
+
+[[changelog]]
 version = "0.4.7"
 date = "2026-12-25"
 

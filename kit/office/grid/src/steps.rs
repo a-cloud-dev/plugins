@@ -1,10 +1,13 @@
-use gridcraft_engine::core::CellRef;
+use gridcraft_engine::core::{CellRef, Value};
+use gridcraft_engine::display::{edit_text, formula_hidden};
+use gridcraft_engine::numfmt::NumberFormat;
 use serde_json::{Value as Json, json};
 
 use crate::editor::Editor;
 
 pub(crate) const STEP: &str = "surface.step";
 pub(crate) const HOME: &str = "surface.home";
+pub(crate) const ABOVE: &str = "surface.above";
 
 #[derive(Clone, Copy)]
 pub(crate) struct Row {
@@ -86,6 +89,28 @@ impl Editor {
         let active = if is_told("extend") { active } else { to };
         let place = json!({ "range": range, "active": active.a1() });
         self.session.run("selection.set", place)
+    }
+
+    pub(crate) fn above(&self, is_value: bool) -> Result<Json, String> {
+        let wb = &self.document()?.wb;
+        let active = self.document()?.selection.active;
+        let sheet = self.sheet().ok_or("there is no sheet")?;
+        let Some(row) = active.row.checked_sub(1) else {
+            return Ok(Json::Null);
+        };
+        let at = CellRef { row, ..active };
+        let has_formula = sheet.cell(at).is_some_and(|cell| cell.formula.is_some());
+        if !has_formula || !(is_value || formula_hidden(wb, sheet, at)) {
+            return Ok(json!(self.language.edited(&edit_text(wb, sheet, at))));
+        }
+        let code = wb.styles.get(sheet.style_id(at)).num_fmt.as_str();
+        let text = match sheet.value(at) {
+            Value::Number(number) if !NumberFormat::parse(code).is_date() => {
+                self.language.edited(&number.to_string())
+            }
+            value => self.language.shown(&value, code, wb).text,
+        };
+        Ok(json!(text))
     }
 
     fn place(&self) -> Result<(usize, (u32, u32)), String> {

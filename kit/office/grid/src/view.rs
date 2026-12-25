@@ -1,5 +1,5 @@
 use gridcraft_engine::core::{CellRef, RangeRef};
-use gridcraft_engine::display::{edit_text, stats};
+use gridcraft_engine::display::{edit_text, formula_hidden, stats};
 use gridcraft_engine::model::{Sheet, Visibility};
 use serde_json::{Value as Json, json};
 
@@ -121,7 +121,12 @@ impl Editor {
             return Json::Null;
         };
         let at = document.selection.active;
-        let text = edit_text(&document.wb, sheet, at);
+        let is_hidden = formula_hidden(&document.wb, sheet, at);
+        let text = if is_hidden {
+            String::new()
+        } else {
+            edit_text(&document.wb, sheet, at)
+        };
         let formula = sheet.cell(at).is_some_and(|cell| cell.formula.is_some());
         let comment = sheet.comments.get(&at);
         let value = sheet.value(at);

@@ -134,3 +134,35 @@ fn a_cell_on_another_sheet_is_named_with_its_sheet() -> Outcome {
     assert_eq!(said["why"]["at"], "Tabelle1!B1");
     Ok(())
 }
+
+fn above(cell: &str, is_value: bool, cells: &[(&str, &str)]) -> Result<Value, String> {
+    let mut editor = filled(cells)?;
+    editor.run("edit.goTo", &json!({ "reference": cell }))?;
+    Ok(editor.run("surface.above", &json!({ "value": is_value }))?["value"].take())
+}
+
+#[test]
+fn the_cell_above_gives_its_formula_as_it_stands_or_its_value() -> Outcome {
+    let cells = [("A1", "2,5"), ("A2", "=SUMME(A1;1)"), ("B1", "Miete")];
+    assert_eq!(above("A3", false, &cells)?, "=SUMME(A1;1)");
+    assert_eq!(above("A3", true, &cells)?, "3,5");
+    assert_eq!(above("B2", false, &cells)?, "Miete");
+    assert_eq!(above("B1", false, &cells)?, Value::Null);
+    Ok(())
+}
+
+#[test]
+fn a_hidden_formula_of_a_protected_sheet_is_not_told() -> Outcome {
+    let mut editor = filled(&[("A1", "=1+2")])?;
+    editor.run("edit.goTo", &json!({ "reference": "A1" }))?;
+    let hidden = json!({ "style": { "protection": { "hidden": true } } });
+    editor.run("home.formatCells", &hidden)?;
+    assert_eq!(editor.view()["cell"]["text"], "=1+2");
+    editor.run("review.protectSheet", &json!({}))?;
+    let cell = editor.view()["cell"].take();
+    assert_eq!([&cell["text"], &cell["shown"]], ["", "3"]);
+    editor.run("edit.goTo", &json!({ "reference": "A2" }))?;
+    let told = editor.run("surface.above", &json!({}))?;
+    assert_eq!(told["value"], "3");
+    Ok(())
+}

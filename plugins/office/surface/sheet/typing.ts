@@ -69,6 +69,8 @@ function moved({ session, stage, run }: Hands, event: KeyboardEvent): boolean {
   return true
 }
 
+const isGerman = () => document.documentElement.lang.startsWith('de')
+
 const DATES: Record<string, () => string> = {
   ';': () => new Date().toLocaleDateString(document.documentElement.lang, { day: '2-digit', month: '2-digit', year: 'numeric' }),
   ':': () => new Date().toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' }),
@@ -86,7 +88,7 @@ function intoThing({ session, readOnly, run }: Hands, event: KeyboardEvent): boo
 }
 
 function chord({ session, readOnly, run }: Hands, { nativeEvent }: KeyboardEvent): boolean {
-  const locale = document.documentElement.lang.startsWith('de') ? 'de' : 'en'
+  const locale = isGerman() ? 'de' : 'en'
   const what = lineChord(nativeEvent)
   if (what) {
     const act = () => {
@@ -108,6 +110,7 @@ export function gridKey(given: Hands, event: KeyboardEvent): boolean {
   if (editing.now) return written(hands, event)
   const far = event.ctrlKey || event.metaKey
   const next = then(event)
+  const date = far ? DATES[event.key === '.' && isGerman() ? ';' : event.key] : undefined
   if (chord(hands, event)) return true
   if (moved(hands, event) || intoThing(hands, event)) return true
   if (next && !far) run('surface.step', { then: next })
@@ -122,7 +125,7 @@ export function gridKey(given: Hands, event: KeyboardEvent): boolean {
   } else if (event.key === 'F2') editing.begin(null, 'edit')
   else if (event.key === 'Backspace' && !far) editing.begin('', 'enter')
   else if (event.key === 'ArrowDown' && event.altKey) list()
-  else if (far && DATES[event.key]) editing.begin(DATES[event.key]?.() ?? '', 'enter')
+  else if (date) editing.begin(date(), 'enter')
   else if (event.altKey && event.key === '=') run('formulas.autoSum')
   else if (event.key === ' ' && !far && !event.shiftKey) return false
   else {

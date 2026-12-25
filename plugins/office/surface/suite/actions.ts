@@ -9,6 +9,7 @@ const READING = ['learn', 'copy', 'file', 'print', 'openLink']
 const HISTORY = ['edit.undo', 'edit.redo']
 const COMMON: readonly Key[] = [
   { key: 'p', id: 'ui.print' },
+  { key: 'f2', id: 'ui.print' },
   { key: 's', id: 'ui.save' },
 ]
 const FIXED: Readonly<Record<string, string>> = { print: 'Mod+P', copy: 'Mod+C', cut: 'Mod+X', paste: 'Mod+V' }

@@ -6,7 +6,7 @@ export type Found = { id: string; params: Record<string, unknown> }
 
 const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Dead'])
 const MOVES = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
-const NAMED: Record<string, string> = { ' ': 'Space', '+': 'Plus' }
+const NAMED: Record<string, string> = { ' ': 'Space', '+': 'Plus', _: '-' }
 const ALIASES: Record<string, string> = { Left: 'ArrowLeft', Right: 'ArrowRight', Up: 'ArrowUp', Down: 'ArrowDown', Ctrl: 'Mod', Cmd: 'Mod', Esc: 'Escape', Del: 'Delete' }
 const APPLE_MOVES: Record<string, string> = { ArrowLeft: 'Home', ArrowRight: 'End', ArrowUp: 'Mod+Home', ArrowDown: 'Mod+End' }
 

@@ -18,6 +18,11 @@ test('the keys of Excel do in a sheet what they do there, on a German keyboard t
   expect(pressed('F', { shiftKey: true }, 'en')?.id).toBe('ui.formatCells')
   expect(pressed('F5', { ctrlKey: false })?.id).toBe('ui.goTo')
   expect(pressed('b')).toBeNull()
+  expect(pressed(',')).toEqual({ id: 'ui.above', params: undefined })
+  expect(pressed(';', { shiftKey: true })?.params).toEqual({ value: true })
+  expect(pressed(';', {}, 'en')).toBeNull()
+  expect(pressed("'", {}, 'en')?.id).toBe('ui.above')
+  expect(pressed('"', { shiftKey: true, code: 'Digit2' })?.params).toEqual({ value: true })
 })
 
 test('plus and minus ask about cells, whole rows and columns go at once', () => {

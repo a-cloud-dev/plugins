@@ -56,6 +56,53 @@ test('the usual keys of a spreadsheet work: formats, F4 again, plus and minus as
   await at.page.close()
 })
 
+test('the cell above gives its formula or its value by key', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  const { keyboard } = at.page
+  await keyboard.type('=2+3')
+  await keyboard.press('Enter')
+  await keyboard.press('Control+,')
+  const written = at.frame.locator('.cell-input textarea')
+  await until(at.page, async () => (await written.inputValue()) === '=2+3')
+  await keyboard.press('Enter')
+  await keyboard.press('Control+Shift+;')
+  await until(at.page, async () => (await written.inputValue()) === '5')
+  await keyboard.press('Enter')
+  const cells = part(await savedFrom(at), 'xl/worksheets/sheet1.xml')
+  assert.match(cells, /r="A2"[^>]*><f>2\+3<\/f>/)
+  assert.match(cells, /r="A3"[^>]*><v>5<\/v>/)
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})
+
+test('signs come by key in a document: a hyphen that holds and a sign by its number', async () => {
+  const at = await opened('blank-de.docx', '.sheet')
+  const { keyboard } = at.page
+  await keyboard.type('E')
+  await keyboard.press('Control+Shift+_')
+  await keyboard.type('Mail 20ac')
+  await keyboard.press('Alt+x')
+  const text = part(await savedFrom(at), 'word/document.xml')
+  assert.match(text, /noBreakHyphen|\u2011/)
+  assert.match(text, /€/)
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})
+
+test('Ctrl+F2 prints in all three apps', async () => {
+  for (const [file, drawn] of [['blank-de.docx', '.sheet'], ['blank-de.xlsx', '.cells canvas'], ['pitch-de.pptx', '.stage']]) {
+    const at = await opened(file, drawn)
+    if (file.endsWith('xlsx')) await at.page.keyboard.type('Miete')
+    if (file.endsWith('xlsx')) await at.page.keyboard.press('Enter')
+    await at.frame.locator('body').evaluate(() => {
+      new MutationObserver(() => document.querySelector('.printed') && (document.body.dataset.printed = 'yes')).observe(document.body, { childList: true, subtree: true })
+    })
+    await at.page.keyboard.press('Control+F2')
+    await until(at.page, () => at.frame.locator('body').evaluate((body) => body.dataset.printed === 'yes'))
+    await at.page.close()
+  }
+})
+
 test('the menu of a cell opens by key beside the cell', async () => {
   const at = await opened('blank-de.xlsx', '.cells canvas')
   await at.page.keyboard.press('ArrowDown')

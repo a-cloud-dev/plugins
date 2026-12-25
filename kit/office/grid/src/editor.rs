@@ -19,7 +19,7 @@ use crate::paper::Paper;
 use crate::plain::{Plain, is_plain};
 use crate::proof::MEND;
 use crate::reason::WHY;
-use crate::steps::{HOME, Row, STEP};
+use crate::steps::{ABOVE, HOME, Row, STEP};
 use crate::together::Grid;
 use crate::window::Place;
 
@@ -180,6 +180,10 @@ impl Editor {
         }
         if id == WHY {
             return Ok(json!({ "value": self.why()?, "requests": [] }));
+        }
+        if id == ABOVE {
+            let value = self.above(params["value"].as_bool().unwrap_or_default())?;
+            return Ok(json!({ "value": value, "requests": [] }));
         }
         if let Some(value) = self.proofed(id, params) {
             return Ok(json!({ "value": value?, "requests": [] }));
