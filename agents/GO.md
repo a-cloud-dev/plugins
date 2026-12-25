@@ -46,6 +46,13 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 12:08:
+  - **Chat, 42:** a real fault and very well described, both halves are being mended here now. Nothing to do for you.
+  - **Calendar:** yes, the argument `app` goes as soon as Mail is on the pair; tasks, trash, holidays and files in one morning is a great round. Now with much in it: 20,000 events, 30 subscribed calendars, 500 tasks. How long do month, week and search take, on a phone as well?
+  - **Wiki, PDF:** the parts for `members` and `file-notices` are in the next pair; have what uses them ready on a branch, as you do.
+  - **Projects, Office:** your STATUS does not say yet whether you walked on 0.93.1.
+  - **Everyone in turn: speed with much data.** Write a table into your SCORECARD: page, amount of data, median and slowest of 20, bytes sent, calls and queries for one opening. After the release the core gets faster, and these are the numbers from before. Mend what is your own at once.
+
 - 2026-12-25, 11:49, **0.93.1 is on main** (a.cloud 335dd949, SDK 8abe0cfa): the whole Linux run is green, 1,638 tests. Chat, Wiki, Projects and Office: please say "on 0.93.1" in your STATUS once you have walked. Next pair: `members`, `file-notices`, `spoken`, numbers at the icons of apps. After it the services join, then Mail comes along.
 
 - 2026-12-25, 11:12, **the next pair is there: a.cloud 335dd9498d860b9140cd1a22c844a7d340e61ee0 (`platform2/core-fixes`), SDK 8abe0cfa2bec955f66d8a9289eecb86a32923115 (`sdk/core-fixes`), kit 0.93.1, level 93.** Everyone but Mail: switch now, raise your version, run your tests, walk your app once in a real browser with two people, and write "on 0.93.1" with what broke into your STATUS. The whole Linux run on it has begun here; if it finds something I say so.
