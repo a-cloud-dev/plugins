@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useWords } from '../../core/words.ts'
+import { useWords, type Words } from '../../core/words.ts'
 import { openPanel, useHost, useMay, useSession } from '../host.ts'
 import { lacksBleed, PRESS, quieted, verdict, type Pressed } from '../press.ts'
 import type { Judged } from '../rules.ts'
@@ -42,15 +42,15 @@ function Grey() {
   )
 }
 
-function Thicken({ onMend }: { onMend: () => void }) {
+function Mend({ order, words, onMend }: { order: 'thicken' | 'mix'; words: Words; onMend: () => void }) {
   const { session } = useHost()
   const say = useWords()
   const may = useMay('change')
   const [busy, setBusy] = useState(false)
   if (!may) return null
   return (
-    <button type="button" disabled={busy} onClick={() => (onMend(), setBusy(true), void session.act({ on: 'press', do: 'thicken' }).finally(() => setBusy(false)))}>
-      {busy ? say(['Changing…', 'Wird geändert …']) : say(['Make them 0.25 points', 'Auf 0,25 Punkt verstärken'])}
+    <button type="button" disabled={busy} onClick={() => (onMend(), setBusy(true), void session.act({ on: 'press', do: order }).finally(() => setBusy(false)))}>
+      {busy ? say(['Changing…', 'Wird geändert …']) : say(words)}
     </button>
   )
 }
@@ -95,7 +95,13 @@ function Judging({ told }: { told: Pressed }) {
     coarse: told.coarsest === null ? '' : say([`The coarsest has ${told.coarsest} dots.`, `Das gröbste hat ${told.coarsest} Punkte.`]),
   }
   const ways: Record<string, ReactNode> = {
-    thin: <Thicken onMend={() => void (mending.current = true)} />,
+    thin: <Mend order="thicken" words={['Make them 0.25 points', 'Auf 0,25 Punkt verstärken']} onMend={() => void (mending.current = 'thin')} />,
+    spots: (
+      <>
+        <span>{more.spots}</span>
+        {told.mixable ? <Mend order="mix" words={['Mix from the printing inks', 'Aus Druckfarben mischen']} onMend={() => void (mending.current = 'spots')} /> : null}
+      </>
+    ),
     locked: (
       <button type="button" onClick={() => openPanel(host, 'protect')}>
         {say(['Protect', 'Schützen'])}
@@ -105,13 +111,14 @@ function Judging({ told }: { told: Pressed }) {
   const way = ({ rule }: Judged) => ways[rule] ?? (more[rule] ? <span>{more[rule]}</span> : null)
   const wrong = of('failed')
   const verdictLine = useRef<HTMLParagraphElement>(null)
-  const mending = useRef(false)
-  const isThin = wrong.some(({ rule }) => rule === 'thin')
+  const mending = useRef<string | null>(null)
   useEffect(() => {
-    if (!mending.current || isThin) return
-    mending.current = false
+    const isThin = told.rules.some(({ rule, status }) => rule === 'thin' && status !== 'passed')
+    const isOpen = mending.current === 'spots' ? told.mixable : isThin
+    if (!mending.current || isOpen) return
+    mending.current = null
     verdictLine.current?.focus()
-  }, [isThin])
+  }, [told])
   return (
     <>
       <p ref={verdictLine} role="status" tabIndex={-1}>

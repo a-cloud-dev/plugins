@@ -306,3 +306,70 @@ fn a_file_with_a_password_is_looked_through_all_the_same() {
         assert_eq!(told(&mut again, "screen")["status"], "manual", "{word}");
     }
 }
+
+#[test]
+fn small_text_is_found_however_it_was_made_small() {
+    for (drawn, status) in [
+        (
+            "q 0.2 0 0 0.2 0 0 cm BT /T1 40 Tf 99 900 Td (Fine print) Tj ET Q",
+            "passed",
+        ),
+        (
+            "q 0.2 0 0 0.2 0 0 cm BT /T1 20 Tf 99 900 Td (Fine print) Tj ET Q",
+            "manual",
+        ),
+        (
+            "BT /T1 1 Tf 12 0 0 12 20 300 Tm (Fine print) Tj ET",
+            "passed",
+        ),
+        ("BT /T1 1 Tf 4 0 0 4 20 300 Tm (Fine print) Tj ET", "manual"),
+        (
+            "BT /T1 4 Tf 20 300 Td ( ) Tj /T1 12 Tf (Large) Tj ET",
+            "passed",
+        ),
+        ("BT /T1 4 Tf 3 Tr 20 300 Td (Hidden) Tj ET", "passed"),
+    ] {
+        assert_eq!(
+            told(&mut painted(drawn, ""), "tiny")["status"],
+            status,
+            "{drawn}"
+        );
+    }
+}
+
+#[test]
+fn too_much_ink_in_one_place_is_named() {
+    for (drawn, status) in [
+        ("0 0 0 1 k 0 0 9 9 re f", "passed"),
+        ("0.7 0.6 0.6 1 k 0 0 9 9 re f", "passed"),
+        ("0.9 0.8 0.8 0.9 k 0 0 9 9 re f", "manual"),
+        ("/DeviceCMYK cs 1 1 1 1 sc 0 0 9 9 re f", "manual"),
+    ] {
+        assert_eq!(
+            told(&mut painted(drawn, ""), "heavy")["status"],
+            status,
+            "{drawn}"
+        );
+    }
+}
+
+#[test]
+fn a_special_ink_is_mixed_from_the_printing_inks_in_one_step() {
+    let spot = "/ColorSpace << /S1 [/Separation /Harbour#20Blue /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [1 0.4 0 0.2] /N 1 >>] >>";
+    let mut held = painted("/S1 cs 0.5 scn 0 0 9 9 re f", spot);
+    let before = ask(&mut held, json!({ "ask": "press" }));
+    assert_eq!(before["mixable"], true);
+    assert_eq!(before["spots"], json!(["Harbour Blue"]));
+
+    act(&mut held, json!({ "on": "press", "do": "mix" }));
+
+    let after = ask(&mut held, json!({ "ask": "press" }));
+    assert_eq!(
+        (&after["mixable"], &after["spots"]),
+        (&json!(false), &json!([]))
+    );
+    assert_eq!(told(&mut held, "spots")["status"], "passed");
+    assert!(has(&unpacked(&held.save().unwrap()), "0.5 0.2 0 0.1 k"));
+    held.undo().unwrap();
+    assert_eq!(told(&mut held, "spots")["status"], "manual");
+}

@@ -69,8 +69,8 @@ version = "0.3.0"
 date = "2026-12-25"
 
 [changelog.entries]
-en = ["Scanned pages can be put straight, and grey or shaded paper can be lightened. The copy for the printer gets bleed, and lines too thin are found.", "Text recognition in Dutch, Polish and Turkish.", "The print check also names colours made for the screen, tiny text, comments left in the file and a password."]
-de = ["Gescannte Seiten lassen sich gerade rücken, graues Papier aufhellen. Die Kopie für die Druckerei bekommt Beschnitt, zu feine Linien werden gefunden.", "Texterkennung auf Niederländisch, Polnisch und Türkisch.", "Die Druckprüfung nennt auch Farben für den Bildschirm, sehr kleine Schrift, Kommentare in der Datei und ein Passwort."]
+en = ["Scanned pages can be put straight, and grey or shaded paper can be lightened. The copy for the printer gets bleed, and lines too thin are found.", "Text recognition in Dutch, Polish and Turkish.", "The print check also names colours made for the screen, tiny text, comments left in the file, a password and too much ink. Special inks can be mixed from the printing inks."]
+de = ["Gescannte Seiten lassen sich gerade rücken, graues Papier aufhellen. Die Kopie für die Druckerei bekommt Beschnitt, zu feine Linien werden gefunden.", "Texterkennung auf Niederländisch, Polnisch und Türkisch.", "Die Druckprüfung nennt auch Farben für den Bildschirm, sehr kleine Schrift, Kommentare, ein Passwort und zu viel Farbe. Sonderfarben lassen sich aus Druckfarben mischen."]
 
 [[changelog]]
 version = "0.2.0"

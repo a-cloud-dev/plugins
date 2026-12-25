@@ -1,8 +1,8 @@
 use crate::bleed::{LEAST, with_bleed};
 use crate::desk::Desk;
-use crate::screen::screen_pages;
+use crate::screen::{TINY, on_paper};
 use crate::standins::with_stand_ins;
-use pdfcraft_engine::printcheck::PageBoxes;
+use pdfcraft_engine::printcheck::{DrawnImage, PageBoxes};
 use pdfcraft_engine::{ColourTarget, ConvertColours, Document, Edit, Hairlines};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -11,7 +11,6 @@ use std::collections::BTreeMap;
 const COARSE: f64 = 150.0;
 const SOFT: f64 = 300.0;
 const MOST: usize = 100;
-const TINY: f64 = 5.0;
 const QUIET: [&str; 3] = ["Link", "Widget", "Popup"];
 const NAMED: usize = 12;
 const ALIKE: f64 = 1.0;
@@ -27,6 +26,7 @@ const THIN: Hairlines = Hairlines {
 pub enum PressOrder {
     Grey,
     Thicken,
+    Mix,
 }
 
 impl PressOrder {
@@ -38,6 +38,7 @@ impl PressOrder {
             ..ConvertColours::default()
         };
         Ok(match self {
+            Self::Mix => Edit::ConvertSpotsToProcess { inks: Vec::new() },
             Self::Grey => Edit::ConvertColours { pages, settings },
             Self::Thicken => Edit::FixHairlines {
                 pages,
@@ -78,6 +79,15 @@ fn unlike(pages: &[PageBoxes]) -> Vec<u32> {
         .collect()
 }
 
+fn coarseness(images: &[DrawnImage]) -> BTreeMap<u32, f64> {
+    let mut worst = BTreeMap::new();
+    for image in images {
+        let held = worst.entry(image.page).or_insert(image.ppi);
+        *held = held.min(image.ppi);
+    }
+    worst
+}
+
 fn stated(rule: &str, status: &str) -> Value {
     json!({ "rule": rule, "status": status, "count": 0, "places": [] })
 }
@@ -104,34 +114,49 @@ impl Desk {
         self.thin_among(second, found);
     }
 
-    fn tiny(document: &Document) -> Vec<u32> {
-        let is_tiny = |page: &usize| {
-            let blocks = document.text_blocks(*page);
+    fn tiny(document: &Document, small: &[u32]) -> Vec<u32> {
+        let is_tiny = |page: &&u32| {
+            let blocks = document.text_blocks(page.saturating_sub(1) as usize);
             let mut seen = blocks.iter().filter(|held| !held.invisible);
             seen.any(|held| held.size < TINY && !held.text.trim().is_empty())
         };
-        let pages = (0..document.info.pages.len()).filter(is_tiny);
-        let pages = pages.take(NAMED + 1);
-        pages
-            .filter_map(|page| u32::try_from(page + 1).ok())
-            .collect()
+        let pages = small.iter().filter(is_tiny);
+        pages.take(NAMED + 1).copied().collect()
     }
 
-    fn looks(&self) -> Result<[Value; 4], String> {
+    fn looks(&self) -> Result<[Value; 5], String> {
         let document = self.document()?;
         let notes = document.info.annotations.iter();
         let notes = notes.filter(|note| !QUIET.contains(&note.subtype.as_str()));
         let noted = notes.filter_map(|note| u32::try_from(note.page + 1).ok());
-        let is_locked = document.info.encrypted;
-        Ok([
-            stated("locked", if is_locked { "failed" } else { "passed" }),
-            match screen_pages(document.display.clone(), self.password.as_deref()) {
-                Some(pages) => judged("screen", "manual", pages),
-                None => stated("screen", "manual"),
-            },
-            judged("tiny", "manual", Self::tiny(document)),
-            judged("notes", "manual", noted.collect()),
-        ])
+        let locked = if document.info.encrypted {
+            "failed"
+        } else {
+            "passed"
+        };
+        let told = on_paper(document.display.clone(), self.password.as_deref());
+        let [screen, heavy, tiny] = match told {
+            Some(told) => [
+                judged("screen", "manual", told.screen),
+                judged("heavy", "manual", told.heavy),
+                judged("tiny", "manual", Self::tiny(document, &told.small)),
+            ],
+            None => ["screen", "heavy", "tiny"].map(|rule| stated(rule, "manual")),
+        };
+        let noted = judged("notes", "manual", noted.collect());
+        Ok([stated("locked", locked), screen, heavy, tiny, noted])
+    }
+
+    fn mixing(&self, has_spots: bool) -> (bool, bool) {
+        if !has_spots {
+            return (false, false);
+        }
+        self.session
+            .count_spots_to_process(self.doc, &[])
+            .map_or((true, false), |told| {
+                let mixable = told.converted() > 0;
+                (mixable || !told.refused.is_empty(), mixable)
+            })
     }
 
     pub(crate) fn for_press(&mut self, bleed: bool) -> Result<Vec<u8>, String> {
@@ -154,11 +179,7 @@ impl Desk {
         if told.pages.is_empty() {
             return Err("read_only: the file cannot be checked".into());
         }
-        let mut worst: BTreeMap<u32, f64> = BTreeMap::new();
-        for image in &told.images {
-            let held = worst.entry(image.page).or_insert(image.ppi);
-            *held = held.min(image.ppi);
-        }
+        let worst = coarseness(&told.images);
         let between = |low: f64, high: f64| -> Vec<u32> {
             let is_in = |ppi: f64| ppi >= low && ppi < high;
             let held = worst.iter().filter(|(_, ppi)| is_in(**ppi));
@@ -172,7 +193,9 @@ impl Desk {
         fonts.sort();
         fonts.dedup();
         let inks = document.inks().map(|list| list.inks).unwrap_or_default();
-        let spots: Vec<_> = inks.iter().filter(|ink| !ink.process).collect();
+        let mut spots: Vec<_> = inks.iter().filter(|ink| !ink.process).collect();
+        let (used, mixable) = self.mixing(!spots.is_empty());
+        spots.retain(|_| used);
         let on_pages = |page: &usize| u32::try_from(page + 1).unwrap_or(u32::MAX);
         let unread = !told.overprint.proven() && told.overprint.page.is_none();
         let rules = [
@@ -206,6 +229,7 @@ impl Desk {
             "rules": rules.into_iter().chain(self.looks()?).collect::<Vec<_>>(),
             "fonts": fonts,
             "spots": spots.iter().take(MOST).map(|ink| &ink.name).collect::<Vec<_>>(),
+            "mixable": mixable,
             "coarsest": coarsest.map(f64::round),
             "unmeasured": told.resolution_unknown,
         }))
