@@ -9,9 +9,16 @@ export type Wish = { date: string; minutes: number }
 
 export const isOfSeries = ({ source, recurrenceId }: Occurrence): boolean => source.recurrenceRules.length > 0 && recurrenceId !== null
 
-export const canPropose = (occurrence: Occurrence): boolean => !occurrence.allDay
+const LONGEST_DAYS = 31
 
-export function wishOf(startMs: number, zone: string): Wish {
+export const canPropose = ({ allDay, startDay, endDay }: Occurrence): boolean => !allDay || endDay - startDay <= LONGEST_DAYS
+
+const wholeDays = ({ startDay, endDay }: Pick<Occurrence, 'startDay' | 'endDay'>): Proposed => ({ start: (startDay * MS_DAY) / 1000, end: (endDay * MS_DAY) / 1000 })
+
+export const daysOf = ({ start, end }: Proposed): { startDay: number; endDay: number } => ({ startDay: (start * 1000) / MS_DAY, endDay: (end * 1000) / MS_DAY })
+
+export function wishOf({ allDay, startDay, startMs }: Pick<Occurrence, 'allDay' | 'startDay' | 'startMs'>, zone: string): Wish {
+  if (allDay) return { date: formatLocal(startDay * MS_DAY).slice(0, 10), minutes: 0 }
   const local = zoneTable(zone).instantToLocal(startMs)
   return { date: formatLocal(local).slice(0, 10), minutes: Math.floor((local % MS_DAY) / MS_MINUTE) }
 }
@@ -19,18 +26,26 @@ export function wishOf(startMs: number, zone: string): Wish {
 export function proposedAt(wish: Wish, occurrence: Occurrence, zone: string): Proposed | null {
   const local = parseLocal(wish.date) + wish.minutes * MS_MINUTE
   if (Number.isNaN(local)) return null
+  if (occurrence.allDay) {
+    const startDay = Math.floor(local / MS_DAY)
+    return startDay === occurrence.startDay ? null : wholeDays({ startDay, endDay: startDay + occurrence.endDay - occurrence.startDay })
+  }
   const startMs = zoneTable(zone).localToInstant(local)
   if (startMs === occurrence.startMs) return null
   return { start: startMs / 1000, end: (startMs + occurrence.endMs - occurrence.startMs) / 1000 }
 }
 
-export function intervalOf(proposed: Proposed, zone: string): Interval {
+export function intervalOf(proposed: Proposed, zone: string, allDay: boolean): Interval {
+  if (allDay) return { start: proposed.start / 60, end: proposed.end / 60, allDay }
   const table = zoneTable(zone)
   const minutes = (seconds: number) => Math.round(table.instantToLocal(seconds * 1000) / MS_MINUTE)
   return { start: minutes(proposed.start), end: minutes(proposed.end), allDay: false }
 }
 
-export const isStanding = (proposed: Proposed, event: Occurrence): boolean => proposed.start * 1000 === event.startMs && proposed.end * 1000 === event.endMs
+export function isStanding(proposed: Proposed, event: Occurrence): boolean {
+  const own = event.allDay ? wholeDays(event) : { start: event.startMs / 1000, end: event.endMs / 1000 }
+  return proposed.start === own.start && proposed.end === own.end
+}
 
 export function reachOf(said: Said, occurrence: Occurrence, isMine: (email: string) => boolean): 'this' | 'all' | 'ask' {
   if (!isOfSeries(occurrence)) return 'all'

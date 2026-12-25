@@ -36,7 +36,7 @@ function Guest({ participant, occurrence, onAccept }: { participant: Participant
       {participant.note ? <p className="text-xs break-words text-muted-foreground">{participant.note}</p> : null}
       {proposed ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="min-w-0 text-muted-foreground">{t('cal.propose.theirs', { when: proposedText(proposed, env) })}</span>
+          <span className="min-w-0 text-muted-foreground">{t('cal.propose.theirs', { when: proposedText(proposed, env, occurrence.allDay) })}</span>
           {onAccept ? <Button onClick={() => onAccept(proposed)}>{t('cal.propose.accept')}</Button> : null}
         </div>
       ) : null}

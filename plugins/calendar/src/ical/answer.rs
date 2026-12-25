@@ -29,6 +29,7 @@ pub struct Answer {
     pub date: Option<When>,
     pub proof: Option<String>,
     start: Option<When>,
+    whole_days: Option<bool>,
     sequence: i64,
     status: ParticipationStatus,
     word: Word,
@@ -48,6 +49,7 @@ fn answer(node: &Node) -> Option<Answer> {
         date: when(node, "RECURRENCE-ID"),
         proof: node.text(PROOF),
         start: when(node, "DTSTART"),
+        whole_days: None,
         sequence: scope::sequence(node),
         status,
         word: Word::told(node, guest),
@@ -67,7 +69,7 @@ fn counter(node: &Node, sender: Option<&str>) -> Option<Answer> {
         (None, [only]) => only,
         _ => return None,
     };
-    let start = when(node, "DTSTART").filter(|start| !start.is_date())?;
+    let start = when(node, "DTSTART")?;
     let end = start.instant() + duration_seconds(node, &start);
     let proposed = Proposed {
         start: start.instant(),
@@ -82,6 +84,7 @@ fn counter(node: &Node, sender: Option<&str>) -> Option<Answer> {
         date: when(node, "RECURRENCE-ID"),
         proof: None,
         start: None,
+        whole_days: Some(start.is_date()),
         sequence: scope::sequence(node),
         status: if is_off {
             ParticipationStatus::Declined
@@ -133,6 +136,10 @@ impl Answer {
     }
 
     fn is_about(&self, start: &When, sequence: i64) -> bool {
+        let is_alike = self.whole_days.is_none_or(|days| days == start.is_date());
+        if !is_alike || !self.word.suits(start) {
+            return false;
+        }
         match &self.start {
             Some(answered) => {
                 answered.is_date() == start.is_date() && answered.instant() == start.instant()

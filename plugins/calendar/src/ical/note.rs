@@ -1,12 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-use super::time::format_utc;
+use super::time::{When, format_utc};
 use super::tree::{Node, Prop, escape};
 
 const NOTE: &str = "X-RESPONSE-COMMENT";
 const OTHER: &str = "X-ACLOUD-PROPOSED";
 const LONGEST: usize = 500;
-const LONGEST_SPAN: i64 = 31 * 86_400;
+const DAY: i64 = 86_400;
+const LONGEST_SPAN: i64 = 31 * DAY;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Proposed {
@@ -47,6 +48,12 @@ impl Word {
             note: clean(note),
             proposed: proposed.filter(Proposed::is_possible),
         }
+    }
+
+    pub fn suits(&self, start: &When) -> bool {
+        let is_midnight = |at: i64| at.rem_euclid(DAY) == 0;
+        let days = self.proposed.as_ref();
+        !start.is_date() || days.is_none_or(|one| is_midnight(one.start) && is_midnight(one.end))
     }
 
     pub fn is_empty(&self) -> bool {

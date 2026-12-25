@@ -8,7 +8,7 @@
 
 **For Chat** (`dates` 1.5.0): `busy(people, from, to)` gives `BusyTimes` with `person`, `is_visible`, `taken`. **For the lead:** all three orders of 23:48 are done; `app/calendar-functions` is contained in `app/calendar` and can go.
 
-**New too:** guests are suggested from Contacts (`find`), tried with de4776c1 side by side. A calendar shared with everyone is offered instead of filling every list. For every calendar one chooses what to hear of. Guests invite others, and the organizer can forbid that or hide the guests from each other. A series can be answered from one date on. **Repaired:** a guest added to a series was missing on dates somebody had answered alone, and one taken out stayed there. **Next:** another time for whole days, guests who may change the event, declining outside working hours, then the open lines of the score card.
+**New too:** guests are suggested from Contacts (`find`), tried with de4776c1 side by side. A calendar shared with everyone is offered instead of filling every list. For every calendar one chooses what to hear of. Guests invite others, and the organizer can forbid that or hide the guests from each other. A series can be answered from one date on. **Repaired:** a guest added to a series was missing on dates somebody had answered alone, and one taken out stayed there. Guests propose other days for whole days too. **Next:** guests who may change the event, declining outside working hours, then the open lines of the score card.
 
 **Waits for:** the three points above, `directory::members(group)`, `acloud::caller()`, and Mail calling `arrived` and `reached_at`.
 

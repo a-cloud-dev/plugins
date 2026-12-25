@@ -147,6 +147,9 @@ pub fn answered(
     is_me: impl Fn(&str) -> bool,
     told: (&str, &Word),
 ) -> Result<Option<Node>> {
+    if !told.1.suits(&start_of(master(&root)?)?) {
+        return Err(super::invalid("proposed", "whole days begin at midnight"));
+    }
     let (Dates::One(key) | Dates::From(key)) = dates else {
         let mut root = root;
         return Ok(answer(&mut root, None, is_me, told).then_some(root));

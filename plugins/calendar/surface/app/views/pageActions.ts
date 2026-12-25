@@ -166,7 +166,7 @@ export function createActions(ctx: Context) {
   }
 
   const accept = (occurrence: Occurrence, proposed: Proposed) => {
-    moveOrResize(occurrence.id, intervalOf(proposed, zone), false, 'moved')
+    moveOrResize(occurrence.id, intervalOf(proposed, zone, occurrence.allDay), false, 'moved')
     dispatch({ type: 'popover', value: null })
   }
 

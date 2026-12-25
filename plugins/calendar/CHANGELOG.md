@@ -3,6 +3,7 @@
 ## 3.0.0
 
 - One bar instead of two: Today, the arrows, the view, the month and one gear stand in the bar of a.cloud, and there is one button to create.
+- A guest can propose other days for an event that lasts whole days.
 - A guest answers a series from one date on, and the earlier dates stay as they were.
 - Guests added to a series, or taken out of it, are so on every date, also where somebody had answered that date alone.
 - A guest can invite others, and the organizer hears of it. The organizer decides whether guests may do so, and whether they see each other.

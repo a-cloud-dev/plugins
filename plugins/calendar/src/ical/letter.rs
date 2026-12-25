@@ -273,7 +273,16 @@ fn span(node: &Node) -> Option<Span> {
 
 fn proposed(node: &Node) -> Option<Span> {
     let proposed = Word::of(node.get("ATTENDEE")?).proposed?;
-    let zone = start_of(node).ok()?.zone_name();
+    let start = start_of(node).ok()?;
+    let zone = start.zone_name();
+    if start.is_date() {
+        return Some(Span {
+            from: local_of(None, proposed.start),
+            to: local_of(None, (proposed.end - DAY).max(proposed.start)),
+            whole_day: true,
+            zone: None,
+        });
+    }
     Some(Span {
         from: local_of(zone.as_deref(), proposed.start),
         to: local_of(zone.as_deref(), proposed.end),

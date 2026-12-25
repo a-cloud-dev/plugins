@@ -5,10 +5,15 @@ import type { Proposed } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { MS_DAY, zoneTable } from '../engine/time'
 import { useEnv, type CalendarEnv } from '../state/env'
-import { proposedAt, wishOf } from '../state/proposal'
+import { daysOf, proposedAt, wishOf } from '../state/proposal'
 import { clockOf } from './clock'
 
-export function proposedText({ start, end }: Proposed, { fmt, displayZone }: CalendarEnv): string {
+export function proposedText(proposed: Proposed, { fmt, displayZone }: CalendarEnv, allDay: boolean): string {
+  const { start, end } = proposed
+  if (allDay) {
+    const { startDay, endDay } = daysOf(proposed)
+    return fmt.dateTimeRange(start * 1000, end * 1000, true, startDay, endDay)
+  }
   const day = (seconds: number) => Math.floor(zoneTable(displayZone).instantToLocal(seconds * 1000) / MS_DAY)
   return fmt.dateTimeRange(start * 1000, end * 1000, false, day(start), day(end))
 }
@@ -22,8 +27,8 @@ export function Propose({ occurrence, proposed, onPropose }: Props) {
   if (wish === null) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {proposed ? <span className="min-w-0 text-sm text-muted-foreground">{t('cal.propose.mine', { when: proposedText(proposed, env) })}</span> : null}
-        <Button onClick={() => (proposed ? onPropose(null) : setWish(wishOf(occurrence.startMs, displayZone)))}>{t(proposed ? 'cal.propose.withdraw' : 'cal.propose')}</Button>
+        {proposed ? <span className="min-w-0 text-sm text-muted-foreground">{t('cal.propose.mine', { when: proposedText(proposed, env, occurrence.allDay) })}</span> : null}
+        <Button onClick={() => (proposed ? onPropose(null) : setWish(wishOf(occurrence, displayZone)))}>{t(proposed ? 'cal.propose.withdraw' : 'cal.propose')}</Button>
       </div>
     )
   }
@@ -38,9 +43,11 @@ export function Propose({ occurrence, proposed, onPropose }: Props) {
       <div className="w-36">
         <DateField compact locale={locale} label={t('cal.propose.day')} openLabel={t('cal.propose.day')} value={wish.date} onChange={(date) => date && setWish({ ...wish, date })} />
       </div>
-      <div className="w-28 [&_[data-slot=menu-trigger]]:w-full [&_[data-slot=menu-trigger]>span]:w-full">
-        <TimeField {...clockOf(fmt)} label={t('cal.propose.time')} value={wish.minutes} onChange={(minutes) => setWish({ ...wish, minutes })} />
-      </div>
+      {occurrence.allDay ? null : (
+        <div className="w-28 [&_[data-slot=menu-trigger]]:w-full [&_[data-slot=menu-trigger]>span]:w-full">
+          <TimeField {...clockOf(fmt)} label={t('cal.propose.time')} value={wish.minutes} onChange={(minutes) => setWish({ ...wish, minutes })} />
+        </div>
+      )}
       <Button disabled={next === null} onClick={send}>{t('cal.propose.send')}</Button>
       <Button onClick={() => setWish(null)}>{t('cal.cancel')}</Button>
     </div>

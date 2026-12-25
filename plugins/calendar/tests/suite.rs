@@ -9,6 +9,8 @@ mod dates;
 #[cfg(test)]
 mod dav;
 #[cfg(test)]
+mod days;
+#[cfg(test)]
 mod events;
 #[cfg(test)]
 mod files;
