@@ -1,0 +1,304 @@
+From 1635e64575b366705b725a87ef3ff48c1e3ca1b5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 08:29:10 +0000
+Subject: [PATCH] feat(ui): an entry of the side bar may lead outside
+
+A https address opens in a tab of its own, from the side bar, the strip, the
+bottom bar of a phone and its More menu, and closes the drawer.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7w3Au8BUNc51KhwNfG
+---
+ docs/feature-map.toml                           | 14 ++++++++++++++
+ .../resources/js/features/shell/BottomNav.tsx   |  8 +++++++-
+ server/resources/js/layouts/nav.dom.test.tsx    | 14 ++++++++++++++
+ server/resources/js/remote/host/buttons.tsx     |  3 ++-
+ server/resources/js/remote/host/linkOf.ts       | 10 +++-------
+ server/resources/js/remote/host/navTold.ts      |  3 ++-
+ server/resources/js/remote/host/pageActions.ts  |  3 ++-
+ server/resources/js/remote/host/shell.tsx       |  5 +++--
+ .../js/remote/host/staying.dom.test.tsx         | 17 +++++++++++++++++
+ server/resources/js/ui/NavItem.tsx              |  3 ++-
+ server/resources/js/ui/NavTarget.tsx            |  2 ++
+ server/resources/js/ui/OutsideLink.tsx          |  9 ++++++---
+ server/resources/js/ui/hooks/outside.ts         |  9 +++++++++
+ 13 files changed, 83 insertions(+), 17 deletions(-)
+ create mode 100644 server/resources/js/ui/hooks/outside.ts
+
+diff --git a/docs/feature-map.toml b/docs/feature-map.toml
+index 85051b87..aff33fed 100644
+--- a/docs/feature-map.toml
++++ b/docs/feature-map.toml
+@@ -2841,6 +2841,20 @@ tests = [
+ route = "/apps/{plugin}"
+ control = "NavItem"
+ 
++[[feature]]
++id = "plugins.pages.nav-outside"
++area = "plugins"
++title = "An entry of the side bar can lead to an address outside, which opens in a tab of its own"
++status = "done"
++endpoints = []
++tests = [
++  "server/resources/js/remote/host/staying.dom.test.tsx::an entry that leads outside is a plain link and closes the drawer",
++  "server/resources/js/layouts/nav.dom.test.tsx::on a phone an entry that leads outside does so in the bottom bar and under More",
++]
++[feature.ui]
++route = "/apps/{plugin}"
++control = "NavItem"
++
+ [[feature]]
+ id = "plugins.pages.room"
+ area = "plugins"
+diff --git a/server/resources/js/features/shell/BottomNav.tsx b/server/resources/js/features/shell/BottomNav.tsx
+index 56d75e28..5b1c17d3 100644
+--- a/server/resources/js/features/shell/BottomNav.tsx
++++ b/server/resources/js/features/shell/BottomNav.tsx
+@@ -2,7 +2,9 @@ import type { ReactElement } from 'react'
+ import { router } from '@inertiajs/react'
+ import { EllipsisIcon } from 'lucide-react'
+ import type { LucideIcon } from '@/ui/Icon'
++import { goOutside } from '@/ui/hooks/outside'
+ import type { NavAim } from '@/ui/NavTarget'
++import { isOutside } from '@/ui/OutsideLink'
+ import { StripItem, StripMore } from '@/ui/StripItem'
+ 
+ export type BottomItem = NavAim & { icon: LucideIcon | ReactElement; label: string; count?: number; strong?: boolean }
+@@ -12,7 +14,11 @@ const SLOT = 'h-full flex-1 basis-0 justify-start rounded-none pt-2 hover:bg-tra
+ 
+ const keyOf = ({ href, label }: BottomItem) => href ?? label
+ 
+-const follow = ({ href, onPress }: BottomItem) => (onPress ? onPress() : href === undefined ? undefined : router.visit(href))
++function follow({ href, onPress }: BottomItem): void {
++  if (onPress) onPress()
++  else if (href !== undefined && isOutside(href)) goOutside(href)
++  else if (href !== undefined) router.visit(href)
++}
+ 
+ function More({ items }: { items: readonly BottomItem[] }) {
+   const entries = items.map((item) => ({ id: keyOf(item), label: item.count ? `${item.label}, ${item.count}` : item.label, icon: item.icon, checked: item.pressed, onSelect: () => follow(item) }))
+diff --git a/server/resources/js/layouts/nav.dom.test.tsx b/server/resources/js/layouts/nav.dom.test.tsx
+index 060af137..b6357d43 100644
+--- a/server/resources/js/layouts/nav.dom.test.tsx
++++ b/server/resources/js/layouts/nav.dom.test.tsx
+@@ -167,6 +167,20 @@ test('an entry that acts stands in the bottom bar and is pressed there', async (
+   expect(button()?.getAttribute('aria-pressed')).toBe('true')
+ })
+ 
++test('on a phone an entry that leads outside does so in the bottom bar and under More', async () => {
++  const opened = vi.spyOn(window, 'open').mockReturnValue(null)
++  await open({ nav: 'strip', entries: [{ label: 'Tide tables', to: 'https://example.org/tides' }, ...ENTRIES, { label: 'Harbour office', to: 'https://example.org/office' }] }, 375)
++  expect(link(bar(), 'Tide tables')?.getAttribute('target')).toBe('_blank')
++
++  await act(async () => void bar()?.querySelector('button[aria-label="More"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
++  await settle()
++  await act(async () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent === 'Harbour office')?.click())
++  await settle()
++
++  expect(opened).toHaveBeenCalledWith('https://example.org/office', '_blank', 'noopener,noreferrer')
++  opened.mockRestore()
++})
++
+ test('none has no side column, and neither has a filling page without navigation', async () => {
+   await open({ nav: 'none', entries: [] })
+   expect(side()).toBeNull()
+diff --git a/server/resources/js/remote/host/buttons.tsx b/server/resources/js/remote/host/buttons.tsx
+index 47688c25..9e682443 100644
+--- a/server/resources/js/remote/host/buttons.tsx
++++ b/server/resources/js/remote/host/buttons.tsx
+@@ -1,7 +1,8 @@
+ import { useSyncExternalStore, type ReactNode } from 'react'
+ import type { PropsOf } from '@a-cloud/ui/contract'
+ import { Button } from '@/ui/Button'
+-import { linkOf, targetOf } from './linkOf.ts'
++import { targetOf } from '@/ui/hooks/outside'
++import { linkOf } from './linkOf.ts'
+ import type { Session } from './session.ts'
+ 
+ type Props = { session: Session; props: PropsOf<'Button'>; press: (() => void) | undefined; children: ReactNode }
+diff --git a/server/resources/js/remote/host/linkOf.ts b/server/resources/js/remote/host/linkOf.ts
+index 4b8b1382..9040031c 100644
+--- a/server/resources/js/remote/host/linkOf.ts
++++ b/server/resources/js/remote/host/linkOf.ts
+@@ -1,14 +1,10 @@
+-import { leaveTo } from '@/ui/hooks/leave'
+-import { openInTab } from '@/ui/hooks/openTab'
++import { goOutside } from '@/ui/hooks/outside'
+ import { isOutside } from '@/ui/OutsideLink'
+ import type { Session } from './session.ts'
+ 
+-export const targetOf = (href: string): string | undefined => (href.toLowerCase().startsWith('https:') ? '_blank' : undefined)
+-
+ export function followLink(session: Session, href: string) {
+-  if (!isOutside(href)) session.follow(href)
+-  else if (targetOf(href)) openInTab(href)
+-  else leaveTo(href)
++  if (isOutside(href)) goOutside(href)
++  else session.follow(href)
+ }
+ 
+ export function linkOf(session: Session, to: string | undefined): string | null {
+diff --git a/server/resources/js/remote/host/navTold.ts b/server/resources/js/remote/host/navTold.ts
+index 1a4fd25f..bcdef1b2 100644
+--- a/server/resources/js/remote/host/navTold.ts
++++ b/server/resources/js/remote/host/navTold.ts
+@@ -1,5 +1,6 @@
+ import { useSyncExternalStore } from 'react'
+ import type { NavTab, NavTold } from '@/ui/hooks/appBar'
++import { linkOf } from './linkOf.ts'
+ import type { Session } from './session.ts'
+ 
+ const NAVIGATING = ['NavSection', 'NavItem', 'NavAction']
+@@ -12,7 +13,7 @@ function told(session: Session, page: number): NavTold {
+   const tabs = parts.filter((part) => part.type === 'NavSection').flatMap((section) => nodes(section.children)).flatMap((item): NavTab[] => {
+     if (item.type !== 'NavItem') return []
+     const { label, to, icon, colour, active, pressed, count, strong } = item.props
+-    const href = to === undefined ? undefined : (session.link(to) ?? undefined)
++    const href = linkOf(session, to) ?? undefined
+     const press = item.events.includes('press') ? item.id : undefined
+     return href === undefined && press === undefined ? [] : [{ href, press, pressed, label, icon: icon ?? 'list', colour, active: active ?? false, count, strong }]
+   })
+diff --git a/server/resources/js/remote/host/pageActions.ts b/server/resources/js/remote/host/pageActions.ts
+index af9ad15f..72dbf259 100644
+--- a/server/resources/js/remote/host/pageActions.ts
++++ b/server/resources/js/remote/host/pageActions.ts
+@@ -5,7 +5,8 @@ import { createFileState, type BarAction, type OpenPage } from '@/ui/fileBar/sta
+ import { useAppPage } from '@/ui/hooks/appBar'
+ import { useIsPhone } from '@/ui/hooks/useMediaQuery'
+ import { useWhenChanged } from '@/ui/hooks/useWhenChanged'
+-import { followLink, linkOf, targetOf } from './linkOf.ts'
++import { targetOf } from '@/ui/hooks/outside'
++import { followLink, linkOf } from './linkOf.ts'
+ import type { Session } from './session.ts'
+ import { useCopy } from './useCopy.ts'
+ 
+diff --git a/server/resources/js/remote/host/shell.tsx b/server/resources/js/remote/host/shell.tsx
+index 75cc2e92..b6eccc03 100644
+--- a/server/resources/js/remote/host/shell.tsx
++++ b/server/resources/js/remote/host/shell.tsx
+@@ -7,7 +7,8 @@ import { useT } from '@/i18n'
+ import { cn } from '@/ui/cn'
+ import { Avatar } from '@/ui/Avatar'
+ import { IconButton, IconLink } from '@/ui/Button'
+-import { linkOf, targetOf } from './linkOf.ts'
++import { targetOf } from '@/ui/hooks/outside'
++import { linkOf } from './linkOf.ts'
+ import { useAppBar, useAppFilled, useAppNav, useAppPrimary, useAppSettings } from '@/ui/hooks/appBar'
+ import { PageHeading } from '@/ui/PageHeading'
+ import { PageGuard } from './leaving.tsx'
+@@ -156,7 +157,7 @@ export function NavSectionPart({ session, node, children }: Shell<'NavSection'>)
+ 
+ export function NavItemPart({ session, node }: Shell<'NavItem'>) {
+   const { label, to, icon, colour, active, pressed } = node.props
+-  const href = to === undefined ? undefined : (session.link(to) ?? undefined)
++  const href = linkOf(session, to) ?? undefined
+   const press = node.events.includes('press') ? () => void session.emit(node.id, 'press', null) : undefined
+   if (href === undefined && !press) return null
+   const leading = colour ? <Avatar name={label} color={colour} square size={SQUARE_SIZE} /> : PLUGIN_ICON_GLYPHS[icon ?? 'list']
+diff --git a/server/resources/js/remote/host/staying.dom.test.tsx b/server/resources/js/remote/host/staying.dom.test.tsx
+index 0631bc9c..1e99c748 100644
+--- a/server/resources/js/remote/host/staying.dom.test.tsx
++++ b/server/resources/js/remote/host/staying.dom.test.tsx
+@@ -84,6 +84,23 @@ test('an entry with both acts on a press and leaves a new tab to the browser', a
+   expect(sent).toHaveLength(1)
+ })
+ 
++test('an entry that leads outside is a plain link and closes the drawer', async () => {
++  const closed = vi.fn()
++  setNavCloser(closed)
++  const side = sideBar()
++  await draw([[2, 'NavSection', {}, [], [3, 4]], [3, 'NavItem', { label: 'Tides', to: 'https://example.org/tides' }, [], []], [4, 'NavItem', { label: 'Pia', to: 'mailto:pia@example.org' }, [], []]])
++  const links = [...side.querySelectorAll('a')].slice(0, 2)
++
++  expect(links.map((link) => [link.getAttribute('href'), link.target, link.rel])).toEqual([
++    ['https://example.org/tides', '_blank', 'noopener noreferrer'],
++    ['mailto:pia@example.org', '', 'noopener noreferrer'],
++  ])
++  await click(links[0] ?? null)
++
++  expect(closed).toHaveBeenCalledOnce()
++  expect(visited).not.toHaveBeenCalled()
++})
++
+ test('the gear asks a page that wants to answer itself', async () => {
+   let settings: (() => void) | null = null
+   function Gear() {
+diff --git a/server/resources/js/ui/NavItem.tsx b/server/resources/js/ui/NavItem.tsx
+index f9b25fb1..0bd09f49 100644
+--- a/server/resources/js/ui/NavItem.tsx
++++ b/server/resources/js/ui/NavItem.tsx
+@@ -5,6 +5,7 @@ import { cn } from './shadcn/utils'
+ import { listCount } from './NavBadge'
+ import { NavTarget, type NavAim } from './NavTarget'
+ import { InStrip } from './navStrip'
++import { isOutside } from './OutsideLink'
+ import { StripItem, useNavName } from './StripItem'
+ 
+ type DropBind = {
+@@ -55,7 +56,7 @@ export function NavItem({ href, onPress, pressed, icon, label, active, filledWhe
+         onPress={onPress}
+         active={active}
+         pressed={pressed}
+-        onPointerEnter={() => (prefetch && href !== undefined ? router.prefetch(href, { method: 'get' }, { cacheFor: '30s' }) : undefined)}
++        onPointerEnter={() => (prefetch && href !== undefined && !isOutside(href) ? router.prefetch(href, { method: 'get' }, { cacheFor: '30s' }) : undefined)}
+         aria-label={strong ? name : undefined}
+         className={cn(navItemClass, href === undefined && PRESSED, INDENTS[Math.min(indent, 3)], drop?.isOver && 'ring-2 ring-primary', trailing ? 'pr-8' : undefined)}
+         {...drop?.bind}
+diff --git a/server/resources/js/ui/NavTarget.tsx b/server/resources/js/ui/NavTarget.tsx
+index 37634d00..c9e641d7 100644
+--- a/server/resources/js/ui/NavTarget.tsx
++++ b/server/resources/js/ui/NavTarget.tsx
+@@ -1,6 +1,7 @@
+ import type { ComponentProps, MouseEvent, ReactNode } from 'react'
+ import { Link } from '@inertiajs/react'
+ import { closeNav } from './hooks/slot'
++import { isOutside, OutsideLink } from './OutsideLink'
+ 
+ export type NavAim = { href?: string; onPress?: () => void; active: boolean; pressed?: boolean }
+ 
+@@ -30,5 +31,6 @@ export function NavTarget({ href, onPress, active, pressed, onPointerEnter, onDr
+     event.preventDefault()
+     onPress()
+   }
++  if (isOutside(href)) return <OutsideLink href={href} onClick={press} {...rest} />
+   return <Link href={href} aria-current={active ? 'page' : undefined} onClick={press} {...{ onPointerEnter, onDragEnter, onDragOver, onDragLeave, onDrop }} {...rest} />
+ }
+diff --git a/server/resources/js/ui/OutsideLink.tsx b/server/resources/js/ui/OutsideLink.tsx
+index 611c52e4..177da94f 100644
+--- a/server/resources/js/ui/OutsideLink.tsx
++++ b/server/resources/js/ui/OutsideLink.tsx
+@@ -1,10 +1,13 @@
+-import type { ReactNode } from 'react'
++import type { ComponentProps } from 'react'
++import { targetOf } from './hooks/outside'
+ 
+ export const isOutside = (href: string) => /^(mailto:|tel:|sms:|https:\/\/)/i.test(href)
+ 
+-export function OutsideLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
++type Props = Omit<ComponentProps<'a'>, 'target' | 'rel' | 'href'> & { href: string }
++
++export function OutsideLink({ href, children, ...rest }: Props) {
+   return (
+-    <a href={href} target={href.toLowerCase().startsWith('https:') ? '_blank' : undefined} rel="noopener noreferrer" className={className}>
++    <a href={href} target={targetOf(href)} rel="noopener noreferrer" {...rest}>
+       {children}
+     </a>
+   )
+diff --git a/server/resources/js/ui/hooks/outside.ts b/server/resources/js/ui/hooks/outside.ts
+new file mode 100644
+index 00000000..87c98efe
+--- /dev/null
++++ b/server/resources/js/ui/hooks/outside.ts
+@@ -0,0 +1,9 @@
++import { leaveTo } from './leave'
++import { openInTab } from './openTab'
++
++export const targetOf = (href: string): string | undefined => (href.toLowerCase().startsWith('https:') ? '_blank' : undefined)
++
++export function goOutside(href: string): void {
++  if (targetOf(href)) openInTab(href)
++  else leaveTo(href)
++}
+-- 
+2.43.0
+

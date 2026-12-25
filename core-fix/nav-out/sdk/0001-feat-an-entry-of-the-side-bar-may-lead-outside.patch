@@ -1,0 +1,96 @@
+From fccc3632d9a1ba82b004d90ef04870b2c3913690 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 08:29:09 +0000
+Subject: [PATCH] feat: an entry of the side bar may lead outside
+
+NavItem takes https:, mailto:, tel: and sms: like ListItem and Button do.
+The name NavItem.outside needs level 93. The version and UI_LEVEL stay: the
+join raises them.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7w3Au8BUNc51KhwNfG
+---
+ guide/pages.md            |  2 +-
+ ui/src/check.ts           |  2 +-
+ ui/src/level.ts           |  5 +++--
+ ui/test/addresses.test.ts | 10 +++++++++-
+ 4 files changed, 14 insertions(+), 5 deletions(-)
+
+diff --git a/guide/pages.md b/guide/pages.md
+index b57bffc..869eaec 100644
+--- a/guide/pages.md
++++ b/guide/pages.md
+@@ -267,7 +267,7 @@ definePlugin({ views: { Tasks } })
+ | `AppHeader` | the head of a page: title, the square of a thing in its `colour`, tabs and buttons. The title is the heading of the content and scrolls away with it. Buttons, icon buttons and menus stand in the bar of a.cloud, always in reach; on a wide screen those before a `Spacer` stay in the row of the title, such as the arrows beside a month, and in a page with `fill` they stand at the left of the bar, between the name of the app and the title; on a phone the first `filled` button stays and the rest goes under More. In a page with `fill` the title stands in the bar too. `onBack` is for a page that draws its own list beside or before what is open: on a phone the bar shows an arrow in place of the menu, and the back button of the browser does the same; `back` is the name of the list, read as "Back to Chats". On a wide screen neither shows. Without a list of your own use `ListColumn` |
+ | `Tabs` | tabs that are links with `to`, or say which one was chosen |
+ | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
+-| `NavItem` | an entry in a `NavSection`: a link with `to`, or something that acts with `onPress`, such as a filter or a calendar shown and hidden (`pressed` says it is on); `count` puts a number on it (any whole number, shown short when it is large), `strong` says there is something new (without a number a dot) |
++| `NavItem` | an entry in a `NavSection`: a link with `to`, to a page of the plugin or outside (`https:` opens a tab of its own, `mailto:`, `tel:`, `sms:`), or something that acts with `onPress`, such as a filter or a calendar shown and hidden (`pressed` says it is on); `count` puts a number on it (any whole number, shown short when it is large), `strong` says there is something new (without a number a dot) |
+ | `NavAction` | the main action of your app: the button above the side bar, on a phone the round button at the lower right. Nothing to do for that; lists keep room below their last row |
+ | `ListColumn` | a list between the side bar and the content, directly in the page, as wide as the person drags it: `label`, `actions` (as of a `Section`, told with `onAction`), any elements as children, mostly `List`s of rows. On a phone only one of the two is shown: the column, or with `open` the content with a way back (`onBack`) |
+ | `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it; its `label` is its title, so do not begin its content with a heading of the same words; `actions` (as of a `Section`) are buttons in its head, told with `onAction` |
+diff --git a/ui/src/check.ts b/ui/src/check.ts
+index aaaa10e..d89cffc 100644
+--- a/ui/src/check.ts
++++ b/ui/src/check.ts
+@@ -30,7 +30,7 @@ function body(type: ComponentName, raw: Record<string, unknown>): Body {
+ }
+ 
+ const OUTSIDE = /^(mailto:|tel:|sms:|https:\/\/)/i
+-const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property', 'IconButton', 'Button', 'Tag', 'StatusChip'])
++const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property', 'IconButton', 'Button', 'Tag', 'StatusChip', 'NavItem'])
+ 
+ function addresses(value: unknown, outside: boolean): string[] {
+   if (Array.isArray(value)) return value.flatMap((held) => addresses(held, outside))
+diff --git a/ui/src/level.ts b/ui/src/level.ts
+index 30a68ef..d089580 100644
+--- a/ui/src/level.ts
++++ b/ui/src/level.ts
+@@ -43,8 +43,9 @@ Object.assign(SINCE, { FileBar: 80, 'icon:files': 80, 'Page.search': 81, 'TextFi
+ Object.assign(SINCE, { 'Page.unsaved': 87, 'Page.heading': 87, 'ListItem.below': 87, 'icon:restore': 87, 'icon:types': 87 })
+ SINCE['AppHeader.back'] = 90
+ Object.assign(SINCE, { 'NavItem.press': 91, 'NavItem.pressed': 91, 'Page.onSettings': 91 })
++SINCE['NavItem.outside'] = 93
+ const LEADS_OUT = /^(mailto:|tel:|sms:|https:)/i
+-const OUTSIDE_SINCE_75: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip'])
++const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
+ 
+ const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
+ const RIBBON_ICON = iconUsed(ICONS.slice(ICONS.indexOf('bold'), ICONS.indexOf('archive')))
+@@ -96,7 +97,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
+   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))
+   if (nodes.some(([, type, , , children]) => type === 'AppHeader' && children.some((child) => typeof child === 'number' && spacers.has(child)))) names.push('AppHeader.actions')
+   nodes.forEach(([, type, props]) => {
+-    if (OUTSIDE_SINCE_75.has(type) && LEADS_OUT.test(String(props.to))) names.push(`${type}.outside`)
++    if (OUTSIDE_SINCE.has(type) && LEADS_OUT.test(String(props.to))) names.push(`${type}.outside`)
+     if (type === 'ListItem' && JSON.stringify([props.leading, props.trailing]).includes('"hideOnNarrow":')) names.push('ListItem.hideOnNarrow')
+   })
+   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
+diff --git a/ui/test/addresses.test.ts b/ui/test/addresses.test.ts
+index 1401eae..91c1634 100644
+--- a/ui/test/addresses.test.ts
++++ b/ui/test/addresses.test.ts
+@@ -24,7 +24,8 @@ test('anything else stays refused', () => {
+     [1, 'ListItem', { title: 'x', to: 'javascript:alert(1)' }, [], []],
+     [1, 'ListItem', { title: 'x', to: 'http://example.org' }, [], []],
+     [1, 'ListItem', { title: 'x', copy: '//example.org' }, [], []],
+-    [1, 'NavItem', { label: 'x', to: 'https://example.org' }, [], []],
++    [1, 'NavItem', { label: 'x', to: 'http://example.org' }, [], []],
++    [1, 'Tabs', { label: 'x', items: [{ id: 'a', label: 'x', to: 'https://example.org' }] }, [], []],
+   ] satisfies WireNode[]) {
+     expect(taken(wire)).toContain('link leaves the plugin')
+   }
+@@ -59,3 +60,10 @@ test('a cloud that would refuse them says it is too old', () => {
+   expect([on('Button', { to: '/a' }), on('IconButton', { to: 'tel:+4930' }), on('Tag', { to: 'mailto:a@example.org' }), on('StatusChip', { to: 'https://example.org' })]).toEqual(['Button.to', 'IconButton.outside', 'Tag.outside', 'StatusChip.outside'])
+   expect([on('IconButton', { to: '/a' }), on('Tag', { to: '/a' })]).toEqual([null, null])
+ })
++
++test('an entry of the side bar may lead outside, and a cloud before that says it is too old', () => {
++  const entry = (to: string): WireNode => [1, 'NavItem', { label: 'Tide tables', to }, [], []]
++  expect(['https://example.org/tides', 'mailto:pia@example.org', '/tides'].map((to) => taken(entry(to)))).toEqual(['taken', 'taken', 'taken'])
++  expect(['javascript:alert(1)', '//example.org'].map((to) => taken(entry(to)).includes('link leaves the plugin'))).toEqual([true, true])
++  expect([missing([entry('https://example.org')], 92), missing([entry('https://example.org')], 93), missing([entry('/tides')], 92)]).toEqual(['NavItem.outside', null, null])
++})
+-- 
+2.43.0
+
