@@ -1,4 +1,4 @@
-import { Avatar as KitAvatar, Board as KitBoard, ListItem as KitListItem, Table as KitTable, type ComponentProps } from '@a-cloud/ui'
+import { Avatar as KitAvatar, Board as KitBoard, ListItem as KitListItem, Table as KitTable, useMemo, type ComponentProps } from '@a-cloud/ui'
 
 const MOST = 500
 const MOST_IN_MARK = 200
@@ -28,7 +28,10 @@ function inside(value: unknown): unknown {
 
 const fitted = (value: unknown): unknown => (typeof value === 'string' ? short(value, MOST) : inside(value))
 
-export const Board = (props: ComponentProps<'Board'>) => <KitBoard {...props} cards={inside(props.cards) as typeof props.cards} />
+export function Board(props: ComponentProps<'Board'>) {
+  const cards = useMemo(() => inside(props.cards) as typeof props.cards, [props.cards])
+  return <KitBoard {...props} cards={cards} />
+}
 
 export const Table = (props: ComponentProps<'Table'>) => <KitTable {...props} rows={inside(props.rows) as typeof props.rows} />
 

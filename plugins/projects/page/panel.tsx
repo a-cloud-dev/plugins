@@ -1,5 +1,5 @@
 import { Hotkey, SidePanel } from '@a-cloud/ui'
-import { useTurn } from './act.ts'
+import { BESIDE, useTurn } from './act.ts'
 import type { Child } from './create-issue.tsx'
 import { get } from './generated.ts'
 import { Issue } from './issue.tsx'
@@ -20,7 +20,7 @@ export function Panel({ data, projects, back, closed, onSubtask }: PanelProps) {
   const t = useText()
   const visit = useTurn()
   const { project, detail } = data
-  const close = () => void visit('get', get(closed as `/${string}/board`))
+  const close = () => void visit('get', get(closed as `/${string}/board`), undefined, BESIDE)
   return (
     <SidePanel linked label={pathOf(detail.issue)} actions={[{ id: 'open', label: t('prj.issue.openFull') }]} onAction={() => void visit('get', get(`/${project.key}/issues/${detail.issue.key}`))} onClose={close}>
       <Hotkey keys="escape" label={t('prj.issue.close')} onPress={close} />

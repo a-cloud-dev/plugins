@@ -1,5 +1,5 @@
 import { Button, Callout, Empty, Row, Spacer, Stack, Timeline, ToggleChip, useRemember, useState } from '@a-cloud/ui'
-import { useAct, useTurn } from './act.ts'
+import { BESIDE, useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
 import { get, patch, post } from './generated.ts'
@@ -27,7 +27,7 @@ export function ProjectRoadmap({ frame, project, config, roadmap, panel }: Proje
   const back = selected ? `${base}?issue=${selected}` : base
   const canEdit = project.role >= ROLE.member && !project.archived
   const epics = open ? roadmap.epics.filter((epic) => !epic.resolved) : roadmap.epics
-  const show = (key: string) => void visit('get', get(`${base}?issue=${key}` as `/${string}/roadmap`))
+  const show = (key: string) => void visit('get', get(`${base}?issue=${key}` as `/${string}/roadmap`), undefined, BESIDE)
   const { rows, links, overlaps, undated } = linesOf(roadmap, epics, config.sprints, open)
   const all = [...roadmap.epics, ...roadmap.children]
   const keyOf = (id: string) => all.find((issue) => String(issue.id) === id)?.key ?? ''

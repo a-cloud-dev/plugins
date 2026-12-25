@@ -1,5 +1,5 @@
 import { Callout, Menu, Section, Select, Stack, Toast, ToggleChip, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
-import { useAct, useTurn } from './act.ts'
+import { BESIDE, useAct, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import type { Asking } from './asking.ts'
 import { changeOf, writtenIn } from './cell-edit.ts'
@@ -77,7 +77,7 @@ export function IssueList({ path, asking, label, found, names, filters, selected
   const wanted = stored.split(',').map(decodeURIComponent).filter(isColumn)
   const columns = wanted.filter((column) => !isOwn(column) || offered.includes(column))
   const go = (asked: Parameters<typeof listAddress>[1]) => void visit('get', listAddress(path, { q, ...asked }))
-  const open = (issue: string) => go({ offset, issue })
+  const open = (issue: string) => void visit('get', listAddress(path, { q, offset, issue }), undefined, path === '/search' ? undefined : BESIDE)
   const done = (text: string) => {
     setSaid(text)
     setChecked([])

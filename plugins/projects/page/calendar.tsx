@@ -1,5 +1,5 @@
 import { Button, Callout, Menu, Row, Select, Spacer, Stack, Text, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
-import { useAct, useTurn } from './act.ts'
+import { BESIDE, useAct, useTurn } from './act.ts'
 import { optionsOf, quickly } from './board-choice.ts'
 import { BoardFilter, useChoice } from './board-filter.tsx'
 import { Agenda } from './calendar-agenda.tsx'
@@ -67,7 +67,8 @@ export function ProjectCalendar({ frame, project, config, calendar, panel }: Pro
   const back = calendarAddress(project.key, { ...asked, issue: selected ?? '' })
   const canEdit = project.role >= ROLE.member && !project.archived
   const go = (next: Asked) => void visit('get', calendarAddress(project.key, { ...asked, ...next }))
-  const open = (issue: string) => calendarAddress(project.key, { ...asked, issue })
+  const beside = (issue: string) => calendarAddress(project.key, { ...asked, issue })
+  const open = (issue: string) => void visit('get', beside(issue), undefined, BESIDE)
   const issues = quickly(calendar.issues, config.types, text, choice)
   const undated = quickly(calendar.undated, config.types, text, choice)
   const days = weekOf(day, starts)
@@ -104,17 +105,17 @@ export function ProjectCalendar({ frame, project, config, calendar, panel }: Pro
         {view === 'week' ? (
           <>
             <Around calendar={calendar} days={days} />
-            <Week calendar={calendar} config={config} issues={issues} undated={undated} days={days} waits={waits} selected={selected} canEdit={canEdit} onOpen={(key) => void visit('get', open(key))} onMove={move} onAdd={(at) => setAdding({ startDate: null, dueDate: at })} />
+            <Week calendar={calendar} config={config} issues={issues} undated={undated} days={days} waits={waits} selected={selected} canEdit={canEdit} onOpen={open} onMove={move} onAdd={(at) => setAdding({ startDate: null, dueDate: at })} />
           </>
         ) : small ? (
-          <Agenda calendar={calendar} config={config} issues={issues} open={open} />
+          <Agenda calendar={calendar} config={config} issues={issues} open={beside} />
         ) : (
-          <Month calendar={calendar} config={config} issues={issues} starts={starts} selected={selected} canEdit={canEdit} onOpen={(key) => void visit('get', open(key))} onMove={move} onAdd={setAdding} onClose={() => setAdding(null)} onDate={(at) => go({ day: at })} onDay={(at) => go({ view: 'week', day: at })}>
+          <Month calendar={calendar} config={config} issues={issues} starts={starts} selected={selected} canEdit={canEdit} onOpen={open} onMove={move} onAdd={setAdding} onClose={() => setAdding(null)} onDate={(at) => go({ day: at })} onDay={(at) => go({ view: 'week', day: at })}>
             {line}
           </Month>
         )}
       </Stack>
-      <Cursor keys={issues.map((issue) => issue.key)} selected={selected} onOpen={(key) => void visit('get', open(key))} />
+      <Cursor keys={issues.map((issue) => issue.key)} selected={selected} onOpen={open} />
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={base} onSubtask={setCreating} /> : null}
     </Shell>
   )

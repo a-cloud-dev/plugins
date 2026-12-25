@@ -1,5 +1,5 @@
 import { Callout, Stack, useCall, useMemo, useRemember, useState } from '@a-cloud/ui'
-import { useAct, useRefusal, useTurn } from './act.ts'
+import { BESIDE, useAct, useRefusal, useTurn } from './act.ts'
 import { backlogAddress } from './address.ts'
 import { EpicPanel } from './backlog-epics.tsx'
 import { Filters, useFiltered } from './backlog-filters.tsx'
@@ -45,7 +45,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   const back = backlogAddress(project.key, backlog.asked, selected)
   const sprints = backlog.sprints.filter((sprint) => sprint.state !== 'closed')
   const ofSprint = (id: number | null) => issues.filter((issue) => issue.sprintId === id)
-  const open = (key: string) => void visit('get', backlogAddress(project.key, backlog.asked, key))
+  const open = (key: string) => void visit('get', backlogAddress(project.key, backlog.asked, key), undefined, BESIDE)
   const path = `/${project.key}/sprints` as const
   const canEdit = project.role >= ROLE.member && !project.archived
   const check = (ids: number[]) => setChecked(ids.slice(0, MOST_CHECKED))

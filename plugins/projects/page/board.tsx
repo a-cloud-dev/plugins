@@ -1,12 +1,12 @@
-import { Button, Callout, Empty, Row, Spacer, Text, useMemo, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Button, Callout, Empty, Row, Spacer, Text, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { Cursor } from './cursor.tsx'
 import { Board } from './fitting.tsx'
 import { Key } from './key.tsx'
-import { fullBoard } from './lean.ts'
 import { boardAddress } from './address.ts'
-import { boardLanes, GROUPS } from './board-lanes.ts'
-import { besideKey, boardCards, boardColumns, moveOf, orderedKeys, viewOf } from './board-model.ts'
-import { optionsOf, quickly, type Choice } from './board-choice.ts'
+import { GROUPS } from './board-lanes.ts'
+import { useBoard, useBoardView } from './board-view.ts'
+import { besideKey, moveOf, orderedKeys } from './board-model.ts'
+import { optionsOf, type Choice } from './board-choice.ts'
 import { BoardFilter, useChoice } from './board-filter.tsx'
 import { ALL, BoardTools } from './board-tools.tsx'
 import type { IssueRequest } from './create-issue.tsx'
@@ -16,7 +16,7 @@ import { ProjectHeader } from './header.tsx'
 import { Panel } from './panel.tsx'
 import { ROLE, useText } from './model.ts'
 import { Shell } from './shell.tsx'
-import { useAct, useTurn } from './act.ts'
+import { BESIDE, useAct, useTurn } from './act.ts'
 import { useNarrowing } from './finding.ts'
 import type { BoardRef, Config, Frame, LeanBoard, PanelData, ProjectView } from './types.ts'
 
@@ -29,7 +29,7 @@ export function ProjectBoard({ frame, project, config, boards, board: lean, quic
   const isNarrow = useNarrow()
   const visit = useTurn()
   const { act, error } = useAct()
-  const board = useMemo(() => fullBoard(lean), [lean])
+  const board = useBoard(lean)
   const { setup } = board
   const [text, setText] = useRemember('', `text:${project.key}`)
   const { choice, written, keep } = useChoice(project.key, only)
@@ -46,11 +46,10 @@ export function ProjectBoard({ frame, project, config, boards, board: lean, quic
   const sprint = board.sprints.find((entry) => String(entry.id) === chosen)
   const target = sprint ?? board.sprints[0]
   const types = [...config.types, ...board.types]
-  const issues = quickly(sprint ? board.issues.filter((issue) => issue.sprintId === sprint.id) : board.issues, types, text, choice)
   const choose = (next: Choice) => void visit('get', boardAddress(project.key, { ...which, only: keep(next), issue: selected }))
   const grouping = GROUPS.find((entry) => entry === (group === '' ? setup.settings.swimlane : group)) ?? 'none'
-  const view = viewOf(board, config, { issues, grouping, t, canEdit })
-  const open = (key: string) => void visit('get', boardAddress(project.key, { ...which, issue: key }))
+  const { view, columns, cards, lanes } = useBoardView(board, config, { sprint: sprint?.id, text, choice, grouping, canEdit })
+  const open = (key: string) => void visit('get', boardAddress(project.key, { ...which, issue: key }), undefined, BESIDE)
   const beside = (by: number) => {
     const key = besideKey(view, selected, by)
     if (key) open(key)
@@ -85,13 +84,13 @@ export function ProjectBoard({ frame, project, config, boards, board: lean, quic
       ) : (
       <Board
         label={setup.name}
-        columns={boardColumns(view)}
-        cards={boardCards(view)}
-        lanes={boardLanes(view)}
+        columns={columns}
+        cards={cards}
+        lanes={lanes}
         selected={panel ? String(panel.detail.issue.id) : undefined}
         onMove={canEdit ? move : undefined}
         onOpen={(card) => {
-          const issue = issues.find((entry) => String(entry.id) === card)
+          const issue = view.issues.find((entry) => String(entry.id) === card)
           if (issue) open(issue.key)
         }}
         onQuickadd={canEdit ? (entry) => void add(entry) : undefined}

@@ -12,6 +12,8 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 const SERVER_FAULT = 500
 
+export const BESIDE = { only: ['panel'] }
+
 function wordOf(error: string, t: Text): string {
   const status = /^failed (\d+)$/.exec(error)?.[1]
   if (status === undefined) return error === 'invalid' || error === 'busy' ? t('prj.refused') : error

@@ -66,7 +66,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Boards over projects. *Create a board based on filters* | 2 | equal | `tests/boards.rs`, B |
 | Days in column. *Customize cards* | 1 | equal | `tests/boards.rs`, B: dots, at most ten, with the days as their name |
 | Card colours. *Customize cards* | 1 | equal | `tests/boards.rs`, `page/choice.test.ts`, B, `12-colours`: by type, priority, person or own queries with ten colours. A dot instead of a strip |
-| Up to 5,000 issues. *Issue limits in company-managed projects*° | 1 | worse | `tests/large_boards.rs`, B: 2,000 on a board, the most a `Board` of the kit takes, then a note asks to filter; first card after 1.5 s, an issue opens beside it after 1.4 s; with very long titles fewer, so that the answer stays below 1 MB. The interface for other programs answers with 1,000 |
+| Up to 5,000 issues. *Issue limits in company-managed projects*° | 1 | worse | `tests/large_boards.rs`, B: 2,000 on a board, the most a `Board` of the kit takes, then a note asks to filter; first card after 1.5 s, an issue opens beside it after about 0.5 s (1.4 s before 3.6.1, `page/board.test.ts`: only the panel is loaded, 5 KB instead of 582 KB), half of it the server, which still works out the whole board; with very long titles fewer, so that the answer stays below 1 MB. The interface for other programs answers with 1,000 |
 
 ### Find and change many
 
