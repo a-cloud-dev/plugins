@@ -183,10 +183,14 @@ export class Pointer {
     if (rim && !this.readOnly) this.asked.rim()
   }
 
+  private extends(event: PointerEvent): boolean {
+    return event.shiftKey || this.session.store.get().extending
+  }
+
   private selecting(hit: Hit, event: PointerEvent): Drag {
     const { view } = this
     const keep = event.ctrlKey || event.metaKey ? view.ranges.map(areaName) : []
-    const anchor = event.shiftKey ? view.active : ([hit.row, hit.col] as const)
+    const anchor = this.extends(event) ? view.active : ([hit.row, hit.col] as const)
     let held = ''
     const to = ({ row, col }: Hit) => {
       const range = [...keep, areaName(spanned(anchor[0], anchor[1], row, col))].join(',')
@@ -215,7 +219,7 @@ export class Pointer {
     const rows = hit.head === 'row'
     const { view } = this
     const keep = event.ctrlKey || event.metaKey ? view.ranges.map(areaName) : []
-    const anchor = event.shiftKey ? view.active[rows ? 0 : 1] : rows ? hit.row : hit.col
+    const anchor = this.extends(event) ? view.active[rows ? 0 : 1] : rows ? hit.row : hit.col
     const active = rows ? cellName(anchor, lens?.scroll[0] ? first(lens.window.cols, lens.scroll[0] + lens.window.frozen[1]) : 0) : cellName(lens?.scroll[1] ? first(lens.window.rows, lens.scroll[1] + lens.window.frozen[0]) : 0, anchor)
     const to = ({ row, col }: Hit) => {
       const area = rows ? spanned(anchor, 0, row, LAST_COL) : spanned(0, anchor, LAST_ROW, col)

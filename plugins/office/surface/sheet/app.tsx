@@ -79,6 +79,8 @@ function ownActions(model: Model, stage: Stage): Parts['own'] {
     formulaBar: () => change({ formulaBar: !frame.formulaBar }),
     barHeight: () => change({ bar: frame.bar > 30 ? 30 : 84 }),
     showCell: () => stage.reveal(state.view.cell.frame),
+    extend: () => session.extend(!state.extending),
+    findNext: () => (session.sought ? void session.findNext().then((found) => found || model.tell(['Nothing found.', 'Nichts gefunden.'])) : change({ pane: 'find' })),
     repeat: () => void session.again(),
     whitePage: () => change({ white: !frame.white }),
     picture: () => choosePictures((files) => files.forEach((file) => void insertPicture(session, file))),

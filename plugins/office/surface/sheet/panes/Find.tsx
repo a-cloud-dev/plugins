@@ -34,6 +34,9 @@ function useHits({ session, state }: Model) {
     const timer = setTimeout(() => void session.ask<{ count: number; results: Hit[] }>('edit.find', { ...query, all: true }).then((held) => setFound(held ?? { count: 0, results: [] })), 180)
     return () => clearTimeout(timer)
   }, [what, options, session, revision])
+  useEffect(() => {
+    if (what) session.sought = query
+  }, [what, options, session])
   return { what, setWhat, options, setOptions, found, query }
 }
 

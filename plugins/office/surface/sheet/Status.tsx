@@ -37,7 +37,7 @@ export function Status({ model, selected }: { model: Model; selected: string }) 
   const editing = useStore(model.editing.store, (held) => held.now)
   const error = useStore(model.editing.store, (held) => held.error)
   const numbers = stats.numeric > 0 && stats.count > 1
-  const state = error ?? (model.frame.told && say(model.frame.told)) ?? (editing ? (editing.point ? say(['Point', 'Zeigen']) : editing.mode === 'enter' ? say(['Enter', 'Eingeben']) : say(['Edit', 'Bearbeiten'])) : model.frame.painter ? say(['Select the cells to format', 'Zellen zum Formatieren auswählen']) : model.state.view.copying ? say(['Copied. Choose where to paste', 'Kopiert. Ziel auswählen und einfügen']) : say(['Ready', 'Bereit']))
+  const state = error ?? (model.frame.told && say(model.frame.told)) ?? (editing ? (editing.point ? say(['Point', 'Zeigen']) : editing.mode === 'enter' ? say(['Enter', 'Eingeben']) : say(['Edit', 'Bearbeiten'])) : model.frame.painter ? say(['Select the cells to format', 'Zellen zum Formatieren auswählen']) : model.state.view.copying ? say(['Copied. Choose where to paste', 'Kopiert. Ziel auswählen und einfügen']) : model.state.extending ? say(['Extend selection', 'Markierung erweitern']) : say(['Ready', 'Bereit']))
   const size = sizeOf(model)
   return (
     <>

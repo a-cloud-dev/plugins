@@ -79,3 +79,38 @@ test('the German keys for bold, italic and underlined work in documents and pres
   assert.deepEqual([...word.refused, ...slides.refused], [])
   await slides.page.close()
 })
+
+test('F8 extends the selection without holding Shift, Shift+F4 finds the next cell with the pane closed', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  const { keyboard } = at.page
+  const place = at.frame.getByRole('combobox', { name: 'Namenfeld' })
+  const status = at.frame.locator('.status')
+  for (const word of ['Boot', 'Hafen', 'Boot']) {
+    await keyboard.type(word)
+    await keyboard.press('Enter')
+  }
+  await keyboard.press('Control+Home')
+  await keyboard.press('F8')
+  await status.getByText('Markierung erweitern').waitFor()
+  await keyboard.press('ArrowDown')
+  await keyboard.press('ArrowRight')
+  await status.getByText('2 × 2').waitFor()
+  const cells = await at.frame.locator('.cells canvas').first().boundingBox()
+  await at.page.mouse.click(cells.x + 300, cells.y + 130)
+  await until(at.page, async () => !(await status.innerText()).includes('2 × 2'))
+  assert.equal(await place.inputValue(), 'A1')
+  await keyboard.press('Escape')
+  await status.getByText('Bereit').waitFor()
+  await keyboard.press('ArrowRight')
+  await until(at.page, async () => (await place.inputValue()) === 'B1')
+  await keyboard.press('Shift+F4')
+  await at.frame.locator('.pane').waitFor()
+  await keyboard.type('Boot')
+  await at.frame.locator('.pane').getByRole('button', { name: 'Schließen' }).click()
+  for (const cell of ['A3', 'A1']) {
+    await keyboard.press('Shift+F4')
+    await until(at.page, async () => (await place.inputValue()) === cell)
+  }
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})

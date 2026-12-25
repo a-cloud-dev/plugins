@@ -9,7 +9,7 @@ import type { Stage } from './stage.ts'
 const STEPS: Record<string, readonly [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
 const NATIVE = new Set(['edit.copy', 'edit.cut', 'edit.paste', 'edit.beginEdit', 'file.save', 'file.open', 'file.new', 'file.print', 'file.close'])
 
-const READING = new Set(['ui.goTo', 'ui.find', 'ui.showCell', 'ui.barHeight', 'edit.selectAll', 'edit.goToSpecial'])
+const READING = new Set(['ui.goTo', 'ui.find', 'ui.showCell', 'ui.barHeight', 'ui.extend', 'ui.findNext', 'edit.selectAll', 'edit.goToSpecial'])
 
 type Hands = { session: SheetSession; stage: Stage; editing: Editing; readOnly: boolean; run: (id: string, params?: Params) => void; list: () => void }
 
@@ -54,9 +54,9 @@ function written(hands: Hands, event: KeyboardEvent): boolean {
 
 function moved({ session, stage, run }: Hands, event: KeyboardEvent): boolean {
   const far = event.ctrlKey || event.metaKey
-  const extend = event.shiftKey
   const step = STEPS[event.key]
-  const { view, status } = session.store.get()
+  const { view, status, extending } = session.store.get()
+  const extend = event.shiftKey || extending
   const by = (dr: number, dc: number, more: Params = {}) => run('selection.move', { dr, dc, extend, ...more })
   if (step && !event.altKey) by(...step, { jump: far })
   else if (event.key === 'Home') {
@@ -106,6 +106,7 @@ export function gridKey(given: Hands, event: KeyboardEvent): boolean {
   if (moved(hands, event) || intoThing(hands, event)) return true
   if (next && !far) run('surface.step', { then: next })
   else if (event.key === 'Escape') {
+    session.extend(false)
     session.choose(null)
     run('edit.clearClipboard')
   } else if (readOnly) {

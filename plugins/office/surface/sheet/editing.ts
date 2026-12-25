@@ -59,6 +59,7 @@ export class Editing {
 
   begin(text: string | null, mode: Written['mode'], place: Place = 'cell'): void {
     if (this.readOnly || this.now) return
+    this.session.extend(false)
     const { view } = this.session.store.get()
     const held = text ?? view.cell.text
     this.sheet = view.sheets[view.sheet]?.name ?? ''

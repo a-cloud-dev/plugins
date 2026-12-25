@@ -25,6 +25,7 @@ const EVERYWHERE: Readonly<Record<string, Doing>> = {
   'Mod+Shift+O': ['edit.goToSpecial', () => ({ kind: 'comments' })],
   'Mod+Backspace': ['ui.showCell'],
   'Alt+F1': ['insert.recommendedCharts'],
+  F8: ['ui.extend'], 'Shift+F4': ['ui.findNext'],
   F4: REPEAT, F5: ['ui.goTo'], 'Shift+F5': ['ui.find'],
 }
 const ENGLISH: Readonly<Record<string, Doing>> = {

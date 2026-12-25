@@ -11,6 +11,7 @@ export type SheetState = {
   disabled: ReadonlySet<string>
   refused: string | null
   chosen: Chosen | null
+  extending: boolean
 }
 
 const PLAIN: Style = { font: 'Calibri', size: 11, bold: false, italic: false, underline: 'None', strike: false, vert: 'Baseline', color: null, fill: null, borders: null, h: 'General', v: 'Bottom', wrap: false, shrink: false, indent: 0, rotation: 0, format: 'General' }
@@ -37,6 +38,7 @@ const FIRST: SheetState = {
   disabled: new Set(),
   refused: null,
   chosen: null,
+  extending: false,
 }
 
 export const placeKey = ({ sheet, active, ranges }: View): string => `${sheet}:${active.join()}:${ranges.join(';')}`
@@ -49,6 +51,7 @@ export class SheetSession extends Session<SheetState> {
   private wanted: Frame | null = null
   private looking = false
   carried = ''
+  sought: Params | null = null
   private done: [id: string, params: Params] | null = null
 
   constructor(engine: Engine, requested: (request: Request) => void) {
@@ -82,6 +85,14 @@ export class SheetSession extends Session<SheetState> {
     this.store.set({ chosen })
   }
 
+  extend(extending: boolean): void {
+    if (this.store.get().extending !== extending) this.store.set({ extending })
+  }
+
+  async findNext(): Promise<boolean> {
+    return this.sought !== null && (await this.run('edit.find', this.sought)) !== null
+  }
+
   again(): Promise<unknown> {
     return this.done ? this.run(...this.done) : Promise.resolve()
   }
@@ -106,7 +117,8 @@ export class SheetSession extends Session<SheetState> {
     const window = view.window ?? before.window
     const still = view.sheet === before.view.sheet && String(view.active) === String(before.view.active)
     const chosen = still && before.chosen && window?.objects.some(({ kind, id }) => kind === before.chosen?.kind && id === before.chosen.id) ? before.chosen : null
-    this.store.set({ window, chosen })
+    const extending = before.extending && view.sheet === before.view.sheet
+    this.store.set({ window, chosen, extending })
     super.show(view)
   }
 
