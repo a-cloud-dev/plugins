@@ -70,6 +70,7 @@ fn inherited(wanted: &EventPatch, own: &EventPatch, start: &str) -> EventPatch {
         buffer_after: unless_own(&wanted.buffer_after, &own.buffer_after),
         guests_may_invite: unless_own(&wanted.guests_may_invite, &own.guests_may_invite),
         guests_may_see: unless_own(&wanted.guests_may_see, &own.guests_may_see),
+        guests_may_change: unless_own(&wanted.guests_may_change, &own.guests_may_change),
     }
 }
 

@@ -43,11 +43,17 @@ struct Case<'a> {
     owner: &'a str,
     old: Option<(&'a Node, &'a str)>,
     people: &'a People,
+    mover: Option<&'a str>,
 }
 
 impl Case<'_> {
     fn guests(&self, root: &Node) -> Vec<Guest> {
-        guests(root, self.owner, self.people)
+        let mut found = guests(root, self.owner, self.people);
+        for guest in &mut found {
+            let party = self.people.find(&guest.key);
+            guest.is_mover = party.is_some_and(|party| Some(party.id.as_str()) == self.mover);
+        }
+        found
     }
 
     fn earlier(&self) -> Vec<Guest> {
@@ -138,6 +144,15 @@ impl Case<'_> {
 }
 
 pub fn prepare(owner: &str, old: Option<&str>, new: Option<&str>) -> Result<Prepared> {
+    prepare_by(owner, None, old, new)
+}
+
+pub fn prepare_by(
+    owner: &str,
+    mover: Option<&str>,
+    old: Option<&str>,
+    new: Option<&str>,
+) -> Result<Prepared> {
     let (old_root, new_root) = (tree(old), tree(new));
     let untouched = Prepared {
         text: new.map(str::to_owned),
@@ -158,6 +173,7 @@ pub fn prepare(owner: &str, old: Option<&str>, new: Option<&str>) -> Result<Prep
         owner,
         old: old_root.as_ref().zip(old),
         people: &people,
+        mover,
     };
     if people.is(owner, &boss) {
         return Ok(match new_root {

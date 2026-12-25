@@ -20,6 +20,7 @@ pub const NOT_TOLD: &str = "X-ACLOUD-NOT-NOTIFIED";
 pub struct Guest {
     pub key: String,
     pub is_skipped: bool,
+    pub is_mover: bool,
 }
 
 fn line(prop: &Prop) -> String {
@@ -73,6 +74,7 @@ pub fn guests(root: &Node, owner: &str, people: &People) -> Vec<Guest> {
             found.push(Guest {
                 key,
                 is_skipped: is_left_to_the_client(prop),
+                is_mover: false,
             });
         }
     }
@@ -98,7 +100,7 @@ pub fn mark_guests(root: &mut Node, is_moved: bool, guests: &[Guest], case: (&Pe
             let key = key_of(&prop.value)?;
             let guest = guests.iter().find(|guest| guest.key == key)?;
             let mut next = prop.clone();
-            if is_moved {
+            if is_moved && !guest.is_mover {
                 next = without_word(next)
                     .with_param("PARTSTAT", "NEEDS-ACTION")
                     .with_param("RSVP", "TRUE");

@@ -39,7 +39,7 @@ pub use letter::{Letter, Method, Span, Summary};
 pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
 pub use note::{Proposed, Word, is_beside, without as without_word};
 pub use occasion::{at, duration, end};
-pub use read::{may_invite, may_see};
+pub use read::{may_change, may_invite, may_see};
 pub use said::{Dates, Said};
 use scope::Edit;
 use time::When;
@@ -136,6 +136,10 @@ pub fn answers_between(before: &str, after: Option<&str>, mine: &[String]) -> Re
 pub fn has_date(data: &str, date: Option<&str>) -> bool {
     let opened = |key| said::with_date(parsed(data)?, key);
     date.is_none_or(|key| matches!(opened(key), Ok(Some(_))))
+}
+
+pub fn lets_guests_change(data: &str) -> Result<bool> {
+    Ok(may_change(read::master(&parsed(data)?)?))
 }
 
 pub fn organizer_address(data: &str) -> Result<Option<String>> {

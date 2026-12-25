@@ -79,6 +79,7 @@ fn fields(wanted: &Planned, before: Option<&People>) -> Result<EventFields> {
         buffer_after: 0,
         guests_may_invite: true,
         guests_may_see: true,
+        guests_may_change: false,
     })
 }
 

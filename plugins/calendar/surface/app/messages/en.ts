@@ -258,6 +258,7 @@ export const enCalendar = {
   'cal.guests.mail': 'Email guests',
   'cal.guests.copy': 'Copy guest addresses',
   'cal.guests.rights': 'Rights of guests',
+  'cal.guests.mayChange': 'Guests may change the event',
   'cal.guests.mayInvite': 'Guests may invite others',
   'cal.guests.maySee': 'Guests see who else is invited',
   'cal.guests.hidden': 'Other guests are not shown',

@@ -168,6 +168,11 @@ fn unless_broken(told: Result<Told>) -> Told {
     })
 }
 
+pub fn unreached(before: Option<&str>, after: Option<&str>) -> Result<Vec<String>> {
+    let letters = ical::letters(before, after)?;
+    Ok(letters.iter().flat_map(Letter::addresses).collect())
+}
+
 pub fn tell(before: Option<&str>, after: Option<&str>) -> Told {
     unless_broken(told(before, after))
 }

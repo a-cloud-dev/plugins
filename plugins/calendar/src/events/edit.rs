@@ -3,7 +3,7 @@ use acloud::{Timestamp, Uuid};
 use serde::Deserialize;
 
 use super::commit::{Write, answered, commit, unless_stale};
-use super::{Changes, one, shown};
+use super::{Changes, by_guest, one, shown};
 use crate::ical::{self, EventFields, EventPatch, RecurrenceRule, Scope};
 use crate::ical::{Dates, Proposed, Said, Word};
 use crate::invitations::{self, Told};
@@ -91,6 +91,9 @@ pub fn create(wanted: &Create) -> Result<Changes> {
 
 fn changed(wanted: &Update) -> Result<Changes> {
     let object = load(&wanted.calendar_id, &wanted.uid, wanted.expected_sequence)?;
+    if let Some(patch) = by_guest::shared_patch(&object, wanted)? {
+        return by_guest::changed(&object, &patch, wanted, &new_uid());
+    }
     let tail_uid = new_uid();
     let change = ical::Change {
         scope: wanted.scope,

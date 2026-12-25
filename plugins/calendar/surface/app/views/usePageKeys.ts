@@ -2,6 +2,7 @@ import type { Dispatch } from 'react'
 import { isPageCovered, useHotkeys } from '@/ui/hooks/useHotkeys'
 import { draftFromOccurrence } from '../state/editorDraft'
 import type { CalendarEnv } from '../state/env'
+import { mayChange } from '../state/forward'
 import { stepAnchor, viewOfKey } from '../state/range'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { createActions } from './pageActions'
@@ -33,7 +34,7 @@ export function usePageKeys({ env, view, dispatch, model, actions, onCreate, onA
   }
   const edit = () => {
     const occurrence = selected()
-    if (occurrence && !occurrence.isInvitation) dispatch({ type: 'editor', value: draftFromOccurrence(occurrence, env.displayZone) })
+    if (occurrence && mayChange(occurrence)) dispatch({ type: 'editor', value: draftFromOccurrence(occurrence, env.displayZone) })
   }
   const remove = () => {
     const occurrence = selected()

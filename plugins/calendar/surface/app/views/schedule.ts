@@ -5,6 +5,7 @@ import type { BusyInterval, Person } from '../engine/model'
 import { isOff, type Occurrence } from '../engine/occurrence'
 import { formatLocalDate } from '../engine/time'
 import type { CalendarTranslator } from '../messages'
+import { mayChange } from '../state/forward'
 import type { CalendarPrefs } from '../state/prefs'
 import { hiddenWeekdays, type ViewKind } from '../state/range'
 import { laneSignal } from '../ui/FindTimePanel'
@@ -32,7 +33,7 @@ export function entriesOf(occurrences: readonly Occurrence[], colors: ReadonlyMa
     allDay: occurrence.allDay,
     color: signalFor(occurrence.color ?? colors.get(occurrence.calendarId) ?? DEFAULT_COLOR),
     state: stateOf(occurrence),
-    editable: editable.has(occurrence.calendarId) && !occurrence.isInvitation,
+    editable: editable.has(occurrence.calendarId) && mayChange(occurrence),
     declined: isOff(occurrence),
     detail: occurrence.location,
     bufferMinutes: occurrence.bufferBefore,

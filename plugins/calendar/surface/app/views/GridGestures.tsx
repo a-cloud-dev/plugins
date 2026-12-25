@@ -4,6 +4,7 @@ import { Menu, type MenuEntry } from '@/ui/Menu'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { RESTING, turned } from '@/ui/schedule/wheel'
 import type { Occurrence } from '../engine/occurrence'
+import { mayChange } from '../state/forward'
 import { draftFromOccurrence } from '../state/editorDraft'
 import { useEnv } from '../state/env'
 import { stepAnchor } from '../state/range'
@@ -62,7 +63,7 @@ export function GridGestures({ view, dispatch, model, actions, children }: Props
     const mayEdit = canEdit(occurrence)
     const more = eventEntries(env, { occurrence, calendars: model.state.calendars, canEdit: mayEdit, onCopy: (calendarId) => actions.duplicate(occurrence, calendarId), onColor: (color) => actions.requestEdit('edited', occurrence, { color }), onForward: () => dispatch({ type: 'forwarding', value: occurrence.id }) })
     return [
-      ...(mayEdit && !occurrence.isInvitation ? [{ id: 'edit', label: t('cal.edit'), icon: PencilIcon, onSelect: () => edit(occurrence) }] : []),
+      ...(mayEdit && mayChange(occurrence) ? [{ id: 'edit', label: t('cal.edit'), icon: PencilIcon, onSelect: () => edit(occurrence) }] : []),
       ...more,
       ...(mayEdit ? [{ id: 'delete', label: t('cal.delete'), icon: Trash2Icon, danger: true, onSelect: () => actions.requestDelete(occurrence) }] : []),
     ]
@@ -87,7 +88,7 @@ export function GridGestures({ view, dispatch, model, actions, children }: Props
       }}
       onDoubleClick={(event) => {
         const found = model.occurrenceMap.get(entryAt(event) ?? '')
-        if (found && canEdit(found) && !found.isInvitation) edit(found)
+        if (found && canEdit(found) && mayChange(found)) edit(found)
       }}
     >
       {children}

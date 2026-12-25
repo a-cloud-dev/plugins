@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
 use super::commit::{Write, commit_after, unless_stale};
-use super::{Changes, found};
+use super::{Changes, by_guest, found};
 use crate::ical;
 use crate::provider::Stored;
 use crate::tables::{NewUndo, Undo};
@@ -28,6 +28,8 @@ pub struct Step {
     pub uid: String,
     pub before: Option<Kept>,
     pub after: Option<Held>,
+    #[serde(default)]
+    pub by_guest: bool,
 }
 
 pub fn record(steps: Vec<Step>) -> Result<Id> {
@@ -94,9 +96,11 @@ fn reverse(id: Id) -> Result<Changes> {
         .filter(Undo::PERSON.eq(me()?.id))
         .first()?
         .ok_or_else(Error::not_found)?;
-    let writes = recorded
-        .steps
-        .0
+    let steps = recorded.steps.0;
+    if steps.iter().any(|step| step.by_guest) {
+        return by_guest::undone(steps);
+    }
+    let writes = steps
         .into_iter()
         .map(backwards)
         .collect::<Result<Vec<_>>>()?;

@@ -7,9 +7,9 @@ use super::model::{
 };
 use super::note;
 use super::read::{
-    BUFFER_AFTER_PROP, BUFFER_BEFORE_PROP, KIND_PROP, NO_INVITES, NO_LIST, RICH_PROP, RIGHTS_PROP,
-    alert_minutes, duration_seconds, end_zone, links, may_invite, may_see, participant,
-    participants, start_of,
+    BUFFER_AFTER_PROP, BUFFER_BEFORE_PROP, CHANGE, KIND_PROP, NO_INVITES, NO_LIST, RICH_PROP,
+    RIGHTS_PROP, alert_minutes, duration_seconds, end_zone, links, may_change, participant,
+    participants, says, start_of,
 };
 use super::time::{When, format_duration, local_of, parse_duration, parse_local};
 use super::tree::{Node, Prop, escape};
@@ -288,15 +288,23 @@ fn apply_markers(node: &mut Node, patch: &EventPatch) {
 }
 
 fn apply_rights(node: &mut Node, patch: &EventPatch) {
-    if patch.guests_may_invite.is_none() && patch.guests_may_see.is_none() {
+    let wanted = [
+        patch.guests_may_invite,
+        patch.guests_may_see,
+        patch.guests_may_change,
+    ];
+    if wanted.iter().all(Option::is_none) {
         return;
     }
-    let invites = patch.guests_may_invite.unwrap_or_else(|| may_invite(node));
-    let sees = patch.guests_may_see.unwrap_or_else(|| may_see(node));
-    let forbidden = [(invites, NO_INVITES), (sees, NO_LIST)];
-    let forbidden = forbidden.iter().filter(|(is_allowed, _)| !is_allowed);
-    let forbidden: Vec<&str> = forbidden.map(|(_, name)| *name).collect();
-    let value = (!forbidden.is_empty()).then(|| forbidden.join(","));
+    let invites = patch
+        .guests_may_invite
+        .unwrap_or_else(|| !says(node, NO_INVITES));
+    let sees = patch.guests_may_see.unwrap_or_else(|| !says(node, NO_LIST));
+    let changes = patch.guests_may_change.unwrap_or_else(|| may_change(node));
+    let rights = [(!invites, NO_INVITES), (!sees, NO_LIST), (changes, CHANGE)];
+    let said = rights.iter().filter(|(is_said, _)| *is_said);
+    let said: Vec<&str> = said.map(|(_, name)| *name).collect();
+    let value = (!said.is_empty()).then(|| said.join(","));
     set_marker(node, RIGHTS_PROP, value);
 }
 
@@ -362,5 +370,6 @@ pub fn full_patch(fields: &EventFields) -> EventPatch {
         buffer_after: Some(fields.buffer_after),
         guests_may_invite: Some(fields.guests_may_invite),
         guests_may_see: Some(fields.guests_may_see),
+        guests_may_change: Some(fields.guests_may_change),
     }
 }

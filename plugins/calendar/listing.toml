@@ -71,6 +71,14 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "3.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["You can allow guests to change an event: they move or edit it for everyone, and can undo it.", "Today and the arrows stand on the left, beside the month."]
+de = ["Du kannst Gästen erlauben, einen Termin zu ändern: Sie verschieben oder bearbeiten ihn für alle und können es rückgängig machen.", "Heute und die Pfeile stehen links neben dem Monat."]
+
+[[changelog]]
 version = "3.1.0"
 date = "2026-12-25"
 

@@ -71,6 +71,19 @@ function Access({ draft, set }: EditProps) {
   )
 }
 
+function Own({ draft, set, calendars }: EditProps & { calendars: readonly CalendarInfo[] }) {
+  const { t } = useEnv()
+  return (
+    <>
+      <Home draft={draft} set={set} calendars={calendars} />
+      <Property label={t('cal.notification')}>
+        <ReminderList minutes={draft.alerts} allDay={draft.allDay} onChange={(alerts) => set({ alerts })} />
+      </Property>
+      <Access draft={draft} set={set} />
+    </>
+  )
+}
+
 export function EditorDetails({ draft, set, calendars }: EditProps & { calendars: readonly CalendarInfo[] }) {
   const { t } = useEnv()
   return (
@@ -81,11 +94,7 @@ export function EditorDetails({ draft, set, calendars }: EditProps & { calendars
       <Property label={t('cal.description')}>
         <RichEditor label={t('cal.description')} placeholder={t('cal.description.add')} description={draft.description} rich={draft.rich} onChange={set} />
       </Property>
-      <Home draft={draft} set={set} calendars={calendars} />
-      <Property label={t('cal.notification')}>
-        <ReminderList minutes={draft.alerts} allDay={draft.allDay} onChange={(alerts) => set({ alerts })} />
-      </Property>
-      <Access draft={draft} set={set} />
+      {draft.isAsGuest ? null : <Own draft={draft} set={set} calendars={calendars} />}
     </>
   )
 }

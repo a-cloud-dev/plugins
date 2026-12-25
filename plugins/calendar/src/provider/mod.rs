@@ -16,6 +16,7 @@ use crate::schedule::{self, People};
 use crate::store::{self, Access, Fault, Head};
 use crate::transfer::Imported;
 
+pub use crate::schedule::{Edit, Left, Shared};
 pub use crate::store::Watched;
 pub use batch::Batch;
 pub use types::{
@@ -333,6 +334,18 @@ pub fn forward(key: &Key, guests: &[&str]) -> Result<()> {
     let found = store::of_uids(&access, std::slice::from_ref(&key.uid))?;
     let head = found.first().ok_or_else(Error::not_found)?;
     schedule::forward(&access, &head.name, guests).map_err(Error::from)
+}
+
+pub fn shared(copy: &Stored) -> Result<Shared> {
+    let access = store::by_id(&copy.key.calendar)?;
+    if access.role != Role::Owner {
+        return Err(Error::denied());
+    }
+    schedule::shared(&copy.data).map_err(Error::from)
+}
+
+pub fn write_shared(home: &Shared, edits: &[Edit<'_>]) -> Result<Vec<Option<Left>>> {
+    schedule::write(home, edits).map_err(Error::from)
 }
 
 pub fn my_addresses() -> Result<Vec<String>> {

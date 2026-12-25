@@ -6,14 +6,15 @@ import { Checkbox } from '@/ui/Fields'
 import { PersonPicker } from '@/ui/PersonPicker'
 import { useTargetPeople } from '../data/useTargetPeople'
 import type { GuestTimes } from '../data/useGuestTimes'
+import { isMe } from '../engine/identity'
 import type { EditorDraft, Guest } from '../state/editorDraft'
 import { isMailAddress } from '../state/named'
 import { useEnv } from '../state/env'
 import type { GuestTime } from '../state/guestTimes'
 
-export type GuestRights = Pick<EditorDraft, 'guestsMayInvite' | 'guestsMaySee'>
+export type GuestRights = Pick<EditorDraft, 'guestsMayInvite' | 'guestsMaySee' | 'guestsMayChange'>
 
-type Props = { guests: readonly Guest[]; rights: GuestRights; times: GuestTimes; onChange: (guests: Guest[]) => void; onRights: (rights: Partial<GuestRights>) => void }
+type Props = { guests: readonly Guest[]; rights: GuestRights | null; times: GuestTimes; onChange: (guests: Guest[]) => void; onRights: (rights: Partial<GuestRights>) => void }
 
 const TIME = { free: 'cal.guests.free', maybe: 'cal.guests.maybe', busy: 'cal.guests.busy', unknown: 'cal.people.unknown' } as const
 
@@ -25,6 +26,18 @@ function ByMail() {
 function TimeOf({ time }: { time: GuestTime }) {
   const { t } = useEnv()
   return <span className={cn('block truncate text-xs', time === 'busy' ? 'font-medium text-destructive' : 'text-muted-foreground')}>{t(TIME[time])}</span>
+}
+
+function Rights({ rights, onRights }: Pick<Props, 'onRights'> & { rights: GuestRights }) {
+  const { t } = useEnv()
+  const { guestsMayChange, guestsMayInvite, guestsMaySee } = rights
+  return (
+    <div role="group" aria-label={t('cal.guests.rights')} className="mt-1 grid gap-1 px-2">
+      <Checkbox label={t('cal.guests.mayChange')} checked={guestsMayChange} onChange={(event) => onRights({ guestsMayChange: event.target.checked })} />
+      <Checkbox label={t('cal.guests.mayInvite')} disabled={guestsMayChange} checked={guestsMayChange || guestsMayInvite} onChange={(event) => onRights({ guestsMayInvite: event.target.checked })} />
+      <Checkbox label={t('cal.guests.maySee')} disabled={guestsMayChange} checked={guestsMayChange || guestsMaySee} onChange={(event) => onRights({ guestsMaySee: event.target.checked })} />
+    </div>
+  )
 }
 
 export function GuestFields({ guests, rights, times, onChange, onRights }: Props) {
@@ -46,16 +59,11 @@ export function GuestFields({ guests, rights, times, onChange, onRights }: Props
             </span>
             {guest.optional ? <span className="text-xs text-muted-foreground">{t('cal.guests.optional')}</span> : null}
             <IconButton small icon={guest.optional ? UserRoundXIcon : UserIcon} aria-pressed={guest.optional === true} label={t(guest.optional ? 'cal.guests.makeRequired' : 'cal.guests.makeOptional', { name: guest.name })} onClick={() => replace(guest.email, { ...guest, optional: !guest.optional })} />
-            <IconButton small icon={XIcon} label={t('cal.guests.remove', { name: guest.name })} onClick={() => replace(guest.email, null)} />
+            {isMe(myAddresses, guest.email) ? null : <IconButton small icon={XIcon} label={t('cal.guests.remove', { name: guest.name })} onClick={() => replace(guest.email, null)} />}
           </li>
         ))}
       </ul>
-      {guests.length > 0 ? (
-        <div role="group" aria-label={t('cal.guests.rights')} className="mt-1 grid gap-1 px-2">
-          <Checkbox label={t('cal.guests.mayInvite')} checked={rights.guestsMayInvite} onChange={(event) => onRights({ guestsMayInvite: event.target.checked })} />
-          <Checkbox label={t('cal.guests.maySee')} checked={rights.guestsMaySee} onChange={(event) => onRights({ guestsMaySee: event.target.checked })} />
-        </div>
-      ) : null}
+      {guests.length > 0 && rights ? <Rights rights={rights} onRights={onRights} /> : null}
     </section>
   )
 }

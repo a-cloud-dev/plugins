@@ -1,5 +1,10 @@
 # Changes
 
+## 3.2.0
+
+- The organizer can allow guests to change an event. They edit it, drag it to another time, change the guests, for one date, from one date on or for all, and Undo takes it back for everyone. The organizer hears who changed it.
+- Today and the arrows stand on the left of the bar, beside the month.
+
 ## 3.1.0
 
 - People on the same a.cloud invite and answer each other without a mail server, also under an address that the mail app gave them.

@@ -260,6 +260,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.guests.mail': 'E-Mail an Gäste',
   'cal.guests.copy': 'Adressen der Gäste kopieren',
   'cal.guests.rights': 'Rechte der Gäste',
+  'cal.guests.mayChange': 'Gäste dürfen den Termin ändern',
   'cal.guests.mayInvite': 'Gäste dürfen andere einladen',
   'cal.guests.maySee': 'Gäste sehen, wer noch eingeladen ist',
   'cal.guests.hidden': 'Andere Gäste werden nicht gezeigt',

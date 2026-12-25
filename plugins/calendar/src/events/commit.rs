@@ -144,6 +144,7 @@ fn outcome(write: &Write) -> Result<Outcome> {
                 calendar: object.key.calendar,
                 etag: object.etag,
             }),
+            by_guest: false,
         },
     })
 }

@@ -198,6 +198,8 @@ pub struct EventFields {
     pub guests_may_invite: bool,
     #[serde(default = "allowed")]
     pub guests_may_see: bool,
+    #[serde(default)]
+    pub guests_may_change: bool,
 }
 
 const fn allowed() -> bool {
@@ -272,6 +274,8 @@ pub struct EventPatch {
     pub guests_may_invite: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub guests_may_see: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guests_may_change: Option<bool>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

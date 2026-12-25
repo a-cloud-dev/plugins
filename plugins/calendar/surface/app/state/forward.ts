@@ -9,6 +9,12 @@ export function isFromOutside({ participants }: Pick<CalendarEvent, 'participant
   return organizer === undefined || isMailAddress(organizer.email)
 }
 
+type Changed = Pick<Occurrence, 'isInvitation' | 'status'> & { fields: Pick<Occurrence['fields'], 'guestsMayChange' | 'participants'> }
+
+export function mayChange({ isInvitation, status, fields }: Changed): boolean {
+  return !isInvitation || (fields.guestsMayChange && status !== 'cancelled' && !isFromOutside(fields))
+}
+
 export function canPassOn({ isInvitation, status, calendarId, fields }: Passed, calendars: readonly CalendarInfo[]): boolean {
   const isMine = calendars.some((calendar) => calendar.id === calendarId && calendar.owner === null)
   return isMine && isInvitation && fields.guestsMayInvite && status !== 'cancelled' && !isFromOutside(fields)

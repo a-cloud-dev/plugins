@@ -1,6 +1,6 @@
 # What Calendar needs from the core
 
-Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK 711f257 and a.cloud 3889e446, by reading the source unless a line says otherwise.
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK 711f257 and a.cloud 4e3818f9, by reading the source unless a line says otherwise.
 
 Calendars and scheduling live in this app since they left the core. What the storage still needs from the platform stands at the end of [MOVE.md](MOVE.md).
 
@@ -19,7 +19,6 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Time grid | Week, day and month are the app. The host has them as `ui/ScheduleGrid`. | `Schedule` with the properties of `ScheduleGridProps`: `view, columns, items, busy, onCreate, onMove, onResize, onOpen` |
 | Small month in the side bar | Jumping to a date. Until then it stands in the side bar the page draws itself. | `MonthPicker value marked weekNumbers onChange`, allowed as a child of `Page` beside `NavSection` |
 | Side bar entries that can be ticked | Every calendar needs its colour, a tick and a menu; `NavItem` only is a link. Until then the calendars stay in a side bar of the page's own, and the page asks for `nav="none"`. | `NavItem checked onCheck actions onAction`, with `colour` beside the tick |
-| **Bug in 0.92.0:** a `Spacer` in the `AppHeader` of a filled page empties half of it | The buttons stand rightly at the left of the bar, but `header.tsx` line 44 also gives the `Spacer` itself out (`elements`, when `isSeen` is false), beside the content. It is `flex-1`, so the `Surface` starts in the middle: at 1440 × 900 at 472 px instead of 44, on a phone as well; seen in the browser. We keep Today and the arrows on the right until then, one line in `page/Bar.tsx` brings them over. | when nothing of the header is seen, a `Spacer` is not drawn; a test that a `Surface` below a header with a `Spacer` has the full height |
 | The menu button for a side bar the page draws | With `nav="none"` it opens a drawer over the page. Our calendars stand in a column of the grid, so the bar needs a second button "My calendars". | `Page onMenu`: the page folds its own column, or the ticked entries above, then the column can go |
 | `Hotkey` for `mod+z`, `delete` and the arrows | Letters now also work while the bar has the focus, these do not. | the same names as today |
 

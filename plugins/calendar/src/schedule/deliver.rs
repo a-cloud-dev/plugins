@@ -195,7 +195,7 @@ fn announce(
     letter: &Letter,
     said: Option<&Said>,
     (calendar, data): &Delivered,
-    who: &str,
+    who: &Actor,
 ) -> Outcome<()> {
     let (kind, news) = match &letter.what {
         What::Request { is_new: true, .. } => ("invited", News::Added),
@@ -210,14 +210,14 @@ fn announce(
     if news != News::Answered {
         news::tell_others(calendar, news, &facts)?;
     }
-    if !store::watched_by(calendar, &letter.to)?.has(news) {
+    if letter.to == who.id || !store::watched_by(calendar, &letter.to)?.has(news) {
         return Ok(());
     }
     let date = said.and_then(|one| one.date.as_deref());
     let about = Subject::new("calendar", calendar.id);
     Notification::new(kind, about, around::path_of(&facts))
         .argument("title", &letter.title)
-        .argument("who", who)
+        .argument("who", &who.name)
         .key(format!("{kind}-{}{}", letter.uid, date.unwrap_or_default()))
         .send(std::slice::from_ref(&letter.to))?;
     Ok(())
@@ -250,7 +250,7 @@ pub fn deliver(letters: &[Letter]) -> Outcome<()> {
     if letters.is_empty() {
         return Ok(());
     }
-    let who = me()?.name;
+    let who = me()?;
     for letter in letters {
         match store::whole(|| hand_over(letter)) {
             Ok(Some(delivered)) => {

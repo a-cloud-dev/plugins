@@ -6,6 +6,7 @@ import type { CalendarInfo, Proposed, Said } from '../engine/model'
 import { isOff, type Occurrence } from '../engine/occurrence'
 import { MS_DAY, zoneTable } from '../engine/time'
 import { useEnv } from '../state/env'
+import { mayChange } from '../state/forward'
 import { ruleText } from '../state/repeatText'
 import { Answer } from './Answer'
 import { Card } from './Card'
@@ -62,7 +63,7 @@ export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, o
               <span className="min-w-0">{title}</span>
             </h2>
             <div className="-mt-1 -mr-1 flex shrink-0">
-              {canEdit && !occurrence.isInvitation ? <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} /> : null}
+              {canEdit && mayChange(occurrence) ? <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} /> : null}
               {canEdit ? <IconButton small icon={Trash2Icon} label={t('cal.delete')} onClick={onDelete} /> : null}
               <EventMenu occurrence={occurrence} calendars={calendars} canEdit={canEdit} onCopy={onCopy} onColor={onColor} onForward={onForward} />
               <IconButton small icon={XIcon} label={t('cal.close')} onClick={onClose} />
@@ -70,7 +71,7 @@ export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, o
           </div>
           <When occurrence={occurrence} />
           <div className="empty:hidden"><JoinButton fields={occurrence.fields} t={t} /></div>
-          <EventDetails occurrence={occurrence} calendarName={calendar?.name ?? ''} onAccept={canEdit && !occurrence.isInvitation ? onAccept : null} />
+          <EventDetails occurrence={occurrence} calendarName={calendar?.name ?? ''} onAccept={canEdit && mayChange(occurrence) ? onAccept : null} />
         </div>
         {isCalledOff && canEdit ? <div className="flex justify-end border-t border-border px-4 py-3"><Button onClick={onDelete}>{t('cal.cancelled.remove')}</Button></div> : null}
         {occurrence.isInvitation && !isCalledOff && occurrence.myStatus !== null ? <Answer key={occurrence.id} occurrence={occurrence} status={occurrence.myStatus} onRsvp={onRsvp} /> : null}

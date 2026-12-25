@@ -1,3 +1,4 @@
+mod by_guest;
 mod commit;
 pub mod days;
 pub mod edit;

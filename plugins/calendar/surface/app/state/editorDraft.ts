@@ -29,6 +29,8 @@ export type EditorDraft = {
   guests: Guest[]
   guestsMayInvite: boolean
   guestsMaySee: boolean
+  guestsMayChange: boolean
+  isAsGuest: boolean
   alerts: number[]
   links: Link[]
   color: string | null
@@ -69,6 +71,8 @@ export function draftFromInterval(interval: Interval, calendarId: string, title:
     guests,
     guestsMayInvite: true,
     guestsMaySee: true,
+    guestsMayChange: false,
+    isAsGuest: false,
     alerts: [],
     links: [],
     color: null,
@@ -110,6 +114,8 @@ export function draftFromOccurrence(occurrence: Occurrence, displayZone: string)
     kind: fields.kind,
     guestsMayInvite: fields.guestsMayInvite,
     guestsMaySee: fields.guestsMaySee,
+    guestsMayChange: fields.guestsMayChange,
+    isAsGuest: occurrence.isInvitation,
     alerts: fields.alerts.map((alert) => alert.minutesBefore),
     links: Object.values(fields.links),
     color: fields.color,
@@ -119,7 +125,7 @@ export function draftFromOccurrence(occurrence: Occurrence, displayZone: string)
 
 export function copyOf(occurrence: Occurrence, displayZone: string, calendarId: string, myAddresses: readonly string[]): EditorDraft {
   const guests = guestsAmong(occurrence.fields.participants, ({ email }) => !isMe(myAddresses, email))
-  return { ...draftFromOccurrence(occurrence, displayZone), guests, occurrenceId: null, calendarId, repeat: 'none', recurrenceRule: undefined }
+  return { ...draftFromOccurrence(occurrence, displayZone), guests, isAsGuest: false, occurrenceId: null, calendarId, repeat: 'none', recurrenceRule: undefined }
 }
 
 export function homeFor(calendars: readonly CalendarInfo[], wanted: string): string {
@@ -218,6 +224,7 @@ export function fieldsOf(draft: EditorDraft, displayZone: string, previous: Reco
     participants: participantsFor(draft.guests, previous, me),
     guestsMayInvite: draft.guestsMayInvite,
     guestsMaySee: draft.guestsMaySee,
+    guestsMayChange: draft.guestsMayChange,
     alerts: draft.alerts.map((minutesBefore) => ({ minutesBefore })),
     links: Object.fromEntries(draft.links.map((link) => [link.href, link])),
   }
