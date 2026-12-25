@@ -8,7 +8,7 @@ import { MomentDialog } from './MomentDialog.tsx'
 import type { Teller } from '../shared/act.ts'
 
 export type Asked = '' | 'label' | 'move' | 'snooze' | 'moment' | 'new'
-export type Run = (act: Act, value?: string, name?: string) => void
+type Run = (act: Act, value?: string, name?: string) => void
 type Props = { frame: Frame; place: string; labels: string[]; unread: boolean; muted: boolean; asked: Asked; ask: (asked: Asked) => void; run: Run; teller: Teller; here: string; narrow: boolean }
 type MenuItems = Parameters<typeof Menu>[0]['items']
 

@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.7.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Who has no mail address yet is told so when setting up forwarding."]
+de = ["Wer noch keine Mailadresse hat, erfährt das beim Einrichten einer Weiterleitung."]
+
+[[changelog]]
 version = "0.7.0"
 date = "2026-12-25"
 

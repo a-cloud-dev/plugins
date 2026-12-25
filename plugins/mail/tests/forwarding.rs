@@ -1,4 +1,5 @@
 use acloud::db::statement;
+use acloud::host::SettingValue;
 use acloud::serde_json::{Value, json};
 
 use crate::kit::{Post, refused};
@@ -125,4 +126,13 @@ fn two_mailboxes_that_forward_to_each_other_stop() {
     let count = "SELECT count(*) FROM letter WHERE subject = 'Oars'";
     let count = post.app.run(|| statement(count).one::<(i64,)>());
     assert_eq!(count.ok().flatten(), Some((3,)));
+}
+
+#[test]
+fn without_an_address_of_ones_own_the_reason_is_said() {
+    let mut post = Post::start();
+    post.app
+        .set_setting("domains", SettingValue::Text(String::new()));
+    let said = refused(post.post("/forwards", json!({"address": "tom@example.net"})));
+    assert!(said.contains("no mail address"), "{said}");
 }

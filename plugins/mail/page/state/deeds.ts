@@ -41,5 +41,3 @@ export function actsFor(place: string): Act[] {
   if (['scheduled', 'drafts'].includes(place)) return []
   return ['archive', 'trash', 'read', 'snooze']
 }
-
-export const awayKind = (kind: Kind | null): string => (kind === 'spam' || kind === 'trash' ? kind : '')

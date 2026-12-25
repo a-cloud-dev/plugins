@@ -2,7 +2,7 @@ import type { IconName } from '@a-cloud/ui'
 import type { Texts } from './format.ts'
 import type { Frame, Kind } from './types.ts'
 
-export type Spot = { place: string; icon: IconName; count?: (frame: Frame) => number; always?: boolean }
+type Spot = { place: string; icon: IconName; count?: (frame: Frame) => number; always?: boolean }
 
 const unread = (kind: Kind) => (frame: Frame) => frame.folders.find((folder) => folder.kind === kind)?.unread ?? 0
 const total = (kind: Kind) => (frame: Frame) => frame.folders.find((folder) => folder.kind === kind)?.total ?? 0

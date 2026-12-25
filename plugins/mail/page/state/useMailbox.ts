@@ -7,7 +7,7 @@ import { changeOf, didWords, QUIET, type Change } from './deeds.ts'
 
 const UNDO_SECONDS = 8
 
-export type Deed = { act: Act; talks: string[]; value?: string; name?: string; messages?: string[] }
+type Deed = { act: Act; talks: string[]; value?: string; name?: string; messages?: string[] }
 
 export type Mailbox = {
   where: Where

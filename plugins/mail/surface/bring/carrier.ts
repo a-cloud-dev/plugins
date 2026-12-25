@@ -2,9 +2,9 @@ import { endOf, LARGEST } from './cut.ts'
 import type { Held, Sent } from './types.ts'
 
 type Now = { file: File; id: number | null; start: number; end: number; asked: boolean; seen: boolean }
-export type Doors = { upload: (name: string, blob: Blob) => Promise<string>; send: (piece: Sent) => void; active: (id: number | null) => void; fail: (why: 'large' | 'failed') => void }
+type Doors = { upload: (name: string, blob: Blob) => Promise<string>; send: (piece: Sent) => void; active: (id: number | null) => void; fail: (why: 'large' | 'failed') => void }
 
-export const plainName = (name: string): string => name.replace(/\s+/g, ' ').trim().slice(0, 200)
+const plainName = (name: string): string => name.replace(/\s+/g, ' ').trim().slice(0, 200)
 
 export class Carrier {
   private queue: File[] = []

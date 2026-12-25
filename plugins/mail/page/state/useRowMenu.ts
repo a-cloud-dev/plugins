@@ -13,7 +13,7 @@ type Uses = { box: Mailbox; open: Conversation | null; asked: Asked; ask: (asked
 const ANSWERS = ['reply', 'all', 'forward']
 const PICKED = ['snooze', 'move', 'label']
 
-export function menuFor(t: Texts, place: string): MenuEntry[] {
+function menuFor(t: Texts, place: string): MenuEntry[] {
   const direct = actsFor(place).filter((act) => act !== 'read')
   if (direct.length === 0) return []
   const isAway = place === 'spam' || place === 'trash'

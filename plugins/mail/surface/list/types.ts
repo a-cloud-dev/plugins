@@ -21,7 +21,7 @@ export type ListRow = {
 
 export type Action = 'archive' | 'trash' | 'delete' | 'read' | 'snooze' | 'inbox' | 'unsnooze'
 
-export type ListWords = Record<'choose' | 'star' | 'unstar' | 'read' | 'unread' | 'files' | 'muted' | 'loading' | Exclude<Action, 'read'>, string>
+type ListWords = Record<'choose' | 'star' | 'unstar' | 'read' | 'unread' | 'files' | 'muted' | 'loading' | Exclude<Action, 'read'>, string>
 
 export type MenuEntry = { id: string; label: string; group: number; for: '' | 'unread' | 'seen' | 'muted' | 'heard' }
 

@@ -35,6 +35,7 @@ Seen on 05876c23 while Mail and Contacts were installed side by side.
 ## 27. `search::find` reads every entry of the app before it looks for the words
 
 - **Measured** on `8a917b54` with 29,000 entries of mail: one `search::find(words, Some(&subject), 50)` takes 780 to 1080 ms, for a person with six mails as well. All of it is `WITH held AS … wanted AS …` (`readable_of` in `capabilities/finding.rs`): it takes apart `about` of every entry of the app, of all people. It grows with the mail of everybody.
+- **Again** with 73,255 mails on 327240cd: 954 ms, at worst 1860 ms; every other page of Mail stays under 200 ms.
 - **What:** when `about` is given, narrow `wanted` to that subject. The index is there already: `plugin_search_entries_subject (tenant, plugin_id, about->0->>'kind', about->0->>'id')`. Without `about`: look for the words first; `visible_entries` checks the hits afterwards anyhow.
 - **Why not an own index:** an app cannot have one. Row rules put the tenant first, and `@>`, `ILIKE` and `@@` are not leakproof, so Postgres reads the whole table instead (tried: 121 ms at 50,000 mails, with a gin index beside it).
 - **Mine meanwhile:** one lookup instead of one per word, where the words together find enough.

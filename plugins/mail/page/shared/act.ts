@@ -3,7 +3,7 @@ import { fill } from './format.ts'
 
 type Method = Parameters<ReturnType<typeof useVisit>>[0]
 export type Undo = { words: string; run: () => Promise<boolean>; seconds: number; quiet?: boolean; until?: number }
-export type Offered = Undo & { at: number; since: number }
+type Offered = Undo & { at: number; since: number }
 
 export type Teller = {
   message: string

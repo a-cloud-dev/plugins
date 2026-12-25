@@ -108,7 +108,7 @@ export function heading(name: string, data: ListData): HTMLLIElement {
   return line
 }
 
-export function under(data: ListData): HTMLElement {
+function under(data: ListData): HTMLElement {
   const held = made('span', 'under')
   if (data.swipe === '') return held
   held.setAttribute('aria-hidden', 'true')
@@ -116,7 +116,7 @@ export function under(data: ListData): HTMLElement {
   return held
 }
 
-export function looks(row: ListRow, data: ListData): string {
+function looks(row: ListRow, data: ListData): string {
   const names = ['row']
   if (row.unread) names.push('unread')
   if (data.chosen.includes(row.id)) names.push('chosen')

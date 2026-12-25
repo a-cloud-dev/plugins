@@ -1,6 +1,6 @@
 import type { Texts } from './format.ts'
 
-export type Moment = { id: string; label: string; at: Date }
+type Moment = { id: string; label: string; at: Date }
 
 const at = (now: Date, days: number, hour: number): Date => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour)
 const until = (now: Date, weekday: number): number => (weekday - now.getDay() + 7) % 7 || 7

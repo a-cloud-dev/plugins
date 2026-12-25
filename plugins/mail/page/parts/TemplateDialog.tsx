@@ -1,7 +1,7 @@
 import { Button, Dialog, Form, RichText, Row, TextField, useState, useT, type Doc } from '@a-cloud/ui'
 import type { Teller } from '../shared/act.ts'
 
-export type TemplateStart = { name: string; subject: string; body: Doc | null }
+type TemplateStart = { name: string; subject: string; body: Doc | null }
 type Props = { start: TemplateStart; teller: Teller; onSave: (input: TemplateStart) => Promise<unknown>; onClose: () => void }
 
 export function TemplateDialog({ start, teller, onSave, onClose }: Props) {
