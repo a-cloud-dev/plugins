@@ -3,6 +3,9 @@
 ## 3.4.0
 
 - An empty calendar says how to start and takes a file with the events of another calendar. The first calendar of a person is named in their language.
+- Large files are imported again: 20,000 short events took the page down before, now they take 17 seconds. A part that is too much for the server is sent in halves.
+- The page never asks more often than a.cloud allows, so many changes by others no longer stop it.
+- The year opens with a thousand endless series too; it failed there before.
 
 ## 3.3.0
 

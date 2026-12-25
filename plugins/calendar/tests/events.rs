@@ -224,3 +224,34 @@ fn a_year_counts_series_single_dates_of_a_series_and_nothing_private() {
         json!({"20879": 1, "20880": 1, "20882": 1, "20886": 1})
     );
 }
+
+#[test]
+fn a_year_with_many_series_comes_in_pages_that_count_everything_once() {
+    let mut w = World::new();
+    let own = w.own();
+    let event = |index: usize| {
+        let rule = if index < 230 {
+            "RRULE:FREQ=WEEKLY\r\n"
+        } else {
+            ""
+        };
+        format!(
+            "BEGIN:VEVENT\r\nUID:y{index}\r\nDTSTAMP:20270101T000000Z\r\nDTSTART:20270302T090000Z\r\n{rule}END:VEVENT\r\n"
+        )
+    };
+    let text: String = (0..235).map(event).collect();
+    let text = format!("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n{text}END:VCALENDAR\r\n");
+    w.call(
+        Method::Post,
+        &format!("/calendars/{own}/import"),
+        &json!({"text": text}),
+    );
+    let asked = format!("/days?from={MARCH}&to={APRIL}&zone=UTC");
+    let first = w.read(&asked);
+    let after = first["next"].as_str().unwrap();
+    let second = w.read(&format!("{asked}&after={after}"));
+    assert_eq!(second["next"], Value::Null);
+    let of = |page: &Value, day: &str| page["calendars"][&own][day].as_u64().unwrap();
+    assert_eq!(of(&first, "20879") + of(&second, "20879"), 235);
+    assert_eq!(of(&first, "20886") + of(&second, "20886"), 230);
+}

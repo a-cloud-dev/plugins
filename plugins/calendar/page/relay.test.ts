@@ -11,14 +11,14 @@ const answers = (...errors: Record<string, string>[]) => {
 }
 
 test('an answer carries the number of its question', async () => {
-  expect(await relay(answers().call, ask, now)).toEqual({ id: 7, data: { asked: 1 } })
+  expect(await relay(answers().call, ask, undefined, now)).toEqual({ id: 7, data: { asked: 1 } })
 })
 
 test('a busy server is asked again, a refusal is told', async () => {
   const busy = answers({ visit: 'busy' }, { visit: 'busy' })
-  expect(await relay(busy.call, ask, now)).toEqual({ id: 7, data: { asked: 3 } })
+  expect(await relay(busy.call, ask, undefined, now)).toEqual({ id: 7, data: { asked: 3 } })
   const refused = answers({ name: 'needed' })
-  expect(await relay(refused.call, ask, now)).toEqual({ id: 7, refused: 'needed' })
+  expect(await relay(refused.call, ask, undefined, now)).toEqual({ id: 7, refused: 'needed' })
   expect(refused.count()).toBe(1)
 })
 

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { sendPart } from './calendars'
 import { partsOf } from './parts'
 
 const zone = 'BEGIN:VTIMEZONE\r\nTZID:Europe/Berlin\r\nEND:VTIMEZONE\r\n'
@@ -17,4 +18,18 @@ test('a big file is cut, no event is lost and a series stays together', () => {
   expect(parts.every((part) => part.length < 250_000 && part.includes(zone))).toBe(true)
   expect(parts.join('').match(/BEGIN:VEVENT/g)?.length).toBe(602)
   expect(parts.filter((part) => part.includes('UID:series\r\n')).length).toBe(1)
+})
+
+test('many short events are cut by their number', () => {
+  const short = Array.from({ length: 1000 }, (_, index) => `BEGIN:VEVENT\r\nUID:s${index}\r\nEND:VEVENT\r\n`).join('')
+  const counts = partsOf(file(short)).map((part) => part.match(/BEGIN:VEVENT/g)?.length)
+  expect(counts).toEqual([400, 400, 200])
+})
+
+test('a part that is too much for the server goes in halves, a bad event ends the import', async () => {
+  const count = (text: string) => text.match(/BEGIN:VEVENT/g)?.length ?? 0
+  const text = file(Array.from({ length: 10 }, (_, index) => event(`e${index}`)).join(''))
+  const most = (limit: number) => (piece: string) => (count(piece) > limit ? Promise.reject(new Error('busy')) : Promise.resolve({ added: count(piece), updated: 0, skipped: 1 }))
+  expect(await sendPart(most(3), text)).toEqual({ added: 10, updated: 0, skipped: 4 })
+  await expect(sendPart(most(0), text)).rejects.toThrow('busy')
 })

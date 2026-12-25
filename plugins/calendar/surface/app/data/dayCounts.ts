@@ -1,9 +1,26 @@
 import type { DayCounts } from '@/host/api'
 import { call } from '@/host/link'
 
-export function loadDayCounts(fromMs: number, toMs: number, zone: string): Promise<DayCounts> {
-  const query = new URLSearchParams({ from: String(Math.floor(fromMs / 1000)), to: String(Math.ceil(toMs / 1000)), zone })
-  return call('get', `/days?${query.toString()}`)
+export function added(one: DayCounts, other: DayCounts): DayCounts {
+  const calendars = { ...one.calendars }
+  for (const [id, days] of Object.entries(other.calendars)) {
+    const sum = { ...calendars[id] }
+    for (const [day, count] of Object.entries(days)) sum[day] = (sum[day] ?? 0) + count
+    calendars[id] = sum
+  }
+  return { calendars }
+}
+
+export async function loadDayCounts(fromMs: number, toMs: number, zone: string): Promise<DayCounts> {
+  let sum: DayCounts = { calendars: {} }
+  let after: string | null = null
+  do {
+    const query = new URLSearchParams({ from: String(Math.floor(fromMs / 1000)), to: String(Math.ceil(toMs / 1000)), zone, ...(after === null ? {} : { after }) })
+    const page: DayCounts = await call('get', `/days?${query.toString()}`)
+    sum = added(sum, page)
+    after = page.next ?? null
+  } while (after !== null)
+  return sum
 }
 
 export function countsOf(found: DayCounts, isVisible: (calendarId: string) => boolean): Map<number, number> {

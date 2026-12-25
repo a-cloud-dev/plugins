@@ -1,7 +1,10 @@
 use super::finish::finish;
 use super::time::When;
+use super::timezone::{offset_at, turns};
 use super::tree::parse;
 use super::zones::zone;
+use chrono::NaiveDate;
+use chrono_tz::Tz;
 
 fn finished(zone: &str, day: &str) -> String {
     let data = format!(
@@ -58,4 +61,23 @@ fn nine_in_the_morning_is_another_moment_after_the_clocks_change() {
     };
     assert_eq!(at("2026-03-29") - at("2026-03-28"), 23 * 3600);
     assert_eq!(at("2026-10-25") - at("2026-10-24"), 25 * 3600);
+}
+
+#[test]
+fn every_zone_is_described_as_by_a_search_day_by_day() {
+    let days = |tz: Tz, year: i32| {
+        let start = NaiveDate::from_ymd_opt(year, 1, 1).unwrap();
+        let start = start.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp();
+        let next = NaiveDate::from_ymd_opt(year + 1, 1, 1).unwrap();
+        let end = next.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp();
+        let steps = (start..end).step_by(86_400);
+        steps
+            .filter(|at| offset_at(tz, *at) != offset_at(tz, at + 86_400))
+            .count()
+    };
+    for tz in chrono_tz::TZ_VARIANTS {
+        for year in 2000..2035 {
+            assert_eq!(turns(tz, year).len(), days(tz, year), "{tz} {year}");
+        }
+    }
 }

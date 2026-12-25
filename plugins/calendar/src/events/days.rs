@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::range::check_span;
 use crate::ical;
-use crate::provider::{self, Key, Occurrence, Span, Stored};
+use crate::provider::{self, Access, Key, Occurrence, Span, Stored};
 
 const DAY: i64 = 86_400;
 const LONGEST_SHOWN: i64 = 31;
@@ -18,13 +18,15 @@ pub struct Asked {
     pub from: i64,
     pub to: i64,
     pub zone: String,
+    pub after: Option<String>,
 }
 
 pub type Counts = BTreeMap<i64, u32>;
 
-#[derive(Serialize)]
+#[derive(Default, Serialize)]
 pub struct Days {
     pub calendars: BTreeMap<String, Counts>,
+    pub next: Option<String>,
 }
 
 fn has_wall_clock(data: &str) -> bool {
@@ -75,22 +77,30 @@ fn add(days: &mut Days, span: &Span, zone: Tz) {
     }
 }
 
-pub fn count(asked: &Asked) -> Result<Days> {
-    check_span(asked.from, asked.to)?;
-    let zone = ical::zone(&asked.zone).ok_or_else(|| Error::invalid("unknown time zone"))?;
-    let mut days = Days {
-        calendars: BTreeMap::new(),
-    };
-    for held in provider::open()? {
+fn add_singles(days: &mut Days, open: &[Access], asked: &Asked, zone: Tz) -> Result<()> {
+    for held in open {
         let id = held.calendar.id.to_string();
-        let span = (asked.from, asked.to);
-        for (first, last, count) in provider::tally(&held, span, zone.name())? {
+        for (first, last, count) in provider::tally(held, (asked.from, asked.to), zone.name())? {
             let counts = days.calendars.entry(id.clone()).or_default();
             for day in first..=last.min(first + LONGEST_SHOWN) {
                 *counts.entry(day).or_default() += u32::try_from(count).unwrap_or(u32::MAX);
             }
         }
-        add(&mut days, &provider::series_between(&held, span)?, zone);
     }
+    Ok(())
+}
+
+pub fn count(asked: &Asked) -> Result<Days> {
+    check_span(asked.from, asked.to)?;
+    let zone = ical::zone(&asked.zone).ok_or_else(|| Error::invalid("unknown time zone"))?;
+    let open = provider::open()?;
+    let after = asked.after.as_deref();
+    let span = provider::series_between(&open, (asked.from, asked.to), after)?;
+    let mut days = Days::default();
+    if after.is_none() {
+        add_singles(&mut days, &open, asked, zone)?;
+    }
+    add(&mut days, &span, zone);
+    days.next = span.next;
     Ok(days)
 }

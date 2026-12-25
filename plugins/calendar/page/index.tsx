@@ -2,10 +2,15 @@ import { Button, Dialog, FileLink, NavAction, NavItem, NavSection, Page, Row, Su
 import { Bar } from './Bar.tsx'
 import { Keys } from './Keys.tsx'
 import { de, en } from './messages.ts'
+import { calmed, gateOf } from './pace.ts'
 import { isAsk, relay, type Json } from './relay.ts'
 import { atFirst, pathOf, placeOf, VIEWS, type Asked, type Shown } from './shown.ts'
 
 type CalendarProps = { me: Json; calendars: Json; settings: { defaultView: string; [key: string]: Json }; asked: Asked; exported: boolean; seen: number }
+
+const CALLS_AT_MOST = 50
+const CALLS_WITHIN_MS = 10_500
+const CALM_MS = 2500
 
 const COMMANDS = [
   { id: 'create', icon: 'plus' },
@@ -45,11 +50,13 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   useEffect(() => {
     if (isSetting) void visit('get', '/')
   }, [isSetting])
+  const [enter] = useState(() => gateOf(CALLS_AT_MOST, CALLS_WITHIN_MS))
+  const [tellChanged] = useState(() => calmed(() => grid.send('changed', {}), CALM_MS))
   const last = useRef(seen)
   useEffect(() => {
     if (last.current === seen) return
     last.current = seen
-    grid.send('changed', {})
+    tellChanged()
   }, [seen])
   const exportFile = async (wanted: { id: string | null }) => {
     setHeldBack(false)
@@ -57,7 +64,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
     grid.send('save', {})
   }
   const hear = (type: string, data: unknown) => {
-    if (type === 'ask' && isAsk(data)) void relay(call, data).then((reply) => grid.send('answer', reply))
+    if (type === 'ask' && isAsk(data)) void relay(call, data, enter).then((reply) => grid.send('answer', reply))
     if (type === 'export') void exportFile(data as { id: string | null })
     if (type === 'due') setDue((data as { title: string | null }).title)
     if (type === 'searched') setQuery('')

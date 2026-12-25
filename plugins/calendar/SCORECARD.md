@@ -220,6 +220,25 @@ On a phone the card of an event opened below the finger and was cut off at the e
 
 Found later on the same day and repaired: a calendar can be shown alone, and all of them again with one click (**B**); an event with the address of a call had only the bare address, now it has "Join" (**B**). In the month a click on the number of a day or on "3 more" opened a new event, because the grid took every press for itself; now the number opens the day, and "3 more" lists the events of that day in place, from where each opens its card (**B**). `E` and `Delete` took the event selected before, not the one with the focus; now the focus goes first, also in the schedule (**B**).
 
+## The round before the release
+
+**A fresh cloud**, only Calendar, no mail server, no data: it opens without a word of a missing app, and says how to start, with a file to choose. **B** at 1440 in light and dark, 375 in German.
+
+**The update** from 3.0.0 (commit 5c67958e, SDK 0.87.0) to 3.4.0 over 400 events, with series, alarms and guests: the sum over all events is the same before and after, the open page took the new version by itself, and an event made there was still there after loading again (**B**).
+
+**Speed** with 40,000 to 50,000 events in one calendar, about 1,000 of them endless weekly series, measured in the browser from the request to the last byte:
+
+| What | Before | After |
+|---|---|---|
+| Open until events are seen | 750 to 840 ms | the same |
+| One page of events | 52 to 157 ms | the same |
+| The year | failed, too much for one request | 8 requests of 97 to 151 ms |
+| Search | 59 ms | 50 ms |
+| Save, undo | not measured | 46 ms, 51 ms |
+| Import of 20,000 events | failed, then the page was stopped by a.cloud | 17 to 24 s |
+
+The import failed twice over: summer time was searched for day by day for each event, now in steps of five days, the same as day by day for every zone from 2000 to 2034 (`src/ical/timezone_tests.rs`); and every part made the page ask four times more, until a.cloud stopped it for more than 60 calls in 10 seconds. Now the page waits before that (`page/pace.test.ts`).
+
 ## The largest gaps
 
 1. A notification comes only while a.cloud is open in the browser, and then twice.

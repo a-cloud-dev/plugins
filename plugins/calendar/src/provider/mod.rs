@@ -1,4 +1,5 @@
 mod batch;
+mod pages;
 mod types;
 
 use std::collections::BTreeMap;
@@ -13,21 +14,19 @@ use crate::ical::tree::parse;
 use crate::ical::{Dates, Entry};
 use crate::invitations;
 use crate::schedule::{self, People};
-use crate::store::{self, Access, Fault, Head};
+use crate::store::{self, Fault, Head};
 use crate::transfer::Imported;
 
 pub use crate::schedule::{Edit, Left, Shared};
-pub use crate::store::Watched;
+pub use crate::store::{Access, Watched};
 pub use batch::Batch;
+pub use pages::{between, held_between, series_between, tally};
 pub use types::{
     Calendar, Details, Free, Key, Occurrence, Offer, Reminder, Reply, Role, Share, Span, Stored,
     Taken,
 };
 
 pub const AT_ONCE: usize = 200;
-const LONGEST_SPAN: i64 = 427 * 86_400;
-const PAGE: usize = 500;
-const PAGE_BYTES: usize = 2 * 1024 * 1024;
 const EVENT: &str = "VEVENT";
 
 fn seen(all: Vec<Access>) -> Result<Vec<Calendar>> {
@@ -207,91 +206,10 @@ pub fn events_of(calendar: &str) -> Result<Vec<Stored>> {
     stored(&access, heads)
 }
 
-fn first_page(mut heads: Vec<Head>, after: i64) -> (Vec<Head>, Option<String>) {
-    heads.retain(|head| head.id.get() > after);
-    heads.sort_by_key(|head| head.id);
-    let mut bytes = 0;
-    let fitting = heads.iter().take(PAGE).take_while(|head| {
-        let is_first = bytes == 0;
-        bytes += usize::try_from(head.size).unwrap_or(PAGE_BYTES);
-        is_first || bytes <= PAGE_BYTES
-    });
-    let count = fitting.count();
-    let has_more = count < heads.len();
-    heads.truncate(count);
-    let last = heads.last().filter(|_| has_more);
-    let next = last.map(|head| head.id.to_string());
-    (heads, next)
-}
-
-fn spanned(open: &[Access], heads: Vec<Head>, (from, to): (i64, i64)) -> Result<Span> {
-    let mut span = Span::default();
-    for object in store::texts_of(open, heads)? {
-        let taken = store::between(&object, from, to);
-        if taken.is_empty() {
-            continue;
-        }
-        let calendar = object.head.calendar;
-        let Some(access) = open.iter().find(|one| one.calendar.id == calendar) else {
-            continue;
-        };
-        let event = Stored::of(access.role, object);
-        let at = Timestamp::from_unix_seconds;
-        span.occurrences
-            .extend(taken.into_iter().map(|(start, end)| Occurrence {
-                key: event.key.clone(),
-                start: at(start),
-                end: at(end),
-            }));
-        span.events.push(event);
-    }
-    Ok(span)
-}
-
-pub fn tally(calendar: &Access, span: (i64, i64), zone: &str) -> Result<Vec<store::Tally>> {
-    store::tally(calendar, span, zone)
-}
-
-pub fn series_between(calendar: &Access, (from, to): (i64, i64)) -> Result<Span> {
-    let heads = store::series_in_range(calendar, EVENT, from, to)?;
-    spanned(std::slice::from_ref(calendar), heads, (from, to))
-}
-
-fn read(open: &[Access], (from, to): (i64, i64), after: Option<&str>) -> Result<Span> {
-    if from >= to || to - from > LONGEST_SPAN {
-        return Err(Error::invalid("ask for at most 14 months at a time"));
-    }
-    let after = after.map_or(Ok(0), str::parse);
-    let after = after.map_err(|_| Error::invalid("this page does not exist"))?;
-    let heads = store::in_ranges(open, EVENT, from, to)?;
-    let (heads, next) = first_page(heads, after);
-    Ok(Span {
-        next,
-        ..spanned(open, heads, (from, to))?
-    })
-}
-
 pub fn open() -> Result<Vec<Access>> {
     let own = store::own()?.into_iter().map(Access::own);
     let all = own.chain(store::shared()?);
     Ok(all.filter(types::takes_events).collect())
-}
-
-pub fn held_between(span: (i64, i64), after: Option<&str>) -> Result<Span> {
-    read(&open()?, span, after)
-}
-
-pub fn between(
-    calendars: &[&str],
-    start: Timestamp,
-    end: Timestamp,
-    after: Option<&str>,
-) -> Result<Span> {
-    let open: Vec<Access> = calendars
-        .iter()
-        .map(|id| store::by_id(id).map_err(Error::from))
-        .collect::<Result<_>>()?;
-    read(&open, (start.unix_seconds(), end.unix_seconds()), after)
 }
 
 pub fn titled(calendars: &[&str], text: &str, limit: u32) -> Result<Vec<Key>> {

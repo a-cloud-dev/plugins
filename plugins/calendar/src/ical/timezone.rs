@@ -8,9 +8,10 @@ use super::zones::zone;
 
 const ALWAYS: &str = "19700101T000000";
 const LISTED_YEARS: i32 = 10;
+const STEP: i64 = 5 * 86_400;
 const WEEKDAYS: [&str; 7] = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 
-struct Turn {
+pub(super) struct Turn {
     local: NaiveDateTime,
     before: i32,
     after: i32,
@@ -18,7 +19,7 @@ struct Turn {
     is_summer: bool,
 }
 
-fn offset_at(tz: Tz, instant: i64) -> i32 {
+pub(super) fn offset_at(tz: Tz, instant: i64) -> i32 {
     let utc = DateTime::from_timestamp(instant, 0).unwrap_or_default();
     tz.offset_from_utc_datetime(&utc.naive_utc())
         .fix()
@@ -48,7 +49,7 @@ fn turn(tz: Tz, mut low: i64, mut high: i64) -> Turn {
     }
 }
 
-fn turns(tz: Tz, year: i32) -> Vec<Turn> {
+pub(super) fn turns(tz: Tz, year: i32) -> Vec<Turn> {
     let midnight = |year| {
         NaiveDate::from_ymd_opt(year, 1, 1)
             .and_then(|day| day.and_hms_opt(0, 0, 0))
@@ -56,13 +57,17 @@ fn turns(tz: Tz, year: i32) -> Vec<Turn> {
             .and_utc()
             .timestamp()
     };
-    let (from, to) = (midnight(year), midnight(year + 1));
-    let days = usize::try_from((to - from) / 86_400).unwrap_or(0);
-    (0..days)
-        .map(|day| from + i64::try_from(day).unwrap_or(0) * 86_400)
-        .filter(|start| offset_at(tz, *start) != offset_at(tz, start + 86_400))
-        .map(|start| turn(tz, start, start + 86_400))
-        .collect()
+    let end = midnight(year + 1);
+    let mut found = Vec::new();
+    let mut from = midnight(year);
+    while from < end {
+        let to = end.min(from + STEP);
+        if offset_at(tz, from) != offset_at(tz, to) {
+            found.push(turn(tz, from, to));
+        }
+        from = to;
+    }
+    found
 }
 
 fn is_last(day: NaiveDate) -> bool {

@@ -1,4 +1,5 @@
 import type { useCall } from '@a-cloud/ui'
+import type { Gate } from './pace.ts'
 
 type Call = ReturnType<typeof useCall>
 type Method = Parameters<Call>[0]
@@ -17,8 +18,11 @@ export function isAsk(value: unknown): value is Ask {
   return typeof id === 'number' && METHODS.includes(method ?? '') && typeof path === 'string' && path.startsWith('/') && typeof body === 'object'
 }
 
-export async function relay(call: Call, ask: Ask, wait = pause): Promise<Reply> {
-  const run = () => call(ask.method, ask.path, ask.method === 'get' ? undefined : ask.body)
+export async function relay(call: Call, ask: Ask, enter: Gate = () => Promise.resolve(), wait = pause): Promise<Reply> {
+  const run = async () => {
+    await enter()
+    return call(ask.method, ask.path, ask.method === 'get' ? undefined : ask.body)
+  }
   let answer = await run()
   for (const ms of PAUSES_MS) {
     if (answer.errors.visit !== 'busy') break
