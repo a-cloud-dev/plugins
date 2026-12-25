@@ -1,0 +1,154 @@
+[[data]]
+name = "Inter: text of slides and documents, and the font of last resort"
+source = "https://github.com/rsms/inter"
+licence = "OFL-1.1"
+package = "wordcraft-fonts"
+files = ["../../assets/fonts/Inter-*.ttf"]
+text = "../../assets/fonts/OFL-Inter.txt"
+
+[[data]]
+name = "Source Sans 3"
+source = "https://github.com/adobe-fonts/source-sans"
+licence = "OFL-1.1"
+package = "wordcraft-fonts"
+files = ["../../assets/fonts/SourceSans3-*.ttf"]
+text = "../../assets/fonts/OFL-SourceSans3.txt"
+
+[[data]]
+name = "Source Serif 4"
+source = "https://github.com/adobe-fonts/source-serif"
+licence = "OFL-1.1"
+package = "wordcraft-fonts"
+files = ["../../assets/fonts/SourceSerif4-*.ttf"]
+text = "../../assets/fonts/OFL-SourceSerif4.txt"
+
+[[data]]
+name = "JetBrains Mono"
+source = "https://github.com/JetBrains/JetBrainsMono"
+licence = "OFL-1.1"
+package = "wordcraft-fonts"
+files = ["../../assets/fonts/JetBrainsMono-Regular.ttf"]
+text = "../../assets/fonts/OFL-JetBrainsMono.txt"
+
+[[data]]
+name = "List of font families that can be fetched, not fetched by Office"
+source = "https://github.com/storytold/wordcraft"
+licence = "MIT OR Apache-2.0"
+package = "wordcraft-fonts"
+files = ["src/font_downloads.json"]
+
+[[data]]
+name = "English words: Moby Hyphenator II by Grady Ward"
+source = "https://www.gutenberg.org/ebooks/3204, by way of https://github.com/storytold/craft-libs"
+licence = "public domain"
+package = "craft-proof"
+files = ["data/en-words.dic"]
+
+[[data]]
+name = "Modern English words, a list of the WordCraft contributors"
+source = "https://github.com/storytold/craft-libs"
+licence = "MIT OR Apache-2.0"
+package = "craft-proof"
+files = ["data/en-extra.txt"]
+
+[[data]]
+name = "Thesaurus written for DeckCraft, no list of others"
+source = "https://github.com/storytold/deckcraft"
+licence = "MIT OR Apache-2.0"
+package = "deckcraft-engine"
+files = ["data/thesaurus.txt"]
+
+[[data]]
+name = "Guides of the preset shapes, made by DeckCraft from the formulas of the standard ECMA-376, part 1"
+source = "https://github.com/storytold/craft-libs"
+licence = "MIT OR Apache-2.0"
+package = "craft-drawingml"
+files = ["src/preset_text.txt"]
+
+[[data]]
+name = "Compact ICC profiles by Clinton Ingram: colours of a PDF"
+source = "https://github.com/saucecontrol/Compact-ICC-Profiles"
+licence = "CC0-1.0"
+package = "krilla"
+files = ["icc/sGrey-v2-magic.icc", "icc/sGrey-v4.icc", "icc/sRGB-v2-magic.icc", "icc/sRGB-v4.icc"]
+text = "icc/LICENSE"
+
+[[data]]
+name = "LAB.icc, made by the author of hayro-jpeg2000 with lcms: colours of pictures in JPEG 2000"
+source = "https://crates.io/crates/hayro-jpeg2000"
+licence = "CC0-1.0"
+package = "hayro-jpeg2000"
+files = ["assets/LAB.icc"]
+text = "assets/LICENSE.txt"
+
+[[data]]
+name = "Tables for chemical formulas, from mhchem 3.3.0 for KaTeX by Martin Hensel"
+source = "https://github.com/KaTeX/KaTeX, contrib/mhchem, by way of https://github.com/erweixin/RaTeX"
+licence = "Apache-2.0"
+package = "ratex-parser"
+files = ["src/mhchem/data/machines.json", "src/mhchem/data/patterns_regex.json"]
+
+[[data]]
+name = "German names and help texts of the functions, written for this app"
+source = "kit/office/grid/src/language"
+licence = "AGPL-3.0-or-later"
+files = ["grid/src/language/de.txt", "grid/src/language/help.de.txt", "grid/src/language/words.de.txt"]
+
+[[data]]
+name = "Carlito 1.104, unchanged, packed as WOFF2"
+source = "https://github.com/googlefonts/carlito"
+licence = "OFL-1.1"
+files = ["../../plugins/office/surface/assets/fonts/Carlito-*.woff2"]
+text = "licences/carlito.txt"
+
+[[data]]
+name = "Caladea 1.001, unchanged, packed as WOFF2"
+source = "https://github.com/huertatipografica/Caladea"
+licence = "OFL-1.1"
+files = ["../../plugins/office/surface/assets/fonts/Caladea-*.woff2"]
+text = "licences/caladea.txt"
+
+[[data]]
+name = "Liberation 2.1.5, unchanged, packed as WOFF2"
+source = "https://github.com/liberationfonts/liberation-fonts"
+licence = "OFL-1.1"
+files = ["../../plugins/office/surface/assets/fonts/Liberation*.woff2"]
+text = "licences/liberation.txt"
+
+[[data]]
+name = "The German word list"
+source = "kit/office/german, from the works named below"
+licence = "CC-BY-SA-4.0"
+files = ["../../plugins/office/surface/assets/words/german.dat"]
+text = "licences/german.txt"
+
+[[data]]
+name = "The other word lists"
+source = "https://github.com/wooorm/dictionaries"
+licence = "MPL-2.0, Dutch BSD-3-Clause"
+files = ["../../plugins/office/surface/assets/words/brazilian.dat", "../../plugins/office/surface/assets/words/danish.dat", "../../plugins/office/surface/assets/words/dutch.dat", "../../plugins/office/surface/assets/words/french.dat", "../../plugins/office/surface/assets/words/polish.dat", "../../plugins/office/surface/assets/words/portuguese.dat", "../../plugins/office/surface/assets/words/spanish.dat"]
+text = "licences/lists.txt"
+
+[[data]]
+name = "Templates and empty files, made for this app; no picture, text or layout of others"
+source = "plugins/office/templates"
+licence = "AGPL-3.0-or-later"
+files = ["../../plugins/office/templates/*.*", "../../plugins/office/assets/blank.*"]
+
+[[data]]
+name = "Small pictures of the templates, drawn by the engines from them"
+source = "plugins/office/surface/assets"
+licence = "AGPL-3.0-or-later"
+files = ["../../plugins/office/surface/assets/*.webp"]
+
+[[data]]
+name = "Icon of the app and of its three kinds of files, drawn for this app"
+source = "plugins/office/assets, plugins/office/surface/assets"
+licence = "AGPL-3.0-or-later"
+files = ["../../plugins/office/assets/icon.svg", "../../plugins/office/surface/assets/*.svg"]
+
+[[data]]
+name = "Pictures of the app in the shop, taken from the app with invented content"
+source = "plugins/office/assets"
+licence = "AGPL-3.0-or-later"
+files = ["../../plugins/office/assets/*.webp"]

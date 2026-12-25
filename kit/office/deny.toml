@@ -25,7 +25,6 @@ allow = [
     "NCSA",
 ]
 exceptions = [
-    { allow = ["OFL-1.1", "Ubuntu-font-1.0"], crate = "epaint_default_fonts" },
 ]
 private = { ignore = true }
 

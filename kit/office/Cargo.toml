@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["bridge", "word", "grid", "deck"]
+members = ["bridge", "word", "grid", "deck", "resort"]
 
 [workspace.package]
 version = "0.1.0"
@@ -207,6 +207,7 @@ craft-zip = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca
 hayro-jbig2 = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
 
 [patch.crates-io]
+epaint_default_fonts = { path = "resort" }
 krilla = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
 hayro = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
 hayro-interpret = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }

@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.5.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Presentations come without a font whose licence is disputed. Every font, word list, table and template Office brings is listed with its source and licence."]
+de = ["Präsentationen kommen ohne eine Schrift mit umstrittener Lizenz aus. Jede Schrift, Wortliste, Tabelle und Vorlage in Office ist mit Quelle und Lizenz aufgeführt."]
+
+[[changelog]]
 version = "0.5.4"
 date = "2026-12-25"
 

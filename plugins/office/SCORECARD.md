@@ -241,6 +241,8 @@ Speed with much data (0.5.4, real a.cloud 0.93.1 with debug server and PostgreSQ
 
 The search over all 10,300 files answers in 41 to 49 ms, four measured; 9 ms of it are the database.
 
+Licences: the module for slides carried Ubuntu Light as its font of last resort. It draws with Inter there now; `licences.py` fails on any font, list, table, template or picture that lies in a module or in the app without a named source.
+
 ### Screen reader and keyboard
 
 axe-core 4.14.1, 2026-12-24, German, light and dark: every tab, all 143 menus of the ribbon, six or seven panes and windows of each app at 1440 px, the start of each app at 375 px, in the real cloud the start page and an open document. Before: tabs of the ribbon, galleries and menus were announced wrongly. Now nothing is left but
@@ -342,6 +344,7 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 53 | After an update a slide came back without the chosen shape and the caret, what was typed next went nowhere | mended: `after an update of the app a slide is written on where the caret stood`, `on a slide the chosen shapes and the place in their text come back` |
 | 54 | What was typed while a file still opened was lost | mended in all three editors: `what is typed while a document opens is written into it, in order` and three more in `early.mjs`. Left: 0.21 s in which there is no frame during an update (CORE-REQUESTS 22) |
 | 55 | The start page knew only the 100 files opened last: the search missed every older one, and nothing led to them | mended: `every_file_ever_opened_is_found_by_the_words_of_its_name`, `the search asks for every file ever opened, and more are shown on request`; while searching the templates step aside, so a phone shows what was found |
+| 56 | Whether a file was shown before the second part of its engine came hung on chance: a comparing function of a hash table could lie in the second part, and a new build of slides waited for it | mended in `kit/office/build.sh`: all functions of that kind lie in the first part; `rest.mjs`. The three engines are 1.1 MB smaller on the line by the way |
 
 Known and left: when even the text between two people is made of the very letters they type, nobody can tell which of them is new, and their lines can mix.
 
