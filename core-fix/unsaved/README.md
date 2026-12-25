@@ -61,3 +61,17 @@ In a real a.cloud: 327240cd (Mail needs its services) joined on this machine onl
 - **It showed a fault of Mail:** the page renews in the moment `unsaved` ends, earlier than Mail had noted the new name of the draft, and the window did not come back. Mended in Mail 0.8.2.
 - **Open, with and without the patch: who pauses loses what follows.** Mail saves 0.7 s after the last letter, then nothing is unsaved. With pauses of 1.5 s the page renewed in one of them, the window came back without the cursor, and 23 of 26 words were lost. They land nowhere; until the window is back they can meet a shortcut of the page. Proposal: the update also waits while the cursor is in a field of the app or of its windows, and comes when it leaves the field.
 - 0002 not tried: Mail has no shared text.
+
+## Tried with Projects, 2026-12-25
+
+A real a.cloud, release build, `platform2/core-fixes` ac2ea981 with all patches and with `plugin` in the short answer of `bell`, Chromium. The app is updated while half a sentence stands in a field; looked at after 75 s.
+
+| Where the words stand | Official | With 0001 |
+| --- | --- | --- |
+| Dialog "Create issue", the page says `unsaved` | lost | kept, and the page is new 0.5 s after saving |
+| A new rule in the settings, the page says `unsaved` | not looked at | kept (seen without `plugin` in the answer of `bell`, so without an update that arrived: proves little) |
+| Comment, `RichText` with `onSave` | lost | **lost** |
+| Description, `RichText` with `onSave` | lost | **lost** |
+| Line for a new row, `List` with `adding` | lost | **lost** |
+
+**Found:** in the last three the words are held by the platform and the app hears of them only when they are saved. So the app cannot say `unsaved`, and `holdsWork` does not see them. A comment of several paragraphs is the worst of it. Asking whether the cursor is in a field (the proposal of Mail) helps while somebody writes, but not when they click elsewhere to look something up. Proposal: the parts that hold words of their own (`SavedText`, `QuickEntry`, fields that save on leaving) tell the session, and `holdsWork` asks it. Not changed here.
