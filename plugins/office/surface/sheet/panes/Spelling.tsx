@@ -6,9 +6,10 @@ import { Pane } from '../../ui/Pane.tsx'
 import { Proof, type Text } from '../../ui/Proof.tsx'
 import type { Model } from '../model.ts'
 
-type Placed = Text & { cell: string; times: number; note?: boolean; shape?: number }
+type Placed = Text & { cell: string; times: number; note?: boolean; shape?: number; edge?: string }
 
-function placed({ cell, times, note, shape }: Placed): Words {
+function placed({ cell, times, note, shape, edge }: Placed): Words {
+  if (edge) return edge.toLowerCase().endsWith('header') ? ['Header', 'Kopfzeile'] : ['Footer', 'Fußzeile']
   if (shape) return ['Text in a shape', 'Text in einer Form']
   if (note) return [`Note at ${cell}`, `Notiz an ${cell}`]
   return times > 1 ? [`Stands in ${times} cells, a change reaches all of them.`, `Steht in ${times} Zellen, eine Änderung gilt für alle.`] : [`Cell ${cell}`, `Zelle ${cell}`]
@@ -33,6 +34,7 @@ export function Spelling({ model, onClose }: { model: Model; onClose: () => void
     }
   }, [session, revision, sheet, language])
   const show = async ({ cell, shape }: Pick<Placed, 'cell' | 'shape'>) => {
+    if (!cell) return
     await session.run('edit.goTo', { reference: cell })
     session.choose(shape ? { kind: 'shape', id: shape } : null)
   }
@@ -59,7 +61,7 @@ export function Spelling({ model, onClose }: { model: Model; onClose: () => void
         run={model.run}
         about={placed}
         onShow={(slip) => void show(slip)}
-        onTake={({ text, cell, note, shape, start, word }, to) => session.run('surface.mend', { text, to: put(text, start, word, to), cell, note, shape })}
+        onTake={({ text, cell, note, shape, edge, start, word }, to) => session.run('surface.mend', { text, to: put(text, start, word, to), cell, note, shape, edge })}
       >
       {texts?.length ? (
         <Proof

@@ -94,3 +94,29 @@ fn a_sheet_is_checked_in_the_language_that_is_chosen() -> Tried {
     );
     Ok(())
 }
+
+#[test]
+fn a_header_and_a_footer_are_checked_without_their_codes() -> Tried {
+    let mut editor = filled(&[("A1", "Miete")])?;
+    let header = "&L&\"Calibri,Bold\"&12Rechnug&C&KFF0000Seite &P von &N&R&A&&D";
+    let params = json!({ "header": header, "firstHeader": "Vieleicht" });
+    editor.run("pageLayout.headerFooter", &params)?;
+    let mut found = slips(&mut editor)?;
+    assert_eq!(found.len(), 1);
+    let mut slip = found.pop().ok_or("no slip")?;
+    assert_eq!(
+        (&slip["word"], &slip["edge"]),
+        (&json!("Rechnug"), &json!("header"))
+    );
+    assert_eq!(slip["start"], json!(header.find("Rechnug")));
+    let mended = header.replace("Rechnug", "Rechnung");
+    slip["to"] = json!(mended);
+    editor.run("surface.mend", &slip)?;
+    let held = editor.ask("pageLayout.headerFooter", &json!({}))?;
+    assert_eq!(held["value"]["header"], json!(mended));
+    assert!(slips(&mut editor)?.is_empty());
+    let own_first = json!({ "differentFirst": true });
+    editor.run("pageLayout.headerFooter", &own_first)?;
+    assert_eq!(slips(&mut editor)?.len(), 1);
+    Ok(())
+}

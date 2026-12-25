@@ -163,7 +163,7 @@ export function Grid(props: Props) {
       {chosen?.chart && !readOnly ? <ChartTexts key={chosen.id} model={model} stage={stage} thing={chosen} /> : null}
       {writing && written ? <ShapeText key={writing.id} model={model} stage={stage} thing={written} typed={writing.typed} dark={dark} /> : null}
       <Others stage={stage} model={model} />
-      <Grips stage={stage} model={model} />
+      <Grips stage={stage} model={model} pointer={pointer} />
       {!editing.now && !chosen ? <CellCard model={model} stage={stage} /> : null}
       {state.view.cell.error && !editing.now && !chosen && !frame.menu ? <ErrorCard key={`${state.view.sheet} ${state.view.cell.name}`} model={model} stage={stage} onLeave={() => field.current?.focus({ preventScroll: true })} /> : null}
       {state.view.cell.list && !readOnly ? <ListButton model={model} stage={stage} open={frame.list} onOpen={(list) => change({ list })} /> : null}

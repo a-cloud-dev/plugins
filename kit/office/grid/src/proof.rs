@@ -7,6 +7,7 @@ use serde_json::{Value as Json, json};
 
 use crate::editor::Editor;
 use crate::language::Language;
+use crate::margins::{bare, margins, mended};
 
 const TEXTS: &str = "surface.texts";
 pub(crate) const MEND: &str = "surface.mend";
@@ -96,6 +97,9 @@ fn change(sheet: &Sheet, params: &Json, text: &str, to: &str) -> Option<(&'stati
         sheet.shapes.iter().find(same)?;
         return Some(("shape.setText", json!({ "id": id, "text": to })));
     }
+    if let Some(edge) = params["edge"].as_str() {
+        return Some(("pageLayout.headerFooter", mended(sheet, edge, text, to)?));
+    }
     if params["note"] != true {
         return cells(sheet, text, to);
     }
@@ -131,12 +135,17 @@ impl Editor {
     }
 
     fn slips(&self) -> Result<Json, String> {
-        let texts = self.texts()?;
+        let sheet = self.document()?.wb.active().ok_or("no such sheet")?;
+        let mut texts = self.texts()?;
+        if let Some(texts) = texts.as_array_mut() {
+            texts.extend(margins(sheet));
+        }
         let mut list = Vec::new();
         for held in texts.as_array().into_iter().flatten() {
             let text = held["text"].as_str().unwrap_or_default();
             let runs = [(0..text.len(), Some(self.usual().to_owned()))];
-            for (place, lang) in self.speller.slips(text, &runs) {
+            let plain = held["edge"].is_string().then(|| bare(text));
+            for (place, lang) in self.speller.slips(plain.as_deref().unwrap_or(text), &runs) {
                 let mut slip = held.clone();
                 let before = text.get(..place.start).unwrap_or_default();
                 slip["start"] = json!(before.chars().count());

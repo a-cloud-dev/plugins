@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.5.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Spreadsheets on a phone: a tap close to the grip of a cell chooses the cell you tapped.", "Spelling checks the header and footer of a sheet as well."]
+de = ["Tabellen auf dem Telefon: Ein Tipp nahe am Griff einer Zelle wählt die Zelle, die du antippst.", "Die Rechtschreibprüfung sieht sich auch Kopf- und Fußzeile eines Blatts an."]
+
+[[changelog]]
 version = "0.5.1"
 date = "2026-12-25"
 
