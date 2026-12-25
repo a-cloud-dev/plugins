@@ -36,6 +36,8 @@ pub struct Envelope {
     pub references: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub way_out: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mail_out: Option<String>,
     #[serde(skip_serializing_if = "super::is_false")]
     pub leaves_at_once: bool,
     #[serde(skip_serializing_if = "super::is_false")]
@@ -130,11 +132,15 @@ pub fn moment(date: &str) -> Option<i64> {
     found.is_valid().then(|| found.to_timestamp())
 }
 
-fn way_out(message: &Message<'_>) -> Option<String> {
+fn way_out(message: &Message<'_>, scheme: &str) -> Option<String> {
     let found = message.headers().get("List-Unsubscribe")?;
     let text = String::from_utf8_lossy(found.raw_value()).into_owned();
+    let is_a = |link: &str, scheme: &str| {
+        let start = link.get(..scheme.len());
+        start.is_some_and(|start| start.eq_ignore_ascii_case(scheme))
+    };
     let mut links = text.split(['<', '>', ',']).map(str::trim);
-    let link = links.find(|link| link.starts_with("https://") && link.len() < LONGEST_LINK)?;
+    let link = links.find(|link| is_a(link, scheme) && link.len() < LONGEST_LINK)?;
     (!link.contains(|c: char| c.is_whitespace() || c.is_control())).then(|| link.to_owned())
 }
 
@@ -174,7 +180,8 @@ pub fn envelope(head: &[u8]) -> Envelope {
             .in_reply_to()
             .and_then(|list| list.iter().find_map(clean_id)),
         references: references.unwrap_or_default(),
-        way_out: way_out(&message),
+        way_out: way_out(&message, "https://"),
+        mail_out: way_out(&message, "mailto:"),
         leaves_at_once: raw(&message, "List-Unsubscribe-Post")
             .is_some_and(|how| how.trim() == "list-unsubscribe=one-click"),
         is_automatic: is_automatic(&message),

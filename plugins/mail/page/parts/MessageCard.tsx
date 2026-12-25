@@ -1,7 +1,7 @@
 import { Menu, Row, Stack, Text, Button, WhenVisible, useState, useT } from '@a-cloud/ui'
 import type { ClosedLetter } from '../../surface/list/types.ts'
 import type { Teller } from '../shared/act.ts'
-import { fill, full, short, type Texts } from '../shared/format.ts'
+import { fill, full, leaveSaid, leaveWhy, short, type Texts } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { Attachments } from './Attachments.tsx'
@@ -92,7 +92,7 @@ function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
 }
 
 function leaveOf(t: Texts, { link, at_once, state }: Leave) {
-  if (state === 'waiting' || state === 'done') return { word: t(`leave.${state}`), link: '', how: 'said' as const }
+  if (state === 'waiting' || state === 'done') return { word: leaveSaid(t, link, state), link: '', how: 'said' as const }
   return { word: t(state === 'failed' ? 'leave.failed' : 'unsubscribe'), link, how: at_once && state === '' ? ('ask' as const) : ('page' as const) }
 }
 
@@ -159,7 +159,7 @@ export function MessageCard(props: Props) {
   return (
     <Stack gap={1}>
       <Head {...props} facts={facts} onFacts={() => setFacts(!facts)} onLeave={() => setLeaving(true)} />
-      {leaving ? <Confirm title={fill(t('leave.ask'), { name: nameOf(message.from) })} why={t('leave.why')} yes={t('unsubscribe')} onClose={() => setLeaving(false)} onYes={() => props.onAct('leave')} /> : null}
+      {leaving ? <Confirm title={fill(t('leave.ask'), { name: nameOf(message.from) })} why={leaveWhy(t, body?.unsubscribe?.link ?? '')} yes={t('unsubscribe')} onClose={() => setLeaving(false)} onYes={() => props.onAct('leave')} /> : null}
       <Inset narrow={narrow}>
         {facts && body ? (
           <Stack gap={0}>

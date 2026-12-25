@@ -1,15 +1,15 @@
 import { Avatar, Button, Empty, Menu, Row, Section, Spacer, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import { Confirm } from '../shared/Confirm.tsx'
-import { fill, many, short } from '../shared/format.ts'
+import { fill, isByMail, leaveSaid, leaveWhy, many, short } from '../shared/format.ts'
 import { mailPath } from '../shared/paths.ts'
 import type { SubscriptionRow } from '../shared/types.ts'
 import type { TabProps } from './tab.ts'
 
 function Way({ one, onAsk }: { one: SubscriptionRow; onAsk: () => void }) {
   const t = useT()
-  if (one.left === 'waiting' || (one.left === 'done' && !one.ignored)) return <Button variant="text" disabled>{t(`leave.${one.left}`)}</Button>
-  if (one.at_once && one.left === '') return <Button variant="outlined" onPress={onAsk}>{t('subs.leave')}</Button>
+  if (one.left === 'waiting' || (one.left === 'done' && !one.ignored)) return <Button variant="text" disabled>{leaveSaid(t, one.link, one.left)}</Button>
+  if (one.at_once && (one.left === '' || isByMail(one.link))) return <Button variant="outlined" onPress={onAsk}>{t('subs.leave')}</Button>
   return <Button variant="outlined" to={one.link}>{t('leave.failed')}</Button>
 }
 
@@ -37,7 +37,7 @@ export function SubscriptionsTab({ view, teller, here }: TabProps) {
           </Row>
         ))}
       </Stack>
-      {asked ? <Confirm title={fill(t('leave.ask'), { name: asked.name })} why={t('leave.why')} yes={t('unsubscribe')} onClose={() => setAsked(null)} onYes={() => void teller.run('post', post('/leave'), { address: asked.address }, here)} /> : null}
+      {asked ? <Confirm title={fill(t('leave.ask'), { name: asked.name })} why={leaveWhy(t, asked.link)} yes={t('unsubscribe')} onClose={() => setAsked(null)} onYes={() => void teller.run('post', post('/leave'), { address: asked.address }, here)} /> : null}
     </Section>
   )
 }

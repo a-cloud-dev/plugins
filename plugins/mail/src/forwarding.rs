@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use crate::filters;
 use crate::jobs::{Passing, work};
 use crate::language::{german, refuse, say};
-use crate::office;
+use crate::office::{self, Post};
 use crate::people::{Me, is_address};
 use crate::tables::{Destination, NewDestination};
 
@@ -67,7 +67,15 @@ fn ask(me: &Me, address: &str, code: &str) -> Result<()> {
         "Wenn du diese Person nicht kennst, tu nichts. Ohne den Code wird keine E-Mail weitergeleitet.",
     );
     let text = format!("{} {words}\n\n{code}\n\n{end}\n", from.address);
-    office::write_to(&me.id, address, subject, &text)
+    office::write_to(&Post {
+        person: &me.id,
+        from: &from.address,
+        to: address,
+        subject: subject.to_owned(),
+        text,
+        parent: None,
+        is_automatic: true,
+    })
 }
 
 pub fn add(me: &Me, address: &str) -> Result<()> {

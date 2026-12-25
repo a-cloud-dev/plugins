@@ -2,13 +2,15 @@ mod absence;
 pub mod errands;
 mod forward;
 mod head;
+mod note;
 mod post;
 mod receive;
 mod returned;
 mod submit;
 
-pub use absence::{reply, write_to};
+pub use absence::reply;
 pub use forward::forward;
+pub use note::{Post, write_to};
 pub use post::{
     FAILED, Order, SENT, TOO_MANY, UNKNOWN, WAITING, cancel, draft, leave, parcels, resume, send,
 };

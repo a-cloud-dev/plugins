@@ -4,7 +4,7 @@
 
 **Delivery (8f54cb55):** mail leaves for other servers with the worker, one row per receiving domain, tried for five days with pauses from five minutes to twelve hours; the sender is told after a day that it is late, and when it was given up. Tested against servers of the test kit; on the running server walked as far as an unknown domain and a server that cannot be reached. It has not met a real mail server yet.
 
-**From your walk of 01:42:** "To" suggests colleagues of the directory (34 ms), who get their address with it; the calendar learns an address at the first visit; the version is 0.4.0 and rises with every push from now on. **New:** one click leaves a newsletter, a second worker asks the sender. Tested against a server of the test kit; walked up to the request. A filter or a switch forwards new mail to an address that agreed with a code; walked between two people of one server.
+**From your walk of 01:42:** "To" suggests colleagues of the directory (34 ms), who get their address with it; the calendar learns an address at the first visit; the version is 0.5.0 and rises with every push from now on. **New:** one click leaves a newsletter; a second worker asks the sender, a list that takes only a mail gets one. Tested against a server of the test kit; walked up to the request. A filter or a switch forwards new mail to an address that agreed with a code; walked between two people of one server.
 
 **Next:** DKIM once the key is there, then the most used open lines of the score card.
 

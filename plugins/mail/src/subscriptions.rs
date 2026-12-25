@@ -107,10 +107,28 @@ fn in_text(text: &str) -> Option<String> {
     None
 }
 
+fn is_signed(letter: &Letter) -> bool {
+    let proof = letter.proof.as_ref();
+    proof.is_some_and(|proof| proof.dkim == Outcome::Pass)
+}
+
 pub fn way_out(letter: &Letter) -> Result<Option<WayOut>> {
+    let page = page_out(letter)?;
+    if page.as_ref().is_some_and(|way| way.at_once) || !is_signed(letter) {
+        return Ok(page);
+    }
+    let by_mail = letter.mail_out.clone();
+    let by_mail = by_mail.filter(|link| farewell::note(link).is_some());
+    let by_mail = by_mail.map(|link| WayOut {
+        link,
+        at_once: true,
+    });
+    Ok(by_mail.or(page))
+}
+
+pub fn page_out(letter: &Letter) -> Result<Option<WayOut>> {
     if let Some(link) = letter.way_out.clone() {
-        let is_signed = |proof: &crate::proof::Proof| proof.dkim == Outcome::Pass;
-        let at_once = letter.leaves_at_once && letter.proof.as_ref().is_some_and(is_signed);
+        let at_once = letter.leaves_at_once && is_signed(letter);
         return Ok(Some(WayOut { link, at_once }));
     }
     let by_hand = |link: String| WayOut {

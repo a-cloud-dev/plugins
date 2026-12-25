@@ -10,6 +10,7 @@ test('the way out of a newsletter is a button', async () => {
   expect(await by(false, '')).toEqual({ word: 'Unsubscribe', link, how: 'page' })
   expect(await by(true, '')).toEqual({ word: 'Unsubscribe', link, how: 'ask' })
   expect(await by(true, 'done')).toEqual({ word: 'Unsubscribed', link: '', how: 'said' })
+  expect(wayOf(await mail(leaving({ link: 'mailto:out@example.net', at_once: true, state: 'done' })))).toEqual({ word: 'Request sent', link: '', how: 'said' })
   expect(await by(true, 'failed')).toEqual({ word: 'Unsubscribe on their page', link, how: 'page' })
 })
 
@@ -23,4 +24,10 @@ test('a newsletter is left with one click and one answer', async () => {
   expect(page.find('Dialog').props.title).toBe('Unsubscribe from Lena Park?')
   await page.press(page.all('Button').find((one) => one.children.includes('Unsubscribe'))!)
   expect(sent).toEqual([{ message: message.id }])
+})
+
+test('a list that takes only a mail says whom it writes to', async () => {
+  const page = await mail(leaving({ link: 'mailto:out%2B7@example.net?subject=leave', at_once: true, state: '' }))
+  await page.fire(page.find('Surface', 'Lena Park'), 'message', { type: 'leave', data: '' })
+  expect(JSON.stringify(page.find('Dialog'))).toContain('Mail writes to out+7@example.net that you want no more messages.')
 })

@@ -1,13 +1,18 @@
 mod call;
+mod note;
 
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use crate::mailbox;
+use crate::mailbox::{self, Contact};
+use crate::office::{self, Post};
+use crate::store;
 use crate::subscriptions::{self, WayOut};
 use crate::tables::Farewell;
 
 pub use call::{Internet, call};
+use note::Note;
+pub use note::read as note;
 
 pub const WAITING: &str = "waiting";
 pub const DONE: &str = "done";
@@ -55,34 +60,60 @@ impl Farewell {
     }
 }
 
-fn say(person: &str, address: &str, way: &WayOut) -> Result<()> {
+fn write(person: &str, own: &[Contact], note: Note) -> Result<()> {
+    let held = store::addresses(person)?;
+    let reached = |address: &&String| {
+        let mut own = own.iter();
+        own.any(|one| one.address.eq_ignore_ascii_case(address))
+    };
+    let from = held.iter().find(reached).or(held.first());
+    office::write_to(&Post {
+        person,
+        from: from.ok_or_else(Error::not_found)?,
+        to: &note.to,
+        subject: note.subject,
+        text: note.text,
+        parent: None,
+        is_automatic: false,
+    })
+}
+
+fn say(person: &str, address: &str, own: &[Contact], way: &WayOut) -> Result<()> {
     if !way.at_once {
         return Err(Error::invalid("this sender takes no request"));
     }
-    statement(
+    let note = note(&way.link);
+    let state = if note.is_some() { DONE } else { WAITING };
+    let written = statement(
         "INSERT INTO farewell (person, address, link, state, attempts, asked_at, next_at)
          VALUES ($1, $2, $3, $4, 0, now(), now())
          ON CONFLICT (person, address) DO UPDATE SET link = excluded.link, state = excluded.state,
            attempts = 0, asked_at = excluded.asked_at, next_at = excluded.next_at
-         WHERE farewell.state <> $4",
+         WHERE farewell.state <> $5",
     )
     .bind(person.to_owned())
     .bind(address.to_lowercase())
     .bind(way.link.clone())
+    .bind(state.to_owned())
     .bind(WAITING.to_owned())
     .execute()?;
-    crate::gate::call_the_farewells()
+    match note {
+        Some(note) if written > 0 => write(person, own, note),
+        Some(_) => Ok(()),
+        None => crate::gate::call_the_farewells(),
+    }
 }
 
 pub fn from_message(person: &str, message: &str) -> Result<()> {
     let letter = mailbox::letter(message)?;
     let way = subscriptions::way_out(&letter)?.ok_or_else(Error::not_found)?;
-    say(person, &letter.from.address, &way)
+    let own = [letter.to, letter.cc].concat();
+    say(person, &letter.from.address, &own, &way)
 }
 
 pub fn from_address(person: &str, address: &str) -> Result<()> {
     let way = subscriptions::known(person, address)?.ok_or_else(Error::not_found)?;
-    say(person, address, &way)
+    say(person, address, &[], &way)
 }
 
 pub fn next() -> Result<Option<Goodbye>> {

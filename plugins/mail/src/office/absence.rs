@@ -1,13 +1,11 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::errands::{Outgoing, dispatch, may_post};
+use super::note::{self, Post};
 use crate::jobs::{Reply, work};
-use crate::letter::{self, Letter, new_id};
-use crate::mailbox::Contact;
 use crate::mime::Envelope;
+use crate::store;
 use crate::store::tables::Absence;
-use crate::store::{self, Placed, Turn};
 
 const MACHINES: [&str; 5] = [
     "noreply",
@@ -70,64 +68,16 @@ pub fn reply(reply: &Reply) -> Result<()> {
         true => format!("Re: {}", reply.subject),
         false => absence.subject,
     };
-    let parent = reply.parent.clone();
-    write((&reply.person, &reply.to), subject, absence.text, parent)
-}
-
-pub fn write_to(person: &str, to: &str, subject: &str, text: &str) -> Result<()> {
-    if !may_post(person, 1)? {
-        return Err(crate::language::refuse(
-            "You sent too many messages today.",
-            "Du hast heute zu viele Nachrichten gesendet.",
-        ));
-    }
-    write((person, to), subject.to_owned(), text.to_owned(), None)
-}
-
-fn write(
-    (person, to): (&str, &str),
-    subject: String,
-    text: String,
-    parent: Option<String>,
-) -> Result<()> {
-    let Some(from) = store::addresses(person)?.into_iter().next() else {
+    let Some(from) = store::addresses(&reply.person)?.into_iter().next() else {
         return Ok(());
     };
-    let who = |address: &str| Contact {
-        name: String::new(),
-        address: address.to_owned(),
-    };
-    let blob = letter::write(&Letter {
-        message_id: new_id(&from),
-        from: who(&from),
-        to: vec![who(to)],
-        cc: Vec::new(),
-        bcc: Vec::new(),
+    note::write(&Post {
+        person: &reply.person,
+        from: &from,
+        to: &reply.to,
         subject,
-        text,
-        html: None,
-        references: parent.iter().cloned().collect(),
-        parent,
-        files: Vec::new(),
-        date: Timestamp::now(),
+        text: absence.text,
+        parent: reply.parent.clone(),
         is_automatic: true,
-    })?;
-    let owner = store::parse_address(to);
-    let Some(owner) = owner.as_ref().map(store::owner).transpose()?.flatten() else {
-        let outgoing = Outgoing {
-            person,
-            parcel: None,
-            sender: "",
-            blob: &blob,
-            is_german: false,
-        };
-        return dispatch(&outgoing, &[to.to_owned()]);
-    };
-    let arrived = store::prepare(blob)?;
-    let placed = Placed {
-        folder: store::of_kind(&owner, store::INBOX)?.id.into(),
-        ..Placed::default()
-    };
-    store::add(&Turn::take(&owner)?, &arrived, &placed)?;
-    Ok(())
+    })
 }

@@ -12,10 +12,17 @@ use crate::kit::{Post, refused};
 const LINK: &str = "https://news.example.net/out?id=7";
 
 fn newsletter(post: &mut Post, dkim: Outcome) {
+    let ways = format!(
+        "List-Unsubscribe: <mailto:out@example.net>, <{LINK}>\r\n\
+         List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n"
+    );
+    came(post, dkim, &ways);
+}
+
+fn came(post: &mut Post, dkim: Outcome, ways: &str) {
     let last = format!(
         "From: Harbour News <news@example.net>\r\nTo: <1@example.org>\r\nSubject: Tents\r\n\
-         List-Unsubscribe: <mailto:out@example.net>, <{LINK}>\r\n\
-         List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n\r\nNew tents\r\n"
+         {ways}\r\nNew tents\r\n"
     );
     let mail = Handed {
         from: "news@example.net".to_owned(),
@@ -138,4 +145,48 @@ fn nobody_is_asked_whose_signature_is_missing() {
     let (mut post, _, id) = start(Outcome::None);
     assert_eq!(shown(&mut post).1["at_once"], false);
     refused(post.post("/leave", json!({"message": id})));
+}
+
+#[test]
+fn a_list_that_takes_only_a_mail_gets_one() {
+    let mut post = Post::start();
+    let link = "mailto:Out+7@example.net?subject=leave%20news";
+    came(
+        &mut post,
+        Outcome::Pass,
+        &format!("List-Unsubscribe: <{link}>\r\n"),
+    );
+    let (id, way) = shown(&mut post);
+    assert_eq!(way, json!({"link": link, "at_once": true, "state": ""}));
+    post.post("/leave", json!({"message": id}));
+    assert_eq!(shown(&mut post).1["state"], "done");
+
+    let sql = "SELECT sender, cast(people AS text), blob FROM errand";
+    let left = post
+        .app
+        .run(|| statement(sql).rows::<(String, String, String)>());
+    let left = left.unwrap_or_default();
+    let [(sender, people, blob)] = left.as_slice() else {
+        panic!("{} mails left", left.len());
+    };
+    assert_eq!(sender, "1@example.org");
+    assert_eq!(people, "[\"out+7@example.net\"]");
+    let raw = post.app.run(|| acloud::blobs::get(blob)?.bytes());
+    let raw = String::from_utf8(raw.unwrap_or_default()).unwrap_or_default();
+    assert!(raw.contains("Subject: leave news\r\n"), "{raw}");
+    assert!(!raw.contains("Auto-Submitted"), "{raw}");
+}
+
+#[test]
+fn a_list_without_a_signature_gets_no_mail() {
+    let mut post = Post::start();
+    came(
+        &mut post,
+        Outcome::None,
+        "List-Unsubscribe: <mailto:out@example.net>\r\n",
+    );
+    let (id, way) = shown(&mut post);
+    assert_eq!(way, Value::Null);
+    let answer = post.post("/leave", json!({"message": id}));
+    assert_eq!(format!("{answer:?}"), "NotFound");
 }

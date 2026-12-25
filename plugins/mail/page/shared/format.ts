@@ -15,6 +15,12 @@ function format(t: Texts, name: string, options: Intl.DateTimeFormatOptions, at:
   return held.format(at)
 }
 
+export const isByMail = (link: string): boolean => /^mailto:/i.test(link)
+
+export const leaveSaid = (t: Texts, link: string, state: string): string => t(state === 'done' && isByMail(link) ? 'leave.asked' : `leave.${state}`)
+
+export const leaveWhy = (t: Texts, link: string): string => (isByMail(link) ? fill(t('leave.mail'), { address: decodeURIComponent(link.slice(7).split('?')[0] ?? '') }) : t('leave.why'))
+
 export function short(t: Texts, at: string, now = new Date()): string {
   const day = new Date(at)
   if (day.toDateString() === now.toDateString()) return format(t, 'time', { hour: 'numeric', minute: '2-digit' }, day)

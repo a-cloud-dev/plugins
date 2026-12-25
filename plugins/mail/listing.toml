@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.5.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Mailing lists that take only a mail are left with one click too."]
+de = ["Auch Verteiler, die nur eine E-Mail annehmen, verlässt du mit einem Klick."]
+
+[[changelog]]
 version = "0.4.0"
 date = "2026-12-25"
 
