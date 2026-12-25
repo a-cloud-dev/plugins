@@ -62,24 +62,27 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
     },
     [session, open, field],
   )
-  const host = useMemo<Host>(() => {
-    const changes = (id: string) => {
+  const closed = useCallback((id: string) => {
+    const changes = () => {
       if (id.startsWith('ui.')) return !app.reading.has(id.slice(3)) && !READING.includes(id.slice(3))
       return HISTORY.includes(id) || session.commands.get(id)?.changes === true
     }
+    return readOnly && changes()
+  }, [app, session, readOnly])
+  const host = useMemo<Host>(() => {
     const own = new Map(app.keys.filter(({ lang }) => !lang).map((key) => [key.id, shown(key)]))
     return {
       run,
       back: () => field.current?.focus({ preventScroll: true }),
-      off: (id) => id !== '' && (id === 'ui.nothing' || (readOnly && changes(id)) || session.store.get().disabled.has(id)),
+      off: (id) => id !== '' && (id === 'ui.nothing' || closed(id) || session.store.get().disabled.has(id)),
       keys: (id) => own.get(id) ?? (id.startsWith('ui.') ? FIXED[id.slice(3)] : null) ?? session.commands.get(app.shortcuts[id] ?? id)?.shortcut ?? null,
     }
-  }, [app, run, session, readOnly, field])
+  }, [app, run, session, closed, field])
   const press = (event: KeyboardEvent) => {
     if ((event.target as Element).closest('.show')) return
     const held = event.ctrlKey || event.metaKey
     const found = [...app.keys, ...COMMON].find(({ key, lang, alt = false, shift = false, plain = false }) => (!lang || document.documentElement.lang.startsWith(lang)) && held !== plain && key === event.key.toLowerCase() && alt === event.altKey && shift === event.shiftKey)
-    if (!found || host.off(found.id)) return
+    if (!found || closed(found.id)) return
     event.preventDefault()
     event.stopPropagation()
     run({ id: found.id, words: ['', ''] })

@@ -64,3 +64,18 @@ test('the menu of a cell opens by key beside the cell', async () => {
   await at.page.keyboard.press('Escape')
   await at.page.close()
 })
+
+test('the German keys for bold, italic and underlined work in documents and presentations', async () => {
+  const word = await opened('blank-de.docx', '.sheet')
+  for (const letter of ['F', 'K', 'U']) await word.page.keyboard.press(`Control+Shift+${letter}`)
+  await word.page.keyboard.type('Wichtig')
+  const text = part(await savedFrom(word), 'word/document.xml')
+  for (const mark of ['<w:b/>', '<w:i/>', '<w:u ']) assert.ok(text.includes(mark), mark)
+  await word.page.close()
+  const slides = await opened('pitch-de.pptx', '.stage')
+  await slides.page.keyboard.press('Tab')
+  for (const letter of ['F', 'K', 'U']) await slides.page.keyboard.press(`Control+Shift+${letter}`)
+  for (const name of ['Kursiv', 'Unterstrichen']) await until(slides.page, async () => (await slides.frame.locator('.panel').getByRole('button', { name, exact: true }).first().getAttribute('aria-pressed')) === 'true')
+  assert.deepEqual([...word.refused, ...slides.refused], [])
+  await slides.page.close()
+})

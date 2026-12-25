@@ -290,6 +290,7 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 31 | A window opened right after an arrow key still meant the cell before | mended for every window of the three apps: it waits for the step before it; found by the test of 30 |
 | 32 | After closing a pane beside a sheet no key reached the sheet any more | mended for all three apps: `closing a pane gives the keys back to the file, in all three apps` |
 | 33 | About 25 usual keys of Excel did nothing, `F5` loaded the page again, `Ctrl+-` took a whole row away without asking | mended: formats (`Ctrl+Shift+1`, `4`, `5`), `Ctrl+2` to `5`, `F4` once more, `F5`, `Ctrl++` and `Ctrl+-` ask about cells, the menu of a cell by `Shift+F10`, in German `Ctrl+Shift+F`, `K`, `U` in all three apps; `chords.test.ts`, `tests/browser/keys.mjs`, pictures `keys-*`. Still without effect: `F8`, `Shift+F4`, `Ctrl+'`, `Alt+Shift+=`; `F11` and `F12` belong to the browser |
+| 34 | A key pressed at once after choosing an object was lost, the command still counted as switched off | mended for all three apps: the engine decides, the old list only greys the buttons; `the German keys for bold, italic and underlined work in documents and presentations` |
 
 Known and left: when even the text between two people is made of the very letters they type, nobody can tell which of them is new, and their lines can mix.
 
