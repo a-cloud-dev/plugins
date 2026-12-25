@@ -50,3 +50,17 @@ python tests/matrix/programs/python.py --finish
 `short.mjs` walks through the short sync of new programs (`org.matrix.simplified_msc3575`): a list of rooms, opening one, typing, receipts, an encrypted room. It needs our real tables, too.
 
 To let the same programs talk to our real tables, start `cargo test --test suite programs::serve -- --ignored` in place of the recorder.
+
+## Where the things we ship come from
+
+Everything here was made for Chat and stands under the licence of this repository (AGPL-3.0). Nothing was copied from another collection.
+
+| What | Where | Source |
+| --- | --- | --- |
+| Icon of the app | `assets/icon.svg` | drawn for Chat |
+| Signs in the conversation | `surface/talk/icons.tsx` | drawn for Chat, as paths in the code |
+| List of emoji and their short names | `page/shared/emoji.ts` | written for Chat. It holds only characters of Unicode and words; the pictures are those of the person's own system, none is shipped |
+| Sound of a call | `surface/talk/useTone.ts` | made in the browser by an oscillator, no recording |
+| Pictures of the store | `assets/*.webp` | taken from the running app, people and words are invented |
+
+Fonts and the signs of the pages come from a.cloud. Libraries: React and `@a-cloud/ui` in the page, the crates of `Cargo.lock` in the server part.
