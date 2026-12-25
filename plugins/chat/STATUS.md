@@ -1,5 +1,5 @@
 # Status of chat: round done
-**Now:** 2026-12-25, version 0.3.7, **on 0.93.1** (SDK 8abe0cf, a.cloud 335dd94), with Calendar 3.8.0. All tests green, walked by two people. **Nothing broke.** `is_installed` is in: without Calendar the area is called "Meet"; our setting has its words. **Still open, CR 42:** an update does not wait for typing inside a `Surface`, up to a second of letters is lost (2 of 2 finished runs, and before this pair too).
+**Now:** 2026-12-25, version 0.3.7, **on 0.93.1** (SDK 8abe0cf, a.cloud 335dd94), with Calendar 3.8.0. All tests green, walked by two people. **Nothing broke.** `is_installed` is in: without Calendar the area is called "Meet"; our setting has its words. **Still open, CR 42:** an update does not wait for typing inside a `Surface`, five or six letters are lost (4 of 4 runs, and before this pair too); and two updates within seconds stop an open page, as the surface of the edition before answers 404.
 **Still worse than Teams, honestly:**
 1. **Calls have no picture and no sound**, so a meeting is only a page with names. No waiting room, no voicemail, no voice messages (CR 15). This is the largest gap.
 2. A call rings only while a page of Chat is open and was clicked once; phones get no notice (after the release).
