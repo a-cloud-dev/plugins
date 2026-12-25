@@ -94,6 +94,11 @@ export function Grid(props: Props) {
     await pointer.under(at)
     change({ menu: at })
   }
+  const byKey = () => {
+    const at = stage.framed(state.view.cell.frame)
+    const { left = 0, top = 0 } = area.current?.getBoundingClientRect() ?? {}
+    if (at) change({ menu: { x: left + at.left + at.width / 2, y: top + at.top + at.height } })
+  }
   const holding = useHolding((at) => {
     pointer.cancel()
     void menu(at)
@@ -154,7 +159,7 @@ export function Grid(props: Props) {
       {!editing.now && !chosen ? <CellCard model={model} stage={stage} /> : null}
       {state.view.cell.error && !editing.now && !chosen && !frame.menu ? <ErrorCard key={`${state.view.sheet} ${state.view.cell.name}`} model={model} stage={stage} onLeave={() => field.current?.focus({ preventScroll: true })} /> : null}
       {state.view.cell.list && !readOnly ? <ListButton model={model} stage={stage} open={frame.list} onOpen={(list) => change({ list })} /> : null}
-      <CellInput model={model} stage={stage} dark={dark} field={field} suggestions={suggestions} onKey={onKey} />
+      <CellInput model={model} stage={stage} dark={dark} field={field} suggestions={suggestions} onKey={onKey} onMenu={byKey} />
       {frame.filter && filter ? (
         <>
           <i ref={filterAt} style={{ position: 'absolute', left: Math.max(0, filter.left + filter.width - 24), top: filter.top, width: 0, height: filter.height }} />

@@ -12,7 +12,7 @@ import { useStageMoves } from './ThingFrame.tsx'
 import { Typed } from './Typed.tsx'
 import type { Style } from './types.ts'
 
-type Props = { model: Model; stage: Stage; dark: boolean; field: RefObject<HTMLTextAreaElement | null>; suggestions: Suggestions; onKey: (event: KeyboardEvent) => void }
+type Props = { model: Model; stage: Stage; dark: boolean; field: RefObject<HTMLTextAreaElement | null>; suggestions: Suggestions; onKey: (event: KeyboardEvent) => void; onMenu: () => void }
 
 const COARSE = matchMedia('(pointer: coarse)').matches
 
@@ -32,7 +32,7 @@ function looked(style: Style, dark: boolean, zoom: number, formula: boolean): CS
   }
 }
 
-export function CellInput({ model, stage, dark, field, suggestions, onKey }: Props) {
+export function CellInput({ model, stage, dark, field, suggestions, onKey, onMenu }: Props) {
   const say = useWords()
   const { editing, state, session, readOnly } = model
   const now = useStore(editing.store, (held) => held.now)
@@ -58,6 +58,11 @@ export function CellInput({ model, stage, dark, field, suggestions, onKey }: Pro
       onCopy={(event) => !now && put(event, false)}
       onCut={(event) => !now && put(event, true)}
       onPaste={(event) => !now && paste(event)}
+      onContextMenu={(event) => {
+        if (now) return
+        event.preventDefault()
+        onMenu()
+      }}
     >
       <Typed editing={editing} now={now} place="cell" field={field} shown="" label={now ? say(['Cell being edited', 'Zelle in Bearbeitung']) : words} dark={dark} readOnly={readOnly} still={COARSE && !now} onKey={onKey} onFocus={() => editing.place('cell')} />
       {here ? <Suggest suggestions={suggestions} anchor={box} /> : null}

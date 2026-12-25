@@ -159,6 +159,9 @@ export const SLIDES: App<SlidesSession> = {
   shortcuts: {},
   keys: [
     { key: 'f7', plain: true, id: 'ui.spelling' },
+    { key: 'f', shift: true, lang: 'de', id: 'format.bold' },
+    { key: 'k', shift: true, lang: 'de', id: 'format.italic' },
+    { key: 'u', shift: true, lang: 'de', id: 'format.underline' },
     { key: 'm', id: 'slide.new' },
     { key: 'f', id: 'ui.find' },
     { key: 'h', id: 'ui.replace' },

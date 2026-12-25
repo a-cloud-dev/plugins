@@ -27,6 +27,7 @@ export type Group = { key: string; words: Words; icon: LucideIcon; blocks: reado
 export type Tab = { key: string; words: Words; groups: readonly Group[]; context?: boolean }
 
 export type Host = {
+  back: () => void
   run: (action: Action) => void
   off: (id: string) => boolean
   keys: (id: string) => string | null

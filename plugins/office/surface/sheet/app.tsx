@@ -69,7 +69,7 @@ function useParts(session: SheetSession, readOnly: boolean, latest: { current: {
   }, [session, readOnly, latest])
 }
 
-function ownActions(model: Model): Parts['own'] {
+function ownActions(model: Model, stage: Stage): Parts['own'] {
   const { session, frame, change, editing, state } = model
   const pane = (name: Pane) => (params: Params) => change({ pane: frame.pane === name && !params.open ? null : name })
   return {
@@ -77,6 +77,9 @@ function ownActions(model: Model): Parts['own'] {
     zoom: ({ value }) => model.setZoom(Number(value)),
     zoomSelection: () => model.setZoom('selection'),
     formulaBar: () => change({ formulaBar: !frame.formulaBar }),
+    barHeight: () => change({ bar: frame.bar > 30 ? 30 : 84 }),
+    showCell: () => stage.reveal(state.view.cell.frame),
+    repeat: () => void session.again(),
     whitePage: () => change({ white: !frame.white }),
     picture: () => choosePictures((files) => files.forEach((file) => void insertPicture(session, file))),
     shapeText: ({ typed }) => {
@@ -159,7 +162,7 @@ function useSheet({ session, state, dark, readOnly, field, run, file }: Setting<
     properties: <Properties session={session} readOnly={readOnly} />,
     comments: frame.pane === 'comments',
     form: (name, params) => DIALOGS[name]?.(model, params) ?? null,
-    own: ownActions(model),
+    own: ownActions(model, stage),
     pages: () => printed(session, stage.drawings, file.name),
   }
 }

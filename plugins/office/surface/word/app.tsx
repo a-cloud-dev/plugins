@@ -183,6 +183,9 @@ export const WORD: App<WordSession> = {
   shortcuts: { 'ui.bookmark': 'insert.bookmark' },
   keys: [
     { key: 'f7', plain: true, id: 'ui.spelling' },
+    { key: 'f', shift: true, lang: 'de', id: 'format.bold' },
+    { key: 'k', shift: true, lang: 'de', id: 'format.italic' },
+    { key: 'u', shift: true, lang: 'de', id: 'format.underline' },
     { key: 'f', id: 'ui.find' },
     { key: 'h', id: 'ui.replace' },
     { key: 'k', id: 'ui.link' },

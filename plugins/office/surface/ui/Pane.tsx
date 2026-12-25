@@ -1,9 +1,12 @@
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { use, useEffect, type ReactNode } from 'react'
 import { useWords, type Words } from '../core/words.ts'
+import { HostContext } from './Control.tsx'
 
 export function Pane({ words, left, onClose, children }: { words: Words; left?: boolean; onClose: () => void; children: ReactNode }) {
   const say = useWords()
+  const back = use(HostContext)?.back
+  useEffect(() => () => void setTimeout(() => document.activeElement === document.body && back?.()), [back])
   return (
     <aside className={left ? 'pane left' : 'pane'} aria-label={say(words)} onKeyDown={(event) => event.key === 'Escape' && onClose()}>
       <header>

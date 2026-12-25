@@ -41,11 +41,15 @@ const FIRST: SheetState = {
 
 export const placeKey = ({ sheet, active, ranges }: View): string => `${sheet}:${active.join()}:${ranges.join(';')}`
 
+const PLACED = ['range', 'cell', 'sheet', 'id', 'rows', 'cols', 'chart', 'table']
+const repeatable = (id: string, params: Params) => /^(home|format)\./.test(id) && !PLACED.some((key) => key in params)
+
 export class SheetSession extends Session<SheetState> {
   private place: Frame = [0, 0, 1600, 1000]
   private wanted: Frame | null = null
   private looking = false
   carried = ''
+  private done: [id: string, params: Params] | null = null
 
   constructor(engine: Engine, requested: (request: Request) => void) {
     super(engine, requested, FIRST)
@@ -78,7 +82,12 @@ export class SheetSession extends Session<SheetState> {
     this.store.set({ chosen })
   }
 
+  again(): Promise<unknown> {
+    return this.done ? this.run(...this.done) : Promise.resolve()
+  }
+
   override run(id: string, params: Params = {}): Promise<unknown> {
+    if (repeatable(id, params) && this.commands.get(id)?.changes) this.done = [id, params]
     return id.startsWith('insert.') ? this.inserted(id, params) : this.send(id, params)
   }
 

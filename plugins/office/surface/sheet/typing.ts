@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import type { Params } from '../core/session.ts'
+import { ownChord } from './chords.ts'
 import type { Then, Editing } from './editing.ts'
 import { spanned, LAST_COL, LAST_ROW } from './names.ts'
 import type { SheetSession } from './session.ts'
@@ -7,6 +8,8 @@ import type { Stage } from './stage.ts'
 
 const STEPS: Record<string, readonly [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
 const NATIVE = new Set(['edit.copy', 'edit.cut', 'edit.paste', 'edit.beginEdit', 'file.save', 'file.open', 'file.new', 'file.print', 'file.close'])
+
+const READING = new Set(['ui.goTo', 'ui.find', 'ui.showCell', 'ui.barHeight', 'edit.selectAll', 'edit.goToSpecial'])
 
 type Hands = { session: SheetSession; stage: Stage; editing: Editing; readOnly: boolean; run: (id: string, params?: Params) => void; list: () => void }
 
@@ -93,6 +96,13 @@ export function gridKey(given: Hands, event: KeyboardEvent): boolean {
   if (editing.now) return written(hands, event)
   const far = event.ctrlKey || event.metaKey
   const next = then(event)
+  const { view, status } = session.store.get()
+  const locale = document.documentElement.lang.startsWith('de') ? 'de' : 'en'
+  const own = ownChord(event.nativeEvent, locale, () => ({ ranges: view.ranges, inTable: Boolean(status.table) }))
+  if (own) {
+    if (!readOnly || READING.has(own.id)) run(own.id, own.params)
+    return true
+  }
   if (moved(hands, event) || intoThing(hands, event)) return true
   if (next && !far) run('surface.step', { then: next })
   else if (event.key === 'Escape') {

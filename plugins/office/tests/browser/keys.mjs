@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict'
+import { opened, savedFrom, test } from './opened.mjs'
+import { part } from './zip.mjs'
+
+const until = async (page, ready) => {
+  for (let tries = 0; tries < 60 && !(await ready()); tries += 1) await page.waitForTimeout(50)
+  assert.ok(await ready())
+}
+
+test('closing a pane gives the keys back to the file, in all three apps', async () => {
+  const sheet = await opened('blank-de.xlsx', '.cells canvas')
+  const { keyboard } = sheet.page
+  await keyboard.press('Control+f')
+  await sheet.frame.locator('.pane').getByRole('button', { name: 'Schließen' }).click()
+  await keyboard.type('12')
+  await keyboard.press('Enter')
+  await until(sheet.page, async () => (await sheet.frame.getByRole('combobox', { name: 'Namenfeld' }).inputValue()) === 'A2')
+  await sheet.page.close()
+  for (const [file, drawn] of [['blank-de.docx', '.sheet'], ['pitch-de.pptx', '.stage']]) {
+    const at = await opened(file, drawn)
+    await at.page.keyboard.press('Control+f')
+    await at.frame.locator('.pane').getByRole('button', { name: 'Schließen' }).click()
+    await until(at.page, () => at.frame.locator('body').evaluate(() => document.activeElement?.tagName === 'TEXTAREA'))
+    await at.page.close()
+  }
+})
+
+test('the usual keys of a spreadsheet work: formats, F4 again, plus and minus ask', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  const { keyboard } = at.page
+  await keyboard.type('1234,5')
+  await keyboard.press('Control+Enter')
+  await keyboard.press('Control+Shift+Digit4')
+  await keyboard.press('ArrowDown')
+  await keyboard.type('Summe')
+  await keyboard.press('Control+Enter')
+  await keyboard.press('Control+Shift+F')
+  await keyboard.press('ArrowRight')
+  await keyboard.type('noch eine')
+  await keyboard.press('Control+Enter')
+  await keyboard.press('F4')
+  const dialog = at.frame.getByRole('dialog')
+  for (const [keys, title] of [['Control+-', 'Zellen löschen'], ['Control++', 'Zellen einfügen'], ['F5', 'Gehe zu'], ['Control+l', 'Tabelle erstellen']]) {
+    await keyboard.press(keys)
+    await dialog.getByText(title).first().waitFor()
+    await keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached' })
+  }
+  const file = await savedFrom(at)
+  assert.match(part(file, 'xl/styles.xml'), /€/)
+  const cells = part(file, 'xl/worksheets/sheet1.xml')
+  const style = (cell) => cells.match(new RegExp(`<c [^>]*r="${cell}"[^>]*>`))?.[0].match(/ s="(\d+)"/)?.[1]
+  assert.ok(style('A2'))
+  assert.equal(style('A2'), style('B2'))
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})
+
+test('the menu of a cell opens by key beside the cell', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  await at.page.keyboard.press('ArrowDown')
+  await at.page.keyboard.press('Shift+F10')
+  await at.frame.getByRole('menuitem', { name: 'Neuer Kommentar …' }).waitFor()
+  await at.page.keyboard.press('Escape')
+  await at.page.close()
+})
