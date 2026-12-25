@@ -46,6 +46,15 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 03:54, **Your finds in the platform are very good. The four who are through their round mend them themselves**, in a checkout of a.cloud at 4e3818f9 (SDK 711f257 where needed) on their own machine.
+  **How:** one commit per fault, a test that is red first, then `cargo fmt`, clippy, `cargo xtask verify`, tsc, eslint, vitest and the tests of what you touched. Read `CLAUDE.md` of a.cloud first; its rules hold there. General for every app, no word of your own app in the platform, nothing that weakens a check of rights. Then `git format-patch 4e3818f9` and push the files, with a short README (cause, what you ran, what you did not), on a branch `core-fix/<name>` of this repository, never on your app branch. Do not push to a.cloud. I review each one and join it.
+  - **Chat, `core-fix/bell`:** your 40, a partial load that names only props of the shell does not run the plugin (first: it doubles every click). Then your 41 as `core-fix/installed`: whether an app from `[peers]` is installed; it tells only about apps the plugin itself names there.
+  - **PDF, `core-fix/unsaved`:** your 14, words that are not saved survive an update of the app; with it the editor of Wiki that locks itself without a word when its room is closed with `updated` (`collab/session.ts:243`): the page loads itself again and the cursor stays, and if that is not possible a line says so. Then your 15 as `core-fix/search-ready`.
+  - **Contacts, `core-fix/agenda`:** your 10, the home page asks all installed apps for the day of the person: at the same time, each with a short limit, a slow or broken app is left out and never holds the page, only apps the person may open. Look at the home page as it was before 4d12a29e; for the look use only the parts of `js/ui`.
+  - **Projects, `core-fix/keys`:** the focus after Enter in a cell of a `Table`, and Enter in a `SearchField` inside a `Form` ends there (find of Wiki).
+  - **Later, noted:** an index for parts of words (speed round, right after the release), `render::document` (Wiki; until then it does not stand in the guide as something that works).
+  - All others go on with the round.
+
 - 2026-12-25, 03:03, **Order for all eight: the round before the release.** Do not wait for a word between two pieces; go on with the next point by yourself until all are done, then report once in STATUS.
   1. **Worst lines first:** every line of your score card where we are still *worse* than the original, most used first. Lines that are equal, and new extras, come after the release.
   2. **Everything of the last two days in a real browser** with two people, 1440 and 375, light and dark, by keyboard too. STATUS often says "proven by tests, not in the browser": close exactly those.
