@@ -1,15 +1,14 @@
 use std::collections::BTreeSet;
 
-use crate::post::{Device, Post};
+use crate::device::{Device, greet};
+use crate::post::Post;
 use crate::shelves::Fault;
 
 async fn two() -> (Post, Device, Device) {
     let post = Post::default();
     let ada = Device::new("@ada:x", "A");
     let ben = Device::new("@ben:x", "B");
-    for device in [&ada, &ben, &ada, &ben] {
-        device.greets(&post).await;
-    }
+    greet(&post, &ada, &ben).await;
     (post, ada, ben)
 }
 

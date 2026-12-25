@@ -1,6 +1,7 @@
 mod engine;
 mod gather;
 mod library;
+pub mod policy;
 mod record;
 mod restore;
 mod shelf;

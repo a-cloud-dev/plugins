@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
-use crate::post::{Device, Post};
+use crate::device::{Device, greet};
+use crate::post::Post;
 use crate::shelves::Fault;
 
 const SAID: [(&str, &str); 7] = [
@@ -21,9 +22,7 @@ async fn walk(fault: Option<(&str, usize, Fault)>) -> [usize; 2] {
         let device = if who == "ada" { &ada } else { &ben };
         *device.shelf.fault.lock().unwrap() = Some((at, fault));
     }
-    for device in [&ada, &ben, &ada, &ben] {
-        device.greets(&post).await;
-    }
+    greet(&post, &ada, &ben).await;
     for (who, text) in SAID {
         let (writer, reader) = if who == "ada" {
             (&ada, &ben)
