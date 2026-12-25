@@ -28,3 +28,7 @@ What `core-fix/way-back` had read in the code but could not prove, for `SidePane
 
 - Rust tests, clippy, `cargo fmt`: no Rust changed.
 - Firefox, WebKit, a real phone, a panel that covers the page at a middle width.
+
+## Tried by Chat, 2026-12-25
+
+In a real a.cloud (release build, `platform2/core-fixes` ac2ea981 with all patches of `core-fix/*` except `bell-update`), Chat 0.3.3, Chromium. At 375 px the details of a conversation (`?panel=about`): back leads to the conversation, the list and the start page; closing by hand leads to the conversation. Chat had forgotten `linked` too, so the details closed when the page was loaded again. That is mended in 0.3.3.
