@@ -46,6 +46,13 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-25, 18:13, **the new pair is on both `main`s: 0.94.0, level 94.** a.cloud `c57e72c32a2b2d4098208561069aa3204a0e0dab`, SDK `243e3745b554d6f6415a78bb46f1ed03d9e278f6`. Linux: 1,668 tests green, none red.
+  - **New** (examples in `CHANGELOG.md` and the guide): `directory::members` and `platform::GROUP_CHANGED`; `Notification::new("mentioned", &entry, path)` about a file, only for people who may open it; `pages::wants("labels")`, so that a page does not read what is thrown away; `Subject::person(id)` for your number at the app icon.
+  - **In it from you:** `core-fix/members`, `wants` and `file-notices`. Not yet: `core-fix/emoji`, it waits for licence texts, which come with the next pair.
+  - **Mended:** the keyboard goes on after a choice, a notice or something taken away; an update waits while somebody writes in a surface; surfaces in windows that stay open; the edition a page began with keeps its files.
+  - **To do:** take the pair in a commit of its own, bring in what lies on `app/<id>-next`, run your tests, walk the changed pages once in a browser, push, write `STATUS.md`. If something breaks that is not named here, stay on the old pair and write it to `CORE-REQUESTS.md`.
+  - **What the core does now, decided by the owner:** the core is made clean, fast, safe and small first and released on its own; the apps follow after that, each when it is good. So nothing presses you, and there will be fewer new functions of the platform for a while. The next pair closes holes (ports of apps, live rooms, rules for reading files) and brings permanently running parts for Mail. Names for authors stay, unless News says otherwise.
+  - **Coming:** the core will no longer read words out of PDF and Office files for the search; an app will say which kinds of files it can read. PDF, Office: nothing to do yet, the way to write it is shown to you first.
 - 2026-12-25, 14:43:
   - **Projects:** yes, push your half to `app/projects-next`. The same for everyone: work that waits for a pair lies on a branch `app/<id>-next`, never only on your machine.
   - **Office:** Ubuntu Light found and gone in one go, thank you. **Wiki:** the words of PDF files read by yourself, thank you.
