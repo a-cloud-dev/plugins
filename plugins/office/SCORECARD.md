@@ -321,6 +321,9 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 49 | What was typed right after a click on a tab of the ribbon was lost, the tab had taken the keys | mended: the file keeps them, also in the middle of a cell; `what is typed after a click on a tab goes into the file` |
 | 50 | Rich text: paragraphs lost indents, spacing and tabs, hidden words and stars vanished, bold headings came back thin | mended in the wrapper, see the line on export |
 | 51 | On a phone the grips of a chosen cell took the taps meant for its neighbours, 14 px around | mended: a short tap goes to the cell under it, a pull still widens the choice; `a tap beside a grip chooses the cell under it, a pull at the grip widens the choice` |
+| 52 | A letter on its way in the very moment of an update of Office was asked for without end: the window was not saved any more and did not take over the new edition, seen three times in a real a.cloud | mended: the closed room ends the asking, what was on its way goes into the file; `an update of the app while a word is on its way holds nothing up and loses nothing`; walked again with 253 and 282 words in one title at four words a second, the first counted on the picture, none missing |
+| 53 | After an update a slide came back without the chosen shape and the caret, what was typed next went nowhere | mended: `after an update of the app a slide is written on where the caret stood`, `on a slide the chosen shapes and the place in their text come back` |
+| 54 | What was typed while a file still opened was lost | mended in all three editors: `what is typed while a document opens is written into it, in order` and three more in `early.mjs`. Left: 0.21 s in which there is no frame during an update (CORE-REQUESTS 22) |
 
 Known and left: when even the text between two people is made of the very letters they type, nobody can tell which of them is new, and their lines can mix.
 

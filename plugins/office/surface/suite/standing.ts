@@ -23,7 +23,16 @@ export const placeOf = async (session: Session): Promise<string> => JSON.stringi
 
 export const inSheet = (session: Session, own: unknown): Promise<unknown> => session.attempt('edit.goTo', { reference: areaOf(own as Parameters<typeof areaOf>[0]) })
 
-export const inSlides = (session: Session, own: unknown): Promise<unknown> => session.attempt('slide.go', { index: (own as readonly [number])[0] })
+type Written = { shape: number; anchor: readonly number[]; caret: readonly number[]; cell?: readonly number[]; notes?: boolean }
+
+export async function inSlides(session: Session, own: unknown): Promise<void> {
+  const [index, shapes, text] = own as readonly [number, readonly number[], Written | null]
+  await session.attempt('slide.go', { index })
+  if (shapes?.length) await session.attempt('edit.select', { ids: shapes })
+  if (!text || text.notes) return
+  await session.attempt('text.edit', { id: text.shape, cell: text.cell })
+  await session.attempt('text.select', { anchor: text.anchor, caret: text.caret })
+}
 
 export async function stood<S extends Session>(session: S, at: string, stand: (session: S, own: unknown) => Promise<unknown>): Promise<void> {
   try {

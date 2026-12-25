@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.5.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["You can start typing while a file is still opening: the letters are kept.", "When Office is updated while you write, everything is saved, and a slide goes on where your caret stood."]
+de = ["Du kannst schon tippen, während eine Datei noch geöffnet wird: Die Buchstaben bleiben erhalten.", "Wird Office aktualisiert, während du schreibst, wird alles gespeichert, und eine Folie geht an deiner Schreibmarke weiter."]
+
+[[changelog]]
 version = "0.5.2"
 date = "2026-12-25"
 

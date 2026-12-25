@@ -17,6 +17,7 @@ import { Refused } from '../ui/Refused.tsx'
 import { useTabs } from '../ui/tabs.ts'
 import { Zoom } from '../ui/Zoom.tsx'
 import { useActions } from './actions.ts'
+import { Early } from './early.ts'
 import { useBar } from './bar.ts'
 import type { App, Area, Parts } from './app.ts'
 import { useOpened, type Opened } from './opened.ts'
@@ -50,7 +51,7 @@ function usePrinting(surface: Area, latest: { current: Parts | null }) {
   return { printing, print }
 }
 
-function Loaded<S extends Session>({ app, surface, file, dark, opened, options, vocabulary, requests }: Props<S> & { opened: Opened<S>; options: Options | null; vocabulary: Vocabulary; requests: Requests }) {
+function Loaded<S extends Session>({ app, surface, file, dark, opened, options, vocabulary, requests, early }: Props<S> & { early: Early; opened: Opened<S>; options: Options | null; vocabulary: Vocabulary; requests: Requests }) {
   const say = useWords()
   const { session, saving } = opened
   const readOnly = !file.writable
@@ -70,6 +71,8 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
   useEffect(() => {
     session.sign(file.person)
     refocus()
+    if (readOnly) early.end()
+    else void early.give(() => field.current)
     return surface.onFocus(refocus)
   }, [session, file.person])
   useEffect(() => {
@@ -138,7 +141,9 @@ export function Shell<S extends Session>(props: Props<S>) {
   const options = useMemo(() => (app.correcting ? new Options(app.correcting, file.options, (content) => surface.send('options', content)) : null), [app, surface])
   const vocabulary = useMemo(() => new Vocabulary(file.words, (learned) => surface.send('words', learned)), [surface])
   const orders = useCallback(() => [...(options?.orders() ?? []), ...vocabulary.orders()], [options, vocabulary])
+  const early = useMemo(() => new Early(), [])
   const { step, reason, opened, again, tryPassword } = useOpened(app, surface, file, requests, orders)
+  if (step === 'password' || step === 'failed' || step === 'unreached') early.drop()
   if (!opened) return <Opening file={props.file} assets={props.surface.assets} step={step} reason={reason} onHome={() => props.surface.send('home')} onAgain={again} onPassword={tryPassword} />
-  return <Loaded key={opened.turn} {...props} options={options} vocabulary={vocabulary} opened={opened} requests={requests} />
+  return <Loaded key={opened.turn} {...props} options={options} vocabulary={vocabulary} opened={opened} requests={requests} early={early} />
 }

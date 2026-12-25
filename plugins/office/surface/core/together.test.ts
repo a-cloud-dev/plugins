@@ -191,6 +191,20 @@ test('an update of the app ends the room and says so once, what is written after
   expect(again.words.toSorted()).toEqual(['before', 'later', 'start', 'too'])
 })
 
+test('an update of the app while a word is on its way holds nothing up and loses nothing', async () => {
+  const { cloud, people } = await together('ada', 'ben')
+  const [ada] = people
+  cloud.slow.add('ada')
+  ada?.write('halfway')
+  await later(500)
+  cloud.update()
+  ada?.write('after')
+  const saving = ada?.live.save()
+  await later(8000)
+  expect(await Promise.race([saving, Promise.resolve('stuck')])).toBe('saved')
+  expect(inFile(cloud)).toEqual(['after', 'halfway', 'start'])
+})
+
 test('who comes with a file saved outside the room and who sits in it end with the same text', async () => {
   const { cloud, people } = await together('ada')
   people[0]?.write('mine')

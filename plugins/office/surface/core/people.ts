@@ -39,6 +39,7 @@ export class Cloud {
       send: async (texts, { after, batch = '' }) => {
         await new Promise((go) => setTimeout(go, this.slow.has(name) ? 600 : 10))
         if (this.offline.has(name)) throw new Error('offline')
+        if (!this.seats.includes(seat)) throw new Error('gone')
         const known = this.ops.findLast((op) => op.batch === batch)
         if (known) return { outcome: 'stored', version: known.seq, batch }
         if (after !== this.end) return { outcome: 'behind', version: this.end, batch }

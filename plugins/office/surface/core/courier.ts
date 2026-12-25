@@ -17,6 +17,7 @@ export const WAIT = 'wait'
 export class Courier {
   room: LiveRoom | null = null
   private left = false
+  private isShut = false
   private trimmed = 0
   private calm = 0
   private refused = 0
@@ -34,8 +35,13 @@ export class Courier {
       handlers.onSnapshot?.(state)
       this.bell.ring()
     }
+    const onClosed: LiveHandlers['onClosed'] = (reason) => {
+      this.isShut = true
+      handlers.onClosed?.(reason)
+      this.bell.ring()
+    }
     for (let tries = 0; tries < JOINS && !isAnswered && !this.left; tries += 1) {
-      this.room = await join({ ...handlers, onSnapshot })
+      this.room = await join({ ...handlers, onSnapshot, onClosed })
       entered()
       await this.bell.until(() => isAnswered || this.left, JOIN_MS)
     }
@@ -105,11 +111,11 @@ export class Courier {
 
   private async sent(text: string, after: number, batch: string): Promise<LiveSent> {
     for (;;) {
-      if (!this.room) throw new Error('the room is closed')
+      if (!this.room || this.isShut) throw new Error('the room is closed')
       try {
         return await this.room.send([text], { after, batch })
       } catch {
-        await this.bell.until(() => this.room === null, AGAIN_MS)
+        await this.bell.until(() => this.room === null || this.isShut, AGAIN_MS)
       }
     }
   }

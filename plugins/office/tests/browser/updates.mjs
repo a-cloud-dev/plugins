@@ -34,6 +34,31 @@ test('after an update of the app a document is saved and asks for the new one in
   await at.page.close()
 })
 
+test('after an update of the app a slide is written on where the caret stood', async () => {
+  const at = await opened('pitch-de.pptx', '.stage', 'Ada')
+  await joined(at)
+  await at.page.waitForTimeout(1500)
+  const board = await at.frame.locator('.board').boundingBox()
+  await at.page.mouse.dblclick(board.x + board.width / 2, board.y + board.height * 0.4)
+  await at.page.keyboard.press('Control+Home')
+  for (let step = 0; step < 3; step += 1) await at.page.keyboard.press('ArrowRight')
+  await update(at)
+  const [slide, chosen, text] = JSON.parse(await asked(at))
+  assert.deepEqual([slide, chosen, text.caret], [0, [text.shape], [0, 3]])
+  await at.page.close()
+  const title = (next) => next.frame.locator('.outline-list textarea, .outline textarea').first().inputValue()
+  for (const [caret, word, where] of [[[0, 3], 'Boot', /^.{3}Boot./], [[9, 999], 'Hafen', /Hafen$/]]) {
+    const next = await opened('pitch-de.pptx', '.stage', 'Ada', true, JSON.stringify([slide, chosen, { ...text, anchor: caret, caret }]))
+    await next.page.keyboard.type(word)
+    await next.page.waitForTimeout(500)
+    await next.tab('Ansicht')
+    await next.press('Gliederungsansicht')
+    await next.page.waitForTimeout(500)
+    assert.match(await title(next), where)
+    await next.page.close()
+  }
+})
+
 test('a cell being typed and an open window hold the new app back', async () => {
   const at = await opened('blank-de.xlsx', '.cells canvas', 'Ada')
   await joined(at)
