@@ -1,6 +1,6 @@
-# Status
+# Status: round done. Still worse than the original: spelling in languages other than German and English; rich text a little.
 
-**Now:** the round before the release (order of 03:03), version 0.4.8, server `4e3818f9`, SDK `711f257`.
+**Now:** round done (order of 03:03), version 0.4.9, server `4e3818f9`, SDK `711f257`.
 
 - **1, worst lines:** done: lines and pages break as in the original with Calibri, Cambria, Arial, Times New Roman and Courier New, the fonts with the same widths come along and are fetched only when needed; a new German document lay on Letter, now A4. Spelling in German and English in all three programs, with red waves, F7 and an own dictionary per person. `core-fix/unsaved` was tried with open files of all three kinds; Office now goes on in the new edition by itself. Wide pictures fit a phone. Rich text keeps charts, groups and drawings as pictures in their place. Left as worse: spelling in languages other than German and English.
 - **2, two people in a real browser:** done in documents, sheets, CSV files and presentations, at 1440 and with the second person on a phone at 375 in dark. Found and mended: a running show left its slide when others changed the file, Delete after a quick click took the wrong slide, keys after a tap on a cell were lost.
@@ -10,6 +10,6 @@
 
 **Waits for:** a join that says when it failed (CORE-REQUESTS 18); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11).
 
-**Next:** (0.4.8 brought the missing keys of Excel and Word and hides a hidden formula) the pieces of the score card still worse, small ones first.
+**Next:** spelling in French, Spanish, Dutch, Portuguese, Polish and Danish, from lists that may be used under MPL, BSD or CC BY.
 
-**Questions:** the German word list is made from sources under CC BY-SA 4.0 and lies as a file of its own with its licence (`kit/office/licences/german.txt`), shown under licences. Answer taken: allowed, since only GPL and LGPL are excluded.
+**Questions:** some lists are offered under a choice of GPL, LGPL or MPL. Answer taken: allowed, we take them under MPL and say so; Italian and Swedish exist only under GPL and LGPL and stay out.

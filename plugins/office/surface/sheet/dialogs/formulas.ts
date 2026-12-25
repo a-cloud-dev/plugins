@@ -53,8 +53,9 @@ const shown = (value: unknown): string => {
 }
 
 const evaluate: Make = async (model) => {
-  const found = await model.session.ask<{ formula: string; result: unknown; steps: Step[] }>('formulas.evaluateFormula', { cell: model.state.view.cell.name })
+  const found = await model.session.ask<{ formula: string | null; result: unknown; steps: Step[] }>('formulas.evaluateFormula', { cell: model.state.view.cell.name })
   if (!found) return said(['Evaluate formula', 'Formel auswerten'], ['This cell has no formula.', 'In dieser Zelle steht keine Formel.'])
+  if (!found.formula) return said(['Evaluate formula', 'Formel auswerten'], ['The formula of this cell is hidden as long as the sheet is protected.', 'Die Formel dieser Zelle ist ausgeblendet, solange das Blatt geschützt ist.'])
   const steps = found.steps.slice(0, 40)
   return {
     words: ['Evaluate formula', 'Formel auswerten'],

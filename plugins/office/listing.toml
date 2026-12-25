@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.4.9"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A hidden formula in a protected sheet stays hidden when formulas are shown, watched, evaluated or searched for errors."]
+de = ["Eine ausgeblendete Formel in einem geschützten Blatt bleibt auch beim Anzeigen, Überwachen, Auswerten und bei der Fehlerprüfung verborgen."]
+
+[[changelog]]
 version = "0.4.8"
 date = "2026-12-25"
 

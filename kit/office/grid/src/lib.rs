@@ -4,6 +4,7 @@ mod calendar;
 mod clip;
 mod editor;
 pub mod equation;
+mod hidden;
 mod kept;
 pub mod language;
 mod lists;

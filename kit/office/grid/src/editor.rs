@@ -222,7 +222,11 @@ impl Editor {
     }
 
     pub(crate) fn apply(&mut self, id: &str, params: Json) -> Result<Json, String> {
+        if let Some(value) = self.hidden_step(id, &params) {
+            return Ok(json!({ "value": value, "requests": [] }));
+        }
         let mut value = self.named(id, params)?;
+        self.hide_formulas(id, &mut value);
         if id == "pivot.fields" {
             self.told_order(&mut value);
         }

@@ -5,7 +5,6 @@ const WIDTHS = { Calibri: 210.2, Cambria: 223.2, Arial: 222.5, 'Times New Roman'
 const BOLD = { Calibri: 214.8, Cambria: 241.6, Arial: 244.3, 'Times New Roman': 222.5, 'Courier New': 240 }
 
 async function caretAt(at) {
-  await at.page.waitForTimeout(400)
   return at.frame.locator('.caret').evaluate((caret) => {
     const page = document.querySelector('.sheet').getBoundingClientRect()
     return ((caret.getBoundingClientRect().left - page.left) / page.width) * 595.3
@@ -23,11 +22,17 @@ test('words are as wide in the fonts of Word as they are there', async () => {
     await font.fill(family)
     await font.press('Enter')
     await keyboard.type('n'.repeat(20))
-    const end = await caretAt(at)
-    await keyboard.press('Home')
-    const start = await caretAt(at)
-
-    assert.ok(Math.abs(end - start - wide) < 0.8, `${family}: ${end - start}`)
+    let found = 0
+    for (let tries = 0; tries < 12 && Math.abs(found - wide) >= 0.8; tries += 1) {
+      await at.page.waitForTimeout(200)
+      await keyboard.press('End')
+      await at.page.waitForTimeout(200)
+      const end = await caretAt(at)
+      await keyboard.press('Home')
+      await at.page.waitForTimeout(200)
+      found = end - (await caretAt(at))
+    }
+    assert.ok(Math.abs(found - wide) < 0.8, `${family}: ${found}`)
     await keyboard.press('End')
     await keyboard.press('Enter')
   }

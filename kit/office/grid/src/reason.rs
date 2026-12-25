@@ -1,6 +1,7 @@
 use gridcraft_engine::calc::is_known_function;
 use gridcraft_engine::calc::recalc::evaluate_inner_expr;
 use gridcraft_engine::core::{CellError, CellRef, RangeRef, Value};
+use gridcraft_engine::display::formula_hidden;
 use gridcraft_engine::formula::{BinOp, Expr, RefKind, Reference, print, quote_sheet};
 use gridcraft_engine::model::{Sheet, Workbook};
 use serde_json::{Value as Json, json};
@@ -270,6 +271,9 @@ impl Editor {
             return Ok(Json::Null);
         };
         let held = wb.sheet(sheet).ok_or("no such sheet")?;
+        if formula_hidden(wb, held, at) {
+            return Ok(Json::Null);
+        }
         let Some(error) = held.value(at).as_error() else {
             return Ok(Json::Null);
         };

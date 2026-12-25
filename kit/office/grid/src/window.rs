@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use gridcraft_engine::cf::CfCache;
 use gridcraft_engine::core::{CellRef, RangeRef, Value};
+use gridcraft_engine::display::formula_hidden;
 use gridcraft_engine::model::{LineIndex, Sheet, Style, Workbook};
 use gridcraft_engine::numfmt::format_general_fit;
 use serde_json::{Value as Json, json};
@@ -270,7 +271,9 @@ impl Painter<'_> {
             return (plain(String::new()), 0);
         }
         let formula = self.sheet.cell(cell).and_then(|held| held.formula.as_ref());
-        if let Some(formula) = formula.filter(|_| self.sheet.show_formulas) {
+        if let Some(formula) = formula
+            .filter(|_| self.sheet.show_formulas && !formula_hidden(self.wb, self.sheet, cell))
+        {
             let text = self.language.formula_out(&format!("={}", formula.text));
             return (plain(text), 0);
         }
