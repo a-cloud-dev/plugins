@@ -6,6 +6,8 @@ Each entry says what is missing, what a user notices today, and the interface th
 
 With SDK 9e4384e (0.91.0): 23 the card above a calendar, 30 an optional app that is missing ("Calendar" says so and offers "Meet now"; a calendar installed later is found by itself), the main part of 32, and `onBack` of `AppHeader`.
 
+With SDK 8abe0cf (0.93.1) and a.cloud 335dd94: 39 `acloud-plugin add calendar` fits, 41 `peer::is_installed` (without the calendar app nothing speaks of a calendar), 40 the bell no longer runs the app a second time, the name `Guest` of 31, and the words beside our setting.
+
 **Taken over by the app** with rooms and messages in our own tables (2026-12-24): 7 sending later, 8 channels anyone may join, 9 lists of mentions and files, 10 the other person of a direct message, 12 files without a copy, 13 the stand-in.
 
 ## 32. News that carries its data
@@ -62,7 +64,7 @@ Wished: `Page` draws its title and the buttons beside it in the part that scroll
 
 ## 29. Meetings on the calendar app
 
-Done on 2026-12-24: `src/datebook.rs` calls `calendars`, `between`, `plan` and `cancel` of the calendar app (its commit `bac76b7`) and hears `DATES_CHANGED`; `acloud::collections` is gone from chat. Without the calendar the page says so and keeps "Meet now" and "Join with a link". When `acloud::caller()` comes, our name goes away as the first argument.
+Done on 2026-12-24: `src/datebook.rs` calls `calendars`, `between`, `plan` and `cancel` of the calendar app (its commit `bac76b7`) and hears `DATES_CHANGED`; `acloud::collections` is gone from chat. Without the calendar the page says so and keeps "Meet now" and "Join with a link". `acloud::caller()` is there since 0.93.1; our name as the first argument goes away once the calendar app drops it.
 
 Tried on 73fdd82f with the real calendar app beside chat and two people: a planned meeting stands with the guest after 0.5 s and is gone 1.7 s after it was called off, both without loading again.
 
@@ -71,14 +73,6 @@ Tried on 73fdd82f with the real calendar app beside chat and two people: a plann
 **Who is free** is done, with `busy` of the calendar app (its commit `88fd3b9`): the form for a meeting names who is not free and offers other times. We only show what the calendar answers.
 
 **Wished from the calendar app:** a new person's calendar is shown to nobody, so the form mostly says "Calendar not shown to you". In Teams everybody of the organisation sees free and busy from the start, without titles. That is a decision of the owner; if wanted, it is a default share `busy` for everybody.
-
-## 39. The description of an event fits only one of the two pairs
-
-SDK 9e4384e writes `text = "..."` for an event in `deps/<app>.events.toml`, SDK 7577993 (its commit `cc2f07b`) a table of languages. Each refuses the file of the other, so chat with the calendar cannot be packed by both from one commit. Wished: the new one also reads the old sentence as English; until then a plugin runs `acloud-plugin add calendar` with the pair it is packed with.
-
-## 31. Names that an `export` module cannot use
-
-A `struct Guest` in `#[acloud::export]` clashes with the generated trait `Guest` (E0574, E0782, pointing at the attribute), and a type `Plan` beside a function `plan` clashes in the description. Wished: other generated names, or an error that says which name is taken.
 
 ## 6. Rooms in the search of the cloud
 
@@ -171,22 +165,18 @@ Seen at 375 px with a.cloud 805397b1, an open conversation with `Page fill`, `Ap
 5. **A calendar in the evening opens in the morning.** At 21:40 the grid of today begins at 8:00, the line of now and a meeting just planned for 22:00 are out of sight. Wished: today opens where now is, when that is outside of `workHours`.
 6. **A call shows two cards** on the pages of chat: ours with Accept and Decline, and above it "Ben Cole is calling, Open" of the cloud. Wished: `[notifications.ringing] own_card = true`, and the cloud shows no card for it while a page of the app is open.
 
-## 40. The bell loads the whole page a second time
+## 31. A type and a function of the same name in an `export` module
 
-Seen with a.cloud 4e3818f9 in the network of the browser: after every step to another page the shell asks for the same address again with `X-Inertia-Partial-Data: notifications` (`inertia::defer` for the notices in `server/src/http/middleware/inertia.rs`). A page of a plugin is built in full for it, although only the notices are wanted: in Chat with 300 rooms 91 to 116 ms of the server for each click, so every click costs twice.
+A type `Plan` beside a function `plan` clashes in the description. Wished: an error that says which name is taken, as there now is for `Guest`.
 
-**Built:** a patch for a.cloud on the branch `core-fix/bell`; the bell takes 14 ms instead of 94.
+## 42. An update waits for a text field, not for a `Surface`
 
-**Wished:** a partial load that names only props of the shell does not run the plugin, or the bell has an address of its own.
+Seen with a.cloud 335dd94: somebody types a message without a pause while a new edition of Chat is installed. The page is renewed at once, the frame is loaded again, and the letters of about 0.7 seconds are gone ("the crane is booked for monday" became "the crane is r monday"). It happened in both runs that came to their end; two more were cut short. It was so before this pair too.
 
-**Until then:** nothing, the second answer changes nothing on the page.
+The reason: `isWriting()` in `ui/hooks/writing.ts` listens to `input` in the document of a.cloud. What is typed inside the frame of a surface never gets there.
 
-## 41. Is an app there that a plugin may do without?
+**Wished:** a surface tells the shell that somebody writes in it, by itself, as a field does: the script a.cloud puts into the frame hears `input` and `focusout` and sends both on, with the same minute and the same end when the field is left. Then `isWriting()` is right for every app that writes in a surface.
 
-A call to `calendar` answers `Unavailable` when the app is not installed and also when it is only down for a moment. In a cloud without a calendar nothing should speak of one, in a cloud whose calendar is down people must be told.
+**Why not `unsaved` of `Page`:** it also asks before the page is left. Our draft is kept after 0.4 seconds and when the window loses the keyboard, so nothing is lost by leaving, and people would be asked with every quick change of a chat.
 
-**Wished:** `acloud::peer::is_installed("calendar")` for an app that was added with `acloud-plugin add`, cheap enough for every page.
-
-**Built:** patches for a.cloud and the SDK on the branch `core-fix/installed`.
-
-**Until then:** Chat says "The calendar cannot be reached" only to those who have planned something, and offers a meeting right now to everybody else. The name of the area stays "Calendar".
+**Until then:** nothing is worked around. An update costs whoever is typing at that moment up to a second of letters; what was typed before is kept.

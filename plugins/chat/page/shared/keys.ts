@@ -1,4 +1,3 @@
-import { useVisit } from '@a-cloud/ui'
 import { post, type Frame } from '../generated.ts'
 import type { Act } from './act.ts'
 import { neighbour, pathOf } from './rooms.ts'
@@ -12,11 +11,10 @@ export async function startCall(act: Act, room: string, audio: boolean): Promise
 }
 
 export function useDoes(frame: Frame, room: string | undefined, act: Act, open: (what: Opened) => void, done = ''): Does {
-  const visit = useVisit()
-  const go = (path: string) => () => void visit('get', path)
+  const go = (path: string) => () => act.go(path)
   const step = (way: 1 | -1, onlyUnread: boolean) => () => {
     const next = neighbour(frame, room, way, onlyUnread)
-    if (next) void visit('get', pathOf(next.id))
+    if (next) act.go(pathOf(next.id))
   }
   const answer = (audio: boolean) => () => {
     if (frame.ringing) void startCall(act, frame.ringing.room, audio)
@@ -30,7 +28,7 @@ export function useDoes(frame: Frame, room: string | undefined, act: Act, open: 
     team: () => open('team'),
     shelf: (shelf) => open(shelf === undefined ? 'shelf' : { shelf: Number(shelf) }),
     shelfWith: (room) => open(room === undefined ? 'shelf' : { sorted: room }),
-    meeting: () => open('meeting'),
+    meeting: () => (frame.calendar ? open('meeting') : act.go('/meetings')),
     poll: () => (room === undefined ? undefined : open({ poll: room })),
     folder: (folder) => (room === undefined ? undefined : open({ folder: folder ?? '' })),
     acceptVideo: answer(false),
@@ -55,13 +53,13 @@ export function useDoes(frame: Frame, room: string | undefined, act: Act, open: 
   }
 }
 
-export const PAGE_KEYS: [string, string, string][] = [
+export const pageKeys = (calendar: boolean): [string, string, string][] => [
   ['g', 'jump', 'keys.jump'],
   ['n', 'message', 'message.new'],
   ['?', 'shortcuts', 'keys.title'],
   ['1', 'activity', 'nav.activity'],
   ['2', 'chat', 'nav.chat'],
   ['3', 'teams', 'nav.teams'],
-  ['4', 'meetings', 'nav.meetings'],
+  ['4', 'meetings', calendar ? 'nav.meetings' : 'nav.meet'],
   ['5', 'calls', 'nav.calls'],
 ]

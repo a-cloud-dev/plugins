@@ -4,6 +4,11 @@ why = { en = "Carries picture and sound of calls (LiveKit)", de = "Überträgt B
 [signing.media_key]
 why = { en = "Signs who may enter a call: the secret of the key of the media server", de = "Unterschreibt, wer in einen Anruf darf: das Geheimnis zum Schlüssel des Medienservers" }
 
+[settings.media_key_name]
+name = { en = "Key name of the media server", de = "Schlüsselname des Medienservers" }
+hint = { en = "The name of the key pair in the settings of LiveKit. Its secret is entered under the keys of this app.", de = "Der Name des Schlüsselpaars in den Einstellungen von LiveKit. Sein Geheimnis wird bei den Schlüsseln dieser App eingetragen." }
+example = { en = "chat-calls" }
+
 [notifications.reminder]
 en = "Reminder: {title}"
 de = "Erinnerung: {title}"

@@ -17,6 +17,7 @@ fn a_planned_meeting_stands_in_the_calendar_and_has_a_conversation() {
     let path = go(office.post("/meetings", planned("plan")));
     assert_eq!(go(office.post("/meetings", planned("plan"))), path);
     let coming = "/meetings?from=2027-02-28T00:00:00Z";
+    assert_eq!(office.props(coming)["frame"]["calendar"], true);
     let line = office.props(coming)["meetings"].clone();
     assert_eq!(line.as_array().map(Vec::len), Some(1));
     assert_eq!(line[0]["title"], "Crane, tides; and more");
@@ -117,12 +118,32 @@ fn without_a_calendar_nothing_is_planned_and_everything_else_goes_on() {
     let mut office = Office::start();
     let before = office.props("/meetings");
     assert_eq!(before["meetings"], Value::Null);
-    assert_eq!(before["planned"], false);
+    assert_eq!(before["frame"]["calendar"], false);
     assert_eq!(refused(&office.post("/meetings", planned("plan"))), 422);
     let after = office.props("/meetings");
     assert_eq!(after["frame"]["rooms"], before["frame"]["rooms"]);
     let now = json!({"title": "Tides", "key": "now"});
     assert!(go(office.post("/meetings/now", now)).starts_with("/call/"));
+}
+
+#[test]
+fn a_calendar_that_is_down_is_still_spoken_of() {
+    let mut office = Office::start();
+    office
+        .app
+        .stand_ins()
+        .peer("calendar::between", |_: (String, i64, i64)| {
+            Err::<Vec<chat::calendar::Dated>, _>(acloud::peer::Failure::Unavailable.into_error())
+        });
+    office
+        .app
+        .stand_ins()
+        .peer("calendar::calendars", |(): ()| {
+            Err::<Vec<String>, _>(acloud::peer::Failure::Unavailable.into_error())
+        });
+    let props = office.props("/meetings");
+    assert_eq!(props["frame"]["calendar"], true);
+    assert_eq!(props["meetings"], Value::Null);
 }
 
 #[test]

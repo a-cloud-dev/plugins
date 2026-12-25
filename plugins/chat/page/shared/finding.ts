@@ -38,7 +38,7 @@ export function toldSearch(frame: Frame, t: (key: string) => string, own?: Pick<
         const name = titleOf(room, t('room.nameless')).slice(0, MOST_LETTERS)
         return { id: `${ROOM}${room.id}`, label: team ? `${name} · ${team.slice(0, 40)}` : name, icon: iconOf(room.kind) }
       }),
-      ...THINGS.map(({ text, ...thing }) => ({ ...thing, label: t(text) })),
+      ...THINGS.filter(({ id }) => frame.calendar || id !== 'meeting').map(({ text, ...thing }) => ({ ...thing, label: t(text) })),
     ],
   }
 }

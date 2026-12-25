@@ -91,7 +91,7 @@ export function Join({ frame, title, problem }: JoinData) {
   return (
     <Frame title={title || t('meeting.join')} frame={frame} at="meetings" act={act} writing>
       <Empty icon={problem ? 'calendar' : 'people'} title={problem ? t('problem.meetingCode') : t('join.waiting').replace('{title}', title)} body={problem ? undefined : t('join.about')}>
-        <Button onPress={() => act.go('/meetings')}>{t('nav.meetings')}</Button>
+        <Button onPress={() => act.go('/meetings')}>{t(frame.calendar ? 'nav.meetings' : 'nav.meet')}</Button>
       </Empty>
     </Frame>
   )

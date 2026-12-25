@@ -47,6 +47,22 @@ en = "Activity in the dark look, with the place opened beside the list"
 de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
+version = "0.3.7"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Without the Calendar app nothing in Chat speaks of a calendar: you meet right now or with a link.", "An administrator reads beside the setting for the media server what it is for."]
+de = ["Ohne die App Kalender spricht im Chat nichts von einem Kalender: Du triffst dich sofort oder mit einem Link.", "Wer verwaltet, liest neben der Einstellung für den Medienserver, wozu sie dient."]
+
+[[changelog]]
+version = "0.3.6"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["An encrypted chat keeps no readable draft and takes no readable message, from no program either."]
+de = ["Ein verschlüsselter Chat bewahrt keinen lesbaren Entwurf auf und nimmt keine lesbare Nachricht an, auch von keinem Programm."]
+
+[[changelog]]
 version = "0.3.5"
 date = "2026-12-25"
 
