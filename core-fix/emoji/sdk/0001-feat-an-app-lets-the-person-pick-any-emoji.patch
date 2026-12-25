@@ -1,0 +1,122 @@
+From 877a7f2dcf60ff47c59141744a6e15c598277fbd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 08:41:17 +0000
+Subject: [PATCH] feat: an app lets the person pick any emoji
+
+EmojiPicker without a value is a button that adds one, with a value a field.
+It needs level 93. The version and UI_LEVEL stay: the join raises them.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GFDf7w3Au8BUNc51KhwNfG
+---
+ guide/pages.md        |  7 ++++++-
+ ui/src/components.ts  |  2 ++
+ ui/src/contract.ts    |  1 +
+ ui/src/level.ts       |  2 +-
+ ui/test/emoji.test.ts | 17 +++++++++++++++++
+ 5 files changed, 27 insertions(+), 2 deletions(-)
+ create mode 100644 ui/test/emoji.test.ts
+
+diff --git a/guide/pages.md b/guide/pages.md
+index 869eaec..60cb1fb 100644
+--- a/guide/pages.md
++++ b/guide/pages.md
+@@ -307,6 +307,7 @@ definePlugin({ views: { Tasks } })
+ | `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
+ | `MultiSelectField` | several choices out of options |
+ | `DateField` | a day, as `YYYY-MM-DD` or empty |
++| `EmojiPicker` | any emoji: groups, search by name in the person's language, the last ones used first. Without `value` it is a button that adds one, such as a reaction; with `value` (also an empty one) it is a field that shows it and can empty it. `onChange` gets the emoji, or `""` |
+ | `TimeField` | a time of day, as `HH:MM` or empty |
+ | `Properties` | rows of a thing, each with its label beside the value |
+ | `Property` | one row of `Properties`; a field inside it is edited in place; `to` makes the value a link, `copy` puts a button beside it that copies this text |
+@@ -646,7 +647,7 @@ A field inside a `Property` shows as plain text until it is clicked. A toolbar
+ is one `Row`.
+ 
+ ```tsx file=details.tsx
+-import { DateField, definePlugin, MultiSelectField, Page, Properties, Property, Row, SearchField, Select, Spacer, TextField, ToggleChip, useState } from '@a-cloud/ui'
++import { DateField, definePlugin, EmojiPicker, MultiSelectField, Page, Properties, Property, Row, SearchField, Select, Spacer, TextField, ToggleChip, useState } from '@a-cloud/ui'
+ 
+ function Details() {
+   const [query, setQuery] = useState('')
+@@ -654,6 +655,7 @@ function Details() {
+   const [status, setStatus] = useState('todo')
+   const [labels, setLabels] = useState(['ports'])
+   const [due, setDue] = useState('')
++  const [mark, setMark] = useState('⚓')
+   const [points, setPoints] = useState('3')
+   return (
+     <Page title="HAR-4">
+@@ -673,6 +675,9 @@ function Details() {
+         <Property label="Due">
+           <DateField label="Due" value={due} onChange={setDue} />
+         </Property>
++        <Property label="Mark">
++          <EmojiPicker label="Mark" value={mark} onChange={setMark} />
++        </Property>
+         <Property label="Points">
+           <TextField label="Points" value={points} onCommit={setPoints} />
+         </Property>
+diff --git a/ui/src/components.ts b/ui/src/components.ts
+index b44a8c7..1c69c07 100644
+--- a/ui/src/components.ts
++++ b/ui/src/components.ts
+@@ -100,6 +100,8 @@ export const IconButton = tag('IconButton')
+ export const MultiSelectField = tag('MultiSelectField')
+ export const DateField = tag('DateField')
+ export const TimeField = tag('TimeField')
++/** Any emoji, found by its name in the person's language. With `value` it is a field, without a button that adds one. */
++export const EmojiPicker = tag('EmojiPicker')
+ export const Properties = tag('Properties')
+ export const Property = tag('Property')
+ export const SearchField = tag('SearchField')
+diff --git a/ui/src/contract.ts b/ui/src/contract.ts
+index a538aec..54d8cc3 100644
+--- a/ui/src/contract.ts
++++ b/ui/src/contract.ts
+@@ -139,6 +139,7 @@ export const contract = {
+   Select: component('none', { label: short, value: short, options, disabled: flag, search: flag, compact: flag }, { change: short }),
+   MultiSelectField: component('none', { label: short, values: chosen, options, disabled: flag }, { change: chosen }),
+   DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
++  EmojiPicker: component('none', { label: short, value: v.optional(key), disabled: flag }, { change: key }),
+   Properties: component('nodes', { label: v.optional(short) }, {}),
+   Property: component('nodes', { label: short, to: v.optional(address), copy: v.optional(address) }, {}),
+   TimeField: component('none', { label: short, value: time, error: v.optional(short), disabled: flag }, { change: time }),
+diff --git a/ui/src/level.ts b/ui/src/level.ts
+index d089580..53bf30b 100644
+--- a/ui/src/level.ts
++++ b/ui/src/level.ts
+@@ -43,7 +43,7 @@ Object.assign(SINCE, { FileBar: 80, 'icon:files': 80, 'Page.search': 81, 'TextFi
+ Object.assign(SINCE, { 'Page.unsaved': 87, 'Page.heading': 87, 'ListItem.below': 87, 'icon:restore': 87, 'icon:types': 87 })
+ SINCE['AppHeader.back'] = 90
+ Object.assign(SINCE, { 'NavItem.press': 91, 'NavItem.pressed': 91, 'Page.onSettings': 91 })
+-SINCE['NavItem.outside'] = 93
++Object.assign(SINCE, { 'NavItem.outside': 93, EmojiPicker: 93 })
+ const LEADS_OUT = /^(mailto:|tel:|sms:|https:)/i
+ const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
+ 
+diff --git a/ui/test/emoji.test.ts b/ui/test/emoji.test.ts
+new file mode 100644
+index 0000000..3d45d05
+--- /dev/null
++++ b/ui/test/emoji.test.ts
+@@ -0,0 +1,17 @@
++import { safeParse } from 'valibot'
++import { expect, test } from 'vitest'
++import { contract } from '../src/contract.ts'
++import { missing } from '../src/level.ts'
++import type { WireNode } from '../src/protocol.ts'
++
++test('an emoji picker adds one, or holds one and can be emptied', () => {
++  const { props, events } = contract.EmojiPicker
++  expect([{ label: 'Add a reaction' }, { label: 'Mark', value: '' }, { label: 'Mark', value: '⚓', disabled: true }].map((one) => safeParse(props, one).success)).toEqual([true, true, true])
++  expect([{}, { label: 'Mark', value: 5 }, { label: 'Mark', value: 'x'.repeat(201) }].map((one) => safeParse(props, one).success)).toEqual([false, false, false])
++  expect(['⚓', '👩‍👩‍👧‍👦', '', null].map((one) => safeParse(events.change, one).success)).toEqual([true, true, true, false])
++})
++
++test('a cloud that does not know it says it is too old', () => {
++  const nodes: WireNode[] = [[1, 'EmojiPicker', { label: 'Mark' }, [], []]]
++  expect([missing(nodes, 92), missing(nodes, 93)]).toEqual(['EmojiPicker', null])
++})
+-- 
+2.43.0
+
