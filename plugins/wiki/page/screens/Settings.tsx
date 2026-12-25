@@ -8,6 +8,7 @@ import { Frame } from '../shared/Frame.tsx'
 import { ShortcutSettings } from '../shared/Shortcuts.tsx'
 import { ACCESS, readRole, ROLES } from '../shared/roles.ts'
 import { EVERYONE, type FrameData, type Grant, type Party, type Space, type TemplateRow } from '../shared/types.ts'
+import { inWords } from '../shared/visits.ts'
 
 export type SettingsData = { frame: FrameData; grants: Grant[]; templates: TemplateRow[] }
 
@@ -16,7 +17,7 @@ function Details({ space, act }: { space: Space; act: Act }) {
   const form = useForm({ name: space.name, description: space.description, emoji: space.emoji, colour: space.colour })
   return (
     <Section title={t('settings.details')}>
-      <Form error={form.error} onSubmit={() => form.put(put(`/spaces/${space.key}`), { onSuccess: () => act.say(t('saved')) })}>
+      <Form error={form.error ?? inWords(form.errors, t).visit} onSubmit={() => form.put(put(`/spaces/${space.key}`), { onSuccess: () => act.say(t('saved')) })}>
         <Stack gap={3}>
           <TextField label={t('space.name')} required maxLength={120} {...form.field('name')} />
           <TextField label={t('emoji.pick')} hint={t('emoji.hint')} maxLength={16} {...form.field('emoji')} />

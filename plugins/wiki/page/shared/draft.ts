@@ -1,10 +1,10 @@
 import { useCall, useEffect, useRef, useState, type Doc } from '@a-cloud/ui'
 import { useUnsent } from './unsent.ts'
+import { isLost } from './visits.ts'
 
 const PAUSE = 1200
 const AGAIN = 5000
 const LONGEST = 8000
-const LOST = /^failed \d+$/
 type Text = { title: string; doc: Doc | null }
 export type Status = 'saved' | 'saving' | 'unsaved' | 'failed' | 'fresh'
 type State = { status: Status; reason: string }
@@ -14,7 +14,7 @@ const EMPTY: Doc = { type: 'doc', content: [{ type: 'paragraph' }] }
 
 export const pauseFor = (waited: number): number => Math.max(0, Math.min(PAUSE, LONGEST - waited))
 
-export const told = (failure: string): string => (LOST.test(failure) ? '' : failure)
+export const told = (failure: string): string => (isLost(failure) ? '' : failure)
 
 function useTimer() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)

@@ -5,6 +5,7 @@ export const sharing = {
   'access.none': "Nur Personen mit Zugriff",
   'access.view': "Alle dürfen ansehen",
   'act.busy': "Die letzte Aktion läuft noch. Versuche es gleich noch einmal.",
+  'act.lost': "Das ist nicht angekommen. Prüfe die Verbindung und versuche es noch einmal.",
   'ask.allow': 'Zustimmen',
   'ask.body': 'Es gibt sie nicht, oder du hast keinen Zugriff. Falls es sie gibt, erreicht deine Frage alle, die sich darum kümmern.',
   'ask.decline': 'Ablehnen',

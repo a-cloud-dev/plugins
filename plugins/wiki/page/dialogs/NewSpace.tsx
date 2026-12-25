@@ -2,6 +2,7 @@ import { Button, Dialog, Form, Row, Select, Stack, Text, TextField, useForm, use
 import { post } from '../generated.ts'
 import { ACCESS, readRole } from '../shared/roles.ts'
 import type { Role } from '../shared/types.ts'
+import { inWords } from '../shared/visits.ts'
 
 const STARTERS = ['team', 'knowledge', 'project', 'blank']
 const PERSONAL = 'personal'
@@ -21,7 +22,7 @@ export function NewSpace({ personal, onClose }: { personal: boolean; onClose: ()
   const rename = (name: string) => form.setData(ownKey ? { name } : { name, key: keyFrom(name) })
   return (
     <Dialog title={t('space.new')} open onClose={onClose}>
-      <Form error={form.error} onSubmit={() => form.post(post(own ? '/personal' : '/spaces'))}>
+      <Form error={form.error ?? inWords(form.errors, t).visit} onSubmit={() => form.post(post(own ? '/personal' : '/spaces'))}>
         <Stack gap={3}>
           <Select label={t('space.starter')} value={form.data.starter} onChange={(starter) => form.setData({ starter })} options={starters.map((value) => ({ value, label: t(`starter.${value}`) }))} />
           {own ? (
