@@ -63,7 +63,7 @@ fn every_template_the_page_offers_makes_a_project_that_works() {
     let page = include_str!("../page/kinds.ts");
     let listed = page.split_once("\n}").unwrap().0;
     let kinds: Vec<&str> = listed.split('\'').skip(1).step_by(2).collect();
-    assert_eq!(kinds.len(), 65);
+    assert_eq!(kinds.len(), 73);
     for (at, kind) in kinds.iter().enumerate() {
         let key = format!("KEY{at}");
         let body = json!({"key": key, "name": kind, "kind": kind, "examples": true});

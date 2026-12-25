@@ -1,8 +1,8 @@
 # Scorecard: Projects against Jira
 
-State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
+State of 2026-12-25. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 73 functions 3 are better than in Jira, 61 equal, 7 worse and 2 missing. The page has 185,004 bytes when compressed, of 250 KB, the built plugin 5,558,534. Checked with SDK 9e4384e and a.cloud 52ea6e80: `acloud-plugin check` and `build` are green, 304 tests of the server and 147 of the page pass.
+**Not finished.** Of 73 functions 3 are better than in Jira, 62 equal, 6 worse and 2 missing. The built plugin has 5,779,394 bytes. Checked with SDK 8abe0cf and a.cloud 335dd949: `acloud-plugin check` and `build` are green, 326 tests of the server and 177 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -111,7 +111,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Automation. *Add rules to your team-managed board*, *Jira automation triggers*, *Jira automation actions* | 2 | equal | `tests/automation.rs`, `tests/rule_actions.rs`, `tests/reach.rs`, `tests/code.rs`, `tests/web_requests.rs`, `tests/rule_calls.rs`, `tests/rule_once.rs`, `page/rules.test.ts`, `page/settings.test.ts`, B: twenty-six events, among them a sprint or a version that is created, a link made or removed, a file, a move from another project, logged time, every hour, chosen days at a chosen hour in the time zone of the author (`54-rule-at-an-hour`), a call from another service with an address and a secret of its own, and a start by hand from the menu of an issue; a rule listens to several of the seventeen events that happen to one issue; branches, otherwise; twenty-nine actions: every field, own fields, link, create, clone, log time, watch, archive, delete (the log still names the issue), a web request with headers; twenty-one words filled in, also the person who started it, and texts that count issues, list up to twenty of them, shift a day and calculate, over the issues of the project that everybody in it may see (`tests/rule_texts.rs`); log, rules over several projects, how many issues a condition fits, run now, copy; `16-rules`, `38-run-a-rule-now`, `51-rule-in-the-menu`; a step that runs once for the whole run and needs no issue: every Monday one issue, one web request or one notice for a release (`56-rule-that-runs-once`; until 2026-12-24 a release with 40 issues sent 40 requests). Missing beside Jira: times between the hours |
 | Roles and rights. *Add users and agents to space roles in your space* | 2 | equal | `tests/access.rs`, `tests/rights.rs`, B |
 | Shared settings for several projects. *Use custom space templates* | 1 | equal | `tests/shared_settings.rs`, B |
-| Templates. *What are the space templates?* | 1 | worse | `tests/templates.rs`, B, `27-templates`: `page/work.test.ts`, sixty-five in nine areas (thirty-two new on 2026-12-25, the last twenty: customer feedback, new customers, changes, access rights, moving systems, security findings, data protection, legal matters, suppliers, invoices, leaving, trips, office move, meetings, lessons, press, film, experiments, club, improvements; the public page of Jira shows at least 70 cards, several of them for the same kind of work), from Scrum to hiring, incidents, contracts, tenders, maintenance and translations, each with its own types, statuses, questions in the description and examples, in the language of the page; Jira has dozens |
+| Templates. *What are the space templates?* | 1 | equal | `tests/templates.rs`, `page/work.test.ts`, B, `64-templates`: seventy-three in nine areas, from Scrum to hiring, production and donations, each with its own types, statuses, questions in the description and examples in the language of the page. What was compared stands below under "Templates beside those of Jira" |
 | Forms, requests from outside. *What are forms and what can they do?* | 2 | worse | `tests/forms.rs`, `page/forms.test.ts`, B: own wording, required answers, own fields, order, label, files, questions that depend on an answer; somebody without access hands in, sees how it is doing and nothing else; `17-forms`, `17-forms-question`. Nobody without an account |
 | Shortcuts of a project. *Add, edit, or delete a shortcut*° | 1 | equal | `tests/web_links.rs`, `page/issue.test.ts`, B: administrators add, change and remove them, everybody finds them on the summary; `20-shortcuts`. There they stand in the side bar of the project |
 | Chat, mail, calendar of others. *Get Jira notifications in Slack* | 1 | worse | `tests/web_requests.rs`: a rule writes into any chat that takes a web request. Nothing comes back from there, and no mail comes in |
@@ -159,6 +159,26 @@ Clicks and keys, without typing the text. "Jira" is counted from its documentati
 4. Plan over several projects, goals, time sheets and security levels are part of it, not of a dearer edition or an extra app.
 5. Without a project the first button makes one, "Start with example issues" fills the form: three clicks to a full board. A new project can start with an example that fills board, backlog, roadmap and reports, and is told apart by its label.
 6. It runs on the own server, complete in German and English.
+
+## Templates beside those of Jira
+
+The public page of Jira was read again on 2026-12-25. It names no number, says "dozens" and shows 70 names before the text that could be read breaks off, so there may be more. Every one of the 70 has a counterpart here:
+
+| Their names, by kind of work | Ours |
+| --- | --- |
+| Scrum, sprint and product backlog, sprint review, agile plan and roadmap, agentic engineering (9) | Scrum, with the roadmap and the reports every project has |
+| Kanban, project board, workflow, task and project lists, tracking, project management (10) | Kanban, simple tasks, own work |
+| Timeline, schedule, Gantt, annual and top-level planning, portfolio, cross-team, breakdowns, status report (12) | milestones, and the roadmap, the calendar and the plan over several projects |
+| Bugs, issue log and tracker, acceptance test, requirements, DevOps (7) | faults, testing, requirements, operations and delivery (new) |
+| Product strategy, development, launch, go to market (4) | product strategy (new), launch, ideas |
+| Content, editorial and social calendar, campaigns, mail, SEO and content audit, assets, web design (12) | content, social media, campaigns, newsletters, audit, design, website |
+| Sales, leads, tenders, procurement (4) | sales, tenders, purchasing |
+| Hiring, new colleagues, appraisals (3) | the same three |
+| Expenses, budget, closing the month (3) | the same three |
+| Approvals, house rules, infringements, process control (4) | approvals, policies, rights, inspections (new) |
+| Events, run of show, construction, punch list, production (6) | events, rundown, construction, snags, production (new) |
+
+Ours without a counterpart among those 70 are for example data protection, trips, returns, time off, partnerships, donations, film and a club. Where Jira has a template of its own for a view, such as a Gantt chart, ours is a page of every project instead of a choice at the start.
 
 ## Speed with much data, before the core gets faster
 

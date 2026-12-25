@@ -1,12 +1,12 @@
 export const AREAS = {
-  software: ['scrum', 'kanban', 'bugs', 'testing', 'requirements', 'experiments', 'security'],
+  software: ['scrum', 'kanban', 'bugs', 'testing', 'requirements', 'experiments', 'security', 'delivery'],
   service: ['requests', 'incidents', 'changes', 'access', 'moving', 'maintenance', 'complaints', 'feedback', 'customers'],
-  planning: ['milestones', 'launch', 'risks', 'research', 'ideas', 'grants', 'relocation', 'improvements'],
-  marketing: ['marketing', 'content', 'design', 'social', 'newsletters', 'website', 'translations', 'audit', 'press', 'film'],
-  trade: ['sales', 'orders', 'tenders', 'purchasing', 'suppliers', 'stock'],
-  finance: ['contracts', 'closing', 'invoices', 'expenses', 'budget', 'approvals', 'policies', 'privacy', 'cases', 'rights'],
-  people: ['hiring', 'onboarding', 'leaving', 'appraisals', 'training', 'travel', 'lessons'],
-  sites: ['construction', 'snags', 'events', 'rundown', 'club'],
+  planning: ['milestones', 'launch', 'risks', 'research', 'ideas', 'grants', 'relocation', 'improvements', 'strategy'],
+  marketing: ['marketing', 'content', 'design', 'social', 'newsletters', 'website', 'translations', 'audit', 'press', 'film', 'partners'],
+  trade: ['sales', 'orders', 'tenders', 'purchasing', 'suppliers', 'stock', 'returns'],
+  finance: ['contracts', 'closing', 'invoices', 'expenses', 'budget', 'approvals', 'policies', 'privacy', 'cases', 'rights', 'donations'],
+  people: ['hiring', 'onboarding', 'leaving', 'appraisals', 'training', 'travel', 'lessons', 'absences'],
+  sites: ['construction', 'snags', 'events', 'rundown', 'club', 'production', 'inspections'],
   own: ['tasks', 'personal', 'meetings'],
 }
 

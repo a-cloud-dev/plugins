@@ -4,6 +4,7 @@ mod law;
 mod money;
 mod office;
 mod outward;
+mod paths;
 mod people;
 mod plans;
 mod public;
@@ -12,6 +13,7 @@ mod stage;
 mod supply;
 mod teams;
 mod voice;
+mod works;
 
 pub type Words = (&'static str, &'static str);
 
@@ -74,7 +76,7 @@ const fn software(name: &'static str) -> Template {
     }
 }
 
-pub const ALL: [&Template; 65] = [
+pub const ALL: [&Template; 73] = [
     &software("scrum"),
     &software("kanban"),
     &teams::BUGS,
@@ -140,6 +142,14 @@ pub const ALL: [&Template; 65] = [
     &public::EXPERIMENTS,
     &public::CLUB,
     &public::IMPROVEMENTS,
+    &works::PRODUCTION,
+    &works::INSPECTIONS,
+    &works::RETURNS,
+    &works::DELIVERY,
+    &paths::STRATEGY,
+    &paths::PARTNERS,
+    &paths::ABSENCES,
+    &paths::DONATIONS,
 ];
 
 pub fn of(name: &str) -> Option<&'static Template> {
