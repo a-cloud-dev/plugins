@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The priority inbox also learns from the words of the mails you always read."]
+de = ["Der wichtige Posteingang lernt auch aus den Wörtern der Mails, die du immer liest."]
+
+[[changelog]]
 version = "0.8.0"
 date = "2026-12-25"
 

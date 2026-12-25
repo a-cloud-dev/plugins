@@ -21,7 +21,7 @@ pub struct Learned {
     pub before: Option<bool>,
 }
 
-fn words(subject: &str) -> BTreeSet<String> {
+pub fn words(subject: &str) -> BTreeSet<String> {
     let all = subject.split(|letter: char| !letter.is_alphabetic());
     all.map(str::to_lowercase)
         .filter(|word| (SHORTEST..=LONGEST).contains(&word.chars().count()))

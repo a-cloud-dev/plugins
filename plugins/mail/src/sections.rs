@@ -7,11 +7,13 @@ use crate::listing::{self, Listing, PAGE, Row, Sight};
 use crate::mailbox::{self, Kind, Narrow};
 use crate::people;
 use crate::places::Place;
+use crate::spam;
 use crate::weight;
 
 const WRITTEN_TO: u32 = 100;
 const LOOKED_BACK: u32 = 100;
 const READ_AT_LEAST: usize = 3;
+const WORDS_AT_LEAST: usize = 2;
 
 fn written_to(sight: &Sight<'_>) -> Result<HashSet<String>> {
     let sent = sight.folders.of(Kind::Sent)?;
@@ -34,24 +36,62 @@ fn is_always_read(read: usize, unread: usize) -> bool {
     read >= READ_AT_LEAST && read >= unread * 3
 }
 
-fn always_read(sight: &Sight<'_>) -> Result<HashSet<String>> {
-    let talks = mailbox::talks(&Narrow::default(), None, LOOKED_BACK)?.talks;
-    let mut counts: HashMap<String, (usize, usize)> = HashMap::new();
-    for head in mailbox::heads(&talks)? {
-        let is_foreign = !head.draft && !sight.me.is(&head.address);
-        if !is_foreign || sight.is_away(&head) || category::of(&head).is_some() {
-            continue;
-        }
-        let count = counts.entry(head.address.to_lowercase()).or_default();
-        match head.read {
-            true => count.0 += 1,
-            false => count.1 += 1,
-        }
+type Counts = HashMap<String, (usize, usize)>;
+
+fn count(counts: &mut Counts, name: String, is_read: bool) {
+    let count = counts.entry(name).or_default();
+    match is_read {
+        true => count.0 += 1,
+        false => count.1 += 1,
     }
+}
+
+fn often(counts: Counts) -> HashSet<String> {
     let often = counts
         .into_iter()
         .filter(|(_, (read, unread))| is_always_read(*read, *unread));
-    Ok(often.map(|(address, _)| address).collect())
+    often.map(|(name, _)| name).collect()
+}
+
+struct Habits {
+    people: HashSet<String>,
+    words: HashSet<String>,
+}
+
+impl Habits {
+    fn load(sight: &Sight<'_>) -> Result<Self> {
+        let talks = mailbox::talks(&Narrow::default(), None, LOOKED_BACK)?.talks;
+        let (mut people, mut words) = (Counts::new(), Counts::new());
+        let mut all = (0, 0);
+        for head in mailbox::heads(&talks)? {
+            let is_foreign = !head.draft && !sight.me.is(&head.address);
+            if !is_foreign || sight.is_away(&head) || category::of(&head).is_some() {
+                continue;
+            }
+            all.0 += usize::from(head.read);
+            all.1 += usize::from(!head.read);
+            count(&mut people, head.address.to_lowercase(), head.read);
+            for word in spam::words(&head.subject) {
+                count(&mut words, word, head.read);
+            }
+        }
+        if is_always_read(all.0, all.1) {
+            words.clear();
+        }
+        Ok(Self {
+            people: often(people),
+            words: often(words),
+        })
+    }
+
+    fn like(&self, subject: &str) -> bool {
+        let words = spam::words(subject);
+        words
+            .iter()
+            .filter(|word| self.words.contains(*word))
+            .count()
+            >= WORDS_AT_LEAST
+    }
 }
 
 fn named(mut rows: Vec<Row>, section: &str) -> Vec<Row> {
@@ -75,11 +115,12 @@ fn important(sight: &Sight<'_>) -> Result<Vec<Row>> {
     let mut rows = first(sight, true)?;
     if !rows.is_empty() {
         let mut known = written_to(sight)?;
-        known.extend(always_read(sight)?);
+        let habits = Habits::load(sight)?;
+        known.extend(habits.people.iter().cloned());
         let weighed = weight::all(&sight.me.id)?;
         rows.retain(|row| {
             let address = row.address.to_lowercase();
-            let is_known = known.contains(&address);
+            let is_known = known.contains(&address) || habits.like(&row.subject);
             weighed.get(&address).copied().unwrap_or(is_known)
         });
     }

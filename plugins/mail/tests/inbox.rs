@@ -277,6 +277,40 @@ fn whose_mail_is_always_read_becomes_important_unless_marked_otherwise() {
 }
 
 #[test]
+fn words_of_mail_that_is_always_read_make_a_stranger_important() {
+    let mut post = Post::start();
+    post.page("/");
+    post.put("/prefs", prefs(json!({"layout": "priority"})));
+    for number in 0..3 {
+        let from = format!("clerk{number}@example.net");
+        let id = post.arrive(&from, "Harbour lease renewal", "Text");
+        post.deed("read", &[&id], "inbox", "");
+        let from = format!("shop{number}@example.net");
+        post.arrive(&from, "Garden furniture catalogue", "Text");
+    }
+    post.arrive(
+        "new@example.net",
+        "Question about the harbour lease",
+        "Text",
+    );
+    post.arrive(
+        "other@example.net",
+        "Renewal of the garden catalogue",
+        "Text",
+    );
+
+    let section = |post: &mut Post, subject: &str| post.row("/", subject)["section"].clone();
+    assert_eq!(
+        section(&mut post, "Question about the harbour lease"),
+        "important"
+    );
+    assert_eq!(
+        section(&mut post, "Renewal of the garden catalogue"),
+        "rest"
+    );
+}
+
+#[test]
 fn unread_mail_beyond_the_first_section_is_not_lost() {
     let mut post = Post::start();
     for number in 0..70 {
