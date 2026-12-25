@@ -10,6 +10,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .list[data-density='roomy'] { --height: 52px; }
 .list[data-density='compact'] { --height: 32px; }
 .row { position: relative; overflow: hidden; border-bottom: 1px solid var(--border); touch-action: pan-y; }
+.blank { min-height: var(--height); }
+.narrow .blank { min-height: 76px; }
 .sheet { position: relative; display: grid; grid-template-columns: 36px 32px minmax(0, 1fr); align-items: center; min-height: var(--height); background: var(--background); }
 .under { position: absolute; inset: 0; display: none; align-items: center; gap: 8px; padding: 0 20px; background: var(--muted); color: var(--muted-foreground); font-weight: 600; }
 .under svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

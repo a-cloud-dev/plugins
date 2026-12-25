@@ -26,6 +26,7 @@ type ListWords = Record<'choose' | 'star' | 'unstar' | 'read' | 'unread' | 'file
 export type MenuEntry = { id: string; label: string; group: number; for: '' | 'unread' | 'seen' | 'muted' | 'heard' }
 
 export type ListData = {
+  order: string[]
   rows: ListRow[]
   chosen: string[]
   current: string

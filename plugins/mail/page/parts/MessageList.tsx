@@ -1,4 +1,4 @@
-import { Surface, useSurface, useT } from '@a-cloud/ui'
+import { Surface, useState, useSurface, useT } from '@a-cloud/ui'
 import type { Action, ListData, ListRow, MenuEntry } from '../../surface/list/types.ts'
 import { full, short, soon, type Texts } from '../shared/format.ts'
 import type { Act, Frame, Row } from '../shared/types.ts'
@@ -9,15 +9,18 @@ type Props = { frame: Frame; box: Mailbox; marked: string[]; open: string; heigh
 
 const PREVIEW = 160
 const TILES = 3
+const LONGEST = 200
+const AT_ONCE = 120
+const MOST = 10_000
 
 function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
   const names = row.people.map((name) => (name === '' ? t('me') : name))
-  const people = [...new Set(names)].slice(0, 4).join(', ')
+  const people = [...new Set(names)].slice(0, 4).join(', ').slice(0, LONGEST)
   const who = row.to ? `${t('to')}: ${people || t('nobody')}` : people
   const at = place === 'snoozed' && row.until ? row.until : row.at
   const coming = place === 'snoozed' || place === 'scheduled'
   const labels = row.labels.flatMap((keyword) => (place === `label:${keyword}` ? [] : (frame.labels.find((label) => label.keyword === keyword) ?? [])))
-  const subject = row.subject || t('subject.none')
+  const subject = row.subject.slice(0, LONGEST) || t('subject.none')
   return {
     id: row.id,
     who,
@@ -40,18 +43,27 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
   }
 }
 
+function useNear(rows: Row[]) {
+  const [near, setNear] = useState('')
+  const at = rows.findIndex((row) => row.id === near)
+  const from = Math.max(0, Math.min(at - AT_ONCE / 2, rows.length - AT_ONCE))
+  return { sent: rows.slice(from, from + AT_ONCE), setNear }
+}
+
 export function MessageList({ frame, box, marked, open, height, menu, onMenu, onKey, onAct, onOpen }: Props) {
   const t = useT()
   const surface = useSurface()
   const { place } = box.where
   const acts = actsFor(place) as Action[]
+  const { sent: near, setNear } = useNear(box.rows)
   const data: ListData = {
-    rows: box.rows.map((row) => drawn(t, frame, row, place)),
-    chosen: box.chosen,
+    order: box.rows.map((row) => row.id),
+    rows: near.map((row) => drawn(t, frame, row, place)),
+    chosen: near.flatMap((row) => (box.chosen.includes(row.id) ? [row.id] : [])),
     current: box.current,
     open,
     marked,
-    more: box.more,
+    more: box.more && box.rows.length < MOST,
     previews: frame.prefs.previews,
     density: frame.prefs.density,
     sections: { important: t('section.important'), unread: t('unread'), starred: t('place.starred'), rest: t('section.rest') },
@@ -78,6 +90,7 @@ export function MessageList({ frame, box, marked, open, height, menu, onMenu, on
   }
   const heard = (type: string, sent: unknown) => {
     if (type === 'more') return void box.loadMore()
+    if (type === 'near') return setNear(String(sent))
     if (type === 'open') return onOpen(String(sent))
     if (type === 'key') return onKey(String(sent))
     const { id, shift, act } = sent as { id: string; shift?: boolean; act?: Act }

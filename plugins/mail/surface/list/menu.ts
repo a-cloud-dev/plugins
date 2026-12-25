@@ -38,7 +38,7 @@ function place(menu: HTMLElement, x: number, y: number): void {
   menu.style.top = `${Math.max(EDGE, Math.min(y, innerHeight - offsetHeight - EDGE))}px`
 }
 
-export function hearMenu(list: HTMLElement, read: () => ListData, tell: Tell): void {
+export function hearMenu(list: HTMLElement, read: () => ListData, rowOf: (id: string) => ListRow | undefined, tell: Tell): void {
   let menu: HTMLElement | null = null
   let owner = ''
   const close = (back = false) => {
@@ -68,7 +68,7 @@ export function hearMenu(list: HTMLElement, read: () => ListData, tell: Tell): v
   }
   const aimed = (event: Event) => {
     const line = event.target instanceof Element ? event.target.closest<HTMLElement>('.row') : null
-    const row = read().rows.find((one) => one.id === line?.dataset.id)
+    const row = rowOf(line?.dataset.id ?? '')
     return row && line && read().menu.length > 0 ? { row, line } : null
   }
   list.addEventListener('keydown', (event) => {

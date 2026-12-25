@@ -9,6 +9,7 @@ use crate::mime;
 use crate::store::{self, Content};
 
 const LONGEST_TEXT: usize = 200 * 1024;
+const TEXT_AT_ONCE: usize = 1024 * 1024;
 
 pub fn heads(talks: &[String]) -> Result<Vec<Head>> {
     let person = person()?;
@@ -25,6 +26,15 @@ pub fn lines(ids: &[String]) -> Result<Vec<Head>> {
 }
 
 pub fn letters(ids: &[String]) -> Result<Vec<Letter>> {
+    let room = TEXT_AT_ONCE / ids.len().clamp(1, LETTERS_AT_ONCE);
+    read(ids, room.min(LONGEST_TEXT))
+}
+
+pub fn letters_without_text(ids: &[String]) -> Result<Vec<Letter>> {
+    read(ids, 0)
+}
+
+fn read(ids: &[String], room: usize) -> Result<Vec<Letter>> {
     let person = person()?;
     let mut found = Vec::new();
     for some in ids.chunks(LETTERS_AT_ONCE) {
@@ -33,8 +43,13 @@ pub fn letters(ids: &[String]) -> Result<Vec<Letter>> {
         for row in store::rows(&person, &some, false)? {
             let place = contents.iter().position(|one| one.id == row.id);
             let content = contents.swap_remove(place.ok_or_else(Error::not_found)?);
-            let blob = blobs::get(&content.blob)?;
-            let (text, _) = drawn::text_of(&blob, &content.shape, LONGEST_TEXT)?;
+            let text = match room {
+                0 => String::new(),
+                _ => {
+                    let blob = blobs::get(&content.blob)?;
+                    drawn::text_of(&blob, &content.shape, room)?.0
+                }
+            };
             found.push(Letter::of(row.into(), content, text));
         }
     }
@@ -73,17 +88,19 @@ pub struct Drawn {
     pub pictures: Vec<u32>,
     pub hidden: u32,
     pub is_cut: bool,
+    pub read: usize,
 }
 
-pub fn drawn(message: &str, room: usize) -> Result<Drawn> {
+pub fn drawn(message: &str, room: usize, html: usize) -> Result<Drawn> {
     let content = content(message)?;
-    let found = drawn::draw(&blobs::get(&content.blob)?, &content.shape, room)?;
+    let found = drawn::draw(&blobs::get(&content.blob)?, &content.shape, room, html)?;
     let small = |count: usize| u32::try_from(count).unwrap_or(u32::MAX);
     Ok(Drawn {
         blocks: found.blocks,
         pictures: found.pictures.into_iter().map(small).collect(),
         hidden: small(found.hidden),
         is_cut: found.is_cut,
+        read: found.read,
     })
 }
 

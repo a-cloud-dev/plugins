@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell};
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
-use mailcraft_html::{Block, BlockKind, MAX_INPUT, parse, text_blocks};
+use mailcraft_html::{Block, BlockKind, parse, text_blocks};
 
 pub use blocks::linked;
 use blocks::{Drawing, Picture};
@@ -14,12 +14,15 @@ use crate::mime::{self, Part};
 
 const AT_ONCE: u32 = 256 * 1024;
 pub const ROOM: usize = 220_000;
+pub const LONGEST_HTML: usize = 440_000;
+const SHORTEST_HTML: usize = 100_000;
 
 pub struct Drawn {
     pub blocks: Vec<Value>,
     pub pictures: Vec<usize>,
     pub hidden: usize,
     pub is_cut: bool,
+    pub read: usize,
 }
 
 fn cut(text: &mut String, room: usize) -> bool {
@@ -44,7 +47,18 @@ pub fn words(blob: &Blob, part: &Part, room: usize) -> Result<(String, bool)> {
     Ok((text, is_long))
 }
 
-pub fn html_of(blob: &Blob, shape: &Part) -> Result<Option<(String, bool)>> {
+struct Html {
+    text: String,
+    blocks: Vec<Block>,
+    is_cut: bool,
+}
+
+pub fn html_of(blob: &Blob, shape: &Part, most: usize) -> Result<Option<(String, bool)>> {
+    let found = read_html(blob, shape, most)?;
+    Ok(found.map(|found| (found.text, found.is_cut)))
+}
+
+fn read_html(blob: &Blob, shape: &Part, most: usize) -> Result<Option<Html>> {
     let found = mime::bodies(shape);
     if !found.html.iter().any(|part| part.kind == "text/html") {
         return Ok(None);
@@ -56,19 +70,28 @@ pub fn html_of(blob: &Blob, shape: &Part) -> Result<Option<(String, bool)>> {
         .iter()
         .filter(|part| part.kind.starts_with("text/"));
     for part in shown {
-        let (text, is_long) = words(blob, part, MAX_INPUT.saturating_sub(all.len()))?;
+        let (text, is_long) = words(blob, part, most.saturating_sub(all.len()))?;
         is_cut |= is_long;
         all.push_str(&match part.kind == "text/html" {
             true => text,
             false => mailcraft_html::from_text(&text),
         });
     }
-    let is_empty = parse(&all).iter().all(is_blank);
+    let blocks = parse(&all);
+    let is_empty = blocks.iter().all(is_blank);
     let has_words = found.plain.iter().any(|part| part.kind == "text/plain");
     match is_empty && has_words {
         true => Ok(None),
-        false => Ok(Some((all, is_cut))),
+        false => Ok(Some(Html {
+            text: all,
+            blocks,
+            is_cut,
+        })),
     }
+}
+
+fn html_for(room: usize) -> usize {
+    (room * 2).clamp(SHORTEST_HTML, LONGEST_HTML)
 }
 
 fn is_blank(block: &Block) -> bool {
@@ -90,7 +113,7 @@ pub fn text_of(blob: &Blob, shape: &Part, room: usize) -> Result<(String, bool)>
     {
         let left = room.saturating_sub(all.len());
         let is_html = part.kind == "text/html";
-        let (text, is_long) = words(blob, part, if is_html { MAX_INPUT } else { left })?;
+        let (text, is_long) = words(blob, part, if is_html { html_for(left) } else { left })?;
         if !all.is_empty() {
             all.push('\n');
         }
@@ -104,19 +127,20 @@ pub fn text_of(blob: &Blob, shape: &Part, room: usize) -> Result<(String, bool)>
     Ok((all, is_cut))
 }
 
-pub fn draw(blob: &Blob, shape: &Part, most: usize) -> Result<Drawn> {
+pub fn draw(blob: &Blob, shape: &Part, most: usize, html: usize) -> Result<Drawn> {
     let files = mime::bodies(shape).files;
-    let (found, is_long) = match html_of(blob, shape)? {
-        Some((html, is_long)) => (parse(&html), is_long),
+    let (found, is_long, read) = match read_html(blob, shape, html)? {
+        Some(html) => (html.blocks, html.is_cut, html.text.len()),
         None => {
-            let (text, is_long) = text_of(blob, shape, MAX_INPUT)?;
-            (text_blocks(&text), is_long)
+            let (text, is_long) = text_of(blob, shape, html)?;
+            (text_blocks(&text), is_long, text.len())
         }
     };
     let mut room = most;
     loop {
         let mut drawn = drawn(&found, &files, room);
         drawn.is_cut |= is_long;
+        drawn.read = read;
         let size: usize = drawn.blocks.iter().map(|one| one.to_string().len()).sum();
         if size <= most {
             return Ok(drawn);
@@ -151,6 +175,7 @@ fn drawn(found: &[Block], files: &[&Part], room: usize) -> Drawn {
         pictures: pictures.take(),
         hidden: hidden.get(),
         is_cut,
+        read: 0,
     }
 }
 

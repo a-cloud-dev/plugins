@@ -21,6 +21,8 @@ use crate::twins::twins;
 const OPENED: usize = 6;
 const MOST_DRAWN: usize = 600_000;
 const LEAST_DRAWN: usize = 20_000;
+const MOST_READ: usize = 440_000;
+const LEAST_READ: usize = 40_000;
 const LARGEST_SHOWN: u64 = 20 * 1024 * 1024;
 const LARGEST_UNPACKED: u64 = 28 * 1024 * 1024;
 
@@ -138,8 +140,8 @@ fn origin(proof: &Proof) -> Origin {
     }
 }
 
-fn leave(letter: &Letter) -> Result<Option<Leave>> {
-    let Some(way) = subscriptions::way_out(letter)? else {
+fn leave(letter: &Letter, blocks: &[Value]) -> Result<Option<Leave>> {
+    let Some(way) = subscriptions::way_out_shown(letter, blocks) else {
         return Ok(None);
     };
     let said = farewell::to(&mailbox::person()?, &letter.from.address)?;
@@ -156,10 +158,17 @@ struct Whole {
     body: Body,
 }
 
-fn body(letter: Letter, room: &mut usize) -> Result<Whole> {
-    let drawn = mailbox::drawn(&letter.head.id, (*room).min(drawn::ROOM))?;
+struct Room {
+    drawn: usize,
+    read: usize,
+}
+
+fn body(letter: Letter, room: &mut Room) -> Result<Whole> {
+    let most = room.drawn.min(drawn::ROOM);
+    let drawn = mailbox::drawn(&letter.head.id, most, room.read.min(drawn::LONGEST_HTML))?;
     let size: usize = drawn.blocks.iter().map(|one| one.to_string().len()).sum();
-    *room = room.saturating_sub(size).max(LEAST_DRAWN);
+    room.drawn = room.drawn.saturating_sub(size).max(LEAST_DRAWN);
+    room.read = room.read.saturating_sub(drawn.read).max(LEAST_READ);
     let body = Body {
         files: letter
             .parts
@@ -169,7 +178,7 @@ fn body(letter: Letter, room: &mut usize) -> Result<Whole> {
             .collect(),
         invitation: invitation::among(&letter.parts),
         origin: letter.proof.as_ref().map(origin),
-        unsubscribe: leave(&letter)?,
+        unsubscribe: leave(&letter, &drawn.blocks)?,
         message_id: letter.message_id.unwrap_or_default(),
         reply_to: letter.reply_to,
         bcc: letter.bcc,
@@ -185,9 +194,12 @@ fn body(letter: Letter, room: &mut usize) -> Result<Whole> {
 }
 
 fn bodies(ids: &[String]) -> Result<BTreeMap<String, Whole>> {
-    let mut room = MOST_DRAWN;
+    let mut room = Room {
+        drawn: MOST_DRAWN,
+        read: MOST_READ,
+    };
     let mut found = BTreeMap::new();
-    for letter in mailbox::letters(ids)?.into_iter().rev() {
+    for letter in mailbox::letters_without_text(ids)?.into_iter().rev() {
         found.insert(letter.head.id.clone(), body(letter, &mut room)?);
     }
     Ok(found)

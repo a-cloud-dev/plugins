@@ -1,12 +1,14 @@
 use acloud::blobs;
 use acloud::prelude::*;
 use mail_parser::DateTime;
-use mailcraft_html::{MAX_INPUT, escape, from_text, quotable, quote_to_text};
+use mailcraft_html::{escape, from_text, quotable, quote_to_text};
 
 use crate::drawn;
 use crate::store::Content;
 
 const MOST: usize = 384 * 1024;
+const LONGEST_HTML: usize = 300_000;
+const GOES_ON: &str = "[…]";
 
 pub struct Quote {
     pub text: String,
@@ -41,9 +43,12 @@ fn heading(content: &Content) -> String {
 
 pub fn quote(content: &Content) -> Result<Quote> {
     let blob = blobs::get(&content.blob)?;
-    let (text, html) = match drawn::html_of(&blob, &content.shape)? {
-        Some((source, _)) => {
-            let clean = quotable(cut(&source, MAX_INPUT));
+    let (text, html) = match drawn::html_of(&blob, &content.shape, LONGEST_HTML)? {
+        Some((mut source, is_cut)) => {
+            if is_cut {
+                source.push_str(&from_text(GOES_ON));
+            }
+            let clean = quotable(&source);
             let text = quote_to_text(&clean);
             let html = match clean.len() <= MOST {
                 true => clean,

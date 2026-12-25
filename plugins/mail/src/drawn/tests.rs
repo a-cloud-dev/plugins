@@ -27,7 +27,7 @@ fn seen(raw: &[u8]) -> Seen {
     let work = || {
         let blob = blobs::store("message.eml", "message/rfc822", raw)?;
         let shape = scan(&mut &raw[..]).map_err(Error::internal)?;
-        let drawn = draw(&blob, &shape, ROOM)?;
+        let drawn = draw(&blob, &shape, ROOM, super::LONGEST_HTML)?;
         text_of(&blob, &shape, 1000)?;
         Ok(Seen {
             blocks: Value::Array(drawn.blocks).to_string(),
@@ -123,4 +123,18 @@ fn an_endless_line_and_an_empty_page_beside_words_still_read() {
     };
     assert!(both("<html><body> <br></body></html>").contains("The words"));
     assert!(!both("<p>The page</p>").contains("The words"));
+}
+
+#[test]
+fn a_mail_reads_no_more_than_it_is_given() {
+    let raw = html(&"<p>A <b>very</b> long report.</p>".repeat(20_000));
+    let work = || {
+        let blob = blobs::store("message.eml", "message/rfc822", &raw)?;
+        let shape = scan(&mut &raw[..]).map_err(Error::internal)?;
+        draw(&blob, &shape, ROOM, 40_000)
+    };
+    let mut app = TestApp::start(env!("CARGO_MANIFEST_DIR")).unwrap();
+    let drawn = app.run(work).unwrap();
+    assert!(drawn.is_cut && !drawn.blocks.is_empty());
+    assert!(drawn.read <= 40_000);
 }

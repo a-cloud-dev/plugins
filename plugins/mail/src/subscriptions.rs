@@ -112,10 +112,41 @@ fn is_signed(letter: &Letter) -> bool {
     proof.is_some_and(|proof| proof.dkim == Outcome::Pass)
 }
 
+fn words_of(pieces: &[Value], into: &mut String) {
+    for piece in pieces {
+        match piece {
+            Value::Array(pieces) => words_of(pieces, into),
+            Value::Object(fields) => {
+                into.push_str(fields.get("text").and_then(Value::as_str).unwrap_or(""));
+                for field in fields.values().filter(|field| !field.is_string()) {
+                    words_of(std::slice::from_ref(field), into);
+                }
+                if fields.contains_key("kind") {
+                    into.push('\n');
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+pub fn way_out_shown(letter: &Letter, blocks: &[Value]) -> Option<WayOut> {
+    let page = in_head(letter).or_else(|| {
+        let mut words = String::new();
+        words_of(blocks, &mut words);
+        let link = in_text(&words).or_else(|| blocks.iter().find_map(in_drawn));
+        link.map(by_hand)
+    });
+    or_by_mail(letter, page)
+}
+
 pub fn way_out(letter: &Letter) -> Result<Option<WayOut>> {
-    let page = page_out(letter)?;
+    Ok(or_by_mail(letter, page_out(letter)?))
+}
+
+fn or_by_mail(letter: &Letter, page: Option<WayOut>) -> Option<WayOut> {
     if page.as_ref().is_some_and(|way| way.at_once) || !is_signed(letter) {
-        return Ok(page);
+        return page;
     }
     let by_mail = letter.mail_out.clone();
     let by_mail = by_mail.filter(|link| farewell::note(link).is_some());
@@ -123,23 +154,31 @@ pub fn way_out(letter: &Letter) -> Result<Option<WayOut>> {
         link,
         at_once: true,
     });
-    Ok(by_mail.or(page))
+    by_mail.or(page)
+}
+
+fn in_head(letter: &Letter) -> Option<WayOut> {
+    let at_once = letter.leaves_at_once && is_signed(letter);
+    let link = letter.way_out.clone();
+    link.map(|link| WayOut { link, at_once })
+}
+
+const fn by_hand(link: String) -> WayOut {
+    WayOut {
+        link,
+        at_once: false,
+    }
 }
 
 pub fn page_out(letter: &Letter) -> Result<Option<WayOut>> {
-    if let Some(link) = letter.way_out.clone() {
-        let at_once = letter.leaves_at_once && is_signed(letter);
-        return Ok(Some(WayOut { link, at_once }));
+    if let Some(way) = in_head(letter) {
+        return Ok(Some(way));
     }
-    let by_hand = |link: String| WayOut {
-        link,
-        at_once: false,
-    };
     let found = in_text(&letter.text);
     if found.is_some() || !says_so(&letter.text) {
         return Ok(found.map(by_hand));
     }
-    let found = mailbox::drawn(&letter.head.id, drawn::ROOM)?;
+    let found = mailbox::drawn(&letter.head.id, drawn::ROOM, drawn::LONGEST_HTML)?;
     Ok(found.blocks.iter().find_map(in_drawn).map(by_hand))
 }
 

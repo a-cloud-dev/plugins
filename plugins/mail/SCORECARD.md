@@ -181,7 +181,15 @@ In the browser, from the address until the words can be read, 5 times each; the 
 | Inbox, again | 333 / 346 | 18 | 37 |
 | Conversation of 200 mails | 398 / 437 | 34 | 46 |
 
-Mended with it: a conversation of more than about 75 closed mails stopped the page, because its drawing area grew over 4000 px. Now the first three and the last three closed ones stand there, and "Show 193 more messages" brings 50 at a time (`page: a conversation of 200 messages opens folded…`; walked at 1440 and 375 px, by keyboard, mail 100 opened). The person is asked once for each opening, no longer 8 to 14 times, the outgoing mail once instead of three times, and the four fields of a head are searched as one. Several words are one question to the index, no longer one for each word, because it knows the receivers too (`search::a_word_of_the_text_and_a_receiver…`), and a search goes over the letters once instead of eight times (`search::a_long_result_goes_on_where_it_stopped`).
+Mended with it: a conversation of more than about 75 closed mails stopped the page, because its drawing area grew over 4000 px. Now the first three and the last three closed ones stand there, and "Show 193 more messages" brings 50 at a time (`page: a conversation of 200 messages opens folded…`; walked at 1440 and 375 px, by keyboard, mail 100 opened).
+
+Much of other things, walked on 0.8.11 with 36,000 conversations, 150 labels, 200 filters, a mail to 500 people and six mails of 1.3 MB of HTML in one conversation. Three more pages had stopped and were mended:
+
+- Scrolling the inbox stopped the page after a few hundred rows, because the drawing area takes 256,000 characters at most. Now it gets the 120 rows near the view and keeps those it drew: 2,598 rows wide and 2,448 on a phone, back to the top, to the middle, star there, no empty row seen (`page: a long list sends only the rows near the view`). After 10,000 rows no more are fetched.
+- A HTML mail of 1.3 MB could neither be opened nor answered, the call ran out of fuel. Opened mails now share 440 KB of HTML, the newest first and each at least 40 KB; "Only the beginning is shown" and the original stand below. One such mail opens in 0.29 s, six together in 0.38 s, the answer is saved (`drawn: a_mail_reads_no_more_than_it_is_given`). An answer quotes the first 300 KB and marks the cut with "[…]".
+- Labels, filters, 500 receivers and "reply to all" to them held.
+
+The person is asked once for each opening, no longer 8 to 14 times, the outgoing mail once instead of three times, and the four fields of a head are searched as one. Several words are one question to the index, no longer one for each word, because it knows the receivers too (`search::a_word_of_the_text_and_a_receiver…`), and a search goes over the letters once instead of eight times (`search::a_long_result_goes_on_where_it_stopped`).
 
 Of the search for a word 780 to 1080 ms are one lookup in the shared index of the server, for a mailbox of six mails as well (request 27).
 
@@ -279,8 +287,7 @@ Compared with the public help of Gmail, not with a trial in an account.
 
 ## Not done
 
-- "Starred" and the lists of labels leave out a conversation whose newest message lies in another folder, for instance one's own answer. The core asks only the newest folder, request 17.
 - Seconds of Gmail: not measurable here, that needs an account there. Its clicks and keys below follow the public help, not a trial.
-- Searching for a word takes over a second, against the 100 ms allowed, request 27.
+- Searching for a word takes 0.6 s with 50,000 mails, against the 100 ms allowed, request 27.
 - axe over list, conversation, writing and all eight tabs of the settings, light, dark and phone (2026-12-25): no fault of contrast, nothing critical. One thing of Mail's own: a row is read as "Unread, Mia Olsen, Lunch tomorrow?, Wed, December 23, …" and ends with the first words of the mail, so it is not the visible text in the same order. That is meant: the words that count come first.
 - Screen reader: the tree a reader gets was read for list and conversation and corrected (drafts, stars, attachments and labels are said, senders are headings, `page: what signs show…`). No walk with a real reader, there is none here.

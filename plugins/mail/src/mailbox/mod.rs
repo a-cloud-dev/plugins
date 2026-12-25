@@ -17,7 +17,9 @@ use crate::store::{self, Wish};
 pub use delivery::{
     Absence, Act, Look, Rule, absence, rules, set_absence, set_rules, set_signature, signature,
 };
-pub use read::{Drawn, drawn, heads, letter, letters, lines, part, source, still};
+pub use read::{
+    Drawn, drawn, heads, letter, letters, letters_without_text, lines, part, source, still,
+};
 pub use types::{
     Contact, Fate, Folder, Handed, Head, Identity, Kind, Letter, Part, Taken, TalkPage,
 };

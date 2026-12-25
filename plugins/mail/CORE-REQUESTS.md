@@ -8,6 +8,7 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 
 - **Solved** by 327240cd: `#[worker]` delivers to other servers.
 - **Open:** a private key that the app may use for signing but not read. Announced for the pair after the next; no table is built for it.
+- **To your plan of 12:33** (`[signing.<name>]`, `secrets::public_key`, `secrets::sign`): one key for all domains is enough, each domain publishes the same record. It has to be RSA with 2048 bits, PKCS #1 v1.5 over SHA-256, because large receivers do not check Ed25519. The public key as DER (SubjectPublicKeyInfo) in base64 goes straight into `p=`. To change a key without losing mail on the way, two have to stand side by side for some days: two names in the manifest do that.
 - **The same place for a password:** fetching mail from an account elsewhere needs its password again and again. It must lie where the app can use it to sign in but not read it, as the key. No table is built for it either.
 - **What a person notices:** large receivers put unsigned mail into spam or refuse it.
 

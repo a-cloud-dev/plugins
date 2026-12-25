@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.11"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["You can scroll through a mailbox very far; the page no longer stops.", "Very long mails open and can be answered."]
+de = ["Du kannst sehr weit durch dein Postfach blättern, die Seite bleibt nicht mehr stehen.", "Sehr lange E-Mails lassen sich öffnen und beantworten."]
+
+[[changelog]]
 version = "0.8.10"
 date = "2026-12-25"
 
