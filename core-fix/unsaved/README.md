@@ -75,3 +75,15 @@ A real a.cloud, release build, `platform2/core-fixes` ac2ea981 with all patches 
 | Line for a new row, `List` with `adding` | lost | **lost** |
 
 **Found:** in the last three the words are held by the platform and the app hears of them only when they are saved. So the app cannot say `unsaved`, and `holdsWork` does not see them. A comment of several paragraphs is the worst of it. Asking whether the cursor is in a field (the proposal of Mail) helps while somebody writes, but not when they click elsewhere to look something up. Proposal: the parts that hold words of their own (`SavedText`, `QuickEntry`, fields that save on leaving) tell the session, and `holdsWork` asks it. Not changed here.
+
+## Tried with Office, 2026-12-25
+
+A real a.cloud, debug build, `platform2/core-fixes` ac2ea981 with both patches, Office run by `acloud-plugin dev`, Chromium. Two windows of one person have the same file open, one of them writes across the update, words of five letters in a document, entries in a sheet, a text on a slide.
+
+- **0001 holds.** While Office says `unsaved`, the page stays, also with the saves held back for a while. Nothing written was lost.
+- **The old window alone does not get new.** With Office 0.4.0 the page stayed on the old edition after the save, until it was loaded again: a surface in a frame hears from the platform only that its room was closed with `updated`. With two windows both saved on their own, and the second ended as "changed by somebody else".
+- **What Mail found is true here too.** The page renews in the moment `unsaved` ends, and that is between two words. Office 0.4.1 therefore says `unsaved` until it has rested for 2 s and has noted its place, then asks for its page by itself. Three walks with two windows after that: 109, 100 and 56 words, all in the file, both windows with the same words after 5 to 6 s.
+- **The same walk on 4e3818f9 without these patches** ends as well in a document (83 words) and a presentation, one run each, because Office asks for the page itself. So 0001 is a safety for Office, not a condition.
+- 0002 has no use for Office: its text lives in a room of its own, not in the shared editor. A word from the platform to a surface, "there is a new edition", would save every such app the way over the closed room.
+
+Not tried: two different people, Firefox, WebKit, a phone, a slow line.
