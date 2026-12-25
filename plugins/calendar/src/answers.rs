@@ -10,7 +10,7 @@ fn enter(answer: &Answer) -> Result<bool> {
     let held = provider::calendars()?;
     let keys: Vec<Key> = held
         .iter()
-        .filter(|found| found.role.can_write())
+        .filter(|found| found.can_write())
         .map(|found| Key::new(&found.id, &answer.uid))
         .collect();
     let now = Timestamp::now();

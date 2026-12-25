@@ -1,4 +1,5 @@
 import { enSettings } from './settings.en'
+import { enFeeds } from './feeds.en'
 import { enTrash } from './trash.en'
 import { enWriting } from './writing.en'
 
@@ -291,6 +292,7 @@ export const enCalendar = {
   'cal.people.day': 'People side by side',
   'cal.people.unknown': 'Free times not shared',
   ...enSettings,
+  ...enFeeds,
   ...enTrash,
   ...enWriting,
 }

@@ -35,7 +35,7 @@ fn plus(sum: &Imported, done: &Imported) -> Imported {
 }
 
 pub fn import(calendar: &str, text: &str) -> Result<Imported> {
-    if !calendars::one(calendar)?.role.can_write() {
+    if !calendars::one(calendar)?.can_write() {
         return Err(Error::denied());
     }
     if ical::is_answer(text) {

@@ -4,6 +4,7 @@ mod days;
 mod events;
 mod facts;
 mod fault;
+mod fed;
 mod found;
 mod letters;
 mod listed;
@@ -34,6 +35,10 @@ pub use events::{
 };
 pub use facts::{Facts, read as facts};
 pub use fault::{Fault, Outcome};
+pub use fed::{
+    Fed, drop_others, due_feeds, fed_at, fed_failed, fed_read, feed, feed_of, feeds, follow,
+    my_feed,
+};
 pub use found::{read_again, worded};
 pub use letters::{Received, drop_letter, leave_letter, letter, letter_text, letters};
 pub use listed::{list, offers};

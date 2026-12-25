@@ -28,7 +28,7 @@ pub struct Page {
 
 fn writable() -> Result<Vec<Access>> {
     let all = provider::calendars()?.into_iter();
-    let own = all.filter(|found| found.role.can_write());
+    let own = all.filter(|found| found.can_write());
     own.map(|found| Ok(store::by_id(&found.id)?)).collect()
 }
 

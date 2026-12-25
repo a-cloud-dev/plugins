@@ -39,9 +39,14 @@ pub struct Calendar {
     pub owner: String,
     pub owner_name: String,
     pub is_default: bool,
+    pub is_fed: bool,
 }
 
 impl Calendar {
+    pub fn can_write(&self) -> bool {
+        self.role.can_write() && !self.is_fed
+    }
+
     pub(super) fn of(access: Access, owner_name: String) -> Self {
         let calendar = access.calendar;
         Self {
@@ -54,6 +59,7 @@ impl Calendar {
                 timezone: calendar.timezone,
             },
             role: access.role,
+            is_fed: calendar.fed,
             owner: calendar.owner,
             owner_name,
         }

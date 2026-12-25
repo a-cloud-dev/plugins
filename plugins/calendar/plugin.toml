@@ -42,6 +42,13 @@ de = "{who} hat {title} in {calendar} geändert"
 en = "{who} removed {title} from {calendar}"
 de = "{who} hat {title} aus {calendar} gelöscht"
 
+[fetch]
+hosts = ["calendar.google.com", "date.nager.at", "openholidaysapi.org", "outlook.live.com", "outlook.office365.com"]
+
+[servers.calendars]
+why = { en = "People may subscribe to calendars that stand on this server", de = "Alle dürfen Kalender abonnieren, die auf diesem Server liegen" }
+many = true
+
 [[serves]]
 path = "/remote.php/dav/calendars"
 name = { en = "Calendars on phones and other programs", de = "Kalender auf Handys und in anderen Programmen" }

@@ -85,7 +85,7 @@ fn fields(wanted: &Planned, before: Option<&People>) -> Result<EventFields> {
 
 pub fn writable() -> Result<Vec<Calendar>> {
     let mut all = provider::calendars()?;
-    all.retain(|found| found.role.can_write());
+    all.retain(|found| found.can_write());
     all.sort_by_key(|found| (found.role != Role::Owner, !found.is_default));
     Ok(all)
 }

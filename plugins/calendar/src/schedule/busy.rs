@@ -61,7 +61,8 @@ fn merged(mut taken: Vec<Taken>) -> Vec<Taken> {
 }
 
 fn busy_of(person: &str, from: i64, to: i64) -> Outcome<Busy> {
-    let calendars = store::open_to_me(person)?;
+    let mut calendars = store::open_to_me(person)?;
+    calendars.retain(|access| !access.calendar.fed);
     let mut trees = Vec::new();
     for access in &calendars {
         let heads = store::in_range(access, Some("VEVENT"), from, to)?;

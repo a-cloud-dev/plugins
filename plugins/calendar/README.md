@@ -13,6 +13,7 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `src/ahead.rs` | the day of a person for the start page |
 | `src/writing.rs` | a message to all guests of an event |
 | `src/proof.rs`, `src/guests.rs` | the secret of each invitation; whom a person has invited by email before |
+| `src/feeds` | calendars subscribed by their address, and holidays; `src/store/fed.rs` keeps them |
 | `src/words.rs` | the words of these emails in both languages |
 | `src/provider` | what the page and other apps ask of the calendars, with types of its own |
 | `src/store` | the tables: calendars, events, changes, rights, reminders that are due |

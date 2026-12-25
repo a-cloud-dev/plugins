@@ -1,5 +1,10 @@
 # Changes
 
+## 3.7.0
+
+- Holidays of 204 countries as a calendar of their own, for 36 of them by region and with the school holidays. They renew themselves and make nobody busy.
+- Calendars from elsewhere by their web address, from Google and Outlook at once and from any server the administrator enters. They are read again every three hours and can only be read. If one cannot be read, its events stay, and the list says so.
+
 ## 3.6.0
 
 - A trash: deleted events wait there for 30 days, also those deleted from a phone or by somebody who may change the calendar. Restoring brings them back with their guests and can be undone. One event or all can be deleted for good. Private events of others stay hidden there too.

@@ -15,6 +15,23 @@ pub struct Calendar {
     pub seq: i64,
     pub forgotten: i64,
     pub offered: bool,
+    pub fed: bool,
+}
+
+#[derive(Table, Clone)]
+pub struct Feed {
+    pub id: Id,
+    #[references(Calendar, on_delete = cascade)]
+    #[unique]
+    pub calendar: Id,
+    pub address: String,
+    pub language: String,
+    pub body: String,
+    pub place: i32,
+    pub failed: String,
+    pub read: i64,
+    #[index]
+    pub due: i64,
 }
 
 #[derive(Table)]

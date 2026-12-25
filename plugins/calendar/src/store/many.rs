@@ -58,7 +58,7 @@ fn taken_names(access: &Access, wanted: &[Wanted<'_>]) -> Result<HashSet<String>
     Ok(heads.into_iter().map(|head| head.name).collect())
 }
 
-fn drop_old(ids: Vec<Id>) -> Result<()> {
+pub(super) fn drop_old(ids: Vec<Id>) -> Result<()> {
     if ids.is_empty() {
         return Ok(());
     }
@@ -83,6 +83,10 @@ fn recall(calendar: Id, names: Vec<String>) -> Result<()> {
 
 pub fn take_in(access: &Access, all: &[&str]) -> Outcome<TakenIn> {
     access.require_write()?;
+    put_all(access, all)
+}
+
+pub(super) fn put_all(access: &Access, all: &[&str]) -> Outcome<TakenIn> {
     let mut wanted = readable(all);
     let calendar = access.calendar.id;
     whole(|| {

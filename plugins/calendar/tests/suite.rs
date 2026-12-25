@@ -17,6 +17,7 @@ mod days;
 #[cfg(test)]
 mod events;
 #[cfg(test)]
+mod feeds;
 mod files;
 #[cfg(test)]
 mod following;

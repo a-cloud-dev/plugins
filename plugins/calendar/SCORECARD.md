@@ -25,7 +25,9 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | 12 or 24 hours | 2 | equal | **B** As the language has it, or 12 or 24 hours by choice, everywhere at once and in reminders; `surface/ui/schedule/format.test.ts`, `tests/text.rs::settings_are_kept_and_wrong_ones_refused` |
 | Dark theme, density (15240542, 15619910) | 2 | equal | **B** both; compact shows a third more hours |
 | Without a connection (1340696) | 1 | missing | |
-| Holidays, birthdays, other calendars (13748345, 13748346) | 2 | missing | Needs calendars from outside, see [CORE-REQUESTS.md](CORE-REQUESTS.md) |
+| Holidays (13748345) | 2 | equal | **B** with the real services, 0.9 s from Add to the days in the grid: 204 countries, regions and school holidays for 36 of them; "Holidays: Bavaria" at 1440 and 375. `tests/feeds.rs::the_holidays_of_a_region_stand_in_a_calendar`, `::countries_without_regions_come_from_the_other_service`. Nobody becomes busy by them |
+| Subscribe to a calendar by its address (13748346, 37100) | 2 | worse | **B** a real public calendar of Google, also from the address of its page, in 0.6 s; 5,000 events arrive in steps, the dialog closes after 1 s; read again every 3 hours, a failure is said in the list and the old events stay. `tests/feeds.rs`. Worse: only Google, Outlook and the servers an administrator enters, not any address; guests and reminders of a subscribed event are left out |
+| Birthdays | 1 | missing | Needs Contacts |
 | How the time was spent (10738043) | 1 | equal | **B** a week or a month, by calendar or by colour, with others, beside the working hours, overlapping events counted once; `surface/app/state/spent.test.ts`. |
 
 ## Writing
@@ -70,7 +72,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Two people change one event at once | 2 | unproven | Different fields both stay; where both changed the same one the later wins, and the editor says that somebody changed the event. When saving is refused, or the network is gone, "Open again" brings back everything that was written, in the editor and in the small card: **B** with two people and offline; `surface/app/views/keptWords.test.ts`. Google's public help does not say what happens there; a school's guide says that only one of two changes is saved, too little to compare with |
 | Losing the right while editing | 2 | unproven | The words stay, a notice says so, and saving makes a new event at home; the shared event is untouched: **B** with two people; `surface/app/state/rescue.test.ts`, `store.test.ts`. What Google does was not looked at |
 | Invite by writing the name in the title | 2 | unproven | Found while typing, invited only when the card shows the person; with several of one name nobody is invited until the full name stands there: **B**; Google's help (72143) only tells of a field for guests, whether it reads the title was not seen; `surface/app/state/named.test.ts`, `surface/app/nlp/parse.test.ts` |
-| Public calendar, embedding, link to subscribe (37083, 41207, 37100) | 1 | missing | |
+| Public calendar, embedding, a link others subscribe to (37083, 41207) | 1 | missing | |
 | Give a calendar or an event to somebody else (78739) | 1 | missing | |
 
 ## Notifications and settings
@@ -209,7 +211,7 @@ Walked on 2026-12-24 on server `5aec211c`, every line tried in the browser:
 | "10:00 AM" in the month left no room for the title | repaired: "10am", `surface/ui/schedule/format.test.ts` |
 | The time in the small card could not be clicked | repaired: it opens the editor |
 | An export took a window and a second click | repaired: the file is saved at once, in half a second |
-| No holidays, no birthdays | needs the core |
+| No birthdays | needs Contacts |
 | Guests from outside get no invitation | repaired: an email with an invitation, answers come back by themselves |
 | No tasks beside the events | not planned |
 
@@ -288,4 +290,4 @@ The import failed twice over: summer time was searched for day by day for each e
 2. The search has no fields for a word to leave out and for dates.
 3. Answers by email need the mail app to hand them over.
 4. Groups cannot be invited, and invitations from outside do not come into the calendar by themselves.
-5. No holidays, birthdays or subscribed calendars.
+5. No birthdays; calendars can be subscribed only from Google, Outlook and servers an administrator has entered.

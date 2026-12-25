@@ -71,6 +71,14 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "3.7.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Holidays of 204 countries, for many also by region and with the school holidays.", "Subscribe to calendars from Google, Outlook and other servers by their web address."]
+de = ["Feiertage aus 204 Ländern, für viele auch nach Region und mit Schulferien.", "Abonniere Kalender von Google, Outlook und anderen Servern über ihre Webadresse."]
+
+[[changelog]]
 version = "3.6.0"
 date = "2026-12-25"
 

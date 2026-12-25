@@ -1,4 +1,5 @@
 import { deSettings } from './settings.de'
+import { deFeeds } from './feeds.de'
 import { deTrash } from './trash.de'
 import { deWriting } from './writing.de'
 
@@ -293,6 +294,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.people.day': 'Personen nebeneinander',
   'cal.people.unknown': 'Freie Zeiten nicht geteilt',
   ...deSettings,
+  ...deFeeds,
   ...deTrash,
   ...deWriting,
 }

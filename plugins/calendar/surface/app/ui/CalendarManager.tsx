@@ -10,6 +10,7 @@ import { calendarsApi } from '../data/calendars'
 import type { CalendarInfo } from '../engine/model'
 import { useEnv } from '../state/env'
 import { CALENDAR_COLORS, DEFAULT_COLOR, signalFor } from './palette'
+import { FeedState } from './FeedState'
 import { onEnter } from './keys'
 
 export type ManageTarget = { kind: 'create' } | { kind: 'edit' | 'delete' | 'leave'; calendar: CalendarInfo }
@@ -17,7 +18,7 @@ export type ManageTarget = { kind: 'create' } | { kind: 'edit' | 'delete' | 'lea
 type State = { name: string; color: string; error: string | null; busy: boolean }
 const merge = (state: State, change: Partial<State>): State => ({ ...state, ...change })
 
-function ColorChoice({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+export function ColorChoice({ value, onChange }: { value: string; onChange: (color: string) => void }) {
   const { t } = useEnv()
   return (
     <div role="radiogroup" aria-label={t('cal.manage.color')} className="flex flex-wrap gap-2">
@@ -101,6 +102,7 @@ function Details({ calendar, onClose }: { calendar: CalendarInfo | null; onClose
       <div className="grid gap-4 pt-1" onKeyDown={onEnter(save)}>
         <TextField label={t('cal.manage.name')} value={state.name} onChange={(event) => patch({ name: event.target.value })} autoFocus error={state.error} />
         <ColorChoice value={state.color} onChange={(color) => patch({ color })} />
+        {calendar?.feed ? <FeedState calendar={calendar.id} feed={calendar.feed} /> : null}
       </div>
     </Dialog>
   )

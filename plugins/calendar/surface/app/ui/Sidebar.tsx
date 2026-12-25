@@ -1,11 +1,11 @@
 import { useReducer } from 'react'
-import { BellIcon, EyeIcon, DownloadIcon, LogOutIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
+import { BellIcon, EyeIcon, DownloadIcon, LinkIcon, LogOutIcon, PartyPopperIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { tell } from '@/host/link'
 import { Button } from '@/ui/Button'
 import type { MenuEntry } from '@/ui/Menu'
 import { SideList, type SideEntry } from '@/ui/SideList'
 import { Dot } from '@/ui/kit/Dot'
-import type { CalendarInfo } from '../engine/model'
+import { isOwn, type CalendarInfo } from '../engine/model'
 import { useEnv } from '../state/env'
 import { CalendarManager, type ManageTarget } from './CalendarManager'
 import { CalendarShareDialog } from './CalendarShareDialog'
@@ -13,6 +13,7 @@ import { CalendarRemindersDialog } from './CalendarRemindersDialog'
 import { MiniMonth } from './MiniMonth'
 import { OfferedCalendars } from './OfferedCalendars'
 import { signalFor } from './palette'
+import { AddressDialog, HolidaysDialog } from './SubscribeDialog'
 import { TimeSpent } from './TimeSpent'
 import { ImportPicker } from './ImportPicker'
 import { useImport } from './useImport'
@@ -31,15 +32,15 @@ type Props = {
   onToggle: (id: string, visible: boolean) => void
 }
 
-type Manage = { target: ManageTarget | null; sharing: CalendarInfo | null; reminding: CalendarInfo | null; isBrowsing: boolean }
+type Manage = { target: ManageTarget | null; sharing: CalendarInfo | null; reminding: CalendarInfo | null; adding: 'offers' | 'days' | 'address' | null }
 const mergeManage = (state: Manage, change: Partial<Manage>): Manage => ({ ...state, ...change })
 
 export function Sidebar(props: Props) {
   const { t } = useEnv()
   const { picker, start, take } = useImport()
-  const [manage, patchManage] = useReducer(mergeManage, { target: null, sharing: null, reminding: null, isBrowsing: false })
-  const mine = props.calendars.filter((calendar) => calendar.owner === null)
-  const others = props.calendars.filter((calendar) => calendar.owner !== null)
+  const [manage, patchManage] = useReducer(mergeManage, { target: null, sharing: null, reminding: null, adding: null })
+  const mine = props.calendars.filter(isOwn)
+  const others = props.calendars.filter((calendar) => !isOwn(calendar))
   const aim = (kind: 'edit' | 'delete' | 'leave', calendar: CalendarInfo) => () => patchManage({ target: { kind, calendar } })
   const menuOf = (calendar: CalendarInfo): MenuEntry[] => {
     const isAlone = calendar.isVisible && props.calendars.every((other) => other.id === calendar.id || !other.isVisible)
@@ -62,9 +63,16 @@ export function Sidebar(props: Props) {
       label: calendar.name,
       icon: <Dot signal={signalFor(calendar.color)} />,
       check: { checked: calendar.isVisible, onChange: (visible) => props.onToggle(calendar.id, visible) },
+      warning: calendar.feed?.failed ? t('cal.sub.failed') : undefined,
       menuLabel: t('cal.manage.more', { name: calendar.name }),
       menu: menuOf(calendar),
     }))
+  const more: MenuEntry[] = [
+    { id: 'offers', label: t('cal.offers'), icon: UsersIcon, onSelect: () => patchManage({ adding: 'offers' }) },
+    { id: 'days', label: t('cal.sub.days'), icon: PartyPopperIcon, onSelect: () => patchManage({ adding: 'days' }) },
+    { id: 'address', label: t('cal.sub.address'), icon: LinkIcon, onSelect: () => patchManage({ adding: 'address' }) },
+  ]
+  const added = () => patchManage({ adding: null })
   return (
     <div className="flex flex-col gap-2">
       {props.onCreate ? <Button variant="filled" large icon={PlusIcon} onClick={props.onCreate}>{t('cal.create')}</Button> : null}
@@ -73,14 +81,16 @@ export function Sidebar(props: Props) {
         {t('cal.ft.title')}
       </Button>
       <SideList title={t('cal.myCalendars')} items={entries(mine)} add={{ label: t('cal.manage.create'), onClick: () => patchManage({ target: { kind: 'create' } }) }} collapsible />
-      <SideList title={t('cal.otherCalendars')} items={entries(others)} add={{ label: t('cal.offers'), onClick: () => patchManage({ isBrowsing: true }) }} collapsible />
+      <SideList title={t('cal.otherCalendars')} items={entries(others)} add={{ label: t('cal.sub.more'), entries: more }} collapsible />
       <TimeSpent calendars={props.calendars} anchorDay={props.anchorDay} />
       <WorldClock />
       <Button variant="text" icon={Trash2Icon} block align="start" onClick={props.onTrash}>
         {t('cal.trash')}
       </Button>
       <ImportPicker picker={picker} onFile={take} />
-      {manage.isBrowsing ? <OfferedCalendars onClose={() => patchManage({ isBrowsing: false })} /> : null}
+      {manage.adding === 'offers' ? <OfferedCalendars onClose={added} /> : null}
+      {manage.adding === 'days' ? <HolidaysDialog onClose={added} /> : null}
+      {manage.adding === 'address' ? <AddressDialog onClose={added} /> : null}
       {manage.sharing ? <CalendarShareDialog calendar={manage.sharing} onClose={() => patchManage({ sharing: null })} /> : null}
       {manage.reminding ? <CalendarRemindersDialog calendar={manage.reminding} onClose={() => patchManage({ reminding: null })} /> : null}
       {manage.target ? <CalendarManager target={manage.target} onClose={() => patchManage({ target: null })} /> : null}

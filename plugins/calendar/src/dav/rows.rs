@@ -88,7 +88,7 @@ impl CalendarRow<'_> {
     }
 
     fn privileges(&self, out: &mut String) {
-        let count = if self.access.role.can_write() {
+        let count = if self.access.can_write() {
             PRIVILEGES.len()
         } else {
             1
@@ -116,7 +116,7 @@ impl CalendarRow<'_> {
                 text_element(out, "oc:owner-principal", &principal(owner));
             }
             (Known::ReadOnly, Some(_)) => {
-                let is_read_only = !self.access.role.can_write();
+                let is_read_only = !self.access.can_write();
                 int_element(out, "oc:read-only", i64::from(is_read_only));
             }
             (Known::AllowedSharingModes, None) => {

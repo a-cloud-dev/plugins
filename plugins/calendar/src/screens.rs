@@ -85,6 +85,7 @@ mod pages {
     use crate::events::range::{self, Asked as Span};
     use crate::events::trash::{self, Asked as TrashAsked};
     use crate::events::{search, undo};
+    use crate::feeds::{self, Country, Wanted as Subscribe};
     use crate::people;
     use crate::provider::{self, Watched};
     use crate::settings::{self, Settings};
@@ -244,6 +245,22 @@ mod pages {
     fn undo_change(wanted: Json<UndoAsked>) -> Result<Answer> {
         let id = wanted.change_id.parse().map_err(|_| Error::not_found())?;
         data(&undo::undo(id)?)
+    }
+
+    #[post("/feeds")]
+    fn subscribe(wanted: Json<Subscribe>) -> Result<Answer> {
+        data(&feeds::create(&wanted)?)
+    }
+
+    #[get("/feeds/regions")]
+    fn list_regions(asked: Query<Country>) -> Result<Answer> {
+        data(&feeds::regions(&asked)?)
+    }
+
+    #[post("/feeds/{id}/read")]
+    fn read_feed(id: String) -> Result<Answer> {
+        feeds::read_now(&id)?;
+        data(&calendars::list()?)
     }
 
     #[get("/trash", read_only)]

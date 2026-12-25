@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
 use crate::provider::{self, Calendar, Details, Role};
-use crate::{settings, sharing};
+use crate::{settings, sharing, store};
 
 const DEFAULT_COLOR: &str = "#1a73e8";
 const COLORS: [&str; 8] = [
@@ -36,6 +36,14 @@ pub struct CalendarView {
     pub owner: Option<String>,
     pub leavable: bool,
     pub time_zone: Option<String>,
+    pub feed: Option<FeedView>,
+}
+
+#[acloud::data]
+pub struct FeedView {
+    pub address: String,
+    pub failed: String,
+    pub read: i64,
 }
 
 #[acloud::data]
@@ -44,15 +52,17 @@ pub struct Wanted {
     pub color: String,
 }
 
-fn rights(role: Role) -> Rights {
+fn rights(found: &Calendar) -> Rights {
+    let role = found.role;
+    let writes = found.can_write();
     let reads = role > Role::Busy;
     Rights {
         may_read_free_busy: true,
         may_read_items: reads,
-        may_write_all: role.can_write(),
-        may_write_own: role.can_write(),
-        may_update_private: role == Role::Owner,
-        may_rsvp: role == Role::Owner,
+        may_write_all: writes,
+        may_write_own: writes,
+        may_update_private: role == Role::Owner && !found.is_fed,
+        may_rsvp: role == Role::Owner && !found.is_fed,
         may_admin: role >= Role::Manage,
         may_delete: role == Role::Owner,
     }
@@ -79,11 +89,12 @@ fn view(found: Calendar, hidden: &[String]) -> CalendarView {
         },
         color,
         kind: if is_mine { "personal" } else { "person" }.to_owned(),
-        rights: rights(found.role),
+        rights: rights(&found),
         is_default: is_mine && found.is_default,
         is_visible: !hidden.contains(&found.id),
         owner: (!is_mine).then_some(found.owner),
         leavable: !is_mine,
+        feed: None,
         time_zone: Some(found.details.timezone).filter(|zone| !zone.is_empty()),
         id: found.id,
     }
@@ -103,7 +114,25 @@ pub fn one(id: &str) -> Result<Calendar> {
 pub fn list() -> Result<Vec<CalendarView>> {
     let hidden = settings::mine()?.hidden;
     let shown = held()?.into_iter().map(|found| view(found, &hidden));
-    Ok(told_apart(shown.collect()))
+    let mut shown = told_apart(shown.collect());
+    add_feeds(&mut shown)?;
+    Ok(shown)
+}
+
+fn add_feeds(shown: &mut [CalendarView]) -> Result<()> {
+    let own = shown.iter().filter(|one| one.owner.is_none());
+    let feeds = store::feeds(own.filter_map(|one| one.id.parse().ok()).collect())?;
+    for feed in feeds {
+        let id = feed.calendar.to_string();
+        if let Some(found) = shown.iter_mut().find(|one| one.id == id) {
+            found.feed = Some(FeedView {
+                address: feed.address,
+                failed: feed.failed,
+                read: feed.read,
+            });
+        }
+    }
+    Ok(())
 }
 
 #[acloud::data]
@@ -158,10 +187,14 @@ fn check(wanted: &Wanted) -> Result<()> {
     if name.is_empty() || name.chars().count() > LONGEST_NAME {
         return Err(Error::invalid("a calendar needs a name"));
     }
-    if !is_color(&wanted.color) {
-        return Err(Error::invalid("unknown colour"));
+    check_color(&wanted.color)
+}
+
+pub fn check_color(color: &str) -> Result<()> {
+    if is_color(color) {
+        return Ok(());
     }
-    Ok(())
+    Err(Error::invalid("unknown colour"))
 }
 
 pub fn create(wanted: &Wanted) -> Result<CalendarView> {
@@ -207,6 +240,9 @@ pub fn delete(id: &str) -> Result<()> {
     } else {
         Vec::new()
     };
+    if let Some(feed) = store::feed_of(id)?.filter(|feed| !feed.body.is_empty()) {
+        acloud::blobs::release(&feed.body)?;
+    }
     provider::delete(id)?;
     shares.iter().try_for_each(sharing::tell)
 }

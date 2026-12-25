@@ -13,7 +13,7 @@ pub struct Held {
 pub fn held(person: &str, uid: &str) -> Outcome<Option<Held>> {
     let found = db::statement(
         r#"SELECT c."id", e."name" FROM "calendar" c JOIN "event" e ON e."calendar" = c."id"
-           WHERE c."owner" = $1 AND e."uid" = $2
+           WHERE c."owner" = $1 AND e."uid" = $2 AND NOT c."fed"
            ORDER BY c."name" <> 'personal', c."id" LIMIT 1"#,
     )
     .bind(person.to_owned())

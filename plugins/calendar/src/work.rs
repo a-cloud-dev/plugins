@@ -17,6 +17,21 @@ pub mod jobs {
         crate::store::read_again()
     }
 
+    #[job(every = "5m")]
+    pub fn look_at_feeds() -> Result<()> {
+        crate::feeds::look()
+    }
+
+    #[job]
+    pub fn read_feed(calendar: String) -> Result<()> {
+        crate::feeds::read_later(&calendar)
+    }
+
+    #[job]
+    pub fn take_feed(calendar: String) -> Result<()> {
+        crate::feeds::take_on(&calendar)
+    }
+
     #[job(daily = "03:10")]
     pub fn tidy() -> Result<()> {
         crate::store::forget_old_changes()?;

@@ -77,7 +77,7 @@ fn first(writes: &[Write]) -> Batch {
 fn check_homes(writes: &[Write]) -> Result<()> {
     for write in writes {
         if let Write::Relocate { calendar, .. } = write
-            && !calendars::one(calendar)?.role.can_write()
+            && !calendars::one(calendar)?.can_write()
         {
             return Err(Error::denied());
         }

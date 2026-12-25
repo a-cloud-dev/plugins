@@ -145,13 +145,14 @@ dependencies = [
 
 [[package]]
 name = "calendar"
-version = "3.6.0"
+version = "3.7.0"
 dependencies = [
  "acloud",
  "calcard",
  "chrono",
  "chrono-tz",
  "hmac",
+ "md-5",
  "percent-encoding",
  "quick-xml",
  "serde",

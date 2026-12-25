@@ -109,6 +109,7 @@ export type CalendarInfo = {
   owner: string | null
   leavable: boolean
   timeZone: string | null
+  feed?: { address: string; failed: string; read: number } | null
 }
 
 export type WorkingHours = Record<number, ReadonlyArray<readonly [number, number]>>
@@ -160,6 +161,10 @@ export const EVENT_DEFAULTS: EventFields = {
   guestsMayInvite: true,
   guestsMaySee: true,
   guestsMayChange: false,
+}
+
+export function isOwn({ owner, feed }: CalendarInfo): boolean {
+  return owner === null && !feed
 }
 
 export function canEdit(calendar: CalendarInfo | undefined): boolean {

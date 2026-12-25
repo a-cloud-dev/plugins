@@ -19,7 +19,9 @@ mod rrule;
 pub mod said;
 mod scope;
 mod series;
+mod slices;
 pub mod spans;
+mod subscribed;
 mod time;
 mod timezone;
 #[cfg(test)]
@@ -43,6 +45,8 @@ pub use occasion::{at, duration, end, shift, span_of};
 pub use read::{may_change, may_invite, may_see, start_of};
 pub use said::{Dates, Said};
 use scope::Edit;
+pub use slices::Slices;
+pub use subscribed::subscribed;
 use time::When;
 pub use time::{parse_duration, resolve as instant};
 use tree::{Item, Node, Prop};

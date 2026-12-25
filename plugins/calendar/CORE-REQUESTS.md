@@ -8,7 +8,7 @@ Calendars and scheduling live in this app since they left the core. What the sto
 
 | Missing | Why | Could look like |
 | --- | --- | --- |
-| Requests to other servers | Subscribing to a calendar link. `acloud::fetch` is behind `drafts`, and its hosts are fixed in `plugin.toml`, while a person types the address of their calendar. | `collections::subscribe(url, details, every)`: the core fetches, with its guard against internal addresses, and shares one copy among all subscribers |
+| Requests to an address a person typed | Subscribing to any calendar link. Works today for Google, Outlook and what the administrator enters under `[servers.calendars]`; a club or a school on its own server is refused until then. Any app that reads a feed or a link preview needs the same. | `[fetch] public = true`, approved once by the administrator: `GET` over https to any public address, with the guard against internal ones, no keys, a size limit |
 
 ## Page elements
 

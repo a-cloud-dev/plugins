@@ -6,12 +6,13 @@ import { Menu, type MenuEntry } from './Menu'
 import { NavSection } from './kit/NavSection'
 import { cn } from './shadcn/utils'
 import { glyph, type LucideIcon } from './Icon'
-import { EllipsisVerticalIcon, PlusIcon } from 'lucide-react'
+import { EllipsisVerticalIcon, PlusIcon, TriangleAlertIcon } from 'lucide-react'
 
 export type SideEntry = {
   id: string
   label: string
   icon: LucideIcon | ReactElement
+  warning?: string
   count?: number | null
   menu?: readonly MenuEntry[]
   menuLabel?: string
@@ -23,7 +24,7 @@ const navItemClass = 'flex h-dense w-full items-center gap-2 rounded-md px-2 pr-
 type Props = {
   title?: string
   items: readonly SideEntry[]
-  add?: { label: string; onClick: () => void }
+  add?: { label: string; onClick: () => void } | { label: string; entries: readonly MenuEntry[] }
   collapsible?: boolean
   empty?: ReactNode
 }
@@ -34,6 +35,7 @@ function CheckRow({ entry }: { entry: SideEntry }) {
       <CheckboxBase checked={entry.check.checked} onCheckedChange={(next) => entry.check.onChange(next === true)} aria-label={entry.label} />
       {glyph(entry.icon, 16)}
       <span className="flex-1 truncate">{entry.label}</span>
+      {entry.warning ? <TriangleAlertIcon role="img" aria-label={entry.warning} className="size-4 shrink-0 text-destructive" /> : null}
       {entry.count ? <span className="text-xs text-subtle tabular-nums">{entry.count}</span> : null}
     </label>
   )
@@ -53,12 +55,17 @@ function Row({ entry }: { entry: SideEntry }) {
   )
 }
 
+function Add({ add }: { add: NonNullable<Props['add']> }) {
+  if ('onClick' in add) return <IconButton small icon={PlusIcon} label={add.label} onClick={add.onClick} />
+  return <Menu align="end" trigger={<IconButton small icon={PlusIcon} label={add.label} />} entries={add.entries} />
+}
+
 export function SideList({ title, items, add, collapsible = false, empty }: Props) {
   const [open, setOpen] = useState(true)
   const shown = !collapsible || open
   const action = (
     <span className="flex items-center">
-      {add ? <IconButton small icon={PlusIcon} label={add.label} onClick={add.onClick} /> : null}
+      {add ? <Add add={add} /> : null}
       {collapsible ? (
         <ExpandButton open={open} label={title ?? ''} onClick={() => setOpen(!open)} />
       ) : null}

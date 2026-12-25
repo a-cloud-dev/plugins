@@ -61,11 +61,15 @@ impl Access {
         }
     }
 
+    pub fn can_write(&self) -> bool {
+        self.role.can_write() && !self.calendar.fed
+    }
+
     pub fn require_write(&self) -> Outcome<()> {
-        if self.role.can_write() {
+        if self.can_write() {
             return Ok(());
         }
-        Err(Fault::Denied("This calendar is shared read-only"))
+        Err(Fault::Denied("This calendar can only be read"))
     }
 
     pub fn require_full(&self, class: &str) -> Outcome<()> {
@@ -101,6 +105,7 @@ fn add(owner: &str, name: &str, details: Details, components: Vec<String>) -> Re
         seq: 0,
         forgotten: 0,
         offered: false,
+        fed: false,
     })?;
     calendar.resource().register()?;
     if me()?.id != owner {
