@@ -1,4 +1,4 @@
-import { Avatar, Button, Empty, Menu, Row, Section, Spacer, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { Avatar, Button, Empty, Menu, Row, Section, Spacer, Stack, Text, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill, isByMail, leaveSaid, leaveWhy, many, short } from '../shared/format.ts'
@@ -16,6 +16,7 @@ function Way({ one, onAsk }: { one: SubscriptionRow; onAsk: () => void }) {
 export function SubscriptionsTab({ view, teller, here }: TabProps) {
   const t = useT()
   const visit = useVisit()
+  const narrow = useNarrow()
   const [asked, setAsked] = useState<SubscriptionRow | null>(null)
   if (view.subscriptions.length === 0) return <Empty title={t('subs.none')} body={t('subs.none.body')} icon="inbox" />
   return (
@@ -30,9 +31,10 @@ export function SubscriptionsTab({ view, teller, here }: TabProps) {
               <Text tone="muted" size="small">{one.address}</Text>
               {one.ignored ? <Text tone="danger" size="small">{t('leave.ignored')}</Text> : null}
               <Text tone="muted" size="small">{[one.count > 0 ? many(t, 'subs.count', one.count) : '', fill(t('subs.last'), { when: short(t, one.last_at) })].filter(Boolean).join(' · ')}</Text>
+              {narrow ? <Row><Way one={one} onAsk={() => setAsked(one)} /></Row> : null}
             </Stack>
             <Spacer />
-            <Way one={one} onAsk={() => setAsked(one)} />
+            {narrow ? null : <Way one={one} onAsk={() => setAsked(one)} />}
             <Menu label={t('more')} icon="more" items={[{ id: 'show', label: t('subs.show'), icon: 'search' }, { id: 'block', label: t(one.blocked ? 'sender.unblock' : 'sender.block'), icon: 'lock' }]} onChoose={(id) => (id === 'show' ? void visit('get', mailPath({ place: 'inbox', query: `from:${one.address}`, unread: false })) : void teller.run('post', post('/block'), { address: one.address, on: !one.blocked }, here))} />
           </Row>
         ))}

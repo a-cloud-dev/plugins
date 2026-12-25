@@ -6,13 +6,14 @@ use acloud::serde_json::Value;
 
 use super::types::{Contact, Handed, Taken};
 use super::{identities, number, numbers, person, read};
+use crate::language::refuse;
 use crate::letter::{self, Enclosed, Letter, Source};
 use crate::mime;
 use crate::office::{self, Order};
 use crate::store::{self, Chosen, Turn, Words};
 
 const CHOSEN_AT_ONCE: usize = 500;
-const LARGEST: u64 = 20 * 1024 * 1024;
+const LARGEST: u64 = 25_100_000;
 const MOST_REFERENCES: usize = 20;
 
 #[derive(Clone, Default)]
@@ -106,7 +107,10 @@ fn enclosed(outbound: &Outbound) -> Result<Vec<Enclosed>> {
         source: Source::Blob(blob.clone()),
     }));
     if files.iter().map(|file| file.source.size()).sum::<u64>() > LARGEST {
-        return Err(Error::invalid("attachments are 20 MB at most"));
+        return Err(refuse(
+            "Attachments are 25 MB at most in one mail.",
+            "Anhänge dürfen in einer Mail zusammen höchstens 25 MB groß sein.",
+        ));
     }
     Ok(files)
 }

@@ -13,7 +13,5 @@ pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<u8>, D::Err
 }
 
 pub fn text_of(bytes: &[u8]) -> String {
-    let mut out = Vec::with_capacity(bytes.len() / 3 * 4 + 4);
-    base64(bytes, &mut out);
-    String::from_utf8(out).unwrap_or_default()
+    String::from_utf8(base64(bytes)).unwrap_or_default()
 }

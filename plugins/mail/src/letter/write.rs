@@ -2,12 +2,11 @@ use acloud::blobs::{self, Blob, Upload};
 use acloud::prelude::*;
 use mail_parser::DateTime;
 
-use super::words::{base64, line, parameter, person, plain, text};
+use super::words::{IN_A_LINE, base64_lines, line, parameter, person, plain, text};
 use super::{Enclosed, Letter, Source};
 use crate::mailbox::Contact;
 use crate::mime::Decoder;
 
-const IN_A_LINE: usize = 57;
 const AT_ONCE: u32 = 256 * 1024;
 const LONGEST: usize = 76;
 
@@ -124,12 +123,8 @@ struct Lines(Vec<u8>);
 
 impl Lines {
     fn some(&mut self, count: usize) -> Vec<u8> {
-        let ready: Vec<u8> = self.0.drain(..count).collect();
-        let mut out = Vec::with_capacity(count / IN_A_LINE * 78 + 80);
-        for row in ready.chunks(IN_A_LINE) {
-            base64(row, &mut out);
-            out.extend_from_slice(b"\r\n");
-        }
+        let out = base64_lines(&self.0[..count]);
+        self.0.drain(..count);
         out
     }
 
@@ -180,7 +175,7 @@ impl Source {
     pub fn size(&self) -> u64 {
         match self {
             Self::Blob(blob) => blob.size,
-            Self::Part { part, .. } => part.size() * 3 / 4,
+            Self::Part { part, .. } => part.unpacked_size(),
         }
     }
 

@@ -36,10 +36,7 @@ fn place(added: &Added) -> Result<()> {
         .filter(filters::needs_sorting)
         .collect();
     let sorter = Sorter::load(&me, &folders)?;
-    let (bad, fresh) = match Nose::load(&me.id)? {
-        Some(nose) => sniff(&sorter, &folders, &nose, fresh)?,
-        None => (Vec::new(), fresh),
-    };
+    let (bad, fresh) = sniff(&sorter, &folders, &Nose::load(&me.id)?, fresh)?;
     act(&me, &folders, &bad, "spam", "")?;
     categorize(&sorter, &heads, &fresh)?;
     let mut forwarder = Forwarder::load(&me.id)?;

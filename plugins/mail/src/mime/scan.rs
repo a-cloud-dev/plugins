@@ -64,6 +64,14 @@ impl Part {
         self.end.saturating_sub(self.body)
     }
 
+    pub fn unpacked_size(&self) -> u64 {
+        let breaks = self.lines.saturating_sub(1) * 2;
+        match self.encoding.as_str() {
+            "base64" => self.size().saturating_sub(breaks) / 4 * 3,
+            _ => self.size(),
+        }
+    }
+
     fn described(&mut self, found: Described) {
         self.kind = found.kind.kind;
         self.params = found.kind.params;
@@ -108,7 +116,7 @@ impl<R: BufRead> Scanner<R> {
         if std::mem::take(&mut self.held) {
             return Ok(true);
         }
-        self.lines.advance(keep.max(LONGEST_BOUNDARY + 10))
+        self.lines.advance(keep, LONGEST_BOUNDARY + 10)
     }
 
     fn place(&self) -> u64 {

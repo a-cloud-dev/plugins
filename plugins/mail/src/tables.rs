@@ -175,7 +175,7 @@ pub struct Destination {
 }
 
 #[derive(Table)]
-#[table(unique(person, message))]
+#[table(unique(person, message), index(address, person))]
 pub struct Lesson {
     pub id: Id,
     pub person: String,

@@ -158,14 +158,6 @@ pub struct Letter {
     pub proof: Option<Proof>,
 }
 
-fn decoded(part: &mime::Part) -> u64 {
-    let breaks = part.lines.saturating_sub(1) * 2;
-    match part.encoding.as_str() {
-        "base64" => part.size().saturating_sub(breaks) / 4 * 3,
-        _ => part.size(),
-    }
-}
-
 impl Letter {
     pub fn of(head: Head, content: Content, text: String) -> Self {
         let files = mime::bodies(&content.shape).files;
@@ -173,7 +165,7 @@ impl Letter {
             index: u32::try_from(index).unwrap_or(u32::MAX),
             name: mime::file_name(index, part),
             media_type: part.kind.clone(),
-            size: decoded(part),
+            size: part.unpacked_size(),
         });
         let parts = parts.collect();
         let envelope = content.shape.envelope.map(|found| *found);

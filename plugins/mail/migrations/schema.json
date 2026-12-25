@@ -1,5 +1,5 @@
 {
-  "migration": 21,
+  "migration": 22,
   "floor": 15,
   "tables": [
     {
@@ -731,6 +731,12 @@
         [
           "person",
           "message"
+        ]
+      ],
+      "index": [
+        [
+          "address",
+          "person"
         ]
       ]
     },

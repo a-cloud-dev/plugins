@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.7.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Attachments up to 25 MB can be sent.", "A sender whom two people of this cloud reported as spam goes to spam for the others too, unless they know them.", "The list of subscriptions is easier to read on a phone."]
+de = ["Anhänge bis 25 MB lassen sich senden.", "Wen zwei Personen dieser Cloud als Spam melden, der landet auch bei den anderen im Spam, außer sie kennen den Absender.", "Die Liste der Abonnements ist auf dem Handy besser lesbar."]
+
+[[changelog]]
 version = "0.6.1"
 date = "2026-12-25"
 

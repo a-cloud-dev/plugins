@@ -45,11 +45,11 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Move to a folder | = | `acting::folders_are_made_filled_renamed_and_deleted` |
 | 2 | Snooze with suggestions and own time (7622010) | = comes back at its time, unread and with a notice, nobody has to look | `sorting::a_snoozed_conversation_comes_back_unread`, `sorting::the_end_of_a_snooze_is_told_once` |
 | 2 | Mute (16594169) | = | `acting::a_muted_conversation_stays_out_of_the_inbox` |
-| 2 | Report spam, not spam (1366858) | ⬇ teaches by sender and by words of the subject, for this person only; works at the next visit; Gmail learns from everybody | `inbox::spam_teaches_by_sender_and_not_spam_takes_it_back`, `inbox::spam_teaches_by_words_but_never_hides_known_people` |
+| 2 | Report spam, not spam (1366858) | ⬇ sorts at arrival by sender and by words of the subject, each for this person; a sender two people of the server reported and nobody defended is spam for all who do not know them, never a colleague; Gmail learns from millions | `spam::spam_teaches_by_sender_and_not_spam_takes_it_back`, `spam::spam_teaches_by_words_but_never_hides_known_people`, `spam::a_sender_two_colleagues_reported…` |
 | 2 | A forged sender is recognised (SPF, DKIM, DMARC) | = a mail whose domain disowns it goes to spam with a red warning, reaches neither calendar nor contacts and gets no absence reply; "sent by", "signed by" or "not confirmed" in the details; an unreachable name server condemns nobody. Signatures checked against mails signed by dkimpy, walked over port 25 with four mails and a name server of the test (0.06 to 0.12 s each); not yet with mail from the real internet; ⬇ no question mark beside the name in the closed head | `proving::*`, `proof::tests::*`, `page: a forged message warns…`, `pictures/forged-1440-light.png`, `pictures/origin-375-dark.png` |
 | 1 | Block a sender (8151) | = | `sorting::a_blocked_sender_lands_in_spam` |
 | 1 | Unsubscribe (15433283) | = beside the sender, one click and one answer, the server asks the sender (RFC 8058) if the signature of the mail is genuine; otherwise the page of the sender opens. ▲ the list of subscriptions shows who still writes three days after. A list that only takes a mail gets one, and the question names the address; it then says "Request sent". Not yet tried with a real sender | `farewells::*`, `farewell::call::tests::*`, `leaving: a newsletter is left with one click and one answer`, `leaving: a list that takes only a mail says whom it writes to`, `pictures/unsubscribe-1440-light.png`, `pictures/unsubscribe-by-mail-1440-light.png`, walk up to the request |
-| 1 | List of all subscriptions (15621070) | ⬇ opens the page of the sender; messages of the last 30 days are counted, at most 200 | `inbox::messages_of_a_sender_are_counted_once_and_for_30_days`, `inbox::senders_with_a_way_out_are_listed_for_their_reader_only`, `pictures/subscriptions-375-light.png` |
+| 1 | List of all subscriptions (15621070) | = one click unsubscribes by the web or by mail, the page of the sender only where there is no other way; messages of the last 30 days are counted, at most 200 | `farewells::*`, `inbox::messages_of_a_sender_are_counted_once_and_for_30_days`, `inbox::senders_with_a_way_out_are_listed_for_their_reader_only`, `pictures/subscriptions-375-light.png` |
 | 1 | Trash and spam empty themselves after 30 days | = by an hourly job while nobody looks, 2,000 messages an hour, counted from the day a message came into the folder, also when a mail program moved it there | `inbox::the_trash_empties_itself_after_30_days` |
 
 ## Writing
@@ -124,7 +124,7 @@ Walked on 2026-12-24 with the mail clients of Python (`smtplib`, `imaplib`) agai
 | 2 | A program that comes back reads only what changed | ⬆ QRESYNC, which Gmail does not offer | `programs::a_program_that_comes_back_hears_only_what_changed` |
 | 1 | Old mail uploaded by a program is not filtered or told | = | `arriving::old_mail_a_program_uploads_is_neither_told_nor_filtered` |
 | 3 | Mail to other servers | = encrypted where the other side can, the next server after a silent one, five days of patience, a notice after a day and at the end that names the person and the reason in words; a slow server holds up nobody else; a mail that was refused stays readable in Sent. ⬇ no DKIM signature yet (request 20). Walked between two a.clouds in networks of their own behind a router: mail and answer land in one conversation with SPF confirmed, a refused address comes back within seconds, a server that greets after 20 s gets its mail and holds up nobody, one that says "later" and one that is silent are tried again; not yet with a mail server of the internet | `leaving::*`, `office::errands_tests::*`, `abroad::tests::*`, `pictures/two-servers-1440-light.png`, walk |
-| 3 | Large attachments: send 20 MB, open 28 MB | ⬇ Gmail sends 25 MB. Until 0.5.0 sending failed from about 8 MB on. Files of a conversation come in portions, the opened one first; a mail above 36 MB is refused at the door, the sender is told | `reading::many_large_files_come_in_portions…`, `mime::tests::packed_bytes_come_back_however_they_are_cut`, `menu: a file too large…`, walk: 20 MB between two servers and 27 MB from outside, byte for byte |
+| 3 | Large attachments: send 25 MB, open 28 MB | = saved in 3.9 s, sent in 3.8 s; until 0.5.0 sending failed from about 8 MB on. Files of a conversation come in portions, the opened one first; a mail above 36 MB is refused at the door, the sender is told | `writing::a_file_that_fits_into_the_draft_can_also_be_sent`, `reading::many_large_files_come_in_portions…`, `mime::tests::packed_bytes_come_back_however_they_are_cut`, `menu: a file too large…`, walk: 25 MB between two servers and 27 MB from outside, byte for byte |
 
 With 50,000 mails in the inbox: open 41 ms, unread 41 ms, search by sender 78 ms, the newest 50 heads 89 ms, the marks of all 50,000 in 1.9 s, 1000 heads in 1.4 s. A file of 15 MB came back byte for byte in 3.6 s.
 
@@ -159,6 +159,23 @@ Suggestions among 50,021 mails: people 12 to 14 ms, mails by subject 31 to 35 ms
 Between two people on 73fdd82f: the absence reply comes back to the writer, mail of a blocked sender goes to spam, and to the inbox again once unblocked.
 
 An empty tab is the slowest list, because the core looks for its label at every conversation (request 7). A search reads the labels only when it names one; that took `from:lena` from 158 to 89 ms.
+
+## With 73,000 messages, after an update
+
+The mailbox of 0.1.0 with 73,255 invented messages in 59,255 conversations, updated to 0.6.1 in under ten seconds, nothing lost. Each address 9 times over HTTP while the index of the search was being filled, 2026-12-25.
+
+| Page | Median ms | Worst ms |
+| --- | --- | --- |
+| Inbox, first tab | 141 | 151 |
+| Promotions | 91 | 97 |
+| All mail | 131 | 139 |
+| Unread only | 144 | 151 |
+| Conversation | 96 | 154 |
+| Drafts, sent | 74 | 93 |
+| Search with an operator (`from:lena`) | 191 | 608 |
+| Search for a word | 954 | 1860 |
+| Star, archive, bin | 66 | 84 |
+| Save a draft | 129 | 154 |
 
 ## With 10,000 messages
 

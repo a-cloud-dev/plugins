@@ -198,58 +198,6 @@ fn the_trash_empties_itself_after_30_days() {
 }
 
 #[test]
-fn spam_teaches_by_sender_and_not_spam_takes_it_back() {
-    let mut post = Post::start();
-    let bad = post.arrive("prize@example.net", "You won", "Claim it");
-    let undo = post.deed("spam", &[&bad], "inbox", "");
-    post.arrive("prize@example.net", "Last reminder", "Claim it");
-    post.arrive("lena@example.com", "Boat", "Text");
-    post.learn();
-    assert_eq!(post.subjects("/"), ["Boat"]);
-    assert_eq!(post.subjects("/?in=spam").len(), 2);
-
-    post.post("/undo", undo);
-    post.arrive("prize@example.net", "Undone", "Text");
-    post.learn();
-    assert!(post.subjects("/").contains(&"Undone".to_owned()));
-
-    let again = post.row("/", "Undone")["id"].as_str().unwrap().to_owned();
-    post.deed("spam", &[&again], "inbox", "");
-    post.deed("inbox", &[&again], "spam", "");
-    post.arrive("prize@example.net", "Wanted now", "Text");
-    post.learn();
-    assert!(post.subjects("/").contains(&"Wanted now".to_owned()));
-}
-
-#[test]
-fn spam_teaches_by_words_but_never_hides_known_people() {
-    let mut post = Post::start();
-    for sender in ["a", "b", "c"] {
-        let address = format!("{sender}@example.net");
-        let id = post.arrive(&address, "Cheap watches discount today", "Buy");
-        post.deed("spam", &[&id], "inbox", "");
-    }
-    let letter = crate::kit::letter("k1", "lena@example.com", "Question", "Hello");
-    post.post("/send", letter);
-    post.deliver_all();
-
-    post.arrive("d@example.org", "Discount: cheap watches!", "Buy");
-    post.arrive("lena@example.com", "Cheap watches: discount", "Look");
-    post.arrive(
-        "e@example.org",
-        "Repairing cheap watches with my father",
-        "Hi",
-    );
-    post.learn();
-
-    let shown = post.subjects("/");
-    assert_eq!(shown.len(), 2, "{shown:?}");
-    assert!(!shown.contains(&"Discount: cheap watches!".to_owned()));
-    let mine = post.ben().subjects("/");
-    assert!(mine.is_empty());
-}
-
-#[test]
 fn important_mail_comes_first_then_starred_then_the_rest() {
     let mut post = Post::start();
     post.page("/");

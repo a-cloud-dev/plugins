@@ -4,6 +4,7 @@ use acloud::prelude::*;
 
 use crate::category::Sorter;
 use crate::mailbox::Head;
+use crate::store;
 use crate::tables::{Lesson, NewLesson};
 
 const MOST_LESSONS: i64 = 500;
@@ -12,6 +13,7 @@ const LONGEST: usize = 40;
 const MOST_WORDS: usize = 20;
 const OFTEN: usize = 3;
 const ENOUGH: usize = 3;
+const REPORTERS: i64 = 2;
 
 #[data]
 pub struct Learned {
@@ -71,6 +73,21 @@ pub fn unlearn(person: &str, learned: &Learned) -> Result<()> {
     }
 }
 
+fn is_reported(address: &str) -> Result<bool> {
+    let counted = acloud::db::statement(
+        "SELECT count(DISTINCT person) FILTER (WHERE spam), count(*) FILTER (WHERE NOT spam) \
+         FROM lesson WHERE address = $1",
+    )
+    .bind(address.to_owned())
+    .one::<(i64, i64)>()?;
+    let (reporters, doubts) = counted.unwrap_or_default();
+    if reporters < REPORTERS || doubts > 0 {
+        return Ok(false);
+    }
+    let domain = address.rsplit('@').next().unwrap_or_default();
+    Ok(!store::domains()?.iter().any(|own| own == domain))
+}
+
 pub struct Nose {
     senders: HashMap<String, bool>,
     spam: HashMap<String, usize>,
@@ -78,14 +95,11 @@ pub struct Nose {
 }
 
 impl Nose {
-    pub fn load(person: &str) -> Result<Option<Self>> {
+    pub fn load(person: &str) -> Result<Self> {
         let rows = Lesson::query()
             .filter(Lesson::PERSON.eq(person.to_owned()))
             .order_by_desc(Lesson::ID)
             .all()?;
-        if rows.is_empty() {
-            return Ok(None);
-        }
         let mut nose = Self {
             senders: HashMap::new(),
             spam: HashMap::new(),
@@ -101,7 +115,7 @@ impl Nose {
             }
             nose.senders.entry(row.address).or_insert(row.spam);
         }
-        Ok(Some(nose))
+        Ok(nose)
     }
 
     fn smells(&self, subject: &str) -> bool {
@@ -118,6 +132,7 @@ impl Nose {
         if let Some(spam) = self.senders.get(&address) {
             return Ok(*spam);
         }
-        Ok(self.smells(&head.subject) && !sorter.knows(&address)?)
+        let is_bad = self.smells(&head.subject) || is_reported(&address)?;
+        Ok(is_bad && !sorter.knows(&address)?)
     }
 }

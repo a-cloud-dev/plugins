@@ -30,4 +30,6 @@ mod search;
 #[cfg(test)]
 mod sorting;
 #[cfg(test)]
+mod spam;
+#[cfg(test)]
 mod writing;

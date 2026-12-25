@@ -224,3 +224,25 @@ fn an_attachment_goes_to_the_files() {
 
     assert_eq!(kept, Answer::Done);
 }
+
+#[test]
+fn a_file_that_fits_into_the_draft_can_also_be_sent() {
+    let mut post = Post::start();
+    let attach = |post: &mut Post, name: &str, size: usize| {
+        let kind = "application/octet-stream";
+        post.app.stand_ins().attach(name, kind, &vec![7; size]);
+    };
+    attach(&mut post, "film.mp4", 25_000_000);
+    let mut written = letter("k1", "lena@example.com", "Boat", "The film");
+    let saved = post.ask("/drafts", written.clone());
+    for (name, from) in [("draft", "draft"), ("line", "line"), ("kept", "files")] {
+        written[name] = saved[from].clone();
+    }
+    let sent = post.post("/send", written);
+    assert!(matches!(sent, Answer::Data(_)));
+
+    attach(&mut post, "more.mp4", 26_000_000);
+    let more = letter("k2", "lena@example.com", "Boat", "The film");
+    let said = refused(post.post("/drafts", more));
+    assert!(said.contains("25 MB"), "{said}");
+}
