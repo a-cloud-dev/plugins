@@ -115,6 +115,75 @@ fn a_picture_beside_the_text_keeps_its_place_in_the_rich_text() -> Outcome {
     let top = twentieths(400.0 - 72.0);
     assert!(text.contains(&format!("\\shpleft{left}\\shptop{top}")));
     let again = Editor::open("a.rtf", text.as_bytes(), None)?;
-    assert_eq!(rich(&again)?.matches("\\pngblip").count(), 1);
+    let mut again = again;
+    let after = object(&mut again, inside)?;
+    for side in ["kind", "x", "y", "w", "h", "wrap"] {
+        assert_eq!(after[side], before[side], "{side}");
+    }
+    assert_eq!(shape(&rich(&again)?), shape(&text));
+    Ok(())
+}
+
+fn shape(text: &str) -> Option<&str> {
+    let from = text.find("{\\shp{")?;
+    text.get(from..text.rfind("}}")?)?.split("\\par").next()
+}
+
+#[test]
+fn a_picture_another_program_placed_is_read_where_it_stands() -> Outcome {
+    let bytes = include_bytes!("four.png");
+    let hex: Vec<String> = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    let lines: Vec<String> = hex.chunks(16).map(|line| line.concat()).collect();
+    let photo = format!(
+        "{{\\pict{{\\*\\picprop{{\\sp{{\\sn fLine}}{{\\sv 0}}}}}}\\picscalex100\\pngblip\\bliptag-12{{\\*\\blipuid 00ff}}\r\n{}}}",
+        lines.join("\r\n")
+    );
+    let look =
+        "\\shpleft1000\\shptop2000\\shpright3000\\shpbottom3500\\shpbxpage\\shpbypage\\shpwr2";
+    let props = "{\\sp{\\sn shapeType}{\\sv 75}}{\\sp{\\sn cropFromLeft}{\\sv 16384}}{\\sp{\\sn wzDescription}{\\sv B\\u252?ro}}";
+    let text = format!(
+        "{{\\rtf1\\ansi Before {{\\shp{{\\*\\shpinst{look}{props}{{\\sp{{\\sn pib}}{{\\sv {photo}}}}}}}{{\\shprslt{{\\*\\do copy}}}}}} after\\par}}"
+    );
+    let mut editor = Editor::open("a.rtf", text.as_bytes(), None)?;
+    let found = object(&mut editor, json!({ "page": 0, "x": 100, "y": 150 }))?;
+    assert_eq!((&found["x"], &found["y"]), (&json!(50.0), &json!(100.0)));
+    assert_eq!((&found["w"], &found["h"]), (&json!(100.0), &json!(75.0)));
+    let written = rich(&editor)?;
+    assert!(written.contains("{\\sn wzDescription}{\\sv B\\u252?ro}"));
+    assert!(written.contains("{\\sn cropFromLeft}{\\sv 16384}"));
+    assert!(written.contains(&hex.concat()));
+    assert!(written.contains("Before ") && written.contains(" after"));
+    Ok(())
+}
+
+#[test]
+fn broken_and_endless_shapes_open_all_the_same() -> Outcome {
+    let endless = "{\\shp ".repeat(60_000);
+    for body in [
+        "{\\shp{\\*\\shpinst{\\sp{\\sn pib}{\\sv {\\pict",
+        "{\\shp",
+        &endless,
+    ] {
+        Editor::open("a.rtf", format!("{{\\rtf1 Text {body}").as_bytes(), None)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn stars_lines_and_connectors_come_back_from_the_rich_text() -> Outcome {
+    for (kind, number) in [
+        ("star", 12),
+        ("line", 20),
+        ("elbowConnector", 34),
+        ("ellipse", 3),
+    ] {
+        let mut editor = Editor::open("a.txt", b"Before", None)?;
+        editor.run("insert.shape", &json!({ "kind": kind }))?;
+        let text = rich(&editor)?;
+        let said = format!("{{\\sn shapeType}}{{\\sv {number}}}");
+        assert!(text.contains(&said), "{kind}");
+        let again = rich(&Editor::open("a.rtf", text.as_bytes(), None)?)?;
+        assert_eq!(shape(&again), shape(&text), "{kind}");
+    }
     Ok(())
 }

@@ -5,6 +5,7 @@ use wordcraft_engine::doc::{Block, CharProps, Document, InlineObject, Paragraph}
 
 use crate::drawn::pictured;
 use crate::frames::framed;
+use crate::measures::measured;
 
 type Write<'a> = dyn Fn(&Document) -> Result<Vec<u8>, String> + 'a;
 
@@ -141,13 +142,11 @@ impl Edges {
 
 pub(crate) fn whole(document: &Document, write: &Write<'_>) -> Result<Option<String>, String> {
     let drawn = pictured(document);
-    let document = drawn.as_ref().unwrap_or(document);
+    let measures = measured(drawn.as_ref().unwrap_or(document));
+    let document = &measures.document;
     let frames = framed(document);
     let document = frames.as_ref().map_or(document, |frames| &frames.document);
     let edges = beside(document);
-    if drawn.is_none() && frames.is_none() && edges.is_none() {
-        return Ok(None);
-    }
     let document = edges.as_ref().map_or(document, |edges| &edges.document);
     let written = write(document)?;
     let mut text = Some(String::from_utf8_lossy(&written).into_owned());
@@ -157,5 +156,5 @@ pub(crate) fn whole(document: &Document, write: &Write<'_>) -> Result<Option<Str
     if let Some(frames) = &frames {
         text = text.and_then(|text| frames.set_in(&text));
     }
-    Ok(text)
+    Ok(text.and_then(|text| measures.set_in(&text)))
 }

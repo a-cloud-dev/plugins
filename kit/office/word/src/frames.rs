@@ -7,6 +7,7 @@ use wordcraft_engine::doc::props::Rgb;
 use wordcraft_engine::doc::{Block, Blocks, Document, InlineObject};
 
 use crate::edges::{cut, mark};
+use crate::measures::told;
 
 const PLACE: &str = "officeplace7f3a";
 const MARK: &str = "officeframe7f3a";
@@ -35,36 +36,54 @@ fn twips(points: f32) -> i32 {
     (points.clamp(-FAR, FAR) * 20.0).round() as i32
 }
 
+pub(crate) const KINDS: &[(ShapeKind, u32)] = &[
+    (ShapeKind::Rectangle, 1),
+    (ShapeKind::RoundedRectangle, 2),
+    (ShapeKind::Ellipse, 3),
+    (ShapeKind::Diamond, 4),
+    (ShapeKind::Triangle, 5),
+    (ShapeKind::RightTriangle, 6),
+    (ShapeKind::Star, 12),
+    (ShapeKind::Arrow, 13),
+    (ShapeKind::Frame, 75),
+    (ShapeKind::Line, 20),
+    (ShapeKind::StraightConnector, 32),
+    (ShapeKind::ElbowConnector, 34),
+    (ShapeKind::CurvedConnector, 38),
+    (ShapeKind::ArrowLeft, 66),
+    (ShapeKind::ArrowDown, 67),
+    (ShapeKind::ArrowUp, 68),
+    (ShapeKind::Heart, 74),
+    (ShapeKind::FlowchartOr, 124),
+    (ShapeKind::TextBox, 202),
+];
+
 fn number(kind: ShapeKind) -> Option<u32> {
-    Some(match kind {
-        ShapeKind::Rectangle => 1,
-        ShapeKind::RoundedRectangle => 2,
-        ShapeKind::Ellipse => 3,
-        ShapeKind::Diamond => 4,
-        ShapeKind::Triangle => 5,
-        ShapeKind::RightTriangle => 6,
-        ShapeKind::Star => 12,
-        ShapeKind::Arrow => 13,
-        ShapeKind::Frame => 75,
-        ShapeKind::Line => 20,
-        ShapeKind::StraightConnector => 32,
-        ShapeKind::ElbowConnector => 34,
-        ShapeKind::CurvedConnector => 38,
-        ShapeKind::ArrowLeft => 66,
-        ShapeKind::ArrowDown => 67,
-        ShapeKind::ArrowUp => 68,
-        ShapeKind::Heart => 74,
-        ShapeKind::FlowchartOr => 124,
-        ShapeKind::TextBox => 202,
-        ShapeKind::Freeform => return None,
-    })
+    let held = KINDS.iter().find(|(one, _)| *one == kind)?;
+    Some(held.1)
 }
 
-fn say(name: &str, value: impl std::fmt::Display) -> String {
+fn described(object: &InlineObject) -> String {
+    let mut text = String::new();
+    for unit in object.alt_text().encode_utf16() {
+        match char::from_u32(u32::from(unit)) {
+            Some(one) if one == ' ' || one.is_ascii_alphanumeric() => text.push(one),
+            _ => {
+                let _ = write!(text, "\\u{}?", unit.cast_signed());
+            }
+        }
+    }
+    match text.is_empty() {
+        true => text,
+        false => say("wzDescription", text),
+    }
+}
+
+pub(crate) fn say(name: &str, value: impl std::fmt::Display) -> String {
     format!("{{\\sp{{\\sn {name}}}{{\\sv {value}}}}}")
 }
 
-fn colour(Rgb(red, green, blue): Rgb) -> u32 {
+pub(crate) fn colour(Rgb(red, green, blue): Rgb) -> u32 {
     u32::from(red) | u32::from(green) << 8 | u32::from(blue) << 16
 }
 
@@ -187,6 +206,7 @@ fn photo(media: &Media, object: &InlineObject) -> Option<Shape> {
     }
     picture.push('}');
     look.push_str(&say("pib", &picture));
+    look.push_str(&described(object));
     Some(Shape {
         look,
         story: None,
@@ -216,6 +236,7 @@ fn drawn(media: &Media, object: &InlineObject) -> Option<Shape> {
     let mut look = placed(float, (*w, *h));
     look.push_str(&say("shapeType", kind));
     look.push_str(&turned(float));
+    look.push_str(&described(object));
     look.push_str(&say("fFilled", u8::from(fill.is_some())));
     if let Some(fill) = fill {
         look.push_str(&say("fillColor", colour(fill.main_color())));
@@ -247,14 +268,7 @@ fn take(media: &Media, blocks: &mut Blocks, found: &mut Vec<Shape>) {
                     let Some(shape) = drawn(media, object) else {
                         continue;
                     };
-                    *object = InlineObject::Field {
-                        instr: "QUOTE".into(),
-                        result: format!("{PLACE}{}.", found.len()),
-                        locked: false,
-                        dirty: false,
-                        code: false,
-                        form: String::new(),
-                    };
+                    *object = told(format!("{PLACE}{}.", found.len()));
                     found.push(shape);
                 }
             }

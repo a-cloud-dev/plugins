@@ -58,6 +58,14 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "0.5.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Rich text keeps the look of your document: indents, spacing, line height, tabs, shading, capitals, hidden words and kinds of underline, when you save and when you open.", "Pictures beside the text, stars, lines and connectors stand where they stood when you open a rich text file."]
+de = ["Rich Text behält das Aussehen deines Dokuments: Einzüge, Abstände, Tabstopps, Schattierung, Großbuchstaben, ausgeblendete Wörter und Unterstreichungen.", "Bilder neben dem Text, Sterne, Linien und Verbinder stehen beim Öffnen einer Rich-Text-Datei dort, wo sie standen."]
+
+[[changelog]]
 version = "0.5.0"
 date = "2026-12-25"
 

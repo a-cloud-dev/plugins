@@ -16,6 +16,8 @@ use crate::changed::{Changed, changes};
 use crate::crop::PICTURE;
 use crate::edges::whole;
 use crate::flow::FLOW;
+use crate::framed::framed_in;
+use crate::incoming::incoming;
 use crate::link::FOLLOW;
 use crate::live::PLACES;
 use crate::markdown::with_pictures;
@@ -54,7 +56,17 @@ pub struct Editor {
 impl Editor {
     pub fn open(name: &str, bytes: &[u8], password: Option<&str>) -> Result<Self, String> {
         fits(bytes)?;
-        let (document, locked) = open_bytes_with(name, bytes, password)?;
+        let incoming = incoming(bytes);
+        let read = incoming.as_ref().map_or(bytes, |held| &held.bytes);
+        let framed = framed_in(read);
+        let read = framed.as_ref().map_or(read, |held| &held.bytes);
+        let (mut document, locked) = open_bytes_with(name, read, password)?;
+        if let Some(framed) = framed {
+            framed.put_back(&mut document);
+        }
+        if let Some(incoming) = incoming {
+            incoming.put_back(&mut document);
+        }
         let password = password.filter(|_| locked);
         Ok(Self {
             session: Session::new(document),

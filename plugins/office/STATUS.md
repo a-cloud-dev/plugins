@@ -1,6 +1,6 @@
 # Status: round done. Still worse than the original: spelling in languages with no free list (Italian, Swedish and others); rich text a little.
 
-**Now:** round done (order of 03:03), version 0.5.0, server `4e3818f9`, SDK `711f257`.
+**Now:** round done (order of 03:03), version 0.5.1, server `4e3818f9`, SDK `711f257`.
 
 - **1, worst lines:** done: lines and pages break as in the original with Calibri, Cambria, Arial, Times New Roman and Courier New, the fonts with the same widths come along and are fetched only when needed; a new German document lay on Letter, now A4. Spelling in German and English in all three programs, with red waves, F7 and an own dictionary per person. `core-fix/unsaved` was tried with open files of all three kinds; Office now goes on in the new edition by itself. Wide pictures fit a phone. Rich text keeps charts, groups and drawings as pictures in their place.
 - **2, two people in a real browser:** done in documents, sheets, CSV files and presentations, at 1440 and with the second person on a phone at 375 in dark. Found and mended: a running show left its slide when others changed the file, Delete after a quick click took the wrong slide, keys after a tap on a cell were lost.
@@ -10,6 +10,6 @@
 
 **Waits for:** a join that says when it failed (CORE-REQUESTS 18); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11).
 
-**Next:** rich text, the last line still worse; then the small gaps noted in the score card. 0.5.0 brought spelling in French, Spanish, Portuguese, Dutch, Polish and Danish in all three programs, the lists under MPL and BSD with their notices.
+**Next:** the small gaps noted in the score card. 0.5.1 made rich text keep the look of paragraphs and letters and the place of pictures; 0.5.0 brought spelling in French, Spanish, Portuguese, Dutch, Polish and Danish.
 
 **Questions:** none.
