@@ -117,6 +117,7 @@ fn without_a_calendar_nothing_is_planned_and_everything_else_goes_on() {
     let mut office = Office::start();
     let before = office.props("/meetings");
     assert_eq!(before["meetings"], Value::Null);
+    assert_eq!(before["planned"], false);
     assert_eq!(refused(&office.post("/meetings", planned("plan"))), 422);
     let after = office.props("/meetings");
     assert_eq!(after["frame"]["rooms"], before["frame"]["rooms"]);

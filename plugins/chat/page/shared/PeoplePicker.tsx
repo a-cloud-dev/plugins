@@ -38,13 +38,14 @@ export function PeoplePicker({ label, chosen, onChange, act, without = [], autoF
   }, [asked])
   const taken = [...without, ...chosen.map((person) => person.id)]
   const offered = found && { query: found.query, people: found.people.filter((person) => !taken.includes(person.id)).slice(0, MOST) }
+  const isNobody = asked.trim() !== '' && found?.query === asked && found.people.length === 0
   return (
     <PeopleField
       label={label}
       placeholder={t('people.type')}
       value={[...chosen.map(({ id, name }) => ({ id, title: name })), ...unknown]}
       found={offered}
-      error={unknown.length > 0 ? t('people.nobody') : undefined}
+      error={isNobody || unknown.length > 0 ? t('people.nobody') : undefined}
       suggestedOnly
       autoFocus={autoFocus}
       onSearch={setAsked}

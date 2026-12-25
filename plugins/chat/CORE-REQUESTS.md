@@ -178,3 +178,11 @@ Seen with a.cloud 4e3818f9 in the network of the browser: after every step to an
 **Wished:** a partial load that names only props of the shell does not run the plugin, or the bell has an address of its own.
 
 **Until then:** nothing, the second answer changes nothing on the page.
+
+## 41. Is an app there that a plugin may do without?
+
+A call to `calendar` answers `Unavailable` when the app is not installed and also when it is only down for a moment. In a cloud without a calendar nothing should speak of one, in a cloud whose calendar is down people must be told.
+
+**Wished:** `acloud::peer::is_installed("calendar")` for an app from `[peers]`, cheap enough for every page.
+
+**Until then:** Chat says "The calendar cannot be reached" only to those who have planned something, and offers a meeting right now to everybody else. The name of the area stays "Calendar".

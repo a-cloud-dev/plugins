@@ -1,7 +1,7 @@
 import { AppHeader, CommandPicker, Hotkey, NavAction, NavItem, NavSection, Notice, Page, Toast, useEffect, useNarrow, useState, useT } from '@a-cloud/ui'
 import { FolderDialog, folderOf } from '../dialogs/FolderDialog.tsx'
 import { NewChannel } from '../dialogs/NewChannel.tsx'
-import { NewMeeting } from '../dialogs/NewMeeting.tsx'
+import { PlanAnywhere } from '../dialogs/NewMeeting.tsx'
 import { NewPoll } from '../dialogs/NewPoll.tsx'
 import { NewTeam } from '../dialogs/NewTeam.tsx'
 import { NewShelf, ShelfDialog } from '../dialogs/ShelfDialog.tsx'
@@ -100,7 +100,7 @@ function Dialogs({ opened, frame, act, team, room, onClose }: OpenedProps) {
     case 'team':
       return <NewTeam act={act} onClose={onClose} />
     case 'meeting':
-      return <NewMeeting act={act} onClose={onClose} />
+      return <PlanAnywhere act={act} onClose={onClose} />
     case 'status':
       return <StatusDialog status={frame.status} act={act} onClose={onClose} />
     case 'keys':

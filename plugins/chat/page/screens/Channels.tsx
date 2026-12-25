@@ -29,13 +29,13 @@ export function Channels({ frame, listed }: Data) {
           ))}
         </List>
       </Section>
-      <Section title={t('channels.yours')}>
+      {own.length === 0 && wanted === '' ? null : <Section title={t('channels.yours')}>
         {own.length === 0 ? <Empty title={t('channels.none')} icon="comment" /> : (
           <List label={t('channels.yours')}>
             {own.map((room) => <ListItem key={room.id} title={titleOf(room, t('room.nameless'))} description={room.topic || undefined} to={pathOf(room.id)} />)}
           </List>
         )}
-      </Section>
+      </Section>}
       {creating ? <NewChannel teams={frame.teams} act={act} onClose={() => setCreating(false)} /> : null}
     </Frame>
   )

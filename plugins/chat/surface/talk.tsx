@@ -13,8 +13,9 @@ import { CallsArea } from './talk/CallsArea.tsx'
 import { useHere } from './talk/useHere.ts'
 import { useReturn } from './talk/useReturn.ts'
 import { useTone } from './talk/useTone.ts'
-import { RailList } from './talk/Rail.tsx'
+import { isEmpty, RailList } from './talk/Rail.tsx'
 import { Room } from './talk/Room.tsx'
+import { Welcome } from './talk/Welcome.tsx'
 import './talk/talk.css'
 import './talk/rail.css'
 import './talk/calls.css'
@@ -46,7 +47,7 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
     <LinkContext value={link}>
       <main className={`desk${seen ? ' opened' : ''}${calls ? ' calling' : ''}`}>
         {calls ? <CallsArea calls={calls} /> : notices ? <ActivityList notices={notices} /> : <RailList />}
-        {calls ? null : seen ? <Room key={`${seen.room} ${seen.at ?? ''}`} /> : <div className="choose">{t(notices ? 'activity.choose' : rail.area === 'chat' ? 'chat.choose' : 'teams.choose')}</div>}
+        {calls ? null : seen ? <Room key={`${seen.room} ${seen.at ?? ''}`} /> : <div className="choose">{notices ? (notices.length > 0 ? t('activity.choose') : null) : rail.area === 'teams' ? t('teams.choose') : isEmpty(rail) ? <Welcome /> : t('chat.choose')}</div>}
       </main>
     </LinkContext>
   )

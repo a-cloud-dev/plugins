@@ -245,3 +245,11 @@ pub fn coming(
         .collect();
     Ok(Some(lines))
 }
+
+pub fn any_planned(rooms: &[RoomLine]) -> Result<bool> {
+    let ids = rooms.iter().map(|room| room.id.clone());
+    let planned = Meeting::query()
+        .filter(Meeting::ROOM.is_in(ids))
+        .filter(Meeting::STARTS_AT.is_not_null());
+    Ok(planned.first()?.is_some())
+}

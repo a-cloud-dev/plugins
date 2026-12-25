@@ -1,11 +1,14 @@
 import { useCallback, useRef, useState, type KeyboardEvent } from 'react'
 import { pathOf } from '../../page/shared/rooms.ts'
-import type { RailGroup, RailRow } from '../../page/shared/rail.ts'
+import type { Rail, RailGroup, RailRow } from '../../page/shared/rail.ts'
 import { useLink } from './context.ts'
 import { TeamSign } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { ListHead } from './ListHead.tsx'
 import { Row } from './RailRow.tsx'
+import { Welcome } from './Welcome.tsx'
+
+export const isEmpty = (rail: Rail): boolean => rail.groups.every((group) => group.rows.length === 0 && group.away.length === 0)
 
 type Filter = 'unread' | 'meetings' | 'muted' | null
 
@@ -80,7 +83,8 @@ export function RailList() {
       <ListHead title={t(`nav.${rail.area}`)} filters={offered.map((id) => ({ id, label: t(`rail.only.${id}`) }))} chosen={filter ? [filter] : []} onFilter={(id) => setFilter(filter === id ? null : (id as Filter))} make={isChat ? { label: t('message.new'), does: 'message' } : { label: t('team.new'), does: 'team' }} />
       <div className="groups">
         {groups.map((group) => <Group key={group.id} group={group} open={current} onOpen={onOpen} isFiltered={isFiltered} />)}
-        {rows.length === 0 ? <p className="none">{t(isFiltered ? 'rail.nothing' : `rail.empty.${rail.area}`)}</p> : null}
+        {rows.length > 0 ? null : <p className="none">{t(isFiltered ? 'rail.nothing' : `rail.empty.${rail.area}`)}</p>}
+        {isChat && isEmpty(rail) ? <div className="only-small"><Welcome /></div> : null}
         {rail.more ? <p className="none">{t('home.more')}</p> : null}
         {rail.area === 'teams' ? <button type="button" className="more-row" onClick={() => tell('go', '/channels')}><Icon name="search" /> {t('nav.browse')}</button> : null}
       </div>

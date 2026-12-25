@@ -69,4 +69,8 @@ export const rooms = {
   'files.next': 'More files',
   'files.previous': 'Files before',
   'problem.folderTaken': 'There is already a folder with this name',
+  'welcome.title': 'Write your first message',
+  'welcome.about': 'Find people by their name and write to one or to several. A team brings you together in channels, one for each subject.',
+  'meetings.nowTitle': 'Meet right now',
+  'meetings.nowAbout': 'Start a meeting and send its link to others, or join with a link you were given.',
 }

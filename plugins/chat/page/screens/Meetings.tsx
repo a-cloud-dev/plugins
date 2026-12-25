@@ -66,14 +66,14 @@ function useMeetNow(act: Act, name: string) {
   }
 }
 
-function NoDates({ frame }: { frame: Data['frame'] }) {
+function NoDates({ frame, planned }: Pick<Data, 'frame' | 'planned'>) {
   const t = useT()
   const act = useAct()
   const [joining, setJoining] = useState(false)
   const now = useMeetNow(act, frame.name)
   return (
     <Frame title={t('nav.meetings')} frame={frame} at="meetings" act={act}>
-      <Empty icon="calendar" title={t('meetings.noCalendar')} body={t('meetings.noCalendarAbout')}>
+      <Empty icon="calendar" title={t(planned ? 'meetings.noCalendar' : 'meetings.nowTitle')} body={t(planned ? 'meetings.noCalendarAbout' : 'meetings.nowAbout')}>
         <Button variant="filled" onPress={() => void now()}>{t('meeting.meetNow')}</Button>
         <Button onPress={() => setJoining(true)}>{t('meeting.join')}</Button>
       </Empty>
@@ -83,7 +83,7 @@ function NoDates({ frame }: { frame: Data['frame'] }) {
 }
 
 export function Meetings(data: Data) {
-  return data.meetings === null ? <NoDates frame={data.frame} /> : <Dates {...data} meetings={data.meetings} />
+  return data.meetings === null ? <NoDates {...data} /> : <Dates {...data} meetings={data.meetings} />
 }
 
 function Dates({ frame, meetings, live, from }: Data & { meetings: MeetingLine[] }) {
