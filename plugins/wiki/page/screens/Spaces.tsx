@@ -12,6 +12,7 @@ export function Spaces({ frame, query, archived, found }: SpacesData) {
   const act = useAct()
   const visit = useVisit()
   const [creating, setCreating] = useState(false)
+  const isFresh = query === ''
   const find = (text: string) => void visit('get', `/spaces?q=${encodeURIComponent(text)}&archived=${archived}`, undefined, { only: ['found', 'query'], background: true })
   return (
     <Frame title={t('nav.spaces')} frame={frame} at="spaces" act={act} finder={{ value: query, placeholder: t('spaces.filter'), onType: find }}>
@@ -28,7 +29,7 @@ export function Spaces({ frame, query, archived, found }: SpacesData) {
         <Button onPress={() => setCreating(true)}>{t('space.new')}</Button>
       </AppHeader>
       {found.length === 0 ? (
-        <Empty icon="folder" title={t(archived ? 'spaces.archived.empty' : 'spaces.empty')} body={archived ? undefined : t('spaces.empty.body')} />
+        <Empty icon="folder" title={t(archived ? 'spaces.archived.empty' : isFresh ? 'home.empty' : 'spaces.empty')} body={archived ? undefined : t(isFresh ? 'home.empty.body' : 'spaces.empty.body')} />
       ) : (
         <List label={t('nav.spaces')}>
           {found.map((space) => (

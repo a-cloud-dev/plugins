@@ -28,7 +28,7 @@ export function NewSpace({ personal, onClose }: { personal: boolean; onClose: ()
             <Text tone="muted">{t('starter.personal.help')}</Text>
           ) : (
             <>
-              <TextField label={t('space.name')} required maxLength={120} {...form.field('name')} onChange={rename} />
+              <TextField label={t('space.name')} autoFocus required maxLength={120} {...form.field('name')} onChange={rename} />
               <TextField
                 label={t('space.key')}
                 hint={t('space.key.help')}
