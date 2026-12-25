@@ -8,7 +8,7 @@ import { withQuery } from '../shared/paths.ts'
 import { face } from '../shared/people.ts'
 import type { FrameData, Group } from '../shared/types.ts'
 
-export type MergeData = { frame: FrameData; suggestions: { groups: Group[]; total: number; page: number; pages: number; dismissed: boolean } }
+type MergeData = { frame: FrameData; suggestions: { groups: Group[]; total: number; page: number; pages: number; dismissed: boolean } }
 
 const idsOf = (group: Group): number[] => group.members.map((member) => member.id)
 

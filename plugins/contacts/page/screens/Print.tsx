@@ -6,7 +6,7 @@ import { inParcels, onPaper, parted } from '../shared/paper.ts'
 import { withQuery } from '../shared/paths.ts'
 import type { Fields, FrameData, Query } from '../shared/types.ts'
 
-export type PrintData = { frame: FrameData; query: Query; ids: number[] }
+type PrintData = { frame: FrameData; query: Query; ids: number[] }
 type Portion = { people: Fields[]; pages: number; total: number }
 
 const MOST_PAGES = 50

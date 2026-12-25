@@ -13,7 +13,7 @@ import { useWritten, type Written } from '../shared/unsaved.tsx'
 import { split } from '../shared/labels.ts'
 import { canWrite, usual, type Fields, type FrameData, type Person } from '../shared/types.ts'
 
-export type EditPersonData = { frame: FrameData; person: Person | null; label: string; book: string; name: string }
+type EditPersonData = { frame: FrameData; person: Person | null; label: string; book: string; name: string }
 
 const PREPARED: Pick<Fields, 'emails' | 'phones'> = { emails: [{ label: 'home', value: '' }], phones: [{ label: 'mobile', value: '' }] }
 

@@ -1,7 +1,7 @@
 import { PeopleField, type Person, useRef, useState, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 
-export type Party = { kind: 'user' | 'group'; id: string; name: string }
+type Party = { kind: 'user' | 'group'; id: string; name: string }
 
 const idOf = (party: Party): string => `${party.kind}:${party.id}`
 

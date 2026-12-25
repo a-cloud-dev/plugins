@@ -7,7 +7,7 @@ import { withQuery } from '../shared/paths.ts'
 import { shownDay } from '../shared/people.ts'
 import type { Fields, FrameData, Group, Member } from '../shared/types.ts'
 
-export type MergeChosenData = { frame: FrameData; group: Group }
+type MergeChosenData = { frame: FrameData; group: Group }
 
 const SINGLE = ['name', 'nickname', 'file_as', 'company', 'department', 'job', 'birthday'] as const
 type Single = (typeof SINGLE)[number]

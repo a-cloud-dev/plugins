@@ -5,7 +5,7 @@ import { count, fill, link, short, when, type Texts } from '../shared/format.ts'
 import { face, mailPath } from '../shared/people.ts'
 import { canWrite, type Circle, type FrameData, type Mailed } from '../shared/types.ts'
 
-export type CircleData = { frame: FrameData; circle: Circle }
+type CircleData = { frame: FrameData; circle: Circle }
 
 const mails = (t: Texts, amount: number): string => (amount === 1 ? t('mails.one') : fill(t('mails'), { n: count(t, amount) }))
 

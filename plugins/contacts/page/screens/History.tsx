@@ -8,7 +8,7 @@ import { count, fill } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
 import type { Deed, Deeds, FrameData, Outcome } from '../shared/types.ts'
 
-export type HistoryData = { frame: FrameData; deeds: Deeds }
+type HistoryData = { frame: FrameData; deeds: Deeds }
 
 const MINUTES: Record<string, number> = { ten: 10, hour: 60, yesterday: 1440, week: 10_080 }
 

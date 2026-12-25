@@ -8,12 +8,12 @@ const two = (value: string): string => value.padStart(2, '0')
 
 type Parts = { day: string; month: string; year: string }
 
-export function partsOf(value: string): Parts {
+function partsOf(value: string): Parts {
   const [year = '', month = '', day = ''] = value.startsWith('--') ? ['', ...value.slice(2).split('-')] : value.split('-')
   return { day: day.replace(/^0/, ''), month: month.replace(/^0/, ''), year }
 }
 
-export function dateOf({ day, month, year }: Parts): string {
+function dateOf({ day, month, year }: Parts): string {
   if (day + month + year === '') return ''
   return year === '' ? `--${two(month)}-${two(day)}` : `${year.padStart(4, '0')}-${two(month)}-${two(day)}`
 }

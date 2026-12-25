@@ -9,7 +9,7 @@ import { count, fill, short, type Texts } from '../shared/format.ts'
 import { listPath, rememberList, withQuery } from '../shared/paths.ts'
 import { canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
 
-export type PeopleData = { frame: FrameData; query: Query; found: Found }
+type PeopleData = { frame: FrameData; query: Query; found: Found }
 
 function placeOf(query: Query): { at: Place; chosen: string } {
   if (query.label !== '') return { at: 'label', chosen: query.label }

@@ -5,7 +5,7 @@ import { count, fill } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
 import { canWrite, usual, type FrameData } from '../shared/types.ts'
 
-export type ExchangeData = { frame: FrameData; label: string; book: string }
+type ExchangeData = { frame: FrameData; label: string; book: string }
 
 function Import({ frame }: { frame: FrameData }) {
   const t = useT()

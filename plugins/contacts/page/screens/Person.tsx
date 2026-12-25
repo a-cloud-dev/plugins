@@ -11,7 +11,7 @@ import { lastList, withQuery } from '../shared/paths.ts'
 import { role } from '../shared/people.ts'
 import { canWrite, type Fields, type FrameData, type Person as Shown } from '../shared/types.ts'
 
-export type PersonData = { frame: FrameData; person: Shown }
+type PersonData = { frame: FrameData; person: Shown }
 
 const titleOf = (fields: Fields, nameless: string): string => fields.name || fields.company || fields.emails[0]?.value || fields.phones[0]?.value || nameless
 

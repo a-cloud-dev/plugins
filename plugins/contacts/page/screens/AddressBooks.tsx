@@ -4,7 +4,7 @@ import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
 import type { FrameData } from '../shared/types.ts'
 
-export type AddressBooksData = { frame: FrameData }
+type AddressBooksData = { frame: FrameData }
 
 export function AddressBooks({ frame }: AddressBooksData) {
   const t = useT()

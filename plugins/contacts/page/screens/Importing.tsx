@@ -7,7 +7,7 @@ import { useSteps } from '../shared/steps.ts'
 import type { FrameData } from '../shared/types.ts'
 
 type Report = { id: number; name: string; book: string; label: string; place: number; total: number; created: number; skipped: number; failed: string[]; step: string; done: boolean }
-export type ImportingData = { frame: FrameData; report: Report }
+type ImportingData = { frame: FrameData; report: Report }
 
 const SHOWN = 100
 

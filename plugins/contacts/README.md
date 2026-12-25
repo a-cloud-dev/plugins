@@ -14,12 +14,14 @@ What the plugin does not know in a vCard stays in it: `src/vcard/` changes singl
 
 Every change is noted with the contact as it was before (`change`), for 30 days. History, undo and bin are made of it, also for what a phone changed.
 
+Every page with contacts watches its address books. A change, a share and its end tell them (`shelf::subject`), and open pages load again. A form does not watch: it compares when it is saved.
+
 ## Parts
 
 | Path | What is in it |
 | --- | --- |
 | `src/list.rs`, `record.rs`, `tally.rs` | the list, what is read from a vCard, counts |
-| `src/change.rs`, `journal.rs`, `history.rs`, `deeds.rs` | change, note, undo, history |
+| `src/change.rs`, `journal.rs`, `history.rs`, `events.rs`, `deeds.rs` | change, note, undo, bin, history |
 | `src/vcard/` | read, change and write vCards |
 | `src/merge.rs`, `union.rs` | find duplicates, unite them |
 | `src/paper.rs`, `surface/paper.ts` | the contacts for the printer, 100 at a time |

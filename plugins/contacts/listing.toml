@@ -69,6 +69,14 @@ en = "The list of contacts in dark colours"
 de = "Die Liste der Kontakte in dunklen Farben"
 
 [[changelog]]
+version = "0.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Open pages show at once what others change in a shared address book.", "An address book can be shared with the keyboard alone.", "A contact that is gone says so and leads back.", "The bin opens quickly with many contacts."]
+de = ["Offene Seiten zeigen sofort, was andere in einem geteilten Adressbuch ändern.", "Ein Adressbuch lässt sich allein mit der Tastatur teilen.", "Ein Kontakt, den es nicht mehr gibt, sagt das und führt zurück.", "Der Papierkorb öffnet auch bei vielen Kontakten schnell."]
+
+[[changelog]]
 version = "0.2.0"
 date = "2026-12-25"
 

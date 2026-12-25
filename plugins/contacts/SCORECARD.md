@@ -1,10 +1,10 @@
 # Score card: Contacts against Google Contacts
 
-State of 2026-12-24, SDK 9e4384e, a.cloud 52ea6e80. A B without a name of a server was on efc3b144 and the kit 0.86.0. On 805397b1 were walked again: every page at 1440 light English and 375 dark German, and the menus on a phone. On 52ea6e80: list, card, form and address books in the same two ways, two people sharing a book with the script that speaks as a phone (33 steps, all right), and the reports of a second app. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
+State of 2026-12-25, SDK 711f257 (0.92.0), a.cloud 4e3818f9, version 0.3.0; what was walked on it stands under "The round before the release". A B without a name of a server was on efc3b144 and the kit 0.86.0. On 805397b1 were walked again: every page at 1440 light English and 375 dark German, and the menus on a phone. On 52ea6e80: list, card, form and address books in the same two ways, two people sharing a book with the script that speaks as a phone (33 steps, all right), and the reports of a second app. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
 The number in brackets is the help page, `https://support.google.com/contacts/answer/<number>`. Rows with *(known)* have no help page that says it; there the verdict rests on general knowledge of the product. Google Contacts itself was not operated for this comparison, so its seconds are not measurable here.
 
-**43 functions: 14 better, 26 equal, 1 worse, 2 missing.** Not finished: the worse and missing rows below stay open.
+**43 functions: 14 better, 25 equal, 2 worse, 2 missing.** Not finished: the worse and missing rows below stay open.
 
 ## Function by function
 
@@ -23,7 +23,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Star, starred on top *(known)* | 2 | equal | `the_list_is_sorted_…`, B |
 | Frequently contacted [6174430] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, `a_name_once_known_stays_and_the_most_written_to_come_first`, B with the real Mail app (below, "With Mail and Calendar"). Google also counts other apps |
 | Recent mails and meetings with a person *(known)* | 2 | missing | Both left the page: Mail and Calendar call this app for suggestions and birthdays, and the platform refuses apps that call each other. They come back through a slot (core request 5). The code that read the calendar is in 49da681, `src/meetings.rs` |
-| Birthday with age, on the home page of the day [13748346, calendar] | 2 | equal | `birthdays_are_on_the_home_page_and_for_other_plugins`; other plugins can ask for them |
+| Birthday with age, on the home page of the day [13748346, calendar] | 2 | worse | The age stands on the page of the contact (B), and other apps can ask, `birthdays_are_on_the_home_page_and_for_other_plugins`. On the home page of the day nothing appears (B): the app answers, `the_page_of_the_day_is_told_who_has_a_birthday`, but the server asks no app since 4d12a29e (core request 10). This row said "equal" before; the test had not looked at it |
 | Print [6174430] | 1 | equal | `what_is_printed_is_what_the_list_shows_in_its_order`, `chosen_people_are_printed_in_the_order_given_and_foreign_ones_never`, B: the list, a search, a label, selected people or one contact on white paper without navigation, no contact cut by the end of a page; up to 5,000, ready after 3.5 s with 10,000 contacts. In B the last step was replaced: the call to print was seen, and the paper written as PDF (80 contacts, 6 pages A4). A real printer not |
 
 ### Write
@@ -80,7 +80,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 
 | Function | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Give others access to the contacts [2590392] | 2 | better | `an_editor_changes_and_a_revoked_right_ends_at_once`, B with two people. For everyone, not only paid accounts; per address book; read, edit or manage; also for groups. Google: all or nothing, up to 25 people of the same domain |
+| Give others access to the contacts [2590392] | 2 | better | `an_editor_changes_and_a_revoked_right_ends_at_once`, B with two people. What one changes stands on the open page of the other after about 260 ms, without a reload, `open_pages_follow_the_changes_of_others`. Sharing goes by keyboard alone. For everyone, not only paid accounts; per address book; read, edit or manage; also for groups. Google: all or nothing, up to 25 people of the same domain |
 | Directory of the organisation [9310345, a/users] | 2 | missing | the directory of a.cloud has names only (core request 6) |
 | "Other contacts": who one has written to [1069522] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, B with the real Mail app: one click saves, several at once too. Somebody without a name is shown by the name they would be saved under, `who_has_no_name_yet_is_shown_by_the_name_they_would_be_saved_under`. Newsletters do not get in, because only sent mail counts |
 | Block or hide a contact *(known)* | 1 | worse | hiding: `a_hidden_contact_leaves_the_list_of_one_person_only`, B: hidden for oneself, also in a shared address book, search still finds it. Blocking belongs to mail and telephone |
@@ -119,6 +119,31 @@ Clicks without typing. Google: counted from its help pages, not operated. Ours: 
 
 The seconds of Google are not measurable here.
 
+## The round before the release
+
+**Two people, in the browser (B), one at 1440 light English, the other at 1440 light and 375 dark German.** Five faults were found and mended:
+
+1. The field to share a book did not know the arrows or `Enter`. It is the field for people of the kit now, `a book is shared with who is suggested, never with a typed name`.
+2. Open pages did not follow what another person did. Now list, contact, history, bin and address books do, also after a phone wrote. A form is never loaded over, `what_is_being_written_is_never_loaded_over`; chosen rows stay chosen.
+3. A note begun while somebody else writes one asks which to keep, `a note begun before somebody else wrote is never saved over theirs`.
+4. A contact that was deleted, moved or is no longer shared ended on the bare error page of the server, without a way back. Now the app says so and leads back, also for an old link; it says the same for a contact that never was yours. The page of a reader changes in the moment the right is taken away, `who_loses_the_right_or_the_contact_is_told_at_once`.
+5. "Frequently contacted" and "Other contacts" stood in an empty cloud without a mail app. They appear with the first person one wrote to, `who one writes to has a place only once there is somebody`.
+
+Also walked: other contacts saved, printing (94 contacts, two chosen, a label on a phone), the arrow back to the label one came from, a contact with 130 addresses changed on its second part, all keys.
+
+**A fresh cloud (B).** Only this app, no mail server, no data: 13 pages at 1440 light English and 375 dark German each say what to do; the first offers "New contact" and "Import".
+
+**An update (B).** Version de4776c1 with 80 contacts, history, bin and a shared book, then this one over it: no table lost or changed a row, a form that was open kept what was typed and saved it, an open list and contact went on. The same with 49,804 contacts from before migration 0008.
+
+**Speed with 49,804 contacts.** Middle and slow of 12, in ms, in the quick build. What took over 200 was mended:
+
+| | Before | After |
+| --- | --- | --- |
+| Bin | 386 / 443 | 40 / 42 |
+| Search one letter | 179 / 271 | 117 / 159 |
+
+The others: list 59/61, page 60 of it 69/73, search a name 75/90, a number 72/79, a label 112/126, open 37/40, form 39/40, history 103/116, frequently contacted 76/85, create 107/121, change 86/91, star 102/111, label 100 at once 156/159, delete 130/140, merge two 125/133. Telling the open pages of others is in these numbers. Merge suggestions 163/206: one pass over 100,000 keys at every visit, left as it is.
+
 ## Speed with 10,000 contacts
 
 Release build, PostgreSQL 17, all on one machine with 4 shared cores, through HTTP from the browser on the same machine: 12 requests each, middle and second slowest, in ms. 3,000 invented mails. On the machine of the lead session the same list took 43 ms.
@@ -143,7 +168,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (142 tests against PostgreSQL 17) and `build` are green, 58 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (146 tests against PostgreSQL 17) and `build` are green, 62 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 

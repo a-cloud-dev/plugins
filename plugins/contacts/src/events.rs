@@ -54,7 +54,8 @@ const IN_BIN: &str = "SELECT h.id, h.scope, cast(NULL AS bigint), h.name, h.kind
     WHERE h.scope = ANY(cast(cast($1 AS text) AS bigint[])) AND h.kind = 'removed' AND h.action <> 'merged'
       AND NOT EXISTS (SELECT 1 FROM card c WHERE c.book = h.book AND c.uid = h.uid)
       AND NOT EXISTS (SELECT 1 FROM change n
-          WHERE n.scope IN (h.scope, -h.scope) AND n.uid = h.uid AND n.book = h.book AND n.id > h.id)
+          WHERE n.scope = ANY(cast(cast($4 AS text) AS bigint[]))
+            AND n.uid = h.uid AND n.book = h.book AND n.id > h.id)
     ORDER BY h.id DESC LIMIT $2 OFFSET $3";
 
 fn shown(books: &Books, rows: Vec<Raw>, page: i64) -> Result<Events> {
@@ -90,10 +91,13 @@ fn shown(books: &Books, rows: Vec<Raw>, page: i64) -> Result<Events> {
 
 pub fn bin(books: &Books, page: i64) -> Result<Events> {
     let page = page.max(0);
+    let scopes = books.scopes();
+    let open_or_private = scopes.iter().flat_map(|one| [one.abs(), -one.abs()]);
     let rows = statement(IN_BIN)
-        .bind(id_list(&books.scopes()))
+        .bind(id_list(&scopes))
         .bind(PER_PAGE)
         .bind(page * PER_PAGE)
+        .bind(id_list(&open_or_private.collect::<Vec<i64>>()))
         .rows()?;
     shown(books, rows, page)
 }

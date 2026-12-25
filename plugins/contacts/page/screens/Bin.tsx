@@ -7,7 +7,7 @@ import { count, fill, short, when } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
 import type { Events, FrameData, Outcome } from '../shared/types.ts'
 
-export type BinData = { frame: FrameData; events: Events }
+type BinData = { frame: FrameData; events: Events }
 
 function Removed({ events, ids, onSelect, onRestore }: { events: Events; ids: string[]; onSelect: (ids: string[]) => void; onRestore: (id: number) => void }) {
   const t = useT()

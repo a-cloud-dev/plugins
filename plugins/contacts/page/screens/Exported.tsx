@@ -6,7 +6,7 @@ import { useSteps } from '../shared/steps.ts'
 import type { FrameData } from '../shared/types.ts'
 
 type State = { id: number; format: string; place: number; total: number; count: number; done: boolean }
-export type ExportedData = { frame: FrameData; state: State }
+type ExportedData = { frame: FrameData; state: State }
 
 export function Exported({ frame, state }: ExportedData) {
   const t = useT()

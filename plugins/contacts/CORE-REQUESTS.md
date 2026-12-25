@@ -1,6 +1,6 @@
 # Requests to the core
 
-What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 871c1bf, a.cloud efc3b144.
+What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 711f257, a.cloud 4e3818f9.
 
 Delivered with this pair and in use here: links to mail addresses, numbers and web pages on cells, `Property` and `ListItem`, pictures and sizes of `Avatar`, `copy`, `count` on `NavItem`, `collections::Version::new`; since the correction release also counts of any size, a large `Avatar` beside a text, and sequences like `g s` beside `s`. An action on `Toast` is there too; the undo stays in its own line, for the reason in number 8.
 
@@ -44,6 +44,12 @@ Done in the plugin: a `Surface` draws the contacts and `surface.print()` prints 
 
 - **An app that no longer starts stops every other installation.** *Delivered with 0.92.0 and tried on 4e3818f9 with the same old calendar: Contacts is installed and runs with its 49,800 contacts, the administration says "Does not run until it is updated. Its data is kept." One wish is left: whoever opens the old app reads "Something went wrong. Please try again."; trying again does not help, so the page should say that the app needs an update.* On a test server with a calendar app built for the pair before, a.cloud efc3b144 refused to install Contacts: "acloud:platform/scheduling@1.0.0: the platform does not offer this interface". The message does not name the app it is about, and the same error is in the log every 30 seconds. Wanted: the old app is set aside with its name and the reason, the others go on.
 - **A large answer of `serve` has to be kept.** `Response::blob` with a blob that was just stored gives 502, unless the app calls `keep()`, and then the app has to remember and release it itself (`src/dav/large.rs`, table `reply`). Wanted: the server sends a blob made in this request and lets it go afterwards, or the guide says that it does not.
+
+## 10. The home page asks no app for its day
+
+- **What:** `#[agenda]` is in the SDK and in `shell.wit`, and this app answers it, but no code of the server calls it since "remove the built-in apps from the core" (4d12a29e). `app.agenda(..)` in a test works, so an app cannot see that nobody asks.
+- **What a person notices:** the birthday of today is not on the home page. For Calendar and Tasks it is the same with meetings and tasks of today.
+- **Wanted:** the home page shows the entries of all installed apps, or the function leaves the SDK.
 
 ## Things
 
