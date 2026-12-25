@@ -69,8 +69,8 @@ version = "0.2.0"
 date = "2026-12-25"
 
 [changelog.entries]
-en = ["Measure distances and areas on plans, replace pages, find and replace, forms that work out their sums, text recognition in scans, a check for accessibility and PDF/A."]
-de = ["Strecken und Flächen auf Plänen messen, Seiten ersetzen, suchen und ersetzen, Formulare, die selbst rechnen, Texterkennung in Scans, Prüfung der Barrierefreiheit und PDF/A."]
+en = ["Measure distances and areas on plans, replace pages, find and replace, forms that work out their sums, text recognition in scans, checks for printing and accessibility, and PDF/A."]
+de = ["Strecken und Flächen auf Plänen messen, Seiten ersetzen, suchen und ersetzen, Formulare, die selbst rechnen, Texterkennung in Scans, Prüfung für den Druck und die Barrierefreiheit und PDF/A."]
 
 [[changelog]]
 version = "0.1.0"

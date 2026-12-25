@@ -1,4 +1,4 @@
-import { Accessibility, EyeOff, Info, FileArchive, FileDiff, FileOutput, FilePlus2, Images, Lock, MessageSquareText, ScanText, PenLine, Ruler, Signature, TextCursorInput, type LucideIcon } from 'lucide-react'
+import { Accessibility, Printer, EyeOff, Info, FileArchive, FileDiff, FileOutput, FilePlus2, Images, Lock, MessageSquareText, ScanText, PenLine, Ruler, Signature, TextCursorInput, type LucideIcon } from 'lucide-react'
 import { useWords, type Words } from '../../core/words.ts'
 import { openPanel, useHost, type Panel } from '../host.ts'
 import { PanelFrame } from './Panel.tsx'
@@ -17,6 +17,7 @@ const TOOLS: readonly { panel: Panel; words: Words; icon: LucideIcon; tone: stri
   { panel: 'protect', words: ['Protect', 'Schützen'], icon: Lock, tone: '#1855ee' },
   { panel: 'redact', words: ['Redact', 'Schwärzen'], icon: EyeOff, tone: '#b42364' },
   { panel: 'compare', words: ['Compare', 'Vergleichen'], icon: FileDiff, tone: '#c98200' },
+  { panel: 'press', words: ['Check for printing', 'Druck prüfen'], icon: Printer, tone: '#d9480f' },
   { panel: 'access', words: ['Accessibility', 'Barrierefreiheit'], icon: Accessibility, tone: '#1f9d55' },
 ]
 

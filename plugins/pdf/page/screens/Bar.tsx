@@ -32,10 +32,12 @@ const TOOLS = [
   { id: 'combine', icon: 'copy' },
   { id: 'export', icon: 'forward' },
   { id: 'scan', icon: 'search' },
+  { id: 'measure', icon: 'chart' },
   { id: 'compress', icon: 'archive' },
   { id: 'protect', icon: 'protect' },
   { id: 'redact', icon: 'eye' },
   { id: 'compare', icon: 'compare' },
+  { id: 'press', icon: 'print' },
   { id: 'access', icon: 'accessibility' },
 ] as const
 

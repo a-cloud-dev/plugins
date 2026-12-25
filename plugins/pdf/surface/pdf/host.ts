@@ -11,7 +11,7 @@ import type { Habits } from './habits.ts'
 import type { Path } from './measuring.ts'
 import type { OwnStamp } from './stamps.ts'
 
-export type Panel = 'all' | 'comment' | 'edit' | 'pages' | 'sign' | 'form' | 'combine' | 'export' | 'compress' | 'protect' | 'redact' | 'compare' | 'access' | 'scan' | 'measure'
+export type Panel = 'all' | 'comment' | 'edit' | 'pages' | 'sign' | 'form' | 'combine' | 'export' | 'compress' | 'protect' | 'redact' | 'compare' | 'access' | 'press' | 'scan' | 'measure'
 export type Rail = 'comments' | 'bookmarks' | 'pages' | 'attachments' | null
 export type Looks = Record<'highlight' | 'underline' | 'strike' | 'draw' | 'shape' | 'text' | 'type' | 'sign' | 'measure', Look>
 export type Resume = { page: number; nth: number; quiet?: boolean } | null

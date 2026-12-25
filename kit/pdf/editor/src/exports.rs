@@ -82,6 +82,7 @@ impl Desk {
             "snap" => self.snapped(&parsed)?,
             "gauge" => self.gauged(page_of(&parsed))?,
             "access" => self.access()?,
+            "press" => self.press()?,
             _ => return self.drawer.ask(asked),
         };
         Ok(answer.to_string())
@@ -135,6 +136,7 @@ impl Desk {
                 .export_data(self.doc, DataFormat::Csv, false, true),
             "txt" => return self.words(),
             "archive" => return self.archived(),
+            "press" => return self.for_press(),
             "black" => return self.blacked(asked["clean"].as_bool().unwrap_or(true)),
             _ => return Err("the format is not known".into()),
         };

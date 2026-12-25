@@ -11,6 +11,8 @@ const REFUSED: Record<string, Words> = {
   not_permitted: ['The author of this file does not allow that.', 'Das hat der Ersteller dieser Datei nicht erlaubt.'],
   password_wrong: ['That password is not right.', 'Das Passwort stimmt nicht.'],
   protection: ['The protection could not be set.', 'Der Schutz ließ sich nicht setzen.'],
+  all_grey: ['Everything is grey already.', 'Es ist schon alles grau.'],
+  unembedded: ['The file names a font that nobody but its maker has. Save the PDF anew from its source.', 'Die Datei nennt eine Schrift, die nur ihr Ersteller hat. Speichere das PDF aus der Vorlage neu.'],
   too_short: ['The other file does not have that many pages.', 'So viele Seiten hat die andere Datei nicht.'],
   too_many: ['At most 30 files can be made at once. Choose larger parts.', 'Es lassen sich höchstens 30 Dateien auf einmal erzeugen. Wähle größere Teile.'],
   'too many files wait to be used': ['Too many files were sent within an hour. Try again in a few minutes.', 'In der letzten Stunde wurden zu viele Dateien gesendet. Versuche es in einigen Minuten noch einmal.'],

@@ -61,7 +61,7 @@ export type Notice = { kind: 'undrawn'; letter: string; page: number } | { kind:
 export type Acted = { changed: boolean; redraw: number[] | null; notices: Notice[]; view: View; replaced?: number }
 
 export type Look = { color?: string; fill?: string | null; opacity?: number; width?: number }
-export type Order = { on: 'comment' | 'form' | 'sheet' | 'content' | 'mark' | 'file' | 'access' | 'scan'; do: string } & Record<string, unknown>
+export type Order = { on: 'comment' | 'form' | 'sheet' | 'content' | 'mark' | 'file' | 'access' | 'press' | 'scan'; do: string } & Record<string, unknown>
 export type Spot = { page: number; x: number; y: number }
 export type Chosen = { parts: Part[]; text: string }
 export type Hit = { page: number; before: string; words: string; after: string; boxes: Box[] }

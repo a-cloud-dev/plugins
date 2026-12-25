@@ -4,7 +4,7 @@ import { useWords } from '../core/words.ts'
 import { openPanel, takeTool, useFrame, useSession, type Host, type Panel } from './host.ts'
 
 const SAFE: readonly string[] = ['saved', 'locked']
-const PANELS: readonly string[] = ['all', 'comment', 'edit', 'pages', 'sign', 'form', 'combine', 'export', 'compress', 'protect', 'redact', 'compare', 'access', 'scan'] satisfies Panel[]
+const PANELS: readonly string[] = ['all', 'comment', 'edit', 'pages', 'sign', 'form', 'combine', 'export', 'compress', 'protect', 'redact', 'compare', 'access', 'press', 'scan', 'measure'] satisfies Panel[]
 
 const isPanel = (action: string): action is Panel => PANELS.includes(action)
 

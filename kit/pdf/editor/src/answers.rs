@@ -6,6 +6,8 @@ use pdfcraft_engine::{Document, EditError, EditNotice, FormField, FormFieldKind,
 use pdfcraft_forms::FormError;
 use serde_json::{Value, json};
 
+const ALL_GREY: &str = "needed converting";
+
 pub fn trouble(error: &EditError) -> String {
     let code = match error {
         EditError::ReadOnly(_) => "read_only",
@@ -17,6 +19,7 @@ pub fn trouble(error: &EditError) -> String {
         EditError::Form(FormError::Format(_)) => "format",
         EditError::Form(FormError::Rejected(_)) => "range",
         EditError::Cancelled => "cancelled",
+        EditError::Edit(cause) if cause.to_string().ends_with(ALL_GREY) => "all_grey",
         _ => "failed",
     };
     format!("{code}: {error}")

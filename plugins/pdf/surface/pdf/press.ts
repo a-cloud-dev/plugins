@@ -1,0 +1,26 @@
+import type { Words } from '../core/words.ts'
+import type { Judged, RULES } from './rules.ts'
+
+export type Pressed = { rules: Judged[]; fonts: string[]; spots: string[]; coarsest: number | null; unmeasured: number }
+
+export const PRESS: typeof RULES = {
+  fonts: { words: ['Fonts missing from the file', 'Schriften, die in der Datei fehlen'], help: ['The printer may not have these fonts and would put others in. The copy below gets the usual ones, such as Helvetica and Times, put in.', 'Die Druckerei hat diese Schriften vielleicht nicht und setzt andere ein. In die Kopie unten kommen die üblichen hinein, etwa Helvetica und Times.'] },
+  coarse: { words: ['Coarse pictures', 'Grobe Bilder'], help: ['Below 150 dots an inch single dots are seen. Show the picture smaller or take a larger one.', 'Unter 150 Punkten je Zoll sieht man einzelne Bildpunkte. Zeig das Bild kleiner oder nimm ein größeres.'] },
+  soft: { words: ['Slightly soft pictures', 'Etwas weiche Bilder'], help: ['Between 150 and 300 dots an inch: fine for a poster, a little soft in a brochure.', 'Zwischen 150 und 300 Punkten je Zoll: für ein Plakat gut, in einem Heft etwas weich.'] },
+  bleed: { words: ['Bleed too narrow', 'Beschnitt zu knapp'], help: ['Colour should run about 3 mm past the edge to be cut, or a white line may show.', 'Farbe sollte rund 3 mm über die Schnittkante laufen, sonst kann ein weißer Rand bleiben.'] },
+  trim: { words: ['Pages without a cutting edge', 'Seiten ohne Schnittkante'], help: ['Does colour reach the edge of the page? Then the printer needs a file with bleed. Otherwise all is well.', 'Reicht Farbe bis an den Seitenrand? Dann braucht die Druckerei eine Datei mit Beschnitt. Sonst ist alles gut.'] },
+  overprint: { words: ['Ink printed over ink', 'Farbe über Farbe gedruckt'], help: ['Here one ink may be printed over another instead of leaving it out. Is that meant?', 'Hier wird eine Farbe womöglich über eine andere gedruckt, statt sie auszusparen. Ist das gewollt?'] },
+  spots: { words: ['Special inks', 'Sonderfarben'], help: ['Each special ink costs a plate of its own. Ask the printer whether they are meant.', 'Jede Sonderfarbe braucht eine eigene Druckplatte. Klär mit der Druckerei, ob sie gewollt sind.'] },
+}
+
+export function quieted(rules: Judged[], pages: number): Judged[] {
+  return rules.map((rule) => (rule.rule === 'trim' && rule.count === pages ? { ...rule, places: [] } : rule))
+}
+
+export function verdict(rules: Judged[]): Words {
+  const wrong = rules.filter((rule) => rule.status === 'failed').length
+  const look = rules.filter((rule) => rule.status === 'manual').length
+  if (wrong > 0) return [wrong === 1 ? 'One thing would spoil the print.' : `${wrong} things would spoil the print.`, wrong === 1 ? 'Ein Punkt würde den Druck verderben.' : `${wrong} Punkte würden den Druck verderben.`]
+  if (look > 0) return ['Nothing in the way of printing. Look at the points below yourself.', 'Dem Druck steht nichts im Weg. Die Punkte darunter sieh dir selbst an.']
+  return ['Ready for the printer.', 'Bereit für die Druckerei.']
+}

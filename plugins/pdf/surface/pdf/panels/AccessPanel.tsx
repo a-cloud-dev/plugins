@@ -1,19 +1,18 @@
-import { Check, CircleAlert, Eye } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useWords, type Words } from '../../core/words.ts'
 import { Form } from '../../ui/Form.tsx'
 import { openPanel, useHost, useMay, useSession } from '../host.ts'
 import type { Box, Order } from '../model.ts'
 import { reportOf } from '../report.ts'
-import { LANGUAGES, RULES, type Judged } from '../rules.ts'
+import { LANGUAGES, type Judged } from '../rules.ts'
 import { Where } from '../Where.tsx'
 import { stemOf } from './ExportPanel.tsx'
+import { Judgements } from './Judgements.tsx'
 import { PanelFrame } from './Panel.tsx'
 
 type Figure = { figure: number; page: number | null; box: Box | null; text: string | null }
 type Told = { rules: Judged[]; figures: Figure[]; language: string | null }
 
-const LISTED = 12
 const NAMELESS = /^\W*(anonymous|untitled|unbenannt)\W*$/i
 
 function useTold(): { told: Told | null; failed: boolean } {
@@ -114,50 +113,6 @@ function Way({ rule, told }: { rule: string; told: Told }) {
   return ways[rule] ?? null
 }
 
-function Places({ judged: { places, count } }: { judged: Judged }) {
-  const { go } = useHost()
-  const say = useWords()
-  const pages = [...new Map(places.flatMap((place) => (place.page === null ? [] : [[place.page, { page: place.page, box: place.box }] as const]))).values()]
-  if (pages.length === 0) return null
-  return (
-    <p className="places">
-      {pages.slice(0, LISTED).map(({ page, box }) => (
-        <button key={page} type="button" className="to-page" onClick={() => go({ page, ...(box ? { box } : {}) })}>
-          {say([`Page ${page + 1}`, `Seite ${page + 1}`])}
-        </button>
-      ))}
-      {pages.length > LISTED || count > places.length ? <span>…</span> : null}
-    </p>
-  )
-}
-
-function Rules({ all, words, told, open }: { all: Judged[]; words: Words; told: Told; open: boolean }) {
-  const say = useWords()
-  if (all.length === 0) return null
-  return (
-    <details className="judged" open={open}>
-      <summary>{`${say(words)} (${all.length})`}</summary>
-      <ul>
-        {all.map((judged) => {
-          const rule = RULES[judged.rule]
-          const Icon = judged.status === 'failed' ? CircleAlert : judged.status === 'manual' ? Eye : Check
-          return (
-            <li key={judged.rule} className={judged.status}>
-              <Icon size={16} aria-hidden />
-              <div>
-                <b>{rule ? say(rule.words) : judged.rule}</b>
-                {judged.status === 'passed' || !rule ? null : <small>{say(rule.help)}</small>}
-                {judged.status === 'failed' && judged.rule !== 'figures-alt-text' ? <Places judged={judged} /> : null}
-                {judged.status === 'failed' ? <Way rule={judged.rule} told={told} /> : null}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-    </details>
-  )
-}
-
 function Report({ told }: { told: Told }) {
   const { session, saving, file } = useHost()
   const say = useWords()
@@ -184,6 +139,7 @@ export function AccessPanel() {
   const { told, failed } = useTold()
   const of = (status: Judged['status']) => told?.rules.filter((rule) => rule.status === status) ?? []
   const wrong = of('failed')
+  const way = ({ rule }: Judged) => (told ? <Way rule={rule} told={told} /> : null)
   return (
     <PanelFrame words={['Accessibility', 'Barrierefreiheit']}>
       {!told && !failed ? <p role="status">{say(['Checking…', 'Wird geprüft …'])}</p> : null}
@@ -191,9 +147,9 @@ export function AccessPanel() {
       {told ? (
         <>
           <p role="status">{wrong.length === 0 ? say(['Nothing left that a program can find. The points below only a person can judge.', 'Nichts mehr, was ein Programm finden kann. Die Punkte darunter kann nur ein Mensch beurteilen.']) : say([`${wrong.length} things to mend for people who listen to the file or use only the keyboard.`, `${wrong.length} Punkte zu beheben, für Menschen, die sich die Datei vorlesen lassen oder nur die Tastatur nutzen.`])}</p>
-          <Rules all={wrong} words={['To mend', 'Zu beheben']} told={told} open />
-          <Rules all={of('manual')} words={['Look yourself', 'Selbst ansehen']} told={told} open={wrong.length === 0} />
-          <Rules all={of('passed')} words={['Fine', 'In Ordnung']} told={told} open={false} />
+          <Judgements all={wrong} words={['To mend', 'Zu beheben']} way={way} open />
+          <Judgements all={of('manual')} words={['Look yourself', 'Selbst ansehen']} way={way} open={wrong.length === 0} />
+          <Judgements all={of('passed')} words={['Fine', 'In Ordnung']} way={way} open={false} />
           <Report told={told} />
         </>
       ) : null}

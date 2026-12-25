@@ -129,7 +129,7 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .dialog .whole, .dialog .pad, .dialog .segments { grid-column: 1 / -1; }
 .dialog label > span { display: block; color: var(--muted-foreground); margin-bottom: 4px; }
 .segments { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--muted); }
-.segments button { flex: 1; height: 30px; }
+.segments button { flex: 1; height: 30px; padding: 0 6px; white-space: nowrap; }
 .segments [aria-checked=true] { background: var(--background); box-shadow: 0 1px 2px rgb(0 0 0 / 14%); font-weight: 500; }
 .pad { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: #10246b; touch-action: none; cursor: crosshair; }
 [role=alert] { color: var(--destructive, #c22); }

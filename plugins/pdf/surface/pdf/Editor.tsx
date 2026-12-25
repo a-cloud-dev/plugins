@@ -14,6 +14,7 @@ import { drawnOf } from './signature.ts'
 import { Conflict, Crashed, Cut, Notices, Reading, Scripted, Signed, Told } from './Notices.tsx'
 import { Organise } from './Organise.tsx'
 import { Pages, QUIETLY, type Goer } from './Pages.tsx'
+import { PressPanel } from './panels/PressPanel.tsx'
 import { AccessPanel } from './panels/AccessPanel.tsx'
 import { AllTools } from './panels/AllTools.tsx'
 import { CombinePanel } from './panels/CombinePanel.tsx'
@@ -44,7 +45,7 @@ import { LinkDialog } from './LinkDialog.tsx'
 
 type Props = { surface: SurfaceArea<OpenFile>; session: Session; saving: Saving; live: Together }
 
-const PANELS: Partial<Record<Panel, () => ReactNode>> = { all: AllTools, comment: CommentPanel, sign: SignPanel, export: ExportPanel, compress: CompressPanel, protect: ProtectPanel, combine: CombinePanel, edit: EditPanel, form: FormPanel, redact: RedactPanel, compare: ComparePanel, access: AccessPanel, scan: ScanPanel, measure: MeasurePanel }
+const PANELS: Partial<Record<Panel, () => ReactNode>> = { all: AllTools, comment: CommentPanel, sign: SignPanel, export: ExportPanel, compress: CompressPanel, protect: ProtectPanel, combine: CombinePanel, edit: EditPanel, form: FormPanel, redact: RedactPanel, compare: ComparePanel, access: AccessPanel, press: PressPanel, scan: ScanPanel, measure: MeasurePanel }
 
 function hostOf({ surface, session, saving, live }: Props, goer: Goer): Host {
   const host: Host = {

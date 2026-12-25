@@ -67,3 +67,7 @@ mod totals;
 #[cfg(test)]
 #[path = "suite/wants.rs"]
 mod wants;
+
+#[cfg(test)]
+#[path = "suite/press.rs"]
+mod press;
