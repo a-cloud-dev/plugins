@@ -20,3 +20,7 @@ Found with Contacts while trying `core-fix/agenda`. One patch on `platform2/core
 **Not run.** Firefox and WebKit, a real phone, the other files of `e2e-plugins`, Chat and Mail in a browser. No Rust was touched, so no Rust tests but `verify`.
 
 **Not mended, read in the code only:** `SidePanelPart` does the same with a panel that covers the page of a phone. An app that opens its panel with an address (`linked`) and closes it with a visit should show the same fault. I have no such panel to prove it with.
+
+## Tried by Chat, 2026-12-25
+
+In a real a.cloud (release build, `platform2/core-fixes` ac2ea981 with all patches of `core-fix/*` except `bell-update`), Chat 0.3.3, Chromium. At 375 and 1440 px: start page, Chat, a conversation, its details, then back each time. It leads to the conversation, the list and the start page in both widths, without going round.
