@@ -1,0 +1,187 @@
+include = ["../../../kit/office/licences/data.toml"]
+
+[[built]]
+file = "../surface/assets/word.wasm"
+from = "../../../kit/office"
+
+[[built]]
+file = "../surface/assets/word.rest.wasm"
+from = "../../../kit/office"
+
+[[built]]
+file = "../surface/assets/grid.wasm"
+from = "../../../kit/office"
+
+[[built]]
+file = "../surface/assets/grid.rest.wasm"
+from = "../../../kit/office"
+
+[[built]]
+file = "../surface/assets/deck.wasm"
+from = "../../../kit/office"
+
+[[built]]
+file = "../surface/assets/deck.rest.wasm"
+from = "../../../kit/office"
+
+[[package]]
+name = "symphonia"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-bundle-flac"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-bundle-mp3"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-codec-aac"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-codec-adpcm"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-codec-alac"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-codec-pcm"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-codec-vorbis"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-core"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-format-caf"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-format-isomp4"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-format-mkv"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-format-ogg"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-format-riff"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-metadata"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "symphonia-utils-xiph"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "ratex-font"
+kind = "rust"
+texts = ["../../../kit/office/licences/ratex.txt"]
+why = "The package carries none; from its repository"
+
+[[package]]
+name = "ratex-layout"
+kind = "rust"
+texts = ["../../../kit/office/licences/ratex.txt"]
+why = "The package carries none; from its repository"
+
+[[package]]
+name = "ratex-lexer"
+kind = "rust"
+texts = ["../../../kit/office/licences/ratex.txt"]
+why = "The package carries none; from its repository"
+
+[[package]]
+name = "ratex-parser"
+kind = "rust"
+texts = ["../../../kit/office/licences/ratex.txt"]
+why = "The package carries none; from its repository"
+
+[[package]]
+name = "ratex-types"
+kind = "rust"
+texts = ["../../../kit/office/licences/ratex.txt"]
+why = "The package carries none; from its repository"
+
+[[package]]
+name = "accesskit"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/apache.txt"]
+why = "The package carries none; the text of the Apache-2.0 it names"
+
+[[package]]
+name = "ecolor"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/apache.txt"]
+why = "The package carries none; the text of the Apache-2.0 it names"
+
+[[package]]
+name = "emath"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/apache.txt"]
+why = "The package carries none; the text of the Apache-2.0 it names"
+
+[[package]]
+name = "i_overlay"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/apache.txt"]
+why = "The package carries none; the text of the Apache-2.0 it names"
+
+[[package]]
+name = "i_key_sort"
+kind = "rust"
+texts = ["../../../kit/office/licences/i_key_sort.txt"]
+why = "The package carries none; from its repository"
+
+[[package]]
+name = "wuff"
+kind = "rust"
+texts = ["../../../kit/office/licences/wuff.txt"]
+why = "The package carries none; from its repository"

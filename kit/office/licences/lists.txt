@@ -1,0 +1,23 @@
+Office checks spelling in six more languages with word lists by others. They
+come from the packages dictionary-* of https://github.com/wooorm/dictionaries
+and lie, compressed but otherwise readable, in assets/words. Office takes them
+under these licences:
+
+- danish.dat, Stavekontrolden 2.8.034 (dictionary-da 6.0.0), MPL
+- dutch.dat, OpenTaal (dictionary-nl 2.0.0), BSD-3-Clause
+- french.dat, Dictionnaires orthographiques français 7.5 (dictionary-fr 3.0.0),
+  MPL
+- polish.dat, Polish Native Lang Project (dictionary-pl 2.0.0), MPL
+- portuguese.dat, Projecto Natura (dictionary-pt-pt 2.0.0), MPL
+- brazilian.dat, VERO (dictionary-pt 4.0.0), MPL
+- spanish.dat, RLA-ES 2.8 (dictionary-es 4.0.0), MPL
+
+Where the authors offer a choice with GPL and LGPL, the Mozilla Public License
+is the one chosen: version 2.0, or version 1.1, which allows version 2.0 in its
+section 6.2. The text of version 2.0 stands below with the crate spellbook and
+at https://www.mozilla.org/MPL/2.0/.
+
+Changed by Office: words that hold a slash are marked as the format asks for in
+the Danish list. Each file is a gzip stream of the length of the affix rules,
+the affix rules and the words; the program that makes it is
+kit/office/lists/pack.mjs. The words of the authors follow.

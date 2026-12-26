@@ -1,0 +1,30 @@
+.backstage { position: absolute; inset: 0; z-index: 30; display: flex; background: var(--background); }
+.backstage nav { width: 220px; flex: none; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; background: var(--sidebar, var(--muted)); border-right: 1px solid var(--border); }
+.backstage nav button { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 12px; text-align: left; }
+.backstage nav button:hover, .backstage nav [aria-current] { background: var(--muted); }
+.backstage nav [aria-current] { font-weight: 600; }
+.backstage > div { flex: 1; overflow: auto; padding: 32px clamp(16px, 5vw, 56px); }
+.backstage h1 { font-size: 22px; overflow-wrap: anywhere; }
+.backstage h2 { font-size: 16px; margin: 24px 0 8px; }
+.backstage h3 { font-size: 13px; margin: 20px 0 8px; }
+.backstage dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; max-width: 520px; }
+.backstage dt { color: var(--muted-foreground); }
+.backstage dd { margin: 0; font-size: 18px; font-weight: 600; }
+.backstage label { display: block; max-width: 520px; margin-bottom: 10px; }
+.backstage label span { display: block; color: var(--muted-foreground); margin-bottom: 4px; }
+.goals { display: flex; gap: 20px; margin: 0 0 8px; }
+.goals label { display: flex; white-space: nowrap; align-items: center; gap: 8px; min-height: 32px; }
+.backstage .goals input { width: 16px; height: 16px; flex: none; margin: 0; }
+.formats { list-style: none; padding: 0; max-width: 520px; display: grid; gap: 8px; }
+.formats button { flex: 1 1 200px; display: flex; gap: 16px; padding: 12px 14px; border: 1px solid var(--border); text-align: left; }
+.formats button:hover { background: var(--muted); }
+.formats li { display: flex; gap: 8px; }
+.formats select { width: auto; flex: none; }
+.formats b { min-width: 48px; }
+
+@media (max-width: 700px) {
+  .backstage { flex-direction: column; }
+  .backstage nav { width: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .backstage nav button { white-space: nowrap; }
+  .formats li { flex-wrap: wrap; }
+}

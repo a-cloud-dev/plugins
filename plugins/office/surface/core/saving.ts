@@ -1,0 +1,190 @@
+import type { Json } from '@a-cloud/ui/protocol'
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { copiedAs, type Loss } from './keeping.ts'
+import type { Bytes, Kept } from './roles.ts'
+import { Store } from './store.ts'
+
+type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked' | 'held' | 'gone'
+type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null; waiting: boolean; renewing: boolean }
+
+type Work = { name: string; bytes: (name: string) => Promise<Bytes>; losses: () => Promise<readonly Loss[] | null>; settled: () => Promise<unknown> }
+
+const REST_MS = 1500
+const LONGEST_MS = 10_000
+const AGAIN_MS = 15_000
+
+export class Saving {
+  readonly store: Store<Shown>
+  live: { readonly on: boolean; readonly parting: unknown; save: () => Promise<string>; outside: (version: string) => void } | null = null
+  private changedAt = 0
+  private typed = 0
+  private timer: ReturnType<typeof setTimeout> | null = null
+  private again = false
+  private running: Promise<void> | null = null
+  private checked: Promise<void> | null = null
+  private answer: ((kept: Kept) => void) | null = null
+
+  constructor(
+    private surface: Pick<SurfaceArea, 'send' | 'upload' | 'onMessage' | 'read' | 'download'>,
+    private work: Work,
+    writable: boolean,
+  ) {
+    this.store = new Store({ state: writable ? 'saved' : 'locked', edited: false, losses: [], waiting: false, renewing: false })
+    surface.onMessage(({ type, data }) => {
+      if (type === 'saved') this.answer?.(data as Kept)
+    })
+  }
+
+  changed(): void {
+    const { state } = this.store.get()
+    this.store.set({ edited: true })
+    if (state === 'locked' || ['conflict', 'held', 'gone', 'failed'].includes(state)) return
+    if (state === 'saving') return void (this.again = true)
+    if (state === 'saved') this.changedAt = Date.now()
+    this.store.set({ state: 'changed' })
+    this.plan(Math.min(REST_MS, Math.max(0, this.changedAt + LONGEST_MS - Date.now())))
+  }
+
+  written(): void {
+    this.typed += 1
+    this.store.set({ waiting: true })
+    this.changed()
+  }
+
+  sending(): () => void {
+    const { typed } = this
+    return () => {
+      if (typed === this.typed) this.store.set({ waiting: false })
+    }
+  }
+
+  get unsaved(): boolean {
+    const { state, edited, waiting } = this.store.get()
+    if (state === 'gone') return waiting
+    if (this.live?.on && state !== 'conflict' && state !== 'held') return waiting
+    return edited && state !== 'saved' && state !== 'locked'
+  }
+
+  async now(): Promise<void> {
+    await this.work.settled()
+    await this.running
+    if (this.store.get().state === 'changed' || this.store.get().state === 'failed') await this.save()
+  }
+
+  check(): Promise<void> {
+    if (this.store.get().state === 'locked') return Promise.resolve()
+    this.checked ??= this.work.losses().then((losses) => {
+      if (!losses || losses.length > 0) this.store.set({ state: 'held', losses })
+    })
+    return this.checked
+  }
+
+  accept(): void {
+    const { edited } = this.store.get()
+    this.store.set({ state: 'saved', losses: [] })
+    if (edited) this.changed()
+  }
+
+  async upload(name = this.work.name): Promise<string> {
+    return this.surface.upload(name, new Blob([await this.work.bytes(name)]))
+  }
+
+  close(): void {
+    if (this.timer) clearTimeout(this.timer)
+    this.store.set({ waiting: this.unsaved, state: 'gone' })
+  }
+
+  clash(): void {
+    this.store.set({ state: 'conflict' })
+  }
+
+  async put(bytes: Bytes, version: string | null = null): Promise<Kept> {
+    try {
+      const upload = await this.surface.upload(this.work.name, new Blob([bytes]))
+      return await new Promise<Kept>((resolve) => {
+        this.answer = resolve
+        this.surface.send('save', { upload, version } satisfies Json)
+      })
+    } catch {
+      return { outcome: 'failed', version: null }
+    }
+  }
+
+  async copy(): Promise<void> {
+    if (this.store.get().state === 'gone') return void (await this.rescue())
+    const extension = copiedAs(this.work.name)
+    const name = extension ? `${this.stem()}.${extension}` : this.work.name
+    this.surface.send('copy', { upload: await this.upload(name), extension })
+  }
+
+  rescue(): Promise<(() => Promise<void>) | null> {
+    return this.device(this.work.name.split('.').pop() ?? '', () => this.work.bytes(this.work.name))
+  }
+
+  async export(extension: string, bytes: () => Promise<Bytes>, part?: string): Promise<void> {
+    if (this.store.get().state === 'gone') return void (await this.device(extension, bytes, part))
+    const name = this.stem(part)
+    const upload = await this.surface.upload(`${name}.${extension}`, new Blob([await bytes()]))
+    this.surface.send('export', { upload, extension, ...(part ? { name } : {}) })
+  }
+
+  async device(extension: string, bytes: () => Promise<Bytes>, part?: string): Promise<(() => Promise<void>) | null> {
+    const untouched = !part && !this.store.get().edited && this.work.name.endsWith(`.${extension}`)
+    const blob = new Blob([untouched ? await this.surface.read('content') : await bytes()])
+    const give = () => this.surface.download(`${this.stem(part)}.${extension}`, blob)
+    return give().then(
+      () => null,
+      () => give,
+    )
+  }
+
+  async made(part: string, extension: string, bytes: Bytes): Promise<void> {
+    const name = this.stem(part)
+    const upload = await this.surface.upload(`${name}.${extension}`, new Blob([bytes]))
+    await this.now()
+    const opens = extension === 'docx' && ['saved', 'locked'].includes(this.store.get().state)
+    this.surface.send(opens ? 'copy' : 'export', { upload, extension, name })
+  }
+
+  private stem(part?: string): string {
+    const stem = this.work.name.replace(/\.[^.]*$/, '')
+    return part ? `${stem} – ${part}` : stem
+  }
+
+  private plan(wait: number): void {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = setTimeout(() => void this.save(), wait)
+  }
+
+  private save(): Promise<void> {
+    this.running = this.write()
+    return this.running
+  }
+
+  private async write(): Promise<void> {
+    if (this.timer) clearTimeout(this.timer)
+    this.again = false
+    await this.check()
+    if (['held', 'gone'].includes(this.store.get().state)) return
+    this.store.set({ state: 'saving' })
+    const outcome = await this.send()
+    if (this.store.get().state === 'gone') return
+    if (outcome === 'gone') return this.close()
+    if (outcome === 'saved') {
+      this.store.set({ state: 'saved' })
+      if (this.again) this.changed()
+      return
+    }
+    this.store.set({ state: outcome === 'conflict' ? 'conflict' : 'failed' })
+    if (outcome !== 'conflict') this.plan(AGAIN_MS)
+  }
+
+  private async send(): Promise<string> {
+    if (this.live?.on || this.live?.parting) {
+      const outcome = await this.live.save()
+      if (outcome !== 'off') return outcome
+    }
+    if (this.store.get().state === 'conflict') return 'conflict'
+    return (await this.put(await this.work.bytes(this.work.name))).outcome
+  }
+}

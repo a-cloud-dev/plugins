@@ -1,0 +1,183 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { Saving } from './saving.ts'
+
+type Message = { type: string; data?: unknown }
+type Surface = ConstructorParameters<typeof Saving>[0]
+
+const HOUR = 3_600_000
+const BYTES = new Uint8Array(1)
+
+function started(outcome: string, settled: Promise<unknown> = Promise.resolve()) {
+  const sent: Message[] = []
+  let answer: (message: Message) => void = () => undefined
+  const given: { name: string; size: number }[] = []
+  let refusals = 0
+  const surface = {
+    read: () => Promise.resolve(new ArrayBuffer(7)),
+    download: (name: string, blob: Blob) => {
+      if (refusals-- > 0) return Promise.reject(new Error('only right after a click'))
+      given.push({ name, size: blob.size })
+      return Promise.resolve()
+    },
+    upload: () => Promise.resolve('u1'),
+    onMessage: (listener: (message: Message) => void) => {
+      answer = listener
+      return () => undefined
+    },
+    send: (type: string, data?: unknown) => {
+      sent.push({ type, data })
+      if (type === 'save') setTimeout(() => answer({ type: 'saved', data: { outcome, version: null } }))
+    },
+  } as unknown as Surface
+  const saving = new Saving(surface, { name: 'letter.docx', bytes: () => Promise.resolve(BYTES), losses: () => Promise.resolve([]), settled: () => settled }, true)
+  return { saving, sent, given, refuse: () => (refusals = 1), last: () => sent.at(-1) }
+}
+
+beforeEach(() => void vi.useFakeTimers())
+afterEach(() => void vi.useRealTimers())
+
+test('an hour of typing with pauses is saved after every pause', async () => {
+  const { saving, sent } = started('saved')
+  for (let at = 0; at < HOUR; at += 30_000) {
+    saving.changed()
+    await vi.advanceTimersByTimeAsync(30_000)
+  }
+  expect(sent.length).toBe(120)
+})
+
+test('typing without a pause is saved every ten seconds', async () => {
+  const { saving, sent } = started('saved')
+  for (let at = 0; at < 60_000; at += 500) {
+    saving.changed()
+    await vi.advanceTimersByTimeAsync(500)
+  }
+  expect(sent.length).toBeGreaterThanOrEqual(5)
+  expect(sent.length).toBeLessThanOrEqual(7)
+})
+
+test('saving right after a key waits until the key is written', async () => {
+  let arrive: () => void = () => undefined
+  const { saving, sent } = started('saved', new Promise<void>((done) => (arrive = done)))
+  const saved = saving.now()
+  saving.changed()
+  arrive()
+  await vi.advanceTimersByTimeAsync(10)
+  await saved
+  expect(sent.map(({ type }) => type)).toEqual(['save'])
+  expect(saving.store.get().state).toBe('saved')
+})
+
+test('saving while a save is on its way writes what came after', async () => {
+  const { saving, sent } = started('saved')
+  saving.changed()
+  const first = saving.now()
+  await vi.advanceTimersByTimeAsync(0)
+  saving.changed()
+  const second = saving.now()
+  await vi.advanceTimersByTimeAsync(10)
+  await Promise.all([first, second])
+  expect(sent.length).toBe(2)
+})
+
+test('made letters are opened after the letter itself is saved', async () => {
+  const { saving, sent, last } = started('saved')
+  saving.changed()
+  const made = saving.made('letters', 'docx', BYTES)
+  await vi.advanceTimersByTimeAsync(10)
+  await made
+  expect(sent.map(({ type }) => type)).toEqual(['save', 'copy'])
+  expect(last()?.data).toEqual({ upload: 'u1', extension: 'docx', name: 'letter – letters' })
+})
+
+test('made letters are laid beside when the letter could not be saved', async () => {
+  const { saving, last } = started('conflict')
+  saving.changed()
+  const made = saving.made('letters', 'docx', BYTES)
+  await vi.advanceTimersByTimeAsync(10)
+  await made
+  expect(last()?.type).toBe('export')
+})
+
+test('a file nobody changed comes to the device as it is in the cloud', async () => {
+  const { saving, given } = started('saved')
+  expect(await saving.device('docx', () => Promise.resolve(BYTES))).toBeNull()
+  saving.changed()
+  await saving.device('docx', () => Promise.resolve(BYTES))
+  await saving.device('pdf', () => Promise.resolve(BYTES))
+  expect(given).toEqual([
+    { name: 'letter.docx', size: 7 },
+    { name: 'letter.docx', size: 1 },
+    { name: 'letter.pdf', size: 1 },
+  ])
+})
+
+test('a file that took too long to write waits for one more click', async () => {
+  const { saving, given, refuse } = started('saved')
+  refuse()
+  const give = await saving.device('pdf', () => Promise.resolve(BYTES))
+  expect(given).toEqual([])
+  await give?.()
+  expect(given).toEqual([{ name: 'letter.pdf', size: 1 }])
+})
+
+test('what is written alone is unsaved until the file is stored, what is sent to a room only until it is there', async () => {
+  const { saving } = started('saved')
+  expect(saving.unsaved).toBe(false)
+  saving.written()
+  expect(saving.unsaved).toBe(true)
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(saving.unsaved).toBe(false)
+
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.written()
+  const early = saving.sending()
+  saving.written()
+  early()
+  expect(saving.unsaved).toBe(true)
+  saving.sending()()
+  expect(saving.unsaved).toBe(false)
+  expect(saving.store.get().state).toBe('changed')
+  saving.changed()
+  expect(saving.unsaved).toBe(false)
+})
+
+test('a file one may no longer reach is not tried again, what was typed can still be put on the device', async () => {
+  const { saving, sent, given, last } = started('gone')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(5000)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(HOUR)
+  expect(sent.length).toBe(1)
+  expect(saving.store.get().state).toBe('gone')
+  expect(saving.unsaved).toBe(true)
+  await saving.copy()
+  expect(last()?.type).toBe('save')
+  expect(given).toEqual([{ name: 'letter.docx', size: 1 }])
+})
+
+test('who loses the access with nothing left unsaved is not asked about leaving', async () => {
+  const { saving, sent } = started('saved')
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.written()
+  saving.sending()()
+  saving.close()
+  await vi.advanceTimersByTimeAsync(HOUR)
+  expect(saving.unsaved).toBe(false)
+  expect(sent).toEqual([])
+  saving.written()
+  expect(saving.unsaved).toBe(true)
+})
+
+test('after a refused save writing on does not ask again with every key', async () => {
+  const { saving, sent } = started('failed')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(2000)
+  for (let key = 0; key < 26; key += 1) {
+    saving.changed()
+    await vi.advanceTimersByTimeAsync(500)
+  }
+  expect(sent.length).toBe(1)
+  expect(saving.store.get().state).toBe('failed')
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(sent.length).toBe(2)
+})

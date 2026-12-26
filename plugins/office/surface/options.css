@@ -1,0 +1,12 @@
+.options fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+.options legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.options .soft { margin: 0 0 20px; }
+.options .switch { display: flex; align-items: center; gap: 10px; margin: 0; min-height: 32px; }
+.options .swaps { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+.options form, .options .swaps { max-width: 520px; }
+.swap { display: grid; grid-template-columns: 1fr 1fr 32px; gap: 8px; align-items: center; max-width: 520px; }
+.swap.new { margin-bottom: 8px; padding-left: 0; }
+.options li { padding: 2px 4px 2px 10px; }
+.options li + li { border-top: 1px solid var(--border); }
+.options li span { overflow-wrap: anywhere; }
+.swap button { display: grid; place-items: center; width: 32px; height: 28px; }

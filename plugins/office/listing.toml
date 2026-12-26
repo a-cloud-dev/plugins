@@ -1,0 +1,210 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "Office"
+de = "Office"
+
+[summaries]
+en = "Documents, spreadsheets and presentations next to your files, in the arrangement you know."
+de = "Dokumente, Tabellen und Präsentationen, direkt bei deinen Dateien und in gewohnter Anordnung."
+
+[descriptions]
+en = """
+Open and write Word documents where your files are. Styles, lists, tables, pictures, headers and footers, footnotes and tables of contents stand where you expect them.
+
+Comment on a passage, follow the changes of others, accept or reject them, and check the spelling. Every change is saved by itself; if somebody else changed the file meanwhile, nothing is overwritten and you can keep your version as a copy.
+
+Calculate in spreadsheets with formulas, filters, charts and pivot tables. Build presentations with pictures, tables and animations, and show them with your notes in front of you.
+
+Start from a template, print, or export as PDF, OpenDocument, web page or text. The document never leaves your cloud.
+"""
+de = """
+Öffne und schreibe Word-Dokumente dort, wo deine Dateien liegen. Formatvorlagen, Listen, Tabellen, Bilder, Kopf- und Fußzeilen, Fußnoten und Inhaltsverzeichnisse stehen da, wo du sie erwartest.
+
+Kommentiere eine Stelle, verfolge die Änderungen anderer, nimm sie an oder lehne sie ab und prüfe die Rechtschreibung. Jede Änderung wird von selbst gespeichert. Hat inzwischen jemand anderes die Datei geändert, wird nichts überschrieben, und du kannst deine Fassung als Kopie behalten.
+
+Rechne in Tabellen mit Formeln, Filtern, Diagrammen und Pivot-Tabellen. Baue Präsentationen mit Bildern, Tabellen und Animationen und zeige sie mit deinen Notizen vor dir.
+
+Beginne mit einer Vorlage, drucke oder exportiere als PDF, OpenDocument, Webseite oder Text. Das Dokument verlässt deine Cloud nie.
+"""
+
+[[screenshots]]
+file = "assets/document.webp"
+
+[screenshots.alt]
+en = "A report and the pane with all styles in their real look"
+de = "Ein Bericht und der Bereich mit allen Formatvorlagen in ihrem echten Aussehen"
+
+[[screenshots]]
+file = "assets/sheet.webp"
+
+[screenshots.alt]
+en = "A monthly budget with a chosen chart, above it the ribbon with the tab for charts"
+de = "Ein Monatsbudget mit einem ausgewählten Diagramm, darüber das Menüband mit der Registerkarte für Diagramme"
+
+[[screenshots]]
+file = "assets/slides.webp"
+
+[screenshots.alt]
+en = "A presentation with a chosen title, the slides at the left and the notes below"
+de = "Eine Präsentation mit ausgewähltem Titel, links die Folien, unten die Notizen"
+
+[[screenshots]]
+file = "assets/dark.webp"
+
+[screenshots.alt]
+en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
+de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
+
+[[changelog]]
+version = "0.5.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Presentations come without a font whose licence is disputed. Every font, word list, table and template Office brings is listed with its source and licence."]
+de = ["Präsentationen kommen ohne eine Schrift mit umstrittener Lizenz aus. Jede Schrift, Wortliste, Tabelle und Vorlage in Office ist mit Quelle und Lizenz aufgeführt."]
+
+[[changelog]]
+version = "0.5.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The start page searches every file you ever opened in Office, by any words of its name, and shows more of them on request."]
+de = ["Die Startseite durchsucht alle Dateien, die du je in Office geöffnet hast, nach Wörtern im Namen, und zeigt auf Wunsch mehr davon."]
+
+[[changelog]]
+version = "0.5.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["You can start typing while a file is still opening: the letters are kept.", "When Office is updated while you write, everything is saved, and a slide goes on where your caret stood."]
+de = ["Du kannst schon tippen, während eine Datei noch geöffnet wird: Die Buchstaben bleiben erhalten.", "Wird Office aktualisiert, während du schreibst, wird alles gespeichert, und eine Folie geht an deiner Schreibmarke weiter."]
+
+[[changelog]]
+version = "0.5.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Spreadsheets on a phone: a tap close to the grip of a cell chooses the cell you tapped.", "Spelling checks the header and footer of a sheet as well."]
+de = ["Tabellen auf dem Telefon: Ein Tipp nahe am Griff einer Zelle wählt die Zelle, die du antippst.", "Die Rechtschreibprüfung sieht sich auch Kopf- und Fußzeile eines Blatts an."]
+
+[[changelog]]
+version = "0.5.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Rich text keeps the look of your document: indents, spacing, line height, tabs, shading, capitals, hidden words and kinds of underline, when you save and when you open.", "Pictures beside the text, stars, lines and connectors stand where they stood when you open a rich text file."]
+de = ["Rich Text behält das Aussehen deines Dokuments: Einzüge, Abstände, Tabstopps, Schattierung, Großbuchstaben, ausgeblendete Wörter und Unterstreichungen.", "Bilder neben dem Text, Sterne, Linien und Verbinder stehen beim Öffnen einer Rich-Text-Datei dort, wo sie standen."]
+
+[[changelog]]
+version = "0.5.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Spelling in French, Spanish, Portuguese, Dutch, Polish and Danish, in documents, spreadsheets and presentations, also with several languages in one document.", "Choose the language of a presentation under Review, that of a spreadsheet in the spelling pane.", "What you type after a click on a tab of the ribbon goes into your file."]
+de = ["Rechtschreibung auf Französisch, Spanisch, Portugiesisch, Niederländisch, Polnisch und Dänisch, in Dokumenten, Tabellen und Präsentationen, auch mit mehreren Sprachen in einem Dokument.", "Die Sprache einer Präsentation wählst du unter Überprüfen, die einer Tabelle im Bereich Rechtschreibung.", "Was du nach einem Klick auf einen Reiter des Menübands tippst, landet in deiner Datei."]
+
+[[changelog]]
+version = "0.4.9"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A hidden formula in a protected sheet stays hidden when formulas are shown, watched, evaluated or searched for errors."]
+de = ["Eine ausgeblendete Formel in einem geschützten Blatt bleibt auch beim Anzeigen, Überwachen, Auswerten und bei der Fehlerprüfung verborgen."]
+
+[[changelog]]
+version = "0.4.8"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["In spreadsheets, Ctrl+' takes the formula of the cell above and Ctrl+Shift+\" its value.", "A hidden formula in a protected sheet no longer shows in the formula bar.", "Ctrl+F2 prints."]
+de = ["In Tabellen holt Strg+Komma die Formel der Zelle darüber und Strg+Umschalt+Komma ihren Wert, Strg+Punkt schreibt das Datum.", "Eine ausgeblendete Formel in einem geschützten Blatt steht nicht mehr in der Bearbeitungsleiste.", "Strg+F2 druckt."]
+
+[[changelog]]
+version = "0.4.7"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Tidied up inside, nothing changes for you."]
+de = ["Innen aufgeräumt, für dich ändert sich nichts."]
+
+[[changelog]]
+version = "0.4.6"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Large files open faster, and you can write in them at once.", "Selecting a whole long document no longer makes the page stand still."]
+de = ["Große Dateien gehen schneller auf, und du kannst sofort darin schreiben.", "Ein langes Dokument ganz zu markieren hält die Seite nicht mehr an."]
+
+[[changelog]]
+version = "0.4.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Files open a third faster on a device that has not opened one before."]
+de = ["Auf einem Gerät, das noch keine Datei geöffnet hat, gehen Dateien um ein Drittel schneller auf."]
+
+[[changelog]]
+version = "0.4.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A running slide show stays on its slide while others work in the file, and shows what they change.", "Delete right after a click in the list of slides takes the slide you clicked.", "On a tablet with a keyboard you can type into a cell right after tapping it."]
+de = ["Eine laufende Bildschirmpräsentation bleibt auf ihrer Folie, während andere in der Datei arbeiten, und zeigt, was sie ändern.", "Entf direkt nach einem Klick in der Folienliste nimmt die Folie, die du angeklickt hast.", "Am Tablet mit Tastatur kannst du direkt nach dem Antippen in eine Zelle schreiben."]
+
+[[changelog]]
+version = "0.4.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Saved as rich text, a document keeps its charts, diagrams, grouped shapes and drawings as pictures, and pictures beside the text keep their place."]
+de = ["Als Rich Text gespeichert behält ein Dokument Diagramme, Schaubilder, gruppierte Formen und Zeichnungen als Bilder, und Bilder neben dem Text behalten ihren Platz."]
+
+[[changelog]]
+version = "0.4.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["On a phone wide pictures and charts in a document fit the screen. Their size in the file stays the same."]
+de = ["Am Handy passen breite Bilder und Diagramme in einem Dokument auf den Bildschirm. Ihre Größe in der Datei bleibt gleich."]
+
+[[changelog]]
+version = "0.4.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["When Office is updated while a file is open, it saves, waits for a pause and goes on at the same place, also when several people write in it.", "A file somebody else changed again and again no longer stops saving for an hour."]
+de = ["Wird Office aktualisiert, während eine Datei offen ist, speichert es, wartet auf eine Pause und macht an derselben Stelle weiter, auch wenn mehrere darin schreiben.", "Eine Datei, die jemand anderes immer wieder ändert, hält das Speichern nicht mehr für eine Stunde auf."]
+
+[[changelog]]
+version = "0.4.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Spelling in German: wrong words get a red wave in documents and on slides, a right click offers better ones, and F7 walks through them, in spreadsheets too.", "Slides and spreadsheets are checked in English as well.", "Words you add to the dictionary are kept for you and hold in documents, spreadsheets and presentations. You find them under File, Options."]
+de = ["Rechtschreibung auf Deutsch: Falsche Wörter bekommen in Dokumenten und auf Folien eine rote Welle, ein Rechtsklick schlägt bessere vor, und F7 geht sie durch, auch in Tabellen.", "Folien und Tabellen werden auch auf Englisch geprüft.", "Wörter, die du zum Wörterbuch hinzufügst, bleiben dir erhalten und gelten in Dokumenten, Tabellen und Präsentationen. Du findest sie unter Datei, Optionen."]
+
+[[changelog]]
+version = "0.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Files in Calibri, Cambria, Arial, Times New Roman and Courier New break their lines and pages where the original does.", "A new document lies on A4."]
+de = ["Dateien in Calibri, Cambria, Arial, Times New Roman und Courier New brechen Zeilen und Seiten dort um, wo es das Original tut.", "Ein neues Dokument liegt auf A4."]
+
+[[changelog]]
+version = "0.2.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Spreadsheets: a cell with an error says why and leads to the cell to blame, a spelling check, notes and comments can be answered.", "Spreadsheets: the usual keys work, and deleting or inserting cells asks what happens to the others.", "After closing a pane the keys reach the file again, in all three kinds of files.", "Whoever loses the access to an open file is told at once and can keep unsaved changes on the device."]
+de = ["Tabellen: Eine Zelle mit Fehler sagt, warum, und führt zur schuldigen Zelle, dazu eine Rechtschreibprüfung, und auf Notizen und Kommentare lässt sich antworten.", "Tabellen: Die gewohnten Tasten wirken, und beim Löschen oder Einfügen von Zellen fragt Office, was mit den anderen geschieht.", "Nach dem Schließen eines Seitenbereichs erreichen die Tasten wieder die Datei, bei allen drei Arten von Dateien.", "Wer den Zugriff auf eine offene Datei verliert, erfährt es sofort und kann ungespeicherte Änderungen auf dem Gerät sichern."]
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["Documents: write, comment, follow changes, mail merge, print and export.", "Spreadsheets: formulas, filters, charts, pivot tables and a view of the printed pages.", "Presentations: layouts, transitions, animations and a presenter view with notes."]
+de = ["Dokumente: schreiben, kommentieren, Änderungen verfolgen, Serienbriefe, drucken und exportieren.", "Tabellen: Formeln, Filter, Diagramme, Pivot-Tabellen und eine Ansicht der gedruckten Seiten.", "Präsentationen: Layouts, Übergänge, Animationen und eine Referentenansicht mit Notizen."]
