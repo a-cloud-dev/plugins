@@ -11,10 +11,10 @@ use crate::tables::{Restriction, Space, WikiPage};
 const MOST_LOCKS: usize = 9;
 const PRESENT: Duration = Duration::from_secs(100);
 
-#[acloud::resource("be", "share")]
+#[acloud::resource("be", "share", to_see = "be")]
 pub struct Author;
 
-#[acloud::resource("share", live(guarded))]
+#[acloud::resource("share", to_see = "share", live(guarded))]
 #[derive(Table)]
 pub struct Room {
     pub id: Id,

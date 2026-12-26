@@ -185,7 +185,7 @@ fn add(access: &Access, page: Id, kind: &str, parties: &BTreeSet<Party>) -> Resu
 
 pub fn holders(restriction: Id, people: &[String]) -> Result<Vec<String>> {
     match Restriction::item(restriction).who_may("view", people) {
-        Err(error) if error.kind() == ErrorKind::Denied => {
+        Err(error) if matches!(error.kind(), ErrorKind::Denied | ErrorKind::NotFound) => {
             let rows: Vec<(String,)> = statement(
                 "SELECT grantee FROM restriction_member WHERE restriction = $1 AND grantee_kind = 'user'",
             )
