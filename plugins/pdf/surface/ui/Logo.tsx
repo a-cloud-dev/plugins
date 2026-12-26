@@ -1,0 +1,11 @@
+export function Logo({ size = 22 }: { size?: number }) {
+  return (
+    <svg className="logo" viewBox="0 0 64 64" width={size} height={size} aria-hidden>
+      <rect x="2" y="2" width="60" height="60" rx="17" fill="#FFE9EC" />
+      <path d="M22 10h11.5a6 6 0 0 1 4.2 1.8l11.5 11.5a6 6 0 0 1 1.8 4.2V45a9 9 0 0 1-9 9H22a9 9 0 0 1-9-9V19a9 9 0 0 1 9-9Z" fill="#D3203A" />
+      <path d="M36 10.6a6 6 0 0 1 1.7 1.2l11.5 11.5a6 6 0 0 1 1.2 1.7H42a6 6 0 0 1-6-6Z" fill="#FF8FA0" />
+      <rect x="20" y="30.5" width="24" height="8" rx="4" fill="#FFE9EC" />
+      <path d="M22 45.5h11" fill="none" stroke="#FFB3BF" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  )
+}

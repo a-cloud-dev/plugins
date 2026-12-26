@@ -1,0 +1,51 @@
+import type { Words } from '../core/words.ts'
+
+export type Judged = { rule: string; status: 'passed' | 'failed' | 'manual' | 'skipped'; count: number; places: { page: number | null; box: readonly [number, number, number, number] | null }[] }
+
+export const RULES: Record<string, { words: Words; help: Words }> = {
+  'permission-flag': { words: ['May be read aloud', 'Darf vorgelesen werden'], help: ['The protection of the file shuts out screen readers. Change it under “Protect”.', 'Der Schutz der Datei sperrt Vorleseprogramme aus. Ändere ihn unter „Schützen“.'] },
+  'image-only': { words: ['Has real text', 'Enthält echten Text'], help: ['The pages are only pictures. Nobody can have them read aloud or search them.', 'Die Seiten sind nur Bilder. Niemand kann sie sich vorlesen lassen oder darin suchen.'] },
+  'tagged-pdf': { words: ['Marked up for screen readers', 'Für Vorleseprogramme ausgezeichnet'], help: ['Headings and paragraphs are not marked as such. Pictures outside the text are treated as decoration.', 'Überschriften und Absätze sind nicht als solche gekennzeichnet. Bilder außerhalb des Textes gelten danach als Schmuck.'] },
+  'logical-reading-order': { words: ['Sensible reading order', 'Sinnvolle Lesereihenfolge'], help: ['Have some pages read aloud: does the order make sense?', 'Lass dir einige Seiten vorlesen: Ergibt die Reihenfolge Sinn?'] },
+  'primary-language': { words: ['Language is set', 'Sprache ist angegeben'], help: ['Without it a screen reader picks the wrong voice.', 'Ohne sie wählt ein Vorleseprogramm die falsche Stimme.'] },
+  title: { words: ['Title is shown', 'Titel wird angezeigt'], help: ['Programs should show a title that says something, not the file name.', 'Programme sollen einen sprechenden Titel zeigen, nicht den Dateinamen.'] },
+  bookmarks: { words: ['Bookmarks in a long file', 'Lesezeichen in langen Dateien'], help: ['More than 20 pages need bookmarks to find the way.', 'Ab 21 Seiten braucht es Lesezeichen, um sich zurechtzufinden.'] },
+  'color-contrast': { words: ['Enough contrast', 'Genug Kontrast'], help: ['Is all writing easy to tell from what is behind it?', 'Hebt sich jede Schrift gut vom Hintergrund ab?'] },
+  'tagged-content': { words: ['All content is marked up', 'Alle Inhalte sind ausgezeichnet'], help: ['Some content is neither marked up nor called decoration.', 'Manches ist weder ausgezeichnet noch als Schmuck gekennzeichnet.'] },
+  'tagged-annotations': { words: ['Comments and links are marked up', 'Kommentare und Links sind ausgezeichnet'], help: ['A screen reader passes over these comments or links.', 'Ein Vorleseprogramm übergeht diese Kommentare oder Links.'] },
+  'tab-order': { words: ['Tab key follows the content', 'Tabulatortaste folgt dem Inhalt'], help: ['On these pages the Tab key jumps in another order than the text.', 'Auf diesen Seiten springt die Tabulatortaste in anderer Reihenfolge als der Text.'] },
+  'character-encoding': { words: ['Letters can be read', 'Buchstaben sind lesbar'], help: ['A font does not say which letters it draws. Make the PDF anew from its source.', 'Eine Schrift verrät nicht, welche Buchstaben sie zeichnet. Erstelle das PDF aus der Vorlage neu.'] },
+  'tagged-multimedia': { words: ['Sound and film are marked up', 'Ton und Film sind ausgezeichnet'], help: ['A screen reader passes over these.', 'Ein Vorleseprogramm übergeht sie.'] },
+  'screen-flicker': { words: ['Nothing flickers', 'Nichts flackert'], help: ['Flashing pictures can cause seizures.', 'Blitzende Bilder können Anfälle auslösen.'] },
+  scripts: { words: ['Scripts are usable for all', 'Skripte sind für alle bedienbar'], help: ['Scripts never run here, but they may in other programs.', 'Hier laufen Skripte nie, in anderen Programmen vielleicht schon.'] },
+  'timed-responses': { words: ['No time limit', 'Keine Zeitvorgabe'], help: ['Nothing may expect an answer within a set time.', 'Nichts darf eine Antwort in einer festen Zeit verlangen.'] },
+  'navigation-links': { words: ['Links do not repeat', 'Links wiederholen sich nicht'], help: ['The same links on every page tire someone who listens.', 'Gleiche Links auf jeder Seite ermüden beim Zuhören.'] },
+  'tagged-form-fields': { words: ['Form fields are marked up', 'Formularfelder sind ausgezeichnet'], help: ['A screen reader does not find these fields in the text.', 'Ein Vorleseprogramm findet diese Felder nicht im Text.'] },
+  'field-descriptions': { words: ['Form fields have a hint', 'Formularfelder haben einen Hinweis'], help: ['Say for each field what belongs into it.', 'Sag bei jedem Feld, was hineingehört.'] },
+  'figures-alt-text': { words: ['Pictures are described', 'Bilder sind beschrieben'], help: ['Say in a sentence what each picture shows, or call it decoration.', 'Sag in einem Satz, was jedes Bild zeigt, oder nenne es Schmuck.'] },
+  'nested-alt-text': { words: ['No description inside another', 'Keine Beschreibung in einer anderen'], help: ['The inner description is never read aloud.', 'Die innere Beschreibung wird nie vorgelesen.'] },
+  'alt-text-associated': { words: ['Descriptions belong to content', 'Beschreibungen gehören zu Inhalten'], help: ['A description hangs on nothing that is on a page.', 'Eine Beschreibung hängt an nichts, was auf einer Seite steht.'] },
+  'alt-text-hides-annotation': { words: ['Descriptions hide no comment', 'Beschreibungen verdecken keinen Kommentar'], help: ['The description is read instead of the comment or link inside.', 'Statt des Kommentars oder Links darin wird die Beschreibung gelesen.'] },
+  'other-elements-alt-text': { words: ['Other things are described', 'Anderes ist beschrieben'], help: ['Formulas and the like need a description too.', 'Auch Formeln und Ähnliches brauchen eine Beschreibung.'] },
+  'table-rows': { words: ['Table rows lie in tables', 'Tabellenzeilen liegen in Tabellen'], help: ['A row stands outside of a table.', 'Eine Zeile steht außerhalb einer Tabelle.'] },
+  'table-cells': { words: ['Table cells lie in rows', 'Tabellenzellen liegen in Zeilen'], help: ['A cell stands outside of a row.', 'Eine Zelle steht außerhalb einer Zeile.'] },
+  'table-headers': { words: ['Tables have headings', 'Tabellen haben Kopfzellen'], help: ['Without heading cells nobody hears what a number stands for.', 'Ohne Kopfzellen hört niemand, wofür eine Zahl steht.'] },
+  'table-regularity': { words: ['Rows are equally long', 'Zeilen sind gleich lang'], help: ['Some rows have more cells than others.', 'Manche Zeilen haben mehr Zellen als andere.'] },
+  'table-summary': { words: ['Tables have a summary', 'Tabellen haben eine Zusammenfassung'], help: ['A sentence on what the table shows helps to decide whether to listen.', 'Ein Satz zum Inhalt hilft zu entscheiden, ob man zuhört.'] },
+  'list-items': { words: ['List entries lie in lists', 'Listenpunkte liegen in Listen'], help: ['An entry stands outside of a list.', 'Ein Punkt steht außerhalb einer Liste.'] },
+  'lbl-lbody': { words: ['List entries are complete', 'Listenpunkte sind vollständig'], help: ['Mark and text of an entry are not told apart.', 'Zeichen und Text eines Punkts sind nicht getrennt.'] },
+  'heading-nesting': { words: ['Headings leave out no level', 'Überschriften überspringen keine Ebene'], help: ['After a heading of level 1 comes level 2, not level 3.', 'Auf eine Überschrift der Ebene 1 folgt Ebene 2, nicht Ebene 3.'] },
+}
+
+export const LANGUAGES: readonly { code: string; words: Words }[] = [
+  { code: 'en', words: ['English', 'Englisch'] },
+  { code: 'de', words: ['German', 'Deutsch'] },
+  { code: 'fr', words: ['French', 'Französisch'] },
+  { code: 'es', words: ['Spanish', 'Spanisch'] },
+  { code: 'it', words: ['Italian', 'Italienisch'] },
+  { code: 'nl', words: ['Dutch', 'Niederländisch'] },
+  { code: 'pl', words: ['Polish', 'Polnisch'] },
+  { code: 'pt', words: ['Portuguese', 'Portugiesisch'] },
+  { code: 'tr', words: ['Turkish', 'Türkisch'] },
+  { code: 'uk', words: ['Ukrainian', 'Ukrainisch'] },
+]
