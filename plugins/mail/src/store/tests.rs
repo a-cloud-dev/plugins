@@ -396,3 +396,14 @@ fn only_real_addresses_are_read() {
         assert!(parse_address(bad).is_none(), "{bad}");
     }
 }
+
+#[test]
+fn the_number_beside_the_app_is_counted_without_changing_anything() {
+    app()
+        .run(|| {
+            assert_eq!(waiting(ADA)?, 0);
+            assert!(Box::load(ADA)?.0.is_empty());
+            Ok(())
+        })
+        .unwrap();
+}

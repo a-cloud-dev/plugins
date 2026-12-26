@@ -20,13 +20,10 @@ mod heard {
 mod frame {
     use acloud::prelude::*;
 
-    use crate::mailbox::{Folders, Kind};
+    use crate::{mailbox, store};
 
     #[badge]
     fn unread() -> Result<u32> {
-        let folders = Folders::load()?;
-        let inbox = folders.0.iter().find(|one| one.kind == Kind::Inbox);
-        let unread = inbox.map_or(0, |inbox| inbox.unread);
-        Ok(u32::try_from(unread).unwrap_or(u32::MAX))
+        store::waiting(&mailbox::person()?)
     }
 }

@@ -26,6 +26,13 @@ const AT_ONCE: i64 = 500;
 
 pub struct Box(pub Vec<Shelf>);
 
+pub fn waiting(person: &str) -> Result<u32> {
+    let shelves = Box::load(person)?;
+    let inbox = shelves.of_kind(INBOX);
+    let unread = inbox.map_or(0, |inbox| inbox.unread);
+    Ok(u32::try_from(unread).unwrap_or(u32::MAX))
+}
+
 fn validity() -> i64 {
     Timestamp::now().unix_micros() / 1_000_000
 }

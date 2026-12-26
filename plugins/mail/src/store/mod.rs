@@ -26,7 +26,7 @@ pub use clear::clear;
 pub use expire::expire;
 pub use folders::{
     ARCHIVE, Box, DRAFTS, INBOX, JUNK, SENT, TRASH, create, find, of_kind, remove as remove_folder,
-    rename,
+    rename, waiting,
 };
 pub use held::release;
 pub use hunt::{Hunt, Inside, hunt, look};
