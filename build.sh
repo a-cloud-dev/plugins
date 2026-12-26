@@ -21,6 +21,7 @@ fetch_sdk() {
     git -C "$sdk" fetch -q --depth 1 "$source_of_sdk" "$commit"
     git -C "$sdk" checkout -q --detach FETCH_HEAD
   fi
+  (cd "$sdk/ui" && npm install --no-package-lock --no-audit --no-fund)
   CARGO_TARGET_DIR="$sdk/target" CARGO_PROFILE_DEV_DEBUG=0 \
     cargo build -q --locked --manifest-path "$sdk/Cargo.toml" -p acloud-cli
   cli=$sdk/target/debug/acloud-plugin
