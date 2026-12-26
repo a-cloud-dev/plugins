@@ -1,0 +1,2460 @@
+{
+  "migration": 17,
+  "floor": 7,
+  "tables": [
+    {
+      "name": "alarm",
+      "columns": [
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "rounds",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "bookmark",
+      "columns": [
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "brought",
+      "columns": [
+        {
+          "name": "blob",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "call",
+      "columns": [
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "video",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "started_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "touched_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "ended_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "channel",
+      "columns": [
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "topic",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "listed",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "gathering",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "team",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "general",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "posts",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "changed_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "conversation",
+      "columns": [
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "topic",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "encrypted",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "past",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "led",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "shut",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "last",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "heard",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "pair",
+          "type": "text",
+          "nullable": true,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "made_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "key"
+        ]
+      ]
+    },
+    {
+      "name": "deposit",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "version",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "session",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "first",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "forwarded",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "verified",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "value",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "version",
+          "room",
+          "session"
+        ]
+      ]
+    },
+    {
+      "name": "draft",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "thread",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "changed_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "room",
+          "thread"
+        ]
+      ]
+    },
+    {
+      "name": "filed",
+      "columns": [
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "folder",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "folder",
+          "on_delete": "cascade"
+        }
+      ]
+    },
+    {
+      "name": "folder",
+      "columns": [
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "follow",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "following",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "seen",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "touched_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "event"
+        ]
+      ],
+      "index": [
+        [
+          "person",
+          "following"
+        ]
+      ]
+    },
+    {
+      "name": "keepsake",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "value",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "revision",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "room",
+          "kind"
+        ]
+      ],
+      "index": [
+        [
+          "person",
+          "revision"
+        ]
+      ]
+    },
+    {
+      "name": "lock",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "device",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "keys",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "device"
+        ]
+      ]
+    },
+    {
+      "name": "lookout",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "other",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "room"
+        ]
+      ]
+    },
+    {
+      "name": "meeting",
+      "columns": [
+        {
+          "name": "code",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "uid",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "starts_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "ends_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "membership",
+      "columns": [
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "power",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "position",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "since",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "read",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "read_event",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "notify",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "room",
+          "person"
+        ]
+      ],
+      "index": [
+        [
+          "person",
+          "state"
+        ]
+      ]
+    },
+    {
+      "name": "mention",
+      "columns": [
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "position",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "event",
+          "person"
+        ]
+      ],
+      "index": [
+        [
+          "person",
+          "room",
+          "position"
+        ]
+      ]
+    },
+    {
+      "name": "notice",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "root",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "by",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "sign",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "words",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "seen",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "event",
+          "kind",
+          "by",
+          "sign"
+        ]
+      ],
+      "index": [
+        [
+          "person",
+          "at"
+        ]
+      ]
+    },
+    {
+      "name": "origin",
+      "columns": [
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "from_room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "from_event",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "from_thread",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "parting",
+      "columns": [
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "blob",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "kept",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "mentions",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "pin",
+      "columns": [
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "room",
+          "event"
+        ]
+      ]
+    },
+    {
+      "name": "placement",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "starred",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "muted",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "shelf",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": "shelf",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "unread_from",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "hidden_at",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "room"
+        ]
+      ]
+    },
+    {
+      "name": "poll",
+      "columns": [
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "question",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "options",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "many",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "named",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "closed",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "posted",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "device",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "number",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "sender",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "value",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "device",
+          "number"
+        ]
+      ]
+    },
+    {
+      "name": "profile",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "emoji",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "words",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "until",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "presence",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "pulse",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "seen_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "active_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "reader",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "revision",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "note",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "ring",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "post",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "said",
+      "columns": [
+        {
+          "name": "position",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "emote",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "whom",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "file",
+          "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "blob",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "shown",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "root",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "quoted",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "about",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "replies",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "edited",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "redacted",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "key"
+        ],
+        [
+          "room",
+          "position"
+        ]
+      ]
+    },
+    {
+      "name": "saved",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "words",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "remind_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "event"
+        ]
+      ],
+      "index": [
+        [
+          "person",
+          "state"
+        ]
+      ]
+    },
+    {
+      "name": "seat",
+      "columns": [
+        {
+          "name": "call",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "call",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "here",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "touched_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "call",
+          "person"
+        ]
+      ]
+    },
+    {
+      "name": "shelf",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "position",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "signed",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "target",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "signer",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "target",
+          "signer",
+          "key"
+        ]
+      ]
+    },
+    {
+      "name": "signet",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "keys",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "kind"
+        ]
+      ]
+    },
+    {
+      "name": "spare",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "device",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "algorithm",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "value",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "lasting",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "used",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "device",
+          "algorithm",
+          "name"
+        ]
+      ]
+    },
+    {
+      "name": "tag",
+      "columns": [
+        {
+          "name": "team",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "team",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "team",
+          "name"
+        ]
+      ]
+    },
+    {
+      "name": "tagged",
+      "columns": [
+        {
+          "name": "tag",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "tag",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "mate",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "teammate",
+          "on_delete": "cascade"
+        }
+      ],
+      "unique": [
+        [
+          "tag",
+          "mate"
+        ]
+      ]
+    },
+    {
+      "name": "team",
+      "columns": [
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "about",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "shut",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "teammate",
+      "columns": [
+        {
+          "name": "team",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "team",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "owner",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "team",
+          "person"
+        ]
+      ]
+    },
+    {
+      "name": "typing",
+      "columns": [
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "until",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "room",
+          "person"
+        ]
+      ]
+    },
+    {
+      "name": "unheard",
+      "columns": [
+        {
+          "name": "alarm",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "alarm",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "alarm",
+          "person"
+        ]
+      ],
+      "index": [
+        [
+          "person",
+          "room"
+        ]
+      ]
+    },
+    {
+      "name": "urgency",
+      "columns": [
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "level",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "vault",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "version",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "algorithm",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "auth",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "etag",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "gone",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "version"
+        ]
+      ]
+    },
+    {
+      "name": "vote",
+      "columns": [
+        {
+          "name": "poll",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "choice",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "poll",
+          "person",
+          "choice"
+        ]
+      ]
+    },
+    {
+      "name": "waypoint",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "device",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "number",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "marks",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "device",
+          "number"
+        ]
+      ]
+    },
+    {
+      "name": "wish",
+      "columns": [
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "room",
+          "person"
+        ]
+      ]
+    }
+  ]
+}
