@@ -1,0 +1,149 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "Contacts"
+de = "Kontakte"
+
+[summaries]
+en = "Everyone you know in one place, on every device."
+de = "Alle, die du kennst, an einem Ort und auf jedem Gerät."
+
+[descriptions]
+en = """
+Keep people with everything that belongs to them: phone numbers, email and postal addresses, messengers, birthdays, notes and a photo. Search finds a name, a company, a part of a number or a word from a note while you type.
+
+Sort people with labels, star the ones you need most, and change many contacts at once. The app finds duplicates, shows what a merged contact will look like, and keeps every detail.
+
+Nothing gets lost: undo a change with one key, return a single contact or all of them to an earlier time, and take deleted contacts out of the bin for 30 days.
+
+See who you write to most, save people you wrote to with one click, and add a phone number that stood under a mail. The mail app tells Contacts for this; Contacts itself cannot look into your mailbox.
+
+Share an address book with people or groups, to read or to edit. Bring contacts along from Google, Outlook or any vCard file and take them with you just as easily. Phones and computers stay up to date through your a.cloud account.
+"""
+de = """
+Halte Menschen mit allem fest, was zu ihnen gehört: Telefonnummern, E-Mail- und Postadressen, Messenger, Geburtstage, Notizen und ein Foto. Die Suche findet schon beim Tippen einen Namen, eine Firma, einen Teil einer Nummer oder ein Wort aus einer Notiz.
+
+Ordne Menschen mit Labels, markiere die wichtigsten und ändere viele Kontakte auf einmal. Die App findet Doppelte, zeigt vorher, wie der gemeinsame Kontakt aussieht, und behält jede Angabe.
+
+Nichts geht verloren: Mach eine Änderung mit einer Taste rückgängig, bring einen einzelnen Kontakt oder alle auf einen früheren Stand und hol gelöschte Kontakte 30 Tage lang aus dem Papierkorb.
+
+Sieh, wem du am meisten schreibst, speichere Leute, denen du geschrieben hast, mit einem Klick, und übernimm eine Telefonnummer, die unter einer Mail stand. Das erfährt Kontakte von der Mail-App; in dein Postfach schauen kann die App nicht.
+
+Teile ein Adressbuch mit Personen oder Gruppen, zum Lesen oder zum Bearbeiten. Bring Kontakte aus Google, Outlook oder jeder vCard-Datei mit und nimm sie genauso leicht wieder mit. Handys und Computer bleiben über dein a.cloud-Konto auf dem neuesten Stand.
+"""
+
+[[screenshots]]
+file = "assets/list.webp"
+
+[screenshots.alt]
+en = "All contacts with email, company, phone and labels"
+de = "Alle Kontakte mit E-Mail, Firma, Telefon und Labels"
+
+[[screenshots]]
+file = "assets/person.webp"
+
+[screenshots.alt]
+en = "A contact with details, a note and a number found under a mail"
+de = "Ein Kontakt mit Angaben, einer Notiz und einer Nummer aus einer Mail"
+
+[[screenshots]]
+file = "assets/merge.webp"
+
+[screenshots.alt]
+en = "Suggested duplicates, each with the contact they become"
+de = "Vorgeschlagene Doppelte, jeweils mit dem Kontakt, der daraus wird"
+
+[[screenshots]]
+file = "assets/often.webp"
+
+[screenshots.alt]
+en = "The contacts one writes to most"
+de = "Die Kontakte, denen man am meisten schreibt"
+
+[[screenshots]]
+file = "assets/dark.webp"
+
+[screenshots.alt]
+en = "The list of contacts in dark colours"
+de = "Die Liste der Kontakte in dunklen Farben"
+
+[[changelog]]
+version = "0.3.7"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The page with duplicates opens almost twice as fast with many contacts."]
+de = ["Die Seite mit den Doppelten öffnet bei vielen Kontakten fast doppelt so schnell."]
+
+[[changelog]]
+version = "0.3.6"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The birthdays of today stand on the home page."]
+de = ["Die Geburtstage von heute stehen auf der Startseite."]
+
+[[changelog]]
+version = "0.3.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Brothers, sisters and relatives from a Google table and iPhone numbers from a Mac carry their name in your language."]
+de = ["Geschwister und Verwandte aus einer Google-Tabelle und iPhone-Nummern vom Mac stehen in deiner Sprache da."]
+
+[[changelog]]
+version = "0.3.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Files of old phones, spreadsheets and mail programs are read whole, also when they are damaged in places.", "People who only share a phone number are no longer suggested as duplicates. Where one address has two names, merging all at once leaves them out.", "The form can be filled in with the keyboard alone, without losing the place."]
+de = ["Dateien alter Handys, aus Tabellen und Mailprogrammen werden ganz gelesen, auch wenn sie stellenweise beschädigt sind.", "Wer nur eine Telefonnummer teilt, wird nicht mehr als doppelt vorgeschlagen. Hat eine Adresse zwei Namen, lässt „Alle zusammenführen“ sie aus.", "Das Formular lässt sich ganz mit der Tastatur ausfüllen, ohne die Stelle zu verlieren."]
+
+[[changelog]]
+version = "0.3.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Saving an address book, importing and exporting say in words when the connection is gone."]
+de = ["Beim Speichern eines Adressbuchs, beim Import und beim Export steht in Worten da, wenn die Verbindung fehlt."]
+
+[[changelog]]
+version = "0.3.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A note you have begun is still there after the page was loaded again."]
+de = ["Eine angefangene Notiz ist noch da, nachdem die Seite neu geladen wurde."]
+
+[[changelog]]
+version = "0.3.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A birthday counts for the day at the place of the person, not for the day in Greenwich.", "The app has its German name everywhere."]
+de = ["Ein Geburtstag gilt für den Tag am Ort der Person, nicht für den Tag in Greenwich.", "Die App heißt auf Deutsch überall Kontakte."]
+
+[[changelog]]
+version = "0.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Open pages show at once what others change in a shared address book.", "An address book can be shared with the keyboard alone.", "A contact that is gone says so and leads back.", "The bin opens quickly with many contacts."]
+de = ["Offene Seiten zeigen sofort, was andere in einem geteilten Adressbuch ändern.", "Ein Adressbuch lässt sich allein mit der Tastatur teilen.", "Ein Kontakt, den es nicht mehr gibt, sagt das und führt zurück.", "Der Papierkorb öffnet auch bei vielen Kontakten schnell."]
+
+[[changelog]]
+version = "0.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Phones and computers read and write the contacts through this app.", "People you wrote to are suggested in other apps, the ones you write to most first.", "Contacts can be printed.", "A contact holds up to 500 entries of a kind, and very long entries no longer stop a page."]
+de = ["Handys und Computer lesen und schreiben die Kontakte über diese App.", "Leute, denen du geschrieben hast, werden in anderen Apps vorgeschlagen, die häufigsten zuerst.", "Kontakte lassen sich drucken.", "Ein Kontakt fasst bis zu 500 Einträge einer Art, und sehr lange Einträge halten keine Seite mehr an."]
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["Contacts is a plugin of its own now, with labels, duplicates, history, a bin, import, export and shared address books."]
+de = ["Kontakte ist jetzt ein eigenes Plugin, mit Labels, Doppelten, Verlauf, Papierkorb, Import, Export und geteilten Adressbüchern."]
