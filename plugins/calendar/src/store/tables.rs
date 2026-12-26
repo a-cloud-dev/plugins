@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-#[acloud::resource("busy", "view", "edit", "share")]
+#[acloud::resource("busy", "view", "edit", "share", to_see = "busy")]
 #[derive(Table, Clone)]
 #[table(unique(owner, name))]
 pub struct Calendar {

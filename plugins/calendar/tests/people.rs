@@ -85,6 +85,54 @@ fn whoever_sees_only_free_and_busy_learns_no_titles() {
 }
 
 #[test]
+fn whoever_sees_only_free_and_busy_sees_the_times_and_nothing_else() {
+    let mut w = World::new();
+    let own = w.own();
+    let mut meeting = with_guests(&mut w, "Surprise", &["carl@example.org"]);
+    meeting["location"] = json!("Room 5");
+    meeting["description"] = json!("Do not tell");
+    w.create(&own, meeting, json!([]));
+    w.share(&own, "busy");
+    w.act(BEN);
+
+    let on_the_page = Value::from(w.events(MARCH, APRIL));
+    let listed = w.page("/")["calendars"].clone();
+    let asked = w.read(&format!("/busy?people={}&from={MARCH}&to={APRIL}", ANNA.0));
+    let searched: Vec<Value> = ["Surprise", "Room", "tell", "carl"]
+        .iter()
+        .map(|word| w.read(&format!("/search?q={word}")))
+        .collect();
+
+    assert_eq!(
+        on_the_page.as_array().map(Vec::len),
+        Some(1),
+        "{on_the_page}"
+    );
+    assert_eq!(
+        on_the_page[0]["start"], "2027-03-02T09:00:00",
+        "{on_the_page}"
+    );
+    assert!(listed.to_string().contains(&own), "{listed}");
+    assert_eq!(asked[0]["visible"], true, "{asked}");
+    assert_eq!(
+        asked[0]["intervals"].as_array().map(Vec::len),
+        Some(1),
+        "{asked}"
+    );
+    let all = format!(
+        "{on_the_page}{listed}{asked}{}",
+        Value::from(searched.clone())
+    );
+    for word in ["Surprise", "Room 5", "Do not tell", "carl"] {
+        assert!(!all.contains(word), "{word}: {all}");
+    }
+    assert!(
+        searched.iter().all(|found| found == &json!([])),
+        "{searched:?}"
+    );
+}
+
+#[test]
 fn a_person_is_new_until_the_first_event() {
     let mut w = World::new();
     assert_eq!(w.page("/")["me"]["isNew"], true);
