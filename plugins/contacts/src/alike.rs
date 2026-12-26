@@ -97,10 +97,12 @@ pub fn may_be_one(a: &[String], b: &[String]) -> bool {
         .all(|word| many.iter().any(|other| is_same_word(word, other)))
 }
 
+type NameRows = (Json<Vec<(Id, String)>>,);
+
 fn names(found: &[Shared]) -> Result<BTreeMap<Id, Vec<String>>> {
     let ids: BTreeSet<Id> = found.iter().flat_map(|one| one.ids.clone()).collect();
     let ids: Vec<Id> = ids.into_iter().collect();
-    let row: Option<(Json<Vec<(Id, String)>>,)> = statement(
+    let row: Option<NameRows> = statement(
         "SELECT coalesce(jsonb_agg(jsonb_build_array(id, left(name, 200))), '[]') FROM card
          WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))",
     )
