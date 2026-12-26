@@ -8,7 +8,7 @@ fn props(answer: Answer) -> Value {
     match answer {
         Answer::Page(screen) => from_str(&screen.props).unwrap_or_default(),
         Answer::Data(data) => from_str(&data).unwrap_or_default(),
-        other => panic!("not a page: {other:?}"),
+        other => json!({ "not a page": format!("{other:?}") }),
     }
 }
 

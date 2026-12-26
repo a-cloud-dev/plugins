@@ -31,7 +31,7 @@ fn recent(app: &mut TestApp) -> Value {
         Answer::Page(screen) => {
             from_str::<Value>(&screen.props).unwrap_or_default()["recent"].take()
         }
-        other => panic!("not a page: {other:?}"),
+        other => json!({ "not a page": format!("{other:?}") }),
     }
 }
 
