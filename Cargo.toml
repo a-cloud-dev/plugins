@@ -4,7 +4,6 @@ members = [
     "crates/acloud-plugin-sdk",
     "plugins/markdown-pro/backend",
     "plugins/wiki/backend",
-    "plugins/projects/backend",
     "plugins/docs-editor/backend",
     "plugins/sheets-editor/backend",
     "plugins/slides-editor/backend",

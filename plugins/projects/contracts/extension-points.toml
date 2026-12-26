@@ -1,7 +1,0 @@
-schema = 1
-
-[[extension_points]]
-id = "projects.issue.sidebar"
-version = "0.1.0"
-stability = "experimental"
-context = { issueKey = "string", projectKey = "string", issueId = "integer" }

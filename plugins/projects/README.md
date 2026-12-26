@@ -1,53 +1,44 @@
 # Projects
 
-![Projects icon](assets/icon.svg)
+Plan and follow work inside a.cloud: issues with a workflow, boards, backlog and sprints, releases, a query language, reports, dashboards, rules and reminders. In English and German.
 
-Plan, track and ship team work natively inside **a.cloud** — with Scrum & Kanban boards, sprints, roadmaps, velocity reports, JQL-style issue search and rule automations that stay deeply connected to Drive, Wiki, Chat, Mail and the built-in AI Assistant.
+## What is where
 
-![Projects board in a.cloud](docs/board.webp)
-
-> **Interactive preview:** Watch the board walkthrough in [`docs/demo.mp4`](docs/demo.mp4) (also playable directly inside the a.cloud Plugin Store).
-
-## Highlights
-
-- **Kanban & Scrum Boards** — drag-and-drop columns, WIP limits, swimlanes, quick filters and full Dark Mode support.
-- **Backlog & Sprint Planning** — prioritize epics, estimate story points, manage releases and track active sprints.
-- **Roadmap & Analytics** — visual timeline across epics plus burndown, cumulative flow and team workload reports.
-- **Query Language & Bulk Actions** — autocomplete filters (`project = WEB AND status = "In Progress"`), saved shared filters and bulk edits.
-- **Automation Rules** — trigger automatic assignments, priorities, labels, comments or outbound plugin events on issue creation or status transitions.
-
-## Suite Integration
-
-| Connected App | How Projects integrates |
+| Folder | Content |
 | --- | --- |
-| **Files & Office** | Attach Drive files directly to issues and preview them inline. |
-| **Wiki** | Link specifications and meeting notes to issues with one click. |
-| **Chat & Mail** | Turn messages into issues or share issue cards straight into rooms and emails via Connect. |
-| **AI Assistant** | Query assigned tasks (`list_my_issues`) and create new issues (`create_issue`) with interactive entity cards. |
-| **Third-Party Plugins** | Materialized badges (`PluginEntityBadges`) and sidebars (`projects.issue.sidebar`) for GitHub PRs, CI status and invoices. |
+| `src/tables` | the tables; `migrations` is made from them with `acloud-plugin migrate <name>` |
+| `src/issue`, `src/planning`, `src/project`, `src/search`, `src/personal` | what the plugin does |
+| `src/code` | what GitHub, Gitea, Forgejo and GitLab report |
+| `src/screens`, `src/http_api` | pages and the interface for other programs |
+| `page` | the pages, built only from `@a-cloud/ui`; `page/messages` holds the texts |
+| `tests` | tests against a real PostgreSQL |
 
-## Extension contracts
+## Work on it
 
-See [Projects extension contracts](contracts/README.md) for the experimental WIT API and the Projects-owned issue sidebar.
+```bash
+npm ci
+```
 
-## Gallery
+```bash
+acloud-plugin dev
+```
 
-### Dark Mode Board
+```bash
+acloud-plugin check && acloud-plugin test && acloud-plugin build
+```
 
-![Projects board in dark mode](docs/board-dark.webp)
+## Where the things we ship come from
 
-### Backlog & Sprints
+| Thing | Source | Licence |
+| --- | --- | --- |
+| Icon, `assets/icon.svg` | drawn for this app, five rectangles, in this repository since its first version | as this repository, AGPL-3.0 |
+| Pictures of the listing, `assets/*.webp` | taken of Projects itself, with invented people and issues | as this repository |
+| Templates, their steps and example issues, `src/project/templates` | written for Projects in both languages; no text is taken from another product | as this repository |
+| Texts, rules offered as a start, gadgets | written for Projects | as this repository |
+| Icons inside the pages | none of our own, only names of the icons of `@a-cloud/ui` | with the platform |
 
-![Project backlog](docs/backlog.webp)
+Projects ships no fonts, sounds, word lists or lists of holidays: the days off of a project are entered by its people. The names of GitHub, GitLab, Gitea, Forgejo, Jira and Trello stand only where something is connected or imported; their logos are not used.
 
-### Roadmap & Reports
+A new project can start with example issues, so that every screen has something to show.
 
-![Project roadmap](docs/roadmap.webp)
-
-![Project reports](docs/reports.webp)
-
-## Security, Permissions & Network Zones
-
-- All project, sprint and issue data stays on your self-hosted a.cloud PostgreSQL database.
-- Fine-grained project roles (`Viewer`, `Member`, `Admin`) govern every read and write operation.
-- Network-Zone exposure policies in `/admin/network` let administrators restrict Projects to `vpn` or `admin` zones while hiding or locking issue metadata on clearweb.
+[SCORECARD.md](SCORECARD.md) lists what works and what is missing. [CORE-REQUESTS.md](CORE-REQUESTS.md) lists what the platform would have to offer for the rest.
