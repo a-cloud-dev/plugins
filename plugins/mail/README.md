@@ -54,23 +54,6 @@ Before every push, from this folder:
 cargo run -q --manifest-path ../../../a.cloud/Cargo.toml -p xtask -- verify --rules plugin --root .
 ```
 
-## Settings of the administrator
-
-Ready for `plugin.toml` as soon as Mail is on a pair that knows `[settings]`; checked with the tool of 0.93.1 and looked at in its administration in both languages and on a phone; refused by the one Mail is on now.
-
-```toml
-[settings.domains]
-name = { en = "Mail domains", de = "Mail-Domains" }
-hint = { en = "The part of your addresses after the @. Everybody gets an address on the first one. Several are separated by commas.", de = "Der Teil eurer Adressen nach dem @. Alle bekommen eine Adresse mit der ersten. Mehrere werden durch Kommas getrennt." }
-example = { en = "example.org" }
-required = true
-
-[settings.server]
-name = { en = "Name of the mail server", de = "Name des Mailservers" }
-hint = { en = "Other servers and mail programs reach Mail under this name. Left empty, Mail takes your first domain with \"mail\" before it.", de = "Unter diesem Namen erreichen andere Server und Mailprogramme die App. Bleibt das Feld leer, nimmt Mail eure erste Domain mit „mail“ davor." }
-example = { en = "mail.example.org" }
-```
-
 ## Where what Mail ships comes from
 
 Everything that is data and not code was made for this app and stands under the licence of this repository. Nothing was taken from Gmail or another mail program.
