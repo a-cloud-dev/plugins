@@ -9,7 +9,7 @@ Chat, teams with channels, meetings and calls in one app for a.cloud. What it ca
 
 ## Build
 
-The SDK lies beside this repository.
+`./build.sh chat` at the root of this repository builds the app, `./build.sh test chat` tests it. By hand, after one of the two has fetched the SDK:
 
 ```bash
 npm install --no-package-lock

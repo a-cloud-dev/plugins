@@ -1,55 +1,65 @@
-# a.cloud Plugins
+# Apps for a.cloud
 
-Official first-party plugins monorepo for [a.cloud](https://github.com/a-cloud-dev/a.cloud). Each plugin lives in `plugins/<id>/` with its own manifest, icon, screenshots, demo video, README, standalone smoke tests and **independent Semantic Versioning**.
+The apps of [a.cloud](https://github.com/a-cloud-dev/a.cloud). They are installed from the server's app store.
 
-## First-Party Native Suite Plugins
+## The apps
 
-| Plugin | Version | Category | Description |
-| --- | --- | --- | --- |
-| [Projects](plugins/projects/README.md) | `1.0.0` | `engineering` | Boards, sprints, roadmaps, reports and plugin-extensible automations |
-| [Wiki](plugins/wiki/README.md) | `1.0.0` | `knowledge` | Spaces, collaborative rich pages, version history, comments and AI export |
+| App | Folder | What it is for |
+| --- | --- | --- |
+| [Calendar](plugins/calendar/README.md) | `plugins/calendar` | Events, shared calendars and invitations |
+| [Chat](plugins/chat/README.md) | `plugins/chat` | Messages, teams, meetings and calls |
+| [Contacts](plugins/contacts/README.md) | `plugins/contacts` | People and address books |
+| [Mail](plugins/mail/README.md) | `plugins/mail` | Your own mail server and mailbox |
+| [Office](plugins/office/README.md) | `plugins/office` | Documents, spreadsheets and presentations |
+| [PDF](plugins/pdf/README.md) | `plugins/pdf` | Reading and changing PDF files |
+| [Projects](plugins/projects/README.md) | `plugins/projects` | Issues, boards and releases |
+| [Wiki](plugins/wiki/README.md) | `plugins/wiki` | Pages written together |
 
-Open Wiki at `/wiki` and Projects at `/projects`. Their original React pages and Rust handlers live in each plugin's `src/` directory. The host assembler reads `native.toml`. The separate `plugin.toml` describes the installable WASM edition. Existing collections remain at `/apps/wiki/collections` and `/apps/projects/collections` when those plugins are enabled. Switching the default workspace does not migrate data.
+`kit/office` and `kit/pdf` hold the engines of Office and PDF. Their built files are kept in the app folders, so building an app does not build them. After a change to an engine, run `kit/office/build.sh` or `kit/pdf/build.sh`.
 
-## Building plugin interfaces
+## Build
 
-Run `npm ci` once. The SDK imports the pinned a.cloud controls, typography and theme from the host repository. For a local checkout, use `ACLOUD_CORE=../a.cloud npm ci` with the pinned commit available. Subsequent builds reuse the checkout in `.core-ui`.
+You need git, [rustup](https://rustup.rs) and Node 22.18 or newer. The Rust version is read from `rust-toolchain.toml`.
 
-Import controls from `@acloud/plugin-sdk` and styles from `@acloud/plugin-sdk/styles.css`. Add missing controls to the host UI first. Keep plugin CSS for document content and layout. Run `npm run check:ui` to catch custom form controls and unapproved UI libraries. Build a single editor with `npm run build -w @acloud/plugin-tex`.
-
-| Editor | Preview |
-| --- | --- |
-| [TeX](plugins/tex/README.md) | [Source and compiled PDF](plugins/tex/docs/editor.png) |
-| [References](plugins/references/README.md) | [Bibliography](plugins/references/docs/editor.png) |
-| [Graphviz Diagrams](plugins/diagrams/README.md) | [Diagram preview](plugins/diagrams/docs/editor.png) |
-| [Markdown Pro](plugins/markdown-pro/README.md) | [Editor](plugins/markdown-pro/docs/workspace.png) |
-
-## Independent Semantic Versioning
-
-Every plugin is versioned independently via [Release Please](https://github.com/googleapis/release-please):
-
-- PR titles follow Conventional Commits (`feat(projects): ...`, `fix(wiki): ...`).
-- Release Please collects pending plugin changes in one release PR. Each affected plugin gets its own version in `plugin.toml` and its own `CHANGELOG.md` entry.
-- Merging the release PR creates a tag `<id>-v<version>` and a GitHub Release for each included plugin. The workflow packages only the paths returned by Release Please.
-- The bootstrap commit marks the last published plugin before the SDK migration. Keep the version manifest in sync through release PRs.
-
-## Local Validation
+One app:
 
 ```bash
-python3 -m unittest discover -s tools -p 'test_*.py'
-python3 tools/plugin_ci.py --base $(git rev-list --max-parents=0 HEAD) --output /tmp/plugin-releases --smoke
+./build.sh mail
 ```
 
-## Research editors
+All apps:
 
-Open a matching file in Drive after installing its editor.
+```bash
+./build.sh all
+```
 
-| Editor | Formats | Workflow |
-| --- | --- | --- |
-| [TeX](plugins/tex/README.md) | .tex, .ltx | Write with a section outline and local math preview. Confirm before handing a single source file to Overleaf. |
-| [References](plugins/references/README.md) | .bib | Search a bibliography, edit entries and copy a citation into TeX. |
-| [Graphviz Diagrams](plugins/diagrams/README.md) | .dot, .gv | Try five graph layouts and download a PNG for a paper or slide. |
+The first run fetches the SDK from [a-cloud-dev/sdk](https://github.com/a-cloud-dev/sdk) into `.sdk`, at the commit named in `sdk.commit`. To move to a newer SDK, change that file.
 
-The SDK reports supported exports through `file.exportFormat`. Overleaf and PNG actions require an updated host. The iframe requests an export and the host asks for confirmation. The iframe cannot choose a remote URL. Save failures keep edits pending, including changes made during an earlier save.
+Each app is packaged and signed with your key. `.sdk/target/debug/acloud-plugin keys` shows it and creates one if you have none.
 
-Run `npm ci`, install Chromium with `npx playwright install chromium`, then run `npm run test:editors`. Add `--screenshots` to the browser script to refresh the store images with generated sample documents.
+## Test
+
+The tests need a PostgreSQL server. They create and remove their own databases.
+
+```bash
+export DATABASE_URL=postgres://user@127.0.0.1:5432/postgres
+./build.sh test mail
+./build.sh test all
+```
+
+A test run covers the page tests, formatting, the Rust tests, clippy and the check the app store makes.
+
+## Shared by all apps
+
+| File | What it decides |
+| --- | --- |
+| `sdk.commit` | The SDK every app is built with |
+| `rust-toolchain.toml` | The Rust version |
+| `clippy.toml` | Lint limits |
+| `deny.toml` | Which licences and sources `cargo deny check` accepts in the kits |
+| `tsconfig.app.json` | TypeScript settings of the pages |
+| `build.sh` | How apps are built and tested |
+
+## Earlier plugins
+
+`plugins/diagrams`, `references`, `tex`, `markdown-pro`, `forms`, `github-projects` and `paperless-ngx` are written for the plugin format of a.cloud before 0.7. They are built with the tools in `tools/`, `packages/` and `crates/`, set up by `package.json` and `Cargo.toml` at the root. The plugins these eight apps replaced are kept in the branch `originals`.

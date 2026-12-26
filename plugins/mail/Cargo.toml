@@ -13,7 +13,7 @@ name = "suite"
 path = "tests/suite.rs"
 
 [dependencies]
-acloud = { path = "../../../sdk/crates/acloud" }
+acloud = { path = "../../.sdk/crates/acloud" }
 mailcraft-html = { git = "https://github.com/UCSLabs/mailcraft", rev = "b0ad4dc3dfa6f39e36bd27585b1b5822d6c6f761" }
 miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
 mail-parser = { version = "1.0.6", features = ["full_encoding"] }
@@ -22,7 +22,7 @@ serde = { version = "1", features = ["derive"] }
 sha2 = { version = "0.10", default-features = false, features = ["oid"] }
 
 [dev-dependencies]
-acloud = { path = "../../../sdk/crates/acloud", features = ["testing"] }
+acloud = { path = "../../.sdk/crates/acloud", features = ["testing"] }
 
 [lints.clippy]
 unwrap_used = "deny"

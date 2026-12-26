@@ -40,7 +40,7 @@ jobs:
       - run: |
           rustup target add wasm32-unknown-unknown
           cargo build --locked --release --target wasm32-unknown-unknown -p acloud-plugin-tex -p acloud-plugin-references -p acloud-plugin-diagrams
-          for editor in tex references diagrams wiki projects markdown-pro docs-editor slides-editor sheets-editor; do
+          for editor in tex references diagrams markdown-pro; do
             node_modules/.bin/tsc -p "plugins/$editor/web"
           done
       - run: npx playwright install chromium --only-shell

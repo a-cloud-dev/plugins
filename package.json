@@ -12,7 +12,7 @@
     "test:editors": "npm run build -w @acloud/plugin-tex -w @acloud/plugin-references -w @acloud/plugin-diagrams && node --test plugins/references/tests/bib.test.mjs && node tools/editor_smoke.mjs",
     "prepare": "node tools/core_ui.mjs",
     "check:ui": "node --test tools/check_ui.test.mjs && node tools/check_ui.mjs",
-    "test:workspaces": "npm run build -w @acloud/plugin-wiki -w @acloud/plugin-projects -w @acloud/plugin-markdown-pro && node tools/workspace_smoke.mjs"
+    "test:workspaces": "npm run build -w @acloud/plugin-markdown-pro && node tools/workspace_smoke.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

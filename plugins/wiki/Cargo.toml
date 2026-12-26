@@ -22,11 +22,11 @@ pulldown-cmark = { version = "0.13.6", default-features = false }
 lopdf = { version = "0.34", default-features = false, features = ["nom_parser"] }
 cff-parser = "0.1"
 encoding_rs = "0.8"
-acloud = { path = "../../../sdk/crates/acloud" }
+acloud = { path = "../../.sdk/crates/acloud" }
 
 [dev-dependencies]
 zip = { version = "9.10", default-features = false, features = ["deflate-flate2"] }
-acloud = { path = "../../../sdk/crates/acloud", features = ["testing"] }
+acloud = { path = "../../.sdk/crates/acloud", features = ["testing"] }
 
 [profile.release]
 panic = "abort"

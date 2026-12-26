@@ -6,7 +6,7 @@
     "test": "tsc --noEmit -p page && tsc --noEmit -p surface && vitest run page surface"
   },
   "dependencies": {
-    "@a-cloud/ui": "file:../../../sdk/ui",
+    "@a-cloud/ui": "file:../../.sdk/ui",
     "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

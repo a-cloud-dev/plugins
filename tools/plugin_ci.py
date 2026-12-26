@@ -186,13 +186,6 @@ def smoke_test(directory):
             ["rustfmt", "--check", "--edition", "2024", "--config", "skip_children=true", *rust_files],
             check=True,
         )
-    if directory.name in ("projects", "wiki") and (directory / "src").is_dir():
-        environment = dict(os.environ, PLUGIN_SMOKE_DIR=str(directory))
-        subprocess.run(
-            ["node", "--experimental-strip-types", "--test", str(ROOT / "tools" / "plugin_smoke.mjs")],
-            env=environment,
-            check=True,
-        )
     custom = directory / "tests" / "smoke.py"
     if custom.is_file():
         subprocess.run([sys.executable, str(custom)], cwd=directory, check=True)

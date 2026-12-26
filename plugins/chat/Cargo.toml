@@ -8,10 +8,10 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-acloud = { path = "../../../sdk/crates/acloud" }
+acloud = { path = "../../.sdk/crates/acloud" }
 
 [dev-dependencies]
-acloud = { path = "../../../sdk/crates/acloud", features = ["testing"] }
+acloud = { path = "../../.sdk/crates/acloud", features = ["testing"] }
 
 [lints.clippy]
 unwrap_used = "deny"

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")" && pwd)
+apps=(calendar chat contacts mail office pdf projects wiki)
+sdk=$root/.sdk
+source_of_sdk=https://github.com/a-cloud-dev/sdk.git
+
+usage() {
+  echo "usage: ./build.sh <app>|all        makes the package of an app" >&2
+  echo "       ./build.sh test <app>|all   runs its tests and checks" >&2
+  echo "apps: ${apps[*]}" >&2
+  exit 2
+}
+
+fetch_sdk() {
+  local commit
+  commit=$(cat "$root/sdk.commit")
+  [ -d "$sdk/.git" ] || git init -q "$sdk"
+  if [ "$(git -C "$sdk" rev-parse -q --verify HEAD || true)" != "$commit" ]; then
+    git -C "$sdk" fetch -q --depth 1 "$source_of_sdk" "$commit"
+    git -C "$sdk" checkout -q --detach FETCH_HEAD
+  fi
+  CARGO_TARGET_DIR="$sdk/target" CARGO_PROFILE_DEV_DEBUG=0 \
+    cargo build -q --locked --manifest-path "$sdk/Cargo.toml" -p acloud-cli
+  cli=$sdk/target/debug/acloud-plugin
+}
+
+page_packages() {
+  if [ -f package-lock.json ]; then
+    npm ci --no-audit --no-fund
+  else
+    npm install --no-package-lock --no-audit --no-fund
+  fi
+}
+
+build_app() {
+  page_packages
+  "$cli" package
+}
+
+test_app() {
+  page_packages
+  npm test
+  cargo fmt --check
+  cargo test --locked --no-fail-fast
+  cargo clippy --locked --all-targets -- -D warnings
+  "$cli" check
+}
+
+action=build_app
+if [ "${1:-}" = test ]; then
+  action=test_app
+  shift
+fi
+[ "$#" -eq 1 ] || usage
+if [ "$1" = all ]; then
+  chosen=("${apps[@]}")
+elif [[ " ${apps[*]} " == *" $1 "* ]]; then
+  chosen=("$1")
+else
+  usage
+fi
+
+fetch_sdk
+for app in "${chosen[@]}"; do
+  echo "== $app"
+  cd "$root/plugins/$app"
+  "$action"
+done

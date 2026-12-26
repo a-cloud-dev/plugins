@@ -42,7 +42,7 @@ opt-level = "s"
 [workspace]
 
 [workspace.dependencies]
-acloud = { path = "../../../sdk/crates/acloud" }
+acloud = { path = "../../.sdk/crates/acloud" }
 
 [lints.clippy]
 unwrap_used = "deny"
