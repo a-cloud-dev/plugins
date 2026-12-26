@@ -94,13 +94,13 @@ def data(packages, assets):
     folders = {package["name"]: pathlib.Path(package["manifest_path"]).parent for package in packages}
     named, parts = set(), []
     for entry in tomllib.loads(pathlib.Path("licences", "data.toml").read_text())["data"]:
-        folder = folders[entry["package"]] if "package" in entry else pathlib.Path()
+        folder = folders[entry["package"]] if "package" in entry else pathlib.Path("licences")
         files = [path for name in entry["files"] for path in sorted((folder / name).parent.glob(pathlib.Path(name).name))]
         absent = [path.name for path in files if "package" in entry and not inside(path, engines)]
         if absent or not files:
             sys.exit(f"named but not shipped: {entry['name']} {absent}")
         named |= {hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
-        text = [(folder / entry["text"]).read_text().strip()] if "text" in entry else []
+        text = [(folder / entry["text"]).read_text().strip()] if "text" in entry and entry["licence"] != "public domain" else []
         parts.append("\n\n".join(["\n".join([entry["name"], entry["source"], entry["licence"]]), *text]))
     shipped = embedded(packages, engines) | {path: hashlib.sha256(path.read_bytes()).hexdigest() for path in lying(assets)}
     if unnamed := [path.name for path, key in shipped.items() if key not in named]:
