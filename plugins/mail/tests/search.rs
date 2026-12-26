@@ -1,0 +1,215 @@
+use crate::kit::{Post, letter};
+use acloud::serde_json::json;
+
+fn filled() -> Post {
+    let mut post = Post::start();
+    let long = "x ".repeat(150);
+    post.arrive(
+        "lena@example.com",
+        "Boat keys",
+        &format!("{long} the shed behind the lighthouse"),
+    );
+    let map = [("island-map.pdf", "application/pdf", &[0; 100][..])];
+    post.arrive_with("tom@example.com", "Trip map", "See the picture", &map);
+    post.arrive("tom@example.com", "Lunch", "Soup at noon");
+    post.page("/");
+    post.learn();
+    post
+}
+
+fn asked(post: &mut Post, query: &str) -> Vec<String> {
+    let query = query
+        .replace(' ', "%20")
+        .replace('"', "%22")
+        .replace('+', "%2B");
+    let mut found = post.subjects(&format!("/?q={query}"));
+    found.sort();
+    found
+}
+
+#[test]
+fn words_inside_a_message_are_found() {
+    let mut post = filled();
+    assert_eq!(asked(&mut post, "lighthouse"), ["Boat keys"]);
+    assert_eq!(asked(&mut post, "lighthouse lena"), ["Boat keys"]);
+    assert_eq!(
+        asked(&mut post, "lighthouse from:tom"),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn a_word_of_the_text_and_a_receiver_find_a_sent_mail_together() {
+    let mut post = Post::start();
+    let long = format!(
+        "{} The marigold stands on the quay.",
+        "Dear all. ".repeat(60)
+    );
+    let sent = letter("k1", "lena@example.com", "Flowers", &long);
+    post.ask("/send", sent);
+    post.deliver_all();
+    post.learn();
+
+    assert_eq!(asked(&mut post, "marigold lena"), ["Flowers"]);
+    assert_eq!(asked(&mut post, "marigold tom"), Vec::<String>::new());
+    assert_eq!(asked(&mut post, "marigold OR tom"), ["Flowers"]);
+}
+
+#[test]
+fn a_long_result_goes_on_where_it_stopped() {
+    let mut post = Post::start();
+    for number in 0..70 {
+        let subject = format!("Boat {number}");
+        post.arrive("lena@example.com", &subject, "At the quay.");
+    }
+    let first = post.page("/?q=subject%3Aboat")["list"].clone();
+    let next = first["next"].as_str().expect("there is more").to_owned();
+    let second = Post::told(post.get(&format!("/more?q=subject%3Aboat&after={next}")));
+    let mut found: Vec<String> = [&first, &second]
+        .iter()
+        .flat_map(|list| list["rows"].as_array().expect("rows"))
+        .map(|row| row["id"].to_string())
+        .collect();
+    assert_eq!(found.len(), 70);
+    found.sort();
+    found.dedup();
+    assert_eq!(found.len(), 70);
+    assert!(second["next"].is_null());
+}
+
+#[test]
+fn words_inside_a_text_attachment_are_found() {
+    let mut post = Post::start();
+    let seats = [("seats.csv", "text/csv", &b"row;name\nA;Marigold"[..])];
+    post.arrive_with("lena@example.com", "Seats", "See the list.", &seats);
+    post.arrive("tom@example.com", "Lunch", "At noon.");
+    post.learn();
+
+    assert_eq!(asked(&mut post, "marigold"), ["Seats"]);
+    assert_eq!(asked(&mut post, "marigold from:tom"), Vec::<String>::new());
+}
+
+#[test]
+fn words_inside_a_document_are_found_once_it_was_read() {
+    let lease = b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj \
+        2 0 obj << /Type /Pages /Kids [3 0 R] /Resources << /Font << /F 4 0 R >> >> >> endobj \
+        3 0 obj << /Type /Page /Contents 5 0 R >> endobj \
+        4 0 obj << /Type /Font /Subtype /Type1 >> endobj \
+        5 0 obj << /Length 1 >> stream\nBT /F 9 Tf (Marigold quay) Tj ET\nendstream endobj";
+    let mut post = Post::start();
+    let files = [("lease.pdf", "application/pdf", &lease[..])];
+    let id = post.arrive_with("lena@example.com", "Lease", "See inside.", &files);
+    post.learn();
+    assert_eq!(asked(&mut post, "marigold"), Vec::<String>::new());
+    post.app.run_jobs().expect("the lease is read");
+    assert_eq!(asked(&mut post, "marigold"), ["Lease"]);
+
+    let row = post.row("/", "Lease")["id"].as_str().unwrap().to_owned();
+    let open = post.page(&format!("/?open={row}"));
+    assert_eq!(
+        open["open"]["messages"][0]["body"]["files"][0]["readable"],
+        true
+    );
+    let peek = post.ask("/peek", json!({"message": id, "index": 0}));
+    assert_eq!(peek["text"], "Marigold quay");
+}
+
+#[test]
+fn operators_narrow_the_search() {
+    let mut post = filled();
+    assert_eq!(asked(&mut post, "from:tom"), ["Lunch", "Trip map"]);
+    assert_eq!(asked(&mut post, "from:tom -subject:lunch"), ["Trip map"]);
+    assert_eq!(asked(&mut post, "has:attachment"), ["Trip map"]);
+    assert_eq!(asked(&mut post, "filename:pdf"), ["Trip map"]);
+    assert_eq!(
+        asked(&mut post, "subject:(lunch OR keys)"),
+        ["Boat keys", "Lunch"]
+    );
+    assert_eq!(
+        asked(&mut post, "{from:lena subject:lunch}"),
+        ["Boat keys", "Lunch"]
+    );
+    assert_eq!(asked(&mut post, "\"soup at noon\""), ["Lunch"]);
+    assert_eq!(asked(&mut post, "newer_than:1d is:unread").len(), 3);
+    assert_eq!(asked(&mut post, "older_than:1d"), Vec::<String>::new());
+}
+
+#[test]
+fn places_are_searched_when_named() {
+    let mut post = filled();
+    let row = post.row("/", "Lunch");
+    post.deed("trash", &[row["id"].as_str().unwrap()], "inbox", "");
+    assert_eq!(asked(&mut post, "from:tom"), ["Trip map"]);
+    assert_eq!(asked(&mut post, "from:tom in:trash"), ["Lunch"]);
+    assert_eq!(
+        asked(&mut post, "from:tom in:anywhere"),
+        ["Lunch", "Trip map"]
+    );
+}
+
+#[test]
+fn others_find_nothing_of_it() {
+    let mut post = filled();
+    post.ben().page("/");
+    assert_eq!(asked(&mut post, "lighthouse"), Vec::<String>::new());
+    let entry = post.app.stand_ins().search.keys().next().unwrap().clone();
+    assert!(post.app.stand_ins().finds("1", &entry));
+    assert!(!post.app.stand_ins().finds("2", &entry));
+}
+
+#[test]
+fn what_was_deleted_for_good_is_forgotten() {
+    let mut post = filled();
+    let row = post.row("/", "Boat keys");
+    let id = row["id"].as_str().unwrap().to_owned();
+    post.deed("trash", &[&id], "inbox", "");
+    post.deed("delete", &[&id], "trash", "");
+    assert!(!post.app.stand_ins().search.contains_key(&id));
+}
+
+#[test]
+fn new_mail_is_learned_later() {
+    let mut post = filled();
+    post.arrive(
+        "lena@example.com",
+        "Rope",
+        &format!("{} blue anchor", "y ".repeat(150)),
+    );
+    assert_eq!(asked(&mut post, "anchor"), Vec::<String>::new());
+    post.ask("/index", json!({}));
+    assert_eq!(asked(&mut post, "anchor"), ["Rope"]);
+}
+
+#[test]
+fn earlier_searches_are_kept_for_their_person_only() {
+    let mut post = Post::start();
+    for words in ["boat", "from:lena", " boat ", ""] {
+        post.ask("/searched", json!({ "words": words }));
+    }
+    assert_eq!(post.page("/")["searched"], json!(["boat", "from:lena"]));
+    assert_eq!(post.ben().page("/")["searched"], json!([]));
+
+    post.ada();
+    for number in 0..12 {
+        post.ask("/searched", json!({ "words": format!("trip {number}") }));
+    }
+    let kept = post.page("/")["searched"].clone();
+    assert_eq!(kept.as_array().map(Vec::len), Some(10));
+    assert_eq!(kept[0], "trip 11");
+
+    post.delete("/searched");
+    assert_eq!(post.page("/")["searched"], json!([]));
+}
+
+#[test]
+fn a_hit_names_the_messages_that_hold_the_words() {
+    let mut post = Post::start();
+    let first = post.arrive("lena@example.com", "Regatta", "Meet at the lighthouse");
+    post.arrive("lena@example.com", "Re: Regatta", "Bring a coat");
+    post.page("/");
+    post.learn();
+
+    let row = post.page("/?q=lighthouse")["list"]["rows"][0].clone();
+    assert_eq!((&row["count"], &row["hits"]), (&json!(2), &json!([first])));
+    assert_eq!(post.page("/")["list"]["rows"][0]["hits"], json!([]));
+}

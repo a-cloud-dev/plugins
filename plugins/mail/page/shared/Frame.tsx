@@ -1,0 +1,131 @@
+import { Button, Callout, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, type IconName } from '@a-cloud/ui'
+import { FolderDialog } from '../parts/FolderDialog.tsx'
+import { LabelDialog } from '../parts/LabelDialog.tsx'
+import { remove } from '../generated.ts'
+import { TOAST_SECONDS, type Teller } from './act.ts'
+import { count, fill } from './format.ts'
+import { placePath, setupPath } from './paths.ts'
+import type { Search } from '../state/useSearch.ts'
+import { isInbox } from '../state/deeds.ts'
+import { placeName, SPOTS } from './places.ts'
+import type { Frame as FrameData, LabelRow } from './types.ts'
+import { useGoing, useLost } from './visit.ts'
+
+export type Children = Parameters<typeof Page>[0]['children']
+type Props = { title: string; frame: FrameData; place: string; here: string; teller: Teller; onCompose?: () => void; search?: Search; children?: Children }
+
+const SIGNS: Record<string, string> = { gray: '#6b7280', blue: '#427bfa', teal: '#0f9f93', green: '#2f9e44', amber: '#c98a04', orange: '#e8710a', red: '#d9363e', pink: '#d6408f', violet: '#7c5cdb', indigo: '#4f5bd5' }
+
+function Spots({ frame, place }: Pick<Props, 'frame' | 'place'>) {
+  const t = useT()
+  const [all, setAll] = useRemember(false, 'nav.all')
+  const main = SPOTS.slice(0, 6)
+  const late = SPOTS.slice(6)
+  const item = (spot: (typeof SPOTS)[number]) => {
+    const amount = spot.count?.(frame) ?? 0
+    return <NavItem key={spot.place} label={t(`place.${spot.place}`)} count={amount || undefined} strong={spot.place === 'inbox' && amount > 0} icon={spot.icon} to={placePath(spot.place)} active={place === spot.place || (spot.place === 'inbox' && isInbox(place))} />
+  }
+  return (
+    <NavSection title={t('nav.mail')} action={all ? t('nav.less') : t('nav.more')} onAction={() => setAll(!all)}>
+      {main.map(item)}
+      {late.filter((spot) => all || spot.place === place).map(item)}
+    </NavSection>
+  )
+}
+
+const depth = (label: LabelRow, all: LabelRow[]): string => {
+  const parents = all.filter((one) => label.name.startsWith(`${one.name}/`))
+  const nearest = Math.max(0, ...parents.map((one) => one.name.length + 1))
+  return `${'\u2003'.repeat(parents.length)}${label.name.slice(nearest)}`
+}
+
+function Labels({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onNew: () => void }) {
+  const t = useT()
+  const shown = frame.labels.filter((label) => !label.hidden || place === `label:${label.keyword}`)
+  return (
+    <NavSection title={t('nav.labels')} action={t('label.new')} onAction={onNew}>
+      {shown.map((label) => (
+        <NavItem key={label.keyword} label={depth(label, shown)} colour={SIGNS[label.colour] ?? '#6b7280'} to={placePath(`label:${label.keyword}`)} active={place === `label:${label.keyword}`} />
+      ))}
+    </NavSection>
+  )
+}
+
+function Folders({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onNew: () => void }) {
+  const t = useT()
+  const icon: IconName = 'folder'
+  return (
+    <NavSection title={t('nav.folders')} action={t('folder.new')} onAction={onNew}>
+      {frame.folders
+        .filter((folder) => folder.kind === 'folder')
+        .map((folder) => (
+          <NavItem key={folder.id} label={folder.name} count={folder.unread || undefined} icon={icon} to={placePath(`folder:${folder.id}`)} active={place === `folder:${folder.id}`} />
+        ))}
+    </NavSection>
+  )
+}
+
+function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller'>) {
+  const t = useT()
+  const visit = useGoing()
+  return (
+    <>
+      {frame.away ? (
+        <Callout tone="info" title={t('away.on')}>
+          <Row gap={2}>
+            <Button onPress={() => void visit('get', setupPath('absence'))}>{t('away.change')}</Button>
+          </Row>
+        </Callout>
+      ) : null}
+      {frame.troubles.map((one) => (
+        <Callout key={one.id} tone="danger" title={fill(t('trouble'), { subject: one.subject || t('subject.none'), people: one.people.join(', '), reason: one.reason })}>
+          <Row gap={2}>
+            <Button onPress={() => void teller.run('delete', remove(`/troubles/${one.id}`), {}, here)}>{t('hide')}</Button>
+          </Row>
+        </Callout>
+      ))}
+    </>
+  )
+}
+
+const BRIEF = 4
+
+export function UndoLine({ teller }: { teller: Teller }) {
+  const t = useT()
+  const { undo } = teller
+  const [over, setOver] = useState(0)
+  const isLong = undo !== null && undo.seconds > TOAST_SECONDS + BRIEF
+  useEffect(() => {
+    if (!undo || !isLong) return
+    const timer = setTimeout(() => setOver(undo.at), Math.max(0, undo.since + TOAST_SECONDS * 1000 - Date.now()))
+    return () => clearTimeout(timer)
+  }, [undo?.at])
+  if (!undo || !isLong || over !== undo.at) return null
+  return (
+    <Row gap={1}>
+      <Text size="small">{undo.words}</Text>
+      <Button variant="text" onPress={() => void teller.takeBack(undo)}>{t('undo')}</Button>
+    </Row>
+  )
+}
+
+export function Frame({ title, frame, place, here, teller, onCompose, search, children }: Props) {
+  const t = useT()
+  const [asked, setAsked] = useState<'label' | 'folder' | ''>('')
+  const [lost] = useLost()
+  const said = teller.message || lost
+  const unread = frame.folders.find((folder) => folder.kind === 'inbox')?.unread ?? 0
+  return (
+    <Page title={title} tabTitle={place === 'inbox' && unread > 0 ? `${title} (${count(t, unread)})` : title} settings={setupPath('general')} {...search}>
+      {onCompose ? <NavAction label={t('compose')} icon="edit" onPress={onCompose} /> : null}
+      <Spots frame={frame} place={place} />
+      <Labels frame={frame} place={place} onNew={() => setAsked('label')} />
+      <Folders frame={frame} place={place} onNew={() => setAsked('folder')} />
+      <Notices frame={frame} here={here} teller={teller} />
+      {children}
+      {asked === 'label' ? <LabelDialog labels={frame.labels} here={here} teller={teller} onClose={() => setAsked('')} /> : null}
+      {asked === 'folder' ? <FolderDialog here={here} teller={teller} onClose={() => setAsked('')} /> : null}
+      {said === '' ? null : <Toast message={said} />}
+    </Page>
+  )
+}

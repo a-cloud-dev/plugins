@@ -1,0 +1,240 @@
+category = "communication"
+icon = "assets/icon.svg"
+
+[names]
+en = "Mail"
+de = "E-Mail"
+
+[summaries]
+en = "Your mail, quick to read and quick to answer."
+de = "Deine E-Mails, schnell gelesen und schnell beantwortet."
+
+[descriptions]
+en = """
+Read, answer and sort your mail in one place. Conversations stay together, the reply opens beside them, and nearly everything has a key.
+
+Put mail away until you need it, write now and send tomorrow morning, and call a message back in the first seconds after sending it. Labels, folders and filters sort new mail for you, also with several conditions at once.
+
+Search finds words inside messages and names of attached files, and understands the short forms you know, such as from:, has:attachment or older_than:1y.
+
+Templates and signatures save typing, the absence reply answers while you are away, and files go from Files into a message and back.
+"""
+de = """
+Lies, beantworte und ordne deine E-Mails an einem Ort. Unterhaltungen bleiben zusammen, die Antwort öffnet sich daneben, und fast alles hat eine Taste.
+
+Leg E-Mails zurück, bis du sie brauchst, schreib jetzt und sende morgen früh, und hol eine Nachricht in den ersten Sekunden nach dem Senden zurück. Labels, Ordner und Filter sortieren neue E-Mails für dich, auch mit mehreren Bedingungen zugleich.
+
+Die Suche findet Wörter in den Nachrichten und Namen angehängter Dateien und versteht die Kurzformen, die du kennst, etwa from:, has:attachment oder older_than:1y.
+
+Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, während du weg bist, und Dateien wandern aus Dateien in eine Nachricht und zurück.
+"""
+
+[[changelog]]
+version = "0.8.11"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["You can scroll through a mailbox very far; the page no longer stops.", "Very long mails open and can be answered."]
+de = ["Du kannst sehr weit durch dein Postfach blättern, die Seite bleibt nicht mehr stehen.", "Sehr lange E-Mails lassen sich öffnen und beantworten."]
+
+[[changelog]]
+version = "0.8.10"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A search for several words is about four times as fast and also knows the receivers."]
+de = ["Die Suche nach mehreren Wörtern ist etwa viermal so schnell und kennt auch die Empfänger."]
+
+[[changelog]]
+version = "0.8.9"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Very long conversations open again; the middle is folded and comes when you ask for it.", "Lists, conversations and searches by sender or subject are faster."]
+de = ["Sehr lange Unterhaltungen lassen sich wieder öffnen; die Mitte ist eingeklappt und kommt auf Wunsch dazu.", "Listen, Unterhaltungen und die Suche nach Absender oder Betreff sind schneller."]
+
+[[changelog]]
+version = "0.8.8"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Hidden signs can no longer turn a file name in a mail around."]
+de = ["Versteckte Zeichen können einen Dateinamen in einer E-Mail nicht mehr umdrehen."]
+
+[[changelog]]
+version = "0.8.7"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Mail sent from a phone or a mail program now lies under Sent, once.", "Mail with a wrong or missing character set, broken parts or odd headers is readable.", "Reply to all reaches everybody, also in a mail to more than sixty people.", "Marks that mail programs set for themselves no longer appear as labels."]
+de = ["E-Mails aus dem Telefon oder einem Mailprogramm liegen jetzt genau einmal unter Gesendet.", "E-Mails mit falschem oder fehlendem Zeichensatz, kaputten Teilen oder seltsamen Kopfzeilen sind lesbar.", "Allen antworten erreicht wirklich alle, auch bei mehr als sechzig Empfängern.", "Markierungen, die Mailprogramme für sich setzen, erscheinen nicht mehr als Labels."]
+
+[[changelog]]
+version = "0.8.6"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A page that could not be loaded is told in words."]
+de = ["Lässt sich eine Seite nicht laden, sagt Mail das jetzt."]
+
+[[changelog]]
+version = "0.8.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["One word for mail everywhere in the German texts."]
+de = ["In den deutschen Texten heißt es überall E-Mails."]
+
+[[changelog]]
+version = "0.8.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Screen readers also hear the first words of a mail in the list, how many messages a conversation has and whether it is muted."]
+de = ["Vorleseprogramme nennen in der Liste auch die ersten Wörter einer Mail, die Zahl der Nachrichten und ob eine Unterhaltung stumm ist."]
+
+[[changelog]]
+version = "0.8.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The priority inbox no longer takes new mail you have not seen yet for mail you left unread."]
+de = ["Der wichtige Posteingang hält neue Mails, die du noch nicht gesehen hast, nicht mehr für liegen gelassene."]
+
+[[changelog]]
+version = "0.8.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A draft that is open comes back after an update of the app even when it was saved in the same moment."]
+de = ["Ein offener Entwurf kommt nach einem Update der App auch dann wieder, wenn er im selben Moment gespeichert wurde."]
+
+[[changelog]]
+version = "0.8.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The priority inbox also learns from the words of the mails you always read."]
+de = ["Der wichtige Posteingang lernt auch aus den Wörtern der Mails, die du immer liest."]
+
+[[changelog]]
+version = "0.8.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["PDF files, documents, spreadsheets and presentations show their text when opened, and the search finds the words inside."]
+de = ["PDF-Dateien, Dokumente, Tabellen und Präsentationen zeigen beim Öffnen ihren Text, und die Suche findet die Wörter darin."]
+
+[[changelog]]
+version = "0.7.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Who has no mail address yet is told so when setting up forwarding."]
+de = ["Wer noch keine Mailadresse hat, erfährt das beim Einrichten einer Weiterleitung."]
+
+[[changelog]]
+version = "0.7.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Attachments up to 25 MB can be sent.", "A sender whom two people of this cloud reported as spam goes to spam for the others too, unless they know them.", "The list of subscriptions is easier to read on a phone."]
+de = ["Anhänge bis 25 MB lassen sich senden.", "Wen zwei Personen dieser Cloud als Spam melden, der landet auch bei den anderen im Spam, außer sie kennen den Absender.", "Die Liste der Abonnements ist auf dem Handy besser lesbar."]
+
+[[changelog]]
+version = "0.6.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Open drafts come back after a reload or an update."]
+de = ["Offene Entwürfe sind nach dem Neuladen oder einer Aktualisierung wieder da."]
+
+[[changelog]]
+version = "0.6.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Attachments up to 20 MB can be sent and those up to 28 MB opened; before, sending stopped working at about 8 MB."]
+de = ["Anhänge bis 20 MB lassen sich senden und solche bis 28 MB öffnen; vorher ging das Senden ab etwa 8 MB nicht mehr."]
+
+[[changelog]]
+version = "0.5.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Mailing lists that take only a mail are left with one click too."]
+de = ["Auch Verteiler, die nur eine E-Mail annehmen, verlässt du mit einem Klick."]
+
+[[changelog]]
+version = "0.4.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["New mail can be forwarded to another address, all of it or what a filter finds. The address agrees with a code first."]
+de = ["Neue E-Mails lassen sich an eine andere Adresse weiterleiten, alle oder nur die eines Filters. Die Adresse stimmt vorher mit einem Code zu."]
+
+[[changelog]]
+version = "0.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Mail unsubscribes you from a newsletter by itself where the sender allows it, and shows who still writes afterwards."]
+de = ["Mail meldet dich selbst von einem Newsletter ab, wo der Absender das erlaubt, und zeigt, wer danach weiter schreibt."]
+
+[[changelog]]
+version = "0.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = [
+  "Mail reaches people at other servers. When a message is late or cannot be delivered, a note tells you who did not get it and why.",
+  "Mail programs on a phone or a computer can read and send your mail.",
+  "Forged senders are recognised and land in spam with a warning.",
+  "Colleagues are suggested in \"To\" before they ever wrote to you.",
+  "Files show in the list and open with one click.",
+  "A search opens the message that holds your words and marks them.",
+]
+de = [
+  "E-Mails erreichen Menschen bei anderen Servern. Kommt eine Nachricht verspätet oder gar nicht an, sagt dir ein Hinweis, wer sie nicht bekommen hat und warum.",
+  "Mailprogramme auf Handy und Computer können deine E-Mails lesen und senden.",
+  "Gefälschte Absender werden erkannt und landen mit einer Warnung im Spam.",
+  "Kollegen werden in „An“ vorgeschlagen, auch wenn sie dir noch nie geschrieben haben.",
+  "Dateien stehen in der Liste und öffnen sich mit einem Klick.",
+  "Die Suche öffnet die Nachricht, in der deine Wörter stehen, und markiert sie.",
+]
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["Mail is a plugin of its own now, with labels, snooze, scheduled sending, templates, filters and a search that reads the messages too."]
+de = ["E-Mail ist jetzt ein eigenes Plugin, mit Labels, Zurückstellen, geplantem Senden, Vorlagen, Filtern und einer Suche, die auch die Nachrichten liest."]
+
+[[screenshots]]
+file = "assets/list.png"
+
+[screenshots.alt]
+en = "The inbox with tabs for promotions and updates"
+de = "Der Posteingang mit Tabs für Werbung und Benachrichtigungen"
+
+[[screenshots]]
+file = "assets/conversation.png"
+
+[screenshots.alt]
+en = "A conversation with two attachments"
+de = "Eine Unterhaltung mit zwei Anhängen"
+
+[[screenshots]]
+file = "assets/writing.png"
+
+[screenshots.alt]
+en = "A new message beside the inbox"
+de = "Eine neue Nachricht neben dem Posteingang"
+
+[[screenshots]]
+file = "assets/dark.png"
+
+[screenshots.alt]
+en = "The same conversation in dark colours"
+de = "Dieselbe Unterhaltung in dunklen Farben"
