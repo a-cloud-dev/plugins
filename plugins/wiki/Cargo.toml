@@ -41,6 +41,7 @@ opt-level = "s"
 [workspace]
 
 [lints.clippy]
+duplicated_attributes = "allow"
 unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"

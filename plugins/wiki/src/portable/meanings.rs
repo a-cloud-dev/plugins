@@ -18,10 +18,8 @@ fn units(bytes: &[u8]) -> Vec<u16> {
     if let [one] = bytes {
         return vec![u16::from(*one)];
     }
-    let pairs = bytes.chunks_exact(2);
-    pairs
-        .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))
-        .collect()
+    let (pairs, _) = bytes.as_chunks::<2>();
+    pairs.iter().map(|pair| u16::from_be_bytes(*pair)).collect()
 }
 
 fn said(units: &[u16]) -> String {

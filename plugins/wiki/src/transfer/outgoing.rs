@@ -172,6 +172,14 @@ fn paths_of(page: Id, held: &[Attachment]) -> Vec<String> {
     names.map(|name| format!("files/{page}/{name}")).collect()
 }
 
+fn labels_of(page: Id) -> Result<Vec<String>> {
+    let labels: Vec<(String,)> =
+        statement("SELECT label FROM page_label WHERE page = $1 ORDER BY label")
+            .bind(page)
+            .rows()?;
+    Ok(labels.into_iter().map(|(label,)| label).collect())
+}
+
 fn pack_one(
     access: &Access,
     transfer: &Transfer,
@@ -232,11 +240,7 @@ fn pack_one(
         files: held.into_iter().map(|one| one.blob).zip(paths).collect(),
     };
     writer.relink(&mut doc);
-    let labels: Vec<(String,)> =
-        statement("SELECT label FROM page_label WHERE page = $1 ORDER BY label")
-            .bind(page.id)
-            .rows()?;
-    let labels: Vec<String> = labels.into_iter().map(|(label,)| label).collect();
+    let labels = labels_of(page.id)?;
     let text = writer.write(&page, &doc, &labels, language(transfer));
     pack.text(&format!("{}.{}", item.place, end_of(&transfer.form)), &text)?;
     Ok(Some(text.len()))

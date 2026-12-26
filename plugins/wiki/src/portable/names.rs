@@ -18,12 +18,14 @@ fn read_list() -> HashMap<&'static str, String> {
 }
 
 fn by_number(name: &str) -> Option<String> {
-    if let Some(codes) = name.strip_prefix("uni") {
-        if codes.is_ascii() && codes.len() >= 4 && codes.len().is_multiple_of(4) {
-            let parts = codes.as_bytes().chunks(4);
-            let found = parts.map(|part| character(std::str::from_utf8(part).ok()?));
-            return found.collect();
-        }
+    if let Some(codes) = name.strip_prefix("uni")
+        && codes.is_ascii()
+        && codes.len() >= 4
+        && codes.len().is_multiple_of(4)
+    {
+        let parts = codes.as_bytes().chunks(4);
+        let found = parts.map(|part| character(std::str::from_utf8(part).ok()?));
+        return found.collect();
     }
     let code = name.strip_prefix('u')?;
     if !(4..=6).contains(&code.len()) {

@@ -61,8 +61,10 @@ pub struct ShortcutView {
     pub address: Option<String>,
 }
 
+type ShortcutRow = (Id, Option<Id>, String, String, Option<String>);
+
 pub fn list(access: &Access, space: Id) -> Result<Vec<ShortcutView>> {
-    let rows: Vec<(Id, Option<Id>, String, String, Option<String>)> = access
+    let rows: Vec<ShortcutRow> = access
         .ask(crate::visible!(
             "SELECT c.id, p.id, COALESCE(p.title, c.title, ''), COALESCE(p.emoji, ''), c.address
              FROM shortcut c LEFT JOIN wiki_page p ON p.id = c.page

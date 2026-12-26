@@ -57,33 +57,43 @@ impl Writer<'_> {
         }
     }
 
+    fn markdown(
+        &self,
+        page: &WikiPage,
+        doc: &Value,
+        labels: &[String],
+        files: &[String],
+    ) -> String {
+        let mut head = String::new();
+        let emoji = json!(page.emoji);
+        for (name, value, is_empty) in [
+            ("posted", json!(page.posted_at), page.posted_at.is_none()),
+            ("emoji", emoji, page.emoji.is_empty()),
+            ("shortcut", json!(self.shortcut), self.shortcut.is_none()),
+            ("links", json!(self.links), self.links.is_empty()),
+            (
+                "restricted",
+                json!(self.restricted),
+                self.restricted.is_empty(),
+            ),
+            ("labels", json!(labels), labels.is_empty()),
+            ("files", json!(files), files.is_empty()),
+        ] {
+            if !is_empty {
+                head.push_str(&format!("{name}: {value}\n"));
+            }
+        }
+        if !head.is_empty() {
+            head = format!("---\n{head}---\n\n");
+        }
+        format!("{head}# {}\n\n{}", page.title, markdown::write(doc))
+    }
+
     pub fn write(&self, page: &WikiPage, doc: &Value, labels: &[String], language: &str) -> String {
         let files = self.files.values();
         let files: Vec<String> = files.map(|path| beside(self.place, path)).collect();
         if self.form == "markdown" {
-            let mut head = String::new();
-            let emoji = json!(page.emoji);
-            for (name, value, is_empty) in [
-                ("posted", json!(page.posted_at), page.posted_at.is_none()),
-                ("emoji", emoji, page.emoji.is_empty()),
-                ("shortcut", json!(self.shortcut), self.shortcut.is_none()),
-                ("links", json!(self.links), self.links.is_empty()),
-                (
-                    "restricted",
-                    json!(self.restricted),
-                    self.restricted.is_empty(),
-                ),
-                ("labels", json!(labels), labels.is_empty()),
-                ("files", json!(files), files.is_empty()),
-            ] {
-                if !is_empty {
-                    head.push_str(&format!("{name}: {value}\n"));
-                }
-            }
-            if !head.is_empty() {
-                head = format!("---\n{head}---\n\n");
-            }
-            return format!("{head}# {}\n\n{}", page.title, markdown::write(doc));
+            return self.markdown(page, doc, labels, &files);
         }
         let named = self.files.values().zip(&files);
         let listed: String = named
