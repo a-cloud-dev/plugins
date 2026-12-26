@@ -1,0 +1,90 @@
+# Changes
+
+## 3.9.1
+
+- The search finds tasks by title and description.
+
+## 3.9.0
+
+- Tasks: a list beside the calendar, also with the key `q`. "Call the dentist tomorrow 9:00" is understood; a task with a date stands in the calendar too, is ticked there, and moved by hand or key. A repeating one goes on to its next date when it is done. A task with a time reminds.
+- Tasks live in the calendars, so a phone that syncs tasks over CalDAV has the same ones. They come along when a file is taken in or out, and wait in the trash for 30 days.
+
+## 3.8.1
+
+- Another app can read, change and cancel only the meetings it planned itself: a.cloud now says who asks.
+- Built with the kit 0.93.1; needs an a.cloud of level 93.
+
+## 3.8.0
+
+- Files on an event, from the device or from Files. Everybody here who sees the event opens them with one click; who sees only that somebody is busy does not learn of them. Guests outside this a.cloud do not get them.
+
+## 3.7.0
+
+- Holidays of 204 countries as a calendar of their own, for 36 of them by region and with the school holidays. They renew themselves and make nobody busy.
+- Calendars from elsewhere by their web address, from Google and Outlook at once and from any server the administrator enters. They are read again every three hours and can only be read. If one cannot be read, its events stay, and the list says so.
+
+## 3.6.0
+
+- A trash: deleted events wait there for 30 days, also those deleted from a phone or by somebody who may change the calendar. Restoring brings them back with their guests and can be undone. One event or all can be deleted for good. Private events of others stay hidden there too.
+
+## 3.5.0
+
+- The search finds events by place, description and guests too, also single dates of a series, with several words in any order and without accents. The nearest events stand first, and a line shows the words that were found.
+
+## 3.4.0
+
+- An empty calendar says how to start and takes a file with the events of another calendar. The first calendar of a person is named in their language.
+- Large files are imported again: 20,000 short events took the page down before, now they take 17 seconds. A part that is too much for the server is sent in halves.
+- The page never asks more often than a.cloud allows, so many changes by others no longer stop it.
+- The year opens with a thousand endless series too; it failed there before.
+- Whoever is invited, by people here or from outside, is reminded as set in their own calendar. Whole days take the reminders for whole days; an invitation from outside rang at 23:30 the day before.
+- An event one has declined no longer rings, also a single date of a series.
+- Whoever is on the guest list writes a short message to the others: people here get a notice, guests from outside an email. It replaces the link to one's own mail program.
+- One time is written the same way in the grid, in the card and in the fields.
+- Leaving the calendar with an event, a message or settings half written asks first. The words were lost without a question before. What is being saved counts too, so an update of the app cuts no save off, and so do words that could not be saved, as long as "Open again" is offered.
+- A calendar or an export that fails says so in plain words of the reader's language.
+- A mail app can send the answer to an invitation itself, so answering works without a mail server set up in a.cloud.
+- The day ahead for the start page: whole days stand on their own date and without a time, declined events are left out, and a changed date of a series has its own title.
+
+## 3.3.0
+
+- On wish invitations from people of this a.cloud outside of one's working hours are declined at once, with a message to the organizer. Whole days and series with a date that fits are asked as ever, and one can still say yes.
+
+## 3.2.0
+
+- The organizer can allow guests to change an event. They edit it, drag it to another time, change the guests, for one date, from one date on or for all, and Undo takes it back for everyone. The organizer hears who changed it.
+- Today and the arrows stand on the left of the bar, beside the month.
+
+## 3.1.0
+
+- People on the same a.cloud invite and answer each other without a mail server, also under an address that the mail app gave them.
+- The gear, the views and the calendars open without loading the page again, and Undo keeps what it knew.
+- A guest can propose other days for an event that lasts whole days.
+
+## 3.0.0
+
+- One bar instead of two: Today, the arrows, the view, the month and one gear stand in the bar of a.cloud, and there is one button to create.
+- A guest answers a series from one date on, and the earlier dates stay as they were.
+- Guests added to a series, or taken out of it, are so on every date, also where somebody had answered that date alone.
+- A guest can invite others, and the organizer hears of it. The organizer decides whether guests may do so, and whether they see each other.
+- Guests are suggested from Contacts.
+- An invitation to an address of the mail app can be answered, and the answer names the address that was invited.
+- Choose for every calendar whether you hear of events others add, change or remove. A notice opens the event.
+- A calendar shared with everyone is offered to all, and stands only in the list of whoever ticks it.
+- On a phone a swipe goes to the next or the previous days, and the menu holds the views.
+- A guest answers one date of a series, or proposes another time for it. The organizer sees it on that date, also when the answer comes from a phone.
+- Another time that a guest proposes in another program, such as Google Calendar, stands beside the guest.
+- Answers by email come through the mail app, or by importing the file of an answer.
+- A calendar can be shared with everybody who can sign in, with one switch.
+- Answers and changes between two a.clouds count even when their mails come from the address of the server: a secret in each invitation proves them.
+- A guest can propose another time, and the organizer takes it with one click.
+- Every mail about an event says in its first sentence who writes and why.
+- A meeting written on a phone also invites guests from outside by email, and an answer given on a phone reaches an organizer outside.
+- A note with an answer also reaches an organizer of the same a.cloud. No other guest reads it.
+- Other apps can ask for the dates of a person, plan a meeting, read it as it stands now, change parts of it and call it off.
+- An answer to an invitation from outside can carry a note, and the organizer sees it beside the guest.
+- On a phone the card of an event stands at the lower edge with its answers in sight, and a new event is written above the keyboard.
+- A mail app can show an invitation it received and answer it with yes, maybe or no; the event then stands in the calendar and follows what its organizer changes.
+- Guests from outside are invited by email, hear of changes and are told when it is called off. Their answers stand at the event by themselves, and Undo calls the email back for half a minute.
+- An event can be moved into a calendar somebody else has shared.
+- Calendar is an app of its own: day, four days, week, month, year and agenda, with several calendars, sharing, invitations, search, undo and import and export.

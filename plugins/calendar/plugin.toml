@@ -1,0 +1,87 @@
+[notifications.reminder]
+en = "Soon: {title}"
+de = "Gleich: {title}"
+
+[notifications.invited]
+en = "{who} invited you to {title}"
+de = "{who} hat dich zu {title} eingeladen"
+
+[notifications.changed]
+en = "{who} changed {title}"
+de = "{who} hat {title} geändert"
+
+[notifications.cancelled]
+en = "{who} cancelled {title}"
+de = "{who} hat {title} abgesagt"
+
+[notifications.forwarded]
+en = "{who} invited {guests} to {title}"
+de = "{who} hat {guests} zu {title} eingeladen"
+
+[notifications.wrote]
+en = "{who}, {title}: {text}"
+de = "{who}, {title}: {text}"
+
+[notifications.answered]
+en = "{who} answered {title}"
+de = "{who} hat auf {title} geantwortet"
+
+[notifications.proposed]
+en = "{who} proposes another time for {title}"
+de = "{who} schlägt für {title} eine andere Zeit vor"
+
+[notifications.added]
+en = "{who} added {title} to {calendar}"
+de = "{who} hat {title} in {calendar} eingetragen"
+
+[notifications.edited]
+en = "{who} changed {title} in {calendar}"
+de = "{who} hat {title} in {calendar} geändert"
+
+[notifications.removed]
+en = "{who} removed {title} from {calendar}"
+de = "{who} hat {title} aus {calendar} gelöscht"
+
+[fetch]
+hosts = ["calendar.google.com", "date.nager.at", "openholidaysapi.org", "outlook.live.com", "outlook.office365.com"]
+
+[servers.calendars]
+why = { en = "People may subscribe to calendars that stand on this server", de = "Alle dürfen Kalender abonnieren, die auf diesem Server liegen" }
+many = true
+
+[[serves]]
+path = "/remote.php/dav/calendars"
+name = { en = "Calendars on phones and other programs", de = "Kalender auf Handys und in anderen Programmen" }
+
+[[serves]]
+path = "/.well-known/caldav"
+name = { en = "Finding the calendars by the address of the server", de = "Finden der Kalender über die Adresse des Servers" }
+redirect = "/remote.php/dav/"
+
+[dav]
+compliance = ["calendar-access", "extended-mkcol", "calendar-auto-schedule"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "calendar-home-set"
+href = ["/remote.php/dav/calendars/{user}/"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "calendar-user-address-set"
+href = ["mailto:{email}"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "schedule-default-calendar-URL"
+href = ["/remote.php/dav/calendars/{user}/personal/"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "schedule-inbox-URL"
+href = ["/remote.php/dav/calendars/{user}/inbox/"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "schedule-outbox-URL"
+href = ["/remote.php/dav/calendars/{user}/outbox/"]

@@ -1,0 +1,6 @@
+[sources]
+"nextcloud_weekly.ics" = "Written for these tests in the shape Nextcloud stores events; all names and addresses invented."
+"apple_monthly.ics" = "Written for these tests in the shape macOS sends events; all names and addresses invented."
+"thunderbird_allday.ics" = "Written for these tests in the shape Thunderbird stores all-day events; all names invented."
+"google_monthday.ics" = "Written for these tests in the shape of a calendar export of Google; all names and links invented."
+"floating_daily.ics" = "Written for these tests: floating time, DURATION and unknown properties with quoted parameters."

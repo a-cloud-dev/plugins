@@ -1,0 +1,59 @@
+#[cfg(test)]
+mod ahead;
+#[cfg(test)]
+mod alarms;
+#[cfg(test)]
+mod around;
+#[cfg(test)]
+mod attached;
+#[cfg(test)]
+mod by_guest;
+#[cfg(test)]
+mod common;
+#[cfg(test)]
+mod dates;
+#[cfg(test)]
+mod dav;
+#[cfg(test)]
+mod days;
+#[cfg(test)]
+mod events;
+#[cfg(test)]
+mod feeds;
+mod files;
+#[cfg(test)]
+mod following;
+#[cfg(test)]
+mod forward;
+#[cfg(test)]
+mod hours;
+#[cfg(test)]
+mod invitations;
+#[cfg(test)]
+mod invited;
+#[cfg(test)]
+mod keeping;
+#[cfg(test)]
+mod news;
+#[cfg(test)]
+mod offered;
+#[cfg(test)]
+mod people;
+#[cfg(test)]
+mod proof;
+#[cfg(test)]
+mod provider;
+#[cfg(test)]
+mod reached;
+#[cfg(test)]
+mod series;
+#[cfg(test)]
+mod standing;
+#[cfg(test)]
+mod tasks;
+#[cfg(test)]
+mod text;
+#[cfg(test)]
+mod writing;
+#[cfg(test)]
+mod zones;

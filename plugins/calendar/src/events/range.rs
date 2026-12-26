@@ -1,0 +1,47 @@
+use acloud::log;
+use acloud::prelude::*;
+use serde::Serialize;
+
+use super::shown;
+use crate::ical::EventView;
+use crate::provider;
+
+const LONGEST_SPAN: i64 = 420 * 86_400;
+
+#[acloud::data]
+pub struct Asked {
+    pub from: i64,
+    pub to: i64,
+    pub after: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct EventRange {
+    pub events: Vec<EventView>,
+    pub next: Option<String>,
+}
+
+pub fn check_span(from: i64, to: i64) -> Result<()> {
+    if from >= to || to - from > LONGEST_SPAN {
+        return Err(Error::invalid("ask for a span of up to 14 months"));
+    }
+    Ok(())
+}
+
+pub fn between(asked: &Asked) -> Result<EventRange> {
+    check_span(asked.from, asked.to)?;
+    let span = provider::held_between((asked.from, asked.to), asked.after.as_deref())?;
+    let events = span
+        .events
+        .iter()
+        .filter_map(|object| {
+            shown(object)
+                .inspect_err(|error| log::warn!("unreadable event: {}", error.message()))
+                .ok()
+        })
+        .collect();
+    Ok(EventRange {
+        events,
+        next: span.next,
+    })
+}

@@ -1,0 +1,32 @@
+{
+  "name": "calendar-page",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "styles": "tailwindcss -i surface/styles/index.css -o surface/calendar.css --minify",
+    "test": "tsc --noEmit -p page && tsc --noEmit -p surface && vitest run"
+  },
+  "dependencies": {
+    "@a-cloud/ui": "file:../../../sdk/ui",
+    "chrono-node": "2.10.3",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.93.0",
+    "radix-ui": "1.9.0",
+    "react-dom": "19.3.1",
+    "rrule": "2.8.1",
+    "sonner": "2.0.8",
+    "tailwind-merge": "3.7.3",
+    "temporal-polyfill": "1.0.9"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "fast-check": "4.11.0",
+    "rrule-temporal": "2.3.2",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

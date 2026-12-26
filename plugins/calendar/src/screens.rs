@@ -1,0 +1,345 @@
+use acloud::Timestamp;
+use acloud::blobs::Blob;
+use acloud::pages::{Answer, Presentation, show};
+use acloud::prelude::*;
+
+use crate::calendars::{self, CalendarView};
+use crate::people::{self, Me};
+use crate::settings::{self, Settings};
+
+#[acloud::view]
+pub struct Calendar {
+    pub me: Me,
+    pub calendars: Vec<CalendarView>,
+    pub settings: Settings,
+    pub asked: Asked,
+    pub exported: bool,
+    pub seen: i64,
+}
+
+#[acloud::data]
+#[derive(Clone, Default)]
+pub struct Asked {
+    pub event: Option<String>,
+    pub at: Option<i64>,
+    pub new: Option<String>,
+    pub title: Option<String>,
+    pub find: Option<String>,
+    pub view: Option<String>,
+    pub side: Option<String>,
+    pub settings: Option<String>,
+}
+
+#[acloud::data]
+pub struct Words {
+    pub q: String,
+}
+
+#[acloud::data]
+pub struct BusyAsked {
+    pub people: String,
+    pub from: i64,
+    pub to: i64,
+}
+
+#[acloud::data]
+pub struct Shown {
+    pub shown: bool,
+}
+
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct UndoAsked {
+    pub change_id: String,
+}
+
+fn calendar(asked: &Asked) -> Result<Calendar> {
+    Ok(Calendar {
+        me: people::myself()?,
+        calendars: calendars::list()?,
+        settings: settings::mine()?.settings,
+        asked: asked.clone(),
+        exported: false,
+        seen: Timestamp::now().unix_micros(),
+    })
+}
+
+fn ready(file: &Blob) -> Result<Answer> {
+    let shown = Calendar {
+        exported: true,
+        ..calendar(&Asked::default())?
+    };
+    Ok(show(&shown)?.file("export", file, Presentation::Download))
+}
+
+#[acloud::pages]
+mod pages {
+    use acloud::Subject;
+    use acloud::pages::{Answer, data, done, show};
+    use acloud::prelude::*;
+
+    use super::{Asked, BusyAsked, Shown, UndoAsked, Words};
+    use crate::calendars::{self, Wanted};
+    use crate::events::days::{self, Asked as DaysAsked};
+    use crate::events::edit::{self, Create, Delete, Forward, Reply, Update};
+    use crate::events::range::{self, Asked as Span};
+    use crate::events::trash::{self, Asked as TrashAsked};
+    use crate::events::{search, undo};
+    use crate::feeds::{self, Country, Wanted as Subscribe};
+    use crate::files::{self, Chosen, Place};
+    use crate::people;
+    use crate::provider::{self, Watched};
+    use crate::settings::{self, Settings};
+    use crate::sharing::{self, Wanted as Share};
+    use crate::tasks::{self, Asked as Task};
+    use crate::transfer::{self, Text};
+    use crate::writing::{self, Written};
+
+    #[get("/")]
+    fn home(asked: Query<Asked>) -> Result<Answer> {
+        provider::begin()?;
+        let shown = super::calendar(&asked)?;
+        let start = show(&shown)?;
+        let held = shown
+            .calendars
+            .iter()
+            .map(|found| Subject::new("calendar", &found.id));
+        let lists = sharing::lists_of(&acloud::me()?.id);
+        Ok(lists
+            .into_iter()
+            .chain(held)
+            .fold(start, |answer, about| answer.watch(about, &["seen"])))
+    }
+
+    #[get("/calendars")]
+    fn list_calendars() -> Result<Answer> {
+        provider::begin()?;
+        data(&calendars::list()?)
+    }
+
+    #[get("/offers", read_only)]
+    fn list_offers() -> Result<Answer> {
+        data(&calendars::offers()?)
+    }
+
+    #[put("/calendars/{id}/listed")]
+    fn list_calendar(id: String, wanted: Json<Shown>) -> Result<Answer> {
+        provider::list(&id, wanted.shown)?;
+        Ok(done())
+    }
+
+    #[post("/calendars")]
+    fn create_calendar(wanted: Json<Wanted>) -> Result<Answer> {
+        data(&calendars::create(&wanted)?)
+    }
+
+    #[put("/calendars/{id}")]
+    fn update_calendar(id: String, wanted: Json<Wanted>) -> Result<Answer> {
+        data(&calendars::update(&id, &wanted)?)
+    }
+
+    #[delete("/calendars/{id}")]
+    fn delete_calendar(id: String) -> Result<Answer> {
+        calendars::delete(&id)?;
+        Ok(done())
+    }
+
+    #[post("/calendars/{id}/leave")]
+    fn leave_calendar(id: String) -> Result<Answer> {
+        provider::leave(&id)?;
+        Ok(done())
+    }
+
+    #[put("/calendars/{id}/shown")]
+    fn show_calendar(id: String, wanted: Json<Shown>) -> Result<Answer> {
+        settings::show(&id, wanted.shown)?;
+        Ok(done())
+    }
+
+    #[get("/calendars/{id}/watched", read_only)]
+    fn watched(id: String) -> Result<Answer> {
+        data(&provider::watched(&id)?)
+    }
+
+    #[put("/calendars/{id}/watched")]
+    fn watch(id: String, wanted: Json<Watched>) -> Result<Answer> {
+        provider::watch(&id, wanted.0)?;
+        Ok(done())
+    }
+
+    #[get("/calendars/{id}/shares", read_only)]
+    fn list_shares(id: String) -> Result<Answer> {
+        data(&sharing::list(&id)?)
+    }
+
+    #[put("/calendars/{id}/shares")]
+    fn grant_share(id: String, wanted: Json<Share>) -> Result<Answer> {
+        data(&sharing::grant(&id, &wanted)?)
+    }
+
+    #[delete("/calendars/{id}/shares/{share}")]
+    fn revoke_share(id: String, share: String) -> Result<Answer> {
+        data(&sharing::revoke(&id, &share)?)
+    }
+
+    #[post("/calendars/{id}/import")]
+    fn import_events(id: String, input: Json<Text>) -> Result<Answer> {
+        data(&transfer::import(&id, &input.text)?)
+    }
+
+    #[get("/calendars/{id}/export")]
+    fn export_events(id: String) -> Result<Answer> {
+        super::ready(&transfer::export(&id)?)
+    }
+
+    #[post("/files")]
+    fn add_files() -> Result<Answer> {
+        data(&files::take()?)
+    }
+
+    #[post("/files/chosen")]
+    fn add_chosen_file(chosen: Json<Chosen>) -> Result<Answer> {
+        data(&files::take_chosen(&chosen)?)
+    }
+
+    #[get("/files/{key}")]
+    fn give_file(key: String, place: Query<Place>) -> Result<Answer> {
+        super::ready(&files::give(&key, place.0)?)
+    }
+
+    #[get("/export")]
+    fn export_everything() -> Result<Answer> {
+        super::ready(&transfer::export_all()?)
+    }
+
+    #[put("/settings")]
+    fn save_settings(wanted: Json<Settings>) -> Result<Answer> {
+        data(&settings::save(wanted.0)?)
+    }
+
+    #[get("/events", read_only)]
+    fn list_events(span: Query<Span>) -> Result<Answer> {
+        data(&range::between(&span)?)
+    }
+
+    #[get("/days", read_only)]
+    fn count_days(asked: Query<DaysAsked>) -> Result<Answer> {
+        data(&days::count(&asked)?)
+    }
+
+    #[post("/events")]
+    fn create_event(wanted: Json<Create>) -> Result<Answer> {
+        data(&edit::create(&wanted)?)
+    }
+
+    #[put("/events")]
+    fn update_event(wanted: Json<Update>) -> Result<Answer> {
+        data(&edit::update(&wanted)?)
+    }
+
+    #[post("/events/delete")]
+    fn delete_event(wanted: Json<Delete>) -> Result<Answer> {
+        data(&edit::delete(&wanted)?)
+    }
+
+    #[post("/events/answer")]
+    fn answer_event(wanted: Json<Reply>) -> Result<Answer> {
+        data(&edit::answer(&wanted)?)
+    }
+
+    #[post("/events/forward")]
+    fn forward_event(wanted: Json<Forward>) -> Result<Answer> {
+        edit::forward(&wanted)?;
+        Ok(done())
+    }
+
+    #[post("/events/message")]
+    fn write_to_guests(wanted: Json<Written>) -> Result<Answer> {
+        data(&writing::write(&wanted)?)
+    }
+
+    #[post("/events/undo")]
+    fn undo_change(wanted: Json<UndoAsked>) -> Result<Answer> {
+        let id = wanted.change_id.parse().map_err(|_| Error::not_found())?;
+        data(&undo::undo(id)?)
+    }
+
+    #[post("/feeds")]
+    fn subscribe(wanted: Json<Subscribe>) -> Result<Answer> {
+        data(&feeds::create(&wanted)?)
+    }
+
+    #[get("/feeds/regions")]
+    fn list_regions(asked: Query<Country>) -> Result<Answer> {
+        data(&feeds::regions(&asked)?)
+    }
+
+    #[post("/feeds/{id}/read")]
+    fn read_feed(id: String) -> Result<Answer> {
+        feeds::read_now(&id)?;
+        data(&calendars::list()?)
+    }
+
+    #[get("/tasks", read_only)]
+    fn list_tasks() -> Result<Answer> {
+        data(&tasks::list()?)
+    }
+
+    #[post("/tasks")]
+    fn create_task(wanted: Json<Task>) -> Result<Answer> {
+        data(&tasks::create(&wanted)?)
+    }
+
+    #[put("/tasks")]
+    fn change_task(wanted: Json<Task>) -> Result<Answer> {
+        data(&tasks::change(&wanted)?)
+    }
+
+    #[post("/tasks/delete")]
+    fn delete_task(wanted: Json<Task>) -> Result<Answer> {
+        tasks::remove(&wanted)?;
+        Ok(done())
+    }
+
+    #[get("/trash", read_only)]
+    fn list_trash(asked: Query<TrashAsked>) -> Result<Answer> {
+        data(&trash::list(&asked)?)
+    }
+
+    #[post("/trash/{id}/restore")]
+    fn restore_event(id: Id) -> Result<Answer> {
+        data(&trash::restore(id)?)
+    }
+
+    #[delete("/trash/{id}")]
+    fn drop_thrown(id: Id) -> Result<Answer> {
+        trash::drop_for_good(Some(id))?;
+        Ok(done())
+    }
+
+    #[delete("/trash")]
+    fn empty_trash() -> Result<Answer> {
+        trash::drop_for_good(None)?;
+        Ok(done())
+    }
+
+    #[get("/search", read_only)]
+    fn search_events(words: Query<Words>) -> Result<Answer> {
+        data(&search::search(&words.q)?)
+    }
+
+    #[get("/people", read_only)]
+    fn find_people(words: Query<Words>) -> Result<Answer> {
+        data(&people::find(&words.q)?)
+    }
+
+    #[get("/guests", read_only)]
+    fn find_guests(words: Query<Words>) -> Result<Answer> {
+        data(&people::guests(&words.q)?)
+    }
+
+    #[get("/busy", read_only)]
+    fn busy_times(asked: Query<BusyAsked>) -> Result<Answer> {
+        data(&people::busy(&asked.people, asked.from, asked.to)?)
+    }
+}

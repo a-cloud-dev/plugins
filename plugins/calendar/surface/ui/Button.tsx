@@ -1,0 +1,119 @@
+import { forwardRef, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react'
+import { Icon, type LucideIcon } from './Icon'
+import { Button as Base, type ButtonProps as BaseProps } from './shadcn/button'
+import { Tooltip as KitTooltip } from './kit/Tooltip'
+import { cn } from './shadcn/utils'
+
+type Variant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger' | 'raised' | 'fab' | 'neutral' | 'quiet' | 'name' | 'field'
+
+type Tone = 'default' | 'muted' | 'accent' | 'danger'
+
+type OneIcon = { icon?: LucideIcon; endIcon?: never } | { icon?: never; endIcon?: LucideIcon }
+
+type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'> & OneIcon & {
+  variant?: Variant
+  align?: 'start' | 'center'
+  tone?: Tone
+  compact?: boolean
+  large?: boolean
+  block?: boolean
+  square?: boolean
+  wrap?: boolean
+  flush?: boolean
+  children?: ReactNode
+}
+
+const VARIANTS: Record<Variant, BaseProps['variant']> = {
+  filled: 'default',
+  danger: 'destructive',
+  tonal: 'secondary',
+  outlined: 'outline',
+  neutral: 'outline',
+  raised: 'outline',
+  fab: 'outline',
+  text: 'ghost',
+  quiet: 'ghost',
+  name: 'link',
+  field: 'outline',
+}
+
+const SHAPES: Partial<Record<Variant, string>> = {
+  raised: 'h-10 px-4 shadow-xs',
+  fab: 'h-10 px-4 shadow-xs',
+  name: 'min-w-0 shrink justify-start px-0 text-foreground',
+  field: 'bg-background font-normal text-muted-foreground',
+}
+
+const TONES: Record<Tone, string> = {
+  default: '',
+  muted: 'text-muted-foreground',
+  accent: 'text-primary [&_svg]:text-current',
+  danger: 'text-destructive hover:text-destructive [&_svg]:text-current',
+}
+
+const ICON_TONES = {
+  default: '',
+  accent: 'text-primary hover:text-primary [&_svg]:text-current',
+  favorite: 'text-signal-amber hover:text-signal-amber aria-pressed:bg-transparent [&_svg]:text-current',
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { variant = 'text', icon, endIcon, align = 'center', tone = 'default', compact, large, block, square, wrap, flush, children, type = 'button', className, ...rest },
+  ref,
+) {
+  const classes = cn(block && 'w-full', align === 'start' && 'justify-start gap-2 px-2', SHAPES[variant], TONES[tone], large && 'h-10', square && 'w-control px-0 text-md', wrap && 'h-auto justify-start py-2 text-left whitespace-normal', flush && '-ml-2', className)
+  const size = compact ? 'sm' : 'default'
+  const content = (
+    <>
+      {icon ? <Icon icon={icon} size={16} /> : null}
+      {children}
+      {endIcon ? <Icon icon={endIcon} size={16} /> : null}
+    </>
+  )
+  return (
+    <Base ref={ref} type={type} variant={VARIANTS[variant]} size={size} className={classes} {...rest}>
+      {content}
+    </Base>
+  )
+})
+
+type TipProps = { label: ReactNode; align?: 'start' | 'center' | 'end'; side?: 'top' | 'bottom' | 'left' | 'right'; children: ReactElement }
+
+export function Tip({ label, align = 'center', side = 'bottom', children }: TipProps) {
+  return (
+    <KitTooltip label={label} placement={side} align={align}>
+      {children}
+    </KitTooltip>
+  )
+}
+
+type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'> & {
+  icon: LucideIcon
+  label: string
+  filled?: boolean
+  small?: boolean
+  tone?: keyof typeof ICON_TONES
+  tipAlign?: 'start' | 'center' | 'end'
+  tip?: boolean
+  dot?: boolean
+}
+
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
+  { icon, label, filled, small, tone = 'default', className, tipAlign = 'center', tip = true, dot, type = 'button', ...rest },
+  ref,
+) {
+  const button = (
+    <Base ref={ref} type={type} variant="ghost" size={small ? 'icon-sm' : 'icon'} aria-label={label} className={cn(ICON_TONES[tone], dot && 'relative', className)} {...rest}>
+      <Icon icon={icon} filled={filled} size={small ? 16 : 18} />
+      {dot ? <span aria-hidden="true" data-slot="button-dot" className="absolute top-1 right-1 size-2 rounded-full bg-primary ring-2 ring-sidebar" /> : null}
+    </Base>
+  )
+  return tip ? (
+    <Tip label={label} align={tipAlign}>
+      {button}
+    </Tip>
+  ) : (
+    button
+  )
+})
+

@@ -1,0 +1,58 @@
+use acloud::prelude::*;
+
+use crate::events::undo::Step;
+use crate::settings::Settings;
+
+#[derive(Table)]
+pub struct Preference {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub settings: Json<Settings>,
+    pub hidden: Json<Vec<String>>,
+}
+
+#[derive(Table)]
+#[table(index(person, id))]
+pub struct Undo {
+    pub id: Id,
+    pub person: String,
+    pub steps: Json<Vec<Step>>,
+    pub mails: Json<Vec<String>>,
+}
+
+#[derive(Table)]
+#[table(unique(person, address))]
+pub struct Invited {
+    pub id: Id,
+    pub person: String,
+    pub address: String,
+    pub name: String,
+    pub at: i64,
+}
+
+#[derive(Table)]
+pub struct Reached {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub addresses: Json<Vec<String>>,
+}
+
+#[derive(Table)]
+pub struct Signer {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub key: String,
+}
+
+#[derive(Table)]
+#[table(unique(person, uid))]
+pub struct Trusted {
+    pub id: Id,
+    pub person: String,
+    pub uid: String,
+    pub proof: String,
+    pub sender: String,
+}

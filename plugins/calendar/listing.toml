@@ -1,0 +1,169 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "Calendar"
+de = "Kalender"
+
+[summaries]
+en = "Plan days and weeks, invite people and share calendars."
+de = "Tage und Wochen planen, Personen einladen und Kalender teilen."
+
+[descriptions]
+en = """
+The calendar your phone already syncs with, in the browser.
+
+- Day, week, month, year and schedule, with a second time zone
+- Type "Lunch with Ben tomorrow at 12:30" and Ben is invited
+- Move, stretch and undo with the mouse or the keyboard
+- Repeating events, changed once, from here on or all at once
+- Tasks beside the events, ticked in the list or in the calendar
+- Several calendars in their own colours, shared with people and groups
+- Invitations with answers, and a time that suits everybody
+- See where your time goes, by calendar or colour
+- Bring your events along from an .ics or .csv file, and take them all with you
+"""
+de = """
+Der Kalender, mit dem dein Telefon schon abgleicht, im Browser.
+
+- Tag, Woche, Monat, Jahr und Terminplan, mit zweiter Zeitzone
+- „Mittagessen mit Ben morgen um 12:30“ schreiben, und Ben ist eingeladen
+- Verschieben, verlängern und rückgängig machen mit Maus oder Tastatur
+- Wiederkehrende Termine einmal, ab hier oder alle zusammen ändern
+- Aufgaben neben den Terminen, abgehakt in der Liste oder im Kalender
+- Mehrere Kalender in eigenen Farben, geteilt mit Personen und Gruppen
+- Einladungen mit Antworten, und eine Zeit, die allen passt
+- Sehen, wohin deine Zeit geht, nach Kalender oder Farbe
+- Termine aus einer .ics- oder .csv-Datei mitbringen und alle wieder mitnehmen
+"""
+
+[[screenshots]]
+file = "assets/screenshots/week.webp"
+
+[screenshots.alt]
+en = 'A week with work, family and sports in their own colours'
+de = 'Eine Woche mit Arbeit, Familie und Sport in eigenen Farben'
+
+[[screenshots]]
+file = "assets/screenshots/create.webp"
+
+[screenshots.alt]
+en = 'Writing "Coffee with Ben at Casa Verde" fills in the place and the guest'
+de = '„Coffee with Ben at Casa Verde“ schreiben, und Ort und Gast sind eingetragen'
+
+[[screenshots]]
+file = "assets/screenshots/month-dark.webp"
+
+[screenshots.alt]
+en = 'The month in dark colours'
+de = 'Der Monat in dunklen Farben'
+
+[[screenshots]]
+file = "assets/screenshots/event.webp"
+
+[screenshots.alt]
+en = 'An event with place, description, notifications and guests'
+de = 'Ein Termin mit Ort, Beschreibung, Benachrichtigungen und Gästen'
+
+[[screenshots]]
+file = "assets/screenshots/phone.webp"
+
+[screenshots.alt]
+en = 'The coming days as a list on a phone'
+de = 'Die nächsten Tage als Liste auf dem Telefon'
+
+[[changelog]]
+version = "3.9.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The search finds tasks too."]
+de = ["Die Suche findet auch Aufgaben."]
+
+[[changelog]]
+version = "3.9.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Tasks beside your calendar, with a date, a time and repeating, also on a phone that syncs them."]
+de = ["Aufgaben neben deinem Kalender, mit Datum, Uhrzeit und Wiederholung, auch auf einem Handy, das sie abgleicht."]
+
+[[changelog]]
+version = "3.8.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Another app can change only the meetings it planned itself."]
+de = ["Eine andere App kann nur die Termine ändern, die sie selbst geplant hat."]
+
+[[changelog]]
+version = "3.8.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Add files to an event, from your device or from Files."]
+de = ["Hänge Dateien an einen Termin, vom Gerät oder aus Dateien."]
+
+[[changelog]]
+version = "3.7.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Holidays of 204 countries, for many also by region and with the school holidays.", "Subscribe to calendars from Google, Outlook and other servers by their web address."]
+de = ["Feiertage aus 204 Ländern, für viele auch nach Region und mit Schulferien.", "Abonniere Kalender von Google, Outlook und anderen Servern über ihre Webadresse."]
+
+[[changelog]]
+version = "3.6.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A trash keeps deleted events for 30 days, whichever device they were deleted on."]
+de = ["Ein Papierkorb bewahrt gelöschte Termine 30 Tage auf, egal auf welchem Gerät sie gelöscht wurden."]
+
+[[changelog]]
+version = "3.5.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The search finds events by place, description and guests too, with several words in any order."]
+de = ["Die Suche findet Termine auch über Ort, Beschreibung und Gäste, mit mehreren Wörtern in beliebiger Reihenfolge."]
+
+[[changelog]]
+version = "3.4.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["An empty calendar says how to start, and takes the events of another calendar from a file.", "Large files are imported faster and to the end, and the year opens with very many series.", "Guests are reminded as set in their own calendar, and what was declined stays silent.", "Write a short message to all guests of an event."]
+de = ["Ein leerer Kalender sagt, wie es losgeht, und nimmt die Termine eines anderen Kalenders aus einer Datei.", "Große Dateien werden schneller und bis zum Ende importiert, und das Jahr öffnet sich auch mit sehr vielen Serien.", "Gäste werden so erinnert, wie sie es im eigenen Kalender eingestellt haben, und Abgesagtes bleibt still.", "Schreib allen Gästen eines Termins eine kurze Nachricht."]
+
+[[changelog]]
+version = "3.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Calendar can decline invitations outside of your working hours for you, with a message."]
+de = ["Der Kalender kann Einladungen außerhalb deiner Arbeitszeit für dich ablehnen, mit einer Nachricht."]
+
+[[changelog]]
+version = "3.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["You can allow guests to change an event: they move or edit it for everyone, and can undo it.", "Today and the arrows stand on the left, beside the month."]
+de = ["Du kannst Gästen erlauben, einen Termin zu ändern: Sie verschieben oder bearbeiten ihn für alle und können es rückgängig machen.", "Heute und die Pfeile stehen links neben dem Monat."]
+
+[[changelog]]
+version = "3.1.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["People on the same a.cloud invite and answer each other without a mail server.", "The gear, the views and the calendars open without loading the page again.", "Guests can propose other days for whole-day events."]
+de = ["Personen in derselben a.cloud laden sich ohne Mailserver ein und antworten einander.", "Zahnrad, Ansichten und Kalender öffnen sich, ohne die Seite neu zu laden.", "Gäste können für ganztägige Termine andere Tage vorschlagen."]
+
+[[changelog]]
+version = "3.0.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["Calendar is now an app of its own, with sharing, invitations, search and undo."]
+de = ["Kalender ist jetzt eine eigene App, mit Teilen, Einladungen, Suche und Rückgängig."]
