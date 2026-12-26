@@ -1,0 +1,136 @@
+use acloud::prelude::*;
+use acloud::serde_json::{Value, json};
+
+use crate::blocks::{child_pages, document};
+use crate::document::{children, text_of};
+use crate::language::pick;
+use crate::reader;
+
+pub struct Builtin {
+    pub id: &'static str,
+    pub group: &'static str,
+    pub emoji: &'static str,
+    pub title: (&'static str, &'static str),
+    pub description: (&'static str, &'static str),
+    text: (&'static str, &'static str),
+}
+
+macro_rules! builtin {
+    ($id:literal, $group:literal, $emoji:literal, $title:expr, $description:expr) => {
+        Builtin {
+            id: $id,
+            group: $group,
+            emoji: $emoji,
+            title: $title,
+            description: $description,
+            text: (
+                include_str!(concat!("../templates/de/", $id, ".md")),
+                include_str!(concat!("../templates/en/", $id, ".md")),
+            ),
+        }
+    };
+}
+
+mod list;
+
+pub use list::BUILTINS;
+
+impl Builtin {
+    pub fn doc(&self, german: bool) -> Value {
+        let today = Timestamp::now().to_string();
+        let day = today.get(..10).unwrap_or_default();
+        let mut blocks = reader::read(pick(german, self.text.0, self.text.1));
+        for block in &mut blocks {
+            finish(block, day);
+        }
+        document(blocks)
+    }
+}
+
+pub fn plan(german: bool) -> Value {
+    let found = BUILTINS.iter().find(|one| one.id == "plan");
+    found.map_or_else(crate::document::blank, |one| one.doc(german))
+}
+
+fn finish(node: &mut Value, day: &str) {
+    match text_of(node).as_str() {
+        "{toc}" => *node = json!({"type": "toc", "attrs": {"items": []}}),
+        "{children}" => *node = child_pages(),
+        _ => {}
+    }
+    if node["type"] == "table" {
+        drop_empty_head(node);
+    }
+    let Some(content) = node.get_mut("content").and_then(Value::as_array_mut) else {
+        return;
+    };
+    let mut finished = Vec::with_capacity(content.len());
+    for mut child in content.drain(..) {
+        match child["text"].as_str() {
+            Some(text) if text.contains('{') => finished.extend(marked(text, day)),
+            _ => {
+                finish(&mut child, day);
+                finished.push(child);
+            }
+        }
+    }
+    *content = finished;
+}
+
+fn drop_empty_head(table: &mut Value) {
+    let is_empty = children(table)
+        .first()
+        .is_some_and(|row| text_of(row).is_empty());
+    if let Some(rows) = table["content"].as_array_mut()
+        && is_empty
+    {
+        rows.remove(0);
+    }
+}
+
+fn marked(text: &str, day: &str) -> Vec<Value> {
+    text.split_inclusive('}')
+        .flat_map(|part| {
+            let (before, token) = part.split_once('{').unwrap_or((part, ""));
+            let plain = (!before.is_empty()).then(|| json!({"type": "text", "text": before}));
+            [plain, token_of(token.trim_end_matches('}'), day)]
+        })
+        .flatten()
+        .collect()
+}
+
+fn token_of(token: &str, day: &str) -> Option<Value> {
+    if token == "date" {
+        return Some(json!({"type": "due", "attrs": {"date": day}}));
+    }
+    let (color, text) = token.strip_prefix("status:")?.split_once(':')?;
+    Some(json!({"type": "status", "attrs": {"text": text, "color": color}}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_template_is_whole_in_both_languages() {
+        for one in &BUILTINS {
+            let shapes = [true, false].map(|german| {
+                let doc = one.doc(german);
+                assert_eq!(crate::shape::fault(&doc), None, "{}", one.id);
+                assert!(!text_of(&doc).contains('{'), "{} keeps a mark", one.id);
+                let kinds = children(&doc).iter().map(|block| block["type"].to_string());
+                kinds.collect::<Vec<_>>()
+            });
+            assert_eq!(shapes[0], shapes[1], "{} differs", one.id);
+            assert!(shapes[0].len() > 6, "{} is too short", one.id);
+        }
+    }
+
+    #[test]
+    fn marks_in_a_template_become_a_date_and_a_state() {
+        let found = marked("{date} {status:green:Fine}", "2026-12-23");
+        assert_eq!(found[0]["attrs"]["date"], "2026-12-23");
+        assert_eq!(found[1]["text"], " ");
+        assert_eq!(found[2]["attrs"]["text"], "Fine");
+    }
+}

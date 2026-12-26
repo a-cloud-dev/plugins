@@ -1,0 +1,56 @@
+[package]
+name = "wiki"
+version = "0.3.2"
+edition = "2024"
+publish = false
+autotests = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[test]]
+name = "suite"
+path = "tests/suite.rs"
+
+[dependencies]
+base64 = "0.23"
+crc32fast = { version = "1.5", default-features = false }
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+miniz_oxide = { version = "0.9.1", features = ["block-boundary"] }
+quick-xml = { version = "0.42", features = ["escape-html"] }
+pulldown-cmark = { version = "0.13.6", default-features = false }
+lopdf = { version = "0.34", default-features = false, features = ["nom_parser"] }
+cff-parser = "0.1"
+encoding_rs = "0.8"
+acloud = { path = "../../../sdk/crates/acloud" }
+
+[dev-dependencies]
+zip = { version = "9.10", default-features = false, features = ["deflate-flate2"] }
+acloud = { path = "../../../sdk/crates/acloud", features = ["testing"] }
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+
+[profile.release.package.zmij]
+opt-level = "s"
+
+[workspace]
+
+[lints.clippy]
+duplicated_attributes = "allow"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+await_holding_lock = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"

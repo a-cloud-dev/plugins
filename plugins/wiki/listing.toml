@@ -1,0 +1,125 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "Wiki"
+de = "Wiki"
+
+[summaries]
+en = "Write down what your team knows, and find it again."
+de = "Aufschreiben, was dein Team weiß, und es wiederfinden."
+
+[descriptions]
+en = """
+Collect knowledge in spaces and arrange pages in a tree. Write with headings, tables, panels, checklists and pictures; write on a page together at the same time, and publish when it is ready.
+
+See what changed between two versions, word by word, and bring an old one back. Discuss a page in threads, mention people, watch pages and spaces, and react with an emoji.
+
+Decide for each space who reads, comments, edits or administers it, and lock single pages for a few people. Search finds only what you may see. Take pages or whole spaces with you as Markdown or as a web page.
+"""
+de = """
+Sammle Wissen in Bereichen und ordne Seiten in einem Baum. Schreibe mit Überschriften, Tabellen, Hinweisen, Checklisten und Bildern; schreibt gleichzeitig an einer Seite und veröffentlicht sie, wenn sie fertig ist.
+
+Sieh Wort für Wort, was sich zwischen zwei Versionen geändert hat, und hole eine alte zurück. Besprich eine Seite in Kommentaren, erwähne Personen, beobachte Seiten und Bereiche und reagiere mit einem Emoji.
+
+Lege für jeden Bereich fest, wer liest, kommentiert, bearbeitet oder verwaltet, und schränke einzelne Seiten auf wenige Personen ein. Die Suche findet nur, was du sehen darfst. Nimm Seiten oder ganze Bereiche als Markdown oder Webseite mit.
+"""
+
+[[screenshots]]
+file = "assets/read.webp"
+
+[screenshots.alt]
+en = "A page with headings, a table and a warning, the page tree beside it and a comment on a passage"
+de = "Eine Seite mit Überschriften, Tabelle und Warnung, daneben der Seitenbaum und ein Kommentar zu einer Stelle"
+
+[[screenshots]]
+file = "assets/home.webp"
+
+[screenshots.alt]
+en = "The home page of a space with a cover, its pages and what changed lately"
+de = "Die Startseite eines Bereichs mit Titelbild, seinen Seiten und den letzten Änderungen"
+
+[[screenshots]]
+file = "assets/write.webp"
+
+[screenshots.alt]
+en = "Two people write on the same page, with the cursor of the other in the text"
+de = "Zwei Personen schreiben an derselben Seite, mit dem Cursor der anderen im Text"
+
+[[screenshots]]
+file = "assets/history.webp"
+
+[screenshots.alt]
+en = "Two versions of a page compared word by word, in the dark look"
+de = "Zwei Versionen einer Seite, Wort für Wort verglichen, in der dunklen Ansicht"
+
+[[screenshots]]
+file = "assets/search.webp"
+
+[screenshots.alt]
+en = "Search results with filters for space, label, time and person"
+de = "Suchtreffer mit Filtern für Bereich, Label, Zeit und Person"
+
+[[changelog]]
+version = "0.3.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The search finds more in PDF files: filled in forms and spaced letters."]
+de = ["Die Suche findet mehr in PDF-Dateien: ausgefüllte Formulare und gesperrte Schrift."]
+
+[[changelog]]
+version = "0.3.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Search and lists in large wikis are a little faster."]
+de = ["Suche und Listen in großen Wikis sind etwas schneller."]
+
+[[changelog]]
+version = "0.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Shortcuts of a space also lead to the web.", "The wiki stays fast when many accounts are removed at once."]
+de = ["Schnelllinks eines Bereichs führen auch ins Netz.", "Das Wiki bleibt schnell, wenn viele Konten auf einmal gelöscht werden."]
+
+[[changelog]]
+version = "0.2.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["When a change does not arrive, the wiki says so in words."]
+de = ["Kommt eine Änderung nicht an, sagt das Wiki es in Worten."]
+
+[[changelog]]
+version = "0.2.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A title you are typing is kept when the wiki is updated meanwhile."]
+de = ["Ein Titel, den du gerade tippst, bleibt erhalten, wenn das Wiki dabei aktualisiert wird."]
+
+[[changelog]]
+version = "0.2.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Enter takes the first person or page found, and a new space starts with its name.", "The home page of a new space lists the pages that came with it.", "Search answers faster when many comments exist."]
+de = ["Enter nimmt die erste gefundene Person oder Seite, und ein neuer Bereich beginnt mit seinem Namen.", "Die Startseite eines neuen Bereichs nennt die mitgelieferten Seiten.", "Die Suche antwortet schneller, wenn es viele Kommentare gibt."]
+
+[[changelog]]
+version = "0.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Let people into the space or a restricted page while you share it, and learn when somebody you mention cannot see the page.", "The import from Confluence brings old versions along and keeps restricted pages closed.", "Move, label, archive or delete several pages at once.", "Show a section of a page on other pages."]
+de = ["Lass Personen beim Teilen einer Seite gleich in den Bereich oder auf eine eingeschränkte Seite, und erfahre, wenn eine erwähnte Person die Seite nicht sehen kann.", "Der Import aus Confluence bringt alte Versionen mit und lässt eingeschränkte Seiten geschlossen.", "Verschiebe, beschrifte, archiviere oder lösche mehrere Seiten auf einmal.", "Zeige einen Abschnitt einer Seite auf anderen Seiten."]
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["The wiki is a plugin of its own now, with spaces, a page tree, versions, comments, restrictions, search and export."]
+de = ["Das Wiki ist jetzt ein eigenes Plugin, mit Bereichen, Seitenbaum, Versionen, Kommentaren, Einschränkungen, Suche und Export."]

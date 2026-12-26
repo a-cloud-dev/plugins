@@ -1,0 +1,111 @@
+import { Avatar, IconButton, Row, SidePanel, Spacer, Stack, Text, ToggleChip, useEffect, useState, useT, type Doc } from '@a-cloud/ui'
+import type { Act } from '../shared/act.ts'
+import { Confirm } from '../shared/Confirm.tsx'
+import { fill, when } from '../shared/format.ts'
+import type { PageInfo, Passage, Remark } from '../shared/types.ts'
+import { Reactions } from './Reactions.tsx'
+import { Reader } from './Reader.tsx'
+import { useNotes, Write, type Notes } from './Write.tsx'
+
+type Panel = { page: PageInfo; thread: number | null; about: Passage | null; onAbout: (about: Passage | null) => void; comments: Remark[]; cut: boolean; canComment: boolean; linked: boolean; writing: boolean; act: Act; onClose: () => void }
+type Talk = { page: PageInfo; act: Act; canComment: boolean; notes: Notes }
+
+const place = (page: PageInfo, what: string): string => `${page.me.id}:${page.id}:${what}`
+
+function One({ remark, page, act, canComment, notes }: Talk & { remark: Remark }) {
+  const t = useT()
+  const [asking, setAsking] = useState(false)
+  const path = `/comments/${remark.id}`
+  const mine = remark.mine && canComment
+  const resolved = remark.resolved_at !== null
+  const edit = place(page, `edit:${remark.id}`)
+  return (
+    <Stack gap={1}>
+      <Row gap={2}>
+        <Avatar name={remark.origin === null ? remark.author.name : remark.origin || t('comments.someone')} showName />
+        <Text tone="muted" size="small">
+          {`${when(t, remark.created_at)}${remark.edited ? ` · ${t('comments.edited')}` : ''}${remark.origin === null ? '' : ` · ${t('comments.imported')}`}`}
+        </Text>
+        <Spacer />
+        {canComment && remark.parent === null ? <IconButton icon="check" pressed={resolved} label={t(resolved ? 'comments.reopen' : 'comments.resolve')} onPress={() => void act.run('put', `${path}/resolved`, { on: !resolved })} /> : null}
+        {mine ? <IconButton icon="edit" label={t('comments.edit')} pressed={notes.active === edit} onPress={() => notes.open(edit)} /> : null}
+        {mine || page.role === 'admin' ? <IconButton icon="trash" label={t('comments.delete')} onPress={() => setAsking(true)} /> : null}
+      </Row>
+      {mine && notes.active === edit ? null : <Reader label={t('comments')} doc={remark.body} />}
+      {mine && (notes.active === edit || notes.find(edit)) ? <Write id={edit} label={t('comments.edit')} send={t('save')} notes={notes} value={remark.body} onSend={(body) => act.run('put', path, { body })} /> : null}
+      <Row gap={1} wrap>
+        <Reactions path={path} reactions={remark.reactions} act={act} />
+      </Row>
+      {asking ? <Confirm question={t('comments.sure')} action={t('comments.delete')} busy={act.busy} onConfirm={() => void act.run('delete', path)} onCancel={() => setAsking(false)} /> : null}
+    </Stack>
+  )
+}
+
+function Thread({ first, replies, ...talk }: Talk & { first: Remark; replies: Remark[] }) {
+  const { page, act, canComment, notes } = talk
+  const t = useT()
+  const resolved = first.resolved_at !== null
+  return (
+    <Stack gap={2}>
+      {first.quote === null ? null : <Text tone="muted">{`“${first.quote}”`}</Text>}
+      {[first, ...replies].map((remark) => (
+        <One key={remark.id} remark={remark} {...talk} />
+      ))}
+      {resolved ? <Text tone="subtle" size="small">{first.resolved_by === null ? t('comments.done') : fill(t('comments.resolvedBy'), { name: first.resolved_by })}</Text> : null}
+      {canComment && !resolved ? <Write id={place(page, `reply:${first.id}`)} label={t('comments.reply')} send={t('comments.send')} notes={notes} onSend={(body) => act.run('post', `/pages/${page.id}/comments`, { body, parent: first.id })} /> : null}
+    </Stack>
+  )
+}
+
+export function Comments({ page, thread, about, onAbout, comments, cut, canComment, linked, writing, act, onClose }: Panel) {
+  const t = useT()
+  const [showResolved, setShowResolved] = useState(false)
+  const notes = useNotes()
+  const fresh = place(page, 'new')
+  const passage = about ?? notes.find(fresh)?.about ?? null
+  useEffect(() => {
+    if (writing || about !== null) notes.open(fresh)
+  }, [writing, about])
+  const talk = { page, act, canComment, notes }
+  const threads = comments.filter((one) => one.parent === null)
+  const done = threads.filter((one) => one.resolved_at !== null)
+  const listed = (showResolved ? done : threads.filter((one) => one.resolved_at === null)).toReversed()
+  const shown = [...listed.filter((one) => one.id === thread), ...listed.filter((one) => one.id !== thread)]
+  const post = async (body: Doc) => {
+    const sent = await act.run('post', `/pages/${page.id}/comments`, { body, quote: passage?.quote ?? null, block: passage?.block ?? null })
+    if (sent) onAbout(null)
+    return sent
+  }
+  const leaveOut = () => {
+    const note = notes.find(fresh)
+    if (note) notes.put({ ...note, about: null })
+    onAbout(null)
+  }
+  return (
+    <SidePanel label={t('comments')} linked={linked} onClose={onClose}>
+      {done.length > 0 ? (
+        <Row>
+          <ToggleChip label={fill(t('comments.resolved'), { n: done.length })} pressed={showResolved} onChange={setShowResolved} />
+        </Row>
+      ) : null}
+      {canComment ? (
+        <Stack gap={2}>
+          {passage === null ? null : (
+            <Row gap={2}>
+              <Text tone="muted">{`“${passage.quote}”`}</Text>
+              <IconButton icon="close" label={t('comments.about.drop')} onPress={leaveOut} />
+            </Row>
+          )}
+          <Write id={fresh} label={t('comments.add')} send={t('comments.send')} notes={notes} me={page.me.name} about={passage} onSend={post} />
+        </Stack>
+      ) : null}
+      {shown.length === 0 ? <Text tone="muted">{t('comments.empty')}</Text> : null}
+      <Stack gap={6}>
+        {shown.map((first) => (
+          <Thread key={first.id} first={first} replies={comments.filter((one) => one.parent === first.id)} {...talk} />
+        ))}
+      </Stack>
+      {cut ? <Text tone="muted">{t('comments.cut')}</Text> : null}
+    </SidePanel>
+  )
+}
