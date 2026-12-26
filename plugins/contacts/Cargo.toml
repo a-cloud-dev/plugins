@@ -25,6 +25,7 @@ unicode-normalization = "0.1"
 acloud = { path = "../../../sdk/crates/acloud", features = ["testing"] }
 
 [lints.clippy]
+duplicated_attributes = "allow"
 unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
