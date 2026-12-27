@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { Store } from '../core/store.ts'
-import { askGauge, askGoal, askOpening, askSplit, askSwap, colourFrom, printOrder } from '../pdf/asking.ts'
+import { askGauge, askGoal, askOpening, askPrinting, askSplit, askSwap, colourFrom, printOrder } from '../pdf/asking.ts'
 import type { Host } from '../pdf/host.ts'
 
 type Answer = { values: Record<string, unknown>; changed: string[] } | null
@@ -17,11 +17,23 @@ function hostWith(answers: Answer[], { locale = 'en', bookmarks = [] as unknown[
   return { host, dialog, open, act, split, exported, frame: held }
 }
 
-test('splitting follows the field that was filled in, also when the way was left as it is', async () => {
-  const { host, split, exported } = hostWith([{ values: { way: 'every', every: 4, size: 10 }, changed: ['size'] }])
+type Shown = { when?: { field: string; is: string } }
+
+const shownFor = (asked: Record<string, unknown> | undefined) =>
+  Object.fromEntries(Object.entries(asked?.fields as Record<string, Shown>).flatMap(([name, { when }]) => (when ? [[name, `${when.field} ${when.is}`]] : [])))
+
+test('each way of splitting asks only for what it needs and splits by that', async () => {
+  const { host, dialog, split, exported } = hostWith([
+    { values: { way: 'every', every: 4 }, changed: ['every'] },
+    { values: { way: 'bytes', size: 10 }, changed: ['way', 'size'] },
+    { values: { way: 'bookmarks' }, changed: ['way'] },
+  ], { bookmarks: [{}] })
+  await askSplit(host)
+  await askSplit(host)
   await askSplit(host)
 
-  expect(split).toHaveBeenCalledWith({ bytes: 10_000_000 })
+  expect(shownFor(dialog.mock.calls[0]?.[0])).toEqual({ every: 'way every', size: 'way bytes' })
+  expect(split.mock.calls).toEqual([[{ every: 4 }], [{ bytes: 10_000_000 }], [{}]])
   expect(exported.mock.calls[0]?.[0].map(({ name }) => name)).toEqual(['Trip 1.pdf', 'Trip 2.pdf'])
 })
 
@@ -56,15 +68,16 @@ test('the whole address is shown, and what is shown is what is opened', async ()
   expect(open).toHaveBeenCalledExactlyOnceWith(url)
 })
 
-test('a wrong address is asked for again with what was written, a page is taken when only the page was filled in', async () => {
+test('a wrong address is asked for again with what was written, a page asks for no address', async () => {
   const writer = { tool: 'link', page: 0, box: [1, 2, 3, 4] } as const
   const { host, dialog, act } = hostWith([
-    { values: { way: 'url', address: 'exmple', page: 1 }, changed: ['address'] },
-    { values: { way: 'url', address: 'exmple', page: 5 }, changed: ['page'] },
+    { values: { way: 'url', address: 'exmple' }, changed: ['address'] },
+    { values: { way: 'page', page: 5 }, changed: ['way', 'page'] },
   ])
   await askGoal(host, writer as never)
 
   const again = dialog.mock.calls[1]?.[0] as { errors: object; fields: { address: { value: string } } }
+  expect(shownFor(again)).toEqual({ address: 'way url', page: 'way page' })
   expect(Object.keys(again.errors)).toEqual(['address'])
   expect(again.fields.address.value).toBe('exmple')
   expect(act).toHaveBeenCalledWith({ on: 'content', do: 'addLink', page: 0, area: [1, 2, 3, 4], to: { page: 4 } })
@@ -78,13 +91,30 @@ test('the known length sets the scale', async () => {
   expect(frame.get()).toMatchObject({ path: null, tool: 'distance', told: 'Der Maßstab ist jetzt 1 : 100.' })
 })
 
-test('printing takes the pages that were written down', () => {
-  const values = { which: 'all', pages: '1-2, 5', layout: 'two' } as const
+test('a link that is there opens the dialog with its own goal', async () => {
+  const link = { page: 2, index: 0, boxes: [], to: { page: 6, y: 0 } }
+  const { host, dialog, act } = hostWith([{ values: { way: 'page', page: 7 }, changed: [] }])
+  await askGoal(host, { tool: 'link', page: 2, box: [1, 2, 3, 4], link } as never)
 
-  expect(printOrder(values, ['pages'], 3, 20)).toEqual({ pages: [0, 1, 4], layout: 'two' })
-  expect(printOrder(values, [], 3, 20)?.pages).toHaveLength(20)
-  expect(printOrder({ ...values, which: 'this' }, ['which'], 3, 20)?.pages).toEqual([3])
-  expect(printOrder({ ...values, which: 'some', pages: '99' }, ['which', 'pages'], 3, 20)).toBeNull()
+  expect(dialog.mock.calls[0]?.[0].fields).toMatchObject({ way: { value: 'page' }, page: { value: 7 } })
+  expect(act).toHaveBeenCalledWith({ on: 'content', do: 'changeLink', page: 2, index: 0, to: { page: 6 } })
+})
+
+test('printing takes all pages, this one or those that were written down', () => {
+  expect(printOrder({ which: 'some', pages: '1-2, 5', layout: 'two' }, 3, 20)).toEqual({ pages: [0, 1, 4], layout: 'two' })
+  expect(printOrder({ which: 'all', layout: 'two' }, 3, 20)?.pages).toHaveLength(20)
+  expect(printOrder({ which: 'this', layout: 'two' }, 3, 20)?.pages).toEqual([3])
+  expect(printOrder({ which: 'some', pages: '99', layout: 'two' }, 3, 20)).toBeNull()
+})
+
+test('printing asks for the pages only when some are chosen, and again when they do not exist', async () => {
+  const { host, dialog } = hostWith([{ values: { which: 'some', pages: '99', layout: 'four' }, changed: ['which', 'pages', 'layout'] }, null])
+  await askPrinting(host)
+
+  const again = dialog.mock.calls[1]?.[0]
+  expect(shownFor(again)).toEqual({ pages: 'which some' })
+  expect(Object.keys(again?.errors ?? {})).toEqual(['pages'])
+  expect(again?.fields).toMatchObject({ which: { value: 'some' }, pages: { value: '99' }, layout: { value: 'four' } })
 })
 
 test('any colour can be asked for, leaving changes nothing', async () => {

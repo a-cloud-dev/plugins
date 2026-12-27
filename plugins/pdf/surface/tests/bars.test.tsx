@@ -13,10 +13,10 @@ vi.stubGlobal('innerWidth', 375)
 
 const sheet = { width: 595, height: 842, label: null, turned: 0 }
 
-function hostWith({ sheets = [] as number[], chosen = null as Chosen | null, writable = true } = {}): Host {
+function hostWith({ sheets = [] as number[], chosen = null as Chosen | null, writable = true, pages = 3 } = {}): Host {
   const frame = newFrame({ signature: null, stamps: [], habits: {}, page: 0 })
   frame.set({ sheets: new Set(sheets) })
-  const view = { pages: [sheet, sheet, sheet], comments: [], links: [], bookmarks: [], attachments: [], fields: [], state: null }
+  const view = { pages: Array.from({ length: pages }, () => sheet), comments: [], links: [], bookmarks: [], attachments: [], fields: [], state: null }
   const session = { store: new Store({ view, chosen, stamps: new Map(), every: 0 }), drafts: new Drafts(), stampOf: () => 0 }
   return { session, frame, file: { writable } } as unknown as Host
 }
@@ -31,13 +31,19 @@ test('the pages have no second bar: what one does with them stands in the panel 
   for (const word of ['Rotate left', 'Rotate right', 'Duplicate', 'Delete', 'Extract', 'Blank page', 'Split', '2 chosen']) expect(page).toContain(word)
 })
 
+const isOff = (page: string, word: string) => (page.match(/<button.*?<\/button>/g) ?? []).find((button) => button.endsWith(`>${word}</button>`))?.includes('disabled=""')
+
 test('without a chosen page only what needs none can be pressed', () => {
   const page = drawn(hostWith(), <Organise isNarrow={false} />)
-  const buttons = page.match(/<button.*?<\/button>/g) ?? []
-  const isOff = (word: string) => buttons.find((button) => button.endsWith(`>${word}</button>`))?.includes('disabled=""')
 
-  expect(['Rotate left', 'Delete', 'Extract'].map(isOff)).toEqual([true, true, true])
-  expect(['Blank page', 'Split'].map(isOff)).toEqual([false, false])
+  expect(['Rotate left', 'Delete', 'Extract'].map((word) => isOff(page, word))).toEqual([true, true, true])
+  expect(['Blank page', 'Split'].map((word) => isOff(page, word))).toEqual([false, false])
+})
+
+test('a file of one page cannot be split', () => {
+  const splitOff = (pages: number) => isOff(drawn(hostWith({ pages }), <Organise isNarrow={false} />), 'Split')
+
+  expect([1, 2].map(splitOff)).toEqual([true, false])
 })
 
 test('on a phone the pages have one row of tools at the foot and the panel comes when asked for', () => {
