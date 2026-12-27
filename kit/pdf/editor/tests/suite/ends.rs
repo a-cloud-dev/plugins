@@ -195,6 +195,31 @@ fn what_was_removed_is_not_in_the_file_any_more() {
 }
 
 #[test]
+fn a_smaller_file_is_new_and_holds_nothing_removed() {
+    let start = holding("Zebra42");
+    for form in ["small", "smallest"] {
+        let mut desk = desk(start.clone());
+        act(
+            &mut desk,
+            json!({ "on": "sheet", "do": "remove", "pages": [1] }),
+        );
+        remove_first_comment(&mut desk);
+        act(
+            &mut desk,
+            json!({ "on": "file", "do": "removeBookmark", "path": [0] }),
+        );
+        let key = all(&desk, "attachments")[0]["source"]["key"].clone();
+        act(
+            &mut desk,
+            json!({ "on": "file", "do": "detach", "key": key }),
+        );
+        let made = desk.export(&json!({ "as": form }).to_string()).unwrap();
+        assert!(!has(&unpacked(&made), "Zebra42"), "{form}");
+        assert!(!made.starts_with(&start), "{form}");
+    }
+}
+
+#[test]
 fn a_removed_picture_text_and_title_are_not_in_the_file_any_more() {
     let start = crate::redaction::picture();
     let (mut desk, mut shelf) = (desk(start.clone()), Shelf::new(&start));
