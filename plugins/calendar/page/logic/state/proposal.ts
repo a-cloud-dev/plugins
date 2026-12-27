@@ -1,4 +1,4 @@
-import type { Interval } from '@/ui/schedule/machine'
+import type { Interval } from '@/schedule/machine'
 import type { CalendarEvent, Participant, ParticipationStatus, Proposed, Said } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { buildRule, startsBetween } from '../engine/recurrence'

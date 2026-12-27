@@ -1,13 +1,13 @@
 import { useMemo } from '@a-cloud/ui'
-import { useNamedGuests } from '@/app/data/useNamedGuests'
-import { MS_DAY, MS_MINUTE, zoneTable } from '@/app/engine/time'
-import { parseQuick, type QuickParse } from '@/app/nlp/parse'
-import { draftFromInterval, type EditorDraft, type Guest } from '@/app/state/editorDraft'
-import type { CalendarEnv } from '@/app/state/env'
-import { remindersFor } from '@/app/state/reminders'
-import type { ViewState } from '@/app/state/viewState'
-import { guestsOf } from '@/app/views/guests'
-import { quickFacts } from '@/app/views/pageActions'
+import { useNamedGuests } from '@/data/useNamedGuests'
+import { MS_DAY, MS_MINUTE, zoneTable } from '@/engine/time'
+import { parseQuick, type QuickParse } from '@/nlp/parse'
+import { draftFromInterval, type EditorDraft, type Guest } from '@/state/editorDraft'
+import type { CalendarEnv } from '@/state/env'
+import { remindersFor } from '@/state/reminders'
+import type { ViewState } from '@/state/viewState'
+import { guestsOf } from '@/views/guests'
+import { quickFacts } from '@/views/pageActions'
 
 export type QuickFacts = ReturnType<typeof quickFacts>
 export type QuickState = { parse: (text: string) => QuickParse; parsed: QuickParse | null; facts: QuickFacts | null; guests: Guest[]; named: readonly Guest[]; unclear: readonly string[]; full: () => EditorDraft | null }

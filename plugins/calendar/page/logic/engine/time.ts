@@ -1,6 +1,6 @@
-import { MS_HOUR, MS_MINUTE } from '@/ui/schedule/time'
+import { MS_HOUR, MS_MINUTE } from '@/schedule/time'
 
-export * from '@/ui/schedule/time'
+export * from '@/schedule/time'
 
 export function parseLocal(text: string): number {
   const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(text)

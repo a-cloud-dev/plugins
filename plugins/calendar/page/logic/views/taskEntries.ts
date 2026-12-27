@@ -1,5 +1,5 @@
 import type { Task } from '@/host/api'
-import type { ScheduleEntry } from '@/ui/schedule/types'
+import type { ScheduleEntry } from '@/schedule/types'
 import type { CalendarInfo } from '../engine/model'
 import { formatLocalDate, MS_MINUTE } from '../engine/time'
 import { keyOf, momentOf } from '../state/taskTimes'

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from '@a-cloud/ui'
 import type { EventRange } from '@/host/api'
-import { loadRange } from '@/app/data/loadRange'
-import type { CalendarStore } from '@/app/state/store'
+import { loadRange } from '@/data/loadRange'
+import type { CalendarStore } from '@/state/store'
 import { calmed } from '../pace.ts'
 import { gapsIn, holds, joined, widened, type Span } from './spans.ts'
 

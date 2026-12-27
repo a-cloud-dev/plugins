@@ -1,4 +1,4 @@
-import type { CalendarInfo } from '@/app/engine/model'
+import type { CalendarInfo } from '@/engine/model'
 import { Details, Farewell } from './CalendarForms.tsx'
 import { Import } from './Import.tsx'
 import { Offers } from './Offers.tsx'

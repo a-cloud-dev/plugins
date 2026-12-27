@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { FULL_RIGHTS, type CalendarInfo } from '@/app/engine/model'
-import { SIGNAL_LIGHT, type Signal } from '@/ui/theme/signal'
+import { FULL_RIGHTS, type CalendarInfo } from '@/engine/model'
+import { SIGNAL_LIGHT, type Signal } from '@/theme/signal'
 import { freeColour } from './colours.ts'
 import { signalsOf } from './signals.ts'
 

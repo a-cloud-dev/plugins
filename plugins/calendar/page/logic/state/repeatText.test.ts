@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { makeFormatter } from '@/ui/schedule/format'
+import { makeFormatter } from '@/schedule/format'
 import { makeEvent } from '../engine/build'
 import type { RecurrenceRule } from '../engine/model'
 import { calendarTranslator } from '../messages'

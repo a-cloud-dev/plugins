@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { draftFromInterval } from '@/app/state/editorDraft'
+import { draftFromInterval } from '@/state/editorDraft'
 import { placedAt } from './placed.ts'
 
 const draft = { ...draftFromInterval({ start: 20_000 * 1440 + 600, end: 20_000 * 1440 + 660, allDay: false }, 'home', 'Review'), location: 'Hall 1' }

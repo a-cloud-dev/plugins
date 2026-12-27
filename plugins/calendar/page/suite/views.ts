@@ -1,6 +1,6 @@
-import { gridDays, hiddenWeekdays, isGridView, stepAnchor, visibleRange, type ViewKind } from '@/app/state/range'
-import { ymdOfDay } from '@/app/engine/time'
-import type { CalendarEnv } from '@/app/state/env'
+import { gridDays, hiddenWeekdays, isGridView, stepAnchor, visibleRange, type ViewKind } from '@/state/range'
+import { ymdOfDay } from '@/engine/time'
+import type { CalendarEnv } from '@/state/env'
 
 export const PHONE_VIEWS = ['day', '3days', 'week', 'month', 'agenda'] as const
 export const PHONE_CHOICES = [...PHONE_VIEWS, 'year'] as const

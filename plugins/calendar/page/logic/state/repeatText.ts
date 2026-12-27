@@ -1,4 +1,4 @@
-import type { Formatter } from '@/ui/schedule/format'
+import type { Formatter } from '@/schedule/format'
 import { WEEKDAYS, type NDay, type RecurrenceRule } from '../engine/model'
 import { dayOfIso, ymdOfDay } from '../engine/time'
 import type { CalendarMessageKey, CalendarTranslator } from '../messages'

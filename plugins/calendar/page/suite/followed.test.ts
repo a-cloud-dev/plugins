@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { initialViewState } from '@/app/state/viewState'
+import { initialViewState } from '@/state/viewState'
 import { followed } from './followed.ts'
 
 const now = (id: string) => (id === 'new-1' ? 'home/abc' : id)

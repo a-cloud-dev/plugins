@@ -1,4 +1,4 @@
-import { LABEL_SIGNALS, SIGNAL_LIGHT, type Signal } from '@/ui/theme/signal'
+import { LABEL_SIGNALS, SIGNAL_LIGHT, type Signal } from '@/theme/signal'
 
 export type CalendarColor = { signal: Signal; hex: string }
 

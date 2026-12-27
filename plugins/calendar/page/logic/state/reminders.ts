@@ -1,4 +1,4 @@
-import type { Formatter } from '@/ui/schedule/format'
+import type { Formatter } from '@/schedule/format'
 import type { CalendarTranslator } from '../messages'
 import type { EditorDraft } from './editorDraft'
 import type { CalendarPrefs } from './prefs'

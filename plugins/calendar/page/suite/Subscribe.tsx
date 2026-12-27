@@ -1,9 +1,9 @@
 import { Checkbox, Dialog, Form, Select, TextField, useEffect, useState } from '@a-cloud/ui'
 import type { FeedRequest, FeedTrouble, Region } from '@/host/api'
-import { feedsApi } from '@/app/data/feeds'
-import type { CalendarInfo } from '@/app/engine/model'
-import { countries, homeCountry } from '@/app/engine/countries'
-import { useEnv } from '@/app/state/env'
+import { feedsApi } from '@/data/feeds'
+import type { CalendarInfo } from '@/engine/model'
+import { countries, homeCountry } from '@/engine/countries'
+import { useEnv } from '@/state/env'
 import { Buttons, ColourSelect, type FormProps } from './CalendarForms.tsx'
 import { freeColour } from './colours.ts'
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { makeFormatter } from '@/ui/schedule/format'
+import { makeFormatter } from '@/schedule/format'
 import { calendarTranslator } from '../messages'
 import { draftFromInterval } from './editorDraft'
 import { dayReminderOf, minutesOfDay, remindersFor, reminderText, usualMinutes, withReminders } from './reminders'

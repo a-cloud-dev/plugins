@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { makeEvent } from '@/app/engine/build'
-import { expandEvent } from '@/app/engine/expand'
-import type { CalendarInfo, Participant } from '@/app/engine/model'
+import { makeEvent } from '@/engine/build'
+import { expandEvent } from '@/engine/expand'
+import type { CalendarInfo, Participant } from '@/engine/model'
 import { entriesOf, forPaper, keyOf } from './entries.ts'
 
 const DAY = Date.parse('2026-06-17T00:00:00Z')

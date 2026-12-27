@@ -1,8 +1,8 @@
 import { Checkbox, DateField, Row, Stack, TimeField } from '@a-cloud/ui'
-import { draftFromInterval, endAfter, intervalFromDraft, withStart, type EditorDraft } from '@/app/state/editorDraft'
-import { useEnv } from '@/app/state/env'
+import { draftFromInterval, endAfter, intervalFromDraft, withStart, type EditorDraft } from '@/state/editorDraft'
+import { useEnv } from '@/state/env'
 import { switched } from './switched.ts'
-import type { Interval } from '@/ui/schedule/machine'
+import type { Interval } from '@/schedule/machine'
 
 type Props = { interval: Interval; minutes: number; onChange: (interval: Interval) => void }
 

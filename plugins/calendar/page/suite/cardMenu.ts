@@ -1,11 +1,11 @@
 import type { ComponentProps } from '@a-cloud/ui'
-import { isMe } from '@/app/engine/identity'
-import type { CalendarInfo, ParticipationStatus } from '@/app/engine/model'
-import type { Occurrence } from '@/app/engine/occurrence'
-import { homeFor } from '@/app/state/editorDraft'
-import type { CalendarEnv } from '@/app/state/env'
-import { canPassOn, canWrite, mayChange } from '@/app/state/forward'
-import { allReachable } from '@/app/ui/links'
+import { isMe } from '@/engine/identity'
+import type { CalendarInfo, ParticipationStatus } from '@/engine/model'
+import type { Occurrence } from '@/engine/occurrence'
+import { homeFor } from '@/state/editorDraft'
+import type { CalendarEnv } from '@/state/env'
+import { canPassOn, canWrite, mayChange } from '@/state/forward'
+import { allReachable } from '@/ui/links'
 
 type Items = ComponentProps<'Menu'>['items']
 const ANSWERS = [['accepted', 'cal.rsvp.yes'], ['tentative', 'cal.rsvp.maybe'], ['declined', 'cal.rsvp.no']] as const

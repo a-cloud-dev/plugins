@@ -1,10 +1,10 @@
 import { Button, Row, Stack, Text, TextField, ToggleChip, useState } from '@a-cloud/ui'
-import { isMe } from '@/app/engine/identity'
-import type { Proposed, Said } from '@/app/engine/model'
-import type { Occurrence } from '@/app/engine/occurrence'
-import { useEnv } from '@/app/state/env'
-import { isMailAddress } from '@/app/state/named'
-import { canPropose } from '@/app/state/proposal'
+import { isMe } from '@/engine/identity'
+import type { Proposed, Said } from '@/engine/model'
+import type { Occurrence } from '@/engine/occurrence'
+import { useEnv } from '@/state/env'
+import { isMailAddress } from '@/state/named'
+import { canPropose } from '@/state/proposal'
 import { Propose } from './Propose.tsx'
 
 const LONGEST_NOTE = 500

@@ -1,4 +1,4 @@
-import { monthWeekStarts, timeGridDays } from '@/ui/schedule/range'
+import { monthWeekStarts, timeGridDays } from '@/schedule/range'
 import { addMonthsToDay, dayOfYmd, ymdOfDay } from '../engine/time'
 
 export type ViewKind = 'day' | '4days' | 'week' | 'workweek' | 'month' | 'year' | 'agenda'

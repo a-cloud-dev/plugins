@@ -1,8 +1,8 @@
 import { Button, Dialog, FileField, ProgressBar, Row, Stack, Text, useCall, useState } from '@a-cloud/ui'
-import { calendarsApi } from '@/app/data/calendars'
-import { icsOfCsv } from '@/app/data/csv'
-import type { CalendarInfo } from '@/app/engine/model'
-import { useEnv } from '@/app/state/env'
+import { calendarsApi } from '@/data/calendars'
+import { icsOfCsv } from '@/data/csv'
+import type { CalendarInfo } from '@/engine/model'
+import { useEnv } from '@/state/env'
 
 type Props = { calendar: CalendarInfo; tell: (message: string) => void; onDone: () => void; onClose: () => void }
 

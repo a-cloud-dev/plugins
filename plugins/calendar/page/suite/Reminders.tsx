@@ -1,9 +1,9 @@
 import { Button, Callout, Checkbox, Dialog, List, Section, Stack, Text, useEffect, useState } from '@a-cloud/ui'
 import type { CalendarWatched } from '@/host/api'
-import { calendarsApi } from '@/app/data/calendars'
-import type { CalendarInfo } from '@/app/engine/model'
-import { useEnv } from '@/app/state/env'
-import { remindersFor } from '@/app/state/reminders'
+import { calendarsApi } from '@/data/calendars'
+import type { CalendarInfo } from '@/engine/model'
+import { useEnv } from '@/state/env'
+import { remindersFor } from '@/state/reminders'
 import { Buttons, useRequest } from './CalendarForms.tsx'
 import { EditorAlerts } from './EditorAlerts.tsx'
 

@@ -1,5 +1,5 @@
 import { definePlugin, useNarrow, useState } from '@a-cloud/ui'
-import { dayNumberOf, zoneTable } from '@/app/engine/time'
+import { dayNumberOf, zoneTable } from '@/engine/time'
 import { de, en } from './messages.ts'
 import { useSuiteState, type CalendarProps } from './suite/env.ts'
 import { Suite, type Place } from './suite/Suite.tsx'

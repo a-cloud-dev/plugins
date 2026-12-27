@@ -1,6 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { Locale } from '@/host/i18n'
-import type { Formatter } from '@/ui/schedule/format'
+import type { Formatter } from '@/schedule/format'
 import type { BusyInterval, Person } from '../engine/model'
 import type { CalendarTranslator } from '../messages'
 import type { CalendarPrefs } from './prefs'

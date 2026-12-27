@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { formatLocal, parseLocal } from '../engine/time'
-import { makeFormatter } from '@/ui/schedule/format'
+import { makeFormatter } from '@/schedule/format'
 import { parseQuick } from './parse'
 
 const read = (text: string, language: 'en' | 'de') => {

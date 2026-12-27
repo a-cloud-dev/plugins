@@ -1,9 +1,9 @@
 import { Button, IconButton, Row, Section, Select, SidePanel, Stack, Switch, Text, TextField } from '@a-cloud/ui'
 import type { CalendarSettings } from '@/host/api'
-import { useEnv } from '@/app/state/env'
-import { VIEW_ORDER } from '@/app/state/range'
-import { reminderText, usualMinutes } from '@/app/state/reminders'
-import { zoneOptions } from '@/app/state/zones'
+import { useEnv } from '@/state/env'
+import { VIEW_ORDER } from '@/state/range'
+import { reminderText, usualMinutes } from '@/state/reminders'
+import { zoneOptions } from '@/state/zones'
 import { WorkHours } from './WorkHours.tsx'
 
 type Change = (change: Partial<CalendarSettings>) => void

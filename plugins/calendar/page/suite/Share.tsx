@@ -1,9 +1,9 @@
 import { Button, Dialog, List, ListItem, PeopleField, Row, Select, Stack, Switch, Text, useEffect, useState, type ComponentProps } from '@a-cloud/ui'
 import type { CalendarShare, Party, ShareRole } from '@/host/api'
-import { findParties } from '@/app/data/people'
-import { sharesApi } from '@/app/data/shares'
-import type { CalendarInfo } from '@/app/engine/model'
-import { useEnv } from '@/app/state/env'
+import { findParties } from '@/data/people'
+import { sharesApi } from '@/data/shares'
+import type { CalendarInfo } from '@/engine/model'
+import { useEnv } from '@/state/env'
 
 type Props = { calendar: CalendarInfo; tell: (message: string) => void; onClose: () => void }
 

@@ -1,12 +1,12 @@
 import { Button, Dialog, Stack, type ComponentProps } from '@a-cloud/ui'
-import type { Occurrence } from '@/app/engine/occurrence'
-import type { Scope } from '@/app/engine/series'
-import { useEnv } from '@/app/state/env'
-import { isFromOutside } from '@/app/state/forward'
-import type { ViewAction, ViewState } from '@/app/state/viewState'
-import { alignedPatch } from '@/app/state/repeat'
-import type { KeptWords } from '@/app/views/keptWords'
-import type { createActions } from '@/app/views/pageActions'
+import type { Occurrence } from '@/engine/occurrence'
+import type { Scope } from '@/engine/series'
+import { useEnv } from '@/state/env'
+import { isFromOutside } from '@/state/forward'
+import type { ViewAction, ViewState } from '@/state/viewState'
+import { alignedPatch } from '@/state/repeat'
+import type { KeptWords } from '@/views/keptWords'
+import type { createActions } from '@/views/pageActions'
 
 type Props = { view: ViewState; dispatch: (action: ViewAction) => void; occurrences: ReadonlyMap<string, Occurrence>; actions: ReturnType<typeof createActions>; words: KeptWords; onRemoved: (occurrence: Occurrence) => void }
 type AskProps = Pick<ComponentProps<'Dialog'>, 'title'> & { choices: readonly Scope[]; onChoose: (scope: Scope) => void; onClose: () => void }

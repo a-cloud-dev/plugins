@@ -1,6 +1,6 @@
 import { Button, IconButton, Row, Select, Stack, TimeField, useState } from '@a-cloud/ui'
-import { useEnv } from '@/app/state/env'
-import { dayReminderOf, minutesOfDay, reminderText } from '@/app/state/reminders'
+import { useEnv } from '@/state/env'
+import { dayReminderOf, minutesOfDay, reminderText } from '@/state/reminders'
 import { NumberField } from './EditorRepeat.tsx'
 
 type Props = { minutes: readonly number[]; allDay: boolean; most?: number; onChange: (minutes: number[]) => void }

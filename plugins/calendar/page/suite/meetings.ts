@@ -1,5 +1,5 @@
-import type { CalendarInfo } from '@/app/engine/model'
-import type { Occurrence } from '@/app/engine/occurrence'
+import type { CalendarInfo } from '@/engine/model'
+import type { Occurrence } from '@/engine/occurrence'
 
 export type Meeting = { main: Occurrence; others: readonly Occurrence[] }
 

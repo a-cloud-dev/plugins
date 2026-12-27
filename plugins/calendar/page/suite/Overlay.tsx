@@ -1,4 +1,4 @@
-import type { Occurrence } from '@/app/engine/occurrence'
+import type { Occurrence } from '@/engine/occurrence'
 import { GoToDate } from './GoToDate.tsx'
 import { Forward, Write } from './Passing.tsx'
 

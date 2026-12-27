@@ -1,9 +1,9 @@
 import { MonthPicker, NavAction, NavItem, NavSection, Dialog, Stack, Button, type ComponentProps } from '@a-cloud/ui'
-import { isTrouble } from '@/app/data/feeds'
-import { isOwn, type CalendarInfo } from '@/app/engine/model'
-import { useEnv } from '@/app/state/env'
-import { dayNumberOf, zoneTable } from '@/app/engine/time'
-import type { Signal } from '@/ui/theme/signal'
+import { isTrouble } from '@/data/feeds'
+import { isOwn, type CalendarInfo } from '@/engine/model'
+import { useEnv } from '@/state/env'
+import { dayNumberOf, zoneTable } from '@/engine/time'
+import type { Signal } from '@/theme/signal'
 import type { Managed } from './Managing.tsx'
 
 type Items = NonNullable<ComponentProps<'NavItem'>['menu']>

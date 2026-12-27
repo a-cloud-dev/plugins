@@ -1,4 +1,4 @@
-import type { Formatter } from '@/ui/schedule/format'
+import type { Formatter } from '@/schedule/format'
 import { MS_DAY } from '../engine/time'
 
 type ZoneOption = { value: string; label: string; text: string }

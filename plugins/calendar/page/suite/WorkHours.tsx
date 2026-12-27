@@ -1,7 +1,7 @@
 import { Button, Menu, Properties, Property, Row, Stack, Text, TimeField, useState } from '@a-cloud/ui'
 import type { WorkSpan } from '@/host/api'
-import { useEnv } from '@/app/state/env'
-import { isWorkable, spansOf, withDay } from '@/app/state/work'
+import { useEnv } from '@/state/env'
+import { isWorkable, spansOf, withDay } from '@/state/work'
 import { clockOf, minutesIn } from './minutes.ts'
 
 type Spans = readonly WorkSpan[]

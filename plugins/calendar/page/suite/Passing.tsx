@@ -1,8 +1,8 @@
 import { Button, Dialog, Form, PeopleField, Row, TextField, useState, type ComponentProps } from '@a-cloud/ui'
-import { findParties, passOn, writeTo } from '@/app/data/people'
-import { isMe } from '@/app/engine/identity'
-import type { Occurrence } from '@/app/engine/occurrence'
-import { useEnv } from '@/app/state/env'
+import { findParties, passOn, writeTo } from '@/data/people'
+import { isMe } from '@/engine/identity'
+import type { Occurrence } from '@/engine/occurrence'
+import { useEnv } from '@/state/env'
 
 type Field = ComponentProps<'PeopleField'>
 type Tell = (message: string) => void

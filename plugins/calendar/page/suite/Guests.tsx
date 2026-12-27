@@ -1,9 +1,9 @@
 import { Button, List, ListItem, Row, Stack, Text } from '@a-cloud/ui'
-import { isMe } from '@/app/engine/identity'
-import type { ParticipationStatus, Proposed } from '@/app/engine/model'
-import type { Occurrence } from '@/app/engine/occurrence'
-import { useEnv } from '@/app/state/env'
-import { isStanding } from '@/app/state/proposal'
+import { isMe } from '@/engine/identity'
+import type { ParticipationStatus, Proposed } from '@/engine/model'
+import type { Occurrence } from '@/engine/occurrence'
+import { useEnv } from '@/state/env'
+import { isStanding } from '@/state/proposal'
 import { proposedText } from './Propose.tsx'
 
 const REPLIES = [

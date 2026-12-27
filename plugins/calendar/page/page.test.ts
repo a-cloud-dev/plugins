@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
-import { makeEvent } from '@/app/engine/build'
+import { makeEvent } from '@/engine/build'
 import './index.tsx'
 
 const DAY = 86_400

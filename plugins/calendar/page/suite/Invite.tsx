@@ -1,9 +1,9 @@
 import { PeopleField, useState, type ComponentProps } from '@a-cloud/ui'
-import { findGuests } from '@/app/data/people'
-import { isMe } from '@/app/engine/identity'
-import type { Guest } from '@/app/state/editorDraft'
-import { useEnv } from '@/app/state/env'
-import { isMailAddress } from '@/app/state/named'
+import { findGuests } from '@/data/people'
+import { isMe } from '@/engine/identity'
+import type { Guest } from '@/state/editorDraft'
+import { useEnv } from '@/state/env'
+import { isMailAddress } from '@/state/named'
 
 type Field = ComponentProps<'PeopleField'>
 type Person = Field['value'][number]

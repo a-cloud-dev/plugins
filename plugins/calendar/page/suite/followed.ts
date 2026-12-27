@@ -1,4 +1,4 @@
-import type { ViewState } from '@/app/state/viewState'
+import type { ViewState } from '@/state/viewState'
 
 type Now = (eventId: string) => string
 

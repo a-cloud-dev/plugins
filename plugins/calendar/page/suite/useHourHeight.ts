@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from '@a-cloud/ui'
-import type { CalendarPrefs } from '@/app/state/prefs'
+import type { CalendarPrefs } from '@/state/prefs'
 
 const LEAST = 24
 const MOST = 120

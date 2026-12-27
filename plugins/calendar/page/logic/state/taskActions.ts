@@ -1,5 +1,5 @@
 import type { Task, TaskWish } from '@/host/api'
-import type { ScheduleChange, ScheduleSpan } from '@/ui/schedule/types'
+import type { ScheduleChange, ScheduleSpan } from '@/schedule/types'
 import { notify, notifyError } from '@/host/notices'
 import { trashApi } from '../data/trash'
 import { canEdit } from '../engine/model'

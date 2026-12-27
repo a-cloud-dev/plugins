@@ -1,14 +1,14 @@
 import { Button, Callout, Chart, Properties, Property, SidePanel, Stack, Tabs, Text, useEffect, useState } from '@a-cloud/ui'
 import { hear } from '@/host/link'
-import { allIn } from '@/app/data/loadRange'
-import { expandEvent } from '@/app/engine/expand'
-import type { CalendarEvent, CalendarInfo } from '@/app/engine/model'
-import { MS_DAY, zoneTable } from '@/app/engine/time'
-import { mine } from '@/app/state/due'
-import { useEnv } from '@/app/state/env'
-import { daysOf, spentIn, workIn, type Period } from '@/app/state/spent'
-import { CALENDAR_COLORS, signalFor } from '@/app/ui/palette'
-import type { Signal } from '@/ui/theme/signal'
+import { allIn } from '@/data/loadRange'
+import { expandEvent } from '@/engine/expand'
+import type { CalendarEvent, CalendarInfo } from '@/engine/model'
+import { MS_DAY, zoneTable } from '@/engine/time'
+import { mine } from '@/state/due'
+import { useEnv } from '@/state/env'
+import { daysOf, spentIn, workIn, type Period } from '@/state/spent'
+import { CALENDAR_COLORS, signalFor } from '@/ui/palette'
+import type { Signal } from '@/theme/signal'
 
 type Props = { calendars: readonly CalendarInfo[]; signals: ReadonlyMap<string, Signal>; day: number; onClose: () => void }
 

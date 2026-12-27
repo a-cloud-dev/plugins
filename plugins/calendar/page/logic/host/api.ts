@@ -1,7 +1,7 @@
-import type { CalendarEvent, CalendarInfo, EventFields, EventPatch, RecurrenceRule } from '@/app/engine/model'
-import type { Scope } from '@/app/engine/series'
-import type { EditorDraft } from '@/app/state/editorDraft'
-import type { ViewKind } from '@/app/state/range'
+import type { CalendarEvent, CalendarInfo, EventFields, EventPatch, RecurrenceRule } from '@/engine/model'
+import type { Scope } from '@/engine/series'
+import type { EditorDraft } from '@/state/editorDraft'
+import type { ViewKind } from '@/state/range'
 
 export type WorkSpan = { day: number; start: number; end: number }
 export type HourClock = 'auto' | '12' | '24'

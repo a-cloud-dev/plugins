@@ -1,7 +1,7 @@
 import { Button, Callout, Dialog, List, ListItem, Row, SearchField, Stack, Text, useEffect, useState } from '@a-cloud/ui'
 import type { CalendarOffer } from '@/host/api'
-import { offersApi, offersWith } from '@/app/data/offers'
-import { useEnv } from '@/app/state/env'
+import { offersApi, offersWith } from '@/data/offers'
+import { useEnv } from '@/state/env'
 import type { FormProps } from './CalendarForms.tsx'
 
 const SEARCHED_FROM = 8

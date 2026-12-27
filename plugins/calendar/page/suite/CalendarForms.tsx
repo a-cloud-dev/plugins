@@ -1,10 +1,10 @@
 import { Button, Dialog, Form, Row, Select, Stack, Text, TextField, useState, type ComponentProps } from '@a-cloud/ui'
-import { calendarsApi } from '@/app/data/calendars'
-import { feedsApi, isTrouble } from '@/app/data/feeds'
-import type { CalendarInfo } from '@/app/engine/model'
-import { dayNumberOf, zoneTable } from '@/app/engine/time'
-import { useEnv } from '@/app/state/env'
-import { CALENDAR_COLORS, signalFor } from '@/app/ui/palette'
+import { calendarsApi } from '@/data/calendars'
+import { feedsApi, isTrouble } from '@/data/feeds'
+import type { CalendarInfo } from '@/engine/model'
+import { dayNumberOf, zoneTable } from '@/engine/time'
+import { useEnv } from '@/state/env'
+import { CALENDAR_COLORS, signalFor } from '@/ui/palette'
 import { freeColour, hexOf } from './colours.ts'
 
 export type FormProps = { reload: () => Promise<void>; onClose: () => void }

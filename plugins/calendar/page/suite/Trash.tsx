@@ -1,9 +1,9 @@
 import { Button, Callout, Empty, List, ListItem, Row, Section, SidePanel, Stack, Text, Dialog, useEffect, useState } from '@a-cloud/ui'
-import { trashApi } from '@/app/data/trash'
-import { nearest } from '@/app/engine/nearest'
-import { dayNumberOf, zoneTable } from '@/app/engine/time'
-import { useEnv, type CalendarEnv } from '@/app/state/env'
-import { dueWords } from '@/app/state/taskWords'
+import { trashApi } from '@/data/trash'
+import { nearest } from '@/engine/nearest'
+import { dayNumberOf, zoneTable } from '@/engine/time'
+import { useEnv, type CalendarEnv } from '@/state/env'
+import { dueWords } from '@/state/taskWords'
 import type { Thrown } from '@/host/api'
 
 type Listed = { thrown: Thrown[]; next: number | null }

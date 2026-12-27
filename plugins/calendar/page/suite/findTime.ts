@@ -1,7 +1,7 @@
-import { suggestSlots, workingIntervals, type Suggestion } from '@/app/engine/availability'
-import type { BusyInterval, CalendarInfo, Person } from '@/app/engine/model'
-import { MS_DAY, MS_MINUTE } from '@/app/engine/time'
-import { LABEL_SIGNALS, type Signal } from '@/ui/theme/signal'
+import { suggestSlots, workingIntervals, type Suggestion } from '@/engine/availability'
+import type { BusyInterval, CalendarInfo, Person } from '@/engine/model'
+import { MS_DAY, MS_MINUTE } from '@/engine/time'
+import { LABEL_SIGNALS, type Signal } from '@/theme/signal'
 
 export const FIND_WINDOW_MS = 14 * MS_DAY
 export const DURATIONS = [15, 30, 45, 60, 90, 120] as const

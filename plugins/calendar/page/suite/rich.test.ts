@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { isFormatted, plainOf } from '@/app/text/rich'
+import { isFormatted, plainOf } from '@/text/rich'
 import { docOf, htmlOfDoc } from './rich.ts'
 
 const bullet = (level: number, text = '•') => ({ list: { numId: null, level, kind: 'bullet', format: 'bullet', text } })

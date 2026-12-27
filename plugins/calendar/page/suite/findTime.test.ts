@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { FULL_RIGHTS, type CalendarInfo, type Person } from '@/app/engine/model'
+import { FULL_RIGHTS, type CalendarInfo, type Person } from '@/engine/model'
 import { laneOf, personSignals, suggestionsFor } from './findTime.ts'
 
 const HOUR = 3_600_000

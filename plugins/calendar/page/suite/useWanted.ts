@@ -1,9 +1,9 @@
 import { useEffect, useState } from '@a-cloud/ui'
-import { dayNumberOf, zoneTable } from '@/app/engine/time'
-import { useTaskState, type CalendarEnv } from '@/app/state/env'
-import { hiddenHomeOf } from '@/app/state/hidden'
-import { keyOf } from '@/app/state/taskTimes'
-import type { ViewAction } from '@/app/state/viewState'
+import { dayNumberOf, zoneTable } from '@/engine/time'
+import { useTaskState, type CalendarEnv } from '@/state/env'
+import { hiddenHomeOf } from '@/state/hidden'
+import { keyOf } from '@/state/taskTimes'
+import type { ViewAction } from '@/state/viewState'
 import type { Meeting } from './meetings.ts'
 
 type Wanted = { uid: string; day: number | null }

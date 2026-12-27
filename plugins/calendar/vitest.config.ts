@@ -8,6 +8,6 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const reactOfTheKit = dirname(createRequire(realpathSync(here('./node_modules/@a-cloud/ui/package.json'))).resolve('react'))
 
 export default defineConfig({
-  resolve: { alias: { '@': here('./surface'), react: reactOfTheKit } },
-  test: { include: ['surface/**/*.test.ts', 'page/**/*.test.ts'] },
+  resolve: { alias: { '@': here('./page/logic'), react: reactOfTheKit } },
+  test: { include: ['page/**/*.test.ts'] },
 })

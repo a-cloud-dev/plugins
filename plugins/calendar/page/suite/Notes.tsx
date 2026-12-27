@@ -1,5 +1,5 @@
 import { Button, Callout, Dialog, FileLink, Row, useT } from '@a-cloud/ui'
-import { useEnv } from '@/app/state/env'
+import { useEnv } from '@/state/env'
 
 type NotesProps = { isEmpty: boolean; isFailed: boolean; onCreate: () => void; onAdd: () => void; onClose: () => void; onRetry: () => void }
 

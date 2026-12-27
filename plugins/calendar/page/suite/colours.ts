@@ -1,7 +1,7 @@
-import type { CalendarInfo } from '@/app/engine/model'
-import type { CalendarEnv } from '@/app/state/env'
-import { CALENDAR_COLORS, DEFAULT_COLOR, signalFor } from '@/app/ui/palette'
-import type { Signal } from '@/ui/theme/signal'
+import type { CalendarInfo } from '@/engine/model'
+import type { CalendarEnv } from '@/state/env'
+import { CALENDAR_COLORS, DEFAULT_COLOR, signalFor } from '@/ui/palette'
+import type { Signal } from '@/theme/signal'
 
 export const OWN_COLOUR = 'calendar'
 

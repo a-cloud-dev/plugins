@@ -1,6 +1,6 @@
 import type { Doc } from '@a-cloud/ui'
-import { htmlOf, parseRich, type Branch, type Rich } from '@/app/text/rich'
-import { piecesOf } from '@/app/ui/links'
+import { htmlOf, parseRich, type Branch, type Rich } from '@/text/rich'
+import { piecesOf } from '@/ui/links'
 
 type Marks = NonNullable<Doc['marks']>
 type ListTag = 'ul' | 'ol'

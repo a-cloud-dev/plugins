@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { makeEvent } from '@/app/engine/build'
-import { expandEvent } from '@/app/engine/expand'
-import { FULL_RIGHTS, type CalendarEvent, type CalendarInfo } from '@/app/engine/model'
+import { makeEvent } from '@/engine/build'
+import { expandEvent } from '@/engine/expand'
+import { FULL_RIGHTS, type CalendarEvent, type CalendarInfo } from '@/engine/model'
 import { meetingsOf } from './meetings.ts'
 
 const home = (id: string, owner: string | null, mayReadItems = true): CalendarInfo => ({ id, name: id, color: '#3b7bd4', kind: 'personal', rights: { ...FULL_RIGHTS, mayReadItems }, isVisible: true, owner, leavable: false, timeZone: null })

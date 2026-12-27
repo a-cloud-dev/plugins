@@ -1,9 +1,9 @@
 import { Button, DateField, Row, Stack, Text, TimeField, useState } from '@a-cloud/ui'
-import type { Proposed } from '@/app/engine/model'
-import type { Occurrence } from '@/app/engine/occurrence'
-import { MS_DAY, zoneTable } from '@/app/engine/time'
-import { useEnv, type CalendarEnv } from '@/app/state/env'
-import { daysOf, proposedAt, wishOf } from '@/app/state/proposal'
+import type { Proposed } from '@/engine/model'
+import type { Occurrence } from '@/engine/occurrence'
+import { MS_DAY, zoneTable } from '@/engine/time'
+import { useEnv, type CalendarEnv } from '@/state/env'
+import { daysOf, proposedAt, wishOf } from '@/state/proposal'
 import { clockOf, minutesIn } from './minutes.ts'
 
 export function proposedText({ start, end }: Proposed, { fmt, displayZone }: CalendarEnv, allDay: boolean): string {

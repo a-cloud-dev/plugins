@@ -1,4 +1,4 @@
-import type { Interval } from '@/ui/schedule/machine'
+import type { Interval } from '@/schedule/machine'
 import type { EventPatch, RecurrenceRule, Said } from '../engine/model'
 import { LIST_DAYS, longerList, type ViewKind } from './range'
 import type { EditorDraft, Guest } from './editorDraft'
