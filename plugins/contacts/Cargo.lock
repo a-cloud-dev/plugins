@@ -18,6 +18,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "acloud-dav"
+version = "0.96.0"
+dependencies = [
+ "acloud",
+ "percent-encoding",
+ "quick-xml",
+]
+
+[[package]]
 name = "acloud-gate"
 version = "0.96.0"
 dependencies = [
@@ -153,10 +162,9 @@ name = "contacts"
 version = "0.3.7"
 dependencies = [
  "acloud",
+ "acloud-dav",
  "base64",
  "csv",
- "percent-encoding",
- "quick-xml",
  "serde",
  "sha2 0.10.9",
  "unicode-normalization",

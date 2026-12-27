@@ -1,7 +1,7 @@
+use super::Node;
 use super::fields::{Address, Labeled};
-use super::line::{Prop, escape};
-use super::node::Node;
 use super::read::{self, Groups, base_name, group_labels, group_of};
+use super::{Prop, escape};
 
 fn is_type(label: &str) -> bool {
     !label.is_empty()

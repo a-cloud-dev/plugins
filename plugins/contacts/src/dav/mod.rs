@@ -1,135 +1,37 @@
 mod books;
-mod cards;
-mod collections;
+mod entries;
+mod fault;
 mod filters;
 mod large;
-mod multistatus;
-mod path;
-mod propfind;
-mod props;
-mod refusal;
-mod report;
-mod rows;
-mod xml;
+mod tree;
+mod write;
 
 use acloud::http::Response;
+use acloud::serve::Served;
+use acloud_dav::{CARDDAV, Dav};
 
 pub use large::forget_old as forget_replies;
 
-use books::Library;
-use refusal::{Answer, METHODS, Refusal};
-use xml::tree::Element;
+const METHODS: &str =
+    "OPTIONS, GET, HEAD, DELETE, PROPFIND, PUT, PROPPATCH, COPY, MOVE, REPORT, MKCOL";
+const LARGEST_QUESTION: usize = 1024 * 1024;
 
-const XML: &str = "application/xml; charset=utf-8";
-pub const LARGEST_QUESTION: usize = 1024 * 1024;
-
-pub struct Request {
-    pub method: String,
-    pub path: String,
-    pub headers: Vec<(String, String)>,
-    pub body: Vec<u8>,
-    pub is_too_large: bool,
+fn server() -> Dav {
+    Dav::new("/remote.php/dav/addressbooks/users/")
+        .namespace("card", CARDDAV)
+        .props(&[
+            (entries::DESCRIPTION, true),
+            (entries::SUPPORTED_DATA, false),
+            (entries::SUPPORTED_COLLATIONS, false),
+            (entries::MAX_RESOURCE_SIZE, false),
+            (entries::ADDRESS_DATA, false),
+            (entries::READ_ONLY, false),
+        ])
+        .multiget(entries::MULTIGET)
+        .largest(LARGEST_QUESTION)
+        .methods(METHODS)
 }
 
-struct Call<'a> {
-    request: Request,
-    account: &'a str,
-    parts: Vec<String>,
-    base: String,
-}
-
-impl<'a> Call<'a> {
-    fn new(request: Request, account: &'a str) -> Answer<Self> {
-        let mut parts = path::parts(&request.path).ok_or_else(Refusal::not_found)?;
-        if parts.is_empty() || !parts[0].eq_ignore_ascii_case(account) {
-            return Err(Refusal::not_found());
-        }
-        parts.remove(0);
-        Ok(Self {
-            base: path::home(account),
-            account,
-            request,
-            parts,
-        })
-    }
-
-    fn header(&self, name: &str) -> Option<&str> {
-        let mut all = self.request.headers.iter();
-        all.find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.as_str())
-    }
-
-    fn wants_minimal(&self) -> bool {
-        let is_brief = self
-            .header("brief")
-            .is_some_and(|value| value.trim().eq_ignore_ascii_case("t"));
-        let mut wishes = self.request.headers.iter();
-        is_brief
-            || wishes.any(|(name, value)| {
-                name.eq_ignore_ascii_case("prefer")
-                    && value
-                        .split(',')
-                        .any(|wish| wish.trim().eq_ignore_ascii_case("return=minimal"))
-            })
-    }
-
-    fn body(&self, limit: usize) -> Answer<&str> {
-        if self.request.is_too_large || self.request.body.len() > limit {
-            return Err(Refusal::too_large(limit));
-        }
-        std::str::from_utf8(&self.request.body)
-            .map_err(|_| Refusal::bad_request("The request body is not UTF-8"))
-    }
-
-    fn question(&self) -> Answer<Option<Element>> {
-        xml::tree::parse(self.body(LARGEST_QUESTION)?)
-    }
-
-    fn place(&self) -> Vec<&str> {
-        self.parts.iter().map(String::as_str).collect()
-    }
-
-    fn library(&self) -> Answer<Library> {
-        Library::open()
-    }
-
-    fn prefix(&self, segment: &str) -> String {
-        let mut prefix = self.base.clone();
-        path::encode_segment(&mut prefix, segment);
-        prefix.push('/');
-        prefix
-    }
-}
-
-fn plain(status: u16, headers: &[(&str, &str)]) -> Response {
-    let mut response = Response::new(status, "text/plain; charset=utf-8", Vec::new());
-    let headers = headers
-        .iter()
-        .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()));
-    response.headers.extend(headers);
-    response
-}
-
-fn handle(call: &Call<'_>) -> Answer<Response> {
-    match call.request.method.as_str() {
-        "OPTIONS" => Ok(plain(200, &[("allow", METHODS)])),
-        "PROPFIND" => propfind::handle(call),
-        "REPORT" => report::handle(call),
-        "GET" => cards::get(call, false),
-        "HEAD" => cards::get(call, true),
-        "PUT" => cards::put(call),
-        "DELETE" => cards::delete(call),
-        "COPY" => cards::transfer(call, false),
-        "MOVE" => cards::transfer(call, true),
-        "MKCOL" => collections::make(call),
-        "PROPPATCH" => collections::proppatch(call),
-        other => Err(Refusal::not_allowed(format!(
-            "The {other} method is not allowed here"
-        ))),
-    }
-}
-
-pub fn answer(request: Request, account: &str) -> Response {
-    let answered = Call::new(request, account).and_then(|call| handle(&call));
-    answered.unwrap_or_else(Refusal::into_response)
+pub fn answer(request: Served, account: String) -> Response {
+    server().answer(request, &tree::Contacts { account })
 }

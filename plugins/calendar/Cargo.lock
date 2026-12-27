@@ -18,6 +18,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "acloud-dav"
+version = "0.96.0"
+dependencies = [
+ "acloud",
+ "percent-encoding",
+ "quick-xml",
+]
+
+[[package]]
 name = "acloud-gate"
 version = "0.96.0"
 dependencies = [
@@ -148,13 +157,13 @@ name = "calendar"
 version = "3.9.1"
 dependencies = [
  "acloud",
+ "acloud-dav",
  "calcard",
  "chrono",
  "chrono-tz",
  "hmac",
  "md-5",
  "percent-encoding",
- "quick-xml",
  "serde",
  "sha2",
  "subtle",

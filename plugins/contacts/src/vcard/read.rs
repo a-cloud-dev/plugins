@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
+use super::Node;
 use super::fields::{Address, Fields, Labeled};
-use super::line::{Prop, unescape};
-use super::node::Node;
+use super::{Prop, unescape};
 
 pub const STAR: &str = "starred";
 pub const CUSTOM: &str = "X-ACLOUD-FIELD";

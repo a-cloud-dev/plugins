@@ -1,9 +1,9 @@
 use acloud::prelude::*;
 
+use super::Node;
 use super::fields::{Fields, Patch};
-use super::line::{Prop, escape};
-use super::node::Node;
 use super::read::{self, props};
+use super::{Prop, escape};
 use super::{shown_name, sync};
 use crate::dates;
 

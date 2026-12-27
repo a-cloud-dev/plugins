@@ -1,5 +1,5 @@
-use super::line::Prop;
-use super::node::Node;
+use super::Node;
+use super::Prop;
 use super::read::base_name;
 
 const OWN: [&str; 26] = [

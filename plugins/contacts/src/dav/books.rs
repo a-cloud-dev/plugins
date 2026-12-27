@@ -1,4 +1,5 @@
-use super::refusal::{Answer, Refusal};
+use acloud_dav::{Answer, Refusal};
+
 use crate::shelf::{self, Right, Shelf};
 
 const SHARED: &str = "_shared_by_";
