@@ -94,7 +94,7 @@ test('a rule holds for further projects, and one from elsewhere can only be left
   expect(reach.props.options.map((option) => option.label)).toEqual(['Operations (OPS)'])
   await page.change(reach, [])
   await page.fire(page.find('Form', 'Edit rule'), 'submit', null)
-  expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/rules/5', data: { rule: { name: 'Sort', projects: [] } } })
+  expect(page.visits.findLast((one) => one.method === 'put')).toMatchObject({ method: 'put', path: '/rules/5', data: { rule: { name: 'Sort', projects: [] } } })
   page.close()
 })
 

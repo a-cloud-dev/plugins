@@ -9,6 +9,8 @@ const berth = { id: 7, name: 'Berth', kind: 'text', options: [] }
 const furnished = { ...config, fields: [berth], versions: [{ id: 4, name: 'Spring', released: false, archived: false }] }
 const settings = { frame, project, config: furnished, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [{ id: 'maya', name: 'Maya' }] }
 
+const saved = (page: Awaited<ReturnType<typeof openPage>>) => page.visits.findLast((one) => !one.call && one.method !== 'get')
+
 async function begun() {
   const page = await openPage({ view: 'ProjectSettings', data: settings, visit: () => ({}) })
   await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
@@ -23,7 +25,7 @@ test('actions with several parts are filled in and kept as one', async () => {
   const choose = (kind: string) => page.change(page.find('Select', 'Then'), kind)
   const argument = async () => {
     await page.fire(page.find('Form', 'New rule'), 'submit', null)
-    const [action] = (page.visits.at(-1)!.data as Sent).rule.steps[0]!.actions
+    const [action] = (saved(page)!.data as Sent).rule.steps[0]!.actions
     await page.press(page.find('ListItem', 'Empty rule'))
     await page.change(page.find('TextField', 'Rule name'), 'Work')
     return JSON.parse(action!.argument) as unknown
@@ -52,7 +54,7 @@ test('a rule by the clock runs on chosen days', async () => {
   await page.change(page.find('Select', 'Then'), 'version')
   await page.fire(page.find('ToggleChip', 'Sunday'), 'change', false)
   await page.fire(page.find('Form', 'New rule'), 'submit', null)
-  const sent = (page.visits.at(-1)!.data as Sent).rule
+  const sent = (saved(page)!.data as Sent).rule
   expect(sent).toMatchObject({ hour: 9, zone: Intl.DateTimeFormat().resolvedOptions().timeZone })
   expect([sent.event, sent.days, sent.steps[0]!.actions[0]!.argument]).toEqual(['daily', [0, 1, 2, 3, 4, 5], '4'])
   page.close()
@@ -89,7 +91,7 @@ test('a step says whom it admits, what fits and what it does afterwards', async 
   expect(isReady()).toBe(true)
   await page.fire(page.find('Form', 'Any status → Done'), 'submit', null)
   const gate = { shapes: [{ field: 'summary', pattern: '^[A-Z]' }], who: 'people', people: ['maya'], except: 'mover', query: 'priority = High', told: 'Too calm', needs: [], assign: '', actions: [{ kind: 'resolution', argument: 'Done' }] }
-  expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'setGate', id: 20, gate } })
+  expect(saved(page)?.data).toMatchObject({ change: { action: 'setGate', id: 20, gate } })
   page.close()
 })
 
@@ -116,7 +118,7 @@ test('a step that runs once offers only what needs no issue', async () => {
   expect(values('Value')).toEqual(['initiator', 'maya'])
   expect(page.find('Button', 'Add “otherwise”').props.disabled).toBe(true)
   await page.fire(page.find('Form', 'New rule'), 'submit', null)
-  const sent = (page.visits.at(-1)!.data as Sent).rule
+  const sent = (saved(page)!.data as Sent).rule
   expect(sent.steps).toEqual([{ scope: 'once', query: '', otherwise: false, actions: [{ kind: 'notify', argument: 'initiator' }] }])
   page.close()
 })
@@ -127,7 +129,7 @@ test('every Monday one issue is a rule that is ready to save', async () => {
   await page.press(page.find('ListItem', 'Create an issue every Monday'))
   expect(page.find('Button', 'Save').props.disabled).not.toBe(true)
   await page.fire(page.find('Form', 'New rule'), 'submit', null)
-  const sent = (page.visits.at(-1)!.data as Sent).rule
+  const sent = (saved(page)!.data as Sent).rule
   expect([sent.event, sent.days]).toEqual(['daily', [0]])
   expect(JSON.parse(sent.steps[0]!.actions[0]!.argument)).toMatchObject({ summary: 'Weekly review {today}', tie: '' })
   page.close()
@@ -141,7 +143,7 @@ test('a rule listens to several events', async () => {
   await page.change(page.find('Select', 'Status'), String(config.statuses[0]!.id))
   await page.change(page.find('Select', 'Then'), 'flag')
   await page.fire(page.find('Form', 'New rule'), 'submit', null)
-  const sent = (page.visits.at(-1)!.data as Sent).rule
+  const sent = (saved(page)!.data as Sent).rule
   expect([sent.event, sent.also, sent.toStatusId]).toEqual(['created', ['moved', 'commented'], config.statuses[0]!.id])
   await page.press(page.find('ListItem', 'Empty rule'))
   await page.change(page.find('Select', 'When'), 'manual')
