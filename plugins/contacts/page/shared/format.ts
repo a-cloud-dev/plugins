@@ -11,7 +11,7 @@ export const fits = (held: object | string): boolean => (typeof held === 'string
 const LONGEST_PATH = 2000
 const EMPTY = ['tel:', 'sms:', 'mailto:']
 
-export const link = (path: string | null): string | undefined => (path === null || path.length > LONGEST_PATH || EMPTY.includes(path) ? undefined : path)
+export const link = (path: string | null, most = LONGEST_PATH): string | undefined => (path === null || path.length > most || EMPTY.includes(path) ? undefined : path)
 
 const MINUTE = 60
 const HOUR = 3600
