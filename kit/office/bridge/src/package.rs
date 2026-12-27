@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::io::{Cursor, Read, Write};
 
 use zip::write::SimpleFileOptions;
@@ -29,11 +30,12 @@ impl<'a> Package<'a> {
         Some(content)
     }
 
-    pub fn with(mut self, name: &str, content: &[u8]) -> Option<Vec<u8>> {
+    pub fn with(mut self, changed: &BTreeMap<String, Vec<u8>>) -> Option<Vec<u8>> {
         let mut out = ZipWriter::new(Cursor::new(Vec::new()));
         for index in 0..self.parts.len() {
             let part = self.parts.by_index_raw(index).ok()?;
-            if part.name().is_ok_and(|held| held == name) {
+            let name = part.name().ok()?.into_owned();
+            if let Some(content) = changed.get(&name) {
                 let options =
                     SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
                 out.start_file(name, options).ok()?;

@@ -11,4 +11,4 @@
 
 **Waits for:** a join that says when it failed (CORE-REQUESTS 18); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11); one line per browser for live rooms (20).
 
-**Next:** the small gaps noted in the score card, most used first. **Questions:** none.
+**Next:** pictures and own boxes on notes pages go when a presentation is saved, which is said before the first save: keep them. Then the small gaps noted in the score card, most used first. **Questions:** none.

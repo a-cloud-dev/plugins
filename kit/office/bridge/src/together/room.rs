@@ -53,14 +53,18 @@ impl<S: Shared> Room<S> {
     }
 
     pub fn mine(&mut self, held: &impl Held<S>) -> Result<Value, String> {
-        let now = held.document();
         self.sent = None;
-        let step = S::change(&self.agreed, &now)?;
-        let Some(step) = step else {
+        let step = self.ahead(held)?;
+        self.sent = (!step.is_null()).then(|| held.document());
+        Ok(step)
+    }
+
+    pub fn ahead(&self, held: &impl Held<S>) -> Result<Value, String> {
+        let base = self.sent.as_ref().unwrap_or(&self.agreed);
+        let Some(step) = S::change(base, &held.document())? else {
             return Ok(Value::Null);
         };
-        let after = S::changed(&self.agreed, &step)?;
-        self.sent = Some(now);
+        let after = S::changed(base, &step)?;
         Ok(json!({ "step": step, "mark": S::mark(&after).to_string() }))
     }
 
@@ -201,6 +205,7 @@ pub fn asked<S: Shared, H: Held<S>>(
     };
     Some(match id {
         "room.mine" => room.mine(held),
+        "room.ahead" => room.ahead(held),
         "room.stored" => {
             room.stored();
             Ok(Value::Null)

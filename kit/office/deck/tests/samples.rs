@@ -39,3 +39,27 @@ fn files_of_other_programs_keep_their_content_or_say_what_goes() -> Outcome {
     }
     Ok(())
 }
+
+#[test]
+fn notes_pages_keep_their_number_and_only_where_there_was_one() -> Outcome {
+    let numbers = |bytes: &[u8]| -> Result<Vec<String>, Box<dyn std::error::Error>> {
+        let mut parts = zip::ZipArchive::new(std::io::Cursor::new(bytes))?;
+        let page = std::io::read_to_string(parts.by_name("ppt/notesSlides/notesSlide1.xml")?)?;
+        let fields = page.split("type=\"slidenum\"").skip(1);
+        Ok(fields
+            .filter_map(|field| Some(field.split_once("<a:t>")?.1.split_once('<')?.0.to_owned()))
+            .collect())
+    };
+    let before = sample("sld-notes.pptx")?;
+    let after = Editor::open("sld-notes.pptx", &before)?.save("sld-notes.pptx")?;
+    assert_eq!(numbers(&before)?, ["1"]);
+    assert_eq!(numbers(&after)?, ["1"]);
+    let again = Editor::open("sld-notes.pptx", &after)?.save("sld-notes.pptx")?;
+    assert_eq!(numbers(&again)?, ["1"]);
+
+    let bare = sample("shp-groupshape.pptx")?;
+    let mut editor = Editor::open("shp-groupshape.pptx", &bare)?;
+    editor.run("slide.notes", &serde_json::json!({ "text": "said" }))?;
+    assert_eq!(numbers(&editor.save("shp-groupshape.pptx")?)?, [""; 0]);
+    Ok(())
+}

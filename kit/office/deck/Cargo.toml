@@ -25,4 +25,5 @@ office-bridge.workspace = true
 wordcraft-fonts.workspace = true
 
 [dev-dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }
 flate2 = "1"

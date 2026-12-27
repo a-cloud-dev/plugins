@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use office_grid::Editor;
+use serde_json::json;
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 
@@ -31,11 +32,7 @@ fn files_of_other_programs_keep_their_content_or_say_what_goes() -> Outcome {
             .sum();
         assert_eq!(lost, *expected, "{name}");
         let again = Editor::open(name, &after, None)?.save(name)?;
-        assert_eq!(
-            office_bridge::losses(&after, &again),
-            serde_json::json!([]),
-            "{name}"
-        );
+        assert_eq!(office_bridge::losses(&after, &again), json!([]), "{name}");
     }
     Ok(())
 }
@@ -58,8 +55,31 @@ fn the_design_of_a_workbook_stays_whole() -> Outcome {
     Ok(())
 }
 
-fn design(bytes: &[u8]) -> Result<String, Box<dyn std::error::Error>> {
+fn part(bytes: &[u8], name: &str) -> Result<String, Box<dyn std::error::Error>> {
     let mut parts = zip::ZipArchive::new(std::io::Cursor::new(bytes))?;
-    let part = parts.by_name("xl/theme/theme1.xml")?;
-    Ok(std::io::read_to_string(part)?)
+    Ok(std::io::read_to_string(parts.by_name(name)?)?)
+}
+
+fn design(bytes: &[u8]) -> Result<String, Box<dyn std::error::Error>> {
+    part(bytes, "xl/theme/theme1.xml")
+}
+
+fn chart(bytes: &[u8]) -> Result<String, Box<dyn std::error::Error>> {
+    part(bytes, "xl/charts/chart1.xml")
+}
+
+#[test]
+fn a_pivot_chart_keeps_its_look_when_a_cell_beside_it_changes() -> Outcome {
+    let before = sample("pivot.xlsx")?;
+    let mut editor = Editor::open("pivot.xlsx", &before, None)?;
+    editor.run("edit.goTo", &json!({ "reference": "J20" }))?;
+    editor.run(
+        "surface.enter",
+        &json!({ "text": "beside", "then": "stay" }),
+    )?;
+    let after = editor.save("pivot.xlsx")?;
+
+    assert_eq!(chart(&after)?, chart(&before)?);
+    assert!(chart(&after)?.contains("<c:pivotSource>"));
+    Ok(())
 }
