@@ -10,6 +10,7 @@ use crate::frame::Frame;
 use crate::jobs::AskedWork;
 use crate::letting::missing;
 use crate::names::Names;
+use crate::restrictions::Party;
 use crate::tables::{AccessRequest, NewAccessRequest, Space, WikiPage};
 use crate::{home, notify};
 
@@ -155,7 +156,11 @@ pub fn answer(access: &Access, id: Id, allow: bool) -> Result<()> {
         return Err(Error::denied());
     }
     if allow && request.is_open {
-        missing.let_in(access, &page, (&request.person, Role::View))?;
+        missing.let_in(
+            access,
+            &page,
+            (&Party::new("user", &request.person), Role::View),
+        )?;
         let person = BTreeSet::from([request.person.clone()]);
         notify::send(access, "opened", &page, &page.title, &person)?;
     }
