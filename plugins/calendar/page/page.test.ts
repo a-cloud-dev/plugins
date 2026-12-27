@@ -5,6 +5,7 @@ import './index.tsx'
 
 const DAY = 86_400
 const LOOKED_UP_MS = 300
+const RENEWED_MS = 3000
 const RIGHTS = { mayReadFreeBusy: true, mayReadItems: true, mayWriteAll: true, mayWriteOwn: true, mayUpdatePrivate: true, mayRSVP: true, mayAdmin: true, mayDelete: true }
 const SETTINGS = { weekStart: 1, showWeekends: true, showWeekNumbers: false, work: [], declining: null, secondZone: null, clocks: [], defaultReminder: null, reminders: {}, eventMinutes: 60, quickMeetings: false, hourHeight: 48, defaultView: 'week', phoneView: '3days', clock: 'auto' }
 
@@ -23,6 +24,20 @@ async function press(page: Awaited<ReturnType<typeof open>>, keys: string) {
   if (!found) throw new Error(`nothing listens to ${keys}`)
   await page.fire(found, 'press', null)
 }
+
+const VIEW_OF_KEY = { d: 'day', '1': 'day', w: 'week', '2': 'week', m: 'month', '3': 'month', y: 'year', a: 'list', '5': 'list' }
+
+test('a view opens with each of its keys', async () => {
+  const page = await open(() => ({ value: { events: [], next: null, days: [] } }))
+  for (const [keys, view] of Object.entries(VIEW_OF_KEY)) {
+    await press(page, keys)
+    expect([keys, page.find('Calendar').props.view]).toEqual([keys, view])
+  }
+  for (const keys of ['x', '4']) {
+    await press(page, keys)
+    expect(page.find('Calendar').props).toMatchObject({ view: 'day', days: 4 })
+  }
+})
 
 test('the events that came with the page are shown without asking again', async () => {
   const page = await open(() => ({ value: { events: [], next: null } }))
@@ -53,4 +68,26 @@ test('with several people of one name nobody is invited, and the form says so', 
   await page.change(page.find('TextField', 'Add title and time'), 'Lunch with Oskar')
   await new Promise((resolve) => setTimeout(resolve, LOOKED_UP_MS))
   expect(page.find('PeopleField').props).toMatchObject({ value: [], hint: 'More than one person is called Oskar. Choose who you mean.' })
+})
+
+test('the list grows when its end comes into view, asks for what it lacks, and Today starts it anew', async () => {
+  const page = await open(() => ({ value: { events: [], next: null } }), true, { asked: { view: 'agenda' } })
+  const days = () => page.find('Calendar').props.days
+  expect(days()).toBe(42)
+  await page.fire(page.find('Calendar'), 'end', null)
+  expect(days()).toBe(84)
+  expect(page.visits.some(({ path }) => path.startsWith('/events'))).toBe(true)
+  const before = page.find('Calendar').id
+  await press(page, 't')
+  expect([days(), page.find('Calendar').id === before]).toEqual([42, false])
+})
+
+test('how the time was spent counts anew when somebody changed an event', async () => {
+  const page = await open(({ path }) => ({ value: path.startsWith('/events') ? { events: [], next: null } : [] }))
+  await page.fire(page.find('Page'), 'command', 'spent')
+  const counted = page.visits.at(-1)?.path ?? ''
+  expect(counted).toMatch(/^\/events/)
+  await press(page, 'r')
+  await new Promise((resolve) => setTimeout(resolve, RENEWED_MS))
+  expect(page.visits.filter(({ path }) => path === counted)).toHaveLength(2)
 })

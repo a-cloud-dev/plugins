@@ -1,4 +1,4 @@
-import { gridDays, hiddenWeekdays, isGridView, stepAnchor, visibleRange, type ViewKind } from '@/state/range'
+import { gridDays, hiddenWeekdays, isGridView, LIST_DAYS, stepAnchor, visibleRange, type ViewKind } from '@/state/range'
 import { ymdOfDay } from '@/engine/time'
 import type { CalendarEnv } from '@/state/env'
 
@@ -7,15 +7,14 @@ export const PHONE_CHOICES = [...PHONE_VIEWS, 'year'] as const
 export type PhoneView = (typeof PHONE_VIEWS)[number]
 export type ShownView = ViewKind | '3days'
 
-const LIST_DAYS = 42
 const PHONE_DAYS = 3
 
 export type Range = { fromDay: number; toDay: number }
 
-export function rangeOf(view: ShownView, anchor: number, weekStart: number): Range {
+export function rangeOf(view: ShownView, anchor: number, weekStart: number, listDays = LIST_DAYS): Range {
   if (view === '3days') return { fromDay: anchor, toDay: anchor + PHONE_DAYS }
   if (view === 'year') return { fromDay: anchor, toDay: anchor + 1 }
-  return visibleRange(view, anchor, weekStart, LIST_DAYS)
+  return visibleRange(view, anchor, weekStart, listDays)
 }
 
 export function stepOf(view: ShownView, anchor: number, direction: 1 | -1): number {
@@ -30,12 +29,12 @@ const KIT = {
   workweek: { view: 'week' },
   month: { view: 'month' },
   year: { view: 'year' },
-  agenda: { view: 'list', days: LIST_DAYS },
+  agenda: { view: 'list' },
 } as const
 
-export function kitView(view: ShownView, weekStart: number, showWeekends: boolean) {
+export function kitView(view: ShownView, weekStart: number, showWeekends: boolean, listDays = LIST_DAYS) {
   const hidden = view === '3days' ? [] : hiddenWeekdays(view, showWeekends)
-  return { ...KIT[view], weekStart: view === 'workweek' ? 1 : weekStart, ...(hidden.length > 0 ? { hiddenWeekdays: [...hidden] } : {}) }
+  return { ...KIT[view], ...(view === 'agenda' ? { days: listDays } : {}), weekStart: view === 'workweek' ? 1 : weekStart, ...(hidden.length > 0 ? { hiddenWeekdays: [...hidden] } : {}) }
 }
 
 export function daysOf(view: ShownView, anchor: number, weekStart: number): number[] {

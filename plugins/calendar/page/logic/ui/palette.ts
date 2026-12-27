@@ -6,8 +6,6 @@ export const CALENDAR_COLORS: readonly CalendarColor[] = LABEL_SIGNALS.map((sign
 
 export const DEFAULT_COLOR = SIGNAL_LIGHT.blue
 
-export const PERSON_SIGNALS: readonly Signal[] = ['blue', 'orange', 'green', 'violet', 'red', 'teal']
-
 function rgb(hex: string): readonly [number, number, number] {
   const value = Number.parseInt(hex.slice(1), 16)
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255]

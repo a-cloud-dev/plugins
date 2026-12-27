@@ -1,11 +1,10 @@
 import { Button, Callout, Chart, Properties, Property, SidePanel, Stack, Tabs, Text, useEffect, useState } from '@a-cloud/ui'
-import { hear } from '@/host/link'
 import { allIn } from '@/data/loadRange'
 import { expandEvent } from '@/engine/expand'
 import type { CalendarEvent, CalendarInfo } from '@/engine/model'
 import { MS_DAY, zoneTable } from '@/engine/time'
 import { mine } from '@/state/due'
-import { useEnv } from '@/state/env'
+import { useEnv, useStoreState } from '@/state/env'
 import { daysOf, spentIn, workIn, type Period } from '@/state/spent'
 import { CALENDAR_COLORS, signalFor } from '@/ui/palette'
 import type { Signal } from '@/theme/signal'
@@ -19,17 +18,15 @@ const MOST_GROUPS = 40
 function useEventsIn(fromMs: number, toMs: number) {
   const [state, setState] = useState<{ events: CalendarEvent[]; at: string } | 'loading' | 'failed'>('loading')
   const [round, setRound] = useState(0)
+  const { events } = useStoreState(useEnv().store)
   const at = `${fromMs}-${toMs}`
   useEffect(() => {
     let isCurrent = true
-    const load = () => void allIn(fromMs, toMs).then((events) => isCurrent && setState({ events, at }), () => isCurrent && setState('failed'))
-    load()
-    const stop = hear('changed', load)
+    allIn(fromMs, toMs).then((found) => isCurrent && setState({ events: found, at }), () => isCurrent && setState('failed'))
     return () => {
       isCurrent = false
-      stop()
     }
-  }, [at, round])
+  }, [at, round, events])
   const again = () => {
     setState('loading')
     setRound(round + 1)

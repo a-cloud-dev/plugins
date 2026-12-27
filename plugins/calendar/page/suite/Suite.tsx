@@ -1,4 +1,4 @@
-import { Calendar, Page, Toast, useEffect, useNarrow, useReducer, useState, useT, useVisit } from '@a-cloud/ui'
+import { Calendar, Page, Toast, useNarrow, useReducer, useState, useT, useVisit } from '@a-cloud/ui'
 import { calendarsApi } from '@/data/calendars'
 import type { Link } from '@/engine/model'
 import { dayNumberOf, dayOfIso, formatLocalDate, MS_MINUTE, zoneTable } from '@/engine/time'
@@ -15,7 +15,6 @@ import { signalFor } from '@/ui/palette'
 import { fileKey } from '@/ui/links'
 import { spanOfInterval } from '@/schedule/items'
 import { COMMANDS } from '../commands.ts'
-import { pathOf } from '../shown.ts'
 import { DueNotices, useDue } from './Due.tsx'
 import type { CalendarProps, SuiteState } from './env.ts'
 import { Editor } from './Editor.tsx'
@@ -23,6 +22,7 @@ import { EventCard, type CardActions } from './EventCard.tsx'
 import { Head, Keys } from './Head.tsx'
 import { followed } from './followed.ts'
 import { createCalendarActions, createCardActions } from './doings.ts'
+import { useAsked } from './useAsked.ts'
 import { useBeside, PANELS } from './useBeside.tsx'
 import { useHourHeight } from './useHourHeight.ts'
 import { useKeptEvents } from './kept.ts'
@@ -38,6 +38,7 @@ import { Quick } from './Quick.tsx'
 import { SideBar } from './SideBar.tsx'
 import { useEditor } from './useEditor.ts'
 import { spanOf, useModel } from './useModel.ts'
+import { useList } from './useList.ts'
 import { useNotices } from './useNotices.ts'
 import { useQuick } from './useQuick.ts'
 import { useWanted } from './useWanted.ts'
@@ -64,7 +65,8 @@ export function Suite({ page, suite, place, onPlace }: Props) {
   const [held, dispatch] = useReducer(reduceView, undefined, () => initialViewState(place.day, 'week'))
   const state = followed(held, store.idNow)
   const { day } = place
-  const range = rangeOf(place.view, day, weekStart)
+  const list = useList(day)
+  const range = rangeOf(place.view, day, weekStart, list.days)
   const model = useModel(env, range)
   const { loading, retry } = useKeptEvents(store, page.drawn, spanOf(range, displayZone), page.seen, () => {
     void env.tasks.load()
@@ -106,17 +108,6 @@ export function Suite({ page, suite, place, onPlace }: Props) {
     const start = at === today ? soon : at * 1440 + MORNING
     actions.openQuick({ start, end: start + usualMinutes(prefs), allDay: false }, NOWHERE, [], title)
   }
-  const { asked } = page
-  const path = pathOf(asked)
-  useEffect(() => {
-    if (asked.new === '1') create(asked.title ?? '')
-    if (asked.settings) run('settings')
-    if (asked.view) changeView(asked.view)
-    if (asked.find) run('findTime')
-    if (asked.event) wish(asked.event, typeof asked.at === 'number' ? asked.at * 1000 : null)
-    else if (typeof asked.at === 'number') goto(dayNumberOf(zoneTable(displayZone).instantToLocal(asked.at * 1000)))
-  }, [path])
-
   const changeView = (next: string) => {
     const known = [...PHONE_CHOICES, '4days', 'workweek'] as const
     const chosen = known.find((one) => one === next)
@@ -126,7 +117,11 @@ export function Suite({ page, suite, place, onPlace }: Props) {
     const phoneView = PHONE_VIEWS.find((one) => one === chosen)
     if (isNarrow && phoneView) prefs.update({ phoneView }).catch(() => undefined)
   }
-  const commands = { today: () => goto(today), previous: () => goto(stepOf(view, day, -1)), next: () => goto(stepOf(view, day, 1)), undo: () => store.undo(), redo: () => store.redo(), reload: retry, edit: () => editSelected(), view: changeView }
+  const goToday = () => {
+    list.fromTop()
+    goto(today)
+  }
+  const commands = { today: goToday, previous: () => goto(stepOf(view, day, -1)), next: () => goto(stepOf(view, day, 1)), undo: () => store.undo(), redo: () => store.redo(), reload: retry, edit: () => editSelected(), view: changeView }
   const editSelected = () => editEntry(state.popover?.occurrenceId ?? state.selectedId ?? '')
   const editEntry = (id: string) => {
     const chosen = model.occurrences.get(id)
@@ -139,6 +134,8 @@ export function Suite({ page, suite, place, onPlace }: Props) {
     if (asking === 'goto') return setOverlay({ kind: asking })
     if (asking === 'print') setPrinting(true)
   }
+  const { asked } = page
+  useAsked(asked, { create, run, changeView, wish, goto: (at) => goto(dayNumberOf(zoneTable(displayZone).instantToLocal(at))) })
   const command = (id: string) => (id === 'create' ? create() : id === 'today' ? commands.today() : run(id))
   const giveLink = ({ href }: Link, event: string | null) => void giveFile(`/files/${encodeURIComponent(fileKey(href) ?? '')}${event ? `?event=${encodeURIComponent(event)}` : ''}`)
   const close = () => {
@@ -184,7 +181,7 @@ export function Suite({ page, suite, place, onPlace }: Props) {
   }
   const shown = {
     label: t('cal.title'),
-    ...kitView(view, weekStart, prefs.showWeekends),
+    ...kitView(view, weekStart, prefs.showWeekends, list.days),
     date: formatLocalDate(day),
     entries: view === 'year' ? [] : isBySide ? besideEachOther(model.entries, model.byKey, model.calendars) : model.entries,
     counts,
@@ -224,7 +221,9 @@ export function Suite({ page, suite, place, onPlace }: Props) {
         />
         <Notes isEmpty={isEmpty} isFailed={loading === 'failed'} onCreate={() => create()} onAdd={() => setAdding(true)} onClose={() => setGreeted(true)} onRetry={retry} />
         <Calendar
+          key={view === 'agenda' ? list.visit : 'grid'}
           {...shown}
+          {...(view === 'agenda' ? { onEnd: () => list.longer(model.entries.length) } : {})}
           {...(selected ? { selected } : {})}
           {...(draft ? { draft } : {})}
           lanes={beside.lanes}

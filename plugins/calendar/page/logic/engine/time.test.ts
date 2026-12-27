@@ -6,7 +6,6 @@ import {
   dayOfYmd,
   formatDuration,
   formatLocal,
-  isoWeekNumber,
   isoWeekday,
   MS_DAY,
   MS_HOUR,
@@ -85,7 +84,6 @@ describe('day maths', () => {
       fc.property(fc.integer({ min: -20000, max: 40000 }), (day) => {
         const date = Temporal.PlainDate.from(new Date(day * MS_DAY).toISOString().slice(0, 10))
         expect(isoWeekday(day)).toBe(date.dayOfWeek)
-        expect(isoWeekNumber(day)).toBe(date.weekOfYear)
       }),
       { numRuns: 500 },
     )

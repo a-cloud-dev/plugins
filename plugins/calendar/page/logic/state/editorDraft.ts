@@ -3,7 +3,7 @@ import type { CalendarInfo, EventFields, EventKind, EventPatch, FreeBusyStatus, 
 import type { Occurrence } from '../engine/occurrence'
 import { dayOfIso, formatDuration, formatLocal, formatLocalDate, MS_DAY, MS_MINUTE, zoneTable } from '../engine/time'
 import { plainOf, richOf } from '../text/rich'
-import type { Interval } from '@/schedule/machine'
+import type { Interval } from '@/schedule/types'
 import { choiceForRule, type RepeatChoice } from './repeat'
 
 export type Guest = { id: string; name: string; email: string; optional?: boolean; isHere?: boolean }

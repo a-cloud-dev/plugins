@@ -1,5 +1,16 @@
 # Changes
 
+## Unreleased
+
+- The whole page is drawn with the kit of a.cloud: the same fields, menus, windows and colours as every other app, in one page that opens at once. Entries are filled with their colour.
+- An event is changed in a panel beside the calendar, on a phone over the whole height. The calendar stays usable meanwhile.
+- A phone opens with three days. Day, week, month and schedule are one tap away, and the choice stays.
+- A right click on an entry has its menu, with your answer to an invitation. A double click changes the event.
+- The search looks while you type. A link to a task opens the task.
+- An export is saved with one more click, "Save the file". When it fails, the page says so.
+- The choice of a denser calendar is gone: the height of the hours does it.
+- Needs an a.cloud of level 103.
+
 ## 3.9.1
 
 - The search finds tasks by title and description.

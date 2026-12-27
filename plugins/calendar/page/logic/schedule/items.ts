@@ -1,70 +1,7 @@
-import { fill } from '../fill'
-import type { Interval } from './machine'
-import { dayNumberOf, dayOfIso, formatLocalDate, MS_DAY, MS_MINUTE, zoneTable } from './time'
-import type { ScheduleEntry, ScheduleLabels, ScheduleSpan } from './types'
-
-export type Item = {
-  key: string
-  entry: ScheduleEntry
-  allDay: boolean
-  startMs: number
-  endMs: number
-  startDay: number
-  endDay: number
-  isPast: boolean
-}
+import { dayOfIso, formatLocalDate, MS_MINUTE, zoneTable } from './time'
+import type { Interval, ScheduleSpan } from './types'
 
 const MINUTES_PER_DAY = 1440
-
-export function itemOf(entry: ScheduleEntry, zone: string, now: number): Item | null {
-  const table = zoneTable(zone)
-  if (entry.allDay) {
-    const startDay = dayOfIso(entry.start)
-    const endDay = Math.max(startDay + 1, dayOfIso(entry.end))
-    if (!Number.isFinite(endDay)) return null
-    const endMs = table.localToInstant(endDay * MS_DAY)
-    return { key: entry.key, entry, allDay: true, startMs: table.localToInstant(startDay * MS_DAY), endMs, startDay, endDay, isPast: endMs <= now }
-  }
-  const startMs = Date.parse(entry.start)
-  const endMs = Math.max(startMs, Date.parse(entry.end))
-  if (!Number.isFinite(endMs)) return null
-  const startDay = dayNumberOf(table.instantToLocal(startMs))
-  const endDay = Math.max(startDay + 1, dayNumberOf(table.instantToLocal(Math.max(startMs, endMs - 1))) + 1)
-  return { key: entry.key, entry, allDay: false, startMs, endMs, startDay, endDay, isPast: endMs <= now }
-}
-
-export function itemsOf(entries: readonly ScheduleEntry[], zone: string, now: number): Item[] {
-  return entries.map((entry) => itemOf(entry, zone, now)).filter((item): item is Item => item !== null)
-}
-
-export function isBar(item: Item): boolean {
-  return item.allDay || item.endMs - item.startMs >= MS_DAY
-}
-
-export function compareItems(a: Item, b: Item): number {
-  if (a.allDay !== b.allDay) return a.allDay ? -1 : 1
-  if (a.startMs !== b.startMs) return a.startMs - b.startMs
-  const lengthA = a.endMs - a.startMs
-  const lengthB = b.endMs - b.startMs
-  if (lengthA !== lengthB) return lengthB - lengthA
-  return a.key < b.key ? -1 : a.key > b.key ? 1 : 0
-}
-
-export function byStart(a: Item, b: Item): number {
-  return a.startMs - b.startMs || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
-}
-
-export function spokenTitle({ title, check }: ScheduleEntry, labels: ScheduleLabels): string {
-  const name = title || labels.untitled
-  return check === undefined ? name : fill(check === 'done' ? labels.doneTask : labels.task, { title: name })
-}
-
-export function sameEntry(a: ScheduleEntry, b: ScheduleEntry): boolean {
-  return (
-    a === b ||
-    (a.key === b.key && a.title === b.title && a.start === b.start && a.end === b.end && a.allDay === b.allDay && a.color === b.color && a.state === b.state && a.editable === b.editable && a.declined === b.declined && a.check === b.check && a.detail === b.detail && a.bufferMinutes === b.bufferMinutes)
-  )
-}
 
 export function intervalOfSpan(span: ScheduleSpan, zone: string): Interval {
   if (span.allDay) {

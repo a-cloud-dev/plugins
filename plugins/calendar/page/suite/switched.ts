@@ -1,4 +1,4 @@
-import type { Interval } from '@/schedule/machine'
+import type { Interval } from '@/schedule/types'
 
 const MINUTES_A_DAY = 1440
 const MORNING = 9 * 60

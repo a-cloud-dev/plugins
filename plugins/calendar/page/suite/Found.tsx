@@ -1,4 +1,4 @@
-import { Empty, List, ListItem, SidePanel, Stack, Text } from '@a-cloud/ui'
+import { Empty, List, ListItem, SidePanel, Stack } from '@a-cloud/ui'
 import { reasonOf, termsOf } from '@/engine/matching'
 import type { CalendarInfo } from '@/engine/model'
 import type { Occurrence } from '@/engine/occurrence'

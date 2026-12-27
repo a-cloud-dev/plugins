@@ -1,9 +1,7 @@
 import type { BusyPerson, GuestParty, Party } from '@/host/api'
 import { call } from '@/host/link'
 import type { Occurrence } from '../engine/occurrence'
-import type { BusyInterval, CalendarEvent, Person, WorkingHours } from '../engine/model'
-
-const OFFICE: WorkingHours = { 1: [[540, 1020]], 2: [[540, 1020]], 3: [[540, 1020]], 4: [[540, 1020]], 5: [[540, 1020]] }
+import type { BusyInterval, CalendarEvent } from '../engine/model'
 
 export function hueOf(id: string): number {
   return [...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 7)
@@ -23,11 +21,6 @@ export function passOn(event: Pick<CalendarEvent, 'calendarId' | 'uid'>, guests:
 
 export function writeTo({ source, startMs }: Pick<Occurrence, 'source' | 'startMs'>, text: string): Promise<string[]> {
   return call<string[]>('post', '/events/message', { calendarId: source.calendarId, uid: source.uid, start: Math.floor(startMs / 1000), text })
-}
-
-export async function loadDirectory(zone: string, query = ''): Promise<Person[]> {
-  const found = await findParties(query)
-  return found.filter((party) => party.kind === 'user').map((party) => ({ id: party.id, name: party.name, email: party.address, timeZone: zone, workingHours: OFFICE, hue: hueOf(party.id) }))
 }
 
 export type Span = { fromMs: number; toMs: number }

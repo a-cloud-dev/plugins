@@ -139,12 +139,6 @@ export function startOfWeekDay(day: number, weekStart: number): number {
   return day - offset
 }
 
-export function isoWeekNumber(day: number): number {
-  const thursday = day - (isoWeekday(day) - 4)
-  const { year } = ymdOfDay(thursday)
-  return Math.floor((thursday - dayOfYmd(year, 1, 1)) / 7) + 1
-}
-
 export function formatLocalDate(day: number): string {
   return new Date(day * MS_DAY).toISOString().slice(0, 10)
 }
