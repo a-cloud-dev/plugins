@@ -93,3 +93,11 @@ test('what is not allowed is told without a second try', async () => {
   await page.press(page.find('Button', 'Done'))
   expect(page.find('Toast').props.action).toBeUndefined()
 })
+
+test('arranging the columns keeps the labels ticked', async () => {
+  const wide = { ...frame, prefs: { ...frame.prefs, columns: ['email', 'labels', 'phone'] } }
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame: wide, query, found })) })
+  await page.fire(page.find('Menu', 'View'), 'choose', 'arrange')
+  await page.fire(page.find('List', 'Arrange columns'), 'move', { items: ['phone'], list: 'columns', before: 'email' })
+  expect(sent(page).at(-1)).toMatchObject({ columns: ['phone', 'email', 'labels'] })
+})

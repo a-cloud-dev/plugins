@@ -112,9 +112,9 @@ test('a right this version does not know is shown and cannot be chosen', async (
   const shares = [{ id: 's1', kind: 'everyone', party: '', name: '', role: 'unknown' }]
   const page = await openPage({ view: 'AddressBooks', data: { frame: { ...frame, books: [{ ...book, shares }] } } })
   await page.press(page.find('Button', 'Share'))
-  expect(words(page)).toContain('Everyone')
-  expect(words(page)).toContain('Right this version does not know')
-  expect(page.all('Select')).toHaveLength(0)
+  const [entry] = page.find('Access').props.entries
+  expect(entry).toMatchObject({ title: 'Everyone', description: 'Right this version does not know' })
+  expect(entry?.role).toBeUndefined()
 })
 
 test('a mail to many hides the addresses from each other and copies what is too long', () => {
