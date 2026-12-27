@@ -80,6 +80,7 @@ mod tree;
 mod unseen;
 mod versions;
 mod views;
+mod wanted;
 mod watching;
 mod webpage;
 mod word;

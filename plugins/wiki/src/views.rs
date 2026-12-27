@@ -1,4 +1,5 @@
 use acloud::blobs::Blob;
+use acloud::pages::wants;
 use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 use acloud::serde_json::{Value, from_value, json};
@@ -27,6 +28,7 @@ use crate::templates::TemplateRow;
 use crate::transfer::shown::TransferRow;
 use crate::tree::Node;
 use crate::versions::VersionRow;
+use crate::wanted::when;
 use crate::{asking, covers, document, tree, versions};
 
 const MOST_FIRST: usize = 100;
@@ -311,7 +313,9 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
     let page = found.page;
     let frame = Frame::on_page(access, &page)?;
     let held = attachments::of(id)?;
-    let mut children = if page.is_post && page.state == "current" {
+    let mut children = if !wants("children") {
+        Vec::new()
+    } else if page.is_post && page.state == "current" {
         tree::children(access, page.space, Some(id))?
     } else if page.state == "current" {
         tree::below(access, &frame.tree, page.space, id)?
@@ -336,16 +340,18 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
     let doc = crate::embed::newest(&held, content::shown_doc(access, &page)?);
     let answer = show(&WikiPageView {
         banner: banner.is_some(),
-        home: home_of(access, &frame, id)?,
-        asks: asking::waiting(access, &page, found.role)?,
+        home: when("home", || home_of(access, &frame, id))?,
+        asks: when("asks", || asking::waiting(access, &page, found.role))?,
         page: info(access, &page, found.role, &names, &with, &standing),
-        blocks: fills::of(access, &page, &document::extract(&doc).blocks)?,
+        blocks: when("blocks", || {
+            fills::of(access, &page, &document::extract(&doc).blocks)
+        })?,
         doc,
         images: pictures(&held),
         children,
         labels: standing.labels,
         reactions: standing.reactions,
-        backlinks: backlinks(access, id)?,
+        backlinks: when("backlinks", || backlinks(access, id))?,
         attachments: attachments::rows(&held, &names),
         comments_cut: remarks.are_cut,
         comments: remarks.shown(&names, access.me()),

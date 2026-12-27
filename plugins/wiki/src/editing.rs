@@ -15,6 +15,7 @@ use crate::status::{self, Status};
 use crate::tables::WikiPage;
 use crate::together;
 use crate::views::{ShownPicture, pictures, with_files};
+use crate::wanted::when;
 
 #[acloud::view]
 pub struct EditPage {
@@ -66,7 +67,7 @@ pub fn show_page(access: &Access, id: Id) -> Result<Answer> {
     let used = document::extract(&draft.doc).blocks;
     let answer = show(&EditPage {
         blocks: fills::of(access, &page, &used)?,
-        offers: fills::offers(access, &page)?,
+        offers: when("offers", || fills::offers(access, &page))?,
         frame: Frame::on_page(access, &page)?,
         me: me.to_owned(),
         id,
