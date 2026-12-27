@@ -84,3 +84,31 @@ test('for a meeting that exists, the free times are asked without the meeting it
   const guest = page.all('ListItem').find(({ props }) => String(props.title).startsWith('oskar'))
   expect(guest?.props.trailing).toEqual([{ kind: 'chip', label: 'Maybe busy', signal: 'amber' }])
 })
+
+test('a guest who may change the meeting is no stranger to it, and the organizer counts too', async () => {
+  const person = (email: string, role: 'owner' | 'attendee'): Participant => ({ name: email, email, roles: [role], participationStatus: 'accepted', kind: 'individual' })
+  const event = { ...makeEvent('work/plan', { title: 'Plan', start: `${today()}T12:00:00`, duration: 'PT1H', timeZone: 'UTC', guestsMayChange: true, participants: { a: person('oskar', 'owner'), b: person('mara', 'attendee'), c: person('priya', 'attendee') } }), calendarId: 'work' }
+  const at = Date.parse(`${today()}T12:00:00Z`)
+  const asked: string[] = []
+  const priya = { kind: 'user', id: '4', name: 'Priya Vantongeren', address: 'priya' }
+  const timesOf = async (isOrganizerShown: boolean) => {
+    const page = await open(({ path }) => {
+      if (path.startsWith('/people') || path.startsWith('/guests')) return { value: [oskar, priya] }
+      if (path.startsWith('/busy')) {
+        asked.push(new URLSearchParams(path.split('?')[1]).get('people') ?? '')
+        return { value: [{ id: 'me', visible: true, intervals: [] }, { id: '3', visible: isOrganizerShown, intervals: [] }, { id: '4', visible: true, intervals: [{ startMs: at, endMs: at + HOUR, status: 'busy' }] }] }
+      }
+      return { value: { events: [], next: null } }
+    }, true, { events: [event], work: [1, 2, 3, 4, 5].map((day) => ({ day, start: 540, end: 1020 })) })
+    await page.fire(page.find('Calendar'), 'edit', page.find('Calendar').props.entries[0]?.id ?? '')
+    await pause()
+    return page
+  }
+
+  const page = await timesOf(true)
+  expect(new Set(asked)).toEqual(new Set(['me,4,3']))
+  const own = page.all('ListItem').find(({ props }) => String(props.title).startsWith('mara'))
+  expect(own?.props.description).toBe('Accepted')
+  expect(buttons(page).some((label) => label.endsWith('works for everyone'))).toBe(true)
+  expect(buttons(await timesOf(false)).some((label) => label.endsWith('works for everyone'))).toBe(false)
+})

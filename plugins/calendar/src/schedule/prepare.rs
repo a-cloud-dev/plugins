@@ -1,13 +1,11 @@
 use acloud::prelude::*;
 
 use super::address::{People, attendees, key_of, organizer};
-use super::compare::{
-    Guest, content_differs, differs_beyond_guests, guests, mark_guests, times_differ,
-};
+use super::compare::{Guest, content_differs, differs_beyond_guests, guests, mark_guests};
 use super::hours::decline_outside;
 use super::read::{events, head, head_text, tree};
 use crate::ical::tree::Node;
-use crate::ical::{Said, said};
+use crate::ical::{Moved, Said, said};
 use crate::invitations;
 
 const MOST_LETTERS: usize = 100;
@@ -88,10 +86,11 @@ impl Case<'_> {
     fn written(&self, mut root: Node) -> Result<Prepared> {
         let current = self.guests(&root);
         let earlier = self.earlier();
-        let is_moved = self.old.is_some_and(|(old, _)| times_differ(old, &root));
+        let moved = self.old.map(|(old, _)| Moved::between(old, &root));
+        let is_moved = moved.as_ref().is_some_and(Moved::is_any);
         let is_outside = |guest: &Guest| self.people.find(&guest.key).is_none();
         let can_mail = current.iter().any(is_outside) && invitations::sender().is_some();
-        mark_guests(&mut root, is_moved, &current, (self.people, can_mail));
+        mark_guests(&mut root, moved.as_ref(), &current, (self.people, can_mail));
         let knew = |guest: &Guest| earlier.iter().any(|one| one.key == guest.key);
         let is_asked =
             |guest: &&Guest| !guest.is_mover && !guest.is_skipped && (is_moved || !knew(guest));

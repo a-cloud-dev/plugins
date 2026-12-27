@@ -1,18 +1,9 @@
 use super::address::{People, attendees, is_left_to_the_client, key_of};
 use super::read::{events, events_mut};
 use crate::ical::tree::{Node, Prop};
-use crate::ical::without_word;
+use crate::ical::{Moved, without_word};
 
 const VOLATILE: [&str; 3] = ["DTSTAMP", "LAST-MODIFIED", "SEQUENCE"];
-const TIMES: [&str; 7] = [
-    "DTSTART",
-    "DTEND",
-    "DURATION",
-    "RRULE",
-    "EXDATE",
-    "RDATE",
-    "RECURRENCE-ID",
-];
 const PERSONAL: [&str; 4] = ["PARTSTAT", "RSVP", STATUS, NOT_TOLD];
 pub const STATUS: &str = "SCHEDULE-STATUS";
 pub const NOT_TOLD: &str = "X-ACLOUD-NOT-NOTIFIED";
@@ -46,11 +37,6 @@ fn lines(root: &Node, keep: impl Fn(&str) -> bool) -> Vec<String> {
             std::iter::once("--".to_owned()).chain(props)
         })
         .collect()
-}
-
-pub fn times_differ(old: &Node, new: &Node) -> bool {
-    let times = |root| lines(root, |name| TIMES.contains(&name));
-    times(old) != times(new)
 }
 
 pub fn content_differs(old: &Node, new: &Node) -> bool {
@@ -90,9 +76,15 @@ fn told(prop: Prop, is_reached: bool, is_mailed: bool) -> Prop {
     }
 }
 
-pub fn mark_guests(root: &mut Node, is_moved: bool, guests: &[Guest], case: (&People, bool)) {
+pub fn mark_guests(
+    root: &mut Node,
+    moved: Option<&Moved>,
+    guests: &[Guest],
+    case: (&People, bool),
+) {
     let (people, can_mail) = case;
     for event in events_mut(root) {
+        let is_moved = moved.is_some_and(|moved| moved.has(event));
         event.map_props(|prop| {
             if prop.name != "ATTENDEE" {
                 return None;

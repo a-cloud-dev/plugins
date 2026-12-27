@@ -15,7 +15,7 @@ const MOST_SPANS = 500
 const MOST_SUGGESTED = 6
 
 export type Busy = ReadonlyMap<string, readonly BusyInterval[]>
-export type FormEvent = { guests: readonly Guest[]; slot: Slot; own: Meeting | null; minutes: number }
+export type FormEvent = { guests: readonly Guest[]; organizer: Guest | null; slot: Slot; own: Meeting | null; minutes: number }
 export type Wish = { minutes: number; isLate: boolean; now: number; zone: string }
 
 export function suggestionsFor(people: readonly Person[], busy: Busy, { minutes, isLate, now, zone }: Wish): Suggestion[] {
@@ -30,7 +30,7 @@ export function eventIn(draft: EditorDraft, base: EditorDraft | null, zone: stri
   if (!slot || slot.toMs <= slot.fromMs) return null
   const { start, end } = intervalFromDraft(draft)
   const kept = base?.occurrenceId ? slotOf(base, zone) : null
-  return { guests: draft.guests, slot, own: kept && base?.occurrenceId ? { event: eventOf(base.occurrenceId), startMs: kept.fromMs } : null, minutes: end - start }
+  return { guests: draft.guests, organizer: draft.organizer, slot, own: kept && base?.occurrenceId ? { event: eventOf(base.occurrenceId), startMs: kept.fromMs } : null, minutes: end - start }
 }
 
 export function timesOf({ guests, slot }: FormEvent, busy: Busy): ReadonlyMap<string, GuestTime> {
