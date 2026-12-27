@@ -1,5 +1,6 @@
 import type { Json } from '@a-cloud/ui/protocol'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { Pace } from './pace.ts'
 import { Store } from './store.ts'
 
 export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'refused' | 'failed' | 'locked'
@@ -10,10 +11,6 @@ type Answer = { outcome: string; version: string | null }
 
 const REST_MS = 500
 const LONGEST_MS = 3000
-const SHARE = 5
-const LONGEST_PAUSE_MS = 30_000
-const SHORTEST_PAUSE_MS = 2000
-const BYTES_A_SECOND = 2_500_000
 const AGAIN_MS = 15_000
 const TRIES = 5
 const OVER: readonly string[] = ['conflict', 'refused'] satisfies SaveState[]
@@ -28,7 +25,8 @@ export class Saving {
   readonly made = new Store<{ here: boolean; waiting: Made | null; given: string | null }>({ here: false, waiting: null, given: null })
   private changedAt = 0
   private freeAt = 0
-  private size = 0
+  private pace = new Pace()
+  private last = { size: 0, kept: 0 }
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
   private running: Promise<void> | null = null
@@ -73,7 +71,7 @@ export class Saving {
 
   private async upload(whole: boolean): Promise<{ upload: string; kept: number | null }> {
     const { bytes, kept } = await this.work.content(whole)
-    this.size = kept + bytes.byteLength
+    this.last = { size: kept + bytes.byteLength, kept }
     return { upload: await this.sent(this.work.name, bytes), kept: kept || null }
   }
 
@@ -144,7 +142,7 @@ export class Saving {
     this.store.set({ state: 'saving' })
     const began = Date.now()
     const { outcome, version } = await this.together()
-    this.freeAt = this.nextAfter(began)
+    this.freeAt = this.pace.after({ ...this.last, began, ended: Date.now(), isTaken: outcome === 'saved' })
     if (outcome === 'saved') {
       this.work.kept(version ?? this.work.version())
       this.store.set({ state: 'saved' })
@@ -154,12 +152,6 @@ export class Saving {
     if (OVER.includes(outcome)) return this.store.set({ state: outcome as SaveState })
     this.store.set({ state: 'failed' })
     this.plan(AGAIN_MS)
-  }
-
-  private nextAfter(began: number): number {
-    const now = Date.now()
-    const slow = Math.min(began + SHARE * (now - began), now + LONGEST_PAUSE_MS)
-    return Math.max(slow, now + Math.max(SHORTEST_PAUSE_MS, (this.size / BYTES_A_SECOND) * 1000))
   }
 
   private async send(): Promise<Answer> {
