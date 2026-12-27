@@ -1,4 +1,4 @@
-import { Button, Callout, Empty, List, ListItem, Row, Section, Text, useT, useVisit } from '@a-cloud/ui'
+import { Button, Callout, Empty, List, ListItem, Row, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { MergeResult } from '../parts/MergeResult.tsx'
 import { Pager } from '../parts/Pager.tsx'
 import { Frame } from '../shared/Frame.tsx'
@@ -12,37 +12,46 @@ type MergeData = { frame: FrameData; suggestions: { groups: Group[]; total: numb
 
 const idsOf = (group: Group): number[] => group.members.map((member) => member.id)
 
-function Suggestion({ group, act, books }: { group: Group; act: Act; books: boolean }) {
+const MOST_NAMES = 4
+
+type SuggestionProps = { group: Group; act: Act; books: boolean; isOpen: boolean; onOpen: () => void }
+
+function Suggestion({ group, act, books, isOpen, onOpen }: SuggestionProps) {
+  const t = useT()
+  const ids = idsOf(group)
+  const names = [...new Set(group.members.map((member) => short(member.name, 80) || t('nameless')))]
+  const reason = fill(t(`merge.by.${group.reason}`), { value: short(group.shared, 150) })
+  const first = group.members[0]
+  return (
+    <ListItem
+      title={names.slice(0, MOST_NAMES).join(', ')}
+      description={group.sure ? reason : `${t('merge.differs')} · ${reason}`}
+      leading={first ? [face(first.id, first.photo, first.name)] : undefined}
+      actions={[
+        { id: 'merge', icon: 'copy', label: t('merge'), text: t('merge'), disabled: act.busy },
+        { id: 'not', icon: 'close', label: t('merge.not'), disabled: act.busy },
+      ]}
+      onAction={(action) => void act.run('post', action === 'merge' ? '/merge' : '/merge/dismiss', { ids })}
+      onPress={onOpen}
+      below={isOpen ? <Outcome group={group} books={books} /> : undefined}
+    />
+  )
+}
+
+function Outcome({ group, books }: { group: Group; books: boolean }) {
   const t = useT()
   const visit = useVisit()
-  const ids = idsOf(group)
-  const title = `${t(`merge.by.${group.reason}`)}: ${short(group.members[0]?.name ?? '', 200) || t('nameless')}`
   return (
-    <Section title={title}>
+    <Stack gap={3}>
       {group.sure ? null : <Callout tone="warning"><Text>{t('merge.unsure')}</Text></Callout>}
-      <List label={title}>
-        {group.members.map((member) => (
-          <ListItem
-            key={member.id}
-            title={short(member.name) || t('nameless')}
-            description={[member.company, member.email, member.phone].filter((part) => part !== '').map((part) => short(part, 150)).join(' · ') || undefined}
-            meta={books ? member.book : undefined}
-            leading={[face(member.id, member.photo, member.name)]}
-            to={`/c/${member.id}`}
-          />
-        ))}
-      </List>
+      {group.members.map((member) => (
+        <Text key={member.id}>{[member.name || t('nameless'), member.company, member.email, member.phone, books ? member.book : ''].filter((part) => part !== '').map((part) => short(part, 150)).join(' · ')}</Text>
+      ))}
       <MergeResult fields={group.result} />
-      <Row gap={2} align="end" wrap>
-        <Button variant="text" disabled={act.busy} onPress={() => void act.run('post', '/merge/dismiss', { ids })}>
-          {t('merge.not')}
-        </Button>
-        <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge.choose')}</Button>
-        <Button variant={group.sure ? 'filled' : 'outlined'} disabled={act.busy} onPress={() => void act.run('post', '/merge', { ids })}>
-          {t('merge')}
-        </Button>
+      <Row>
+        <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: idsOf(group).join(',') }))}>{t('merge.choose')}</Button>
       </Row>
-    </Section>
+    </Stack>
   )
 }
 
@@ -50,6 +59,7 @@ export function Merge({ frame, suggestions }: MergeData) {
   const t = useT()
   const visit = useVisit()
   const act = useAct()
+  const [opened, open] = useState('')
   const { groups, total, sure, page, pages } = suggestions
   const here = withQuery('/merge', { page })
   const nothing = total === 0
@@ -71,9 +81,14 @@ export function Merge({ frame, suggestions }: MergeData) {
           ) : null}
         </Empty>
       ) : null}
-      {groups.map((group) => (
-        <Suggestion key={idsOf(group).join()} group={group} act={act} books={frame.books.length > 1} />
-      ))}
+      {nothing ? null : (
+        <List label={t('nav.merge')}>
+          {groups.map((group) => {
+            const key = idsOf(group).join()
+            return <Suggestion key={key} group={group} act={act} books={frame.books.length > 1} isOpen={opened === key} onOpen={() => open(opened === key ? '' : key)} />
+          })}
+        </List>
+      )}
       <Pager events={{ page, pages }} onGo={(to) => void visit('get', withQuery('/merge', { page: to }))} />
     </Frame>
   )
