@@ -75,3 +75,11 @@ test('a right that changed is named, and not covered by the news of a newer vers
   expect(page.find('Toast').props.message).toBe('You may now change this file, too.')
   page.close()
 })
+
+test('a file loads the editor of its kind and no other', async () => {
+  for (const kind of ['document', 'sheet', 'slides']) {
+    const page = await openPage({ view: 'Editor', data: { ...data, kind } })
+    expect(page.find('Surface').props.name).toBe(kind)
+    page.close()
+  }
+})

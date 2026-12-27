@@ -57,5 +57,5 @@ const surface = {
   live: { join: (...asked) => (name ? join(...asked) : Promise.reject(new Error('nobody else is here'))) },
 }
 if (name) surface.data.version = await ask('now')
-const { default: draw } = await import(`${surface.assets}editor.js`)
+const { default: draw } = await import(`${surface.assets}${kind}.js`)
 draw(surface)

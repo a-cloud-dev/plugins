@@ -36,7 +36,7 @@ async function keepBuilt() {
   while (Date.now() < until) {
     built = await readBuilt().catch(() => new Map())
     const now = sizes(built)
-    if (built.has('/assets/editor.js') && now === last) return
+    if (built.has('/assets/document.js') && now === last) return
     last = now
     await new Promise((ready) => setTimeout(ready, 700))
   }

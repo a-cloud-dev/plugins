@@ -82,7 +82,7 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
         onFind={(text) => surface.send('find', text)}
         onBack={() => (told.state ? surface.send('home') : home())}
       />
-      <Surface key={`${file}:${turn}`} name="editor" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ file, name: title, kind, version, size, writable, person, options, words, at }} files={{ content: 'content' }} onMessage={hear} />
+      <Surface key={`${file}:${turn}`} name={kindOf(kind) ?? 'document'} height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ file, name: title, kind, version, size, writable, person, options, words, at }} files={{ content: 'content' }} onMessage={hear} />
       <FolderPicker
         open={keeping !== null}
         onClose={() => setKeeping(null)}
