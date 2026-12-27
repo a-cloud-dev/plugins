@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## [Unreleased]
 
 - Files of up to 16 MiB are imported. The window tells how far it is, then how many events were added, changed and skipped, and why. An import can be stopped and gone on with by importing the file again; nothing is there twice.
 - A large calendar is exported step by step, and the page tells how far it is.

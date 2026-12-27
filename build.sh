@@ -9,11 +9,12 @@ source_of_sdk=https://github.com/a-cloud-dev/sdk.git
 usage() {
   echo "usage: ./build.sh <app>|all        makes the package of an app" >&2
   echo "       ./build.sh test <app>|all   runs its tests and checks" >&2
+  echo "       ./build.sh lock <app>|all   brings its Cargo.lock up to date" >&2
   echo "apps: ${apps[*]}" >&2
   exit 2
 }
 
-fetch_sdk() {
+fetch_sources() {
   local commit
   commit=$(cat "$root/sdk.commit")
   [ -d "$sdk/.git" ] || git init -q "$sdk"
@@ -21,6 +22,10 @@ fetch_sdk() {
     git -C "$sdk" fetch -q --depth 1 "$source_of_sdk" "$commit"
     git -C "$sdk" checkout -q --detach FETCH_HEAD
   fi
+}
+
+fetch_sdk() {
+  fetch_sources
   (cd "$sdk/ui" && npm install --no-package-lock --no-audit --no-fund)
   CARGO_TARGET_DIR="$sdk/target" CARGO_PROFILE_DEV_DEBUG=0 \
     cargo build -q --locked --manifest-path "$sdk/Cargo.toml" -p acloud-cli
@@ -49,7 +54,17 @@ test_app() {
   "$cli" check
 }
 
+lock_app() {
+  cargo update --workspace
+}
+
 action=build_app
+prepare=fetch_sdk
+if [ "${1:-}" = lock ]; then
+  action=lock_app
+  prepare=fetch_sources
+  shift
+fi
 if [ "${1:-}" = test ]; then
   action=test_app
   shift
@@ -67,7 +82,7 @@ else
   usage
 fi
 
-fetch_sdk
+"$prepare"
 for app in "${chosen[@]}"; do
   echo "== $app"
   cd "$root/plugins/$app"

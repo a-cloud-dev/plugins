@@ -6,134 +6,173 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
 jobs:
-  release-please:
+  release:
     runs-on: blacksmith-4vcpu-ubuntu-2404
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      any: ${{ steps.release.outputs.releases_created }}
+      apps: ${{ steps.apps.outputs.apps }}
     steps:
       - id: release
-        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
-
-      - uses: useblacksmith/checkout@v1
+      - name: Name the released apps
+        id: apps
         if: ${{ steps.release.outputs.releases_created == 'true' }}
+        env:
+          PATHS: ${{ steps.release.outputs.paths_released }}
+        run: echo "apps=$(jq -c 'map(ltrimstr("plugins/"))' <<< "$PATHS")" >> "$GITHUB_OUTPUT"
+      - name: Check out the release PR
+        if: ${{ steps.release.outputs.pr != '' }}
+        uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
         with:
-          fetch-depth: 0
-          persist-credentials: false
+          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+      - name: Install Rust toolchain for lockfile sync
+        if: ${{ steps.release.outputs.pr != '' }}
+        run: |
+          rustup toolchain install 1.99 --profile minimal
+          rustup default 1.99
+      - name: Write the store notes and update the lockfiles
+        if: ${{ steps.release.outputs.pr != '' }}
+        env:
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr || '{}').headBranchName }}
+        run: |
+          python3 .github/release.py notes
+          ./build.sh lock all
+          if ! git diff --quiet -- plugins; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- 'plugins/*/Cargo.lock' 'plugins/*/listing.toml'
+            git commit -m "chore: sync Cargo.lock and store notes for release"
+            git push origin "HEAD:$BRANCH"
+          fi
 
-      - name: Prepare release build tools
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
+  signer:
+    needs: release
+    if: ${{ needs.release.outputs.any == 'true' }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          persist-credentials: false
+      - id: sdk
+        run: echo "commit=$(cat sdk.commit)" >> "$GITHUB_OUTPUT"
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          repository: a-cloud-dev/sdk
+          ref: ${{ steps.sdk.outputs.commit }}
+          path: .sdk
+          persist-credentials: false
+      - name: Build acloud-plugin without any app code
+        run: |
+          rustup toolchain install 1.99 --profile minimal
+          rustup default 1.99
+          cargo build --locked --release --manifest-path .sdk/Cargo.toml -p acloud-cli
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acloud-plugin
+          path: .sdk/target/release/acloud-plugin
+          if-no-files-found: error
+
+  build:
+    needs: release
+    if: ${{ needs.release.outputs.any == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.release.outputs.apps) }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 45
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.99 --profile minimal --component clippy --component rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99
+      - name: Select Node
         run: |
           NODE=$(compgen -G '/opt/hostedtoolcache/node/*/x64/bin/node' | sort -V | tail -n 1)
           echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
-          rustup target add wasm32-unknown-unknown
-          sudo apt-get update -qq && sudo apt-get install -y -qq zstd
-
-      - name: Install frontend dependencies
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
-        run: npm ci
-
-      - name: Find released engine kinds
-        id: engines
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
+      - name: Build the package
         env:
-          PATHS_RELEASED: ${{ steps.release.outputs.paths_released }}
-        run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os, tomllib
-          from pathlib import Path
-          kinds = set()
-          for path in json.loads(os.environ["PATHS_RELEASED"]):
-            manifest = tomllib.loads((Path(path) / "plugin.toml").read_text())
-            kinds.update(editor["id"] for editor in manifest.get("contributes", {}).get("editors", []) if editor.get("mode") == "engine")
-          if not kinds <= {"document", "spreadsheet", "presentation", "pdf"}:
-            raise ValueError(f"Unknown engine kinds: {kinds}")
-          print("kinds=" + " ".join(sorted(kinds)))
-          PY
-
-      - uses: useblacksmith/checkout@v1
-        if: ${{ steps.engines.outputs.kinds != '' }}
+          APP: ${{ matrix.app }}
+        run: ./build.sh "$APP"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          repository: a-cloud-dev/a.cloud
-          ref: 39e8470ef2b3f79aaa1e471e61672993a0e40ba5
-          path: .engine-host
+          name: package-${{ matrix.app }}
+          path: plugins/${{ matrix.app }}/target/acloud/*.acpkg
+          if-no-files-found: error
+
+  attach:
+    needs: [release, signer, build]
+    if: ${{ !cancelled() && needs.release.outputs.any == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.release.outputs.apps) }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
           persist-credentials: false
-
-      - name: Install engine build tools
-        if: ${{ steps.engines.outputs.kinds != '' }}
-        run: |
-          rustup toolchain install 1.99 --profile minimal --target wasm32-unknown-unknown
-          cargo +1.99 install --locked --version 0.2.130 wasm-bindgen-cli
-          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/binaryen.tar.gz" https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz
-          echo "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  $RUNNER_TEMP/binaryen.tar.gz" | sha256sum --check
-          sudo tar --extract --gzip --file "$RUNNER_TEMP/binaryen.tar.gz" --directory /opt
-          echo /opt/binaryen-version_133/bin >> "$GITHUB_PATH"
-
-      - name: Build released editor engines
-        if: ${{ steps.engines.outputs.kinds != '' }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: package-${{ matrix.app }}
+          path: ${{ runner.temp }}/package
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.signer.result == 'success' }}
+        with:
+          name: acloud-plugin
+          path: ${{ runner.temp }}/signer
+      - name: Sign and attach
         env:
-          KINDS: ${{ steps.engines.outputs.kinds }}
-          RUSTUP_TOOLCHAIN: '1.99'
-        run: |
-          export CARGO_TARGET_DIR="$RUNNER_TEMP/editor-target"
-          for kind in $KINDS; do
-            KIND="$kind" sh .engine-host/crates/editor/wasm/build.sh "$PWD/engines"
-          done
-
-      - name: Package and upload plugin release archives
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
-        env:
+          APP: ${{ matrix.app }}
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-          PATHS_RELEASED: ${{ steps.release.outputs.paths_released }}
-          COMMIT: ${{ github.sha }}
+          SIGNING_KEY: ${{ secrets.ACLOUD_SIGNING_KEY }}
         run: |
-          python3 - <<'PY'
-          import json, os, subprocess, tomllib
-          from pathlib import Path
-          out = Path(os.environ["RUNNER_TEMP"]) / "plugin-releases"
-          out.mkdir(parents=True, exist_ok=True)
-          released = json.loads(os.environ.get("PATHS_RELEASED", "[]"))
-          items = []
-          for rel in released:
-            plugin_id = Path(rel).name
-            manifest = tomllib.loads((Path(rel) / "plugin.toml").read_text())
-            engines = [ed["id"] for ed in manifest.get("contributes", {}).get("editors", []) if ed.get("mode") == "engine"]
-            required = ("worker.js", "worker-handler.js", "acloud_editor_wasm.js", "acloud_editor_wasm_bg.wasm")
-            raw = subprocess.check_output(
-              ["python3", "tools/plugin_ci.py", "--plugin", plugin_id, "--output", str(out)],
-              text=True,
-            )
-            plugin_items = json.loads(raw)
-            if any(not (Path("engines") / kind / name).is_file() for kind in engines for name in required):
-              raise RuntimeError(f"Real engine assets missing for {plugin_id}")
-            items.extend(plugin_items)
-            subprocess.run(
-              ["python3", "tools/build_acpkg.py", "--plugin", plugin_id, "--out", str(out),
-               "--engines-dir", "engines"], check=True,
-            )
-            subprocess.run(
-              ["python3", "-c", "from tools.plugin_ci import smoke_test, ROOT; import sys; smoke_test(ROOT / 'plugins' / sys.argv[1])", plugin_id],
-              check=True,
-            )
-          (out / "releases.json").write_text(json.dumps(items))
-          if items:
-            packages = sorted(out.glob("*.acpkg"))
-            if packages:
-              subprocess.run(
-                ["python3", "tools/check_acpkg.py", *map(str, packages)],
-                check=True,
-              )
-            subprocess.run(
-              ["python3", "tools/plugin_release.py", "--directory", str(out), "--commit", os.environ["COMMIT"], "--tag-separator=-v"],
-              check=True,
-            )
-          PY
+          version=$(jq -er --arg path "plugins/$APP" '.[$path]' .release-please-manifest.json)
+          tag="$APP-v$version"
+          package="$RUNNER_TEMP/package/$APP-$version.acpkg"
+          if [ ! -f "$package" ]; then
+            echo "::error::No package of $APP $version to attach: see why the job 'build ($APP)' failed, then run the failed jobs again."
+            exit 1
+          fi
+          if [ -n "$SIGNING_KEY" ]; then
+            config="$RUNNER_TEMP/acloud-config"
+            mkdir -m 700 -p "$config"
+            (umask 077 && printf '%s\n' "$SIGNING_KEY" > "$config/signing.key")
+            chmod +x "$RUNNER_TEMP/signer/acloud-plugin"
+            env -u SIGNING_KEY -u GH_TOKEN ACLOUD_CONFIG_DIR="$config" "$RUNNER_TEMP/signer/acloud-plugin" sign "$package"
+            rm "$config/signing.key"
+            gh release upload "$tag" "$package" "$package.sig" --clobber
+          else
+            gh release upload "$tag" "$package" --clobber
+            notes=$(gh release view "$tag" --json body --jq .body)
+            if ! grep -q '^This package is unsigned\.' <<< "$notes"; then
+              printf 'This package is unsigned.\n\n%s\n' "$notes" | gh release edit "$tag" --notes-file -
+            fi
+          fi

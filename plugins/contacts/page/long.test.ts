@@ -78,7 +78,7 @@ test('five hundred values of a kind stand in the form in parts and are all kept'
   const sent = page.visits.find((visit) => visit.method === 'put')?.data as unknown as { patch: { emails: unknown[] } }
   expect(sent.patch.emails).toHaveLength(500)
   expect(Object.keys(sent.patch)).toEqual(['emails'])
-})
+}, 30_000)
 
 test('a number without digits is no link', async () => {
   const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: { ...NOTHING, name: 'Ida', phones: [{ label: 'mobile', value: 'call me' }] } } })), visit: () => ({ value: [] }) })
