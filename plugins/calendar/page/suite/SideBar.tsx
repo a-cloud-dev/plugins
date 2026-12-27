@@ -4,6 +4,8 @@ import { isOwn, type CalendarInfo } from '@/engine/model'
 import { useEnv } from '@/state/env'
 import { dayNumberOf, zoneTable } from '@/engine/time'
 import type { Signal } from '@/theme/signal'
+import { CALENDAR_COLORS, signalFor } from '@/ui/palette'
+import { hexOf } from './colours.ts'
 import type { Managed } from './Managing.tsx'
 
 type Items = NonNullable<ComponentProps<'NavItem'>['menu']>
@@ -16,6 +18,7 @@ type Props = {
   onCreate: () => void
   onShow: (id: string, isShown: boolean) => void
   onManage: (what: Managed, calendar: string | null) => void
+  onPaint: (calendar: CalendarInfo, color: string) => void
   onExport: (id: string) => void
   onReread: (id: string) => void
   onDo: (command: string) => void
@@ -29,7 +32,8 @@ function menuOf(calendar: CalendarInfo, all: readonly CalendarInfo[], t: ReturnT
   return [
     ...(all.length > 1 ? [{ id: 'only', label: t(isAlone ? 'cal.manage.all' : 'cal.manage.only'), icon: 'eye' as const }] : []),
     ...(mayAdmin ? [{ id: 'share', label: t('cal.share'), icon: 'share' as const }] : []),
-    { id: 'edit', label: t(mayAdmin ? 'cal.manage.edit' : 'cal.manage.color'), icon: 'edit' },
+    { id: 'colour', label: t('cal.manage.color'), icon: 'theme', items: CALENDAR_COLORS.map(({ signal }) => ({ id: `colour:${signal}`, label: t(`cal.color.${signal}`), signal, checked: signalFor(calendar.color) === signal })) },
+    ...(mayAdmin ? [{ id: 'edit', label: t('cal.manage.edit'), icon: 'edit' as const }] : []),
     ...(mayReadItems ? [{ id: 'reminders', label: t('cal.reminders'), icon: 'bell' as const }] : []),
     ...(mayWriteAll ? [{ id: 'import', label: t('cal.import'), icon: 'upload' as const }] : []),
     ...(mayReadItems ? [{ id: 'export', label: t('cal.export'), icon: 'download' as const }] : []),
@@ -50,12 +54,14 @@ function Clocks({ onPress }: { onPress: () => void }) {
   return <NavSection title={t('cal.clocks')}>{prefs.clocks.map((zone) => <NavItem key={zone} label={`${cityOf(zone)} ${timeIn(zone)}`} icon="clock" onPress={onPress} />)}</NavSection>
 }
 
-export function SideBar({ calendars, signals, day, onDay, onCreate, onShow, onManage, onExport, onReread, onDo, isAdding, onAdding: setAdding }: Props) {
+export function SideBar({ calendars, signals, day, onDay, onCreate, onShow, onPaint, onManage, onExport, onReread, onDo, isAdding, onAdding: setAdding }: Props) {
   const { t, weekStart, prefs } = useEnv()
   const choose = (calendar: CalendarInfo) => (id: string) => {
     const isAlone = calendar.isVisible && calendars.every((other) => other.id === calendar.id || !other.isVisible)
     if (id === 'only') calendars.forEach((other) => (isAlone || other.id === calendar.id) !== other.isVisible && onShow(other.id, isAlone || other.id === calendar.id))
     if (id === 'export') onExport(calendar.id)
+    const color = id.startsWith('colour:') ? hexOf(id.slice(7)) : null
+    if (color !== null) onPaint(calendar, color)
     const managed = MANAGED.find((one) => one === id)
     if (managed) onManage(managed, calendar.id)
   }

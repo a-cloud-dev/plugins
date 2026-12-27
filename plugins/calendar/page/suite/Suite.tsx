@@ -103,6 +103,7 @@ function Side({ held: { model, calendars, creating, windows, files, goto, loadin
         onDay={(next) => goto(dayOfIso(next))}
         onCreate={() => creating.create()}
         onShow={calendars.show}
+        onPaint={(calendar, color) => void calendars.paint(calendar, color)}
         onManage={(what, calendar) => windows.manage({ what, calendar })}
         onExport={(id) => files.give(`/calendars/${encodeURIComponent(id)}/export`)}
         onReread={(id) => void calendars.reread(id)}
@@ -140,7 +141,7 @@ export function Suite(props: Props) {
         unsaved={suite.isUnsaved || written?.isTouched === true || beside.isUnsaved || hasWords(view.state.quick)}
         settings="/?settings=1"
         onSettings={() => windows.run('settings')}
-        search={{ placeholder: t('cal.search'), value: beside.asked, commands: [...beside.offered.map(({ run: _run, ...hit }) => hit), ...COMMANDS.map(({ id, icon }) => ({ id, icon, label: t(`cal.${id}`) }))] }}
+        search={{ placeholder: t('cal.search'), value: beside.asked, hits: beside.offered.map(({ run: _run, ...hit }) => hit), commands: COMMANDS.map(({ id, icon }) => ({ id, icon, label: t(`cal.${id}`) })) }}
         onSearch={beside.search}
         onSearchChange={beside.typed}
         onCommand={held.command}

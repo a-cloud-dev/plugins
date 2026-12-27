@@ -8,12 +8,13 @@ test('the hits stand below the field while somebody types, Enter lists them all'
   const hits = [hit('call', 'Call the harbour'), hit('walk', 'Harbour walk')]
   const page = await open((visit) => (visit.path.startsWith('/search') ? { value: hits } : nothing(visit)), true, { events: hits })
   const field = () => page.find('Page')
-  const offered = () => (field().props.search?.commands ?? []).filter(({ id }) => id.startsWith('hit:'))
+  const offered = () => field().props.search?.hits ?? []
   await page.fire(field(), 'searchchange', 'harbour')
-  expect(offered().map(({ label }) => label.split(' · ')[0]).sort()).toEqual(['Call the harbour', 'Harbour walk'])
-  expect(field().props.search?.commands?.[0]?.id).toMatch(/^hit:/)
+  expect(offered().map(({ label }) => label).sort()).toEqual(['Call the harbour', 'Harbour walk'])
+  expect(offered()[0]).toMatchObject({ icon: 'calendar', signal: 'red', note: expect.stringContaining(':00') })
+  expect(field().props.search?.commands?.some(({ id }) => id.startsWith('hit:'))).toBe(false)
   expect(page.all('SidePanel')).toEqual([])
-  await page.fire(field(), 'command', offered().find(({ label }) => label.startsWith('Harbour walk'))?.id ?? '')
+  await page.fire(field(), 'command', offered().find(({ label }) => label === 'Harbour walk')?.id ?? '')
   expect(page.find('Calendar').props.selected).toBe(page.find('Calendar').props.entries.find(({ title }) => title === 'Harbour walk')?.id)
   await page.fire(field(), 'search', 'harbour')
   expect(page.find('SidePanel').props.label).toContain('harbour')

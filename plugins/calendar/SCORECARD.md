@@ -114,6 +114,23 @@ In the browser on the same machine, so without the way through a network, with t
 | Opening the page until the events stand | 194 to 266 ms |
 | Next week until its events stand | 37 to 78 ms |
 
+A full calendar, 2026-12-27: 2,000 events in a year over 12 calendars, 39 of them in the week shown. The page with the kit 0.106.0 at 1440 pixels, a Mac that was busy with other builds (load 40), seven times each, from the press until the picture has changed:
+
+| What | Median | Longest |
+| --- | --- | --- |
+| Opening until the week stands | 499 ms | 737 ms |
+| Opening with an empty cache | 618 ms | 1,194 ms |
+| Next week, previous week | 47 ms | 50 ms |
+| 16 weeks on, one press each | 44 ms | 51 ms |
+| Week to month | 57 ms | 63 ms |
+| Month to week | 48 ms | 54 ms |
+| Next month | 45 ms | 49 ms |
+| Opening the card of an event | 42 ms | 46 ms |
+| Opening the editor | 44 ms | 53 ms |
+| Saving, until the panel has gone and the event has changed | 43 ms | 47 ms |
+| Saving, until the server has answered | 80 ms | 263 ms |
+| Hiding a calendar | 40 ms | 45 ms |
+
 Measured again on 2026-12-23 after look and functions came together, on Linux with 4 processors without other load, server in release build without link-time optimisation, 10,000 events in one calendar. Answer of the server as the browser saw it:
 
 | Request | Median | Slowest |
