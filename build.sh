@@ -55,6 +55,10 @@ if [ "${1:-}" = test ]; then
   shift
 fi
 [ "$#" -eq 1 ] || usage
+if [ "$action" = test_app ] && [ -z "${DATABASE_URL:-}" ]; then
+  echo "The tests need a PostgreSQL database: set DATABASE_URL to its address." >&2
+  exit 2
+fi
 if [ "$1" = all ]; then
   chosen=("${apps[@]}")
 elif [[ " ${apps[*]} " == *" $1 "* ]]; then
