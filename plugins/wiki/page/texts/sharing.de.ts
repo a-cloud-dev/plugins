@@ -138,6 +138,7 @@ export const sharing = {
   'share.role': "Was dürfen sie im Bereich?",
   'share.send': "Teilen",
   'share.stuck': "Du darfst hier nicht alle hereinlassen. Wer den Bereich verwaltet, kann es.",
+  'share.stuck.above': "Eine Seite darüber ist geschlossen, auch für dich. Teilen allein öffnet den Weg nicht. Wer den Bereich verwaltet, kann es.",
   'share.title': "Seite teilen",
   'share.words': "Ein paar Worte (freiwillig)",
   'shortcuts': "Schnelllinks",

@@ -25,6 +25,7 @@ pub struct ShareInput {
 pub struct Door {
     pub is_open: bool,
     pub may_open: bool,
+    pub is_closed_above: bool,
     pub space: Option<String>,
     pub pages: Vec<String>,
 }
@@ -36,11 +37,18 @@ pub fn door(access: &Access, id: Id, person: &str) -> Result<Door> {
         true => Some(Space::get(page.space)?.name),
         false => None,
     };
+    let is_open = missing.is_nothing();
+    let may_open = missing.may_be_given(access, &page);
+    let (known, closed): (Vec<_>, Vec<_>) = missing
+        .pages
+        .into_iter()
+        .partition(|(id, _)| access.page(*id, Role::View).is_ok());
     Ok(Door {
-        is_open: missing.is_nothing(),
-        may_open: missing.may_be_given(access, &page),
+        is_open,
+        may_open,
+        is_closed_above: !closed.is_empty(),
         space,
-        pages: missing.pages.into_values().collect(),
+        pages: known.into_iter().map(|(_, title)| title).collect(),
     })
 }
 

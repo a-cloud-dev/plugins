@@ -5,6 +5,7 @@ mod asking;
 mod assistant;
 mod blog;
 mod branches;
+mod closed;
 mod content;
 mod copying;
 mod digest;
