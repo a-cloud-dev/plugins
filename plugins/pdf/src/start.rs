@@ -19,10 +19,11 @@ pub struct Recent {
 pub struct Start {
     pub recent: Vec<Recent>,
     pub words: String,
+    pub pinned: bool,
 }
 
-pub fn screen(words: &str) -> Result<Answer> {
-    let recent = model::found(words, SHOWN)?
+pub fn screen(words: &str, pinned: bool) -> Result<Answer> {
+    let recent = model::found(words, pinned, SHOWN)?
         .into_iter()
         .map(|held| Recent {
             file: held.file,
@@ -34,6 +35,7 @@ pub fn screen(words: &str) -> Result<Answer> {
     show(&Start {
         recent,
         words: words.to_owned(),
+        pinned,
     })
 }
 

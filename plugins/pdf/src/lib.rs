@@ -3,12 +3,14 @@ mod model;
 mod names;
 mod stamps;
 mod start;
+mod tools;
 mod work;
 
 pub use habits::Habit;
 pub use model::{Opened, Place, Signature};
 pub use stamps::{OwnStamp, Stamp};
 pub use start::{Recent, Start};
+pub use tools::Tool;
 pub use work::{Added, Editor, Outcome, Saved};
 
 #[acloud::pages]
@@ -17,6 +19,7 @@ mod screens {
     use acloud::prelude::*;
 
     use crate::stamps::OwnStamp;
+    use crate::tools::Tool;
     use crate::{habits, model, stamps, start, work};
 
     #[data]
@@ -27,6 +30,19 @@ mod screens {
     #[data]
     struct Chosen {
         file: String,
+        tool: Option<Tool>,
+    }
+
+    #[data]
+    struct Begun {
+        tool: Option<String>,
+    }
+
+    #[data]
+    struct New {
+        name: String,
+        folder: Option<String>,
+        from: Option<String>,
     }
 
     #[data]
@@ -73,14 +89,30 @@ mod screens {
 
     #[get("/", read_only)]
     fn home(wanted: Query<Wanted>) -> Result<Answer> {
-        start::screen(wanted.words.as_deref().unwrap_or_default())
+        start::screen(wanted.words.as_deref().unwrap_or_default(), false)
+    }
+
+    #[get("/pinned", read_only)]
+    fn pinned(wanted: Query<Wanted>) -> Result<Answer> {
+        start::screen(wanted.words.as_deref().unwrap_or_default(), true)
+    }
+
+    #[post("/new")]
+    fn new(new: Json<New>) -> Result<Answer> {
+        let New { name, folder, from } = new.0;
+        data(&work::create(&name, folder, from.as_deref())?.id)
     }
 
     #[post("/open")]
     fn open(chosen: Json<Chosen>) -> Result<Answer> {
         let entry = work::openable(&chosen.file)?;
         model::remember(&entry)?;
-        Ok(redirect(format!("/edit/{}", entry.id)))
+        let tool = chosen.tool.map(|tool| format!("?tool={}", tool.name()));
+        Ok(redirect(format!(
+            "/edit/{}{}",
+            entry.id,
+            tool.unwrap_or_default()
+        )))
     }
 
     #[post("/bring")]
@@ -89,13 +121,13 @@ mod screens {
     }
 
     #[get("/edit/{file}", read_only)]
-    fn edit(file: String) -> Result<Answer> {
-        work::screen(&file, None)
+    fn edit(file: String, begun: Query<Begun>) -> Result<Answer> {
+        work::screen(&file, None, begun.tool.as_deref().and_then(Tool::named))
     }
 
     #[get("/edit/{file}/with/{other}", read_only)]
     fn edit_with(file: String, other: String) -> Result<Answer> {
-        work::screen(&file, Some(&other))
+        work::screen(&file, Some(&other), None)
     }
 
     #[post("/signature")]

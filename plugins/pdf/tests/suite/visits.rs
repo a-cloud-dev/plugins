@@ -382,3 +382,99 @@ fn reading_goes_on_where_each_person_stopped() -> acloud::Result<()> {
     assert_eq!(page(&mut app), 0);
     Ok(())
 }
+
+#[test]
+fn a_blank_page_is_a_new_file_in_the_folder_chosen() -> acloud::Result<()> {
+    let mut app = started()?;
+    let folder = app.stand_ins().add_folder(None, "Trips");
+    app.stand_ins().give_file("1", &folder, true);
+    let blank = |app: &mut TestApp, folder: Value| {
+        let wanted = json!({ "name": "Blank page", "folder": folder });
+        app.visit(Method::Post, "/new", &wanted)
+    };
+
+    let nowhere = blank(&mut app, Value::Null);
+    let first = props(blank(&mut app, json!(folder)));
+    let second = props(blank(&mut app, Value::Null));
+    let start = props(app.visit(Method::Get, "/", &json!({})));
+
+    let made = app
+        .stand_ins()
+        .file_versions(first.as_str().unwrap_or_default());
+    assert!(matches!(nowhere, Answer::Invalid(_)));
+    assert!(
+        made.last()
+            .is_some_and(|content| content.starts_with(b"%PDF-"))
+    );
+    assert_ne!(first, second);
+    assert_eq!(start["recent"][0]["name"], "Blank page 2.pdf");
+    assert_eq!(start["recent"][1]["name"], "Blank page.pdf");
+    Ok(())
+}
+
+#[test]
+fn files_are_combined_in_a_copy_and_the_first_stays_as_it_was() -> acloud::Result<()> {
+    let mut app = started()?;
+    let folder = app.stand_ins().add_folder(None, "Trips");
+    app.stand_ins().give_file("1", &folder, true);
+    let file = opened(&mut app, "Trip.pdf", false);
+
+    let copy = props(app.visit(
+        Method::Post,
+        "/new",
+        &json!({ "name": "Combined", "folder": folder, "from": file }),
+    ));
+    let copy = copy.as_str().unwrap_or_default();
+
+    assert_ne!(copy, file);
+    assert_eq!(app.stand_ins().file_versions(copy), [b"first".to_vec()]);
+    assert_eq!(app.stand_ins().file_versions(&file), [b"first".to_vec()]);
+    Ok(())
+}
+
+#[test]
+fn the_editor_begins_with_the_tool_of_the_start_page() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = opened(&mut app, "Trip.pdf", true);
+    let shown = |app: &mut TestApp, asked: &str| {
+        let path = format!("/edit/{file}{asked}");
+        props(app.visit(Method::Get, &path, &json!({})))["tool"].clone()
+    };
+
+    let opened = app.visit(
+        Method::Post,
+        "/open",
+        &json!({ "file": file, "tool": "scan" }),
+    );
+
+    assert!(matches!(opened, Answer::Redirect(to) if to == format!("/edit/{file}?tool=scan")));
+    assert_eq!(shown(&mut app, "?tool=combine"), "combine");
+    assert_eq!(shown(&mut app, "?tool=delete"), Value::Null);
+    assert_eq!(shown(&mut app, ""), Value::Null);
+    Ok(())
+}
+
+#[test]
+fn pinned_files_have_a_page_of_their_own() -> acloud::Result<()> {
+    let mut app = started()?;
+    opened(&mut app, "Costs.pdf", true);
+    let file = opened(&mut app, "Trip.pdf", true);
+    opened(&mut app, "Trip north.pdf", true);
+    app.visit(
+        Method::Post,
+        &format!("/recent/{file}/pin"),
+        &json!({ "pinned": true }),
+    );
+    let names = |app: &mut TestApp, words: &str| {
+        let start = props(app.visit(Method::Get, &format!("/pinned?words={words}"), &json!({})));
+        (
+            start["pinned"].clone(),
+            start["recent"].as_array().map(Vec::len),
+        )
+    };
+
+    assert_eq!(names(&mut app, ""), (json!(true), Some(1)));
+    assert_eq!(names(&mut app, "trip"), (json!(true), Some(1)));
+    assert_eq!(names(&mut app, "costs"), (json!(true), Some(0)));
+    Ok(())
+}

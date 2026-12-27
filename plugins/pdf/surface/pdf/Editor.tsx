@@ -49,7 +49,7 @@ type Props = { surface: SurfaceArea<OpenFile>; session: Session; saving: Saving;
 const PANELS: Partial<Record<Panel, () => ReactNode>> = { all: AllTools, comment: CommentPanel, sign: SignPanel, export: ExportPanel, compress: CompressPanel, protect: ProtectPanel, combine: CombinePanel, edit: EditPanel, form: FormPanel, redact: RedactPanel, compare: ComparePanel, access: AccessPanel, press: PressPanel, scan: ScanPanel, measure: MeasurePanel }
 
 function hostOf({ surface, session, saving, live }: Props, goer: Goer): Host {
-  const frame = newFrame({ signature: drawnOf(surface.data.signature), stamps: surface.data.stamps.map(stampOf), habits: surface.data.habits, page: surface.data.page })
+  const frame = newFrame({ signature: drawnOf(surface.data.signature), stamps: surface.data.stamps.map(stampOf), habits: surface.data.habits, page: surface.data.page }, surface.data.tool)
   const host: Host = {
     surface,
     session,

@@ -33,7 +33,7 @@ pub struct Signature {
     pub drawing: String,
 }
 
-pub fn found(words: &str, limit: i64) -> Result<Vec<Opened>> {
+pub fn found(words: &str, pinned: bool, limit: i64) -> Result<Vec<Opened>> {
     let plain = words
         .trim()
         .to_lowercase()
@@ -42,12 +42,13 @@ pub fn found(words: &str, limit: i64) -> Result<Vec<Opened>> {
         .replace('_', r"\_");
     statement(
         r#"SELECT "id", "person", "file", "name", "seen", "pinned", "page" FROM "opened"
-           WHERE "person" = $1 AND lower("name") LIKE $2
+           WHERE "person" = $1 AND lower("name") LIKE $2 AND ("pinned" OR NOT $4)
            ORDER BY "pinned" DESC, "seen" DESC, "id" DESC LIMIT $3"#,
     )
     .bind(me()?.id)
     .bind(format!("%{plain}%"))
     .bind(limit)
+    .bind(pinned)
     .rows()
 }
 

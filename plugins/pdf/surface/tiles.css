@@ -1,0 +1,19 @@
+html, body { margin: 0; background: var(--background); color: var(--foreground); font: 13px/1.4 Inter, system-ui, sans-serif; overflow: hidden; }
+body { position: relative; }
+.tile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 100%; text-align: center; border-radius: var(--radius-lg, 8px); }
+.sheet { display: grid; place-items: center; height: 104px; border: 1px solid var(--border); border-radius: var(--radius-lg, 8px); background: var(--card, var(--background)); transition: border-color 0.1s; }
+[data-look=pages] .sheet { height: 150px; background: var(--muted); }
+.sign { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; color: var(--tone); background: color-mix(in oklab, var(--tone) 14%, transparent); }
+[data-look=pages] .sign { width: 84px; height: 108px; border-radius: 3px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.18); }
+.tile:hover .sheet, li[data-held] .sheet { border-color: var(--tone); }
+.tile:focus-visible { outline: 0; }
+.tile:focus-visible .sheet { outline: 2px solid var(--ring); outline-offset: -2px; }
+.words { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
+.words svg { color: var(--primary); }
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more { position: absolute; top: 6px; right: 6px; background: var(--background); opacity: 0; }
+li:hover .more, li:focus-within .more, .more[aria-expanded=true] { opacity: 1; }
+[data-busy] { opacity: 0.5; pointer-events: none; }
+.over .sheet { border-color: var(--primary); border-style: dashed; }
+@media (hover: none) { .more { opacity: 1; } }
+@media (max-width: 480px) { .sheet { height: 78px; } [data-look=pages] .sheet { height: 100px; } [data-look=pages] .sign { width: 62px; height: 80px; } }

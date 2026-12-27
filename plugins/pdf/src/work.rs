@@ -3,9 +3,13 @@ use std::collections::{BTreeMap, HashSet};
 use acloud::files::{self, Entry};
 use acloud::pages::{self, Answer, Presentation, show};
 use acloud::prelude::*;
-use acloud::{ErrorKind, blobs::Blob};
+use acloud::{
+    ErrorKind,
+    blobs::{self, Blob},
+};
 
 use crate::stamps::{self, OwnStamp};
+use crate::tools::Tool;
 use crate::{habits, model, names, start};
 
 const EXPORTS: &[&str] = &[
@@ -14,6 +18,8 @@ const EXPORTS: &[&str] = &[
 const ADDABLE: &[&str] = &["pdf", "png", "jpg", "jpeg"];
 const MOST_AT_ONCE: usize = 500;
 const LONGEST_SIGNATURE: usize = 200_000;
+const BLANK: &[u8] = include_bytes!("blank.pdf");
+const MEDIA_TYPE: &str = "application/pdf";
 
 #[data]
 pub struct Added {
@@ -34,6 +40,7 @@ pub struct Editor {
     pub stamps: Vec<OwnStamp>,
     pub habits: BTreeMap<String, String>,
     pub added: Option<Added>,
+    pub tool: Option<Tool>,
 }
 
 #[data]
@@ -88,7 +95,7 @@ pub fn keep_signature(drawing: Option<&str>) -> Result<()> {
     model::keep_signature(drawing)
 }
 
-pub fn screen(file: &str, other: Option<&str>) -> Result<Answer> {
+pub fn screen(file: &str, other: Option<&str>, tool: Option<Tool>) -> Result<Answer> {
     let entry = openable(file)?;
     let added = other.map(added).transpose()?;
     let beside = added.as_ref().map(|added| added.file.clone());
@@ -104,6 +111,7 @@ pub fn screen(file: &str, other: Option<&str>) -> Result<Answer> {
         stamps: stamps::kept()?,
         habits: habits::kept()?,
         added,
+        tool,
     })?;
     let answer = answer.drive_file("content", &entry.id, Presentation::Download);
     Ok(match beside {
@@ -154,18 +162,27 @@ fn taken(folder: &str) -> Result<HashSet<String>> {
 }
 
 pub fn bring(folder: Option<String>) -> Result<Entry> {
-    let name = sent()?.name;
+    let sent = sent()?;
+    let name = sent.name.clone();
     if !parts(&name).1.eq_ignore_ascii_case("pdf") {
         return Err(Error::invalid("only PDF files can be opened here"));
     }
-    put(&name, folder)
+    put(&name, folder, &sent)
 }
 
-fn put(name: &str, folder: Option<String>) -> Result<Entry> {
+pub fn create(name: &str, folder: Option<String>, from: Option<&str>) -> Result<Entry> {
+    let content = match from {
+        Some(file) => files::open(&openable(file)?.id)?,
+        None => blobs::store("blank.pdf", MEDIA_TYPE, BLANK)?,
+    };
+    put(&format!("{name}.pdf"), folder, &content)
+}
+
+fn put(name: &str, folder: Option<String>, content: &Blob) -> Result<Entry> {
     let folder = target(folder)?;
     let (stem, extension) = parts(name);
     let name = names::free(&taken(&folder)?, stem, extension);
-    let made = files::create(&folder, &name, &sent()?)?;
+    let made = files::create(&folder, &name, content)?;
     model::keep_place(&folder)?;
     model::remember(&made)?;
     Ok(made)
