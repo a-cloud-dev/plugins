@@ -1,4 +1,4 @@
-import { Button, CommandPicker, IconButton, Row, Select, Stack, TextField, useNarrow, useState, useT } from '@a-cloud/ui'
+import { Button, CommandPicker, IconButton, Row, Select, Stack, TextField, useNarrow, useRef, useState, useT } from '@a-cloud/ui'
 import { KINDS, isKnown, labelName } from '../shared/people.ts'
 import { short, type Texts } from '../shared/format.ts'
 import { PartRow, useBorn, usePart } from './Part.tsx'
@@ -29,14 +29,19 @@ export function KindField({ group, label, onChange }: Kind) {
 
 type Children = Parameters<typeof Row>[0]['children']
 
-export function Line({ field, children }: { field: Children; children: Children }) {
-  if (useNarrow())
+export function Line({ field, isUsed, children }: { field: Children; isUsed: boolean; children: Children }) {
+  const isPhone = useNarrow()
+  const wasUsed = useRef(false)
+  wasUsed.current ||= isUsed
+  if (isPhone)
     return (
       <Stack gap={2}>
         {field}
-        <Row gap={2} align="start">
-          {children}
-        </Row>
+        {wasUsed.current ? (
+          <Row gap={2} align="start">
+            {children}
+          </Row>
+        ) : null}
       </Stack>
     )
   return (
@@ -68,7 +73,7 @@ export function Rows({ name, label, entries, isNew = false, error, onChange }: P
   return (
     <Stack gap={2}>
       {entries.map((entry, at) => part.holds(at) ? (
-        <Line key={at} field={<TextField label={label} value={entry.value} maxLength={1024} autoFocus={isBorn(at)} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />}>
+        <Line key={at} isUsed={entry.value !== '' || entries.length > 1} field={<TextField label={label} value={entry.value} maxLength={1024} autoFocus={isBorn(at)} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />}>
           <KindField group={name} label={entry.label} onChange={(kind) => put(at, { label: kind })} />
           <IconButton icon="close" label={removing(t, label, entry.value)} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
         </Line>

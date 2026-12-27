@@ -46,3 +46,15 @@ test('on a phone an address has the whole line, its type stands below', async ()
   }
   expect([await inRow(false), await inRow(true)]).toEqual([true, false])
 })
+
+test('on a phone the type comes with the first letter and stays when it is taken away again', async () => {
+  const page = await openPage({ view: 'EditPerson', narrow: true, data: JSON.parse(JSON.stringify({ frame, person: null, label: '', book: '', name: '' })) })
+  const types = () => page.all('Select').filter((one) => one.props.label === 'Type').length
+  expect(types()).toBe(0)
+  await page.change(page.find('TextField', 'Phone'), '+')
+  expect(types()).toBe(1)
+  await page.change(page.find('TextField', 'Phone'), '')
+  expect(types()).toBe(1)
+  await page.press(page.find('Button', '+ Email'))
+  expect(types()).toBe(3)
+})
