@@ -28,7 +28,7 @@ test('the pages have no second bar: what one does with them stands in the panel 
   const page = drawn(hostWith({ sheets: [0, 2] }), <Organise isNarrow={false} />)
 
   expect(page).not.toContain('role="toolbar"')
-  for (const word of ['Turn left', 'Turn right', 'Double', 'Delete', 'Extract', 'Blank page', 'Split', '2 chosen']) expect(page).toContain(word)
+  for (const word of ['Rotate left', 'Rotate right', 'Duplicate', 'Delete', 'Extract', 'Blank page', 'Split', '2 chosen']) expect(page).toContain(word)
 })
 
 test('without a chosen page only what needs none can be pressed', () => {
@@ -36,7 +36,7 @@ test('without a chosen page only what needs none can be pressed', () => {
   const buttons = page.match(/<button.*?<\/button>/g) ?? []
   const isOff = (word: string) => buttons.find((button) => button.endsWith(`>${word}</button>`))?.includes('disabled=""')
 
-  expect(['Turn left', 'Delete', 'Extract'].map(isOff)).toEqual([true, true, true])
+  expect(['Rotate left', 'Delete', 'Extract'].map(isOff)).toEqual([true, true, true])
   expect(['Blank page', 'Split'].map(isOff)).toEqual([false, false])
 })
 
@@ -44,7 +44,7 @@ test('on a phone the pages have one row of tools at the foot and the panel comes
   const page = drawn(hostWith({ sheets: [1] }), <Organise isNarrow />)
 
   expect(page.match(/role="toolbar"/g)).toHaveLength(1)
-  expect(namesIn(page).filter((name) => !name.startsWith('Page'))).toEqual(['Close', 'Turn left', 'Turn right', 'Double', 'Delete', 'More for the pages'])
+  expect(namesIn(page).filter((name) => !name.startsWith('Page'))).toEqual(['Close', 'Rotate left', 'Rotate right', 'Duplicate', 'Delete', 'More for the pages'])
   expect(page).not.toContain('<aside')
 })
 
@@ -60,7 +60,7 @@ test('the menu of the right button offers what fits the place', () => {
   const chosen = { text: 'a new\nwall', parts: [] } as unknown as Chosen
 
   expect(words(hostWith({ chosen }))).toEqual([['Copy', 'Highlight', 'Underline', 'Strike through', 'Comment', 'Search for “a new wall”']])
-  expect(words(hostWith())).toEqual([[], ['Comment here', 'Text here', 'Bookmark this page', 'Turn this page', 'Print', 'Properties']])
+  expect(words(hostWith())).toEqual([[], ['Comment here', 'Text here', 'Bookmark this page', 'Rotate this page', 'Print', 'Properties']])
   expect(words(hostWith({ writable: false }))).toEqual([[], ['Print', 'Properties']])
 })
 

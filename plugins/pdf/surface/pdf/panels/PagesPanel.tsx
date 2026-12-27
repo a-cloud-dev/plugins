@@ -23,9 +23,9 @@ export function useForPages(): Record<'left' | 'right' | 'copy' | 'remove' | 'ta
   const all = useFrame(({ sheets }) => sheets.size === count)
   const now = () => arranging(host)
   return {
-    left: { words: ['Turn left', 'Links drehen'], icon: RotateCcw, off: none || !may, run: () => now().turn(-90) },
-    right: { words: ['Turn right', 'Rechts drehen'], icon: RotateCw, off: none || !may, run: () => now().turn(90) },
-    copy: { words: ['Double', 'Verdoppeln'], icon: Copy, off: none || !may, run: () => now().copy() },
+    left: { words: ['Rotate left', 'Links drehen'], icon: RotateCcw, off: none || !may, run: () => now().turn(-90) },
+    right: { words: ['Rotate right', 'Rechts drehen'], icon: RotateCw, off: none || !may, run: () => now().turn(90) },
+    copy: { words: ['Duplicate', 'Duplizieren'], icon: Copy, off: none || !may, run: () => now().copy() },
     remove: { words: ['Delete', 'Löschen'], icon: Trash2, off: none || all || !may, run: () => now().remove() },
     take: { words: ['Extract', 'Entnehmen'], icon: FileOutput, off: none || !mayTake, run: () => now().take() },
   }
@@ -57,7 +57,7 @@ function Which() {
     <div className="which">
       <label>
         <span>{say(['Choose pages', 'Seiten wählen'])}</span>
-        <input aria-label={say(['Choose pages, for example 1-3, 8', 'Seiten wählen, zum Beispiel 1-3, 8'])} placeholder="1-3, 8" value={words} onChange={(event) => write(event.currentTarget.value)} />
+        <input aria-label={say(['Choose pages, for example 1-3, 8', 'Seiten wählen, zum Beispiel 1-3, 8'])} placeholder="1-3, 8" value={words} onChange={(event) => write(event.currentTarget.value)} onBlur={() => setWords('')} />
       </label>
       <button type="button" onClick={() => choose(Array.from({ length: count }, (_, at) => at))}>
         {say(['All', 'Alle'])}

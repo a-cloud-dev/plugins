@@ -58,7 +58,7 @@ export function Controls() {
       <IconButton icon={ChevronDown} words={['Next page', 'Nächste Seite']} keys="PageDown" off={page >= pages - 1} onPress={() => turnTo(host, 1)} />
       <hr />
       <Display />
-      <IconButton icon={RotateCw} words={['Turn this page', 'Diese Seite drehen']} off={!may} onPress={() => void host.session.act({ on: 'sheet', do: 'turn', pages: [page], by: 90 })} />
+      <IconButton icon={RotateCw} words={['Rotate this page', 'Diese Seite drehen']} off={!may} onPress={() => void host.session.act({ on: 'sheet', do: 'turn', pages: [page], by: 90 })} />
       <IconButton icon={MoveHorizontal} words={['Fit width', 'Ganze Breite']} keys="Mod+2" pressed={fit === 'width'} onPress={() => fits('width')} />
       <IconButton icon={Maximize} words={['Fit page', 'Ganze Seite']} keys="Mod+0" pressed={fit === 'page'} onPress={() => fits('page')} />
       <IconButton icon={Plus} words={['Zoom in', 'Vergrößern']} keys="Mod+Plus" onPress={() => by(1)} />

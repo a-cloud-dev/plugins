@@ -100,7 +100,7 @@ function PicturePart({ page, picture, scale }: { page: number; picture: Picture;
       {chosen ? <i data-handle="" onPointerDown={start(true)} /> : null}
       {chosen && !shift ? (
         <div className="mini" role="toolbar" aria-label={say(['Picture', 'Bild'])} style={beside}>
-          <IconButton icon={RotateCw} words={['Turn right', 'Nach rechts drehen']} onPress={() => void change({ do: 'turn', by: 90 })} />
+          <IconButton icon={RotateCw} words={['Rotate right', 'Nach rechts drehen']} onPress={() => void change({ do: 'turn', by: 90 })} />
           <IconButton icon={FlipHorizontal2} words={['Mirror', 'Spiegeln']} onPress={() => void change({ do: 'flip', across: true })} />
           <IconButton icon={ImagePlus} words={['Replace picture', 'Bild ersetzen']} onPress={() => void swap()} />
           <IconButton icon={Trash2} words={['Delete', 'Löschen']} keys="Delete" onPress={remove} />

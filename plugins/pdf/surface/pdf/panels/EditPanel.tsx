@@ -113,7 +113,7 @@ export function EditPanel() {
     { words: ['Find and replace', 'Suchen und ersetzen'], icon: Replace, run: () => replaceIn(host) },
     { words: ['Header and page numbers', 'Kopfzeile und Seitenzahlen'], icon: PanelTop, run: () => host.frame.set({ dialog: 'header' }) },
     { words: ['Watermark', 'Wasserzeichen'], icon: Droplets, run: () => host.frame.set({ dialog: 'watermark' }) },
-    { words: ['Turn this page', 'Diese Seite drehen'], icon: RotateCw, run: () => void host.session.act({ on: 'sheet', do: 'turn', pages: [page], by: 90 }) },
+    { words: ['Rotate this page', 'Diese Seite drehen'], icon: RotateCw, run: () => void host.session.act({ on: 'sheet', do: 'turn', pages: [page], by: 90 }) },
   ] as const
   const hint = tool in HINTS ? HINTS[tool as keyof typeof HINTS] : null
   return (

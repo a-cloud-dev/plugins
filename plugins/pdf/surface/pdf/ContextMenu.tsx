@@ -91,7 +91,7 @@ function forPage(host: Host, spot: Spot | null): Choice[] {
   ]
 }
 
-export const turning = ({ session }: Host, page: number): Choice => ({ icon: 'redo', words: ['Turn this page', 'Diese Seite drehen'], run: () => session.act({ on: 'sheet', do: 'turn', pages: [page], by: 90 }) })
+export const turning = ({ session }: Host, page: number): Choice => ({ icon: 'redo', words: ['Rotate this page', 'Diese Seite drehen'], run: () => session.act({ on: 'sheet', do: 'turn', pages: [page], by: 90 }) })
 
 export function choicesHere(host: Host, spot: Spot | null): Choice[][] {
   const { chosen } = host.session.store.get()
