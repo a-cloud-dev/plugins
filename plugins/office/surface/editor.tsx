@@ -8,6 +8,7 @@ import './backstage.css'
 import './options.css'
 import './sheet.css'
 import { SHEET } from './sheet/app.tsx'
+import { AskContext } from './ui/asked.ts'
 import './slides.css'
 import './crop.css'
 import './together.css'
@@ -24,9 +25,11 @@ function Editor({ surface }: { surface: Area }) {
   useEffect(() => surface.onData((data) => setFile((held) => ({ ...held, name: data.name }))), [surface])
   const shared = { surface, dark: theme.dark }
   return (
-    <LocaleContext value={theme.locale}>
-      {file.kind === 'document' ? <Shell app={WORD} file={file} {...shared} /> : file.kind === 'sheet' ? <Shell app={SHEET} file={file} {...shared} /> : <Shell app={SLIDES} file={file} {...shared} />}
-    </LocaleContext>
+    <AskContext value={surface.menu}>
+      <LocaleContext value={theme.locale}>
+        {file.kind === 'document' ? <Shell app={WORD} file={file} {...shared} /> : file.kind === 'sheet' ? <Shell app={SHEET} file={file} {...shared} /> : <Shell app={SLIDES} file={file} {...shared} />}
+      </LocaleContext>
+    </AskContext>
   )
 }
 
