@@ -8,7 +8,7 @@ test('the one search field finds words, suggests people and opens the options', 
   await page.fire(page.find('Page'), 'searchchange', 'len')
   await vi.waitFor(() => expect(page.find('Page').props.search?.commands?.[0]?.label).toBe('Mail from Lena Park (lena@example.com)'))
   await page.fire(page.find('Page'), 'command', 'from-0')
-  expect(page.visits.at(-1)?.path).toBe('/?q=from%3Alena%40example.com')
+  expect(page.visits.findLast((one) => one.method === 'get')?.path).toBe('/?q=from%3Alena%40example.com')
   await page.fire(page.find('Page'), 'filter', null)
   expect(page.find('Dialog', 'Search options')).toBeTruthy()
 })
@@ -39,7 +39,7 @@ test('the menu of a row acts on that row, or on all chosen ones it belongs to', 
   await tell('menu', { id: '5', act: 'unread' })
   expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { act: 'unread', talks: ['5'] } })
   await tell('menu', { id: '5', act: 'search' })
-  expect(page.visits.at(-1)?.path).toBe('/?q=from%3Alena%40example.com')
+  expect(page.visits.findLast((one) => one.method === 'get')?.path).toBe('/?q=from%3Alena%40example.com')
 })
 
 test('beside an open conversation the menu of another row leaves the open one alone', async () => {
