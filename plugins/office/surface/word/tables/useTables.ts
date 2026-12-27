@@ -8,6 +8,7 @@ type Setting = { session: WordSession; drawn: string; readOnly: boolean; css: nu
 
 const LINES: ReadonlySet<Kind> = new Set(['column', 'row'])
 const CURSORS: Partial<Record<Kind, string>> = { column: 'col-resize', row: 'row-resize' }
+const NOTHING: Grid = { tables: [], grips: [] }
 const FINGER_PX = 14
 const STARTS_PX = 2
 const AGAIN_MS = 450
@@ -20,9 +21,9 @@ function useGrids(session: WordSession, drawn: string) {
     const before = asked.get(page)
     if (before) return before
     const coming = session.ask<Grid>('surface.tables', { page }).then((grid) => {
-      const found = grid ?? { tables: [], grips: [] }
-      pages.set(page, found)
-      return found
+      if (grid) pages.set(page, grid)
+      else asked.delete(page)
+      return grid ?? NOTHING
     })
     asked.set(page, coming)
     return coming
