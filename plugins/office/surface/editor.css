@@ -1,5 +1,5 @@
-:root { --tint: #2f62c9; --desk: #ebebe8; --paper-shadow: 0 1px 3px rgb(0 0 0 / 18%); --select: rgb(66 123 250 / 28%); }
-html.dark { --desk: #17171a; --tint: #8fb0ff; --paper-shadow: 0 1px 3px rgb(0 0 0 / 60%); --select: rgb(120 160 255 / 35%); }
+:root { --tint: #2f62c9; --desk: color-mix(in srgb, var(--foreground) 9%, var(--card)); --paper-shadow: 0 1px 3px rgb(0 0 0 / 18%); --select: rgb(66 123 250 / 28%); }
+html.dark { --desk: color-mix(in srgb, #000 30%, var(--background)); --tint: #8fb0ff; --paper-shadow: 0 1px 3px rgb(0 0 0 / 60%); --select: rgb(120 160 255 / 35%); }
 * { box-sizing: border-box; }
 html, body, #office { height: 100%; margin: 0; }
 body { font: 13px/1.4 Inter, system-ui, sans-serif; color: var(--foreground); background: var(--background); overflow: hidden; }
