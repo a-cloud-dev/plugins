@@ -32,6 +32,17 @@ fn a_file_is_imported_once_without_inviting_anybody_and_exported() {
     assert!(!text.contains("SCHEDULE-AGENT"));
 }
 
+#[test]
+fn a_file_from_the_device_is_read_as_text_and_a_missing_one_refused() {
+    let mut w = World::new();
+    w.app
+        .stand_ins()
+        .attach("club.ics", "text/calendar", FEED.as_bytes());
+    let read = w.call(Method::Post, "/import/text", &json!({}));
+    assert_eq!(read, json!(FEED));
+    assert!(World::new().refused(Method::Post, "/import/text", &json!({})));
+}
+
 fn zones_of(tzid: &str) -> (Value, Value) {
     let mut w = World::new();
     let own = w.own();

@@ -195,6 +195,11 @@ mod pages {
         data(&transfer::import(&id, &input.text)?)
     }
 
+    #[post("/import/text")]
+    fn read_import() -> Result<Answer> {
+        data(&transfer::text()?)
+    }
+
     #[get("/calendars/{id}/export")]
     fn export_events(id: String) -> Result<Answer> {
         super::ready(&transfer::export(&id)?)

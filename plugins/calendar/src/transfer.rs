@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use acloud::Timestamp;
 use acloud::blobs::{self, Blob};
+use acloud::pages;
 use acloud::prelude::*;
 
 use crate::answers;
@@ -12,6 +13,7 @@ use crate::provider::{self, AT_ONCE, Calendar, Role};
 use crate::work::jobs;
 
 const KEPT_SECONDS: i64 = 86_400;
+const LARGEST_IMPORT: u64 = 16 * 1024 * 1024;
 
 #[acloud::data]
 pub struct Text {
@@ -24,6 +26,17 @@ pub struct Imported {
     pub added: usize,
     pub updated: usize,
     pub skipped: usize,
+}
+
+pub fn text() -> Result<String> {
+    let sent = pages::files();
+    let Some(file) = sent.first() else {
+        return Err(Error::invalid("choose a file"));
+    };
+    if file.size > LARGEST_IMPORT {
+        return Err(Error::invalid("the file is too large"));
+    }
+    Ok(String::from_utf8_lossy(&file.bytes()?).into_owned())
 }
 
 fn plus(sum: &Imported, done: &Imported) -> Imported {

@@ -19,6 +19,7 @@ const MOST_REMINDERS: usize = 5;
 const MOST_CLOCKS: usize = 10;
 const MOST_SPANS: usize = 21;
 const EVENT_MINUTES: [u16; 9] = [10, 15, 20, 30, 45, 60, 90, 120, 180];
+const HOUR_HEIGHTS: RangeInclusive<u16> = 24..=120;
 const LONGEST_NOTE: usize = 500;
 const MOST_HIDDEN: usize = 200;
 
@@ -77,6 +78,7 @@ pub struct Settings {
     pub event_minutes: u16,
     pub quick_meetings: bool,
     pub compact: bool,
+    pub hour_height: u16,
     pub default_view: String,
     pub phone_view: String,
     pub clock: String,
@@ -103,6 +105,7 @@ impl Default for Settings {
             event_minutes: 60,
             quick_meetings: false,
             compact: false,
+            hour_height: 48,
             default_view: "week".to_owned(),
             phone_view: "3days".to_owned(),
             clock: "auto".to_owned(),
@@ -151,6 +154,9 @@ impl Settings {
         }
         if !EVENT_MINUTES.contains(&self.event_minutes) || self.clocks.len() > MOST_CLOCKS {
             return refused("unknown length or too many clocks");
+        }
+        if !HOUR_HEIGHTS.contains(&self.hour_height) {
+            return refused("an hour is between 24 and 120 high");
         }
         if let Some(declining) = &self.declining {
             if declining.note.chars().count() > LONGEST_NOTE {

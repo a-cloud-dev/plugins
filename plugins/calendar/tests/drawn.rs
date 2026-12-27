@@ -62,3 +62,15 @@ fn the_view_of_the_phone_is_remembered_and_a_foreign_one_refused() {
     settings["phoneView"] = json!("decade");
     assert!(w.refused(Method::Put, "/settings", &settings));
 }
+
+#[test]
+fn the_height_of_an_hour_is_remembered_within_its_limits() {
+    let mut w = World::new();
+    let mut settings = w.page("/")["settings"].clone();
+    assert_eq!(settings["hourHeight"], 48);
+    settings["hourHeight"] = json!(72);
+    w.call(Method::Put, "/settings", &settings);
+    assert_eq!(w.page("/")["settings"]["hourHeight"], 72);
+    settings["hourHeight"] = json!(300);
+    assert!(w.refused(Method::Put, "/settings", &settings));
+}
