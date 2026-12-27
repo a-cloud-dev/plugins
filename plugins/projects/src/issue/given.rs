@@ -2,7 +2,9 @@ use acloud::prelude::*;
 
 use super::history::Changes;
 use super::patch::{self, Patch};
+use super::resolution;
 use crate::input::nullable;
+use crate::project::statuses;
 use crate::tables::Issue;
 
 #[acloud::data]
@@ -24,9 +26,20 @@ fn locked(id: Id) -> Result<Issue> {
     Issue::get(id)
 }
 
+fn loses_a_result(issue: &Issue, back: Option<i64>) -> Result<bool> {
+    let chosen = issue.resolution.is_some() && issue.resolution != resolution::usual(true);
+    match back.filter(|_| chosen) {
+        Some(status) => Ok(statuses::one(issue.project_id, status)?.category != "done"),
+        None => Ok(false),
+    }
+}
+
 impl Given {
-    pub fn still_holds(&self, id: Id) -> Result<bool> {
+    pub fn still_holds(&self, id: Id, back: Option<i64>) -> Result<bool> {
         let mut issue = locked(id)?;
+        if loses_a_result(&issue, back)? {
+            return Ok(false);
+        }
         let has = |label: &String| issue.labels.0.contains(label);
         let stands = self
             .status_id

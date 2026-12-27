@@ -193,3 +193,15 @@ fn a_board_tells_since_when_a_card_rests_only_when_asked_to() {
     assert_eq!(aged[0]["issue"], json!(one));
     assert!(aged[0]["at"].as_i64().unwrap() > 0);
 }
+
+#[test]
+fn a_new_board_shows_little_on_its_cards() {
+    let mut w = World::new();
+    w.project("WEB");
+    let shown = w.read("/WEB/board");
+    assert_eq!(
+        shown["setup"]["settings"]["cardFields"],
+        json!(["priority", "due", "points"])
+    );
+    assert_eq!(shown["since"], json!([]));
+}

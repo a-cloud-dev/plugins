@@ -63,9 +63,7 @@ impl Default for BoardSettings {
         Self {
             everywhere: false,
             swimlane: "none".to_owned(),
-            card_fields: ["priority", "points", "due", "parent", "labels", "age"]
-                .map(str::to_owned)
-                .to_vec(),
+            card_fields: ["priority", "due", "points"].map(str::to_owned).to_vec(),
             quick_filters: Vec::new(),
             lanes: Vec::new(),
             colour_by: "none".to_owned(),

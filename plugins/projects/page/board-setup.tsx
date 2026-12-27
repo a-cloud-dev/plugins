@@ -82,12 +82,14 @@ function General({ board, save }: { board: BoardSetup; save: Save }) {
 function Cards({ board, config, save }: { board: BoardSetup; config: Config; save: Save }) {
   const t = useText()
   const { cardFields, swimlane } = board.settings
+  const offered = CARD_FIELDS.filter((field) => field !== 'points' || board.kind === 'scrum')
+  const hidden = cardFields.filter((field) => field === 'points' && board.kind !== 'scrum')
   const own = config.fields.map(({ name }) => ownColumn(name))
   const ordered = (wanted: string[]) => [...CARD_FIELDS.filter((field) => wanted.includes(field)), ...wanted.filter((field) => own.includes(field)).slice(0, MOST_OWN)]
   return (
     <Section title={t('prj.board.look')}>
       <Stack gap={3}>
-        <Several label={t('prj.board.cardFields')} values={cardFields.filter((field) => !isOwn(field) || own.includes(field))} options={[...CARD_FIELDS.map((value) => ({ value, label: t(`prj.card.${value}`) })), ...own.map((value) => ({ value, label: nameOf(value) }))]} onChange={(wanted) => save({}, { cardFields: ordered(wanted) })} />
+        <Several label={t('prj.board.cardFields')} values={cardFields.filter((field) => (isOwn(field) ? own.includes(field) : !hidden.includes(field)))} options={[...offered.map((value) => ({ value, label: t(`prj.card.${value}`) })), ...own.map((value) => ({ value, label: nameOf(value) }))]} onChange={(wanted) => save({}, { cardFields: ordered([...wanted, ...hidden]) })} />
         {own.length > MOST_OWN ? <Text tone="muted" size="small">{t('prj.card.mostOwn')}</Text> : null}
         <Select label={t('prj.board.swimlane')} value={swimlane} options={GROUPS.filter((value) => value !== 'query' || board.settings.lanes.length > 0).map((value) => ({ value, label: t(`prj.group.${value}`) }))} onChange={(next) => void save({}, { swimlane: next })} />
         <Select label={t('prj.board.colourBy')} value={board.settings.colourBy} options={COLOURS.map((value) => ({ value, label: t(value === 'none' ? 'prj.board.colourNone' : `prj.group.${value}`) }))} onChange={(colourBy) => void save({}, { colourBy })} />
