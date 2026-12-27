@@ -1,6 +1,6 @@
-import { nextFree, suggestSlots, workingIntervals, type Suggestion } from '@/engine/availability'
+import { suggestSlots, workingIntervals, type Suggestion } from '@/engine/availability'
 import type { BusyInterval, CalendarInfo, Person } from '@/engine/model'
-import { MS_DAY, MS_MINUTE, zoneTable } from '@/engine/time'
+import { MS_DAY, MS_MINUTE } from '@/engine/time'
 import { intervalFromDraft, type EditorDraft, type Guest } from '@/state/editorDraft'
 import { guestTime, slotOf, type GuestTime, type Slot } from '@/state/guestTimes'
 import { isMailAddress } from '@/state/named'
@@ -30,22 +30,12 @@ export function eventIn(draft: EditorDraft, base: EditorDraft | null, zone: stri
   return { guests: draft.guests, invited: isKept ? base.guests : [], slot, own: isKept ? slotOf(base, zone) : null, minutes: end - start }
 }
 
-export function dayStart(ms: number, zone: string): number {
-  const table = zoneTable(zone)
-  return table.localToInstant(Math.floor(table.instantToLocal(ms) / MS_DAY) * MS_DAY)
-}
-
 export function timesOf({ guests, invited, slot, own }: FormEvent, busy: Busy): ReadonlyMap<string, GuestTime> {
   const asked = new Set(invited.map(({ email }) => email.toLowerCase()))
   return new Map(guests.flatMap(({ id, email }): Array<[string, GuestTime]> => {
     const time = isMailAddress(email) ? null : guestTime(busy.get(id), slot, asked.has(email.toLowerCase()) ? own : null)
     return time ? [[email, time]] : []
   }))
-}
-
-export function nextFor(people: readonly Person[], busy: Busy, { slot, minutes }: Pick<FormEvent, 'slot' | 'minutes'>, { now, toMs }: { now: number; toMs: number }): number | null {
-  if (people.some(({ id }) => !busy.has(id))) return null
-  return nextFree(people, busy, { fromMs: Math.max(now, slot.fromMs), toMs, durationMinutes: minutes, stepMinutes: 30 })
 }
 
 export function personSignals(people: readonly Person[], calendars: readonly CalendarInfo[], signals: ReadonlyMap<string, Signal>): ReadonlyMap<string, Signal> {

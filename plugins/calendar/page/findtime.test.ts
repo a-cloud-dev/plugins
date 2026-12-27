@@ -15,7 +15,7 @@ async function invited(visible = true) {
     return { value: { events: [], next: null } }
   }, true, { work: [1, 2, 3, 4, 5].map((day) => ({ day, start: 540, end: 1020 })) })
   await press(page, 'c')
-  await page.change(page.find('TextField', 'Add title and time'), 'Regatta with Oskar')
+  await page.change(page.find('TextField', 'Add title and time'), 'Regatta with Oskar tomorrow at 10:00')
   await pause()
   await page.press(page.find('Button', 'More options'))
   await pause()
@@ -40,12 +40,16 @@ test('beside a busy guest stands the next time for all, and one press takes it',
 test('a time is found for the event in the form, which keeps its title, guests and length', async () => {
   const page = await invited()
   const before = started(page)
+  const next = buttons(page).find((label) => label.endsWith('works for everyone')) ?? ''
   await page.press(page.find('Button', 'Find a time'))
   expect(page.all('TextField')).toHaveLength(0)
   expect(page.find('PeopleField').props.value.map(({ title }) => title)).toEqual(['Oskar Penhale'])
   expect(page.find('Select', 'Duration').props.value).toBe('60')
-  const [offered] = page.all('ListItem').filter(({ props }) => props.title.includes(' – '))
+  const [first] = page.find('List', 'Suggested times').children
+  const offered = page.all('ListItem').find(({ id }) => id === first)
   if (!offered) throw new Error('no time is offered')
+  const words = (text: unknown) => String(text).replace(/ works for everyone$| – .*$/, '').replaceAll(/[ ,·]+/g, ' ')
+  expect(words(offered.props.title)).toBe(words(next))
   await page.press(offered)
   expect(page.find('TextField', 'Add title').props.value).toBe('Regatta with Oskar')
   expect(started(page)).not.toEqual(before)

@@ -89,11 +89,12 @@ export function suggestSlots(people: readonly Person[], busy: ReadonlyMap<string
     const everyoneFree = reports.every((report) => report.status === 'free')
     candidates.push({ startMs, endMs, score: scoreOf(reports, options.durationMinutes, (startMs - options.fromMs) / 3_600_000), reports, everyoneFree })
   }
+  const next = candidates.find(({ everyoneFree }) => everyoneFree)
   candidates.sort((a, b) => b.score - a.score || a.startMs - b.startMs)
   const chosen: Suggestion[] = []
   const perDay = new Map<number, number>()
   const table = zoneTable(options.organizerZone)
-  for (const candidate of candidates) {
+  for (const candidate of next ? [next, ...candidates] : candidates) {
     if (chosen.length >= options.limit) break
     if (chosen.some((other) => candidate.startMs < other.endMs && other.startMs < candidate.endMs)) continue
     const day = dayNumberOf(table.instantToLocal(candidate.startMs))
@@ -102,15 +103,6 @@ export function suggestSlots(people: readonly Person[], busy: ReadonlyMap<string
     chosen.push(candidate)
   }
   return chosen
-}
-
-export function nextFree(people: readonly Person[], busy: ReadonlyMap<string, readonly BusyInterval[]>, { fromMs, toMs, durationMinutes, stepMinutes }: Pick<SuggestOptions, 'fromMs' | 'toMs' | 'durationMinutes' | 'stepMinutes'>): number | null {
-  const duration = durationMinutes * MS_MINUTE
-  const step = stepMinutes * MS_MINUTE
-  for (let startMs = Math.ceil(fromMs / step) * step; startMs + duration <= toMs; startMs += step) {
-    if (people.every((person) => reportFor(person, busy.get(person.id) ?? [], startMs, startMs + duration).status === 'free')) return startMs
-  }
-  return null
 }
 
 export function workingIntervals(person: Person, fromMs: number, toMs: number): Array<readonly [number, number]> {

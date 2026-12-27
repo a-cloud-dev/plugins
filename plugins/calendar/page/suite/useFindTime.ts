@@ -13,7 +13,7 @@ import { workingHoursOf } from '@/state/work'
 import { myBusy } from '@/views/myBusy'
 import type { Interval } from '@/schedule/types'
 import type { Signal } from '@/theme/signal'
-import { dayStart, FIND_WINDOW_MS, laneOf, nextFor, personSignals, suggestionsFor, timesOf, type Busy, type FormEvent } from './findTime.ts'
+import { FIND_WINDOW_MS, laneOf, personSignals, suggestionsFor, timesOf, type Busy, type FormEvent } from './findTime.ts'
 import { spanOf, type Model } from './useModel.ts'
 import type { Range } from './views.ts'
 
@@ -85,7 +85,7 @@ export function useFindTime({ env, model, range, isOpen, event, onDay }: Params)
   const users = useUsers(event?.guests ?? [])
   const inForm = event && { ...event, guests: event.guests.map((guest) => ({ ...guest, id: users?.get(guest.email) ?? guest.email })) }
   const wish = inForm ? { guests: inForm.guests, minutes: inForm.minutes, isLate: kept.isLate } : kept
-  const fromMs = inForm ? Math.max(now, dayStart(inForm.slot.fromMs, zone)) : now
+  const fromMs = inForm ? Math.max(now, inForm.slot.fromMs) : now
   const firstDay = Math.floor(fromMs / MS_DAY) * MS_DAY
   const needed: Span[] = [{ fromMs: firstDay, toMs: firstDay + FIND_WINDOW_MS + MS_DAY }]
   const slots = inForm ? [inForm.slot, ...(inForm.own ? [inForm.own] : [])] : []
@@ -101,13 +101,13 @@ export function useFindTime({ env, model, range, isOpen, event, onDay }: Params)
   const isCurrent = told?.who === who && isNeeded && [...needed, ...slots].every((span) => covers(told.spans, span))
   const own = isNeeded ? myBusy(occurrencesBetween(indexFor(events), seen.fromMs, seen.toMs, { displayZone: zone, myAddresses }), model.calendars, told?.busy.get('me') ?? [], seen) : []
   const busy: Busy = isCurrent ? new Map([...told.busy, ['me', own]]) : NOBODY
-  const suggestions = isOpen && isCurrent ? suggestionsFor(people, busy, { ...wish, now: fromMs, zone }) : []
+  const suggestions = isCurrent ? suggestionsFor(people, busy, { ...wish, now: fromMs, zone }) : []
   const picked = suggestions.find(({ startMs }) => startMs === pickedAt) ?? null
   const minute = (ms: number) => Math.round(table.instantToLocal(ms) / MS_MINUTE)
   const intervalOf = (startMs: number): Interval => ({ start: minute(startMs), end: minute(startMs + wish.minutes * MS_MINUTE), allDay: false })
   const times = inForm && isCurrent ? timesOf(inForm, busy) : NO_TIMES
   const isHindered = [...times.values()].some((time) => time === 'busy' || time === 'maybe')
-  const nextMs = inForm && isHindered ? nextFor(people, busy, inForm, { now, toMs: fromMs + FIND_WINDOW_MS }) : null
+  const next = isHindered && people.every(({ id }) => busy.has(id)) ? suggestions.find(({ everyoneFree }) => everyoneFree) : undefined
   const signals = personSignals(people, model.calendars, model.signals)
   return {
     wish,
@@ -130,7 +130,7 @@ export function useFindTime({ env, model, range, isOpen, event, onDay }: Params)
     putBySide,
     interval: picked ? intervalOf(picked.startMs) : null,
     times,
-    next: nextMs === null ? null : intervalOf(nextMs),
+    next: next ? intervalOf(next.startMs) : null,
     intervalOf,
     lanes: isOpen ? people.map((person) => laneOf(person, person.id === 'me' ? t('cal.ft.you') : person.name.slice(0, 500), signals.get(person.id) ?? 'gray', busy.get(person.id) ?? [], { ...seen, ...(isCurrent && person.id !== 'me' && !busy.has(person.id) ? { note: t('cal.people.unknown') } : {}) })) : [],
   }

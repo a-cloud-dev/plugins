@@ -4,7 +4,7 @@
 
 - Files of up to 16 MiB are imported. The window tells how far it is, then how many events were added, changed and skipped, and why. An import can be stopped and gone on with by importing the file again; nothing is there twice.
 - A large calendar is exported step by step, and the page tells how far it is.
-- While a guest is busy, the form of an event names the next time that works for everyone, and one press takes it. "Find a time" opens from the form too, keeps title, guests and length, and comes back with the chosen time.
+- While a guest is busy, the form of an event names the next time that works for everyone, and one press takes it. "Find a time" opens from the form too, keeps title, guests and length, and comes back with the chosen time. The first time that suits everyone is always in that list, over lunch too.
 - A file without events, or one that is no calendar, says so on import and what to choose instead.
 - Subscribed calendars may have up to 8 MiB, with all their events. Before, it was 3 MiB and nothing after the first 5,000 events.
 - The page opens with more than 18 calendars, and with very long descriptions and tasks. Where there are more tasks than fit, the first ones are shown.
