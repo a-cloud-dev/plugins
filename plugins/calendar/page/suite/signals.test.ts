@@ -1,23 +1,21 @@
 import { expect, test } from 'vitest'
 import { FULL_RIGHTS, type CalendarInfo } from '@/app/engine/model'
-import { LABEL_SIGNALS, SIGNAL_LIGHT, type Signal } from '@/ui/theme/signal'
+import { SIGNAL_LIGHT, type Signal } from '@/ui/theme/signal'
+import { freeColour } from './colours.ts'
 import { signalsOf } from './signals.ts'
 
-const home = (id: string, signal: Signal, owner: string | null): CalendarInfo => ({ id, name: id, color: SIGNAL_LIGHT[signal], kind: 'personal', rights: FULL_RIGHTS, isVisible: true, owner, leavable: false, timeZone: null })
+const home = (id: string, signal: Signal, owner: string | null): CalendarInfo => ({ id, name: id, color: SIGNAL_LIGHT[signal], kind: 'personal', rights: FULL_RIGHTS, isVisible: true, owner, leavable: owner !== null, timeZone: null })
+const homes = [home('own', 'blue', null), home('oskar', 'amber', 'oskar'), home('priya', 'pink', 'priya')]
 
-test('own calendars keep their colour, another person with the same one gets a free one', () => {
-  const signals = signalsOf([home('mara', 'blue', 'mara'), home('own', 'blue', null), home('oskar', 'blue', 'oskar'), home('priya', 'red', 'priya')])
-  expect(signals.get('own')).toBe('blue')
-  expect(new Set(signals.values()).size).toBe(4)
+test('a new calendar takes a colour nobody has and the others keep theirs', () => {
+  const band = { ...home('band', 'blue', null), color: freeColour(homes) }
+  const before = signalsOf(homes)
+  const after = signalsOf([...homes, band])
+  expect([...before.values()]).not.toContain(after.get('band'))
+  expect(homes.map(({ id }) => after.get(id))).toEqual(homes.map(({ id }) => before.get(id)))
 })
 
-test('a person keeps the colour, whatever order the calendars come in', () => {
-  const homes = [home('10', 'blue', 'oskar'), home('9', 'blue', 'priya'), home('1', 'blue', null)]
-  expect(new Map([...signalsOf(homes)].sort())).toEqual(new Map([...signalsOf([...homes].reverse())].sort()))
-})
-
-test('a colour comes twice only when none is free', () => {
-  const many = LABEL_SIGNALS.map((_, at) => home(`p${at}`, 'green', `p${at}`))
-  expect(new Set(signalsOf(many).values()).size).toBe(LABEL_SIGNALS.length)
-  expect(signalsOf([...many, home('last', 'green', 'last')]).get('last')).toBe('green')
+test('a colour the person chose stays, also when another calendar has it', () => {
+  const twice = signalsOf([...homes, home('mia', 'blue', 'mia')])
+  expect([twice.get('own'), twice.get('mia')]).toEqual(['blue', 'blue'])
 })

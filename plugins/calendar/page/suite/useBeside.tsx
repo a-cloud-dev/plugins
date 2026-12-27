@@ -1,4 +1,4 @@
-import { useState } from '@a-cloud/ui'
+import { useNarrow, useState } from '@a-cloud/ui'
 import type { Occurrence } from '@/app/engine/occurrence'
 import { zoneTable } from '@/app/engine/time'
 import { parseQuick } from '@/app/nlp/parse'
@@ -38,6 +38,8 @@ export type Beside = {
   panel: ReturnType<typeof Tasks> | null
   lanes: Finding['lanes']
   interval: Finding['interval']
+  isBySide: boolean
+  putBySide: Finding['putBySide']
   isUnsaved: boolean
   toggle: (what: Panel) => void
   search: (text: string) => void
@@ -47,6 +49,7 @@ export type Beside = {
 export function useBeside({ env, model, range, day, editor, taskActions, tell, goto, onExport, onPick }: Params): Beside {
   const { displayZone, locale, prefs } = env
   const { calendars, signals } = model
+  const isNarrow = useNarrow()
   const [shown, setShown] = useState<Panel | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const [typed, setTyped] = useState('')
@@ -54,6 +57,7 @@ export function useBeside({ env, model, range, day, editor, taskActions, tell, g
   const { written } = editor
   const what = written ? null : shown
   const found = useFindTime({ env, model, range, isOpen: what === 'findTime', onDay: (next) => (next >= range.fromDay && next < range.toDay ? undefined : goto(next)) })
+  const isBySide = found.isBySide && !isNarrow
   const home = homeFor(calendars, '')
   const close = () => setShown(null)
   const show = (next: Panel | null, task: string | null = null) => {
@@ -68,7 +72,7 @@ export function useBeside({ env, model, range, day, editor, taskActions, tell, g
   }
   const parse = (text: string) => parseQuick(text, zoneTable(displayZone).instantToLocal(env.now), locale, true)
   const panels = {
-    findTime: () => <FindTime found={found} onCreate={create} onClose={close} />,
+    findTime: () => <FindTime found={found} isBySide={isBySide} onCreate={create} onClose={close} />,
     tasks: () => <Tasks calendars={calendars} signals={signals} chosen={chosen} home={home} typed={typed} actions={taskActions} parse={parse} onType={setTyped} onChoose={setChosen} onClose={close} />,
     spent: () => <TimeSpent calendars={calendars} signals={signals} day={day} onClose={close} />,
     settings: () => <Settings onChange={(change) => void prefs.update(change).catch(() => tell(env.t('cal.toast.failed')))} onExport={onExport} onClose={close} />,
@@ -79,6 +83,8 @@ export function useBeside({ env, model, range, day, editor, taskActions, tell, g
     panel: what === null ? null : panels[what](),
     lanes: found.lanes,
     interval: found.interval,
+    isBySide,
+    putBySide: found.putBySide,
     isUnsaved: typed.trim() !== '',
     toggle: (next) => show(what === next ? null : next),
     search: (text) => {

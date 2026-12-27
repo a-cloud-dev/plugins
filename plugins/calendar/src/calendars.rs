@@ -1,12 +1,9 @@
 use acloud::prelude::*;
 
 use crate::provider::{self, Calendar, Details, Role};
-use crate::{settings, sharing, store};
+use crate::{colours, settings, sharing, store};
 
 const DEFAULT_COLOR: &str = "#1a73e8";
-const COLORS: [&str; 8] = [
-    "#3d9a5b", "#8a5cc6", "#d4940f", "#2e9a92", "#dc7633", "#c65a8c", "#d4544e", "#3b7bd4",
-];
 const LONGEST_NAME: usize = 200;
 
 #[acloud::data]
@@ -114,7 +111,8 @@ pub fn one(id: &str) -> Result<Calendar> {
 pub fn list() -> Result<Vec<CalendarView>> {
     let hidden = settings::mine()?.hidden;
     let shown = held()?.into_iter().map(|found| view(found, &hidden));
-    let mut shown = told_apart(shown.collect());
+    let mut shown: Vec<CalendarView> = shown.collect();
+    colours::keep(&mut shown)?;
     add_feeds(&mut shown)?;
     Ok(shown)
 }
@@ -159,29 +157,6 @@ pub fn offers() -> Result<Vec<OfferView>> {
         .collect())
 }
 
-fn told_apart(calendars: Vec<CalendarView>) -> Vec<CalendarView> {
-    let mut taken: Vec<String> = calendars
-        .iter()
-        .filter(|found| !found.leavable)
-        .map(|found| found.color.clone())
-        .collect();
-    let mut told = Vec::with_capacity(calendars.len());
-    for found in calendars {
-        let is_clash = found.leavable && taken.contains(&found.color);
-        let free = COLORS
-            .iter()
-            .find(|color| is_clash && !is_in(&taken, color));
-        let color = free.map_or(found.color.clone(), |color| (*color).to_owned());
-        taken.push(color.clone());
-        told.push(CalendarView { color, ..found });
-    }
-    told
-}
-
-fn is_in(taken: &[String], color: &str) -> bool {
-    taken.iter().any(|one| one.eq_ignore_ascii_case(color))
-}
-
 fn check(wanted: &Wanted) -> Result<()> {
     let name = wanted.name.trim();
     if name.is_empty() || name.chars().count() > LONGEST_NAME {
@@ -211,27 +186,38 @@ pub fn create(wanted: &Wanted) -> Result<CalendarView> {
 pub fn update(id: &str, wanted: &Wanted) -> Result<CalendarView> {
     check(wanted)?;
     let found = one(id)?;
-    let shown = list()?.into_iter().find(|shown| shown.id == id);
-    let is_shown_name = shown.as_ref().is_some_and(|one| one.name == wanted.name);
-    let is_shown_color = shown.is_some_and(|one| one.color == wanted.color);
-    let saved = provider::update(
+    let shown = shown(id)?;
+    let is_same_name = shown.name == wanted.name;
+    if shown.leavable {
+        if !is_same_name {
+            let name = wanted.name.trim().to_owned();
+            provider::update(
+                id,
+                Details {
+                    name,
+                    ..found.details
+                },
+            )?;
+        }
+        colours::choose(id, &wanted.color)?;
+        return self::shown(id);
+    }
+    let name = wanted.name.trim().to_owned();
+    let color = wanted.color.clone();
+    provider::update(
         id,
         Details {
-            name: if is_shown_name {
-                found.details.name
-            } else {
-                wanted.name.trim().to_owned()
-            },
-            color: if is_shown_color {
-                found.details.color
-            } else {
-                wanted.color.clone()
-            },
-            description: found.details.description,
-            timezone: found.details.timezone,
+            name,
+            color,
+            ..found.details
         },
     )?;
-    Ok(view(saved, &settings::mine()?.hidden))
+    self::shown(id)
+}
+
+fn shown(id: &str) -> Result<CalendarView> {
+    let found = list()?.into_iter().find(|shown| shown.id == id);
+    found.ok_or_else(Error::not_found)
 }
 
 pub fn delete(id: &str) -> Result<()> {

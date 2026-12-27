@@ -32,6 +32,8 @@ export type FindTime = {
   pick: (suggestion: Suggestion) => void
   interval: Interval | null
   lanes: Lanes
+  isBySide: boolean
+  putBySide: (isBySide: boolean) => void
 }
 
 const OFFICE = workingHoursOf([1, 2, 3, 4, 5].map((day) => ({ day, start: 540, end: 1020 })))
@@ -45,6 +47,7 @@ export function useFindTime({ env, model, range, isOpen, onDay }: Params): FindT
   const [told, setTold] = useState<{ asked: string; busy: Busy } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [round, setRound] = useState(0)
+  const [isBySide, putBySide] = useState(true)
   const table = zoneTable(zone)
   const shown = spanOf(range, zone)
   const seen: Span = { fromMs: shown.from * 1000, toMs: shown.to * 1000 }
@@ -97,7 +100,9 @@ export function useFindTime({ env, model, range, isOpen, onDay }: Params): FindT
       setPickedAt(suggestion.startMs)
       onDay(Math.floor(table.instantToLocal(suggestion.startMs) / MS_DAY))
     },
+    isBySide: isBySide && isOpen && people.length > 1,
+    putBySide,
     interval: picked ? { start: minute(picked.startMs), end: minute(picked.endMs), allDay: false } : null,
-    lanes: isOpen ? people.map((person) => laneOf(person, person.id === 'me' ? t('cal.ft.you') : person.name.slice(0, 500), signals.get(person.id) ?? 'gray', busy.get(person.id) ?? [], seen.fromMs, seen.toMs)) : [],
+    lanes: isOpen ? people.map((person) => laneOf(person, person.id === 'me' ? t('cal.ft.you') : person.name.slice(0, 500), signals.get(person.id) ?? 'gray', busy.get(person.id) ?? [], { ...seen, ...(isCurrent && person.id !== 'me' && !busy.has(person.id) ? { note: t('cal.people.unknown') } : {}) })) : [],
   }
 }

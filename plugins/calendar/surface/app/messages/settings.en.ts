@@ -110,6 +110,7 @@ export const enSettings = {
   'cal.spent.loading': 'Loading…',
   'cal.spent.hours': '{n} h',
   'cal.spent.total': 'In events',
+  'cal.spent.whole': 'Hours in events',
   'cal.spent.others': 'With others',
   'cal.export.failed': 'The file could not be made. Try again.',
   'cal.export.all': 'Take everything along',

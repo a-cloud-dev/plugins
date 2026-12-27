@@ -48,7 +48,8 @@ export function TimeSpent({ calendars, signals, day, onClose }: Props) {
   const { state, again } = useEventsIn(fromMs, toMs)
   const signalOf = (id: string): Signal => (grouping === 'color' ? (CALENDAR_COLORS.find(({ signal }) => signal === id)?.signal ?? 'blue') : (signals.get(id) ?? 'blue'))
   const nameOf = (id: string) => (grouping === 'color' ? t(`cal.color.${signalOf(id)}`) : (calendars.find((known) => known.id === id)?.name ?? ''))
-  const hours = (minutes: number) => t('cal.spent.hours', { n: `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` })
+  const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
+  const hours = (minutes: number) => t('cal.spent.hours', { n: clock(minutes) })
   const occurrences = typeof state === 'string' ? [] : mine(state.events.flatMap((event) => expandEvent(event, fromMs, toMs, { displayZone, myAddresses })), calendars)
   const spent = spentIn(occurrences, fromMs, toMs, (found) => (grouping === 'calendar' ? found.calendarId : found.color === null ? (signals.get(found.calendarId) ?? 'blue') : signalFor(found.color)))
   const groups = spent.groups.slice(0, MOST_GROUPS)
@@ -75,7 +76,7 @@ export function TimeSpent({ calendars, signals, day, onClose }: Props) {
             <Chart
               label={t('cal.spent')}
               kind="ring"
-              whole={{ label: t('cal.spent.total'), text: hours(spent.total) }}
+              whole={{ label: t('cal.spent.whole'), text: clock(spent.total) }}
               x={{ kind: 'words', label: t(`cal.spent.${grouping}`), values: groups.map(({ id }) => nameOf(id).slice(0, 500)), signals: groups.map(({ id }) => signalOf(id)), notes: groups.map(({ minutes }) => hours(minutes)) }}
               series={[{ id: 'hours', label: t('cal.spent.total'), values: groups.map(({ minutes }) => Math.round((minutes / 60) * 100) / 100) }]}
             />

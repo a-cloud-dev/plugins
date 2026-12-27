@@ -112,6 +112,7 @@ export const deSettings: Record<keyof typeof enSettings, string> = {
   'cal.spent.loading': 'Lädt …',
   'cal.spent.hours': '{n} Std.',
   'cal.spent.total': 'In Terminen',
+  'cal.spent.whole': 'Stunden in Terminen',
   'cal.spent.others': 'Mit anderen',
   'cal.export.failed': 'Die Datei konnte nicht erstellt werden. Versuch es noch einmal.',
   'cal.export.all': 'Alles mitnehmen',

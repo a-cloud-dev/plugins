@@ -1,9 +1,11 @@
 import { gridDays, hiddenWeekdays, isGridView, stepAnchor, visibleRange, type ViewKind } from '@/app/state/range'
+import { ymdOfDay } from '@/app/engine/time'
 import type { CalendarEnv } from '@/app/state/env'
 
 export const PHONE_VIEWS = ['day', '3days', 'week', 'month', 'agenda'] as const
+export const PHONE_CHOICES = [...PHONE_VIEWS, 'year'] as const
 export type PhoneView = (typeof PHONE_VIEWS)[number]
-export type ShownView = Exclude<ViewKind, 'year'> | '3days'
+export type ShownView = ViewKind | '3days'
 
 const LIST_DAYS = 42
 const PHONE_DAYS = 3
@@ -12,6 +14,7 @@ export type Range = { fromDay: number; toDay: number }
 
 export function rangeOf(view: ShownView, anchor: number, weekStart: number): Range {
   if (view === '3days') return { fromDay: anchor, toDay: anchor + PHONE_DAYS }
+  if (view === 'year') return { fromDay: anchor, toDay: anchor + 1 }
   return visibleRange(view, anchor, weekStart, LIST_DAYS)
 }
 
@@ -26,6 +29,7 @@ const KIT = {
   week: { view: 'week' },
   workweek: { view: 'week' },
   month: { view: 'month' },
+  year: { view: 'year' },
   agenda: { view: 'list', days: LIST_DAYS },
 } as const
 
@@ -40,6 +44,7 @@ export function daysOf(view: ShownView, anchor: number, weekStart: number): numb
 }
 
 export function titleOf(view: ShownView, anchor: number, range: Range, isNarrow: boolean, { fmt }: Pick<CalendarEnv, 'fmt'>): string {
+  if (view === 'year') return String(ymdOfDay(anchor).year)
   if (isNarrow) return fmt.monthLong(anchor)
   if (view === 'day') return fmt.dayLong(anchor)
   return view === 'month' || view === 'agenda' ? fmt.monthYear(anchor) : fmt.rangeTitle(range.fromDay, range.toDay - 1)

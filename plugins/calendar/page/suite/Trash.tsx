@@ -21,7 +21,7 @@ function aboutOf({ at, event, task }: Thrown, env: CalendarEnv): string {
   const thrownAt = Date.parse(at)
   const stood = event ? nearest(event, thrownAt, { displayZone, myAddresses }) : null
   const when = stood === null ? '' : stood.allDay ? fmt.dayMedium(stood.startDay) : `${fmt.dayMedium(stood.startDay)}, ${fmt.time(stood.startMs)}`
-  const gone = t('cal.trash.at', { when: fmt.dayMedium(dayNumberOf(zoneTable(displayZone).instantToLocal(thrownAt))) })
+  const gone = t('cal.trash.at', { when: fmt.dayMonth(dayNumberOf(zoneTable(displayZone).instantToLocal(thrownAt))) })
   const parts = task ? [t('cal.tasks.name'), task.due ? dueWords(task.due, env) : ''] : [when]
   return [...parts, gone].filter(Boolean).join(' · ').slice(0, LONGEST)
 }

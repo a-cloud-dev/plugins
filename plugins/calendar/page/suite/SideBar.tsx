@@ -29,7 +29,7 @@ function menuOf(calendar: CalendarInfo, all: readonly CalendarInfo[], t: ReturnT
   return [
     ...(all.length > 1 ? [{ id: 'only', label: t(isAlone ? 'cal.manage.all' : 'cal.manage.only'), icon: 'eye' as const }] : []),
     ...(mayAdmin ? [{ id: 'share', label: t('cal.share'), icon: 'share' as const }] : []),
-    ...(mayAdmin ? [{ id: 'edit', label: t('cal.manage.edit'), icon: 'edit' as const }] : []),
+    { id: 'edit', label: t(mayAdmin ? 'cal.manage.edit' : 'cal.manage.color'), icon: 'edit' },
     ...(mayReadItems ? [{ id: 'reminders', label: t('cal.reminders'), icon: 'bell' as const }] : []),
     ...(mayWriteAll ? [{ id: 'import', label: t('cal.import'), icon: 'upload' as const }] : []),
     ...(mayReadItems ? [{ id: 'export', label: t('cal.export'), icon: 'download' as const }] : []),

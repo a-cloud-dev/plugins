@@ -1,6 +1,6 @@
 import { AppHeader, Button, Hotkey, IconButton, Menu, Spacer, useT } from '@a-cloud/ui'
 import { VIEWS } from '../shown.ts'
-import { PHONE_VIEWS, type ShownView } from './views.ts'
+import { PHONE_CHOICES, type ShownView } from './views.ts'
 
 type Commands = { today: () => void; previous: () => void; next: () => void; undo: () => void; redo: () => void; reload: () => void; edit: () => void; view: (view: string) => void }
 type Sizes = { larger: (() => void) | null; smaller: (() => void) | null }
@@ -8,7 +8,7 @@ type Props = { title: string; view: ShownView; isNarrow: boolean; canUndo: boole
 
 export function Head({ title, view, isNarrow, canUndo, canRedo, commands, sizes }: Props) {
   const t = useT()
-  const views: readonly string[] = isNarrow ? PHONE_VIEWS : VIEWS
+  const views: readonly string[] = isNarrow ? PHONE_CHOICES : VIEWS
   const choose = (id: string) => (id === 'larger' ? sizes?.larger?.() : id === 'smaller' ? sizes?.smaller?.() : commands.view(id))
   const hours = sizes ? [{ id: 'larger', label: t('cal.hours.larger'), separator: true, disabled: sizes.larger === null }, { id: 'smaller', label: t('cal.hours.smaller'), disabled: sizes.smaller === null }] : []
   return (

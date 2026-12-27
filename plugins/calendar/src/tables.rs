@@ -56,3 +56,13 @@ pub struct Trusted {
     pub proof: String,
     pub sender: String,
 }
+
+#[derive(Table)]
+#[table(unique(person, calendar))]
+pub struct Colour {
+    pub id: Id,
+    pub person: String,
+    #[references(Calendar, on_delete = cascade)]
+    pub calendar: Id,
+    pub color: String,
+}

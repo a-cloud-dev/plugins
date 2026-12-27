@@ -75,7 +75,7 @@ export function Write({ occurrence, tell, onClose }: Props) {
   return (
     <Dialog open title={t('cal.guests.write')} description={t('cal.write.hint', { title: occurrence.title || t('cal.noTitle') }).slice(0, 500)} onClose={onClose}>
       <Form label={t('cal.guests.write')} onSubmit={write}>
-        <TextField autoFocus label={t('cal.write.text')} value={text} maxLength={LONGEST} hint={`${text.length} / ${LONGEST}`} onChange={setText} />
+        <TextField autoFocus multiline label={t('cal.write.text')} value={text} maxLength={LONGEST} hint={`${text.length} / ${LONGEST}`} onChange={setText} />
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cal.cancel')}</Button>
           <Button variant="filled" type="submit" disabled={words === '' || isSending}>{t('cal.write.send')}</Button>

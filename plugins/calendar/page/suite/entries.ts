@@ -32,7 +32,7 @@ function stateOf(occurrence: Occurrence): NonNullable<Entry['state']> {
   return occurrence.myStatus === 'tentative' || occurrence.status === 'tentative' ? 'tentative' : 'firm'
 }
 
-function entryOf({ main, others }: Meeting, homes: ReadonlyMap<string, CalendarInfo>, signals: ReadonlyMap<string, Signal>): Entry {
+function entryOf({ main, others }: Meeting, { homes, signals }: Shown): Entry {
   const signal = main.color ? signalFor(main.color) : (signals.get(main.calendarId) ?? 'blue')
   const also = others.flatMap(({ calendarId }) => signals.get(calendarId) ?? [])
   return {
@@ -52,9 +52,19 @@ function entryOf({ main, others }: Meeting, homes: ReadonlyMap<string, CalendarI
 
 type Shown = { zone: string; range: Range; homes: ReadonlyMap<string, CalendarInfo>; signals: ReadonlyMap<string, Signal> }
 
-export function entriesOf(meetings: readonly Meeting[], tasks: readonly Task[], { zone, range, homes, signals }: Shown): Entry[] {
+export function entriesOf(meetings: readonly Meeting[], tasks: readonly Task[], shown: Shown): Entry[] {
+  const { zone, range, homes, signals } = shown
   const due = taskEntries(tasks, [...homes.values()], { zone, ...range }).map(
     ({ key, title, start, end, allDay, editable, declined, check }): Entry => ({ id: keyOf(key), title: title.slice(0, LONGEST_TEXT), start, end, allDay, editable, declined, check, signal: signals.get(tasks.find((task) => key === `task:${task.calendarId}/${task.uid}`)?.calendarId ?? '') ?? 'blue' }),
   )
-  return [...meetings.map((meeting) => entryOf(meeting, homes, signals)), ...due].slice(0, MOST_ENTRIES)
+  return [...meetings.map((meeting) => entryOf(meeting, shown)), ...due].slice(0, MOST_ENTRIES)
+}
+
+export function besideEachOther(entries: readonly Entry[], meetings: ReadonlyMap<string, Meeting>, calendars: readonly CalendarInfo[]): Entry[] {
+  const owners = new Map(calendars.map(({ id, owner }) => [id, owner ?? 'me']))
+  const peopleOf = ({ main, others }: Meeting) => [...new Set([main, ...others].map(({ calendarId }) => owners.get(calendarId) ?? 'me'))]
+  return entries.map((entry) => {
+    const meeting = meetings.get(entry.id)
+    return { ...entry, lanes: meeting ? peopleOf(meeting) : ['me'] }
+  })
 }

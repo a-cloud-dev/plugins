@@ -232,6 +232,61 @@ fn a_shared_calendar_has_a_colour_of_its_own_that_never_reaches_the_owner() {
     );
 }
 
+fn colour_of(w: &mut World, id: &str) -> Value {
+    let all = w.read("/calendars");
+    let shown = all.as_array().unwrap();
+    shown.iter().find(|one| one["id"] == id).unwrap()["color"].clone()
+}
+
+#[test]
+fn a_colour_once_shown_stays_when_a_new_calendar_takes_it() {
+    let mut w = World::new();
+    let annas = w.own();
+    w.share(&annas, "view");
+    w.act(BEN);
+    let before = colour_of(&mut w, &annas);
+
+    let band = json!({"name": "Band", "color": before});
+    w.call(Method::Post, "/calendars", &band);
+    assert_eq!(colour_of(&mut w, &annas), before);
+
+    w.act(ANNA);
+    let red = json!({"name": "Personal", "color": "#d4544e"});
+    w.call(Method::Put, &format!("/calendars/{annas}"), &red);
+    w.act(BEN);
+    assert_eq!(colour_of(&mut w, &annas), before);
+}
+
+#[test]
+fn whoever_only_looks_chooses_the_colour_for_themselves() {
+    let mut w = World::new();
+    let annas = w.own();
+    w.share(&annas, "view");
+    let hers = colour_of(&mut w, &annas);
+    w.act(BEN);
+    let shown = w.read("/calendars");
+    let name = shown
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["id"] == annas)
+        .unwrap()["name"]
+        .clone();
+
+    let path = format!("/calendars/{annas}");
+    let pink = json!({"name": name, "color": "#c65a8c"});
+    assert_eq!(w.call(Method::Put, &path, &pink)["color"], "#c65a8c");
+    assert_eq!(colour_of(&mut w, &annas), "#c65a8c");
+    assert!(w.refused(
+        Method::Put,
+        &path,
+        &json!({"name": "Mine now", "color": "#c65a8c"})
+    ));
+
+    w.act(ANNA);
+    assert_eq!(colour_of(&mut w, &annas), hers);
+}
+
 #[test]
 fn one_answer_holds_all_calendars_each_with_its_own_rights() {
     let mut w = World::new();

@@ -75,14 +75,16 @@ export function Details({ calendar, calendars, reload, onClose }: FormProps & { 
   const [name, setName] = useState(calendar?.name ?? '')
   const [color, setColor] = useState(() => calendar?.color ?? freeColour(calendars))
   const isReady = !isBusy && name.trim() !== ''
+  const isNamed = calendar?.rights.mayAdmin !== false
+  const title = isNamed ? t(calendar ? 'cal.manage.edit' : 'cal.manage.create') : name
   const save = () => {
     const wanted = { name: name.trim(), color }
     if (isReady) void run(() => (calendar ? calendarsApi.update(calendar.id, wanted) : calendarsApi.create(wanted)))
   }
   return (
-    <Dialog open title={t(calendar ? 'cal.manage.edit' : 'cal.manage.create')} onClose={onClose}>
-      <Form label={t(calendar ? 'cal.manage.edit' : 'cal.manage.create')} onSubmit={save} {...(isFailed ? { error: t('cal.toast.failed') } : {})}>
-        <TextField autoFocus label={t('cal.manage.name')} value={name} maxLength={LONGEST_NAME} onChange={setName} />
+    <Dialog open title={title.slice(0, 500)} onClose={onClose}>
+      <Form label={title.slice(0, 500)} onSubmit={save} {...(isFailed ? { error: t('cal.toast.failed') } : {})}>
+        {isNamed ? <TextField autoFocus label={t('cal.manage.name')} value={name} maxLength={LONGEST_NAME} onChange={setName} /> : null}
         <ColourSelect value={color} onChange={setColor} />
         {calendar ? <Feed calendar={calendar} reload={reload} /> : null}
         <Buttons label={t('cal.save')} isReady={isReady} onClose={onClose} />

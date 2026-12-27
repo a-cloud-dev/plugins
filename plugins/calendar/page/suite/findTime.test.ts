@@ -26,7 +26,7 @@ test('a person has the colour of the own calendar, and two people never the same
 
 test('a lane holds only what lies in the days on screen', () => {
   const span = (from: number, status: 'busy' | 'tentative') => ({ start: MONDAY + from * HOUR, end: MONDAY + (from + 1) * HOUR, status })
-  const lane = laneOf(person('mira'), 'Mira', 'pink', [span(-5, 'busy'), span(10, 'tentative'), span(30, 'busy')], MONDAY, MONDAY + 24 * HOUR)
+  const lane = laneOf(person('mira'), 'Mira', 'pink', [span(-5, 'busy'), span(10, 'tentative'), span(30, 'busy')], { fromMs: MONDAY, toMs: MONDAY + 24 * HOUR })
   expect(lane.busy).toEqual([{ start: '2026-12-28T10:00:00.000Z', end: '2026-12-28T11:00:00.000Z', tentative: true }])
   expect(lane.open).toEqual([{ start: '2026-12-28T09:00:00.000Z', end: '2026-12-28T17:00:00.000Z' }])
 })

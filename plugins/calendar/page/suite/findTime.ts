@@ -36,10 +36,11 @@ export function personSignals(people: readonly Person[], calendars: readonly Cal
 
 const iso = (ms: number) => new Date(ms).toISOString()
 
-export function laneOf(person: Person, name: string, signal: Signal, busy: readonly BusyInterval[], fromMs: number, toMs: number) {
+export function laneOf(person: Person, name: string, signal: Signal, busy: readonly BusyInterval[], { fromMs, toMs, note }: { fromMs: number; toMs: number; note?: string }) {
   return {
     id: person.id,
     name,
+    ...(note ? { note } : {}),
     signal,
     open: workingIntervals(person, fromMs, toMs).slice(0, MOST_SPANS).map(([start, end]) => ({ start: iso(start), end: iso(end) })),
     busy: busy

@@ -1,30 +1,24 @@
-import { Button, IconButton, Menu, Properties, Property, RichText, Row, Select, Stack, StatusChip, Text, type ComponentProps } from '@a-cloud/ui'
-import { isMe } from '@/app/engine/identity'
+import { Button, IconButton, Menu, Properties, Property, RichText, Row, Select, Stack, StatusChip, Text } from '@a-cloud/ui'
 import type { CalendarInfo, Link, Proposed, Said } from '@/app/engine/model'
 import { isOff, type Occurrence } from '@/app/engine/occurrence'
 import { MS_DAY, zoneTable } from '@/app/engine/time'
-import { homeFor } from '@/app/state/editorDraft'
 import { useEnv, type CalendarEnv } from '@/app/state/env'
-import { canPassOn, canWrite, mayChange } from '@/app/state/forward'
+import { mayChange } from '@/app/state/forward'
 import { reminderText } from '@/app/state/reminders'
 import { ruleText } from '@/app/state/repeatText'
 import { htmlOfPlain, richOf } from '@/app/text/rich'
-import { allReachable, canOpen, fileKey, filesOf, piecesOf } from '@/app/ui/links'
+import { canOpen, fileKey, filesOf, piecesOf } from '@/app/ui/links'
 import { meetingOf } from '@/app/ui/meeting'
 import type { Signal } from '@/ui/theme/signal'
 import { Answers } from './Answers.tsx'
+import { choose, menuOf, type MenuActions } from './cardMenu.ts'
 import { coloursOf, hexOf, OWN_COLOUR, shownColour } from './colours.ts'
 import { Guests } from './Guests.tsx'
 import type { Meeting } from './meetings.ts'
 import { docOf } from './rich.ts'
 
-export type CardActions = {
-  edit: () => void
-  remove: () => void
-  duplicate: (calendarId: string) => void
+export type CardActions = MenuActions & {
   color: (color: string | null) => void
-  forward: () => void
-  write: () => void
   answer: (said: Said) => void
   accept: (proposed: Proposed) => void
   file: (link: Link) => void
@@ -32,7 +26,6 @@ export type CardActions = {
 }
 
 type Props = { meeting: Meeting; calendars: readonly CalendarInfo[]; signals: ReadonlyMap<string, Signal>; actions: CardActions }
-type Items = ComponentProps<'Menu'>['items']
 
 function elsewhere({ zone, startMs, endMs, allDay, fields }: Occurrence, { t, fmt }: CalendarEnv): string | null {
   const endZone = fields.endTimeZone ?? zone
@@ -41,19 +34,6 @@ function elsewhere({ zone, startMs, endMs, allDay, fields }: Occurrence, { t, fm
   if (endZone === zone) return t('cal.ft.timeIn', { time: `${fmt.timeIn(startMs, zone)} – ${fmt.timeIn(endMs, zone)}`, zone: named(zone) })
   const said = (ms: number, place: string) => t('cal.ft.timeIn', { time: `${fmt.weekdayShort(Math.floor(zoneTable(place).instantToLocal(ms) / MS_DAY))} ${fmt.timeIn(ms, place)}`, zone: named(place) })
   return `${said(startMs, zone)} – ${said(endMs, endZone)}`
-}
-
-function menuOf(occurrence: Occurrence, calendars: readonly CalendarInfo[], { t, myAddresses }: CalendarEnv): Items {
-  const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
-  const home = homeFor(calendars, occurrence.calendarId)
-  const addresses = Object.values(occurrence.fields.participants).map(({ email }) => email).filter((email) => email !== '' && !isMe(myAddresses, email))
-  return [
-    ...(canPassOn(occurrence, calendars) ? [{ id: 'forward', label: t('cal.forward'), icon: 'forward' as const }] : []),
-    ...(canWrite(occurrence, calendars, myAddresses) ? [{ id: 'write', label: t('cal.guests.write'), icon: 'comment' as const }] : []),
-    ...(home ? [{ id: `copy:${home}`, label: t('cal.duplicate'), icon: 'copy' as const }] : []),
-    ...(allReachable(addresses) ? [{ id: 'addresses', label: t('cal.guests.copy'), icon: 'copy' as const, copy: addresses.join(', ').slice(0, 2000) }] : []),
-    ...writable.filter(({ id }) => id !== home).map((calendar, at) => ({ id: `copy:${calendar.id}`, label: `${t('cal.copyTo')}: ${calendar.name}`, separator: at === 0 })),
-  ].slice(0, 50)
 }
 
 function Places({ fields, onFile }: Pick<Occurrence, 'fields'> & { onFile: (link: Link) => void }) {
@@ -112,7 +92,6 @@ export function EventCard(props: Props) {
   const rule = source.recurrenceRules[0]
   const away = elsewhere(occurrence, env)
   const items = menuOf(occurrence, calendars, env)
-  const choose = (id: string) => (id.startsWith('copy:') ? actions.duplicate(id.slice(5)) : id === 'forward' ? actions.forward() : id === 'write' ? actions.write() : undefined)
   const guests = Object.values(fields.participants)
   return (
     <Stack gap={2}>
@@ -121,7 +100,7 @@ export function EventCard(props: Props) {
         <Row gap={0}>
           {canEdit && mayChange(occurrence) ? <IconButton icon="edit" label={t('cal.edit')} onPress={actions.edit} /> : null}
           {canEdit ? <IconButton icon="trash" label={t('cal.delete')} onPress={actions.remove} /> : null}
-          {items.length > 0 ? <Menu icon="more" label={t('cal.more')} items={items} onChoose={choose} /> : null}
+          {items.length > 0 ? <Menu icon="more" label={t('cal.more')} items={items} onChoose={(id) => choose(id, actions)} /> : null}
           <IconButton icon="close" label={t('cal.close')} onPress={actions.close} />
         </Row>
       </Row>

@@ -4,6 +4,7 @@ pub mod api;
 mod archive;
 mod around;
 mod calendars;
+mod colours;
 pub mod contacts;
 pub mod dates;
 mod dav;
