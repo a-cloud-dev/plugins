@@ -1,5 +1,5 @@
 import { Button, FileField, List, ListItem, RichText, Row, Select, Stack, Text, TextField, useT, type Doc } from '@a-cloud/ui'
-import { fill, size } from '../shared/format.ts'
+import { fileTitle, fill, headline, size } from '../shared/format.ts'
 import { isAddress } from '../shared/people.ts'
 import type { Contact, Frame, Kept } from '../shared/types.ts'
 import type { Compose } from '../state/useCompose.ts'
@@ -13,7 +13,7 @@ function Files({ files, onDrop }: { files: Kept[]; onDrop: (file: Kept) => void 
     <Stack>
       <List label={t('attachments')}>
         {files.map((file) => (
-          <ListItem key={`${file.message}-${file.index}`} title={file.name} description={size(t, file.size)} leading={[{ kind: 'icon', icon: 'paperclip', label: t('attachments') }]} actions={[{ id: 'drop', icon: 'close', label: t('file.drop') }]} onAction={() => onDrop(file)} />
+          <ListItem key={`${file.message}-${file.index}`} title={fileTitle(file.name)} description={size(t, file.size)} leading={[{ kind: 'icon', icon: 'paperclip', label: t('attachments') }]} actions={[{ id: 'drop', icon: 'close', label: t('file.drop') }]} onAction={() => onDrop(file)} />
         ))}
       </List>
     </Stack>
@@ -26,7 +26,7 @@ export function Heads({ frame, compose, writing, isRefused }: { frame: Frame; co
   const isEmpty = writing.to.length + writing.cc.length + writing.bcc.length === 0
   const faultOf = (people: Contact[]) => {
     const wrong = isRefused ? people.find((one) => !isAddress(one.address)) : undefined
-    return wrong ? fill(t('recipient.wrong'), { address: wrong.address }) : undefined
+    return wrong ? fill(t('recipient.wrong'), { address: headline(wrong.address) }) : undefined
   }
   return (
     <Stack gap={2}>

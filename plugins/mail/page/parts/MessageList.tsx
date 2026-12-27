@@ -1,6 +1,6 @@
 import { Surface, useState, useSurface, useT } from '@a-cloud/ui'
 import type { Action, ListData, ListRow, MenuEntry } from '../../surface/list/types.ts'
-import { full, short, soon, type Texts } from '../shared/format.ts'
+import { fileTitle, full, headline, short, soon, type Texts } from '../shared/format.ts'
 import type { Act, Frame, Row } from '../shared/types.ts'
 import { actsFor } from '../state/deeds.ts'
 import type { Mailbox } from '../state/useMailbox.ts'
@@ -8,7 +8,6 @@ import type { Mailbox } from '../state/useMailbox.ts'
 type Props = { frame: Frame; box: Mailbox; marked: string[]; open: string; height?: number; menu: MenuEntry[]; onMenu: (id: string, wanted: string) => void; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
 
 const PREVIEW = 160
-const TILES = 3
 const LONGEST = 200
 const AT_ONCE = 120
 const MOST = 10_000
@@ -23,6 +22,7 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
   const subject = row.subject.slice(0, LONGEST) || t('subject.none')
   return {
     id: row.id,
+    face: headline(row.face || t('nobody'), LONGEST),
     who,
     drafts: row.drafts > 0 ? t('draft') : '',
     count: row.count,
@@ -32,8 +32,8 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
     unread: row.unread,
     starred: row.starred,
     files: row.files,
-    tiles: row.tiles.slice(0, TILES).map((tile) => ({ key: `${tile.message}-${tile.index}`, name: tile.name })),
-    more: row.tiles.length > TILES ? t('files.more') : '',
+    tiles: row.tiles.map((tile) => ({ key: `${tile.message}-${tile.index}`, name: fileTitle(tile.name) })),
+    further: row.further,
     muted: row.muted,
     snoozed: row.until !== null,
     when: coming ? soon(t, at) : short(t, at),

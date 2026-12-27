@@ -1,5 +1,6 @@
 export type ListRow = {
   id: string
+  face: string
   who: string
   drafts: string
   count: number
@@ -10,7 +11,7 @@ export type ListRow = {
   starred: boolean
   files: boolean
   tiles: { key: string; name: string }[]
-  more: string
+  further: number
   muted: boolean
   snoozed: boolean
   when: string

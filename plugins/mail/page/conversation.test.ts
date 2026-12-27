@@ -48,3 +48,15 @@ test('marking an open conversation unread goes back to the list, beside the list
   await beside.press(beside.find('Hotkey', 'Mark as unread'))
   expect(lists(beside.visits)).toBe(0)
 })
+
+test('on a phone the button for a new mail makes room for an open conversation', async () => {
+  const page = await mail({ open })
+  expect(page.all('NavAction')).toHaveLength(1)
+
+  await page.resize(true)
+  expect(page.all('NavAction')).toHaveLength(0)
+
+  const inbox = await mail()
+  await inbox.resize(true)
+  expect(inbox.all('NavAction')).toHaveLength(1)
+})

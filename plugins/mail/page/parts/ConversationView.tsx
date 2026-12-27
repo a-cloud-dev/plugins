@@ -71,7 +71,7 @@ function useActs({ open, box, teller, onFilter }: Pick<Props, 'open' | 'box' | '
     const asked = act === 'leave' ? teller.ask('post', post('/leave'), { message: message.id }) : teller.ask('post', post('/block'), { address, on })
     void asked.then((done) => {
       if (done === null) return
-      teller.say(act === 'leave' ? t('leave.waiting') : fill(t(on ? 'sender.blocked' : 'sender.unblocked'), { address }))
+      teller.say(act === 'leave' ? t('leave.waiting') : fill(t(on ? 'sender.blocked' : 'sender.unblocked'), { address: headline(address) }))
       void box.refresh()
     })
   }

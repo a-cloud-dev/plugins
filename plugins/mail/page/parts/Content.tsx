@@ -1,6 +1,6 @@
 import { Button, Row, Stack, Surface, Text, useState, useT } from '@a-cloud/ui'
 import type { Block, MailData } from '../../surface/mail/types.ts'
-import { many } from '../shared/format.ts'
+import { addressOf, many } from '../shared/format.ts'
 import type { Attached, Body } from '../shared/types.ts'
 
 type Props = { body: Body; marked: string[]; onKey: (key: string) => void; onWrite: (address: string) => void; onOriginal: () => void }
@@ -9,15 +9,6 @@ const LOWEST = 80
 const HIGHEST = 4000
 const LINE = 21
 const pictureOf = (file: Attached) => `${file.key}-picture`
-
-function addressOf(link: string): string {
-  const [address = ''] = link.slice('mailto:'.length).split('?')
-  try {
-    return decodeURIComponent(address)
-  } catch {
-    return address
-  }
-}
 
 const linesOf = (block: Block) => (block.spans ?? []).reduce((all, span) => all + span.text.split('\n').length - 1, 1)
 const guess = (blocks: Block[]) => blocks.reduce((all, block) => all + linesOf(block), 0) * LINE

@@ -3,7 +3,7 @@ import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
 import { TOAST_SECONDS, type Teller } from './act.ts'
-import { count, fill } from './format.ts'
+import { count, fill, headline } from './format.ts'
 import { placePath, setupPath } from './paths.ts'
 import type { Search } from '../state/useSearch.ts'
 import { isInbox } from '../state/deeds.ts'
@@ -32,6 +32,8 @@ function Spots({ frame, place }: Pick<Props, 'frame' | 'place'>) {
     </NavSection>
   )
 }
+
+const PART = 140
 
 const depth = (label: LabelRow, all: LabelRow[]): string => {
   const parents = all.filter((one) => label.name.startsWith(`${one.name}/`))
@@ -78,7 +80,7 @@ function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller
         </Callout>
       ) : null}
       {frame.troubles.map((one) => (
-        <Callout key={one.id} tone="danger" title={fill(t('trouble'), { subject: one.subject || t('subject.none'), people: one.people.join(', '), reason: one.reason })}>
+        <Callout key={one.id} tone="danger" title={fill(t('trouble'), { subject: headline(one.subject, PART) || t('subject.none'), people: headline(one.people.join(', '), PART), reason: headline(one.reason, PART) })}>
           <Row gap={2}>
             <Button onPress={() => void teller.run('delete', remove(`/troubles/${one.id}`), {}, here)}>{t('hide')}</Button>
           </Row>

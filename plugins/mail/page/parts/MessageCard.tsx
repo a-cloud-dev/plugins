@@ -1,7 +1,7 @@
 import { Menu, Row, Stack, Text, Button, WhenVisible, useState, useT } from '@a-cloud/ui'
 import type { ClosedLetter } from '../../surface/list/types.ts'
 import type { Teller } from '../shared/act.ts'
-import { fill, full, leaveSaid, leaveWhy, short, type Texts } from '../shared/format.ts'
+import { count, fill, full, headline, leaveSaid, leaveWhy, short, type Texts } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { Attachments } from './Attachments.tsx'
@@ -36,13 +36,17 @@ type Props = Omit<LettersEvents, 'on'> & {
 }
 
 const NAMED = 3
+const LISTED = 100
+const GIVEN = 60
 const givenOf = (name: string) => name.split(',')[1]?.trim() || name
-const firstName = (one: Contact) => (one.name === '' ? one.address : (givenOf(one.name).split(' ')[0] ?? one.name))
+const firstName = (one: Contact) => headline(one.name === '' ? one.address : (givenOf(one.name).split(' ')[0] ?? one.name), GIVEN)
 
 function Names({ label, people }: { label: string; people: Contact[] }) {
   const t = useT()
   if (people.length === 0) return null
-  return <Text tone="muted" size="small">{`${label}: ${people.map((one) => (one.address === '' ? t('nobody') : written(one))).join(', ')}`}</Text>
+  const named = people.slice(0, LISTED).map((one) => (one.address === '' ? t('nobody') : written(one)))
+  const rest = people.length - named.length
+  return <Text tone="muted" size="small">{`${label}: ${named.join(', ')}${rest > 0 ? ` ${fill(t('people.further'), { count: count(t, rest) })}` : ''}`}</Text>
 }
 
 export function Inset({ narrow, children }: { narrow: boolean; children: Children }) {

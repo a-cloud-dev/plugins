@@ -1,22 +1,10 @@
 import './letters.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { icon, type Glyph } from './list/icons.ts'
-import { isKey, made, marking } from './list/parts.ts'
+import { face, isKey, made, marking } from './list/parts.ts'
 import type { ClosedLetter, LetterHead, LettersData } from './list/types.ts'
 
 type Send = (type: string, data?: string) => void
-
-const TONES = ['blue', 'green', 'violet', 'orange', 'teal', 'pink', 'indigo', 'amber']
-
-function face(name: string): HTMLElement {
-  const sum = [...name].reduce((total, letter) => total + (letter.codePointAt(0) ?? 0), 0)
-  const words = name.split(/[\s@.]+/).filter(Boolean)
-  const first = [words[0], words.length > 1 ? words.at(-1) : ''].map((word) => [...(word ?? '')][0] ?? '').join('')
-  const held = made('span', 'face', first.toUpperCase())
-  held.setAttribute('aria-hidden', 'true')
-  held.style.setProperty('--tone', `var(--signal-${TONES[sum % TONES.length]}, var(--muted-foreground))`)
-  return held
-}
 
 function press(look: string, label: string, done: () => void, glyph?: Glyph): HTMLButtonElement {
   const button = made('button', look, glyph ? '' : label)

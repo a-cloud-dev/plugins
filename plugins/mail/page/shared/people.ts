@@ -1,10 +1,15 @@
+import { headline } from './format.ts'
 import type { Contact } from './types.ts'
 
 const SHAPE = /^[^\s@<>,;"]+@[^\s@<>,;"]+$/
 
-export const isAddress = (text: string): boolean => SHAPE.test(text)
+const LONGEST_ADDRESS = 254
+const NAME = 160
 
-export function written(one: Contact): string {
+export const isAddress = (text: string): boolean => text.length <= LONGEST_ADDRESS && SHAPE.test(text)
+
+export function written({ name, address }: Contact): string {
+  const one = { name: headline(name, NAME), address: headline(address, LONGEST_ADDRESS) }
   if (one.name === '' || one.name === one.address) return one.address
   return /[,;"<>@]/.test(one.name) ? `"${one.name.replaceAll('"', '')}" <${one.address}>` : `${one.name} <${one.address}>`
 }
@@ -20,9 +25,9 @@ function read(part: string): Contact | null {
 export type Entry = { id: string; title: string; description?: string; typed?: boolean; invalid?: boolean }
 
 export const entryOf = (one: Contact): Entry => ({
-  id: one.address,
-  title: one.name || one.address,
-  ...(one.name !== '' && { description: one.address }),
+  id: headline(one.address),
+  title: headline(one.name || one.address),
+  ...(one.name !== '' && { description: headline(one.address) }),
   ...(!isAddress(one.address) && { invalid: true }),
 })
 
@@ -31,7 +36,7 @@ export function contactOf(one: Entry): Contact {
   return { name: one.description ? one.title : '', address: one.id }
 }
 
-export const nameOf = (one: Contact): string => one.name || one.address
+export const nameOf = (one: Contact): string => headline(one.name || one.address, NAME)
 
 export const same = (one: Contact, other: Contact): boolean => one.address.toLowerCase() === other.address.toLowerCase()
 
