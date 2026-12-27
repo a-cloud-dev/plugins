@@ -4,7 +4,7 @@ import { fill } from '../shared/format.ts'
 import type { Party } from '../shared/types.ts'
 import { PeoplePicker } from './PeoplePicker.tsx'
 
-type Door = { is_open: boolean; may_open: boolean; space: string | null; pages: string[] }
+type Door = { is_open: boolean; may_open: boolean; is_closed_above: boolean; space: string | null; pages: string[] }
 
 const ROLES = ['view', 'comment', 'edit']
 
@@ -33,7 +33,7 @@ export function Share({ page, me, chosen, act, onClose }: { page: number; me: st
   const opened = closed.filter((door) => door.may_open)
   const spaces = opened.flatMap((door) => (door.space === null ? [] : [door.space]))
   const pages = opened.flatMap((door) => door.pages)
-  const told = [...[...new Set(spaces)].map((title) => fill(t('share.opens.space'), { title })), ...[...new Set(pages)].map((title) => fill(t('share.opens.page'), { title })), ...(isStuck ? [t('share.stuck')] : [])]
+  const told = [...[...new Set(spaces)].map((title) => fill(t('share.opens.space'), { title })), ...[...new Set(pages)].map((title) => fill(t('share.opens.page'), { title })), ...(isStuck ? [t(closed.some((door) => door.is_closed_above) ? 'share.stuck.above' : 'share.stuck')] : [])]
   const send = async () => {
     const done = await act.run('post', `/pages/${page}/share`, { people: people.map((one) => one.id), words, ...(closed.length === 0 ? {} : { role }) }, t('share.done'))
     if (done) onClose()

@@ -150,7 +150,7 @@ fn whoever_runs_the_space_lets_people_in_while_sharing() {
     let page = wiki.page(space, None, "Tide table", "x");
     let door = format!("/pages/{page}/share/3");
     let seen = wiki.ada().data(&door);
-    let expected = json!({"is_open": false, "may_open": true, "space": "Space team", "pages": []});
+    let expected = json!({"is_open": false, "may_open": true, "is_closed_above": false, "space": "Space team", "pages": []});
     assert_eq!(seen, expected);
     assert_eq!(wiki.ben().data(&door)["may_open"], false);
     words_sent(&mut wiki);

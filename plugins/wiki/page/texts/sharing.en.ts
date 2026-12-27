@@ -138,6 +138,7 @@ export const sharing = {
   'share.role': "What may they do in the space?",
   'share.send': "Share",
   'share.stuck': "You may not let everybody here in. Whoever runs the space can do it.",
+  'share.stuck.above': "A page above this one is closed, also to you. Sharing alone does not open the way. Whoever runs the space can do it.",
   'share.title': "Share page",
   'share.words': "A few words (optional)",
   'shortcuts': "Shortcuts",
