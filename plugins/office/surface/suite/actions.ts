@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 import type { Params, Session } from '../core/session.ts'
+import { askForm, isAskable, type AskAny } from '../ui/asking.ts'
+import { useWords } from '../core/words.ts'
 import type { FormSpec } from '../ui/FormDialog.tsx'
 import type { Action, Host } from '../ui/ribbon.ts'
 import type { App, Key, Parts } from './app.ts'
@@ -23,11 +25,25 @@ type Held<S extends Session> = {
   readOnly: boolean
   latest: RefObject<Parts | null>
   field: RefObject<HTMLTextAreaElement | null>
+  dialog: AskAny
+  back: () => void
   common: Readonly<Record<string, (params: Params) => void>>
 }
 
-export function useActions<S extends Session>({ app, session, readOnly, latest, field, common }: Held<S>) {
+export function useActions<S extends Session>({ app, session, readOnly, latest, field, dialog, back, common }: Held<S>) {
+  const say = useWords()
   const [form, setForm] = useState<FormSpec | null>(null)
+  const [asking, setAsking] = useState(false)
+  const show = useCallback(
+    async (spec: FormSpec) => {
+      if (!isAskable(spec)) return setForm(spec)
+      setAsking(true)
+      const instead = await askForm(dialog, say, spec).finally(() => setAsking(false))
+      if (instead) return setForm(instead)
+      back()
+    },
+    [dialog, say, back],
+  )
   const open = useCallback(
     async (name: string, params: Params = {}) => {
       const parts = latest.current
@@ -40,9 +56,9 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
       await session.settled()
       if (session.store.get() !== before) await drawn()
       const made = await (latest.current ?? parts).form(name, params)
-      if (made) setForm(made)
+      if (made) await show(made)
     },
-    [latest, common, session],
+    [latest, common, session, show],
   )
   const run = useCallback(
     (action: Action) => {
@@ -88,5 +104,5 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
     event.stopPropagation()
     run({ id: found.id, words: ['', ''] })
   }
-  return { form, setForm, open, run, host, press }
+  return { form, isAsking: asking || form !== null, show, closeForm: () => setForm(null), open, run, host, press }
 }

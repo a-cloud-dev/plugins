@@ -28,7 +28,7 @@ const outlineText: Make = (model) => ({
   words: ['Slides from an outline', 'Folien aus Gliederung'],
   note: ['One line per slide. Lines that start with a tab or a dash become its points.', 'Eine Zeile je Folie. Zeilen mit Tabulator oder Strich am Anfang werden zu ihren Punkten.'],
   start: { text: '' },
-  fields: [text('text', ['Outline', 'Gliederung'], { long: true })],
+  fields: [text('text', ['Outline', 'Gliederung'], { long: true, endless: true })],
   submit: ['Create slides', 'Folien erstellen'],
   done: ({ text: written }) => (String(written).trim() ? send(model, 'slide.fromOutline', { text: String(written).replace(/^( {2,}|[-•*] +)/gm, '\t') }) : undefined),
 })

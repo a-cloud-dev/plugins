@@ -33,3 +33,16 @@ test('a cell of a table is deleted and those below move up', async () => {
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })
+
+test('a column is as wide as the part of a character that was typed', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  await at.press('Format')
+  await at.frame.getByRole('menuitem', { name: 'Spaltenbreite …' }).click()
+  await at.frame.locator('.dialog input').first().fill('8,43')
+  await at.page.keyboard.press('Enter')
+  await at.gone()
+  const [, width] = part(await savedFrom(at), 'xl/worksheets/sheet1.xml').match(/<col [^>]*width="([\d.]+)"/)
+  assert.ok(Math.abs(Number(width) - 8.43) < 1, `the file says ${width}`)
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})
