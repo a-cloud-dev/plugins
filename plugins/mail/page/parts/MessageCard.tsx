@@ -123,7 +123,7 @@ function Head({ message, own, last, ruled, allFirst, facts, onFacts, onLeave, on
   }
   return (
     <Row gap={1}>
-      <Letters data={{ top: null, closed: [], head, line: ruled ? 'above' : '', marked: [] }} on={{ facts: onFacts, star: () => onAct('star'), leave: onLeave, answer: () => onAnswer(first) }} onKey={onKey} />
+      <Letters data={{ closed: [], head, line: ruled ? 'above' : '', marked: [] }} on={{ facts: onFacts, star: () => onAct('star'), leave: onLeave, answer: () => onAnswer(first) }} onKey={onKey} />
       <Menu label={t('more')} icon="more" items={menuOf(t, message, last)} onChoose={choose} />
     </Row>
   )

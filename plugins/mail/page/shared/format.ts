@@ -52,3 +52,6 @@ export function size(t: Texts, bytes: number): string {
   }
   return `${new Intl.NumberFormat(t('locale'), { maximumFractionDigits: left < 10 && at > 0 ? 1 : 0 }).format(left)} ${units[at]}`
 }
+
+const HEADLINE = 400
+export const headline = (text: string): string => (text.length > HEADLINE ? `${text.slice(0, HEADLINE).trimEnd()}…` : text)

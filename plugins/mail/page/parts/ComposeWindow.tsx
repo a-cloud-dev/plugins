@@ -1,6 +1,6 @@
 import { DockWindow, Text, Toast, useEffect, useT } from '@a-cloud/ui'
 import { useTeller, type Teller } from '../shared/act.ts'
-import { fill, soon } from '../shared/format.ts'
+import { fill, headline, soon } from '../shared/format.ts'
 import { useCompose } from '../state/useCompose.ts'
 import { useOpener } from '../state/useOpener.ts'
 import { useWindows, type Gone, type Item, type Windows } from '../state/windows.ts'
@@ -34,7 +34,7 @@ function ComposeWindow({ item, teller, windows }: { item: Item; teller: Teller; 
   if (!writing) return null
   return (
     <DockWindow
-      title={writing.subject || t(`compose.${writing.title}`)}
+      title={headline(writing.subject) || t(`compose.${writing.title}`)}
       size={size}
       unsaved={state === 'dirty' || state === 'saving' || !isKnown}
       keep={{ to: windows.here }}

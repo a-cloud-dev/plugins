@@ -12,7 +12,7 @@ import type { Frame as FrameData, LabelRow } from './types.ts'
 import { useGoing, useLost } from './visit.ts'
 
 export type Children = Parameters<typeof Page>[0]['children']
-type Props = { title: string; frame: FrameData; place: string; here: string; teller: Teller; onCompose?: () => void; search?: Search; children?: Children }
+type Props = { title: string; isOwn?: boolean; frame: FrameData; place: string; here: string; teller: Teller; onCompose?: () => void; search?: Search; children?: Children }
 
 const SIGNS: Record<string, string> = { gray: '#6b7280', blue: '#427bfa', teal: '#0f9f93', green: '#2f9e44', amber: '#c98a04', orange: '#e8710a', red: '#d9363e', pink: '#d6408f', violet: '#7c5cdb', indigo: '#4f5bd5' }
 
@@ -109,14 +109,14 @@ export function UndoLine({ teller }: { teller: Teller }) {
   )
 }
 
-export function Frame({ title, frame, place, here, teller, onCompose, search, children }: Props) {
+export function Frame({ title, isOwn, frame, place, here, teller, onCompose, search, children }: Props) {
   const t = useT()
   const [asked, setAsked] = useState<'label' | 'folder' | ''>('')
   const [lost] = useLost()
   const said = teller.message || lost
   const unread = frame.folders.find((folder) => folder.kind === 'inbox')?.unread ?? 0
   return (
-    <Page title={title} tabTitle={place === 'inbox' && unread > 0 ? `${title} (${count(t, unread)})` : title} settings={setupPath('general')} {...search}>
+    <Page title={title} heading={isOwn ? 'content' : undefined} tabTitle={place === 'inbox' && unread > 0 ? `${title} (${count(t, unread)})` : title} settings={setupPath('general')} {...search}>
       {onCompose ? <NavAction label={t('compose')} icon="edit" onPress={onCompose} /> : null}
       <Spots frame={frame} place={place} />
       <Labels frame={frame} place={place} onNew={() => setAsked('label')} />

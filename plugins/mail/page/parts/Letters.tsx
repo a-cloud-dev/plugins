@@ -6,9 +6,8 @@ export type LettersEvents = { onKey: (key: string) => void; on: Record<string, (
 const LOWEST = 80
 const HIGHEST = 4000
 const LINE = 52
-const START = 56
 
-const guess = ({ top, closed, head }: LettersData) => (top ? START : 0) + closed.length * LINE + (head ? LOWEST : 0)
+const guess = ({ closed, head }: LettersData) => closed.length * LINE + (head ? LOWEST : 0)
 
 export function Letters({ data, on, onKey }: LettersEvents & { data: LettersData }) {
   const t = useT()
