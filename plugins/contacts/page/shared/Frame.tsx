@@ -1,4 +1,4 @@
-import { AppHeader, Hotkey, NavAction, NavItem, NavSection, Page, Toast, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { AppHeader, Hotkey, NavAction, NavItem, NavSection, Page, Toast, useNarrow, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
 import { didText } from '../parts/EventList.tsx'
 import type { Act } from './act.ts'
 import { asHex } from './colours.ts'
@@ -16,11 +16,10 @@ type Props = { title: string; heading?: string; frame: FrameData; at: Place; act
 
 const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
   { at: 'merge', icon: 'copy', to: '/merge', key: 'nav.merge' },
-  { at: 'exchange', icon: 'upload', to: '/exchange', key: 'nav.exchange' },
-  { at: 'history', icon: 'clock', to: '/history', key: 'nav.history' },
+  { at: 'exchange', icon: 'upload', to: '/exchange', key: 'import' },
   { at: 'bin', icon: 'trash', to: '/bin', key: 'nav.bin' },
-  { at: 'books', icon: 'settings', to: '/books', key: 'nav.books' },
 ]
+const SETTINGS: (typeof TOOLS)[number] = { at: 'books', icon: 'settings', to: '/books', key: 'nav.books' }
 
 function NewLabel({ frame, act, onClose }: Pick<Props, 'frame' | 'act'> & { onClose: () => void }) {
   const t = useT()
@@ -80,12 +79,13 @@ function Told({ frame, act, here, quiet }: { frame: FrameData; act: Act; here: s
 export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, above, query, actions, children }: Props) {
   const t = useT()
   const visit = useVisit()
+  const tools = useNarrow() ? [...TOOLS, SETTINGS] : TOOLS
   const [naming, setNaming] = useState(false)
   act.place.current = here
   const search = useSearch(query, frame.books.some(canWrite))
   const start = withQuery('/new', at === 'label' ? { label: chosen } : at === 'book' ? { book: chosen } : {})
   return (
-    <Page title={title} width={readable ? 'readable' : 'full'} heading="page" {...search}>
+    <Page title={title} width={readable ? 'readable' : 'full'} heading="page" settings="/books" {...search}>
       <AppHeader title={heading} actions={actions} back={above?.label} onBack={above ? () => void visit('get', above.to) : undefined} />
       {frame.books.some(canWrite) ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
       <NavSection>
@@ -103,7 +103,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
         </NavSection>
       ) : null}
       <NavSection title={t('nav.tools')}>
-        {TOOLS.map((tool) => (
+        {tools.map((tool) => (
           <NavItem key={tool.at} label={t(tool.key)} icon={tool.icon} to={tool.to} active={at === tool.at} />
         ))}
       </NavSection>

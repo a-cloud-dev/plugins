@@ -1,4 +1,4 @@
-import { openPage } from '@a-cloud/ui/testing'
+import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { NOTHING, type FrameData } from './shared/types.ts'
@@ -18,16 +18,49 @@ test('a note two people changed keeps my words, shows theirs and asks', async ()
   expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/c/1' })
 })
 
-test('a book is shared with who is suggested, never with a typed name', async () => {
-  const page = await openPage({ view: 'AddressBooks', data: { frame }, visit: () => ({ value: [{ kind: 'user', id: '7', name: 'Mira Holm' }] }) })
+const books = (shares: object[], visit?: (visit: Visit) => Reply) => openPage({ view: 'AddressBooks', data: JSON.parse(JSON.stringify({ frame: { ...frame, books: [{ ...frame.books[0], shares }] } })), visit })
+const mira = { id: 's1', kind: 'user', party: '7', name: 'Mira Holm', role: 'view' }
+
+test('a book is shared in a dialog with who is found, and starts with reading', async () => {
+  const page = await books([], () => ({ value: [{ kind: 'user', id: '7', name: 'Mira Holm' }, { kind: 'group', id: '3', name: 'Choir' }] }))
   await page.press(page.find('Button', 'Share'))
-  await page.fire(page.find('PeopleField', 'Add a person or group'), 'search', 'mir')
-  const field = page.find('PeopleField', 'Add a person or group')
-  expect(field.props.found).toEqual({ query: 'mir', people: [{ id: 'user:7', title: 'Mira Holm', description: 'Person' }] })
-  await page.fire(field, 'change', [{ id: 'mir', title: 'mir', typed: true, invalid: true }])
-  expect(written(page)).toHaveLength(0)
-  await page.fire(field, 'change', [{ id: 'user:7', title: 'Mira Holm' }])
-  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/books/b1/shares', data: { kind: 'user', party: '7', role: 'view' } })
+  expect(page.find('Dialog', 'Share “Contacts”').props.open).toBe(true)
+  await page.fire(page.find('Access'), 'search', 'mi')
+  expect(page.find('Access').props.found).toEqual({ query: 'mi', people: [{ id: 'user:7', title: 'Mira Holm' }, { id: 'group:3', title: 'Choir', group: true }] })
+  await page.fire(page.find('Access'), 'add', { id: 'group:3', role: 'view' })
+  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/books/b1/shares', data: { kind: 'group', party: '3', role: 'view' } })
+})
+
+test('a right is changed and taken away, a kind nobody knows can only be taken away', async () => {
+  const page = await books([mira, { id: 's2', kind: 'unknown', party: 'x', name: 'x', role: 'unknown' }])
+  await page.press(page.find('Button', 'Share'))
+  expect(page.find('Access').props).toMatchObject({ owner: { title: 'Anna' }, entries: [{ id: 'user:7', title: 'Mira Holm', role: 'view' }, { id: 'unknown:x' }] })
+  expect(page.find('Access').props.entries[1]?.role).toBeUndefined()
+  await page.fire(page.find('Access'), 'role', { id: 'user:7', role: 'edit' })
+  expect(written(page).at(-1)).toMatchObject({ path: '/books/b1/shares', data: { kind: 'user', party: '7', role: 'edit' } })
+  await page.fire(page.find('Access'), 'remove', 'unknown:x')
+  expect(written(page).at(-1)).toMatchObject({ method: 'delete', path: '/books/b1/shares/s2' })
+})
+
+test('a book is made in a dialog', async () => {
+  const page = await books([])
+  await page.press(page.find('Button', 'New address book'))
+  expect(page.find('Dialog', 'New address book').props.open).toBe(true)
+})
+
+test('the side bar keeps what is used often, the gear leads to the rest', async () => {
+  const page = await books([])
+  const sides = page.all('NavItem').map((one) => one.props.to)
+  expect(sides).toEqual(expect.arrayContaining(['/merge', '/exchange', '/bin']))
+  expect(sides).not.toEqual(expect.arrayContaining(['/history']))
+  expect(sides).not.toEqual(expect.arrayContaining(['/books']))
+  expect(page.find('Page').props.settings).toBe('/books')
+  expect(page.all('ListItem').map((one) => one.props.to)).toContain('/history')
+})
+
+test('a phone, whose top bar has no room for the gear, has the way in the side bar', async () => {
+  const page = await openPage({ view: 'AddressBooks', data: JSON.parse(JSON.stringify({ frame })), narrow: true })
+  expect(page.all('NavItem').map((one) => one.props.to)).toContain('/books')
 })
 
 test('a contact that is gone says so and leads back', async () => {
@@ -71,8 +104,8 @@ test('a visit that did not arrive says so in words, never with its code', async 
     expect(exchange.find('Form', 'Import').props.error).toBe(words)
     const books = await openPage({ view: 'AddressBooks', data: JSON.parse(JSON.stringify({ frame })), visit })
     await books.press(books.find('Button', 'New address book'))
-    await books.fire(books.find('Form', 'New address book'), 'submit', null)
-    expect(books.find('Form', 'New address book').props.error).toBe(words)
+    await books.fire(books.find('Form'), 'submit', null)
+    expect(books.find('Form').props.error).toBe(words)
     expect(told(exchange) + told(books)).not.toContain(code)
   }
 })

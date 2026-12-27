@@ -16,7 +16,7 @@ export const people: Record<string, string> = {
   'nav.labels': 'Labels',
   'nav.books': 'Address books',
   'nav.tools': 'Tools',
-  'nav.merge': 'Merge duplicates',
+  'nav.merge': 'Merge and fix',
   'nav.exchange': 'Import and export',
   'nav.history': 'History',
   'nav.bin': 'Bin',
