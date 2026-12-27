@@ -21,6 +21,7 @@ export const de = {
   previous: 'Neuere',
   next: 'Ältere',
   save: 'Speichern',
+  done: 'Fertig',
   saved: 'Gespeichert',
   cancel: 'Abbrechen',
   hide: 'Ausblenden',

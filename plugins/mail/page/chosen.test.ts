@@ -40,7 +40,7 @@ test('a key asks for a label without choosing a mail or moving the list', async 
   const page = await mail({ tabs: [{ name: 'promotions', unread: 2 }] })
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'lead', data: '' })
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'l' })
-  expect(page.find('CommandPicker', 'Label').props.open).toBe(true)
+  expect(page.find('Dialog').props.title).toBe('Label')
   expect([page.all('Tabs').length, page.all('SelectionBar').length]).toEqual([1, 0])
 })
 

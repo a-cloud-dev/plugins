@@ -4,12 +4,11 @@ import { COLOURS, colourOf } from '../shared/colours.ts'
 import type { Teller } from '../shared/act.ts'
 import type { LabelRow } from '../shared/types.ts'
 
-type Props = { label?: LabelRow; labels: LabelRow[]; here: string; teller: Teller; onClose: () => void; onMade?: (label: LabelRow) => void }
+type Props = { label?: LabelRow; start?: string; labels: LabelRow[]; here: string; teller: Teller; onClose: () => void; onMade?: (label: LabelRow) => void }
 
-
-export function LabelDialog({ label, labels, here, teller, onClose, onMade }: Props) {
+export function LabelDialog({ label, start = '', labels, here, teller, onClose, onMade }: Props) {
   const t = useT()
-  const [name, setName] = useState(label?.name ?? '')
+  const [name, setName] = useState(label?.name ?? start)
   const [colour, setColour] = useState(colourOf(label?.colour ?? 'blue'))
   const [hidden, setHidden] = useState(label?.hidden ?? false)
   const taken = labels.some((one) => one.keyword !== label?.keyword && one.name.toLowerCase() === name.trim().toLowerCase())

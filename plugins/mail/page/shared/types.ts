@@ -25,7 +25,7 @@ export type { Absence, ForwardRow, ImportRow, LabelRow, Listing, Prefs, Row, Sub
 
 export type Act =
   | 'archive' | 'trash' | 'delete' | 'spam' | 'inbox' | 'read' | 'unread' | 'star' | 'unstar'
-  | 'label' | 'unlabel' | 'category' | 'move' | 'mute' | 'unmute' | 'snooze' | 'unsnooze' | 'important' | 'unimportant'
+  | 'label' | 'category' | 'move' | 'mute' | 'unmute' | 'snooze' | 'unsnooze' | 'important' | 'unimportant'
 export type Quote = { message: string; forward: boolean; answers: string }
 export type Kept = { message: string; index: number; name: string; size: number }
 export type Draft = { draft: string; line: string; from: string; to: Contact[]; cc: Contact[]; bcc: Contact[]; subject: string; body: Doc; quote: Quote; files: Kept[]; talk: string }
