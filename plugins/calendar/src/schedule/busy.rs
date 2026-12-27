@@ -1,4 +1,5 @@
 use super::address::People;
+use super::except::Except;
 use super::read::{head, tree};
 use crate::ical::tree::{Node, Prop};
 use crate::store::{self, Fault, Outcome};
@@ -12,11 +13,6 @@ pub struct Taken {
     pub start: i64,
     pub end: i64,
     pub is_tentative: bool,
-}
-
-pub struct Except {
-    pub uid: String,
-    pub start: i64,
 }
 
 pub struct Busy {
@@ -79,14 +75,14 @@ fn busy_of(person: &str, (from, to): (i64, i64), except: Option<&Except>) -> Out
     }
     let roots: Vec<Option<&Node>> = trees.iter().map(|(root, _)| Some(root)).collect();
     let people = People::named_in(&roots)?;
+    let except = except.filter(|one| one.is_for(person));
     let mut taken = Vec::new();
     for (root, object) in &trees {
         let Some(is_tentative) = head(root).and_then(|event| tentative(event, person, &people))
         else {
             continue;
         };
-        let is_counted =
-            |start: i64| except.is_none_or(|one| one.uid != object.head.uid || one.start != start);
+        let is_counted = |start: i64| !except.is_some_and(|one| one.is_this(root, &people, start));
         let spans = store::between(object, from, to).into_iter();
         taken.extend(
             spans

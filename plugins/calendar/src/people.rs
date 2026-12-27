@@ -183,10 +183,10 @@ fn known(event: &str, start: i64) -> Result<Option<Except>> {
         return Ok(None);
     };
     let seen = provider::one(provider::Key::new(calendar, uid))?;
-    Ok(seen.filter(|object| !object.masked).map(|object| Except {
-        uid: object.key.uid,
-        start,
-    }))
+    let Some(object) = seen.filter(|object| !object.masked) else {
+        return Ok(None);
+    };
+    Except::of(object.id, &object.data, start).map_err(Error::from)
 }
 
 pub fn busy(
