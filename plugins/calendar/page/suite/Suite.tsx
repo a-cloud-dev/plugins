@@ -1,10 +1,14 @@
-import { Button, Calendar, Callout, Dialog, FileLink, Page, Row, Toast, useEffect, useNarrow, useReducer, useState, useT, useVisit } from '@a-cloud/ui'
+import { Calendar, Page, Toast, useEffect, useNarrow, useReducer, useState, useT, useVisit } from '@a-cloud/ui'
+import { feedsApi } from '@/app/data/feeds'
 import { calendarsApi } from '@/app/data/calendars'
 import type { Link } from '@/app/engine/model'
 import { dayNumberOf, dayOfIso, formatLocalDate, MS_MINUTE, zoneTable } from '@/app/engine/time'
-import { draftFromOccurrence, type EditorDraft } from '@/app/state/editorDraft'
+import type { Occurrence } from '@/app/engine/occurrence'
+import { copyOf, draftFromOccurrence, homeFor, type EditorDraft } from '@/app/state/editorDraft'
 import { CalendarEnvContext, useStoreState } from '@/app/state/env'
+import { mayChange } from '@/app/state/forward'
 import { usualMinutes } from '@/app/state/reminders'
+import { keyOf as taskKeyOf } from '@/app/state/taskTimes'
 import { createTaskActions } from '@/app/state/taskActions'
 import { initialViewState, reduceView } from '@/app/state/viewState'
 import { createActions } from '@/app/views/pageActions'
@@ -15,13 +19,21 @@ import { COMMANDS } from '../commands.ts'
 import { pathOf } from '../shown.ts'
 import { DueNotices, useDue } from './Due.tsx'
 import type { CalendarProps, SuiteState } from './env.ts'
+import { Editor } from './Editor.tsx'
 import { EventCard, type CardActions } from './EventCard.tsx'
 import { Head, Keys } from './Head.tsx'
+import { followed } from './followed.ts'
+import { useBeside, PANELS } from './useBeside.tsx'
+import { useHourHeight } from './useHourHeight.ts'
 import { useKeptEvents } from './kept.ts'
 import type { Meeting } from './meetings.ts'
+import { ManagingDialog, type Managing } from './Managing.tsx'
+import { Exported, Notes } from './Notes.tsx'
+import { Overlay, type Shown } from './Overlay.tsx'
 import { Questions } from './Questions.tsx'
 import { Quick } from './Quick.tsx'
 import { SideBar } from './SideBar.tsx'
+import { useEditor } from './useEditor.ts'
 import { spanOf, useModel } from './useModel.ts'
 import { useNotices } from './useNotices.ts'
 import { useQuick } from './useQuick.ts'
@@ -40,8 +52,10 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
   const { store, displayZone, now, prefs, weekStart } = env
   const t = useT()
   const visit = useVisit()
+  const giveFile = (address: string) => void visit('get', address)
   const isNarrow = useNarrow()
-  const [state, dispatch] = useReducer(reduceView, undefined, () => initialViewState(place.day, 'week'))
+  const [held, dispatch] = useReducer(reduceView, undefined, () => initialViewState(place.day, 'week'))
+  const state = followed(held, store.idNow)
   const { view, day } = place
   const range = rangeOf(view, day, weekStart)
   const model = useModel(env, range)
@@ -50,6 +64,20 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
     void calendarsApi.list().then((calendars) => store.setCalendars(calendars), () => undefined)
   })
   const { undoStack, redoStack } = useStoreState(store)
+  const [isAdding, setAdding] = useState(false)
+  const [isGreeted, setGreeted] = useState(false)
+  const isEmpty = page.me.isNew && !isGreeted && undoStack.length === 0 && loading === 'ready' && model.meetings.length === 0
+  const hours = useHourHeight(prefs, () => tell(env.t('cal.toast.failed')))
+  const reload = async () => {
+    store.setCalendars(await calendarsApi.list())
+    retry()
+  }
+  const reread = async (id: string) => {
+    const read = await feedsApi.read(id).catch(() => null)
+    if (read) store.setCalendars(read)
+    if (read === null || read.find((one) => one.id === id)?.feed?.failed) return tell(env.t('cal.sub.failed'))
+    retry()
+  }
   const quick = useQuick(env, state)
   const actions = createActions({ env, view: state, dispatch, occurrences: model.occurrences, parse: quick.parse, nowLocal: zoneTable(displayZone).instantToLocal(now), named: quick.named })
   const taskActions = createTaskActions(env)
@@ -61,11 +89,17 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
   const goto = (next: number) => onPlace({ view, day: next })
   const put = (action: Parameters<typeof dispatch>[0]) => {
     if (action.type === 'goto') goto(action.day)
+    if (action.type === 'reopen') goto(action.place.anchorDay)
     dispatch(action)
   }
-  const { hold } = useNotices({ env, range, seen: new Set(model.meetings.map(({ main }) => main.source.uid)), tell, onShow: (id) => show(id, true), dispatch })
+  const editor = useEditor({ env, state, dispatch: put, model, range, day })
+  const { written, words } = editor
+  const { hold } = useNotices({ env, range, seen: new Set(model.meetings.map(({ main }) => main.source.uid)), tell, onShow: (id) => show(id, true), dispatch, words })
   const wish = useWanted({ env, meetings: model.meetings, dispatch: put, onShow: (id) => show(id, true) })
   const due = useDue(env)
+  const beside = useBeside({ env, model, range, day, editor, taskActions, tell, goto, onExport: () => giveFile('/export'), onPick: ({ source, startMs }) => wish(source.uid, startMs) })
+  const [managing, setManaging] = useState<Managing | null>(null)
+  const [overlay, setOverlay] = useState<Shown | null>(null)
 
   const create = (title = '') => {
     const days = daysOf(view, day, weekStart)
@@ -78,6 +112,8 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
   const path = pathOf(asked)
   useEffect(() => {
     if (asked.new === '1') create(asked.title ?? '')
+    if (asked.settings) doInFrame('settings')
+    if (asked.find) doInFrame('findTime')
     if (asked.event) wish(asked.event, typeof asked.at === 'number' ? asked.at * 1000 : null)
     else if (typeof asked.at === 'number') goto(dayNumberOf(zoneTable(displayZone).instantToLocal(asked.at * 1000)))
   }, [path])
@@ -91,24 +127,44 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
     const phoneView = PHONE_VIEWS.find((one) => one === chosen)
     if (isNarrow && phoneView) prefs.update({ phoneView }).catch(() => undefined)
   }
-  const commands = { today: () => goto(today), previous: () => goto(stepOf(view, day, -1)), next: () => goto(stepOf(view, day, 1)), undo: () => store.undo(), redo: () => store.redo(), view: changeView }
-  const doInFrame = (command: string) => onFrame(command === 'side' ? '/?side=1' : `/?do=${command}`)
+  const commands = { today: () => goto(today), previous: () => goto(stepOf(view, day, -1)), next: () => goto(stepOf(view, day, 1)), undo: () => store.undo(), redo: () => store.redo(), reload: retry, edit: () => editSelected(), view: changeView }
+  const editSelected = () => {
+    const chosen = model.occurrences.get(state.popover?.occurrenceId ?? state.selectedId ?? '')
+    if (chosen && mayChange(chosen) && model.calendars.some(({ id, rights }) => id === chosen.calendarId && rights.mayWriteAll)) editor.open(draftFromOccurrence(chosen, displayZone))
+  }
+  const doInFrame = (asking: string) => {
+    const panel = PANELS.find((one) => one === asking)
+    if (panel) return beside.toggle(panel)
+    if (asking === 'calendar') return setManaging({ what: 'create', calendar: null })
+    if (asking === 'goto') return setOverlay({ kind: asking })
+    onFrame(`/?do=${asking}`)
+  }
   const command = (id: string) => (id === 'create' ? create() : id === 'today' ? commands.today() : doInFrame(id))
-  const giveFile = (address: string) => void visit('get', address)
+  const giveLink = ({ href }: Link, event: string | null) => giveFile(`/files/${encodeURIComponent(fileKey(href) ?? '')}${event ? `?event=${encodeURIComponent(event)}` : ''}`)
   const close = () => {
     dispatch({ type: 'popover', value: null })
     dispatch({ type: 'quick', value: null })
   }
-  const inFrame = ({ main }: Meeting, more = '') => onFrame(`/?event=${encodeURIComponent(main.source.uid)}&at=${Math.floor(main.startMs / 1000)}${more}`)
+  const passOver = (kind: 'forward' | 'write', occurrence: Occurrence) => {
+    close()
+    setOverlay({ kind, occurrence })
+  }
+  const copy = (occurrence: Occurrence) => editor.open(copyOf(occurrence, displayZone, homeFor(model.calendars, occurrence.calendarId), env.myAddresses))
+  const closeEdited = ({ eventId }: Occurrence) => written?.occurrence?.eventId === eventId && editor.close()
+  const removeEdited = (occurrence: Occurrence) => {
+    actions.requestDelete(occurrence)
+    if (occurrence.source.recurrenceRules.length === 0 || occurrence.recurrenceId === null) editor.close()
+  }
   const cardActions = (meeting: Meeting): CardActions => ({
-    edit: () => inFrame(meeting, '&edit=1'),
+    edit: () => editor.open(draftFromOccurrence(meeting.main, displayZone)),
     remove: () => actions.requestDelete(meeting.main),
-    duplicate: (calendarId) => onFrame('/?', { ...draftFromOccurrence(meeting.main, displayZone), occurrenceId: null, calendarId, repeat: 'none', recurrenceRule: undefined }),
+    duplicate: (calendarId) => editor.open(copyOf(meeting.main, displayZone, calendarId, env.myAddresses)),
     color: (color) => actions.requestEdit('edited', meeting.main, { color }),
-    more: () => inFrame(meeting),
+    forward: () => passOver('forward', meeting.main),
+    write: () => passOver('write', meeting.main),
     answer: (said) => actions.rsvp(meeting.main, said),
     accept: (proposed) => actions.accept(meeting.main, proposed),
-    file: (link: Link) => giveFile(`/files/${encodeURIComponent(fileKey(link.href) ?? '')}?event=${encodeURIComponent(meeting.main.eventId)}`),
+    file: (link) => giveLink(link, meeting.main.eventId),
     close,
   })
   const save = () => {
@@ -117,14 +173,18 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
     hold(written)
   }
   const more = () => {
-    const draft = quick.full()
-    if (draft) onFrame('/?', draft)
+    const full = quick.full()
+    dispatch({ type: 'quick', value: null })
+    if (full) editor.open(full)
   }
   const opened = state.popover ? model.byKey.get(state.popover.occurrenceId) : undefined
-  const draft = state.quick && quick.interval ? { ...spanOfInterval(quick.interval, displayZone), title: (quick.parsed?.title || state.quick.title).slice(0, 500), signal: model.signals.get(state.quick.calendarId) ?? signalFor('') } : undefined
+  const drawn = state.quick && quick.facts ? { ...spanOfInterval(quick.facts.interval, displayZone), title: quick.facts.title } : editor.shown
+  const home = state.quick?.calendarId ?? written?.draft.calendarId ?? ''
+  const draft = drawn ? { ...drawn, title: drawn.title.slice(0, 500), signal: model.signals.get(home) ?? signalFor('') } : undefined
   const selected = opened?.main.id ?? state.selectedId
   const open = (id: string) => {
-    if (model.tasks.has(id)) doInFrame('tasks')
+    const task = model.tasks.get(id)
+    if (task) beside.showTask(taskKeyOf(task))
     else actions.open(id, NOWHERE)
   }
   return (
@@ -133,14 +193,14 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
         title={titleOf(view, day, range, isNarrow, env)}
         tabTitle={due.title ?? t('cal.title')}
         fill
-        unsaved={isUnsaved || (state.quick?.title ?? '').trim() !== ''}
+        unsaved={isUnsaved || written?.isTouched === true || beside.isUnsaved || (state.quick?.title ?? '').trim() !== ''}
         settings="/?settings=1"
         onSettings={() => doInFrame('settings')}
         search={{ placeholder: t('cal.search'), commands: COMMANDS.map(({ id, icon }) => ({ id, icon, label: t(`cal.${id}`) })) }}
-        onSearch={(text) => (text === '' ? undefined : onFrame(`/?q=${encodeURIComponent(text)}`))}
+        onSearch={beside.search}
         onCommand={command}
       >
-        <Head title={titleOf(view, day, range, isNarrow, env)} view={view} isNarrow={isNarrow} canUndo={undoStack.length > 0} canRedo={redoStack.length > 0} commands={commands} />
+        <Head title={titleOf(view, day, range, isNarrow, env)} view={view} isNarrow={isNarrow} canUndo={undoStack.length > 0} canRedo={redoStack.length > 0} commands={commands} sizes={['month', 'agenda'].includes(view) ? null : { larger: hours.grow, smaller: hours.shrink }} />
         <Keys commands={commands} onCreate={() => create()} onDo={doInFrame} />
         <SideBar
           calendars={model.calendars}
@@ -149,15 +209,14 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
           onDay={(next) => goto(dayOfIso(next))}
           onCreate={() => create()}
           onShow={show}
-          onManage={(what, calendar) => onFrame(`/?side=1${what === 'import' ? '' : `&manage=${what}`}${calendar ? `&calendar=${encodeURIComponent(calendar)}` : ''}`)}
+          onManage={(what, calendar) => setManaging({ what, calendar })}
           onExport={(id) => giveFile(`/calendars/${encodeURIComponent(id)}/export`)}
+          onReread={(id) => void reread(id)}
           onDo={doInFrame}
+          isAdding={isAdding}
+          onAdding={setAdding}
         />
-        {loading === 'failed' ? (
-          <Callout tone="danger" title={env.t('cal.load.failed')}>
-            <Button onPress={retry}>{env.t('cal.load.retry')}</Button>
-          </Callout>
-        ) : null}
+        <Notes isEmpty={isEmpty} isFailed={loading === 'failed'} onCreate={() => create()} onAdd={() => setAdding(true)} onClose={() => setGreeted(true)} onRetry={retry} />
         <Calendar
           label={t('cal.title')}
           {...kitView(view, weekStart, prefs.showWeekends)}
@@ -165,6 +224,8 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
           entries={model.entries}
           {...(selected ? { selected } : {})}
           {...(draft ? { draft } : {})}
+          lanes={beside.lanes}
+          {...(beside.interval ? { suggestion: spanOfInterval(beside.interval, displayZone) } : {})}
           newSignal={model.signals.get(state.quick?.calendarId ?? '') ?? 'blue'}
           timeZone={displayZone}
           {...(prefs.secondZone ? { secondTimeZone: prefs.secondZone } : {})}
@@ -172,10 +233,13 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
           weekNumbers={prefs.showWeekNumbers}
           clock={prefs.clock}
           phoneDays={7}
+          hourHeight={hours.shown}
+          onZoom={hours.show}
+          linked={asked.event !== undefined}
           pager={false}
           onSelect={(id) => dispatch({ type: 'select', id })}
           onOpen={open}
-          onCreate={(span) => actions.createAt(span, NOWHERE)}
+          onCreate={(span) => (written ? editor.place(span) : actions.createAt(span, NOWHERE))}
           onChange={({ id, kind, copy, ...span }) => {
             const task = model.tasks.get(id)
             if (task) taskActions.drop(task, span, { kind, copy })
@@ -193,17 +257,15 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
           onDay={(next) => onPlace({ view: 'day', day: dayOfIso(next) })}
           onClose={close}
         >
-          {state.quick && quick.interval ? (
+          {state.quick && quick.facts ? (
             <Quick
               quick={state.quick}
               calendars={model.calendars}
               signals={model.signals}
-              parsed={quick.parsed}
               guests={quick.guests}
               unclear={quick.unclear}
-              interval={quick.interval}
-              onTitle={(title) => state.quick && dispatch({ type: 'quick', value: { ...state.quick, title } })}
-              onCalendar={(calendarId) => state.quick && dispatch({ type: 'quick', value: { ...state.quick, calendarId } })}
+              facts={quick.facts}
+              onChange={(change) => state.quick && dispatch({ type: 'quick', value: { ...state.quick, ...change } })}
               onSave={save}
               onMore={more}
             />
@@ -211,15 +273,13 @@ export function Suite({ page, suite, place, onPlace, onFrame }: Props) {
             <EventCard key={opened.main.id} meeting={opened} calendars={model.calendars} signals={model.signals} actions={cardActions(opened)} />
           ) : null}
         </Calendar>
-        <Questions view={state} dispatch={dispatch} occurrences={model.occurrences} actions={actions} />
+        {written ? <Editor key={editor.round} written={written} editor={editor} calendars={model.calendars} signals={model.signals} onFile={(link) => giveLink(link, written.base?.occurrenceId?.split('#')[0] ?? null)} onCopy={copy} onRemove={removeEdited} /> : beside.panel}
+        <Questions view={state} dispatch={dispatch} occurrences={model.occurrences} actions={actions} words={words} onRemoved={closeEdited} />
+        <ManagingDialog managing={managing} calendars={model.calendars} reload={reload} tell={tell} onClose={() => setManaging(null)} />
+        <Overlay shown={overlay} day={day} onGo={goto} tell={tell} onClose={() => setOverlay(null)} />
         <DueNotices state={due} onOpen={({ occurrence }) => wish(occurrence.source.uid, occurrence.startMs)} />
         {told ? <Toast key={told.at} message={told.message.slice(0, 500)} {...(told.action ? { action: told.action.label, onAction: told.action.run } : {})} /> : null}
-        <Dialog title={t('cal.export.ready')} open={page.exported} onClose={() => void visit('get', '/')}>
-          <FileLink label={t('cal.export.save')} file="export" />
-          <Row>
-            <Button onPress={() => void visit('get', '/')}>{t('cal.close')}</Button>
-          </Row>
-        </Dialog>
+        <Exported open={page.exported} onClose={() => void visit('get', '/')} />
       </Page>
     </CalendarEnvContext.Provider>
   )

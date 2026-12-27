@@ -41,8 +41,13 @@ export function useSuiteState({ me, calendars, settings: first, drawn, tasks }: 
   })
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const update = async (change: Partial<CalendarSettings>) => {
-    setSettings((before) => ({ ...before, ...change }))
-    await settingsApi.save({ ...settings, ...change })
+    setSettings({ ...settings, ...change })
+    try {
+      await settingsApi.save({ ...settings, ...change })
+    } catch (error) {
+      setSettings(settings)
+      throw error
+    }
   }
   const env: CalendarEnv = {
     store: held.store,

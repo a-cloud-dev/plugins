@@ -2,12 +2,15 @@ import { AppHeader, Button, Hotkey, IconButton, Menu, Spacer, useT } from '@a-cl
 import { VIEWS } from '../shown.ts'
 import { PHONE_VIEWS, type ShownView } from './views.ts'
 
-type Commands = { today: () => void; previous: () => void; next: () => void; undo: () => void; redo: () => void; view: (view: string) => void }
-type Props = { title: string; view: ShownView; isNarrow: boolean; canUndo: boolean; canRedo: boolean; commands: Commands }
+type Commands = { today: () => void; previous: () => void; next: () => void; undo: () => void; redo: () => void; reload: () => void; edit: () => void; view: (view: string) => void }
+type Sizes = { larger: (() => void) | null; smaller: (() => void) | null }
+type Props = { title: string; view: ShownView; isNarrow: boolean; canUndo: boolean; canRedo: boolean; commands: Commands; sizes: Sizes | null }
 
-export function Head({ title, view, isNarrow, canUndo, canRedo, commands }: Props) {
+export function Head({ title, view, isNarrow, canUndo, canRedo, commands, sizes }: Props) {
   const t = useT()
   const views: readonly string[] = isNarrow ? PHONE_VIEWS : VIEWS
+  const choose = (id: string) => (id === 'larger' ? sizes?.larger?.() : id === 'smaller' ? sizes?.smaller?.() : commands.view(id))
+  const hours = sizes ? [{ id: 'larger', label: t('cal.hours.larger'), separator: true, disabled: sizes.larger === null }, { id: 'smaller', label: t('cal.hours.smaller'), disabled: sizes.smaller === null }] : []
   return (
     <AppHeader title={title}>
       <Button onPress={commands.today}>{t('cal.bar.today')}</Button>
@@ -16,7 +19,7 @@ export function Head({ title, view, isNarrow, canUndo, canRedo, commands }: Prop
       <Spacer />
       <IconButton icon="undo" label={t('cal.undo')} disabled={!canUndo} onPress={commands.undo} />
       <IconButton icon="redo" label={t('cal.redo')} disabled={!canRedo} onPress={commands.redo} />
-      <Menu label={t(`cal.view.${view}`)} items={views.map((id) => ({ id, label: t(`cal.view.${id}`), checked: id === view }))} onChoose={commands.view} />
+      <Menu label={t(`cal.view.${view}`)} items={[...views.map((id) => ({ id, label: t(`cal.view.${id}`), checked: id === view })), ...hours]} onChoose={choose} />
     </AppHeader>
   )
 }
@@ -34,11 +37,16 @@ export function Keys({ commands, onCreate, onDo }: KeysProps) {
     ['k', 'cal.previous', commands.previous],
     ['p', 'cal.previous', commands.previous],
     ['z', 'cal.undo', commands.undo],
+    ['mod+z', 'cal.undo', commands.undo],
+    ['mod+shift+z', 'cal.redo', commands.redo],
+    ['r', 'cal.reload', commands.reload],
+    ['e', 'cal.edit', commands.edit],
+    ['+', 'cal.calendar', () => onDo('calendar')],
+    ['mod+p', 'cal.print', () => onDo('print')],
     ['c', 'cal.create', onCreate],
     ['s', 'cal.settings', () => onDo('settings')],
     ['q', 'cal.tasks', () => onDo('tasks')],
     ['g', 'cal.goto', () => onDo('goto')],
-    ['?', 'cal.shortcuts', () => onDo('shortcuts')],
   ] as const
   return (
     <>

@@ -6,15 +6,14 @@ import { MS_DAY, zoneTable } from '@/app/engine/time'
 import { homeFor } from '@/app/state/editorDraft'
 import { useEnv, type CalendarEnv } from '@/app/state/env'
 import { canPassOn, canWrite, mayChange } from '@/app/state/forward'
-import { canPropose } from '@/app/state/proposal'
 import { reminderText } from '@/app/state/reminders'
 import { ruleText } from '@/app/state/repeatText'
 import { htmlOfPlain, richOf } from '@/app/text/rich'
 import { allReachable, canOpen, fileKey, filesOf, piecesOf } from '@/app/ui/links'
 import { meetingOf } from '@/app/ui/meeting'
-import { CALENDAR_COLORS, signalFor } from '@/app/ui/palette'
 import type { Signal } from '@/ui/theme/signal'
 import { Answers } from './Answers.tsx'
+import { coloursOf, hexOf, OWN_COLOUR, shownColour } from './colours.ts'
 import { Guests } from './Guests.tsx'
 import type { Meeting } from './meetings.ts'
 import { docOf } from './rich.ts'
@@ -24,7 +23,8 @@ export type CardActions = {
   remove: () => void
   duplicate: (calendarId: string) => void
   color: (color: string | null) => void
-  more: () => void
+  forward: () => void
+  write: () => void
   answer: (said: Said) => void
   accept: (proposed: Proposed) => void
   file: (link: Link) => void
@@ -33,8 +33,6 @@ export type CardActions = {
 
 type Props = { meeting: Meeting; calendars: readonly CalendarInfo[]; signals: ReadonlyMap<string, Signal>; actions: CardActions }
 type Items = ComponentProps<'Menu'>['items']
-
-const OWN_COLOUR = 'calendar'
 
 function elsewhere({ zone, startMs, endMs, allDay, fields }: Occurrence, { t, fmt }: CalendarEnv): string | null {
   const endZone = fields.endTimeZone ?? zone
@@ -50,9 +48,8 @@ function menuOf(occurrence: Occurrence, calendars: readonly CalendarInfo[], { t,
   const home = homeFor(calendars, occurrence.calendarId)
   const addresses = Object.values(occurrence.fields.participants).map(({ email }) => email).filter((email) => email !== '' && !isMe(myAddresses, email))
   return [
-    ...(canPassOn(occurrence, calendars) ? [{ id: 'more:forward', label: t('cal.forward'), icon: 'forward' as const }] : []),
-    ...(canWrite(occurrence, calendars, myAddresses) ? [{ id: 'more:write', label: t('cal.guests.write'), icon: 'comment' as const }] : []),
-    ...(occurrence.myStatus !== null && canPropose(occurrence) ? [{ id: 'more:propose', label: t('cal.propose'), icon: 'clock' as const }] : []),
+    ...(canPassOn(occurrence, calendars) ? [{ id: 'forward', label: t('cal.forward'), icon: 'forward' as const }] : []),
+    ...(canWrite(occurrence, calendars, myAddresses) ? [{ id: 'write', label: t('cal.guests.write'), icon: 'comment' as const }] : []),
     ...(home ? [{ id: `copy:${home}`, label: t('cal.duplicate'), icon: 'copy' as const }] : []),
     ...(allReachable(addresses) ? [{ id: 'addresses', label: t('cal.guests.copy'), icon: 'copy' as const, copy: addresses.join(', ').slice(0, 2000) }] : []),
     ...writable.filter(({ id }) => id !== home).map((calendar, at) => ({ id: `copy:${calendar.id}`, label: `${t('cal.copyTo')}: ${calendar.name}`, separator: at === 0 })),
@@ -63,13 +60,12 @@ function Places({ fields, onFile }: Pick<Occurrence, 'fields'> & { onFile: (link
   const { t } = useEnv()
   const links = Object.values(fields.links).filter(({ href }) => fileKey(href) === null && canOpen(href))
   const files = filesOf(Object.values(fields.links))
-  if (!fields.location && files.length + links.length === 0) return null
   return (
-    <Properties>
+    <>
       {fields.location ? <Property label={t('cal.location')} {...(canOpen(fields.location) ? { to: fields.location } : {})}><Text>{fields.location}</Text></Property> : null}
       {files.length > 0 ? <Property label={t('cal.files')}><Stack gap={1}>{files.map((link) => <Button key={link.href} variant="text" onPress={() => onFile(link)}>{link.title || t('cal.files')}</Button>)}</Stack></Property> : null}
       {links.length > 0 ? <Property label={t('cal.links')}><Stack gap={1}>{links.map((link) => <Button key={link.href} variant="text" to={link.href}>{link.title || link.href}</Button>)}</Stack></Property> : null}
-    </Properties>
+    </>
   )
 }
 
@@ -81,16 +77,16 @@ function Details({ meeting, calendars, signals, actions }: Props) {
   const homes = [meeting.main, ...meeting.others].flatMap(({ calendarId }) => calendars.find(({ id }) => id === calendarId) ?? [])
   const canEdit = homes[0]?.rights.mayWriteAll === true
   const home = signals.get(occurrence.calendarId) ?? 'blue'
-  const colours = [{ value: OWN_COLOUR, label: t('cal.color.default'), signal: home }, ...CALENDAR_COLORS.map(({ signal }) => ({ value: signal, label: t(`cal.color.${signal}`), signal }))]
   return (
     <Properties>
+      <Places fields={fields} onFile={actions.file} />
       {fields.alerts.length > 0 ? <Property label={t('cal.notification')}><Text>{fields.alerts.map(({ minutesBefore }) => reminderText(minutesBefore, occurrence.allDay, env)).join(', ')}</Text></Property> : null}
       {fields.freeBusyStatus === 'free' ? <Property label={t('cal.status')}><Text>{t('cal.free')}</Text></Property> : null}
       {fields.privacy === 'public' ? null : <Property label={t('cal.visibility')}><Text>{t(`cal.visibility.${fields.privacy}`)}</Text></Property>}
       <Property label={t('cal.calendar')}><Row gap={1} wrap>{homes.map(({ id, name }) => <StatusChip key={id} label={name.slice(0, 100)} signal={signals.get(id) ?? 'blue'} />)}</Row></Property>
       {canEdit && !occurrence.isInvitation ? (
         <Property label={t('cal.color')}>
-          <Select compact label={t('cal.color')} value={occurrence.color === null ? OWN_COLOUR : signalFor(occurrence.color)} options={colours} onChange={(chosen) => actions.color(CALENDAR_COLORS.find(({ signal }) => signal === chosen)?.hex ?? null)} />
+          <Select compact label={t('cal.color')} value={occurrence.color === null ? OWN_COLOUR : shownColour(occurrence.color)} options={coloursOf(home, t)} onChange={(chosen) => actions.color(hexOf(chosen))} />
         </Property>
       ) : null}
     </Properties>
@@ -116,10 +112,10 @@ export function EventCard(props: Props) {
   const rule = source.recurrenceRules[0]
   const away = elsewhere(occurrence, env)
   const items = menuOf(occurrence, calendars, env)
-  const choose = (id: string) => (id.startsWith('copy:') ? actions.duplicate(id.slice(5)) : id.startsWith('more:') ? actions.more() : undefined)
+  const choose = (id: string) => (id.startsWith('copy:') ? actions.duplicate(id.slice(5)) : id === 'forward' ? actions.forward() : id === 'write' ? actions.write() : undefined)
   const guests = Object.values(fields.participants)
   return (
-    <Stack gap={3}>
+    <Stack gap={2}>
       <Row align="between" gap={2}>
         <Text size="large" struck={isOff(occurrence)}>{(occurrence.title || t('cal.noTitle')).slice(0, 500)}</Text>
         <Row gap={0}>
@@ -136,7 +132,6 @@ export function EventCard(props: Props) {
         {fields.status === 'cancelled' ? <Text tone="danger">{t('cal.cancelled')}</Text> : null}
       </Stack>
       {address ? <Button variant="filled" to={address}>{t('cal.join')}</Button> : null}
-      <Places fields={fields} onFile={actions.file} />
       {fields.description ? <Description fields={fields} /> : null}
       {guests.length > 0 ? <Guests occurrence={occurrence} onAccept={canEdit && mayChange(occurrence) ? actions.accept : null} /> : null}
       <Details {...props} />

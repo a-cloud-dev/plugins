@@ -4,13 +4,14 @@ import { useStoreState } from '@/app/state/env'
 import { hiddenTargets } from '@/app/state/hidden'
 import { outOfSight } from '@/app/state/outOfSight'
 import type { ViewAction, ViewState } from '@/app/state/viewState'
+import type { KeptWords } from '@/app/views/keptWords'
 import { toastLabel } from '@/app/views/pageActions'
 import type { SuiteState } from './env.ts'
 import type { Range } from './views.ts'
 
-type Params = { env: CalendarEnv; range: Range; seen: ReadonlySet<string>; tell: SuiteState['tell']; onShow: (calendar: string) => void; dispatch: (action: ViewAction) => void }
+type Params = { env: CalendarEnv; range: Range; seen: ReadonlySet<string>; tell: SuiteState['tell']; onShow: (calendar: string) => void; dispatch: (action: ViewAction) => void; words: KeptWords }
 
-export function useNotices({ env, range, seen, tell, onShow, dispatch }: Params): { hold: (quick: ViewState['quick']) => void } {
+export function useNotices({ env, range, seen, tell, onShow, dispatch, words }: Params): { hold: (quick: ViewState['quick']) => void } {
   const { store, t, fmt, displayZone } = env
   const { lastAction, failure, calendars } = useStoreState(store)
   const told = useRef(lastAction)
@@ -29,7 +30,8 @@ export function useNotices({ env, range, seen, tell, onShow, dispatch }: Params)
     if (!failure) return
     const kept = written.current
     const isMade = kept !== null && kept.action === store.getState().lastAction
-    tell(t(`cal.toast.${failure}`), isMade ? { label: t('cal.editor.again'), run: () => dispatch({ type: 'quick', value: kept.quick }) } : undefined)
+    const again = words.isRefused() ? () => words.reopen() : isMade ? () => dispatch({ type: 'quick', value: kept.quick }) : null
+    tell(t(`cal.toast.${failure}`), again ? { label: t('cal.editor.again'), run: again } : undefined)
     store.clearFailure()
   }, [failure])
   return {

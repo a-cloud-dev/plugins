@@ -6,8 +6,7 @@ import { canEdit } from '../engine/model'
 import type { CalendarEnv } from './env'
 import { dueWords } from './taskWords'
 import { dueAt, keyOf } from './taskTimes'
-
-const uuid = (): string => crypto.randomUUID()
+import { uuid } from './uuid'
 
 export function createTaskActions(env: CalendarEnv) {
   const { t, tasks, store, displayZone } = env

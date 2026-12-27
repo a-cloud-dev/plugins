@@ -47,6 +47,7 @@ function failureOf(error: unknown, whenStale: FailureKind): FailureKind {
 export class CalendarStore {
   private made = 0
   private readonly uids = new Map<string, string>()
+  private readonly ids = new Map<string, string>()
   private state: StoreState
   private readonly listeners = new Set<() => void>()
   private readonly port: CalendarPort
@@ -182,11 +183,18 @@ export class CalendarStore {
     return this.uids.get(uid) ?? uid
   }
 
+  idNow = (id: string): string => {
+    const kept = this.ids.get(id)
+    return kept === undefined ? id : this.idNow(kept)
+  }
+
   private adoptCommit(entry: HistoryEntry, result: ServerResult): void {
     const made = entry.changes.find(({ before }) => before === null)?.after
     const kept = result.changes.find(({ after }) => after)?.after
     const isOneNew = made !== undefined && made !== null && kept !== undefined && kept !== null && entry.changes.length === 1
     if (isOneNew) this.uids.set(made.uid, kept.uid)
+    const [shown] = entry.changes.map(({ after }) => after)
+    if (entry.changes.length === 1 && shown && kept && shown.id !== kept.id) this.ids.set(shown.id, kept.id)
     this.set({ events: applyServer(this.state.events, result) })
     this.replaceEntry(entry, { changeId: result.changeId, ...(isOneNew ? { changes: [{ id: kept.id, before: null, after: kept }] } : {}) })
   }

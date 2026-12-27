@@ -18,6 +18,7 @@ export type CalendarSettings = {
   eventMinutes: number
   quickMeetings: boolean
   compact: boolean
+  hourHeight: number
   defaultView: ViewKind
   phoneView: 'day' | '3days' | 'week' | 'month' | 'agenda'
   clock: HourClock

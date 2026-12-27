@@ -4,9 +4,11 @@ import type { Scope } from '@/app/engine/series'
 import { useEnv } from '@/app/state/env'
 import { isFromOutside } from '@/app/state/forward'
 import type { ViewAction, ViewState } from '@/app/state/viewState'
+import { alignedPatch } from '@/app/state/repeat'
+import type { KeptWords } from '@/app/views/keptWords'
 import type { createActions } from '@/app/views/pageActions'
 
-type Props = { view: ViewState; dispatch: (action: ViewAction) => void; occurrences: ReadonlyMap<string, Occurrence>; actions: ReturnType<typeof createActions> }
+type Props = { view: ViewState; dispatch: (action: ViewAction) => void; occurrences: ReadonlyMap<string, Occurrence>; actions: ReturnType<typeof createActions>; words: KeptWords; onRemoved: (occurrence: Occurrence) => void }
 type AskProps = Pick<ComponentProps<'Dialog'>, 'title'> & { choices: readonly Scope[]; onChoose: (scope: Scope) => void; onClose: () => void }
 
 const EVERY: readonly Scope[] = ['this', 'following', 'all']
@@ -23,7 +25,7 @@ function Ask({ title, choices, onChoose, onClose }: AskProps) {
   )
 }
 
-export function Questions({ view, dispatch, occurrences, actions }: Props) {
+export function Questions({ view, dispatch, occurrences, actions, words, onRemoved }: Props) {
   const { store, t } = useEnv()
   const { scope: edit, deleting, answering } = view
   const event = edit ? store.getState().events.get(edit.eventId) : undefined
@@ -35,14 +37,18 @@ export function Questions({ view, dispatch, occurrences, actions }: Props) {
   if (edit && event) {
     const change = (scope: Scope) => {
       noEdit()
-      actions.commitEdit(edit.label, event, edit.recurrenceId, edit.patch, scope)
+      const { label, recurrenceId, patch, rules, isWritten } = edit
+      const commit = () => actions.commitEdit(label, event, recurrenceId, rules ? alignedPatch(event, recurrenceId, patch, rules, scope) : patch, scope, rules)
+      if (isWritten) words.sent(commit)
+      else commit()
     }
-    return <Ask title={t('cal.scope.title')} choices={EVERY} onChoose={change} onClose={noEdit} />
+    return <Ask title={t('cal.scope.title')} choices={edit.rules ? ['following', 'all'] : EVERY} onChoose={change} onClose={edit.isWritten ? () => words.reopen() : noEdit} />
   }
   if (removed) {
     const remove = (scope: Scope) => {
       noDeleting()
       actions.remove(removed, scope)
+      onRemoved(removed)
     }
     return <Ask title={t('cal.scope.delete')} choices={EVERY} onChoose={remove} onClose={noDeleting} />
   }

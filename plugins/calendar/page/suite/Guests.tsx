@@ -2,9 +2,9 @@ import { Button, List, ListItem, Stack, Text } from '@a-cloud/ui'
 import { isMe } from '@/app/engine/identity'
 import type { ParticipationStatus, Proposed } from '@/app/engine/model'
 import type { Occurrence } from '@/app/engine/occurrence'
-import { MS_DAY, zoneTable } from '@/app/engine/time'
-import { useEnv, type CalendarEnv } from '@/app/state/env'
-import { daysOf, isStanding } from '@/app/state/proposal'
+import { useEnv } from '@/app/state/env'
+import { isStanding } from '@/app/state/proposal'
+import { proposedText } from './Propose.tsx'
 
 const REPLIES = [
   ['accepted', 'cal.replies.accepted'],
@@ -12,13 +12,6 @@ const REPLIES = [
   ['declined', 'cal.replies.declined'],
   ['needs-action', 'cal.replies.pending'],
 ] as const
-
-function proposedText({ start, end }: Proposed, { fmt, displayZone }: CalendarEnv, allDay: boolean): string {
-  const table = zoneTable(displayZone)
-  const day = (seconds: number) => Math.floor(table.instantToLocal(seconds * 1000) / MS_DAY)
-  const { startDay, endDay } = allDay ? daysOf({ start, end }) : { startDay: day(start), endDay: day(end) }
-  return fmt.dateTimeRange(start * 1000, end * 1000, allDay, startDay, endDay)
-}
 
 export function Guests({ occurrence, onAccept }: { occurrence: Occurrence; onAccept: ((proposed: Proposed) => void) | null }) {
   const env = useEnv()

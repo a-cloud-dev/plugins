@@ -11,4 +11,5 @@ test('a new event is still found once the server has given it another name', asy
   expect(store.uidNow(made.uid)).toBe(made.uid)
   await vi.waitFor(() => expect(store.uidNow(made.uid)).toBe('theirs'))
   expect(store.uidNow('unknown')).toBe('unknown')
+  expect(store.idNow(made.id)).toBe([...store.getState().events.keys()][0])
 })

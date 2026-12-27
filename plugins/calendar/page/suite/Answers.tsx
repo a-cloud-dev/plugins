@@ -1,9 +1,11 @@
 import { Button, Row, Stack, Text, TextField, ToggleChip, useState } from '@a-cloud/ui'
 import { isMe } from '@/app/engine/identity'
-import type { Said } from '@/app/engine/model'
+import type { Proposed, Said } from '@/app/engine/model'
 import type { Occurrence } from '@/app/engine/occurrence'
 import { useEnv } from '@/app/state/env'
 import { isMailAddress } from '@/app/state/named'
+import { canPropose } from '@/app/state/proposal'
+import { Propose } from './Propose.tsx'
 
 const LONGEST_NOTE = 500
 const RSVP = [
@@ -22,6 +24,7 @@ export function Answers({ occurrence, onAnswer }: { occurrence: Occurrence; onAn
   const canNote = people.some((one) => one.roles.includes('owner') && (myMail !== null || !isMailAddress(one.email)))
   const isUnsent = status !== 'needs-action' && note.trim() !== said
   const proposed = mine?.proposed ?? null
+  const propose = (next: Proposed | null) => onAnswer({ status: next && status !== 'declined' ? 'tentative' : status, note: note.trim(), proposed: next })
   return (
     <Stack gap={2}>
       <Row gap={2} align="between">
@@ -34,6 +37,7 @@ export function Answers({ occurrence, onAnswer }: { occurrence: Occurrence; onAn
       </Row>
       {canNote && status !== 'needs-action' ? <TextField label={t('cal.rsvp.note')} value={note} maxLength={LONGEST_NOTE} onChange={setNote} /> : null}
       {isUnsent ? <Row align="end"><Button onPress={() => onAnswer({ status, note: note.trim(), proposed })}>{t('cal.rsvp.send')}</Button></Row> : null}
+      {canNote && canPropose(occurrence) ? <Propose occurrence={occurrence} proposed={proposed} onPropose={propose} /> : null}
     </Stack>
   )
 }

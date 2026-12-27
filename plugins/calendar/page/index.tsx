@@ -7,7 +7,7 @@ import { pathOf, type Asked } from './shown.ts'
 import { useSuiteState, type CalendarProps } from './suite/env.ts'
 import { Suite, type Place } from './suite/Suite.tsx'
 
-const isForFrame = (asked: Asked): boolean => [asked.find, asked.side, asked.settings].some((one) => typeof one === 'string') || asked.view === 'year'
+const isForFrame = (asked: Asked): boolean => asked.view === 'year'
 
 function Calendar(props: CalendarProps) {
   const { settings, asked } = props

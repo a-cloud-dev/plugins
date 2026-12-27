@@ -4,6 +4,7 @@ import type { CalendarEnv } from '../state/env'
 import { copyOf, participantsFor, type Guest } from '../state/editorDraft'
 import { answeredFrom, intervalOf, isOfSeries, reachOf, withAnswer } from '../state/proposal'
 import { remindersFor, usualMinutes } from '../state/reminders'
+import { choiceForRule, ruleForChoice } from '../state/repeat'
 import type { CalendarMessageKey } from '../messages'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { ScheduleAnchor, ScheduleChange, ScheduleSpan } from '@/ui/schedule/types'
@@ -13,7 +14,7 @@ import { canEdit, type CalendarEvent, type EventPatch, type Proposed, type Recur
 import type { Occurrence } from '../engine/occurrence'
 import { deleteOccurrence, editOccurrence, type EntityChange, type Scope } from '../engine/series'
 import type { QuickParse } from '../nlp/parse'
-import { MS_MINUTE } from '../engine/time'
+import { formatLocalDate, MS_MINUTE } from '../engine/time'
 import { guestsOf } from './guests'
 import { meOf } from './me'
 import { newId } from './newId'
@@ -27,6 +28,15 @@ type Context = {
   parse: ((text: string) => QuickParse) | null
   nowLocal: number
   named: readonly Guest[]
+}
+
+export function quickFacts(quick: NonNullable<ViewState['quick']>, parsed: QuickParse | null) {
+  const { own = {} } = quick
+  const interval = own.interval ?? derivedInterval(quick, parsed)
+  const heard = parsed?.recurrence ?? undefined
+  const date = formatLocalDate(Math.floor(interval.start / 1440))
+  const rule = own.repeat === undefined ? heard : ruleForChoice(own.repeat, date, heard)
+  return { interval, title: parsed?.title || quick.title, location: own.location ?? parsed?.location ?? '', rule, repeat: rule ? choiceForRule(rule, date) : ('none' as const) }
 }
 
 export function derivedInterval(quick: NonNullable<ViewState['quick']>, parsed: QuickParse | null): Interval {
@@ -120,13 +130,13 @@ export function createActions(ctx: Context) {
     const quick = view.quick
     if (!quick) return
     const parsed = ctx.parse && quick.title ? ctx.parse(quick.title) : null
-    const interval = derivedInterval(quick, parsed)
-    const title = (parsed?.title || quick.title).trim()
+    const { interval, location, rule, ...facts } = quickFacts(quick, parsed)
+    const title = facts.title.trim()
     const participants = participantsFor(guestsOf(quick, ctx.named, env), {}, meOf(env))
     const event = newEventFromInterval(newId(), quick.calendarId, title, interval, zone, {
-      location: parsed?.location ?? '',
+      location,
       description: quick.description ?? '',
-      recurrenceRules: parsed?.recurrence ? [parsed.recurrence] : [],
+      recurrenceRules: rule ? [rule] : [],
       participants,
       alerts: remindersFor(env.prefs, quick.calendarId, interval.allDay).map((minutesBefore) => ({ minutesBefore })),
     })

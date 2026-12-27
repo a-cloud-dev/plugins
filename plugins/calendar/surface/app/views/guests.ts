@@ -5,7 +5,7 @@ import type { ViewState } from '../state/viewState'
 
 export function guestsOf(quick: NonNullable<ViewState['quick']>, named: readonly Guest[], { people, myAddresses }: CalendarEnv): Guest[] {
   const picked = people.filter((person) => quick.people.includes(person.id))
-  const all = [...picked, ...named, ...(quick.extraGuests ?? [])].filter((guest) => !isMe(myAddresses, guest.email))
+  const all = [...picked, ...named, ...(quick.extraGuests ?? [])].filter((guest) => !isMe(myAddresses, guest.email) && !quick.own?.without?.includes(guest.email.toLowerCase()))
   const byAddress = new Map(all.map(({ id, name, email }) => [email.toLowerCase(), { id, name, email }]))
   return [...byAddress.values()]
 }

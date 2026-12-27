@@ -2,6 +2,7 @@ import type { Interval } from '@/ui/schedule/machine'
 import type { EventPatch, RecurrenceRule, Said } from '../engine/model'
 import { LIST_DAYS, longerList, type ViewKind } from './range'
 import type { EditorDraft, Guest } from './editorDraft'
+import type { RepeatChoice } from './repeat'
 
 export type Anchor = { x: number; y: number }
 
@@ -14,6 +15,8 @@ export type PendingEdit = {
   isWritten?: boolean
 }
 
+export type QuickOwn = { interval?: Interval; location?: string; repeat?: RepeatChoice; without?: readonly string[] }
+
 export type ViewState = {
   view: ViewKind
   anchorDay: number
@@ -21,7 +24,7 @@ export type ViewState = {
   visit: number
   selectedId: string | null
   popover: (Anchor & { occurrenceId: string; side?: 'left' | 'right' }) | null
-  quick: (Anchor & { interval: Interval; minutes: number; title: string; description?: string; calendarId: string; people: string[]; extraGuests?: Guest[]; side: 'left' | 'right' }) | null
+  quick: (Anchor & { interval: Interval; minutes: number; title: string; description?: string; calendarId: string; people: string[]; extraGuests?: Guest[]; own?: QuickOwn; side: 'left' | 'right' }) | null
   editor: EditorDraft | null
   editorBase: EditorDraft | null
   scope: PendingEdit | null

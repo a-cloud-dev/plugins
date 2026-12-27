@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { RefreshCwIcon } from 'lucide-react'
-import type { FeedTrouble } from '@/host/api'
 import { Button } from '@/ui/Button'
 import { notifyError } from '@/ui/hooks/snackbar'
-import { feedsApi } from '../data/feeds'
+import { feedsApi, isTrouble } from '../data/feeds'
 import type { CalendarInfo } from '../engine/model'
 import { dayNumberOf, zoneTable } from '../engine/time'
 import { useEnv } from '../state/env'
@@ -11,10 +10,6 @@ import { useEnv } from '../state/env'
 const DAYS = 'days:'
 
 type Props = { calendar: string; feed: NonNullable<CalendarInfo['feed']> }
-
-export function isTrouble(text: string): text is FeedTrouble {
-  return ['refused', 'silent', 'missing', 'unreadable', 'large'].includes(text)
-}
 
 export function FeedState({ calendar, feed: given }: Props) {
   const { t, fmt, store, reload, displayZone } = useEnv()
