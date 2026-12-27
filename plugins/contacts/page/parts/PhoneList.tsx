@@ -21,7 +21,7 @@ export function PhoneList({ label, found, ids, isChoosing, writable, onToggle, o
               key={row.id}
               title={name}
               description={under && short(under, 200)}
-              leading={[face(row.id, row.photo, name)]}
+              leading={[{ ...face(row.id, row.photo, name), size: 'medium' }]}
               actions={row.starred && writable.has(row.book) && !isChoosing ? [{ id: 'star', icon: 'star', label: t('unstar'), pressed: true }] : undefined}
               onAction={() => onUnstar(row.id)}
               to={isChoosing ? undefined : `/c/${row.id}`}

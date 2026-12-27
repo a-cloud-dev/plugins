@@ -1,4 +1,4 @@
-import { Button, Callout, Form, Hotkey, Menu, MultiSelectField, Row, Select, Stack, StatusChip, Tabs, Text, useCall, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Callout, Form, Hotkey, Menu, MultiSelectField, Row, Select, Stack, StatusChip, Tabs, Text, TextField, useCall, useState, useT, useVisit } from '@a-cloud/ui'
 import { FieldSet } from '../parts/Fields.tsx'
 import { Many } from '../parts/Many.tsx'
 import { PhotoField } from '../parts/PhotoField.tsx'
@@ -130,6 +130,7 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
       <FieldSet fields={fields} extras={extras} fresh={!draft.isBack} newest={added.at(-1)} onChange={draft.change} />
       <AddField left={left.map((id) => ({ id, label: t(`extra.${id}`) }))} onAdd={(id) => add(id as Extra)} />
       <Stack gap={3}>
+        <TextField label={t('field.notes')} multiline value={fields.notes} onChange={(notes) => draft.change({ notes })} />
         {names.length === 0 ? null : <MultiSelectField label={t('nav.labels')} values={usable} options={names.map((value) => ({ value, label: value }))} onChange={(labels) => draft.change({ labels: [...labels, ...foreign] })} />}
         {person === null && books.length > 1 ? <Select label={t('book')} value={draft.target} options={books.map((one) => ({ value: one.id, label: one.name }))} onChange={draft.setTarget} /> : null}
       </Stack>

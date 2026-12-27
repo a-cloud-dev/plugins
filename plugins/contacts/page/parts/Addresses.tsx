@@ -1,7 +1,7 @@
 import { Button, IconButton, Row, Stack, TextField, useT } from '@a-cloud/ui'
 import type { Address } from '../shared/types.ts'
 import { PartRow, useBorn, usePart } from './Part.tsx'
-import { KindField, removing } from './Rows.tsx'
+import { KindField, Line, removing } from './Rows.tsx'
 
 const EMPTY: Address = { label: 'home', street: '', extended: '', city: '', region: '', code: '', country: '' }
 
@@ -19,11 +19,10 @@ export function Addresses({ entries, onChange }: { entries: Address[]; onChange:
     <Stack gap={3}>
       {entries.map((entry, at) => part.holds(at) ? (
         <Stack key={at} gap={2}>
-          <Row gap={2} align="start">
-            <Stack>{field(entry, at, 'street')}</Stack>
+          <Line field={field(entry, at, 'street')}>
             <KindField group="addresses" label={entry.label} onChange={(label) => put(at, { label })} />
             <IconButton icon="close" label={removing(t, t('field.address'), entry.street)} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
-          </Row>
+          </Line>
           {field(entry, at, 'extended')}
           <Row gap={2} align="start">
             <Stack>{field(entry, at, 'code')}</Stack>
