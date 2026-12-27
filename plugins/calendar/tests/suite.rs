@@ -46,6 +46,8 @@ mod proof;
 #[cfg(test)]
 mod provider;
 #[cfg(test)]
+mod races;
+#[cfg(test)]
 mod reached;
 #[cfg(test)]
 mod series;

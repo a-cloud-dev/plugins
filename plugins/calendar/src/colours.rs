@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use acloud::ErrorKind;
 use acloud::prelude::*;
 
 use crate::calendars::CalendarView;
@@ -55,6 +56,15 @@ pub fn choose(calendar: &str, color: &str) -> Result<()> {
     put(CHOOSE, calendar, color).map(|_| ())
 }
 
+/// Between the list and this row somebody may delete the calendar. The page is
+/// then shown without a colour kept for it.
+fn first_seen(calendar: &str, color: &str) -> Result<String> {
+    match acloud::db::attempt(|| put(KEEP, calendar, color)) {
+        Err(gone) if gone.kind() == ErrorKind::Conflict => Ok(color.to_owned()),
+        kept => kept,
+    }
+}
+
 pub fn keep(calendars: &mut [CalendarView]) -> Result<()> {
     let chosen = chosen()?;
     for found in calendars.iter_mut().filter(|found| found.leavable) {
@@ -75,7 +85,7 @@ pub fn keep(calendars: &mut [CalendarView]) -> Result<()> {
             .filter(is_free)
             .or_else(|| COLORS.into_iter().find(is_free))
             .unwrap_or(wanted);
-        found.color = put(KEEP, &found.id, color)?;
+        found.color = first_seen(&found.id, color)?;
         taken.push(nearest(&found.color));
     }
     Ok(())

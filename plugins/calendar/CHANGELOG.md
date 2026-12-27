@@ -9,7 +9,8 @@
 - The search looks while you type. A link to a task opens the task.
 - An export and a file on an event are saved with one click. Should it take longer than a few seconds, a window has the file ready. When it fails, the page says so.
 - The choice of a denser calendar is gone: the height of the hours does it.
-- Needs an a.cloud of level 103.
+- A calendar that somebody deletes while you open the page no longer takes the page with it.
+- Needs an a.cloud of level 104.
 
 ## 3.9.1
 
