@@ -4,7 +4,8 @@ import { Store } from './store.ts'
 
 export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'refused' | 'failed' | 'locked'
 
-type Work = { name: string; settled: () => Promise<unknown>; bytes: () => Promise<Uint8Array<ArrayBuffer>>; version: () => string; kept: (version: string) => void; newer: () => Promise<boolean> }
+export type Content = { bytes: Uint8Array<ArrayBuffer>; kept: number }
+type Work = { name: string; settled: () => Promise<unknown>; content: (whole: boolean) => Promise<Content>; version: () => string; kept: (version: string) => void; newer: () => Promise<boolean> }
 type Answer = { outcome: string; version: string | null }
 
 const REST_MS = 500
@@ -70,15 +71,15 @@ export class Saving {
     this.line(async () => void (await this.work.newer()))
   }
 
-  async upload(): Promise<string> {
-    const bytes = await this.work.bytes()
-    this.size = bytes.byteLength
-    return this.sent(this.work.name, bytes)
+  private async upload(whole: boolean): Promise<{ upload: string; kept: number | null }> {
+    const { bytes, kept } = await this.work.content(whole)
+    this.size = kept + bytes.byteLength
+    return { upload: await this.sent(this.work.name, bytes), kept: kept || null }
   }
 
   async copy(failed: Told): Promise<void> {
     try {
-      this.surface.send('copy', { uploads: [await this.upload()] })
+      this.surface.send('copy', { uploads: [(await this.upload(true)).upload] })
     } catch (cause) {
       failed(cause)
     }
@@ -162,11 +163,16 @@ export class Saving {
   }
 
   private async send(): Promise<Answer> {
+    const answer = await this.sending(false)
+    return answer.outcome === 'whole' ? this.sending(true) : answer
+  }
+
+  private async sending(whole: boolean): Promise<Answer> {
     try {
-      const upload = await this.upload()
+      const { upload, kept } = await this.upload(whole)
       return await new Promise<Answer>((resolve) => {
         this.answer = resolve
-        this.surface.send('save', { uploads: [upload], version: this.work.version() } satisfies Json)
+        this.surface.send('save', { uploads: [upload], version: this.work.version(), kept } satisfies Json)
       })
     } catch {
       return FAILED

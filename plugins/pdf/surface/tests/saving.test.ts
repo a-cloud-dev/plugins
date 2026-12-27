@@ -3,9 +3,8 @@ import { Saving } from '../core/saving.ts'
 
 type Heard = { type: string; data: unknown }
 
-function started(answers: string | string[], download: () => Promise<void> = async () => undefined, took = 1, size = 1) {
+function started(answers: string | string[], download: () => Promise<void> = async () => undefined, took = 1, size = 1, kept = 0) {
   const sent: Heard[] = []
-  const content = new Uint8Array(size)
   const waiting = [answers].flat()
   let hear: (message: Heard) => void = () => undefined
   const surface = {
@@ -17,10 +16,11 @@ function started(answers: string | string[], download: () => Promise<void> = asy
     upload: async (name: string) => `up-${name}`,
     onMessage: (listener: typeof hear) => ((hear = listener), () => undefined),
   }
-  const kept = vi.fn()
+  const done = vi.fn()
+  const content = vi.fn(async (whole: boolean) => ({ bytes: new Uint8Array(whole ? size : size - kept), kept: whole ? 0 : kept }))
   const newer = vi.fn(async () => Array.isArray(answers))
-  const saving = new Saving(surface as never, { name: 'Trip.pdf', settled: async () => undefined, bytes: async () => content, version: () => 'v1', kept, newer }, true)
-  return { sent, saving, kept, newer }
+  const saving = new Saving(surface as never, { name: 'Trip.pdf', settled: async () => undefined, content, version: () => 'v1', kept: done, newer }, true)
+  return { sent, saving, kept: done, newer, content }
 }
 
 beforeEach(() => void vi.useFakeTimers())
@@ -33,7 +33,7 @@ test('a change is saved by itself after a rest', async () => {
 
   await vi.advanceTimersByTimeAsync(1600)
 
-  expect(sent).toEqual([{ type: 'save', data: { uploads: ['up-Trip.pdf'], version: 'v1' } }])
+  expect(sent).toEqual([{ type: 'save', data: { uploads: ['up-Trip.pdf'], version: 'v1', kept: null } }])
   expect([saving.store.get().state, kept.mock.calls]).toEqual(['saved', [['v2']]])
 })
 
@@ -200,4 +200,37 @@ test('a click beside the page does not send a large file again before its turn',
   await vi.advanceTimersByTimeAsync(40_000)
 
   expect(sent.length).toBe(2)
+})
+
+test('only the end of the file is sent, with where it belongs', async () => {
+  const { sent, saving, content } = started('saved', undefined, 1, 100, 90)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(1600)
+
+  expect(sent).toEqual([{ type: 'save', data: { uploads: ['up-Trip.pdf'], version: 'v1', kept: 90 } }])
+  expect((await content.mock.results[0]?.value).bytes.length).toBe(10)
+})
+
+test('when the end is not taken the whole file follows at once', async () => {
+  const { sent, saving, newer } = started(['whole', 'saved'], undefined, 1, 100, 90)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(1600)
+
+  expect(sent.map(({ data }) => (data as { kept: number | null }).kept)).toEqual([90, null])
+  expect([saving.store.get().state, newer.mock.calls.length]).toEqual(['saved', 0])
+})
+
+test('a copy is always the whole file', async () => {
+  const { saving, content } = started('saved', undefined, 1, 100, 90)
+  await saving.copy(vi.fn())
+  expect(content.mock.calls).toEqual([[true]])
+})
+
+test('the pause counts the whole file, also when only its end was sent', async () => {
+  const { sent, saving } = started('saved', undefined, 1, SCAN, SCAN - 10)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(600)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(20_000)
+  expect(sent.length).toBe(1)
 })

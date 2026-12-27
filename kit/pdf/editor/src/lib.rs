@@ -40,6 +40,7 @@ mod room;
 mod rules;
 mod scans;
 mod screen;
+mod sending;
 mod sheets;
 mod shell;
 mod shows;
@@ -51,4 +52,5 @@ mod wants;
 
 pub use desk::Desk;
 pub use exports::Joined;
+pub use sending::Sent;
 pub use shell::Engine;

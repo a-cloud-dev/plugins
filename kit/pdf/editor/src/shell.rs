@@ -62,12 +62,13 @@ impl Engine {
         Ok(self.desk.merge(bytes)?.to_string())
     }
 
-    pub fn save(&mut self) -> Result<Vec<u8>, String> {
-        self.desk.send()
-    }
-
-    pub fn stamp(&self) -> Result<f64, String> {
-        Ok(self.desk.stamp()? as f64)
+    pub fn save(&mut self, whole: bool) -> Result<js_sys::Array, String> {
+        let sent = self.desk.send(whole)?;
+        Ok(js_sys::Array::of3(
+            &(sent.stamp as f64).into(),
+            &(sent.kept as f64).into(),
+            &js_sys::Uint8Array::from(sent.bytes.as_slice()),
+        ))
     }
 
     pub fn kept(&mut self, stamp: f64) {

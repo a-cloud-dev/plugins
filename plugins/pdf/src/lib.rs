@@ -48,6 +48,7 @@ mod screens {
     #[data]
     struct Version {
         version: String,
+        kept: Option<u64>,
     }
 
     #[data]
@@ -168,7 +169,7 @@ mod screens {
 
     #[post("/edit/{file}/save")]
     fn save(file: String, version: Json<Version>) -> Result<Answer> {
-        data(&work::save(&file, &version.version)?)
+        data(&work::save(&file, &version.version, version.kept)?)
     }
 
     #[post("/edit/{file}/export")]

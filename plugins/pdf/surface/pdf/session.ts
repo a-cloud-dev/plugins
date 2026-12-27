@@ -278,10 +278,10 @@ export class Session {
     return this.engine.call<Bytes>('attachment', place).catch((cause: unknown) => (this.refuse(cause), null))
   }
 
-  async saved(): Promise<{ bytes: Bytes; stamp: number }> {
-    if (this.file.bytes.length > 0) return { bytes: this.file.bytes, stamp: 0 }
-    const stamp = await this.engine.call<number>('stamp')
-    return { bytes: await this.engine.call<Bytes>('save'), stamp }
+  async saved(whole: boolean): Promise<{ bytes: Bytes; stamp: number; kept: number }> {
+    if (this.file.bytes.length > 0) return { bytes: this.file.bytes, stamp: 0, kept: 0 }
+    const [stamp, kept, bytes] = await this.engine.call<[number, number, Bytes]>('save', whole)
+    return { bytes, stamp, kept }
   }
 
   kept(stamp: number): void {

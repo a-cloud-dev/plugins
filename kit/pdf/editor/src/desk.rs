@@ -3,6 +3,7 @@ use crate::links::marked;
 use crate::measuring::Lines;
 use crate::orders::{Order, Reach};
 use crate::replacing::Gathered;
+use crate::sending::Shelf;
 use crate::spread::together;
 use crate::steps::{Steps, What};
 use crate::{answers, clock};
@@ -28,7 +29,8 @@ pub struct Desk {
     pub(crate) password: Option<String>,
     pub(crate) origin: Vec<u8>,
     pub(crate) steps: Steps,
-    saved: u64,
+    pub(crate) shelf: Shelf,
+    pub(crate) saved: u64,
 }
 
 impl Desk {
@@ -63,6 +65,7 @@ impl Desk {
             password: password.map(Into::into),
             origin: Vec::new(),
             steps: Steps::default(),
+            shelf: Shelf::default(),
             saved: 0,
         };
         desk.saved = desk.document()?.edit_generation();
@@ -77,6 +80,7 @@ impl Desk {
         let origin = document.bytes.get(..end.unwrap_or(usize::MAX));
         self.origin = origin.unwrap_or(&document.bytes).to_vec();
         self.steps.base = self.base_now()?;
+        self.shelf.begun(&self.view()?);
         Ok(())
     }
 
@@ -129,8 +133,14 @@ impl Desk {
             self.remember_starts(*page)?;
         }
         self.stretched(edit)?;
+        let is_removing = self.shelf.removes(&told, aim.as_ref());
+        let is_pages = told["on"] == "sheet" && told["do"] == "remove";
         self.noted(What::Order(told, payload), aim, before)?;
-        self.settled(before, reach)
+        let mut answer = self.settled(before, reach)?;
+        if is_removing && answer["changed"] == true {
+            self.cleared(&mut answer, is_pages)?;
+        }
+        Ok(answer)
     }
 
     pub fn undo(&mut self) -> Result<Value, String> {
@@ -189,27 +199,8 @@ impl Desk {
         Ok(view)
     }
 
-    pub fn send(&mut self) -> Result<Vec<u8>, String> {
-        let base = self.base_now()?;
-        self.steps.sent(self.stamp()?, base);
-        self.save()
-    }
-
-    pub fn save(&self) -> Result<Vec<u8>, String> {
-        let bytes = self
-            .session
-            .save_bytes(self.doc)
-            .map_err(|error| answers::trouble(&error))?;
-        Ok(bytes.to_vec())
-    }
-
     pub fn stamp(&self) -> Result<u64, String> {
         Ok(self.document()?.edit_generation())
-    }
-
-    pub fn kept(&mut self, stamp: u64) {
-        self.saved = stamp;
-        self.steps.kept(stamp);
     }
 
     pub fn picture(&mut self, asked: &str) -> Result<Vec<u8>, String> {
