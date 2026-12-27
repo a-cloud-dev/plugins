@@ -15,9 +15,9 @@ function Import({ frame }: { frame: FrameData }) {
   return (
     <Section title={t('import')} hint={t('import.hint')}>
       <Form label={t('import')} error={formError(t, form.errors)} onSubmit={() => form.post('/import')}>
-        <FileField label={t('import.file')} accept=".vcf,.vcard,.csv" {...form.files} />
         {books.length > 1 ? <Select label={t('book')} {...form.field('book')} options={books.map((book) => ({ value: book.id, label: book.name }))} /> : null}
         {frame.labels.length > 0 ? <Select label={t('import.label')} {...form.field('label')} options={[{ value: '', label: t('import.label.none') }, ...frame.labels.map((label) => ({ value: label.name, label: label.name }))]} /> : null}
+        <FileField label={t('import.file')} accept=".vcf,.vcard,.csv" {...form.files} />
         <Row>
           <Button type="submit" variant="filled" disabled={form.processing}>
             {t(form.processing ? 'import.reading' : 'import')}

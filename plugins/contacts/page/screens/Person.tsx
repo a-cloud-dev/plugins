@@ -1,4 +1,4 @@
-import { Avatar, Button, Callout, Empty, Hotkey, IconButton, Menu, Row, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { Avatar, Button, Callout, Empty, Hotkey, IconButton, Menu, Row, Stack, Text, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { More, Reach, Ways } from '../parts/Details.tsx'
 import { Numbers } from '../parts/Numbers.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
@@ -17,8 +17,15 @@ const titleOf = (fields: Fields, nameless: string): string => fields.name || fie
 
 type HeadProps = PersonData & { title: string; act: Act }
 
+function Star({ person, act }: { person: Shown; act: Act }) {
+  const t = useT()
+  const { starred } = person.fields
+  return person.can_write ? <IconButton icon="star" label={t(starred ? 'unstar' : 'star')} pressed={starred} onPress={() => void act.set('/star', { ids: [person.id], on: !starred })} /> : null
+}
+
 function Head({ frame, person, title, act }: HeadProps) {
   const t = useT()
+  const isNarrow = useNarrow()
   return (
     <Row gap={3} align="start">
       <Avatar name={short(title, 100)} size="large" file={person.photo ? 'photo' : undefined} label={person.photo ? short(fill(t('photo.of'), { name: title }), 100) : undefined} />
@@ -26,12 +33,14 @@ function Head({ frame, person, title, act }: HeadProps) {
         {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}
         <Labels frame={frame} person={person} act={act} />
       </Stack>
+      {isNarrow ? <Star person={person} act={act} /> : null}
     </Row>
   )
 }
 
 function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: Act; onHistory: () => void; onDelete: () => void }) {
   const t = useT()
+  const isNarrow = useNarrow()
   const visit = useVisit()
   const ids = [person.id]
   const targets = frame.books.filter((book) => canWrite(book) && book.id !== person.book)
@@ -50,7 +59,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
   const moves = targets.flatMap((book) => [...(person.can_write ? [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }] : []), { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }])
   return (
     <>
-      {person.can_write ? <IconButton icon="star" label={t(person.fields.starred ? 'unstar' : 'star')} pressed={person.fields.starred} onPress={() => void act.set('/star', { ids, on: !person.fields.starred })} /> : null}
+      {isNarrow ? null : <Star person={person} act={act} />}
       {person.can_write ? (
         <Button variant="filled" onPress={() => void visit('get', `/c/${person.id}/edit`)}>
           {t('edit')}
