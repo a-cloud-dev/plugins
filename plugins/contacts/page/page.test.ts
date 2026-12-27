@@ -38,7 +38,7 @@ test('selected people are deleted after a question', async () => {
   const page = await people()
   await page.fire(page.find('Table', 'Contacts'), 'select', ['1', '2'])
   await page.fire(page.find('Menu', 'More actions'), 'choose', 'delete')
-  await page.press(page.find('Button', 'Delete'))
+  await page.fire(page.find('Dialog'), 'confirm', null)
   expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/delete', data: { ids: [1, 2] } })
 })
 
@@ -161,7 +161,8 @@ test('a contact gets a new label on its own page, even as the first one', async 
   const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame: { ...frame, labels: [] }, person: { ...person, hidden: true } })) })
   expect(page.find('StatusChip', 'Hidden')).toBeTruthy()
   await page.fire(page.find('NameField', 'New label'), 'save', 'Rowing')
-  expect(written(page).at(-1)).toMatchObject({ method: 'put', path: '/c/1', data: { patch: { labels: ['Rowing'] } } })
+  await page.press(page.find('Button', 'Done'))
+  expect(written(page).at(-1)).toMatchObject({ method: 'put', path: '/labels/apply', data: { ids: [1], add: ['Rowing'], remove: [] } })
 })
 
 test('a long action goes on by itself and adds up what was done', async () => {

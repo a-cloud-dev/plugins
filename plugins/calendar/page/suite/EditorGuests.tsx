@@ -11,7 +11,8 @@ import type { Help } from './useBeside.tsx'
 
 type Marks = ComponentProps<'ListItem'>['trailing']
 
-const TIME = { free: 'cal.guests.free', maybe: 'cal.guests.maybe', busy: 'cal.guests.busy', unknown: 'cal.people.unknown' } as const
+const TIME = { free: 'cal.guests.free', unknown: 'cal.people.unknown' } as const
+const HINDERED = { busy: ['cal.guests.busy', 'red'], maybe: ['cal.guests.maybe', 'amber'] } as const
 
 export type Answers = ReadonlyMap<string, ParticipationStatus>
 
@@ -62,11 +63,17 @@ export function EditorGuests({ draft, set, help, answers }: EditProps & { help: 
     const time = times.get(guest.email)
     const byMail = isMailAddress(guest.email) && !guest.isHere ? t(myMail === null ? 'cal.guests.noMail' : 'cal.guests.byMail') : ''
     const answer = answers.get(guest.email.toLowerCase())
-    return [answer ? t(`cal.status.${answer}`) : '', byMail, time && time !== 'busy' ? t(TIME[time]) : ''].filter(Boolean).join(' · ')
+    return [answer ? t(`cal.status.${answer}`) : '', byMail, time === 'free' || time === 'unknown' ? t(TIME[time]) : ''].filter(Boolean).join(' · ')
+  }
+  const hindrance = (guest: Guest): NonNullable<Marks> => {
+    const time = times.get(guest.email)
+    if (time !== 'busy' && time !== 'maybe') return []
+    const [label, signal] = HINDERED[time]
+    return [{ kind: 'chip', label: t(label), signal }]
   }
   const marks = (guest: Guest): Marks => [
     ...(guest.optional ? [{ kind: 'text' as const, text: t('cal.guests.optional'), tone: 'muted' as const }] : []),
-    ...(times.get(guest.email) === 'busy' ? [{ kind: 'chip' as const, label: t('cal.guests.busy.short'), signal: 'red' as const }] : []),
+    ...hindrance(guest),
   ]
   return (
     <Stack gap={2}>

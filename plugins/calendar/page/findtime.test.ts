@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { open, press } from './opened.ts'
+import { makeEvent } from '@/engine/build'
+import type { Participant } from '@/engine/model'
+import { open, press, today } from './opened.ts'
 
 const HOUR = 3_600_000
 const LOOKED_UP_MS = 450
@@ -60,4 +62,25 @@ test('nothing is promised for a guest whose times are not visible', async () => 
   const page = await invited(false)
   expect(buttons(page).some((label) => label.endsWith('works for everyone'))).toBe(false)
   expect(buttons(page)).toContain('Find a time')
+})
+
+test('for a meeting that exists, the free times are asked without the meeting itself', async () => {
+  const person = (email: string, role: 'owner' | 'attendee'): Participant => ({ name: email, email, roles: [role], participationStatus: 'accepted', kind: 'individual' })
+  const event = { ...makeEvent('work/plan', { title: 'Plan', start: `${today()}T12:00:00`, duration: 'PT1H', timeZone: 'UTC', participants: { a: person('mara', 'owner'), b: person('oskar', 'attendee') } }), calendarId: 'work' }
+  const at = Date.parse(`${today()}T12:00:00Z`)
+  const asked: string[] = []
+  const page = await open(({ path }) => {
+    if (path.startsWith('/people') || path.startsWith('/guests')) return { value: [oskar] }
+    if (path.startsWith('/busy')) {
+      asked.push(path)
+      return { value: [{ id: 'me', visible: true, intervals: [] }, { id: '3', visible: true, intervals: [{ startMs: at - HOUR, endMs: at + HOUR / 2, status: 'tentative' }] }] }
+    }
+    return { value: { events: [], next: null } }
+  }, true, { events: [event] })
+  await page.fire(page.find('Calendar'), 'edit', page.find('Calendar').props.entries[0]?.id ?? '')
+  await pause()
+  expect(asked.length).toBeGreaterThan(0)
+  expect(asked.every((path) => path.includes('event=work%2Fplan') && path.includes(`at=${at / 1000}`))).toBe(true)
+  const guest = page.all('ListItem').find(({ props }) => String(props.title).startsWith('oskar'))
+  expect(guest?.props.trailing).toEqual([{ kind: 'chip', label: 'Maybe busy', signal: 'amber' }])
 })

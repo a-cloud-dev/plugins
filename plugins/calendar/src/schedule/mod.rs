@@ -3,6 +3,7 @@ mod busy;
 mod by_guest;
 mod compare;
 mod deliver;
+mod except;
 mod forward;
 mod hours;
 mod news;
@@ -14,6 +15,7 @@ mod silent;
 pub use address::{People, address, key_of};
 pub use busy::{Busy, busy};
 pub use by_guest::{Edit, Left, Shared, shared, write};
+pub use except::Except;
 pub use forward::forward;
 pub use silent::{is_off, own_address};
 

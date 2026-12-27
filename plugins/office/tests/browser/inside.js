@@ -1,4 +1,6 @@
 const KEPT = JSON.stringify({ switches: {}, added: [{ from: 'mfg', to: 'Mit freundlichen Grüßen' }], removed: [] })
+import { dialog } from './cloud.js'
+
 const { file, kind, folder, name, at } = window.opened
 const listeners = []
 window.uploads = []
@@ -52,6 +54,7 @@ const surface = {
   read: async () => (await fetch(name ? `/room/content/${file}` : `${folder}${file}`)).arrayBuffer(),
   upload: async (_name, blob) => String(window.uploads.push([...new Uint8Array(await blob.arrayBuffer())])),
   open: async () => {},
+  dialog,
   menu: async (asked) => ((window.heard.menu = asked), null),
   download: async (given, blob) => void window.given.push({ name: given, bytes: [...new Uint8Array(await blob.arrayBuffer())] }),
   print: () => {},

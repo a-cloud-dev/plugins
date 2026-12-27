@@ -1,4 +1,4 @@
-import { Button, Empty, List, ListItem, Section, Table, Text, useState, useT } from '@a-cloud/ui'
+import { Button, Empty, List, ListItem, Section, SelectionBar, Table, Text, useState, useT } from '@a-cloud/ui'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { count, fill, link, short, when, type Texts } from '../shared/format.ts'
@@ -80,12 +80,6 @@ export function Others({ frame, circle }: CircleData) {
     const lines = circle.people.filter((one) => addresses.includes(keyOf(one))).map((one) => `${one.name.replace(/[<>,;\t\n]/g, ' ')} <${one.address}>`)
     if (await act.run('post', '/many', { text: lines.join('\n') })) choose([])
   }
-  const saving =
-    chosen.length > 0 ? (
-      <Button variant="filled" disabled={act.busy} onPress={() => void save(chosen)}>
-        {fill(t('others.save.n'), { n: count(t, chosen.length) })}
-      </Button>
-    ) : null
   const suited = circle.people.filter((one) => one.suits !== null)
   const rows = circle.people.filter((one) => one.suits === null).map((one) => ({
     id: keyOf(one),
@@ -98,12 +92,20 @@ export function Others({ frame, circle }: CircleData) {
     { key: 'last', title: t('others.last'), grow: true, hideOnNarrow: true },
   ]
   return (
-    <Frame title={t('nav.others')} frame={frame} at="others" act={act} here="/others" actions={saving}>
+    <Frame title={t('nav.others')} frame={frame} at="others" act={act} here="/others">
       {suited.length > 0 ? <Suggested people={suited} act={act} /> : null}
       {circle.people.length === 0 ? <Nobody body={t('others.none.body')} /> : null}
       {rows.length === 0 ? null : (
         <>
-          <Text tone="muted">{t('others.hint')}</Text>
+          {chosen.length > 0 ? (
+            <SelectionBar count={chosen.length} onClear={() => choose([])}>
+              <Button disabled={act.busy} onPress={() => void save(chosen)}>
+                {t('save')}
+              </Button>
+            </SelectionBar>
+          ) : (
+            <Text tone="muted">{t('others.hint')}</Text>
+          )}
           <Table label={t('nav.others')} columns={columns} rows={rows} selectable={mayWrite} selected={chosen} onSelect={choose} onAction={({ row }) => void save([row])} />
         </>
       )}

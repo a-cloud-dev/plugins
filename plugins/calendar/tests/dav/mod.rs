@@ -5,7 +5,7 @@ mod imports;
 mod objects;
 mod outside;
 mod reports;
-mod scheduling;
+pub mod scheduling;
 mod sharing;
 mod writers;
 

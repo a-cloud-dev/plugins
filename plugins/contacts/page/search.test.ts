@@ -30,7 +30,7 @@ test('a ticked contact that is deleted by its row is no longer counted', async (
   const query = { q: '', label: '', book: '', view: '', page: 0 }
   const page = await open('People', { query, found: { rows: [row(1), row(2)], total: 2, page: 0, pages: 1, letters: [] } })
   await page.fire(page.find('Table', 'Contacts'), 'select', ['1', '2'])
-  expect(page.all('AppHeader')[0]?.props.title).toBe('2 selected')
+  expect(page.find('SelectionBar').props.count).toBe(2)
   await page.fire(page.find('Table', 'Contacts'), 'action', { row: '1', action: 'delete' })
-  expect(page.all('AppHeader')[0]?.props.title).toBe('1 selected')
+  expect(page.find('SelectionBar').props.count).toBe(1)
 })

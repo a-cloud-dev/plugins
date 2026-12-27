@@ -74,7 +74,7 @@ fn respond(question: &Question, address: &str, person: Option<&str>) -> Answer<S
     text_element(&mut recipient, "d:href", address);
     raw_element(&mut out, "cal:recipient", &recipient);
     let busy = match person {
-        Some(person) => schedule::busy(&[person], question.from, question.to)?,
+        Some(person) => schedule::busy(&[person], (question.from, question.to), None)?,
         None => Vec::new(),
     };
     let status = match busy.first() {

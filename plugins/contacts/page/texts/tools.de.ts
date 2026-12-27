@@ -170,7 +170,6 @@ export const tools: Record<string, string> = {
   'others.none.body': 'Hier stehen Leute, denen du geschrieben und die du nicht gespeichert hast.',
   'others.hint': 'Diesen Leuten hast du geschrieben, sie sind noch nicht gespeichert.',
   'others.save': 'Kontakt speichern',
-  'others.save.n': '{n} speichern',
   'others.last': 'Letzte Mail',
   'mail.write': 'Mail schreiben',
   'mail.to': 'An {n} Personen schreiben',

@@ -44,6 +44,8 @@ pub struct BusyAsked {
     pub people: String,
     pub from: i64,
     pub to: i64,
+    pub event: Option<String>,
+    pub at: Option<i64>,
 }
 
 #[acloud::data]
@@ -366,6 +368,11 @@ mod pages {
 
     #[get("/busy", read_only)]
     fn busy_times(asked: Query<BusyAsked>) -> Result<Answer> {
-        data(&people::busy(&asked.people, asked.from, asked.to)?)
+        let meeting = asked.event.as_deref().zip(asked.at);
+        data(&people::busy(
+            &asked.people,
+            (asked.from, asked.to),
+            meeting,
+        )?)
     }
 }

@@ -120,7 +120,7 @@ pub fn between(app: &str, from: i64, to: i64) -> Result<Vec<Dated>> {
 pub fn busy(people: &[String], from: i64, to: i64) -> Result<Vec<BusyTimes>> {
     let people: Vec<&str> = people.iter().map(String::as_str).collect();
     let at = Timestamp::from_unix_seconds;
-    let found = provider::free_times(&people, at(from), at(to))?;
+    let found = provider::free_times(&people, (at(from), at(to)), None)?;
     let shown = found.into_iter().map(|one| BusyTimes {
         person: one.person,
         is_visible: one.visible,
