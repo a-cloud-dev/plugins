@@ -1,4 +1,4 @@
-import { AppHeader, Empty, useRef, useState } from '@a-cloud/ui'
+import { AppHeader, Empty, useState } from '@a-cloud/ui'
 import { listAddress } from './address.ts'
 import { useAsking } from './asking.ts'
 import { BulkAcross } from './bulk-across.tsx'
@@ -8,14 +8,12 @@ import { IssueList } from './issue-list.tsx'
 import { isWritable, useText } from './model.ts'
 import { Panel } from './panel.tsx'
 import { Shell } from './shell.tsx'
-import type { Found, Frame, IssueRow, Names, PanelData } from './types.ts'
+import type { Found, Frame, Names, PanelData } from './types.ts'
 
 export function Search({ frame, names, found, panel }: { frame: Frame; names: Names; found: Found; panel?: PanelData | null }) {
   const t = useText()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const { q, offset } = found
-  const seen = useRef(new Map<number, IssueRow>())
-  for (const issue of found.page.issues) seen.current.set(issue.id, issue)
   const asking = useAsking({ path: '/search', found })
   const selected = panel?.detail.issue.key
   const back = listAddress('/search', { q, offset, issue: selected })
@@ -29,7 +27,7 @@ export function Search({ frame, names, found, panel }: { frame: Frame; names: Na
         label={t('prj.nav.search')}
         filters={frame.filters}
         canEdit={frame.projects.some(isWritable)}
-        bulk={(chosen) => <BulkAcross {...chosen} frame={frame} names={names} issues={[...seen.current.values()]} />}
+        bulk={(chosen) => <BulkAcross {...chosen} frame={frame} names={names} />}
         empty={frame.projects.length === 0 ? <FirstProject onCreating={setCreating} /> : <Empty icon="search" title={t('prj.list.empty')} body={t('prj.list.emptyBody')} />}
       />
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={listAddress('/search', { q, offset })} onSubtask={setCreating} /> : null}

@@ -138,7 +138,6 @@ export const issue: Texts = {
     archive: ['Archive', 'Archivieren'],
     restore: ['Restore', 'Wiederherstellen'],
     isArchived: ['This issue is archived and cannot be changed.', 'Dieser Vorgang ist archiviert und lässt sich nicht ändern.'],
-    archiveHint: ['They leave boards, backlog and searches and can be restored.', 'Sie verlassen Boards, Backlog und Suchen und lassen sich wiederherstellen.'],
     another: ['Create another', 'Weiteren erstellen'],
     assign: ['Assign to someone', 'Jemandem zuweisen'],
     assignMe: ['Assign to me', 'Mir zuweisen'],

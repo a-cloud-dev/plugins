@@ -18,6 +18,7 @@ type Choice = { value: string; label: string; mark?: Mark }
 export function changeOf(chosen: readonly string[], draft: Draft, config: Pick<Config, 'fields'>): Change {
   const text = (id: string) => String(draft[id] ?? '').trim()
   const idOf = (id: string) => (text(id) === '' ? null : Number(text(id)))
+  const idsOf = (id: string) => [draft[id] ?? []].flat().map(Number)
   const own = chosen.filter((id) => id.startsWith(OWN)).map((id) => {
     const field = config.fields.find((entry) => `${OWN}${entry.id}` === id)
     const value = draft[id] ?? null
@@ -28,7 +29,10 @@ export function changeOf(chosen: readonly string[], draft: Draft, config: Pick<C
     priority: () => (idOf('priority') === null ? {} : { priority: Number(text('priority')) }),
     assignee: () => ({ assigneeId: text('assignee') || null }),
     resolution: () => (text('resolution') === '' ? {} : { resolution: text('resolution') }),
-    affectedVersions: () => ({ affectedIds: [draft['affectedVersions'] ?? []].flat().map(Number) }),
+    components: () => ({ componentIds: idsOf('components') }),
+    versions: () => ({ versionIds: idsOf('versions') }),
+    security: () => ({ securityId: idOf('security') }),
+    affectedVersions: () => ({ affectedIds: idsOf('affectedVersions') }),
     team: () => ({ teamId: idOf('team') }),
     dueDate: () => ({ dueDate: text('dueDate') || null }),
     startDate: () => ({ startDate: text('startDate') || null }),
@@ -58,17 +62,20 @@ export function BulkFields({ config, people, scrum, onApply, onClose }: FieldsPr
     resolution: RESOLUTIONS.map((value) => ({ value, label: resolutionName(value, t) })),
     assignee: [{ value: '', label: t('prj.unassigned') }, ...people.map((person): Choice => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } }))],
     ...(teams.length > 0 ? { team: [{ value: '', label: t('prj.team.none') }, ...named(teams)] } : {}),
+    ...(config.security.length > 0 ? { security: [{ value: '', label: t('prj.security.everyone') }, ...named(config.security)] } : {}),
     ...(scrum ? { sprint: [{ value: '', label: t('prj.backlog.title') }, ...named(config.sprints)] } : {}),
   }
   const versions = named(config.versions.filter((version) => !version.archived))
-  const plain = [...Object.keys(lists), 'dueDate', 'startDate', 'points', ...(versions.length > 0 ? ['affectedVersions'] : [])]
+  const several: Record<string, Choice[]> = { components: named(config.components), versions, affectedVersions: versions }
+  const plain = [...Object.keys(lists), 'dueDate', 'startDate', 'points', ...Object.keys(several).filter((id) => several[id]?.length)]
   const offered = [...plain.map((id) => ({ value: id, label: t(`prj.field.${id}`) })), ...config.fields.map((field) => ({ value: `${OWN}${field.id}`, label: titleOf(field) }))]
   const input = (id: string) => {
     const label = offered.find((entry) => entry.value === id)?.label ?? id
     const value = String(draft[id] ?? '')
     const field = config.fields.find((entry) => `${OWN}${entry.id}` === id)
     if (field && !TYPED.includes(field.kind)) return <OwnInput key={id} field={field} people={people} value={draft[id]} onChange={(next) => set(id, next)} />
-    if (id === 'affectedVersions') return <MultiSelectField key={id} label={label} values={[draft[id] ?? []].flat().map(String)} options={versions} onChange={(next) => set(id, next)} />
+    const many = several[id]
+    if (many) return <MultiSelectField key={id} label={label} values={[draft[id] ?? []].flat().map(String)} options={many} onChange={(next) => set(id, next)} />
     const list = lists[id]
     if (list) return <Select key={id} label={label} search={list.length > MANY} value={value} options={list.some((entry) => entry.value === '') ? list : [{ value: '', label: '—' }, ...list]} onChange={(next) => set(id, next)} />
     if (id === 'dueDate' || id === 'startDate') return <DateField key={id} label={label} value={value} onChange={(next) => set(id, next)} />

@@ -157,7 +157,7 @@ test('the issue list sorts by a column and moves checked rows together', async (
   await page.fire(table, 'select', ['1', '2'])
 
   expect(page.visits.filter((entry) => entry.path.includes('issues')).map((entry) => decodeURIComponent(entry.path.replaceAll('+', ' ')))).toEqual(['/WEB/issues?q=labels = ports ORDER BY due DESC', '/WEB/issues?q=labels = ports&offset=50'])
-  expect(page.all('Text').flatMap((node) => node.children)).toContain('2 selected')
+  expect(page.find('SelectionBar').props.count).toBe(2)
   page.close()
 })
 
