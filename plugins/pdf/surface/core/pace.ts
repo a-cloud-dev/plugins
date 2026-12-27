@@ -5,6 +5,7 @@ const LIGHT = 1_000_000
 const LIGHT_PAUSE_MS = 500
 const SHORTEST_PAUSE_MS = 2000
 const LONGEST_PAUSE_MS = 30_000
+const LONGEST_SPREAD_MS = 5 * 60 * 1000
 const SHARE = 5
 
 type Taken = { at: number; size: number }
@@ -26,6 +27,6 @@ export class Pace {
     const [oldest] = this.taken
     if (!oldest || used <= AT_FULL_PACE) return 0
     const left = oldest.at + HOUR_MS - now
-    return left * Math.min(1, size / Math.max(1, MOST_AN_HOUR - used))
+    return Math.min(LONGEST_SPREAD_MS, left * Math.min(1, size / Math.max(1, MOST_AN_HOUR - used)))
   }
 }

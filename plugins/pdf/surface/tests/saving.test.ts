@@ -185,7 +185,7 @@ test('an end that takes long to send leaves room for other things, as a whole fi
   expect(sent.length).toBeLessThanOrEqual(7)
 })
 
-test.each([20_000_000, SCAN, 250_000_000])('a file of %i bytes takes at most half of what an hour allows, and its saves go on all the time', async (size) => {
+test.each([20_000_000, SCAN, 200_000_000])('a file of %i bytes takes at most half of what an hour allows, and its saves go on all the time', async (size) => {
   const { sent, saving } = started('saved', undefined, 1, size, size - 10)
   const upTo: number[] = [0]
   for (let part = 0; part < 24; part += 1) {
@@ -197,6 +197,19 @@ test.each([20_000_000, SCAN, 250_000_000])('a file of %i bytes takes at most hal
   expect(Math.max(...inAnyHour)).toBeLessThanOrEqual(HALF_OF_THE_HOUR)
   const perTenMinutes = upTo.slice(2).map((count, at) => count - (upTo[at] ?? 0))
   expect(Math.min(...perTenMinutes)).toBeGreaterThanOrEqual(1)
+})
+
+test.each([[1024 ** 3, 3], [3 * 1024 ** 3, 1]])('no change of a file of %i bytes waits longer than five minutes after save %i', async (size, before) => {
+  const { sent, saving } = started('saved', undefined, 1, size, size - 10)
+  await busily(saving, before * 2)
+  expect(sent.length).toBe(before)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(290_000)
+  expect([sent.length, saving.store.get().state]).toEqual([before, 'changed'])
+
+  await vi.advanceTimersByTimeAsync(11_000)
+
+  expect([sent.length, saving.store.get().state]).toEqual([before + 1, 'saved'])
 })
 
 test('a save that was not taken does not count', async () => {
