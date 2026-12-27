@@ -4,6 +4,7 @@
 
 - Files of up to 16 MiB are imported. The window tells how far it is, then how many events were added, changed and skipped, and why. An import can be stopped and gone on with by importing the file again; nothing is there twice.
 - A large calendar is exported step by step, and the page tells how far it is.
+- A file without events, or one that is no calendar, says so on import and what to choose instead.
 - Subscribed calendars may have up to 8 MiB, with all their events. Before, it was 3 MiB and nothing after the first 5,000 events.
 - The page opens with more than 18 calendars, and with very long descriptions and tasks. Where there are more tasks than fit, the first ones are shown.
 - The whole page is drawn with the kit of a.cloud: the same fields, menus, windows and colours as every other app, in one page that opens at once. Entries are filled with their colour.

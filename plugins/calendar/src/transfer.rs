@@ -269,7 +269,15 @@ pub fn begin(asked: &Asked) -> Result<Progress> {
     Ok(Progress { id: made.id, share })
 }
 
+fn wait_for_other_steps(id: Id) -> Result<()> {
+    acloud::db::statement(r#"SELECT 1 FROM "export" WHERE "id" = $1 FOR UPDATE"#)
+        .bind(id)
+        .execute()
+        .map(drop)
+}
+
 pub fn go_on(id: Id) -> Result<Progress> {
+    wait_for_other_steps(id)?;
     let mut export = begun(id)?;
     export.state.0.write_on()?;
     let share = export.state.0.share();
