@@ -1,6 +1,7 @@
 mod axis;
 mod breaks;
 mod calendar;
+mod charts;
 mod clip;
 mod editor;
 pub mod equation;

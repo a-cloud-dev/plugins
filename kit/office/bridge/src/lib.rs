@@ -1,4 +1,5 @@
 mod losses;
+mod notes;
 mod package;
 mod quotes;
 mod spell;
@@ -9,6 +10,7 @@ mod twins;
 use serde_json::{Value, json};
 
 pub use losses::losses;
+pub use notes::Numbered;
 pub use quotes::{german, german_quote};
 pub use spell::{LEARN, NEAR, SLIPS, Speller, Tongue, WAVES, list_of, words};
 pub use theme::Theme;

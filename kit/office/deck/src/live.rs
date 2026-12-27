@@ -252,7 +252,7 @@ impl Editor {
     pub fn agreed(&mut self, name: &str, sent: bool) -> Result<Vec<u8>, String> {
         let room = self.room.as_mut().ok_or("no room is open")?;
         let document = room.hold(sent);
-        Self::save_of(&document, name)
+        self.save_of(&document, name)
     }
 
     pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), String> {

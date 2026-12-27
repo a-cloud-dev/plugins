@@ -16,16 +16,19 @@ export const WAIT = 'wait'
 
 export class Courier {
   room: LiveRoom | null = null
+  onSend: () => void = () => undefined
   private left = false
   private isShut = false
   private trimmed = 0
   private calm = 0
   private refused = 0
+  private isCut = false
 
   constructor(
     private log: Log,
     private bell: Bell,
     private name: () => string,
+    private onCut: (isCut: boolean) => void,
   ) {}
 
   async enter(join: Joining, handlers: LiveHandlers, entered: () => void): Promise<void> {
@@ -65,6 +68,11 @@ export class Courier {
       at = version
     }
     return at
+  }
+
+  last(text: string | null): void {
+    const more = text === null ? [] : piecesOf(this.name(), text)
+    void this.room?.last(more).catch(() => undefined)
   }
 
   signal(what: string): void {
@@ -109,12 +117,22 @@ export class Courier {
     return version
   }
 
+  private cut(isCut: boolean): void {
+    if (this.isCut !== isCut) this.onCut(isCut)
+    this.isCut = isCut
+  }
+
   private async sent(text: string, after: number, batch: string): Promise<LiveSent> {
     for (;;) {
       if (!this.room || this.isShut) throw new Error('the room is closed')
       try {
-        return await this.room.send([text], { after, batch })
+        const answer = this.room.send([text], { after, batch })
+        this.onSend()
+        const sent = await answer
+        this.cut(false)
+        return sent
       } catch {
+        this.cut(true)
         await this.bell.until(() => this.room === null || this.isShut, AGAIN_MS)
       }
     }

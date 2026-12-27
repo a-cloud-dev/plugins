@@ -17,6 +17,8 @@ export class Cloud {
   deaf = 0
   takes = 12
   slow = new Set<string>()
+  held = new Map<string, readonly string[]>()
+  onSend = () => undefined as void
   private seats: Seat[] = []
   private next = 0
 
@@ -36,7 +38,10 @@ export class Cloud {
       this.roll()
     }, 5)
     return Promise.resolve({
+      last: async (more) => void this.held.set(name, more),
       send: async (texts, { after, batch = '' }) => {
+        this.held.delete(name)
+        this.onSend()
         await new Promise((go) => setTimeout(go, this.slow.has(name) ? 600 : 10))
         if (this.offline.has(name)) throw new Error('offline')
         if (!this.seats.includes(seat)) throw new Error('gone')
@@ -72,7 +77,7 @@ export class Cloud {
 
   private silent(): LiveRoom {
     const never = () => new Promise<never>(() => undefined)
-    return { send: never, presence: never, signal: never, snapshot: never, leave: never }
+    return { send: never, last: never, presence: never, signal: never, snapshot: never, leave: never }
   }
 
   private roll(): void {
@@ -88,6 +93,8 @@ export class Person {
   clashes = 0
   renewed = 0
   shut = 0
+  works = 0
+  isCut = false
   live: Together
   private agreed: string[]
   private sent: string[] | null = null
@@ -100,7 +107,7 @@ export class Person {
     const { version, bytes } = cloud.file
     this.words = this.agreed = this.filed = decoded(bytes)
     let count = 0
-    const told = { onWork: () => undefined, onClash: () => void (this.clashes += 1), onStale: () => undefined, onShut: () => void (this.shut += 1) }
+    const told = { onWork: () => void (this.works += 1), onClash: () => void (this.clashes += 1), onStale: () => undefined, onCut: (isCut: boolean) => void (this.isCut = isCut), onShut: () => void (this.shut += 1) }
     this.live = new Together(this.desk(), this.shelf(), told, version, () => `${name}${++count}`, () => false)
   }
 
@@ -111,6 +118,15 @@ export class Person {
 
   write(...words: string[]): void {
     this.words = [...this.words, ...words]
+    this.live.changed()
+  }
+
+  quietly(word: string): void {
+    this.words = [...this.words, word]
+  }
+
+  unwrite(word: string): void {
+    this.words = this.words.filter((one) => one !== word)
     this.live.changed()
   }
 
@@ -129,6 +145,11 @@ export class Person {
         const step = this.diff(this.agreed, this.words)
         this.sent = step ? this.words : null
         return step && { step, mark: String(this.apply(this.agreed, step)) }
+      }
+      if (id === 'room.ahead') {
+        const base = this.sent ?? this.agreed
+        const step = this.diff(base, this.words)
+        return step && { step, mark: String(this.apply(base, step)) }
       }
       if (id === 'room.stored') this.filed = this.agreed
       if (id !== 'room.take') return null

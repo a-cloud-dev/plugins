@@ -5,7 +5,8 @@ import { useWords } from '../core/words.ts'
 import { useClipboard } from './clipboard.ts'
 import { shownTime } from './show/pace.ts'
 import type { Model } from './model.ts'
-import { SlideMenu } from './Menu.tsx'
+import { useAskedMenu } from '../ui/asked.ts'
+import { sectionEntries, SlideMenu } from './Menu.tsx'
 import { Seen } from './Others.tsx'
 import { Thumb } from './Thumb.tsx'
 import { Thumbs } from './thumbs.ts'
@@ -134,7 +135,8 @@ export function Slides({ model, grid, width }: Props) {
   const thumbs = useMemo(() => new Thumbs(session), [session])
   const others = useStore(session.near, (near) => near.others)
   const list = useRef<HTMLDivElement>(null)
-  const [menu, setMenu] = useState<{ x: number; y: number; section: number | null } | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const askMenu = useAskedMenu()
   const { over, start, move, end } = useDragging(model)
   const { put, paste } = useClipboard(session, readOnly, true)
   const { folded, toggle, rows } = useFolds(view.slides)
@@ -142,7 +144,8 @@ export function Slides({ model, grid, width }: Props) {
   const context = (event: MouseEvent, index: number | null, section: number | null) => {
     event.preventDefault()
     if (index !== null && !view.picked.includes(view.slides[index]?.id ?? 0)) void pick(model, view.slides[index]?.id ?? 0, { shiftKey: false, ctrlKey: false, metaKey: false })
-    setMenu({ x: event.clientX, y: event.clientY, section })
+    if (section === null) setMenu({ x: event.clientX, y: event.clientY })
+    else void askMenu(sectionEntries(section), event.nativeEvent, ['Section', 'Abschnitt']).catch(() => undefined)
   }
   return (
     <div
@@ -190,7 +193,7 @@ export function Slides({ model, grid, width }: Props) {
           ) : null}
         </div>
       ))}
-      {menu ? <SlideMenu model={model} at={menu} section={menu.section} onClose={() => setMenu(null)} /> : null}
+      {menu ? <SlideMenu model={model} at={menu} onClose={() => setMenu(null)} /> : null}
     </div>
   )
 }

@@ -25,6 +25,7 @@ export abstract class Session<State extends BaseState = BaseState> {
   author = ''
   finish: () => Promise<unknown> = () => Promise.resolve()
   busy: () => boolean = () => false
+  onHalf: (isHalf: boolean) => void = () => undefined
   isRead = false
   readonly speller: Speller
   protected wardrobe: Wardrobe | null = null

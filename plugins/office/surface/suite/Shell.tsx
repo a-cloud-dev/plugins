@@ -81,6 +81,15 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
     return () => document.removeEventListener('visibilitychange', leave)
   }, [saving])
   useEffect(() => {
+    const look = () => saving.cut(!navigator.onLine)
+    addEventListener('offline', look)
+    addEventListener('online', look)
+    return () => {
+      removeEventListener('offline', look)
+      removeEventListener('online', look)
+    }
+  }, [saving])
+  useEffect(() => {
     if (backstage && !form) document.querySelector<HTMLElement>('.backstage nav [aria-current]')?.focus()
   }, [backstage, form])
   const home = async () => {

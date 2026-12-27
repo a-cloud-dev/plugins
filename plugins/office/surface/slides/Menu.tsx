@@ -142,7 +142,7 @@ export function Menu({ model, at, onClose }: { model: Model; at: Spot; onClose: 
   )
 }
 
-const SECTION = (section: number): readonly Entry[] => [
+export const sectionEntries = (section: number): readonly Entry[] => [
   { id: 'ui.renameSection', params: { section }, words: ['Rename section…', 'Abschnitt umbenennen …'] },
   { id: 'section.remove', params: { index: section }, words: ['Remove section', 'Abschnitt entfernen'] },
   { id: 'section.remove', params: { index: section, slides: true }, words: ['Remove section and slides', 'Abschnitt und Folien entfernen'], icon: Trash2 },
@@ -152,7 +152,7 @@ const SECTION = (section: number): readonly Entry[] => [
   { id: 'section.move', params: { index: section, to: section + 1 }, words: ['Move section down', 'Abschnitt nach unten'] },
 ]
 
-export function SlideMenu({ model, at, section, onClose }: { model: Model; at: Spot; section: number | null; onClose: () => void }) {
+export function SlideMenu({ model, at, onClose }: { model: Model; at: Spot; onClose: () => void }) {
   const say = useWords()
   const { hidden } = model.state.status
   const entries: readonly Entry[] = [
@@ -171,7 +171,7 @@ export function SlideMenu({ model, at, section, onClose }: { model: Model; at: S
   ]
   return (
     <At at={at} label={say(['Menu', 'Menü'])} onClose={onClose}>
-      <MenuList items={section === null ? entries : SECTION(section)} close={onClose} label={say(['Commands', 'Befehle'])} />
+      <MenuList items={entries} close={onClose} label={say(['Commands', 'Befehle'])} />
     </At>
   )
 }

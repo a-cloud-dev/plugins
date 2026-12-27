@@ -3012,6 +3012,7 @@ dependencies = [
  "serde_json",
  "wasm-bindgen",
  "wordcraft-fonts",
+ "zip",
 ]
 
 [[package]]

@@ -91,6 +91,23 @@ test('a window that crashed leaves its words in the room for the next one', asyn
   expect(await agree(cloud, [back])).toEqual(['kept', 'start'])
 })
 
+test('words waiting in the room ask to be saved as soon as the file is opened, without a key', async () => {
+  const { cloud, people } = await together('ada')
+  people[0]?.write('waiting')
+  await later(200)
+  people[0]?.live.stop()
+  expect(inFile(cloud)).toEqual(['start'])
+  await later(1000)
+
+  const back = new Person(cloud, 'ada').come()
+  await later(500)
+  expect(back.works).toBeGreaterThan(0)
+  void back.live.save()
+  await later(200)
+
+  expect(inFile(cloud)).toEqual(['start', 'waiting'])
+})
+
 test('a file saved by another program comes to everyone and keeps what they wrote', async () => {
   const { cloud, people } = await together('ada', 'ben')
   people[1]?.write('agreed')
@@ -117,8 +134,10 @@ test('a lost connection holds the words back and sends them once', async () => {
   people[0]?.write('meanwhile')
   await later(3000)
   expect(people[1]?.words).toContain('from the train')
+  expect(people.map(({ isCut }) => isCut)).toEqual([false, true])
   cloud.offline.clear()
   expect(await agree(cloud, people)).toEqual(['from the train', 'meanwhile', 'start'])
+  expect(people[1]?.isCut).toBe(false)
 })
 
 test('a long day keeps the room small', async () => {
@@ -217,4 +236,68 @@ test('who comes with a file saved outside the room and who sits in it end with t
     [true, ['mine', 'outside', 'start']],
     [true, ['mine', 'outside', 'start']],
   ])
+})
+
+test('a key after a rest goes to the room at once, keys in a row at most a tenth of a second later', async () => {
+  const { cloud, people } = await together('ada')
+  const told = () => cloud.ops.filter(({ data }) => data.includes('"step"')).map(({ data }) => data).join()
+  people[0]?.write('first')
+  await later(20)
+  expect(told()).toContain('first')
+  people[0]?.write('second')
+  await later(10)
+  people[0]?.write('third')
+  await later(110)
+  expect(told()).toContain('second')
+  expect(told()).toContain('third')
+  expect(cloud.ops.filter(({ data }) => data.includes('"step"')).length).toBe(2)
+})
+
+test('what is written while a bundle is under way is held for a closing tab, and given back once it is sent', async () => {
+  const { cloud, people } = await together('ada')
+  cloud.slow.add('ada')
+  people[0]?.write('under way')
+  await later(20)
+  people[0]?.write('behind it')
+  await later(20)
+
+  const held = cloud.held.get('ada')?.join() ?? ''
+  expect(JSON.parse(held)).toMatchObject({ t: 'step', text: expect.stringContaining('"more":["behind it"],"less":[]') })
+
+  await later(2000)
+  expect(cloud.held.get('ada') ?? []).toEqual([])
+  cloud.slow.clear()
+  expect(await agree(cloud, people)).toEqual(['behind it', 'start', 'under way'])
+})
+
+test('what was taken back before it was sent is not held any more', async () => {
+  const { cloud, people } = await together('ada')
+  cloud.slow.add('ada')
+  people[0]?.write('under way')
+  await later(20)
+  people[0]?.write('behind it')
+  await later(20)
+  people[0]?.unwrite('behind it')
+  await later(20)
+  expect(cloud.held.get('ada')).toEqual([])
+})
+
+test('the first letter after a bundle is held at once, it does not wait for the next one', async () => {
+  const { cloud, people } = await together('ada')
+  people[0]?.write('sent')
+  await later(20)
+  people[0]?.write('letter')
+  await later(5)
+  expect(cloud.held.get('ada')?.join()).toContain('letter')
+  await later(200)
+  expect(cloud.held.get('ada') ?? []).toEqual([])
+})
+
+test('a letter typed while its bundle is being packed is held again once the bundle is on its way', async () => {
+  const { cloud, people } = await together('ada')
+  cloud.slow.add('ada')
+  cloud.onSend = () => people[0]?.quietly('between')
+  people[0]?.write('packed')
+  await later(30)
+  expect(cloud.held.get('ada')?.join()).toContain('between')
 })

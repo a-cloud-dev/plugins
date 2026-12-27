@@ -7,7 +7,7 @@ type Surface = ConstructorParameters<typeof Saving>[0]
 const HOUR = 3_600_000
 const BYTES = new Uint8Array(1)
 
-function started(outcome: string, settled: Promise<unknown> = Promise.resolve()) {
+function started(outcome: string, settled: Promise<unknown> = Promise.resolve(), took = 0) {
   const sent: Message[] = []
   let answer: (message: Message) => void = () => undefined
   const given: { name: string; size: number }[] = []
@@ -26,7 +26,7 @@ function started(outcome: string, settled: Promise<unknown> = Promise.resolve())
     },
     send: (type: string, data?: unknown) => {
       sent.push({ type, data })
-      if (type === 'save') setTimeout(() => answer({ type: 'saved', data: { outcome, version: null } }))
+      if (type === 'save') setTimeout(() => answer({ type: 'saved', data: { outcome, version: null } }), took)
     },
   } as unknown as Surface
   const saving = new Saving(surface, { name: 'letter.docx', bytes: () => Promise.resolve(BYTES), losses: () => Promise.resolve([]), settled: () => settled }, true)
@@ -45,14 +45,44 @@ test('an hour of typing with pauses is saved after every pause', async () => {
   expect(sent.length).toBe(120)
 })
 
-test('typing without a pause is saved every ten seconds', async () => {
-  const { saving, sent } = started('saved')
-  for (let at = 0; at < 60_000; at += 500) {
+async function minute(saving: Saving): Promise<void> {
+  for (let at = 0; at < 60_000; at += 250) {
     saving.changed()
-    await vi.advanceTimersByTimeAsync(500)
+    await vi.advanceTimersByTimeAsync(250)
   }
-  expect(sent.length).toBeGreaterThanOrEqual(5)
-  expect(sent.length).toBeLessThanOrEqual(7)
+}
+
+test('half a second after the last key the file is saved', async () => {
+  const { saving, sent } = started('saved')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(400)
+  expect(sent.length).toBe(0)
+  await vi.advanceTimersByTimeAsync(150)
+  expect(sent.length).toBe(1)
+})
+
+test('typing without a pause is saved every three seconds', async () => {
+  const { saving, sent } = started('saved')
+  await minute(saving)
+  expect(sent.length).toBeGreaterThanOrEqual(18)
+  expect(sent.length).toBeLessThanOrEqual(20)
+})
+
+test('a file that is slow to save takes no more than a fifth of the time', async () => {
+  const { saving, sent } = started('saved', Promise.resolve(), 1000)
+  await minute(saving)
+  expect(sent.length).toBeGreaterThanOrEqual(9)
+  expect(sent.length).toBeLessThanOrEqual(12)
+})
+
+test('leaving the tab saves at once, whatever the last save took', async () => {
+  const { saving, sent } = started('saved', Promise.resolve(), 1000)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(1600)
+  saving.changed()
+  void saving.now()
+  await vi.advanceTimersByTimeAsync(10)
+  expect(sent.length).toBe(2)
 })
 
 test('saving right after a key waits until the key is written', async () => {
@@ -180,4 +210,34 @@ test('after a refused save writing on does not ask again with every key', async 
   expect(saving.store.get().state).toBe('failed')
   await vi.advanceTimersByTimeAsync(3000)
   expect(sent.length).toBe(2)
+})
+
+test('without a connection the file says so instead of saving on and on, and is saved as soon as it is back', async () => {
+  const { saving, sent } = started('failed')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(2000)
+  saving.cut(true)
+  expect(saving.shown).toBe('offline')
+  saving.cut(false)
+  await vi.advanceTimersByTimeAsync(10)
+  expect(sent.filter(({ type }) => type === 'save').length).toBe(2)
+  expect(saving.shown).toBe('failed')
+})
+
+test('a lost connection says nothing while nothing waits, and hides nothing worse', () => {
+  const { saving } = started('saved')
+  saving.cut(true)
+  expect(saving.shown).toBe('saved')
+  saving.clash()
+  expect(saving.shown).toBe('conflict')
+})
+
+test('a half-typed cell is unsaved, also in a room where everything else has arrived', () => {
+  const { saving } = started('saved')
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.half(true)
+  expect(saving.unsaved).toBe(true)
+  expect(saving.store.get().state).toBe('saved')
+  saving.half(false)
+  expect(saving.unsaved).toBe(false)
 })

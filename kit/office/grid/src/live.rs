@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use gridcraft_engine::calc::Calc;
 use gridcraft_engine::core::{CellRef, RangeRef};
-use gridcraft_engine::io::open_bytes_with_password;
 use gridcraft_engine::model::{CalcMode, Sheet, SheetUid, Workbook};
 use gridcraft_engine::{DocState, Selection, Session};
 use office_bridge::together::{Held, Shared, asked};
@@ -10,6 +9,7 @@ use office_bridge::{fits, read};
 use serde_json::{Value as Json, json};
 
 use crate::Editor;
+use crate::charts::opened;
 use crate::together::{Axis, Grid, Lines, differing, followed};
 use crate::window::frame;
 
@@ -196,8 +196,7 @@ impl Editor {
 
     pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), String> {
         fits(bytes)?;
-        let (book, _) = open_bytes_with_password(name, bytes, self.password.as_deref())
-            .map_err(|error| error.to_string())?;
+        let (book, _) = opened(name, bytes, self.password.as_deref())?;
         let room = self.room.as_mut().ok_or("no room is open")?;
         let trimmed = self.trimmed;
         let mut held = Alone {

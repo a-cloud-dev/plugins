@@ -98,6 +98,27 @@ fn two_people_write_in_one_paragraph() -> Done {
 }
 
 #[test]
+fn what_is_written_while_a_step_is_under_way_can_follow_it() -> Done {
+    let mut table = Table::with(BLANK, 2)?;
+    table.write(0, "one")?;
+    let mut sent = table.run(0, "room.mine", json!({}))?;
+    assert_eq!(table.run(0, "room.ahead", json!({}))?, Value::Null);
+    table.write(0, " two")?;
+    let ahead = table.run(0, "room.ahead", json!({}))?;
+    assert_eq!(table.run(0, "room.ahead", json!({}))?, ahead);
+
+    table.run(1, "room.take", sent.clone())?;
+    table.run(1, "room.take", ahead)?;
+    assert_eq!(table.text(1)?.trim_end(), "one two");
+
+    sent["own"] = json!(true);
+    table.run(0, "room.take", sent)?;
+    let left = table.run(0, "room.ahead", json!({}))?;
+    assert_eq!(table.run(0, "room.mine", json!({}))?, left);
+    Ok(())
+}
+
+#[test]
 fn undo_takes_back_only_what_i_did() -> Done {
     let mut table = Table::with(BLANK, 2)?;
     table.write(0, "one")?;

@@ -14,10 +14,12 @@ const NAMES: Record<string, { one: Words; many: Words }> = {
   equations: { one: ['equation', 'Formel'], many: ['equations', 'Formeln'] },
   notes: { one: ['footnote or endnote', 'Fuß- oder Endnote'], many: ['footnotes and endnotes', 'Fuß- und Endnoten'] },
   changes: { one: ['tracked change', 'nachverfolgte Änderung'], many: ['tracked changes', 'nachverfolgte Änderungen'] },
+  notesPages: { one: ['item on a notes page', 'Element auf einer Notizseite'], many: ['items on notes pages', 'Elemente auf Notizseiten'] },
   animations: { one: ['slide with animations', 'Folie mit Animationen'], many: ['slides with animations', 'Folien mit Animationen'] },
 }
 
 const WHOLE: Record<string, Words> = {
+  pivotLooks: ['the look of PivotCharts', 'die Gestaltung von PivotCharts'],
   macros: ['the macros', 'die Makros'],
   password: ['the password', 'das Kennwort'],
 }

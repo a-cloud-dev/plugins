@@ -2,7 +2,7 @@ use std::mem::take;
 
 use gridcraft_engine::cf::CfCache;
 use gridcraft_engine::core::Value;
-use gridcraft_engine::io::{open_bytes_with_password, save_bytes};
+use gridcraft_engine::io::save_bytes;
 use gridcraft_engine::model::{CalcMode, Sheet, ValidationKind, Workbook};
 use gridcraft_engine::{DocState, Session, Trust, UiRequest, command_specs};
 use office_bridge::Speller;
@@ -11,6 +11,7 @@ use office_bridge::{Theme, fits, reserved};
 use serde_json::{Value as Json, json};
 
 use crate::breaks::BREAK;
+use crate::charts::opened;
 use crate::kept::{Source, fitted, written};
 use crate::language::{Language, lists};
 use crate::live::PLACES;
@@ -92,9 +93,7 @@ impl Editor {
         fits(bytes)?;
         let plain = Plain::read(name, bytes)?;
         let given = plain.as_ref().map(Plain::for_the_engine).transpose()?;
-        let (mut workbook, warnings) =
-            open_bytes_with_password(name, given.as_deref().unwrap_or(bytes), password)
-                .map_err(|error| error.to_string())?;
+        let (mut workbook, warnings) = opened(name, given.as_deref().unwrap_or(bytes), password)?;
         let source = plain.map(|plain| Source::new(name, plain, &mut workbook));
         let mut session = Session::new();
         session.add_document(DocState::from_saved(

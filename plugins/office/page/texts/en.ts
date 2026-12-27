@@ -42,6 +42,7 @@ export const en = {
   'state.saving': 'Saving…',
   'state.conflict': 'Changed by someone else',
   'state.held': 'Not saved',
+  'state.offline': 'Offline, saved as soon as the connection is back',
   'state.failed': 'Not saved, trying again',
   'state.gone': 'No access any more',
   'state.locked': 'Read only',

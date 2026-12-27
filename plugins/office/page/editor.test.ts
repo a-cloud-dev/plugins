@@ -24,6 +24,14 @@ test('the bar shows the state of the file and sends its presses to the editor', 
   page.close()
 })
 
+test('without a connection the bar names it calmly, not as a failure', async () => {
+  const page = await openPage({ view: 'Editor', data })
+  await page.fire(page.find('Surface'), 'message', { type: 'bar', data: { ...told, state: 'offline', unsaved: true } })
+  expect(page.fileBar().status()).toBe('Offline, saved as soon as the connection is back')
+  expect(page.find('Page').props.unsaved).toBe(true)
+  page.close()
+})
+
 test('back leaves at once while nothing is open yet, and asks the editor afterwards', async () => {
   const page = await openPage({ view: 'Editor', data })
   await page.fire(page.find('FileBar'), 'back', null)

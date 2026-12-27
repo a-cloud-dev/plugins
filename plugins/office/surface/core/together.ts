@@ -1,4 +1,5 @@
 import type { Json } from '@a-cloud/ui/protocol'
+import { Ahead } from './ahead.ts'
 import { Bell, Queue } from './bell.ts'
 import { Courier, WAIT } from './courier.ts'
 import { Due } from './due.ts'
@@ -9,7 +10,6 @@ import type { Bytes, Desk, Handlers, Joining, Shelf, Told } from './roles.ts'
 import { Roster, type Other } from './roster.ts'
 import { Store } from './store.ts'
 
-const SOON_MS = 300
 const BIG = 700_000
 const TRIES = 6
 
@@ -18,6 +18,7 @@ export class Together {
   private log = new Log()
   private bell = new Bell()
   private courier: Courier
+  private ahead: Ahead
   readonly roster: Roster
   private seq = -1
   private due = new Due(() => this.isDue() && this.told.onWork())
@@ -25,7 +26,6 @@ export class Together {
   private stopped = false
   parting: Promise<Parting> | null = null
   private line = new Queue()
-  private timer: ReturnType<typeof setTimeout> | null = null
 
   constructor(
     private desk: Desk,
@@ -35,7 +35,8 @@ export class Together {
     name: () => string,
     hidden: () => boolean = () => document.hidden,
   ) {
-    this.courier = new Courier(this.log, this.bell, name)
+    this.courier = new Courier(this.log, this.bell, name, told.onCut)
+    this.ahead = new Ahead(desk, this.courier, () => this.soon(() => this.flush()))
     this.roster = new Roster(() => this.courier.room, hidden, name())
   }
 
@@ -48,11 +49,7 @@ export class Together {
   }
 
   changed(): void {
-    if (!this.on || !this.roster.write) return
-    this.timer ??= setTimeout(() => {
-      this.timer = null
-      this.soon(() => this.flush())
-    }, SOON_MS)
+    if (this.on && this.roster.write) this.ahead.changed()
   }
 
   async save(): Promise<string> {

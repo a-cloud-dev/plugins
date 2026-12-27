@@ -101,10 +101,25 @@ const KINDS: &[Kind] = &[
         ],
     ),
     kind("changes", TEXT, &["<w:ins ", "<w:del "]),
+    kind(
+        "notesPages",
+        &["ppt/notesSlides/notesSlide"],
+        &[
+            "<p:sp>",
+            "<p:sp ",
+            "<p:pic>",
+            "<p:graphicFrame>",
+            "<p:cxnSp>",
+        ],
+    ),
     kind("animations", &["ppt/slides/slide"], &["<p:timing"]),
 ];
 
 const LOCKED: &[u8] = &[0xD0, 0xCF, 0x11, 0xE0];
+const CHARTS: &str = "xl/charts/chart";
+const PIVOT: &str = "<c:pivotSource>";
+const LOOK: &str = "<c:txPr>";
+const BESIDES: [&str; 2] = ["macros", "pivotLooks"];
 const MACROS: &[&str] = &["vbaProject.bin", "jsaProject.bin"];
 
 fn count(content: &[u8], mark: &str) -> usize {
@@ -123,7 +138,7 @@ fn count(content: &[u8], mark: &str) -> usize {
 
 fn counts(bytes: &[u8]) -> Option<Vec<usize>> {
     let mut package = Package::open(bytes)?;
-    let mut held = vec![0; KINDS.len() + 1];
+    let mut held = vec![0; KINDS.len() + BESIDES.len()];
     for name in package.names() {
         let path = name.replace('\\', "/");
         if MACROS.iter().any(|end| path.ends_with(end)) {
@@ -136,6 +151,9 @@ fn counts(bytes: &[u8]) -> Option<Vec<usize>> {
             continue;
         }
         let content = package.read(&name)?;
+        if path.starts_with(CHARTS) && count(&content, PIVOT) > 0 {
+            held[KINDS.len() + 1] += count(&content, LOOK).min(1);
+        }
         for kind in wanted {
             held[kind] += KINDS[kind]
                 .marks
@@ -154,7 +172,7 @@ pub fn losses(before: &[u8], after: &[u8]) -> Value {
     let (Some(before), Some(after)) = (counts(before), counts(after)) else {
         return json!([]);
     };
-    let names = KINDS.iter().map(|kind| kind.name).chain(["macros"]);
+    let names = KINDS.iter().map(|kind| kind.name).chain(BESIDES);
     names
         .zip(before.iter().zip(&after))
         .filter(|(_, (before, after))| before > after)
@@ -198,6 +216,23 @@ mod tests {
             ])
         );
         assert_eq!(losses(&after, &before), json!([]));
+        Ok(())
+    }
+
+    #[test]
+    fn the_look_of_a_pivot_chart_that_is_drawn_anew_is_named() -> ZipResult<()> {
+        let part = "xl/charts/chart1.xml";
+        let look = "<c:txPr><a:bodyPr/></c:txPr>";
+        let pivot = "<c:pivotSource><c:name>P</c:name></c:pivotSource>";
+        let formatted = package(&[(part, &format!("<x>{pivot}{look}</x>"))])?;
+        let bare = package(&[(part, &format!("<x>{pivot}</x>"))])?;
+        assert_eq!(
+            losses(&formatted, &bare),
+            json!([{ "kind": "pivotLooks", "count": 1 }])
+        );
+        assert_eq!(losses(&formatted, &formatted), json!([]));
+        let plain = package(&[(part, &format!("<x>{look}</x>"))])?;
+        assert_eq!(losses(&plain, &bare), json!([]));
         Ok(())
     }
 

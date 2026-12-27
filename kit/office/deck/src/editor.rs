@@ -4,7 +4,7 @@ use deckcraft_engine::cmd::file::{add_opened, open_checked, pdf_bytes, save_byte
 use deckcraft_engine::model::Presentation;
 use deckcraft_engine::{DocState, Session, Target, command_specs};
 use office_bridge::together::Room;
-use office_bridge::{Speller, fits, reserved};
+use office_bridge::{Numbered, Speller, fits, reserved};
 use serde_json::{Value, json};
 
 use crate::language::Language;
@@ -24,6 +24,7 @@ pub struct Editor {
     pub(crate) typed: Option<Typed>,
     pub(crate) speller: Speller,
     edits: (u64, Option<Arc<Presentation>>),
+    numbered: Numbered,
 }
 
 impl Editor {
@@ -46,6 +47,7 @@ impl Editor {
             typed: None,
             speller: Speller::with_english(),
             edits: (0, None),
+            numbered: Numbered::of(bytes),
         })
     }
 
@@ -216,17 +218,18 @@ impl Editor {
 
     pub fn save(&self, name: &str) -> Result<Vec<u8>, String> {
         let state = self.state().ok_or("no file is open")?;
-        Self::save_of(&state.doc, name)
+        self.save_of(&state.doc, name)
     }
 
-    pub(crate) fn save_of(document: &Presentation, name: &str) -> Result<Vec<u8>, String> {
+    pub(crate) fn save_of(&self, document: &Presentation, name: &str) -> Result<Vec<u8>, String> {
         let format = name.rsplit('.').next().unwrap_or_default().to_lowercase();
         let format = if format == "potx" || format == "ppsx" {
             format
         } else {
             "pptx".into()
         };
-        save_bytes(document, &format).map_err(|error| error.to_string())
+        let saved = save_bytes(document, &format).map_err(|error| error.to_string())?;
+        Ok(self.numbered.back_in(saved))
     }
 
     pub fn pdf(&self, options: &Value) -> Result<Vec<u8>, String> {

@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::package::Package;
 
 const PLACES: &[&str] = &["word/theme/theme1.xml", "xl/theme/theme1.xml"];
@@ -70,7 +72,8 @@ impl Theme {
         let dressed = || {
             let mut package = Package::open(&saved)?;
             let now = String::from_utf8(package.read(self.place)?).ok()?;
-            package.with(self.place, woven(&self.text, &now)?.as_bytes())
+            let text = woven(&self.text, &now)?.into_bytes();
+            package.with(&BTreeMap::from([(self.place.to_owned(), text)]))
         };
         dressed().unwrap_or(saved)
     }
