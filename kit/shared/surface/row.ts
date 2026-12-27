@@ -4,9 +4,11 @@ export type RowWords = { back: string; on: string }
 
 const SHARE_OF_A_PAGE = 0.8
 
-const STEPS: Record<string, (at: number, last: number) => number> = {
+const STEPS: Record<string, (at: number, last: number, across: number) => number> = {
   ArrowRight: (at) => at + 1,
   ArrowLeft: (at) => at - 1,
+  ArrowDown: (at, _, across) => at + across,
+  ArrowUp: (at, _, across) => at - across,
   Home: () => 0,
   End: (_, last) => last,
 }
@@ -38,6 +40,8 @@ function arrows(row: HTMLElement) {
   return { reach, name }
 }
 
+const acrossOf = (tiles: readonly HTMLElement[]): number => tiles.filter(({ offsetTop }) => offsetTop === tiles[0]?.offsetTop).length
+
 const mainOf = (tile: Element | undefined): HTMLElement | null => tile?.querySelector<HTMLElement>('button') ?? null
 
 function walking(row: HTMLElement) {
@@ -45,7 +49,8 @@ function walking(row: HTMLElement) {
   const holding = (target: EventTarget | null) => [...row.children].findIndex((tile) => tile.contains(target as Node))
   row.addEventListener('focusin', ({ target }) => stand(holding(target)))
   row.addEventListener('keydown', (event) => {
-    const next = mainOf(row.children[STEPS[event.key]?.(holding(event.target), row.children.length - 1) ?? -1])
+    const tiles = [...row.children] as HTMLElement[]
+    const next = mainOf(tiles[STEPS[event.key]?.(holding(event.target), tiles.length - 1, acrossOf(tiles)) ?? -1])
     if (!next) return
     event.preventDefault()
     next.focus()
@@ -59,7 +64,8 @@ export function rowOf(onHeight: (height: number) => void) {
   document.body.append(row)
   const pages = arrows(row)
   const walk = walking(row)
-  const show = (tiles: readonly HTMLLIElement[], words: RowWords) => {
+  const show = (tiles: readonly HTMLLIElement[], words: RowWords, isWhole = false) => {
+    row.classList.toggle('whole', isWhole)
     pages.name(words)
     const held = walk.holding(document.activeElement)
     row.replaceChildren(...tiles)

@@ -26,6 +26,20 @@ test('without a folder the first new file asks for one', async () => {
   page.close()
 })
 
+test('New offers the three kinds, and to open a file there already is', async () => {
+  const page = await openPage({ view: 'Start', data: { kind: 'sheet', recent: [], folder: { id: '9', name: 'Letters' } } })
+  const action = page.find('NavAction')
+  expect(action.props.label).toBe('New')
+  expect((action.props.items as { id: string }[]).map(({ id }) => id)).toEqual(['document', 'sheet', 'slides', 'file'])
+
+  await page.fire(action, 'choose', 'slides')
+  await page.fire(page.find('NavAction'), 'choose', 'file')
+
+  expect(page.visits).toEqual([{ method: 'post', path: '/new', data: { kind: 'slides', template: null, name: null, folder: '9', language: 'en' } }])
+  expect(page.all('FilePicker').find((picker) => picker.props.open === true)?.props.kind).toBe('file')
+  page.close()
+})
+
 test('files are listed and pinned', async () => {
   const page = await openPage({ view: 'Start', data: { kind: null, recent, folder: null } })
 

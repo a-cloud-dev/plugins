@@ -1,4 +1,4 @@
-import { Button, FilePicker, List, ListItem, NavAction, Page, Row, Section, Surface, Text, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { Button, FilePicker, List, ListItem, NavAction, Page, Section, Surface, useNarrow, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { post, remove, type Recent, type Start as Props } from '../generated.ts'
 import type { en } from '../texts/en.ts'
 import { FolderPicker } from '../shared/FolderPicker.tsx'
@@ -6,8 +6,8 @@ import { Nav } from '../shared/Nav.tsx'
 import { useRecent } from '../shared/recent.ts'
 import { FACTS, KINDS, kindOf, TEMPLATES, type Kind } from '../shared/kinds.ts'
 
-const FEATURED = ['document:letter', 'document:report', 'document:notes', 'sheet:budget', 'sheet:tracker', 'slides:pitch', 'slides:project']
-const FIRST_HEIGHT = 170
+const FEATURED = ['document:letter', 'sheet:budget', 'slides:pitch', 'document:report', 'sheet:tracker', 'slides:project', 'document:notes']
+const FIRST_HEIGHT = 130
 
 type Texts = keyof typeof en
 
@@ -55,7 +55,7 @@ const tilesOf = (at: Kind | null, all: boolean, t: (key: Texts) => string) => {
   const kinds = at ? [at] : KINDS
   const blank = kinds.map((kind) => ({ id: kind, label: t(at ? 'blank' : kind), kind, picture: null }))
   const made = kinds.flatMap((kind) => TEMPLATES[kind].map((name) => ({ id: `${kind}:${name}`, label: t(name), kind, picture: `${name}-${t('language')}` })))
-  return [...blank, ...made.filter(({ id }) => at || all || FEATURED.includes(id))]
+  return [...blank, ...(at || all ? made : FEATURED.flatMap((id) => made.filter((tile) => tile.id === id)))]
 }
 
 function Gallery({ at, all, onChoose }: { at: Kind | null; all: boolean; onChoose: (wish: Wish) => void }) {
@@ -68,7 +68,7 @@ function Gallery({ at, all, onChoose }: { at: Kind | null; all: boolean; onChoos
     const [kind = '', template = null] = String(data).split(':')
     onChoose({ kind: kindOf(kind) ?? 'document', template, name: template && t(template as Texts) })
   }
-  return <Surface name="gallery" label={t('templates')} height={height} surface={surface} data={{ tiles: tilesOf(at, all, t) }} onMessage={hear} />
+  return <Surface name="gallery" label={t('templates')} height={height} surface={surface} data={{ tiles: tilesOf(at, all, t), all, words: { back: t('templates.back'), on: t('templates.on') } }} onMessage={hear} />
 }
 
 type Asking = { what: 'file' | 'folder' } | { what: 'target'; wish: Wish } | null
@@ -76,6 +76,7 @@ type Asking = { what: 'file' | 'folder' } | { what: 'target'; wish: Wish } | nul
 export function Start({ kind = null, recent = [], more = false, folder = null }: Partial<Props>) {
   const t = useT()
   const visit = useVisit()
+  const isNarrow = useNarrow()
   const [asking, setAsking] = useState<Asking>(null)
   const [all, setAll] = useState(false)
   const { words, search, shown, onMore } = useRecent({ kind, recent, more })
@@ -89,29 +90,20 @@ export function Start({ kind = null, recent = [], more = false, folder = null }:
     if (asking?.what === 'target') return create(asking.wish, target)
     void visit('post', post('/place'), { folder: target }).then(() => setAsking(null))
   }
+  const kinds = [...KINDS.map((kind) => ({ id: kind, label: t(kind), icon: FACTS[kind].icon })), { id: 'file', label: t('open'), icon: 'folder' as const, separator: true }, ...(isNarrow && folder ? [{ id: 'folder', label: t('where.change'), icon: 'folder' as const }] : [])]
+  const choose = (chosen: string) => (chosen === 'file' || chosen === 'folder' ? setAsking({ what: chosen }) : create({ kind: kindOf(chosen) ?? 'document', template: null, name: null }))
   return (
     <Page title={at ? t(FACTS[at].plural) : t('all')} search={{ placeholder: t('search'), value: words }} onSearch={search} onSearchChange={search}>
-      <NavAction label={t(at ?? 'document')} icon="plus" onPress={() => create({ kind: at ?? 'document', template: null, name: null })} />
+      <NavAction label={t('new')} icon="plus" items={kinds} onChoose={choose} />
       <Nav at={at ?? 'all'} />
       {words.trim() ? null : (
         <Section
           title={t('new')}
-          actions={[...(at ? [] : [{ id: 'all', label: t(all ? 'templates.few' : 'templates.all') }]), { id: 'open', label: t('open') }]}
-          onAction={(action) => (action === 'all' ? setAll(!all) : setAsking({ what: 'file' }))}
+          hint={folder ? `${t('where')} ${folder.name}` : undefined}
+          actions={[{ id: 'all', label: t(all ? 'templates.few' : 'templates.all') }, ...(isNarrow ? [] : [...(folder ? [{ id: 'folder', label: t('where.change') }] : []), { id: 'file', label: t('open') }])]}
+          onAction={(action) => (action === 'all' ? setAll(!all) : setAsking({ what: action === 'folder' ? 'folder' : 'file' }))}
         >
           <Gallery at={at} all={all} onChoose={create} />
-          {folder ? (
-            <Row align="start">
-              <Text tone="muted" size="small">{`${t('where')} ${folder.name}`}</Text>
-              <Button variant="text" onPress={() => setAsking({ what: 'folder' })}>
-                {t('where.change')}
-              </Button>
-            </Row>
-          ) : (
-            <Text tone="muted" size="small">
-              {t('where.first')}
-            </Text>
-          )}
         </Section>
       )}
       <Files {...shown} words={words} onMore={onMore} />

@@ -1,7 +1,10 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
+import '@a-cloud/ui/surface.css'
+import { rowOf, type RowWords } from '../../../kit/shared/surface/row.ts'
 import { drawingOf } from './core/drawings.ts'
 import './gallery.css'
 
+type Shown = { tiles: Tile[]; all: boolean; words: RowWords }
 type Tile = { id: string; label: string; kind: string; picture: string | null }
 
 const pictured = (address: string): HTMLImageElement => {
@@ -22,6 +25,7 @@ const drawn = ({ label, kind, picture }: Tile, assets: string): HTMLButtonElemen
   page.append(picture ? pictured(new URL(`${picture}.webp`, assets).href) : kindly)
   const words = document.createElement('span')
   words.className = 'words'
+  button.title = label
   words.append(...(picture ? [kindly] : []), label)
   button.append(page, words)
   return button
@@ -40,27 +44,25 @@ const fetching = (assets: string) => {
   }
 }
 
-export default function draw(surface: SurfaceArea<{ tiles: Tile[] }>): void {
-  const grid = document.createElement('div')
-  grid.id = 'gallery'
-  document.body.append(grid)
+const placed = (button: HTMLButtonElement): HTMLLIElement => {
+  const item = document.createElement('li')
+  item.append(button)
+  return item
+}
+
+export default function draw(surface: SurfaceArea<Shown>): void {
+  const row = rowOf((height) => surface.send('height', height))
   const fetchEarly = fetching(surface.assets)
-  const show = ({ tiles }: { tiles: Tile[] }) => {
-    const at = [...grid.children].indexOf(document.activeElement as Element)
-    grid.replaceChildren(
-      ...tiles.map((tile) => {
-        const button = drawn(tile, surface.assets)
-        button.addEventListener('click', () => surface.send('new', tile.id))
-        button.addEventListener('pointerenter', () => fetchEarly(tile.kind))
-        button.addEventListener('focus', () => fetchEarly(tile.kind))
-        return button
-      }),
-    )
-    ;(grid.children[at] as HTMLElement | undefined)?.focus()
+  const made = (tile: Tile) => {
+    const button = drawn(tile, surface.assets)
+    button.addEventListener('click', () => surface.send('new', tile.id))
+    button.addEventListener('pointerenter', () => fetchEarly(tile.kind))
+    button.addEventListener('focus', () => fetchEarly(tile.kind))
+    return placed(button)
   }
+  const show = ({ tiles, all, words }: Shown) => row(tiles.map(made), words, all)
   show(surface.data)
   surface.onData(show)
   const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
   if (!saving) setTimeout(() => fetchEarly(surface.data.tiles[0]?.kind ?? 'document'), REST_MS)
-  new ResizeObserver(() => surface.send('height', Math.ceil(grid.getBoundingClientRect().height))).observe(grid)
 }
