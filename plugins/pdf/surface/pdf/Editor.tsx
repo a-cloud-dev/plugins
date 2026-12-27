@@ -6,6 +6,7 @@ import type { Saving } from '../core/saving.ts'
 import type { Together } from '../core/together.ts'
 import { Faces } from '../ui/Faces.tsx'
 import { AboutDialog } from './AboutDialog.tsx'
+import { askOpening, askPrinting, startAsking } from './asking.ts'
 import { useBar } from './bar.ts'
 import { Controls } from './Controls.tsx'
 import { Foot } from './Foot.tsx'
@@ -13,7 +14,7 @@ import { HostContext, newFrame, useFrame, useHost, type Host, type Panel } from 
 import { useKeys } from './keys.ts'
 import { foundAgain, reached, sameComment } from './model.ts'
 import { drawnOf } from './signature.ts'
-import { Unsaved, Crashed, Cut, Lacking, Notices, Reading, Scripted, Signed, Told } from './Notices.tsx'
+import { Unsaved, Crashed, Cut, Lacking, Notices, Printing, Reading, Scripted, Signed, Told } from './Notices.tsx'
 import { Organise } from './Organise.tsx'
 import { Pages, QUIETLY, type Goer } from './Pages.tsx'
 import { PressPanel } from './panels/PressPanel.tsx'
@@ -33,7 +34,6 @@ import { MeasurePanel } from './panels/MeasurePanel.tsx'
 import { ScanPanel } from './panels/ScanPanel.tsx'
 import { SignPanel } from './panels/SignPanel.tsx'
 import { PlaceKeeper } from './place.ts'
-import { PrintDialog } from './PrintDialog.tsx'
 import { ReadingBar } from './Reading.tsx'
 import { Quick } from './Quick.tsx'
 import { RailButtons, RailPanel } from './Rail.tsx'
@@ -43,8 +43,6 @@ import type { Session } from './session.ts'
 import { SignedDialog } from './SignedDialog.tsx'
 import { stampOf } from './stamps.ts'
 import { SignatureDialog } from './SignatureDialog.tsx'
-import { GaugeDialog } from './GaugeDialog.tsx'
-import { LinkDialog } from './LinkDialog.tsx'
 
 type Props = { surface: SurfaceArea<OpenFile>; session: Session; saving: Saving; live: Together }
 
@@ -63,10 +61,10 @@ function hostOf({ surface, session, saving, live }: Props, goer: Goer): Host {
     go: (to) => goer.current(to),
     follow: (to) => {
       if (reached(to)) return goer.current(to)
-      if (to && 'url' in to) return host.frame.set({ link: to.url })
+      if (to && 'url' in to) return void askOpening(host, to.url)
       session.refuse('link_refused')
     },
-    print: () => host.frame.set({ dialog: 'print' }),
+    print: () => void askPrinting(host),
   }
   return host
 }
@@ -124,6 +122,7 @@ function Frame({ goer }: { goer: Goer }) {
   useBar(host)
   useKeys(host, useWords())
   useOneSheet(host)
+  useEffect(() => startAsking(host), [host])
   useEffect(() => {
     const { place, saving } = host
     const stop = place.start()
@@ -157,18 +156,16 @@ function Frame({ goer }: { goer: Goer }) {
       <Signed />
       <Notices />
       <Waiting />
+      <Printing />
       <main>
         <h1 className="unseen">{host.file.name}</h1>
         <Middle goer={goer} />
       </main>
       <Told />
       <SignedDialog />
-      <LinkDialog />
       <MarkDialogs />
       {dialog === 'signature' ? <SignatureDialog /> : null}
       {dialog === 'about' ? <AboutDialog /> : null}
-      {dialog === 'print' ? <PrintDialog /> : null}
-      {dialog === 'gauge' ? <GaugeDialog /> : null}
       {dialog === 'black' ? <BlackDialog /> : null}
     </div>
   )

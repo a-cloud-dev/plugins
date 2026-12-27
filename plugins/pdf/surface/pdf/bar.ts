@@ -13,9 +13,7 @@ export const isLosing = ({ session, saving }: Pick<Host, 'session' | 'saving'>):
 function useAsking(host: Host): void {
   useEffect(() => {
     const ask = (event: BeforeUnloadEvent) => {
-      if (!isLosing(host)) return
-      event.preventDefault()
-      void host.saving.now()
+      if (isLosing(host)) event.preventDefault()
     }
     addEventListener('beforeunload', ask)
     return () => removeEventListener('beforeunload', ask)

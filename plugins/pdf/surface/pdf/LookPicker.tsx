@@ -1,6 +1,8 @@
+import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useWords, type Words } from '../core/words.ts'
 import { Popup } from '../ui/Popup.tsx'
+import { colourFrom } from './asking.ts'
 import { useFrame, useHost, type Looks } from './host.ts'
 import type { Look, Tool } from './model.ts'
 
@@ -19,13 +21,24 @@ export const COLORS: readonly { value: string; words: Words }[] = [
   { value: '#1d2433', words: ['Black', 'Schwarz'] },
 ]
 
+const OTHER: Words = ['Other colour', 'Andere Farbe']
+
 export function Colors({ value, onChange }: { value: string | undefined; onChange: (color: string) => void }) {
   const say = useWords()
+  const host = useHost()
+  const isOther = value !== undefined && !COLORS.some((color) => color.value === value)
+  const other = async () => {
+    const chosen = await colourFrom(host, value)
+    if (chosen) onChange(chosen)
+  }
   return (
     <div className="colors" role="radiogroup" aria-label={say(['Colour', 'Farbe'])}>
       {COLORS.map((color) => (
         <button key={color.value} type="button" role="radio" aria-checked={value === color.value} aria-label={say(color.words)} title={say(color.words)} style={{ background: color.value }} onClick={() => onChange(color.value)} />
       ))}
+      <button type="button" role="radio" className="other" aria-checked={isOther} aria-label={say(OTHER)} title={say(OTHER)} style={isOther ? { background: value } : undefined} onClick={() => void other()}>
+        {isOther ? null : <Plus size={12} aria-hidden />}
+      </button>
     </div>
   )
 }

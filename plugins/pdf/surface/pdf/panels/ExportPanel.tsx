@@ -8,6 +8,7 @@ import { pagePictures } from '../pictures.ts'
 import type { Bytes } from '../model.ts'
 import { spreadsheetOf } from '../spreadsheet.ts'
 import { Where } from '../Where.tsx'
+import { stemOf } from '../stem.ts'
 import { PanelFrame } from './Panel.tsx'
 
 type Format = { as: string; extension: string; name: string; words: Words }
@@ -32,7 +33,6 @@ const PICTURES: Format = { as: 'png', extension: 'png', name: 'PNG', words: ['A 
 const PAGED = new Set([PICTURES.as, 'xlsx'])
 const MANY: Words = [`A picture of each page, for files of up to ${MOST_FILES} pages`, `Ein Bild von jeder Seite, bei Dateien mit bis zu ${MOST_FILES} Seiten`]
 
-export const stemOf = (name: string): string => name.replace(/\.pdf$/i, '')
 
 function Hindered({ left }: { left: readonly Hindrance[] }) {
   const say = useWords()

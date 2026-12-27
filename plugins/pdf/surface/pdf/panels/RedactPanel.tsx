@@ -4,7 +4,7 @@ import { Dialog } from '../../ui/Dialog.tsx'
 import { Form } from '../../ui/Form.tsx'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import type { Box, Hit } from '../model.ts'
-import { stemOf } from './ExportPanel.tsx'
+import { stemOf } from '../stem.ts'
 import { Where } from '../Where.tsx'
 import { PanelFrame } from './Panel.tsx'
 

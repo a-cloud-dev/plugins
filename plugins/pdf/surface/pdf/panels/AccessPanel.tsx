@@ -6,7 +6,7 @@ import type { Box, Order } from '../model.ts'
 import { reportOf } from '../report.ts'
 import { LANGUAGES, type Judged } from '../rules.ts'
 import { Where } from '../Where.tsx'
-import { stemOf } from './ExportPanel.tsx'
+import { stemOf } from '../stem.ts'
 import { Judgements } from './Judgements.tsx'
 import { PanelFrame } from './Panel.tsx'
 

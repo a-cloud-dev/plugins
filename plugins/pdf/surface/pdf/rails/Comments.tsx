@@ -9,7 +9,7 @@ import { kindOf, removeComment } from '../layers/Annotations.tsx'
 import { keysOf, sameComment, type Comment } from '../model.ts'
 import { Remark, type RemarkKind } from '../remark.ts'
 import { inOrder, ORDERS, timeOf, type Order } from '../sorting.ts'
-import { stemOf } from '../panels/ExportPanel.tsx'
+import { stemOf } from '../stem.ts'
 import { summaryOf, withWords, type Told } from '../summary.ts'
 import { Form } from '../../ui/Form.tsx'
 

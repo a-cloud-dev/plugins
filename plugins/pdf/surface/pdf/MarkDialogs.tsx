@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useWords, type Words } from '../core/words.ts'
 import { Dialog } from '../ui/Dialog.tsx'
-import { AimDialog } from './AimDialog.tsx'
 import { Distance, MoreSettings } from './Distance.tsx'
 import { useHeaderHabit, useWatermarkHabit } from './habits.ts'
 import { useFrame, useHost, useSession } from './host.ts'
@@ -206,8 +205,6 @@ function WatermarkDialog() {
 
 export function MarkDialogs() {
   const dialog = useFrame((frame) => frame.dialog)
-  const aiming = useFrame(({ writer }) => (writer?.tool === 'link' ? writer.box.join(' ') : null))
-  if (aiming) return <AimDialog key={aiming} />
   if (dialog === 'header') return <HeaderDialog />
   return dialog === 'watermark' ? <WatermarkDialog /> : null
 }

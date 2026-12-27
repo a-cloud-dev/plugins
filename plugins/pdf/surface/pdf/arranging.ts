@@ -1,5 +1,5 @@
 import type { Host } from './host.ts'
-import { stemOf } from './panels/ExportPanel.tsx'
+import { stemOf } from './stem.ts'
 import type { Picked } from './picked.ts'
 
 const PAPER = { width: 595, height: 842 }

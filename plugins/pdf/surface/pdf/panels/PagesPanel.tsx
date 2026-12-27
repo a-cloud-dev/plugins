@@ -1,12 +1,10 @@
 import { Copy, FileOutput, FilePlus, RotateCcw, RotateCw, Scissors, Trash2, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useWords, type Words } from '../../core/words.ts'
+import { askSplit, askSwap } from '../asking.ts'
 import { arranging, chosenPages } from '../arranging.ts'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import { ranges } from '../layout.ts'
-import type { Picked } from '../picked.ts'
-import { SplitDialog } from '../SplitDialog.tsx'
-import { SwapDialog } from '../SwapDialog.tsx'
 import { PanelFrame } from './Panel.tsx'
 import { Sources } from './Sources.tsx'
 
@@ -74,8 +72,6 @@ export function PagesPanel({ onClose }: { onClose?: () => void }) {
   const mayTake = useSession(({ view }) => view.state?.allows.extract ?? true)
   const count = useSession(({ view }) => view.pages.length)
   const none = useFrame(({ sheets }) => sheets.size === 0)
-  const [splitting, setSplitting] = useState(false)
-  const [swapping, setSwapping] = useState<Picked | null>(null)
   const forPages = useForPages()
   const now = () => arranging(host)
   return (
@@ -89,7 +85,7 @@ export function PagesPanel({ onClose }: { onClose?: () => void }) {
       </div>
       <div className="tool-list" role="group" aria-label={say(['Replace with', 'Ersetzen durch'])}>
         <h3>{say(['Replace with', 'Ersetzen durch'])}</h3>
-        <Sources kind="any" off={none || !may} onPicked={([picked]) => setSwapping(picked ?? null)} />
+        <Sources kind="any" off={none || !may} onPicked={([picked]) => picked && void askSwap(host, picked, chosenPages(host))} />
       </div>
       <div className="tool-list" role="group" aria-label={say(['Insert', 'Einfügen'])}>
         <h3>{none ? say(['Insert at the end', 'Am Ende einfügen']) : say(['Insert after the chosen pages', 'Nach den gewählten Seiten einfügen'])}</h3>
@@ -98,10 +94,8 @@ export function PagesPanel({ onClose }: { onClose?: () => void }) {
       </div>
       <div className="tool-list" role="group" aria-label={say(['Whole file', 'Ganze Datei'])}>
         <h3>{say(['Whole file', 'Ganze Datei'])}</h3>
-        <Line words={['Split', 'Aufteilen']} icon={Scissors} off={!mayTake || count < 2} run={() => setSplitting(true)} />
+        <Line words={['Split', 'Aufteilen']} icon={Scissors} off={!mayTake || count < 2} run={() => askSplit(host)} />
       </div>
-      {swapping ? <SwapDialog picked={swapping} pages={chosenPages(host)} onClose={() => setSwapping(null)} /> : null}
-      {splitting ? <SplitDialog onClose={() => setSplitting(false)} /> : null}
     </PanelFrame>
   )
 }

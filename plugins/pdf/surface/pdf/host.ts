@@ -36,6 +36,7 @@ export type Frame = {
   comment: { page: number; index: number } | null
   writing: RemarkKind | null
   dialog: string | null
+  printing: { done: number; of: number; stop: () => void } | null
   search: Searching
   signature: Signature
   signing: SignPlace | null
@@ -45,7 +46,6 @@ export type Frame = {
   sheets: ReadonlySet<number>
   field: string | null
   told: string | null
-  link: string | null
   writer: Writer
   piece: Piece | null
   path: Path | null
@@ -79,6 +79,7 @@ const FIRST: Frame = {
   comment: null,
   writing: null,
   dialog: null,
+  printing: null,
   search: { open: false, words: '', exact: false, whole: false, hits: [], at: -1, done: 0, running: false, replacing: false, put: '', resume: null },
   signature: null,
   signing: null,
@@ -88,7 +89,6 @@ const FIRST: Frame = {
   sheets: new Set(),
   field: null,
   told: null,
-  link: null,
   writer: null,
   piece: null,
   path: null,

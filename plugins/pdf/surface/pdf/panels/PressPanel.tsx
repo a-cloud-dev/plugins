@@ -4,7 +4,7 @@ import { openPanel, useHost, useMay, useSession } from '../host.ts'
 import { lacksBleed, PRESS, quieted, verdict, type Pressed } from '../press.ts'
 import type { Judged } from '../rules.ts'
 import { Where } from '../Where.tsx'
-import { stemOf } from './ExportPanel.tsx'
+import { stemOf } from '../stem.ts'
 import { Judgements } from './Judgements.tsx'
 import { PanelFrame } from './Panel.tsx'
 

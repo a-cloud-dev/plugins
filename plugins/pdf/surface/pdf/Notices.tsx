@@ -177,6 +177,22 @@ export function Cut() {
   )
 }
 
+export function Printing() {
+  const say = useWords()
+  const printing = useFrame((held) => held.printing)
+  if (!printing) return null
+  const { done, of, stop } = printing
+  return (
+    <Bar>
+      <p>{say([`Getting ready to print: page ${done} of ${of}`, `Druck wird vorbereitet: Seite ${done} von ${of}`])}</p>
+      <progress max={of} value={done} aria-hidden />
+      <button type="button" onClick={stop}>
+        {say(['Cancel', 'Abbrechen'])}
+      </button>
+    </Bar>
+  )
+}
+
 function wordsOf(notice: Notice): Words | null {
   if (notice.kind === 'undrawn') return [`The letter “${notice.letter}” is missing in the font and was left out.`, `Der Buchstabe „${notice.letter}“ fehlt in der Schrift und wurde weggelassen.`]
   if (notice.kind !== 'elsewhere') return null
