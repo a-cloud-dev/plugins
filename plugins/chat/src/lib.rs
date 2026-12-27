@@ -1,7 +1,7 @@
 mod actions;
 mod alarm;
 mod areas;
-pub mod calendar;
+acloud::app!(calendar, optional);
 mod calls;
 mod channels;
 mod commands;

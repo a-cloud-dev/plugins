@@ -28,11 +28,22 @@ dependencies = [
 name = "acloud-macros"
 version = "0.96.0"
 dependencies = [
+ "acloud-peers",
  "heck",
  "proc-macro2",
  "quote",
  "serde_json",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "acloud-peers"
+version = "0.96.0"
+dependencies = [
+ "heck",
+ "serde",
+ "toml",
+ "wit-parser",
 ]
 
 [[package]]
