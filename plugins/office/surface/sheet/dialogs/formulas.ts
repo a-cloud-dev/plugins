@@ -70,7 +70,7 @@ const goalSeek: Make = (model) => ({
   words: ['Goal seek', 'Zielwertsuche'],
   submit: ['Seek', 'Suchen'],
   start: { set: model.state.view.cell.name, to: 0, changing: '' },
-  fields: [text('set', ['Set cell (with a formula)', 'Zielzelle (mit Formel)']), amount('to', ['To value', 'Zielwert']), text('changing', ['By changing cell', 'Veränderbare Zelle'])],
+  fields: [text('set', ['Set cell (with a formula)', 'Zielzelle (mit Formel)']), amount('to', ['To value', 'Zielwert'], { fraction: true }), text('changing', ['By changing cell', 'Veränderbare Zelle'])],
   done: async (values) => {
     const found = (await model.session.run('data.goalSeek', { ...values })) as { result: number; value: number; converged: boolean } | null
     if (!found) return ''
@@ -100,7 +100,7 @@ const solver: Make = (model) => ({
   fields: [
     text('objective', ['Objective cell', 'Zielzelle']),
     choice('goal', ['Bring to', 'Bis'], GOALS),
-    amount('value', ['Value', 'Wert']),
+    amount('value', ['Value', 'Wert'], { fraction: true }),
     text('variables', ['By changing cells', 'Durch Ändern der Zellen'], { hint: ['B2:B4', 'B2:B4'] }),
     text('constraints', ['Constraints, one per line', 'Nebenbedingungen, eine je Zeile'], { long: true, hint: ['B5 <= 10', 'B5 <= 10'] }),
     check('nonNegative', ['No negative values', 'Keine negativen Werte']),
@@ -146,8 +146,8 @@ const series: Make = (model) => {
     fields: [
       choice('direction', ['Series in', 'Reihe in'], [['columns', ['Columns', 'Spalten']], ['rows', ['Rows', 'Zeilen']]]),
       choice('type', ['Type', 'Typ'], [['linear', ['Linear', 'Linear']], ['growth', ['Growth', 'Geometrisch']], ['date', ['Date', 'Datum']], ['autofill', ['AutoFill', 'AutoAusfüllen']]]),
-      amount('step', ['Step', 'Inkrement']),
-      amount('stop', ['Stop at (optional)', 'Endwert (optional)'], { empty: true }),
+      amount('step', ['Step', 'Inkrement'], { fraction: true }),
+      amount('stop', ['Stop at (optional)', 'Endwert (optional)'], { empty: true, fraction: true }),
       choice('dateUnit', ['Date unit', 'Zeiteinheit'], [['day', ['Day', 'Tag']], ['weekday', ['Weekday', 'Wochentag']], ['month', ['Month', 'Monat']], ['year', ['Year', 'Jahr']]]),
     ],
     done: ({ stop, ...values }) => send(model, 'edit.fillSeries', { ...values, ...(stop === null ? {} : { stop }) }),

@@ -7,6 +7,7 @@ import { Backstage } from '../ui/Backstage.tsx'
 import { HostContext } from '../ui/Control.tsx'
 import type { Exporting, Format } from '../ui/Export.tsx'
 import { Faces } from '../ui/Faces.tsx'
+import type { AskAny } from '../ui/asking.ts'
 import { FormDialog, type FormSpec } from '../ui/FormDialog.tsx'
 import { Search } from '../ui/Search.tsx'
 import { KeyTips } from '../ui/KeyTips.tsx'
@@ -32,6 +33,7 @@ const LEAVING: Omit<FormSpec, 'done'> = {
   fields: [],
   start: {},
   submit: ['Leave', 'Verlassen'],
+  danger: true,
 }
 
 type Requests = { current: (request: Request) => void }
@@ -61,13 +63,13 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
   const { printing, print } = usePrinting(surface, latest)
   const keep = useCallback(() => session.finish().then(() => saving.now()), [session, saving])
   const common = useMemo(() => ({ file: () => void session.finish().then(() => setBackstage(true)), print: () => void session.finish().then(print), save: () => void keep(), learn: ({ word }: Params) => void vocabulary.add(session, String(word)), openLink: ({ address }: Params) => void surface.open(String(address)).catch(() => undefined) }), [print, keep, session, surface, vocabulary])
-  const { form, setForm, open, run, host, press } = useActions({ app, session, readOnly, latest, field, common })
+  const refocus = useCallback(() => field.current?.focus({ preventScroll: true }), [])
+  const { form, isAsking, show, closeForm, open, run, host, press } = useActions({ app, session, readOnly, latest, field, dialog: surface.dialog as AskAny, back: refocus, common })
   const state = useStore(session.store, (held) => held) as ReturnType<S['store']['get']>
   const parts = app.use({ session, state, file, dark, readOnly, field, run, keep: (...made) => saving.made(...made) })
   latest.current = parts
   requests.current = (request) => request.open && void (request.open === 'address' ? open('openLink', request) : open(app.named[request.open] ?? request.open, request.params))
   const ribbon = useTabs(parts.tabs)
-  const refocus = () => field.current?.focus({ preventScroll: true })
   useEffect(() => {
     session.sign(file.person)
     refocus()
@@ -90,13 +92,13 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
     }
   }, [saving])
   useEffect(() => {
-    if (backstage && !form) document.querySelector<HTMLElement>('.backstage nav [aria-current]')?.focus()
-  }, [backstage, form])
+    if (backstage && !isAsking) document.querySelector<HTMLElement>('.backstage nav [aria-current]')?.focus()
+  }, [backstage, isAsking])
   const home = async () => {
     await keep()
     if (!['held', 'conflict', 'gone'].includes(saving.store.get().state) || !saving.unsaved) return surface.send('home')
     setBackstage(false)
-    setForm({ ...LEAVING, done: () => surface.send('home') })
+    await show({ ...LEAVING, done: () => surface.send('home') })
   }
   useBar({ surface, saving, host, tabs: parts.tabs, comments: parts.comments, onHome: () => void home() })
   const close = (then?: () => void) => {
@@ -127,10 +129,10 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
         </footer>
         {backstage ? (
           <Backstage options={<OptionsPage options={options} vocabulary={vocabulary} session={session} />} name={file.name} back={app.words.back} exporting={exporting} onClose={() => close(refocus)} onHome={() => void home()} onCopy={() => void saving.copy()} onPrint={() => close(() => void print())}>
-            <Fragment key={form ? 'asking' : 'shown'}>{parts.properties}</Fragment>
+            <Fragment key={isAsking ? 'asking' : 'shown'}>{parts.properties}</Fragment>
           </Backstage>
         ) : null}
-        {form ? <FormDialog spec={form} onClose={() => (setForm(null), refocus())} /> : null}
+        {form ? <FormDialog spec={form} onClose={() => (closeForm(), refocus())} /> : null}
         {printing ? (
           <div className="toast" role="status">
             {say(['Pages are being prepared…', 'Seiten werden vorbereitet …'])}

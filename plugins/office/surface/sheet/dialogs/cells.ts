@@ -126,7 +126,7 @@ const lineSize = (rows: boolean): Make => (model) => {
   return {
     words: rows ? ['Row height', 'Zeilenhöhe'] : ['Column width', 'Spaltenbreite'],
     start: rows ? { size: (line?.[2] ?? 20) * 0.75 } : { size: Math.round((((line?.[2] ?? 64) - 5) / 7) * 100) / 100 },
-    fields: [rows ? amount('size', ['Height', 'Höhe'], { unit: 'pt', least: 0, most: 409 }) : amount('size', ['Width in characters', 'Breite in Zeichen'], { least: 0, most: 255 })],
+    fields: [rows ? amount('size', ['Height', 'Höhe'], { unit: 'pt', least: 0, most: 409 }) : amount('size', ['Width in characters', 'Breite in Zeichen'], { least: 0, most: 255, fraction: true })],
     done: ({ size }) => send(model, rows ? 'home.rowHeight' : 'home.columnWidth', rows ? { points: size } : { chars: size }),
   }
 }

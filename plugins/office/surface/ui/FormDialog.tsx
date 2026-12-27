@@ -8,8 +8,8 @@ export type Value = string | number | boolean | null
 export type Values = Record<string, Value>
 
 export type Field = { key: string; words: Words; section?: Words } & (
-  | { type: 'number'; unit: Unit; least?: number; most?: number; step?: number; empty?: boolean }
-  | { type: 'text'; long?: boolean; secret?: boolean; hint?: Words; suggestions?: readonly string[] }
+  | { type: 'number'; unit: Unit; least?: number; most?: number; step?: number; empty?: boolean; fraction?: boolean }
+  | { type: 'text'; long?: boolean; endless?: boolean; secret?: boolean; hint?: Words; suggestions?: readonly string[] }
   | { type: 'choice'; options: readonly (readonly [string, Words])[] }
   | { type: 'check' }
   | { type: 'fact' }
@@ -23,6 +23,7 @@ export type FormSpec = {
   start: Values
   submit?: Words
   note?: Words
+  danger?: boolean
   done: (values: Values, changed: ReadonlySet<string>) => Promise<string | null> | void
 }
 
