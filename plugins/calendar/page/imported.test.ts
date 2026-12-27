@@ -35,3 +35,17 @@ test('a file beyond 16 MB is refused before it is sent on', async () => {
   expect(page.find('FileField').props.error).toBe('The file is larger than 16 MB. Split it into several files.')
   expect(page.visits.some(({ path }) => path.includes('/import/'))).toBe(false)
 })
+
+const EMPTY = 'There are no events in this file. Choose an .ics or .csv file that a calendar saved.'
+
+test('a calendar file without events says so and lets one choose another', async () => {
+  const page = await importing([{ isCalendar: true, done: { added: 0, updated: 0, skipped: 0, why }, zones: [], parts: [] }])
+  await choose(page, 90)
+  expect(page.find('FileField').props.error).toBe(EMPTY)
+})
+
+test('a file that is no calendar says what to choose instead', async () => {
+  const page = await importing([{ isCalendar: false, done: { added: 0, updated: 0, skipped: 0, why }, zones: [], parts: [] }, { text: 'Only a letter.', next: null }])
+  await choose(page, 90)
+  expect(page.find('FileField').props.error).toBe(EMPTY)
+})

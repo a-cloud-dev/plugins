@@ -1,5 +1,6 @@
 import { Button, Dialog, FileField, ProgressBar, Row, Stack, Text, useCall, useRef, useState } from '@a-cloud/ui'
 import { bring, LARGEST_IMPORT, REASONS } from '@/data/bring'
+import { UnreadableCsv } from '@/data/csv'
 import type { CalendarInfo } from '@/engine/model'
 import type { ImportResult } from '@/host/api'
 import { useEnv } from '@/state/env'
@@ -18,6 +19,7 @@ export function Import({ calendar, tell, onDone, onClose }: Props) {
   const [result, setResult] = useState<ImportResult | null>(null)
   const percent = Math.floor((share ?? 0) * 100)
   const summary = ({ added, updated }: ImportResult) => [t('cal.import.added', { n: added }), ...(updated > 0 ? [t('cal.import.updated', { n: updated })] : [])].join(', ')
+  const fail = (message: string) => (isClosed.current ? tell(message) : setError(message))
   const run = async (file: string) => {
     let reached = 0
     const onShare = (next: number) => {
@@ -29,16 +31,15 @@ export function Import({ calendar, tell, onDone, onClose }: Props) {
     try {
       const { sum, isWhole } = await bring({ calendar: calendar.id, zone: displayZone, ask, onShare, isStopped: () => isClosed.current })
       if (!isWhole) tell(t('cal.import.halted'))
+      else if (sum.added + sum.updated + sum.skipped === 0) fail(t('cal.import.empty'))
       else if (isClosed.current) tell(summary(sum))
       else if (sum.skipped > 0) setResult(sum)
       else {
         tell(summary(sum))
         onClose()
       }
-    } catch {
-      const message = reached > 0 ? t('cal.import.stopped', { percent: Math.floor(reached * 100) }) : t('cal.import.failed')
-      if (isClosed.current) tell(message)
-      else setError(message)
+    } catch (reason) {
+      fail(reason instanceof UnreadableCsv ? t('cal.import.empty') : reached > 0 ? t('cal.import.stopped', { percent: Math.floor(reached * 100) }) : t('cal.import.failed'))
     }
     setShare(null)
     onDone()
@@ -54,9 +55,9 @@ export function Import({ calendar, tell, onDone, onClose }: Props) {
     if (file.size <= LARGEST_IMPORT) void run(file.id)
   }
   return (
-    <Dialog open title={t('cal.import')} description={calendar.name.slice(0, 500)} onClose={close}>
+    <Dialog open title={t('cal.import')} description={t('cal.import.into', { calendar: calendar.name.slice(0, 480) })} onClose={close}>
       <Stack gap={3}>
-        {result ? null : <FileField label={t('cal.import')} accept={ACCEPTED} disabled={share !== null} {...(error ? { error } : {})} onChange={take} />}
+        {result ? null : <FileField label={t('cal.import.file')} accept={ACCEPTED} disabled={share !== null} {...(error ? { error } : {})} onChange={take} />}
         {share === null ? null : (
           <>
             <ProgressBar label={t('cal.import.running', { percent })} value={share} />
