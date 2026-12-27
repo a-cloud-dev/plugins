@@ -7,7 +7,7 @@
 - A phone opens with three days. Day, week, month and schedule are one tap away, and the choice stays.
 - A right click on an entry has its menu, with your answer to an invitation. A double click changes the event.
 - The search looks while you type. A link to a task opens the task.
-- An export is saved with one more click, "Save the file". When it fails, the page says so.
+- An export and a file on an event are saved with one click. Should it take longer than a few seconds, a window has the file ready. When it fails, the page says so.
 - The choice of a denser calendar is gone: the height of the hours does it.
 - Needs an a.cloud of level 103.
 

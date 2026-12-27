@@ -54,6 +54,18 @@ test('a load that failed is said until it is tried again', async () => {
   expect(page.all('Button').some(({ children }) => children.includes('Try again'))).toBe(false)
 })
 
+test.each([
+  [{}, []],
+  [{ download: 'late' }, ['Your file is ready']],
+  [{ visit: 'failed 500' }, []],
+])('an export is one click, and its window opens only when the file came late: %j', async (errors, windows) => {
+  const page = await open(({ path }) => (path.endsWith('/export') ? { errors } : { value: { events: [], next: null } }))
+  await page.fire(page.find('NavItem', 'Work'), 'choose', 'export')
+  expect(page.visits.filter(({ path }) => path.endsWith('/export'))).toEqual([{ method: 'get', path: '/calendars/work/export', data: undefined, download: 'export' }])
+  expect(page.all('Dialog').filter(({ props }) => props.open).map(({ props }) => props.title)).toEqual(windows)
+  expect(page.all('Toast').length).toBe('visit' in errors ? 1 : 0)
+})
+
 test('the paper is only drawn after somebody asked for it', async () => {
   const page = await open(() => ({ value: { events: [], next: null } }), true, { asked: { view: 'print', find: 'print', settings: 'print' }, remembered: { isPrinting: true, print: true } })
   expect(page.all('Print')).toEqual([])

@@ -57,9 +57,11 @@ export function Suite({ page, suite, place, onPlace }: Props) {
   const { store, displayZone, now, prefs, weekStart } = env
   const t = useT()
   const visit = useVisit()
+  const [isFileWaiting, setFileWaiting] = useState(page.exported)
   const giveFile = async (address: string) => {
-    const errors = await visit('get', address)
-    if (Object.keys(errors).length > 0) tell(env.t('cal.export.failed'))
+    const errors = await visit('get', address, undefined, { download: 'export' })
+    if (errors.download === 'late') setFileWaiting(true)
+    else if (Object.keys(errors).length > 0) tell(env.t('cal.export.failed'))
   }
   const isNarrow = useNarrow()
   const [held, dispatch] = useReducer(reduceView, undefined, () => initialViewState(place.day, 'week'))
@@ -288,7 +290,10 @@ export function Suite({ page, suite, place, onPlace }: Props) {
         <Overlay shown={overlay} day={day} onGo={goto} tell={tell} onClose={() => setOverlay(null)} />
         <DueNotices state={due} onOpen={({ occurrence }) => wish(occurrence.source.uid, occurrence.startMs)} />
         {told ? <Toast key={told.at} message={told.message.slice(0, 500)} {...(told.action ? { action: told.action.label, onAction: told.action.run } : {})} {...(told.second ? { second: told.second.label, onSecond: told.second.run } : {})} /> : null}
-        <Exported open={page.exported} onClose={() => void visit('get', '/')} />
+        <Exported open={isFileWaiting} onClose={() => {
+          setFileWaiting(false)
+          void visit('get', '/')
+        }} />
       </Page>
     </CalendarEnvContext.Provider>
   )
