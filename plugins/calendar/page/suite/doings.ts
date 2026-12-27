@@ -1,5 +1,6 @@
 import { calendarsApi } from '@/data/calendars'
 import { feedsApi } from '@/data/feeds'
+import type { CalendarInfo } from '@/engine/model'
 import { isMe } from '@/engine/identity'
 import type { Occurrence } from '@/engine/occurrence'
 import { copyOf, draftFromOccurrence } from '@/state/editorDraft'
@@ -22,6 +23,14 @@ export function createCalendarActions({ env: { store, t }, tell, retry }: Reache
       if (read) store.setCalendars(read)
       if (read === null || read.find((one) => one.id === id)?.feed?.failed) return tell(t('cal.sub.failed'))
       retry()
+    },
+    paint: async ({ id, name }: CalendarInfo, color: string) => {
+      const { calendars } = store.getState()
+      store.setCalendars(calendars.map((calendar) => (calendar.id === id ? { ...calendar, color } : calendar)))
+      await calendarsApi.update(id, { name, color }).catch(() => {
+        store.setCalendars(store.getState().calendars.map((calendar) => (calendar.id === id ? { ...calendar, color: calendars.find((old) => old.id === id)?.color ?? color } : calendar)))
+        tell(t('cal.toast.failed'))
+      })
     },
     show: (id: string, isShown: boolean) => {
       store.setCalendarVisible(id, isShown)

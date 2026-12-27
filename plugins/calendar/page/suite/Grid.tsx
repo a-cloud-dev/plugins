@@ -56,7 +56,7 @@ function useMarks({ model: { calendars, signals, byKey }, view: { state }, quick
   return {
     ...(selected ? { selected } : {}),
     ...(drawn ? { draft: { ...drawn, title: drawn.title.slice(0, 500), signal: signals.get(home) ?? signalFor('') } } : {}),
-    ...(chosen ? { menu: wholeMenuOf(chosen.main, calendars, env) } : {}),
+    ...(chosen ? { menu: wholeMenuOf(chosen.main, calendars, signals, env) } : {}),
     ...(beside.interval ? { suggestion: spanOfInterval(beside.interval, displayZone) } : {}),
     newSignal: signals.get(state.quick?.calendarId ?? '') ?? ('blue' as const),
     ...(prefs.secondZone ? { secondTimeZone: prefs.secondZone } : {}),

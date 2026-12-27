@@ -17,7 +17,10 @@
 - Several changes of the same event can be undone one after the other. Only the last one could be undone before.
 - A change does not jump back any more when the page was just reading the calendar.
 - A reminder opens the call of the event with one click and says how many more there are.
-- Needs an a.cloud of level 105.
+- The colour of an event stands in its right-click menu, the colour of a calendar in the menu of the calendar. Every calendar an event can be copied to shows its colour.
+- The search shows all it found while you type, each with its colour and its day. Before, what was found by other words than the title could be missing.
+- Arrow keys, Home and End go through the search results, tasks and other lists. A panel that you open has the keyboard at once and gives it back when it closes.
+- Needs an a.cloud of level 106.
 
 ## 3.9.1
 

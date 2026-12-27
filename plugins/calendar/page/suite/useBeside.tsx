@@ -122,7 +122,7 @@ export function useBeside({ env, model, range, day, editor, taskActions, tell, g
     isUnsaved: typed.trim() !== '' || isTaskUnsaved,
     toggle: (next) => show(what === next ? null : next),
     asked,
-    offered: offeredFrom(hits, env, { onEvent: pick, onTask: (key) => show('tasks', key) }),
+    offered: offeredFrom(hits, env, model.signals, { onEvent: pick, onTask: (key) => show('tasks', key) }),
     search,
     typed: (text) => (what === 'search' ? search(text) : setAsked(text)),
     showTask: (key) => show('tasks', key),

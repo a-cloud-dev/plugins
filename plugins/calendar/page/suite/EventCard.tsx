@@ -18,7 +18,6 @@ import type { Meeting } from './meetings.ts'
 import { docOf } from './rich.ts'
 
 export type CardActions = MenuActions & {
-  color: (color: string | null) => void
   answer: (said: Said) => void
   accept: (proposed: Proposed) => void
   file: (link: Link) => void
@@ -91,7 +90,7 @@ export function EventCard(props: Props) {
   const address = fields.status === 'cancelled' ? null : meetingOf(fields)
   const rule = source.recurrenceRules[0]
   const away = elsewhere(occurrence, env)
-  const items = menuOf(occurrence, calendars, env)
+  const items = menuOf(occurrence, calendars, props.signals, env)
   const guests = Object.values(fields.participants)
   return (
     <Stack gap={2}>
