@@ -66,20 +66,6 @@ const cover: Make = (model) => ({
   done: (values) => send(model, 'insert.coverPage', values),
 })
 
-const newComment: Make = (model) => ({
-  words: ['New comment', 'Neuer Kommentar'],
-  submit: ['Comment', 'Kommentieren'],
-  start: { text: '' },
-  fields: [{ key: 'text', words: ['Comment', 'Kommentar'], type: 'text', long: true }],
-  done: async ({ text }) => {
-    if (!String(text).trim()) return ''
-    const refused = await send(model, 'review.newComment', { text })
-    if (!refused) await model.session.run('caret.left')
-    if (!refused) model.run({ id: 'ui.comments', params: { open: true }, words: ['Comments', 'Kommentare'] })
-    return refused
-  },
-})
-
 const equation: Make = (model) => ({
   words: ['Equation', 'Formel'],
   submit: ['Insert', 'Einfügen'],
@@ -130,4 +116,4 @@ const crossReference: Make = async (model) => {
   }
 }
 
-export const insertDialogs: Readonly<Record<string, Make>> = { link, bookmark, table, cover, newComment, equation, crossReference }
+export const insertDialogs: Readonly<Record<string, Make>> = { link, bookmark, table, cover, equation, crossReference }

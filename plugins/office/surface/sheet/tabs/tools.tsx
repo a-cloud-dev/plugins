@@ -1,6 +1,7 @@
 import { BarChart3, Database, Eraser, Expand, Eye, Layers, LayoutTemplate, ListX, Move, PaintBucket, Palette, PanelTop, Plus, RefreshCw, Rows3, Shapes, Sigma, Table, TableProperties, Tag, Trash2, Type, Undo2 } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { colourEntry } from '../../ui/look.tsx'
+import { NameBox } from '../../ui/NameBox.tsx'
 import { button, menu, type Control, type Entry, type Group, type Tab } from '../../ui/ribbon.ts'
 import { Tick } from '../../ui/Tick.tsx'
 import { CHART_KINDS } from '../charts.ts'
@@ -11,12 +12,15 @@ import { arrange } from './page.tsx'
 
 const tick = (model: Model, id: string, words: Words, on: boolean): Control => ({ kind: 'own', key: id, words, draw: () => <Tick words={words} on={on} onChange={(value) => model.run({ id, params: { on: value }, words })} /> })
 
+const NAME: Words = ['Table name', 'Tabellenname']
+const tableName = (model: Model, table: Held): Control => ({ kind: 'own', key: 'name', words: NAME, draw: () => <NameBox key={table.name} words={NAME} value={table.name} id="table.rename" onChoose={(name) => model.run({ id: 'table.rename', params: { name }, words: NAME })} /> })
+
 export const tableTools = (model: Model, table: Held): Tab => ({
   key: 'tableTools',
   words: ['Table Design', 'Tabellenentwurf'],
   context: true,
   groups: [
-    { key: 'properties', words: ['Properties', 'Eigenschaften'], icon: Tag, blocks: [{ stack: [button('ui.tableName', [`Name: ${table.name}`, `Name: ${table.name}`], Tag), button('ui.tableSize', ['Resize table', 'Tabellengröße ändern'], Expand)] }] },
+    { key: 'properties', words: ['Properties', 'Eigenschaften'], icon: Tag, blocks: [{ stack: [tableName(model, table), button('ui.tableSize', ['Resize table', 'Tabellengröße ändern'], Expand)] }] },
     {
       key: 'tools',
       words: ['Tools', 'Tools'],

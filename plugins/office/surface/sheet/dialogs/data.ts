@@ -240,13 +240,6 @@ const table: Make = async (model, params) => {
   }
 }
 
-const tableName: Make = (model) => ({
-  words: ['Table name', 'Tabellenname'],
-  start: { name: model.state.status.table?.name ?? '' },
-  fields: [text('name', ['Name', 'Name'])],
-  done: ({ name }) => send(model, 'table.rename', { name }),
-})
-
 const tableSize: Make = (model) => ({
   words: ['Resize table', 'Tabellengröße ändern'],
   start: { range: model.state.status.table ? areaName(model.state.status.table.range) : firstArea(model) },
@@ -254,4 +247,4 @@ const tableSize: Make = (model) => ({
   done: ({ range }) => send(model, 'table.resize', { range }),
 })
 
-export const dataDialogs: Readonly<Record<string, Make>> = { sort, filterRule, advancedFilter, textToColumns, removeDuplicates, subtotal, consolidate, outline, importText, validation, table, tableName, tableSize }
+export const dataDialogs: Readonly<Record<string, Make>> = { sort, filterRule, advancedFilter, textToColumns, removeDuplicates, subtotal, consolidate, outline, importText, validation, table, tableSize }

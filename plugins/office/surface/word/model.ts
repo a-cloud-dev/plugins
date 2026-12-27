@@ -19,7 +19,7 @@ export type Pane = 'find' | 'replace' | 'comments' | 'changes' | 'spelling' | 'a
 
 export type Cropping = { crop: Edges; size: readonly [width: number, height: number]; turned: boolean; flipped: readonly [across: boolean, down: boolean] }
 
-export type FrameState = { pane: Pane | null; navigation: boolean; ruler: boolean; zoom: number; fit: 'width' | 'page' | null; white: boolean; ink: Ink; cropping: Cropping | null; before: { zoom: number; fit: FrameState['fit'] } | null }
+export type FrameState = { pane: Pane | null; navigation: boolean; ruler: boolean; zoom: number; fit: 'width' | 'page' | null; white: boolean; ink: Ink; cropping: Cropping | null; before: { zoom: number; fit: FrameState['fit'] } | null; remark: string | null }
 
 export type Section = {
   landscape: boolean
