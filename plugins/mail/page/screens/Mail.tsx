@@ -108,7 +108,7 @@ export function Mail(view: View) {
   const search = useSearch(box.where, view.searched, onCompose)
   const here = mailPath(box.where, { open: open?.id ?? '' })
   const deeds = { frame, place: open?.away ?? (view.query === '' ? place : 'all'), asked, ask, run }
-  const bar = <DeedBar {...deeds} unread={unread} muted={muted} narrow={narrow && open !== null} />
+  const bar = <DeedBar {...deeds} unread={unread} muted={muted} stars={open ? [starred] : touched.map((row) => row.starred)} narrow={narrow && open !== null} />
   useEffect(() => windows.setHere(here), [here])
   const title = view.query === '' ? placeName(t, frame, place) : t('search.results')
   const list = (

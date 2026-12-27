@@ -1,12 +1,12 @@
-import { DockWindow, IconButton, Row, Spacer, Text, Toast, useEffect, useT } from '@a-cloud/ui'
+import { DockWindow, Text, Toast, useEffect, useT } from '@a-cloud/ui'
 import { useTeller, type Teller } from '../shared/act.ts'
 import { fill, soon } from '../shared/format.ts'
 import { useCompose } from '../state/useCompose.ts'
 import { useOpener } from '../state/useOpener.ts'
 import { useWindows, type Gone, type Item, type Windows } from '../state/windows.ts'
-import { Extras } from './Extras.tsx'
-import { Later, Questions, SendButton, SendKey, useGo } from './Sending.tsx'
-import { Attach, Heads, Words } from './WritingFields.tsx'
+import { Questions, SendKey, useGo } from './Sending.tsx'
+import { Heads, Words } from './WritingFields.tsx'
+import { WritingFoot } from './WritingFoot.tsx'
 
 const LATER_SECONDS = 10
 
@@ -43,17 +43,10 @@ function ComposeWindow({ item, teller, windows }: { item: Item; teller: Teller; 
     >
       <Heads frame={frame} compose={compose} writing={writing} isRefused={sending.isRefused} />
       <Words compose={compose} writing={writing} />
-      <Row gap={2}>
-        <SendButton sending={sending} />
-        <Later sending={sending} />
-        <Attach compose={compose} />
-        <Extras frame={frame} compose={compose} teller={teller} writing={writing} />
-        <Spacer />
-        <IconButton icon="trash" label={t('draft.discard')} onPress={() => void compose.discard().then((gone) => (gone ? done() : undefined))} />
-      </Row>
       <Text tone="muted" size="small">{state === 'clean' ? '' : t(`draft.${state}`)}</Text>
       {size === 'small' ? null : <SendKey sending={sending} teller={teller} />}
       <Questions sending={sending} />
+      <WritingFoot frame={frame} compose={compose} teller={teller} writing={writing} sending={sending} onDiscard={() => void compose.discard().then((gone) => (gone ? done() : undefined))} />
     </DockWindow>
   )
 }

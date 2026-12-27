@@ -1,8 +1,10 @@
 import type { Reply, Visit } from '@a-cloud/ui/testing'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { ada, frame, list, doc, lena, tom, message, open, mail, found } from './testkit.ts'
 
 type Page = Awaited<ReturnType<typeof mail>>
+const holdClock = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true, advanceTimeDelta: 1 })
+afterEach(() => void vi.useRealTimers())
 const chosen = (page: Page, label: string) => page.find('PeopleField', label).props.value.map((one) => one.id)
 
 test('a reply stands below its message, a reply to all goes to everybody else', async () => {
@@ -31,29 +33,49 @@ test('a window stays while the person is in another app, and leads back to where
   expect(page.find('DockWindow').props.keep).toEqual({ to: '/?in=starred' })
 })
 
+test('the row with Send is the last thing in the window and ends with the bin', async () => {
+  const page = await mail({ compose: 'lena@example.com' })
+  const foot = page.all('Row').find((one) => one.children.includes(page.find('Button', 'Send').id))
+  expect(page.find('DockWindow').children.at(-1)).toBe(foot?.id)
+  expect(foot?.children.at(-1)).toBe(page.find('IconButton', 'Discard draft').id)
+})
+
+test('one press opens both kinds of copies, and that alone is nothing to save', async () => {
+  const page = await mail({ compose: 'lena@example.com' })
+  await page.press(page.find('Button', 'Cc/Bcc'))
+  expect(page.find('PeopleField', 'Cc').props.autoFocus).toBe(true)
+  expect(page.find('PeopleField', 'Bcc').props.autoFocus).toBeFalsy()
+  expect(page.all('Button').some((one) => one.children.includes('Cc/Bcc'))).toBe(false)
+  expect(page.find('DockWindow').props.unsaved).toBe(false)
+})
+
 test('writing without a subject or a forgotten file asks first', async () => {
   const page = await mail({ compose: 'lena@example.com' }, (visit): Reply => (visit.path === '/send' ? { value: { submission: '1', undo_seconds: 10, send_at: '2026-12-23T08:00:00Z', scheduled: false } } : visit.path === '/drafts' ? { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } } : {}))
   await page.fire(page.find('RichText', 'Message'), 'change', doc('The list is attached.'))
   await page.press(page.find('Button', 'Send'))
   expect(page.find('Dialog', 'Did you forget the attachment?')).toBeTruthy()
-  await page.press(page.find('Button', 'Send anyway'))
+  await page.fire(page.find('Dialog', 'Did you forget the attachment?'), 'confirm', null)
   expect(found(page.visits, '/send')).toHaveLength(1)
   expect(page.all('Toast').at(-1)?.props).toMatchObject({ action: 'Undo' })
   expect(page.all('Button').some((one) => one.children.includes('Undo'))).toBe(false)
 })
 
 test('a long time to call back goes on above the list when the toast is over', async () => {
+  holdClock()
   const page = await compose((visit) => (visit.path === '/send' ? { value: { ...gone.value, undo_seconds: 30 } } : {}))
   await page.fire(page.find('RichText', 'Message'), 'change', doc('Rope'))
   await page.press(page.find('Button', 'Send'))
-  if (page.all('Dialog').length > 0) await page.press(page.find('Button', 'Send anyway'))
-  await vi.waitFor(() => expect(page.find('Button', 'Undo')).toBeTruthy(), 9500)
-}, 12000)
+  await page.fire(page.find('Dialog', 'Send without a subject?'), 'confirm', null)
+  expect(page.all('Button').some((one) => one.children.includes('Undo'))).toBe(false)
+  await vi.advanceTimersByTimeAsync(9500)
+  await vi.waitFor(() => expect(page.find('Button', 'Undo')).toBeTruthy())
+})
 
 const compose = (answer: (visit: Visit) => Reply) => mail({ compose: 'lena@example.com' }, answer)
 const gone = { value: { submission: '1', undo_seconds: 10, send_at: '2026-12-23T08:00:00Z', scheduled: false } }
 
 test('sending works while a save is running, and takes the saved draft along', async () => {
+  holdClock()
   let pressed: Promise<unknown> | null = null
   const page = await compose((visit) => {
     if (visit.path === '/send') return gone
@@ -64,14 +86,16 @@ test('sending works while a save is running, and takes the saved draft along', a
   })
   await page.fire(page.find('TextField', 'Subject'), 'change', 'Rowing')
   await page.fire(page.find('RichText', 'Message'), 'change', doc('At six?'))
-  await vi.waitFor(() => expect(found(page.visits, '/send')).toHaveLength(1), 4000)
+  await vi.advanceTimersByTimeAsync(4000)
   await pressed
+  expect(found(page.visits, '/send')).toHaveLength(1)
   expect(found(page.visits, '/drafts')).toHaveLength(1)
   expect(found(page.visits, '/send')[0]).toMatchObject({ data: { draft: '3', subject: 'Rowing' } })
   expect(page.all('DockWindow')).toHaveLength(0)
 })
 
 test('a message that could not be sent is back in the window', async () => {
+  holdClock()
   const page = await compose((visit) => (visit.path === '/send' ? { errors: { call: 'No way out' } } : { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   await page.fire(page.find('TextField', 'Subject'), 'change', 'Rowing')
   await page.press(page.find('Button', 'Send'))
@@ -152,6 +176,7 @@ test('two messages are written side by side, and one key never sends the wrong o
 })
 
 test('what is being written stays while the person walks on', async () => {
+  holdClock()
   const setup = { view: 'Mail', data: { frame, place: 'sent', query: '', searched: [], unread: false, tabs: [], list, open: null, gone: false, compose: '' } }
   const page = await mail({ open }, (visit) => (visit.path === '/?in=sent' ? (setup as Reply) : { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   await page.fire(page.find('WhenVisible'), 'visible', null)
@@ -232,8 +257,9 @@ test('closing names the half written recipient when the draft saved itself befor
 })
 
 test('a draft with nothing but a hidden copy is kept', async () => {
+  holdClock()
   const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
-  await page.press(page.find('Button', 'Bcc'))
+  await page.press(page.find('Button', 'Cc/Bcc'))
   await page.fire(page.find('PeopleField', 'Bcc'), 'change', [{ id: 'lena@example.com', title: 'Lena Park', description: 'lena@example.com' }])
   await page.fire(page.find('DockWindow'), 'close', null)
   expect(found(page.visits, '/drafts')).toHaveLength(1)

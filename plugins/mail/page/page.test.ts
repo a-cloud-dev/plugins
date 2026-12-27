@@ -245,6 +245,18 @@ test('chosen mails stand in the bar of the kit, which can choose all that are li
   expect(page.all('SelectionBar')).toHaveLength(0)
 })
 
+test('the menu of chosen mails offers only the star that changes something', async () => {
+  const page = await mail({ list: { rows: [row('5', 'Boat keys', { starred: true }), row('6', 'Dinner')], next: null } })
+  const choose = (id: string) => page.fire(page.find('Surface', 'Messages'), 'message', { type: 'choose', data: { id } })
+  const stars = () => page.all('Menu').flatMap((menu) => menu.props.items.map((item) => item.id)).filter((id) => id.endsWith('star'))
+  await choose('5')
+  expect(stars()).toEqual(['unstar'])
+  await choose('6')
+  expect(stars()).toEqual(['star', 'unstar'])
+  await choose('5')
+  expect(stars()).toEqual(['star'])
+})
+
 test('a key asks for a label without choosing a mail or moving the list', async () => {
   const page = await mail({ tabs: [{ name: 'promotions', unread: 2 }] })
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'l' })
