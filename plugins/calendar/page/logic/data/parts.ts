@@ -1,3 +1,5 @@
+import type { ImportResult } from '@/host/api'
+
 const MOST_CHARS = 200_000
 const MOST_SERIES = 400
 const BLOCK = /BEGIN:(VEVENT|VTODO|VTIMEZONE)\r?\n[\s\S]*?\r?\nEND:\1\r?\n?/g
@@ -5,6 +7,13 @@ const BLOCK = /BEGIN:(VEVENT|VTODO|VTIMEZONE)\r?\n[\s\S]*?\r?\nEND:\1\r?\n?/g
 const wrap = (zones: string, events: string) => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//a.cloud//Calendar//EN\r\n${zones}${events}END:VCALENDAR\r\n`
 
 const uidOf = (event: string) => /^UID[^:\r\n]*:(.*(?:\r?\n[ \t].*)*)/m.exec(event)?.[1]?.replace(/\r?\n[ \t]/g, '').trim() ?? ''
+
+export const NOTHING: ImportResult = { added: 0, updated: 0, skipped: 0, why: { broken: 0, nameless: 0, large: 0, full: 0, hidden: 0 } }
+
+export function plus(one: ImportResult, other: ImportResult): ImportResult {
+  const why = { broken: one.why.broken + other.why.broken, nameless: one.why.nameless + other.why.nameless, large: one.why.large + other.why.large, full: one.why.full + other.why.full, hidden: one.why.hidden + other.why.hidden }
+  return { added: one.added + other.added, updated: one.updated + other.updated, skipped: one.skipped + other.skipped, why }
+}
 
 type Pieces = { zones: string; series: string[] }
 

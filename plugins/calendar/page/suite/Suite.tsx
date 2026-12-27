@@ -67,7 +67,7 @@ function useSuite(props: Props) {
   const taskActions = createTaskActions(env)
   const editor = useEditor({ env, state, dispatch, model, range, day: place.day })
   const files = useFiles(suite, page.exported)
-  const beside = useBeside({ env, model, range, day: place.day, editor, taskActions, tell, goto, onExport: () => files.give('/export'), onPick: ({ source, startMs }) => wish(source.uid, startMs) })
+  const beside = useBeside({ env, model, range, day: place.day, editor, taskActions, tell, goto, onExport: () => files.giveCalendars(null), onPick: ({ source, startMs }) => wish(source.uid, startMs) })
   const showCalendar = (id: string) => calendars.show(id, true)
   const wish = useWanted({ env, meetings: model.meetings, dispatch, onShow: showCalendar, onTask: beside.showTask })
   const seen = new Set(model.meetings.map(({ main }) => main.source.uid))
@@ -105,7 +105,7 @@ function Side({ held: { model, calendars, creating, windows, files, goto, loadin
         onShow={calendars.show}
         onPaint={(calendar, color) => void calendars.paint(calendar, color)}
         onManage={(what, calendar) => windows.manage({ what, calendar })}
-        onExport={(id) => files.give(`/calendars/${encodeURIComponent(id)}/export`)}
+        onExport={files.giveCalendars}
         onReread={(id) => void calendars.reread(id)}
         onDo={windows.run}
         isAdding={isAdding}

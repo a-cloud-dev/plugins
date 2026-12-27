@@ -88,6 +88,7 @@ impl Key {
 
 #[derive(Clone, Debug)]
 pub struct Stored {
+    pub id: acloud::Id,
     pub key: Key,
     pub etag: String,
     pub data: String,
@@ -99,6 +100,7 @@ impl Stored {
     pub(super) fn of(role: Role, object: store::Object) -> Self {
         let head = object.head;
         Self {
+            id: head.id,
             key: Key::new(&head.calendar.to_string(), &head.uid),
             etag: head.etag(),
             is_event: head.kind == EVENT,

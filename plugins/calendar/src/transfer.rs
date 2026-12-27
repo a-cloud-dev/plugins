@@ -1,125 +1,299 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
+use acloud::ErrorKind;
 use acloud::Timestamp;
-use acloud::blobs::{self, Blob};
-use acloud::pages;
+use acloud::blobs::{self, Blob, Upload};
 use acloud::prelude::*;
 
-use crate::answers;
-use crate::archive::{self, File};
+use crate::archive::{Archive, Checksum};
 use crate::calendars;
-use crate::ical;
-use crate::provider::{self, AT_ONCE, Calendar, Role};
+use crate::ical::Merged;
+use crate::provider::{self, Calendar, Role};
+use crate::tables::{Export, NewExport};
 use crate::work::jobs;
 
 const KEPT_SECONDS: i64 = 86_400;
-const LARGEST_IMPORT: u64 = 16 * 1024 * 1024;
+const LONGEST_SECONDS: i64 = 3_600;
+const HELD: u32 = 512 * 1024;
+const STEP_BYTES: usize = 2 * 1024 * 1024;
+const STEP_ENTRIES: usize = 2_500;
+const KIND: &str = "text/calendar";
 
 #[acloud::data]
-pub struct Text {
-    pub text: String,
+pub struct Asked {
+    pub calendar: Option<String>,
 }
 
 #[acloud::data]
-#[derive(Default)]
-pub struct Imported {
-    pub added: usize,
-    pub updated: usize,
-    pub skipped: usize,
+pub struct Progress {
+    pub id: Id,
+    pub share: f64,
 }
 
-pub fn text() -> Result<String> {
-    let sent = pages::files();
-    let Some(file) = sent.first() else {
-        return Err(Error::invalid("choose a file"));
-    };
-    if file.size > LARGEST_IMPORT {
-        return Err(Error::invalid("the file is too large"));
+#[acloud::data]
+#[derive(Clone)]
+pub struct State {
+    is_packed: bool,
+    entries: u32,
+    sheets: Vec<Sheet>,
+}
+
+#[acloud::data]
+#[derive(Clone)]
+struct Sheet {
+    calendar: String,
+    title: String,
+    name: String,
+    zones: HashSet<String>,
+    after: Option<Id>,
+    read: u32,
+    pieces: Vec<String>,
+    size: u64,
+    checksum: Checksum,
+    is_whole: bool,
+}
+
+struct Room {
+    bytes: usize,
+    entries: usize,
+}
+
+impl Room {
+    const fn is_left(&self) -> bool {
+        self.bytes < STEP_BYTES && self.entries < STEP_ENTRIES
     }
-    Ok(String::from_utf8_lossy(&file.bytes()?).into_owned())
 }
 
-fn plus(sum: &Imported, done: &Imported) -> Imported {
-    Imported {
-        added: sum.added + done.added,
-        updated: sum.updated + done.updated,
-        skipped: sum.skipped + done.skipped,
+impl Sheet {
+    fn of(calendar: Calendar, name: String) -> Self {
+        Self {
+            calendar: calendar.id,
+            title: calendar.details.name,
+            name,
+            zones: HashSet::new(),
+            after: None,
+            read: 0,
+            pieces: Vec::new(),
+            size: 0,
+            checksum: Checksum::default(),
+            is_whole: false,
+        }
+    }
+
+    fn write_on(&mut self, room: &mut Room, is_packed: bool) -> Result<()> {
+        let mut piece = blobs::create(&self.name, KIND)?;
+        let mut merged = Merged::with(std::mem::take(&mut self.zones));
+        let mut text = String::new();
+        if self.pieces.is_empty() {
+            text = Merged::head(&self.title);
+        }
+        while !self.is_whole && room.is_left() {
+            let part = provider::following(&self.calendar, self.after)?;
+            for object in &part.objects {
+                text.push_str(&merged.add(&object.data));
+            }
+            room.entries += part.count;
+            self.read += u32::try_from(part.count).unwrap_or(u32::MAX);
+            self.is_whole = part.last.is_none();
+            self.after = part.last;
+            if self.is_whole {
+                text.push_str(Merged::foot());
+            }
+            if is_packed {
+                self.checksum.add(text.as_bytes());
+            }
+            room.bytes += text.len();
+            self.size += text.len() as u64;
+            piece.write(text.as_bytes())?;
+            text.clear();
+        }
+        self.zones = merged.into_zones();
+        let piece = piece.finish()?;
+        piece.keep()?;
+        self.pieces.push(piece.id);
+        Ok(())
+    }
+
+    fn copy(&self, to: &mut Upload) -> Result<()> {
+        for piece in &self.pieces {
+            let piece = blobs::get(piece)?;
+            let mut at = 0;
+            while at < piece.size {
+                let bytes = piece.read(at, HELD)?;
+                at += bytes.len() as u64;
+                to.write(&bytes)?;
+            }
+        }
+        Ok(())
     }
 }
 
-pub fn import(calendar: &str, text: &str) -> Result<Imported> {
-    if !calendars::one(calendar)?.can_write() {
-        return Err(Error::denied());
+impl State {
+    fn write_on(&mut self) -> Result<()> {
+        let mut room = Room {
+            bytes: 0,
+            entries: 0,
+        };
+        let is_packed = self.is_packed;
+        for sheet in self.sheets.iter_mut().filter(|sheet| !sheet.is_whole) {
+            if !room.is_left() {
+                break;
+            }
+            sheet.write_on(&mut room, is_packed)?;
+        }
+        Ok(())
     }
-    if ical::is_answer(text) {
-        let updated = answers::by_hand(text)?;
-        return Ok(Imported {
-            updated,
-            skipped: usize::from(updated == 0),
-            ..Imported::default()
-        });
+
+    fn share(&self) -> f64 {
+        if self.sheets.iter().all(|sheet| sheet.is_whole) {
+            return 1.0;
+        }
+        let read: u32 = self.sheets.iter().map(|sheet| sheet.read).sum();
+        (f64::from(read) / f64::from(self.entries.max(1))).min(0.99)
     }
-    let split = ical::split(text)?;
-    let start = Imported {
-        skipped: split.skipped,
-        ..Imported::default()
-    };
-    split.objects.chunks(AT_ONCE).try_fold(start, |sum, chunk| {
-        Ok(plus(&sum, &provider::take_in(calendar, chunk)?))
-    })
+
+    fn packed(&self) -> Result<Blob> {
+        let mut upload = blobs::create("calendars.zip", "application/zip")?;
+        let mut archive = Archive::default();
+        for sheet in &self.sheets {
+            upload.write(&archive.entry(&sheet.name, sheet.checksum.sum(), sheet.size)?)?;
+            sheet.copy(&mut upload)?;
+        }
+        upload.write(&archive.close()?)?;
+        upload.finish()
+    }
+
+    fn joined(&self) -> Result<Blob> {
+        let sheet = self.sheets.first().ok_or_else(Error::not_found)?;
+        if let [piece] = sheet.pieces.as_slice() {
+            return blobs::get(piece);
+        }
+        let mut upload = blobs::create(&sheet.name, KIND)?;
+        sheet.copy(&mut upload)?;
+        upload.finish()
+    }
 }
 
-fn keep(name: &str, kind: &str, bytes: &[u8]) -> Result<Blob> {
-    let made = blobs::store(name, kind, bytes)?;
-    made.keep()?;
-    let gone = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + KEPT_SECONDS);
-    jobs::DROP_EXPORT.at(gone).enqueue(&made.id)?;
-    Ok(made)
+fn file_name(calendar: &Calendar) -> String {
+    format!("{}.ics", calendar.details.name.replace(['/', '\\'], "-"))
 }
 
-fn file_of(found: &Calendar) -> Result<File> {
-    let stored = provider::events_of(&found.id)?.into_iter();
-    let events: Vec<String> = stored.map(|object| object.data).collect();
-    let name = &found.details.name;
-    Ok(File {
-        name: format!("{}.ics", name.replace(['/', '\\'], "-")),
-        text: ical::merge(name, &events),
-    })
-}
-
-fn told_apart(files: Vec<File>) -> Vec<File> {
+fn told_apart(names: impl Iterator<Item = String>) -> Vec<String> {
     let mut seen: HashMap<String, usize> = HashMap::new();
-    files
-        .into_iter()
-        .map(|file| {
-            let count = seen.entry(file.name.to_lowercase()).or_default();
+    names
+        .map(|name| {
+            let count = seen.entry(name.to_lowercase()).or_default();
             *count += 1;
-            match (*count, file.name.strip_suffix(".ics")) {
-                (2.., Some(stem)) => File {
-                    name: format!("{stem} ({count}).ics"),
-                    ..file
-                },
-                _ => file,
+            match (*count, name.strip_suffix(".ics")) {
+                (2.., Some(stem)) => format!("{stem} ({count}).ics"),
+                _ => name,
             }
         })
         .collect()
 }
 
-pub fn export(calendar: &str) -> Result<Blob> {
-    let found = calendars::one(calendar)?;
+fn chosen(asked: &Asked) -> Result<Vec<Calendar>> {
+    let Some(id) = &asked.calendar else {
+        let mut own = calendars::held()?;
+        own.retain(|found| found.role == Role::Owner);
+        return Ok(own);
+    };
+    let found = calendars::one(id)?;
     if found.role == Role::Busy {
         return Err(Error::denied());
     }
-    let file = file_of(&found)?;
-    keep(&file.name, "text/calendar", file.text.as_bytes())
+    Ok(vec![found])
 }
 
-pub fn export_all() -> Result<Blob> {
-    let files = calendars::held()?
-        .iter()
-        .filter(|found| found.role == Role::Owner)
-        .map(file_of)
-        .collect::<Result<Vec<File>>>()?;
-    let packed = archive::pack(&told_apart(files))?;
-    keep("calendars.zip", "application/zip", &packed)
+fn released(piece: &str) -> Result<()> {
+    match blobs::release(piece) {
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        done => done,
+    }
+}
+
+fn drop_pieces(export: &Export, but: Option<&str>) -> Result<()> {
+    let sheets = export.state.0.sheets.iter();
+    for piece in sheets.flat_map(|sheet| &sheet.pieces) {
+        if but != Some(piece) {
+            released(piece)?;
+        }
+    }
+    acloud::db::statement(r#"DELETE FROM "export" WHERE "id" = $1"#)
+        .bind(export.id)
+        .execute()
+        .map(drop)
+}
+
+pub fn forget_old() -> Result<()> {
+    let old = Timestamp::now().unix_seconds() - LONGEST_SECONDS;
+    for export in Export::query().filter(Export::AT.lt(old)).all()? {
+        drop_pieces(&export, None)?;
+    }
+    Ok(())
+}
+
+fn begun(id: Id) -> Result<Export> {
+    let old = Timestamp::now().unix_seconds() - LONGEST_SECONDS;
+    Export::query()
+        .filter(Export::ID.eq(id))
+        .filter(Export::PERSON.eq(me()?.id))
+        .filter(Export::AT.ge(old))
+        .first()?
+        .ok_or_else(Error::not_found)
+}
+
+pub fn begin(asked: &Asked) -> Result<Progress> {
+    forget_old()?;
+    let all = chosen(asked)?;
+    let names = told_apart(all.iter().map(file_name));
+    let mut state = State {
+        is_packed: asked.calendar.is_none(),
+        entries: all
+            .iter()
+            .map(|found| provider::count(&found.id))
+            .sum::<Result<u32>>()?,
+        sheets: all
+            .into_iter()
+            .zip(names)
+            .map(|(calendar, name)| Sheet::of(calendar, name))
+            .collect(),
+    };
+    state.write_on()?;
+    let share = state.share();
+    let made = Export::insert(NewExport {
+        person: me()?.id,
+        at: Timestamp::now().unix_seconds(),
+        state: Json(state),
+    })?;
+    Ok(Progress { id: made.id, share })
+}
+
+pub fn go_on(id: Id) -> Result<Progress> {
+    let mut export = begun(id)?;
+    export.state.0.write_on()?;
+    let share = export.state.0.share();
+    acloud::db::statement(r#"UPDATE "export" SET "state" = $2 WHERE "id" = $1"#)
+        .bind(id)
+        .bind(export.state)
+        .execute()?;
+    Ok(Progress { id, share })
+}
+
+pub fn file(id: Id) -> Result<Blob> {
+    let export = begun(id)?;
+    let state = &export.state.0;
+    if state.sheets.iter().any(|sheet| !sheet.is_whole) {
+        return Err(Error::conflict("the file is not whole yet"));
+    }
+    let made = if state.is_packed {
+        state.packed()?
+    } else {
+        state.joined()?
+    };
+    made.keep()?;
+    drop_pieces(&export, Some(&made.id))?;
+    let gone = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + KEPT_SECONDS);
+    jobs::DROP_EXPORT.at(gone).enqueue(&made.id)?;
+    Ok(made)
 }

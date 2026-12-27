@@ -6,6 +6,7 @@ use crate::ical::EventView;
 use crate::ical::model::Participant;
 use crate::plain::{holds, terms};
 use crate::provider;
+use crate::room::{self, Room};
 
 const CANDIDATES: u32 = 50;
 const LONGEST_TERM: usize = 100;
@@ -46,10 +47,17 @@ pub fn search(text: &str) -> Result<Vec<EventView>> {
         return Ok(Vec::new());
     }
     let objects = provider::get(&keys)?;
-    Ok(objects
+    let mut room = Room::of(room::EVENTS);
+    objects
         .iter()
         .filter(|object| object.is_event && !object.masked)
         .filter_map(|object| shown(object).ok())
         .filter(|view| holds(&told(view), &terms))
-        .collect())
+        .map(EventView::shortened)
+        .filter_map(|view| {
+            room.takes(&view)
+                .map(|fits| fits.then_some(view))
+                .transpose()
+        })
+        .collect()
 }

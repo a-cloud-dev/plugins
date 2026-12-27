@@ -68,3 +68,7 @@ fn one(calendar: &str, uid: &str) -> Result<Stored> {
 fn shown(object: &Stored) -> Result<EventView> {
     ical::view(&object.data, &object.key.calendar)
 }
+
+fn readable(object: &Stored) -> Result<EventView> {
+    shown(object).map(EventView::shortened)
+}

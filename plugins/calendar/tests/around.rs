@@ -41,3 +41,23 @@ fn whoever_gets_or_loses_a_calendar_sees_it_on_the_open_page() {
     w.call(Method::Delete, &format!("{shares}/{share}"), &json!({}));
     assert_eq!(w.app.stand_ins().changes, [theirs.clone(), theirs]);
 }
+
+#[test]
+fn a_page_with_many_calendars_opens_and_hears_of_each_of_them() {
+    const MOST_THE_PLATFORM_TAKES: usize = 20;
+    let mut w = World::new();
+    for at in 0..40 {
+        let wanted = json!({"name": format!("Course {at}"), "color": "#0b8043"});
+        w.call(Method::Post, "/calendars", &wanted);
+    }
+    let Answer::Page(screen) = w.visit(Method::Get, "/", &json!({})) else {
+        panic!("no page");
+    };
+    assert!(screen.watch.len() <= MOST_THE_PLATFORM_TAKES);
+
+    w.app.stand_ins().changes.clear();
+    w.changed_on_a_phone();
+
+    let told = w.app.stand_ins().changes.clone();
+    assert!(screen.watch.iter().any(|one| told.contains(&one.about)));
+}

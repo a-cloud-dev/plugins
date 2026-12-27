@@ -3,7 +3,7 @@ use std::fmt::Write;
 use crate::common::*;
 use acloud::db;
 use acloud::http::Method;
-use acloud::pages::{Answer, FileSource};
+use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 const MARCH: i64 = 1_803_859_200;
@@ -52,16 +52,7 @@ fn many() -> String {
 }
 
 fn exported(w: &mut World, calendar: &str) -> String {
-    let address = format!("/calendars/{calendar}/export");
-    let Answer::Page(screen) = w.visit(Method::Get, &address, &json!({})) else {
-        panic!("not a page");
-    };
-    let FileSource::Blob(id) = &screen.files[0].source else {
-        panic!("not a blob");
-    };
-    let stand_ins = w.app.stand_ins();
-    let (bytes, _) = stand_ins.blob(id).unwrap();
-    String::from_utf8_lossy(bytes).into_owned()
+    String::from_utf8(w.exported(Some(calendar))).unwrap()
 }
 
 #[test]

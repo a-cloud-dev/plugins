@@ -115,6 +115,7 @@ export const deSettings: Record<keyof typeof enSettings, string> = {
   'cal.spent.total': 'In Terminen',
   'cal.spent.whole': 'Stunden in Terminen',
   'cal.spent.others': 'Mit anderen',
+  'cal.export.running': 'Deine Datei wird vorbereitet, {percent} % fertig',
   'cal.export.failed': 'Die Datei konnte nicht erstellt werden. Versuch es noch einmal.',
   'cal.export.all': 'Alles mitnehmen',
   'cal.export.allHint': 'Deine eigenen Kalender als .ics-Dateien in einer .zip.',

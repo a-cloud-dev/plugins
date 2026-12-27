@@ -15,6 +15,7 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `src/proof.rs`, `src/guests.rs` | the secret of each invitation; whom a person has invited by email before |
 | `src/tasks.rs` | tasks: `VTODO` in the calendars; `src/ical/task.rs` reads and writes one |
 | `src/files.rs` | files on an event, and who may open them; `src/store/attached.rs` keeps them |
+| `src/importing.rs`, `src/transfer.rs` | importing a file in parts, named by their place in it; exporting in steps |
 | `src/feeds` | calendars subscribed by their address, and holidays; `src/store/fed.rs` keeps them |
 | `src/words.rs` | the words of these emails in both languages |
 | `src/provider` | what the page and other apps ask of the calendars, with types of its own |

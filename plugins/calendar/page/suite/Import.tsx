@@ -1,53 +1,79 @@
-import { Button, Dialog, FileField, ProgressBar, Row, Stack, Text, useCall, useState } from '@a-cloud/ui'
-import { calendarsApi } from '@/data/calendars'
-import { icsOfCsv } from '@/data/csv'
+import { Button, Dialog, FileField, ProgressBar, Row, Stack, Text, useCall, useRef, useState } from '@a-cloud/ui'
+import { bring, LARGEST_IMPORT, REASONS } from '@/data/bring'
 import type { CalendarInfo } from '@/engine/model'
+import type { ImportResult } from '@/host/api'
 import { useEnv } from '@/state/env'
 
 type Props = { calendar: CalendarInfo; tell: (message: string) => void; onDone: () => void; onClose: () => void }
+type Upload = { id: string; size: number }
 
 const ACCEPTED = '.ics,.csv,text/calendar,text/csv'
 
 export function Import({ calendar, tell, onDone, onClose }: Props) {
   const { t, displayZone } = useEnv()
   const call = useCall()
-  const [percent, setPercent] = useState<number | null>(null)
+  const isClosed = useRef(false)
+  const [share, setShare] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const take = async (files: ReadonlyArray<{ id: string }>) => {
-    if (files.length === 0) return
+  const [result, setResult] = useState<ImportResult | null>(null)
+  const percent = Math.floor((share ?? 0) * 100)
+  const summary = ({ added, updated }: ImportResult) => [t('cal.import.added', { n: added }), ...(updated > 0 ? [t('cal.import.updated', { n: updated })] : [])].join(', ')
+  const run = async (file: string) => {
     let reached = 0
-    const progress = (done: number) => {
-      reached = done
-      setPercent(done)
+    const onShare = (next: number) => {
+      reached = next
+      setShare(next)
     }
-    setError(null)
-    progress(0)
+    const ask = async (path: string, body: object) => (await call('post', path, body, { files: [file] })).data
+    onShare(0)
     try {
-      const { data } = await call('post', '/import/text', {}, { files: files.map(({ id }) => id) })
-      if (typeof data !== 'string') throw new Error('no text')
-      const { ics, skipped } = data.includes('BEGIN:VCALENDAR') ? { ics: data, skipped: 0 } : icsOfCsv(data, displayZone)
-      const done = await calendarsApi.importFile(calendar.id, ics, progress)
-      const more = ([['updated', done.updated], ['skipped', done.skipped + skipped]] as const).filter(([, n]) => n > 0).map(([what, n]) => t(`cal.import.${what}`, { n }))
-      tell([t('cal.import.added', { n: done.added }), ...more].join(', '))
-      onClose()
+      const { sum, isWhole } = await bring({ calendar: calendar.id, zone: displayZone, ask, onShare, isStopped: () => isClosed.current })
+      if (!isWhole) tell(t('cal.import.halted'))
+      else if (isClosed.current) tell(summary(sum))
+      else if (sum.skipped > 0) setResult(sum)
+      else {
+        tell(summary(sum))
+        onClose()
+      }
     } catch {
-      setError(reached > 0 ? t('cal.import.stopped', { percent: reached }) : t('cal.import.failed'))
-      setPercent(null)
+      const message = reached > 0 ? t('cal.import.stopped', { percent: Math.floor(reached * 100) }) : t('cal.import.failed')
+      if (isClosed.current) tell(message)
+      else setError(message)
     }
+    setShare(null)
     onDone()
   }
+  const close = () => {
+    isClosed.current = true
+    onClose()
+  }
+  const take = ([file]: readonly Upload[]) => {
+    if (!file) return share === null ? undefined : close()
+    setResult(null)
+    setError(file.size > LARGEST_IMPORT ? t('cal.import.tooLarge') : null)
+    if (file.size <= LARGEST_IMPORT) void run(file.id)
+  }
   return (
-    <Dialog open title={t('cal.import')} description={calendar.name.slice(0, 500)} onClose={onClose}>
+    <Dialog open title={t('cal.import')} description={calendar.name.slice(0, 500)} onClose={close}>
       <Stack gap={3}>
-        <FileField label={t('cal.import')} accept={ACCEPTED} disabled={percent !== null} {...(error ? { error } : {})} onChange={(files) => void take(files)} />
-        {percent === null ? null : (
+        {result ? null : <FileField label={t('cal.import')} accept={ACCEPTED} disabled={share !== null} {...(error ? { error } : {})} onChange={take} />}
+        {share === null ? null : (
           <>
-            <ProgressBar label={t('cal.import.running', { percent })} value={percent} />
+            <ProgressBar label={t('cal.import.running', { percent })} value={share} />
             <Text tone="muted" size="small">{t('cal.import.running', { percent })}</Text>
           </>
         )}
+        {result ? (
+          <>
+            <Text>{summary(result)}</Text>
+            <Text>{t('cal.import.skipped', { n: result.skipped })}</Text>
+            {REASONS.filter((reason) => result.why[reason] > 0).map((reason) => (
+              <Text key={reason} tone="muted" size="small">{t(`cal.import.why.${reason}`, { n: result.why[reason] })}</Text>
+            ))}
+          </>
+        ) : null}
         <Row align="end">
-          <Button onPress={onClose}>{t('cal.close')}</Button>
+          <Button onPress={close}>{t(share === null ? 'cal.close' : 'cal.cancel')}</Button>
         </Row>
       </Stack>
     </Dialog>

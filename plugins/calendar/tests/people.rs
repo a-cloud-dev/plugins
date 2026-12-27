@@ -28,7 +28,6 @@ fn nobody_reaches_the_calendar_of_somebody_else() {
     for (method, address) in [
         (Method::Delete, one.clone()),
         (Method::Get, format!("{one}/shares")),
-        (Method::Get, format!("{one}/export")),
     ] {
         let answer = w.visit(method, &address, &json!({}));
         let refused = matches!(
@@ -37,6 +36,15 @@ fn nobody_reaches_the_calendar_of_somebody_else() {
         );
         assert!(refused, "{address}: {answer:?}");
     }
+    assert!(w.refused(Method::Post, "/exports", &json!({"calendar": own})));
+    w.act(ANNA);
+    let begun = w.call(Method::Post, "/exports", &json!({"calendar": own}));
+    let file = format!("/exports/{}", begun["id"]);
+    w.act(BEN);
+    assert!(!matches!(
+        w.visit(Method::Get, &file, &json!({})),
+        Answer::Page(_)
+    ));
     w.act(ANNA);
     assert_eq!(w.events(MARCH, APRIL)[0]["title"], "Secret");
 }
@@ -77,7 +85,7 @@ fn whoever_sees_only_free_and_busy_learns_no_titles() {
 
     let seen = Value::from(w.events(MARCH, APRIL)).to_string();
     let found = w.read("/search?q=Surprise");
-    let exported = w.visit(Method::Get, &format!("/calendars/{own}/export"), &json!({}));
+    let exported = w.visit(Method::Post, "/exports", &json!({"calendar": own}));
 
     assert!(!seen.contains("Surprise"), "{seen}");
     assert!(!found.to_string().contains("Surprise"), "{found}");

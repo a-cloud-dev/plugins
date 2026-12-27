@@ -1,19 +1,27 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use acloud::Result;
 
 use super::PRODUCT;
 use super::finish::finish;
+use super::skipped::Skipped;
 use super::tree::{self, Item, Node, Prop};
 
-pub const MAX_FEED_EVENTS: usize = 5_000;
-const ENTRIES: [&str; 2] = ["VEVENT", "VTODO"];
-const MAX_OBJECT_BYTES: usize = 900 * 1024;
+pub(super) const ENTRIES: [&str; 2] = ["VEVENT", "VTODO"];
+pub(super) const FOOT: &str = "END:VCALENDAR\r\n";
+pub const LARGEST_ENTRY: usize = 900 * 1024;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Split {
     pub objects: Vec<Entry>,
-    pub skipped: usize,
+    pub skipped: Skipped,
+}
+
+impl Split {
+    pub fn add(&mut self, other: Self) {
+        self.objects.extend(other.objects);
+        self.skipped = self.skipped.plus(&other.skipped);
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -45,13 +53,13 @@ pub fn split(text: &str) -> Result<Split> {
         .collect();
     let mut groups: Vec<(String, Vec<&Node>)> = Vec::new();
     let mut places: HashMap<String, usize> = HashMap::new();
-    let mut skipped = 0;
+    let mut skipped = Skipped::default();
     for event in root
         .nodes()
         .filter(|node| ENTRIES.contains(&node.name.as_str()))
     {
         let Some(uid) = uid_of(event) else {
-            skipped += 1;
+            skipped.nameless += 1;
             continue;
         };
         match places.get(&uid) {
@@ -62,8 +70,6 @@ pub fn split(text: &str) -> Result<Split> {
             }
         }
     }
-    skipped += groups.len().saturating_sub(MAX_FEED_EVENTS);
-    groups.truncate(MAX_FEED_EVENTS);
     let mut objects = Vec::new();
     for (uid, members) in groups {
         let mut node = calendar_node();
@@ -76,42 +82,13 @@ pub fn split(text: &str) -> Result<Split> {
         node.items
             .extend(members.into_iter().map(|event| Item::Node(event.clone())));
         let data = finish(node);
-        if data.len() > MAX_OBJECT_BYTES {
-            skipped += 1;
+        if data.len() > LARGEST_ENTRY {
+            skipped.large += 1;
         } else {
             objects.push(Entry { uid, data });
         }
     }
     Ok(Split { objects, skipped })
-}
-
-pub fn merge(name: &str, objects: &[String]) -> String {
-    let parts: Vec<Node> = objects
-        .iter()
-        .filter_map(|data| tree::parse(data).ok())
-        .collect();
-    let mut root = calendar_node();
-    root.push(Prop::new("CALSCALE", &[], "GREGORIAN"));
-    if !name.is_empty() {
-        root.push(Prop::new("X-WR-CALNAME", &[], &tree::escape(name)));
-    }
-    let mut seen = HashSet::new();
-    for part in &parts {
-        for zone in part.nodes().filter(|node| node.name == "VTIMEZONE") {
-            if seen.insert(zone.text("TZID").unwrap_or_default()) {
-                root.items.push(Item::Node(zone.clone()));
-            }
-        }
-    }
-    for part in &parts {
-        for event in part
-            .nodes()
-            .filter(|node| ENTRIES.contains(&node.name.as_str()))
-        {
-            root.items.push(Item::Node(event.clone()));
-        }
-    }
-    root.render()
 }
 
 #[cfg(test)]
@@ -123,7 +100,7 @@ mod tests {
     #[test]
     fn a_feed_is_split_by_uid_with_the_zones_it_uses() {
         let split = split(FEED).unwrap();
-        assert_eq!(split.skipped, 1);
+        assert_eq!(split.skipped.nameless, 1);
         assert_eq!(split.objects.len(), 2);
         let first = &split.objects[0];
         assert_eq!(first.uid, "a");
@@ -139,22 +116,5 @@ mod tests {
         let data = split(bare).unwrap().objects.remove(0).data;
         assert_eq!(data.matches("BEGIN:VTIMEZONE").count(), 1);
         assert!(data.contains("TZOFFSETTO:+0200"));
-    }
-
-    #[test]
-    fn merging_the_parts_keeps_each_zone_once() {
-        let split = split(FEED).unwrap();
-        let parts: Vec<String> = split
-            .objects
-            .iter()
-            .map(|entry| entry.data.clone())
-            .collect();
-        let merged = merge(
-            "Team",
-            &[parts[0].clone(), parts[0].clone(), parts[1].clone()],
-        );
-        assert_eq!(merged.matches("BEGIN:VTIMEZONE").count(), 1);
-        assert_eq!(merged.matches("BEGIN:VEVENT").count(), 5);
-        assert!(merged.contains("X-WR-CALNAME:Team"));
     }
 }

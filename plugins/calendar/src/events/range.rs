@@ -1,9 +1,10 @@
 use acloud::log;
 use acloud::prelude::*;
 
-use super::shown;
+use super::readable;
 use crate::ical::EventView;
 use crate::provider;
+use crate::room::{self, Room};
 
 const LONGEST_SPAN: i64 = 420 * 86_400;
 
@@ -57,15 +58,20 @@ pub fn check_span(from: i64, to: i64) -> Result<()> {
 pub fn between(asked: &Asked) -> Result<EventRange> {
     check_span(asked.from, asked.to)?;
     let span = provider::held_between((asked.from, asked.to), asked.after.as_deref())?;
-    let events = span
-        .events
-        .iter()
-        .filter_map(|object| {
-            shown(object)
-                .inspect_err(|error| log::warn!("unreadable event: {}", error.message()))
-                .ok()
-        })
-        .collect();
+    let mut room = Room::of(room::EVENTS);
+    let mut events = Vec::new();
+    let mut last = None;
+    for object in &span.events {
+        match readable(object) {
+            Ok(view) if room.takes(&view)? => events.push(view),
+            Ok(_) if !events.is_empty() => {
+                return Ok(EventRange { events, next: last });
+            }
+            Ok(_) => log::warn!("an event is too large to be shown"),
+            Err(error) => log::warn!("unreadable event: {}", error.message()),
+        }
+        last = Some(object.id.to_string());
+    }
     Ok(EventRange {
         events,
         next: span.next,
