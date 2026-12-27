@@ -17,6 +17,8 @@ const ROAD: &str = "strasse";
 const ROADS: &str = "strassen";
 const LEAST: usize = 3;
 const PARTS: usize = 4;
+const ABLE: [&str; 6] = ["bar", "bare", "barer", "baren", "barem", "bares"];
+const ABILITY: [&str; 2] = ["barkeit", "barkeiten"];
 const AFTER: [&str; 6] = ["", "s", "n", "ne", "nen", "sche"];
 
 pub struct German {
@@ -92,13 +94,33 @@ impl German {
         let not = lower
             .strip_prefix("un")
             .is_some_and(|rest| self.has(rest, TRAIT));
-        let done = BEFORE.iter().any(|before| {
+        tail_is_plain
+            && (not
+                || self.done(&lower)
+                || self.doable(&lower, big(word))
+                || counted(&lower)
+                || self.compound(&lower, big(word), PARTS))
+    }
+
+    fn done(&self, lower: &str) -> bool {
+        BEFORE.iter().any(|before| {
             let rest = lower.strip_prefix(before);
             let after = rest.and_then(|rest| rest.strip_prefix("zu"));
-            rest.is_some_and(|rest| self.has(rest, VERB))
+            rest.is_some_and(|rest| self.has(rest, VERB) || self.done(rest))
                 || after.is_some_and(|rest| rest.ends_with('n') && self.has(rest, VERB))
-        });
-        tail_is_plain && (not || done || counted(&lower) || self.compound(&lower, big(word), PARTS))
+        })
+    }
+
+    fn doable(&self, lower: &str, noun: bool) -> bool {
+        let ends = ABLE
+            .iter()
+            .chain(if noun { ABILITY.iter() } else { [].iter() });
+        ends.filter_map(|end| lower.strip_suffix(end)).any(|stem| {
+            [stem, stem.strip_prefix("un").unwrap_or(stem)]
+                .map(|stem| format!("{stem}en"))
+                .iter()
+                .any(|verb| self.has(verb, VERB) || self.done(verb))
+        })
     }
 
     fn has(&self, word: &str, kind: u8) -> bool {

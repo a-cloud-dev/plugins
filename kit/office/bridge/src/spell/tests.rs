@@ -43,6 +43,19 @@ fn joined_words_and_numbers_are_right() -> Tried {
 }
 
 #[test]
+fn what_can_be_done_with_a_thing_is_right() -> Tried {
+    let speller = speller()?;
+    let text = "Alles ist auffindbar, auswählbar und unverschiebbar. Die wiederauffindbaren \
+        Notizen, ein anpassbares Raster. Auffindbarkeit";
+    assert_eq!(wrong(&speller, text, "de-DE"), Vec::<&str>::new());
+    assert_eq!(
+        wrong(&speller, "auffintbar erkembar", "de-DE"),
+        ["auffintbar", "erkembar"]
+    );
+    Ok(())
+}
+
+#[test]
 fn slips_are_found_and_the_right_word_comes_first() -> Tried {
     let speller = speller()?;
     let pairs = [
