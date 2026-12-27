@@ -52,12 +52,8 @@ export const setup: Texts = {
     templateHint: ['New issues of this type start with this text.', 'Neue Vorgänge dieses Typs beginnen mit diesem Text.'],
   },
   member: {
-    add: ['Add a person or a group', 'Person oder Gruppe hinzufügen'],
-    choose: ['Choose a person', 'Person wählen'],
     everyone: ['Everyone', 'Alle'],
-    group: ['Group', 'Gruppe'],
     remove: ['Remove member', 'Mitglied entfernen'],
-    role: ['Role', 'Rolle'],
   },
   project: {
     archive: ['Archive project', 'Projekt archivieren'],
@@ -86,6 +82,11 @@ export const setup: Texts = {
     admin: ['Administrator', 'Administrator'],
     member: ['Member', 'Mitglied'],
     viewer: ['Viewer', 'Betrachter'],
+  },
+  roleHint: {
+    admin: ['Works on issues and changes the settings', 'Bearbeitet Vorgänge und ändert die Einstellungen'],
+    member: ['Works on issues', 'Bearbeitet Vorgänge'],
+    viewer: ['Only reads', 'Liest nur'],
   },
   right: {
     archive: ['Archive issues', 'Archivieren'],
@@ -158,7 +159,6 @@ export const setup: Texts = {
     level: ['Level', 'Ebene'],
     look: ['Icon', 'Symbol'],
     members: ['People', 'Personen'],
-    membersHint: ['Administrators change settings, members edit issues, viewers read.', 'Administratoren ändern Einstellungen, Mitglieder bearbeiten Vorgänge, Betrachter lesen.'],
     moveLeft: ['Move left', 'Nach links'],
     moveUp: ['Move up', 'Nach oben'],
     newColumn: ['New column', 'Neue Spalte'],
