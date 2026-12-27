@@ -157,10 +157,8 @@ export const general: Texts = {
     save: ['Save filter', 'Filter speichern'],
     shareAction: ['Share', 'Teilen'],
     shareTitle: ['Share filter “{name}”', 'Filter „{name}“ teilen'],
-    shareWith: ['Share with a person or group', 'Mit Person oder Gruppe teilen'],
     sharedWith: ['Shared with', 'Geteilt mit'],
     text: ['Filter issues', 'Vorgänge filtern'],
-    unshare: ['Stop sharing', 'Nicht mehr teilen'],
   },
   group: {
     assignee: ['Assignee', 'Bearbeiter'],
@@ -232,7 +230,6 @@ export const general: Texts = {
     'results.other': ['{n} results', '{n} Ergebnisse'],
     'start.mine': ['My open issues', 'Meine offenen Vorgänge'],
     'start.recent': ['Changed this week', 'Diese Woche geändert'],
-    suggestions: ['Query suggestions', 'Abfrage-Vorschläge'],
   },
   save: {
     '': ['Save', 'Speichern'],

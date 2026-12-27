@@ -33,7 +33,8 @@ test('everyone stands among the people of a project with a name and a level that
   const page = await openPage({ view: 'ProjectSettings', data: { frame: { me: 'maya', projects: [project], filters: [] }, project, config, boards: [], people: [], rules: [], runs: [], forms: [], days_off: { weekdays: [], dates: [] }, drawing: {}, shared: { from: null, with: [], hidden: 0 } } })
   await page.fire(page.find('Tabs', 'Settings'), 'change', 'members')
 
-  await page.change(page.find('Select', 'Role: Everyone'), 'member')
+  expect(page.find('Access').props.entries).toMatchObject([{ title: 'Maya', role: 'admin' }, { title: 'Everyone', role: 'viewer', group: true }])
+  await page.fire(page.find('Access'), 'role', { id: 'everyone', role: 'member' })
 
   expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/WEB/members', data: { member: { id: 9, role: 'member' } } })
   page.close()
