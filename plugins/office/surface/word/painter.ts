@@ -1,4 +1,4 @@
-import type { Engine } from '../core/engine.ts'
+import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 import type { View } from './session.ts'
 
 type Span = { top: number; bottom: number }

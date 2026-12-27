@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import type { Engine } from './engine.ts'
+import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 import { Speller } from './speller.ts'
 
 const packed = () => new Response(new Response(new Uint8Array([1, 2, 3])).body?.pipeThrough(new CompressionStream('gzip')))

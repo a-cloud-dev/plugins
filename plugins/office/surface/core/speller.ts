@@ -1,4 +1,4 @@
-import type { Engine } from './engine.ts'
+import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 
 export class Speller {
   private coming = new Map<string, Promise<boolean>>()

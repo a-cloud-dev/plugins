@@ -443,6 +443,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "office-pdf-shared"
+version = "0.1.0"
+dependencies = [
+ "acloud",
+]
+
+[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -470,6 +477,7 @@ name = "pdf"
 version = "0.3.2"
 dependencies = [
  "acloud",
+ "office-pdf-shared",
 ]
 
 [[package]]

@@ -2,6 +2,8 @@ use acloud::db::statement;
 use acloud::files::Entry;
 use acloud::prelude::*;
 
+pub use office_pdf_shared::{file_gone, forget, keep_place, pin, place};
+
 #[derive(Table)]
 #[table(unique(person, file), index(person, pinned, seen))]
 pub struct Opened {
@@ -63,40 +65,8 @@ pub fn remember(entry: &Entry) -> Result<()> {
     Ok(())
 }
 
-pub fn pin(file: &str, pinned: bool) -> Result<()> {
-    statement(r#"UPDATE "opened" SET "pinned" = $3 WHERE "person" = $1 AND "file" = $2"#)
-        .bind(me()?.id)
-        .bind(file.to_owned())
-        .bind(pinned)
-        .execute()?;
-    Ok(())
-}
-
-pub fn forget(file: &str) -> Result<()> {
-    statement(r#"DELETE FROM "opened" WHERE "person" = $1 AND "file" = $2"#)
-        .bind(me()?.id)
-        .bind(file.to_owned())
-        .execute()?;
-    Ok(())
-}
-
-pub fn file_gone(file: &str) -> Result<()> {
-    statement(r#"DELETE FROM "opened" WHERE "file" = $1"#)
-        .bind(file.to_owned())
-        .execute()?;
-    statement(r#"DELETE FROM "place" WHERE "folder" = $1"#)
-        .bind(file.to_owned())
-        .execute()?;
-    Ok(())
-}
-
 pub fn person_gone(person: &str) -> Result<()> {
-    statement(r#"DELETE FROM "opened" WHERE "person" = $1"#)
-        .bind(person.to_owned())
-        .execute()?;
-    statement(r#"DELETE FROM "place" WHERE "person" = $1"#)
-        .bind(person.to_owned())
-        .execute()?;
+    office_pdf_shared::person_gone(person)?;
     statement(r#"DELETE FROM "signature" WHERE "person" = $1"#)
         .bind(person.to_owned())
         .execute()?;
@@ -124,22 +94,6 @@ pub fn keep_signature(drawing: Option<&str>) -> Result<()> {
     )
     .bind(person)
     .bind(drawing.to_owned())
-    .execute()?;
-    Ok(())
-}
-
-pub fn place() -> Result<Option<String>> {
-    let found = Place::query().filter(Place::PERSON.eq(me()?.id)).all()?;
-    Ok(found.into_iter().next().map(|place| place.folder))
-}
-
-pub fn keep_place(folder: &str) -> Result<()> {
-    statement(
-        r#"INSERT INTO "place" ("person", "folder") VALUES ($1, $2)
-           ON CONFLICT ("person") DO UPDATE SET "folder" = excluded."folder""#,
-    )
-    .bind(me()?.id)
-    .bind(folder.to_owned())
     .execute()?;
     Ok(())
 }

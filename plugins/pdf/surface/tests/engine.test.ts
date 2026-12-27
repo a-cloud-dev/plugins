@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { Engine, UNLOADED } from '../core/engine.ts'
+import { Engine, UNLOADED } from '../../../../kit/shared/surface/engine.ts'
 
 const ASSETS = 'https://cloud.example/assets/'
 
@@ -30,4 +30,28 @@ test('a part that does not arrive has one name, whether its code or its program 
   vi.stubGlobal('fetch', () => Promise.resolve(new Response('code')))
   expect(await reasonOf()).toBe(UNLOADED)
   expect(Failing.stopped).toBe(1)
+})
+
+test('every file an engine needs is handed to it, and parts of an answer arrive one by one', async () => {
+  const sent: unknown[][] = []
+  class Answering {
+    onmessage: ((event: { data: unknown }) => void) | null = null
+    onerror: (() => void) | null = null
+    postMessage({ id, method, args }: { id: number; method: string; args: unknown[] }): void {
+      sent.push(args)
+      queueMicrotask(() => {
+        if (method === 'pages') for (const part of [1, 2]) this.onmessage?.({ data: { id, part } })
+        this.onmessage?.({ data: { id, value: 'done' } })
+      })
+    }
+    terminate(): void {}
+  }
+  vi.stubGlobal('Worker', Answering)
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response('code')))
+  const engine = await Engine.start('grid', ASSETS, () => undefined, ['wasm', 'rest.wasm'])
+  expect(sent[0]).toEqual([`${ASSETS}grid.wasm`, `${ASSETS}grid.rest.wasm`])
+  const parts: number[] = []
+  expect(await engine.each<number>('pages', (part) => parts.push(part))).toBe('done')
+  expect(parts).toEqual([1, 2])
+  expect(engine.assets).toBe(ASSETS)
 })

@@ -1,6 +1,6 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Engine, EngineError } from '../core/engine.ts'
+import { Engine, EngineError } from '../../../../kit/shared/surface/engine.ts'
 import type { OpenFile } from '../core/file.ts'
 import type { Loss } from '../core/keeping.ts'
 import { Saving } from '../core/saving.ts'
@@ -18,6 +18,8 @@ const PASSWORD = /password/i
 const WRONG = /wrong|incorrect/i
 const CHECK_MS = 700
 
+const PARTS = ['wasm', 'rest.wasm']
+
 export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceArea<OpenFile>, file: OpenFile, requests: { current: (request: Request) => void }, orders: () => readonly Order[]) {
   const [held, setHeld] = useState<Held<S>>({ step: 'loading', reason: null, opened: null })
   const bytes = useRef<ArrayBuffer | null>(null)
@@ -33,7 +35,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
     let second: Engine | null = null
     try {
       await first.call('whole')
-      second = await Engine.start(start.engine, surface.assets, () => undefined)
+      second = await Engine.start(start.engine, surface.assets, () => undefined, PARTS)
       return await second.call<Loss[]>('losses', file.name, new Uint8Array(before), password)
     } catch (cause) {
       return cause instanceof EngineError && cause.crashed ? [] : null
@@ -44,7 +46,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
   const again = () => load()
   const begin = useCallback(() => {
     const running = { crashed: () => undefined as void }
-    return { running, engine: Engine.start(start.engine, surface.assets, () => running.crashed()) }
+    return { running, engine: Engine.start(start.engine, surface.assets, () => running.crashed(), PARTS) }
   }, [start, surface])
   const open = useCallback(
     async (password?: string, { running, engine: starting } = begin()) => {

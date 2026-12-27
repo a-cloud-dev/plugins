@@ -1,4 +1,4 @@
-import type { Engine } from './engine.ts'
+import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 import type { Wardrobe } from './fonts.ts'
 import { Keymap, type Command } from './keys.ts'
 import { Speller } from './speller.ts'

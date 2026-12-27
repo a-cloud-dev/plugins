@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import type { Engine } from '../core/engine.ts'
+import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 import { WordSession } from './session.ts'
 
 const slowEngine = () => {

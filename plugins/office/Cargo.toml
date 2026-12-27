@@ -9,6 +9,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 acloud = { path = "../../.sdk/crates/acloud" }
+office-pdf-shared = { path = "../../kit/shared" }
 
 [dev-dependencies]
 acloud = { path = "../../.sdk/crates/acloud", features = ["testing"] }

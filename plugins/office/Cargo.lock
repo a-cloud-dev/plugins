@@ -447,6 +447,14 @@ name = "office"
 version = "0.5.5"
 dependencies = [
  "acloud",
+ "office-pdf-shared",
+]
+
+[[package]]
+name = "office-pdf-shared"
+version = "0.1.0"
+dependencies = [
+ "acloud",
 ]
 
 [[package]]

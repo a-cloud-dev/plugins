@@ -1,4 +1,4 @@
-import { Engine } from '../core/engine.ts'
+import { Engine } from '../../../../kit/shared/surface/engine.ts'
 import type { Words } from '../core/words.ts'
 import type { Host } from './host.ts'
 import { leansOf, MEASURED, readPages, scaleOf, type Reader, type Scan, type Table } from './scans.ts'

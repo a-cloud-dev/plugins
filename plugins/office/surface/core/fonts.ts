@@ -1,4 +1,4 @@
-import type { Engine } from './engine.ts'
+import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 
 const STYLES: readonly (readonly [string, FontFaceDescriptors])[] = [
   ['Regular', {}],

@@ -1,4 +1,4 @@
-import type { Engine } from '../core/engine.ts'
+import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 import { Wardrobe } from '../core/fonts.ts'
 import { Session, type Params, type Request } from '../core/session.ts'
 import { pieces } from '../core/typing.ts'

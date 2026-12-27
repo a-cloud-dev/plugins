@@ -1,5 +1,5 @@
 import { hindrancesOf, type Hindrance } from './archive.ts'
-import { Engine } from '../core/engine.ts'
+import { Engine } from '../../../../kit/shared/surface/engine.ts'
 import { Drafts } from '../core/drafts.ts'
 import { Store } from '../core/store.ts'
 import { isProtected, isSigned, isWhole } from '../core/facts.ts'

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
-import { Engine, EngineError, UNLOADED } from '../core/engine.ts'
+import { Engine, EngineError, UNLOADED } from '../../../../kit/shared/surface/engine.ts'
 import type { OpenFile } from '../core/file.ts'
 import { Saving } from '../core/saving.ts'
 import { Together } from '../core/together.ts'

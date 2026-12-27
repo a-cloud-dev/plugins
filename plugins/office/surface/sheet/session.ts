@@ -1,6 +1,6 @@
 import type { Words } from '../core/words.ts'
 import { refusal } from './refusals.ts'
-import type { Engine } from '../core/engine.ts'
+import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 import { hangFonts } from '../core/fonts.ts'
 import { Session, type Params, type Request } from '../core/session.ts'
 import type { Chosen, Frame, Status, Style, View, Window } from './types.ts'

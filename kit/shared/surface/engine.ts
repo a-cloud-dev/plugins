@@ -1,4 +1,6 @@
-type Args = readonly unknown[]
+export type Args = readonly unknown[]
+
+export const UNLOADED = 'unloaded'
 
 export class EngineError extends Error {
   constructor(
@@ -9,8 +11,8 @@ export class EngineError extends Error {
   }
 }
 
-type Waiting = { resolve: (value: unknown) => void; reject: (cause: Error) => void }
-type Reply = { id: number; value?: unknown; error?: string; crashed?: boolean }
+type Waiting = { resolve: (value: unknown) => void; reject: (cause: Error) => void; part?: (part: unknown) => void }
+type Reply = { id: number; value?: unknown; part?: unknown; error?: string; crashed?: boolean }
 
 export class Engine {
   private waiting = new Map<number, Waiting>()
@@ -26,14 +28,20 @@ export class Engine {
     worker.onerror = () => this.fail('the engine stopped')
   }
 
-  static async start(name: string, assets: string, crashed: () => void): Promise<Engine> {
-    const answer = await fetch(new URL(`${name}.js`, assets))
-    if (!answer.ok) throw new EngineError('the engine did not load', false)
-    const address = URL.createObjectURL(new Blob([await answer.text()], { type: 'text/javascript' }))
+  static async start(name: string, assets: string, crashed: () => void, needs: readonly string[] = ['wasm']): Promise<Engine> {
+    const code = await fetch(new URL(`${name}.js`, assets)).then((answer) => (answer.ok ? answer.text() : null), () => null)
+    if (code === null) throw new EngineError(UNLOADED, false)
+    const address = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
     const engine = new Engine(new Worker(address), assets, crashed)
-    await engine.call('start', new URL(`${name}.wasm`, assets).href, new URL(`${name}.rest.wasm`, assets).href)
-    URL.revokeObjectURL(address)
-    return engine
+    try {
+      await engine.call('start', ...needs.map((ending) => new URL(`${name}.${ending}`, assets).href))
+      return engine
+    } catch {
+      engine.stop()
+      throw new EngineError(UNLOADED, false)
+    } finally {
+      URL.revokeObjectURL(address)
+    }
   }
 
   call<T>(method: string, ...args: Args): Promise<T> {
@@ -45,14 +53,23 @@ export class Engine {
     })
   }
 
+  each<T>(method: string, part: (part: T) => void, ...args: Args): Promise<unknown> {
+    const id = this.next
+    const all = this.call(method, ...args)
+    const waiting = this.waiting.get(id)
+    if (waiting) waiting.part = part as (part: unknown) => void
+    return all
+  }
+
   stop(): void {
     this.stopped = true
     this.worker.terminate()
     this.drop('the engine stopped')
   }
 
-  private settle({ id, value, error, crashed }: Reply): void {
+  private settle({ id, value, part, error, crashed }: Reply): void {
     const waiting = this.waiting.get(id)
+    if (part !== undefined) return waiting?.part?.(part)
     this.waiting.delete(id)
     if (error === undefined) return waiting?.resolve(value)
     waiting?.reject(new EngineError(error, crashed === true))
