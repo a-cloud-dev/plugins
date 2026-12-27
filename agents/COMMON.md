@@ -1,0 +1,33 @@
+# One app, made excellent: rules for all five
+
+You work on ONE app of a.cloud: `plugins/<app>` in this repository. Four others do the same beside you with theirs. The aim: somebody who comes from the product named in your order finds everything where they expect it, it looks finished on a desk and on a phone, and it feels like one suite with the other apps.
+
+## Order of work
+1. Read `AGENTS.md` of a-cloud-dev/a.cloud, the guide of a-cloud-dev/sdk (`guide/`), and your app. Start it with `acloud-plugin dev` on Linux and use it for half an hour as a person would, at 1440 and 375 px, light and dark, German and English. Make example data yourself.
+2. Write `agents/status/<app>.md` on your branch: the ten things that disturb most, most used first, each with a picture. No code before this list. Then start with the first; do not wait for an answer.
+3. **Small hand-overs:** one screen or one flow each, on a branch `app/<app>-<what>` from main, with a picture before and after, what was checked and what not. The lead reads each, merges it and answers in `agents/<app>.md` of the branch `lead/briefs`. Go on with the next at once, on a new branch from the one before if it needs it.
+
+## Look and handling
+- **Material 3 as in Google Workspace, from the kit only** (`@a-cloud/ui`, `surface.css`). No own buttons, fields, menus, dialogs, colours or sizes. What the kit has and the app builds by hand is replaced first; that alone removes much code.
+- **Something missing in the kit is asked for, never built in the app:** three lines in your status under "Needs from the kit" (what, where, which other app too). Work on something else meanwhile.
+- One top bar. Few things at once on the screen, the rest behind a menu. An empty page says what to do. An error says what happened and what helps. Nothing jumps while loading.
+- Keyboard, focus and names for a screen reader in every change. On a phone: targets of 44 px, nothing cut off.
+- Words are short and plain, no technical terms, both languages.
+
+## Code
+- Shorter afterwards than before, if possible. No comments. Rust files up to 400 lines, web files up to 300, functions up to 60. No type assertions. SQL and data access as the SDK does it.
+- A test before the change, red first; a real PostgreSQL, no mocks of own code. **Run only the tests of your app that touch the change;** `./build.sh test <app>` once before a hand-over.
+- Speed: a change must not add queries to a page without a reason; say the number before and after where you touched data.
+- Test data is made by you or publicly licensed with its source. No personal files, no real addresses. No secrets in code, output or status.
+
+## Limits
+- You change `plugins/<app>` and your status, nothing else. Not `kit/`, not other apps, not a.cloud, not the SDK. Needs there go into the status.
+- Never push to main, never start GitHub Actions, no releases, no pull requests, no issues, no writing to people. No `@name` in texts.
+- What you may not do, you say; you do not look for a way around it.
+- A security fault is not written into the public status: say only "a fault to tell the lead" with the file, and stop there until the lead asks.
+- Nothing is in use anywhere: old ways are deleted, not kept beside the new ones.
+
+## State on 27 December 2026
+- Start from main of this repository (`df9b05c7`). a.cloud main is `14bfb1fe5` with kit 0.112.1, level 109; SDK main is `7037fc2`.
+- On their way into main: access to a thing (level 110), the bar for chosen things in a surface (111), one emoji picker with reactions (112). Until `sdk.commit` names them, take other points first.
+- Commit addresses: use the noreply address of your session, never a private one.
