@@ -6,7 +6,7 @@ import { localDay, useText, weekday } from './model.ts'
 import type { CalendarData, Config, IssueRow } from './types.ts'
 
 const UNDATED = 'none'
-const FIELDS = ['priority', 'points', 'parent']
+const FIELDS = ['priority']
 
 type Move = Parameters<NonNullable<ComponentProps<'Board'>['onMove']>>[0]
 

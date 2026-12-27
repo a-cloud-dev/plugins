@@ -43,7 +43,7 @@ test('a shared address narrows the board and a card shows two labels and the num
 
   const [card] = page.find('Board', 'Website').props.cards
   expect(cards(page)).toEqual(['1'])
-  expect(card?.marks?.map((mark) => 'text' in mark && mark.text)).toEqual(['#a', '#b', '+2'])
+  expect(card?.marks?.map((mark) => 'text' in mark && mark.text)).toEqual([false, 'WEB-1', '#a', '#b', '+2', false])
   expect(choiceOf(writtenOf({ ...choiceOf(''), labels: ['x,y:z'], people: [''] }))).toMatchObject({ labels: ['x,y:z'], people: [''] })
   page.close()
 })

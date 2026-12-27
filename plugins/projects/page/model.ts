@@ -173,6 +173,11 @@ export function usualType<T extends { name: string; level: number }>(types: T[])
 export const may = (project: ProjectView, right: keyof Rights): boolean => project.role >= project.rights[right]
 
 const NEAR_DAYS = 2
+const PRESSING_DAYS = 7
+
+export function isPressing({ dueDate, resolved }: Pick<IssueRow, 'dueDate' | 'resolved'>): boolean {
+  return dueDate !== null && !resolved && dueDate <= localDay(Date.now() / 1000 + PRESSING_DAYS * DAY_SECONDS)
+}
 
 export function dueSignal({ dueDate, resolved }: Pick<IssueRow, 'dueDate' | 'resolved'>): { signal?: Signal } {
   if (dueDate === null || resolved) return {}

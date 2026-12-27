@@ -94,7 +94,7 @@ test('a card shows the own fields the board has chosen', () => {
   const words = { 'prj.locale': 'en' } as Record<string, string>
   const look = { types: config.types, t: (key: string) => words[key] ?? key, fields: ['components', 'own:Unit cost', 'own:Crew', 'own:Gone'] }
   const { marks } = cardOf(look, { reporterId: null, ...issue(1, 10, 'maya'), more })
-  expect(marks.map((mark) => ('text' in mark ? mark.text : ''))).toEqual(['Pier, Dock', 'Unit cost: 12.50\u00a0€', 'Crew: Maya Lind, Jonas Berg'])
+  expect(marks.flatMap((mark) => ('text' in mark ? [mark.text] : []))).toEqual(['WEB-1', 'Pier, Dock', 'Unit cost: 12.50\u00a0€', 'Crew: Maya Lind, Jonas Berg'])
 })
 
 test('choices made while one is still being sent go out in order, the newest last', async () => {

@@ -130,7 +130,7 @@ fn ended(loaded: &mut Loaded, bulk: &Bulk) -> Result<()> {
 fn one(id: i64, bulk: &Bulk) -> Result<bool> {
     if let Some(given) = &bulk.given {
         let issue = held(id, Level::Member)?.issue;
-        if !given.still_holds(issue.id)? {
+        if !given.still_holds(issue.id, bulk.status_id)? {
             return Ok(false);
         }
     }

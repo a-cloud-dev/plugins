@@ -110,3 +110,22 @@ fn undo_works_after_the_person_given_has_left_the_project() {
     let undo = json!({"ids": [one], "patch": {"assigneeId": null}, "given": given});
     assert_eq!(told(&w.send("/issue/bulk", undo)), [1, 0, 0]);
 }
+
+#[test]
+fn undo_opens_an_issue_only_while_its_result_is_the_usual_one() {
+    let mut w = World::new();
+    w.project("WEB");
+    let (one, two) = (w.issue("WEB", "One"), w.issue("WEB", "Two"));
+    let todo = w.named("WEB", "statuses", "To Do");
+    let done = w.named("WEB", "statuses", "Done");
+    w.send("/issue/bulk", json!({"ids": [one, two], "statusId": done}));
+    w.send(
+        "/issue/bulk",
+        json!({"ids": [two], "patch": {"resolution": "Duplicate"}}),
+    );
+    let undo = |to: i64| json!({"ids": [one, two], "statusId": to, "given": {"statusId": done}});
+    assert_eq!(told(&w.send("/issue/bulk", undo(done))), [2, 0, 0]);
+    assert_eq!(told(&w.send("/issue/bulk", undo(todo))), [1, 1, 0]);
+    let kept = w.read(&format!("/issue/{two}"));
+    assert_eq!(kept["resolution"], "Duplicate");
+}
