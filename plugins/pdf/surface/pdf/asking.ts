@@ -1,9 +1,10 @@
-import { colour, number, select, text, textarea } from '@a-cloud/ui/surface'
+import { colour, number, select, text, textarea, when } from '@a-cloud/ui/surface'
 import { speakerOf, type Speak } from '../core/words.ts'
 import { takeTool, type Frame, type Host, type Writer } from './host.ts'
 import type { Layout } from './imposing.ts'
 import { ranges, spansOf } from './layout.ts'
 import { keepPlan, lengthOf, planOf, ratioOf, UNITS, type Units } from './measuring.ts'
+import type { Bookmark, Goal } from './model.ts'
 import type { Picked } from './picked.ts'
 import { printed, type Order } from './print.ts'
 import { stemOf } from './stem.ts'
@@ -18,21 +19,20 @@ type Which = 'all' | 'this' | 'some'
 const sayOf = (host: Host): Speak => speakerOf(host.surface.theme.locale)
 const pagesOf = (host: Host): number => host.session.store.get().view.pages.length
 
-function wayOf<Way extends string>(way: Way, changed: readonly string[], byField: Readonly<Record<string, Way>>): Way {
-  if (changed.includes('way')) return way
-  const filled = changed.find((name) => name in byField)
-  return (filled && byField[filled]) || way
+function beginnings(bookmarks: readonly Bookmark[]): number[] {
+  const pages = bookmarks.flatMap(({ to }) => (to && 'page' in to && to.page > 0 ? [to.page] : []))
+  return [...new Set(pages)].sort((a, b) => a - b)
 }
 
 export async function askSplit(host: Host): Promise<void> {
   const { surface, session, saving, frame, file } = host
   const say = sayOf(host)
   const count = pagesOf(host)
-  const hasBookmarks = session.store.get().view.bookmarks.length > 0
+  const before = beginnings(session.store.get().view.bookmarks)
   const ways = {
     every: say(['After a number of pages', 'Nach einer Zahl von Seiten']),
     bytes: say(['By size', 'Nach Größe']),
-    ...(hasBookmarks ? { bookmarks: say(['At the bookmarks', 'An den Lesezeichen']) } : {}),
+    ...(before.length > 0 ? { bookmarks: say(['At the bookmarks', 'An den Lesezeichen']) } : {}),
   } as Record<'every' | 'bytes' | 'bookmarks', string>
   const answer = await surface.dialog({
     title: say(['Split into files', 'In Dateien aufteilen']),
@@ -40,15 +40,14 @@ export async function askSplit(host: Host): Promise<void> {
     confirm: say(['Split', 'Aufteilen']),
     fields: {
       way: select(say(['Split', 'Teilen']), ways),
-      every: number(say(['Pages in each file', 'Seiten je Datei']), { value: 1, least: 1, most: count - 1, required: true }),
-      size: number(say(['Size of each file at most', 'Größe je Datei höchstens']), { value: 5, least: 1, unit: 'MB', required: true }),
+      every: when({ field: 'way', is: 'every' }, number(say(['Pages in each file', 'Seiten je Datei']), { value: 1, least: 1, most: count - 1, required: true })),
+      size: when({ field: 'way', is: 'bytes' }, number(say(['Size of each file at most', 'Größe je Datei höchstens']), { value: 5, least: 1, unit: 'MB', required: true })),
     },
   })
   if (!answer) return
-  const { way, every, size } = answer.values
-  const by = wayOf(way, answer.changed, { every: 'every', size: 'bytes' })
+  const { every, size } = answer.values
   frame.set({ told: say(['The files are being made …', 'Die Dateien werden erstellt …']) })
-  const parts = await session.split(by === 'every' ? { every } : by === 'bytes' ? { bytes: size * MEGABYTE } : {})
+  const parts = await session.split(every !== undefined ? { every } : size !== undefined ? { bytes: size * MEGABYTE } : { before })
   if (parts) await saving.export(parts.map((bytes, at) => ({ name: `${stemOf(file.name)} ${at + 1}.pdf`, bytes })), session.refuse)
 }
 
@@ -76,32 +75,33 @@ export async function askOpening(host: Host, url: string): Promise<void> {
   if (answer) await host.surface.open(answer.values.address.trim()).catch(() => host.frame.set({ told: say(['This address could not be opened.', 'Diese Adresse ließ sich nicht öffnen.']) }))
 }
 
-type Goal = { way: 'url' | 'page'; address: string; page: number }
+type Wanted = { url: string } | { page: number }
+
+const wantedOf = (to: Goal | undefined): Wanted => (to && 'page' in to ? { page: to.page } : { url: to && 'url' in to ? to.url : 'https://' })
 
 export async function askGoal(host: Host, writer: NonNullable<Writer>): Promise<void> {
   const say = sayOf(host)
   const { link } = writer
   const count = pagesOf(host)
-  const ask = async ({ way, address, page }: Goal, isWrong: boolean): Promise<Goal | null> => {
+  const ask = async (before: Wanted, isWrong: boolean): Promise<Wanted | null> => {
     const answer = await host.surface.dialog({
       title: say(['Where does the link lead?', 'Wohin führt der Verweis?']),
       confirm: say(link ? ['Change', 'Ändern'] : ['Add', 'Hinzufügen']),
       ...(isWrong ? { errors: { address: say(['Write the whole address, for example https://example.com', 'Schreib die ganze Adresse, zum Beispiel https://example.com']) } } : {}),
       fields: {
-        way: select(say(['Goal', 'Ziel']), { url: say(['Web or mail address', 'Web- oder Mailadresse']), page: say(['Page of this file', 'Seite dieser Datei']) }, { value: way }),
-        address: text(say(['Address', 'Adresse']), { value: address, maxLength: LONGEST_ADDRESS }),
-        page: number(say(['Page', 'Seite']), { value: page, least: 1, most: count, required: true }),
+        way: select(say(['Goal', 'Ziel']), { url: say(['Web or mail address', 'Web- oder Mailadresse']), page: say(['Page of this file', 'Seite dieser Datei']) }, { value: 'page' in before ? 'page' : 'url' }),
+        address: when({ field: 'way', is: 'url' }, text(say(['Address', 'Adresse']), { value: 'url' in before ? before.url : 'https://', maxLength: LONGEST_ADDRESS })),
+        page: when({ field: 'way', is: 'page' }, number(say(['Page', 'Seite']), { value: 'page' in before ? before.page + 1 : 1, least: 1, most: count, required: true })),
       },
     })
     if (!answer) return null
-    const { values, changed } = answer
-    const wanted: Goal = { way: wayOf(values.way, changed, { address: 'url', page: 'page' }), address: values.address.trim(), page: values.page }
-    return wanted.way === 'page' || ADDRESS.test(wanted.address) ? wanted : ask(wanted, true)
+    const { address = '', page } = answer.values
+    if (page !== undefined) return { page: page - 1 }
+    const wanted = { url: address.trim() }
+    return ADDRESS.test(wanted.url) ? wanted : ask(wanted, true)
   }
-  const page = link && 'page' in link.to ? link.to.page + 1 : null
-  const goal = await ask({ way: page === null ? 'url' : 'page', address: link && 'url' in link.to ? link.to.url : 'https://', page: page ?? 1 }, false)
-  if (!goal) return
-  const to = goal.way === 'url' ? { url: goal.address } : { page: goal.page - 1 }
+  const to = await ask(wantedOf(link?.to), false)
+  if (!to) return
   await host.session.act(link ? { on: 'content', do: 'changeLink', page: link.page, index: link.index, to } : { on: 'content', do: 'addLink', page: writer.page, area: writer.box, to })
 }
 
@@ -128,12 +128,11 @@ export async function askGauge(host: Host): Promise<void> {
   frame.set({ told: say([`The scale is now 1 : ${shown}.`, `Der Maßstab ist jetzt 1 : ${shown}.`]) })
 }
 
-type Printing = { which: Which; pages: string; layout: Layout }
+type Printing = { which: Which; pages?: string; layout: Layout }
 
-export function printOrder({ which, pages, layout }: Printing, changed: readonly string[], here: number, count: number): Order | null {
-  const wanted = !changed.includes('which') && changed.includes('pages') && pages.trim() ? 'some' : which
-  if (wanted === 'all') return { pages: Array.from({ length: count }, (_, page) => page), layout }
-  if (wanted === 'this') return { pages: [here], layout }
+export function printOrder({ which, pages = '', layout }: Printing, here: number, count: number): Order | null {
+  if (which === 'all') return { pages: Array.from({ length: count }, (_, page) => page), layout }
+  if (which === 'this') return { pages: [here], layout }
   const chosen = ranges(pages, count)
   return chosen && { pages: chosen, layout }
 }
@@ -150,7 +149,7 @@ async function printOrdered(host: Host, order: Order): Promise<void> {
   }
 }
 
-export async function askPrinting(host: Host, wish: Printing = { which: 'all', pages: '', layout: 'one' }, isWrong = false): Promise<void> {
+export async function askPrinting(host: Host, wish: Printing = { which: 'all', layout: 'one' }, isWrong = false): Promise<void> {
   const { surface, frame } = host
   if (frame.get().printing) return
   const say = sayOf(host)
@@ -161,7 +160,7 @@ export async function askPrinting(host: Host, wish: Printing = { which: 'all', p
     ...(isWrong ? { errors: { pages: say([`Write pages between 1 and ${count}, for example 1-3, 8.`, `Schreib Seiten zwischen 1 und ${count}, zum Beispiel 1-3, 8.`]) } } : {}),
     fields: {
       which: select(say(['Which pages', 'Welche Seiten']), { all: say(['All pages', 'Alle Seiten']), this: say(['This page', 'Diese Seite']), some: say(['Chosen pages', 'Gewählte Seiten']) }, { value: wish.which }),
-      pages: text(say(['Chosen pages, for example 1-3, 8', 'Gewählte Seiten, zum Beispiel 1-3, 8']), { value: wish.pages }),
+      pages: when({ field: 'which', is: 'some' }, text(say(['Pages, for example 1-3, 8', 'Seiten, zum Beispiel 1-3, 8']), { value: wish.pages ?? '', required: true })),
       layout: select(say(['On one side of the paper', 'Auf einer Seite des Papiers']), {
         one: say(['One page', 'Eine Seite']),
         two: say(['Two pages side by side', 'Zwei Seiten nebeneinander']),
@@ -171,8 +170,8 @@ export async function askPrinting(host: Host, wish: Printing = { which: 'all', p
     },
   })
   if (!answer) return
-  const order = printOrder(answer.values, answer.changed, frame.get().page, count)
-  return order ? printOrdered(host, order) : askPrinting(host, { ...answer.values, which: 'some' }, true)
+  const order = printOrder(answer.values, frame.get().page, count)
+  return order ? printOrdered(host, order) : askPrinting(host, answer.values, true)
 }
 
 export async function colourFrom(host: Host, value: string | undefined): Promise<string | null> {

@@ -46,7 +46,7 @@ ul, ol { list-style: none; }
 .mini { display: flex; align-items: center; gap: 2px; width: max-content; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: var(--popover, var(--background)); color: var(--foreground); box-shadow: 0 6px 20px rgb(0 0 0 / 18%); cursor: default; }
 .spot > button { position: absolute; inset: 0; width: 100%; border-radius: 2px; }
 .spot > button:hover { outline: 1px solid color-mix(in srgb, #1855ee 50%, transparent); }
-.spot.covering > button { outline: 1.5px solid #d92d20; background: rgb(217 45 32 / 14%); }
+.spot > .cover { position: absolute; pointer-events: none; outline: 1.5px solid #d92d20; background: rgb(217 45 32 / 14%); border-radius: 2px; }
 .spot.chosen { z-index: 5; }
 .spot.chosen > button { outline: 1.5px solid #1855ee; outline-offset: 2px; }
 .spot.moves.chosen > button { cursor: move; touch-action: none; }

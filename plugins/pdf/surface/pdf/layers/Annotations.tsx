@@ -83,8 +83,9 @@ function Spot({ comment, scale }: { comment: Comment; scale: number }) {
   }
   const label = `${say(kindOf(comment))}${comment.author ? `, ${comment.author}` : ''}${comment.text ? `: ${comment.text}` : ''}`
   return (
-    <div className={`spot ${chosen ? 'chosen' : ''} ${moves ? 'moves' : ''} ${comment.kind === 'Redact' ? 'covering' : ''}`} style={shifted(comment.box, scale, shift)}>
+    <div className={`spot ${chosen ? 'chosen' : ''} ${moves ? 'moves' : ''}`} style={shifted(comment.box, scale, shift)}>
       <button type="button" title={comment.text || undefined} aria-label={label} aria-pressed={chosen} onKeyDown={step} onPointerDown={chosen ? start(false) : undefined} onClick={() => host.frame.set({ comment: { page: comment.page, index: comment.index } })} />
+      {comment.kind === 'Redact' ? comment.quads.map(([x, y, width, height], at) => <i key={at} className="cover" style={placedStyle([x - box[0], y - box[1], width, height], scale)} />) : null}
       {chosen && moves && SIZED.has(comment.kind) ? <i data-handle="" onPointerDown={start(true)} /> : null}
       {chosen && may && !shift ? <Bar comment={comment} scale={scale} /> : null}
       {comment.state === 'Completed' ? <Check className="done" size={14} aria-hidden /> : null}

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { Drafts } from '../core/drafts.ts'
 import { Store } from '../core/store.ts'
-import { isLosing } from '../pdf/bar.ts'
+import { isLosing, stateOf } from '../pdf/bar.ts'
 import type { Host } from '../pdf/host.ts'
 
 function host() {
@@ -22,4 +22,15 @@ test('closing asks from the first moment of a change until it is saved', () => {
   expect(isLosing(all)).toBe(false)
   session.drafts.store.set({ open: true })
   expect(isLosing(all)).toBe(true)
+})
+
+test('the bar says what is true: saving only while something is saved', () => {
+  const quiet = { saved: 'saved', open: false, working: false, asking: false, loading: false } as const
+
+  expect(stateOf(quiet)).toBe('saved')
+  expect(stateOf({ ...quiet, working: true })).toBe('changed')
+  expect(stateOf({ ...quiet, open: true })).toBe('open')
+  expect(stateOf({ ...quiet, working: true, asking: true })).toBe('open')
+  expect(stateOf({ ...quiet, saved: 'saving', working: true, asking: true })).toBe('saving')
+  expect(stateOf({ ...quiet, loading: true })).toBe('loading')
 })

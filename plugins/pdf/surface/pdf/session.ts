@@ -9,7 +9,7 @@ import { Painter } from './painter.ts'
 import type { Acted, Bytes, Chosen, Comment, Compared, Hit, Notice, Order, Spot, Standing, View } from './model.ts'
 import { newestOf } from './model.ts'
 
-export type State = { view: View; stamps: ReadonlyMap<number, number>; every: number; chosen: Chosen | null; editing: 'no' | 'loading' | 'yes'; refused: string | null; notices: Notice[]; crashed: boolean; lacking: boolean; working: number; checks: readonly Check[] | null }
+export type State = { view: View; stamps: ReadonlyMap<number, number>; every: number; chosen: Chosen | null; editing: 'no' | 'loading' | 'yes'; refused: string | null; notices: Notice[]; crashed: boolean; lacking: boolean; working: number; asking: boolean; checks: readonly Check[] | null }
 type Start = (name: 'view' | 'editor', crashed: () => void) => Promise<Engine>
 
 const CLOSED: Standing = {
@@ -48,7 +48,7 @@ export class Session {
     private file: { name: string; person: string; bytes: Bytes; password: string | undefined },
     view: View,
   ) {
-    this.store = new Store<State>({ view, stamps: new Map(), every: 0, chosen: null, editing: 'no', refused: null, notices: [], crashed: false, lacking: false, working: 0, checks: null })
+    this.store = new Store<State>({ view, stamps: new Map(), every: 0, chosen: null, editing: 'no', refused: null, notices: [], crashed: false, lacking: false, working: 0, asking: false, checks: null })
   }
 
   static async open(start: Start, engine: Engine, file: { name: string; person: string; bytes: Bytes }, password?: string): Promise<Session> {
@@ -164,7 +164,9 @@ export class Session {
 
   private async change(run: () => Promise<Acted>, refused: (cause: string) => void = this.refuse): Promise<Acted | null> {
     if (this.signed) {
-      if (!(await this.mayBreak())) return null
+      this.store.set({ asking: true })
+      const may = await this.mayBreak().finally(() => this.store.set({ asking: false }))
+      if (!may) return null
       this.signed = false
     }
     try {
