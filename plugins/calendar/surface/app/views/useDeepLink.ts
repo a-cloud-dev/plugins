@@ -1,13 +1,14 @@
 import { useEffect, useState, type Dispatch } from 'react'
 import type { Task } from '@/host/api'
-import { hear } from '@/host/link'
+import { follow as tellFrame, hear } from '@/host/link'
 import { besideEntry } from '@/ui/schedule/beside'
 import type { Occurrence } from '../engine/occurrence'
 import { dayNumberOf, zoneTable } from '../engine/time'
+import { draftFromOccurrence } from '../state/editorDraft'
 import type { ViewAction } from '../state/viewState'
 import { viewNamed } from './useCommands'
 
-type Wanted = { uid: string; day: number | null }
+type Wanted = { uid: string; day: number | null; isEdited: boolean }
 type Params = {
   path: string
   zone: string
@@ -29,9 +30,9 @@ function dayOf(seconds: string | null, zone: string): number | null {
 
 export function useDeepLink({ path, zone, occurrences, tasks, dispatch, centre, create, findTime, side, settings, reveal }: Params): (uid: string, day: number | null) => void {
   const [wanted, setWanted] = useState<Wanted | null>(null)
-  const open = (uid: string, day: number | null) => {
+  const open = (uid: string, day: number | null, isEdited = false) => {
     if (day !== null) dispatch({ type: 'goto', day })
-    setWanted({ uid, day })
+    setWanted({ uid, day, isEdited })
   }
   const follow = (address: string) => {
     const params = new URL(address, 'http://local').searchParams
@@ -43,7 +44,13 @@ export function useDeepLink({ path, zone, occurrences, tasks, dispatch, centre, 
     if (params.has('settings')) settings()
     const view = viewNamed(params.get('view'))
     if (view) dispatch({ type: 'view', view })
-    if (uid) open(uid, day)
+    const wish = params.get('do')
+    const words = params.get('q')
+    if (words) tellFrame('search', { text: words, isEntered: true })
+    const managed = params.get('manage')
+    if (managed) requestAnimationFrame(() => tellFrame('manage', { what: managed, calendar: params.get('calendar') }))
+    if (wish) tellFrame('command', { id: wish })
+    if (uid) open(uid, day, params.has('edit'))
     else if (day !== null) dispatch({ type: 'goto', day })
   }
   useEffect(() => follow(path), [])
@@ -61,6 +68,10 @@ export function useDeepLink({ path, zone, occurrences, tasks, dispatch, centre, 
     if (!found) return reveal(wanted.uid)
     setWanted(null)
     dispatch({ type: 'select', id: found.id })
+    if (wanted.isEdited) {
+      dispatch({ type: 'editor', value: draftFromOccurrence(found, zone) })
+      return
+    }
     requestAnimationFrame(() => {
       const block = document.querySelector(`[data-occ="${CSS.escape(found.id)}"]`)
       block?.scrollIntoView({ block: 'center' })

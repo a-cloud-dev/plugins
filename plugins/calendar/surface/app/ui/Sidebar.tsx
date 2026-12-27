@@ -1,6 +1,6 @@
-import { useReducer } from 'react'
+import { useEffect, useReducer } from 'react'
 import { BellIcon, CircleCheckIcon, EyeIcon, DownloadIcon, LinkIcon, LogOutIcon, PartyPopperIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
-import { tell } from '@/host/link'
+import { hear, tell } from '@/host/link'
 import { Button } from '@/ui/Button'
 import type { MenuEntry } from '@/ui/Menu'
 import { SideList, type SideEntry } from '@/ui/SideList'
@@ -34,6 +34,7 @@ type Props = {
   onToggle: (id: string, visible: boolean) => void
 }
 
+type Managed = { what: string; calendar: string | null }
 type Manage = { target: ManageTarget | null; sharing: CalendarInfo | null; reminding: CalendarInfo | null; adding: 'offers' | 'days' | 'address' | null }
 const mergeManage = (state: Manage, change: Partial<Manage>): Manage => ({ ...state, ...change })
 
@@ -44,6 +45,13 @@ export function Sidebar(props: Props) {
   const mine = props.calendars.filter(isOwn)
   const others = props.calendars.filter((calendar) => !isOwn(calendar))
   const aim = (kind: 'edit' | 'delete' | 'leave', calendar: CalendarInfo) => () => patchManage({ target: { kind, calendar } })
+  useEffect(() => hear<Managed>('manage', ({ what, calendar: id }) => {
+    const calendar = props.calendars.find((one) => one.id === id)
+    if (what === 'offers' || what === 'days' || what === 'address') patchManage({ adding: what })
+    if (calendar && what === 'share') patchManage({ sharing: calendar })
+    if (calendar && what === 'reminders') patchManage({ reminding: calendar })
+    if (calendar && (what === 'edit' || what === 'delete' || what === 'leave')) patchManage({ target: { kind: what, calendar } })
+  }))
   const menuOf = (calendar: CalendarInfo): MenuEntry[] => {
     const isAlone = calendar.isVisible && props.calendars.every((other) => other.id === calendar.id || !other.isVisible)
     const showing = (wanted: (id: string) => boolean) => () => props.calendars.filter((other) => other.isVisible !== wanted(other.id)).forEach((other) => props.onToggle(other.id, wanted(other.id)))

@@ -1,0 +1,46 @@
+import { gridDays, hiddenWeekdays, isGridView, stepAnchor, visibleRange, type ViewKind } from '@/app/state/range'
+import type { CalendarEnv } from '@/app/state/env'
+
+export const PHONE_VIEWS = ['day', '3days', 'week', 'month', 'agenda'] as const
+export type PhoneView = (typeof PHONE_VIEWS)[number]
+export type ShownView = Exclude<ViewKind, 'year'> | '3days'
+
+const LIST_DAYS = 42
+const PHONE_DAYS = 3
+
+export type Range = { fromDay: number; toDay: number }
+
+export function rangeOf(view: ShownView, anchor: number, weekStart: number): Range {
+  if (view === '3days') return { fromDay: anchor, toDay: anchor + PHONE_DAYS }
+  return visibleRange(view, anchor, weekStart, LIST_DAYS)
+}
+
+export function stepOf(view: ShownView, anchor: number, direction: 1 | -1): number {
+  return view === '3days' ? anchor + PHONE_DAYS * direction : stepAnchor(view, anchor, direction)
+}
+
+const KIT = {
+  day: { view: 'day', days: 1 },
+  '3days': { view: 'day', days: PHONE_DAYS },
+  '4days': { view: 'day', days: 4 },
+  week: { view: 'week' },
+  workweek: { view: 'week' },
+  month: { view: 'month' },
+  agenda: { view: 'list', days: LIST_DAYS },
+} as const
+
+export function kitView(view: ShownView, weekStart: number, showWeekends: boolean) {
+  const hidden = view === '3days' ? [] : hiddenWeekdays(view, showWeekends)
+  return { ...KIT[view], weekStart: view === 'workweek' ? 1 : weekStart, ...(hidden.length > 0 ? { hiddenWeekdays: [...hidden] } : {}) }
+}
+
+export function daysOf(view: ShownView, anchor: number, weekStart: number): number[] {
+  if (view === '3days') return [anchor, anchor + 1, anchor + 2]
+  return isGridView(view) ? gridDays(view, anchor, weekStart) : []
+}
+
+export function titleOf(view: ShownView, anchor: number, range: Range, isNarrow: boolean, { fmt }: Pick<CalendarEnv, 'fmt'>): string {
+  if (isNarrow) return fmt.monthLong(anchor)
+  if (view === 'day') return fmt.dayLong(anchor)
+  return view === 'month' || view === 'agenda' ? fmt.monthYear(anchor) : fmt.rangeTitle(range.fromDay, range.toDay - 1)
+}

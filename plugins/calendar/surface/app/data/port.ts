@@ -1,7 +1,7 @@
 import type { CreateEventRequest, EventChanges, UpdateEventRequest } from '@/host/api'
 import { interpolate, useLocale } from '@/host/i18n'
 import { call } from '@/host/link'
-import { notify } from '@/ui/hooks/snackbar'
+import { notify } from '@/host/notices'
 import type { CalendarEvent } from '../engine/model'
 import { calendarTranslator } from '../messages'
 import { StaleChange, type CalendarPort, type Intent, type ServerResult } from '../state/intent'

@@ -1,12 +1,12 @@
 import { AppHeader, Button, IconButton, Menu, Spacer, useT } from '@a-cloud/ui'
 import { VIEWS, type Shown } from './shown.ts'
 
-type Props = { shown: Shown; onCommand: (id: string) => void }
+type Props = { shown: Shown; onCommand: (id: string) => void; onBack: () => void }
 
-export function Bar({ shown, onCommand }: Props) {
+export function Bar({ shown, onCommand, onBack }: Props) {
   const t = useT()
   return (
-    <AppHeader title={shown.title}>
+    <AppHeader title={shown.title} back={t('cal.title')} onBack={onBack}>
       <Button onPress={() => onCommand('today')}>{t('cal.bar.today')}</Button>
       <IconButton icon="arrow-left" label={t('cal.previous')} onPress={() => onCommand('previous')} />
       <IconButton icon="arrow-right" label={t('cal.next')} onPress={() => onCommand('next')} />

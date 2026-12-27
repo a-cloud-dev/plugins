@@ -3,11 +3,14 @@ import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { CalendarApp } from '@/app/CalendarApp'
 import type { Start } from '@/host/api'
 import { connect } from '@/host/link'
+import { sayWith } from '@/host/notices'
 import { follow } from '@/host/theme'
+import { notify } from '@/ui/hooks/snackbar'
 import './calendar.css'
 
 export default function draw(surface: SurfaceArea<never>): void {
   connect(surface)
+  sayWith(notify)
   follow(surface.theme)
   surface.onTheme(follow)
   surface.onFocus(() => {

@@ -153,6 +153,7 @@ pub fn open_to_me(person: &str) -> Result<Vec<Access>> {
     let calendars = Calendar::query()
         .filter(Calendar::OWNER.eq(person.to_owned()))
         .order_by(Calendar::NAME)
+        .order_by(Calendar::ID)
         .all()?;
     let is_me = me()?.id == person;
     let held = if is_me || calendars.is_empty() {
@@ -180,6 +181,7 @@ pub fn own() -> Result<Vec<Calendar>> {
     let mut found = Calendar::query()
         .filter(Calendar::OWNER.eq(me))
         .order_by(Calendar::NAME)
+        .order_by(Calendar::ID)
         .all()?;
     found.sort_by(|one, other| {
         let place = |calendar: &Calendar| (!calendar.is_default(), calendar.name.clone());
@@ -213,6 +215,7 @@ pub(super) fn reachable() -> Result<Vec<Access>> {
         .filter(Calendar::ID.is_in(ids))
         .filter(Calendar::OWNER.ne(me))
         .order_by(Calendar::NAME)
+        .order_by(Calendar::ID)
         .all()?;
     let owners: Vec<&str> = calendars.iter().map(|one| one.owner.as_str()).collect();
     let accounts = who::accounts(&owners)?;

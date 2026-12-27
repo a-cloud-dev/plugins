@@ -9,6 +9,7 @@ use crate::tables::Preference;
 const VIEWS: [&str; 7] = [
     "day", "4days", "week", "workweek", "month", "year", "agenda",
 ];
+const PHONE_VIEWS: [&str; 5] = ["day", "3days", "week", "month", "agenda"];
 const HOURS: [&str; 3] = ["auto", "12", "24"];
 const DAY_MINUTES: u16 = 1440;
 const DEFAULT_REMINDER: i32 = 30;
@@ -77,6 +78,7 @@ pub struct Settings {
     pub quick_meetings: bool,
     pub compact: bool,
     pub default_view: String,
+    pub phone_view: String,
     pub clock: String,
 }
 
@@ -102,6 +104,7 @@ impl Default for Settings {
             quick_meetings: false,
             compact: false,
             default_view: "week".to_owned(),
+            phone_view: "3days".to_owned(),
             clock: "auto".to_owned(),
         }
     }
@@ -158,7 +161,10 @@ impl Settings {
         self.clocks
             .iter()
             .try_for_each(|zone| ical::check_zone(Some(zone)))?;
-        if !VIEWS.contains(&self.default_view.as_str()) || !HOURS.contains(&self.clock.as_str()) {
+        if !VIEWS.contains(&self.default_view.as_str())
+            || !PHONE_VIEWS.contains(&self.phone_view.as_str())
+            || !HOURS.contains(&self.clock.as_str())
+        {
             return refused("unknown view or clock");
         }
         ical::check_zone(self.second_zone.as_deref())

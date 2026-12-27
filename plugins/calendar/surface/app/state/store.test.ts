@@ -245,4 +245,55 @@ describe('store', () => {
     expect(store.getState().redoStack).toHaveLength(0)
     await settle()
   })
+
+  describe('a new event gets its name from the server', () => {
+    const draft = makeEvent('draft', { uid: 'mine', start: '2026-12-15T12:00:00', timeZone: 'Europe/Berlin', title: 'New' })
+    const kept: CalendarEvent = { ...draft, id: 'work/theirs', uid: 'theirs' }
+    const started = () => {
+      const told: Intent[] = []
+      const undone: string[] = []
+      const store = new CalendarStore([], calendars, {
+        apply: async (intent) => {
+          told.push(intent)
+          return intent.kind === 'create' ? { changeId: 'made', changes: [{ id: draft.id, after: null }, { id: kept.id, after: kept }] } : { changeId: 'moved', changes: [{ id: kept.id, after: { ...kept, start: '2026-12-15T13:00:00' } }] }
+        },
+        undo: async (id) => {
+          undone.push(id)
+          return { changeId: `${id}-back`, changes: [{ id: kept.id, after: id === 'made' ? null : kept }] }
+        },
+      })
+      store.commit('created', [{ id: draft.id, before: null, after: draft }], { kind: 'create', event: draft })
+      return { store, told, undone, shown: () => [...store.getState().events.keys()] }
+    }
+
+    test('undone and brought back it is there once, under that name', async () => {
+      const { store, shown } = started()
+      await settle()
+      store.undo()
+      await settle()
+      expect(shown()).toEqual([])
+      store.redo()
+      expect(shown()).toEqual([kept.id])
+      await settle()
+      expect(shown()).toEqual([kept.id])
+    })
+
+    test('undone before the server answered it goes away', async () => {
+      const { store, undone, shown } = started()
+      store.undo()
+      await settle()
+      expect(undone).toEqual(['made'])
+      expect(store.getState().failure).toBeNull()
+      expect(shown()).toEqual([])
+    })
+
+    test('moved before the server answered the change is sent with that name', async () => {
+      const { store, told, shown } = started()
+      const patch = { start: '2026-12-15T13:00:00' }
+      store.commit('moved', editOccurrence(draft, null, patch, 'all', () => 'x'), { kind: 'update', event: draft, recurrenceId: null, scope: 'all', patch })
+      await settle()
+      expect(told[1]?.event.uid).toBe('theirs')
+      expect(shown()).toEqual([kept.id])
+    })
+  })
 })

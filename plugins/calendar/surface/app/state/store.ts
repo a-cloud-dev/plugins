@@ -6,7 +6,7 @@ export type { CalendarPort } from './intent'
 
 export type EventMap = ReadonlyMap<string, CalendarEvent>
 
-export type HistoryEntry = { label: string; changes: EntityChange[]; changeId: string | null; undoneAs: string | null }
+export type HistoryEntry = { key: number; label: string; changes: EntityChange[]; changeId: string | null; undoneAs: string | null }
 
 export type FailureKind = 'failed' | 'stale' | 'changed'
 
@@ -45,6 +45,7 @@ function failureOf(error: unknown, whenStale: FailureKind): FailureKind {
 }
 
 export class CalendarStore {
+  private made = 0
   private readonly uids = new Map<string, string>()
   private state: StoreState
   private readonly listeners = new Set<() => void>()
@@ -94,10 +95,12 @@ export class CalendarStore {
     this.set({ events: next })
   }
 
-  async refresh(load: () => Promise<readonly CalendarEvent[]>): Promise<void> {
+  async refresh(load: () => Promise<readonly CalendarEvent[]>): Promise<boolean> {
     await this.queue
     const events = await load()
-    if (this.state.pending === 0) this.set({ events: new Map(events.map((event) => [event.id, event])) })
+    if (this.state.pending > 0) return false
+    this.set({ events: new Map(events.map((event) => [event.id, event])) })
+    return true
   }
 
   forget(): void {
@@ -110,7 +113,7 @@ export class CalendarStore {
 
   commit(label: string, changes: readonly EntityChange[], intent: Intent): void {
     if (changes.length === 0) return
-    const entry: HistoryEntry = { label, changes: [...changes], changeId: null, undoneAs: null }
+    const entry: HistoryEntry = { key: (this.made += 1), label, changes: [...changes], changeId: null, undoneAs: null }
     this.set({
       events: applyChanges(this.state.events, changes),
       undoStack: [...this.state.undoStack, entry].slice(-HISTORY_LIMIT),
@@ -118,7 +121,7 @@ export class CalendarStore {
       lastAction: { kind: 'commit', label, changes },
     })
     this.enqueue(
-      () => this.port.apply(intent),
+      () => this.port.apply({ ...intent, event: this.eventNow(intent.event) }),
       (result) => this.adoptCommit(entry, result),
       () => this.rollback(entry),
       'changed',
@@ -135,7 +138,7 @@ export class CalendarStore {
       lastAction: { kind: 'undo', label: entry.label, changes: [] },
     })
     this.enqueue(
-      () => this.callUndo(entry.changeId),
+      () => this.callUndo(this.entryNow(entry).changeId),
       (result) => this.adoptUndo(entry, result),
       (error) => this.restoreAfterFailedUndo(entry, error),
     )
@@ -151,7 +154,7 @@ export class CalendarStore {
       lastAction: { kind: 'redo', label: entry.label, changes: entry.changes },
     })
     this.enqueue(
-      () => this.callUndo(entry.undoneAs),
+      () => this.callUndo(this.entryNow(entry).undoneAs),
       (result) => this.adoptRedo(entry, result),
       (error) => this.restoreAfterFailedRedo(entry, error),
     )
@@ -161,9 +164,18 @@ export class CalendarStore {
     return changeId === null ? Promise.reject(new StaleChange()) : this.port.undo(changeId)
   }
 
-  private replaceEntry(entry: HistoryEntry, next: HistoryEntry): void {
-    const swap = (stack: readonly HistoryEntry[]) => stack.map((candidate) => (candidate === entry ? next : candidate))
+  private entryNow(entry: HistoryEntry): HistoryEntry {
+    return [...this.state.undoStack, ...this.state.redoStack].find(({ key }) => key === entry.key) ?? entry
+  }
+
+  private replaceEntry(entry: HistoryEntry, next: Partial<HistoryEntry>): void {
+    const swap = (stack: readonly HistoryEntry[]) => stack.map((candidate) => (candidate.key === entry.key ? { ...candidate, ...next } : candidate))
     this.set({ undoStack: swap(this.state.undoStack), redoStack: swap(this.state.redoStack) })
+  }
+
+  private eventNow(event: CalendarEvent): CalendarEvent {
+    const kept = this.uids.get(event.uid)
+    return kept === undefined ? event : { ...event, uid: kept }
   }
 
   uidNow(uid: string): string {
@@ -173,43 +185,44 @@ export class CalendarStore {
   private adoptCommit(entry: HistoryEntry, result: ServerResult): void {
     const made = entry.changes.find(({ before }) => before === null)?.after
     const kept = result.changes.find(({ after }) => after)?.after
-    if (made && kept && entry.changes.length === 1) this.uids.set(made.uid, kept.uid)
+    const isOneNew = made !== undefined && made !== null && kept !== undefined && kept !== null && entry.changes.length === 1
+    if (isOneNew) this.uids.set(made.uid, kept.uid)
     this.set({ events: applyServer(this.state.events, result) })
-    this.replaceEntry(entry, { ...entry, changeId: result.changeId })
+    this.replaceEntry(entry, { changeId: result.changeId, ...(isOneNew ? { changes: [{ id: kept.id, before: null, after: kept }] } : {}) })
   }
 
   private adoptUndo(entry: HistoryEntry, result: ServerResult): void {
     this.set({ events: applyServer(this.state.events, result) })
-    this.replaceEntry(entry, { ...entry, undoneAs: result.changeId })
+    this.replaceEntry(entry, { undoneAs: result.changeId })
   }
 
   private adoptRedo(entry: HistoryEntry, result: ServerResult): void {
     this.set({ events: applyServer(this.state.events, result) })
-    this.replaceEntry(entry, { ...entry, changeId: result.changeId })
+    this.replaceEntry(entry, { changeId: result.changeId })
   }
 
   private rollback(entry: HistoryEntry): void {
     this.set({
       events: applyChanges(this.state.events, invert(entry.changes)),
-      undoStack: this.state.undoStack.filter((candidate) => candidate !== entry),
+      undoStack: this.state.undoStack.filter((candidate) => candidate.key !== entry.key),
     })
   }
 
   private restoreAfterFailedUndo(entry: HistoryEntry, error: unknown): void {
     const stale = error instanceof StaleChange
     this.set({
-      events: applyChanges(this.state.events, entry.changes),
-      redoStack: this.state.redoStack.filter((candidate) => candidate !== entry),
-      undoStack: stale ? this.state.undoStack : [...this.state.undoStack, entry],
+      events: applyChanges(this.state.events, this.entryNow(entry).changes),
+      redoStack: this.state.redoStack.filter((candidate) => candidate.key !== entry.key),
+      undoStack: stale ? this.state.undoStack : [...this.state.undoStack, this.entryNow(entry)],
     })
   }
 
   private restoreAfterFailedRedo(entry: HistoryEntry, error: unknown): void {
     const stale = error instanceof StaleChange
     this.set({
-      events: applyChanges(this.state.events, invert(entry.changes)),
-      undoStack: this.state.undoStack.filter((candidate) => candidate !== entry),
-      redoStack: stale ? this.state.redoStack : [...this.state.redoStack, entry],
+      events: applyChanges(this.state.events, invert(this.entryNow(entry).changes)),
+      undoStack: this.state.undoStack.filter((candidate) => candidate.key !== entry.key),
+      redoStack: stale ? this.state.redoStack : [...this.state.redoStack, this.entryNow(entry)],
     })
   }
 

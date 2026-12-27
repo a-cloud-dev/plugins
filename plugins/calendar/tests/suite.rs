@@ -17,6 +17,8 @@ mod dav;
 #[cfg(test)]
 mod days;
 #[cfg(test)]
+mod drawn;
+#[cfg(test)]
 mod events;
 #[cfg(test)]
 mod feeds;

@@ -1,7 +1,7 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { keeperOf } from './keeper'
 
-type Area = SurfaceArea<never>
+type Area = Pick<SurfaceArea<never>, 'onMessage' | 'send'> & Partial<Pick<SurfaceArea<never>, 'download' | 'open' | 'print'>>
 type Waiting = { resolve: (value: unknown) => void; reject: (reason: Refusal) => void }
 type Reply = { id: number; data?: unknown; refused?: string }
 
@@ -32,7 +32,7 @@ export function connect(surface: Area): void {
   area = surface
   surface.onMessage(({ type, data }) => {
     if (type === 'answer') answer(data as Reply)
-    else if (type === 'save') void surface.download('export').then(() => tell('saved'), () => tell('heldBack'))
+    else if (type === 'save') void surface.download?.('export').then(() => tell('saved'), () => tell('heldBack'))
     else listeners.get(type)?.forEach((listener) => listener(data))
   })
 }
@@ -55,11 +55,11 @@ export function tell(type: string, data: object = {}): void {
 export const hold = keeperOf((isUnsaved) => tell('unsaved', { isUnsaved }))
 
 export function openAddress(address: string): Promise<void> {
-  return area?.open(address) ?? Promise.reject(new Refusal('closed'))
+  return area?.open?.(address) ?? Promise.reject(new Refusal('closed'))
 }
 
 export function printArea(): void {
-  area?.print()
+  area?.print?.()
 }
 
 export function call<T>(method: Method, path: string, body: object = {}): Promise<T> {

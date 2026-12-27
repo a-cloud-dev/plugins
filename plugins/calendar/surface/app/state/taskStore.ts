@@ -16,14 +16,19 @@ function wished(task: Task, { isDone, ...fields }: TaskWish, now: number): Task 
 }
 
 export class TaskStore {
-  private state: TaskState = { tasks: [], loading: 'loading' }
+  private state: TaskState
   private readonly listeners = new Set<() => void>()
   private readonly answers = new Map<string, Task>()
   private last: Promise<unknown> = Promise.resolve()
   private open = 0
   private round = 0
 
-  constructor(private readonly port: TaskPort) {}
+  constructor(
+    private readonly port: TaskPort,
+    known: readonly Task[] | null = null,
+  ) {
+    this.state = { tasks: known ?? [], loading: known ? 'ready' : 'loading' }
+  }
 
   getState = (): TaskState => this.state
 

@@ -2,8 +2,14 @@ export type Locale = 'en' | 'de'
 
 const GAP = /\{(\w+)\}/g
 
+let spoken: Locale | null = null
+
+export function speak(locale: Locale): void {
+  spoken = locale
+}
+
 export function useLocale(): Locale {
-  return document.documentElement.lang.startsWith('de') ? 'de' : 'en'
+  return spoken ?? (document.documentElement.lang.startsWith('de') ? 'de' : 'en')
 }
 
 export function interpolate(template: string, params: Record<string, string | number> | undefined, locale: Locale): string {

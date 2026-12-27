@@ -1,5 +1,6 @@
 import type { CalendarEvent, CalendarInfo, EventFields, EventPatch, RecurrenceRule } from '@/app/engine/model'
 import type { Scope } from '@/app/engine/series'
+import type { EditorDraft } from '@/app/state/editorDraft'
 import type { ViewKind } from '@/app/state/range'
 
 export type WorkSpan = { day: number; start: number; end: number }
@@ -18,6 +19,7 @@ export type CalendarSettings = {
   quickMeetings: boolean
   compact: boolean
   defaultView: ViewKind
+  phoneView: 'day' | '3days' | 'week' | 'month' | 'agenda'
   clock: HourClock
 }
 
@@ -47,4 +49,4 @@ export type GuestParty = { kind: 'user' | 'mail'; id: string; name: string; addr
 export type CalendarShare = { id: string; party: string; kind: 'user' | 'group' | 'everyone'; name: string; role: ShareRole }
 export type BusyPerson = { id: string; visible: boolean; intervals: Array<{ startMs: number; endMs: number; status: 'busy' | 'tentative' }> }
 export type Place = { view: ViewKind; day: number; isSideOpen: boolean }
-export type Start = { me: Me; calendars: CalendarView[]; settings: CalendarSettings; path: string; place: Place | null }
+export type Start = { me: Me; calendars: CalendarView[]; settings: CalendarSettings; path: string; place: Place | null; draft: EditorDraft | null }

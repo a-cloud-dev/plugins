@@ -18,6 +18,7 @@ import { calendarTranslator } from '../messages'
 import * as parser from '../nlp/parse'
 import { CalendarEnvContext, type CalendarEnv } from '../state/env'
 import { hiddenHomeOf } from '../state/hidden'
+import type { EditorDraft } from '../state/editorDraft'
 import type { Loading } from '../state/loading'
 import type { CalendarPrefs } from '../state/prefs'
 import { isGridView, LOADED_MARGIN_DAYS, stepAnchor, type ViewKind } from '../state/range'
@@ -41,6 +42,7 @@ import { PageDialogs } from './PageDialogs'
 import { SideColumn } from './SideColumn'
 import { useCalendarModel } from './useCalendarModel'
 import { useCommands } from './useCommands'
+import { useEditorTold } from './useEditorTold'
 import { useDeepLink } from './useDeepLink'
 import { usePageKeys } from './usePageKeys'
 import { useSwipe } from './useSwipe'
@@ -60,6 +62,7 @@ export type CalendarPageProps = {
   initialView: ViewKind
   path: string
   place: Place | null
+  draft: EditorDraft | null
   isNew: boolean
   settings: CalendarSettings
   prefs: CalendarPrefs
@@ -144,6 +147,7 @@ export function CalendarPage(props: CalendarPageProps) {
     trash: () => dispatch({ type: 'trash', value: true }),
     tasks: () => showTasks(),
   }, (next) => dispatch({ type: 'view', view: next }))
+  useEditorTold({ view, dispatch, state: model.state, draft: props.draft })
   const swiping = useSwipe(compact && view.view !== 'agenda', step)
   const isRound = !useCovered() && small && !view.tasks.open
   const reveal = (uid: string) => {

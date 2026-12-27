@@ -95,6 +95,7 @@ export function CalendarApp({ start }: { start: Start }) {
         initialView={phone ? 'agenda' : settings.defaultView}
         path={start.path}
         place={start.place}
+        draft={start.draft}
         isNew={me.isNew}
         onRange={show}
       />

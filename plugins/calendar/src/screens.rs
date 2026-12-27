@@ -4,14 +4,18 @@ use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
 use crate::calendars::{self, CalendarView};
+use crate::events::range::{self, Drawn};
 use crate::people::{self, Me};
 use crate::settings::{self, Settings};
+use crate::tasks::{self, Shown as Task};
 
 #[acloud::view]
 pub struct Calendar {
     pub me: Me,
     pub calendars: Vec<CalendarView>,
     pub settings: Settings,
+    pub drawn: Drawn,
+    pub tasks: Vec<Task>,
     pub asked: Asked,
     pub exported: bool,
     pub seen: i64,
@@ -54,13 +58,17 @@ pub struct UndoAsked {
 }
 
 fn calendar(asked: &Asked) -> Result<Calendar> {
+    let settings = settings::mine()?.settings;
+    let now = Timestamp::now().unix_micros();
     Ok(Calendar {
         me: people::myself()?,
         calendars: calendars::list()?,
-        settings: settings::mine()?.settings,
+        drawn: range::drawn_first(&settings.default_view, now / 1_000_000)?,
+        tasks: tasks::list()?,
+        settings,
         asked: asked.clone(),
         exported: false,
-        seen: Timestamp::now().unix_micros(),
+        seen: now,
     })
 }
 

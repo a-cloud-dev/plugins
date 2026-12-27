@@ -1,0 +1,49 @@
+import { AppHeader, Button, Hotkey, IconButton, Menu, Spacer, useT } from '@a-cloud/ui'
+import { VIEWS } from '../shown.ts'
+import { PHONE_VIEWS, type ShownView } from './views.ts'
+
+type Commands = { today: () => void; previous: () => void; next: () => void; undo: () => void; redo: () => void; view: (view: string) => void }
+type Props = { title: string; view: ShownView; isNarrow: boolean; canUndo: boolean; canRedo: boolean; commands: Commands }
+
+export function Head({ title, view, isNarrow, canUndo, canRedo, commands }: Props) {
+  const t = useT()
+  const views: readonly string[] = isNarrow ? PHONE_VIEWS : VIEWS
+  return (
+    <AppHeader title={title}>
+      <Button onPress={commands.today}>{t('cal.bar.today')}</Button>
+      <IconButton icon="arrow-left" label={t('cal.previous')} onPress={commands.previous} />
+      <IconButton icon="arrow-right" label={t('cal.next')} onPress={commands.next} />
+      <Spacer />
+      <IconButton icon="undo" label={t('cal.undo')} disabled={!canUndo} onPress={commands.undo} />
+      <IconButton icon="redo" label={t('cal.redo')} disabled={!canRedo} onPress={commands.redo} />
+      <Menu label={t(`cal.view.${view}`)} items={views.map((id) => ({ id, label: t(`cal.view.${id}`), checked: id === view }))} onChoose={commands.view} />
+    </AppHeader>
+  )
+}
+
+const VIEW_KEYS = { day: ['d', '1'], '4days': ['x', '4'], week: ['w', '2'], workweek: ['6'], month: ['m', '3'], year: ['y'], agenda: ['a', '5'] } as const
+
+type KeysProps = { commands: Commands; onCreate: () => void; onDo: (command: string) => void }
+
+export function Keys({ commands, onCreate, onDo }: KeysProps) {
+  const t = useT()
+  const keys = [
+    ['t', 'cal.today', commands.today],
+    ['j', 'cal.next', commands.next],
+    ['n', 'cal.next', commands.next],
+    ['k', 'cal.previous', commands.previous],
+    ['p', 'cal.previous', commands.previous],
+    ['z', 'cal.undo', commands.undo],
+    ['c', 'cal.create', onCreate],
+    ['s', 'cal.settings', () => onDo('settings')],
+    ['q', 'cal.tasks', () => onDo('tasks')],
+    ['g', 'cal.goto', () => onDo('goto')],
+    ['?', 'cal.shortcuts', () => onDo('shortcuts')],
+  ] as const
+  return (
+    <>
+      {keys.map(([key, label, run]) => <Hotkey key={key} keys={key} label={t(label)} onPress={run} />)}
+      {VIEWS.flatMap((view) => VIEW_KEYS[view].map((key) => <Hotkey key={key} keys={key} label={t(`cal.view.${view}`)} onPress={() => commands.view(view)} />))}
+    </>
+  )
+}

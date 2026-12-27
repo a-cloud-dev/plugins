@@ -6,7 +6,7 @@ import { answeredFrom, intervalOf, isOfSeries, reachOf, withAnswer } from '../st
 import { remindersFor, usualMinutes } from '../state/reminders'
 import type { CalendarMessageKey } from '../messages'
 import type { ViewAction, ViewState } from '../state/viewState'
-import type { ScheduleAnchor, ScheduleChange, ScheduleSpan } from '@/ui/ScheduleGrid'
+import type { ScheduleAnchor, ScheduleChange, ScheduleSpan } from '@/ui/schedule/types'
 import { intervalOfSpan } from '@/ui/schedule/items'
 import type { Interval } from '@/ui/schedule/machine'
 import { canEdit, type CalendarEvent, type EventPatch, type Proposed, type RecurrenceRule, type Said } from '../engine/model'
