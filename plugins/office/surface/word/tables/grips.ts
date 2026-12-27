@@ -3,9 +3,11 @@ export type Grip = readonly [x: number, y: number, width: number, height: number
 export type Lined = { cols: readonly number[]; rows: readonly (readonly [row: number, top: number, bottom: number])[]; rtl: boolean; deep: number }
 export type Grid = { tables: readonly Lined[]; grips: readonly Grip[] }
 export type Stroke = { x: number; y: number; width: number; height: number }
+export type Plus = { x: number; y: number; line: Stroke }
 
 const NARROWEST = 6
 const LOWEST = 4
+const PLUS_OUT = 8
 
 const holds = ([left, top, width, height]: Grip, x: number, y: number, more: number): boolean => x >= left - more && x <= left + width + more && y >= top - more && y <= top + height + more
 
@@ -26,6 +28,20 @@ export function gripAt(grid: Grid, kinds: ReadonlySet<Kind>, x: number, y: numbe
 }
 
 export const sameGrip = (grid: Grid, [, , , , kind, line, table]: Grip): Grip | null => grid.grips.find((grip) => grip[4] === kind && grip[5] === line && grip[6] === table) ?? null
+
+export function plusAt(grid: Grid, grip: Grip): Plus | null {
+  const table = tableOf(grid, grip)
+  const [first, last] = [table?.rows[0], table?.rows.at(-1)]
+  if (!table || !first || !last) return null
+  const [, , , , kind, line] = grip
+  const [left = 0, right = 0] = [table.cols[0], table.cols.at(-1)]
+  if (kind === 'addColumn') {
+    const x = table.cols[table.rtl ? table.cols.length - 1 - line : line]
+    return x === undefined ? null : { x, y: first[1] - PLUS_OUT, line: { x, y: first[1], width: 0, height: last[2] - first[1] } }
+  }
+  const y = rowOf(table, line - 1)?.[2] ?? rowOf(table, line)?.[1]
+  return kind !== 'addRow' || y === undefined ? null : { x: left - PLUS_OUT, y, line: { x: left, y, width: right - left, height: 0 } }
+}
 
 export function startOf(grid: Grid, grip: Grip, y: number, x: number): readonly [x: number, y: number] {
   const table = tableOf(grid, grip)

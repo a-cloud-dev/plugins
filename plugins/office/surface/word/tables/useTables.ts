@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { gripAt, sameGrip, startOf, strokeAt, type Grid, type Grip, type Kind, type Stroke } from './grips.ts'
+import { gripAt, plusAt, sameGrip, startOf, strokeAt, type Grid, type Grip, type Kind, type Stroke } from './grips.ts'
 import type { WordSession } from '../session.ts'
 
 type Spot = { page: number; x: number; y: number }
@@ -7,9 +7,11 @@ type Drag = { page: number; grip: Grip; grid: Grid; from: Spot; count: number; i
 type Setting = { session: WordSession; drawn: string; readOnly: boolean; css: number; spot: (event: PointerEvent) => Spot | null }
 
 const LINES: ReadonlySet<Kind> = new Set(['column', 'row'])
-const CURSORS: Partial<Record<Kind, string>> = { column: 'col-resize', row: 'row-resize' }
+const ADDS: ReadonlySet<Kind> = new Set(['addRow', 'addColumn'])
+const CURSORS: Partial<Record<Kind, string>> = { column: 'col-resize', row: 'row-resize', addRow: 'pointer', addColumn: 'pointer' }
 const NOTHING: Grid = { tables: [], grips: [] }
 const FINGER_PX = 14
+const PLUS_REACH = 3
 const STARTS_PX = 2
 const AGAIN_MS = 450
 
@@ -33,20 +35,21 @@ function useGrids(session: WordSession, drawn: string) {
 
 export function useTables({ session, drawn, readOnly, css, spot }: Setting) {
   const { ask, known } = useGrids(session, drawn)
-  const [over, setOver] = useState<Kind | null>(null)
+  const [over, setOver] = useState<{ page: number; grip: Grip; grid: Grid } | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const last = useRef<{ at: number; grip: string } | null>(null)
   useEffect(() => setOver(null), [drawn])
   const find = (at: Spot, isFinger: boolean): Grip | null => {
     const grid = known(at.page)
-    return grid ? gripAt(grid, LINES, at.x, at.y, isFinger ? FINGER_PX / css : 0) : null
+    return grid ? (gripAt(grid, LINES, at.x, at.y, isFinger ? FINGER_PX / css : 0) ?? gripAt(grid, ADDS, at.x, at.y, PLUS_REACH)) : null
   }
   const hover = async (event: PointerEvent) => {
     const at = spot(event)
     if (readOnly || event.buttons !== 0) return
     if (!at) return setOver(null)
     if (!known(at.page)) await ask(at.page)
-    setOver(find(at, false)?.[4] ?? null)
+    const [grip, grid] = [find(at, false), known(at.page)]
+    setOver((before) => (!grip || !grid ? null : before?.grip === grip ? before : { page: at.page, grip, grid }))
   }
   const press = (event: PointerEvent): boolean => {
     const at = spot(event)
@@ -71,6 +74,9 @@ export function useTables({ session, drawn, readOnly, css, spot }: Setting) {
     const grid = await ask(page)
     const now = sameGrip(grid, grip)
     if (!now) return
+    const plus = plusAt(grid, now)
+    if (plus && Math.hypot(dx, dy) * css > FINGER_PX) return
+    if (plus) return session.run('table.insertAt', { page, x: plus.x, y: plus.y })
     const [x, y] = startOf(grid, now, from.y, from.x)
     if (count === 2 && now[4] === 'column') return session.run('table.fitColumn', { page, x, y })
     const isMoved = Math.abs(now[4] === 'column' ? dx : dy) * css >= STARTS_PX
@@ -81,6 +87,8 @@ export function useTables({ session, drawn, readOnly, css, spot }: Setting) {
     void drop(drag, event.ctrlKey).finally(() => setDrag(null))
     return true
   }
-  const stroke: Stroke | null = drag && strokeAt(drag.grid, drag.grip, drag.dx, drag.dy, drag.isAlone)
-  return { hover, press, move, release, cancel: () => setDrag(null), cursor: CURSORS[drag?.grip[4] ?? over ?? 'whole'], stroke, page: drag?.page ?? 0 }
+  const held = drag ?? over
+  const plus = held && plusAt(held.grid, held.grip)
+  const stroke: Stroke | null = plus?.line ?? (drag && strokeAt(drag.grid, drag.grip, drag.dx, drag.dy, drag.isAlone))
+  return { hover, press, move, release, cancel: () => setDrag(null), cursor: CURSORS[held?.grip[4] ?? 'whole'], stroke, plus, page: held?.page ?? 0 }
 }

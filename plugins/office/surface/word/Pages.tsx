@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
@@ -185,6 +186,7 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
   const isSeen = ([page]: Box) => page >= (seen[0]?.page ?? 0) && page <= (seen.at(-1)?.page ?? 0)
   const framed = view.object && layout.placed[view.object.page]
   const { stroke } = tables
+  const plus = tables.plus && boxStyle([tables.page, tables.plus.x, tables.plus.y, 0, 0], layout.placed, css, left)
   const drawn = stroke && boxStyle([tables.page, stroke.x, stroke.y, stroke.width, stroke.height], layout.placed, css, left)
   return (
     <div className={ruled ? 'work ruled' : 'work'}>
@@ -204,7 +206,8 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
                 return style ? <i key={index} className="marked" style={style} /> : null
               })}
           {model.frame.pane === 'comments' && model.frame.remark ? <Commented model={model} styled={(box) => isSeen(box) && boxStyle(box, layout.placed, css, left)} /> : null}
-          {drawn ? <i className={drawn.height ? 'table-line down' : 'table-line'} style={drawn} /> : null}
+          {drawn ? <i className={`table-line${drawn.height ? ' down' : ''}${plus ? ' adds' : ''}`} style={drawn} /> : null}
+          {plus ? <i className="table-plus" style={{ left: plus.left, top: plus.top }}><Plus size={12} strokeWidth={2.5} /></i> : null}
           {cropping && view.object && framed ? <Crop session={session} held={cropping} object={view.object} at={framed} css={css} left={left} onDone={() => model.setFrame(uncropped(model.frame))} /> : null}
           {view.object && framed && !cropping ? <ObjectFrame session={session} object={view.object} at={framed} css={css} left={left} readOnly={readOnly} /> : null}
           <Others session={session} area={area} placed={layout.placed} isSeen={isSeen} styled={(box) => boxStyle(box, layout.placed, css, left)} />

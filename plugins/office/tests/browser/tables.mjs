@@ -76,3 +76,28 @@ test('a line under a row makes it higher, and a double press on a column line fi
   assert.ok(after[0] < before[0] - 20 && near(after[1], before[1]), `${before} to ${after}`)
   await at.page.close()
 })
+
+const rowsIn = (bytes) => part(bytes, 'word/document.xml').match(/<w:tr[ >]/g).length
+
+test('the plus between two rows and two columns adds one there, each as one step', async () => {
+  const at = await withTable()
+  const before = await savedFrom(at)
+  await lineNear(at, [at.left - 14, at.top + 6], [at.left - 14, at.top + 40], 'pointer')
+  await at.frame.locator('.table-plus').waitFor()
+  await at.page.mouse.down()
+  await at.page.mouse.up()
+  await at.frame.locator('.table-plus').waitFor({ state: 'detached' })
+  assert.equal(rowsIn(await savedFrom(at)), rowsIn(before) + 1)
+  await lineNear(at, [at.left + 40, at.top - 8], [at.left + 200, at.top - 8], 'pointer')
+  await at.page.mouse.down()
+  await at.page.mouse.up()
+  await at.frame.locator('.table-plus').waitFor({ state: 'detached' })
+  const more = await savedFrom(at)
+  assert.equal(grid(more).length, grid(before).length + 1)
+  await at.page.keyboard.press('ControlOrMeta+z')
+  await at.page.keyboard.press('ControlOrMeta+z')
+  const back = await savedFrom(at)
+  assert.deepEqual([rowsIn(back), grid(back)], [rowsIn(before), grid(before)])
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { gripAt, sameGrip, startOf, strokeAt, type Grid, type Kind } from './grips.ts'
+import { gripAt, plusAt, sameGrip, startOf, strokeAt, type Grid, type Kind } from './grips.ts'
 
 const GRID: Grid = {
   tables: [
@@ -43,6 +43,19 @@ describe('the lines of a table', () => {
     expect(strokeAt(GRID, GRID.grips[0]!, 500, 0, false)?.x).toBe(264)
     expect(strokeAt(GRID, GRID.grips[0]!, 500, 0, true)?.x).toBe(670)
     expect(strokeAt(GRID, GRID.grips[1]!, 0, -90, false)).toEqual({ x: 70, y: 104, width: 200, height: 0 })
+  })
+
+  test('the plus stands outside the table, with a line through all of it', () => {
+    expect(plusAt(GRID, [165, 86, 7, 14, 'addColumn', 1, 0])).toEqual({ x: 170, y: 92, line: { x: 170, y: 100, width: 0, height: 40 } })
+    expect(plusAt(GRID, [46, 117, 24, 7, 'addRow', 1, 0])).toEqual({ x: 62, y: 120, line: { x: 70, y: 120, width: 200, height: 0 } })
+    expect(plusAt(GRID, [46, 97, 24, 7, 'addRow', 0, 0])?.y).toBe(100)
+    expect(plusAt(GRID, GRID.grips[0]!)).toBeNull()
+  })
+
+  test('the columns of a table from right to left are counted from the right', () => {
+    const mirrored = { ...GRID, tables: [{ cols: [70, 100, 270], rows: GRID.tables[0]!.rows, rtl: true, deep: 1 }] }
+    expect(plusAt(mirrored, [265, 86, 7, 14, 'addColumn', 0, 0])?.x).toBe(270)
+    expect(plusAt(mirrored, [95, 86, 7, 14, 'addColumn', 1, 0])?.x).toBe(100)
   })
 
   test('a line that somebody else took away is not found again', () => {
