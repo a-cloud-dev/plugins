@@ -23,7 +23,7 @@ export function SetPicker({ sets: { sets, chosen, take, save, remove } }: { sets
       {sets.length > 0 ? (
         <label className="whole">
           <span>{say(['Saved settings', 'Gespeicherte Einstellungen'])}</span>
-          <select value={chosen} onChange={(event) => take(event.currentTarget.value)}>
+          <select className="ac-field" value={chosen} onChange={(event) => take(event.currentTarget.value)}>
             <option value="">{say(['None of them', 'Keine davon'])}</option>
             {sets.map((held) => (
               <option key={held.name}>{held.name}</option>
@@ -34,15 +34,15 @@ export function SetPicker({ sets: { sets, chosen, take, save, remove } }: { sets
       {name === null ? null : (
         <label className="whole">
           <span>{say(['Name for these settings', 'Name für diese Einstellungen'])}</span>
-          <input autoFocus maxLength={60} value={name} onKeyDown={onKeyDown} onChange={(event) => setName(event.currentTarget.value)} />
+          <input className="ac-field" autoFocus maxLength={60} value={name} onKeyDown={onKeyDown} onChange={(event) => setName(event.currentTarget.value)} />
         </label>
       )}
       <div className="whole tools">
-        <button type="button" className="control labelled" disabled={name !== null && (!name.trim() || isFull)} onClick={() => (name === null ? setName(chosen) : finish())}>
+        <button type="button" className="ac-button ac-compact" disabled={name !== null && (!name.trim() || isFull)} onClick={() => (name === null ? setName(chosen) : finish())}>
           {name === null ? say(['Save these settings', 'Diese Einstellungen speichern']) : say(['Save', 'Speichern'])}
         </button>
         {name === null && chosen ? (
-          <button type="button" className="control labelled" onClick={() => remove(chosen)}>
+          <button type="button" className="ac-button ac-compact" onClick={() => remove(chosen)}>
             {say(['Delete saved settings', 'Gespeicherte Einstellungen löschen'])}
           </button>
         ) : null}

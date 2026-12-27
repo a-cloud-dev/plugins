@@ -1,4 +1,3 @@
-import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useWords, type Words } from '../core/words.ts'
 import { Form } from './Form.tsx'
@@ -32,18 +31,15 @@ export function Dialog({ words, onClose, onSubmit, submit = ['OK', 'OK'], childr
       >
         <header role="presentation">
           <h2>{say(words)}</h2>
-          <button type="button" className="control small" aria-label={say(['Close', 'Schließen'])} onClick={onClose}>
-            <X size={16} aria-hidden />
-          </button>
         </header>
         <div className="entries">{children}</div>
         {error ? <p role="alert">{error}</p> : null}
         <footer role="presentation">
-          {more}
-          <button type="button" onClick={onClose}>
+          {more ? <div className="aside">{more}</div> : null}
+          <button type="button" className="ac-button" onClick={onClose}>
             {say(['Cancel', 'Abbrechen'])}
           </button>
-          <button type="submit" className="filled">
+          <button type="submit" className="ac-button ac-filled">
             {say(submit)}
           </button>
         </footer>

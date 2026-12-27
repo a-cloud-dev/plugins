@@ -56,7 +56,7 @@ export function SignatureDialog() {
       onSubmit={keep}
       more={
         way === 'draw' && strokes.length > 0 ? (
-          <button type="button" onClick={() => setStrokes([])}>
+          <button type="button" className="ac-button" onClick={() => setStrokes([])}>
             {say(['Clear', 'Leeren'])}
           </button>
         ) : null
@@ -72,7 +72,7 @@ export function SignatureDialog() {
       {way === 'type' ? (
         <label className="whole">
           <span>{say(['Your name', 'Dein Name'])}</span>
-          <input value={text} onChange={(event) => setText(event.currentTarget.value)} />
+          <input className="ac-field" value={text} onChange={(event) => setText(event.currentTarget.value)} />
         </label>
       ) : (
         <svg
@@ -97,8 +97,8 @@ export function SignatureDialog() {
           <path d={strokes.map(pathOf).join('')} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
-      <label className="tick">
-        <input type="checkbox" checked={keeping} onChange={(event) => setKeeping(event.currentTarget.checked)} />
+      <label className="whole tick">
+        <input type="checkbox" className="ac-checkbox" checked={keeping} onChange={(event) => setKeeping(event.currentTarget.checked)} />
         <span>{say(['Keep it for my next files. Only I can see it.', 'Für meine nächsten Dateien merken. Nur ich sehe sie.'])}</span>
       </label>
     </Dialog>

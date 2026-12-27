@@ -66,7 +66,7 @@ export function AboutDialog() {
       {FIELDS.map(({ of, key, words }) => (
         <label key={key}>
           <span>{say(words)}</span>
-          <input value={typed[key] ?? about[of] ?? ''} readOnly={!may} onChange={(event) => setTyped({ ...typed, [key]: event.currentTarget.value })} />
+          <input className="ac-field" value={typed[key] ?? about[of] ?? ''} readOnly={!may} onChange={(event) => setTyped({ ...typed, [key]: event.currentTarget.value })} />
         </label>
       ))}
       <Signers />

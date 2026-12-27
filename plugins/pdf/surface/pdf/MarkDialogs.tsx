@@ -31,11 +31,11 @@ function Range({ range: { count, from, setFrom, to, setTo } }: { range: ReturnTy
     <>
       <label>
         <span>{say(['From page', 'Von Seite'])}</span>
-        <input type="number" min={1} max={count} value={from} onChange={(event) => setFrom(Math.max(1, Number(event.currentTarget.value) || 1))} />
+        <input type="number" className="ac-field" min={1} max={count} value={from} onChange={(event) => setFrom(Math.max(1, Number(event.currentTarget.value) || 1))} />
       </label>
       <label>
         <span>{say(['To page', 'Bis Seite'])}</span>
-        <input type="number" min={1} max={count} value={to} onChange={(event) => setTo(Number(event.currentTarget.value) || count)} />
+        <input type="number" className="ac-field" min={1} max={count} value={to} onChange={(event) => setTo(Number(event.currentTarget.value) || count)} />
       </label>
     </>
   )
@@ -47,6 +47,7 @@ function useClearing(kind: 'header' | 'watermark') {
   return (
     <button
       type="button"
+      className="ac-button"
       onClick={() => {
         frame.set({ dialog: null })
         void session.act({ on: 'mark', do: 'clear', kind })
@@ -84,12 +85,12 @@ function HeaderDialog() {
       {PLACES.map((words, at) => (
         <label key={words[0]}>
           <span>{say(words)}</span>
-          <input value={texts[at]} onFocus={() => setLast(at)} onChange={(event) => put(at, event.currentTarget.value)} />
+          <input className="ac-field" value={texts[at]} onFocus={() => setLast(at)} onChange={(event) => put(at, event.currentTarget.value)} />
         </label>
       ))}
       <div className="whole tools" role="group" aria-label={say(['Insert', 'Einfügen'])}>
         {tokens.map(({ token, words }) => (
-          <button key={token} type="button" className="control labelled" onClick={() => put(last, `${texts[last]}${token}`)}>
+          <button key={token} type="button" className="ac-button ac-compact" onClick={() => put(last, `${texts[last]}${token}`)}>
             + {say(words)}
           </button>
         ))}
@@ -97,11 +98,11 @@ function HeaderDialog() {
       <Range range={range} />
       <label>
         <span>{say(['Size', 'Größe'])}</span>
-        <input type="number" min={4} max={72} value={size} onChange={(event) => change({ size: Number(event.currentTarget.value) || 9 })} />
+        <input type="number" className="ac-field" min={4} max={72} value={size} onChange={(event) => change({ size: Number(event.currentTarget.value) || 9 })} />
       </label>
       <label>
         <span>{say(['Count from', 'Zählen ab'])}</span>
-        <input type="number" min={1} value={first ?? range.from} onChange={(event) => setFirst(Math.max(1, Number(event.currentTarget.value) || 1))} />
+        <input type="number" className="ac-field" min={1} value={first ?? range.from} onChange={(event) => setFirst(Math.max(1, Number(event.currentTarget.value) || 1))} />
       </label>
       <div className="whole">
         <Colors value={color} onChange={(chosen) => change({ color: chosen })} />
@@ -109,14 +110,14 @@ function HeaderDialog() {
       <MoreSettings>
         <label>
           <span>{say(['Font', 'Schrift'])}</span>
-          <select value={face} onChange={(event) => change({ face: event.currentTarget.value })}>
+          <select className="ac-field" value={face} onChange={(event) => change({ face: event.currentTarget.value })}>
             <option value="sans">Helvetica</option>
             <option value="serif">Times</option>
             <option value="mono">Courier</option>
           </select>
         </label>
         <label className="check">
-          <input type="checkbox" checked={shrink} onChange={(event) => change({ shrink: event.currentTarget.checked })} />
+          <input type="checkbox" className="ac-checkbox" checked={shrink} onChange={(event) => change({ shrink: event.currentTarget.checked })} />
           {say(['Make the page smaller, so nothing is covered', 'Seite verkleinern, damit nichts verdeckt wird'])}
         </label>
         <Distance words={['From top and bottom, mm', 'Von oben und unten, mm']} points={upright} least={0} onChange={(points) => change({ upright: points })} />
@@ -151,11 +152,11 @@ function WatermarkDialog() {
     <Dialog words={['Watermark', 'Wasserzeichen']} submit={['Add', 'Hinzufügen']} onClose={close} onSubmit={add} more={useClearing('watermark')}>
       <SetPicker sets={sets} />
       <div className="whole tools">
-        <button type="button" className="control labelled" onClick={() => void choose()}>
+        <button type="button" className="ac-button ac-compact" onClick={() => void choose()}>
           {picture ? picture.name : say(['Use a picture instead', 'Stattdessen ein Bild nehmen'])}
         </button>
         {picture ? (
-          <button type="button" className="control labelled" onClick={() => setPicture(null)}>
+          <button type="button" className="ac-button ac-compact" onClick={() => setPicture(null)}>
             {say(['Text instead', 'Stattdessen Text'])}
           </button>
         ) : null}
@@ -163,30 +164,30 @@ function WatermarkDialog() {
       {picture ? (
         <label>
           <span>{say(['Size in % of the page', 'Größe in % der Seite'])}</span>
-          <input type="number" min={5} max={200} value={share} onChange={(event) => change({ share: Math.max(5, Number(event.currentTarget.value) || 50) })} />
+          <input type="number" className="ac-field" min={5} max={200} value={share} onChange={(event) => change({ share: Math.max(5, Number(event.currentTarget.value) || 50) })} />
         </label>
       ) : (
         <>
           <label className="whole">
             <span>{say(['Text', 'Text'])}</span>
-            <input value={text} onChange={(event) => change({ text: event.currentTarget.value })} />
+            <input className="ac-field" value={text} onChange={(event) => change({ text: event.currentTarget.value })} />
           </label>
           <label>
             <span>{say(['Size', 'Größe'])}</span>
-            <input type="number" min={8} max={300} value={size} onChange={(event) => change({ size: Number(event.currentTarget.value) || 72 })} />
+            <input type="number" className="ac-field" min={8} max={300} value={size} onChange={(event) => change({ size: Number(event.currentTarget.value) || 72 })} />
           </label>
         </>
       )}
       <label>
         <span>{say(['Angle', 'Winkel'])}</span>
-        <input type="number" min={-180} max={180} value={turned} onChange={(event) => change({ turned: Number(event.currentTarget.value) || 0 })} />
+        <input type="number" className="ac-field" min={-180} max={180} value={turned} onChange={(event) => change({ turned: Number(event.currentTarget.value) || 0 })} />
       </label>
       <label>
         <span>{say([`Strength ${opacity} %`, `Deckkraft ${opacity} %`])}</span>
         <input type="range" min={5} max={100} value={opacity} onChange={(event) => change({ opacity: Number(event.currentTarget.value) })} />
       </label>
       <label className="check">
-        <input type="checkbox" checked={behind} onChange={(event) => change({ behind: event.currentTarget.checked })} />
+        <input type="checkbox" className="ac-checkbox" checked={behind} onChange={(event) => change({ behind: event.currentTarget.checked })} />
         {say(['Behind the page', 'Hinter der Seite'])}
       </label>
       {picture ? null : (

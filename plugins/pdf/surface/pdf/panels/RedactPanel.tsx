@@ -45,7 +45,7 @@ export function BlackDialog() {
       </p>
       <Where />
       <label className="whole check">
-        <input type="checkbox" checked={clean} onChange={(event) => setClean(event.currentTarget.checked)} />
+        <input type="checkbox" className="ac-checkbox" checked={clean} onChange={(event) => setClean(event.currentTarget.checked)} />
         {say(['Also remove comments, attached files, details about the file and hidden content', 'Auch Kommentare, angehängte Dateien, Angaben zur Datei und Verborgenes entfernen'])}
       </label>
       {clean ? null : <p className="whole soft">{say(['The words may still be in comments, bookmarks or attached files.', 'Die Wörter können noch in Kommentaren, Lesezeichen oder angehängten Dateien stehen.'])}</p>}

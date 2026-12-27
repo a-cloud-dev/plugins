@@ -8,7 +8,7 @@ export function Distance({ words, points, least, onChange }: { words: Words; poi
   return (
     <label>
       <span>{say(words)}</span>
-      <input type="number" min={least} max={500} defaultValue={Math.round(points / POINTS)} onChange={({ currentTarget: { value } }) => onChange(Math.max(least ?? -Infinity, Number(value) || 0) * POINTS)} />
+      <input type="number" className="ac-field" min={least} max={500} defaultValue={Math.round(points / POINTS)} onChange={({ currentTarget: { value } }) => onChange(Math.max(least ?? -Infinity, Number(value) || 0) * POINTS)} />
     </label>
   )
 }

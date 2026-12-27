@@ -10,8 +10,8 @@
 .empty { padding: 12px 0; }
 .check { display: flex; align-items: center; gap: 8px; }
 .check input { accent-color: var(--tint); }
-input:not([type=checkbox], [type=radio], [type=range], .tick, .number input, .fields input), select:not(.fields select), textarea:not(.writer, .rewriting, .fields textarea) { width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); }
-.side form > button, .side form footer button, .side .choices button, .outcome button, .which > button, .side > button, .files > li > button, .dialog footer button, .notice button, .opening button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); }
+input:not([type=checkbox], [type=radio], [type=range], .tick, .number input, .fields input, .ac-field), select:not(.fields select, .ac-field), textarea:not(.writer, .rewriting, .fields textarea) { width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); }
+.side form > button, .side form footer button, .side .choices button, .outcome button, .which > button, .side > button, .files > li > button, .notice button, .opening button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); }
 .side form > button:hover, .side .choices button:hover, .side > button:hover { background: var(--muted); }
 button.filled, button.filled:hover { background: var(--primary) !important; color: var(--primary-foreground, #fff); border-color: transparent !important; }
 .choices { display: flex; flex-direction: column; gap: 8px; }
@@ -109,11 +109,12 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .looks label span { display: block; color: var(--muted-foreground); }
 .looks input[type=range] { width: 100%; accent-color: var(--tint); }
 
-.dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100% - 24px); padding: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground); box-shadow: 0 16px 48px rgb(0 0 0 / 24%); }
-.dialog::backdrop { background: rgb(0 0 0 / 32%); }
-.dialog form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--background); color: var(--foreground); box-shadow: 0 16px 48px rgb(0 0 0 / 24%); }
+.dialog::backdrop { background: color-mix(in srgb, var(--foreground) 25%, transparent); }
+.dialog form { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
 .dialog header, .dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dialog footer { justify-content: flex-end; }
+.dialog footer .aside { margin-right: auto; }
 .dialog h2 { font-size: 15px; font-weight: 600; }
 .dialog .entries { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
 .dialog .entries > * { position: static; }
@@ -157,7 +158,6 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .format input[type=number] { width: 72px; flex: none; }
 .format .tools { flex-wrap: nowrap; }
 .dialog .tools { display: flex; flex-wrap: wrap; gap: 4px; }
-.dialog .tools button { border: 1px solid var(--border); }
 .side > .line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .side > .line .tools { flex-wrap: nowrap; }
 .differences { display: grid; gap: 6px; }
