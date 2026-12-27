@@ -2,34 +2,80 @@ name: plugin checks
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: The app to test
+        type: choice
+        default: all
+        options: [all, calendar, chat, contacts, mail, office, pdf, projects, wiki]
 
 permissions:
   contents: read
 
+concurrency:
+  group: plugin-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
 jobs:
-  check:
+  plan:
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 10
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.changed.outputs.apps }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Select Node for standalone TypeScript tests
-        run: |
-          NODE=$(compgen -G '/opt/hostedtoolcache/node/*/x64/bin/node' | sort -V | tail -n 1 || true)
-          if [ -n "$NODE" ]; then
-            echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
-          fi
-      - name: Test release tooling
-        run: python3 -m unittest discover -s tools -p 'test_*.py'
-      - name: Validate changed plugins
+      - run: python3 -m unittest discover -s .github
+      - id: changed
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          PR: ${{ github.event_name == 'pull_request' }}
+          CHOSEN: ${{ inputs.app }}
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [ "$PR" = true ]; then BASE=$(git merge-base "$BASE" HEAD); fi
-          python3 tools/plugin_ci.py --base "$BASE" --output "$RUNNER_TEMP/plugin-releases" --smoke
+          if [ -n "$BASE" ]; then git diff --name-only "$BASE...HEAD"; fi > "$RUNNER_TEMP/changed"
+          python3 .github/release.py changed < "$RUNNER_TEMP/changed" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: plan
+    if: ${{ needs.plan.outputs.apps != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 45
+    env:
+      DATABASE_URL: postgres://acloud@127.0.0.1:5499/acloud
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          persist-credentials: false
+      - name: Start PostgreSQL
+        run: |
+          docker run --detach --name acloud-ci-db --publish 127.0.0.1:5499:5432 \
+            --env POSTGRES_USER=acloud --env POSTGRES_DB=acloud --env POSTGRES_HOST_AUTH_METHOD=trust \
+            postgres:17
+          for i in $(seq 1 60); do
+            docker exec acloud-ci-db pg_isready -q -h 127.0.0.1 -U acloud -d acloud && exit 0
+            sleep 1
+          done
+          docker logs acloud-ci-db
+          exit 1
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.99 --profile minimal --component clippy --component rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99
+      - name: Select Node
+        run: |
+          NODE=$(compgen -G '/opt/hostedtoolcache/node/*/x64/bin/node' | sort -V | tail -n 1)
+          echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
+      - name: Test the app
+        env:
+          APP: ${{ matrix.app }}
+        run: ./build.sh test "$APP"

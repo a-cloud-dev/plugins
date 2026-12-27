@@ -49,6 +49,26 @@ export DATABASE_URL=postgres://user@127.0.0.1:5432/postgres
 
 A test run covers the page tests, formatting, the Rust tests, clippy and the check the app store makes.
 
+## Releases
+
+Every app has its own version and its own release, tagged like `mail-v1.2.3`. [release-please](https://github.com/googleapis/release-please) reads the commit messages (`fix: ...`, `feat: ...`) and keeps one pull request open with the next versions and changelogs. Merging it makes the releases, and each gets its package. A package is signed only if the repository has the secret `ACLOUD_SIGNING_KEY`; otherwise the release says that it is unsigned.
+
+What the app store says about a new version is written by hand in the app's `listing.toml`, together with the change. Add one block above the others, or a line to the block that is already waiting:
+
+```toml
+[[changelog]]
+version = "next"
+date = "2026-01-31"
+
+[changelog.entries]
+en = ["The search finds tasks too."]
+de = ["Die Suche findet auch Aufgaben."]
+```
+
+The release pull request puts the version and the day in. A release without such a block says "Small fixes and improvements."
+
+A change outside `plugins/`, such as in `kit/` or `sdk.commit`, releases nothing by itself: commit it together with the apps it changes.
+
 ## Shared by all apps
 
 | File | What it decides |

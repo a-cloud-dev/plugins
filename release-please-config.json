@@ -1,0 +1,70 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "495c87e402359fb5a25a732322c3d8adcdc87bfa",
+  "separate-pull-requests": false,
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "bump-minor-pre-major": true,
+  "bump-patch-for-minor-pre-major": true,
+  "changelog-sections": [
+    { "type": "feat", "section": "Features" },
+    { "type": "fix", "section": "Bug Fixes" },
+    { "type": "perf", "section": "Performance" },
+    { "type": "refactor", "section": "Refactoring" },
+    { "type": "docs", "section": "Documentation", "hidden": true },
+    { "type": "chore", "section": "Miscellaneous", "hidden": true },
+    { "type": "ci", "section": "CI", "hidden": true },
+    { "type": "test", "section": "Tests", "hidden": true },
+    { "type": "build", "section": "Build", "hidden": true }
+  ],
+  "packages": {
+    "plugins/calendar": {
+      "release-type": "simple",
+      "component": "calendar",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/chat": {
+      "release-type": "simple",
+      "component": "chat",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/contacts": {
+      "release-type": "simple",
+      "component": "contacts",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/mail": {
+      "release-type": "simple",
+      "component": "mail",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/office": {
+      "release-type": "simple",
+      "component": "office",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/pdf": {
+      "release-type": "simple",
+      "component": "pdf",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/projects": {
+      "release-type": "simple",
+      "component": "projects",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/wiki": {
+      "release-type": "simple",
+      "component": "wiki",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    }
+  }
+}

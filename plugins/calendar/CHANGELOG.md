@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## [Unreleased]
 
 - The whole page is drawn with the kit of a.cloud: the same fields, menus, windows and colours as every other app, in one page that opens at once. Entries are filled with their colour.
 - An event is changed in a panel beside the calendar, on a phone over the whole height. The calendar stays usable meanwhile.
