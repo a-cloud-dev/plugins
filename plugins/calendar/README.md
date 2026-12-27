@@ -91,6 +91,4 @@ acloud-plugin dev
 npm test && acloud-plugin check && acloud-plugin test && acloud-plugin build
 ```
 
-[SCORECARD.md](SCORECARD.md) lists what works and what is missing. [CORE-REQUESTS.md](CORE-REQUESTS.md) lists what the platform would have to offer for the rest.
-
 `src/ical/windows_zones.txt` holds the time zone names of Windows and their IANA names, as in the `windowsZones` data of Unicode CLDR.

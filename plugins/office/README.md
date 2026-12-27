@@ -37,5 +37,3 @@ The windows of the editor are tried in a frame sealed like the one of a.cloud, b
 ```bash
 node --test tests/browser/windows.mjs tests/browser/menus.mjs tests/browser/proof.mjs tests/browser/handouts.mjs tests/browser/bar.mjs
 ```
-
-`SCORECARD.md` says what stands, `CORE-REQUESTS.md` what the platform lacks.

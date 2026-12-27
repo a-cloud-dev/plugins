@@ -62,4 +62,4 @@ A test run covers the page tests, formatting, the Rust tests, clippy and the che
 
 ## Earlier plugins
 
-`plugins/diagrams`, `references`, `tex`, `markdown-pro`, `forms`, `github-projects` and `paperless-ngx` are written for the plugin format of a.cloud before 0.7. They are built with the tools in `tools/`, `packages/` and `crates/`, set up by `package.json` and `Cargo.toml` at the root. The plugins these eight apps replaced are kept in the branch `originals`.
+Plugins in the format of a.cloud before 0.7 are kept in the branch `originals`.
