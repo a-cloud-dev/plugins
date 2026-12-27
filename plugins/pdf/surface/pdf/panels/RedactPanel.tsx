@@ -3,7 +3,7 @@ import { useWords, type Words } from '../../core/words.ts'
 import { Dialog } from '../../ui/Dialog.tsx'
 import { Form } from '../../ui/Form.tsx'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
-import type { Box, Hit } from '../model.ts'
+import type { Hit } from '../model.ts'
 import { stemOf } from '../stem.ts'
 import { Where } from '../Where.tsx'
 import { PanelFrame } from './Panel.tsx'
@@ -15,12 +15,6 @@ const PATTERNS: readonly { name: string; words: Words }[] = [
   { name: 'credit-card', words: ['Credit cards', 'Kreditkarten'] },
   { name: 'date', words: ['Dates', 'Datumsangaben'] },
 ]
-
-function partsOf(hits: readonly Hit[]): { page: number; boxes: Box[] }[] {
-  const pages = new Map<number, Box[]>()
-  for (const { page, boxes } of hits) pages.set(page, [...(pages.get(page) ?? []), ...boxes])
-  return [...pages].map(([page, boxes]) => ({ page, boxes }))
-}
 
 export function BlackDialog() {
   const { session, saving, frame, file } = useHost()
@@ -46,7 +40,7 @@ export function BlackDialog() {
       <Where />
       <label className="whole check">
         <input type="checkbox" className="ac-checkbox" checked={clean} onChange={(event) => setClean(event.currentTarget.checked)} />
-        {say(['Also remove comments, attached files, details about the file and hidden content', 'Auch Kommentare, angehängte Dateien, Angaben zur Datei und Verborgenes entfernen'])}
+        {say(['Also remove comments, bookmarks, attached files, details about the file and hidden content', 'Auch Kommentare, Lesezeichen, angehängte Dateien, Angaben zur Datei und Verborgenes entfernen'])}
       </label>
       {clean ? null : <p className="whole soft">{say(['The words may still be in comments, bookmarks or attached files.', 'Die Wörter können noch in Kommentaren, Lesezeichen oder angehängten Dateien stehen.'])}</p>}
     </Dialog>
@@ -60,7 +54,7 @@ function useMarking() {
   const mark = async (collect: () => Promise<Hit[]>) => {
     setBusy(true)
     const hits = (await session.ready()) ? await collect() : []
-    if (hits.length > 0) await session.act({ on: 'mark', do: 'cover', parts: partsOf(hits) })
+    if (hits.length > 0) await session.act({ on: 'mark', do: 'cover', parts: hits.map(({ page, boxes }) => ({ page, boxes })) })
     setTold(hits.length)
     setBusy(false)
   }

@@ -132,3 +132,22 @@ test('a refusal goes to the one who asked, if they want it', async () => {
 
   expect(session.store.get().refused).toBe('format: 12.')
 })
+
+test('while the person is asked about a signed file nothing is saved, and the session says so', async () => {
+  const answering = { call: async (method: string) => (method === 'act' ? ACTED : VIEW), stop: () => undefined } as never
+  const session = await Session.open(async () => answering, answering, FILE())
+  session.signed = true
+  const answers: ((may: boolean) => void)[] = []
+  session.mayBreak = () => new Promise((resolve) => void answers.push(resolve))
+  const asking = () => session.store.get().asking
+
+  const left = session.act({ on: 'comment', do: 'note' })
+  await expect.poll(asking).toBe(true)
+  answers[0]?.(false)
+  expect([await left, asking()]).toEqual([null, false])
+
+  const made = session.act({ on: 'comment', do: 'note' })
+  await expect.poll(asking).toBe(true)
+  answers[1]?.(true)
+  expect([await made, asking()]).toEqual([ACTED, false])
+})

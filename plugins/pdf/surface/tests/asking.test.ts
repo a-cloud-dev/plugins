@@ -17,6 +17,8 @@ function hostWith(answers: Answer[], { locale = 'en', bookmarks = [] as unknown[
   return { host, dialog, open, act, split, exported, frame: held }
 }
 
+const at = (page: number) => ({ to: { page, y: 0 } })
+
 type Shown = { when?: { field: string; is: string } }
 
 const shownFor = (asked: Record<string, unknown> | undefined) =>
@@ -27,17 +29,17 @@ test('each way of splitting asks only for what it needs and splits by that', asy
     { values: { way: 'every', every: 4 }, changed: ['every'] },
     { values: { way: 'bytes', size: 10 }, changed: ['way', 'size'] },
     { values: { way: 'bookmarks' }, changed: ['way'] },
-  ], { bookmarks: [{}] })
+  ], { bookmarks: [at(0), at(12), { to: { url: 'https://example.com' } }, at(4), at(12)] })
   await askSplit(host)
   await askSplit(host)
   await askSplit(host)
 
   expect(shownFor(dialog.mock.calls[0]?.[0])).toEqual({ every: 'way every', size: 'way bytes' })
-  expect(split.mock.calls).toEqual([[{ every: 4 }], [{ bytes: 10_000_000 }], [{}]])
+  expect(split.mock.calls).toEqual([[{ every: 4 }], [{ bytes: 10_000_000 }], [{ before: [4, 12] }]])
   expect(exported.mock.calls[0]?.[0].map(({ name }) => name)).toEqual(['Trip 1.pdf', 'Trip 2.pdf'])
 })
 
-test('splitting at the bookmarks is offered only where there are some', async () => {
+test('splitting at the bookmarks is offered only where one leads past the first page', async () => {
   const waysOf = async (bookmarks: unknown[]) => {
     const { host, dialog, split } = hostWith([null], { bookmarks })
     await askSplit(host)
@@ -47,7 +49,8 @@ test('splitting at the bookmarks is offered only where there are some', async ()
   }
 
   expect(await waysOf([])).toEqual(['every', 'bytes'])
-  expect(await waysOf([{}])).toEqual(['every', 'bytes', 'bookmarks'])
+  expect(await waysOf([at(0)])).toEqual(['every', 'bytes'])
+  expect(await waysOf([at(0), at(3)])).toEqual(['every', 'bytes', 'bookmarks'])
 })
 
 test('replaced pages begin where the person says', async () => {

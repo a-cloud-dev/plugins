@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import type { SaveState } from '../core/saving.ts'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { openPanel, takeTool, useFrame, useSession, type Host, type Panel } from './host.ts'
@@ -9,6 +10,14 @@ const PANELS: readonly string[] = ['all', 'comment', 'edit', 'pages', 'sign', 'f
 const isPanel = (action: string): action is Panel => PANELS.includes(action)
 
 export const isLosing = ({ session, saving }: Pick<Host, 'session' | 'saving'>): boolean => session.drafts.store.get().open || session.store.get().working > 0 || !SAFE.includes(saving.store.get().state)
+
+type Now = { saved: SaveState; open: boolean; working: boolean; asking: boolean; loading: boolean }
+
+export function stateOf({ saved, open, working, asking, loading }: Now): SaveState | 'open' | 'loading' {
+  if (saved === 'saved' && working && !asking) return 'changed'
+  if (loading && (saved === 'saved' || saved === 'locked')) return 'loading'
+  return saved === 'saved' && (open || asking) ? 'open' : saved
+}
 
 function useAsking(host: Host): void {
   useEffect(() => {
@@ -24,15 +33,14 @@ function useTelling({ surface, session, saving }: Host): void {
   const saved = useStore(saving.store, ({ state }) => state)
   const open = useStore(session.drafts.store, (held) => held.open)
   const working = useSession((state) => state.working > 0)
+  const asking = useSession((state) => state.asking)
   const losing = open || working || !SAFE.includes(saved)
   const loading = useSession(({ editing }) => editing === 'loading')
   const undo = useSession(({ view }) => view.state?.undo ?? false)
   const redo = useSession(({ view }) => view.state?.redo ?? false)
   const print = useSession(({ view }) => view.state?.allows.print ?? true)
   const panel = useFrame((frame) => frame.panel)
-  const quiet = saved === 'saved' && open ? 'open' : saved
-  const waits = saved === 'saved' && working ? 'changed' : quiet
-  const state = loading && (waits === 'saved' || waits === 'locked' || waits === 'open') ? 'loading' : waits
+  const state = stateOf({ saved, open, working, asking, loading })
   useEffect(() => surface.send('state', { state, undo, redo, print, panel, losing }), [surface, state, undo, redo, print, panel, losing])
 }
 

@@ -4,7 +4,7 @@ import { takeTool, type Frame, type Host, type Writer } from './host.ts'
 import type { Layout } from './imposing.ts'
 import { ranges, spansOf } from './layout.ts'
 import { keepPlan, lengthOf, planOf, ratioOf, UNITS, type Units } from './measuring.ts'
-import type { Goal } from './model.ts'
+import type { Bookmark, Goal } from './model.ts'
 import type { Picked } from './picked.ts'
 import { printed, type Order } from './print.ts'
 import { stemOf } from './stem.ts'
@@ -19,15 +19,20 @@ type Which = 'all' | 'this' | 'some'
 const sayOf = (host: Host): Speak => speakerOf(host.surface.theme.locale)
 const pagesOf = (host: Host): number => host.session.store.get().view.pages.length
 
+function beginnings(bookmarks: readonly Bookmark[]): number[] {
+  const pages = bookmarks.flatMap(({ to }) => (to && 'page' in to && to.page > 0 ? [to.page] : []))
+  return [...new Set(pages)].sort((a, b) => a - b)
+}
+
 export async function askSplit(host: Host): Promise<void> {
   const { surface, session, saving, frame, file } = host
   const say = sayOf(host)
   const count = pagesOf(host)
-  const hasBookmarks = session.store.get().view.bookmarks.length > 0
+  const before = beginnings(session.store.get().view.bookmarks)
   const ways = {
     every: say(['After a number of pages', 'Nach einer Zahl von Seiten']),
     bytes: say(['By size', 'Nach Größe']),
-    ...(hasBookmarks ? { bookmarks: say(['At the bookmarks', 'An den Lesezeichen']) } : {}),
+    ...(before.length > 0 ? { bookmarks: say(['At the bookmarks', 'An den Lesezeichen']) } : {}),
   } as Record<'every' | 'bytes' | 'bookmarks', string>
   const answer = await surface.dialog({
     title: say(['Split into files', 'In Dateien aufteilen']),
@@ -42,7 +47,7 @@ export async function askSplit(host: Host): Promise<void> {
   if (!answer) return
   const { every, size } = answer.values
   frame.set({ told: say(['The files are being made …', 'Die Dateien werden erstellt …']) })
-  const parts = await session.split(every !== undefined ? { every } : size !== undefined ? { bytes: size * MEGABYTE } : {})
+  const parts = await session.split(every !== undefined ? { every } : size !== undefined ? { bytes: size * MEGABYTE } : { before })
   if (parts) await saving.export(parts.map((bytes, at) => ({ name: `${stemOf(file.name)} ${at + 1}.pdf`, bytes })), session.refuse)
 }
 
