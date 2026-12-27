@@ -44,6 +44,7 @@ export const de: Record<keyof typeof en, string> = {
   'state.saving': 'Wird gespeichert …',
   'state.conflict': 'Von jemand anderem geändert',
   'state.held': 'Nicht gespeichert',
+  'state.offline': 'Offline, wird gespeichert, sobald die Verbindung zurück ist',
   'state.failed': 'Nicht gespeichert, neuer Versuch folgt',
   'state.gone': 'Kein Zugriff mehr',
   'state.locked': 'Nur lesen',

@@ -5,7 +5,7 @@ import type { Bytes, Kept } from './roles.ts'
 import { Store } from './store.ts'
 
 type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked' | 'held' | 'gone'
-type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null; waiting: boolean; renewing: boolean }
+type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null; waiting: boolean; cut: boolean; renewing: boolean }
 
 type Work = { name: string; bytes: (name: string) => Promise<Bytes>; losses: () => Promise<readonly Loss[] | null>; settled: () => Promise<unknown> }
 
@@ -29,7 +29,7 @@ export class Saving {
     private work: Work,
     writable: boolean,
   ) {
-    this.store = new Store({ state: writable ? 'saved' : 'locked', edited: false, losses: [], waiting: false, renewing: false })
+    this.store = new Store({ state: writable ? 'saved' : 'locked', edited: false, losses: [], waiting: false, cut: false, renewing: false })
     surface.onMessage(({ type, data }) => {
       if (type === 'saved') this.answer?.(data as Kept)
     })
@@ -56,6 +56,16 @@ export class Saving {
     return () => {
       if (typed === this.typed) this.store.set({ waiting: false })
     }
+  }
+
+  cut(isCut: boolean): void {
+    this.store.set({ cut: isCut })
+    if (!isCut && this.store.get().state === 'failed') this.plan(0)
+  }
+
+  get shown(): SaveState | 'offline' {
+    const { state, cut } = this.store.get()
+    return cut && ['changed', 'saving', 'failed'].includes(state) ? 'offline' : state
   }
 
   get unsaved(): boolean {

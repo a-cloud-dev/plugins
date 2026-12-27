@@ -9,7 +9,7 @@ import type { Bytes, Desk, Handlers, Joining, Shelf, Told } from './roles.ts'
 import { Roster, type Other } from './roster.ts'
 import { Store } from './store.ts'
 
-const SOON_MS = 300
+const BUNDLE_MS = 100
 const BIG = 700_000
 const TRIES = 6
 
@@ -26,6 +26,7 @@ export class Together {
   parting: Promise<Parting> | null = null
   private line = new Queue()
   private timer: ReturnType<typeof setTimeout> | null = null
+  private flushedAt = 0
 
   constructor(
     private desk: Desk,
@@ -35,7 +36,7 @@ export class Together {
     name: () => string,
     hidden: () => boolean = () => document.hidden,
   ) {
-    this.courier = new Courier(this.log, this.bell, name)
+    this.courier = new Courier(this.log, this.bell, name, told.onCut)
     this.roster = new Roster(() => this.courier.room, hidden, name())
   }
 
@@ -51,8 +52,9 @@ export class Together {
     if (!this.on || !this.roster.write) return
     this.timer ??= setTimeout(() => {
       this.timer = null
+      this.flushedAt = Date.now()
       this.soon(() => this.flush())
-    }, SOON_MS)
+    }, Math.max(0, this.flushedAt + BUNDLE_MS - Date.now()))
   }
 
   async save(): Promise<string> {

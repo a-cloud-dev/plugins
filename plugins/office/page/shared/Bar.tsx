@@ -17,6 +17,7 @@ const STATES: Readonly<Record<string, Omit<FileBarStatus, 'text'> & { text: Text
   conflict: { text: 'state.conflict', icon: 'warning', signal: 'red' },
   held: { text: 'state.held', icon: 'warning', signal: 'red' },
   gone: { text: 'state.gone', icon: 'lock', signal: 'red' },
+  offline: { text: 'state.offline', icon: 'offline' },
   failed: { text: 'state.failed', icon: 'offline', signal: 'red' },
   locked: { text: 'state.locked', icon: 'lock' },
 }

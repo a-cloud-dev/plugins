@@ -88,6 +88,7 @@ export class Person {
   clashes = 0
   renewed = 0
   shut = 0
+  isCut = false
   live: Together
   private agreed: string[]
   private sent: string[] | null = null
@@ -100,7 +101,7 @@ export class Person {
     const { version, bytes } = cloud.file
     this.words = this.agreed = this.filed = decoded(bytes)
     let count = 0
-    const told = { onWork: () => undefined, onClash: () => void (this.clashes += 1), onStale: () => undefined, onShut: () => void (this.shut += 1) }
+    const told = { onWork: () => undefined, onClash: () => void (this.clashes += 1), onStale: () => undefined, onCut: (isCut: boolean) => void (this.isCut = isCut), onShut: () => void (this.shut += 1) }
     this.live = new Together(this.desk(), this.shelf(), told, version, () => `${name}${++count}`, () => false)
   }
 

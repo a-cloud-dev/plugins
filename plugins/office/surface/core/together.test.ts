@@ -117,8 +117,10 @@ test('a lost connection holds the words back and sends them once', async () => {
   people[0]?.write('meanwhile')
   await later(3000)
   expect(people[1]?.words).toContain('from the train')
+  expect(people.map(({ isCut }) => isCut)).toEqual([false, true])
   cloud.offline.clear()
   expect(await agree(cloud, people)).toEqual(['from the train', 'meanwhile', 'start'])
+  expect(people[1]?.isCut).toBe(false)
 })
 
 test('a long day keeps the room small', async () => {
@@ -217,4 +219,19 @@ test('who comes with a file saved outside the room and who sits in it end with t
     [true, ['mine', 'outside', 'start']],
     [true, ['mine', 'outside', 'start']],
   ])
+})
+
+test('a key after a rest goes to the room at once, keys in a row at most a tenth of a second later', async () => {
+  const { cloud, people } = await together('ada')
+  const told = () => cloud.ops.filter(({ data }) => data.includes('"step"')).map(({ data }) => data).join()
+  people[0]?.write('first')
+  await later(20)
+  expect(told()).toContain('first')
+  people[0]?.write('second')
+  await later(10)
+  people[0]?.write('third')
+  await later(110)
+  expect(told()).toContain('second')
+  expect(told()).toContain('third')
+  expect(cloud.ops.filter(({ data }) => data.includes('"step"')).length).toBe(2)
 })

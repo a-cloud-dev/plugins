@@ -181,3 +181,23 @@ test('after a refused save writing on does not ask again with every key', async 
   await vi.advanceTimersByTimeAsync(3000)
   expect(sent.length).toBe(2)
 })
+
+test('without a connection the file says so instead of saving on and on, and is saved as soon as it is back', async () => {
+  const { saving, sent } = started('failed')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(2000)
+  saving.cut(true)
+  expect(saving.shown).toBe('offline')
+  saving.cut(false)
+  await vi.advanceTimersByTimeAsync(10)
+  expect(sent.filter(({ type }) => type === 'save').length).toBe(2)
+  expect(saving.shown).toBe('failed')
+})
+
+test('a lost connection says nothing while nothing waits, and hides nothing worse', () => {
+  const { saving } = started('saved')
+  saving.cut(true)
+  expect(saving.shown).toBe('saved')
+  saving.clash()
+  expect(saving.shown).toBe('conflict')
+})
