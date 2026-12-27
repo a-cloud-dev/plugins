@@ -21,6 +21,18 @@ fn a_file_is_imported_once_without_inviting_anybody_and_exported() {
     assert!(!text.contains("SCHEDULE-AGENT"));
 }
 
+#[test]
+fn an_old_export_whose_parts_are_gone_stands_in_nobodys_way() {
+    let mut w = World::new();
+    let own = w.own();
+    w.call(Method::Post, "/exports", &json!({"calendar": own}));
+    w.sql(
+        r#"UPDATE "export" SET "at" = 0, "state" = jsonb_set("state", '{sheets,0,pieces}', '["gone"]')"#,
+    );
+    let bytes = w.exported(Some(&own));
+    assert!(bytes.ends_with(b"END:VCALENDAR\r\n"));
+}
+
 fn zones_of(tzid: &str) -> (Value, Value) {
     let mut w = World::new();
     let own = w.own();

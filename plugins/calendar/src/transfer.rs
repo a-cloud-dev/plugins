@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
+use acloud::ErrorKind;
 use acloud::Timestamp;
 use acloud::blobs::{self, Blob, Upload};
 use acloud::prelude::*;
@@ -204,11 +205,18 @@ fn chosen(asked: &Asked) -> Result<Vec<Calendar>> {
     Ok(vec![found])
 }
 
+fn released(piece: &str) -> Result<()> {
+    match blobs::release(piece) {
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        done => done,
+    }
+}
+
 fn drop_pieces(export: &Export, but: Option<&str>) -> Result<()> {
     let sheets = export.state.0.sheets.iter();
     for piece in sheets.flat_map(|sheet| &sheet.pieces) {
         if but != Some(piece) {
-            blobs::release(piece)?;
+            released(piece)?;
         }
     }
     acloud::db::statement(r#"DELETE FROM "export" WHERE "id" = $1"#)
