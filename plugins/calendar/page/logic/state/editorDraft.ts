@@ -31,6 +31,7 @@ export type EditorDraft = {
   guestsMaySee: boolean
   guestsMayChange: boolean
   isAsGuest: boolean
+  organizer: Guest | null
   alerts: number[]
   links: Link[]
   color: string | null
@@ -73,6 +74,7 @@ export function draftFromInterval(interval: Interval, calendarId: string, title:
     guestsMaySee: true,
     guestsMayChange: false,
     isAsGuest: false,
+    organizer: null,
     alerts: [],
     links: [],
     color: null,
@@ -116,6 +118,7 @@ export function draftFromOccurrence(occurrence: Occurrence, displayZone: string)
     guestsMaySee: fields.guestsMaySee,
     guestsMayChange: fields.guestsMayChange,
     isAsGuest: occurrence.isInvitation,
+    organizer: (occurrence.isInvitation && guestsAmong(fields.participants, ({ roles }) => roles.includes('owner'))[0]) || null,
     alerts: fields.alerts.map((alert) => alert.minutesBefore),
     links: Object.values(fields.links),
     color: fields.color,
@@ -125,7 +128,7 @@ export function draftFromOccurrence(occurrence: Occurrence, displayZone: string)
 
 export function copyOf(occurrence: Occurrence, displayZone: string, calendarId: string, myAddresses: readonly string[]): EditorDraft {
   const guests = guestsAmong(occurrence.fields.participants, ({ email }) => !isMe(myAddresses, email))
-  return { ...draftFromOccurrence(occurrence, displayZone), guests, isAsGuest: false, occurrenceId: null, calendarId, repeat: 'none', recurrenceRule: undefined }
+  return { ...draftFromOccurrence(occurrence, displayZone), guests, isAsGuest: false, organizer: null, occurrenceId: null, calendarId, repeat: 'none', recurrenceRule: undefined }
 }
 
 export function homeFor(calendars: readonly CalendarInfo[], wanted: string): string {
