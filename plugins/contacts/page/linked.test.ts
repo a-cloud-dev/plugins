@@ -15,3 +15,12 @@ test('an address too long for a link is still shown and copied, and the page sta
   expect(rows.find((row) => row.copy === LONG)?.to).toBeUndefined()
   expect(rows.find((row) => row.copy === 'ida@example.com')?.to).toBe('mailto:ida@example.com')
 })
+
+test.each([true, false])('a person is starred with one press, on a phone beside the picture (narrow: %s)', async (narrow) => {
+  const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person })), narrow })
+  const inBar = page.find('AppHeader').children.map(String)
+  const star = page.find('IconButton', 'Star')
+  expect(JSON.stringify(inBar).includes(String(star.id))).toBe(!narrow)
+  await page.press(star)
+  expect(page.visits.findLast((visit) => visit.method === 'put')).toMatchObject({ path: '/star', data: { ids: [1], on: true } })
+})
