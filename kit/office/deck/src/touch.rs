@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use crate::Editor;
 use crate::near::PLACES;
+use crate::remark::{HELD, HOLD, REMARK};
 
 pub const POINT: &str = "office.point";
 pub const KEY: &str = "office.key";
@@ -40,6 +41,9 @@ impl Editor {
             TOOL => Some(self.tool(params)),
             SIGN => Some(Ok(self.signed(params))),
             PLACES => Some(self.places(params)),
+            HOLD => Some(self.hold()),
+            HELD => Some(self.held()),
+            REMARK => Some(self.remark(params)),
             TOGETHER => Some(self.together(params)),
             _ => self.proofed(id, params).map(Ok),
         }

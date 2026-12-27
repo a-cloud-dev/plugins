@@ -109,12 +109,15 @@ fn in_blocks(
     Some((path, off))
 }
 
-pub fn moved_place(sides: [&Document; 3], new: &Document, place: &Pos) -> Pos {
+pub fn found_place(sides: [&Document; 3], new: &Document, place: &Pos) -> Option<Pos> {
     let [base, theirs, mine] = sides.map(|side| side.story(place.story));
     let found = mine.zip(new.story(place.story)).and_then(|(mine, new)| {
         let (base, theirs) = base.zip(theirs).unwrap_or((mine, new));
         in_blocks([base, theirs, mine], new, &place.path.0, place.off)
     });
-    let found = found.map(|(path, off)| Pos::new(place.story, Path(path), off));
-    new.clamp(&found.unwrap_or_else(|| place.clone()))
+    found.map(|(path, off)| new.clamp(&Pos::new(place.story, Path(path), off)))
+}
+
+pub fn moved_place(sides: [&Document; 3], new: &Document, place: &Pos) -> Pos {
+    found_place(sides, new, place).unwrap_or_else(|| new.clamp(place))
 }

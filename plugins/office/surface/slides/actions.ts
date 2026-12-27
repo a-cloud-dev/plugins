@@ -1,5 +1,6 @@
 import type { Params } from '../core/session.ts'
 import type { Parts } from '../suite/app.ts'
+import { begin } from '../ui/begun.ts'
 import { base64, chooseFiles, choosePictures } from '../ui/files.ts'
 import { insertPicture } from './clipboard.ts'
 import { colourParam } from './colours.tsx'
@@ -131,7 +132,7 @@ function views(model: Model): Own {
   const pane = (name: Pane) => ({ open }: Params) => change({ pane: frame.pane === name && !open ? null : name })
   return {
     ...Object.fromEntries(PANES.map((name) => [name, pane(name)])),
-    newComment: () => change({ pane: 'comments', remark: frame.remark ?? '' }),
+    newComment: () => change({ pane: 'comments', remark: begin(session, frame.remark) }),
     'pane:format': () => change({ pane: 'format' }),
     mode: ({ mode }) => {
       if (state.view.target.kind !== 'slides') void session.run('view.closeMaster')

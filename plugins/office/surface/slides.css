@@ -30,6 +30,8 @@ html.dark:has(.editor.deck) { --tint: #ff9d78; }
 .overlay .site.on { fill: var(--tint); }
 .overlay .gridline { fill: none; stroke: rgb(127 127 127 / 35%); stroke-width: 1; }
 .overlay .guide { fill: none; stroke: #777; stroke-dasharray: 6 4; }
+.overlay.commented { background: none; mix-blend-mode: multiply; }
+.overlay.commented polygon { fill: rgb(255 196 46 / 28%); stroke: #c98a00; stroke-width: 1.5; }
 .overlay .remark { cursor: pointer; }
 .overlay .remark path { fill: #ffd76a; stroke: #8a6400; }
 .overlay .remark .lines { fill: none; }

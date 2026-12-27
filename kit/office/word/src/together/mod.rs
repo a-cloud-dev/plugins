@@ -12,7 +12,7 @@ use office_bridge::together::{Clash, Merged, Shared};
 use serde_json::{Value, json};
 use wordcraft_engine::doc::{Block, Document, Part};
 
-pub use place::moved_place;
+pub use place::{found_place, moved_place};
 
 pub struct Word;
 

@@ -10,6 +10,7 @@ import { Menu, MiniBar, type Spot } from './Menu.tsx'
 import type { Model } from './model.ts'
 import { Waves } from './Waves.tsx'
 import { Others } from './Others.tsx'
+import { Commented } from './Commented.tsx'
 import { Overlay } from './Overlay.tsx'
 import { Painter } from './painter.ts'
 import { usePointer } from './pointer.ts'
@@ -91,6 +92,7 @@ export function Stage({ model, onZoomed }: { model: Model; onZoomed: (zoom: numb
             onKeyDown={() => setQuiet(true)}
           >
             <Overlay view={view} lens={lens} gridlines={frame.gridlines} guides={frame.guides} readOnly={readOnly} onComment={() => change({ pane: 'comments' })} />
+            {frame.pane === 'comments' && frame.remark ? <Commented model={model} lens={lens} /> : null}
             <Waves model={model} lens={lens} />
             {view.target.kind === 'slides' ? <Others model={model} lens={lens} /> : null}
             <Input model={model} lens={lens} field={field} />

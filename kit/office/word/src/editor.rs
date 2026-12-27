@@ -25,6 +25,7 @@ use crate::narrow::{BOUNDS, Narrow};
 use crate::press::PRESS;
 use crate::proof::{MEND, TEXTS};
 use crate::quotes::INSERT;
+use crate::remark::{HELD, HOLD, Kept, REMARK};
 use crate::spelling::OWN;
 use crate::styles::STYLES;
 use crate::tables::TABLES;
@@ -55,6 +56,7 @@ pub struct Editor {
     pub(crate) typing: bool,
     pub(crate) since: Option<Document>,
     pub(crate) narrow: Narrow,
+    pub(crate) remark: Option<Kept>,
 }
 
 impl Editor {
@@ -84,6 +86,7 @@ impl Editor {
             typing: false,
             since: None,
             narrow: Narrow::default(),
+            remark: None,
         })
     }
 
@@ -117,11 +120,14 @@ impl Editor {
             PICTURE => Ok(self.picture()),
             CELLS => self.delete_cells(params),
             TABLES => Ok(self.tables(params)),
+            HOLD => Ok(self.hold()),
+            HELD => Ok(self.held()),
+            REMARK => self.remark(params),
             _ => return None,
         })
     }
 
-    fn run_alone(&mut self, id: &str, params: &Value) -> Result<Value, String> {
+    pub(crate) fn run_alone(&mut self, id: &str, params: &Value) -> Result<Value, String> {
         if let Some(answer) = self.of_surface(id, params) {
             return answer;
         }

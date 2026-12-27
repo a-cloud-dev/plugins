@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use crate::language::Language;
 use crate::outline::Stamps;
+use crate::remark::Kept;
 use crate::show::Show;
 use crate::together::Deck;
 use crate::touch::stepping;
@@ -22,6 +23,7 @@ pub struct Editor {
     pub(crate) room: Option<Room<Deck>>,
     pub(crate) trimmed: u64,
     pub(crate) typed: Option<Typed>,
+    pub(crate) remark: Option<Kept>,
     pub(crate) speller: Speller,
     edits: (u64, Option<Arc<Presentation>>),
     numbered: Numbered,
@@ -45,6 +47,7 @@ impl Editor {
             room: None,
             trimmed: 0,
             typed: None,
+            remark: None,
             speller: Speller::with_english(),
             edits: (0, None),
             numbered: Numbered::of(bytes),

@@ -11,6 +11,7 @@ import { AloudBar } from './AloudBar.tsx'
 import { correcting } from './correcting.ts'
 import { DIALOGS } from './dialogs/index.ts'
 import { loadRecipients } from './dialogs/recipients.tsx'
+import { begin } from '../ui/begun.ts'
 import { base64, choosePictures } from '../ui/files.ts'
 import { insertChosen, printed } from './files.ts'
 import { inkActions, NO_INK } from './ink.ts'
@@ -91,7 +92,7 @@ function ownActions(session: WordSession, frame: FrameState, setFrame: (change: 
   return {
     ...Object.fromEntries(PANES.map((name) => [name, pane(name)])),
     ...inkActions(session, frame.ink, (ink) => setFrame({ ink })),
-    newComment: () => setFrame({ pane: 'comments', remark: frame.remark ?? '' }),
+    newComment: () => setFrame({ pane: 'comments', remark: begin(session, frame.remark) }),
     navigation: () => setFrame({ navigation: !frame.navigation }),
     whitePage: () => setFrame({ white: !frame.white }),
     ruler: () => setFrame({ ruler: !frame.ruler }),
