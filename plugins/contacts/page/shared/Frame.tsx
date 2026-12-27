@@ -85,7 +85,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
   const search = useSearch(query, frame.books.some(canWrite))
   const start = withQuery('/new', at === 'label' ? { label: chosen } : at === 'book' ? { book: chosen } : {})
   return (
-    <Page title={title} width={readable ? 'readable' : 'full'} heading={above ? 'content' : 'page'} {...search}>
+    <Page title={title} width={readable ? 'readable' : 'full'} heading="page" {...search}>
       <AppHeader title={heading} actions={actions} back={above?.label} onBack={above ? () => void visit('get', above.to) : undefined} />
       {frame.books.some(canWrite) ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
       <NavSection>

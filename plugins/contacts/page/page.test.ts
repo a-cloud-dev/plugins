@@ -100,7 +100,8 @@ test('the page of a person offers the ways to reach them', () => {
 test('notes open for writing only when asked, and labels stand under the name', async () => {
   const page = await openPage({ view: 'Person', data: { frame, person: { ...person, fields: { ...fields, labels: ['Choir'] } } } })
   expect(page.all('TextField')).toHaveLength(0)
-  expect(page.find('TitleField').props.value).toBe('Ida Lund')
+  expect(page.find('Page').props).toMatchObject({ title: 'Ida Lund', heading: 'page' })
+  expect(page.all('TitleField')).toHaveLength(0)
   expect(page.all('Tag').map((tag) => tag.props.label)).toEqual(['Choir'])
   await page.press(page.find('Button', '+ Notes'))
   await page.fire(page.find('TextField', 'Notes'), 'commit', 'Plays the viola')
@@ -212,7 +213,7 @@ test('every way to reach a person is a link and can be copied', async () => {
   const shown = { ...fields, phones: [{ label: 'mobile', value: '+49 1555 001' }] }
   const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: shown } })) })
   expect(page.all('Button').map((node) => node.props.to).filter(Boolean).sort()).toEqual(['mailto:ida@example.com', 'sms:+491555001', 'tel:+491555001'])
-  const ways = page.all('Property').map((node) => [node.props.to, node.props.copy])
+  const ways = page.all('ListItem').map((node) => [node.props.to, node.props.copy])
   expect(ways).toHaveLength(2)
   expect(ways).toEqual(expect.arrayContaining([['mailto:ida@example.com', 'ida@example.com'], ['tel:+491555001', '+49 1555 001']]))
 })
@@ -283,4 +284,11 @@ test('what went wrong is told without offering to undo something older', async (
   await page.fire(page.find('Toast'), 'action', null)
   expect(page.all('Toast')).toHaveLength(1)
   expect(page.find('Toast').props.action).toBeUndefined()
+})
+
+test('a number is one row to tap, with its kind quietly below and no brackets', async () => {
+  const phones = [{ label: 'mobile', value: '+49 1555 1' }, { label: '', value: '+49 30 2' }]
+  const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: { ...fields, emails: [], phones } } })) })
+  const rows = page.all('ListItem').map(({ props }) => [props.title, props.description, props.to])
+  expect(rows).toEqual(expect.arrayContaining([['+49 1555 1', 'Phone · Mobile', 'tel:+4915551'], ['+49 30 2', 'Phone', 'tel:+49302']]))
 })

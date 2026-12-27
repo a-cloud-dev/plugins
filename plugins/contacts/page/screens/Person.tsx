@@ -1,4 +1,4 @@
-import { Avatar, Button, Callout, Empty, Hotkey, IconButton, Menu, Row, Stack, Text, TitleField, useState, useT, useVisit } from '@a-cloud/ui'
+import { Avatar, Button, Callout, Empty, Hotkey, IconButton, Menu, Row, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { More, Reach, Ways } from '../parts/Details.tsx'
 import { Numbers } from '../parts/Numbers.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
@@ -23,7 +23,6 @@ function Head({ frame, person, title, act }: HeadProps) {
     <Row gap={3} align="start">
       <Avatar name={short(title, 100)} size="large" file={person.photo ? 'photo' : undefined} label={person.photo ? short(fill(t('photo.of'), { name: title }), 100) : undefined} />
       <Stack gap={2}>
-        <TitleField readOnly label={t('column.name')} value={title} />
         {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}
         <Labels frame={frame} person={person} act={act} />
       </Stack>

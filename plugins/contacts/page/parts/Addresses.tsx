@@ -19,7 +19,7 @@ export function Addresses({ entries, onChange }: { entries: Address[]; onChange:
     <Stack gap={3}>
       {entries.map((entry, at) => part.holds(at) ? (
         <Stack key={at} gap={2}>
-          <Line field={field(entry, at, 'street')}>
+          <Line isUsed field={field(entry, at, 'street')}>
             <KindField group="addresses" label={entry.label} onChange={(label) => put(at, { label })} />
             <IconButton icon="close" label={removing(t, t('field.address'), entry.street)} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
           </Line>
