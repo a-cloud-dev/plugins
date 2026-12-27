@@ -79,7 +79,7 @@ export function IssueList({ path, asking, label, found, names, filters, selected
   const columns = wanted.filter((column) => !isOwn(column) || offered.includes(column))
   const go = (asked: Parameters<typeof listAddress>[1]) => void visit('get', listAddress(path, { q, ...asked }))
   const open = (issue: string) => void visit('get', listAddress(path, { q, offset, issue }), undefined, path === '/search' ? undefined : BESIDE)
-  const { changing, say, hush, toast } = useChanging(() => {
+  const { changing, say, hush, toast } = useChanging(names.statuses, () => {
     setChecked([])
     go({ offset })
   })

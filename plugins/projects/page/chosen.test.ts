@@ -20,6 +20,8 @@ const all = ({ path, data }: { path: string; data?: unknown }): Reply => {
 
 const sent = (page: Page) => page.visits.filter(({ path }) => path === '/bulk').map(({ data }) => data)
 
+const questions = (page: Page) => page.all('Dialog').filter(({ props }) => props.title === 'Open finished issues again?')
+
 async function choosing(ids: string[], visit = all) {
   const page = await openPage({ view: 'ProjectIssues', data: issues, visit })
   await page.fire(page.find('Table', 'Issues'), 'select', ids)
@@ -44,15 +46,41 @@ test('people are given at once and undo gives everyone back who had it', async (
   expect(sent(page)).toEqual([{ bulk: { ids: [1, 2], patch: { assigneeId: 'ada' } } }])
   expect(page.find('Toast').props).toMatchObject({ message: '2 issues changed', action: 'Undo' })
   await page.fire(page.find('Toast'), 'action', null)
-  expect(sent(page).slice(1)).toEqual([{ bulk: { ids: [1], patch: { assigneeId: 'maya' } } }, { bulk: { ids: [2], patch: { assigneeId: null } } }])
+  const given = { patch: { assigneeId: 'ada' } }
+  expect(sent(page).slice(1)).toEqual([{ bulk: { ids: [1], patch: { assigneeId: 'maya' }, given } }, { bulk: { ids: [2], patch: { assigneeId: null }, given } }])
   expect(page.find('Toast').props).toEqual({ message: 'Undone' })
   page.close()
 })
 
-test('a finished issue that is opened again offers no undo, as its result would be lost', async () => {
+test('undo says how many stayed because somebody changed them since', async () => {
+  const page = await choosing(['1', '2'], (visit) => (visit.path === '/bulk' && JSON.stringify(visit.data).includes('"ids":[2],') ? { value: { changed: 0, failed: 0, stayed: 1 } } : all(visit)))
+  await page.fire(page.find('Menu', 'Assignee'), 'choose', 'ada')
+  await page.fire(page.find('Toast'), 'action', null)
+  expect(page.find('Toast').props).toEqual({ message: '1 undone, 1 has been changed since' })
+  page.close()
+})
+
+test('opening finished issues again asks first, as their result goes away', async () => {
   const page = await choosing(['1', '3'])
   await page.fire(page.find('Menu', 'Status'), 'choose', '10')
+  expect(sent(page)).toEqual([])
+  expect(questions(page)[0]?.props.description).toBe('1 of 2 is finished. Its result goes away and cannot be brought back.')
+  await page.fire(questions(page)[0]!, 'close', null)
+  expect(questions(page)).toHaveLength(0)
+  expect(sent(page)).toEqual([])
+
+  await page.fire(page.find('Menu', 'Status'), 'choose', '10')
+  await page.press(page.find('Button', 'Change status'))
+  expect(sent(page)).toEqual([{ bulk: { ids: [1, 3], statusId: 10 } }])
   expect(page.find('Toast').props).toEqual({ message: '2 issues changed' })
+  page.close()
+})
+
+test('a finished issue that stays finished keeps its result: no question, but undo', async () => {
+  const page = await choosing(['1', '3'])
+  await page.fire(page.find('Menu', 'Status'), 'choose', '11')
+  expect(questions(page)).toHaveLength(0)
+  expect(page.find('Toast').props).toMatchObject({ action: 'Undo' })
   page.close()
 })
 
@@ -82,7 +110,7 @@ test('a sprint chosen in the backlog can be undone', async () => {
   await page.fire(page.find('List', 'Backlog'), 'select', ['1'])
   await page.fire(page.find('Menu', 'Sprint'), 'choose', '7')
   await page.fire(page.find('Toast'), 'action', null)
-  expect(sent(page)).toEqual([{ bulk: { ids: [1], sprintId: 7 } }, { bulk: { ids: [1], sprintId: null } }])
+  expect(sent(page)).toEqual([{ bulk: { ids: [1], sprintId: 7 } }, { bulk: { ids: [1], sprintId: null, given: { sprintId: 7 } } }])
   page.close()
 })
 

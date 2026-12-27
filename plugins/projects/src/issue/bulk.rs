@@ -1,9 +1,10 @@
 use acloud::prelude::*;
 
+use super::given::Given;
 use super::movement::{self, MoveTo};
 use super::patch::{self, Patch};
 use super::relocate::{self, RelocateInput};
-use super::{Loaded, archive, held_by, load, watch};
+use super::{Loaded, archive, held, held_by, load, watch};
 use crate::access::Level;
 use crate::input::nullable;
 use crate::project::rights::Right;
@@ -29,6 +30,7 @@ pub struct Bulk {
     pub place: Option<Place>,
     pub before_id: Option<i64>,
     pub after_id: Option<i64>,
+    pub given: Option<Given>,
 }
 
 #[acloud::data]
@@ -52,6 +54,7 @@ impl Bulk {
 pub struct BulkResult {
     pub changed: i64,
     pub failed: i64,
+    pub stayed: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
 }
@@ -124,7 +127,17 @@ fn ended(loaded: &mut Loaded, bulk: &Bulk) -> Result<()> {
     patch::apply(loaded, &wanted)
 }
 
-fn one(id: i64, bulk: &Bulk) -> Result<()> {
+fn one(id: i64, bulk: &Bulk) -> Result<bool> {
+    if let Some(given) = &bulk.given {
+        let issue = held(id, Level::Member)?.issue;
+        if !given.still_holds(issue.id)? {
+            return Ok(false);
+        }
+    }
+    change(id, bulk).map(|()| true)
+}
+
+fn change(id: i64, bulk: &Bulk) -> Result<()> {
     if bulk.delete {
         return delete(id);
     }
@@ -177,6 +190,7 @@ fn every(bulk: &Bulk) -> Result<BulkResult> {
     let mut result = BulkResult {
         changed: 0,
         failed: 0,
+        stayed: 0,
         reason: None,
     };
     let mut ids = bulk.ids.clone();
@@ -185,7 +199,8 @@ fn every(bulk: &Bulk) -> Result<BulkResult> {
     }
     for id in ids {
         match acloud::db::attempt(|| one(id, bulk)) {
-            Ok(()) => result.changed += 1,
+            Ok(true) => result.changed += 1,
+            Ok(false) => result.stayed += 1,
             Err(error) if error.kind().status() < 500 => {
                 once::forget();
                 result.failed += 1;
