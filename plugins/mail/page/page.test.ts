@@ -223,7 +223,7 @@ test('a phone shows only the tabs above the list until something is ticked', asy
   expect([page.all('Tabs').length, page.all('ToggleChip').length, page.all('Button').filter((one) => one.children.includes('Select all')).length]).toEqual([1, 0, 0])
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'choose', data: { id: '5' } })
   expect(page.all('Tabs')).toHaveLength(0)
-  await page.press(page.find('IconButton', 'Clear the selection'))
+  await page.fire(page.find('SelectionBar'), 'clear', null)
   expect(page.all('Tabs')).toHaveLength(1)
 })
 
@@ -231,6 +231,25 @@ test('changing one message of a mail to oneself changes both copies', async () =
   const page = await mail({ open: { ...open, messages: [{ ...message, twin: 'm9' }] } }, (visit) => (visit.path === '/do' ? { value: { marks: [] } } : {}))
   await page.fire(page.find('Surface', 'Lena Park'), 'message', { type: 'star', data: '' })
   expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { messages: ['m5', 'm9'] } })
+})
+
+test('chosen mails stand in the bar of the kit, which can choose all that are listed', async () => {
+  const page = await mail({}, () => ({ value: {} }))
+  expect(page.all('SelectionBar')).toHaveLength(0)
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'choose', data: { id: '5' } })
+  expect(page.find('SelectionBar').props).toMatchObject({ count: 1, total: 2 })
+  await page.fire(page.find('SelectionBar'), 'all', null)
+  expect(page.find('SelectionBar').props.count).toBe(2)
+  await page.press(page.find('IconButton', 'Archive'))
+  expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'archive', talks: ['5', '6'] } })
+  expect(page.all('SelectionBar')).toHaveLength(0)
+})
+
+test('a key asks for a label without choosing a mail or moving the list', async () => {
+  const page = await mail({ tabs: [{ name: 'promotions', unread: 2 }] })
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'l' })
+  expect(page.find('CommandPicker', 'Label').props.open).toBe(true)
+  expect([page.all('Tabs').length, page.all('SelectionBar').length]).toEqual([1, 0])
 })
 
 test('changing everything tells why it stopped', async () => {

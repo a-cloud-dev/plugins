@@ -1,7 +1,7 @@
 import { Button, Empty, Hotkey, Row, Stack, Text, useEffect, useNarrow, useRef, useState, useT } from '@a-cloud/ui'
 import { ComposeBelow } from '../parts/ComposeBelow.tsx'
 import { ConversationView } from '../parts/ConversationView.tsx'
-import { DeedBar, type Asked } from '../parts/DeedBar.tsx'
+import { DeedAsks, DeedBar, type Asked } from '../parts/DeedBar.tsx'
 import { FilterDialog } from '../parts/FilterDialog.tsx'
 import { KeysDialog } from '../parts/KeysDialog.tsx'
 import { ListBar } from '../parts/ListBar.tsx'
@@ -107,12 +107,13 @@ export function Mail(view: View) {
   const onCompose = hasAddress(frame) ? () => opener.begin(frame) : undefined
   const search = useSearch(box.where, view.searched, onCompose)
   const here = mailPath(box.where, { open: open?.id ?? '' })
-  const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open && !isMeant ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} narrow={narrow} />
+  const deeds = { frame, place: open?.away ?? (view.query === '' ? place : 'all'), asked, ask, run }
+  const bar = <DeedBar {...deeds} unread={unread} muted={muted} narrow={narrow && open !== null} />
   useEffect(() => windows.setHere(here), [here])
   const title = view.query === '' ? placeName(t, frame, place) : t('search.results')
   const list = (
     <Stack gap={2}>
-      <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} narrow={narrow} forced={asked !== ''} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
+      <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} narrow={narrow} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
       {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} marked={view.marked} open={open?.id ?? ''} onOpen={openRow} menu={menu.entries} onMenu={menu.choose} onAct={(act, id) => menu.act(id, act)} onKey={(key) => hear(keys, key)} />}
     </Stack>
   )
@@ -128,6 +129,7 @@ export function Mail(view: View) {
       {hasAddress(frame) ? null : <NoAddress hasMail={!isBare} />}
       {isBare ? null : isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
       {search.isOpen ? <SearchOptions onClose={search.close} onFind={search.find} onFilter={(conditions) => (search.close(), setFilter(conditions))} /> : null}
+      <DeedAsks {...deeds} labels={open && !isMeant ? open.labels : (touched[0]?.labels ?? [])} teller={teller} here={here} />
       {filter ? <FilterDialog frame={frame} start={filter} teller={teller} onClose={() => setFilter(null)} onDone={() => (setFilter(null), void box.refresh())} /> : null}
       {help ? <KeysDialog onClose={() => setHelp(false)} /> : null}
       {(windows.isWriting ? [] : forPage(keys)).map((key) => (

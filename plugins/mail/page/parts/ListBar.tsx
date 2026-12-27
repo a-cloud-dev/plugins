@@ -1,4 +1,4 @@
-import { Button, Dialog, IconButton, Menu, Row, Spacer, Stack, Tabs, Text, ToggleChip, useState, useT } from '@a-cloud/ui'
+import { Button, Dialog, Menu, Row, SelectionBar, Spacer, Stack, Tabs, Text, ToggleChip, useState, useT } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { UndoLine } from '../shared/Frame.tsx'
@@ -9,7 +9,7 @@ import { QuickSearch } from './QuickSearch.tsx'
 import type { Mailbox } from '../state/useMailbox.ts'
 import { useGoing } from '../shared/visit.ts'
 
-type Props = { view: Mail; box: Mailbox; teller: Teller; bar: Parameters<typeof Row>[0]['children']; narrow: boolean; forced: boolean; onFilter: () => void }
+type Props = { view: Mail; box: Mailbox; teller: Teller; bar: Parameters<typeof Row>[0]['children']; narrow: boolean; onFilter: () => void }
 
 const STEPS = 60
 const COUNTED = 100
@@ -80,19 +80,12 @@ function Kinds({ view }: Pick<Props, 'view'>) {
 }
 
 function Chosen({ view, box, teller, bar }: Pick<Props, 'view' | 'box' | 'teller' | 'bar'>) {
-  const t = useT()
   const { rows, chosen } = box
-  const all = chosen.length === rows.length
   return (
-    <Row gap={1} wrap>
-      {chosen.length > 0 ? <IconButton icon="close" label={t('choose.none')} onPress={() => box.choose([])} /> : null}
-      {chosen.length > 0 ? <Text>{many(t, 'chosen', chosen.length)}</Text> : null}
+    <SelectionBar count={chosen.length} total={rows.length} onAll={() => box.choose(rows.map((row) => row.id))} onClear={() => box.choose([])}>
       {bar}
-      {all ? null : <Button variant="text" onPress={() => box.choose(rows.map((row) => row.id))}>{t('choose.all')}</Button>}
-      {all && box.more ? <Everything view={view} box={box} teller={teller} /> : null}
-      <Spacer />
-      <UndoLine teller={teller} />
-    </Row>
+      {chosen.length === rows.length && box.more ? <Everything view={view} box={box} teller={teller} /> : null}
+    </SelectionBar>
   )
 }
 
@@ -124,10 +117,10 @@ function Tools({ view, box, teller, narrow, onFilter }: Pick<Props, 'view' | 'bo
   )
 }
 
-export function ListBar({ view, box, teller, bar, narrow, forced, onFilter }: Props) {
+export function ListBar({ view, box, teller, bar, narrow, onFilter }: Props) {
   const t = useT()
   const { place } = view
-  const isActing = canAct(place) && (forced || box.chosen.length > 0)
+  const isActing = canAct(place) && box.chosen.length > 0
   const kinds = view.query === '' && view.tabs.length > 0 ? <Kinds view={view} /> : null
   const isBin = place === 'spam' || place === 'trash'
   return (

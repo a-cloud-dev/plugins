@@ -68,10 +68,8 @@ function SnoozePicker(props: Picking) {
   return <CommandPicker label={t('act.snooze')} open={props.asked === 'snooze'} options={options} onChoose={choose} onClose={() => props.ask('')} />
 }
 
-export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, teller, here, narrow }: Props) {
+export function DeedBar({ frame, place, unread, muted, asked, ask, run, narrow }: Omit<Props, 'labels' | 'teller' | 'here'>) {
   const t = useT()
-  const close = () => ask('')
-  const picking = { frame, place, labels, asked, ask, run }
   const direct = actsFor(place).filter((act) => act !== 'read' && act !== 'snooze')
   const isAway = place === 'spam' || place === 'trash'
   const picks: MenuItems = [
@@ -98,6 +96,16 @@ export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, 
       {narrow ? null : <IconButton icon="folder" label={t('act.move')} pressed={asked === 'move'} onPress={() => ask(asked === 'move' ? '' : 'move')} />}
       {narrow ? null : <IconButton icon="tag" label={t('act.label')} pressed={asked === 'label'} onPress={() => ask(asked === 'label' ? '' : 'label')} />}
       <Menu label={t('more')} icon="more" items={more} onChoose={(id) => (id === 'snooze' || id === 'move' || id === 'label' ? ask(id) : run(id as Act))} />
+    </>
+  )
+}
+
+export function DeedAsks({ teller, here, ...picking }: Omit<Props, 'unread' | 'muted' | 'narrow'>) {
+  const t = useT()
+  const { frame, asked, ask, run } = picking
+  const close = () => ask('')
+  return (
+    <>
       <LabelPicker {...picking} />
       <MovePicker {...picking} />
       <SnoozePicker {...picking} />
