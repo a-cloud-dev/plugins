@@ -8,10 +8,10 @@ const home = (id: string, owner: string | null, mayReadItems = true): CalendarIn
 
 const event = (calendarId: string, uid: string, more: Partial<CalendarEvent> = {}) => makeEvent(`${calendarId}/${uid}`, { calendarId, uid, title: 'Planning', start: '2026-12-28T10:00:00', timeZone: 'Europe/Berlin', ...more })
 
-const shown = (events: readonly CalendarEvent[], homes: readonly CalendarInfo[]) => {
+const shown = (events: readonly CalendarEvent[], homes: readonly CalendarInfo[], led: readonly string[] = []) => {
   const from = Date.UTC(2026, 11, 27)
   const occurrences = events.flatMap((one) => expandEvent(one, from, from + 14 * 86_400_000, { displayZone: 'Europe/Berlin', myAddresses: [] }))
-  return meetingsOf(occurrences, new Map(homes.map((one) => [one.id, one]))).map(({ main, others }) => [main.calendarId, others.map(({ calendarId }) => calendarId)])
+  return meetingsOf(occurrences, new Map(homes.map((one) => [one.id, one])), new Set(led)).map(({ main, others }) => [main.calendarId, others.map(({ calendarId }) => calendarId)])
 }
 
 test('one meeting in three calendars is one entry, the own calendar first', () => {
@@ -35,4 +35,11 @@ test('nothing tells that a hidden time is a meeting the person knows', () => {
 test('each day of a series is joined with its own day', () => {
   const recurrenceRules = [{ frequency: 'weekly' as const, count: 2 }]
   expect(shown([event('own', 'a', { recurrenceRules }), event('oskar', 'a', { recurrenceRules })], [home('own', null), home('oskar', 'oskar')])).toEqual([['own', ['oskar']], ['own', ['oskar']]])
+})
+
+test('of a meeting somebody leads, a copy that lags behind never stands at the old time', () => {
+  const homes = [home('own', null), home('oskar', 'oskar')]
+  const late = event('oskar', 'a', { start: '2026-12-28T11:00:00' })
+  expect(shown([event('own', 'a'), late], homes, ['a'])).toEqual([['own', ['oskar']]])
+  expect(shown([event('own', 'a', { start: '2027-03-01T10:00:00' }), late], homes, ['a'])).toEqual([])
 })

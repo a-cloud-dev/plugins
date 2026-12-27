@@ -123,6 +123,8 @@ export const enCalendar = {
   'cal.editor.lost': 'You can no longer change this event. What you wrote is still here: saving makes a new event in your calendar.',
   'cal.toast.stale': 'Somebody changed this event meanwhile. The undo was not possible.',
   'cal.toast.failed': 'Could not save. The change was taken back.',
+  'cal.told.one': 'The change goes to one guest.',
+  'cal.told.many': 'The change goes to {n} guests.',
   'cal.announce.moved': '{title} moved to {when}',
   'cal.announce.resized': '{title} is now {when}',
   'cal.announce.edited': '{title} saved',

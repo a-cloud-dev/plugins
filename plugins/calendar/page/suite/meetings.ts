@@ -17,14 +17,15 @@ function mainOf(copies: readonly Occurrence[], homes: Homes): Occurrence | undef
   return copies.find((copy) => isOwn(copy) && copy.myStatus !== null) ?? copies.find(isOwn) ?? copies[0]
 }
 
-export function meetingsOf(occurrences: readonly Occurrence[], homes: Homes): Meeting[] {
+export function meetingsOf(occurrences: readonly Occurrence[], homes: Homes, led: ReadonlySet<string> = new Set()): Meeting[] {
   const copies = new Map<string, Occurrence[]>()
   for (const found of occurrences) {
-    const key = isShownWhole(found, homes) ? identityOf(found) : found.id
+    const key = !isShownWhole(found, homes) ? found.id : led.has(found.source.uid) ? JSON.stringify([found.source.uid, found.recurrenceId]) : identityOf(found)
     copies.set(key, [...(copies.get(key) ?? []), found])
   }
   return [...copies.values()].flatMap((same) => {
     const main = mainOf(same, homes)
-    return main ? [{ main, others: same.filter((copy) => copy !== main) }] : []
+    const isLate = main !== undefined && led.has(main.source.uid) && homes.get(main.calendarId)?.owner !== null && isShownWhole(main, homes)
+    return main && !isLate ? [{ main, others: same.filter((copy) => copy !== main) }] : []
   })
 }

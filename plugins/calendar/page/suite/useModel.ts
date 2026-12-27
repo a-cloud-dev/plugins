@@ -3,6 +3,7 @@ import { indexFor, occurrencesBetween } from '@/engine/index'
 import type { CalendarInfo } from '@/engine/model'
 import type { Occurrence } from '@/engine/occurrence'
 import { MS_DAY, zoneTable } from '@/engine/time'
+import { isLedBy } from '@/state/reached'
 import { useStoreState, useTaskState, type CalendarEnv } from '@/state/env'
 import { keyOf as taskKeyOf } from '@/state/taskTimes'
 import type { Task } from '@/host/api'
@@ -37,7 +38,9 @@ export function useModel(env: CalendarEnv, range: Range): Model {
     const signals = signalsOf(calendars)
     const { from, to } = spanOf(range, zone)
     const found = occurrencesBetween(indexFor(events), from * 1000, to * 1000, { displayZone: zone, myAddresses })
-    const meetings = meetingsOf(found.filter(({ calendarId }) => homes.get(calendarId)?.isVisible === true), homes)
+    const isOwnShown = (id: string) => homes.get(id)?.owner === null && homes.get(id)?.isVisible === true
+    const led = new Set([...events.values()].filter((event) => isOwnShown(event.calendarId) && isLedBy(event, myAddresses)).map(({ uid }) => uid))
+    const meetings = meetingsOf(found.filter(({ calendarId }) => homes.get(calendarId)?.isVisible === true), homes, led)
     return {
       calendars,
       signals,

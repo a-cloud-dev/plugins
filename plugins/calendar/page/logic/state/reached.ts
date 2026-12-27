@@ -1,0 +1,23 @@
+import { isMe } from '../engine/identity'
+import type { CalendarEvent, Participant } from '../engine/model'
+import type { EntityChange } from '../engine/series'
+import { isMailAddress } from './named'
+
+type Addresses = readonly string[]
+
+const TOLD = ['title', 'location', 'description', 'start', 'duration', 'timeZone', 'endTimeZone', 'showWithoutTime', 'recurrenceRules', 'recurrenceOverrides'] as const
+
+const isOwner = ({ roles }: Participant) => roles.includes('owner')
+
+export function isLedBy({ participants }: Pick<CalendarEvent, 'participants'>, addresses: Addresses): boolean {
+  return Object.values(participants).some((person) => isOwner(person) && isMe(addresses, person.email))
+}
+
+export function guestsReached(changes: readonly EntityChange[], addresses: Addresses, hasMail: boolean): number {
+  const isTold = changes.some(({ before, after }) => before && after && TOLD.some((what) => JSON.stringify(before[what]) !== JSON.stringify(after[what])))
+  if (!isTold) return 0
+  const events = changes.flatMap(({ after }) => after ?? [])
+  const mayWrite = hasMail && events.some((event) => isLedBy(event, addresses))
+  const isReached = (guest: Participant) => !isOwner(guest) && !isMe(addresses, guest.email) && (mayWrite || guest.isHere === true || !isMailAddress(guest.email))
+  return new Set(events.flatMap(({ participants }) => Object.values(participants)).filter(isReached).map(({ email }) => email.toLowerCase())).size
+}
