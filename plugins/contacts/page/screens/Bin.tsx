@@ -62,7 +62,7 @@ export function Bin({ frame, events }: BinData) {
       {events.rows.length === 0 ? null : (
         <Removed events={events} ids={ids} onSelect={select} onRestore={(id) => void restore([id])} />
       )}
-      <Pager path="/bin" events={events} />
+      <Pager events={events} onGo={(to) => void visit('get', withQuery('/bin', { page: to }))} />
     </Frame>
   )
 }
