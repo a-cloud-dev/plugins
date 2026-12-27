@@ -12,7 +12,11 @@ export const isLosing = ({ session, saving }: Pick<Host, 'session' | 'saving'>):
 
 function useAsking(host: Host): void {
   useEffect(() => {
-    const ask = (event: BeforeUnloadEvent) => void (isLosing(host) && event.preventDefault())
+    const ask = (event: BeforeUnloadEvent) => {
+      if (!isLosing(host)) return
+      event.preventDefault()
+      void host.saving.now()
+    }
     addEventListener('beforeunload', ask)
     return () => removeEventListener('beforeunload', ask)
   }, [host])
@@ -29,7 +33,8 @@ function useTelling({ surface, session, saving }: Host): void {
   const print = useSession(({ view }) => view.state?.allows.print ?? true)
   const panel = useFrame((frame) => frame.panel)
   const quiet = saved === 'saved' && open ? 'open' : saved
-  const state = loading && (saved === 'saved' || saved === 'locked') ? 'loading' : quiet
+  const waits = saved === 'saved' && working ? 'changed' : quiet
+  const state = loading && (waits === 'saved' || waits === 'locked' || waits === 'open') ? 'loading' : waits
   useEffect(() => surface.send('state', { state, undo, redo, print, panel, losing }), [surface, state, undo, redo, print, panel, losing])
 }
 

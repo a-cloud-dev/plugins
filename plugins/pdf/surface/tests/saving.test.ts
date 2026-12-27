@@ -3,8 +3,9 @@ import { Saving } from '../core/saving.ts'
 
 type Heard = { type: string; data: unknown }
 
-function started(answers: string | string[], download: () => Promise<void> = async () => undefined, took = 1) {
+function started(answers: string | string[], download: () => Promise<void> = async () => undefined, took = 1, size = 1) {
   const sent: Heard[] = []
+  const content = new Uint8Array(size)
   const waiting = [answers].flat()
   let hear: (message: Heard) => void = () => undefined
   const surface = {
@@ -18,7 +19,7 @@ function started(answers: string | string[], download: () => Promise<void> = asy
   }
   const kept = vi.fn()
   const newer = vi.fn(async () => Array.isArray(answers))
-  const saving = new Saving(surface as never, { name: 'Trip.pdf', settled: async () => undefined, bytes: async () => new Uint8Array([1]), version: () => 'v1', kept, newer }, true)
+  const saving = new Saving(surface as never, { name: 'Trip.pdf', settled: async () => undefined, bytes: async () => content, version: () => 'v1', kept, newer }, true)
   return { sent, saving, kept, newer }
 }
 
@@ -156,4 +157,47 @@ test('a large file takes no more than a fifth of the time, and leaving does not 
   await vi.advanceTimersByTimeAsync(1100)
 
   expect(sent.length - before).toBe(2)
+})
+
+const SCAN = 142_000_000
+
+test('the pause grows with the file, so that an hour of changes stays below ten gigabytes', async () => {
+  const { sent, saving } = started('saved', undefined, 1, SCAN)
+  for (let at = 0; at < 600; at += 2) {
+    saving.changed()
+    await vi.advanceTimersByTimeAsync(2000)
+  }
+
+  expect(sent.length).toBeGreaterThanOrEqual(9)
+  expect(sent.length * SCAN * 6).toBeLessThan(10 * 1024 ** 3)
+})
+
+test('while a change waits for its turn it is not called saved, and hiding the window sends it at once', async () => {
+  const { sent, saving } = started('saved', undefined, 1, SCAN)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(600)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(20_000)
+  expect([sent.length, saving.store.get().state]).toEqual([1, 'changed'])
+
+  void saving.now()
+  await vi.advanceTimersByTimeAsync(10)
+
+  expect([sent.length, saving.store.get().state]).toEqual([2, 'saved'])
+})
+
+test('a click beside the page does not send a large file again before its turn', async () => {
+  const { sent, saving } = started('saved', undefined, 1, SCAN)
+  saving.changed()
+  saving.left()
+  await vi.advanceTimersByTimeAsync(10)
+  expect(sent.length).toBe(1)
+  saving.changed()
+  saving.left()
+  await vi.advanceTimersByTimeAsync(20_000)
+  expect(sent.length).toBe(1)
+
+  await vi.advanceTimersByTimeAsync(40_000)
+
+  expect(sent.length).toBe(2)
 })

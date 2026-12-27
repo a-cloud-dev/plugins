@@ -11,6 +11,8 @@ const REST_MS = 500
 const LONGEST_MS = 3000
 const SHARE = 5
 const LONGEST_PAUSE_MS = 30_000
+const SHORTEST_PAUSE_MS = 2000
+const BYTES_A_SECOND = 2_500_000
 const AGAIN_MS = 15_000
 const TRIES = 5
 const OVER: readonly string[] = ['conflict', 'refused'] satisfies SaveState[]
@@ -25,6 +27,7 @@ export class Saving {
   readonly made = new Store<{ here: boolean; waiting: Made | null; given: string | null }>({ here: false, waiting: null, given: null })
   private changedAt = 0
   private freeAt = 0
+  private size = 0
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
   private running: Promise<void> | null = null
@@ -58,6 +61,10 @@ export class Saving {
     return ['saved', 'locked'].includes(this.store.get().state)
   }
 
+  left(): void {
+    if (Date.now() >= this.freeAt) void this.now()
+  }
+
   pull(): void {
     if (this.running || !['saved', 'locked'].includes(this.store.get().state)) return
     this.line(async () => void (await this.work.newer()))
@@ -65,6 +72,7 @@ export class Saving {
 
   async upload(): Promise<string> {
     const bytes = await this.work.bytes()
+    this.size = bytes.byteLength
     return this.sent(this.work.name, bytes)
   }
 
@@ -135,7 +143,7 @@ export class Saving {
     this.store.set({ state: 'saving' })
     const began = Date.now()
     const { outcome, version } = await this.together()
-    this.freeAt = Math.min(began + SHARE * (Date.now() - began), Date.now() + LONGEST_PAUSE_MS)
+    this.freeAt = this.nextAfter(began)
     if (outcome === 'saved') {
       this.work.kept(version ?? this.work.version())
       this.store.set({ state: 'saved' })
@@ -145,6 +153,12 @@ export class Saving {
     if (OVER.includes(outcome)) return this.store.set({ state: outcome as SaveState })
     this.store.set({ state: 'failed' })
     this.plan(AGAIN_MS)
+  }
+
+  private nextAfter(began: number): number {
+    const now = Date.now()
+    const slow = Math.min(began + SHARE * (now - began), now + LONGEST_PAUSE_MS)
+    return Math.max(slow, now + Math.max(SHORTEST_PAUSE_MS, (this.size / BYTES_A_SECOND) * 1000))
   }
 
   private async send(): Promise<Answer> {

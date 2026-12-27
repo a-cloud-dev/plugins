@@ -128,7 +128,7 @@ function Frame({ goer }: { goer: Goer }) {
     const { place, saving } = host
     const stop = place.start()
     const hidden = () => void (document.visibilityState === 'hidden' && (place.now(), saving.now()))
-    const left = () => (place.now(), void saving.now())
+    const left = () => (place.now(), saving.left())
     document.addEventListener('visibilitychange', hidden)
     addEventListener('blur', left)
     return () => (stop(), document.removeEventListener('visibilitychange', hidden), removeEventListener('blur', left))
