@@ -12,6 +12,7 @@ use crate::language::refuse;
 use crate::names::{Names, PersonRef};
 use crate::tables::Follow;
 use crate::tasks::{self, TaskFilter, TaskRow};
+use crate::wanted::when;
 
 const MOST_FOLLOWED: i64 = 200;
 const MOST_ROWS: i64 = 8;
@@ -47,15 +48,15 @@ pub fn overview(access: &Access, show: &str) -> Result<Home> {
     };
     Ok(Home {
         frame: Frame::plain(access)?,
-        tasks: tasks::list(access, &TaskFilter::default(), 6)?,
-        visited: home::visited(access, 6)?,
-        starred: home::starred(access, 9)?,
+        tasks: when("tasks", || tasks::list(access, &TaskFilter::default(), 6))?,
+        visited: when("visited", || home::visited(access, 6))?,
+        starred: when("starred", || home::starred(access, 9))?,
         show: show.to_owned(),
         feed,
         followed,
         daily: digest::is_on(access.me())?,
         begun: home::is_begun(access)?,
-        drafts: home::drafts(access, 9)?,
+        drafts: when("drafts", || home::drafts(access, 9))?,
         me: access.me().to_owned(),
     })
 }

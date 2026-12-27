@@ -21,6 +21,7 @@ mod locks;
 mod olds;
 mod pages;
 mod papers;
+mod partial;
 mod publishing;
 mod remarks;
 mod search;

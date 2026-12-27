@@ -24,6 +24,7 @@ mod handlers {
     use crate::spaces::{self, SpaceInput};
     use crate::tasks::{self, TaskFilter};
     use crate::templates;
+    use crate::wanted::when;
     use crate::{
         asking, attachments, blog, details, discards, feed, mine, moves, pages, planned, removal,
         search, tree, versions, views,
@@ -57,9 +58,9 @@ mod handlers {
             frame: Frame::plain(&access)?,
             tasks,
             more,
-            people: tasks::people(&access)?,
-            authors: tasks::authors(&access)?,
-            labels: social::known_labels(&access, None)?,
+            people: when("people", || tasks::people(&access))?,
+            authors: when("authors", || tasks::authors(&access))?,
+            labels: when("labels", || social::known_labels(&access, None))?,
             filter: filter.0,
         })
     }
@@ -352,8 +353,8 @@ mod handlers {
             hits: found.hits,
             few: found.few,
             more: found.more,
-            labels: social::known_labels(&access, None)?,
-            editors: search::editors(&access)?,
+            labels: when("labels", || social::known_labels(&access, None))?,
+            editors: when("editors", || search::editors(&access))?,
             filter: filter.0,
         })
     }
