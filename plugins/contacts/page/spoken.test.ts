@@ -43,7 +43,7 @@ test('a question before something is thrown away is a window with its own name',
   const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person })) })
   await page.fire(page.find('Menu', 'More actions'), 'choose', 'delete')
   expect(page.all('Dialog').map((one) => [one.props.title, one.props.description])).toEqual([['Delete “What? Now”?', 'The contact stays in the bin for 30 days.']])
-  await page.press(page.find('Button', 'Cancel'))
+  await page.fire(page.find('Dialog'), 'close', null)
   expect(page.all('Dialog')).toHaveLength(0)
   expect(page.visits.filter((visit) => visit.method !== 'get')).toHaveLength(0)
 })
