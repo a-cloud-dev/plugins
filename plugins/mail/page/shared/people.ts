@@ -41,5 +41,9 @@ export const nameOf = (one: Contact): string => headline(one.name, NAME) || addr
 export const same = (one: Contact, other: Contact): boolean => one.address.toLowerCase() === other.address.toLowerCase()
 
 export function once(people: Contact[], without: Contact[] = []): Contact[] {
-  return people.filter((one, at) => one.address !== '' && !without.some((other) => same(one, other)) && people.findIndex((other) => same(one, other)) === at)
+  const known = new Set(['', ...without.map((one) => one.address.toLowerCase())])
+  return people.filter(({ address }) => {
+    const key = address.toLowerCase()
+    return known.has(key) ? false : Boolean(known.add(key))
+  })
 }

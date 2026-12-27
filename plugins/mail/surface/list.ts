@@ -119,7 +119,7 @@ export default function draw(surface: SurfaceArea<ListData>): void {
   followWidth()
   hearKeys(tell)
   hearHold(list, () => surface.data, tell)
-  hearMenu(list, () => surface.data, (id) => known.get(id), tell)
+  hearMenu(list, surface, (id) => known.get(id), tell)
   surface.onData((data) => {
     if (data.order.length < asked) asked = 0
     drawAll(data)

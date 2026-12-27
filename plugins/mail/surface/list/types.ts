@@ -1,3 +1,5 @@
+import type { IconName } from '@a-cloud/ui/surface'
+
 export type ListRow = {
   id: string
   face: string
@@ -24,7 +26,7 @@ export type Action = 'archive' | 'trash' | 'delete' | 'read' | 'snooze' | 'inbox
 
 type ListWords = Record<'choose' | 'star' | 'unstar' | 'read' | 'unread' | 'files' | 'muted' | 'loading' | Exclude<Action, 'read'>, string>
 
-export type MenuEntry = { id: string; label: string; group: number; for: '' | 'unread' | 'seen' | 'muted' | 'heard' }
+export type MenuEntry = { id: string; label: string; icon: IconName; keys?: string; danger?: boolean; group: number; for: '' | 'unread' | 'seen' | 'muted' | 'heard' }
 
 export type ListData = {
   order: string[]

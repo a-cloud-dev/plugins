@@ -86,13 +86,10 @@ export function useKeys(uses: Uses): Keys {
   const { x, ...picks } = choosing(uses)
   const go = (name: string) => () => void visit('get', placePath(name))
   return {
-    ...shownFirst(uses, { ...steps, x, ...acting(uses) }),
+    ...shownFirst(uses, { ...steps, x, ...acting(uses), r: () => answer(frame.prefs.reply_all && several ? 'all' : 'reply'), a: () => answer('all'), f: () => answer('forward') }),
     ...picks,
     u,
     c: onCompose,
-    r: () => answer(frame.prefs.reply_all && several ? 'all' : 'reply'),
-    a: () => answer('all'),
-    f: () => answer('forward'),
     z: () => void teller.takeBack(),
     '?': uses.onHelp,
     'g i': go('inbox'),

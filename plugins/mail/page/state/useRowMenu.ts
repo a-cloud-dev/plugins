@@ -1,4 +1,4 @@
-import { useEffect, useState, useT } from '@a-cloud/ui'
+import { useEffect, useState, useT, type IconName } from '@a-cloud/ui'
 import type { MenuEntry } from '../../surface/list/types.ts'
 import type { Answer } from '../parts/MessageCard.tsx'
 import type { Asked } from '../parts/DeedBar.tsx'
@@ -9,21 +9,31 @@ import { actsFor } from './deeds.ts'
 import type { Mailbox } from './useMailbox.ts'
 import { useGoing } from '../shared/visit.ts'
 
-type Uses = { box: Mailbox; open: Conversation | null; asked: Asked; ask: (asked: Asked) => void; answer: (kind: Answer) => void }
+type Uses = { box: Mailbox; open: Conversation | null; asked: Asked; ask: (asked: Asked) => void; answer: (kind: Answer) => void; isSeen: boolean }
 
 const ANSWERS = ['reply', 'all', 'forward']
+const UNSEEN_MS = 700
 const PICKED = ['snooze', 'move', 'label']
 
+const SIGNS: Record<string, [IconName, string?]> = {
+  reply: ['reply', 'r'], all: ['reply-all', 'a'], forward: ['forward', 'f'], archive: ['archive', 'e'], trash: ['trash', '#'], delete: ['trash'], inbox: ['inbox'], unsnooze: ['inbox'],
+  read: ['eye', 'shift+i'], unread: ['eye', 'shift+u'], snooze: ['clock', 'b'], move: ['folder', 'v'], label: ['tag', 'l'], mute: ['bell', 'm'], unmute: ['bell', 'm'], spam: ['spam', '!'], search: ['search'],
+}
+
 function menuFor(t: Texts, place: string): MenuEntry[] {
-  const direct = actsFor(place).filter((act) => act !== 'read')
+  const direct = actsFor(place).filter((act) => act !== 'read' && act !== 'snooze')
   if (direct.length === 0) return []
   const isAway = place === 'spam' || place === 'trash'
-  const entry = (group: number, id: string, label: string, only: MenuEntry['for'] = ''): MenuEntry => ({ group, id, label, for: only })
+  const entry = (group: number, id: string, label: string, only: MenuEntry['for'] = ''): MenuEntry => {
+    const [icon, keys] = SIGNS[id] ?? ['check']
+    return { group, id, label, icon, ...(keys && { keys }), ...(id === 'delete' && { danger: true }), for: only }
+  }
   return [
     ...(isAway ? [] : [entry(0, 'reply', t('reply')), entry(0, 'all', t('reply.all')), entry(0, 'forward', t('forward'))]),
     ...direct.map((act) => entry(1, act, t(`act.${act}`))),
     entry(1, 'read', t('act.read'), 'unread'),
     entry(1, 'unread', t('act.unread'), 'seen'),
+    ...(isAway || place === 'snoozed' ? [] : [entry(1, 'snooze', t('act.snooze'))]),
     entry(2, 'move', t('act.move')),
     entry(2, 'label', t('act.label')),
     ...(isAway ? [] : [entry(2, 'mute', t('act.mute'), 'heard'), entry(2, 'unmute', t('act.unmute'), 'muted'), entry(2, 'spam', t('act.spam'))]),
@@ -31,16 +41,21 @@ function menuFor(t: Texts, place: string): MenuEntry[] {
   ]
 }
 
-export function useRowMenu({ box, open, asked, ask, answer }: Uses) {
+export function useRowMenu({ box, open, asked, ask, answer, isSeen }: Uses) {
   const visit = useGoing()
   const t = useT()
   const [meant, setMeant] = useState<string[]>([])
   const [waiting, setWaiting] = useState<{ id: string; kind: Answer } | null>(null)
   useEffect(() => {
     if (!waiting || open?.id !== waiting.id) return
-    setWaiting(null)
-    answer(waiting.kind)
-  }, [open?.id, waiting])
+    const begin = () => {
+      setWaiting(null)
+      answer(waiting.kind)
+    }
+    if (isSeen) return begin()
+    const timer = setTimeout(begin, UNSEEN_MS)
+    return () => clearTimeout(timer)
+  }, [open?.id, waiting, isSeen])
   useEffect(() => {
     if (asked === '') setMeant([])
   }, [asked])
@@ -60,5 +75,7 @@ export function useRowMenu({ box, open, asked, ask, answer }: Uses) {
     void visit('get', mailPath({ place: 'inbox', query: `from:${address}`, unread: false }))
   }
   const act = (id: string, wanted: Act) => (wanted === 'snooze' ? pick([id], 'snooze') : void box.act({ act: wanted, talks: [id] }))
-  return { entries: menuFor(t, box.where.place), meant: asked === '' ? [] : meant, choose, act }
+  const entries = menuFor(t, box.where.place)
+  const reply = (kind: Answer) => (open ? answer(kind) : entries.some((entry) => entry.id === kind) ? choose(box.current, kind) : undefined)
+  return { entries, reply, meant: asked === '' ? [] : meant, choose, act }
 }
