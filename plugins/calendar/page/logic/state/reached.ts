@@ -13,11 +13,21 @@ export function isLedBy({ participants }: Pick<CalendarEvent, 'participants'>, a
   return Object.values(participants).some((person) => isOwner(person) && isMe(addresses, person.email))
 }
 
+const isInHouse = ({ email, isHere }: Participant) => isHere === true || !isMailAddress(email)
+
+const isGuest = (guest: Participant, addresses: Addresses) => !isOwner(guest) && !isMe(addresses, guest.email)
+
+const peopleIn = (events: readonly CalendarEvent[], isCounted: (guest: Participant) => boolean) => new Set(events.flatMap(({ participants }) => Object.values(participants)).filter(isCounted).map(({ email }) => email.toLowerCase())).size
+
 export function guestsReached(changes: readonly EntityChange[], addresses: Addresses, hasMail: boolean): number {
   const isTold = changes.some(({ before, after }) => before && after && TOLD.some((what) => JSON.stringify(before[what]) !== JSON.stringify(after[what])))
   if (!isTold) return 0
   const events = changes.flatMap(({ after }) => after ?? [])
   const mayWrite = hasMail && events.some((event) => isLedBy(event, addresses))
-  const isReached = (guest: Participant) => !isOwner(guest) && !isMe(addresses, guest.email) && (mayWrite || guest.isHere === true || !isMailAddress(guest.email))
-  return new Set(events.flatMap(({ participants }) => Object.values(participants)).filter(isReached).map(({ email }) => email.toLowerCase())).size
+  return peopleIn(events, (guest) => isGuest(guest, addresses) && (mayWrite || isInHouse(guest)))
+}
+
+export function guestsLeft(changes: readonly EntityChange[], addresses: Addresses, hasMail: boolean): number {
+  const gone = changes.flatMap(({ before, after }) => (before && !after && isLedBy(before, addresses) ? [before] : []))
+  return peopleIn(gone, (guest) => isGuest(guest, addresses) && (hasMail || isInHouse(guest)))
 }

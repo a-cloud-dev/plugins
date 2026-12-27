@@ -109,12 +109,12 @@ export function EventCard(props: Props) {
         {rule ? <Text tone="muted" size="small">{ruleText(rule, source.start.slice(0, 10), { t, fmt, locale })}</Text> : null}
         {fields.status === 'cancelled' ? <Text tone="danger">{t('cal.cancelled')}</Text> : null}
       </Stack>
+      {occurrence.myStatus !== null && occurrence.isInvitation && !isCalledOff ? <Answers key={occurrence.id} occurrence={occurrence} onAnswer={actions.answer} /> : null}
       {address ? <Button variant="filled" to={address}>{t('cal.join')}</Button> : null}
       {fields.description ? <Description fields={fields} /> : null}
       {guests.length > 0 ? <Guests occurrence={occurrence} onAccept={canEdit && mayChange(occurrence) ? actions.accept : null} /> : null}
       <Details {...props} />
       {isCalledOff && canEdit ? <Row align="end"><Button onPress={actions.remove}>{t('cal.cancelled.remove')}</Button></Row> : null}
-      {occurrence.myStatus !== null && occurrence.isInvitation && !isCalledOff ? <Answers key={occurrence.id} occurrence={occurrence} onAnswer={actions.answer} /> : null}
     </Stack>
   )
 }

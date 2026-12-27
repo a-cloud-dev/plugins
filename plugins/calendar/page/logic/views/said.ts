@@ -7,7 +7,7 @@ const DAY = 1440
 
 type Teller = Pick<CalendarEnv, 't' | 'fmt' | 'displayZone'>
 
-function whenOf({ start, end, allDay }: Interval, { fmt, displayZone }: Teller): string {
+export function whenOf({ start, end, allDay }: Interval, { fmt, displayZone }: Teller): string {
   const [first, last] = [Math.floor(start / DAY), Math.floor((end - 1) / DAY)]
   if (allDay) return last > first ? `${fmt.dayMedium(first)} – ${fmt.dayMedium(last)}` : fmt.dayMedium(first)
   const table = zoneTable(displayZone)
@@ -16,7 +16,7 @@ function whenOf({ start, end, allDay }: Interval, { fmt, displayZone }: Teller):
   return `${fmt.dayMedium(first)}, ${fmt.timeRange(msOf(start), msOf(end))}`
 }
 
-const nameOf = (title: string, { t }: Pick<Teller, 't'>): string => (title.trim() || t('cal.noTitle')).slice(0, LONGEST)
+export const nameOf = (title: string, { t }: Pick<Teller, 't'>): string => (title.trim() || t('cal.noTitle')).slice(0, LONGEST)
 
 export const saidOf = (what: 'edited' | 'deleted' | 'answered' | 'restored', title: string, env: Pick<Teller, 't'>): string => env.t(`cal.announce.${what}`, { title: nameOf(title, env) })
 

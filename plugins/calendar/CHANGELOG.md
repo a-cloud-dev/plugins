@@ -6,6 +6,10 @@
 - A large calendar is exported step by step, and the page tells how far it is.
 - While a guest is busy, the form of an event names the next time that works for everyone, and one press takes it. "Find a time" opens from the form too, keeps title, guests and length, and comes back with the chosen time. The first time that suits everyone is always in that list, over lunch too.
 - After a change to an event with guests, the message with Undo says to how many guests it goes. The copy in a colleague's calendar moves in the same moment.
+- A deleted meeting disappears with the copies in the calendars of its guests, and the message with Undo says that they are told.
+- A new event asks for title, time and guests. Place, repetition and calendar are shown when you typed them, and under "More options".
+- An invitation asks "Going?" first, right below its time.
+- The question about a series names the event and what changes.
 - A file without events, or one that is no calendar, says so on import and what to choose instead.
 - Subscribed calendars may have up to 8 MiB, with all their events. Before, it was 3 MiB and nothing after the first 5,000 events.
 - The page opens with more than 18 calendars, and with very long descriptions and tasks. Where there are more tasks than fit, the first ones are shown.

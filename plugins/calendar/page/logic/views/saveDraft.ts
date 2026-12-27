@@ -9,7 +9,7 @@ import type { ViewAction } from '../state/viewState'
 import { commitEdit, type Edit } from './commitEdit'
 import { meOf } from './me'
 import { newId } from './newId'
-import { saidOf, saidWhen } from './said'
+import { saidOf, saidWhen, whenOf } from './said'
 
 type Context = { env: CalendarEnv; dispatch: Dispatch<ViewAction>; occurrences: ReadonlyMap<string, Occurrence> }
 
@@ -21,7 +21,7 @@ function add(draft: EditorDraft, { env }: Context): void {
   env.store.commit('created', [{ id: event.id, before: null, after: started }], { kind: 'create', event: started }, saidWhen('created', draft.title, intervalFromDraft(draft), env))
 }
 
-function change(occurrence: Occurrence, edit: Pick<Edit, 'patch' | 'rules' | 'moveTo' | 'said'>, { env, dispatch }: Context): void {
+function change(occurrence: Occurrence, edit: Pick<Edit, 'patch' | 'rules' | 'moveTo' | 'said' | 'when'>, { env, dispatch }: Context): void {
   const { patch, rules, moveTo } = edit
   if (Object.keys(patch).length === 0 && rules === undefined && moveTo === undefined) return
   const { eventId, recurrenceId, source } = occurrence
@@ -41,5 +41,5 @@ export function saveDraft(draft: EditorDraft, base: EditorDraft | null, context:
   const fields = (of: EditorDraft) => fieldsOf(of, env.displayZone, previous, meOf(env))
   const patch = onlyChanged(fields(draft), fields(base))
   const rules = isSameRule(draft.recurrenceRule, base.recurrenceRule, draft.startDate) ? undefined : draft.recurrenceRule ? [draft.recurrenceRule] : []
-  change(editing, { patch, rules, moveTo: draft.calendarId === editing.calendarId ? undefined : draft.calendarId, said: saidOf('edited', draft.title, env) }, context)
+  change(editing, { patch, rules, moveTo: draft.calendarId === editing.calendarId ? undefined : draft.calendarId, said: saidOf('edited', draft.title, env), when: whenOf(intervalFromDraft(draft), env) }, context)
 }
