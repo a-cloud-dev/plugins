@@ -93,8 +93,8 @@ pub(super) fn trace(gone: &[Spot]) -> Result<()> {
         return Ok(());
     }
     statement(
-        "INSERT INTO gone (book, uri, uid, turn, at)
-         SELECT s.book, s.uri, s.uid, (r.value ->> 'turn')::bigint, now()
+        "INSERT INTO gone (book, uri, uid, card, turn, at)
+         SELECT s.book, s.uri, s.uid, s.id, (r.value ->> 'turn')::bigint, now()
          FROM jsonb_array_elements($1) AS r JOIN card s ON s.id = (r.value ->> 'id')::bigint",
     )
     .bind(spots(gone))

@@ -126,7 +126,6 @@ pub struct Label {
 pub struct Hidden {
     pub id: Id,
     pub person: String,
-    #[references(Card, on_delete = cascade)]
     #[index]
     pub card: Id,
 }
@@ -214,13 +213,14 @@ pub struct AddressBook {
 }
 
 #[derive(Table)]
-#[table(index(book, turn))]
+#[table(index(book, turn), index(book, uid))]
 pub struct Gone {
     pub id: Id,
     #[references(AddressBook, on_delete = cascade)]
     pub book: Id,
     pub uri: String,
     pub uid: String,
+    pub card: Option<Id>,
     pub turn: i64,
     #[index]
     pub at: Timestamp,

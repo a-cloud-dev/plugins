@@ -69,6 +69,11 @@ pub fn forget_old() -> Result<()> {
             .execute()?;
         acloud::db::save()?;
     }
+    statement(
+        "DELETE FROM hidden h WHERE NOT EXISTS (SELECT 1 FROM card c WHERE c.id = h.card)
+           AND NOT EXISTS (SELECT 1 FROM gone g WHERE g.card = h.card)",
+    )
+    .execute()?;
     Ok(())
 }
 

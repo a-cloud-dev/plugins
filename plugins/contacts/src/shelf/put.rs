@@ -1,9 +1,8 @@
-use std::collections::BTreeSet;
-
 use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
+use super::again;
 use crate::tables::{Card, NewCard};
 
 const MOST_NAME: usize = 200;
@@ -32,22 +31,54 @@ pub(super) fn bare(card: &NewCard) -> String {
 pub(super) fn put(all: Vec<Wanted>) -> Result<Vec<Id>> {
     let whole: usize = all.iter().map(|one| one.new.data.len()).sum();
     let is_small = whole <= MOST_TOGETHER;
-    let (added, changed): (Vec<_>, Vec<_>) = all.into_iter().partition(|one| one.card.is_none());
-    let taken = taken(&added)?;
+    let (added, mut changed): (Vec<_>, Vec<_>) =
+        all.into_iter().partition(|one| one.card.is_none());
+    let (added, returned) = placed(added)?;
+    let mut put: Vec<Id> = returned.iter().filter_map(|one| one.card).collect();
+    changed.extend(returned);
     let (mut rows, mut data) = (Vec::new(), Vec::new());
-    for mut one in added {
-        let free = name(&one.new.uid).filter(|uri| !taken.contains(&(one.new.book, uri.clone())));
-        one.new.uri = one.uri.or(free).unwrap_or(format!("{}.vcf", one.new.etag));
+    for mut new in added {
         if !is_small {
-            data.push(std::mem::take(&mut one.new.data));
+            data.push(std::mem::take(&mut new.data));
         }
-        rows.push(one.new);
+        rows.push(new);
     }
     let made: Vec<Id> = Card::insert_all(rows)?.iter().map(|card| card.id).collect();
     let mut texts: Vec<(Id, String)> = made.iter().copied().zip(data).collect();
     rewrite(changed, is_small, &mut texts)?;
     fill(texts)?;
-    Ok(made)
+    put.extend(made);
+    Ok(put)
+}
+
+fn placed(added: Vec<Wanted>) -> Result<(Vec<NewCard>, Vec<Wanted>)> {
+    let asked = added.iter();
+    let asked: Vec<_> = asked
+        .map(|one| (one.new.book, one.new.uid.as_str(), name(&one.new.uid)))
+        .collect();
+    let before = again::before(&asked)?;
+    let (mut fresh, mut returned) = (Vec::new(), Vec::new());
+    for (mut one, before) in added.into_iter().zip(before) {
+        let free = name(&one.new.uid).filter(|_| !before.is_taken);
+        let uri = one.uri.take().or(before.uri).or(free);
+        one.new.uri = uri.unwrap_or_else(|| format!("{}.vcf", one.new.etag));
+        one.card = before.card;
+        if one.card.is_some() {
+            returned.push(one);
+        } else {
+            fresh.push(one.new);
+        }
+    }
+    let places = returned.iter().filter_map(|one| {
+        Some(again::Return {
+            card: one.card?,
+            book: one.new.book,
+            uri: &one.new.uri,
+            uid: &one.new.uid,
+        })
+    });
+    again::hold(&places.collect::<Vec<_>>())?;
+    Ok((fresh, returned))
 }
 
 fn name(uid: &str) -> Option<String> {
@@ -58,23 +89,6 @@ fn name(uid: &str) -> Option<String> {
             .chars()
             .any(|one| one.is_control() || "/\\".contains(one));
     is_plain.then(|| format!("{uid}.vcf"))
-}
-
-fn taken(added: &[Wanted]) -> Result<BTreeSet<(Id, String)>> {
-    let wanted: Vec<Value> = added
-        .iter()
-        .filter_map(|one| Some(json!({"book": one.new.book, "uri": name(&one.new.uid)?})))
-        .collect();
-    if wanted.is_empty() {
-        return Ok(BTreeSet::new());
-    }
-    let rows: Vec<(Id, String)> = statement(
-        "SELECT s.book, s.uri FROM jsonb_array_elements($1) AS w
-         JOIN card s ON s.book = (w.value ->> 'book')::bigint AND s.uri = w.value ->> 'uri'",
-    )
-    .bind(Json(json!(wanted)))
-    .rows()?;
-    Ok(rows.into_iter().collect())
 }
 
 fn row(id: Id, card: &NewCard, data: Option<&str>) -> Value {
