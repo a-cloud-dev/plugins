@@ -1,4 +1,5 @@
-import { Button, Checkbox, IconButton, Menu, NameField, Popover, Stack, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, IconButton, Menu, SelectionBar, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
+import { LabelTicks } from './LabelTicks.tsx'
 import { WriteTo } from './WriteTo.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import type { Act } from '../shared/act.ts'
@@ -9,45 +10,11 @@ import { canWrite, type Book, type FrameData, type Query, type Row as Person } f
 type Props = { frame: FrameData; query: Query; rows: Person[]; total: number; ids: number[]; act: Act; onSelect: (ids: number[]) => void }
 type Opened = 'delete' | 'mail' | null
 
+const MOST_MERGED = 20
 const FORMATS = ['vcard', 'google', 'outlook']
-
-function LabelChoice({ frame, rows, ids, act, onClose }: Pick<Props, 'frame' | 'rows' | 'ids' | 'act'> & { onClose: () => void }) {
-  const t = useT()
-  const known = rows.filter((row) => ids.includes(row.id))
-  const [marked, mark] = useState<string[]>(frame.labels.map((label) => label.name).filter((name) => known.length > 0 && known.every((row) => row.labels.includes(name))))
-  const [fresh, setFresh] = useState<string[]>([])
-  const [before] = useState(marked)
-  const names = [...fresh, ...frame.labels.map((label) => label.name)]
-  const save = async () => {
-    const add = marked.filter((name) => !before.includes(name))
-    const remove = before.filter((name) => !marked.includes(name))
-    if (add.length + remove.length > 0 && !(await act.run('put', '/labels/apply', { ids, add, remove }))) return
-    onClose()
-  }
-  const create = (name: string) => {
-    const wanted = name.trim()
-    if (wanted === '' || names.includes(wanted)) return
-    setFresh([...fresh, wanted])
-    mark([...marked, wanted])
-  }
-  return (
-    <Popover label={t('nav.labels')} onClose={onClose}>
-      <Stack gap={2}>
-        <Button variant="filled" disabled={act.busy} onPress={() => void save()}>
-          {t('apply')}
-        </Button>
-        <NameField key={fresh.length} label={t('label.new')} placeholder={t('label.new')} onSave={create} onCancel={() => undefined} />
-        {names.map((name) => (
-          <Checkbox key={name} label={name} checked={marked.includes(name)} onChange={(on) => mark(on ? [...marked, name] : marked.filter((one) => one !== name))} />
-        ))}
-      </Stack>
-    </Popover>
-  )
-}
 
 function entries(t: Texts, others: Book[], hidden: boolean) {
   return [
-    { id: 'mail', label: t('mail.write'), icon: 'inbox' as const },
     { id: 'star', label: t('star'), icon: 'star' as const },
     { id: 'unstar', label: t('unstar') },
     ...FORMATS.map((format, index) => ({ id: `export:${format}`, label: fill(t('export.as'), { format: t(`format.short.${format}`) }), icon: index === 0 ? ('download' as const) : undefined })),
@@ -58,11 +25,10 @@ function entries(t: Texts, others: Book[], hidden: boolean) {
   ]
 }
 
-export function useSelection({ frame, query, rows, total, ids, act, onSelect }: Props) {
+export function Selection({ frame, query, rows, total, ids, act, onSelect }: Props) {
   const t = useT()
   const visit = useVisit()
   const [opened, open] = useState<Opened>(null)
-  const [round, setRound] = useState(0)
   useEffect(() => {
     if (ids.length === 0) open(null)
   }, [ids.length === 0])
@@ -82,7 +48,7 @@ export function useSelection({ frame, query, rows, total, ids, act, onSelect }: 
   }
   const choose = (item: string) => {
     const [action, book] = item.split(':', 2)
-    if (action === 'delete' || action === 'mail') return open(action)
+    if (action === 'delete') return open('delete')
     if (action === 'star' || action === 'unstar') return void act.run('put', '/star', { ids, on: action === 'star' })
     if (action === 'hide' || action === 'show') return void act.run('put', '/hidden', { ids, on: action === 'hide' }, t(action === 'hide' ? 'hidden.done' : 'shown.done')).then(finish)
     if (action === 'print') return void visit('get', ids.length === total ? withQuery('/print', { q: query.q, label: query.label, book: query.book, view: query.view }) : withQuery('/print', { ids: inOrder() }))
@@ -90,21 +56,17 @@ export function useSelection({ frame, query, rows, total, ids, act, onSelect }: 
     void act.run('post', '/move', { ids, book, copy: action === 'copy' }).then(finish)
   }
   const items = entries(t, canMove ? others : [], query.view === 'hidden')
-  const actions = (
+  const known = rows.filter((row) => ids.includes(row.id))
+  const areAllHere = known.length === ids.length
+  const given = frame.labels.map((label) => label.name).filter((name) => name === query.label || (areAllHere && known.every((row) => row.labels.includes(name))))
+  return (
     <>
-        <IconButton icon="close" label={t('selection.clear')} onPress={() => onSelect([])} />
-        {ids.length < total ? (
-          <Button variant="text" onPress={() => void everyone()}>
-            {fill(t('selection.all'), { n: count(t, total) })}
-          </Button>
-        ) : null}
-        <LabelChoice key={`${round}:${ids.join()}`} frame={frame} rows={rows} ids={ids} act={act} onClose={() => setRound(round + 1)} />
-        {ids.length > 1 && ids.length <= 20 ? <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge')}</Button> : null}
+      <SelectionBar count={ids.length} total={total} onAll={() => void everyone()} onClear={() => onSelect([])}>
+        <IconButton icon="inbox" label={t('mail.write')} onPress={() => open('mail')} />
+        <LabelTicks key={ids.join()} button={t('nav.labels')} known={frame.labels.map((label) => label.name)} given={given} busy={act.busy} onSave={(add, remove) => void act.run('put', '/labels/apply', { ids, add, remove })} />
+        {ids.length > 1 && ids.length <= MOST_MERGED ? <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge')}</Button> : null}
         <Menu label={t('more')} icon="more" items={items} onChoose={choose} />
-    </>
-  )
-  const asked = ids.length === 0 ? null : (
-    <>
+      </SelectionBar>
       {opened === 'mail' ? <WriteTo path={withQuery('/addresses', { ids: ids.join(',') })} act={act} onClose={() => open(null)} /> : null}
       {opened === 'delete' ? (
         <Confirm
@@ -117,7 +79,6 @@ export function useSelection({ frame, query, rows, total, ids, act, onSelect }: 
       ) : null}
     </>
   )
-  return { actions, asked, heading: fill(t('selection.count'), { n: count(t, ids.length) }) }
 }
 
 export const cleared = (query: Query): string => listPath({ ...query, q: '', page: 0 })

@@ -1,4 +1,5 @@
-import { Button, Callout, MultiSelectField, NameField, Popover, Row, Section, Stack, StatusChip, Tag, Text, TextField, useRemember, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Callout, Row, Section, Stack, StatusChip, Tag, Text, TextField, useRemember, useState, useT, useVisit } from '@a-cloud/ui'
+import { LabelTicks } from './LabelTicks.tsx'
 import type { Act } from '../shared/act.ts'
 import { fill, fits, short } from '../shared/format.ts'
 import { split } from '../shared/labels.ts'
@@ -11,27 +12,14 @@ const saving = (person: Person, act: Act) => (patch: Partial<Fields>) => act.run
 export function Labels({ frame, person, act }: Props) {
   const t = useT()
   const { labels } = person.fields
-  const { usable, foreign } = split(labels)
-  const names = [...new Set([...frame.labels.map((label) => label.name), ...usable])]
-  const save = (next: string[]) => void saving(person, act)({ labels: [...next, ...foreign] })
-  const create = (name: string) => {
-    const wanted = name.trim()
-    const known = names.find((one) => one.toLowerCase() === wanted.toLowerCase()) ?? wanted
-    if (wanted !== '' && !labels.includes(known)) save([...usable, known])
-  }
+  const { usable } = split(labels)
+  const known = frame.labels.map((label) => label.name)
   return (
     <Row gap={1} wrap>
       {labels.map((label) => (
         <Tag key={label} label={short(label, 100)} />
       ))}
-      {person.can_write ? (
-        <Popover label={t(labels.length === 0 ? 'label.add' : 'nav.labels')}>
-          <Stack gap={2}>
-            <NameField key={names.length} label={t('label.new')} placeholder={t('label.new')} onSave={create} onCancel={() => undefined} />
-            {names.length > 0 ? <MultiSelectField label={t('nav.labels')} values={usable} options={names.slice(0, 500).map((name) => ({ value: name, label: name }))} onChange={save} /> : null}
-          </Stack>
-        </Popover>
-      ) : null}
+      {person.can_write ? <LabelTicks button={t(labels.length === 0 ? 'label.add' : 'nav.labels')} known={known} given={usable} busy={act.busy} onSave={(add, remove) => void act.run('put', '/labels/apply', { ids: [person.id], add, remove })} /> : null}
       {person.can_write ? null : <StatusChip label={t('readonly')} />}
       {person.hidden ? <StatusChip label={t('hidden')} /> : null}
     </Row>

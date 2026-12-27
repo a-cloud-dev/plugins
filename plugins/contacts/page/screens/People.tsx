@@ -1,6 +1,6 @@
-import { Button, Empty, Hotkey, Menu, Row, Select, Table, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Empty, Hotkey, Menu, Row, Select, Spacer, Table, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
 import { LabelTools } from '../parts/LabelTools.tsx'
-import { useSelection, cleared } from '../parts/Selection.tsx'
+import { Selection, cleared } from '../parts/Selection.tsx'
 import { COLUMNS, columnsOf, lineOf, pageOf } from '../parts/table.ts'
 import { Frame, type Place } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
@@ -127,19 +127,19 @@ export function People({ frame, query, found }: PeopleData) {
     void act.run('put', '/star', { ids: [id], on: !found.rows.find((one) => one.id === id)?.starred })
   }
   const shownIds = new Set(found.rows.map((row) => String(row.id)))
-  const selection = useSelection({ frame, query, rows: found.rows, total: found.total, ids, act, onSelect: select })
-  const tools = (
-    <>
-      <Letters found={found} onGo={(page) => go({ page })} />
-      {at === 'label' ? <LabelTools key={chosen} name={chosen} count={found.total} act={act} /> : null}
-      <View frame={frame} query={query} act={act} />
-    </>
-  )
   const sought = query.q === '' ? place : fill(t('search.in'), { place, q: short(query.q, 200) })
   const heading = found.total > 0 ? `${sought} (${count(t, found.total)})` : sought
   return (
-    <Frame title={place} heading={ids.length > 0 ? selection.heading : heading} frame={frame} at={at} act={act} chosen={chosen} here={listPath(query)} query={query} actions={ids.length > 0 ? selection.actions : tools}>
-      {selection.asked}
+    <Frame title={place} heading={heading} frame={frame} at={at} act={act} chosen={chosen} here={listPath(query)} query={query} actions={at === 'label' ? <LabelTools key={chosen} name={chosen} count={found.total} act={act} /> : null}>
+      {ids.length > 0 ? (
+        <Selection frame={frame} query={query} rows={found.rows} total={found.total} ids={ids} act={act} onSelect={select} />
+      ) : (
+        <Row gap={2} align="between">
+          <Letters found={found} onGo={(page) => go({ page })} />
+          <Spacer />
+          <View frame={frame} query={query} act={act} />
+        </Row>
+      )}
       {found.rows.length === 0 ? (
         <Nobody frame={frame} query={query} />
       ) : (
