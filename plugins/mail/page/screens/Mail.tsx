@@ -49,7 +49,7 @@ function useOpening(view: View, box: Mailbox, compose: Compose, opener: Opener, 
   const t = useT()
   const { open, frame } = view
   const { place } = box.where
-  const seen = useRef(new Set<string>())
+  const [seen, setSeen] = useState<string[]>([])
   const openRow = (id: string) => {
     if (place === 'drafts') return void opener.resume(frame, box.rows.find((row) => row.id === id)?.message ?? id)
     if (place === 'scheduled') return void unplan(id)
@@ -61,15 +61,16 @@ function useOpening(view: View, box: Mailbox, compose: Compose, opener: Opener, 
     teller.say(t('sent.stopped'))
     await box.refresh()
   }
+  const newest = open?.messages.findLast((one) => !one.draft && !one.leaving && one.body !== null)
   const answer = (kind: Answer, message?: Message) => {
-    const to = message ?? open?.messages.findLast((one) => !one.draft && !one.leaving && one.body !== null)
+    const to = message ?? newest
     if (!open) return
     if (!hasAddress(frame)) return teller.say(t('address.none'))
     if (!to || to.leaving) return teller.say(t('leaving.answer'))
     if (kind === 'edit') void opener.resume(frame, to.id)
-    else compose.answer(open, to, kind, seen.current.has(to.id))
+    else compose.answer(open, to, kind, seen.includes(to.id))
   }
-  return { openRow, answer, onSeen: (message: string) => void seen.current.add(message) }
+  return { openRow, answer, isSeen: newest !== undefined && seen.includes(newest.id), onSeen: (message: string) => setSeen((all) => (all.includes(message) ? all : [...all, message])) }
 }
 
 export function Mail(view: View) {
@@ -93,8 +94,8 @@ export function Mail(view: View) {
   const isSplit = frame.prefs.pane !== 'none'
   const isBelow = frame.prefs.pane === 'below' && open !== null
   const listed = !open || isSplit
-  const { openRow, answer, onSeen } = useOpening(view, box, compose, opener, teller)
-  const menu = useRowMenu({ box, open, asked, ask, answer })
+  const { openRow, answer, isSeen, onSeen } = useOpening(view, box, compose, opener, teller)
+  const menu = useRowMenu({ box, open, asked, ask, answer, isSeen })
   const isMeant = menu.meant.length > 0
   const aimed = isMeant ? menu.meant : open ? [open.id] : box.chosen.length > 0 ? box.chosen : box.current ? [box.current] : []
   const touched = box.rows.filter((row) => aimed.includes(row.id))
@@ -103,7 +104,7 @@ export function Mail(view: View) {
   const starred = open ? open.messages.some((message) => message.starred) : touched.every((row) => row.starred)
   const unread = touched.some((row) => row.unread)
   const muted = open ? open.muted : touched.some((row) => row.muted)
-  const keys = useKeys({ view, box, onCompose: () => opener.begin(frame), teller, listed, starred, muted, run, ask, answer, openRow, onHelp: () => setHelp(true) })
+  const keys = useKeys({ view, box, onCompose: () => opener.begin(frame), teller, listed, starred, muted, run, ask, answer: menu.reply, openRow, onHelp: () => setHelp(true) })
 
   const onCompose = hasAddress(frame) ? () => opener.begin(frame) : undefined
   const search = useSearch(box.where, view.searched, onCompose)
