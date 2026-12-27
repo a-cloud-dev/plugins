@@ -62,3 +62,22 @@ fn a_property_asked_for_alone_is_the_same_as_in_the_whole_page() {
         }
     }
 }
+
+#[test]
+fn whoever_may_not_read_a_page_learns_nothing_from_a_part_of_it() {
+    let (mut wiki, _, plan) = a_wiki_with_everything();
+    let path = format!("/pages/{plan}");
+    let parts = ["page", "doc", "comments", "labels", "children", "backlinks"];
+    for part in parts {
+        assert_eq!(
+            all(&wiki.cleo().app.visit_only(&path, &[part]), &path).len(),
+            1
+        );
+    }
+    let only = json!({"view": [{"kind": "user", "id": "1"}], "edit": []});
+    wiki.ada().put(&format!("{path}/restrictions"), only);
+    for part in parts {
+        let found = all(&wiki.cleo().app.visit_only(&path, &[part]), &path);
+        assert!(found.is_empty(), "{part}: {found:?}");
+    }
+}
