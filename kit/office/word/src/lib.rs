@@ -23,6 +23,7 @@ mod numbers;
 mod press;
 mod proof;
 mod quotes;
+mod remark;
 mod samples;
 mod spelling;
 mod styles;

@@ -1,6 +1,7 @@
 import type { Words } from '../core/words.ts'
 
 const KNOWN: readonly (readonly [RegExp, Words])[] = [
+  [/commented on is gone/i, ['What you commented on was deleted.', 'Die kommentierte Stelle wurde gelöscht.']],
   [/nothing to regroup/i, ['There is no group to restore.', 'Es gibt keine Gruppe zum Wiederherstellen.']],
   [/copy shapes first/i, ['Copy an object first to paste it as a picture.', 'Kopiere zuerst ein Objekt, um es als Grafik einzufügen.']],
   [/no comments/i, ['There are no comments yet.', 'Es gibt noch keine Kommentare.']],

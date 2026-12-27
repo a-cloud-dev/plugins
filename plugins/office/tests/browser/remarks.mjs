@@ -61,3 +61,61 @@ for (const [file, drawn, kept] of [['report-de.docx', '.sheet', 'word/comments.x
     await at.page.close()
   })
 }
+
+const PLACES = {
+  'report-de.docx': {
+    drawn: '.sheet',
+    async mark(at) {
+      await at.page.keyboard.press('ControlOrMeta+Home')
+      await at.page.keyboard.press('ControlOrMeta+Shift+ArrowRight')
+    },
+    async elsewhere(at) {
+      const { x, y } = await at.frame.locator('.sheet').first().boundingBox()
+      await at.page.mouse.click(x + 300, y + 420)
+    },
+    async remarked(saved) {
+      const text = part(saved, 'word/document.xml')
+      const inside = text.split('<w:commentRangeStart').at(-1).split('<w:commentRangeEnd')[0]
+      const words = [...text.matchAll(/<w:t[^>]*>([^<]+)</g)].map(([, word]) => word).join('')
+      const word = [...inside.matchAll(/<w:t[^>]*>([^<]+)</g)].map(([, piece]) => piece).join('')
+      return word && words.startsWith(word.trim()) ? 'here' : `at ${word}`
+    },
+  },
+  'pitch-de.pptx': {
+    drawn: '.stage',
+    async mark(at) {
+      const { x, y, width, height } = await at.frame.locator('.board').boundingBox()
+      await at.page.mouse.click(x + width * 0.12, y + height * 0.45)
+      await at.frame.locator('.overlay .framed').waitFor()
+    },
+    async elsewhere(at) {
+      await at.frame.getByRole('option', { name: /Problem/ }).click()
+      await at.frame.getByText('Folie 2 von 6').waitFor()
+    },
+    async remarked(saved) {
+      const [first, second] = [1, 2].map((slide) => /comments\//.test(part(saved, `ppt/slides/_rels/slide${slide}.xml.rels`)))
+      return first && !second ? 'here' : `on the first slide ${first}, on the second ${second}`
+    },
+  },
+}
+
+for (const [file, { drawn, mark, elsewhere, remarked }] of Object.entries(PLACES)) {
+  test(`a comment in ${file} goes where writing it began, not where one clicked meanwhile`, async () => {
+    const at = await opened(file, drawn)
+    const draft = at.frame.getByRole('textbox', { name: 'Neuer Kommentar' })
+    await mark(at)
+    await at.tab('Überprüfen')
+    await at.press('Neuer Kommentar')
+    await draft.fill('Stimmt das?')
+    await at.frame.locator('.commented').first().waitFor()
+    assert.equal(await at.frame.getByText('Das geht an dieser Stelle nicht').count(), 0)
+    await elsewhere(at)
+    await draft.click()
+    await at.page.keyboard.press('ControlOrMeta+Enter')
+    await draft.waitFor({ state: 'detached' })
+    await at.frame.locator('.commented').first().waitFor({ state: 'detached' })
+    assert.equal(await remarked(await savedFrom(at)), 'here')
+    assert.deepEqual(at.refused, [])
+    await at.page.close()
+  })
+}

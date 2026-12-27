@@ -1,11 +1,12 @@
 import { Check, MessageSquarePlus, Trash2, Undo2 } from 'lucide-react'
 import { use, useEffect, useState } from 'react'
 import { LocaleContext, useWords } from '../../core/words.ts'
+import { moveHere, useBegun } from '../../ui/begun.ts'
 import { Draft } from '../../ui/Draft.tsx'
 import { Pane } from '../../ui/Pane.tsx'
 import { Reply } from '../../ui/Reply.tsx'
 import { shownTime } from '../../ui/time.ts'
-import { sendAll } from '../dialogs/send.ts'
+import { send } from '../dialogs/send.ts'
 import type { Model } from '../model.ts'
 
 type Said = { author: string; text: string; date: string }
@@ -68,18 +69,17 @@ export function Comments({ model, onClose }: { model: Model; onClose: () => void
   const say = useWords()
   const remarks = useRemarks(model)
   const { remark } = model.frame
-  const at = model.state.view.shapes[0]
-  const add = (text: string) => sendAll(model, [['comment.add', { text, ...(at ? { x: at.place.x + at.place.w, y: at.place.y } : {}) }]])
+  const held = useBegun(model.session, remark, model.state.view.revision)
   return (
     <Pane words={['Comments', 'Kommentare']} onClose={onClose}>
       {model.readOnly ? null : remark !== null ? (
-        <Draft text={remark} onChange={(text) => model.change({ remark: text })} onSend={add} />
+        <Draft text={remark.text} isGone={held?.gone ?? false} onChange={(text) => model.change({ remark: text === null ? null : { ...remark, text } })} onHere={() => model.change({ remark: moveHere(model.session, remark) })} onSend={(text) => send(model, 'surface.remark', { text })} />
       ) : (
         <button type="button" onClick={() => model.run({ id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'] })}>
           <MessageSquarePlus size={15} aria-hidden /> {say(['New comment', 'Neuer Kommentar'])}
         </button>
       )}
-      {remarks?.length === 0 ? <p className="soft">{say(['Select an object and comment on it.', 'Wähle ein Objekt und kommentiere es.'])}</p> : null}
+      {remarks?.length === 0 && remark === null ? <p className="soft">{say(['Select an object and comment on it.', 'Wähle ein Objekt und kommentiere es.'])}</p> : null}
       <ul>
         {remarks?.map((remark) => (
           <Thread key={`${remark.slide}:${remark.index}`} model={model} remark={remark} />

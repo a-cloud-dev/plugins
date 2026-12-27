@@ -92,6 +92,8 @@ html.dark .sheet { background: #202024; }
 .wave path, path.wave { fill: none; stroke: #d33; stroke-width: 1; }
 html.dark .wave path { stroke: #ff7a72; }
 .marked { position: absolute; background: var(--select); pointer-events: none; }
+.commented { position: absolute; background: rgb(255 196 46 / 42%); mix-blend-mode: multiply; pointer-events: none; }
+html.dark .commented { mix-blend-mode: normal; }
 .caret { position: absolute; width: 0; border-left: 1.5px solid #111; pointer-events: none; animation: blink 1.06s steps(1) infinite; }
 .table-line { position: absolute; border-top: 1px dashed var(--tint); pointer-events: none; }
 .table-line.down { border-top: 0; border-left: 1px dashed var(--tint); }

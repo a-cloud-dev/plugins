@@ -4,6 +4,7 @@ import { LocaleContext, useWords } from '../../core/words.ts'
 import { shownTime } from '../../ui/time.ts'
 import { Pane } from '../../ui/Pane.tsx'
 import type { Model } from '../model.ts'
+import { moveHere, useBegun } from '../../ui/begun.ts'
 import { Draft } from '../../ui/Draft.tsx'
 import { Form } from '../../ui/Form.tsx'
 import { send } from '../../ui/sending.ts'
@@ -62,22 +63,18 @@ export function Comments({ model, readOnly, onClose }: { model: Model; readOnly:
   const [comments, setComments] = useState<readonly Comment[] | null>(null)
   const { revision } = model.state.view
   const { remark } = model.frame
-  const add = async (text: string) => {
-    const refused = await send(model, 'review.newComment', { text })
-    if (!refused) await model.session.run('caret.left')
-    return refused
-  }
+  const held = useBegun(model.session, remark, revision)
   useEffect(() => void model.session.ask<Comment[]>('review.comments').then((list) => setComments(list ?? [])), [model.session, revision])
   return (
     <Pane words={['Comments', 'Kommentare']} onClose={onClose}>
       {readOnly ? null : remark !== null ? (
-        <Draft text={remark} onChange={(text) => model.setFrame({ remark: text })} onSend={add} />
+        <Draft text={remark.text} isGone={held?.gone ?? false} onChange={(text) => model.setFrame({ remark: text === null ? null : { ...remark, text } })} onHere={() => model.setFrame({ remark: moveHere(model.session, remark) })} onSend={(text) => send(model, 'surface.remark', { text })} />
       ) : (
         <button type="button" onClick={() => model.run({ id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'] })}>
           <MessageSquarePlus size={15} aria-hidden /> {say(['New comment', 'Neuer Kommentar'])}
         </button>
       )}
-      {comments?.length === 0 ? <p className="soft">{say(['Select a passage and comment on it.', 'Markiere eine Stelle und kommentiere sie.'])}</p> : null}
+      {comments?.length === 0 && remark === null ? <p className="soft">{say(['Select a passage and comment on it.', 'Markiere eine Stelle und kommentiere sie.'])}</p> : null}
       <ul>
         {comments
           ?.filter(({ parent }) => parent === null)

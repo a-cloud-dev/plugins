@@ -10,6 +10,7 @@ use office_bridge::together::{Held, Shared, asked};
 use serde_json::{Value, json};
 
 use crate::Editor;
+use crate::remark::Kept;
 use crate::together::{Deck, aligned, cell_place, follow};
 use crate::typing::Typed;
 
@@ -18,6 +19,7 @@ type Doc = Arc<Presentation>;
 struct Alone<'a> {
     session: &'a mut Session,
     typed: &'a mut Option<Typed>,
+    remark: &'a mut Option<Kept>,
     trimmed: u64,
 }
 
@@ -173,6 +175,7 @@ impl Held<Deck> for Alone<'_> {
                 .iter_mut()
                 .for_each(|cells| name(&mut cells.0));
         };
+        *self.remark = self.remark.map(|kept| kept.renamed(&state.doc, from, name));
         rename(&mut state.selection);
         carried(sides, &document, &mut state.selection);
         let along = |before: &Doc| Deck::merge(from, &document, before).ok();
@@ -263,6 +266,7 @@ impl Editor {
         let mut alone = Alone {
             session: &mut self.session,
             typed: &mut self.typed,
+            remark: &mut self.remark,
             trimmed,
         };
         let done = asked(&mut self.room, &mut alone, id, params)?;
@@ -282,6 +286,7 @@ impl Editor {
         let mut held = Alone {
             session: &mut self.session,
             typed: &mut self.typed,
+            remark: &mut self.remark,
             trimmed: self.trimmed,
         };
         let read = aligned(&read, room.base(alone), &held.document());

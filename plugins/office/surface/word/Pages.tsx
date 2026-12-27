@@ -13,6 +13,7 @@ import { Ruler } from './ruler/Ruler.tsx'
 import { Corner, SideRuler } from './ruler/SideRuler.tsx'
 import { cssScale, Painter } from './painter.ts'
 import { GAP, place, pageAt, tilesOf, within, type Placed, type Tile } from './places.ts'
+import { Commented } from './Commented.tsx'
 import { Waves } from './Waves.tsx'
 import type { Box, TabKind, WordSession } from './session.ts'
 import { useTables } from './tables/useTables.ts'
@@ -202,6 +203,7 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
                 const style = isSeen(box) && boxStyle(box, layout.placed, css, left)
                 return style ? <i key={index} className="marked" style={style} /> : null
               })}
+          {model.frame.pane === 'comments' && model.frame.remark ? <Commented model={model} styled={(box) => isSeen(box) && boxStyle(box, layout.placed, css, left)} /> : null}
           {drawn ? <i className={drawn.height ? 'table-line down' : 'table-line'} style={drawn} /> : null}
           {cropping && view.object && framed ? <Crop session={session} held={cropping} object={view.object} at={framed} css={css} left={left} onDone={() => model.setFrame(uncropped(model.frame))} /> : null}
           {view.object && framed && !cropping ? <ObjectFrame session={session} object={view.object} at={framed} css={css} left={left} readOnly={readOnly} /> : null}

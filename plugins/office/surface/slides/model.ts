@@ -1,5 +1,6 @@
 import type { RefObject } from 'react'
 import type { Words } from '../core/words.ts'
+import type { Begun } from '../ui/begun.ts'
 import type { Action } from '../ui/ribbon.ts'
 import type { SlidesSession, SlidesState } from './session.ts'
 import type { Outline } from './types.ts'
@@ -26,7 +27,7 @@ export type FrameState = {
   point: number | null
   reuse: { name: string; data: string } | null
   told: Words | null
-  remark: string | null
+  remark: Begun | null
 }
 
 export type Named = { id: string; label: string; options: readonly string[]; category?: string; class?: string; duration?: number }
