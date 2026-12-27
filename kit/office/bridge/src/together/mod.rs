@@ -5,7 +5,7 @@ pub mod weave;
 
 use serde_json::Value;
 
-pub use room::{Held, LIVE, Room, asked};
+pub use room::{Held, LIVE, REST, Room, asked};
 pub use tree::{Clash, Merged};
 
 pub trait Shared {

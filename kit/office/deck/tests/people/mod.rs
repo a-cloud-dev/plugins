@@ -1,5 +1,6 @@
 mod alike;
 mod crowd;
+mod steps;
 
 use deckcraft_engine::cmd::file::open_checked;
 use deckcraft_engine::model::{Shape, ShapeKind, TextBody};

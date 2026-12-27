@@ -11,11 +11,13 @@ use serde_json::{Value, json};
 
 use crate::Editor;
 use crate::together::{Deck, aligned, cell_place, follow};
+use crate::typing::Typed;
 
 type Doc = Arc<Presentation>;
 
 struct Alone<'a> {
     session: &'a mut Session,
+    typed: &'a mut Option<Typed>,
     trimmed: u64,
 }
 
@@ -154,6 +156,10 @@ impl Held<Deck> for Alone<'_> {
         let Some(state) = self.session.active_mut() else {
             return;
         };
+        let typing = self
+            .typed
+            .as_ref()
+            .is_some_and(|typed| typed.goes_on(state));
         let names = renamed(&state.doc, from);
         let name = |id: &mut ShapeId| *id = names.get(id).copied().unwrap_or(*id);
         let rename = |selection: &mut Selection| {
@@ -190,6 +196,9 @@ impl Held<Deck> for Alone<'_> {
         state.auto_list = None;
         state.notes_run = None;
         state.revision += 1;
+        if typing {
+            *self.typed = Some(Typed::now(state));
+        }
     }
 
     fn steps(&self) -> u64 {
@@ -203,6 +212,16 @@ impl Held<Deck> for Alone<'_> {
 
     fn redo(&mut self) -> bool {
         self.stepped("edit.redo", |state| state.history.redo.len())
+    }
+
+    fn typing_since(&self) -> Option<Doc> {
+        let state = self.session.active()?;
+        self.typed.as_ref().filter(|typed| typed.goes_on(state))?;
+        state.history.undo.last().map(|entry| entry.doc.clone())
+    }
+
+    fn rest(&mut self) {
+        *self.typed = None;
     }
 }
 
@@ -243,6 +262,7 @@ impl Editor {
         let trimmed = self.trimmed;
         let mut alone = Alone {
             session: &mut self.session,
+            typed: &mut self.typed,
             trimmed,
         };
         let done = asked(&mut self.room, &mut alone, id, params)?;
@@ -261,6 +281,7 @@ impl Editor {
         let room = self.room.as_mut().ok_or("no room is open")?;
         let mut held = Alone {
             session: &mut self.session,
+            typed: &mut self.typed,
             trimmed: self.trimmed,
         };
         let read = aligned(&read, room.base(alone), &held.document());

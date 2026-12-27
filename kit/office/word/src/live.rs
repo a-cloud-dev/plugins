@@ -12,16 +12,18 @@ use crate::together::{Word, moved_place};
 
 pub const PLACES: &str = "surface.places";
 
-struct Alone<'a>(&'a mut Session);
+struct Alone<'a> {
+    session: &'a mut Session,
+    since: Option<&'a Document>,
+}
 
 impl Held<Word> for Alone<'_> {
     fn document(&self) -> Document {
-        self.0.doc.clone()
+        self.session.doc.clone()
     }
 
     fn put(&mut self, document: Document, sides: [&Document; 3]) {
-        let session = &mut *self.0;
-        session.close_typing();
+        let session = &mut *self.session;
         session.sel = Selection {
             anchor: moved_place(sides, &document, &session.sel.anchor),
             focus: moved_place(sides, &document, &session.sel.focus),
@@ -31,15 +33,23 @@ impl Held<Word> for Alone<'_> {
     }
 
     fn steps(&self) -> u64 {
-        self.0.undo_mark()
+        self.session.undo_mark()
     }
 
     fn undo(&mut self) -> bool {
-        !self.0.step_lifts_protection(false) && self.0.undo()
+        !self.session.step_lifts_protection(false) && self.session.undo()
     }
 
     fn redo(&mut self) -> bool {
-        !self.0.step_lifts_protection(true) && self.0.redo()
+        !self.session.step_lifts_protection(true) && self.session.redo()
+    }
+
+    fn typing_since(&self) -> Option<Document> {
+        self.since.filter(|_| self.session.typing_open()).cloned()
+    }
+
+    fn rest(&mut self) {
+        self.session.close_typing();
     }
 }
 
@@ -57,7 +67,11 @@ fn place(value: &Value) -> Option<Pos> {
 
 impl Editor {
     pub(crate) fn shared(&mut self, id: &str, params: &Value) -> Option<Result<Value, String>> {
-        asked(&mut self.room, &mut Alone(&mut self.session), id, params)
+        let mut alone = Alone {
+            session: &mut self.session,
+            since: self.since.as_ref(),
+        };
+        asked(&mut self.room, &mut alone, id, params)
     }
 
     pub(crate) fn wrote(&mut self) {
@@ -77,7 +91,11 @@ impl Editor {
         let password = self.lock.as_ref().map(|(_, password)| password.as_str());
         let (document, _) = open_bytes_with(name, bytes, password)?;
         let room = self.room.as_mut().ok_or("no room is open")?;
-        room.renew(&mut Alone(&mut self.session), document, alone)
+        let mut held = Alone {
+            session: &mut self.session,
+            since: self.since.as_ref(),
+        };
+        room.renew(&mut held, document, alone)
     }
 
     pub(crate) fn places(&mut self, params: &Value) -> Value {

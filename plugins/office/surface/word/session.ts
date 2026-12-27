@@ -1,7 +1,7 @@
 import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 import { Wardrobe } from '../core/fonts.ts'
 import { Session, type Params, type Request } from '../core/session.ts'
-import { pieces } from '../core/typing.ts'
+import { Writing } from '../core/typing.ts'
 import type { Words } from '../core/words.ts'
 import type { Section, Shown, TableState } from './model.ts'
 
@@ -97,9 +97,8 @@ const KNOWN: readonly (readonly [string, Words])[] = [
 ]
 
 export class WordSession extends Session<WordState> {
-  private typed = ''
+  private writing = new Writing((text) => this.send('text.insert', { text }), () => this.send('office.rest', {}))
   private counting: ReturnType<typeof setTimeout> | null = null
-  private typing = false
 
   constructor(engine: Engine, requested: (request: Request) => void) {
     super(engine, requested, FIRST)
@@ -108,12 +107,12 @@ export class WordSession extends Session<WordState> {
   }
 
   override run(id: string, params: Params = {}): Promise<unknown> {
-    void this.flush()
+    void this.writing.flush()
     return this.send(id, params)
   }
 
   async made(id: string, params: Params, name: string): Promise<Uint8Array<ArrayBuffer>> {
-    await this.flush()
+    await this.writing.flush()
     return this.engine.call('made', id, JSON.stringify(params), name)
   }
 
@@ -128,20 +127,7 @@ export class WordSession extends Session<WordState> {
   }
 
   type(text: string): void {
-    this.typed += text
-    if (!this.typing) void this.drain()
-  }
-
-  private flush(): Promise<unknown> {
-    const parts = pieces(this.typed)
-    this.typed = ''
-    return Promise.all(parts.map((text) => this.send('text.insert', { text })))
-  }
-
-  private async drain(): Promise<void> {
-    this.typing = true
-    while (this.typed) await this.flush()
-    this.typing = false
+    this.writing.type(text)
   }
 
   override sign(name: string): void {

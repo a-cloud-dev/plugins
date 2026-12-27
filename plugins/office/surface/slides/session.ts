@@ -1,7 +1,7 @@
 import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 import { Wardrobe } from '../core/fonts.ts'
 import { Session, type Params, type Request } from '../core/session.ts'
-import { pieces } from '../core/typing.ts'
+import { Writing } from '../core/typing.ts'
 import type { Words } from '../core/words.ts'
 import { refusal } from './refusals.ts'
 import type { Status, View } from './types.ts'
@@ -39,8 +39,7 @@ const wished = ({ kind, id, params, from }: Asked): Request => {
 const joins = (one: Press | undefined, two: Press): boolean => one?.kind === two.kind && (two.kind === 'drag' || two.kind === 'move')
 
 export class SlidesSession extends Session<SlidesState> {
-  private typed = ''
-  private typing = false
+  private writing = new Writing((text) => this.send('office.type', { text }), () => this.send('office.rest', {}))
   private presses: Press[] = []
   private turn: Promise<unknown> = Promise.resolve()
   private pressing: Promise<void> | null = null
@@ -68,7 +67,7 @@ export class SlidesSession extends Session<SlidesState> {
 
   override run(id: string, params: Params = {}): Promise<unknown> {
     void this.pointed()
-    void this.flush()
+    void this.writing.flush()
     return this.send(id, params)
   }
 
@@ -83,12 +82,11 @@ export class SlidesSession extends Session<SlidesState> {
 
   type(text: string): void {
     void this.pointed()
-    this.typed += text
-    if (!this.typing) void this.drain()
+    this.writing.type(text)
   }
 
   press(event: Press): Promise<void> {
-    if (this.typed) void this.flush()
+    void this.writing.flush()
     if (joins(this.presses.at(-1), event)) this.presses.pop()
     this.presses.push(event)
     this.pressing ??= this.pressed()
@@ -123,18 +121,6 @@ export class SlidesSession extends Session<SlidesState> {
     const events = this.presses
     this.presses = []
     await this.send('office.point', { events })
-  }
-
-  private flush(): Promise<unknown> {
-    const parts = pieces(this.typed)
-    this.typed = ''
-    return Promise.all(parts.map((text) => this.send('office.type', { text })))
-  }
-
-  private async drain(): Promise<void> {
-    this.typing = true
-    while (this.typed) await this.flush()
-    this.typing = false
   }
 
   protected override reason(text: string): Words {

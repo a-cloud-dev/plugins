@@ -40,6 +40,8 @@ fn ending(name: &str) -> String {
     name.rsplit('.').next().unwrap_or_default().to_lowercase()
 }
 
+const STEPS_OF_TYPING: &[&str] = &[INSERT, "equation.type"];
+
 pub struct Editor {
     pub(crate) session: Session,
     pub(crate) shown: Arc<DocLayout>,
@@ -50,6 +52,7 @@ pub struct Editor {
     pub(crate) room: Option<Room<Word>>,
     pub(crate) speller: Speller,
     pub(crate) typing: bool,
+    pub(crate) since: Option<Document>,
     pub(crate) narrow: Narrow,
 }
 
@@ -78,6 +81,7 @@ impl Editor {
             room: None,
             speller: Speller::default(),
             typing: false,
+            since: None,
             narrow: Narrow::default(),
         })
     }
@@ -88,6 +92,9 @@ impl Editor {
         }
         let before = self.session.rev();
         let focus = self.session.sel.focus.clone();
+        if STEPS_OF_TYPING.contains(&id) && !self.session.typing_open() {
+            self.since = Some(self.session.doc.clone());
+        }
         let answer = self.run_alone(id, params);
         if self.session.rev() != before {
             self.wrote();

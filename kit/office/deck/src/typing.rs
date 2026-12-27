@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use deckcraft_engine::TextSel;
 use deckcraft_engine::model::Presentation;
+use deckcraft_engine::{DocState, TextSel};
 use serde_json::{Value, json};
 
 use crate::Editor;
@@ -14,13 +14,23 @@ pub struct Typed {
     place: Option<TextSel>,
 }
 
+impl Typed {
+    pub(crate) fn now(state: &DocState) -> Self {
+        Self {
+            document: state.doc.clone(),
+            place: state.selection.text.clone(),
+        }
+    }
+
+    pub(crate) fn goes_on(&self, state: &DocState) -> bool {
+        Arc::ptr_eq(&state.doc, &self.document) && state.selection.text == self.place
+    }
+}
+
 impl Editor {
     pub(crate) fn is_typing(&self) -> bool {
-        self.state()
-            .zip(self.typed.as_ref())
-            .is_some_and(|(state, typed)| {
-                Arc::ptr_eq(&state.doc, &typed.document) && state.selection.text == typed.place
-            })
+        let typed = self.typed.as_ref().zip(self.state());
+        typed.is_some_and(|(typed, state)| typed.goes_on(state))
     }
 
     pub(crate) fn write(&mut self, params: &Value) -> Result<Value, String> {
@@ -37,10 +47,7 @@ impl Editor {
         if goes_on && state.history.undo.len() > steps {
             state.history.undo.remove(steps);
         }
-        self.typed = Some(Typed {
-            document: state.doc.clone(),
-            place: state.selection.text.clone(),
-        });
+        self.typed = Some(Typed::now(state));
         Ok(done)
     }
 

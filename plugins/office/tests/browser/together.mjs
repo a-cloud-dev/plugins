@@ -13,13 +13,13 @@ test('two people write in one document, see each other and undo only their own',
   const [ada, ben] = [await opened('report-de.docx', '.sheet', 'Ada'), await opened('report-de.docx', '.sheet', 'Ben')]
   await Promise.all([faces(ada, 1), faces(ben, 1)])
   await ada.page.keyboard.type('Leuchtturm ')
-  await ben.page.keyboard.press('Control+End')
+  await ben.page.keyboard.press('ControlOrMeta+End')
   await ben.page.keyboard.type(' Segelboot')
   await ada.frame.locator('.other .stands', { hasText: 'Ben' }).waitFor()
   await has(ada, 'Segelboot', 1)
   await has(ben, 'Leuchtturm', 1)
   await ben.frame.locator('.typing').focus()
-  await ben.page.keyboard.press('Control+z')
+  await ben.page.keyboard.press('ControlOrMeta+z')
   await has(ada, 'Segelboot', 0)
   await has(ben, 'Leuchtturm', 1)
   await Promise.all([saved(ada), saved(ben)])
@@ -44,8 +44,8 @@ test('who may only read sees what the others write', async () => {
 test('two who type at the same time without a pause lose no letter', async () => {
   const [ada, ben] = [await opened('letter-de.docx', '.sheet', 'Ada'), await opened('letter-de.docx', '.sheet', 'Ben')]
   await Promise.all([faces(ada, 1), faces(ben, 1)])
-  await ada.page.keyboard.press('Control+Home')
-  await ben.page.keyboard.press('Control+End')
+  await ada.page.keyboard.press('ControlOrMeta+Home')
+  await ben.page.keyboard.press('ControlOrMeta+End')
   const counted = (letter) => Array.from({ length: 60 }, (_, at) => `${letter}${String(at).padStart(2, '0')}`).join('')
   const [first, last] = [counted('Q'), counted('Z')]
   await Promise.all([ada.page.keyboard.type(first, { delay: 40 }), ben.page.keyboard.type(last, { delay: 33 })])
@@ -53,6 +53,12 @@ test('two who type at the same time without a pause lose no letter', async () =>
     await has(at, first, 1)
     await has(at, last, 1)
   }
+  await ada.frame.locator('.typing').focus()
+  await ada.page.keyboard.press('ControlOrMeta+z')
+  await has(ben, 'Q', 0)
+  await has(ben, last, 1)
+  await ada.page.keyboard.press('ControlOrMeta+Shift+z')
+  await has(ben, first, 1)
   await Promise.all([ada, ben].map(({ page }) => page.close()))
 })
 
@@ -151,7 +157,7 @@ test('two people work in one presentation, on one slide and in one title', async
   await Promise.all([ada.page.keyboard.type(' und Juni', { delay: 40 }), ben.page.keyboard.type('Der ', { delay: 60 })])
   await titled(ada, 'Der Plan für Mai und Juni')
   await titled(ben, 'Der Plan für Mai und Juni')
-  await ben.page.keyboard.press('Control+z')
+  await ben.page.keyboard.press('ControlOrMeta+z')
   await titled(ada, 'Plan für Mai und Juni')
   await Promise.all([saved(ada), saved(ben)])
   const late = await opened('pitch-de.pptx', '.stage', 'Cem')
