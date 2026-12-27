@@ -1,3 +1,4 @@
+import type { Meeting } from '@/data/people'
 import { suggestSlots, workingIntervals, type Suggestion } from '@/engine/availability'
 import type { BusyInterval, CalendarInfo, Person } from '@/engine/model'
 import { MS_DAY, MS_MINUTE } from '@/engine/time'
@@ -14,7 +15,7 @@ const MOST_SPANS = 500
 const MOST_SUGGESTED = 6
 
 export type Busy = ReadonlyMap<string, readonly BusyInterval[]>
-export type FormEvent = { guests: readonly Guest[]; invited: readonly Guest[]; slot: Slot; own: Slot | null; minutes: number }
+export type FormEvent = { guests: readonly Guest[]; slot: Slot; own: Meeting | null; minutes: number }
 export type Wish = { minutes: number; isLate: boolean; now: number; zone: string }
 
 export function suggestionsFor(people: readonly Person[], busy: Busy, { minutes, isLate, now, zone }: Wish): Suggestion[] {
@@ -22,20 +23,18 @@ export function suggestionsFor(people: readonly Person[], busy: Busy, { minutes,
   return suggestSlots(people, busy, { fromMs, toMs: fromMs + FIND_WINDOW_MS, durationMinutes: minutes, stepMinutes: 30, limit: MOST_SUGGESTED, organizerZone: zone, allowOutsideHours: isLate }).sort((one, other) => one.startMs - other.startMs)
 }
 
+const eventOf = (occurrence: string) => occurrence.replace(/#\d{4}-\d\d-\d\dT[\d:]+$/, '')
+
 export function eventIn(draft: EditorDraft, base: EditorDraft | null, zone: string): FormEvent | null {
   const slot = slotOf(draft, zone)
   if (!slot || slot.toMs <= slot.fromMs) return null
   const { start, end } = intervalFromDraft(draft)
-  const isKept = base !== null && base.occurrenceId !== null
-  return { guests: draft.guests, invited: isKept ? base.guests : [], slot, own: isKept ? slotOf(base, zone) : null, minutes: end - start }
+  const kept = base?.occurrenceId ? slotOf(base, zone) : null
+  return { guests: draft.guests, slot, own: kept && base?.occurrenceId ? { event: eventOf(base.occurrenceId), startMs: kept.fromMs } : null, minutes: end - start }
 }
 
-export function timesOf({ guests, invited, slot, own }: FormEvent, busy: Busy): ReadonlyMap<string, GuestTime> {
-  const asked = new Set(invited.map(({ email }) => email.toLowerCase()))
-  return new Map(guests.flatMap(({ id, email }): Array<[string, GuestTime]> => {
-    const time = isMailAddress(email) ? null : guestTime(busy.get(id), slot, asked.has(email.toLowerCase()) ? own : null)
-    return time ? [[email, time]] : []
-  }))
+export function timesOf({ guests, slot }: FormEvent, busy: Busy): ReadonlyMap<string, GuestTime> {
+  return new Map(guests.filter(({ email }) => !isMailAddress(email)).map(({ id, email }) => [email, guestTime(busy.get(id), slot)]))
 }
 
 export function personSignals(people: readonly Person[], calendars: readonly CalendarInfo[], signals: ReadonlyMap<string, Signal>): ReadonlyMap<string, Signal> {

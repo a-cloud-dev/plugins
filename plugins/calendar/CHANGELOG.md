@@ -10,6 +10,7 @@
 - A new event asks for title, time and guests. Place, repetition and calendar are shown when you typed them, and under "More options".
 - An invitation asks "Going?" first, right below its time.
 - The question about a series names the event and what changes.
+- A meeting no longer counts as taken when a better time is looked for it, neither for you nor for its guests. "Busy" and "Maybe busy" have one shape, and the colour says how sure it is.
 - A file without events, or one that is no calendar, says so on import and what to choose instead.
 - Subscribed calendars may have up to 8 MiB, with all their events. Before, it was 3 MiB and nothing after the first 5,000 events.
 - The page opens with more than 18 calendars, and with very long descriptions and tasks. Where there are more tasks than fit, the first ones are shown.
