@@ -19,7 +19,7 @@ const cells = ['window', 0, 0, 3240, 2079]
 export const STARTS = {
   word: {
     ending: '.docx',
-    after: [...seen, ['lacks'], ...asked('run', ['format.state', 'layout.section', 'view.state', 'design.themes', 'surface.styles']), command('run', 'spell.waves', { first: 0, last: 0 }), ...sheetOfPaper],
+    after: [...seen, ['lacks'], ...asked('run', ['format.state', 'layout.section', 'view.state', 'design.themes', 'surface.styles']), command('run', 'spell.waves', { first: 0, last: 0 }), ...sheetOfPaper, command('run', 'surface.tables', { page: 0 })],
     steps: [
       ['lacks'],
       ...fonts,
