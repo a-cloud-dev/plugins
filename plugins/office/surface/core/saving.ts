@@ -9,8 +9,10 @@ type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null
 
 type Work = { name: string; bytes: (name: string) => Promise<Bytes>; losses: () => Promise<readonly Loss[] | null>; settled: () => Promise<unknown> }
 
-const REST_MS = 1500
-const LONGEST_MS = 10_000
+const REST_MS = 500
+const LONGEST_MS = 3000
+const SHARE = 5
+const LONGEST_PAUSE_MS = 30_000
 const AGAIN_MS = 15_000
 
 export class Saving {
@@ -18,6 +20,7 @@ export class Saving {
   live: { readonly on: boolean; readonly parting: unknown; save: () => Promise<string>; outside: (version: string) => void } | null = null
   private changedAt = 0
   private typed = 0
+  private freeAt = 0
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
   private running: Promise<void> | null = null
@@ -42,7 +45,8 @@ export class Saving {
     if (state === 'saving') return void (this.again = true)
     if (state === 'saved') this.changedAt = Date.now()
     this.store.set({ state: 'changed' })
-    this.plan(Math.min(REST_MS, Math.max(0, this.changedAt + LONGEST_MS - Date.now())))
+    const now = Date.now()
+    this.plan(Math.max(0, this.freeAt - now, Math.min(REST_MS, this.changedAt + LONGEST_MS - now)))
   }
 
   written(): void {
@@ -60,6 +64,7 @@ export class Saving {
 
   cut(isCut: boolean): void {
     this.store.set({ cut: isCut })
+    this.freeAt = 0
     if (!isCut && this.store.get().state === 'failed') this.plan(0)
   }
 
@@ -177,7 +182,9 @@ export class Saving {
     await this.check()
     if (['held', 'gone'].includes(this.store.get().state)) return
     this.store.set({ state: 'saving' })
+    const began = Date.now()
     const outcome = await this.send()
+    if (!this.store.get().cut) this.freeAt = Math.min(began + SHARE * (Date.now() - began), Date.now() + LONGEST_PAUSE_MS)
     if (this.store.get().state === 'gone') return
     if (outcome === 'gone') return this.close()
     if (outcome === 'saved') {

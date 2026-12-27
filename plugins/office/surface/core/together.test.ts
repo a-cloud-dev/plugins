@@ -91,6 +91,23 @@ test('a window that crashed leaves its words in the room for the next one', asyn
   expect(await agree(cloud, [back])).toEqual(['kept', 'start'])
 })
 
+test('words waiting in the room ask to be saved as soon as the file is opened, without a key', async () => {
+  const { cloud, people } = await together('ada')
+  people[0]?.write('waiting')
+  await later(200)
+  people[0]?.live.stop()
+  expect(inFile(cloud)).toEqual(['start'])
+  await later(1000)
+
+  const back = new Person(cloud, 'ada').come()
+  await later(500)
+  expect(back.works).toBeGreaterThan(0)
+  void back.live.save()
+  await later(200)
+
+  expect(inFile(cloud)).toEqual(['start', 'waiting'])
+})
+
 test('a file saved by another program comes to everyone and keeps what they wrote', async () => {
   const { cloud, people } = await together('ada', 'ben')
   people[1]?.write('agreed')

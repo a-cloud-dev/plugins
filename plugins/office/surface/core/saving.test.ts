@@ -7,7 +7,7 @@ type Surface = ConstructorParameters<typeof Saving>[0]
 const HOUR = 3_600_000
 const BYTES = new Uint8Array(1)
 
-function started(outcome: string, settled: Promise<unknown> = Promise.resolve()) {
+function started(outcome: string, settled: Promise<unknown> = Promise.resolve(), took = 0) {
   const sent: Message[] = []
   let answer: (message: Message) => void = () => undefined
   const given: { name: string; size: number }[] = []
@@ -26,7 +26,7 @@ function started(outcome: string, settled: Promise<unknown> = Promise.resolve())
     },
     send: (type: string, data?: unknown) => {
       sent.push({ type, data })
-      if (type === 'save') setTimeout(() => answer({ type: 'saved', data: { outcome, version: null } }))
+      if (type === 'save') setTimeout(() => answer({ type: 'saved', data: { outcome, version: null } }), took)
     },
   } as unknown as Surface
   const saving = new Saving(surface, { name: 'letter.docx', bytes: () => Promise.resolve(BYTES), losses: () => Promise.resolve([]), settled: () => settled }, true)
@@ -45,14 +45,44 @@ test('an hour of typing with pauses is saved after every pause', async () => {
   expect(sent.length).toBe(120)
 })
 
-test('typing without a pause is saved every ten seconds', async () => {
-  const { saving, sent } = started('saved')
-  for (let at = 0; at < 60_000; at += 500) {
+async function minute(saving: Saving): Promise<void> {
+  for (let at = 0; at < 60_000; at += 250) {
     saving.changed()
-    await vi.advanceTimersByTimeAsync(500)
+    await vi.advanceTimersByTimeAsync(250)
   }
-  expect(sent.length).toBeGreaterThanOrEqual(5)
-  expect(sent.length).toBeLessThanOrEqual(7)
+}
+
+test('half a second after the last key the file is saved', async () => {
+  const { saving, sent } = started('saved')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(400)
+  expect(sent.length).toBe(0)
+  await vi.advanceTimersByTimeAsync(150)
+  expect(sent.length).toBe(1)
+})
+
+test('typing without a pause is saved every three seconds', async () => {
+  const { saving, sent } = started('saved')
+  await minute(saving)
+  expect(sent.length).toBeGreaterThanOrEqual(18)
+  expect(sent.length).toBeLessThanOrEqual(20)
+})
+
+test('a file that is slow to save takes no more than a fifth of the time', async () => {
+  const { saving, sent } = started('saved', Promise.resolve(), 1000)
+  await minute(saving)
+  expect(sent.length).toBeGreaterThanOrEqual(9)
+  expect(sent.length).toBeLessThanOrEqual(12)
+})
+
+test('leaving the tab saves at once, whatever the last save took', async () => {
+  const { saving, sent } = started('saved', Promise.resolve(), 1000)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(1600)
+  saving.changed()
+  void saving.now()
+  await vi.advanceTimersByTimeAsync(10)
+  expect(sent.length).toBe(2)
 })
 
 test('saving right after a key waits until the key is written', async () => {
