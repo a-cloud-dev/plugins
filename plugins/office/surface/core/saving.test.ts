@@ -231,3 +231,13 @@ test('a lost connection says nothing while nothing waits, and hides nothing wors
   saving.clash()
   expect(saving.shown).toBe('conflict')
 })
+
+test('a half-typed cell is unsaved, also in a room where everything else has arrived', () => {
+  const { saving } = started('saved')
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.half(true)
+  expect(saving.unsaved).toBe(true)
+  expect(saving.store.get().state).toBe('saved')
+  saving.half(false)
+  expect(saving.unsaved).toBe(false)
+})

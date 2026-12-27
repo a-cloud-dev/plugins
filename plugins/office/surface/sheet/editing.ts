@@ -39,10 +39,16 @@ export class Editing {
     session.onView((view) => this.moved(view))
     session.finish = () => this.commit('stay')
     session.busy = () => this.now !== null
+    this.store.subscribe(() => session.onHalf(this.isHalf))
   }
 
   get now(): Written | null {
     return this.store.get().now
+  }
+
+  private get isHalf(): boolean {
+    const { now, left } = this.store.get()
+    return left !== null || (now !== null && now.text !== (now.held ?? ''))
   }
 
   hold(work: Promise<unknown>): void {

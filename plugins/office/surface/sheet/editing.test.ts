@@ -24,7 +24,7 @@ function table() {
     if (!editing.now) editing.begin('', 'enter')
     editing.change(text, text.length)
   }
-  return { heard, editing, type, answer: async () => (answers.shift()?.(), new Promise((done) => setTimeout(done))) }
+  return { heard, editing, session, type, answer: async () => (answers.shift()?.(), new Promise((done) => setTimeout(done))) }
 }
 
 test('what is typed before the last answer came replaces the cell, the old text does not come back', async () => {
@@ -64,4 +64,33 @@ test('what is typed right after a click is entered behind the click, however lon
   expect(heard).toEqual(['click', 'A1 5', 'Delete'])
   editing.ready(() => heard.push('Home'))
   expect(heard.at(-1)).toBe('Home')
+})
+
+test('a half-typed cell is told as such until it is entered or given up, an opened one only once it is changed', async () => {
+  const { editing, session, type, answer } = table()
+  const told: boolean[] = []
+  session.onHalf = (isHalf) => told.push(isHalf)
+  type('1')
+  expect(told.at(-1)).toBe(true)
+  void editing.commit('down')
+  await answer()
+  expect(told.at(-1)).toBe(false)
+
+  editing.begin(null, 'edit')
+  expect(told.at(-1)).toBe(false)
+  editing.change('older still', 11)
+  expect(told.at(-1)).toBe(true)
+  editing.cancel()
+  expect(told.at(-1)).toBe(false)
+})
+
+test('an entry counts as half typed until the engine has it', async () => {
+  const { editing, session, type, answer } = table()
+  const told: boolean[] = []
+  session.onHalf = (isHalf) => told.push(isHalf)
+  type('1')
+  void editing.commit('down')
+  expect(told.at(-1)).toBe(true)
+  await answer()
+  expect(told.at(-1)).toBe(false)
 })

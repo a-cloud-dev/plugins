@@ -252,3 +252,52 @@ test('a key after a rest goes to the room at once, keys in a row at most a tenth
   expect(told()).toContain('third')
   expect(cloud.ops.filter(({ data }) => data.includes('"step"')).length).toBe(2)
 })
+
+test('what is written while a bundle is under way is held for a closing tab, and given back once it is sent', async () => {
+  const { cloud, people } = await together('ada')
+  cloud.slow.add('ada')
+  people[0]?.write('under way')
+  await later(20)
+  people[0]?.write('behind it')
+  await later(20)
+
+  const held = cloud.held.get('ada')?.join() ?? ''
+  expect(JSON.parse(held)).toMatchObject({ t: 'step', text: expect.stringContaining('"more":["behind it"],"less":[]') })
+
+  await later(2000)
+  expect(cloud.held.get('ada') ?? []).toEqual([])
+  cloud.slow.clear()
+  expect(await agree(cloud, people)).toEqual(['behind it', 'start', 'under way'])
+})
+
+test('what was taken back before it was sent is not held any more', async () => {
+  const { cloud, people } = await together('ada')
+  cloud.slow.add('ada')
+  people[0]?.write('under way')
+  await later(20)
+  people[0]?.write('behind it')
+  await later(20)
+  people[0]?.unwrite('behind it')
+  await later(20)
+  expect(cloud.held.get('ada')).toEqual([])
+})
+
+test('the first letter after a bundle is held at once, it does not wait for the next one', async () => {
+  const { cloud, people } = await together('ada')
+  people[0]?.write('sent')
+  await later(20)
+  people[0]?.write('letter')
+  await later(5)
+  expect(cloud.held.get('ada')?.join()).toContain('letter')
+  await later(200)
+  expect(cloud.held.get('ada') ?? []).toEqual([])
+})
+
+test('a letter typed while its bundle is being packed is held again once the bundle is on its way', async () => {
+  const { cloud, people } = await together('ada')
+  cloud.slow.add('ada')
+  cloud.onSend = () => people[0]?.quietly('between')
+  people[0]?.write('packed')
+  await later(30)
+  expect(cloud.held.get('ada')?.join()).toContain('between')
+})

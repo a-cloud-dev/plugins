@@ -5,7 +5,7 @@ import type { Bytes, Kept } from './roles.ts'
 import { Store } from './store.ts'
 
 type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked' | 'held' | 'gone'
-type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null; waiting: boolean; cut: boolean; renewing: boolean }
+type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null; waiting: boolean; half: boolean; cut: boolean; renewing: boolean }
 
 type Work = { name: string; bytes: (name: string) => Promise<Bytes>; losses: () => Promise<readonly Loss[] | null>; settled: () => Promise<unknown> }
 
@@ -32,7 +32,7 @@ export class Saving {
     private work: Work,
     writable: boolean,
   ) {
-    this.store = new Store({ state: writable ? 'saved' : 'locked', edited: false, losses: [], waiting: false, cut: false, renewing: false })
+    this.store = new Store({ state: writable ? 'saved' : 'locked', edited: false, losses: [], waiting: false, half: false, cut: false, renewing: false })
     surface.onMessage(({ type, data }) => {
       if (type === 'saved') this.answer?.(data as Kept)
     })
@@ -62,6 +62,10 @@ export class Saving {
     }
   }
 
+  half(isHalf: boolean): void {
+    if (isHalf !== this.store.get().half) this.store.set({ half: isHalf })
+  }
+
   cut(isCut: boolean): void {
     this.store.set({ cut: isCut })
     this.freeAt = 0
@@ -74,7 +78,8 @@ export class Saving {
   }
 
   get unsaved(): boolean {
-    const { state, edited, waiting } = this.store.get()
+    const { state, edited, waiting, half } = this.store.get()
+    if (half) return true
     if (state === 'gone') return waiting
     if (this.live?.on && state !== 'conflict' && state !== 'held') return waiting
     return edited && state !== 'saved' && state !== 'locked'

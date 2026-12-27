@@ -16,6 +16,7 @@ export const WAIT = 'wait'
 
 export class Courier {
   room: LiveRoom | null = null
+  onSend: () => void = () => undefined
   private left = false
   private isShut = false
   private trimmed = 0
@@ -69,6 +70,11 @@ export class Courier {
     return at
   }
 
+  last(text: string | null): void {
+    const more = text === null ? [] : piecesOf(this.name(), text)
+    void this.room?.last(more).catch(() => undefined)
+  }
+
   signal(what: string): void {
     void this.room?.signal(what).catch(() => undefined)
   }
@@ -120,7 +126,9 @@ export class Courier {
     for (;;) {
       if (!this.room || this.isShut) throw new Error('the room is closed')
       try {
-        const sent = await this.room.send([text], { after, batch })
+        const answer = this.room.send([text], { after, batch })
+        this.onSend()
+        const sent = await answer
         this.cut(false)
         return sent
       } catch {
