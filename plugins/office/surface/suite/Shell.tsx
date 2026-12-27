@@ -36,6 +36,8 @@ const LEAVING: Omit<FormSpec, 'done'> = {
   danger: true,
 }
 
+const LONGEST_KEEP_MS = 2000
+
 type Requests = { current: (request: Request) => void }
 
 function usePrinting(surface: Area, latest: { current: Parts | null }) {
@@ -95,8 +97,9 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
     if (backstage && !isAsking) document.querySelector<HTMLElement>('.backstage nav [aria-current]')?.focus()
   }, [backstage, isAsking])
   const home = async () => {
-    await keep()
-    if (!['held', 'conflict', 'gone'].includes(saving.store.get().state) || !saving.unsaved) return surface.send('home')
+    const kept = keep()
+    if (saving.shown !== 'offline') await Promise.race([kept, new Promise((over) => setTimeout(over, LONGEST_KEEP_MS))])
+    if (!saving.unsaved) return surface.send('home')
     setBackstage(false)
     await show({ ...LEAVING, done: () => surface.send('home') })
   }

@@ -16,6 +16,7 @@ const LONGEST_START = 2000
 const LONGEST_ANSWER = 10_000
 const LONGEST_WORD = 200
 const WIDE_FROM = 7
+const MOST_NUMBERS = 4
 const POINTS_PER_CM = 72 / 2.54
 
 const isMeasure = ({ unit }: { unit: Unit }): boolean => unit === 'length' || unit === 'pt'
@@ -38,6 +39,8 @@ const isDrawn = (field: Field, start: Value): boolean => {
 }
 
 export const isAskable = ({ fields, start }: FormSpec): boolean => fields.length <= MOST_FIELDS && fields.every((field) => isDrawn(field, start[field.key] ?? null))
+
+const isWide = (fields: readonly Field[]): boolean => fields.length >= WIDE_FROM || (fields.length > 1 && fields.length <= MOST_NUMBERS && fields.every(({ type }) => type === 'number'))
 
 const rounded = (value: number): number => Math.round(value * 1000) / 1000
 const inCm = (points: number | undefined): number | undefined => (points === undefined ? undefined : rounded(points / POINTS_PER_CM))
@@ -124,7 +127,7 @@ export async function askForm(dialog: AskAny, say: Say, spec: FormSpec): Promise
       ...(description ? { description } : {}),
       confirm: say(spec.submit ?? ['OK', 'OK']),
       ...(spec.danger ? { danger: true } : {}),
-      ...(rows.length >= WIDE_FROM ? { columns: 2 } : {}),
+      ...(isWide(spec.fields) ? { columns: 2 } : {}),
       fields: partsOf(rows, values, say),
       ...(errors ? { errors } : {}),
     }).catch(() => 'refused' as const)

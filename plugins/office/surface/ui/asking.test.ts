@@ -94,6 +94,20 @@ test('where the cloud may not ask again, our own window goes on with what was wr
   expect(calls.at(-1)).toEqual({ values: { a: 'y' }, changed: ['a'] })
 })
 
+test('two to four numbers stand beside each other, other short windows stay in one column', async () => {
+  const columnsOf = async (...fields: FormSpec['fields']) => {
+    const { asked, dialog } = answering(null)
+    await askForm(dialog, say, { words: ['A', 'A'], start: {}, fields, done: () => undefined })
+    return asked[0]?.columns
+  }
+  const number = (key: string) => amount(key, ['A', 'A'])
+
+  expect(await columnsOf(number('a'), number('b'))).toBe(2)
+  expect(await columnsOf(number('a'), number('b'), number('c'), number('d'))).toBe(2)
+  expect(await columnsOf(number('a'))).toBeUndefined()
+  expect(await columnsOf(number('a'), text('b', ['B', 'B']))).toBeUndefined()
+})
+
 test('a cancelled dialog does nothing', async () => {
   const { calls, spec } = heard({ words: ['Name', 'Name'], start: {}, fields: [text('a', ['A', 'A'])] })
 

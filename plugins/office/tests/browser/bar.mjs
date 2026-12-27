@@ -63,3 +63,35 @@ test('Alt+Q finds a command without the mouse', async () => {
   assert.equal(await at.frame.locator('.search').count(), 0)
   await at.page.close()
 })
+
+const cutOff = async (at) => {
+  await until(at, 'heard.bar?.state === "saved"')
+  await at.page.route('**/room/**', () => {})
+  await at.page.keyboard.type('Hafen')
+  await until(at, 'heard.bar.unsaved')
+}
+
+for (const [answer, left] of [['Abbrechen', undefined], ['Verlassen', true]]) {
+  test(`the way back asks within moments when words cannot be sent, and ${answer} is obeyed`, async () => {
+    const at = await opened('blank-de.docx', '.sheet', 'Ada')
+    await cutOff(at)
+    await tell(at, 'home')
+    const dialog = at.frame.getByRole('dialog', { name: 'Ohne Speichern verlassen?' })
+    await dialog.waitFor({ timeout: 4000 })
+    assert.equal(await heard(at, 'home'), undefined)
+    await dialog.getByRole('button', { name: answer }).click()
+    await at.gone()
+    assert.equal(await heard(at, 'home'), left)
+    await at.page.close()
+  })
+}
+
+test('the way back does not ask when everything is saved', async () => {
+  const at = await opened('blank-de.docx', '.sheet', 'Ada')
+  await at.page.keyboard.type('Hafen')
+  await until(at, 'heard.bar?.unsaved')
+  await tell(at, 'home')
+  await until(at, 'heard.home')
+  assert.equal(await at.frame.locator('.dialog').count(), 0)
+  await at.page.close()
+})
