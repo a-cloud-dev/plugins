@@ -6,7 +6,7 @@ export type { CalendarPort } from './intent'
 
 export type EventMap = ReadonlyMap<string, CalendarEvent>
 
-export type HistoryEntry = { key: number; label: string; changes: EntityChange[]; changeId: string | null; undoneAs: string | null }
+export type HistoryEntry = { key: number; label: string; changes: EntityChange[]; changeId: string | null; undoneAs: string | null; said?: string }
 
 export type FailureKind = 'failed' | 'stale' | 'changed'
 
@@ -17,7 +17,7 @@ export type StoreState = {
   redoStack: readonly HistoryEntry[]
   pending: number
   failure: FailureKind | null
-  lastAction: { kind: 'commit' | 'undo' | 'redo'; label: string; changes: readonly EntityChange[] } | null
+  lastAction: { kind: 'commit' | 'undo' | 'redo'; label: string; changes: readonly EntityChange[]; said?: string } | null
 }
 
 const HISTORY_LIMIT = 100
@@ -46,6 +46,9 @@ function failureOf(error: unknown, whenStale: FailureKind): FailureKind {
 
 export class CalendarStore {
   private made = 0
+  private moment = 0
+  private readonly changedAt = new Map<string, number>()
+  private readonly underway = new Set<HistoryEntry>()
   private readonly uids = new Map<string, string>()
   private readonly ids = new Map<string, string>()
   private state: StoreState
@@ -90,16 +93,32 @@ export class CalendarStore {
     this.set({ failure: null })
   }
 
-  mergeEvents(events: readonly CalendarEvent[]): void {
+  now(): number {
+    return this.moment
+  }
+
+  private changed(ids: readonly { id: string }[]): void {
+    this.moment += 1
+    for (const { id } of ids) this.changedAt.set(id, this.moment)
+  }
+
+  private isNewer(id: string, since: number): boolean {
+    return (this.changedAt.get(id) ?? 0) > since || [...this.underway].some(({ changes }) => changes.some((change) => change.id === id))
+  }
+
+  mergeEvents(events: readonly CalendarEvent[], since: number): void {
     const next = new Map(this.state.events)
-    for (const event of events) next.set(event.id, event)
+    for (const event of events) if (!this.isNewer(event.id, since)) next.set(event.id, event)
     this.set({ events: next })
   }
 
   async refresh(load: () => Promise<readonly CalendarEvent[]>): Promise<boolean> {
     await this.queue
-    const events = await load()
+    const since = this.now()
+    const loaded = await load()
     if (this.state.pending > 0) return false
+    const own = [...this.state.events.values()].filter(({ id }) => this.isNewer(id, since))
+    const events = [...loaded.filter(({ id }) => !this.isNewer(id, since)), ...own]
     this.set({ events: new Map(events.map((event) => [event.id, event])) })
     return true
   }
@@ -112,16 +131,17 @@ export class CalendarStore {
     this.set({ events: new Map([...this.state.events].filter(([, event]) => event.calendarId !== calendarId)) })
   }
 
-  commit(label: string, changes: readonly EntityChange[], intent: Intent): void {
+  commit(label: string, changes: readonly EntityChange[], intent: Intent, said?: string): void {
     if (changes.length === 0) return
-    const entry: HistoryEntry = { key: (this.made += 1), label, changes: [...changes], changeId: null, undoneAs: null }
+    const entry: HistoryEntry = { key: (this.made += 1), label, changes: [...changes], changeId: null, undoneAs: null, said }
     this.set({
       events: applyChanges(this.state.events, changes),
       undoStack: [...this.state.undoStack, entry].slice(-HISTORY_LIMIT),
       redoStack: [],
-      lastAction: { kind: 'commit', label, changes },
+      lastAction: { kind: 'commit', label, changes, said },
     })
     this.enqueue(
+      entry,
       () => this.port.apply({ ...intent, event: this.eventNow(intent.event) }),
       (result) => this.adoptCommit(entry, result),
       () => this.rollback(entry),
@@ -136,9 +156,10 @@ export class CalendarStore {
       events: applyChanges(this.state.events, invert(entry.changes)),
       undoStack: this.state.undoStack.slice(0, -1),
       redoStack: [...this.state.redoStack, entry],
-      lastAction: { kind: 'undo', label: entry.label, changes: [] },
+      lastAction: { kind: 'undo', label: entry.label, changes: [], said: entry.said },
     })
     this.enqueue(
+      entry,
       () => this.callUndo(this.entryNow(entry).changeId),
       (result) => this.adoptUndo(entry, result),
       (error) => this.restoreAfterFailedUndo(entry, error),
@@ -152,9 +173,10 @@ export class CalendarStore {
       events: applyChanges(this.state.events, entry.changes),
       redoStack: this.state.redoStack.slice(0, -1),
       undoStack: [...this.state.undoStack, entry],
-      lastAction: { kind: 'redo', label: entry.label, changes: entry.changes },
+      lastAction: { kind: 'redo', label: entry.label, changes: entry.changes, said: entry.said },
     })
     this.enqueue(
+      entry,
       () => this.callUndo(this.entryNow(entry).undoneAs),
       (result) => this.adoptRedo(entry, result),
       (error) => this.restoreAfterFailedRedo(entry, error),
@@ -234,16 +256,24 @@ export class CalendarStore {
     })
   }
 
-  private enqueue(run: () => Promise<ServerResult>, onDone: (result: ServerResult) => void, onFailure: (error: unknown) => void, whenStale: FailureKind = 'stale'): void {
+  private enqueue(entry: HistoryEntry, run: () => Promise<ServerResult>, onDone: (result: ServerResult) => void, onFailure: (error: unknown) => void, whenStale: FailureKind = 'stale'): void {
+    const own = { ...entry }
+    this.underway.add(own)
     this.set({ pending: this.state.pending + 1 })
+    const settle = (ids: readonly { id: string }[]) => {
+      this.underway.delete(own)
+      this.changed([...entry.changes, ...ids])
+    }
     this.queue = this.queue.then(() =>
       run().then(
         (result) => {
           onDone(result)
+          settle(result.changes)
           this.set({ pending: this.state.pending - 1 })
         },
         (error: unknown) => {
           onFailure(error)
+          settle([])
           this.set({ pending: this.state.pending - 1, failure: failureOf(error, whenStale) })
         },
       ),

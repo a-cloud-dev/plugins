@@ -3,7 +3,7 @@ import { makeEvent } from '../engine/build'
 import { expandEvent } from '../engine/expand'
 import { draftFromOccurrence } from '../state/editorDraft'
 import type { StoreState } from '../state/store'
-import { initialViewState, reduceView } from '../state/viewState'
+import { NOTHING_OPEN, reduceView } from '../state/viewState'
 import { isChangedByOthers, KeptWords } from './keptWords'
 
 const BERLIN = 'Europe/Berlin'
@@ -15,7 +15,7 @@ const occurrenceOf = (title: string) => {
 }
 const base = draftFromOccurrence(occurrenceOf('Dentist'), BERLIN)
 const draft = { ...base, title: 'Dentist, later' }
-const place = { view: 'week', anchorDay: 20_000 } as const
+const day = 20_000
 
 function setting() {
   const state = { lastAction: null as StoreState['lastAction'] }
@@ -26,31 +26,30 @@ function setting() {
 
 test('what was written comes back when saving was refused', () => {
   const { words, commit, opened } = setting()
-  words.hold({ draft, base, place }, commit)
+  words.hold({ draft, base, day }, commit)
   expect(words.isRefused()).toBe(true)
   words.reopen()
-  expect(opened).toEqual([{ draft, base, place }])
+  expect(opened).toEqual([{ draft, base, day }])
   expect(words.isRefused()).toBe(false)
 })
 
 test('a later change that is refused does not bring back an older text', () => {
   const { words, commit } = setting()
-  words.hold({ draft, base, place }, commit)
+  words.hold({ draft, base, day }, commit)
   commit()
   expect(words.isRefused()).toBe(false)
 })
 
 test('the text of a series waits until it is said which of its events are meant', () => {
   const { words, commit } = setting()
-  words.hold({ draft, base, place }, () => undefined)
+  words.hold({ draft, base, day }, () => undefined)
   expect(words.isRefused()).toBe(false)
   words.sent(commit)
   expect(words.isRefused()).toBe(true)
 })
 
 test('opened again it still knows what the event was before', () => {
-  const start = initialViewState(1, 'month')
-  expect(reduceView(start, { type: 'reopen', draft, base, place })).toMatchObject({ editor: draft, editorBase: base, view: 'week', anchorDay: 20_000 })
+  expect(reduceView(NOTHING_OPEN, { type: 'reopen', draft, base, day })).toMatchObject({ editor: draft, editorBase: base })
 })
 
 test('a change by somebody else is noticed while writing', () => {

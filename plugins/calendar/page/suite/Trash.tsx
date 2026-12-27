@@ -5,6 +5,7 @@ import { dayNumberOf, zoneTable } from '@/engine/time'
 import { useEnv, type CalendarEnv } from '@/state/env'
 import { dueWords } from '@/state/taskWords'
 import type { Thrown } from '@/host/api'
+import { saidOf } from '@/views/said'
 
 type Listed = { thrown: Thrown[]; next: number | null }
 type State = Listed | 'loading' | 'failed'
@@ -28,7 +29,8 @@ function aboutOf({ at, event, task }: Thrown, env: CalendarEnv): string {
 }
 
 function useTrash(tell: Props['tell']) {
-  const { t, store, tasks } = useEnv()
+  const env = useEnv()
+  const { t, store, tasks } = env
   const [state, setState] = useState<State>('loading')
   const without = (gone: Aim) => setState((known) => (typeof known === 'string' ? known : gone === 'all' ? NOTHING : { ...known, thrown: known.thrown.filter(({ id }) => id !== gone.id) }))
   const load = () => {
@@ -39,7 +41,7 @@ function useTrash(tell: Props['tell']) {
   const restore = (one: Thrown) => {
     without(one)
     const { event } = one
-    if (event) return store.commit('restored', [{ id: event.id, before: null, after: event }], { kind: 'restore', event, from: one.id })
+    if (event) return store.commit('restored', [{ id: event.id, before: null, after: event }], { kind: 'restore', event, from: one.id }, saidOf('restored', event.title, env))
     const refused = () => {
       tell(t('cal.toast.failed'))
       load()

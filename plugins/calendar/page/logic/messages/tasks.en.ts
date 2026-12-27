@@ -15,6 +15,7 @@ export const enTasks = {
   'cal.tasks.reopen': 'Open “{title}” again',
   'cal.tasks.finished': 'Task done',
   'cal.tasks.next': 'Done. Next time: {when}',
+  'cal.tasks.added': '{title} added',
   'cal.tasks.deleted': 'Task deleted',
   'cal.tasks.restored': 'Task restored',
   'cal.tasks.name': 'Task',

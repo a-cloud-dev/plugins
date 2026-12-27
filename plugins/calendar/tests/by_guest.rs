@@ -192,6 +192,22 @@ fn a_guest_changes_a_series_from_one_date_on_and_takes_it_back() {
 }
 
 #[test]
+fn a_guest_takes_two_changes_back_one_after_the_other() {
+    let mut w = World::new();
+    planned(&mut w, &[BEN.0], true, json!([]));
+    let copy = w.one_of(BEN);
+    let first = w.change(&copy, "all", None, json!({"title": "First"}));
+    let copy = w.one_of(BEN);
+    let second = w.change(&copy, "all", None, json!({"title": "Second"}));
+    w.act(BEN);
+    w.undo(&second);
+    assert_eq!(w.one_of(ANNA)["title"], "First");
+    w.act(BEN);
+    w.undo(&first);
+    assert_eq!(w.one_of(ANNA)["title"], "Planning");
+}
+
+#[test]
 fn a_change_over_a_newer_one_is_refused() {
     let mut w = World::new();
     planned(&mut w, &[BEN.0], true, json!([]));
@@ -212,4 +228,37 @@ fn a_change_over_a_newer_one_is_refused() {
         "stale"
     );
     assert_eq!(w.one_of(ANNA)["title"], "Second");
+}
+
+#[test]
+fn a_guest_puts_the_event_into_another_calendar_and_moves_it_in_one_save() {
+    let mut w = World::new();
+    planned(&mut w, &[BEN.0], true, json!([]));
+    let copy = w.one_of(BEN);
+    let new = json!({"name": "Travel", "color": "#33691e"});
+    let travel = w.call(Method::Post, "/calendars", &new)["id"].clone();
+    let input = json!({
+        "calendarId": copy["calendarId"], "uid": copy["uid"], "scope": "all", "recurrenceId": null,
+        "patch": {"start": "2027-03-02T11:00:00"}, "recurrenceRules": null, "moveTo": travel,
+        "expectedSequence": copy["sequence"]
+    });
+
+    let done = w.call(Method::Put, "/events", &input);
+
+    let mine = w.one_of(BEN);
+    assert_eq!(
+        (&mine["calendarId"], &mine["start"]),
+        (&travel, &json!("2027-03-02T11:00:00"))
+    );
+    assert_eq!(w.all_of(BEN).len(), 1);
+    assert_eq!(w.one_of(ANNA)["start"], "2027-03-02T11:00:00");
+    w.act(BEN);
+    assert!(matches!(w.undo(&done), Answer::Data(_)));
+    let mine = w.one_of(BEN);
+    assert_eq!(
+        (&mine["calendarId"], &mine["start"]),
+        (&copy["calendarId"], &copy["start"])
+    );
+    assert_eq!(w.all_of(BEN).len(), 1);
+    assert_eq!(w.one_of(ANNA)["start"], copy["start"]);
 }

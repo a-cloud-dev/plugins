@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { parseQuick } from '../nlp/parse'
-import { quickFacts } from './pageActions'
+import { quickFacts } from './quickFacts'
 
 const NOON = Date.UTC(2026, 5, 17, 12)
 const typed = { start: 0, end: 60, allDay: false }

@@ -9,6 +9,8 @@ export type ShownView = ViewKind | '3days'
 
 const PHONE_DAYS = 3
 
+export type Place = { view: ShownView; day: number }
+
 export type Range = { fromDay: number; toDay: number }
 
 export function rangeOf(view: ShownView, anchor: number, weekStart: number, listDays = LIST_DAYS): Range {

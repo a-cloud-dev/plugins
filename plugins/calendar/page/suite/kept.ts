@@ -13,7 +13,10 @@ const AHEAD_AT_LEAST = 21 * DAY
 const BEFORE_ASKING_AHEAD_MS = 150
 const CALM_MS = 2500
 
-const read = (span: Span, store: CalendarStore) => loadRange(span.from * 1000, span.to * 1000, (events) => store.mergeEvents(events))
+const read = (span: Span, store: CalendarStore) => {
+  const since = store.now()
+  return loadRange(span.from * 1000, span.to * 1000, (events) => store.mergeEvents(events, since))
+}
 
 export function useKeptEvents(store: CalendarStore, drawn: Drawn, visible: Span, seen: number, onChanged: () => void): { loading: Loading; retry: () => void } {
   const [loaded, setLoaded] = useState<readonly Span[]>(drawn.range.next === null ? [{ from: drawn.from, to: drawn.to }] : [])

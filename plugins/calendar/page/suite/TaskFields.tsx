@@ -1,4 +1,4 @@
-import { Button, DateField, IconButton, Row, Select, Stack, TextField, TimeField, useState } from '@a-cloud/ui'
+import { Button, DateField, IconButton, Row, Select, Stack, TextField, TimeField, useEffect, useRef, useState } from '@a-cloud/ui'
 import type { CalendarInfo } from '@/engine/model'
 import { formatLocalDate } from '@/engine/time'
 import { useEnv } from '@/state/env'
@@ -10,9 +10,10 @@ import type { Signal } from '@/theme/signal'
 import { EditorRepeat, type Repeated } from './EditorRepeat.tsx'
 import { clockOf, minutesIn } from './minutes.ts'
 
-type Props = { task: Task; calendars: readonly CalendarInfo[]; signals: ReadonlyMap<string, Signal>; actions: TaskActions; onChoose: (key: string | null) => void }
+type Props = { task: Task; calendars: readonly CalendarInfo[]; signals: ReadonlyMap<string, Signal>; actions: TaskActions; onChoose: (key: string | null) => void; onDraft: (isUnsaved: boolean) => void }
 
 const LONGEST_TITLE = 500
+
 function Due({ task, actions }: Pick<Props, 'task' | 'actions'>) {
   const { t, prefs, displayZone } = useEnv()
   const moment = task.due ? momentOf(task.due, displayZone) : null
@@ -41,8 +42,34 @@ function Repeats({ task, actions }: Pick<Props, 'task' | 'actions'>) {
   return <EditorRepeat draft={{ repeat, startDate, ...(rule ? { recurrenceRule: rule } : {}) }} set={set} />
 }
 
-export function TaskFields({ task, calendars, signals, actions, onChoose }: Props) {
+type Words = Pick<Task, 'title' | 'text'>
+
+const nothing = (): void => undefined
+
+function useWords(task: Task, { actions, onDraft }: Pick<Props, 'actions' | 'onDraft'>) {
+  const [typed, setTyped] = useState<Partial<Words>>({})
+  const { title, text }: Words = { title: task.title, text: task.text, ...typed }
+  const isUnsaved = title.trim() !== task.title || text !== task.text
+  const commit = (change: Partial<Words>) => {
+    const next = { title, text, ...change }
+    const words = { ...next, title: next.title.trim() }
+    setTyped({})
+    leave.current = nothing
+    if (words.title !== task.title || words.text !== task.text) actions.change(task, words)
+  }
+  const leave = useRef(nothing)
+  leave.current = isUnsaved ? () => commit({}) : nothing
+  useEffect(() => {
+    onDraft(isUnsaved)
+    return () => onDraft(false)
+  }, [isUnsaved])
+  useEffect(() => () => leave.current(), [])
+  return { title, text, type: (change: Partial<Words>) => setTyped({ ...typed, ...change }), commit }
+}
+
+export function TaskFields({ task, calendars, signals, actions, onChoose, onDraft }: Props) {
   const { t } = useEnv()
+  const words = useWords(task, { actions, onDraft })
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
   const move = (home: string) => {
     if (home === task.calendarId) return
@@ -51,10 +78,10 @@ export function TaskFields({ task, calendars, signals, actions, onChoose }: Prop
   }
   return (
     <Stack gap={3}>
-      <TextField label={t('cal.tasks.name')} value={task.title} maxLength={LONGEST_TITLE} onCommit={(title) => title.trim() !== task.title && actions.change(task, { title: title.trim(), text: task.text })} />
+      <TextField label={t('cal.tasks.name')} value={words.title} maxLength={LONGEST_TITLE} onChange={(title) => words.type({ title })} onCommit={(title) => words.commit({ title })} />
       <Due task={task} actions={actions} />
       <Repeats task={task} actions={actions} />
-      <TextField multiline label={t('cal.description')} placeholder={t('cal.description.add')} value={task.text} onCommit={(text) => text !== task.text && actions.change(task, { title: task.title, text })} />
+      <TextField multiline label={t('cal.description')} placeholder={t('cal.description.add')} value={words.text} onChange={(text) => words.type({ text })} onCommit={(text) => words.commit({ text })} />
       <Select label={t('cal.calendar')} value={task.calendarId} options={writable.map(({ id, name }) => ({ value: id, label: name, signal: signals.get(id) ?? 'blue' }))} onChange={move} />
       <Row align="end" gap={2}>
         <Button

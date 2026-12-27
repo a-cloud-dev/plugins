@@ -39,29 +39,17 @@ export type FindTime = {
 const OFFICE = workingHoursOf([1, 2, 3, 4, 5].map((day) => ({ day, start: 540, end: 1020 })))
 const NOBODY: Busy = new Map()
 
-export function useFindTime({ env, model, range, isOpen, onDay }: Params): FindTime {
-  const { displayZone: zone, now, myAddresses, t } = env
-  const { events } = useStoreState(env.store)
-  const [wish, setWish] = useState<Wish>({ guests: [], minutes: 60, isLate: false })
-  const [pickedAt, setPickedAt] = useState<number | null>(null)
+function useTold(isOpen: boolean, ids: readonly string[], seen: Span, { today, asked, events }: { today: number; asked: string; events: unknown }) {
   const [told, setTold] = useState<{ asked: string; busy: Busy } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [round, setRound] = useState(0)
-  const [isBySide, putBySide] = useState(true)
-  const table = zoneTable(zone)
-  const shown = spanOf(range, zone)
-  const seen: Span = { fromMs: shown.from * 1000, toMs: shown.to * 1000 }
-  const today = Math.floor(now / MS_DAY) * MS_DAY
-  const ids = wish.guests.filter(({ email }) => !isMailAddress(email)).map(({ id }) => id)
-  const who = ids.join(',')
-  const asked = `${who} ${today} ${seen.fromMs}`
   useEffect(() => {
     if (!isOpen) return
     let isLatest = true
     loadBusy(ids, [{ fromMs: today, toMs: today + FIND_WINDOW_MS + MS_DAY }, seen]).then(
       (busy) => {
         if (!isLatest) return
-        setTold({ asked: who, busy })
+        setTold({ asked: ids.join(','), busy })
         setFailed(null)
       },
       () => isLatest && setFailed(asked),
@@ -70,6 +58,27 @@ export function useFindTime({ env, model, range, isOpen, onDay }: Params): FindT
       isLatest = false
     }
   }, [isOpen, asked, events, round])
+  const retry = () => {
+    setFailed(null)
+    setRound(round + 1)
+  }
+  return { told, failed, retry }
+}
+
+export function useFindTime({ env, model, range, isOpen, onDay }: Params): FindTime {
+  const { displayZone: zone, now, myAddresses, t } = env
+  const { events } = useStoreState(env.store)
+  const [wish, setWish] = useState<Wish>({ guests: [], minutes: 60, isLate: false })
+  const [pickedAt, setPickedAt] = useState<number | null>(null)
+  const [isBySide, putBySide] = useState(true)
+  const table = zoneTable(zone)
+  const shown = spanOf(range, zone)
+  const seen: Span = { fromMs: shown.from * 1000, toMs: shown.to * 1000 }
+  const today = Math.floor(now / MS_DAY) * MS_DAY
+  const ids = wish.guests.filter(({ email }) => !isMailAddress(email)).map(({ id }) => id)
+  const who = ids.join(',')
+  const asked = `${who} ${today} ${seen.fromMs}`
+  const { told, failed, retry } = useTold(isOpen, ids, seen, { today, asked, events })
 
   const [me] = env.people
   const people: Person[] = [...(me ? [me] : []), ...wish.guests.map(({ id, name, email }) => ({ id, name, email, timeZone: zone, workingHours: OFFICE, hue: hueOf(id) }))]
@@ -90,10 +99,7 @@ export function useFindTime({ env, model, range, isOpen, onDay }: Params): FindT
     signals,
     isKnown: (id) => id === 'me' || busy.has(id),
     state: failed === asked ? 'failed' : isCurrent ? 'ready' : 'loading',
-    retry: () => {
-      setFailed(null)
-      setRound(round + 1)
-    },
+    retry,
     suggestions,
     picked,
     pick: (suggestion) => {

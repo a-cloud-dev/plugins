@@ -7,7 +7,7 @@ import type { CalendarEnv } from '@/state/env'
 import { remindersFor } from '@/state/reminders'
 import type { ViewState } from '@/state/viewState'
 import { guestsOf } from '@/views/guests'
-import { quickFacts } from '@/views/pageActions'
+import { quickFacts } from '@/views/quickFacts'
 
 export type QuickFacts = ReturnType<typeof quickFacts>
 export type QuickState = { parse: (text: string) => QuickParse; parsed: QuickParse | null; facts: QuickFacts | null; guests: Guest[]; named: readonly Guest[]; unclear: readonly string[]; full: () => EditorDraft | null }

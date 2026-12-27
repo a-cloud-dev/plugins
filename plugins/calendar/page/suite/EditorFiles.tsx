@@ -1,9 +1,8 @@
-import { Button, List, ListItem, Row, Stack, useState } from '@a-cloud/ui'
+import { Button, List, ListItem, Row, Stack, useState, type Json } from '@a-cloud/ui'
 import type { Link, LinkKind } from '@/engine/model'
 import { useEnv } from '@/state/env'
 import { filesOf } from '@/ui/links'
 import { Attach } from '../Attach.tsx'
-import type { Json } from '../relay.ts'
 import type { EditProps } from './EditorWhen.tsx'
 
 const KINDS: readonly LinkKind[] = ['file', 'mail', 'chat', 'other']

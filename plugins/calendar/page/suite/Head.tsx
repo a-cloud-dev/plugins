@@ -4,7 +4,7 @@ import { PHONE_CHOICES, type ShownView } from './views.ts'
 
 type Commands = { today: () => void; previous: () => void; next: () => void; undo: () => void; redo: () => void; reload: () => void; edit: () => void; view: (view: string) => void }
 type Sizes = { larger: (() => void) | null; smaller: (() => void) | null }
-type Props = { title: string; view: ShownView; isNarrow: boolean; canUndo: boolean; canRedo: boolean; commands: Commands; sizes: Sizes | null }
+type Props = { title: string; view: ShownView; isNarrow: boolean; canUndo: boolean; canRedo: boolean; commands: Omit<Commands, 'edit'>; sizes: Sizes | null }
 
 export function Head({ title, view, isNarrow, canUndo, canRedo, commands, sizes }: Props) {
   const t = useT()

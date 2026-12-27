@@ -1,5 +1,4 @@
-import { Button, Dialog, FileField, FilePicker, Row, Text, useCall, useEffect, useRef, useState, useT } from '@a-cloud/ui'
-import type { Json } from './relay.ts'
+import { Button, Dialog, FileField, FilePicker, Row, Text, useCall, useEffect, useRef, useState, useT, type Json } from '@a-cloud/ui'
 
 type Upload = { id: string }
 type Props = { open: boolean; onFiles: (files: Json) => void; onClose: () => void }
@@ -25,7 +24,7 @@ export function Attach({ open, onFiles, onClose }: Props) {
       setState('failed')
       return
     }
-    onFiles(data as Json)
+    onFiles(data)
     onClose()
   }
   const send = (uploads: readonly Upload[]) => (uploads.length === 0 ? undefined : add('/files', {}, uploads.map(({ id }) => id)))

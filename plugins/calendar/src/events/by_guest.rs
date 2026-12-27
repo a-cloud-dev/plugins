@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use super::edit::Update;
 use super::undo::{self, Held, Kept, Step};
 use super::{Change, Changes, Status, found, shown};
+use crate::calendars;
 use crate::ical::model::{Participant, ParticipantRole, ParticipationStatus};
 use crate::ical::{self, EventPatch, EventView, Mine};
 use crate::invitations;
@@ -99,11 +100,22 @@ fn before(home: &Shared) -> Kept {
     Kept {
         calendar: home.calendar.id.to_string(),
         data: home.data.clone(),
+        etag: home.etag.clone(),
     }
 }
 
-fn shown_after(copy: &Stored, edit: &Edit<'_>) -> Result<Change> {
-    let calendar = &copy.key.calendar;
+fn taken_along(from: &str, to: &str, uid: &str) -> Result<Option<Change>> {
+    let Some(mine) = found(from, uid)?.filter(|_| from != to) else {
+        return Ok(None);
+    };
+    provider::relocate(&mine, to)?;
+    Ok(Some(Change {
+        id: format!("{from}/{uid}"),
+        after: None,
+    }))
+}
+
+fn shown_after(calendar: &str, edit: &Edit<'_>) -> Result<Change> {
     let mine = found(calendar, edit.uid)?;
     if edit.after.is_none()
         && let Some(gone) = &mine
@@ -117,22 +129,25 @@ fn shown_after(copy: &Stored, edit: &Edit<'_>) -> Result<Change> {
     })
 }
 
-fn settled(copy: &Stored, home: &Shared, edits: &[Edit<'_>]) -> Result<Changes> {
+fn settled(from: &str, to: &str, home: &Shared, edits: &[Edit<'_>]) -> Result<Changes> {
     let all = provider::write_shared(home, edits)?;
     let (mut changes, mut steps, mut not_notified) = (Vec::new(), Vec::new(), Vec::new());
     for (edit, left) in edits.iter().zip(all) {
         let old = edit.before.map(|before| before.data.as_str());
         let new = left.as_ref().map(|left| left.data.as_str());
         not_notified.extend(invitations::unreached(old, new)?);
-        changes.push(shown_after(copy, edit)?);
+        let place = if left.is_some() { to } else { from };
+        changes.extend(taken_along(from, place, edit.uid)?);
+        changes.push(shown_after(place, edit)?);
         steps.push(Step {
             uid: edit.uid.to_owned(),
             before: edit.before.map(before),
             after: left.map(|left| Held {
-                calendar: copy.key.calendar.clone(),
+                calendar: place.to_owned(),
                 etag: left.etag,
             }),
             by_guest: true,
+            left: (from != to).then(|| from.to_owned()),
         });
     }
     not_notified.sort();
@@ -183,7 +198,12 @@ pub fn changed(
         after: Some(data),
     });
     let edits: Vec<Edit<'_>> = std::iter::once(first).chain(tail).collect();
-    settled(copy, &home, &edits)
+    let from = &copy.key.calendar;
+    let to = wanted.move_to.as_ref().unwrap_or(from);
+    if to != from && !calendars::one(to)?.can_write() {
+        return Err(Error::denied());
+    }
+    settled(from, to, &home, &edits)
 }
 
 struct Back {
@@ -218,6 +238,7 @@ fn backwards(step: Step) -> Result<Back> {
 }
 
 pub fn undone(steps: Vec<Step>) -> Result<Changes> {
+    let left = steps.iter().find_map(|step| step.left.clone());
     let all = steps
         .into_iter()
         .map(backwards)
@@ -232,5 +253,6 @@ pub fn undone(steps: Vec<Step>) -> Result<Changes> {
             after: back.data.as_deref(),
         })
         .collect();
-    settled(copy, home, &edits)
+    let from = &copy.key.calendar;
+    settled(from, left.as_ref().unwrap_or(from), home, &edits)
 }

@@ -7,7 +7,7 @@ export type TaskPort = {
   list: () => Promise<Task[]>
   add: (task: Task, wish: TaskWish) => Promise<Task>
   change: (task: Task, wish: TaskWish, moveTo: string | null) => Promise<Task>
-  remove: (task: Task) => Promise<void>
+  remove: (task: Task) => Promise<unknown>
 }
 
 function wished(task: Task, { isDone, ...fields }: TaskWish, now: number): Task {
@@ -99,7 +99,7 @@ export class TaskStore {
     return this.send(() => this.port.change(task, wish, moveTo), (answer) => this.answers.set(keyOf(answer), answer), takeBack)
   }
 
-  remove(task: Task): Promise<void> {
+  remove(task: Task): Promise<unknown> {
     this.put(keyOf(task), null)
     return this.send(() => this.port.remove(task), () => this.answers.delete(keyOf(task)), () => this.put(keyOf(task), task))
   }

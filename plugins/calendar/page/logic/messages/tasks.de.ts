@@ -15,6 +15,7 @@ export const deTasks = {
   'cal.tasks.reopen': '„{title}“ wieder öffnen',
   'cal.tasks.finished': 'Aufgabe erledigt',
   'cal.tasks.next': 'Erledigt. Nächstes Mal: {when}',
+  'cal.tasks.added': '{title} hinzugefügt',
   'cal.tasks.deleted': 'Aufgabe gelöscht',
   'cal.tasks.restored': 'Aufgabe wiederhergestellt',
   'cal.tasks.name': 'Aufgabe',

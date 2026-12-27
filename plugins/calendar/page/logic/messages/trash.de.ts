@@ -9,5 +9,4 @@ export const deTrash = {
   'cal.trash.empty': 'Papierkorb leeren',
   'cal.trash.sure': 'Das lässt sich nicht rückgängig machen.',
   'cal.trash.more': 'Ältere anzeigen',
-  'cal.toast.restored': 'Termin wiederhergestellt',
 } as const

@@ -1,20 +1,20 @@
-import { useState, type Dispatch } from 'react'
+import { useRef, useState } from 'react'
 import type { Occurrence } from '../engine/occurrence'
 import { draftFromOccurrence, type EditorDraft } from '../state/editorDraft'
 import type { CalendarStore } from '../state/store'
-import type { Place, ViewAction } from '../state/viewState'
+import type { Reopened } from '../state/viewState'
 
-type Kept = { draft: EditorDraft; base: EditorDraft | null; place: Place; commit: object | null }
+type Kept = Reopened & { commit: object | null }
 
 export class KeptWords {
   private kept: Kept | null = null
 
   constructor(
     private readonly store: Pick<CalendarStore, 'getState'>,
-    private readonly open: (kept: Omit<Kept, 'commit'>) => void,
+    private readonly open: (kept: Reopened) => void,
   ) {}
 
-  hold(written: Omit<Kept, 'commit'>, save: () => void): void {
+  hold(written: Reopened, save: () => void): void {
     this.kept = { ...written, commit: null }
     this.sent(save)
   }
@@ -33,12 +33,14 @@ export class KeptWords {
   reopen(): void {
     const { kept } = this
     this.kept = null
-    if (kept) this.open({ draft: kept.draft, base: kept.base, place: kept.place })
+    if (kept) this.open({ draft: kept.draft, base: kept.base, day: kept.day })
   }
 }
 
-export function useKeptWords(store: CalendarStore, dispatch: Dispatch<ViewAction>): KeptWords {
-  const [words] = useState(() => new KeptWords(store, (kept) => dispatch({ type: 'reopen', ...kept })))
+export function useKeptWords(store: CalendarStore, open: (kept: Reopened) => void): KeptWords {
+  const latest = useRef(open)
+  latest.current = open
+  const [words] = useState(() => new KeptWords(store, (kept) => latest.current(kept)))
   return words
 }
 

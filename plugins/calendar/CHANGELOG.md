@@ -6,11 +6,18 @@
 - An event is changed in a panel beside the calendar, on a phone over the whole height. The calendar stays usable meanwhile.
 - A phone opens with three days. Day, week, month and schedule are one tap away, and the choice stays.
 - A right click on an entry has its menu, with your answer to an invitation. A double click changes the event.
-- The search looks while you type. A link to a task opens the task.
+- The search looks while you type, and arrow down goes through what it finds. A link to a task opens the task.
+- `e` changes the event that has the keyboard.
 - An export and a file on an event are saved with one click. Should it take longer than a few seconds, a window has the file ready. When it fails, the page says so.
 - The choice of a denser calendar is gone: the height of the hours does it.
 - A calendar that somebody deletes while you open the page no longer takes the page with it.
-- Needs an a.cloud of level 104.
+- What is half written stays: a new event beside an open one no longer closes it, a new event that is put away can be opened again, and the name and the description of a task count from the first letter.
+- An event can go to another calendar and to another time in one save, also one date of a series and also by a guest who may change the event for everyone. The question says when the whole series goes along.
+- What is moved, made longer, created or deleted is said in words with its new time, also to a screen reader.
+- Several changes of the same event can be undone one after the other. Only the last one could be undone before.
+- A change does not jump back any more when the page was just reading the calendar.
+- A reminder opens the call of the event with one click and says how many more there are.
+- Needs an a.cloud of level 105.
 
 ## 3.9.1
 

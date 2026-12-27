@@ -45,6 +45,7 @@ impl Write {
             | Self::Remove { object } => Some(Kept {
                 calendar: object.key.calendar.clone(),
                 data: object.data.clone(),
+                etag: object.etag.clone(),
             }),
         }
     }
@@ -145,6 +146,7 @@ fn outcome(write: &Write) -> Result<Outcome> {
                 etag: object.etag,
             }),
             by_guest: false,
+            left: None,
         },
     })
 }

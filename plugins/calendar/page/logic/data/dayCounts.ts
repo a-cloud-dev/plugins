@@ -1,5 +1,6 @@
 import type { DayCounts } from '@/host/api'
 import { call } from '@/host/link'
+import { having } from '@/host/shape'
 
 export function added(one: DayCounts, other: DayCounts): DayCounts {
   const calendars = { ...one.calendars }
@@ -16,7 +17,7 @@ export async function loadDayCounts(fromMs: number, toMs: number, zone: string):
   let after: string | null = null
   do {
     const query = new URLSearchParams({ from: String(Math.floor(fromMs / 1000)), to: String(Math.ceil(toMs / 1000)), zone, ...(after === null ? {} : { after }) })
-    const page: DayCounts = await call('get', `/days?${query.toString()}`)
+    const page: DayCounts = await call('get', `/days?${query.toString()}`, having<DayCounts>('calendars'))
     sum = added(sum, page)
     after = page.next ?? null
   } while (after !== null)

@@ -1,4 +1,5 @@
 import { keeperOf } from './keeper'
+import type { Shape } from './shape'
 
 type Send = (type: 'ask' | 'unsaved', data: object) => void
 type Waiting = { resolve: (value: unknown) => void; reject: (reason: Refusal) => void }
@@ -32,12 +33,12 @@ export function answer(reply: Reply): void {
 
 export const hold = keeperOf((isUnsaved) => send('unsaved', { isUnsaved }))
 
-export function call<T>(method: Method, path: string, body: object = {}): Promise<T> {
+export function call<T>(method: Method, path: string, shape: Shape<T>, body: object = {}): Promise<T> {
   asked += 1
   const id = asked
   const letGo = method === 'get' ? undefined : hold()
   const answered = new Promise<T>((resolve, reject) => {
-    waiting.set(id, { resolve: (value) => resolve(value as T), reject })
+    waiting.set(id, { resolve: (value) => (shape(value) ? resolve(value) : reject(new Refusal('unreadable'))), reject })
     send('ask', { id, method, path, body })
   })
   return letGo ? answered.finally(letGo) : answered

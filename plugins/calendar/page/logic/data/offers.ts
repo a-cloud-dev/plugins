@@ -1,9 +1,10 @@
 import type { CalendarOffer } from '@/host/api'
 import { call } from '@/host/link'
+import { anything, having, listOf } from '@/host/shape'
 
 export const offersApi = {
-  all: () => call<CalendarOffer[]>('get', '/offers'),
-  list: (calendar: string, shown: boolean) => call<null>('put', `/calendars/${encodeURIComponent(calendar)}/listed`, { shown }),
+  all: () => call('get', '/offers', listOf(having<CalendarOffer>('id', 'name'))),
+  list: (calendar: string, shown: boolean) => call('put', `/calendars/${encodeURIComponent(calendar)}/listed`, anything, { shown }),
 }
 
 export function offersWith(offers: readonly CalendarOffer[], words: string): CalendarOffer[] {

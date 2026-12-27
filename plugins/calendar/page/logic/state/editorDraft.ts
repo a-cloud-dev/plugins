@@ -230,11 +230,12 @@ export function fieldsOf(draft: EditorDraft, displayZone: string, previous: Reco
   }
 }
 
-const TIMES: ReadonlyArray<keyof EventPatch> = ['start', 'duration', 'showWithoutTime', 'timeZone', 'endTimeZone']
+const TIMES: readonly string[] = ['start', 'duration', 'showWithoutTime', 'timeZone', 'endTimeZone']
 
 export function onlyChanged(next: EventPatch, before: EventPatch): EventPatch {
-  const differs = (key: keyof EventPatch) => JSON.stringify(next[key]) !== JSON.stringify(before[key])
-  const isMoved = TIMES.some(differs)
-  const keys = (Object.keys(next) as Array<keyof EventPatch>).filter((key) => (TIMES.includes(key) ? isMoved : differs(key)))
-  return Object.fromEntries(keys.map((key) => [key, next[key]]))
+  const old = new Map<string, string | undefined>(Object.entries(before).map(([key, value]) => [key, JSON.stringify(value)]))
+  const isTime = (key: string) => TIMES.includes(key)
+  const changed = Object.entries(next).filter(([key, value]) => JSON.stringify(value) !== old.get(key))
+  const isMoved = changed.some(([key]) => isTime(key))
+  return Object.fromEntries(isMoved ? [...changed.filter(([key]) => !isTime(key)), ...Object.entries(next).filter(([key]) => isTime(key))] : changed)
 }

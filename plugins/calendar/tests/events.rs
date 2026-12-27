@@ -255,3 +255,45 @@ fn a_year_with_many_series_comes_in_pages_that_count_everything_once() {
     assert_eq!(of(&first, "20879") + of(&second, "20879"), 235);
     assert_eq!(of(&first, "20886") + of(&second, "20886"), 230);
 }
+
+#[test]
+fn a_series_moves_to_another_calendar_with_a_new_time_for_the_dates_that_are_meant() {
+    for scope in ["this", "following", "all"] {
+        let mut w = World::new();
+        let own = w.own();
+        let new = json!({"name": "Travel", "color": "#33691e"});
+        let travel = w.call(Method::Post, "/calendars", &new)["id"].clone();
+        let made = w.create(&own, fields("Tide", "2027-03-01T09:00:00"), daily(3));
+        let input = json!({
+            "calendarId": own, "uid": made["uid"], "scope": scope,
+            "recurrenceId": "2027-03-02T09:00:00", "patch": {"start": "2027-03-02T10:30:00"},
+            "recurrenceRules": null, "moveTo": travel, "expectedSequence": made["sequence"]
+        });
+
+        let done = w.call(Method::Put, "/events", &input);
+
+        let found = w.events(MARCH, APRIL);
+        assert!(found.iter().all(|one| one["calendarId"] == travel));
+        let starts: Vec<&str> = found
+            .iter()
+            .filter_map(|one| one["start"].as_str())
+            .collect();
+        let own_day = &found[0]["recurrenceOverrides"]["2027-03-02T09:00:00"]["start"];
+        match scope {
+            "this" => assert_eq!(*own_day, "2027-03-02T10:30:00"),
+            "following" => {
+                assert_eq!(starts.len(), 2);
+                assert!(starts.contains(&"2027-03-01T09:00:00"));
+                assert!(starts.contains(&"2027-03-02T10:30:00"));
+            }
+            _ => assert_eq!(starts, ["2027-03-01T10:30:00"]),
+        }
+        assert!(matches!(w.undo(&done), Answer::Data(_)));
+        let back = w.events(MARCH, APRIL);
+        assert_eq!(
+            (back.len(), &back[0]["calendarId"]),
+            (1, &made["calendarId"])
+        );
+        assert_eq!(back[0]["start"], "2027-03-01T09:00:00");
+    }
+}

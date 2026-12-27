@@ -70,9 +70,9 @@ export function Editor({ written, editor, calendars, signals, onFile, onCopy, on
   const menu = [{ id: 'copy', label: t('cal.duplicate'), icon: 'copy' as const }, { id: 'remove', label: t('cal.delete'), icon: 'trash' as const, danger: true, separator: true }]
   const choose = (id: string) => occurrence && (id === 'copy' ? onCopy(occurrence) : onRemove(occurrence))
   return (
-    <SidePanel label={heading} actions={[{ id: 'save', label: t('cal.save'), primary: true, disabled: isBackwards(draft) }]} onAction={save} {...(occurrence ? { menu, onChoose: choose } : {})} onClose={leave}>
+    <SidePanel label={heading} actions={[{ id: 'save', label: t('cal.save'), primary: true, disabled: isBackwards(draft) }]} onAction={save} {...(occurrence ? { menu, onChoose: choose } : {})} onClose={() => leave()}>
       <Hotkey keys="mod+enter" label={t('cal.save')} onPress={save} />
-      <Hotkey keys="escape" label={t('cal.cancel')} onPress={leave} />
+      <Hotkey keys="escape" label={t('cal.cancel')} onPress={() => leave()} />
       <Form label={heading} onSubmit={save}>
         <Stack gap={4}>
           {isLost ? <Callout tone="danger" title={t('cal.editor.lost')} /> : null}

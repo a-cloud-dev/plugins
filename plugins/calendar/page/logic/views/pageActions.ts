@@ -1,66 +1,31 @@
-import type { Dispatch } from 'react'
-import { isMe } from '../engine/identity'
-import type { CalendarEnv } from '../state/env'
-import { copyOf, participantsFor, type Guest } from '../state/editorDraft'
-import { answeredFrom, intervalOf, isOfSeries, reachOf, withAnswer } from '../state/proposal'
-import { remindersFor, usualMinutes } from '../state/reminders'
-import { choiceForRule, ruleForChoice } from '../state/repeat'
-import type { CalendarMessageKey } from '../messages'
-import type { ViewAction, ViewState } from '../state/viewState'
 import type { ScheduleAnchor, ScheduleChange, ScheduleSpan } from '@/schedule/types'
 import { intervalOfSpan } from '@/schedule/items'
 import type { Interval } from '@/schedule/types'
-import { canEdit, type CalendarEvent, type EventPatch, type Proposed, type RecurrenceRule, type Said } from '../engine/model'
+import { isMe } from '../engine/identity'
+import { canEdit, type Proposed, type Said } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
-import { deleteOccurrence, editOccurrence, type EntityChange, type Scope } from '../engine/series'
+import { deleteOccurrence, editOccurrence, type Scope } from '../engine/series'
 import type { QuickParse } from '../nlp/parse'
-import { formatLocalDate, MS_MINUTE } from '../engine/time'
+import { participantsFor, type Guest } from '../state/editorDraft'
+import type { CalendarEnv } from '../state/env'
+import { answeredFrom, intervalOf, isOfSeries, reachOf, withAnswer } from '../state/proposal'
+import { remindersFor, usualMinutes } from '../state/reminders'
+import type { ViewAction, ViewState } from '../state/viewState'
+import { cloneFromOccurrence, intervalToPatch, newEventFromInterval } from './commit'
+import { commitEdit, type Edit } from './commitEdit'
 import { guestsOf } from './guests'
 import { meOf } from './me'
 import { newId } from './newId'
-import { cloneFromOccurrence, intervalToPatch, newEventFromInterval } from './commit'
+import { hasWords, quickFacts } from './quickFacts'
+import { saidOf, saidWhen } from './said'
 
 type Context = {
   env: CalendarEnv
   view: ViewState
-  dispatch: Dispatch<ViewAction>
+  dispatch: (action: ViewAction) => void
   occurrences: ReadonlyMap<string, Occurrence>
-  parse: ((text: string) => QuickParse) | null
-  nowLocal: number
+  parse: (text: string) => QuickParse
   named: readonly Guest[]
-}
-
-export function quickFacts(quick: NonNullable<ViewState['quick']>, parsed: QuickParse | null) {
-  const { own = {} } = quick
-  const interval = own.interval ?? derivedInterval(quick, parsed)
-  const heard = parsed?.recurrence ?? undefined
-  const date = formatLocalDate(Math.floor(interval.start / 1440))
-  const rule = own.repeat === undefined ? heard : ruleForChoice(own.repeat, date, heard)
-  return { interval, title: parsed?.title || quick.title, location: own.location ?? parsed?.location ?? '', rule, repeat: rule ? choiceForRule(rule, date) : ('none' as const) }
-}
-
-export function derivedInterval(quick: NonNullable<ViewState['quick']>, parsed: QuickParse | null): Interval {
-  if (parsed?.startLocal != null) {
-    const start = Math.round(parsed.startLocal / MS_MINUTE)
-    const end = parsed.endLocal != null ? Math.round(parsed.endLocal / MS_MINUTE) : start + (parsed.allDay ? 1440 : quick.minutes)
-    return { start, end: Math.max(end, start + (parsed.allDay ? 1440 : 15)), allDay: parsed.allDay }
-  }
-  return quick.interval
-}
-
-function labelKey(kind: string): CalendarMessageKey {
-  if (kind === 'created') return 'cal.toast.created'
-  if (kind === 'deleted') return 'cal.toast.deleted'
-  if (kind === 'restored') return 'cal.toast.restored'
-  if (kind === 'copied') return 'cal.toast.copied'
-  if (kind === 'resized') return 'cal.toast.resized'
-  if (kind === 'answered') return 'cal.toast.answered'
-  if (kind === 'edited') return 'cal.toast.edited'
-  return 'cal.toast.moved'
-}
-
-export function toastLabel(label: string, t: CalendarEnv['t']): string {
-  return t(labelKey(label))
 }
 
 export function writableCalendar(env: CalendarEnv): string {
@@ -68,88 +33,43 @@ export function writableCalendar(env: CalendarEnv): string {
   return (calendars.find((calendar) => canEdit(calendar) && calendar.isVisible) ?? calendars.find((calendar) => canEdit(calendar)))?.id ?? ''
 }
 
-export function createActions(ctx: Context) {
-  const { env, view, dispatch } = ctx
-  const store = env.store
-  const zone = env.displayZone
+function changing({ env, dispatch, occurrences }: Context) {
+  const { store, displayZone: zone } = env
 
-  const announce = (message: string) => dispatch({ type: 'announce', value: message })
-
-  const commitEdit = (label: string, event: CalendarEvent, recurrenceId: string | null, patch: EventPatch, scope: Scope, rules?: RecurrenceRule[]) => {
-    store.commit(label, editOccurrence(event, recurrenceId, patch, scope, newId, rules), { kind: 'update', event, recurrenceId, scope, patch, recurrenceRules: rules })
+  const requestEdit = (occurrence: Occurrence, edit: Omit<Edit, 'recurrenceId'>) => {
+    const { recurrenceId, eventId, source } = occurrence
+    if (isOfSeries(occurrence)) dispatch({ type: 'scope', value: { ...edit, eventId, recurrenceId } })
+    else commitEdit(store, source, { ...edit, recurrenceId }, 'all')
   }
 
-  const requestEdit = (label: string, occurrence: Occurrence, patch: EventPatch) => {
-    if (isOfSeries(occurrence)) {
-      dispatch({ type: 'scope', value: { label, eventId: occurrence.eventId, recurrenceId: occurrence.recurrenceId, patch } })
-      return
-    }
-    commitEdit(label, occurrence.source, occurrence.recurrenceId, patch, 'all')
-  }
-
-  const moveOrResize = (id: string, interval: Interval, copy: boolean, label: 'moved' | 'resized') => {
-    const occurrence = ctx.occurrences.get(id)
+  const change = (id: string, span: ScheduleSpan, { kind, copy }: ScheduleChange) => {
+    const occurrence = occurrences.get(id)
     if (!occurrence) return
+    const interval = intervalOfSpan(span, zone)
     if (copy) {
       const clone = cloneFromOccurrence(newId(), occurrence, interval, zone)
-      store.commit('copied', [{ id: clone.id, before: null, after: clone }], { kind: 'create', event: clone })
-      announce(env.t('cal.announce.created', { title: occurrence.title, when: env.fmt.dayLong(Math.floor(interval.start / 1440)) }))
+      store.commit('copied', [{ id: clone.id, before: null, after: clone }], { kind: 'create', event: clone }, saidWhen('created', occurrence.title, interval, env))
       return
     }
-    requestEdit(label, occurrence, intervalToPatch(occurrence, interval, zone))
-    announce(env.t('cal.announce.moved', { title: occurrence.title, when: env.fmt.dayLong(Math.floor(interval.start / 1440)) }))
+    const label = kind === 'move' ? 'moved' : 'resized'
+    requestEdit(occurrence, { label, patch: intervalToPatch(occurrence, interval, zone), said: saidWhen(label, occurrence.title, interval, env) })
   }
 
-  const openQuick = (interval: Interval, at: ScheduleAnchor, people: string[] = [], title = '', extra?: { description?: string; guests?: Guest[] }) => {
-    dispatch({
-      type: 'quick',
-      value: {
-        x: at.x,
-        y: at.y,
-        side: at.side ?? 'right',
-        interval,
-        minutes: usualMinutes(env.prefs),
-        title,
-        description: extra?.description ?? '',
-        calendarId: writableCalendar(env),
-        people,
-        extraGuests: extra?.guests ?? [],
-      },
-    })
+  const paint = (occurrence: Occurrence, color: string | null) => requestEdit(occurrence, { label: 'edited', patch: { color }, said: saidOf('edited', occurrence.title, env) })
+
+  const accept = (occurrence: Occurrence, proposed: Proposed) => {
+    const interval = intervalOf(proposed, zone, occurrence.allDay)
+    requestEdit(occurrence, { label: 'moved', patch: intervalToPatch(occurrence, interval, zone), said: saidWhen('moved', occurrence.title, interval, env) })
+    dispatch({ type: 'popover', value: null })
   }
 
-  const open = (id: string, at: ScheduleAnchor) => {
-    dispatch({ type: 'select', id })
-    dispatch({ type: 'popover', value: { occurrenceId: id, ...at } })
-  }
+  return { change, paint, accept }
+}
 
-  const createAt = (span: ScheduleSpan, at: ScheduleAnchor) => openQuick(intervalOfSpan(span, zone), at)
-
-  const change = (id: string, span: ScheduleSpan, { kind, copy }: ScheduleChange) => moveOrResize(id, intervalOfSpan(span, zone), copy, kind === 'move' ? 'moved' : 'resized')
-
-  const saveQuick = () => {
-    const quick = view.quick
-    if (!quick) return
-    const parsed = ctx.parse && quick.title ? ctx.parse(quick.title) : null
-    const { interval, location, rule, ...facts } = quickFacts(quick, parsed)
-    const title = facts.title.trim()
-    const participants = participantsFor(guestsOf(quick, ctx.named, env), {}, meOf(env))
-    const event = newEventFromInterval(newId(), quick.calendarId, title, interval, zone, {
-      location,
-      description: quick.description ?? '',
-      recurrenceRules: rule ? [rule] : [],
-      participants,
-      alerts: remindersFor(env.prefs, quick.calendarId, interval.allDay).map((minutesBefore) => ({ minutesBefore })),
-    })
-    store.commit('created', [{ id: event.id, before: null, after: event }], { kind: 'create', event })
-    dispatch({ type: 'closeAll' })
-    announce(env.t('cal.announce.created', { title: title || env.t('cal.noTitle'), when: env.fmt.dayLong(Math.floor(interval.start / 1440)) }))
-  }
-
+function removing({ env, dispatch }: Context) {
   const remove = (occurrence: Occurrence, scope: Scope) => {
-    const changes: EntityChange[] = deleteOccurrence(occurrence.source, occurrence.recurrenceId, scope)
-    store.commit('deleted', changes, { kind: 'delete', event: occurrence.source, recurrenceId: occurrence.recurrenceId, scope })
-    announce(env.t('cal.announce.deleted', { title: occurrence.title }))
+    const { source, recurrenceId, title } = occurrence
+    env.store.commit('deleted', deleteOccurrence(source, recurrenceId, scope), { kind: 'delete', event: source, recurrenceId, scope }, saidOf('deleted', title, env))
   }
 
   const requestDelete = (occurrence: Occurrence) => {
@@ -161,28 +81,68 @@ export function createActions(ctx: Context) {
     dispatch({ type: 'popover', value: null })
   }
 
+  return { remove, requestDelete }
+}
+
+function creating({ env, view: { quick }, dispatch, parse, named }: Context) {
+  const { store, prefs, displayZone: zone } = env
+
+  const openQuick = (interval: Interval, at: ScheduleAnchor, title = '') => {
+    const isKept = title === '' && hasWords(quick)
+    const empty = { minutes: usualMinutes(prefs), title, description: '', calendarId: writableCalendar(env), people: [], extraGuests: [] }
+    const words = quick && isKept ? { ...quick, own: { ...quick.own, interval } } : empty
+    if (!isKept) dispatch({ type: 'quick', value: null })
+    dispatch({ type: 'quick', value: { ...words, x: at.x, y: at.y, side: at.side ?? 'right', interval } })
+  }
+
+  const createAt = (span: ScheduleSpan, at: ScheduleAnchor) => openQuick(intervalOfSpan(span, zone), at)
+
+  const saveQuick = () => {
+    if (!quick) return
+    const { interval, location, rule, ...facts } = quickFacts(quick, quick.title ? parse(quick.title) : null)
+    const title = facts.title.trim()
+    const event = newEventFromInterval(newId(), quick.calendarId, title, interval, zone, {
+      location,
+      description: quick.description ?? '',
+      recurrenceRules: rule ? [rule] : [],
+      participants: participantsFor(guestsOf(quick, named, env), {}, meOf(env)),
+      alerts: remindersFor(prefs, quick.calendarId, interval.allDay).map((minutesBefore) => ({ minutesBefore })),
+    })
+    store.commit('created', [{ id: event.id, before: null, after: event }], { kind: 'create', event }, saidWhen('created', title, interval, env))
+    dispatch({ type: 'quick', value: null, isDone: true })
+  }
+
+  return { openQuick, createAt, saveQuick }
+}
+
+function answering({ env, dispatch }: Context) {
+  const isMine = (email: string) => isMe(env.myAddresses, email)
+
   const answer = (occurrence: Occurrence, said: Said, scope: Scope) => {
-    const { source, recurrenceId } = occurrence
-    const isMine = (email: string) => isMe(env.myAddresses, email)
+    const { source, recurrenceId, title } = occurrence
     const own = { participationStatus: said.status, note: said.note, proposed: said.proposed }
     const from = scope === 'following' ? recurrenceId : null
     const participants = withAnswer(scope === 'this' ? occurrence.fields : source, isMine, own)
     const changes = from === null ? editOccurrence(source, recurrenceId, { participants }, scope, newId) : answeredFrom(source, from, isMine, own)
-    store.commit('answered', changes, { kind: 'rsvp', event: source, said, recurrenceId: scope === 'all' ? null : recurrenceId, following: from !== null })
+    env.store.commit('answered', changes, { kind: 'rsvp', event: source, said, recurrenceId: scope === 'all' ? null : recurrenceId, following: from !== null }, saidOf('answered', title, env))
   }
 
   const rsvp = (occurrence: Occurrence, said: Said) => {
-    const reach = reachOf(said, occurrence, (email) => isMe(env.myAddresses, email))
+    const reach = reachOf(said, occurrence, isMine)
     if (reach === 'ask') dispatch({ type: 'answering', value: { occurrenceId: occurrence.id, said } })
     else answer(occurrence, said, reach)
   }
 
-  const accept = (occurrence: Occurrence, proposed: Proposed) => {
-    moveOrResize(occurrence.id, intervalOf(proposed, zone, occurrence.allDay), false, 'moved')
-    dispatch({ type: 'popover', value: null })
-  }
-
-  const duplicate = (occurrence: Occurrence, calendarId: string) => dispatch({ type: 'editor', value: copyOf(occurrence, zone, calendarId, env.myAddresses) })
-
-  return { open, createAt, change, duplicate, saveQuick, remove, requestDelete, answer, rsvp, accept, openQuick, commitEdit, requestEdit, announce }
+  return { answer, rsvp }
 }
+
+export function createActions(context: Context) {
+  const { dispatch } = context
+  const open = (id: string, at: ScheduleAnchor) => {
+    dispatch({ type: 'select', id })
+    dispatch({ type: 'popover', value: { occurrenceId: id, ...at } })
+  }
+  return { open, ...changing(context), ...removing(context), ...creating(context), ...answering(context) }
+}
+
+export type PageActions = ReturnType<typeof createActions>

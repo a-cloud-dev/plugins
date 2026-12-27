@@ -40,8 +40,7 @@ export function isSameRule(a: RecurrenceRule | undefined, b: RecurrenceRule | un
 }
 
 export function choiceForRule(rule: RecurrenceRule, date: string): RepeatChoice {
-  const found = Object.entries(PRESETS).find(([, preset]) => isSameRule(preset, rule, date))
-  return (found?.[0] as RepeatChoice | undefined) ?? 'custom'
+  return REPEAT_CHOICES.find((choice) => choice !== 'none' && choice !== 'custom' && isSameRule(PRESETS[choice], rule, date)) ?? 'custom'
 }
 
 export function ruleForChoice(choice: RepeatChoice, date: string, current?: RecurrenceRule): RecurrenceRule | undefined {

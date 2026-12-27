@@ -4,19 +4,19 @@ import type { Scope } from '@/engine/series'
 import { useEnv } from '@/state/env'
 import { isFromOutside } from '@/state/forward'
 import type { ViewAction, ViewState } from '@/state/viewState'
-import { alignedPatch } from '@/state/repeat'
 import type { KeptWords } from '@/views/keptWords'
-import type { createActions } from '@/views/pageActions'
+import { commitEdit } from '@/views/commitEdit'
+import type { PageActions } from '@/views/pageActions'
 
-type Props = { view: ViewState; dispatch: (action: ViewAction) => void; occurrences: ReadonlyMap<string, Occurrence>; actions: ReturnType<typeof createActions>; words: KeptWords; onRemoved: (occurrence: Occurrence) => void }
-type AskProps = Pick<ComponentProps<'Dialog'>, 'title'> & { choices: readonly Scope[]; onChoose: (scope: Scope) => void; onClose: () => void }
+type Props = { view: ViewState; dispatch: (action: ViewAction) => void; occurrences: ReadonlyMap<string, Occurrence>; actions: PageActions; words: KeptWords; onRemoved: (occurrence: Occurrence) => void }
+type AskProps = Pick<ComponentProps<'Dialog'>, 'title' | 'description'> & { choices: readonly Scope[]; onChoose: (scope: Scope) => void; onClose: () => void }
 
 const EVERY: readonly Scope[] = ['this', 'following', 'all']
 
-function Ask({ title, choices, onChoose, onClose }: AskProps) {
+function Ask({ choices, onChoose, onClose, ...heading }: AskProps) {
   const { t } = useEnv()
   return (
-    <Dialog title={title} open onClose={onClose}>
+    <Dialog {...heading} open onClose={onClose}>
       <Stack gap={2}>
         {choices.map((scope) => <Button key={scope} stretch onPress={() => onChoose(scope)}>{t(`cal.scope.${scope}`)}</Button>)}
         <Button variant="text" stretch onPress={onClose}>{t('cal.cancel')}</Button>
@@ -37,12 +37,14 @@ export function Questions({ view, dispatch, occurrences, actions, words, onRemov
   if (edit && event) {
     const change = (scope: Scope) => {
       noEdit()
-      const { label, recurrenceId, patch, rules, isWritten } = edit
-      const commit = () => actions.commitEdit(label, event, recurrenceId, rules ? alignedPatch(event, recurrenceId, patch, rules, scope) : patch, scope, rules)
-      if (isWritten) words.sent(commit)
+      const commit = () => commitEdit(store, event, edit, scope)
+      if (edit.isWritten) words.sent(commit)
       else commit()
     }
-    return <Ask title={t('cal.scope.title')} choices={edit.rules ? ['following', 'all'] : EVERY} onChoose={change} onClose={edit.isWritten ? () => words.reopen() : noEdit} />
+    const home = store.getState().calendars.find(({ id }) => id === edit.moveTo)
+    const isOnlyMoved = home !== undefined && edit.rules === undefined && Object.keys(edit.patch).length === 0
+    const moves = home ? { description: t(isOnlyMoved ? 'cal.scope.moves' : 'cal.scope.movesToo', { calendar: home.name }).slice(0, 500) } : {}
+    return <Ask title={t('cal.scope.title')} {...moves} choices={isOnlyMoved ? ['all'] : edit.rules ? ['following', 'all'] : EVERY} onChoose={change} onClose={edit.isWritten ? () => words.reopen() : noEdit} />
   }
   if (removed) {
     const remove = (scope: Scope) => {

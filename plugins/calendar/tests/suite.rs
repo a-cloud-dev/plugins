@@ -58,6 +58,8 @@ mod tasks;
 #[cfg(test)]
 mod text;
 #[cfg(test)]
+mod undoing;
+#[cfg(test)]
 mod writing;
 #[cfg(test)]
 mod zones;

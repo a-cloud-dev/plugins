@@ -9,5 +9,4 @@ export const enTrash = {
   'cal.trash.empty': 'Empty the trash',
   'cal.trash.sure': 'This cannot be undone.',
   'cal.trash.more': 'Show older ones',
-  'cal.toast.restored': 'Event restored',
 } as const

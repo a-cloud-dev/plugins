@@ -21,6 +21,7 @@ type Props = {
   parse: (text: string) => QuickParse
   onType: (text: string) => void
   onChoose: (key: string | null) => void
+  onDraft: (isUnsaved: boolean) => void
   onClose: () => void
 }
 
@@ -72,7 +73,7 @@ function Tick({ task, group, props }: { task: Task; group: TaskGroup; props: Pro
         ...(task.rules.length > 0 ? [{ kind: 'icon' as const, icon: 'refresh' as const, label: t('cal.recurring') }] : []),
       ]}
       onPress={() => onChoose(isChosen ? null : keyOf(task))}
-      {...(isChosen && mayEdit ? { below: <TaskFields task={task} calendars={props.calendars} signals={props.signals} actions={actions} onChoose={onChoose} /> } : {})}
+      {...(isChosen && mayEdit ? { below: <TaskFields task={task} calendars={props.calendars} signals={props.signals} actions={actions} onChoose={onChoose} onDraft={props.onDraft} /> } : {})}
     />
   )
 }

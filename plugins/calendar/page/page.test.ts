@@ -1,29 +1,8 @@
 import { expect, test } from 'vitest'
-import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
-import { makeEvent } from '@/engine/build'
-import './index.tsx'
+import { open, press } from './opened.ts'
 
-const DAY = 86_400
 const LOOKED_UP_MS = 300
 const RENEWED_MS = 3000
-const RIGHTS = { mayReadFreeBusy: true, mayReadItems: true, mayWriteAll: true, mayWriteOwn: true, mayUpdatePrivate: true, mayRSVP: true, mayAdmin: true, mayDelete: true }
-const SETTINGS = { weekStart: 1, showWeekends: true, showWeekNumbers: false, work: [], declining: null, secondZone: null, clocks: [], defaultReminder: null, reminders: {}, eventMinutes: 60, quickMeetings: false, hourHeight: 48, defaultView: 'week', phoneView: '3days', clock: 'auto' }
-
-const today = () => new Date().toISOString().slice(0, 10)
-
-function open(visit: (visit: Visit) => Reply, isDrawn = true, { asked = {}, remembered = {} }: { asked?: Record<string, string | null>; remembered?: Record<string, boolean> } = {}) {
-  const now = Math.floor(Date.now() / 1000)
-  const event = { ...makeEvent('call', { title: 'Call the harbour', start: `${today()}T12:00:00`, duration: 'PT1H', timeZone: 'UTC' }), calendarId: 'work' }
-  const span = isDrawn ? 60 : 0
-  const data = { me: { id: '1', name: 'Mara', addresses: ['mara'], mail: null, isNew: false }, calendars: [{ id: 'work', name: 'Work', color: '#d50000', kind: 'personal', owner: null, leavable: false, timeZone: null, isVisible: true, feed: null, rights: RIGHTS }], settings: SETTINGS, drawn: { from: now - span * DAY, to: now + span * DAY, range: { events: [event], next: isDrawn ? null : 'more' } }, tasks: [], asked, exported: false, seen: 0 }
-  return openPage({ view: 'Calendar', data: JSON.parse(JSON.stringify(data)), visit, remembered })
-}
-
-async function press(page: Awaited<ReturnType<typeof open>>, keys: string) {
-  const found = page.all('Hotkey').find(({ props }) => props.keys === keys)
-  if (!found) throw new Error(`nothing listens to ${keys}`)
-  await page.fire(found, 'press', null)
-}
 
 const VIEW_OF_KEY = { d: 'day', '1': 'day', w: 'week', '2': 'week', m: 'month', '3': 'month', y: 'year', a: 'list', '5': 'list' }
 

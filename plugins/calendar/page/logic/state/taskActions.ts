@@ -11,13 +11,15 @@ import { uuid } from './uuid'
 export function createTaskActions(env: CalendarEnv) {
   const { t, tasks, store, displayZone } = env
   const failed = () => notifyError(t('cal.toast.failed'))
+  const failedOnce = (again: () => void) => () => notify(t('cal.toast.failed'), { tone: 'error', action: { label: t('cal.load.retry'), run: again } })
   const mayEdit = (task: Task): boolean => store.getState().calendars.some((calendar) => calendar.id === task.calendarId && canEdit(calendar))
 
-  const change = (task: Task, wish: TaskWish, moveTo: string | null = null) => void tasks.change(task, wish, moveTo).catch(failed)
+  const change = (task: Task, wish: TaskWish, moveTo: string | null = null): void => void tasks.change(task, wish, moveTo).catch(failedOnce(() => change(task, wish, moveTo)))
 
-  const add = (calendarId: string, wish: TaskWish) => {
+  const add = (calendarId: string, wish: TaskWish): void => {
     const task: Task = { calendarId, uid: uuid(), title: wish.title ?? '', text: wish.text ?? '', due: wish.due ?? null, rules: wish.rules ?? [], doneAt: null }
-    void tasks.add(task, wish).catch(failed)
+    void tasks.add(task, wish).catch(failedOnce(() => add(calendarId, wish)))
+    notify(wish.due ? t('cal.announce.created', { title: task.title, when: dueWords(wish.due, env) }) : t('cal.tasks.added', { title: task.title }))
   }
 
   const finish = (task: Task) => {
@@ -50,7 +52,10 @@ export function createTaskActions(env: CalendarEnv) {
     if (kind === 'resize') return
     const due = span.allDay ? { at: span.start, timeZone: null } : dueAt(Date.parse(span.start), displayZone)
     if (copy) add(task.calendarId, { title: task.title, text: task.text, due, rules: task.rules })
-    else change(task, { due })
+    else {
+      change(task, { due })
+      notify(t('cal.announce.moved', { title: task.title || t('cal.noTitle'), when: dueWords(due, env) }), { action: { label: t('cal.undo'), run: () => change(task, { due: task.due }) } })
+    }
   }
 
   return { add, change, remove, toggle, drop, mayEdit }

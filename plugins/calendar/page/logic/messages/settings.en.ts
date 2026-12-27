@@ -101,6 +101,7 @@ export const enSettings = {
   'cal.due.now': 'now',
   'cal.due.dismiss': 'Dismiss',
   'cal.due.atStart': 'When it starts',
+  'cal.due.more': 'More reminders: {n}',
   'cal.due.later': 'In {n} minutes',
   'cal.spent': 'Time spent',
   'cal.spent.period': 'Period',

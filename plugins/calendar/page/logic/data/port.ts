@@ -1,10 +1,13 @@
 import type { CreateEventRequest, EventChanges, UpdateEventRequest } from '@/host/api'
 import { interpolate, useLocale } from '@/host/i18n'
 import { call } from '@/host/link'
+import { having } from '@/host/shape'
 import { notify } from '@/host/notices'
 import type { CalendarEvent } from '../engine/model'
 import { calendarTranslator } from '../messages'
 import { StaleChange, type CalendarPort, type Intent, type ServerResult } from '../state/intent'
+
+const changed = having<EventChanges>('status', 'changes', 'notNotified')
 
 function resultOf(wire: EventChanges, replaced: string | null = null): ServerResult {
   if (wire.status === 'stale') throw new StaleChange()
@@ -36,14 +39,14 @@ function updateBody(intent: Extract<Intent, { kind: 'update' }>): UpdateEventReq
 function send(intent: Intent): Promise<EventChanges> {
   const { event } = intent
   const target = { calendarId: event.calendarId, uid: event.uid }
-  if (intent.kind === 'restore') return call('post', `/trash/${intent.from}/restore`)
-  if (intent.kind === 'create') return call('post', '/events', createBody(event))
-  if (intent.kind === 'update') return call('put', '/events', updateBody(intent))
-  if (intent.kind === 'rsvp') return call('post', '/events/answer', { ...target, ...intent.said, recurrenceId: intent.recurrenceId, following: intent.following })
-  return call('post', '/events/delete', { ...target, scope: intent.scope, recurrenceId: intent.recurrenceId, expectedSequence: event.sequence })
+  if (intent.kind === 'restore') return call('post', `/trash/${intent.from}/restore`, changed)
+  if (intent.kind === 'create') return call('post', '/events', changed, createBody(event))
+  if (intent.kind === 'update') return call('put', '/events', changed, updateBody(intent))
+  if (intent.kind === 'rsvp') return call('post', '/events/answer', changed, { ...target, ...intent.said, recurrenceId: intent.recurrenceId, following: intent.following })
+  return call('post', '/events/delete', changed, { ...target, scope: intent.scope, recurrenceId: intent.recurrenceId, expectedSequence: event.sequence })
 }
 
 export const serverPort: CalendarPort = {
   apply: (intent) => send(intent).then((wire) => resultOf(wire, intent.kind === 'create' || (intent.kind === 'update' && intent.moveTo) ? intent.event.id : null)),
-  undo: (changeId) => call<EventChanges>('post', '/events/undo', { changeId }).then((wire) => resultOf(wire)),
+  undo: (changeId) => call('post', '/events/undo', changed, { changeId }).then((wire) => resultOf(wire)),
 }
