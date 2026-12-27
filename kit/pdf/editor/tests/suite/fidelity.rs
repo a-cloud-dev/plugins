@@ -131,7 +131,7 @@ fn a_file_saved_without_a_change_looks_the_same() {
     assert_eq!(missing(&desk.save().unwrap()), Vec::<&str>::new());
 }
 
-fn signed() -> Vec<u8> {
+pub fn signed() -> Vec<u8> {
     written(&[
         "<< /Type /Catalog /Pages 2 0 R /AcroForm << /SigFlags 3 /Fields [7 0 R] >> >>".to_string(),
         "<< /Type /Pages /Kids [5 0 R] /Count 1 >>".to_string(),

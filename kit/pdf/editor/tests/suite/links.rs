@@ -94,13 +94,5 @@ fn the_line_under_a_link_is_drawn_once_however_often_it_is_changed() {
             let drawn: f64 = lines(&desk).iter().map(|[from, to]| to - from).sum();
             assert!((95.0..190.0).contains(&drawn), "{word}: {:?}", lines(&desk));
         }
-        std::fs::write(
-            format!(
-                "/tmp/claude-0/s/438574984345/scratchpad/out/link-{}.pdf",
-                file.len()
-            ),
-            desk.save().unwrap(),
-        )
-        .unwrap();
     }
 }

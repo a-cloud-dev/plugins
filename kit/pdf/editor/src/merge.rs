@@ -111,15 +111,27 @@ impl Desk {
         })
     }
 
-    pub fn merge(&mut self, bytes: Vec<u8>) -> Result<Value, String> {
-        if self.steps.is_torn() {
-            return Err(CLASH.into());
+    fn arrived(&mut self, stamp: u64, newer: Result<Self, String>) -> Result<Value, String> {
+        self.kept(stamp);
+        if let Ok(newer) = newer {
+            self.steps.base = newer.steps.base;
         }
+        Ok(json!({ "changed": true, "redraw": [], "notices": [], "view": self.view()? }))
+    }
+
+    pub fn merge(&mut self, bytes: Vec<u8>) -> Result<Value, String> {
+        let own = self.sent_as(&bytes);
         let is_grown = bytes.starts_with(&self.origin);
         let password = self.password.clone();
         let person = self.person.clone();
-        let mut newer = Self::open(&self.name, bytes, password.as_deref(), &person)
-            .map_err(|_| CLASH.to_string())?;
+        let newer = Self::open(&self.name, bytes, password.as_deref(), &person);
+        if let Some(stamp) = own {
+            return self.arrived(stamp, newer);
+        }
+        let mut newer = newer.map_err(|_| CLASH.to_string())?;
+        if self.steps.is_torn() {
+            return Err(CLASH.into());
+        }
         let moved = Moved {
             old: Sheets::of(&self.steps.base.bytes, is_grown)?,
             new: Sheets::of(&newer.steps.base.bytes, is_grown)?,

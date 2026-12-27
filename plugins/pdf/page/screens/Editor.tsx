@@ -11,8 +11,8 @@ type Outcome = { outcome: string; version: string | null }
 
 function useSaving(file: string, tell: (answer: Outcome) => void) {
   const call = useCall()
-  return async (uploads: string[], version: string) => {
-    const { data, errors } = await call('post', post(`/edit/${file}/save`), { version }, { files: uploads })
+  return async (uploads: string[], version: string, kept: number | null) => {
+    const { data, errors } = await call('post', post(`/edit/${file}/save`), { version, kept }, { files: uploads })
     const saved = data as Outcome | undefined
     tell(Object.keys(errors).length > 0 || !saved ? { outcome: 'failed', version: null } : saved)
   }
@@ -99,7 +99,10 @@ export function Editor({ file = '', name = '', version = '', size = 0, page = 0,
     if (type === 'place') void call('post', post(`/edit/${file}/place`), { page: Number(data) })
     if (type === 'home') void visit('get', get('/'))
     if (type === 'again') void reopen()
-    if (type === 'save') void save(keptOf(data).uploads, String((data as { version?: string }).version))
+    if (type === 'save') {
+      const { version, kept } = data as { version: string; kept: number | null }
+      void save(keptOf(data).uploads, version, kept)
+    }
     if (type === 'fresh') renew()
     if (type === 'pick') adding.ask(data)
     if (type === 'signature') void call('post', post('/signature'), { drawing: typeof data === 'string' ? data : null })

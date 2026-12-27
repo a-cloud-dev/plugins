@@ -49,6 +49,7 @@ pub enum Outcome {
     Saved,
     Conflict,
     Refused,
+    Whole,
 }
 
 #[data]
@@ -127,8 +128,11 @@ fn sent() -> Result<Blob> {
         .ok_or_else(|| Error::invalid("the content is missing"))
 }
 
-pub fn save(file: &str, version: &str) -> Result<Saved> {
-    let written = openable(file).and_then(|entry| files::autosave(&entry.id, &sent()?, version));
+pub fn save(file: &str, version: &str, kept: Option<u64>) -> Result<Saved> {
+    let written = openable(file).and_then(|entry| match kept {
+        Some(kept) => files::autosave_end(&entry.id, kept, &sent()?, version),
+        None => files::autosave(&entry.id, &sent()?, version),
+    });
     let without = |outcome| {
         Ok(Saved {
             version: None,
@@ -143,6 +147,7 @@ pub fn save(file: &str, version: &str) -> Result<Saved> {
         Err(error) => match error.kind() {
             ErrorKind::Conflict => without(Outcome::Conflict),
             ErrorKind::Denied | ErrorKind::NotFound => without(Outcome::Refused),
+            ErrorKind::Limit | ErrorKind::Invalid if kept.is_some() => without(Outcome::Whole),
             _ => Err(error),
         },
     }

@@ -195,6 +195,7 @@ export function Printing() {
 
 function wordsOf(notice: Notice): Words | null {
   if (notice.kind === 'undrawn') return [`The letter “${notice.letter}” is missing in the font and was left out.`, `Der Buchstabe „${notice.letter}“ fehlt in der Schrift und wurde weggelassen.`]
+  if (notice.kind === 'stays') return ['This file is signed, so its earlier version stays inside it. What you removed is no longer shown, but it can still be found in the file.', 'Diese Datei ist signiert, darum bleibt ihre frühere Fassung darin erhalten. Was du entfernt hast, wird nicht mehr gezeigt, lässt sich in der Datei aber noch finden.']
   if (notice.kind !== 'elsewhere') return null
   const { bookmarks, attachments, comments } = notice
   return [`The removed words also stand in ${bookmarks} bookmarks, ${attachments} attached files and ${comments} comments.`, `Die entfernten Wörter stehen auch in ${bookmarks} Lesezeichen, ${attachments} angehängten Dateien und ${comments} Kommentaren.`]

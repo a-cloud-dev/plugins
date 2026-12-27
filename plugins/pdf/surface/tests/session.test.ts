@@ -4,7 +4,7 @@ import { Session } from '../pdf/session.ts'
 const VIEW = { pages: [], comments: [], fields: [], state: {} }
 
 function engine(kind: string) {
-  const answers: Record<string, unknown> = kind === 'view' ? { open: VIEW } : { open: VIEW, stamp: 7, save: new Uint8Array([9, 9]) }
+  const answers: Record<string, unknown> = kind === 'view' ? { open: VIEW } : { open: VIEW, save: [7, 3, new Uint8Array([9, 9])] }
   return {
     call: async (method: string) => {
       if (!(method in answers)) throw new Error(`the engine has no ${method}`)
@@ -19,9 +19,9 @@ test('a file that was only read can be copied as it is, a changed one as it was 
   const start = async (kind: string) => engine(kind) as never
   const session = await Session.open(start, engine('view') as never, { name: 'Trip.pdf', person: 'Ada Example', bytes })
 
-  expect(await session.saved()).toEqual({ bytes, stamp: 0 })
+  expect(await session.saved(false)).toEqual({ bytes, stamp: 0, kept: 0 })
   expect(await session.ready()).toBe(true)
-  expect(await session.saved()).toEqual({ bytes: new Uint8Array([9, 9]), stamp: 7 })
+  expect(await session.saved(false)).toEqual({ bytes: new Uint8Array([9, 9]), stamp: 7, kept: 3 })
 })
 
 test('a protected file allows nothing until its limits are known', async () => {
