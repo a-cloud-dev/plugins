@@ -220,6 +220,18 @@ test('when the end is not taken the whole file follows at once', async () => {
   expect([saving.store.get().state, newer.mock.calls.length]).toEqual(['saved', 0])
 })
 
+test('when the server has no room for it right now, the end is sent again later and never the whole file', async () => {
+  const { sent, saving } = started(['later', 'saved'], undefined, 1, 100, 90)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(1600)
+  expect([sent.length, saving.store.get().state]).toEqual([1, 'failed'])
+
+  await vi.advanceTimersByTimeAsync(15_000)
+
+  expect(sent.map(({ data }) => (data as { kept: number | null }).kept)).toEqual([90, 90])
+  expect(saving.store.get().state).toBe('saved')
+})
+
 test('a copy is always the whole file', async () => {
   const { saving, content } = started('saved', undefined, 1, 100, 90)
   await saving.copy(vi.fn())
