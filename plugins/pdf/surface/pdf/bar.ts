@@ -8,6 +8,16 @@ const PANELS: readonly string[] = ['all', 'comment', 'edit', 'pages', 'sign', 'f
 
 const isPanel = (action: string): action is Panel => PANELS.includes(action)
 
+export const isLosing = ({ session, saving }: Pick<Host, 'session' | 'saving'>): boolean => session.drafts.store.get().open || session.store.get().working > 0 || !SAFE.includes(saving.store.get().state)
+
+function useAsking(host: Host): void {
+  useEffect(() => {
+    const ask = (event: BeforeUnloadEvent) => void (isLosing(host) && event.preventDefault())
+    addEventListener('beforeunload', ask)
+    return () => removeEventListener('beforeunload', ask)
+  }, [host])
+}
+
 function useTelling({ surface, session, saving }: Host): void {
   const saved = useStore(saving.store, ({ state }) => state)
   const open = useStore(session.drafts.store, (held) => held.open)
@@ -29,7 +39,8 @@ function useHearing(host: Host): void {
     const { surface, session, saving, frame } = host
     let warned = false
     const home = async () => {
-      if ((await saving.now()) || warned) return surface.send('home')
+      host.place.now()
+      if (((await saving.now()) && !isLosing(host)) || warned) return surface.send('home')
       warned = true
       frame.set({ told: say(['Your last changes are not saved. Click once more to leave without them.', 'Deine letzten Änderungen sind nicht gespeichert. Klicke noch einmal, um ohne sie zu gehen.']) })
     }
@@ -56,6 +67,7 @@ function useHearing(host: Host): void {
 }
 
 export function useBar(host: Host): void {
+  useAsking(host)
   useTelling(host)
   useHearing(host)
 }

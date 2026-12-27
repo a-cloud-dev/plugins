@@ -1,5 +1,5 @@
 {
-  "migration": 5,
+  "migration": 6,
   "floor": 0,
   "tables": [
     {
@@ -76,6 +76,14 @@
           "name": "pinned",
           "type": "bool",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "page",
+          "type": "i32",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null

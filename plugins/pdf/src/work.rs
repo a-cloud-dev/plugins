@@ -27,6 +27,7 @@ pub struct Editor {
     pub name: String,
     pub version: String,
     pub size: u64,
+    pub page: i32,
     pub writable: bool,
     pub person: String,
     pub signature: Option<String>,
@@ -61,6 +62,13 @@ pub fn openable(file: &str) -> Result<Entry> {
     Ok(entry)
 }
 
+pub fn keep_page(file: &str, page: i32) -> Result<()> {
+    if page < 0 {
+        return Err(Error::invalid("this page does not exist"));
+    }
+    model::keep_page(&openable(file)?.id, page)
+}
+
 fn added(file: &str) -> Result<Added> {
     let entry = files::get(file)?;
     let kind = parts(&entry.name).1.to_lowercase();
@@ -89,6 +97,7 @@ pub fn screen(file: &str, other: Option<&str>) -> Result<Answer> {
         name: entry.name,
         version: entry.version,
         size: entry.size,
+        page: model::page(&entry.id)?,
         writable: entry.writable,
         person: me()?.name,
         signature: model::signature()?,

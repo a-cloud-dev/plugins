@@ -12,9 +12,13 @@ const field = (parts: Partial<Field>) => ({ name: 'Feld', kind: 'text', signed: 
 const options = ['Bern', 'Wien', 'Graz'].map((name) => ({ value: name.toLowerCase(), name }))
 
 function drawn(...fields: Field[]): string {
+  return drawnWith('select', ...fields)
+}
+
+function drawnWith(tool: string, ...fields: Field[]): string {
   const allows = { fill: true }
-  const session = { store: new Store({ view: { fields, state: { allows } } }), drafts: new Drafts() }
-  const host = { session, file: { writable: true }, frame: new Store({ tool: 'select', panel: null }) } as unknown as Host
+  const session = { store: new Store({ view: { fields, comments: [], state: { allows } } }), drafts: new Drafts() }
+  const host = { session, file: { writable: true }, frame: new Store({ tool, panel: null }) } as unknown as Host
   return renderToStaticMarkup(
     <LocaleContext value="de">
       <HostContext value={host}>
@@ -49,4 +53,17 @@ test('an amount reads as the form wants it', () => {
 test('every kind of field is drawn, empty and filled', () => {
   for (const kind of ['text', 'check', 'radio', 'button', 'choice', 'list', 'signature'] as const)
     for (const value of [[], ['bern']]) for (const parts of [{}, { several: true }, { editable: true }, { manyLines: true }, { readOnly: true }]) expect(() => drawn(field({ kind, value, options, ...parts }))).not.toThrow()
+})
+
+test('the fields stay on the page while a signature is placed, but do not catch its click', () => {
+  const [placing, drawing] = [drawnWith('sign', field({ value: ['Bern'] })), drawnWith('draw', field({ value: ['Bern'] }))]
+
+  expect(placing).toContain('value="Bern"')
+  expect(placing).toMatch(/class="fields"[^>]*inert/)
+  expect(drawnWith('select', field({}))).not.toContain('inert')
+  expect(drawing).toBe('')
+})
+
+test('fields lie on white paper, also in the dark look', () => {
+  expect(drawn(field({ kind: 'check' }))).toMatch(/class="fields" style="color-scheme:light"/)
 })

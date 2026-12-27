@@ -53,7 +53,7 @@ function useAdding(file: string, added: Added | null, surface: ReturnType<typeof
   }
 }
 
-export function Editor({ file = '', name = '', version = '', size = 0, writable = false, person = '', signature = null, stamps = [], habits = {}, added = null }: Partial<Props>) {
+export function Editor({ file = '', name = '', version = '', size = 0, page = 0, writable = false, person = '', signature = null, stamps = [], habits = {}, added = null }: Partial<Props>) {
   const t = useT()
   const call = useCall()
   const visit = useVisit()
@@ -96,6 +96,7 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
   }
   const hear = ({ type, data }: Message) => {
     if (type === 'state') setBar(data as BarState)
+    if (type === 'place') void call('post', post(`/edit/${file}/place`), { page: Number(data) })
     if (type === 'home') void visit('get', get('/'))
     if (type === 'again') void reopen()
     if (type === 'save') void save(keptOf(data).uploads, String((data as { version?: string }).version))
@@ -109,7 +110,7 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
   return (
     <Page title={name} fill nav="none" unsaved={bar?.losing ?? false}>
       <Bar file={file} name={name} told={bar} surface={surface} />
-      <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, version, size, writable, person, signature, stamps, habits }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
+      <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, version, size, page, writable, person, signature, stamps, habits }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
       <FilePicker
         key={asked}
         label={t('folder')}

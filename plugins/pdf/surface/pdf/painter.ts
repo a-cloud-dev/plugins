@@ -12,6 +12,8 @@ export class Painter {
   private pixels = 0
   private busy = false
   times: number[] = []
+  private begun: () => void = () => undefined
+  readonly first = new Promise<void>((resolve) => (this.begun = resolve))
 
   constructor(private picture: Draw) {}
 
@@ -52,6 +54,7 @@ export class Painter {
       this.times.push(performance.now() - start)
       this.keep(asked.key, picture)
       asked.draw(picture)
+      this.begun()
     } catch {
       this.waiting.delete(owner)
     }

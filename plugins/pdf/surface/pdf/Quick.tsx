@@ -4,6 +4,7 @@ import { IconButton } from '../ui/Button.tsx'
 import { openPanel, takeTool, useFrame, useHost, useMay } from './host.ts'
 import type { Tool } from './model.ts'
 import { LookPicker } from './LookPicker.tsx'
+import { markOrTake } from './layers/Marks.tsx'
 
 type Entry = { tool: Tool; words: Words; icon: LucideIcon; keys: string; also?: readonly Tool[] }
 
@@ -29,7 +30,7 @@ export function Quick() {
   return (
     <div className="quick" role="toolbar" aria-orientation="vertical" aria-label={say(['Quick tools', 'Schnelle Werkzeuge'])}>
       {QUICK.map((entry) => (
-        <IconButton key={entry.tool} icon={entry.icon} words={entry.words} keys={entry.keys} pressed={tool === entry.tool || entry.also?.includes(tool) === true} off={!may && entry.tool !== 'select'} onPress={() => takeTool(host, entry.tool)} />
+        <IconButton key={entry.tool} icon={entry.icon} words={entry.words} keys={entry.keys} pressed={tool === entry.tool || entry.also?.includes(tool) === true} off={!may && entry.tool !== 'select'} onPress={() => markOrTake(host, entry.tool)} />
       ))}
       <IconButton icon={Signature} words={['Sign', 'Unterschreiben']} pressed={tool === 'sign'} off={!may} onPress={sign} />
       <LookPicker />

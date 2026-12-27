@@ -88,3 +88,13 @@ test('a visit that did not arrive leaves the editor as it is, and its words are 
   expect(await again()).not.toBe(before)
   page.close()
 })
+
+test('the place where reading stopped is handed to the editor and kept from it', async () => {
+  const page = await openPage({ view: 'Editor', data: { file: '4', name: 'Trip.pdf', version: '1', size: 9, page: 41, writable: false, person: 'Pia Nord' } })
+  expect(page.find('Surface').props['data']).toMatchObject({ page: 41 })
+
+  await page.fire(page.find('Surface'), 'message', { type: 'place', data: 57 })
+
+  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/edit/4/place', data: { page: 57 } })
+  page.close()
+})

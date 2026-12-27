@@ -7,8 +7,10 @@ export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'refused' 
 type Work = { name: string; settled: () => Promise<unknown>; bytes: () => Promise<Uint8Array<ArrayBuffer>>; version: () => string; kept: (version: string) => void; newer: () => Promise<boolean> }
 type Answer = { outcome: string; version: string | null }
 
-const REST_MS = 1500
-const LONGEST_MS = 10_000
+const REST_MS = 500
+const LONGEST_MS = 3000
+const SHARE = 5
+const LONGEST_PAUSE_MS = 30_000
 const AGAIN_MS = 15_000
 const TRIES = 5
 const OVER: readonly string[] = ['conflict', 'refused'] satisfies SaveState[]
@@ -22,6 +24,7 @@ export class Saving {
   readonly store: Store<{ state: SaveState }>
   readonly made = new Store<{ here: boolean; waiting: Made | null; given: string | null }>({ here: false, waiting: null, given: null })
   private changedAt = 0
+  private freeAt = 0
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
   private running: Promise<void> | null = null
@@ -44,7 +47,8 @@ export class Saving {
     if (state === 'saving') return void (this.again = true)
     if (state === 'saved') this.changedAt = Date.now()
     this.store.set({ state: 'changed' })
-    this.plan(Math.min(REST_MS, Math.max(0, this.changedAt + LONGEST_MS - Date.now())))
+    const now = Date.now()
+    this.plan(Math.max(0, this.freeAt - now, Math.min(REST_MS, this.changedAt + LONGEST_MS - now)))
   }
 
   async now(): Promise<boolean> {
@@ -129,7 +133,9 @@ export class Saving {
     if (this.timer) clearTimeout(this.timer)
     this.again = false
     this.store.set({ state: 'saving' })
+    const began = Date.now()
     const { outcome, version } = await this.together()
+    this.freeAt = Math.min(began + SHARE * (Date.now() - began), Date.now() + LONGEST_PAUSE_MS)
     if (outcome === 'saved') {
       this.work.kept(version ?? this.work.version())
       this.store.set({ state: 'saved' })

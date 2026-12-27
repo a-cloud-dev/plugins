@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { Session } from '../pdf/session.ts'
 
 const VIEW = { pages: [], comments: [], fields: [], state: {} }
@@ -66,4 +66,69 @@ test('a change counts as unsaved from its first moment, also while the editor lo
   held[0]?.()
   await done
   expect(working()).toBe(0)
+})
+
+const FILE = () => ({ name: 'Trip.pdf', person: 'Ada Example', bytes: new Uint8Array([37]) })
+const ACTED = { changed: true, view: VIEW, notices: [], redraw: [] }
+
+test('the tools are loaded ahead and the first change needs no line any more', async () => {
+  const answering = { call: async (method: string) => (method === 'act' ? ACTED : VIEW), stop: () => undefined } as never
+  let line = true
+  const start = vi.fn(async () => (line ? answering : Promise.reject(new Error('unloaded'))))
+  const session = await Session.open(start, answering, FILE())
+  await session.warm()
+  await session.warm()
+  expect([start.mock.calls.length, session.store.get().editing]).toEqual([1, 'no'])
+  line = false
+
+  expect(await session.act({ on: 'comment', do: 'note' })).toBe(ACTED)
+  expect(start).toHaveBeenCalledOnce()
+})
+
+test('tools that cannot be loaded are told before the first change, and tried again', async () => {
+  const answering = { call: async () => VIEW, stop: () => undefined } as never
+  let line = false
+  const session = await Session.open(async () => (line ? answering : Promise.reject(new Error('unloaded'))), answering, FILE())
+  const { store } = session
+  await session.warm()
+  expect([store.get().lacking, store.get().refused]).toEqual([true, null])
+  line = true
+  await session.warm()
+
+  expect(store.get().lacking).toBe(false)
+})
+
+test('an order that looks up its aim waits for the changes of others, one with an old aim is refused', async () => {
+  let merged: (view: unknown) => void = () => undefined
+  const orders: unknown[] = []
+  const call = async (method: string, order: unknown) => {
+    if (method === 'merge') return new Promise((resolve) => (merged = resolve))
+    if (method === 'act') orders.push(order)
+    return method === 'act' ? ACTED : VIEW
+  }
+  const answering = { call, stop: () => undefined } as never
+  const session = await Session.open(async () => answering, answering, FILE())
+  await session.ready()
+  const merging = session.merge(new Uint8Array([38]))
+  await new Promise((resolve) => setTimeout(resolve))
+
+  const late = session.act(() => ({ on: 'comment', do: 'write', index: 4 }))
+  expect(await session.act({ on: 'comment', do: 'write', index: 3 })).toBe(null)
+  expect([session.store.get().working, orders]).toEqual([1, []])
+  merged(ACTED)
+  await merging
+  await late
+
+  expect(orders).toEqual([{ on: 'comment', do: 'write', index: 4 }])
+})
+
+test('a refusal goes to the one who asked, if they want it', async () => {
+  const answering = { call: async (method: string) => (method === 'act' ? Promise.reject(new Error('format: 12.')) : VIEW), stop: () => undefined } as never
+  const session = await Session.open(async () => answering, answering, FILE())
+  const told = vi.fn()
+  await session.act({ on: 'form', do: 'write' }, undefined, told)
+  expect([told.mock.calls, session.store.get().refused]).toEqual([[['format: 12.']], null])
+  await session.act({ on: 'form', do: 'write' })
+
+  expect(session.store.get().refused).toBe('format: 12.')
 })

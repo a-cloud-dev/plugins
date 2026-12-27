@@ -3,14 +3,14 @@ import { Saving } from '../core/saving.ts'
 
 type Heard = { type: string; data: unknown }
 
-function started(answers: string | string[], download: () => Promise<void> = async () => undefined) {
+function started(answers: string | string[], download: () => Promise<void> = async () => undefined, took = 1) {
   const sent: Heard[] = []
   const waiting = [answers].flat()
   let hear: (message: Heard) => void = () => undefined
   const surface = {
     send: (type: string, data: unknown = null) => {
       sent.push({ type, data })
-      if (type === 'save') setTimeout(() => hear({ type: 'saved', data: { outcome: waiting.length > 1 ? waiting.shift() : waiting[0], version: 'v2' } }), 1)
+      if (type === 'save') setTimeout(() => hear({ type: 'saved', data: { outcome: waiting.length > 1 ? waiting.shift() : waiting[0], version: 'v2' } }), took)
     },
     download,
     upload: async (name: string) => `up-${name}`,
@@ -118,4 +118,42 @@ test('news are taken in at rest, and a change made meanwhile is still saved', as
   await vi.advanceTimersByTimeAsync(2000)
 
   expect([sent.length, newer.mock.calls.length, saving.store.get().state]).toEqual([1, 1, 'saved'])
+})
+
+async function minute(saving: Saving): Promise<void> {
+  for (let at = 0; at < 60_000; at += 250) {
+    saving.changed()
+    await vi.advanceTimersByTimeAsync(250)
+  }
+}
+
+test('a change is on its way half a second later, and every three seconds while changes go on', async () => {
+  const { sent, saving } = started('saved')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(400)
+  expect(sent.length).toBe(0)
+  await vi.advanceTimersByTimeAsync(150)
+  expect(sent.length).toBe(1)
+
+  await minute(saving)
+
+  expect(sent.length).toBeGreaterThanOrEqual(18)
+  expect(sent.length).toBeLessThanOrEqual(22)
+})
+
+test('a large file takes no more than a fifth of the time, and leaving does not wait for that', async () => {
+  const { sent, saving } = started('saved', undefined, 1000)
+  await minute(saving)
+  expect(sent.length).toBeGreaterThanOrEqual(9)
+  expect(sent.length).toBeLessThanOrEqual(13)
+
+  await vi.advanceTimersByTimeAsync(10_000)
+  const before = sent.length
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(1100)
+  saving.changed()
+  void saving.now()
+  await vi.advanceTimersByTimeAsync(1100)
+
+  expect(sent.length - before).toBe(2)
 })

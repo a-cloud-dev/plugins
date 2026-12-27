@@ -76,6 +76,28 @@ export function Reading() {
   )
 }
 
+export function Lacking() {
+  const { file, session } = useHost()
+  const say = useWords()
+  const lacking = useSession((state) => state.lacking)
+  useEffect(() => {
+    if (!lacking) return
+    const again = () => void session.warm()
+    addEventListener('online', again)
+    return () => removeEventListener('online', again)
+  }, [lacking, session])
+  if (!lacking || !file.writable) return null
+  return (
+    <Bar alert>
+      <CloudAlert size={16} aria-hidden />
+      <p>{say(['You can read this file, but not change it yet: the tools for that could not be loaded. Check your connection.', 'Du kannst diese Datei lesen, aber noch nicht ändern: Die Werkzeuge dafür ließen sich nicht laden. Prüfe deine Verbindung.'])}</p>
+      <button type="button" className="filled" onClick={() => void session.warm()}>
+        {say(['Try again', 'Noch einmal versuchen'])}
+      </button>
+    </Bar>
+  )
+}
+
 export function Crashed() {
   const { surface } = useHost()
   const say = useWords()

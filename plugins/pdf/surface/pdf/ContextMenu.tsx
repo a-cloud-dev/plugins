@@ -80,7 +80,7 @@ function useThingEntries(host: Host, spot: Spot | null): Entry[] {
   const url = link && 'url' in link.to ? link.to.url : null
   const write = () => {
     if (!comment) return
-    host.frame.set({ comment: { page: comment.page, index: comment.index }, writing: true })
+    host.frame.set({ comment: { page: comment.page, index: comment.index }, writing: 'text' })
     openRail(host, 'comments')
   }
   return [

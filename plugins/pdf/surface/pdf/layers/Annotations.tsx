@@ -58,7 +58,7 @@ function Bar({ comment, scale }: { comment: Comment; scale: number }) {
         words={['Write a comment', 'Kommentar schreiben']}
         onPress={() => {
           openRail(host, 'comments')
-          host.frame.set({ writing: true })
+          host.frame.set({ writing: 'text' })
         }}
       />
       <IconButton icon={Trash2} words={['Delete', 'Löschen']} keys="Delete" onPress={() => removeComment(host, comment)} />

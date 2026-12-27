@@ -11,7 +11,7 @@ import { HostContext, newFrame, useFrame, useHost, type Host, type Panel } from 
 import { useKeys } from './keys.ts'
 import { foundAgain, reached, sameComment } from './model.ts'
 import { drawnOf } from './signature.ts'
-import { Unsaved, Crashed, Cut, Notices, Reading, Scripted, Signed, Told } from './Notices.tsx'
+import { Unsaved, Crashed, Cut, Lacking, Notices, Reading, Scripted, Signed, Told } from './Notices.tsx'
 import { Organise } from './Organise.tsx'
 import { Pages, QUIETLY, type Goer } from './Pages.tsx'
 import { PressPanel } from './panels/PressPanel.tsx'
@@ -30,6 +30,7 @@ import { Waiting } from './Where.tsx'
 import { MeasurePanel } from './panels/MeasurePanel.tsx'
 import { ScanPanel } from './panels/ScanPanel.tsx'
 import { SignPanel } from './panels/SignPanel.tsx'
+import { PlaceKeeper } from './place.ts'
 import { PrintDialog } from './PrintDialog.tsx'
 import { ReadingBar } from './Reading.tsx'
 import { Quick } from './Quick.tsx'
@@ -48,13 +49,15 @@ type Props = { surface: SurfaceArea<OpenFile>; session: Session; saving: Saving;
 const PANELS: Partial<Record<Panel, () => ReactNode>> = { all: AllTools, comment: CommentPanel, sign: SignPanel, export: ExportPanel, compress: CompressPanel, protect: ProtectPanel, combine: CombinePanel, edit: EditPanel, form: FormPanel, redact: RedactPanel, compare: ComparePanel, access: AccessPanel, press: PressPanel, scan: ScanPanel, measure: MeasurePanel }
 
 function hostOf({ surface, session, saving, live }: Props, goer: Goer): Host {
+  const frame = newFrame({ signature: drawnOf(surface.data.signature), stamps: surface.data.stamps.map(stampOf), habits: surface.data.habits, page: surface.data.page })
   const host: Host = {
     surface,
     session,
     saving,
     live,
     file: surface.data,
-    frame: newFrame(drawnOf(surface.data.signature), surface.data.stamps.map(stampOf), surface.data.habits),
+    frame,
+    place: new PlaceKeeper(frame, (page) => surface.send('place', page), surface.data.page),
     go: (to) => goer.current(to),
     follow: (to) => {
       if (reached(to)) return goer.current(to)
@@ -115,11 +118,13 @@ function Frame({ goer }: { goer: Goer }) {
   useKeys(host, useWords())
   useOneSheet(host)
   useEffect(() => {
-    const hidden = () => void (document.visibilityState === 'hidden' && host.saving.now())
-    const left = () => void host.saving.now()
+    const { place, saving } = host
+    const stop = place.start()
+    const hidden = () => void (document.visibilityState === 'hidden' && (place.now(), saving.now()))
+    const left = () => (place.now(), void saving.now())
     document.addEventListener('visibilitychange', hidden)
     addEventListener('blur', left)
-    return () => (document.removeEventListener('visibilitychange', hidden), removeEventListener('blur', left))
+    return () => (stop(), document.removeEventListener('visibilitychange', hidden), removeEventListener('blur', left))
   }, [host])
   useEffect(() => host.surface.onFocus(() => document.querySelector<HTMLElement>('.pages, .organise [aria-current=page]')?.focus(QUIETLY)), [host])
   useEffect(() => {
@@ -127,11 +132,12 @@ function Frame({ goer }: { goer: Goer }) {
     session.onMerged = (was) => {
       const { comment, writing } = frame.get()
       const again = foundAgain(was.find((entry) => sameComment(entry, comment)), session.store.get().view.comments)
-      frame.set({ piece: null, writer: null, comment: again, writing: writing && again !== null, field: null, sheets: new Set() })
+      frame.set({ piece: null, writer: null, comment: again, writing: again && writing, field: null, sheets: new Set() })
     }
     const { start } = session.store.get().view
-    if (reached(start)) host.go(start)
+    if (reached(start) && host.file.page === 0) host.go(start)
     if (session.guarded || (host.file.writable && session.hasFields)) void session.ready()
+    else if (host.file.writable) void session.painter.first.then(() => session.warm())
   }, [host])
   return (
     <div className={`editor ${reading ? 'reading' : ''}`}>
@@ -140,6 +146,7 @@ function Frame({ goer }: { goer: Goer }) {
       <Cut />
       <Scripted />
       <Reading />
+      <Lacking />
       <Signed />
       <Notices />
       <Waiting />

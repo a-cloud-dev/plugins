@@ -3,6 +3,7 @@ import { APPLE, type Speak } from '../core/words.ts'
 import { step } from './finding.ts'
 import { readIn, takeTool, turnTo, type Host } from './host.ts'
 import { removeComment } from './layers/Annotations.tsx'
+import { markOrTake } from './layers/Marks.tsx'
 import { nextArea } from './areas.ts'
 import { stepped } from './layout.ts'
 import { backOne, endPath } from './measuring.ts'
@@ -89,7 +90,7 @@ function plain(host: Host, key: string): boolean {
   }
   const tool = TOOLS[key.toLowerCase()]
   if (!tool || (!host.file.writable && tool !== 'select' && tool !== 'hand')) return false
-  takeTool(host, tool)
+  markOrTake(host, tool)
   return true
 }
 
