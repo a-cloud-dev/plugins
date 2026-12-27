@@ -131,6 +131,7 @@ function views(model: Model): Own {
   const pane = (name: Pane) => ({ open }: Params) => change({ pane: frame.pane === name && !open ? null : name })
   return {
     ...Object.fromEntries(PANES.map((name) => [name, pane(name)])),
+    newComment: () => change({ pane: 'comments', remark: frame.remark ?? '' }),
     'pane:format': () => change({ pane: 'format' }),
     mode: ({ mode }) => {
       if (state.view.target.kind !== 'slides') void session.run('view.closeMaster')

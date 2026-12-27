@@ -60,7 +60,7 @@ function useZoom(frame: FrameState, session: WordSession): number {
 }
 
 function useFrame(session: WordSession) {
-  const [held, setHeld] = useState<FrameState>({ pane: null, navigation: false, ruler: innerWidth > PHONE, zoom: 1, fit: innerWidth < 860 ? 'width' : null, white: false, ink: NO_INK, cropping: null, before: null })
+  const [held, setHeld] = useState<FrameState>({ pane: null, navigation: false, ruler: innerWidth > PHONE, zoom: 1, fit: innerWidth < 860 ? 'width' : null, white: false, ink: NO_INK, cropping: null, before: null, remark: null })
   const setFrame = useCallback((change: Partial<FrameState>) => setHeld((before) => ({ ...before, ...change })), [])
   const zoom = useZoom(held, session)
   useEffect(() => {
@@ -91,6 +91,7 @@ function ownActions(session: WordSession, frame: FrameState, setFrame: (change: 
   return {
     ...Object.fromEntries(PANES.map((name) => [name, pane(name)])),
     ...inkActions(session, frame.ink, (ink) => setFrame({ ink })),
+    newComment: () => setFrame({ pane: 'comments', remark: frame.remark ?? '' }),
     navigation: () => setFrame({ navigation: !frame.navigation }),
     whitePage: () => setFrame({ white: !frame.white }),
     ruler: () => setFrame({ ruler: !frame.ruler }),

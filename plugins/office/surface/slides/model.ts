@@ -26,6 +26,7 @@ export type FrameState = {
   point: number | null
   reuse: { name: string; data: string } | null
   told: Words | null
+  remark: string | null
 }
 
 export type Named = { id: string; label: string; options: readonly string[]; category?: string; class?: string; duration?: number }

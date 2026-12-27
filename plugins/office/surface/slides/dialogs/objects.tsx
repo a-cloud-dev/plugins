@@ -1,6 +1,6 @@
 import type { Words } from '../../core/words.ts'
 import { DataGrid, dataOf, rowsOf } from '../../ui/DataGrid.tsx'
-import { amount, check, choice, only, send, sendAll, text, type Make } from './send.ts'
+import { amount, check, choice, only, send, text, type Make } from './send.ts'
 
 const POSITION: Words = ['Position', 'Position']
 
@@ -82,20 +82,4 @@ const trim: Make = (model) => {
   }
 }
 
-const newComment: Make = (model) => {
-  const at = model.state.view.shapes[0]
-  return {
-    words: ['New comment', 'Neuer Kommentar'],
-    submit: ['Comment', 'Kommentieren'],
-    start: { text: '' },
-    fields: [text('text', ['Comment', 'Kommentar'], { long: true })],
-    done: async ({ text: written }) => {
-      if (!String(written).trim()) return ''
-      const refused = await sendAll(model, [['comment.add', { text: written, ...(at ? { x: at.place.x + at.place.w, y: at.place.y } : {}) }]])
-      if (!refused) model.change({ pane: 'comments' })
-      return refused
-    },
-  }
-}
-
-export const OBJECTS: Readonly<Record<string, Make>> = { sizePosition, 'dialog:sizePosition': sizePosition, altText, compress, chartTitle, chartData, trim, newComment }
+export const OBJECTS: Readonly<Record<string, Make>> = { sizePosition, 'dialog:sizePosition': sizePosition, altText, compress, chartTitle, chartData, trim }

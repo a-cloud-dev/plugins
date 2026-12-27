@@ -222,6 +222,8 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 .thread time, .soft { color: var(--muted-foreground); font-size: 12px; }
 .thread footer { display: flex; gap: 6px; align-items: center; }
 .thread .reply { flex: 1; }
+.draft textarea { resize: vertical; }
+.draft footer { display: flex; justify-content: flex-end; gap: 8px; }
 .thread.delete p { text-decoration: line-through; }
 .thread.delete .soft { display: inline-block; text-decoration: none; }
 .proof { width: 100%; min-height: 96px; field-sizing: content; max-height: 50vh; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); color: var(--foreground); font: inherit; line-height: 1.5; resize: vertical; }

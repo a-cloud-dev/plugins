@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { opened, test } from './opened.mjs'
+import { opened, savedFrom, test } from './opened.mjs'
+import { part } from './zip.mjs'
 
 test('a cell that has a comment is answered, never written over, and a note is edited', async () => {
   const at = await opened('blank-de.xlsx', '.cells canvas')
@@ -36,3 +37,27 @@ test('a cell that has a comment is answered, never written over, and a note is e
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })
+
+for (const [file, drawn, kept] of [['report-de.docx', '.sheet', 'word/comments.xml'], ['pitch-de.pptx', '.stage', 'ppt/comments/comment1.xml']]) {
+  test(`a new comment is typed beside the page of ${file}, not in a window, and survives closing the pane`, async () => {
+    const at = await opened(file, drawn)
+    const pane = at.frame.getByRole('complementary', { name: 'Kommentare' })
+    const draft = pane.getByRole('textbox', { name: 'Neuer Kommentar' })
+    await at.tab('Überprüfen')
+    await at.press('Neuer Kommentar')
+    await draft.waitFor()
+    assert.equal(await at.frame.getByRole('dialog').count(), 0)
+    await at.page.keyboard.type('Stimmt die Zahl?')
+    await at.page.keyboard.press('Enter')
+    await at.page.keyboard.type('Bitte prüfen.')
+    await pane.getByRole('button', { name: 'Schließen' }).click()
+    await at.press('Neuer Kommentar')
+    assert.equal(await draft.inputValue(), 'Stimmt die Zahl?\nBitte prüfen.')
+    await at.page.keyboard.press('ControlOrMeta+Enter')
+    await draft.waitFor({ state: 'detached' })
+    await pane.locator('article p').getByText('Bitte prüfen.').waitFor()
+    assert.match(part(await savedFrom(at), kept), /Stimmt die Zahl/)
+    assert.deepEqual(at.refused, [])
+    await at.page.close()
+  })
+}

@@ -1,9 +1,11 @@
 import { Check, MessageSquarePlus, Trash2, Undo2 } from 'lucide-react'
 import { use, useEffect, useState } from 'react'
 import { LocaleContext, useWords } from '../../core/words.ts'
+import { Draft } from '../../ui/Draft.tsx'
 import { Pane } from '../../ui/Pane.tsx'
 import { Reply } from '../../ui/Reply.tsx'
 import { shownTime } from '../../ui/time.ts'
+import { sendAll } from '../dialogs/send.ts'
 import type { Model } from '../model.ts'
 
 type Said = { author: string; text: string; date: string }
@@ -65,9 +67,14 @@ function Thread({ model, remark }: { model: Model; remark: Remark }) {
 export function Comments({ model, onClose }: { model: Model; onClose: () => void }) {
   const say = useWords()
   const remarks = useRemarks(model)
+  const { remark } = model.frame
+  const at = model.state.view.shapes[0]
+  const add = (text: string) => sendAll(model, [['comment.add', { text, ...(at ? { x: at.place.x + at.place.w, y: at.place.y } : {}) }]])
   return (
     <Pane words={['Comments', 'Kommentare']} onClose={onClose}>
-      {model.readOnly ? null : (
+      {model.readOnly ? null : remark !== null ? (
+        <Draft text={remark} onChange={(text) => model.change({ remark: text })} onSend={add} />
+      ) : (
         <button type="button" onClick={() => model.run({ id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'] })}>
           <MessageSquarePlus size={15} aria-hidden /> {say(['New comment', 'Neuer Kommentar'])}
         </button>
