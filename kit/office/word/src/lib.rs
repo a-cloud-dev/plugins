@@ -26,6 +26,7 @@ mod quotes;
 mod samples;
 mod spelling;
 mod styles;
+mod tables;
 mod together;
 mod twins;
 mod view;

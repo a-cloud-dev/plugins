@@ -1,4 +1,5 @@
 mod steps;
+mod tables;
 
 use office_word::Editor;
 use serde_json::{Value, json};

@@ -15,6 +15,7 @@ import { cssScale, Painter } from './painter.ts'
 import { GAP, place, pageAt, tilesOf, within, type Placed, type Tile } from './places.ts'
 import { Waves } from './Waves.tsx'
 import type { Box, TabKind, WordSession } from './session.ts'
+import { useTables } from './tables/useTables.ts'
 
 type Props = { model: Model; zoom: number; dark: boolean; readOnly: boolean; field: RefObject<HTMLTextAreaElement | null>; onPage: (page: number) => void }
 
@@ -159,6 +160,7 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
     return at ? { page: at.page, x: (x - at.left) / css, y: (y - at.top) / css } : null
   }
   const { down, move, up } = usePointer(session, spot, field, readOnly)
+  const tables = useTables({ session, drawn: `${view.revision}:${view.story}:${sizes}`, readOnly: readOnly || model.frame.ink.tool !== null, css, spot })
   const caret = view.caret && boxStyle([view.caret[0], view.caret[1], view.caret[2], 0, view.caret[3]], layout.placed, css, left)
   useFollowCaret(area, caret, view.revision)
   const current = pageAt(layout.placed, shown.top + shown.height / 3)?.page ?? 0
@@ -181,12 +183,14 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
   const seen = within(layout.placed, shown.top - AHEAD, shown.top + shown.height + AHEAD)
   const isSeen = ([page]: Box) => page >= (seen[0]?.page ?? 0) && page <= (seen.at(-1)?.page ?? 0)
   const framed = view.object && layout.placed[view.object.page]
+  const { stroke } = tables
+  const drawn = stroke && boxStyle([tables.page, stroke.x, stroke.y, stroke.width, stroke.height], layout.placed, css, left)
   return (
     <div className={ruled ? 'work ruled' : 'work'}>
       {ruled ? <Corner kind={kind} onKind={setKind} /> : null}
       {ruled ? <Ruler model={model} css={css} left={left} scrolled={shown.left} readOnly={readOnly} dark={dark} kind={kind} /> : null}
       {ruled ? <SideRuler model={model} css={css} at={layout.placed[current]} scrolled={shown.top} readOnly={readOnly} dark={dark} /> : null}
-      <div className="pages" ref={area} onKeyDown={() => setMini(false)} onPointerDown={(event) => (setMini(false), void down(event))} onPointerMove={move} onPointerUp={(event) => (up(), setMini(event.pointerType === 'mouse'))} onPointerCancel={up} onContextMenu={(event) => void context(event)}>
+      <div className="pages" ref={area} style={{ cursor: tables.cursor }} onKeyDown={() => setMini(false)} onPointerDown={(event) => (setMini(false), tables.press(event) || void down(event))} onPointerMove={(event) => tables.move(event) || (move(event), void tables.hover(event))} onPointerUp={(event) => tables.release(event) || (up(), setMini(event.pointerType === 'mouse'))} onPointerCancel={() => (tables.cancel(), up())} onContextMenu={(event) => void context(event)}>
         <div className="paper" style={{ height: layout.height, width: Math.max(layout.width + (flows ? 0 : 24), shown.width) }}>
           {seen.map((at) => (
             <Sheet key={at.page} at={at} painter={painter} scale={css} left={left} shown={shown} />
@@ -198,6 +202,7 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
                 const style = isSeen(box) && boxStyle(box, layout.placed, css, left)
                 return style ? <i key={index} className="marked" style={style} /> : null
               })}
+          {drawn ? <i className={drawn.height ? 'table-line down' : 'table-line'} style={drawn} /> : null}
           {cropping && view.object && framed ? <Crop session={session} held={cropping} object={view.object} at={framed} css={css} left={left} onDone={() => model.setFrame(uncropped(model.frame))} /> : null}
           {view.object && framed && !cropping ? <ObjectFrame session={session} object={view.object} at={framed} css={css} left={left} readOnly={readOnly} /> : null}
           <Others session={session} area={area} placed={layout.placed} isSeen={isSeen} styled={(box) => boxStyle(box, layout.placed, css, left)} />

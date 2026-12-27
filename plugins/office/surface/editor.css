@@ -93,6 +93,8 @@ html.dark .sheet { background: #202024; }
 html.dark .wave path { stroke: #ff7a72; }
 .marked { position: absolute; background: var(--select); pointer-events: none; }
 .caret { position: absolute; width: 0; border-left: 1.5px solid #111; pointer-events: none; animation: blink 1.06s steps(1) infinite; }
+.table-line { position: absolute; border-top: 1px dashed var(--tint); pointer-events: none; }
+.table-line.down { border-top: 0; border-left: 1px dashed var(--tint); }
 html.dark .caret { border-color: #eee; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }

@@ -34,9 +34,21 @@ export async function opened(file, drawn, name = '', words = true, at = '', prep
   return { page, frame, tab, press, gone, refused }
 }
 
+const CALM_MS = 300
+
 export async function savedFrom(at) {
   await at.page.keyboard.press('ControlOrMeta+s')
-  const uploads = () => at.frame.locator('body').evaluate(() => window.uploads)
-  while (!(await uploads()).length) await at.page.waitForTimeout(20)
-  return (await uploads()).at(-1)
+  return at.frame.locator('body').evaluate(
+    (_body, calm) =>
+      new Promise((ready) => {
+        let since = Date.now()
+        const look = setInterval(() => {
+          if (window.heard.bar?.state !== 'saved' || !window.uploads.length) since = Date.now()
+          if (Date.now() - since < calm) return
+          clearInterval(look)
+          ready(window.uploads.at(-1))
+        }, 20)
+      }),
+    CALM_MS,
+  )
 }

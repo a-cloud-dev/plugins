@@ -27,6 +27,7 @@ use crate::proof::{MEND, TEXTS};
 use crate::quotes::INSERT;
 use crate::spelling::OWN;
 use crate::styles::STYLES;
+use crate::tables::TABLES;
 use crate::together::Word;
 
 const ASKED: &[&str] = &["view.state"];
@@ -115,7 +116,7 @@ impl Editor {
             FOLLOW => self.follow(),
             PICTURE => Ok(self.picture()),
             CELLS => self.delete_cells(params),
-
+            TABLES => Ok(self.tables(params)),
             _ => return None,
         })
     }
