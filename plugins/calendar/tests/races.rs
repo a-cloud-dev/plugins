@@ -43,3 +43,33 @@ fn a_calendar_deleted_while_it_is_shown_takes_only_itself_away() {
         assert!(!w.read("/calendars").to_string().contains("Band"));
     }
 }
+
+#[test]
+fn a_second_step_of_an_export_goes_on_where_the_first_one_ended() {
+    let mut w = World::new();
+    let own = w.own();
+    let begun = w.call(Method::Post, "/exports", &json!({"calendar": own}));
+    let path = format!("/exports/{}", begun["id"]);
+    let session = w.app.session();
+    let step = move || {
+        let mut other = World {
+            read_mails: 0,
+            app: session.open().expect("a second session"),
+        };
+        other.call(Method::Post, &path, &json!({}))
+    };
+
+    let stepping = w.app.run(|| {
+        statement(r#"UPDATE "export" SET "state" = jsonb_set("state", '{sheets,0,read}', '77')"#)
+            .execute()?;
+        let stepping = thread::spawn(step);
+        thread::sleep(Duration::from_millis(1500));
+        Ok(stepping)
+    });
+    stepping.expect("written").join().expect("an answer");
+
+    let kept = w.app.run(|| {
+        statement(r#"SELECT 1 FROM "export" WHERE "state" #> '{sheets,0,read}' = '77'"#).execute()
+    });
+    assert_eq!(kept.expect("read"), 1);
+}
