@@ -9,5 +9,5 @@ const reactOfTheKit = dirname(createRequire(realpathSync(here('./node_modules/@a
 
 export default defineConfig({
   resolve: { alias: { '@': here('./page/logic'), react: reactOfTheKit } },
-  test: { include: ['page/**/*.test.ts'] },
+  test: { include: ['page/**/*.test.ts'], env: { TZ: 'UTC' } },
 })
