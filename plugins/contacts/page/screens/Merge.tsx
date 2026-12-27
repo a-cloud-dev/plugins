@@ -48,6 +48,7 @@ function Suggestion({ group, act, books }: { group: Group; act: Act; books: bool
 
 export function Merge({ frame, suggestions }: MergeData) {
   const t = useT()
+  const visit = useVisit()
   const act = useAct()
   const { groups, total, sure, page, pages } = suggestions
   const here = withQuery('/merge', { page })
@@ -73,7 +74,7 @@ export function Merge({ frame, suggestions }: MergeData) {
       {groups.map((group) => (
         <Suggestion key={idsOf(group).join()} group={group} act={act} books={frame.books.length > 1} />
       ))}
-      <Pager path="/merge" events={{ page, pages }} />
+      <Pager events={{ page, pages }} onGo={(to) => void visit('get', withQuery('/merge', { page: to }))} />
     </Frame>
   )
 }

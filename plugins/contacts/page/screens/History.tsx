@@ -66,7 +66,7 @@ export function History({ frame, deeds }: HistoryData) {
       )}
       {asking ? <Back busy={act.busy} onRun={(at) => void back(at)} onCancel={() => ask(false)} /> : null}
       {deeds.total === 0 ? null : <DeedList deeds={deeds.rows} books={frame.books.length > 1} onUndo={(deed) => void undo(deed)} />}
-      <Pager path="/history" events={deeds} />
+      <Pager events={deeds} onGo={(to) => void visit('get', withQuery('/history', { page: to }))} />
     </Frame>
   )
 }

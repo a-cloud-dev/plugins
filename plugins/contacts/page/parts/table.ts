@@ -32,7 +32,7 @@ const CELLS: Record<string, (t: Texts, row: Row) => Line['cells'][number]> = {
   birthday: (t, row) => (row.birthday === '' ? '' : shownDay(t, row.birthday)),
 }
 
-const shownName = (t: Texts, row: { name: string; company: string; email: string; phone: string }): string => row.name || row.company || row.email || row.phone || t('nameless')
+export const shownName = (t: Texts, row: { name: string; company: string; email: string; phone: string }): string => row.name || row.company || row.email || row.phone || t('nameless')
 
 export function columnsOf(t: Texts, chosen: string[]): Column[] {
   const name: Column = { key: 'name', title: t('column.name'), grow: true, sortable: true }

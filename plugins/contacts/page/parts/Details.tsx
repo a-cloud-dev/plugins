@@ -1,4 +1,4 @@
-import { Button, Properties, Property, Row, Section, Text, useT } from '@a-cloud/ui'
+import { Button, Properties, Property, Row, Section, Text, useNarrow, useT } from '@a-cloud/ui'
 import { ageOn, chatPath, labelName, lines, mailPath, mapPath, phonePath, shownDay, sitePath } from '../shared/people.ts'
 import { fill, short } from '../shared/format.ts'
 import type { Fields, Labeled } from '../shared/types.ts'
@@ -32,7 +32,10 @@ function birthdayText(t: Texts, birthday: string): string {
 
 export function Ways({ fields }: { fields: Fields }) {
   const t = useT()
-  const ways = waysTo(t, fields)
+  const isPhone = useNarrow()
+  const found = waysTo(t, fields)
+  const isCall = ({ href }: { href: string }) => href.startsWith('tel:')
+  const ways = isPhone ? [...found.filter(isCall), ...found.filter((way) => !isCall(way))] : found
   if (ways.length === 0) return null
   return (
     <Row gap={2} wrap>
