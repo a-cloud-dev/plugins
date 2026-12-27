@@ -1,16 +1,12 @@
-import { BookmarkPlus, Copy, FileText, Highlighter, Link2, MessageSquare, MessageSquarePlus, Printer, RotateCw, Search, Strikethrough, Trash2, Type, Underline, type LucideIcon } from 'lucide-react'
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { useWords, type Words } from '../core/words.ts'
-import { Popup } from '../ui/Popup.tsx'
+import type { MouseEvent } from 'react'
+import { choose, type Choice } from '../core/menu.ts'
+import { speakerOf, useWords } from '../core/words.ts'
 import { spotOf } from './gesture.ts'
-import { openRail, takeTool, useFrame, useHost, useMay, useSession, type Host } from './host.ts'
+import { mayNow, openRail, takeTool, useHost, type Host } from './host.ts'
 import { removeComment } from './layers/Annotations.tsx'
 import { markChosen, noteOnChosen } from './layers/Marks.tsx'
-import type { Box, Comment, Link, Spot } from './model.ts'
+import type { Box, Chosen, Comment, Link, Spot } from './model.ts'
 import { place } from './strokes.ts'
-
-type At = { x: number; y: number; spot: Spot | null }
-type Entry = { icon: LucideIcon; words: Words; run: () => unknown; keys?: string }
 
 const UNSEEN = new Set(['Popup', 'Link', 'Widget'])
 const LONGEST = 24
@@ -24,19 +20,6 @@ export function under(spot: Spot | null, comments: readonly Comment[], links: re
   return { comment, link: links.find((held) => held.page === spot.page && held.boxes.some((box) => within(box, spot))) }
 }
 
-export function useContextMenu() {
-  const host = useHost()
-  const [at, setAt] = useState<At | null>(null)
-  const open = (event: MouseEvent<HTMLDivElement>) => {
-    const native = event.nativeEvent as PointerEvent
-    if (native.pointerType === 'touch' || (event.target as Element).closest('input, textarea, select, .popup')) return
-    event.preventDefault()
-    const spot = spotOf(event.currentTarget, event, host)
-    setAt({ x: event.clientX, y: event.clientY, spot })
-  }
-  return { at, open, close: () => setAt(null) }
-}
-
 function copied(text: string): void {
   const give = (event: ClipboardEvent) => {
     event.preventDefault()
@@ -48,118 +31,81 @@ function copied(text: string): void {
   removeEventListener('copy', give, { capture: true })
 }
 
-function useTextEntries(host: Host): Entry[] {
-  const chosen = useSession((state) => state.chosen)
-  const copy = useSession(({ view }) => view.state?.allows.copy ?? true)
-  const may = useMay('comment')
-  if (!chosen) return []
+function forText(host: Host, chosen: Chosen): Choice[] {
+  const allows = host.session.store.get().view.state?.allows
   const words = chosen.text.replace(/\s+/g, ' ').trim()
   const short = words.length > LONGEST ? `${words.slice(0, LONGEST)}…` : words
-  const seek = () => {
-    const { search } = host.frame.get()
-    host.frame.set({ search: { ...search, open: true, words } })
-  }
+  const marks: Choice[] = [
+    { icon: 'highlighter', words: ['Highlight', 'Hervorheben'], run: () => markChosen(host, 'highlight') },
+    { icon: 'underline', words: ['Underline', 'Unterstreichen'], run: () => markChosen(host, 'underline') },
+    { icon: 'strikethrough', words: ['Strike through', 'Durchstreichen'], run: () => markChosen(host, 'strike') },
+    { icon: 'comment', words: ['Comment', 'Kommentieren'], run: () => noteOnChosen(host) },
+  ]
   return [
-    ...(copy ? [{ icon: Copy, words: ['Copy', 'Kopieren'] as Words, run: () => copied(chosen.text) }] : []),
-    ...(may
-      ? [
-          { icon: Highlighter, words: ['Highlight', 'Hervorheben'] as Words, run: () => markChosen(host, 'highlight') },
-          { icon: Underline, words: ['Underline', 'Unterstreichen'] as Words, run: () => markChosen(host, 'underline') },
-          { icon: Strikethrough, words: ['Strike through', 'Durchstreichen'] as Words, run: () => markChosen(host, 'strike') },
-          { icon: MessageSquarePlus, words: ['Comment', 'Kommentieren'] as Words, run: () => noteOnChosen(host) },
-        ]
-      : []),
-    { icon: Search, words: [`Search for “${short}”`, `„${short}“ suchen`], run: seek },
+    ...((allows?.copy ?? true) ? [{ icon: 'copy', words: ['Copy', 'Kopieren'], run: () => copied(chosen.text) } satisfies Choice] : []),
+    ...(mayNow(host, 'comment') ? marks : []),
+    { icon: 'search', words: [`Search for “${short}”`, `„${short}“ suchen`], run: () => host.frame.set({ search: { ...host.frame.get().search, open: true, words } }) },
   ]
 }
 
-function useThingEntries(host: Host, spot: Spot | null): Entry[] {
-  const { comments, links } = useSession((state) => state.view)
-  const may = useMay('comment')
+function forThing(host: Host, spot: Spot | null): Choice[] {
+  const { comments, links } = host.session.store.get().view
   const { comment, link } = under(spot, comments, links)
   const url = link && 'url' in link.to ? link.to.url : null
+  const address: Choice[] = url === null ? [] : [{ icon: 'link', words: ['Copy the address', 'Adresse kopieren'], run: () => copied(url) }]
+  if (!comment || !mayNow(host, 'comment')) return address
   const write = () => {
-    if (!comment) return
     host.frame.set({ comment: { page: comment.page, index: comment.index }, writing: 'text' })
     openRail(host, 'comments')
   }
-  return [
-    ...(url === null ? [] : [{ icon: Link2, words: ['Copy the address', 'Adresse kopieren'] as Words, run: () => copied(url) }]),
-    ...(comment && may
-      ? [
-          { icon: MessageSquare, words: ['Write a comment', 'Kommentar schreiben'] as Words, run: write },
-          { icon: Trash2, words: ['Delete', 'Löschen'] as Words, run: () => removeComment(host, comment) },
-        ]
-      : []),
-  ]
+  return [...address, { icon: 'comment', words: ['Write a comment', 'Kommentar schreiben'], run: write }, { icon: 'trash', words: ['Delete', 'Löschen'], danger: true, run: () => removeComment(host, comment) }]
 }
 
-function usePageEntries(host: Host, spot: Spot | null): Entry[] {
-  const say = useWords()
-  const [comment, arrange, change] = [useMay('comment'), useMay('arrange'), useMay('change')]
-  const print = useSession(({ view }) => view.state?.allows.print ?? true)
-  const bookmarks = useSession((state) => state.view.bookmarks.length)
-  const here = spot?.page ?? host.frame.get().page
-  const mark = async () => {
-    const title = say([`Page ${here + 1}`, `Seite ${here + 1}`])
-    if ((await host.session.act({ on: 'file', do: 'addBookmark', index: bookmarks, title, page: here }))?.changed) openRail(host, 'bookmarks')
-  }
+function forPlace(host: Host, spot: Spot): Choice[] {
   const put = (tool: 'note' | 'text') => () => {
-    if (!spot) return
     takeTool(host, tool)
     return place(host, tool, spot)
   }
   return [
-    ...(spot && comment
-      ? [
-          { icon: MessageSquarePlus, words: ['Comment here', 'Hier kommentieren'] as Words, run: put('note') },
-          { icon: Type, words: ['Text here', 'Text hier einfügen'] as Words, run: put('text') },
-        ]
-      : []),
-    ...(change ? [{ icon: BookmarkPlus, words: ['Bookmark this page', 'Lesezeichen für diese Seite'] as Words, run: mark }] : []),
-    ...(arrange ? [{ icon: RotateCw, words: ['Turn this page', 'Diese Seite drehen'] as Words, run: () => host.session.act({ on: 'sheet', do: 'turn', pages: [here], by: 90 }) }] : []),
-    ...(print ? [{ icon: Printer, words: ['Print', 'Drucken'] as Words, run: host.print }] : []),
-    { icon: FileText, words: ['Properties', 'Eigenschaften'], run: () => host.frame.set({ dialog: 'about' }) },
+    { icon: 'comment', words: ['Comment here', 'Hier kommentieren'], run: put('note') },
+    { icon: 'text-box', words: ['Text here', 'Text hier einfügen'], run: put('text') },
   ]
 }
 
-export function ContextMenu({ at, onClose }: { at: At; onClose: () => void }) {
+function forPage(host: Host, spot: Spot | null): Choice[] {
+  const { session, frame } = host
+  const { bookmarks, state } = session.store.get().view
+  const here = spot?.page ?? frame.get().page
+  const mark = async () => {
+    if ((await session.act({ on: 'file', do: 'addBookmark', index: bookmarks.length, title: speakerOf(host.surface.theme.locale)([`Page ${here + 1}`, `Seite ${here + 1}`]), page: here }))?.changed) openRail(host, 'bookmarks')
+  }
+  const own: Choice[] = [
+    ...(spot && mayNow(host, 'comment') ? forPlace(host, spot) : []),
+    ...(mayNow(host, 'change') ? [{ icon: 'bookmark', words: ['Bookmark this page', 'Lesezeichen für diese Seite'], run: mark } satisfies Choice] : []),
+    ...(mayNow(host, 'arrange') ? [turning(host, here)] : []),
+  ]
+  return [
+    ...(frame.get().reading ? [] : own),
+    ...((state?.allows.print ?? true) ? [{ icon: 'print', words: ['Print', 'Drucken'], run: host.print } satisfies Choice] : []),
+    { icon: 'file', words: ['Properties', 'Eigenschaften'], run: () => frame.set({ dialog: 'about' }) },
+  ]
+}
+
+export const turning = ({ session }: Host, page: number): Choice => ({ icon: 'redo', words: ['Turn this page', 'Diese Seite drehen'], run: () => session.act({ on: 'sheet', do: 'turn', pages: [page], by: 90 }) })
+
+export function choicesHere(host: Host, spot: Spot | null): Choice[][] {
+  const { chosen } = host.session.store.get()
+  return chosen ? [forText(host, chosen)] : [forThing(host, spot), forPage(host, spot)]
+}
+
+export function useContextMenu(): (event: MouseEvent<HTMLDivElement>) => void {
   const host = useHost()
   const say = useWords()
-  const anchor = useRef<HTMLSpanElement>(null)
-  const reading = useFrame((frame) => frame.reading)
-  const text = useTextEntries(host)
-  const thing = useThingEntries(host, at.spot)
-  const page = usePageEntries(host, at.spot)
-  const shown = text.length > 0 ? [text] : reading ? [thing, page.slice(-2)] : [thing, page]
-  const close = () => {
-    onClose()
-    document.querySelector<HTMLElement>('.pages')?.focus({ preventScroll: true })
+  return (event) => {
+    const native = event.nativeEvent as PointerEvent
+    if (native.pointerType === 'touch' || (event.target as Element).closest('input, textarea, select, .popup')) return
+    event.preventDefault()
+    const spot = spotOf(event.currentTarget, event, host)
+    void choose({ menu: host.surface.menu, say, at: native, words: ['What to do here', 'Was hier möglich ist'] }, choicesHere(host, spot))
   }
-  const line = ({ icon: Icon, words, run }: Entry): ReactNode => (
-    <button
-      key={words[0]}
-      type="button"
-      role="menuitem"
-      onClick={() => {
-        close()
-        void run()
-      }}
-    >
-      <Icon size={16} aria-hidden />
-      {say(words)}
-    </button>
-  )
-  return (
-    <>
-      <span ref={anchor} aria-hidden style={{ position: 'fixed', left: at.x, top: at.y }} />
-      <Popup anchor={anchor} label={say(['What to do here', 'Was hier möglich ist'])} onClose={close}>
-        {shown.map((entries, part) => (
-          <div key={part} role="group">
-            {entries.map(line)}
-          </div>
-        ))}
-      </Popup>
-    </>
-  )
 }

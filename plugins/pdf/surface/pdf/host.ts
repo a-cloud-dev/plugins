@@ -3,6 +3,7 @@ import type { SurfaceArea } from '@a-cloud/ui/surface'
 import type { OpenFile } from '../core/file.ts'
 import type { Saving } from '../core/saving.ts'
 import type { Together } from '../core/together.ts'
+import { isNarrow } from '../core/narrow.ts'
 import { Store, useStore } from '../core/store.ts'
 import { turned, type Fit, type Side } from './layout.ts'
 import type { Allows, Box, Change, FieldKind, Goal, Hit, Look, Piece, Tool, Link } from './model.ts'
@@ -53,8 +54,6 @@ export type Frame = {
   changes: Change[]
   change: number
 }
-
-const narrow = (): boolean => innerWidth < 760
 
 const FIRST: Frame = {
   tool: 'select',
@@ -126,8 +125,13 @@ export const useFrame = <Part>(pick: (frame: Frame) => Part): Part => useStore(u
 export const useSession = <Part>(pick: (state: State) => Part): Part => useStore(useHost().session.store, pick)
 
 export function useMay(what: keyof Allows): boolean {
-  const { file } = useHost()
-  return useSession(({ view }) => file.writable && (view.state?.allows[what] ?? true) && !view.state?.readOnly)
+  const host = useHost()
+  return useSession(() => mayNow(host, what))
+}
+
+export const mayNow = ({ file, session }: Host, what: keyof Allows): boolean => {
+  const { state } = session.store.get().view
+  return file.writable && (state?.allows[what] ?? true) && !state?.readOnly
 }
 
 export function takeTool(host: Host, tool: Tool): void {
@@ -137,7 +141,7 @@ export function takeTool(host: Host, tool: Tool): void {
 }
 
 export function openRail(host: Host, rail: Rail): void {
-  host.frame.set({ rail, ...(narrow() ? { panel: null } : {}) })
+  host.frame.set({ rail, ...(isNarrow() ? { panel: null } : {}) })
 }
 
 export function turnTo(host: Host, way: 1 | -1): void {
@@ -161,13 +165,13 @@ const ALONE: ReadonlySet<Tool> = new Set<Tool>(['note', 'highlight', 'underline'
 
 export function pickTool(host: Host, tool: Tool): void {
   takeTool(host, tool)
-  if (narrow() && ALONE.has(tool)) host.frame.set({ panel: null })
+  if (isNarrow() && ALONE.has(tool)) host.frame.set({ panel: null })
 }
 
 export function openPanel(host: Host, panel: Panel | null): void {
   const own = panel ? FIRST_TOOL[panel] : undefined
   if (own || panel === 'form') void host.session.ready()
   const { tool } = host.frame.get()
-  const kept = panel === null && narrow() && ALONE.has(tool) ? tool : 'select'
-  host.frame.set({ panel, tool: own ?? kept, piece: null, path: null, field: null, comment: null, ...(narrow() ? { rail: null } : {}) })
+  const kept = panel === null && isNarrow() && ALONE.has(tool) ? tool : 'select'
+  host.frame.set({ panel, tool: own ?? kept, piece: null, path: null, field: null, comment: null, ...(isNarrow() ? { rail: null } : {}) })
 }

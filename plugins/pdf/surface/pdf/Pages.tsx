@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useWords } from '../core/words.ts'
 import { useFrame, useHost, useSession, type Host } from './host.ts'
 import { heldPage, arrange, EDGE, fitted, sheetAt, visible, type Layout } from './layout.ts'
-import { ContextMenu, useContextMenu } from './ContextMenu.tsx'
+import { useContextMenu } from './ContextMenu.tsx'
 import { usePinch, useWheelZoom, type Aim } from './zooming.ts'
 import { Sheet } from './Sheet.tsx'
 import { useGesture } from './gesture.ts'
@@ -114,7 +114,7 @@ export function Pages({ goer }: { goer: Goer }) {
   const pointer = usePointer(box, gesture.handlers)
   useEffect(() => box.current?.focus(QUIETLY), [])
   return (
-    <div ref={box} className={`pages tool-${tool}`} tabIndex={0} role="region" aria-label={say(['Pages', 'Seiten'])} aria-busy={dark} onScroll={scrolled} onKeyDown={pointer.onKeyDown} onBlur={pointer.onBlur} onContextMenu={menu.open} {...gesture.handlers}>
+    <div ref={box} className={`pages tool-${tool}`} tabIndex={0} role="region" aria-label={say(['Pages', 'Seiten'])} aria-busy={dark} onScroll={scrolled} onKeyDown={pointer.onKeyDown} onBlur={pointer.onBlur} onContextMenu={menu} {...gesture.handlers}>
       <div className="paper" style={{ height: layout.height, width: Math.max(layout.width, room[0]) }}>
         {shown.map((page) => {
           const placed = layout.sheets[page]
@@ -122,7 +122,6 @@ export function Pages({ goer }: { goer: Goer }) {
         })}
         {pointer.spot ? <Pointer spot={pointer.spot} held={pointer.held} /> : null}
       </div>
-      {menu.at ? <ContextMenu key={`${menu.at.x}.${menu.at.y}`} at={menu.at} onClose={menu.close} /> : null}
     </div>
   )
 }

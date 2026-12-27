@@ -1,12 +1,14 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { OpenFile } from '../core/file.ts'
+import { NARROW, useNarrow } from '../core/narrow.ts'
 import type { Saving } from '../core/saving.ts'
 import type { Together } from '../core/together.ts'
 import { Faces } from '../ui/Faces.tsx'
 import { AboutDialog } from './AboutDialog.tsx'
 import { useBar } from './bar.ts'
 import { Controls } from './Controls.tsx'
+import { Foot } from './Foot.tsx'
 import { HostContext, newFrame, useFrame, useHost, type Host, type Panel } from './host.ts'
 import { useKeys } from './keys.ts'
 import { foundAgain, reached, sameComment } from './model.ts'
@@ -72,23 +74,28 @@ function hostOf({ surface, session, saving, live }: Props, goer: Goer): Host {
 function Middle({ goer }: { goer: Goer }) {
   const panel = useFrame((frame) => frame.panel)
   const { live } = useHost()
-  if (panel === 'pages') return <Organise />
+  const isNarrow = useNarrow()
+  if (panel === 'pages') return <Organise isNarrow={isNarrow} />
   const Shown = panel ? PANELS[panel] : undefined
   return (
     <>
       {Shown ? <Shown /> : null}
       <div className="work">
         <Pages goer={goer} />
-        <Quick />
+        {isNarrow ? null : <Quick />}
         <Faces live={live} />
         <Search />
         <ReadingBar />
       </div>
       <RailPanel />
-      <div className="edge">
-        <RailButtons />
-        <Controls />
-      </div>
+      {isNarrow ? (
+        <Foot />
+      ) : (
+        <div className="edge">
+          <RailButtons />
+          <Controls />
+        </div>
+      )}
     </>
   )
 }
@@ -96,7 +103,7 @@ function Middle({ goer }: { goer: Goer }) {
 function useOneSheet({ frame }: Host): void {
   useEffect(() => {
     let { rail, panel } = frame.get()
-    const small = matchMedia('(max-width: 759px)')
+    const small = matchMedia(NARROW)
     const look = () => {
       const now = frame.get()
       const newer = now.panel !== panel && now.rail === rail ? { rail: null } : { panel: null }

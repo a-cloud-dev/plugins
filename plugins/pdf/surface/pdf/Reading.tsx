@@ -1,7 +1,8 @@
-import { BookOpen, Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { APPLE, useWords, type Words } from '../core/words.ts'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import type { Choice } from '../core/menu.ts'
+import { useWords, type Words } from '../core/words.ts'
 import { IconButton } from '../ui/Button.tsx'
-import { readIn, turnTo, useFrame, useHost, useSession } from './host.ts'
+import { readIn, turnTo, useFrame, useHost, useSession, type Host } from './host.ts'
 import type { Side } from './layout.ts'
 
 const SIDES: readonly { side: Side; words: Words }[] = [
@@ -10,41 +11,22 @@ const SIDES: readonly { side: Side; words: Words }[] = [
   { side: 'cover', words: ['Two pages, first one alone', 'Zwei Seiten, erste allein'] },
 ]
 
-export function DisplayItems({ onDone }: { onDone: () => void }) {
-  const host = useHost()
-  const say = useWords()
-  const { side, reading, fit } = useFrame((frame) => frame)
-  const take = (next: Side) => {
-    host.frame.set({ side: next, fit: fit ?? 'width' })
-    onDone()
-  }
-  const read = () => {
-    onDone()
-    readIn(host, !reading)
-  }
-  return (
-    <>
-      {SIDES.map((entry) => (
-        <button key={entry.side} type="button" role="menuitemradio" aria-checked={side === entry.side} onClick={() => take(entry.side)}>
-          <Check size={16} aria-hidden style={{ opacity: side === entry.side ? 1 : 0 }} />
-          {say(entry.words)}
-        </button>
-      ))}
-      <button type="button" role="menuitem" onClick={read}>
-        <BookOpen size={16} aria-hidden />
-        <span>{reading ? say(['Leave the reading view', 'Leseansicht verlassen']) : say(['Reading view', 'Leseansicht'])}</span>
-        {APPLE ? null : <kbd>{say(['Ctrl+H', 'Strg+H'])}</kbd>}
-      </button>
-    </>
-  )
+export function sidesOf({ frame }: Host): Choice[] {
+  const { side, fit } = frame.get()
+  return SIDES.map((entry) => ({ words: entry.words, checked: side === entry.side, run: () => frame.set({ side: entry.side, fit: fit ?? 'width' }) }))
+}
+
+export function reading(host: Host): Choice {
+  const isReading = host.frame.get().reading
+  return { icon: 'read', words: isReading ? ['Leave the reading view', 'Leseansicht verlassen'] : ['Reading view', 'Leseansicht'], run: () => readIn(host, !isReading) }
 }
 
 export function ReadingBar() {
   const host = useHost()
   const say = useWords()
-  const { reading, page } = useFrame((frame) => frame)
+  const { reading: isReading, page } = useFrame((frame) => frame)
   const pages = useSession((state) => state.view.pages.length)
-  if (!reading) return null
+  if (!isReading) return null
   return (
     <div className="reading-bar" role="toolbar" aria-label={say(['Reading view', 'Leseansicht'])}>
       <IconButton icon={ChevronLeft} words={['Previous page', 'Vorige Seite']} off={page === 0} onPress={() => turnTo(host, -1)} />

@@ -11,7 +11,7 @@
 .check { display: flex; align-items: center; gap: 8px; }
 .check input { accent-color: var(--tint); }
 input:not([type=checkbox], [type=radio], [type=range], .tick, .number input, .fields input), select:not(.fields select), textarea:not(.writer, .rewriting, .fields textarea) { width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); }
-.side form > button, .side form footer button, .side .choices button, .outcome button, .side > button, .files > li > button, .dialog footer button, .notice button, .opening button, .organise .tools > button:not(.control) { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); }
+.side form > button, .side form footer button, .side .choices button, .outcome button, .which > button, .side > button, .files > li > button, .dialog footer button, .notice button, .opening button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); }
 .side form > button:hover, .side .choices button:hover, .side > button:hover { background: var(--muted); }
 button.filled, button.filled:hover { background: var(--primary) !important; color: var(--primary-foreground, #fff); border-color: transparent !important; }
 .choices { display: flex; flex-direction: column; gap: 8px; }
@@ -53,6 +53,8 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .thread > footer .control { margin-left: auto; }
 .answer { display: flex; gap: 6px; color: var(--foreground); }
 .answer svg { flex: none; margin-top: 2px; color: var(--muted-foreground); }
+.which { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: end; }
+.which output { grid-column: 1 / -1; color: var(--muted-foreground); }
 .side .tools { display: flex; flex-wrap: wrap; gap: 4px; }
 .tree ul { padding-left: 14px; }
 .mark-line { display: flex; align-items: center; min-height: 28px; border-radius: 6px; }
@@ -83,11 +85,7 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .search li button:hover, .search li [aria-current=true] { background: var(--muted); }
 .search mark { background: #ffe08a; color: #1d2433; border-radius: 2px; }
 
-.organise { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--desk); }
-.organise .tools { display: flex; align-items: center; gap: 4px; padding: 6px 12px; background: var(--background); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; flex: none; }
-.organise .which { width: 110px !important; flex: none; margin-left: 8px; }
-.organise output { color: var(--muted-foreground); white-space: nowrap; padding: 0 8px; }
-.organise .end { margin-left: auto; }
+.organise { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--desk); }
 .organise .grid { flex: 1; overflow: auto; padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, 182px); justify-content: center; align-content: start; gap: 16px 8px; }
 .organise .grid li { display: grid; place-items: end center; position: relative; }
 .organise .grid button { display: grid; gap: 6px; justify-items: center; padding: 10px; }
@@ -144,7 +142,7 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .opening form, .opening [role=alert] { display: flex; flex-direction: column; gap: 12px; align-items: center; max-width: 360px; color: var(--foreground); }
 
 @media (max-width: 759px) {
-  .side, .side.right { position: absolute; inset: auto 0 41px 0; width: auto; max-height: 62%; z-index: 20; border: 0; border-top: 1px solid var(--border); border-radius: 8px 8px 0 0; box-shadow: 0 -8px 24px rgb(0 0 0 / 18%); }
+  .side, .side.right { position: absolute; inset: auto 0 49px 0; width: auto; max-height: 62%; z-index: 20; border: 0; border-top: 1px solid var(--border); border-radius: 8px 8px 0 0; box-shadow: 0 -8px 24px rgb(0 0 0 / 18%); }
   .all-tools { display: grid; grid-template-columns: 1fr 1fr; }
   .all-tools button { min-height: 48px; }
   .search { right: 8px; left: 8px; top: 8px; width: auto; }

@@ -1,14 +1,14 @@
 import { BookOpen, ChevronDown, ChevronUp, Maximize, Minus, MoveHorizontal, Plus, RotateCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useWords } from '../core/words.ts'
+import { choose } from '../core/menu.ts'
+import { useWords, type Words } from '../core/words.ts'
 import { IconButton } from '../ui/Button.tsx'
 import { turnTo, useFrame, useHost, useMay, useSession } from './host.ts'
 import { stepped, type Fit } from './layout.ts'
 import { Form } from '../ui/Form.tsx'
-import { Popup } from '../ui/Popup.tsx'
-import { DisplayItems } from './Reading.tsx'
+import { reading, sidesOf } from './Reading.tsx'
 
-function PageNumber() {
+export function PageNumber() {
   const host = useHost()
   const say = useWords()
   const page = useFrame((frame) => frame.page)
@@ -35,19 +35,12 @@ function PageNumber() {
 }
 
 function Display() {
+  const host = useHost()
   const say = useWords()
   const button = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <IconButton ref={button} icon={BookOpen} words={['Page display', 'Seitenanzeige']} className="display" popup expanded={open} onPress={() => setOpen(!open)} />
-      {open ? (
-        <Popup anchor={button} label={say(['Page display', 'Seitenanzeige'])} onClose={() => setOpen(false)}>
-          <DisplayItems onDone={() => setOpen(false)} />
-        </Popup>
-      ) : null}
-    </>
-  )
+  const words: Words = ['Page display', 'Seitenanzeige']
+  const open = () => void (button.current && choose({ menu: host.surface.menu, say, at: button.current, words }, [sidesOf(host), [reading(host)]]))
+  return <IconButton ref={button} icon={BookOpen} words={words} popup onPress={open} />
 }
 
 export function Controls() {

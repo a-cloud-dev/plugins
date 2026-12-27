@@ -1,8 +1,8 @@
 import { CheckCheck, CornerDownRight, Ellipsis, FileDown } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { choose, type Choice } from '../../core/menu.ts'
 import { useWords, type Words } from '../../core/words.ts'
 import { IconButton } from '../../ui/Button.tsx'
-import { Popup } from '../../ui/Popup.tsx'
 import { endsWriting, ownKeys, useDraft } from '../draft.ts'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import { kindOf, removeComment } from '../layers/Annotations.tsx'
@@ -70,31 +70,16 @@ function More({ comment, onWrite }: { comment: Comment; onWrite: () => void }) {
   const host = useHost()
   const say = useWords()
   const button = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
   const { page, index } = comment
-  const run = (act: () => void) => () => {
-    setOpen(false)
-    act()
-  }
-  const done = comment.state === 'Completed'
-  return (
-    <>
-      <IconButton ref={button} icon={Ellipsis} words={['More', 'Mehr']} popup expanded={open} onPress={() => setOpen(!open)} />
-      {open ? (
-        <Popup anchor={button} label={say(['More', 'Mehr'])} onClose={() => setOpen(false)}>
-          <button type="button" role="menuitem" className="entry" onClick={run(onWrite)}>
-            {say(['Edit', 'Bearbeiten'])}
-          </button>
-          <button type="button" role="menuitem" className="entry" onClick={run(() => void host.session.act({ on: 'comment', do: 'state', page, index, state: done ? 'none' : 'completed' }))}>
-            {done ? say(['Open again', 'Wieder öffnen']) : say(['Mark as done', 'Als erledigt markieren'])}
-          </button>
-          <button type="button" role="menuitem" className="entry" onClick={run(() => removeComment(host, comment))}>
-            {say(['Delete', 'Löschen'])}
-          </button>
-        </Popup>
-      ) : null}
-    </>
-  )
+  const isDone = comment.state === 'Completed'
+  const words: Words = ['More', 'Mehr']
+  const choices: Choice[] = [
+    { icon: 'edit', words: ['Edit', 'Bearbeiten'], run: onWrite },
+    { icon: 'accept', words: isDone ? ['Open again', 'Wieder öffnen'] : ['Mark as done', 'Als erledigt markieren'], run: () => host.session.act({ on: 'comment', do: 'state', page, index, state: isDone ? 'none' : 'completed' }) },
+    { icon: 'trash', words: ['Delete', 'Löschen'], danger: true, run: () => removeComment(host, comment) },
+  ]
+  const open = () => void (button.current && choose({ menu: host.surface.menu, say, at: button.current, words }, [choices]))
+  return <IconButton ref={button} icon={Ellipsis} words={words} popup onPress={open} />
 }
 
 function Thread({ comment, answers }: { comment: Comment; answers: readonly Comment[] }) {

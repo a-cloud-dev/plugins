@@ -1,7 +1,7 @@
 import { Highlighter, MessageSquarePlus, MousePointer2, PenLine, Signature, Type, type LucideIcon } from 'lucide-react'
 import { useWords, type Words } from '../core/words.ts'
 import { IconButton } from '../ui/Button.tsx'
-import { openPanel, takeTool, useFrame, useHost, useMay } from './host.ts'
+import { openPanel, takeTool, useFrame, useHost, useMay, type Host } from './host.ts'
 import type { Tool } from './model.ts'
 import { LookPicker } from './LookPicker.tsx'
 import { markOrTake } from './layers/Marks.tsx'
@@ -16,23 +16,25 @@ export const QUICK: readonly Entry[] = [
   { tool: 'text', words: ['Add text', 'Text einfügen'], icon: Type, keys: 'X' },
 ]
 
+export const isTaken = (entry: Entry, tool: Tool): boolean => tool === entry.tool || entry.also?.includes(tool) === true
+
+export function startSigning(host: Host): void {
+  openPanel(host, 'sign')
+  if (host.frame.get().signature) takeTool(host, 'sign')
+  else host.frame.set({ dialog: 'signature' })
+}
+
 export function Quick() {
   const host = useHost()
   const say = useWords()
   const tool = useFrame((frame) => frame.tool)
-  const signature = useFrame((frame) => frame.signature)
   const may = useMay('comment')
-  const sign = () => {
-    openPanel(host, 'sign')
-    if (signature) takeTool(host, 'sign')
-    else host.frame.set({ dialog: 'signature' })
-  }
   return (
     <div className="quick" role="toolbar" aria-orientation="vertical" aria-label={say(['Quick tools', 'Schnelle Werkzeuge'])}>
       {QUICK.map((entry) => (
-        <IconButton key={entry.tool} icon={entry.icon} words={entry.words} keys={entry.keys} pressed={tool === entry.tool || entry.also?.includes(tool) === true} off={!may && entry.tool !== 'select'} onPress={() => markOrTake(host, entry.tool)} />
+        <IconButton key={entry.tool} icon={entry.icon} words={entry.words} keys={entry.keys} pressed={isTaken(entry, tool)} off={!may && entry.tool !== 'select'} onPress={() => markOrTake(host, entry.tool)} />
       ))}
-      <IconButton icon={Signature} words={['Sign', 'Unterschreiben']} pressed={tool === 'sign'} off={!may} onPress={sign} />
+      <IconButton icon={Signature} words={['Sign', 'Unterschreiben']} pressed={tool === 'sign'} off={!may} onPress={() => startSigning(host)} />
       <LookPicker />
     </div>
   )
