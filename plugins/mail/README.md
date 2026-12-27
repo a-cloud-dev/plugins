@@ -48,10 +48,10 @@ The mail of a person in a.cloud: inbox, conversations, writing, labels, folders,
 
 `acloud-plugin check`, `acloud-plugin test`, `npm test`, `acloud-plugin dev`. For real mail in `dev`, enter a domain in the settings of the app; everybody then has an address on it.
 
-Before every push, from this folder:
+Before every push, from the root of this repository:
 
 ```bash
-cargo run -q --manifest-path ../../../a.cloud/Cargo.toml -p xtask -- verify --rules plugin --root .
+./build.sh test mail
 ```
 
 ## Where what Mail ships comes from

@@ -69,8 +69,7 @@ acloud-plugin dev
 ```
 
 ```bash
-cargo run -q --manifest-path ../../../a.cloud/Cargo.toml -p xtask -- verify --rules plugin --root .
 acloud-plugin check && acloud-plugin test && acloud-plugin build
 ```
 
-Tests run against a real PostgreSQL. `SCORECARD.md` compares with Google Contacts, `CORE-REQUESTS.md` lists what the platform lacks.
+Before every push, `./build.sh test contacts` at the root of this repository. Tests run against a real PostgreSQL. `SCORECARD.md` compares with Google Contacts, `CORE-REQUESTS.md` lists what the platform lacks.

@@ -147,7 +147,7 @@ def changed_plugins(base, head):
         parts = path.split("/")
         if len(parts) >= 2 and parts[0] == "plugins" and parts[1]:
             result.add(parts[1])
-    return sorted(result)
+    return sorted(name for name in result if not (ROOT / "plugins" / name / "listing.toml").is_file())
 
 
 def old_manifest(base, plugin):

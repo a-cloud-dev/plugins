@@ -51,6 +51,15 @@ class PluginTests(unittest.TestCase):
                 plugin_ci.version(value)
         self.assertEqual(plugin_ci.version("1.0.0+a"), plugin_ci.version("1.0.0+b"))
 
+    def test_apps_built_by_build_sh_are_left_to_it(self):
+        base = self.git("rev-parse", "HEAD")
+        app = self.root / "plugins" / "app"
+        app.mkdir()
+        (app / "listing.toml").write_text('category = "work"\n')
+        (app / "plugin.toml").write_text("[lookups]\n")
+        head = self.commit()
+        self.assertEqual(plugin_ci.check(base, head, self.root / "out"), [])
+
     def test_docs_do_not_require_release(self):
         base = self.git("rev-parse", "HEAD")
         (self.directory / "README.md").write_text("Updated")

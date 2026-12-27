@@ -20,10 +20,10 @@ DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres acloud-plugin test
 cargo clippy --all-targets
 ```
 
-The rules of a.cloud, from the top of this repository:
+Everything at once, from the top of this repository:
 
 ```bash
-cargo run -q --manifest-path ../a.cloud/Cargo.toml -p xtask -- verify --rules plugin --root plugins/wiki
+./build.sh test wiki
 ```
 
 ```bash
