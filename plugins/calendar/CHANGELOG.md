@@ -9,6 +9,7 @@
 - A deleted meeting disappears with the copies in the calendars of its guests, and the message with Undo says that they are told.
 - A new event asks for title, time and guests. Place, repetition and calendar are shown when you typed them, and under "More options".
 - An invitation asks "Going?" first, right below its time.
+- Sharing a calendar looks and works as in the other apps: type a name, choose what the person may do, done. Every permission says what it allows, and access is removed in the same menu.
 - The question about a series names the event and what changes.
 - A meeting no longer counts as taken when a better time is looked for it, neither for you nor for its guests. "Busy" and "Maybe busy" have one shape, and the colour says how sure it is.
 - A file without events, or one that is no calendar, says so on import and what to choose instead.

@@ -1,7 +1,7 @@
 use acloud::serde_json::{Value, json};
 
 use crate::common::*;
-use crate::dav::scheduling::{ANNAS, BENS, MIAS, alike, with_addresses};
+use crate::dav::scheduling::{ANNAS, BENS, MIAS, OUTSIDE, alike, with_addresses};
 
 const MARCH: i64 = 1_803_859_200;
 const APRIL: i64 = 1_806_537_600;
@@ -44,8 +44,8 @@ impl World {
         self.create(&own, wanted, json!([]))
     }
 
-    fn put_as_ben(&mut self, uid: &str, organizer: &str, guests: &[&str]) -> String {
-        self.act(BEN);
+    fn put_as(&mut self, who: (&str, &str), uid: &str, organizer: &str, guests: &[&str]) -> String {
+        self.act(who);
         let guests: String = guests
             .iter()
             .map(|guest| format!("ATTENDEE;PARTSTAT=ACCEPTED:{guest}\r\n"))
@@ -55,7 +55,7 @@ impl World {
         );
         let reply = self.dav(
             "PUT",
-            &alike(BEN, uid),
+            &alike(who, uid),
             &[("content-type", "text/calendar")],
             &data,
         );
@@ -143,7 +143,7 @@ fn a_forged_event_tells_nothing_about_the_meetings_of_others() {
         let mut w = with_addresses();
         w.all_share_their_times_with_ben();
         let made = w.meets(&[MIA.0], true);
-        let event = w.put_as_ben(&uid(&made), organizer, &[BENS, MIAS]);
+        let event = w.put_as(BEN, &uid(&made), organizer, &[BENS, MIAS]);
 
         for person in ["mia", "anna"] {
             let [with, without] = w.with_and_without(person, &event);
@@ -161,7 +161,35 @@ fn a_guest_who_writes_others_into_the_own_copy_learns_nothing_of_a_hidden_list()
     let mut w = with_addresses();
     w.all_share_their_times_with_ben();
     let made = w.meets(&[BEN.0, MIA.0], false);
-    let event = w.put_as_ben(&uid(&made), ANNAS, &[BENS, MIAS]);
+    let event = w.put_as(BEN, &uid(&made), ANNAS, &[BENS, MIAS]);
 
+    assert_eq!(w.with_and_without("mia", &event), [[(0, 1)], [(0, 1)]]);
+}
+
+#[test]
+fn whoever_reads_the_event_of_the_organizer_finds_a_time_without_it() {
+    let mut w = with_addresses();
+    w.all_share_their_times_with_ben();
+    let own = w.own();
+    w.share_with(BEN.0, &own, "view");
+    let made = w.meets(&[MIA.0], false);
+    w.act(BEN);
+    let event = format!("{own}/{}", uid(&made));
+
+    for person in ["mia", "anna"] {
+        let [with, without] = w.with_and_without(person, &event);
+        assert_eq!((with, without), (vec![], vec![(0, 1)]), "{person}");
+    }
+}
+
+#[test]
+fn of_a_meeting_from_outside_only_the_own_time_is_left_out() {
+    let mut w = with_addresses();
+    w.all_share_their_times_with_ben();
+    let guests = [BENS, MIAS];
+    w.put_as(MIA, "outside-1", OUTSIDE, &guests);
+    let event = w.put_as(BEN, "outside-1", OUTSIDE, &guests);
+
+    assert_eq!(w.with_and_without("me", &event), [vec![], vec![(0, 1)]]);
     assert_eq!(w.with_and_without("mia", &event), [[(0, 1)], [(0, 1)]]);
 }
