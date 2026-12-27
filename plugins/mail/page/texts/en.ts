@@ -181,7 +181,6 @@ export const en = {
   'ask.subject.why': 'A subject helps the other person to find the message again.',
   'ask.file': 'Did you forget the attachment?',
   'ask.file.why': 'You wrote about an attachment, but none is there.',
-  'ask.back': 'Keep writing',
   'ask.send': 'Send anyway',
   'when.evening': 'This evening',
   'when.tomorrow': 'Tomorrow',

@@ -33,11 +33,10 @@ export function Heads({ frame, compose, writing, isRefused }: { frame: Frame; co
       {frame.identities.length > 1 && isNamed ? <Select label={t('from')} value={writing.from} options={frame.identities.map((one) => ({ value: one.address, label: one.name ? `${one.name} <${one.address}>` : one.address }))} onChange={(from) => compose.set({ from })} /> : null}
       <Row gap={0}>
         <Recipients label={t('to')} value={writing.to} error={isRefused && isEmpty ? t('recipient.missing') : faultOf(writing.to)} autoFocus={writing.title !== 'reply' && writing.title !== 'draft'} onChange={(to) => compose.set({ to })} />
-        {writing.copies ? null : <Button variant="text" onPress={() => compose.set({ copies: true })}>Cc</Button>}
-        {writing.blind ? null : <Button variant="text" onPress={() => compose.set({ blind: true })}>Bcc</Button>}
+        {writing.blind ? null : <Button variant="text" onPress={() => compose.show({ copies: true, blind: true })}>{writing.copies ? 'Bcc' : 'Cc/Bcc'}</Button>}
       </Row>
-      {writing.copies ? <Recipients label="Cc" value={writing.cc} error={faultOf(writing.cc)} onChange={(cc) => compose.set({ cc })} /> : null}
-      {writing.blind ? <Recipients label="Bcc" value={writing.bcc} error={faultOf(writing.bcc)} onChange={(bcc) => compose.set({ bcc })} /> : null}
+      {writing.copies ? <Recipients label="Cc" value={writing.cc} error={faultOf(writing.cc)} autoFocus={writing.cc.length === 0} onChange={(cc) => compose.set({ cc })} /> : null}
+      {writing.blind ? <Recipients label="Bcc" value={writing.bcc} error={faultOf(writing.bcc)} autoFocus={writing.cc.length > 0 && writing.bcc.length === 0} onChange={(bcc) => compose.set({ bcc })} /> : null}
       {isNamed ? <TextField variant="line" label={t('subject')} value={writing.subject} maxLength={500} onChange={(subject) => compose.set({ subject })} /> : null}
     </Stack>
   )

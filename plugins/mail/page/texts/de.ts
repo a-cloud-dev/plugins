@@ -181,7 +181,6 @@ export const de = {
   'ask.subject.why': 'Ein Betreff hilft, die Nachricht wiederzufinden.',
   'ask.file': 'Hast du den Anhang vergessen?',
   'ask.file.why': 'Du schreibst von einem Anhang, aber es ist keiner da.',
-  'ask.back': 'Weiter schreiben',
   'ask.send': 'Trotzdem senden',
   'when.evening': 'Heute Abend',
   'when.tomorrow': 'Morgen',

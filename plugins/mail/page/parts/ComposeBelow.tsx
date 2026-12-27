@@ -3,9 +3,9 @@ import type { Teller } from '../shared/act.ts'
 import { nameOf } from '../shared/people.ts'
 import type { Frame } from '../shared/types.ts'
 import type { Compose } from '../state/useCompose.ts'
-import { Extras } from './Extras.tsx'
-import { Later, Questions, SendButton, SendKey, useGo } from './Sending.tsx'
-import { Attach, Heads, Words } from './WritingFields.tsx'
+import { Questions, SendKey, useGo } from './Sending.tsx'
+import { Heads, Words } from './WritingFields.tsx'
+import { WritingFoot } from './WritingFoot.tsx'
 
 type Props = { frame: Frame; compose: Compose; teller: Teller; onLeave: () => void }
 
@@ -31,16 +31,9 @@ export function ComposeBelow({ frame, compose, teller, onLeave }: Props) {
       </Row>
       {isFolded ? null : <Heads frame={frame} compose={compose} writing={writing} isRefused={sending.isRefused} />}
       <Words compose={compose} writing={writing} />
-      <Row gap={2}>
-        <SendButton sending={sending} />
-        <Later sending={sending} />
-        <Attach compose={compose} />
-        <Extras frame={frame} compose={compose} teller={teller} writing={writing} />
-        <Spacer />
-        <IconButton icon="trash" label={t('draft.discard')} onPress={() => void discard()} />
-      </Row>
       <SendKey sending={sending} teller={teller} />
       <Questions sending={sending} />
+      <WritingFoot frame={frame} compose={compose} teller={teller} writing={writing} sending={sending} onDiscard={() => void discard()} />
     </Stack>
   )
 }

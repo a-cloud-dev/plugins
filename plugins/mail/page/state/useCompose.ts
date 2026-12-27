@@ -18,6 +18,7 @@ export type Compose = {
   uploads: number
   fileCount: () => number
   set: (changes: Partial<Writing>) => void
+  show: (heads: Partial<Pick<Writing, 'copies' | 'blind' | 'renamed'>>) => void
   setBody: (body: Doc) => void
   attach: (files: Upload[]) => void
   attachDrive: (id: number) => void
@@ -28,9 +29,9 @@ export type Compose = {
   send: (at: Date | null) => Promise<boolean>
 }
 
-type Changing = Pick<Compose, 'set' | 'setBody' | 'attach' | 'attachDrive'>
+type Changing = Pick<Compose, 'set' | 'show' | 'setBody' | 'attach' | 'attachDrive'>
 
-function changing({ latest, running, dropped, files, drive, touch, redraw }: ReturnType<typeof useDraft>): Changing {
+function changing({ latest, running, dropped, files, drive, put, touch, redraw }: ReturnType<typeof useDraft>): Changing {
   return {
     set: (changes) => {
       const held = latest.current
@@ -38,6 +39,9 @@ function changing({ latest, running, dropped, files, drive, touch, redraw }: Ret
       if (changes.kept && running.current) dropped.current = held.kept.filter((file) => !changes.kept?.includes(file)).map((file) => file.name)
       touch({ ...held, ...changes })
       if (changes.body) redraw()
+    },
+    show: (heads) => {
+      if (latest.current) put({ ...latest.current, ...heads })
     },
     setBody: (body) => {
       if (latest.current) touch({ ...latest.current, body })
