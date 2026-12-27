@@ -24,7 +24,7 @@ jobs:
       pull-requests: write
     outputs:
       any: ${{ steps.release.outputs.releases_created }}
-      paths: ${{ steps.release.outputs.paths_released }}
+      apps: ${{ steps.apps.outputs.apps }}
     steps:
       - id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
@@ -32,6 +32,12 @@ jobs:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      - name: Name the released apps
+        id: apps
+        if: ${{ steps.release.outputs.releases_created == 'true' }}
+        env:
+          PATHS: ${{ steps.release.outputs.paths_released }}
+        run: echo "apps=$(jq -c 'map(ltrimstr("plugins/"))' <<< "$PATHS")" >> "$GITHUB_OUTPUT"
       - name: Check out the release PR
         if: ${{ steps.release.outputs.pr != '' }}
         uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
@@ -58,13 +64,43 @@ jobs:
             git push origin "HEAD:$BRANCH"
           fi
 
-  packages:
+  signer:
     needs: release
     if: ${{ needs.release.outputs.any == 'true' }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 60
-    permissions:
-      contents: write
+    timeout-minutes: 30
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          persist-credentials: false
+      - id: sdk
+        run: echo "commit=$(cat sdk.commit)" >> "$GITHUB_OUTPUT"
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          repository: a-cloud-dev/sdk
+          ref: ${{ steps.sdk.outputs.commit }}
+          path: .sdk
+          persist-credentials: false
+      - name: Build acloud-plugin without any app code
+        run: |
+          rustup toolchain install 1.99 --profile minimal
+          rustup default 1.99
+          cargo build --locked --release --manifest-path .sdk/Cargo.toml -p acloud-cli
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acloud-plugin
+          path: .sdk/target/release/acloud-plugin
+          if-no-files-found: error
+
+  build:
+    needs: release
+    if: ${{ needs.release.outputs.any == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.release.outputs.apps) }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 45
     steps:
       - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
         with:
@@ -77,42 +113,62 @@ jobs:
         run: |
           NODE=$(compgen -G '/opt/hostedtoolcache/node/*/x64/bin/node' | sort -V | tail -n 1)
           echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
-      - name: Put the signing key in place, if there is one
+      - name: Build the package
         env:
+          APP: ${{ matrix.app }}
+        run: ./build.sh "$APP"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.app }}
+          path: plugins/${{ matrix.app }}/target/acloud/*.acpkg
+          if-no-files-found: error
+
+  attach:
+    needs: [release, signer, build]
+    if: ${{ !cancelled() && needs.release.outputs.any == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.release.outputs.apps) }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-${{ matrix.app }}
+          path: ${{ runner.temp }}/package
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.signer.result == 'success' }}
+        with:
+          name: acloud-plugin
+          path: ${{ runner.temp }}/signer
+      - name: Sign and attach
+        env:
+          APP: ${{ matrix.app }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           SIGNING_KEY: ${{ secrets.ACLOUD_SIGNING_KEY }}
         run: |
-          config="$RUNNER_TEMP/acloud-config"
-          mkdir -m 700 -p "$config"
+          version=$(jq -er --arg path "plugins/$APP" '.[$path]' .release-please-manifest.json)
+          tag="$APP-v$version"
+          package="$RUNNER_TEMP/package/$APP-$version.acpkg"
+          test -f "$package"
           if [ -n "$SIGNING_KEY" ]; then
+            config="$RUNNER_TEMP/acloud-config"
+            mkdir -m 700 -p "$config"
             (umask 077 && printf '%s\n' "$SIGNING_KEY" > "$config/signing.key")
-          fi
-          echo "ACLOUD_CONFIG_DIR=$config" >> "$GITHUB_ENV"
-      - name: Build and attach the released apps
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-          PATHS: ${{ needs.release.outputs.paths }}
-        run: |
-          failed=
-          for path in $(jq -r '.[]' <<< "$PATHS"); do
-            app=${path#plugins/}
-            version=$(python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' "$path/Cargo.toml")
-            tag="$app-v$version"
-            package="$path/target/acloud/$app-$version.acpkg"
-            if ! GH_TOKEN= ./build.sh "$app"; then
-              failed="$failed $app"
-              continue
+            chmod +x "$RUNNER_TEMP/signer/acloud-plugin"
+            env -u SIGNING_KEY -u GH_TOKEN ACLOUD_CONFIG_DIR="$config" "$RUNNER_TEMP/signer/acloud-plugin" sign "$package"
+            rm "$config/signing.key"
+            gh release upload "$tag" "$package" "$package.sig" --clobber
+          else
+            gh release upload "$tag" "$package" --clobber
+            notes=$(gh release view "$tag" --json body --jq .body)
+            if ! grep -q '^This package is unsigned\.' <<< "$notes"; then
+              printf 'This package is unsigned.\n\n%s\n' "$notes" | gh release edit "$tag" --notes-file -
             fi
-            if [ -f "$package.sig" ]; then
-              gh release upload "$tag" "$package" "$package.sig" --clobber
-            else
-              gh release upload "$tag" "$package" --clobber
-              notes=$(gh release view "$tag" --json body --jq .body)
-              if ! grep -q '^This package is unsigned\.' <<< "$notes"; then
-                printf 'This package is unsigned.\n\n%s\n' "$notes" | gh release edit "$tag" --notes-file -
-              fi
-            fi
-          done
-          if [ -n "$failed" ]; then
-            echo "::error::Not built:$failed"
-            exit 1
           fi
