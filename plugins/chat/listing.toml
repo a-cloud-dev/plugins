@@ -1,0 +1,127 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "Chat"
+de = "Chat"
+
+[summaries]
+en = "Chats, teams, meetings and calls in one place."
+de = "Chats, Teams, Besprechungen und Anrufe an einem Ort."
+
+[descriptions]
+en = """
+Write to one person or a group, and see at a glance who answered and what is new. Answer with the message quoted, react with an emoji, share files and pictures.
+
+Give every team its channels. A post has a subject, and its replies stay folded until you open them. Activity gathers mentions, replies, reactions and missed calls, and opens the place beside the list.
+
+Plan a meeting in your calendar or meet now, and ring people from any chat. Picture and sound follow with a later version.
+"""
+de = """
+Schreibe einer Person oder einer Gruppe und sieh auf einen Blick, wer geantwortet hat und was neu ist. Antworte mit der zitierten Nachricht, reagiere mit einem Emoji, teile Dateien und Bilder.
+
+Gib jedem Team seine Kanäle. Ein Beitrag hat einen Betreff, und seine Antworten bleiben eingeklappt, bis du sie öffnest. Die Aktivität sammelt Erwähnungen, Antworten, Reaktionen und verpasste Anrufe und öffnet die Stelle neben der Liste.
+
+Plane eine Besprechung in deinem Kalender oder besprich dich sofort, und rufe aus jedem Chat an. Bild und Ton folgen mit einer späteren Version.
+"""
+
+[[screenshots]]
+file = "assets/chat.webp"
+
+[screenshots.alt]
+en = "A chat with bubbles, the list of chats beside it"
+de = "Ein Chat mit Sprechblasen, daneben die Liste der Chats"
+
+[[screenshots]]
+file = "assets/channel.webp"
+
+[screenshots.alt]
+en = "A channel with posts, one of them opened with its replies"
+de = "Ein Kanal mit Beiträgen, einer davon mit seinen Antworten geöffnet"
+
+[[screenshots]]
+file = "assets/dark.webp"
+
+[screenshots.alt]
+en = "Activity in the dark look, with the place opened beside the list"
+de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
+
+[[changelog]]
+version = "0.3.7"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Without the Calendar app nothing in Chat speaks of a calendar: you meet right now or with a link.", "An administrator reads beside the setting for the media server what it is for."]
+de = ["Ohne die App Kalender spricht im Chat nichts von einem Kalender: Du triffst dich sofort oder mit einem Link.", "Wer verwaltet, liest neben der Einstellung für den Medienserver, wozu sie dient."]
+
+[[changelog]]
+version = "0.3.6"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["An encrypted chat keeps no readable draft and takes no readable message, from no program either."]
+de = ["Ein verschlüsselter Chat bewahrt keinen lesbaren Entwurf auf und nimmt keine lesbare Nachricht an, auch von keinem Programm."]
+
+[[changelog]]
+version = "0.3.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Chat tells you once when somebody is available again: switch it on under the members of a chat of two."]
+de = ["Der Chat gibt einmal Bescheid, wenn jemand wieder verfügbar ist: einzuschalten unter den Mitgliedern eines Chats zu zweit."]
+
+[[changelog]]
+version = "0.3.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["When the connection breaks, the first message to somebody stays in its field, and a draft is saved later."]
+de = ["Bricht die Verbindung ab, bleibt die erste Nachricht an jemanden im Feld stehen, und ein Entwurf wird später gespeichert."]
+
+[[changelog]]
+version = "0.3.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["On a phone the details of a chat stay open when the page is loaded again."]
+de = ["Auf dem Telefon bleiben die Details eines Chats offen, wenn die Seite neu geladen wird."]
+
+[[changelog]]
+version = "0.3.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A draft goes on at its end, and going back shows its newest words. An update waits while you fill in a form."]
+de = ["Ein Entwurf geht an seinem Ende weiter, und beim Zurückgehen stehen seine neuesten Worte da. Ein Update wartet, solange du ein Formular ausfüllst."]
+
+[[changelog]]
+version = "0.3.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Whoever is added to a group or a team is in at once, and groups have a name.", "The search finds every word of a message, however old, and is faster. An empty cloud says what to do first."]
+de = ["Wer zu einer Gruppe oder einem Team kommt, ist sofort dabei, und Gruppen haben einen Namen.", "Die Suche findet jedes Wort einer Nachricht, auch einer alten, und ist schneller. In einer leeren Cloud steht, womit man beginnt."]
+
+[[changelog]]
+version = "0.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["The files of a conversation have folders and pages, and are sorted over all of them.", "Chat shows by itself who is there, away or offline."]
+de = ["Die Dateien einer Unterhaltung haben Ordner und Seiten und sind über alle hinweg sortiert.", "Chat zeigt von selbst, wer da, abwesend oder offline ist."]
+
+[[changelog]]
+version = "0.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Polls, tags that call several people, announcements, one post in several channels, code in colours, archived teams and channels where only who manages them begins.", "Planning a meeting says who is free. Several messages are forwarded at once, and a forwarded one leads back to its original."]
+de = ["Umfragen, Tags, die mehrere Personen rufen, Ankündigungen, ein Beitrag in mehreren Kanälen, farbiger Code, archivierte Teams und Kanäle, in denen nur Verwaltende etwas beginnen.", "Beim Planen einer Besprechung steht dabei, wer frei ist. Mehrere Nachrichten lassen sich auf einmal weiterleiten, und eine weitergeleitete führt zum Original zurück."]
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["Chat is a plugin of its own now, with chats, teams and channels, activity, meetings, calls, saved messages and search."]
+de = ["Der Chat ist jetzt ein eigenes Plugin, mit Chats, Teams und Kanälen, Aktivität, Besprechungen, Anrufen, gespeicherten Nachrichten und Suche."]

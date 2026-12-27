@@ -1,0 +1,31 @@
+[lookups]
+why = { en = "Tells real senders from forged ones", de = "Unterscheidet echte Absender von gefälschten" }
+
+[connects.delivery]
+ports = [25]
+hosts = "any"
+why = { en = "Delivers mail to the servers of other people", de = "Stellt Mail bei den Servern anderer zu" }
+
+[connects.farewell]
+ports = [443]
+hosts = "any"
+why = { en = "Unsubscribes from newsletters when a person asks for it", de = "Meldet von Newslettern ab, wenn jemand das möchte" }
+
+[notifications.arrived]
+en = "{sender}: {subject}"
+de = "{sender}: {subject}"
+
+[notifications.snoozed]
+en = "Back in your inbox: {subject}, from {sender}"
+de = "Wieder im Posteingang: {subject}, von {sender}"
+
+[settings.domains]
+name = { en = "Mail domains", de = "Mail-Domains" }
+hint = { en = "The part of your addresses after the @. Everybody gets an address on the first one. Several are separated by commas.", de = "Der Teil eurer Adressen nach dem @. Alle bekommen eine Adresse mit der ersten. Mehrere werden durch Kommas getrennt." }
+example = { en = "example.org" }
+required = true
+
+[settings.server]
+name = { en = "Name of the mail server", de = "Name des Mailservers" }
+hint = { en = "Other servers and mail programs reach Mail under this name. Left empty, Mail takes your first domain with \"mail\" before it.", de = "Unter diesem Namen erreichen andere Server und Mailprogramme die App. Bleibt das Feld leer, nimmt Mail eure erste Domain mit „mail“ davor." }
+example = { en = "mail.example.org" }

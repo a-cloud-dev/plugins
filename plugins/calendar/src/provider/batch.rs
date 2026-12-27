@@ -161,12 +161,12 @@ impl Work {
             Step::Replace { key, etag, data } => {
                 self.open(&key.calendar)?;
                 let head = self.current(&key, &etag)?;
-                self.put(&key, &head.name, &data, &Condition::Etag(etag))
+                self.put(&key, &head.name, &data, &Condition::OneOf(vec![etag]))
             }
             Step::Remove { key, etag } => {
                 self.open(&key.calendar)?;
                 let head = self.current(&key, &etag)?;
-                self.remove(&key, &head.name, &Condition::Etag(etag))
+                self.remove(&key, &head.name, &Condition::OneOf(vec![etag]))
             }
             Step::Move { key, etag, to } => {
                 self.open(&key.calendar)?;

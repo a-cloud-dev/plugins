@@ -1,0 +1,50 @@
+[package]
+name = "mail"
+version = "0.8.11"
+edition = "2024"
+publish = false
+autotests = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[test]]
+name = "suite"
+path = "tests/suite.rs"
+
+[dependencies]
+acloud = { path = "../../.sdk/crates/acloud" }
+mailcraft-html = { git = "https://github.com/UCSLabs/mailcraft", rev = "b0ad4dc3dfa6f39e36bd27585b1b5822d6c6f761" }
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
+mail-parser = { version = "1.0.6", features = ["full_encoding"] }
+rsa = { version = "0.9", default-features = false }
+serde = { version = "1", features = ["derive"] }
+sha2 = { version = "0.10", default-features = false, features = ["oid"] }
+
+[dev-dependencies]
+acloud = { path = "../../.sdk/crates/acloud", features = ["testing"] }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+
+[profile.release.package.zmij]
+opt-level = "s"
+
+[workspace]

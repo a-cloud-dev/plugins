@@ -5,7 +5,7 @@ mod archive;
 mod around;
 mod calendars;
 mod colours;
-pub mod contacts;
+acloud::app!(contacts, optional);
 pub mod dates;
 mod dav;
 mod events;

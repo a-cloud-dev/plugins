@@ -1,0 +1,33 @@
+[package]
+name = "pdf-editor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+pdf-pages = { path = "../pages" }
+pdfcraft-engine.workspace = true
+pdfcraft-forms.workspace = true
+pdfcraft-render.workspace = true
+pdfcraft-cos.workspace = true
+pdfcraft-fonts.workspace = true
+pdfcraft-ocr.workspace = true
+pdfcraft-content.workspace = true
+pdfcraft-model.workspace = true
+hayro-interpret.workspace = true
+read-fonts.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+js-sys.workspace = true
+
+[dev-dependencies]
+miniz_oxide = "0.8"

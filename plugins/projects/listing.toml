@@ -1,0 +1,217 @@
+category = "engineering"
+icon = "assets/icon.svg"
+
+[names]
+en = "Projects"
+de = "Projekte"
+
+[summaries]
+en = "Plan work with issues, boards, sprints and reports."
+de = "Arbeit mit Vorgängen, Boards, Sprints und Berichten planen."
+
+[descriptions]
+en = """
+Plan and follow the work of a team, from the first idea to the release.
+
+- Issues with types, subtasks, links, files, comments, estimates and logged work
+- Boards with limits and lanes, also over several projects
+- Backlog, sprints that run side by side, capacity and points per person
+- Workflows with conditions and required fields, and rules that do the routine work
+- Search with a query language, saved and shared filters, changes to many issues at once
+- Roadmap, a plan over several projects with dependencies and capacity, goals, versions
+- Twelve reports, shared dashboards and a time sheet for every week
+- Security levels for issues that only some people may see
+- Import and export as CSV, also from a Jira export
+"""
+de = """
+Plane und verfolge die Arbeit eines Teams, von der ersten Idee bis zur Version.
+
+- Vorgänge mit Typen, Unteraufgaben, Verknüpfungen, Dateien, Kommentaren, Schätzungen und erfasster Arbeit
+- Boards mit Limits und Bahnen, auch über mehrere Projekte
+- Backlog, parallele Sprints, Kapazität und Punkte je Person
+- Arbeitsabläufe mit Bedingungen und Pflichtfeldern, dazu Regeln für wiederkehrende Schritte
+- Suche mit Abfragesprache, gespeicherte und geteilte Filter, viele Vorgänge auf einmal ändern
+- Roadmap, ein Plan über mehrere Projekte mit Abhängigkeiten und Kapazität, Ziele, Versionen
+- Zwölf Berichte, geteilte Dashboards und ein Zeitnachweis für jede Woche
+- Sicherheitsstufen für Vorgänge, die nur bestimmte Personen sehen dürfen
+- Import und Export als CSV, auch aus einem Jira-Export
+"""
+
+[[screenshots]]
+file = "assets/board.webp"
+
+[screenshots.alt]
+en = "A sprint board with four columns"
+de = "Ein Sprint-Board mit vier Spalten"
+
+[[screenshots]]
+file = "assets/backlog.webp"
+
+[screenshots.alt]
+en = "The backlog with a running and a planned sprint"
+de = "Das Backlog mit einem laufenden und einem geplanten Sprint"
+
+[[screenshots]]
+file = "assets/issue.webp"
+
+[screenshots.alt]
+en = "An issue beside the backlog"
+de = "Ein Vorgang neben dem Backlog"
+
+[[screenshots]]
+file = "assets/list.webp"
+
+[screenshots.alt]
+en = "All issues of a project as a table"
+de = "Alle Vorgänge eines Projekts als Tabelle"
+
+[[screenshots]]
+file = "assets/plan.webp"
+
+[screenshots.alt]
+en = "A plan with the epics of three projects and their dependencies"
+de = "Ein Plan mit den Epics von drei Projekten und ihren Abhängigkeiten"
+
+[[changelog]]
+version = "3.7.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Eight more templates: production, inspections, returns, delivery, product strategy, partnerships, time off and donations."]
+de = ["Acht weitere Vorlagen: Fertigung, Prüfungen, Rücksendungen, Auslieferung, Produktstrategie, Partnerschaften, Urlaub und Spenden."]
+
+[[changelog]]
+version = "3.6.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A board with 2,000 issues opens a good quarter faster."]
+de = ["Ein Board mit 2.000 Vorgängen öffnet sich um gut ein Viertel schneller."]
+
+[[changelog]]
+version = "3.6.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A new issue closed with Escape keeps what was written.", "Nobody is told of what a rule did after their own change."]
+de = ["Ein mit Escape geschlossener neuer Vorgang behält das Geschriebene.", "Was eine Regel nach der eigenen Änderung tut, meldet sich nicht mehr bei einem selbst."]
+
+[[changelog]]
+version = "3.6.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["An issue opens much faster beside a large board, backlog, list, roadmap or calendar."]
+de = ["Ein Vorgang öffnet sich deutlich schneller neben großen Boards, Backlogs, Listen, Roadmaps und Kalendern."]
+
+[[changelog]]
+version = "3.6.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Twenty more templates, from business trips to data protection, sorted into areas."]
+de = ["Zwanzig weitere Vorlagen, von Dienstreisen bis Datenschutz, nach Bereichen geordnet."]
+
+[[changelog]]
+version = "3.5.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A board shows up to 2,000 issues, twice as many as before."]
+de = ["Ein Board zeigt bis zu 2.000 Vorgänge, doppelt so viele wie bisher."]
+
+[[changelog]]
+version = "3.4.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Create a branch on GitHub, GitLab, Gitea or Forgejo without leaving the issue, once an administrator has entered an access key."]
+de = ["Lege einen Branch bei GitHub, GitLab, Gitea oder Forgejo an, ohne den Vorgang zu verlassen, sobald die Administration einen Zugangsschlüssel eingetragen hat."]
+
+[[changelog]]
+version = "3.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Twelve more templates, among them construction, defects, acceptance tests, expenses, budget, social media, the programme of an event and your own tasks."]
+de = ["Zwölf weitere Vorlagen, darunter Bau, Mängel, Abnahmetests, Auslagen, Haushalt, soziale Medien, Ablauf einer Veranstaltung und eigene Aufgaben."]
+
+[[changelog]]
+version = "3.2.5"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A title close to the longest allowed, or a very long text in an own field, no longer stops the list and the search; it is shortened there."]
+de = ["Ein Titel nahe der erlaubten Länge oder ein sehr langer Text in einem eigenen Feld hält Liste und Suche nicht mehr an; er wird dort gekürzt."]
+
+[[changelog]]
+version = "3.2.4"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["Today is the day where you are: overdue issues, the time sheet, the calendar and queries such as due < startOfDay() follow your time zone."]
+de = ["Heute ist der Tag an deinem Ort: Überfälliges, Zeiterfassung, Kalender und Abfragen wie due < startOfDay() folgen deiner Zeitzone."]
+
+[[changelog]]
+version = "3.2.3"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["What could not be saved stays in its field, and the message says whether the server gave no answer, had a fault or refused it."]
+de = ["Was nicht gespeichert werden konnte, bleibt im Feld stehen, und die Meldung sagt, ob der Server nicht geantwortet hat, einen Fehler hatte oder es abgelehnt hat."]
+
+[[changelog]]
+version = "3.2.2"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["On a slow line, pressing a button twice no longer creates a sprint, a version, a goal or a board twice."]
+de = ["Bei langsamer Leitung legt ein doppelter Klick Sprint, Version, Ziel oder Board nicht mehr doppelt an."]
+
+[[changelog]]
+version = "3.2.1"
+date = "2026-12-25"
+
+[changelog.entries]
+en = ["A link to an issue beside a board, a list or a plan opens the issue on a phone too."]
+de = ["Ein Link zu einem Vorgang neben Board, Liste oder Plan öffnet den Vorgang auch am Telefon."]
+
+[[changelog]]
+version = "3.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = [
+  "A step of a workflow can ask that a field follows a pattern.",
+  "A branch begins from the issue, on the page of its repository.",
+  "Without a project, every page that needs one leads to the first.",
+]
+de = [
+  "Ein Schritt im Workflow kann verlangen, dass ein Feld einem Muster folgt.",
+  "Ein Branch beginnt beim Vorgang, auf der Seite seines Repositorys.",
+  "Ohne Projekt führt jede Seite, die eines braucht, zum ersten.",
+]
+
+[[changelog]]
+version = "3.1.0"
+date = "2026-12-25"
+
+[changelog.entries]
+en = [
+  "Custom fields can be shown on the cards of a board and as columns of the list, and typed into the list.",
+  "A choice can depend on another one, and a number can have a unit.",
+  "Rules listen to several events and can run at a chosen hour.",
+]
+de = [
+  "Eigene Felder stehen auf den Karten eines Boards und als Spalten in der Liste und lassen sich dort eintippen.",
+  "Eine Auswahl kann von einer anderen abhängen, und eine Zahl kann eine Einheit haben.",
+  "Regeln hören auf mehrere Ereignisse und können zu einer gewählten Stunde laufen.",
+]
+
+[[changelog]]
+version = "3.0.0"
+date = "2026-12-22"
+
+[changelog.entries]
+en = ["Projects is now built with the plugin SDK."]
+de = ["Projekte ist jetzt mit dem Plugin-SDK gebaut."]

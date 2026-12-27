@@ -97,7 +97,7 @@ fn keep_personal(current: &Node, incoming: &mut Node) {
 }
 
 fn keep(calendar: &Calendar, name: &str, data: &str) -> Outcome<()> {
-    store::put(calendar, name, data, &Condition::None)?;
+    store::put(calendar, name, data, &Condition::Always)?;
     store::tell(calendar)
 }
 

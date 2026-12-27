@@ -13,11 +13,7 @@ use super::{Calendar, LARGEST_EVENT, MOST_EVENTS, check_name, now, trash};
 
 const PIECE: usize = 300 * 1024;
 
-pub enum Condition {
-    None,
-    Absent,
-    Etag(String),
-}
+pub use acloud_dav::When as Condition;
 
 pub struct Kept {
     pub etag: String,
@@ -97,12 +93,12 @@ pub(super) fn recall(calendar: Id, name: &str) -> Result<()> {
 }
 
 fn check(condition: &Condition, calendar: Id, existing: Option<&Found>) -> Outcome<()> {
-    let holds = match (condition, existing) {
-        (Condition::None, _) | (Condition::Absent, None) => true,
-        (Condition::Etag(wanted), Some(found)) => *wanted == etag(calendar, found.seq),
-        _ => false,
-    };
-    if holds { Ok(()) } else { Err(Fault::Changed) }
+    let current = existing.map(|found| etag(calendar, found.seq));
+    if condition.holds(current.as_deref()) {
+        Ok(())
+    } else {
+        Err(Fault::Changed)
+    }
 }
 
 fn pieces(data: &str) -> (&str, &str) {
@@ -231,8 +227,8 @@ pub fn remove(calendar: &Calendar, name: &str, condition: &Condition) -> Outcome
         let seq = advance(calendar)?;
         let alike = alike(calendar, name, "")?;
         let existing = alike.iter().find(|found| found.name == name);
-        let found = existing.ok_or(Fault::NotFound)?;
         check(condition, calendar, existing)?;
+        let found = existing.ok_or(Fault::NotFound)?;
         trash::throw(found.id)?;
         Event::delete(found.id)?;
         forget(calendar, name, seq)?;

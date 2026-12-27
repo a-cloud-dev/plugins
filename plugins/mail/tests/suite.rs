@@ -1,0 +1,39 @@
+#[cfg(test)]
+mod acting;
+#[cfg(test)]
+mod arriving;
+#[cfg(test)]
+mod copies;
+#[cfg(test)]
+mod farewells;
+#[cfg(test)]
+mod forwarding;
+#[cfg(test)]
+mod importing;
+#[cfg(test)]
+mod inbox;
+#[cfg(test)]
+mod invitations;
+#[cfg(test)]
+mod kit;
+#[cfg(test)]
+mod leaving;
+#[cfg(test)]
+mod odd;
+#[cfg(test)]
+mod peers;
+#[cfg(test)]
+mod ports;
+#[cfg(test)]
+mod programs;
+mod proving;
+#[cfg(test)]
+mod reading;
+#[cfg(test)]
+mod search;
+#[cfg(test)]
+mod sorting;
+#[cfg(test)]
+mod spam;
+#[cfg(test)]
+mod writing;

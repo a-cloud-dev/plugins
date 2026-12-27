@@ -1,0 +1,9 @@
+plugin = "calendar"
+version = "3.8.0"
+
+[[events]]
+name = "dates-changed"
+subject = "calendar"
+
+[events.text]
+en = "Dates in a calendar changed."

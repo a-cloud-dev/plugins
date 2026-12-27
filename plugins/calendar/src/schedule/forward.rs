@@ -105,7 +105,7 @@ pub fn forward(access: &Access, name: &str, guests: &[&str]) -> Outcome<()> {
     )?;
     let text = prepared.text.ok_or(Fault::NotFound)?;
     store::whole(|| {
-        let etag = Condition::Etag(held.object.head.etag());
+        let etag = Condition::OneOf(vec![held.object.head.etag()]);
         store::put(&held.calendar, &held.object.head.name, &text, &etag)?;
         store::tell(&held.calendar)?;
         deliver(&prepared.letters)?;

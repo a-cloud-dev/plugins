@@ -6,7 +6,7 @@
     "test": "tsc --noEmit -p page && vitest run"
   },
   "dependencies": {
-    "@a-cloud/ui": "file:../../../sdk/ui",
+    "@a-cloud/ui": "file:../../.sdk/ui",
     "chrono-node": "2.10.3",
     "rrule": "2.8.1",
     "temporal-polyfill": "1.0.9"

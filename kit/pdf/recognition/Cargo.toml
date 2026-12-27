@@ -1,0 +1,15 @@
+[package]
+name = "pdfcraft-ocr"
+description = "Stands in for the pdfcraft-ocr crate of PdfCraft: its types, the text layers it writes and its signatures, without a recogniser, recognition models, picture clean-up, add-ons or the Tesseract program, so text recognition always answers that it is not available"
+version = "0.23.1"
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT OR Apache-2.0"
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pdfcraft-fonts = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
+thiserror.workspace = true

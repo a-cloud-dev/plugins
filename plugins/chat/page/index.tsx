@@ -1,0 +1,16 @@
+import { definePlugin } from '@a-cloud/ui'
+import { CallWindow } from './CallWindow.tsx'
+import { Activity } from './screens/Activity.tsx'
+import { InCall, Join } from './screens/Call.tsx'
+import { Calls } from './screens/Calls.tsx'
+import { Channels } from './screens/Channels.tsx'
+import { Later } from './screens/Later.tsx'
+import { Meetings } from './screens/Meetings.tsx'
+import { People } from './screens/People.tsx'
+import { Search } from './screens/Search.tsx'
+import { Home, Talk } from './screens/Talk.tsx'
+import { Teams } from './screens/Teams.tsx'
+import { de } from './texts/de.ts'
+import { en } from './texts/en.ts'
+
+definePlugin({ views: { Home, Talk, Activity, Later, Channels, People, Search, Teams, Meetings, Calls, InCall, Join }, windows: CallWindow, messages: { en, de } })

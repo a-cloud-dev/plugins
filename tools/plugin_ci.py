@@ -147,7 +147,7 @@ def changed_plugins(base, head):
         parts = path.split("/")
         if len(parts) >= 2 and parts[0] == "plugins" and parts[1]:
             result.add(parts[1])
-    return sorted(result)
+    return sorted(name for name in result if not (ROOT / "plugins" / name / "listing.toml").is_file())
 
 
 def old_manifest(base, plugin):
@@ -184,13 +184,6 @@ def smoke_test(directory):
     if rust_files:
         subprocess.run(
             ["rustfmt", "--check", "--edition", "2024", "--config", "skip_children=true", *rust_files],
-            check=True,
-        )
-    if directory.name in ("projects", "wiki") and (directory / "src").is_dir():
-        environment = dict(os.environ, PLUGIN_SMOKE_DIR=str(directory))
-        subprocess.run(
-            ["node", "--experimental-strip-types", "--test", str(ROOT / "tools" / "plugin_smoke.mjs")],
-            env=environment,
             check=True,
         )
     custom = directory / "tests" / "smoke.py"

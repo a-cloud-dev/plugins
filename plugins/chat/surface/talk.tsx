@@ -1,0 +1,71 @@
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { useCallback, useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { de } from '../page/texts/de.ts'
+import { en } from '../page/texts/en.ts'
+import { inTurn } from '../page/shared/queue.ts'
+import { seenOf } from '../page/shared/rooms.ts'
+import { ActivityList } from './talk/ActivityList.tsx'
+import { LinkContext } from './talk/context.ts'
+import { readyToType } from './talk/ready.ts'
+import { callsOf, NOTHING, type DeskData, type Link } from './talk/link.ts'
+import { CallsArea } from './talk/CallsArea.tsx'
+import { useHere } from './talk/useHere.ts'
+import { useReturn } from './talk/useReturn.ts'
+import { useTone } from './talk/useTone.ts'
+import { isEmpty, RailList } from './talk/Rail.tsx'
+import { Room } from './talk/Room.tsx'
+import { Welcome } from './talk/Welcome.tsx'
+import './talk/talk.css'
+import './talk/rail.css'
+import './talk/calls.css'
+
+const UPLOADS = 2
+const READS = 4
+
+type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf' | 'open' | 'download'>
+
+function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed }) {
+  const [{ rail, open, resting, notices, calls, ringing, leaving, barred }, setData] = useState(surface.data)
+  const [files, setFiles] = useState(surface.files)
+  const [locale, setLocale] = useState(surface.theme.locale)
+  useEffect(() => {
+    surface.onData(setData)
+    surface.onFiles(setFiles)
+    surface.onTheme((theme) => setLocale(theme.locale))
+    surface.onFocus(readyToType)
+    surface.send('ready')
+  }, [])
+  const texts: Record<string, string> = locale.startsWith('de') ? de : en
+  const t = useCallback((key: string) => texts[key] ?? key, [texts])
+  const seen = seenOf(open, resting, innerWidth)
+  const link: Link = { ...fixed, data: seen ?? NOTHING, rail, ringing, leaving, barred, files, locale: texts.locale ?? 'en', t }
+  useReturn()
+  useHere(rail, fixed.call)
+  useTone(ringing !== null && rail.own.presence !== 'dnd')
+  return (
+    <LinkContext value={link}>
+      <main className={`desk${seen ? ' opened' : ''}${calls ? ' calling' : ''}`}>
+        {calls ? <CallsArea calls={calls} /> : notices ? <ActivityList notices={notices} /> : <RailList />}
+        {calls ? null : seen ? <Room key={`${seen.room} ${seen.at ?? ''}`} /> : <div className="choose">{notices ? (notices.length > 0 ? t('activity.choose') : null) : rail.area === 'teams' ? t('teams.choose') : isEmpty(rail) ? <Welcome /> : t('chat.choose')}</div>}
+      </main>
+    </LinkContext>
+  )
+}
+
+export default function draw(surface: SurfaceArea<DeskData>): void {
+  const fixed: Fixed = {
+    call: callsOf(surface),
+    tell: (type, data = null) => surface.send(type, data),
+    wish: (wish, messages) => surface.send('wish', { wish, messages: messages.map((message) => message.id) }),
+    upload: inTurn(UPLOADS, surface.upload),
+    read: inTurn(READS, surface.read),
+    open: surface.open,
+    download: surface.download,
+    addressOf: (path) => `${new URL(surface.assets, location.href).origin}/apps/chat${path}`,
+  }
+  const root = document.createElement('div')
+  root.id = 'talk'
+  document.body.append(root)
+  createRoot(root).render(<Desk surface={surface} fixed={fixed} />)
+}

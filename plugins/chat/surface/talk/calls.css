@@ -1,0 +1,66 @@
+.level{display:flex;align-items:center;gap:4px;margin:0 0 2px;font-size:12px;font-weight:650;color:color-mix(in srgb,var(--signal-red),var(--foreground) 20%)}
+.level svg{width:14px;height:14px;margin-left:-3px}
+.field>.level{padding:4px 6px 0 12px}
+.level .tool{width:24px;height:24px}
+.level.urgent{letter-spacing:.02em}
+.bubble:has(>.level.urgent){box-shadow:inset 0 0 0 1.5px var(--signal-red)}
+.leaving{font-size:14px;color:var(--muted-foreground)}
+.people li{display:flex;align-items:center;padding-right:6px;border-radius:8px}
+.people li:hover{background:var(--muted)}
+.people .conv{flex:1;min-width:0;grid-template-columns:36px minmax(0,1fr);padding-block:6px}
+.people .conv .face{grid-row:1}
+.people .conv:hover{background:none}
+.dial .find{margin:2px 6px 8px}
+.dialled{padding:0 6px 8px;align-items:center}
+.dial>ul+section{margin-top:8px}
+.dial h2 .name{padding:6px 8px}
+.history{display:flex;flex-direction:column;min-width:0;min-height:0}
+.history .head-bar h2{font-size:16px;font-weight:650}
+.ways{display:flex;gap:4px;margin-left:8px}
+.ways button{height:28px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--muted-foreground)}
+.ways button:hover{background:var(--muted)}
+.ways button[aria-pressed=true]{font-weight:600;color:var(--selected-foreground);background:var(--selected)}
+.history ul{flex:1;overflow-y:auto;padding:8px;list-style:none;scrollbar-width:thin}
+.history li{display:flex;align-items:center;gap:12px;padding:7px 12px;border-radius:8px}
+.history li:hover{background:var(--muted)}
+.past-who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.past-who .last{display:flex;align-items:center;gap:5px}
+.past-who svg{width:14px;height:14px}
+.missed .named,.missed .last{color:color-mix(in srgb,var(--signal-red),var(--foreground) 20%)}
+@media(max-width:760px){
+.head-bar>.heap{display:none}
+.calling{display:block;overflow-y:auto}
+.calling .groups{overflow:visible;padding-bottom:12px}
+.calling>.choose{display:block}
+.history .head-bar{flex-wrap:wrap;padding:8px 12px;row-gap:6px}
+.history ul{overflow:visible;padding:4px 0 88px}
+.ways{margin:0 0 0 -8px}
+.ways button{padding:0 10px}
+}
+.poll{min-width:min(320px,100%);padding:2px 0}
+.poll .asked{display:flex;align-items:flex-start;gap:6px;margin:0 0 6px;font-weight:600}
+.poll .asked svg{flex:none;margin-top:1px}
+.option{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:36px;margin-top:4px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:var(--foreground);text-align:left;overflow:hidden}
+.option:hover{border-color:var(--ring)}
+.option[aria-disabled=true]{cursor:default;border-color:var(--border)}
+.option i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--primary),transparent 66%);transition:width .2s}
+.option span,.option b{position:relative}
+.option .text{flex:1;overflow-wrap:anywhere}
+.option .mark{display:grid;place-items:center;flex:none;width:18px;height:18px;border:1px solid var(--muted-foreground);border-radius:4px}
+.option[role=radio] .mark{border-radius:50%}
+.option[aria-checked=true] .mark{color:var(--primary-foreground);background:var(--primary);border-color:transparent}
+.option .mark svg{width:14px;height:14px}
+.voters{margin:2px 0 0 10px;font-size:12px;color:var(--muted-foreground)}
+.poll .small{margin:6px 0 0}
+.poll .link{margin-left:8px}
+@media (prefers-reduced-motion:reduce){.option i{transition:none}}
+.also{display:flex;align-items:center;border-bottom:1px solid var(--border);padding:2px 8px 2px 6px}
+.also-in{display:flex;align-items:center;gap:6px;min-width:0;min-height:32px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--muted-foreground);font:inherit;font-size:13px;cursor:pointer}
+.also-in:hover{background:var(--accent)}
+.also-in span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.also-list{display:grid;gap:2px;width:min(300px,80vw);max-height:min(320px,50vh);overflow:auto;padding:6px}
+.also-list label{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 8px;border-radius:6px;cursor:pointer}
+.also-list label:hover{background:var(--accent)}
+.also-list input[type=search]{height:36px;margin-bottom:4px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:inherit;font:inherit}
+.announced .subject{margin:6px 0;padding:18px 16px;border-radius:8px;background:color-mix(in srgb,var(--primary) 16%,var(--background));font-size:24px}
+.level.announcement{color:var(--primary)}

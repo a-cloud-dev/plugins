@@ -1,0 +1,22 @@
+DKIM-Signature: v=1; a=rsa-sha256; c=simple/simple; d=example.com;
+ i=@example.com; q=dns/txt; s=boat; t=1798149394; h=from : to : subject
+ : x-boat : x-boat : x-boat : message-id;
+ bh=wEXqtc4NXH2Ea0d5KFK5uLXxw6qBeDlpFmiF092Yu0U=;
+ b=ndje+VmXvXcyZHun3vYsqepKB3wm5p281ZSIv2SqS/ZYwWdLlXmXLaGJ/8u/5uo0keVqA
+ GYjIs1vD5UngQn01FYAWOaE3EN+GcnsRGvc5z8lBJIMRR2xtgkAzL5R7ISdK2GR2exFUHX8
+ 2lBGgbERcZ0KYgllE2SZjYLCEaybCKT5wG8aGHYAxFTp5btkssVSAWioIE0cdcLTEVDvUBf
+ LNOsINKuLBnzzd8utdXbWDTj3Rlh0VEoyJ0uVv/sWvjmBZ2S0UHinPL6a+vxe/TcUM/kJwy
+ UWxNzmDfxSQMj1XwjVFw8AmPU31bkbognW++dgoB6onjVkF5DZxul+NLJg7g==
+From: Lena Park <lena@news.example.com>
+To: ada@example.org
+Subject:  A  walk
+	by the sea 
+X-Boat: one
+X-Boat: two
+Message-ID: <w1@example.com>
+
+At  noon 	
+
+  by the pier
+
+

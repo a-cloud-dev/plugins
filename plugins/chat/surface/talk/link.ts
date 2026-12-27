@@ -1,0 +1,96 @@
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+import type { AnswersView, BookmarkView, CallLine, FilesView, MessageView, NoticeLine, Quote, Ringing, Talk } from '../../page/generated.ts'
+import type { Rail } from '../../page/shared/rail.ts'
+
+type SharedWish = 'remind' | 'forward'
+export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'thread' | 'seen' | 'typing' | 'panel' | 'meeting' | 'list'> & {
+  room: string
+  title: string
+  kind: string
+  posts: boolean
+  about: string
+  team: string
+  me: string
+  name: string
+  people: string[]
+  others: { id: string; name: string; team: string }[]
+  tags: { name: string; mine: boolean }[]
+  joined: number
+  alone: boolean
+  channels: string[]
+  shut: boolean
+  canSend: boolean
+  canBegin: boolean
+  canManage: boolean
+  encrypted: boolean
+  starred: boolean
+  shelf: number | null
+  notify: string
+  links: BookmarkView[]
+  pins: number
+  pin: { id: string; thread: string | null; name: string; words: string } | null
+  draft: string
+  readUpTo: string | null
+  flagged: string | null
+  latest: string | null
+  unread: number
+  answers: AnswersView[]
+  files: FilesView | null
+  inCall: { count: number; video: boolean } | null
+}
+export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean }
+
+export const MOST_ALSO = 10
+
+export const NOTHING: TalkData = {
+  messages: [], older: null, newer: null, at: null, thread: null, seen: [], typing: [], panel: null, meeting: null, list: null, room: '', title: '', kind: '', posts: false, about: '', team: '', me: '', name: '', people: [], joined: 0, alone: false, channels: [], tags: [], others: [],
+  shut: false, canSend: false, canBegin: false, canManage: false, encrypted: false, starred: false, shelf: null, notify: '', links: [], pins: 0, pin: null, draft: '', readUpTo: null, flagged: null, latest: null, unread: 0, answers: [], files: null, inCall: null,
+}
+
+export type Answer = { ok: boolean; value: { event: string | null; go: string | null; note: string | null; events?: string[] } | null; reason: string }
+export type Pending = { key: string; text: string; files: number; failed: string; thread: string | null; quote: string | null; level: string; again: () => void }
+
+type Told = string | null | Record<string, string | number | null>
+
+export type Link = {
+  data: TalkData
+  rail: Rail
+  ringing: Ringing | null
+  leaving: string[]
+  barred: boolean
+  t: (key: string) => string
+  locale: string
+  call: (path: string, input: object, files?: string[]) => Promise<Answer>
+  tell: (type: string, data?: Told) => void
+  wish: (wish: SharedWish, messages: MessageView[]) => void
+  open: (address: string) => Promise<void>
+  download: (name: string) => Promise<void>
+  upload: (name: string, blob: Blob) => Promise<string>
+  read: (name: string) => Promise<ArrayBuffer>
+  addressOf: (path: string) => string
+  files: readonly string[]
+}
+
+export type { MessageView, Quote }
+
+let count = 0
+
+export function callsOf(surface: SurfaceArea<DeskData>): Link['call'] {
+  const waiting = new Map<number, (answer: Answer) => void>()
+  surface.onMessage(({ type, data }) => {
+    if (type !== 'answer') return
+    const { id, ...answer } = data as unknown as Answer & { id: number }
+    waiting.get(id)?.(answer)
+    waiting.delete(id)
+  })
+  return (path, input, files = []) =>
+    new Promise((resolve) => {
+      count += 1
+      waiting.set(count, resolve)
+      surface.send('call', { id: count, path, input: input as Record<string, string>, files })
+    })
+}
+
+export const newKey = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+
+export const isChannelRoom = (data: Pick<TalkData, 'kind'>): boolean => data.kind === 'channel'

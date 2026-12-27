@@ -1,0 +1,15 @@
+{
+  "extends": "../../../tsconfig.app.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
+    "jsxImportSource": "@a-cloud/ui",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "include": [
+    "."
+  ]
+}

@@ -1,11 +1,10 @@
 use acloud::http::Response;
 use chrono::{DateTime, NaiveDateTime};
 
-use super::refusal::{Answer, Refusal};
-use super::xml::write::{escape_into, raw_element, text_element};
-use super::{Call, XML};
 use crate::ical::tree::{Node, parse};
 use crate::schedule::{self, Busy, People, key_of};
+use acloud_dav::xml::{escape_into, raw_element, text_element};
+use acloud_dav::{Answer, Call, Refusal};
 
 const LARGEST: usize = 256 * 1024;
 const MOST_PEOPLE: usize = 50;
@@ -93,12 +92,16 @@ fn respond(question: &Question, address: &str, person: Option<&str>) -> Answer<S
     Ok(out)
 }
 
-pub fn post(call: &Call) -> Answer<Response> {
-    if !matches!(call.place().as_slice(), ["outbox"]) {
+pub fn post(path: &[&str], call: &Call) -> Answer<Response> {
+    if !matches!(path, ["outbox"]) {
         let reason = "Scheduling messages are posted to the outbox";
         return Err(Refusal::not_allowed(reason));
     }
-    let question = question(call.body(LARGEST)?)?;
+    let text = call.text()?;
+    if text.len() > LARGEST {
+        return Err(Refusal::too_large(LARGEST));
+    }
+    let question = question(text)?;
     let keys = question.addresses.iter().filter_map(|one| key_of(one));
     let people = People::of(keys.collect())?;
     let mut out = String::from(OPENING);
@@ -108,5 +111,5 @@ pub fn post(call: &Call) -> Answer<Response> {
         out.push_str(&respond(&question, address, person)?);
     }
     out.push_str("</cal:schedule-response>");
-    Ok(Response::new(200, XML, out))
+    Ok(Response::new(200, "application/xml; charset=utf-8", out))
 }
