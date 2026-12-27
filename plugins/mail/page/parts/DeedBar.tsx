@@ -9,12 +9,12 @@ import type { Teller } from '../shared/act.ts'
 
 export type Asked = '' | 'label' | 'move' | 'snooze' | 'moment' | 'new'
 type Run = (act: Act, value?: string, name?: string) => void
-type Props = { frame: Frame; place: string; labels: string[]; unread: boolean; muted: boolean; asked: Asked; ask: (asked: Asked) => void; run: Run; teller: Teller; here: string; narrow: boolean }
+type Props = { frame: Frame; place: string; labels: string[]; unread: boolean; muted: boolean; stars: boolean[]; asked: Asked; ask: (asked: Asked) => void; run: Run; teller: Teller; here: string; narrow: boolean }
 type MenuItems = Parameters<typeof Menu>[0]['items']
 
 const ICONS: Partial<Record<Act, IconName>> = { archive: 'archive', trash: 'trash', delete: 'trash', inbox: 'inbox', unsnooze: 'inbox' }
 
-type Picking = Omit<Props, 'teller' | 'here' | 'unread' | 'muted' | 'narrow'>
+type Picking = Omit<Props, 'teller' | 'here' | 'unread' | 'muted' | 'stars' | 'narrow'>
 
 function LabelPicker({ frame, labels, asked, ask, run }: Picking) {
   const t = useT()
@@ -68,7 +68,7 @@ function SnoozePicker(props: Picking) {
   return <CommandPicker label={t('act.snooze')} open={props.asked === 'snooze'} options={options} onChoose={choose} onClose={() => props.ask('')} />
 }
 
-export function DeedBar({ frame, place, unread, muted, asked, ask, run, narrow }: Omit<Props, 'labels' | 'teller' | 'here'>) {
+export function DeedBar({ frame, place, unread, muted, stars, asked, ask, run, narrow }: Omit<Props, 'labels' | 'teller' | 'here'>) {
   const t = useT()
   const direct = actsFor(place).filter((act) => act !== 'read' && act !== 'snooze')
   const isAway = place === 'spam' || place === 'trash'
@@ -80,8 +80,8 @@ export function DeedBar({ frame, place, unread, muted, asked, ask, run, narrow }
   ]
   const more: MenuItems = [
     ...(narrow ? picks : []),
-    { id: 'star', label: t('act.star'), icon: 'star' },
-    { id: 'unstar', label: t('act.unstar'), icon: 'star' },
+    ...(stars.includes(false) ? [{ id: 'star', label: t('act.star'), icon: 'star' as const }] : []),
+    ...(stars.includes(true) ? [{ id: 'unstar', label: t('act.unstar'), icon: 'star' as const }] : []),
     { id: muted ? 'unmute' : 'mute', label: t(muted ? 'act.unmute' : 'act.mute'), icon: 'bell' },
     ...(frame.prefs.layout === 'priority' && isInbox(place) ? [{ id: 'important', label: t('act.important'), icon: 'bolt' as const, separator: true }, { id: 'unimportant', label: t('act.unimportant') }] : []),
   ]
@@ -100,7 +100,7 @@ export function DeedBar({ frame, place, unread, muted, asked, ask, run, narrow }
   )
 }
 
-export function DeedAsks({ teller, here, ...picking }: Omit<Props, 'unread' | 'muted' | 'narrow'>) {
+export function DeedAsks({ teller, here, ...picking }: Omit<Props, 'unread' | 'muted' | 'stars' | 'narrow'>) {
   const t = useT()
   const { frame, asked, ask, run } = picking
   const close = () => ask('')
