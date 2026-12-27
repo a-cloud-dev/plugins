@@ -19,7 +19,7 @@ export function Labels({ frame, person, act }: Props) {
       {labels.map((label) => (
         <Tag key={label} label={short(label, 100)} />
       ))}
-      {person.can_write ? <LabelTicks button={t(labels.length === 0 ? 'label.add' : 'nav.labels')} known={known} given={usable} busy={act.busy} onSave={(add, remove) => void act.run('put', '/labels/apply', { ids: [person.id], add, remove })} /> : null}
+      {person.can_write ? <LabelTicks button={t(labels.length === 0 ? 'label.add' : 'nav.labels')} known={known} given={usable} busy={act.busy} onSave={(add, remove) => void act.set('/labels/apply', { ids: [person.id], add, remove })} /> : null}
       {person.can_write ? null : <StatusChip label={t('readonly')} />}
       {person.hidden ? <StatusChip label={t('hidden')} /> : null}
     </Row>

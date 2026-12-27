@@ -1,4 +1,4 @@
-import { Button, IconButton, Menu, SelectionBar, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Menu, SelectionBar, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
 import { LabelTicks } from './LabelTicks.tsx'
 import { WriteTo } from './WriteTo.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
@@ -49,8 +49,8 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
   const choose = (item: string) => {
     const [action, book] = item.split(':', 2)
     if (action === 'delete') return open('delete')
-    if (action === 'star' || action === 'unstar') return void act.run('put', '/star', { ids, on: action === 'star' })
-    if (action === 'hide' || action === 'show') return void act.run('put', '/hidden', { ids, on: action === 'hide' }, t(action === 'hide' ? 'hidden.done' : 'shown.done')).then(finish)
+    if (action === 'star' || action === 'unstar') return void act.set('/star', { ids, on: action === 'star' })
+    if (action === 'hide' || action === 'show') return void act.set('/hidden', { ids, on: action === 'hide' }, t(action === 'hide' ? 'hidden.done' : 'shown.done')).then(finish)
     if (action === 'print') return void visit('get', ids.length === total ? withQuery('/print', { q: query.q, label: query.label, book: query.book, view: query.view }) : withQuery('/print', { ids: inOrder() }))
     if (action === 'export') return void act.go('/export', { ids, format: book })
     void act.run('post', '/move', { ids, book, copy: action === 'copy' }).then(finish)
@@ -62,8 +62,8 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
   return (
     <>
       <SelectionBar count={ids.length} total={total} onAll={() => void everyone()} onClear={() => onSelect([])}>
-        <IconButton icon="inbox" label={t('mail.write')} onPress={() => open('mail')} />
-        <LabelTicks key={ids.join()} button={t('nav.labels')} known={frame.labels.map((label) => label.name)} given={given} busy={act.busy} onSave={(add, remove) => void act.run('put', '/labels/apply', { ids, add, remove })} />
+        <Button onPress={() => open('mail')}>{t('field.email')}</Button>
+        <LabelTicks key={ids.join()} button={t('nav.labels')} known={frame.labels.map((label) => label.name)} given={given} busy={act.busy} onSave={(add, remove) => void act.set('/labels/apply', { ids, add, remove })} />
         {ids.length > 1 && ids.length <= MOST_MERGED ? <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge')}</Button> : null}
         <Menu label={t('more')} icon="more" items={items} onChoose={choose} />
       </SelectionBar>

@@ -1,8 +1,9 @@
-import { AppHeader, Button, Hotkey, NameField, NavAction, NavItem, NavSection, Page, Row, Stack, Text, Toast, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { AppHeader, Hotkey, NavAction, NavItem, NavSection, Page, Toast, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
 import { didText } from '../parts/EventList.tsx'
 import type { Act } from './act.ts'
 import { asHex } from './colours.ts'
-import { count, fill } from './format.ts'
+import { fill } from './format.ts'
+import { NameDialog } from './NameDialog.tsx'
 import { listPath, withQuery } from './paths.ts'
 import { useSearch } from './search.ts'
 import { useUndoShown } from './undo.ts'
@@ -23,13 +24,10 @@ const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
 
 function NewLabel({ frame, act, onClose }: Pick<Props, 'frame' | 'act'> & { onClose: () => void }) {
   const t = useT()
-  const [problem, setProblem] = useState('')
   const save = async (name: string) => {
-    if (name.trim() === '') return onClose()
-    if (frame.labels.some((label) => label.name.toLowerCase() === name.trim().toLowerCase())) return setProblem(t('label.exists'))
     if (await act.run('post', '/labels', { name })) onClose()
   }
-  return <NameField label={t('label.new')} placeholder={t('label.name')} problem={problem || undefined} onSave={(name) => void save(name)} onCancel={onClose} />
+  return <NameDialog title={t('label.new')} label={t('label.name')} busy={act.busy} taken={frame.labels.map((label) => label.name)} onSave={(name) => void save(name)} onClose={onClose} />
 }
 
 function LabelNav({ frame, at, chosen, onNew }: Pick<Props, 'frame' | 'at' | 'chosen'> & { onNew: () => void }) {
@@ -60,26 +58,20 @@ function Keys({ frame }: { frame: FrameData }) {
 
 const QUIET: Place[] = ['exchange', 'books', 'history']
 
-function UndoLine({ frame, act, here, quiet }: { frame: FrameData; act: Act; here: string; quiet: boolean }) {
+function Told({ frame, act, here, quiet }: { frame: FrameData; act: Act; here: string; quiet: boolean }) {
   const t = useT()
   const visit = useVisit()
   const { undo } = frame
   const shown = useUndoShown(undo?.step ?? '', here)
-  if (!undo || quiet) return null
+  const said = act.message === '' ? null : <Toast message={act.message} action={act.again && t('again')} onAction={act.again} />
+  if (!undo || quiet) return said
   const back = async () => {
     const done = await act.tell<{ restored: number; skipped: number }>('/undo', { step: undo.step }, ({ skipped }) => (skipped > 0 ? fill(t('undo.some'), { n: skipped }) : t('undo.done')))
     if (done) await visit('get', undo.action === 'created' && here.startsWith('/c/') ? '/' : here)
   }
   return (
     <>
-      {shown ? (
-        <Row gap={2}>
-          <Text tone="muted">{didText(t, undo)}</Text>
-          <Button variant="text" disabled={act.busy} onPress={() => void back()}>
-            {t('undo')}
-          </Button>
-        </Row>
-      ) : null}
+      {said ?? (shown ? <Toast key={undo.step} message={didText(t, undo)} action={t('undo')} onAction={() => void back()} /> : null)}
       <Hotkey keys="z" label={t('undo')} onPress={() => void back()} />
     </>
   )
@@ -117,9 +109,8 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
       </NavSection>
       {naming ? <NewLabel frame={frame} act={act} onClose={() => setNaming(false)} /> : null}
       <Unsaved here={here} />
-      <UndoLine frame={frame} act={act} here={here} quiet={quiet || QUIET.includes(at) || (at === 'person' && frame.undo?.count !== 1)} />
+      <Told frame={frame} act={act} here={here} quiet={quiet || QUIET.includes(at) || (at === 'person' && frame.undo?.count !== 1)} />
       {children}
-      {act.message === '' ? null : <Toast message={act.message} />}
       <Keys frame={frame} />
     </Page>
   )
