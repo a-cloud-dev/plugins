@@ -8,7 +8,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .sign { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; color: var(--muted-foreground); }
 .sign:hover { background: var(--muted); color: var(--foreground); }
-.face { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--tone) 50%, var(--foreground)); background: color-mix(in srgb, var(--tone) 18%, transparent); }
+.face { display: grid; place-items: center; flex: none; width: 32px; height: 32px; font-size: 12px; font-weight: 600; }
 .closed { display: grid; grid-template-columns: 32px minmax(90px, 160px) minmax(0, 1fr) auto; gap: 0 16px; align-items: center; width: 100%; min-height: 52px; border-top: 1px solid var(--border); }
 .closed:hover { background: var(--muted); }
 .name { font-weight: 650; }

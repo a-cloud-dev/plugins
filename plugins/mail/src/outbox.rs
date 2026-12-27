@@ -44,6 +44,10 @@ fn row(found: Handed) -> Row {
         id: found.draft.clone().unwrap_or_default(),
         message: found.draft.unwrap_or_default(),
         people: people.map(|one| people::shown("", &one.address)).collect(),
+        face: found
+            .people
+            .first()
+            .map_or_else(String::new, |one| people::shown("", &one.address)),
         address: found
             .people
             .first()
@@ -60,6 +64,7 @@ fn row(found: Handed) -> Row {
         hits: Vec::new(),
         files: false,
         tiles: Vec::new(),
+        further: 0,
         inbox: false,
         muted: false,
         at: found.send_at,

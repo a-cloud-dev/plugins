@@ -79,7 +79,6 @@ export const de = {
   'empty.label.body': 'Mit l gibst du einer Unterhaltung ein Label.',
   'empty.folder': 'Dieser Ordner ist leer',
   'empty.folder.body': 'Mit v verschiebst du eine Unterhaltung hierher.',
-  'files.more': 'und mehr',
   'talk.further': '{count} weitere Nachrichten zeigen',
   'files.further': '{count} weitere Dateien zeigen',
   'empty.fresh': 'Hier kommt deine Post an',

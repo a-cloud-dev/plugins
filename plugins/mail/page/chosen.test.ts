@@ -51,3 +51,10 @@ test('changing everything tells why it stopped', async () => {
   await page.fire(menu, 'choose', 'read')
   expect(page.find('Toast').props.message).toBe('Too many requests')
 })
+
+test('a row carries the whole name of who wrote and how many files are left out', async () => {
+  const tiles = [{ message: 'm5', index: 0, name: 'plan.pdf' }]
+  const page = await mail({ list: { rows: [row('5', 'Boat keys', { people: ['Lena', ''], face: 'Lena Park', tiles, further: 2 })], next: null } })
+
+  expect(page.all('Surface')[0]?.props.data).toMatchObject({ rows: [{ who: 'Lena, me', face: 'Lena Park', further: 2, tiles: [{ name: 'plan.pdf' }] }] })
+})

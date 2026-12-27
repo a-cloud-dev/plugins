@@ -11,8 +11,12 @@ use mail::store::tables::{Address, NewAddress};
 pub type File<'a> = (&'a str, &'a str, &'a [u8]);
 
 fn raw(from: &str, subject: &str, words: &str, files: &[File<'_>]) -> Vec<u8> {
+    let from = match from.contains('<') {
+        true => from.to_owned(),
+        false => format!("<{from}>"),
+    };
     let mut mail = format!(
-        "From: <{from}>\r\nTo: <1@example.org>\r\nSubject: {subject}\r\nMIME-Version: 1.0\r\n\
+        "From: {from}\r\nTo: <1@example.org>\r\nSubject: {subject}\r\nMIME-Version: 1.0\r\n\
          Content-Type: multipart/mixed; boundary=\"edge\"\r\n\r\n\
          --edge\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{words}\r\n"
     )
@@ -90,7 +94,12 @@ impl Post {
         files: &[File<'_>],
     ) -> String {
         let mail = Handed {
-            from: from.to_owned(),
+            from: from
+                .rsplit('<')
+                .next()
+                .unwrap_or(from)
+                .trim_end_matches('>')
+                .to_owned(),
             to: vec!["1@example.org".to_owned()],
             helo: "out.example.com".to_owned(),
             peer: "192.0.2.7".to_owned(),
