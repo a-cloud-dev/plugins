@@ -80,6 +80,7 @@ date = "2026-12-27"
 en = [
   "Events open in a panel beside the calendar, and the calendar stays usable meanwhile. A right click has the menu of an event, with your answer to an invitation.",
   "A phone opens with three days. Day, week, month and schedule are one tap away.",
+  "When a guest is busy, the event names the next time that works for everyone, and one press takes it.",
   "The search shows all it finds while you type, each with its colour and its day.",
   "Several changes can be undone one after the other, and an event goes to another calendar and another time in one step.",
   "Large calendar files are imported and exported to the end, and the window says how far it is.",
@@ -87,6 +88,7 @@ en = [
 de = [
   "Termine öffnen sich in einer Leiste neben dem Kalender, und der Kalender bleibt dabei benutzbar. Ein Rechtsklick zeigt das Menü eines Termins, mit deiner Antwort auf eine Einladung.",
   "Auf dem Telefon öffnen sich drei Tage. Tag, Woche, Monat und Terminplan sind ein Tippen entfernt.",
+  "Ist ein Gast belegt, nennt der Termin die nächste Zeit, die allen passt, und ein Klick übernimmt sie.",
   "Die Suche zeigt schon beim Tippen alles, was sie findet, mit Farbe und Tag.",
   "Mehrere Änderungen lassen sich nacheinander rückgängig machen, und ein Termin kommt in einem Schritt in einen anderen Kalender und auf eine andere Zeit.",
   "Große Kalenderdateien werden bis zum Ende importiert und exportiert, und das Fenster sagt, wie weit es ist.",

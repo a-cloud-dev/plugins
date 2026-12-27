@@ -142,6 +142,7 @@ export const enCalendar = {
   'cal.ft.relax': 'Include times outside working hours',
   'cal.ft.everyone': 'Everyone is free',
   'cal.ft.failed': 'The free times could not be loaded',
+  'cal.ft.next': '{time} works for everyone',
   'cal.ft.create': 'Create event',
   'cal.ft.lanes': 'In the day view everyone has a column, in the week a stripe.',
   'cal.ft.outside': 'outside working hours',

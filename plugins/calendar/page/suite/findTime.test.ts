@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { FULL_RIGHTS, type CalendarInfo, type Person } from '@/engine/model'
-import { laneOf, personSignals, suggestionsFor } from './findTime.ts'
+import { laneOf, nextFor, personSignals, suggestionsFor } from './findTime.ts'
 
 const HOUR = 3_600_000
 const MONDAY = Date.UTC(2026, 11, 28)
@@ -29,4 +29,13 @@ test('a lane holds only what lies in the days on screen', () => {
   const lane = laneOf(person('mira'), 'Mira', 'pink', [span(-5, 'busy'), span(10, 'tentative'), span(30, 'busy')], { fromMs: MONDAY, toMs: MONDAY + 24 * HOUR })
   expect(lane.busy).toEqual([{ start: '2026-12-28T10:00:00.000Z', end: '2026-12-28T11:00:00.000Z', tentative: true }])
   expect(lane.open).toEqual([{ start: '2026-12-28T09:00:00.000Z', end: '2026-12-28T17:00:00.000Z' }])
+})
+
+test('the next time for all begins at the event, ends within the hours of all and is never told for somebody unknown', () => {
+  const at = (hour: number) => ({ slot: { fromMs: MONDAY + hour * HOUR, toMs: MONDAY + (hour + 1) * HOUR }, minutes: 60 })
+  const when = { now: MONDAY, toMs: MONDAY + 48 * HOUR }
+  const busy = new Map([['me', []], ['mira', [{ start: MONDAY + 10 * HOUR, end: MONDAY + 11.5 * HOUR, status: 'tentative' as const }]]])
+  expect(nextFor([person('me'), person('mira')], busy, at(10), when)).toBe(MONDAY + 11.5 * HOUR)
+  expect(nextFor([person('me'), person('mira')], busy, at(16.5), when)).toBe(MONDAY + 33 * HOUR)
+  expect(nextFor([person('me'), person('kim')], busy, at(10), when)).toBe(null)
 })

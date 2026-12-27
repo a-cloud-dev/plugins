@@ -150,7 +150,7 @@ export function Suite(props: Props) {
         <Keys commands={{ ...moving, edit: opening.editSelected }} onCreate={() => creating.create()} onDo={windows.run} />
         <Side held={held} isNew={page.me.isNew && undoStack.length === 0} day={place.day} />
         <Grid key={isList ? list.visit : 'grid'} {...held} shown={shown} hours={hours} isLinked={page.asked.event !== undefined} onEnd={isList ? () => list.longer(model.entries.length) : null} onPlace={onPlace} onDay={goto} />
-        {written ? <Editor key={editor.round} written={written} editor={editor} calendars={model.calendars} signals={model.signals} onFile={(link) => held.files.giveLink(link, written.base?.occurrenceId?.split('#')[0] ?? null)} onCopy={opening.copy} onRemove={opening.removeEdited} /> : beside.panel}
+        {written && !beside.isFinding ? <Editor key={editor.round} written={written} editor={editor} help={beside.help} calendars={model.calendars} signals={model.signals} onFile={(link) => held.files.giveLink(link, written.base?.occurrenceId?.split('#')[0] ?? null)} onCopy={opening.copy} onRemove={opening.removeEdited} /> : beside.panel}
         <Questions view={view.state} dispatch={view.dispatch} occurrences={model.occurrences} actions={held.actions} words={editor.words} onRemoved={opening.closeEdited} />
         <Around windows={windows} files={held.files} calendars={model.calendars} paper={{ title: titleOf(shownPlace.view, place.day, range, false, env), shown }} day={place.day} reload={held.calendars.reload} tell={tell} goto={goto} />
         <DueNotices state={due} onOpen={({ occurrence }) => held.wish(occurrence.source.uid, occurrence.startMs)} />

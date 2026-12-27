@@ -1,5 +1,4 @@
 import { Button, Callout, Dialog, Form, Hotkey, RichText, Row, Select, SidePanel, Stack, TextField, useState } from '@a-cloud/ui'
-import { useGuestTimes } from '@/data/useGuestTimes'
 import type { CalendarInfo, Link } from '@/engine/model'
 import type { Occurrence } from '@/engine/occurrence'
 import { isBackwards } from '@/state/editorDraft'
@@ -13,11 +12,13 @@ import { EditorGuests } from './EditorGuests.tsx'
 import { EditorRepeat } from './EditorRepeat.tsx'
 import { EditorWhen, type EditProps } from './EditorWhen.tsx'
 import { docOf, htmlOfDoc } from './rich.ts'
+import type { Help } from './useBeside.tsx'
 import type { EditorState, Written } from './useEditor.ts'
 
 type Props = {
   written: Written
   editor: Pick<EditorState, 'set' | 'save' | 'leave' | 'stay' | 'discard' | 'isAsking'>
+  help: Help
   calendars: readonly CalendarInfo[]
   signals: ReadonlyMap<string, Signal>
   onFile: (link: Link) => void
@@ -59,11 +60,10 @@ function Own({ draft, set, calendars, signals }: EditProps & Pick<Props, 'calend
   )
 }
 
-export function Editor({ written, editor, calendars, signals, onFile, onCopy, onRemove }: Props) {
+export function Editor({ written, editor, help, calendars, signals, onFile, onCopy, onRemove }: Props) {
   const { t } = useEnv()
   const { draft, base, isLost, isChanged, occurrence } = written
   const { set, save, leave } = editor
-  const times = useGuestTimes(draft, base)
   const heading = t(base?.occurrenceId ? 'cal.edit' : 'cal.editor.new')
   const title = t('cal.editor.title')
   const answers = new Map(Object.values(occurrence?.fields.participants ?? {}).map(({ email, participationStatus }) => [email.toLowerCase(), participationStatus]))
@@ -80,7 +80,7 @@ export function Editor({ written, editor, calendars, signals, onFile, onCopy, on
           <TextField variant="line" autoFocus label={title} placeholder={title} value={draft.title} maxLength={LONGEST} onChange={(next) => set({ title: next })} />
           <EditorWhen draft={draft} set={set} />
           <EditorRepeat draft={draft} set={set} />
-          <EditorGuests draft={draft} set={set} times={times} answers={answers} />
+          <EditorGuests draft={draft} set={set} help={help} answers={answers} />
           <TextField label={t('cal.location')} value={draft.location} maxLength={LONGEST} onChange={(location) => set({ location })} />
           <Description draft={draft} set={set} />
           <EditorFiles draft={draft} set={set} onFile={onFile} />

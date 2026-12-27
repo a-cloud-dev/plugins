@@ -104,6 +104,15 @@ export function suggestSlots(people: readonly Person[], busy: ReadonlyMap<string
   return chosen
 }
 
+export function nextFree(people: readonly Person[], busy: ReadonlyMap<string, readonly BusyInterval[]>, { fromMs, toMs, durationMinutes, stepMinutes }: Pick<SuggestOptions, 'fromMs' | 'toMs' | 'durationMinutes' | 'stepMinutes'>): number | null {
+  const duration = durationMinutes * MS_MINUTE
+  const step = stepMinutes * MS_MINUTE
+  for (let startMs = Math.ceil(fromMs / step) * step; startMs + duration <= toMs; startMs += step) {
+    if (people.every((person) => reportFor(person, busy.get(person.id) ?? [], startMs, startMs + duration).status === 'free')) return startMs
+  }
+  return null
+}
+
 export function workingIntervals(person: Person, fromMs: number, toMs: number): Array<readonly [number, number]> {
   const table = zoneTable(person.timeZone)
   const first = dayNumberOf(table.instantToLocal(fromMs))

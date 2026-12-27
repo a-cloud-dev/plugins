@@ -1,13 +1,17 @@
 import { useNarrow, useState } from '@a-cloud/ui'
 import type { Occurrence } from '@/engine/occurrence'
-import { zoneTable } from '@/engine/time'
+import { dayOfIso, zoneTable } from '@/engine/time'
 import { parseQuick } from '@/nlp/parse'
+import { spanOfInterval } from '@/schedule/items'
 import { draftFromInterval, homeFor } from '@/state/editorDraft'
+import type { Interval } from '@/schedule/types'
 import type { CalendarEnv } from '@/state/env'
 import { remindersFor } from '@/state/reminders'
 import type { TaskActions } from '@/state/taskActions'
 import { isSearched } from '@/state/useFound'
+import { eventIn } from './findTime.ts'
 import { FindTime } from './FindTime.tsx'
+import { FindForForm } from './FindForForm.tsx'
 import { Found } from './Found.tsx'
 import { Settings } from './Settings.tsx'
 import { Tasks } from './Tasks.tsx'
@@ -18,6 +22,8 @@ import { offeredFrom, useHits, type Hits, type Offered } from './useHits.ts'
 import { useFindTime, type FindTime as Finding } from './useFindTime.ts'
 import type { Model } from './useModel.ts'
 import type { Range } from './views.ts'
+
+export type Help = Pick<Finding, 'times' | 'next'> & { take: (interval: Interval) => void; find: () => void }
 
 export const PANELS = ['findTime', 'tasks', 'trash', 'spent', 'settings'] as const
 
@@ -37,6 +43,8 @@ type Params = {
 
 export type Beside = {
   panel: ReturnType<typeof Panel> | null
+  isFinding: boolean
+  help: Help
   lanes: Finding['lanes']
   interval: Finding['interval']
   isBySide: boolean
@@ -84,18 +92,31 @@ export function useBeside({ env, model, range, day, editor, taskActions, tell, g
   const [typed, setTyped] = useState('')
   const [asked, setAsked] = useState('')
   const [isTaskUnsaved, setTaskUnsaved] = useState(false)
+  const [findingFor, setFindingFor] = useState<number | null>(null)
   const { written } = editor
   const hits = useHits(env, model.calendars, asked)
+  const isFinding = written !== null && findingFor === editor.round && !editor.isAsking
   const what = written ? null : shown
-  const found = useFindTime({ env, model, range, isOpen: what === 'findTime', onDay: (next) => (next >= range.fromDay && next < range.toDay ? undefined : goto(next)) })
+  const found = useFindTime({ env, model, range, isOpen: isFinding || what === 'findTime', event: written ? eventIn(written.draft, written.base, env.displayZone) : null, onDay: (next) => showDay(next) })
   const isBySide = found.isBySide && !isNarrow
   const close = () => setShown(null)
+  const showDay = (next: number) => (next >= range.fromDay && next < range.toDay ? undefined : goto(next))
+  const take = (interval: Interval) => {
+    setFindingFor(null)
+    editor.place(spanOfInterval(interval, env.displayZone))
+    showDay(Math.floor(interval.start / 1440))
+  }
+  const find = () => {
+    setFindingFor(editor.round)
+    if (written) goto(dayOfIso(written.draft.startDate))
+  }
   const show = (next: PanelKind | null, task: string | null = null) => {
     const turn = () => {
       if (next !== 'search') setAsked('')
       setShown(next)
       setChosen(task)
     }
+    setFindingFor(null)
     if (written) editor.leave(turn)
     else turn()
   }
@@ -113,8 +134,11 @@ export function useBeside({ env, model, range, day, editor, taskActions, tell, g
     close()
   }
   const tasks = { typed, chosen, onType: setTyped, onChoose: setChosen, onDraft: setTaskUnsaved }
+  const panel = isFinding ? <FindForForm written={written} editor={editor} found={found} isBySide={isBySide} onTake={take} onClose={() => setFindingFor(null)} /> : null
   return {
-    panel: what === null ? null : <Panel what={what} {...{ env, model, day, editor, taskActions, tell, onExport, onPick, found, isBySide, hits, tasks }} onTask={(key) => show('tasks', key)} onClose={what === 'search' ? leaveSearch : close} />,
+    isFinding,
+    help: { times: found.times, next: found.next, take, find },
+    panel: panel ?? (what === null ? null : <Panel what={what} {...{ env, model, day, editor, taskActions, tell, onExport, onPick, found, isBySide, hits, tasks }} onTask={(key) => show('tasks', key)} onClose={what === 'search' ? leaveSearch : close} />),
     lanes: found.lanes,
     interval: found.interval,
     isBySide,

@@ -6,12 +6,12 @@ import { DURATIONS } from './findTime.ts'
 import { Invite } from './Invite.tsx'
 import type { FindTime as Found } from './useFindTime.ts'
 
-type Props = { found: Found; isBySide: boolean; onCreate: () => void; onClose: () => void }
+type Props = { found: Found; isBySide: boolean; event?: string; onCreate?: () => void; onPick?: (suggestion: Suggestion) => void; onClose: () => void }
 type Marks = ComponentProps<'ListItem'>['trailing']
 
 const HINDERED = { tentative: 'cal.ft.tentative', outside: 'cal.ft.outside' } as const
 
-export function FindTime({ found, isBySide, onCreate, onClose }: Props) {
+export function FindTime({ found, isBySide, event, onCreate, onPick = found.pick, onClose }: Props) {
   const { t, fmt, displayZone } = useEnv()
   const { wish, change, people, signals, suggestions, picked } = found
   const nameOf = (id: string) => (id === 'me' ? t('cal.ft.you') : (people.find((person) => person.id === id)?.name ?? ''))
@@ -21,10 +21,11 @@ export function FindTime({ found, isBySide, onCreate, onClose }: Props) {
   const about = ({ reports }: Suggestion) => [...reports.flatMap(hindrance), ...unknown.map(({ id }) => `${nameOf(id)}: ${t('cal.people.unknown')}`)]
   const marks = (suggestion: Suggestion): Marks => about(suggestion).map((label) => ({ kind: 'chip', label: label.slice(0, 100), signal: 'amber' }))
   return (
-    <SidePanel label={t('cal.ft.title')} actions={[{ id: 'create', label: t('cal.ft.create'), primary: true, disabled: picked === null }]} onAction={onCreate} onClose={onClose}>
+    <SidePanel label={t('cal.ft.title')} {...(onCreate ? { actions: [{ id: 'create', label: t('cal.ft.create'), primary: true, disabled: picked === null }], onAction: onCreate } : {})} onClose={onClose}>
       <Stack gap={4}>
+        {event ? <Text>{event}</Text> : null}
         <Invite guests={wish.guests} unclear={[]} onChange={(guests) => change({ guests })} />
-        <Select label={t('cal.ft.duration')} value={String(wish.minutes)} options={DURATIONS.map((minutes) => ({ value: String(minutes), label: hours(minutes) }))} onChange={(value) => change({ minutes: Number(value) })} />
+        <Select label={t('cal.ft.duration')} value={String(wish.minutes)} options={[...new Set([...DURATIONS, wish.minutes])].sort((one, other) => one - other).map((minutes) => ({ value: String(minutes), label: hours(minutes) }))} onChange={(value) => change({ minutes: Number(value) })} />
         <Checkbox label={t('cal.ft.relax')} checked={wish.isLate} onChange={(isLate) => change({ isLate })} />
         {people.length > 1 && !isBySide ? (
           <List label={t('cal.ft.people')}>
@@ -51,7 +52,7 @@ export function FindTime({ found, isBySide, onCreate, onClose }: Props) {
                     {...(isFree ? { description: t('cal.ft.everyone') } : {})}
                     trailing={marks(suggestion)}
                     selected={picked === suggestion}
-                    onPress={() => found.pick(suggestion)}
+                    onPress={() => onPick(suggestion)}
                   />
                 )
               })}

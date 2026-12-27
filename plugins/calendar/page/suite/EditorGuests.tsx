@@ -1,12 +1,13 @@
 import { Button, Checkbox, List, ListItem, Row, Stack, useState, type ComponentProps } from '@a-cloud/ui'
-import type { GuestTimes } from '@/data/useGuestTimes'
 import { isMe } from '@/engine/identity'
+import { MS_MINUTE, zoneTable } from '@/engine/time'
 import type { ParticipationStatus } from '@/engine/model'
 import type { Guest } from '@/state/editorDraft'
 import { useEnv } from '@/state/env'
 import { isMailAddress } from '@/state/named'
 import type { EditProps } from './EditorWhen.tsx'
 import { Invite } from './Invite.tsx'
+import type { Help } from './useBeside.tsx'
 
 type Marks = ComponentProps<'ListItem'>['trailing']
 
@@ -40,9 +41,21 @@ function Boxes({ draft, set }: EditProps) {
   )
 }
 
-export function EditorGuests({ draft, set, times, answers }: EditProps & { times: GuestTimes; answers: Answers }) {
+function Better({ help: { next, take, find } }: { help: Help }) {
+  const { t, fmt, displayZone } = useEnv()
+  const time = (minute: number) => fmt.time(zoneTable(displayZone).localToInstant(minute * MS_MINUTE))
+  return (
+    <Stack gap={1}>
+      {next ? <Row><Button onPress={() => take(next)}>{t('cal.ft.next', { time: `${fmt.dayMedium(Math.floor(next.start / 1440))}, ${time(next.start)}` })}</Button></Row> : null}
+      <Row><Button variant="quiet" onPress={find}>{t('cal.ft.title')}</Button></Row>
+    </Stack>
+  )
+}
+
+export function EditorGuests({ draft, set, help, answers }: EditProps & { help: Help; answers: Answers }) {
   const { t, myAddresses, myMail } = useEnv()
   const { guests } = draft
+  const { times } = help
   const isAsked = (email: string) => guests.some((guest) => guest.email.toLowerCase() === email.toLowerCase())
   const replace = (email: string, next: Guest | null) => set({ guests: guests.flatMap((guest) => (guest.email === email ? (next ? [next] : []) : [guest])) })
   const about = (guest: Guest) => {
@@ -78,6 +91,7 @@ export function EditorGuests({ draft, set, times, answers }: EditProps & { times
           })}
         </List>
       ) : null}
+      {guests.length > 0 && !draft.allDay ? <Better help={help} /> : null}
       {guests.length > 0 && !draft.isAsGuest ? <Rights draft={draft} set={set} /> : null}
     </Stack>
   )

@@ -144,6 +144,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.ft.relax': 'Auch Zeiten außerhalb der Arbeitszeit zeigen',
   'cal.ft.everyone': 'Alle haben Zeit',
   'cal.ft.failed': 'Die freien Zeiten konnten nicht geladen werden',
+  'cal.ft.next': '{time} passt allen',
   'cal.ft.create': 'Termin erstellen',
   'cal.ft.lanes': 'In der Tagesansicht hat jede Person eine Spalte, in der Woche einen Streifen.',
   'cal.ft.outside': 'außerhalb der Arbeitszeit',
