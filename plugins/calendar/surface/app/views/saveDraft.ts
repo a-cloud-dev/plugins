@@ -1,5 +1,5 @@
 import type { Dispatch } from 'react'
-import { notifyError } from '@/ui/hooks/snackbar'
+import { notifyError } from '@/host/notices'
 import { makeEvent } from '../engine/build'
 import type { EventPatch, RecurrenceRule } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'

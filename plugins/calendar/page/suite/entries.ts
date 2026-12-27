@@ -60,6 +60,8 @@ export function entriesOf(meetings: readonly Meeting[], tasks: readonly Task[], 
   return [...meetings.map((meeting) => entryOf(meeting, shown)), ...due].slice(0, MOST_ENTRIES)
 }
 
+export const forPaper = (entries: readonly Entry[]): Entry[] => entries.filter(({ declined }) => !declined)
+
 export function besideEachOther(entries: readonly Entry[], meetings: ReadonlyMap<string, Meeting>, calendars: readonly CalendarInfo[]): Entry[] {
   const owners = new Map(calendars.map(({ id, owner }) => [id, owner ?? 'me']))
   const peopleOf = ({ main, others }: Meeting) => [...new Set([main, ...others].map(({ calendarId }) => owners.get(calendarId) ?? 'me'))]

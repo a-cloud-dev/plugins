@@ -3,7 +3,7 @@ export const deTrash = {
   'cal.trash.hint': 'Gelöschte Termine und Aufgaben bleiben 30 Tage hier.',
   'cal.trash.none': 'Der Papierkorb ist leer.',
   'cal.trash.at': 'Gelöscht {when}',
-  'cal.trash.back': 'Wiederherstellen',
+  'cal.trash.back': 'Zurückholen',
   'cal.trash.restore': '„{title}“ wiederherstellen',
   'cal.trash.drop': '„{title}“ endgültig löschen',
   'cal.trash.empty': 'Papierkorb leeren',
