@@ -38,6 +38,7 @@ test('the menu of chosen mails offers only the star that changes something', asy
 
 test('a key asks for a label without choosing a mail or moving the list', async () => {
   const page = await mail({ tabs: [{ name: 'promotions', unread: 2 }] })
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'lead', data: '' })
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'l' })
   expect(page.find('CommandPicker', 'Label').props.open).toBe(true)
   expect([page.all('Tabs').length, page.all('SelectionBar').length]).toEqual([1, 0])
@@ -57,4 +58,32 @@ test('a row carries the whole name of who wrote and how many files are left out'
   const page = await mail({ list: { rows: [row('5', 'Boat keys', { people: ['Lena', ''], face: 'Lena Park', tiles, further: 2 })], next: null } })
 
   expect(page.all('Surface')[0]?.props.data).toMatchObject({ rows: [{ who: 'Lena, me', face: 'Lena Park', further: 2, tiles: [{ name: 'plan.pdf' }] }] })
+})
+
+test('the first key shows where the keyboard stands, the next one acts there', async () => {
+  const page = await mail({}, (visit) => (visit.path === '/do' ? { value: {} } : {}))
+  const press = (key: string) => page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: key })
+  const shown = () => page.find('Surface', 'Messages').props.data
+  expect(shown()).toMatchObject({ current: '5', led: false })
+
+  await press('#')
+  expect(found(page.visits, '/do')).toHaveLength(0)
+  expect(shown()).toMatchObject({ current: '5', led: true })
+
+  await press('j')
+  await press('#')
+  expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'trash', talks: ['6'] } })
+})
+
+test('a key acts at once on what is ticked or open', async () => {
+  const answer = (visit: { path: string }) => (visit.path === '/do' ? { value: {} } : {})
+  const ticked = await mail({}, answer)
+  const rows = ticked.find('Surface', 'Messages')
+  await ticked.fire(rows, 'message', { type: 'choose', data: { id: '6' } })
+  await ticked.fire(rows, 'message', { type: 'key', data: 'e' })
+  expect(found(ticked.visits, '/do')[0]).toMatchObject({ data: { act: 'archive', talks: ['6'] } })
+
+  const opened = await mail({ open }, answer)
+  await opened.fire(opened.find('Hotkey', 'Archive'), 'press', null)
+  expect(found(opened.visits, '/do')[0]).toMatchObject({ data: { act: 'archive', talks: ['5'] } })
 })

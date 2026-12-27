@@ -122,7 +122,7 @@ function looks(row: ListRow, data: ListData): string {
   const names = ['row']
   if (row.unread) names.push('unread')
   if (data.chosen.includes(row.id)) names.push('chosen')
-  if (data.current === row.id) names.push('current')
+  if (data.led && data.current === row.id) names.push('current')
   if (data.open === row.id) names.push('open')
   return names.join(' ')
 }

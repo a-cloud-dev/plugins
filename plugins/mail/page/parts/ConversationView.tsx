@@ -3,7 +3,7 @@ import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { UndoLine } from '../shared/Frame.tsx'
 import { colourOf } from '../shared/colours.ts'
-import { fill, headline, many, soon } from '../shared/format.ts'
+import { addressTitle, fill, headline, many, soon } from '../shared/format.ts'
 import type { Act, Conversation, Frame, Message } from '../shared/types.ts'
 import { shownIds, type Mailbox } from '../state/useMailbox.ts'
 import { ClosedLetters } from './ClosedLetters.tsx'
@@ -71,7 +71,7 @@ function useActs({ open, box, teller, onFilter }: Pick<Props, 'open' | 'box' | '
     const asked = act === 'leave' ? teller.ask('post', post('/leave'), { message: message.id }) : teller.ask('post', post('/block'), { address, on })
     void asked.then((done) => {
       if (done === null) return
-      teller.say(act === 'leave' ? t('leave.waiting') : fill(t(on ? 'sender.blocked' : 'sender.unblocked'), { address: headline(address) }))
+      teller.say(act === 'leave' ? t('leave.waiting') : fill(t(on ? 'sender.blocked' : 'sender.unblocked'), { address: addressTitle(address) }))
       void box.refresh()
     })
   }

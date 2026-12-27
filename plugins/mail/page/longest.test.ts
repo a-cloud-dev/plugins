@@ -1,5 +1,6 @@
 import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
+import { addressTitle, domainTitle } from './shared/format.ts'
 import { body, frame, mail, message, open, row } from './testkit.ts'
 
 type Page = Awaited<ReturnType<typeof mail>>
@@ -56,7 +57,25 @@ test.each<[string, () => Promise<unknown>]>([
     await found.fire(found.find('Page'), 'searchchange', 'WW')
     await new Promise((done) => setTimeout(done, 400))
   }],
+  ['the newsletters', async () => {
+    const letters = [true, false].map((at_once, at) => ({ address: `${at}${stranger.address}`, name: LONG, link: leave.link, last_at: '2026-12-23T08:00:00Z', blocked: false, count: 4, at_once, left: '', ignored: false }))
+    const absence = { enabled: false, subject: '', text: '', start: null, end: null, known: false }
+    const settings = await page('Setup', { frame, tab: 'subscriptions', filters: [], forwards: [], templates: [], imports: [], subscriptions: letters, absence })
+    const ask = settings.all('Button').find((one) => !one.props.disabled && one.props.to === undefined)
+    if (!ask) throw new Error('nothing to leave with')
+    await settings.press(ask)
+  }],
   ['the original', () => page('Original', { subject: LONG, from: stranger, to: crowd, at: '2026-12-23T08:00:00Z', text: LONG, cut: false, file: 'original', checks: [], facts: [], message: 'm5', talk: '5' })],
 ])('the longest a sender can choose never stops %s', async (_, run) => {
   await expect(run()).resolves.not.toThrow()
+})
+
+test('a shortened address always keeps the domain, which decides who it is', () => {
+  const trick = addressTitle(`support@bank.example.${LONG}@evil.example`, 60)
+  expect(trick).toHaveLength(60)
+  expect(trick).toMatch(/^support@bank\.example\.W+…@evil\.example$/)
+  expect(addressTitle(`support@bank.example.${LONG}.evil.example`, 60)).toMatch(/^…@…W+\.evil\.example$/)
+  expect(addressTitle(`bank.example.${LONG}.evil.example`, 60)).toMatch(/^…W+\.evil\.example$/)
+  expect(domainTitle(`bank.example.${LONG}.evil.example`, 60)).toMatch(/^…W+\.evil\.example$/)
+  expect(addressTitle('lena@example.com', 60)).toBe('lena@example.com')
 })

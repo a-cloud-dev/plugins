@@ -61,6 +61,7 @@ export function MessageList({ frame, box, marked, open, height, menu, onMenu, on
     rows: near.map((row) => drawn(t, frame, row, place)),
     chosen: near.flatMap((row) => (box.chosen.includes(row.id) ? [row.id] : [])),
     current: box.current,
+    led: box.isLed,
     open,
     marked,
     more: box.more && box.rows.length < MOST,
@@ -90,6 +91,7 @@ export function MessageList({ frame, box, marked, open, height, menu, onMenu, on
   }
   const heard = (type: string, sent: unknown) => {
     if (type === 'more') return void box.loadMore()
+    if (type === 'lead') return box.lead()
     if (type === 'near') return setNear(String(sent))
     if (type === 'open') return onOpen(String(sent))
     if (type === 'key') return onKey(String(sent))

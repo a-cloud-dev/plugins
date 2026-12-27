@@ -19,7 +19,7 @@ type Shown = Map<string, { print: string; line: HTMLLIElement }>
 
 const print = (data: ListData, id: string, row: ListRow | undefined): string => {
   if (!row) return id
-  return JSON.stringify([row, data.chosen.includes(row.id), data.current === row.id, data.open === row.id, data.previews, data.marked, data.acts, data.swipe, data.words.star])
+  return JSON.stringify([row, data.chosen.includes(row.id), data.current === row.id && [data.led], data.open === row.id, data.previews, data.marked, data.acts, data.swipe, data.words.star])
 }
 
 function linesOf(data: ListData, drawn: Shown, known: Known): HTMLElement[] {
@@ -113,6 +113,9 @@ export default function draw(surface: SurfaceArea<ListData>): void {
   }
 
   list.addEventListener('scroll', look, { passive: true })
+  list.addEventListener('focusin', (event) => {
+    if (!surface.data.led && event.target instanceof Element && event.target.matches('.main:focus-visible')) tell('lead')
+  })
   followWidth()
   hearKeys(tell)
   hearHold(list, () => surface.data, tell)

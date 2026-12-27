@@ -1,16 +1,20 @@
 import { Avatar, Button, Empty, Menu, Row, Section, Spacer, Stack, Text, useNarrow, useState, useT } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import { Confirm } from '../shared/Confirm.tsx'
-import { fill, isByMail, leaveSaid, leaveWhy, many, short } from '../shared/format.ts'
+import { addressTitle, fill, isByMail, leaveSaid, leaveWhy, many, short } from '../shared/format.ts'
 import { mailPath } from '../shared/paths.ts'
+import { nameOf } from '../shared/people.ts'
 import type { SubscriptionRow } from '../shared/types.ts'
 import type { TabProps } from './tab.ts'
 import { useGoing } from '../shared/visit.ts'
+
+const LONGEST_LINK = 2000
 
 function Way({ one, onAsk }: { one: SubscriptionRow; onAsk: () => void }) {
   const t = useT()
   if (one.left === 'waiting' || (one.left === 'done' && !one.ignored)) return <Button variant="text" disabled>{leaveSaid(t, one.link, one.left)}</Button>
   if (one.at_once && (one.left === '' || isByMail(one.link))) return <Button variant="outlined" onPress={onAsk}>{t('subs.leave')}</Button>
+  if (one.link.length > LONGEST_LINK) return null
   return <Button variant="outlined" to={one.link}>{t('leave.failed')}</Button>
 }
 
@@ -26,10 +30,10 @@ export function SubscriptionsTab({ view, teller, here }: TabProps) {
         <Text tone="muted" size="small">{t('subs.note')}</Text>
         {view.subscriptions.map((one) => (
           <Row key={one.address} gap={3}>
-            <Avatar name={one.name} />
+            <Avatar name={nameOf(one)} />
             <Stack gap={0}>
-              <Text>{one.name}</Text>
-              <Text tone="muted" size="small">{one.address}</Text>
+              <Text>{nameOf(one)}</Text>
+              <Text tone="muted" size="small">{addressTitle(one.address)}</Text>
               {one.ignored ? <Text tone="danger" size="small">{t('leave.ignored')}</Text> : null}
               <Text tone="muted" size="small">{[one.count > 0 ? many(t, 'subs.count', one.count) : '', fill(t('subs.last'), { when: short(t, one.last_at) })].filter(Boolean).join(' · ')}</Text>
               {narrow ? <Row><Way one={one} onAsk={() => setAsked(one)} /></Row> : null}
@@ -40,7 +44,7 @@ export function SubscriptionsTab({ view, teller, here }: TabProps) {
           </Row>
         ))}
       </Stack>
-      {asked ? <Confirm title={fill(t('leave.ask'), { name: asked.name })} why={leaveWhy(t, asked.link)} yes={t('unsubscribe')} onClose={() => setAsked(null)} onYes={() => void teller.run('post', post('/leave'), { address: asked.address }, here)} /> : null}
+      {asked ? <Confirm title={fill(t('leave.ask'), { name: nameOf(asked) })} why={leaveWhy(t, asked.link)} yes={t('unsubscribe')} onClose={() => setAsked(null)} onYes={() => void teller.run('post', post('/leave'), { address: asked.address }, here)} /> : null}
     </Section>
   )
 }
