@@ -59,7 +59,8 @@ function start(frame: Frame, title: Writing['title']): Writing {
 
 export const fresh = (frame: Frame, to = ''): Writing => ({ ...start(frame, 'new'), to: to === '' ? [] : [{ name: '', address: to }] })
 
-const began = (subject: string, starts: RegExp, start: string): string => (starts.test(subject) ? subject : `${start}: ${subject}`)
+const LONGEST = 500
+const began = (subject: string, starts: RegExp, start: string): string => (starts.test(subject) ? subject : `${start}: ${subject}`).slice(0, LONGEST)
 
 function reached(frame: Frame, message: Message): string {
   const everyone = [...message.to, ...message.cc]
@@ -104,7 +105,7 @@ export function resumed(frame: Frame, draft: Draft): Writing {
     to: draft.to,
     cc: draft.cc,
     bcc: draft.bcc,
-    subject: draft.subject,
+    subject: draft.subject.slice(0, LONGEST),
     body: draft.body,
     quote: draft.quote,
     kept: draft.files,

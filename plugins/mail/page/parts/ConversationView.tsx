@@ -1,9 +1,9 @@
-import { Button, Callout, Row, Spacer, Stack, Text, useCall, useEffect, useState, useT } from '@a-cloud/ui'
-import type { LettersTop } from '../../surface/list/types.ts'
+import { Button, Callout, IconButton, Row, Spacer, Stack, Tag, Text, TitleField, useCall, useEffect, useState, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { UndoLine } from '../shared/Frame.tsx'
-import { many, soon, fill, type Texts } from '../shared/format.ts'
+import { colourOf } from '../shared/colours.ts'
+import { fill, headline, many, soon } from '../shared/format.ts'
 import type { Act, Conversation, Frame, Message } from '../shared/types.ts'
 import { shownIds, type Mailbox } from '../state/useMailbox.ts'
 import { ClosedLetters } from './ClosedLetters.tsx'
@@ -88,16 +88,32 @@ function Notices({ open, box }: Pick<Props, 'open' | 'box'>) {
   )
 }
 
-function topOf(t: Texts, { frame, open, box }: Props): LettersTop {
+function Above({ box, open, teller, bar, narrow }: Pick<Props, 'box' | 'open' | 'teller' | 'bar' | 'narrow'>) {
+  const t = useT()
   const at = box.rows.findIndex((row) => row.id === open.id) + 1
-  return {
-    subject: open.subject || t('subject.none'),
-    labels: open.labels.flatMap((keyword) => frame.labels.find((label) => label.keyword === keyword) ?? []).map(({ name, colour }) => ({ name, colour })),
-    at: at > 0 ? fill(t('at.of'), { at, all: `${box.rows.length}${box.more ? '+' : ''}` }) : '',
-    previous: box.beside(-1) !== '',
-    next: box.beside(1) !== '',
-    words: { back: t('back'), previous: t('previous'), next: t('next') },
-  }
+  const [previous, next] = [box.beside(-1), box.beside(1)]
+  return (
+    <Row gap={1}>
+      <IconButton icon="arrow-left" label={t('back')} onPress={box.close} />
+      {bar}
+      <Spacer />
+      <UndoLine teller={teller} />
+      {at > 0 && !narrow ? <Text tone="muted" size="small">{fill(t('at.of'), { at, all: `${box.rows.length}${box.more ? '+' : ''}` })}</Text> : null}
+      <IconButton icon="arrow-up" label={t('previous')} disabled={previous === ''} onPress={() => box.open(previous)} />
+      <IconButton icon="arrow-down" label={t('next')} disabled={next === ''} onPress={() => box.open(next)} />
+    </Row>
+  )
+}
+
+function Subject({ frame, open }: Pick<Props, 'frame' | 'open'>) {
+  const t = useT()
+  const labels = open.labels.flatMap((keyword) => frame.labels.find((label) => label.keyword === keyword) ?? [])
+  return (
+    <>
+      <TitleField label={t('subject')} value={headline(open.subject) || t('subject.none')} readOnly />
+      {labels.length > 0 ? <Row gap={1} wrap>{labels.map(({ keyword, name, colour }) => <Tag key={keyword} label={name} signal={colourOf(colour)} />)}</Row> : null}
+    </>
+  )
 }
 
 export function ConversationView(props: Props) {
@@ -108,9 +124,6 @@ export function ConversationView(props: Props) {
   const last = messages.findLast((message) => !message.draft)?.id ?? ''
   const isOpen = (message: Message) => !message.draft && !shut.includes(message.id) && (message.body !== null || message.id === last)
   const runs = runsOf(messages, isOpen)
-  const [folded] = runs
-  const early = folded?.[0] && !isOpen(folded[0]) ? folded : []
-  const rest = runs.slice(early.length > 0 ? 1 : 0)
   const acted = useActs({ open, box, teller, onFilter })
   const own = frame.identities.map((one) => one.address.toLowerCase())
   const show = (id: string) => {
@@ -119,22 +132,18 @@ export function ConversationView(props: Props) {
     setShut(shut.filter((one) => one !== id))
     if (!message?.body) void box.show([...shownIds(open), id], '')
   }
-  const heard = { onKey, on: { open: show, back: box.close, previous: () => box.open(box.beside(-1)), next: () => box.open(box.beside(1)) } }
+  const heard = { onKey, on: { open: show } }
   const after = written && messages.some((message) => message.id === written.after && isOpen(message)) ? written.after : last
   return (
     <Stack gap={2}>
-      <Row gap={1} wrap>
-        {bar}
-        <Spacer />
-        <UndoLine teller={teller} />
-      </Row>
+      <Above box={box} open={open} teller={teller} bar={bar} narrow={narrow} />
+      <Subject key={open.id} frame={frame} open={open} />
       <Notices open={open} box={box} />
-      <ClosedLetters key={open.id} run={early} top={topOf(t, props)} below marked={marked} {...heard} />
-      {rest.map((run, at) => {
+      {runs.map((run, at) => {
         const [first] = run
-        const before = rest[at - 1]?.[0]
+        const before = runs[at - 1]?.[0]
         if (!first) return null
-        if (!isOpen(first)) return <ClosedLetters key={first.id} run={run} top={null} below={at < rest.length - 1} marked={marked} {...heard} />
+        if (!isOpen(first)) return <ClosedLetters key={first.id} run={run} below={at < runs.length - 1} marked={marked} {...heard} />
         const answering = written !== null && after === first.id
         return (
           <Stack key={first.id} gap={4}>

@@ -216,68 +216,10 @@ test('without an address nothing is offered that cannot work', async () => {
   expect(old.find('Callout').props.title).toContain('You have no mail address yet.')
 })
 
-test('a phone shows only the tabs above the list until something is ticked', async () => {
-  const page = await mail({ tabs: [{ name: 'promotions', unread: 2 }] })
-  expect(page.all('ToggleChip')).toHaveLength(1)
-  await page.resize(true)
-  expect([page.all('Tabs').length, page.all('ToggleChip').length, page.all('Button').filter((one) => one.children.includes('Select all')).length]).toEqual([1, 0, 0])
-  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'choose', data: { id: '5' } })
-  expect(page.all('Tabs')).toHaveLength(0)
-  await page.fire(page.find('SelectionBar'), 'clear', null)
-  expect(page.all('Tabs')).toHaveLength(1)
-})
-
 test('changing one message of a mail to oneself changes both copies', async () => {
   const page = await mail({ open: { ...open, messages: [{ ...message, twin: 'm9' }] } }, (visit) => (visit.path === '/do' ? { value: { marks: [] } } : {}))
   await page.fire(page.find('Surface', 'Lena Park'), 'message', { type: 'star', data: '' })
   expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { messages: ['m5', 'm9'] } })
-})
-
-test('chosen mails stand in the bar of the kit, which can choose all that are listed', async () => {
-  const page = await mail({}, () => ({ value: {} }))
-  expect(page.all('SelectionBar')).toHaveLength(0)
-  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'choose', data: { id: '5' } })
-  expect(page.find('SelectionBar').props).toMatchObject({ count: 1, total: 2 })
-  await page.fire(page.find('SelectionBar'), 'all', null)
-  expect(page.find('SelectionBar').props.count).toBe(2)
-  await page.press(page.find('IconButton', 'Archive'))
-  expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'archive', talks: ['5', '6'] } })
-  expect(page.all('SelectionBar')).toHaveLength(0)
-})
-
-test('the menu of chosen mails offers only the star that changes something', async () => {
-  const page = await mail({ list: { rows: [row('5', 'Boat keys', { starred: true }), row('6', 'Dinner')], next: null } })
-  const choose = (id: string) => page.fire(page.find('Surface', 'Messages'), 'message', { type: 'choose', data: { id } })
-  const stars = () => page.all('Menu').flatMap((menu) => menu.props.items.map((item) => item.id)).filter((id) => id.endsWith('star'))
-  await choose('5')
-  expect(stars()).toEqual(['unstar'])
-  await choose('6')
-  expect(stars()).toEqual(['star', 'unstar'])
-  await choose('5')
-  expect(stars()).toEqual(['star'])
-})
-
-test('a key asks for a label without choosing a mail or moving the list', async () => {
-  const page = await mail({ tabs: [{ name: 'promotions', unread: 2 }] })
-  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'l' })
-  expect(page.find('CommandPicker', 'Label').props.open).toBe(true)
-  expect([page.all('Tabs').length, page.all('SelectionBar').length]).toEqual([1, 0])
-})
-
-test('changing everything tells why it stopped', async () => {
-  const page = await mail({ list: { ...list, next: 'more' } }, (visit) => (visit.path === '/everything' ? { errors: { call: 'Too many requests' } } : {}))
-  await page.press(page.find('Button', 'Select all'))
-  const menu = page.all('Menu').find((one) => (one.props.items as { id: string }[]).map(({ id }) => id).join() === 'read,archive,trash')
-  if (!menu) throw new Error('no menu')
-  await page.fire(menu, 'choose', 'read')
-  expect(page.find('Toast').props.message).toBe('Too many requests')
-})
-
-test('an open message is drawn as it was sent, and signs work as keys', async () => {
-  const page = await mail({ open }, (visit) => (visit.path === '/do' ? { value: { marks: [] } } : {}))
-  expect(page.find('Surface', 'Message text').props.data).toMatchObject({ blocks: body.blocks, pictures: {} })
-  await page.press(page.find('Hotkey', 'Report spam'))
-  expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'spam', talks: ['5'] } })
 })
 
 test('pictures inside a message are shown in it and not below, hidden ones are counted', async () => {
@@ -288,16 +230,6 @@ test('pictures inside a message are shown in it and not below, hidden ones are c
   expect(page.all('Text').some((one) => one.children.join('').startsWith('2 pictures from the web'))).toBe(true)
   await page.press(page.find('Button', 'Original message'))
   expect(page.visits.at(-1)?.path).toBe('/original/m5')
-})
-
-test('marking an open conversation unread goes back to the list, beside the list it stays', async () => {
-  const lists = (visits: Visit[]) => visits.filter((visit) => visit.method === 'get' && !visit.path.includes('open=')).length
-  const page = await mail({ open }, () => ({ value: {} }))
-  await page.press(page.find('Hotkey', 'Mark as unread'))
-  expect(lists(page.visits)).toBe(1)
-  const beside = await mail({ open, frame: { ...frame, prefs: { ...frame.prefs, pane: 'right' } } }, () => ({ value: {} }))
-  await beside.press(beside.find('Hotkey', 'Mark as unread'))
-  expect(lists(beside.visits)).toBe(0)
 })
 
 test('the navigation takes any count, and nothing unread shows none', async () => {

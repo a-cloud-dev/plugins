@@ -10,6 +10,7 @@ import { MessageList } from '../parts/MessageList.tsx'
 import { SearchOptions } from '../parts/SearchOptions.tsx'
 import type { Answer } from '../parts/MessageCard.tsx'
 import { useTeller, type Teller } from '../shared/act.ts'
+import { headline } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { mailPath, setupPath } from '../shared/paths.ts'
 import { placeName } from '../shared/places.ts'
@@ -110,7 +111,8 @@ export function Mail(view: View) {
   const deeds = { frame, place: open?.away ?? (view.query === '' ? place : 'all'), asked, ask, run }
   const bar = <DeedBar {...deeds} unread={unread} muted={muted} stars={open ? [starred] : touched.map((row) => row.starred)} narrow={narrow && open !== null} />
   useEffect(() => windows.setHere(here), [here])
-  const title = view.query === '' ? placeName(t, frame, place) : t('search.results')
+  const isAlone = open !== null && !isSplit
+  const title = isAlone ? headline(open.subject) || t('subject.none') : view.query === '' ? placeName(t, frame, place) : t('search.results')
   const list = (
     <Stack gap={2}>
       <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} narrow={narrow} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
@@ -125,7 +127,7 @@ export function Mail(view: View) {
   const conversation = open ? <ConversationView marked={view.marked} narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onSeen={onSeen} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} onWrite={(address) => opener.begin(frame, address)} /> : null
 
   return (
-    <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={onCompose} search={isBare ? undefined : search.told}>
+    <Frame title={title} isOwn={isAlone} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={onCompose} search={isBare ? undefined : search.told}>
       {hasAddress(frame) ? null : <NoAddress hasMail={!isBare} />}
       {isBare ? null : isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
       {search.isOpen ? <SearchOptions onClose={search.close} onFind={search.find} onFilter={(conditions) => (search.close(), setFilter(conditions))} /> : null}
