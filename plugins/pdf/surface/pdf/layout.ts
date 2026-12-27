@@ -67,6 +67,8 @@ export function visible(layout: Layout, top: number, height: number): readonly [
 
 export type Fit = 'width' | 'page' | null
 
+export const heldPage = (kept: number, count: number): number => Math.max(0, Math.min(kept, count - 1))
+
 export function fitted(fit: Exclude<Fit, null>, page: SheetInfo | undefined, widest: number, room: readonly [number, number], side: Side = 'one'): number {
   const broad = side === 'one' ? (fit === 'width' ? widest : (page?.width ?? widest)) : 2 * widest
   const wide = (room[0] - 2 * EDGE - (side === 'one' ? 0 : SEAM)) / (broad * CSS_SCALE)

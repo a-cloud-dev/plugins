@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { arrange, fitted, ranges, rowOf, sheetAt, stepped, turned, visible } from '../pdf/layout.ts'
+import { heldPage, arrange, fitted, ranges, rowOf, sheetAt, stepped, turned, visible } from '../pdf/layout.ts'
 
 const pages = Array.from({ length: 1000 }, () => ({ width: 600, height: 800, label: null, turned: 0 }))
 
@@ -41,4 +41,11 @@ test('turning goes from pair to pair and stops at the ends', () => {
   expect([rowOf('two', 5), rowOf('cover', 5), rowOf('cover', 0), rowOf('cover', 6)]).toEqual([4, 5, 0, 5])
   expect([turned('one', 3, 1, 9), turned('two', 3, 1, 9), turned('cover', 0, 1, 9), turned('cover', 3, -1, 9)]).toEqual([4, 4, 1, 1])
   expect([turned('two', 9, 1, 9), turned('two', 1, -1, 9), turned('one', 9, 1, 9)]).toEqual([9, 0, 9])
+})
+
+test('a file that got shorter since the last time opens at its last page', () => {
+  expect(heldPage(120, 12)).toBe(11)
+  expect(heldPage(120, 1)).toBe(0)
+  expect(heldPage(120, 200)).toBe(120)
+  expect(heldPage(120, 0)).toBe(0)
 })

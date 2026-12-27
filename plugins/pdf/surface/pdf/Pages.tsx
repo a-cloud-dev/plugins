@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useWords } from '../core/words.ts'
 import { useFrame, useHost, useSession, type Host } from './host.ts'
-import { arrange, EDGE, fitted, sheetAt, visible, type Layout } from './layout.ts'
+import { heldPage, arrange, EDGE, fitted, sheetAt, visible, type Layout } from './layout.ts'
 import { ContextMenu, useContextMenu } from './ContextMenu.tsx'
 import { usePinch, useWheelZoom, type Aim } from './zooming.ts'
 import { Sheet } from './Sheet.tsx'
@@ -63,7 +63,7 @@ function useWhereItWas(host: Host, goer: Goer, layout: Layout, drawn: boolean): 
   const real = layout.zoom === useFrame((frame) => frame.zoom)
   useLayoutEffect(() => {
     if (!drawn || !real || count === 0) return
-    const page = Math.min(host.frame.get().page, count - 1)
+    const page = heldPage(host.frame.get().page, count)
     if (!came.current && page > 0) goer.current({ page })
     else if (page !== host.frame.get().page) host.frame.set({ page })
     came.current = true
