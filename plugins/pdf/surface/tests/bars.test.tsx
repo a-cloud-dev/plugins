@@ -6,6 +6,8 @@ import { Store } from '../core/store.ts'
 import { Foot } from '../pdf/Foot.tsx'
 import { HostContext, newFrame, type Host } from '../pdf/host.ts'
 import { isAdding, Organise } from '../pdf/Organise.tsx'
+import { Annotations } from '../pdf/layers/Annotations.tsx'
+import { BlackDialog } from '../pdf/panels/RedactPanel.tsx'
 import { choicesHere } from '../pdf/ContextMenu.tsx'
 import type { Chosen } from '../pdf/model.ts'
 
@@ -18,7 +20,8 @@ function hostWith({ sheets = [] as number[], chosen = null as Chosen | null, wri
   frame.set({ sheets: new Set(sheets) })
   const view = { pages: Array.from({ length: pages }, () => sheet), comments: [], links: [], bookmarks: [], attachments: [], fields: [], state: null }
   const session = { store: new Store({ view, chosen, stamps: new Map(), every: 0 }), drafts: new Drafts(), stampOf: () => 0 }
-  return { session, frame, file: { writable } } as unknown as Host
+  const saving = { made: new Store({ here: false, waiting: null, given: null }) }
+  return { session, saving, frame, file: { writable } } as unknown as Host
 }
 
 const drawn = (host: Host, children: ReactNode): string => renderToStaticMarkup(<HostContext value={host}>{children}</HostContext>)
@@ -76,4 +79,21 @@ test('with a finger every tap adds a page, with the mouse only together with the
   expect(isAdding({ ...press, pointerType: 'touch' })).toBe(true)
   expect(isAdding({ ...press, pointerType: 'mouse' })).toBe(false)
   expect(isAdding({ ...press, metaKey: true, pointerType: 'mouse' })).toBe(true)
+})
+
+test('redacting takes hidden words along unless somebody says no', () => {
+  const page = drawn(hostWith(), <BlackDialog />)
+
+  expect(page).toMatch(/<input type="checkbox"[^>]*checked=""/)
+  expect(page).not.toContain('The words may still be in comments')
+})
+
+test('a mark for redaction covers only its own words, not what stands between them', () => {
+  const host = hostWith()
+  const comment = { page: 0, index: 0, kind: 'Redact', author: null, text: null, box: [10, 20, 200, 40], quads: [[150, 20, 60, 12], [10, 48, 50, 12]] }
+  const { store } = host.session
+  store.set({ view: { ...store.get().view, comments: [comment] as never } })
+  const page = drawn(host, <Annotations page={0} scale={2} active />)
+
+  expect([...page.matchAll(/<i class="cover" style="([^"]*)"/g)].map((found) => found[1])).toEqual(['left:280px;top:0;width:120px;height:24px', 'left:0;top:56px;width:100px;height:24px'])
 })
