@@ -1,7 +1,5 @@
 use crate::common::mail::Sent;
 use crate::common::*;
-use acloud::http::Method;
-use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::{Value, json};
 use calendar::api::dates::{self, Reply};
 
@@ -37,18 +35,10 @@ impl World {
         self.events(MARCH, APRIL)[0].clone()
     }
 
-    fn exported(&mut self) -> String {
+    fn all_text(&mut self) -> String {
         let own = self.own();
-        let path = format!("/calendars/{own}/export");
-        let Answer::Page(screen) = self.visit(Method::Get, &path, &json!({})) else {
-            panic!("no file");
-        };
-        let FileSource::Blob(id) = &screen.files[0].source else {
-            panic!("no blob");
-        };
-        let stand_ins = self.app.stand_ins();
-        let (bytes, _) = stand_ins.blob(id).unwrap();
-        String::from_utf8_lossy(bytes).replace("\r\n ", "")
+        let bytes = self.exported(Some(&own));
+        String::from_utf8_lossy(&bytes).replace("\r\n ", "")
     }
 }
 
@@ -73,8 +63,8 @@ fn every_guest_gets_a_secret_of_their_own_that_stays_and_is_shown_nowhere() {
     let other = with_guests(&mut w, "Second", &[CARA]);
     w.create(&own, other, json!([]));
     assert_ne!(of(&w.sent(), CARA), cara);
-    let seen = Value::from(w.events(MARCH, APRIL)).to_string() + &w.exported();
-    assert!(w.exported().contains("Second"));
+    let seen = Value::from(w.events(MARCH, APRIL)).to_string() + &w.all_text();
+    assert!(w.all_text().contains("Second"));
     assert!(!seen.contains(&cara) && !seen.contains("PROOF"), "{seen}");
 }
 
@@ -108,7 +98,7 @@ fn a_change_from_a_server_needs_the_first_secret_and_the_first_sender() {
         .run(|| dates::respond_to(first.clone(), SERVER.to_owned(), Reply::Yes));
     said.unwrap();
     assert_eq!(proof_in(&w.sent()[0].file), "first-secret");
-    assert!(!w.exported().contains("first-secret"));
+    assert!(!w.all_text().contains("first-secret"));
 
     let changed = |title: &str, proof: &str| invitation("REQUEST", 1, title, proof);
     w.arrives("eve@outside.example", &changed("Eve", "first-secret"));

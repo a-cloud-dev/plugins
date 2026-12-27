@@ -2,6 +2,7 @@ use acloud::prelude::*;
 
 use crate::events::undo::Step;
 use crate::settings::Settings;
+use crate::transfer::State;
 
 #[derive(Table)]
 pub struct Preference {
@@ -29,6 +30,15 @@ pub struct Invited {
     pub address: String,
     pub name: String,
     pub at: i64,
+}
+
+#[derive(Table)]
+pub struct Export {
+    pub id: Id,
+    pub person: String,
+    #[index]
+    pub at: i64,
+    pub state: Json<State>,
 }
 
 #[derive(Table)]

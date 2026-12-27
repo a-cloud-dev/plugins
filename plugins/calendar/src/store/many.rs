@@ -11,12 +11,13 @@ use super::roles::Sight;
 use super::tables::{Event, NewEvent};
 use super::write::{advance, finish, row, whole};
 use super::{Access, LARGEST_EVENT, MOST_EVENTS, check_name, trash};
+use crate::ical::Skipped;
 
 #[derive(Default)]
 pub struct TakenIn {
     pub added: usize,
     pub updated: usize,
-    pub skipped: usize,
+    pub skipped: Skipped,
 }
 
 struct Wanted<'a> {
@@ -24,16 +25,23 @@ struct Wanted<'a> {
     data: &'a str,
 }
 
-fn readable<'a>(all: &[&'a str]) -> Vec<Wanted<'a>> {
+fn readable<'a>(all: &[&'a str]) -> (Vec<Wanted<'a>>, Skipped) {
     let mut seen = HashSet::new();
     let fitting = all.iter().filter(|data| data.len() <= LARGEST_EVENT);
-    fitting
+    let large = all.len() - fitting.clone().count();
+    let wanted: Vec<Wanted<'_>> = fitting
         .filter_map(|data| {
             let facts = facts::read(data).ok()?;
             Some(Wanted { facts, data })
         })
         .filter(|one| seen.insert(one.facts.uid.clone()))
-        .collect()
+        .collect();
+    let skipped = Skipped {
+        large,
+        broken: all.len() - large - wanted.len(),
+        ..Skipped::default()
+    };
+    (wanted, skipped)
 }
 
 fn held(access: &Access, wanted: &[Wanted<'_>]) -> Result<HashMap<String, Head>> {
@@ -87,15 +95,22 @@ pub fn take_in(access: &Access, all: &[&str]) -> Outcome<TakenIn> {
 }
 
 pub(super) fn put_all(access: &Access, all: &[&str]) -> Outcome<TakenIn> {
-    let mut wanted = readable(all);
+    let (mut wanted, mut skipped) = readable(all);
     let calendar = access.calendar.id;
     whole(|| {
         let seq = advance(calendar)?;
         let known = held(access, &wanted)?;
         let mut room = room(access)?;
         wanted.retain(|one| match known.get(&one.facts.uid) {
-            Some(head) => access.role.sight(&head.class) == Sight::Full,
-            None if room == 0 => false,
+            Some(head) => {
+                let is_free = access.role.sight(&head.class) == Sight::Full;
+                skipped.hidden += usize::from(!is_free);
+                is_free
+            }
+            None if room == 0 => {
+                skipped.full += 1;
+                false
+            }
             None => {
                 room -= 1;
                 true
@@ -132,7 +147,7 @@ pub(super) fn put_all(access: &Access, all: &[&str]) -> Outcome<TakenIn> {
         Ok(TakenIn {
             added: kept - updated,
             updated,
-            skipped: all.len() - kept,
+            skipped,
         })
     })
 }

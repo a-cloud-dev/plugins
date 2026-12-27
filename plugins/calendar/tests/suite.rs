@@ -30,6 +30,8 @@ mod forward;
 #[cfg(test)]
 mod hours;
 #[cfg(test)]
+mod importing;
+#[cfg(test)]
 mod invitations;
 #[cfg(test)]
 mod invited;

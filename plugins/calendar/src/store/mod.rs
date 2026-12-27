@@ -33,8 +33,8 @@ pub use calendars::{
 pub use changes::since;
 pub use days::{Tally, tally};
 pub use events::{
-    Head, Object, all, in_range, in_ranges, named, of_uids, one, series_in_range, texts, texts_of,
-    to_change, visible,
+    Head, Object, all, count, following, in_range, in_ranges, named, of_uids, one, series_in_range,
+    texts, texts_of, to_change, visible,
 };
 pub use facts::{Facts, read as facts};
 pub use fault::{Fault, Outcome};

@@ -39,7 +39,9 @@ pub fn list(asked: &Asked) -> Result<Page> {
     let thrown = page.thrown.into_iter().map(|one| Thrown {
         id: one.id,
         at: Timestamp::from_unix_seconds(one.at),
-        event: ical::view(&one.data, &one.calendar).ok(),
+        event: ical::view(&one.data, &one.calendar)
+            .ok()
+            .map(EventView::shortened),
         task: Shown::of(one.calendar, one.uid, &one.data),
     });
     let thrown = thrown.filter(|one| one.event.is_some() || one.task.is_some());

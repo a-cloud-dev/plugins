@@ -6,8 +6,30 @@ use crate::dates::DATES_CHANGED;
 use crate::provider::Reminder;
 use crate::store::Facts;
 
+const MOST_WATCHED: usize = 16;
+
+fn group_of(calendar: &str) -> Subject {
+    let id = calendar.parse::<usize>().unwrap_or_default();
+    Subject::new("calendar-group", id % MOST_WATCHED)
+}
+
+pub fn watched(calendars: &[&str]) -> Vec<Subject> {
+    if calendars.len() <= MOST_WATCHED {
+        let each = calendars.iter();
+        return each.map(|id| Subject::new("calendar", id)).collect();
+    }
+    let mut groups = Vec::new();
+    for group in calendars.iter().map(|id| group_of(id)) {
+        if !groups.contains(&group) {
+            groups.push(group);
+        }
+    }
+    groups
+}
+
 pub fn changed(calendar: &str) -> Result<()> {
     live::changed(Subject::new("calendar", calendar))?;
+    live::changed(group_of(calendar))?;
     DATES_CHANGED.publish(calendar)
 }
 

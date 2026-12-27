@@ -82,11 +82,11 @@ fn ready(file: &Blob) -> Result<Answer> {
 
 #[acloud::pages]
 mod pages {
-    use acloud::Subject;
     use acloud::pages::{Answer, data, done, show};
     use acloud::prelude::*;
 
     use super::{Asked, BusyAsked, Shown, UndoAsked, Words};
+    use crate::around;
     use crate::calendars::{self, Wanted};
     use crate::events::days::{self, Asked as DaysAsked};
     use crate::events::edit::{self, Create, Delete, Forward, Reply, Update};
@@ -95,12 +95,13 @@ mod pages {
     use crate::events::{search, undo};
     use crate::feeds::{self, Country, Wanted as Subscribe};
     use crate::files::{self, Chosen, Place};
+    use crate::importing::{self, From, Part, Text};
     use crate::people;
     use crate::provider::{self, Watched};
     use crate::settings::{self, Settings};
     use crate::sharing::{self, Wanted as Share};
     use crate::tasks::{self, Asked as Task};
-    use crate::transfer::{self, Text};
+    use crate::transfer::{self, Asked as Exported};
     use crate::writing::{self, Written};
 
     #[get("/")]
@@ -108,14 +109,11 @@ mod pages {
         provider::begin()?;
         let shown = super::calendar(&asked)?;
         let start = show(&shown)?;
-        let held = shown
-            .calendars
-            .iter()
-            .map(|found| Subject::new("calendar", &found.id));
+        let held: Vec<&str> = shown.calendars.iter().map(|one| one.id.as_str()).collect();
         let lists = sharing::lists_of(&acloud::me()?.id);
         Ok(lists
             .into_iter()
-            .chain(held)
+            .chain(around::watched(&held))
             .fold(start, |answer, about| answer.watch(about, &["seen"])))
     }
 
@@ -192,17 +190,22 @@ mod pages {
 
     #[post("/calendars/{id}/import")]
     fn import_events(id: String, input: Json<Text>) -> Result<Answer> {
-        data(&transfer::import(&id, &input.text)?)
+        data(&importing::import(&id, &input.text)?)
+    }
+
+    #[post("/calendars/{id}/import/plan")]
+    fn plan_import(id: String) -> Result<Answer> {
+        data(&importing::plan(&id)?)
+    }
+
+    #[post("/calendars/{id}/import/part")]
+    fn import_part(id: String, wanted: Json<Part>) -> Result<Answer> {
+        data(&importing::part(&id, &wanted)?)
     }
 
     #[post("/import/text")]
-    fn read_import() -> Result<Answer> {
-        data(&transfer::text()?)
-    }
-
-    #[get("/calendars/{id}/export")]
-    fn export_events(id: String) -> Result<Answer> {
-        super::ready(&transfer::export(&id)?)
+    fn read_import(place: Json<From>) -> Result<Answer> {
+        data(&importing::text(&place)?)
     }
 
     #[post("/files")]
@@ -220,9 +223,19 @@ mod pages {
         super::ready(&files::give(&key, place.0)?)
     }
 
-    #[get("/export")]
-    fn export_everything() -> Result<Answer> {
-        super::ready(&transfer::export_all()?)
+    #[post("/exports")]
+    fn begin_export(asked: Json<Exported>) -> Result<Answer> {
+        data(&transfer::begin(&asked)?)
+    }
+
+    #[post("/exports/{id}")]
+    fn go_on_with_export(id: Id) -> Result<Answer> {
+        data(&transfer::go_on(id)?)
+    }
+
+    #[get("/exports/{id}")]
+    fn give_export(id: Id) -> Result<Answer> {
+        super::ready(&transfer::file(id)?)
     }
 
     #[put("/settings")]

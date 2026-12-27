@@ -12,10 +12,10 @@ use crate::ical::Word;
 use crate::ical::said;
 use crate::ical::tree::parse;
 use crate::ical::{Dates, Entry};
+use crate::importing::Imported;
 use crate::invitations;
 use crate::schedule::{self, People};
 use crate::store::{self, Fault, Head};
-use crate::transfer::Imported;
 
 pub use crate::schedule::{Edit, Left, Shared};
 pub use crate::store::{Access, Watched};
@@ -200,18 +200,31 @@ pub fn take_in(calendar: &str, entries: &[Entry]) -> Result<Imported> {
     let texts: Vec<&str> = entries.iter().map(|entry| entry.data.as_str()).collect();
     let done = store::take_in(&access, &texts)?;
     store::tell(&access.calendar)?;
-    Ok(Imported {
-        added: done.added,
-        updated: done.updated,
-        skipped: done.skipped,
+    Ok(Imported::new(done.added, done.updated, done.skipped))
+}
+
+pub struct Following {
+    pub objects: Vec<Stored>,
+    pub count: usize,
+    pub last: Option<Id>,
+}
+
+pub fn following(calendar: &str, after: Option<Id>) -> Result<Following> {
+    let access = store::by_id(calendar)?;
+    let (mut heads, last) = store::following(&access, after)?;
+    let count = heads.len();
+    heads.retain(|head| [EVENT, TASK].contains(&head.kind.as_str()));
+    let heads = store::visible(&access, heads);
+    Ok(Following {
+        objects: stored(&access, heads)?,
+        count,
+        last,
     })
 }
 
-pub fn events_of(calendar: &str) -> Result<Vec<Stored>> {
+pub fn count(calendar: &str) -> Result<u32> {
     let access = store::by_id(calendar)?;
-    let mut heads = store::all(&access)?;
-    heads.retain(|head| [EVENT, TASK].contains(&head.kind.as_str()));
-    stored(&access, heads)
+    u32::try_from(store::count(&access)?).map_err(Error::internal)
 }
 
 pub fn open() -> Result<Vec<Access>> {

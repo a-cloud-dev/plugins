@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { sendPart } from './calendars'
-import { partsOf } from './parts'
+import { NOTHING, partsOf } from './parts'
 
 const zone = 'BEGIN:VTIMEZONE\r\nTZID:Europe/Berlin\r\nEND:VTIMEZONE\r\n'
 const event = (uid: string, extra = '') => `BEGIN:VEVENT\r\nUID:${uid}\r\n${extra}DESCRIPTION:${'x'.repeat(900)}\r\nEND:VEVENT\r\n`
@@ -29,8 +29,8 @@ test('many short events are cut by their number', () => {
 test('a part that is too much for the server goes in halves, a bad event ends the import', async () => {
   const count = (text: string) => text.match(/BEGIN:VEVENT/g)?.length ?? 0
   const text = file(Array.from({ length: 10 }, (_, index) => event(`e${index}`)).join(''))
-  const most = (limit: number) => (piece: string) => (count(piece) > limit ? Promise.reject(new Error('busy')) : Promise.resolve({ added: count(piece), updated: 0, skipped: 1 }))
-  expect(await sendPart(most(3), text)).toEqual({ added: 10, updated: 0, skipped: 4 })
+  const most = (limit: number) => (piece: string) => (count(piece) > limit ? Promise.reject(new Error('busy')) : Promise.resolve({ ...NOTHING, added: count(piece), skipped: 1 }))
+  expect(await sendPart(most(3), text)).toEqual({ ...NOTHING, added: 10, skipped: 4 })
   await expect(sendPart(most(0), text)).rejects.toThrow('busy')
 })
 

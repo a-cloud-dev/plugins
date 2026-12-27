@@ -19,7 +19,7 @@ export const nothing = ({ method, path, data }: Visit): Reply => {
 
 export const today = (after = 0) => new Date(Date.now() + after * DAY * 1000).toISOString().slice(0, 10)
 
-const home = (id: string, name: string) => ({ id, name, color: id === 'work' ? '#d50000' : '#33691e', kind: 'personal', owner: null, leavable: false, timeZone: null, isVisible: true, feed: null, rights: RIGHTS })
+export const home = (id: string, name: string) => ({ id, name, color: id === 'work' ? '#d50000' : '#33691e', kind: 'personal', owner: null, leavable: false, timeZone: null, isVisible: true, feed: null, rights: RIGHTS })
 
 export function open(visit: (visit: Visit) => Reply, isDrawn = true, { asked = {}, remembered = {}, events, tasks = [], isTwoHomes = false }: Given = {}) {
   const now = Math.floor(Date.now() / 1000)

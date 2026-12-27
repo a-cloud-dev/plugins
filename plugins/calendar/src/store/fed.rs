@@ -1,13 +1,14 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use acloud::db;
 use acloud::prelude::*;
 use md5::{Digest, Md5};
 
+use super::events::all;
 use super::fault::{Fault, Outcome};
 use super::many::{drop_old, put_all};
 use super::tables::{Feed, NewFeed};
-use super::write::{advance, forget, whole};
+use super::write::{advance, forget_all, whole};
 use super::{Access, Calendar, by_id, now, tell};
 use crate::ical::Entry;
 
@@ -15,6 +16,7 @@ pub use super::tables::Feed as Fed;
 
 const LOOKED_AT_ONCE: i64 = 30;
 const PUT_AT_ONCE: usize = 100;
+const DROPPED_AT_ONCE: usize = 1_000;
 
 fn hash(data: &str) -> String {
     let sum = Md5::digest(data.as_bytes());
@@ -130,22 +132,22 @@ pub fn follow(feed: &Fed, entries: &[Entry]) -> Outcome<()> {
 
 pub fn drop_others(feed: &Fed, uids: Vec<String>) -> Outcome<()> {
     let calendar = Calendar::find(feed.calendar)?.ok_or(Fault::NotFound)?;
-    let gone = db::statement(
-        r#"SELECT "id", "name" FROM "event" WHERE "calendar" = $1
-             AND "uid" NOT IN (SELECT jsonb_array_elements_text($2))"#,
-    )
-    .bind(calendar.id)
-    .bind(Json(uids))
-    .rows::<(Id, String)>()?;
+    let access = Access::own(calendar);
+    let named: HashSet<String> = uids.into_iter().collect();
+    let mut gone = all(&access)?;
+    gone.retain(|head| !named.contains(&head.uid));
     if gone.is_empty() {
         return Ok(());
     }
+    let calendar = &access.calendar;
     whole(|| {
         let seq = advance(calendar.id)?;
-        for (_, name) in &gone {
-            forget(calendar.id, name, seq)?;
+        for part in gone.chunks(DROPPED_AT_ONCE) {
+            let names = part.iter().map(|head| head.name.clone()).collect();
+            forget_all(calendar.id, names, seq)?;
+            drop_old(part.iter().map(|head| head.id).collect())?;
         }
-        Ok(drop_old(gone.iter().map(|(id, _)| *id).collect())?)
+        Ok(())
     })?;
-    tell(&calendar)
+    tell(calendar)
 }

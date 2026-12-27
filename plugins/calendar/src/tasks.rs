@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ical::{self, Task, Wish};
 use crate::provider::{self, Batch, Key, Stored};
+use crate::room::{self, Room};
 use crate::store;
 
 #[derive(Serialize)]
@@ -39,7 +40,14 @@ impl Shown {
 pub fn list() -> Result<Vec<Shown>> {
     let held = store::tasks(&provider::open()?)?.into_iter();
     let shown = held.filter_map(|one| Shown::of(one.calendar, one.uid, &one.data));
-    Ok(shown.collect())
+    let mut room = Room::of(room::TASKS);
+    shown
+        .filter_map(|task| {
+            room.takes(&task)
+                .map(|fits| fits.then_some(task))
+                .transpose()
+        })
+        .collect()
 }
 
 fn one(calendar: &str, uid: &str) -> Result<Stored> {

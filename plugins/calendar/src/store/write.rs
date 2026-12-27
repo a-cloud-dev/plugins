@@ -84,6 +84,22 @@ pub(super) fn forget(calendar: Id, name: &str, seq: i64) -> Result<()> {
     .map(drop)
 }
 
+pub(super) fn forget_all(calendar: Id, names: Vec<String>, seq: i64) -> Result<()> {
+    db::statement(
+        r#"INSERT INTO "gone" ("calendar", "name", "seq", "at")
+           SELECT $1::bigint, "one", $3::bigint, $4::bigint
+           FROM jsonb_array_elements_text($2) AS "one" WHERE true
+           ON CONFLICT ("calendar", "name")
+           DO UPDATE SET "seq" = excluded."seq", "at" = excluded."at""#,
+    )
+    .bind(calendar)
+    .bind(Json(names))
+    .bind(seq)
+    .bind(now())
+    .execute()
+    .map(drop)
+}
+
 pub(super) fn recall(calendar: Id, name: &str) -> Result<()> {
     db::statement(r#"DELETE FROM "gone" WHERE "calendar" = $1 AND "name" = $2"#)
         .bind(calendar)

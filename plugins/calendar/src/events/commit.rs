@@ -2,7 +2,7 @@ use acloud::ErrorKind;
 use acloud::prelude::*;
 
 use super::undo::{self, Held, Kept, Step};
-use super::{Change, Changes, found, shown};
+use super::{Change, Changes, found, readable};
 use crate::calendars;
 use crate::invitations::{self, Told};
 use crate::provider::{self, Batch, Stored};
@@ -129,7 +129,7 @@ fn outcome(write: &Write) -> Result<Outcome> {
     let kept = after
         .as_ref()
         .map(|object| {
-            shown(object).map(|view| Change {
+            readable(object).map(|view| Change {
                 id: view.id.clone(),
                 after: Some(view),
             })

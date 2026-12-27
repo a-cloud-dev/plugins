@@ -1,6 +1,4 @@
-use acloud::Result;
-
-use super::feed::{Entry, split};
+use super::feed::Entry;
 use super::tree::{Item, Node, Prop, parse};
 
 const SOME_STAMP: &str = "20000101T000000Z";
@@ -26,20 +24,20 @@ fn entry(found: Entry) -> Option<Entry> {
     })
 }
 
-pub fn subscribed(text: &str) -> Result<Vec<Entry>> {
-    let found = split(text)?.objects.into_iter();
-    Ok(found.filter_map(entry).collect())
+pub fn subscribed(found: Vec<Entry>) -> Vec<Entry> {
+    found.into_iter().filter_map(entry).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ical::feed::split;
 
     const FEED: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTAMP:20260301T080000Z\r\nDTSTART:20260301T090000Z\r\nORGANIZER:mailto:cox@example.org\r\nATTENDEE:mailto:ben@example.org\r\nSUMMARY:Training\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT5M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 
     #[test]
     fn a_subscribed_event_neither_rings_nor_invites() {
-        let found = subscribed(FEED).unwrap();
+        let found = subscribed(split(FEED).unwrap().objects);
         let data = &found[0].data;
         assert!(data.contains("SUMMARY:Training"));
         for gone in ["VALARM", "ATTENDEE", "ORGANIZER"] {
@@ -50,7 +48,7 @@ mod tests {
     #[test]
     fn the_time_of_asking_is_no_change() {
         let later = FEED.replace("DTSTAMP:20260301", "DTSTAMP:20260302");
-        let [one, other] = [FEED, &later].map(|text| subscribed(text).unwrap());
+        let [one, other] = [FEED, &later].map(|text| subscribed(split(text).unwrap().objects));
         assert_eq!(one, other);
     }
 }

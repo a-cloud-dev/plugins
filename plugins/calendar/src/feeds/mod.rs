@@ -8,7 +8,7 @@ use acloud::prelude::*;
 use acloud::{ErrorKind, Timestamp, fetch};
 
 use crate::calendars::{self, CalendarView};
-use crate::ical::{self, Slices};
+use crate::ical::{self, Index};
 use crate::provider::{self, Details};
 use crate::store::{self, Fed};
 use crate::work::jobs;
@@ -17,10 +17,12 @@ pub use holidays::Region;
 use source::Source;
 
 const PATIENCE: Duration = Duration::from_secs(20);
-const LARGEST: usize = 3 * 1024 * 1024;
+const LARGEST: u64 = 8 * 1024 * 1024;
 const IN_A_REQUEST: usize = 200;
 const IN_A_JOB: usize = 400;
-const BYTES_AT_ONCE: usize = 500 * 1024;
+const BYTES_AT_ONCE: u64 = 500 * 1024;
+const KIND: &str = "text/calendar";
+const KINDS: [&str; 1] = ["VEVENT"];
 const HOUR: i64 = 3_600;
 const WEB_EVERY: i64 = 3 * HOUR;
 const DAYS_EVERY: i64 = 7 * 24 * HOUR;
@@ -78,25 +80,41 @@ pub struct Made {
     pub trouble: Option<&'static str>,
 }
 
-fn fetched(address: &str) -> Result<String, Trouble> {
+fn stored(bytes: &[u8]) -> Result<Blob, Trouble> {
+    blobs::store("calendar.ics", KIND, bytes).map_err(|_| Trouble::Silent)
+}
+
+fn fetched(address: &str) -> Result<Blob, Trouble> {
     let asked = fetch::get(address).header("Accept", "text/calendar, */*;q=0.5");
     let reply = asked.timeout(PATIENCE).send();
     let reply = reply.map_err(|error| Trouble::of(&error))?;
     if !reply.is_success() {
         return Err(Trouble::Missing);
     }
-    let bytes = match &reply.content {
-        fetch::Content::Blob(blob) if blob.size > LARGEST as u64 => return Err(Trouble::Large),
-        _ => reply.bytes().map_err(|_| Trouble::Silent)?,
+    let found = match &reply.content {
+        fetch::Content::Blob(blob) => blob.clone(),
+        _ => stored(&reply.bytes().map_err(|_| Trouble::Silent)?)?,
     };
-    if bytes.len() > LARGEST {
+    if found.size > LARGEST {
         return Err(Trouble::Large);
     }
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
+    Ok(found)
 }
 
-fn read(source: &Source, language: &str) -> Result<String, Trouble> {
-    let text = match source {
+struct Found {
+    blob: Blob,
+    index: Index,
+}
+
+impl Found {
+    fn of(blob: Blob) -> Result<Self> {
+        let index = Index::of(blob.reader(), &KINDS)?;
+        Ok(Self { blob, index })
+    }
+}
+
+fn read(source: &Source, language: &str) -> Result<Found, Trouble> {
+    let blob = match source {
         Source::Web(address) => {
             if !source.is_reachable().unwrap_or(false) {
                 return Err(Trouble::Refused);
@@ -107,12 +125,13 @@ fn read(source: &Source, language: &str) -> Result<String, Trouble> {
             country,
             region,
             has_school,
-        } => holidays::read(country, region, *has_school, language)?,
+        } => stored(holidays::read(country, region, *has_school, language)?.as_bytes())?,
     };
-    if !text.contains("BEGIN:VCALENDAR") {
+    let found = Found::of(blob).map_err(|_| Trouble::Silent)?;
+    if !found.index.is_calendar {
         return Err(Trouble::Unreadable);
     }
-    Ok(text)
+    Ok(found)
 }
 
 fn language() -> Result<String> {
@@ -146,26 +165,23 @@ fn drop_body(feed: &Fed) -> Result<()> {
     blobs::release(&feed.body)
 }
 
-fn take(feed: &Fed, text: &str, at_once: usize) -> Result<()> {
-    let all = Slices::of(text).ok_or_else(|| Error::internal("no calendar"))?;
+fn take(feed: &Fed, found: Found, at_once: usize) -> Result<()> {
     let from = usize::try_from(feed.place).unwrap_or(0);
-    let count = all.fitting(from, at_once, BYTES_AT_ONCE);
-    let entries = ical::subscribed(&all.part(from, count)).unwrap_or_default();
-    store::follow(feed, &entries)?;
+    let count = found.index.fitting(from, at_once, BYTES_AT_ONCE);
+    let spans = found.index.spans(from, count);
+    let text = ical::gathered(&found.blob, &found.index.zones, &spans)?;
+    let entries = ical::readable(&text, &KINDS)?.objects;
+    store::follow(feed, &ical::subscribed(entries))?;
     let next = from + count;
-    if next >= all.len() {
-        store::drop_others(feed, all.uids())?;
+    if next >= found.index.len() {
+        store::drop_others(feed, found.index.into_uids())?;
         drop_body(feed)?;
         return Ok(store::fed_at(&at(feed, String::new(), 0))?);
     }
-    let body = if feed.body.is_empty() {
-        let kept: Blob = blobs::store("calendar.ics", "text/calendar", text.as_bytes())?;
-        kept.keep()?;
-        kept.id
-    } else {
-        feed.body.clone()
-    };
-    store::fed_at(&at(feed, body, next))?;
+    if feed.body.is_empty() {
+        found.blob.keep()?;
+    }
+    store::fed_at(&at(feed, found.blob.id, next))?;
     jobs::TAKE_FEED.enqueue(&feed.calendar.to_string())
 }
 
@@ -200,15 +216,14 @@ pub fn create(wanted: &Wanted) -> Result<Made> {
             });
         }
     };
-    let name = Slices::of(&found).map_or_else(String::new, |all| all.name);
     let made = provider::create(Details {
-        name: fitting_name(wanted, &source, &name),
+        name: fitting_name(wanted, &source, &found.index.name),
         description: String::new(),
         color: wanted.color.clone(),
         timezone: me()?.time_zone.unwrap_or_default(),
     })?;
     let feed = store::feed(&made.id, &source.kept(), &language, now() + every(&source))?;
-    take(&feed, &found, IN_A_REQUEST)?;
+    take(&feed, found, IN_A_REQUEST)?;
     let shown = calendars::list()?.into_iter().find(|one| one.id == made.id);
     Ok(Made {
         calendar: shown,
@@ -222,7 +237,7 @@ fn renew(feed: &Fed, at_once: usize) -> Result<()> {
         Ok(found) => {
             drop_body(feed)?;
             store::fed_read(feed, now() + every(&source))?;
-            take(&at(feed, String::new(), 0), &found, at_once)
+            take(&at(feed, String::new(), 0), found, at_once)
         }
         Err(trouble) => Ok(store::fed_failed(feed, trouble.code(), now() + HOUR)?),
     }
@@ -243,8 +258,7 @@ pub fn take_on(calendar: &str) -> Result<()> {
     let Some(feed) = store::feed_of(calendar)?.filter(|feed| !feed.body.is_empty()) else {
         return Ok(());
     };
-    let text = String::from_utf8(blobs::get(&feed.body)?.bytes()?).map_err(Error::internal)?;
-    take(&feed, &text, IN_A_JOB)
+    take(&feed, Found::of(blobs::get(&feed.body)?)?, IN_A_JOB)
 }
 
 pub fn look() -> Result<()> {

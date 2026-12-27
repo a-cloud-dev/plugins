@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use super::checks::{is_long, shorten};
 use super::note::Proposed;
 use serde::{Deserialize, Serialize};
 
@@ -300,6 +301,19 @@ pub struct EventView {
     pub recurrence_overrides: BTreeMap<String, RecurrenceOverride>,
     pub sequence: i64,
     pub updated: String,
+}
+
+impl EventView {
+    pub fn shortened(mut self) -> Self {
+        shorten(&mut self.fields.description);
+        self.fields.rich_description.take_if(|text| is_long(text));
+        for date in self.recurrence_overrides.values_mut() {
+            date.patch.description.iter_mut().for_each(shorten);
+            let rich = date.patch.rich_description.as_mut();
+            rich.and_then(|text| text.take_if(|text| is_long(text)));
+        }
+        self
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

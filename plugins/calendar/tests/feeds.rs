@@ -190,6 +190,50 @@ fn a_large_calendar_arrives_in_steps() {
     assert!(w.events(EARLY, LATE).is_empty());
 }
 
+fn heavy(bytes: usize) -> (String, i64) {
+    let line = format!("DESCRIPTION:{}\r\nEND:VEVENT", "x".repeat(2_000));
+    let one = feed(&["n0000"]).len() + line.len();
+    let uids: Vec<String> = (0..=bytes / (one - 100))
+        .map(|at| format!("n{at}"))
+        .collect();
+    let uids: Vec<&str> = uids.iter().map(String::as_str).collect();
+    let text = feed(&uids).replace("END:VEVENT", &line);
+    (text, i64::try_from(uids.len()).unwrap())
+}
+
+#[test]
+fn a_calendar_of_many_mebibytes_is_followed_whole() {
+    for bytes in [1 << 20, 5 << 20, 7 << 20] {
+        let mut w = World::new();
+        let (text, count) = heavy(bytes);
+        assert!(text.len() > bytes * 9 / 10 && text.len() < 8 << 20);
+        w.replies(CLUB, 200, &text);
+        let made = w.subscribe(&wanted(CLUB));
+        assert_eq!(made["trouble"], Value::Null, "{bytes}");
+        while w.app.run_jobs().unwrap() > 0 {}
+        assert_eq!(w.kept_events(), count, "{bytes}");
+        w.replies(CLUB, 200, &feed(&["n0"]));
+        w.all_due();
+        assert_eq!(w.kept_events(), 1);
+    }
+}
+
+#[test]
+fn a_calendar_beyond_the_most_is_refused_with_its_reason() {
+    let mut w = World::new();
+    w.replies(CLUB, 200, &heavy(15 << 20).0);
+    assert_eq!(w.subscribe(&wanted(CLUB))["trouble"], "large");
+}
+
+#[test]
+fn a_broken_event_does_not_keep_the_others_of_a_subscription_away() {
+    let mut w = World::new();
+    let bad = feed(&["a", "b"]).replace("SUMMARY:Event a", "SUMMARY Event a");
+    w.replies(CLUB, 200, &bad);
+    w.subscribe(&wanted(CLUB));
+    assert_eq!(w.shown_titles(), ["Event b"]);
+}
+
 #[test]
 fn the_holidays_of_a_region_stand_in_a_calendar() {
     let mut w = World::new();

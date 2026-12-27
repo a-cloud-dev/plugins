@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import type { Reply } from '@a-cloud/ui/testing'
 import { open, press } from './opened.ts'
 
 const LOOKED_UP_MS = 300
@@ -38,9 +39,12 @@ test.each([
   [{ download: 'late' }, ['Your file is ready']],
   [{ visit: 'failed 500' }, []],
 ])('an export is one click, and its window opens only when the file came late: %j', async (errors, windows) => {
-  const page = await open(({ path }) => (path.endsWith('/export') ? { errors } : { value: { events: [], next: null } }))
+  const page = await open(({ path }): Reply => {
+    if (path === '/exports/7') return { errors }
+    return { value: path === '/exports' ? { id: 7, share: 1 } : { events: [], next: null } }
+  })
   await page.fire(page.find('NavItem', 'Work'), 'choose', 'export')
-  expect(page.visits.filter(({ path }) => path.endsWith('/export'))).toEqual([{ method: 'get', path: '/calendars/work/export', data: undefined, download: 'export' }])
+  expect(page.visits.filter(({ method, path }) => method === 'get' && path === '/exports/7')).toEqual([{ method: 'get', path: '/exports/7', data: undefined, download: 'export' }])
   expect(page.all('Dialog').filter(({ props }) => props.open).map(({ props }) => props.title)).toEqual(windows)
   expect(page.all('Toast').length).toBe('visit' in errors ? 1 : 0)
 })

@@ -7,7 +7,7 @@ use super::{Access, now};
 
 const KEPT_SECONDS: i64 = 30 * 86_400;
 const AT_ONCE: usize = 100;
-const BYTES_AT_ONCE: i64 = 1_000_000;
+const BYTES_AT_ONCE: i64 = 300_000;
 const PIECE: &str = r#"SELECT substr("data", $2, $3) FROM "trash" WHERE "id" = $1"#;
 
 pub struct Thrown {

@@ -4,14 +4,26 @@ use super::time::{parse_duration, parse_local};
 use acloud::Result;
 
 const MAX_TEXT: usize = 100_000;
+const CUT: &str = " \u{2026}";
 const MAX_RULES: usize = 10;
 const MAX_PEOPLE: usize = 500;
 const MAX_ALERTS: usize = 20;
 const MAX_LINKS: usize = 50;
 const ALERT_SPAN: i32 = 40_320;
 
+pub(super) const fn is_long(text: &str) -> bool {
+    text.len() > MAX_TEXT
+}
+
+pub(super) fn shorten(text: &mut String) {
+    if is_long(text) {
+        text.truncate(text.floor_char_boundary(MAX_TEXT));
+        text.push_str(CUT);
+    }
+}
+
 pub(super) fn check_text(label: &'static str, text: &str) -> Result<()> {
-    if text.len() > MAX_TEXT || text.contains('\0') {
+    if is_long(text) || text.contains('\0') {
         return Err(invalid(label, "the text is too long"));
     }
     Ok(())

@@ -5,7 +5,7 @@ pub use core::{local, stamp};
 pub use mail::{person, with_guests};
 
 use acloud::http::Method;
-use acloud::pages::Answer;
+use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::{Value, from_str, json};
 use acloud::testing::TestApp;
 use calendar as _;
@@ -125,6 +125,27 @@ impl World {
     pub fn undo(&mut self, change: &Value) -> Answer {
         let input = json!({"changeId": change["changeId"]});
         self.visit(Method::Post, "/events/undo", &input)
+    }
+
+    pub fn exported(&mut self, calendar: Option<&str>) -> Vec<u8> {
+        let mut now = self.call(Method::Post, "/exports", &json!({"calendar": calendar}));
+        let path = format!("/exports/{}", now["id"]);
+        let mut share = -1.0;
+        while now["share"].as_f64().unwrap() < 1.0 {
+            assert!(now["share"].as_f64().unwrap() > share);
+            share = now["share"].as_f64().unwrap();
+            now = self.call(Method::Post, &path, &json!({}));
+        }
+        let Answer::Page(screen) = self.visit(Method::Get, &path, &json!({})) else {
+            panic!("no file: {:?}", self.app.log());
+        };
+        let FileSource::Blob(id) = &screen.files[0].source else {
+            panic!("not a blob");
+        };
+        let stand_ins = self.app.stand_ins();
+        let (bytes, is_kept) = stand_ins.blob(id).unwrap();
+        assert!(is_kept);
+        bytes.to_vec()
     }
 
     pub fn events(&mut self, from: i64, to: i64) -> Vec<Value> {

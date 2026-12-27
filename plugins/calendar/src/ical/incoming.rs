@@ -115,7 +115,7 @@ pub fn incoming(text: &str) -> Option<Incoming> {
         _ => return None,
     };
     let mut found = split(text).ok()?;
-    if found.skipped > 0 || found.objects.len() != 1 {
+    if found.skipped.total() > 0 || found.objects.len() != 1 {
         return None;
     }
     let one = found.objects.pop()?;

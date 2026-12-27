@@ -89,6 +89,25 @@ fn paged(page: impl Fn() -> Select<Event, Head>) -> Result<Vec<Head>> {
     }
 }
 
+pub fn following(access: &Access, after: Option<Id>) -> Result<(Vec<Head>, Option<Id>)> {
+    let mut heads = of(access.calendar.id)
+        .filter(Event::ID.gt(after.unwrap_or(Id::from(0))))
+        .order_by(Event::ID)
+        .page(FIRST_PAGE)
+        .all()?;
+    let count = together(&heads);
+    let is_last = heads.len() < PAGE && heads.len() <= count;
+    heads.truncate(count);
+    let last = heads.last().filter(|_| !is_last).map(|head| head.id);
+    Ok((heads, last))
+}
+
+pub fn count(access: &Access) -> Result<i64> {
+    Event::query()
+        .filter(Event::CALENDAR.eq(access.calendar.id))
+        .count()
+}
+
 pub fn all(access: &Access) -> Result<Vec<Head>> {
     let heads = paged(|| of(access.calendar.id))?;
     Ok(seen(access.role, heads))
@@ -216,6 +235,15 @@ fn bundles(heads: &[Head]) -> Vec<Vec<Id>> {
         }
     }
     bundles
+}
+
+fn together(heads: &[Head]) -> usize {
+    let mut held = 0;
+    let fitting = heads.iter().take_while(|head| {
+        held += head.bytes();
+        held <= TOGETHER
+    });
+    fitting.count().max(1)
 }
 
 pub fn in_ranges(all: &[Access], kind: &str, from: i64, to: i64) -> Result<Vec<Head>> {

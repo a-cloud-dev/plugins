@@ -1,6 +1,5 @@
 use crate::common::*;
 use acloud::http::Method;
-use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::{Value, json};
 
 const FEED: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTAMP:20270101T000000Z\r\nDTSTART:20270302T090000Z\r\nDTEND:20270302T100000Z\r\nSUMMARY:Imported\r\nORGANIZER:mailto:anna@example.org\r\nATTENDEE:mailto:ben@example.org\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
@@ -15,32 +14,11 @@ fn a_file_is_imported_once_without_inviting_anybody_and_exported() {
     assert_eq!((&first["added"], &first["updated"]), (&json!(1), &json!(0)));
     assert_eq!((&again["added"], &again["updated"]), (&json!(0), &json!(1)));
 
-    let answer = w.visit(Method::Get, &format!("/calendars/{own}/export"), &json!({}));
-    let Answer::Page(screen) = answer else {
-        panic!("not a page: {answer:?}");
-    };
-    let file = &screen.files[0];
-    let FileSource::Blob(id) = &file.source else {
-        panic!("not a blob");
-    };
+    let bytes = w.exported(Some(&own));
     assert!(w.told_nobody());
-    let stand_ins = w.app.stand_ins();
-    let (bytes, is_kept) = stand_ins.blob(id).unwrap();
-    let text = String::from_utf8_lossy(bytes).replace("\r\n ", "");
-    assert!(is_kept);
+    let text = String::from_utf8_lossy(&bytes).replace("\r\n ", "");
     assert!(text.contains("SUMMARY:Imported"));
     assert!(!text.contains("SCHEDULE-AGENT"));
-}
-
-#[test]
-fn a_file_from_the_device_is_read_as_text_and_a_missing_one_refused() {
-    let mut w = World::new();
-    w.app
-        .stand_ins()
-        .attach("club.ics", "text/calendar", FEED.as_bytes());
-    let read = w.call(Method::Post, "/import/text", &json!({}));
-    assert_eq!(read, json!(FEED));
-    assert!(World::new().refused(Method::Post, "/import/text", &json!({})));
 }
 
 fn zones_of(tzid: &str) -> (Value, Value) {
@@ -77,15 +55,8 @@ fn all_own_calendars_come_in_one_file_with_names_of_their_own() {
         let wanted = json!({"name": "Club", "color": "#3a7bd5"});
         w.call(Method::Post, "/calendars", &wanted);
     }
-    let Answer::Page(screen) = w.visit(Method::Get, "/export", &json!({})) else {
-        panic!("not a page");
-    };
-    let FileSource::Blob(id) = &screen.files[0].source else {
-        panic!("not a blob");
-    };
-    let stand_ins = w.app.stand_ins();
-    let (bytes, _) = stand_ins.blob(id).unwrap();
-    let text = String::from_utf8_lossy(bytes);
+    let bytes = w.exported(None);
+    let text = String::from_utf8_lossy(&bytes);
     assert!(bytes.starts_with(b"PK"));
     assert!(text.contains("SUMMARY:Review"));
     assert_eq!(text.matches("Club.ics").count(), 2);
