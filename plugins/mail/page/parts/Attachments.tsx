@@ -1,7 +1,7 @@
 import { Button, Dialog, FileLink, FilePicker, Image, Row, Stack, Surface, Text, TextField, useEffect, useState, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
-import { fill, size } from '../shared/format.ts'
+import { fileTitle, fill, size } from '../shared/format.ts'
 import type { Attached, Peek } from '../shared/types.ts'
 import type { TilesData } from '../../surface/list/types.ts'
 
@@ -13,14 +13,15 @@ const AT_ONCE = 40
 const pictureOf = (file: Attached) => `${file.key}-picture`
 
 function kindOf(file: Attached): string {
-  const [ending = ''] = /[^.]+$/.exec(file.name.includes('.') ? file.name : '') ?? []
+  const dot = file.name.lastIndexOf('.')
+  const ending = dot < 0 ? '' : file.name.slice(dot + 1)
   return (ending || (file.media_type.split('/').at(-1) ?? '')).slice(0, 5).toUpperCase()
 }
 
 function Tiles({ files, onOpen }: { files: Attached[]; onOpen: (file: Attached | undefined) => void }) {
   const t = useT()
   const [height, setHeight] = useState(START)
-  const data: TilesData = { tiles: files.map((file) => ({ key: file.picture ? pictureOf(file) : file.key, name: file.name || t('file.unnamed'), size: size(t, file.size), kind: kindOf(file) })) }
+  const data: TilesData = { tiles: files.map((file) => ({ key: file.picture ? pictureOf(file) : file.key, name: fileTitle(file.name) || t('file.unnamed'), size: size(t, file.size), kind: kindOf(file) })) }
   const pictures = files.filter((file) => file.picture && file.ready).map(pictureOf)
   const heard = (type: string, sent: unknown) => {
     if (type === 'height') return setHeight(Math.max(LOWEST, Number(sent)))
@@ -35,7 +36,7 @@ export function Attachments({ message, files, onNeed, wanted, onFound, teller }:
   const [shown, setShown] = useState<Attached | null>(null)
   const [looked, setLooked] = useState<{ key: string; peek: Peek } | null>(null)
   const [keeping, setKeeping] = useState<Attached | null>(null)
-  const nameOf = (file: Attached) => file.name || t('file.unnamed')
+  const nameOf = (file: Attached) => fileTitle(file.name) || t('file.unnamed')
   const keep = async (folder: number) => {
     if (keeping && (await teller.ask('post', post('/keep'), { message, index: keeping.index, folder: String(folder) })) !== null) teller.say(t('file.kept'))
     setKeeping(null)

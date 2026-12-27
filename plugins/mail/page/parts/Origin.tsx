@@ -1,6 +1,6 @@
 import { Callout, Text, useT } from '@a-cloud/ui'
 import type { Origin } from '../generated.ts'
-import { fill } from '../shared/format.ts'
+import { fill, headline } from '../shared/format.ts'
 
 export function OriginFacts({ origin }: { origin: Origin }) {
   const t = useT()
@@ -14,6 +14,6 @@ export function OriginFacts({ origin }: { origin: Origin }) {
 
 export function Forged({ origin }: { origin: Origin }) {
   const t = useT()
-  const domain = origin.from
+  const domain = headline(origin.from)
   return <Callout tone="danger" title={fill(t('origin.forged'), { domain })}><Text>{fill(t('origin.forged.text'), { domain })}</Text></Callout>
 }

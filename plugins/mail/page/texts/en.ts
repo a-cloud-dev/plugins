@@ -151,6 +151,7 @@ export const en = {
   'send.which': 'Several messages are open. Press “Send” in the one you mean.',
   'compose.window': 'Write in a window',
   'recipient.missing': 'Add at least one recipient.',
+  'people.further': 'and {count} more people',
   'recipient.wrong': '“{address}” is not an email address.',
   'compose.new': 'New message',
   'compose.reply': 'Reply',

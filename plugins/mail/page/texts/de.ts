@@ -151,6 +151,7 @@ export const de = {
   'send.which': 'Mehrere Nachrichten sind offen. Drücke „Senden“ in der, die du meinst.',
   'compose.window': 'In einem Fenster schreiben',
   'recipient.missing': 'Füge mindestens einen Empfänger hinzu.',
+  'people.further': 'und {count} weitere Personen',
   'recipient.wrong': '„{address}“ ist keine E-Mail-Adresse.',
   'compose.new': 'Neue Nachricht',
   'compose.reply': 'Antwort',
