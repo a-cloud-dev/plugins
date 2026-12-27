@@ -62,3 +62,11 @@ export class Thumbs {
     this.busy = false
   }
 }
+
+const kept = new WeakMap<SlidesSession, Thumbs>()
+
+export function thumbsOf(session: SlidesSession): Thumbs {
+  const thumbs = kept.get(session) ?? new Thumbs(session)
+  kept.set(session, thumbs)
+  return thumbs
+}

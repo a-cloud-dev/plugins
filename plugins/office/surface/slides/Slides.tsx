@@ -1,15 +1,16 @@
 import { ChevronDown, ChevronRight, EyeOff, MessageSquare, Sparkles, Star } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { useStore } from '../core/store.ts'
-import { useWords } from '../core/words.ts'
+import { useWords, type Words } from '../core/words.ts'
 import { useClipboard } from './clipboard.ts'
 import { shownTime } from './show/pace.ts'
 import type { Model } from './model.ts'
 import { useAskedMenu } from '../ui/asked.ts'
-import { sectionEntries, SlideMenu } from './Menu.tsx'
+import type { Entry } from '../ui/ribbon.ts'
+import { sectionEntries, slideEntries } from './Menu.tsx'
 import { Seen } from './Others.tsx'
 import { Thumb } from './Thumb.tsx'
-import { Thumbs } from './thumbs.ts'
+import { thumbsOf } from './thumbs.ts'
 import type { SlideFacts, View } from './types.ts'
 
 type Props = { model: Model; grid: boolean; width: number }
@@ -132,10 +133,9 @@ export function Slides({ model, grid, width }: Props) {
   const say = useWords()
   const { session, state, outline, readOnly, change } = model
   const { view } = state
-  const thumbs = useMemo(() => new Thumbs(session), [session])
+  const thumbs = thumbsOf(session)
   const others = useStore(session.near, (near) => near.others)
   const list = useRef<HTMLDivElement>(null)
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const askMenu = useAskedMenu()
   const { over, start, move, end } = useDragging(model)
   const { put, paste } = useClipboard(session, readOnly, true)
@@ -144,8 +144,8 @@ export function Slides({ model, grid, width }: Props) {
   const context = (event: MouseEvent, index: number | null, section: number | null) => {
     event.preventDefault()
     if (index !== null && !view.picked.includes(view.slides[index]?.id ?? 0)) void pick(model, view.slides[index]?.id ?? 0, { shiftKey: false, ctrlKey: false, metaKey: false })
-    if (section === null) setMenu({ x: event.clientX, y: event.clientY })
-    else void askMenu(sectionEntries(section), event.nativeEvent, ['Section', 'Abschnitt']).catch(() => undefined)
+    const [entries, words]: [readonly Entry[], Words] = section === null ? [slideEntries(index !== null && view.slides[index]?.hidden === true), ['Slide', 'Folie']] : [sectionEntries(section), ['Section', 'Abschnitt']]
+    void askMenu(entries, event.nativeEvent, words).catch(() => undefined)
   }
   return (
     <div
@@ -193,7 +193,6 @@ export function Slides({ model, grid, width }: Props) {
           ) : null}
         </div>
       ))}
-      {menu ? <SlideMenu model={model} at={menu} onClose={() => setMenu(null)} /> : null}
     </div>
   )
 }

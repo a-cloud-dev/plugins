@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight, Eraser, Grid2x2, Highlighter, MousePointer2, PenLine, Presentation, X, Zap } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { useWords, type Words } from '../../core/words.ts'
 import type { Model, Presenting } from '../model.ts'
 import { Thumb } from '../Thumb.tsx'
-import { Thumbs } from '../thumbs.ts'
+import { thumbsOf } from '../thumbs.ts'
 import { Clips } from './Clips.tsx'
 import { Ink, type Pen, type Strokes } from './ink.tsx'
 import { Keep, keepInk } from './Keep.tsx'
@@ -76,7 +76,7 @@ export function Show({ model, presenting, onLeave }: Props) {
   const strokes = useRef<Strokes>(new Map())
   const [asking, setAsking] = useState<'ink' | 'times' | null>(null)
   const typed = useRef(new Typed())
-  const thumbs = useMemo(() => new Thumbs(session), [session])
+  const thumbs = thumbsOf(session)
   const last = useRef<number | null>(null)
   const drawn = () => !model.readOnly && [...strokes.current.values()].some(({ length }) => length)
   const finish = () => (drawn() ? setAsking('ink') : onLeave(last.current))

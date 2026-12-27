@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Thumbs, Wanted } from './thumbs.ts'
+import type { Model } from './model.ts'
+import { thumbsOf, type Thumbs, type Wanted } from './thumbs.ts'
 import type { Point } from './types.ts'
 
 type Props = { thumbs: Thumbs; wanted: Omit<Wanted, 'width'>; width: number; size: Point }
@@ -19,4 +20,9 @@ export function Thumb({ thumbs, wanted, width, size }: Props) {
     if (near && canvas.current) return thumbs.want(canvas.current, { method, stamp, args, width: sharp })
   }, [near, thumbs, method, stamp, args.join(), sharp])
   return <canvas ref={canvas} aria-hidden style={{ width, height: Math.round((width * size[1]) / size[0]) }} />
+}
+
+export function Pattern({ model: { session, state }, master, layout, width }: { model: Model; master: number; layout?: number; width: number }) {
+  const { revision, size } = state.view
+  return <Thumb thumbs={thumbsOf(session)} wanted={{ method: 'pattern', args: [master, layout], stamp: `${master}:${layout ?? '-'}:${revision}` }} width={width} size={size} />
 }

@@ -9,13 +9,16 @@ import { looks } from '../Gallery.tsx'
 import type { Model } from '../model.ts'
 import { layoutWords } from '../names/layouts.ts'
 import { ShapeSheet } from '../Shapes.tsx'
+import { Pattern } from '../Thumb.tsx'
 import { arrangeMenu } from './common.ts'
 import { effectsMenu, fillMenu, lineMenu, styleChoices } from './shape.tsx'
 
+const LAYOUT_WIDTH = 128
+
 function layoutChoices(model: Model, id: 'slide.new' | 'slide.layout') {
   const now = model.state.status.layout
-  return model.outline.masters.flatMap(({ name, layouts }) =>
-    layouts.map((layout, at) => ({ key: `${name}:${layout}:${at}`, id, params: { layout }, words: layoutWords(layout), named: true, on: id === 'slide.layout' && layout === now, heading: at === 0 && model.outline.masters.length > 1 ? ([name, name] as const) : undefined })),
+  return model.outline.masters.flatMap(({ name, layouts }, master) =>
+    layouts.map((layout, at) => ({ key: `${name}:${layout}:${at}`, id, params: { layout }, words: layoutWords(layout), named: true, picture: <Pattern model={model} master={master} layout={at} width={LAYOUT_WIDTH} />, on: id === 'slide.layout' && layout === now, heading: at === 0 && model.outline.masters.length > 1 ? ([name, name] as const) : undefined })),
   )
 }
 
@@ -30,7 +33,7 @@ export const slidesGroup = (model: Model): Group => ({
         ['New slide', 'Neue Folie'],
         SquarePlus,
         [
-          looks({ model, choices: layoutChoices(model, 'slide.new'), width: 128, columns: 3 }, 'new'),
+          looks({ model, choices: layoutChoices(model, 'slide.new'), width: LAYOUT_WIDTH, columns: 3 }, 'new'),
           { line: true },
           { id: 'slide.duplicate', words: ['Duplicate slide', 'Folie duplizieren'], icon: Copy },
           { id: 'ui.outlineText', words: ['Slides from an outline…', 'Folien aus Gliederung …'], icon: FileText },
@@ -41,7 +44,7 @@ export const slidesGroup = (model: Model): Group => ({
     },
     {
       stack: [
-        menu('slide.layout', ['Layout', 'Layout'], LayoutPanelTop, [looks({ model, choices: layoutChoices(model, 'slide.layout'), width: 128, columns: 3 }, 'layout')]),
+        menu('slide.layout', ['Layout', 'Layout'], LayoutPanelTop, [looks({ model, choices: layoutChoices(model, 'slide.layout'), width: LAYOUT_WIDTH, columns: 3 }, 'layout')]),
         button('slide.reset', ['Reset', 'Zurücksetzen'], RotateCcw),
         menu('', ['Section', 'Abschnitt'], Section, [
           { id: 'ui.addSection', words: ['Add section…', 'Abschnitt hinzufügen …'], icon: Plus },

@@ -152,26 +152,17 @@ export const sectionEntries = (section: number): readonly Entry[] => [
   { id: 'section.move', params: { index: section, to: section + 1 }, words: ['Move section down', 'Abschnitt nach unten'] },
 ]
 
-export function SlideMenu({ model, at, onClose }: { model: Model; at: Spot; onClose: () => void }) {
-  const say = useWords()
-  const { hidden } = model.state.status
-  const entries: readonly Entry[] = [
-    { id: 'edit.cut', params: { scope: 'slides' }, words: ['Cut', 'Ausschneiden'], icon: Scissors },
-    { id: 'edit.copy', params: { scope: 'slides' }, words: ['Copy', 'Kopieren'], icon: Copy },
-    { id: 'edit.paste', params: { scope: 'slides' }, words: ['Paste', 'Einfügen'], icon: ClipboardPaste },
-    LINE,
-    { id: 'slide.new', words: ['New slide', 'Neue Folie'], icon: SquarePlus },
-    { id: 'slide.duplicate', words: ['Duplicate slide', 'Folie duplizieren'] },
-    { id: 'edit.delete', params: { scope: 'slides' }, words: ['Delete slide', 'Folie löschen'], icon: Trash2 },
-    LINE,
-    { id: 'ui.addSection', words: ['Add section…', 'Abschnitt hinzufügen …'], icon: Layers },
-    { id: 'slide.reset', words: ['Reset slide', 'Folie zurücksetzen'] },
-    { id: 'ui.background', words: ['Format background…', 'Hintergrund formatieren …'], icon: PaintBucket },
-    { id: 'slide.hide', words: hidden ? ['Unhide slide', 'Folie einblenden'] : ['Hide slide', 'Folie ausblenden'], on: () => hidden },
-  ]
-  return (
-    <At at={at} label={say(['Menu', 'Menü'])} onClose={onClose}>
-      <MenuList items={entries} close={onClose} label={say(['Commands', 'Befehle'])} />
-    </At>
-  )
-}
+export const slideEntries = (hidden: boolean): readonly Entry[] => [
+  { id: 'edit.cut', params: { scope: 'slides' }, words: ['Cut', 'Ausschneiden'], icon: Scissors },
+  { id: 'edit.copy', params: { scope: 'slides' }, words: ['Copy', 'Kopieren'], icon: Copy },
+  { id: 'edit.paste', params: { scope: 'slides' }, words: ['Paste', 'Einfügen'], icon: ClipboardPaste },
+  LINE,
+  { id: 'slide.new', words: ['New slide', 'Neue Folie'], icon: SquarePlus },
+  { id: 'slide.duplicate', words: ['Duplicate slide', 'Folie duplizieren'] },
+  { id: 'edit.delete', params: { scope: 'slides' }, words: ['Delete slide', 'Folie löschen'], icon: Trash2 },
+  LINE,
+  { id: 'ui.addSection', words: ['Add section…', 'Abschnitt hinzufügen …'], icon: Layers },
+  { id: 'slide.reset', words: ['Reset slide', 'Folie zurücksetzen'] },
+  { id: 'ui.background', words: ['Format background…', 'Hintergrund formatieren …'], icon: PaintBucket },
+  { id: 'slide.hide', words: hidden ? ['Unhide slide', 'Folie einblenden'] : ['Hide slide', 'Folie ausblenden'], on: () => hidden },
+]

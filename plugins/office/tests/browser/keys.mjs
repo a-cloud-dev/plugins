@@ -130,7 +130,7 @@ test('the menu of a cell opens by key beside the cell', async () => {
 test('the menu opens by key in a text, on a slide, in the list of slides and on the tab of a sheet', async () => {
   const menu = async (at) => {
     await at.page.keyboard.press('Shift+F10')
-    await at.frame.locator('.entry:focus').waitFor()
+    await until(at.page, () => at.frame.locator('body').evaluate(() => Boolean(window.heard.menu ?? document.querySelector('.entry:focus'))))
     await at.page.keyboard.press('Escape')
   }
   for (const [file, drawn, places] of [

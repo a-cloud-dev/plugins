@@ -1,8 +1,7 @@
-import { Fragment, useMemo } from 'react'
+import { Fragment } from 'react'
 import { useWords } from '../core/words.ts'
 import type { Model } from './model.ts'
-import { Thumb } from './Thumb.tsx'
-import { Thumbs } from './thumbs.ts'
+import { Pattern } from './Thumb.tsx'
 import { layoutWords } from './names/layouts.ts'
 
 export function Masters({ model, width }: { model: Model; width: number }) {
@@ -10,13 +9,12 @@ export function Masters({ model, width }: { model: Model; width: number }) {
   const { session, state, outline } = model
   const { view } = state
   const { target } = view
-  const thumbs = useMemo(() => new Thumbs(session), [session])
   const open = (master: number, layout?: number) => void session.run('view.slideMaster', { master, ...(layout === undefined ? {} : { layout }) })
   const row = (master: number, layout: number | undefined, name: string) => {
     const chosen = target.kind === 'master' ? target.master === master && layout === undefined : target.kind === 'layout' && target.master === master && target.layout === layout
     return (
       <button type="button" role="option" className={layout === undefined ? 'slide master' : 'slide layout'} aria-selected={chosen} aria-current={chosen} title={name} aria-label={name} onClick={() => open(master, layout)}>
-        <Thumb thumbs={thumbs} wanted={{ method: 'pattern', args: [master, layout], stamp: `${master}:${layout ?? '-'}:${view.revision}` }} width={layout === undefined ? width : width - 22} size={view.size} />
+        <Pattern model={model} master={master} layout={layout} width={layout === undefined ? width : width - 22} />
       </button>
     )
   }

@@ -52,6 +52,7 @@ const surface = {
   read: async () => (await fetch(name ? `/room/content/${file}` : `${folder}${file}`)).arrayBuffer(),
   upload: async (_name, blob) => String(window.uploads.push([...new Uint8Array(await blob.arrayBuffer())])),
   open: async () => {},
+  menu: async (asked) => ((window.heard.menu = asked), null),
   download: async (given, blob) => void window.given.push({ name: given, bytes: [...new Uint8Array(await blob.arrayBuffer())] }),
   print: () => {},
   live: { join: (...asked) => (name ? join(...asked) : Promise.reject(new Error('nobody else is here'))) },
