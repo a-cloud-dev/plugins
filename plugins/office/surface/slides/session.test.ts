@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest'
-import type { Engine } from '../core/engine.ts'
+import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 import { SlidesSession, type Press } from './session.ts'
 
 const at = (kind: Press['kind'], x: number): Press => ({ kind, x, y: 1, mods: { shift: false, alt: false, cmd: false }, tol: 1 })
 
 function slow() {
   const heard: string[] = []
-  const call = async (_: string, id: string, params: string) => {
+  const call = async (method: string, id: string, params: string) => {
+    if (method !== 'act') return []
     const { events, text, key } = JSON.parse(params) as { events?: Press[]; text?: string; key?: string }
     heard.push(id === 'office.point' ? (events ?? []).map(({ kind, x }) => `${kind} ${x}`).join(', ') : (text ?? key ?? id))
     await new Promise((done) => setTimeout(done, 5))
@@ -40,7 +41,8 @@ test('letters stand between the clicks they were typed between', async () => {
 
 test('a step in turn sees what the one before it left', async () => {
   let slide = 0
-  const call = async (_: string, id: string) => {
+  const call = async (method: string, id: string) => {
+    if (method !== 'act') return []
     if (id === 'slide.go') slide += 1
     await new Promise((done) => setTimeout(done, 5))
     return { value: null, requests: [], view: { slide } }
