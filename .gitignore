@@ -1,11 +1,7 @@
 node_modules/
 target/
 .DS_Store
-__pycache__/
-*.pyc
 dist/
-.core-ui/
-/plugins/tex/assets/editor.html
 /.sdk/
 /plugins/office/package-lock.json
 /plugins/pdf/package-lock.json
