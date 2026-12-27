@@ -32,7 +32,7 @@ export function Exported({ open, onClose }: { open: boolean; onClose: () => void
     <Dialog title={t('cal.export.ready')} open={open} onClose={onClose}>
       <Row align="end" gap={2}>
         <Button onPress={onClose}>{t('cal.close')}</Button>
-        <FileLink label={t('cal.export.save')} file="export" />
+        <FileLink label={t('cal.export.save')} file="export" variant="filled" />
       </Row>
     </Dialog>
   )
