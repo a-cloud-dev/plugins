@@ -131,6 +131,8 @@ export const sharing = {
   'share.body': "Sie bekommen eine Benachrichtigung mit einem Link auf diese Seite.",
   'share.closed': "Kann diese Seite noch nicht sehen",
   'share.done': "Geteilt",
+  'share.group': "Wer sie sehen darf, erfährt es",
+  'share.none': "Nur benachrichtigen, wer sie schon sehen darf",
   'share.open': "Hereinlassen und teilen",
   'share.opens.page': "Mit dem Teilen sehen sie „{title}“ und die Seiten darunter.",
   'share.opens.space': "Mit dem Teilen sehen sie den ganzen Bereich „{title}“.",

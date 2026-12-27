@@ -10,6 +10,7 @@ mod compose;
 mod content;
 mod copies;
 mod covers;
+mod crews;
 mod details;
 mod diff;
 mod digest;

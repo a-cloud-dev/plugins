@@ -212,3 +212,73 @@ fn whoever_mentions_somebody_without_access_learns_it() {
     assert_eq!(wiki.data(&path), json!([]));
     assert_eq!(wiki.ben().data(&path), json!([]));
 }
+
+fn with_groups(wiki: &mut Wiki, page: i64, groups: &[&str], role: Option<&str>) -> Answer {
+    let input = json!({"people": [], "groups": groups, "words": "", "role": role});
+    let answer = wiki.post(&format!("/pages/{page}/share"), input);
+    wiki.app.run_jobs().unwrap();
+    answer
+}
+
+fn told(wiki: &mut Wiki) -> Vec<Value> {
+    words_sent(wiki)
+        .iter()
+        .map(|sent| sent[1].clone())
+        .collect()
+}
+
+#[test]
+fn a_group_is_told_also_by_who_is_not_in_it_and_who_left_is_not() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "view"}));
+    let page = wiki.page(space, None, "Tide table", "x");
+    wiki.app.stand_ins().set_members("20", &["2", "3"]);
+    words_sent(&mut wiki);
+    let both = json!({"people": ["2"], "groups": ["20"], "words": "Look"});
+    let path = format!("/pages/{page}/share");
+    assert_eq!(wiki.post(&path, both), Answer::Done);
+    assert_eq!(told(&mut wiki), [json!(["2"])]);
+    wiki.app.run_jobs().unwrap();
+    let sent = words_sent(&mut wiki);
+    assert_eq!((&sent[0][0], &sent[0][1]), (&json!("note"), &json!(["3"])));
+    wiki.app.stand_ins().set_members("20", &["1", "2"]);
+    assert_eq!(with_groups(&mut wiki, page, &["20"], None), Answer::Done);
+    assert_eq!(told(&mut wiki), [json!(["2"])]);
+    let unknown = with_groups(&mut wiki, page, &["99"], None);
+    assert_eq!(unknown, Answer::NotFound);
+    assert!(is_refused(&with_groups(&mut wiki, page, &[], None)));
+    assert!(told(&mut wiki).is_empty());
+}
+
+#[test]
+fn a_group_is_let_in_as_a_group_and_only_by_who_may() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "edit");
+    let page = wiki.page(space, None, "Wages", "x");
+    wiki.app.stand_ins().set_members("20", &["2", "3"]);
+    let only = json!({"view": [{"kind": "user", "id": "2"}], "edit": []});
+    wiki.put(&format!("/pages/{page}/restrictions"), only);
+    let door = format!("/pages/{page}/share/groups/20");
+    let seen = wiki.data(&door);
+    let expected =
+        json!({"is_open": false, "may_open": true, "space": "Space team", "pages": ["Wages"]});
+    assert_eq!(seen, expected);
+    assert_eq!(wiki.cleo().get(&door), Answer::NotFound);
+    words_sent(&mut wiki);
+    let closed = with_groups(wiki.ada(), page, &["20"], None);
+    assert_eq!(closed, Answer::Done);
+    assert_eq!(told(&mut wiki), [json!(["2"])]);
+    let role = Some("admin");
+    assert_eq!(with_groups(&mut wiki, page, &["20"], role), Answer::Done);
+    assert!(wiki.cleo().is_closed(page));
+    let role = Some("view");
+    words_sent(&mut wiki);
+    let answer = with_groups(wiki.ada(), page, &["20"], role);
+    assert_eq!(answer, Answer::Done);
+    assert_eq!(told(&mut wiki), [json!(["2", "3"])]);
+    assert!(!wiki.cleo().is_closed(page));
+    assert_eq!(wiki.ada().data(&door)["is_open"], true);
+    wiki.app.stand_ins().set_members("20", &["2"]);
+    assert!(wiki.cleo().is_closed(page));
+}
