@@ -72,7 +72,7 @@ const cutOff = async (at) => {
 }
 
 for (const [answer, left] of [['Abbrechen', undefined], ['Verlassen', true]]) {
-  test(`the way back asks within moments when words cannot be sent, and ${answer} is obeyed`, async () => {
+  test(`only this question keeps unsent words when the arrow leads home, because the cloud asks nobody here: it comes within moments and ${answer} is obeyed`, async () => {
     const at = await opened('blank-de.docx', '.sheet', 'Ada')
     await cutOff(at)
     await tell(at, 'home')
