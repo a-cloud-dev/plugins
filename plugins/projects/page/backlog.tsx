@@ -6,6 +6,7 @@ import { Filters, useFiltered } from './backlog-filters.tsx'
 import { Stretch, targetOf } from './backlog-list.tsx'
 import { columnsFor } from './columns.ts'
 import { BulkBar } from './bulk-bar.tsx'
+import { useChanging } from './changing.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
 import { post } from './generated.ts'
@@ -57,10 +58,10 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   const onMore = () => void visit('get', backlogAddress(project.key, { ...backlog.asked, shown: waiting + Math.max(PORTION, waiting) }, selected))
   const more = backlog.total > waiting ? { total: backlog.total, points: backlog.points, ...(backlog.issues.length < MOST_SHOWN ? { onMore } : {}) } : undefined
   const ordered = [...sprints.flatMap((sprint) => ofSprint(sprint.id)), ...ofSprint(null)]
-  const changed = () => {
+  const { changing, toast } = useChanging(() => {
     setChecked([])
     void visit('get', back)
-  }
+  })
   const move = async (moved: Parameters<typeof targetOf>[1]) => {
     const to = targetOf(issues, moved)
     setRefused('')
@@ -82,7 +83,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
       <ProjectHeader project={project} active="backlog" back={back} />
       <Filters epics={backlog.epics} versions={config.versions.filter((version) => !version.archived)} epicsShown={epicsShown} onEpics={showEpics} {...filters} />
       {error || refused ? <Callout tone="danger">{error || refused}</Callout> : null}
-      {checked.length > 0 ? <BulkBar canPlace ids={ordered.map((issue) => issue.id).filter((id) => checked.includes(id))} project={project} projects={frame.projects} config={{ ...config, sprints }} people={people} onDone={changed} onNone={() => setChecked([])} /> : null}
+      {checked.length > 0 ? <BulkBar canPlace ids={ordered.map((issue) => issue.id).filter((id) => checked.includes(id))} project={project} projects={frame.projects} config={{ ...config, sprints }} people={people} issues={backlog.issues} changing={changing} onNone={() => setChecked([])} /> : null}
       <Stack gap={4} aside>
         <Stack gap={4}>
           {[...sprints, null].map((sprint) => (
@@ -91,6 +92,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
         </Stack>
         {epicsShown ? <EpicPanel epics={backlog.epics} chosen={filters.epic} canEdit={canEdit} onChoose={filters.onEpic} onCreate={() => setCreating({ childLevel: 0 })} /> : null}
       </Stack>
+      {toast}
       <Cursor keys={ordered.map((issue) => issue.key)} selected={selected} onOpen={open} />
       {asked ? (
         <SprintDialog

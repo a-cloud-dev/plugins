@@ -4,6 +4,7 @@ import './index.tsx'
 import { config, frame, OWN, project } from './samples.ts'
 
 const SLOW = 'slow'
+const LATE_FAULT = 'failed 503'
 const ada = { id: 'ada', name: 'Ada' }
 const slow = { id: 'slow', name: 'Too late' }
 
@@ -12,7 +13,7 @@ function holdSlowAnswers() {
   const held: (() => void)[] = []
   vi.spyOn(MessagePort.prototype, 'postMessage').mockImplementation(function (this: MessagePort, message: unknown) {
     const pass = () => send.call(this, message)
-    if (typeof message === 'object' && JSON.stringify(message).includes(slow.name)) held.push(pass)
+    if (typeof message === 'object' && [slow.name, LATE_FAULT].some((word) => JSON.stringify(message).includes(word))) held.push(pass)
     else pass()
   })
   return () => {
@@ -48,7 +49,6 @@ async function searched(page: Awaited<ReturnType<typeof openPage>>, release: () 
   release()
   await page.resize(false)
   expect(look()).toEqual(['Ada'])
-  page.close()
 }
 
 test('a late answer does not replace a newer one while a member is looked for', async () => {
@@ -56,12 +56,14 @@ test('a late answer does not replace a newer one while a member is looked for', 
   const page = await openPage({ view: 'ProjectSettings', data: settings, visit: answer })
   await page.fire(page.find('Tabs', 'Settings'), 'change', 'members')
   await searched(page, release)
+  page.close()
 })
 
 test('a late answer does not replace a newer one while a filter is shared', async () => {
   const release = holdSlowAnswers()
   const page = await openFilter(answer)
   await searched(page, release)
+  page.close()
 })
 
 test('a new person is a member unless another role was chosen', async () => {
@@ -79,5 +81,13 @@ test('a share that could not be taken back stays in the list', async () => {
   await page.fire(page.find('Access'), 'remove', 'user:ada')
   expect(page.find('Access').props.entries).toMatchObject([{ title: 'Ada' }])
   expect(page.all('Callout')).toHaveLength(1)
+  page.close()
+})
+
+test('a late answer that failed says nothing over the newest one', async () => {
+  const release = holdSlowAnswers()
+  const page = await openFilter((asked) => (asked.path.endsWith(`=${SLOW}`) ? { errors: { visit: LATE_FAULT } } : answer(asked)))
+  await searched(page, release)
+  expect(page.all('Callout')).toHaveLength(0)
   page.close()
 })

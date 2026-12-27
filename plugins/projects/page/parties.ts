@@ -1,4 +1,4 @@
-import { useFound } from '@a-cloud/ui'
+import { useFound, useRef } from '@a-cloud/ui'
 import { useOneCall } from './act.ts'
 import type { GetPath } from './generated.ts'
 import type { Candidates, Person } from './types.ts'
@@ -22,9 +22,11 @@ const isCandidates = (value: unknown): value is Candidates => typeof value === '
 
 export function useParties(path: GetPath, onAnswer: (errors: Record<string, string>) => void) {
   const call = useOneCall()
+  const newest = useRef('')
   return useFound(async (query: string) => {
+    newest.current = query
     const { data, errors } = await call('get', `${path}?q=${encodeURIComponent(query)}`)
-    onAnswer(errors)
+    if (newest.current === query) onAnswer(errors)
     if (!isCandidates(data)) return undefined
     const people = data.people.map(({ id, name }) => ({ id: USER + id, title: name }))
     const groups = data.groups.map(({ id, name }) => ({ id: GROUP + id, title: name, group: true }))
