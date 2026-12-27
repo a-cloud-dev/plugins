@@ -1,6 +1,6 @@
 {
-  "migration": 10,
-  "floor": 5,
+  "migration": 11,
+  "floor": 11,
   "tables": [
     {
       "name": "address_book",
@@ -1016,27 +1016,6 @@
           "person",
           "address"
         ]
-      ]
-    },
-    {
-      "name": "reply",
-      "columns": [
-        {
-          "name": "blob",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "at",
-          "type": "timestamp",
-          "nullable": false,
-          "unique": false,
-          "index": true,
-          "references": null
-        }
       ]
     },
     {

@@ -2,6 +2,7 @@ mod books;
 mod cards;
 mod phones;
 mod reports;
+mod writers;
 
 use acloud::http::Response;
 use acloud::serve::Served;

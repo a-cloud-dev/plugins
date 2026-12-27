@@ -28,12 +28,7 @@ pub enum Fault {
 
 pub type Outcome<T> = Result<T, Fault>;
 
-pub enum Condition {
-    None,
-    Present,
-    Absent,
-    Etag(String),
-}
+pub use acloud_dav::When as Condition;
 
 pub struct Kept {
     pub etag: String,
@@ -137,12 +132,11 @@ fn guard(shelf: &Shelf, old: Option<&Head>, condition: &Condition) -> Outcome<()
     if old.is_some_and(|old| old.private && shelf.right != Right::Owner) {
         return Err(Fault::Denied("Only the owner changes a private contact"));
     }
-    let is_met = match (condition, old) {
-        (Condition::None, _) | (Condition::Present, Some(_)) | (Condition::Absent, None) => true,
-        (Condition::Etag(etag), Some(old)) => old.etag == *etag,
-        _ => false,
-    };
-    if is_met { Ok(()) } else { Err(Fault::Changed) }
+    if condition.holds(old.map(|old| old.etag.as_str())) {
+        Ok(())
+    } else {
+        Err(Fault::Changed)
+    }
 }
 
 fn store(
@@ -206,8 +200,9 @@ pub fn remove(shelf: &Shelf, uri: &str, condition: &Condition) -> Outcome<()> {
     writable(shelf)?;
     whole(|| {
         let mut work = Work::open(vec![shelf.key])?;
-        let old = at(shelf, uri)?.ok_or(Fault::Missing)?;
-        guard(shelf, Some(&old), condition)?;
+        let old = at(shelf, uri)?;
+        guard(shelf, old.as_ref(), condition)?;
+        let old = old.ok_or(Fault::Missing)?;
         work.leave(shelf.key, old.card)?;
         Ok(work.settle(&Step::elsewhere()?)?)
     })
@@ -225,12 +220,12 @@ pub fn transfer(wanted: &Transfer<'_>) -> Outcome<Kept> {
     whole(|| {
         let mut work = Work::open(vec![from.key, to.key])?;
         let source = at(from, wanted.uri)?.ok_or(Fault::Missing)?;
-        guard(from, Some(&source), &Condition::None)?;
+        guard(from, Some(&source), &Condition::Always)?;
         let old = at(to, wanted.new_uri)?;
         if old.is_some() && !wanted.may_replace {
             return Err(Fault::Changed);
         }
-        guard(to, old.as_ref(), &Condition::None)?;
+        guard(to, old.as_ref(), &Condition::Always)?;
         let mut held = read(vec![source])?;
         let (source, data) = held.pop().ok_or(Fault::Missing)?;
         if wanted.is_move {

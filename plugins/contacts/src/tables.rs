@@ -227,14 +227,6 @@ pub struct Gone {
 }
 
 #[derive(Table)]
-pub struct Reply {
-    pub id: Id,
-    pub blob: String,
-    #[index]
-    pub at: Timestamp,
-}
-
-#[derive(Table)]
 #[table(unique(person, address))]
 pub struct Reached {
     pub id: Id,

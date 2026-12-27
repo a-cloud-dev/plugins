@@ -53,12 +53,12 @@ fn change(home: &Shared, edit: &Edit<'_>, person: &str) -> Outcome<Option<Left>>
             store::remove(
                 calendar,
                 &before.name,
-                &Condition::Etag(before.etag.clone()),
+                &Condition::OneOf(vec![before.etag.clone()]),
             )?;
             None
         }
         (Some(before), Some(text)) => {
-            let known = Condition::Etag(before.etag.clone());
+            let known = Condition::OneOf(vec![before.etag.clone()]);
             Some(store::put(calendar, &before.name, text, &known)?)
         }
         (None, Some(text)) => {

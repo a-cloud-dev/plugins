@@ -4,18 +4,10 @@ use super::entries::{COLOR, COMPONENTS, DESCRIPTION, TIMEZONE};
 use super::tree::open;
 use crate::invitations;
 use crate::schedule;
-use crate::store::{self, Condition, Kept, LARGEST_EVENT, Patch, is_shared_name};
+use crate::store::{self, Kept, LARGEST_EVENT, Patch, is_shared_name};
 
 fn is_box(name: &str) -> bool {
     matches!(name, "inbox" | "outbox")
-}
-
-fn condition(when: When) -> Condition {
-    match when {
-        When::Absent => Condition::Absent,
-        When::Unchanged(tag) if !tag.contains(',') => Condition::Etag(tag),
-        _ => Condition::None,
-    }
 }
 
 fn saved(kept: &Kept) -> Saved {
@@ -40,7 +32,7 @@ pub fn put(path: &[&str], body: &[u8], when: When) -> Answer<Saved> {
         return Err(Refusal::forbidden(reason));
     }
     let access = open(calendar)?;
-    let done = schedule::put(&access, event, data, &condition(when))?;
+    let done = schedule::put(&access, event, data, &when)?;
     store::tell(&access.calendar)?;
     let (before, after) = (done.before.as_deref(), Some(done.after.as_str()));
     invitations::tell_ahead(&access.calendar.owner, before, after);
@@ -59,7 +51,7 @@ pub fn delete(path: &[&str], when: When) -> Answer<()> {
         ["outbox", _] => Err(Refusal::not_found()),
         [calendar, event] => {
             let access = open(calendar)?;
-            let before = schedule::remove(&access, event, &condition(when))?;
+            let before = schedule::remove(&access, event, &when)?;
             store::tell(&access.calendar)?;
             invitations::tell_ahead(&access.calendar.owner, before.as_deref(), None);
             Ok(())

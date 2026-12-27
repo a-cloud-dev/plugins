@@ -2,15 +2,12 @@ mod books;
 mod entries;
 mod fault;
 mod filters;
-mod large;
 mod tree;
 mod write;
 
 use acloud::http::Response;
 use acloud::serve::Served;
 use acloud_dav::{CARDDAV, Dav};
-
-pub use large::forget_old as forget_replies;
 
 const METHODS: &str =
     "OPTIONS, GET, HEAD, DELETE, PROPFIND, PUT, PROPPATCH, COPY, MOVE, REPORT, MKCOL";

@@ -1,4 +1,3 @@
-use acloud::blobs::Blob;
 use acloud_dav::xml::Element;
 use acloud_dav::{
     Answer, Change, Changes, Entry, File, Name, Refusal, Results, Saved, Transfer, Tree, Value,
@@ -8,7 +7,7 @@ use acloud_dav::{
 use super::books::{Book, Library};
 use super::entries::{self, ADDRESS_DATA, CONTENT_TYPE};
 use super::filters::{self, Wanted};
-use super::{large, write};
+use super::write;
 use crate::shelf::{self, Head};
 
 const AT_ONCE: u32 = 900;
@@ -167,9 +166,5 @@ impl Tree for Contacts {
 
     fn change(&self, path: &[&str], changes: &[Change<'_>]) -> Answer<Vec<bool>> {
         write::change(path, changes)
-    }
-
-    fn large(&self, blob: &Blob) -> Answer<()> {
-        Ok(large::keep(blob)?)
     }
 }

@@ -4,20 +4,11 @@ use super::books::{Library, is_shared_name};
 use super::entries::DESCRIPTION;
 use super::fault::too_large;
 use super::tree::take;
-use crate::shelf::{self, Condition, Face, Kept, LARGEST_CARD};
+use crate::shelf::{self, Face, Kept, LARGEST_CARD};
 use crate::text::cut;
 
 const LONGEST: usize = 200;
 const LONGEST_NAME: usize = 250;
-
-fn condition(when: When) -> Condition {
-    match when {
-        When::Always => Condition::None,
-        When::Absent => Condition::Absent,
-        When::Present => Condition::Present,
-        When::Unchanged(tag) => Condition::Etag(tag),
-    }
-}
 
 fn saved(kept: Kept) -> Saved {
     let saved = if kept.is_new {
@@ -41,9 +32,8 @@ pub fn outside(path: &[&str]) -> Refusal {
     }
 }
 
-fn check_name(name: &str) -> Answer<()> {
-    let is_plain = name.len() <= LONGEST_NAME && !name.contains(char::is_control);
-    if is_plain {
+fn check_length(name: &str) -> Answer<()> {
+    if name.len() <= LONGEST_NAME {
         return Ok(());
     }
     Err(Refusal::bad_request("The name of the contact is too long"))
@@ -53,7 +43,7 @@ pub fn put(path: &[&str], body: &[u8], when: When) -> Answer<Saved> {
     let [book, card] = path else {
         return Err(outside(path));
     };
-    check_name(card)?;
+    check_length(card)?;
     if body.len() > LARGEST_CARD {
         return Err(too_large());
     }
@@ -61,7 +51,7 @@ pub fn put(path: &[&str], body: &[u8], when: When) -> Answer<Saved> {
         .map_err(|_| Refusal::bad_request("The request body is not UTF-8"))?
         .to_owned();
     let book = take(book)?;
-    let done = shelf::put(&book.shelf, card, data, &condition(when))?;
+    let done = shelf::put(&book.shelf, card, data, &when)?;
     Ok(saved(done))
 }
 
@@ -73,7 +63,7 @@ pub fn delete(path: &[&str], when: When) -> Answer<()> {
     };
     let book = take(name)?;
     match card {
-        Some(card) => shelf::remove(&book.shelf, card, &condition(when))?,
+        Some(card) => shelf::remove(&book.shelf, card, &when)?,
         None if book.is_own() => shelf::delete(&book.shelf)?,
         None => shelf::leave(&book.shelf).map_err(|error| match error.kind() {
             acloud::ErrorKind::Invalid => Refusal::forbidden(error.message()),
@@ -95,7 +85,7 @@ pub fn transfer(from: &[&str], to: &[&str], how: Transfer) -> Answer<Saved> {
         let reason = "Contacts cannot be copied or moved to or from shared address books";
         return Err(Refusal::forbidden(reason));
     }
-    check_name(new_uri)?;
+    check_length(new_uri)?;
     let library = Library::open()?;
     let missing = |_| Refusal::conflict("The destination address book does not exist");
     let done = shelf::transfer(&shelf::Transfer {
@@ -138,7 +128,7 @@ pub fn make(path: &[&str], changes: &[Change<'_>]) -> Answer<()> {
         let reason = "Only address books can be created here";
         return Err(Refusal::forbidden(reason));
     }
-    if is_shared_name(name) || name.len() > LONGEST_NAME || name.contains(char::is_control) {
+    if is_shared_name(name) || name.len() > LONGEST_NAME {
         let reason = "An address book cannot have this name";
         return Err(Refusal::forbidden(reason));
     }

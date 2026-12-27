@@ -7,6 +7,7 @@ mod outside;
 mod reports;
 mod scheduling;
 mod sharing;
+mod writers;
 
 use acloud::http::Response;
 use acloud::serve::Served;
