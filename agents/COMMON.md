@@ -31,3 +31,4 @@ You work on ONE app of a.cloud: `plugins/<app>` in this repository. Four others 
 - Start from main of this repository (`df9b05c7`). a.cloud main is `14bfb1fe5` with kit 0.112.1, level 109; SDK main is `7037fc2`.
 - On their way into main: access to a thing (level 110), the bar for chosen things in a surface (111), one emoji picker with reactions (112). Until `sdk.commit` names them, take other points first.
 - Commit addresses: use the noreply address of your session, never a private one.
+- In page tests ask for the visit you mean (`page.visits.findLast(…)`), never for the last one: a read that waits for a pause can arrive after a Save.
