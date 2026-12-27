@@ -58,7 +58,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   const onMore = () => void visit('get', backlogAddress(project.key, { ...backlog.asked, shown: waiting + Math.max(PORTION, waiting) }, selected))
   const more = backlog.total > waiting ? { total: backlog.total, points: backlog.points, ...(backlog.issues.length < MOST_SHOWN ? { onMore } : {}) } : undefined
   const ordered = [...sprints.flatMap((sprint) => ofSprint(sprint.id)), ...ofSprint(null)]
-  const { changing, toast } = useChanging(() => {
+  const { changing, toast } = useChanging(config.statuses, () => {
     setChecked([])
     void visit('get', back)
   })
