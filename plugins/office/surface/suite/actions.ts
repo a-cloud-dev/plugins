@@ -3,10 +3,10 @@ import type { Params, Session } from '../core/session.ts'
 import type { FormSpec } from '../ui/FormDialog.tsx'
 import type { Action, Host } from '../ui/ribbon.ts'
 import type { App, Key, Parts } from './app.ts'
+import { hasStep, isStep } from './history.ts'
 
 const NATIVE = ['copy', 'cut', 'paste']
 const READING = ['learn', 'copy', 'file', 'print', 'openLink']
-const HISTORY = ['edit.undo', 'edit.redo']
 const COMMON: readonly Key[] = [
   { key: 'p', id: 'ui.print' },
   { key: 'f2', id: 'ui.print' },
@@ -66,7 +66,7 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
   const closed = useCallback((id: string) => {
     const changes = () => {
       if (id.startsWith('ui.')) return !app.reading.has(id.slice(3)) && !READING.includes(id.slice(3))
-      return HISTORY.includes(id) || session.commands.get(id)?.changes === true
+      return isStep(id) || session.commands.get(id)?.changes === true
     }
     return readOnly && changes()
   }, [app, session, readOnly])
@@ -75,7 +75,7 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
     return {
       run,
       back: () => field.current?.focus({ preventScroll: true }),
-      off: (id) => id !== '' && (id === 'ui.nothing' || closed(id) || session.store.get().disabled.has(id)),
+      off: (id) => id !== '' && (id === 'ui.nothing' || closed(id) || session.store.get().disabled.has(id) || (isStep(id) && !hasStep(session.store.get().view, id))),
       keys: (id) => own.get(id) ?? (id.startsWith('ui.') ? FIXED[id.slice(3)] : null) ?? session.commands.get(app.shortcuts[id] ?? id)?.shortcut ?? null,
     }
   }, [app, run, session, closed, field])

@@ -8,7 +8,7 @@ import { speakerOf, type Words } from './words.ts'
 export type Params = Record<string, unknown>
 export type Order = readonly [id: string, params: Params]
 export type Request = { open?: string; params?: Params } & Params
-export type BaseView = { revision: number; edits?: number }
+export type BaseView = { revision: number; edits?: number; undo: string | null; redo: string | null }
 type BaseState<View extends BaseView = BaseView> = { view: View; disabled: ReadonlySet<string>; status: unknown; refused: string | null }
 
 type Acted<View> = { value: unknown; requests: readonly Request[]; view: View }
