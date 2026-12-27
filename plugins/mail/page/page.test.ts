@@ -33,6 +33,7 @@ test('one key takes back several actions, the newest first', async () => {
     return visit.path === '/do' ? { value: { act: (visit.data as { act: string }).act } } : {}
   })
   const press = (key: string) => page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: key })
+  await press('j')
   await press('s')
   await press('e')
   await press('#')
@@ -60,14 +61,6 @@ test('a page that could not be loaded is told in words, once', async () => {
   isDown = false
   await open()
   expect(page.all('Toast')).toHaveLength(0)
-})
-
-test('keys of the list act on the current message', async () => {
-  const page = await mail({}, (visit) => (visit.path === '/do' ? { value: {} } : {}))
-  const press = (key: string) => page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: key })
-  await press('j')
-  await press('#')
-  expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'trash', talks: ['6'] } })
 })
 
 test('a label is given from the picker', async () => {

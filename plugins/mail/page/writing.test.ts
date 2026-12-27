@@ -196,6 +196,7 @@ test('letters beside the text do nothing to the mails while a window is open', a
   await page.fire(page.find('DockWindow'), 'size', 'small')
   expect(letters(page)).toContain('e')
   await page.fire(page.find('DockWindow'), 'size', 'normal')
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'lead', data: '' })
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'e' })
   expect(found(page.visits, '/do')).toHaveLength(1)
 })
@@ -218,6 +219,7 @@ const draft = { draft: '9', from: 'ada@example.org', to: [lena], cc: [], bcc: []
 test('a draft that is already open comes to the front instead of opening twice', async () => {
   const page = await mail({ place: 'drafts', list: { ...list, rows: list.rows.map((one) => ({ ...one, message: '9' })) } }, (visit) => (visit.path === '/drafts/9' ? { value: draft } : {}))
   const press = () => page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'o' })
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'lead', data: '' })
   await press()
   expect(page.find('DockWindow').props.title).toBe('Rowing')
   await page.fire(page.find('DockWindow'), 'size', 'small')

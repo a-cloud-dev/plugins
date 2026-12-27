@@ -31,6 +31,7 @@ export type ListData = {
   rows: ListRow[]
   chosen: string[]
   current: string
+  led: boolean
   open: string
   marked: string[]
   more: boolean

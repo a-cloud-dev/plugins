@@ -40,6 +40,6 @@ h3.name { display: inline; margin: 0; font-size: inherit; }
   .closed .lead { grid-column: 2 / 4; grid-row: 2; }
   .head { padding-top: 12px; }
   .leave, .left { display: block; margin: 0; }
-  .address { display: block; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .address { display: block; margin: 0; }
 }
 mark { color: inherit; background: color-mix(in srgb, var(--signal-amber) 32%, transparent); border-radius: 3px; }

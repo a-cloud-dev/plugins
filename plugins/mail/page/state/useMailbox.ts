@@ -17,6 +17,8 @@ export type Mailbox = {
   chosen: string[]
   current: string
   setCurrent: (id: string) => void
+  isLed: boolean
+  lead: () => void
   choose: (ids: string[]) => void
   toggle: (id: string, range: boolean) => void
   loadMore: () => Promise<void>
@@ -104,6 +106,7 @@ function useRows(view: Mail, all: Row[], changes: Record<string, Change>) {
   const [chosen, choose] = useState<string[]>([])
   const [pointed, setCurrent] = useState('')
   const [anchor, setAnchor] = useState('')
+  const [isLed, setLed] = useState(false)
   const rows = all.flatMap((row) => (changes[row.id]?.gone ? [] : [{ ...row, ...changes[row.id] }]))
   const current = [pointed, view.open?.id].find((id) => rows.some((row) => row.id === id)) ?? rows[0]?.id ?? ''
   const toggle = (id: string, range: boolean) => {
@@ -119,7 +122,7 @@ function useRows(view: Mail, all: Row[], changes: Record<string, Change>) {
     if (talks.includes(current)) setCurrent(after?.id ?? '')
     choose([])
   }
-  return { rows, current, setCurrent, chosen: chosen.filter((id) => rows.some((row) => row.id === id)), choose, toggle, passOn }
+  return { rows, current, setCurrent, isLed, lead: () => setLed(true), chosen: chosen.filter((id) => rows.some((row) => row.id === id)), choose, toggle, passOn }
 }
 
 export function useMailbox(view: Mail, teller: Teller): Mailbox {
