@@ -24,11 +24,9 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `src/upkeep.rs`, `src/work.rs` | reminders, old changes, what goes when a person goes |
 | `src/api.rs`, `src/dates` | what other apps may ask, see below |
 | `src/screens.rs` | every address the page and the grid ask |
-| `page` | the frame of the page; passes questions of the grid on to the server part |
-| `surface` | the grid, drawn in a `Surface`: `app/engine` works out what to show, `app/state` holds it, `app/views` draws it, `ui` holds the elements |
+| `page` | the page, drawn with the elements of `@a-cloud/ui`: `page/suite` |
+| `surface` | what the page works with and draws nothing: `app/engine` works out what to show, `app/state` holds it, `app/data` asks the server, `app/nlp` reads sentences |
 | `tests` | tests against a real PostgreSQL |
-
-`surface/calendar.css` is made from `surface/styles` with `npm run styles`.
 
 ## For other apps
 
