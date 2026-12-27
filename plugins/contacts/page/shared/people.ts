@@ -19,7 +19,7 @@ export const isKnown = (label: string): boolean => KNOWN.has(label)
 
 export const labelName = (t: Texts, label: string): string => (isKnown(label) ? t(`kind.${label}`) : label)
 
-export const face = (id: number | null, photo: boolean, name: string): Mark => ({ kind: 'avatar', name: short(name, 100) || '?', ...(photo && id !== null ? { file: `photo-${id}` } : {}) })
+export const face = (id: number | null, photo: boolean, name: string): Extract<Mark, { kind: 'avatar' }> => ({ kind: 'avatar', name: short(name, 100) || '?', ...(photo && id !== null ? { file: `photo-${id}` } : {}) })
 
 export const work = (person: { job: string; company: string }): string => [person.job, person.company].filter((part) => part !== '').join(', ')
 

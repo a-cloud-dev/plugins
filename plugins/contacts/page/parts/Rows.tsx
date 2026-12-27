@@ -1,4 +1,4 @@
-import { Button, CommandPicker, IconButton, Row, Select, Stack, TextField, useState, useT } from '@a-cloud/ui'
+import { Button, CommandPicker, IconButton, Row, Select, Stack, TextField, useNarrow, useState, useT } from '@a-cloud/ui'
 import { KINDS, isKnown, labelName } from '../shared/people.ts'
 import { short, type Texts } from '../shared/format.ts'
 import { PartRow, useBorn, usePart } from './Part.tsx'
@@ -19,12 +19,31 @@ export function KindField({ group, label, onChange }: Kind) {
     return <TextField label={t('field.kind')} value={isKnown(label) && writing ? '' : label} maxLength={100} onChange={onChange} />
   return (
     <Select
-      compact
       label={t('field.kind')}
       value={label}
       options={[{ value: '', label: t('kind.none') }, ...all.map((value) => ({ value, label: short(labelName(t, value), 30) })), { value: OWN, label: t('kind.own') }]}
       onChange={(value) => (value === OWN ? write(true) : onChange(value))}
     />
+  )
+}
+
+type Children = Parameters<typeof Row>[0]['children']
+
+export function Line({ field, children }: { field: Children; children: Children }) {
+  if (useNarrow())
+    return (
+      <Stack gap={2}>
+        {field}
+        <Row gap={2} align="start">
+          {children}
+        </Row>
+      </Stack>
+    )
+  return (
+    <Row gap={2} align="start">
+      <Stack>{field}</Stack>
+      {children}
+    </Row>
   )
 }
 
@@ -49,13 +68,10 @@ export function Rows({ name, label, entries, isNew = false, error, onChange }: P
   return (
     <Stack gap={2}>
       {entries.map((entry, at) => part.holds(at) ? (
-        <Row key={at} gap={2} align="start">
-          <Stack>
-            <TextField label={label} value={entry.value} maxLength={1024} autoFocus={isBorn(at)} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />
-          </Stack>
+        <Line key={at} field={<TextField label={label} value={entry.value} maxLength={1024} autoFocus={isBorn(at)} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />}>
           <KindField group={name} label={entry.label} onChange={(kind) => put(at, { label: kind })} />
           <IconButton icon="close" label={removing(t, label, entry.value)} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
-        </Row>
+        </Line>
       ) : null)}
       <PartRow label={label} total={entries.length} part={part} />
       <Row>

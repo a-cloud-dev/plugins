@@ -18,7 +18,7 @@ export function PhotoField({ name, stored, photo, onChange }: Props) {
         <Portrait label={t('photo')} picture={photo ?? ''} />
       ) : (
         <Row>
-          <Avatar name={name.slice(0, 100) || '?'} size="large" />
+          <Avatar name={name.slice(0, 100) || undefined} size="large" />
         </Row>
       )}
       <Row gap={3}>
