@@ -1,4 +1,4 @@
-import { Button, List, ListItem, Stack, Text } from '@a-cloud/ui'
+import { Button, List, ListItem, Row, Stack, Text } from '@a-cloud/ui'
 import { isMe } from '@/app/engine/identity'
 import type { ParticipationStatus, Proposed } from '@/app/engine/model'
 import type { Occurrence } from '@/app/engine/occurrence'
@@ -33,11 +33,19 @@ export function Guests({ occurrence, onAccept }: { occurrence: Occurrence; onAcc
             <ListItem
               key={guest.email}
               title={guest.name || guest.email}
-              {...(told ? { description: told.slice(0, 500) } : {})}
               leading={[{ kind: 'avatar', name: (guest.name || guest.email).slice(0, 100), size: 'small' }]}
               oneLine
               trailing={[{ kind: 'text', text: role ? `${role} · ${status}` : status, tone: 'muted' }]}
-              {...(proposed && onAccept ? { below: <Button onPress={() => onAccept(proposed)}>{t('cal.propose.accept')}</Button> } : {})}
+              {...(told
+                ? {
+                    below: (
+                      <Stack gap={2}>
+                        <Text tone="muted" size="small">{told}</Text>
+                        {proposed && onAccept ? <Row><Button onPress={() => onAccept(proposed)}>{t('cal.propose.accept')}</Button></Row> : null}
+                      </Stack>
+                    ),
+                  }
+                : {})}
             />
           )
         })}

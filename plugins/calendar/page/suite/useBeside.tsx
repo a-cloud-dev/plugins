@@ -42,7 +42,9 @@ export type Beside = {
   putBySide: Finding['putBySide']
   isUnsaved: boolean
   toggle: (what: Panel) => void
+  asked: string
   search: (text: string) => void
+  typed: (text: string) => void
   showTask: (key: string) => void
 }
 
@@ -60,8 +62,13 @@ export function useBeside({ env, model, range, day, editor, taskActions, tell, g
   const isBySide = found.isBySide && !isNarrow
   const home = homeFor(calendars, '')
   const close = () => setShown(null)
+  const leaveSearch = () => {
+    setAsked('')
+    close()
+  }
   const show = (next: Panel | null, task: string | null = null) => {
     if (written) editor.leave()
+    if (next !== 'search') setAsked('')
     setShown(next)
     setChosen(task)
   }
@@ -77,7 +84,12 @@ export function useBeside({ env, model, range, day, editor, taskActions, tell, g
     spent: () => <TimeSpent calendars={calendars} signals={signals} day={day} onClose={close} />,
     settings: () => <Settings onChange={(change) => void prefs.update(change).catch(() => tell(env.t('cal.toast.failed')))} onExport={onExport} onClose={close} />,
     trash: () => <Trash tell={tell} onClose={close} />,
-    search: () => <Found text={asked} calendars={calendars} signals={signals} onPick={onPick} onTask={(key) => show('tasks', key)} onClose={close} />,
+    search: () => <Found text={asked} calendars={calendars} signals={signals} onPick={onPick} onTask={(key) => show('tasks', key)} onClose={leaveSearch} />,
+  }
+  const search = (text: string) => {
+    setAsked(text)
+    if (!isSearched(text)) return what === 'search' ? close() : undefined
+    show('search')
   }
   return {
     panel: what === null ? null : panels[what](),
@@ -87,11 +99,9 @@ export function useBeside({ env, model, range, day, editor, taskActions, tell, g
     putBySide: found.putBySide,
     isUnsaved: typed.trim() !== '',
     toggle: (next) => show(what === next ? null : next),
-    search: (text) => {
-      if (!isSearched(text)) return what === 'search' ? close() : undefined
-      setAsked(text)
-      show('search')
-    },
+    asked,
+    search,
+    typed: (text) => (written ? setAsked(text) : search(text)),
     showTask: (key) => show('tasks', key),
   }
 }

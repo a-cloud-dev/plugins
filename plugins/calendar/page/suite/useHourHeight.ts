@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from '@a-cloud/ui'
 import type { CalendarPrefs } from '@/app/state/prefs'
-import { hourHeightOf } from '@/app/state/viewState'
 
 const LEAST = 24
 const MOST = 120
@@ -22,11 +21,11 @@ export function useHourHeight(prefs: CalendarPrefs, onFailed: () => void): HourH
     clearTimeout(timer.current)
     timer.current = setTimeout(() => void latest.current.update({ hourHeight: within(next) }).catch(onFailed), SAVE_MS)
   }
-  const shown = within(hourHeightOf(height, prefs.compact))
+  const shown = within(height)
   return {
     shown,
     grow: height < MOST ? () => put(height + STEP) : null,
     shrink: shown > LEAST ? () => put(height - STEP) : null,
-    show: (next) => put(prefs.compact ? next / hourHeightOf(1000, true) * 1000 : next),
+    show: put,
   }
 }

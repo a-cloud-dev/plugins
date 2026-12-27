@@ -110,6 +110,7 @@ export const enCalendar = {
   'cal.toast.resized': 'Event changed',
   'cal.toast.deleted': 'Event deleted',
   'cal.toast.copied': 'Event copied',
+  'cal.toast.answered': 'Answer sent',
   'cal.toast.edited': 'Event saved',
   'cal.toast.undone': 'Undone: {what}',
   'cal.toast.redone': 'Redone: {what}',

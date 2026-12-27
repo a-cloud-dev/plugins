@@ -62,12 +62,12 @@ export function Share({ calendar, tell, onClose }: Props) {
   return (
     <Dialog open title={t('cal.share.title', { name: calendar.name }).slice(0, 500)} onClose={onClose}>
       <Stack gap={3}>
-        {state === 'loading' ? <Text tone="muted">{t('cal.loading')}</Text> : null}
+        {state === 'loading' ? <List loading label={t('cal.loading')} /> : null}
         {state === 'failed' ? <Text tone="danger">{t('cal.share.failed')}</Text> : null}
         {typeof state === 'string' ? null : (
           <>
             <Row gap={2}>
-              <PeopleField label={t('cal.share.add')} value={[]} {...(found ? { found } : {})} onSearch={(query) => void search(query)} onChange={add} />
+              <PeopleField autoFocus label={t('cal.share.add')} value={[]} {...(found ? { found } : {})} onSearch={(query) => void search(query)} onChange={add} />
               <Select label={t('cal.share.role')} value={role} options={ROLES.map((one) => ({ value: one, label: t(`cal.share.role.${one}`) }))} onChange={(chosen) => setRole(roleOf(chosen))} />
             </Row>
             {shares.length > 0 ? (

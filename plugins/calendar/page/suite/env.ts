@@ -19,11 +19,12 @@ import type { Drawn } from './kept.ts'
 import { linkTo } from './link.ts'
 
 export type CalendarProps = { me: Me; calendars: CalendarInfo[]; settings: CalendarSettings; drawn: Drawn; tasks: Task[]; asked: Asked; exported: boolean; seen: number }
-export type Told = { at: number; message: string; action?: NoticeOptions['action'] }
+type Act = NoticeOptions['action']
+export type Told = { at: number; message: string; action?: Act; second?: Act }
 
 const NOBODY = new Map<string, never>()
 
-export type SuiteState = { env: CalendarEnv; isUnsaved: boolean; told: Told | null; tell: (message: string, action?: NoticeOptions['action']) => void }
+export type SuiteState = { env: CalendarEnv; isUnsaved: boolean; told: Told | null; tell: (message: string, action?: Act, second?: Act) => void }
 
 export function useSuiteState({ me, calendars, settings: first, drawn, tasks }: CalendarProps): SuiteState {
   const call = useCall()
@@ -35,7 +36,7 @@ export function useSuiteState({ me, calendars, settings: first, drawn, tasks }: 
   const [held] = useState(() => {
     speak(locale)
     linkTo(call, setUnsaved)
-    const tell = (message: string, action?: NoticeOptions['action']) => setTold((before) => ({ at: (before?.at ?? 0) + 1, message, action }))
+    const tell = (message: string, action?: Act, second?: Act) => setTold((before) => ({ at: (before?.at ?? 0) + 1, message, action, second }))
     sayWith((message, options) => tell(message, options?.action))
     return { store: new CalendarStore(drawn.range.events, calendars, serverPort), tasks: new TaskStore(taskPort, tasks), tell }
   })

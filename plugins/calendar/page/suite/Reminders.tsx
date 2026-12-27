@@ -1,4 +1,4 @@
-import { Button, Callout, Checkbox, Dialog, Section, Stack, Text, useEffect, useState } from '@a-cloud/ui'
+import { Button, Callout, Checkbox, Dialog, List, Section, Stack, Text, useEffect, useState } from '@a-cloud/ui'
 import type { CalendarWatched } from '@/host/api'
 import { calendarsApi } from '@/app/data/calendars'
 import type { CalendarInfo } from '@/app/engine/model'
@@ -36,7 +36,7 @@ export function Reminders({ calendar, onClose }: { calendar: CalendarInfo; onClo
           </>
         ) : null}
         <Section title={t('cal.watched')}>
-          {watched === 'loading' ? <Text tone="muted">{t('cal.loading')}</Text> : null}
+          {watched === 'loading' ? <List loading label={t('cal.loading')} /> : null}
           {watched === 'failed' ? (
             <Callout tone="danger" title={t('cal.toast.failed')}>
               <Button onPress={load}>{t('cal.load.retry')}</Button>

@@ -142,6 +142,13 @@ fn a_person_is_new_until_the_first_event() {
 }
 
 #[test]
+fn an_invitation_to_the_own_mail_address_is_known_as_the_own() {
+    let mut w = World::new();
+    let addresses = w.page("/")["me"]["addresses"].clone();
+    assert_eq!(addresses, json!(["anna", "anna@example.org"]));
+}
+
+#[test]
 fn the_undo_of_somebody_else_is_not_found() {
     let mut w = World::new();
     let own = w.own();

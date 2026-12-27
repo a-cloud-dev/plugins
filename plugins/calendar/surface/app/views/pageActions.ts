@@ -54,6 +54,7 @@ function labelKey(kind: string): CalendarMessageKey {
   if (kind === 'restored') return 'cal.toast.restored'
   if (kind === 'copied') return 'cal.toast.copied'
   if (kind === 'resized') return 'cal.toast.resized'
+  if (kind === 'answered') return 'cal.toast.answered'
   if (kind === 'edited') return 'cal.toast.edited'
   return 'cal.toast.moved'
 }
@@ -167,7 +168,7 @@ export function createActions(ctx: Context) {
     const from = scope === 'following' ? recurrenceId : null
     const participants = withAnswer(scope === 'this' ? occurrence.fields : source, isMine, own)
     const changes = from === null ? editOccurrence(source, recurrenceId, { participants }, scope, newId) : answeredFrom(source, from, isMine, own)
-    store.commit('edited', changes, { kind: 'rsvp', event: source, said, recurrenceId: scope === 'all' ? null : recurrenceId, following: from !== null })
+    store.commit('answered', changes, { kind: 'rsvp', event: source, said, recurrenceId: scope === 'all' ? null : recurrenceId, following: from !== null })
   }
 
   const rsvp = (occurrence: Occurrence, said: Said) => {

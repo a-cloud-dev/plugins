@@ -4,7 +4,7 @@ import { SIGNAL_BG } from '@/ui/theme/signal'
 import { MS_DAY, MS_MINUTE, zoneTable } from '../engine/time'
 import type { CalendarEnv } from '../state/env'
 import { usualMinutes } from '../state/reminders'
-import { hourHeightOf, type ViewState } from '../state/viewState'
+import type { ViewState } from '../state/viewState'
 import { signalFor } from '../ui/palette'
 import type { createActions } from './pageActions'
 import { columnsOf, type PersonColumn, type Placed } from './personColumns'
@@ -51,7 +51,7 @@ export function PeopleDay({ env, view, model, actions }: Props) {
   const { t, fmt, now, displayZone, prefs } = env
   const scroller = useRef<HTMLDivElement>(null)
   const { anchorDay } = view
-  const hourHeight = hourHeightOf(view.hourHeight, env.prefs.compact)
+  const hourHeight = view.hourHeight
   const people = columnsOf({ lanes: model.lanes, occurrences: model.occurrences, calendars: model.state.calendars, known: new Set(env.busy.keys()), day: anchorDay, zone: displayZone })
   const nowMinute = model.today === anchorDay ? (zoneTable(displayZone).instantToLocal(now) - anchorDay * MS_DAY) / MS_MINUTE : null
   useEffect(() => {

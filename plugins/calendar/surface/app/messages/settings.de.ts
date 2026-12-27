@@ -122,7 +122,4 @@ export const deSettings: Record<keyof typeof enSettings, string> = {
   'cal.clock.auto': 'Wie auf Deutsch üblich',
   'cal.clock.12': '1:00 PM',
   'cal.clock.24': '13:00',
-  'cal.settings.density': 'Dichte',
-  'cal.density.comfortable': 'Normal',
-  'cal.density.compact': 'Kompakt',
 }

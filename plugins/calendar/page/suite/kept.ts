@@ -18,6 +18,7 @@ const read = (span: Span, store: CalendarStore) => loadRange(span.from * 1000, s
 export function useKeptEvents(store: CalendarStore, drawn: Drawn, visible: Span, seen: number, onChanged: () => void): { loading: Loading; retry: () => void } {
   const [loaded, setLoaded] = useState<readonly Span[]>(drawn.range.next === null ? [{ from: drawn.from, to: drawn.to }] : [])
   const [failed, setFailed] = useState(false)
+  const [isOutdated, setOutdated] = useState(false)
   const onTheWay = useRef<readonly Span[]>([])
   const now = useRef({ visible, onChanged })
   now.current = { visible, onChanged }
@@ -43,6 +44,7 @@ export function useKeptEvents(store: CalendarStore, drawn: Drawn, visible: Span,
         for (const span of spans) await loadRange(span.from * 1000, span.to * 1000, (events) => events.forEach((event) => found.set(event.id, event)))
         return [...found.values()]
       }).catch(() => null)
+      setOutdated(isTaken === null)
       if (isTaken) setLoaded(spans)
       if (isTaken === false) again()
     }, CALM_MS)
@@ -64,5 +66,6 @@ export function useKeptEvents(store: CalendarStore, drawn: Drawn, visible: Span,
     last.current = seen
     renew()
   }, [seen])
-  return { loading: isHeld ? 'ready' : failed ? 'failed' : 'loading', retry: () => void fetch({ from, to }) }
+  const loading = isHeld ? (isOutdated ? 'failed' : 'ready') : failed ? 'failed' : 'loading'
+  return { loading, retry: isHeld ? renew : () => void fetch({ from, to }) }
 }

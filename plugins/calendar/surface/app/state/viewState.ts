@@ -152,4 +152,3 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
   }
 }
 
-export const hourHeightOf = (hourHeight: number, compact: boolean): number => (compact ? Math.round(hourHeight * 0.75) : hourHeight)

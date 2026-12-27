@@ -112,6 +112,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.toast.resized': 'Termin geändert',
   'cal.toast.deleted': 'Termin gelöscht',
   'cal.toast.copied': 'Termin kopiert',
+  'cal.toast.answered': 'Antwort gesendet',
   'cal.toast.edited': 'Termin gespeichert',
   'cal.toast.undone': 'Rückgängig: {what}',
   'cal.toast.redone': 'Wiederholt: {what}',

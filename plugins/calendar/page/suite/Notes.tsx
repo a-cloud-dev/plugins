@@ -30,9 +30,9 @@ export function Exported({ open, onClose }: { open: boolean; onClose: () => void
   const t = useT()
   return (
     <Dialog title={t('cal.export.ready')} open={open} onClose={onClose}>
-      <FileLink label={t('cal.export.save')} file="export" />
-      <Row>
+      <Row align="end" gap={2}>
         <Button onPress={onClose}>{t('cal.close')}</Button>
+        <FileLink label={t('cal.export.save')} file="export" />
       </Row>
     </Dialog>
   )

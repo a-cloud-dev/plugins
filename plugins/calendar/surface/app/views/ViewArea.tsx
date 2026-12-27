@@ -12,7 +12,7 @@ import { saidAgain } from '../state/proposal'
 import { isWholeList } from '../state/range'
 import { usualMinutes } from '../state/reminders'
 import type { TaskActions } from '../state/taskActions'
-import { hourHeightOf, type ViewAction, type ViewState } from '../state/viewState'
+import type { ViewAction, ViewState } from '../state/viewState'
 import { workingHoursOf } from '../state/work'
 import { GridGestures } from './GridGestures'
 import type { createActions } from './pageActions'
@@ -65,7 +65,7 @@ export function ViewArea({ env, isLoaded, view, dispatch, model, actions, taskAc
         lanes={model.lanes}
         workHours={workingHoursOf(env.prefs.work)}
         weekNumbers={env.prefs.showWeekNumbers}
-        hourHeight={hourHeightOf(view.hourHeight, env.prefs.compact)}
+        hourHeight={view.hourHeight}
         slotMinutes={usualMinutes(env.prefs)}
         onSelect={(id) => dispatch({ type: 'select', id })}
         onOpen={(id, at) => (model.tasks.has(id) ? dispatch({ type: 'tasks', value: { open: true, chosen: id } }) : actions.open(id, at))}

@@ -56,7 +56,10 @@ export function Suite({ page, suite, place, onPlace }: Props) {
   const { store, displayZone, now, prefs, weekStart } = env
   const t = useT()
   const visit = useVisit()
-  const giveFile = (address: string) => void visit('get', address)
+  const giveFile = async (address: string) => {
+    const errors = await visit('get', address)
+    if (Object.keys(errors).length > 0) tell(env.t('cal.export.failed'))
+  }
   const isNarrow = useNarrow()
   const [held, dispatch] = useReducer(reduceView, undefined, () => initialViewState(place.day, 'week'))
   const state = followed(held, store.idNow)
@@ -85,10 +88,10 @@ export function Suite({ page, suite, place, onPlace }: Props) {
   }
   const editor = useEditor({ env, state, dispatch: put, model, range, day })
   const { written, words } = editor
-  const { hold } = useNotices({ env, range, seen: new Set(model.meetings.map(({ main }) => main.source.uid)), tell, onShow: (id) => show(id, true), dispatch, words })
-  const wish = useWanted({ env, meetings: model.meetings, dispatch: put, onShow: (id) => show(id, true) })
   const due = useDue(env)
-  const beside = useBeside({ env, model, range, day, editor, taskActions, tell, goto, onExport: () => giveFile('/export'), onPick: ({ source, startMs }) => wish(source.uid, startMs) })
+  const beside = useBeside({ env, model, range, day, editor, taskActions, tell, goto, onExport: () => void giveFile('/export'), onPick: ({ source, startMs }) => wish(source.uid, startMs) })
+  const wish = useWanted({ env, meetings: model.meetings, dispatch: put, onShow: (id) => show(id, true), onTask: (key) => beside.showTask(key) })
+  const { hold } = useNotices({ isCardOpen: state.popover !== null, env, range, seen: new Set(model.meetings.map(({ main }) => main.source.uid)), tell, onShow: (id) => show(id, true), dispatch, words, showEvent: wish })
   const { isBySide } = beside
   const view = isBySide ? 'day' : place.view
   const counts = useYear(env, view === 'year' ? day : null, () => tell(env.t('cal.load.failed')))
@@ -108,7 +111,7 @@ export function Suite({ page, suite, place, onPlace }: Props) {
   useEffect(() => {
     if (asked.new === '1') create(asked.title ?? '')
     if (asked.settings) run('settings')
-    if (asked.view === 'year') onPlace({ view: 'year', day })
+    if (asked.view) changeView(asked.view)
     if (asked.find) run('findTime')
     if (asked.event) wish(asked.event, typeof asked.at === 'number' ? asked.at * 1000 : null)
     else if (typeof asked.at === 'number') goto(dayNumberOf(zoneTable(displayZone).instantToLocal(asked.at * 1000)))
@@ -137,7 +140,7 @@ export function Suite({ page, suite, place, onPlace }: Props) {
     if (asking === 'print') setPrinting(true)
   }
   const command = (id: string) => (id === 'create' ? create() : id === 'today' ? commands.today() : run(id))
-  const giveLink = ({ href }: Link, event: string | null) => giveFile(`/files/${encodeURIComponent(fileKey(href) ?? '')}${event ? `?event=${encodeURIComponent(event)}` : ''}`)
+  const giveLink = ({ href }: Link, event: string | null) => void giveFile(`/files/${encodeURIComponent(fileKey(href) ?? '')}${event ? `?event=${encodeURIComponent(event)}` : ''}`)
   const close = () => {
     dispatch({ type: 'popover', value: null })
     dispatch({ type: 'quick', value: null })
@@ -198,8 +201,9 @@ export function Suite({ page, suite, place, onPlace }: Props) {
         unsaved={isUnsaved || written?.isTouched === true || beside.isUnsaved || (state.quick?.title ?? '').trim() !== ''}
         settings="/?settings=1"
         onSettings={() => run('settings')}
-        search={{ placeholder: t('cal.search'), commands: COMMANDS.map(({ id, icon }) => ({ id, icon, label: t(`cal.${id}`) })) }}
+        search={{ placeholder: t('cal.search'), value: beside.asked, commands: COMMANDS.map(({ id, icon }) => ({ id, icon, label: t(`cal.${id}`) })) }}
         onSearch={beside.search}
+        onSearchChange={beside.typed}
         onCommand={command}
       >
         <Head title={titleOf(view, day, range, isNarrow, env)} view={view} isNarrow={isNarrow} canUndo={undoStack.length > 0} canRedo={redoStack.length > 0} commands={commands} sizes={['month', 'agenda'].includes(view) ? null : { larger: hours.grow, smaller: hours.shrink }} />
@@ -212,7 +216,7 @@ export function Suite({ page, suite, place, onPlace }: Props) {
           onCreate={() => create()}
           onShow={show}
           onManage={(what, calendar) => setManaging({ what, calendar })}
-          onExport={(id) => giveFile(`/calendars/${encodeURIComponent(id)}/export`)}
+          onExport={(id) => void giveFile(`/calendars/${encodeURIComponent(id)}/export`)}
           onReread={(id) => void reread(id)}
           onDo={run}
           isAdding={isAdding}
@@ -284,7 +288,7 @@ export function Suite({ page, suite, place, onPlace }: Props) {
         <ManagingDialog managing={managing} calendars={model.calendars} reload={reload} tell={tell} onClose={() => setManaging(null)} />
         <Overlay shown={overlay} day={day} onGo={goto} tell={tell} onClose={() => setOverlay(null)} />
         <DueNotices state={due} onOpen={({ occurrence }) => wish(occurrence.source.uid, occurrence.startMs)} />
-        {told ? <Toast key={told.at} message={told.message.slice(0, 500)} {...(told.action ? { action: told.action.label, onAction: told.action.run } : {})} /> : null}
+        {told ? <Toast key={told.at} message={told.message.slice(0, 500)} {...(told.action ? { action: told.action.label, onAction: told.action.run } : {})} {...(told.second ? { second: told.second.label, onSecond: told.second.run } : {})} /> : null}
         <Exported open={page.exported} onClose={() => void visit('get', '/')} />
       </Page>
     </CalendarEnvContext.Provider>

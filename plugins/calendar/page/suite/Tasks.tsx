@@ -103,7 +103,7 @@ export function Tasks(props: Props) {
     <SidePanel label={t('cal.tasks')} onClose={props.onClose}>
       <Stack gap={4}>
         {props.home ? <Add home={props.home} typed={props.typed} actions={props.actions} parse={props.parse} onType={props.onType} /> : null}
-        {loading === 'loading' && shown.length === 0 ? <Text tone="muted">{t('cal.loading')}</Text> : null}
+        {loading === 'loading' && shown.length === 0 ? <List loading label={t('cal.loading')} /> : null}
         {loading === 'failed' ? (
           <Callout tone="danger" title={t('cal.tasks.failed')}>
             <Button onPress={() => void store.load()}>{t('cal.load.retry')}</Button>

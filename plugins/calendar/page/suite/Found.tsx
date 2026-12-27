@@ -32,7 +32,7 @@ export function Found({ text, calendars, signals, onPick, onTask, onClose }: Pro
   return (
     <SidePanel label={t('cal.search.found', { text: text.slice(0, 100) })} onClose={onClose}>
       <Stack gap={3}>
-        {!isRead && hits.length === 0 ? <Text tone="muted">{t('cal.loading')}</Text> : null}
+        {!isRead && hits.length === 0 ? <List loading label={t('cal.loading')} /> : null}
         {isRead && hits.length === 0 && tasks.length === 0 ? <Empty icon="search" title={t('cal.search.none')} body={text.slice(0, 100)} /> : null}
         {hits.length + tasks.length > 0 ? (
           <List label={t('cal.search.found', { text: text.slice(0, 100) })}>

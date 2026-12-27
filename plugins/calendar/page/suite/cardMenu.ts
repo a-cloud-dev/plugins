@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@a-cloud/ui'
 import { isMe } from '@/app/engine/identity'
-import type { CalendarInfo } from '@/app/engine/model'
+import type { CalendarInfo, ParticipationStatus } from '@/app/engine/model'
 import type { Occurrence } from '@/app/engine/occurrence'
 import { homeFor } from '@/app/state/editorDraft'
 import type { CalendarEnv } from '@/app/state/env'
@@ -8,7 +8,9 @@ import { canPassOn, canWrite, mayChange } from '@/app/state/forward'
 import { allReachable } from '@/app/ui/links'
 
 type Items = ComponentProps<'Menu'>['items']
-export type MenuActions = { edit: () => void; remove: () => void; duplicate: (calendarId: string) => void; forward: () => void; write: () => void }
+const ANSWERS = [['accepted', 'cal.rsvp.yes'], ['tentative', 'cal.rsvp.maybe'], ['declined', 'cal.rsvp.no']] as const
+
+export type MenuActions = { answerAgain: (status: ParticipationStatus) => void; edit: () => void; remove: () => void; duplicate: (calendarId: string) => void; forward: () => void; write: () => void }
 
 export function menuOf(occurrence: Occurrence, calendars: readonly CalendarInfo[], { t, myAddresses }: CalendarEnv): Items {
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
@@ -25,8 +27,11 @@ export function menuOf(occurrence: Occurrence, calendars: readonly CalendarInfo[
 
 export function wholeMenuOf(occurrence: Occurrence, calendars: readonly CalendarInfo[], env: CalendarEnv): Items {
   const { t } = env
+  const isAsked = occurrence.myStatus !== null && occurrence.isInvitation && occurrence.status !== 'cancelled'
+  const answers = isAsked ? ANSWERS.map(([id, label]) => ({ id: `answer:${id}`, label: `${t('cal.rsvp')} ${t(label)}`, checked: occurrence.myStatus === id })) : []
   const canEdit = calendars.find(({ id }) => id === occurrence.calendarId)?.rights.mayWriteAll === true
   return [
+    ...answers,
     ...(canEdit && mayChange(occurrence) ? [{ id: 'edit', label: t('cal.edit'), icon: 'edit' as const }] : []),
     ...menuOf(occurrence, calendars, env).slice(0, 40),
     ...(canEdit ? [{ id: 'delete', label: t('cal.delete'), icon: 'trash' as const, danger: true, separator: true }] : []),
@@ -35,6 +40,8 @@ export function wholeMenuOf(occurrence: Occurrence, calendars: readonly Calendar
 
 export function choose(id: string, actions: MenuActions): void {
   if (id.startsWith('copy:')) actions.duplicate(id.slice(5))
+  const answer = ANSWERS.find(([status]) => id === `answer:${status}`)
+  if (answer) actions.answerAgain(answer[0])
   if (id === 'edit') actions.edit()
   if (id === 'forward') actions.forward()
   if (id === 'write') actions.write()

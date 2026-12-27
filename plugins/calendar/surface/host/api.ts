@@ -17,7 +17,6 @@ export type CalendarSettings = {
   reminders: Record<string, { timed: number[]; allDay: number[] }>
   eventMinutes: number
   quickMeetings: boolean
-  compact: boolean
   hourHeight: number
   defaultView: ViewKind
   phoneView: 'day' | '3days' | 'week' | 'month' | 'agenda'

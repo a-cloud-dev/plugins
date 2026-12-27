@@ -49,7 +49,7 @@ pub struct Busy {
 
 pub fn myself() -> Result<Me> {
     let actor = me()?;
-    let addresses = provider::my_addresses()?;
+    let addresses = invitations::mine()?;
     Ok(Me {
         id: actor.id,
         name: actor.name,

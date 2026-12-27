@@ -1,4 +1,4 @@
-import { Button, Callout, Empty, List, ListItem, Row, SidePanel, Stack, Text, Dialog, useEffect, useState } from '@a-cloud/ui'
+import { Button, Callout, Empty, List, ListItem, Row, Section, SidePanel, Stack, Text, Dialog, useEffect, useState } from '@a-cloud/ui'
 import { trashApi } from '@/app/data/trash'
 import { nearest } from '@/app/engine/nearest'
 import { dayNumberOf, zoneTable } from '@/app/engine/time'
@@ -14,6 +14,8 @@ type Props = { tell: (message: string) => void; onClose: () => void }
 const NOTHING: Listed = { thrown: [], next: null }
 const LONGEST = 500
 
+const dayOf = ({ at }: Thrown, zone: string) => dayNumberOf(zoneTable(zone).instantToLocal(Date.parse(at)))
+
 const titleOf = ({ event, task }: Thrown, { t }: CalendarEnv) => ((event ?? task)?.title || t('cal.noTitle')).slice(0, 300)
 
 function aboutOf({ at, event, task }: Thrown, env: CalendarEnv): string {
@@ -21,9 +23,8 @@ function aboutOf({ at, event, task }: Thrown, env: CalendarEnv): string {
   const thrownAt = Date.parse(at)
   const stood = event ? nearest(event, thrownAt, { displayZone, myAddresses }) : null
   const when = stood === null ? '' : stood.allDay ? fmt.dayMedium(stood.startDay) : `${fmt.dayMedium(stood.startDay)}, ${fmt.time(stood.startMs)}`
-  const gone = t('cal.trash.at', { when: fmt.dayMonth(dayNumberOf(zoneTable(displayZone).instantToLocal(thrownAt))) })
   const parts = task ? [t('cal.tasks.name'), task.due ? dueWords(task.due, env) : ''] : [when]
-  return [...parts, gone].filter(Boolean).join(' · ').slice(0, LONGEST)
+  return parts.filter(Boolean).join(' · ').slice(0, LONGEST)
 }
 
 function useTrash(tell: Props['tell']) {
@@ -56,6 +57,7 @@ export function Trash({ tell, onClose }: Props) {
   const { state, load, more, restore, drop } = useTrash(tell)
   const [aim, setAim] = useState<Aim | null>(null)
   const listed = typeof state === 'string' ? NOTHING : state
+  const days = [...new Set(listed.thrown.map((one) => dayOf(one, env.displayZone)))]
   const isEmpty = typeof state !== 'string' && listed.thrown.length === 0
   const dropAimed = () => {
     if (aim) drop(aim)
@@ -65,25 +67,27 @@ export function Trash({ tell, onClose }: Props) {
     <SidePanel label={t('cal.trash')} onClose={onClose}>
       <Stack gap={3}>
         {isEmpty ? <Empty icon="trash" title={t('cal.trash.none')} body={t('cal.trash.hint')} /> : <Text tone="muted" size="small">{t('cal.trash.hint')}</Text>}
-        {state === 'loading' ? <Text tone="muted">{t('cal.loading')}</Text> : null}
+        {state === 'loading' ? <List loading label={t('cal.loading')} /> : null}
         {state === 'failed' ? (
           <Callout tone="danger" title={t('cal.load.failed')}>
             <Button onPress={load}>{t('cal.load.retry')}</Button>
           </Callout>
         ) : null}
-        {listed.thrown.length > 0 ? (
-          <List label={t('cal.trash')}>
-            {listed.thrown.map((one) => (
-              <ListItem
-                key={one.id}
-                title={titleOf(one, env)}
-                description={aboutOf(one, env)}
-                actions={[{ id: 'restore', icon: 'restore', label: t('cal.trash.restore', { title: titleOf(one, env) }) }, { id: 'drop', icon: 'trash', label: t('cal.trash.drop', { title: titleOf(one, env) }) }]}
-                onAction={(id) => (id === 'restore' ? restore(one) : setAim(one))}
-              />
-            ))}
-          </List>
-        ) : null}
+        {days.map((day) => (
+          <Section key={day} title={t('cal.trash.at', { when: env.fmt.dayMonth(day) })}>
+            <List label={t('cal.trash.at', { when: env.fmt.dayMonth(day) })}>
+              {listed.thrown.filter((one) => dayOf(one, env.displayZone) === day).map((one) => (
+                <ListItem
+                  key={one.id}
+                  title={titleOf(one, env)}
+                  description={aboutOf(one, env)}
+                  actions={[{ id: 'restore', icon: 'restore', text: t('cal.trash.back'), label: t('cal.trash.restore', { title: titleOf(one, env) }) }, { id: 'drop', icon: 'trash', danger: true, label: t('cal.trash.drop', { title: titleOf(one, env) }) }]}
+                  onAction={(id) => (id === 'restore' ? restore(one) : setAim(one))}
+                />
+              ))}
+            </List>
+          </Section>
+        ))}
         <Row gap={2} align="between">
           {listed.next === null ? null : <Button onPress={() => void more(listed)}>{t('cal.trash.more')}</Button>}
           {listed.thrown.length > 0 ? <Button onPress={() => setAim('all')}>{t('cal.trash.empty')}</Button> : null}

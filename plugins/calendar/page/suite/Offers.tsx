@@ -33,7 +33,7 @@ export function Offers({ reload, tell, onClose }: FormProps & { tell: (message: 
     <Dialog open title={t('cal.offers')} description={t('cal.offers.hint')} onClose={onClose}>
       <Stack gap={3}>
         {known.length < SEARCHED_FROM ? null : <SearchField autoFocus wide label={t('cal.offers.search')} value={words} onChange={setWords} />}
-        {offers === 'loading' ? <Text tone="muted">{t('cal.loading')}</Text> : null}
+        {offers === 'loading' ? <List loading label={t('cal.loading')} /> : null}
         {offers === 'failed' ? (
           <Callout tone="danger" title={t('cal.toast.failed')}>
             <Button onPress={load}>{t('cal.load.retry')}</Button>

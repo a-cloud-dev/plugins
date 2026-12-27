@@ -120,7 +120,4 @@ export const enSettings = {
   'cal.clock.auto': 'As usual in English',
   'cal.clock.12': '1:00 PM',
   'cal.clock.24': '13:00',
-  'cal.settings.density': 'Density',
-  'cal.density.comfortable': 'Comfortable',
-  'cal.density.compact': 'Compact',
 }
