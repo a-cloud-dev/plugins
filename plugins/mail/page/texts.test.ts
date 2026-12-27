@@ -9,15 +9,15 @@ declare global {
   }
 }
 
-const ACTS = ['archive', 'trash', 'delete', 'spam', 'inbox', 'read', 'unread', 'star', 'unstar', 'label', 'unlabel', 'category', 'move', 'mute', 'unmute', 'important', 'unimportant', 'snooze', 'unsnooze']
+const ACTS = ['archive', 'trash', 'delete', 'spam', 'inbox', 'read', 'unread', 'star', 'unstar', 'label', 'category', 'move', 'mute', 'unmute', 'important', 'unimportant', 'snooze', 'unsnooze']
 const places = SPOTS.map((spot) => spot.place)
 
 const FAMILIES: Record<string, string[]> = {
-  'act.': ACTS.filter((act) => !['unlabel', 'category'].includes(act)),
+  'act.': ACTS.filter((act) => act !== 'category'),
   'ask.': ['subject', 'subject.why', 'file', 'file.why'],
   'compose.': ['new', 'reply', 'forward', 'draft'],
   'colour.': ['blue', 'teal', 'green', 'amber', 'orange', 'red', 'pink', 'violet', 'indigo', 'gray'],
-  'did.': ACTS.flatMap((act) => [`${act}.one`, `${act}.more`]),
+  'did.': [...ACTS, 'unlabel', 'labels'].flatMap((act) => [`${act}.one`, `${act}.more`]),
   'draft.': ['dirty', 'saving', 'saved'],
   'empty.': [...places, 'label', 'folder', 'fresh'].flatMap((place) => [place, `${place}.body`]),
   'empty.now.': ['spam', 'trash'],

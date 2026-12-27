@@ -88,7 +88,7 @@ fn labels_are_made_given_renamed_and_removed() {
     let keyword = label["keyword"].as_str().unwrap().to_owned();
     assert_eq!(keyword, "buero-hafen");
 
-    post.deed("label", &[&id], "inbox", &keyword);
+    post.deed("label", &[&id], "inbox", &format!("+{keyword}"));
     assert_eq!(post.subjects(&format!("/?in=label:{keyword}")), ["Boat"]);
     post.put(
         &format!("/labels/{keyword}"),
@@ -102,6 +102,32 @@ fn labels_are_made_given_renamed_and_removed() {
     let page = post.page("/");
     assert_eq!(page["frame"]["labels"], json!([]));
     assert_eq!(page["list"]["rows"][0]["labels"], json!([]));
+}
+
+#[test]
+fn several_labels_change_in_one_step_and_are_undone_in_one() {
+    let mut post = Post::start();
+    let boat = post.arrive("lena@example.com", "Boat", "Text");
+    let pier = post.arrive("tom@example.com", "Pier", "Text");
+    for name in ["Trips", "Harbour", "Bills"] {
+        post.ask("/labels", json!({"name": name, "colour": "blue"}));
+    }
+    post.deed("label", &[&boat], "inbox", "+trips");
+    let labels = |post: &mut Post, subject: &str| {
+        let row = post.row("/", subject);
+        let given = row["labels"].as_array().unwrap().iter();
+        let mut held: Vec<String> = given.map(|one| one.as_str().unwrap().to_owned()).collect();
+        held.sort();
+        held
+    };
+
+    let undo = post.deed("label", &[&boat, &pier], "inbox", "+harbour +bills -trips");
+    assert_eq!(labels(&mut post, "Boat"), ["bills", "harbour"]);
+    assert_eq!(labels(&mut post, "Pier"), ["bills", "harbour"]);
+
+    post.post("/undo", undo);
+    assert_eq!(labels(&mut post, "Boat"), ["trips"]);
+    assert!(labels(&mut post, "Pier").is_empty());
 }
 
 #[test]

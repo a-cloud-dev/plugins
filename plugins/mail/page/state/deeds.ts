@@ -12,7 +12,7 @@ function leaves(act: Act, place: string, value: string): boolean {
   if (act === 'unsnooze') return place === 'snoozed'
   if (act === 'inbox') return ['spam', 'trash', 'snoozed'].includes(place)
   if (act === 'category') return place === 'inbox' ? value !== 'primary' : place.startsWith('category:') && place !== `category:${value}`
-  if (act === 'unlabel') return place === `label:${value}`
+  if (act === 'label') return value.split(' ').some((one) => `label:${one}` === place.replace(':', ':-'))
   if (act === 'unstar') return place === 'starred'
   if (!LEAVING.includes(act)) return false
   if (act === 'move') return place !== `folder:${value}`
@@ -21,18 +21,25 @@ function leaves(act: Act, place: string, value: string): boolean {
   return true
 }
 
+const relabelled = (held: string[], changes: string[]): string[] => [...held.filter((label) => !changes.some((one) => one.slice(1) === label)), ...changes.filter((one) => one.startsWith('+')).map((one) => one.slice(1))]
+
 export function changeOf(act: Act, row: Row, place: string, value: string): Change {
   if (leaves(act, place, value)) return { gone: true }
   if (act === 'read' || act === 'unread') return { unread: act === 'unread' }
   if (act === 'star' || act === 'unstar') return { starred: act === 'star' }
-  if (act === 'label') return { labels: [...new Set([...row.labels, value])] }
-  if (act === 'unlabel') return { labels: row.labels.filter((label) => label !== value) }
+  if (act === 'label') return { labels: relabelled(row.labels, value.split(' ')) }
   return {}
 }
 
 export const QUIET: Act[] = ['star', 'unstar', 'read', 'unread']
 
-export const didWords = (t: Texts, act: Act, amount: number, name: string): string => many(t, `did.${act}`, amount).replace('{name}', () => name)
+function saidOf(act: Act, value: string): string {
+  if (act !== 'label') return act
+  if (value.includes(' ')) return 'labels'
+  return value.startsWith('-') ? 'unlabel' : 'label'
+}
+
+export const didWords = (t: Texts, { act, value = '', name = '' }: { act: Act; value?: string; name?: string }, amount: number): string => many(t, `did.${saidOf(act, value)}`, amount).replace('{name}', () => name)
 
 export function actsFor(place: string): Act[] {
   if (place === 'trash') return ['inbox', 'delete', 'read']

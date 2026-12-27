@@ -141,14 +141,15 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
     go(view.frame.prefs.after === 'next' ? (rows.slice(at + 1).find((row) => !talks.includes(row.id))?.id ?? '') : '')
     return true
   }
-  const offer = ({ act, talks, name = '' }: Deed, undo: Json) => {
+  const offer = (deed: Deed, undo: Json) => {
+    const { act, talks } = deed
     const back = async () => {
       const done = await teller.ask('post', post('/undo'), undo as object)
       drop(talks)
       await refresh()
       return done !== null
     }
-    const words = didWords(t, act, talks.length, name)
+    const words = didWords(t, deed, talks.length)
     if (act === 'delete' || act === 'unsnooze') teller.say(words)
     else teller.offer({ words, run: back, seconds: UNDO_SECONDS, quiet: QUIET.includes(act) && talks.length === 1 })
   }

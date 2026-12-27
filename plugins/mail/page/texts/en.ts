@@ -21,6 +21,7 @@ export const en = {
   previous: 'Newer',
   next: 'Older',
   save: 'Save',
+  done: 'Done',
   saved: 'Saved',
   cancel: 'Cancel',
   hide: 'Hide',

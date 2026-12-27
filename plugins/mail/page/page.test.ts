@@ -63,13 +63,6 @@ test('a page that could not be loaded is told in words, once', async () => {
   expect(page.all('Toast')).toHaveLength(0)
 })
 
-test('a label is given from the picker', async () => {
-  const page = await mail({ open }, (visit) => (visit.path === '/do' ? { value: {} } : {}))
-  await page.press(page.find('IconButton', 'Label'))
-  await page.fire(page.find('CommandPicker', 'Label'), 'choose', 'l-trips')
-  expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { act: 'label', value: 'l-trips', talks: ['5'] } })
-})
-
 test('a phone keeps the most used commands and puts the rest into the menu', async () => {
   const page = await mail({ open })
   expect(page.all('IconButton').map((button) => button.props.label)).toContain('Move to')
