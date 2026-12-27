@@ -1,6 +1,6 @@
 # PDF
 
-Reads and changes PDF files where they are: in the Files of your a.cloud. Yardstick: Adobe Acrobat. What works, and how well, is in `SCORECARD.md`.
+Reads and changes PDF files where they are: in the Files of your a.cloud. Yardstick: Adobe Acrobat.
 
 ## How it is built
 

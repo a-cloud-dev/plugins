@@ -1,3 +1,0 @@
-graph Network {
-  A -- B -- C -- A
-}
