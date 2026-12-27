@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+. ../paths.sh
 assets=../../plugins/office/surface/assets
 esbuild=${ESBUILD:-../../plugins/office/node_modules/@a-cloud/ui/node_modules/.bin/esbuild}
 engines=("$@")
@@ -8,7 +9,7 @@ engines=("$@")
 packages=()
 running=()
 for engine in "${engines[@]}"; do packages+=(-p "office-$engine"); done
-RUSTFLAGS="-C target-feature=+simd128" cargo build --locked --release --target wasm32-unknown-unknown "${packages[@]}"
+CARGO_ENCODED_RUSTFLAGS=$(without_own_paths -C target-feature=+simd128) cargo build --locked --release --target wasm32-unknown-unknown "${packages[@]}"
 mkdir -p "$assets" target/glue
 "$esbuild" worker/worker.ts --bundle --minify --target=es2023 --outfile=target/glue/worker.js --log-level=warning
 CHANCE="equivalent_key|make_hasher"
@@ -32,4 +33,5 @@ for engine in "${engines[@]}"; do
   running+=($!)
 done
 for one in "${running[@]}"; do wait "$one"; done
+refuse_own_paths "$assets"
 ls -l "$assets"

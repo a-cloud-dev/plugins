@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+. ../paths.sh
 command -v wasm-bindgen wasm-opt >/dev/null || { echo 'wasm-bindgen 0.2.130 and wasm-opt are needed' >&2; exit 1; }
 assets=../../plugins/pdf/surface/assets
 esbuild=${ESBUILD:-../../plugins/pdf/node_modules/@a-cloud/ui/node_modules/.bin/esbuild}
@@ -9,7 +10,7 @@ engines=("$@")
 packages=()
 optimisers=()
 for engine in "${engines[@]}"; do packages+=(-p "pdf-$engine"); done
-RUSTFLAGS="-C target-feature=+simd128" cargo build --locked --release --target wasm32-unknown-unknown "${packages[@]}"
+CARGO_ENCODED_RUSTFLAGS=$(without_own_paths -C target-feature=+simd128) cargo build --locked --release --target wasm32-unknown-unknown "${packages[@]}"
 mkdir -p "$assets" target/glue
 "$esbuild" worker/worker.ts --minify --target=es2023 --outfile=target/glue/worker.js --log-level=warning
 for engine in "${engines[@]}"; do
@@ -23,4 +24,5 @@ for engine in "${engines[@]}"; do
 done
 for optimiser in "${optimisers[@]}"; do wait "$optimiser"; done
 python3 licences.py pdf-view,pdf-editor "$assets/licences.txt" ../../plugins/pdf/node_modules
+refuse_own_paths "$assets"
 ls -l "$assets"
