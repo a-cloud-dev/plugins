@@ -6,4 +6,4 @@ The largest of the five: 14,000 lines of page. Less at once on the screen matter
 4. **Flows of every day:** create an issue, move it, find mine, plan the next sprint, comment with a mention.
 5. Later, if the code is on main: `membersOf` with groups.
 
-- **Reactions take any sign:** the server accepts any short text (up to 64 characters), no longer only its six; the page uses `Reactions` of the kit (level 112, in the main of a.cloud after the next batch; until then leave the old part as it is).
+- **Reactions take any sign:** the server accepts any short text (up to 64 characters), no longer only its six; the page uses `Reactions` of the kit (level 112, in main).

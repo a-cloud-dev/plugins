@@ -28,7 +28,7 @@ You work on ONE app of a.cloud: `plugins/<app>` in this repository. Four others 
 - Nothing is in use anywhere: old ways are deleted, not kept beside the new ones.
 
 ## State on 27 December 2026
-- Start from main of this repository (`df9b05c7`). a.cloud main is `14bfb1fe5` with kit 0.112.1, level 109; SDK main is `7037fc2`.
-- On their way into main: access to a thing (level 110), the bar for chosen things in a surface (111), one emoji picker with reactions (112). Until `sdk.commit` names them, take other points first.
+- Start from main of this repository (`a7a10723` or newer). a.cloud main is `ffdad7eea` with kit 0.117.2, level 113; SDK main is `64524e6`, and `sdk.commit` names it.
+- In main and ready to use: access to a thing (level 110), the bar for chosen things in a surface (111), one emoji picker with reactions (112), dialog fields that belong to a choice (113). On their way: pictures of files in rows and tiles, the place of a file, a menu entry that opens the file chooser.
 - Commit addresses: use the noreply address of your session, never a private one.
 - In page tests ask for the visit you mean (`page.visits.findLast(…)`), never for the last one: a read that waits for a pause can arrive after a Save.
