@@ -80,8 +80,8 @@ test('an undo asks the server and stays on the page', async () => {
   acted()
   const undo = { step: 's1', action: 'deleted', count: 1, name: 'Ida Lund' }
   const page = await people({ frame: { ...frame, undo } }, (visit) => (visit.path === '/undo' ? { value: { restored: 1, skipped: 0 } } : {}))
-  expect(words(page)).toContain('Deleted Ida Lund')
-  await page.press(page.find('Button', 'Undo'))
+  expect(page.find('Toast').props).toMatchObject({ message: 'Deleted Ida Lund', action: 'Undo' })
+  await page.fire(page.find('Toast'), 'action', null)
   expect(page.visits.map((visit) => visit.path)).toEqual(['/undo', '/'])
 })
 
@@ -169,9 +169,9 @@ test('a long action goes on by itself and adds up what was done', async () => {
   const answers: Reply['value'][] = [{ restored: 40, skipped: 1, rest: { step: 's', again: 'a', ids: [7, 8] } }, { restored: 2, skipped: 0 }]
   acted()
   const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame: { ...frame, undo: { step: 's', action: 'deleted', count: 42, name: '' } }, query, found })), visit: (visit) => (visit.path === '/undo' ? { value: answers.shift() } : {}) })
-  await page.press(page.find('Button', 'Undo'))
+  await page.fire(page.find('Toast'), 'action', null)
   expect(written(page).map((visit) => visit.data)).toEqual([{ step: 's' }, { step: 's', again: 'a', ids: [7, 8] }])
-  expect(told(page)).toContain('42')
+  expect(page.find('Toast').props.message).toBe(en['undo.some']?.replace('{n}', '1'))
 })
 
 test('a number found in a mail is added with one press and leaves the list', async () => {
@@ -251,8 +251,8 @@ test('an empty merge page offers the dismissed ones only when there are some', a
 test('an undo is offered only on the page it happened on, and only for what was done in this window', async () => {
   const offers = async (id: number, step: string) => {
     const undo = { step, action: 'created', count: 1, name: 'Ida Lund' }
-    const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame: { ...frame, undo }, person: { ...person, id } })) })
-    return words(page).includes('Created Ida Lund')
+    const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame: { ...frame, undo }, person: { ...person, id } })), visit: (visit) => ({ value: visit.path.endsWith('/history') ? { rows: [] } : [] }) })
+    return page.all('Toast').some((one) => one.props.message === 'Created Ida Lund')
   }
   await offers(1, 'before')
   acted()
@@ -260,4 +260,27 @@ test('an undo is offered only on the page it happened on, and only for what was 
   expect(await offers(2, 'elsewhere')).toBe(false)
   acted()
   expect([await offers(1, 'mine'), await offers(2, 'mine'), await offers(1, 'mine')]).toEqual([true, false, true])
+})
+
+test('a new label is named in a dialog, a taken name is told there', async () => {
+  const page = await people({ frame }, () => ({}))
+  await page.fire(page.find('NavSection', 'Labels'), 'action', null)
+  expect(page.find('Dialog', 'New label').props.open).toBe(true)
+  await page.change(page.find('TextField', 'Name of the label'), 'choir')
+  await page.press(page.find('Button', 'Save'))
+  expect(page.find('TextField', 'Name of the label').props.error).toBe('This label already exists.')
+  expect(written(page)).toEqual([])
+  await page.change(page.find('TextField', 'Name of the label'), 'Rowing')
+  await page.press(page.find('Button', 'Save'))
+  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/labels', data: { name: 'Rowing' } })
+  expect(page.all('Dialog').some((one) => one.props.title === 'New label')).toBe(false)
+})
+
+test('what went wrong is told without offering to undo something older', async () => {
+  acted()
+  const undo = { step: 's9', action: 'deleted', count: 1, name: 'Ida Lund' }
+  const page = await people({ frame: { ...frame, undo } }, (visit) => (visit.path === '/undo' ? { errors: { call: 'failed 0' } } : {}))
+  await page.fire(page.find('Toast'), 'action', null)
+  expect(page.all('Toast')).toHaveLength(1)
+  expect(page.find('Toast').props.action).toBeUndefined()
 })

@@ -1,6 +1,9 @@
 export const people: Record<string, string> = {
   locale: 'en',
   loading: 'Loading',
+  again: 'Try again',
+  lost: 'That did not work. Nothing was saved.',
+  'lost.offline': 'No connection. Nothing was saved.',
   'failed.offline': 'No connection. Try again.',
   'failed.right': 'You may not do this any more.',
   'failed.gone': 'This is not there any more.',

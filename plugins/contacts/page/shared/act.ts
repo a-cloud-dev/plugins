@@ -7,12 +7,14 @@ type Method = Parameters<ReturnType<typeof useVisit>>[0]
 
 export type Act = {
   run: (method: Method, path: string, data?: object, done?: string, options?: VisitOptions) => Promise<boolean>
+  set: (path: string, data: object, done?: string) => Promise<boolean>
   quiet: (method: Method, path: string, data: object) => Promise<boolean>
   tell: <T extends Json>(path: string, data: object, words: (value: T) => string) => Promise<boolean>
   ask: <T extends Json>(path: string, otherwise: T, silent?: boolean) => Promise<T>
   go: (path: string, data: object) => Promise<void>
   place: { current: string }
   message: string
+  again: (() => void) | undefined
   busy: boolean
   say: (message: string) => void
 }
@@ -28,13 +30,16 @@ export function reasonOf(t: (key: string) => string, errors: Record<string, stri
   return isCode ? t(REASONS[text] ?? 'failed') : text
 }
 
+const LOST: Record<string, string> = { 'failed 0': 'lost.offline', 'failed 500': 'lost', 'failed 502': 'lost', 'failed 503': 'lost', 'failed 504': 'lost' }
+
 export const formError = (t: (key: string) => string, { '': own, visit }: Record<string, string>): string | undefined => (visit === undefined ? own : reasonOf(t, { visit }))
 
 export function useAct(): Act {
   const t = useT()
   const visit = useVisit()
   const once = useCall()
-  const [message, say] = useState('')
+  const [{ message, again }, tellOf] = useState<Pick<Act, 'message' | 'again'>>({ message: '', again: undefined })
+  const say = (words: string) => tellOf({ message: words, again: undefined })
   const [busy, setBusy] = useState(false)
   const place = useRef('/')
   const isBegun = useRef(false)
@@ -54,7 +59,7 @@ export function useAct(): Act {
       answer = await once(method, path, found.rest)
     }
   }
-  const run: Act['run'] = async (method, path, data, done = '', options) => {
+  const send = async (method: Method, path: string, data?: object, done = '', options?: VisitOptions) => {
     setBusy(true)
     say('')
     const { errors } = await call(method, path, data)
@@ -62,7 +67,13 @@ export function useAct(): Act {
     if (failure === undefined || isBegun.current) await visit('get', place.current, undefined, options)
     setBusy(false)
     say(failure ?? done)
-    return failure === undefined
+    return { isDone: failure === undefined, lost: LOST[errors.visit ?? errors.call ?? ''] }
+  }
+  const run: Act['run'] = async (method, path, data, done = '', options) => (await send(method, path, data, done, options)).isDone
+  const set: Act['set'] = async (path, data, done) => {
+    const { isDone, lost } = await send('put', path, data, done)
+    if (lost !== undefined) tellOf({ message: t(lost), again: () => void set(path, data, done) })
+    return isDone
   }
   const quiet: Act['quiet'] = async (method, path, data) => {
     setBusy(true)
@@ -98,5 +109,5 @@ export function useAct(): Act {
     setBusy(false)
     say(reasonOf(t, errors) ?? '')
   }
-  return { run, go, place, quiet, tell, ask, message, busy, say }
+  return { run, set, go, place, quiet, tell, ask, message, again, busy, say }
 }

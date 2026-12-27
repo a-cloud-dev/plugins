@@ -1,7 +1,8 @@
-import { Button, Dialog, Menu, NameField, Row, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, Menu, Row, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { WriteTo } from './WriteTo.tsx'
 import type { Act } from '../shared/act.ts'
 import { fill, many } from '../shared/format.ts'
+import { NameDialog } from '../shared/NameDialog.tsx'
 import { listPath, withQuery } from '../shared/paths.ts'
 
 type Props = { name: string; count: number; act: Act }
@@ -11,8 +12,7 @@ export function LabelTools({ name, count: held, act }: Props) {
   const visit = useVisit()
   const [opened, open] = useState<'rename' | 'delete' | 'mail' | null>(null)
   const rename = async (wanted: string) => {
-    if (wanted.trim() === '' || wanted === name) return open(null)
-    if (await act.quiet('put', '/labels', { from: name, name: wanted })) await visit('get', listPath({ label: wanted.trim() }))
+    if (await act.quiet('put', '/labels', { from: name, name: wanted })) await visit('get', listPath({ label: wanted }))
   }
   const remove = async (contacts: boolean) => {
     if (await act.quiet('delete', '/labels', { name, contacts })) await visit('get', '/')
@@ -22,14 +22,13 @@ export function LabelTools({ name, count: held, act }: Props) {
     if (item === 'print') return void visit('get', withQuery('/print', { label: name }))
     if (item === 'rename' || item === 'mail' || item === 'delete') open(item)
   }
-  if (opened === 'rename') return <NameField label={t('label.rename')} initial={name} onSave={(wanted) => void rename(wanted)} onCancel={() => open(null)} />
   return (
     <>
       <Menu
         label={t('label.menu')}
         icon="tag"
         items={[
-          { id: 'mail', label: t('mail.write'), icon: 'inbox' },
+          { id: 'mail', label: t('mail.write'), icon: 'send' },
           { id: 'rename', label: t('label.rename'), icon: 'edit' },
           { id: 'export', label: t('export'), icon: 'download' },
           { id: 'print', label: t('print'), icon: 'print' },
@@ -37,6 +36,7 @@ export function LabelTools({ name, count: held, act }: Props) {
         ]}
         onChoose={choose}
       />
+      {opened === 'rename' ? <NameDialog title={t('label.rename')} label={t('label.name')} initial={name} busy={act.busy} onSave={(wanted) => void rename(wanted)} onClose={() => open(null)} /> : null}
       {opened === 'mail' ? <WriteTo path={withQuery('/addresses', { label: name })} act={act} onClose={() => open(null)} /> : null}
       <Dialog title={fill(t('label.delete.title'), { name })} open={opened === 'delete'} onClose={() => open(null)}>
         <Stack gap={3}>

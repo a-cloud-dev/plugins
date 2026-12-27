@@ -43,7 +43,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
     const [action = '', book = ''] = item.split(':', 2)
     if (action === 'history') onHistory()
     else if (action === 'delete') onDelete()
-    else if (action === 'hide') void act.run('put', '/hidden', { ids, on: !person.hidden }, t(person.hidden ? 'shown.done' : 'hidden.done'))
+    else if (action === 'hide') void act.set('/hidden', { ids, on: !person.hidden }, t(person.hidden ? 'shown.done' : 'hidden.done'))
     else if (action === 'print') void visit('get', withQuery('/print', { ids: String(person.id) }))
     else if (action === 'export') void act.go('/export', { ids: [person.id], format: 'vcard' })
     else if (action !== 'link') void carry(book, action === 'copy')
@@ -51,7 +51,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
   const moves = targets.flatMap((book) => [...(person.can_write ? [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }] : []), { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }])
   return (
     <>
-      {person.can_write ? <IconButton icon="star" label={t(person.fields.starred ? 'unstar' : 'star')} pressed={person.fields.starred} onPress={() => void act.run('put', '/star', { ids, on: !person.fields.starred })} /> : null}
+      {person.can_write ? <IconButton icon="star" label={t(person.fields.starred ? 'unstar' : 'star')} pressed={person.fields.starred} onPress={() => void act.set('/star', { ids, on: !person.fields.starred })} /> : null}
       {person.can_write ? (
         <Button variant="filled" onPress={() => void visit('get', `/c/${person.id}/edit`)}>
           {t('edit')}
@@ -121,7 +121,7 @@ function Open({ frame, person }: PersonData) {
       ) : null}
       {opened === 'history' ? <PersonHistory id={person.id} version={person.version} act={act} onClose={() => open(null)} /> : null}
       {person.can_write ? <Hotkey keys="e" label={t('edit')} onPress={() => void visit('get', `/c/${person.id}/edit`)} /> : null}
-      {person.can_write ? <Hotkey keys="s" label={t('star')} onPress={() => void act.run('put', '/star', { ids: [person.id], on: !person.fields.starred })} /> : null}
+      {person.can_write ? <Hotkey keys="s" label={t('star')} onPress={() => void act.set('/star', { ids: [person.id], on: !person.fields.starred })} /> : null}
       <Hotkey keys="escape" label={t('back')} onPress={() => (opened === null ? void visit('get', lastList()) : open(null))} />
     </Frame>
   )

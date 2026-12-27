@@ -72,3 +72,24 @@ test('with people chosen beyond this page only the label of the list is ticked',
   expect(page.find('SelectionBar').props.count).toBe(3)
   expect(ticks(page)).toEqual([['Choir', false], ['Work', true]])
 })
+
+test('labels that did not reach the server are told and sent again with one press', async () => {
+  let isOffline = true
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame, query, found })), visit: (visit) => (isOffline && visit.method === 'put' ? { errors: { visit: 'failed 0' } } : {}) })
+  await page.fire(page.find('Table', 'Contacts'), 'select', ['3'])
+  await page.fire(page.find('Checkbox', 'Work'), 'change', true)
+  await page.press(page.find('Button', 'Done'))
+  expect(page.find('Toast').props).toEqual({ message: 'No connection. Nothing was saved.', action: 'Try again' })
+  isOffline = false
+  await page.fire(page.find('Toast'), 'action', null)
+  expect(sent(page)).toEqual([{ ids: [3], add: ['Work'], remove: [] }, { ids: [3], add: ['Work'], remove: [] }])
+  expect(page.all('Toast')).toHaveLength(0)
+})
+
+test('what is not allowed is told without a second try', async () => {
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame, query, found })), visit: (visit) => (visit.method === 'put' ? { errors: { visit: 'failed 403' } } : {}) })
+  await page.fire(page.find('Table', 'Contacts'), 'select', ['3'])
+  await page.fire(page.find('Checkbox', 'Work'), 'change', true)
+  await page.press(page.find('Button', 'Done'))
+  expect(page.find('Toast').props.action).toBeUndefined()
+})
