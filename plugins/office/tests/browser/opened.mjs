@@ -35,7 +35,7 @@ export async function opened(file, drawn, name = '', words = true, at = '', prep
 }
 
 export async function savedFrom(at) {
-  await at.page.keyboard.press('Control+s')
+  await at.page.keyboard.press('ControlOrMeta+s')
   const uploads = () => at.frame.locator('body').evaluate(() => window.uploads)
   while (!(await uploads()).length) await at.page.waitForTimeout(20)
   return (await uploads()).at(-1)

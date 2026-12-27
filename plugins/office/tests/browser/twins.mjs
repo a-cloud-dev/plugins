@@ -51,7 +51,7 @@ test('words on a slide are as wide as in PowerPoint', async () => {
   await keyboard.type('n'.repeat(20))
   const found = {}
   for (const family of Object.keys(BOLD)) {
-    await keyboard.press('Control+a')
+    await keyboard.press('ControlOrMeta+a')
     await font.fill(family)
     await font.press('Enter')
     await at.page.waitForTimeout(900)

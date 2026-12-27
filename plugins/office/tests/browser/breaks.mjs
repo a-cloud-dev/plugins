@@ -53,7 +53,7 @@ test('a set page break follows the pointer and is written into the file', async 
   }
   await cell('A1:C40')
   await at.page.keyboard.type('Tee')
-  await at.page.keyboard.press('Control+Enter')
+  await at.page.keyboard.press('ControlOrMeta+Enter')
   await cell('A12')
   await at.tab('Seitenlayout')
   await at.press('Umbrüche')

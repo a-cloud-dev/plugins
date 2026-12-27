@@ -2,6 +2,7 @@ import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { OpenFile } from './core/file.ts'
+import { menuByKey } from './core/menukey.ts'
 import { LocaleContext } from './core/words.ts'
 import './editor.css'
 import './backstage.css'
@@ -36,6 +37,7 @@ function Editor({ surface }: { surface: Area }) {
 export default function draw(surface: Area): void {
   const root = document.createElement('div')
   root.id = 'office'
+  document.addEventListener('keydown', menuByKey)
   document.body.append(root)
   createRoot(root).render(<Editor surface={surface} />)
 }

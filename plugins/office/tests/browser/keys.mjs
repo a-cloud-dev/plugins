@@ -10,7 +10,7 @@ const until = async (page, ready) => {
 test('closing a pane gives the keys back to the file, in all three apps', async () => {
   const sheet = await opened('blank-de.xlsx', '.cells canvas')
   const { keyboard } = sheet.page
-  await keyboard.press('Control+f')
+  await keyboard.press('ControlOrMeta+f')
   await sheet.frame.locator('.pane').getByRole('button', { name: 'Schließen' }).click()
   await keyboard.type('12')
   await keyboard.press('Enter')
@@ -18,7 +18,7 @@ test('closing a pane gives the keys back to the file, in all three apps', async 
   await sheet.page.close()
   for (const [file, drawn] of [['blank-de.docx', '.sheet'], ['pitch-de.pptx', '.stage']]) {
     const at = await opened(file, drawn)
-    await at.page.keyboard.press('Control+f')
+    await at.page.keyboard.press('ControlOrMeta+f')
     await at.frame.locator('.pane').getByRole('button', { name: 'Schließen' }).click()
     await until(at.page, () => at.frame.locator('body').evaluate(() => document.activeElement?.tagName === 'TEXTAREA'))
     await at.page.close()
@@ -29,18 +29,18 @@ test('the usual keys of a spreadsheet work: formats, F4 again, plus and minus as
   const at = await opened('blank-de.xlsx', '.cells canvas')
   const { keyboard } = at.page
   await keyboard.type('1234,5')
-  await keyboard.press('Control+Enter')
-  await keyboard.press('Control+Shift+Digit4')
+  await keyboard.press('ControlOrMeta+Enter')
+  await keyboard.press('ControlOrMeta+Shift+Digit4')
   await keyboard.press('ArrowDown')
   await keyboard.type('Summe')
-  await keyboard.press('Control+Enter')
-  await keyboard.press('Control+Shift+F')
+  await keyboard.press('ControlOrMeta+Enter')
+  await keyboard.press('ControlOrMeta+Shift+F')
   await keyboard.press('ArrowRight')
   await keyboard.type('noch eine')
-  await keyboard.press('Control+Enter')
+  await keyboard.press('ControlOrMeta+Enter')
   await keyboard.press('F4')
   const dialog = at.frame.getByRole('dialog')
-  for (const [keys, title] of [['Control+-', 'Zellen löschen'], ['Control++', 'Zellen einfügen'], ['F5', 'Gehe zu'], ['Control+l', 'Tabelle erstellen']]) {
+  for (const [keys, title] of [['ControlOrMeta+-', 'Zellen löschen'], ['ControlOrMeta++', 'Zellen einfügen'], ['F5', 'Gehe zu'], ['ControlOrMeta+l', 'Tabelle erstellen']]) {
     await keyboard.press(keys)
     await dialog.getByText(title).first().waitFor()
     await keyboard.press('Escape')
@@ -61,11 +61,11 @@ test('the cell above gives its formula or its value by key', async () => {
   const { keyboard } = at.page
   await keyboard.type('=2+3')
   await keyboard.press('Enter')
-  await keyboard.press('Control+,')
+  await keyboard.press('ControlOrMeta+,')
   const written = at.frame.locator('.cell-input textarea')
   await until(at.page, async () => (await written.inputValue()) === '=2+3')
   await keyboard.press('Enter')
-  await keyboard.press('Control+Shift+;')
+  await keyboard.press('ControlOrMeta+Shift+;')
   await until(at.page, async () => (await written.inputValue()) === '5')
   await keyboard.press('Enter')
   const cells = part(await savedFrom(at), 'xl/worksheets/sheet1.xml')
@@ -79,7 +79,7 @@ test('signs come by key in a document: a hyphen that holds and a sign by its num
   const at = await opened('blank-de.docx', '.sheet')
   const { keyboard } = at.page
   await keyboard.type('E')
-  await keyboard.press('Control+Shift+_')
+  await keyboard.press('ControlOrMeta+Shift+_')
   await keyboard.type('Mail 20ac')
   await keyboard.press('Alt+x')
   const text = part(await savedFrom(at), 'word/document.xml')
@@ -112,7 +112,7 @@ test('Ctrl+F2 prints in all three apps', async () => {
     await at.frame.locator('body').evaluate(() => {
       new MutationObserver(() => document.querySelector('.printed') && (document.body.dataset.printed = 'yes')).observe(document.body, { childList: true, subtree: true })
     })
-    await at.page.keyboard.press('Control+F2')
+    await at.page.keyboard.press('ControlOrMeta+F2')
     await until(at.page, () => at.frame.locator('body').evaluate((body) => body.dataset.printed === 'yes'))
     await at.page.close()
   }
@@ -127,16 +127,36 @@ test('the menu of a cell opens by key beside the cell', async () => {
   await at.page.close()
 })
 
+test('the menu opens by key in a text, on a slide, in the list of slides and on the tab of a sheet', async () => {
+  const menu = async (at) => {
+    await at.page.keyboard.press('Shift+F10')
+    await at.frame.locator('.entry:focus').waitFor()
+    await at.page.keyboard.press('Escape')
+  }
+  for (const [file, drawn, places] of [
+    ['letter-de.docx', '.sheet', ['.typing']],
+    ['pitch-de.pptx', '.stage', ['.typing', '.slides']],
+    ['blank-de.xlsx', '.cells canvas', ['[data-sheet="0"]']],
+  ]) {
+    const at = await opened(file, drawn)
+    for (const place of places) {
+      await at.frame.locator(place).focus()
+      await menu(at)
+    }
+    await at.page.close()
+  }
+})
+
 test('the German keys for bold, italic and underlined work in documents and presentations', async () => {
   const word = await opened('blank-de.docx', '.sheet')
-  for (const letter of ['F', 'K', 'U']) await word.page.keyboard.press(`Control+Shift+${letter}`)
+  for (const letter of ['F', 'K', 'U']) await word.page.keyboard.press(`ControlOrMeta+Shift+${letter}`)
   await word.page.keyboard.type('Wichtig')
   const text = part(await savedFrom(word), 'word/document.xml')
   for (const mark of ['<w:b/>', '<w:i/>', '<w:u ']) assert.ok(text.includes(mark), mark)
   await word.page.close()
   const slides = await opened('pitch-de.pptx', '.stage')
   await slides.page.keyboard.press('Tab')
-  for (const letter of ['F', 'K', 'U']) await slides.page.keyboard.press(`Control+Shift+${letter}`)
+  for (const letter of ['F', 'K', 'U']) await slides.page.keyboard.press(`ControlOrMeta+Shift+${letter}`)
   for (const name of ['Kursiv', 'Unterstrichen']) await until(slides.page, async () => (await slides.frame.locator('.panel').getByRole('button', { name, exact: true }).first().getAttribute('aria-pressed')) === 'true')
   assert.deepEqual([...word.refused, ...slides.refused], [])
   await slides.page.close()
@@ -151,7 +171,7 @@ test('F8 extends the selection without holding Shift, Shift+F4 finds the next ce
     await keyboard.type(word)
     await keyboard.press('Enter')
   }
-  await keyboard.press('Control+Home')
+  await keyboard.press('ControlOrMeta+Home')
   await keyboard.press('F8')
   await status.getByText('Markierung erweitern').waitFor()
   await keyboard.press('ArrowDown')
@@ -208,13 +228,13 @@ test('everything chosen in a long text marks only the pages in sight', async () 
     field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
   })
   await at.frame.getByText(/^Seite \d+ von [2-9]\d$/).waitFor()
-  await at.page.keyboard.press('Control+a')
+  await at.page.keyboard.press('ControlOrMeta+a')
   const marks = at.frame.locator('.marked')
   await marks.first().waitFor()
   const count = await marks.count()
   assert.ok(count > 20 && count < 300, `${count} marks`)
-  await at.page.keyboard.press('Control+Home')
-  await at.page.keyboard.press('Control+a')
+  await at.page.keyboard.press('ControlOrMeta+Home')
+  await at.page.keyboard.press('ControlOrMeta+a')
   await at.frame.locator('.pages').evaluate((pages) => (pages.scrollTop = 0))
   await marks.first().waitFor()
   await at.page.close()

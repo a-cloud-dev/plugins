@@ -14,8 +14,8 @@ test('a cell that has a comment is answered, never written over, and a note is e
     await window.waitFor({ state: 'detached' })
     return held
   }
-  await write('Control+Shift+F2', 'Neuer Kommentar', 'Stimmt das?')
-  await write('Control+Shift+F2', /antworten/i, 'Ja.')
+  await write('ControlOrMeta+Shift+F2', 'Neuer Kommentar', 'Stimmt das?')
+  await write('ControlOrMeta+Shift+F2', /antworten/i, 'Ja.')
   await write('Shift+F2', /antworten/i, 'Danke.')
   await keyboard.press('ArrowDown')
   await write('Shift+F2', 'Neue Notiz', 'Bis Freitag')

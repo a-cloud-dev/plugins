@@ -35,7 +35,7 @@ test('a right click beside the selection means the word under the pointer', asyn
   await mouse.click(second.x + second.width / 2, second.y + second.height / 2, { button: 'right' })
   await at.frame.getByRole('menuitem', { name: 'vielleicht', exact: true }).click()
   await until(() => waves.count(), 1, at.page)
-  await keyboard.press('Control+a')
+  await keyboard.press('ControlOrMeta+a')
   await at.frame.locator('.pages .marked').first().waitFor()
   await mouse.click(first.x + first.width / 2, first.y + first.height / 2, { button: 'right' })
   await at.frame.getByRole('menuitem', { name: 'Kopieren' }).waitFor()

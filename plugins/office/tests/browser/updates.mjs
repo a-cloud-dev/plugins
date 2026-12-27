@@ -11,7 +11,7 @@ test('after an update of the app a document is saved and asks for the new one in
   const at = await opened('essay-de.docx', '.sheet', 'Ada')
   await joined(at)
   await at.page.waitForTimeout(1500)
-  await at.page.keyboard.press('Control+End')
+  await at.page.keyboard.press('ControlOrMeta+End')
   await update(at)
   for (let round = 0; round < 6; round += 1) {
     await at.page.keyboard.type('Boot ')
@@ -40,7 +40,7 @@ test('after an update of the app a slide is written on where the caret stood', a
   await at.page.waitForTimeout(1500)
   const board = await at.frame.locator('.board').boundingBox()
   await at.page.mouse.dblclick(board.x + board.width / 2, board.y + board.height * 0.4)
-  await at.page.keyboard.press('Control+Home')
+  await at.page.keyboard.press('ControlOrMeta+Home')
   for (let step = 0; step < 3; step += 1) await at.page.keyboard.press('ArrowRight')
   await update(at)
   const [slide, chosen, text] = JSON.parse(await asked(at))

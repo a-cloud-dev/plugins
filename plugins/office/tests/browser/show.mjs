@@ -63,7 +63,7 @@ test('a running show stays on its slide and shows what another changes, and the 
   const picture = show.locator('.picture > canvas').first()
   const look = () => picture.evaluate((one) => one.toDataURL())
   await show.getByRole('img', { name: 'Folie 2: Problem' }).waitFor()
-  await ada.page.keyboard.press('Control+p')
+  await ada.page.keyboard.press('ControlOrMeta+p')
   const box = await picture.boundingBox()
   await ada.page.mouse.move(box.x + 100, box.y + 100)
   await ada.page.mouse.down()

@@ -48,7 +48,7 @@ test('margins are pulled on both rulers, one press of undo takes one of them bac
   await drag(at.page, at.frame.getByRole('slider', { name: 'Linker Seitenrand' }), [-38, 0])
   await reaches('Linker Seitenrand', quarter(left - 1))
   await at.frame.locator('.typing').focus()
-  await at.page.keyboard.press('Control+z')
+  await at.page.keyboard.press('ControlOrMeta+z')
   await reaches('Linker Seitenrand', left)
   assert.equal(await value('Oberer Seitenrand'), quarter(top + 1))
   await at.frame.getByRole('slider', { name: 'Unterer Seitenrand' }).focus()

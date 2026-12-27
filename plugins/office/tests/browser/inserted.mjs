@@ -11,7 +11,7 @@ test('what is put into a German document speaks German, and every date of the me
     await at.press(menu)
     await at.frame.getByRole('menuitem', { name: item, exact: true }).click()
     await at.frame.getByRole('menuitem').first().waitFor({ state: 'detached' })
-    await at.page.keyboard.press('Control+End')
+    await at.page.keyboard.press('ControlOrMeta+End')
   }
   await at.tab('Einfügen')
   await at.press('Datum und Uhrzeit')
