@@ -2,15 +2,17 @@ include = ["../../../kit/pdf/licences/data.toml"]
 
 [[built]]
 file = "../surface/assets/view.wasm"
+also = ["../surface/assets/view.js"]
 from = "../../../kit/pdf"
 
 [[built]]
 file = "../surface/assets/editor.wasm"
+also = ["../surface/assets/editor.js"]
 from = "../../../kit/pdf"
 
 [[data]]
 name = "Tesseract, its language models and what the engine that reads scanned pages is built with"
 source = "https://github.com/naptha/tesseract.js-core, https://github.com/tesseract-ocr/tessdata_fast"
 licence = "Apache-2.0 and the licences in the texts"
-files = ["../surface/assets/reader.wasm", "../surface/assets/*.bin"]
+files = ["../surface/assets/reader.wasm", "../surface/assets/reader.js", "../surface/assets/deu.bin", "../surface/assets/eng.bin", "../surface/assets/fra.bin", "../surface/assets/ita.bin", "../surface/assets/nld.bin", "../surface/assets/pol.bin", "../surface/assets/por.bin", "../surface/assets/spa.bin", "../surface/assets/tur.bin"]
 texts = ["../../../kit/pdf/licences/reading/emscripten.txt", "../../../kit/pdf/licences/reading/giflib.txt", "../../../kit/pdf/licences/reading/leptonica.txt", "../../../kit/pdf/licences/reading/libcxx.txt", "../../../kit/pdf/licences/reading/libjpeg.txt", "../../../kit/pdf/licences/reading/libpng.txt", "../../../kit/pdf/licences/reading/libtiff.txt", "../../../kit/pdf/licences/reading/libwebp.txt", "../../../kit/pdf/licences/reading/musl.txt", "../../../kit/pdf/licences/reading/openlibm.txt", "../../../kit/pdf/licences/reading/tesseract.txt", "../../../kit/pdf/licences/reading/zlib.txt"]
