@@ -69,7 +69,7 @@ async function noted(host: Host, { page, x, y }: Spot): Promise<void> {
   takeTool(host, 'select')
   if (!made) return
   openRail(host, 'comments')
-  host.frame.set({ comment: made, writing: true })
+  host.frame.set({ comment: made, writing: 'text' })
 }
 
 async function signed({ session, frame }: Host, { page, x, y }: Spot): Promise<void> {

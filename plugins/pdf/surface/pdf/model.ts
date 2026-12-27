@@ -81,6 +81,13 @@ export const reached = (to: Goal | null): to is { page: number; y: number } => t
 export const sameComment = (a: { page: number; index: number }, b: { page: number; index: number } | null): boolean => b !== null && a.page === b.page && a.index === b.index
 const SPOT = 0.5
 
+export function keysOf(comments: readonly Comment[]): string[] {
+  const named = comments.map(({ page, name }) => (name ? `${page} ${name}` : null))
+  const seen = new Set<string | null>()
+  const twice = new Set(named.filter((name) => seen.has(name) || !seen.add(name)))
+  return comments.map(({ page, index }, at) => (named[at] && !twice.has(named[at]) ? named[at] : `${page}.${index}`))
+}
+
 export function foundAgain(was: Comment | undefined, now: readonly Comment[]): Comment | null {
   if (!was) return null
   const like = now.filter(({ page, kind, author, text }) => page === was.page && kind === was.kind && author === was.author && text === was.text)

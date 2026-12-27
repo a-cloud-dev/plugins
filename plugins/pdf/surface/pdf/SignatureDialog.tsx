@@ -5,6 +5,7 @@ import { takeTool, useHost, type Signature } from './host.ts'
 import type { Point } from './model.ts'
 import { pathOf } from './Sheet.tsx'
 import { textOf } from './signature.ts'
+import { signIn } from './signing.ts'
 
 const WIDE = 420
 const HIGH = 160
@@ -37,12 +38,14 @@ export function SignatureDialog() {
     const box = event.currentTarget.getBoundingClientRect()
     return [((event.clientX - box.left) / box.width) * WIDE, ((event.clientY - box.top) / box.height) * HIGH]
   }
-  const close = () => host.frame.set({ dialog: null })
+  const close = () => host.frame.set({ dialog: null, signing: null })
   const keep = () => {
     const signature = way === 'type' ? (text.trim() ? { text: text.trim() } : null) : strokes.some((stroke) => stroke.length > 1) ? trimmed(strokes) : null
     if (!signature) return
-    host.frame.set({ signature, dialog: null, panel: 'sign' })
+    const { signing, panel } = host.frame.get()
+    host.frame.set({ signature, dialog: null, panel: signing ? panel : 'sign' })
     if (keeping) host.surface.send('signature', textOf(signature))
+    if (signing) return void signIn(host, signing)
     takeTool(host, 'sign')
   }
   return (

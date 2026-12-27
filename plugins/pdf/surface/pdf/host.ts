@@ -9,7 +9,10 @@ import type { Allows, Box, Change, FieldKind, Goal, Hit, Look, Piece, Tool, Link
 import type { Session, State } from './session.ts'
 import type { Habits } from './habits.ts'
 import type { Path } from './measuring.ts'
+import type { PlaceKeeper } from './place.ts'
 import type { OwnStamp } from './stamps.ts'
+import type { RemarkKind } from './remark.ts'
+import type { SignPlace } from './signing.ts'
 
 export type Panel = 'all' | 'comment' | 'edit' | 'pages' | 'sign' | 'form' | 'combine' | 'export' | 'compress' | 'protect' | 'redact' | 'compare' | 'access' | 'press' | 'scan' | 'measure'
 export type Rail = 'comments' | 'bookmarks' | 'pages' | 'attachments' | null
@@ -30,10 +33,11 @@ export type Frame = {
   looks: Looks
   size: number
   comment: { page: number; index: number } | null
-  writing: boolean
+  writing: RemarkKind | null
   dialog: string | null
   search: Searching
   signature: Signature
+  signing: SignPlace | null
   stamps: readonly OwnStamp[]
   habits: Habits
   stamp: { name: string; color: string; own?: OwnStamp | undefined }
@@ -74,10 +78,11 @@ const FIRST: Frame = {
   },
   size: 12,
   comment: null,
-  writing: false,
+  writing: null,
   dialog: null,
   search: { open: false, words: '', exact: false, whole: false, hits: [], at: -1, done: 0, running: false, replacing: false, put: '', resume: null },
   signature: null,
+  signing: null,
   stamps: [],
   habits: {},
   stamp: { name: 'Approved', color: '#1f9d55' },
@@ -101,6 +106,7 @@ export type Host = {
   saving: Saving
   live: Together
   frame: Store<Frame>
+  place: PlaceKeeper
   go: (to: { page: number; y?: number; box?: readonly number[] }) => void
   follow: (to: Goal | null) => void
   print: () => void
@@ -108,7 +114,7 @@ export type Host = {
 
 export const HostContext = createContext<Host | null>(null)
 
-export const newFrame = (signature: Signature, stamps: readonly OwnStamp[], habits: Habits): Store<Frame> => new Store<Frame>({ ...FIRST, signature, stamps, habits, panel: innerWidth >= 1100 ? 'all' : null })
+export const newFrame = (kept: Pick<Frame, 'signature' | 'stamps' | 'habits' | 'page'>): Store<Frame> => new Store<Frame>({ ...FIRST, ...kept, panel: innerWidth >= 1100 ? 'all' : null })
 
 export function useHost(): Host {
   const host = use(HostContext)

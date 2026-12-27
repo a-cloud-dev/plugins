@@ -35,6 +35,11 @@ mod screens {
     }
 
     #[data]
+    struct Stopped {
+        page: i32,
+    }
+
+    #[data]
     struct Copy {
         folder: Option<String>,
     }
@@ -120,6 +125,12 @@ mod screens {
     #[post("/edit/{file}/seen")]
     fn seen(file: String) -> Result<Answer> {
         model::remember(&work::openable(&file)?)?;
+        Ok(done())
+    }
+
+    #[post("/edit/{file}/place")]
+    fn place(file: String, stopped: Json<Stopped>) -> Result<Answer> {
+        work::keep_page(&file, stopped.page)?;
         Ok(done())
     }
 

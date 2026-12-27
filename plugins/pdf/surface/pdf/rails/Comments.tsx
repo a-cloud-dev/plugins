@@ -1,12 +1,13 @@
 import { CheckCheck, CornerDownRight, Ellipsis, FileDown } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useWords } from '../../core/words.ts'
+import { useWords, type Words } from '../../core/words.ts'
 import { IconButton } from '../../ui/Button.tsx'
 import { Popup } from '../../ui/Popup.tsx'
-import { ownKeys, useDraft } from '../draft.ts'
+import { endsWriting, ownKeys, useDraft } from '../draft.ts'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import { kindOf, removeComment } from '../layers/Annotations.tsx'
-import { sameComment, type Comment } from '../model.ts'
+import { keysOf, sameComment, type Comment } from '../model.ts'
+import { Remark, type RemarkKind } from '../remark.ts'
 import { inOrder, ORDERS, timeOf, type Order } from '../sorting.ts'
 import { stemOf } from '../panels/ExportPanel.tsx'
 import { summaryOf, withWords, type Told } from '../summary.ts'
@@ -20,28 +21,45 @@ export function dateOf(pdf: string | null, locale: string): string {
   return at === null ? '' : new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(at)
 }
 
-function Writing({ start, words, onKeep, onLeave }: { start: string; words: readonly [string, string]; onKeep: (text: string) => void; onLeave: () => void }) {
+type Opened = { comment: Comment; kind: RemarkKind; words: Words; onHeld: (held: Comment | null) => void; onLeave: () => void }
+
+function Writing({ comment, kind, words, onHeld, onLeave }: Opened) {
+  const { session } = useHost()
   const say = useWords()
-  const { text, write, finish, drop } = useDraft(start, (words) => onKeep(words.trim()))
-  const leave = () => (drop(), onLeave())
-  const keep = () => (finish(), onLeave())
+  const [remark] = useState(() => new Remark(session, comment, kind))
+  const start = kind === 'text' ? (comment.text ?? '') : ''
+  const save = async (text: string) => {
+    const isKept = await remark.write(text)
+    onHeld(remark.held)
+    return isKept
+  }
+  const { draft, text, write, finish } = useDraft(start, save, true)
+  const keep = async () => {
+    await draft.keep(true)
+    if (!draft.changed) onLeave()
+  }
+  const leave = async () => {
+    await finish()
+    await remark.takeBack()
+    draft.begin(draft.text)
+    onLeave()
+  }
   return (
     <Form
       aria-label={say(words)}
-      onSubmit={keep}
+      onSubmit={() => void keep()}
       onKeyDown={(event) => {
         ownKeys(event)
-        if (event.key === 'Escape') leave()
-        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) keep()
+        if (endsWriting(event)) void keep()
       }}
     >
       <textarea autoFocus rows={3} aria-label={say(words)} placeholder={say(words)} value={text} onChange={(event) => write(event.currentTarget.value)} />
       <footer>
-        <button type="button" onClick={leave}>
+        <button type="button" onClick={() => void leave()}>
           {say(['Cancel', 'Abbrechen'])}
         </button>
         <button type="submit" className="filled">
-          {say(['Keep', 'Übernehmen'])}
+          {say(['Done', 'Fertig'])}
         </button>
       </footer>
     </Form>
@@ -85,19 +103,17 @@ function Thread({ comment, answers }: { comment: Comment; answers: readonly Comm
   const may = useMay('comment')
   const box = useRef<HTMLLIElement>(null)
   const chosen = useFrame((frame) => sameComment(comment, frame.comment))
-  const wanted = useFrame((frame) => frame.writing && sameComment(comment, frame.comment))
-  const [writing, setWriting] = useState<'text' | 'answer' | null>(null)
+  const open = useFrame((frame) => (sameComment(comment, frame.comment) ? frame.writing : null))
+  const [own, setOwn] = useState<Comment | null>(null)
   const { page, index } = comment
   useEffect(() => void (chosen && box.current?.scrollIntoView({ block: 'nearest' })), [chosen])
-  const open = wanted ? 'text' : writing
-  const leave = () => {
-    setWriting(null)
-    host.frame.set({ writing: false })
+  const write = (writing: RemarkKind) => () => {
+    setOwn(null)
+    host.frame.set({ comment: { page, index }, writing })
   }
-  const keep = (text: string) => {
-    leave()
-    const there = host.session.store.get().view.comments.find((entry) => sameComment(entry, comment))
-    if (text && there?.kind === comment.kind && there.text === comment.text) void host.session.act({ on: 'comment', do: open === 'answer' ? 'answer' : 'write', page, index, text })
+  const leave = () => {
+    setOwn(null)
+    host.frame.set({ writing: null })
   }
   const jump = () => {
     host.frame.set({ comment: { page, index }, tool: 'select' })
@@ -112,8 +128,8 @@ function Thread({ comment, answers }: { comment: Comment; answers: readonly Comm
           {say(kindOf(comment))} · {dateOf(comment.changed, say(['en', 'de']))}
         </small>
       </button>
-      {open === 'text' ? <Writing start={comment.text ?? ''} words={['Write a comment', 'Kommentar schreiben']} onKeep={keep} onLeave={leave} /> : comment.text ? <p>{comment.text}</p> : null}
-      {answers.map((answer) => (
+      {open === 'text' ? <Writing key="text" comment={comment} kind="text" words={['Write a comment', 'Kommentar schreiben']} onHeld={() => undefined} onLeave={leave} /> : comment.text ? <p>{comment.text}</p> : null}
+      {answers.filter((answer) => open !== 'answer' || !sameComment(answer, own)).map((answer) => (
         <div key={answer.index} className="answer">
           <CornerDownRight size={14} aria-hidden />
           <p>
@@ -121,14 +137,14 @@ function Thread({ comment, answers }: { comment: Comment; answers: readonly Comm
           </p>
         </div>
       ))}
-      {open === 'answer' ? <Writing start="" words={['Write an answer', 'Antwort schreiben']} onKeep={keep} onLeave={leave} /> : null}
+      {open === 'answer' ? <Writing key="answer" comment={comment} kind="answer" words={['Write an answer', 'Antwort schreiben']} onHeld={setOwn} onLeave={leave} /> : null}
       {may && !open ? (
         <footer>
-          <button type="button" onClick={() => setWriting('answer')}>
+          <button type="button" onClick={write('answer')}>
             {say(['Answer', 'Antworten'])}
           </button>
           {comment.state === 'Completed' ? <CheckCheck size={16} aria-label={say(['Done', 'Erledigt'])} /> : null}
-          <More comment={comment} onWrite={() => setWriting('text')} />
+          <More comment={comment} onWrite={write('text')} />
         </footer>
       ) : null}
     </li>
@@ -161,6 +177,7 @@ export function Comments() {
     return at === null ? say(['No date', 'Ohne Datum']) : new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(at)
   }
   const told = () => threads.map((thread) => ({ ...thread, heading: headingOf(thread.comment) }))
+  const keys = keysOf(threads.map(({ comment }) => comment))
   const headings = threads.slice(0, shown).map(({ comment }) => headingOf(comment))
   if (threads.length === 0 && !words && !open) return <p className="empty">{say(['No comments yet. Choose a text and press “Highlight”, or press S and click on the page.', 'Noch keine Kommentare. Wähle einen Text und drücke „Hervorheben“, oder drücke S und klicke auf die Seite.'])}</p>
   return (
@@ -184,7 +201,7 @@ export function Comments() {
       </div>
       <ol className="threads">
         {threads.slice(0, shown).map(({ comment, answers }, at) => (
-          <Entry key={`${comment.page}.${comment.index}`} heading={headings[at] === headings[at - 1] ? null : (headings[at] ?? null)}>
+          <Entry key={keys[at]} heading={headings[at] === headings[at - 1] ? null : (headings[at] ?? null)}>
             <Thread comment={comment} answers={answers} />
           </Entry>
         ))}

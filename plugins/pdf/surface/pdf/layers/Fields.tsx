@@ -3,36 +3,56 @@ import { useWords } from '../../core/words.ts'
 import { useDraft } from '../draft.ts'
 import { isRefusedValue, refusalOf, typed } from '../formats.ts'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
-import type { Field, FieldPlace } from '../model.ts'
+import type { Field, FieldPlace, Order, Tool } from '../model.ts'
 import { placedStyle } from '../Sheet.tsx'
+import { isSignedOver, signIn } from '../signing.ts'
 
 type Props = { field: Field; place: FieldPlace; style: CSSProperties; scale: number }
+
+const shownOf = (field: Field): string => {
+  const own = typed(field)
+  return field.options.find(({ value }) => value === own)?.name ?? own
+}
 
 function useWriting(field: Field) {
   const { session, frame } = useHost()
   const say = useWords()
-  const own = typed(field)
-  const kept = field.options.find(({ value }) => value === own)?.name ?? own
+  const kept = shownOf(field)
   const [writing, setWriting] = useState(false)
   const box = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
-  const draft = useDraft(kept, async (words) => {
-    const acted = await (field.kind === 'choice' ? session.act({ on: 'form', do: 'choose', name: field.name, values: [exportOf(field, words)] }) : session.act({ on: 'form', do: 'write', name: field.name, text: words }))
-    const { refused } = session.store.get()
-    if (acted) return
-    draft.begin(kept)
-    if (refused === null || !isRefusedValue(refused)) return
-    session.store.set({ refused: null })
-    frame.set({ told: say(refusalOf(field, words, refused)) })
-  })
-  const { begin } = draft
-  useEffect(() => begin(kept), [begin, kept])
-  useLayoutEffect(() => void (writing && field.reads !== null && box.current?.select()), [writing, field.reads])
+  const keptNow = (fields: readonly Field[]) => shownOf(fields.find(({ name }) => name === field.name) ?? field)
+  const held = useDraft(
+    kept,
+    async (words, isTyping) => {
+      let cause: string | null = null
+      const order: Order = field.kind === 'choice' ? { on: 'form', do: 'choose', name: field.name, values: [exportOf(field, words)] } : { on: 'form', do: 'write', name: field.name, text: words }
+      const acted = await session.act(order, undefined, (refused) => (cause = refused))
+      if (acted) return keptNow(acted.view.fields)
+      const isValue = isRefusedValue(cause)
+      if (isTyping && isValue) return false
+      begin(kept)
+      if (isValue) frame.set({ told: say(refusalOf(field, words, cause ?? '')) })
+      else if (cause) session.refuse(cause)
+      return true
+    },
+    true,
+  )
+  const { draft, text, begin, write } = held
+  useEffect(() => void (draft.takes(kept, document.activeElement === box.current) && begin(kept)), [begin, draft, kept])
+  useLayoutEffect(() => void (writing && field.reads !== null && box.current?.select()), [writing])
+  const leave = async () => {
+    await new Promise((resolve) => setTimeout(resolve))
+    await draft.keep(!document.hasFocus())
+    if (draft.changed || document.activeElement === box.current) return
+    setWriting(false)
+    if (draft.takes(kept, false)) begin(keptNow(session.store.get().view.fields))
+  }
   return {
     ref: box,
-    value: (writing && !field.readOnly) || draft.text !== kept ? draft.text : (field.reads ?? draft.text),
-    write: draft.write,
+    value: (writing && !field.readOnly) || text !== kept ? text : (field.reads ?? text),
+    write,
     onFocus: () => setWriting(!field.readOnly),
-    onBlur: () => (setWriting(false), draft.finish()),
+    onBlur: () => void leave(),
   }
 }
 
@@ -101,10 +121,11 @@ const LEAST = 4
 function SignField({ field, place, style }: Props) {
   const host = useHost()
   const say = useWords()
-  if (Math.min(place.box[2], place.box[3]) < LEAST) return null
+  const isDone = useSession(({ view }) => isSignedOver(view.comments, place.page, place.box))
+  if (isDone || Math.min(place.box[2], place.box[3]) < LEAST) return null
   if (field.signed) return <button type="button" className="signed-here" style={style} aria-label={`${field.hint ?? field.name}: ${say(['signed, details', 'signiert, Einzelheiten'])}`} onClick={() => host.frame.set({ dialog: 'about' })} />
   return (
-    <button type="button" className="sign-here" style={style} aria-label={field.hint ?? field.name} onClick={() => host.frame.set({ panel: 'sign', dialog: 'signature' })}>
+    <button type="button" className="sign-here" style={style} aria-label={field.hint ?? field.name} onClick={() => void signIn(host, { page: place.page, box: place.box })}>
       {say(['Sign here', 'Hier unterschreiben'])}
     </button>
   )
@@ -114,14 +135,18 @@ const Menu = (props: Props) => (props.field.editable ? <TextField {...props} /> 
 
 const SHOWN = { text: TextField, choice: Menu, list: Choice, check: Tick, radio: Tick, signature: SignField, button: null }
 
+const ON_WHITE = { colorScheme: 'light' }
+const USED: ReadonlySet<Tool> = new Set<Tool>(['select', 'hand'])
+const SHOWN_WITH: ReadonlySet<Tool> = new Set<Tool>([...USED, 'sign', 'type', 'check', 'cross', 'dot'])
+
 export function Fields({ page, scale }: { page: number; scale: number }) {
   const fields = useSession((state) => state.view.fields)
   const tool = useFrame((frame) => frame.tool)
   const panel = useFrame((frame) => frame.panel)
   const may = useMay('fill')
-  if (!may || panel === 'form' || (tool !== 'select' && tool !== 'hand')) return null
+  if (!may || panel === 'form' || !SHOWN_WITH.has(tool)) return null
   return (
-    <div className="fields">
+    <div className="fields" style={ON_WHITE} inert={!USED.has(tool)}>
       {fields.flatMap((field) => {
         const Shown = SHOWN[field.kind]
         return Shown ? field.places.filter((place) => place.page === page && !place.hidden).map((place) => <Shown key={`${field.name}.${place.place}`} field={field} place={place} scale={scale} style={placedStyle(place.box, scale)} />) : []

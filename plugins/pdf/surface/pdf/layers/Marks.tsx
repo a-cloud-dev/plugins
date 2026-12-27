@@ -1,7 +1,8 @@
 import { Copy, Highlighter, MessageSquarePlus, Strikethrough, Underline, type LucideIcon } from 'lucide-react'
 import { useWords, type Words } from '../../core/words.ts'
 import { IconButton } from '../../ui/Button.tsx'
-import { openRail, useFrame, useHost, useMay, useSession, type Host } from '../host.ts'
+import { openRail, takeTool, useFrame, useHost, useMay, useSession, type Host } from '../host.ts'
+import type { Tool } from '../model.ts'
 import { placedStyle } from '../Sheet.tsx'
 
 type Mark = 'highlight' | 'underline' | 'strike'
@@ -19,11 +20,18 @@ export async function markChosen({ session, frame }: Host, kind: Mark): Promise<
   return acted?.changed === true
 }
 
+const isMark = (tool: Tool): tool is Mark => MARKS.some(({ kind }) => kind === tool)
+
+export function markOrTake(host: Host, tool: Tool, take = takeTool): void {
+  if (isMark(tool) && host.session.store.get().chosen) return void markChosen(host, tool)
+  take(host, tool)
+}
+
 export async function noteOnChosen(host: Host): Promise<void> {
   const page = host.session.store.get().chosen?.parts[0]?.page
   if (page === undefined || !(await markChosen(host, 'highlight'))) return
   const made = host.session.newest('Highlight', page)
-  if (made) host.frame.set({ comment: made, writing: true })
+  if (made) host.frame.set({ comment: made, writing: 'text' })
   openRail(host, 'comments')
 }
 

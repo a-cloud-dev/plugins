@@ -9,7 +9,7 @@ import { Painter } from './painter.ts'
 import type { Acted, Bytes, Chosen, Comment, Compared, Hit, Notice, Order, Spot, Standing, View } from './model.ts'
 import { newestOf } from './model.ts'
 
-export type State = { view: View; stamps: ReadonlyMap<number, number>; every: number; chosen: Chosen | null; editing: 'no' | 'loading' | 'yes'; refused: string | null; notices: Notice[]; crashed: boolean; working: number; checks: readonly Check[] | null }
+export type State = { view: View; stamps: ReadonlyMap<number, number>; every: number; chosen: Chosen | null; editing: 'no' | 'loading' | 'yes'; refused: string | null; notices: Notice[]; crashed: boolean; lacking: boolean; working: number; checks: readonly Check[] | null }
 type Start = (name: 'view' | 'editor', crashed: () => void) => Promise<Engine>
 
 const CLOSED: Standing = {
@@ -23,13 +23,16 @@ const CLOSED: Standing = {
   protected: null,
 }
 
+const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause))
+
 export class Session {
   readonly store: Store<State>
   readonly painter = new Painter((wish) => this.engine.call<ImageBitmap>('picture', { page: wish.page, scale: wish.scale, region: wish.region }))
   readonly drafts = new Drafts()
   private pending = new Set<Promise<unknown>>()
   private full: Promise<boolean> | null = null
-  private merging = false
+  private spare: Promise<Engine> | null = null
+  private merging: Promise<unknown> | null = null
   onChange: () => void = () => undefined
   onMerged: (was: readonly Comment[]) => void = () => undefined
   hasFields = false
@@ -45,7 +48,7 @@ export class Session {
     private file: { name: string; person: string; bytes: Bytes; password: string | undefined },
     view: View,
   ) {
-    this.store = new Store<State>({ view, stamps: new Map(), every: 0, chosen: null, editing: 'no', refused: null, notices: [], crashed: false, working: 0, checks: null })
+    this.store = new Store<State>({ view, stamps: new Map(), every: 0, chosen: null, editing: 'no', refused: null, notices: [], crashed: false, lacking: false, working: 0, checks: null })
   }
 
   static async open(start: Start, engine: Engine, file: { name: string; person: string; bytes: Bytes }, password?: string): Promise<Session> {
@@ -67,6 +70,22 @@ export class Session {
     void Promise.all(found.map((one) => checkOf(bytes, one))).then((checks) => this.signatures === found && this.store.set({ checks }))
   }
 
+  async warm(): Promise<void> {
+    if (this.full || this.spare) return
+    await this.load().catch(() => this.store.set({ lacking: true }))
+  }
+
+  private load(): Promise<Engine> {
+    this.spare ??= this.start('editor', () => (this.full ? this.store.set({ crashed: true }) : (this.spare = null))).then(
+      (engine) => (this.store.set({ lacking: false }), engine),
+      (cause: unknown) => {
+        this.spare = null
+        throw cause
+      },
+    )
+    return this.spare
+  }
+
   ready(): Promise<boolean> {
     if (!this.full) {
       this.store.set({ editing: 'loading' })
@@ -81,7 +100,7 @@ export class Session {
   }
 
   private async replace(): Promise<boolean> {
-    const engine = await this.start('editor', () => this.store.set({ crashed: true }))
+    const engine = await this.load()
     const { name, bytes, password, person } = this.file
     const view = await engine.call<View>('open', name, bytes, password, person)
     const before = this.engine
@@ -92,10 +111,16 @@ export class Session {
     return true
   }
 
-  act(order: Order, payload?: Bytes): Promise<Acted | null> {
-    if (this.merging && ('index' in order || 'block' in order)) return Promise.resolve((this.refuse('meanwhile'), null))
-    const run = () => this.working(async () => ((await this.ready()) ? this.change(() => this.engine.call<Acted>('act', order, payload)) : null))
-    const acting = run().finally(() => this.pending.delete(acting))
+  act(wanted: Order | (() => Order | null), payload?: Bytes, refused: (cause: string) => void = this.refuse): Promise<Acted | null> {
+    const isLate = typeof wanted === 'function'
+    if (this.merging && !isLate && ('index' in wanted || 'block' in wanted)) return Promise.resolve((refused('meanwhile'), null))
+    const run = async () => {
+      if (!(await this.ready())) return null
+      while (isLate && this.merging) await this.merging
+      const order = isLate ? wanted() : wanted
+      return order && this.change(() => this.engine.call<Acted>('act', order, payload), refused)
+    }
+    const acting = this.working(run).finally(() => this.pending.delete(acting))
     this.pending.add(acting)
     return acting
   }
@@ -112,7 +137,7 @@ export class Session {
   }
 
   async settled(): Promise<void> {
-    this.drafts.keep()
+    await this.drafts.keep()
     while (this.pending.size > 0) await Promise.all(this.pending)
   }
 
@@ -137,7 +162,7 @@ export class Session {
     return run().finally(() => count(-1))
   }
 
-  private async change(run: () => Promise<Acted>): Promise<Acted | null> {
+  private async change(run: () => Promise<Acted>, refused: (cause: string) => void = this.refuse): Promise<Acted | null> {
     if (this.signed) {
       if (!(await this.mayBreak())) return null
       this.signed = false
@@ -157,13 +182,17 @@ export class Session {
       this.onChange()
       return acted
     } catch (cause) {
-      this.refuse(cause)
+      refused(messageOf(cause))
       return null
     }
   }
 
   async merge(bytes: Bytes): Promise<boolean> {
     await this.drafts.quiet()
+    return this.taken(bytes).finally(() => (this.merging = null))
+  }
+
+  private async taken(bytes: Bytes): Promise<boolean> {
     try {
       const view = await (this.full ? this.together(bytes) : this.reopened(bytes))
       if (!view) return false
@@ -181,9 +210,9 @@ export class Session {
   private async together(bytes: Bytes): Promise<View | null> {
     if (!(await this.full)) return null
     while (this.pending.size > 0) await Promise.all(this.pending)
-    this.merging = true
-    const acted = await this.engine.call<Acted>('merge', bytes).finally(() => (this.merging = false))
-    return acted.view
+    const merged = this.engine.call<Acted>('merge', bytes)
+    this.merging = merged.catch(() => null)
+    return (await merged).view
   }
 
   private async reopened(bytes: Bytes): Promise<View> {
@@ -258,7 +287,7 @@ export class Session {
   }
 
   refuse = (cause: unknown): void => {
-    this.store.set({ refused: cause instanceof Error ? cause.message : String(cause) })
+    this.store.set({ refused: messageOf(cause) })
   }
 
   newest(kind: string, page: number): Comment | null {

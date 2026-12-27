@@ -14,6 +14,7 @@ pub struct Opened {
     pub name: String,
     pub seen: Timestamp,
     pub pinned: bool,
+    pub page: Option<i32>,
 }
 
 #[derive(Table)]
@@ -40,7 +41,7 @@ pub fn found(words: &str, limit: i64) -> Result<Vec<Opened>> {
         .replace('%', r"\%")
         .replace('_', r"\_");
     statement(
-        r#"SELECT "id", "person", "file", "name", "seen", "pinned" FROM "opened"
+        r#"SELECT "id", "person", "file", "name", "seen", "pinned", "page" FROM "opened"
            WHERE "person" = $1 AND lower("name") LIKE $2
            ORDER BY "pinned" DESC, "seen" DESC, "id" DESC LIMIT $3"#,
     )
@@ -62,6 +63,26 @@ pub fn remember(entry: &Entry) -> Result<()> {
     .bind(entry.name.clone())
     .bind(Timestamp::now())
     .execute()?;
+    Ok(())
+}
+
+pub fn page(file: &str) -> Result<i32> {
+    let found = Opened::query()
+        .filter(Opened::PERSON.eq(me()?.id))
+        .filter(Opened::FILE.eq(file.to_owned()))
+        .all()?;
+    Ok(found
+        .into_iter()
+        .find_map(|opened| opened.page)
+        .unwrap_or_default())
+}
+
+pub fn keep_page(file: &str, page: i32) -> Result<()> {
+    statement(r#"UPDATE "opened" SET "page" = $3 WHERE "person" = $1 AND "file" = $2"#)
+        .bind(me()?.id)
+        .bind(file.to_owned())
+        .bind(page)
+        .execute()?;
     Ok(())
 }
 

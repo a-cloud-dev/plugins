@@ -87,7 +87,7 @@ export function useGesture(box: RefObject<HTMLDivElement | null>) {
       if (pressed.current) clearTimeout(pressed.current)
       if (spot && host.frame.get().side !== 'one') host.frame.set({ page: spot.page })
       const tool = event.button === 1 ? 'hand' : host.frame.get().tool
-      host.frame.set({ comment: null, writing: false })
+      host.frame.set({ comment: null, writing: null })
       const touch = event.pointerType === 'touch'
       if (touch && (tool === 'select' || tool === 'hand')) return void (spot && (pressed.current = setTimeout(() => void host.session.select(spot, spot, 'word'), 450)))
       host.session.clear()

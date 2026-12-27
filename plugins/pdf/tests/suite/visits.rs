@@ -354,3 +354,31 @@ fn a_file_from_the_computer_is_kept_in_files_and_listed() -> acloud::Result<()> 
     assert_eq!(start["recent"][1]["name"], "Trip.pdf");
     Ok(())
 }
+
+#[test]
+fn reading_goes_on_where_each_person_stopped() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = opened(&mut app, "Trip.pdf", true);
+    let page = |app: &mut TestApp| {
+        props(app.visit(Method::Get, &format!("/edit/{file}"), &json!({})))["page"].clone()
+    };
+    let stop = |app: &mut TestApp, page: i32| {
+        let path = format!("/edit/{file}/place");
+        app.visit(Method::Post, &path, &json!({ "page": page }))
+    };
+
+    let first = page(&mut app);
+    stop(&mut app, 41);
+    let refused = stop(&mut app, -1);
+    app.visit(Method::Post, &format!("/edit/{file}/seen"), &json!({}));
+    let mine = page(&mut app);
+    app.stand_ins().give_file("2", &file, false);
+    app.stand_ins()
+        .share_file(&file, Grantee::User("2".to_owned()), false);
+    app.sign_in("2", "Ben Example");
+
+    assert_eq!((first, mine), (json!(0), json!(41)));
+    assert!(matches!(refused, Answer::Invalid(_)));
+    assert_eq!(page(&mut app), 0);
+    Ok(())
+}
