@@ -13,7 +13,7 @@ export function Where() {
     <div className="segments" role="radiogroup" aria-label={say(['Where to', 'Wohin'])}>
       {[false, true].map((wanted) => (
         <button key={String(wanted)} type="button" role="radio" aria-checked={here === wanted} onClick={() => saving.made.set({ here: wanted })}>
-          {wanted ? say(['This computer', 'Dieser Computer']) : say(['Files', 'Dateien'])}
+          {wanted ? say(['This device', 'Dieses Gerät']) : say(['Files', 'Dateien'])}
         </button>
       ))}
     </div>
@@ -26,7 +26,7 @@ export function Waiting() {
   const waiting = useStore(saving.made, (made) => made.waiting)
   const given = useStore(saving.made, (made) => made.given)
   useEffect(() => {
-    if (given) frame.set({ told: say([`“${given}” was saved to this computer.`, `„${given}“ wurde auf diesem Computer gesichert.`]) })
+    if (given) frame.set({ told: say([`“${given}” was saved to this device.`, `„${given}“ wurde auf diesem Gerät gesichert.`]) })
   }, [given, frame, say])
   if (!waiting) return null
   return (
@@ -37,7 +37,7 @@ export function Waiting() {
         {say(['Discard', 'Verwerfen'])}
       </button>
       <button type="button" className="filled" onClick={() => void saving.give(waiting)}>
-        {say(['Save to this computer', 'Auf diesem Computer sichern'])}
+        {say(['Save to this device', 'Auf diesem Gerät sichern'])}
       </button>
     </Bar>
   )
