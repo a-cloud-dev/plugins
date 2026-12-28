@@ -1,4 +1,4 @@
-import { Button, Empty, Hotkey, Row, Stack, Text, useEffect, useNarrow, useRef, useState, useT } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, Hotkey, Row, Stack, Text, useEffect, useNarrow, useRef, useState, useT } from '@a-cloud/ui'
 import { ComposeBelow } from '../parts/ComposeBelow.tsx'
 import { ConversationView } from '../parts/ConversationView.tsx'
 import { DeedAsks, DeedBar, type Asked } from '../parts/DeedBar.tsx'
@@ -90,8 +90,8 @@ export function Mail(view: View) {
   useArrival(view, useReturn(frame, windows, compose.writing ?? { draft: '', line: '' }, opener), opener, teller)
 
   const { place } = box.where
-  const isSplit = frame.prefs.pane !== 'none'
-  const isBelow = frame.prefs.pane === 'below' && open !== null
+  const isSplit = frame.prefs.pane !== 'none' && !narrow
+  const isBelow = isSplit && frame.prefs.pane === 'below' && open !== null
   const listed = !open || isSplit
   const { openRow, answer, isSeen, onSeen } = useOpening(view, box, compose, opener, teller)
   const menu = useRowMenu({ box, open, asked, ask, answer, isSeen })
@@ -129,6 +129,7 @@ export function Mail(view: View) {
   return (
     <Frame title={title} isOwn={isAlone} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={narrow && isAlone ? undefined : onCompose} search={isBare ? undefined : search.told}>
       {hasAddress(frame) ? null : <NoAddress hasMail={!isBare} />}
+      {narrow && open ? <AppHeader title={headline(open.subject) || t('subject.none')} back={view.query === '' ? placeName(t, frame, place) : t('search.results')} onBack={box.close} /> : null}
       {isBare ? null : isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
       {search.opened ? <SearchOptions {...search.opened} onClose={search.close} onFind={search.find} onFilter={(conditions) => (search.close(), setFilter(conditions))} /> : null}
       <DeedAsks {...deeds} labels={open && !isMeant ? [open.labels] : touched.map((row) => row.labels)} teller={teller} here={here} />

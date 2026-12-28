@@ -13,5 +13,5 @@ test('an answer below the mail has the tools under the text and one button for f
   await page.fire(page.find('WhenVisible'), 'visible', null)
   await page.press(page.find('Button', 'Reply'))
   expect(page.all('DockWindow')).toHaveLength(0)
-  expect([page.find('RichText').props.tools, page.find('FileField').props.label]).toEqual(['below', ''])
+  expect([page.find('RichText').props.tools, page.find('FileField').props.label]).toEqual(['below', 'Attach files'])
 })

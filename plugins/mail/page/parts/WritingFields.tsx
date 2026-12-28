@@ -55,7 +55,7 @@ export function Words({ compose, writing }: { compose: Compose; writing: Writing
   )
 }
 
-export function Attach({ compose, isClip }: { compose: Compose; isClip: boolean }) {
+export function Attach({ compose }: { compose: Compose }) {
   const t = useT()
-  return <FileField key={`files-${compose.version}-${compose.uploads}`} label={isClip ? t('attach') : ''} multiple onChange={(files) => compose.attach(files)} />
+  return <FileField key={`files-${compose.version}-${compose.uploads}`} label={t('attach')} multiple onChange={(files) => compose.attach(files)} />
 }
