@@ -34,8 +34,8 @@ version = "0.8.12"
 date = "2026-12-28"
 
 [changelog.entries]
-en = ["Small fixes and improvements."]
-de = ["Kleine Korrekturen und Verbesserungen."]
+en = ["The first version in the new App Store."]
+de = ["Die erste Version im neuen App Store."]
 
 [[changelog]]
 version = "0.8.11"
