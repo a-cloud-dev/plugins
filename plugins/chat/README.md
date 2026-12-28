@@ -28,6 +28,15 @@ acloud-plugin test
 ```bash
 npx vitest run page && npx tsc --noEmit -p page && npx tsc --noEmit -p surface
 ```
+- `surface/sealed/` is for encrypted chats, see [docs/matrix.md](docs/matrix.md): so far the index of words that is searched on the device. No page uses it yet, it waits for a store on the device.
+- `sealed/` is a crate of its own for the browser: `matrix-sdk-crypto` with a store of ours for the keys. `cargo test` in that folder.
+  - **Before the tests and before every release: `sealed/build.sh`.** It writes `surface/assets/keys/`, which git does not hold, and the sums of sources and files into `sealed/built.sha256`, which git does hold. The same sources must give the same files, else it stops. A test of the plugin fails when the files are missing or older than their sources.
+  - `Shelf` is the store on the device: names, read, and one change that is kept whole or not at all.
+  - The library itself saves a new channel and the room key in it in two writes. A tab that closes in between loses the key. So `Engine::step` gathers all that one step changes and writes it at once. **What a step gives back may only be sent after the step is done.**
+  - `policy` says who gets keys (only devices their own person signed) and how far a message can be trusted. What comes back from a backup counts as `Restored`: the server knows the public key of the backup, so it cannot prove who wrote.
+  - `recovery` makes the recovery key and opens everything with it on a new device, in the way Matrix describes it, so other programs should open it too (not tried yet).
+  - `Desk` is all of it for a page: Matrix JSON in, Matrix JSON out. `letters`, `prepares`, `signs` give requests, `told` takes the answer, and only then comes the next. An error is one word (`wrongKey`, `noKey`, `overtaken`, …), never a text, so nothing readable can slip out with it. `browser` is the thin cover for Wasm.
+  - The tests walk through a talk of two devices and break it at every single write, before and right after it.
 - `src/matrix/` answers programs that speak Matrix. It is plain code: a question as bytes, an answer as bytes, and `House` in between, which says what it needs to know. It knows no server and no table.
 - `src/programs/` is that `House` with our tables behind it. Programs write through the same functions as our pages, so names, threads, notices and rights are the same. What is refused leaves nothing behind. It only waits for a path to be served at.
 
@@ -49,6 +58,16 @@ python tests/matrix/programs/python.py --finish
 
 `short.mjs` walks through the short sync of new programs (`org.matrix.simplified_msc3575`): a list of rooms, opening one, typing, receipts, an encrypted room. It needs our real tables, too.
 
+`ours.mjs` lets our own keys (`sealed/`) talk to matrix-js-sdk in an encrypted room, starts them anew in between, loses a device and comes back with the recovery key. At the end no request may hold a readable word. It needs our real tables and our keys built for Node:
+
+```bash
+sealed/target/tools-0.2.131/bin/wasm-bindgen --target nodejs --out-dir /tmp/sealed sealed/target/wasm32-unknown-unknown/release/chat_sealed.wasm
+```
+
+Then start the program with `SEALED=/tmp/sealed/chat_sealed.js`.
+
+`surface.mjs` does it in the browser: two people, each in the surface of Chat in a running a.cloud, with the keys the package carries. Start it with `CLOUD` (its address) and `PASSWORD` (of `admin`), in a folder that has Playwright.
+
 To let the same programs talk to our real tables, start `cargo test --test suite programs::serve -- --ignored` in place of the recorder.
 
 ## Where the things we ship come from
@@ -64,3 +83,5 @@ Everything here was made for Chat and stands under the licence of this repositor
 | Pictures of the store | `assets/*.webp` | taken from the running app, people and words are invented |
 
 Fonts and the signs of the pages come from a.cloud. Libraries: React and `@a-cloud/ui` in the page, the crates of `Cargo.lock` in the server part.
+
+The keys for encrypted chats (`surface/assets/keys/`) are built from the crates of `sealed/Cargo.lock`, unchanged from crates.io. Most stand under MIT or Apache-2.0, among them `matrix-sdk-crypto` and `vodozemac` (Apache-2.0). Others: `as_variant`, `eyeball`, `eyeball-im` and `readlock` (MPL-2.0), `imbl` and `imbl-sized-chunks` (MPL-2.0 or later), the `dalek` crates and `subtle` (BSD-3-Clause), `const_panic`, `konst` and `typewit` (Zlib), the `icu` crates and their helpers (Unicode-3.0). To see them all: `cargo tree --target wasm32-unknown-unknown -e normal --format '{p} {l}'` in `sealed/`.

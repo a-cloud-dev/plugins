@@ -6,3 +6,4 @@ dist/
 /kit/office/.engine/
 /plugins/office/package-lock.json
 /plugins/pdf/package-lock.json
+/plugins/chat/surface/assets/keys/
