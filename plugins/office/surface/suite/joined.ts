@@ -15,6 +15,7 @@ export type Joined = { live: Together; start: () => void }
 const LOCKED = [0xd0, 0xcf, 0x11, 0xe0]
 const SHARED = /\.(docx|xlsx|pptx)$/i
 const REST_MS = 120
+const JOINING_MS = 2500
 
 type Held = { surface: Area; session: Session; saving: Saving; file: OpenFile; onLocked: () => void }
 
@@ -72,6 +73,12 @@ function follow(session: Session, live: Together): void {
   live.store.subscribe(soon)
 }
 
+const arrived = (live: Together): Promise<void> =>
+  new Promise((ready) => {
+    live.store.subscribe(() => live.on && ready())
+    setTimeout(ready, JOINING_MS)
+  })
+
 export async function joined({ surface, session, saving, file, onLocked }: Held): Promise<Joined | null> {
   if (!SHARED.test(file.name)) return null
   await session.engine.call('run', 'room.start', '{}')
@@ -88,6 +95,7 @@ export async function joined({ surface, session, saving, file, onLocked }: Held)
     onShut: (reason: string) => (reason === 'revoked' ? saving.close() : reason === 'updated' && renewed(surface, session, saving)),
   }
   const live = new Together(deskOf(session, saving, file.name), shelfOf({ surface, session, saving, file }), told, file.version, named)
+  saving.joining = arrived(live)
   const start = async () => {
     await saving.check()
     if (['held', 'conflict'].includes(saving.store.get().state)) return

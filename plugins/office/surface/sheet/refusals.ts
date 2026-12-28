@@ -5,6 +5,8 @@ const EDGE: Words = ['There is no room: filled cells would be pushed off the she
 
 const LARGE: Words = ['That is too many cells at once. Select only the cells you need.', 'Das sind zu viele Zellen auf einmal. Markiere nur die Zellen, die du brauchst.']
 
+const TAKEN = "There's already data in"
+
 const REASONS: readonly (readonly [start: string, words: Words])[] = [
   ['selection too large', LARGE],
   ['range too large', LARGE],
@@ -15,6 +17,8 @@ const REASONS: readonly (readonly [start: string, words: Words])[] = [
   ["You can't change cell protection", PROTECTED],
   ['The sheet is protected', PROTECTED],
   ['To prevent possible loss of data', EDGE],
+  [TAKEN, ['There is data where the PivotTable needs room. Move it or choose another place.', 'Wo die PivotTable Platz braucht, stehen schon Daten. Verschiebe sie oder wähle einen anderen Ort.']],
+  ['select a value cell in a PivotTable', ['Select a cell with a value of the PivotTable.', 'Wähle in der PivotTable eine Zelle mit einem Wert.']],
   ['The password you supplied', ['The password is wrong.', 'Das Kennwort stimmt nicht.']],
   ['Select data for the chart', ['Select the cells with the numbers first.', 'Markiere zuerst die Zellen mit den Zahlen.']],
   ['The name that you entered', ['This name does not work: start with a letter and use no spaces.', 'Dieser Name geht nicht: Beginne mit einem Buchstaben und verwende keine Leerzeichen.']],
@@ -69,6 +73,8 @@ const REASONS: readonly (readonly [start: string, words: Words])[] = [
 ]
 
 const OTHER: Words = ['That does not work here.', 'Das geht an dieser Stelle nicht.']
+
+export const isTaken = (text: string): boolean => text.startsWith(TAKEN)
 
 export function refusal(text: string): Words {
   const plain = text.replace(/^command `[^`]*` is not available right now: |^invalid parameters for `[^`]*`: |^confirm: /, '')

@@ -21,6 +21,7 @@ mod margins;
 mod naming;
 mod objects;
 mod paper;
+mod pivoted;
 mod plain;
 mod print;
 mod proof;

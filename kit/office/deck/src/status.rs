@@ -93,6 +93,13 @@ impl Editor {
             "show": document.show,
             "footer": document.header_footer,
             "shape": first.map(|shape| told(document, &state.selection, shape)),
+            "diagram": self.standing().map(|(group, point)| {
+                let mut told = json!(group.diagram);
+                told["id"] = json!(group.id.0);
+                told["point"] = json!(point);
+                told["place"] = placed(&xfrm_of(document, &state.selection, group));
+                told
+            }),
             "count": state.selection.shapes.len(),
         })
     }

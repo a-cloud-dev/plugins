@@ -71,7 +71,7 @@ const pivotTable: Make = async (model) => {
   return {
     words: ['Create PivotTable', 'PivotTable erstellen'],
     submit: ['Create', 'Erstellen'],
-    note: ['Fields can be changed afterwards in the list on the right.', 'Felder lassen sich danach rechts in der Liste ändern.'],
+    note: ['Fields can be changed afterwards in the list of fields.', 'Felder lassen sich danach in der Feldliste ändern.'],
     start: { source: table?.name ?? `${sheetNow(model)}${range}`, where: 'new', cell: '', row: named[0]?.title ?? '', value: named.at(-1)?.title ?? '', func: 'sum' },
     fields: [
       text('source', ['Table or range', 'Tabelle oder Bereich']),
@@ -96,9 +96,18 @@ const pivotChart: Make = async (model) => {
 
 const pivotSource: Make = async (model) => {
   const held = await model.session.ask<{ source: string }>('pivot.fields')
-  return { words: ['Change data source', 'Datenquelle ändern'], start: { source: held?.source ?? selected(model) }, fields: [text('source', ['Table or range', 'Tabelle oder Bereich'])], done: ({ source }) => send(model, 'pivot.changeSource', { source }) }
+  return { words: ['Change data source', 'Datenquelle ändern'], start: { source: held?.source ?? selected(model) }, fields: [text('source', ['Table or range', 'Tabelle oder Bereich'])], done: ({ source }) => send(model, 'pivot.changeSource', { source, replace: false }) }
 }
+
+const pivotOver: Make = (model, params) => ({
+  words: ['Replace cells', 'Zellen ersetzen'],
+  submit: ['Replace', 'Ersetzen'],
+  start: {},
+  fields: [],
+  note: ['There is data where the PivotTable needs room. Do you want to replace it?', 'Wo die PivotTable Platz braucht, stehen schon Daten. Möchtest du sie ersetzen?'],
+  done: () => send(model, String(params?.id), { ...(params?.params as object), replace: true }),
+})
 
 const compress: Make = ({ session, state }) => compressing(session, { id: state.chosen?.id })
 
-export const objectDialogs: Readonly<Record<string, Make>> = { chartType, chartData, moveChart, sparkline, sparklineData, pivotTable, pivotChart, pivotSource, compress }
+export const objectDialogs: Readonly<Record<string, Make>> = { chartType, chartData, moveChart, sparkline, sparklineData, pivotTable, pivotChart, pivotSource, pivotOver, compress }

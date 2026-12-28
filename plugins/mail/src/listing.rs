@@ -66,6 +66,7 @@ pub struct Listing {
     pub rows: Vec<Row>,
     pub next: Option<String>,
     pub cut: bool,
+    pub unsure: bool,
 }
 
 pub struct Sight<'a> {
@@ -297,6 +298,7 @@ pub fn sifted(
         rows: Vec::new(),
         next: after.map(str::to_owned),
         cut: false,
+        unsure: false,
     };
     for _ in 0..PAGES_AT_ONCE {
         let page = mailbox::talks(narrow, found.next.as_deref(), PAGE)?;
@@ -346,5 +348,6 @@ pub fn load(
         rows: rows(sight, &talks, place)?,
         next: page.next,
         cut: false,
+        unsure: false,
     })
 }

@@ -83,6 +83,7 @@ html.dark:has(.editor.deck) { --tint: #ff9d78; }
 .look span { font-size: 11px; line-height: 1.25; text-align: center; overflow: hidden; text-overflow: ellipsis; }
 .look-sheet { max-width: calc(100vw - 32px); padding: 4px; }
 .look-sheet section > div { display: grid; gap: 4px; justify-content: start; }
+@media (max-width: 700px) { .look-sheet section > div { display: flex; flex-wrap: wrap; } }
 .gallery.strip > div { align-items: center; gap: 2px; padding: 0 3px; }
 .gallery.strip .look span { white-space: nowrap; }
 .pane .look { width: 100%; padding: 4px; }

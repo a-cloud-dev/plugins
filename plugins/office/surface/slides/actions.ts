@@ -79,20 +79,22 @@ function table(model: Model): Own {
 
 function diagram(model: Model): Own {
   const { session, state, frame, change } = model
-  const nodes = state.status.shape?.data.diagram?.nodes ?? []
-  const index = Math.min(nodes.length - 1, frame.point ?? nodes.length - 1)
+  const nodes = state.status.diagram?.nodes ?? []
+  const index = Math.min(nodes.length - 1, frame.point ?? state.status.diagram?.point ?? nodes.length - 1)
   const move = (by: number) => {
     const to = index + by
     const [one, two] = [nodes[index], nodes[to]]
     if (!one || !two) return
     void session.run('smartArt.setNodes', { nodes: nodes.map((node, at) => (at === index ? two : at === to ? one : node)) }).then(() => change({ point: to }))
   }
+  const step = (id: string) => () => void session.run(id, { index }).then(() => change({ point: index }))
   return {
     addPoint: ({ position = 'after' }) => void session.run('smartArt.addNode', { index, position, text: document.documentElement.lang.startsWith('de') ? 'Neu' : 'New' }),
-    promote: () => void session.run('smartArt.promote', { index }),
-    demote: () => void session.run('smartArt.demote', { index }),
+    promote: step('smartArt.promote'),
+    demote: step('smartArt.demote'),
     pointUp: () => move(-1),
     pointDown: () => move(1),
+    resetDiagram: () => void session.run('smartArt.setNodes', { reset: true }),
     diagramText: () => change({ pane: frame.pane === 'diagram' ? null : 'diagram' }),
   }
 }

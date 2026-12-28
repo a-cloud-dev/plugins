@@ -11,7 +11,7 @@ export type Request = { open?: string; params?: Params } & Params
 export type BaseView = { revision: number; edits?: number; undo: string | null; redo: string | null }
 type BaseState<View extends BaseView = BaseView> = { view: View; disabled: ReadonlySet<string>; status: unknown; refused: string | null }
 
-type Acted<View> = { value: unknown; requests: readonly Request[]; view: View }
+type Acted<View> = { value: unknown; requests?: readonly Request[]; view: View }
 
 export type Near = { id: string; name: string; tone: string; place: unknown }
 
@@ -134,7 +134,7 @@ export abstract class Session<State extends BaseState = BaseState> {
     try {
       const { value, requests, view } = await this.engine.call<Acted<State['view']>>('act', id, JSON.stringify(params))
       this.show(view)
-      requests.forEach(this.requested)
+      requests?.forEach(this.requested)
       return value
     } catch (cause) {
       this.set({ refused: speakerOf(document.documentElement.lang)(this.reason(cause instanceof Error ? cause.message : String(cause))) })

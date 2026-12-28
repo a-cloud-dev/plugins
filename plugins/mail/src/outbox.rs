@@ -89,6 +89,7 @@ pub fn listing(person: &str) -> Result<Listing> {
         rows: found.into_iter().map(row).collect(),
         next: None,
         cut: false,
+        unsure: false,
     })
 }
 

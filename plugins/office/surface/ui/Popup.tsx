@@ -1,9 +1,9 @@
 import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type AriaAttributes, type AriaRole, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { spotOf, type Spot } from './spot.ts'
 
 type Props = { anchor: RefObject<HTMLElement | null>; onClose: () => void; children: ReactNode; label: string; role?: 'menu' | 'dialog' | 'listbox'; focus?: boolean; side?: boolean }
 
-const EDGE = 8
 const CHOICES = '[role^=menuitem]:not(:disabled), [role=option]:not(:disabled), button:not(:disabled), input:not(:disabled), select:not(:disabled)'
 
 const DOWNWARDS: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 }
@@ -22,16 +22,6 @@ export function useChoice(): (on?: boolean, one?: boolean) => AriaAttributes & {
 const ENTRY = ':is(:scope, :scope > [role]) > .entry:not(:disabled)'
 
 const choicesIn = (element: HTMLElement): HTMLElement[] => [...element.querySelectorAll<HTMLElement>(CHOICES)]
-
-function placed(anchor: DOMRect, box: DOMRect, side: boolean): { left: number; top: number; maxHeight: number } {
-  const wantedLeft = side ? anchor.right : anchor.left
-  const left = Math.max(EDGE, Math.min(wantedLeft, innerWidth - box.width - EDGE))
-  const below = side ? anchor.top : anchor.bottom + 2
-  const fits = below + box.height <= innerHeight - EDGE
-  const above = anchor.top - 2 - box.height
-  if (fits || (side ? innerHeight - EDGE - box.height : above) < EDGE) return { left, top: below, maxHeight: innerHeight - below - EDGE }
-  return { left, top: side ? innerHeight - EDGE - box.height : above, maxHeight: box.height }
-}
 
 function beside(choices: readonly HTMLElement[], from: Element, way: number): HTMLElement | undefined {
   const here = from.getBoundingClientRect()
@@ -66,16 +56,16 @@ function step(event: KeyboardEvent<HTMLElement>): void {
 
 export function Popup({ anchor, onClose, children, label, role = 'menu', focus = true, side = false }: Props) {
   const box = useRef<HTMLDivElement>(null)
-  const [spot, setSpot] = useState<{ left: number; top: number; maxHeight: number } | null>(null)
+  const [spot, setSpot] = useState<Spot | null>(null)
   const close = useRef(onClose)
   close.current = onClose
   useLayoutEffect(() => {
     if (!box.current || !anchor.current) return
-    setSpot(placed(anchor.current.getBoundingClientRect(), box.current.getBoundingClientRect(), side))
+    setSpot(spotOf(anchor.current.getBoundingClientRect(), box.current.getBoundingClientRect(), { width: innerWidth, height: innerHeight }, side))
   }, [anchor, side])
   const ready = spot !== null
   useEffect(() => {
-    if (ready && focus && box.current) (box.current.querySelector<HTMLElement>(ENTRY) ?? choicesIn(box.current)[0])?.focus({ preventScroll: true })
+    if (ready && focus && box.current) (box.current.querySelector<HTMLElement>(ENTRY) ?? choicesIn(box.current)[0] ?? box.current).focus({ preventScroll: true })
   }, [ready, focus])
   useEffect(() => {
     const outside = ({ target }: Event) => {
@@ -96,6 +86,7 @@ export function Popup({ anchor, onClose, children, label, role = 'menu', focus =
       ref={box}
       data-popup=""
       className="popup"
+      tabIndex={-1}
       role={role}
       aria-label={label}
       style={spot ?? { left: 0, top: 0, visibility: 'hidden' }}

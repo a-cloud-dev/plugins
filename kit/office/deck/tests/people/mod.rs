@@ -1,6 +1,7 @@
 mod alike;
 mod at_once;
 mod crowd;
+mod diagrams;
 mod remarks;
 mod steps;
 

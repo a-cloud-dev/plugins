@@ -12,9 +12,9 @@ import { draw, masterTools, review, show, view } from './show.tsx'
 import { tableDesign, tableLayout } from './table.tsx'
 
 function chosen(model: Model): readonly Tab[] {
-  const { shape } = model.state.status
+  const { shape, diagram } = model.state.status
   if (!shape) return []
-  if (shape.data.diagram) return [diagramTools(model)]
+  if (diagram) return shape.data.diagram ? [diagramTools(model)] : [diagramTools(model), shapeTools(model)]
   if (shape.is === 'table') return [tableDesign(model), tableLayout(model)]
   if (shape.is === 'chart') return [chartTools(model)]
   if (shape.is === 'picture') return [pictureTools(model)]
