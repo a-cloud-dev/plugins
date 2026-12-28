@@ -7,6 +7,7 @@ use office_bridge::together::tree::merge_as_by;
 use office_bridge::together::weave::merged;
 
 use super::ids::{head_of, with_head};
+use super::remarks::merge_remarks;
 use super::shapes::{merge_shapes, swept};
 use super::texts::SPECIAL;
 
@@ -78,10 +79,16 @@ fn merge_slide(base: &Slide, theirs: &Slide, mine: &Slide) -> Merged<Slide> {
     let shapes = merge_shapes([&base.shapes, &theirs.shapes, &mine.shapes])?;
     let bare = |slide: &Slide| Slide {
         shapes: Vec::new(),
+        comments: Vec::new(),
         ..slide.clone()
     };
     let rest = merge_as_by(&bare(base), &bare(theirs), &bare(mine), SPECIAL)?;
-    Ok(swept(Slide { shapes, ..rest }))
+    let comments = merge_remarks([&base.comments, &theirs.comments, &mine.comments])?;
+    Ok(swept(Slide {
+        shapes,
+        comments,
+        ..rest
+    }))
 }
 
 fn merge_master(base: &Master, theirs: &Master, mine: &Master) -> Merged<Master> {

@@ -10,7 +10,7 @@ use serde_json::{Value as Json, json};
 
 use crate::Editor;
 use crate::charts::opened;
-use crate::together::{Axis, Grid, Lines, differing, followed};
+use crate::together::{Grid, Lines, differing, followed};
 use crate::window::frame;
 
 pub(crate) const PLACES: &str = "surface.places";
@@ -61,19 +61,12 @@ fn calculated(calc: &mut Calc, from: Option<&Book>, book: &mut Workbook) {
     }
 }
 
-fn follow(lines: &Lines, at: CellRef) -> CellRef {
-    match lines.axis {
-        Axis::Rows => CellRef::new(lines.place(at.row, true), at.col),
-        Axis::Cols => CellRef::new(at.row, lines.place(at.col, true)),
-    }
-}
-
 fn carried(lines: &Lines, selection: &Selection) -> Selection {
     let range =
-        |range: &RangeRef| RangeRef::new(follow(lines, range.start), follow(lines, range.end));
+        |range: &RangeRef| RangeRef::new(lines.follow(range.start), lines.follow(range.end));
     Selection {
-        active: follow(lines, selection.active),
-        anchor: follow(lines, selection.anchor),
+        active: lines.follow(selection.active),
+        anchor: lines.follow(selection.anchor),
         ranges: selection.ranges.iter().map(range).collect(),
     }
 }
@@ -111,7 +104,7 @@ impl Held<Grid> for Alone<'_> {
         let last = held.wb.sheets.len().saturating_sub(1);
         let at = known.map_or(was.active_sheet().min(last), |(_, at)| at);
         held.wb.set_active_sheet(at);
-        let lines = known.and_then(|_| followed(&was, &held.wb));
+        let lines = known.and_then(|_| followed(&was, &held.wb, was.active_sheet()));
         if let Some(lines) = lines {
             held.selection = carried(&lines, &held.selection);
         }

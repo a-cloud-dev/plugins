@@ -69,7 +69,7 @@ h1, h2, h3, p { margin: 0; }
 .chip[aria-checked=true] { outline: 2px solid var(--tint); outline-offset: 1px; }
 .palette > div { display: flex; gap: 4px; padding: 2px 8px; }
 .palette .form { display: flex; gap: 8px; align-items: center; padding: 8px; }
-.palette .form button, .pane button:not(.control, .link), .dialog footer button, .notice button, .opening .filled { height: 30px; padding: 0 12px; border: 1px solid var(--border); }
+.palette .form button, .pane button:not(.control, .link), .writing button, .dialog footer button, .notice button, .opening .filled { height: 30px; padding: 0 12px; border: 1px solid var(--border); }
 .palette input[type=color] { width: 32px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; }
 .filled { background: var(--primary); color: var(--primary-foreground, #fff); border-color: transparent !important; }
 

@@ -4,7 +4,9 @@ use office_bridge::together::line::moved;
 use office_bridge::together::weave::{By, landed, lined, stretch_of};
 use wordcraft_engine::doc::{Block, Blocks, Document, Path, Pos};
 
-use super::flat::{Item, apart, flat, region, same_block, same_cell, same_item, same_row};
+use super::flat::{
+    Item, apart, flat, region, same_block, same_cell, same_item, same_row, twin_item,
+};
 
 type Spot = (Vec<u32>, usize);
 
@@ -97,7 +99,7 @@ fn in_blocks(
     let own = &mine[part.mine];
     let [base, theirs, items] = [&base[part.base], &theirs[part.theirs], own].map(flat);
     let at = into_items(own, within, if rest.is_empty() { off } else { 0 });
-    let to = landed([&base, &theirs, &items], same_item, apart, at);
+    let to = landed([&base, &theirs, &items], (same_item, twin_item), apart, at);
     let after = new.get(before..)?;
     let (step, there) = out_of_items(&flat(&after[..after.len().min(to + 1)]), to);
     let to = before + step;

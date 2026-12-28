@@ -8,6 +8,7 @@ use serde_json::{Map, Value};
 
 use super::cells;
 use super::fields::{apply, keyed, listed, merge, named, placed, plain, step, text};
+use super::remarks::of_both;
 
 macro_rules! fields {
     ($($name:ident $keep:ident,)*) => {
@@ -163,7 +164,7 @@ pub fn merged([base, theirs, mine]: [&Sheet; 3]) -> Merged<Sheet> {
     merge_into(&mut out, all)?;
     out.rows = merge(all.map(|one| &one.rows), keyed)?;
     out.cols = merge(all.map(|one| &one.cols), keyed)?;
-    let comments = all.map(|one| named(&one.comments));
+    let comments = of_both(all.map(|one| named(&one.comments)));
     out.comments = placed(merge(comments.each_ref(), keyed)?);
     let links = all.map(|one| named(&one.hyperlinks));
     out.hyperlinks = placed(merge(links.each_ref(), keyed)?);

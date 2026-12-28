@@ -24,6 +24,7 @@ const REASONS: readonly (readonly [start: string, words: Words])[] = [
   ["The reference isn't valid", ['Choose a cell in a list with headings.', 'Wähle eine Zelle in einer Liste mit Überschriften.']],
   ['Input cell reference', ['Name one cell, like B2.', 'Nenne eine einzelne Zelle, wie B2.']],
   ['the text has changed', ['Someone changed this text in the meantime. Look at it again.', 'Jemand hat diesen Text inzwischen geändert. Sieh ihn dir noch einmal an.']],
+  ['what is commented on is gone', ['This cell was deleted.', 'Diese Zelle wurde gelöscht.']],
   ['Nothing to paste', ['Copy something first.', 'Kopiere zuerst etwas.']],
   ['No cells were found', ['There are no such cells.', 'Solche Zellen gibt es hier nicht.']],
   ['No precedent cells', ['This cell takes no values from other cells.', 'Diese Zelle bezieht ihre Werte von keiner anderen Zelle.']],

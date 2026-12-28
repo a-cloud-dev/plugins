@@ -128,11 +128,10 @@ pub fn proven(old: &Book, new: &Book, pairs: &[Option<usize>]) -> (Book, Vec<(us
     }
 }
 
-pub fn followed(old: &Book, new: &Book) -> Option<Lines> {
-    let active = old.active_sheet();
+pub fn followed(old: &Book, new: &Book, sheet: usize) -> Option<Lines> {
     let new = onto(new, &old.styles);
     let (_, lines) = proven(old, &new, &pairs(old, &new));
-    let found = lines.into_iter().find(|(at, _)| *at == active);
+    let found = lines.into_iter().find(|(at, _)| *at == sheet);
     found.map(|(_, lines)| lines)
 }
 
