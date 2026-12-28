@@ -71,7 +71,7 @@ test('a planned sprint starts with the dates of the dialog', async () => {
   const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues: [{ ...issue(1, 10, null), sprintId: 7 }], sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 0, points: 0 }, people: [], panel: null }
   const page = await openPage({ view: 'ProjectBacklog', data })
 
-  await page.fire(page.find('Section', 'Sprint 1'), 'action', 'start')
+  await page.fire(page.find('ListItem', 'Sprint 1'), 'action', 'start')
   await page.change(page.find('DateField', 'Start date'), '2027-03-01')
   await page.change(page.find('DateField', 'End date'), '2027-03-15')
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
@@ -119,7 +119,7 @@ test('a sprint without issues cannot start and a row moves into it', async () =>
   const backlog = { issues: [issue(1, 10, null)], sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 1, points: 0 }
   const page = await openPage({ view: 'ProjectBacklog', data: { frame, project: { ...project, kind: 'scrum' }, config, backlog, people: [], panel: null } })
 
-  expect(page.find('Section', 'Sprint 1').props.actions).toMatchObject([{ id: 'edit' }, { id: 'start', disabled: true }])
+  expect(page.find('ListItem', 'Sprint 1').props.actions).toMatchObject([{ id: 'edit' }, { id: 'start', disabled: true }])
   await page.fire(page.find('List', 'Sprint 1'), 'move', { items: ['1'], list: '7', before: null })
 
   expect(page.visits).toMatchObject([{ method: 'post', path: '/issues/1/move', data: { to: { sprintId: 7 } } }])
@@ -201,6 +201,7 @@ test('issues dropped into a sprint are planned between their neighbours', async 
   const page = await openPage({ view: 'ProjectBacklog', data, visit: (visit): Reply => (visit.path === '/bulk' ? { value: { changed: 2, failed: 0 } } : {}) })
 
   await page.fire(page.find('List', 'Backlog'), 'move', { items: ['1'], list: '7', before: null })
+  await page.press(page.find('ListItem', 'Sprint 1'))
   await page.fire(page.find('List', 'Sprint 1'), 'move', { items: ['1', '3'], list: '7', before: '2' })
   await page.fire(page.find('List', 'Sprint 1'), 'add', 'Paint the pier')
 

@@ -3,7 +3,7 @@ import { BESIDE, useAct, useRefusal, useTurn } from './act.ts'
 import { backlogAddress } from './address.ts'
 import { EpicPanel } from './backlog-epics.tsx'
 import { Filters, useFiltered } from './backlog-filters.tsx'
-import { Stretch, targetOf } from './backlog-list.tsx'
+import { SprintStretch, targetOf, WaitingStretch } from './backlog-list.tsx'
 import { columnsFor } from './columns.ts'
 import { BulkBar } from './bulk-bar.tsx'
 import { useChanging } from './changing.tsx'
@@ -38,6 +38,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   const [asked, setAsked] = useState<Asked | null>(null)
   const [checked, setChecked] = useState<number[]>([])
   const [refused, setRefused] = useState('')
+  const [unfolded, unfold] = useRemember<number[]>([], `sprints:${project.key}`)
   const [epicsShown, showEpics] = useRemember(false, 'backlog.epics')
   const backlog = useMemo(() => fullBacklog(lean, project.key), [lean, project.key])
   const { issues, filters } = useFiltered(backlog, project, frame.me)
@@ -57,6 +58,10 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   const waiting = backlog.issues.filter((issue) => issue.sprintId === null).length
   const onMore = () => void visit('get', backlogAddress(project.key, { ...backlog.asked, shown: waiting + Math.max(PORTION, waiting) }, selected))
   const more = backlog.total > waiting ? { total: backlog.total, points: backlog.points, ...(backlog.issues.length < MOST_SHOWN ? { onMore } : {}) } : undefined
+  const isFound = filters.text !== '' || filters.mine || filters.epic !== '' || filters.version !== 0
+  const isOpen = (id: number) => unfolded.includes(id) || (isFound && ofSprint(id).length > 0)
+  const turn = (id: number) => unfold(unfolded.includes(id) ? unfolded.filter((held) => held !== id) : [...unfolded, id])
+  const shown = [...sprints.filter((sprint) => isOpen(sprint.id)).flatMap((sprint) => ofSprint(sprint.id)), ...ofSprint(null)]
   const ordered = [...sprints.flatMap((sprint) => ofSprint(sprint.id)), ...ofSprint(null)]
   const { changing, toast } = useChanging(config.statuses, () => {
     setChecked([])
@@ -86,14 +91,17 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
       {error || refused ? <Callout tone="danger">{error || refused}</Callout> : null}
       <Stack gap={4} aside>
         <Stack gap={4}>
-          {[...sprints, null].map((sprint) => (
-            <Stretch key={sprint?.id ?? 'backlog'} {...shared} more={sprint === null ? more : undefined} sprint={sprint} advice={sprint !== null && sprint.id === next?.id ? advice : null} issues={ofSprint(sprint?.id ?? null)} onCreateSprint={createSprint} onMove={(moved) => void move(moved)} onAdd={(summary) => void add(sprint?.id, summary)} />
-          ))}
+          <Stack gap={2}>
+            {sprints.map((sprint) => (
+              <SprintStretch key={sprint.id} {...shared} sprint={sprint} advice={sprint.id === next?.id ? advice : null} issues={ofSprint(sprint.id)} isOpen={isOpen(sprint.id)} onTurn={() => turn(sprint.id)} onMove={(moved) => void move(moved)} onAdd={(summary) => void add(sprint.id, summary)} />
+            ))}
+          </Stack>
+          <WaitingStretch {...shared} more={more} issues={ofSprint(null)} onCreateSprint={createSprint} onMove={(moved) => void move(moved)} onAdd={(summary) => void add(undefined, summary)} />
         </Stack>
         {epicsShown ? <EpicPanel epics={backlog.epics} chosen={filters.epic} canEdit={canEdit} onChoose={filters.onEpic} onCreate={() => setCreating({ childLevel: 0 })} /> : null}
       </Stack>
       {toast}
-      <Cursor keys={ordered.map((issue) => issue.key)} selected={selected} onOpen={open} />
+      <Cursor keys={shown.map((issue) => issue.key)} selected={selected} onOpen={open} />
       {asked ? (
         <SprintDialog
           key={`${asked.kind}${asked.sprint.id}`}
