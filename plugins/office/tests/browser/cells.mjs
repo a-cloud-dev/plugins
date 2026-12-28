@@ -108,3 +108,15 @@ test('a series from one cell runs on to its last value', async () => {
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })
+
+test('the time of a sheet is the time on the wall', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  await at.page.keyboard.type('=JETZT()')
+  await at.page.keyboard.press('Enter')
+  const [, value] = part(await savedFrom(at), 'xl/worksheets/sheet1.xml').match(/<f>NOW\(\)<\/f><v>([\d.]+)</)
+  const day = 86_400_000
+  const wall = 25_569 + (Date.now() - new Date().getTimezoneOffset() * 60_000) / day
+  assert.ok(Math.abs(Number(value) - wall) * day < 120_000, `${value} is not ${wall}`)
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})

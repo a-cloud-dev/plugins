@@ -3,6 +3,7 @@ mod breaks;
 mod calendar;
 mod charts;
 mod clip;
+mod clock;
 mod counted;
 mod editor;
 pub mod equation;

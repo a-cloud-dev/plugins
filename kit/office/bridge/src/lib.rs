@@ -1,3 +1,4 @@
+mod clock;
 mod losses;
 mod notes;
 mod package;
@@ -9,6 +10,7 @@ mod twins;
 
 use serde_json::{Value, json};
 
+pub use clock::now;
 pub use losses::losses;
 pub use notes::Numbered;
 pub use quotes::{german, german_quote};
