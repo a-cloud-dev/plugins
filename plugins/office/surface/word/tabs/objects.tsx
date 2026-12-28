@@ -122,6 +122,15 @@ export const pictureTools = (model: Model): Tab => ({
   ],
 })
 
+const altText: Group = {
+  key: 'accessibility',
+  words: ['Accessibility', 'Barrierefreiheit'],
+  icon: Subtitles,
+  blocks: [{ big: button('ui.altText', ['Alt text', 'Alternativtext'], Subtitles) }],
+}
+
+export const objectTools = (model: Model): Tab => ({ key: 'objectTools', words: ['Format', 'Format'], context: true, groups: [altText, arrange, sizes(model, 'picture.size')] })
+
 const DASHES: readonly (readonly [string, Words])[] = [
   ['solid', ['Solid', 'Durchgezogen']],
   ['dash', ['Dashes', 'Striche']],
@@ -180,6 +189,7 @@ export const shapeTools = (model: Model): Tab => ({
         },
       ],
     },
+    altText,
     arrange,
     sizes(model, 'shape.size'),
   ],

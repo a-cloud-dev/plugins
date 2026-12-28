@@ -4,7 +4,7 @@ import { draw } from './draw.tsx'
 import { home } from './home.tsx'
 import { insert } from './insert.tsx'
 import { mailings } from './mail.tsx'
-import { pictureTools, shapeTools, tableDesign, tableLayout } from './objects.tsx'
+import { objectTools, pictureTools, shapeTools, tableDesign, tableLayout } from './objects.tsx'
 import { design, headerTools, layout } from './page.tsx'
 import { references } from './references.tsx'
 import { review } from './review.tsx'
@@ -15,7 +15,8 @@ export function tabsOf(model: Model): Tab[] {
   const tabs = [home(model), insert(model), draw(model), design(model), layout(model), references(), mailings(model), review(model), view(model)]
   if (model.state.view.story === 'header') tabs.push(headerTools(model))
   if (possible('table.deleteTable')) tabs.push(tableDesign(model), tableLayout(model))
-  if (possible('picture.size')) tabs.push(pictureTools(model))
+  if (possible('picture.corrections')) tabs.push(pictureTools(model))
   else if (possible('shape.size')) tabs.push(shapeTools(model))
+  else if (possible('picture.size')) tabs.push(objectTools(model))
   return tabs
 }
