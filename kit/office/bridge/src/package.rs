@@ -32,16 +32,21 @@ impl<'a> Package<'a> {
 
     pub fn with(mut self, changed: &BTreeMap<String, Vec<u8>>) -> Option<Vec<u8>> {
         let mut out = ZipWriter::new(Cursor::new(Vec::new()));
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
         for index in 0..self.parts.len() {
             let part = self.parts.by_index_raw(index).ok()?;
             let name = part.name().ok()?.into_owned();
             if let Some(content) = changed.get(&name) {
-                let options =
-                    SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
                 out.start_file(name, options).ok()?;
                 out.write_all(content).ok()?;
             } else {
                 out.raw_copy_file(part).ok()?;
+            }
+        }
+        for (name, content) in changed {
+            if self.parts.by_name(name).is_err() {
+                out.start_file(name.as_str(), options).ok()?;
+                out.write_all(content).ok()?;
             }
         }
         Some(out.finish().ok()?.into_inner())

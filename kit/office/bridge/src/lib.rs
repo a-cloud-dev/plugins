@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 pub use clock::now;
 pub use losses::losses;
 pub use notes::Numbered;
+pub use package::Package;
 pub use quotes::{german, german_quote};
 pub use spell::{LEARN, NEAR, SLIPS, Speller, Tongue, WAVES, list_of, words};
 pub use theme::Theme;

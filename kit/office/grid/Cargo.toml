@@ -20,7 +20,9 @@ gridcraft-engine.workspace = true
 gridcraft-chart.workspace = true
 gridcraft-xlsx.workspace = true
 office-bridge.workspace = true
+image.workspace = true
 
 [dev-dependencies]
 flate2 = "1"
+base64.workspace = true
 zip = { version = "9", default-features = false, features = ["deflate"] }

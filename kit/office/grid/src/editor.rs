@@ -2,8 +2,7 @@ use std::mem::take;
 
 use gridcraft_engine::cf::CfCache;
 use gridcraft_engine::core::Value;
-use gridcraft_engine::io::save_bytes;
-use gridcraft_engine::model::{CalcMode, Sheet, ValidationKind, Workbook};
+use gridcraft_engine::model::{CalcMode, Sheet, ValidationKind};
 use gridcraft_engine::{DocState, Session, Trust, UiRequest, command_specs};
 use office_bridge::Speller;
 use office_bridge::together::Room;
@@ -13,12 +12,13 @@ use serde_json::{Value as Json, json};
 use crate::breaks::BREAK;
 use crate::charts::opened;
 use crate::clock;
-use crate::kept::{Source, fitted, written};
+use crate::cropped::Cropped;
+use crate::kept::{Source, fitted};
 use crate::language::{Language, lists};
 use crate::live::PLACES;
 use crate::objects;
 use crate::paper::Paper;
-use crate::plain::{Plain, is_plain};
+use crate::plain::Plain;
 use crate::proof::MEND;
 use crate::reason::WHY;
 use crate::remark::{HELD, HOLD, Kept, REMARK};
@@ -82,9 +82,10 @@ pub struct Editor {
     pub(crate) copied: Option<(String, String)>,
     warnings: Vec<String>,
     pub(crate) row: Option<Row>,
-    theme: Option<Theme>,
+    pub(crate) theme: Option<Theme>,
+    pub(crate) cropped: Cropped,
     pub(crate) paper: Option<Paper>,
-    source: Option<Source>,
+    pub(crate) source: Option<Source>,
     pub(crate) room: Option<Room<Grid>>,
     pub(crate) trimmed: u64,
     pub(crate) password: Option<String>,
@@ -120,6 +121,7 @@ impl Editor {
             warnings,
             row: None,
             theme: Theme::of(bytes),
+            cropped: Cropped::of(bytes).unwrap_or_default().0,
             paper: None,
             source,
             room: None,
@@ -377,24 +379,5 @@ impl Editor {
                         && rule.ranges.iter().any(|range| range.contains(active))
                 })
             })
-    }
-
-    pub fn save(&self, name: &str) -> Result<Vec<u8>, String> {
-        if name.ends_with(".pdf") {
-            return self.printed(name.trim_end_matches(".pdf"));
-        }
-        if is_plain(name) {
-            let workbook = &self.document()?.wb;
-            return written(name, workbook, self.source.as_ref(), self.language);
-        }
-        self.save_of(&self.document()?.wb, name)
-    }
-
-    pub(crate) fn save_of(&self, book: &Workbook, name: &str) -> Result<Vec<u8>, String> {
-        let saved = save_bytes(book, name).map_err(|error| error.to_string())?;
-        Ok(match &self.theme {
-            Some(theme) => theme.back_in(saved),
-            None => saved,
-        })
     }
 }

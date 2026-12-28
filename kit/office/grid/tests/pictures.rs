@@ -1,0 +1,120 @@
+use std::io::{Cursor, Read, Write};
+
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
+use office_grid::Editor;
+use serde_json::json;
+
+type Outcome<T = ()> = Result<T, Box<dyn std::error::Error>>;
+
+const BLANK: &[u8] = include_bytes!("../../../../plugins/office/templates/blank-de.xlsx");
+const FOUR: &[u8] = include_bytes!("../../word/tests/four.png");
+const NAME: &str = "a.xlsx";
+
+fn parts(file: &[u8]) -> Outcome<Vec<(String, Vec<u8>)>> {
+    let mut held = zip::ZipArchive::new(Cursor::new(file))?;
+    let mut parts = Vec::new();
+    for at in 0..held.len() {
+        let mut part = held.by_index(at)?;
+        let mut bytes = Vec::new();
+        part.read_to_end(&mut bytes)?;
+        parts.push((part.name()?.to_string(), bytes));
+    }
+    Ok(parts)
+}
+
+fn pictured() -> Outcome<Editor> {
+    let mut editor = Editor::open(NAME, BLANK, None)?;
+    editor.run(
+        "insert.picture",
+        &json!({ "base64": STANDARD.encode(FOUR) }),
+    )?;
+    Ok(editor)
+}
+
+fn holds(file: &[u8]) -> Outcome<bool> {
+    Ok(parts(file)?.iter().any(|(_, part)| part == FOUR))
+}
+
+#[test]
+fn a_deleted_picture_leaves_nothing_behind() -> Outcome {
+    for is_reopened in [false, true] {
+        let mut editor = pictured()?;
+        if is_reopened {
+            editor = Editor::open(NAME, &editor.save(NAME)?, None)?;
+        }
+        assert!(holds(&editor.save(NAME)?)?);
+        let id = editor.window()["objects"][0]["id"].take();
+        editor.run("object.delete", &json!({ "kind": "image", "id": id }))?;
+        assert!(!holds(&editor.save(NAME)?)?);
+    }
+    Ok(())
+}
+
+fn cropped() -> Outcome<Editor> {
+    let mut made = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, part) in parts(&pictured()?.save(NAME)?)? {
+        made.start_file(name.as_str(), zip::write::SimpleFileOptions::default())?;
+        if name.contains("drawings/drawing") {
+            let cut = "<a:srcRect l=\"50000\"/><a:stretch>";
+            let text = String::from_utf8(part)?.replacen("<a:stretch>", cut, 1);
+            made.write_all(text.as_bytes())?;
+        } else {
+            made.write_all(&part)?;
+        }
+    }
+    let file = made.finish()?.into_inner();
+    Ok(Editor::open(NAME, &file, None)?)
+}
+
+fn is_cut(file: &[u8]) -> Outcome<bool> {
+    let parts = parts(file)?;
+    let mut drawings = parts
+        .iter()
+        .filter(|(name, _)| name.contains("drawings/drawing"));
+    let (_, drawing) = drawings.next().ok_or("no drawing")?;
+    Ok(String::from_utf8_lossy(drawing).contains("<a:srcRect l=\"50000\"/><a:stretch>"))
+}
+
+fn sizes(file: &[u8]) -> Outcome<Vec<(u32, u32)>> {
+    let pictures = parts(file)?.into_iter();
+    let pictures = pictures.filter(|(name, _)| name.contains("/media/"));
+    let sizes = pictures.map(|(_, part)| Ok(image::load_from_memory(&part)?));
+    let sizes = sizes.map(|picture| picture.map(|one| (one.width(), one.height())));
+    sizes.collect()
+}
+
+#[test]
+fn a_picture_cropped_elsewhere_stays_cropped() -> Outcome {
+    let mut editor = cropped()?;
+    editor.run("cell.set", &json!({ "cell": "A1", "input": "x" }))?;
+    let mut saved = editor.save(NAME)?;
+    for _ in 0..2 {
+        assert!(is_cut(&saved)? && holds(&saved)?);
+        assert_eq!(sizes(&saved)?, [(8, 8)]);
+        saved = Editor::open(NAME, &saved, None)?.save(NAME)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn what_was_cut_away_is_drawn_nowhere() -> Outcome {
+    let mut editor = cropped()?;
+    let id = editor.window()["objects"][0]["id"]
+        .as_u64()
+        .ok_or("no picture")?;
+    let drawn = editor.picture(u32::try_from(id)?);
+    let picture = image::load_from_memory(&drawn)?;
+    assert_eq!((picture.width(), picture.height()), (4, 8));
+    Ok(())
+}
+
+#[test]
+fn a_picture_cropped_meanwhile_elsewhere_stays_cropped_too() -> Outcome {
+    let mut editor = pictured()?;
+    editor.run("room.start", &json!({}))?;
+    editor.renew(NAME, &cropped()?.save(NAME)?, true)?;
+    let saved = editor.save(NAME)?;
+    assert!(is_cut(&saved)? && holds(&saved)?);
+    Ok(())
+}
