@@ -46,6 +46,13 @@ function when(row: ListRow, data: ListData): HTMLElement {
 
 function acts(row: ListRow, data: ListData, tell: Tell): HTMLElement {
   const held = made('span', 'acts')
+  if (row.leave) {
+    const leave = made('button', 'leave', data.words.leave)
+    leave.type = 'button'
+    leave.tabIndex = -1
+    leave.addEventListener('click', () => tell('menu', { id: row.id, act: 'leave' }))
+    held.append(leave)
+  }
   for (const act of data.acts) {
     const button = made('button', '')
     const label = act === 'read' ? (row.unread ? data.words.read : data.words.unread) : data.words[act]

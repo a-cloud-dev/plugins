@@ -3,6 +3,7 @@ import { ComposeBelow } from '../parts/ComposeBelow.tsx'
 import { ConversationView } from '../parts/ConversationView.tsx'
 import { DeedAsks, DeedBar, type Asked } from '../parts/DeedBar.tsx'
 import { FilterDialog } from '../parts/FilterDialog.tsx'
+import { LeaveAsk } from '../parts/LeaveAsk.tsx'
 import { ListBar } from '../parts/ListBar.tsx'
 import { NoAddress } from '../parts/NoAddress.tsx'
 import { MessageList } from '../parts/MessageList.tsx'
@@ -131,6 +132,7 @@ export function Mail(view: View) {
       {isBare ? null : isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
       {search.opened ? <SearchOptions {...search.opened} onClose={search.close} onFind={search.find} onFilter={(conditions) => (search.close(), setFilter(conditions))} /> : null}
       <DeedAsks {...deeds} labels={open && !isMeant ? [open.labels] : touched.map((row) => row.labels)} teller={teller} here={here} />
+      {menu.left?.leave ? <LeaveAsk name={menu.left.face} {...menu.left.leave} teller={teller} onClose={menu.stay} onLeft={() => void box.refresh()} /> : null}
       {filter ? <FilterDialog frame={frame} start={filter} teller={teller} onClose={() => setFilter(null)} onDone={() => (setFilter(null), void box.refresh())} /> : null}
       {(windows.isWriting ? [] : named(keys)).map(({ key, name, group }) => (
         <Hotkey key={key} keys={key} label={t(name)} group={t(group)} onPress={() => keys[key]?.()} />

@@ -54,6 +54,7 @@ mark { color: inherit; background: color-mix(in srgb, var(--signal-amber) 32%, t
 .more { flex: none; align-self: center; white-space: nowrap; font-size: 12px; color: var(--muted-foreground); }
 .alone, .list[data-density='compact'] .tiles, .narrow .tiles { display: none; }
 .acts button { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--muted-foreground); }
+.acts .leave { width: auto; padding: 0 10px; font-size: 13px; font-weight: 500; }
 .acts button:hover { background: var(--border); color: var(--foreground); }
 .acts svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .row.asked .sheet { background: var(--muted); }

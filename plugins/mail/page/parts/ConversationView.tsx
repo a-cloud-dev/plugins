@@ -67,11 +67,11 @@ function useActs({ open, box, teller, onFilter }: Pick<Props, 'open' | 'box' | '
     if (act === 'original') return void visit('get', get(`/original/${message.id}`))
     if (act === 'filter') return onFilter(address)
     if (act === 'search') return void visit('get', `/?q=${encodeURIComponent(`from:${address}`)}`)
+    if (act === 'left') return void box.refresh()
     const on = act === 'block'
-    const asked = act === 'leave' ? teller.ask('post', post('/leave'), { message: message.id }) : teller.ask('post', post('/block'), { address, on })
-    void asked.then((done) => {
+    void teller.ask('post', post('/block'), { address, on }).then((done) => {
       if (done === null) return
-      teller.say(act === 'leave' ? t('leave.waiting') : fill(t(on ? 'sender.blocked' : 'sender.unblocked'), { address: addressTitle(address) }))
+      teller.say(fill(t(on ? 'sender.blocked' : 'sender.unblocked'), { address: addressTitle(address) }))
       void box.refresh()
     })
   }

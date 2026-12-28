@@ -8,6 +8,7 @@ use super::settle::settle;
 use super::tables::{Enclosed, Letter, NewLetter, NewSlot, Slot};
 use super::threads;
 use super::turn::{Turn, numbers};
+use super::ways::way_out;
 use crate::mime::{self, Envelope, Part, Who};
 use crate::proof::Proof;
 
@@ -146,6 +147,7 @@ fn row(turn: &Turn, talk: i64, arrived: &Arrived, placed: &Placed) -> NewLetter 
         .cloned()
         .unwrap_or_default();
     let address = envelope.from.first().map(|one| one.address.clone());
+    let way_out = way_out(&envelope, arrived.proof.as_ref());
     NewLetter {
         person: turn.person.clone(),
         talk,
@@ -164,6 +166,7 @@ fn row(turn: &Turn, talk: i64, arrived: &Arrived, placed: &Placed) -> NewLetter 
         shape: Json(arrived.shape.clone()),
         proof: arrived.proof.clone().map(Json),
         enclosed: Some(Json(arrived.enclosed.clone())),
+        way_out: Some(way_out),
     }
 }
 

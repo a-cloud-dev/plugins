@@ -67,6 +67,7 @@ fn row(found: Handed) -> Row {
         further: 0,
         inbox: false,
         muted: false,
+        leave: None,
         at: found.send_at,
         until: None,
         submission: found.id,

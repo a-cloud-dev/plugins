@@ -86,6 +86,7 @@ pub struct Letter {
     pub shape: Json<Part>,
     pub proof: Option<Json<Proof>>,
     pub enclosed: Option<Json<Vec<Enclosed>>>,
+    pub way_out: Option<String>,
 }
 
 #[derive(Table)]

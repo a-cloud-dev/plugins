@@ -6,7 +6,6 @@ use crate::farewell;
 use crate::filters;
 use crate::mailbox::{self, Letter};
 use crate::people;
-use crate::proof::Outcome;
 use crate::tables::{NewSubscription, Subscription};
 
 const WORDS: [&str; 3] = ["unsubscribe", "abmelden", "abbestellen"];
@@ -31,6 +30,15 @@ pub struct SubscriptionRow {
 pub struct WayOut {
     pub link: String,
     pub at_once: bool,
+}
+
+impl WayOut {
+    const fn by_hand(link: String) -> Self {
+        Self {
+            link,
+            at_once: false,
+        }
+    }
 }
 
 struct Recent(Vec<(String, i64)>);
@@ -107,11 +115,6 @@ fn in_text(text: &str) -> Option<String> {
     None
 }
 
-fn is_signed(letter: &Letter) -> bool {
-    let proof = letter.proof.as_ref();
-    proof.is_some_and(|proof| proof.dkim == Outcome::Pass)
-}
-
 fn words_of(pieces: &[Value], into: &mut String) {
     for piece in pieces {
         match piece {
@@ -131,55 +134,39 @@ fn words_of(pieces: &[Value], into: &mut String) {
 }
 
 pub fn way_out_shown(letter: &Letter, blocks: &[Value]) -> Option<WayOut> {
-    let page = in_head(letter).or_else(|| {
-        let mut words = String::new();
-        words_of(blocks, &mut words);
-        let link = in_text(&words).or_else(|| blocks.iter().find_map(in_drawn));
-        link.map(by_hand)
-    });
-    or_by_mail(letter, page)
+    let by_hand = || {
+        letter.way_out.clone().or_else(|| {
+            let mut words = String::new();
+            words_of(blocks, &mut words);
+            in_text(&words).or_else(|| blocks.iter().find_map(in_drawn))
+        })
+    };
+    at_once(letter).or_else(|| by_hand().map(WayOut::by_hand))
 }
 
 pub fn way_out(letter: &Letter) -> Result<Option<WayOut>> {
-    Ok(or_by_mail(letter, page_out(letter)?))
+    match at_once(letter) {
+        Some(way) => Ok(Some(way)),
+        None => Ok(page_out(letter)?.map(WayOut::by_hand)),
+    }
 }
 
-fn or_by_mail(letter: &Letter, page: Option<WayOut>) -> Option<WayOut> {
-    if page.as_ref().is_some_and(|way| way.at_once) || !is_signed(letter) {
-        return page;
-    }
-    let by_mail = letter.mail_out.clone();
-    let by_mail = by_mail.filter(|link| farewell::note(link).is_some());
-    let by_mail = by_mail.map(|link| WayOut {
+fn at_once(letter: &Letter) -> Option<WayOut> {
+    let press = letter.way_out.clone().filter(|_| letter.leaves_at_once);
+    let link = farewell::at_once(press, letter.mail_out.clone(), letter.proof.as_ref())?;
+    Some(WayOut {
         link,
         at_once: true,
-    });
-    by_mail.or(page)
+    })
 }
 
-fn in_head(letter: &Letter) -> Option<WayOut> {
-    let at_once = letter.leaves_at_once && is_signed(letter);
-    let link = letter.way_out.clone();
-    link.map(|link| WayOut { link, at_once })
-}
-
-const fn by_hand(link: String) -> WayOut {
-    WayOut {
-        link,
-        at_once: false,
-    }
-}
-
-pub fn page_out(letter: &Letter) -> Result<Option<WayOut>> {
-    if let Some(way) = in_head(letter) {
-        return Ok(Some(way));
-    }
-    let found = in_text(&letter.text);
+pub fn page_out(letter: &Letter) -> Result<Option<String>> {
+    let found = letter.way_out.clone().or_else(|| in_text(&letter.text));
     if found.is_some() || !says_so(&letter.text) {
-        return Ok(found.map(by_hand));
+        return Ok(found);
     }
     let found = mailbox::drawn(&letter.head.id, drawn::ROOM, drawn::LONGEST_HTML)?;
-    Ok(found.blocks.iter().find_map(in_drawn).map(by_hand))
+    Ok(found.blocks.iter().find_map(in_drawn))
 }
 
 pub fn known(person: &str, address: &str) -> Result<Option<WayOut>> {

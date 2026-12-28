@@ -7,7 +7,7 @@ const entries = (page: Awaited<ReturnType<typeof mail>>) => (page.find('Surface'
 test('the menu of a row shows a sign and the key for what it does', async () => {
   const shown = entries(await mail())
   expect(shown.filter((entry) => entry.icon === undefined)).toEqual([])
-  expect(shown.map(({ id, keys = '' }) => `${id} ${keys}`)).toEqual(['reply r', 'all a', 'forward f', 'archive e', 'trash #', 'read shift+i', 'unread shift+u', 'snooze b', 'move v', 'label l', 'mute m', 'unmute m', 'spam !', 'search '])
+  expect(shown.map(({ id, keys = '' }) => `${id} ${keys}`)).toEqual(['reply r', 'all a', 'forward f', 'archive e', 'trash #', 'read shift+i', 'unread shift+u', 'snooze b', 'move v', 'label l', 'mute m', 'unmute m', 'spam !', 'search ', 'leave '])
   expect(entries(await mail({ place: 'trash' })).map(({ id }) => id)).toEqual(['inbox', 'delete', 'read', 'unread', 'move', 'label', 'search'])
   expect(entries(await mail({ place: 'drafts' }))).toEqual([])
 })

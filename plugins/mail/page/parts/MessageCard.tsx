@@ -1,18 +1,18 @@
 import { Menu, Row, Stack, Text, Button, WhenVisible, useState, useT } from '@a-cloud/ui'
 import type { ClosedLetter } from '../../surface/list/types.ts'
 import type { Teller } from '../shared/act.ts'
-import { addressTitle, count, fill, full, headline, leaveSaid, leaveWhy, short, type Texts } from '../shared/format.ts'
+import { addressTitle, count, fill, full, headline, leaveSaid, short, type Texts } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
-import { Confirm } from '../shared/Confirm.tsx'
 import { Attachments } from './Attachments.tsx'
 import { Content } from './Content.tsx'
 import { Invited } from './Invited.tsx'
 import { Forged, OriginFacts } from './Origin.tsx'
+import { LeaveAsk } from './LeaveAsk.tsx'
 import { Letters, type LettersEvents } from './Letters.tsx'
 import type { Body, Contact, Leave, Message } from '../shared/types.ts'
 
 export type Answer = 'reply' | 'all' | 'forward' | 'edit'
-export type CardAct = 'star' | 'unread' | 'trash' | 'delete' | 'original' | 'filter' | 'block' | 'unblock' | 'print' | 'search' | 'leave'
+export type CardAct = 'star' | 'unread' | 'trash' | 'delete' | 'original' | 'filter' | 'block' | 'unblock' | 'print' | 'search' | 'left'
 type Children = Parameters<typeof Stack>[0]['children']
 type MenuItems = Parameters<typeof Menu>[0]['items']
 type Props = Omit<LettersEvents, 'on'> & {
@@ -165,7 +165,7 @@ export function MessageCard(props: Props) {
   return (
     <Stack gap={1}>
       <Head {...props} facts={facts} onFacts={() => setFacts(!facts)} onLeave={() => setLeaving(true)} />
-      {leaving ? <Confirm title={fill(t('leave.ask'), { name: nameOf(message.from) })} why={leaveWhy(t, body?.unsubscribe?.link ?? '')} yes={t('unsubscribe')} onClose={() => setLeaving(false)} onYes={() => props.onAct('leave')} /> : null}
+      {leaving ? <LeaveAsk name={nameOf(message.from)} message={message.id} link={body?.unsubscribe?.link ?? ''} teller={props.teller} onClose={() => setLeaving(false)} onLeft={() => props.onAct('left')} /> : null}
       <Inset narrow={narrow}>
         {facts && body ? (
           <Stack gap={0}>

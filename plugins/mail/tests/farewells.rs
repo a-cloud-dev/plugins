@@ -190,3 +190,45 @@ fn a_list_without_a_signature_gets_no_mail() {
     let answer = post.post("/leave", json!({"message": id}));
     assert_eq!(format!("{answer:?}"), "NotFound");
 }
+
+#[test]
+fn a_row_offers_to_leave_a_newsletter_until_it_is_left() {
+    let (mut post, _, id) = start(Outcome::Pass);
+    let offered = |post: &mut Post| post.row("/?in=all", "Tents")["leave"].clone();
+    assert_eq!(offered(&mut post), json!({"message": id, "link": ""}));
+    post.post("/leave", json!({"message": id}));
+    assert_eq!(offered(&mut post), Value::Null);
+}
+
+#[test]
+fn a_row_offers_nothing_that_is_not_proven_or_lies_in_spam() {
+    let (mut post, _, _) = start(Outcome::None);
+    assert_eq!(post.row("/?in=all", "Tents")["leave"], Value::Null);
+    let (mut post, _, _) = start(Outcome::Pass);
+    let talk = post.row("/?in=all", "Tents")["id"].clone();
+    post.post("/do", json!({"act": "spam", "talks": [talk]}));
+    assert_eq!(post.row("/?in=spam", "Tents")["leave"], Value::Null);
+}
+
+#[test]
+fn a_row_says_to_whom_a_leaving_mail_goes() {
+    let mut post = Post::start();
+    let way = "List-Unsubscribe: <mailto:out@example.net>\r\n";
+    came(&mut post, Outcome::Pass, way);
+    let link = post.row("/?in=all", "Tents")["leave"]["link"].clone();
+    assert_eq!(link, "mailto:out@example.net");
+}
+
+#[test]
+fn mail_from_before_learns_its_way_out() {
+    let (mut post, _, id) = start(Outcome::Pass);
+    let before = "UPDATE letter SET way_out = NULL";
+    let cleared = post.app.run(|| statement(before).execute());
+    assert_eq!(cleared.ok(), Some(1));
+    assert_eq!(post.row("/?in=all", "Tents")["leave"], Value::Null);
+    assert!(post.app.run(mail::store::learn_ways).is_ok());
+    assert_eq!(
+        post.row("/?in=all", "Tents")["leave"]["message"],
+        id.as_str()
+    );
+}

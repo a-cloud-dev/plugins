@@ -26,6 +26,7 @@ pub struct Found {
     pub preview: String,
     pub files: bool,
     pub enclosed: Vec<Enclosed>,
+    pub way_out: String,
     pub size: i64,
     pub at: i64,
 }
@@ -36,6 +37,7 @@ macro_rules! rows_by {
         'sender', l.sender, 'address', l.address, 'recipients', l.recipients, 'copies', l.copies,
         'preview', l.preview, 'files', l.files,
         'enclosed', coalesce(l.enclosed, '[]'::jsonb), 'size', l.size,
+        'way_out', coalesce(l.way_out, ''),
         'at', cast(extract(epoch FROM l.arrived_at) * 1000000 AS bigint),
         'folders', p.folders, 'seen', p.seen, 'flagged', p.flagged, 'draft', p.draft,
         'answered', p.answered, 'handed', coalesce(l.delivery LIKE 'send:%', false),

@@ -1,5 +1,5 @@
 {
-  "migration": 22,
+  "migration": 23,
   "floor": 15,
   "tables": [
     {
@@ -874,6 +874,14 @@
         {
           "name": "enclosed",
           "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "way_out",
+          "type": "text",
           "nullable": true,
           "unique": false,
           "index": false,

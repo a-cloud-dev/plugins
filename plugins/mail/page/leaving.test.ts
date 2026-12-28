@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { body, mail, message, open } from './testkit.ts'
+import { body, mail, message, open, row } from './testkit.ts'
 
 const leaving = (unsubscribe: object) => ({ open: { ...open, messages: [{ ...message, body: { ...body, unsubscribe } }] } })
 const wayOf = (page: Awaited<ReturnType<typeof mail>>) => page.all('Surface').map((one) => (one.props.data as { head?: { leave: unknown } }).head?.leave).find(Boolean)
@@ -30,4 +30,20 @@ test('a list that takes only a mail says whom it writes to', async () => {
   const page = await mail(leaving({ link: 'mailto:out%2B7@example.net?subject=leave', at_once: true, state: '' }))
   await page.fire(page.find('Surface', 'Lena Park'), 'message', { type: 'leave', data: '' })
   expect(JSON.stringify(page.find('Dialog'))).toContain('Mail writes to out+7@example.net that you want no more messages.')
+})
+
+test('a row of the list leaves a newsletter after a question', async () => {
+  const sent: unknown[] = []
+  const rows = [row('7', 'Tents', { face: 'Harbour News', leave: { message: 'm7', link: '' } }), row('8', 'Dinner')]
+  const page = await mail({ list: { rows, next: null } }, (visit) => {
+    if (visit.path === '/leave') sent.push(visit.data)
+    return {}
+  })
+  const surface = page.find('Surface', 'Messages')
+  expect((surface.props.data as { rows: { leave: boolean }[] }).rows.map((one) => one.leave)).toEqual([true, false])
+  await page.fire(surface, 'message', { type: 'menu', data: { id: '7', act: 'leave' } })
+  expect(page.find('Dialog').props.title).toBe('Unsubscribe from Harbour News?')
+  expect(sent).toEqual([])
+  await page.press(page.all('Button').find((one) => one.children.includes('Unsubscribe'))!)
+  expect(sent).toEqual([{ message: 'm7' }])
 })
