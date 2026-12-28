@@ -263,7 +263,7 @@ export const settingsEn = {
   'origin.forged.text': '{domain} asks not to trust mail it did not send itself, and this message has no proof of coming from there. Open no links or files, and do not answer with passwords or payment details.',
   'invitation': 'Invitation',
   'invitation.loading': 'Reading the invitation…',
-  'invitation.missing': 'This message holds an invitation. To see it here and answer it, the calendar app has to be installed.',
+  'invitation.missing': 'To answer from here, the calendar app has to be installed.',
   'invitation.silent': 'The calendar app does not answer, so the invitation cannot be shown. Perhaps the app is not installed.',
   'invitation.again': 'Try again',
   'invitation.untitled': 'Event without a title',

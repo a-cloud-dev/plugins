@@ -32,5 +32,6 @@ export type Draft = { draft: string; line: string; from: string; to: Contact[]; 
 export type Sent = { submission: string; undo_seconds: number; send_at: string; scheduled: boolean }
 export type Reply = 'yes' | 'maybe' | 'no'
 export type Meeting = { title: string; start: string; end: string; whole_day: boolean; repeats: boolean; place: string; organizer: string; address: string; is_guest: boolean; answer: Reply | ''; called_off: boolean; outdated: boolean; clashes: { title: string; start: string; end: string }[] }
-export type Invitation = { missing: boolean; event: Meeting | null }
+export type Facts = Pick<Meeting, 'title' | 'start' | 'end' | 'whole_day' | 'repeats' | 'place' | 'organizer' | 'address' | 'called_off'> & { zone: string }
+export type Invitation = { missing: boolean; event: Meeting | null; facts: Facts | null }
 export type Peek = { text: string; cut: boolean }

@@ -43,10 +43,16 @@ export const soon = (t: Texts, at: string): string => format(t, 'soon', { weekda
 
 export const times = (t: Texts, start: string, end: string): string => new Intl.DateTimeFormat(t('locale'), { hour: 'numeric', minute: '2-digit' }).formatRange(new Date(start), new Date(end))
 
-export function span(t: Texts, start: string, end: string, wholeDay: boolean): string {
+const isHere = (zone: string) => zone === '' || zone === new Intl.DateTimeFormat().resolvedOptions().timeZone
+
+export function span(t: Texts, start: string, end: string, wholeDay: boolean, zone = 'UTC'): string {
   const day = { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' } as const
   const [from, to] = [new Date(start), new Date(end)]
-  if (!wholeDay) return new Intl.DateTimeFormat(t('locale'), { ...day, hour: 'numeric', minute: '2-digit' }).formatRange(from, to)
+  if (!wholeDay) {
+    const isReal = zone === 'UTC'
+    const said = new Intl.DateTimeFormat(t('locale'), { ...day, hour: 'numeric', minute: '2-digit', ...(isReal ? {} : { timeZone: 'UTC' }) }).formatRange(from, to)
+    return isReal || isHere(zone) ? said : `${said} (${zone})`
+  }
   const last = new Date(Math.max(from.getTime(), to.getTime() - 1))
   return new Intl.DateTimeFormat(t('locale'), { ...day, timeZone: 'UTC' }).formatRange(from, last)
 }
