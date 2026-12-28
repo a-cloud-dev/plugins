@@ -28,7 +28,7 @@ use crate::tables::{Issue, NewRule, Rule};
 use crate::work::jobs;
 use crate::{dates, fail, names};
 
-pub use follow::{condition, fits, follow, following, possible, translated};
+pub use follow::{condition, fits, fitting_of, follow, following, possible, translated};
 pub use ground::Ground;
 pub use log::{RunView, runs};
 pub use reach::leave;

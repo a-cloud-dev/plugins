@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use acloud::prelude::*;
 
 use super::{Frame, Panel};
@@ -16,6 +18,7 @@ use crate::project::config::{self, ConfigView, StatusView, TypeView};
 use crate::project::directory::{self, ProjectView};
 use crate::project::drawing::{self, Drawing};
 use crate::project::members::{self, Person};
+use crate::project::offers::{self, Crew, Offer};
 use crate::project::sharing::{self, Shared};
 use crate::project::workdays::DaysOff;
 use crate::rules::{self, RuleView, RunView};
@@ -23,6 +26,7 @@ use crate::search::run::{self, IssuePage};
 use crate::tables::Project;
 
 pub const PAGE_ROWS: usize = 50;
+const MOST_KEPT: usize = 50;
 
 #[acloud::data]
 pub struct Names {
@@ -44,6 +48,10 @@ pub struct Found {
     pub page: IssuePage,
     pub error: Option<String>,
     pub exported: String,
+    pub kept: Vec<i64>,
+    pub staying: Vec<IssueRow>,
+    pub unfit: Vec<i64>,
+    pub offers: Vec<Offer>,
 }
 
 #[acloud::view]
@@ -60,6 +68,7 @@ pub struct ProjectIssues {
 pub struct Search {
     pub frame: Frame,
     pub names: Names,
+    pub crews: Vec<Crew>,
     pub found: Found,
     pub panel: Option<Panel>,
 }
@@ -151,7 +160,40 @@ pub fn found(typed: &str, query: Result<String>, offset: usize) -> Result<Found>
         page,
         error,
         exported: String::new(),
+        kept: Vec::new(),
+        staying: Vec::new(),
+        unfit: Vec::new(),
+        offers: Vec::new(),
     })
+}
+
+impl Found {
+    pub fn rows(&self) -> Vec<IssueRow> {
+        self.page
+            .issues
+            .iter()
+            .chain(&self.staying)
+            .cloned()
+            .collect()
+    }
+
+    pub fn keeping(mut self, keep: &str, query: &str) -> Result<Self> {
+        let ids = keep.split('.').filter_map(|id| id.parse().ok());
+        let asked: BTreeSet<i64> = ids.take(MOST_KEPT).collect();
+        let shown: Vec<i64> = self.page.issues.iter().map(|row| row.id).collect();
+        let away = asked.iter().filter(|id| !shown.contains(id)).copied();
+        let away: Vec<i64> = away.collect();
+        if !away.is_empty() && self.error.is_none() {
+            self.staying = run::visible(&away)?;
+            let fitting = run::among(query, &self.staying)?;
+            let ids = self.staying.iter().map(|row| row.id);
+            self.unfit = ids.filter(|id| !fitting.contains(id)).collect();
+        }
+        let held = |id: &i64| shown.contains(id) || self.staying.iter().any(|row| row.id == *id);
+        self.kept = asked.into_iter().filter(held).collect();
+        self.offers = offers::of(&self.rows())?;
+        Ok(self)
+    }
 }
 
 pub fn settings(project: i64) -> Result<ProjectSettings> {

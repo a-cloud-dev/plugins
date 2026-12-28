@@ -4,7 +4,7 @@ use super::given::Given;
 use super::movement::{self, MoveTo};
 use super::patch::{self, Patch};
 use super::relocate::{self, RelocateInput};
-use super::{Loaded, archive, held, held_by, load, watch};
+use super::{Loaded, archive, held, held_by, load, resolution, watch};
 use crate::access::Level;
 use crate::input::nullable;
 use crate::project::rights::Right;
@@ -128,13 +128,19 @@ fn ended(loaded: &mut Loaded, bulk: &Bulk) -> Result<()> {
 }
 
 fn one(id: i64, bulk: &Bulk) -> Result<bool> {
-    if let Some(given) = &bulk.given {
-        let issue = held(id, Level::Member)?.issue;
-        if !given.still_holds(issue.id, bulk.status_id)? {
-            return Ok(false);
-        }
+    let Some(given) = &bulk.given else {
+        return change(id, bulk).map(|()| true);
+    };
+    let issue = held(id, Level::Member)?.issue;
+    if !given.still_holds(issue.id, bulk.status_id)? {
+        return Ok(false);
     }
-    change(id, bulk).map(|()| true)
+    let former = resolution::former(&issue)?;
+    change(id, bulk)?;
+    if bulk.status_id.is_some() {
+        resolution::regain(id, former)?;
+    }
+    Ok(true)
 }
 
 fn change(id: i64, bulk: &Bulk) -> Result<()> {

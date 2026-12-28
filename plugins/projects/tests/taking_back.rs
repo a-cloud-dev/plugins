@@ -129,3 +129,60 @@ fn undo_opens_an_issue_only_while_its_result_is_the_usual_one() {
     let kept = w.read(&format!("/issue/{two}"));
     assert_eq!(kept["resolution"], "Duplicate");
 }
+
+#[test]
+fn undo_of_reopening_brings_back_the_result_and_its_day() {
+    let mut w = World::new();
+    w.project("WEB");
+    let one = w.issue("WEB", "One");
+    let todo = w.named("WEB", "statuses", "To Do");
+    let done = w.named("WEB", "statuses", "Done");
+    w.send("/issue/bulk", json!({"ids": [one], "statusId": done}));
+    w.send(
+        "/issue/bulk",
+        json!({"ids": [one], "patch": {"resolution": "Duplicate"}}),
+    );
+    w.app
+        .run(|| {
+            acloud::db::statement(
+                r#"UPDATE "activity" SET "at" = 1000 WHERE "field" = 'resolution'"#,
+            )
+            .execute()
+        })
+        .unwrap();
+    w.send("/issue/bulk", json!({"ids": [one], "statusId": todo}));
+    let undo = json!({"ids": [one], "statusId": done, "given": {"statusId": todo}});
+    assert_eq!(told(&w.send("/issue/bulk", undo)), [1, 0, 0]);
+    let kept = w.read(&format!("/issue/{one}"));
+    assert_eq!(kept["resolution"], "Duplicate");
+    assert_eq!(w.found("resolved < 2000-01-01"), ["WEB-1"]);
+}
+
+#[test]
+fn undo_of_an_own_field_leaves_what_was_written_since() {
+    let mut w = World::new();
+    w.project("WEB");
+    let one = w.issue("WEB", "One");
+    w.send(
+        "/WEB/config",
+        json!({"action": "addField", "name": "Berth", "kind": "text", "options": []}),
+    );
+    let field = w.named("WEB", "fields", "Berth").to_string();
+    let write = |text: Value| json!({"values": {&field: text}});
+    w.send(
+        "/issue/bulk",
+        json!({"ids": [one], "patch": write(json!("A"))}),
+    );
+    let undo =
+        json!({"ids": [one], "patch": write(Value::Null), "given": {"patch": write(json!("A"))}});
+    w.send(
+        "/issue/bulk",
+        json!({"ids": [one], "patch": write(json!("B"))}),
+    );
+    assert_eq!(told(&w.send("/issue/bulk", undo.clone())), [0, 1, 0]);
+    w.send(
+        "/issue/bulk",
+        json!({"ids": [one], "patch": write(json!("A"))}),
+    );
+    assert_eq!(told(&w.send("/issue/bulk", undo)), [1, 0, 0]);
+}

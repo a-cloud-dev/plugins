@@ -10,7 +10,7 @@ use crate::planning::reports::ReportAsked;
 use crate::planning::{backlog, board, lean, releases, reports, setup};
 use crate::project::boards;
 use crate::project::directory::{self, resolve};
-use crate::project::{config, members};
+use crate::project::{config, members, offers};
 use crate::screens::bodies::*;
 use crate::screens::tools::{self, Dashboard, ProjectIssues, ProjectReleases};
 use crate::screens::tools::{ProjectReports, ProjectRoadmap, Search, YourWork};
@@ -36,11 +36,13 @@ pub fn search_issues(query: &Asked) -> Result<Answer> {
     let wanted = search::read(&query.q);
     let panel = beside_any(&query.issue)?;
     let issue = Panel::issue(panel.as_ref());
-    let mut found = tools::found(&query.q, Ok(wanted.clone()), query.offset)?;
+    let mut found =
+        tools::found(&query.q, Ok(wanted.clone()), query.offset)?.keeping(&query.keep, &wanted)?;
     found.exported = export::name(&query.export).to_owned();
     let screen = show(&Search {
         frame: frame()?,
-        names: tools::names_of(&found.page.issues)?,
+        names: tools::names_of(&found.rows())?,
+        crews: offers::crews(&found.rows())?,
         found,
         panel,
     })?;
@@ -62,6 +64,7 @@ pub fn search_filter(id: i64) -> Result<Answer> {
         offset: 0,
         issue: String::new(),
         export: String::new(),
+        keep: String::new(),
     })
 }
 
@@ -73,6 +76,9 @@ pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {
     let key = project.key.clone();
     let wanted = || search::within(&key, &search::read(&query.q));
     let mut found = tools::found(&query.q, wanted(), query.offset)?;
+    if found.error.is_none() {
+        found = found.keeping(&query.keep, &wanted()?)?;
+    }
     found.exported = export::name(&query.export).to_owned();
     let screen = show(&ProjectIssues {
         frame: frame()?,

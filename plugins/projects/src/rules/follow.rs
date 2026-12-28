@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use acloud::prelude::*;
 
@@ -21,6 +21,17 @@ pub fn within(issue: &Issue, key: &str, query: &str, visible: &Visible) -> Resul
 
 pub fn fits(issue: &Issue, key: &str, query: &str) -> Result<bool> {
     within(issue, key, query, &check::inside(&[issue.project_id])?)
+}
+
+pub fn fitting_of(issues: &[&Issue], key: &str, query: &str) -> Result<BTreeSet<i64>> {
+    let projects: BTreeSet<i64> = issues.iter().map(|one| one.project_id).collect();
+    let visible = check::inside(&projects.into_iter().collect::<Vec<_>>())?;
+    let keys: Vec<String> = issues
+        .iter()
+        .map(|one| format!("{key}-{}", one.number))
+        .collect();
+    let text = format!("key IN ({}) AND ({query})", keys.join(", "));
+    Ok(run::every(&text, &visible)?.into_iter().collect())
 }
 
 pub fn condition(project: i64, query: &str) -> Result<String> {

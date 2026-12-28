@@ -2,7 +2,7 @@ use acloud::prelude::*;
 
 use super::history::Changes;
 use super::patch::{self, Patch};
-use super::resolution;
+use super::{own_values, resolution};
 use crate::input::nullable;
 use crate::project::statuses;
 use crate::tables::Issue;
@@ -53,6 +53,11 @@ impl Given {
             return Ok(stands);
         };
         if (patch.archived).is_some_and(|archived| archived != issue.archived_at.is_some()) {
+            return Ok(false);
+        }
+        if let Some(values) = &patch.values
+            && !own_values::hold(id.get(), values)?
+        {
             return Ok(false);
         }
         let mut changes = Changes::default();

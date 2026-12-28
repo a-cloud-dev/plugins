@@ -56,6 +56,11 @@ const WRITTEN: readonly string[] = ['text', 'number', 'url']
 
 export const fieldOf = (column: string, config?: Config) => (isOwn(column) ? config?.fields.find(({ name, kind }) => name === nameOf(column) && WRITTEN.includes(kind)) : undefined)
 
+export function ownValue(issue: IssueRow, column: string): string | number | null {
+  const value = cellOf(issue, column)?.value
+  return typeof value === 'string' || typeof value === 'number' ? value : null
+}
+
 export function ownText(issue: IssueRow, column: string, t: Text): string {
   const value = cellOf(issue, column)?.value
   return typeof value === 'number' ? decimal(value, t) : value === undefined || value === null ? '' : String(value)

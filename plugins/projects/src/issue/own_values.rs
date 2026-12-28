@@ -88,11 +88,19 @@ fn told(kind: &str, value: &Value) -> Result<String> {
     Ok(parts.join(", ").chars().take(TOLD_LETTERS).collect())
 }
 
-pub fn set(
-    issue: &Issue,
-    values: &BTreeMap<String, Option<Value>>,
-    changes: &mut Changes,
-) -> Result<()> {
+type Values = BTreeMap<String, Option<Value>>;
+
+pub fn hold(issue: i64, values: &Values) -> Result<bool> {
+    let held = IssueValue::query()
+        .filter(IssueValue::ISSUE_ID.eq(issue))
+        .all()?;
+    Ok(values.iter().all(|(field, value)| {
+        let own = held.iter().find(|one| one.field_id.to_string() == *field);
+        own.map(|own| &own.value.0) == value.as_ref().filter(|value| !value.is_null())
+    }))
+}
+
+pub fn set(issue: &Issue, values: &Values, changes: &mut Changes) -> Result<()> {
     for (field, value) in values {
         let id: i64 = field.parse().unwrap_or(0);
         let found = CustomField::find(Id::from(id))?

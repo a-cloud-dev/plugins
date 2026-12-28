@@ -15,7 +15,7 @@ use crate::code::{self, CodeView};
 use crate::dates;
 use crate::names::Names;
 use crate::project::config::TransitionView;
-use crate::project::workflow;
+use crate::project::offers;
 use crate::tables::{Activity, Issue, IssueValue, IssueView, NewIssueView};
 use crate::web_links::{self, Place, WebLinkView};
 
@@ -123,17 +123,6 @@ fn subtasks(issue: i64) -> Result<Vec<IssueRow>> {
     rows::load(&ids)
 }
 
-fn next_statuses(issue: &Issue) -> Result<Vec<TransitionView>> {
-    let mut open = Vec::new();
-    for transition in workflow::next(issue)? {
-        let gate = transition.gate.as_ref();
-        if gate.map_or(Ok(true), |gate| gate.admits(issue))? {
-            open.push(transition);
-        }
-    }
-    Ok(open)
-}
-
 fn people(issue: &Issue) -> Result<(Vec<Who>, bool, Option<String>)> {
     let ids = watch::of(issue.id.get())?;
     let names = Names::load(ids.iter().chain(&issue.reporter_id).cloned())?;
@@ -179,7 +168,9 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
         subtasks: subtasks(id)?,
         comments: comments::list(id, level)?,
         activity: activity(id)?,
-        transitions: next_statuses(issue)?,
+        transitions: offers::permitted(std::slice::from_ref(issue))?
+            .pop()
+            .unwrap_or_default(),
         may_edit: level >= Level::Member && issue.archived_at.is_none(),
         reporter_name,
         goals: extras.goals,

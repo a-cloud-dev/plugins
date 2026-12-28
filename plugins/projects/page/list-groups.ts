@@ -26,6 +26,8 @@ function placeOf(group: GroupId, issue: IssueRow, names: Names, t: Text): { id: 
   return { id: String(issue.assigneeId), title: issue.assigneeName ?? t('prj.unassigned'), order: issue.assigneeId === null ? 1 : 0 }
 }
 
+export const isElsewhere = (group: GroupId, { id }: Group, issue: IssueRow, names: Names, t: Text): boolean => group !== 'none' && placeOf(group, issue, names, t).id !== id
+
 export function groupsOf(group: GroupId, issues: IssueRow[], names: Names, t: Text): Group[] {
   const found = new Map<string, Group & { order: number }>()
   for (const issue of issues) {
