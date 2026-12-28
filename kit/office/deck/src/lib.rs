@@ -2,6 +2,7 @@ mod cells;
 mod clips;
 mod clock;
 mod editor;
+mod faithful;
 mod frames;
 mod gallery;
 pub mod language;
