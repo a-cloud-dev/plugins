@@ -1,4 +1,5 @@
 import { avatarLook } from '@a-cloud/ui/surface'
+import { cut } from './marks.ts'
 
 const PLAIN = new Set(['Enter', ' ', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'])
 
@@ -15,11 +16,7 @@ export function tagged(label: { name: string; colour: string }): HTMLElement {
   return tag
 }
 
-export function marking(text: string, words: string[]): (string | HTMLElement)[] {
-  if (words.length === 0) return [text]
-  const wanted = [...words].sort((a, b) => b.length - a.length).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-  return text.split(new RegExp(`(${wanted.join('|')})`, 'giu')).map((part, at) => (at % 2 === 1 ? made('mark', '', part) : part))
-}
+export const marking = (text: string, words: string[]): (string | HTMLElement)[] => cut(text, words).map((part, at) => (at % 2 === 1 ? made('mark', '', part) : part))
 
 export function markWithin(root: HTMLElement, words: string[]): void {
   if (words.length === 0) return

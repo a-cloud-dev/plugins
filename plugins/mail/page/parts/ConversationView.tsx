@@ -4,6 +4,7 @@ import type { Teller } from '../shared/act.ts'
 import { UndoLine } from '../shared/Frame.tsx'
 import { colourOf } from '../shared/colours.ts'
 import { addressTitle, fill, headline, many, soon } from '../shared/format.ts'
+import type { Sought } from '../../surface/list/types.ts'
 import type { Act, Conversation, Frame, Message } from '../shared/types.ts'
 import { shownIds, type Mailbox } from '../state/useMailbox.ts'
 import { ClosedLetters } from './ClosedLetters.tsx'
@@ -15,7 +16,7 @@ type Children = Parameters<typeof Row>[0]['children']
 type Props = Omit<LettersEvents, 'on'> & {
   frame: Frame
   open: Conversation
-  marked: string[]
+  marked: Sought
   box: Mailbox
   teller: Teller
   bar: Children
@@ -143,11 +144,11 @@ export function ConversationView(props: Props) {
         const [first] = run
         const before = runs[at - 1]?.[0]
         if (!first) return null
-        if (!isOpen(first)) return <ClosedLetters key={first.id} run={run} below={at < runs.length - 1} marked={marked} {...heard} />
+        if (!isOpen(first)) return <ClosedLetters key={first.id} run={run} below={at < runs.length - 1} marked={marked.text} {...heard} />
         const answering = written !== null && after === first.id
         return (
           <Stack key={first.id} gap={4}>
-            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} onNeed={(file) => void box.show(shownIds(open), file)} marked={marked} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
+            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} onNeed={(file) => void box.show(shownIds(open), file)} marked={marked.text} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
             {answering ? <Inset narrow={narrow}>{written.node}</Inset> : null}
           </Stack>
         )

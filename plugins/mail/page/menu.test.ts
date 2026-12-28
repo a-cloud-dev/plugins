@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { body, frame, found, list, mail, message, open, row } from './testkit.ts'
+import { NOTHING, body, frame, found, list, mail, message, open, row } from './testkit.ts'
 
 test('the one search field finds words, suggests people and opens the options', async () => {
   const page = await mail({}, (visit) => (visit.path.startsWith('/suggest') ? { value: [{ name: 'Lena Park', address: 'lena@example.com' }] } : {}))
@@ -59,7 +59,7 @@ test('a file in the list opens at once, in its conversation', async () => {
   const file = { index: 0, name: 'map.png', media_type: 'image/png', size: 2048, picture: true, inside: false, ready: true, readable: false, key: 'm5-0' }
   const rows = [row('5', 'Boat keys', { files: true, tiles: [{ message: 'm5', index: 0, name: 'map.png' }] })]
   const shown = { ...open, messages: [{ ...message, body: { ...body, files: [file] } }], with_files: true }
-  const before = { frame, place: 'inbox', query: '', searched: [], marked: [], unread: false, tabs: [], list: { rows, next: null }, open: null, gone: false, compose: '' }
+  const before = { frame, place: 'inbox', query: '', searched: [], marked: NOTHING, unread: false, tabs: [], list: { rows, next: null }, open: null, gone: false, compose: '' }
   const page = await mail({ list: { rows, next: null } }, (visit) => (visit.path.includes('open=5') ? { data: JSON.parse(JSON.stringify({ ...before, open: shown })) } : {}))
   expect((page.find('Surface', 'Messages').props.data as { rows: { tiles: unknown }[] }).rows[0]?.tiles).toEqual([{ key: 'm5-0', name: 'map.png' }])
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'file', data: { id: '5', act: 'm5-0' } })
@@ -69,11 +69,11 @@ test('a file in the list opens at once, in its conversation', async () => {
 
 test('a hit opens at the message that holds the word, and the word is marked in it', async () => {
   const rows = [row('5', 'Boat keys', { count: 2, hits: ['m4'] })]
-  const page = await mail({ query: 'shed', marked: ['shed'], list: { rows, next: null } })
+  const page = await mail({ query: 'shed', marked: { ...NOTHING, text: ['shed'] }, list: { rows, next: null } })
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'open', data: '5' })
   expect(page.visits.at(-1)?.path).toBe('/?q=shed&open=5&show=m4')
 
-  const inside = await mail({ query: 'shed', marked: ['shed'], open, list: { rows, next: null } })
+  const inside = await mail({ query: 'shed', marked: { text: ['shed'], subject: ['shed', 'boat'], people: [] }, open, list: { rows, next: null } })
   expect(inside.find('Surface', 'Message text').props.data).toMatchObject({ marked: ['shed'] })
 })
 

@@ -1,6 +1,6 @@
 import { openPage, type Visit } from '@a-cloud/ui/testing'
 import { expect, test, vi } from 'vitest'
-import { frame, row, list, body, message, open, mail, found } from './testkit.ts'
+import { NOTHING, frame, row, list, body, message, open, mail, found } from './testkit.ts'
 
 test('the list shows people, subject and what is unread', async () => {
   const page = await mail()
@@ -104,8 +104,8 @@ test('a text attachment shows what is inside', async () => {
 })
 
 test('a search marks its words and is narrowed with a press', async () => {
-  const page = await mail({ query: 'boat is:unread', marked: ['boat'] })
-  expect(page.find('Surface', 'Messages').props.data).toMatchObject({ marked: ['boat'] })
+  const page = await mail({ query: 'boat is:unread', marked: { ...NOTHING, subject: ['boat'] } })
+  expect(page.find('Surface', 'Messages').props.data).toMatchObject({ marked: { text: [], subject: ['boat'], people: [] } })
   expect(page.find('ToggleChip', 'Unread').props.pressed).toBe(true)
   await page.fire(page.find('ToggleChip', 'Has attachments'), 'change', true)
   expect(page.visits.at(-1)?.path).toBe('/?q=boat%20is%3Aunread%20has%3Aattachment')

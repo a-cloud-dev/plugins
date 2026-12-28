@@ -14,7 +14,7 @@ use crate::listing::{Listing, Row, Sight, grouped};
 use crate::mailbox::{self, Kind, Narrow};
 use crate::places::Place;
 pub use judge::Judge;
-pub use marked::marked;
+pub use marked::{Sought, marked};
 pub use parse::{Expr, Term, parse};
 
 const TALKS_AT_ONCE: u32 = 400;

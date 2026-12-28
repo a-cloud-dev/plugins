@@ -10,6 +10,7 @@ use crate::listing::Listing;
 use crate::mailbox::{Absence, Contact, Folder, Identity, Letter};
 use crate::outbox::Trouble;
 use crate::prefs::Prefs;
+use crate::search::Sought;
 use crate::snippets::{SignatureRow, TemplateRow};
 use crate::subscriptions::SubscriptionRow;
 
@@ -34,7 +35,7 @@ pub struct Mail {
     pub place: String,
     pub query: String,
     pub searched: Vec<String>,
-    pub marked: Vec<String>,
+    pub marked: Sought,
     pub unread: bool,
     pub tabs: Vec<Tab>,
     pub list: Listing,

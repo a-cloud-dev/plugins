@@ -37,7 +37,7 @@ export type ListData = {
   led: boolean
   open: string
   stand: { id: string; top: number } | null
-  marked: string[]
+  marked: Sought
   more: boolean
   previews: boolean
   density: string
@@ -48,6 +48,8 @@ export type ListData = {
   selectable: boolean
   words: ListWords
 }
+
+export type Sought = { text: string[]; subject: string[]; people: string[] }
 
 export type Tell = (type: string, data?: string | { id: string; shift?: boolean; act?: string } | { id: string; top: number }) => void
 

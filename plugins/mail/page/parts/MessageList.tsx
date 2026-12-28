@@ -1,12 +1,12 @@
 import { Surface, useState, useSurface, useT } from '@a-cloud/ui'
-import type { Action, ListData, ListRow, MenuEntry } from '../../surface/list/types.ts'
+import type { Action, ListData, ListRow, Sought, MenuEntry } from '../../surface/list/types.ts'
 import { fileTitle, full, headline, short, soon, type Texts } from '../shared/format.ts'
 import type { Act, Frame, Row } from '../shared/types.ts'
 import { actsFor } from '../state/deeds.ts'
 import type { Stand } from '../state/useListing.ts'
 import type { Mailbox } from '../state/useMailbox.ts'
 
-type Props = { frame: Frame; box: Mailbox; marked: string[]; open: string; height?: number; menu: MenuEntry[]; onMenu: (id: string, wanted: string) => void; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
+type Props = { frame: Frame; box: Mailbox; marked: Sought; open: string; height?: number; menu: MenuEntry[]; onMenu: (id: string, wanted: string) => void; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
 
 const PREVIEW = 160
 const LONGEST = 200
