@@ -1,4 +1,4 @@
-import { Empty, List, ListItem, PeopleField, Row, Section, Stack, Tabs, ToggleChip, useT, useVisit, type Person as Chip } from '@a-cloud/ui'
+import { Empty, List, ListItem, PeopleField, Section, Stack, Tabs, useNarrow, useT, useVisit, type Person as Chip } from '@a-cloud/ui'
 import { chipOf, keyOf, partyOf, useParties, whoOf } from '../dialogs/parties.ts'
 import type { Act } from '../shared/act.ts'
 import { fill, named, when } from '../shared/format.ts'
@@ -6,16 +6,17 @@ import type { Person, Recent } from '../shared/types.ts'
 
 const MOST_SHOWN = 100
 
-type Props = { show: string; pages: Recent[]; followed: Person[]; me: string; daily: boolean; act: Act }
+type Props = { show: string; pages: Recent[]; followed: Person[]; me: string; act: Act }
 
 function Entry({ page, isNews }: { page: Recent; isNews: boolean }) {
   const t = useT()
+  const isNarrow = useNarrow()
   const label = page.seen === null ? 'home.fresh' : 'home.changed'
   return (
     <ListItem
       title={named(page.emoji, page.title || t('untitled'))}
-      description={[page.editor, page.space, page.summary].filter(Boolean).join(' · ')}
-      meta={when(t, page.at)}
+      description={[page.editor, isNarrow ? when(t, page.at) : page.space, page.summary].filter(Boolean).join(' · ')}
+      meta={isNarrow ? undefined : when(t, page.at)}
       oneLine
       strong={isNews}
       leading={[{ kind: 'avatar', name: page.editor ?? '' }]}
@@ -39,7 +40,7 @@ function Followed({ people, me, act }: { people: Person[]; me: string; act: Act 
   return <PeopleField label={t('follow.add')} value={chips} suggestedOnly {...(search.found ? { found: search.found } : {})} {...(search.failed ? { error: t('load.failed') } : {})} onSearch={search.onSearch} onChange={change} />
 }
 
-export function Feed({ show, pages, followed, me, daily, act }: Props) {
+export function Feed({ show, pages, followed, me, act }: Props) {
   const t = useT()
   const visit = useVisit()
   const tabs = ['news', 'following', 'popular'].map((id) => ({ id, label: t(`feed.${id}`) }))
@@ -48,11 +49,6 @@ export function Feed({ show, pages, followed, me, daily, act }: Props) {
     <Section title={t('feed')}>
       <Stack gap={3}>
         <Tabs label={t('feed')} items={tabs} active={show} onChange={choose} />
-        {show === 'news' ? (
-          <Row>
-            <ToggleChip label={t('daily')} pressed={daily} onChange={(on) => void act.run('put', '/daily', { on }, t(on ? 'daily.on' : 'daily.off'))} />
-          </Row>
-        ) : null}
         {show === 'following' ? <Followed people={followed} me={me} act={act} /> : null}
         {pages.length === 0 ? (
           <Empty title={t(`feed.empty.${show}`)} />
