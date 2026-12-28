@@ -17,7 +17,7 @@ function NextSteps({ space, act }: { space: Space; act: Act }) {
     <Section title={t('next')}>
       <List label={t('next')}>
         <ListItem title={t('next.write')} description={t('next.write.body')} leading={[{ kind: 'icon', icon: 'edit', label: t('page') }]} onPress={() => void act.run('post', '/pages', { space: space.id, parent: null, title: '', template: '' })} />
-        {reaches(space.role, 'admin') && !space.personal ? <ListItem title={t('next.people')} description={t('next.people.body')} leading={[{ kind: 'icon', icon: 'people', label: t('people.group') }]} to={`/spaces/${space.key}/settings`} /> : null}
+        {reaches(space.role, 'admin') && !space.personal ? <ListItem title={t('next.people')} description={t('next.people.body')} leading={[{ kind: 'icon', icon: 'people', label: t('people.group') }]} to={`/spaces/${space.key}/settings?part=access`} /> : null}
       </List>
     </Section>
   )

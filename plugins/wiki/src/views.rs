@@ -175,11 +175,18 @@ pub struct Trash {
     pub files: Vec<crate::discards::RemovedFile>,
 }
 
+#[data]
+pub struct PartInput {
+    #[serde(default)]
+    pub part: String,
+}
+
 #[acloud::view]
 pub struct Settings {
     pub frame: Frame,
     pub grants: Vec<GrantRow>,
     pub templates: Vec<TemplateRow>,
+    pub part: String,
 }
 
 #[acloud::view]

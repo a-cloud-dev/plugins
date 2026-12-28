@@ -1,8 +1,7 @@
-import { Access, AppHeader, Button, Form, List, ListItem, Row, Section, Select, Stack, Text, TextField, useForm, useState, useT, useVisit } from '@a-cloud/ui'
+import { Access, AppHeader, Button, Dialog, Form, List, ListColumn, ListItem, Row, Select, Stack, Text, TextField, useForm, useState, useT, useVisit } from '@a-cloud/ui'
 import { partyOf, useParties, whoOf } from '../dialogs/parties.ts'
 import { put } from '../generated.ts'
 import { useAct, type Act } from '../shared/act.ts'
-import { Confirm } from '../shared/Confirm.tsx'
 import { fill } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { ShortcutSettings } from '../shared/Shortcuts.tsx'
@@ -11,27 +10,27 @@ import { EVERYONE, type FrameData, type Grant, type Party, type Space, type Temp
 import { inWords } from '../shared/visits.ts'
 
 const MOST_SHOWN = 200
+const PARTS = ['details', 'access', 'shortcuts', 'templates', 'archive'] as const
 
-export type SettingsData = { frame: FrameData; grants: Grant[]; templates: TemplateRow[] }
+export type SettingsData = { frame: FrameData; grants: Grant[]; templates: TemplateRow[]; part: string }
 
-function Details({ space, act }: { space: Space; act: Act }) {
+type DetailsForm = ReturnType<typeof useForm<{ name: string; description: string; emoji: string; colour: string }>>
+
+function Details({ space, form, isChanged, act }: { space: Space; form: DetailsForm; isChanged: boolean; act: Act }) {
   const t = useT()
-  const form = useForm({ name: space.name, description: space.description, emoji: space.emoji, colour: space.colour })
   return (
-    <Section title={t('settings.details')}>
-      <Form error={form.error ?? inWords(form.errors, t).visit} onSubmit={() => form.put(put(`/spaces/${space.key}`), { onSuccess: () => act.say(t('saved')) })}>
-        <Stack gap={3}>
-          <TextField label={t('space.name')} required maxLength={120} {...form.field('name')} />
-          <TextField label={t('emoji.pick')} hint={t('emoji.hint')} maxLength={16} {...form.field('emoji')} />
-          <TextField label={t('space.description')} multiline maxLength={2000} {...form.field('description')} />
-          <Row>
-            <Button type="submit" variant="filled" disabled={form.processing}>
-              {t('save')}
-            </Button>
-          </Row>
-        </Stack>
-      </Form>
-    </Section>
+    <Form error={form.error ?? inWords(form.errors, t).visit} onSubmit={() => form.put(put(`/spaces/${space.key}`), { onSuccess: () => act.say(t('saved')) })}>
+      <Stack gap={3}>
+        <TextField label={t('space.name')} required maxLength={120} {...form.field('name')} />
+        <TextField label={t('emoji.pick')} hint={t('emoji.hint')} maxLength={16} {...form.field('emoji')} />
+        <TextField label={t('space.description')} multiline maxLength={2000} {...form.field('description')} />
+        <Row>
+          <Button type="submit" variant="filled" disabled={form.processing || !isChanged}>
+            {t('save')}
+          </Button>
+        </Row>
+      </Stack>
+    </Form>
   )
 }
 
@@ -43,8 +42,8 @@ function Rights({ space, grants, act }: { space: Space; grants: Grant[]; act: Ac
   const set = (party: Party, role: string | null) => void act.run('put', `/spaces/${space.key}/grants`, { party: { kind: party.kind, id: party.id }, role })
   const give = ({ id, role }: { id: string; role?: string | undefined }) => set(partyOf({ id }), role ?? 'edit')
   return (
-    <Section title={t('settings.access')} hint={t('settings.access.hint')}>
       <Stack gap={3}>
+        <Text tone="muted">{t('settings.access.hint')}</Text>
         {space.personal ? null : (
           <Select
             label={t('people.everyone')}
@@ -67,7 +66,6 @@ function Rights({ space, grants, act }: { space: Space; grants: Grant[]; act: Ac
           onRemove={(id) => set(partyOf({ id }), null)}
         />
       </Stack>
-    </Section>
   )
 }
 
@@ -80,7 +78,8 @@ function Templates({ space, templates, act }: { space: Space; templates: Templat
   const share = (row: TemplateRow) => void act.run('put', `${path(row)}/shared`, { on: !row.shared }, t(row.shared ? 'settings.templates.unshared' : 'settings.templates.shared'))
   const remove = (row: TemplateRow) => void act.run('delete', path(row)).then(() => setDoomed(null))
   return (
-    <Section title={t('settings.templates')} hint={t('settings.templates.hint')} actions={[{ id: 'new', label: t('template.new') }]} onAction={() => void visit('get', `/spaces/${space.key}/template`)}>
+    <Stack gap={3}>
+      <Text tone="muted">{t('settings.templates.hint')}</Text>
       <List empty={t('settings.templates.empty')}>
         {templates.map((row) => (
           <ListItem
@@ -104,57 +103,77 @@ function Templates({ space, templates, act }: { space: Space; templates: Templat
               else if (action === 'edit') void visit('get', `${path(row)}/edit`)
               else setDoomed(row)
             }}
-            below={doomed?.id === row.id ? <Confirm question={fill(t('settings.templates.sure'), { title: doomed.title })} action={t('settings.templates.delete')} busy={act.busy} onConfirm={() => remove(doomed)} onCancel={() => setDoomed(null)} /> : undefined}
           />
         ))}
       </List>
-    </Section>
+      <Row>
+        <Button to={`/spaces/${space.key}/template`}>{t('template.new')}</Button>
+      </Row>
+      <Dialog
+        title={fill(t('settings.templates.sure'), { title: doomed?.title ?? '' })}
+        open={doomed !== null}
+        confirm={{ label: t('settings.templates.delete'), danger: true, disabled: act.busy }}
+        onConfirm={() => (doomed ? remove(doomed) : undefined)}
+        onClose={() => setDoomed(null)}
+      />
+    </Stack>
   )
 }
 
 function Archive({ space, act }: { space: Space; act: Act }) {
   const t = useT()
-  const [key, setKey] = useState('')
-  const set = (on: boolean) => void act.run('put', `/spaces/${space.key}/archived`, { on }, t(on ? 'settings.archived' : 'settings.restored'))
-  if (!space.archived) {
-    return (
-      <Section title={t('settings.danger')} hint={t('settings.archive.hint')}>
-        <Row>
-          <Button onPress={() => set(true)}>{t('settings.archive')}</Button>
-        </Row>
-      </Section>
-    )
+  const [key, setKey] = useState<string | null>(null)
+  const set = (on: boolean) => act.run('put', `/spaces/${space.key}/archived`, { on }, t(on ? 'settings.archived' : 'settings.restored'))
+  const archive = async () => {
+    if (await set(true)) act.offer(t('settings.archived'), () => set(false))
   }
   return (
-    <Section title={t('settings.danger')} hint={fill(t('settings.delete.hint'), { key: space.key })}>
-      <Row>
-        <Button onPress={() => set(false)}>{t('settings.unarchive')}</Button>
+    <Stack gap={3}>
+      <Text tone="muted">{t(space.archived ? 'settings.delete.about' : 'settings.archive.hint')}</Text>
+      <Row gap={2}>
+        {space.archived ? <Button disabled={act.busy} onPress={() => void set(false)}>{t('settings.unarchive')}</Button> : <Button disabled={act.busy} onPress={() => void archive()}>{t('settings.archive')}</Button>}
+        {space.archived ? <Button variant="danger" onPress={() => setKey('')}>{t('settings.delete')}</Button> : null}
       </Row>
-      <TextField label={t('space.key')} value={key} onChange={setKey} />
-      <Row>
-        <Button variant="danger" disabled={key !== space.key || act.busy} onPress={() => void act.run('delete', `/spaces/${space.key}`, { key })}>
-          {t('settings.delete')}
-        </Button>
-      </Row>
-    </Section>
+      <Dialog
+        title={t('settings.delete')}
+        description={fill(t('settings.delete.hint'), { key: space.key })}
+        open={key !== null}
+        confirm={{ label: t('settings.delete'), danger: true, disabled: key !== space.key || act.busy }}
+        onConfirm={() => void act.run('delete', `/spaces/${space.key}`, { key })}
+        onClose={() => setKey(null)}
+      >
+        <TextField label={t('space.key')} value={key ?? ''} onChange={setKey} />
+      </Dialog>
+    </Stack>
   )
 }
 
-export function Settings({ frame, grants, templates }: SettingsData) {
+export function Settings({ frame, grants, templates, part }: SettingsData) {
   const t = useT()
   const act = useAct()
+  const visit = useVisit()
   const { space } = frame
+  const kept = { name: space?.name ?? '', description: space?.description ?? '', emoji: space?.emoji ?? '', colour: space?.colour ?? '' }
+  const form = useForm(kept)
+  const isChanged = form.data.name !== kept.name || form.data.description !== kept.description || form.data.emoji !== kept.emoji
   if (!space) return null
+  const shown = PARTS.find((one) => one === part) ?? 'details'
+  const go = (next: string) => void visit('get', `/spaces/${space.key}/settings${next === '' ? '' : `?part=${next}`}`, undefined, { only: ['part'] })
   return (
-    <Frame title={t('space.settings')} frame={frame} at="settings" act={act}>
-      <AppHeader title={t('space.settings')} />
-      <Stack gap={6}>
-        <Details space={space} act={act} />
-        <Rights space={space} grants={grants} act={act} />
-        <ShortcutSettings space={space} shortcuts={frame.shortcuts} act={act} />
-        <Templates space={space} templates={templates} act={act} />
-        <Archive space={space} act={act} />
-      </Stack>
+    <Frame title={t('space.settings')} frame={frame} at="settings" act={act} unsaved={isChanged}>
+      <ListColumn label={t('space.settings')} open={part !== ''} onBack={() => go('')}>
+        <List label={t('space.settings')}>
+          {PARTS.map((one) => (
+            <ListItem key={one} id={one} title={t(`settings.part.${one}`)} selected={one === shown} onPress={() => go(one)} />
+          ))}
+        </List>
+      </ListColumn>
+      <AppHeader title={t(`settings.part.${shown}`)} />
+      {shown === 'details' ? <Details space={space} form={form} isChanged={isChanged} act={act} /> : null}
+      {shown === 'access' ? <Rights space={space} grants={grants} act={act} /> : null}
+      {shown === 'shortcuts' ? <ShortcutSettings space={space} shortcuts={frame.shortcuts} act={act} /> : null}
+      {shown === 'templates' ? <Templates space={space} templates={templates} act={act} /> : null}
+      {shown === 'archive' ? <Archive space={space} act={act} /> : null}
     </Frame>
   )
 }

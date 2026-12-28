@@ -31,7 +31,7 @@ fn a_template_is_written_and_changed_without_a_page() {
     assert!(is_refused(&wiki.post("/spaces/TEAM/template", blank)));
     let first =
         json!({"title": "Round", "description": "Mondays", "emoji": "⚓", "doc": text("Agenda")});
-    let home = Answer::Redirect("/spaces/TEAM/settings".to_owned());
+    let home = Answer::Redirect("/spaces/TEAM/settings?part=templates".to_owned());
     assert_eq!(wiki.post("/spaces/TEAM/template", first), home);
     let id = own(&mut wiki);
     let path = format!("/spaces/TEAM/templates/{id}");

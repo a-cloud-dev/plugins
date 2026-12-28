@@ -109,7 +109,10 @@ pub fn create(access: &Access, space: &Space, input: TextInput, new: &[Blob]) ->
         shared_at: None,
     })?;
     files::settle(access, made.id, (&input.doc, new))?;
-    Ok(redirect(format!("/spaces/{}/settings", space.key)))
+    Ok(redirect(format!(
+        "/spaces/{}/settings?part=templates",
+        space.key
+    )))
 }
 
 pub fn change(
@@ -136,5 +139,8 @@ pub fn change(
     }
     .update()?;
     files::settle(access, id, (&input.doc, new))?;
-    Ok(redirect(format!("/spaces/{}/settings", space.key)))
+    Ok(redirect(format!(
+        "/spaces/{}/settings?part=templates",
+        space.key
+    )))
 }

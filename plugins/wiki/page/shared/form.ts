@@ -38,7 +38,7 @@ export function useTemplate(data: TemplateData, base: string, onAgain: () => voi
   }
   const drop = () => {
     remember(null)
-    void visit('get', `${base}/settings`)
+    void visit('get', `${base}/settings?part=templates`)
   }
   const take = async () => {
     remember(null)
