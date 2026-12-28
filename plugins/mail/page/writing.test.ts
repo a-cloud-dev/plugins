@@ -1,6 +1,6 @@
 import type { Reply, Visit } from '@a-cloud/ui/testing'
 import { afterEach, expect, test, vi } from 'vitest'
-import { ada, frame, list, doc, lena, tom, message, open, mail, found } from './testkit.ts'
+import { NOTHING, ada, frame, list, doc, lena, tom, message, open, mail, found } from './testkit.ts'
 
 type Page = Awaited<ReturnType<typeof mail>>
 const holdClock = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true, advanceTimeDelta: 1 })
@@ -177,7 +177,7 @@ test('two messages are written side by side, and one key never sends the wrong o
 
 test('what is being written stays while the person walks on', async () => {
   holdClock()
-  const setup = { view: 'Mail', data: { frame, place: 'sent', query: '', searched: [], unread: false, tabs: [], list, open: null, gone: false, compose: '' } }
+  const setup = { view: 'Mail', data: { frame, place: 'sent', query: '', searched: [], marked: NOTHING, unread: false, tabs: [], list, open: null, gone: false, compose: '' } }
   const page = await mail({ open }, (visit) => (visit.path === '/?in=sent' ? (setup as Reply) : { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   await page.fire(page.find('WhenVisible'), 'visible', null)
   await page.fire(page.find('Surface', 'Lena Park'), 'message', { type: 'answer', data: '' })

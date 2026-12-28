@@ -3,6 +3,7 @@ use acloud::log;
 use acloud::prelude::*;
 
 use crate::calendar::{self, Dated, Invited, Reply};
+use crate::invitation_facts::{self, Facts};
 use crate::mailbox::{self, Identity, Part};
 use crate::mime;
 use crate::peek;
@@ -41,6 +42,7 @@ pub struct Event {
 pub struct Invitation {
     pub missing: bool,
     pub event: Option<Event>,
+    pub facts: Option<Facts>,
 }
 
 fn kind(part: &Part) -> String {
@@ -134,10 +136,12 @@ fn asked(text: &str) -> Result<Invitation> {
         Ok(found) => Ok(Invitation {
             missing: false,
             event: found.map(event).transpose()?,
+            facts: None,
         }),
         Err(error) if error.kind() == ErrorKind::Unavailable => Ok(Invitation {
             missing: true,
             event: None,
+            facts: invitation_facts::read(text),
         }),
         Err(error) => Err(error),
     }

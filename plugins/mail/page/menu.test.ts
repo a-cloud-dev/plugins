@@ -80,7 +80,7 @@ test('a hit opens at the message that holds the word, and the word is marked in 
 test('a file too large to be taken out points to the original', async () => {
   const file = { index: 0, name: 'film.mp4', media_type: 'video/mp4', size: 40_000_000, picture: false, inside: false, ready: false, huge: true, readable: false, key: 'm5-0' }
   const page = await mail({ open: { ...open, with_files: true, messages: [{ ...message, body: { ...body, files: [file] } }] } })
-  await page.fire(page.find('Surface', 'Attachments'), 'message', { type: 'open', data: 'm5-0' })
+  await page.fire(page.find('Attachments'), 'open', 'm5-0')
   expect(page.visits.some((visit) => visit.path.includes('files='))).toBe(false)
   expect(page.all('FileLink')).toHaveLength(0)
   expect(page.find('Dialog', 'film.mp4').children.length).toBeGreaterThan(0)
@@ -90,7 +90,7 @@ test('a file too large to be taken out points to the original', async () => {
 test('a file that did not come along is asked for when it is opened', async () => {
   const file = { index: 0, name: 'film.mp4', media_type: 'video/mp4', size: 30_000_000, picture: false, inside: false, ready: false, readable: false, key: 'm5-0' }
   const page = await mail({ open: { ...open, with_files: true, messages: [{ ...message, body: { ...body, files: [file] } }] } })
-  await page.fire(page.find('Surface', 'Attachments'), 'message', { type: 'open', data: 'm5-0' })
+  await page.fire(page.find('Attachments'), 'open', 'm5-0')
   expect(page.visits.at(-1)?.path).toMatch(/open=5.*files=m5-0/)
   expect(page.all('Text').some((one) => one.children.includes('Preparing the attachments …'))).toBe(true)
 })

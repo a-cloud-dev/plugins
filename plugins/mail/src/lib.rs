@@ -24,6 +24,7 @@ mod import;
 mod index;
 mod inputs;
 mod invitation;
+mod invitation_facts;
 mod jobs;
 mod labels;
 mod language;

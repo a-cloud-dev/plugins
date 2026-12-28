@@ -183,8 +183,7 @@ impl<'a> Drawing<'a> {
             Align::Center => Some("center"),
             Align::Right => Some("right"),
         };
-        let mut drawn =
-            json!({ "kind": kind, "level": level, "quote": block.quote, "align": align });
+        let mut drawn = json!({ "kind": kind, "level": level, "quote": block.quote, "align": align, "rtl": block.rtl });
         match &block.kind {
             BlockKind::Image { .. } => drawn["image"] = self.image(block)?,
             BlockKind::Table(table) => drawn["table"] = self.table(table),

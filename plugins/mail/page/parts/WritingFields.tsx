@@ -1,22 +1,25 @@
-import { Button, FileField, List, ListItem, RichText, Row, Select, Stack, Text, TextField, useState, useT, type Doc } from '@a-cloud/ui'
-import { addressTitle, fileTitle, fill, size } from '../shared/format.ts'
+import { Attachments, Button, FileField, RichText, Row, Select, Stack, Text, TextField, useState, useT, type Doc } from '@a-cloud/ui'
+import { MOST_FILES, addressTitle, fileTitle, fill, portions } from '../shared/format.ts'
 import { isAddress } from '../shared/people.ts'
 import type { Contact, Frame, Kept } from '../shared/types.ts'
 import type { Compose } from '../state/useCompose.ts'
 import { hasSubject, missing, type Writing } from '../state/writing.ts'
 import { Recipients } from './Recipients.tsx'
 
+const idOf = (file: Kept) => `${file.message}-${file.index}`
+
 function Files({ files, onDrop }: { files: Kept[]; onDrop: (file: Kept) => void }) {
   const t = useT()
-  if (files.length === 0) return null
+  const drop = (id: string) => {
+    const file = files.find((one) => idOf(one) === id)
+    if (file) onDrop(file)
+  }
   return (
-    <Stack>
-      <List label={t('attachments')}>
-        {files.map((file) => (
-          <ListItem key={`${file.message}-${file.index}`} title={fileTitle(file.name)} description={size(t, file.size)} leading={[{ kind: 'icon', icon: 'paperclip', label: t('attachments') }]} actions={[{ id: 'drop', icon: 'close', label: t('file.drop') }]} onAction={() => onDrop(file)} />
-        ))}
-      </List>
-    </Stack>
+    <>
+      {portions(files, MOST_FILES).map((some, at) => (
+        <Attachments key={at} as="rows" label={t('attachments')} files={some.map((file) => ({ id: idOf(file), name: fileTitle(file.name) || t('file.unnamed'), size: file.size }))} onRemove={drop} />
+      ))}
+    </>
   )
 }
 
