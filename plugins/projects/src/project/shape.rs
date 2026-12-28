@@ -99,7 +99,7 @@ fn written(issue: &Issue, field: &str) -> Result<Option<(String, String, String)
         Some((english.to_owned(), german.to_owned(), text.to_owned()))
     };
     Ok(match field {
-        "summary" => named("Summary", "Zusammenfassung", &issue.summary),
+        "summary" => named("Title", "Titel", &issue.summary),
         "description" => named("Description", "Beschreibung", &issue.description_text),
         field => match own(issue.project_id, field)? {
             Some(own) => named(&own.name, &own.name, &value(issue, own.id.get())?),

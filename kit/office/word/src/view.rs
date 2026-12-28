@@ -1,4 +1,5 @@
 use serde_json::{Value, json};
+use wordcraft_engine::cmd::table_mouse::{cell_rects, selection_rects};
 use wordcraft_engine::doc::{PartKind, StoryRef};
 use wordcraft_engine::layout::Placed;
 use wordcraft_geom::Point;
@@ -30,15 +31,16 @@ impl Editor {
         let caret = layout
             .caret_on(&selection.focus, hint)
             .map(|caret| json!([caret.page, caret.x, caret.top, caret.height]));
-        let marked: Vec<Value> = if selection.is_collapsed() {
-            Vec::new()
-        } else {
-            layout
-                .selection_rects(&session.doc, &selection.anchor, &selection.focus, hint)
-                .into_iter()
-                .map(|(page, area)| json!([page, area.x, area.y, area.w, area.h]))
-                .collect()
+        let (first, last) = selection.ordered();
+        let chosen = match session.cell_range() {
+            Some(cells) => cell_rects(&layout, &session.doc, cells),
+            None if selection.is_collapsed() => Vec::new(),
+            None => selection_rects(&layout, &session.doc, &first, &last, hint),
         };
+        let marked: Vec<Value> = chosen
+            .into_iter()
+            .map(|(page, area)| json!([page, area.x, area.y, area.w, area.h]))
+            .collect();
         let object = layout.object(&selection.anchor, hint).filter(|_| {
             selection.anchor.path == selection.focus.path
                 && selection.focus.off.abs_diff(selection.anchor.off) == '\u{fffc}'.len_utf8()

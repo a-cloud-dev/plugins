@@ -38,7 +38,6 @@ multiple-versions = "allow"
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-git = [
-    "https://github.com/storytold/wordcraft",
     "https://github.com/storytold/gridcraft",
     "https://github.com/storytold/deckcraft",
     "https://github.com/storytold/pdfcraft",

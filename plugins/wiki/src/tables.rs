@@ -229,6 +229,9 @@ pub struct Comment {
     pub origin: Option<String>,
     pub said: Option<String>,
     pub words: Option<String>,
+    #[index]
+    pub deleted_at: Option<Timestamp>,
+    pub deleted_by: Option<String>,
 }
 
 #[derive(Table)]

@@ -2,7 +2,7 @@ use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 use crate::archives::{bring, id_of, zipped};
-use crate::kit::{Wiki, text};
+use crate::kit::{Wiki, is_refused, text};
 
 const PEOPLE: &str = r#"<?xml version="1.0"?><hibernate-generic>
 <object class="ConfluenceUserImpl"><id name="key">k1</id><property name="name">mara.lind</property><property name="email">mara@example.com</property></object>
@@ -105,4 +105,113 @@ fn many_and_very_long_comments_all_come_along() {
     assert_eq!(shown.len(), 251);
     let longest = shown.iter().map(|one| one["body"].to_string().len()).max();
     assert!(longest.is_some_and(|size| size > 8000 && size < 10_000));
+}
+
+fn say(wiki: &mut Wiki, page: i64, words: &str, parent: Option<i64>) -> i64 {
+    let input = json!({"body": text(words), "parent": parent});
+    wiki.post(&format!("/pages/{page}/comments"), input);
+    let shown = remarks(wiki, page);
+    let ids = shown.iter().filter_map(|one| one["id"].as_i64());
+    ids.max().expect("a comment")
+}
+
+fn remarks(wiki: &mut Wiki, page: i64) -> Vec<Value> {
+    let shown = wiki.props(&format!("/pages/{page}"));
+    shown["comments"].as_array().expect("comments").clone()
+}
+
+fn a_page(wiki: &mut Wiki) -> i64 {
+    let space = wiki.space("team", json!({"default_role": "comment"}));
+    wiki.page(space, None, "Tide table", "x")
+}
+
+#[test]
+fn any_short_sign_is_a_reaction_and_the_first_one_given_stands_first() {
+    let mut wiki = Wiki::start();
+    let page = a_page(&mut wiki);
+    let one = say(&mut wiki, page, "High water at six", None);
+    for path in [format!("/pages/{page}"), format!("/comments/{one}")] {
+        let react = |wiki: &mut Wiki, sign: &str, given: bool| {
+            wiki.put(
+                &format!("{path}/reaction"),
+                json!({"sign": sign, "given": given}),
+            )
+        };
+        assert_eq!(react(wiki.ada(), "🦑", true), Answer::Done);
+        assert_eq!(react(wiki.ben(), "👩‍👩‍👧‍👦", true), Answer::Done);
+        assert_eq!(react(&mut wiki, "🦑", true), Answer::Done);
+        for wrong in ["", " ", "ok", "schön", "🦑\n🦑", "🦑 🦑", &"🦑".repeat(33)] {
+            assert!(is_refused(&react(&mut wiki, wrong, true)), "{wrong:?}");
+        }
+        assert_eq!(react(&mut wiki, "👩‍👩‍👧‍👦", false), Answer::Done);
+        for right in ["🇩🇪", "ℹ️", "1️⃣", "❤️"] {
+            assert_eq!(react(&mut wiki, right, true), Answer::Done, "{right}");
+            assert_eq!(react(&mut wiki, right, false), Answer::Done, "{right}");
+        }
+        let shown = wiki.props(&format!("/pages/{page}"));
+        let given = match path.starts_with("/pages") {
+            true => &shown["reactions"],
+            false => &shown["comments"][0]["reactions"],
+        };
+        let expected =
+            json!([{"sign": "🦑", "count": 2, "mine": true, "people": ["Ada Berg", "Ben Cole"]}]);
+        assert_eq!(given, &expected);
+    }
+}
+
+#[test]
+fn more_than_fifty_different_signs_are_refused_but_joining_one_is_not() {
+    let mut wiki = Wiki::start();
+    let page = a_page(&mut wiki);
+    let path = format!("/pages/{page}/reaction");
+    let signs: Vec<char> = ('🌍'..).take(50).collect();
+    for sign in &signs {
+        let sign = json!({"sign": sign, "given": true});
+        assert_eq!(wiki.put(&path, sign), Answer::Done);
+    }
+    let one_more = json!({"sign": "🦑", "given": true});
+    assert!(is_refused(&wiki.put(&path, one_more)));
+    let joined = json!({"sign": signs[7], "given": true});
+    assert_eq!(wiki.ben().put(&path, joined), Answer::Done);
+}
+
+#[test]
+fn a_deleted_comment_comes_back_with_its_answers_for_whoever_deleted_it() {
+    let mut wiki = Wiki::start();
+    let page = a_page(&mut wiki);
+    wiki.ben();
+    let first = say(&mut wiki, page, "Is the gate open?", None);
+    wiki.cleo();
+    let old = say(&mut wiki, page, "No", Some(first));
+    let answer = say(&mut wiki, page, "Yes", Some(first));
+    assert_eq!(wiki.delete(&format!("/comments/{old}")), Answer::Done);
+    let at = format!("/comments/{first}");
+    let back = format!("{at}/back");
+    assert_eq!(wiki.ada().delete(&at), Answer::Done);
+    assert!(remarks(&mut wiki, page).is_empty());
+    assert!(wiki.found("q=gate&comments=true").is_empty());
+    let reply = json!({"body": text("late"), "parent": first});
+    let path = format!("/pages/{page}/comments");
+    assert_eq!(wiki.post(&path, reply), Answer::NotFound);
+    assert_eq!(
+        wiki.put(&at, json!({"body": text("other")})),
+        Answer::NotFound
+    );
+    assert_eq!(wiki.ben().post(&back, json!({})), Answer::NotFound);
+    assert_eq!(wiki.ada().post(&back, json!({})), Answer::Done);
+    let shown = remarks(&mut wiki, page);
+    let ids: Vec<_> = shown.iter().map(|one| one["id"].as_i64()).collect();
+    assert_eq!(ids, [Some(first), Some(answer)]);
+}
+
+#[test]
+fn an_answer_does_not_come_back_when_its_question_is_gone() {
+    let mut wiki = Wiki::start();
+    let page = a_page(&mut wiki);
+    let first = say(&mut wiki, page, "Open?", None);
+    let answer = say(&mut wiki, page, "Yes", Some(first));
+    wiki.delete(&format!("/comments/{answer}"));
+    wiki.delete(&format!("/comments/{first}"));
+    let back = format!("/comments/{answer}/back");
+    assert_eq!(wiki.post(&back, json!({})), Answer::NotFound);
 }

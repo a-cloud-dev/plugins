@@ -82,7 +82,7 @@ export const views = {
     key: ['Key there', 'Schlüssel dort'],
     link: ['Link to an issue', 'Verknüpfung mit einem Vorgang'],
     more: ['{n} more', '{n} weitere'],
-    needed: ['Choose which column is the summary.', 'Wähle, welche Spalte die Zusammenfassung ist.'],
+    needed: ['Choose which column is the title.', 'Wähle, welche Spalte der Titel ist.'],
     notes: ['Imported with a change', 'Mit Änderung importiert'],
     own: ['Own field of this name', 'Eigenes Feld mit diesem Namen'],
     parentName: ['Name of the parent', 'Name des Elternvorgangs'],

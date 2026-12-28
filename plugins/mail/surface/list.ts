@@ -5,6 +5,7 @@ import { askNear, blank, learn, type Known } from './list/known.ts'
 import { hearMenu } from './list/menu.ts'
 import { isKey } from './list/parts.ts'
 import { drawRow, heading } from './list/row.ts'
+import { standAgain, telling } from './list/stand.ts'
 import { swipes } from './list/swipe.ts'
 import type { ListData, ListRow, Tell } from './list/types.ts'
 
@@ -83,7 +84,7 @@ export default function draw(surface: SurfaceArea<ListData>): void {
   let known: Known = new Map()
   let asked = 0
   let current = ''
-  const tell: Tell = (type, data = '') => surface.send(type, data)
+  const tell = telling(list, (type, data = '') => surface.send(type, data))
 
   const drawAll = (data: ListData) => {
     const focused = document.activeElement !== document.body
@@ -125,4 +126,7 @@ export default function draw(surface: SurfaceArea<ListData>): void {
     drawAll(data)
   })
   drawAll(surface.data)
+  const { stand, current: aimed } = surface.data
+  standAgain(list, stand, shown.get(stand?.id ?? '')?.line)
+  keep(shown.get(aimed)?.line)
 }

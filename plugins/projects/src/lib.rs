@@ -43,3 +43,5 @@ mod waiting;
 mod web_links;
 mod work;
 mod zone;
+#[cfg(test)]
+mod zone_tests;

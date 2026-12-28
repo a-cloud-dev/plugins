@@ -54,15 +54,13 @@ export function missingIn(needs: string[], sent: Sent): string[] {
   return needs.filter((need) => (need.startsWith('field:') ? (values[need.slice('field:'.length)] ?? null) === null : held[need] === false))
 }
 
-export function firstFields(layout: Layout | null | undefined): string[] {
-  const begun = Object.keys(layout?.start?.values ?? {}).map((id) => `field:${id}`)
-  return [...new Set([...(layout?.needs ?? []), ...begun])]
-}
+const begunIn = (layout: Layout | null | undefined) => Object.keys(layout?.start?.values ?? {}).map((id) => `field:${id}`)
 
 export function furtherFields(layout: Layout | null | undefined, { fields, components, versions }: Catalogue): string[] {
   const isOpen = versions.some((version) => !version.archived)
   const all = ['startDate', 'originalEstimate', ...(components.length > 0 ? ['components'] : []), ...(isOpen ? ['fixVersions', 'affectedVersions'] : []), ...fields.map((field) => `field:${field.id}`)]
-  const taken = [...firstFields(layout), ...(layout?.hidden ?? [])]
+  const begun = begunIn(layout)
+  const taken = [...(layout?.needs ?? []), ...(layout?.hidden ?? []).filter((id) => !begun.includes(id))]
   return all.filter((id) => !taken.includes(id))
 }
 

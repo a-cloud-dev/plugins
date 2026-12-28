@@ -2,10 +2,10 @@ use acloud::prelude::*;
 
 use super::lookup::split;
 use super::{Ground, Turn};
-use crate::dates;
 use crate::issue::catalogue;
 use crate::names::Names;
 use crate::tables::{Component, FixVersion, Issue, IssueType, Project, Sprint, Status};
+use crate::zone;
 
 const PRIORITIES: [&str; 5] = ["Lowest", "Low", "Medium", "High", "Highest"];
 
@@ -83,7 +83,7 @@ impl Turn<'_> {
         }
         Ok(Some(match word {
             "project" => on.project.name.clone(),
-            "today" => dates::date_text(dates::now()),
+            "today" => zone::today(),
             "rule" => self.name.to_owned(),
             "initiator" => person(Some(self.by).filter(|by| !by.is_empty()))?,
             _ => {

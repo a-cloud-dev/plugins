@@ -3,5 +3,6 @@ target/
 .DS_Store
 dist/
 /.sdk/
+/kit/office/.engine/
 /plugins/office/package-lock.json
 /plugins/pdf/package-lock.json

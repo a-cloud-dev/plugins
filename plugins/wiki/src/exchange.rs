@@ -130,7 +130,7 @@ pub mod handlers {
 
     #[put("/pages/{id}/reaction")]
     fn react(id: Id, input: Json<ReactionInput>) -> Result<Answer> {
-        social::react(&Access::load()?, id, &input.emoji, input.on)?;
+        social::react(&Access::load()?, id, &input.sign, input.given)?;
         Ok(done())
     }
 
@@ -299,9 +299,15 @@ pub mod handlers {
         Ok(done())
     }
 
+    #[post("/comments/{id}/back")]
+    fn bring_comment_back(id: Id) -> Result<Answer> {
+        comments::bring_back(&Access::load()?, id)?;
+        Ok(done())
+    }
+
     #[put("/comments/{id}/reaction")]
     fn react_to_comment(id: Id, input: Json<ReactionInput>) -> Result<Answer> {
-        social::react_to_comment(&Access::load()?, id, &input.emoji, input.on)?;
+        social::react_to_comment(&Access::load()?, id, &input.sign, input.given)?;
         Ok(done())
     }
 

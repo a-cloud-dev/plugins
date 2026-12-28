@@ -7,25 +7,29 @@ import { count, fill, type Texts } from '../shared/format.ts'
 import { listPath, withQuery } from '../shared/paths.ts'
 import { canWrite, type Book, type FrameData, type Query, type Row as Person } from '../shared/types.ts'
 
-type Props = { frame: FrameData; query: Query; rows: Person[]; total: number; ids: number[]; act: Act; onSelect: (ids: number[]) => void }
+type Props = { frame: FrameData; query: Query; rows: Person[]; total: number; ids: number[]; act: Act; onSelect: (ids: number[]) => void; children: Children }
+type Children = Parameters<typeof SelectionBar>[0]['resting']
 type Opened = 'delete' | 'mail' | null
 
 const MOST_MERGED = 20
 const FORMATS = ['vcard', 'google', 'outlook']
 
-function entries(t: Texts, others: Book[], hidden: boolean) {
-  return [
+function entries(t: Texts, others: Book[], hidden: boolean, isLocked: boolean) {
+  const stars = [
     { id: 'star', label: t('star'), icon: 'star' as const },
     { id: 'unstar', label: t('unstar') },
+  ]
+  return [
+    ...(isLocked ? [] : stars),
     ...FORMATS.map((format, index) => ({ id: `export:${format}`, label: fill(t('export.as'), { format: t(`format.short.${format}`) }), icon: index === 0 ? ('download' as const) : undefined })),
     { id: 'print', label: t('print'), icon: 'print' as const },
-    ...others.flatMap((book) => [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }, { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }]),
+    ...others.flatMap((book) => [...(isLocked ? [] : [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }]), { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }]),
     { id: hidden ? 'show' : 'hide', label: t(hidden ? 'list.show' : 'list.hide') },
-    { id: 'delete', label: t('delete'), icon: 'trash' as const, danger: true, separator: true },
+    ...(isLocked ? [] : [{ id: 'delete', label: t('delete'), icon: 'trash' as const, danger: true, separator: true }]),
   ]
 }
 
-export function Selection({ frame, query, rows, total, ids, act, onSelect }: Props) {
+export function Selection({ frame, query, rows, total, ids, act, onSelect, children }: Props) {
   const t = useT()
   const visit = useVisit()
   const [opened, open] = useState<Opened>(null)
@@ -55,17 +59,23 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
     if (action === 'export') return void act.go('/export', { ids, format: book })
     void act.run('post', '/move', { ids, book, copy: action === 'copy' }).then(finish)
   }
-  const items = entries(t, canMove ? others : [], query.view === 'hidden')
   const known = rows.filter((row) => ids.includes(row.id))
   const areAllHere = known.length === ids.length
+  const locked = new Set(frame.books.filter((book) => !canWrite(book)).map((book) => book.id))
+  const isLocked = locked.has(query.book) || (areAllHere && known.every((row) => locked.has(row.book)))
+  const items = entries(t, canMove || isLocked ? others : [], query.view === 'hidden', isLocked)
   const given = frame.labels.map((label) => label.name).filter((name) => name === query.label || (areAllHere && known.every((row) => row.labels.includes(name))))
   return (
     <>
-      <SelectionBar count={ids.length} total={total} onAll={() => void everyone()} onClear={() => onSelect([])}>
-        <Button onPress={() => open('mail')}>{t('field.email')}</Button>
-        <LabelTicks key={ids.join()} button={t('nav.labels')} known={frame.labels.map((label) => label.name)} given={given} busy={act.busy} onSave={(add, remove) => void act.set('/labels/apply', { ids, add, remove })} />
-        {ids.length > 1 && ids.length <= MOST_MERGED ? <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge')}</Button> : null}
-        <Menu label={t('more')} icon="more" items={items} onChoose={choose} />
+      <SelectionBar count={ids.length} total={total} onAll={() => void everyone()} onClear={() => onSelect([])} resting={children}>
+        {ids.length === 0 ? null : (
+          <>
+            <Button onPress={() => open('mail')}>{t('field.email')}</Button>
+            {isLocked ? null : <LabelTicks key={ids.join()} button={t('nav.labels')} known={frame.labels.map((label) => label.name)} given={given} busy={act.busy} onSave={(add, remove) => void act.set('/labels/apply', { ids, add, remove })} />}
+            {!isLocked && ids.length > 1 && ids.length <= MOST_MERGED ? <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge')}</Button> : null}
+            <Menu label={t('more')} icon="more" items={items} onChoose={choose} />
+          </>
+        )}
       </SelectionBar>
       {opened === 'mail' ? <WriteTo path={withQuery('/addresses', { ids: ids.join(',') })} act={act} onClose={() => open(null)} /> : null}
       {opened === 'delete' ? (

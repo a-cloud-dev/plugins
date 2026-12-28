@@ -1941,14 +1941,14 @@ typed-path 0.13.0 (MIT OR Apache-2.0)
 unicode-ident 1.0.27 ((MIT OR Apache-2.0) AND Unicode-3.0)
 vello_common 0.2.0 (Apache-2.0 OR MIT)
 vello_cpu 0.2.0 (Apache-2.0 OR MIT)
-wordcraft-doc 0.21.0 (MIT OR Apache-2.0)
+wordcraft-doc 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-docbin 0.21.0 (MIT OR Apache-2.0)
 wordcraft-docx 0.21.0 (MIT OR Apache-2.0)
-wordcraft-engine 0.21.0 (MIT OR Apache-2.0)
+wordcraft-engine 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-fonts 0.21.0 (MIT OR Apache-2.0)
 wordcraft-formats 0.21.0 (MIT OR Apache-2.0)
 wordcraft-geom 0.21.0 (MIT OR Apache-2.0)
-wordcraft-layout 0.21.0 (MIT OR Apache-2.0)
+wordcraft-layout 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-pdf 0.21.0 (MIT OR Apache-2.0)
 wordcraft-render 0.21.0 (MIT OR Apache-2.0)
 xmp-writer 0.3.4 (MIT OR Apache-2.0)
@@ -13458,14 +13458,14 @@ SOFTWARE.
 
 ========================================================================
 
-wordcraft-doc 0.21.0 (MIT OR Apache-2.0)
+wordcraft-doc 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-docbin 0.21.0 (MIT OR Apache-2.0)
 wordcraft-docx 0.21.0 (MIT OR Apache-2.0)
-wordcraft-engine 0.21.0 (MIT OR Apache-2.0)
+wordcraft-engine 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-fonts 0.21.0 (MIT OR Apache-2.0)
 wordcraft-formats 0.21.0 (MIT OR Apache-2.0)
 wordcraft-geom 0.21.0 (MIT OR Apache-2.0)
-wordcraft-layout 0.21.0 (MIT OR Apache-2.0)
+wordcraft-layout 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-pdf 0.21.0 (MIT OR Apache-2.0)
 wordcraft-render 0.21.0 (MIT OR Apache-2.0)
 
@@ -13493,14 +13493,14 @@ SOFTWARE.
 
 ========================================================================
 
-wordcraft-doc 0.21.0 (MIT OR Apache-2.0)
+wordcraft-doc 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-docbin 0.21.0 (MIT OR Apache-2.0)
 wordcraft-docx 0.21.0 (MIT OR Apache-2.0)
-wordcraft-engine 0.21.0 (MIT OR Apache-2.0)
+wordcraft-engine 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-fonts 0.21.0 (MIT OR Apache-2.0)
 wordcraft-formats 0.21.0 (MIT OR Apache-2.0)
 wordcraft-geom 0.21.0 (MIT OR Apache-2.0)
-wordcraft-layout 0.21.0 (MIT OR Apache-2.0)
+wordcraft-layout 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-pdf 0.21.0 (MIT OR Apache-2.0)
 wordcraft-render 0.21.0 (MIT OR Apache-2.0)
 
@@ -13728,14 +13728,14 @@ SOFTWARE.
 
 ========================================================================
 
-wordcraft-doc 0.21.0 (MIT OR Apache-2.0)
+wordcraft-doc 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-docbin 0.21.0 (MIT OR Apache-2.0)
 wordcraft-docx 0.21.0 (MIT OR Apache-2.0)
-wordcraft-engine 0.21.0 (MIT OR Apache-2.0)
+wordcraft-engine 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-fonts 0.21.0 (MIT OR Apache-2.0)
 wordcraft-formats 0.21.0 (MIT OR Apache-2.0)
 wordcraft-geom 0.21.0 (MIT OR Apache-2.0)
-wordcraft-layout 0.21.0 (MIT OR Apache-2.0)
+wordcraft-layout 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-pdf 0.21.0 (MIT OR Apache-2.0)
 wordcraft-render 0.21.0 (MIT OR Apache-2.0)
 
@@ -13834,14 +13834,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
 
-wordcraft-doc 0.21.0 (MIT OR Apache-2.0)
+wordcraft-doc 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-docbin 0.21.0 (MIT OR Apache-2.0)
 wordcraft-docx 0.21.0 (MIT OR Apache-2.0)
-wordcraft-engine 0.21.0 (MIT OR Apache-2.0)
+wordcraft-engine 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-fonts 0.21.0 (MIT OR Apache-2.0)
 wordcraft-formats 0.21.0 (MIT OR Apache-2.0)
 wordcraft-geom 0.21.0 (MIT OR Apache-2.0)
-wordcraft-layout 0.21.0 (MIT OR Apache-2.0)
+wordcraft-layout 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-pdf 0.21.0 (MIT OR Apache-2.0)
 wordcraft-render 0.21.0 (MIT OR Apache-2.0)
 
@@ -13941,14 +13941,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
 
-wordcraft-doc 0.21.0 (MIT OR Apache-2.0)
+wordcraft-doc 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-docbin 0.21.0 (MIT OR Apache-2.0)
 wordcraft-docx 0.21.0 (MIT OR Apache-2.0)
-wordcraft-engine 0.21.0 (MIT OR Apache-2.0)
+wordcraft-engine 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-fonts 0.21.0 (MIT OR Apache-2.0)
 wordcraft-formats 0.21.0 (MIT OR Apache-2.0)
 wordcraft-geom 0.21.0 (MIT OR Apache-2.0)
-wordcraft-layout 0.21.0 (MIT OR Apache-2.0)
+wordcraft-layout 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-pdf 0.21.0 (MIT OR Apache-2.0)
 wordcraft-render 0.21.0 (MIT OR Apache-2.0)
 
@@ -14048,14 +14048,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
 
-wordcraft-doc 0.21.0 (MIT OR Apache-2.0)
+wordcraft-doc 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-docbin 0.21.0 (MIT OR Apache-2.0)
 wordcraft-docx 0.21.0 (MIT OR Apache-2.0)
-wordcraft-engine 0.21.0 (MIT OR Apache-2.0)
+wordcraft-engine 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-fonts 0.21.0 (MIT OR Apache-2.0)
 wordcraft-formats 0.21.0 (MIT OR Apache-2.0)
 wordcraft-geom 0.21.0 (MIT OR Apache-2.0)
-wordcraft-layout 0.21.0 (MIT OR Apache-2.0)
+wordcraft-layout 0.21.0 (MIT OR Apache-2.0), changed by a.cloud
 wordcraft-pdf 0.21.0 (MIT OR Apache-2.0)
 wordcraft-render 0.21.0 (MIT OR Apache-2.0)
 

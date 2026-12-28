@@ -205,3 +205,27 @@ fn columns_with_other_names_are_chosen_by_hand() {
         ["OWN-2"]
     );
 }
+
+#[test]
+fn the_title_is_found_under_its_old_and_its_new_name_in_both_languages() {
+    let mut w = World::new();
+    w.project("OWN");
+    for name in ["Summary", "Zusammenfassung", "Title", "Titel"] {
+        let file = format!("{name},Description\nAnchor {name},Iron\n");
+        sent(&mut w, "OWN", &file, false);
+        assert_eq!(w.found(&format!("summary ~ {name}")).len(), 1, "{name}");
+    }
+}
+
+#[test]
+fn an_exported_list_comes_back_with_the_same_labels() {
+    let mut w = World::new();
+    w.project("OWN");
+    let id = w.issue("OWN", "Rope");
+    let labelled = json!({"labels": ["old", "wet"]});
+    let patched = w.app.patch(&format!("/issue/{id}"), &labelled);
+    w.ok(patched);
+    let file = w.get("/export?q=project%20%3D%20OWN").body;
+    sent(&mut w, "OWN", &String::from_utf8(file).unwrap(), false);
+    assert_eq!(w.found("labels = old AND labels = wet").len(), 2);
+}

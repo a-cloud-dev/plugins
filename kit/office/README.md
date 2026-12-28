@@ -1,6 +1,8 @@
 # Engines of the office suite
 
-Thin wrappers that make the engines of `github.com/storytold` run in a worker of the browser. The commits are fixed in `Cargo.toml`.
+Thin wrappers that make the engines of `github.com/storytold` run in a worker of the browser. The commits are fixed in `Cargo.toml`, the one of the engine for documents in `engine.commit`.
+
+That engine is changed by us: `./engine.sh` fetches it into `.engine` and applies the files of `patches/` in order. Run it once before the first `cargo` command here; `build.sh` does it by itself. A change to the engine is a new patch: edit in `.engine`, then `git -C .engine diff > patches/<number>-<what it does>.patch` and `git -C .engine add -A`; edits not saved like this stop the script. `ENGINE_SOURCE` names another place to fetch from.
 
 | Folder | What |
 | --- | --- |

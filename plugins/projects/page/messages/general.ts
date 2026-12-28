@@ -3,10 +3,11 @@ import type { Texts } from './texts.ts'
 export const general: Texts = {
   add: {
     '': ['Add', 'Hinzufügen'],
-    file: ['Add file', 'Datei'],
-    link: ['Link', 'Verknüpfen'],
+    file: ['File', 'Datei'],
+    link: ['Link', 'Verknüpfung'],
+    menu: ['Add', 'Anfügen'],
     subtask: ['Subtask', 'Unteraufgabe'],
-    time: ['Log time', 'Zeit'],
+    time: ['Time', 'Zeit'],
   },
   details: {
     hide: ['Hide ▴', 'Ausblenden ▴'],
@@ -67,7 +68,7 @@ export const general: Texts = {
     sprint: ['Sprint', 'Sprint'],
     start: ['Start', 'Start'],
     status: ['Status', 'Status'],
-    summary: ['Summary', 'Zusammenfassung'],
+    summary: ['Title', 'Titel'],
     team: ['Team', 'Team'],
     type: ['Type', 'Typ'],
     updated: ['Updated', 'Aktualisiert'],

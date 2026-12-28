@@ -20,6 +20,7 @@ mod markdown;
 mod measures;
 mod narrow;
 mod numbers;
+mod paper;
 mod press;
 mod proof;
 mod quotes;

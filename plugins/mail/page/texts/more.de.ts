@@ -232,6 +232,7 @@ export const settingsDe = {
   'import.stopped': 'Der Import ist stehen geblieben. Was schon kam, ist hier.',
   'import.again': 'Weitermachen',
   'import.stop': 'Anhalten',
+  'import.show': 'In „Alle E-Mails“ zeigen',
   'import.forget': 'Aus der Liste nehmen',
   'import.stop.ask': 'Diesen Import anhalten?',
   'import.stop.why': 'Was schon kam, bleibt. Der Rest der Datei wird nicht gelesen.',

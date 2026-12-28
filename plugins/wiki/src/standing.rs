@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::from_str;
 
-use crate::social::{ReactionRow, reactions};
+use crate::social::Given;
 use crate::status::Status;
 
 pub struct Standing {
@@ -13,7 +13,7 @@ pub struct Standing {
     pub draft: bool,
     pub news_since: Option<i32>,
     pub labels: Vec<String>,
-    pub reactions: Vec<ReactionRow>,
+    pub reactions: Vec<Given>,
     pub status: Option<Status>,
 }
 
@@ -40,9 +40,11 @@ pub fn of(page: Id, me: &str) -> Result<Standing> {
                 EXISTS (SELECT 1 FROM draft WHERE page = $1 AND person IN ($2, '') AND discarded_at IS NULL),
                 news.seen, news.fresh,
                 (SELECT coalesce(jsonb_agg(label ORDER BY label), '[]')::text FROM page_label WHERE page = $1),
-                (SELECT coalesce(jsonb_agg(jsonb_build_array(emoji, people, mine)), '[]')::text FROM (
-                    SELECT emoji, count(*) AS people, bool_or(person = $2) AS mine
-                    FROM reaction WHERE page = $1 GROUP BY emoji) given),
+                (SELECT coalesce(jsonb_agg(jsonb_build_array(emoji, count, mine, people) ORDER BY first), '[]')::text FROM (
+                    SELECT emoji, count(*) AS count, bool_or(person = $2) AS mine, min(id) AS first,
+                           jsonb_agg(person ORDER BY id) FILTER (WHERE turn <= 10) AS people
+                    FROM (SELECT id, emoji, person, row_number() OVER (PARTITION BY emoji ORDER BY id) AS turn
+                          FROM reaction WHERE page = $1) one GROUP BY emoji) given),
                 (SELECT jsonb_build_object('text', text, 'colour', colour)::text FROM page_status WHERE page = $1)
          FROM (SELECT max(v.number) FILTER (WHERE v.created_at <= s.visited_at) AS seen,
                       bool_or(v.created_at > s.visited_at AND (v.author <> $2 OR EXISTS (SELECT 1 FROM version_author w WHERE w.version = v.id AND w.person <> $2))) AS fresh
@@ -63,6 +65,6 @@ pub fn of(page: Id, me: &str) -> Result<Standing> {
         news_since: seen.filter(|_| fresh == Some(true)),
         status: status.as_deref().map(from_str).transpose()?,
         labels: from_str(&labels)?,
-        reactions: reactions(&from_str::<Vec<(String, i64, bool)>>(&given)?),
+        reactions: from_str(&given)?,
     })
 }

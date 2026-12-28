@@ -45,8 +45,8 @@ test('a suggestion with two names warns, and all at once leaves it out', async (
   const page = await open(2)
   const rows = sorted(page).map((row) => row.props)
   expect(rows).toMatchObject([
-    { title: 'Bob Smith, Robert Smith', description: 'Same email address: bob@example.org', actions: [{ id: 'merge', text: 'Merge' }, { id: 'not', label: 'Not the same person' }] },
-    { title: 'Bob Smith, Robert Smith', description: 'Names differ · Same email address: bob@example.org' },
+    { title: 'Bob Smith, Robert Smith', description: 'Same email: bob@example.org', actions: [{ id: 'merge', text: 'Merge' }, { id: 'not', label: 'Not the same person' }] },
+    { title: 'Bob Smith, Robert Smith', description: 'Names differ · Same email: bob@example.org' },
   ])
   expect(page.all('Callout')).toHaveLength(0)
   await page.press(sorted(page)[1]!)

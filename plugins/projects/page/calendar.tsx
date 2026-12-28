@@ -10,7 +10,7 @@ import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
 import { get, patch } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
-import { addDays, dateOf, dayOf, ROLE, shortDate, useText, weekday } from './model.ts'
+import { addDays, dateOf, dayOf, localDay, ROLE, shortDate, useText, weekday } from './model.ts'
 import { useNarrowing } from './finding.ts'
 import { Panel } from './panel.tsx'
 import { QuickLine } from './quick-line.tsx'
@@ -90,11 +90,11 @@ export function ProjectCalendar({ frame, project, config, calendar, panel }: Pro
           <Button variant="outlined" onPress={() => step(-1)}>{t('prj.time.before')}</Button>
           <Text>{titleOf(calendar, days, t)}</Text>
           <Button variant="outlined" onPress={() => step(1)}>{t('prj.time.after')}</Button>
-          {small ? null : <Button variant="outlined" onPress={() => go({ day: '' })}>{t('prj.report.today')}</Button>}
+          {small ? null : <Button variant="outlined" onPress={() => go({ day: localDay() })}>{t('prj.report.today')}</Button>}
           <Spacer />
           {calendar.undatedTotal > 0 ? <ToggleChip label={t('prj.calendar.waiting', { n: calendar.undatedTotal })} pressed={view === 'week' && waits} onChange={wait} /> : null}
           <Select compact label={t('prj.calendar.view')} value={view} options={VIEWS.map((value) => ({ value, label: t(`prj.calendar.${value}`) }))} onChange={(next) => go({ view: next })} />
-          <Menu label={t('prj.more')} icon="more" items={[...(small ? [{ id: TODAY, label: t('prj.report.today') }] : []), ...STARTS.map((at) => ({ id: String(at), label: t('prj.calendar.starts', { day: dayName(at) }), ...(at === starts ? { icon: 'check' as const } : {}) }))]} onChoose={(id) => (id === TODAY ? go({ day: '' }) : setStarts(Number(id)))} />
+          <Menu label={t('prj.more')} icon="more" items={[...(small ? [{ id: TODAY, label: t('prj.report.today') }] : []), ...STARTS.map((at) => ({ id: String(at), label: t('prj.calendar.starts', { day: dayName(at) }), ...(at === starts ? { icon: 'check' as const } : {}) }))]} onChoose={(id) => (id === TODAY ? go({ day: localDay() }) : setStarts(Number(id)))} />
         </Row>
         <Row gap={2} wrap>
           <BoardFilter options={optionsOf([...calendar.issues, ...calendar.undated], config.types)} choice={choice} me={frame.me} onChange={keep} />

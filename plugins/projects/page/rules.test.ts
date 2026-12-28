@@ -32,7 +32,7 @@ test('actions with several parts are filled in and kept as one', async () => {
   }
   await choose('create')
   expect(isReady()).toBe(false)
-  await page.change(page.all('TextField').filter((one) => one.props.label === 'Summary').at(-1)!, 'Check {key}')
+  await page.change(page.all('TextField').filter((one) => one.props.label === 'Title').at(-1)!, 'Check {key}')
   expect(isReady()).toBe(true)
   expect(await argument()).toEqual({ typeId: 1, summary: 'Check {key}', description: '', tie: 'relates' })
   await choose('link')
@@ -53,6 +53,9 @@ test('a rule by the clock runs on chosen days', async () => {
   await page.change(page.find('Select', 'When'), 'daily')
   await page.change(page.find('Select', 'Then'), 'version')
   await page.fire(page.find('ToggleChip', 'Sunday'), 'change', false)
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const told = () => page.all('Text').filter((one) => one.children.join('').includes(`Days are counted in ${zone}`))
+  expect(told()).toHaveLength(1)
   await page.fire(page.find('Form', 'New rule'), 'submit', null)
   const sent = (saved(page)!.data as Sent).rule
   expect(sent).toMatchObject({ hour: 9, zone: Intl.DateTimeFormat().resolvedOptions().timeZone })
@@ -148,5 +151,14 @@ test('a rule listens to several events', async () => {
   await page.press(page.find('ListItem', 'Empty rule'))
   await page.change(page.find('Select', 'When'), 'manual')
   expect(page.all('MultiSelectField').some((one) => one.props.label === 'Or when')).toBe(false)
+  page.close()
+})
+
+test('a rule that sets a day says whose days it counts, and only then', async () => {
+  const page = await begun()
+  const isTold = () => page.all('Text').some((one) => one.children.join('').includes('Days are counted in'))
+  expect(isTold()).toBe(false)
+  await page.change(page.find('Select', 'Then'), 'due')
+  expect(isTold()).toBe(true)
   page.close()
 })

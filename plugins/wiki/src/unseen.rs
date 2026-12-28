@@ -32,6 +32,7 @@ fn named_in_comments(access: &Access, page: Id, since: Timestamp) -> Result<BTre
         .filter(Comment::PAGE.eq(page))
         .filter(Comment::AUTHOR.eq(access.me()))
         .filter(Comment::RESOLVED_AT.is_null())
+        .filter(Comment::DELETED_AT.is_null())
         .filter(Comment::CREATED_AT.gt(since))
         .all()?;
     let named = mine.iter().flat_map(|one| extract(&one.body).mentions);

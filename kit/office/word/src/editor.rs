@@ -22,6 +22,7 @@ use crate::link::FOLLOW;
 use crate::live::PLACES;
 use crate::markdown::with_pictures;
 use crate::narrow::{BOUNDS, Narrow};
+use crate::paper::GRASPS;
 use crate::press::PRESS;
 use crate::proof::{MEND, TEXTS};
 use crate::quotes::INSERT;
@@ -153,7 +154,11 @@ impl Editor {
         let own = own.or_else(|| (id == BOUNDS).then(|| self.unshrunk(params)).flatten());
         let given = quoted.as_ref().or(own.as_ref()).unwrap_or(params);
         let mark = self.session.undo_mark();
-        let result = self.session.run(id, given);
+        let result = if self.flows() && GRASPS.contains(&id) {
+            self.on_paper(id, params)
+        } else {
+            self.session.run(id, given)
+        };
         self.after_words(id, params, result.as_ref().ok(), mark);
         if id == INSERT {
             self.session.prefs.autocorrect.cap_sentences = capitals;

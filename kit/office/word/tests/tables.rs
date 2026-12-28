@@ -82,3 +82,72 @@ fn a_page_without_a_table_and_a_page_that_is_not_there_have_no_lines() -> Outcom
     }
     Ok(())
 }
+
+fn choose(editor: &mut Editor, kind: &str, line: u32) -> Result<usize, Box<dyn Error>> {
+    let [x, y] = grip(&tables(editor, 0)?, kind, line)?;
+    editor.run("table.selectAt", &json!({ "page": 0, "x": x, "y": y }))?;
+    let view = editor.view();
+    Ok(view["marked"].as_array().map_or(0, Vec::len))
+}
+
+#[test]
+fn a_chosen_column_row_or_table_marks_its_own_cells_and_the_empty_ones_too() -> Outcome {
+    let mut editor = with_table(2, 3)?;
+    assert_eq!(choose(&mut editor, "takeColumn", 1)?, 2);
+    assert_eq!(choose(&mut editor, "takeRow", 1)?, 3);
+    assert_eq!(choose(&mut editor, "whole", 0)?, 6);
+    Ok(())
+}
+
+fn flow(editor: &mut Editor, width: Option<u32>) -> Outcome {
+    editor.run("surface.flow", &json!({ "width": width }))?;
+    editor.view();
+    Ok(())
+}
+
+#[test]
+fn a_line_dragged_on_a_narrow_screen_moves_by_the_same_share_and_keeps_the_table_wide() -> Outcome {
+    let mut editor = with_table(2, 3)?;
+    let own = widths(&tables(&mut editor, 0)?);
+    flow(&mut editor, Some(280))?;
+    let shown = tables(&mut editor, 0)?;
+    let small = widths(&shown);
+    assert!(small[0] < own[0] * 0.8, "{small:?} of {own:?}");
+    let [x, y] = grip(&shown, "column", 1)?;
+    let to = x + small[0] / 4.0;
+    editor.run(
+        "table.resizeDrag",
+        &json!({ "page": 0, "x": x, "y": y, "toX": to, "toY": y }),
+    )?;
+    flow(&mut editor, None)?;
+    let after = widths(&tables(&mut editor, 0)?);
+    let sum = |all: &[f64]| all.iter().sum::<f64>();
+    assert!((sum(&after) - sum(&own)).abs() < 0.5, "{after:?}");
+    assert!((after[0] - own[0] * 1.25).abs() < 1.0, "{after:?}");
+    Ok(())
+}
+
+#[test]
+fn adding_and_choosing_on_a_narrow_screen_keep_the_widths_too() -> Outcome {
+    let mut editor = with_table(2, 3)?;
+    let own = widths(&tables(&mut editor, 0)?);
+    flow(&mut editor, Some(280))?;
+    assert_eq!(choose(&mut editor, "takeColumn", 2)?, 2);
+    let [x, y] = grip(&tables(&mut editor, 0)?, "addRow", 1)?;
+    editor.run("table.insertAt", &json!({ "page": 0, "x": x, "y": y }))?;
+    flow(&mut editor, None)?;
+    assert_eq!(widths(&tables(&mut editor, 0)?), own);
+    Ok(())
+}
+
+#[test]
+fn centring_a_chosen_table_reaches_the_empty_last_cell_too() -> Outcome {
+    let mut editor = with_table(2, 3)?;
+    choose(&mut editor, "whole", 0)?;
+    editor.run("para.alignCenter", &json!({}))?;
+    let mut found = zip::ZipArchive::new(std::io::Cursor::new(editor.save("new.docx")?))?;
+    let mut text = String::new();
+    std::io::Read::read_to_string(&mut found.by_name("word/document.xml")?, &mut text)?;
+    assert_eq!(text.matches("<w:jc w:val=\"center\"/>").count(), 6);
+    Ok(())
+}

@@ -5,6 +5,7 @@ use crate::access::Visible;
 use crate::dates::{self, DAY};
 use crate::planning::overview;
 use crate::search::run;
+use crate::zone;
 
 #[acloud::data]
 pub struct Days {
@@ -33,18 +34,19 @@ pub struct Ahead {
 }
 
 fn since() -> i64 {
-    dates::now() - WEEKS * 7 * DAY + 1
+    zone::here().midnight(super::first_day())
 }
 
 fn tenth(days: f64) -> f64 {
     (days * 10.0).round() / 10.0
 }
 
-fn weekly(since: i64, found: &[(i64, i64, f64)]) -> Vec<Days> {
+fn weekly(found: &[(i64, i64, f64)]) -> Vec<Days> {
+    let first = super::first_day();
     let week = |at: i64| {
         let held = found.iter().find(|(week, ..)| *week == at);
         Days {
-            at: since + at * 7 * DAY,
+            at: (first + at * 7) * DAY,
             issues: held.map_or(0, |(_, issues, _)| *issues),
             days: held.map(|(.., days)| tenth(*days)),
         }
@@ -53,8 +55,7 @@ fn weekly(since: i64, found: &[(i64, i64, f64)]) -> Vec<Days> {
 }
 
 pub fn ages(query: &str, visible: &Visible) -> Result<Found> {
-    let since = since();
-    let days = weekly(since, &run::ages(query, since, visible)?);
+    let days = weekly(&run::ages(query, since(), zone::here().now, visible)?);
     Ok(Found {
         total: days.last().map_or(0, |week| week.issues),
         days,
@@ -63,8 +64,7 @@ pub fn ages(query: &str, visible: &Visible) -> Result<Found> {
 }
 
 pub fn solved(query: &str, visible: &Visible) -> Result<Found> {
-    let since = since();
-    let days = weekly(since, &run::solved(query, since, visible)?);
+    let days = weekly(&run::solved(query, since(), visible)?);
     Ok(Found {
         total: days.iter().map(|week| week.issues).sum(),
         days,

@@ -36,7 +36,7 @@ export function Rich({ label, placeholder, value, projectKey, autoFocus, onSave,
   const [unsaved, setUnsaved] = useState<{ doc: Doc | null } | null>(null)
   const shown = (unsaved === null ? value : unsaved.doc) as RichDoc | null
   const save = async (next: Doc | null) => setUnsaved((await onSave?.(next)) === false ? { doc: next } : null)
-  if (onChange) return <RichText label={label} placeholder={placeholder} value={shown} {...hits} onChange={(next) => onChange(next as Doc | null)} />
+  if (onChange) return <RichText variant="field" label={label} placeholder={placeholder} value={shown} {...hits} onChange={(next) => onChange(next as Doc | null)} />
   if (!onSave) return <RichText label={label} value={shown} readOnly />
   return <RichText label={label} placeholder={placeholder} value={shown} autoFocus={autoFocus} {...hits} onSave={(next) => void save(next as Doc | null)} />
 }

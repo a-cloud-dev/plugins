@@ -19,16 +19,16 @@ export function securityOptions(levels: { id: number; name: string }[], t: (key:
   return [{ value: '', label: t('prj.security.everyone') }, ...levels.map((level) => ({ value: String(level.id), label: level.name, mark: lock }))]
 }
 
-type PersonProps = { data: IssueProps['data']; label: string; value: string; name: string | null; empty?: string; compact?: boolean; disabled: boolean; onChange: (person: string) => void }
+type PersonProps = { data: IssueProps['data']; label: string; value: string; name: string | null; empty?: string; disabled: boolean; onChange: (person: string) => void }
 
-export function PersonSelect({ data, label, value, name, empty, compact = false, disabled, onChange }: PersonProps) {
+function PersonSelect({ data, label, value, name, empty, disabled, onChange }: PersonProps) {
   const t = useText()
   const option = (id: string, shown: string): Option => ({ value: id, label: shown, mark: { kind: 'avatar', name: shown } })
   const known = data.people.map((person) => option(person.id, person.name))
   const isKnown = known.some((entry) => entry.value === value)
   const gone = isKnown || (value === '' && empty !== undefined) ? [] : [option(value, name ?? t('prj.deletedUser'))]
   const none: Option[] = empty === undefined ? [] : [{ value: '', label: empty, mark: { kind: 'avatar', label: empty } }]
-  return <Select label={label} compact={compact} search={!compact && known.length > MANY} disabled={disabled} value={value} options={[...none, ...gone, ...known]} onChange={onChange} />
+  return <Select label={label} search={known.length > MANY} disabled={disabled} value={value} options={[...none, ...gone, ...known]} onChange={onChange} />
 }
 
 export function GoalsRow({ goals }: { goals: IssueProps['data']['detail']['goals'] }) {

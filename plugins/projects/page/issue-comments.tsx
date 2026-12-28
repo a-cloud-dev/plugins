@@ -1,4 +1,4 @@
-import { Button, Callout, IconButton, Menu, Row, Select, Stack, StatusChip, Tag, Text, ToggleChip, useState } from '@a-cloud/ui'
+import { Button, Callout, IconButton, Reactions, Row, Select, Stack, StatusChip, Tag, Text, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { Avatar } from './fitting.tsx'
 import { post, put, remove } from './generated.ts'
@@ -11,21 +11,21 @@ import type { Comment, Doc, PanelData, Status } from './types.ts'
 const EVERYONE = '0'
 const TOGETHER_SECONDS = 60
 
-const SIGNS = [['👍', 'agree'], ['❤️', 'love'], ['🎉', 'party'], ['😄', 'laugh'], ['👀', 'look'], ['✅', 'done']] as const
-const MOST_NAMES = 3
+const MOST_SIGNS = 50
+const MOST_NAMES = 50
 const INDENT = '\u2003'
+
+export function mayWrite({ project, detail }: PanelData): boolean {
+  return may(project, 'comment') && !detail.issue.archived && !project.archived
+}
 
 function Below({ comment, data, back }: IssueProps & { comment: Comment }) {
   const t = useText()
   const { act, error } = useAct()
   const [answering, setAnswering] = useState(false)
-  if (!may(data.project, 'comment') || data.detail.issue.archived || data.project.archived) return comment.reactions.length === 0 ? null : <Text tone="muted" size="small">{comment.reactions.map(({ sign, count }) => `${sign} ${count}`).join('  ')}</Text>
-  const given = (sign: string) => comment.reactions.some((reaction) => reaction.sign === sign && reaction.mine)
-  const named = (sign: string, name: string) => {
-    const people = comment.reactions.find((reaction) => reaction.sign === sign)?.people ?? []
-    return people.length === 0 ? `${sign} ${name}` : `${sign} ${people.slice(0, MOST_NAMES).join(', ')}`
-  }
-  const react = (sign: string) => void act('put', put(`/comments/${comment.id}/reaction`), { sign, given: !given(sign), back })
+  const given = comment.reactions.slice(0, MOST_SIGNS).map((reaction) => ({ ...reaction, people: reaction.people.slice(0, MOST_NAMES) }))
+  if (!mayWrite(data)) return given.length === 0 ? null : <Reactions given={given} />
+  const react = (reaction: { sign: string; given: boolean }) => void act('put', put(`/comments/${comment.id}/reaction`), { ...reaction, back })
   const answer = async (body: Doc | null) => {
     if (!body) return true
     const isSaved = await act('post', post(`/comments/${comment.id}/answers`), { body, audience: 0, back })
@@ -35,9 +35,8 @@ function Below({ comment, data, back }: IssueProps & { comment: Comment }) {
   return (
     <Stack gap={1}>
       <Row gap={1} wrap>
-        {comment.reactions.map(({ sign, count, mine }) => <ToggleChip key={sign} label={`${sign} ${count}`} pressed={mine} onChange={() => react(sign)} />)}
-        <Menu label={t('prj.comment.react')} items={SIGNS.map(([sign, name]) => ({ id: sign, label: named(sign, t(`prj.reaction.${name}`)), checked: given(sign) }))} onChoose={react} />
-        <Button variant="outlined" onPress={() => setAnswering(!answering)}>{t('prj.comment.answer')}</Button>
+        <Reactions given={given} onReact={react} />
+        <Button variant="quiet" expanded={answering} onPress={() => setAnswering(!answering)}>{t('prj.comment.answer')}</Button>
       </Row>
       {error ? <Callout tone="danger">{error}</Callout> : null}
       {answering ? <Rich label={t('prj.comment.answer')} placeholder={t('prj.comment.answer')} autoFocus value={null} projectKey={data.project.key} onSave={answer} /> : null}
@@ -86,7 +85,7 @@ function Entry(props: IssueProps & { comment: Comment }) {
   )
 }
 
-function Write(props: IssueProps & { writing: boolean }) {
+export function Write({ writing, onSent, ...props }: IssueProps & { writing: boolean; onSent?: () => void }) {
   const t = useText()
   const { act, error } = useAct()
   const [written, setWritten] = useState(0)
@@ -102,7 +101,10 @@ function Write(props: IssueProps & { writing: boolean }) {
   const add = async (body: Doc | null) => {
     if (!body) return true
     const isSaved = await act('post', post(`/issues/${detail.issue.id}/comments`), { body, audience: Number(audience), back: props.back })
-    if (isSaved) setWritten(written + 1)
+    if (isSaved) {
+      setWritten(written + 1)
+      onSent?.()
+    }
     return isSaved
   }
   return (
@@ -111,7 +113,7 @@ function Write(props: IssueProps & { writing: boolean }) {
       <Row gap={2}>
         <Avatar {...(name ? { name } : {})} label={name || t('prj.comment.add')} />
         <Stack gap={0}>
-          <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} autoFocus={props.writing} value={null} projectKey={project.key} onSave={add} />
+          <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} autoFocus={writing} value={null} projectKey={project.key} onSave={add} />
         </Stack>
         {audiences.length > 1 ? <IconButton icon="lock" label={t('prj.comment.audience')} pressed={limiting} onPress={() => limit(!limiting)} /> : null}
       </Row>
@@ -230,10 +232,10 @@ function threads(comments: Comment[]): { comment: Comment; answers: Comment[] }[
 
 export type Shown = 'all' | 'comments' | 'history'
 
-export function Stream({ shown, oldest, writing, ...props }: IssueProps & { shown: Shown; oldest: boolean; writing: boolean }) {
+export function Stream({ shown, oldest, field, writing, ...props }: IssueProps & { shown: Shown; oldest: boolean; field: boolean; writing: boolean }) {
   const t = useText()
-  const { detail, project } = props.data
-  const canWrite = shown !== 'history' && may(project, 'comment') && !detail.issue.archived && !project.archived
+  const { detail } = props.data
+  const canWrite = field && shown !== 'history' && mayWrite(props.data)
   const comments = shown === 'history' ? [] : threads(detail.comments).map(({ comment, answers }) => ({ at: comment.createdAt, entry: <Thread key={`c${comment.id}`} comment={comment} answers={answers} {...props} /> }))
   const changes = shown === 'comments' ? [] : together(detail.activity).map((group) => {
     const { id, at } = group[0]!

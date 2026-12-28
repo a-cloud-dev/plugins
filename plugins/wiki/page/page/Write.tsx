@@ -21,6 +21,7 @@ export function useNotes() {
     active,
     open: setActive,
     find: (id: string) => notes.find((one) => one.id === id),
+    holds: (id: string) => active === id || notes.some((one) => one.id === id),
     put: (note: Note) => set(kept(latest.current, note)),
     drop: (id: string) => set(latest.current.filter((one) => one.id !== id)),
     close: () => setActive(null),

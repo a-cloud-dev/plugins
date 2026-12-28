@@ -8,7 +8,7 @@ import { useAct, type Act } from '../shared/act.ts'
 import { Columns } from '../parts/Columns.tsx'
 import { count, fill, short, type Texts } from '../shared/format.ts'
 import { listPath, rememberList, withQuery } from '../shared/paths.ts'
-import { canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
+import { bookTitle, canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
 
 type PeopleData = { frame: FrameData; query: Query; found: Found }
 
@@ -36,6 +36,7 @@ function Nobody({ frame, query }: Pick<PeopleData, 'frame' | 'query'>) {
   if (query.view === 'hidden') return <Empty icon="people" title={t('empty.hidden')} body={t('empty.hidden.body')} />
   if (query.view === 'starred') return <Empty icon="star" title={t('empty.starred')} body={t('empty.starred.body')} />
   if (query.label !== '') return <Empty icon="tag" title={t('empty.label')} body={t('empty.label.body')} />
+  if (frame.books.some((book) => book.id === query.book && !canWrite(book))) return <Empty icon="people" title={t('empty.all')} />
   return (
     <Empty icon="people" title={t('empty.all')} body={t('empty.all.body')}>
       <Row gap={2} align="start" wrap>
@@ -102,7 +103,8 @@ function RowKeys({ id, onSelect, onStar }: { id: number; onSelect: () => void; o
 }
 
 function placeName(t: Texts, frame: FrameData, { at, chosen }: { at: Place; chosen: string }): string {
-  if (at === 'book') return frame.books.find((book) => book.id === chosen)?.name ?? ''
+  const book = frame.books.find((one) => at === 'book' && one.id === chosen)
+  if (book) return bookTitle(book)
   if (at === 'hidden') return t('nav.hidden')
   return chosen === '' ? t(at === 'starred' ? 'nav.starred' : 'nav.all') : chosen
 }
@@ -144,15 +146,13 @@ export function People({ frame, query, found }: PeopleData) {
   const heading = found.total > 0 ? `${sought} (${count(t, found.total)})` : sought
   return (
     <Frame title={place} heading={heading} frame={frame} at={at} act={act} chosen={chosen} here={listPath(query)} query={query} actions={at === 'label' ? <LabelTools key={chosen} name={chosen} count={found.total} act={act} /> : null}>
-      {ids.length > 0 ? (
-        <Selection frame={frame} query={query} rows={found.rows} total={found.total} ids={ids} act={act} onSelect={select} />
-      ) : (
+      <Selection frame={frame} query={query} rows={found.rows} total={found.total} ids={ids} act={act} onSelect={select}>
         <Row gap={2} align="between">
           {isAsked ? <Text tone="muted">{t('select.hint')}</Text> : <Letters found={found} onGo={(page) => go({ page })} />}
           <Spacer />
           {isAsked ? <Button onPress={() => select([])}>{t('cancel')}</Button> : <View frame={frame} query={query} act={act} onChoose={isPhone ? () => setAsked(true) : undefined} />}
         </Row>
-      )}
+      </Selection>
       {found.rows.length === 0 ? (
         <Nobody frame={frame} query={query} />
       ) : isPhone ? (

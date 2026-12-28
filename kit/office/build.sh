@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 . ../paths.sh
+./engine.sh
 assets=../../plugins/office/surface/assets
 esbuild=${ESBUILD:-../../plugins/office/node_modules/@a-cloud/ui/node_modules/.bin/esbuild}
 engines=("$@")

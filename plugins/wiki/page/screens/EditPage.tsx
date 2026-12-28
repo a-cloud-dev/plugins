@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, Dialog, Hotkey, IconButton, Menu, RichText, Row, Spacer, StatusChip, Text, useState, useT, useVisit, type Signal } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Dialog, Hotkey, IconButton, Menu, RichText, Row, Spacer, StatusChip, Text, useNarrow, useState, useT, useVisit, type Signal } from '@a-cloud/ui'
 import { StatusPick } from '../dialogs/StatusPick.tsx'
 import { Canvas } from '../page/Canvas.tsx'
 import { Newer } from '../page/Newer.tsx'
@@ -74,10 +74,12 @@ function Old({ draft, busy, onDelete }: { draft: NonNullable<EditData['old']>; b
   )
 }
 
-function Company({ data }: { data: EditData }) {
+function State({ data, text, onStatus }: { data: EditData; text: Writing; onStatus: () => void }) {
   const t = useT()
   return (
-    <>
+    <Row gap={2} wrap>
+      <Saving text={text} />
+      {data.frame.space?.home === data.id ? null : <StatusLine status={data.status} onChange={onStatus} />}
       {data.with.length === 0 ? null : (
         <Text tone="muted" size="small">
           {fill(t('together.with'), { names: data.with.map((person) => person.name).join(', ') })}
@@ -88,7 +90,7 @@ function Company({ data }: { data: EditData }) {
           {fill(t('edit.other'), { name: other.person, when: when(t, other.updated_at) })}
         </Text>
       ))}
-    </>
+    </Row>
   )
 }
 
@@ -126,7 +128,8 @@ function Editor({ data, text, act, onAgain }: { data: EditData; text: Writing; a
   const t = useT()
   const visit = useVisit()
   const [asking, setAsking] = useState<Asked>(null)
-  const { frame, id, draft, published, status, room } = data
+  const { frame, id, draft, published, room } = data
+  const isNarrow = useNarrow()
   const titled = text.title.trim() !== ''
   const empty = !published && text.title === '' && isBlank(text.doc)
   const close = async () => {
@@ -140,11 +143,10 @@ function Editor({ data, text, act, onAgain }: { data: EditData; text: Writing; a
   }
   return (
     <Frame title={fill(t('edit.heading'), { title: text.title || t('untitled') })} frame={frame} at="page" act={act} typed={{ id, title: text.title }} titled unsaved={text.status === 'failed' || undefined} readable>
-      <AppHeader title={text.title || t('untitled')}>
+      <AppHeader title={text.title || t('untitled')} back={published ? t('page') : t('nav.pages')} onBack={() => void close()}>
         <Path frame={frame} />
         <Spacer />
-        <Saving text={text} />
-        <IconButton icon="close" label={t('close')} onPress={() => void close()} />
+        {isNarrow ? null : <IconButton icon="close" label={t('close')} onPress={() => void close()} />}
         <Button variant="filled" disabled={!titled || text.locked} onPress={() => void text.publish()}>
           {t('publish')}
         </Button>
@@ -156,9 +158,8 @@ function Editor({ data, text, act, onAgain }: { data: EditData; text: Writing; a
       {text.conflict ? <Conflict busy={act.busy} onPublish={() => void text.overwrite()} onLook={() => void visit('get', `/pages/${id}/history?from=${draft.base || 1}&to=${draft.version}`)} /> : null}
       {draft.publish_at === null ? null : <Planned at={draft.publish_at} busy={act.busy} onCancel={() => void act.run('delete', `/pages/${id}/plan`)} />}
       {data.old === null ? null : <Old draft={data.old} busy={act.busy} onDelete={() => void act.run('delete', `/pages/${id}/draft/old`)} />}
-      <Company data={data} />
       <Canvas
-        below={frame.space?.home === id ? null : <StatusLine status={status} onChange={() => setAsking('status')} />}
+        below={<State data={data} text={text} onStatus={() => setAsking('status')} />}
         page={id}
         space={frame.space?.id}
         room={room}

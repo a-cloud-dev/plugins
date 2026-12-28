@@ -310,8 +310,10 @@ fn a_comment_is_answered_and_gets_reactions() {
     let second = answer["id"].as_i64().unwrap();
     w.put(&reaction, thumb(true));
     w.put(&reaction, thumb(true));
-    let odd = json!({"sign": "x", "given": true});
-    assert_eq!(w.app.put(&reaction, &odd).status, 422);
+    for odd in ["x", "", "Käse", "täglich", "🎉 yes", &"🎉".repeat(17)] {
+        let odd = json!({"sign": odd, "given": true});
+        assert_eq!(w.app.put(&reaction, &odd).status, 422, "{odd}");
+    }
 
     w.act(ANNA);
     let deeper = w.send(
@@ -372,4 +374,26 @@ fn all_files_come_in_one_download_and_none_overwrites_another() {
     assert_eq!(holds(&0xCBF4_3926_u32.to_le_bytes()), 2);
     assert_eq!(holds(b"NOTE (2).txt"), 2);
     assert_eq!(holds("pläne_a".as_bytes()), 2);
+}
+
+#[test]
+fn any_sign_is_a_reaction_but_one_person_gives_at_most_twenty() {
+    let mut w = World::new();
+    w.project("WEB");
+    let issue = w.issue("WEB", "Quay wall");
+    let made = w.send(
+        &format!("/issue/{issue}/comments"),
+        json!({"body": doc("For the crew")}),
+    );
+    let reaction = format!("/comment/{}/reaction", made["comments"][0]["id"]);
+    let give = |sign: &str, given: bool| json!({"sign": sign, "given": given});
+    let animals = ('\u{1f400}'..'\u{1f40d}').map(String::from);
+    for sign in animals.chain(["🦭", "ℹ️", "Ⓜ️", "1️⃣", "🇩🇪", "👨‍👩‍👧", "👩🏽‍❤️‍💋‍👨🏿"].map(String::from))
+    {
+        w.put(&reaction, give(&sign, true));
+    }
+    assert_eq!(w.app.put(&reaction, &give("🎈", true)).status, 422);
+    w.put(&reaction, give("🦭", true));
+    w.put(&reaction, give("🦭", false));
+    w.put(&reaction, give("🎈", true));
 }
