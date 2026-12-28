@@ -33,6 +33,12 @@ pub struct Compare {
 }
 
 #[data]
+pub struct RestoreInput {
+    #[serde(default)]
+    pub expected: Option<i32>,
+}
+
+#[data]
 pub struct On {
     pub on: bool,
 }

@@ -34,7 +34,9 @@ pub fn history(
     let found = access.page(id, Role::View)?;
     let page = found.page;
     let held = attachments::of(id)?;
-    let shown = match number {
+    let is_chosen = number.is_some() || (from.is_some() && to.is_some());
+    let opened = if is_chosen { number } else { page.published };
+    let shown = match opened {
         Some(number) => {
             let version = versions::find(id, number)?;
             Some(ShownVersion {
@@ -61,6 +63,7 @@ pub fn history(
         current: page.published.unwrap_or(0),
         versions: versions::list(id)?,
         discarded: drafts::discarded(id, drafts::thrown_by(id, access.me())?)?,
+        chosen: is_chosen,
         shown,
         compared,
     })?;

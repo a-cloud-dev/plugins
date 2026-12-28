@@ -65,7 +65,7 @@ function Thread({ first, replies, ...talk }: Talk & { first: Remark; replies: Re
   const reply = canComment && !resolved ? place(page, `reply:${first.id}`) : null
   return (
     <Stack gap={2}>
-      {first.quote === null ? null : <Text tone="muted">{`“${first.quote}”`}</Text>}
+      {first.quote === null ? null : <Text tone="muted">{fill(t('quoted'), { text: first.quote })}</Text>}
       {[first, ...replies].map((remark) => (
         <One key={remark.id} remark={remark} {...talk} onReply={reply === null ? undefined : () => notes.open(reply)} />
       ))}
@@ -110,7 +110,7 @@ export function Comments({ page, thread, about, onAbout, comments, cut, canComme
         <Stack gap={2}>
           {passage === null ? null : (
             <Row gap={2}>
-              <Text tone="muted">{`“${passage.quote}”`}</Text>
+              <Text tone="muted">{fill(t('quoted'), { text: passage.quote })}</Text>
               <IconButton icon="close" label={t('comments.about.drop')} onPress={leaveOut} />
             </Row>
           )}

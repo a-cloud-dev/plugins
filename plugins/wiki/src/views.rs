@@ -120,6 +120,7 @@ pub struct History {
     pub current: i32,
     pub versions: Vec<VersionRow>,
     pub discarded: Option<Timestamp>,
+    pub chosen: bool,
     pub shown: Option<ShownVersion>,
     pub compared: Option<Comparison>,
 }
