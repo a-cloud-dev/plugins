@@ -1,10 +1,10 @@
 {
-  "plugins/calendar": "3.9.1",
-  "plugins/chat": "0.3.7",
-  "plugins/contacts": "0.3.7",
-  "plugins/mail": "0.8.11",
-  "plugins/office": "0.5.5",
-  "plugins/pdf": "0.3.2",
-  "plugins/projects": "3.7.0",
-  "plugins/wiki": "0.3.2"
+  "plugins/calendar": "3.10.0",
+  "plugins/chat": "0.3.8",
+  "plugins/contacts": "0.3.8",
+  "plugins/mail": "0.8.12",
+  "plugins/office": "0.5.6",
+  "plugins/pdf": "0.3.3",
+  "plugins/projects": "3.8.0",
+  "plugins/wiki": "0.3.3"
 }

@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "0.8.12"
+date = "2026-12-28"
+
+[changelog.entries]
+en = ["The first version in the new App Store."]
+de = ["Die erste Version im neuen App Store."]
+
+[[changelog]]
 version = "0.8.11"
 date = "2026-12-25"
 
