@@ -80,5 +80,11 @@ export function useListing(view: Mail, where: Where) {
     loading.current = false
     if (found) change(({ pages, changes }) => ({ pages: [...pages, { ...found, after: next, touched: 0 }], changes: without(changes, idsOf(found.rows)) }))
   }
+  const loaded = last?.rows ?? list.rows
+  const earlier = new Set(idsOf(all.slice(0, all.length - loaded.length)))
+  const isStill = next !== null && loaded.every((row) => earlier.has(row.id))
+  useEffect(() => {
+    if (isStill) void load()
+  }, [key, next, isStill])
   return { rows, next, load, pending, changes: kept.changes, put, drop, stand: kept.stand, setStand: (stand: Stand) => change(() => ({ stand })) }
 }

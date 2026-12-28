@@ -53,6 +53,18 @@ test('changing everything tells why it stopped', async () => {
   expect(page.find('Toast').props.message).toBe('Too many requests')
 })
 
+test('changing everything says how many were done before a page was refused', async () => {
+  let asked = 0
+  const page = await mail({ query: 'boat', list: { ...list, next: 'more' } }, (visit) => {
+    if (visit.path !== '/everything') return {}
+    asked += 1
+    return asked === 1 ? { value: { changed: 100, next: 'two' } } : { errors: { call: 'Too many requests' } }
+  })
+  await page.press(page.find('Button', 'Select all'))
+  await page.fire(page.find('Menu', 'Everything in this list'), 'choose', 'archive')
+  expect(page.find('Toast').props.message).toBe('Too many requests. 100 conversations changed')
+})
+
 test('a row carries the whole name of who wrote and how many files are left out', async () => {
   const tiles = [{ message: 'm5', index: 0, name: 'plan.pdf' }]
   const page = await mail({ list: { rows: [row('5', 'Boat keys', { people: ['Lena', ''], face: 'Lena Park', tiles, further: 2 })], next: null } })
@@ -90,7 +102,7 @@ test('a key acts at once on what is ticked or open', async () => {
 
 test('a search whose excluded words are unsure offers nothing for the whole list', async () => {
   const offered = async (unsure: boolean) => {
-    const page = await mail({ query: 'from:lena -boat', list: { ...list, next: 'more', cut: true, unsure } })
+    const page = await mail({ query: 'from:lena -boat', list: { ...list, next: 'more', unsure } })
     await page.press(page.find('Button', 'Select all'))
     return page.all('Menu').some((one) => one.props.label === 'Everything in this list')
   }

@@ -36,6 +36,7 @@ function Everything({ view, box, teller }: Pick<Props, 'view' | 'box' | 'teller'
     box.choose([])
     await box.refresh()
     if (!refused) teller.say(many(t, 'everything.done', changed))
+    else if (changed > 0) teller.add(many(t, 'everything.done', changed))
   }
   if (progress >= 0) return <Text tone="muted">{many(t, 'everything.done', progress)}</Text>
   const items = view.place === 'drafts' ? [{ id: 'trash', label: t('drafts.discard') }] : (['read', 'archive', 'trash'] as const).map((id) => ({ id, label: t(`act.${id}`) }))

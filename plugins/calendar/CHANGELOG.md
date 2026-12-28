@@ -1,5 +1,28 @@
 # Changes
 
+## [3.10.0](https://github.com/a-cloud-dev/plugins/compare/calendar-v3.9.1...calendar-v3.10.0) (2026-12-28)
+
+
+### Features
+
+* a calendar is shared with the list of the kit ([1b8fb85](https://github.com/a-cloud-dev/plugins/commit/1b8fb858230091720879a2f8a7f70cb39f4b03c3))
+* a changed meeting says how many guests it goes to, and colleagues' copies move at once ([521993d](https://github.com/a-cloud-dev/plugins/commit/521993ddace77bb77bd16864f11c3274634ec95e))
+* a short form, the answer first, a question that names the change, and a deleted meeting is gone everywhere ([568791c](https://github.com/a-cloud-dev/plugins/commit/568791cb66d6c6b5765d0c450d983c73240279f3))
+* **calendar:** a busy guest is answered with the next time for all, and the form finds a time itself ([7b28d59](https://github.com/a-cloud-dev/plugins/commit/7b28d595e23ee5b30155f7d7c3f9db7cdb833c15))
+
+
+### Bug Fixes
+
+* a guest is no stranger in the form of the own meeting ([244c4ee](https://github.com/a-cloud-dev/plugins/commit/244c4ee48f83104ea5abf6589f1378beb78c61c1))
+* a meeting is not in its own way when a time is looked for, and busy and maybe busy have one shape ([7a390ba](https://github.com/a-cloud-dev/plugins/commit/7a390ba62f6dcd51fafe865eac10a2c086b51681))
+* an answer to one date stays when another date changes ([e2ba128](https://github.com/a-cloud-dev/plugins/commit/e2ba1289032bdd5d1772ac3f6ef03e88df500b7a))
+* **calendar:** an old export whose parts are gone no longer stops every new one ([310ac9b](https://github.com/a-cloud-dev/plugins/commit/310ac9b382aa206437f6b3a7fd0e0c6769bd6861))
+* **calendar:** files of up to 16 MiB are imported and exported in parts, and a full calendar opens ([a85e748](https://github.com/a-cloud-dev/plugins/commit/a85e7480225e1cb063698690a7c50b2f5c9de3bb))
+* **calendar:** the import says what a file needs and when it holds no events, the store hears of the next version ([c80459b](https://github.com/a-cloud-dev/plugins/commit/c80459bf279de1175aadaa0ee0b362c879ab03ff))
+* **calendar:** the time the form offers is always the first in the list, one search for both ([4a5792e](https://github.com/a-cloud-dev/plugins/commit/4a5792ef9098e8fbbb95b2544e5109968f9f3c8b))
+* **calendar:** two steps of one export at the same time follow each other, no piece is left behind ([99036ff](https://github.com/a-cloud-dev/plugins/commit/99036ff9a041b670e7b2abbb7fd06d7462a05ce4))
+* **security:** free times never tell who else is invited ([8fd5253](https://github.com/a-cloud-dev/plugins/commit/8fd52532fd110bbb374da12b8e82d5890bdd5d77))
+
 ## [Unreleased]
 
 - Files of up to 16 MiB are imported. The window tells how far it is, then how many events were added, changed and skipped, and why. An import can be stopped and gone on with by importing the file again; nothing is there twice.

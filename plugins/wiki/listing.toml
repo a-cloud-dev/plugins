@@ -61,6 +61,14 @@ en = "Search results with filters for space, label, time and person"
 de = "Suchtreffer mit Filtern für Bereich, Label, Zeit und Person"
 
 [[changelog]]
+version = "0.3.3"
+date = "2026-12-28"
+
+[changelog.entries]
+en = ["The first version in the new App Store."]
+de = ["Die erste Version im neuen App Store."]
+
+[[changelog]]
 version = "0.3.2"
 date = "2026-12-25"
 

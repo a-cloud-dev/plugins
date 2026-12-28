@@ -7,7 +7,7 @@ import { actsFor } from '../state/deeds.ts'
 import type { Stand } from '../state/useListing.ts'
 import type { Mailbox } from '../state/useMailbox.ts'
 
-type Props = { frame: Frame; box: Mailbox; marked: Sought; end: string; open: string; height?: number; menu: MenuEntry[]; onMenu: (id: string, wanted: string) => void; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
+type Props = { frame: Frame; box: Mailbox; marked: Sought; open: string; height?: number; menu: MenuEntry[]; onMenu: (id: string, wanted: string) => void; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
 
 const PREVIEW = 160
 const LONGEST = 200
@@ -54,7 +54,7 @@ function useNear(rows: Row[], start: string) {
   return { sent: rows.slice(from, from + AT_ONCE), setNear }
 }
 
-export function MessageList({ frame, box, marked, end, open, height, menu, onMenu, onKey, onAct, onOpen }: Props) {
+export function MessageList({ frame, box, marked, open, height, menu, onMenu, onKey, onAct, onOpen }: Props) {
   const t = useT()
   const surface = useSurface()
   const { place } = box.where
@@ -70,7 +70,6 @@ export function MessageList({ frame, box, marked, end, open, height, menu, onMen
     stand: box.stand,
     marked,
     more: box.more && box.rows.length < MOST,
-    end,
     previews: frame.prefs.previews,
     density: frame.prefs.density,
     sections: { important: t('section.important'), unread: t('unread'), starred: t('place.starred'), rest: t('section.rest') },
