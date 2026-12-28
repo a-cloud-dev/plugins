@@ -160,7 +160,7 @@ impl Editor {
         if id == REFERENCE && answer.is_some() && params["show"] == "aboveBelow" {
             self.place_of_reference();
         }
-        if id == PAGE_NUMBER && self.writes_german() {
+        if id == PAGE_NUMBER && answer.is_some() && self.writes_german() {
             self.paged |= page_words(&mut self.session.doc, ENGLISH, GERMAN);
         } else if self.paged && matches!(id, PAGE_NUMBER | "edit.undo" | "edit.redo") {
             page_words(&mut self.session.doc, ENGLISH, GERMAN);

@@ -9,6 +9,7 @@ mod editor;
 mod flow;
 mod framed;
 mod frames;
+mod guard;
 mod incoming;
 mod lent;
 mod link;

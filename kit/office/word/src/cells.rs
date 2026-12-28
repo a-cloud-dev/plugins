@@ -104,12 +104,10 @@ fn move_up(table: &mut Table, places: &Places) -> Option<()> {
 
 impl Editor {
     pub(crate) fn delete_cells(&mut self, params: &Value) -> Result<Value, String> {
-        if let Some(reason) = self.session.why_disabled(DELETE) {
-            return Err(reason.into());
-        }
         let focus = &self.session.sel.focus;
         let story = focus.story;
         let (path, ..) = focus.path.cell().ok_or("the cursor isn't in a table")?;
+        self.may_change_table(DELETE, story, &path)?;
         let mut places = selected_cells(&self.session);
         let mut table = self.session.doc.table(story, &path).cloned();
         let table = table.as_mut().ok_or("the cursor isn't in a table")?;
@@ -118,6 +116,9 @@ impl Editor {
         let filled = places
             .iter()
             .any(|place| cell(table, *place).is_some_and(|cell| !is_empty(cell)));
+        if !filled {
+            self.may_change_untracked()?;
+        }
         if params["up"] == true {
             move_up(table, &places).ok_or(MERGED)?;
         } else {
@@ -128,7 +129,8 @@ impl Editor {
             self.clear_cells(places.len())?;
         }
         self.repaint = true;
-        if !(filled && self.session.doc.settings.track_changes) {
+        let tracks = self.must_track() || self.session.doc.settings.track_changes;
+        if !(filled && tracks) {
             self.session.checkpoint("Delete Cells");
             let held = self.session.doc.table_mut(story, &path);
             *held.map_err(|error| error.to_string())? = std::mem::take(table);
