@@ -3,6 +3,7 @@ use deckcraft_engine::model::{Shape, ShapeKind};
 use serde_json::Value;
 
 use crate::Editor;
+use crate::cells::is_for_cells;
 
 const TURNS: [&str; 7] = [
     "arrange.rotateLeft",
@@ -46,6 +47,10 @@ pub fn is_frame(shape: &Shape) -> bool {
     foreign || shape.diagram.is_some()
 }
 
+fn is_table(shape: &Shape) -> bool {
+    matches!(shape.kind, ShapeKind::Table(_))
+}
+
 fn holds(shape: &Shape, id: &str) -> bool {
     if !is_frame(shape) {
         return true;
@@ -65,6 +70,9 @@ fn chosen(state: &DocState) -> impl Iterator<Item = &Shape> {
 }
 
 pub fn refuses(state: &DocState, id: &str) -> bool {
+    if BOXES.contains(&id) && chosen(state).any(is_table) {
+        return !is_for_cells(state, id);
+    }
     let selection = &state.selection;
     let turned = TURNS.contains(&id) && chosen(state).any(is_frame);
     let written = selection.text.is_some() || selection.cells.is_some();

@@ -91,6 +91,9 @@ impl Editor {
     }
 
     pub(crate) fn run_alone(&mut self, id: &str, params: &Value) -> Result<Value, String> {
+        if let Some(done) = self.of_cells(id, params) {
+            return done.map(|value| json!({ "value": value, "requests": [] }));
+        }
         let value = match self.touch(id, params) {
             Some(result) => result?,
             None if reserved(id) => return Err(format!("{id} is not available here")),

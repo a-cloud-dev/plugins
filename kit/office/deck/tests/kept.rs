@@ -1,3 +1,5 @@
+use std::io::{Cursor, Read};
+
 use office_deck::{Editor, POINT};
 use serde_json::{Value, json};
 
@@ -14,6 +16,17 @@ fn holding(insert: &str) -> Result<Editor, String> {
     let chart = json!({ "kind": "columnClustered" });
     editor.run(insert, if insert == CHART { &chart } else { &params })?;
     Ok(editor)
+}
+
+fn part(bytes: &[u8], name: &str) -> String {
+    let mut text = String::new();
+    let package = zip::ZipArchive::new(Cursor::new(bytes)).ok();
+    if let Some(mut package) = package
+        && let Ok(mut file) = package.by_name(name)
+    {
+        file.read_to_string(&mut text).unwrap_or_default();
+    }
+    text
 }
 
 fn is_grey(editor: &Editor, id: &str) -> bool {
@@ -42,6 +55,9 @@ fn a_chart_a_diagram_and_a_table_refuse_what_the_file_cannot_hold() -> Done {
         for (id, params) in looks() {
             let mut editor = holding(insert)?;
             let before = editor.status()["shape"].take();
+            if insert == TABLE && id == "format.direction" {
+                continue;
+            }
             let sized = id == "shape.sizePosition";
             assert!(sized || is_grey(&editor, id), "{insert} {id}");
             assert!(editor.run(id, &params).is_err(), "{insert} {id}");
@@ -95,5 +111,43 @@ fn a_chart_has_no_handle_to_turn_it_and_a_shape_beside_it_keeps_its_fill() -> Do
     )?;
     assert!(is_grey(&editor, "arrange.rotateRight"));
     assert!(!is_grey(&editor, "shape.fill"));
+    Ok(())
+}
+
+#[test]
+fn a_table_turns_and_places_its_text_and_refuses_what_belongs_to_a_box() -> Done {
+    let mut editor = holding(TABLE)?;
+    let id = editor.status()["shape"]["data"]["id"].take();
+    editor.run("text.edit", &json!({ "id": id, "cell": [1, 1] }))?;
+    editor.run("format.direction", &json!({ "dir": "rotate90" }))?;
+    editor.run("format.anchor", &json!({ "anchor": "bottom" }))?;
+    let turned = |editor: &mut Editor, row: usize| {
+        let bytes = editor.save("a.pptx").unwrap_or_default();
+        let slide = part(&bytes, "ppt/slides/slide1.xml");
+        let cell = slide.split("</a:tc>").nth(row * 3 + 1).unwrap_or_default();
+        let properties = cell.split("<a:tcPr").nth(1).unwrap_or_default();
+        properties.split('>').next().unwrap_or_default().to_owned()
+    };
+    let done = turned(&mut editor, 1);
+    assert!(
+        done.contains("vert=\"vert\"") && done.contains("anchor=\"b\""),
+        "{done}"
+    );
+    assert_ne!(done, turned(&mut editor, 0));
+    editor.run("edit.undo", &json!({}))?;
+    editor.run("edit.undo", &json!({}))?;
+    assert_eq!(turned(&mut editor, 1), turned(&mut editor, 0));
+    editor.run("edit.redo", &json!({}))?;
+    editor.run("edit.redo", &json!({}))?;
+    assert_eq!(turned(&mut editor, 1), done);
+    for id in [
+        "format.columns",
+        "format.autofit",
+        "format.margins",
+        "format.wrap",
+    ] {
+        assert!(is_grey(&editor, id), "{id}");
+        assert!(editor.run(id, &json!({ "count": 2 })).is_err(), "{id}");
+    }
     Ok(())
 }

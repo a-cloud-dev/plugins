@@ -1,3 +1,4 @@
+mod cells;
 mod clips;
 mod editor;
 mod frames;
