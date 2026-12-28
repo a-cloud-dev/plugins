@@ -191,9 +191,7 @@ test('the summary says what a project is for and who is in it, the lead first', 
 test('on a phone a project says which view is open and its issue shows who has it before the comments', async () => {
   const page = await openPage({ view: 'ProjectSummary', data: { frame, project, config, overview: { labels: [], components: [], cells: [], epics: [], changes: [] } }, narrow: true })
   expect(page.all('Tabs')).toHaveLength(0)
-  const views = page.find('Select', 'View')
-  expect(views.props.value).toBe('summary')
-  await page.change(views, 'issues')
+  await page.fire(page.find('Menu', 'Summary'), 'choose', 'issues')
   expect(page.visits.at(-1)?.path).toBe('/WEB/issues')
   page.close()
   const wide = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })

@@ -1,4 +1,4 @@
-import { AppHeader, IconButton, Menu, Row, Select, Spacer, Tabs, useNarrow } from '@a-cloud/ui'
+import { AppHeader, IconButton, Menu, Row, Spacer, Tabs, useNarrow } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { get, put } from './generated.ts'
 import { ROLE, useText } from './model.ts'
@@ -24,18 +24,26 @@ export function ProjectHeader({ project, active, back }: { project: ProjectView;
     const chosen = items.find((item) => item.id === id)
     if (chosen) void visit('get', chosen.to)
   }
+  const star = () => void visit('put', put(`/projects/${project.key}/star`), { starred: !project.starred, back })
+  const starring = t(project.starred ? 'prj.unstar' : 'prj.star')
+  if (isNarrow) {
+    const views = items.map(({ id, label }) => ({ id, label, checked: id === active }))
+    return (
+      <AppHeader title={project.name} colour={project.color}>
+        <Row gap={2}>
+          <Menu label={items.find((item) => item.id === active)?.label ?? t('prj.phone.views')} items={[...views, { id: 'star', label: starring, icon: 'star', separator: true }]} onChoose={(id) => (id === 'star' ? star() : go(id))} />
+        </Row>
+      </AppHeader>
+    )
+  }
   return (
     <AppHeader title={project.name} colour={project.color}>
-      {isNarrow ? (
-        <Select compact label={t('prj.phone.views')} value={active} options={items.map(({ id, label }) => ({ value: id, label }))} onChange={go} />
-      ) : (
-        <Row gap={2}>
-          <Tabs label={project.name} active={active} items={items.filter((item) => isTabbed(item.id))} />
-          <Menu label={t('prj.more')} items={rest.map(({ id, label }) => ({ id, label }))} onChoose={go} />
-        </Row>
-      )}
+      <Row gap={2}>
+        <Tabs label={project.name} active={active} items={items.filter((item) => isTabbed(item.id))} />
+        <Menu label={t('prj.more')} items={rest.map(({ id, label }) => ({ id, label }))} onChoose={go} />
+      </Row>
       <Spacer />
-      <IconButton icon="star" label={t(project.starred ? 'prj.unstar' : 'prj.star')} pressed={project.starred} onPress={() => void visit('put', put(`/projects/${project.key}/star`), { starred: !project.starred, back })} />
+      <IconButton icon="star" label={starring} pressed={project.starred} onPress={star} />
     </AppHeader>
   )
 }

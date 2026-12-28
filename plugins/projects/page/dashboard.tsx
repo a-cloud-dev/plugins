@@ -7,6 +7,7 @@ import { Gadget } from './gadget.tsx'
 import { get, post } from './generated.ts'
 import { useText } from './model.ts'
 import { readyGadgets } from './ready-gadgets.ts'
+import { HeadActions } from './head-actions.tsx'
 import { ShareWith } from './share-with.tsx'
 import { Shell } from './shell.tsx'
 import { Wallboard } from './wallboard.tsx'
@@ -74,8 +75,10 @@ export function Dashboard({ frame, names, gadgets, dashboards, chosen, wall }: D
     <Shell frame={frame} title={titled(dashboard)} active="dashboard" back={back} creating={creating} onCreating={setCreating}>
       <AppHeader title={choices.length > 1 ? t('prj.nav.dashboard') : titled(dashboard)}>
         {choices.length > 1 ? <Select compact label={t('prj.nav.dashboard')} value={String(chosen ?? '')} options={choices} onChange={(id) => void visit('get', addressOf(id === '' ? null : Number(id)))} /> : null}
-        {gadgets.length > 0 ? button : null}
-        <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
+        <HeadActions>
+          {gadgets.length > 0 ? button : null}
+          <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
+        </HeadActions>
       </AppHeader>
       {dashboard && !dashboard.mine ? <Text tone="muted">{t('prj.dashboard.foreign', { name: dashboard.ownerName })}</Text> : null}
       {gadgets.length === 0 ? <Empty icon="chart" title={t('prj.dashboard.empty')} body={t('prj.dashboard.emptyBody')}>{ready}</Empty> : null}

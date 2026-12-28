@@ -4,6 +4,7 @@ import { CreateProject } from './create-project.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { ListItem } from './fitting.tsx'
 import { get, put } from './generated.ts'
+import { HeadActions } from './head-actions.tsx'
 import { isWritable, usePlural, useText } from './model.ts'
 import { projectHome } from './nav.ts'
 import { Shell } from './shell.tsx'
@@ -30,7 +31,9 @@ export function Directory({ frame, found, forms, q, archived }: DirectoryProps) 
   return (
     <Shell frame={frame} title={t('prj.nav.projects')} active="directory" back={get('/directory')} finding={finding} creating={creating} onCreating={setCreating}>
       <AppHeader title={t('prj.nav.projects')}>
-        <Button variant="filled" onPress={() => setAdding(true)}>{t('prj.project.create')}</Button>
+        <HeadActions>
+          <Button variant="filled" onPress={() => setAdding(true)}>{t('prj.project.create')}</Button>
+        </HeadActions>
       </AppHeader>
       <Switch label={t('prj.directory.archived')} checked={archived} onChange={(old) => load(q, old)} />
       {found.length === 0 ? (

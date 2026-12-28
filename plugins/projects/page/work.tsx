@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, Empty, IconButton, List, Menu, Section, useState } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Empty, List, Menu, Section, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
@@ -6,6 +6,7 @@ import { FirstProject } from './first-project.tsx'
 import { ListItem } from './fitting.tsx'
 import { get, put } from './generated.ts'
 import { filled } from './list-columns.ts'
+import { HeadActions } from './head-actions.tsx'
 import { IssueTable } from './issue-table.tsx'
 import { dateOf, dateTime, isWritable, useText } from './model.ts'
 import { Notices } from './notices.tsx'
@@ -62,6 +63,7 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: Work; nam
   const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [choosing, setChoosing] = useState(false)
+  const choose = (id: string) => (id === 'notices' ? setChoosing(true) : void visit('put', put('/keys'), { on: !frame.keys, back: get('/') }))
   const isIdle = work.assigned.length + work.recent.length + work.waiting.length + work.approvals.length === 0
   const first = !frame.projects.some(isWritable)
   const dueIds = work.due.map((issue) => issue.id)
@@ -70,8 +72,9 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: Work; nam
   return (
     <Shell frame={frame} title={t('prj.nav.work')} active="work" back={get('/')} creating={creating} onCreating={setCreating}>
       <AppHeader title={t('prj.nav.work')}>
-        <IconButton icon="bell" label={t('prj.notices.title')} onPress={() => setChoosing(true)} />
-        <Menu label={t('prj.more')} icon="more" items={[{ id: 'keys', label: t('prj.keys'), checked: frame.keys }]} onChoose={() => void visit('put', put('/keys'), { on: !frame.keys, back: get('/') })} />
+        <HeadActions>
+          <Menu label={t('prj.more')} icon="more" items={[{ id: 'notices', label: t('prj.notices.choose') }, { id: 'keys', label: t('prj.keys'), checked: frame.keys }]} onChoose={choose} />
+        </HeadActions>
       </AppHeader>
       {choosing ? <Notices frame={frame} onClose={() => setChoosing(false)} /> : null}
       {isIdle && first ? (

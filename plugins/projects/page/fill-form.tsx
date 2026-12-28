@@ -1,5 +1,6 @@
 import { AppHeader, Button, Callout, DateField, FileField, Form, List, Menu, Row, Section, Select, Stack, Text, TextField, Toast, useState } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
+import { HeadActions } from './head-actions.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { ListItem } from './fitting.tsx'
 import { PLAIN } from './form-editor.tsx'
@@ -73,7 +74,9 @@ export function FillForm({ frame, form, sent }: { frame: Frame; form: AskedForm;
   return (
     <Shell frame={frame} title={form.name} active="form" back={back} creating={creating} onCreating={setCreating}>
       <AppHeader title={form.name}>
-        <Menu label={t('prj.more')} icon="more" items={[{ id: 'copy', label: t('prj.form.copy'), icon: 'link', copy: back }]} onChoose={() => setCopied(copied + 1)} />
+        <HeadActions>
+          <Menu label={t('prj.more')} icon="more" items={[{ id: 'copy', label: t('prj.form.copy'), icon: 'link', copy: back }]} onChoose={() => setCopied(copied + 1)} />
+        </HeadActions>
       </AppHeader>
       {copied === 0 ? null : <Toast key={copied} message={t('prj.form.copied')} />}
       <Stack gap={6}>
