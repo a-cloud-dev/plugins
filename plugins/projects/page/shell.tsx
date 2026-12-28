@@ -11,11 +11,10 @@ import { FirstProject } from './first-project.tsx'
 import { get } from './generated.ts'
 import { isTab } from './header.tsx'
 import { isWritable, useText } from './model.ts'
-import { projectHome } from './nav.ts'
+import { listedOf, projectHome } from './nav.ts'
 import type { Frame, ProjectView } from './types.ts'
 import { useIsUnsaved } from './unsaved.ts'
 
-const NAV_PROJECTS = 6
 const NAV_FILTERS = 12
 const OVER_LISTS = ['work', 'plan', 'search', 'board', 'backlog', 'issues', 'calendar', 'roadmap']
 const NEEDS_A_PROJECT = ['plan', 'time']
@@ -27,30 +26,30 @@ type ShellProps = {
   back: string
   current?: ProjectView
   finding?: Finding
+  kind?: string
   creating: IssueRequest | null
   onCreating: (request: IssueRequest | null) => void
   children?: ComponentProps<'Page'>['children']
 }
 
-export function Shell({ frame, title, active, back, current, finding, creating, onCreating, children }: ShellProps) {
+export function Shell({ frame, title, active, back, current, finding, kind, creating, onCreating, children }: ShellProps) {
   silence(!frame.keys)
   const t = useText()
   const visit = useTurn()
-  const offers = useCommands(frame, () => onCreating({}))
+  const offers = useCommands(frame, () => onCreating({ kind }))
   const search = useFinding(finding, offers, current?.key)
   const isNarrow = useNarrow()
   const isHidden = isNarrow && finding !== undefined && finding.value !== ''
   const [adding, setAdding] = useState(false)
   const isUnsaved = useIsUnsaved()
-  const starred = frame.projects.filter((project) => project.starred)
   const tab = current && isTab(active) ? t(`prj.tab.${active}`) : ''
   const first = !frame.projects.some(isWritable)
   const canStart = !isNarrow || first || active.startsWith('filter') || OVER_LISTS.includes(active)
-  const listed = starred.length > 0 ? starred : frame.projects.slice(0, NAV_PROJECTS)
+  const listed = listedOf(frame.projects, current)
   const isStart = frame.projects.length === 0 && NEEDS_A_PROJECT.includes(active)
   return (
     <Page title={title} tabTitle={tab === '' ? undefined : `${tab} · ${title}`} unsaved={isUnsaved} {...search}>
-      {canStart ? <NavAction label={t(first ? 'prj.project.create' : 'prj.issue.create')} icon="plus" onPress={() => onCreating({})} /> : null}
+      {canStart ? <NavAction label={t(first ? 'prj.project.create' : 'prj.issue.create')} icon="plus" onPress={() => onCreating({ kind })} /> : null}
       <NavSection>
         <NavItem label={t('prj.nav.work')} to={get('/')} icon="inbox" active={active === 'work'} />
         <NavItem label={t('prj.nav.plan')} to={get('/plan')} icon="calendar" active={active === 'plan'} />
@@ -80,7 +79,7 @@ export function Shell({ frame, title, active, back, current, finding, creating, 
       <Key keys="g r" label={t('prj.nav.plan')} onPress={() => void visit('get', get('/plan'))} />
       <Key keys="g o" label={t('prj.nav.goals')} onPress={() => void visit('get', get('/goals'))} />
       <Key keys="g t" label={t('prj.nav.time')} onPress={() => void visit('get', get('/timesheet'))} />
-      <Key keys="c" label={t('prj.issue.create')} onPress={() => onCreating({})} />
+      <Key keys="c" label={t('prj.issue.create')} onPress={() => onCreating({ kind })} />
       <Key keys="g p" label={t('prj.nav.allProjects')} onPress={() => void visit('get', get('/directory'))} />
       <CreateIssue request={first ? null : creating} projects={frame.projects} current={current} back={back} onClose={() => onCreating(null)} />
       <CreateProject key={String(creating?.examples)} projects={frame.projects} examples={creating?.examples} open={adding || (first && creating !== null)} onClose={() => { setAdding(false); onCreating(null) }} />

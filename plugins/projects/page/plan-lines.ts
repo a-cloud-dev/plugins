@@ -1,5 +1,5 @@
 import type { ComponentProps } from '@a-cloud/ui'
-import { linesOf, type Dated } from './roadmap-lines.ts'
+import { around, linesOf, type Dated } from './roadmap-lines.ts'
 import type { ProjectView, RoadmapData } from './types.ts'
 
 type Line = ComponentProps<'Timeline'>['rows'][number]
@@ -34,13 +34,6 @@ export function shiftedProject(roadmap: RoadmapData, project: number, from: Pick
 
 type Asked = { roadmap: RoadmapData; projects: ProjectView[]; sprints: Dated[]; openOnly: boolean }
 
-function span(lines: Line[]): Pick<Line, 'start' | 'end'> {
-  const starts = lines.flatMap((line) => line.start ?? []).sort()
-  const ends = lines.flatMap((line) => line.end ?? []).sort()
-  const [start, end] = [starts[0], ends.at(-1)]
-  return start !== undefined && end !== undefined ? { start, end } : {}
-}
-
 export function planLines({ roadmap, projects, sprints, openOnly }: Asked) {
   const epics = openOnly ? roadmap.epics.filter((epic) => !epic.resolved) : roadmap.epics
   const { rows, ...rest } = linesOf(roadmap, epics, sprints, openOnly)
@@ -50,7 +43,7 @@ export function planLines({ roadmap, projects, sprints, openOnly }: Asked) {
     if (own.size === 0) return []
     const held = rows.filter((row) => own.has(row.id) || (row.parent !== undefined && own.has(row.parent)))
     const id = `p${project.id}`
-    return [{ id, title: project.name, signal: 'gray', ...span(held) }, ...held.map((row) => (row.parent === undefined ? { ...row, parent: id, folded: true } : row))]
+    return [{ id, title: project.name, signal: 'gray', ...around(held) }, ...held.map((row) => (row.parent === undefined ? { ...row, parent: id, folded: true } : row))]
   })
   return { rows: grouped, ...rest }
 }

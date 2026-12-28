@@ -43,10 +43,16 @@ export const soon = (t: Texts, at: string): string => format(t, 'soon', { weekda
 
 export const times = (t: Texts, start: string, end: string): string => new Intl.DateTimeFormat(t('locale'), { hour: 'numeric', minute: '2-digit' }).formatRange(new Date(start), new Date(end))
 
-export function span(t: Texts, start: string, end: string, wholeDay: boolean): string {
+const isHere = (zone: string) => zone === '' || zone === new Intl.DateTimeFormat().resolvedOptions().timeZone
+
+export function span(t: Texts, start: string, end: string, wholeDay: boolean, zone = 'UTC'): string {
   const day = { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' } as const
   const [from, to] = [new Date(start), new Date(end)]
-  if (!wholeDay) return new Intl.DateTimeFormat(t('locale'), { ...day, hour: 'numeric', minute: '2-digit' }).formatRange(from, to)
+  if (!wholeDay) {
+    const isReal = zone === 'UTC'
+    const said = new Intl.DateTimeFormat(t('locale'), { ...day, hour: 'numeric', minute: '2-digit', ...(isReal ? {} : { timeZone: 'UTC' }) }).formatRange(from, to)
+    return isReal || isHere(zone) ? said : `${said} (${zone})`
+  }
   const last = new Date(Math.max(from.getTime(), to.getTime() - 1))
   return new Intl.DateTimeFormat(t('locale'), { ...day, timeZone: 'UTC' }).formatRange(from, last)
 }
@@ -65,6 +71,10 @@ export function size(t: Texts, bytes: number): string {
 const HEADLINE = 400
 const ENDING = 40
 export const headline = (text: string, most = HEADLINE): string => (text.length > most ? `${text.slice(0, most).trimEnd()}…` : text)
+export const portions = <T>(all: T[], size: number): T[][] => Array.from({ length: Math.ceil(all.length / size) }, (_, at) => all.slice(at * size, (at + 1) * size))
+
+export const MOST_FILES = 200
+
 export const fileTitle = (name: string): string => (name.length > HEADLINE ? `${name.slice(0, HEADLINE - ENDING)}…${name.slice(-ENDING)}` : name)
 
 export const domainTitle = (domain: string, most = HEADLINE): string => (domain.length > most ? `…${domain.slice(1 - most)}` : domain)

@@ -21,7 +21,9 @@ body { overflow: hidden; }
 .star { place-self: center; }
 .main { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: var(--height); padding: 0 12px 0 4px; text-align: start; }
 .who, .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.count, .preview, .when { color: var(--muted-foreground); }
+.who, .what { text-align: left; }
+.what[dir='rtl'] .label { float: left; }
+.count, .preview, .dash, .when { color: var(--muted-foreground); }
 .count { font-size: var(--text-xs); margin-left: 4px; font-weight: 400; }
 .preview { font-weight: 400; }
 .when { font-size: var(--text-xs); white-space: nowrap; display: flex; align-items: center; gap: 6px; justify-content: flex-end; }

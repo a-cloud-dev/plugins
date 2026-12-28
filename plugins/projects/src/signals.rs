@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::search::{self, Entry};
@@ -192,18 +194,25 @@ pub fn welcome(project: &Project, person: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn remind(issue: &Issue, project_key: &str, to: &str, date: &str) -> Result<()> {
+pub fn due_kind(date: &str, today: &str) -> &'static str {
+    match date.cmp(today) {
+        Ordering::Less => "due_past",
+        Ordering::Equal => "due_today",
+        Ordering::Greater => "due_tomorrow",
+    }
+}
+
+pub fn remind(issue: &Issue, project_key: &str, to: &str, date: &str, today: &str) -> Result<()> {
     let to = quiet::listening("due", issue.project_id, &[to.to_owned()])?;
     if to.is_empty() {
         return Ok(());
     }
     Notification::new(
-        "due",
+        due_kind(date, today),
         &Project::item(issue.project_id),
         path(project_key, issue.number),
     )
     .argument("key", format!("{project_key}-{}", issue.number))
-    .argument("date", date)
     .argument("summary", issue.summary.clone())
     .key(format!("due-{}-{date}", issue.id))
     .send(&to)?;

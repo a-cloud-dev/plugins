@@ -193,12 +193,13 @@ test('gadgets show ages, releases, changes and a text', async () => {
   expect(page.find('ListItem', 'WEB-3 Sail').props.description).toBe('Maya changed the priority from Medium to High')
   expect(page.all('Text').map((text) => text.children.join(''))).toEqual(expect.arrayContaining(['Stand-up at nine', 'Quay 4']))
 
-  await page.press(page.find('Button', 'Add gadget'))
-  expect(page.find('Select', 'Gadget').props.options?.map(({ label }) => label)).toEqual(['Issue list', 'Issue count', 'Issue count as a ring', 'Issue count by two fields', 'Created and resolved per week', 'Progress of running sprints', 'Burndown of a running sprint', 'Releases ahead', 'What happened last', 'Average age of open issues', 'Average time to resolve', 'Time in status', 'Text'])
+  await page.press(page.find('Button', 'Edit'))
+  await page.press(page.find('Button', 'Add tile'))
+  expect(page.find('Select', 'Shows').props.options?.map(({ label }) => label)).toEqual(['Issue list', 'Issue count', 'Issue count as a ring', 'Issue count by two fields', 'Created and resolved per week', 'Progress of running sprints', 'Burndown of a running sprint', 'Releases ahead', 'What happened last', 'Average age of open issues', 'Average time to resolve', 'Time in status', 'Text'])
   await page.change(page.all('TextField').find(({ props }) => props.label === 'Title' && props.maxLength !== 255)!, 'Where')
-  await page.change(page.find('Select', 'Gadget'), 'age')
+  await page.change(page.find('Select', 'Shows'), 'age')
   expect(page.find('TextField', 'Query').props.value).toBe('statusCategory != Done')
-  await page.change(page.find('Select', 'Gadget'), 'note')
+  await page.change(page.find('Select', 'Shows'), 'note')
   await page.change(page.find('TextField', 'Text'), 'Quay 5')
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
   expect(page.visits.at(-1)?.data).toMatchObject({ change: { gadget: { title: 'Where', kind: 'note', query: 'Quay 5' } } })
@@ -263,7 +264,7 @@ test('a sprint starts for a number of weeks and its end leads to the report', as
 })
 
 test('a sprint in the velocity chart leads to its report', async () => {
-  const report = { outcome: null, cycle: null, stays: [], loads: [], tracked: [], gathered: null, sprint: null, burndown: [], velocity: [{ id: 5, sprint: 'Sprint 5', committed: 8, completed: 5 }], flow: [], throughput: [], sprintDone: 0, sprintOpen: 0 }
+  const report = { outcome: null, cycle: null, stays: [], loads: [], tracked: [], gathered: null, sprint: null, burndown: [], velocity: [{ id: 5, sprint: 'Sprint 5', committed: 8, completed: 5 }], flow: [], throughput: [], sprintDone: 0, sprintOpen: 0, sprintEarly: { issues: 0, points: 0 } }
   const page = await openPage({ view: 'ProjectReports', data: { frame, project: { ...project, kind: 'scrum' }, names: { projects: [], statuses: [], types: [], people: {} }, kind: 'velocity', sprints: [], days: 30, report } })
   await page.fire(page.find('Chart'), 'press', { series: 'completed', at: 0 })
   expect(page.visits.at(-1)?.path).toBe('/WEB/reports?kind=sprint&days=30&sprint=5')

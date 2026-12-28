@@ -1,7 +1,7 @@
 import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { frame } from './samples.ts'
+import { config, frame } from './samples.ts'
 
 const text = (words: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: words }] }] })
 const people = [{ id: 'maya', name: 'Maya' }]
@@ -53,5 +53,49 @@ test('a template that was emptied stays empty', async () => {
   await page.change(page.find('TextField', 'Title'), 'Lamp')
   await page.press(page.find('Hotkey', 'Create'))
   expect(sent()).toMatchObject({ issue: { description: null } })
+  page.close()
+})
+
+const task = { id: 2, name: 'Task', icon: 'task_alt', color: '#1a73e8', level: 1 }
+const shot = { id: 'f1', name: 'gate.png', size: 4, type: 'image/png' }
+
+test('a fault asks for its picture before the description, other kinds under more fields', async () => {
+  const { page } = await opened({ ...options, types: [task, ...types] } as typeof options)
+  expect(page.all('FileField')).toHaveLength(0)
+  await page.change(page.find('Select', 'Type'), '1')
+  expect(page.find('FileField').props.label).toBe('Picture or file')
+  await page.press(page.find('Button', 'More fields'))
+  expect(page.all('FileField')).toHaveLength(1)
+
+  await page.fire(page.find('FileField'), 'change', [shot])
+  await page.change(page.find('Select', 'Type'), '2')
+  expect(page.find('FileField').props.label).toBe('Picture or file')
+  await page.fire(page.find('FileField'), 'change', [])
+  expect(page.find('FileField').props.label).toBe('Files')
+  await page.change(page.find('TextField', 'Title'), 'Lamp')
+  page.close()
+})
+
+test('a picture dropped on the form goes with the new issue and can be taken back', async () => {
+  const { page } = await opened()
+  const drop = () => page.all('DropArea').at(-1)!
+  await page.fire(drop(), 'drop', [shot])
+  await page.fire(drop(), 'drop', [{ ...shot, id: 'f2', name: 'pier.png' }])
+  const rows = () => page.find('Attachments', 'Files').props.files.map(({ name }) => name)
+  expect(rows()).toEqual(['gate.png', 'pier.png'])
+  await page.fire(page.find('Attachments', 'Files'), 'remove', 'f1')
+  expect(rows()).toEqual(['pier.png'])
+
+  await page.change(page.find('TextField', 'Title'), 'Lamp')
+  await page.press(page.find('Hotkey', 'Create'))
+  expect(page.visits.find((visit) => visit.path === '/issues/9/attachments')).toMatchObject({ method: 'post' })
+  page.close()
+})
+
+test('a list narrowed to faults creates a fault', async () => {
+  const found = { q: 'type = Bug', offset: 0, page: { issues: [], total: 0 }, error: null, exported: '', kept: [] }
+  const page = await openPage({ view: 'ProjectIssues', data: { frame, project: frame.projects[0], config: { ...config, types: [task, ...types] }, people: [], found, panel: null }, visit: ({ path }): Reply => (path.startsWith('/options/') ? { value: { ...options, types: [task, ...types] } } : {}) })
+  await page.press(page.find('NavAction', 'Create issue'))
+  expect(page.all('Select').find(({ props }) => props.label === 'Type' && props.compact)?.props.value).toBe('1')
   page.close()
 })

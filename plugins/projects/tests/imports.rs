@@ -1,3 +1,5 @@
+use acloud::http::Method;
+use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 use crate::common::*;
@@ -249,4 +251,23 @@ fn english_statuses_find_their_german_columns() {
         assert_eq!(found, [format!("HAFEN-{key}")], "{name}");
     }
     assert_eq!(w.found("type = Fehler"), ["HAFEN-1"]);
+}
+
+#[test]
+fn the_summary_tells_imported_changes_in_the_order_of_time() {
+    let mut w = World::new();
+    w.project("OLD");
+    let file = "Summary,Created\nLater,2026-10-02\nEarlier,2026-10-01\n";
+    sent(&mut w, "OLD", file, false);
+    let Answer::Page(screen) = w.app.visit(Method::Get, "/OLD/summary", &json!({})) else {
+        panic!("not a page");
+    };
+    let shown: Value = acloud::serde_json::from_str(&screen.props).unwrap();
+    let told: Vec<&Value> = shown["overview"]["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| &entry["summary"])
+        .collect();
+    assert_eq!(told, ["Later", "Earlier"]);
 }

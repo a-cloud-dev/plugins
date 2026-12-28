@@ -1,7 +1,7 @@
 import { Button, List, Row, Section, Stack, Text, useNarrow, type ComponentProps, type Mark } from '@a-cloud/ui'
-import { atEnd, dueOf, epicOf, filled, gap, inPlace, padded, pointsOf, type Columns } from './columns.ts'
+import { dueOf, inPlace, NOTHING, pointsOf, type Columns } from './columns.ts'
 import { ListItem } from './fitting.tsx'
-import { assigneeMark, dueSignal, stateMarks, parentMark, statusSignal, typeMark, unusualPriority, usePlural, useText } from './model.ts'
+import { assigneeMark, dueSignal, stateMarks, epicMark, statusSignal, typeMark, unusualPriority, usePlural, useText } from './model.ts'
 import { chosenIn, editingOf, type Typing } from './row-marks.ts'
 import type { Advice } from './sprint-advice.ts'
 import type { Asked } from './sprint-dialog.tsx'
@@ -47,18 +47,17 @@ function useMarks({ issue, config, columns, selected, typing, staying }: LinePro
   const person = chosenIn(cells, issue, 'assignee', [assigneeMark(issue, t('prj.unassigned'))], false)
   const stays = staying.has(issue.id) ? t('prj.list.stays') : ''
   const signs = [...stateMarks(issue, t), ...unusualPriority(issue.priority, t)]
-  const points: Mark = { kind: 'text', text: atEnd(pointsOf(issue, t), columns.points), tone: 'muted' }
+  const points: Mark = { kind: 'text', text: pointsOf(issue, t), tone: 'muted' }
   if (isNarrow) return { leading: [type], trailing: [...signs, ...person], description: [stays, issue.key, status?.name].filter(Boolean).join(' · ') }
-  const parent = parentMark(issue)
-  const epic = parent?.kind === 'tag' ? padded({ ...parent, label: epicOf(issue) }, columns.epic) : gap(columns.epic)
-  const leading: Mark[] = [type, { kind: 'text', text: filled(issue.key, columns.key), tone: 'muted' }]
+  const epic = epicMark(issue, t) ?? NOTHING
+  const leading: Mark[] = [type, { kind: 'text', text: issue.key, tone: 'muted' }]
   const about: Mark[] = [
-    ...(stays === '' ? [] : [{ kind: 'tag' as const, label: stays }]),
-    ...(selected === undefined ? epic : []),
+    ...(staying.size === 0 ? [] : [stays === '' ? NOTHING : { kind: 'tag' as const, label: stays }]),
+    ...(selected === undefined && columns.hasEpics ? [epic] : []),
     ...inPlace(signs, columns.signs),
   ]
-  const state = status ? padded({ kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, config.statuses) }, columns.status) : []
-  const due: Mark[] = columns.due === 0 ? [] : [{ kind: 'text', text: atEnd(dueOf(issue, t), columns.due), tone: dueSignal(issue).signal === 'red' ? 'danger' : 'muted' }]
+  const state: Mark[] = [status ? { kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, config.statuses) } : NOTHING]
+  const due: Mark[] = [{ kind: 'text', text: dueOf(issue, t), tone: dueSignal(issue).signal === 'red' ? 'danger' : 'muted' }]
   const trailing = [...about.map((mark) => ({ ...mark, hideOnNarrow: true })), ...chosenIn(cells, issue, 'status', state), ...chosenIn(cells, issue, 'due', due), ...chosenIn(cells, issue, 'points', [points]), ...person]
   return { leading, trailing }
 }
@@ -79,6 +78,7 @@ function Rows({ id, label, empty, issues, canEdit, checked, ...props }: RowsProp
     <List
       id={id}
       group={GROUP}
+      aligned
       label={label}
       empty={empty}
       {...editingOf(props.typing, issues, CHANGED, t)}

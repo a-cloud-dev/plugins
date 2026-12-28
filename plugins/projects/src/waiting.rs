@@ -56,6 +56,7 @@ const UNANSWERED: &str = concat!(
       coalesce(i."assignee_id" = $2, FALSE)
     FROM "comment" c JOIN "issue" i ON i."id" = c."issue_id"
     WHERE c."created_at" >= $3 AND c."author_id" <> $2 AND i."archived_at" IS NULL
+      AND NOT c."imported"
       AND (i."assignee_id" = $2 AND i."resolved_at" IS NULL OR c."body_text" LIKE '%@%')
       AND NOT EXISTS (SELECT 1 FROM "comment" o WHERE o."issue_id" = i."id" AND o."author_id" = $2 AND o."id" > c."id")
       AND i."project_id" = ANY(cast(replace(replace(cast($1 -> 'projects' AS text), '[', '{'), ']', '}') AS bigint[]))"#,

@@ -211,5 +211,59 @@ fn a_hit_names_the_messages_that_hold_the_words() {
 
     let row = post.page("/?q=lighthouse")["list"]["rows"][0].clone();
     assert_eq!((&row["count"], &row["hits"]), (&json!(2), &json!([first])));
-    assert_eq!(post.page("/")["list"]["rows"][0]["hits"], json!([]));
+    assert_eq!(row["preview"], "Meet at the lighthouse");
+    let plain = post.page("/")["list"]["rows"][0].clone();
+    assert_eq!(plain["hits"], json!([]));
+    assert_eq!(plain["preview"], "Bring a coat");
+}
+
+#[test]
+fn a_result_shows_the_mail_that_says_the_words_at_its_start() {
+    let mut post = Post::start();
+    let first = post.arrive("lena@example.com", "Regatta", "Meet at the Lighthouse");
+    let long = format!("{} lighthouse", "Bring a coat. ".repeat(40));
+    let second = post.arrive("lena@example.com", "Re: Regatta", &long);
+    post.page("/");
+    post.learn();
+
+    let row = post.page("/?q=lighthouse")["list"]["rows"][0].clone();
+    assert_eq!(row["preview"], "Meet at the Lighthouse");
+    assert_eq!(row["hits"], json!([first, second]));
+}
+
+#[test]
+fn a_word_deep_in_a_mail_is_shown_where_it_stands() {
+    let mut post = Post::start();
+    let filling = "Bring a coat and good shoes. ".repeat(40);
+    let long = format!("{filling}The lighthouse keeper opens at nine.");
+    post.arrive("lena@example.com", "Regatta", &long);
+    post.arrive("lena@example.com", "Lighthouse tour", &filling);
+    post.page("/");
+    post.learn();
+
+    let rows = post.page("/?q=lighthouse")["list"]["rows"].clone();
+    let shown = |subject: &str| {
+        let row = rows.as_array().and_then(|rows| {
+            let mut rows = rows.iter();
+            rows.find(|row| row["subject"] == subject)
+        });
+        row.and_then(|row| row["preview"].as_str())
+            .unwrap_or_default()
+            .to_owned()
+    };
+    assert!(shown("Regatta").starts_with("… "));
+    assert!(shown("Regatta").contains("lighthouse keeper"));
+    assert!(shown("Lighthouse tour").starts_with("Bring a coat"));
+}
+
+#[test]
+fn a_word_in_the_quoted_part_is_shown_where_it_stands() {
+    let mut post = Post::start();
+    let answer = "Yes.\n\nOn 3 May 2026, Tom wrote:\n> Is the lighthouse open?";
+    post.arrive("lena@example.com", "Re: Tour", answer);
+    post.page("/");
+    post.learn();
+    let row = post.page("/?q=from:lena@example.com%20lighthouse")["list"]["rows"][0].clone();
+    let shown = row["preview"].as_str().unwrap_or_default();
+    assert!(shown.contains("Is the lighthouse open?"), "{shown}");
 }

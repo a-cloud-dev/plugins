@@ -11,7 +11,7 @@ use acloud::prelude::*;
 
 use crate::index::{self, Hit};
 use crate::listing::{Listing, Row, Sight, grouped};
-use crate::mailbox::{self, Kind, Narrow};
+use crate::mailbox::{self, Head, Kind, Narrow};
 use crate::places::Place;
 pub use judge::Judge;
 pub use marked::{Sought, marked};
@@ -83,6 +83,7 @@ fn gather(
     judge.learn_names(expr, &heads)?;
     let grouped = grouped(&heads);
     let anywhere = names_place(expr);
+    let words = marked(expr).text;
     for talk in &fresh {
         let Some(heads) = grouped.get(talk.as_str()) else {
             vanished.push(talk.clone());
@@ -91,14 +92,12 @@ fn gather(
         let fits = heads
             .iter()
             .filter(|head| (anywhere || !judge.sight.is_away(head)) && judge.fits(expr, head));
-        let hits: Vec<String> = fits
-            .rev()
-            .take(MOST_HITS)
-            .map(|head| head.id.clone())
-            .collect();
-        if hits.is_empty() {
+        let fits: Vec<&Head> = fits.rev().copied().collect();
+        let Some((told, preview)) = judge.telling(&fits, &words) else {
             continue;
-        }
+        };
+        let others = fits.iter().copied().filter(|head| head.id != told.id);
+        let found = std::iter::once(told).chain(others).take(MOST_HITS);
         let away = heads.iter().all(|head| judge.sight.is_away(head));
         let place = match away {
             false => Place::All,
@@ -106,7 +105,11 @@ fn gather(
             true => Place::Spam,
         };
         let row = judge.sight.row(heads, &place);
-        into.extend(row.map(|row| Row { hits, ..row }));
+        into.extend(row.map(|row| Row {
+            hits: found.map(|head| head.id.clone()).collect(),
+            preview,
+            ..row
+        }));
     }
     Ok(vanished)
 }
