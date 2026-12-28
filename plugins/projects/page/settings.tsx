@@ -1,4 +1,4 @@
-import { Button, Callout, ColourField, Dialog, Row, Section, Select, Stack, Tabs, TextField, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, ColourField, Dialog, List, ListColumn, ListItem, Row, Section, Select, Stack, TextField, useRemember, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
@@ -25,7 +25,12 @@ export type Send = (method: 'post' | 'put' | 'delete', path: string, body?: obje
 
 export type SettingsProps = { project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; runs: RuleLine[]; forms: FormView[]; people: Person[]; projects: ProjectView[]; shared: Shared; daysOff: DaysOff; drawing: Drawing; sources: CodeSource[]; servers: string[]; refresh: () => void; change: (change: object) => Promise<boolean>; send: Send }
 
-const PARTS = ['details', 'members', 'workflow', 'boards', 'types', 'fields', 'components', 'rules', 'code', 'forms'] as const
+const GROUPS = [
+  ['people', ['members', 'rights', 'security']],
+  ['work', ['types', 'fields', 'workflow', 'boards', 'components', 'forms']],
+  ['links', ['rules', 'code']],
+] as const
+const PARTS = ['details', ...GROUPS.flatMap(([, parts]) => parts)] as const
 type Part = (typeof PARTS)[number]
 const SHARED: Part[] = ['workflow', 'types', 'fields']
 
@@ -79,15 +84,9 @@ function Details(props: SettingsProps) {
 }
 
 function Shown({ part, ...props }: SettingsProps & { part: Part }) {
-  if (part === 'members') {
-    return (
-      <Stack gap={6}>
-        <People {...props} />
-        <Permissions {...props} />
-        <Security {...props} />
-      </Stack>
-    )
-  }
+  if (part === 'members') return <People {...props} />
+  if (part === 'rights') return <Permissions {...props} />
+  if (part === 'security') return <Security {...props} />
   if (SHARED.includes(part)) {
     if (props.shared.from !== null) return <Notice shared={props.shared} change={props.change} />
     return (
@@ -105,6 +104,15 @@ function Shown({ part, ...props }: SettingsProps & { part: Part }) {
   return <Details {...props} />
 }
 
+function PartList({ parts, chosen, onChoose }: { parts: readonly Part[]; chosen: Part; onChoose: (part: Part) => void }) {
+  const t = useText()
+  return (
+    <List>
+      {parts.map((part) => <ListItem key={part} id={`part-${part}`} title={t(`prj.settings.${part}`)} selected={part === chosen} onPress={() => onChoose(part)} />)}
+    </List>
+  )
+}
+
 type ProjectSettingsProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; runs: RuleLine[]; forms: FormView[]; people: Person[]; shared: Shared; days_off: DaysOff; drawing: Drawing; sources: CodeSource[]; servers: string[] }
 
 export function ProjectSettings({ frame, project, config, boards, rules, runs, forms, people, shared, days_off, drawing, sources, servers }: ProjectSettingsProps) {
@@ -114,14 +122,26 @@ export function ProjectSettings({ frame, project, config, boards, rules, runs, f
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [stored, setPart] = useRemember('details', 'settings.part')
   const part = PARTS.find((entry) => entry === stored) ?? 'details'
+  const [isOpen, setOpen] = useState(false)
+  const choose = (next: Part) => {
+    setPart(next)
+    setOpen(true)
+  }
   const back = get(`/${project.key}/settings`)
   const send: Send = (method, path, body = {}) => act(method, path, { ...body, back })
   const change = (body: object) => send('post', post(`/${project.key}/config`), { change: body })
   return (
     <Shell frame={frame} title={project.name} active="settings" back={back} current={project} creating={creating} onCreating={setCreating}>
+      <ListColumn label={t('prj.tab.settings')} open={isOpen} onBack={() => setOpen(false)}>
+        <PartList parts={['details']} chosen={part} onChoose={choose} />
+        {GROUPS.map(([group, parts]) => (
+          <Section key={group} title={t(`prj.settings.${group}`)}>
+            <PartList parts={parts} chosen={part} onChoose={choose} />
+          </Section>
+        ))}
+      </ListColumn>
       <ProjectHeader project={project} active="settings" back={back} />
       <Stack gap={4}>
-        <Tabs label={t('prj.tab.settings')} active={part} onChange={setPart} items={PARTS.map((id) => ({ id, label: t(`prj.settings.${id}`) }))} />
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         <Shown part={part} project={project} config={config} boards={boards} rules={rules} runs={runs} forms={forms} people={people} projects={frame.projects} shared={shared} daysOff={days_off} drawing={drawing} sources={sources} servers={servers} refresh={() => void visit('get', back)} change={change} send={send} />
       </Stack>

@@ -1,12 +1,12 @@
 import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { board, config, frame, issue, OWN, project } from './samples.ts'
+import { board, config, frame, issue, OWN, project, openPart } from './samples.ts'
 
 test('a security level is set up in place and chosen for a new issue', async () => {
   const people = [{ id: 'maya', name: 'Maya' }]
   const settings = await openPage({ view: 'ProjectSettings', data: { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people }, visit: () => ({}) })
-  await settings.fire(settings.find('Tabs', 'Settings'), 'change', 'members')
+  await openPart(settings, 'security')
   await settings.press(settings.find('Button', 'Add security level'))
   await settings.change(settings.find('TextField', 'Level name'), 'Salaries')
   await settings.change(settings.find('MultiSelectField', 'People'), ['maya'])
@@ -29,14 +29,14 @@ test('a type gets its own workflow and new steps belong to it', async () => {
   const ways = [{ id: 20, typeId: null, name: 'Done', fromStatusId: null, toStatusId: 11, gate: null }]
   const show = (transitions: { id: number; typeId: number | null; name: string; fromStatusId: null; toStatusId: number; gate: null }[]) => openPage({ view: 'ProjectSettings', data: { frame, project, config: { ...config, transitions }, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
   const shared = await show(ways)
-  await shared.fire(shared.find('Tabs', 'Settings'), 'change', 'workflow')
+  await openPart(shared, 'workflow')
   await shared.change(shared.find('Select', 'Workflow of'), '1')
   await shared.press(shared.find('Button', 'Give it its own workflow'))
   expect(shared.visits.at(-1)?.data).toMatchObject({ change: { action: 'ownWorkflow', typeId: 1, own: true } })
   shared.close()
 
   const own = await show([...ways, { id: 21, typeId: 1, name: 'Done', fromStatusId: null, toStatusId: 11, gate: null }])
-  await own.fire(own.find('Tabs', 'Settings'), 'change', 'workflow')
+  await openPart(own, 'workflow')
   await own.change(own.find('Select', 'Workflow of'), '1')
   const graph = own.find('Graph', 'Drawing of the workflow')
   expect(graph.props.edges).toEqual([{ source: 'any', target: '11' }])
@@ -71,7 +71,7 @@ test('settings from another project are shown as such and can be left', async ()
   own.close()
 
   const page = await openPage({ view: 'ProjectSettings', data: { ...props, frame, shared: { from: 'Operations', key: 'OPS', with: [], hidden: 0 }, days_off: { weekdays: [], dates: [] }, drawing: {} }, visit: () => ({}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'workflow')
+  await openPart(page, 'workflow')
   expect(page.all('Select').some((select) => select.props.label === 'Workflow of')).toBe(false)
   await page.press(page.find('Button', 'Use own settings'))
   expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'follow', project: null } })
@@ -84,7 +84,7 @@ test('a rule holds for further projects, and one from elsewhere can only be left
   const rule = { id: 5, name: 'Sort', event: 'created', also: [], toStatusId: null, field: null, query: '', enabled: true, steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'flag', argument: '' }] }], days: [], projects: [2], home: null }
   const foreign = { ...rule, id: 6, name: 'Tidy', projects: [], home: 'Harbour' }
   const page = await openPage({ view: 'ProjectSettings', data: { frame: { ...frame, projects: [project, other, viewed] }, project, config, boards: [], rules: [rule, foreign], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  await openPart(page, 'rules')
   expect(page.find('ListItem', 'Sort').props.description).toContain('Also in 1 project')
   expect(page.find('ListItem', 'Tidy').props.description).toContain('From Harbour')
   await page.fire(page.find('ListItem', 'Tidy'), 'action', 'leave')
@@ -101,7 +101,7 @@ test('a rule holds for further projects, and one from elsewhere can only be left
 test('nothing goes without a question, and the issues of a status go to another one', async () => {
   const daily = { id: 5, name: 'Late', event: 'daily', also: [], toStatusId: null, field: null, query: 'due < now()', enabled: true, steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'flag', argument: '' }] }], days: [], projects: [], home: null }
   const page = await openPage({ view: 'ProjectSettings', data: { frame, project, config, boards: [], rules: [daily], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'workflow')
+  await openPart(page, 'workflow')
   const [first, ...others] = config.statuses
   const before = page.visits.length
   await page.fire(page.all('ListItem').find((item) => item.props.title === first!.name)!, 'action', 'delete')
@@ -111,7 +111,7 @@ test('nothing goes without a question, and the issues of a status go to another 
   await page.change(heir, String(others.at(-1)!.id))
   await page.press(page.find('Button', 'Delete'))
   expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'deleteStatus', id: first!.id, heir: others.at(-1)!.id } })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  await openPart(page, 'rules')
   await page.fire(page.find('ListItem', 'Late'), 'action', 'run')
   expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/rules/5/run' })
   const ran = page.visits.length

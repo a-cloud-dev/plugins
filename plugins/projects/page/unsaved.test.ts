@@ -1,7 +1,7 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { config, frame, OWN, project } from './samples.ts'
+import { config, frame, OWN, project, openPart } from './samples.ts'
 
 const settings = { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }
 
@@ -13,7 +13,7 @@ test('a page with something unsaved says so until it is saved or dropped', async
   expect(isUnsaved()).toBe(true)
   await page.change(page.find('TextField', 'Description'), project.description)
   expect(isUnsaved()).toBe(false)
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  await openPart(page, 'rules')
   await page.press(page.find('ListItem', 'Empty rule'))
   expect(isUnsaved()).toBe(false)
   await page.change(page.find('TextField', 'Rule name'), 'Work')

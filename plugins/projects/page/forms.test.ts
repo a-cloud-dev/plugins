@@ -5,7 +5,7 @@ import { moved, PLAIN } from './form-editor.tsx'
 import { ordered } from './form-when.tsx'
 import './index.tsx'
 import { de, en } from './messages/index.ts'
-import { config, frame, OWN, project } from './samples.ts'
+import { config, frame, OWN, project, openPart } from './samples.ts'
 
 const asked = {
   id: 7, name: 'Order a sign', intro: 'We answer within a week.', project: 'Website', open: true, inside: false, components: [],
@@ -50,7 +50,7 @@ test('files go along with the answers and a required file is waited for', async 
 test('a form is put together from questions and saved', async () => {
   const data = { frame, project, config: { ...config, fields: asked.fields }, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }
   const page = await openPage({ view: 'ProjectSettings', data, visit: () => ({}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'forms')
+  await openPart(page, 'forms')
   await page.press(page.find('Button', 'New form'))
   await page.change(page.find('TextField', 'Form name'), 'Order a sign')
   await page.change(page.find('Select', 'Ask for a field'), 'own:4')
@@ -96,7 +96,7 @@ test('a condition is chosen from earlier questions and falls when the order brea
   const start = { id: 3, name: 'Signs', intro: '', typeId: 1, label: '', everyone: false, open: true, entries: 0, questions: [{ field: 'summary', title: '', needed: true }, { field: 'own:4', title: '', needed: false }, { field: 'dueDate', title: '', needed: false }] }
   const data = { frame, project, config: { ...config, fields: asked.fields }, boards: [], rules: [], runs: [], forms: [start], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }
   const page = await openPage({ view: 'ProjectSettings', data, visit: () => ({}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'forms')
+  await openPart(page, 'forms')
   await page.fire(page.find('ListItem', 'Signs'), 'action', 'edit')
   await page.change(page.find('Select', 'Only if: Due date'), 'own:4')
   await page.change(page.find('Select', 'Answer: Due date'), 'West')

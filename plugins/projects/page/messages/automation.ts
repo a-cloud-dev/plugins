@@ -25,7 +25,7 @@ export const automation: Texts = {
     component: ['Add component', 'Komponente hinzufügen'],
     create: ['Create an issue', 'Vorgang anlegen'],
     describe: ['Set description', 'Beschreibung setzen'],
-    zoneHint: ['Days are counted in {zone}, the time zone of whoever made this rule.', 'Tage zählen in {zone}, der Zeitzone der Person, die diese Regel gemacht hat.'],
+    zoneHint: ['Days are counted in {zone}.', 'Tage zählen in {zone}.'],
     hourly: ['Every hour', 'Jede Stunde'],
     link: ['Link', 'Verknüpfen'],
     linkKey: ['Issue key', 'Vorgangsschlüssel'],

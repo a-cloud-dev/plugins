@@ -2,6 +2,7 @@ import { changeOf } from './bulk-fields.tsx'
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
+import { openPart } from './samples.ts'
 
 const rights = { comment: 1, sprints: 3, archive: 3, remove: 3 }
 const project = { id: 1, key: 'WEB', name: 'Website', description: '', leadId: 'maya', leadName: 'Maya', color: '#1a73e8', kind: 'scrum', archived: false, starred: false, role: 3, rights, openIssues: 1 }
@@ -26,7 +27,7 @@ test('working days are switched one by one and holidays are added and removed', 
 
 test('a component gets a lead who takes its new issues', async () => {
   const page = await openPage({ view: 'ProjectSettings', data, visit: () => ({}) })
-  await page.change(page.find('Tabs', 'Settings'), 'components')
+  await openPart(page, 'components')
   await page.fire(page.all('ListItem').find((item) => item.props.title === 'Pier')!, 'action', 'edit')
 
   const gets = 'Gets new issues without an assignee'

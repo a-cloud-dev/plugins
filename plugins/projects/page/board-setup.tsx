@@ -111,7 +111,7 @@ export function ProjectBoardSetup({ frame, project, config, board, isMain }: Set
   const save: Save = (changes, settings = {}) => act('put', put(path), { board: { ...board, ...changes, settings: { ...board.settings, ...settings } }, back })
   const change = (wanted: object) => act('post', post(`/${project.key}/config`), { change: { ...wanted, board: board.id }, back })
   return (
-    <Shell frame={frame} title={`${t('prj.board.configure')}: ${board.name}`} active="board" back={back} current={project} creating={creating} onCreating={setCreating}>
+    <Shell frame={frame} title={`${t('prj.board.configure')}: ${board.name}`} active="setup" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="board" back={back} />
       <Stack gap={6}>
         <Row gap={2} align="between">

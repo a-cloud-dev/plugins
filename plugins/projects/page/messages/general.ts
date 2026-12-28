@@ -214,6 +214,7 @@ export const general: Texts = {
   locale: {
     '': ['en', 'de'],
   },
+  actions: { '': ['Actions', 'Aktionen'] },
   more: {
     '': ['More', 'Mehr'],
   },

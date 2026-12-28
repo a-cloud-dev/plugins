@@ -6,7 +6,7 @@ import { inOrder } from './latest.ts'
 import { localMoment, momentOf } from './own-field.tsx'
 import { measured } from './own-columns.ts'
 import { joined, namesOf, openedOptions, raised, seconds, spelled, summed, without } from './pairs.ts'
-import { config, detail, frame, issue, OWN, panel, project } from './samples.ts'
+import { config, detail, frame, issue, OWN, panel, project, openPart } from './samples.ts'
 
 test('a moment is shown in the time of the reader and kept in the time of the world', () => {
   const { day, time } = localMoment('2027-01-02T09:30')
@@ -20,7 +20,7 @@ test('the options of a field are renamed, moved, added and removed', async () =>
   const tide = { id: 5, name: 'Tide', kind: 'select', options: ['High', 'Low'] }
   const data = { frame, project, config: { ...config, fields: [tide] }, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], projects: [], sources: [], servers: [] }
   const page = await openPage({ view: 'ProjectSettings', data, visit: () => ({}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'fields')
+  await openPart(page, 'fields')
   await page.press(page.find('ListItem', 'Tide'))
   const save = () => page.find('Button', 'Save').props.disabled !== true
   await page.change(page.find('TextField', 'Option 1'), 'Low')
@@ -134,7 +134,7 @@ test('a number field has a unit, given with it or changed later', async () => {
   const weight = { id: 9, name: 'Weight', kind: 'number', options: ['kg'] }
   const data = { frame, project, config: { ...config, fields: [weight] }, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], projects: [], sources: [], servers: [] }
   const page = await openPage({ view: 'ProjectSettings', data, visit: () => ({}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'fields')
+  await openPart(page, 'fields')
   await page.change(page.find('Select', 'Kind'), 'number')
   await page.change(page.find('TextField', 'Unit'), '€')
   await page.change(page.find('TextField', 'New field'), 'Price')

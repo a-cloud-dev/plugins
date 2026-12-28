@@ -84,7 +84,7 @@ export function QueryBar({ asking, where, found, filters, onImport, children }: 
         <NarrowMenus query={found.q} {...where} onQuery={(next) => void load(next)} />
         {isNarrow ? null : <Spacer />}
         {canSave ? <Button variant="outlined" onPress={() => setOpened('save')}>{t('prj.filter.save')}</Button> : null}
-        <Menu label={t('prj.more')} icon="more" items={items} onChoose={(id) => void choose(id)} />
+        <Menu label={t('prj.actions')} icon="more" items={items} onChoose={(id) => void choose(id)} />
       </Row>
       <Row gap={2} wrap>
         {found.error === null ? <Text tone="muted">{plural('prj.query.results', found.page.total)}</Text> : null}

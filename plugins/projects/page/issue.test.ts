@@ -54,7 +54,7 @@ test('a file from the drive is attached, and files are tiles or a list in the ch
 test('an issue is cloned from its menu and the copy opens', async () => {
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel }, visit: ({ path }): Reply => ({ value: path.endsWith('/picks') ? picks : { key: 'WEB-9' } }) })
 
-  await page.fire(page.find('Menu', 'More'), 'choose', 'clone')
+  await page.fire(page.find('Menu', 'Actions'), 'choose', 'clone')
   await page.press(page.find('Button', 'Clone'))
 
   expect(page.visits.filter((visit) => !visit.path.endsWith('/picks') && !visit.path.startsWith('/options'))).toMatchObject([

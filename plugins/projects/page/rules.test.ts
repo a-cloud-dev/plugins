@@ -1,7 +1,7 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { config, detail, frame, OWN, panel, project } from './samples.ts'
+import { config, detail, frame, OWN, panel, project, openPart } from './samples.ts'
 
 type Sent = { rule: { event: string; also: string[]; toStatusId: number | null; days: number[]; steps: { actions: { kind: string; argument: string }[] }[] } }
 
@@ -13,7 +13,7 @@ const saved = (page: Awaited<ReturnType<typeof openPage>>) => page.visits.findLa
 
 async function begun() {
   const page = await openPage({ view: 'ProjectSettings', data: settings, visit: () => ({}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  await openPart(page, 'rules')
   await page.press(page.find('ListItem', 'Empty rule'))
   await page.change(page.find('TextField', 'Rule name'), 'Work')
   return page
@@ -54,7 +54,7 @@ test('a rule by the clock runs on chosen days', async () => {
   await page.change(page.find('Select', 'Then'), 'version')
   await page.fire(page.find('ToggleChip', 'Sunday'), 'change', false)
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const told = () => page.all('Text').filter((one) => one.children.join('').includes(`Days are counted in ${zone}`))
+  const told = () => page.all('Text').filter((one) => one.children.join('').includes(`Days are counted in ${zone}.`))
   expect(told()).toHaveLength(1)
   await page.fire(page.find('Form', 'New rule'), 'submit', null)
   const sent = (saved(page)!.data as Sent).rule
@@ -66,7 +66,7 @@ test('a rule by the clock runs on chosen days', async () => {
 test('a rule started by hand stands in the menu of an issue', async () => {
   const shown = { ...panel, detail: { ...detail, rules: [{ id: 9, name: 'Send to the harbour' }] } }
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel: shown }, visit: () => ({}) })
-  await page.fire(page.find('Menu', 'More'), 'choose', 'rule:9')
+  await page.fire(page.find('Menu', 'Actions'), 'choose', 'rule:9')
   expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/issues/1/rules/9' })
   page.close()
 })
@@ -74,7 +74,7 @@ test('a rule started by hand stands in the menu of an issue', async () => {
 test('a step says whom it admits, what fits and what it does afterwards', async () => {
   const step = { id: 20, typeId: null, name: 'Finish', fromStatusId: null, toStatusId: 11, gate: null }
   const page = await openPage({ view: 'ProjectSettings', data: { ...settings, config: { ...furnished, transitions: [step] } }, visit: () => ({}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'workflow')
+  await openPart(page, 'workflow')
   await page.press(page.find('ListItem', 'Any status → Done'))
   const isReady = () => page.find('Button', 'Save').props.disabled !== true
   await page.change(page.find('Select', 'Who may take it'), 'people')
@@ -101,7 +101,7 @@ test('a step says whom it admits, what fits and what it does afterwards', async 
 test('a rule that is called from outside shows its address once', async () => {
   const called = { id: 5, name: 'Alarm', event: 'called', also: [], toStatusId: null, field: null, query: '', steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'delete', argument: '' }] }], days: [], hour: 9, zone: 'UTC', enabled: true, projects: [], home: null }
   const page = await openPage({ view: 'ProjectSettings', data: { ...settings, rules: [called], sources: [], servers: [], projects: [] }, visit: () => ({ value: { url: 'https://cloud.example/hooks/1', secret: 'harbour' } }) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  await openPart(page, 'rules')
   await page.fire(page.find('ListItem', 'Alarm'), 'action', 'address')
   expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/rules/5/address' })
   expect(page.find('Property', 'Address').props.copy).toBe('https://cloud.example/hooks/1')
@@ -128,7 +128,7 @@ test('a step that runs once offers only what needs no issue', async () => {
 
 test('every Monday one issue is a rule that is ready to save', async () => {
   const page = await openPage({ view: 'ProjectSettings', data: settings, visit: () => ({}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  await openPart(page, 'rules')
   await page.press(page.find('ListItem', 'Create an issue every Monday'))
   expect(page.find('Button', 'Save').props.disabled).not.toBe(true)
   await page.fire(page.find('Form', 'New rule'), 'submit', null)

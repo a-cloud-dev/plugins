@@ -94,7 +94,7 @@ export function ProjectCalendar({ frame, project, config, calendar, panel }: Pro
           <Spacer />
           {calendar.undatedTotal > 0 ? <ToggleChip label={t('prj.calendar.waiting', { n: calendar.undatedTotal })} pressed={view === 'week' && waits} onChange={wait} /> : null}
           <Select compact label={t('prj.calendar.view')} value={view} options={VIEWS.map((value) => ({ value, label: t(`prj.calendar.${value}`) }))} onChange={(next) => go({ view: next })} />
-          <Menu label={t('prj.more')} icon="more" items={[...(small ? [{ id: TODAY, label: t('prj.report.today') }] : []), ...STARTS.map((at) => ({ id: String(at), label: t('prj.calendar.starts', { day: dayName(at) }), ...(at === starts ? { icon: 'check' as const } : {}) }))]} onChoose={(id) => (id === TODAY ? go({ day: localDay() }) : setStarts(Number(id)))} />
+          <Menu label={t('prj.actions')} icon="more" items={[...(small ? [{ id: TODAY, label: t('prj.report.today') }] : []), ...STARTS.map((at) => ({ id: String(at), label: t('prj.calendar.starts', { day: dayName(at) }), ...(at === starts ? { icon: 'check' as const } : {}) }))]} onChoose={(id) => (id === TODAY ? go({ day: localDay() }) : setStarts(Number(id)))} />
         </Row>
         <Row gap={2} wrap>
           <BoardFilter options={optionsOf([...calendar.issues, ...calendar.undated], config.types)} choice={choice} me={frame.me} onChange={keep} />

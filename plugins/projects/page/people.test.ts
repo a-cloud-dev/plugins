@@ -1,7 +1,7 @@
 import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { afterEach, expect, test, vi } from 'vitest'
 import './index.tsx'
-import { config, frame, OWN, project } from './samples.ts'
+import { config, frame, OWN, project, openPart } from './samples.ts'
 
 const SLOW = 'slow'
 const LATE_FAULT = 'failed 503'
@@ -54,7 +54,7 @@ async function searched(page: Awaited<ReturnType<typeof openPage>>, release: () 
 test('a late answer does not replace a newer one while a member is looked for', async () => {
   const release = holdSlowAnswers()
   const page = await openPage({ view: 'ProjectSettings', data: settings, visit: answer })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'members')
+  await openPart(page, 'members')
   await searched(page, release)
   page.close()
 })
@@ -68,7 +68,7 @@ test('a late answer does not replace a newer one while a filter is shared', asyn
 
 test('a new person is a member unless another role was chosen', async () => {
   const page = await openPage({ view: 'ProjectSettings', data: settings, visit: answer })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'members')
+  await openPart(page, 'members')
   expect(page.find('Access').props.roles?.[0]?.value).toBe('member')
   await page.fire(page.find('Access'), 'add', { id: 'group:crew', role: 'member' })
   expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/WEB/members', data: { member: { groupId: 'crew', role: 'member' } } })

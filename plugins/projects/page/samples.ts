@@ -1,3 +1,5 @@
+import type { openPage } from '@a-cloud/ui/testing'
+
 export const project = { id: 1, key: 'WEB', name: 'Website', leadName: 'Maya', color: '#4f5bd5', kind: 'kanban', archived: false, starred: false, role: 3, rights: { comment: 2, sprints: 3, archive: 3, remove: 3 }, openIssues: 2, description: '', leadId: 'maya' }
 export const frame = { me: 'maya', projects: [project], filters: [], keys: true }
 export const config = {
@@ -32,3 +34,6 @@ export const detail = {
 }
 export const picks = { labels: ['harbour'], parents: [{ id: 4, key: 'WEB-4', summary: 'Launch' }], teams: [] }
 export const panel = { me: 'maya', detail, project, config, people: [] }
+
+type Page = Awaited<ReturnType<typeof openPage>>
+export const openPart = (page: Page, part: string) => page.press(page.all('ListItem').find((row) => row.props.id === `part-${part}`)!)

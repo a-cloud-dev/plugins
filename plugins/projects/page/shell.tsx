@@ -17,6 +17,7 @@ import { useIsUnsaved } from './unsaved.ts'
 
 const NAV_PROJECTS = 6
 const NAV_FILTERS = 12
+const OVER_LISTS = ['work', 'plan', 'search', 'board', 'backlog', 'issues', 'calendar', 'roadmap']
 const NEEDS_A_PROJECT = ['plan', 'time']
 
 type ShellProps = {
@@ -37,17 +38,19 @@ export function Shell({ frame, title, active, back, current, finding, creating, 
   const visit = useTurn()
   const offers = useCommands(frame, () => onCreating({}))
   const search = useFinding(finding, offers, current?.key)
-  const isHidden = useNarrow() && finding !== undefined && finding.value !== ''
+  const isNarrow = useNarrow()
+  const isHidden = isNarrow && finding !== undefined && finding.value !== ''
   const [adding, setAdding] = useState(false)
   const isUnsaved = useIsUnsaved()
   const starred = frame.projects.filter((project) => project.starred)
   const tab = current && isTab(active) ? t(`prj.tab.${active}`) : ''
   const first = !frame.projects.some(isWritable)
+  const canStart = !isNarrow || first || active.startsWith('filter') || OVER_LISTS.includes(active)
   const listed = starred.length > 0 ? starred : frame.projects.slice(0, NAV_PROJECTS)
   const isStart = frame.projects.length === 0 && NEEDS_A_PROJECT.includes(active)
   return (
     <Page title={title} tabTitle={tab === '' ? undefined : `${tab} · ${title}`} unsaved={isUnsaved} {...search}>
-      <NavAction label={t(first ? 'prj.project.create' : 'prj.issue.create')} icon="plus" onPress={() => onCreating({})} />
+      {canStart ? <NavAction label={t(first ? 'prj.project.create' : 'prj.issue.create')} icon="plus" onPress={() => onCreating({})} /> : null}
       <NavSection>
         <NavItem label={t('prj.nav.work')} to={get('/')} icon="inbox" active={active === 'work'} />
         <NavItem label={t('prj.nav.plan')} to={get('/plan')} icon="calendar" active={active === 'plan'} />

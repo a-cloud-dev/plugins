@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { openPage } from '@a-cloud/ui/testing'
 import './index.tsx'
 import { branchName } from './issue-code.tsx'
-import { config, detail, frame, panel, project } from './samples.ts'
+import { config, detail, frame, panel, project, openPart } from './samples.ts'
 
 const item = (id: number, kind: string, reference: string, state: string, at: number, url = 'https://git.example/1') => ({ id, kind, reference, title: `${kind} ${id}`, url, state, author: 'Nele Kai', at })
 type Item = ReturnType<typeof item>
@@ -41,7 +41,7 @@ test('an administrator connects a repository and sees address and secret once', 
   const own = { from: null, key: null, with: [], hidden: 0 }
   const data = { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: own, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], sources: [{ kind: 'gitlab', repository: 'harbour/web', openedAt: 1, heardAt: null, creates: false }] }
   const page = await openPage({ view: 'ProjectSettings', data, visit: ({ method }) => (method === 'post' ? { value: { url: 'https://cloud.example/hooks/projects/abc', secret: 'only-once' } } : {}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'code')
+  await openPart(page, 'code')
   expect(page.find('ListItem', 'GitLab').props.description).toBe('harbour/web · Nothing heard yet')
   await page.press(page.find('ListItem', 'GitHub, Gitea or Forgejo'))
   expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/WEB/sources', data: { kind: 'git' } })
@@ -58,7 +58,7 @@ test('a rule sends a web request to a server that was entered', async () => {
   const own = { from: null, key: null, with: [], hidden: 0 }
   const data = { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: own, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], sources: [], servers: ['hooks.example.org'] }
   const page = await openPage({ view: 'ProjectSettings', data, visit: () => ({}) })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  await openPart(page, 'rules')
   await page.press(page.find('ListItem', 'Finish an issue when its pull request is merged'))
   await page.change(page.find('Select', 'Then'), 'web')
   const save = () => page.find('Button', 'Save')
@@ -119,7 +119,7 @@ test('the settings say what is missing before branches can be created', async ()
   for (const creates of [false, true]) {
     const data = { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: own, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], sources: [{ ...source, creates }] }
     const page = await openPage({ view: 'ProjectSettings', data })
-    await page.fire(page.find('Tabs', 'Settings'), 'change', 'code')
+    await openPart(page, 'code')
     expect(page.all('Text').some(({ children }) => children.join('').includes('entered a key for harbour/web'))).toBe(!creates)
     page.close()
   }

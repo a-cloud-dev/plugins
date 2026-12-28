@@ -85,7 +85,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
     if (id === 'delete') setAsking(true)
   }
   useOffers('head', items.filter(({ id }) => id !== 'copy' && id !== 'branch').map(({ id, label }) => ({ id, label: `${detail.issue.key}: ${label}`, run: () => choose(id) })))
-  const menu = <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
+  const menu = <Menu label={t('prj.actions')} icon="more" items={items} onChoose={choose} />
   return (
     <Stack gap={2}>
       {full ? (

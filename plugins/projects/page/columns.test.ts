@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { atEnd, filled, widthOf } from './columns.ts'
 import './index.tsx'
 import { parseMinutes } from './model.ts'
-import { config, frame, issue, panel as openPanel, project as sample } from './samples.ts'
+import { config, frame, issue, panel as openPanel, project as sample, openPart } from './samples.ts'
 
 const TOLERANCE = 40
 
@@ -31,7 +31,7 @@ test('everyone stands among the people of a project with a name and a level that
   const members = [{ id: 4, userId: 'maya', groupId: null, everyone: false, name: 'Maya', role: 'admin' }, { id: 9, userId: null, groupId: null, everyone: true, name: '', role: 'viewer' }]
   const config = { boardColumns: [], types: [], statuses: [], components: [], versions: [], fields: [], transitions: [], members, sprints: [], security: [] }
   const page = await openPage({ view: 'ProjectSettings', data: { frame: { me: 'maya', projects: [project], filters: [] }, project, config, boards: [], people: [], rules: [], runs: [], forms: [], days_off: { weekdays: [], dates: [] }, drawing: {}, shared: { from: null, with: [], hidden: 0 } } })
-  await page.fire(page.find('Tabs', 'Settings'), 'change', 'members')
+  await openPart(page, 'members')
 
   expect(page.find('Access').props.entries).toMatchObject([{ title: 'Maya', role: 'admin' }, { title: 'Everyone', role: 'viewer', group: true }])
   await page.fire(page.find('Access'), 'role', { id: 'everyone', role: 'member' })
