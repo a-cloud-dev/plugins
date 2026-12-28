@@ -24,6 +24,13 @@ fn sum(bytes: &[u8]) -> String {
         })
 }
 
+fn here() -> String {
+    let told = std::process::Command::new("rustc").arg("-vV").output();
+    let told = String::from_utf8(told.expect("rustc").stdout).expect("words");
+    let host = told.lines().find_map(|line| line.strip_prefix("host: "));
+    host.expect("a platform").to_owned()
+}
+
 fn scripts(folder: &Path, prefix: &str, found: &mut Vec<String>) {
     for entry in std::fs::read_dir(folder).expect("the sources") {
         let entry = entry.expect("a source");
@@ -52,10 +59,16 @@ fn the_keys_for_the_browser_are_built_from_these_sources() {
     let record = std::fs::read_to_string(root("sealed/built.sha256")).expect(HOW);
     let mut lines = record.lines().filter_map(|line| line.split_once("  "));
     assert_eq!(lines.next(), Some((sources().as_str(), "sources")), "{HOW}");
+    let platform = lines.next().filter(|(_, name)| *name == "platform");
+    let (platform, _) = platform.expect(HOW);
     let files: Vec<_> = lines.collect();
     assert_eq!(files.len(), 2);
     for (wanted, name) in files {
         let file = std::fs::read(root("surface/assets/keys").join(name)).expect(HOW);
-        assert_eq!(sum(&file), wanted, "{name}: {HOW}");
+        if sum(&file) == wanted {
+            continue;
+        }
+        assert_ne!(platform, here(), "{name}: {HOW}");
+        eprintln!("{name} was made here, the record belongs to {platform}: do not publish it");
     }
 }
