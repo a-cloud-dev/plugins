@@ -36,7 +36,7 @@ const FAMILIES: Record<string, string[]> = {
   'remind.': ['in20', 'in60', 'in180', 'tomorrow', 'monday'],
   'role.': ['admin', 'moderator'],
   'sealed.mark.': ['nobody', 'open'],
-  'sealed.why.': ['store', 'unavailable', 'ended', 'full', 'damaged', 'newer', 'offline', 'wrongKey', 'absent', 'otherIdentity', 'stranger', 'library'],
+  'sealed.why.': ['store', 'unavailable', 'ended', 'full', 'damaged', 'newer', 'offline', 'wrongKey', 'absent', 'otherIdentity', 'stranger', 'library', 'voidKey', 'noFile'],
   'search.': ['has:file', 'has:link', 'has:pin', 'is:saved', 'is:thread'],
   'search.since.': ['any', 'today', 'week', 'month'],
   'status.preset.': ['meeting', 'commuting', 'sick', 'holiday', 'remote'],

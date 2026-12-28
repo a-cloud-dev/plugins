@@ -22,9 +22,12 @@ export async function backsUp(post: Post, keys: Keys): Promise<void> {
   }
 }
 
-export async function saves(post: Post, keys: Keys, person: string, { notes, backup }: Made): Promise<void> {
+export async function begins(post: Post, keys: Keys, { backup }: Made): Promise<void> {
   const about = await post.wants<Version>('POST', 'room_keys/version', backup)
   await keys.beginsBackup(about.version)
+}
+
+export async function saves(post: Post, keys: Keys, person: string, { notes }: Made): Promise<void> {
   await backsUp(post, keys)
   const kinds = Object.keys(notes).filter((kind) => kind !== DEFAULT)
   for (const kind of [...kinds, DEFAULT]) await post.wants('PUT', noteAt(person, kind), notes[kind])

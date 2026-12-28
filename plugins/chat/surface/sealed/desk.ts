@@ -1,6 +1,6 @@
 import { libraryFrom, type Keys, type Made, type Opened, type Pairing, type Standing } from './keys.ts'
 import { Post, Refused, type Ask, type Since } from './post.ts'
-import { backsUp, comesBack, isSaved, saves, takesBack } from './recovery.ts'
+import { backsUp, begins, comesBack, isSaved, saves, takesBack } from './recovery.ts'
 import { codeOf, keep, kept, shelfOn, type SurfaceStore } from './shelf.ts'
 import { arrivalsIn, type Arrival } from './arrivals.ts'
 
@@ -37,6 +37,7 @@ export class SealedDesk {
   private post: Post
   private last: Promise<unknown> = Promise.resolve()
   private beside: string[] = []
+  private making: { by: Keys; hasBegun: boolean } | null = null
   private readonly heard = new Set<() => void>()
 
   constructor(
@@ -216,11 +217,19 @@ export class SealedDesk {
   }
 
   makesRecovery(): Promise<Made> {
-    return this.inTurn(async (keys): Promise<Made> => JSON.parse(await keys.makesRecovery()))
+    return this.inTurn(async (keys): Promise<Made> => {
+      const made: Made = JSON.parse(await keys.makesRecovery())
+      this.making = { by: keys, hasBegun: false }
+      return made
+    })
   }
 
   savesRecovery(made: Made): Promise<void> {
     return this.inTurn(async (keys) => {
+      const { making } = this
+      if (making === null || (!making.hasBegun && making.by !== keys)) throw new Refused('voidKey')
+      if (!making.hasBegun) await begins(this.post, keys, made)
+      making.hasBegun = true
       await saves(this.post, keys, this.me, made)
       this.tell({ isSaved: true })
     })

@@ -7,6 +7,7 @@ import { eventOf, readable, type Mark } from './content.ts'
 import { remembered, SealedDesk, type Event, type Hall, type State } from './desk.ts'
 import type { Opened } from './keys.ts'
 import { browserName } from './label.ts'
+import { patiently } from './patience.ts'
 import { kept, storeOf, type SurfaceStore } from './shelf.ts'
 import { withArrivals } from './tidings.ts'
 
@@ -55,9 +56,9 @@ function useOpened(desk: SealedDesk | null, state: State, hall: Hall | null, mes
       if (closed.some((message) => !openedAll.has(message.id))) await desk.refresh()
       const found = await desk.opens(hall.room, events)
       for (const [event, opened] of found) openedAll.set(event.slice(1), opened)
-      if (!isGone && found.size > 0) setCount((before) => before + 1)
+      if (found.size > 0) setCount((before) => before + 1)
     }
-    open().catch(() => undefined)
+    void patiently(open, () => isGone)
     return () => {
       isGone = true
     }

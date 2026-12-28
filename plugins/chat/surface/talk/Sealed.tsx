@@ -2,6 +2,8 @@ import { textarea } from '@a-cloud/ui/surface'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Made } from '../sealed/keys.ts'
 import { reasonOf } from '../sealed/calls.ts'
+import { Refused } from '../sealed/post.ts'
+import { codeOf } from '../sealed/shelf.ts'
 import { useCopy, useLink } from './context.ts'
 import { RELAYED } from './keys.ts'
 import { Icon } from './icons.tsx'
@@ -40,12 +42,26 @@ export function useName(): string {
 function RecoveryKey({ made, onDone }: { made: Made; onDone: () => void }) {
   const { t, sealed, around } = useLink()
   const copy = useCopy()
+  const [stage, setStage] = useState<'shown' | 'keeps' | 'failed'>('shown')
+  const keeps = async () => {
+    setStage('keeps')
+    await sealed.desk?.savesRecovery(made).then(onDone, (error: unknown) => {
+      setStage('failed')
+      if (codeOf(error) !== 'voidKey') return
+      onDone()
+      throw error
+    })
+  }
   const saves = async (take: () => Promise<void> | void) => {
     await take()
-    await sealed.desk?.savesRecovery(made)
-    onDone()
+    await keeps()
   }
-  const asFile = () => around.download(t('sealed.key.file'), new Blob([`${t('sealed.key.about')}\n\n${made.key}\n`], { type: 'text/plain' }))
+  const asFile = () =>
+    around.download(t('sealed.key.file'), new Blob([`${t('sealed.key.about')}\n\n${made.key}\n`], { type: 'text/plain' })).catch(() => {
+      throw new Refused('noFile')
+    })
+  if (stage === 'keeps') return <Note title={t('sealed.key.title')}>{t('sealed.key.keeping')}</Note>
+  if (stage === 'failed') return <Note isAlert title={t('sealed.key.unkept')} does={<Press isStrong label={t('sealed.again')} onPress={keeps} />}>{t('sealed.key.unkeptHow')}</Note>
   return (
     <Note title={t('sealed.key.title')} does={<><Press label={t('sealed.key.copy')} onPress={() => saves(() => copy(made.key, 'sealed.key.copied'))} /><Press isStrong label={t('sealed.key.save')} onPress={() => saves(asFile)} /></>}>
       {t('sealed.key.where')} <code className="sealed-key" tabIndex={0}>{made.key}</code>

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Change, DeviceStore } from '../surface/sealed/store.ts'
 import { WordIndex, type Told } from '../surface/sealed/words.ts'
+import { patiently } from '../surface/sealed/patience.ts'
 
 class Shelf implements DeviceStore {
   readonly kept = new Map<string, Uint8Array>()
@@ -98,4 +99,16 @@ test('what could not be kept is kept the next time', async () => {
   shelf.isFull = false
   await index.save()
   expect(found(await WordIndex.open(shelf, 3), 'crane')).toEqual([5, 3, 1])
+})
+
+test('what could not be opened is tried again until it works or nobody waits any more', async () => {
+  const waits: number[] = []
+  const rests = (ms: number) => Promise.resolve(void waits.push(ms))
+  let left = 3
+  const opens = () => (left-- > 0 ? Promise.reject(new Error('offline')) : Promise.resolve())
+  await patiently(opens, () => false, rests)
+  expect(waits).toEqual([2000, 4000, 8000])
+  left = 99
+  await patiently(opens, () => waits.length > 8, rests)
+  expect(waits.slice(3)).toEqual([2000, 4000, 8000, 16000, 30000, 30000])
 })
