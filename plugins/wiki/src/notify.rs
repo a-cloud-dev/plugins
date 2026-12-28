@@ -104,6 +104,12 @@ pub fn tell_more(
     Ok(())
 }
 
+pub fn shared(from: &str, page: &WikiPage, words: &str, people: &BTreeSet<String>) -> Result<()> {
+    let kind = if words.is_empty() { "shared" } else { "note" };
+    let more = [("words", words.to_owned())];
+    tell_more(from, (kind, &more), page, &page.title, people)
+}
+
 pub fn published(
     access: &Access,
     page: &WikiPage,

@@ -153,7 +153,7 @@ export function WikiPage(data: WikiPageData) {
       {tool === 'owner' ? <Owner page={page} act={act} onClose={close} /> : null}
       {tool === 'watchers' ? <Watchers page={page.id} act={act} onClose={close} /> : null}
       {tool === 'share' ? <Share page={page.id} me={page.me.id} chosen={chosen} act={act} onClose={close} /> : null}
-      {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}
+      {tool === 'restrict' ? <Restrict page={page.id} owner={page.owner} me={page.me.id} act={act} onClose={close} /> : null}
       {tool === 'template' ? <SaveTemplate page={page.id} title={page.title} act={act} onClose={close} /> : null}
       {tool === 'excerpt' ? <Excerpt page={page.id} act={act} onClose={close} /> : null}
       {tool === 'look' ? <Look page={page} home={data.home !== null} attachments={attachments} act={act} onClose={close} /> : null}

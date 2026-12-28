@@ -33,15 +33,17 @@ fn hides(told: &Value) {
 #[test]
 fn whoever_shares_learns_that_a_page_above_is_closed_but_not_which() {
     let mut below = a_page_of_ben_below_a_closed_one();
-    let path = format!("/pages/{}/share/3", below.theirs);
-    let door = below.wiki.data(&path);
-    hides(&door);
-    assert_eq!(door["is_open"], false);
-    assert_eq!(door["may_open"], false);
-    assert_eq!(door["is_closed_above"], true);
-    let seen = below.wiki.ada().data(&path);
-    assert_eq!(seen["pages"], json!(["Wages"]));
-    assert_eq!(seen["is_closed_above"], false);
+    for whom in ["3", "groups/20"] {
+        let path = format!("/pages/{}/share/{whom}", below.theirs);
+        let door = below.wiki.ben().data(&path);
+        hides(&door);
+        assert_eq!(door["is_open"], false);
+        assert_eq!(door["may_open"], false);
+        assert_eq!(door["is_closed_above"], true);
+        let seen = below.wiki.ada().data(&path);
+        assert_eq!(seen["pages"], json!(["Wages"]));
+        assert_eq!(seen["is_closed_above"], false);
+    }
 }
 
 #[test]

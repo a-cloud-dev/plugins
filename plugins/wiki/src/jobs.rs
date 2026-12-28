@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use acloud::prelude::*;
 
 #[data]
@@ -40,6 +42,16 @@ pub struct AskedWork {
 }
 
 #[data]
+pub struct CrewWork {
+    pub page: Id,
+    pub groups: BTreeSet<String>,
+    pub told: BTreeSet<String>,
+    pub from: String,
+    pub name: String,
+    pub words: String,
+}
+
+#[data]
 pub struct DigestWork {
     pub after: Id,
 }
@@ -55,9 +67,12 @@ pub mod work {
     use acloud::prelude::*;
 
     use super::{
-        AskedWork, DigestWork, FileWork, LeafWork, PageWork, PlannedWork, SpaceWork, TransferWork,
+        AskedWork, CrewWork, DigestWork, FileWork, LeafWork, PageWork, PlannedWork, SpaceWork,
+        TransferWork,
     };
-    use crate::{asking, comments, digest, drafts, filed, index, planned, removal, transfer};
+    use crate::{
+        asking, comments, crews, digest, drafts, filed, index, planned, removal, transfer,
+    };
 
     #[job]
     fn index_pages(input: PageWork) -> Result<()> {
@@ -102,6 +117,11 @@ pub mod work {
     #[job]
     fn tell_deciders(input: AskedWork) -> Result<()> {
         asking::tell_deciders(&input)
+    }
+
+    #[job]
+    fn tell_crews(input: CrewWork) -> Result<()> {
+        crews::tell(&input)
     }
 
     #[job]

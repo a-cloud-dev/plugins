@@ -1,5 +1,5 @@
-import { AppHeader, Avatar, Button, Form, IconButton, List, ListItem, Row, Section, Select, Spacer, Stack, Tag, TextField, useForm, useState, useT, useVisit } from '@a-cloud/ui'
-import { PeoplePicker } from '../dialogs/PeoplePicker.tsx'
+import { Access, AppHeader, Button, Form, List, ListItem, Row, Section, Select, Stack, Text, TextField, useForm, useState, useT, useVisit } from '@a-cloud/ui'
+import { partyOf, useParties, whoOf } from '../dialogs/parties.ts'
 import { put } from '../generated.ts'
 import { useAct, type Act } from '../shared/act.ts'
 import { Confirm } from '../shared/Confirm.tsx'
@@ -9,6 +9,8 @@ import { ShortcutSettings } from '../shared/Shortcuts.tsx'
 import { ACCESS, readRole, ROLES } from '../shared/roles.ts'
 import { EVERYONE, type FrameData, type Grant, type Party, type Space, type TemplateRow } from '../shared/types.ts'
 import { inWords } from '../shared/visits.ts'
+
+const MOST_SHOWN = 200
 
 export type SettingsData = { frame: FrameData; grants: Grant[]; templates: TemplateRow[] }
 
@@ -33,37 +35,37 @@ function Details({ space, act }: { space: Space; act: Act }) {
   )
 }
 
-function Access({ space, grants, act }: { space: Space; grants: Grant[]; act: Act }) {
+function Rights({ space, grants, act }: { space: Space; grants: Grant[]; act: Act }) {
   const t = useT()
+  const search = useParties((who) => who)
   const everyone = grants.find((grant) => grant.kind === 'everyone')
   const people = grants.filter((grant) => grant !== everyone)
   const set = (party: Party, role: string | null) => void act.run('put', `/spaces/${space.key}/grants`, { party: { kind: party.kind, id: party.id }, role })
+  const give = ({ id, role }: { id: string; role?: string | undefined }) => set(partyOf({ id }), role ?? 'edit')
   return (
     <Section title={t('settings.access')} hint={t('settings.access.hint')}>
-      <Stack gap={2}>
+      <Stack gap={3}>
         {space.personal ? null : (
-          <Row gap={2}>
-            <Avatar name={t('people.everyone')} showName />
-            <Spacer />
-            <Select
-              label={fill(t('settings.roleFor'), { name: t('people.everyone') })}
-              compact
-              value={everyone?.role ?? ''}
-              onChange={(value) => set(EVERYONE, readRole(value))}
-              options={ACCESS.map((value) => ({ value, label: value === '' ? t('access.closed') : t(`role.${value}`) }))}
-            />
-          </Row>
+          <Select
+            label={t('people.everyone')}
+            value={everyone?.role ?? ''}
+            onChange={(value) => set(EVERYONE, readRole(value))}
+            options={ACCESS.map((value) => ({ value, label: value === '' ? t('access.closed') : t(`role.${value}`) }))}
+          />
         )}
-        {people.map((grant) => (
-          <Row key={`${grant.kind}:${grant.id}`} gap={2}>
-            <Avatar name={grant.name} showName />
-            {grant.kind === 'group' ? <Tag label={t('people.group')} icon="people" /> : null}
-            <Spacer />
-            <Select label={fill(t('settings.roleFor'), { name: grant.name })} compact value={grant.role} onChange={(role) => set(grant, role)} options={ROLES.map((value) => ({ value, label: t(`role.${value}`) }))} />
-            <IconButton icon="close" label={fill(t('people.remove'), { name: grant.name })} onPress={() => set(grant, null)} />
-          </Row>
-        ))}
-        <PeoplePicker label={t('people.add')} without={grants} onPick={(party) => set(party, 'edit')} />
+        {search.failed ? <Text tone="danger">{t('load.failed')}</Text> : null}
+        <Access
+          label={t('people.results')}
+          roles={ROLES.map((value) => ({ value, label: t(`role.${value}`) }))}
+          entries={people.slice(0, MOST_SHOWN).map((grant) => ({ ...whoOf(grant), role: grant.role }))}
+          total={people.length}
+          disabled={act.busy}
+          {...(search.found ? { found: search.found } : {})}
+          onSearch={search.onSearch}
+          onAdd={give}
+          onRole={give}
+          onRemove={(id) => set(partyOf({ id }), null)}
+        />
       </Stack>
     </Section>
   )
@@ -148,7 +150,7 @@ export function Settings({ frame, grants, templates }: SettingsData) {
       <AppHeader title={t('space.settings')} />
       <Stack gap={6}>
         <Details space={space} act={act} />
-        <Access space={space} grants={grants} act={act} />
+        <Rights space={space} grants={grants} act={act} />
         <ShortcutSettings space={space} shortcuts={frame.shortcuts} act={act} />
         <Templates space={space} templates={templates} act={act} />
         <Archive space={space} act={act} />

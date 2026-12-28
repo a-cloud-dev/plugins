@@ -89,6 +89,11 @@ pub mod handlers {
         data(&sharing::door(&Access::load()?, id, &person)?)
     }
 
+    #[get("/pages/{id}/share/groups/{group}", read_only)]
+    fn group_door(id: Id, group: String) -> Result<Answer> {
+        data(&sharing::group_door(&Access::load()?, id, &group)?)
+    }
+
     #[get("/pages/{id}/unseen", read_only)]
     fn unseen_by(id: Id) -> Result<Answer> {
         data(&unseen::named(&Access::load()?, id)?)
