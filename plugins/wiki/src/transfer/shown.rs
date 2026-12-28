@@ -1,5 +1,4 @@
 use acloud::blobs;
-use acloud::db::statement;
 use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
@@ -68,16 +67,19 @@ pub fn recent(access: &Access, space: Id) -> Result<Vec<TransferRow>> {
     Ok(rows.collect())
 }
 
-fn made(transfer: &Transfer) -> Result<Vec<MadePage>> {
+fn made(access: &Access, transfer: &Transfer) -> Result<Vec<MadePage>> {
     if transfer.kind != "import" || !transfer.is_over() {
         return Ok(Vec::new());
     }
-    let rows: Vec<(Id, String)> = statement(
-        "SELECT p.id, p.title FROM transfer_item i JOIN wiki_page p ON p.id = i.page
-         WHERE i.transfer = $1 AND i.parent IS NULL AND p.state = 'current' ORDER BY i.position LIMIT 20",
-    )
-    .bind(transfer.id)
-    .rows()?;
+    let rows: Vec<(Id, String)> = access
+        .ask(crate::visible!(
+            "SELECT p.id, p.title FROM transfer_item i JOIN wiki_page p ON p.id = i.page
+             WHERE i.transfer = $5 AND i.parent IS NULL AND p.state = 'current' AND ",
+            crate::may_see!(),
+            " ORDER BY i.position LIMIT 20"
+        ))
+        .bind(transfer.id)
+        .rows()?;
     let pages = rows.into_iter().map(|(id, title)| MadePage { id, title });
     Ok(pages.collect())
 }
@@ -96,7 +98,7 @@ pub fn view(access: &Access, id: Id) -> Result<Answer> {
         });
         held.push(blob);
     }
-    let made = made(&transfer)?;
+    let made = made(access, &transfer)?;
     let mut answer = show(&TransferView {
         frame: Frame::in_space(access, &space)?,
         id,

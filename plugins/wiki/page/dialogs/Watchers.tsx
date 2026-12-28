@@ -1,9 +1,11 @@
-import { Button, Dialog, List, ListItem, Row, Stack, Text, useEffect, useState, useT } from '@a-cloud/ui'
+import { Access, Button, Dialog, List, ListItem, Row, Stack, Text, useEffect, useState, useT } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
-import { PeoplePicker } from './PeoplePicker.tsx'
+import { partyOf, useParties, whoOf } from './parties.ts'
 
 type Person = { id: string; name: string }
+const MOST_SHOWN = 200
+
 type Found = { page: Person[]; space: Person[]; more: number }
 
 export function Watchers({ page, act, onClose }: { page: number; act: Act; onClose: () => void }) {
@@ -11,6 +13,7 @@ export function Watchers({ page, act, onClose }: { page: number; act: Act; onClo
   const { ask, failed } = useAsk()
   const [found, setFound] = useState<Found | null>(null)
   const [refused, setRefused] = useState(false)
+  const search = useParties((who) => who, { persons: true })
   const load = async () => setFound(await ask<Found | null>(`/pages/${page}/watchers`, null))
   useEffect(() => void load(), [page])
   const set = async (person: string, on: boolean) => {
@@ -21,22 +24,24 @@ export function Watchers({ page, act, onClose }: { page: number; act: Act; onClo
   return (
     <Dialog title={t('watchers.title')} description={t('watchers.body')} open onClose={onClose}>
       <Stack gap={3}>
-        <PeoplePicker label={t('watchers.add')} persons without={watching.map((one) => ({ kind: 'user', ...one }))} onPick={(party) => void set(party.id, true)} />
-        {refused && act.message !== '' ? <Text tone="danger">{act.message}</Text> : null}
+        {(refused && act.message !== '') || search.failed ? <Text tone="danger">{search.failed ? t('load.failed') : act.message}</Text> : null}
         {found === null ? <Text tone="muted">{t(failed ? 'load.failed' : 'loading')}</Text> : null}
         {found ? (
-          <List label={t('watchers.page')} empty={t('watchers.none')}>
-            {watching.map((one) => (
-              <ListItem
-                key={one.id}
-                title={one.name}
-                leading={[{ kind: 'avatar', name: one.name }]}
-                actions={[{ id: 'remove', icon: 'close', label: fill(t('people.remove'), { name: one.name }) }]}
-                onAction={() => void set(one.id, false)}
-              />
-            ))}
+          <Access
+            label={t('watchers.page')}
+            entries={watching.slice(0, MOST_SHOWN).map((one) => whoOf({ kind: 'user', ...one }))}
+            total={watching.length}
+            empty={t('watchers.none')}
+            {...(search.found ? { found: search.found } : {})}
+            onSearch={search.onSearch}
+            onAdd={({ id }) => void set(partyOf({ id }).id, true)}
+            onRemove={(id) => void set(partyOf({ id }).id, false)}
+          />
+        ) : null}
+        {found && found.space.length > 0 ? (
+          <List label={t('watchers.space')}>
             {found.space.map((one) => (
-              <ListItem key={one.id} title={one.name} description={t('watchers.space')} leading={[{ kind: 'avatar', name: one.name }]} />
+              <ListItem key={one.id} title={one.name} leading={[{ kind: 'avatar', name: one.name }]} />
             ))}
           </List>
         ) : null}

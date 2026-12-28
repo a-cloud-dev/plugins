@@ -1,4 +1,5 @@
 import { Button, List, ListItem, Section, useState, useT, type Signal } from '@a-cloud/ui'
+import { colourOf } from '../shared/colours.ts'
 import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
@@ -24,7 +25,7 @@ export function LabelsTab({ view, teller, here }: TabProps) {
       <Section title={t('nav.labels')} hint={t('label.why')}>
         <List empty={t('label.none')}>
           {labels.map((label) => (
-            <ListItem key={label.keyword} title={label.name} meta={label.hidden ? t('label.hidden') : undefined} leading={[{ kind: 'tag', label: ' ', signal: label.colour as Signal }]} actions={actions} onAction={(id) => setAsked({ kind: 'label', label, removing: id === 'remove' })} />
+            <ListItem key={label.keyword} title={label.name} meta={label.hidden ? t('label.hidden') : undefined} leading={[{ kind: 'tag', label: ' ', signal: colourOf(label.colour) }]} actions={actions} onAction={(id) => setAsked({ kind: 'label', label, removing: id === 'remove' })} />
           ))}
         </List>
         <Button variant="outlined" onPress={() => setAsked({ kind: 'label' })}>{t('label.new')}</Button>

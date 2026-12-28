@@ -120,6 +120,8 @@ const OTHER_NAMES: [(&str, &str); 79] = [
     ("arbeit protokollieren", "work"),
     ("kommentare", "comment"),
 ];
+const OUR_HEAD: [&str; 3] = ["Key", "Type", "Title"];
+
 const OTHER_SUMMARIES: [&str; 6] = [
     "title",
     "card name",
@@ -222,6 +224,7 @@ pub fn read(titles: &[String], wishes: &Wishes<'_>) -> Result<Columns> {
         }
     }
     let is_summary = |title: &String| title.trim().eq_ignore_ascii_case("summary");
+    let is_ours = titles.iter().map(|title| title.trim()).take(3).eq(OUR_HEAD);
     let mut places: HashMap<&'static str, Vec<usize>> = HashMap::new();
     for (at, field) in fields.into_iter().enumerate() {
         if let Some(field) = field {
@@ -230,7 +233,7 @@ pub fn read(titles: &[String], wishes: &Wishes<'_>) -> Result<Columns> {
     }
     Ok(Columns {
         places,
-        is_foreign: !titles.iter().any(is_summary),
+        is_foreign: !is_ours && !titles.iter().any(is_summary),
     })
 }
 

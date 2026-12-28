@@ -3,29 +3,18 @@ import { snoozes } from '../shared/moments.ts'
 import { fill, soon } from '../shared/format.ts'
 import type { Act, Frame } from '../shared/types.ts'
 import { actsFor, isInbox } from '../state/deeds.ts'
-import { LabelDialog } from './LabelDialog.tsx'
+import { LabelPicker } from './LabelPicker.tsx'
 import { MomentDialog } from './MomentDialog.tsx'
 import type { Teller } from '../shared/act.ts'
 
-export type Asked = '' | 'label' | 'move' | 'snooze' | 'moment' | 'new'
+export type Asked = '' | 'label' | 'move' | 'snooze' | 'moment'
 type Run = (act: Act, value?: string, name?: string) => void
-type Props = { frame: Frame; place: string; labels: string[]; unread: boolean; muted: boolean; asked: Asked; ask: (asked: Asked) => void; run: Run; teller: Teller; here: string; narrow: boolean }
+type Props = { frame: Frame; place: string; labels: string[][]; unread: boolean; muted: boolean; stars: boolean[]; asked: Asked; ask: (asked: Asked) => void; run: Run; teller: Teller; here: string; narrow: boolean }
 type MenuItems = Parameters<typeof Menu>[0]['items']
 
 const ICONS: Partial<Record<Act, IconName>> = { archive: 'archive', trash: 'trash', delete: 'trash', inbox: 'inbox', unsnooze: 'inbox' }
 
-type Picking = Omit<Props, 'teller' | 'here' | 'unread' | 'muted' | 'narrow'>
-
-function LabelPicker({ frame, labels, asked, ask, run }: Picking) {
-  const t = useT()
-  const options = [...frame.labels.map((label) => ({ id: label.keyword, label: labels.includes(label.keyword) ? `✓ ${label.name}` : label.name })), { id: 'new', label: t('label.new') }]
-  const choose = (id: string) => {
-    const label = frame.labels.find((one) => one.keyword === id)
-    ask(label ? '' : 'new')
-    if (label) run(labels.includes(id) ? 'unlabel' : 'label', id, label.name)
-  }
-  return <CommandPicker label={t('act.label')} placeholder={t('label.find')} open={asked === 'label'} options={options} onChoose={choose} onClose={() => ask('')} />
-}
+type Picking = Omit<Props, 'labels' | 'teller' | 'here' | 'unread' | 'muted' | 'stars' | 'narrow'>
 
 function MovePicker({ frame, place, asked, ask, run }: Picking) {
   const t = useT()
@@ -68,10 +57,8 @@ function SnoozePicker(props: Picking) {
   return <CommandPicker label={t('act.snooze')} open={props.asked === 'snooze'} options={options} onChoose={choose} onClose={() => props.ask('')} />
 }
 
-export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, teller, here, narrow }: Props) {
+export function DeedBar({ frame, place, unread, muted, stars, asked, ask, run, narrow }: Omit<Props, 'labels' | 'teller' | 'here'>) {
   const t = useT()
-  const close = () => ask('')
-  const picking = { frame, place, labels, asked, ask, run }
   const direct = actsFor(place).filter((act) => act !== 'read' && act !== 'snooze')
   const isAway = place === 'spam' || place === 'trash'
   const picks: MenuItems = [
@@ -82,8 +69,8 @@ export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, 
   ]
   const more: MenuItems = [
     ...(narrow ? picks : []),
-    { id: 'star', label: t('act.star'), icon: 'star' },
-    { id: 'unstar', label: t('act.unstar'), icon: 'star' },
+    ...(stars.includes(false) ? [{ id: 'star', label: t('act.star'), icon: 'star' as const }] : []),
+    ...(stars.includes(true) ? [{ id: 'unstar', label: t('act.unstar'), icon: 'star' as const }] : []),
     { id: muted ? 'unmute' : 'mute', label: t(muted ? 'act.unmute' : 'act.mute'), icon: 'bell' },
     ...(frame.prefs.layout === 'priority' && isInbox(place) ? [{ id: 'important', label: t('act.important'), icon: 'bolt' as const, separator: true }, { id: 'unimportant', label: t('act.unimportant') }] : []),
   ]
@@ -98,7 +85,17 @@ export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, 
       {narrow ? null : <IconButton icon="folder" label={t('act.move')} pressed={asked === 'move'} onPress={() => ask(asked === 'move' ? '' : 'move')} />}
       {narrow ? null : <IconButton icon="tag" label={t('act.label')} pressed={asked === 'label'} onPress={() => ask(asked === 'label' ? '' : 'label')} />}
       <Menu label={t('more')} icon="more" items={more} onChoose={(id) => (id === 'snooze' || id === 'move' || id === 'label' ? ask(id) : run(id as Act))} />
-      <LabelPicker {...picking} />
+    </>
+  )
+}
+
+export function DeedAsks({ labels, teller, here, ...picking }: Omit<Props, 'unread' | 'muted' | 'stars' | 'narrow'>) {
+  const t = useT()
+  const { asked, ask, run } = picking
+  const close = () => ask('')
+  return (
+    <>
+      {asked === 'label' ? <LabelPicker frame={picking.frame} labels={labels} run={run} teller={teller} here={here} onClose={close} /> : null}
       <MovePicker {...picking} />
       <SnoozePicker {...picking} />
       {asked === 'moment' ? (
@@ -110,15 +107,6 @@ export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, 
             close()
             run('snooze', at.toISOString(), soon(t, at.toISOString()))
           }}
-        />
-      ) : null}
-      {asked === 'new' ? (
-        <LabelDialog
-          labels={frame.labels}
-          here={here}
-          teller={teller}
-          onClose={close}
-          onMade={(label) => run('label', label.keyword, label.name)}
         />
       ) : null}
     </>

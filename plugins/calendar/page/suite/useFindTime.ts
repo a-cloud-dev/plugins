@@ -1,8 +1,9 @@
 import { useEffect, useState, type ComponentProps } from '@a-cloud/ui'
-import { hueOf, loadBusy, type Span } from '@/data/people'
+import { hueOf, loadBusy, type Meeting, type Span } from '@/data/people'
 import { useUsers } from '@/data/useUsers'
 import type { Suggestion } from '@/engine/availability'
 import { indexFor, occurrencesBetween } from '@/engine/index'
+import { isMe } from '@/engine/identity'
 import type { Person } from '@/engine/model'
 import { MS_DAY, MS_MINUTE, zoneTable } from '@/engine/time'
 import type { Guest } from '@/state/editorDraft'
@@ -47,14 +48,14 @@ const NO_TIMES: FindTime['times'] = new Map()
 
 const covers = (spans: readonly Span[], { fromMs, toMs }: Span) => spans.some((span) => span.fromMs <= fromMs && span.toMs >= toMs)
 
-function useTold(isNeeded: boolean, ids: readonly string[], spans: readonly Span[], { asked, events }: { asked: string; events: unknown }) {
+function useTold(isNeeded: boolean, ids: readonly string[], spans: readonly Span[], { asked, events, without }: { asked: string; events: unknown; without: Meeting | null }) {
   const [told, setTold] = useState<{ who: string; spans: readonly Span[]; busy: Busy } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [round, setRound] = useState(0)
   useEffect(() => {
     if (!isNeeded) return
     let isLatest = true
-    loadBusy(ids, spans).then(
+    loadBusy(ids, spans, without).then(
       (busy) => {
         if (!isLatest) return
         setTold({ who: ids.join(','), spans, busy })
@@ -82,30 +83,34 @@ export function useFindTime({ env, model, range, isOpen, event, onDay }: Params)
   const table = zoneTable(zone)
   const shown = spanOf(range, zone)
   const seen: Span = { fromMs: shown.from * 1000, toMs: shown.to * 1000 }
-  const users = useUsers(event?.guests ?? [])
-  const inForm = event && { ...event, guests: event.guests.map((guest) => ({ ...guest, id: users?.get(guest.email) ?? guest.email })) }
+  const organizer = event?.organizer ? [event.organizer] : []
+  const users = useUsers([...(event?.guests ?? []), ...organizer])
+  const known = (guest: Guest): Guest => ({ ...guest, id: users?.get(guest.email) ?? guest.email })
+  const inForm = event && { ...event, guests: event.guests.map(known) }
   const wish = inForm ? { guests: inForm.guests, minutes: inForm.minutes, isLate: kept.isLate } : kept
   const fromMs = inForm ? Math.max(now, inForm.slot.fromMs) : now
   const firstDay = Math.floor(fromMs / MS_DAY) * MS_DAY
   const needed: Span[] = [{ fromMs: firstDay, toMs: firstDay + FIND_WINDOW_MS + MS_DAY }]
-  const slots = inForm ? [inForm.slot, ...(inForm.own ? [inForm.own] : [])] : []
+  const slots = inForm ? [inForm.slot] : []
   const spans = [...needed, ...slots.filter((slot) => !covers(needed, slot)), ...(isOpen ? [seen] : [])]
-  const ids = wish.guests.filter(({ email }) => !isMailAddress(email)).map(({ id }) => id)
+  const others = [...wish.guests, ...organizer.map(known)].filter(({ email }) => !isMe(myAddresses, email))
+  const ids = others.filter(({ email }) => !isMailAddress(email)).map(({ id }) => id)
   const who = ids.join(',')
-  const asked = `${who} ${JSON.stringify(spans)}`
+  const without = inForm?.own ?? null
+  const asked = `${who} ${JSON.stringify([spans, without])}`
   const isNeeded = inForm ? users !== null && (isOpen || inForm.guests.length > 0) : isOpen
-  const { told, failed, retry } = useTold(isNeeded, ids, spans, { asked, events })
+  const { told, failed, retry } = useTold(isNeeded, ids, spans, { asked, events, without })
 
   const [me] = env.people
-  const people: Person[] = [...(me ? [me] : []), ...wish.guests.map(({ id, name, email }) => ({ id, name, email, timeZone: zone, workingHours: OFFICE, hue: hueOf(id) }))]
+  const people: Person[] = [...(me ? [me] : []), ...others.map(({ id, name, email }) => ({ id, name, email, timeZone: zone, workingHours: OFFICE, hue: hueOf(id) }))]
   const isCurrent = told?.who === who && isNeeded && [...needed, ...slots].every((span) => covers(told.spans, span))
-  const own = isNeeded ? myBusy(occurrencesBetween(indexFor(events), seen.fromMs, seen.toMs, { displayZone: zone, myAddresses }), model.calendars, told?.busy.get('me') ?? [], seen) : []
+  const own = isNeeded ? myBusy(occurrencesBetween(indexFor(events), seen.fromMs, seen.toMs, { displayZone: zone, myAddresses }), model.calendars, told?.busy.get('me') ?? [], seen, without) : []
   const busy: Busy = isCurrent ? new Map([...told.busy, ['me', own]]) : NOBODY
   const suggestions = isCurrent ? suggestionsFor(people, busy, { ...wish, now: fromMs, zone }) : []
   const picked = suggestions.find(({ startMs }) => startMs === pickedAt) ?? null
   const minute = (ms: number) => Math.round(table.instantToLocal(ms) / MS_MINUTE)
   const intervalOf = (startMs: number): Interval => ({ start: minute(startMs), end: minute(startMs + wish.minutes * MS_MINUTE), allDay: false })
-  const times = inForm && isCurrent ? timesOf(inForm, busy) : NO_TIMES
+  const times = inForm && isCurrent ? timesOf({ ...inForm, guests: inForm.guests.filter(({ email }) => !isMe(myAddresses, email)) }, busy) : NO_TIMES
   const isHindered = [...times.values()].some((time) => time === 'busy' || time === 'maybe')
   const next = isHindered && people.every(({ id }) => busy.has(id)) ? suggestions.find(({ everyoneFree }) => everyoneFree) : undefined
   const signals = personSignals(people, model.calendars, model.signals)

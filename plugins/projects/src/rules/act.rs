@@ -9,7 +9,7 @@ use crate::issue::movement::{self, MoveTo};
 use crate::issue::patch::{self, Patch};
 use crate::issue::{Loaded, archive, bulk, catalogue, comments, unchecked, watch};
 use crate::project::config;
-use crate::{dates, fail, secrecy, signals};
+use crate::{dates, fail, secrecy, signals, zone};
 
 fn labels(loaded: &Loaded, action: &Action) -> Vec<String> {
     let mut labels = loaded.issue.labels.0.clone();
@@ -29,7 +29,7 @@ fn with(mut held: Vec<i64>, more: i64) -> Vec<i64> {
 
 fn day_in(argument: &str) -> Option<Option<String>> {
     let days: i64 = argument.parse().unwrap_or_default();
-    Some(Some(dates::date_text(dates::now() + days * dates::DAY)))
+    Some(Some(dates::date_text(zone::clock() + days * dates::DAY)))
 }
 
 fn active_sprint(project: i64) -> Result<i64> {

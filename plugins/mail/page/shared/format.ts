@@ -17,9 +17,18 @@ function format(t: Texts, name: string, options: Intl.DateTimeFormatOptions, at:
 
 export const isByMail = (link: string): boolean => /^mailto:/i.test(link)
 
+export function addressOf(link: string): string {
+  const [address = ''] = link.slice('mailto:'.length).split('?')
+  try {
+    return decodeURIComponent(address)
+  } catch {
+    return address
+  }
+}
+
 export const leaveSaid = (t: Texts, link: string, state: string): string => t(state === 'done' && isByMail(link) ? 'leave.asked' : `leave.${state}`)
 
-export const leaveWhy = (t: Texts, link: string): string => (isByMail(link) ? fill(t('leave.mail'), { address: decodeURIComponent(link.slice(7).split('?')[0] ?? '') }) : t('leave.why'))
+export const leaveWhy = (t: Texts, link: string): string => (isByMail(link) ? fill(t('leave.mail'), { address: addressTitle(addressOf(link)) }) : t('leave.why'))
 
 export function short(t: Texts, at: string, now = new Date()): string {
   const day = new Date(at)
@@ -51,4 +60,19 @@ export function size(t: Texts, bytes: number): string {
     at += 1
   }
   return `${new Intl.NumberFormat(t('locale'), { maximumFractionDigits: left < 10 && at > 0 ? 1 : 0 }).format(left)} ${units[at]}`
+}
+
+const HEADLINE = 400
+const ENDING = 40
+export const headline = (text: string, most = HEADLINE): string => (text.length > most ? `${text.slice(0, most).trimEnd()}…` : text)
+export const fileTitle = (name: string): string => (name.length > HEADLINE ? `${name.slice(0, HEADLINE - ENDING)}…${name.slice(-ENDING)}` : name)
+
+export const domainTitle = (domain: string, most = HEADLINE): string => (domain.length > most ? `…${domain.slice(1 - most)}` : domain)
+
+export function addressTitle(address: string, most = HEADLINE): string {
+  if (address.length <= most) return address
+  const at = address.lastIndexOf('@')
+  if (at < 0) return domainTitle(address, most)
+  const domain = domainTitle(address.slice(at + 1), most - 2)
+  return `${address.slice(0, most - 2 - domain.length)}…@${domain}`
 }

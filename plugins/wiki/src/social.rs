@@ -5,18 +5,24 @@ use acloud::prelude::*;
 
 use crate::access::{Access, Role};
 use crate::language::refuse;
-use crate::tables::{Comment, NewPageLabel, PageLabel};
+use crate::names::Names;
+use crate::tables::{NewPageLabel, PageLabel};
 
-pub const REACTIONS: [&str; 6] = ["👍", "❤️", "🎉", "😄", "🤔", "👀"];
+const MOST_SIGNS: usize = 50;
+const MOST_SIGN: usize = 64;
 const MOST_LABELS: usize = 20;
 const MOST_LABEL: usize = 40;
 
 #[data]
 pub struct ReactionRow {
-    pub emoji: String,
+    pub sign: String,
     pub count: i64,
     pub mine: bool,
+    pub people: Vec<String>,
 }
+
+pub type Given = (String, i64, bool, Vec<String>);
+type GivenTo = (Id, String, i64, bool, Json<Vec<String>>);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Mark {
@@ -108,35 +114,58 @@ pub fn known_labels(access: &Access, space: Option<Id>) -> Result<Vec<String>> {
     Ok(rows.into_iter().map(|(label, _)| label).collect())
 }
 
-pub fn reactions(given: &[(String, i64, bool)]) -> Vec<ReactionRow> {
-    let shown = REACTIONS.iter().map(|emoji| {
-        let found = given.iter().find(|(name, _, _)| name == emoji);
-        ReactionRow {
-            emoji: (*emoji).to_owned(),
-            count: found.map_or(0, |(_, count, _)| *count),
-            mine: found.is_some_and(|(_, _, mine)| *mine),
-        }
+pub fn shown(given: Vec<Given>, names: &Names) -> Vec<ReactionRow> {
+    let shown = given.into_iter().take(MOST_SIGNS);
+    let shown = shown.map(|(sign, count, mine, people)| ReactionRow {
+        sign,
+        count,
+        mine,
+        people: people
+            .iter()
+            .filter(|person| names.knows(person))
+            .map(|person| names.name(person))
+            .collect(),
     });
     shown.collect()
 }
 
-fn check_reaction(emoji: &str) -> Result<()> {
-    if REACTIONS.contains(&emoji) {
-        return Ok(());
-    }
-    Err(refuse(
-        "Pick one of the reactions",
-        "Wähle eine der Reaktionen",
-    ))
+fn is_sign(text: &str) -> bool {
+    let is_word = text.is_ascii() || text.chars().filter(|one| one.is_alphabetic()).count() > 1;
+    let is_plain = !text.contains(|one: char| one.is_control() || one.is_whitespace());
+    !is_word && is_plain && text.encode_utf16().count() <= MOST_SIGN
 }
 
-pub fn react_to_comment(access: &Access, comment: Id, emoji: &str, on: bool) -> Result<()> {
-    let page = access
-        .page(Comment::get(comment)?.page, Role::View)?
-        .page
-        .id;
-    check_reaction(emoji)?;
-    let text = if on {
+fn check_sign(sign: &str, given: i64) -> Result<()> {
+    if !is_sign(sign) {
+        return Err(refuse(
+            "A reaction is one short sign",
+            "Eine Reaktion ist ein kurzes Zeichen",
+        ));
+    }
+    if usize::try_from(given)? >= MOST_SIGNS {
+        return Err(refuse(
+            "There are enough different reactions here. Join one of them",
+            "Hier gibt es genug verschiedene Reaktionen. Schließ dich einer an",
+        ));
+    }
+    Ok(())
+}
+
+fn others(text: &'static str, id: Id, sign: &str) -> Result<i64> {
+    let found: Option<(i64,)> = statement(text).bind(id).bind(sign.to_owned()).one()?;
+    Ok(found.map_or(0, |(count,)| count))
+}
+
+pub fn react_to_comment(access: &Access, comment: Id, sign: &str, given: bool) -> Result<()> {
+    let page = crate::comments::kept(comment)?.page;
+    access.page(page, Role::View)?;
+    let text = if given {
+        let others = others(
+            "SELECT count(DISTINCT emoji) FROM comment_reaction WHERE comment = $1 AND emoji <> $2",
+            comment,
+            sign,
+        )?;
+        check_sign(sign, others)?;
         "INSERT INTO comment_reaction (comment, person, emoji) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING"
     } else {
         "DELETE FROM comment_reaction WHERE comment = $1 AND person = $2 AND emoji = $3"
@@ -144,32 +173,41 @@ pub fn react_to_comment(access: &Access, comment: Id, emoji: &str, on: bool) -> 
     statement(text)
         .bind(comment)
         .bind(access.me().to_owned())
-        .bind(emoji.to_owned())
+        .bind(sign.to_owned())
         .execute()?;
     crate::live::text_changed(page)
 }
 
-pub fn on_comments(page: Id, me: &str) -> Result<BTreeMap<i64, Vec<ReactionRow>>> {
-    let rows: Vec<(Id, String, i64, bool)> = statement(
-        "SELECT r.comment, r.emoji, count(*), bool_or(r.person = $2)
-         FROM comment_reaction r JOIN comment c ON c.id = r.comment
-         WHERE c.page = $1 GROUP BY r.comment, r.emoji ORDER BY min(r.id) LIMIT 5000",
+pub fn on_comments(page: Id, me: &str) -> Result<BTreeMap<i64, Vec<Given>>> {
+    let rows: Vec<GivenTo> = statement(
+        "SELECT one.comment, one.emoji, count(*), bool_or(one.person = $2),
+                jsonb_agg(one.person ORDER BY one.id) FILTER (WHERE one.turn <= 10)
+         FROM (SELECT r.id, r.comment, r.emoji, r.person,
+                      row_number() OVER (PARTITION BY r.comment, r.emoji ORDER BY r.id) AS turn
+               FROM comment_reaction r JOIN comment c ON c.id = r.comment
+               WHERE c.page = $1 AND c.deleted_at IS NULL) one
+         GROUP BY one.comment, one.emoji ORDER BY min(one.id) LIMIT 5000",
     )
     .bind(page)
     .bind(me.to_owned())
     .rows()?;
-    let mut all: BTreeMap<i64, Vec<ReactionRow>> = BTreeMap::new();
-    for (comment, emoji, count, mine) in rows {
-        let given = ReactionRow { emoji, count, mine };
+    let mut all: BTreeMap<i64, Vec<Given>> = BTreeMap::new();
+    for (comment, sign, count, mine, people) in rows {
+        let given = (sign, count, mine, people.0);
         all.entry(comment.get()).or_default().push(given);
     }
     Ok(all)
 }
 
-pub fn react(access: &Access, page: Id, emoji: &str, on: bool) -> Result<()> {
+pub fn react(access: &Access, page: Id, sign: &str, given: bool) -> Result<()> {
     access.page(page, Role::View)?;
-    check_reaction(emoji)?;
-    let text = if on {
+    let text = if given {
+        let others = others(
+            "SELECT count(DISTINCT emoji) FROM reaction WHERE page = $1 AND emoji <> $2",
+            page,
+            sign,
+        )?;
+        check_sign(sign, others)?;
         "INSERT INTO reaction (page, person, emoji, created_at) VALUES ($1, $2, $3, now()) ON CONFLICT DO NOTHING"
     } else {
         "DELETE FROM reaction WHERE page = $1 AND person = $2 AND emoji = $3"
@@ -177,7 +215,7 @@ pub fn react(access: &Access, page: Id, emoji: &str, on: bool) -> Result<()> {
     statement(text)
         .bind(page)
         .bind(access.me().to_owned())
-        .bind(emoji.to_owned())
+        .bind(sign.to_owned())
         .execute()?;
     crate::live::text_changed(page)
 }

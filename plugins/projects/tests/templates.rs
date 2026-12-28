@@ -2,8 +2,8 @@ use crate::common::{World, keys};
 use acloud::serde_json::{Value, json};
 
 fn names(list: &Value) -> Vec<&str> {
-    let list = list.as_array().unwrap();
-    list.iter().map(|e| e["name"].as_str().unwrap()).collect()
+    let list = list.as_array().into_iter().flatten();
+    list.filter_map(|e| e["name"].as_str()).collect()
 }
 
 #[test]

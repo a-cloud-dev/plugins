@@ -32,6 +32,9 @@ mod paper;
 mod people;
 
 #[cfg(test)]
+mod returning;
+
+#[cfg(test)]
 mod sharing;
 
 #[cfg(test)]

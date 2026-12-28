@@ -1,5 +1,5 @@
 import { Button, FileLink, Page, Properties, Property, Row, Stack, Text, TextField, useT } from '@a-cloud/ui'
-import { full } from '../shared/format.ts'
+import { full, headline } from '../shared/format.ts'
 import { mailPath } from '../shared/paths.ts'
 import { written } from '../shared/people.ts'
 import type { Original } from '../shared/types.ts'
@@ -11,7 +11,7 @@ export function OriginalView(view: Original) {
   const t = useT()
   const visit = useGoing()
   return (
-    <Page title={t('original')} tabTitle={`${t('original')} – ${view.subject}`}>
+    <Page title={t('original')} tabTitle={`${t('original')} – ${headline(view.subject)}`}>
       <Stack gap={4}>
         <Row gap={2}>
           <Button variant="outlined" onPress={() => void visit('get', mailPath({ place: 'inbox', query: '', unread: false }, { open: view.talk }))}>{t('back')}</Button>

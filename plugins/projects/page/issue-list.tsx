@@ -1,8 +1,10 @@
-import { Callout, Menu, Section, Select, Stack, Toast, ToggleChip, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Callout, Menu, Section, Select, Stack, ToggleChip, useNarrow, useRef, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { BESIDE, useAct, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import type { Asking } from './asking.ts'
 import { changeOf, writtenIn } from './cell-edit.ts'
+import { useChanging } from './changing.tsx'
+import type { Chosen } from './chosen-bar.tsx'
 import { Cursor } from './cursor.tsx'
 import { patch } from './generated.ts'
 import { IssueTable } from './issue-table.tsx'
@@ -42,8 +44,6 @@ function sortedBy(by: string, columns: string[]): string {
   return columns.find((column) => isOwn(column) && nameOf(column).toLowerCase() === name) ?? name
 }
 
-type Chosen = { ids: number[]; onDone: (said: string) => void; onNone: () => void }
-
 type IssueListProps = {
   path: string
   asking: Asking
@@ -70,24 +70,24 @@ export function IssueList({ path, asking, label, found, names, filters, selected
   const [stored, setStored] = useRemember(DEFAULT_COLUMNS.join(','), 'list.columns')
   const [typing, setTyping] = useState(false)
   const [checked, setChecked] = useState<number[]>([])
-  const [said, setSaid] = useState('')
   const { q, offset, page } = found
+  const seen = useRef(new Map<number, IssueRow>())
+  for (const issue of page.issues) seen.current.set(issue.id, issue)
   const group = groups.find((id) => id === kept) ?? 'none'
   const offered = offeredOwn(page.issues, config)
   const wanted = stored.split(',').map(decodeURIComponent).filter(isColumn)
   const columns = wanted.filter((column) => !isOwn(column) || offered.includes(column))
   const go = (asked: Parameters<typeof listAddress>[1]) => void visit('get', listAddress(path, { q, ...asked }))
   const open = (issue: string) => void visit('get', listAddress(path, { q, offset, issue }), undefined, path === '/search' ? undefined : BESIDE)
-  const done = (text: string) => {
-    setSaid(text)
+  const { changing, say, hush, toast } = useChanging(names.statuses, () => {
     setChecked([])
     go({ offset })
-  }
+  })
   const save = (issue: IssueRow, column: string, text: string) => {
     if (text === writtenIn(issue, column, t)) return
     const change = changeOf(column, text, config)
-    if (change === null) return setSaid(t('prj.list.untyped'))
-    setSaid('')
+    if (change === null) return say(t('prj.list.untyped'))
+    hush()
     void act('patch', patch(`/issues/${issue.id}`), { patch: change, back: listAddress(path, { q, offset, issue: selected }) })
   }
   const order = (next: string) => go({ q: ordered(q, next) })
@@ -110,7 +110,7 @@ export function IssueList({ path, asking, label, found, names, filters, selected
         <Tools typing={typing} onTyping={canEdit && !isNarrow ? setTyping : undefined} groups={groups} group={group} onGroup={setGroup} columns={wanted} offered={offered} onColumns={(next) => setStored(next.map((column) => (isOwn(column) ? encodeURIComponent(column) : column)).join(','))} query={q} onOrder={order} />
       </QueryBar>
       {error === '' ? null : <Callout tone="danger">{error}</Callout>}
-      {checked.length > 0 ? bulk({ ids: checked, onDone: done, onNone: () => setChecked([]) }) : null}
+      {checked.length > 0 ? bulk({ ids: checked, issues: [...seen.current.values()], changing, onNone: () => setChecked([]) }) : null}
       {found.error !== null ? null : page.issues.length === 0 ? empty : group === 'none' ? (
         <IssueTable {...rows} issues={page.issues} label={label} {...paging(found, (next) => go({ offset: next }))} />
       ) : (
@@ -122,7 +122,7 @@ export function IssueList({ path, asking, label, found, names, filters, selected
       )}
       {group === 'none' ? null : <Pager found={found} onPage={(next) => go({ offset: next })} />}
       <Cursor keys={page.issues.map((issue) => issue.key)} selected={selected} onOpen={open} />
-      {said === '' ? null : <Toast message={said} />}
+      {toast}
     </Stack>
   )
 }

@@ -44,11 +44,26 @@ pub struct Editor {
 }
 
 #[data]
+#[derive(Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Outcome {
     Saved,
     Conflict,
     Refused,
+    Whole,
+    Later,
+}
+
+impl Outcome {
+    fn of(refusal: ErrorKind, is_end: bool) -> Option<Self> {
+        match refusal {
+            ErrorKind::Conflict => Some(Self::Conflict),
+            ErrorKind::Denied | ErrorKind::NotFound => Some(Self::Refused),
+            ErrorKind::Limit => Some(Self::Later),
+            ErrorKind::Invalid if is_end => Some(Self::Whole),
+            _ => None,
+        }
+    }
 }
 
 #[data]
@@ -127,23 +142,22 @@ fn sent() -> Result<Blob> {
         .ok_or_else(|| Error::invalid("the content is missing"))
 }
 
-pub fn save(file: &str, version: &str) -> Result<Saved> {
-    let written = openable(file).and_then(|entry| files::autosave(&entry.id, &sent()?, version));
-    let without = |outcome| {
-        Ok(Saved {
-            version: None,
-            outcome,
-        })
-    };
+pub fn save(file: &str, version: &str, kept: Option<u64>) -> Result<Saved> {
+    let written = openable(file).and_then(|entry| match kept {
+        Some(kept) => files::autosave_end(&entry.id, kept, &sent()?, version),
+        None => files::autosave(&entry.id, &sent()?, version),
+    });
     match written {
         Ok(entry) => Ok(Saved {
             version: Some(entry.version),
             outcome: Outcome::Saved,
         }),
-        Err(error) => match error.kind() {
-            ErrorKind::Conflict => without(Outcome::Conflict),
-            ErrorKind::Denied | ErrorKind::NotFound => without(Outcome::Refused),
-            _ => Err(error),
+        Err(error) => match Outcome::of(error.kind(), kept.is_some()) {
+            Some(outcome) => Ok(Saved {
+                version: None,
+                outcome,
+            }),
+            None => Err(error),
         },
     }
 }
@@ -208,4 +222,19 @@ pub fn export(file: &str, wanted: &[String], folder: Option<String>) -> Result<V
     }
     model::keep_place(&folder)?;
     Ok(made)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_whole_file_follows_only_where_it_can_succeed() {
+        let after_an_end = |kind| Outcome::of(kind, true);
+
+        assert_eq!(after_an_end(ErrorKind::Invalid), Some(Outcome::Whole));
+        assert_eq!(after_an_end(ErrorKind::Limit), Some(Outcome::Later));
+        assert_eq!(Outcome::of(ErrorKind::Limit, false), Some(Outcome::Later));
+        assert_eq!(Outcome::of(ErrorKind::Invalid, false), None);
+    }
 }

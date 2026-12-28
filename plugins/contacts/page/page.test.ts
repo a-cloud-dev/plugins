@@ -38,7 +38,7 @@ test('selected people are deleted after a question', async () => {
   const page = await people()
   await page.fire(page.find('Table', 'Contacts'), 'select', ['1', '2'])
   await page.fire(page.find('Menu', 'More actions'), 'choose', 'delete')
-  await page.press(page.find('Button', 'Delete'))
+  await page.fire(page.find('Dialog'), 'confirm', null)
   expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/delete', data: { ids: [1, 2] } })
 })
 
@@ -80,8 +80,8 @@ test('an undo asks the server and stays on the page', async () => {
   acted()
   const undo = { step: 's1', action: 'deleted', count: 1, name: 'Ida Lund' }
   const page = await people({ frame: { ...frame, undo } }, (visit) => (visit.path === '/undo' ? { value: { restored: 1, skipped: 0 } } : {}))
-  expect(words(page)).toContain('Deleted Ida Lund')
-  await page.press(page.find('Button', 'Undo'))
+  expect(page.find('Toast').props).toMatchObject({ message: 'Deleted Ida Lund', action: 'Undo' })
+  await page.fire(page.find('Toast'), 'action', null)
   expect(page.visits.map((visit) => visit.path)).toEqual(['/undo', '/'])
 })
 
@@ -100,7 +100,8 @@ test('the page of a person offers the ways to reach them', () => {
 test('notes open for writing only when asked, and labels stand under the name', async () => {
   const page = await openPage({ view: 'Person', data: { frame, person: { ...person, fields: { ...fields, labels: ['Choir'] } } } })
   expect(page.all('TextField')).toHaveLength(0)
-  expect(page.find('TitleField').props.value).toBe('Ida Lund')
+  expect(page.find('Page').props).toMatchObject({ title: 'Ida Lund', heading: 'page' })
+  expect(page.all('TitleField')).toHaveLength(0)
   expect(page.all('Tag').map((tag) => tag.props.label)).toEqual(['Choir'])
   await page.press(page.find('Button', '+ Notes'))
   await page.fire(page.find('TextField', 'Notes'), 'commit', 'Plays the viola')
@@ -111,9 +112,9 @@ test('a right this version does not know is shown and cannot be chosen', async (
   const shares = [{ id: 's1', kind: 'everyone', party: '', name: '', role: 'unknown' }]
   const page = await openPage({ view: 'AddressBooks', data: { frame: { ...frame, books: [{ ...book, shares }] } } })
   await page.press(page.find('Button', 'Share'))
-  expect(words(page)).toContain('Everyone')
-  expect(words(page)).toContain('Right this version does not know')
-  expect(page.all('Select')).toHaveLength(0)
+  const [entry] = page.find('Access').props.entries
+  expect(entry).toMatchObject({ title: 'Everyone', description: 'Right this version does not know' })
+  expect(entry?.role).toBeUndefined()
 })
 
 test('a mail to many hides the addresses from each other and copies what is too long', () => {
@@ -161,16 +162,17 @@ test('a contact gets a new label on its own page, even as the first one', async 
   const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame: { ...frame, labels: [] }, person: { ...person, hidden: true } })) })
   expect(page.find('StatusChip', 'Hidden')).toBeTruthy()
   await page.fire(page.find('NameField', 'New label'), 'save', 'Rowing')
-  expect(written(page).at(-1)).toMatchObject({ method: 'put', path: '/c/1', data: { patch: { labels: ['Rowing'] } } })
+  await page.press(page.find('Button', 'Done'))
+  expect(written(page).at(-1)).toMatchObject({ method: 'put', path: '/labels/apply', data: { ids: [1], add: ['Rowing'], remove: [] } })
 })
 
 test('a long action goes on by itself and adds up what was done', async () => {
   const answers: Reply['value'][] = [{ restored: 40, skipped: 1, rest: { step: 's', again: 'a', ids: [7, 8] } }, { restored: 2, skipped: 0 }]
   acted()
   const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame: { ...frame, undo: { step: 's', action: 'deleted', count: 42, name: '' } }, query, found })), visit: (visit) => (visit.path === '/undo' ? { value: answers.shift() } : {}) })
-  await page.press(page.find('Button', 'Undo'))
+  await page.fire(page.find('Toast'), 'action', null)
   expect(written(page).map((visit) => visit.data)).toEqual([{ step: 's' }, { step: 's', again: 'a', ids: [7, 8] }])
-  expect(told(page)).toContain('42')
+  expect(page.find('Toast').props.message).toBe(en['undo.some']?.replace('{n}', '1'))
 })
 
 test('a number found in a mail is added with one press and leaves the list', async () => {
@@ -211,7 +213,7 @@ test('every way to reach a person is a link and can be copied', async () => {
   const shown = { ...fields, phones: [{ label: 'mobile', value: '+49 1555 001' }] }
   const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: shown } })) })
   expect(page.all('Button').map((node) => node.props.to).filter(Boolean).sort()).toEqual(['mailto:ida@example.com', 'sms:+491555001', 'tel:+491555001'])
-  const ways = page.all('Property').map((node) => [node.props.to, node.props.copy])
+  const ways = page.all('ListItem').map((node) => [node.props.to, node.props.copy])
   expect(ways).toHaveLength(2)
   expect(ways).toEqual(expect.arrayContaining([['mailto:ida@example.com', 'ida@example.com'], ['tel:+491555001', '+49 1555 001']]))
 })
@@ -250,8 +252,8 @@ test('an empty merge page offers the dismissed ones only when there are some', a
 test('an undo is offered only on the page it happened on, and only for what was done in this window', async () => {
   const offers = async (id: number, step: string) => {
     const undo = { step, action: 'created', count: 1, name: 'Ida Lund' }
-    const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame: { ...frame, undo }, person: { ...person, id } })) })
-    return words(page).includes('Created Ida Lund')
+    const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame: { ...frame, undo }, person: { ...person, id } })), visit: (visit) => ({ value: visit.path.endsWith('/history') ? { rows: [] } : [] }) })
+    return page.all('Toast').some((one) => one.props.message === 'Created Ida Lund')
   }
   await offers(1, 'before')
   acted()
@@ -259,4 +261,34 @@ test('an undo is offered only on the page it happened on, and only for what was 
   expect(await offers(2, 'elsewhere')).toBe(false)
   acted()
   expect([await offers(1, 'mine'), await offers(2, 'mine'), await offers(1, 'mine')]).toEqual([true, false, true])
+})
+
+test('a new label is named in a dialog, a taken name is told there', async () => {
+  const page = await people({ frame }, () => ({}))
+  await page.fire(page.find('NavSection', 'Labels'), 'action', null)
+  expect(page.find('Dialog', 'New label').props.open).toBe(true)
+  await page.change(page.find('TextField', 'Name of the label'), 'choir')
+  await page.press(page.find('Button', 'Save'))
+  expect(page.find('TextField', 'Name of the label').props.error).toBe('This label already exists.')
+  expect(written(page)).toEqual([])
+  await page.change(page.find('TextField', 'Name of the label'), 'Rowing')
+  await page.press(page.find('Button', 'Save'))
+  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/labels', data: { name: 'Rowing' } })
+  expect(page.all('Dialog').some((one) => one.props.title === 'New label')).toBe(false)
+})
+
+test('what went wrong is told without offering to undo something older', async () => {
+  acted()
+  const undo = { step: 's9', action: 'deleted', count: 1, name: 'Ida Lund' }
+  const page = await people({ frame: { ...frame, undo } }, (visit) => (visit.path === '/undo' ? { errors: { call: 'failed 0' } } : {}))
+  await page.fire(page.find('Toast'), 'action', null)
+  expect(page.all('Toast')).toHaveLength(1)
+  expect(page.find('Toast').props.action).toBeUndefined()
+})
+
+test('a number is one row to tap, with its kind quietly below and no brackets', async () => {
+  const phones = [{ label: 'mobile', value: '+49 1555 1' }, { label: '', value: '+49 30 2' }]
+  const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: { ...fields, emails: [], phones } } })) })
+  const rows = page.all('ListItem').map(({ props }) => [props.title, props.description, props.to])
+  expect(rows).toEqual(expect.arrayContaining([['+49 1555 1', 'Phone · Mobile', 'tel:+4915551'], ['+49 30 2', 'Phone', 'tel:+49302']]))
 })

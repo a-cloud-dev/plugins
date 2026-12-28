@@ -144,7 +144,7 @@ impl Actions {
     pub fn deeds(&self) -> Vec<(&'static str, String)> {
         let mut deeds = Vec::new();
         for label in &self.labels {
-            deeds.push(("label", label.clone()));
+            deeds.push(("label", format!("+{label}")));
         }
         let flags = [
             (self.read, "read"),

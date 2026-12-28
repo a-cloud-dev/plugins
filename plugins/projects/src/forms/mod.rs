@@ -172,8 +172,8 @@ fn questions(project: i64, wanted: &[Question]) -> Result<Vec<Question>> {
     }
     if kept.len() > MOST_QUESTIONS || kept.iter().all(|one| one.field != "summary") {
         return Err(fail::invalid(
-            "A form asks for a summary and at most 29 more fields.",
-            "Ein Formular fragt nach einer Zusammenfassung und höchstens 29 weiteren Feldern.",
+            "A form asks for a title and at most 29 more fields.",
+            "Ein Formular fragt nach einem Titel und höchstens 29 weiteren Feldern.",
         ));
     }
     Ok(kept)

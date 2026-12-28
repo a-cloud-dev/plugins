@@ -1,5 +1,5 @@
 import type { ComponentProps, Signal } from '@a-cloud/ui'
-import { DAY_SECONDS, dayOf } from './model.ts'
+import { DAY_SECONDS, dayOf, localDay } from './model.ts'
 import { rounded, type Kind, type Text } from './report-lines.ts'
 import type { Report, Step } from './types.ts'
 
@@ -41,13 +41,13 @@ export function begun(flow: Report['flow']): Report['flow'] {
 const of = <P,>(points: P[], pick: (point: P) => number | null): Values => points.map((point) => some(pick(point)))
 
 function daysOf(t: Text) {
-  const today = dayOf(Date.now() / 1000)
-  return (ats: number[], notes = ats.map((at) => (dayOf(at) === today ? t('prj.report.today') : ''))) => ({ kind: 'days' as const, label: t('prj.report.day'), values: ats.map(dayOf), notes })
+  const today = localDay()
+  return (values: string[], notes = values.map((day) => (day === today ? t('prj.report.today') : ''))) => ({ kind: 'days' as const, label: t('prj.report.day'), values, notes })
 }
 
 export function burndownOf(points: Report['burndown'], t: Text): ChartProps {
   const remaining = { id: 'remaining', label: t('prj.report.col.remaining'), signal: 'blue' as const, values: of(points, (point) => point.remaining) }
-  return { label: t('prj.report.burndown'), kind: 'line', curve: 'step', x: daysOf(t)(points.map(({ at }) => at)), series: [remaining], target: { label: t('prj.report.col.ideal'), values: of(points, (point) => point.ideal) } }
+  return { label: t('prj.report.burndown'), kind: 'line', curve: 'step', x: daysOf(t)(points.map(({ at }) => dayOf(at))), series: [remaining], target: { label: t('prj.report.col.ideal'), values: of(points, (point) => point.ideal) } }
 }
 
 export function stepsOf(steps: Step[], t: Text): ChartProps {
@@ -67,20 +67,20 @@ export function chartOf(kind: Kind, report: Report, t: Text): ChartProps | null 
   const words = (id: string, values: string[], notes?: string[]) => ({ kind: 'words' as const, label: t(`prj.report.first.${id}`), values, ...(notes ? { notes } : {}) })
   const makers: Partial<Record<Kind, () => ChartProps>> = {
     burndown: () => burndownOf(report.burndown, t),
-    burnup: () => ({ label, kind: 'line', curve: 'step', x: days(report.burndown.map(({ at }) => at)), series: [line('done', 'green', of(report.burndown, (point) => point.done)), line('scope', 'blue', of(report.burndown, (point) => point.scope))] }),
+    burnup: () => ({ label, kind: 'line', curve: 'step', x: days(report.burndown.map(({ at }) => dayOf(at))), series: [line('done', 'green', of(report.burndown, (point) => point.done)), line('scope', 'blue', of(report.burndown, (point) => point.scope))] }),
     velocity: () => ({ label, kind: 'bar', x: words('velocity', report.velocity.map((bar) => bar.sprint)), series: [line('committed', 'gray', report.velocity.map((bar) => some(bar.committed))), line('completed', 'green', report.velocity.map((bar) => some(bar.completed)))], average: { label: t('prj.report.averageDone'), value: rounded(mean(report.velocity.map((bar) => bar.completed))) } }),
     flow: () => {
       const points = begun(report.flow)
-      return { label, kind: 'area', stacked: true, x: days(points.map(({ at }) => at)), series: [line('done', 'green', of(points, (point) => point.done)), line('progress', 'amber', of(points, (point) => point.progress)), line('todo', 'gray', of(points, (point) => point.todo))] }
+      return { label, kind: 'area', stacked: true, x: days(points.map(({ at }) => dayOf(at))), series: [line('done', 'green', of(points, (point) => point.done)), line('progress', 'amber', of(points, (point) => point.progress)), line('todo', 'gray', of(points, (point) => point.todo))] }
     },
     throughput: () => {
       const points = weekly(report.throughput)
-      return { label, kind: 'bar', x: days(points.map(({ at }) => at), points === report.throughput ? undefined : points.map(() => t('prj.report.week'))), series: [line('created', 'amber', of(points, (point) => point.created)), line('resolved', 'green', of(points, (point) => point.resolved))] }
+      return { label, kind: 'bar', x: days(points.map(({ at }) => dayOf(at)), points === report.throughput ? undefined : points.map(() => t('prj.report.week'))), series: [line('created', 'amber', of(points, (point) => point.created)), line('resolved', 'green', of(points, (point) => point.resolved))] }
     },
     cycle: () => {
       const issues = [...(report.cycle?.issues ?? [])].reverse()
       const values = issues.map((issue) => inDays(issue.cycle))
-      return { label, kind: 'points', x: days(issues.map(({ at }) => at), issues.map((issue) => `${issue.key} ${issue.summary}`.slice(0, 200))), series: [{ id: 'cycle', label: t('prj.report.cycleDays'), signal: 'blue', values }], target: { label: t('prj.report.rolling'), values: rolling(values) }, average: { label: col('average'), value: inDays(report.cycle?.average ?? 0) } }
+      return { label, kind: 'points', x: days(issues.map(({ at }) => localDay(at)), issues.map((issue) => `${issue.key} ${issue.summary}`.slice(0, 200))), series: [{ id: 'cycle', label: t('prj.report.cycleDays'), signal: 'blue', values }], target: { label: t('prj.report.rolling'), values: rolling(values) }, average: { label: col('average'), value: inDays(report.cycle?.average ?? 0) } }
     },
     stays: () => ({ label, kind: 'bar', x: words('stays', report.stays.map((stay) => stay.status), report.stays.map((stay) => `${stay.issues} ${col('issues')}`)), series: [{ id: 'average', label: t('prj.report.averageDays'), signal: 'indigo', values: report.stays.map((stay) => inDays(stay.average)) }] }),
     loads: () => {

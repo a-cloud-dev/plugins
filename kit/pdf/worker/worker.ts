@@ -9,8 +9,7 @@ type Engine = {
   redo?(): string
   prepare?(): string
   unlock?(password: string): string
-  save?(): Bytes
-  stamp?(): number
+  save?(whole: boolean): [stamp: number, kept: number, bytes: Bytes]
   kept?(stamp: number): void
   export?(asked: string): Bytes
   split?(asked: string): Bytes[]
@@ -107,7 +106,7 @@ function handle(id: number, method: string, args: unknown[]): unknown {
 function carried(value: unknown): Transferable[] {
   if (value instanceof Uint8Array) return [value.buffer as ArrayBuffer]
   if (value instanceof ImageBitmap) return [value]
-  if (Array.isArray(value) && value[0] instanceof Uint8Array) return value.map((part: Bytes) => part.buffer)
+  if (Array.isArray(value)) return value.filter((part) => part instanceof Uint8Array).map(({ buffer }) => buffer as ArrayBuffer)
   return []
 }
 

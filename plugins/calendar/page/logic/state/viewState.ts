@@ -13,6 +13,7 @@ export type PendingEdit = {
   rules?: RecurrenceRule[]
   moveTo?: string
   said?: string
+  when?: string
   isWritten?: boolean
 }
 

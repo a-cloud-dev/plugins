@@ -1,4 +1,4 @@
-use crate::kit::{Post, letter};
+use crate::kit::{File, Post, letter};
 use acloud::db::statement;
 use acloud::pages::Answer;
 use acloud::serde_json::json;
@@ -41,7 +41,7 @@ fn a_forwarded_message_says_what_it_was_about() {
 #[test]
 fn an_answer_joins_the_conversation() {
     let mut post = Post::start();
-    let id = post.arrive("lena@example.com", "Plan", "Shall we?");
+    let id = post.arrive("Lena Park <lena@example.com>", "Plan", "Shall we?");
     let mut answer = letter("a", "lena@example.com", "Re: Plan", "We shall.");
     answer["quote"] = acloud::serde_json::json!({"message": id, "answers": id});
     post.ask("/send", answer);
@@ -56,8 +56,25 @@ fn an_answer_joins_the_conversation() {
     assert_eq!(page["list"]["rows"][0]["subject"], "Plan");
     assert_eq!(
         page["list"]["rows"][0]["people"],
-        acloud::serde_json::json!(["lena", ""])
+        acloud::serde_json::json!(["Lena", ""])
     );
+    assert_eq!(page["list"]["rows"][0]["face"], "Lena Park");
+}
+
+#[test]
+fn a_discarded_answer_leaves_no_trace_in_the_conversation() {
+    let mut post = Post::start();
+    let id = post.arrive("lena@example.com", "Plan", "Shall we?");
+    let mut answer = letter("a", "lena@example.com", "Re: Plan", "We sh");
+    answer["quote"] = json!({"message": id, "answers": id});
+    let begun = post.ask("/drafts", answer);
+    let draft = begun["draft"].as_str().unwrap();
+    assert_eq!(post.delete(&format!("/drafts/{draft}")), Answer::Done);
+
+    let open = post.page(&format!("/?open={id}"))["open"].clone();
+
+    assert_eq!(open["messages"].as_array().unwrap().len(), 1);
+    assert_eq!(open["hidden"], 0);
 }
 
 #[test]
@@ -80,6 +97,23 @@ fn attachments_are_handed_over_when_asked_for() {
         panic!("a page");
     };
     assert!(plain.files.is_empty());
+}
+
+#[test]
+fn a_row_names_three_files_and_counts_the_rest() {
+    let mut post = Post::start();
+    let names: Vec<String> = (0..7).map(|at| format!("{at}.txt")).collect();
+    let files: Vec<File<'_>> = names
+        .iter()
+        .map(|name| (name.as_str(), "text/plain", &b"rope"[..]))
+        .collect();
+    post.arrive_with("lena@example.com", "Lists", "All of them.", &files);
+
+    let row = post.page("/")["list"]["rows"][0].clone();
+
+    assert_eq!(row["tiles"].as_array().unwrap().len(), 3);
+    assert_eq!(row["tiles"][0]["name"], "0.txt");
+    assert_eq!(row["further"], 4);
 }
 
 #[test]

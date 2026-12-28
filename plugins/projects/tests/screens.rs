@@ -80,7 +80,7 @@ fn a_list_is_exported_as_a_file_and_changed_in_bulk() {
     assert_eq!(screen.files[0].key, "issues.csv");
     let bulk = json!({"bulk": {"ids": ids, "addLabel": "ports"}});
     let result = asked(&mut w, Method::Post, "/bulk", bulk);
-    assert_eq!(result, json!({"changed": 2, "failed": 0}));
+    assert_eq!(result, json!({"changed": 2, "failed": 0, "stayed": 0}));
     assert_eq!(w.found("labels = ports").len(), 2);
 }
 

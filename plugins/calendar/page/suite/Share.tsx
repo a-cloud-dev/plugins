@@ -1,5 +1,5 @@
-import { Button, Dialog, List, ListItem, PeopleField, Row, Select, Stack, Switch, Text, useEffect, useState, type ComponentProps } from '@a-cloud/ui'
-import type { CalendarShare, Party, ShareRole } from '@/host/api'
+import { Access, Button, Dialog, Row, Select, Stack, Switch, Text, useEffect, useFound, useState } from '@a-cloud/ui'
+import type { CalendarShare, ShareRole } from '@/host/api'
 import { findParties } from '@/data/people'
 import { sharesApi } from '@/data/shares'
 import type { CalendarInfo } from '@/engine/model'
@@ -7,10 +7,13 @@ import { useEnv } from '@/state/env'
 
 type Props = { calendar: CalendarInfo; tell: (message: string) => void; onClose: () => void }
 
-const ROLES: readonly ShareRole[] = ['busy', 'view', 'edit', 'manage']
+const ROLES: readonly ShareRole[] = ['view', 'busy', 'edit', 'manage']
 const MOST_FOUND = 20
-const keyOf = ({ kind, id }: { kind: string; id: string }) => `${kind}:${id}`
-const roleOf = (value: string): ShareRole => ROLES.find((role) => role === value) ?? 'view'
+const MOST_SHOWN = 200
+const keyOf = (kind: string, id: string) => `${kind}:${id}`
+const partyOf = (key: string): [CalendarShare['kind'], string] => [key.startsWith('group:') ? 'group' : 'user', key.slice(key.indexOf(':') + 1)]
+const whoOf = (kind: string, id: string, name: string) => ({ id: keyOf(kind, id), title: name.slice(0, 500), ...(kind === 'group' ? { group: true } : {}) })
+const roleOf = (value: string | undefined): ShareRole => ROLES.find((role) => role === value) ?? 'view'
 
 function useShares(calendar: string, onFailure: () => void) {
   const [shares, setShares] = useState<CalendarShare[] | 'loading' | 'failed'>('loading')
@@ -21,39 +24,28 @@ function useShares(calendar: string, onFailure: () => void) {
   return { state: shares, shares: typeof shares === 'string' ? [] : shares, follow }
 }
 
-function Holder({ share, onRole, onRemove }: { share: CalendarShare; onRole: (role: ShareRole) => void; onRemove: () => void }) {
-  const { t } = useEnv()
-  const isEveryone = share.kind === 'everyone'
-  const name = isEveryone ? t('cal.share.everyone') : share.name
-  const roles = ROLES.filter((role) => !isEveryone || role !== 'manage')
-  return (
-    <ListItem
-      title={name.slice(0, 500)}
-      description={t(`cal.share.role.${share.role}.hint`)}
-      leading={[share.kind === 'user' ? { kind: 'avatar', name: name.slice(0, 100), size: 'small' } : { kind: 'icon', icon: 'people', label: name.slice(0, 100) }]}
-      actions={[{ id: 'remove', icon: 'close', label: t('cal.share.remove') }]}
-      onAction={onRemove}
-      below={<Select compact label={t('cal.share.roleOf', { name }).slice(0, 500)} value={share.role} options={roles.map((role) => ({ value: role, label: t(`cal.share.role.${role}`) }))} onChange={(role) => onRole(roleOf(role))} />}
-    />
-  )
-}
-
 export function Share({ calendar, tell, onClose }: Props) {
-  const { t } = useEnv()
-  const { state, shares, follow } = useShares(calendar.id, () => tell(t('cal.share.failed')))
-  const [role, setRole] = useState<ShareRole>('view')
-  const [parties, setParties] = useState<readonly Party[]>([])
-  const [found, setFound] = useState<ComponentProps<'PeopleField'>['found']>(undefined)
-  const taken = new Set(shares.map(({ kind, party }) => keyOf({ kind, id: party })))
+  const { t, people } = useEnv()
+  const failed = () => tell(t('cal.share.failed'))
+  const { state, shares, follow } = useShares(calendar.id, failed)
+  const { found, onSearch } = useFound(async (query: string) => {
+    const parties = await findParties(query).catch(() => {
+      failed()
+      return []
+    })
+    return { query, people: parties.slice(0, MOST_FOUND).map(({ kind, id, name }) => whoOf(kind, id, name)) }
+  })
+  const [me] = people
+  const roles = ROLES.map((role) => ({ value: role, label: t(`cal.share.role.${role}`), description: t(`cal.share.role.${role}.hint`) }))
   const everyone = shares.find(({ kind }) => kind === 'everyone')
-  const search = async (query: string) => {
-    const hits = (await findParties(query).catch(() => [])).filter((party) => !taken.has(keyOf(party))).slice(0, MOST_FOUND)
-    setParties(hits)
-    setFound({ query, people: hits.map((party) => ({ id: keyOf(party), title: party.name })) })
+  const named = shares.filter((share) => share !== everyone)
+  const grant = ({ id, role }: { id: string; role?: string | undefined }) => {
+    const [kind, party] = partyOf(id)
+    follow(sharesApi.grant(calendar.id, { kind, id: party }, roleOf(role)))
   }
-  const add = (chosen: ComponentProps<'PeopleField'>['value']) => {
-    const party = parties.find((one) => chosen.some(({ id }) => id === keyOf(one)))
-    if (party) follow(sharesApi.grant(calendar.id, party, role))
+  const revoke = (id: string) => {
+    const share = named.find(({ kind, party }) => keyOf(kind, party) === id)
+    if (share) follow(sharesApi.revoke(calendar.id, share.id))
   }
   const withAll = (isOn: boolean) => {
     if (isOn) follow(sharesApi.grant(calendar.id, { id: '', kind: 'everyone' }, 'busy'))
@@ -61,22 +53,28 @@ export function Share({ calendar, tell, onClose }: Props) {
   }
   return (
     <Dialog open title={t('cal.share.title', { name: calendar.name }).slice(0, 500)} onClose={onClose}>
-      <Stack gap={3}>
-        {state === 'loading' ? <List loading label={t('cal.loading')} /> : null}
+      <Stack gap={4}>
         {state === 'failed' ? <Text tone="danger">{t('cal.share.failed')}</Text> : null}
-        {typeof state === 'string' ? null : (
+        {state === 'failed' ? null : (
           <>
-            <Row gap={2}>
-              <PeopleField autoFocus label={t('cal.share.add')} value={[]} {...(found ? { found } : {})} onSearch={(query) => void search(query)} onChange={add} />
-              <Select label={t('cal.share.role')} value={role} options={ROLES.map((one) => ({ value: one, label: t(`cal.share.role.${one}`) }))} onChange={(chosen) => setRole(roleOf(chosen))} />
-            </Row>
-            {shares.length > 0 ? (
-              <List label={t('cal.share.title', { name: calendar.name }).slice(0, 500)}>
-                {shares.map((share) => <Holder key={share.id} share={share} onRole={(next) => follow(sharesApi.grant(calendar.id, { id: share.party, kind: share.kind }, next))} onRemove={() => follow(sharesApi.revoke(calendar.id, share.id))} />)}
-              </List>
-            ) : null}
-            <Switch label={t('cal.share.withAll')} checked={everyone !== undefined} onChange={withAll} />
-            <Text tone="muted" size="small">{t('cal.share.withAll.hint')}</Text>
+            <Access
+              roles={roles}
+              {...(calendar.owner === null && me ? { owner: { id: 'me', title: me.name.slice(0, 500) } } : {})}
+              entries={named.slice(0, MOST_SHOWN).map(({ kind, party, name, role }) => ({ ...whoOf(kind, party, name), role }))}
+              {...(state === 'loading' ? { empty: t('cal.loading') } : { total: named.length })}
+              {...(found ? { found } : {})}
+              onSearch={onSearch}
+              onAdd={grant}
+              onRole={grant}
+              onRemove={revoke}
+            />
+            <Stack gap={1}>
+              <Row gap={2} align="between">
+                <Switch label={t('cal.share.withAll')} checked={everyone !== undefined} disabled={state === 'loading'} onChange={withAll} />
+                {everyone ? <Select compact label={t('cal.share.roleOf', { name: t('cal.share.everyone') })} value={everyone.role} options={roles.filter(({ value }) => value !== 'manage').map(({ value, label }) => ({ value, label }))} onChange={(role) => follow(sharesApi.grant(calendar.id, { id: '', kind: 'everyone' }, roleOf(role)))} /> : null}
+              </Row>
+              <Text tone="muted" size="small">{t('cal.share.withAll.hint')}</Text>
+            </Stack>
           </>
         )}
         <Row align="end">

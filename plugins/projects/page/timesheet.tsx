@@ -89,7 +89,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
           <Button variant="outlined" onPress={() => go({ week: addDays(sheet.from, -DAYS) })}>{t('prj.time.before')}</Button>
           <Text>{spanOf(sheet.from, t)}</Text>
           <Button variant="outlined" onPress={() => go({ week: addDays(sheet.from, DAYS) })}>{t('prj.time.after')}</Button>
-          {isNow ? null : <Button variant="outlined" onPress={() => go({ week: '' })}>{t('prj.time.now')}</Button>}
+          {isNow ? null : <Button variant="outlined" onPress={() => go({ week: localDay() })}>{t('prj.time.now')}</Button>}
           <Spacer />
           <ToggleChip label={t('prj.time.weekend')} pressed={weekend} onChange={setWeekend} />
           <Select compact label={t('prj.time.whose')} value={person} options={people} onChange={(next) => go({ person: next })} />

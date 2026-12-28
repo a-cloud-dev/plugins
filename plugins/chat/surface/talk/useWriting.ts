@@ -5,6 +5,7 @@ import { withEmoji } from '../../page/shared/emoji.ts'
 import { MOST_BYTES } from '../../page/shared/sizes.ts'
 import { readReminder } from '../../page/shared/remind.ts'
 import { useLink } from './context.ts'
+import { useBeginning } from './useBeginning.ts'
 import { newKey, type Pending, type Quote } from './link.ts'
 
 const TYPING_MS = 4000
@@ -12,10 +13,11 @@ const DRAFT_MS = 400
 const UNSAVED_MS = 2000
 const MOST_FILES = 10
 
+export type Writing = ReturnType<typeof useWriting>
 export type Chosen = { key: string; name: string; id: string | null; failed: boolean }
 
 function useBeats(thread: string | null, saved: string) {
-  const { call, data } = useLink()
+  const { call, data, begins } = useLink()
   const typed = useRef(0)
   const kept = useRef<string | null>(saved)
   const since = useRef(0)
@@ -46,11 +48,12 @@ function useBeats(thread: string | null, saved: string) {
   }, [])
   return {
     typing: () => {
-      if (Date.now() - typed.current < TYPING_MS) return
+      if (begins !== null || Date.now() - typed.current < TYPING_MS) return
       typed.current = Date.now()
       void call(`${at}/typing`, { on: true })
     },
     keep: (text: string) => {
+      if (begins !== null) return
       clearTimeout(timer.current)
       if (waiting.current === null) since.current = Date.now()
       waiting.current = text
@@ -138,6 +141,7 @@ export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }:
     onQuote(null)
   }
   const local = useLocal(clear)
+  const beginning = useBeginning(text === '' && chosen.files.length > 0 ? ' ' : text)
 
   const spread = async (rooms: string[], events: string[], level: string, key: string) => {
     const missed: string[] = []
@@ -169,12 +173,16 @@ export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }:
     } else if (value?.note) tell('say', t(value.note))
     if (value?.go) tell('go', value.go)
   }
-  const isReady = (text.trim() !== '' || chosen.files.length > 0) && chosen.files.every((one) => one.id !== null)
+  const isReady = (text.trim() !== '' || chosen.files.length > 0) && chosen.files.every((one) => one.id !== null) && beginning?.isReady !== false
   const send = () => {
     const typed = withEmoji(text.trim())
     const said = typed === '' ? typed : withSubject(subject, typed)
     const files = chosen.files.flatMap((one) => (one.id === null ? [] : [one.id]))
     if (!isReady || (files.length === 0 && subject === '' && local(said))) return false
+    if (beginning) {
+      beginning.send({ text: said, files, level })
+      return false
+    }
     clear()
     if (said.startsWith('/') && files.length === 0) {
       void command(said, text)

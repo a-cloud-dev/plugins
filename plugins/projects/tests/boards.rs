@@ -193,3 +193,42 @@ fn a_board_tells_since_when_a_card_rests_only_when_asked_to() {
     assert_eq!(aged[0]["issue"], json!(one));
     assert!(aged[0]["at"].as_i64().unwrap() > 0);
 }
+
+#[test]
+fn a_new_board_shows_little_on_its_cards() {
+    let mut w = World::new();
+    w.project("WEB");
+    let shown = w.read("/WEB/board");
+    assert_eq!(
+        shown["setup"]["settings"]["cardFields"],
+        json!(["priority", "due", "points"])
+    );
+    assert_eq!(shown["since"], json!([]));
+}
+
+#[test]
+fn boards_on_the_former_default_become_calm_and_others_keep_their_choice() {
+    let mut w = World::new();
+    w.project("WEB");
+    let former = json!(["priority", "points", "due", "parent", "labels", "age"]);
+    let chosen = json!(["priority", "points", "due", "parent", "labels"]);
+    let mut made = |name: &str, fields: &Value| {
+        let settings = json!({"cardFields": fields, "swimlane": "epic"});
+        w.send("/WEB/boards", board(name, "", settings))["id"].clone()
+    };
+    let (old, own) = (made("Old", &former), made("Own", &chosen));
+    let calm = include_str!("../migrations/0049_calm_cards.sql");
+    w.app
+        .run(|| acloud::db::statement(calm.trim_end().trim_end_matches(';')).execute())
+        .unwrap();
+    let mut shown = |id: &Value| {
+        let shown = w.read(&format!("/WEB/board?board={id}"));
+        shown["setup"]["settings"].clone()
+    };
+    assert_eq!(
+        shown(&old)["cardFields"],
+        json!(["priority", "due", "points"])
+    );
+    assert_eq!(shown(&old)["swimlane"], "epic");
+    assert_eq!(shown(&own)["cardFields"], chosen);
+}

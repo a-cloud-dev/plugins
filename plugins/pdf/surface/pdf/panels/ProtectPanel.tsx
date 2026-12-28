@@ -109,6 +109,12 @@ function Protecting() {
       ) : null}
       {wrong ? <p role="alert">{say(wrong)}</p> : null}
       <p className="soft">{say(['Nobody can open the file without the password, not even we. Keep it safe.', 'Ohne das Passwort kann niemand die Datei öffnen, auch wir nicht. Bewahre es gut auf.'])}</p>
+      <p className="soft">
+        {say([
+          'Earlier versions of this file stay in Files. Everyone who may see the file can open them without the password. To share only the protected file, share a copy of it.',
+          'Frühere Versionen dieser Datei bleiben in Dateien. Wer die Datei sehen darf, kann sie ohne Passwort öffnen. Um nur die geschützte Datei zu teilen, teile eine Kopie davon.',
+        ])}
+      </p>
       <button type="submit" className="filled" disabled={!may}>
         {say(['Protect', 'Schützen'])}
       </button>

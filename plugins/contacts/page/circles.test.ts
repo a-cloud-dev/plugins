@@ -41,8 +41,22 @@ test('a suggestion with two names warns, and all at once leaves it out', async (
   const group = (sure: boolean) => ({ sure, reason: 'e', shared: 'bob@example.org', members: [member(1, 'Bob Smith'), member(2, 'Robert Smith')], result: NOTHING })
   const open = (sure: number) => openPage({ view: 'Merge', data: JSON.parse(JSON.stringify({ frame, suggestions: { groups: [group(true), group(false)], total: 3, sure, page: 0, pages: 1, dismissed: false } })) })
   const buttons = (page: Awaited<ReturnType<typeof open>>) => page.all('Button').map((one) => one.children.join(''))
+  const sorted = (page: Awaited<ReturnType<typeof open>>) => page.all('ListItem').sort((one, other) => String(other.props.description).localeCompare(String(one.props.description)))
   const page = await open(2)
+  const rows = sorted(page).map((row) => row.props)
+  expect(rows).toMatchObject([
+    { title: 'Bob Smith, Robert Smith', description: 'Same email: bob@example.org', actions: [{ id: 'merge', text: 'Merge' }, { id: 'not', label: 'Not the same person' }] },
+    { title: 'Bob Smith, Robert Smith', description: 'Names differ · Same email: bob@example.org' },
+  ])
+  expect(page.all('Callout')).toHaveLength(0)
+  await page.press(sorted(page)[1]!)
   expect(page.all('Callout')).toHaveLength(1)
+  expect(buttons(page)).toContain('Compare')
+  const [first] = sorted(page)
+  await page.fire(first!, 'action', 'not')
+  expect(written(page).at(-1)).toMatchObject({ path: '/merge/dismiss', data: { ids: [1, 2] } })
+  await page.fire(first!, 'action', 'merge')
+  expect(written(page).at(-1)).toMatchObject({ path: '/merge', data: { ids: [1, 2] } })
   expect(buttons(page)).toContain('Merge all 2')
   expect(buttons(await open(1)).filter((label) => label.startsWith('Merge all'))).toEqual([])
 })

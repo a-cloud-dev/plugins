@@ -1,4 +1,4 @@
-import { Button, Empty, Row, Table, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Empty, SelectionBar, Table, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { Pager } from '../parts/Pager.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import { Frame } from '../shared/Frame.tsx'
@@ -50,20 +50,19 @@ export function Bin({ frame, events }: BinData) {
       ) : (
         <Empty icon="trash" title={t('bin.none')} body={fill(t('bin.keep'), { n: 30 })} />
       )}
-      {ids.length > 0 ? (
-        <Row gap={2} wrap>
-          <Text>{fill(t('selection.count'), { n: ids.length })}</Text>
-          <Button variant="filled" disabled={act.busy} onPress={() => void restore(ids.map(Number))}>
-            {t('restore')}
-          </Button>
-          <Button onPress={() => doom(ids.map(Number))}>{t('bin.forget')}</Button>
-        </Row>
-      ) : null}
+      <SelectionBar count={ids.length} onClear={() => select([])}>
+        <Button disabled={act.busy} onPress={() => void restore(ids.map(Number))}>
+          {t('restore')}
+        </Button>
+        <Button variant="danger" onPress={() => doom(ids.map(Number))}>
+          {t('bin.forget')}
+        </Button>
+      </SelectionBar>
       {doomed === null ? null : <Confirm question={several} action={t('bin.forget')} busy={act.busy} onConfirm={() => void forget()} onCancel={() => doom(null)} />}
       {events.rows.length === 0 ? null : (
         <Removed events={events} ids={ids} onSelect={select} onRestore={(id) => void restore([id])} />
       )}
-      <Pager path="/bin" events={events} />
+      <Pager events={events} onGo={(to) => void visit('get', withQuery('/bin', { page: to }))} />
     </Frame>
   )
 }

@@ -48,3 +48,22 @@ pub fn partners(caller: &Caller) -> Result<Vec<String>> {
     .rows()?;
     Ok(found.into_iter().map(|(person,)| person).collect())
 }
+
+pub fn together(caller: &Caller, all: &[String]) -> Result<Vec<String>> {
+    let found: Vec<(String,)> = acloud::db::statement(
+        r#"SELECT m."room" FROM "membership" m
+            JOIN "conversation" t ON t."room" = m."room"
+            CROSS JOIN LATERAL (SELECT count(*) AS "count",
+                    bool_and("person" IN (SELECT jsonb_array_elements_text($2::jsonb))) AS "known"
+                FROM (SELECT o."person" FROM "membership" o
+                    WHERE o."room" = m."room" AND o."state" IN ('join', 'invite')
+                    LIMIT jsonb_array_length($2::jsonb) + 1) few) seated
+            WHERE m."person" = $1 AND m."state" = 'join'
+                AND seated."known" AND seated."count" = jsonb_array_length($2::jsonb)
+            ORDER BY t."heard" DESC LIMIT 50"#,
+    )
+    .bind(caller.id.clone())
+    .bind(Json(all.to_vec()))
+    .rows()?;
+    Ok(found.into_iter().map(|(room,)| room).collect())
+}

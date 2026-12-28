@@ -3,7 +3,9 @@ import type { BringData, Sent } from '../../surface/bring/types.ts'
 import { post, remove } from '../generated.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill, many, short } from '../shared/format.ts'
+import { placePath } from '../shared/paths.ts'
 import type { ImportRow } from '../shared/types.ts'
+import { useGoing } from '../shared/visit.ts'
 import type { TabProps } from './tab.ts'
 
 const HEIGHT = 96
@@ -21,6 +23,7 @@ function told(t: ReturnType<typeof useT>, row: ImportRow, isActive: boolean): st
 
 function One({ row, isActive, teller, here, onDrop }: Pick<TabProps, 'teller' | 'here'> & { row: ImportRow; isActive: boolean; onDrop: () => void }) {
   const t = useT()
+  const visit = useGoing()
   const isOver = row.state === 'done'
   const isHalted = HALTED.includes(row.state)
   return (
@@ -32,6 +35,7 @@ function One({ row, isActive, teller, here, onDrop }: Pick<TabProps, 'teller' | 
         </Stack>
         <Spacer />
         {isHalted ? <Button variant="outlined" onPress={() => void teller.run('post', post(`/imports/${row.id}/again`), {}, here)}>{t('import.again')}</Button> : null}
+        {isOver && row.added > 0 ? <Button variant="outlined" onPress={() => void visit('get', placePath('all'))}>{t('import.show')}</Button> : null}
         <Button variant="text" onPress={() => (isOver ? void teller.run('delete', remove(`/imports/${row.id}`), {}, here) : onDrop())}>{t(isOver ? 'import.forget' : 'import.stop')}</Button>
       </Row>
       {isOver ? null : <ProgressBar label={fill(t('import.running'), { name: row.name })} value={row.part / 100} />}

@@ -31,7 +31,7 @@ export function Extras({ frame, compose, teller, writing }: Props) {
   const listTemplates = async () => setTemplates(templates ? null : await teller.ask<never>('get', get('/templates')))
   const items = extrasOf(t, frame, writing)
   const choose = (id: string) => {
-    if (id === 'subject') return compose.set({ renamed: true })
+    if (id === 'subject') return compose.show({ renamed: true })
     if (id === 'quote') return compose.set({ quote: { ...writing.quote, message: '' } })
     if (id === 'drive') return setPicking(true)
     if (id === 'templates') return void listTemplates()

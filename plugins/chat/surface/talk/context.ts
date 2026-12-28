@@ -1,4 +1,6 @@
-import { createContext, useContext } from 'react'
+import type { SurfaceAnchor, SurfaceEntry } from '@a-cloud/ui/surface'
+import { createContext, useContext, useEffect, useRef, type RefObject } from 'react'
+import { withoutKeys } from './entries.ts'
 import type { Link, MessageView } from './link.ts'
 
 export const LinkContext = createContext<Link | null>(null)
@@ -12,8 +14,8 @@ export function useLink(): Link {
 export function useStartCall() {
   const { tell } = useLink()
   const run = useRun()
-  return async (room: string, audio: boolean): Promise<void> => {
-    if (await run(`/call/${room}/enter`, { audio })) tell('go', `/call/${room}${audio ? '?audio=true' : ''}`)
+  return async (room: string): Promise<void> => {
+    if (await run(`/call/${room}/enter`, { audio: true })) tell('go', `/call/${room}`)
   }
 }
 
@@ -24,6 +26,31 @@ export function useRun() {
     if (!ok) tell('say', reason)
     else if (done !== '') tell('say', t(done))
     return ok
+  }
+}
+
+export function useMenu() {
+  const { menu } = useLink()
+  return async (label: string, entries: readonly SurfaceEntry[], at: SurfaceAnchor, choose: (id: string) => void): Promise<void> => {
+    const id = await menu(matchMedia('(pointer: coarse)').matches ? withoutKeys(entries) : entries, { at, label })
+    if (id !== null) choose(id)
+  }
+}
+
+export function useHold(place: RefObject<HTMLElement | null>, held: (event: PointerEvent) => void): void {
+  const { onHold } = useLink()
+  const latest = useRef(held)
+  latest.current = held
+  useEffect(() => (place.current ? onHold(place.current, (event) => latest.current(event)) : undefined), [])
+}
+
+export function useCopy() {
+  const { tell, t } = useLink()
+  return (text: string): void => {
+    navigator.clipboard.writeText(text).then(
+      () => tell('say', t('message.copied')),
+      () => tell('copy', text),
+    )
   }
 }
 

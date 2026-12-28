@@ -1,4 +1,5 @@
 use super::address::People;
+use super::except::Except;
 use super::read::{head, tree};
 use crate::ical::tree::{Node, Prop};
 use crate::store::{self, Fault, Outcome};
@@ -60,7 +61,7 @@ fn merged(mut taken: Vec<Taken>) -> Vec<Taken> {
     found
 }
 
-fn busy_of(person: &str, from: i64, to: i64) -> Outcome<Busy> {
+fn busy_of(person: &str, (from, to): (i64, i64), except: Option<&Except>) -> Outcome<Busy> {
     let mut calendars = store::open_to_me(person)?;
     calendars.retain(|access| !access.calendar.fed);
     let mut trees = Vec::new();
@@ -74,18 +75,24 @@ fn busy_of(person: &str, from: i64, to: i64) -> Outcome<Busy> {
     }
     let roots: Vec<Option<&Node>> = trees.iter().map(|(root, _)| Some(root)).collect();
     let people = People::named_in(&roots)?;
+    let except = except.filter(|one| one.is_for(person));
     let mut taken = Vec::new();
     for (root, object) in &trees {
         let Some(is_tentative) = head(root).and_then(|event| tentative(event, person, &people))
         else {
             continue;
         };
-        let spans = store::between(object, from, to);
-        taken.extend(spans.into_iter().map(|(start, end)| Taken {
-            start,
-            end,
-            is_tentative,
-        }));
+        let is_counted = |start: i64| !except.is_some_and(|one| one.is_this(root, &people, start));
+        let spans = store::between(object, from, to).into_iter();
+        taken.extend(
+            spans
+                .filter(|(start, _)| is_counted(*start))
+                .map(|(start, end)| Taken {
+                    start,
+                    end,
+                    is_tentative,
+                }),
+        );
     }
     Ok(Busy {
         person: person.to_owned(),
@@ -94,13 +101,17 @@ fn busy_of(person: &str, from: i64, to: i64) -> Outcome<Busy> {
     })
 }
 
-pub fn busy(people: &[&str], from: i64, to: i64) -> Outcome<Vec<Busy>> {
+pub fn busy(
+    people: &[&str],
+    (from, to): (i64, i64),
+    except: Option<&Except>,
+) -> Outcome<Vec<Busy>> {
     if from >= to || to - from > LONGEST || people.len() > MOST_PEOPLE {
         let reason = "ask for at most 14 months and 50 people at a time";
         return Err(Fault::Invalid(reason.to_owned()));
     }
     people
         .iter()
-        .map(|person| busy_of(person, from, to))
+        .map(|person| busy_of(person, (from, to), except))
         .collect()
 }

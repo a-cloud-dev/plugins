@@ -1,3 +1,5 @@
+import { avatarLook } from '@a-cloud/ui/surface'
+
 const PLAIN = new Set(['Enter', ' ', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'])
 
 export const made = <K extends keyof HTMLElementTagNameMap>(name: K, look: string, text = ''): HTMLElementTagNameMap[K] => {
@@ -28,6 +30,14 @@ export function markWithin(root: HTMLElement, words: string[]): void {
     const parts = marking(text.data, words)
     if (parts.length > 1) text.replaceWith(...parts)
   }
+}
+
+export function face(name: string): HTMLElement {
+  const { initials, background, color, radius } = avatarLook(name)
+  const held = made('span', 'face', initials)
+  held.setAttribute('aria-hidden', 'true')
+  Object.assign(held.style, { background, color, borderRadius: radius })
+  return held
 }
 
 export const isKey = (event: KeyboardEvent): boolean => !event.ctrlKey && !event.metaKey && !event.altKey && !PLAIN.has(event.key)

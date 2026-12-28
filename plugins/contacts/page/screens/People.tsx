@@ -1,13 +1,14 @@
-import { Button, Empty, Hotkey, Menu, Row, Select, Table, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Empty, Hotkey, Menu, Row, Select, Spacer, Table, Text, useEffect, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { LabelTools } from '../parts/LabelTools.tsx'
-import { useSelection, cleared } from '../parts/Selection.tsx'
+import { PhoneList } from '../parts/PhoneList.tsx'
+import { Selection, cleared } from '../parts/Selection.tsx'
 import { COLUMNS, columnsOf, lineOf, pageOf } from '../parts/table.ts'
 import { Frame, type Place } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { Columns } from '../parts/Columns.tsx'
 import { count, fill, short, type Texts } from '../shared/format.ts'
 import { listPath, rememberList, withQuery } from '../shared/paths.ts'
-import { canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
+import { bookTitle, canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
 
 type PeopleData = { frame: FrameData; query: Query; found: Found }
 
@@ -35,6 +36,7 @@ function Nobody({ frame, query }: Pick<PeopleData, 'frame' | 'query'>) {
   if (query.view === 'hidden') return <Empty icon="people" title={t('empty.hidden')} body={t('empty.hidden.body')} />
   if (query.view === 'starred') return <Empty icon="star" title={t('empty.starred')} body={t('empty.starred.body')} />
   if (query.label !== '') return <Empty icon="tag" title={t('empty.label')} body={t('empty.label.body')} />
+  if (frame.books.some((book) => book.id === query.book && !canWrite(book))) return <Empty icon="people" title={t('empty.all')} />
   return (
     <Empty icon="people" title={t('empty.all')} body={t('empty.all.body')}>
       <Row gap={2} align="start" wrap>
@@ -54,30 +56,35 @@ function Letters({ found, onGo }: { found: Found; onGo: (page: number) => void }
   return <Select compact label={t('letters')} value="" options={options} onChange={(page) => (page === '' ? undefined : onGo(Number(page)))} />
 }
 
-function View({ frame, query, act }: { frame: FrameData; query: Query; act: Act }) {
+function View({ frame, query, act, onChoose }: { frame: FrameData; query: Query; act: Act; onChoose?: () => void }) {
   const t = useT()
   const visit = useVisit()
   const { prefs } = frame
   const [arranging, arrange] = useState(false)
   const set = (changes: Partial<typeof prefs>) => void act.run('put', '/prefs', { ...prefs, ...changes })
   const choose = (item: string) => {
+    if (item === 'select') return onChoose?.()
     if (item === 'arrange') return arrange(true)
     if (item === 'print') return void visit('get', withQuery('/print', { q: query.q, label: query.label, book: query.book, view: query.view }))
     if (item === 'hidden') return void visit('get', '/?view=hidden')
     if (item === 'first' || item === 'last') return set({ sort: item })
     set({ columns: prefs.columns.includes(item) ? prefs.columns.filter((one) => one !== item) : [...prefs.columns, item] })
   }
-  const items = [
-    { id: 'first', label: t('sort.first'), checked: prefs.sort === 'first' },
-    { id: 'last', label: t('sort.last'), checked: prefs.sort === 'last' },
+  const columns = [
     ...COLUMNS.map((key, index) => ({ id: key, label: t(`column.${key}`), checked: prefs.columns.includes(key), separator: index === 0 })),
     { id: 'arrange', label: t('columns.arrange'), separator: true },
+  ]
+  const items = [
+    ...(onChoose ? [{ id: 'select', label: t('select') }] : []),
+    { id: 'first', label: t('sort.first'), checked: prefs.sort === 'first' },
+    { id: 'last', label: t('sort.last'), checked: prefs.sort === 'last' },
+    ...(onChoose ? [] : columns),
     { id: 'hidden', label: t('nav.hidden') },
     { id: 'print', label: t('print'), icon: 'print' as const, separator: true },
   ]
   return (
     <>
-      <Menu label={t('view')} icon="columns" items={items} onChoose={choose} />
+      <Menu label={t('view')} icon={onChoose ? 'more' : 'columns'} items={items} onChoose={choose} />
       {arranging ? <Columns chosen={prefs.columns} onChange={(columns) => set({ columns })} onClose={() => arrange(false)} /> : null}
     </>
   )
@@ -96,7 +103,8 @@ function RowKeys({ id, onSelect, onStar }: { id: number; onSelect: () => void; o
 }
 
 function placeName(t: Texts, frame: FrameData, { at, chosen }: { at: Place; chosen: string }): string {
-  if (at === 'book') return frame.books.find((book) => book.id === chosen)?.name ?? ''
+  const book = frame.books.find((one) => at === 'book' && one.id === chosen)
+  if (book) return bookTitle(book)
   if (at === 'hidden') return t('nav.hidden')
   return chosen === '' ? t(at === 'starred' ? 'nav.starred' : 'nav.all') : chosen
 }
@@ -105,8 +113,15 @@ export function People({ frame, query, found }: PeopleData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
-  const [ids, select] = useState<number[]>([])
+  const [ids, setIds] = useState<number[]>([])
+  const isPhone = useNarrow()
+  const [isAsked, setAsked] = useState(false)
+  const isChoosing = isAsked || ids.length > 0
   const [cursor, setCursor] = useState(-1)
+  const select = (next: number[]) => {
+    setIds(next)
+    setAsked(false)
+  }
   const { at, chosen } = placeOf(query)
   const { prefs } = frame
   const writable = new Set(frame.books.filter(canWrite).map((book) => book.id))
@@ -123,25 +138,25 @@ export function People({ frame, query, found }: PeopleData) {
   const onAction = ({ row, action }: { row: string; action: string }) => {
     const id = Number(row)
     if (action === 'edit') return void visit('get', `/c/${id}/edit`)
-    if (action === 'delete') return void act.run('post', '/delete', { ids: [id] }).then((done) => (done ? select((all) => all.filter((one) => one !== id)) : undefined))
-    void act.run('put', '/star', { ids: [id], on: !found.rows.find((one) => one.id === id)?.starred })
+    if (action === 'delete') return void act.run('post', '/delete', { ids: [id] }).then((done) => (done ? setIds((all) => all.filter((one) => one !== id)) : undefined))
+    void act.set('/star', { ids: [id], on: !found.rows.find((one) => one.id === id)?.starred })
   }
   const shownIds = new Set(found.rows.map((row) => String(row.id)))
-  const selection = useSelection({ frame, query, rows: found.rows, total: found.total, ids, act, onSelect: select })
-  const tools = (
-    <>
-      <Letters found={found} onGo={(page) => go({ page })} />
-      {at === 'label' ? <LabelTools key={chosen} name={chosen} count={found.total} act={act} /> : null}
-      <View frame={frame} query={query} act={act} />
-    </>
-  )
   const sought = query.q === '' ? place : fill(t('search.in'), { place, q: short(query.q, 200) })
   const heading = found.total > 0 ? `${sought} (${count(t, found.total)})` : sought
   return (
-    <Frame title={place} heading={ids.length > 0 ? selection.heading : heading} frame={frame} at={at} act={act} chosen={chosen} here={listPath(query)} query={query} actions={ids.length > 0 ? selection.actions : tools}>
-      {selection.asked}
+    <Frame title={place} heading={heading} frame={frame} at={at} act={act} chosen={chosen} here={listPath(query)} query={query} actions={at === 'label' ? <LabelTools key={chosen} name={chosen} count={found.total} act={act} /> : null}>
+      <Selection frame={frame} query={query} rows={found.rows} total={found.total} ids={ids} act={act} onSelect={select}>
+        <Row gap={2} align="between">
+          {isAsked ? <Text tone="muted">{t('select.hint')}</Text> : <Letters found={found} onGo={(page) => go({ page })} />}
+          <Spacer />
+          {isAsked ? <Button onPress={() => select([])}>{t('cancel')}</Button> : <View frame={frame} query={query} act={act} onChoose={isPhone ? () => setAsked(true) : undefined} />}
+        </Row>
+      </Selection>
       {found.rows.length === 0 ? (
         <Nobody frame={frame} query={query} />
+      ) : isPhone ? (
+        <PhoneList label={place} found={found} ids={ids} isChoosing={isChoosing} writable={writable} onToggle={toggle} onUnstar={(id) => onAction({ row: String(id), action: 'star' })} onPage={(page) => go({ page })} />
       ) : (
         <Table
           label={place}

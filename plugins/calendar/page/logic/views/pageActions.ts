@@ -17,7 +17,7 @@ import { guestsOf } from './guests'
 import { meOf } from './me'
 import { newId } from './newId'
 import { hasWords, quickFacts } from './quickFacts'
-import { saidOf, saidWhen } from './said'
+import { saidOf, saidWhen, whenOf } from './said'
 
 type Context = {
   env: CalendarEnv
@@ -52,14 +52,14 @@ function changing({ env, dispatch, occurrences }: Context) {
       return
     }
     const label = kind === 'move' ? 'moved' : 'resized'
-    requestEdit(occurrence, { label, patch: intervalToPatch(occurrence, interval, zone), said: saidWhen(label, occurrence.title, interval, env) })
+    requestEdit(occurrence, { label, patch: intervalToPatch(occurrence, interval, zone), said: saidWhen(label, occurrence.title, interval, env), when: whenOf(interval, env) })
   }
 
   const paint = (occurrence: Occurrence, color: string | null) => requestEdit(occurrence, { label: 'edited', patch: { color }, said: saidOf('edited', occurrence.title, env) })
 
   const accept = (occurrence: Occurrence, proposed: Proposed) => {
     const interval = intervalOf(proposed, zone, occurrence.allDay)
-    requestEdit(occurrence, { label: 'moved', patch: intervalToPatch(occurrence, interval, zone), said: saidWhen('moved', occurrence.title, interval, env) })
+    requestEdit(occurrence, { label: 'moved', patch: intervalToPatch(occurrence, interval, zone), said: saidWhen('moved', occurrence.title, interval, env), when: whenOf(interval, env) })
     dispatch({ type: 'popover', value: null })
   }
 

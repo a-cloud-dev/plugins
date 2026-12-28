@@ -21,7 +21,7 @@ const FAMILIES: Record<string, string[]> = {
   'column.': ['name', ...COLUMNS],
   'back.': ['ten', 'hour', 'yesterday', 'week'],
   'role.': ['view', 'edit', 'manage', 'owner'],
-  'party.': ['user', 'group'],
+  'party.': ['everyone', 'unknown'],
   'format.': ['vcard', 'google', 'outlook'],
   'format.short.': ['vcard', 'google', 'outlook'],
   'import.why.': ['unreadable', 'nameless', 'group', 'empty', 'invalid'],

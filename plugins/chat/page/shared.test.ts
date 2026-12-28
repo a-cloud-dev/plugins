@@ -63,7 +63,7 @@ test('a letter never leaves the room, only shortcuts with a second key do', () =
   expect(keyOf(pressed('ArrowDown', { altKey: true }))).toBe('next')
   expect(keyOf(pressed('ArrowUp', { altKey: true, shiftKey: true }))).toBe('previousUnread')
   expect(keyOf(pressed('2', { ctrlKey: true, shiftKey: true }))).toBe('chat')
-  expect(keyOf(pressed('A', { altKey: true, shiftKey: true }))).toBe('acceptVideo')
+  expect(keyOf(pressed('A', { altKey: true, shiftKey: true }))).toBe('accept')
   expect(keyOf(pressed('Escape', { shiftKey: true }))).toBe('readAll')
 })
 

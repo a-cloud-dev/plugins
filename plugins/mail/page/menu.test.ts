@@ -46,10 +46,12 @@ test('beside an open conversation the menu of another row leaves the open one al
   const beside = { ...frame, prefs: { ...frame.prefs, pane: 'beside' } }
   const page = await mail({ open, frame: beside }, (visit) => (visit.path === '/do' ? { value: {} } : {}))
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'menu', data: { id: '6', act: 'label' } })
-  await page.fire(page.find('CommandPicker', 'Label'), 'choose', 'l-trips')
+  await page.fire(page.find('ListItem', 'Trips'), 'check', true)
+  await page.press(page.find('Button', 'Done'))
   expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { act: 'label', talks: ['6'] } })
   await page.press(page.find('IconButton', 'Label'))
-  await page.fire(page.find('CommandPicker', 'Label'), 'choose', 'l-trips')
+  await page.fire(page.find('ListItem', 'Trips'), 'check', true)
+  await page.press(page.find('Button', 'Done'))
   expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { talks: ['5'] } })
 })
 

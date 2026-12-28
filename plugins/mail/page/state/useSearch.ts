@@ -1,6 +1,6 @@
-import { useCall, useRef, useShared, useState, useT } from '@a-cloud/ui'
+import { useCall, useEffect, useRef, useShared, useState, useT } from '@a-cloud/ui'
 import { post, remove, type GetPath } from '../generated.ts'
-import { fill } from '../shared/format.ts'
+import { addressTitle, fill, headline } from '../shared/format.ts'
 import { mailPath, morePath, placePath, type Where } from '../shared/paths.ts'
 import type { Contact, Listing, Row } from '../shared/types.ts'
 import { useGoing } from '../shared/visit.ts'
@@ -9,6 +9,7 @@ const MOST = 3
 const EARLIER = 5
 const LONGEST = 500
 const NAMED = 200
+const PART = 90
 const FROM = 'from-'
 const MAIL = 'mail-'
 const AGAIN = 'again-'
@@ -27,6 +28,8 @@ export function useSearch(where: Where, searched: string[], onCompose?: () => vo
   const [fresh, setFresh] = useShared<string[] | null>('searched', null)
   const earlier = fresh ?? searched
   const asked = useRef('')
+  const [typed, setTyped] = useState<string | null>(null)
+  useEffect(() => setTyped(null), [where.query, where.place])
 
   const clear = () => {
     asked.current = ''
@@ -48,6 +51,7 @@ export function useSearch(where: Where, searched: string[], onCompose?: () => vo
     void visit('get', query.trim() === '' ? placePath(where.place) : mailPath({ place: 'inbox', query: query.trim(), unread: false }))
   }
   const suggest = async (words: string) => {
+    setTyped(words)
     const text = words.trim()
     asked.current = text
     if (text.length < 2 || /[:"]/.test(text)) {
@@ -78,16 +82,17 @@ export function useSearch(where: Where, searched: string[], onCompose?: () => vo
     const one = people[at]
     if (id.startsWith(FROM) && one) find(`from:${one.address}`)
   }
-  const named = ({ name, address }: Contact) => (name === '' || name === address ? address : `${name} (${address})`)
+  const named = ({ name, address }: Contact) => (name === '' || name === address ? addressTitle(address, PART) : `${headline(name, PART)} (${addressTitle(address, PART)})`)
   const commands = [
     ...mails.map((one, at) => ({ id: `${MAIL}${at}`, label: `${one.subject} – ${one.people.map((name) => name || t('me')).join(', ')}`.slice(0, NAMED), icon: 'inbox' as const })),
-    ...people.map((one, at) => ({ id: `${FROM}${at}`, label: fill(t('search.of'), { name: named(one) }).slice(0, NAMED), icon: 'user' as const })),
+    ...people.map((one, at) => ({ id: `${FROM}${at}`, label: fill(t('search.of'), { name: named(one) }), icon: 'user' as const })),
     ...earlier.slice(0, EARLIER).map((words, at) => ({ id: `${AGAIN}${at}`, label: words.slice(0, NAMED), icon: 'search' as const })),
     ...(earlier.length > 0 ? [{ id: 'forget', label: t('search.forget'), icon: 'trash' as const }] : []),
     ...(onCompose ? [{ id: 'write', label: t('compose'), icon: 'edit' as const, keys: 'c' }] : []),
   ]
   return {
     isOpen,
+    start: typed ?? where.query,
     close: () => setOpen(false),
     find,
     told: {

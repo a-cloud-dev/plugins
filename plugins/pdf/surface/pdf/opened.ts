@@ -16,10 +16,10 @@ function workOf(surface: SurfaceArea<OpenFile>, session: Session): Pick<Opened, 
   const work = {
     name: surface.data.name,
     settled: () => session.settled(),
-    bytes: async () => {
-      const saved = await session.saved()
+    content: async (whole: boolean) => {
+      const saved = await session.saved(whole)
       stamp = saved.stamp
-      return saved.bytes
+      return saved
     },
     version: () => shelf.version,
     newer: () => shelf.newer(),

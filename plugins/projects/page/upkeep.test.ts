@@ -63,4 +63,5 @@ test('several fields are changed at once, own ones too, and an empty one is clea
   expect(changeOf(['status', 'resolution', 'affectedVersions'], { status: '10', resolution: 'Duplicate', affectedVersions: ['7'] }, { fields })).toEqual({ statusId: 10, patch: { resolution: 'Duplicate', affectedIds: [7] } })
   expect(changeOf(['affectedVersions'], {}, { fields })).toEqual({ patch: { affectedIds: [] } })
   expect(changeOf(['status'], {}, { fields })).toEqual({})
+  expect(changeOf(['components', 'versions', 'security'], { components: ['7', '8'], versions: ['2'] }, { fields })).toEqual({ patch: { componentIds: [7, 8], versionIds: [2], securityId: null } })
 })

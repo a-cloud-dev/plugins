@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 use acloud::db::statement;
 use acloud::prelude::*;
@@ -10,7 +11,7 @@ use crate::index;
 use crate::language::refuse;
 use crate::names::{Names, PersonRef};
 use crate::notify;
-use crate::social::{self, ReactionRow};
+use crate::social::{self, Given, ReactionRow};
 use crate::tables::{Comment, NewComment};
 
 const MOST_CHARACTERS: usize = 10_000;
@@ -20,6 +21,8 @@ const MOST_BYTES: usize = 48 * 1024;
 const MOST_LISTED: i64 = 400 * 1024;
 const LEARNT_AT_ONCE: i64 = 10;
 const MOST_ROWS: i64 = 600;
+const MOST_NAMED: usize = 500;
+const REGRET: Duration = Duration::from_secs(86_400);
 
 #[data]
 pub struct CommentInput {
@@ -66,7 +69,7 @@ type Row = (
 
 pub struct Remarks {
     rows: Vec<Row>,
-    reactions: BTreeMap<i64, Vec<ReactionRow>>,
+    reactions: BTreeMap<i64, Vec<Given>>,
     pub are_cut: bool,
 }
 
@@ -77,7 +80,7 @@ impl Remarks {
              FROM comment c JOIN (
                  SELECT id, coalesce(parent, id) AS thread, count(*) OVER () AS total,
                         sum(octet_length(body::text) + 600) OVER (ORDER BY coalesce(parent, id) DESC, id) AS size
-                 FROM comment WHERE page = $1) one ON one.id = c.id
+                 FROM comment WHERE page = $1 AND deleted_at IS NULL) one ON one.id = c.id
              WHERE one.size <= $2 ORDER BY one.thread DESC, c.id LIMIT $3",
         )
         .bind(page)
@@ -103,12 +106,17 @@ impl Remarks {
             .rows
             .iter()
             .flat_map(|row| [Some(&row.2), row.6.as_ref()]);
-        named.flatten()
+        let given = self.reactions.values().flatten();
+        let given = given.flat_map(|(_, _, _, people)| people);
+        named.flatten().chain(given.take(MOST_NAMED))
     }
 
     pub fn shown(mut self, names: &Names, me: &str) -> Vec<CommentRow> {
         let shown = self.rows.into_iter().map(|row| CommentRow {
-            reactions: self.reactions.remove(&row.0.get()).unwrap_or_default(),
+            reactions: social::shown(
+                self.reactions.remove(&row.0.get()).unwrap_or_default(),
+                names,
+            ),
             id: row.0,
             parent: row.1,
             mine: row.2 == me && row.11.is_none(),
@@ -146,7 +154,7 @@ pub fn add(access: &Access, page: Id, input: CommentInput) -> Result<Id> {
     access.require_open_space(found.page.space, Role::Comment)?;
     let said = check_body(&input.body)?;
     if let Some(parent) = input.parent {
-        let thread = Comment::get(parent)?;
+        let thread = kept(parent)?;
         if thread.page != page || thread.parent.is_some() {
             return Err(Error::not_found());
         }
@@ -172,6 +180,8 @@ pub fn add(access: &Access, page: Id, input: CommentInput) -> Result<Id> {
         origin: None,
         words: Some(index::line(&said)),
         said: Some(said),
+        deleted_at: None,
+        deleted_by: None,
     })?;
     tell(access, &found, &made)?;
     crate::live::text_changed(found.page.id)?;
@@ -208,6 +218,8 @@ pub fn keep(kept: Kept) -> Result<Id> {
         origin: Some(kept.origin),
         words: Some(index::line(&said)),
         said: Some(said),
+        deleted_at: None,
+        deleted_by: None,
     })?;
     Ok(made.id)
 }
@@ -227,7 +239,7 @@ fn tell(access: &Access, found: &PageAccess, made: &Comment) -> Result<()> {
     people.insert(page.owner.clone());
     if let Some(parent) = made.parent {
         let rows: Vec<(String,)> =
-            statement("SELECT DISTINCT author FROM comment WHERE id = $1 OR parent = $1")
+            statement("SELECT DISTINCT author FROM comment WHERE (id = $1 OR parent = $1) AND deleted_at IS NULL")
                 .bind(parent)
                 .rows()?;
         people.extend(rows.into_iter().map(|(author,)| author));
@@ -236,8 +248,13 @@ fn tell(access: &Access, found: &PageAccess, made: &Comment) -> Result<()> {
     notify::send(access, "comment", page, &page.title, &people)
 }
 
+pub fn kept(id: Id) -> Result<Comment> {
+    let one = Comment::find(id)?.filter(|one| one.deleted_at.is_none());
+    one.ok_or_else(Error::not_found)
+}
+
 fn load(access: &Access, id: Id) -> Result<(Comment, PageAccess)> {
-    let one = Comment::get(id)?;
+    let one = kept(id)?;
     let found = access.page(one.page, Role::View)?;
     access.require_open_space(found.page.space, Role::View)?;
     Ok((one, found))
@@ -289,9 +306,38 @@ pub fn delete(access: &Access, id: Id) -> Result<Id> {
     if one.author != access.me() && found.role < Role::Admin {
         return Err(Error::denied());
     }
-    Comment::delete(id)?;
+    statement(
+        "UPDATE comment SET deleted_at = $2, deleted_by = $3 WHERE (id = $1 OR parent = $1) AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .bind(Timestamp::now())
+    .bind(access.me().to_owned())
+    .execute()?;
     crate::live::text_changed(found.page.id)?;
     Ok(one.page)
+}
+
+pub fn bring_back(access: &Access, id: Id) -> Result<()> {
+    let one = Comment::find(id)?.filter(|one| one.deleted_by.as_deref() == Some(access.me()));
+    let one = one.ok_or_else(Error::not_found)?;
+    access.page(one.page, Role::View)?;
+    if let Some(parent) = one.parent {
+        kept(parent)?;
+    }
+    statement(
+        "UPDATE comment SET deleted_at = NULL, deleted_by = NULL WHERE (id = $1 OR parent = $1) AND deleted_at = $2",
+    )
+    .bind(id)
+    .bind(one.deleted_at)
+    .execute()?;
+    crate::live::text_changed(one.page)
+}
+
+pub fn forget_deleted() -> Result<()> {
+    statement("DELETE FROM comment WHERE deleted_at < $1")
+        .bind(Timestamp::now().minus(REGRET))
+        .execute()?;
+    Ok(())
 }
 
 pub fn resolve(access: &Access, id: Id, resolved: bool) -> Result<Id> {

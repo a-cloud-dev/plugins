@@ -38,7 +38,7 @@ fn record(row: &IssueRow, names: &Lookup) -> [String; 10] {
 
 fn written(rows: &[IssueRow], names: &Lookup) -> Option<String> {
     let header = [
-        "Key", "Type", "Summary", "Status", "Priority", "Assignee", "Labels", "Points", "Due",
+        "Key", "Type", "Title", "Status", "Priority", "Assignee", "Labels", "Points", "Due",
         "Parent",
     ];
     let lines = rows.iter().map(|row| record(row, names));
@@ -104,7 +104,7 @@ pub fn kept_for_now(made: &Blob) -> Result<()> {
 const COLUMNS: [Column; 14] = [
     column("Key", 11),
     column("Type", 12),
-    column("Summary", 60),
+    column("Title", 60),
     column("Status", 16),
     column("Priority", 10),
     column("Assignee", 20),

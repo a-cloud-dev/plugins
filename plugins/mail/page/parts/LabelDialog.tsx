@@ -1,17 +1,15 @@
 import { Button, Checkbox, ColourField, Dialog, Form, Row, TextField, useState, useT } from '@a-cloud/ui'
 import { post, put } from '../generated.ts'
+import { COLOURS, colourOf } from '../shared/colours.ts'
 import type { Teller } from '../shared/act.ts'
 import type { LabelRow } from '../shared/types.ts'
 
-type Props = { label?: LabelRow; labels: LabelRow[]; here: string; teller: Teller; onClose: () => void; onMade?: (label: LabelRow) => void }
-type Colour = Parameters<typeof ColourField>[0]['value']
+type Props = { label?: LabelRow; start?: string; labels: LabelRow[]; here: string; teller: Teller; onClose: () => void; onMade?: (label: LabelRow) => void }
 
-const COLOURS = ['blue', 'teal', 'green', 'amber', 'orange', 'red', 'pink', 'violet', 'indigo', 'gray'] as const
-
-export function LabelDialog({ label, labels, here, teller, onClose, onMade }: Props) {
+export function LabelDialog({ label, start = '', labels, here, teller, onClose, onMade }: Props) {
   const t = useT()
-  const [name, setName] = useState(label?.name ?? '')
-  const [colour, setColour] = useState<Colour>((label?.colour ?? 'blue') as Colour)
+  const [name, setName] = useState(label?.name ?? start)
+  const [colour, setColour] = useState(colourOf(label?.colour ?? 'blue'))
   const [hidden, setHidden] = useState(label?.hidden ?? false)
   const taken = labels.some((one) => one.keyword !== label?.keyword && one.name.toLowerCase() === name.trim().toLowerCase())
   const save = async () => {
@@ -31,7 +29,7 @@ export function LabelDialog({ label, labels, here, teller, onClose, onMade }: Pr
     <Dialog title={label ? t('label.edit') : t('label.new')} open onClose={onClose}>
       <Form onSubmit={() => void save()}>
         <TextField label={t('name')} hint={t('label.hint')} value={name} error={taken ? t('label.taken') : undefined} maxLength={60} onChange={setName} />
-        <ColourField label={t('colour')} value={colour} options={COLOURS.map((value) => ({ value, label: t(`colour.${value}`) }))} onChange={(next) => setColour(next as Colour)} />
+        <ColourField label={t('colour')} value={colour} options={COLOURS.map((value) => ({ value, label: t(`colour.${value}`) }))} onChange={(next) => setColour(colourOf(next))} />
         {label ? <Checkbox label={t('label.hide')} checked={hidden} onChange={setHidden} /> : null}
         <Row gap={2} align="end">
           <Button variant="text" onPress={onClose}>{t('cancel')}</Button>

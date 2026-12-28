@@ -25,10 +25,11 @@ export function writeTo({ source, startMs }: Pick<Occurrence, 'source' | 'startM
 }
 
 export type Span = { fromMs: number; toMs: number }
+export type Meeting = { event: string; startMs: number }
 export type BusyTimes = Map<string, BusyInterval[]>
 
-async function busyIn(ids: readonly string[], { fromMs, toMs }: Span): Promise<BusyPerson[]> {
-  const query = new URLSearchParams({ people: ids.join(','), from: String(Math.floor(fromMs / 1000)), to: String(Math.ceil(toMs / 1000)) })
+async function busyIn(ids: readonly string[], { fromMs, toMs }: Span, without: Meeting | null): Promise<BusyPerson[]> {
+  const query = new URLSearchParams({ people: ids.join(','), from: String(Math.floor(fromMs / 1000)), to: String(Math.ceil(toMs / 1000)), ...(without ? { event: without.event, at: String(Math.floor(without.startMs / 1000)) } : {}) })
   return call('get', `/busy?${query.toString()}`, listOf(having<BusyPerson>('id', 'intervals')))
 }
 
@@ -44,7 +45,7 @@ export function joinBusy(answers: readonly BusyPerson[]): BusyTimes {
   return times
 }
 
-export async function loadBusy(ids: readonly string[], spans: readonly Span[]): Promise<BusyTimes> {
+export async function loadBusy(ids: readonly string[], spans: readonly Span[], without: Meeting | null = null): Promise<BusyTimes> {
   const everyone = ['me', ...ids]
-  return joinBusy((await Promise.all(spans.filter((span) => span.toMs > span.fromMs).map((span) => busyIn(everyone, span)))).flat())
+  return joinBusy((await Promise.all(spans.filter((span) => span.toMs > span.fromMs).map((span) => busyIn(everyone, span, without)))).flat())
 }

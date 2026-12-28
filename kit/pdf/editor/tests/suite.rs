@@ -14,6 +14,9 @@ mod comments;
 #[path = "suite/content.rs"]
 mod content;
 #[cfg(test)]
+#[path = "suite/ends.rs"]
+mod ends;
+#[cfg(test)]
 #[path = "suite/fidelity.rs"]
 mod fidelity;
 #[cfg(test)]

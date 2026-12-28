@@ -56,7 +56,7 @@ test('a new issue can be an epic and is sent to its project', async () => {
   await page.press(page.find('NavAction', 'Create issue'))
 
   expect(page.find('Select', 'Type').props.options.map((option) => option.label)).toEqual(['Task', 'Epic'])
-  await page.change(page.find('TextField', 'Summary'), 'Launch')
+  await page.change(page.find('TextField', 'Title'), 'Launch')
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
   expect(page.visits.slice(-2)).toMatchObject([
     { method: 'post', path: '/WEB/issues', data: { issue: { typeId: 1, summary: 'Launch' } } },
@@ -157,7 +157,7 @@ test('the issue list sorts by a column and moves checked rows together', async (
   await page.fire(table, 'select', ['1', '2'])
 
   expect(page.visits.filter((entry) => entry.path.includes('issues')).map((entry) => decodeURIComponent(entry.path.replaceAll('+', ' ')))).toEqual(['/WEB/issues?q=labels = ports ORDER BY due DESC', '/WEB/issues?q=labels = ports&offset=50'])
-  expect(page.all('Text').flatMap((node) => node.children)).toContain('2 selected')
+  expect(page.find('SelectionBar').props.count).toBe(2)
   page.close()
 })
 

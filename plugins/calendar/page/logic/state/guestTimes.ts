@@ -12,11 +12,9 @@ export function slotOf(draft: EditorDraft, displayZone: string): Slot | null {
   return { fromMs: table.localToInstant(start * MS_MINUTE), toMs: table.localToInstant(end * MS_MINUTE) }
 }
 
-export function guestTime(spans: readonly BusyInterval[] | undefined, slot: Slot, own: Slot | null): GuestTime | null {
+export function guestTime(spans: readonly BusyInterval[] | undefined, slot: Slot): GuestTime {
   if (!spans) return 'unknown'
   const meets = spans.filter(({ start, end }) => start < slot.toMs && end > slot.fromMs)
-  const others = meets.filter(({ start, end }) => start !== own?.fromMs || end !== own.toMs)
-  if (others.some(({ status }) => status !== 'tentative')) return 'busy'
-  if (others.length > 0) return 'maybe'
-  return meets.length > 0 ? null : 'free'
+  if (meets.some(({ status }) => status !== 'tentative')) return 'busy'
+  return meets.length > 0 ? 'maybe' : 'free'
 }

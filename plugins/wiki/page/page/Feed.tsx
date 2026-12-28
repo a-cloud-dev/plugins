@@ -1,8 +1,10 @@
-import { Empty, List, ListItem, Row, Section, Stack, Tabs, ToggleChip, useT, useVisit } from '@a-cloud/ui'
-import { PeoplePicker } from '../dialogs/PeoplePicker.tsx'
+import { Empty, List, ListItem, PeopleField, Row, Section, Stack, Tabs, ToggleChip, useT, useVisit, type Person as Chip } from '@a-cloud/ui'
+import { chipOf, keyOf, partyOf, useParties, whoOf } from '../dialogs/parties.ts'
 import type { Act } from '../shared/act.ts'
 import { fill, named, when } from '../shared/format.ts'
-import type { Party, Person, Recent } from '../shared/types.ts'
+import type { Person, Recent } from '../shared/types.ts'
+
+const MOST_SHOWN = 100
 
 type Props = { show: string; pages: Recent[]; followed: Person[]; me: string; daily: boolean; act: Act }
 
@@ -25,20 +27,16 @@ function Entry({ page, isNews }: { page: Recent; isNews: boolean }) {
 
 function Followed({ people, me, act }: { people: Person[]; me: string; act: Act }) {
   const t = useT()
-  const parties: Party[] = people.map((person) => ({ kind: 'user', ...person }))
-  const follow = (person: Person, on: boolean) => void act.run('put', `/following/${person.id}`, { on }, fill(t(`follow.${on ? 'on' : 'off'}`), { name: person.name }))
-  return (
-    <Stack gap={2}>
-      {people.length === 0 ? null : (
-        <Row gap={2} wrap>
-          {people.map((person) => (
-            <ToggleChip key={person.id} label={person.name} pressed onChange={() => follow(person, false)} />
-          ))}
-        </Row>
-      )}
-      <PeoplePicker label={t('follow.add')} without={[...parties, { kind: 'user', id: me, name: '' }]} persons onPick={(party) => follow(party, true)} />
-    </Stack>
-  )
+  const search = useParties(chipOf, { persons: true, without: [keyOf({ kind: 'user', id: me })] })
+  const chips = people.slice(0, MOST_SHOWN).map((person) => chipOf(whoOf({ kind: 'user', ...person })))
+  const follow = (chip: Chip, on: boolean) => void act.run('put', `/following/${partyOf(chip).id}`, { on }, fill(t(`follow.${on ? 'on' : 'off'}`), { name: chip.title }))
+  const change = (next: Chip[]) => {
+    const added = next.find((one) => !one.typed && !chips.some((chip) => chip.id === one.id))
+    const gone = chips.find((chip) => !next.some((one) => one.id === chip.id))
+    if (added) follow(added, true)
+    else if (gone) follow(gone, false)
+  }
+  return <PeopleField label={t('follow.add')} value={chips} suggestedOnly {...(search.found ? { found: search.found } : {})} {...(search.failed ? { error: t('load.failed') } : {})} onSearch={search.onSearch} onChange={change} />
 }
 
 export function Feed({ show, pages, followed, me, daily, act }: Props) {

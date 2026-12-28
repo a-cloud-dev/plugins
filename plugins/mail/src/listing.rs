@@ -14,7 +14,7 @@ use crate::tables::{Mute, Snooze};
 use crate::twins::twins;
 
 pub const PAGE: u32 = 50;
-const MOST_TILES: usize = 4;
+const MOST_TILES: usize = 3;
 const PAGES_AT_ONCE: usize = 8;
 const ENOUGH: usize = 25;
 
@@ -31,6 +31,7 @@ pub struct Row {
     pub message: String,
     pub hits: Vec<String>,
     pub people: Vec<String>,
+    pub face: String,
     pub address: String,
     pub to: bool,
     pub drafts: u32,
@@ -43,6 +44,7 @@ pub struct Row {
     pub starred: bool,
     pub files: bool,
     pub tiles: Vec<Tile>,
+    pub further: u32,
     pub inbox: bool,
     pub muted: bool,
     pub at: Timestamp,
@@ -119,6 +121,11 @@ impl<'a> Sight<'a> {
         found
     }
 
+    fn face(&self, heads: &[&Head]) -> Option<String> {
+        let mut others = heads.iter().rev().filter(|head| !self.me.is(&head.address));
+        others.next().map(|head| people::sender(head))
+    }
+
     fn present<'h>(&self, heads: &[&'h Head]) -> Vec<&'h Head> {
         let here = heads.iter().filter(|head| !self.is_away(head));
         here.copied().collect()
@@ -162,6 +169,13 @@ impl<'a> Sight<'a> {
                 true => people::receivers(last),
                 false => self.participants(&kept),
             },
+            face: match to {
+                true => people::receivers(last)
+                    .into_iter()
+                    .next()
+                    .unwrap_or_default(),
+                false => self.face(&kept).unwrap_or_else(|| people::sender(last)),
+            },
             address: last.address.clone(),
             to,
             drafts: kept.iter().filter(|head| self.is_draft(head)).count() as u32,
@@ -174,6 +188,7 @@ impl<'a> Sight<'a> {
             starred: kept.iter().any(|head| head.starred),
             files: kept.iter().any(|head| head.files),
             tiles: tiles(&kept),
+            further: further(&kept),
             inbox: kept.iter().any(|head| head.is_in(inbox)),
             muted: self.muted.contains(&last.talk),
             at: last.at,
@@ -193,6 +208,11 @@ fn tiles(heads: &[&Head]) -> Vec<Tile> {
         })
     });
     files.take(MOST_TILES).collect()
+}
+
+fn further(heads: &[&Head]) -> u32 {
+    let all: usize = heads.iter().map(|head| head.enclosed.len()).sum();
+    u32::try_from(all.saturating_sub(MOST_TILES)).unwrap_or(u32::MAX)
 }
 
 fn shown_labels(heads: &[&Head]) -> Vec<String> {

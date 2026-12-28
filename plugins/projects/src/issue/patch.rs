@@ -182,13 +182,13 @@ fn assignment(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result
     let Some(wanted) = &patch.assignee_id else {
         return Ok(false);
     };
+    if *wanted == issue.assignee_id {
+        return Ok(false);
+    }
     let person = match wanted {
         Some(person) => Some(fields::assignee(issue.project_id, person)?),
         None => None,
     };
-    if person == issue.assignee_id {
-        return Ok(false);
-    }
     let names = Names::load(issue.assignee_id.iter().chain(&person).cloned())?;
     changes.note(
         "assignee",
@@ -246,18 +246,23 @@ fn tell(issue: &Issue, key: &str, reassigned: bool) -> Result<()> {
     )
 }
 
+pub fn rewrite(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<bool> {
+    basics(issue, patch, changes)?;
+    schedule(issue, patch, changes)?;
+    hierarchy(issue, patch, changes)?;
+    let reassigned = assignment(issue, patch, changes)?;
+    reporter(issue, patch, changes)?;
+    team(issue, patch, changes)?;
+    secrecy::change(issue, patch.security_id, changes)?;
+    Ok(reassigned)
+}
+
 pub fn apply(loaded: &mut Loaded, patch: &Patch) -> Result<()> {
     let mut issue = Issue::get(loaded.issue.id)?;
     let mut changes = Changes::default();
     let needs = layout::needs(patch.type_id.unwrap_or(issue.type_id))?;
     let before = gate::missing(&issue, &needs)?;
-    basics(&mut issue, patch, &mut changes)?;
-    schedule(&mut issue, patch, &mut changes)?;
-    hierarchy(&mut issue, patch, &mut changes)?;
-    let reassigned = assignment(&mut issue, patch, &mut changes)?;
-    reporter(&mut issue, patch, &mut changes)?;
-    team(&mut issue, patch, &mut changes)?;
-    secrecy::change(&mut issue, patch.security_id, &mut changes)?;
+    let reassigned = rewrite(&mut issue, patch, &mut changes)?;
     secrecy::still_seen(&issue)?;
     super::resolution::set(&mut issue, patch.resolution.as_ref(), &mut changes)?;
     super::catalogue::apply(&issue, patch, &mut changes)?;

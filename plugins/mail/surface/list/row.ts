@@ -1,5 +1,5 @@
 import { icon, type Glyph } from './icons.ts'
-import { made, marking, tagged } from './parts.ts'
+import { face, made, marking, tagged } from './parts.ts'
 import type { Action, ListData, ListRow, Tell } from './types.ts'
 
 const GLYPHS: Record<Action, Glyph> = { archive: 'archive', trash: 'trash', delete: 'trash', read: 'opened', snooze: 'clock', inbox: 'closed', unsnooze: 'clock' }
@@ -69,7 +69,7 @@ function box(row: ListRow, data: ListData, tell: Tell): HTMLElement {
   input.checked = data.chosen.includes(row.id)
   input.setAttribute('aria-label', `${data.words.choose}: ${row.subject}`)
   input.addEventListener('click', (event) => tell('choose', { id: row.id, shift: event.shiftKey }))
-  held.append(input)
+  held.append(face(row.face), input)
   return held
 }
 
@@ -97,7 +97,9 @@ function tiles(row: ListRow, tell: Tell): HTMLElement {
     button.addEventListener('click', () => tell('file', { id: row.id, act: tile.key }))
     held.append(button)
   }
-  if (row.more) held.append(made('span', 'more', row.more))
+  const alone = row.tiles.length - 1 + row.further
+  if (row.further > 0) held.append(made('span', 'more', `+${row.further}`))
+  if (alone > 0) held.append(made('span', 'more alone', `+${alone}`))
   return held
 }
 
@@ -120,7 +122,7 @@ function looks(row: ListRow, data: ListData): string {
   const names = ['row']
   if (row.unread) names.push('unread')
   if (data.chosen.includes(row.id)) names.push('chosen')
-  if (data.current === row.id) names.push('current')
+  if (data.led && data.current === row.id) names.push('current')
   if (data.open === row.id) names.push('open')
   return names.join(' ')
 }

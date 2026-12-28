@@ -1,6 +1,6 @@
 import type { Mark, Signal } from '@a-cloud/ui'
 import { laneOf, type Group } from './board-lanes.ts'
-import { assigneeMark, DAY_SECONDS, decimal, dueSignal, labelSignal, localDay, parentMark, priorityOf, shortDate, stateMarks, statusSignal, typeLook, typeMark, unusualPriority } from './model.ts'
+import { assigneeMark, DAY_SECONDS, decimal, dueSignal, isPressing, labelSignal, localDay, parentMark, priorityMark, priorityOf, shortDate, stateMarks, statusSignal, typeLook, typeMark } from './model.ts'
 import { hasOwn, isOwn, nameOf, writtenOwn } from './own-columns.ts'
 import type { BoardData, BoardSetup, Column, Config, IssueRow, IssueType, Placed } from './types.ts'
 
@@ -19,8 +19,6 @@ export type View = {
   canEdit: boolean
 }
 
-const PLAIN_FIELDS: readonly string[] = ['priority', 'points', 'due', 'parent', 'labels', 'age']
-
 export function viewOf(board: BoardData, config: Config, shown: Pick<View, 'issues' | 'grouping' | 't' | 'canEdit'>): View {
   return { ...shown, config, columns: board.columns, types: [...config.types, ...board.types], setup: board.setup, placed: new Map(board.placed.map((place) => [place.issue, place])), since: new Map(board.since.map(({ issue, at }) => [issue, at])) }
 }
@@ -37,7 +35,7 @@ function columnOf(view: View, issue: IssueRow): string | undefined {
 export function boardColumns(view: View) {
   const points = (id: string) => view.issues.reduce((sum, issue) => (columnOf(view, issue) === id ? sum + (issue.points ?? 0) : sum), 0)
   const titled = (column: Column) => {
-    const sum = Math.round(points(String(column.id)) * 10) / 10
+    const sum = view.setup.kind !== 'scrum' ? 0 : Math.round(points(String(column.id)) * 10) / 10
     return sum === 0 ? column.name : view.t(sum === 1 ? 'prj.board.points.one' : 'prj.board.points.other', { name: column.name, n: sum })
   }
   return view.columns.map((column) => ({
@@ -55,14 +53,14 @@ function labelMarks(labels: string[]): Mark[] {
   return shown.map((text) => ({ kind: 'text', text, tone: 'muted' }))
 }
 
-type Look = Pick<View, 'types' | 't'> & { since?: ReadonlyMap<number, number>; fields?: readonly string[] }
+type Look = Pick<View, 'types' | 't'> & { since?: ReadonlyMap<number, number>; fields: readonly string[] }
 
 const LETTERS = 120
 const RESTING_DAYS = 3
-const BELOW = ['parent', 'priority', 'start', 'due', 'updated', 'components', 'versions', 'sprint', 'team', 'reporter', 'labels']
-const ASIDE = ['age', 'points']
+const HIGH = 4
+const ORDER = ['priority', 'due', 'points', 'parent', 'start', 'updated', 'components', 'versions', 'sprint', 'team', 'reporter', 'labels', 'age']
 
-function details(view: Look, issue: IssueRow): { marks: Mark[]; aside: Mark[] } {
+function details(view: Look, issue: IssueRow): Mark[] {
   const date = (value: string | null, label: string): Mark[] => (value === null ? [] : [{ kind: 'tag', label: `${label}${shortDate(value, view.t)}`, icon: 'calendar' }])
   const parent = parentMark(issue)
   const days = Math.floor((Date.now() / 1000 - (view.since?.get(issue.id) ?? issue.createdAt)) / DAY_SECONDS)
@@ -74,30 +72,27 @@ function details(view: Look, issue: IssueRow): { marks: Mark[]; aside: Mark[] } 
     sprint: said(sprint),
     team: said(issue.teamName),
     reporter: said(reporter),
-    priority: unusualPriority(issue.priority, view.t),
+    priority: issue.priority < HIGH ? [] : [priorityMark(issue.priority, view.t(priorityOf(issue.priority).key))],
     points: issue.points === null ? [] : [{ kind: 'tag', label: decimal(issue.points, view.t) }],
     start: date(issue.startDate, '→ '),
-    due: date(issue.dueDate, '').map((mark) => ({ ...mark, ...dueSignal(issue) })),
+    due: date(isPressing(issue) ? issue.dueDate : null, '').map((mark) => ({ ...mark, ...dueSignal(issue) })),
     parent: parent === null ? [] : [parent],
     age: view.since === undefined || issue.resolved || days < RESTING_DAYS ? [] : [{ kind: 'dots', count: Math.min(days, MOST_DAYS), label: view.t('prj.card.days', { n: days }) }, { kind: 'text', text: view.t('prj.card.resting', { n: days }), tone: 'muted' }],
     labels: labelMarks(issue.labels),
     updated: [{ kind: 'text', text: shortDate(localDay(issue.updatedAt), view.t), tone: 'muted' }],
   }
-  const chosen = view.fields ?? PLAIN_FIELDS
-  const pick = (fields: readonly string[]) => fields.filter((field) => chosen.includes(field)).flatMap((field) => marks[field] ?? [])
-  const own = chosen.filter((field) => isOwn(field) && hasOwn(issue, field)).flatMap((field) => said(`${nameOf(field)}: ${writtenOwn(issue, field, view.t)}`.slice(0, LETTERS)))
-  return { marks: [...pick(BELOW), ...own], aside: pick(ASIDE) }
+  const own = view.fields.filter((field) => isOwn(field) && hasOwn(issue, field)).flatMap((field) => said(`${nameOf(field)}: ${writtenOwn(issue, field, view.t)}`.slice(0, LETTERS)))
+  return [...ORDER.filter((field) => view.fields.includes(field)).flatMap((field) => marks[field] ?? []), ...own]
 }
 
 export function cardOf(view: Look, issue: IssueRow) {
-  const { marks, aside } = details(view, issue)
+  const type = typeMark(view.types.find((entry) => entry.id === issue.typeId))
+  const face = issue.assigneeName === null ? [] : [assigneeMark(issue, view.t('prj.unassigned'))]
   return {
     id: String(issue.id),
     title: issue.summary.slice(0, 500),
     struck: issue.resolved,
-    leading: [typeMark(view.types.find((type) => type.id === issue.typeId)), { kind: 'text', text: issue.key, tone: 'muted' } as const, ...stateMarks(issue, view.t)],
-    trailing: [...aside, assigneeMark(issue, view.t('prj.unassigned'))],
-    marks,
+    marks: [type, { kind: 'text', text: issue.key, tone: 'muted' } as const, ...stateMarks(issue, view.t), ...details(view, issue), ...face],
   }
 }
 
@@ -114,7 +109,8 @@ export function colourOf(view: Pick<View, 'types' | 'setup' | 'placed'>, issue: 
 }
 
 export function boardCards(view: View) {
-  const look = { types: view.types, t: view.t, since: view.since, fields: view.setup.settings.cardFields }
+  const { kind, settings } = view.setup
+  const look = { types: view.types, t: view.t, since: view.since, fields: settings.cardFields.filter((field) => field !== 'points' || kind === 'scrum') }
   return view.issues.flatMap((issue) => {
     const column = columnOf(view, issue)
     if (column === undefined) return []

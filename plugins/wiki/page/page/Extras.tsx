@@ -1,7 +1,6 @@
-import { Hotkey, IconButton, List, ListItem, Row, SearchField, Section, Stack, Tag, Text, ToggleChip, useEffect, useRef, useState, useT } from '@a-cloud/ui'
+import { Hotkey, IconButton, List, ListItem, Reactions, Row, SearchField, Section, Stack, Tag, Text, ToggleChip, useEffect, useRef, useState, useT } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 import type { PageInfo, Reaction } from '../shared/types.ts'
-import { Reactions } from './Reactions.tsx'
 
 type LabelProps = { page: PageInfo; labels: string[]; space: string; reactions: Reaction[]; canEdit: boolean; act: Act }
 
@@ -60,7 +59,7 @@ export function Labels({ page, labels, space, reactions, canEdit, act }: LabelPr
           : labels.map((label) => <Tag key={label} label={label} icon="tag" to={`/search?label=${encodeURIComponent(label)}`} />)}
         {canEdit ? <IconButton icon={typing ? 'close' : 'tag'} label={t(typing ? 'close' : 'labels.edit')} onPress={() => setTyping(!typing)} /> : null}
         {canEdit ? <Hotkey keys="l" label={t('labels.edit')} onPress={() => setTyping(true)} /> : null}
-        <Reactions path={`/pages/${page.id}`} reactions={reactions} act={act} />
+        <Reactions given={reactions} onReact={(reaction) => void act.run('put', `/pages/${page.id}/reaction`, reaction)} />
       </Row>
       {typing ? <Labelling page={page} labels={labels} space={space} act={act} onClose={() => setTyping(false)} /> : null}
     </Stack>

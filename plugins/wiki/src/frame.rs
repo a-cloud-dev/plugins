@@ -1,9 +1,11 @@
+use acloud::pages::wants;
 use acloud::prelude::*;
 
 use crate::access::{Access, Role};
 use crate::shortcuts::{self, ShortcutView};
 use crate::tables::{Space, WikiPage};
 use crate::tree::{Node, ancestors, open_tree};
+use crate::wanted::{wants_tree, when};
 
 const MOST_SPACES: i64 = 300;
 
@@ -143,7 +145,7 @@ pub fn title_of(node: &Node) -> String {
 impl Frame {
     pub fn plain(access: &Access) -> Result<Self> {
         Ok(Self {
-            spaces: spaces(access, "", false)?,
+            spaces: when("frame", || spaces(access, "", false))?,
             space: None,
             page: None,
             post: false,
@@ -155,6 +157,9 @@ impl Frame {
 
     pub fn in_space(access: &Access, space: &Space) -> Result<Self> {
         let mut frame = Self::plain(access)?;
+        if !wants("frame") {
+            return Ok(frame);
+        }
         frame.enter(access, space.id)?;
         frame.shortcuts = shortcuts::list(access, space.id)?;
         frame.tree = open_tree(
@@ -174,6 +179,9 @@ impl Frame {
         match frame.spaces.iter().find(|space| space.id == page.space) {
             Some(space) => frame.show(space.clone()),
             None => frame.enter(access, page.space)?,
+        }
+        if !wants_tree() {
+            return Ok(frame);
         }
         frame.shortcuts = shortcuts::list(access, page.space)?;
         frame.page = Some(page.id);

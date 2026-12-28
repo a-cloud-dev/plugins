@@ -1,10 +1,11 @@
-import { useCall, useEffect, useRef, useState, useT, type Json } from '@a-cloud/ui'
+import { useRef, useShared, useState, useT, type Json } from '@a-cloud/ui'
 import { post } from '../generated.ts'
-import { mailPath, morePath, type Where } from '../shared/paths.ts'
+import { mailPath, type Where } from '../shared/paths.ts'
 import type { Teller } from '../shared/act.ts'
-import type { Act, Conversation, Listing, Mail, Row } from '../shared/types.ts'
+import type { Act, Conversation, Mail, Row } from '../shared/types.ts'
 import { changeOf, didWords, QUIET, type Change } from './deeds.ts'
 import { useGoing } from '../shared/visit.ts'
+import { useListing, type Stand } from './useListing.ts'
 
 const UNDO_SECONDS = 8
 
@@ -17,6 +18,8 @@ export type Mailbox = {
   chosen: string[]
   current: string
   setCurrent: (id: string) => void
+  isLed: boolean
+  lead: () => void
   choose: (ids: string[]) => void
   toggle: (id: string, range: boolean) => void
   loadMore: () => Promise<void>
@@ -29,45 +32,11 @@ export type Mailbox = {
   beside: (step: 1 | -1) => string
   show: (ids: string[], files: string) => Promise<void>
   refresh: () => Promise<void>
+  stand: Stand | null
+  setStand: (stand: Stand) => void
 }
 
 type Detail = { id: string; ids: string[]; files: string }
-type Added = { rows: Row[]; next: string | null; key: string }
-
-function useMore(view: Mail, where: Where) {
-  const call = useCall()
-  const key = `${where.place} ${where.query} ${where.unread}`
-  const [added, setAdded] = useState<Added | null>(null)
-  const loading = useRef(false)
-  const held = added?.key === key ? added : null
-  const next = held ? held.next : view.list.next
-  const load = async () => {
-    if (loading.current || !next) return
-    loading.current = true
-    const { data } = await call('get', morePath(where, next))
-    loading.current = false
-    if (!data) return
-    const found = data as unknown as Listing
-    setAdded((before) => ({ key, next: found.next, rows: [...(before?.key === key ? before.rows : []), ...found.rows] }))
-  }
-  const first = view.list.rows
-  const known = new Set(first.map((row) => row.id))
-  const rows = held ? [...first, ...held.rows.filter((row) => !known.has(row.id))] : first
-  return { rows, next, load }
-}
-
-function useChanges(list: Listing) {
-  const pending = useRef(0)
-  const [changes, setChanges] = useState<Record<string, Change>>({})
-  useEffect(() => {
-    if (pending.current === 0) setChanges({})
-  }, [list])
-  const put = (rows: Row[], of: (row: Row) => Change) => {
-    setChanges((before) => ({ ...before, ...Object.fromEntries(rows.map((row) => [row.id, { ...before[row.id], ...of(row) }])) }))
-  }
-  const drop = (ids: string[]) => setChanges((before) => Object.fromEntries(Object.entries(before).filter(([id]) => !ids.includes(id))))
-  return { pending, changes, put, drop }
-}
 
 const rangeOf = (rows: Row[], from: string, to: string): string[] => {
   const [a, b] = [rows.findIndex((row) => row.id === from), rows.findIndex((row) => row.id === to)]
@@ -102,8 +71,9 @@ function useWay(view: Mail) {
 
 function useRows(view: Mail, all: Row[], changes: Record<string, Change>) {
   const [chosen, choose] = useState<string[]>([])
-  const [pointed, setCurrent] = useState('')
+  const [pointed, setCurrent] = useShared('list.pointed', '')
   const [anchor, setAnchor] = useState('')
+  const [isLed, setLed] = useState(false)
   const rows = all.flatMap((row) => (changes[row.id]?.gone ? [] : [{ ...row, ...changes[row.id] }]))
   const current = [pointed, view.open?.id].find((id) => rows.some((row) => row.id === id)) ?? rows[0]?.id ?? ''
   const toggle = (id: string, range: boolean) => {
@@ -119,15 +89,14 @@ function useRows(view: Mail, all: Row[], changes: Record<string, Change>) {
     if (talks.includes(current)) setCurrent(after?.id ?? '')
     choose([])
   }
-  return { rows, current, setCurrent, chosen: chosen.filter((id) => rows.some((row) => row.id === id)), choose, toggle, passOn }
+  return { rows, current, setCurrent, isLed, lead: () => setLed(true), chosen: chosen.filter((id) => rows.some((row) => row.id === id)), choose, toggle, passOn }
 }
 
 export function useMailbox(view: Mail, teller: Teller): Mailbox {
   const t = useT()
   const { where, openId, go, goTo, refresh, show } = useWay(view)
   const [wanted, setWanted] = useState('')
-  const { rows: all, next, load } = useMore(view, where)
-  const { pending, changes, put, drop } = useChanges(view.list)
+  const { rows: all, next, load, pending, changes, put, drop, stand, setStand } = useListing(view, where)
   const { passOn, ...list } = useRows(view, all, changes)
   const { rows } = list
   const beside = (step: 1 | -1): string => rows[rows.findIndex((row) => row.id === openId) + step]?.id ?? ''
@@ -138,14 +107,15 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
     go(view.frame.prefs.after === 'next' ? (rows.slice(at + 1).find((row) => !talks.includes(row.id))?.id ?? '') : '')
     return true
   }
-  const offer = ({ act, talks, name = '' }: Deed, undo: Json) => {
+  const offer = (deed: Deed, undo: Json) => {
+    const { act, talks } = deed
     const back = async () => {
       const done = await teller.ask('post', post('/undo'), undo as object)
       drop(talks)
       await refresh()
       return done !== null
     }
-    const words = didWords(t, act, talks.length, name)
+    const words = didWords(t, deed, talks.length)
     if (act === 'delete' || act === 'unsnooze') teller.say(words)
     else teller.offer({ words, run: back, seconds: UNDO_SECONDS, quiet: QUIET.includes(act) && talks.length === 1 })
   }
@@ -175,7 +145,7 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
     setWanted(file)
     goTo(id, [file.slice(0, file.lastIndexOf('-'))], file)
   }
-  return { ...list, where, more: next !== null, loadMore: load, act, open, openFile, wanted, found: () => setWanted(''), close: () => go(''), beside, show, refresh }
+  return { ...list, where, more: next !== null, loadMore: load, act, open, openFile, wanted, found: () => setWanted(''), close: () => go(''), beside, show, refresh, stand, setStand }
 }
 
 export const shownIds = (open: Conversation | null): string[] => (open?.messages ?? []).filter((message) => message.body !== null).map((message) => message.id)

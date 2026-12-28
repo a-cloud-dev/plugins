@@ -47,7 +47,6 @@ export function FieldSet({ fields, extras, fresh, newest, onChange }: Props) {
       {has('chats') ? list('chats') : null}
       {has('relations') ? list('relations') : null}
       {has('custom') ? list('custom') : null}
-      <TextField label={t('field.notes')} multiline value={fields.notes} onChange={(notes) => onChange({ notes })} />
     </Stack>
   )
 }

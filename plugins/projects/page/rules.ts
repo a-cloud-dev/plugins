@@ -24,6 +24,9 @@ const action = (kind: string, argument = ''): RuleAction => ({ kind, argument })
 export const step = (actions: RuleAction[], rest: Partial<RuleStep> = {}): RuleStep => ({ scope: 'issue', query: '', otherwise: false, actions, ...rest })
 
 const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+const IN_DAYS: readonly string[] = ['due', 'start']
+export const countsDays = (rule: Draft): boolean => rule.steps.some((one) => one.actions.some(({ kind, argument }) => IN_DAYS.includes(kind) || argument.includes('{today')))
+
 export const HOURS = Array.from({ length: 24 }, (_, hour) => ({ value: String(hour), label: `${String(hour).padStart(2, '0')}:00` }))
 export const EMPTY: Draft = { name: '', event: 'created', also: [], toStatusId: null, field: null, query: '', enabled: true, steps: [step([action('label')])], days: [], hour: 9, zone: ZONE, projects: [] }
 

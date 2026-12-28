@@ -6,31 +6,62 @@ use acloud::prelude::*;
 use crate::access::{Access, Role};
 use crate::grants::{self, GrantInput};
 use crate::restrictions::{self, NamedParty, Party, RestrictionInput};
-use crate::tables::WikiPage;
+use crate::tables::{Space, WikiPage};
 
 pub struct Missing {
     pub space: bool,
     pub pages: BTreeMap<Id, String>,
 }
 
-fn is_named(guard: Id, person: &str) -> Result<bool> {
+fn is_named(guard: Id, kind: &str, id: &str) -> Result<bool> {
     let found: Option<(bool,)> = statement(
         "SELECT EXISTS (SELECT 1 FROM restriction_member WHERE restriction = $1
-             AND (grantee_kind = 'everyone' OR grantee_kind = 'user' AND grantee = $2))",
+             AND (grantee_kind = 'everyone' OR grantee_kind = $3 AND grantee = $2))",
     )
     .bind(guard)
-    .bind(person.to_owned())
+    .bind(id.to_owned())
+    .bind(kind.to_owned())
     .one()?;
     Ok(found == Some((true,)))
 }
 
-pub fn missing(access: &Access, page: &WikiPage, person: &str) -> Result<Missing> {
-    let guards: Vec<(Id, Id, String)> = statement(
+fn guards_of(page: Id) -> Result<Vec<(Id, Id, String)>> {
+    statement(
         "SELECT r.id, p.id, p.title FROM guard g JOIN restriction r ON r.id = g.restriction
          JOIN wiki_page p ON p.id = r.page WHERE g.page = $1 AND g.kind = 'view' ORDER BY r.id",
     )
-    .bind(page.id)
-    .rows()?;
+    .bind(page)
+    .rows()
+}
+
+fn role_of(access: &Access, space: Id, group: &str) -> Result<Option<Role>> {
+    if access.role_in(space) != Some(Role::Admin) {
+        return Ok(Some(Role::View));
+    }
+    let shares = Space::item(space).shares()?.into_iter();
+    let theirs = shares.filter(|share| match &share.grantee {
+        Grantee::Group(id) => id == group,
+        grantee => *grantee == Grantee::Everyone,
+    });
+    Ok(theirs.filter_map(|share| Role::of(&share.actions)).max())
+}
+
+pub fn missing_as_group(access: &Access, page: &WikiPage, group: &str) -> Result<Missing> {
+    let role = role_of(access, page.space, group)?;
+    let mut pages = BTreeMap::new();
+    if role != Some(Role::Admin) {
+        for (guard, page, title) in guards_of(page.id)? {
+            if !is_named(guard, "group", group)? {
+                pages.insert(page, title);
+            }
+        }
+    }
+    let space = role.is_none();
+    Ok(Missing { space, pages })
+}
+
+pub fn missing(access: &Access, page: &WikiPage, person: &str) -> Result<Missing> {
+    let guards = guards_of(page.id)?;
     let guard = guards.iter().map(|(guard, _, _)| *guard);
     let keys: Vec<Id> = guard.filter(|guard| access.holds(*guard)).collect();
     let theirs = Access::in_space((person, ""), page.space, &keys)?;
@@ -43,7 +74,7 @@ pub fn missing(access: &Access, page: &WikiPage, person: &str) -> Result<Missing
     }
     let mut pages = BTreeMap::new();
     for (guard, page, title) in guards {
-        if !theirs.holds(guard) && !is_named(guard, person)? {
+        if !theirs.holds(guard) && !is_named(guard, "user", person)? {
             pages.insert(page, title);
         }
     }
@@ -67,18 +98,17 @@ impl Missing {
         &self,
         access: &Access,
         page: &WikiPage,
-        (person, role): (&str, Role),
+        (party, role): (&Party, Role),
     ) -> Result<()> {
-        let party = Party {
-            kind: "user".to_owned(),
-            id: person.to_owned(),
-        };
         for page in self.pages.keys() {
-            open_to(access, *page, &party)?;
+            open_to(access, *page, party)?;
         }
         if self.space {
-            let role = Some(role);
-            grants::set(access, page.space, &GrantInput { party, role })?;
+            let input = GrantInput {
+                party: party.clone(),
+                role: Some(role),
+            };
+            grants::set(access, page.space, &input)?;
         }
         Ok(())
     }

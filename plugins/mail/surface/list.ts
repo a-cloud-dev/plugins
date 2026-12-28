@@ -5,6 +5,7 @@ import { askNear, blank, learn, type Known } from './list/known.ts'
 import { hearMenu } from './list/menu.ts'
 import { isKey } from './list/parts.ts'
 import { drawRow, heading } from './list/row.ts'
+import { standAgain, telling } from './list/stand.ts'
 import { swipes } from './list/swipe.ts'
 import type { ListData, ListRow, Tell } from './list/types.ts'
 
@@ -19,7 +20,7 @@ type Shown = Map<string, { print: string; line: HTMLLIElement }>
 
 const print = (data: ListData, id: string, row: ListRow | undefined): string => {
   if (!row) return id
-  return JSON.stringify([row, data.chosen.includes(row.id), data.current === row.id, data.open === row.id, data.previews, data.marked, data.acts, data.swipe, data.words.star])
+  return JSON.stringify([row, data.chosen.includes(row.id), data.current === row.id && [data.led], data.open === row.id, data.previews, data.marked, data.acts, data.swipe, data.words.star])
 }
 
 function linesOf(data: ListData, drawn: Shown, known: Known): HTMLElement[] {
@@ -83,7 +84,7 @@ export default function draw(surface: SurfaceArea<ListData>): void {
   let known: Known = new Map()
   let asked = 0
   let current = ''
-  const tell: Tell = (type, data = '') => surface.send(type, data)
+  const tell = telling(list, (type, data = '') => surface.send(type, data))
 
   const drawAll = (data: ListData) => {
     const focused = document.activeElement !== document.body
@@ -113,13 +114,19 @@ export default function draw(surface: SurfaceArea<ListData>): void {
   }
 
   list.addEventListener('scroll', look, { passive: true })
+  list.addEventListener('focusin', (event) => {
+    if (!surface.data.led && event.target instanceof Element && event.target.matches('.main:focus-visible')) tell('lead')
+  })
   followWidth()
   hearKeys(tell)
   hearHold(list, () => surface.data, tell)
-  hearMenu(list, () => surface.data, (id) => known.get(id), tell)
+  hearMenu(list, surface, (id) => known.get(id), tell)
   surface.onData((data) => {
     if (data.order.length < asked) asked = 0
     drawAll(data)
   })
   drawAll(surface.data)
+  const { stand, current: aimed } = surface.data
+  standAgain(list, stand, shown.get(stand?.id ?? '')?.line)
+  keep(shown.get(aimed)?.line)
 }

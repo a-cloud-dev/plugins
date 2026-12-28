@@ -32,7 +32,9 @@ pub fn by_title(access: &Access, asked: &Asked) -> Result<Vec<Found>> {
     let query: String = asked.q.trim().to_lowercase().chars().take(200).collect();
     let rows: Vec<Row> = access
         .ask(crate::visible!(
-            "SELECT p.id, p.title, coalesce(q.title, ''), s.name, s.id
+            "SELECT p.id, p.title, CASE WHEN ",
+            crate::sees!("q"),
+            " THEN q.title ELSE '' END, s.name, s.id
              FROM wiki_page p JOIN space s ON s.id = p.space LEFT JOIN wiki_page q ON q.id = p.parent
              WHERE p.state = 'current' AND s.archived_at IS NULL AND p.published IS NOT NULL
                AND strpos(lower(p.title), $5) > 0 AND ",
@@ -52,7 +54,9 @@ pub fn places(access: &Access, asked: &PlaceQuery) -> Result<Vec<Found>> {
     let rows: Vec<Row> = access
         .ask(crate::visible_with!(
             "down AS (SELECT $7::bigint AS id UNION ALL SELECT w.id FROM wiki_page w JOIN down ON w.parent = down.id)
-             SELECT p.id, p.title, coalesce(q.title, ''), s.name, s.id
+             SELECT p.id, p.title, CASE WHEN ",
+            crate::sees!("q"),
+            " THEN q.title ELSE '' END, s.name, s.id
              FROM wiki_page p JOIN space s ON s.id = p.space LEFT JOIN wiki_page q ON q.id = p.parent
              WHERE p.state = 'current' AND s.archived_at IS NULL AND p.published IS NOT NULL AND NOT p.is_post
                AND strpos(lower(p.title), $5) > 0

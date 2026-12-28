@@ -19,7 +19,11 @@ type Uses = {
   ask: (asked: Asked) => void
   answer: (kind: Answer) => void
   openRow: (id: string) => void
-  onHelp: () => void
+}
+
+function shownFirst({ view, box }: Uses, keys: Keys): Keys {
+  if (view.open || box.isLed || box.chosen.length > 0) return keys
+  return Object.fromEntries(Object.keys(keys).map((key) => [key, box.lead]))
 }
 
 function walking({ view, box, listed, openRow }: Uses): Keys {
@@ -77,17 +81,15 @@ export function useKeys(uses: Uses): Keys {
   const { frame, open } = view
   const newest = open?.messages.findLast((one) => !one.draft && !one.leaving)
   const several = (newest?.to.length ?? 0) + (newest?.cc.length ?? 0) > 1
+  const { u, ...steps } = walking(uses)
+  const { x, ...picks } = choosing(uses)
   const go = (name: string) => () => void visit('get', placePath(name))
   return {
-    ...walking(uses),
-    ...choosing(uses),
-    ...acting(uses),
+    ...shownFirst(uses, { ...steps, x, ...acting(uses), r: () => answer(frame.prefs.reply_all && several ? 'all' : 'reply'), a: () => answer('all'), f: () => answer('forward') }),
+    ...picks,
+    u,
     c: onCompose,
-    r: () => answer(frame.prefs.reply_all && several ? 'all' : 'reply'),
-    a: () => answer('all'),
-    f: () => answer('forward'),
     z: () => void teller.takeBack(),
-    '?': uses.onHelp,
     'g i': go('inbox'),
     'g s': go('starred'),
     'g b': go('snoozed'),

@@ -6,6 +6,12 @@
 .only-small .welcome{padding:32px 16px;text-align:center;color:var(--muted-foreground)}
 .rail{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--border)}
 .list-head{display:flex;align-items:center;gap:4px;height:56px;padding:0 8px 0 14px}
+.list-head i{flex:1}
+.desk.beside{grid-template-columns:minmax(0,1fr)}
+.beside .rail{border:0}
+.beside .list-head{height:40px;padding:0 0 0 8px}
+.desk.beside .list-head .wide{display:block}
+.beside .groups{padding-inline:0}
 .list-head h1{flex:1;margin-left:8px;font-size:17px;font-weight:650}
 .own{position:relative;display:block;border-radius:50%}
 .own .face{width:28px;height:28px;font-size:11px}
@@ -184,7 +190,7 @@ h2 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 .desk{grid-template-columns:minmax(0,1fr)}
 .opened .rail,.desk>.choose{display:none}
 .rail{border:0}
-.groups{padding-bottom:88px}
+.desk:not(.beside) .groups{padding-bottom:88px}
 .only-small{display:block;margin-left:-8px}
 .split .main{display:none}
 .split{grid-template-columns:minmax(0,1fr)}
@@ -199,7 +205,7 @@ h2 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 .bubbles .message.head:not(.mine) .toolbar{top:-10px}
 }
 @media(pointer:coarse){
-.hint,.choice kbd{display:none}
+.hint{display:none}
 .act{display:none}
 .conv{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .chip{height:32px;padding:0 12px}

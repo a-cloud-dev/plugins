@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { makeEvent } from '../engine/build'
 import type { Participant } from '../engine/model'
-import { guestsReached, isLedBy } from './reached'
+import { guestsLeft, guestsReached, isLedBy } from './reached'
 
 const person = (email: string, more: Partial<Participant> = {}): Participant => ({ name: email, email, roles: ['attendee'], participationStatus: 'accepted', kind: 'individual', ...more })
 const me = person('mara', { roles: ['owner'] })
@@ -33,4 +33,11 @@ test('what only concerns oneself, or is new or gone, is told to nobody as a chan
 
 test('a meeting is led by whoever invited', () => {
   expect([isLedBy(meeting([me, person('oskar')]), ['mara']), isLedBy(meeting([person('mara'), person('oskar', { roles: ['owner'] })]), ['mara']), isLedBy(meeting([]), ['mara'])]).toEqual([true, false, false])
+})
+
+test('a deleted meeting is called off for its guests, a declined one of somebody else is not', () => {
+  const gone = (participants: Participant[]) => [{ id: 'a', before: meeting(participants), after: null }]
+  expect(guestsLeft(gone([me, person('oskar'), person('dan@example.org')]), ['mara'], true)).toBe(2)
+  expect(guestsLeft(gone([me, person('oskar'), person('dan@example.org')]), ['mara'], false)).toBe(1)
+  expect(guestsLeft(gone([person('mara'), person('oskar', { roles: ['owner'] }), person('priya')]), ['mara'], true)).toBe(0)
 })

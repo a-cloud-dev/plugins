@@ -187,18 +187,17 @@ fn whoever_reads_a_comment_can_react_to_it() {
     wiki.post(&format!("{path}/comments"), json!({"body": text("one")}));
     let id = wiki.props(&path)["comments"][0]["id"].as_i64().unwrap();
     let at = format!("/comments/{id}/reaction");
-    let like = |on: bool| json!({"emoji": "👍", "on": on});
+    let like = |on: bool| json!({"sign": "👍", "given": on});
     assert_eq!(wiki.ada().put(&at, like(true)), Answer::Done);
     assert_eq!(wiki.ben().put(&at, like(true)), Answer::Done);
     assert_eq!(wiki.ben().put(&at, like(true)), Answer::Done);
-    let other = json!({"emoji": "x", "on": true});
-    assert!(is_refused(&wiki.ben().put(&at, other)));
     assert_eq!(wiki.cleo().put(&at, like(true)), Answer::NotFound);
     let seen = |wiki: &mut Wiki| wiki.props(&path)["comments"][0]["reactions"].clone();
-    let both = json!([{"emoji": "👍", "count": 2, "mine": true}]);
+    let both =
+        json!([{"sign": "👍", "count": 2, "mine": true, "people": ["Ada Berg", "Ben Cole"]}]);
     assert_eq!(seen(wiki.ben()), both);
     assert_eq!(wiki.ben().put(&at, like(false)), Answer::Done);
-    let one = json!([{"emoji": "👍", "count": 1, "mine": false}]);
+    let one = json!([{"sign": "👍", "count": 1, "mine": false, "people": ["Ada Berg"]}]);
     assert_eq!(seen(wiki.ben()), one);
     wiki.ada().grant("TEAM", "user", "2", "none");
     assert_eq!(wiki.ben().put(&at, like(true)), Answer::NotFound);

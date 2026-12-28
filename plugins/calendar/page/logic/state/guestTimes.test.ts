@@ -8,20 +8,14 @@ const span = (start: number, end: number, status: BusyInterval['status'] = 'busy
 const slot = { fromMs: 100, toMs: 200 }
 
 test('a guest is busy, maybe busy or free at the time of the event', () => {
-  expect(guestTime([span(150, 300)], slot, null)).toBe('busy')
-  expect(guestTime([span(150, 300, 'tentative')], slot, null)).toBe('maybe')
-  expect(guestTime([span(150, 160, 'tentative'), span(170, 180)], slot, null)).toBe('busy')
-  expect(guestTime([span(0, 100), span(200, 300)], slot, null)).toBe('free')
+  expect(guestTime([span(150, 300)], slot)).toBe('busy')
+  expect(guestTime([span(150, 300, 'tentative')], slot)).toBe('maybe')
+  expect(guestTime([span(150, 160, 'tentative'), span(170, 180)], slot)).toBe('busy')
+  expect(guestTime([span(0, 100), span(200, 300)], slot)).toBe('free')
 })
 
 test('whoever does not share the free times is never called free', () => {
-  expect(guestTime(undefined, slot, null)).toBe('unknown')
-})
-
-test('the event itself does not make its guest busy, and nothing is claimed about its own time', () => {
-  expect(guestTime([span(100, 200)], slot, slot)).toBe(null)
-  expect(guestTime([span(100, 200), span(190, 250)], slot, slot)).toBe('busy')
-  expect(guestTime([span(100, 200)], { fromMs: 300, toMs: 400 }, slot)).toBe('free')
+  expect(guestTime(undefined, slot)).toBe('unknown')
 })
 
 test('the time is taken in the zone of the event, a whole day has none', () => {

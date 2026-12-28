@@ -89,6 +89,35 @@ fn a_file_changed_by_someone_else_is_never_overwritten() -> acloud::Result<()> {
     Ok(())
 }
 
+fn save_end(app: &mut TestApp, file: &str, terms: (&Value, u64), end: &[u8]) -> Value {
+    app.stand_ins().attach("Trip.pdf", TYPE, end);
+    let (version, kept) = terms;
+    props(app.visit(
+        Method::Post,
+        &format!("/edit/{file}/save"),
+        &json!({ "version": version, "kept": kept }),
+    ))
+}
+
+#[test]
+fn only_the_end_is_written_and_what_does_not_fit_asks_for_the_whole_file() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = opened(&mut app, "Trip.pdf", true);
+    let before = props(app.visit(Method::Get, &format!("/edit/{file}"), &json!({})));
+
+    let saved = save_end(&mut app, &file, (&before["version"], 3), b"END");
+    let beyond = save_end(&mut app, &file, (&saved["version"], 99), b"END");
+    let stale = save_end(&mut app, &file, (&before["version"], 3), b"OLD");
+
+    let outcomes = [&saved, &beyond, &stale].map(|answer| answer["outcome"].clone());
+    assert_eq!(outcomes, ["saved", "whole", "conflict"]);
+    assert_eq!(
+        app.stand_ins().file_versions(&file).last(),
+        Some(&b"firEND".to_vec())
+    );
+    Ok(())
+}
+
 #[test]
 fn exports_lie_beside_and_are_not_recent_files() -> acloud::Result<()> {
     let mut app = started()?;

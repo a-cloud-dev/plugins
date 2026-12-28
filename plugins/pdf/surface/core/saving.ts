@@ -1,18 +1,16 @@
 import type { Json } from '@a-cloud/ui/protocol'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { Pace } from './pace.ts'
 import { Store } from './store.ts'
 
 export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'refused' | 'failed' | 'locked'
 
-type Work = { name: string; settled: () => Promise<unknown>; bytes: () => Promise<Uint8Array<ArrayBuffer>>; version: () => string; kept: (version: string) => void; newer: () => Promise<boolean> }
+export type Content = { bytes: Uint8Array<ArrayBuffer>; kept: number }
+type Work = { name: string; settled: () => Promise<unknown>; content: (whole: boolean) => Promise<Content>; version: () => string; kept: (version: string) => void; newer: () => Promise<boolean> }
 type Answer = { outcome: string; version: string | null }
 
 const REST_MS = 500
 const LONGEST_MS = 3000
-const SHARE = 5
-const LONGEST_PAUSE_MS = 30_000
-const SHORTEST_PAUSE_MS = 2000
-const BYTES_A_SECOND = 2_500_000
 const AGAIN_MS = 15_000
 const TRIES = 5
 const OVER: readonly string[] = ['conflict', 'refused'] satisfies SaveState[]
@@ -27,7 +25,8 @@ export class Saving {
   readonly made = new Store<{ here: boolean; waiting: Made | null; given: string | null }>({ here: false, waiting: null, given: null })
   private changedAt = 0
   private freeAt = 0
-  private size = 0
+  private pace = new Pace()
+  private last = { size: 0, kept: 0 }
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
   private running: Promise<void> | null = null
@@ -70,15 +69,15 @@ export class Saving {
     this.line(async () => void (await this.work.newer()))
   }
 
-  async upload(): Promise<string> {
-    const bytes = await this.work.bytes()
-    this.size = bytes.byteLength
-    return this.sent(this.work.name, bytes)
+  private async upload(whole: boolean): Promise<{ upload: string; kept: number | null }> {
+    const { bytes, kept } = await this.work.content(whole)
+    this.last = { size: kept + bytes.byteLength, kept }
+    return { upload: await this.sent(this.work.name, bytes), kept: kept || null }
   }
 
   async copy(failed: Told): Promise<void> {
     try {
-      this.surface.send('copy', { uploads: [await this.upload()] })
+      this.surface.send('copy', { uploads: [(await this.upload(true)).upload] })
     } catch (cause) {
       failed(cause)
     }
@@ -143,7 +142,7 @@ export class Saving {
     this.store.set({ state: 'saving' })
     const began = Date.now()
     const { outcome, version } = await this.together()
-    this.freeAt = this.nextAfter(began)
+    this.freeAt = this.pace.after({ ...this.last, began, ended: Date.now(), isTaken: outcome === 'saved' })
     if (outcome === 'saved') {
       this.work.kept(version ?? this.work.version())
       this.store.set({ state: 'saved' })
@@ -155,18 +154,17 @@ export class Saving {
     this.plan(AGAIN_MS)
   }
 
-  private nextAfter(began: number): number {
-    const now = Date.now()
-    const slow = Math.min(began + SHARE * (now - began), now + LONGEST_PAUSE_MS)
-    return Math.max(slow, now + Math.max(SHORTEST_PAUSE_MS, (this.size / BYTES_A_SECOND) * 1000))
+  private async send(): Promise<Answer> {
+    const answer = await this.sending(false)
+    return answer.outcome === 'whole' ? this.sending(true) : answer
   }
 
-  private async send(): Promise<Answer> {
+  private async sending(whole: boolean): Promise<Answer> {
     try {
-      const upload = await this.upload()
+      const { upload, kept } = await this.upload(whole)
       return await new Promise<Answer>((resolve) => {
         this.answer = resolve
-        this.surface.send('save', { uploads: [upload], version: this.work.version() } satisfies Json)
+        this.surface.send('save', { uploads: [upload], version: this.work.version(), kept } satisfies Json)
       })
     } catch {
       return FAILED

@@ -1,7 +1,7 @@
 import { useT, type Doc } from '@a-cloud/ui'
 import { remove } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
-import { fill } from '../shared/format.ts'
+import { addressTitle, fill } from '../shared/format.ts'
 import { isAddress } from '../shared/people.ts'
 import type { Conversation, Frame, Message, Sent } from '../shared/types.ts'
 import { useDraft, type SaveState } from './useDraft.ts'
@@ -18,6 +18,7 @@ export type Compose = {
   uploads: number
   fileCount: () => number
   set: (changes: Partial<Writing>) => void
+  show: (heads: Partial<Pick<Writing, 'copies' | 'blind' | 'renamed'>>) => void
   setBody: (body: Doc) => void
   attach: (files: Upload[]) => void
   attachDrive: (id: number) => void
@@ -28,9 +29,9 @@ export type Compose = {
   send: (at: Date | null) => Promise<boolean>
 }
 
-type Changing = Pick<Compose, 'set' | 'setBody' | 'attach' | 'attachDrive'>
+type Changing = Pick<Compose, 'set' | 'show' | 'setBody' | 'attach' | 'attachDrive'>
 
-function changing({ latest, running, dropped, files, drive, touch, redraw }: ReturnType<typeof useDraft>): Changing {
+function changing({ latest, running, dropped, files, drive, put, touch, redraw }: ReturnType<typeof useDraft>): Changing {
   return {
     set: (changes) => {
       const held = latest.current
@@ -38,6 +39,9 @@ function changing({ latest, running, dropped, files, drive, touch, redraw }: Ret
       if (changes.kept && running.current) dropped.current = held.kept.filter((file) => !changes.kept?.includes(file)).map((file) => file.name)
       touch({ ...held, ...changes })
       if (changes.body) redraw()
+    },
+    show: (heads) => {
+      if (latest.current) put({ ...latest.current, ...heads })
     },
     setBody: (body) => {
       if (latest.current) touch({ ...latest.current, body })
@@ -64,7 +68,7 @@ export function useCompose({ frame, teller, refresh, begun, onSent }: Uses): Com
     const held = latest.current
     if (!held || state === 'clean') return true
     const wrong = [...held.to, ...held.cc, ...held.bcc].find((one) => !isAddress(one.address))
-    const told = wrong ? fill(t('draft.kept.without'), { address: wrong.address }) : t('draft.kept')
+    const told = wrong ? fill(t('draft.kept.without'), { address: addressTitle(wrong.address) }) : t('draft.kept')
     if (state === 'saved') {
       if (wrong) teller.say(told)
       return true

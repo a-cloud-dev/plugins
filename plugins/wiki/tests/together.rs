@@ -71,6 +71,26 @@ fn a_page_has_one_draft_that_everybody_writes_and_anybody_publishes() {
 }
 
 #[test]
+fn whoever_only_looks_into_the_text_leaves_no_draft_behind() {
+    let (mut wiki, page) = start();
+    let room = enter(&mut wiki, page);
+    let mut same = text("x");
+    same["content"][0]["attrs"] = json!({"id": "n_1", "align": null});
+    let stored = Room::item(room);
+    wiki.app.stand_ins().page_stored(&stored, "1", "x");
+    let path = format!("/pages/{page}/room");
+    let saved = wiki.put(&path, json!({"room": room, "doc": same, "title": "Plan"}));
+    assert!(matches!(saved, Answer::Data(_)));
+    wiki.post(&format!("{path}/leave"), json!({"room": room}));
+    assert_eq!(shown(&mut wiki, page)["page"]["draft"], false);
+    assert!(!may_enter(&mut wiki, room));
+    let room = enter(&mut wiki, page);
+    write(&mut wiki, page, room, ("1", "xy"));
+    write(&mut wiki, page, room, ("1", "x"));
+    assert_eq!(draft(&mut wiki, page)["doc"], text("x"));
+}
+
+#[test]
 fn a_person_who_is_removed_leaves_the_drafts_and_touches_no_other() {
     let (mut wiki, page) = start();
     let space = wiki.space("quay", json!({}));

@@ -217,7 +217,8 @@ fn visible(sight: &Sight<'_>, heads: Vec<Head>) -> (Vec<Head>, u32) {
     }
     let (away, kept): (Vec<Head>, Vec<Head>) =
         heads.into_iter().partition(|head| sight.is_away(head));
-    (kept, u32::try_from(away.len()).unwrap_or(0))
+    let told = away.iter().filter(|head| !sight.is_draft(head)).count();
+    (kept, u32::try_from(told).unwrap_or(0))
 }
 
 fn opened(sight: &Sight<'_>, heads: &[Head], more: &[String]) -> Vec<String> {

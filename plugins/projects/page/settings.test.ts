@@ -16,9 +16,9 @@ test('a security level is set up in place and chosen for a new issue', async () 
 
   const secret = { ...issue(1, 10, null), securityId: 3 }
   const page = await openPage({ view: 'ProjectBoard', data: { ...board, board: { ...board.board, issues: [secret] } }, visit: ({ method }): Reply => (method === 'get' ? { value: { types: config.types, people, security: config.security } } : { value: { key: 'WEB-9' } }) })
-  expect(page.find('Board', 'Website').props.cards[0]?.leading?.map((mark) => ('label' in mark ? mark.label : ''))).toContain('Not visible to everyone')
+  expect(page.find('Board', 'Website').props.cards[0]?.marks?.map((mark) => ('label' in mark ? mark.label : ''))).toContain('Not visible to everyone')
   await page.press(page.find('NavAction', 'Create issue'))
-  await page.change(page.find('TextField', 'Summary'), 'Raise')
+  await page.change(page.find('TextField', 'Title'), 'Raise')
   await page.change(page.find('Select', 'Visible to'), '3')
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
   expect(page.visits.find((entry) => entry.method === 'post')).toMatchObject({ data: { issue: { summary: 'Raise', securityId: 3 } } })

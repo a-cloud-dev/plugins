@@ -43,7 +43,7 @@ test('a shared address narrows the board and a card shows two labels and the num
 
   const [card] = page.find('Board', 'Website').props.cards
   expect(cards(page)).toEqual(['1'])
-  expect(card?.marks?.map((mark) => 'text' in mark && mark.text)).toEqual(['#a', '#b', '+2'])
+  expect(card?.marks?.map((mark) => 'text' in mark && mark.text)).toEqual([false, 'WEB-1', '#a', '#b', '+2', false])
   expect(choiceOf(writtenOf({ ...choiceOf(''), labels: ['x,y:z'], people: [''] }))).toMatchObject({ labels: ['x,y:z'], people: [''] })
   page.close()
 })
@@ -53,9 +53,8 @@ test('a new issue takes sprint, epic and labels from the further fields', async 
   const page = await openPage({ view: 'Goals', data: { frame, goals: [], closed: false, people: [], detail: null }, visit: (visit): Reply => ({ value: visit.method === 'get' ? options : { key: 'WEB-9' } }) })
 
   await page.press(page.find('NavAction', 'Create issue'))
-  expect(page.all('RichText')).toHaveLength(0)
   expect(page.all('Select').some((select) => select.props.label === 'Sprint')).toBe(false)
-  await page.change(page.find('TextField', 'Summary'), 'Lamp')
+  await page.change(page.find('TextField', 'Title'), 'Lamp')
   await page.press(page.find('Button', 'More fields'))
   await page.change(page.find('Select', 'Sprint'), '7')
   await page.change(page.find('Select', 'Epic'), '40')
@@ -72,7 +71,7 @@ test('the further fields hold every field of the project that the type does not 
   const options = { me: 'maya', types: [{ ...types[0]!, layout }], people: [], components: [{ id: 3, name: 'Quay' }], versions, fields: [{ id: 2, name: 'Berth', kind: 'text', options: [] }] }
   const page = await openPage({ view: 'Goals', data: { frame, goals: [], closed: false, people: [], detail: null }, visit: (visit): Reply => ({ value: visit.method === 'get' ? options : { key: 'WEB-9' } }) })
   await page.press(page.find('NavAction', 'Create issue'))
-  await page.change(page.find('TextField', 'Summary'), 'Lamp')
+  await page.change(page.find('TextField', 'Title'), 'Lamp')
   await page.fire(page.find('MultiSelectField', 'Components'), 'change', ['3'])
   await page.press(page.find('Button', 'More fields'))
   expect(page.all('TextField').some((field) => field.props.label === 'Estimate')).toBe(false)
@@ -150,9 +149,10 @@ test('the start value of an own field stands in the dialog and can be taken away
   const page = await openPage({ view: 'Goals', data: { frame, goals: [], closed: false, people: [], detail: null }, visit: (visit): Reply => ({ value: visit.method === 'get' ? { types: [{ ...types[0], layout }], fields } : { key: 'WEB-9' } }) })
 
   await page.press(page.find('NavAction', 'Create issue'))
+  await page.press(page.find('Button', 'More fields'))
   expect(page.find('TextField', 'Berth').props.value).toBe('North')
   await page.change(page.find('TextField', 'Berth'), '')
-  await page.change(page.find('TextField', 'Summary'), 'Lamp')
+  await page.change(page.find('TextField', 'Title'), 'Lamp')
   await page.press(page.find('Hotkey', 'Create'))
 
   expect(page.visits.find((visit) => visit.method === 'post')).toMatchObject({ data: { issue: { values: { 4: null, 5: 'Calm' } } } })
@@ -194,7 +194,7 @@ test('gadgets show ages, releases, changes and a text', async () => {
   expect(page.all('Text').map((text) => text.children.join(''))).toEqual(expect.arrayContaining(['Stand-up at nine', 'Quay 4']))
 
   await page.press(page.find('Button', 'Add gadget'))
-  await page.change(page.find('TextField', 'Title'), 'Where')
+  await page.change(page.all('TextField').find(({ props }) => props.label === 'Title' && props.maxLength !== 255)!, 'Where')
   await page.change(page.find('Select', 'Gadget'), 'age')
   expect(page.find('TextField', 'Query').props.value).toBe('statusCategory != Done')
   await page.change(page.find('Select', 'Gadget'), 'note')
@@ -211,7 +211,7 @@ test('an issue is created with files, a day and points, and can be opened from t
   await page.change(page.find('DateField', 'Due date'), '2027-01-08')
   await page.change(page.find('TextField', 'Story points'), '5')
   await page.fire(page.all('FileField')[0]!, 'change', [{ id: 'f1', name: 'deck.txt', size: 4, type: 'text/plain' }])
-  await page.change(page.find('TextField', 'Summary'), 'Lamp')
+  await page.change(page.find('TextField', 'Title'), 'Lamp')
   await page.press(page.find('Hotkey', 'Create'))
 
   const posts = page.visits.filter((visit) => visit.method === 'post')

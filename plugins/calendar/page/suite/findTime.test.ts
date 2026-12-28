@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { FULL_RIGHTS, type CalendarInfo, type Person } from '@/engine/model'
-import { laneOf, personSignals, suggestionsFor } from './findTime.ts'
+import { draftFromInterval } from '@/state/editorDraft'
+import { eventIn, laneOf, personSignals, suggestionsFor } from './findTime.ts'
 
 const HOUR = 3_600_000
 const MONDAY = Date.UTC(2026, 11, 28)
@@ -36,4 +37,14 @@ test('the first time that suits everyone is always among the suggestions, also o
   const first = (busy: ReturnType<typeof until>) => suggestionsFor([person('me'), person('mira')], busy, { minutes: 60, isLate: false, now: MONDAY + 9 * HOUR, zone: 'UTC' })[0]
   expect(first(until(11.5))).toMatchObject({ startMs: MONDAY + 11.5 * HOUR, everyoneFree: true })
   expect(first(until(16.5))).toMatchObject({ startMs: MONDAY + 33 * HOUR, everyoneFree: true })
+})
+
+test('the meeting in the form is named by its event and its own time, also as one of a series', () => {
+  const at = MONDAY / 60_000
+  const draft = draftFromInterval({ start: at + 540, end: at + 600, allDay: false }, 'c', 'Talk')
+  const kept = { ...draft, occurrenceId: 'c/uid#1#2026-12-28T09:00:00' }
+  const moved = { ...kept, startTime: '11:00', endTime: '12:00' }
+  expect(eventIn(moved, kept, 'UTC')?.own).toEqual({ event: 'c/uid#1', startMs: MONDAY + 9 * HOUR })
+  expect(eventIn(moved, { ...kept, occurrenceId: 'c/uid#1' }, 'UTC')?.own?.event).toBe('c/uid#1')
+  expect(eventIn(draft, draft, 'UTC')?.own).toBeNull()
 })

@@ -12,7 +12,7 @@ async function moving() {
   await page.change(page.find('Select', 'Calendar'), 'travel')
   const save = () => page.fire(page.find('SidePanel'), 'action', 'save')
   const sent = () => page.visits.find(({ method }) => method === 'put')?.data
-  return { page, save, sent, choices: () => page.find('Dialog', 'Recurring event').props.description }
+  return { page, save, sent, choices: () => page.find('Dialog', 'Change “Read the tide”?').props.description }
 }
 
 test.each([
@@ -24,7 +24,7 @@ test.each([
   await page.change(page.find('TimeField', 'Start'), '09:15')
   await save()
   expect(sent()).toBeUndefined()
-  expect(choices()).toBe('The whole series moves to “Travel”. Choose for which events the other changes count.')
+  expect(choices()).toMatch(/^What changes: Time \(.+\)\. The whole series moves to “Travel”\. Choose for which events the other changes count\.$/)
   await page.press(page.find('Button', chosen))
   expect(sent()).toMatchObject({ scope, moveTo: 'travel', recurrenceId: expect.stringMatching(/T06:00:00$/), patch: { start: expect.stringMatching(/T\d\d:15:00$/) } })
 })

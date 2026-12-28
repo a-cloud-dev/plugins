@@ -128,7 +128,7 @@ pub fn once(rule: &Rule, turn: Turn, project: i64) -> Result<()> {
         return Ok(());
     }
     let project = Project::get(Id::from(project))?;
-    let done = access::acting_as(&rule.created_by, || steps(rule, &turn, &project));
+    let done = rule.as_maker(|| steps(rule, &turn, &project))?;
     let (outcome, detail) = match done {
         Ok(done) if done.is_empty() => ("none", String::new()),
         Ok(done) => ("done", done.join(",")),

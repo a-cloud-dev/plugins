@@ -311,8 +311,13 @@ pub fn addresses(people: &[&str]) -> Result<Vec<String>> {
         .collect()
 }
 
-pub fn free_times(people: &[&str], start: Timestamp, end: Timestamp) -> Result<Vec<Free>> {
-    let found = schedule::busy(people, start.unix_seconds(), end.unix_seconds());
+pub fn free_times(
+    people: &[&str],
+    (start, end): (Timestamp, Timestamp),
+    except: Option<&schedule::Except>,
+) -> Result<Vec<Free>> {
+    let span = (start.unix_seconds(), end.unix_seconds());
+    let found = schedule::busy(people, span, except);
     let at = Timestamp::from_unix_seconds;
     Ok(found
         .map_err(|fault: Fault| Error::from(fault))?

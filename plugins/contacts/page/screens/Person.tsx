@@ -1,4 +1,4 @@
-import { Avatar, Button, Callout, Empty, Hotkey, IconButton, Menu, Row, Stack, Text, TitleField, useState, useT, useVisit } from '@a-cloud/ui'
+import { Avatar, Button, Callout, Empty, Hotkey, IconButton, Menu, Row, Stack, Text, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { More, Reach, Ways } from '../parts/Details.tsx'
 import { Numbers } from '../parts/Numbers.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
@@ -9,7 +9,7 @@ import { useAct, type Act } from '../shared/act.ts'
 import { fill, short } from '../shared/format.ts'
 import { lastList, withQuery } from '../shared/paths.ts'
 import { role } from '../shared/people.ts'
-import { canWrite, type Fields, type FrameData, type Person as Shown } from '../shared/types.ts'
+import { bookTitle, canWrite, type Fields, type FrameData, type Person as Shown } from '../shared/types.ts'
 
 type PersonData = { frame: FrameData; person: Shown }
 
@@ -17,22 +17,30 @@ const titleOf = (fields: Fields, nameless: string): string => fields.name || fie
 
 type HeadProps = PersonData & { title: string; act: Act }
 
+function Star({ person, act }: { person: Shown; act: Act }) {
+  const t = useT()
+  const { starred } = person.fields
+  return person.can_write ? <IconButton icon="star" label={t(starred ? 'unstar' : 'star')} pressed={starred} onPress={() => void act.set('/star', { ids: [person.id], on: !starred })} /> : null
+}
+
 function Head({ frame, person, title, act }: HeadProps) {
   const t = useT()
+  const isNarrow = useNarrow()
   return (
     <Row gap={3} align="start">
       <Avatar name={short(title, 100)} size="large" file={person.photo ? 'photo' : undefined} label={person.photo ? short(fill(t('photo.of'), { name: title }), 100) : undefined} />
       <Stack gap={2}>
-        <TitleField readOnly label={t('column.name')} value={title} />
         {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}
         <Labels frame={frame} person={person} act={act} />
       </Stack>
+      {isNarrow ? <Star person={person} act={act} /> : null}
     </Row>
   )
 }
 
 function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: Act; onHistory: () => void; onDelete: () => void }) {
   const t = useT()
+  const isNarrow = useNarrow()
   const visit = useVisit()
   const ids = [person.id]
   const targets = frame.books.filter((book) => canWrite(book) && book.id !== person.book)
@@ -43,7 +51,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
     const [action = '', book = ''] = item.split(':', 2)
     if (action === 'history') onHistory()
     else if (action === 'delete') onDelete()
-    else if (action === 'hide') void act.run('put', '/hidden', { ids, on: !person.hidden }, t(person.hidden ? 'shown.done' : 'hidden.done'))
+    else if (action === 'hide') void act.set('/hidden', { ids, on: !person.hidden }, t(person.hidden ? 'shown.done' : 'hidden.done'))
     else if (action === 'print') void visit('get', withQuery('/print', { ids: String(person.id) }))
     else if (action === 'export') void act.go('/export', { ids: [person.id], format: 'vcard' })
     else if (action !== 'link') void carry(book, action === 'copy')
@@ -51,7 +59,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
   const moves = targets.flatMap((book) => [...(person.can_write ? [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }] : []), { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }])
   return (
     <>
-      {person.can_write ? <IconButton icon="star" label={t(person.fields.starred ? 'unstar' : 'star')} pressed={person.fields.starred} onPress={() => void act.run('put', '/star', { ids, on: !person.fields.starred })} /> : null}
+      {isNarrow ? null : <Star person={person} act={act} />}
       {person.can_write ? (
         <Button variant="filled" onPress={() => void visit('get', `/c/${person.id}/edit`)}>
           {t('edit')}
@@ -98,6 +106,7 @@ function Open({ frame, person }: PersonData) {
   const visit = useVisit()
   const [opened, open] = useState<'history' | 'delete' | null>(null)
   const title = short(titleOf(person.fields, t('nameless')))
+  const book = frame.books.find((one) => one.id === person.book)
   const remove = async () => {
     if (await act.quiet('post', '/delete', { ids: [person.id] })) await visit('get', lastList())
   }
@@ -116,12 +125,12 @@ function Open({ frame, person }: PersonData) {
       {person.fields.emails.length > 0 ? <Numbers id={person.id} act={act} /> : null}
       {frame.books.length > 1 ? (
         <Text tone="muted" size="small">
-          {fill(t('person.book'), { book: person.book_name })}
+          {fill(t('person.book'), { book: book ? bookTitle(book) : person.book_name })}
         </Text>
       ) : null}
       {opened === 'history' ? <PersonHistory id={person.id} version={person.version} act={act} onClose={() => open(null)} /> : null}
       {person.can_write ? <Hotkey keys="e" label={t('edit')} onPress={() => void visit('get', `/c/${person.id}/edit`)} /> : null}
-      {person.can_write ? <Hotkey keys="s" label={t('star')} onPress={() => void act.run('put', '/star', { ids: [person.id], on: !person.fields.starred })} /> : null}
+      {person.can_write ? <Hotkey keys="s" label={t('star')} onPress={() => void act.set('/star', { ids: [person.id], on: !person.fields.starred })} /> : null}
       <Hotkey keys="escape" label={t('back')} onPress={() => (opened === null ? void visit('get', lastList()) : open(null))} />
     </Frame>
   )

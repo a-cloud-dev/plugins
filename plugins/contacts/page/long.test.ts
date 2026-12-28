@@ -82,6 +82,6 @@ test('five hundred values of a kind stand in the form in parts and are all kept'
 
 test('a number without digits is no link', async () => {
   const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: { ...NOTHING, name: 'Ida', phones: [{ label: 'mobile', value: 'call me' }] } } })), visit: () => ({ value: [] }) })
-  expect(page.all('Property').map((one) => one.props.to)).toEqual([undefined])
+  expect(page.all('ListItem').map((one) => one.props.to)).toEqual([undefined])
   expect(page.all('Button').map((one) => one.props.to).filter(Boolean)).toEqual([])
 })

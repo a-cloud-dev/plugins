@@ -63,11 +63,11 @@ function Ringing({ frame, does }: { frame: FrameData; does: Does }) {
   if (ringing === null) return null
   return (
     <Notice
-      title={t(ringing.video ? 'call.ringsVideo' : 'call.rings').replace('{name}', ringing.name)}
+      title={t('call.rings').replace('{name}', ringing.name)}
       text={ringing.title === ringing.name ? undefined : ringing.title}
       avatar={{ name: ringing.name }}
       actions={[
-        { id: ringing.video ? 'acceptVideo' : 'acceptAudio', label: t('call.accept'), icon: 'phone', tone: 'primary' },
+        { id: 'accept', label: t('call.accept'), icon: 'phone', tone: 'primary' },
         { id: 'decline', label: t('call.decline'), tone: 'danger' },
       ]}
       onAction={(id) => does[id]?.()}
@@ -129,12 +129,12 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, acti
   }
   return (
     <Page title={title} unsaved={unsaved || holdsWords(opened)} tabTitle={unread > 0 ? `(${unread}) ${named}` : named} fill={bare || filled} nav="strip" search={toldSearch(frame, t, find)} onSearch={search} onSearchChange={find?.onType} onCommand={choose}>
-      {listed ? <Column frame={frame} act={act} area={at === 'teams' ? 'teams' : 'chat'} /> : null}
+      {listed ? <Column frame={frame} act={act} area={at === 'teams' ? 'teams' : 'chat'} does={does} /> : null}
       {bare ? null : <AppHeader title={title} actions={actions}>{tools}</AppHeader>}
       {writing && isNarrow ? null : <NavAction label={main?.label ?? t('message.new')} icon={main ? 'calendar' : 'edit'} onPress={main?.onPress ?? (() => act.go('/people'))} />}
       <Areas frame={frame} at={at} act={act} />
       <Ringing frame={frame} does={does} />
-      {bare ? null : <Here act={act} />}
+      {bare || listed ? null : <Here act={act} />}
       {children}
       {act.message === '' ? null : <Toast key={act.count} message={act.message} />}
       <Keys calendar={frame.calendar} does={does} pressed={pressed} isRoom={room !== undefined} />

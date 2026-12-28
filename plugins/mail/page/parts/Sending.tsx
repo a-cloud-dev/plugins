@@ -1,4 +1,4 @@
-import { Button, Dialog, Hotkey, Menu, Row, useState, useT } from '@a-cloud/ui'
+import { Button, Dialog, Hotkey, Menu, useState, useT } from '@a-cloud/ui'
 import type { Teller } from '../shared/act.ts'
 import { soon } from '../shared/format.ts'
 import { departures } from '../shared/moments.ts'
@@ -50,12 +50,7 @@ export function Questions({ sending }: { sending: Go }) {
     <>
       {asking === 'moment' ? <MomentDialog title={t('send.later')} done={t('send.plan')} onChoose={(at) => go(at)} onClose={() => ask('')} /> : null}
       {asking === 'subject' || asking === 'file' ? (
-        <Dialog title={t(`ask.${asking}`)} description={t(`ask.${asking}.why`)} open onClose={() => ask('')}>
-          <Row gap={2} align="end">
-            <Button variant="text" onPress={() => ask('')}>{t('ask.back')}</Button>
-            <Button variant="filled" onPress={() => go(later, true)}>{t('ask.send')}</Button>
-          </Row>
-        </Dialog>
+        <Dialog title={t(`ask.${asking}`)} description={t(`ask.${asking}.why`)} open confirm={{ label: t('ask.send') }} onConfirm={() => go(later, true)} onClose={() => ask('')} />
       ) : null}
     </>
   )

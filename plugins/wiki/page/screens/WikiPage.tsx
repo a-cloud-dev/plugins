@@ -3,6 +3,7 @@ import { Excerpt } from '../dialogs/Excerpt.tsx'
 import { Look } from '../dialogs/Look.tsx'
 import { Owner } from '../dialogs/Owner.tsx'
 import { Watchers } from '../dialogs/Watchers.tsx'
+import { PageMore } from '../dialogs/PageMore.tsx'
 import { Relocate } from '../dialogs/Relocate.tsx'
 import { Restrict } from '../dialogs/Restrict.tsx'
 import { Share } from '../dialogs/Share.tsx'
@@ -22,6 +23,7 @@ import type { Marks } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
 import { minutes } from '../shared/doc.ts'
 import { fill, joined, when } from '../shared/format.ts'
+import { leftOver } from '../shared/leftOver.ts'
 import { marked, within } from '../shared/passage.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { reaches, type AskRow, type Attachment, type Fill, type FrameData, type Node, type PageInfo, type Party, type Passage, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
@@ -131,7 +133,7 @@ export function WikiPage(data: WikiPageData) {
   const writable = frame.spaces.filter((space) => reaches(space.role, 'edit'))
   return (
     <Frame title={page.title || t('untitled')} frame={frame} at="page" act={act} titled readable={!wide && data.home === null}>
-      <Header page={page} frame={frame} act={act} wide={wide} panel={panel} comments={open} onWide={() => setWide(!wide)} onTool={setTool} onComments={() => toggle(false)} onWrite={() => toggle(true)} />
+      <Header page={page} frame={frame} act={act} panel={panel} comments={open} onTool={setTool} onComments={() => toggle(false)} onWrite={() => toggle(true)} />
       <Gone page={page} act={act} />
       {live ? <Unseen page={page} doc={doc} comments={comments} asked={shared} onShare={share} /> : null}
       <Asks asks={data.asks} act={act} />
@@ -145,15 +147,16 @@ export function WikiPage(data: WikiPageData) {
         {data.home ? <AboutSpace home={data.home} /> : null}
       </Stack>
       <Labels page={page} labels={data.labels} space={frame.space?.key ?? ''} reactions={data.reactions} canEdit={canEdit} act={act} />
-      <Attachments page={page} attachments={attachments} adding={tool === 'attach'} canEdit={canEdit} act={act} />
+      <Attachments page={page} attachments={leftOver(attachments, doc, page.cover)} adding={tool === 'attach'} canEdit={canEdit} act={act} />
       <Backlinks pages={data.backlinks} />
       {panel ? <Comments page={page} thread={threads.thread} about={threads.about} onAbout={threads.setAbout} comments={comments} cut={data.comments_cut} canComment={canComment} linked={data.commenting} writing={writing} act={act} onClose={() => setPanel(false)} /> : null}
       {frame.space && (tool === 'move' || tool === 'copy') ? <Relocate kind={tool} page={page.id} post={frame.post} space={writable.find((one) => one.id === frame.space?.id) ?? writable[0] ?? frame.space} spaces={writable} act={act} onClose={close} /> : null}
+      {tool === 'more' ? <PageMore page={page} frame={frame} act={act} canEdit={canEdit} wide={wide} onWide={() => setWide(!wide)} onTool={setTool} onClose={close} /> : null}
       {tool === 'status' ? <StatusPick page={page} space={frame.space?.key ?? ''} act={act} onClose={close} /> : null}
       {tool === 'owner' ? <Owner page={page} act={act} onClose={close} /> : null}
       {tool === 'watchers' ? <Watchers page={page.id} act={act} onClose={close} /> : null}
       {tool === 'share' ? <Share page={page.id} me={page.me.id} chosen={chosen} act={act} onClose={close} /> : null}
-      {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}
+      {tool === 'restrict' ? <Restrict page={page.id} owner={page.owner} me={page.me.id} act={act} onClose={close} /> : null}
       {tool === 'template' ? <SaveTemplate page={page.id} title={page.title} act={act} onClose={close} /> : null}
       {tool === 'excerpt' ? <Excerpt page={page.id} act={act} onClose={close} /> : null}
       {tool === 'look' ? <Look page={page} home={data.home !== null} attachments={attachments} act={act} onClose={close} /> : null}

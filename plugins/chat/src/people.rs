@@ -1,5 +1,6 @@
-use acloud::directory::{self, PartyKind};
+use acloud::directory::{self, Party, PartyKind};
 use acloud::prelude::*;
+use acloud::sharing::Grantee;
 
 use crate::context::Caller;
 use crate::frame::{Status, status_of, statuses};
@@ -32,6 +33,17 @@ pub fn find(caller: &Caller, text: &str) -> Result<Vec<PersonLine>> {
 pub fn anybody(text: &str) -> Result<Vec<PersonLine>> {
     let mut found = directory::find(text.trim().trim_start_matches('@'), MOST_FOUND)?;
     found.retain(|party| party.kind == PartyKind::User);
+    with_status(found)
+}
+
+pub fn known(ids: &[String]) -> Result<Vec<PersonLine>> {
+    let wanted: Vec<Grantee> = ids.iter().cloned().map(Grantee::User).collect();
+    let mut found = directory::lookup(&wanted)?;
+    found.sort_by_key(|party| ids.iter().position(|id| *id == party.id));
+    with_status(found)
+}
+
+fn with_status(found: Vec<Party>) -> Result<Vec<PersonLine>> {
     let ids: Vec<String> = found.iter().map(|party| party.id.clone()).collect();
     let mut known = statuses(&ids)?;
     Ok(found

@@ -70,10 +70,11 @@ test('a new issue shows the start values of its type and a person can take them 
   const page = await openPage({ view: 'Goals', data: { frame: { ...frame, projects: [project] }, goals: [], closed: false, people: [], detail: null }, visit: (visit): Reply => (visit.method === 'get' ? { value: { me: 'maya', types, people } } : { value: { key: 'WEB-9' } }) })
 
   await page.press(page.find('NavAction', 'Create issue'))
+  await page.press(page.find('Button', 'More fields'))
   expect(page.find('Select', 'Priority').props.value).toBe('4')
   expect(page.find('Select', 'Assignee').props.value).toBe('maya')
   await page.change(page.find('Select', 'Assignee'), '')
-  await page.change(page.find('TextField', 'Summary'), 'Lamp')
+  await page.change(page.find('TextField', 'Title'), 'Lamp')
   await page.press(page.find('Hotkey', 'Create'))
 
   expect(page.visits.find((visit) => visit.method === 'post')).toMatchObject({ path: '/WEB/issues', data: { issue: { priority: 4, assigneeId: null } } })

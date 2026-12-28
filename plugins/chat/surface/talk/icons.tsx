@@ -1,3 +1,6 @@
+import type { MouseEvent } from 'react'
+import { keepFocus } from './ready.ts'
+
 const SHAPES = {
   smile: 'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM7.4 11.5c.6 1 1.5 1.6 2.6 1.6s2-.6 2.6-1.6M7.8 8.2v.1M12.2 8.2v.1',
   thread: 'M4 4.5h12v8.5H9l-3.5 3v-3H4zM7 7.5h6M7 10h4',
@@ -29,7 +32,6 @@ const SHAPES = {
   calendar: 'M4 5h12v11.5H4zM4 8.5h12M7 3v3.5M13 3v3.5',
   channel: 'M7.5 3.5 6 16.5M14 3.5l-1.5 13M3.5 7.5h13.5M3 12.5h13.5',
   lock: 'M5.5 9h9v7.5h-9zM7.3 9V6.5a2.7 2.7 0 0 1 5.4 0V9',
-  video: 'M3 6h9.5v8H3zM12.5 9l4.5-2.5v7L12.5 11',
   phone: 'M5 3.5h2.5L9 7.5 7.2 8.8a9 9 0 0 0 4 4l1.3-1.8 4 1.5V15a1.5 1.5 0 0 1-1.6 1.5C9 16.100 3.900 11 3.500 5.100A1.500 1.500 0 0 1 5 3.500Z',
   check: 'm4.5 10.5 3.500 3.500 7.500-8',
   plus: 'M10 4v12M4 10h12',
@@ -53,10 +55,10 @@ export const Icon = ({ name }: { name: IconName }) => (
   </svg>
 )
 
-type Props = { icon: IconName; label: string; onPress: () => void; pressed?: boolean; disabled?: boolean; tabbable?: boolean; expanded?: boolean }
+type Props = { icon: IconName; label: string; onPress: (event: MouseEvent<HTMLButtonElement>) => void; pressed?: boolean; disabled?: boolean; tabbable?: boolean; expanded?: boolean; opens?: boolean }
 
-export const Tool = ({ icon, label, onPress, pressed, disabled, tabbable = true, expanded }: Props) => (
-  <button type="button" className="tool" aria-label={label} title={label} aria-pressed={pressed} aria-expanded={expanded} disabled={disabled} tabIndex={tabbable ? 0 : -1} onMouseDown={(event) => event.preventDefault()} onClick={onPress}>
+export const Tool = ({ icon, label, onPress, pressed, disabled, tabbable = true, expanded, opens }: Props) => (
+  <button type="button" className="tool" aria-label={label} title={label} aria-pressed={pressed} aria-expanded={expanded} aria-haspopup={opens ? 'menu' : undefined} disabled={disabled} tabIndex={tabbable ? 0 : -1} onMouseDown={keepFocus} onClick={onPress}>
     <Icon name={icon} />
   </button>
 )

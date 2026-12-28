@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
-import { Icon } from './icons.tsx'
 
 type PopupProps = { anchor: RefObject<HTMLElement | null>; label: string; onClose: () => void; children: ReactNode; role?: string }
 
@@ -41,44 +40,5 @@ export function Popup({ anchor, label, onClose, children, role = 'dialog' }: Pop
     <div ref={box} className="popup" role={role} aria-label={label} style={place ?? { opacity: 0, left: 0, top: 0 }} onKeyDown={onKeyDown}>
       {children}
     </div>
-  )
-}
-
-export type Choice = { id: string; label: string; keys?: string; danger?: boolean; apart?: boolean; checked?: boolean }
-
-export function Choices({ anchor, label, items, onChoose, onClose }: { anchor: RefObject<HTMLElement | null>; label: string; items: Choice[]; onChoose: (id: string) => void; onClose: () => void }) {
-  const list = useRef<HTMLDivElement>(null)
-  useEffect(() => list.current?.querySelector('button')?.focus(), [])
-  const onKeyDown = (event: KeyboardEvent) => {
-    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
-    if (step === 0) return
-    event.preventDefault()
-    event.stopPropagation()
-    const buttons = [...(list.current?.querySelectorAll('button') ?? [])]
-    const at = buttons.findIndex((one) => one === document.activeElement)
-    buttons[(at + step + buttons.length) % buttons.length]?.focus()
-  }
-  return (
-    <Popup anchor={anchor} label={label} onClose={onClose} role="menu">
-      <div ref={list} className="choices" onKeyDown={onKeyDown}>
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
-            aria-checked={item.checked}
-            className={`choice${item.danger ? ' danger' : ''}${item.apart ? ' apart' : ''}`}
-            onClick={() => {
-              onClose()
-              onChoose(item.id)
-            }}
-          >
-            <span>{item.label}</span>
-            {item.checked ? <Icon name="check" /> : null}
-            {item.keys ? <kbd>{item.keys}</kbd> : null}
-          </button>
-        ))}
-      </div>
-    </Popup>
   )
 }

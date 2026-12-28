@@ -1,7 +1,9 @@
 import { KNOWN } from './shared/act.ts'
 import { expect, test } from 'vitest'
-import { de } from './texts/de.ts'
-import { en } from './texts/en.ts'
+import { inPage } from './reached.ts'
+import { talk as de } from './texts/de.talk.ts'
+import { en as ofPage } from './texts/en.ts'
+import { talk as en } from './texts/en.talk.ts'
 import { COMMANDS } from './shared/suggest.ts'
 
 declare global {
@@ -31,7 +33,6 @@ const FAMILIES: Record<string, string[]> = {
   'rail.': ['starred', 'others', 'chats'],
   'rail.empty.': ['chat', 'teams'],
   'rail.only.': ['unread', 'meetings', 'muted'],
-  'react.': ['0', '1', '2', '3'],
   'remind.': ['in20', 'in60', 'in180', 'tomorrow', 'monday'],
   'role.': ['admin', 'moderator'],
   'search.': ['has:file', 'has:link', 'has:pin', 'is:saved', 'is:thread'],
@@ -49,6 +50,8 @@ const page = import.meta.glob(['./**/*.{ts,tsx}', '../surface/**/*.{ts,tsx}', '!
 const server = import.meta.glob(['../src/**/*.rs'], { query: '?raw', import: 'default', eager: true })
 const source = Object.values(page).join('\n')
 const backend = Object.values(server).join('\n')
+
+const noted = Object.entries(server).filter(([file]) => !file.endsWith('/commands.rs')).flatMap(([, text]) => [...text.matchAll(/"(note\.\w+)"/g)].map((found) => found[1] ?? ''))
 
 const calls = [...source.matchAll(/\bt\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map((found) => found[1] ?? '')
 const plain = calls.flatMap((call) => [...call.matchAll(/'([a-zA-Z][\w.]+)'/g)].map((found) => found[1] ?? ''))
@@ -86,4 +89,18 @@ test('no text waits unused', () => {
 
 test('the page tells every reason the server gives', () => {
   expect(reasons.filter((name) => !KNOWN.includes(name))).toEqual([])
+})
+
+const reached = inPage(page)
+const families = Object.keys(FAMILIES).filter((start) => reached.includes(`\`${start}\${`))
+const isComposed = (key: string) => families.some((start) => key.startsWith(start) && FAMILIES[start]?.includes(key.slice(start.length)) === true)
+const isSaidByPage = (key: string) => reached.includes(`'${key}'`) || key.startsWith('problem.') || noted.includes(key) || isComposed(key)
+
+test('the page carries no text that only the talk surface says', () => {
+  expect(noted.length).toBeGreaterThan(0)
+  expect(Object.keys(ofPage).filter((key) => !isSaidByPage(key))).toEqual([])
+})
+
+test('the page finds every text it says', () => {
+  expect(Object.keys(en).filter((key) => !(key in ofPage) && isSaidByPage(key))).toEqual([])
 })

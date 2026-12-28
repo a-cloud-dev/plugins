@@ -2,7 +2,7 @@ import { Button, Form, MultiSelectField, Row, SearchField, Section, Select, Stac
 import { nameOfDay, useText, WEEK } from './model.ts'
 import { ActionRow, COMPUTED, COMPUTED_ALONE, WORDS, WORDS_ALONE, type Known } from './rule-action.tsx'
 import { RuleFits } from './rule-fits.tsx'
-import { EVENTS, FIELDS, forEvent, hears, isAlone, isReady, scoped, scopesFor, step as made, TOGETHER, WRITTEN, type Draft, EMPTY, HOURS } from './rules.ts'
+import { countsDays, EVENTS, FIELDS, forEvent, hears, isAlone, isReady, scoped, scopesFor, step as made, TOGETHER, WRITTEN, type Draft, EMPTY, HOURS } from './rules.ts'
 import type { ProjectView, RuleAction, RuleStep } from './types.ts'
 import { isChanged, useUnsaved } from './unsaved.ts'
 
@@ -66,6 +66,7 @@ export function RuleEditor({ projectKey, start, config, people, servers, others,
     if (await onSave(draft)) onClose()
     else setBusy(false)
   }
+  const zoneHint = <Text tone="muted" size="small">{t('prj.rule.zoneHint', { zone: draft.zone })}</Text>
   return (
     <Form label={t(draft.id === undefined ? 'prj.rule.new' : 'prj.rule.change')} onSubmit={() => void submit()}>
       <Stack gap={4}>
@@ -86,6 +87,7 @@ export function RuleEditor({ projectKey, start, config, people, servers, others,
           <Stack gap={2}>
             <OnDays days={draft.days} onChange={(days) => set({ days })} />
             <Select label={t('prj.rule.hour', { zone: draft.zone })} value={String(draft.hour)} options={HOURS} onChange={(hour) => set({ hour: Number(hour), zone: EMPTY.zone })} />
+            {zoneHint}
           </Stack>
         ) : null}
         {draft.event === 'called' ? <Text tone="muted" size="small">{t('prj.rule.calledHint')}</Text> : null}
@@ -97,6 +99,7 @@ export function RuleEditor({ projectKey, start, config, people, servers, others,
         )}
         {draft.projects.length === 0 ? null : <Text tone="muted" size="small">{t('prj.rule.projectsHint')}</Text>}
         {draft.steps.map((step, at) => <StepPart key={at} step={step} event={draft.event} isFirst={at === 0} isOnly={draft.steps.length === 1} config={config} people={people} servers={servers} onChange={(next) => put(at, next)} onDrop={() => put(at)} />)}
+        {draft.event !== 'daily' && countsDays(draft) ? zoneHint : null}
         <Row gap={2} wrap>
           {['otherwise', 'then'].map((id) => <Button key={id} variant="outlined" disabled={draft.steps.length >= MOST || (id === 'otherwise' && last !== undefined && isAlone(last))} onPress={() => add(id)}>{t(`prj.rule.add.${id}`)}</Button>)}
           <Switch label={t('prj.rule.enabled')} checked={draft.enabled} onChange={(enabled) => set({ enabled })} />

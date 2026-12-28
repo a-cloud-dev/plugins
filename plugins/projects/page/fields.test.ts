@@ -71,7 +71,7 @@ test('the list shows own fields as columns, sorts by them and never drops a chos
   const table = () => page.find('Table', 'Issues').props
   expect(table().columns.map(({ title }) => title)).not.toContain('Unit cost')
   for (const name of ['Unit cost', 'Crew', 'Reporter', 'Sprint', 'Components', 'Fix versions']) await page.fire(menu(), 'choose', menu().props.items.find(({ label }) => label === name)!.id)
-  expect(table().columns.map(({ title }) => title)).toEqual(['Summary', 'Unit cost', 'Crew', 'Components', 'Sprint', 'Reporter', 'Priority', 'Status', 'Assignee'])
+  expect(table().columns.map(({ title }) => title)).toEqual(['Title', 'Unit cost', 'Crew', 'Components', 'Sprint', 'Reporter', 'Priority', 'Status', 'Assignee'])
   expect(table().columns.some(({ hideOnNarrow }) => hideOnNarrow)).toBe(false)
   expect(table().columns[1]!.align).toBe('end')
   expect(table().rows[0]!.cells.slice(1, 6)).toEqual(['12.5', [{ kind: 'tag', label: 'Maya Lind' }, { kind: 'tag', label: 'Jonas Berg' }], [{ kind: 'tag', label: 'Pier' }], 'Sprint 3', 'Maya Lind'])
@@ -94,7 +94,7 @@ test('a card shows the own fields the board has chosen', () => {
   const words = { 'prj.locale': 'en' } as Record<string, string>
   const look = { types: config.types, t: (key: string) => words[key] ?? key, fields: ['components', 'own:Unit cost', 'own:Crew', 'own:Gone'] }
   const { marks } = cardOf(look, { reporterId: null, ...issue(1, 10, 'maya'), more })
-  expect(marks.map((mark) => ('text' in mark ? mark.text : ''))).toEqual(['Pier, Dock', 'Unit cost: 12.50\u00a0€', 'Crew: Maya Lind, Jonas Berg'])
+  expect(marks.flatMap((mark) => ('text' in mark ? [mark.text] : []))).toEqual(['WEB-1', 'Pier, Dock', 'Unit cost: 12.50\u00a0€', 'Crew: Maya Lind, Jonas Berg'])
 })
 
 test('choices made while one is still being sent go out in order, the newest last', async () => {

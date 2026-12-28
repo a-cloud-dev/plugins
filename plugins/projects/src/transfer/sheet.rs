@@ -106,8 +106,8 @@ impl Sheet {
             return Ok(self);
         }
         Err(fail::invalid(
-            "Choose which column is the summary.",
-            "Wähle, welche Spalte die Zusammenfassung ist.",
+            "Choose which column is the title.",
+            "Wähle, welche Spalte der Titel ist.",
         ))
     }
 

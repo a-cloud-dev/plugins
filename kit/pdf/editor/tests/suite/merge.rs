@@ -9,9 +9,9 @@ fn two(file: &[u8]) -> (Desk, Desk) {
 }
 
 fn stored(desk: &mut Desk) -> Vec<u8> {
-    let bytes = desk.send().unwrap();
-    desk.kept(desk.stamp().unwrap());
-    bytes
+    let sent = desk.send(true).unwrap();
+    desk.kept(sent.stamp);
+    sent.bytes
 }
 
 fn comments(desk: &Desk) -> Vec<Value> {
@@ -84,7 +84,7 @@ fn two_paragraphs_changed_by_two_people_are_both_changed() {
 
     ben.merge(stored(&mut ada)).unwrap();
 
-    let mut held = desk(ben.send().unwrap());
+    let mut held = desk(ben.send(true).unwrap().bytes);
     for words in ["Dächer", "drei Stück", "Boden zweimal prüfen"] {
         assert_eq!(found(&mut held, 0, words).len(), 1, "{words}");
     }
@@ -96,7 +96,7 @@ fn an_answer_finds_its_comment_when_others_were_removed() {
     act(&mut first, note(0, "Leave out"));
     act(&mut first, note(0, "Keep this"));
     let keep = comments(&first).pop().unwrap()["index"].clone();
-    let (mut ada, mut ben) = two(&first.send().unwrap());
+    let (mut ada, mut ben) = two(&first.send(true).unwrap().bytes);
     act(
         &mut ada,
         json!({ "on": "comment", "do": "remove", "page": 0, "index": 0 }),
@@ -223,7 +223,7 @@ fn fields_are_filled_together_but_never_over_each_other() {
             json!({ "on": "form", "do": "add", "page": 0, "area": area, "kind": { "as": "text" }, "name": name }),
         );
     }
-    let file = first.send().unwrap();
+    let file = first.send(true).unwrap().bytes;
     let write =
         |name: &str, text: &str| json!({ "on": "form", "do": "write", "name": name, "text": text });
     let (mut ada, mut ben) = two(&file);
@@ -261,7 +261,7 @@ fn a_link_is_found_again_when_another_was_removed() {
         let mut all = links.as_array().unwrap().iter();
         all.find(|link| link["to"]["url"] == held).unwrap()["index"].clone()
     };
-    let (mut ada, mut ben) = two(&first.send().unwrap());
+    let (mut ada, mut ben) = two(&first.send(true).unwrap().bytes);
     act(
         &mut ada,
         json!({ "on": "content", "do": "removeLink", "page": 0, "index": of("a") }),

@@ -2,6 +2,7 @@ import { Button, Callout, Empty, Row, Text, useNarrow, useState, useT, useVisit 
 import { post, type CallLine, type Frame as FrameData, type NoticeLine, type RoomHead, type Talk as Data } from '../generated.ts'
 import { Area } from '../room/Area.tsx'
 import { Bar } from '../room/Bar.tsx'
+import { Copying } from '../room/Copying.tsx'
 import { Details } from '../room/Details.tsx'
 import { Wishes, type Wished } from '../room/Wishes.tsx'
 import { useAct, type Act } from '../shared/act.ts'
@@ -58,6 +59,7 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   const visit = useVisit()
   const act = useAct()
   const [wished, wish] = useState<Wished>(null)
+  const [copied, copy] = useState<string | null>(null)
   const [pressed, press] = useState<Pressed>(null)
   const isNarrow = useNarrow()
   const place = calls ? 'calls' : notices ? 'activity' : area
@@ -72,8 +74,9 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
     <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} writing={data !== null && !data.resting} find={barred ? { placeholder: t('keys.searchHere'), value: '', onSearch: here } : undefined} bare>
       {barred ? <Bar data={data} frame={frame} act={act} onHere={here} /> : null}
       {data ? <Asked head={data.head} act={act} /> : null}
-      <Area frame={frame} area={area} data={data} notices={notices} calls={calls} act={act} onWish={wish} onKey={onKey} barred={barred} />
+      <Area frame={frame} area={area} data={data} notices={notices} calls={calls} act={act} onWish={wish} onKey={onKey} onCopy={copy} barred={barred} />
       {data?.panel && PANELS.has(data.panel) ? <Details data={data} me={frame.me} panel={data.panel} act={act} onClose={close} /> : null}
+      <Copying text={copied} onClose={() => copy(null)} />
       <Wishes wished={freshOf(wished, data)} frame={frame} act={act} onClose={() => wish(null)} />
     </Frame>
   )

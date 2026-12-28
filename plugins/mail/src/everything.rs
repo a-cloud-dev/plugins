@@ -10,9 +10,9 @@ use crate::prefs::{self, Prefs};
 use crate::search;
 
 const A_STEP: u32 = 100;
-const ACTS: [&str; 12] = [
-    "read", "unread", "star", "unstar", "label", "unlabel", "archive", "trash", "spam", "move",
-    "delete", "inbox",
+const ACTS: [&str; 11] = [
+    "read", "unread", "star", "unstar", "label", "archive", "trash", "spam", "move", "delete",
+    "inbox",
 ];
 
 pub fn run(me: &Me, folders: &Folders, input: AllInput) -> Result<AllDone> {

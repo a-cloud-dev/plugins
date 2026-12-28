@@ -6,7 +6,7 @@ use acloud::{ErrorKind, log};
 use crate::guests::invited_before;
 use crate::invitations;
 use crate::provider::{self, Taken};
-use crate::schedule::People;
+use crate::schedule::{Except, People};
 use crate::{contacts, ical};
 
 const FOUND: u32 = 20;
@@ -178,7 +178,22 @@ fn intervals(spans: Vec<Taken>) -> Vec<Interval> {
         .collect()
 }
 
-pub fn busy(people: &str, from: i64, to: i64) -> Result<Vec<Busy>> {
+fn known(event: &str, start: i64) -> Result<Option<Except>> {
+    let Some((calendar, uid)) = event.split_once('/') else {
+        return Ok(None);
+    };
+    let seen = provider::one(provider::Key::new(calendar, uid))?;
+    let Some(object) = seen.filter(|object| !object.masked) else {
+        return Ok(None);
+    };
+    Except::of(object.id, &object.data, start).map_err(Error::from)
+}
+
+pub fn busy(
+    people: &str,
+    (from, to): (i64, i64),
+    meeting: Option<(&str, i64)>,
+) -> Result<Vec<Busy>> {
     let own = me()?.id;
     let wanted: Vec<&str> = people
         .split(',')
@@ -189,16 +204,22 @@ pub fn busy(people: &str, from: i64, to: i64) -> Result<Vec<Busy>> {
         return Err(Error::invalid("ask for up to 50 people and a span of time"));
     }
     let at = Timestamp::from_unix_seconds;
-    Ok(provider::free_times(&wanted, at(from), at(to))?
-        .into_iter()
-        .map(|found| Busy {
-            id: if found.person == own {
-                MYSELF.to_owned()
-            } else {
-                found.person
-            },
-            visible: found.visible,
-            intervals: intervals(found.taken),
-        })
-        .collect())
+    let except = match meeting {
+        Some((event, start)) => known(event, start)?,
+        None => None,
+    };
+    Ok(
+        provider::free_times(&wanted, (at(from), at(to)), except.as_ref())?
+            .into_iter()
+            .map(|found| Busy {
+                id: if found.person == own {
+                    MYSELF.to_owned()
+                } else {
+                    found.person
+                },
+                visible: found.visible,
+                intervals: intervals(found.taken),
+            })
+            .collect(),
+    )
 }

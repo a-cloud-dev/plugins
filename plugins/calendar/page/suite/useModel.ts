@@ -3,12 +3,12 @@ import { indexFor, occurrencesBetween } from '@/engine/index'
 import type { CalendarInfo } from '@/engine/model'
 import type { Occurrence } from '@/engine/occurrence'
 import { MS_DAY, zoneTable } from '@/engine/time'
-import { isLedBy } from '@/state/reached'
 import { useStoreState, useTaskState, type CalendarEnv } from '@/state/env'
 import { keyOf as taskKeyOf } from '@/state/taskTimes'
 import type { Task } from '@/host/api'
 import type { Signal } from '@/theme/signal'
 import { entriesOf, keyOf, type Entry } from './entries.ts'
+import { meetingsLed } from './led.ts'
 import { meetingsOf, type Meeting } from './meetings.ts'
 import { signalsOf } from './signals.ts'
 import type { Span } from './spans.ts'
@@ -30,7 +30,7 @@ export function spanOf({ fromDay, toDay }: Range, zone: string): Span {
 }
 
 export function useModel(env: CalendarEnv, range: Range): Model {
-  const { events, calendars } = useStoreState(env.store)
+  const { events, calendars, undoStack } = useStoreState(env.store)
   const { tasks } = useTaskState(env.tasks)
   const { displayZone: zone, myAddresses } = env
   return useMemo(() => {
@@ -38,8 +38,7 @@ export function useModel(env: CalendarEnv, range: Range): Model {
     const signals = signalsOf(calendars)
     const { from, to } = spanOf(range, zone)
     const found = occurrencesBetween(indexFor(events), from * 1000, to * 1000, { displayZone: zone, myAddresses })
-    const isOwnShown = (id: string) => homes.get(id)?.owner === null && homes.get(id)?.isVisible === true
-    const led = new Set([...events.values()].filter((event) => isOwnShown(event.calendarId) && isLedBy(event, myAddresses)).map(({ uid }) => uid))
+    const led = meetingsLed({ events, undoStack }, homes, myAddresses)
     const meetings = meetingsOf(found.filter(({ calendarId }) => homes.get(calendarId)?.isVisible === true), homes, led)
     return {
       calendars,
@@ -50,5 +49,5 @@ export function useModel(env: CalendarEnv, range: Range): Model {
       tasks: new Map(tasks.map((task) => [keyOf(taskKeyOf(task)), task])),
       entries: entriesOf(meetings, tasks, { zone, range, homes, signals }),
     }
-  }, [events, calendars, tasks, zone, myAddresses, range.fromDay, range.toDay])
+  }, [events, calendars, undoStack, tasks, zone, myAddresses, range.fromDay, range.toDay])
 }

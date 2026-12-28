@@ -37,22 +37,17 @@ function useFound(typed: string): Person[] {
 function useDial() {
   const { call, tell } = useLink()
   const start = useStartCall()
-  return async (people: Person[], audio: boolean) => {
+  return async (people: Person[]) => {
     const { ok, value, reason } = await call('/talk', { people: people.map((person) => person.id), key: newKey() })
     const room = value?.go?.split('/')[2]?.split('?')[0]
     if (!ok || !room) tell('say', reason)
-    else await start(decodeURIComponent(room), audio)
+    else await start(decodeURIComponent(room))
   }
 }
 
-function Ways({ name, onCall }: { name: string; onCall: (audio: boolean) => void }) {
+function Ring({ name, onRing }: { name: string; onRing: () => void }) {
   const { t } = useLink()
-  return (
-    <>
-      <Tool icon="video" label={`${t('call.video')}: ${name}`} onPress={() => onCall(false)} />
-      <Tool icon="phone" label={`${t('call.audio')}: ${name}`} onPress={() => onCall(true)} />
-    </>
-  )
+  return <Tool icon="phone" label={`${t('calls.back')}: ${name}`} onPress={onRing} />
 }
 
 function Dialling() {
@@ -75,7 +70,7 @@ function Dialling() {
       {chosen.length === 0 ? null : (
         <div className="filters dialled">
           {chosen.map((person) => <button key={person.id} type="button" className="chip" aria-label={`${t('calls.drop')}: ${person.name}`} onClick={() => setChosen(chosen.filter((one) => one.id !== person.id))}>{person.name} <Icon name="close" /></button>)}
-          <Ways name={chosen.map((person) => person.name).join(', ')} onCall={(audio) => void dial(chosen, audio)} />
+          <Ring name={chosen.map((person) => person.name).join(', ')} onRing={() => void dial(chosen)} />
         </div>
       )}
       {found.length === 0 ? null : (
@@ -83,7 +78,7 @@ function Dialling() {
           {found.map((person) => (
             <li key={person.id}>
               <button type="button" className="conv" onClick={() => add(person)}><Face name={person.name} /><span className="named">{person.name}</span></button>
-              <Ways name={person.name} onCall={(audio) => void dial([person], audio)} />
+              <Ring name={person.name} onRing={() => void dial([person])} />
             </li>
           ))}
         </ul>
@@ -106,7 +101,7 @@ function Often({ calls }: { calls: CallLine[] }) {
           return (
             <li key={call.room}>
               <button type="button" className="conv" title={t('meeting.chat')} onClick={() => tell('go', pathOf(call.room))}><RoomFace name={name} kind={call.direct ? 'direct' : 'group'} /><span className="named">{name}</span></button>
-              <Ways name={name} onCall={(audio) => void start(call.room, audio)} />
+              <Ring name={name} onRing={() => void start(call.room)} />
             </li>
           )
         })}
@@ -126,10 +121,10 @@ function Past({ call, times }: Run) {
       <RoomFace name={name} kind={call.direct ? 'direct' : 'group'} />
       <div className="past-who">
         <span className="named">{times > 1 ? `${name} (${times})` : name}</span>
-        <span className="last"><Icon name={call.video ? 'video' : 'phone'} /> {call.live ? t('call.running') : about}</span>
+        <span className="last"><Icon name="phone" /> {call.live ? t('call.running') : about}</span>
       </div>
       <time dateTime={call.started_at}>{whenOf(call.started_at, locale)}</time>
-      {call.live ? <button type="button" className="button strong" onClick={() => void start(call.room, !call.video)}>{t('call.join')}</button> : <Tool icon={call.video ? 'video' : 'phone'} label={`${t('calls.back')}: ${name}`} onPress={() => void start(call.room, !call.video)} />}
+      {call.live ? <button type="button" className="button strong" onClick={() => void start(call.room)}>{t('call.join')}</button> : <Ring name={name} onRing={() => void start(call.room)} />}
     </li>
   )
 }

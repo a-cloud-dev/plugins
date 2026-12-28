@@ -200,7 +200,18 @@ impl<'a> Doer<'a> {
         self.marking(chosen, marks)
     }
 
-    fn label(&mut self, keyword: &str, on: bool) -> Result<()> {
+    fn label(&mut self, changes: &str) -> Result<()> {
+        for change in changes.split_whitespace() {
+            match (change.strip_prefix('+'), change.strip_prefix('-')) {
+                (Some(keyword), _) => self.label_one(keyword, true)?,
+                (_, Some(keyword)) => self.label_one(keyword, false)?,
+                _ => return Err(Error::invalid("unknown label change")),
+            }
+        }
+        Ok(())
+    }
+
+    fn label_one(&mut self, keyword: &str, on: bool) -> Result<()> {
         let has = |head: &&Head| head.labels.iter().any(|one| one == keyword);
         let chosen = ids(self.heads.iter().filter(|head| has(head) != on));
         let mut marks = Marks::default();
@@ -327,7 +338,7 @@ impl<'a> Doer<'a> {
             }
             "unread" => self.unread()?,
             "star" | "unstar" => self.star(deed.act == "star")?,
-            "label" | "unlabel" => self.label(&deed.value, deed.act == "label")?,
+            "label" => self.label(&deed.value)?,
             "move" => self.move_to_folder(&deed.value)?,
             "category" => self.categorize(&deed.value)?,
             "important" | "unimportant" => {
