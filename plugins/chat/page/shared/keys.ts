@@ -5,9 +5,9 @@ import { neighbour, pathOf } from './rooms.ts'
 export type Opened = 'jump' | 'channel' | 'team' | 'meeting' | 'status' | 'keys' | 'shelf' | { shelf: number } | { team: number } | { sorted: string } | { poll: string } | { folder: string } | null
 export type Does = Record<string, (value?: string) => void>
 
-export async function startCall(act: Act, room: string, audio: boolean): Promise<void> {
-  await act.run(post(`/call/${room}/enter`), { audio })
-  act.go(`/call/${room}${audio ? '?audio=true' : ''}`)
+export async function startCall(act: Act, room: string): Promise<void> {
+  await act.run(post(`/call/${room}/enter`), { audio: true })
+  act.go(`/call/${room}`)
 }
 
 export function useDoes(frame: Frame, room: string | undefined, act: Act, open: (what: Opened) => void, done = ''): Does {
@@ -15,9 +15,6 @@ export function useDoes(frame: Frame, room: string | undefined, act: Act, open: 
   const step = (way: 1 | -1, onlyUnread: boolean) => () => {
     const next = neighbour(frame, room, way, onlyUnread)
     if (next) act.go(pathOf(next.id))
-  }
-  const answer = (audio: boolean) => () => {
-    if (frame.ringing) void startCall(act, frame.ringing.room, audio)
   }
   return {
     jump: () => open('jump'),
@@ -31,8 +28,9 @@ export function useDoes(frame: Frame, room: string | undefined, act: Act, open: 
     meeting: () => (frame.calendar ? open('meeting') : act.go('/meetings')),
     poll: () => (room === undefined ? undefined : open({ poll: room })),
     folder: (folder) => (room === undefined ? undefined : open({ folder: folder ?? '' })),
-    acceptVideo: answer(false),
-    acceptAudio: answer(true),
+    accept: () => {
+      if (frame.ringing) void startCall(act, frame.ringing.room)
+    },
     decline: () => {
       if (frame.ringing) void act.run(post(`/call/${frame.ringing.room}/decline`))
     },

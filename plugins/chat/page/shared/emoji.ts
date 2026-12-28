@@ -7,7 +7,17 @@ export const EMOJI: Emoji[] = LIST.split('|').map((line) => {
   return { sign, names }
 })
 
-export const QUICK = ['👍', '✅', '👀', '🎉', '❤️', '😂']
+const FIRST = ['👍', '❤️', '😂']
+const MOST_LETTERS = 32
+
+export const isKnown = (sign: string): boolean => sign.length <= MOST_LETTERS && /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u.test(sign)
+
+export const quickOf = (remembered: string): string[] => [...new Set([...remembered.split(' ').filter(isKnown), ...FIRST])].slice(0, FIRST.length)
+
+export function withSign(remembered: string, sign: string): string {
+  const quick = quickOf(remembered)
+  return (quick.includes(sign) ? quick : [sign, ...quick]).slice(0, FIRST.length).join(' ')
+}
 
 const BY_NAME = new Map(EMOJI.flatMap(({ sign, names }) => names.map((name) => [name, sign] as const)))
 
