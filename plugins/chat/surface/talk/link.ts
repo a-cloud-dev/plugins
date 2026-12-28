@@ -1,5 +1,6 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import type { AnswersView, BookmarkView, CallLine, FilesView, MessageView, NoticeLine, Quote, Ringing, Talk } from '../../page/generated.ts'
+import type { Begins } from '../../page/shared/beginning.ts'
 import type { Rail } from '../../page/shared/rail.ts'
 
 type SharedWish = 'remind' | 'forward'
@@ -38,7 +39,7 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   files: FilesView | null
   inCall: number | null
 }
-export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean; signs: string[]; beside: boolean }
+export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean; signs: string[]; beside: boolean; begins: Begins | null }
 
 export const MOST_ALSO = 10
 
@@ -60,6 +61,7 @@ export type Link = {
   barred: boolean
   signs: string[]
   beside: boolean
+  begins: Begins | null
   t: (key: string) => string
   locale: string
   call: (path: string, input: object, files?: string[]) => Promise<Answer>

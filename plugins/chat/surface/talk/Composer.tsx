@@ -149,7 +149,7 @@ function useTyping({ writing, field, large, onSend, onLarge, onEditLast }: Typin
 }
 
 export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast, placeholder, asPost = false }: Props) {
-  const { t, barred, data } = useLink()
+  const { t, barred, data, begins } = useLink()
   const writing = useWriting({ asPost, thread, draft, quote, onQuote, onPending })
   const field = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState<Format[]>([])
@@ -163,7 +163,7 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
   const [formats, setFormats] = useState(false)
   const [large, setLarge] = useState(asPost)
   useEffect(() => {
-    if (!asPost && (quote || thread || matchMedia('(pointer: fine)').matches)) field.current?.focus({ preventScroll: true })
+    if (!asPost && begins === null && (quote || thread || matchMedia('(pointer: fine)').matches)) field.current?.focus({ preventScroll: true })
   }, [quote?.event])
   const onSend = () => {
     if (!writing.send()) return
@@ -180,14 +180,14 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
       <Offered offered={hints.offered} at={hints.at} onPick={hints.pick} />
       <div className="field">
         {asPost ? <div className="subject-line"><input autoFocus value={writing.subject} maxLength={150} placeholder={t('post.subject')} aria-label={t('post.subject')} onChange={(event) => writing.about(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); field.current?.focus() } }} /><Tool icon="close" label={t('post.close')} onPress={() => setOpen(false)} /></div> : null}
-        {formats || large ? <Formats asPost={asPost} asks={barred && thread === null} field={field} on={on} onChange={setOn} writing={writing} /> : null}
+        {formats || large ? <Formats asPost={asPost} asks={barred && thread === null && begins === null} field={field} on={on} onChange={setOn} writing={writing} /> : null}
         {writing.level === '' ? null : <div className={`level ${writing.level}`}><Icon name="important" /> {t(`level.${writing.level}`)}<Tool icon="close" label={t('level.drop')} onPress={() => writing.setLevel('')} /></div>}
         {quote ? <div className="quoted"><b>{quote.name}</b> <span>{quote.words}</span><Tool icon="close" label={t('quote.drop')} onPress={() => onQuote(null)} /></div> : null}
         {asPost ? <AlsoIn chosen={writing.also} onChange={writing.setAlso} /> : null}
         <Files writing={writing} />
         <div className="line-in">
           <RichField field={field} value={writing.text} label={asPost ? t('post.words') : placeholder} placeholder={asPost ? t('post.words') : placeholder} offered={{ count: hints.offered.length, at: hints.at }} onText={writing.write} onFormats={setOn} onFiles={writing.chosen.add} onKeyDown={onKeyDown} />
-          <Bar asks={!barred && thread === null} writing={writing} insert={(what) => within(field, () => typeIn(what))} formats={formats || large} onFormats={() => setFormats(!formats)} large={large} onLarge={() => setLarge(!large)} onSend={onSend} />
+          <Bar asks={!barred && thread === null && begins === null} writing={writing} insert={(what) => within(field, () => typeIn(what))} formats={formats || large} onFormats={() => setFormats(!formats)} large={large} onLarge={() => setLarge(!large)} onSend={onSend} />
         </div>
       </div>
       {thread !== null && data.canBegin ? <label className="everywhere"><input type="checkbox" checked={writing.everywhere} onChange={(event) => writing.setEverywhere(event.target.checked)} /> {t('write.everywhere')}</label> : null}

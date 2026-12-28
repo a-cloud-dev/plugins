@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { dayOf, timeOf } from '../../page/shared/clock.ts'
 import { isSaid, linesOf, toldOf, type Line } from '../../page/shared/feed.ts'
+import { pathOf } from '../../page/shared/rooms.ts'
 import { useLink } from './context.ts'
 import { Icon } from './icons.tsx'
 import type { MessageView, Pending } from './link.ts'
@@ -61,13 +62,13 @@ export function Feed({ messages, start, fresh, pending, around, hasOlder, hasNew
   const lines = useMemo(() => linesOf(messages, fresh, asPosts, data.kind === 'direct', around.leaving), [messages, fresh, asPosts, data.kind, around.leaving])
   const ids = [...messages.map((message) => message.id), ...pending.map((one) => one.key)]
   const { box, onScroll, toEnd, away } = useScroll(ids, pending.length > 0 || messages.at(-1)?.mine === true, start, () => {
-    if (hasOlder && !around.inThread) tell('older')
+    if (hasOlder && !around.inThread && !around.plain) tell('older')
   })
   return (
     <div className="holder">
       <div ref={box} className="feed" role="log" aria-label={label} tabIndex={0} onScroll={onScroll} onKeyDown={step}>
         <div className="lines">
-          {hasOlder ? (around.inThread ? <p className="happened">{t('thread.older')}</p> : <button type="button" className="link center" onClick={() => tell('older')}>{t('feed.older')}</button>) : around.inThread ? null : <p className="begin">{t(data.kind === 'channel' ? 'feed.begin' : 'feed.beginDirect')}</p>}
+          {hasOlder ? (around.inThread ? <p className="happened">{t('thread.older')}</p> : <button type="button" className="link center" onClick={() => (around.plain ? tell('go', pathOf(data.room)) : tell('older'))}>{t(around.plain ? 'feed.whole' : 'feed.older')}</button>) : around.inThread ? null : <p className="begin">{t(data.kind === 'channel' ? 'feed.begin' : 'feed.beginDirect')}</p>}
           {lines.map((line) => (
             <div key={line.message.id} className={line.message.id === start.at ? 'aimed' : undefined}>
               {line.day ? <div className="day"><span>{dayOf(line.message.at, locale)}</span></div> : null}
