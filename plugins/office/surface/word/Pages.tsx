@@ -16,6 +16,7 @@ import { GAP, place, pageAt, tilesOf, within, type Placed, type Tile } from './p
 import { Commented } from './Commented.tsx'
 import { Waves } from './Waves.tsx'
 import type { Box, TabKind, WordSession } from './session.ts'
+import { Marks } from './tables/Marks.tsx'
 import { useTables } from './tables/useTables.ts'
 
 type Props = { model: Model; zoom: number; dark: boolean; readOnly: boolean; field: RefObject<HTMLTextAreaElement | null>; onPage: (page: number) => void }
@@ -161,7 +162,7 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
     return at ? { page: at.page, x: (x - at.left) / css, y: (y - at.top) / css } : null
   }
   const { down, move, up } = usePointer(session, spot, field, readOnly)
-  const tables = useTables({ session, drawn: `${view.revision}:${view.story}:${sizes}`, readOnly: readOnly || model.frame.ink.tool !== null, css, spot })
+  const tables = useTables({ session, drawn: `${view.revision}:${view.story}:${sizes}`, caret: view.caret, readOnly: readOnly || model.frame.ink.tool !== null, css, spot })
   const caret = view.caret && boxStyle([view.caret[0], view.caret[1], view.caret[2], 0, view.caret[3]], layout.placed, css, left)
   useFollowCaret(area, caret, view.revision)
   const current = pageAt(layout.placed, shown.top + shown.height / 3)?.page ?? 0
@@ -184,8 +185,6 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
   const seen = within(layout.placed, shown.top - AHEAD, shown.top + shown.height + AHEAD)
   const isSeen = ([page]: Box) => page >= (seen[0]?.page ?? 0) && page <= (seen.at(-1)?.page ?? 0)
   const framed = view.object && layout.placed[view.object.page]
-  const { stroke } = tables
-  const drawn = stroke && boxStyle([tables.page, stroke.x, stroke.y, stroke.width, stroke.height], layout.placed, css, left)
   return (
     <div className={ruled ? 'work ruled' : 'work'}>
       {ruled ? <Corner kind={kind} onKind={setKind} /> : null}
@@ -204,7 +203,7 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
                 return style ? <i key={index} className="marked" style={style} /> : null
               })}
           {model.frame.pane === 'comments' && model.frame.remark ? <Commented model={model} styled={(box) => isSeen(box) && boxStyle(box, layout.placed, css, left)} /> : null}
-          {drawn ? <i className={drawn.height ? 'table-line down' : 'table-line'} style={drawn} /> : null}
+          <Marks marks={tables.marks} styled={(box) => boxStyle(box, layout.placed, css, left)} onHold={tables.hold} />
           {cropping && view.object && framed ? <Crop session={session} held={cropping} object={view.object} at={framed} css={css} left={left} onDone={() => model.setFrame(uncropped(model.frame))} /> : null}
           {view.object && framed && !cropping ? <ObjectFrame session={session} object={view.object} at={framed} css={css} left={left} readOnly={readOnly} /> : null}
           <Others session={session} area={area} placed={layout.placed} isSeen={isSeen} styled={(box) => boxStyle(box, layout.placed, css, left)} />

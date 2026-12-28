@@ -97,6 +97,20 @@ html.dark .commented { mix-blend-mode: normal; }
 .caret { position: absolute; width: 0; border-left: 1.5px solid #111; pointer-events: none; animation: blink 1.06s steps(1) infinite; }
 .table-line { position: absolute; border-top: 1px dashed var(--tint); pointer-events: none; }
 .table-line.down { border-top: 0; border-left: 1px dashed var(--tint); }
+.table-line.adds { border-style: solid; border-width: 2px 0 0; margin-top: -1px; }
+.table-line.adds.down { border-width: 0 0 0 2px; margin: 0 0 0 -1px; }
+.table-plus { position: absolute; display: grid; place-items: center; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--tint); color: #fff; pointer-events: none; }
+html.dark .table-plus { color: #202024; }
+.table-line.box { border: 1px dashed var(--tint); }
+.table-corner { position: absolute; display: grid; place-items: center; box-sizing: border-box; min-width: 14px; min-height: 14px; margin: -2px; border: 1px solid var(--border); border-radius: 3px; background: var(--card); color: var(--foreground); pointer-events: none; }
+.table-knob { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px; color: var(--tint); touch-action: none; }
+.table-knob::before { content: ''; position: absolute; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid var(--tint); border-radius: 50%; background: var(--card); }
+.table-knob svg { position: relative; }
+.table-knob.whole { translate: -13px -13px; }
+.table-knob.column { translate: 0 -13px; }
+.table-knob.row { translate: 13px 0; }
+.table-knob.addColumn { translate: 0 13px; }
+.table-knob.addRow { translate: -13px 0; }
 html.dark .caret { border-color: #eee; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
