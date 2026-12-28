@@ -23,7 +23,7 @@ import './talk/calls.css'
 const UPLOADS = 2
 const READS = 4
 
-type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf' | 'open' | 'download'>
+type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf' | 'open' | 'download' | 'menu' | 'emoji' | 'onHold'>
 
 function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed }) {
   const [{ rail, open, resting, notices, calls, ringing, leaving, barred }, setData] = useState(surface.data)
@@ -62,6 +62,9 @@ export default function draw(surface: SurfaceArea<DeskData>): void {
     read: inTurn(READS, surface.read),
     open: surface.open,
     download: surface.download,
+    menu: surface.menu,
+    emoji: surface.emoji,
+    onHold: surface.onHold,
     addressOf: (path) => `${new URL(surface.assets, location.href).origin}/apps/chat${path}`,
   }
   const root = document.createElement('div')

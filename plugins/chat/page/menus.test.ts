@@ -1,0 +1,46 @@
+import type { SurfaceEntry } from '@a-cloud/ui/surface'
+import { expect, test } from 'vitest'
+import type { MessageView } from './generated.ts'
+import { shelvesOf } from './shared/more.ts'
+import { en } from './texts/en.ts'
+import { MESSAGE_KEYS, messageEntries, rowEntries, withoutKeys } from '../surface/talk/entries.ts'
+
+const MOST = 50
+const TOLD = /^(delete|[a-z])$/
+const t = (key: string): string => Object.entries(en).find(([name]) => name === key)?.[1] ?? ''
+const message: MessageView = { id: '$1', room: '!a', kind: 'text', person: '2', name: 'Ben Cole', about: '', at: '2026-05-04T09:00:00Z', text: 'Hello', mine: false, edited: false, file: null, reactions: [], replies: 0, thread: null, quote: null, saved: false, pinned: false, to_me: false, level: '', origin: null, poll: null, cursor: 1, key: '' }
+const all = { canSend: true, canBegin: true, canManage: false, inChannel: false, inThread: false }
+const row = { id: '!a', name: 'Ben Cole', kind: 'direct', unread: 0, loud: false, invited: false, starred: false, draft: false, muted: false, locked: false, shelf: null, words: '', at: null, level: '' }
+const ids = (entries: readonly SurfaceEntry[]) => entries.map((entry) => entry.id)
+
+test('every entry for a message has words and an icon, and tells the key that does the same', () => {
+  const entries = messageEntries({ ...message, mine: true }, all, t)
+  expect(entries.filter((entry) => entry.label === '' || entry.icon === undefined)).toEqual([])
+  for (const { id, keys } of entries) {
+    expect(keys).toMatch(TOLD)
+    expect(MESSAGE_KEYS[keys === 'delete' ? 'Delete' : (keys ?? '')]).toBe(id)
+  }
+})
+
+test('the menu of a message offers only what the person may do', () => {
+  expect(ids(messageEntries(message, all, t))).toEqual(['react', 'quote', 'forward', 'choose', 'save', 'remind', 'unread', 'pin', 'link', 'copy'])
+  expect(ids(messageEntries(message, { ...all, canSend: false, canBegin: false }, t))).toEqual(['forward', 'choose', 'save', 'remind', 'unread', 'link', 'copy'])
+  expect(ids(messageEntries({ ...message, mine: true }, all, t)).slice(-2)).toEqual(['edit', 'delete'])
+  expect(ids(messageEntries(message, { ...all, canManage: true }, t))).toContain('delete')
+  expect(ids(messageEntries(message, { ...all, inChannel: true }, t))).toContain('thread')
+  expect(ids(messageEntries(message, { ...all, inChannel: true, inThread: true }, t))).not.toContain('thread')
+})
+
+test('a phone is told no keys', () => {
+  const entries = messageEntries(message, all, t)
+  expect(ids(withoutKeys(entries))).toEqual(ids(entries))
+  expect(withoutKeys(entries).filter((entry) => 'keys' in entry)).toEqual([])
+})
+
+test('fifty sections still leave room for the other entries', () => {
+  const shelves = Array.from({ length: 50 }, (_, at) => ({ id: at + 1, name: 'x'.repeat(60) }))
+  const entries = rowEntries(row, 'chat', shelves, t)
+  expect(entries.length).toBeLessThanOrEqual(MOST)
+  expect(ids(entries)).toEqual(expect.arrayContaining(['pin', 'read', 'fresh', 'hide']))
+  expect(shelvesOf({ shelf: null, shelves, isChannel: false }, t).length).toBeLessThanOrEqual(40)
+})

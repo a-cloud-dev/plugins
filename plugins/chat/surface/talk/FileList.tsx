@@ -1,12 +1,12 @@
+import type { SurfaceEntry } from '@a-cloud/ui/surface'
 import { useEffect, useRef, useState } from 'react'
 import type { FilesView } from '../../page/generated.ts'
 import { whenOf } from '../../page/shared/clock.ts'
 import { pathOf } from '../../page/shared/rooms.ts'
 import { sizeOf } from '../../page/shared/sizes.ts'
-import { useLink, useSave } from './context.ts'
+import { useLink, useMenu, useSave } from './context.ts'
 import { Icon, Tool } from './icons.tsx'
 import { newKey, type MessageView } from './link.ts'
-import { Choices } from './Popup.tsx'
 import { useDropping } from './useDropping.ts'
 import { useFiles } from './useWriting.ts'
 
@@ -14,6 +14,7 @@ type Column = 'name' | 'by' | 'when' | 'size'
 type Order = { by: Column; down: boolean }
 
 const PER_PAGE = 50
+const MOST_PLACES = 40
 const NONE: FilesView = { folder: null, folders: [], messages: [], sort: 'when', down: true, skip: 0, more: false }
 const COLUMNS: readonly Column[] = ['name', 'by', 'when', 'size']
 
@@ -83,16 +84,15 @@ function FolderRow({ folder, onOpen }: { folder: Folder; onOpen: () => void }) {
 function FileRow({ message, folders, folder }: { message: MessageView; folders: Folder[]; folder: number | null }) {
   const { data, t, tell, call, locale } = useLink()
   const save = useSave()
-  const [isOpen, setOpen] = useState(false)
-  const place = useRef<HTMLTableCellElement>(null)
+  const menu = useMenu()
   const name = message.file?.name ?? ''
   const show = () => tell('go', pathOf(data.room, { at: message.thread ?? message.id, thread: message.thread }))
   const move = async (into: number | null) => {
     const { ok, reason } = await call(`/c/${data.room}/filed`, { events: [message.id], folder: into })
     if (!ok) tell('say', reason)
   }
-  const places = [...(folder === null ? [] : [{ id: 'out', label: t('folder.out') }]), ...folders.filter((one) => one.id !== folder).map((one) => ({ id: String(one.id), label: `${t('folder.move')} ${one.name}` }))]
-  const items = [{ id: 'show', label: t('files.show') }, ...(data.canBegin ? places.map((one, at) => ({ ...one, apart: at === 0 })) : [])]
+  const places: SurfaceEntry[] = [...(folder === null ? [] : [{ id: 'out', label: t('folder.out'), icon: 'arrow-left' as const }]), ...folders.filter((one) => one.id !== folder).map((one) => ({ id: String(one.id), label: `${t('folder.move')} ${one.name}`, icon: 'folder' as const }))]
+  const items: SurfaceEntry[] = [{ id: 'show', label: t('files.show'), icon: 'comment' }, ...(data.canBegin ? places.slice(0, MOST_PLACES).map((one, at) => ({ ...one, separator: at === 0 })) : [])]
   const choose = (id: string) => (id === 'show' ? show() : void move(id === 'out' ? null : Number(id)))
   return (
     <tr>
@@ -100,9 +100,8 @@ function FileRow({ message, folders, folder }: { message: MessageView; folders: 
       <td>{message.name}</td>
       <td><button type="button" className="link plain" title={t('files.show')} onClick={show}>{whenOf(message.at, locale)}</button></td>
       <td>{message.file && message.file.size > 0 ? sizeOf(message.file.size) : ''}</td>
-      <td ref={place} className="doings">
-        <Tool icon="more" label={t('folder.actions').replace('{name}', name)} expanded={isOpen} onPress={() => setOpen(!isOpen)} />
-        {isOpen ? <Choices anchor={place} label={name} items={items} onChoose={choose} onClose={() => setOpen(false)} /> : null}
+      <td className="doings">
+        <Tool icon="more" label={t('folder.actions').replace('{name}', name)} opens onPress={(event) => void menu(name, items, event.currentTarget, choose)} />
       </td>
     </tr>
   )

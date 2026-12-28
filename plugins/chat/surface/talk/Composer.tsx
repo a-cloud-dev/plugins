@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { suggestions, type Suggestion } from '../../page/shared/suggest.ts'
-import { useLink } from './context.ts'
+import { useLink, useMenu } from './context.ts'
 import { AlsoIn } from './AlsoIn.tsx'
-import { Emoji } from './Emoji.tsx'
 import { Icon, Tool, type IconName } from './icons.tsx'
 import type { Pending, Quote } from './link.ts'
 import { beforeCaret, format, formatsHere, newLine, replaceBefore, type as typeIn, type Format } from './editor.ts'
-import { Choices } from './Popup.tsx'
 import { RichField } from './RichField.tsx'
 import { useDropping } from './useDropping.ts'
 import { writeIn } from './ready.ts'
@@ -65,19 +63,14 @@ function useOffered(writing: Writing, field: Field) {
 
 const SHORT = 14
 
+const NORMAL = 'normal'
 const LEVELS = ['', 'important', 'urgent']
 
 function Weight({ writing, asPost }: { writing: Writing; asPost: boolean }) {
   const { t } = useLink()
-  const [isOpen, setOpen] = useState(false)
-  const place = useRef<HTMLSpanElement>(null)
-  const items = (asPost ? [...LEVELS, 'announcement'] : LEVELS).map((id) => ({ id, label: t(id === '' ? 'level.normal' : `level.${id}`), checked: writing.level === id }))
-  return (
-    <span ref={place}>
-      <Tool icon="important" label={t('level.set')} pressed={writing.level !== ''} expanded={isOpen} onPress={() => setOpen(!isOpen)} />
-      {isOpen ? <Choices anchor={place} label={t('level.set')} items={items} onChoose={writing.setLevel} onClose={() => setOpen(false)} /> : null}
-    </span>
-  )
+  const menu = useMenu()
+  const entries = (asPost ? [...LEVELS, 'announcement'] : LEVELS).map((id) => ({ id: id || NORMAL, label: t(id === '' ? 'level.normal' : `level.${id}`), checked: writing.level === id }))
+  return <Tool icon="important" label={t('level.set')} pressed={writing.level !== ''} opens onPress={(event) => void menu(t('level.set'), entries, event.currentTarget, (id) => writing.setLevel(id === NORMAL ? '' : id))} />
 }
 
 const PollTool = () => {
@@ -117,20 +110,21 @@ function Files({ writing }: { writing: Writing }) {
 }
 
 function Bar({ asks, writing, insert, formats, onFormats, large, onLarge, onSend }: { asks: boolean; writing: Writing; insert: (what: string) => void; formats: boolean; onFormats: () => void; large: boolean; onLarge: () => void; onSend: () => void }) {
-  const { t } = useLink()
+  const { t, emoji } = useLink()
   const input = useRef<HTMLInputElement>(null)
-  const bar = useRef<HTMLDivElement>(null)
-  const [picking, setPicking] = useState(false)
+  const pick = async (at: Element) => {
+    const sign = await emoji({ at })
+    if (sign !== null) insert(`${sign} `)
+  }
   return (
-    <div ref={bar} className="bar">
+    <div className="bar">
       <span className="attach"><input ref={input} type="file" multiple hidden onChange={(event) => { writing.chosen.add(event.target.files ?? []); event.target.value = '' }} /></span>
       <Tool icon="format" label={t('write.formats')} pressed={formats} onPress={onFormats} />
       {formats ? <Tool icon="large" label={t('write.large')} pressed={large} onPress={onLarge} /> : null}
       <Tool icon="attach" label={t('write.attach')} onPress={() => input.current?.click()} />
       {asks ? <PollTool /> : null}
-      <Tool icon="smile" label={t('write.emoji')} expanded={picking} onPress={() => setPicking(!picking)} />
+      <Tool icon="smile" label={t('write.emoji')} opens onPress={(event) => void pick(event.currentTarget)} />
       <button type="button" className="send" aria-label={t('write.send')} title={t('write.send')} disabled={!writing.isReady} onMouseDown={(event) => event.preventDefault()} onClick={onSend}><Icon name="send" /></button>
-      {picking ? <Emoji anchor={bar} onChoose={(sign) => insert(`${sign} `)} onClose={() => setPicking(false)} /> : null}
     </div>
   )
 }

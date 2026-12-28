@@ -1,3 +1,5 @@
+import type { MouseEvent } from 'react'
+
 const SHAPES = {
   smile: 'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM7.4 11.5c.6 1 1.5 1.6 2.6 1.6s2-.6 2.6-1.6M7.8 8.2v.1M12.2 8.2v.1',
   thread: 'M4 4.5h12v8.5H9l-3.5 3v-3H4zM7 7.5h6M7 10h4',
@@ -53,10 +55,10 @@ export const Icon = ({ name }: { name: IconName }) => (
   </svg>
 )
 
-type Props = { icon: IconName; label: string; onPress: () => void; pressed?: boolean; disabled?: boolean; tabbable?: boolean; expanded?: boolean }
+type Props = { icon: IconName; label: string; onPress: (event: MouseEvent<HTMLButtonElement>) => void; pressed?: boolean; disabled?: boolean; tabbable?: boolean; expanded?: boolean; opens?: boolean }
 
-export const Tool = ({ icon, label, onPress, pressed, disabled, tabbable = true, expanded }: Props) => (
-  <button type="button" className="tool" aria-label={label} title={label} aria-pressed={pressed} aria-expanded={expanded} disabled={disabled} tabIndex={tabbable ? 0 : -1} onMouseDown={(event) => event.preventDefault()} onClick={onPress}>
+export const Tool = ({ icon, label, onPress, pressed, disabled, tabbable = true, expanded, opens }: Props) => (
+  <button type="button" className="tool" aria-label={label} title={label} aria-pressed={pressed} aria-expanded={expanded} aria-haspopup={opens ? 'menu' : undefined} disabled={disabled} tabIndex={tabbable ? 0 : -1} onMouseDown={(event) => event.preventDefault()} onClick={onPress}>
     <Icon name={icon} />
   </button>
 )

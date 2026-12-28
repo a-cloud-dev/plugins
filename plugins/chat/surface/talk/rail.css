@@ -199,7 +199,7 @@ h2 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 .bubbles .message.head:not(.mine) .toolbar{top:-10px}
 }
 @media(pointer:coarse){
-.hint,.choice kbd{display:none}
+.hint{display:none}
 .act{display:none}
 .conv{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .chip{height:32px;padding:0 12px}
