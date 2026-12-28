@@ -26,6 +26,12 @@ async function withTable(range, texts) {
   return at
 }
 
+const COLUMN = 64
+
+async function markLeft(at, before) {
+  while ((await at.frame.locator('.table-grip').boundingBox())?.x > before.x - COLUMN / 2) await at.page.waitForTimeout(20)
+}
+
 async function pulled(at, right, down) {
   const mark = await at.frame.locator('.table-grip').boundingBox()
   const [x, y] = [mark.x + mark.width - 2, mark.y + mark.height - 2]
@@ -66,7 +72,10 @@ test('a table does not grow over another one, and says why', async () => {
   await at.press('Tabelle')
   await at.frame.locator('.dialog button[type=submit]').click()
   await at.frame.locator('.dialog').waitFor({ state: 'detached' })
+  await at.frame.locator('.table-grip').waitFor()
+  const other = await at.frame.locator('.table-grip').boundingBox()
   await choose(at, 'A2')
+  await markLeft(at, other)
   await pulled(at, 60, 0)
   await at.frame.getByText('Hier ist schon eine Tabelle.').waitFor()
   assert.equal(refOf(await savedFrom(at)), 'A1:A2')
