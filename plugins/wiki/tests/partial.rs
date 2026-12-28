@@ -46,7 +46,7 @@ fn a_property_asked_for_alone_is_the_same_as_in_the_whole_page() {
     for path in ["/", "/tasks", "/spaces", "/search?q=harb", "/mine"] {
         paths.push(path.to_owned());
     }
-    for part in ["pages", "blog", "settings", "files", "trash", "several"] {
+    for part in ["pages", "blog", "settings", "files", "trash"] {
         paths.push(format!("/spaces/TEAM/{part}"));
     }
     for path in &paths {

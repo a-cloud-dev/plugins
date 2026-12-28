@@ -11,9 +11,11 @@ use crate::frame::{self, Frame};
 use crate::language::refuse;
 use crate::moves::{self, MoveInput};
 use crate::names::Names;
+use crate::undoing::{self, Back};
 use crate::{removal, social};
 
 const MOST: usize = 200;
+const MOST_LISTED: i64 = 1000;
 
 const ROWS: &str = crate::visible!(
     "SELECT p.id, p.title, p.emoji, CASE WHEN ",
@@ -36,6 +38,8 @@ pub struct ChoiceInput {
     pub q: String,
     #[serde(default)]
     pub sort: String,
+    #[serde(default)]
+    pub count: Option<i64>,
 }
 
 #[data]
@@ -62,7 +66,7 @@ pub struct ChoiceRow {
 }
 
 #[acloud::view]
-pub struct SeveralPages {
+pub struct SpacePages {
     pub frame: Frame,
     pub filter: ChoiceInput,
     pub rows: Vec<ChoiceRow>,
@@ -81,17 +85,21 @@ type Row = (
 
 pub fn screen(access: &Access, key: &str, asked: ChoiceInput) -> Result<Answer> {
     let space = frame::by_key(access, key)?;
-    access.require_open_space(space.id, Role::Edit)?;
+    let listed = asked
+        .count
+        .unwrap_or(0)
+        .clamp(i64::try_from(MOST)?, MOST_LISTED);
     let words: String = asked.q.trim().chars().take(200).collect();
     let mut found: Vec<Row> = access
         .ask(ROWS)
         .bind(space.id)
         .bind(words)
         .bind(asked.sort.clone())
-        .bind(i64::try_from(MOST + 1)?)
+        .bind(listed + 1)
         .rows()?;
-    let more = found.len() > MOST;
-    found.truncate(MOST);
+    let listed = usize::try_from(listed)?;
+    let more = found.len() > listed;
+    found.truncate(listed);
     let names = Names::of(found.iter().filter_map(|row| row.4.as_ref()))?;
     let rows = found.into_iter().map(|row| ChoiceRow {
         id: row.0,
@@ -102,12 +110,13 @@ pub fn screen(access: &Access, key: &str, asked: ChoiceInput) -> Result<Answer> 
         edited_at: row.5,
         labels: row.6,
     });
-    show(&SeveralPages {
+    let answer = show(&SpacePages {
         rows: rows.collect(),
         frame: Frame::in_space(access, &space)?,
         filter: asked,
         more,
-    })
+    })?;
+    Ok(crate::live::with_tree(answer, space.id))
 }
 
 fn tops(pages: &[Id]) -> Result<Vec<Id>> {
@@ -140,23 +149,26 @@ fn label(access: &Access, page: Id, input: &SeveralInput) -> Result<()> {
     social::set_labels(access, page, &held)
 }
 
-fn one(access: &Access, page: Id, input: &SeveralInput) -> Result<()> {
-    match (input.action.as_str(), input.space) {
-        ("label" | "unlabel", _) => label(access, page, input),
-        ("archived" | "trashed", _) => removal::set_state(access, page, &input.action),
-        ("move", Some(space)) => {
-            let to = MoveInput {
-                space,
-                parent: input.parent,
-                before: None,
-            };
-            moves::move_page(access, page, &to)
+impl SeveralInput {
+    fn goal(&self) -> Option<MoveInput> {
+        self.space.map(|space| MoveInput {
+            space,
+            parent: self.parent,
+            before: None,
+        })
+    }
+
+    pub fn apply(&self, access: &Access, page: Id) -> Result<()> {
+        match (self.action.as_str(), self.goal()) {
+            ("label" | "unlabel", _) => label(access, page, self),
+            ("archived" | "trashed", _) => removal::set_state(access, page, &self.action),
+            ("move", Some(to)) => moves::move_page(access, page, &to),
+            _ => Err(Error::not_found()),
         }
-        _ => Err(Error::not_found()),
     }
 }
 
-fn named(access: &Access, page: Id, error: Error) -> Error {
+pub fn named(access: &Access, page: Id, error: Error) -> Error {
     if error.kind() != ErrorKind::Invalid {
         return error;
     }
@@ -165,20 +177,32 @@ fn named(access: &Access, page: Id, error: Error) -> Error {
     refuse(&told, &told)
 }
 
-pub fn change(access: &Access, input: &SeveralInput) -> Result<()> {
-    if input.pages.is_empty() || input.pages.len() > MOST {
-        return Err(refuse(
-            "Choose between 1 and 200 pages",
-            "Wähle zwischen 1 und 200 Seiten",
-        ));
+pub fn require_few(pages: usize) -> Result<()> {
+    if (1..=MOST).contains(&pages) {
+        return Ok(());
     }
+    Err(refuse(
+        "Choose between 1 and 200 pages",
+        "Wähle zwischen 1 und 200 Seiten",
+    ))
+}
+
+pub fn change(access: &Access, input: &SeveralInput) -> Result<Option<Back>> {
+    require_few(input.pages.len())?;
     let pages = if input.action.ends_with("label") {
         input.pages.clone()
     } else {
         tops(&input.pages)?
     };
+    let mut steps = Vec::with_capacity(pages.len());
     for page in pages {
-        one(access, page, input).map_err(|error| named(access, page, error))?;
+        let step = undoing::step(access, page, input);
+        steps.push(step.map_err(|error| named(access, page, error))?);
     }
-    Ok(())
+    let steps: Option<Vec<_>> = steps.into_iter().collect();
+    Ok(steps.map(|steps| Back {
+        action: input.action.clone(),
+        to: input.goal(),
+        steps,
+    }))
 }

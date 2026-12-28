@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { merged } from './screens/SeveralPages.tsx'
+import { merged } from './shared/several.ts'
 import { inWords, patient } from './shared/visits.ts'
 
 test('an action waits while another one is under way', async () => {

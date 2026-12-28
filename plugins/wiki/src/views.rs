@@ -159,11 +159,6 @@ pub struct Search {
 }
 
 #[acloud::view]
-pub struct SpacePages {
-    pub frame: Frame,
-}
-
-#[acloud::view]
 pub struct Blog {
     pub frame: Frame,
     pub drafts: Vec<Post>,
