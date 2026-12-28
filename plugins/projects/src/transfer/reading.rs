@@ -8,10 +8,10 @@ use super::import::ImportNote;
 use super::kinds::Kinds;
 use super::numbers::Numbers;
 use super::people::People;
-use super::sheet::{self, Sheet};
+use super::sheet::Sheet;
 use super::stages::{self, plain_name};
 use super::store::{self, Ready};
-use super::{said, work};
+use super::{files, losses, said, work};
 use crate::issue::{create, resolution};
 use crate::tables::{NewIssue, Project, Status};
 use crate::{dates, fail};
@@ -76,21 +76,14 @@ impl Reading<'_> {
         Ok(found)
     }
 
-    fn day(&mut self, row: usize, name: &str) -> Result<Option<String>> {
+    fn day(&self, row: usize, name: &str) -> Result<Option<String>> {
         let text = self.sheet.read(row, name).to_owned();
         if text.is_empty() {
             return Ok(None);
         }
-        match sheet::date(&text) {
-            Err(_) if self.sheet.is_lenient() => {
-                self.note(
-                    row,
-                    &format!("The date {text} is not readable and was left out."),
-                    &format!("Das Datum {text} ist nicht lesbar und wurde weggelassen."),
-                );
-                Ok(None)
-            }
-            day => day.map(Some),
+        match self.sheet.days.date(&text) {
+            None if !self.sheet.is_lenient() => dates::checked_date(&text).map(Some),
+            day => Ok(day),
         }
     }
 
@@ -169,8 +162,8 @@ impl Reading<'_> {
     }
 
     fn dated(&self, row: usize, issue: &mut NewIssue) {
-        let at = |name: &str| sheet::moment(self.sheet.read(row, name));
-        let now = dates::now();
+        let at = |name: &str| self.sheet.days.moment(self.sheet.read(row, name));
+        let now = self.sheet.days.now;
         issue.created_at = at("created").unwrap_or(now);
         issue.updated_at = at("updated").unwrap_or(now).max(issue.created_at);
         let ended = at("resolved").or_else(|| at("completed"));
@@ -219,11 +212,17 @@ impl Reading<'_> {
         let mut issue = create::plain(project, &draft, &status)?;
         self.dated(row, &mut issue);
         issue.number = self.numbers.of(row);
+        issue.old_key = self.numbers.before(self.project, &self.sheet, row);
         issue.remaining_estimate = draft::minutes(&self.sheet, row, "remaining");
         if let Some(reporter) = self.reporter(row)? {
             issue.reporter_id = Some(reporter);
         }
+        let line = self.sheet.line(row);
+        let lost = losses::of_row(&self.sheet, row);
+        self.notes
+            .extend(lost.iter().map(|loss| losses::note(line, loss)));
         Ok(Ready {
+            files: files::read(&self.sheet, row),
             row,
             level,
             start: start.id.get(),

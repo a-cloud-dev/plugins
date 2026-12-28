@@ -262,9 +262,9 @@ mod pages {
     }
 
     #[post("/{project}/import/columns")]
-    fn import_columns(project: String) -> Result<Answer> {
+    fn import_columns(project: String, part: Json<ImportPart>) -> Result<Answer> {
         let file = acloud::pages::files().into_iter().next();
-        data(&import::columns_of(resolve(&project)?, file)?)
+        data(&import::columns_of(resolve(&project)?, file, &part)?)
     }
 
     #[post("/{project}/import")]

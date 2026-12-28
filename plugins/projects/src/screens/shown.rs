@@ -236,7 +236,13 @@ fn gone(id: i64, key: &str) -> Result<Answer> {
 }
 
 pub fn show_issue(project: &str, key: &str, pack: bool) -> Result<Answer> {
-    let id = resolve(project)?;
+    let id = match resolve(project) {
+        Ok(id) => id,
+        Err(error) => {
+            let (_, now) = issue::find_by_key(key)?.ok_or(error)?;
+            return moved(key, &now.key);
+        }
+    };
     let Some(open) = beside(id, key)? else {
         return match issue::find_by_key(key)? {
             Some((_, now)) if now.id.get() != id => moved(key, &now.key),

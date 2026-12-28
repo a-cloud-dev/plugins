@@ -53,7 +53,7 @@ pub fn list(issue: i64, level: Level) -> Result<Vec<CommentView>> {
         .all()?;
     let person = access::person();
     found.retain(|comment| seen(comment, level, &person));
-    found.truncate(COMMENT_LIMIT);
+    let found = found.split_off(found.len().saturating_sub(COMMENT_LIMIT));
     let ids: Vec<i64> = found.iter().map(|comment| comment.id.get()).collect();
     let mut given = reactions::of(&ids)?;
     let names = Names::load(found.iter().map(|c| c.author_id.clone()))?;

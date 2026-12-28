@@ -38,6 +38,8 @@ pub struct Issue {
     #[index]
     #[references(Team)]
     pub team_id: Option<i64>,
+    #[index]
+    pub old_key: Option<String>,
 }
 
 #[derive(Table)]

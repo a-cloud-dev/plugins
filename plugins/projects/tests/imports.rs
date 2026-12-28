@@ -124,15 +124,15 @@ fn files_of_gitlab_linear_and_asana_fit_as_they_are() {
     let linear = "ID,Team,Title,Description,Status,Estimate,Priority,Assignee,Labels,Due Date,Parent issue\n\
         SEA-1,Sea,Winch,,Backlog,5,Urgent,,tools,Tue Mar 02 2027,\n\
         SEA-2,Sea,Rope,,In Progress,,No priority,,,,SEA-1\n";
-    assert_eq!(rows(&sent(&mut w, "ALL", linear, false)), [2, 2]);
+    assert_eq!(rows(&sent(&mut w, "ALL", linear, false)), [0, 2, 2]);
     assert_eq!(w.found("priority = highest AND points = 5"), ["ALL-3"]);
     assert_eq!(
         w.found("parent = ALL-3 AND status = \"In Progress\""),
         ["ALL-4"]
     );
     let asana = "Task ID,Created At,Completed At,Name,Section/Column,Assignee,Due Date,Tags,Notes,Parent task\n\
-        77,2027-01-01,2027-01-09,Paint the hull,,ben,2027-01-08,\"dry dock,hull\",Blue,\n\
-        78,2027-01-01,,Sand it first,,,,,,Paint the hull\n";
+        77,2026-01-01,2026-01-09,Paint the hull,,ben,2027-01-08,\"dry dock,hull\",Blue,\n\
+        78,2026-01-01,,Sand it first,,,,,,Paint the hull\n";
     assert_eq!(rows(&sent(&mut w, "ALL", asana, false)), [0_u64; 0]);
     assert_eq!(w.found("status = Done AND labels = dry-dock"), ["ALL-5"]);
     assert_eq!(w.found("parent = ALL-5"), ["ALL-6"]);

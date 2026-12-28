@@ -5,13 +5,16 @@ use acloud::blobs::Blob;
 use acloud::prelude::*;
 
 use super::belongings::Belongings;
-use super::columns::{self, ColumnChoice, ImportColumns, Wishes};
+pub use super::columns::ImportColumns;
+use super::columns::{self, ColumnChoice, Wishes};
+use super::days::Order;
 use super::kinds::Kinds;
-use super::numbers::Numbers;
+use super::levels::TypeChoice;
+use super::numbers::{self, Numbers};
 use super::people::{People, PersonChoice};
 use super::reading::Reading;
 use super::sheet::{self, Sheet};
-use super::{missing, stages, store, ties};
+use super::{losses, missing, stages, store, ties};
 use crate::access::{self, Level};
 use crate::fail;
 use crate::project::config;
@@ -34,6 +37,8 @@ pub struct ImportPart {
     pub statuses: bool,
     pub columns: Vec<ColumnChoice>,
     pub people: Vec<PersonChoice>,
+    pub dates: Option<Order>,
+    pub types: Vec<TypeChoice>,
 }
 
 #[acloud::data]
@@ -63,10 +68,17 @@ pub fn from_file(project: i64, file: Option<Blob>, part: &ImportPart) -> Result<
     import(project, &text_of(file)?, part)
 }
 
-pub fn columns_of(project: i64, file: Option<Blob>) -> Result<ImportColumns> {
-    access::require(project, Level::Member)?;
-    let sheet = Sheet::parse(&text_of(file)?, &wishes(project, &[])?)?;
+pub fn columns_of(project: i64, file: Option<Blob>, part: &ImportPart) -> Result<ImportColumns> {
+    preview(project, &text_of(file)?, part)
+}
+
+pub fn preview(project: i64, text: &str, part: &ImportPart) -> Result<ImportColumns> {
+    let (project_row, _) = access::project(project, Level::Member)?;
+    let sheet = Sheet::parse(text, &wishes(project, &part.columns)?)?;
+    let sheet = sheet.dated(part.dates);
     let mut found = columns::shown(&sheet);
+    found.notes = losses::ahead_of(&project_row, &sheet)?;
+    found.types = Kinds::new(config::types(project)?, &sheet, &part.types).unknown;
     found.strangers = People::new(project, &sheet).strangers(&sheet)?;
     if !sheet.is_table() {
         found.columns.clear();
@@ -114,14 +126,16 @@ fn created(reading: &mut Reading<'_>, rows: &[(i32, usize)]) -> Result<(u64, Vec
 
 pub fn import(project: i64, text: &str, part: &ImportPart) -> Result<ImportResult> {
     let (project_row, level) = access::project(project, Level::Member)?;
-    let sheet = Sheet::parse(text, &wishes(project, &part.columns)?)?.checked()?;
+    let sheet = Sheet::parse(text, &wishes(project, &part.columns)?)?;
+    let sheet = sheet.dated(part.dates).checked()?;
     if part.statuses && part.from == 0 {
         stages::add(project, &sheet)?;
-        missing::add(project, &sheet)?;
+        missing::add(project, &sheet, &part.types)?;
     }
+    let is_renumbered = part.from == 0 && numbers::is_renumbered(&project_row, &sheet)?;
     let mut reading = Reading {
         project: &project_row,
-        kinds: Kinds::new(config::types(project)?, &sheet),
+        kinds: Kinds::new(config::types(project)?, &sheet, &part.types),
         numbers: Numbers::begin(&project_row, &sheet, part)?,
         people: People::new(project, &sheet).chosen(&part.people)?,
         belongings: Belongings::of(project)?,
@@ -142,7 +156,11 @@ pub fn import(project: i64, text: &str, part: &ImportPart) -> Result<ImportResul
         ties::tie(&mut reading)?;
     }
     let first = reading.numbers.first;
-    let mut notes = reading.notes;
+    let mut notes = match part.from {
+        0 => losses::of_file(&reading.sheet, is_renumbered),
+        _ => Vec::new(),
+    };
+    notes.append(&mut reading.notes);
     notes.sort_by_key(|note| note.row);
     Ok(ImportResult {
         created,

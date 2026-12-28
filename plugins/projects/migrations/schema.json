@@ -1,5 +1,5 @@
 {
-  "migration": 50,
+  "migration": 51,
   "floor": 42,
   "tables": [
     {
@@ -1356,6 +1356,14 @@
           "unique": false,
           "index": true,
           "references": "team"
+        },
+        {
+          "name": "old_key",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
         }
       ]
     },

@@ -1,5 +1,4 @@
-import { List, Section } from '@a-cloud/ui'
-import { ListItem } from './fitting.tsx'
+import { Section, Stack, Text } from '@a-cloud/ui'
 import { useText } from './model.ts'
 
 const SHOWN = 50
@@ -22,10 +21,10 @@ export function ImportNotes({ title, notes }: { title: string; notes: Note[] }) 
   if (told.length === 0) return null
   return (
     <Section title={title}>
-      <List label={title}>
-        {told.slice(0, SHOWN).map((entry) => <ListItem key={entry.message} title={t(entry.n > 0 ? 'prj.import.rowAndMore' : 'prj.import.row', entry)} />)}
-        {told.length > SHOWN ? <ListItem title={t('prj.import.more', { n: told.length - SHOWN })} /> : null}
-      </List>
+      <Stack gap={2}>
+        {told.slice(0, SHOWN).map((entry) => <Text key={entry.message}>{entry.row === 0 ? entry.message : t(entry.n > 0 ? 'prj.import.rowAndMore' : 'prj.import.row', entry)}</Text>)}
+        {told.length > SHOWN ? <Text tone="muted">{t('prj.import.more', { n: told.length - SHOWN })}</Text> : null}
+      </Stack>
     </Section>
   )
 }

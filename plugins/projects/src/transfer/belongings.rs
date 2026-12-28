@@ -4,7 +4,7 @@ use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
 use super::people::People;
-use super::sheet::{self, Sheet};
+use super::sheet::Sheet;
 use super::{columns, past};
 use crate::issue::own_values;
 use crate::project::boards;
@@ -43,13 +43,18 @@ fn chosen(field: &CustomField, cell: &str) -> Option<String> {
         .cloned()
 }
 
-fn value(field: &CustomField, cell: &str, people: &mut People) -> Result<Option<Value>> {
+fn value(
+    sheet: &Sheet,
+    field: &CustomField,
+    cell: &str,
+    people: &mut People,
+) -> Result<Option<Value>> {
     let number = || cell.replace(',', ".").parse::<f64>().ok();
     Ok(match field.kind.as_str() {
         "number" => number()
             .filter(|n| n.is_finite())
             .map(|number| json!(number)),
-        "date" => sheet::date(cell).ok().map(|day| json!(day)),
+        "date" => sheet.days.date(cell).map(|day| json!(day)),
         "select" => chosen(field, cell).map(|option| json!(option)),
         "cascade" => chosen(field, &pairs::spelled(cell)).map(|option| json!(option)),
         "multiselect" => chosen(field, cell).map(|option| json!([option])),
@@ -165,7 +170,7 @@ impl Belongings {
                 unknown.push(title);
                 continue;
             };
-            match value(field, cell, people)? {
+            match value(sheet, field, cell, people)? {
                 Some(value) => joined(&mut held.values, field, value),
                 None => unknown.push(format!("{title}: {cell}")),
             }
