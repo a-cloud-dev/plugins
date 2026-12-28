@@ -129,6 +129,14 @@ pub fn text_field(head: &[u8], name: &str) -> Option<String> {
     found.value().as_text().map(str::to_owned)
 }
 
+pub fn uppermost(head: &[u8], name: &str) -> Option<String> {
+    let message = parsed(head)?;
+    let mut headers = message.headers().iter();
+    let found = headers.find(|header| header.name().as_str().eq_ignore_ascii_case(name))?;
+    let text = String::from_utf8_lossy(found.raw_value()).into_owned();
+    Some(text.split_whitespace().collect::<Vec<_>>().join(" "))
+}
+
 pub fn moment(date: &str) -> Option<i64> {
     let found = DateTime::parse_rfc822(date)?;
     found.is_valid().then(|| found.to_timestamp())

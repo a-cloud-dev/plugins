@@ -12,7 +12,7 @@ use acloud::prelude::*;
 
 use super::cut::{Cut, Cutter};
 use super::hints::{self, Hints};
-use super::{FULL, RUNNING, STOPPED};
+use super::{FULL, RUNNING, STOPPED, moments};
 use crate::hooks::boxes;
 use crate::jobs::{Carrying, work};
 use crate::labels;
@@ -97,11 +97,10 @@ fn ready(cut: &Cut, blob: Blob) -> Result<Option<Ready>> {
     let Some(envelope) = envelope.filter(|one| !one.from.is_empty() || one.at.is_some()) else {
         return Ok(None);
     };
-    let at = envelope.at.filter(|at| *at > 0);
-    let at = at.map(Timestamp::from_unix_seconds);
+    let at = moments::read(&cut.head, envelope.at, &cut.envelope, Timestamp::now());
     Ok(Some(Ready {
         delivery: key(cut, envelope.id.as_deref()),
-        at: hints::moment(&cut.envelope).or(at),
+        at,
         hints,
         arrived,
     }))

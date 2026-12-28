@@ -176,3 +176,21 @@ fn a_large_file_comes_in_pieces_and_none_is_taken_twice() {
     assert_eq!((&row["state"], &row["added"]), (&json!("done"), &json!(6)));
     assert!(is_refused(&post.post(&path, next)));
 }
+
+#[test]
+fn an_old_message_keeps_its_day_though_the_file_was_written_later() {
+    let mut post = Post::start();
+    let text = "From - Mon Dec 28 01:00:00 2026\nFrom: Lena Park <lena@example.com>\nSubject: Old\n\
+                Message-ID: <kept@example.com>\nDate: Mon, 2 Jan 2023 15:04:05 +0000\n\nWords\n\n";
+    import(
+        &mut post,
+        "Old.mbox",
+        text,
+        json!({"inbox": false, "label": false}),
+    );
+    let rows = post.page("/?in=all")["list"]["rows"].clone();
+    assert!(
+        rows[0]["at"].as_str().unwrap().starts_with("2023-01-02"),
+        "{rows}"
+    );
+}

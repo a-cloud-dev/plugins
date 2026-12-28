@@ -1,6 +1,7 @@
 mod carry;
 mod cut;
 mod hints;
+mod moments;
 #[cfg(test)]
 mod tests;
 

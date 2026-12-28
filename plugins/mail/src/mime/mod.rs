@@ -8,7 +8,7 @@ mod scan;
 
 pub use bodies::{Bodies, INVITATION, bodies, file_name, is_calendar_file, is_twin};
 pub use decode::{Decoder, html_as_text, text_of};
-pub use head::{Envelope, Placed, Who, clean, clean_id, envelope, moment, text_field};
+pub use head::{Envelope, Placed, Who, clean, clean_id, envelope, moment, text_field, uppermost};
 pub use scan::{Part, scan};
 
 pub const MOST_DEPTH: usize = 20;
