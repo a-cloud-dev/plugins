@@ -16,9 +16,11 @@ sources() {
 }
 
 wanted=$(grep -A 1 '^name = "wasm-bindgen"$' Cargo.lock | tail -n 1 | cut -d '"' -f 2)
-tools=$target/tools-$wanted
-if [ ! -x "$tools/bin/wasm-bindgen" ]; then
-  cargo install wasm-bindgen-cli --version "=$wanted" --locked --root "$tools"
+binder=$(command -v wasm-bindgen || true)
+if [ -z "$binder" ] || [ "$("$binder" --version)" != "wasm-bindgen $wanted" ]; then
+  tools=$target/tools-$wanted
+  binder=$tools/bin/wasm-bindgen
+  [ -x "$binder" ] || cargo install wasm-bindgen-cli --version "=$wanted" --locked --root "$tools"
 fi
 
 cargo_home=${CARGO_HOME:-$HOME/.cargo}
@@ -26,7 +28,7 @@ export RUSTFLAGS="--remap-path-prefix=$cargo_home=/cargo --remap-path-prefix=$he
 cargo build --release --locked --target wasm32-unknown-unknown --target-dir "$target"
 
 rm -rf "$out"
-"$tools/bin/wasm-bindgen" --target web --no-typescript --out-name keys --out-dir "$out" \
+"$binder" --target web --no-typescript --out-name keys --out-dir "$out" \
   --remove-name-section --remove-producers-section \
   "$target/wasm32-unknown-unknown/release/chat_sealed.wasm"
 
