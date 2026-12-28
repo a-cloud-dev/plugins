@@ -10,8 +10,8 @@ type Props = { data: Talk; frame: Frame; act: Act; onHere: () => void }
 type Menus = Parameters<typeof Menu>[0]['items']
 
 const MOST_FACES = 3
-const MOST_PAGES = 4
 const MOST_LETTERS = 60
+const PAGE_LETTERS = 16
 
 const short = (text: string, most: number): string => (text.length > most ? `${text.slice(0, most)}…` : text)
 
@@ -28,10 +28,12 @@ function aboutOf({ room, head }: Talk, frame: Frame, t: (key: string) => string)
   return short(about.filter((part) => part !== '').join(' · '), MOST_LETTERS)
 }
 
+const hereIn = ({ call }: Talk): number => call?.seats.filter((seat) => seat.here).length ?? 0
+
 function Calling({ data, frame, act }: Omit<Props, 'onHere'>) {
   const t = useT()
-  const { room, head, call } = data
-  const here = call?.seats.filter((seat) => seat.here).length ?? 0
+  const { room, head } = data
+  const here = hereIn(data)
   const join = () => act.go(`/call/${room.id}`)
   if (here > 0) return <Button variant="filled" onPress={join}>{`${t('call.join')} · ${here}`}</Button>
   if (!head.can_send || !head.can_begin || isOwn(room, frame.name)) return null
@@ -72,13 +74,20 @@ function Tools({ data, frame, act, onHere }: Props) {
 
 function Views({ data }: { data: Talk }) {
   const t = useT()
+  const isNarrow = useNarrow()
   const visit = useVisit()
   const { room, head } = data
+  const [page, ...others] = head.bookmarks
   const show = (panel: string | null) => void visit('get', pathOf(room.id, { list: data.list, panel }), undefined, { background: true })
   return (
     <>
       <Tabs label={t('tabs.title')} active={data.files ? 'files' : 'chat'} onChange={(id) => show(id === 'files' ? id : null)} items={[{ id: 'chat', label: t(room.posts ? 'tabs.posts' : 'tabs.chat') }, { id: 'files', label: t('tabs.files') }]} />
-      {head.bookmarks.length === 0 ? null : <Row gap={0}>{head.bookmarks.slice(0, MOST_PAGES).map((page) => <Button key={page.id} variant="quiet" to={page.address}>{short(page.title, MOST_LETTERS / 3)}</Button>)}</Row>}
+      {page === undefined || isNarrow ? null : (
+        <Row gap={0}>
+          <Button variant="quiet" to={page.address}>{short(page.title, PAGE_LETTERS)}</Button>
+          {others.length === 0 ? null : <Button variant="quiet" onPress={() => show('pins')}>{`+${others.length}`}</Button>}
+        </Row>
+      )}
     </>
   )
 }
@@ -103,7 +112,7 @@ export function Head({ data, frame, act, onHere }: Props) {
   return (
     <AppHeader title={inThread ? `${t('thread.title')} · ${name}` : name} back={inThread || inFolder ? name : t(list)} onBack={back}>
       {inThread ? <IconButton icon="bell" label={t(thread.following ? 'thread.unfollow' : 'thread.follow')} onPress={follow} /> : null}
-      {inThread ? null : <Row gap={0}>{facesOf(data, frame).map((face, at) => <Avatar key={at} name={face} square={isChannel(room)} />)}</Row>}
+      {inThread || (isNarrow && hereIn(data) > 0) ? null : <Row gap={0}>{facesOf(data, frame).map((face, at) => <Avatar key={at} name={face} square={isChannel(room)} />)}</Row>}
       {inThread ? null : <Views data={data} />}
       {inThread ? null : <Spacer />}
       {isNarrow ? null : <Text tone="muted" size="small">{aboutOf(data, frame, t)}</Text>}
