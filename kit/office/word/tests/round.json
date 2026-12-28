@@ -1,11 +1,7 @@
 {
   "derived": {
-    "note": ["footnoteSeparators"],
-    "chart": ["word/charts/chart1.xml", "wordcraft:embedded.parts"],
-    "diagram": ["word/diagrams", "wordcraft:embedded.parts"],
-    "picture": ["float.z", "float.vRel", "float.bareTurn", "passthrough.wordcraft:embedded.parts"],
-    "shape": ["float.z", "float.vRel", "float.bareTurn"],
-    "box": ["float.z", "float.vRel", "float.bareTurn"]
+    "chart": [["passthrough.word/charts/chart1.xml", null, "*"], ["passthrough.wordcraft:embedded.parts", "*", "*"]],
+    "diagram": [["passthrough.word/diagrams/colors1.xml", null, "*"], ["passthrough.word/diagrams/data1.xml", null, "*"], ["passthrough.word/diagrams/drawing1.xml", null, "*"], ["passthrough.word/diagrams/layout1.xml", null, "*"], ["passthrough.word/diagrams/quickStyle1.xml", null, "*"], ["passthrough.wordcraft:embedded.parts", "*", "*"]]
   },
   "text": [
     ["format.bold", {}], ["format.italic", {}], ["format.underline", {"style": "double"}], ["format.underline", {"style": "wave"}], ["format.strikethrough", {}], ["format.subscript", {}],
@@ -17,25 +13,25 @@
     ["para.borders", {"kind": "box"}], ["para.borders", {"kind": "bottom"}], ["para.tabs", {"clearAll": true, "set": [{"pos": 100, "align": "center", "leader": "dot"}]}],
     ["styles.apply", {"style": "Heading1"}], ["styles.create", {"name": "Meins", "fromSelection": true}], ["styles.modify", {"style": "Normal", "chr": {"bold": true}}],
     ["insert.dropCap", {"position": "dropped"}], ["insert.dropCap", {"position": "margin"}], ["insert.bookmark", {"name": "Marke"}], ["insert.link", {"url": "https://example.org"}],
-    ["review.newComment", {"text": "Hm"}, ["comments.0.durableId"]], ["references.markEntry", {"entry": "Wort"}], ["references.addText", {"level": 2}], ["table.fromText", {}]
+    ["review.newComment", {"text": "Hm"}, [["comments.0.durableId", null, "10000001"]]], ["references.markEntry", {"entry": "Wort"}], ["references.addText", {"level": 2}], ["table.fromText", {}]
   ],
   "caret": [
-    ["insert.symbol", {"char": "§"}], ["insert.dateField", {"format": "dd.MM.yyyy"}], ["insert.equation", {"latex": "\\frac{a}{b}", "display": true, "edit": false}, ["math.omml"]],
-    ["insert.horizontalLine", {}], ["insert.pageBreak", {}], ["insert.blankPage", {}], ["insert.coverPage", {}], ["insert.signatureLine", {}], ["insert.wordArt", {"text": "Wow"}, ["float.z"]],
+    ["insert.symbol", {"char": "§"}], ["insert.dateField", {"format": "dd.MM.yyyy"}], ["insert.equation", {"latex": "\\frac{a}{b}", "display": true, "edit": false}, [["body.objects.math.omml", null, "*"]]],
+    ["insert.horizontalLine", {}], ["insert.pageBreak", {}], ["insert.blankPage", {}], ["insert.coverPage", {}], ["insert.signatureLine", {}], ["insert.wordArt", {"text": "Wow"}, [["body.objects.float.z", null, 251658242]]],
     ["insert.pageNumber", {"position": "bottom", "align": "center"}], ["insert.pageNumber", {"position": "bottom", "align": "center", "format": "x of y"}], ["insert.header", {"text": "K"}],
-    ["insert.footer", {"text": "F"}], ["references.footnote", {"text": "Note"}, ["footnoteSeparators"]], ["references.endnote", {"text": "Note"}, ["endnoteSeparators"]],
-    ["references.caption", {"label": "Abbildung", "text": "x"}], ["references.citation", {"source": {"tag": "A", "kind": "book", "author": "B", "title": "C", "year": "2020"}}, ["settings.bibStyle"]],
-    ["references.bibliography", {"title": "Lit"}, ["settings.bibStyle"]], ["references.index", {}], ["layout.break", {"kind": "nextPage"}],
+    ["insert.footer", {"text": "F"}], ["references.footnote", {"text": "Note"}, [["footnoteSeparators", null, "*"]]], ["references.endnote", {"text": "Note"}, [["endnoteSeparators", null, "*"], ["seen", 41.25, 48.271875], ["seen", 43.371875, 49.665625], ["seen", 44.625, 49.628125], ["seen", 44.625, 51.0], ["seen", 49.075, 50.446875], ["seen", 51.0, 44.625]]],
+    ["references.caption", {"label": "Abbildung", "text": "x"}], ["references.citation", {"source": {"tag": "A", "kind": "book", "author": "B", "title": "C", "year": "2020"}}, [["settings.bibStyle", null, "APA"]]],
+    ["references.bibliography", {"title": "Lit"}], ["references.index", {}], ["layout.break", {"kind": "nextPage"}],
     ["layout.break", {"kind": "continuous"}], ["layout.break", {"kind": "column"}], ["layout.columns", {"count": 2}], ["layout.columns", {"count": 2, "preset": "left"}],
     ["layout.columns", {"count": 3, "space": 20, "separator": true}], ["layout.margins", {"preset": "narrow"}], ["layout.margins", {"gutter": 20}],
     ["layout.orientation", {"value": "landscape"}], ["layout.size", {"name": "A5"}], ["layout.lineNumbers", {"value": "continuous"}], ["layout.hyphenation", {"value": true}],
     ["layout.verticalAlign", {"value": "center"}], ["layout.pageNumberFormat", {"format": "upperRoman", "start": 3}], ["layout.differentFirstPage", {}], ["layout.differentOddEven", {}],
-    ["design.watermark", {"text": "ENTWURF"}, ["headers.default", "parts.1"]], ["design.watermark", {"text": "ENTWURF", "color": "FF0000", "diagonal": false}, ["headers.default", "parts.1"]], ["design.pageColor", {"color": "FFFFCC"}],
-    ["design.pageBorders", {"kind": "box"}], ["design.theme", {"name": "Studio"}, ["settings.themeName"]], ["design.themeColors", {"name": "Studio"}], ["design.themeFonts", {"heading": "Arial", "body": "Georgia"}],
+    ["design.watermark", {"text": "ENTWURF"}, [["lastSection.headers.default", null, 1], ["parts.1", null, {"blocks": [{"kind": "para", "runs": [], "text": ""}], "kind": "header"}]]], ["design.watermark", {"text": "ENTWURF", "color": "FF0000", "diagonal": false}, [["lastSection.headers.default", null, 1], ["parts.1", null, {"blocks": [{"kind": "para", "runs": [], "text": ""}], "kind": "header"}]]], ["design.pageColor", {"color": "FFFFCC"}],
+    ["design.pageBorders", {"kind": "box"}], ["design.theme", {"name": "Studio"}, [["settings.themeName", "Studio", "Craft"]]], ["design.themeColors", {"name": "Studio"}], ["design.themeFonts", {"heading": "Arial", "body": "Georgia"}],
     ["design.styleSet", {"name": "Casual"}], ["design.paragraphSpacing", {"value": "open"}], ["table.quick", {"kind": "calendar"}], ["review.trackChanges", {}],
     ["file.properties", {"title": "T", "subject": "S", "keywords": "K"}], ["mailings.insertField", {"field": "Name"}],
-    ["draw.stroke", {"page": 0, "tool": "pen", "points": [[100, 100], [150, 150], [200, 120]], "color": "FF0000", "width": 3}, ["float.z"]],
-    ["draw.stroke", {"page": 0, "tool": "highlighter", "points": [[100, 100], [150, 150], [200, 120]], "color": "FFFF00", "width": 12}, ["float.z"]]
+    ["draw.stroke", {"page": 0, "tool": "pen", "points": [[100, 100], [150, 150], [200, 120]], "color": "FF0000", "width": 3}, [["body.objects.float.z", null, 251658242]]],
+    ["draw.stroke", {"page": 0, "tool": "highlighter", "points": [[100, 100], [150, 150], [200, 120]], "color": "FFFF00", "width": 12}, [["body.objects.float.z", null, 251658242]]]
   ],
   "table": [
     ["table.style", {"style": "GridTable1Light"}], ["table.shading", {"color": "FF0000"}], ["table.borders", {"kind": "none"}], ["table.borders", {"kind": "outside", "width": 3, "color": "FF0000"}],
@@ -59,10 +55,10 @@
     ["table.sort", {"column": 0, "descending": false, "header": false}], ["table.splitTable", {}]
   ],
   "note": [
-    ["references.noteOptions", {"kind": "footnote", "numFmt": "lowerRoman", "numStart": 3, "numRestart": "eachPage"}]
+    ["references.noteOptions", {"kind": "footnote", "numFmt": "lowerRoman", "numStart": 3, "numRestart": "eachPage"}, [["footnoteSeparators", null, "*"]]]
   ],
   "cited": [
-    ["references.citationStyle", {"style": "mla"}], ["references.bibliography", {"title": "Lit"}, ["settings.bibStyle"]]
+    ["references.citationStyle", {"style": "mla"}], ["references.bibliography", {"title": "Lit"}, [["settings.bibStyle", null, "APA"]]]
   ],
   "headed": [
     ["references.toc", {"levels": 3, "title": "Inhalt"}]
@@ -72,17 +68,17 @@
     ["picture.corrections", {"brightness": 20}], ["picture.corrections", {"contrast": 20}], ["picture.corrections", {"sharpness": 50}], ["picture.corrections", {"saturation": 50}],
     ["picture.crop", {"left": 0.2}], ["picture.size", {"width": 80}], ["picture.style", {"style": "rounded"}], ["picture.style", {"style": "softEdge"}],
     ["picture.transparency", {"percent": 50}], ["picture.style", {"style": "shadow"}], ["picture.style", {"style": "thickFrame"}], ["picture.color", {"mode": "blackAndWhite"}],
-    ["arrange.wrap", {"wrap": "square"}], ["arrange.wrap", {"wrap": "tight"}], ["arrange.wrap", {"wrap": "topAndBottom"}], ["arrange.wrap", {"wrap": "behindText"}],
-    ["arrange.position", {"preset": "middleCenter"}], ["arrange.rotate", {"direction": "right"}], ["arrange.rotate", {"direction": "flipHorizontal"}], ["arrange.align", {"value": "center"}],
-    ["arrange.bringForward", {}], ["arrange.sendBackward", {}], ["object.altText", {"text": "Hallo"}], ["object.altText", {"text": "", "decorative": true}]
+    ["arrange.wrap", {"wrap": "square"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.wrap", {"wrap": "tight"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.wrap", {"wrap": "topAndBottom"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.wrap", {"wrap": "behindText"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]],
+    ["arrange.position", {"preset": "middleCenter"}, [["body.objects.float.z", null, 251658242]]], ["arrange.rotate", {"direction": "right"}, [["body.objects.float.bareTurn", null, true]]], ["arrange.rotate", {"direction": "flipHorizontal"}], ["arrange.align", {"value": "center"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]],
+    ["arrange.bringForward", {}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.sendBackward", {}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["object.altText", {"text": "Hallo"}], ["object.altText", {"text": "", "decorative": true}]
   ],
   "shape": [
     ["shape.fill", {"color": "FF0000"}], ["shape.fill", {"color": null}], ["shape.outline", {"color": "FF0000"}], ["shape.outline", {"width": 4.5}], ["shape.outline", {"dash": "dash"}],
     ["shape.outline", {"dash": "sysDot"}], ["shape.effects", {"glow": {"color": "5E6AD2", "size": 8, "transparency": 60}}],
     ["shape.effects", {"shadow": {"color": "000000", "transparency": 60, "blur": 4, "distance": 3, "angle": 45}}], ["shape.effects", {"softEdge": 5}],
-    ["shape.size", {"width": 200, "lockAspect": false}], ["para.alignCenter", {}], ["arrange.wrap", {"wrap": "square"}], ["arrange.wrap", {"wrap": "tight"}],
-    ["arrange.wrap", {"wrap": "topAndBottom"}], ["arrange.wrap", {"wrap": "behindText"}], ["arrange.position", {"preset": "middleCenter"}], ["arrange.rotate", {"direction": "right"}],
-    ["arrange.rotate", {"direction": "flipHorizontal"}], ["arrange.align", {"value": "center"}], ["arrange.bringForward", {}], ["arrange.sendBackward", {}],
+    ["shape.size", {"width": 200, "lockAspect": false}], ["para.alignCenter", {}], ["arrange.wrap", {"wrap": "square"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.wrap", {"wrap": "tight"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]],
+    ["arrange.wrap", {"wrap": "topAndBottom"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.wrap", {"wrap": "behindText"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.position", {"preset": "middleCenter"}, [["body.objects.float.z", null, 251658242]]], ["arrange.rotate", {"direction": "right"}, [["body.objects.float.bareTurn", null, true]]],
+    ["arrange.rotate", {"direction": "flipHorizontal"}], ["arrange.align", {"value": "center"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.bringForward", {}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.sendBackward", {}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]],
     ["object.altText", {"text": "Hallo"}], ["object.altText", {"text": "", "decorative": true}]
   ],
   "box": [
@@ -90,9 +86,9 @@
     ["shape.outline", {"dash": "sysDot"}], ["shape.effects", {"glow": {"color": "5E6AD2", "size": 8, "transparency": 60}}],
     ["shape.effects", {"shadow": {"color": "000000", "transparency": 60, "blur": 4, "distance": 3, "angle": 45}}], ["shape.effects", {"softEdge": 5}],
     ["shape.size", {"width": 200, "lockAspect": false}], ["shape.textDirection", {"dir": "vert"}], ["shape.alignText", {"anchor": "ctr"}], ["para.alignCenter", {}],
-    ["arrange.wrap", {"wrap": "square"}], ["arrange.wrap", {"wrap": "tight"}], ["arrange.wrap", {"wrap": "topAndBottom"}], ["arrange.wrap", {"wrap": "behindText"}],
-    ["arrange.position", {"preset": "middleCenter"}], ["arrange.rotate", {"direction": "right"}], ["arrange.rotate", {"direction": "flipHorizontal"}], ["arrange.align", {"value": "center"}],
-    ["arrange.bringForward", {}], ["arrange.sendBackward", {}], ["object.altText", {"text": "Hallo"}], ["object.altText", {"text": "", "decorative": true}]
+    ["arrange.wrap", {"wrap": "square"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.wrap", {"wrap": "tight"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.wrap", {"wrap": "topAndBottom"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.wrap", {"wrap": "behindText"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]],
+    ["arrange.position", {"preset": "middleCenter"}, [["body.objects.float.z", null, 251658242]]], ["arrange.rotate", {"direction": "right"}, [["body.objects.float.bareTurn", null, true]]], ["arrange.rotate", {"direction": "flipHorizontal"}], ["arrange.align", {"value": "center"}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]],
+    ["arrange.bringForward", {}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["arrange.sendBackward", {}, [["body.objects.float.vRel", "column", "paragraph"], ["body.objects.float.z", null, 251658242]]], ["object.altText", {"text": "Hallo"}], ["object.altText", {"text": "", "decorative": true}]
   ],
   "chart": [
     ["chart.title", {"text": "Neu"}], ["chart.legend", {"pos": "top"}], ["chart.legend", {"pos": "none"}], ["chart.legend", {"pos": null}], ["chart.dataLabels", {"on": true}],

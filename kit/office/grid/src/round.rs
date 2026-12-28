@@ -5,10 +5,13 @@ use crate::Editor;
 #[path = "../../tests/round.rs"]
 mod common;
 
+use crate::window::Place;
 use common::{Done, Tried, everything};
 
 const BOOK: &[u8] = include_bytes!("../../../../plugins/office/templates/budget-de.xlsx");
 const COMMANDS: &str = include_str!("../tests/round.json");
+const SIZE: [f32; 2] = [480.0, 320.0];
+const STYLE: usize = 3;
 const NAME: &str = "a.xlsx";
 const DOT: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const ROWS: [[&str; 3]; 5] = [
@@ -39,6 +42,12 @@ fn book(editor: &Editor) -> Done<Value> {
         serde_json::to_value(&editor.document()?.wb).map_err(|error| error.to_string())?;
     let styles = all["styles"]["styles"].take();
     dressed(&mut all["sheets"], &styles);
+    for sheet in all["sheets"].as_array_mut().into_iter().flatten() {
+        for column in sheet["cols"].as_object_mut().into_iter().flatten() {
+            let size = column.1["size"].as_f64().map(f64::round);
+            column.1["size"] = json!(size);
+        }
+    }
     Ok(all)
 }
 
@@ -81,6 +90,28 @@ impl Tried for Editor {
 
     fn content(&self) -> Done<Value> {
         book(self)
+    }
+
+    fn seen(&mut self, _kind: &str) -> Done<Value> {
+        self.look_at(Place {
+            x: 0.0,
+            y: 0.0,
+            width: 900.0,
+            height: 700.0,
+        });
+        let mut window = self.window();
+        let styles = window["styles"].take();
+        for cell in window["cells"].as_array_mut().into_iter().flatten() {
+            let style = cell[STYLE].as_u64().and_then(|at| usize::try_from(at).ok());
+            cell[STYLE] = style.map_or(Value::Null, |at| styles[at].clone());
+        }
+        let mut seen = json!({ "window": window });
+        let book = self.document()?;
+        let charts = book.wb.sheet(book.sheet_index()).map(|sheet| &sheet.charts);
+        let charts: Vec<_> = charts.into_iter().flatten().map(|chart| chart.id).collect();
+        let drawn = charts.into_iter().map(|id| self.drawing(id, SIZE));
+        seen["charts"] = drawn.collect();
+        Ok(seen)
     }
 
     fn again(kind: &str) -> Done<Self> {

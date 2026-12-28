@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
 
@@ -6,11 +6,16 @@ use crate::Editor;
 
 #[path = "../../tests/round.rs"]
 mod common;
+#[path = "../../tests/tiles.rs"]
+mod shades;
 
 use common::{Done, Tried, everything};
+use shades::tiles;
 
 const BLANK: &[u8] = include_bytes!("../../../../plugins/office/templates/blank-de.docx");
 const COMMANDS: &str = include_str!("../tests/round.json");
+const WIDTH: u32 = 400;
+const PARTS: &str = "wordcraft:embedded.parts";
 const NAME: &str = "a.docx";
 const PICTURE: &str = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAIElEQVR4nGP8z4AAjEgcJgYcgHQJRgYGhMH//zPSwg4AlEMFDGvWFHAAAAAASUVORK5CYII=";
 const DRAWN: [&str; 3] = ["picture", "chart", "diagram"];
@@ -96,7 +101,29 @@ impl Tried for Editor {
         let media = all["media"].take();
         let media = serde_json::from_value(media).unwrap_or_default();
         shown(&mut all, &media);
+        if let Some(parts) = self.session.doc.passthrough.get(PARTS) {
+            let parts = String::from_utf8_lossy(parts);
+            let parts: BTreeSet<_> = parts.lines().collect();
+            all["passthrough"][PARTS] = json!(parts);
+        }
         Ok(all)
+    }
+
+    fn seen(&mut self, _kind: &str) -> Done<Value> {
+        let sizes = self.view()["pages"].take();
+        let sizes = sizes.as_array().into_iter().flatten().enumerate();
+        let sizes: Vec<_> = sizes
+            .filter_map(|(at, page)| Some((at, page[0].as_f64()?, page[1].as_f64()?)))
+            .collect();
+        let mut pages = Vec::new();
+        for (at, width, height) in sizes {
+            let tall = (f64::from(WIDTH) * height / width) as u32;
+            let area = [0.0, 0.0, width as f32, height as f32];
+            let drawn = self.paint(at, area, [WIDTH, tall], false);
+            let drawn = drawn.ok_or("a page is not drawn")?;
+            pages.push(tiles(&drawn, WIDTH as usize));
+        }
+        Ok(json!(pages))
     }
 
     fn press(&mut self, _kind: &str, id: &str, params: &Value) -> Done {
