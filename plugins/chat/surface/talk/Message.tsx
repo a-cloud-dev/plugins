@@ -186,7 +186,7 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
   const canPick = around.chosen !== null && !isQuiet
   const onPick = (event: MouseEvent) => {
     if (!canPick) return
-    event.preventDefault()
+    if (!(event.target instanceof HTMLInputElement)) event.preventDefault()
     event.stopPropagation()
     around.onPick(message.id)
   }
