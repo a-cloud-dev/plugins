@@ -106,3 +106,31 @@ fn a_new_project_speaks_the_language_of_the_page_that_made_it() {
     );
     assert_eq!(config["statuses"][5]["name"], "Abgesagt");
 }
+
+#[test]
+fn a_german_project_has_german_columns_and_types() {
+    let mut w = World::new();
+    let work = ["Offen", "In Arbeit", "Prüfung", "Erledigt"];
+    let kinds = ["Epic", "Story", "Aufgabe", "Fehler", "Teilaufgabe"];
+    let faults = ["Gemeldet", "Bestätigt", "In Arbeit", "Im Test", "Erledigt"];
+    let wanted: [(&str, &[&str], &[&str]); 4] = [
+        ("kanban", &work, &kinds),
+        ("scrum", &work, &kinds),
+        ("bugs", &faults, &["Fehler", "Aufgabe", "Teilaufgabe"]),
+        (
+            "tasks",
+            &["Offen", "In Arbeit", "Erledigt"],
+            &["Aufgabe", "Teilaufgabe"],
+        ),
+    ];
+    for (kind, statuses, types) in wanted {
+        let key = kind.to_uppercase();
+        let body =
+            json!({"key": key, "name": "Neu", "kind": kind, "examples": true, "language": "de"});
+        w.send("/", body);
+        let config = w.config(&key);
+        assert_eq!(names(&config["statuses"]), statuses, "{kind}");
+        assert_eq!(names(&config["columns"]), statuses, "{kind}");
+        assert_eq!(names(&config["types"]), types, "{kind}");
+    }
+}

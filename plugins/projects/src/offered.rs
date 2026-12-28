@@ -120,7 +120,7 @@ pub fn create(wanted: NewIssue) -> Result<Issue> {
     let types = config::types(project)?;
     let kind = types
         .iter()
-        .find(|t| t.name == "Task")
+        .find(|t| ["Task", "Aufgabe"].contains(&t.name.as_str()))
         .or_else(|| types.iter().find(|t| t.level > 0))
         .ok_or_else(fail::not_found)?;
     let text = wanted.text.unwrap_or_default();
