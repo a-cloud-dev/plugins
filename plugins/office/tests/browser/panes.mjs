@@ -170,6 +170,24 @@ test('a title still being typed stays with its chart when one clicks a cell', as
   await at.page.close()
 })
 
+test('a chart pressed right after a cell is chosen', async () => {
+  const at = await opened('budget-de.xlsx', '.cells canvas')
+  await at.frame.locator('.formula-bar input').first().fill('A3:C8')
+  await at.page.keyboard.press('Enter')
+  await at.tab('Einfügen')
+  await at.press('Empfohlene Diagramme')
+  const own = at.frame.locator('.ribbon .context')
+  await own.first().waitFor()
+  const { x, y } = await at.frame.locator('.cells canvas').first().boundingBox()
+  for (const row of [200, 240, 280]) {
+    await at.page.mouse.click(x + 60, y + row)
+    await at.page.mouse.click(x + 740, y + 150)
+    await at.page.waitForTimeout(300)
+    assert.deepEqual(await own.allTextContents(), ['Diagrammentwurf'])
+  }
+  await at.page.close()
+})
+
 test('a width still being typed stays with its chart when one clicks a cell', async () => {
   const at = await opened('budget-de.xlsx', '.cells canvas')
   await at.frame.locator('.formula-bar input').first().fill('A3:C8')

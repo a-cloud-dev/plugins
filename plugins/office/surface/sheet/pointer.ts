@@ -168,7 +168,7 @@ export class Pointer {
     this.session.choose(null)
     if (zone.kind === 'knob') return void this.fold(zone.knob.group[4], zone.knob.rows, zone.knob.group[1], zone.knob.group[2])
     if (zone.kind === 'level') return void this.session.run('data.showLevels', zone.rows ? { rows: zone.level } : { cols: zone.level })
-    if (zone.kind === 'thing') return this.thing(zone, event)
+    if (zone.kind === 'thing') return this.session.settled().then(() => this.thing(this.zone(event), event))
     if (zone.kind === 'edge') this.drag = resizing(this, zone)
     else if (zone.kind === 'break') this.drag = breaking(this, zone.held)
     else if (zone.kind === 'handle') this.drag = filling(this)
@@ -242,7 +242,9 @@ export class Pointer {
     return { move: to, up: () => undefined }
   }
 
-  private thing({ hit, thing }: Extract<Zone, { kind: 'thing' }>, event: PointerEvent): void {
+  private thing(zone: Zone | null, event: PointerEvent): void {
+    if (zone?.kind !== 'thing') return
+    const { hit, thing } = zone
     const [x, y] = [hit.x - thing.frame[0], hit.y - thing.frame[1]]
     if (thing.kind === 'slicer' && !this.readOnly) {
       if (y < 28 && x > thing.frame[2] - 24) return void this.session.run('slicer.clear', { slicer: thing.id })
