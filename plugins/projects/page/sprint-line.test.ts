@@ -68,3 +68,11 @@ test('a sprint starts from its line', async () => {
   expect(page.all('Dialog').some((dialog) => dialog.props.open && dialog.props.title === 'Start Sprint 8')).toBe(true)
   page.close()
 })
+
+test('an open sprint offers its start once', async () => {
+  const page = await opened()
+  await page.press(page.find('ListItem', 'Sprint 8'))
+  expect(page.find('ListItem', 'Sprint 8').props.actions?.map(({ id }) => id)).toEqual(['edit'])
+  expect(page.all('Button').filter(({ children }) => children.join('') === 'Start sprint')).toHaveLength(1)
+  page.close()
+})

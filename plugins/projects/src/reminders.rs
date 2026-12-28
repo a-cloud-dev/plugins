@@ -37,7 +37,7 @@ fn due_for(person: &str, tomorrow: String) -> Result<Vec<(i64,)>> {
     .rows()
 }
 
-fn due() -> Result<Vec<(i64,)>> {
+fn due() -> Result<Vec<(i64, String)>> {
     let people = people()?;
     let people: Vec<&str> = people.iter().map(|(person,)| person.as_str()).collect();
     let mut found = Vec::new();
@@ -46,7 +46,9 @@ fn due() -> Result<Vec<(i64,)>> {
             continue;
         }
         let tomorrow = dates::date_text(clock.local() + dates::DAY);
-        found.extend(due_for(person, tomorrow)?);
+        let today = clock.date();
+        let issues = due_for(person, tomorrow)?;
+        found.extend(issues.into_iter().map(|(id,)| (id, today.clone())));
         if found.len() >= AT_ONCE {
             break;
         }
@@ -58,7 +60,7 @@ fn due() -> Result<Vec<(i64,)>> {
 pub fn send_due() -> Result<()> {
     let found = due()?;
     let is_full = found.len() == AT_ONCE;
-    for (id,) in found {
+    for (id, today) in found {
         let loaded = unchecked(id)?;
         let (Some(person), Some(date)) = (&loaded.issue.assignee_id, &loaded.issue.due_date) else {
             continue;
@@ -69,7 +71,7 @@ pub fn send_due() -> Result<()> {
             due_date: date.clone(),
         })?;
         if access::may(loaded.project.id.get(), person, Level::Viewer)? {
-            signals::remind(&loaded.issue, &loaded.project.key, person, date)?;
+            signals::remind(&loaded.issue, &loaded.project.key, person, date, &today)?;
         }
     }
     if is_full {

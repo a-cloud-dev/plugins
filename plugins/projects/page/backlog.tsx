@@ -48,7 +48,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, keeping,
   const ofSprint = (id: number | null) => issues.filter((issue) => issue.sprintId === id)
   const path = `/${project.key}/sprints` as const
   const check = (ids: number[]) => setChecked(ids.slice(0, MOST_CHECKED))
-  const shared = { config, selected, columns: columnsFor(issues, config.statuses, t), canEdit, canManage: canEdit && may(project, 'sprints'), onOpen: open, onAsk: setAsked, checked, onCheck: check, typing, staying: unfit }
+  const shared = { config, selected, columns: columnsFor(issues), canEdit, canManage: canEdit && may(project, 'sprints'), onOpen: open, onAsk: setAsked, checked, onCheck: check, typing, staying: unfit }
   const next = sprints.find((sprint) => sprint.state === 'planned')
   const advice = next && canEdit && backlog.asked.version === 0 ? adviceFor(next, backlog.issues, backlog.usual) : null
   const createSprint = () => void act('post', post(path), { sprint: { op: 'create' }, back })

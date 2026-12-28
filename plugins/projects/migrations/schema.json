@@ -1,5 +1,5 @@
 {
-  "migration": 49,
+  "migration": 50,
   "floor": 42,
   "tables": [
     {
@@ -494,6 +494,14 @@
           "name": "answers_id",
           "type": "i64",
           "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "imported",
+          "type": "bool",
+          "nullable": false,
           "unique": false,
           "index": false,
           "references": null
