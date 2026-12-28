@@ -1,6 +1,5 @@
 export const areas = {
   'keys.title': 'Keyboard shortcuts',
-  'keys.about': 'Single keys work while you are not typing. Esc leaves a field.',
   'keys.jump': 'Jump to a conversation',
   'keys.next': 'Next and previous conversation',
   'keys.nextUnread': 'Next and previous unread conversation',

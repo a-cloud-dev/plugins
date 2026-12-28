@@ -182,7 +182,6 @@ export const talk = {
   'note.starred': 'Markiert',
   'message.copied': 'Kopiert',
   'message.copyRefused': 'Der Browser hat das Kopieren nicht erlaubt.',
-  'message.copyBelow': 'Dieser Text wird über die Leiste unten kopiert: dort „Text kopieren“ drücken.',
   'write.formats': 'Formatierung',
   'write.strike': 'Durchgestrichen',
   'write.bullet': 'Aufzählung',

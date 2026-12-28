@@ -10,7 +10,7 @@ type Props = { data: Talk; frame: Frame; act: Act; onHere: () => void }
 type Menus = Parameters<typeof Menu>[0]['items']
 
 const MOST_FACES = 3
-const MOST_LETTERS = 60
+const MOST_LETTERS = 32
 const PAGE_LETTERS = 16
 
 const short = (text: string, most: number): string => (text.length > most ? `${text.slice(0, most)}…` : text)
@@ -21,11 +21,10 @@ function facesOf({ room, head }: Talk, frame: Frame): string[] {
   return room.kind === 'group' && others.length > 1 ? others.slice(0, MOST_FACES) : [room.name]
 }
 
-function aboutOf({ room, head }: Talk, frame: Frame, t: (key: string) => string): string {
+function stateOf({ room, head }: Talk, frame: Frame, t: (key: string) => string): string {
   const other = room.kind === 'direct' ? head.members.find((member) => member.person !== frame.me) : undefined
-  const team = frame.teams.find((one) => one.id === room.team)?.name ?? ''
-  const about = other ? [presenceText(other.status, t), statusText(other.status)] : [team, head.topic]
-  return short(about.filter((part) => part !== '').join(' · '), MOST_LETTERS)
+  if (!other) return ''
+  return short([presenceText(other.status, t), statusText(other.status)].filter((part) => part !== '').join(' · '), MOST_LETTERS)
 }
 
 const hereIn = ({ call }: Talk): number => call?.seats.filter((seat) => seat.here).length ?? 0
@@ -107,15 +106,17 @@ export function Head({ data, frame, act, onHere }: Props) {
     if (inThread || inFolder) void visit('get', pathOf(room.id, { at: data.at, list: data.list, panel: inFolder ? 'files' : null }), undefined, { background: true })
     else act.go(data.list ? '/activity' : isChannel(room) ? '/teams' : '/')
   }
+  const faces = facesOf(data, frame).map((face, at) => <Avatar key={at} name={face} square={isChannel(room)} />)
+  const state = stateOf(data, frame, t)
   const tools = <Tools data={data} frame={frame} act={act} onHere={onHere} />
   const list = data.list ? 'nav.activity' : isChannel(room) ? 'nav.teams' : 'nav.chat'
   return (
-    <AppHeader title={inThread ? `${t('thread.title')} · ${name}` : name} back={inThread || inFolder ? name : t(list)} onBack={back}>
+    <AppHeader title={inThread ? `${t('thread.title')} · ${name}` : name} tabs={isNarrow ? undefined : 'beside'} back={inThread || inFolder ? name : t(list)} onBack={back}>
       {inThread ? <IconButton icon="bell" label={t(thread.following ? 'thread.unfollow' : 'thread.follow')} onPress={follow} /> : null}
-      {inThread || (isNarrow && hereIn(data) > 0) ? null : <Row gap={0}>{facesOf(data, frame).map((face, at) => <Avatar key={at} name={face} square={isChannel(room)} />)}</Row>}
+      {isNarrow ? inThread || hereIn(data) > 0 ? null : <Row gap={0}>{faces}</Row> : faces}
       {inThread ? null : <Views data={data} />}
       {inThread ? null : <Spacer />}
-      {isNarrow ? null : <Text tone="muted" size="small">{aboutOf(data, frame, t)}</Text>}
+      {isNarrow || state === '' ? null : <Text tone="muted" size="small">{state}</Text>}
       {inThread ? null : <Row gap={1}><Calling data={data} frame={frame} act={act} />{isNarrow ? null : tools}</Row>}
       {isNarrow ? tools : null}
     </AppHeader>

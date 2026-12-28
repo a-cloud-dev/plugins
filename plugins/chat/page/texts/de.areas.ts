@@ -1,6 +1,5 @@
 export const areas = {
   'keys.title': 'Tastenkürzel',
-  'keys.about': 'Einzelne Tasten wirken, solange du nicht schreibst. Esc verlässt ein Feld.',
   'keys.jump': 'Zu einer Unterhaltung springen',
   'keys.next': 'Nächste und vorige Unterhaltung',
   'keys.nextUnread': 'Nächste und vorige ungelesene Unterhaltung',

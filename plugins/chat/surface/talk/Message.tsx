@@ -1,4 +1,4 @@
-import type { SurfaceAnchor, SurfaceEntry } from '@a-cloud/ui/surface'
+import type { SurfaceAnchor } from '@a-cloud/ui/surface'
 import { memo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { timeOf } from '../../page/shared/clock.ts'
 import { withEmoji } from '../../page/shared/emoji.ts'
@@ -45,18 +45,12 @@ function useDoings(message: MessageView, around: Around) {
     else if (id === 'choose') around.onPick(message.id)
   }
   const menuItems = () => carrying(items, message)
-  const chooseInMenu = ({ id, copy: isCopied }: SurfaceEntry) => {
-    if (isCopied !== undefined) return
-    if (id !== 'copy') return choose(id)
-    around.onPick(message.id)
-    tell('say', t('message.copyBelow'))
-  }
-  return { items, react, choose, menuItems, chooseInMenu }
+  return { items, react, choose, menuItems }
 }
 
 type Doings = ReturnType<typeof useDoings>
 
-function useOpening({ react, menuItems, chooseInMenu }: Doings) {
+function useOpening({ react, choose, menuItems }: Doings) {
   const { emoji, t } = useLink()
   const menu = useMenu()
   const [isOpen, setOpen] = useState(false)
@@ -70,9 +64,8 @@ function useOpening({ react, menuItems, chooseInMenu }: Doings) {
   }
   const openPicker = (at: SurfaceAnchor) => during(pick(at))
   const openMenu = (at: SurfaceAnchor) => {
-    const entries = menuItems()
-    const chosen = (id: string) => (id === 'react' ? openPicker(at) : entries.filter((entry) => entry.id === id).forEach(chooseInMenu))
-    during(menu(t('message.more'), entries, at, chosen))
+    const chosen = (id: string) => (id === 'react' ? openPicker(at) : id === 'copy' || id === 'link' ? undefined : choose(id))
+    during(menu(t('message.more'), menuItems(), at, chosen))
   }
   return { isOpen, openPicker, openMenu }
 }

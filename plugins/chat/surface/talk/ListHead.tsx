@@ -23,7 +23,7 @@ export function Own() {
 }
 
 export function ListHead({ title, filters, chosen, onFilter, make }: Props) {
-  const { t, tell, part } = useLink()
+  const { t, tell } = useLink()
   const menu = useMenu()
   const latest = useRef(onFilter)
   latest.current = onFilter
@@ -37,7 +37,7 @@ export function ListHead({ title, filters, chosen, onFilter, make }: Props) {
     <>
       <header className="list-head">
         <Own />
-        {part === 'list' ? <i /> : <h1>{title}</h1>}
+        <h1>{title}</h1>
         <Tool icon="filter" label={t('list.filter')} pressed={chosen.length > 0} opens onPress={(event) => void menu(t('list.filter'), filters.map((one) => ({ ...one, checked: chosen.includes(one.id) })), event.currentTarget, onFilter)} />
         {make ? <span className={make.does === 'message' ? 'wide' : undefined}><Tool icon={make.does === 'message' ? 'edit' : 'plus'} label={make.label} onPress={() => tell('key', make.does)} /></span> : null}
       </header>

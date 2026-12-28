@@ -58,7 +58,6 @@ export function useDoes(frame: Frame, room: string | undefined, act: Act, open: 
 export const pageKeys = (calendar: boolean): [string, string, string][] => [
   ['g', 'jump', 'keys.jump'],
   ['n', 'message', 'message.new'],
-  ['?', 'shortcuts', 'keys.title'],
   ['1', 'activity', 'nav.activity'],
   ['2', 'chat', 'nav.chat'],
   ['3', 'teams', 'nav.teams'],
