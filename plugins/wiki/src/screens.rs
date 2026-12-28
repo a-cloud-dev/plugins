@@ -333,9 +333,9 @@ mod handlers {
     }
 
     #[post("/pages/{id}/versions/{number}/restore")]
-    fn restore_version(id: Id, number: i32) -> Result<Answer> {
-        versions::restore(&Access::load()?, id, number)?;
-        to_page(id)
+    fn restore_version(id: Id, number: i32, input: Json<RestoreInput>) -> Result<Answer> {
+        versions::restore(&Access::load()?, id, number, input.expected)?;
+        Ok(redirect(format!("/pages/{id}/history")))
     }
 
     #[get("/pages/{id}/export")]

@@ -226,13 +226,13 @@ pub fn list(page: Id) -> Result<Vec<VersionRow>> {
     Ok(shown.collect())
 }
 
-pub fn restore(access: &Access, page: Id, number: i32) -> Result<i32> {
+pub fn restore(access: &Access, page: Id, number: i32, expected: Option<i32>) -> Result<i32> {
     access.editable(page)?;
     let old = find(page, number)?;
     let input = crate::inputs::PublishInput {
         title: old.title,
         doc: old.doc.0,
-        expected: None,
+        expected,
         summary: format!("{RESTORED}{number}"),
         quiet: false,
     };

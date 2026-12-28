@@ -140,6 +140,48 @@ fn restoring_a_version_publishes_it_again() {
 }
 
 #[test]
+fn a_restored_version_is_taken_back_only_while_nobody_wrote_after_it() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "one");
+    wiki.publish(page, "Plan", text("two"));
+    let path = format!("/pages/{page}");
+    let restore = |number: i32| format!("{path}/versions/{number}/restore");
+    let back = wiki.post(&restore(1), json!({"expected": 2}));
+    assert_eq!(back, Answer::Redirect(format!("{path}/history")));
+    wiki.post(&restore(2), json!({"expected": 3}));
+    assert_eq!(wiki.props(&path)["doc"], text("two"));
+    wiki.post(&restore(1), json!({"expected": 4}));
+    wiki.publish(page, "Plan", text("three"));
+    wiki.post(&restore(2), json!({"expected": 5}));
+    assert_eq!(wiki.props(&path)["doc"], text("three"));
+}
+
+#[test]
+fn the_history_opens_with_the_version_of_today_until_one_is_chosen() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "one");
+    wiki.publish(page, "Plan", text("two"));
+    let path = format!("/pages/{page}/history");
+    let first = wiki.props(&path);
+    assert_eq!(
+        (&first["shown"]["number"], &first["chosen"]),
+        (&json!(2), &json!(false))
+    );
+    let one = wiki.props(&format!("{path}?show=1"));
+    assert_eq!(
+        (&one["shown"]["number"], &one["chosen"]),
+        (&json!(1), &json!(true))
+    );
+    let both = wiki.props(&format!("{path}?from=1&to=2"));
+    assert_eq!(
+        (&both["shown"], &both["chosen"]),
+        (&json!(null), &json!(true))
+    );
+}
+
+#[test]
 fn a_viewer_reads_but_never_writes() {
     let mut wiki = Wiki::start();
     let space = wiki.space("team", json!({}));
