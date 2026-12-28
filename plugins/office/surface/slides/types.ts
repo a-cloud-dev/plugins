@@ -102,7 +102,7 @@ export type Chosen = {
     descr: string
     decorative: boolean
     locked: boolean
-    diagram?: { kind: string; nodes: readonly { text: string; level: number }[] } | null
+    diagram?: object | null
     geom: { kind: string; name?: string }
     kind: ShapeKind
     fill: { kind: string } | null
@@ -110,6 +110,8 @@ export type Chosen = {
     text: { body: Body } | null
   }
 }
+
+export type Diagram = { id: number; place: Place; kind: string; style?: string; colors?: string; nodes: readonly { text: string; level: number }[]; point: number | null }
 
 export type Status = {
   format: Look
@@ -124,6 +126,7 @@ export type Status = {
   show: { loopUntilEsc: boolean; showType: string; useTimings: boolean; withoutAnimation: boolean; range: readonly [number, number] | null; customShow: string | null }
   footer: { date: boolean; dateText: string; footer: boolean; footerText: string; slideNumber: boolean; hideOnTitle: boolean }
   shape: Chosen | null
+  diagram: Diagram | null
   count: number
 }
 

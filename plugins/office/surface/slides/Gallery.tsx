@@ -6,14 +6,14 @@ import { useHost } from '../ui/Control.tsx'
 import { Popup } from '../ui/Popup.tsx'
 import type { Entry } from '../ui/ribbon.ts'
 import type { Model } from './model.ts'
+import type { Place } from './types.ts'
 
 export type Area = readonly [x: number, y: number, width: number, height: number]
 export type Choice = { key: string; id: string; params: Params; words: Words; on?: boolean; heading?: Words; picture?: ReactNode; area?: Area; named?: boolean }
 
 const WHOLE: Area = [0, 0, 0, 0]
 
-export const around = ({ state }: Model): Area => {
-  const place = state.status.shape?.place
+export const around = ({ state }: Model, place: Place | undefined = state.status.shape?.place): Area => {
   if (!place) return WHOLE
   const wider = Math.max(place.w, place.h * 1.45) * 1.16
   const height = wider / 1.45

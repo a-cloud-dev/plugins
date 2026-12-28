@@ -119,11 +119,11 @@ export function Reuse({ model, onClose }: { model: Model; onClose: () => void })
 export function DiagramText({ model, onClose }: { model: Model; onClose: () => void }) {
   const say = useWords()
   const { session, state, readOnly } = model
-  const shape = state.status.shape
-  const nodes = shape?.data.diagram?.nodes
+  const { diagram } = state.status
+  const nodes = diagram?.nodes
   const held = (nodes ?? []).map(({ text, level }) => '\t'.repeat(level) + text).join('\n')
   const [text, setText] = useState(held)
-  useEffect(() => setText(held), [shape?.data.id, held])
+  useEffect(() => setText(held), [diagram?.id, held])
   const send = () => text !== held && void session.run('smartArt.setNodes', { nodes: text.split('\n').map((line) => ({ text: line.trim(), level: /^\t*/.exec(line)?.[0].length ?? 0 })) })
   return (
     <Pane words={['Diagram text', 'Text der Diagrammgrafik']} onClose={onClose}>
