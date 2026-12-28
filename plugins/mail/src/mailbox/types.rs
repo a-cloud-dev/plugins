@@ -100,6 +100,7 @@ pub struct Head {
     pub preview: String,
     pub files: bool,
     pub enclosed: Vec<Enclosed>,
+    pub way_out: String,
     pub size: u64,
     pub at: Timestamp,
 }
@@ -123,6 +124,7 @@ impl From<Found> for Head {
             preview: found.preview,
             files: found.files,
             enclosed: found.enclosed,
+            way_out: found.way_out,
             size: amount(found.size),
             at: Timestamp::from_unix_micros(found.at),
         }

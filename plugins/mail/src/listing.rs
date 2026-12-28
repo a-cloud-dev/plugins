@@ -26,6 +26,12 @@ pub struct Tile {
 }
 
 #[data]
+pub struct Parting {
+    pub message: String,
+    pub link: String,
+}
+
+#[data]
 pub struct Row {
     pub id: String,
     pub message: String,
@@ -47,6 +53,7 @@ pub struct Row {
     pub further: u32,
     pub inbox: bool,
     pub muted: bool,
+    pub leave: Option<Parting>,
     pub at: Timestamp,
     pub until: Option<Timestamp>,
     pub submission: String,
@@ -137,6 +144,17 @@ impl<'a> Sight<'a> {
         heads.into_iter().filter(is_shown).collect()
     }
 
+    fn leave(&self, heads: &[&Head]) -> Option<Parting> {
+        let last = heads.last().filter(|head| !self.is_away(head))?;
+        (!last.way_out.is_empty()).then(|| Parting {
+            message: last.id.clone(),
+            link: match last.way_out.starts_with("mailto:") {
+                true => last.way_out.clone(),
+                false => String::new(),
+            },
+        })
+    }
+
     pub fn row(&self, heads: &[&Head], place: &Place) -> Option<Row> {
         let folder = place.folder(self.folders).ok().flatten();
         let within: Vec<&Head> = heads
@@ -191,6 +209,7 @@ impl<'a> Sight<'a> {
             further: further(&kept),
             inbox: kept.iter().any(|head| head.is_in(inbox)),
             muted: self.muted.contains(&last.talk),
+            leave: self.leave(&kept).filter(|_| !to),
             at: last.at,
             until: self.snoozed.get(&last.talk).copied(),
             submission: String::new(),

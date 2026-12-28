@@ -54,3 +54,21 @@ test('the window says what a filter leaves out, only when there is something', a
   }
   expect([await says('boat has:attachment'), await says('boat after:2026-01-31'), await says('boat in:trash')]).toEqual([false, true, true])
 })
+
+test('mail of chosen days is found from the times of a search', async () => {
+  const page = await mail({ query: 'from:mira newer_than:1m' })
+  const times = page.find('Menu', 'Last 30 days')
+  expect(times.props.items.map((item) => ('label' in item ? item.label : ''))).toEqual(['Any time', 'Last 7 days', 'Last 30 days', 'Last 6 months', 'Last 12 months', 'Choose dates'])
+  await page.fire(times, 'choose', 'dates')
+  expect(page.find('TextField', 'From').props.value).toBe('mira')
+  await page.fire(page.find('DateField', 'From day'), 'change', '2026-11-01')
+  await page.fire(page.find('DateField', 'Before day'), 'change', '2026-12-01')
+  await page.press(page.find('Button', 'Search mail'))
+  expect(decodeURIComponent(page.visits.findLast(({ path }) => path.includes('q='))?.path ?? '')).toContain('q=from:mira after:2026-11-01 before:2026-12-01')
+})
+
+test('chosen days are named, and fall with any time', async () => {
+  const page = await mail({ query: 'mira after:2026-11-01 before:2026-12-01' })
+  await page.fire(page.find('Menu', 'Chosen dates'), 'choose', 'all')
+  expect(page.visits.at(-1)?.path).toBe('/?q=mira')
+})

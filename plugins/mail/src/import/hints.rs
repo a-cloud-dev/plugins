@@ -1,5 +1,3 @@
-use acloud::prelude::*;
-
 use crate::mime;
 use crate::store::{ARCHIVE, DRAFTS, INBOX, JUNK, SENT, TRASH};
 
@@ -113,24 +111,4 @@ pub fn read(head: &[u8]) -> Hints {
         gone: marks.contains('D'),
         ..Hints::default()
     }
-}
-
-pub fn moment(envelope: &str) -> Option<Timestamp> {
-    let words: Vec<&str> = envelope.split_whitespace().collect();
-    let time = words
-        .iter()
-        .position(|word| word.matches(':').count() == 2)?;
-    let (month, day) = (words.get(time.checked_sub(2)?)?, words.get(time - 1)?);
-    let zone = words[time + 1..]
-        .iter()
-        .find(|word| word.starts_with(['+', '-']));
-    let year = words[time + 1..]
-        .iter()
-        .find(|word| word.len() == 4 && word.bytes().all(|byte| byte.is_ascii_digit()))?;
-    let date = format!(
-        "{day} {month} {year} {} {}",
-        words[time],
-        zone.unwrap_or(&"+0000")
-    );
-    mime::moment(&date).map(Timestamp::from_unix_seconds)
 }

@@ -1,7 +1,7 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import type { ListData, ListRow, MenuEntry, Tell } from './types.ts'
 
-const fits = (entry: MenuEntry, row: ListRow): boolean => entry.for === '' || (entry.for === 'unread' && row.unread) || (entry.for === 'seen' && !row.unread) || (entry.for === 'muted' && row.muted) || (entry.for === 'heard' && !row.muted)
+const fits = (entry: MenuEntry, row: ListRow): boolean => entry.for === '' || (entry.for === 'unread' && row.unread) || (entry.for === 'seen' && !row.unread) || (entry.for === 'news' && row.leave) || (entry.for === 'muted' && row.muted) || (entry.for === 'heard' && !row.muted)
 
 export function hearMenu(list: HTMLElement, surface: SurfaceArea<ListData>, rowOf: (id: string) => ListRow | undefined, tell: Tell): void {
   const show = async (event: MouseEvent | KeyboardEvent) => {

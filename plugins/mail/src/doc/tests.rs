@@ -29,6 +29,7 @@ fn letter(plain: &str) -> Letter {
             handed: false,
             files: false,
             enclosed: Vec::new(),
+            way_out: String::new(),
             size: 0,
             labels: Vec::new(),
             folders: Vec::new(),

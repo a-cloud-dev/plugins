@@ -1,7 +1,10 @@
 use std::io::BufReader;
 
+use acloud::prelude::*;
+
 use super::cut::Cutter;
-use super::hints::{Hints, moment, read};
+use super::hints::{Hints, read};
+use super::moments;
 use crate::store::{ARCHIVE, INBOX, SENT, TRASH};
 
 fn cut_from(text: &str, place: u64, buffer: usize) -> Vec<(String, String, u64)> {
@@ -95,11 +98,77 @@ fn marks_of_other_mail_programs_are_read() {
     assert!(read(b"Subject: x\r\n\r\n").seen);
 }
 
+const LINE: &str = "From 1@xxx Tue Jan 03 09:00:00 +0000 2023";
+
+fn day_of(received: &str, own: &str, line: &str) -> Option<String> {
+    let head = format!("{received}Subject: x\r\n\r\n");
+    let now = Timestamp::from_unix_seconds(1_798_416_000);
+    let found = moments::read(head.as_bytes(), crate::mime::moment(own), line, now);
+    found.map(|at| at.to_string()[..16].to_owned())
+}
+
+fn is_at(found: Option<String>, wanted: &str) {
+    assert_eq!(found.as_deref(), Some(wanted));
+}
+
 #[test]
-fn the_line_before_a_message_has_its_moment() {
-    let at = |line: &str| moment(line).map(|found| found.to_string());
-    let gmail = at("From 1@xxx Mon Jan 02 15:04:05 +0000 2023").unwrap();
-    assert!(gmail.starts_with("2023-01-02T15:04:05"), "{gmail}");
-    assert_eq!(at("From - Mon Jan  2 15:04:05 2023").unwrap(), gmail);
-    assert_eq!(at("From someone"), None);
+fn the_uppermost_received_line_says_when_a_message_came() {
+    let lines = "Received: from b by a\r\n (tls); Mon, 2 Jan 2023 12:00:00 +0000 (UTC)\r\n\
+                 Received: from c by b; Sun, 1 Jan 2023 08:00:00 +0000\r\n";
+    is_at(
+        day_of(lines, "Sun, 1 Jan 2023 07:00:00 +0000", LINE),
+        "2023-01-02T12:00",
+    );
+}
+
+#[test]
+fn without_a_received_line_the_own_date_counts() {
+    let own = "Mon, 2 Jan 2023 15:04:05 +0000";
+    is_at(
+        day_of("", own, "From - Mon Dec 28 01:00:00 2026"),
+        "2023-01-02T15:04",
+    );
+    is_at(
+        day_of("Received: from b by a\r\n", own, LINE),
+        "2023-01-02T15:04",
+    );
+}
+
+#[test]
+fn the_line_of_the_file_counts_when_nothing_else_does() {
+    is_at(day_of("", "", LINE), "2023-01-03T09:00");
+    is_at(
+        day_of("", "soon", "From - Tue Jan  3 09:00:00 2023"),
+        "2023-01-03T09:00",
+    );
+    assert_eq!(day_of("", "", "From someone"), None);
+}
+
+#[test]
+fn a_clock_before_1980_or_ahead_of_today_is_not_believed() {
+    let ahead = "Received: from b by a; Sat, 2 Jan 2038 15:04:05 +0000\r\n";
+    is_at(
+        day_of("", "Thu, 1 Jan 1970 00:00:09 +0000", LINE),
+        "2023-01-03T09:00",
+    );
+    is_at(
+        day_of(ahead, "Mon, 2 Jan 2023 15:04:05 +0000", LINE),
+        "2023-01-02T15:04",
+    );
+    assert_eq!(
+        day_of("", "Sat, 2 Jan 2038 15:04:05 +0000", "From someone"),
+        None
+    );
+}
+
+#[test]
+fn an_own_date_over_a_day_after_the_line_of_the_file_is_wrong() {
+    is_at(
+        day_of("", "Thu, 5 Jan 2023 09:00:00 +0000", LINE),
+        "2023-01-03T09:00",
+    );
+    is_at(
+        day_of("", "Tue, 3 Jan 2023 20:00:00 +0000", LINE),
+        "2023-01-03T20:00",
+    );
 }

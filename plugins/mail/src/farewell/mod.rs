@@ -6,6 +6,7 @@ use acloud::prelude::*;
 
 use crate::mailbox::{self, Contact};
 use crate::office::{self, Post};
+use crate::proof::{Outcome, Proof};
 use crate::store;
 use crate::subscriptions::{self, WayOut};
 use crate::tables::Farewell;
@@ -78,6 +79,15 @@ fn write(person: &str, own: &[Contact], note: Note) -> Result<()> {
     })
 }
 
+pub fn at_once(
+    press: Option<String>,
+    by_mail: Option<String>,
+    proof: Option<&Proof>,
+) -> Option<String> {
+    proof.filter(|proof| proof.dkim == Outcome::Pass && !proof.is_forged())?;
+    press.or_else(|| by_mail.filter(|link| note(link).is_some()))
+}
+
 fn say(person: &str, address: &str, own: &[Contact], way: &WayOut) -> Result<()> {
     if !way.at_once {
         return Err(Error::invalid("this sender takes no request"));
@@ -97,6 +107,7 @@ fn say(person: &str, address: &str, own: &[Contact], way: &WayOut) -> Result<()>
     .bind(state.to_owned())
     .bind(WAITING.to_owned())
     .execute()?;
+    store::forget_ways(person, address)?;
     match note {
         Some(note) if written > 0 => write(person, own, note),
         Some(_) => Ok(()),

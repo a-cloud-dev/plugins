@@ -39,6 +39,9 @@ pub struct Delving {
 }
 
 #[data]
+pub struct Learning {}
+
+#[data]
 pub struct Gone {
     pub person: String,
 }
@@ -48,7 +51,7 @@ pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{Carrying, Delving, Gone, Leaving, Passing, Reply, Waking};
+    use super::{Carrying, Delving, Gone, Learning, Leaving, Passing, Reply, Waking};
     use crate::office;
     use crate::store;
 
@@ -90,10 +93,19 @@ pub mod work {
         }
     }
 
+    #[job]
+    fn learn(_: Learning) -> Result<()> {
+        match store::learn_ways()? {
+            true => LEARN.enqueue(&Learning {}),
+            false => Ok(()),
+        }
+    }
+
     #[job(every = "1h")]
     fn sweep() -> Result<()> {
         office::resume()?;
         store::sweep()?;
+        LEARN.enqueue(&Learning {})?;
         crate::bin::empty(Timestamp::now())?;
         crate::import::sweep()?;
         crate::shown::sweep()

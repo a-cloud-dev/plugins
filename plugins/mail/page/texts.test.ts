@@ -33,7 +33,7 @@ const FAMILIES: Record<string, string[]> = {
   'pref.notices.': ['main', 'all', 'none'],
   'pref.layout.': ['tabs', 'priority', 'unread', 'starred'],
   'pref.pane.': ['none', 'right', 'below'],
-  'search.time.': ['7d', '1m', '6m', '1y'],
+  'search.time.': ['7d', '1m', '6m', '1y', 'dates'],
   'tab.': ['general', 'labels', 'filters', 'signatures', 'templates', 'absence', 'subscriptions', 'import'],
 }
 

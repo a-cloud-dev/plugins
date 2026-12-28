@@ -22,7 +22,7 @@ export function useSearch(where: Where, searched: string[], onCompose?: () => vo
   const t = useT()
   const visit = useGoing()
   const call = useCall()
-  const [isOpen, setOpen] = useState(false)
+  const [opened, setOpened] = useState<{ start: string; isWhole: boolean } | null>(null)
   const [people, setPeople] = useState(NOBODY)
   const [mails, setMails] = useState(NOTHING)
   const [fresh, setFresh] = useShared<string[] | null>('searched', null)
@@ -45,7 +45,7 @@ export function useSearch(where: Where, searched: string[], onCompose?: () => vo
     await call('delete', remove('/searched'))
   }
   const find = (query: string) => {
-    setOpen(false)
+    setOpened(null)
     clear()
     if (query.trim() !== '') void keep(query.trim())
     void visit('get', query.trim() === '' ? placePath(where.place) : mailPath({ place: 'inbox', query: query.trim(), unread: false }))
@@ -91,15 +91,15 @@ export function useSearch(where: Where, searched: string[], onCompose?: () => vo
     ...(onCompose ? [{ id: 'write', label: t('compose'), icon: 'edit' as const, keys: 'c' }] : []),
   ]
   return {
-    isOpen,
-    start: typed ?? where.query,
-    close: () => setOpen(false),
+    opened,
+    openDates: (start: string) => setOpened({ start, isWhole: true }),
+    close: () => setOpened(null),
     find,
     told: {
       search: { placeholder: t('search.hint'), value: where.query.slice(0, LONGEST), filter: t('search.options'), commands },
       onSearch: find,
       onSearchChange: (words: string) => void suggest(words),
-      onFilter: () => setOpen(true),
+      onFilter: () => setOpened({ start: typed ?? where.query, isWhole: false }),
       onCommand: choose,
     },
   }

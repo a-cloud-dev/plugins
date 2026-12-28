@@ -6,8 +6,8 @@ import type { Change } from './deeds.ts'
 export type Stand = { id: string; top: number }
 
 type Changes = Record<string, Change>
-type Page = { after: string; rows: Row[]; next: string | null; touched: number }
-type Kept = { key: string; pages: Page[]; changes: Changes; stand: Stand | null }
+export type Page = { after: string; rows: Row[]; next: string | null; touched: number }
+export type Kept = { key: string; pages: Page[]; changes: Changes; stand: Stand | null }
 
 const AGAIN = 4
 
@@ -17,6 +17,9 @@ const joined = (before: Row[], found: Row[]): Row[] => {
   return [...found, ...before.filter((row) => row.at < end)]
 }
 const idsOf = (rows: Row[]) => rows.map((row) => row.id)
+
+export const answered = (held: Kept, key: string, after: string, found: Row[]): Kept =>
+  held.key === key ? { ...held, pages: held.pages.map((page) => (page.after === after ? { ...page, rows: joined(page.rows, found) } : page)), changes: without(held.changes, idsOf(found)) } : held
 
 export function useListing(view: Mail, where: Where) {
   const call = useCall()
@@ -39,7 +42,7 @@ export function useListing(view: Mail, where: Where) {
     const asked = deeds.current
     const found = await ask(after)
     if (!found || pending.current > 0 || asked !== deeds.current) return
-    change(({ pages, changes }) => ({ pages: pages.map((page) => (page.after === after ? { ...page, rows: joined(page.rows, found.rows) } : page)), changes: without(changes, idsOf(found.rows)) }))
+    store((held) => answered(held, key, after, found.rows))
   }
   useEffect(() => {
     store((held) => (held.key === key ? held : blank))

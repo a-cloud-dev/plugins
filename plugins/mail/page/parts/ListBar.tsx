@@ -9,7 +9,7 @@ import { QuickSearch } from './QuickSearch.tsx'
 import type { Mailbox } from '../state/useMailbox.ts'
 import { useGoing } from '../shared/visit.ts'
 
-type Props = { view: Mail; box: Mailbox; teller: Teller; bar: Parameters<typeof Row>[0]['children']; narrow: boolean; onFilter: () => void }
+type Props = { view: Mail; box: Mailbox; teller: Teller; bar: Parameters<typeof Row>[0]['children']; narrow: boolean; onFilter: () => void; onDates: (query: string) => void }
 
 const STEPS = 60
 const COUNTED = 100
@@ -89,7 +89,7 @@ function Chosen({ view, box, teller, bar }: Pick<Props, 'view' | 'box' | 'teller
   )
 }
 
-function Tools({ view, box, teller, narrow, onFilter }: Pick<Props, 'view' | 'box' | 'teller' | 'narrow' | 'onFilter'>) {
+function Tools({ view, box, teller, narrow, onFilter, onDates }: Pick<Props, 'view' | 'box' | 'teller' | 'narrow' | 'onFilter' | 'onDates'>) {
   const t = useT()
   const visit = useGoing()
   const { rows } = box
@@ -98,7 +98,7 @@ function Tools({ view, box, teller, narrow, onFilter }: Pick<Props, 'view' | 'bo
   if (query !== '') {
     return (
       <>
-        <QuickSearch query={query} rows={rows} />
+        <QuickSearch query={query} rows={rows} onDates={onDates} />
         <Button variant="text" onPress={onFilter}>{t('filter.new')}</Button>
         <Spacer />
         <UndoLine teller={teller} />
@@ -117,7 +117,7 @@ function Tools({ view, box, teller, narrow, onFilter }: Pick<Props, 'view' | 'bo
   )
 }
 
-export function ListBar({ view, box, teller, bar, narrow, onFilter }: Props) {
+export function ListBar({ view, box, teller, bar, narrow, onFilter, onDates }: Props) {
   const t = useT()
   const { place } = view
   const isActing = canAct(place) && box.chosen.length > 0
@@ -125,7 +125,7 @@ export function ListBar({ view, box, teller, bar, narrow, onFilter }: Props) {
   const isBin = place === 'spam' || place === 'trash'
   return (
     <Stack gap={2}>
-      {isActing ? <Chosen view={view} box={box} teller={teller} bar={bar} /> : <Row gap={1} wrap={kinds === null}>{kinds}<Tools view={view} box={box} teller={teller} narrow={narrow} onFilter={onFilter} /></Row>}
+      {isActing ? <Chosen view={view} box={box} teller={teller} bar={bar} /> : <Row gap={1} wrap={kinds === null}>{kinds}<Tools view={view} box={box} teller={teller} narrow={narrow} onFilter={onFilter} onDates={onDates} /></Row>}
       {narrow && !isActing && view.query === '' ? <UndoLine teller={teller} /> : null}
       {isBin && box.rows.length > 0 ? <Text tone="muted" size="small">{t('bin.note')}</Text> : null}
     </Stack>
