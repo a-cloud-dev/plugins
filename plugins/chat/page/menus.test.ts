@@ -2,7 +2,7 @@ import type { SurfaceEntry } from '@a-cloud/ui/surface'
 import { expect, test } from 'vitest'
 import type { MessageView } from './generated.ts'
 import { shelvesOf } from './shared/more.ts'
-import { en } from './texts/en.ts'
+import { talk as en } from './texts/en.talk.ts'
 import { MESSAGE_KEYS, messageEntries, rowEntries, withoutKeys, writingEntries } from '../surface/talk/entries.ts'
 
 const MOST = 50
