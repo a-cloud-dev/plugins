@@ -131,7 +131,7 @@ export function Mail(view: View) {
     <Frame title={title} isOwn={isAlone} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={narrow && isAlone ? undefined : onCompose} search={isBare ? undefined : search.told}>
       {hasAddress(frame) ? null : <NoAddress hasMail={!isBare} />}
       {isBare ? null : isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
-      {search.isOpen ? <SearchOptions onClose={search.close} onFind={search.find} onFilter={(conditions) => (search.close(), setFilter(conditions))} /> : null}
+      {search.isOpen ? <SearchOptions start={search.start} onClose={search.close} onFind={search.find} onFilter={(conditions) => (search.close(), setFilter(conditions))} /> : null}
       <DeedAsks {...deeds} labels={open && !isMeant ? [open.labels] : touched.map((row) => row.labels)} teller={teller} here={here} />
       {filter ? <FilterDialog frame={frame} start={filter} teller={teller} onClose={() => setFilter(null)} onDone={() => (setFilter(null), void box.refresh())} /> : null}
       {help ? <KeysDialog onClose={() => setHelp(false)} /> : null}

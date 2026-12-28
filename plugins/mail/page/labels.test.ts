@@ -10,28 +10,37 @@ const begin = async (props: object = some) => {
   await page.press(page.find('IconButton', 'Label'))
   const shown = () => page.all('ListItem').map((item) => `${item.props.title} ${item.props.checked}`).sort()
   const tick = (title: string) => page.fire(page.find('ListItem', title), 'check', !page.find('ListItem', title).props.checked)
-  const close = () => page.fire(page.find('Dialog'), 'close', null)
-  return { page, shown, tick, close }
+  const done = () => page.press(page.find('Button', 'Done'))
+  return { page, shown, tick, done }
 }
 
-test('several labels are ticked and take effect once, on closing', async () => {
-  const { page, shown, tick, close } = await begin()
+test('several labels are ticked and take effect once, with Done', async () => {
+  const { page, shown, tick, done } = await begin()
   expect(shown()).toEqual(['Bills false', 'Harbour false', 'Trips true'])
   await tick('Bills')
   await tick('Harbour')
   await tick('Trips')
   expect(deeds(page)).toEqual([])
-  await close()
+  await done()
   expect(deeds(page)).toMatchObject([{ act: 'label', value: '+bills +harbour -trips', talks: ['5'] }])
   expect(page.all('Dialog')).toHaveLength(0)
 })
 
 test('what is ticked and unticked again changes nothing', async () => {
-  const { page, tick, close } = await begin()
+  const { page, tick, done } = await begin()
   await tick('Bills')
   await tick('Bills')
-  await close()
+  await done()
   expect(deeds(page)).toEqual([])
+})
+
+test('Escape and closing the window throw the ticks away', async () => {
+  const { page, tick } = await begin()
+  await tick('Bills')
+  await page.fire(page.find('Dialog'), 'close', null)
+  expect([deeds(page), page.all('Dialog')]).toEqual([[], []])
+  await page.press(page.find('IconButton', 'Label'))
+  expect(page.find('ListItem', 'Bills').props.checked).toBe(false)
 })
 
 test('Enter ticks the first label found, and closes when nothing is searched', async () => {

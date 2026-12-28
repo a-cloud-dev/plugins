@@ -35,7 +35,7 @@ export function LabelPicker({ frame, labels, run, teller, here, onClose }: Props
 
   if (isNew) return <LabelDialog start={found.length === 0 ? wanted : ''} labels={frame.labels} here={here} teller={teller} onClose={() => setNew(false)} onMade={(label) => finish([label])} />
   return (
-    <Dialog title={t('act.label')} open onClose={() => finish()}>
+    <Dialog title={t('act.label')} open onClose={onClose}>
       <Stack gap={3}>
         <SearchField label={t('label.find')} placeholder={t('label.find')} value={words} autoFocus wide onChange={setWords} onSubmit={enter} />
         <List label={t('nav.labels')} empty={t(wanted === '' ? 'label.none' : 'label.unknown')}>
