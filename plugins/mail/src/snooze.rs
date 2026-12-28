@@ -22,6 +22,7 @@ pub fn listing(sight: &Sight<'_>) -> Result<Listing> {
         rows: listing::rows(sight, &talks, &Place::Snoozed)?,
         next: None,
         cut: false,
+        unsure: false,
     })
 }
 

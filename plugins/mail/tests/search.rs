@@ -1,4 +1,4 @@
-use crate::kit::{Post, letter};
+use crate::kit::{Post, letter, refused};
 use acloud::serde_json::json;
 
 fn filled() -> Post {
@@ -94,6 +94,92 @@ fn a_search_that_leaves_mails_out_says_so() {
     assert_eq!(post.page("/?q=quay")["list"]["cut"], false);
     assert_eq!(post.page("/?q=subject%3Aboat")["list"]["cut"], false);
     assert_eq!(post.page("/")["list"]["cut"], false);
+}
+
+fn many_that_say(word: &str) -> Post {
+    let mut post = Post::start();
+    let deep = format!("{} {word}", "x ".repeat(150));
+    for number in 0..51 {
+        let words = if number < 3 { "quay" } else { "" };
+        post.arrive(
+            "lena@example.com",
+            &format!("Boat {number}"),
+            &format!("{deep} {words}"),
+        );
+    }
+    post.page("/");
+    post
+}
+
+#[test]
+fn nothing_is_done_to_all_where_an_excluded_word_is_unsure() {
+    let mut post = many_that_say("marigold");
+    post.learn();
+    let all = |q: &str| json!({"act": "trash", "place": "inbox", "q": q});
+
+    assert_eq!(
+        post.page("/?q=from%3Alena%20-marigold")["list"]["unsure"],
+        true
+    );
+    let said = refused(post.post("/everything", all("from:lena -marigold")));
+    assert!(said.contains("excluded words"), "{said}");
+    let either = refused(post.post("/everything", all("from:tom OR -marigold")));
+    assert!(either.contains("excluded words"), "{either}");
+    assert!(post.subjects("/?in=trash").is_empty());
+
+    assert_eq!(
+        post.page("/?q=from%3Alena%20-quay")["list"]["unsure"],
+        false
+    );
+    assert_eq!(
+        post.page("/?q=from%3Alena%20marigold")["list"]["unsure"],
+        false
+    );
+    assert_ne!(
+        post.ask("/everything", all("from:lena -quay"))["changed"],
+        0
+    );
+}
+
+#[test]
+fn nothing_is_done_to_all_where_an_excluded_file_name_is_unsure() {
+    let mut post = Post::start();
+    let plan = [("plan.pdf", "application/pdf", &[0; 100][..])];
+    for number in 0..45 {
+        post.arrive_with(
+            "lena@example.com",
+            &format!("Boat {number}"),
+            "See the file",
+            &plan,
+        );
+    }
+    let all = json!({"act": "trash", "place": "inbox", "q": "from:lena -filename:plan"});
+    let said = refused(post.post("/everything", all));
+    assert!(said.contains("excluded words"), "{said}");
+    assert!(post.subjects("/?in=trash").is_empty());
+}
+
+#[test]
+fn a_filter_is_not_applied_to_all_where_an_excluded_word_is_unsure() {
+    let mut post = many_that_say("marigold");
+    post.learn();
+    let filter = json!({
+        "conditions": {"from": "lena", "without": "marigold"},
+        "actions": {"trash": true},
+    });
+    let id = post.ask("/filters", filter);
+    let said = refused(post.post(&format!("/filters/{id}/apply"), json!({})));
+    assert!(said.contains("excluded words"), "{said}");
+    assert!(post.subjects("/?in=trash").is_empty());
+}
+
+#[test]
+fn nothing_is_done_to_all_but_an_excluded_word_while_mail_is_unread_by_the_search() {
+    let mut post = many_that_say("marigold");
+    let all = json!({"act": "trash", "place": "inbox", "q": "from:lena -quay"});
+    let said = refused(post.post("/everything", all));
+    assert!(said.contains("still reading"), "{said}");
+    assert!(post.subjects("/?in=trash").is_empty());
 }
 
 #[test]
