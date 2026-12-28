@@ -12,6 +12,8 @@ use office_bridge::together::{Clash, Merged, Shared};
 use serde_json::{Value, json};
 use wordcraft_engine::doc::{Block, Document, Part};
 
+use crate::originals;
+
 pub use place::{found_place, moved_place};
 
 pub struct Word;
@@ -26,11 +28,13 @@ impl Shared for Word {
         let parts = steps::parts(&old.parts, &new.parts)?;
         let fields = fields::differing(old, new)?;
         let media = steps::media(old, new)?;
-        if body.is_empty() && parts.is_empty() && fields.is_empty() && media.is_none() {
+        let originals = originals::step(old, new);
+        let nothing = body.is_empty() && parts.is_empty() && fields.is_empty();
+        if nothing && media.is_none() && originals.is_none() {
             return Ok(None);
         }
         Ok(Some(
-            json!({ "body": body, "parts": parts, "fields": fields, "media": media }),
+            json!({ "body": body, "parts": parts, "fields": fields, "media": media, "originals": originals }),
         ))
     }
 
@@ -43,6 +47,7 @@ impl Shared for Word {
             step["fields"].as_object().ok_or("the fields are missing")?,
         )?;
         steps::add_media(&mut out, &step["media"])?;
+        originals::stepped(&mut out, &step["originals"])?;
         Ok(out)
     }
 
@@ -51,6 +56,7 @@ impl Shared for Word {
         fields::merge(&mut out, [base, theirs, mine])?;
         out.body = flat::merge_blocks(&base.body, &theirs.body, &mine.body)?;
         out.parts = merge_parts(&base.parts, &theirs.parts, &mine.parts)?;
+        originals::joined(&mut out, theirs);
         for (name, bytes) in &theirs.media {
             let held = out
                 .media

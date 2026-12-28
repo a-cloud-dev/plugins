@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 workspace = true
 
 [dependencies]
+base64.workspace = true
 office-bridge.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -23,5 +24,4 @@ wordcraft-geom.workspace = true
 
 [dev-dependencies]
 flate2 = "1"
-base64.workspace = true
 zip = { version = "9", default-features = false, features = ["deflate"] }

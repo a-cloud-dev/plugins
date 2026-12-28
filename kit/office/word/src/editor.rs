@@ -24,6 +24,7 @@ use crate::link::FOLLOW;
 use crate::live::PLACES;
 use crate::markdown::with_pictures;
 use crate::narrow::{BOUNDS, Narrow};
+use crate::originals::{kept, needed, recalled};
 use crate::paper::GRASPS;
 use crate::press::PRESS;
 use crate::proof::{MEND, TEXTS};
@@ -148,6 +149,7 @@ impl Editor {
             return Err(format!("{id} is not available here"));
         }
         self.lend(id);
+        recalled(&mut self.session, id);
         let quoted = (id == INSERT).then(|| self.quoted(params)).flatten();
         let before = self.session.rev();
         let capitals = self.session.prefs.autocorrect.cap_sentences;
@@ -163,6 +165,7 @@ impl Editor {
         } else {
             self.session.run(id, given)
         };
+        kept(&mut self.session, id);
         self.after_words(id, params, result.as_ref().ok(), mark);
         if id == INSERT {
             self.session.prefs.autocorrect.cap_sentences = capitals;
@@ -277,6 +280,7 @@ impl Editor {
     }
 
     pub(crate) fn save_of(&self, document: &Document, name: &str) -> Result<Vec<u8>, String> {
+        let document = &*needed(document);
         let lock = self.lock.as_ref().filter(|(kind, _)| *kind == ending(name));
         let password = lock.map(|(_, password)| password.as_str());
         let options = ExportOptions::default();
