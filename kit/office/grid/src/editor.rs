@@ -14,7 +14,7 @@ use crate::charts::opened;
 use crate::clock;
 use crate::compress::COMPRESS;
 use crate::cropped::Cropped;
-use crate::described::{CHECK, DESCRIBE};
+use crate::described::{CHECK, DESCRIBE, MOVE};
 use crate::kept::{Source, fitted};
 use crate::language::{Language, lists};
 use crate::live::PLACES;
@@ -231,6 +231,7 @@ impl Editor {
             COMPRESS => self.compress(&params)?,
             DESCRIBE => self.describe(&params)?,
             CHECK => self.checked()?,
+            MOVE if params["copy"] == true => self.copy_sheet(params)?,
             _ if sparks::COMMANDS.contains(&id) => self.sparklines(id, &params)?,
             "edit.paste" => self.paste(params)?,
             _ => return self.apply(id, params),

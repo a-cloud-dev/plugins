@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use gridcraft_engine::model::{Sheet, Workbook};
 use office_bridge::Package;
 
+use super::prefix::ours;
 use super::{Kind, Said, said, say};
 use crate::cropped::{attribute, target};
 use crate::sparks::parts::{escaped, plain, sheets};
@@ -10,13 +11,14 @@ use crate::sparks::parts::{escaped, plain, sheets};
 const ANCHORS: [&str; 3] = ["twoCellAnchor", "oneCellAnchor", "absoluteAnchor"];
 const TAG: &str = "<xdr:cNvPr ";
 const TAG_END: &str = "</xdr:cNvPr>";
+const GROUP: &str = "<xdr:grpSp";
 const SOURCE: &str = "gridcraft:latex:";
 const ORNAMENT: &str = "<a:extLst xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:ext uri=\"{C183D7F6-B498-43B3-948B-1728B52AA6E4}\"><adec:decorative xmlns:adec=\"http://schemas.microsoft.com/office/drawing/2017/decorative\" val=\"1\"/></a:ext></a:extLst>";
 const KINDS: [(&str, Kind); 4] = [
-    ("<xdr:pic>", Kind::Image),
-    ("<xdr:pic ", Kind::Image),
+    ("<xdr:pic", Kind::Image),
     ("<xdr:graphicFrame", Kind::Chart),
-    ("<xdr:sp ", Kind::Shape),
+    ("<xdr:sp", Kind::Shape),
+    ("<xdr:cxnSp", Kind::Shape),
 ];
 
 struct Drawn<'a> {
@@ -33,11 +35,20 @@ fn number(text: &str, name: &str) -> Option<u32> {
     rest.split('<').next()?.trim().parse().ok()
 }
 
+fn element(text: &str, tag: &str) -> Option<usize> {
+    let mut all = text.match_indices(tag);
+    let is_whole = |rest: &str| rest.starts_with(|sign: char| sign == '>' || sign.is_whitespace());
+    all.find_map(|(at, _)| is_whole(&text[at + tag.len()..]).then_some(at))
+}
+
 fn drawn(text: &str, from: usize, to: usize) -> Option<Drawn<'_>> {
     let part = &text[from..to];
+    if element(part, GROUP).is_some() {
+        return None;
+    }
     let first = KINDS
         .iter()
-        .filter_map(|(tag, kind)| Some((part.find(tag)?, *kind)));
+        .filter_map(|(tag, kind)| Some((element(part, tag)?, *kind)));
     let (_, kind) = first.min_by_key(|(at, _)| *at)?;
     let start = part.find(TAG)?;
     let mut end = start + part[start..].find('>')? + 1;
@@ -130,6 +141,7 @@ pub(crate) fn taken(book: &mut Workbook, bytes: &[u8]) {
         let Some(at) = book.sheet_index(&name) else {
             continue;
         };
+        let text = ours(&text);
         let drawn = all(&text);
         let Some(ids) = book.sheet(at).map(|sheet| ids(sheet, &drawn)) else {
             continue;

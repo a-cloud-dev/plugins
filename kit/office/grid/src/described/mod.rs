@@ -1,4 +1,6 @@
+mod copied;
 mod drawings;
+mod prefix;
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -9,6 +11,7 @@ use gridcraft_engine::model::{DefinedName, Shape, Sheet, Workbook};
 use serde_json::{Value as Json, json};
 
 use crate::Editor;
+pub(crate) use copied::MOVE;
 pub(crate) use drawings::{back_in, taken};
 
 pub(crate) const DESCRIBE: &str = "object.altText";
