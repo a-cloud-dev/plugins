@@ -93,14 +93,12 @@ function useText(id: number, room: number, start: Start) {
   const [doc, setDoc] = useState(start.doc)
   const [locked, setLocked] = useState(false)
   const editor = useEditor()
-  const isTouched = useRef(false)
   useStay(id, room)
   useEffect(() => {
     if (parts.waiting.current.title === undefined) setTitle(start.title)
   }, [start.title])
   useEffect(() => setDoc(start.doc), [start.saved_at])
   const change = (changes: { title?: string; doc?: Doc }) => {
-    isTouched.current = true
     if (changes.title !== undefined) {
       setTitle(changes.title)
       parts.setState({ status: 'unsaved', reason: '' })
@@ -109,13 +107,17 @@ function useText(id: number, room: number, start: Start) {
     parts.add(changes, changes.doc === undefined ? PAUSE : 0)
   }
   const reached = async () => (await call('get', `/pages/${id}/room?room=${room}`)).data as Reached | undefined
-  const settle = async (): Promise<Settled> => {
+  const store = async (): Promise<{ is_stored: boolean; is_long: boolean }> => {
     setLocked(true)
     const { stored, value } = await editor.flush()
-    if (!stored && isLong(value)) return { reach: null, is_whole: false, is_long: true }
     if (stored && value !== null) parts.add({ doc: value }, 0)
-    const sent = await parts.flush()
-    const end = stored && sent ? await reached() : undefined
+    const is_stored = (await parts.flush()) && stored
+    return { is_stored, is_long: !stored && isLong(value) }
+  }
+  const settle = async (): Promise<Settled> => {
+    const { is_stored, is_long } = await store()
+    if (is_long) return { reach: null, is_whole: false, is_long }
+    const end = is_stored ? await reached() : undefined
     if (end === undefined) return { reach: null, is_whole: false }
     let now: Reached | undefined = end
     for (let tries = 0; tries < TRIES && (now?.saved ?? 0) < end.version; tries += 1) {
@@ -127,13 +129,13 @@ function useText(id: number, room: number, start: Start) {
   const enter = () => setLocked(false)
   const status: Status = locked ? 'saving' : parts.status ?? (start.saved_at === null ? 'fresh' : 'saved')
   const savedAt = later(parts.savedAt, start.saved_at)
-  return { title, doc, status, reason: parts.reason, savedAt, editor, locked, isTouched, change, add: (file: string) => parts.add({ files: [file] }, 0), settle, enter }
+  return { title, doc, status, reason: parts.reason, savedAt, editor, locked, change, add: (file: string) => parts.add({ files: [file] }, 0), store, settle, enter }
 }
 
 export function useTogether({ id, draft }: EditData, room: number, act: Act): Writing {
   const t = useT()
   const visit = useWrite()
-  const { settle, isTouched, ...text } = useText(id, room, draft)
+  const { store, settle, ...text } = useText(id, room, draft)
   const busy = useRef(false)
   const whole = async (): Promise<number | string> => {
     const { reach, is_whole, is_long } = await settle()
@@ -157,7 +159,7 @@ export function useTogether({ id, draft }: EditData, room: number, act: Act): Wr
     text.enter()
   }
   const discard = async () => void (await act.run('delete', `/pages/${id}/room/draft`))
-  const save = async () => !isTouched.current || (await settle()).reach !== null
+  const save = async () => (await store()).is_stored
   const complete = async () => {
     const reach = await whole()
     if (typeof reach === 'string') act.say(reach)
