@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { useWords, type Words } from '../core/words.ts'
 import { Form } from './Form.tsx'
 
-type Props = { words: Words; onClose: () => void; onSubmit: () => void; submit?: Words; children: ReactNode; more?: ReactNode; error?: string | null }
+type Props = { words: Words; onClose: () => void; onSubmit?: () => void; submit?: Words; children: ReactNode; more?: ReactNode; error?: string | null }
 
 export function Dialog({ words, onClose, onSubmit, submit = ['OK', 'OK'], children, more, error }: Props) {
   const say = useWords()
@@ -27,7 +27,7 @@ export function Dialog({ words, onClose, onSubmit, submit = ['OK', 'OK'], childr
     >
       <Form
         onSend={() => {
-          onSubmit()
+          ;(onSubmit ?? onClose)()
         }}
       >
         <header>
@@ -40,11 +40,13 @@ export function Dialog({ words, onClose, onSubmit, submit = ['OK', 'OK'], childr
         {error ? <p role="alert">{error}</p> : null}
         <footer>
           {more}
-          <button type="button" className="ac-button" onClick={onClose}>
-            {say(['Cancel', 'Abbrechen'])}
-          </button>
+          {onSubmit ? (
+            <button type="button" className="ac-button" onClick={onClose}>
+              {say(['Cancel', 'Abbrechen'])}
+            </button>
+          ) : null}
           <button type="submit" className="ac-button ac-filled">
-            {say(submit)}
+            {say(onSubmit ? submit : ['Close', 'Schließen'])}
           </button>
         </footer>
       </Form>

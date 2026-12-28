@@ -10,6 +10,7 @@ import { deckColour } from './colours.tsx'
 import type { Model } from './model.ts'
 import { GROUPING, ORDER } from './tabs/common.ts'
 import { DIAGRAMS } from './diagrams.ts'
+import { isFrame } from './types.ts'
 
 export type Spot = { x: number; y: number; slide?: readonly [number, number] }
 type Slip = { word: string; suggestions: readonly string[] }
@@ -34,20 +35,27 @@ function At({ at, label, onClose, children }: { at: Spot; label: string; onClose
   )
 }
 
+const letters = (format: Model['state']['status']['format']) => [
+  button('format.bold', ['Bold', 'Fett'], Bold, { on: () => format.bold }),
+  button('format.italic', ['Italic', 'Kursiv'], Italic, { on: () => format.italic }),
+  button('format.alignLeft', ['Align left', 'Linksbündig'], AlignLeft, { on: () => format.align === 'l' }),
+  button('format.alignCenter', ['Centre', 'Zentriert'], AlignCenter, { on: () => format.align === 'ctr' }),
+]
+
 export function MiniBar({ model }: { model: Model }) {
-  const { format } = model.state.status
+  const { format, shape } = model.state.status
   const typing = model.state.view.text !== null
+  const framed = !typing && !!shape && isFrame(shape)
+  const lettered = !framed || shape.is === 'table'
+  if (!lettered && shape?.is !== 'chart') return null
   return (
     <div className="mini">
-      <Combo words={['Font', 'Schriftart']} value={format.font} width={104} options={model.fonts.map((name) => ({ value: name, label: name, style: { fontFamily: `"${name}"` } }))} free={(text) => text !== ''} onChoose={(family) => model.run({ id: 'format.font', params: { family }, words: ['Font', 'Schriftart'] })} />
-      <Combo words={['Font size', 'Schriftgrad']} value={format.size === null ? '' : String(Math.round(format.size))} width={52} options={SIZES.map((pt) => ({ value: String(pt), label: String(pt) }))} free={(text) => Number(text) > 0} onChoose={(size) => model.run({ id: 'format.size', params: { size: Number(size) }, words: ['Font size', 'Schriftgrad'] })} />
+      {lettered ? <Combo words={['Font', 'Schriftart']} value={format.font} width={104} options={model.fonts.map((name) => ({ value: name, label: name, style: { fontFamily: `"${name}"` } }))} free={(text) => text !== ''} onChoose={(family) => model.run({ id: 'format.font', params: { family }, words: ['Font', 'Schriftart'] })} /> : null}
+      {lettered ? <Combo words={['Font size', 'Schriftgrad']} value={format.size === null ? '' : String(Math.round(format.size))} width={52} options={SIZES.map((pt) => ({ value: String(pt), label: String(pt) }))} free={(text) => Number(text) > 0} onChoose={(size) => model.run({ id: 'format.size', params: { size: Number(size) }, words: ['Font size', 'Schriftgrad'] })} /> : null}
       {[
-        button('format.bold', ['Bold', 'Fett'], Bold, { on: () => format.bold }),
-        button('format.italic', ['Italic', 'Kursiv'], Italic, { on: () => format.italic }),
-        button('format.alignLeft', ['Align left', 'Linksbündig'], AlignLeft, { on: () => format.align === 'l' }),
-        button('format.alignCenter', ['Centre', 'Zentriert'], AlignCenter, { on: () => format.align === 'ctr' }),
+        ...(lettered ? letters(format) : []),
         menu('', ['Font colour', 'Schriftfarbe'], Type, [deckColour(model, 'format.color', ['Font colour', 'Schriftfarbe'])]),
-        ...(typing ? [] : [menu('', ['Fill', 'Fülleffekt'], PaintBucket, [deckColour(model, 'shape.fill', ['Fill', 'Fülleffekt'], { words: ['No fill', 'Keine Füllung'], params: { none: true } })])]),
+        ...(typing || framed ? [] : [menu('', ['Fill', 'Fülleffekt'], PaintBucket, [deckColour(model, 'shape.fill', ['Fill', 'Fülleffekt'], { words: ['No fill', 'Keine Füllung'], params: { none: true } })])]),
       ].map((control, index) => (
         <ControlView key={index} control={control} size="small" />
       ))}

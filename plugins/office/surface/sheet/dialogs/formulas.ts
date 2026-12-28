@@ -62,7 +62,6 @@ const evaluate: Make = async (model) => {
     note: [found.formula, found.formula],
     start: Object.fromEntries(steps.map(({ value }, at) => [String(at), shown(value)])),
     fields: steps.map(({ expression }, at) => ({ key: String(at), words: [`${at + 1}. ${expression}`, `${at + 1}. ${expression}`] as const, type: 'fact' as const })),
-    done: () => Promise.resolve(null),
   }
 }
 

@@ -5,7 +5,7 @@ import { DIAGRAM_GROUPS, DIAGRAMS } from '../diagrams.ts'
 import { around, looks, LookStrip, type Choice } from '../Gallery.tsx'
 import type { Model } from '../model.ts'
 import { chartChoices } from './insert.tsx'
-import { arrange } from './common.ts'
+import { arrangeFrame, described } from './common.ts'
 import { sizeGroup } from './shape.tsx'
 
 const LEGENDS: readonly (readonly [string | null, Words])[] = [
@@ -45,7 +45,8 @@ export const chartTools = (model: Model): Tab => {
       },
       { key: 'data', words: ['Data', 'Daten'], icon: Table2, blocks: [{ big: button('ui.chartData', ['Edit data', 'Daten bearbeiten'], FileSpreadsheet) }, { big: button('ui.swapData', ['Switch row and column', 'Zeile und Spalte tauschen'], UnfoldHorizontal) }] },
       { key: 'type', words: ['Type', 'Typ'], icon: ChartNoAxesColumn, blocks: [{ big: menu('', ['Change chart type', 'Diagrammtyp ändern'], ChartNoAxesColumn, [looks({ model, choices: chartChoices(model, 'chart.type'), width: 84, columns: 4 }, 'types')]) }] },
-      arrange,
+      described,
+      arrangeFrame,
       sizeGroup(model),
     ],
   }
@@ -113,7 +114,8 @@ export const diagramTools = (model: Model): Tab => ({
       ],
     },
     { key: 'convert', words: ['Convert', 'Konvertieren'], icon: Shapes, blocks: [{ stack: [button('smartArt.toText', ['Convert to text', 'In Text konvertieren'], Type), button('smartArt.toShapes', ['Convert to shapes', 'In Formen konvertieren'], Shapes)] }] },
-    arrange,
+    described,
+    arrangeFrame,
     sizeGroup(model),
   ],
 })

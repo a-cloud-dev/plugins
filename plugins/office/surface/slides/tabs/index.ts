@@ -14,9 +14,9 @@ import { tableDesign, tableLayout } from './table.tsx'
 function chosen(model: Model): readonly Tab[] {
   const { shape } = model.state.status
   if (!shape) return []
-  if (shape.data.diagram) return [diagramTools(model), shapeTools(model)]
+  if (shape.data.diagram) return [diagramTools(model)]
   if (shape.is === 'table') return [tableDesign(model), tableLayout(model)]
-  if (shape.is === 'chart') return [chartTools(model), shapeTools(model)]
+  if (shape.is === 'chart') return [chartTools(model)]
   if (shape.is === 'picture') return [pictureTools(model)]
   if (shape.is === 'video' || shape.is === 'audio') return [pictureTools(model), mediaTools(model)]
   return [shapeTools(model)]

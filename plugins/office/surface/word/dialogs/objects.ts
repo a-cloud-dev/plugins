@@ -1,6 +1,12 @@
 import { sized } from '../Crop.tsx'
 import type { Cropping } from '../model.ts'
+import { chartForm } from '../../ui/chartData.tsx'
 import { send, type Make } from './send.ts'
+
+const chartData: Make = (model) => {
+  const chart = model.state.view.held?.chart
+  return chart ? chartForm(chart, (data) => send(model, 'chart.editData', { data })) : null
+}
 
 const splitCells: Make = (model) => ({
   words: ['Split cells', 'Zellen teilen'],
@@ -82,4 +88,4 @@ const cropNumbers: Make = async (model) => {
   }
 }
 
-export const objectDialogs: Readonly<Record<string, Make>> = { splitCells, deleteCells, tableSort, tableFormula, tableProperties, cropNumbers }
+export const objectDialogs: Readonly<Record<string, Make>> = { chartData, splitCells, deleteCells, tableSort, tableFormula, tableProperties, cropNumbers }

@@ -24,7 +24,7 @@ export type FormSpec = {
   submit?: Words
   note?: Words
   danger?: boolean
-  done: (values: Values, changed: ReadonlySet<string>) => Promise<string | null> | void
+  done?: (values: Values, changed: ReadonlySet<string>) => Promise<string | null> | void
 }
 
 type FieldProps = { field: Field; value: Value; onChange: (value: Value) => void }
@@ -115,7 +115,7 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => v
   const [changed, setChanged] = useState<ReadonlySet<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
   const submit = async () => {
-    const reason = await spec.done(values, changed)
+    const reason = await spec.done?.(values, changed)
     if (reason) return setError(reason)
     if (reason !== '') return onClose()
     setError(say(['Something is still missing here.', 'Hier fehlt noch eine Angabe.']))
@@ -123,7 +123,7 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => v
     fields.find((field) => !field.value.trim())?.focus()
   }
   return (
-    <Dialog words={spec.words} submit={spec.submit} onClose={onClose} onSubmit={() => void submit()} error={error}>
+    <Dialog words={spec.words} submit={spec.submit} onClose={onClose} onSubmit={spec.done && (() => void submit())} error={error}>
       {spec.note ? <p className="note">{say(spec.note)}</p> : null}
       {spec.fields.map((field) => (
         <div key={field.key} className={`field ${field.type}${long(field, say) ? ' long' : ''}`}>

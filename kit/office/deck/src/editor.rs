@@ -7,6 +7,7 @@ use office_bridge::together::Room;
 use office_bridge::{Numbered, Speller, fits, reserved};
 use serde_json::{Value, json};
 
+use crate::frames::refuses;
 use crate::language::Language;
 use crate::outline::Stamps;
 use crate::remark::Kept;
@@ -79,6 +80,7 @@ impl Editor {
 
     pub fn run(&mut self, id: &str, params: &Value) -> Result<Value, String> {
         let id = stepping(id, params).unwrap_or(id);
+        self.frames_hold(id, params)?;
         if let Some(done) = self.shared(id, params) {
             return done;
         }
@@ -201,7 +203,10 @@ impl Editor {
         self.session
             .commands()
             .into_iter()
-            .filter(|command| !command.enabled || (command.id == "arrange.ungroup" && !grouped))
+            .filter(|command| {
+                let refused = self.state().is_some_and(|state| refuses(state, command.id));
+                !command.enabled || refused || (command.id == "arrange.ungroup" && !grouped)
+            })
             .filter(|command| !reserved(command.id))
             .map(|command| command.id)
             .collect()

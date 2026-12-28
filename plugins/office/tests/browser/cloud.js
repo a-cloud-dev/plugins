@@ -31,7 +31,7 @@ export function dialog({ title, description = '', confirm, fields, error = '', e
   inputs.forEach(({ key, input }) => input.addEventListener('input', () => touched.add(key)))
   const rows = drawn.map((part) => (part.input ? make('label', {}, make('span', { textContent: part.field.label }), part.input, make('p', { role: 'alert', textContent: errors[part.key] ?? '' })) : part))
   const cancel = make('button', { type: 'button', textContent: 'Abbrechen' })
-  const form = make('form', { method: 'dialog' }, make('h2', { textContent: title }), make('p', { textContent: description }), make('p', { role: 'alert', textContent: error }), ...rows, cancel, make('button', { type: 'submit', className: 'ac-button ac-filled', textContent: confirm }))
+  const form = make('form', { method: 'dialog' }, make('h2', { textContent: title }), make('p', { textContent: description }), make('p', { role: 'alert', textContent: error }), ...rows, ...(confirm ? [cancel] : []), make('button', { type: 'submit', className: 'ac-button ac-filled', textContent: confirm ?? 'Schließen' }))
   const box = make('dialog', { className: 'dialog', ariaLabel: title }, form)
   document.body.append(box)
   box.showModal()

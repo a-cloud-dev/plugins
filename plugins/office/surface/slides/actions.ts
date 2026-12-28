@@ -1,6 +1,7 @@
 import type { Params } from '../core/session.ts'
 import type { Parts } from '../suite/app.ts'
 import { begin } from '../ui/begun.ts'
+import { swapped } from '../ui/chartData.tsx'
 import { aimed } from '../ui/Fold.tsx'
 import { base64, chooseFiles, choosePictures } from '../ui/files.ts'
 import { insertPicture } from './clipboard.ts'
@@ -71,7 +72,7 @@ function table(model: Model): Own {
     },
     swapData: () => {
       const { categories = [], series = [] } = kind ?? {}
-      void session.run('chart.data', { categories: series.map(({ name }) => name), series: categories.map((name, at) => ({ name, values: series.map(({ values }) => values[at] ?? null) })) })
+      void session.run('chart.data', swapped({ categories, series }))
     },
   }
 }

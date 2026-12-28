@@ -107,10 +107,8 @@ const wordCount: Make = async (model) => {
   const row = (key: keyof Counted, words: Words) => ({ key, words, type: 'fact' as const })
   return {
     words: ['Word count', 'Wörter zählen'],
-    submit: ['Close', 'Schließen'],
     start: { ...count },
     fields: [row('pages', ['Pages', 'Seiten']), row('words', ['Words', 'Wörter']), row('characters', ['Characters without spaces', 'Zeichen ohne Leerzeichen']), row('charactersWithSpaces', ['Characters with spaces', 'Zeichen mit Leerzeichen']), row('paragraphs', ['Paragraphs', 'Absätze']), row('lines', ['Lines', 'Zeilen'])],
-    done: () => undefined,
   }
 }
 

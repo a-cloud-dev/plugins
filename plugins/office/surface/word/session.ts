@@ -3,11 +3,14 @@ import { Wardrobe } from '../core/fonts.ts'
 import { Session, type Params, type Request } from '../core/session.ts'
 import { Writing } from '../core/typing.ts'
 import type { Words } from '../core/words.ts'
+import type { Data } from '../ui/DataGrid.tsx'
 import type { Section, Shown, TableState } from './model.ts'
 
 export type Band = readonly [page: number, top: number, bottom: number]
 export type Box = readonly [page: number, x: number, y: number, w: number, h: number]
-export type Framed = { page: number; x: number; y: number; w: number; h: number; size: readonly [width: number, height: number]; text: boolean; alt: string; decorative: boolean }
+export type Framed = { page: number; x: number; y: number; w: number; h: number; size: readonly [width: number, height: number]; text: boolean }
+export type Chart = Data & { type: string; title: string | null; legend: string | null; dataLabels: boolean }
+export type Held = { size: readonly [width: number, height: number]; alt: string; decorative: boolean; chart: Chart | null }
 
 export type View = {
   revision: number
@@ -16,6 +19,8 @@ export type View = {
   caret: readonly [page: number, x: number, top: number, height: number] | null
   marked: readonly Box[]
   object: Framed | null
+  also: readonly Box[]
+  held: Held | null
   empty: boolean
   flows: boolean
   story: 'body' | 'header' | 'note' | 'box'
@@ -76,7 +81,7 @@ export type WordState = {
 }
 
 const COUNT_MS = 300
-const EMPTY: View = { revision: 0, changed: null, pages: [], caret: null, marked: [], object: null, empty: true, flows: false, story: 'body', undo: null, redo: null, dirty: false }
+const EMPTY: View = { revision: 0, changed: null, pages: [], caret: null, marked: [], object: null, also: [], held: null, empty: true, flows: false, story: 'body', undo: null, redo: null, dirty: false }
 
 const FIRST: WordState = {
   view: EMPTY,

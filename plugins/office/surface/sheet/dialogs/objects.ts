@@ -106,7 +106,6 @@ const accessibility: Make = async (model) => {
     ...(found.length ? {} : { note: ['Nothing found that makes the workbook hard to read.', 'Nichts gefunden, was das Lesen erschwert.'] as const }),
     start: Object.fromEntries(found.map(({ sheet, count }, at) => [String(at), [sheet, count && count > 1 ? `${count}×` : ''].filter(Boolean).join(' ')])),
     fields: found.map(({ issue }, at) => ({ key: String(at), words: [issue, issues[issue] ?? issue] as const, type: 'fact' as const })),
-    done: () => Promise.resolve(null),
   }
 }
 

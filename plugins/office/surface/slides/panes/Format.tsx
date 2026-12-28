@@ -9,7 +9,7 @@ import { Typed } from '../../ui/Typed.tsx'
 import { DeckSwatch } from '../colours.tsx'
 import type { Model } from '../model.ts'
 import { DASHES } from '../tabs/shape.tsx'
-import type { Body, Chosen } from '../types.ts'
+import { isFrame, type Body, type Chosen } from '../types.ts'
 
 type Paint = { kind: string; color?: Coloured; stops?: readonly unknown[]; alpha?: number | null } | null | undefined
 type Coloured = { base: { kind: string; rgb?: { r: number; g: number; b: number }; slot?: string }; mods?: readonly unknown[] }
@@ -163,7 +163,7 @@ function Placed({ shape, send }: Part) {
     <Section part="size" words={['Size and position', 'Größe und Position']}>
       {field('h', ['Height', 'Höhe'])}
       {field('w', ['Width', 'Breite'])}
-      <Amount words={['Rotation', 'Drehung']} value={place.rot} unit="plain" step={15} least={-3600} id="shape.sizePosition" onChoose={(rot) => set('rot', rot)} />
+      {isFrame(shape) ? null : <Amount words={['Rotation', 'Drehung']} value={place.rot} unit="plain" step={15} least={-3600} id="shape.sizePosition" onChoose={(rot) => set('rot', rot)} />}
       <Tick words={['Lock aspect ratio', 'Seitenverhältnis sperren']} on={locked} onChange={setLocked} />
       {field('x', ['From the left', 'Von links'])}
       {field('y', ['From the top', 'Von oben'])}
@@ -184,6 +184,7 @@ function Charted({ model, shape }: Part) {
 const NAMES: Readonly<Record<string, Words>> = {
   picture: ['Format picture', 'Grafik formatieren'],
   chart: ['Format chart', 'Diagramm formatieren'],
+  table: ['Format table', 'Tabelle formatieren'],
 }
 
 const FITS: readonly (readonly [string, Words])[] = [
@@ -219,17 +220,18 @@ export function Format({ model, onClose }: { model: Model; onClose: () => void }
   const { shape } = model.state.status
   const send = (id: string, params: Params) => model.readOnly || model.run({ id, params, words: ['Format', 'Formatieren'] })
   const part = shape && { model, shape, send }
-  const filled = shape && !['picture', 'table', 'chart', 'video', 'audio', 'connector'].includes(shape.is)
+  const framed = !!shape && isFrame(shape)
+  const filled = shape && !framed && !['picture', 'video', 'audio', 'connector'].includes(shape.is)
   return (
     <Pane words={NAMES[shape?.is ?? ''] ?? ['Format shape', 'Form formatieren']} onClose={onClose}>
       {part ? (
         <Folds aim={model.frame.aim} key={part.shape.data.id}>
           <Charted {...part} />
           {filled ? <Filling {...part} /> : null}
-          <Outlined {...part} />
-          <Shining {...part} />
+          {framed ? null : <Outlined {...part} />}
+          {framed ? null : <Shining {...part} />}
           <Placed {...part} />
-          {part.shape.data.text ? <Written body={part.shape.data.text.body} send={send} /> : null}
+          {part.shape.data.text && !framed ? <Written body={part.shape.data.text.body} send={send} /> : null}
         </Folds>
       ) : (
         <p className="soft">{say(['Select an object to format it.', 'Wähle ein Objekt, um es zu formatieren.'])}</p>

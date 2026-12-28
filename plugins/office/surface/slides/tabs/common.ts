@@ -1,4 +1,4 @@
-import { AlignCenter, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalSpaceAround, AlignStartHorizontal, AlignStartVertical, AlignVerticalSpaceAround, BringToFront, ChevronsDown, ChevronsUp, Combine, Eye, FlipHorizontal2, FlipVertical2, Group as GroupSign, Layers, ListTree, RotateCcw, RotateCw, SendToBack, SplitSquareHorizontal } from 'lucide-react'
+import { AlignCenter, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalSpaceAround, AlignStartHorizontal, AlignStartVertical, AlignVerticalSpaceAround, BringToFront, ChevronsDown, ChevronsUp, Combine, Eye, FlipHorizontal2, FlipVertical2, Group as GroupSign, Layers, ListTree, RotateCcw, RotateCw, SendToBack, SplitSquareHorizontal, Subtitles } from 'lucide-react'
 import { button, menu, type Control, type Entry, type Group } from '../../ui/ribbon.ts'
 
 export const ORDER: readonly Entry[] = [
@@ -52,7 +52,7 @@ export const arrangeMenu: Control = menu('', ['Arrange', 'Anordnen'], Layers, [
   { id: 'ui.selection', params: { open: true }, words: ['Selection pane', 'Auswahlbereich'], icon: ListTree },
 ])
 
-export const arrange: Group = {
+const arranging = (turning: readonly Control[]): Group => ({
   key: 'arrange',
   words: ['Arrange', 'Anordnen'],
   icon: Layers,
@@ -64,6 +64,10 @@ export const arrange: Group = {
         button('ui.selection', ['Selection pane', 'Auswahlbereich'], Eye),
       ],
     },
-    { stack: [menu('', ['Align', 'Ausrichten'], AlignCenter, ALIGNING), menu('', ['Group', 'Gruppieren'], Combine, GROUPING), menu('', ['Rotate', 'Drehen'], RotateCw, TURNING)] },
+    { stack: [menu('', ['Align', 'Ausrichten'], AlignCenter, ALIGNING), menu('', ['Group', 'Gruppieren'], Combine, GROUPING), ...turning] },
   ],
-}
+})
+
+export const arrange = arranging([menu('', ['Rotate', 'Drehen'], RotateCw, TURNING)])
+export const arrangeFrame = arranging([])
+export const described: Group = { key: 'accessibility', words: ['Accessibility', 'Barrierefreiheit'], icon: Subtitles, blocks: [{ big: button('ui.altText', ['Alt text', 'Alternativtext'], Subtitles) }] }

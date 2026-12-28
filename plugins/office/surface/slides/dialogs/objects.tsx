@@ -1,5 +1,5 @@
 import type { Words } from '../../core/words.ts'
-import { DataGrid, dataOf, rowsOf } from '../../ui/DataGrid.tsx'
+import { chartForm } from '../../ui/chartData.tsx'
 import type { Clip } from '../show/Clips.tsx'
 import { Trimmer, type Cut } from '../Trimmer.tsx'
 import { check, choice, send, type Make } from './send.ts'
@@ -23,14 +23,7 @@ const compress: Make = (model) => ({
 const chartData: Make = (model) => {
   const kind = model.state.status.shape?.data.kind
   if (kind?.type !== 'chart') return null
-  const start = JSON.stringify(rowsOf({ categories: kind.categories ?? [], series: kind.series ?? [] }))
-  return {
-    words: ['Chart data', 'Diagrammdaten'],
-    note: ['Cells copied from a spreadsheet can be pasted here.', 'Aus einer Tabelle kopierte Zellen lassen sich hier einfügen.'],
-    start: { data: start },
-    fields: [{ key: 'data', words: ['Data', 'Daten'], type: 'own', draw: (value, onChange) => <DataGrid rows={JSON.parse(String(value))} onChange={(rows) => onChange(JSON.stringify(rows))} /> }],
-    done: ({ data }) => (data === start ? undefined : send(model, 'chart.data', dataOf(JSON.parse(String(data))))),
-  }
+  return chartForm({ categories: kind.categories ?? [], series: kind.series ?? [] }, (data) => send(model, 'chart.data', data))
 }
 
 const trim: Make = async (model) => {
