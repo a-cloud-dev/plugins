@@ -34,7 +34,7 @@
     ["pageLayout.headerFooter", {"part": "header", "section": "left", "text": "&P"}], ["pageLayout.headerFooter", {"part": "footer", "section": "center", "text": "Hallo"}],
     ["pageLayout.pageSetup", {"centerHorizontally": true, "blackAndWhite": true, "draft": true, "firstPageNumber": 3, "pageOrder": "overThenDown"}],
     ["pageLayout.theme", {"name": "Ocean"}, ["theme.name"]], ["pageLayout.themeColors", {"name": "Ember"}, ["theme.name"]], ["pageLayout.themeFonts", {"major": "Arial", "minor": "Georgia"}],
-    ["review.newComment", {"text": "Hm"}], ["review.newNote", {"text": "Hm"}], ["review.protectSheet", {"formatCells": true}], ["review.protectSheet", {"password": "x"}, ["protection.password.Iterated.odf"]], ["review.protectWorkbook", {"on": true}],
+    ["review.newComment", {"text": "Hm"}], ["review.newNote", {"text": "Hm"}], ["review.protectSheet", {"formatCells": true}], ["review.protectSheet", {"password": "x"}, ["protection.password.Iterated.odf"], ["Iterated.hash", "Iterated.salt"]], ["review.protectWorkbook", {"on": true}],
     ["sheet.tabColor", {"color": "#FF0000"}], ["sheet.hide", {"sheet": 0}], ["sheet.rename", {"sheet": 1, "name": "Neu"}], ["sheet.move", {"sheet": 1, "to": 0}], ["sheet.move", {"sheet": 1, "to": 1, "copy": true}],
     ["view.freezePanes", {"cell": "B2"}, ["view_top_left.col", "view_top_left.row"]], ["view.freezeTopRow", {}, ["view_top_left.row"]], ["view.gridlines", {}], ["view.headings", {}], ["view.showZeros", {}], ["view.pageBreakPreview", {}], ["view.pageLayout", {}]
   ],
