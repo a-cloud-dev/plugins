@@ -46,7 +46,7 @@ function ComposeWindow({ item, teller, windows }: { item: Item; teller: Teller; 
       <Text tone="muted" size="small">{state === 'clean' ? '' : t(`draft.${state}`)}</Text>
       {size === 'small' ? null : <SendKey sending={sending} teller={teller} />}
       <Questions sending={sending} />
-      <WritingFoot frame={frame} compose={compose} teller={teller} writing={writing} sending={sending} onDiscard={() => void compose.discard().then((gone) => (gone ? done() : undefined))} />
+      <WritingFoot frame={frame} compose={compose} teller={teller} writing={writing} sending={sending} isWindow onDiscard={() => void compose.discard().then((gone) => (gone ? done() : undefined))} />
     </DockWindow>
   )
 }

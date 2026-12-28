@@ -159,6 +159,7 @@ export const en = {
   'compose.draft': 'Draft',
   'compose.more': 'More for this message',
   send: 'Send',
+  attach: 'Attach files',
   'send.later': 'Send later',
   'send.plan': 'Schedule',
   'at.of': '{at} of {all}',

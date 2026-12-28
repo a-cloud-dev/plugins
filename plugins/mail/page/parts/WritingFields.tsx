@@ -47,13 +47,14 @@ export function Words({ compose, writing }: { compose: Compose; writing: Writing
   const type = (body: Doc | null) => (body ? compose.setBody(body) : undefined)
   return (
     <>
-      <RichText key={compose.version} label={t('message')} value={writing.body} placeholder={t('message.write')} autoFocus={writing.title === 'reply'} onChange={type} onSave={type} />
+      <RichText key={compose.version} tools="below" label={t('message')} value={writing.body} placeholder={t('message.write')} autoFocus={writing.title === 'reply'} onChange={type} onSave={type} />
       {writing.quote.forward ? <Text tone="muted" size="small">{t('quote.forward')}</Text> : null}
       <Files files={writing.kept} onDrop={(file) => compose.set({ kept: writing.kept.filter((one) => one !== file) })} />
     </>
   )
 }
 
-export function Attach({ compose }: { compose: Compose }) {
-  return <FileField key={`files-${compose.version}-${compose.uploads}`} label="" multiple onChange={(files) => compose.attach(files)} />
+export function Attach({ compose, isClip }: { compose: Compose; isClip: boolean }) {
+  const t = useT()
+  return <FileField key={`files-${compose.version}-${compose.uploads}`} label={isClip ? t('attach') : ''} multiple onChange={(files) => compose.attach(files)} />
 }
