@@ -1,4 +1,4 @@
-import { Access, AppHeader, Button, Dialog, Form, List, ListColumn, ListItem, Row, Select, Stack, Text, TextField, useForm, useState, useT, useVisit } from '@a-cloud/ui'
+import { Access, AppHeader, Button, Dialog, Form, List, ListColumn, ListItem, Row, Select, Stack, Text, TextField, useForm, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { partyOf, useParties, whoOf } from '../dialogs/parties.ts'
 import { put } from '../generated.ts'
 import { useAct, type Act } from '../shared/act.ts'
@@ -152,6 +152,7 @@ export function Settings({ frame, grants, templates, part }: SettingsData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
+  const isNarrow = useNarrow()
   const { space } = frame
   const kept = { name: space?.name ?? '', description: space?.description ?? '', emoji: space?.emoji ?? '', colour: space?.colour ?? '' }
   const form = useForm(kept)
@@ -164,7 +165,7 @@ export function Settings({ frame, grants, templates, part }: SettingsData) {
       <ListColumn label={t('space.settings')} open={part !== ''} onBack={() => go('')}>
         <List label={t('space.settings')}>
           {PARTS.map((one) => (
-            <ListItem key={one} id={one} title={t(`settings.part.${one}`)} selected={one === shown} onPress={() => go(one)} />
+            <ListItem key={one} id={one} title={t(`settings.part.${one}`)} selected={one === shown && !(isNarrow && part === '')} onPress={() => go(one)} />
           ))}
         </List>
       </ListColumn>

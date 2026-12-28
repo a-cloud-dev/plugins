@@ -70,6 +70,7 @@ export const sharing = {
   'home.all.drafts': "All drafts",
   'home.all.starred': "All favourites",
   'home.all.visited': "Show all",
+  'home.menu': "More",
   'mine.created': "Created by you",
   'mine.created.empty': "You have not published a page yet",
   'mine.drafts': "Drafts",
