@@ -7,6 +7,7 @@ import { board, config, frame, issue, panel, project } from './samples.ts'
 test('the keys can be turned off, sending and closing by key stay', async () => {
   const work = { assigned: [], recent: [], due: [], approvals: [], waiting: [] }
   const page = await openPage({ view: 'YourWork', data: { frame, work, names: {} }, visit: () => ({}) })
+  expect(page.find('Menu', 'More').props.items).toContainEqual({ id: 'keys', label: 'Use keyboard shortcuts', checked: true })
   await page.fire(page.find('Menu', 'More'), 'choose', 'keys')
   expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/keys', data: { on: false, back: '/' } })
   page.close()

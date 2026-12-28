@@ -263,7 +263,7 @@ export const general: Texts = {
     '': ['Remove star', 'Markierung entfernen'],
   },
   keys: {
-    '': ['Keyboard shortcuts', 'Tastenkürzel'],
+    '': ['Use keyboard shortcuts', 'Tastenkürzel verwenden'],
   },
   notices: {
     added: ['Someone adds me to a project', 'Jemand mich in ein Projekt aufnimmt'],
