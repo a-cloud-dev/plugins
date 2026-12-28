@@ -1,4 +1,4 @@
-import { Bold, ClipboardPaste, Copy, Highlighter, Italic, Link2, MessageSquarePlus, Pilcrow, Scissors, Subtitles, Table, Trash2, Type, Underline } from 'lucide-react'
+import { Bold, ClipboardPaste, Copy, FileSpreadsheet, Highlighter, Italic, Link2, MessageSquarePlus, Pilcrow, Scissors, Subtitles, Table, Trash2, Type, Underline } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useWords } from '../core/words.ts'
 import { ControlView, MenuList } from '../ui/Control.tsx'
@@ -30,7 +30,7 @@ function entriesOf(model: Model, issue: Issue): Entry[] {
       { line: true },
     )
   }
-  if (view.object) return [...entries, { id: 'ui.altText', words: ['Alt text', 'Alternativtext'], icon: Subtitles }, { id: 'ui.caption', words: ['Insert caption…', 'Beschriftung einfügen …'] }]
+  if (view.object) return [...entries, ...(view.held?.chart ? [{ id: 'ui.chartData', words: ['Edit data…', 'Daten bearbeiten …'], icon: FileSpreadsheet } as const] : []), { id: 'ui.altText', words: ['Alt text', 'Alternativtext'], icon: Subtitles }, { id: 'ui.caption', words: ['Insert caption…', 'Beschriftung einfügen …'] }]
   return [
     ...entries,
     { id: 'ui.font', words: ['Font…', 'Schriftart …'], icon: Type },

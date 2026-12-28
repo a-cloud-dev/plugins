@@ -1,4 +1,4 @@
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Combine, Grid2x2, Layers, MoveHorizontal, PaintBucket, Rows3, SplitSquareHorizontal, SquareDashed, Table, Trash2, Type } from 'lucide-react'
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Combine, Grid2x2, MoveHorizontal, PaintBucket, Rows3, SplitSquareHorizontal, SquareDashed, Table, Trash2, Type } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { Amount } from '../../ui/Amount.tsx'
 import { Tick } from '../../ui/Tick.tsx'
@@ -7,8 +7,8 @@ import { deckColour } from '../colours.tsx'
 import { LookStrip, type Choice } from '../Gallery.tsx'
 import type { Model } from '../model.ts'
 import type { ShapeKind } from '../types.ts'
-import { arrange } from './common.ts'
-import { effectsMenu, sizeGroup } from './shape.tsx'
+import { arrangeFrame, described } from './common.ts'
+import { sizeGroup } from './shape.tsx'
 
 const OPTIONS: readonly (readonly [string, keyof ShapeKind, Words])[] = [
   ['headerRow', 'firstRow', ['Header row', 'Überschrift']],
@@ -80,7 +80,6 @@ export const tableDesign = (model: Model): Tab => {
             stack: [
               menu('', ['Shading', 'Schattierung'], PaintBucket, [deckColour(model, 'table.cellFill', ['Shading', 'Schattierung'], { words: ['No fill', 'Keine Füllung'], params: { none: true } })]),
               menu('', ['Borders', 'Rahmen'], Grid2x2, EDGES.map(([which, words]) => ({ id: 'table.borders', params: { which }, words }))),
-              effectsMenu,
             ],
           },
         ],
@@ -156,7 +155,8 @@ export const tableLayout = (model: Model): Tab => {
         ],
       },
       { ...sizeGroup(model), key: 'tableSize', words: ['Table size', 'Tabellengröße'], icon: Table },
-      { ...arrange, icon: Layers },
+      described,
+      arrangeFrame,
     ],
   }
 }

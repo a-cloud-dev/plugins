@@ -6,6 +6,7 @@ use office_bridge::read;
 use serde_json::{Value, json};
 
 use crate::Editor;
+use crate::frames::is_frame;
 use crate::near::PLACES;
 use crate::remark::{HELD, HOLD, REMARK};
 
@@ -54,11 +55,23 @@ impl Editor {
         let mut last = Value::Null;
         for event in events {
             if event.kind == PointerKind::Down {
+                if self.turns_frame(&event) {
+                    return Ok(last);
+                }
                 self.reach_cell(&event)?;
             }
             last = told(self.session.pointer(event))?;
         }
         Ok(last)
+    }
+
+    fn turns_frame(&self, event: &PointerEvent) -> bool {
+        let at = Point::new(event.x, event.y);
+        let Some(Hit::Rotate { id }) = self.session.hit_test(at, event.tol) else {
+            return false;
+        };
+        let shape = self.state().and_then(|state| state.shape(id));
+        shape.is_some_and(is_frame)
     }
 
     fn table(&self, id: ShapeId) -> bool {

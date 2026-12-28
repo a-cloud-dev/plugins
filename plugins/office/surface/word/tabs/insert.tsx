@@ -8,6 +8,7 @@ import { covers } from '../Covers.tsx'
 import { TableGrid } from '../grids/TableGrid.tsx'
 import { insertSign } from '../files.ts'
 import type { Model } from '../model.ts'
+import { CHARTS } from './chart.tsx'
 
 const pages = (model: Model): Group => ({
   key: 'pages',
@@ -67,18 +68,6 @@ const DIAGRAMS: readonly (readonly [string, Words])[] = [
   ['matrix', ['Matrix', 'Matrix']],
   ['venn', ['Venn', 'Venn']],
 ]
-const CHARTS: readonly (readonly [string, Words])[] = [
-  ['column', ['Column', 'Säule']],
-  ['columnStacked', ['Stacked column', 'Gestapelte Säule']],
-  ['bar', ['Bar', 'Balken']],
-  ['barStacked', ['Stacked bar', 'Gestapelter Balken']],
-  ['line', ['Line', 'Linie']],
-  ['area', ['Area', 'Fläche']],
-  ['pie', ['Pie', 'Kreis']],
-  ['doughnut', ['Doughnut', 'Ring']],
-  ['scatter', ['Scatter', 'Punkt']],
-]
-
 const started = (type: string) => {
   const { title, ...data } = chartStart(type, german())
   return { title, data: type === 'scatter' ? { ...data, categories: ['1', '2', '3', '4'] } : data }

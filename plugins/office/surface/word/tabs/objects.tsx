@@ -63,9 +63,9 @@ export const arrange: Group = {
 }
 
 const sizes = (model: Model, id: string): Group => {
-  const { object } = model.state.view
+  const { held } = model.state.view
   const side = (key: 'width' | 'height', words: Words, value: number): Control => ({ kind: 'own', key, words, draw: () => <Amount words={words} value={value} unit="length" step={0.25} least={1} onChoose={(next) => model.run({ id, params: { [key]: next, lockAspect: id === 'picture.size' }, words })} /> })
-  return { key: 'size', words: ['Size', 'Größe'], icon: Crop, blocks: [{ stack: [side('height', ['Height', 'Höhe'], object?.size[1] ?? 0), side('width', ['Width', 'Breite'], object?.size[0] ?? 0)] }] }
+  return { key: 'size', words: ['Size', 'Größe'], icon: Crop, blocks: [{ stack: [side('height', ['Height', 'Höhe'], held?.size[1] ?? 0), side('width', ['Width', 'Breite'], held?.size[0] ?? 0)] }] }
 }
 
 const PICTURE_STYLES: readonly (readonly [string, Words])[] = [
@@ -121,6 +121,16 @@ export const pictureTools = (model: Model): Tab => ({
     { ...sizes(model, 'picture.size'), blocks: [{ big: button('ui.crop', ['Crop', 'Zuschneiden'], Crop) }, ...sizes(model, 'picture.size').blocks] },
   ],
 })
+
+const altText: Group = {
+  key: 'accessibility',
+  words: ['Accessibility', 'Barrierefreiheit'],
+  icon: Subtitles,
+  blocks: [{ big: button('ui.altText', ['Alt text', 'Alternativtext'], Subtitles) }],
+}
+
+export const groupTools = (model: Model): Tab => ({ key: 'shapeTools', words: ['Shape format', 'Formformat'], context: true, groups: [altText, arrange, sizes(model, 'picture.size')] })
+export const objectTools = (model: Model): Tab => ({ key: 'objectTools', words: ['Format', 'Format'], context: true, groups: [altText, sizes(model, 'picture.size')] })
 
 const DASHES: readonly (readonly [string, Words])[] = [
   ['solid', ['Solid', 'Durchgezogen']],
@@ -180,6 +190,7 @@ export const shapeTools = (model: Model): Tab => ({
         },
       ],
     },
+    altText,
     arrange,
     sizes(model, 'shape.size'),
   ],

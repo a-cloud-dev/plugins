@@ -11,7 +11,7 @@ import { Spelling } from './Spelling.tsx'
 import { StylePane } from './StylePane.tsx'
 
 function Described({ session, readOnly, onClose }: { session: WordSession; readOnly: boolean; onClose: () => void }) {
-  const object = useStore(session.store, (state) => state.view.object)
+  const object = useStore(session.store, (state) => state.view.held)
   const held = object && { key: 'chosen', text: object.alt, decorative: object.decorative }
   return <AltText held={held} readOnly={readOnly} onChange={(said) => session.run('object.altText', said)} onClose={onClose} />
 }

@@ -8,7 +8,7 @@ export type Item = {
   kind: 'placeholder' | 'textBox' | 'shape' | 'picture' | 'group' | 'connector' | 'table' | 'chart' | 'video' | 'audio'
   place: Place
   corners: Quad
-  rotate: Point
+  rotate: Point | null
   adjust: Quad
   line: boolean
   locked: boolean
@@ -136,3 +136,5 @@ export type Outline = {
   shows: readonly string[]
   master: boolean
 }
+
+export const isFrame = ({ is, data }: Chosen): boolean => ['chart', 'table', 'object'].includes(is) || !!data.diagram

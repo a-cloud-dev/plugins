@@ -7,6 +7,8 @@ use deckcraft_engine::tools::{box_handles, wordart_handles};
 use deckcraft_engine::{DocState, Session};
 use serde_json::{Value, json};
 
+use crate::frames::is_frame;
+
 pub fn spot(point: Point) -> Value {
     json!([point.x, point.y])
 }
@@ -73,7 +75,7 @@ pub fn chosen(session: &Session, state: &DocState) -> Value {
                 "kind": shape.kind_name(),
                 "place": placed(&place),
                 "corners": spots(&corners),
-                "rotate": spot(rotate),
+                "rotate": (!is_frame(shape)).then(|| spot(rotate)),
                 "adjust": spots(&adjust),
                 "line": shape.is_line(),
                 "locked": shape.locked,

@@ -1,8 +1,18 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { useWords } from '../core/words.ts'
 import { cursorFor, HANDLES, resized, type Box, type Handle } from '../ui/handles.ts'
 import type { Placed } from './places.ts'
 import type { Framed, WordSession } from './session.ts'
+
+const spotted = (handle: Handle) => ({ left: `${(handle[0] + 1) * 50}%`, top: `${(handle[1] + 1) * 50}%` })
+
+export const Beside = ({ style }: { style: CSSProperties }) => (
+  <div className="object still" style={style}>
+    {HANDLES.map((handle) => (
+      <i key={handle.join()} style={{ ...spotted(handle), pointerEvents: 'none' }} />
+    ))}
+  </div>
+)
 
 type Props = { session: WordSession; object: Framed; at: Placed; css: number; left: number; readOnly: boolean }
 
@@ -40,7 +50,7 @@ export function ObjectFrame({ session, object, at, css, left, readOnly }: Props)
       {readOnly
         ? null
         : HANDLES.map((handle) => (
-            <i key={handle.join()} style={{ left: `${(handle[0] + 1) * 50}%`, top: `${(handle[1] + 1) * 50}%`, cursor: cursorFor(handle) }} onPointerDown={start(handle)} />
+            <i key={handle.join()} style={{ ...spotted(handle), cursor: cursorFor(handle) }} onPointerDown={start(handle)} />
           ))}
     </div>
   )

@@ -67,7 +67,7 @@ fn text_is_no_picture() -> Outcome {
 fn a_chosen_picture_tells_its_description_and_whether_it_is_decoration() -> Outcome {
     let mut editor = with_picture()?;
     let told = |editor: &mut Editor| {
-        let object = editor.view()["object"].take();
+        let object = editor.view()["held"].take();
         (object["alt"].clone(), object["decorative"].clone())
     };
     assert_eq!(told(&mut editor), (json!(""), json!(false)));

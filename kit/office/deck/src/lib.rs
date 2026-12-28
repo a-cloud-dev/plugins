@@ -1,5 +1,6 @@
 mod clips;
 mod editor;
+mod frames;
 mod gallery;
 pub mod language;
 mod live;

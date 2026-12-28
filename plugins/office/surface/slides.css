@@ -142,6 +142,7 @@ html.dark:has(.editor.deck) { --tint: #ff9d78; }
 .data table { border-collapse: collapse; }
 .data td, .data th { border: 1px solid var(--border); padding: 0; font-weight: 400; }
 .data input { width: 100px; height: 28px; padding: 0 8px; border: 0; background: none; }
+.data > p { display: flex; gap: 8px; padding: 8px; }
 .preview { pointer-events: none; position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: var(--desk); }
 .preview canvas { max-width: calc(100% - 56px); max-height: calc(100% - 56px); }
 .show { position: fixed; inset: 0; z-index: 100; background: #000; color: #eee; outline: 0; }

@@ -9,7 +9,7 @@ import { ContextMenu, MiniBar } from './ContextMenu.tsx'
 import type { Model } from './model.ts'
 import { InkLayer } from './InkLayer.tsx'
 import { Others } from './Others.tsx'
-import { ObjectFrame } from './ObjectFrame.tsx'
+import { Beside, ObjectFrame } from './ObjectFrame.tsx'
 import { Ruler } from './ruler/Ruler.tsx'
 import { Corner, SideRuler } from './ruler/SideRuler.tsx'
 import { cssScale, Painter } from './painter.ts'
@@ -208,6 +208,10 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
           <Marks marks={tables.marks} styled={(box) => boxStyle(box, layout.placed, css, left)} onHold={tables.hold} />
           {cropping && view.object && framed ? <Crop session={session} held={cropping} object={view.object} at={framed} css={css} left={left} onDone={() => model.setFrame(uncropped(model.frame))} /> : null}
           {view.object && framed && !cropping ? <ObjectFrame session={session} object={view.object} at={framed} css={css} left={left} readOnly={readOnly} /> : null}
+          {view.also.map((box) => {
+            const style = isSeen(box) && boxStyle(box, layout.placed, css, left)
+            return style ? <Beside key={box.join()} style={style} /> : null
+          })}
           <Others session={session} area={area} placed={layout.placed} isSeen={isSeen} styled={(box) => boxStyle(box, layout.placed, css, left)} />
           {view.empty && caret && !readOnly ? <i key={`${view.revision}:${caret.left}:${caret.top}`} className="caret" style={{ left: caret.left, top: caret.top, height: caret.height }} /> : null}
           {model.frame.ink.tool && !readOnly ? <InkLayer session={session} ink={model.frame.ink} onInk={(ink) => model.setFrame({ ink })} placed={layout.placed} css={css} left={left} spot={spot} /> : null}
