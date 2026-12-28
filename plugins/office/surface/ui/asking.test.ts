@@ -89,7 +89,7 @@ test('where the cloud may not ask again, our own window goes on with what was wr
   const answers = [Promise.resolve({ values: { f0: 'y' }, changed: ['f0'] }), Promise.reject(new Error('only right after a click'))]
 
   const instead = await askForm(() => answers.shift() ?? Promise.resolve(null), say, spec)
-  await instead?.done(instead.start, new Set())
+  await instead?.done?.(instead.start, new Set())
 
   expect(instead).toMatchObject({ start: { a: 'y' }, note: ['Zu lang', 'Zu lang'] })
   expect(calls.at(-1)).toEqual({ values: { a: 'y' }, changed: ['a'] })
@@ -167,4 +167,13 @@ test('an example is shown, and a number may lie between two steps of the arrows'
     { kind: 'number', label: 'Bis', value: 1.15, between: true, required: true },
     { kind: 'number', label: 'Zeilen', value: 3, required: true },
   ])
+})
+
+test('a window that only says something asks for no answer', async () => {
+  const { asked, dialog } = answering(null)
+
+  await askForm(dialog, say, { words: ['Word count', 'Wörter zählen'], start: { a: 3 }, fields: [{ key: 'a', words: ['Words', 'Wörter'], type: 'fact' }] })
+
+  expect(asked).toHaveLength(1)
+  expect(asked[0]).not.toHaveProperty('confirm')
 })

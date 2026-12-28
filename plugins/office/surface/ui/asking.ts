@@ -6,7 +6,7 @@ import { toRead, unitWords, type Unit } from './units.ts'
 type Say = (words: Words) => string
 type Line = SurfaceField<unknown> | SurfaceFact
 type Part = Line | SurfaceSection
-type Asked = { title: string; description?: string; confirm: string; danger?: true; columns?: 2; fields: Record<string, Part>; error?: string; errors?: Record<string, string> }
+type Asked = { title: string; description?: string; confirm?: string; danger?: true; columns?: 2; fields: Record<string, Part>; error?: string; errors?: Record<string, string> }
 type Answer = { values: Record<string, unknown>; changed: readonly string[] }
 
 export type AskAny = (dialog: Asked) => Promise<Answer | null>
@@ -132,18 +132,18 @@ export async function askForm(dialog: AskAny, say: Say, spec: FormSpec): Promise
     const answer = await dialog({
       title: clipped(say(spec.words)),
       ...(spec.note ? { description: say(spec.note) } : {}),
-      confirm: say(spec.submit ?? ['OK', 'OK']),
+      ...(spec.done ? { confirm: say(spec.submit ?? ['OK', 'OK']) } : {}),
       ...(spec.danger ? { danger: true } : {}),
       ...(isWide(spec.fields) ? { columns: 2 } : {}),
       fields: partsOf(rows, values, say),
       ...refusalOf(rows, values, reason, say),
     }).catch(() => 'refused' as const)
-    if (answer === 'refused') return { ...spec, start: values, note: reason ? [reason, reason] : spec.note, done: (last, more) => spec.done(last, new Set([...changed, ...more])) }
+    if (answer === 'refused') return { ...spec, start: values, note: reason ? [reason, reason] : spec.note, ...(spec.done ? { done: (last, more) => spec.done?.(last, new Set([...changed, ...more])) } : {}) }
     if (!answer) return null
     const touched = rows.filter(({ name, field }) => isSecret(field) || answer.changed.includes(name))
     const written = { ...values, ...Object.fromEntries(touched.map(({ name, field }) => [field.key, heardAs(field, answer.values[name])])) }
     const all = new Set([...changed, ...touched.map(({ field }) => field.key)])
-    const refused = await spec.done(written, all)
+    const refused = await spec.done?.(written, all)
     return typeof refused === 'string' ? ask(written, all, refused) : null
   }
   return ask(spec.start, new Set())

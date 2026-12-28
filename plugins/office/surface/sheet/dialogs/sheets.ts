@@ -156,7 +156,6 @@ const statistics: Make = async (model) => {
     words: ['Workbook statistics', 'Arbeitsmappenstatistik'],
     start: Object.fromEntries(facts.map(({ key, value }) => [key, value])),
     fields: facts.map(({ key, words, part }, at) => ({ key, words, type: 'fact' as const, ...(facts[at - 1]?.part === part ? {} : { section: heading[part] }) })),
-    done: () => Promise.resolve(null),
   }
 }
 

@@ -10,4 +10,4 @@ export const amount = (key: string, words: Words, more: Partial<Extract<Field, {
 
 export const same = (names: readonly string[]): Choices => names.map((name) => [name, [name, name]])
 
-export const said = (words: Words, note: Words): FormSpec => ({ words, note, start: {}, fields: [], done: () => Promise.resolve(null) })
+export const said = (words: Words, note: Words): FormSpec => ({ words, note, start: {}, fields: [] })
