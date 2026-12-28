@@ -34,6 +34,14 @@ pub fn same_item(a: &Item, b: &Item) -> bool {
     }
 }
 
+pub fn twin_item(a: &Item, b: &Item) -> bool {
+    match (a, b) {
+        (Item::Letter(.., one), Item::Letter(.., other)) => same_item(a, b) && one == other,
+        (Item::Table(a), Item::Table(b)) => same_block(a, b),
+        _ => same_item(a, b),
+    }
+}
+
 pub fn apart(item: &Item) -> bool {
     !matches!(item, Item::Letter(letter, ..) if letter.is_alphanumeric())
 }
@@ -160,7 +168,7 @@ pub fn region(base: &[Arc<Block>], theirs: &[Arc<Block>], mine: &[Arc<Block>]) -
     let mut clash = None;
     woven(
         [&texts[0], &texts[1], &texts[2]],
-        same_item,
+        (same_item, twin_item),
         apart,
         |step| match step {
             Woven::Added(item) => out.put(item),

@@ -115,6 +115,13 @@ fn same(a: &Item, b: &Item) -> bool {
     }
 }
 
+fn twin(a: &Item, b: &Item) -> bool {
+    match (a, b) {
+        (Item::Whole(a), Item::Whole(b)) => a == b,
+        _ => same(a, b),
+    }
+}
+
 fn apart(item: &Item) -> bool {
     !matches!(item, Item::Letter(letter, _) if letter.is_alphanumeric())
 }
@@ -180,13 +187,18 @@ fn region(all: [&[Value]; 3]) -> Merged<Vec<Value>> {
     let [base, theirs, mine] = all.map(flat);
     let mut clash = None;
     let mut out = Builder::default();
-    woven([&base, &theirs, &mine], same, apart, |step| match step {
-        Woven::Added(item) => out.put(item),
-        Woven::Kept(items) => match all_three(items) {
-            Ok(item) => out.put(&item),
-            Err(found) => clash = Some(found),
+    woven(
+        [&base, &theirs, &mine],
+        (same, twin),
+        apart,
+        |step| match step {
+            Woven::Added(item) => out.put(item),
+            Woven::Kept(items) => match all_three(items) {
+                Ok(item) => out.put(&item),
+                Err(found) => clash = Some(found),
+            },
         },
-    });
+    );
     clash.map_or_else(|| Ok(out.done()), Err)
 }
 
@@ -268,8 +280,8 @@ fn landing(all: [&[Value]; 3], (line, off): Place) -> Option<Place> {
     let [base, theirs, mine] = [base, theirs, mine].map(flat);
     let mut upto = Vec::new();
     let at = start + reached(&mine[start..], off);
-    let at = landed([&base, &theirs, &mine], same, apart, at);
-    woven([&base, &theirs, &mine], same, apart, |step| {
+    let at = landed([&base, &theirs, &mine], (same, twin), apart, at);
+    woven([&base, &theirs, &mine], (same, twin), apart, |step| {
         upto.push(match step {
             Woven::Added(item) => wide(item),
             Woven::Kept([_, _, item]) => wide(item),

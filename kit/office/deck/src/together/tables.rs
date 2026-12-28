@@ -45,7 +45,7 @@ pub fn rows(all: [&[Value]; 3]) -> Merged<Vec<Value>> {
     let same = |a: &Row, b: &Row| alike(&a.0, &b.0);
     woven(
         [&base, &theirs, &mine],
-        same,
+        (same, |a: &Row, b: &Row| a.1 == b.1),
         |_| true,
         |step| {
             let line = match step {

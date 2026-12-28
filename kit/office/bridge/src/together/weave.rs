@@ -25,7 +25,7 @@ pub enum Woven<'a, T> {
 
 fn walked<'a, T>(
     [base, theirs, mine]: [&'a [T]; 3],
-    same: impl Fn(&T, &T) -> bool,
+    twin: impl Fn(&T, &T) -> bool,
     [them, me]: [Vec<Cut>; 2],
     mut take: impl FnMut(Woven<'a, T>, Option<usize>),
 ) {
@@ -37,7 +37,7 @@ fn walked<'a, T>(
         };
         let (added, own) = (put(&them), put(&me));
         let pairs = theirs[added.clone()].iter().zip(&mine[own.clone()]);
-        let alike = added.len() == own.len() && pairs.into_iter().all(|(a, b)| same(a, b));
+        let alike = added.len() == own.len() && pairs.into_iter().all(|(a, b)| twin(a, b));
         for (step, new) in theirs[added].iter().enumerate() {
             take(Woven::Added(new), alike.then_some(own.start + step));
         }
@@ -53,12 +53,12 @@ fn walked<'a, T>(
 
 pub fn woven<'a, T>(
     all: [&'a [T]; 3],
-    same: impl Fn(&T, &T) -> bool,
+    (same, twin): (impl Fn(&T, &T) -> bool, impl Fn(&T, &T) -> bool),
     apart: impl Fn(&T) -> bool,
     mut take: impl FnMut(Woven<'a, T>),
 ) {
     let found = [all[1], all[2]].map(|new| cuts_at_edges(all[0], new, &same, &apart));
-    walked(all, same, found, |step, _| take(step));
+    walked(all, twin, found, |step, _| take(step));
 }
 
 pub fn lined<T>(old: &[T], new: &[T], same: impl Fn(&T, &T) -> bool) -> Vec<Cut> {
@@ -79,13 +79,13 @@ pub fn woven_lines<'a, T>(
 
 pub fn landed<T>(
     all: [&[T]; 3],
-    same: impl Fn(&T, &T) -> bool,
+    (same, twin): (impl Fn(&T, &T) -> bool, impl Fn(&T, &T) -> bool),
     apart: impl Fn(&T) -> bool,
     at: usize,
 ) -> usize {
     let steps = [all[1], all[2]].map(|new| cuts_at_edges(all[0], new, &same, &apart));
     let (mut passed, mut found) = (0, None);
-    walked(all, same, steps, |_, own| {
+    walked(all, twin, steps, |_, own| {
         if found.is_none() && own.is_some_and(|own| own >= at) {
             found = Some(passed);
         }

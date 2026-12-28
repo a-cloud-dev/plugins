@@ -5,6 +5,7 @@ mod mark;
 mod merge;
 mod names;
 mod paper;
+mod remarks;
 mod shapes;
 mod tables;
 mod texts;
