@@ -4,6 +4,7 @@ import { ActionRow, COMPUTED, WORDS } from './rule-action.tsx'
 import { RuleFits } from './rule-fits.tsx'
 import { IN_A_STEP, isWhole, WRITTEN } from './rules.ts'
 import { Shapes } from './step-shapes.tsx'
+import { PeopleChoice } from './people-choice.tsx'
 import type { Config, Gate, Person, RuleAction } from './types.ts'
 
 const WHO = ['member', 'assignee', 'reporter', 'people', 'admin']
@@ -34,7 +35,7 @@ export function StepEditor({ title, start, projectKey, config, people, needs, on
       <Stack gap={3}>
         <Text>{title}</Text>
         <Select label={t('prj.step.who')} value={gate.who} options={WHO.map((id) => ({ value: id, label: t(`prj.step.who.${id}`) }))} onChange={(who) => set({ who, people: [] })} />
-        {gate.who === 'people' ? <MultiSelectField label={t('prj.step.people')} values={gate.people} options={people.map(({ id, name }) => ({ value: id, label: name }))} onChange={(chosen) => set({ people: chosen })} /> : null}
+        {gate.who === 'people' ? <PeopleChoice label={t('prj.step.people')} people={people} value={gate.people} onChange={(chosen) => set({ people: chosen })} /> : null}
         <Select label={t('prj.step.except')} value={gate.except} options={EXCEPT.map((id) => ({ value: id, label: t(`prj.step.except.${id === '' ? 'none' : id}`) }))} onChange={(except) => set({ except })} />
         <TextField label={t('prj.rule.onlyIf')} placeholder={'priority >= High AND status was "In Review"'} hint={t('prj.step.queryHint')} maxLength={1000} value={gate.query} onChange={(query) => set({ query })} />
         {gate.query.trim() === '' ? null : <RuleFits projectKey={projectKey} query={gate.query} />}

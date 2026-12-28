@@ -150,6 +150,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
             types={types}
             type={String(chosen?.id ?? '')}
             people={people}
+            me={options.me}
             assignee={assignee}
             levels={(chosen?.level ?? 1) < 2 ? options.security : []}
             security={draft.security ?? standard}

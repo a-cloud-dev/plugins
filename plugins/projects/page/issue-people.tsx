@@ -5,7 +5,7 @@ import { goalsAddress } from './address.ts'
 import { get, put } from './generated.ts'
 import type { useAct } from './act.ts'
 import type { IssueProps } from './issue.tsx'
-import { labelSignal, minutesText, typeMark, useText } from './model.ts'
+import { assignable, labelSignal, minutesText, typeMark, useText } from './model.ts'
 import type { Picks } from './picks.ts'
 
 type RowProps = { data: IssueProps['data']; change: (changes: Record<string, unknown>) => void }
@@ -24,7 +24,7 @@ type PersonProps = { data: IssueProps['data']; label: string; value: string; nam
 function PersonSelect({ data, label, value, name, empty, disabled, onChange }: PersonProps) {
   const t = useText()
   const option = (id: string, shown: string): Option => ({ value: id, label: shown, mark: { kind: 'avatar', name: shown } })
-  const known = data.people.map((person) => option(person.id, person.name))
+  const known = assignable(data.people, data.me).map((person) => option(person.id, person.name))
   const isKnown = known.some((entry) => entry.value === value)
   const gone = isKnown || (value === '' && empty !== undefined) ? [] : [option(value, name ?? t('prj.deletedUser'))]
   const none: Option[] = empty === undefined ? [] : [{ value: '', label: empty, mark: { kind: 'avatar', label: empty } }]

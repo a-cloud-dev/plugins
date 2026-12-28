@@ -79,7 +79,7 @@ test('a step says whom it admits, what fits and what it does afterwards', async 
   const isReady = () => page.find('Button', 'Save').props.disabled !== true
   await page.change(page.find('Select', 'Who may take it'), 'people')
   expect(isReady()).toBe(false)
-  await page.change(page.find('MultiSelectField', 'These people'), ['maya'])
+  await page.fire(page.find('PeopleField', 'These people'), 'change', [{ id: 'maya', title: 'Maya' }])
   await page.change(page.find('Select', 'But not'), 'mover')
   await page.change(page.find('TextField', 'Only if'), 'priority = High')
   await page.change(page.find('TextField', 'What people read when it does not fit'), 'Too calm')

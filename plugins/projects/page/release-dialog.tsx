@@ -1,6 +1,7 @@
-import { DateField, Dialog, Form, Menu, MultiSelectField, Select, TextField, useState } from '@a-cloud/ui'
+import { DateField, Dialog, Form, Menu, Select, TextField, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useText } from './model.ts'
+import { PeopleChoice } from './people-choice.tsx'
 import type { Person, Release } from './types.ts'
 
 const MANY = 12
@@ -32,7 +33,7 @@ export function ReleaseDialog({ release, people, error, onSave, onDelete, onClos
         <DateField label={t('prj.release.start')} value={draft.startDate} onChange={(startDate) => set({ startDate })} />
         <DateField label={t('prj.release.date')} value={draft.releaseDate} onChange={(releaseDate) => set({ releaseDate })} />
         <Select label={t('prj.release.driver')} search={drivers.length > MANY} value={draft.driverId} options={[{ value: '', label: t('prj.unassigned') }, ...drivers]} onChange={(driverId) => set({ driverId })} />
-        <MultiSelectField label={t('prj.release.approvers')} values={draft.approvers} options={listed(release?.approvers ?? [])} onChange={(approvers) => set({ approvers })} />
+        <PeopleChoice label={t('prj.release.approvers')} people={[...people, ...(release?.approvers ?? []).map(({ id, name }) => ({ id, name: name ?? '' }))]} value={draft.approvers} onChange={(approvers) => set({ approvers })} />
         <TextField label={t('prj.release.description')} multiline maxLength={1000} value={draft.description} onChange={(description) => set({ description })} />
         <Buttons label={t('prj.save')} disabled={draft.name.trim() === ''} onClose={onClose}>
           {release ? <Menu label={t('prj.more')} icon="more" items={[{ id: 'archive', icon: 'package', label: t(release.archived ? 'prj.release.unarchive' : 'prj.release.archive') }, { id: 'delete', icon: 'trash', label: t('prj.delete'), danger: true }]} onChoose={(id) => void more(id)} /> : null}

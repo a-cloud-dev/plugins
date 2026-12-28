@@ -1,6 +1,7 @@
-import { Button, Checkbox, Form, List, MultiSelectField, Row, Section, Select, Stack, TextField, useShared } from '@a-cloud/ui'
+import { Button, Checkbox, Form, List, Row, Section, Select, Stack, TextField, useShared } from '@a-cloud/ui'
 import { ListItem } from './fitting.tsx'
 import { useText } from './model.ts'
+import { PeopleChoice } from './people-choice.tsx'
 import { dropAction } from './settings-lists.tsx'
 import { useDraft } from './unsaved.ts'
 import type { SettingsProps } from './settings.tsx'
@@ -19,7 +20,6 @@ function Editor({ level, place, people, change, onClose: onLeave }: EditorProps)
     forget()
     onLeave()
   }
-  const named = new Map([...level.people, ...people].map((person) => [person.id, person.name || t('prj.deletedUser')]))
   const save = async () => {
     const wanted = { id: level.id === 0 ? null : level.id, name: name.trim(), least: least === '' ? null : Number(least), people: chosen, standard }
     if (await change({ action: 'setSecurity', level: wanted })) onClose()
@@ -28,7 +28,7 @@ function Editor({ level, place, people, change, onClose: onLeave }: EditorProps)
     <Form label={t('prj.security.title')} onSubmit={() => void save()}>
       <TextField label={t('prj.security.name')} required autoFocus={level.id === 0} maxLength={60} value={name} onChange={(next) => set({ name: next })} />
       <Select label={t('prj.security.role')} value={least} options={ROLES.map((id) => ({ value: id, label: t(`prj.security.role.${id}`) }))} onChange={(next) => set({ least: next })} />
-      <MultiSelectField label={t('prj.security.people')} values={chosen} options={[...named].slice(0, 500).map(([value, label]) => ({ value, label }))} onChange={(next) => set({ chosen: next })} />
+      <PeopleChoice label={t('prj.security.people')} people={[...people, ...level.people]} value={chosen} onChange={(next) => set({ chosen: next })} />
       <Checkbox label={t('prj.security.standard')} checked={standard} onChange={(next) => set({ standard: next })} />
       <Row gap={2}>
         <Button type="submit" variant="filled" disabled={name.trim() === '' || (least === '' && chosen.length === 0)}>{t('prj.save')}</Button>
