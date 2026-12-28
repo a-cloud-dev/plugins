@@ -1,37 +1,40 @@
-import { Button, Form, Row, Text, TextField, useState, useT } from '@a-cloud/ui'
-import { post, type People as Data } from '../generated.ts'
-import { newKey, useAct, type Outcome } from '../shared/act.ts'
-import { Frame } from '../shared/Frame.tsx'
+import { TextField, useState, useT, useVisit } from '@a-cloud/ui'
+import type { People as Data } from '../generated.ts'
+import { Area } from '../room/Area.tsx'
+import { Copying } from '../room/Copying.tsx'
+import { useAct } from '../shared/act.ts'
+import { keepWaiting, metIn, peoplePath, waiting } from '../shared/beginning.ts'
+import { Frame, type Pressed } from '../shared/Frame.tsx'
 import { PeoplePicker, type Chosen } from '../shared/PeoplePicker.tsx'
 
-export function People({ frame }: Data) {
+export function People(data: Data) {
+  const { frame, to } = data
   const t = useT()
   const act = useAct()
-  const [people, setPeople] = useState<Chosen[]>([])
+  const visit = useVisit()
+  const [people, setPeople] = useState<Chosen[]>(to.map(({ id, name }) => ({ id, name })))
   const [name, setName] = useState('')
-  const [text, setText] = useState('')
-  const [key] = useState(newKey)
-  const [busy, setBusy] = useState(false)
-  const say = (at: string) => act.run(post(`/c/${at.slice(3)}/say`), { text: text.trim(), thread: null, quote: null, everywhere: false, key })
-  const start = async () => {
-    setBusy(true)
-    const { ok, value, reason } = await act.ask<Outcome>(post('/talk'), { people: people.map((person) => person.id), name: people.length > 1 ? name : '', key: `${key}-${people.length}` })
-    const isSaid = ok && value?.go ? text.trim() === '' || (await say(value.go)) : false
-    setBusy(false)
-    if (!ok) act.say(reason)
-    else if (isSaid && value?.go) act.go(value.go)
+  const [words] = useState(waiting())
+  const [isWritten, setWritten] = useState(words !== '')
+  const [copied, copy] = useState<string | null>(null)
+  const [pressed, press] = useState<Pressed>(null)
+  const { isKnown, talk } = metIn(data, people, name)
+  const choose = (next: Chosen[]) => {
+    setPeople(next)
+    void visit('get', peoplePath(next), undefined, { background: true })
+  }
+  const isGroup = people.length > 1
+  const begins = { people: people.map((person) => person.id), names: people.map((person) => person.name), name: isGroup ? name.trim() : '', isKnown, words }
+  const hear = (written: string) => {
+    keepWaiting(written)
+    setWritten(written !== '')
   }
   return (
-    <Frame title={t('message.new')} frame={frame} at="chat" act={act} listed writing unsaved={text !== '' || name !== ''}>
-      <Form label={t('message.new')} onSubmit={() => void start()}>
-        <PeoplePicker label={t('people.to')} chosen={people} onChange={setPeople} act={act} autoFocus own />
-        {people.length > 1 ? <TextField label={t('group.name')} value={name} onChange={setName} maxLength={80} /> : null}
-        <TextField label={t('people.message')} value={text} onChange={setText} multiline maxLength={8000} />
-        <Row gap={3}>
-          <Button type="submit" variant="filled" disabled={people.length === 0 || busy}>{t(text.trim() !== '' ? 'people.send' : people.length > 1 ? 'people.group' : 'people.write')}</Button>
-          <Text tone="muted">{t('people.about')}</Text>
-        </Row>
-      </Form>
+    <Frame title={t('message.new')} frame={frame} at="chat" act={act} pressed={pressed} listed filled writing unsaved={isWritten || name !== ''}>
+      <PeoplePicker label={t('people.to')} chosen={people} onChange={choose} act={act} autoFocus={to.length === 0} own line />
+      {isGroup ? <TextField variant="line" label={t(isKnown && data.met ? 'people.another' : 'group.name')} value={name} onChange={setName} maxLength={80} /> : null}
+      <Area frame={frame} area="chat" data={talk} notices={null} calls={null} act={act} onWish={() => undefined} onCopy={copy} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} onWritten={hear} barred={false} begins={begins} />
+      <Copying text={copied} onClose={() => copy(null)} />
     </Frame>
   )
 }

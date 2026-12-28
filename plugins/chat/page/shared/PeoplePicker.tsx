@@ -4,7 +4,7 @@ import type { Act } from './act.ts'
 import { statusText } from './status.ts'
 
 export type Chosen = { id: string; name: string }
-type Props = { label: string; chosen: Chosen[]; onChange: (people: Chosen[]) => void; act: Act; without?: string[]; autoFocus?: boolean; own?: boolean }
+type Props = { label: string; chosen: Chosen[]; onChange: (people: Chosen[]) => void; act: Act; without?: string[]; autoFocus?: boolean; own?: boolean; line?: boolean }
 type Entry = { id: string; title: string; description?: string; typed?: boolean; invalid?: boolean }
 
 const WAIT_MS = 200
@@ -20,7 +20,7 @@ export function sorted(entries: readonly { id: string; title: string; typed?: bo
   }
 }
 
-export function PeoplePicker({ label, chosen, onChange, act, without = [], autoFocus, own = false }: Props) {
+export function PeoplePicker({ label, chosen, onChange, act, without = [], autoFocus, own = false, line = false }: Props) {
   const t = useT()
   const [asked, setAsked] = useState('')
   const [unknown, setUnknown] = useState<Entry[]>([])
@@ -42,6 +42,7 @@ export function PeoplePicker({ label, chosen, onChange, act, without = [], autoF
   return (
     <PeopleField
       label={label}
+      variant={line ? 'line' : undefined}
       placeholder={t('people.type')}
       value={[...chosen.map(({ id, name }) => ({ id, title: name })), ...unknown]}
       found={offered}

@@ -2,6 +2,7 @@ import { Surface, useRemember, useState, useSurface, useT, useVisit, type Json }
 import type { DeskData, TalkData } from '../../surface/talk/link.ts'
 import type { CallLine, Frame, MessageView, NoticeLine, PostPath, Talk, FilesView } from '../generated.ts'
 import type { Act, Outcome } from '../shared/act.ts'
+import type { Begins } from '../shared/beginning.ts'
 import { quickOf, withSign } from '../shared/emoji.ts'
 import { keep, newest, writtenIn, type Drafts } from '../shared/drafts.ts'
 import { plainOf } from '../shared/plain.ts'
@@ -107,7 +108,7 @@ function talkOf(data: Talk, t: Say): TalkData {
   }
 }
 
-type Fixed = 'leaving' | 'barred' | 'signs' | 'beside'
+type Fixed = 'leaving' | 'barred' | 'signs' | 'beside' | 'begins'
 
 export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: Say, notices: NoticeLine[] | null = null, calls: CallLine[] | null = null): Omit<DeskData, Fixed> {
   const rail = notices || calls ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), data?.room.id)
@@ -126,7 +127,7 @@ function filesOf(messages: MessageView[]): Record<string, string> {
 
 type Called = { id: number; path: string; input: Record<string, Json>; files: string[] }
 type Heard = Record<string, (said: Json) => void>
-type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; onCopy: (text: string) => void; barred: boolean; beside?: boolean }
+type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; onCopy: (text: string) => void; barred: boolean; beside?: boolean; begins?: Begins; onWritten?: (words: string) => void }
 
 const placeOf = (files: FilesView | null) => files && { folder: files.folder, sort: files.sort, down: String(files.down), skip: files.skip || undefined }
 
@@ -187,6 +188,7 @@ export function Area(props: Props) {
     call: (said) => void answer(said as unknown as Called),
     say: (said) => act.say(String(said)),
     copy: (said) => props.onCopy(String(said)),
+    written: (said) => props.onWritten?.(String(said ?? '')),
     go: (said) => act.go(String(said)),
     ring: () => (data ? void startCall(act, data.room.id) : undefined),
     sign: (said) => setSigns(withSign(signs, String(said))),
@@ -196,5 +198,5 @@ export function Area(props: Props) {
     shelfWith: (said) => props.onKey('shelfWith', String(said)),
   }
   const all = data ? [...data.messages, ...(data.thread?.messages ?? []), ...(data.files?.messages ?? [])] : []
-  return <Surface name="talk" height="fill" autoFocus={data !== null} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls), leaving: leaving.ids, barred: props.barred, signs: quickOf(signs), beside: props.beside === true }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
+  return <Surface name="talk" height="fill" autoFocus={data !== null && props.begins === undefined} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls), leaving: leaving.ids, barred: props.barred, signs: quickOf(signs), beside: props.beside === true, begins: props.begins ?? null }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
 }

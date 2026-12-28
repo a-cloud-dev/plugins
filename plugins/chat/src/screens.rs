@@ -61,13 +61,6 @@ struct Channels {
 }
 
 #[acloud::view]
-struct People {
-    frame: Frame,
-    query: String,
-    people: Vec<PersonLine>,
-}
-
-#[acloud::view]
 struct Search {
     frame: Frame,
     query: String,
@@ -159,18 +152,23 @@ mod pages {
     use acloud::pages::{Answer, show};
     use acloud::prelude::*;
 
-    use super::{Channels, Home, Later, People, Search, newest, opened};
+    use super::{Channels, Home, Later, Search, newest, opened};
     use crate::context::caller;
     use crate::frame::frame;
     use crate::live::with_inbox;
     use crate::room::Place;
-    use crate::{channels, people, search, shelf};
+    use crate::{beginning, channels, search, shelf};
 
     #[data]
     struct Typed {
         query: Option<String>,
         after: Option<String>,
         offset: Option<i64>,
+    }
+
+    #[data]
+    struct Wanted {
+        with: Option<String>,
     }
 
     #[data]
@@ -230,16 +228,9 @@ mod pages {
         Ok(with_inbox(answer, &caller.id))
     }
 
-    #[get("/people", read_only)]
-    fn everybody(typed: Query<Typed>) -> Result<Answer> {
-        let caller = caller()?;
-        let query = typed.0.query.unwrap_or_default();
-        let answer = show(&People {
-            frame: frame(&caller)?,
-            people: people::find(&caller, &query)?,
-            query,
-        })?;
-        Ok(with_inbox(answer, &caller.id))
+    #[get("/people")]
+    fn begin(wanted: Query<Wanted>) -> Result<Answer> {
+        beginning::view(&caller()?, &wanted.0.with.unwrap_or_default())
     }
 
     #[get("/search", read_only)]

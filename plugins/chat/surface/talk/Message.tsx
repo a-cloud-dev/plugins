@@ -17,7 +17,7 @@ import { Poll } from './Poll.tsx'
 import { RichField } from './RichField.tsx'
 import { Words } from './Words.tsx'
 
-export type Around = { inThread: boolean; editing: string | null; onEdit: (id: string | null) => void; onThread: (root: string) => void; onQuote: (quote: Quote) => void; onUnread: (message: MessageView) => void; leaving: string[]; onRemove: (message: MessageView) => void; onUndo: (id: string) => void; chosen: string[] | null; onPick: (id: string) => void }
+export type Around = { inThread: boolean; plain?: boolean; editing: string | null; onEdit: (id: string | null) => void; onThread: (root: string) => void; onQuote: (quote: Quote) => void; onUnread: (message: MessageView) => void; leaving: string[]; onRemove: (message: MessageView) => void; onUndo: (id: string) => void; chosen: string[] | null; onPick: (id: string) => void }
 
 function useDoings(message: MessageView, around: Around) {
   const { data, wish, tell, t, addressOf } = useLink()
@@ -191,7 +191,7 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
     around.onPick(message.id)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey || isQuiet) return
+    if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey || isQuiet || around.plain) return
     const does = MESSAGE_KEYS[event.key]
     if (does === undefined && event.key !== 'Enter') return
     event.preventDefault()
@@ -200,7 +200,7 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
     else if (does === 'react') opening.openPicker(anchor())
     else doings.choose(does)
   }
-  const isAtRest = !isQuiet && !canPick && around.editing !== message.id
+  const isAtRest = !isQuiet && !around.plain && !canPick && around.editing !== message.id
   const onContextMenu = (event: MouseEvent) => {
     if (!isAtRest || isOnWords(event.target)) return
     event.preventDefault()
