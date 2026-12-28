@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { gripAt, plusAt, sameGrip, startOf, strokeAt, type Grid, type Kind } from './grips.ts'
+import { cornerAt, gripAt, knobsAt, plusAt, sameGrip, startOf, strokeAt, type Grid, type Kind } from './grips.ts'
 
 const GRID: Grid = {
   tables: [
@@ -23,7 +23,7 @@ describe('the lines of a table', () => {
     expect(gripAt(GRID, LINES, 120, 130)).toBeNull()
   })
 
-  test('a finger takes a line from farther away than a mouse', () => {
+  test('a line may be taken from farther away', () => {
     expect(gripAt(GRID, LINES, 180, 130)).toBeNull()
     expect(gripAt(GRID, LINES, 180, 130, 9)?.[4]).toBe('column')
   })
@@ -60,5 +60,25 @@ describe('the lines of a table', () => {
 
   test('a line that somebody else took away is not found again', () => {
     expect(sameGrip({ ...GRID, grips: GRID.grips.slice(1) }, GRID.grips[0]!)).toBeNull()
+  })
+
+  test('the corner mark shows with the pointer on the table or on the way to the mark', () => {
+    const whole = { ...GRID, grips: [...GRID.grips, [60, 90, 8, 8, 'whole', 0, 0] as const] }
+    expect(cornerAt(whole, 100, 130)?.[4]).toBe('whole')
+    expect(cornerAt(whole, 62, 92)?.[4]).toBe('whole')
+    expect(cornerAt(whole, 100, 150)).toBeNull()
+    expect(cornerAt(GRID, 100, 130)).toBeNull()
+  })
+
+  test('the knobs for a finger stand at the column and the row of the caret, in the inner table first', () => {
+    const own = { ...GRID, grips: [...GRID.grips, [46, 117, 24, 7, 'addRow', 1, 0] as const] }
+    expect(knobsAt(own, 90, 110).map(({ x, y, grip }) => [grip[4], x, y])).toEqual([['column', 170, 100], ['row', 270, 120], ['addRow', 70, 120]])
+    expect(knobsAt(GRID, 180, 105).map(({ grip }) => grip[6])).toEqual([])
+    expect(knobsAt(GRID, 20, 20)).toEqual([])
+  })
+
+  test('a row line held beside the table starts inside it, away from the lines of the columns', () => {
+    expect(startOf(GRID, GRID.grips[1]!, 121, 290)).toEqual([220, 120])
+    expect(startOf(GRID, GRID.grips[0]!, 80, 171)).toEqual([170, 100])
   })
 })
