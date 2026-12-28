@@ -28,7 +28,7 @@ import { nextError, traced } from './traced.ts'
 import type { PageSetup } from './types.ts'
 import { gridKey } from './typing.ts'
 
-const PANES = ['find', 'replace', 'comments', 'names', 'functions', 'pivot', 'rules', 'watched', 'spelling'] as const
+const PANES = ['find', 'replace', 'comments', 'names', 'functions', 'pivot', 'rules', 'watched', 'spelling', 'accessibility', 'altText'] as const
 const START: FrameState = { pane: null, bar: 30, formulaBar: true, white: false, painter: false, menu: null, filter: null, list: false, renaming: null, arrows: [], rings: [], writing: null, told: null, remark: null, aim: null }
 
 function useLists(session: SheetSession) {

@@ -7,7 +7,7 @@ type Surface = ConstructorParameters<typeof Saving>[0]
 const HOUR = 3_600_000
 const BYTES = new Uint8Array(1)
 
-function started(outcome: string, settled: Promise<unknown> = Promise.resolve(), took = 0) {
+function started(outcome: string, settled: Promise<unknown> = Promise.resolve(), took = 0, bytes = () => Promise.resolve(BYTES)) {
   const sent: Message[] = []
   let answer: (message: Message) => void = () => undefined
   const given: { name: string; size: number }[] = []
@@ -29,7 +29,7 @@ function started(outcome: string, settled: Promise<unknown> = Promise.resolve(),
       if (type === 'save') setTimeout(() => answer({ type: 'saved', data: { outcome, version: null } }), took)
     },
   } as unknown as Surface
-  const saving = new Saving(surface, { name: 'letter.docx', bytes: () => Promise.resolve(BYTES), losses: () => Promise.resolve([]), settled: () => settled }, true)
+  const saving = new Saving(surface, { name: 'letter.docx', bytes: () => bytes(), losses: () => Promise.resolve([]), settled: () => settled }, true)
   return { saving, sent, given, refuse: () => (refusals = 1), last: () => sent.at(-1) }
 }
 
@@ -158,7 +158,7 @@ test('what is written alone is unsaved until the file is stored, what is sent to
   await vi.advanceTimersByTimeAsync(2000)
   expect(saving.unsaved).toBe(false)
 
-  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), relock: async () => 'saved', outside: () => undefined }
   saving.written()
   const early = saving.sending()
   saving.written()
@@ -187,7 +187,7 @@ test('a file one may no longer reach is not tried again, what was typed can stil
 
 test('who loses the access with nothing left unsaved is not asked about leaving', async () => {
   const { saving, sent } = started('saved')
-  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), relock: async () => 'saved', outside: () => undefined }
   saving.written()
   saving.sending()()
   saving.close()
@@ -234,10 +234,60 @@ test('a lost connection says nothing while nothing waits, and hides nothing wors
 
 test('a half-typed cell is unsaved, also in a room where everything else has arrived', () => {
   const { saving } = started('saved')
-  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), relock: async () => 'saved', outside: () => undefined }
   saving.half(true)
   expect(saving.unsaved).toBe(true)
   expect(saving.store.get().state).toBe('saved')
   saving.half(false)
   expect(saving.unsaved).toBe(false)
+})
+
+const BROKEN = () => Promise.reject(new Error('the engine broke'))
+
+test.each([
+  ['the password is not taken', true, false],
+  ['the file cannot be written', false, true],
+])('alone in the file: when %s, the old password comes back and saving goes on', async (_, noSet, noBytes) => {
+  let isBroken = false
+  const { saving, sent } = started('saved', undefined, 0, () => (isBroken ? BROKEN() : Promise.resolve(BYTES)))
+  let backs = 0
+  const set = async () => {
+    isBroken = noBytes
+    if (noSet) await BROKEN()
+  }
+  const done = saving.relock(set, async () => void (isBroken = false, backs += 1))
+  await vi.advanceTimersByTimeAsync(100)
+  expect(await done).toBe('failed')
+  expect(backs).toBe(1)
+  expect(saving.store.get().state).toBe('saved')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(5000)
+  await saving.now()
+  expect(sent.filter(({ type }) => type === 'save').length).toBe(1)
+  expect(saving.store.get().state).toBe('saved')
+})
+
+test('alone in the file: an engine that cannot go back to the old password saves nothing more and the file is opened again', async () => {
+  const { saving, sent } = started('saved')
+  let opened = 0
+  saving.onStuck = () => void (opened += 1)
+  const done = saving.relock(BROKEN, BROKEN)
+  await vi.advanceTimersByTimeAsync(100)
+  expect(await done).toBe('failed')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(opened).toBe(1)
+  expect(sent.filter(({ type }) => type === 'save').length).toBe(0)
+})
+
+test('in a shared file: an engine that cannot go back to the old password saves nothing more either', async () => {
+  const { saving, sent } = started('saved')
+  let opened = 0
+  saving.onStuck = () => void (opened += 1)
+  saving.live = { on: false, parting: null, save: async () => 'off', relock: async () => (saving.changed(), 'stuck'), outside: () => undefined }
+  const done = saving.relock(BROKEN, BROKEN)
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(await done).toBe('failed')
+  expect(opened).toBe(1)
+  expect(sent.filter(({ type }) => type === 'save').length).toBe(0)
 })

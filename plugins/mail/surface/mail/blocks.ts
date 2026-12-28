@@ -5,7 +5,8 @@ export type Hands = { follow: (address: string) => void; keyOf: (picture: number
 
 const WIDEST_SPAN = 100
 const ADDRESS = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]])/g
-const long = ({ value, percent }: Size) => `${value}${percent ? '%' : 'px'}`
+const NARROWEST_COLUMN = 110
+const long = ({ value, percent }: Size) => (percent ? `${value}%` : `min(${value}px, 100%)`)
 const isEmpty = (block: Block) => block.kind === 'paragraph' && (block.spans ?? []).every((span) => span.text.trim() === '')
 
 export function hasOwnLook(blocks: Block[]): boolean {
@@ -43,9 +44,12 @@ function spanOf(span: Span, hands: Hands): HTMLElement {
   if (span.underline || span.strike) style.textDecoration = [span.underline ? 'underline' : '', span.strike ? 'line-through' : ''].join(' ').trim()
   if (span.color) style.color = span.color
   if (span.background) style.background = span.background
+  if (span.size) style.fontSize = `${span.size}px`
   if (!span.link) return words
   const link = linked(words, span.link, hands)
-  if (span.color) link.className = 'dyed'
+  link.classList.toggle('dyed', span.color !== undefined)
+  link.classList.toggle('bare', span.bare === true)
+  link.classList.toggle('pressed', span.bare === true && span.background !== undefined)
   return link
 }
 
@@ -71,7 +75,7 @@ function cellOf(cell: Cell, hands: Hands): HTMLTableCellElement {
   held.rowSpan = Math.min(cell.rowspan ?? 1, WIDEST_SPAN)
   if (cell.background) held.style.background = cell.background
   if (cell.width) held.style.width = long(cell.width)
-  if (cell.padding) held.style.padding = `${cell.padding}px`
+  if (cell.padding) held.style.padding = cell.padding.map((side) => `min(${side}px, 6vw)`).join(' ')
   held.append(...run(cell.blocks, hands))
   return held
 }
@@ -88,6 +92,7 @@ function gridOf(grid: Grid, hands: Hands): HTMLTableElement {
     body.append(line)
   }
   table.append(body)
+  if (grid.layout) table.dataset.room = String(NARROWEST_COLUMN * Math.max(...grid.rows.map((row) => row.length)))
   return table
 }
 
@@ -101,7 +106,11 @@ function shellOf(block: Block): HTMLElement {
 
 function blockOf(block: Block, hands: Hands): HTMLElement | null {
   if (block.kind === 'rule') return document.createElement('hr')
-  if (block.kind === 'table') return block.table ? gridOf(block.table, hands) : null
+  if (block.kind === 'table') {
+    const table = block.table ? gridOf(block.table, hands) : null
+    if (block.align) table?.classList.add(block.align)
+    return table
+  }
   const words = (block.spans ?? []).map((span) => spanOf(span, hands))
   if (block.kind === 'image') {
     const picture = block.image ? pictureOf(block.image, hands) : null

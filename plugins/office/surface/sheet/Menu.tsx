@@ -1,4 +1,4 @@
-import { Bold, ClipboardPaste, Copy, Eraser, Filter, Italic, Link2, MessageSquarePlus, StickyNote, PaintBucket, Percent, RefreshCw, Scissors, Trash2, Type } from 'lucide-react'
+import { Bold, ClipboardPaste, Copy, Eraser, Filter, Italic, Link2, MessageSquarePlus, StickyNote, Subtitles, PaintBucket, Percent, RefreshCw, Scissors, Trash2, Type } from 'lucide-react'
 import { useRef } from 'react'
 import { useWords } from '../core/words.ts'
 import { ControlView, MenuList } from '../ui/Control.tsx'
@@ -35,6 +35,7 @@ function objectEntries({ state }: Model): readonly Entry[] {
     { id: 'arrange.bringForward', params: { kind, id, toFront: true }, words: ['Bring to front', 'In den Vordergrund'] },
     { id: 'arrange.sendBackward', params: { kind, id, toBack: true }, words: ['Send to back', 'In den Hintergrund'] },
     { id: 'ui.objectSize', words: ['Size and properties', 'Größe und Eigenschaften'] },
+    ...(equation ? [] : [{ id: 'ui.altText', params: { open: true }, words: ['Alt text…', 'Alternativtext …'] as const, icon: Subtitles }]),
     LINE,
     { id: 'object.delete', params: { kind, id }, words: ['Delete', 'Löschen'], icon: Trash2 },
   ]

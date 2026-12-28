@@ -12,10 +12,11 @@ import { placeOf } from './standing.ts'
 
 export type Joined = { live: Together; start: () => void }
 
+const LOCKED = [0xd0, 0xcf, 0x11, 0xe0]
 const SHARED = /\.(docx|xlsx|pptx)$/i
 const REST_MS = 120
 
-type Held = { surface: Area; session: Session; saving: Saving; file: OpenFile }
+type Held = { surface: Area; session: Session; saving: Saving; file: OpenFile; onLocked: () => void }
 
 function deskOf(session: Session, saving: Saving, name: string): Desk {
   let sent: () => void = () => undefined
@@ -31,12 +32,13 @@ function deskOf(session: Session, saving: Saving, name: string): Desk {
     renew: async (bytes, alone) => {
       const { value: mine } = await session.engine.call<{ value: unknown }>('run', 'room.mine', '{}')
       await session.engine.call('renew', name, bytes.slice(), alone)
+      if (LOCKED.some((sign, at) => bytes[at] !== sign)) session.lock.set({ word: null })
       await (mine ? session.fresh() : session.reread())
     },
   }
 }
 
-function shelfOf({ surface, session, saving }: Held): Shelf {
+function shelfOf({ surface, session, saving }: Omit<Held, 'onLocked'>): Shelf {
   const ask = asking(surface)
   return {
     store: (bytes, version) => saving.put(bytes, version),
@@ -70,12 +72,17 @@ function follow(session: Session, live: Together): void {
   live.store.subscribe(soon)
 }
 
-export async function joined({ surface, session, saving, file }: Held): Promise<Joined | null> {
+export async function joined({ surface, session, saving, file, onLocked }: Held): Promise<Joined | null> {
   if (!SHARED.test(file.name)) return null
   await session.engine.call('run', 'room.start', '{}')
   const told = {
     onWork: () => saving.changed(),
     onClash: () => saving.clash(),
+    onLocked: () => {
+      const isUnsaved = saving.unsaved
+      saving.clash()
+      if (!isUnsaved) onLocked()
+    },
     onStale: () => surface.send('reload'),
     onCut: (isCut: boolean) => saving.cut(isCut),
     onShut: (reason: string) => (reason === 'revoked' ? saving.close() : reason === 'updated' && renewed(surface, session, saving)),

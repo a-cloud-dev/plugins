@@ -7,7 +7,7 @@ import type { SheetSession, SheetState } from './session.ts'
 import type { Writing } from './remark.ts'
 import type { PageSetup } from './types.ts'
 
-export type Pane = 'find' | 'replace' | 'comments' | 'names' | 'functions' | 'pivot' | 'rules' | 'watched' | 'spelling' | 'format'
+export type Pane = 'find' | 'replace' | 'comments' | 'names' | 'functions' | 'pivot' | 'rules' | 'watched' | 'spelling' | 'format' | 'accessibility' | 'altText'
 
 export type FrameState = {
   pane: Pane | null

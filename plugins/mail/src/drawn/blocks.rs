@@ -1,8 +1,10 @@
 use acloud::serde_json::{Value, json};
-use mailcraft_html::{Align, Block, BlockKind, Length, Marker, Rgb, Span, Table, is_embedded};
+use mailcraft_html::{
+    Align, Block, BlockKind, Insets, Length, Marker, Rgb, Span, Table, is_embedded,
+};
 
 const A_PIECE: usize = 48;
-const MAX_PADDING: u8 = 16;
+const MAX_PADDING: u8 = 40;
 
 pub enum Picture<'a> {
     Inline(&'a str),
@@ -42,6 +44,11 @@ fn length(length: Length) -> Value {
         Length::Px(value) => json!({ "value": value, "percent": false }),
         Length::Percent(value) => json!({ "value": value, "percent": true }),
     }
+}
+
+fn padding(room: Insets) -> Option<[u8; 4]> {
+    let sides = [room.top, room.right, room.bottom, room.left];
+    room.any().then(|| sides.map(|side| side.min(MAX_PADDING)))
 }
 
 fn marker(marker: &Marker) -> Option<String> {
@@ -87,6 +94,8 @@ impl<'a> Drawing<'a> {
             "link": link,
             "color": span.color.map(color),
             "background": span.background.map(color),
+            "bare": link.is_some() && span.bare,
+            "size": span.size,
         })))
     }
 
@@ -139,7 +148,7 @@ impl<'a> Drawing<'a> {
                     "rowspan": cell.rowspan.max(1),
                     "background": cell.background.map(color),
                     "width": cell.width.map(length),
-                    "padding": cell.padding.map(|p| p.top.min(MAX_PADDING)),
+                    "padding": cell.padding.and_then(padding),
                 })));
             }
             rows.push(Value::Array(cells));

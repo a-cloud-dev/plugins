@@ -7,6 +7,7 @@ import { elsewhere, WAIT_MS } from './elsewhere.ts'
 import { Log, type Entry } from './log.ts'
 import { Parting } from './parting.ts'
 import type { Bytes, Desk, Handlers, Joining, Shelf, Told } from './roles.ts'
+import { relocked, renewed, type Relocked, type Turn } from './relock.ts'
 import { Roster, type Other } from './roster.ts'
 import { Store } from './store.ts'
 
@@ -68,9 +69,13 @@ export class Together {
     return this.on ? 'failed' : 'off'
   }
 
+  relock(set: Turn, back: Turn): Promise<Relocked> {
+    const room = { desk: this.desk, shelf: this.shelf, roster: this.roster, flushed: async () => this.on && (await this.flush()), version: () => this.version, stored: (version: string) => ((this.version = version), this.wholeMark()), whole: () => this.whole(), stop: () => this.stop() }
+    return this.stopped ? Promise.resolve('off') : this.line.run(() => relocked(room, set, back)).catch(() => (this.stop(), 'failed'))
+  }
+
   outside(version: string): void {
-    const { bell, roster, courier, told } = this
-    void elsewhere({ bell, roster, courier, told }, () => this.version === version, () => this.moved())
+    void elsewhere({ bell: this.bell, roster: this.roster, courier: this.courier, told: this.told }, () => this.version === version, () => this.moved())
   }
 
   stop(isParted = false): void {
@@ -189,9 +194,7 @@ export class Together {
       return true
     } catch (cause) {
       if (!(cause instanceof Error && cause.message.startsWith('clash'))) return this.lost()
-      this.stop()
-      this.told.onClash()
-      return false
+      return this.stop(), this.told.onClash(), false
     }
   }
 
@@ -216,9 +219,7 @@ export class Together {
   }
 
   private async renew(alone: boolean): Promise<void> {
-    const { version, bytes } = await this.shelf.fresh()
-    await this.desk.renew(bytes, alone)
-    this.version = version
+    this.version = await renewed({ desk: this.desk, shelf: this.shelf, told: this.told }, alone)
   }
 
   private async flush(): Promise<boolean> {

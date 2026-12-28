@@ -7,6 +7,7 @@ mod clock;
 mod compress;
 mod counted;
 mod cropped;
+mod described;
 mod editor;
 pub mod equation;
 mod filters;
@@ -160,6 +161,11 @@ impl Engine {
         self.editor
             .renew(name, bytes, alone)
             .map_err(|error| JsError::new(&error))
+    }
+
+    pub fn lock(&mut self, password: Option<String>) -> Result<(), JsError> {
+        let done = self.editor.lock(password.as_deref());
+        done.map_err(|error| JsError::new(&error))
     }
 
     pub fn save(&self, name: &str) -> Result<Vec<u8>, JsError> {

@@ -10,7 +10,7 @@ import { joined, type Joined } from './joined.ts'
 import { stood } from './standing.ts'
 
 export type Start<S extends Session> = { engine: string; session: new (engine: Engine, requested: (request: Request) => void) => S; stand: (session: S, own: unknown) => Promise<unknown> }
-export type Opened<S extends Session> = { session: S; saving: Saving; live: Joined | null; turn: number; isLocked: boolean }
+export type Opened<S extends Session> = { session: S; saving: Saving; live: Joined | null; turn: number }
 
 type Held<S extends Session> = { step: Step; reason: string | null; opened: Opened<S> | null }
 
@@ -66,9 +66,11 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
       const saving = new Saving(surface, { name: file.name, bytes: (name) => kept(session, name), losses: () => lost(engine, before, password), settled: () => session.settled() }, file.writable)
       const editsOf = ({ edits, revision }: BaseView) => edits ?? revision
       session.onHalf = (isHalf) => saving.half(isHalf)
-      const live = await joined({ surface, session, saving, file })
+      const reopen = () => (engine.stop(), again())
+      saving.onStuck = reopen
+      const live = await joined({ surface, session, saving, file, onLocked: reopen })
       joining.current = live
-      running.crashed = () => (live ? (live.live.stop(), again()) : void open(password).catch(unreached))
+      running.crashed = () => (live ? (live.live.stop(), again()) : void open(session.lock.get().word ?? undefined).catch(unreached))
       let edits = editsOf(session.store.get().view)
       session.onView((view) => {
         const now = editsOf(view)
@@ -81,7 +83,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
       live?.start()
       setTimeout(() => void (file.writable ? saving.check() : engine.call('whole')).catch(() => undefined), CHECK_MS)
       turn.current += 1
-      setHeld({ step: 'reading', reason: null, opened: { session, saving, live, turn: turn.current, isLocked: Boolean(password) } })
+      setHeld({ step: 'reading', reason: null, opened: { session, saving, live, turn: turn.current } })
     },
     [start, surface, file.name, file.writable, file.at, requests, begin, orders],
   )

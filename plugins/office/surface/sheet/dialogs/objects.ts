@@ -99,17 +99,6 @@ const pivotSource: Make = async (model) => {
   return { words: ['Change data source', 'Datenquelle ändern'], start: { source: held?.source ?? selected(model) }, fields: [text('source', ['Table or range', 'Tabelle oder Bereich'])], done: ({ source }) => send(model, 'pivot.changeSource', { source }) }
 }
 
-const accessibility: Make = async (model) => {
-  const found = (await model.session.ask<{ issue: string; sheet?: string; count?: number }[]>('review.checkAccessibility')) ?? []
-  const issues: Readonly<Record<string, string>> = { 'Merged cells': 'Verbundene Zellen', 'Default sheet name': 'Blatt ohne eigenen Namen', 'Missing alt text': 'Alternativtext fehlt', 'Missing alternative text': 'Alternativtext fehlt' }
-  return {
-    words: ['Accessibility', 'Barrierefreiheit'],
-    ...(found.length ? {} : { note: ['Nothing found that makes the workbook hard to read.', 'Nichts gefunden, was das Lesen erschwert.'] as const }),
-    start: Object.fromEntries(found.map(({ sheet, count }, at) => [String(at), [sheet, count && count > 1 ? `${count}×` : ''].filter(Boolean).join(' ')])),
-    fields: found.map(({ issue }, at) => ({ key: String(at), words: [issue, issues[issue] ?? issue] as const, type: 'fact' as const })),
-  }
-}
-
 const compress: Make = ({ session, state }) => compressing(session, { id: state.chosen?.id })
 
-export const objectDialogs: Readonly<Record<string, Make>> = { chartType, chartData, moveChart, sparkline, sparklineData, pivotTable, pivotChart, pivotSource, accessibility, compress }
+export const objectDialogs: Readonly<Record<string, Make>> = { chartType, chartData, moveChart, sparkline, sparklineData, pivotTable, pivotChart, pivotSource, compress }

@@ -283,6 +283,11 @@ impl Editor {
         options
     }
 
+    pub fn lock(&mut self, password: Option<&str>) -> Result<(), String> {
+        self.lock = password.map(Lock::new).transpose()?;
+        Ok(())
+    }
+
     pub fn save(&self, name: &str) -> Result<Vec<u8>, String> {
         self.save_of(&self.session.doc, name)
     }
