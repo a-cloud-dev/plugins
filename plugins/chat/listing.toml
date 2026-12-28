@@ -1,4 +1,4 @@
-category = "productivity"
+category = "communication"
 icon = "assets/icon.svg"
 
 [names]
@@ -6,8 +6,8 @@ en = "Chat"
 de = "Chat"
 
 [summaries]
-en = "Chats, teams, meetings and calls in one place."
-de = "Chats, Teams, Besprechungen und Anrufe an einem Ort."
+en = "Chats, teams and meetings in one place."
+de = "Chats, Teams und Besprechungen an einem Ort."
 
 [descriptions]
 en = """
