@@ -40,6 +40,7 @@ export const moving = {
   'newer.keep': "Text aus diesem Fenster behalten",
   'newer.take': "Neueren Text laden",
   'newer.title': "Zwei Texte",
+  'page.rest': "Mehr…",
   'page.settings': "Mehr zu dieser Seite",
   'problem.broken': "Das ließ sich nicht lesen und wurde ausgelassen",
   'problem.cut': "Ein Teil war zu groß und wurde ausgelassen",

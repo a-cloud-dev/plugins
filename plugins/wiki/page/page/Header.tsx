@@ -17,7 +17,7 @@ function entries(t: (key: string) => string, page: PageInfo, frame: FrameData, c
     canEdit && { id: 'move', label: t('page.move'), icon: 'open' as const, separator: true },
     { id: 'copy', label: t('page.copy'), icon: 'copy' as const },
     { id: 'export', label: t('page.export'), icon: 'download' as const },
-    { id: 'more', label: t('page.settings'), icon: 'settings' as const },
+    { id: 'more', label: t('page.rest'), icon: 'settings' as const },
     mayLeave && { id: 'archive', label: t('page.archive'), icon: 'package' as const, separator: true },
     mayLeave && { id: 'trash', label: t('page.trash'), icon: 'trash' as const, danger: true },
   ].filter((entry) => entry !== false)
