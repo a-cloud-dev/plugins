@@ -1,42 +1,15 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import type { Params } from '../../core/session.ts'
 import { useWords, type Words } from '../../core/words.ts'
 import { Amount } from '../../ui/Amount.tsx'
+import { Folds, Label, Picked, Section } from '../../ui/Fold.tsx'
 import { Pane } from '../../ui/Pane.tsx'
 import { Tick } from '../../ui/Tick.tsx'
+import { Typed } from '../../ui/Typed.tsx'
 import { DeckSwatch } from '../colours.tsx'
 import type { Model } from '../model.ts'
 import { DASHES } from '../tabs/shape.tsx'
 import type { Body, Chosen } from '../types.ts'
-
-type Fold = { words: Words; open?: boolean; children: ReactNode }
-
-export function Section({ words, open = true, children }: Fold) {
-  const say = useWords()
-  return (
-    <details className="fold" open={open}>
-      <summary>{say(words)}</summary>
-      <div>{children}</div>
-    </details>
-  )
-}
-
-export function Picked({ words, value, options, onChoose }: { words: Words; value: string; options: readonly (readonly [string, Words])[]; onChoose: (value: string) => void }) {
-  const say = useWords()
-  return (
-    <label className="line">
-      <span>{say(words)}</span>
-      <select value={value} onChange={(event) => onChoose(event.currentTarget.value)}>
-        {options.some(([key]) => key === value) ? null : <option value={value} />}
-        {options.map(([key, name]) => (
-          <option key={key} value={key}>
-            {say(name)}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
 
 type Paint = { kind: string; color?: Coloured; stops?: readonly unknown[]; alpha?: number | null } | null | undefined
 type Coloured = { base: { kind: string; rgb?: { r: number; g: number; b: number }; slot?: string }; mods?: readonly unknown[] }
@@ -124,10 +97,6 @@ function endColour(fill: Paint, at: 0 | 1, colours: readonly string[]): string |
   return shownColour(colour as Coloured | undefined, colours)
 }
 
-export function Label({ words }: { words: Words }) {
-  return <span>{useWords()(words)}</span>
-}
-
 const ENDS: readonly (readonly [string, Words])[] = [
   ['none', ['None', 'Ohne']],
   ['triangle', ['Arrow', 'Pfeil']],
@@ -187,16 +156,34 @@ function Shining({ shape, send }: Part) {
 
 function Placed({ shape, send }: Part) {
   const { place } = shape
-  const field = (key: 'x' | 'y' | 'w' | 'h', words: Words) => <Amount words={words} value={place[key]} unit="length" step={0.25} least={key === 'w' || key === 'h' ? 0 : -10000} id="shape.sizePosition" onChoose={(value) => send('shape.sizePosition', { [key]: value })} />
+  const [locked, setLocked] = useState(shape.is === 'picture')
+  const set = (key: string, value: number) => send('shape.sizePosition', { ids: [shape.data.id], [key]: value, lockAspect: locked && (key === 'w' || key === 'h') })
+  const field = (key: 'x' | 'y' | 'w' | 'h', words: Words) => <Amount words={words} value={place[key]} unit="length" step={0.25} least={key === 'w' || key === 'h' ? 0 : -10000} id="shape.sizePosition" onChoose={(value) => set(key, value)} />
   return (
-    <Section words={['Size and position', 'Größe und Position']}>
+    <Section part="size" words={['Size and position', 'Größe und Position']}>
       {field('h', ['Height', 'Höhe'])}
       {field('w', ['Width', 'Breite'])}
-      <Amount words={['Rotation', 'Drehung']} value={place.rot} unit="plain" step={15} least={-3600} id="shape.sizePosition" onChoose={(rot) => send('shape.sizePosition', { rot })} />
+      <Amount words={['Rotation', 'Drehung']} value={place.rot} unit="plain" step={15} least={-3600} id="shape.sizePosition" onChoose={(rot) => set('rot', rot)} />
+      <Tick words={['Lock aspect ratio', 'Seitenverhältnis sperren']} on={locked} onChange={setLocked} />
       {field('x', ['From the left', 'Von links'])}
       {field('y', ['From the top', 'Von oben'])}
     </Section>
   )
+}
+
+function Charted({ model, shape }: Part) {
+  const { kind, id } = shape.data
+  if (kind.type !== 'chart') return null
+  return (
+    <Section part="title" words={['Chart', 'Diagramm']}>
+      <Typed words={['Chart title', 'Diagrammtitel']} value={kind.title ?? ''} readOnly={model.readOnly} onChoose={(title) => model.session.run('chart.options', { id, title: title || null })} />
+    </Section>
+  )
+}
+
+const NAMES: Readonly<Record<string, Words>> = {
+  picture: ['Format picture', 'Grafik formatieren'],
+  chart: ['Format chart', 'Diagramm formatieren'],
 }
 
 const FITS: readonly (readonly [string, Words])[] = [
@@ -234,15 +221,16 @@ export function Format({ model, onClose }: { model: Model; onClose: () => void }
   const part = shape && { model, shape, send }
   const filled = shape && !['picture', 'table', 'chart', 'video', 'audio', 'connector'].includes(shape.is)
   return (
-    <Pane words={shape?.is === 'picture' ? ['Format picture', 'Grafik formatieren'] : ['Format shape', 'Form formatieren']} onClose={onClose}>
+    <Pane words={NAMES[shape?.is ?? ''] ?? ['Format shape', 'Form formatieren']} onClose={onClose}>
       {part ? (
-        <div className="folds" key={part.shape.data.id}>
+        <Folds aim={model.frame.aim} key={part.shape.data.id}>
+          <Charted {...part} />
           {filled ? <Filling {...part} /> : null}
           <Outlined {...part} />
           <Shining {...part} />
           <Placed {...part} />
           {part.shape.data.text ? <Written body={part.shape.data.text.body} send={send} /> : null}
-        </div>
+        </Folds>
       ) : (
         <p className="soft">{say(['Select an object to format it.', 'Wähle ein Objekt, um es zu formatieren.'])}</p>
       )}

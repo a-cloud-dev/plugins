@@ -71,7 +71,7 @@ function objectEntries({ state }: Model): readonly Entry[] {
   const { shape } = state.status
   const own: readonly Entry[] =
     shape?.is === 'chart'
-      ? [{ id: 'ui.chartData', words: ['Edit data…', 'Daten bearbeiten …'] }, { id: 'ui.chartTitle', words: ['Chart title…', 'Diagrammtitel …'] }, LINE]
+      ? [{ id: 'ui.chartData', words: ['Edit data…', 'Daten bearbeiten …'] }, { id: 'ui.chartTitle', words: ['Chart title', 'Diagrammtitel'] }, LINE]
       : shape?.is === 'table'
         ? TABLE
         : shape?.is === 'picture'
@@ -86,8 +86,8 @@ function objectEntries({ state }: Model): readonly Entry[] {
     LINE,
     { id: 'ui.link', words: ['Link…', 'Link …'], icon: Link2 },
     { id: 'ui.newComment', words: ['New comment…', 'Neuer Kommentar …'], icon: MessageSquarePlus },
-    { id: 'ui.altText', words: ['Alt text…', 'Alternativtext …'], icon: Subtitles },
-    { id: 'ui.sizePosition', words: ['Size and position…', 'Größe und Position …'] },
+    { id: 'ui.altText', words: ['Alt text', 'Alternativtext'], icon: Subtitles },
+    { id: 'ui.sizePosition', words: ['Size and position', 'Größe und Position'] },
     { id: 'ui.format', params: { open: true }, words: ['Format…', 'Formatieren …'], icon: PaintBucket },
   ]
 }

@@ -1,6 +1,7 @@
 import type { Params } from '../core/session.ts'
 import type { Parts } from '../suite/app.ts'
 import { begin } from '../ui/begun.ts'
+import { aimed } from '../ui/Fold.tsx'
 import { base64, chooseFiles, choosePictures } from '../ui/files.ts'
 import { insertPicture } from './clipboard.ts'
 import { colourParam } from './colours.tsx'
@@ -10,7 +11,7 @@ import { ACTIONS } from './names/shapes.ts'
 
 type Own = Record<string, (params: Params) => void>
 
-const PANES: readonly Pane[] = ['format', 'selection', 'animations', 'comments', 'find', 'replace', 'ideas', 'accessibility', 'spelling', 'background']
+const PANES: readonly Pane[] = ['format', 'selection', 'animations', 'comments', 'find', 'replace', 'ideas', 'accessibility', 'spelling', 'background', 'altText']
 const OPENERS: Readonly<Record<string, string>> = { font: 'format.fontDialog', paragraph: 'format.paragraphDialog', columns: 'format.columns', colours: 'design.colors', themeFonts: 'design.fonts' }
 
 function picture({ session }: Model, id: string): void {
@@ -134,6 +135,8 @@ function views(model: Model): Own {
     ...Object.fromEntries(PANES.map((name) => [name, pane(name)])),
     newComment: () => change({ pane: 'comments', remark: begin(session, frame.remark) }),
     'pane:format': () => change({ pane: 'format' }),
+    ...Object.fromEntries(['sizePosition', 'dialog:sizePosition'].map((name) => [name, () => change({ pane: 'format', aim: aimed('size', frame.aim) })])),
+    chartTitle: () => change({ pane: 'format', aim: aimed('title', frame.aim) }),
     mode: ({ mode }) => {
       if (state.view.target.kind !== 'slides') void session.run('view.closeMaster')
       change({ mode: mode as Model['frame']['mode'] })

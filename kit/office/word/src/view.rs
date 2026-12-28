@@ -1,4 +1,6 @@
 use serde_json::{Value, json};
+use wordcraft_engine::Session;
+use wordcraft_engine::cmd::objects::selected;
 use wordcraft_engine::cmd::table_mouse::{cell_rects, selection_rects};
 use wordcraft_engine::doc::{PartKind, StoryRef};
 use wordcraft_engine::layout::Placed;
@@ -15,6 +17,14 @@ fn bands(changed: Changed) -> Value {
             .map(|Band { page, top, bottom }| json!([page, top, bottom]))
             .collect(),
     }
+}
+
+fn described(session: &Session) -> (String, bool) {
+    let Some((_, mut object)) = selected(session) else {
+        return Default::default();
+    };
+    let decorative = object.float_mut().is_some_and(|float| float.alt.decorative);
+    (object.alt_text().to_owned(), decorative)
 }
 
 impl Editor {
@@ -45,6 +55,9 @@ impl Editor {
             selection.anchor.path == selection.focus.path
                 && selection.focus.off.abs_diff(selection.anchor.off) == '\u{fffc}'.len_utf8()
         });
+        let (alt, decorative) = object
+            .as_ref()
+            .map_or_else(Default::default, |_| described(session));
         json!({
             "revision": session.rev(),
             "changed": bands(changed),
@@ -54,7 +67,7 @@ impl Editor {
             "marked": marked,
             "object": object.map(|hit| {
                 let frame = hit.bounds();
-                json!({ "page": hit.page, "x": frame.x, "y": frame.y, "w": frame.w, "h": frame.h, "size": [hit.rect.w, hit.rect.h], "text": hit.text_box })
+                json!({ "page": hit.page, "x": frame.x, "y": frame.y, "w": frame.w, "h": frame.h, "size": [hit.rect.w, hit.rect.h], "text": hit.text_box, "alt": alt, "decorative": decorative })
             }),
             "empty": selection.is_collapsed(),
             "story": self.story_name(),

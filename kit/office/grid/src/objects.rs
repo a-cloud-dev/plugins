@@ -1,7 +1,7 @@
 use gridcraft_chart::{ApproxMeasure, Prim, render, render_sparkline_vector, resolve};
 use gridcraft_engine::calc;
 use gridcraft_engine::core::{CellRef, Value};
-use gridcraft_engine::model::{Anchor, Chart, Color, Shape, Sheet, Workbook};
+use gridcraft_engine::model::{Anchor, AnchorMode, Chart, Color, Shape, Sheet, Workbook};
 use serde_json::{Value as Json, json};
 
 use crate::equation;
@@ -21,20 +21,29 @@ fn frame(anchor: &Anchor, rows: &Lines, cols: &Lines) -> [f64; 4] {
     ]
 }
 
+fn moves(mode: AnchorMode) -> &'static str {
+    match mode {
+        AnchorMode::MoveAndSize => "moveAndSize",
+        AnchorMode::MoveOnly => "moveOnly",
+        AnchorMode::Absolute => "absolute",
+    }
+}
+
 pub(crate) fn list(painter: &Painter<'_>, rows: &Lines, cols: &Lines) -> Vec<Json> {
     let sheet = painter.sheet;
     let theme = &painter.wb.theme;
     let charts = sheet.charts.iter().map(|chart| {
-        json!({ "kind": "chart", "id": chart.id, "frame": frame(&chart.anchor, rows, cols), "title": chart.title, "chart": facts(chart) })
+        json!({ "kind": "chart", "id": chart.id, "frame": frame(&chart.anchor, rows, cols), "moves": moves(chart.anchor.mode), "title": chart.title, "chart": facts(chart) })
     });
     let images = sheet.images.iter().map(|image| {
-        json!({ "kind": "image", "id": image.id, "frame": frame(&image.anchor, rows, cols), "title": image.alt })
+        json!({ "kind": "image", "id": image.id, "frame": frame(&image.anchor, rows, cols), "moves": moves(image.anchor.mode), "title": image.alt })
     });
     let shapes = sheet.shapes.iter().map(|shape| {
         json!({
             "kind": "shape",
             "id": shape.id,
             "frame": frame(&shape.anchor, rows, cols),
+            "moves": moves(shape.anchor.mode),
             "title": shape.text,
             "shape": shape.kind,
             "turn": shape.rotation,
@@ -46,7 +55,7 @@ pub(crate) fn list(painter: &Painter<'_>, rows: &Lines, cols: &Lines) -> Vec<Jso
         })
     });
     let slicers = sheet.slicers.iter().map(|slicer| {
-        json!({ "kind": "slicer", "id": slicer.id, "frame": frame(&slicer.anchor, rows, cols), "title": slicer.caption, "columns": slicer.columns, "tiles": tiles(painter.wb, painter.at, slicer, painter.language) })
+        json!({ "kind": "slicer", "id": slicer.id, "frame": frame(&slicer.anchor, rows, cols), "moves": moves(slicer.anchor.mode), "title": slicer.caption, "columns": slicer.columns, "tiles": tiles(painter.wb, painter.at, slicer, painter.language) })
     });
     charts.chain(images).chain(shapes).chain(slicers).collect()
 }

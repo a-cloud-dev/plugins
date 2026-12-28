@@ -30,7 +30,7 @@ function entriesOf(model: Model, issue: Issue): Entry[] {
       { line: true },
     )
   }
-  if (view.object) return [...entries, { id: 'ui.altText', words: ['Alt text…', 'Alternativtext …'], icon: Subtitles }, { id: 'ui.caption', words: ['Insert caption…', 'Beschriftung einfügen …'] }]
+  if (view.object) return [...entries, { id: 'ui.altText', words: ['Alt text', 'Alternativtext'], icon: Subtitles }, { id: 'ui.caption', words: ['Insert caption…', 'Beschriftung einfügen …'] }]
   return [
     ...entries,
     { id: 'ui.font', words: ['Font…', 'Schriftart …'], icon: Type },

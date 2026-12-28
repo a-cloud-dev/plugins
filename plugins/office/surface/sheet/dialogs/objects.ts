@@ -1,61 +1,8 @@
-import type { Words } from '../../core/words.ts'
 import { CHART_KINDS, type ChartKind } from '../charts.ts'
 import type { Model } from '../model.ts'
-import { amount, check, choice, firstArea, region, same, selected, send, sendAll, sheetNow, text, said, type Choices, type Make } from './send.ts'
-
-const PIXELS: Words = ['Size in pixels', 'Größe in Pixeln']
+import { check, choice, firstArea, region, same, selected, send, sendAll, sheetNow, text, said, type Choices, type Make } from './send.ts'
 
 const things = ({ state }: Model) => state.window?.objects.find(({ kind, id }) => kind === state.chosen?.kind && id === state.chosen.id)
-
-const objectSize: Make = (model) => {
-  const { chosen } = model.state
-  const thing = things(model)
-  if (!chosen || !thing) return null
-  const turning = chosen.kind === 'shape' && !['Line', 'Arrow', 'Equation'].includes(thing.shape ?? '')
-  return {
-    words: ['Size and position', 'Größe und Position'],
-    start: { width: Math.round(thing.frame[2]), height: Math.round(thing.frame[3]), rotation: thing.turn ?? 0, mode: '' },
-    fields: [
-      amount('width', ['Width', 'Breite'], { least: 1, most: 10000, section: PIXELS }),
-      amount('height', ['Height', 'Höhe'], { least: 1, most: 10000 }),
-      ...(turning ? [amount('rotation', ['Rotation in degrees', 'Drehung in Grad'], { least: -360, most: 360, step: 15 })] : []),
-      choice('mode', ['When cells change', 'Wenn sich Zellen ändern'], [['', ['Keep as it is', 'Unverändert lassen']], ['moveAndSize', ['Move and size with cells', 'Von Zellposition und -größe abhängig']], ['moveOnly', ['Move, but do not size', 'Nur von Zellposition abhängig']], ['absolute', ['Neither move nor size', 'Von Zellen unabhängig']]]),
-    ],
-    done: ({ width, height, rotation, mode }, changed) =>
-      sendAll(model, [
-        ...(changed.has('width') || changed.has('height') || changed.has('rotation') ? [['object.move', { ...chosen, width, height, ...(changed.has('rotation') ? { rotation } : {}) }] as const] : []),
-        ...(mode ? [['object.setAnchorMode', { ...chosen, mode }] as const] : []),
-      ]),
-  }
-}
-
-const LEGEND: Choices = [
-  ['none', ['None', 'Keine']],
-  ['bottom', ['Bottom', 'Unten']],
-  ['right', ['Right', 'Rechts']],
-  ['top', ['Top', 'Oben']],
-  ['left', ['Left', 'Links']],
-]
-
-const chartTitles: Make = (model) => {
-  const thing = things(model)
-  if (!thing?.chart) return null
-  const { chart, id, title } = thing
-  return {
-    words: ['Titles and legend', 'Titel und Legende'],
-    start: { title: title ?? '', xTitle: chart.x ?? '', yTitle: chart.y ?? '', legend: chart.legend, dataLabels: chart.labels, gridlines: chart.gridlines, dataTable: chart.table },
-    fields: [
-      text('title', ['Chart title', 'Diagrammtitel']),
-      text('xTitle', ['Horizontal axis', 'Horizontale Achse']),
-      text('yTitle', ['Vertical axis', 'Vertikale Achse']),
-      choice('legend', ['Legend', 'Legende'], LEGEND),
-      check('dataLabels', ['Data labels', 'Datenbeschriftungen']),
-      check('gridlines', ['Gridlines', 'Gitternetzlinien']),
-      check('dataTable', ['Data table', 'Datentabelle']),
-    ],
-    done: (values, changed) => send(model, 'chart.set', { chart: id, ...Object.fromEntries([...changed].map((key) => [key, values[key]])) }),
-  }
-}
 
 const nameOf = ({ type, subtype = '' }: ChartKind) => `${type}${subtype}`.toLowerCase()
 
@@ -163,4 +110,4 @@ const accessibility: Make = async (model) => {
   }
 }
 
-export const objectDialogs: Readonly<Record<string, Make>> = { objectSize, chartTitles, chartType, chartData, moveChart, sparkline, slicer, pivotTable, pivotChart, pivotSource, accessibility }
+export const objectDialogs: Readonly<Record<string, Make>> = { chartType, chartData, moveChart, sparkline, slicer, pivotTable, pivotChart, pivotSource, accessibility }

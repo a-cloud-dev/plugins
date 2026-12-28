@@ -12,6 +12,7 @@ export function Amount({ words, value, unit, step, least, id = 'ui.amount', onCh
   const [writing, setWriting] = useState(false)
   const [text, setText] = useFollowed(toShown(value, unit), toShown(value, unit), writing)
   const choose = (typed: string) => {
+    if (!writing) return
     setWriting(false)
     const next = fromShown(typed, unit)
     if (next === null) return setText(toShown(value, unit))

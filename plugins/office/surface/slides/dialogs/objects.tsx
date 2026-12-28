@@ -1,39 +1,6 @@
 import type { Words } from '../../core/words.ts'
 import { DataGrid, dataOf, rowsOf } from '../../ui/DataGrid.tsx'
-import { amount, check, choice, only, send, text, type Make } from './send.ts'
-
-const POSITION: Words = ['Position', 'Position']
-
-const sizePosition: Make = (model, held) => {
-  const place = model.state.status.shape?.place
-  if (!place) return null
-  const start = { w: place.w, h: place.h, rot: place.rot, lockAspect: held.lockAspect === true, x: place.x, y: place.y }
-  return {
-    words: ['Size and position', 'Größe und Position'],
-    start,
-    fields: [
-      amount('h', ['Height', 'Höhe'], { unit: 'length', least: 0, most: 10000, step: 0.25, section: ['Size', 'Größe'] }),
-      amount('w', ['Width', 'Breite'], { unit: 'length', least: 0, most: 10000, step: 0.25 }),
-      amount('rot', ['Rotation in degrees', 'Drehung in Grad'], { least: -3600, most: 3600, step: 15 }),
-      check('lockAspect', ['Lock aspect ratio', 'Seitenverhältnis sperren']),
-      amount('x', ['Horizontal', 'Horizontal'], { unit: 'length', least: -10000, most: 10000, step: 0.25, section: POSITION }),
-      amount('y', ['Vertical', 'Vertikal'], { unit: 'length', least: -10000, most: 10000, step: 0.25 }),
-    ],
-    done: (values, changed) => (changed.size ? send(model, 'shape.sizePosition', only(values, changed)) : undefined),
-  }
-}
-
-const altText: Make = (model) => {
-  const data = model.state.status.shape?.data
-  if (!data) return null
-  return {
-    words: ['Alt text', 'Alternativtext'],
-    note: ['One or two sentences for people who cannot see the object.', 'Ein bis zwei Sätze für Menschen, die das Objekt nicht sehen.'],
-    start: { text: data.descr, decorative: data.decorative },
-    fields: [text('text', ['Description', 'Beschreibung'], { long: true }), check('decorative', ['Only decoration', 'Nur Dekoration'])],
-    done: ({ text: written, decorative }) => send(model, 'shape.altText', { text: decorative ? '' : written, decorative }),
-  }
-}
+import { amount, check, choice, only, send, type Make } from './send.ts'
 
 const compress: Make = (model) => ({
   words: ['Compress pictures', 'Bilder komprimieren'],
@@ -50,12 +17,6 @@ const compress: Make = (model) => ({
     return refused
   },
 })
-
-const chartTitle: Make = (model) => {
-  const kind = model.state.status.shape?.data.kind
-  if (kind?.type !== 'chart') return null
-  return { words: ['Chart title', 'Diagrammtitel'], start: { title: kind.title ?? '' }, fields: [text('title', ['Title', 'Titel'])], done: ({ title }) => send(model, 'chart.options', { title: title || null }) }
-}
 
 const chartData: Make = (model) => {
   const kind = model.state.status.shape?.data.kind
@@ -82,4 +43,4 @@ const trim: Make = (model) => {
   }
 }
 
-export const OBJECTS: Readonly<Record<string, Make>> = { sizePosition, 'dialog:sizePosition': sizePosition, altText, compress, chartTitle, chartData, trim }
+export const OBJECTS: Readonly<Record<string, Make>> = { compress, chartData, trim }
