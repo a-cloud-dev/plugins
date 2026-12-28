@@ -1,13 +1,13 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { detail, frame, panel, project } from './samples.ts'
+import { board, detail, frame, panel, project } from './samples.ts'
 
 test('status and comment stand out, everything to add is in one menu', async () => {
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
   const strong = (shown: typeof page) => shown.all('Button').filter(({ props }) => props.variant === 'filled').map(({ children }) => children?.join('')).filter((label) => label !== 'Create')
   expect(strong(page)).toEqual(['Comment'])
-  expect(page.find('Menu', 'Add').props.items.map(({ label }) => label)).toEqual(['File', 'Link', 'Time'])
+  expect(page.find('Menu', 'Add').props.items.map(({ label }) => label)).toEqual(['From my files', 'Link', 'Time'])
   expect(page.all('RichText').some(({ props }) => props.label === 'Add a comment' && props.autoFocus)).toBe(false)
   await page.press(page.find('Button', 'Comment'))
   expect(page.all('RichText').some(({ props }) => props.label === 'Add a comment' && props.autoFocus)).toBe(true)
@@ -25,7 +25,7 @@ test('on a phone person, priority and due date stand open below the title and on
   expect(shown().sort()).toEqual(['Assignee', 'Due date', 'Priority'])
   await page.change(page.find('DateField', 'Due date'), '2027-01-04')
   expect(page.visits.at(-1)).toMatchObject({ method: 'patch', path: '/issues/1', data: { patch: { dueDate: '2027-01-04' } } })
-  await page.fire(page.find('Section', 'Details'), 'action', 'fold')
+  await page.press(page.find('Button', 'Details'))
   await page.press(page.all('Button').find((button) => button.children?.join('').startsWith('More fields'))!)
   expect(shown().filter((label) => ['Assignee', 'Priority', 'Due date'].includes(label))).toHaveLength(3)
   page.close()
@@ -56,5 +56,16 @@ test('on a phone the comment is written right below the buttons and the field go
   await page.fire(field()[0]!, 'save', body)
   expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/issues/1/comments', data: { body, audience: 0 } })
   expect(field()).toHaveLength(0)
+  page.close()
+})
+
+test('beside a board the further fields are one line that opens at its title', async () => {
+  const page = await openPage({ view: 'ProjectBoard', data: { ...board, panel } })
+  const labels = () => page.all('Property').map(({ props }) => props.label)
+  expect(labels().sort()).toEqual(['Assignee', 'Due date', 'Priority'])
+  expect(page.find('Button', 'Details').props.expanded).toBe(false)
+  await page.press(page.find('Button', 'Details'))
+  expect(page.find('Button', 'Details').props.expanded).toBe(true)
+  expect(labels()).toContain('Reporter')
   page.close()
 })

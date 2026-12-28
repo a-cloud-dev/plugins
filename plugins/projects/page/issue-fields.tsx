@@ -205,7 +205,7 @@ export function Fields({ data, back, rest = false }: IssueProps & { rest?: boole
         {entries.filter((entry) => !isAside(entry)).map((entry) => entry.row)}
         {all ? empty.map((entry) => entry.row) : null}
       </Properties>
-      {empty.length > 0 && detail.mayEdit ? <Row gap={2}><Button variant="text" onPress={() => setAll(!all)}>{all ? t('prj.issue.fewerFields') : t('prj.issue.moreFields', { n: empty.length })}</Button></Row> : null}
+      {empty.length > 0 && detail.mayEdit ? <Row gap={2}><Button variant="text" expanded={all} onPress={() => setAll(!all)}>{all ? t('prj.issue.fewerFields') : t('prj.issue.moreFields', { n: empty.length })}</Button></Row> : null}
       <Text tone="muted" size="small">{t('prj.issue.dates', { created: dateTime(issue.createdAt, t), updated: dateTime(issue.updatedAt, t) })}</Text>
     </Stack>
   )
