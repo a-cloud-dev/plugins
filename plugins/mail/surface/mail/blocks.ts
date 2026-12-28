@@ -7,6 +7,7 @@ const WIDEST_SPAN = 100
 const ADDRESS = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]])/g
 const NARROWEST_COLUMN = 110
 const long = ({ value, percent }: Size) => (percent ? `${value}%` : `min(${value}px, 100%)`)
+const isFromRight = ({ rtl, table }: Block): boolean => rtl === true || (table?.rows[0]?.some((cell) => cell.blocks.some(isFromRight)) ?? false)
 const isEmpty = (block: Block) => block.kind === 'paragraph' && (block.spans ?? []).every((span) => span.text.trim() === '')
 
 export function hasOwnLook(blocks: Block[]): boolean {
@@ -108,8 +109,12 @@ function blockOf(block: Block, hands: Hands): HTMLElement | null {
   if (block.kind === 'rule') return document.createElement('hr')
   if (block.kind === 'table') {
     const table = block.table ? gridOf(block.table, hands) : null
+    if (table && isFromRight(block)) table.dir = 'rtl'
     if (block.align) table?.classList.add(block.align)
-    return table
+    if (!table || block.table?.layout) return table
+    const held = made('div', 'wide')
+    held.append(table)
+    return held
   }
   const words = (block.spans ?? []).map((span) => spanOf(span, hands))
   if (block.kind === 'image') {
@@ -125,6 +130,7 @@ function blockOf(block: Block, hands: Hands): HTMLElement | null {
     text.append(...words)
     held.append(made('span', '', block.marker ?? '•'), text)
   } else held.append(...words)
+  held.dir = block.rtl ? 'rtl' : 'auto'
   if (block.align) held.style.textAlign = block.align
   return held
 }
@@ -143,6 +149,7 @@ function run(blocks: Block[], hands: Hands, depth = 0): HTMLElement[] {
     const found = blocks.slice(at).findIndex((one) => (one.quote ?? 0) <= depth)
     const end = found < 0 ? blocks.length : at + found
     const quote = made('blockquote', 'quote')
+    if (block.rtl) quote.dir = 'rtl'
     quote.append(...run(blocks.slice(at, end), hands, depth + 1))
     all.push(quote)
     at = end
@@ -163,6 +170,7 @@ export function drawBlocks(blocks: Block[], quoted: string, hands: Hands): HTMLE
   const press = made('summary', '', '•••')
   press.setAttribute('aria-label', quoted)
   press.title = quoted
+  if (blocks.slice(from).some(isFromRight)) more.dir = 'rtl'
   more.append(press, ...run(blocks.slice(from), hands))
   return [...run(blocks.slice(0, from), hands), more]
 }

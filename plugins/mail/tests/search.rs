@@ -211,5 +211,22 @@ fn a_hit_names_the_messages_that_hold_the_words() {
 
     let row = post.page("/?q=lighthouse")["list"]["rows"][0].clone();
     assert_eq!((&row["count"], &row["hits"]), (&json!(2), &json!([first])));
-    assert_eq!(post.page("/")["list"]["rows"][0]["hits"], json!([]));
+    assert_eq!(row["preview"], "Meet at the lighthouse");
+    let plain = post.page("/")["list"]["rows"][0].clone();
+    assert_eq!(plain["hits"], json!([]));
+    assert_eq!(plain["preview"], "Bring a coat");
+}
+
+#[test]
+fn a_result_shows_the_mail_that_says_the_words_at_its_start() {
+    let mut post = Post::start();
+    let first = post.arrive("lena@example.com", "Regatta", "Meet at the Lighthouse");
+    let long = format!("{} lighthouse", "Bring a coat. ".repeat(40));
+    let second = post.arrive("lena@example.com", "Re: Regatta", &long);
+    post.page("/");
+    post.learn();
+
+    let row = post.page("/?q=lighthouse")["list"]["rows"][0].clone();
+    assert_eq!(row["preview"], "Meet at the Lighthouse");
+    assert_eq!(row["hits"], json!([first, second]));
 }

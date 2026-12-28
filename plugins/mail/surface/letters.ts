@@ -2,6 +2,7 @@ import '@a-cloud/ui/surface.css'
 import './look.css'
 import './letters.css'
 import { icon, type IconName, type SurfaceArea } from '@a-cloud/ui/surface'
+import { side } from './list/marks.ts'
 import { face, isKey, made, marking } from './list/parts.ts'
 import type { ClosedLetter, LetterHead, LettersData } from './list/types.ts'
 
@@ -36,6 +37,7 @@ function closedOf(letter: ClosedLetter, marked: string[], send: Send): HTMLEleme
   if (letter.starred) when.append(icon('star', { size: 14 }))
   when.append(letter.when)
   const lead = made('span', 'lead')
+  lead.dir = side(letter.preview)
   lead.append(...marking(letter.preview, marked))
   line.append(face(letter.face), name, lead, when)
   return line

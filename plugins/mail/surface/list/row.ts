@@ -1,4 +1,5 @@
 import { icon, type IconName } from '@a-cloud/ui/surface'
+import { side } from './marks.ts'
 import { face, made, marking, tagged } from './parts.ts'
 import type { Action, ListData, ListRow, Tell } from './types.ts'
 
@@ -6,6 +7,7 @@ const ICONS: Record<Action, IconName> = { archive: 'archive', trash: 'trash', de
 
 function who(row: ListRow, data: ListData): HTMLElement {
   const held = made('span', 'who')
+  held.dir = side(row.who)
   held.append(...marking(row.who, data.marked.people))
   if (row.drafts) held.append(made('span', 'draft', `${row.who ? ', ' : ''}${row.drafts}`))
   if (row.count > 1) held.append(made('span', 'count', String(row.count)))
@@ -14,14 +16,17 @@ function who(row: ListRow, data: ListData): HTMLElement {
 
 function what(row: ListRow, data: ListData): HTMLElement {
   const held = made('span', 'what')
+  held.dir = side(row.subject)
   held.append(...row.labels.map(tagged))
   const subject = made('span', 'subject')
+  subject.dir = held.dir
   subject.append(...marking(row.subject, data.marked.subject))
   held.append(subject)
   if (data.previews && row.preview) {
     const preview = made('span', 'preview')
-    preview.append(made('span', 'dash', ' – '), ...marking(row.preview, data.marked.text))
-    held.append(preview)
+    preview.dir = side(row.preview)
+    preview.append(...marking(row.preview, data.marked.text))
+    held.append(made('span', 'dash', ' – '), preview)
   }
   return held
 }
