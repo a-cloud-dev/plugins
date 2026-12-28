@@ -1,7 +1,7 @@
 import type { SurfaceAnchor } from '@a-cloud/ui/surface'
 import { memo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { timeOf } from '../../page/shared/clock.ts'
-import { QUICK, withEmoji } from '../../page/shared/emoji.ts'
+import { withEmoji } from '../../page/shared/emoji.ts'
 import { subjectOf, withSubject, type Line } from '../../page/shared/feed.ts'
 import { pathOf } from '../../page/shared/rooms.ts'
 import { Attached } from './Attached.tsx'
@@ -19,12 +19,15 @@ import { Words } from './Words.tsx'
 export type Around = { inThread: boolean; editing: string | null; onEdit: (id: string | null) => void; onThread: (root: string) => void; onQuote: (quote: Quote) => void; onUnread: (message: MessageView) => void; leaving: string[]; onRemove: (message: MessageView) => void; onUndo: (id: string) => void; chosen: string[] | null; onPick: (id: string) => void }
 
 function useDoings(message: MessageView, around: Around) {
-  const { data, wish, t, addressOf } = useLink()
+  const { data, wish, tell, t, addressOf } = useLink()
   const run = useRun()
   const copy = useCopy()
   const at = `/c/${message.room}`
   const items = messageEntries(message, { canSend: data.canSend, canBegin: data.canBegin, canManage: data.canManage, inChannel: isChannelRoom(data), inThread: around.inThread }, t)
-  const react = (reaction: string) => void run(`${at}/react`, { event: message.id, reaction, key: newKey() })
+  const react = (reaction: string) => {
+    void run(`${at}/react`, { event: message.id, reaction, key: newKey() })
+    if (!message.reactions.some((given) => given.key === reaction && given.mine !== null)) tell('sign', reaction)
+  }
   const choose = (id: string) => {
     if (!items.some((one) => one.id === id)) return
     if (id === 'thread') around.onThread(message.thread ?? message.id)
@@ -62,11 +65,11 @@ function useOpening({ items, react, choose }: Doings) {
 }
 
 function Toolbar({ doings, opening }: { doings: Doings; opening: ReturnType<typeof useOpening> }) {
-  const { t, data } = useLink()
+  const { t, data, signs } = useLink()
   const can = (id: string) => doings.items.some((one) => one.id === id)
   return (
     <div className="toolbar" role="toolbar" onMouseDown={(event) => event.preventDefault()} aria-label={t('message.more')} data-opened={opening.isOpen}>
-      {data.canSend ? QUICK.slice(0, 3).map((sign) => <button key={sign} type="button" className="tool quick" tabIndex={-1} title={t(`react.${QUICK.indexOf(sign)}`)} aria-label={t(`react.${QUICK.indexOf(sign)}`)} onClick={() => doings.react(sign)}>{sign}</button>) : null}
+      {data.canSend ? signs.map((sign) => <button key={sign} type="button" className="tool quick" tabIndex={-1} title={t('react.with').replace('{sign}', sign)} aria-label={t('react.with').replace('{sign}', sign)} onClick={() => doings.react(sign)}>{sign}</button>) : null}
       {data.canSend ? <Tool icon="smile" label={t('react.more')} tabbable={false} opens onPress={(event) => opening.openPicker(event.currentTarget)} /> : null}
       {can('thread') ? <Tool icon="answer" label={t('thread.answer')} tabbable={false} onPress={() => doings.choose('thread')} /> : null}
       {can('quote') && !isChannelRoom(data) ? <Tool icon="answer" label={t('quote.answer')} tabbable={false} onPress={() => doings.choose('quote')} /> : null}

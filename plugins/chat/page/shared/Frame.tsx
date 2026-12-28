@@ -63,11 +63,11 @@ function Ringing({ frame, does }: { frame: FrameData; does: Does }) {
   if (ringing === null) return null
   return (
     <Notice
-      title={t(ringing.video ? 'call.ringsVideo' : 'call.rings').replace('{name}', ringing.name)}
+      title={t('call.rings').replace('{name}', ringing.name)}
       text={ringing.title === ringing.name ? undefined : ringing.title}
       avatar={{ name: ringing.name }}
       actions={[
-        { id: ringing.video ? 'acceptVideo' : 'acceptAudio', label: t('call.accept'), icon: 'phone', tone: 'primary' },
+        { id: 'accept', label: t('call.accept'), icon: 'phone', tone: 'primary' },
         { id: 'decline', label: t('call.decline'), tone: 'danger' },
       ]}
       onAction={(id) => does[id]?.()}

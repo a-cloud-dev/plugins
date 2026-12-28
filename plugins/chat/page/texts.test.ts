@@ -31,7 +31,6 @@ const FAMILIES: Record<string, string[]> = {
   'rail.': ['starred', 'others', 'chats'],
   'rail.empty.': ['chat', 'teams'],
   'rail.only.': ['unread', 'meetings', 'muted'],
-  'react.': ['0', '1', '2', '3'],
   'remind.': ['in20', 'in60', 'in180', 'tomorrow', 'monday'],
   'role.': ['admin', 'moderator'],
   'search.': ['has:file', 'has:link', 'has:pin', 'is:saved', 'is:thread'],

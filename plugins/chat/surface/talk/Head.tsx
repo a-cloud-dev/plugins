@@ -8,19 +8,13 @@ import { isChannelRoom } from './link.ts'
 
 function Calling() {
   const { data, t, tell } = useLink()
-  const { inCall, room } = data
-  const go = (audio: boolean) => tell('go', `/call/${room}${audio ? '?audio=true' : ''}`)
-  const ring = (audio: boolean) => tell('ring', audio ? 'audio' : 'video')
-  if (inCall) return <button type="button" className="button strong joining" onClick={() => go(!inCall.video)}><Icon name="video" /> {t('call.join')} · {inCall.count}</button>
-  if (!data.canSend || data.alone || (!data.canBegin && data.inCall === null)) return null
-  if (data.kind === 'meeting') return <button type="button" className="button strong joining" onClick={() => go(false)}><Icon name="video" /> {t('call.join')}</button>
-  if (isChannelRoom(data)) return <button type="button" className="button joining" aria-label={t('meeting.meetNow')} onClick={() => go(false)}><Icon name="video" /> <span className="wide">{t('meeting.meetNow')}</span></button>
-  return (
-    <>
-      <Tool icon="video" label={t('call.video')} onPress={() => ring(false)} />
-      <Tool icon="phone" label={t('call.audio')} onPress={() => ring(true)} />
-    </>
-  )
+  const { inCall } = data
+  const join = () => tell('go', `/call/${data.room}`)
+  if (inCall !== null) return <button type="button" className="button strong joining" onClick={join}><Icon name="phone" /> {t('call.join')} · {inCall}</button>
+  if (!data.canSend || data.alone || !data.canBegin) return null
+  if (data.kind === 'meeting') return <button type="button" className="button strong joining" onClick={join}><Icon name="phone" /> {t('call.join')}</button>
+  if (isChannelRoom(data)) return <button type="button" className="button joining" aria-label={t('meeting.meetNow')} onClick={join}><Icon name="phone" /> <span className="wide">{t('meeting.meetNow')}</span></button>
+  return <Tool icon="phone" label={t('meeting.meetNow')} onPress={() => tell('ring')} />
 }
 
 function useMore() {

@@ -17,8 +17,7 @@ const EVERYWHERE: [string, string][] = [
   ['Alt ⇧ M', 'keys.focusMessages'],
   ['Alt ⇧ R', 'keys.focusWriting'],
   ['Alt J', 'feed.newest'],
-  ['Alt ⇧ A', 'keys.acceptVideo'],
-  ['Alt ⇧ S', 'keys.acceptAudio'],
+  ['Alt ⇧ A', 'call.accept'],
   ['Ctrl/⌘ ⇧ D', 'call.decline'],
   ['Ctrl/⌘ .', 'keys.title'],
 ]

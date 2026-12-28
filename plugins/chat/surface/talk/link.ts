@@ -36,9 +36,9 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   unread: number
   answers: AnswersView[]
   files: FilesView | null
-  inCall: { count: number; video: boolean } | null
+  inCall: number | null
 }
-export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean }
+export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean; signs: string[] }
 
 export const MOST_ALSO = 10
 
@@ -58,6 +58,7 @@ export type Link = {
   ringing: Ringing | null
   leaving: string[]
   barred: boolean
+  signs: string[]
   t: (key: string) => string
   locale: string
   call: (path: string, input: object, files?: string[]) => Promise<Answer>
