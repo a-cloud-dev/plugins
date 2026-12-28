@@ -23,6 +23,7 @@ const FAMILIES: Record<string, string[]> = {
   'page.watch.': ['on', 'off'],
   'history.look.': ['gained', 'lost', 'other'],
   'history.what.': ['bold', 'italic', 'underline', 'strike', 'superscript', 'subscript', 'link', 'image', 'heading', 'list', 'box'],
+  'settings.part.': ['details', 'access', 'shortcuts', 'templates', 'archive'],
   'several.': ['label', 'unlabel', 'move.done', 'label.done', 'unlabel.done', 'archived.done', 'trashed.done'],
   'several.sort.': ['title', 'new', 'old'],
   'files.kind.': ['document', 'picture', 'media'],

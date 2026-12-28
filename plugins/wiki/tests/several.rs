@@ -178,3 +178,25 @@ fn whoever_only_reads_sees_all_pages_and_changes_none() {
     let input = json!({"pages": [quay], "action": "archived"});
     assert_eq!(wiki.post("/several", input), Answer::Denied);
 }
+
+fn cost(wiki: &mut Wiki, path: &str) -> u32 {
+    wiki.props(path);
+    wiki.app.platform_calls()
+}
+
+#[test]
+fn the_list_costs_the_same_however_many_pages_it_shows() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let quay = wiki.page(space, None, "Quay", "x");
+    let few = cost(&mut wiki, "/spaces/TEAM/pages");
+    assert!(few > 0);
+    for at in 0..30 {
+        let above = (at % 2 == 0).then_some(quay);
+        let page = wiki.page(space, above, &format!("Page {at}"), "x");
+        let labels = json!({"labels": [format!("label{at}")]});
+        wiki.put(&format!("/pages/{page}/labels"), labels);
+    }
+    assert_eq!(listed(&mut wiki, "").len(), 31);
+    assert_eq!(cost(&mut wiki, "/spaces/TEAM/pages"), few);
+}

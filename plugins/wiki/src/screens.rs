@@ -142,12 +142,13 @@ mod handlers {
     }
 
     #[get("/spaces/{key}/settings", read_only)]
-    fn settings(key: String) -> Result<Answer> {
+    fn settings(key: String, asked: Query<views::PartInput>) -> Result<Answer> {
         let access = Access::load()?;
         let space = frame::by_key(&access, &key)?;
         show(&views::Settings {
             grants: grants::list(&access, space.id)?,
             templates: templates::custom(&access, space.id)?,
+            part: asked.0.part,
             frame: Frame::in_space(&access, &space)?,
         })
     }

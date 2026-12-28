@@ -69,7 +69,7 @@ export function Frame({ title, lead, frame, at, act, readable = false, titled = 
   }
   const settings = reaches(frame.space?.role, 'admin') ? `/spaces/${frame.space?.key}/settings` : undefined
   const bar = useBar(frame, finder, canCreate ? create : undefined)
-  const isReading = useNarrow() && at === 'page'
+  const isReading = useNarrow() && (at === 'page' || at === 'settings')
   const first = { label: t(canCreate ? 'page.new' : 'space.new'), icon: 'plus' as const, onPress: () => (canCreate ? create() : open('space')) }
   return (
     <Page title={title} lead={lead} settings={settings} width={readable ? 'readable' : 'full'} heading={titled ? 'content' : undefined} unsaved={unsaved} {...bar}>

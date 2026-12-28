@@ -1,4 +1,4 @@
-import { Button, Form, List, ListItem, NavItem, NavSection, Row, Section, Stack, TextField, useState, useT } from '@a-cloud/ui'
+import { Button, Form, List, ListItem, NavItem, NavSection, Row, Stack, Text, TextField, useNarrow, useState, useT } from '@a-cloud/ui'
 import { PagePicker } from '../dialogs/PagePicker.tsx'
 import type { Act } from './act.ts'
 import { named } from './format.ts'
@@ -22,22 +22,22 @@ export function ShortcutNav({ frame }: { frame: FrameData }) {
 
 function NewLink({ space, act }: { space: Space; act: Act }) {
   const t = useT()
+  const isNarrow = useNarrow()
   const [link, setLink] = useState({ address: '', title: '' })
   const add = async () => {
     if (link.address.trim() === '' || act.busy) return
     if (await act.run('post', `/spaces/${space.key}/links`, link)) setLink({ address: '', title: '' })
   }
-  return (
-    <Form onSubmit={() => void add()}>
-      <Row gap={2} align="end" wrap>
-        <TextField label={t('shortcuts.address')} placeholder="https://" maxLength={2000} value={link.address} onChange={(address) => setLink({ ...link, address })} />
-        <TextField label={t('shortcuts.name')} maxLength={80} value={link.title} onChange={(title) => setLink({ ...link, title })} />
-        <Button type="submit" disabled={act.busy || link.address.trim() === ''}>
-          {t('shortcuts.link')}
-        </Button>
-      </Row>
-    </Form>
+  const fields = (
+    <>
+      <TextField label={t('shortcuts.address')} placeholder="https://" maxLength={2000} value={link.address} onChange={(address) => setLink({ ...link, address })} />
+      <TextField label={t('shortcuts.name')} maxLength={80} value={link.title} onChange={(title) => setLink({ ...link, title })} />
+      <Button type="submit" disabled={act.busy || link.address.trim() === ''}>
+        {t('shortcuts.link')}
+      </Button>
+    </>
   )
+  return <Form onSubmit={() => void add()}>{isNarrow ? <Stack gap={2}>{fields}</Stack> : <Row gap={2} align="end">{fields}</Row>}</Form>
 }
 
 export function ShortcutSettings({ space, shortcuts, act }: { space: Space; shortcuts: Shortcut[]; act: Act }) {
@@ -50,26 +50,25 @@ export function ShortcutSettings({ space, shortcuts, act }: { space: Space; shor
     else if (above !== undefined) void act.run('put', path, { before: above.id })
   }
   return (
-    <Section title={t('shortcuts')} hint={t('shortcuts.hint')}>
-      <Stack gap={3}>
-        <List label={t('shortcuts')} empty={t('shortcuts.empty')}>
-          {shortcuts.map((one, at) => (
-            <ListItem
-              key={one.id}
-              title={named(one.emoji, one.title)}
-              description={one.address === null ? undefined : withoutScheme(one.address)}
-              to={one.address === null ? `/pages/${one.page}` : undefined}
-              actions={[
-                { id: 'up', icon: 'arrow-up', label: t('shortcuts.up'), disabled: at === 0 },
-                { id: 'remove', icon: 'close', label: t('shortcuts.remove') },
-              ]}
-              onAction={(action) => change(at, action)}
-            />
-          ))}
-        </List>
-        <PagePicker label={t('shortcuts.add')} near={space.id} onPick={(page) => setShortcut(act, space, page.id, true)} />
-        <NewLink space={space} act={act} />
-      </Stack>
-    </Section>
+    <Stack gap={3}>
+      <Text tone="muted">{t('shortcuts.hint')}</Text>
+      <List label={t('shortcuts')} empty={t('shortcuts.empty')}>
+        {shortcuts.map((one, at) => (
+          <ListItem
+            key={one.id}
+            title={named(one.emoji, one.title)}
+            description={one.address === null ? undefined : withoutScheme(one.address)}
+            to={one.address === null ? `/pages/${one.page}` : undefined}
+            actions={[
+              { id: 'up', icon: 'arrow-up', label: t('shortcuts.up'), disabled: at === 0 },
+              { id: 'remove', icon: 'close', label: t('shortcuts.remove') },
+            ]}
+            onAction={(action) => change(at, action)}
+          />
+        ))}
+      </List>
+      <NewLink space={space} act={act} />
+      <PagePicker label={t('shortcuts.add')} near={space.id} onPick={(page) => setShortcut(act, space, page.id, true)} />
+    </Stack>
   )
 }

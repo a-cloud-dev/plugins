@@ -10,7 +10,7 @@ export function PagePicker({ label, near, moving, selected, onPick }: Props) {
   const { ask, failed } = useAsk()
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<FoundPage[]>([])
-  const [answered, setAnswered] = useState('')
+  const [answered, setAnswered] = useState<string | null>(null)
   const asked = useRef('')
   useEffect(() => {
     asked.current = query
@@ -29,7 +29,7 @@ export function PagePicker({ label, near, moving, selected, onPick }: Props) {
   return (
     <Stack gap={2}>
       <SearchField label={label} placeholder={label} wide value={query} onChange={setQuery} onSubmit={first} />
-      <List label={t('move.results')} empty={t(failed ? 'load.failed' : 'search.empty')}>
+      <List label={t('move.results')} empty={t(failed ? 'load.failed' : answered === null ? 'loading' : 'search.empty')}>
         {found.slice(0, query.trim() === '' ? 4 : 8).map((page) => (
           <ListItem key={page.id} title={page.title || t('untitled')} description={[page.space, page.above].filter(Boolean).join(' · ')} marked={wordsOf(query)} selected={page.id === selected} onPress={() => onPick(page)} />
         ))}
