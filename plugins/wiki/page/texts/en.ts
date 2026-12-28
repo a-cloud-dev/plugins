@@ -194,7 +194,6 @@ export const en = {
   'page.wide': "Full width",
   'pages.empty': "No pages yet",
   'pages.empty.body': "Create the first page of this space.",
-  'pages.order': "Drag a page to move it, or press Shift and an arrow key. What only some people can read stays with them.",
   'plan.action': "Plan",
   'plan.cancel': "Do not publish automatically",
   'plan.day': "Day",

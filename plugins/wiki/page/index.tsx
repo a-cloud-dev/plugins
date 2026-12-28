@@ -11,7 +11,6 @@ import { Mine } from './screens/Mine.tsx'
 import { Search } from './screens/Search.tsx'
 import { Settings } from './screens/Settings.tsx'
 import { SpacePages } from './screens/SpacePages.tsx'
-import { SeveralPages } from './screens/SeveralPages.tsx'
 import { SpaceFiles } from './screens/SpaceFiles.tsx'
 import { Spaces } from './screens/Spaces.tsx'
 import { Tasks } from './screens/Tasks.tsx'
@@ -22,6 +21,6 @@ import { de } from './texts/de.ts'
 import { en } from './texts/en.ts'
 
 definePlugin({
-  views: { Home, Spaces, SpacePages, SeveralPages, SpaceFiles, Blog, WikiPageView: WikiPage, EditPage, EditTemplate, ClosedPage, History, Mine, Search, Tasks, Trash, Settings, ExportFiles, ExportSpace, TransferView: Transfer },
+  views: { Home, Spaces, SpacePages, SpaceFiles, Blog, WikiPageView: WikiPage, EditPage, EditTemplate, ClosedPage, History, Mine, Search, Tasks, Trash, Settings, ExportFiles, ExportSpace, TransferView: Transfer },
   messages: { en, de },
 })

@@ -29,6 +29,7 @@ pub mod handlers {
     use crate::status::{self, Status};
     use crate::ticks::{self, TickInput};
     use crate::together;
+    use crate::undoing::{self, Back};
     use crate::unseen;
     use crate::versions;
     use crate::watching::{self, WatchInput};
@@ -105,14 +106,19 @@ pub mod handlers {
         Ok(done())
     }
 
-    #[get("/spaces/{key}/several", read_only)]
-    fn several_pages(key: String, asked: Query<ChoiceInput>) -> Result<Answer> {
+    #[get("/spaces/{key}/pages", read_only)]
+    fn space_pages(key: String, asked: Query<ChoiceInput>) -> Result<Answer> {
         several::screen(&Access::load()?, &key, asked.0)
     }
 
     #[post("/several")]
     fn change_several(input: Json<SeveralInput>) -> Result<Answer> {
-        several::change(&Access::load()?, &input)?;
+        data(&several::change(&Access::load()?, &input)?)
+    }
+
+    #[post("/several/back")]
+    fn take_several_back(input: Json<Back>) -> Result<Answer> {
+        undoing::take_back(&Access::load()?, &input)?;
         Ok(done())
     }
 

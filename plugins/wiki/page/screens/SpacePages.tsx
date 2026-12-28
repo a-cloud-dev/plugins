@@ -1,11 +1,21 @@
-import { AppHeader, Button, Empty, FileField, IconButton, Menu, Row, Section, Spacer, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, FileField, IconButton, List, ListItem, Menu, Row, Section, Select, SelectionBar, Spacer, Text, useEffect, useNarrow, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { LabelPages } from '../dialogs/LabelPages.tsx'
+import { Relocate } from '../dialogs/Relocate.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { fill, named } from '../shared/format.ts'
+import { fill, named, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { PageTree, useRelocate } from '../shared/PageTree.tsx'
+import { merged, useSeveral, type Several } from '../shared/several.ts'
 import { reaches, type FrameData, type Space } from '../shared/types.ts'
 
-export type SpacePagesData = { frame: FrameData }
+type Filter = { q: string; sort: string; count: number | null }
+type PageRow = { id: number; title: string; emoji: string; above: string | null; editor: string | null; edited_at: string | null; labels: string | null }
+type Opened = 'move' | 'label' | null
+export type SpacePagesData = { frame: FrameData; filter: Filter; rows: PageRow[]; more: boolean }
+
+const SORTS = ['title', 'new', 'old']
+const PAUSE = 200
+const STEP = 200
+const MOST = 1000
 
 function Import({ space, onDone }: { space: Space; onDone: () => void }) {
   const t = useT()
@@ -40,11 +50,10 @@ function Header({ space, act, onImport }: { space: Space; act: Act; onImport?: (
   const items = [
     { id: 'link', label: t('page.link'), icon: 'link' as const, copy: `/spaces/${space.key}` },
     { id: 'export', label: t('space.export'), icon: 'download' as const },
-    ...(onImport ? [{ id: 'several', label: t('several'), icon: 'checklist' as const }, { id: 'import', label: t('import'), icon: 'plus' as const }] : []),
+    ...(onImport ? [{ id: 'import', label: t('import'), icon: 'plus' as const }] : []),
   ]
   const choose = (id: string) => {
     if (id === 'export') void visit('get', `/spaces/${space.key}/export`)
-    if (id === 'several') void visit('get', `/spaces/${space.key}/several`)
     if (id === 'import') onImport?.()
   }
   return (
@@ -57,30 +66,101 @@ function Header({ space, act, onImport }: { space: Space; act: Act; onImport?: (
   )
 }
 
-export function SpacePages({ frame }: SpacePagesData) {
+function useFilter(base: string, filter: Filter) {
+  const visit = useVisit()
+  const [asked, setAsked] = useState(filter)
+  const shown = useRef(filter)
+  const path = `${base}?q=${encodeURIComponent(asked.q)}&sort=${asked.sort}${asked.count === null ? '' : `&count=${asked.count}`}`
+  useEffect(() => {
+    if (asked === shown.current) return undefined
+    const timer = setTimeout(() => {
+      shown.current = asked
+      void visit('get', path, undefined, { only: ['rows', 'more', 'filter'], background: true })
+    }, PAUSE)
+    return () => clearTimeout(timer)
+  }, [asked])
+  return { asked, path, change: (changes: Partial<Filter>) => setAsked({ ...asked, ...changes }) }
+}
+
+type BarProps = { chosen: string[]; rows: PageRow[]; several: Several; sort: string; onSort: (sort: string) => void; onChoose: (chosen: string[]) => void; onOpen: (open: Opened) => void }
+
+function Bar({ chosen, rows, several, sort, onSort, onChoose, onOpen }: BarProps) {
+  const t = useT()
+  const order = <Select label={t('files.sort')} compact value={sort || 'title'} onChange={(value) => onSort(value === 'title' ? '' : value)} options={SORTS.map((value) => ({ value, label: t(`several.sort.${value}`) }))} />
+  return (
+    <SelectionBar count={chosen.length} total={rows.length} onAll={() => onChoose(rows.map((row) => String(row.id)))} onClear={() => onChoose([])} resting={order}>
+      {chosen.length === 0 ? null : (
+        <>
+          <Button disabled={several.busy} onPress={() => onOpen('move')}>{t('several.go')}</Button>
+          <Button disabled={several.busy} onPress={() => onOpen('label')}>{t('labels')}</Button>
+          <Button disabled={several.busy} onPress={() => void several.change({ action: 'archived' })}>{t('page.archive')}</Button>
+          <Button disabled={several.busy} onPress={() => void several.change({ action: 'trashed' })}>{t('page.trash')}</Button>
+        </>
+      )}
+    </SelectionBar>
+  )
+}
+
+type RowsProps = { rows: PageRow[]; chosen: string[]; canChange: boolean; onChoose: (chosen: string[]) => void }
+
+function Rows({ rows, chosen, canChange, onChoose }: RowsProps) {
+  const t = useT()
+  const shown = rows.map((row) => String(row.id))
+  const isNarrow = useNarrow()
+  const edited = (row: PageRow) => (row.edited_at === null ? undefined : when(t, row.edited_at))
+  const about = (row: PageRow) => [row.above === null ? '' : fill(t('several.under'), { title: row.above || t('untitled') }), isNarrow ? edited(row) : row.editor, row.labels].filter(Boolean).join(' · ')
+  return (
+    <List label={t('nav.all')} id="pages" selectable={canChange} selected={canChange ? chosen.filter((id) => shown.includes(id)) : undefined} onSelect={(ticked) => onChoose(merged(chosen, shown, [...ticked]))}>
+      {rows.map((row) => (
+        <ListItem
+          key={row.id}
+          id={String(row.id)}
+          title={named(row.emoji, row.title || t('untitled'))}
+          description={about(row)}
+          meta={isNarrow ? undefined : edited(row)}
+          to={`/pages/${row.id}`}
+        />
+      ))}
+    </List>
+  )
+}
+
+export function SpacePages({ frame, filter, rows, more }: SpacePagesData) {
   const t = useT()
   const act = useAct()
-  const relocate = useRelocate(frame, act)
+  const visit = useVisit()
   const [importing, setImporting] = useState(false)
+  const [chosen, setChosen] = useState<string[]>([])
+  const [open, setOpen] = useState<Opened>(null)
   const { space } = frame
+  const { asked, path, change } = useFilter(`/spaces/${space?.key}/pages`, filter)
+  const several = useSeveral(chosen, act, path, () => {
+    setOpen(null)
+    setChosen([])
+  })
   if (!space) return null
-  const writable = reaches(space.role, 'edit') && !space.archived
-  const add = (parent: number | null) => void act.run('post', '/pages', { space: space.id, parent, title: '', template: '' })
+  const canChange = reaches(space.role, 'edit') && !space.archived
+  const add = () => void act.run('post', '/pages', { space: space.id, parent: null, title: '', template: '' })
+  const search = (text: string) => void visit('get', `/search?q=${encodeURIComponent(text)}&space=${encodeURIComponent(space.key)}`)
+  const bar = { chosen, rows, several, sort: asked.sort, onSort: (sort: string) => change({ sort }), onChoose: setChosen, onOpen: setOpen }
   return (
-    <Frame title={space.name} frame={frame} at="pages" act={act} readable>
-      <Header space={space} act={act} onImport={writable ? () => setImporting(true) : undefined} />
+    <Frame title={t('nav.all')} frame={frame} at="pages" act={act} finder={{ value: asked.q, placeholder: t('several.filter'), onType: (q) => change({ q }), onEnter: search }}>
+      <Header space={space} act={act} onImport={canChange ? () => setImporting(true) : undefined} />
       {importing ? <Import space={space} onDone={() => setImporting(false)} /> : null}
-      {space.description === '' ? null : <Text tone="muted">{space.description}</Text>}
-      {frame.tree.length === 0 ? (
-        <Empty icon="note" title={t('pages.empty')} body={writable ? t('pages.empty.body') : undefined}>
-          {writable ? <Button onPress={() => add(null)}>{t('page.new')}</Button> : null}
+      {rows.length === 0 && asked.q === '' ? (
+        <Empty icon="note" title={t('pages.empty')} body={canChange ? t('pages.empty.body') : undefined}>
+          {canChange ? <Button variant="filled" onPress={add}>{t('page.new')}</Button> : null}
         </Empty>
       ) : (
-        <Section title={t('nav.all')} hint={writable ? t('pages.order') : undefined}>
-          <PageTree frame={frame} act={act} onAdd={add} onRelocate={relocate.open} />
-        </Section>
+        <>
+          <Bar {...bar} />
+          {rows.length === 0 ? <Empty icon="search" title={t('several.empty')} /> : <Rows rows={rows} chosen={chosen} canChange={canChange} onChoose={setChosen} />}
+        </>
       )}
-      {relocate.dialog}
+      {more && rows.length < MOST ? <Button onPress={() => change({ count: rows.length + STEP })}>{t('search.more')}</Button> : null}
+      {more && rows.length >= MOST ? <Text tone="muted">{t('several.more')}</Text> : null}
+      {open === 'label' ? <LabelPages count={chosen.length} several={several} onClose={() => setOpen(null)} /> : null}
+      {open === 'move' ? <Relocate kind="move" page={0} several={{ ...several, count: chosen.length }} space={space} spaces={frame.spaces.filter((one) => reaches(one.role, 'edit'))} act={act} onClose={() => setOpen(null)} /> : null}
     </Frame>
   )
 }

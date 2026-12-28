@@ -69,7 +69,6 @@ fn a_page_below_a_closed_one_names_it_nowhere() {
         format!("/pages/{page}/export"),
         "/search?q=bonus".to_owned(),
         "/spaces/TEAM/pages".to_owned(),
-        "/spaces/TEAM/several".to_owned(),
         "/mine".to_owned(),
         "/".to_owned(),
     ] {

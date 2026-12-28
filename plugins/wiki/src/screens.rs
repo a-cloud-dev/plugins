@@ -126,16 +126,6 @@ mod handlers {
         Ok(done())
     }
 
-    #[get("/spaces/{key}/pages", read_only)]
-    fn space_pages(key: String) -> Result<Answer> {
-        let access = Access::load()?;
-        let space = frame::by_key(&access, &key)?;
-        let answer = show(&views::SpacePages {
-            frame: Frame::in_space(&access, &space)?,
-        })?;
-        Ok(crate::live::with_tree(answer, space.id))
-    }
-
     #[get("/spaces/{key}/blog", read_only)]
     fn space_blog(key: String, query: Query<Older>) -> Result<Answer> {
         let access = Access::load()?;

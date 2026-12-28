@@ -196,7 +196,6 @@ export const de: Record<keyof typeof en, string> = {
   'page.wide': "Volle Breite",
   'pages.empty': "Noch keine Seiten",
   'pages.empty.body': "Lege die erste Seite dieses Bereichs an.",
-  'pages.order': "Ziehe eine Seite, um sie zu verschieben, oder drücke Umschalt und eine Pfeiltaste. Was nur bestimmte Personen lesen dürfen, bleibt bei ihnen.",
   'plan.action': "Einplanen",
   'plan.cancel': "Nicht automatisch veröffentlichen",
   'plan.day': "Tag",
