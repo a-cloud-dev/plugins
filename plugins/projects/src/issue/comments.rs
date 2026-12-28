@@ -109,11 +109,11 @@ fn words(document: &Value) -> Result<String> {
     Ok(text)
 }
 
-pub fn mentioned(project: i64, text: &str) -> Result<Vec<String>> {
+pub fn mentioned(project: i64, names: &[String]) -> Result<Vec<String>> {
     let mut found = Vec::new();
-    for name in rich::mentions(text) {
-        let wanted = rich::simplified(&name);
-        for text in [name.as_str(), rich::first_word(&name), ""] {
+    for name in names {
+        let wanted = rich::simplified(name);
+        for text in [name.as_str(), rich::first_word(name), ""] {
             let people = members::people_who_may(project, text, Level::Viewer)?;
             let named = people
                 .into_iter()
@@ -182,7 +182,7 @@ fn written(
 ) -> Result<i64> {
     let text = words(body)?;
     let project = loaded.project.id.get();
-    let mentions = allowed(project, mentioned(project, &text)?, audience)?;
+    let mentions = allowed(project, mentioned(project, &rich::named(body)?)?, audience)?;
     let mentions = secrecy::only_who_see(&loaded.issue, mentions)?;
     let comment = Comment::insert(NewComment {
         issue_id: loaded.issue.id.get(),

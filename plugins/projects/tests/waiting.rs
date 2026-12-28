@@ -92,3 +92,40 @@ fn what_is_due_within_a_week_stands_apart() {
     assert_eq!(keys(&work["due"]), ["WEB-1"]);
     assert_eq!(work["assigned"].as_array().unwrap().len(), 3);
 }
+
+fn picked(label: &str) -> Value {
+    json!({"type": "doc", "content": [{"type": "paragraph", "content": [
+        {"type": "text", "text": "Please look, "},
+        {"type": "mention", "attrs": {"userId": 1, "label": label}},
+        {"type": "text", "text": " and @Ben"},
+    ]}]})
+}
+
+#[test]
+fn a_person_picked_from_the_list_is_told_and_named_in_full() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.member("WEB", BEN, "member");
+    let ada = ("ada", "Ada O'Berg (Harbour)");
+    w.app.stand_ins().add_person(ada.0, ada.1);
+    w.member("WEB", ada, "member");
+    let id = w.issue("WEB", "One");
+    for label in ["Ada O'Berg (Harbour)", "@AdaO'Berg(Harbour)"] {
+        let before = w.app.stand_ins().notifications.len();
+        w.send(
+            &format!("/issue/{id}/comments"),
+            json!({"body": picked(label)}),
+        );
+        let told: Vec<String> = w.app.stand_ins().notifications[before..]
+            .iter()
+            .flat_map(|(to, _)| to.clone())
+            .collect();
+        assert_eq!(told, ["ada", "ben"], "{label}");
+        w.act(ada);
+        assert_eq!(waiting(&mut w), [("WEB-1".to_owned(), true)], "{label}");
+        w.act(ANNA);
+    }
+    w.act(ada);
+    let text = w.read("/")["waiting"][0]["text"].clone();
+    assert_eq!(text, "Please look, @AdaO'Berg(Harbour) and @Ben");
+}

@@ -100,28 +100,32 @@ pub fn permitted(issues: &[Issue]) -> Result<Vec<Vec<TransitionView>>> {
     Ok(open)
 }
 
-fn is_gated(row: &IssueRow) -> Result<bool> {
-    let ways = workflow::next(row.project_id, row.type_id, row.status_id)?;
-    Ok(ways.iter().any(|way| way.gate.is_some()))
-}
-
 fn targets(ways: &[TransitionView]) -> Vec<i64> {
     ways.iter().map(|way| way.to_status_id).collect()
+}
+
+fn alike(rows: &[IssueRow]) -> BTreeMap<(i64, i64, i64), Vec<i64>> {
+    let mut groups: BTreeMap<_, Vec<i64>> = BTreeMap::new();
+    for row in rows.iter().filter(|row| !row.archived) {
+        let group = (row.project_id, row.type_id, row.status_id);
+        groups.entry(group).or_default().push(row.id);
+    }
+    groups
 }
 
 pub fn of(rows: &[IssueRow]) -> Result<Vec<Offer>> {
     let mut shared: BTreeMap<Vec<i64>, Vec<i64>> = BTreeMap::new();
     let mut gated = Vec::new();
-    for row in rows {
-        if row.archived || access::level(row.project_id)? < Some(Level::Member) {
+    for ((project, kind, status), issues) in alike(rows) {
+        if access::level(project)? < Some(Level::Member) {
             continue;
         }
-        if is_gated(row)? {
-            gated.push(Id::from(row.id));
+        let ways = workflow::next(project, kind, status)?;
+        if ways.iter().any(|way| way.gate.is_some()) {
+            gated.extend(issues.into_iter().map(Id::from));
             continue;
         }
-        let ways = workflow::next(row.project_id, row.type_id, row.status_id)?;
-        shared.entry(targets(&ways)).or_default().push(row.id);
+        shared.entry(targets(&ways)).or_default().extend(issues);
     }
     if !gated.is_empty() {
         let issues = Issue::query().filter(Issue::ID.is_in(gated)).all()?;

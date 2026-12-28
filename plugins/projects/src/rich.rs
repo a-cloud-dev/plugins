@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use acloud::Result;
 use acloud::serde_json::Value;
 
@@ -13,32 +15,61 @@ fn broken() -> acloud::Error {
     )
 }
 
-fn collect(node: &Value, depth: usize, out: &mut String) -> Result<()> {
-    if depth > MAX_RICH_DEPTH {
-        return Err(broken());
+#[derive(Default)]
+struct Reading {
+    text: String,
+    typed: String,
+    picked: Vec<String>,
+}
+
+impl Reading {
+    fn of(document: &Value) -> Result<Self> {
+        let mut reading = Self::default();
+        reading.collect(document, 0)?;
+        Ok(reading)
     }
-    let Some(object) = node.as_object() else {
-        return Err(broken());
-    };
-    if !object.get("type").is_some_and(Value::is_string) {
-        return Err(broken());
+
+    fn say(&mut self, text: &str) {
+        self.text.push_str(text);
+        self.typed.push_str(text);
     }
-    if let Some(text) = object.get("text").and_then(Value::as_str) {
-        out.push_str(text);
-    }
-    if let Some(children) = object.get("content") {
-        let list = children.as_array().ok_or_else(broken)?;
-        for child in list {
-            collect(child, depth + 1, out)?;
+
+    fn name(&mut self, node: &Value) {
+        let label = node["attrs"]["label"].as_str().unwrap_or_default();
+        let name = label.trim_start_matches('@').trim();
+        if name.is_empty() {
+            return;
         }
-        if matches!(
-            object.get("type").and_then(Value::as_str),
-            Some("paragraph" | "heading" | "list_item" | "listItem")
-        ) {
-            out.push('\n');
-        }
+        self.text.push('@');
+        self.text.push_str(name);
+        self.typed.push(' ');
+        self.picked.push(name.to_owned());
     }
-    Ok(())
+
+    fn collect(&mut self, node: &Value, depth: usize) -> Result<()> {
+        if depth > MAX_RICH_DEPTH {
+            return Err(broken());
+        }
+        let kind = node
+            .get("type")
+            .and_then(Value::as_str)
+            .ok_or_else(broken)?;
+        if kind == "mention" {
+            self.name(node);
+        }
+        if let Some(text) = node.get("text").and_then(Value::as_str) {
+            self.say(text);
+        }
+        if let Some(children) = node.get("content") {
+            for child in children.as_array().ok_or_else(broken)? {
+                self.collect(child, depth + 1)?;
+            }
+            if matches!(kind, "paragraph" | "heading" | "list_item" | "listItem") {
+                self.say("\n");
+            }
+        }
+        Ok(())
+    }
 }
 
 pub fn plain_text(document: &Value) -> Result<String> {
@@ -48,9 +79,16 @@ pub fn plain_text(document: &Value) -> Result<String> {
             "Dieser Text ist zu groß.",
         ));
     }
-    let mut text = String::new();
-    collect(document, 0, &mut text)?;
-    Ok(text.trim().to_owned())
+    Ok(Reading::of(document)?.text.trim().to_owned())
+}
+
+pub fn named(document: &Value) -> Result<Vec<String>> {
+    let reading = Reading::of(document)?;
+    let mut names = reading.picked;
+    names.extend(mentions(&reading.typed));
+    let mut met = HashSet::new();
+    names.retain(|name| met.insert(simplified(name)));
+    Ok(names)
 }
 
 pub fn simplified(name: &str) -> String {
