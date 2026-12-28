@@ -46,7 +46,7 @@ function Stops({ held, onChange }: { held: readonly TabStop[]; onChange: (stops:
           <select aria-label={say(['Leader', 'Füllzeichen'])} value={stop.leader} onChange={(event) => put(key, { leader: event.currentTarget.value as TabLeader })}>
             {LEADERS.map(([leader, words]) => <option key={leader} value={leader}>{say(words)}</option>)}
           </select>
-          <button type="button" className="icon" aria-label={say(['Remove', 'Entfernen'])} title={say(['Remove', 'Entfernen'])} onClick={() => change(rows.filter((row) => row.key !== key))}>
+          <button type="button" className="ac-icon-button" aria-label={say(['Remove', 'Entfernen'])} title={say(['Remove', 'Entfernen'])} onClick={() => change(rows.filter((row) => row.key !== key))}>
             <X size={14} aria-hidden />
           </button>
         </div>

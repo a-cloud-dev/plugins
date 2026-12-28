@@ -29,7 +29,7 @@ function Password({ wrong, onPassword }: { wrong: boolean; onPassword: (password
         <input type="password" autoFocus value={password} aria-invalid={wrong} onChange={(event) => setPassword(event.currentTarget.value)} />
       </label>
       {wrong ? <p role="alert">{say(['That password is not right.', 'Das Passwort stimmt nicht.'])}</p> : null}
-      <button type="submit" className="filled">
+      <button type="submit" className="ac-button ac-filled">
         {say(['Open', 'Öffnen'])}
       </button>
     </Form>
@@ -48,7 +48,7 @@ function Failed({ large, onHome }: { large: boolean; onHome: () => void }) {
           ? say(['This file is too large to be opened here. It was not changed.', 'Diese Datei ist zu groß, um sie hier zu öffnen. Sie wurde nicht verändert.'])
           : say(['This file could not be opened. It may be damaged. It was not changed.', 'Diese Datei ließ sich nicht öffnen. Vielleicht ist sie beschädigt. Sie wurde nicht verändert.'])}
       </p>
-      <button type="button" className="filled" onClick={onHome}>
+      <button type="button" className="ac-button ac-filled" onClick={onHome}>
         {say(['Back to all files', 'Zurück zu allen Dateien'])}
       </button>
     </div>
@@ -61,7 +61,7 @@ function Unreached({ onAgain, onHome }: { onAgain: () => void; onHome: () => voi
     <div role="alert">
       <CloudOff size={28} strokeWidth={1.5} aria-hidden />
       <p>{say(['This file could not be loaded. Check your connection and try again.', 'Diese Datei konnte nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal.'])}</p>
-      <button type="button" className="filled" autoFocus onClick={onAgain}>
+      <button type="button" className="ac-button ac-filled" autoFocus onClick={onAgain}>
         {say(['Try again', 'Noch einmal versuchen'])}
       </button>
       <button type="button" className="link" onClick={onHome}>

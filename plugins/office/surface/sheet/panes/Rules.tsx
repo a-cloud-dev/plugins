@@ -70,7 +70,7 @@ export function Rules({ model, onClose }: { model: Model; onClose: () => void })
             {readOnly
               ? null
               : tools(at).map(({ icon: Icon, words, off, params }) => (
-                  <button key={words[0]} type="button" className="control small" aria-label={say(words)} title={say(words)} disabled={off} onClick={() => act(params)}>
+                  <button key={words[0]} type="button" className="ac-icon-button" aria-label={say(words)} title={say(words)} disabled={off} onClick={() => act(params)}>
                     <Icon size={15} aria-hidden />
                   </button>
                 ))}

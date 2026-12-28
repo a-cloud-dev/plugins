@@ -58,17 +58,17 @@ export function Background({ model, onClose }: { model: Model; onClose: () => vo
           ))}
         </Section>
         <Section words={['Picture', 'Bild']}>
-          <button type="button" disabled={readOnly} onClick={picture}>
+          <button type="button" className="ac-button" disabled={readOnly} onClick={picture}>
             {say(['Choose a picture…', 'Bild auswählen …'])}
           </button>
         </Section>
         <Section words={['Options', 'Optionen']}>
           <Tick words={['Hide background graphics', 'Hintergrundgrafiken ausblenden']} on={!graphics} onChange={(hide) => model.run({ id: 'design.hideBackgroundGraphics', params: { hide }, words: ['Background', 'Hintergrund'] })} />
           <div className="line">
-            <button type="button" disabled={readOnly || !last} onClick={() => last && send({ ...last, all: true })}>
+            <button type="button" className="ac-button" disabled={readOnly || !last} onClick={() => last && send({ ...last, all: true })}>
               {say(['Apply to all', 'Für alle'])}
             </button>
-            <button type="button" disabled={readOnly || !background} onClick={() => send({ reset: true })}>
+            <button type="button" className="ac-button" disabled={readOnly || !background} onClick={() => send({ reset: true })}>
               {say(['Reset', 'Zurücksetzen'])}
             </button>
           </div>

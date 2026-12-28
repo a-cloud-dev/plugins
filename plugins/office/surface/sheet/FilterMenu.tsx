@@ -70,10 +70,10 @@ export function FilterMenu({ model, col, anchor, onClose }: { model: Model; col:
         </ul>
         {listed.length > SHOWN || held.more ? <p className="soft">{say(['Search to see more values', 'Weitere Werte über die Suche'])}</p> : null}
         <footer>
-          <button type="button" onClick={onClose}>
+          <button type="button" className="ac-button" onClick={onClose}>
             {say(['Cancel', 'Abbrechen'])}
           </button>
-          <button type="button" className="filled" disabled={!checked.some(Boolean)} onClick={apply}>
+          <button type="button" className="ac-button ac-filled" disabled={!checked.some(Boolean)} onClick={apply}>
             {say(['Apply', 'Anwenden'])}
           </button>
         </footer>

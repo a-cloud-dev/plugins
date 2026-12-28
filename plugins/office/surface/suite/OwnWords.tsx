@@ -16,7 +16,7 @@ export function OwnWords({ vocabulary, session }: { vocabulary: Vocabulary; sess
             <li key={word} className="swap">
               <span>{word}</span>
               <i />
-              <button type="button" title={say(['Remove', 'Entfernen'])} aria-label={say([`Remove ${word}`, `${word} entfernen`])} onClick={() => void vocabulary.remove(session, word)}>
+              <button type="button" className="ac-icon-button" title={say(['Remove', 'Entfernen'])} aria-label={say([`Remove ${word}`, `${word} entfernen`])} onClick={() => void vocabulary.remove(session, word)}>
                 <X size={14} aria-hidden />
               </button>
             </li>

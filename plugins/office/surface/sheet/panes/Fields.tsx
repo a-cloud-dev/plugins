@@ -60,7 +60,7 @@ function Item({ area, held, report, act }: { area: Area; held: Placed; report: R
       <header>
         <b>{name}</b>
         <Pick label={['Move to', 'Verschieben nach']} value={area} options={AREAS} onChoose={(to) => act('pivot.moveField', { field: name, from: area, to })} />
-        <button type="button" className="control small" aria-label={say([`Remove ${name}`, `${name} entfernen`])} onClick={() => act('pivot.removeField', { field: name, area })}>
+        <button type="button" className="ac-icon-button" aria-label={say([`Remove ${name}`, `${name} entfernen`])} onClick={() => act('pivot.removeField', { field: name, area })}>
           <X size={14} aria-hidden />
         </button>
       </header>

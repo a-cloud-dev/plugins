@@ -31,13 +31,13 @@ export function Slip({ word, about, guesses, onTake, onSkip, onIgnore, onLearn }
         ))}
       </ul>
       <div className="line">
-        <button type="button" onClick={onSkip}>
+        <button type="button" className="ac-button" onClick={onSkip}>
           {say(['Skip', 'Überspringen'])}
         </button>
-        <button type="button" onClick={onIgnore}>
+        <button type="button" className="ac-button" onClick={onIgnore}>
           {say(['Ignore all', 'Alle ignorieren'])}
         </button>
-        <button type="button" onClick={onLearn}>
+        <button type="button" className="ac-button" onClick={onLearn}>
           {say(['Add', 'Hinzufügen'])}
         </button>
       </div>

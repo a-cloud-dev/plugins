@@ -32,7 +32,7 @@ export function ErrorCard({ model, stage, onLeave }: { model: Model; stage: Stag
       {reason.at ? <b>{say([`The error begins in ${reason.at}.`, `Der Fehler beginnt in ${reason.at}.`])}</b> : null}
       <p>{say(words)}</p>
       {place ? (
-        <button type="button" onClick={() => go(place)}>
+        <button type="button" className="link" onClick={() => go(place)}>
           {say([`Go to ${place}`, `Zu ${place} gehen`])}
         </button>
       ) : null}

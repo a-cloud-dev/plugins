@@ -29,7 +29,7 @@ function More({ model, style }: { model: Model; style: Style }) {
   const label = say([`More for ${style.name}`, `Mehr zu ${styleWords(style.name)[1]}`])
   return (
     <>
-      <button ref={anchor} type="button" className="control small" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen(!open)}>
+      <button ref={anchor} type="button" className="ac-icon-button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen(!open)}>
         <MoreHorizontal size={16} aria-hidden />
       </button>
       {open ? (
@@ -71,7 +71,7 @@ export function StylePane({ model, dark, onClose }: { model: Model; dark: boolea
         <input type="checkbox" checked={all} onChange={(event) => setAll(event.currentTarget.checked)} />
         <span>{say(['Show all styles', 'Alle Formatvorlagen anzeigen'])}</span>
       </label>
-      <button type="button" className="signed" onClick={() => model.run({ id: 'ui.newStyle', words: ['New style', 'Neue Formatvorlage'] })}>
+      <button type="button" className="ac-button" onClick={() => model.run({ id: 'ui.newStyle', words: ['New style', 'Neue Formatvorlage'] })}>
         <Plus size={16} aria-hidden />
         {say(['New style …', 'Neue Formatvorlage …'])}
       </button>

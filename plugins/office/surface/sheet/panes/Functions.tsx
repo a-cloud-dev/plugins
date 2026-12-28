@@ -49,7 +49,7 @@ export function Functions({ model, onClose }: { model: Model; onClose: () => voi
           <div className="known">
             <code>{chosen.signature}</code>
             <p lang="en">{chosen.description}</p>
-            <button type="submit">{say(['Insert', 'Einfügen'])}</button>
+            <button type="submit" className="ac-button">{say(['Insert', 'Einfügen'])}</button>
           </div>
         ) : null}
       </Form>

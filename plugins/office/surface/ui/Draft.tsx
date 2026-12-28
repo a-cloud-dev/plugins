@@ -48,17 +48,17 @@ export function Draft({ text, isReply = false, isGone, onChange, onHere, onSend 
       {isGone ? (
         <p role="status">
           {say(['What you commented on was deleted. Choose another place, your text stays.', 'Die kommentierte Stelle wurde gelöscht. Wähle eine andere, dein Text bleibt.'])}{' '}
-          <button type="button" onClick={onHere}>
+          <button type="button" className="ac-button" onClick={onHere}>
             {say(['Use this place', 'Diese Stelle nehmen'])}
           </button>
         </p>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
       <footer>
-        <button type="button" onClick={leave}>
+        <button type="button" className="ac-button" onClick={leave}>
           {say(['Cancel', 'Abbrechen'])}
         </button>
-        <button type="submit" className="filled" disabled={!text.trim() || isSending || isGone}>
+        <button type="submit" className="ac-button ac-filled" disabled={!text.trim() || isSending || isGone}>
           {isReply ? say(['Reply', 'Antworten']) : say(['Comment', 'Kommentieren'])}
         </button>
       </footer>

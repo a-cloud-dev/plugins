@@ -28,7 +28,7 @@ function Entries({ options, session, entries, change }: { options: Options; sess
       <div className="swap new">
         <input value={from} aria-label={say(['Replace', 'Ersetzen'])} placeholder={say(['Replace', 'Ersetzen'])} onChange={(event) => setFrom(event.currentTarget.value)} />
         <input value={to} aria-label={say(['With', 'Durch'])} placeholder={say(['With', 'Durch'])} onChange={(event) => setTo(event.currentTarget.value)} />
-        <button type="submit" title={say(['Add', 'Hinzufügen'])} aria-label={say(['Add', 'Hinzufügen'])} disabled={!from.trim() || !to.trim()}>
+        <button type="submit" className="ac-icon-button" title={say(['Add', 'Hinzufügen'])} aria-label={say(['Add', 'Hinzufügen'])} disabled={!from.trim() || !to.trim()}>
           <Plus size={16} aria-hidden />
         </button>
       </div>
@@ -37,7 +37,7 @@ function Entries({ options, session, entries, change }: { options: Options; sess
           <li key={entry.from} className="swap">
             <span>{entry.from}</span>
             <span>{entry.to}</span>
-            <button type="button" title={say(['Remove', 'Entfernen'])} aria-label={say([`Remove ${entry.from}`, `${entry.from} entfernen`])} onClick={() => change(options.remove(session, entry.from))}>
+            <button type="button" className="ac-icon-button" title={say(['Remove', 'Entfernen'])} aria-label={say([`Remove ${entry.from}`, `${entry.from} entfernen`])} onClick={() => change(options.remove(session, entry.from))}>
               <X size={14} aria-hidden />
             </button>
           </li>

@@ -32,7 +32,7 @@ export function Dialog({ words, onClose, onSubmit, submit = ['OK', 'OK'], childr
       >
         <header>
           <h2>{say(words)}</h2>
-          <button type="button" className="control small" aria-label={say(['Close', 'Schließen'])} onClick={onClose}>
+          <button type="button" className="ac-icon-button" aria-label={say(['Close', 'Schließen'])} onClick={onClose}>
             <X size={16} aria-hidden />
           </button>
         </header>
@@ -40,10 +40,10 @@ export function Dialog({ words, onClose, onSubmit, submit = ['OK', 'OK'], childr
         {error ? <p role="alert">{error}</p> : null}
         <footer>
           {more}
-          <button type="button" onClick={onClose}>
+          <button type="button" className="ac-button" onClick={onClose}>
             {say(['Cancel', 'Abbrechen'])}
           </button>
-          <button type="submit" className="filled">
+          <button type="submit" className="ac-button ac-filled">
             {say(submit)}
           </button>
         </footer>

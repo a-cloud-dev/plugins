@@ -28,7 +28,7 @@ function Notice({ text, children }: { text: string; children: ReactNode }) {
 function CopyButton({ saving, words }: { saving: Saving; words: Words }) {
   const say = useWords()
   return (
-    <button type="button" className="filled" onClick={() => void saving.copy()}>
+    <button type="button" className="ac-button ac-filled" onClick={() => void saving.copy()}>
       {say(words)}
     </button>
   )
@@ -51,7 +51,7 @@ function Held({ saving, name }: { saving: Saving; name: string }) {
   )
   return (
     <Notice text={say([`Saving here would drop from this file: ${what}. Nothing has been saved yet.`, `Beim Speichern ginge aus dieser Datei verloren: ${what}. Noch ist nichts gespeichert.`])}>
-      <button type="button" onClick={() => saving.accept()}>
+      <button type="button" className="ac-button" onClick={() => saving.accept()}>
         {say(['Save here anyway', 'Trotzdem hier speichern'])}
       </button>
       <CopyButton saving={saving} words={['Go on in a copy', 'In einer Kopie weiterarbeiten']} />
@@ -71,7 +71,7 @@ function Gone({ saving }: { saving: Saving }) {
   return (
     <Notice text={isUnsaved ? `${say(GONE)} ${say(UNSAVED)}` : say(GONE)}>
       {isUnsaved ? (
-        <button type="button" className="filled" onClick={() => void save()}>
+        <button type="button" className="ac-button ac-filled" onClick={() => void save()}>
           {ready ? say(['Ready, save now', 'Fertig, jetzt sichern']) : say(['Save to this device', 'Auf diesem Gerät sichern'])}
         </button>
       ) : null}
@@ -88,7 +88,7 @@ function Plain({ saving }: { saving: Saving }) {
   return (
     <Notice text={say(PLAIN)}>
       <CopyButton saving={saving} words={['Go on in a copy', 'In einer Kopie weiterarbeiten']} />
-      <button type="button" className="quiet" title={close} aria-label={close} onClick={() => setSeen(true)}>
+      <button type="button" className="ac-icon-button" title={close} aria-label={close} onClick={() => setSeen(true)}>
         <X size={16} aria-hidden />
       </button>
     </Notice>

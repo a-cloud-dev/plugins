@@ -86,7 +86,7 @@ export function Reuse({ model, onClose }: { model: Model; onClose: () => void })
   const take = (slides?: readonly number[]) => file && void session.run('slide.reuse', { ...file, keepFormatting: keep, ...(slides ? { slides } : {}) })
   return (
     <Pane words={['Reuse slides', 'Folien wiederverwenden']} onClose={onClose}>
-      <button type="button" onClick={() => model.run({ id: 'ui.reuse', params: { choose: true }, words: ['Choose a file', 'Datei auswählen'] })}>
+      <button type="button" className="ac-button" onClick={() => model.run({ id: 'ui.reuse', params: { choose: true }, words: ['Choose a file', 'Datei auswählen'] })}>
         {say(['Choose a presentation…', 'Präsentation auswählen …'])}
       </button>
       {found ? (
@@ -95,7 +95,7 @@ export function Reuse({ model, onClose }: { model: Model; onClose: () => void })
             <input type="checkbox" checked={keep} onChange={(event) => setKeep(event.currentTarget.checked)} />
             <span>{say(['Keep source formatting', 'Ursprüngliche Formatierung beibehalten'])}</span>
           </label>
-          <button type="button" onClick={() => take()}>
+          <button type="button" className="ac-button" onClick={() => take()}>
             {say(['Insert all slides', 'Alle Folien einfügen'])}
           </button>
           <ul className="choices">
@@ -147,7 +147,7 @@ export function DiagramText({ model, onClose }: { model: Model; onClose: () => v
             }}
           />
           <p className="soft">{say(['One line per shape. Tab moves a point down a level.', 'Eine Zeile je Form. Tabulator stuft einen Punkt tiefer.'])}</p>
-          <button type="button" className="filled" disabled={readOnly || text === held} onClick={send}>
+          <button type="button" className="ac-button ac-filled" disabled={readOnly || text === held} onClick={send}>
             {say(['Apply', 'Übernehmen'])}
           </button>
         </>

@@ -37,11 +37,11 @@ function Thread({ model, remark }: { model: Model; remark: Remark }) {
         <footer>
           {remark.threaded ? <Reply onSend={(text) => void act('review.replyComment', { text, author: session.author })} /> : <span className="soft">{say(['Note', 'Notiz'])}</span>}
           {remark.threaded ? (
-            <button type="button" className="control small" aria-label={again} title={again} onClick={() => void act('review.resolveComment', { resolved: !remark.resolved })}>
+            <button type="button" className="ac-icon-button" aria-label={again} title={again} onClick={() => void act('review.resolveComment', { resolved: !remark.resolved })}>
               {remark.resolved ? <Undo2 size={15} aria-hidden /> : <Check size={15} aria-hidden />}
             </button>
           ) : null}
-          <button type="button" className="control small" aria-label={say(['Delete', 'Löschen'])} title={say(['Delete', 'Löschen'])} onClick={() => void act('review.deleteComment')}>
+          <button type="button" className="ac-icon-button" aria-label={say(['Delete', 'Löschen'])} title={say(['Delete', 'Löschen'])} onClick={() => void act('review.deleteComment')}>
             <Trash2 size={15} aria-hidden />
           </button>
         </footer>
@@ -58,7 +58,7 @@ export function Comments({ model, onClose }: { model: Model; onClose: () => void
   return (
     <Pane words={['Comments', 'Kommentare']} onClose={onClose}>
       {model.readOnly ? null : (
-        <button type="button" onClick={() => model.run({ id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'] })}>
+        <button type="button" className="ac-button" onClick={() => model.run({ id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'] })}>
           <MessageSquarePlus size={15} aria-hidden /> {say(['New comment', 'Neuer Kommentar'])}
         </button>
       )}

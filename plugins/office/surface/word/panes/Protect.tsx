@@ -42,11 +42,11 @@ function Exceptions({ count, chosen, ask }: { count: number; chosen: boolean; as
   return (
     <Section words={['Exceptions', 'Ausnahmen']}>
       <p>{say(count ? [count === 1 ? 'Everybody may edit one place.' : `Everybody may edit ${count} places.`, count === 1 ? 'Eine Stelle darf jeder bearbeiten.' : `${count} Stellen darf jeder bearbeiten.`] : ['Select text that everybody may still edit.', 'Markiere Text, den trotzdem jeder bearbeiten darf.'])}</p>
-      <button type="button" disabled={!chosen} onMouseDown={kept} onClick={() => ask({ exception: 'add' })}>
+      <button type="button" className="ac-button" disabled={!chosen} onMouseDown={kept} onClick={() => ask({ exception: 'add' })}>
         {say(['Allow for the selection', 'Für die Auswahl erlauben'])}
       </button>
       {count ? (
-        <button type="button" className="signed" onMouseDown={kept} onClick={() => ask({ exception: 'removeAll' })}>
+        <button type="button" className="ac-button" onMouseDown={kept} onClick={() => ask({ exception: 'removeAll' })}>
           <X size={16} aria-hidden />
           {say(['Remove all exceptions', 'Alle Ausnahmen entfernen'])}
         </button>
@@ -82,7 +82,7 @@ function Open({ model, guard }: { model: Model; guard: Guard }) {
         </Section>
       </Folds>
       {wrong ? <p role="alert">{wrong}</p> : null}
-      <button type="submit" className="filled signed" disabled={mode === 'none' && !formatting}>
+      <button type="submit" className="ac-button ac-filled" disabled={mode === 'none' && !formatting}>
         <Lock size={16} aria-hidden />
         {say(['Start protection', 'Schutz starten'])}
       </button>
@@ -106,7 +106,7 @@ function Closed({ model, guard }: { model: Model; guard: Guard }) {
       {guard.exceptions ? <p>{say([`Places everybody may edit: ${guard.exceptions}`, `Stellen, die jeder bearbeiten darf: ${guard.exceptions}`])}</p> : null}
       {guard.password ? <Password words={['Password', 'Kennwort']} value={password} onChange={setPassword} /> : null}
       {wrong ? <p role="alert">{wrong}</p> : null}
-      <button type="submit" className="signed" disabled={guard.password && !password}>
+      <button type="submit" className="ac-button" disabled={guard.password && !password}>
         <LockOpen size={16} aria-hidden />
         {say(['Stop protection', 'Schutz aufheben'])}
       </button>

@@ -59,11 +59,11 @@ export function Proof<T extends Text>({ texts, onShow, onMend, about }: Props<T>
       <Field key={`${place}:${shown.text}`} shown={shown} focus={moved} onLeave={leave} onNext={() => go(place + 1)} />
       {about ? <p className="soft">{say(about(shown))}</p> : null}
       <div className="line">
-        <button type="button" disabled={place === 0} onClick={() => go(place - 1)}>
+        <button type="button" className="ac-button" disabled={place === 0} onClick={() => go(place - 1)}>
           {say(['Back', 'Zurück'])}
         </button>
         <output>{say([`${place + 1} of ${texts.length}`, `${place + 1} von ${texts.length}`])}</output>
-        <button type="button" disabled={place === texts.length - 1} onClick={() => go(place + 1)}>
+        <button type="button" className="ac-button" disabled={place === texts.length - 1} onClick={() => go(place + 1)}>
           {say(['Next', 'Weiter'])}
         </button>
       </div>

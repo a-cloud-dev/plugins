@@ -35,19 +35,19 @@ export function Animations({ model, onClose }: { model: Model; onClose: () => vo
   }
   return (
     <Pane words={['Animation pane', 'Animationsbereich']} onClose={onClose}>
-      <div className="line">
-        <button type="button" disabled={!effects.length} onClick={() => model.run({ id: 'ui.preview', words: ['Play', 'Wiedergeben'] })}>
+      <div className="line tools">
+        <button type="button" className="ac-button ac-compact" disabled={!effects.length} onClick={() => model.run({ id: 'ui.preview', words: ['Play', 'Wiedergeben'] })}>
           <Play size={14} aria-hidden /> {say(['Play all', 'Alle wiedergeben'])}
         </button>
         {readOnly ? null : (
           <>
-            <button type="button" className="control small" disabled={!at} aria-label={say(['Earlier', 'Früher'])} onClick={() => move(-1)}>
+            <button type="button" className="ac-icon-button" disabled={!at} aria-label={say(['Earlier', 'Früher'])} onClick={() => move(-1)}>
               <ArrowUp size={15} aria-hidden />
             </button>
-            <button type="button" className="control small" disabled={!at} aria-label={say(['Later', 'Später'])} onClick={() => move(1)}>
+            <button type="button" className="ac-icon-button" disabled={!at} aria-label={say(['Later', 'Später'])} onClick={() => move(1)}>
               <ArrowDown size={15} aria-hidden />
             </button>
-            <button type="button" className="control small" disabled={!at} aria-label={say(['Remove', 'Entfernen'])} onClick={() => at && void session.run('animation.remove', { index: at.index }).then(() => change({ effect: null }))}>
+            <button type="button" className="ac-icon-button" disabled={!at} aria-label={say(['Remove', 'Entfernen'])} onClick={() => at && void session.run('animation.remove', { index: at.index }).then(() => change({ effect: null }))}>
               <Trash2 size={15} aria-hidden />
             </button>
           </>

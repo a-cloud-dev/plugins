@@ -13,7 +13,7 @@ export async function withTable() {
   await at.tab('Einfügen')
   await at.press('Tabelle')
   await at.frame.getByRole('button', { name: 'Tabelle einfügen …' }).click()
-  await at.frame.locator('.dialog .filled').click()
+  await at.frame.locator('.dialog .ac-filled').click()
   await at.gone()
   await at.frame.getByRole('tab', { name: 'Tabellenentwurf' }).waitFor()
   await at.page.keyboard.type('Hafen')

@@ -79,7 +79,7 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
         <Ticks ticks={TICKS} values={options} onTick={(key, on) => setOptions({ ...options, [key]: on })} />
         <div className="line">
           <output>{found ? say([`${found.count} found`, `${found.count} gefunden`]) : ''}</output>
-          <button type="submit" disabled={!what || found?.count === 0}>
+          <button type="submit" className="ac-button" disabled={!what || found?.count === 0}>
             {say(['Next', 'Weitersuchen'])}
           </button>
         </div>
