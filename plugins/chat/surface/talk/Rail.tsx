@@ -62,18 +62,19 @@ function step(event: KeyboardEvent<HTMLElement>) {
 }
 
 export function RailList() {
-  const { t, rail, data, tell } = useLink()
+  const { t, rail, data, tell, beside } = useLink()
+  const here = beside ?? data.room
   const [filter, setFilter] = useState<Filter>(null)
   const [going, setGoing] = useState<{ to: string; from: string } | null>(null)
-  const current = going && going.from === data.room ? going.to : data.room
+  const current = going && going.from === here ? going.to : here
   const isChat = rail.area === 'chat'
   const offered = isChat ? (['unread', 'meetings', 'muted'] as const) : (['unread'] as const)
   const isFiltered = filter !== null
   const groups = rail.groups.map((group) => ({ ...group, rows: group.rows.filter((row) => passing(row, filter)) }))
   const rows = groups.flatMap((group) => group.rows)
   const open = (room: string) => {
-    if (room === data.room && data.files === null) return writeIn(document.querySelector<HTMLElement>('.composer .rich'))
-    setGoing({ to: room, from: data.room })
+    if (beside === null && room === data.room) return writeIn(document.querySelector<HTMLElement>('.composer .rich'))
+    setGoing({ to: room, from: here })
     tell('go', pathOf(room))
   }
   const latest = useRef(open)

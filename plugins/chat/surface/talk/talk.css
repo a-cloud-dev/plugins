@@ -109,6 +109,8 @@ p,h1,h2,ul,ol,pre,blockquote{margin:0}
 .waiting{display:block;width:240px;height:160px;background:var(--muted)}
 .file{display:flex;align-items:center;gap:8px;max-width:100%;margin:4px 0;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--background)}
 .file:hover{background:var(--muted)}
+.file .quiet{flex:none;white-space:nowrap}
+.file svg{flex:none}
 .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pending .words{opacity:.6}
 .newest{position:absolute;bottom:10px;left:50%;translate:-50%;display:flex;align-items:center;gap:6px;padding:5px 14px 5px 10px;border-radius:8px;font-size:13px;font-weight:500;color:var(--primary-foreground);background:var(--primary);box-shadow:0 2px 8px rgb(0 0 0/.2)}

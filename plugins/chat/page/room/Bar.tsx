@@ -4,9 +4,9 @@ import type { Act } from '../shared/act.ts'
 import { doingOf, placedOf, starOf } from '../shared/more.ts'
 import { calledOf, isChannel, pathOf } from '../shared/rooms.ts'
 
-type Props = { data: Talk; frame: Frame; act: Act; onHere: (words: string) => void }
+type Props = { data: Talk; frame: Frame; act: Act; onHere: (words: string) => void; children?: Parameters<typeof AppHeader>[0]['children'] }
 
-export function Bar({ data, frame, act, onHere }: Props) {
+export function Bar({ data, frame, act, onHere, children }: Props) {
   const t = useT()
   const visit = useVisit()
   const { room, head, thread } = data
@@ -31,6 +31,7 @@ export function Bar({ data, frame, act, onHere }: Props) {
   const list = data.list ? 'nav.activity' : isChannel(room) ? 'nav.teams' : 'nav.chat'
   return (
     <AppHeader title={inThread ? `${t('thread.title')} · ${name}` : name} back={inThread || folder !== null ? name : t(list)} onBack={back}>
+      {children}
       {inThread ? <IconButton icon="bell" label={t(thread.following ? 'thread.unfollow' : 'thread.follow')} onPress={follow} /> : null}
       <IconButton icon="people" label={t('panel.members')} count={head.members.filter((member) => member.membership === 'join').length} onPress={() => open('members')} />
       <IconButton icon="settings" label={t('panel.about')} onPress={() => open('about')} />

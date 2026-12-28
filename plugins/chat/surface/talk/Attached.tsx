@@ -1,7 +1,8 @@
+import { Icon as Sign } from '@a-cloud/ui/surface-react'
 import { useEffect, useState } from 'react'
+import { signOf } from '../../page/shared/kinds.ts'
 import { sizeOf } from '../../page/shared/sizes.ts'
 import { useLink, useSave } from './context.ts'
-import { Icon } from './icons.tsx'
 import type { MessageView } from './link.ts'
 
 const pictures = new Map<string, string>()
@@ -28,7 +29,7 @@ function usePicture(name: string | null): string | null {
 }
 
 export function Attached({ message }: { message: MessageView }) {
-  const { files, tell, t } = useLink()
+  const { files, tell, t, locale } = useLink()
   const save = useSave()
   const { file } = message
   const isPicture = file !== null && (message.kind === 'image' || file.media_type.startsWith('image/'))
@@ -44,9 +45,9 @@ export function Attached({ message }: { message: MessageView }) {
   }
   return (
     <button type="button" className="file" title={t('file.load')} onClick={() => save(message)}>
-      <Icon name="file" />
+      <Sign name={signOf(file.media_type, file.name)} size={20} />
       <span className="name">{file.name}</span>
-      {file.size > 0 ? <span className="quiet">{sizeOf(file.size)}</span> : null}
+      {file.size > 0 ? <span className="quiet">{sizeOf(file.size, locale)}</span> : null}
     </button>
   )
 }

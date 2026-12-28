@@ -77,7 +77,7 @@ function Opened({ message, onClose }: { message: MessageView; onClose: () => voi
     <Dialog title={file.name} description={`${message.name} · ${whenOf(message.at, t('locale'))}`} open onClose={onClose}>
       {file.ready ? null : <Text tone="muted">{t(file.size > MOST_BYTES ? 'write.tooLarge' : 'file.waits')}</Text>}
       {isPicture && file.ready ? <Image file={`i:${file.address}`} alt={file.name} /> : null}
-      {file.ready ? <FileLink label={file.size > 0 ? `${t('file.load')} · ${sizeOf(file.size)}` : t('file.load')} file={`d:${file.address}`} /> : null}
+      {file.ready ? <FileLink label={file.size > 0 ? `${t('file.load')} · ${sizeOf(file.size, t('locale'))}` : t('file.load')} file={`d:${file.address}`} /> : null}
     </Dialog>
   )
 }

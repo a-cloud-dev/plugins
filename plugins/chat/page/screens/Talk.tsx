@@ -1,5 +1,6 @@
 import { Button, Callout, Empty, Row, Text, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { post, type CallLine, type Frame as FrameData, type NoticeLine, type RoomHead, type Talk as Data } from '../generated.ts'
+import { Files } from '../files/Files.tsx'
 import { Area } from '../room/Area.tsx'
 import { Bar } from '../room/Bar.tsx'
 import { Copying } from '../room/Copying.tsx'
@@ -70,6 +71,12 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   const onKey = (does: string, value?: string) => press({ does, value, count: (pressed?.count ?? 0) + 1 })
   const here = (words: string) => (data ? act.go(searchPath(`in:"${data.room.name}" ${words}`)) : undefined)
   const barred = isNarrow && data !== null && !data.resting
+  if (data?.files) return (
+    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data.room.id} act={act} pressed={pressed} listed headed writing find={isNarrow ? { placeholder: t('keys.searchHere'), value: '', onSearch: here } : undefined}>
+      <Files data={data} files={data.files} frame={frame} act={act} onWish={wish} onKey={onKey} />
+      <Wishes wished={freshOf(wished, data)} frame={frame} act={act} onClose={() => wish(null)} />
+    </Frame>
+  )
   return (
     <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} writing={data !== null && !data.resting} find={barred ? { placeholder: t('keys.searchHere'), value: '', onSearch: here } : undefined} bare>
       {barred ? <Bar data={data} frame={frame} act={act} onHere={here} /> : null}

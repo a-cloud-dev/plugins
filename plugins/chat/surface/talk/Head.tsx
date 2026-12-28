@@ -45,11 +45,10 @@ function useMore() {
 function Tabs() {
   const { data, t, tell } = useLink()
   const open = useOpen()
-  const isFiles = data.files !== null
   return (
     <nav className="tabs" aria-label={t('tabs.title')}>
-      <button type="button" aria-current={isFiles ? undefined : 'page'} onClick={() => tell('panel', null)}>{t(data.posts ? 'tabs.posts' : 'tabs.chat')}</button>
-      <button type="button" aria-current={isFiles ? 'page' : undefined} onClick={() => tell('panel', 'files')}>{t('tabs.files')}</button>
+      <button type="button" aria-current="page" onClick={() => tell('panel', null)}>{t(data.posts ? 'tabs.posts' : 'tabs.chat')}</button>
+      <button type="button" onClick={() => tell('panel', 'files')}>{t('tabs.files')}</button>
       {data.links.slice(0, 8).map((link) => <button key={link.id} type="button" className="page" title={link.address} onClick={() => open(link.address)}>{link.title}</button>)}
       {data.canBegin ? <Tool icon="plus" label={t('tabs.add')} onPress={() => tell('panel', 'pins')} /> : null}
     </nav>

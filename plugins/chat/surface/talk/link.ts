@@ -1,5 +1,5 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
-import type { AnswersView, BookmarkView, CallLine, FilesView, MessageView, NoticeLine, Quote, Ringing, Talk } from '../../page/generated.ts'
+import type { AnswersView, BookmarkView, CallLine, MessageView, NoticeLine, Quote, Ringing, Talk } from '../../page/generated.ts'
 import type { Begins } from '../../page/shared/beginning.ts'
 import type { Rail } from '../../page/shared/rail.ts'
 
@@ -36,16 +36,15 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   latest: string | null
   unread: number
   answers: AnswersView[]
-  files: FilesView | null
   inCall: number | null
 }
-export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean; signs: string[]; beside: boolean; begins: Begins | null }
+export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean; signs: string[]; beside: string | null; begins: Begins | null }
 
 export const MOST_ALSO = 10
 
 export const NOTHING: TalkData = {
   messages: [], older: null, newer: null, at: null, thread: null, seen: [], typing: [], panel: null, meeting: null, list: null, room: '', title: '', kind: '', posts: false, about: '', team: '', me: '', name: '', people: [], joined: 0, alone: false, channels: [], tags: [], others: [],
-  shut: false, canSend: false, canBegin: false, canManage: false, encrypted: false, starred: false, shelf: null, notify: '', links: [], pins: 0, pin: null, draft: '', readUpTo: null, flagged: null, latest: null, unread: 0, answers: [], files: null, inCall: null,
+  shut: false, canSend: false, canBegin: false, canManage: false, encrypted: false, starred: false, shelf: null, notify: '', links: [], pins: 0, pin: null, draft: '', readUpTo: null, flagged: null, latest: null, unread: 0, answers: [], inCall: null,
 }
 
 export type Answer = { ok: boolean; value: { event: string | null; go: string | null; note: string | null; events?: string[] } | null; reason: string }
@@ -60,7 +59,7 @@ export type Link = {
   leaving: string[]
   barred: boolean
   signs: string[]
-  beside: boolean
+  beside: string | null
   begins: Begins | null
   t: (key: string) => string
   locale: string

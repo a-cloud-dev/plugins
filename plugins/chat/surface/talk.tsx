@@ -44,7 +44,7 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   useReturn()
   useHere(rail, fixed.call)
   useTone(ringing !== null && rail.own.presence !== 'dnd')
-  if (beside) return <LinkContext value={link}><main className="desk beside"><RailList /></main></LinkContext>
+  if (beside !== null) return <LinkContext value={link}><main className="desk beside"><RailList /></main></LinkContext>
   if (begins) return <LinkContext value={link}><Beginning /></LinkContext>
   return (
     <LinkContext value={link}>
