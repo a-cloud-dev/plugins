@@ -6,8 +6,8 @@ type Put = (at: Point) => Point
 
 const joined = (points: Quad, put: Put): string => points.map((point) => put(point).map((value) => value.toFixed(1)).join()).join(' ')
 
-function Turn({ item, put }: { item: Item; put: Put }) {
-  const [x, y] = put(item.rotate)
+function Turn({ at, put }: { at: Point; put: Put }) {
+  const [x, y] = put(at)
   return (
     <g className="turn">
       <circle cx={x} cy={y} r={7} />
@@ -52,7 +52,7 @@ function Frame({ item, put, edited, handles }: { item: Item; put: Put; edited: b
             const [x, y] = put(corner)
             return <circle key={index} className="handle" cx={x} cy={y} r={4.5} />
           })}
-          {item.line || edited ? null : <Turn item={item} put={put} />}
+          {item.line || edited || !item.rotate ? null : <Turn at={item.rotate} put={put} />}
           {item.adjust.map((point, index) => {
             const [x, y] = put(point)
             return <circle key={index} className="adjust" cx={x} cy={y} r={4.5} />

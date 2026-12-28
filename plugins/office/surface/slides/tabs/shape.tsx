@@ -1,4 +1,4 @@
-import { Blend, CaseUpper, Layers, Merge, PaintBucket, PenLine, Shapes, Spline, SquareDashed, SquarePen, Subtitles, Type } from 'lucide-react'
+import { Blend, CaseUpper, Layers, Merge, PaintBucket, PenLine, Shapes, Spline, SquareDashed, SquarePen, Type } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { Amount } from '../../ui/Amount.tsx'
 import { button, menu, type Control, type Entry, type Group, type Tab } from '../../ui/ribbon.ts'
@@ -6,7 +6,7 @@ import { deckColour } from '../colours.tsx'
 import { around, looks, LookStrip, type Choice } from '../Gallery.tsx'
 import type { Model } from '../model.ts'
 import { ShapeSheet } from '../Shapes.tsx'
-import { arrange } from './common.ts'
+import { arrange, described } from './common.ts'
 import { shapesMenu } from './home.tsx'
 
 const ROWS: readonly Words[] = [
@@ -177,8 +177,8 @@ export const shapeTools = (model: Model): Tab => ({
       blocks: [{ wide: { kind: 'own', key: 'styles', words: ['Shape styles', 'Formenarten'], draw: () => <LookStrip model={model} words={['Shape styles', 'Formenarten']} choices={styleChoices(model)} quick={styleChoices(model).slice(7, 14)} width={72} columns={7} /> } }, { stack: [fillMenu(model), lineMenu(model), effectsMenu] }],
     },
     wordArt(model),
-    { key: 'accessibility', words: ['Accessibility', 'Barrierefreiheit'], icon: Subtitles, blocks: [{ big: button('ui.altText', ['Alt text', 'Alternativtext'], Subtitles) }] },
-    { ...arrange, key: 'arrange' },
+    described,
+    arrange,
     size(model),
   ],
 })
