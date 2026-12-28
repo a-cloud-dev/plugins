@@ -28,16 +28,25 @@ pub(super) fn before(wanted: &[(Id, &str, Option<String>)]) -> Result<Vec<Before
         .map(|(at, (book, uid, uri))| json!({"at": at, "book": book, "uid": uid, "uri": uri}))
         .collect();
     let rows: Vec<(bool, Option<Id>, Option<String>)> = statement(
-        "SELECT EXISTS (SELECT 1 FROM card c
-             WHERE c.book = (w.value ->> 'book')::bigint AND c.uri = w.value ->> 'uri'),
-           CASE WHEN NOT EXISTS (SELECT 1 FROM card c WHERE c.id = g.card) THEN g.card END,
-           CASE WHEN NOT EXISTS (SELECT 1 FROM card c
-             WHERE c.book = (w.value ->> 'book')::bigint AND c.uri = g.uri) THEN g.uri END
-         FROM jsonb_array_elements($1) AS w
-         LEFT JOIN LATERAL (SELECT o.card, o.uri FROM gone o
-           WHERE o.book = (w.value ->> 'book')::bigint AND o.uid = w.value ->> 'uid'
-             AND o.card IS NOT NULL ORDER BY o.turn DESC LIMIT 1) AS g ON true
-         ORDER BY (w.value ->> 'at')::int",
+        "WITH asked AS MATERIALIZED (
+           SELECT (w.value ->> 'at')::int AS at, (w.value ->> 'book')::bigint AS book,
+             w.value ->> 'uid' AS uid, w.value ->> 'uri' AS uri
+           FROM jsonb_array_elements($1) AS w),
+         trace AS MATERIALIZED (
+           SELECT DISTINCT ON (o.book, o.uid) o.book, o.uid, o.card, o.uri FROM gone o
+           WHERE o.book = ANY(ARRAY(SELECT DISTINCT a.book FROM asked a))
+             AND o.uid = ANY(ARRAY(SELECT a.uid FROM asked a)) AND o.card IS NOT NULL
+           ORDER BY o.book, o.uid, o.turn DESC)
+         SELECT taken.id IS NOT NULL, CASE WHEN alive.id IS NULL THEN t.card END,
+           CASE WHEN held.id IS NULL THEN t.uri END
+         FROM asked a
+         LEFT JOIN trace t ON t.book = a.book AND t.uid = a.uid
+         LEFT JOIN LATERAL (SELECT c.id FROM card c
+           WHERE c.book = a.book AND c.uri = a.uri LIMIT 1) AS taken ON true
+         LEFT JOIN LATERAL (SELECT c.id FROM card c WHERE c.id = t.card LIMIT 1) AS alive ON true
+         LEFT JOIN LATERAL (SELECT c.id FROM card c
+           WHERE c.book = t.book AND c.uri = t.uri LIMIT 1) AS held ON true
+         ORDER BY a.at",
     )
     .bind(Json(json!(asked)))
     .rows()?;

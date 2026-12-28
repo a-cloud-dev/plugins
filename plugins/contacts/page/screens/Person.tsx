@@ -9,7 +9,7 @@ import { useAct, type Act } from '../shared/act.ts'
 import { fill, short } from '../shared/format.ts'
 import { lastList, withQuery } from '../shared/paths.ts'
 import { role } from '../shared/people.ts'
-import { canWrite, type Fields, type FrameData, type Person as Shown } from '../shared/types.ts'
+import { bookTitle, canWrite, type Fields, type FrameData, type Person as Shown } from '../shared/types.ts'
 
 type PersonData = { frame: FrameData; person: Shown }
 
@@ -106,6 +106,7 @@ function Open({ frame, person }: PersonData) {
   const visit = useVisit()
   const [opened, open] = useState<'history' | 'delete' | null>(null)
   const title = short(titleOf(person.fields, t('nameless')))
+  const book = frame.books.find((one) => one.id === person.book)
   const remove = async () => {
     if (await act.quiet('post', '/delete', { ids: [person.id] })) await visit('get', lastList())
   }
@@ -124,7 +125,7 @@ function Open({ frame, person }: PersonData) {
       {person.fields.emails.length > 0 ? <Numbers id={person.id} act={act} /> : null}
       {frame.books.length > 1 ? (
         <Text tone="muted" size="small">
-          {fill(t('person.book'), { book: person.book_name })}
+          {fill(t('person.book'), { book: book ? bookTitle(book) : person.book_name })}
         </Text>
       ) : null}
       {opened === 'history' ? <PersonHistory id={person.id} version={person.version} act={act} onClose={() => open(null)} /> : null}
