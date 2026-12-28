@@ -35,6 +35,27 @@ async function withPivot() {
   return { ...at, go }
 }
 
+const words = (bytes) => part(bytes, 'xl/sharedStrings.xml')
+
+test('cells the PivotTable would cover are replaced only after a question', async () => {
+  const at = await withPivot()
+  const second = at.frame.getByRole('checkbox', { name: 'Art' })
+  await second.click()
+  await at.frame.getByText('Möchtest du sie ersetzen?').waitFor()
+  await at.frame.locator('.dialog').getByRole('button', { name: 'Abbrechen' }).click()
+  await at.gone()
+  assert.equal(await second.isChecked(), false)
+  assert.match(words(await savedFrom(at)), /bleibt/)
+  await second.click()
+  await at.frame.locator('.dialog button[type=submit]').click()
+  await at.gone()
+  await at.frame.getByRole('checkbox', { name: 'Art', checked: true }).waitFor()
+  assert.doesNotMatch(words(await savedFrom(at)), /bleibt/)
+  await at.page.keyboard.press('ControlOrMeta+z')
+  assert.match(words(await savedFrom(at)), /bleibt/)
+  await at.page.close()
+})
+
 test('the menus of the PivotTable tab mark what holds now', async () => {
   const at = await withPivot()
   await at.tab('PivotTable')

@@ -1,5 +1,5 @@
 import type { Words } from '../core/words.ts'
-import { refusal } from './refusals.ts'
+import { isTaken, refusal } from './refusals.ts'
 import type { Engine } from '../../../../kit/shared/surface/engine.ts'
 import { hangFonts } from '../core/fonts.ts'
 import { Session, type Params, type Request } from '../core/session.ts'
@@ -55,6 +55,8 @@ export class SheetSession extends Session<SheetState> {
   carried = ''
   spoken: string | null = null
   sought: Params | null = null
+  onTaken: (id: string, params: Params) => void = () => undefined
+  private taken = false
   private done: [id: string, params: Params] | null = null
 
   constructor(engine: Engine, requested: (request: Request) => void) {
@@ -105,7 +107,17 @@ export class SheetSession extends Session<SheetState> {
 
   override run(id: string, params: Params = {}): Promise<unknown> {
     if (repeatable(id, params) && this.commands.get(id)?.changes) this.done = [id, params]
+    if (id.startsWith('pivot.') && !('replace' in params)) return this.pivoted(id, params)
     return id.startsWith('insert.') ? this.inserted(id, params) : this.send(id, params)
+  }
+
+  private async pivoted(id: string, params: Params): Promise<unknown> {
+    this.taken = false
+    const value = await this.send(id, params)
+    if (!this.taken) return value
+    this.store.set({ refused: null })
+    this.onTaken(id, params)
+    return undefined
   }
 
   private async inserted(id: string, params: Params): Promise<unknown> {
@@ -129,9 +141,9 @@ export class SheetSession extends Session<SheetState> {
   }
 
   protected override reason(text: string): Words {
+    this.taken = isTaken(text)
     return refusal(text)
   }
-
 
   private async follow(): Promise<void> {
     this.looking = true
