@@ -198,6 +198,18 @@ fn a_drawing_with_other_prefixes_keeps_its_picture() -> Outcome {
 }
 
 #[test]
+fn a_crop_in_a_workbook_with_a_password_stays() -> Outcome {
+    let locked = gridcraft_xlsx::testing::encrypt_workbook(&file(CROP)?, "x");
+    let mut editor = Editor::open(NAME, &locked, Some("x"))?;
+    assert_eq!(width(&mut editor)?, 4);
+    let saved = editor.save(NAME)?;
+    assert!(is_cut(&saved)? && holds(&saved)?);
+    let wrong = Editor::open(NAME, &locked, Some("y")).err();
+    assert!(wrong.is_some_and(|told| told.contains("password")));
+    Ok(())
+}
+
+#[test]
 fn a_crop_with_an_end_tag_loses_no_other_picture() -> Outcome {
     let crop = "<a:srcRect l=\"50000\"></a:srcRect>";
     let twice = |text: String| {
