@@ -60,7 +60,7 @@ fn popular_pages_come_by_reactions_and_comments_and_never_by_who_read_them() {
         assert_eq!(answer, Answer::Done);
     };
     let like = |wiki: &mut Wiki, page: i64| {
-        let input = json!({"emoji": "👍", "on": true});
+        let input = json!({"sign": "👍", "given": true});
         let answer = wiki.put(&format!("/pages/{page}/reaction"), input);
         assert_eq!(answer, Answer::Done);
     };

@@ -1,5 +1,5 @@
 {
-  "migration": 26,
+  "migration": 27,
   "floor": 5,
   "tables": [
     {
@@ -235,6 +235,22 @@
         },
         {
           "name": "words",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "deleted_by",
           "type": "text",
           "nullable": true,
           "unique": false,

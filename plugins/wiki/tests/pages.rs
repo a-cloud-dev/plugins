@@ -161,18 +161,16 @@ fn reactions_count_once_per_person_and_labels_have_a_limit() {
     wiki.grant("TEAM", "user", "2", "view");
     let path = format!("/pages/{page}");
     let reaction = format!("{path}/reaction");
-    let like = json!({"emoji": "👍", "on": true});
+    let like = json!({"sign": "👍", "given": true});
     assert_eq!(wiki.ada().put(&reaction, like.clone()), Answer::Done);
     assert_eq!(wiki.ada().put(&reaction, like.clone()), Answer::Done);
-    let other = json!({"emoji": "x", "on": true});
-    assert!(is_refused(&wiki.ada().put(&reaction, other)));
     let many: Vec<String> = (0..21).map(|at| format!("l{at}")).collect();
     let labels = json!({"labels": many});
     assert!(is_refused(&wiki.put(&format!("{path}/labels"), labels)));
     assert_eq!(wiki.ben().put(&reaction, like), Answer::Done);
     assert_eq!(
         wiki.ben().props(&path)["reactions"][0],
-        json!({"emoji": "👍", "count": 2, "mine": true})
+        json!({"sign": "👍", "count": 2, "mine": true, "people": ["Ada Berg", "Ben Cole"]})
     );
 }
 

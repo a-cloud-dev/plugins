@@ -183,6 +183,7 @@ pub mod work {
     #[job(daily = "03:35")]
     fn forget_drafts() -> Result<()> {
         drafts::forget_discarded()?;
+        comments::forget_deleted()?;
         asking::forget_old()
     }
 

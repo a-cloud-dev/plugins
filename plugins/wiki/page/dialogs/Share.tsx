@@ -11,6 +11,7 @@ const ROLES = ['view', 'comment', 'edit']
 const NOBODY_IN = 'none'
 const GROUP = 'group'
 
+const whom = (guests: { name: string }[]): string => guests.map((one) => one.name).join(', ')
 const only = (texts: (string | null)[]): string[] => [...new Set(texts.flatMap((text) => (text === null ? [] : [text])))]
 
 function useDoors(page: number, chosen: Person[]) {
@@ -35,7 +36,7 @@ function plan(guests: Guest[], wanted: string) {
   const roles = [...(people.length === 0 ? [NOBODY_IN] : []), ...(intoSpace ? ROLES : ['view'])]
   const role = roles.includes(wanted) ? wanted : 'view'
   const opened = role === NOBODY_IN ? [] : mayOpen
-  return { stuck: closed.filter((one) => !one.may_open), isStuck: people.some((one) => !one.may_open), roles: mayOpen.length > 0 && roles.length > 1 ? roles : [], role, opened, intoSpace }
+  return { stuck: closed.filter((one) => !one.may_open), isStuck: people.some((one) => !one.may_open), roles: mayOpen.length > 0 && roles.length > 1 ? roles : [], role, mayOpen, opened, intoSpace }
 }
 
 export function Share({ page, me, chosen, act, onClose }: { page: number; me: string; chosen: Party[]; act: Act; onClose: () => void }) {
@@ -47,15 +48,15 @@ export function Share({ page, me, chosen, act, onClose }: { page: number; me: st
   const [failed, setFailed] = useState(false)
   const search = useParties((who) => chipOf(who, group), { without: [keyOf({ kind: 'user', id: me })] })
   const { guests, isReady } = useDoors(page, people)
-  const { stuck, isStuck, roles, role, opened, intoSpace } = plan(guests, wanted)
+  const { stuck, isStuck, roles, role, mayOpen, opened } = plan(guests, wanted)
   const told = [
-    ...only(opened.map((one) => one.space)).map((title) => fill(t('share.opens.space'), { title })),
-    ...only(opened.flatMap((one) => one.pages)).map((title) => fill(t('share.opens.page'), { title })),
-    ...(guests.some((one) => one.kind === GROUP) ? [t('share.group')] : []),
+    ...only(mayOpen.map((one) => one.space)).map((title) => fill(t('share.closed.space'), { title, name: whom(mayOpen.filter((one) => one.space === title)) })),
+    ...only(mayOpen.flatMap((one) => one.pages)).map((title) => fill(t('share.closed.page'), { title, name: whom(mayOpen.filter((one) => one.pages.includes(title))) })),
+    ...(guests.some((one) => one.kind === GROUP && (one.door === null || one.door.is_open)) ? [t('share.group')] : []),
     ...stuck.map(({ name, kind }) => fill(t(kind === GROUP ? 'share.stuck.group' : 'share.stuck'), { name })),
     ...(stuck.some((one) => one.is_closed_above) ? [t('share.stuck.above')] : []),
   ]
-  const wordOf = (value: string) => t(value === NOBODY_IN ? 'share.none' : intoSpace ? `role.${value}` : 'share.let')
+  const wordOf = (value: string) => t(value === NOBODY_IN ? 'share.none' : `role.${value}`)
   const idsOf = (kind: string) => guests.filter((one) => one.kind === kind).map((one) => one.id)
   const send = async () => {
     const done = await act.run('post', `/pages/${page}/share`, { people: idsOf('user'), groups: idsOf(GROUP), words, ...(opened.length === 0 ? {} : { role }) }, t('share.done'))
@@ -71,7 +72,7 @@ export function Share({ page, me, chosen, act, onClose }: { page: number; me: st
             {line}
           </Text>
         ))}
-        {roles.length > 0 ? <Select label={t(intoSpace ? 'share.role' : 'share.who')} value={role} onChange={setWanted} options={roles.map((value) => ({ value, label: wordOf(value) }))} /> : null}
+        {roles.length > 0 ? <Select label={t('share.let')} value={role} onChange={setWanted} options={roles.map((value) => ({ value, label: wordOf(value) }))} /> : null}
         <TextField label={t('share.words')} multiline maxLength={300} value={words} onChange={setWords} />
         {failed && act.message !== '' ? <Text tone="danger">{act.message}</Text> : null}
         <Row align="end" gap={2}>

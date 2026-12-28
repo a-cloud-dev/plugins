@@ -54,7 +54,7 @@ pub fn list(access: &Access, space: Id, before: i64) -> Result<(Vec<Post>, bool)
     let rows: Vec<Row> = access
         .ask(crate::visible!(
             "SELECT p.id, p.title, p.emoji, p.excerpt, p.owner, p.posted_at,
-                    (SELECT count(*) FROM comment c WHERE c.page = p.id),
+                    (SELECT count(*) FROM comment c WHERE c.page = p.id AND c.deleted_at IS NULL),
                     p.owner <> $1 AND NOT EXISTS (SELECT 1 FROM visit v WHERE v.page = p.id AND v.person = $1)
              FROM wiki_page p
              WHERE p.space = $5 AND p.is_post AND p.state = 'current' AND p.published IS NOT NULL AND ",
