@@ -79,7 +79,7 @@ export function Types({ project, config, people, change }: SettingsProps) {
         {edited ? (
           <TypeEditor key={edited.id} type={edited} projectKey={project.key} needs={needs} hideable={hideable} fields={config.fields} people={people} change={change} onClose={() => setOpened(null)} />
         ) : (
-          <AddName label={t('prj.settings.typeName')} onAdd={(name) => change({ action: 'addType', name, icon: chosen.icon, color: chosen.color, level: Number(level) })}>
+          <AddName place={`type:${project.id}`} label={t('prj.settings.typeName')} onAdd={(name) => change({ action: 'addType', name, icon: chosen.icon, color: chosen.color, level: Number(level) })}>
             <Select label={t('prj.settings.look')} value={chosen.icon} options={looks} onChange={setLook} />
             <Select label={t('prj.settings.level')} value={level} options={LEVELS.map((id) => ({ value: id, label: t(`prj.level.${id}`) }))} onChange={setLevel} />
           </AddName>

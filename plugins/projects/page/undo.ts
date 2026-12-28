@@ -21,6 +21,7 @@ const KEPT: Kept = {
   dueDate: ({ dueDate }) => ({ dueDate }),
   startDate: ({ startDate }) => ({ startDate }),
   points: ({ points }) => ({ points }),
+  labels: ({ labels }) => ({ labels }),
   teamId: ({ teamId }) => ({ teamId }),
   securityId: ({ securityId }) => ({ securityId }),
   archived: ({ archived }) => ({ archived }),

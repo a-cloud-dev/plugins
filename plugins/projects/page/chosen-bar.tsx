@@ -10,7 +10,7 @@ const LONGEST_LABEL = 50
 
 type Item = ComponentProps<'Menu'>['items'][number]
 
-export type Chosen = { ids: number[]; issues: readonly IssueRow[]; changing: Changing; onNone: () => void }
+export type Chosen = { ids: number[]; issues: readonly IssueRow[]; changing: Changing; onNone: () => void; resting?: ComponentProps<'Stack'>['children'] }
 
 type ChosenBarProps = Chosen & { extra?: Item[]; targets: ProjectView[]; mayRemove: boolean; onExtra?: (id: string) => void; children: ComponentProps<'SelectionBar'>['children'] }
 
@@ -41,7 +41,7 @@ function useMore({ extra = [], targets, mayRemove }: Pick<ChosenBarProps, 'extra
   ]
 }
 
-export function ChosenBar({ ids, issues, changing, onNone, extra = [], targets, mayRemove, onExtra, children }: ChosenBarProps) {
+export function ChosenBar({ ids, issues, changing, onNone, resting, extra = [], targets, mayRemove, onExtra, children }: ChosenBarProps) {
   const t = useText()
   const plural = usePlural()
   const [open, setOpen] = useState<string | null>(null)
@@ -62,9 +62,9 @@ export function ChosenBar({ ids, issues, changing, onNone, extra = [], targets, 
   }
   return (
     <>
-      <SelectionBar count={ids.length} onClear={onNone}>
-        {changing.running === null ? children : <Text>{changing.running}</Text>}
-        {changing.running === null ? <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} /> : null}
+      <SelectionBar count={ids.length} onClear={onNone} resting={resting}>
+        {ids.length === 0 ? null : changing.running === null ? children : <Text>{changing.running}</Text>}
+        {ids.length > 0 && changing.running === null ? <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} /> : null}
       </SelectionBar>
       {open === 'relocate' ? <Relocate projects={targets} onChoose={(project) => run({ project })} onClose={close} /> : null}
       {open === 'addLabel' || open === 'removeLabel' ? <AskName title={t(`prj.bulk.${open}`)} label={t('prj.bulk.label')} save={t('prj.bulk.apply')} most={LONGEST_LABEL} onSave={label} onClose={close} /> : null}

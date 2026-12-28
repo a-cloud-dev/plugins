@@ -2,7 +2,7 @@ import { Button, Row } from '@a-cloud/ui'
 import { useText } from './model.ts'
 import type { Found } from './types.ts'
 
-const PAGE_ROWS = 50
+export const PAGE_ROWS = 50
 
 type Turn = 'previous' | 'next'
 

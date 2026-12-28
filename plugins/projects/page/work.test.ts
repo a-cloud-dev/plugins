@@ -55,7 +55,7 @@ test('the search over all projects opens an issue beside and changes the status 
   await page.fire(status, 'choose', 'Done')
   expect(sent).toEqual([{ bulk: { ids: [1], statusId: 2 } }, { bulk: { ids: [2], statusId: 3 } }])
   expect(page.find('Toast').props.message).toBe('2 changed, 1 failed')
-  await page.change(page.find('Select', 'Group by'), 'project')
+  await page.fire(page.find('Menu', 'View'), 'choose', 'group:project')
   expect(page.all('Section').map((section) => section.props.title).sort()).toEqual(['P1', 'P2', 'P3'])
   page.close()
 })

@@ -208,8 +208,8 @@ export const general: Texts = {
     'order.status': ['Status', 'Status'],
     'order.updated': ['Last updated', 'Zuletzt geändert'],
     previous: ['Previous', 'Zurück'],
-    typing: ['Edit in place', 'Direkt bearbeiten'],
     untyped: ['This does not fit, nothing was changed.', 'Das passt hier nicht, nichts wurde geändert.'],
+    view: ['View', 'Ansicht'],
   },
   locale: {
     '': ['en', 'de'],
@@ -239,7 +239,6 @@ export const general: Texts = {
     write: ['Write as a query', 'Als Abfrage schreiben'],
     'results.one': ['1 result', '1 Ergebnis'],
     'results.other': ['{n} results', '{n} Ergebnisse'],
-    'start.mine': ['My open issues', 'Meine offenen Vorgänge'],
     'start.recent': ['Changed this week', 'Diese Woche geändert'],
   },
   save: {

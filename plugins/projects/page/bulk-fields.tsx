@@ -1,10 +1,11 @@
 import { DateField, Dialog, Form, MultiSelectField, Select, Text, TextField, useState, type Mark } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { numberOf, PRIORITIES, resolutionName, RESOLUTIONS, useText } from './model.ts'
+import { Labels } from './issue-labels.tsx'
 import { titleOf } from './own-columns.ts'
 import type { Change } from './moving.ts'
 import { OwnInput, TYPED, type OwnValue } from './own-field.tsx'
-import { useTeams } from './picks.ts'
+import { useKnown, useTeams } from './picks.ts'
 import type { Config, Person } from './types.ts'
 
 const MANY = 12
@@ -37,6 +38,7 @@ export function changeOf(chosen: readonly string[], draft: Draft, config: Pick<C
     dueDate: () => ({ dueDate: text('dueDate') || null }),
     startDate: () => ({ startDate: text('startDate') || null }),
     points: () => ({ points: numberOf(text('points')) }),
+    labels: () => ({ labels: [draft.labels ?? []].flat().map(String) }),
   }
   const patch = { ...Object.assign({}, ...chosen.map((id) => parts[id]?.() ?? {})), ...(own.length > 0 ? { values: Object.fromEntries(own) } : {}) }
   return {
@@ -46,15 +48,20 @@ export function changeOf(chosen: readonly string[], draft: Draft, config: Pick<C
   }
 }
 
-type FieldsProps = { config: Config; people: Person[]; scrum: boolean; onApply: (change: Change) => void; onClose: () => void }
+type BulkConfig = Pick<Config, 'statuses' | 'types' | 'security' | 'sprints' | 'versions' | 'components' | 'fields'>
 
-export function BulkFields({ config, people, scrum, onApply, onClose }: FieldsProps) {
+export const ACROSS: BulkConfig = { statuses: [], types: [], security: [], sprints: [], versions: [], components: [], fields: [] }
+
+type FieldsProps = { project?: string; config: BulkConfig; people: Person[]; scrum: boolean; onApply: (change: Change) => void; onClose: () => void }
+
+export function BulkFields({ project = '', config, people, scrum, onApply, onClose }: FieldsProps) {
   const t = useText()
   const [chosen, setChosen] = useState<string[]>([])
   const [draft, setDraft] = useState<Draft>({})
   const set = (id: string, value: OwnValue) => setDraft({ ...draft, [id]: value })
   const named = (entries: { id: number; name: string }[]): Choice[] => entries.map((entry) => ({ value: String(entry.id), label: entry.name }))
   const teams = useTeams()
+  const known = useKnown(project, true)
   const lists: Record<string, Choice[]> = {
     status: named(config.statuses),
     type: named(config.types.filter((type) => type.level === 1)),
@@ -67,13 +74,14 @@ export function BulkFields({ config, people, scrum, onApply, onClose }: FieldsPr
   }
   const versions = named(config.versions.filter((version) => !version.archived))
   const several: Record<string, Choice[]> = { components: named(config.components), versions, affectedVersions: versions }
-  const plain = [...Object.keys(lists), 'dueDate', 'startDate', 'points', ...Object.keys(several).filter((id) => several[id]?.length)]
+  const plain = [...Object.keys(lists).filter((id) => lists[id]?.length), 'dueDate', 'startDate', 'points', 'labels', ...Object.keys(several).filter((id) => several[id]?.length)]
   const offered = [...plain.map((id) => ({ value: id, label: t(`prj.field.${id}`) })), ...config.fields.map((field) => ({ value: `${OWN}${field.id}`, label: titleOf(field) }))]
   const input = (id: string) => {
     const label = offered.find((entry) => entry.value === id)?.label ?? id
     const value = String(draft[id] ?? '')
     const field = config.fields.find((entry) => `${OWN}${entry.id}` === id)
     if (field && !TYPED.includes(field.kind)) return <OwnInput key={id} field={field} people={people} value={draft[id]} onChange={(next) => set(id, next)} />
+    if (id === 'labels') return <Labels key={id} plain value={[draft.labels ?? []].flat().map(String)} known={known?.labels ?? []} disabled={false} onChange={(next) => set(id, next)} />
     const many = several[id]
     if (many) return <MultiSelectField key={id} label={label} values={[draft[id] ?? []].flat().map(String)} options={many} onChange={(next) => set(id, next)} />
     const list = lists[id]

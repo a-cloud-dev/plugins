@@ -36,7 +36,7 @@ export function BulkBar({ project, projects, config, people, canPlace = false, .
         <Menu label={t('prj.field.assignee')} items={[{ id: NONE, label: t('prj.unassigned') }, ...people.slice(0, MOST).map((person) => ({ id: person.id, label: person.name }))]} onChoose={(id) => run({ patch: { assigneeId: id === NONE ? null : id } })} />
         {project.kind === 'scrum' ? <Menu label={t('prj.field.sprint')} items={[{ id: NONE, label: t('prj.backlog.title') }, ...named(config.sprints)]} onChoose={(id) => run({ sprintId: id === NONE ? null : Number(id) })} /> : null}
       </ChosenBar>
-      {filling ? <BulkFields config={config} people={people} scrum={project.kind === 'scrum'} onApply={run} onClose={() => setFilling(false)} /> : null}
+      {filling ? <BulkFields project={project.key} config={config} people={people} scrum={project.kind === 'scrum'} onApply={run} onClose={() => setFilling(false)} /> : null}
     </>
   )
 }

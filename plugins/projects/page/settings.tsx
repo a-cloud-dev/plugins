@@ -19,7 +19,7 @@ import { Notice, Sharing, UsedBy } from './settings-shared.tsx'
 import { Workflow } from './settings-workflow.tsx'
 import { Shell } from './shell.tsx'
 import type { BoardRef, CodeSource, Config, DaysOff, Drawing, FormView, Frame, Person, ProjectView, Rule, RuleLine, Shared } from './types.ts'
-import { isChanged, useUnsaved } from './unsaved.ts'
+import { isChanged, useDraft, useUnsaved } from './unsaved.ts'
 
 export type Send = (method: 'post' | 'put' | 'delete', path: string, body?: object) => Promise<boolean>
 
@@ -51,13 +51,16 @@ function Details(props: SettingsProps) {
   const { project, people, projects, shared, change, send } = props
   const t = useText()
   const visit = useTurn()
-  const [draft, setDraft] = useState({ name: project.name, description: project.description, color: project.color })
-  useUnsaved('editor', isChanged(draft, { name: project.name, description: project.description, color: project.color }))
+  const kept = { name: project.name, description: project.description, color: project.color }
+  const { draft, set, forget } = useDraft(`details:${project.id}`, kept)
+  useUnsaved('editor', isChanged(draft, kept))
   const [asking, setAsking] = useState(false)
   const [typed, setTyped] = useState('')
-  const set = (changes: Partial<typeof draft>) => setDraft({ ...draft, ...changes })
   const path = put(`/projects/${project.key}`)
-  const update = (changes: object) => void send('put', path, { project: changes })
+  const update = (changes: object) => send('put', path, { project: changes })
+  const save = async () => {
+    if (await update(draft)) forget()
+  }
   const lead = project.leadId ?? ''
   const leads = people.some((person) => person.id === lead) || lead === '' ? people : [{ id: lead, name: project.leadName ?? t('prj.deletedUser') }, ...people]
   return (
@@ -65,10 +68,10 @@ function Details(props: SettingsProps) {
       <TextField label={t('prj.project.name')} required maxLength={80} value={draft.name} onChange={(name) => set({ name })} />
       <TextField label={t('prj.project.description')} multiline maxLength={4000} value={draft.description} onChange={(description) => set({ description })} />
       <ColourField label={t('prj.project.colour')} value={COLOURS.find(([value]) => value === draft.color)?.[1] ?? ''} options={COLOURS.map(([, name]) => ({ value: name, label: t(`prj.colour.${name}`) }))} onChange={(name) => set({ color: COLOURS.find((entry) => entry[1] === name)?.[0] ?? draft.color })} />
-      <Select label={t('prj.project.lead')} search value={lead} options={leads.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } }))} onChange={(leadId) => update({ leadId })} />
+      <Select label={t('prj.project.lead')} search value={lead} options={leads.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } }))} onChange={(leadId) => void update({ leadId })} />
       <Row gap={2} wrap>
-        <Button variant="filled" disabled={draft.name.trim() === ''} onPress={() => update(draft)}>{t('prj.save')}</Button>
-        <Button variant="outlined" onPress={() => update({ archived: !project.archived })}>{t(project.archived ? 'prj.project.unarchive' : 'prj.project.archive')}</Button>
+        <Button variant="filled" disabled={draft.name.trim() === ''} onPress={() => void save()}>{t('prj.save')}</Button>
+        <Button variant="outlined" onPress={() => void update({ archived: !project.archived })}>{t(project.archived ? 'prj.project.unarchive' : 'prj.project.archive')}</Button>
       </Row>
       <Sharing project={project} projects={projects} shared={shared} change={change} />
       {project.kind === 'scrum' ? <WorkingDays {...props} /> : null}

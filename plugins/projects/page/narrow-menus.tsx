@@ -1,4 +1,4 @@
-import { Button, Checkbox, MultiSelectField, Popover, useCall, useEffect, useNarrow, useState } from '@a-cloud/ui'
+import { Button, Checkbox, MultiSelectField, Popover, ToggleChip, useCall, useEffect, useNarrow, useState } from '@a-cloud/ui'
 import { get } from './generated.ts'
 import { PRIORITIES, useText } from './model.ts'
 import { NARROWED, readQuery, writeQuery, type Narrowed } from './narrowing.ts'
@@ -65,11 +65,14 @@ export function NarrowMenus(props: MenusProps) {
       </Popover>
     )
   }
+  const flip = (on: boolean) => onQuery(writeQuery({ ...read, chosen: { ...read.chosen, assignee: on ? [...read.chosen.assignee, ME] : read.chosen.assignee.filter((value) => !same(value, ME)) } }))
+  const others = (chosen: Option[]) => chosen.filter(({ value }) => value !== ME)
   const named = (field: Narrowed, chosen: Option[]) => (chosen.length === 0 ? titles[field] : chosen.length === 1 ? `${titles[field]}: ${chosen[0]!.label}` : `${titles[field]} (${chosen.length})`)
   return (
     <>
+      <ToggleChip label={t('prj.filter.mine')} pressed={read.chosen.assignee.some((value) => same(value, ME))} onChange={flip} />
       {parts.map(({ field, options, chosen, change }) => (
-        <Popover key={field} label={named(field, chosen)}>
+        <Popover key={field} label={named(field, others(chosen))}>
           <Choice title={titles[field]} options={options} chosen={chosen.map(({ value }) => value)} onChange={change} />
         </Popover>
       ))}

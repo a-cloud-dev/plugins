@@ -52,7 +52,7 @@ export function ownCell(issue: IssueRow, column: string, t: Text): Cell {
   return String(value)
 }
 
-const WRITTEN: readonly string[] = ['text', 'number', 'url', 'date']
+const WRITTEN: readonly string[] = ['text', 'number', 'url']
 
 export const fieldOf = (column: string, config?: Config) => (isOwn(column) ? config?.fields.find(({ name, kind }) => name === nameOf(column) && WRITTEN.includes(kind)) : undefined)
 
