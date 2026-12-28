@@ -1,53 +1,30 @@
+import type { SurfaceAnchor } from '@a-cloud/ui/surface'
 import { memo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { timeOf } from '../../page/shared/clock.ts'
 import { QUICK, withEmoji } from '../../page/shared/emoji.ts'
 import { subjectOf, withSubject, type Line } from '../../page/shared/feed.ts'
 import { pathOf } from '../../page/shared/rooms.ts'
 import { Attached } from './Attached.tsx'
-import { useLink, useRun } from './context.ts'
-import { Emoji } from './Emoji.tsx'
+import { useCopy, useHold, useLink, useMenu, useRun } from './context.ts'
 import { newLine } from './editor.ts'
+import { MESSAGE_KEYS, messageEntries } from './entries.ts'
 import { dropStarted, keepStarted, startedText } from './started.ts'
 import { Face } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { isChannelRoom, newKey, type MessageView, type Quote } from './link.ts'
 import { Poll } from './Poll.tsx'
-import { Choices, type Choice } from './Popup.tsx'
 import { RichField } from './RichField.tsx'
 import { Words } from './Words.tsx'
 
 export type Around = { inThread: boolean; editing: string | null; onEdit: (id: string | null) => void; onThread: (root: string) => void; onQuote: (quote: Quote) => void; onUnread: (message: MessageView) => void; leaving: string[]; onRemove: (message: MessageView) => void; onUndo: (id: string) => void; chosen: string[] | null; onPick: (id: string) => void }
 
-function choicesFor(message: MessageView, canThread: boolean): (Choice & { does: string; only?: boolean })[] {
-  const isMine = message.mine && message.file === null && message.poll === null
-  return [
-    { id: 'thread', does: 'thread.answer', label: '', keys: 'T', only: canThread },
-    { id: 'quote', does: 'quote.answer', label: '', keys: 'Q' },
-    { id: 'forward', does: 'forward', label: '', keys: 'F' },
-    { id: 'choose', does: 'choose.do', label: '', keys: 'X' },
-    { id: 'save', does: message.saved ? 'save.undo' : 'save.do', label: '', keys: 'A', apart: true },
-    { id: 'remind', does: 'remind.do', label: '', keys: 'M' },
-    { id: 'unread', does: 'unread.do', label: '', keys: 'U' },
-    { id: 'pin', does: message.pinned ? 'pin.undo' : 'pin.do', label: '', keys: 'P', apart: true },
-    { id: 'link', does: 'message.link', label: '', keys: 'L' },
-    { id: 'copy', does: 'message.copy', label: '', keys: 'C' },
-    { id: 'edit', does: 'message.edit', label: '', keys: 'E', apart: true, only: isMine },
-    { id: 'delete', does: 'message.delete', label: '', keys: 'Del', danger: true, apart: !isMine },
-  ]
-}
-
-const NEED_WRITING = new Set(['thread', 'edit'])
-const NEED_BEGINNING = new Set(['quote', 'pin'])
-
 function useDoings(message: MessageView, around: Around) {
-  const { data, wish, tell, t, addressOf } = useLink()
+  const { data, wish, t, addressOf } = useLink()
   const run = useRun()
+  const copy = useCopy()
   const at = `/c/${message.room}`
-  const items = choicesFor(message, isChannelRoom(data) && !around.inThread)
-    .filter((one) => one.only !== false && (data.canSend || !NEED_WRITING.has(one.id)) && (data.canBegin || !NEED_BEGINNING.has(one.id)) && (one.id !== 'delete' || message.mine || data.canManage))
-    .map(({ does, only: _, ...one }) => ({ ...one, label: t(does) }))
+  const items = messageEntries(message, { canSend: data.canSend, canBegin: data.canBegin, canManage: data.canManage, inChannel: isChannelRoom(data), inThread: around.inThread }, t)
   const react = (reaction: string) => void run(`${at}/react`, { event: message.id, reaction, key: newKey() })
-  const copy = (text: string) => void navigator.clipboard.writeText(text).then(() => tell('say', t('message.copied')))
   const choose = (id: string) => {
     if (!items.some((one) => one.id === id)) return
     if (id === 'thread') around.onThread(message.thread ?? message.id)
@@ -65,22 +42,35 @@ function useDoings(message: MessageView, around: Around) {
   return { items, react, choose }
 }
 
-function Toolbar({ message, doings, opened, setOpened }: { message: MessageView; doings: ReturnType<typeof useDoings>; opened: Opened; setOpened: (opened: Opened) => void }) {
-  const { t, data } = useLink()
-  const bar = useRef<HTMLDivElement>(null)
-  const can = (id: string) => doings.items.some((one) => one.id === id)
-  const stay = (event: MouseEvent) => {
-    if (event.target instanceof Element && !event.target.closest('.popup')) event.preventDefault()
+type Doings = ReturnType<typeof useDoings>
+
+function useOpening({ items, react, choose }: Doings) {
+  const { emoji, t } = useLink()
+  const menu = useMenu()
+  const [isOpen, setOpen] = useState(false)
+  const during = (asked: Promise<void>) => {
+    setOpen(true)
+    void asked.finally(() => setOpen(false))
   }
+  const pick = async (at: SurfaceAnchor) => {
+    const sign = await emoji({ at })
+    if (sign !== null) react(sign)
+  }
+  const openPicker = (at: SurfaceAnchor) => during(pick(at))
+  const openMenu = (at: SurfaceAnchor) => during(menu(t('message.more'), items, at, (id) => (id === 'react' ? openPicker(at) : choose(id))))
+  return { isOpen, openPicker, openMenu }
+}
+
+function Toolbar({ doings, opening }: { doings: Doings; opening: ReturnType<typeof useOpening> }) {
+  const { t, data } = useLink()
+  const can = (id: string) => doings.items.some((one) => one.id === id)
   return (
-    <div ref={bar} className="toolbar" role="toolbar" onMouseDown={stay} aria-label={t('message.more')} data-opened={opened !== null}>
+    <div className="toolbar" role="toolbar" onMouseDown={(event) => event.preventDefault()} aria-label={t('message.more')} data-opened={opening.isOpen}>
       {data.canSend ? QUICK.slice(0, 3).map((sign) => <button key={sign} type="button" className="tool quick" tabIndex={-1} title={t(`react.${QUICK.indexOf(sign)}`)} aria-label={t(`react.${QUICK.indexOf(sign)}`)} onClick={() => doings.react(sign)}>{sign}</button>) : null}
-      {data.canSend ? <Tool icon="smile" label={t('react.more')} tabbable={false} expanded={opened === 'emoji'} onPress={() => setOpened('emoji')} /> : null}
+      {data.canSend ? <Tool icon="smile" label={t('react.more')} tabbable={false} opens onPress={(event) => opening.openPicker(event.currentTarget)} /> : null}
       {can('thread') ? <Tool icon="answer" label={t('thread.answer')} tabbable={false} onPress={() => doings.choose('thread')} /> : null}
       {can('quote') && !isChannelRoom(data) ? <Tool icon="answer" label={t('quote.answer')} tabbable={false} onPress={() => doings.choose('quote')} /> : null}
-      <Tool icon="more" label={t('message.more')} tabbable={false} expanded={opened === 'menu'} onPress={() => setOpened('menu')} />
-      {opened === 'menu' ? <Choices anchor={bar} label={t('message.more')} items={doings.items} onChoose={doings.choose} onClose={() => setOpened(null)} /> : null}
-      {opened === 'emoji' ? <Emoji anchor={bar} onChoose={doings.react} onClose={() => setOpened(null)} /> : null}
+      <Tool icon="more" label={t('message.more')} tabbable={false} opens onPress={(event) => opening.openMenu(event.currentTarget)} />
     </div>
   )
 }
@@ -176,14 +166,15 @@ function ReadBy({ message }: { message: MessageView }) {
   return <span className={`read${readers.length > 0 ? ' by' : ''}`} role="img" title={told} aria-label={told}><Icon name={readers.length > 0 ? 'read' : 'check'} /></span>
 }
 
-type Opened = 'menu' | 'emoji' | null
-const KEYS: Record<string, string> = { t: 'thread', f: 'forward', a: 'save', m: 'remind', u: 'unread', p: 'pin', l: 'link', c: 'copy', x: 'choose', e: 'edit', q: 'quote', Delete: 'delete', Backspace: 'delete' }
+const isOnWords = (target: EventTarget): boolean => getSelection()?.isCollapsed === false || (target instanceof Element && target.closest('a') !== null)
 
 export const Message = memo(function Message({ line, around }: { line: Line; around: Around }) {
   const { t, locale, data } = useLink()
   const { message, head } = line
   const doings = useDoings(message, around)
-  const [opened, setOpened] = useState<Opened>(null)
+  const opening = useOpening(doings)
+  const place = useRef<HTMLElement>(null)
+  const anchor = (): Element => place.current?.querySelector('.bubble') ?? document.body
   const isLeaving = around.leaving.includes(message.id)
   const isQuiet = isLeaving || message.kind === 'deleted' || message.kind === 'encrypted'
   const time = timeOf(message.at, locale)
@@ -197,21 +188,24 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey || isQuiet) return
-    const does = KEYS[event.key]
-    if (does === undefined && event.key !== 'r' && event.key !== 'Enter' && event.key !== 'ContextMenu') return
+    const does = MESSAGE_KEYS[event.key]
+    if (does === undefined && event.key !== 'Enter') return
     event.preventDefault()
     event.stopPropagation()
-    if (event.key === 'r') setOpened('emoji')
-    else if (does === undefined) setOpened('menu')
+    if (does === undefined) opening.openMenu(anchor())
+    else if (does === 'react') opening.openPicker(anchor())
     else doings.choose(does)
   }
+  const isAtRest = !isQuiet && !canPick && around.editing !== message.id
   const onContextMenu = (event: MouseEvent) => {
-    if (isQuiet || !matchMedia('(pointer: coarse)').matches) return
+    if (!isAtRest || isOnWords(event.target)) return
     event.preventDefault()
-    setOpened('menu')
+    if (matchMedia('(pointer: coarse)').matches) return
+    opening.openMenu(event.clientX || event.clientY ? event.nativeEvent : anchor())
   }
+  useHold(place, () => (isAtRest ? opening.openMenu(anchor()) : undefined))
   return (
-    <article className={`message${message.mine ? ' mine' : ''}${head ? ' head' : ''}${message.saved ? ' saved' : ''}${message.pinned ? ' pinned' : ''}${message.to_me ? ' to-me' : ''}${message.level === 'announcement' ? ' announced' : ''}${canPick ? ' picking' : ''}${isPicked ? ' picked' : ''}`} data-id={message.id} tabIndex={-1} aria-label={`${message.name}, ${time}`} onKeyDown={onKeyDown} onContextMenu={onContextMenu} onClickCapture={onPick}>
+    <article ref={place} className={`message${message.mine ? ' mine' : ''}${head ? ' head' : ''}${message.saved ? ' saved' : ''}${message.pinned ? ' pinned' : ''}${message.to_me ? ' to-me' : ''}${message.level === 'announcement' ? ' announced' : ''}${canPick ? ' picking' : ''}${isPicked ? ' picked' : ''}`} data-id={message.id} tabIndex={-1} aria-label={`${message.name}, ${time}`} onKeyDown={onKeyDown} onContextMenu={onContextMenu} onClickCapture={onPick}>
       {canPick ? <input type="checkbox" className="pick" checked={isPicked} readOnly aria-label={`${t('choose.one')}: ${message.name}, ${time}`} /> : null}
       {message.pinned || message.saved ? <div className="marks"><Icon name={message.pinned ? 'pin' : 'save'} /> {t(message.pinned ? 'pin.is' : 'save.is')}</div> : null}
       <div className="gutter">{head ? <Face name={message.name} /> : <time dateTime={message.at}>{time}</time>}</div>
@@ -220,7 +214,7 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
         <div className="bubble">
           {isQuiet ? null : <Level level={message.level} />}
           {isLeaving ? <Leaving onUndo={() => around.onUndo(message.id)} /> : around.editing === message.id ? <Editing message={message} onClose={() => around.onEdit(null)} /> : <Body message={message} />}
-          {isQuiet || canPick || around.editing === message.id ? null : <Toolbar message={message} doings={doings} opened={opened} setOpened={setOpened} />}
+          {isAtRest ? <Toolbar doings={doings} opening={opening} /> : null}
         </div>
         {isQuiet ? null : <Reactions message={message} onReact={doings.react} />}
         {isLeaving ? null : <ReadBy message={message} />}

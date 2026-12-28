@@ -1,35 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
-import { useLink } from './context.ts'
+import type { SurfaceEntry } from '@a-cloud/ui/surface'
+import { useEffect, useRef } from 'react'
+import { useLink, useMenu } from './context.ts'
 import { Face } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
-import { Choices, type Choice } from './Popup.tsx'
 
 type Props = { title: string; filters: { id: string; label: string }[]; chosen: string[]; onFilter: (id: string) => void; make?: { label: string; does: string } }
 
 export function Own() {
   const { t, tell, rail } = useLink()
-  const [isOpen, setOpen] = useState(false)
-  const place = useRef<HTMLDivElement>(null)
+  const menu = useMenu()
   const { name, presence, words, due } = rail.own
   const state = words || t(`presence.${presence}`)
-  const items: Choice[] = [
-    { id: 'status', label: t('status.set') },
-    { id: 'later', label: due > 0 ? `${t('nav.later')} (${due})` : t('nav.later') },
-    { id: 'shelf', label: t('shelf.new'), apart: true },
-    ...(matchMedia('(pointer: coarse)').matches ? [] : [{ id: 'shortcuts', label: t('keys.title') }]),
+  const items: SurfaceEntry[] = [
+    { id: 'status', label: t('status.set'), icon: 'user' },
+    { id: 'later', label: due > 0 ? `${t('nav.later')} (${due})` : t('nav.later'), icon: 'bookmark' },
+    { id: 'shelf', label: t('shelf.new'), icon: 'folder', separator: true },
+    ...(matchMedia('(pointer: coarse)').matches ? [] : [{ id: 'shortcuts', label: t('keys.title'), icon: 'settings' } as const]),
   ]
   return (
-    <div ref={place}>
-      <button type="button" className="own" title={state} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}><Face name={name} small /><span className={`presence ${presence}`} /><span className="spoken">{`${name}: ${state}`}</span></button>
-      {isOpen ? <Choices anchor={place} label={name} items={items} onChoose={(id) => (id === 'later' ? tell('go', '/later') : tell('key', id))} onClose={() => setOpen(false)} /> : null}
-    </div>
+    <button type="button" className="own" title={state} aria-haspopup="menu" onClick={(event) => void menu(name, items, event.currentTarget, (id) => (id === 'later' ? tell('go', '/later') : tell('key', id)))}><Face name={name} small /><span className={`presence ${presence}`} /><span className="spoken">{`${name}: ${state}`}</span></button>
   )
 }
 
 export function ListHead({ title, filters, chosen, onFilter, make }: Props) {
   const { t, tell } = useLink()
-  const [isOpen, setOpen] = useState(false)
-  const place = useRef<HTMLDivElement>(null)
+  const menu = useMenu()
   const latest = useRef(onFilter)
   latest.current = onFilter
   useEffect(() => {
@@ -43,9 +38,8 @@ export function ListHead({ title, filters, chosen, onFilter, make }: Props) {
       <header className="list-head">
         <Own />
         <h1>{title}</h1>
-        <div ref={place}><Tool icon="filter" label={t('list.filter')} pressed={chosen.length > 0} expanded={isOpen} onPress={() => setOpen(!isOpen)} /></div>
+        <Tool icon="filter" label={t('list.filter')} pressed={chosen.length > 0} opens onPress={(event) => void menu(t('list.filter'), filters.map((one) => ({ ...one, checked: chosen.includes(one.id) })), event.currentTarget, onFilter)} />
         {make ? <span className={make.does === 'message' ? 'wide' : undefined}><Tool icon={make.does === 'message' ? 'edit' : 'plus'} label={make.label} onPress={() => tell('key', make.does)} /></span> : null}
-        {isOpen ? <Choices anchor={place} label={t('list.filter')} items={filters.map((one) => ({ ...one, checked: chosen.includes(one.id) }))} onChoose={onFilter} onClose={() => setOpen(false)} /> : null}
       </header>
       {shown.length === 0 ? null : <div className="filters">{shown.map((one) => <button key={one.id} type="button" className="chip" aria-label={`${t('list.unfilter')}: ${one.label}`} onClick={() => onFilter(one.id)}>{one.label} <Icon name="close" /></button>)}</div>}
     </>

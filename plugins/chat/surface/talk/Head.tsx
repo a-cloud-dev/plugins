@@ -1,11 +1,10 @@
-import { useRef, useState } from 'react'
+import type { SurfaceEntry } from '@a-cloud/ui/surface'
 import { pathOf } from '../../page/shared/rooms.ts'
 import { doingOf, notifyOf, shelvesOf, starOf, type Placed } from '../../page/shared/more.ts'
-import { useLink, useOpen, useRun } from './context.ts'
+import { useCopy, useLink, useMenu, useOpen, useRun } from './context.ts'
 import { Faces, RoomFace, TeamSign } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { isChannelRoom } from './link.ts'
-import { Choices, type Choice } from './Popup.tsx'
 
 function Calling() {
   const { data, t, tell } = useLink()
@@ -27,23 +26,23 @@ function Calling() {
 function useMore() {
   const { data, rail, t, tell, addressOf } = useLink()
   const run = useRun()
+  const copy = useCopy()
   const placed: Placed = { room: data.room, starred: data.starred, notify: data.notify, shelf: data.shelf, shelves: rail.shelves, isChannel: isChannelRoom(data) }
-  const items: Choice[] = [
+  const items: SurfaceEntry[] = [
     starOf(placed, t),
-    { id: 'search', label: t('keys.searchHere') },
-    { id: 'link', label: t('channel.link') },
-    ...(data.meeting === null ? [] : [{ id: 'invite', label: t('meeting.link') }]),
+    { id: 'search', label: t('keys.searchHere'), icon: 'search', keys: 'mod+f' },
+    { id: 'link', label: t('channel.link'), icon: 'link' },
+    ...(data.meeting === null ? [] : [{ id: 'invite', label: t('meeting.link'), icon: 'calendar' } as const]),
     ...notifyOf(placed, t),
     ...shelvesOf(placed, t),
-    { id: 'pins', label: t('panel.pins'), apart: true },
+    { id: 'pins', label: t('panel.pins'), icon: 'bookmark', separator: true },
   ]
-  const copy = (path: string) => void navigator.clipboard.writeText(addressOf(path)).then(() => tell('say', t('message.copied')))
   const choose = (id: string) => {
     const doing = doingOf(id, placed)
     if (doing) void run(doing.path, doing.input, doing.done)
     else if (id === 'search') tell('key', 'searchHere')
-    else if (id === 'link') copy(pathOf(data.room))
-    else if (id === 'invite') copy(`/join/${data.meeting}`)
+    else if (id === 'link') copy(addressOf(pathOf(data.room)))
+    else if (id === 'invite') copy(addressOf(`/join/${data.meeting}`))
     else tell('panel', id)
   }
   return { items, choose }
@@ -82,13 +81,12 @@ export function Head() {
 
 function Full() {
   const { data, t, tell } = useLink()
-  const bar = useRef<HTMLElement>(null)
-  const [isOpen, setOpen] = useState(false)
+  const menu = useMenu()
   const { items, choose } = useMore()
   const others = data.people.filter((name) => name !== data.name)
   const people = `${t('panel.members')}: ${data.joined}`
   return (
-    <header ref={bar} className="head-bar">
+    <header className="head-bar">
       <span className="only-small"><Tool icon="back" label={t('chat.back')} onPress={() => tell('go', data.list ? '/activity' : isChannelRoom(data) ? '/teams' : '/')} /></span>
       {isChannelRoom(data) ? <TeamSign name={data.team || data.title} /> : data.kind === 'group' && others.length > 1 ? <Faces names={others} /> : <RoomFace name={data.title} kind={data.kind} />}
       <div className="who">
@@ -100,9 +98,8 @@ function Full() {
         <Calling />
         <button type="button" className="tool wide" title={people} aria-label={people} aria-pressed={data.panel === 'members'} onClick={() => tell('panel', data.panel === 'members' ? null : 'members')}><Icon name="add" /> {data.joined}</button>
         <Tool icon="info" label={t('tabs.details')} pressed={data.panel === 'about'} onPress={() => tell('panel', data.panel === 'about' ? null : 'about')} />
-        <Tool icon="more" label={t('more')} expanded={isOpen} onPress={() => setOpen(!isOpen)} />
+        <Tool icon="more" label={t('more')} opens onPress={(event) => void menu(t('more'), items, event.currentTarget, choose)} />
       </div>
-      {isOpen ? <Choices anchor={bar} label={t('more')} items={items} onChoose={choose} onClose={() => setOpen(false)} /> : null}
     </header>
   )
 }
