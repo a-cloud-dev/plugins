@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 
+use chat_sealed::EngineError;
+
 use crate::device::{Device, greet};
 use crate::post::Post;
 use crate::shelves::Fault;
@@ -63,7 +65,8 @@ async fn a_full_store_says_so_and_keeps_all_it_had() {
     let next = *ada.shelf.changes.lock().unwrap() + 1;
     *ada.shelf.fault.lock().unwrap() = Some((next, Fault::Refused));
     let refused = ada.said_with(&engine, &post, "too much").await.unwrap_err();
-    assert!(refused.to_string().contains("full"), "{refused}");
+    let refused = refused.downcast_ref::<EngineError>().unwrap();
+    assert_eq!(refused.code(), "full");
     let stopped = ada.said_with(&engine, &post, "too much").await.unwrap_err();
     assert!(
         stopped.to_string().contains("open the store again"),

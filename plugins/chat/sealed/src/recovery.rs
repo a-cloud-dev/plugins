@@ -31,7 +31,7 @@ pub struct Made {
 
 pub struct Opened {
     pub signed: Vec<Signed>,
-    opens: BackupDecryptionKey,
+    pub(crate) opens: BackupDecryptionKey,
 }
 
 fn missing(what: &str) -> EngineError {

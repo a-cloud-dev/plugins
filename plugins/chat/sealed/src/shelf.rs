@@ -7,6 +7,16 @@ use matrix_sdk_common::AsyncTraitDeps;
 #[error("the store on this device answered: {0}")]
 pub struct ShelfError(pub String);
 
+const SAID: [&str; 5] = ["emptied", "full", "ended", "unavailable", "damaged"];
+
+impl ShelfError {
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        let said = SAID.into_iter().find(|code| *code == self.0);
+        said.unwrap_or("store")
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Change {
     pub put: BTreeMap<String, Vec<u8>>,

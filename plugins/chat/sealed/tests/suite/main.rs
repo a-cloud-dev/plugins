@@ -1,9 +1,13 @@
 #[cfg(test)]
 mod closed_tabs;
 #[cfg(test)]
+mod company;
+#[cfg(test)]
 mod device;
 #[cfg(test)]
 mod harm;
+#[cfg(test)]
+mod home;
 #[cfg(test)]
 mod library;
 #[cfg(test)]

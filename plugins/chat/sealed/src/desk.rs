@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use matrix_sdk_crypto::store::types::BackupDecryptionKey;
 use matrix_sdk_crypto::types::RoomKeyBackupInfo;
 use matrix_sdk_crypto::{EncryptionSyncChanges, MegolmError, OlmMachine};
 use ruma::api::client::sync::sync_events::DeviceLists;
@@ -12,9 +13,11 @@ use tokio::sync::Mutex;
 
 use crate::engine::{Engine, EngineError};
 use crate::letters::{self, Kind, Letter};
+use crate::pairing::Watched;
 use crate::policy;
 use crate::recovery::{self, BackedUpKeys, Made, Notes, Opened};
 use crate::shelf::Shelf;
+use crate::standing;
 
 #[derive(Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -35,13 +38,14 @@ pub struct Desk {
     engine: Engine,
     made: Mutex<Option<Made>>,
     opened: Mutex<Option<Opened>>,
+    pub(crate) watched: Watched,
 }
 
 fn room(id: &str) -> Result<&RoomId, EngineError> {
     <&RoomId>::try_from(id).map_err(EngineError::of)
 }
 
-fn people(ids: &[String]) -> Result<Vec<OwnedUserId>, EngineError> {
+pub(crate) fn people(ids: &[String]) -> Result<Vec<OwnedUserId>, EngineError> {
     let ids = ids.iter().map(|id| UserId::parse(id.as_str()));
     ids.collect::<Result<_, _>>().map_err(EngineError::of)
 }
@@ -55,6 +59,7 @@ async fn next_for(
     room: &RoomId,
     people: &[OwnedUserId],
 ) -> Result<Vec<Letter>, EngineError> {
+    standing::all_ready(machine, people).await?;
     let all = || people.iter().map(AsRef::as_ref);
     let missing = machine.get_missing_sessions(all()).await;
     if let Some((id, asked)) = missing.map_err(EngineError::of)? {
@@ -76,7 +81,17 @@ impl Desk {
             engine: Engine::open(shelf, &person, device.into()).await?,
             made: Mutex::new(None),
             opened: Mutex::new(None),
+            watched: Watched::default(),
         })
+    }
+
+    pub(crate) fn engine(&self) -> &Engine {
+        &self.engine
+    }
+
+    pub(crate) async fn opened_with(&self, opens: BackupDecryptionKey) {
+        let signed = Vec::new();
+        *self.opened.lock().await = Some(Opened { signed, opens });
     }
 
     pub async fn letters(&self) -> Result<Vec<Letter>, EngineError> {
@@ -168,6 +183,7 @@ impl Desk {
                 heard.await.map_err(EngineError::of)
             })
             .await?;
+        self.watched.look(self.engine.machine());
         let keys = keys.iter();
         let keys = keys.map(|key| json!({ "room": key.room_id, "session": key.session_id }));
         Ok(keys.collect())

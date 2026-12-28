@@ -8,6 +8,7 @@ use wasm_bindgen::prelude::*;
 
 use crate::desk::Desk;
 use crate::engine::EngineError;
+use crate::files;
 use crate::letters::Kind;
 use crate::shelf::{Change, Shelf, ShelfError};
 
@@ -31,8 +32,10 @@ impl std::fmt::Debug for DeviceShelf {
     }
 }
 
-fn failed(_: JsValue) -> ShelfError {
-    ShelfError("refused".to_owned())
+fn failed(error: JsValue) -> ShelfError {
+    let code = js_sys::Reflect::get(&error, &JsValue::from_str("code"));
+    let code = code.ok().and_then(|code| code.as_string());
+    ShelfError(code.unwrap_or_else(|| "refused".to_owned()))
 }
 
 #[async_trait(?Send)]
@@ -162,4 +165,64 @@ impl Keys {
         let done = self.0.takes_back(&version, heard(&backup)?, heard(&kept)?);
         done.await.map_err(|error| code(&error))
     }
+
+    pub async fn standing(&self, people: Vec<String>) -> Result<String, JsValue> {
+        told(self.0.standing(&people).await)
+    }
+
+    pub async fn accepts(&self, person: String) -> Result<(), JsValue> {
+        self.0.accepts(&person).await.map_err(|error| code(&error))
+    }
+
+    pub fn pairings(&self) -> Result<String, JsValue> {
+        told(Ok(self.0.pairings()))
+    }
+
+    #[wasm_bindgen(js_name = asksDevice)]
+    pub async fn asks_device(&self) -> Result<String, JsValue> {
+        told(self.0.asks_device().await)
+    }
+
+    pub async fn agrees(&self, id: String) -> Result<String, JsValue> {
+        told(self.0.agrees(&id).await)
+    }
+
+    pub async fn ends(&self, id: String) -> Result<String, JsValue> {
+        told(self.0.ends(&id).await)
+    }
+
+    #[wasm_bindgen(js_name = goesOn)]
+    pub async fn goes_on(&self) -> Result<String, JsValue> {
+        told(self.0.goes_on().await)
+    }
+
+    pub async fn matches(&self, id: String) -> Result<String, JsValue> {
+        told(self.0.matches(&id).await)
+    }
+
+    #[wasm_bindgen(js_name = missesSecrets)]
+    pub async fn misses_secrets(&self) -> Result<bool, JsValue> {
+        self.0.misses_secrets().await.map_err(|error| code(&error))
+    }
+
+    #[wasm_bindgen(js_name = wasGivenBackup)]
+    pub async fn was_given_backup(&self) -> Result<bool, JsValue> {
+        let given = self.0.was_given_backup().await;
+        given.map_err(|error| code(&error))
+    }
+}
+
+#[wasm_bindgen(js_name = sealsFile)]
+pub fn seals_file(bytes: &[u8]) -> Result<Array, JsValue> {
+    let sealed = files::seals(bytes).map_err(|error| code(&error))?;
+    let opens = JsValue::from_str(&sealed.opens.to_string());
+    Ok(Array::of2(
+        &Uint8Array::from(sealed.bytes.as_slice()),
+        &opens,
+    ))
+}
+
+#[wasm_bindgen(js_name = opensFile)]
+pub fn opens_file(bytes: &[u8], opens: String) -> Result<Vec<u8>, JsValue> {
+    files::opens(bytes, heard(&opens)?).map_err(|error| code(&error))
 }

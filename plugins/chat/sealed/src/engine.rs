@@ -16,6 +16,10 @@ pub enum EngineError {
     NoKey,
     #[error("the others have no key yet, ask what is to be prepared")]
     NotReady,
+    #[error("somebody never opened an encrypted chat")]
+    Absent,
+    #[error("somebody has another identity, ask first")]
+    OtherIdentity,
     #[error("{0}")]
     Library(String),
 }
@@ -24,7 +28,7 @@ impl EngineError {
     #[must_use]
     pub fn code(&self) -> &'static str {
         match self {
-            Self::Store(StoreError::Shelf(_)) => "store",
+            Self::Store(StoreError::Shelf(error)) => error.code(),
             Self::Store(StoreError::Overtaken) => "overtaken",
             Self::Store(StoreError::Stopped) => "stopped",
             Self::Store(StoreError::Torn | StoreError::Record(_)) => "torn",
@@ -32,6 +36,8 @@ impl EngineError {
             Self::WrongKey => "wrongKey",
             Self::NotReady => "notReady",
             Self::NoKey => "noKey",
+            Self::Absent => "absent",
+            Self::OtherIdentity => "otherIdentity",
             Self::Store(StoreError::Library(_)) | Self::Library(_) => "library",
         }
     }
