@@ -3,12 +3,12 @@ import { coalesced } from '../core/coalesced.ts'
 import type { Params } from '../core/session.ts'
 import type { Hit } from './draw/lens.ts'
 import { tileFrames } from './draw/objects.ts'
-import { breaking, filling, fillDown, linesOf, moving, resizing, type Drag } from './drags.ts'
+import { breaking, filling, fillDown, growing, linesOf, moving, resizing, type Drag } from './drags.ts'
 import type { Editing } from './editing.ts'
 import { areaName, cellName, holds, LAST_COL, LAST_ROW, spanned } from './names.ts'
 import type { SheetSession } from './session.ts'
 import type { Stage } from './stage.ts'
-import type { Area, Thing, View } from './types.ts'
+import type { Area, Table, Thing, View } from './types.ts'
 import { cursorOf, zoneAt, type Zone } from './zones.ts'
 
 type Touch = { x: number; y: number; at: number }
@@ -92,6 +92,11 @@ export class Pointer {
     this.drag = null
     drag?.up(event)
     this.stage.dragging = false
+  }
+
+  grow(table: Table): void {
+    this.stage.dragging = true
+    this.drag = growing(this, table)
   }
 
   cancel = (): void => {

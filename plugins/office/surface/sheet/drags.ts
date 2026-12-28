@@ -5,7 +5,7 @@ import type { Hit } from './draw/lens.ts'
 import { areaName, cellName, LAST_COL, LAST_ROW } from './names.ts'
 import type { SheetSession } from './session.ts'
 import type { Stage } from './stage.ts'
-import type { Area } from './types.ts'
+import type { Area, Table } from './types.ts'
 import type { Zone } from './zones.ts'
 
 export type Drag = { move: (hit: Hit, event: PointerEvent) => void; up: (event: PointerEvent) => void }
@@ -87,6 +87,22 @@ export function filling({ stage, session }: Hands): Drag {
       stage.ring([])
       if (areaName(target) === areaName(source)) return
       void session.run('edit.autoFill', { source: areaName(source), target: areaName(target), ...(event.ctrlKey || event.metaKey ? { mode: 'alternate' } : {}) })
+    },
+  }
+}
+
+export function growing({ stage, session }: Hands, { name, range, headerRow, totalRow }: Table): Drag {
+  const [top, left] = range
+  const least = top + Number(headerRow) + Number(totalRow)
+  let to = range
+  return {
+    move: ({ row, col }) => {
+      to = [top, left, Math.max(least, row), Math.max(left, col)]
+      stage.ring([{ area: to, colour: 'rgb(120 120 130)', width: 2 }])
+    },
+    up: () => {
+      stage.ring([])
+      if (areaName(to) !== areaName(range)) void session.run('table.resize', { table: name, range: areaName(to) })
     },
   }
 }

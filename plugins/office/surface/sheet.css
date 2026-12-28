@@ -34,6 +34,8 @@ html.dark:has(.editor.grid) { --tint: #6fd19e; --cell-ring: #6fd19e; }
 .sheet-tabs input { height: 26px; margin: 2px 4px; padding: 0 8px; border: 1px solid var(--tint); border-radius: 4px; background: var(--background); user-select: text; }
 
 .grip { display: none; position: absolute; width: 14px; height: 14px; margin: -7px; border: 2px solid var(--background); border-radius: 50%; background: var(--cell-ring); touch-action: none; z-index: 2; }
+.table-grip { position: absolute; width: 9px; height: 9px; border: solid var(--cell-ring); border-width: 0 3px 3px 0; cursor: nwse-resize; touch-action: none; z-index: 1; }
+.table-grip::after { content: ''; position: absolute; inset: -2px -5px -5px -2px; }
 .grip::after { content: ''; position: absolute; inset: -14px; }
 .list-button { position: absolute; width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 4px; background: var(--background); z-index: 2; }
 .cell-card { position: absolute; width: max-content; max-width: 280px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); box-shadow: 0 6px 18px rgb(0 0 0 / 14%); z-index: 3; }
@@ -107,6 +109,7 @@ input.chart-text { border-color: var(--cell-ring); outline: none; background: va
 
 @media (pointer: coarse) {
   .grip { display: block; }
+  .table-grip::after { inset: -4px -14px -14px -4px; }
   .sheet-tabs { height: 40px; }
   .sheet-tabs [role=tab] { height: 39px; }
 }

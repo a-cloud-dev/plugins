@@ -1,5 +1,6 @@
-import { Film, Play, Repeat, Volume2 } from 'lucide-react'
+import { Film, Play, Repeat, Scissors, Volume2 } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
+import { Amount } from '../../ui/Amount.tsx'
 import { Tick } from '../../ui/Tick.tsx'
 import { button, menu, type Control, type Tab } from '../../ui/ribbon.ts'
 import type { Model } from '../model.ts'
@@ -16,12 +17,13 @@ const VOLUMES: readonly (readonly [number, Words])[] = [
 export const mediaTools = (model: Model): Tab => {
   const clip = (model.state.status.shape?.data.kind ?? {}) as Record<string, unknown>
   const tick = (key: string, held: string, words: Words): Control => ({ kind: 'own', key, words, draw: () => <Tick words={words} on={clip[held] === true} onChange={(on) => model.run({ id: 'media.options', params: { [key]: on }, words })} /> })
+  const fade = (key: string, held: string, words: Words): Control => ({ kind: 'own', key, words, draw: () => <Amount words={words} value={Number(clip[held] ?? 0) / 1000} unit="seconds" step={0.25} least={0} id="media.options" onChoose={(seconds) => model.run({ id: 'media.options', params: { [key]: Math.round(seconds * 1000) }, words })} /> })
   return {
     key: 'mediaTools',
     words: ['Playback', 'Wiedergabe'],
     context: true,
     groups: [
-      { key: 'edit', words: ['Edit', 'Bearbeiten'], icon: Film, blocks: [{ big: button('ui.trim', ['Trim and fade', 'Kürzen und Blenden'], Film) }] },
+      { key: 'edit', words: ['Edit', 'Bearbeiten'], icon: Film, blocks: [{ big: button('ui.trim', ['Trim', 'Kürzen'], Scissors) }, { stack: [fade('fadeIn', 'fadeInMs', ['Fade in', 'Einblenden']), fade('fadeOut', 'fadeOutMs', ['Fade out', 'Ausblenden'])] }] },
       {
         key: 'options',
         words: ['Options', 'Optionen'],

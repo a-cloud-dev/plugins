@@ -1,26 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SlidesSession } from '../session.ts'
 import type { Place } from '../types.ts'
+import { useClip } from './useClip.ts'
 
-type Clip = { id: number; place: Place; type: string; held: boolean; clip: { video: boolean; autoplay: boolean; loopPlay: boolean; rewind: boolean; hideWhileNotPlaying: boolean; fullScreen: boolean; volume: number; trimStartMs: number; trimEndMs: number; fadeInMs: number; fadeOutMs: number } }
+export type Clip = { id: number; place: Place; type: string; held: boolean; clip: { video: boolean; autoplay: boolean; loopPlay: boolean; rewind: boolean; hideWhileNotPlaying: boolean; fullScreen: boolean; volume: number; trimStartMs: number; trimEndMs: number; fadeInMs: number; fadeOutMs: number; durationMs?: number | null } }
 
 function Player({ session, item, size }: { session: SlidesSession; item: Clip; size: readonly [number, number] }) {
   const player = useRef<HTMLVideoElement>(null)
-  const [address, setAddress] = useState<string | null>(null)
   const { place, clip } = item
-  useEffect(() => {
-    let made: string | null = null
-    let left = false
-    void session.engine.call<Uint8Array<ArrayBuffer> | undefined>('clip', item.id).then((bytes) => {
-      if (!bytes || left) return
-      made = URL.createObjectURL(new Blob([bytes], { type: item.type }))
-      setAddress(made)
-    })
-    return () => {
-      left = true
-      if (made) URL.revokeObjectURL(made)
-    }
-  }, [session, item.id])
+  const address = useClip(session, item.id, item.type)
   const timed = () => {
     const now = player.current
     if (!now) return

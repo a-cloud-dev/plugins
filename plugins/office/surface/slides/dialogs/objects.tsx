@@ -1,6 +1,8 @@
 import type { Words } from '../../core/words.ts'
 import { DataGrid, dataOf, rowsOf } from '../../ui/DataGrid.tsx'
-import { amount, check, choice, only, send, type Make } from './send.ts'
+import type { Clip } from '../show/Clips.tsx'
+import { Trimmer, type Cut } from '../Trimmer.tsx'
+import { check, choice, send, type Make } from './send.ts'
 
 const compress: Make = (model) => ({
   words: ['Compress pictures', 'Bilder komprimieren'],
@@ -31,15 +33,24 @@ const chartData: Make = (model) => {
   }
 }
 
-const trim: Make = (model) => {
-  const clip = (model.state.status.shape?.data.kind ?? {}) as { durationMs?: number; trimStartMs?: number; trimEndMs?: number; fadeInMs?: number; fadeOutMs?: number }
-  const most = clip.durationMs ? clip.durationMs / 1000 : 36000
-  const field = (key: string, words: Words) => amount(key, words, { unit: 'seconds', least: 0, most, step: 0.5 })
+const trim: Make = async (model) => {
+  const { state, session } = model
+  const id = state.status.shape?.data.id
+  const item = (await session.engine.call<readonly Clip[] | null>('clips', state.view.slide))?.find((one) => one.id === id)
+  if (!item) return null
+  const { video, trimStartMs, trimEndMs, durationMs } = item.clip
+  const start = JSON.stringify({ start: trimStartMs / 1000, end: trimEndMs / 1000 })
+  const clip = { id: item.id, type: item.type, video, length: (durationMs ?? 0) / 1000 }
+  const words: Words = video ? ['Trim video', 'Video kürzen'] : ['Trim audio', 'Audio kürzen']
   return {
-    words: ['Trim and fade', 'Kürzen und Blenden'],
-    start: { trimStart: (clip.trimStartMs ?? 0) / 1000, trimEnd: (clip.trimEndMs ?? 0) / 1000, fadeIn: (clip.fadeInMs ?? 0) / 1000, fadeOut: (clip.fadeOutMs ?? 0) / 1000 },
-    fields: [field('trimStart', ['Cut off at the start', 'Am Anfang kürzen']), field('trimEnd', ['Cut off at the end', 'Am Ende kürzen']), field('fadeIn', ['Fade in', 'Einblenden']), field('fadeOut', ['Fade out', 'Ausblenden'])],
-    done: (values, changed) => send(model, 'media.options', Object.fromEntries(Object.entries(only(values, changed)).map(([key, value]) => [key, Number(value) * 1000]))),
+    words,
+    start: { cut: start },
+    fields: [{ key: 'cut', words, type: 'own', draw: (value, onChange) => <Trimmer session={session} clip={clip} cut={JSON.parse(String(value)) as Cut} onChange={(cut) => onChange(JSON.stringify(cut))} /> }],
+    done: ({ cut }) => {
+      if (cut === start) return
+      const { start: from, end } = JSON.parse(String(cut)) as Cut
+      return send(model, 'media.options', { id, trimStart: Math.round(from * 1000), trimEnd: Math.round(end * 1000) })
+    },
   }
 }
 

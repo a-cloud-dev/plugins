@@ -9,6 +9,7 @@ import { ErrorCard } from './ErrorCard.tsx'
 import { FilterMenu } from './FilterMenu.tsx'
 import { references } from './formula.ts'
 import { Grips } from './Grips.tsx'
+import { TableGrip } from './TableGrip.tsx'
 import { Menu } from './Menu.tsx'
 import type { Model } from './model.ts'
 import { areaName } from './names.ts'
@@ -165,6 +166,7 @@ export function Grid(props: Props) {
       {writing && written ? <ShapeText key={writing.id} model={model} stage={stage} thing={written} typed={writing.typed} dark={dark} /> : null}
       <Others stage={stage} model={model} />
       <Grips stage={stage} model={model} pointer={pointer} />
+      {model.readOnly ? null : <TableGrip stage={stage} model={model} pointer={pointer} />}
       <Remarks model={model} stage={stage} isFree={!editing.now && !chosen} />
       {state.view.cell.error && !editing.now && !chosen && !frame.menu ? <ErrorCard key={`${state.view.sheet} ${state.view.cell.name}`} model={model} stage={stage} onLeave={() => field.current?.focus({ preventScroll: true })} /> : null}
       {state.view.cell.list && !readOnly ? <ListButton model={model} stage={stage} open={frame.list} onOpen={(list) => change({ list })} /> : null}
