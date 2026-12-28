@@ -70,7 +70,7 @@ export class Together {
   }
 
   relock(set: Turn, back: Turn): Promise<Relocked> {
-    const room = { desk: this.desk, shelf: this.shelf, roster: this.roster, flushed: async () => this.on && (await this.flush()), version: () => this.version, stored: (version: string) => ((this.version = version), this.wholeMark()), whole: () => this.whole() }
+    const room = { desk: this.desk, shelf: this.shelf, roster: this.roster, flushed: async () => this.on && (await this.flush()), version: () => this.version, stored: (version: string) => ((this.version = version), this.wholeMark()), whole: () => this.whole(), stop: () => this.stop() }
     return this.stopped ? Promise.resolve('off') : this.line.run(() => relocked(room, set, back)).catch(() => (this.stop(), 'failed'))
   }
 

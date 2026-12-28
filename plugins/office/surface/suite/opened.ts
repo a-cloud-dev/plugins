@@ -66,7 +66,9 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
       const saving = new Saving(surface, { name: file.name, bytes: (name) => kept(session, name), losses: () => lost(engine, before, password), settled: () => session.settled() }, file.writable)
       const editsOf = ({ edits, revision }: BaseView) => edits ?? revision
       session.onHalf = (isHalf) => saving.half(isHalf)
-      const live = await joined({ surface, session, saving, file, onLocked: () => (engine.stop(), again()) })
+      const reopen = () => (engine.stop(), again())
+      saving.onStuck = reopen
+      const live = await joined({ surface, session, saving, file, onLocked: reopen })
       joining.current = live
       running.crashed = () => (live ? (live.live.stop(), again()) : void open(session.lock.get().word ?? undefined).catch(unreached))
       let edits = editsOf(session.store.get().view)

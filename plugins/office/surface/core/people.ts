@@ -141,6 +141,7 @@ export class Person {
   works = 0
   shutOut = 0
   lock: string | null = null
+  fails = new Set<string>()
   isCut = false
   live: Together
   private agreed: string[]
@@ -170,7 +171,15 @@ export class Person {
 
   protect(lock: string | null): Promise<string> {
     const { lock: before } = this
-    return this.live.relock(async () => void (this.lock = lock), async () => void (this.lock = before))
+    const turn = (name: string, to: string | null) => async () => {
+      if (!this.fails.has('back') || name !== 'back') this.lock = to
+      this.breaks(name)
+    }
+    return this.live.relock(turn('set', lock), turn('back', before))
+  }
+
+  private breaks(step: string): void {
+    if (this.fails.has(step)) throw new Error(`${step} broke`)
   }
 
   quietly(word: string): void {
@@ -215,6 +224,7 @@ export class Person {
       return null
     }
     const renew: Desk['renew'] = async (bytes, alone) => {
+      this.breaks('renew')
       if (lockOf(bytes) !== null && lockOf(bytes) !== this.lock) throw new Error('the password is incorrect')
       this.lock = lockOf(bytes)
       this.renewed += 1
@@ -222,7 +232,7 @@ export class Person {
       this.words = this.apply(words, this.diff(alone ? this.filed : this.agreed, this.words))
       this.agreed = this.filed = words
     }
-    return { run, renew, agreed: async (sent) => lockedAs(this.lock, sent && this.sent ? this.sent : this.agreed) }
+    return { run, renew, agreed: async (sent) => (this.breaks('agreed'), lockedAs(this.lock, sent && this.sent ? this.sent : this.agreed)) }
   }
 
   private shelf(): Shelf {

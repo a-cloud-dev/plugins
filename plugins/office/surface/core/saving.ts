@@ -1,7 +1,7 @@
 import type { Json } from '@a-cloud/ui/protocol'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { copiedAs, type Loss } from './keeping.ts'
-import type { Relocked, Turn } from './relock.ts'
+import { turned, type Relocked, type Turn } from './relock.ts'
 import type { Bytes, Kept } from './roles.ts'
 import { Store } from './store.ts'
 
@@ -19,6 +19,7 @@ const AGAIN_MS = 15_000
 export class Saving {
   readonly store: Store<Shown>
   live: { readonly on: boolean; readonly parting: unknown; save: () => Promise<string>; relock: (set: Turn, back: Turn) => Promise<Relocked>; outside: (version: string) => void } | null = null
+  onStuck: () => void = () => undefined
   private changedAt = 0
   private typed = 0
   private freeAt = 0
@@ -116,10 +117,15 @@ export class Saving {
   }
 
   async relock(set: Turn, back: Turn): Promise<Relocked> {
-    await this.now()
-    await this.check()
-    if (this.store.get().state !== 'saved') return 'failed'
+    const isCalm = await this.now()
+      .then(() => this.check())
+      .then(
+        () => true,
+        () => false,
+      )
+    if (!isCalm || this.store.get().state !== 'saved') return 'failed'
     const done = (await this.live?.relock(set, back)) ?? 'off'
+    if (done === 'stuck') return this.stuck()
     if (done !== 'off') return done
     const work = this.alone(set, back)
     this.running = work.then(() => undefined)
@@ -129,14 +135,18 @@ export class Saving {
   private async alone(set: Turn, back: Turn): Promise<Relocked> {
     this.store.set({ state: 'saving' })
     this.again = false
-    await set()
-    const { outcome } = await this.put(await this.work.bytes(this.work.name))
-    const isKept = outcome === 'saved'
-    if (!isKept) await back()
+    const { outcome } = await turned({ set, back, bytes: () => this.work.bytes(this.work.name), store: (bytes) => this.put(bytes) })
+    if (outcome === 'stuck') return this.stuck()
     if (outcome === 'gone') this.close()
     else this.store.set({ state: outcome === 'conflict' ? 'conflict' : 'saved' })
     if (this.again) this.changed()
-    return isKept ? 'saved' : 'failed'
+    return outcome === 'saved' ? 'saved' : 'failed'
+  }
+
+  private stuck(): Relocked {
+    this.clash()
+    this.onStuck()
+    return 'failed'
   }
 
   clash(): void {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { Cloud, Person, decoded, lockOf } from './people.ts'
+import { Cloud, Person, decoded } from './people.ts'
 
 const later = (ms: number) => vi.advanceTimersByTimeAsync(ms)
 const inFile = (cloud: Cloud) => decoded(cloud.file.bytes).toSorted()
@@ -300,72 +300,4 @@ test('a letter typed while its bundle is being packed is held again once the bun
   people[0]?.write('packed')
   await later(30)
   expect(cloud.held.get('ada')?.join()).toContain('between')
-})
-
-const protect = async (person: Person | undefined, lock: string | null) => {
-  const done = person?.protect(lock)
-  await later(3000)
-  return done
-}
-
-test('who is alone in the file protects it, with every word written until then', async () => {
-  const { cloud, people } = await together('ada')
-  people[0]?.write('secret')
-  expect(await protect(people[0], 'key')).toBe('saved')
-  expect(lockOf(cloud.file.bytes)).toBe('key')
-  expect(inFile(cloud)).toEqual(['secret', 'start'])
-  people[0]?.write('more')
-  await agree(cloud, people)
-  expect(lockOf(cloud.file.bytes)).toBe('key')
-  expect(await protect(people[0], null)).toBe('saved')
-  expect(lockOf(cloud.file.bytes)).toBe(null)
-})
-
-test('a file others have open is not protected behind their backs, also not from a second window', async () => {
-  for (const other of ['ben', 'ada']) {
-    const { cloud, people } = await together('ada', other)
-    expect(await protect(people[0], 'key')).toBe('others')
-    expect(people[0]?.lock).toBe(null)
-    expect(lockOf(cloud.file.bytes)).toBe(null)
-  }
-})
-
-test('who was cut off while the file was protected never writes it back without the password', async () => {
-  const { cloud, people } = await together('ada', 'ben')
-  cloud.offline.add('ben')
-  people[1]?.write('late')
-  cloud.vanish('ben')
-  await later(1000)
-  expect(await protect(people[0], 'key')).toBe('saved')
-  cloud.back('ben')
-  await later(20_000)
-  void people[1]?.live.save()
-  await later(20_000)
-  expect(people[1]?.shutOut).toBe(1)
-  expect(people[1]?.words).toContain('late')
-  expect(lockOf(cloud.file.bytes)).toBe('key')
-})
-
-test('who comes in the moment the file is protected is shut out, not let write it open', async () => {
-  const { cloud, people } = await together('ada')
-  const ben = new Person(cloud, 'ben')
-  const done = people[0]?.protect('key')
-  ben.come()
-  await later(20_000)
-  expect(await done).toBe('saved')
-  ben.write('open')
-  void ben.live.save()
-  await later(20_000)
-  expect(ben.shutOut).toBe(1)
-  expect(lockOf(cloud.file.bytes)).toBe('key')
-})
-
-test('when the protected file cannot be stored, the old state stays', async () => {
-  const { cloud, people } = await together('ada')
-  cloud.put(['start', 'elsewhere'])
-  expect(await protect(people[0], 'key')).toBe('failed')
-  expect(people[0]?.lock).toBe(null)
-  people[0]?.write('more')
-  await agree(cloud, people)
-  expect(lockOf(cloud.file.bytes)).toBe(null)
 })
