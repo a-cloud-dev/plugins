@@ -36,7 +36,9 @@ function linesOf(kind: Kind, report: Report, project: string, t: Text): Line[] {
 }
 
 export function tableOf(kind: Kind, report: Report, project: string, t: Text): Pick<Table, 'columns' | 'rows'> {
-  const lines = linesOf(kind, report, project, t)
+  const made = linesOf(kind, report, project, t)
+  const isFilled = (at: number) => made.some((line) => line.parts[at]?.shown !== '')
+  const lines = made.map((line) => ({ ...line, parts: line.parts.filter((_, at) => isFilled(at)) }))
   return {
     columns: [{ key: 'title', title: t(`prj.report.first.${kind}`), grow: true }, ...(lines[0]?.parts ?? []).map((part, index) => ({ key: part.key, title: t(`prj.report.col.${part.key}`), hideOnNarrow: index > 0, align: 'end' as const }))],
     rows: lines.map((line) => ({ id: line.id, cells: [line.title, ...line.parts.map((part) => part.shown ?? decimal(rounded(part.value), t))], ...(line.to ? { to: line.to as `/${string}` } : {}) })),

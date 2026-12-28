@@ -137,6 +137,49 @@ fn a_burndown_falls_on_the_day_the_work_was_done() {
 }
 
 #[test]
+fn a_burndown_leaves_out_what_was_done_before_the_start() {
+    both(|mut there| {
+        let sprint = read(there.app.post("/PIER/sprints", &json!({})))["id"].clone();
+        let (start, end) = (there.day, there.day + 5 * DAY);
+        let before = there.day - 3 * DAY;
+        there.sql(&format!(
+            r#"UPDATE "sprint" SET "state" = 'active', "starts_at" = {start}, "ends_at" = {end}, "committed_points" = 3"#
+        ));
+        there.sql(&format!(
+            r#"UPDATE "issue" SET "sprint_id" = {sprint}, "resolved_at" = {before}"#
+        ));
+        let address = format!("/PIER/reports?kind=burndown&sprint={sprint}");
+        let report = there.get(&address);
+        let first = &report["burndown"][0];
+        assert_eq!(report["sprintEarly"], json!({"issues": 1, "points": 3.0}));
+        assert_eq!(
+            [&first["remaining"], &first["ideal"], &first["done"]],
+            [&json!(0.0), &json!(0.0), &json!(0.0)]
+        );
+    });
+}
+
+#[test]
+fn a_finished_sprint_without_a_start_begins_with_its_first_finished_issue() {
+    both(|mut there| {
+        let sprint = read(there.app.post("/PIER/sprints", &json!({})))["id"].clone();
+        let end = there.day + DAY - 1;
+        there.sql(&format!(
+            r#"UPDATE "sprint" SET "state" = 'closed', "starts_at" = NULL, "ends_at" = {end}, "completed_at" = {end}"#
+        ));
+        let done = there.day - 2 * DAY;
+        there.sql(&format!(
+            r#"UPDATE "issue" SET "sprint_id" = {sprint}, "resolved_at" = {done}"#
+        ));
+        let address = format!("/PIER/reports?kind=burndown&sprint={sprint}");
+        let report = there.get(&address);
+        assert_eq!(report["sprintEarly"]["issues"], 0);
+        assert_eq!(report["burndown"][0]["done"], 3.0);
+        assert!(report["burndown"].as_array().unwrap().len() >= 3);
+    });
+}
+
+#[test]
 fn the_weeks_of_a_dashboard_end_with_the_day_on_the_wall() {
     both(|mut there| {
         for kind in ["trend", "age"] {

@@ -43,7 +43,7 @@ export function boardColumns(view: View) {
     title: titled(column),
     signal: statusSignal(view.config.statuses.find((status) => status.id === column.statusIds[0]), view.config.statuses),
     limit: column.wipLimit ?? undefined,
-    add: view.canEdit ? `${view.t('prj.issue.create')}: ${column.name}` : undefined,
+    add: view.canEdit ? view.t('prj.issue.create') : undefined,
   }))
 }
 

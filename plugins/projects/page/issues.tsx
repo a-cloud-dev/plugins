@@ -25,9 +25,11 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
   const selected = panel?.detail.issue.key
   const closed = listAddress(path, { q, offset, keep })
   const back = listAddress(path, { q, offset, keep, issue: selected })
+  const kinds = config.types.filter((type) => asking.read.chosen.type.includes(type.name))
+  const kind = kinds.length === 1 ? String(kinds[0]!.id) : undefined
   const canEdit = project.role >= ROLE.member && !project.archived
   return (
-    <Shell frame={frame} title={project.name} active="issues" back={back} current={project} finding={asking.finding} creating={creating} onCreating={setCreating}>
+    <Shell frame={frame} title={project.name} active="issues" back={back} current={project} finding={asking.finding} kind={kind} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="issues" back={back} />
       <IssueList
         {...{ path, found, canEdit, selected, asking }}
@@ -40,7 +42,7 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
         bulk={(chosen) => <BulkBar {...chosen} project={project} projects={frame.projects} config={config} people={people} />}
         empty={
           <Empty icon={q === '' ? 'task' : 'search'} title={t(q === '' ? 'prj.list.none' : 'prj.list.empty')} body={t(q === '' ? 'prj.list.noneBody' : 'prj.list.emptyBody')}>
-            {canEdit ? <Button variant="filled" onPress={() => setCreating({})}>{t('prj.issue.create')}</Button> : null}
+            {canEdit ? <Button variant="filled" onPress={() => setCreating({ kind })}>{t('prj.issue.create')}</Button> : null}
           </Empty>
         }
       />

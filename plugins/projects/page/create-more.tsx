@@ -35,9 +35,9 @@ export function Choices({ projects, project, types, type, levels, security, onPr
   )
 }
 
-type CreateMoreProps = { priority: string; onPriority: (priority: string) => void; more: More; sprints: Config['sprints'] | null; sprint: string; epics: Epic[] | null; labels: string[] | null; needs: string[]; onChange: (more: More) => void; children: ReturnType<typeof Needed> }
+type CreateMoreProps = { priority: string; onPriority: (priority: string) => void; more: More; sprints: Config['sprints'] | null; sprint: string; epics: Epic[] | null; labels: string[] | null; needs: string[]; onChange: (more: More) => void; onFiles?: (picked: { id: string }[]) => void; children: ReturnType<typeof Needed> }
 
-export function CreateMore({ priority, onPriority, more, sprints, sprint, epics, labels, needs, onChange, children }: CreateMoreProps) {
+export function CreateMore({ priority, onPriority, more, sprints, sprint, epics, labels, needs, onChange, onFiles, children }: CreateMoreProps) {
   const t = useText()
   const [open, setOpen] = useState(false)
   const set = (changes: Partial<More>) => onChange({ ...more, ...changes })
@@ -51,7 +51,7 @@ export function CreateMore({ priority, onPriority, more, sprints, sprint, epics,
       {needs.includes('dueDate') ? null : <DateField label={t('prj.field.dueDate')} value={more.dueDate} onChange={(dueDate) => set({ dueDate })} />}
       {needs.includes('points') ? null : <TextField label={t('prj.field.points')} maxLength={8} value={more.points} onChange={(points) => set({ points })} />}
       {children}
-      <FileField label={t('prj.attachments')} multiple onChange={(picked) => set({ files: picked.map((file) => file.id) })} />
+      {onFiles ? <FileField label={t('prj.attachments')} multiple onChange={onFiles} /> : null}
     </>
   )
 }

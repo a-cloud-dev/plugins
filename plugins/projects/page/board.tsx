@@ -64,14 +64,15 @@ export function ProjectBoard({ frame, project, config, boards, board: lean, quic
     const error = await create(summary, { statusId, sprintId: target?.id })
     setRefused(error === '' ? '' : t('prj.refused.created', { error, summary }))
   }
+  const kinds = config.types.filter((type) => choice.types.includes(type.name))
   const narrow = (at: number, on: boolean) => void visit('get', boardAddress(project.key, { ...which, quick: on ? [...quick, at].sort((a, b) => a - b) : quick.filter((entry) => entry !== at) }))
   const groups = GROUPS.filter((value) => value !== 'query' || setup.settings.lanes.length > 0)
   const finding = useNarrowing(text, setText)
   return (
-    <Shell frame={frame} title={project.name} active="board" back={back} current={project} finding={finding} creating={creating} onCreating={setCreating}>
+    <Shell frame={frame} title={project.name} active="board" back={back} current={project} finding={finding} kind={kinds.length === 1 ? String(kinds[0]!.id) : undefined} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="board" back={back} />
       <Row gap={2} wrap={!isNarrow}>
-        <BoardFilter options={optionsOf(board.issues, types)} choice={choice} me={frame.me} onChange={choose} ready={setup.settings.quickFilters.map((filter) => filter.name)} quick={quick} onQuick={narrow} />
+        <BoardFilter options={optionsOf(board.issues, types)} choice={choice} me={frame.me} onChange={choose} ready={setup.settings.quickFilters.map((filter) => filter.name)} quick={quick} onQuick={narrow} tight={selected !== undefined} />
         {isNarrow ? null : <Spacer />}
         <BoardTools project={project} config={config} boards={boards} board={board} back={back} target={target} chosen={sprint ? chosen : ALL} onSprint={setChosen} groups={groups} grouping={grouping} onGroup={setGroup} tight={selected !== undefined} />
       </Row>
