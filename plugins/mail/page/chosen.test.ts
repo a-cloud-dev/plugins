@@ -1,27 +1,27 @@
 import { expect, test } from 'vitest'
 import { found, list, mail, message, open, row } from './testkit.ts'
 
-test('a phone shows only the tabs above the list until something is ticked', async () => {
+test('a phone shows only the tabs above the list, and the bar of the chosen in their place', async () => {
   const page = await mail({ tabs: [{ name: 'promotions', unread: 2 }] })
   expect(page.all('ToggleChip')).toHaveLength(1)
   await page.resize(true)
   expect([page.all('Tabs').length, page.all('ToggleChip').length, page.all('Button').filter((one) => one.children.includes('Select all')).length]).toEqual([1, 0, 0])
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'choose', data: { id: '5' } })
-  expect(page.all('Tabs')).toHaveLength(0)
+  expect(page.find('SelectionBar').props.count).toBe(1)
   await page.fire(page.find('SelectionBar'), 'clear', null)
-  expect(page.all('Tabs')).toHaveLength(1)
+  expect(page.find('SelectionBar').props.count).toBe(0)
 })
 
 test('chosen mails stand in the bar of the kit, which can choose all that are listed', async () => {
   const page = await mail({}, () => ({ value: {} }))
-  expect(page.all('SelectionBar')).toHaveLength(0)
+  expect(page.find('SelectionBar').props.count).toBe(0)
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'choose', data: { id: '5' } })
   expect(page.find('SelectionBar').props).toMatchObject({ count: 1, total: 2 })
   await page.fire(page.find('SelectionBar'), 'all', null)
   expect(page.find('SelectionBar').props.count).toBe(2)
   await page.press(page.find('IconButton', 'Archive'))
   expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'archive', talks: ['5', '6'] } })
-  expect(page.all('SelectionBar')).toHaveLength(0)
+  expect(page.find('SelectionBar').props.count).toBe(0)
 })
 
 test('the menu of chosen mails offers only the star that changes something', async () => {
@@ -41,7 +41,7 @@ test('a key asks for a label without choosing a mail or moving the list', async 
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'lead', data: '' })
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'l' })
   expect(page.find('Dialog').props.title).toBe('Label')
-  expect([page.all('Tabs').length, page.all('SelectionBar').length]).toEqual([1, 0])
+  expect([page.all('Tabs').length, page.find('SelectionBar').props.count]).toEqual([1, 0])
 })
 
 test('changing everything tells why it stopped', async () => {

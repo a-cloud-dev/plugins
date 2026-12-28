@@ -54,6 +54,19 @@ function hearKeys(tell: Tell): void {
   })
 }
 
+function comeBack(list: HTMLElement, current: () => HTMLElement | undefined): void {
+  let isAway = false
+  list.addEventListener('focusout', (event) => {
+    isAway = event.relatedTarget === null
+  })
+  list.addEventListener('focusin', () => {
+    isAway = false
+  })
+  addEventListener('focus', () => {
+    if (isAway) current()?.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true })
+  })
+}
+
 function followWidth(): void {
   const size = () => document.documentElement.classList.toggle('narrow', innerWidth < NARROW)
   addEventListener('resize', size)
@@ -117,6 +130,7 @@ export default function draw(surface: SurfaceArea<ListData>): void {
   list.addEventListener('focusin', (event) => {
     if (!surface.data.led && event.target instanceof Element && event.target.matches('.main:focus-visible')) tell('lead')
   })
+  comeBack(list, () => shown.get(surface.data.current)?.line)
   followWidth()
   hearKeys(tell)
   hearHold(list, () => surface.data, tell)
