@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::thread;
 
 use serde_json::Value;
 
@@ -88,13 +89,25 @@ fn faults<File: Tried>(kind: &str, command: &Value, derived: &Value) -> Done<Vec
 pub fn everything<File: Tried>(commands: &str) -> Done {
     let mut all: Value = serde_json::from_str(commands).map_err(|error| error.to_string())?;
     let derived = all["derived"].take();
-    let mut found = Vec::new();
-    for (kind, commands) in all.as_object().into_iter().flatten() {
-        for command in commands.as_array().into_iter().flatten() {
-            let faults = faults::<File>(kind, command, &derived[kind]);
-            found.extend(faults.unwrap_or_else(|error| vec![error]));
-        }
-    }
+    let tried = |(kind, commands): (&String, &Value)| {
+        let commands = commands.as_array().into_iter().flatten();
+        let faults = |command| faults::<File>(kind, command, &derived[kind]);
+        let found =
+            commands.flat_map(|command| faults(command).unwrap_or_else(|error| vec![error]));
+        found.collect::<Vec<_>>()
+    };
+    let kinds = all.as_object().ok_or("the list names no kind")?;
+    let found: Vec<String> = thread::scope(|scope| {
+        let tried = &tried;
+        let running: Vec<_> = kinds
+            .iter()
+            .map(|one| scope.spawn(move || tried(one)))
+            .collect();
+        let joined = running
+            .into_iter()
+            .map(|run| run.join().unwrap_or_else(|_| vec!["panicked".into()]));
+        joined.flatten().collect()
+    });
     if found.is_empty() {
         return Ok(());
     }

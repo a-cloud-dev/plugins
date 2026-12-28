@@ -195,3 +195,6 @@ impl Engine {
             .map_err(|error| JsError::new(&error))
     }
 }
+
+#[cfg(test)]
+mod round;
