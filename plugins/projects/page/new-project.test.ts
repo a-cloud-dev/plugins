@@ -28,7 +28,7 @@ test('a new project asks for a name and one of two ways to work, each with a pic
   expect(fields(page)).not.toContain('Key')
   expect(page.all('Select').map((select) => select.props.label)).not.toEqual(expect.arrayContaining(['Template']))
   expect(tile(page, 'Board').props).toMatchObject({ selected: true, lines: 2, description: 'Work flows through columns.', leading: [{ kind: 'picture', asset: 'way-board.webp' }] })
-  expect(tile(page, 'Board with sprints').props).toMatchObject({ selected: false, lines: 2, description: 'Work is planned in rounds of two weeks.', leading: [{ kind: 'picture', asset: 'way-sprints.webp' }] })
+  expect(tile(page, 'Board with sprints').props).toMatchObject({ selected: false, lines: 2, description: 'Planned in rounds of two weeks.', leading: [{ kind: 'picture', asset: 'way-sprints.webp' }] })
   expect(texts(page)).not.toContain('Work flows through columns.')
   await page.change(page.find('TextField', 'Name'), 'New harbour')
   await page.press(tile(page, 'Board with sprints'))

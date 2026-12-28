@@ -161,7 +161,7 @@ export const kinds: Texts = {
     purchasing: ['Requests that are approved, ordered and received.', 'Bedarf, der freigegeben, bestellt und geliefert wird.'],
     requests: ['What others ask of the team, and who waits for whom.', 'Was andere vom Team brauchen, und wer auf wen wartet.'],
     sales: ['Deals from the first contact until they are won or lost.', 'Aufträge vom ersten Kontakt bis gewonnen oder verloren.'],
-    scrum: ['Work is planned in rounds of two weeks.', 'Die Arbeit wird in Runden von zwei Wochen geplant.'],
+    scrum: ['Planned in rounds of two weeks.', 'Geplant in Runden von zwei Wochen.'],
     tasks: ['A plain list from to do to done.', 'Eine schlichte Liste von offen bis erledigt.'],
   },
 }
