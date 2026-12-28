@@ -111,7 +111,10 @@ function blockOf(block: Block, hands: Hands): HTMLElement | null {
     const table = block.table ? gridOf(block.table, hands) : null
     if (table && isFromRight(block)) table.dir = 'rtl'
     if (block.align) table?.classList.add(block.align)
-    return table
+    if (!table || block.table?.layout) return table
+    const held = made('div', 'wide')
+    held.append(table)
+    return held
   }
   const words = (block.spans ?? []).map((span) => spanOf(span, hands))
   if (block.kind === 'image') {

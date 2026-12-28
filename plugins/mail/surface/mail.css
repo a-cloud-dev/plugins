@@ -27,7 +27,13 @@ table.right { margin-inline: auto 0; }
 .stacked > tbody > tr, .stacked > tbody > tr > td { display: block; width: auto !important; }
 td, th { padding: 0; text-align: start; font-weight: inherit; vertical-align: top; }
 th { font-weight: 650; }
+.wide { overflow-x: auto; margin: 0 0 10px; }
+.wide > table { margin-bottom: 0; overflow-wrap: break-word; }
 .lined td, .lined th { padding: 5px 9px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+@media (max-width: 600px) {
+  td > .wide { width: 0; min-width: 100%; }
+  table:has(.wide) { width: 100% !important; }
+}
 .quote { margin: 0 0 10px; padding-inline-start: 12px; border-inline-start: 2px solid color-mix(in srgb, currentColor 25%, transparent); }
 .quote > :last-child { margin-bottom: 0; }
 summary { display: inline-grid; place-items: center; width: 34px; height: 18px; margin: 4px 0 8px; font-weight: 700; line-height: 1; letter-spacing: 1px; list-style: none; cursor: pointer; border-radius: var(--radius-md); color: var(--muted-foreground); background: var(--muted); }
