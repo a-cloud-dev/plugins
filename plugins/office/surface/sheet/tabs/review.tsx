@@ -7,7 +7,7 @@ export const review = ({ state, frame }: Model): Tab => ({
   words: ['Review', 'Überprüfen'],
   groups: [
     { key: 'proofing', words: ['Proofing', 'Dokumentprüfung'], icon: BarChart2, blocks: [{ big: button('ui.spelling', ['Spelling', 'Rechtschreibung'], SpellCheck, { on: () => frame.pane === 'spelling' }) }, { big: button('ui.statistics', ['Workbook statistics', 'Arbeitsmappen\u00ADstatistik'], BarChart2) }] },
-    { key: 'accessibility', words: ['Accessibility', 'Barrierefreiheit'], icon: PersonStanding, blocks: [{ big: button('ui.accessibility', ['Check accessibility', 'Barrierefreiheit prüfen'], PersonStanding) }] },
+    { key: 'accessibility', words: ['Accessibility', 'Barrierefreiheit'], icon: PersonStanding, blocks: [{ big: button('ui.accessibility', ['Check accessibility', 'Barrierefreiheit prüfen'], PersonStanding, { on: () => frame.pane === 'accessibility' }) }] },
     {
       key: 'comments',
       words: ['Comments', 'Kommentare'],

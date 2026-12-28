@@ -1,4 +1,6 @@
 import type { Model, Pane } from '../model.ts'
+import { Accessible } from './Accessible.tsx'
+import { Described } from './Described.tsx'
 import { Comments } from './Comments.tsx'
 import { Fields } from './Fields.tsx'
 import { Find } from './Find.tsx'
@@ -20,6 +22,8 @@ export function Side({ model, onChange }: { model: Model; onChange: (pane: Pane 
   if (pane === 'rules') return <Rules model={model} onClose={close} />
   if (pane === 'watched') return <Watched model={model} onClose={close} />
   if (pane === 'spelling') return <Spelling model={model} onClose={close} />
+  if (pane === 'accessibility') return <Accessible model={model} onClose={close} />
+  if (pane === 'altText') return <Described model={model} onClose={close} />
   if (pane === 'format') return <Format model={model} onClose={close} />
   return null
 }

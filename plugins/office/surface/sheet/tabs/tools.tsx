@@ -1,4 +1,4 @@
-import { BarChart3, Database, Eraser, Expand, Eye, Layers, LayoutTemplate, ListX, Minimize2, Move, PaintBucket, Palette, Plus, RefreshCw, Rows3, Shapes, Sigma, Table, TableProperties, Tag, Trash2, Type, Undo2 } from 'lucide-react'
+import { BarChart3, Database, Eraser, Expand, Eye, Layers, LayoutTemplate, ListX, Minimize2, Move, PaintBucket, Palette, Plus, RefreshCw, Rows3, Shapes, Sigma, Subtitles, Table, TableProperties, Tag, Trash2, Type, Undo2 } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { colourEntry } from '../../ui/look.tsx'
 import { NameBox } from '../../ui/NameBox.tsx'
@@ -52,6 +52,7 @@ const PALETTES: readonly (readonly [string, Words])[] = [
 
 const removal = ({ state }: Model): Group => ({ key: 'delete', words: ['Delete', 'Löschen'], icon: Trash2, blocks: [{ big: button('object.delete', ['Delete', 'Löschen'], Trash2, { params: { ...state.chosen } }) }] })
 const ADJUST: Group = { key: 'adjust', words: ['Adjust', 'Anpassen'], icon: Minimize2, blocks: [{ big: button('ui.compress', ['Compress pictures', 'Bilder komprimieren'], Minimize2) }] }
+const described: Group = { key: 'accessibility', words: ['Accessibility', 'Barrierefreiheit'], icon: Subtitles, blocks: [{ big: button('ui.altText', ['Alt text', 'Alternativtext'], Subtitles) }] }
 const size: Group = { key: 'size', words: ['Size', 'Größe'], icon: Expand, blocks: [{ big: button('ui.objectSize', ['Size and properties', 'Größe und Eigenschaften'], Expand) }] }
 
 export function chartTools(model: Model): Tab {
@@ -92,6 +93,7 @@ export function chartTools(model: Model): Tab {
       { key: 'data', words: ['Data', 'Daten'], icon: Database, blocks: [{ big: button('chart.switchRowColumn', ['Switch row and column', 'Zeile/Spalte tauschen'], Undo2, { params: { chart } }) }, { big: button('ui.chartData', ['Select data', 'Daten auswählen'], Database) }] },
       { key: 'type', words: ['Type', 'Typ'], icon: BarChart3, blocks: [{ big: menu('chart.changeType', ['Change chart type', 'Diagrammtyp ändern'], BarChart3, CHART_KINDS.map(({ type, subtype, words, icon }) => ({ id: 'chart.changeType', params: { chart, type, ...(subtype ? { subtype } : {}) }, words, icon }))) }] },
       { key: 'move', words: ['Location', 'Ort'], icon: Move, blocks: [{ big: button('ui.moveChart', ['Move chart', 'Diagramm verschieben'], Move) }] },
+      described,
       arrange(model),
       size,
       removal(model),
@@ -119,7 +121,7 @@ export function objectTools(model: Model): Tab {
       },
     ],
   }
-  return { key: 'objectTools', words: equation ? ['Equation', 'Formel'] : shape ? ['Shape Format', 'Formformat'] : ['Picture Format', 'Bildformat'], context: true, groups: [...(chosen?.kind === 'image' ? [ADJUST] : []), ...(shape && thing?.shape !== 'WordArt' ? [looks] : []), arrange(model), size, removal(model)] }
+  return { key: 'objectTools', words: equation ? ['Equation', 'Formel'] : shape ? ['Shape Format', 'Formformat'] : ['Picture Format', 'Bildformat'], context: true, groups: [...(chosen?.kind === 'image' ? [ADJUST] : []), ...(shape && thing?.shape !== 'WordArt' ? [looks] : []), ...(equation ? [] : [described]), arrange(model), size, removal(model)] }
 }
 
 export const pivotTools = (model: Model): Tab => ({
