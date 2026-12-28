@@ -73,7 +73,7 @@ export const issue: Texts = {
   comment: {
     add: ['Add a comment', 'Kommentar hinzufügen'],
     answer: ['Reply', 'Antworten'],
-    react: ['React', 'Reagieren'],
+    write: ['Comment', 'Kommentieren'],
     audience: ['Who can read the comment', 'Wer den Kommentar lesen kann'],
     edit: ['Edit comment', 'Kommentar bearbeiten'],
     edited: ['edited', 'bearbeitet'],
@@ -82,14 +82,6 @@ export const issue: Texts = {
     'only.0': ['For everyone in the project', 'Für alle im Projekt'],
     'only.2': ['Only members', 'Nur Mitglieder'],
     'only.3': ['Only administrators', 'Nur Administratoren'],
-  },
-  reaction: {
-    agree: ['Agree', 'Zustimmung'],
-    done: ['Done', 'Erledigt'],
-    laugh: ['Funny', 'Lustig'],
-    look: ['Looking into it', 'Ich sehe es mir an'],
-    love: ['Love it', 'Gefällt mir sehr'],
-    party: ['Celebrate', 'Feiern'],
   },
   comments: {
     '': ['Comments', 'Kommentare'],

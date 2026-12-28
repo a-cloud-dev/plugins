@@ -18,7 +18,7 @@ test('the status of a subtask changes in the list of its issue', async () => {
 test('files are attached together once all have arrived', async () => {
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
 
-  await page.press(page.find('Button', 'Add file'))
+  await page.fire(page.find('Menu', 'Add'), 'choose', 'files')
   const [first, second] = [{ id: 'up-1', name: 'plan.pdf', size: 9 }, { id: 'up-2', name: 'map.pdf', size: 9 }]
   await page.fire(page.find('FileField', 'Add file'), 'change', [first])
   await page.fire(page.find('FileField', 'Add file'), 'change', [first, second])
@@ -116,15 +116,17 @@ test('an answer stands below its comment, a reaction is given and taken back', a
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel: { ...panel, detail: { ...detail, comments } } } })
 
   expect(page.all('Text').filter((text) => text.children?.join('') === '\u2003')).toHaveLength(1)
-  await page.change(page.find('ToggleChip', '👍 1'), false)
-  await page.fire(page.all('Menu').find((menu) => menu.props.label === 'React')!, 'choose', '🎉')
-  await page.press(page.all('Button').find((button) => button.children?.join('') === 'Reply')!)
+  const first = page.all('Reactions').find(({ props }) => props.given.length > 0)
+  expect(first!.props.given).toEqual([{ sign: '👍', people: ['Maya'], count: 1, mine: true }])
+  await page.fire(first!, 'react', { sign: '👍', given: false })
+  await page.fire(first!, 'react', { sign: '🦭', given: true })
+  await page.press(page.all('Button').find((button) => button.children?.join('') === 'Reply' && button.props.variant === 'quiet')!)
   const body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Yes' }] }] }
   await page.fire(page.find('RichText', 'Reply'), 'save', body)
 
   const sent = page.visits.filter((visit) => visit.method !== 'get')
   expect(sent[0]).toMatchObject({ method: 'put', path: '/comments/1/reaction', data: { sign: '👍', given: false } })
-  expect(sent[1]).toMatchObject({ method: 'put', data: { sign: '🎉', given: true } })
+  expect(sent[1]).toMatchObject({ method: 'put', data: { sign: '🦭', given: true } })
   expect(sent[2]).toMatchObject({ method: 'post', data: { body } })
   expect(sent[2]!.path).toMatch(/answers$/)
   page.close()
@@ -146,7 +148,7 @@ test('an issue is linked to a web page, whose address may miss its beginning', a
   const page = await openPage({ view: 'ProjectBoard', data: { ...board, panel: { ...panel, detail: { ...detail, webLinks: [link] } } } })
   const row = page.all('ListItem').find((item) => item.props.title === 'Handbook')!
   expect(row.props.to).toBe(link.url)
-  await page.press(page.find('Button', 'Link'))
+  await page.fire(page.find('Menu', 'Add'), 'choose', 'links')
   await page.change(page.find('Select', 'Link type'), 'web')
   await page.change(page.find('TextField', 'Address'), 'example.org/plan')
   void page.fire(page.all('Form').at(-1)!, 'submit', null)
