@@ -44,3 +44,17 @@ export function rowEntries(row: RailRow, area: Rail['area'], shelves: Rail['shel
     ...(row.invited ? [] : [{ id: 'hide', label: t(row.hidden ? 'channel.show' : 'chat.hide'), icon: row.hidden ? 'eye' : 'archive', separator: true } as const]),
   ]
 }
+
+export const NORMAL = 'normal'
+const LEVELS = [NORMAL, 'important', 'urgent']
+
+type Written = { asks: boolean; asPost: boolean; isLarge: boolean; level: string }
+
+export function writingEntries({ asks, asPost, isLarge, level }: Written, t: Say): SurfaceEntry[] {
+  const levels = asPost ? [...LEVELS, 'announcement'] : LEVELS
+  return [
+    ...(asks ? [{ id: 'poll', label: t('poll.new'), icon: 'chart' } as const] : []),
+    ...(asPost ? [] : [{ id: 'large', label: t('write.large'), checked: isLarge, keys: 'mod+shift+x' }]),
+    ...levels.map((id) => ({ id, label: id === NORMAL ? t('level.normal') : t(`level.${id}`), checked: (level || NORMAL) === id, separator: id === NORMAL && (asks || !asPost) })),
+  ]
+}

@@ -13,6 +13,7 @@ const DRAFT_MS = 400
 const UNSAVED_MS = 2000
 const MOST_FILES = 10
 
+export type Writing = ReturnType<typeof useWriting>
 export type Chosen = { key: string; name: string; id: string | null; failed: boolean }
 
 function useBeats(thread: string | null, saved: string) {
@@ -179,7 +180,7 @@ export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }:
     const files = chosen.files.flatMap((one) => (one.id === null ? [] : [one.id]))
     if (!isReady || (files.length === 0 && subject === '' && local(said))) return false
     if (beginning) {
-      void beginning.send({ text: said, files, level })
+      beginning.send({ text: said, files, level })
       return false
     }
     clear()

@@ -1,12 +1,16 @@
 import type { People, Talk } from '../generated.ts'
 
-export type Begins = { people: string[]; names: string[]; name: string; isKnown: boolean; words: string }
+export type Look = 'known' | 'asking' | 'failed'
+
+export type Begins = { people: string[]; names: string[]; name: string; look: Look; tries: number; words: string }
 
 const kept = new Map<'words', string>()
 
 export const waiting = (): string => kept.get('words') ?? ''
 
 export const keepWaiting = (words: string): void => void kept.set('words', words.trim())
+
+export const lookOf = (isKnown: boolean, isFailed: boolean): Look => (isKnown ? 'known' : isFailed ? 'failed' : 'asking')
 
 type Named = { id: string }
 
