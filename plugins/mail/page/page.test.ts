@@ -256,3 +256,8 @@ test('a message to one person offers no answer to all', async () => {
   expect(items).toContain('forward')
   expect(items).not.toContain('all')
 })
+
+test('unread mails are asked for only where mails arrive', async () => {
+  const chips = async (place: string) => (await mail({ place })).all('ToggleChip').filter((chip) => chip.props.label === 'Unread').length
+  expect([await chips('inbox'), await chips('sent'), await chips('drafts')]).toEqual([1, 0, 0])
+})

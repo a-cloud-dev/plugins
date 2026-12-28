@@ -16,6 +16,12 @@ export function spanOf(issue: Bar, sprint: Dated | undefined): Pick<Line, 'start
   return sprint?.startsAt && sprint.endsAt ? { start: dayOf(sprint.startsAt), end: dayOf(sprint.endsAt) } : {}
 }
 
+export function around(lines: Pick<Line, 'start' | 'end'>[]): Pick<Line, 'start' | 'end'> {
+  const start = lines.flatMap((line) => line.start ?? []).sort()[0]
+  const end = lines.flatMap((line) => line.end ?? []).sort().at(-1)
+  return start !== undefined && end !== undefined ? { start, end } : {}
+}
+
 export type Overlap = { first: Bar; second: Bar; days: number }
 
 export type Lines = { rows: Line[]; links: NonNullable<TimelineProps['links']>; overlaps: Overlap[]; undated: Bar[] }
@@ -27,10 +33,11 @@ export function linesOf(roadmap: RoadmapData, epics: Bar[], sprints: Dated[], op
   const rows = epics.flatMap((epic) => {
     const { done, total } = roadmap.progress.find((entry) => entry.epicId === epic.id) ?? { done: 0, total: 0 }
     const signal = labelSignal(epic.key)
-    const children = roadmap.children.filter((child) => child.parentId === epic.id && !(openOnly && child.resolved))
+    const inside = roadmap.children.filter((child) => child.parentId === epic.id).map((child) => ({ child, row: line(child, { parent: String(epic.id), signal: child.resolved ? 'green' : 'gray' }) }))
+    const own = line(epic, { signal, progress: total === 0 ? 0 : done / total, folded: epics.length > MOST_OPEN })
     return [
-      line(epic, { signal, progress: total === 0 ? 0 : done / total, folded: epics.length > MOST_OPEN }),
-      ...children.map((child) => line(child, { parent: String(epic.id), signal: child.resolved ? 'green' : 'gray' })),
+      own.start === undefined ? { ...own, ...around(inside.map(({ row }) => row)) } : own,
+      ...inside.filter(({ child }) => !(openOnly && child.resolved)).map(({ row }) => row),
     ]
   })
   const places = new Map(rows.map((row) => [row.id, row]))
@@ -47,6 +54,6 @@ export function linesOf(roadmap: RoadmapData, epics: Bar[], sprints: Dated[], op
     rows,
     links: pairs.filter((pair) => !over.includes(pair)).map(({ link }) => link),
     overlaps: pairs.flatMap(({ first, second, days }) => (first && second && days > 0 && !first.resolved && !second.resolved ? [{ first, second, days }] : [])),
-    undated: [...bars.values()].filter((bar) => !bar.resolved && places.has(String(bar.id)) && places.get(String(bar.id))?.start === undefined),
+    undated: epics.filter((epic) => !epic.resolved && places.get(String(epic.id))?.start === undefined),
   }
 }

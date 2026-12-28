@@ -43,18 +43,43 @@ export const soon = (t: Texts, at: string): string => format(t, 'soon', { weekda
 
 export const times = (t: Texts, start: string, end: string): string => new Intl.DateTimeFormat(t('locale'), { hour: 'numeric', minute: '2-digit' }).formatRange(new Date(start), new Date(end))
 
-const isHere = (zone: string) => zone === '' || zone === new Intl.DateTimeFormat().resolvedOptions().timeZone
+const MINUTE = 60_000
+
+function isKnown(zone: string): boolean {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone: zone }) !== null
+  } catch {
+    return false
+  }
+}
+
+function ahead(at: number, zone: string): number {
+  const parts = new Intl.DateTimeFormat('en', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(at)
+  const [year = 0, month = 1, day = 1, hour = 0, minute = 0] = ['year', 'month', 'day', 'hour', 'minute'].map((name) => Number(parts.find((part) => part.type === name)?.value))
+  return Date.UTC(year, month - 1, day, hour, minute) - Math.floor(at / MINUTE) * MINUTE
+}
+
+function instant(clock: string, zone: string): Date {
+  const wall = new Date(clock).getTime()
+  return new Date(wall - ahead(wall - ahead(wall, zone), zone))
+}
+
+const DAY = { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' } as const
+const CLOCK = { hour: 'numeric', minute: '2-digit' } as const
 
 export function span(t: Texts, start: string, end: string, wholeDay: boolean, zone = 'UTC'): string {
-  const day = { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' } as const
+  const range = (from: Date, to: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(t('locale'), options).formatRange(from, to)
   const [from, to] = [new Date(start), new Date(end)]
-  if (!wholeDay) {
-    const isReal = zone === 'UTC'
-    const said = new Intl.DateTimeFormat(t('locale'), { ...day, hour: 'numeric', minute: '2-digit', ...(isReal ? {} : { timeZone: 'UTC' }) }).formatRange(from, to)
-    return isReal || isHere(zone) ? said : `${said} (${zone})`
-  }
-  const last = new Date(Math.max(from.getTime(), to.getTime() - 1))
-  return new Intl.DateTimeFormat(t('locale'), { ...day, timeZone: 'UTC' }).formatRange(from, last)
+  if (wholeDay) return range(from, new Date(Math.max(from.getTime(), to.getTime() - 1)), { ...DAY, timeZone: 'UTC' })
+  if (zone === 'UTC') return range(from, to, { ...DAY, ...CLOCK })
+  const there = range(from, to, { ...DAY, ...CLOCK, timeZone: 'UTC' })
+  if (zone === '') return there
+  if (!isKnown(zone)) return `${there} (${zone})`
+  const [mine, until] = [instant(start, zone), instant(end, zone)]
+  const here = range(mine, until, { ...DAY, ...CLOCK })
+  if (here === there) return here
+  const isSameDay = range(mine, until, DAY) === range(from, to, { ...DAY, timeZone: 'UTC' })
+  return `${here} (${isSameDay ? range(from, to, { ...CLOCK, timeZone: 'UTC' }) : there}, ${zone})`
 }
 
 export function size(t: Texts, bytes: number): string {

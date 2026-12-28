@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Visit } from '@a-cloud/ui/testing'
+import { span } from './shared/format.ts'
 import { body, found, mail, message, open, tom } from './testkit.ts'
 
 const event = { title: 'Boat day', start: '2027-01-15T08:00:00Z', end: '2027-01-15T09:00:00Z', whole_day: false, repeats: false, place: 'Pier 4', organizer: 'Lena Park', address: 'lena@example.com', is_guest: true, answer: '', called_off: false, outdated: false, clashes: [] }
@@ -68,11 +69,28 @@ test('without the calendar app the mail still says when, where and who', async (
   expect(page.find('Callout', 'Boat day')).toBeTruthy()
   for (const part of ['2027', 'Pier 4', 'Invited by Lena Park', 'the calendar app has to be installed']) expect(text(page)).toContain(part)
   expect(chips(page)).toEqual([undefined, undefined, undefined])
-  const abroad = await opened({ missing: true, event: null, facts: { ...facts, zone: 'Pacific/Chatham' } })
-  expect(text(abroad)).toMatch(/8:00.*9:00.*\(Pacific\/Chatham\)/)
   const off = text(await opened({ missing: true, event: null, facts: { ...facts, called_off: true } }))
   expect(off).toContain('This event was called off.')
   expect(off).not.toContain('has to be installed')
+})
+
+const t = Object.assign((key: string) => (key === 'locale' ? 'en-GB' : key))
+test.each([
+  ['Pacific/Chatham', '2027-01-15T08:00:00Z', '2027-01-14T18:15:00Z'],
+  ['America/New_York', '2027-01-15T08:00:00Z', '2027-01-15T13:00:00Z'],
+  ['America/New_York', '2027-07-15T08:00:00Z', '2027-07-15T12:00:00Z'],
+  ['America/New_York', '2027-03-14T03:30:00Z', '2027-03-14T07:30:00Z'],
+])('a time in %s at %s is the instant %s for the reader', (zone, clock, instant) => {
+  const later = (at: string) => new Date(new Date(at).getTime() + 3_600_000).toISOString()
+  const said = span(t, clock, later(clock), false, zone)
+  expect(said.startsWith(span(t, instant, later(instant), false))).toBe(true)
+  expect(said.includes(zone)).toBe(zone !== new Intl.DateTimeFormat().resolvedOptions().timeZone)
+})
+
+test('a zone nobody knows stays as it was written', async () => {
+  const zone = 'W. Europe Standard Time'
+  const page = await opened({ missing: true, event: null, facts: { ...facts, zone } })
+  expect(text(page)).toMatch(/0?8:00.*0?9:00.*\(W\. Europe Standard Time\)/)
 })
 
 test('a calendar app that does not answer can be asked again', async () => {

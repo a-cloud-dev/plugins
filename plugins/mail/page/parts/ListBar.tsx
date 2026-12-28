@@ -102,7 +102,7 @@ function Tools({ view, box, teller, narrow, onFilter, onDates }: Pick<Props, 'vi
       <Spacer />
       {narrow ? null : <UndoLine teller={teller} />}
       {isChoosable && rows.length > 0 ? <Button variant="text" onPress={() => box.choose(rows.map((row) => row.id))}>{t('choose.all')}</Button> : null}
-      {(isChoosable && place !== 'drafts' && rows.length > 0) || unread ? <ToggleChip label={t('unread')} pressed={unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
+      {(isChoosable && !['drafts', 'sent'].includes(place) && rows.length > 0) || unread ? <ToggleChip label={t('unread')} pressed={unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
     </>
   )
 }

@@ -11,7 +11,7 @@ use crate::people::Me;
 use crate::prefs;
 use crate::subscriptions;
 
-const HITS: u32 = 50;
+pub const HITS: u32 = 50;
 const LONGEST_PEOPLE: usize = 1000;
 const TALKS_A_STEP: u32 = 10;
 const NEWS_A_STEP: u32 = 40;
@@ -23,6 +23,7 @@ const LARGEST_FILE: u64 = 1024 * 1024;
 pub struct Hit {
     pub message: String,
     pub talk: String,
+    pub piece: String,
 }
 
 #[data]
@@ -42,6 +43,7 @@ pub fn find(person: &str, words: &str) -> Result<Vec<Hit>> {
         Some(Hit {
             message: hit.id,
             talk: talk.to_owned(),
+            piece: hit.snippet,
         })
     });
     Ok(hits.collect())

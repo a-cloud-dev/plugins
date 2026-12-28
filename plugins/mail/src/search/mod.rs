@@ -9,7 +9,6 @@ use std::collections::HashSet;
 
 use acloud::prelude::*;
 
-use crate::doc;
 use crate::index::{self, Hit};
 use crate::listing::{Listing, Row, Sight, grouped};
 use crate::mailbox::{self, Head, Kind, Narrow};
@@ -64,11 +63,6 @@ fn narrowed(terms: &[&Term], judge: &Judge<'_>) -> Narrow {
     narrow
 }
 
-fn says(head: &Head, words: &[String]) -> bool {
-    let lead = doc::lead(&head.preview).to_lowercase();
-    words.iter().any(|word| lead.contains(&word.to_lowercase()))
-}
-
 fn gather(
     judge: &Judge<'_>,
     expr: &Expr,
@@ -99,8 +93,7 @@ fn gather(
             .iter()
             .filter(|head| (anywhere || !judge.sight.is_away(head)) && judge.fits(expr, head));
         let fits: Vec<&Head> = fits.rev().copied().collect();
-        let told = fits.iter().find(|head| says(head, &words));
-        let Some(told) = told.or_else(|| fits.first()).copied() else {
+        let Some((told, preview)) = judge.telling(&fits, &words) else {
             continue;
         };
         let others = fits.iter().copied().filter(|head| head.id != told.id);
@@ -114,7 +107,7 @@ fn gather(
         let row = judge.sight.row(heads, &place);
         into.extend(row.map(|row| Row {
             hits: found.map(|head| head.id.clone()).collect(),
-            preview: doc::lead(&told.preview).to_owned(),
+            preview,
             ..row
         }));
     }
@@ -188,5 +181,9 @@ pub fn run(sight: &Sight<'_>, person: &str, text: &str, after: Option<&str>) -> 
         }
     }
     rows.sort_by_key(|row| std::cmp::Reverse(row.at));
-    Ok(Listing { rows, next })
+    Ok(Listing {
+        rows,
+        next,
+        cut: judge.is_cut.get(),
+    })
 }
