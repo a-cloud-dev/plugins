@@ -13,7 +13,7 @@ de = "Dokumente, Tabellen und Präsentationen, direkt bei deinen Dateien und in 
 en = """
 Open and write Word documents where your files are. Styles, lists, tables, pictures, headers and footers, footnotes and tables of contents stand where you expect them.
 
-Comment on a passage, follow the changes of others, accept or reject them, and check the spelling. Every change is saved by itself; if somebody else changed the file meanwhile, nothing is overwritten and you can keep your version as a copy.
+Comment on a passage, follow the changes of others, accept or reject them, and check the spelling in eight languages. Several people can write in a file at the same time, and every change is saved by itself.
 
 Calculate in spreadsheets with formulas, filters, charts and pivot tables. Build presentations with pictures, tables and animations, and show them with your notes in front of you.
 
@@ -22,7 +22,7 @@ Start from a template, print, or export as PDF, OpenDocument, web page or text. 
 de = """
 Öffne und schreibe Word-Dokumente dort, wo deine Dateien liegen. Formatvorlagen, Listen, Tabellen, Bilder, Kopf- und Fußzeilen, Fußnoten und Inhaltsverzeichnisse stehen da, wo du sie erwartest.
 
-Kommentiere eine Stelle, verfolge die Änderungen anderer, nimm sie an oder lehne sie ab und prüfe die Rechtschreibung. Jede Änderung wird von selbst gespeichert. Hat inzwischen jemand anderes die Datei geändert, wird nichts überschrieben, und du kannst deine Fassung als Kopie behalten.
+Kommentiere eine Stelle, verfolge die Änderungen anderer, nimm sie an oder lehne sie ab und prüfe die Rechtschreibung in acht Sprachen. Mehrere Personen können gleichzeitig in einer Datei schreiben, und jede Änderung wird von selbst gespeichert.
 
 Rechne in Tabellen mit Formeln, Filtern, Diagrammen und Pivot-Tabellen. Baue Präsentationen mit Bildern, Tabellen und Animationen und zeige sie mit deinen Notizen vor dir.
 

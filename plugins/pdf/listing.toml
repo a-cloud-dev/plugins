@@ -17,7 +17,7 @@ Change text and pictures on the page, add a header, page numbers or a watermark,
 
 Arrange pages: turn, move, delete, insert and split. Combine several files, make them smaller, protect them with a password, or export them as Word, Excel, PowerPoint, web page or text.
 
-Every change is saved by itself. If somebody else changed the file meanwhile, nothing is overwritten and you can keep your version as a copy. The file never leaves your cloud, and scripts inside a PDF never run. Digital signatures with a certificate are shown but not checked yet.
+Several people can work on a file at the same time, and every change is saved by itself. The file never leaves your cloud, and scripts inside a PDF never run. A digital signature with a certificate shows if the file was changed after signing; who signed is not checked yet.
 """
 de = """
 Öffne PDF-Dateien dort, wo deine Dateien liegen. Suche, hebe hervor, schreibe Kommentare und beantworte sie, zeichne, fülle Formulare aus und unterschreibe mit einer gezeichneten Unterschrift.
@@ -26,7 +26,7 @@ de = """
 
 Ordne Seiten: drehen, verschieben, löschen, einfügen und aufteilen. Führe mehrere Dateien zusammen, verkleinere sie, schütze sie mit einem Passwort oder exportiere sie als Word, Excel, PowerPoint, Webseite oder Text.
 
-Jede Änderung wird von selbst gespeichert. Hat inzwischen jemand anderes die Datei geändert, wird nichts überschrieben, und du kannst deine Fassung als Kopie behalten. Die Datei verlässt deine Cloud nie, und Skripte in einem PDF laufen nie. Digitale Signaturen mit Zertifikat werden angezeigt, aber noch nicht geprüft.
+Mehrere Personen können gleichzeitig an einer Datei arbeiten, und jede Änderung wird von selbst gespeichert. Die Datei verlässt deine Cloud nie, und Skripte in einem PDF laufen nie. Eine digitale Signatur mit Zertifikat zeigt, ob die Datei nach dem Unterschreiben geändert wurde; wer unterschrieben hat, wird noch nicht geprüft.
 """
 
 [[screenshots]]
