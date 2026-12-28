@@ -146,15 +146,13 @@ export function People({ frame, query, found }: PeopleData) {
   const heading = found.total > 0 ? `${sought} (${count(t, found.total)})` : sought
   return (
     <Frame title={place} heading={heading} frame={frame} at={at} act={act} chosen={chosen} here={listPath(query)} query={query} actions={at === 'label' ? <LabelTools key={chosen} name={chosen} count={found.total} act={act} /> : null}>
-      {ids.length > 0 ? (
-        <Selection frame={frame} query={query} rows={found.rows} total={found.total} ids={ids} act={act} onSelect={select} />
-      ) : (
+      <Selection frame={frame} query={query} rows={found.rows} total={found.total} ids={ids} act={act} onSelect={select}>
         <Row gap={2} align="between">
           {isAsked ? <Text tone="muted">{t('select.hint')}</Text> : <Letters found={found} onGo={(page) => go({ page })} />}
           <Spacer />
           {isAsked ? <Button onPress={() => select([])}>{t('cancel')}</Button> : <View frame={frame} query={query} act={act} onChoose={isPhone ? () => setAsked(true) : undefined} />}
         </Row>
-      )}
+      </Selection>
       {found.rows.length === 0 ? (
         <Nobody frame={frame} query={query} />
       ) : isPhone ? (

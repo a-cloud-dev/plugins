@@ -23,7 +23,17 @@ test('everything about chosen people stands in one bar and the title stays', asy
   expect(page.find('SelectionBar').props).toMatchObject({ count: 2, total: 3 })
   expect(page.all('AppHeader')[0]?.props.title).toBe('Contacts (3)')
   await page.fire(page.find('SelectionBar'), 'clear', null)
-  expect(page.all('SelectionBar')).toHaveLength(0)
+  expect(page.find('SelectionBar').props.count).toBe(0)
+})
+
+test('the row above the list keeps its place in the bar while people are chosen', async () => {
+  const page = await choose([])
+  const isInBar = () => page.find('Menu', 'View') !== undefined && page.find('SelectionBar').props.rests === 'here'
+  expect([page.find('SelectionBar').props.count, isInBar()]).toEqual([0, true])
+  expect(page.all('Button').map((one) => one.children.join(''))).not.toContain('Email')
+  await page.fire(page.find('Table', 'Contacts'), 'select', ['1'])
+  expect([page.find('SelectionBar').props.count, isInBar()]).toEqual([1, true])
+  expect(page.all('Button').map((one) => one.children.join(''))).toContain('Email')
 })
 
 test('labels are ticked first and given together when the list closes', async () => {
