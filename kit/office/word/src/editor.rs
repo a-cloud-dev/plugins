@@ -4,6 +4,7 @@ use office_bridge::together::Room;
 use office_bridge::{MAX_SIDE, Speller, Theme, fits, reserved};
 use serde_json::{Value, json};
 use wordcraft_engine::Session;
+use wordcraft_engine::cmd::table::split_targets;
 use wordcraft_engine::doc::Document;
 use wordcraft_engine::io::{ExportOptions, Password, open_bytes_with, save_bytes_with};
 use wordcraft_engine::layout::DocLayout;
@@ -46,6 +47,7 @@ fn ending(name: &str) -> String {
     name.rsplit('.').next().unwrap_or_default().to_lowercase()
 }
 
+const FEWEST_MERGED: usize = 2;
 const STEPS_OF_TYPING: &[&str] = &[INSERT, "equation.type"];
 
 pub struct Editor {
@@ -221,6 +223,7 @@ impl Editor {
             .iter()
             .filter(|command| !reserved(command.id))
             .filter_map(|command| (command.enabled)(&self.session).map(|_| command.id))
+            .chain((split_targets(&self.session).len() < FEWEST_MERGED).then_some("table.merge"))
             .collect()
     }
 
