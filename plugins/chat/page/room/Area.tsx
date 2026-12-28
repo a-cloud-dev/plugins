@@ -91,6 +91,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     canBegin: head.can_begin,
     canManage: head.can_manage,
     encrypted: room.encrypted,
+    sealed: head.sealed,
     starred: room.starred,
     shelf: room.shelf,
     notify: head.notify,
@@ -117,11 +118,11 @@ type Fixed = 'current' | 'leaving' | 'barred' | 'signs' | 'part' | 'begins'
 export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: Say, notices: NoticeLine[] | null = null, calls: CallLine[] | null = null, current = data?.room.id, part: Part = 'all'): Omit<DeskData, Fixed> {
   const rail = notices || calls || part === 'room' ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), current)
   const told = notices && first(notices, 60_000)
-  const { ringing } = frame
-  if (data === null) return { rail, open: null, resting: false, notices: told, calls: calls && first(calls, 60_000), ringing }
+  const { ringing, sealing } = frame
+  if (data === null) return { rail, open: null, resting: false, notices: told, calls: calls && first(calls, 60_000), ringing, sealing }
   const open = talkOf(data, t)
   const left = Math.min(MOST_MESSAGES, MOST_LETTERS - lengthOf(rail) - lengthOf(told) - lengthOf(open))
-  return { rail, open: { ...open, ...fitted(data.messages, data.older, left) }, resting: data.resting, notices: told, calls: null, ringing }
+  return { rail, open: { ...open, ...fitted(data.messages, data.older, left) }, resting: data.resting, notices: told, calls: null, ringing, sealing }
 }
 
 function filesOf(messages: MessageView[]): Record<string, string> {
@@ -133,7 +134,7 @@ type Called = { id: number; path: string; input: Record<string, Json>; files: st
 type Heard = Record<string, (said: Json) => void>
 type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; barred: boolean; part?: Part; current?: Current; relay?: Relay; onRelay?: (does: string) => void; begins?: Begins; onWritten?: (words: string) => void; onLookup?: () => void }
 
-function useTalk({ data, act, onWish, onKey }: Props): Heard {
+function useTalk({ data, act, onWish, onKey, onRelay }: Props): Heard {
   const visit = useVisit()
   const [shown, show] = useState({ room: '', pages: 1 })
   if (data === null) return { key: (said) => onKey(String(said)) }
@@ -148,7 +149,7 @@ function useTalk({ data, act, onWish, onKey }: Props): Heard {
     return message
   }
   return {
-    key: (said) => (said === 'searchHere' ? act.go(`/search?query=${encodeURIComponent(`in:"${room.name}" `)}`) : onKey(String(said))),
+    key: (said) => (said === 'searchHere' && room.encrypted ? onRelay?.('seek') : said === 'searchHere' ? act.go(`/search?query=${encodeURIComponent(`in:"${room.name}" `)}`) : onKey(String(said))),
     thread: (said) => open({ thread: said === null ? null : String(said), panel }),
     panel: (said) => open({ panel: said === null ? null : String(said), thread: said === null ? thread?.root : null }),
     older: () => {

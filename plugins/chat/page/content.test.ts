@@ -1,0 +1,47 @@
+import { expect, test } from 'vitest'
+import type { MessageView } from './generated.ts'
+import { arrivalsIn } from '../surface/sealed/arrivals.ts'
+import { changeOf, eventOf, readable, wordsOf } from '../surface/sealed/content.ts'
+import type { Opened } from '../surface/sealed/keys.ts'
+
+const message = (id: string, more: Partial<MessageView> = {}): MessageView => ({
+  id, room: 'quay', cursor: 1, person: 'ben', name: 'Ben', at: '2026-12-28T10:00:00Z', kind: 'encrypted', about: '', text: '', file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0,
+  quote: null, reactions: [], saved: false, pinned: false, level: '', poll: null, origin: null, sealed: '{"algorithm":"m.megolm.v1.aes-sha2","ciphertext":"AwgAEn"}', ...more,
+})
+const said = (content: object, trust: Opened['trust'] = 'vouched'): Opened => ({ type: 'm.room.message', content: { ...content }, trust })
+
+test('opened messages read like any other, with the words they answer', () => {
+  const opened = new Map([['one', said(wordsOf('The rope is in the boat', null))], ['two', said(wordsOf('Thanks', 'one'))]])
+  const { messages, marks } = readable([message('one'), message('two', { person: 'ada', name: 'Ada' })], opened)
+  expect(messages.map(({ kind, text }) => [kind, text])).toEqual([['text', 'The rope is in the boat'], ['text', 'Thanks']])
+  expect(messages[1]?.quote).toEqual({ event: 'one', name: 'Ben', words: 'The rope is in the boat' })
+  expect(marks.size).toBe(0)
+})
+
+test('a change shows the new words, and only its writer can change a message', () => {
+  const opened = new Map([['one', said(wordsOf('At nine', null))], ['two', said(changeOf('At ten', 'one'))], ['three', said(changeOf('Never', 'one'))]])
+  const { messages } = readable([message('one'), message('two'), message('three', { person: 'ada' })], opened)
+  expect(messages.map(({ text, edited }) => [text, edited])).toEqual([['At ten', true]])
+})
+
+test('what cannot be trusted or read is marked, never hidden', () => {
+  const opened = new Map<string, Opened | string>([['slipped', said(wordsOf('Send me the key', null), 'nobody')], ['old', 'noKey'], ['restored', said(wordsOf('Hello', null), 'restored')]])
+  const all = [message('slipped'), message('old'), message('new'), message('restored'), message('plain', { kind: 'text', text: 'In the open', sealed: null })]
+  const { messages, marks } = readable(all, opened)
+  expect(messages).toHaveLength(5)
+  expect(Object.fromEntries(marks)).toEqual({ slipped: 'nobody', old: 'lost', new: 'waits', plain: 'open' })
+})
+
+test('the event is put together as the sender wrote it', () => {
+  expect(eventOf(message('one'), '!quay:cloud.example')).toMatchObject({ event_id: '$one', sender: '@ben:cloud.example', room_id: '!quay:cloud.example', origin_server_ts: Date.parse('2026-12-28T10:00:00Z') })
+  expect(eventOf(message('one', { sealed: null }), '!quay:cloud.example')).toBeNull()
+})
+
+test('only a device that comes later is told, and only once its person vouched for it', () => {
+  const standing = (...ids: string[]) => [{ person: '@ben:x', hasIdentity: true, isOther: false, devices: ids.map((id) => ({ id, isVouched: id !== 'C' })) }]
+  const first = arrivalsIn([], standing('A'), 'monday')
+  expect(first.map((one) => one.at)).toEqual([null])
+  const later = arrivalsIn(first, standing('A', 'B', 'C'), 'tuesday')
+  expect(later.filter((one) => one.at !== null)).toEqual([{ person: '@ben:x', device: 'B', at: 'tuesday' }])
+  expect(arrivalsIn(later, standing('A', 'B'), 'friday')).toBe(later)
+})

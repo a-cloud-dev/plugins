@@ -26,7 +26,7 @@ function useDoings(message: MessageView, around: Around) {
   const run = useRun()
   const copy = useCopy()
   const at = `/c/${message.room}`
-  const items = messageEntries(message, { canSend: data.canSend, canBegin: data.canBegin, canManage: data.canManage, inChannel: isChannelRoom(data), inThread: around.inThread }, t)
+  const items = messageEntries(message, { canSend: data.canSend, canBegin: data.canBegin, canManage: data.canManage, inChannel: isChannelRoom(data), inThread: around.inThread, isSealed: data.encrypted }, t)
   const react = (reaction: string) => {
     void run(`${at}/react`, { event: message.id, reaction, key: newKey() })
     if (!message.reactions.some((given) => given.key === reaction && given.mine !== null)) tell('sign', reaction)
@@ -141,13 +141,15 @@ function Editing({ message, onClose }: { message: MessageView; onClose: () => vo
 }
 
 function Body({ message }: { message: MessageView }) {
-  const { t, data, tell } = useLink()
+  const { t, data, tell, sealed } = useLink()
   const { origin } = message
-  if (isSilent(message)) return <p className="quiet">{t(`message.${message.kind}`)}</p>
+  const mark = sealed.marks.get(message.id)
+  if (isSilent(message)) return <p className="quiet">{t(mark === 'waits' && sealed.state.stage !== 'stranger' ? 'sealed.opens' : `message.${message.kind}`)}</p>
   if (message.poll) return <Poll message={message} poll={message.poll} />
   const { subject, rest } = isChannelRoom(data) ? subjectOf(message.text) : { subject: '', rest: message.text }
   return (
     <>
+      {mark === 'nobody' || mark === 'open' ? <p className="level important"><Icon name="important" /> {t(`sealed.mark.${mark}`).replace('{name}', message.name)}</p> : null}
       {subject === '' ? null : <h2 className="subject">{subject}</h2>}
       {message.quote ? <div className="quoted"><b>{message.quote.name}</b> {message.quote.words || t('message.deleted')}</div> : null}
       {message.text === '' ? null : <div className={`words${message.kind === 'emote' ? ' emote' : ''}`}><Words text={rest} people={data.people} tags={data.tags} me={data.name} />{message.edited ? <span className="quiet small"> {t('message.edited')}</span> : null}</div>}

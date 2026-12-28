@@ -6,7 +6,7 @@ import { chosenText, readableOf } from '../surface/talk/markup.ts'
 
 const MOST_SENT = 32 * 1024
 const t = (key: string): string => Object.entries(en).find(([name]) => name === key)?.[1] ?? ''
-const message: MessageView = { id: '$1', room: '!a', kind: 'text', person: '2', name: 'Ben Cole', about: '', at: '2026-05-04T09:00:00Z', text: 'Hello', mine: false, edited: false, file: null, reactions: [], replies: 0, thread: null, quote: null, saved: false, pinned: false, to_me: false, level: '', origin: null, poll: null, cursor: 1, key: '' }
+const message: MessageView = { id: '$1', room: '!a', kind: 'text', person: '2', name: 'Ben Cole', about: '', at: '2026-05-04T09:00:00Z', text: 'Hello', mine: false, edited: false, file: null, reactions: [], replies: 0, thread: null, quote: null, saved: false, pinned: false, to_me: false, level: '', origin: null, sealed: null, poll: null, cursor: 1, key: '' }
 const all = { canSend: true, canBegin: true, canManage: true, inChannel: true, inThread: false }
 const copied = (more: Partial<MessageView>) => {
   const one = { ...message, ...more }

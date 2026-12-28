@@ -69,6 +69,7 @@ fn opened(caller: &Caller, title: &str, people: Vec<String>, key: String) -> Res
             direct: false,
             past: false,
             asks: false,
+            sealed: false,
             key,
         },
     )?;

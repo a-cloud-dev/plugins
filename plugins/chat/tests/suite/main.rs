@@ -11,6 +11,8 @@ mod calendar;
 #[cfg(test)]
 mod calls;
 #[cfg(test)]
+mod closed;
+#[cfg(test)]
 mod commands;
 #[cfg(test)]
 mod entering;

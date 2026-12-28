@@ -1,0 +1,67 @@
+use acloud::prelude::*;
+
+use crate::context::Caller;
+use crate::messenger::{self as chat, Entry, Position};
+
+const STEP: u32 = 100;
+const MOST: usize = 50;
+
+#[data]
+pub struct Asked {
+    room: String,
+    before: Option<String>,
+}
+
+#[data]
+pub struct Named {
+    room: String,
+    places: Vec<i64>,
+}
+
+#[data]
+pub struct Sent {
+    id: String,
+    person: String,
+    cursor: u64,
+    at: Timestamp,
+    sealed: String,
+}
+
+#[data]
+pub struct Step {
+    messages: Vec<Sent>,
+    before: Option<String>,
+}
+
+fn sent(entry: Entry) -> Option<Sent> {
+    let sealed = entry.sealed()?.to_owned();
+    Some(Sent {
+        id: entry.id,
+        person: entry.person,
+        cursor: entry.cursor,
+        at: entry.at,
+        sealed,
+    })
+}
+
+pub fn step(caller: &Caller, asked: Asked) -> Result<Step> {
+    chat::seated(caller, &asked.room)?;
+    let position = asked.before.map_or(Position::Newest, Position::Before);
+    let line = chat::read(caller, &asked.room, None, &position, STEP)?;
+    Ok(Step {
+        messages: line.events.into_iter().filter_map(sent).collect(),
+        before: line.previous,
+    })
+}
+
+pub fn named(caller: &Caller, named: Named) -> Result<Step> {
+    chat::seated(caller, &named.room)?;
+    if named.places.len() > MOST {
+        return Err(Error::invalid("problem.tooMany"));
+    }
+    let found = chat::placed(caller, &named.room, named.places)?;
+    Ok(Step {
+        messages: found.into_iter().filter_map(sent).collect(),
+        before: None,
+    })
+}

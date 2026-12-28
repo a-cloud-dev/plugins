@@ -133,6 +133,7 @@ pub fn create(caller: &Caller, wanted: WantedTeam) -> Result<String> {
             direct: false,
             past: true,
             asks: false,
+            sealed: false,
             key: wanted.key,
         },
     )?;

@@ -6,14 +6,13 @@ use acloud::prelude::*;
 use crate::context::Caller;
 use crate::frame::{Status, statuses};
 use crate::messages::{Around, MessageView, Quote, quote_of, shown};
+use crate::sealing::{self, SealedRoom};
 use crate::tables::{Bookmark, Draft, Follow, Placement};
 use crate::tags::{self, TagLine};
 
 const PER_VIEW: u32 = 50;
 const PER_THREAD: u32 = 100;
 const MOST_PAGES: u8 = 5;
-const MOST_NAMED: usize = 5;
-const MOST_ANSWERED: usize = 12;
 
 #[data]
 #[derive(Default)]
@@ -84,18 +83,13 @@ pub struct RoomHead {
     pub latest: Option<String>,
     pub flagged: Option<String>,
     pub tags: Vec<TagLine>,
+    pub sealed: Option<SealedRoom>,
 }
 
 #[data]
 pub struct WishView {
     pub person: String,
     pub name: String,
-}
-
-#[data]
-pub struct AnswersView {
-    pub root: String,
-    pub names: Vec<String>,
 }
 
 pub struct Opened {
@@ -130,6 +124,7 @@ impl RoomHead {
             latest: None,
             flagged: None,
             tags: Vec::new(),
+            sealed: None,
         }
     }
 }
@@ -292,6 +287,7 @@ fn head(caller: &Caller, details: &Details, draft: String) -> Result<RoomHead> {
         latest: details.room.latest.as_ref().map(|entry| entry.id.clone()),
         flagged,
         tags: tags::of_room(caller, room)?,
+        sealed: sealing::sealed(caller, details),
     })
 }
 
@@ -364,25 +360,6 @@ pub fn open(caller: &Caller, room: &str, place: &Place) -> Result<Opened> {
         seen,
         typing,
     })
-}
-
-pub fn answers(caller: &Caller, room: &str, roots: &[MessageView]) -> Result<Vec<AnswersView>> {
-    let answered = roots.iter().rev().filter(|message| message.replies > 0);
-    let mut views: Vec<AnswersView> = answered
-        .take(MOST_ANSWERED)
-        .map(|message| AnswersView {
-            root: message.id.clone(),
-            names: Vec::new(),
-        })
-        .collect();
-    let ids = views.iter().map(|view| view.root.clone()).collect();
-    for (root, name) in chat::answered_by(caller, room, ids)? {
-        let view = views.iter_mut().find(|view| view.root == root);
-        if let Some(view) = view.filter(|view| view.names.len() < MOST_NAMED) {
-            view.names.push(name);
-        }
-    }
-    Ok(views)
 }
 
 fn remember_name(details: &Details) -> Result<()> {

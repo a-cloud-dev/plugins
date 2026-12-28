@@ -1,6 +1,8 @@
 import { de } from './de.ts'
+import { sealed } from './de.sealed.ts'
 
 export const talk = {
+  ...sealed,
   ...de,
   'poll.is': 'Umfrage',
   'poll.one': '1 Person hat geantwortet',
@@ -11,7 +13,6 @@ export const talk = {
   'poll.closed': 'Beendet',
   'poll.close': 'Beenden',
   'room.led': 'Neues beginnt hier nur, wer den Kanal verwaltet. Antworten und reagieren kannst du.',
-  'room.encrypted': 'Diese Unterhaltung ist Ende-zu-Ende verschlüsselt. Schreib hier mit einer App, die deine Schlüssel hat.',
   'room.readOnly': 'Du kannst hier lesen, aber nicht schreiben.',
   'team.shut': 'archiviert',
   'room.shut': 'Dieses Team ist archiviert. Du kannst alles lesen, aber niemand schreibt mehr.',
@@ -136,7 +137,7 @@ export const talk = {
   'home.more': 'Nur die neuesten Unterhaltungen stehen hier. Die Suche findet die anderen.',
   'message.more': 'Mehr zu dieser Nachricht',
   'message.edited': '(bearbeitet)',
-  'message.encrypted': 'Diese Nachricht ist verschlüsselt und nur in einer App mit deinen Schlüsseln lesbar.',
+  'message.encrypted': 'Diese Nachricht lässt sich auf diesem Gerät nicht lesen.',
   'write.to': 'Nachricht an {room}',
   'write.send': 'Senden',
   'write.again': 'Erneut senden',

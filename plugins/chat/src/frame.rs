@@ -8,6 +8,7 @@ use crate::company::{self, Companion};
 use crate::context::{Caller, shortened};
 use crate::datebook;
 use crate::here;
+use crate::sealing;
 use crate::tables::{Channel, Draft, Meeting, Placement, Profile, Saved, Shelf, Teammate};
 use crate::teams::{self, TeamLine};
 use crate::urgency;
@@ -84,6 +85,7 @@ pub struct Frame {
     pub teams: Vec<TeamLine>,
     pub ringing: Option<Ringing>,
     pub calendar: bool,
+    pub sealing: Option<String>,
 }
 
 impl RoomLine {
@@ -317,6 +319,7 @@ pub fn frame(caller: &Caller) -> Result<Frame> {
         teams,
         ringing: ringing.shown,
         calendar: datebook::is_there()?,
+        sealing: sealing::keeper(caller)?,
     })
 }
 

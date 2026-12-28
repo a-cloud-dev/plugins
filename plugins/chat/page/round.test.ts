@@ -4,8 +4,8 @@ import './index.tsx'
 import type { Frame, RoomLine } from './generated.ts'
 
 const room: RoomLine = { id: 'r', name: 'Berths', topic: '', kind: 'channel', listed: true, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: 7, general: false, posts: true, entering: false, hidden: false, level: '', mates: [], said: '', by: '', at: null }
-const frame: Frame = { me: '1', name: 'Ada', rooms: [room], status: { emoji: '', words: '', until: null, presence: '' }, more_rooms: false, shelves: [], due: 0, news: 0, teams: [{ id: 7, name: 'Harbour', about: '', owner: true, shut: false }], ringing: null, calendar: false }
-const head = { id: 'r', topic: '', can_send: true, can_begin: true, led: false, can_invite: false, can_manage: false, notify: 'all', draft: '', drawn: '2026-01-01T00:00:00Z', lookout: false, members: [], bookmarks: [], wishes: [], read_up_to: null, latest: null, flagged: null, tags: [] }
+const frame: Frame = { me: '1', name: 'Ada', rooms: [room], status: { emoji: '', words: '', until: null, presence: '' }, more_rooms: false, shelves: [], due: 0, news: 0, teams: [{ id: 7, name: 'Harbour', about: '', owner: true, shut: false }], ringing: null, calendar: false, sealing: null }
+const head = { id: 'r', topic: '', can_send: true, can_begin: true, led: false, can_invite: false, can_manage: false, notify: 'all', draft: '', drawn: '2026-01-01T00:00:00Z', lookout: false, members: [], bookmarks: [], wishes: [], read_up_to: null, latest: null, flagged: null, tags: [], sealed: null }
 const talk = { frame, room, head, messages: [], older: null, newer: null, at: null, panel: null, resting: false, list: null, notices: [], thread: null, pins: [], seen: [], typing: [], answers: [], files: null, call: null, meeting: null, planned_by_me: false }
 
 const open = (view: string, data: unknown, narrow = false) => openPage({ view, narrow, data: JSON.parse(JSON.stringify(data)) })

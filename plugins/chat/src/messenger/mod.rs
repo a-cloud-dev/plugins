@@ -18,7 +18,7 @@ mod write;
 
 pub use access::seated;
 pub use bell::{Rung, ring, tell_available};
-pub use entries::{answered_by, blobs, events, files, read};
+pub use entries::{answered_by, blobs, events, files, placed, read};
 pub use finding::{Sought, find};
 pub use folders::{
     Order, Span, add_folder, filed, folders, put_away, remove_folder, rename_folder, unfile,

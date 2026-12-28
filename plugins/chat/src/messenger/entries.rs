@@ -55,6 +55,10 @@ const NAMED: &str = said!(
     r#"WHERE s."event" = ANY(ARRAY(SELECT jsonb_array_elements_text($2::jsonb)))
         AND s."kind" IN ('message', 'encrypted')"#
 );
+const PLACED: &str = said!(
+    r#"WHERE s."room" = $2 AND s."kind" = 'encrypted' AND NOT s."redacted"
+        AND s."position" = ANY(ARRAY(SELECT jsonb_array_elements_text($3::jsonb)::bigint))"#
+);
 const FILES: &str = said!(
     r#"WHERE s."room" = $2 AND s."kind" = 'message' AND s."blob" IS NOT NULL AND s."position" < $3
         ORDER BY s."position" DESC LIMIT $4"#
@@ -103,6 +107,15 @@ pub fn events(caller: &Caller, ids: &[String]) -> Result<Vec<Entry>> {
     let rows = acloud::db::statement(NAMED)
         .bind(caller.id.clone())
         .bind(Json(ids.to_vec()))
+        .rows()?;
+    Ok(all(&caller.id, rows))
+}
+
+pub fn placed(caller: &Caller, room: &str, places: Vec<i64>) -> Result<Vec<Entry>> {
+    let rows = acloud::db::statement(PLACED)
+        .bind(caller.id.clone())
+        .bind(room.to_owned())
+        .bind(Json(places))
         .rows()?;
     Ok(all(&caller.id, rows))
 }

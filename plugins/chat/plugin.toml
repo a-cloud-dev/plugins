@@ -9,6 +9,10 @@ name = { en = "Key name of the media server", de = "Schlüsselname des Medienser
 hint = { en = "The name of the key pair in the settings of LiveKit. Its secret is entered under the keys of this app.", de = "Der Name des Schlüsselpaars in den Einstellungen von LiveKit. Sein Geheimnis wird bei den Schlüsseln dieser App eingetragen." }
 example = { en = "chat-calls" }
 
+[settings.sealed_chats]
+name = { en = "Encrypted chats", de = "Verschlüsselte Chats" }
+hint = { en = "People may begin chats of two that only they can read. Nobody else can open them, not you either, and not after an account is closed.", de = "Man kann Chats zu zweit beginnen, die nur die beiden lesen können. Niemand sonst kann sie öffnen, auch du nicht, auch nicht nach dem Ende eines Kontos." }
+
 [notifications.reminder]
 en = "Reminder: {title}"
 de = "Erinnerung: {title}"

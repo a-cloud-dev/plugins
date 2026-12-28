@@ -1,4 +1,5 @@
 import { areas } from './de.areas.ts'
+import { lock } from './de.lock.ts'
 import { rooms } from './de.rooms.ts'
 
 import type { en } from './en.ts'
@@ -6,6 +7,7 @@ import type { en } from './en.ts'
 export const de: Record<keyof typeof en, string> = {
   ...areas,
   ...rooms,
+  ...lock,
   'locale': 'de',
   'cancel': 'Abbrechen',
   'create': 'Anlegen',

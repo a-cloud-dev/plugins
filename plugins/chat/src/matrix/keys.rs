@@ -291,3 +291,16 @@ pub fn mail(house: &dyn House, taken: i64) -> Answered<(Vec<Value>, i64)> {
     });
     Ok((told.collect(), last))
 }
+
+pub fn news(house: &dyn House, (taken, before): (i64, &BTreeMap<String, i64>)) -> Answered<Value> {
+    let (post, last) = mail(house, taken)?;
+    let people = house.near()?;
+    let (counts, unused) = house.key_counts()?;
+    let mut told = moved(before, &people, &house.server());
+    told["toDevice"] = json!(post);
+    told["taken"] = json!(last);
+    told["rings"] = json!(people);
+    told["counts"] = json!(counts);
+    told["unused"] = json!(unused);
+    Ok(told)
+}

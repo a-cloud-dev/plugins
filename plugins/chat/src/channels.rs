@@ -5,6 +5,7 @@ use crate::context::{Caller, shortened};
 use crate::live;
 use crate::members::LONGEST_NAME;
 use crate::room::WishView;
+use crate::sealing;
 use crate::tables::{Channel, NewChannel, Team, Wish};
 use crate::teams;
 
@@ -110,6 +111,7 @@ pub fn create(caller: &Caller, wanted: WantedRoom) -> Result<String> {
             direct: false,
             past: true,
             asks: false,
+            sealed: false,
             key: wanted.key,
         },
     )?;
@@ -163,6 +165,7 @@ pub struct Talking {
     pub people: Vec<String>,
     pub name: String,
     pub asks: bool,
+    pub sealed: bool,
     pub key: String,
 }
 
@@ -170,6 +173,9 @@ pub fn talk_to(caller: &Caller, wanted: Talking) -> Result<String> {
     let mut people = wanted.people;
     if people.is_empty() {
         return Err(Error::invalid("problem.nobody"));
+    }
+    if wanted.sealed && !sealing::is_permitted()? {
+        return Err(Error::denied());
     }
     people.retain(|person| *person != caller.id);
     people.sort();
@@ -191,6 +197,7 @@ pub fn talk_to(caller: &Caller, wanted: Talking) -> Result<String> {
             direct,
             past: false,
             asks: wanted.asks,
+            sealed: wanted.sealed,
             key: wanted.key,
         },
     )?;

@@ -19,7 +19,7 @@ const FAMILIES: Record<string, string[]> = {
   'calls.only.': ['all', 'in', 'out', 'missed'],
   'calls.way.': ['in', 'out', 'missed', 'declined'],
   'command.': [...COMMANDS],
-  'event.': ['renamed', 'sealed', 'topic', 'joined', 'invited', 'left', 'removed', 'banned'],
+  'event.': ['renamed', 'sealed', 'topic', 'joined', 'invited', 'left', 'removed', 'banned', 'newDevice'],
   'fold.': ['joined', 'invited', 'invitedMany', 'left', 'removed', 'removedMany'],
   'level.': ['important', 'urgent', 'announcement'],
   'later.': ['open', 'archived', 'done'],
@@ -35,6 +35,8 @@ const FAMILIES: Record<string, string[]> = {
   'rail.only.': ['unread', 'meetings', 'muted'],
   'remind.': ['in20', 'in60', 'in180', 'tomorrow', 'monday'],
   'role.': ['admin', 'moderator'],
+  'sealed.mark.': ['nobody', 'open'],
+  'sealed.why.': ['store', 'unavailable', 'ended', 'full', 'damaged', 'newer', 'offline', 'wrongKey', 'absent', 'otherIdentity', 'stranger', 'library'],
   'search.': ['has:file', 'has:link', 'has:pin', 'is:saved', 'is:thread'],
   'search.since.': ['any', 'today', 'week', 'month'],
   'status.preset.': ['meeting', 'commuting', 'sick', 'holiday', 'remote'],
@@ -44,7 +46,7 @@ const FAMILIES: Record<string, string[]> = {
   'team.sure.': ['leave', 'dissolve'],
 }
 
-const WORDS = new Set(['any', 'member', 'archived', 'done', 'open', 'never', 'direct', 'rung', 'declined', 'available', 'offline', 'chat', 'reaction', 'call', 'join', 'leave', 'dissolve', 'channel'])
+const WORDS = new Set(['any', 'member', 'archived', 'done', 'open', 'never', 'direct', 'rung', 'declined', 'available', 'offline', 'chat', 'reaction', 'call', 'join', 'leave', 'dissolve', 'channel', 'waits', 'stranger'])
 
 const page = import.meta.glob(['./**/*.{ts,tsx}', '../surface/**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
 const server = import.meta.glob(['../src/**/*.rs'], { query: '?raw', import: 'default', eager: true })
@@ -75,7 +77,7 @@ test.each([
 
 test('every composed key belongs to a known family', () => {
   const starts = [...source.matchAll(/`([a-z][\w.]*\.)\$\{/g)].map((found) => found[1] ?? '')
-  expect([...new Set(starts)].filter((start) => !(start in FAMILIES) && start !== 'problem.')).toEqual([])
+  expect([...new Set(starts)].filter((start) => !(start in FAMILIES) && start !== 'problem.' && !start.startsWith('m.'))).toEqual([])
 })
 
 test('every family is asked for somewhere', () => {

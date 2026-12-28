@@ -90,7 +90,7 @@ function useTyping({ writing, field, large, onSend, onLarge, onEditLast }: Typin
 }
 
 export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast, placeholder, asPost = false }: Props) {
-  const { t, data, begins } = useLink()
+  const { t, data, begins, call, sealed } = useLink()
   const writing = useWriting({ asPost, thread, draft, quote, onQuote, onPending })
   const field = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState<Format[]>([])
@@ -112,6 +112,9 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
     setOpen(!asPost)
     if (!asPost) setLarge(false)
   }
+  useEffect(() => {
+    if (sealed.draft?.goes) void call(`/c/${data.room}/draft`, { thread, text: draft }).then(onSend)
+  }, [])
   const onKey = useTyping({ writing, field, large, onSend, onLarge: () => setLarge(!large), onEditLast })
   if (!isOpen && !quote) return <div ref={whole} className="composer"><button type="button" className="start" onClick={() => setOpen(true)}><Icon name="edit" /> {placeholder}</button></div>
   const onKeyDown = (event: KeyboardEvent) => {

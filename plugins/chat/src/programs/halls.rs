@@ -86,6 +86,7 @@ impl Desk {
                 direct: false,
                 past: wanted.past,
                 asks: true,
+                sealed: false,
                 key,
             },
         )?;

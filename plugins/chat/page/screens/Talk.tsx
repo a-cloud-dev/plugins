@@ -78,7 +78,7 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   if (data?.room.invited) return <Frame title={title} tabTitle={named} frame={frame} at={area} room={data.room.id} act={act}><Invited data={data} act={act} /></Frame>
   const close = () => (data ? void visit('get', pathOf(data.room.id, { at: data.at, thread: data.thread?.root, list: data.list }), undefined, { background: true }) : undefined)
   const onKey = (does: string, value?: string) => press({ does, value, count: (pressed?.count ?? 0) + 1 })
-  const here = (words: string) => (data ? act.go(searchPath(`in:"${data.room.name}" ${words}`)) : undefined)
+  const here = (words: string) => (data?.room.encrypted ? relayed('seek') : data ? act.go(searchPath(`in:"${data.room.name}" ${words}`)) : undefined)
   const isPhone = isNarrow && data !== null && !data.resting
   const relayed = (does: string) => (does === 'focusWriting' && data?.files ? act.go(pathOf(data.room.id)) : relay({ does, count: (relayedBefore?.count ?? 0) + 1 }))
   const both = { frame, area, notices, calls, act, onWish: wish, onKey, relay: relayedBefore, onRelay: relayed }
@@ -86,8 +86,8 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   const round: Round | undefined = calls ? { label: t('calls.somebody'), icon: 'phone', onPress: () => relayed('dial') } : canPost ? { label: t('post.write'), icon: 'edit', onPress: () => relayed('focusWriting') } : undefined
   const isNew = data === null && notices === null && calls === null && area === 'chat' && frame.rooms.length === 0
   return (
-    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} main={round} writing={isPhone} find={isPhone ? { placeholder: t('keys.searchHere'), value: '', onSearch: here } : undefined} bare list={isNarrow ? undefined : { ...both, current: { room: data?.room.id ?? '', at: data?.at ?? null } }}>
-      {data && (isPhone || !isNarrow) ? <Head data={data} frame={frame} act={act} onHere={() => here('')} /> : null}
+    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} main={round} writing={isPhone} find={isPhone && !data.room.encrypted ? { placeholder: t('keys.searchHere'), value: '', onSearch: here } : undefined} bare list={isNarrow ? undefined : { ...both, current: { room: data?.room.id ?? '', at: data?.at ?? null } }}>
+      {data && (isPhone || !isNarrow) ? <Head data={data} frame={frame} act={act} onHere={() => here('')} onNewKey={() => relayed('newKey')} /> : null}
       {data ? <Asked head={data.head} act={act} /> : null}
       {data?.files ? <Files data={data} files={data.files} act={act} onWish={wish} onKey={onKey} /> : isNew ? <Welcome onKey={onKey} /> : <Area {...both} data={data} barred={isPhone} part={isNarrow ? 'all' : 'room'} />}
       {data?.panel && PANELS.has(data.panel) ? <Details data={data} me={frame.me} panel={data.panel} act={act} onClose={close} /> : null}

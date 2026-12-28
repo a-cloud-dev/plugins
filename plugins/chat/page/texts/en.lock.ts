@@ -1,0 +1,17 @@
+export const lock = {
+  'problem.sealedPair': 'An encrypted chat is between you and one other person.',
+  'sealed.switch': 'Encrypted: only the two of you can read it',
+  'sealed.find.elsewhere': 'Encrypted chats are not searched here. Open the chat and search in it.',
+  'lock.label': 'Encrypted',
+  'lock.title': 'This chat is encrypted',
+  'lock.only': 'Only you and {name} can read the messages. They are opened on your devices, and the server never sees the words.',
+  'lock.server': 'The server still sees who writes to whom and when, and it sees reactions.',
+  'lock.page': 'The server also delivers this page. Whoever controls it could deliver a changed one.',
+  'lock.calls': 'Calls are not covered by this.',
+  'lock.absent': 'Not possible here: files, the assistant, previews of links, saving for later, reminders and forwarding.',
+  'lock.devices': 'Your devices',
+  'lock.used': 'Last used {when}',
+  'lock.remove': 'Remove',
+  'lock.removed': 'Device removed',
+  'lock.newKey': 'New recovery key',
+}

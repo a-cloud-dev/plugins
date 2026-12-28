@@ -8,7 +8,7 @@ import { MESSAGE_KEYS, messageEntries, rowEntries, withoutKeys, writingEntries }
 const MOST = 50
 const TOLD = /^(delete|[a-z])$/
 const t = (key: string): string => Object.entries(en).find(([name]) => name === key)?.[1] ?? ''
-const message: MessageView = { id: '$1', room: '!a', kind: 'text', person: '2', name: 'Ben Cole', about: '', at: '2026-05-04T09:00:00Z', text: 'Hello', mine: false, edited: false, file: null, reactions: [], replies: 0, thread: null, quote: null, saved: false, pinned: false, to_me: false, level: '', origin: null, poll: null, cursor: 1, key: '' }
+const message: MessageView = { id: '$1', room: '!a', kind: 'text', person: '2', name: 'Ben Cole', about: '', at: '2026-05-04T09:00:00Z', text: 'Hello', mine: false, edited: false, file: null, reactions: [], replies: 0, thread: null, quote: null, saved: false, pinned: false, to_me: false, level: '', origin: null, sealed: null, poll: null, cursor: 1, key: '' }
 const all = { canSend: true, canBegin: true, canManage: false, inChannel: false, inThread: false }
 const row = { id: '!a', name: 'Ben Cole', kind: 'direct', unread: 0, loud: false, invited: false, starred: false, draft: false, muted: false, locked: false, shelf: null, words: '', at: null, level: '' }
 const ids = (entries: readonly SurfaceEntry[]) => entries.map((entry) => entry.id)

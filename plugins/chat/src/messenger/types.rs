@@ -51,6 +51,11 @@ impl Entry {
         matches!(self.kind.as_str(), "message" | "emote")
     }
 
+    pub fn sealed(&self) -> Option<&str> {
+        let is_there = self.kind == "encrypted" && !self.redacted;
+        is_there.then_some(self.text.as_str())
+    }
+
     pub fn text(&self) -> &str {
         if self.is_message() { &self.text } else { "" }
     }
@@ -109,6 +114,7 @@ pub struct Details {
     pub members: Vec<Member>,
     pub can_send: bool,
     pub can_begin: bool,
+    pub can_seal: bool,
     pub led: bool,
     pub can_invite: bool,
     pub can_manage: bool,
@@ -202,6 +208,7 @@ pub struct NewRoom {
     pub direct: bool,
     pub past: bool,
     pub asks: bool,
+    pub sealed: bool,
     pub key: String,
 }
 

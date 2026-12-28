@@ -64,6 +64,7 @@ pub struct MessageView {
     pub level: String,
     pub poll: Option<PollView>,
     pub origin: Option<OriginView>,
+    pub sealed: Option<String>,
 }
 
 #[derive(Default)]
@@ -173,6 +174,7 @@ pub fn shown(entry: Entry, around: &Around) -> MessageView {
             .filter(|_| !entry.redacted)
             .cloned()
             .unwrap_or_default(),
+        sealed: entry.sealed().map(str::to_owned),
         text: entry.text().to_owned(),
         file: entry.file.as_ref().map(file_of),
         key: entry.key.unwrap_or_default(),

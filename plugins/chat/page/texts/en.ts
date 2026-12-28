@@ -1,9 +1,11 @@
 import { areas } from './en.areas.ts'
+import { lock } from './en.lock.ts'
 import { rooms } from './en.rooms.ts'
 
 export const en = {
   ...areas,
   ...rooms,
+  ...lock,
   'locale': 'en',
   'cancel': 'Cancel',
   'create': 'Create',

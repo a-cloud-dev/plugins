@@ -50,6 +50,11 @@ impl Office {
         office
     }
 
+    pub fn allow_sealed(&mut self) {
+        let on = acloud::host::SettingValue::Boolean(true);
+        self.app.set_setting("sealed_chats", on);
+    }
+
     pub fn be(&mut self, person: &str) -> &mut Self {
         self.app.sign_in(person, person);
         person.clone_into(&mut self.who);

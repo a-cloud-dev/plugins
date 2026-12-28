@@ -6,6 +6,7 @@ import { MOST_BYTES } from '../../page/shared/sizes.ts'
 import { readReminder } from '../../page/shared/remind.ts'
 import { useLink } from './context.ts'
 import { useBeginning } from './useBeginning.ts'
+import { SOUGHT } from '../sealed/finding.ts'
 import { newKey, type Pending, type Quote } from './link.ts'
 
 const TYPING_MS = 4000
@@ -70,9 +71,10 @@ function useBeats(thread: string | null, saved: string) {
 }
 
 export function useFiles() {
-  const { upload, tell, t } = useLink()
+  const { upload, tell, t, data, begins } = useLink()
   const [files, setFiles] = useState<Chosen[]>([])
   const add = (list: Iterable<File>) => {
+    if (data.encrypted || begins?.sealed) return tell('say', t('sealed.noFiles'))
     const wanted = [...list]
     const free = MOST_FILES - files.length
     if (wanted.length > free) tell('say', t('write.tooMany'))
@@ -93,10 +95,19 @@ export function useFiles() {
 type Asked = { asPost: boolean; thread: string | null; draft: string; quote: Quote | null; onQuote: (quote: Quote | null) => void; onPending: (change: (before: Pending[]) => Pending[]) => void }
 
 function useLocal(clear: () => void) {
-  const { call, tell, t, locale } = useLink()
+  const { call, tell, t, locale, data } = useLink()
   return (said: string): boolean => {
     const [, name = '', rest = ''] = /^\/(remind|search|status|shortcuts)\b\s*([\s\S]*)$/i.exec(said) ?? []
     if (name === '') return false
+    if (data.encrypted && name === 'remind') {
+      tell('say', t('sealed.noCommand'))
+      return true
+    }
+    if (data.encrypted && name === 'search') {
+      dispatchEvent(new CustomEvent(SOUGHT, { detail: rest }))
+      clear()
+      return true
+    }
     if (name === 'remind') {
       const reminder = readReminder(rest)
       if (!reminder) {
@@ -161,6 +172,7 @@ export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }:
     const { ok, value, reason } = await call(`/c/${data.room}/say`, input, files)
     if (!ok) onPending((before) => before.map((one) => (one.key === pending.key ? { ...one, failed: reason } : one)))
     else {
+      onPending((before) => before.map((one) => (one.key === pending.key ? { ...one, event: value?.event ?? '' } : one)))
       setTimeout(() => onPending((before) => before.filter((one) => one.key !== pending.key)), 4000)
       await spread(rooms, value?.events ?? [], pending.level, pending.key)
     }
@@ -190,7 +202,7 @@ export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }:
     }
     const key = newKey()
     const input = { text: said, thread, quote: quote?.event ?? null, everywhere, level, key }
-    const pending: Pending = { key, text: said, files: files.length, failed: '', thread, quote: quote?.event ?? null, level, again: () => void say(pending, input, files, also) }
+    const pending: Pending = { key, text: said, files: files.length, failed: '', thread, quote: quote?.event ?? null, level, event: '', again: () => void say(pending, input, files, also) }
     void say(pending, input, files, also)
     return true
   }

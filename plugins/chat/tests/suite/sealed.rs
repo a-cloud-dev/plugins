@@ -65,7 +65,8 @@ fn a_sealed_room_takes_only_sealed_messages() {
         panic!("no page");
     };
     assert!(screen.props.contains(r#""kind":"encrypted""#));
-    assert!(!screen.props.contains("AwgAEn"));
+    assert!(screen.props.contains("AwgAEn"));
+    assert!(screen.props.contains(r#""text":"""#));
 }
 
 #[test]

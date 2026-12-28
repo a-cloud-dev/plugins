@@ -1,0 +1,17 @@
+export const lock = {
+  'problem.sealedPair': 'Ein verschlüsselter Chat ist zwischen dir und einer anderen Person.',
+  'sealed.switch': 'Verschlüsselt: nur ihr beide könnt ihn lesen',
+  'sealed.find.elsewhere': 'Verschlüsselte Chats werden hier nicht durchsucht. Öffne den Chat und such darin.',
+  'lock.label': 'Verschlüsselt',
+  'lock.title': 'Dieser Chat ist verschlüsselt',
+  'lock.only': 'Nur du und {name} könnt die Nachrichten lesen. Sie werden auf euren Geräten geöffnet, der Server sieht die Worte nie.',
+  'lock.server': 'Der Server sieht weiterhin, wer wem wann schreibt, und er sieht Reaktionen.',
+  'lock.page': 'Der Server liefert auch diese Seite aus. Wer ihn in der Hand hat, könnte eine veränderte ausliefern.',
+  'lock.calls': 'Anrufe sind davon nicht erfasst.',
+  'lock.absent': 'Hier nicht möglich: Dateien, der Assistent, Vorschauen von Links, Merken für später, Erinnerungen und Weiterleiten.',
+  'lock.devices': 'Deine Geräte',
+  'lock.used': 'Zuletzt benutzt {when}',
+  'lock.remove': 'Entfernen',
+  'lock.removed': 'Gerät entfernt',
+  'lock.newKey': 'Neuer Wiederherstellungsschlüssel',
+}

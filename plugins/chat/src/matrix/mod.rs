@@ -12,6 +12,8 @@ mod sync;
 mod vault;
 pub mod wire;
 
+pub use keys::news;
+
 use acloud::serde_json::{Value, json};
 
 use self::house::{House, Session};

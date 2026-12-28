@@ -1,4 +1,4 @@
-import { TextField, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { Switch, TextField, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import type { People as Data } from '../generated.ts'
 import { Area } from '../room/Area.tsx'
 import { useAct } from '../shared/act.ts'
@@ -14,6 +14,7 @@ export function People(data: Data) {
   const visit = useVisit()
   const [people, setPeople] = useState<Chosen[]>(to.map(({ id, name }) => ({ id, name })))
   const [name, setName] = useState('')
+  const [wantsSealed, setSealed] = useState(false)
   const [words] = useState(waiting())
   const [isWritten, setWritten] = useState(words !== '')
   const [pressed, press] = useState<Pressed>(null)
@@ -34,7 +35,9 @@ export function People(data: Data) {
     void lookUp(next)
   }
   const isGroup = people.length > 1
-  const begins: Begins = { people: people.map((person) => person.id), names: people.map((person) => person.name), name: isGroup ? name.trim() : '', look: lookOf(isKnown, isFailed), tries, words }
+  const canSeal = frame.sealing !== null && people.length === 1 && people[0]?.id !== frame.me
+  const sealed = canSeal && wantsSealed
+  const begins: Begins = { people: people.map((person) => person.id), names: people.map((person) => person.name), name: isGroup ? name.trim() : '', look: lookOf(isKnown, isFailed), tries, words, sealed }
   const hear = (written: string) => {
     keepWaiting(written)
     setWritten(written !== '')
@@ -44,8 +47,9 @@ export function People(data: Data) {
       <Inset>
         <PeoplePicker label={t('people.to')} chosen={people} onChange={choose} act={act} autoFocus={to.length === 0} own line />
         {isGroup ? <TextField variant="line" label={t(isKnown && data.met ? 'people.another' : 'group.name')} value={name} onChange={setName} maxLength={80} /> : null}
+        {canSeal ? <Switch label={t('sealed.switch')} checked={wantsSealed} onChange={setSealed} /> : null}
       </Inset>
-      <Area frame={frame} area="chat" data={talk} notices={null} calls={null} act={act} onWish={() => undefined} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} onWritten={hear} onLookup={() => void lookUp(people)} barred={false} begins={begins} />
+      <Area frame={frame} area="chat" data={sealed ? null : talk} notices={null} calls={null} act={act} onWish={() => undefined} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} onWritten={hear} onLookup={() => void lookUp(people)} barred={false} begins={begins} />
     </Frame>
   )
 }

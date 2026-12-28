@@ -55,6 +55,7 @@ mod jobs {
     #[job(daily = "03:00")]
     fn clean() -> Result<()> {
         crate::notices::forget_old()?;
+        crate::stations::tidy()?;
         crate::programs::tidy()
     }
 }

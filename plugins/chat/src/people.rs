@@ -110,6 +110,7 @@ pub fn set_presence(caller: &Caller, presence: &str) -> Result<()> {
 pub fn forget(person: &str) -> Result<()> {
     crate::messenger::forget(person)?;
     crate::programs::forget(person)?;
+    crate::stations::forget(person)?;
     crate::lookout::forget(person)?;
     for forgotten in [
         r#"DELETE FROM "profile" WHERE "person" = $1"#,

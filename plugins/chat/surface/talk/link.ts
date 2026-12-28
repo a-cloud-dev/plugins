@@ -1,8 +1,9 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
-import type { AnswersView, BookmarkView, CallLine, MessageView, NoticeLine, Quote, Ringing, Talk } from '../../page/generated.ts'
+import type { AnswersView, BookmarkView, CallLine, MessageView, NoticeLine, Quote, Ringing, SealedRoom, Talk } from '../../page/generated.ts'
 import type { Begins } from '../../page/shared/beginning.ts'
 import { RELAYED } from './keys.ts'
 import type { Current, Part } from '../../page/room/Area.tsx'
+import type { Sealed } from '../sealed/useSealed.ts'
 import type { Rail } from '../../page/shared/rail.ts'
 
 type SharedWish = 'remind' | 'forward'
@@ -26,6 +27,7 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   canBegin: boolean
   canManage: boolean
   encrypted: boolean
+  sealed: SealedRoom | null
   starred: boolean
   shelf: number | null
   notify: string
@@ -40,17 +42,17 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   answers: AnswersView[]
   inCall: number | null
 }
-export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean; signs: string[]; part: Part; current: Current; begins: Begins | null }
+export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean; signs: string[]; part: Part; current: Current; begins: Begins | null; sealing: string | null }
 
 export const MOST_ALSO = 10
 
 export const NOTHING: TalkData = {
   messages: [], older: null, newer: null, at: null, thread: null, seen: [], typing: [], panel: null, meeting: null, list: null, room: '', title: '', kind: '', posts: false, about: '', team: '', me: '', name: '', people: [], joined: 0, alone: false, channels: [], tags: [], others: [],
-  shut: false, canSend: false, canBegin: false, canManage: false, encrypted: false, starred: false, shelf: null, notify: '', links: [], pins: 0, pin: null, draft: '', readUpTo: null, flagged: null, latest: null, unread: 0, answers: [], inCall: null,
+  shut: false, canSend: false, canBegin: false, canManage: false, encrypted: false, sealed: null, starred: false, shelf: null, notify: '', links: [], pins: 0, pin: null, draft: '', readUpTo: null, flagged: null, latest: null, unread: 0, answers: [], inCall: null,
 }
 
 export type Answer = { ok: boolean; value: { event: string | null; go: string | null; note: string | null; events?: string[] } | null; reason: string }
-export type Pending = { key: string; text: string; files: number; failed: string; thread: string | null; quote: string | null; level: string; again: () => void }
+export type Pending = { key: string; text: string; files: number; failed: string; thread: string | null; quote: string | null; level: string; event: string; again: () => void }
 
 type Told = string | null | Record<string, string | number | null>
 
@@ -64,6 +66,7 @@ export type Link = {
   part: Part
   current: Current
   begins: Begins | null
+  sealed: Sealed
   t: (key: string) => string
   locale: string
   call: (path: string, input: object, files?: string[]) => Promise<Answer>
@@ -75,7 +78,7 @@ export type Link = {
   read: (name: string) => Promise<ArrayBuffer>
   addressOf: (path: string) => string
   files: readonly string[]
-  around: Pick<SurfaceArea, 'menu' | 'theme' | 'onTheme'>
+  around: Pick<SurfaceArea, 'menu' | 'theme' | 'onTheme' | 'dialog' | 'download'>
 } & Pick<SurfaceArea, 'menu' | 'emoji' | 'onHold'>
 
 export type { MessageView, Quote }

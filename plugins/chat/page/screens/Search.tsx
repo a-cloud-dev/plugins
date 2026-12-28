@@ -1,4 +1,4 @@
-import { Button, Callout, Empty, List, ListItem, Row, Section, Select, ToggleChip, useT } from '@a-cloud/ui'
+import { Button, Callout, Empty, List, ListItem, Row, Section, Select, Text, ToggleChip, useT } from '@a-cloud/ui'
 import type { Search as Data } from '../generated.ts'
 import { problemKey, talkTo, useAct } from '../shared/act.ts'
 import { searchPath } from '../shared/finding.ts'
@@ -62,6 +62,7 @@ export function Search({ frame, query, people, hits, next, problem }: Data) {
       {query === '' ? <Empty icon="search" title={t('search.start')} body={t('search.how')} /> : null}
       {query !== '' && !problem && !isFound ? <Empty icon="search" title={t('search.none')} body={next ? t('search.further') : t('search.try')} /> : null}
       {hits.length > 0 ? <Section title={t('search.messages')}><Hits hits={hits} marked={wordsIn(words)} label={t('search.messages')} /></Section> : null}
+      {query !== '' && frame.rooms.some((room) => room.encrypted) ? <Text tone="muted" size="small">{t('sealed.find.elsewhere')}</Text> : null}
       {next ? <Row><Button onPress={() => act.go(searchPath(query, next))}>{t('search.more')}</Button></Row> : null}
     </Frame>
   )

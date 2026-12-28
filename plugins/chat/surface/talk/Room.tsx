@@ -9,6 +9,8 @@ import { useKeys } from './keys.ts'
 import { isChannelRoom, type Pending, type Quote } from './link.ts'
 import type { Around } from './Message.tsx'
 import { readyToType, writeIn } from './ready.ts'
+import { Before } from './Sealed.tsx'
+import { Sought, useSought } from './Sought.tsx'
 import { startedIn } from './started.ts'
 import { useReading } from './useReading.ts'
 
@@ -21,8 +23,8 @@ function Told() {
 function usePending() {
   const { data } = useLink()
   const [pending, change] = useState<Pending[]>([])
-  const known = new Set([...data.messages, ...(data.thread?.messages ?? [])].map((message) => message.key))
-  const waiting = pending.filter((one) => !known.has(one.key) && !known.has(`${one.key}-0`))
+  const known = new Set([...data.messages, ...(data.thread?.messages ?? [])].flatMap((message) => [message.key, message.id]))
+  const waiting = pending.filter((one) => !known.has(one.event) && !known.has(one.key) && !known.has(`${one.key}-0`))
   return { waiting, change }
 }
 
@@ -62,8 +64,9 @@ function Pinned() {
 }
 
 export function Room() {
-  const { data, t, tell, call, leaving, barred } = useLink()
+  const { data, t, tell, call, leaving, barred, sealed } = useLink()
   const reading = useReading()
+  const sought = useSought()
   const pending = usePending()
   const choosing = useChoosing()
   const [quote, setQuote] = useState<{ quote: Quote; inThread: boolean } | null>(null)
@@ -106,9 +109,10 @@ export function Room() {
     <div className={`room${isOver ? ' split' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
       <section className="pane main" aria-label={data.title}>
         <Pinned />
+        {sought.query === null ? null : <Sought query={sought.query} onQuery={sought.setQuery} onClose={() => sought.setQuery(null)} />}
         <Feed messages={data.messages} start={{ at: data.at, fresh: reading.line }} fresh={isAnswering ? null : reading.line} pending={waiting} around={main} hasOlder={data.older !== null} hasNewer={data.newer !== null} label={data.title} />
         <p className="told" aria-live="polite"><Told /></p>
-        {main.chosen ? <ChosenBar ids={main.chosen} messages={data.messages} onEnd={choosing.end} /> : data.canBegin ? <Composer thread={null} draft={data.draft} quote={quote && !quote.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onPending={pending.change} onEditLast={() => (last ? setEditing(last.id) : undefined)} placeholder={t(data.posts ? 'post.write' : 'write.to').replace('{room}', data.title)} asPost={data.posts} /> : <p className="closed">{t(data.shut ? 'room.shut' : data.encrypted ? 'room.encrypted' : data.canSend ? 'room.led' : 'room.readOnly')}</p>}
+        {main.chosen ? <ChosenBar ids={main.chosen} messages={data.messages} onEnd={choosing.end} /> : data.canBegin || data.encrypted || sealed.isBetrayed ? <Before><Composer thread={null} draft={data.draft} quote={quote && !quote.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onPending={pending.change} onEditLast={() => (last ? setEditing(last.id) : undefined)} placeholder={t(data.posts ? 'post.write' : 'write.to').replace('{room}', data.title)} asPost={data.posts} /></Before> : <p className="closed">{t(data.shut ? 'room.shut' : data.canSend ? 'room.led' : 'room.readOnly')}</p>}
       </section>
       {isOver ? <Thread around={side} pending={pending} quote={quote?.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onEnd={choosing.end} /> : null}
     </div>

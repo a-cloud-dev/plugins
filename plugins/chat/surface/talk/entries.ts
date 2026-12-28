@@ -6,7 +6,7 @@ import type { MessageView } from './link.ts'
 import { readableOf } from './markup.ts'
 
 type Say = (key: string) => string
-export type May = { canSend: boolean; canBegin: boolean; canManage: boolean; inChannel: boolean; inThread: boolean }
+export type May = { canSend: boolean; canBegin: boolean; canManage: boolean; inChannel: boolean; inThread: boolean; isSealed?: boolean }
 
 export const withoutKeys = (entries: readonly SurfaceEntry[]): SurfaceEntry[] => entries.map(({ keys: _, ...entry }) => entry)
 
@@ -20,7 +20,14 @@ export function carrying(entries: readonly SurfaceEntry[], message: MessageView)
   return entries.map((entry) => (entry.id === 'link' ? { ...entry, copy: linkOf(message) } : entry.id === 'copy' ? { ...entry, copy: { text: readableOf(message.text) } } : entry))
 }
 
-export function messageEntries(message: MessageView, may: May, t: Say): SurfaceEntry[] {
+const NOT_SEALED = new Set(['forward', 'choose', 'save', 'remind', 'pin'])
+
+export const messageEntries = (message: MessageView, may: May, t: Say): SurfaceEntry[] => {
+  const all = entriesOf(message, may, t)
+  return may.isSealed ? all.filter((entry) => !NOT_SEALED.has(entry.id)) : all
+}
+
+function entriesOf(message: MessageView, may: May, t: Say): SurfaceEntry[] {
   if (isSilent(message)) return []
   const isOwnText = message.mine && message.file === null && message.poll === null
   const canDelete = message.mine || may.canManage
@@ -60,13 +67,13 @@ export function rowEntries(row: RailRow, area: Rail['area'], shelves: Rail['shel
 export const NORMAL = 'normal'
 const LEVELS = [NORMAL, 'important', 'urgent']
 
-type Written = { asks: boolean; asPost: boolean; isLarge: boolean; level: string }
+type Written = { isSealed?: boolean; asks: boolean; asPost: boolean; isLarge: boolean; level: string }
 
-export function writingEntries({ asks, asPost, isLarge, level }: Written, t: Say): SurfaceEntry[] {
+export function writingEntries({ asks, asPost, isLarge, level, isSealed = false }: Written, t: Say): SurfaceEntry[] {
   const levels = asPost ? [...LEVELS, 'announcement'] : LEVELS
   return [
     ...(asks ? [{ id: 'poll', label: t('poll.new'), icon: 'chart' } as const] : []),
     ...(asPost ? [] : [{ id: 'large', label: t('write.large'), checked: isLarge, keys: 'mod+shift+x' }]),
-    ...levels.map((id) => ({ id, label: id === NORMAL ? t('level.normal') : t(`level.${id}`), checked: (level || NORMAL) === id, separator: id === NORMAL && (asks || !asPost) })),
+    ...(isSealed ? [] : levels).map((id) => ({ id, label: id === NORMAL ? t('level.normal') : t(`level.${id}`), checked: (level || NORMAL) === id, separator: id === NORMAL && (asks || !asPost) })),
   ]
 }

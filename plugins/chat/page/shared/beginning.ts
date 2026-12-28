@@ -2,7 +2,7 @@ import type { People, Talk } from '../generated.ts'
 
 export type Look = 'known' | 'asking' | 'failed'
 
-export type Begins = { people: string[]; names: string[]; name: string; look: Look; tries: number; words: string }
+export type Begins = { people: string[]; names: string[]; name: string; look: Look; tries: number; words: string; sealed: boolean }
 
 const kept = new Map<'words', string>()
 

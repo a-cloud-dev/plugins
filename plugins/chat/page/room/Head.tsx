@@ -3,10 +3,11 @@ import { post, type Frame, type Talk } from '../generated.ts'
 import type { Act } from '../shared/act.ts'
 import { startCall } from '../shared/keys.ts'
 import { doingOf, notifyOf, placedOf, shelvesOf, starOf } from '../shared/more.ts'
+import { Lock } from './Lock.tsx'
 import { calledOf, isChannel, isOwn, pathOf } from '../shared/rooms.ts'
 import { presenceText, statusText } from '../shared/status.ts'
 
-type Props = { data: Talk; frame: Frame; act: Act; onHere: () => void }
+type Props = { data: Talk; frame: Frame; act: Act; onHere: () => void; onNewKey: () => void }
 type Menus = Parameters<typeof Menu>[0]['items']
 
 const MOST_FACES = 3
@@ -29,7 +30,7 @@ function stateOf({ room, head }: Talk, frame: Frame, t: (key: string) => string)
 
 const hereIn = ({ call }: Talk): number => call?.seats.filter((seat) => seat.here).length ?? 0
 
-function Calling({ data, frame, act }: Omit<Props, 'onHere'>) {
+function Calling({ data, frame, act }: Pick<Props, 'data' | 'frame' | 'act'>) {
   const t = useT()
   const { room, head } = data
   const here = hereIn(data)
@@ -40,7 +41,7 @@ function Calling({ data, frame, act }: Omit<Props, 'onHere'>) {
   return <IconButton icon="phone" label={t('meeting.meetNow')} onPress={isChannel(room) ? join : () => void startCall(act, room.id)} />
 }
 
-function Tools({ data, frame, act, onHere }: Props) {
+function Tools({ data, frame, act, onHere }: Omit<Props, 'onNewKey'>) {
   const t = useT()
   const visit = useVisit()
   const { room, head, meeting } = data
@@ -91,7 +92,7 @@ function Views({ data }: { data: Talk }) {
   )
 }
 
-export function Head({ data, frame, act, onHere }: Props) {
+export function Head({ data, frame, act, onHere, onNewKey }: Props) {
   const t = useT()
   const visit = useVisit()
   const isNarrow = useNarrow()
@@ -114,7 +115,8 @@ export function Head({ data, frame, act, onHere }: Props) {
     <AppHeader title={inThread ? `${t('thread.title')} · ${name}` : name} tabs={isNarrow ? undefined : 'beside'} back={inThread || inFolder ? name : t(list)} onBack={back}>
       {inThread ? <IconButton icon="bell" label={t(thread.following ? 'thread.unfollow' : 'thread.follow')} onPress={follow} /> : null}
       {isNarrow ? inThread || hereIn(data) > 0 ? null : <Row gap={0}>{faces}</Row> : faces}
-      {inThread ? null : <Views data={data} />}
+      {room.encrypted ? <Lock data={data} frame={frame} act={act} onNewKey={onNewKey} /> : null}
+      {inThread || room.encrypted ? null : <Views data={data} />}
       {inThread ? null : <Spacer />}
       {isNarrow || state === '' ? null : <Text tone="muted" size="small">{state}</Text>}
       {inThread ? null : <Row gap={1}><Calling data={data} frame={frame} act={act} />{isNarrow ? null : tools}</Row>}

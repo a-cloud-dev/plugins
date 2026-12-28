@@ -73,10 +73,18 @@ pub fn create(caller: &Caller, wanted: &NewRoom) -> Result<String> {
     if wanted.direct && people.len() != 1 && !(people.is_empty() && is_alone) {
         return Err(Error::invalid("problem.nobody"));
     }
+    if wanted.sealed && !(wanted.direct && people.len() == 1) {
+        return Err(Error::invalid("problem.sealedPair"));
+    }
     let pair = wanted.direct.then(|| {
         let mut two = [&me.id, people.first().map_or(&me.id, |(other, _)| other)];
         two.sort_unstable();
-        two.map(String::as_str).join(" ")
+        let pair = two.map(String::as_str).join(" ");
+        if wanted.sealed {
+            [pair.as_str(), "sealed"].join(" ")
+        } else {
+            pair
+        }
     });
     let wanted = Wanted {
         me,
@@ -114,7 +122,7 @@ fn begun(wanted: &Wanted<'_>, room: &str) -> Result<bool> {
     let made = acloud::db::statement(
         r#"INSERT INTO "conversation" ("room", "kind", "name", "topic", "encrypted", "past", "led", "shut",
                 "last", "heard", "pair", "person", "key", "made_at")
-            VALUES ($1, $2, $3, '', false, $4, false, false, $5, $6, $7, $8, $9, $6) ON CONFLICT DO NOTHING"#,
+            VALUES ($1, $2, $3, '', $10, $4, false, false, $5, $6, $7, $8, $9, $6) ON CONFLICT DO NOTHING"#,
     )
     .bind(room.to_owned())
     .bind(if wanted.room.direct { "dm" } else { "group" }.to_owned())
@@ -125,6 +133,7 @@ fn begun(wanted: &Wanted<'_>, room: &str) -> Result<bool> {
     .bind(wanted.pair.clone())
     .bind(wanted.me.id.clone())
     .bind(wanted.room.key.clone())
+    .bind(wanted.room.sealed)
     .execute()?;
     Ok(made > 0)
 }

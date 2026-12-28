@@ -22,6 +22,8 @@ pub mod kept {
         key: String,
         #[serde(default)]
         past: bool,
+        #[serde(default)]
+        sealed: bool,
     }
 
     #[data]
@@ -105,6 +107,7 @@ pub mod kept {
             name: wanted.0.name,
             key: wanted.0.key,
             asks: false,
+            sealed: wanted.0.sealed,
         };
         let room = channels::talk_to(&caller, wanted)?;
         live::inbox_changed(&caller.id)?;

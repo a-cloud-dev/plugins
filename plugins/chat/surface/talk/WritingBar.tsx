@@ -32,7 +32,8 @@ function TextTools({ field, on, onChange }: Pick<Props, 'field' | 'on' | 'onChan
 }
 
 function Adding({ field, writing, asks, asPost, large, onLarge }: Pick<Props, 'field' | 'writing' | 'asks' | 'asPost' | 'large' | 'onLarge'>) {
-  const { t, tell, emoji } = useLink()
+  const { t, tell, emoji, data, begins } = useLink()
+  const isSealed = data.encrypted || begins?.sealed === true
   const menu = useMenu()
   const input = useRef<HTMLInputElement>(null)
   const pick = async (at: Element) => {
@@ -46,10 +47,10 @@ function Adding({ field, writing, asks, asPost, large, onLarge }: Pick<Props, 'f
   }
   return (
     <>
-      <span className="attach"><input ref={input} type="file" multiple hidden onChange={(event) => { writing.chosen.add(event.target.files ?? []); event.target.value = '' }} /></span>
-      <Tool icon="attach" label={t('write.attach')} onPress={() => input.current?.click()} />
+      {isSealed ? null : <span className="attach"><input ref={input} type="file" multiple hidden onChange={(event) => { writing.chosen.add(event.target.files ?? []); event.target.value = '' }} /></span>}
+      {isSealed ? null : <Tool icon="attach" label={t('write.attach')} onPress={() => input.current?.click()} />}
       <Tool icon="smile" label={t('write.emoji')} opens onPress={(event) => void pick(event.currentTarget)} />
-      <Tool icon="more" label={t('more')} opens onPress={(event) => void menu(t('more'), writingEntries({ asks, asPost, isLarge: large, level: writing.level }, t), event.currentTarget, choose)} />
+      <Tool icon="more" label={t('more')} opens onPress={(event) => void menu(t('more'), writingEntries({ isSealed, asks: asks && !isSealed, asPost, isLarge: large, level: writing.level }, t), event.currentTarget, choose)} />
     </>
   )
 }

@@ -1,6 +1,7 @@
 use acloud::pages::{Answer, show};
 use acloud::prelude::*;
 
+use crate::answers::{self, AnswersView};
 use crate::calls::{self, CallView};
 use crate::channels::ListedChannel;
 use crate::context::Caller;
@@ -13,7 +14,7 @@ use crate::messages::MessageView;
 use crate::messenger as chat;
 use crate::notices::{self, NoticeLine};
 use crate::people::PersonLine;
-use crate::room::{self, AnswersView, Place, RoomHead, Seen, ThreadView};
+use crate::room::{self, Place, RoomHead, Seen, ThreadView};
 use crate::search::Hit;
 use crate::shelf::SavedLine;
 
@@ -99,7 +100,7 @@ pub fn opened(
     };
     let mut opened = room::open(caller, &room, &place)?;
     let answers = if line.posts {
-        room::answers(caller, &room, &opened.messages)?
+        answers::answers(caller, &room, &opened.messages)?
     } else {
         Vec::new()
     };
@@ -146,7 +147,7 @@ pub fn opened(
     Ok(with_room(answer, &caller.id, &room))
 }
 
-#[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::folders::sorted, crate::areas::shown, crate::calls::answering::answered])]
+#[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::folders::sorted, crate::closing::closed, crate::areas::shown, crate::calls::answering::answered])]
 mod pages {
     use acloud::ErrorKind;
     use acloud::pages::{Answer, show};

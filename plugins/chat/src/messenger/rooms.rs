@@ -162,8 +162,10 @@ pub fn open(caller: &Caller, room: &str) -> Result<Details> {
     let talk = access::talk(room)?;
     let led = talk.led;
     let can_send = is_inside && !summary.encrypted && !talk.shut;
+    let can_seal = is_inside && summary.encrypted && !talk.shut;
     Ok(Details {
         members,
+        can_seal,
         can_send,
         can_begin: can_send && (!led || power >= MANAGES),
         led,
