@@ -75,6 +75,7 @@ export type Link = {
   read: (name: string) => Promise<ArrayBuffer>
   addressOf: (path: string) => string
   files: readonly string[]
+  around: Pick<SurfaceArea, 'menu' | 'theme' | 'onTheme'>
 } & Pick<SurfaceArea, 'menu' | 'emoji' | 'onHold'>
 
 export type { MessageView, Quote }

@@ -45,14 +45,7 @@ const fn kind(name: Words, icon: &'static str, color: &'static str, level: i32) 
 
 const EPIC: TypeSeed = kind(("Epic", "Epic"), "bolt", "#9334e6", 0);
 const STORY: TypeSeed = kind(("Story", "Story"), "bookmark", "#188038", 1);
-const TASK: TypeSeed = kind(("Task", "Task"), "task_alt", "#1a73e8", 1);
-const BUG: TypeSeed = kind(("Bug", "Bug"), "bug_report", "#d93025", 1);
-const SUBTASK: TypeSeed = kind(
-    ("Subtask", "Subtask"),
-    "subdirectory_arrow_right",
-    "#5f6368",
-    2,
-);
+const BUG: TypeSeed = kind(("Bug", "Fehler"), "bug_report", "#d93025", 1);
 const WORK: TypeSeed = kind(("Task", "Aufgabe"), "task_alt", "#1a73e8", 1);
 const PART: TypeSeed = kind(
     ("Subtask", "Teilaufgabe"),
@@ -64,12 +57,12 @@ const PART: TypeSeed = kind(
 const fn software(name: &'static str) -> Template {
     Template {
         name,
-        types: &[EPIC, STORY, TASK, BUG, SUBTASK],
+        types: &[EPIC, STORY, WORK, BUG, PART],
         statuses: &[
-            (("To Do", "To Do"), "todo"),
-            (("In Progress", "In Progress"), "progress"),
-            (("In Review", "In Review"), "progress"),
-            (("Done", "Done"), "done"),
+            (("To Do", "Offen"), "todo"),
+            (("In Progress", "In Arbeit"), "progress"),
+            (("In Review", "Prüfung"), "progress"),
+            (("Done", "Erledigt"), "done"),
         ],
         questions: None,
         examples: &[],
@@ -154,4 +147,11 @@ pub const ALL: [&Template; 73] = [
 
 pub fn of(name: &str) -> Option<&'static Template> {
     ALL.into_iter().find(|template| template.name == name)
+}
+
+pub fn type_words(english: &'static str) -> Words {
+    let seeds = ALL.iter().flat_map(|template| template.types);
+    let mut words = seeds.map(|seed| seed.name);
+    let found = words.find(|words| words.0 == english);
+    found.unwrap_or((english, english))
 }

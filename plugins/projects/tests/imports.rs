@@ -229,3 +229,24 @@ fn an_exported_list_comes_back_with_the_same_labels() {
     sent(&mut w, "OWN", &String::from_utf8(file).unwrap(), false);
     assert_eq!(w.found("labels = old AND labels = wet").len(), 2);
 }
+
+#[test]
+fn english_statuses_find_their_german_columns() {
+    let mut w = World::new();
+    let body = json!({"key": "HAFEN", "name": "Hafen", "kind": "kanban", "language": "de"});
+    w.send("/", body);
+    let csv = "Title,Type,Status\nLamp,Bug,To Do\nRail,Task,In Progress\nRope,Task,In Review\nMap,Story,Done\n";
+    w.send("/HAFEN/import", json!({"csv": csv, "statuses": true}));
+    let config = w.config("HAFEN");
+    assert_eq!(config["statuses"].as_array().unwrap().len(), 4);
+    for (name, key) in [
+        ("Offen", 1),
+        ("In Arbeit", 2),
+        ("Prüfung", 3),
+        ("Erledigt", 4),
+    ] {
+        let found = w.found(&format!("status = \"{name}\""));
+        assert_eq!(found, [format!("HAFEN-{key}")], "{name}");
+    }
+    assert_eq!(w.found("type = Fehler"), ["HAFEN-1"]);
+}

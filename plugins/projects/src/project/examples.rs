@@ -1,7 +1,7 @@
 use acloud::http::Json;
 use acloud::prelude::*;
 
-use super::{boards, config};
+use super::{boards, config, templates};
 use crate::fail::Tongue;
 use crate::issue::create;
 use crate::tables::{Activity, NewActivity};
@@ -287,7 +287,8 @@ impl Seed<'_> {
             (Some(_), None) => "progress",
             _ => "todo",
         };
-        let kind = self.types.iter().find(|kind| kind.name == item.kind);
+        let name = self.tongue.say(templates::type_words(item.kind));
+        let kind = self.types.iter().find(|kind| kind.name == name);
         let me = access::person();
         Issue::insert(NewIssue {
             project_id: self.project.id.get(),
