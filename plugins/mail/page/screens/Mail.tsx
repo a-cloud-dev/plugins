@@ -85,7 +85,7 @@ export function Mail(view: View) {
   const [filter, setFilter] = useState<Conditions | null>(null)
   const [hear] = useState(listener)
   const narrow = useNarrow()
-  useLearning(frame.person)
+  const isReading = useLearning(frame.person, view.query !== '', () => void box.refresh())
 
   useArrival(view, useReturn(frame, windows, compose.writing ?? { draft: '', line: '' }, opener), opener, teller)
 
@@ -116,7 +116,8 @@ export function Mail(view: View) {
   const list = (
     <Stack gap={2}>
       <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} narrow={narrow} onDates={search.openDates} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
-      {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} marked={view.marked} open={open?.id ?? ''} onOpen={openRow} menu={menu.entries} onMenu={menu.choose} onAct={(act, id) => menu.act(id, act)} onKey={(key) => hear(keys, key)} />}
+      {isReading && view.query !== '' ? <Text tone="muted">{t('search.reading')}</Text> : null}
+      {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} marked={view.marked} end={view.list.cut ? t('search.cut') : ''} open={open?.id ?? ''} onOpen={openRow} menu={menu.entries} onMenu={menu.choose} onAct={(act, id) => menu.act(id, act)} onKey={(key) => hear(keys, key)} />}
     </Stack>
   )
   const { writing } = compose
@@ -149,7 +150,7 @@ function Nothing({ view }: { view: View }) {
   const [kind = ''] = place.split(':')
   if (query !== '') {
     return (
-      <Empty title={t('empty.search')} body={t('empty.search.body')} icon="search">
+      <Empty title={t('empty.search')} body={t(view.list.cut ? 'search.cut' : 'empty.search.body')} icon="search">
         <Row gap={2}>
           <Button onPress={() => void visit('get', mailPath({ place: 'inbox', query: `${query} in:anywhere`, unread: false }))}>{t('empty.search.all')}</Button>
         </Row>

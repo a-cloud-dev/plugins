@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 
 use acloud::prelude::*;
@@ -21,6 +21,7 @@ enum Told {
 
 pub struct Judge<'a> {
     pub sight: &'a Sight<'a>,
+    pub is_cut: Cell<bool>,
     person: String,
     labels: Option<Vec<LabelRow>>,
     now: i64,
@@ -53,6 +54,7 @@ impl<'a> Judge<'a> {
     pub fn new(sight: &'a Sight<'a>, person: &str) -> Self {
         Self {
             sight,
+            is_cut: Cell::new(false),
             person: person.to_owned(),
             labels: None,
             now: Timestamp::now().unix_seconds(),
@@ -132,6 +134,9 @@ impl<'a> Judge<'a> {
     }
 
     fn remember(&self, words: &str, hits: &[Hit]) {
+        if hits.len() >= index::HITS as usize {
+            self.is_cut.set(true);
+        }
         let ids = hits.iter().map(|hit| hit.message.clone()).collect();
         self.bodies.borrow_mut().insert(words.to_owned(), ids);
         let pieces = hits.iter().filter(|hit| !hit.piece.trim().is_empty());

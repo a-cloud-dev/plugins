@@ -11,7 +11,7 @@ use crate::people::Me;
 use crate::prefs;
 use crate::subscriptions;
 
-const HITS: u32 = 50;
+pub const HITS: u32 = 50;
 const LONGEST_PEOPLE: usize = 1000;
 const TALKS_A_STEP: u32 = 10;
 const NEWS_A_STEP: u32 = 40;
