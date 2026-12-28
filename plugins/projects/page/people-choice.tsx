@@ -9,7 +9,8 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toL
 
 export function matching(people: readonly Person[], query: string, chosen: readonly string[]): Person[] {
   const words = plain(query).split(/\s+/).filter(Boolean)
-  const free = people.filter((person) => !chosen.includes(person.id))
+  const once = [...new Map(people.map((person) => [person.id, person])).values()]
+  const free = once.filter((person) => !chosen.includes(person.id))
   return free.filter((person) => words.every((word) => plain(person.name).includes(word))).slice(0, MOST_FOUND)
 }
 
