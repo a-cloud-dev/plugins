@@ -28,6 +28,7 @@ export function PhoneList({ label, found, ids, isChoosing, writable, onToggle, o
               checked={isChoosing ? ids.includes(row.id) : undefined}
               onCheck={isChoosing ? toggle : undefined}
               onPress={isChoosing ? toggle : undefined}
+              onHold={toggle}
             />
           )
         })}

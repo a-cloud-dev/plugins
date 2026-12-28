@@ -33,6 +33,15 @@ test('people are ticked on a phone after "Select", and the ticks go with the bar
   expect(page.find('ListItem', 'Ida 2').props.checked).toBeUndefined()
 })
 
+test('a long press on a person starts choosing with that person', async () => {
+  const page = await open()
+  await page.fire(page.find('ListItem', 'Ida 2'), 'hold', null)
+  expect(page.find('SelectionBar').props.count).toBe(1)
+  expect(page.all('ListItem').map((one) => [one.props.title, one.props.checked]).sort()).toEqual([['Ida 1', false], ['Ida 2', true], ['Ida 3', false]])
+  await page.press(page.find('ListItem', 'Ida 1'))
+  expect(page.find('SelectionBar').props.count).toBe(2)
+})
+
 test('the menu of a phone offers no columns, it has none', async () => {
   const items = JSON.stringify((await open()).find('Menu', 'View').props.items)
   expect(items).not.toContain('birthday')
