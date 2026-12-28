@@ -95,3 +95,21 @@ test('the way back does not ask when everything is saved', async () => {
   assert.equal(await at.frame.locator('.dialog').count(), 0)
   await at.page.close()
 })
+
+test('whoever is asked about leaving and stays has the last words saved at once', async () => {
+  const at = await opened('blank-de.docx', '.sheet')
+  await until(at, 'heard.bar?.state === "saved"')
+  await at.frame.locator('body').evaluate(() => void (window.cut = true))
+  await at.page.keyboard.type('Hafen')
+  await until(at, 'heard.bar.state === "failed"')
+  await at.frame.locator('body').evaluate(() => {
+    window.cut = false
+    window.stay()
+  })
+  await at.frame.locator('body').evaluate(() => new Promise((ready, late) => {
+    setInterval(() => window.uploads.length > 0 && ready(), 20)
+    setTimeout(() => late(new Error('nothing was saved')), 4000)
+  }))
+  await until(at, 'heard.bar.state === "saved"')
+  await at.page.close()
+})

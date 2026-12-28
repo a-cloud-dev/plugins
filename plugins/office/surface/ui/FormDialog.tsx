@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useWords, type Words } from '../core/words.ts'
 import { ColourButton } from './Colours.tsx'
 import { Dialog } from './Dialog.tsx'
-import { fromShown, toShown, unitWords, type Unit } from './units.ts'
+import { fromShown, toRead, toShown, unitWords, type Unit } from './units.ts'
 
 export type Value = string | number | boolean | null
 export type Values = Record<string, Value>
@@ -69,7 +69,7 @@ function FieldInput({ field, value, onChange }: FieldProps) {
     case 'number':
       return <NumberField field={field} value={value} onChange={onChange} />
     case 'fact':
-      return <output>{Number(value ?? 0).toLocaleString(document.documentElement.lang)}</output>
+      return <output>{toRead(value)}</output>
     case 'text':
       return field.long ? <textarea rows={4} value={String(value ?? '')} onChange={(event) => onChange(event.currentTarget.value)} /> : <input type={field.secret ? 'password' : 'text'} autoComplete={field.secret ? 'new-password' : undefined} value={String(value ?? '')} placeholder={field.hint && say(field.hint)} list={field.suggestions && `list-${field.key}`} onChange={(event) => onChange(event.currentTarget.value)} />
     case 'choice':

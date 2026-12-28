@@ -84,6 +84,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
     document.addEventListener('visibilitychange', leave)
     return () => document.removeEventListener('visibilitychange', leave)
   }, [saving])
+  useEffect(() => surface.onStay?.(() => void keep()), [surface, keep])
   useEffect(() => {
     const look = () => saving.cut(!navigator.onLine)
     addEventListener('offline', look)
