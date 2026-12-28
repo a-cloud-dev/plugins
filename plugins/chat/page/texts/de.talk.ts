@@ -84,7 +84,6 @@ export const talk = {
   'rail.nothing': 'Nichts gefunden',
   'rail.draft': 'Entwurf:',
   'rail.unread': '{count} ungelesen',
-  'post.write': 'Neuer Beitrag',
   'post.subject': 'Betreff hinzufügen',
   'post.words': 'Schreibe deine Nachricht',
   'post.close': 'Schließen',

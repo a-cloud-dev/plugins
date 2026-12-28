@@ -7,7 +7,7 @@ import { Details } from '../room/Details.tsx'
 import { Head } from '../room/Head.tsx'
 import { Wishes, type Wished } from '../room/Wishes.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { Frame, type Pressed } from '../shared/Frame.tsx'
+import { Frame, type Pressed, type Round } from '../shared/Frame.tsx'
 import { searchPath } from '../shared/finding.ts'
 import { areaOf, type Rail } from '../shared/rail.ts'
 import { calledOf, pathOf, titleOf } from '../shared/rooms.ts'
@@ -84,9 +84,11 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   const isPhone = isNarrow && data !== null && !data.resting
   const relayed = (does: string) => (does === 'focusWriting' && data?.files ? act.go(pathOf(data.room.id)) : relay({ does, count: (relayedBefore?.count ?? 0) + 1 }))
   const both = { frame, area, notices, calls, act, onWish: wish, onKey, onCopy: copy, relay: relayedBefore, onRelay: relayed }
+  const canPost = !isNarrow && place === 'teams' && data?.room.posts === true && data.head.can_begin && data.files === null
+  const round: Round | undefined = calls ? { label: t('calls.somebody'), icon: 'phone', onPress: () => relayed('dial') } : canPost ? { label: t('post.write'), icon: 'edit', onPress: () => relayed('focusWriting') } : undefined
   const isNew = data === null && notices === null && calls === null && area === 'chat' && frame.rooms.length === 0
   return (
-    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} writing={isPhone} find={isPhone ? { placeholder: t('keys.searchHere'), value: '', onSearch: here } : undefined} bare list={isNarrow ? undefined : { ...both, current: { room: data?.room.id ?? '', at: data?.at ?? null } }}>
+    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} main={round} writing={isPhone} find={isPhone ? { placeholder: t('keys.searchHere'), value: '', onSearch: here } : undefined} bare list={isNarrow ? undefined : { ...both, current: { room: data?.room.id ?? '', at: data?.at ?? null } }}>
       {data && (isPhone || !isNarrow) ? <Head data={data} frame={frame} act={act} onHere={() => here('')} /> : null}
       {data ? <Asked head={data.head} act={act} /> : null}
       {data?.files ? <Files data={data} files={data.files} act={act} onWish={wish} onKey={onKey} /> : isNew ? <Welcome onKey={onKey} /> : <Area {...both} data={data} barred={isPhone} part={isNarrow ? 'all' : 'room'} />}
