@@ -68,7 +68,7 @@ export const general: Texts = {
     sprint: ['Sprint', 'Sprint'],
     start: ['Start', 'Start'],
     status: ['Status', 'Status'],
-    summary: ['Summary', 'Zusammenfassung'],
+    summary: ['Title', 'Titel'],
     team: ['Team', 'Team'],
     type: ['Type', 'Typ'],
     updated: ['Updated', 'Aktualisiert'],

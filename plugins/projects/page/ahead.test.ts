@@ -74,7 +74,7 @@ test('a new issue shows the start values of its type and a person can take them 
   expect(page.find('Select', 'Priority').props.value).toBe('4')
   expect(page.find('Select', 'Assignee').props.value).toBe('maya')
   await page.change(page.find('Select', 'Assignee'), '')
-  await page.change(page.find('TextField', 'Summary'), 'Lamp')
+  await page.change(page.find('TextField', 'Title'), 'Lamp')
   await page.press(page.find('Hotkey', 'Create'))
 
   expect(page.visits.find((visit) => visit.method === 'post')).toMatchObject({ path: '/WEB/issues', data: { issue: { priority: 4, assigneeId: null } } })

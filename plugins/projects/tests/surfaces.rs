@@ -28,7 +28,7 @@ fn issues_import_from_csv_and_export_without_formula_injection() {
     );
     w.act(ANNA);
     let text = String::from_utf8(w.get("/export?q=project%20%3D%20CSV").body).unwrap();
-    assert!(text.starts_with("Key,Type,Summary,Status,Priority,Assignee,Labels,Points,Due"));
+    assert!(text.starts_with("Key,Type,Title,Status,Priority,Assignee,Labels,Points,Due"));
     assert!(text.contains("Plan the launch"));
     assert!(text.contains("'=HYPERLINK"));
     assert!(!text.contains(",=HYPERLINK"));

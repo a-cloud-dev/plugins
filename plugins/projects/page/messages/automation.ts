@@ -40,7 +40,7 @@ export const automation: Texts = {
     points: ['Set story points', 'Story Points setzen'],
     resolution: ['Set resolution', 'Lösung setzen'],
     start: ['Set start date', 'Startdatum setzen'],
-    summary: ['Set summary', 'Zusammenfassung setzen'],
+    summary: ['Set title', 'Titel setzen'],
     tie: ['Link to this issue', 'Mit diesem Vorgang verknüpfen'],
     tieNone: ['No link', 'Keine Verknüpfung'],
     type: ['Change type', 'Typ ändern'],

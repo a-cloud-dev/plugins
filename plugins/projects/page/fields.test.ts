@@ -71,7 +71,7 @@ test('the list shows own fields as columns, sorts by them and never drops a chos
   const table = () => page.find('Table', 'Issues').props
   expect(table().columns.map(({ title }) => title)).not.toContain('Unit cost')
   for (const name of ['Unit cost', 'Crew', 'Reporter', 'Sprint', 'Components', 'Fix versions']) await page.fire(menu(), 'choose', menu().props.items.find(({ label }) => label === name)!.id)
-  expect(table().columns.map(({ title }) => title)).toEqual(['Summary', 'Unit cost', 'Crew', 'Components', 'Sprint', 'Reporter', 'Priority', 'Status', 'Assignee'])
+  expect(table().columns.map(({ title }) => title)).toEqual(['Title', 'Unit cost', 'Crew', 'Components', 'Sprint', 'Reporter', 'Priority', 'Status', 'Assignee'])
   expect(table().columns.some(({ hideOnNarrow }) => hideOnNarrow)).toBe(false)
   expect(table().columns[1]!.align).toBe('end')
   expect(table().rows[0]!.cells.slice(1, 6)).toEqual(['12.5', [{ kind: 'tag', label: 'Maya Lind' }, { kind: 'tag', label: 'Jonas Berg' }], [{ kind: 'tag', label: 'Pier' }], 'Sprint 3', 'Maya Lind'])

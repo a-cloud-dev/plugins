@@ -32,7 +32,7 @@ test('actions with several parts are filled in and kept as one', async () => {
   }
   await choose('create')
   expect(isReady()).toBe(false)
-  await page.change(page.all('TextField').filter((one) => one.props.label === 'Summary').at(-1)!, 'Check {key}')
+  await page.change(page.all('TextField').filter((one) => one.props.label === 'Title').at(-1)!, 'Check {key}')
   expect(isReady()).toBe(true)
   expect(await argument()).toEqual({ typeId: 1, summary: 'Check {key}', description: '', tie: 'relates' })
   await choose('link')
