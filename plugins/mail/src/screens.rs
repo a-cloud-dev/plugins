@@ -28,7 +28,7 @@ mod handlers {
     fn listed(sight: &Sight<'_>, query: &MailQuery, place: &Place) -> Result<Listing> {
         let after = (!query.after.is_empty()).then_some(query.after.as_str());
         if !query.q.trim().is_empty() {
-            return search::run(sight, &sight.me.id, &query.q, after);
+            return search::run(sight, &query.q, after);
         }
         listing::load(sight, place, query.unread == "1", after)
     }

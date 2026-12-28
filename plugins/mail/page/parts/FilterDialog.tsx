@@ -20,7 +20,7 @@ async function applyOlder(t: Texts, teller: Teller, id: number): Promise<void> {
   let changed = 0
   for (let step = 0; step < 40; step += 1) {
     const done: { changed: number; next: string | null } | null = await teller.ask('post', `/filters/${id}/apply` as PostPath, { after })
-    if (done === null) return
+    if (done === null) return changed > 0 ? teller.add(many(t, 'filter.applied', changed)) : undefined
     changed += done.changed
     after = done.next
     if (after === null) break
