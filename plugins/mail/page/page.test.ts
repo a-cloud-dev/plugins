@@ -10,6 +10,15 @@ test('the list shows people, subject and what is unread', async () => {
   expect(page.find('NavItem', 'Inbox').props).toMatchObject({ active: true, count: 2, strong: true })
 })
 
+test('muting has a sign of its own, in the bar and in the menu of a row', async () => {
+  const iconsOf = (items: unknown) => (items as { id: string; icon: string }[]).filter((one) => /mute$/.test(one.id)).map((one) => `${one.id} ${one.icon}`)
+  const page = await mail({ open })
+  const bar = page.all('Menu').map((menu) => iconsOf(menu.props.items)).find((icons) => icons.length > 0)
+  expect(bar).toEqual(['mute muted'])
+  const listed = await mail()
+  expect(iconsOf((listed.find('Surface', 'Messages').props.data as { menu: unknown }).menu)).toEqual(['mute muted', 'unmute bell'])
+})
+
 test('what signs show is also said', async () => {
   const signed = row('7', 'Trip', { unread: false, drafts: 1, starred: true, files: true, labels: ['l-trips'], muted: true, count: 3, preview: 'Boots and rope' })
   const page = await mail({ list: { rows: [signed], next: null } })

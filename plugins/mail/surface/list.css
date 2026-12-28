@@ -26,6 +26,7 @@ body { overflow: hidden; }
 .preview { font-weight: 400; }
 .when { font-size: var(--text-xs); white-space: nowrap; display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
 .unread .who, .unread .subject { font-weight: 600; }
+.muted { display: flex; }
 .unread .when { color: var(--foreground); font-weight: 600; }
 .label { margin-right: 6px; vertical-align: middle; }
 .acts { display: none; position: absolute; right: 8px; top: calc(var(--height) / 2); transform: translateY(-50%); gap: 2px; background: var(--ground); padding-left: 8px; }

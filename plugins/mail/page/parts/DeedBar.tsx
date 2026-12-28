@@ -71,7 +71,7 @@ export function DeedBar({ frame, place, unread, muted, stars, asked, ask, run, n
     ...(narrow ? picks : []),
     ...(stars.includes(false) ? [{ id: 'star', label: t('act.star'), icon: 'star' as const }] : []),
     ...(stars.includes(true) ? [{ id: 'unstar', label: t('act.unstar'), icon: 'star' as const }] : []),
-    { id: muted ? 'unmute' : 'mute', label: t(muted ? 'act.unmute' : 'act.mute'), icon: 'bell' },
+    { id: muted ? 'unmute' : 'mute', label: t(muted ? 'act.unmute' : 'act.mute'), icon: muted ? 'bell' : 'muted' },
     ...(frame.prefs.layout === 'priority' && isInbox(place) ? [{ id: 'important', label: t('act.important'), icon: 'bolt' as const, separator: true }, { id: 'unimportant', label: t('act.unimportant') }] : []),
   ]
   return (

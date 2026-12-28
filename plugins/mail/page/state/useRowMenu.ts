@@ -17,7 +17,7 @@ const PICKED = ['snooze', 'move', 'label']
 
 const SIGNS: Record<string, [IconName, string?]> = {
   reply: ['reply', 'r'], all: ['reply-all', 'a'], forward: ['forward', 'f'], archive: ['archive', 'e'], trash: ['trash', '#'], delete: ['trash'], inbox: ['inbox'], unsnooze: ['inbox'],
-  read: ['eye', 'shift+i'], unread: ['eye', 'shift+u'], snooze: ['clock', 'b'], move: ['folder', 'v'], label: ['tag', 'l'], mute: ['bell', 'm'], unmute: ['bell', 'm'], spam: ['spam', '!'], search: ['search'], leave: ['close'],
+  read: ['eye', 'shift+i'], unread: ['eye', 'shift+u'], snooze: ['clock', 'b'], move: ['folder', 'v'], label: ['tag', 'l'], mute: ['muted', 'm'], unmute: ['bell', 'm'], spam: ['spam', '!'], search: ['search'], leave: ['close'],
 }
 
 function menuFor(t: Texts, place: string): MenuEntry[] {
