@@ -72,8 +72,8 @@ test('a new issue shows the start values of its type and a person can take them 
   await page.press(page.find('NavAction', 'Create issue'))
   await page.press(page.find('Button', 'More fields'))
   expect(page.find('Select', 'Priority').props.value).toBe('4')
-  expect(page.find('Select', 'Assignee').props.value).toBe('maya')
-  await page.change(page.find('Select', 'Assignee'), '')
+  expect(page.find('PeopleField', 'Assignee').props.value).toEqual([{ id: 'maya', title: 'Maya' }])
+  await page.fire(page.find('PeopleField', 'Assignee'), 'change', [])
   await page.change(page.find('TextField', 'Title'), 'Lamp')
   await page.press(page.find('Hotkey', 'Create'))
 

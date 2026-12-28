@@ -4,6 +4,7 @@ import { useRefusal, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import { get, post } from './generated.ts'
 import { isWritable, numberOf, useText, usualType } from './model.ts'
+import { AssigneeChoice } from './person-choice.tsx'
 import { Rich } from './rich.tsx'
 import { Choices, CreateMore, NO_MORE } from './create-more.tsx'
 import type { Epic } from './picks.ts'
@@ -149,16 +150,13 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
             project={project.key}
             types={types}
             type={String(chosen?.id ?? '')}
-            people={people}
-            me={options.me}
-            assignee={assignee}
             levels={(chosen?.level ?? 1) < 2 ? options.security : []}
             security={draft.security ?? standard}
             onProject={(key) => change({ project: key, type: '', assignee: null, security: null, extra: NO_EXTRA, more: NO_MORE })}
             onType={(type) => change({ type, extra: NO_EXTRA })}
-            onAssignee={(assignee) => change({ assignee })}
             onSecurity={(security) => change({ security })}
           />
+          <AssigneeChoice wide key={`person${round}-${project.key}`} label={t('prj.field.assignee')} placeholder={t('prj.unassigned')} people={people} me={options.me} value={assignee} onChange={(assignee) => change({ assignee })} />
           <Needed fields={needs} needs={needs} {...own} />
           <CreateMore key={round} priority={priority} onPriority={(priority) => change({ priority })} more={draft.more} sprint={sprint} sprints={isIssue && project.kind === 'scrum' ? options.sprints : null} epics={isIssue && request?.parent === undefined ? options.epics : null} labels={needsLabels ? null : options.labels} needs={needs} onChange={(more) => change({ more })}><Needed fields={furtherFields(chosen?.layout, options)} {...own} /></CreateMore>
           <Buttons label={t('prj.create')} disabled={busy || !chosen} onClose={close}><Checkbox label={t('prj.issue.another')} checked={another} onChange={setAnother} /></Buttons>

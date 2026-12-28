@@ -77,7 +77,7 @@ test('parent, label, watcher and reporter change in place and one stream tells w
   const page = await openPage({ view: 'ProjectIssue', data, visit: (): Reply => ({ value: picks }) })
 
   await page.fire(page.find('Select', 'Parent'), 'change', '4')
-  await page.fire(page.find('Select', 'Reporter'), 'change', 'jonas')
+  await page.fire(page.find('PeopleField', 'Reporter'), 'change', [{ id: 'jonas', title: 'Jonas' }])
   await page.press(page.all('Button').find((button) => JSON.stringify(button).includes('More fields (')) ?? page.find('Button', 'More fields'))
   await page.fire(page.find('MultiSelectField', 'Watchers'), 'change', ['jonas'])
   await page.fire(page.find('MultiSelectField', 'Labels'), 'change', [' new'])

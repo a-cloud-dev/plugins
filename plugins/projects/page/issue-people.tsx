@@ -5,7 +5,8 @@ import { goalsAddress } from './address.ts'
 import { get, put } from './generated.ts'
 import type { useAct } from './act.ts'
 import type { IssueProps } from './issue.tsx'
-import { assignable, EMPTY, labelSignal, minutesText, typeMark, useText } from './model.ts'
+import { EMPTY, labelSignal, minutesText, typeMark, useText } from './model.ts'
+import { AssigneeChoice, PersonChoice } from './person-choice.tsx'
 import type { Picks } from './picks.ts'
 
 type RowProps = { data: IssueProps['data']; change: (changes: Record<string, unknown>) => void }
@@ -19,18 +20,6 @@ export function securityOptions(levels: { id: number; name: string }[], t: (key:
   return [{ value: '', label: t('prj.security.everyone') }, ...levels.map((level) => ({ value: String(level.id), label: level.name, mark: lock }))]
 }
 
-type PersonProps = { data: IssueProps['data']; label: string; value: string; name: string | null; empty?: string; disabled: boolean; onChange: (person: string) => void }
-
-function PersonSelect({ data, label, value, name, empty, disabled, onChange }: PersonProps) {
-  const t = useText()
-  const option = (id: string, shown: string): Option => ({ value: id, label: shown, mark: { kind: 'avatar', name: shown } })
-  const known = assignable(data.people, data.me).map((person) => option(person.id, person.name))
-  const isKnown = known.some((entry) => entry.value === value)
-  const gone = isKnown || (value === '' && empty !== undefined) ? [] : [option(value, name ?? t('prj.deletedUser'))]
-  const none: Option[] = empty === undefined ? [] : [{ value: '', label: EMPTY, mark: { kind: 'avatar', label: empty } }]
-  return <Select label={label} search={known.length > MANY} disabled={disabled} value={value} options={[...none, ...gone, ...known]} onChange={onChange} />
-}
-
 export function GoalsRow({ goals }: { goals: IssueProps['data']['detail']['goals'] }) {
   const t = useText()
   return (
@@ -42,10 +31,24 @@ export function GoalsRow({ goals }: { goals: IssueProps['data']['detail']['goals
   )
 }
 
-export function PersonRow(props: Omit<PersonProps, 'disabled'>) {
+export function AssigneeRow({ data, change }: RowProps) {
+  const t = useText()
+  const { issue, mayEdit } = data.detail
+  const label = t('prj.field.assignee')
   return (
-    <Property label={props.label}>
-      <PersonSelect {...props} disabled={!props.data.detail.mayEdit} />
+    <Property label={label}>
+      <AssigneeChoice label={label} people={data.people} me={data.me} value={issue.assigneeId ?? ''} name={issue.assigneeName} disabled={!mayEdit} onChange={(person) => change({ assigneeId: person === '' ? null : person })} />
+    </Property>
+  )
+}
+
+export function ReporterRow({ data, change }: RowProps) {
+  const t = useText()
+  const { issue, mayEdit, reporterName } = data.detail
+  const label = t('prj.field.reporter')
+  return (
+    <Property label={label}>
+      <PersonChoice required label={label} people={data.people} me={data.me} value={issue.reporterId ?? ''} name={reporterName} disabled={!mayEdit} onChange={(reporterId) => change({ reporterId })} />
     </Property>
   )
 }

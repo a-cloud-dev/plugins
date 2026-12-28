@@ -1,10 +1,10 @@
 import { Button, DateField, FileField, Row, Select, TextField, useState } from '@a-cloud/ui'
 import { Labels } from './issue-labels.tsx'
 import { securityOptions } from './issue-people.tsx'
-import { assignable, PRIORITIES, priorityMark, typeMark, useText } from './model.ts'
+import { PRIORITIES, priorityMark, typeMark, useText } from './model.ts'
 import type { Needed } from './needed-fields.tsx'
 import type { Epic } from './picks.ts'
-import type { Config, IssueType, Person, ProjectView, SecurityLevel } from './types.ts'
+import type { Config, IssueType, ProjectView, SecurityLevel } from './types.ts'
 
 export type More = { sprint: string | null; epic: string; labels: string[]; dueDate: string; points: string; files: string[] }
 
@@ -17,25 +17,19 @@ type ChoicesProps = {
   project: string
   types: IssueType[]
   type: string
-  people: Person[]
-  me: string
-  assignee: string
   levels: SecurityLevel[]
   security: string
   onProject: (key: string) => void
   onType: (type: string) => void
-  onAssignee: (person: string) => void
   onSecurity: (level: string) => void
 }
 
-export function Choices({ projects, project, types, type, people, me, assignee, levels, security, onProject, onType, onAssignee, onSecurity }: ChoicesProps) {
+export function Choices({ projects, project, types, type, levels, security, onProject, onType, onSecurity }: ChoicesProps) {
   const t = useText()
-  const nobody = { value: '', label: t('prj.unassigned') }
   return (
     <Row gap={2} wrap>
       <Select compact label={t('prj.field.project')} search={projects.length > MANY} value={project} options={projects.map((entry) => ({ value: entry.key, label: entry.name }))} onChange={onProject} />
       <Select compact label={t('prj.field.type')} value={type} options={types.map((entry) => ({ value: String(entry.id), label: entry.name, mark: typeMark(entry) }))} onChange={onType} />
-      <Select compact label={t('prj.field.assignee')} search={people.length > MANY} value={assignee} options={[nobody, ...assignable(people, me).map(({ id, name }) => ({ value: id, label: name, mark: { kind: 'avatar', name } as const }))]} onChange={onAssignee} />
       {levels.length > 0 ? <Select compact label={t('prj.field.security')} value={security} options={securityOptions(levels, t)} onChange={onSecurity} /> : null}
     </Row>
   )

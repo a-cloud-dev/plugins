@@ -19,12 +19,12 @@ async function opened(given = options) {
 test('a new issue asks for title and description, and the rest is one line already filled', async () => {
   const { page, sent } = await opened()
   const selects = page.all('Select').filter(({ props }) => props.compact).map(({ props }) => ({ label: props.label, compact: props.compact, value: props.value }))
-  expect(selects).toHaveLength(3)
+  expect(selects).toHaveLength(2)
   expect(selects).toEqual(expect.arrayContaining([
     { label: 'Project', compact: true, value: 'WEB' },
     { label: 'Type', compact: true, value: '1' },
-    { label: 'Assignee', compact: true, value: 'maya' },
   ]))
+  expect(page.find('PeopleField', 'Assignee').props).toMatchObject({ most: 1, value: [{ id: 'maya', title: 'Maya' }] })
   expect(page.all('Select').some(({ props }) => props.label === 'Priority')).toBe(false)
   expect(page.all('TextField').some(({ props }) => props.label === 'Berth')).toBe(false)
   expect(page.find('RichText', 'Description').props).toMatchObject({ variant: 'field', value: text('Steps') })

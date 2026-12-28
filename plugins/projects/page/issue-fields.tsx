@@ -2,7 +2,7 @@ import { Button, Callout, DateField, Properties, Property, Row, Select, Stack, T
 import { Several } from './several.tsx'
 import { useAct } from './act.ts'
 import { Labels } from './issue-labels.tsx'
-import { GoalsRow, ParentRow, PersonRow, Tracked, SecurityRow, TeamRow, TypeRow, WatcherRow } from './issue-people.tsx'
+import { GoalsRow, AssigneeRow, ParentRow, ReporterRow, Tracked, SecurityRow, TeamRow, TypeRow, WatcherRow } from './issue-people.tsx'
 import { titleOf } from './own-columns.ts'
 import { OwnInput } from './own-field.tsx'
 import { patch, post } from './generated.ts'
@@ -139,7 +139,7 @@ function First({ data, change }: Rows) {
   const priorities = PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key), mark: priorityMark(entry.value, t(entry.key)) }))
   return (
     <>
-      <PersonRow data={data} label={t('prj.field.assignee')} value={issue.assigneeId ?? ''} name={issue.assigneeName} empty={t('prj.unassigned')} onChange={(value) => change({ assigneeId: value === '' ? null : value })} />
+      <AssigneeRow data={data} change={change} />
       <Property label={t('prj.field.priority')}>
         <Select label={t('prj.field.priority')} disabled={!mayEdit} value={String(issue.priority)} options={priorities} onChange={(value) => change({ priority: Number(value) })} />
       </Property>
@@ -201,7 +201,7 @@ export function Fields({ data, back, rest = false }: IssueProps & { rest?: boole
         <Resolution data={data} change={change} />
         <ParentRow data={data} picks={picks} change={change} />
         <SprintRow data={data} back={back} act={act} />
-        <PersonRow data={data} label={t('prj.field.reporter')} value={issue.reporterId ?? ''} name={detail.reporterName} onChange={(reporterId) => change({ reporterId })} />
+        <ReporterRow data={data} change={change} />
         {entries.filter((entry) => !isAside(entry)).map((entry) => entry.row)}
         {all ? empty.map((entry) => entry.row) : null}
       </Properties>
