@@ -265,7 +265,6 @@ export const areas = {
   'search.messages': 'Messages',
   'search.start': 'What are you looking for?',
   'search.how': 'Type into the field at the top, or choose a filter here.',
-  'rail.all': 'Show all chats',
   'search.chat': 'Chat',
   'search.channel': 'Channel',
   'people.message': 'Message',

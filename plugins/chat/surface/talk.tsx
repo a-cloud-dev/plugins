@@ -26,7 +26,7 @@ const READS = 4
 type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf' | 'open' | 'download' | 'menu' | 'emoji' | 'onHold'>
 
 function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed }) {
-  const [{ rail, open, resting, notices, calls, ringing, leaving, barred, signs }, setData] = useState(surface.data)
+  const [{ rail, open, resting, notices, calls, ringing, leaving, barred, signs, beside }, setData] = useState(surface.data)
   const [files, setFiles] = useState(surface.files)
   const [locale, setLocale] = useState(surface.theme.locale)
   useEffect(() => {
@@ -39,10 +39,11 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   const texts: Record<string, string> = locale.startsWith('de') ? de : en
   const t = useCallback((key: string) => texts[key] ?? key, [texts])
   const seen = seenOf(open, resting, innerWidth)
-  const link: Link = { ...fixed, data: seen ?? NOTHING, rail, ringing, leaving, barred, signs, files, locale: texts.locale ?? 'en', t }
+  const link: Link = { ...fixed, data: seen ?? NOTHING, rail, ringing, leaving, barred, signs, beside, files, locale: texts.locale ?? 'en', t }
   useReturn()
   useHere(rail, fixed.call)
   useTone(ringing !== null && rail.own.presence !== 'dnd')
+  if (beside) return <LinkContext value={link}><main className="desk beside"><RailList /></main></LinkContext>
   return (
     <LinkContext value={link}>
       <main className={`desk${seen ? ' opened' : ''}${calls ? ' calling' : ''}`}>
