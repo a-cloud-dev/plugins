@@ -1,12 +1,16 @@
 use std::cell::Cell;
+use std::collections::HashMap;
+use std::ops::Range;
 
-use acloud::Result;
+use acloud::{Result, directory};
 
 use crate::{access, dates, once};
 
 const LOCAL: &str = "SELECT cast(extract(epoch FROM (to_timestamp($1) AT TIME ZONE $2)) AS bigint)";
 
-const LATEST_START: i64 = 13 * 3_600;
+const HOUR: i64 = 3_600;
+const LATEST_START: i64 = 13 * HOUR;
+const MORNING: Range<i64> = 7..12;
 
 #[derive(Clone, Copy)]
 pub struct Clock {
@@ -39,6 +43,14 @@ impl Clock {
         self.local().div_euclid(dates::DAY)
     }
 
+    pub fn date(self) -> String {
+        dates::date_text(self.local())
+    }
+
+    pub fn is_morning(self) -> bool {
+        MORNING.contains(&(self.local().rem_euclid(dates::DAY) / HOUR))
+    }
+
     pub fn midnight(self, day: i64) -> i64 {
         day * dates::DAY - self.offset
     }
@@ -61,6 +73,33 @@ pub fn here() -> Clock {
     Clock { now, offset }
 }
 
+pub fn of_people(people: &[&str]) -> Result<Vec<Clock>> {
+    let now = here().now;
+    let mut known: HashMap<String, Clock> = HashMap::new();
+    let mut clocks = Vec::with_capacity(people.len());
+    for zone in directory::time_zones(people)? {
+        let zone = zone.unwrap_or_default();
+        let clock = match known.get(&zone) {
+            Some(clock) => *clock,
+            None => Clock::at(now, &zone).unwrap_or_else(|error| {
+                acloud::log::warn!("no clock for a time zone, UTC instead: {error}");
+                Clock { now, offset: 0 }
+            }),
+        };
+        known.insert(zone, clock);
+        clocks.push(clock);
+    }
+    Ok(clocks)
+}
+
+pub fn of(person: &str) -> Result<Clock> {
+    let found = of_people(&[person])?.into_iter().next();
+    Ok(found.unwrap_or(Clock {
+        now: here().now,
+        offset: 0,
+    }))
+}
+
 pub fn within<T>(clock: Clock, work: impl FnOnce() -> T) -> T {
     let before = SET.replace(Some(clock));
     let result = work();
@@ -77,7 +116,7 @@ pub fn clock() -> i64 {
 }
 
 pub fn today() -> String {
-    dates::date_text(clock())
+    here().date()
 }
 
 pub fn days_between(start: i64, end: i64) -> (String, String) {

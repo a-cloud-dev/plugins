@@ -49,12 +49,12 @@ pub mod jobs {
         crate::search::subscriptions::send(&sending)
     }
 
-    #[job(daily = "07:00")]
+    #[job(every = "1h")]
     pub fn send_filters() -> Result<()> {
         crate::search::subscriptions::send_all()
     }
 
-    #[job(daily = "07:00")]
+    #[job(every = "1h")]
     pub fn remind_due() -> Result<()> {
         super::reminders::send_due()
     }

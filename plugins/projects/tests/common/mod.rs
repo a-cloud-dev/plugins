@@ -7,6 +7,8 @@ pub const ANNA: (&str, &str) = ("anna", "Anna");
 pub const BEN: (&str, &str) = ("ben", "Ben");
 pub const MIA: (&str, &str) = ("mia", "Mia");
 
+const NINE: i64 = 9;
+
 pub struct World {
     pub app: TestApp,
 }
@@ -23,6 +25,13 @@ impl World {
 
     pub fn act(&mut self, who: (&str, &str)) {
         self.app.sign_in(who.0, who.1);
+    }
+
+    pub fn wake(&mut self, who: (&str, &str)) {
+        let hour = acloud::Timestamp::now().unix_seconds().rem_euclid(86_400) / 3_600;
+        let ahead = (NINE - hour + 12).rem_euclid(24) - 12;
+        let zone = format!("Etc/GMT{:+}", -ahead);
+        self.app.stand_ins().set_time_zone(who.0, &zone);
     }
 
     pub fn get(&mut self, address: &str) -> Response {

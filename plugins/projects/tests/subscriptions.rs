@@ -37,6 +37,7 @@ fn next_day(w: &mut World) {
 #[test]
 fn a_filter_tells_in_the_morning_how_much_it_finds_and_what_is_new() {
     let mut w = World::new();
+    w.wake(ANNA);
     w.project("SUB");
     let id = filter(&mut w, "project = SUB AND labels = lamp");
     assert_eq!(subscribe(&mut w, id, &EVERY_DAY)["days"], json!(EVERY_DAY));
@@ -66,6 +67,7 @@ fn a_filter_tells_in_the_morning_how_much_it_finds_and_what_is_new() {
 #[test]
 fn a_subscription_counts_what_its_person_may_see_and_ends_with_the_share() {
     let mut w = World::new();
+    w.wake(BEN);
     for key in ["OPEN", "SHUT"] {
         w.project(key);
         w.issue(key, "Lamp");

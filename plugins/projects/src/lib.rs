@@ -17,6 +17,8 @@ mod input;
 mod issue;
 mod keys;
 mod lookup;
+#[cfg(test)]
+mod morning_tests;
 mod names;
 mod offered;
 mod once;

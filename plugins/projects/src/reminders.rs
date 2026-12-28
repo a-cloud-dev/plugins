@@ -4,22 +4,55 @@ use crate::access::{self, Level};
 use crate::issue::unchecked;
 use crate::tables::{NewReminder, Reminder};
 use crate::work::jobs;
-use crate::{dates, signals};
+use crate::{dates, signals, zone};
 
 const AT_ONCE: usize = 500;
+const LATEST_TOMORROW: i64 = 2 * dates::DAY;
 
-fn due() -> Result<Vec<(i64,)>> {
-    let tomorrow = dates::date_text(dates::now() + dates::DAY);
+fn people() -> Result<Vec<(String,)>> {
+    let latest = dates::date_text(zone::here().now + LATEST_TOMORROW);
     acloud::db::statement(
-        r#"SELECT i."id" FROM "issue" i
+        r#"SELECT DISTINCT i."assignee_id" FROM "issue" i
            WHERE i."assignee_id" IS NOT NULL AND i."resolved_at" IS NULL AND i."archived_at" IS NULL
              AND i."due_date" IS NOT NULL AND i."due_date" <= $1
              AND NOT EXISTS (SELECT 1 FROM "reminder" r WHERE r."issue_id" = i."id"
                AND r."user_id" = i."assignee_id" AND r."due_date" = i."due_date")
+           ORDER BY i."assignee_id""#,
+    )
+    .bind(latest)
+    .rows()
+}
+
+fn due_for(person: &str, tomorrow: String) -> Result<Vec<(i64,)>> {
+    acloud::db::statement(
+        r#"SELECT i."id" FROM "issue" i
+           WHERE i."assignee_id" = $1 AND i."resolved_at" IS NULL AND i."archived_at" IS NULL
+             AND i."due_date" IS NOT NULL AND i."due_date" <= $2
+             AND NOT EXISTS (SELECT 1 FROM "reminder" r WHERE r."issue_id" = i."id"
+               AND r."user_id" = i."assignee_id" AND r."due_date" = i."due_date")
            ORDER BY i."id" LIMIT 500"#,
     )
+    .bind(person.to_owned())
     .bind(tomorrow)
     .rows()
+}
+
+fn due() -> Result<Vec<(i64,)>> {
+    let people = people()?;
+    let people: Vec<&str> = people.iter().map(|(person,)| person.as_str()).collect();
+    let mut found = Vec::new();
+    for (person, clock) in people.iter().zip(zone::of_people(&people)?) {
+        if !clock.is_morning() {
+            continue;
+        }
+        let tomorrow = dates::date_text(clock.local() + dates::DAY);
+        found.extend(due_for(person, tomorrow)?);
+        if found.len() >= AT_ONCE {
+            break;
+        }
+    }
+    found.truncate(AT_ONCE);
+    Ok(found)
 }
 
 pub fn send_due() -> Result<()> {

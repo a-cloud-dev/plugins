@@ -9,6 +9,7 @@ use super::run;
 use crate::access::{self, Level, Visible};
 use crate::tables::{FilterSubscription, NewFilterSubscription, Project, SavedFilter};
 use crate::work::jobs;
+use crate::zone::{self, Clock};
 use crate::{dates, fail, names, secrecy};
 
 const DAYS: i32 = 7;
@@ -70,15 +71,20 @@ pub fn choose(id: i64, wanted: &Subscribed) -> Result<FilterView> {
     filters::open(id)?.ok_or_else(fail::not_found)
 }
 
+fn is_wanted(held: &FilterSubscription, clock: Clock) -> bool {
+    clock.is_morning()
+        && held.days.0.contains(&dates::weekday(clock.local()))
+        && held.sent_on.as_ref() != Some(&clock.date())
+}
+
 pub fn send_all() -> Result<()> {
-    let now = dates::now();
-    let (day, today) = (dates::weekday(now), dates::date_text(now));
-    FilterSubscription::query()
-        .order_by("id")
-        .all()?
-        .into_iter()
-        .filter(|held| held.days.0.contains(&day) && held.sent_on.as_ref() != Some(&today))
-        .try_for_each(|held| {
+    let all = FilterSubscription::query().order_by("id").all()?;
+    let people: Vec<&str> = all.iter().map(|held| held.user_id.as_str()).collect();
+    let clocks = zone::of_people(&people)?;
+    all.iter()
+        .zip(clocks)
+        .filter(|(held, clock)| is_wanted(held, *clock))
+        .try_for_each(|(held, _)| {
             let subscription = held.id.get();
             jobs::SEND_FILTER.enqueue(&Sending { subscription })
         })
@@ -134,21 +140,22 @@ pub fn send(sending: &Sending) -> Result<()> {
     let Some(mut held) = FilterSubscription::find(Id::from(sending.subscription))? else {
         return Ok(());
     };
-    let today = dates::date_text(dates::now());
     let Some(filter) = SavedFilter::find(Id::from(held.filter_id))? else {
         return Ok(());
     };
+    let person = held.user_id.clone();
+    let clock = zone::of(&person)?;
+    let today = clock.date();
     if held.sent_on.as_ref() == Some(&today) {
         return Ok(());
     }
-    let person = held.user_id.clone();
     let seeing = filter
         .resource()
         .who_may("view", std::slice::from_ref(&person))?;
     if seeing.is_empty() {
         return FilterSubscription::delete(held.id);
     }
-    let Some(found) = hits(&filter.query, &person)? else {
+    let Some(found) = zone::within(clock, || hits(&filter.query, &person))? else {
         return Ok(());
     };
     let total = found.len();

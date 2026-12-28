@@ -249,6 +249,7 @@ fn a_removed_person_is_forgotten() {
 #[test]
 fn reminders_go_out_once_for_issues_that_are_due() {
     let mut w = World::new();
+    w.wake(ANNA);
     w.project("DUE");
     let id = w.issue("DUE", "Soon");
     let response = w.app.patch(
