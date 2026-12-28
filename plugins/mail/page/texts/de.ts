@@ -159,6 +159,7 @@ export const de = {
   'compose.draft': 'Entwurf',
   'compose.more': 'Mehr für diese Nachricht',
   send: 'Senden',
+  attach: 'Dateien anhängen',
   'send.later': 'Später senden',
   'send.plan': 'Planen',
   'at.of': '{at} von {all}',
