@@ -1,4 +1,6 @@
 import type { Words } from '../../core/words.ts'
+import type { Values } from '../../ui/FormDialog.tsx'
+import { areaName } from '../names.ts'
 import { amount, check, choice, same, selected, send, sheetNow, text, said, type Choices, type Make } from './send.ts'
 
 export type Name = { name: string; refersTo: string; scope: string; comment: string }
@@ -136,8 +138,17 @@ const scenarios: Make = async (model) => {
   }
 }
 
+const LAST_ROW = 1_048_575
+const LAST_COLUMN = 16_383
+
 const series: Make = (model) => {
   const [top = 0, left = 0, bottom = 0, right = 0] = model.state.view.ranges[0] ?? []
+  const reaching = ({ direction, type, step }: Values) => {
+    const stands = step === (type === 'growth' ? 1 : 0)
+    if (stands || type === 'autofill') return {}
+    if (direction === 'rows') return left === right ? { range: areaName([top, left, bottom, LAST_COLUMN]) } : {}
+    return top === bottom ? { range: areaName([top, left, LAST_ROW, right]) } : {}
+  }
   return {
     words: ['Series', 'Reihe'],
     submit: ['Fill', 'Ausfüllen'],
@@ -149,7 +160,7 @@ const series: Make = (model) => {
       amount('stop', ['Stop at (optional)', 'Endwert (optional)'], { empty: true, fraction: true }),
       choice('dateUnit', ['Date unit', 'Zeiteinheit'], [['day', ['Day', 'Tag']], ['weekday', ['Weekday', 'Wochentag']], ['month', ['Month', 'Monat']], ['year', ['Year', 'Jahr']]]),
     ],
-    done: ({ stop, ...values }) => send(model, 'edit.fillSeries', { ...values, ...(stop === null ? {} : { stop }) }),
+    done: ({ stop, ...values }) => send(model, 'edit.fillSeries', { ...values, ...(stop === null ? {} : { stop, ...reaching(values) }) }),
   }
 }
 
