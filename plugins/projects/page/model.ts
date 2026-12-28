@@ -56,6 +56,8 @@ export function labelSignal(name: string): Signal {
   return LABEL_SIGNALS[sum % LABEL_SIGNALS.length]!
 }
 
+export const isFault = (type: IssueType | undefined): boolean => typeLook(type).icon === 'bug'
+
 export function typeMark(type: IssueType | undefined): Mark {
   return { kind: 'icon', label: type?.name ?? '', ...typeLook(type) }
 }
@@ -84,6 +86,11 @@ export function assigneeMark(issue: IssueRow, unassigned: string): Mark {
 
 export function parentMark(issue: IssueRow): Mark | null {
   return issue.parentKey === null ? null : { kind: 'tag', strong: true, label: (issue.parentSummary ?? issue.parentKey).slice(0, 100), signal: labelSignal(issue.parentKey) }
+}
+
+export function epicMark(issue: IssueRow, t: (key: string) => string): Mark | null {
+  const parent = parentMark(issue)
+  return parent?.kind !== 'tag' ? null : { kind: 'icon', icon: 'bolt', label: `${t('prj.field.epic')}: ${parent.label}`.slice(0, 100), signal: parent.signal }
 }
 
 export function minutesText(minutes: number | null): string {

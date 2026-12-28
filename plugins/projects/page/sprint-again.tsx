@@ -20,7 +20,7 @@ export function SprintAgain({ projectKey, sprint }: { projectKey: string; sprint
   }
   return (
     <>
-      <Button variant="outlined" onPress={() => setOpen(true)}>{t('prj.sprint.reopen')}</Button>
+      <Button variant="text" onPress={() => setOpen(true)}>{t('prj.sprint.reopen')}</Button>
       {open ? (
         <Dialog title={t('prj.sprint.reopenTitle', { name: sprint.name })} open onClose={() => setOpen(false)}>
           <Form onSubmit={() => void submit()}>

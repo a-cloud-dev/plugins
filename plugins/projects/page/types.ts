@@ -221,6 +221,7 @@ export type Report = {
   sprint: Sprint | null
   sprintDone: number
   sprintOpen: number
+  sprintEarly: { issues: number; points: number }
   burndown: { at: number; remaining: number | null; ideal: number; scope: number | null; done: number | null }[]
   flow: { at: number; todo: number; progress: number; done: number }[]
   velocity: { id: number; sprint: string; committed: number; completed: number }[]

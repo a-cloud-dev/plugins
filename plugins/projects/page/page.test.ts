@@ -133,7 +133,7 @@ test('every main screen shows its tab and its data', async () => {
     ProjectIssues: { frame, project, config, people: [], found, panel: null },
     ProjectRoadmap: { frame, project, config, roadmap: { epics: [{ ...issue(4, 10, null), dueDate: '2027-02-10' }], progress: [{ epicId: 4, done: 1, total: 2 }], children: [], links: [], milestones: [] }, panel: null },
     ProjectReleases: { frame, project, releases: [], people: [] },
-    ProjectReports: { frame, project, names, kind: 'flow', sprints: [], days: 30, report: { outcome: null, cycle: null, stays: [], loads: [], tracked: [], gathered: null, sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0 } },
+    ProjectReports: { frame, project, names, kind: 'flow', sprints: [], days: 30, report: { outcome: null, cycle: null, stays: [], loads: [], tracked: [], gathered: null, sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0, sprintEarly: { issues: 0, points: 0 } } },
     ProjectBoardSetup: { frame, project, config, board: setup, isMain: true },
     ProjectSettings: { frame, project, config, boards: board.boards, rules: [], runs: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] },
   }
@@ -214,10 +214,10 @@ test('issues dropped into a sprint are planned between their neighbours', async 
 })
 
 test('a burndown is a line with its ideal and stops today', () => {
-  const report = { burndown: [{ at: 1803891600, remaining: 8, ideal: 8, scope: 8, done: 0 }, { at: 1803978000, remaining: null, ideal: 4, scope: null, done: null }] }
+  const report = { burndown: [{ at: 1803891600, remaining: 8, ideal: 8, scope: 8, done: 0 }, { at: 1803978000, remaining: 5, ideal: 4, scope: 8, done: 3 }, { at: 1804064400, remaining: null, ideal: 0, scope: null, done: null }] }
   const chart = chartOf('burndown', report as never, (key) => key)
 
-  expect(chart).toMatchObject({ kind: 'line', x: { values: ['2027-03-01', '2027-03-02'] }, series: [{ values: [8, null] }], target: { values: [8, 4] } })
+  expect(chart).toMatchObject({ kind: 'line', x: { values: ['2027-03-01', '2027-03-02', '2027-03-03'] }, series: [{ values: [8, 5, null] }], target: { values: [8, 4, 0] } })
   expect(rolling([1, 1, 4, 1, 1])).toEqual([2, 1.75, 1.6, 1.75, 2])
   expect(weekly(Array.from({ length: 90 }, (_, at) => ({ at, created: 1, resolved: 0 }))).reduce((sum, week) => sum + week.created, 0)).toBe(90)
 })

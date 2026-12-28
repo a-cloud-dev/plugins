@@ -1,7 +1,7 @@
 import { Button, List, Row, Section, Stack, Text, useNarrow, type ComponentProps, type Mark } from '@a-cloud/ui'
-import { dueOf, epicOf, inPlace, NOTHING, pointsOf, type Columns } from './columns.ts'
-import { ListItem, short } from './fitting.tsx'
-import { assigneeMark, dueSignal, stateMarks, parentMark, statusSignal, typeMark, unusualPriority, usePlural, useText } from './model.ts'
+import { dueOf, inPlace, NOTHING, pointsOf, type Columns } from './columns.ts'
+import { ListItem } from './fitting.tsx'
+import { assigneeMark, dueSignal, stateMarks, epicMark, statusSignal, typeMark, unusualPriority, usePlural, useText } from './model.ts'
 import { chosenIn, editingOf, type Typing } from './row-marks.ts'
 import type { Advice } from './sprint-advice.ts'
 import type { Asked } from './sprint-dialog.tsx'
@@ -9,7 +9,6 @@ import { GROUP, SprintFacts, SprintLine } from './sprint-line.tsx'
 import type { Config, IssueRow, Sprint } from './types.ts'
 
 const BACKLOG = 'backlog'
-const LONGEST_EPIC = 16
 const CHANGED = ['status', 'due', 'points', 'assignee']
 
 type Moved = Parameters<NonNullable<ComponentProps<'List'>['onMove']>>[0]
@@ -50,8 +49,7 @@ function useMarks({ issue, config, columns, selected, typing, staying }: LinePro
   const signs = [...stateMarks(issue, t), ...unusualPriority(issue.priority, t)]
   const points: Mark = { kind: 'text', text: pointsOf(issue, t), tone: 'muted' }
   if (isNarrow) return { leading: [type], trailing: [...signs, ...person], description: [stays, issue.key, status?.name].filter(Boolean).join(' · ') }
-  const parent = parentMark(issue)
-  const epic: Mark = parent?.kind === 'tag' ? { ...parent, label: short(epicOf(issue), LONGEST_EPIC) } : NOTHING
+  const epic = epicMark(issue, t) ?? NOTHING
   const leading: Mark[] = [type, { kind: 'text', text: issue.key, tone: 'muted' }]
   const about: Mark[] = [
     ...(staying.size === 0 ? [] : [stays === '' ? NOTHING : { kind: 'tag' as const, label: stays }]),

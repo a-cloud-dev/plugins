@@ -1,4 +1,4 @@
-import { Button, Callout, IconButton, Menu, Reactions, Row, Select, Stack, StatusChip, Tag, Text, useEffect, useState } from '@a-cloud/ui'
+import { Button, Callout, Comment, IconButton, Reactions, Row, Select, Stack, StatusChip, Text, useEffect, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { Avatar } from './fitting.tsx'
 import { post, put, remove } from './generated.ts'
@@ -6,7 +6,7 @@ import { dateTime, may, priorityOf, resolutionName, ROLE, statusSignal, useText 
 import type { IssueProps } from './issue.tsx'
 import { Rich } from './rich.tsx'
 import { useSure } from './sure.tsx'
-import type { Comment, Doc, PanelData, Status } from './types.ts'
+import type { Comment as Written, Doc, PanelData, Status } from './types.ts'
 
 const EVERYONE = '0'
 const TOGETHER_SECONDS = 60
@@ -14,13 +14,12 @@ const OPENING_MS = 300
 
 const MOST_SIGNS = 50
 const MOST_NAMES = 50
-const INDENT = '\u2003'
 
 export function mayWrite({ project, detail }: PanelData): boolean {
   return may(project, 'comment') && !detail.issue.archived && !project.archived
 }
 
-function Below({ comment, data, back }: IssueProps & { comment: Comment }) {
+function Below({ comment, data, back }: IssueProps & { comment: Written }) {
   const t = useText()
   const { act, error } = useAct()
   const [answering, setAnswering] = useState(false)
@@ -45,22 +44,8 @@ function Below({ comment, data, back }: IssueProps & { comment: Comment }) {
   )
 }
 
-function Thread({ comment, answers, ...props }: IssueProps & { comment: Comment; answers: Comment[] }) {
-  return (
-    <Stack gap={2}>
-      <Entry comment={comment} {...props} />
-      {answers.map((answer) => (
-        <Row key={answer.id} gap={2}>
-          <Text>{INDENT}</Text>
-          <Entry comment={answer} {...props} />
-        </Row>
-      ))}
-    </Stack>
-  )
-}
-
-function Entry(props: IssueProps & { comment: Comment }) {
-  const { comment, data, back } = props
+function Entry({ comment, answers = [], ...props }: IssueProps & { comment: Written; answers?: Written[] }) {
+  const { data, back } = props
   const t = useText()
   const { act, error } = useAct()
   const { ask, question } = useSure()
@@ -74,22 +59,25 @@ function Entry(props: IssueProps & { comment: Comment }) {
   const name = comment.authorName ?? t('prj.deletedUser')
   const save = (body: Doc | null) => act('put', put(`/comments/${comment.id}`), { body, back })
   const drop = () => ask({ title: t('prj.sure.comment', { name }), run: () => void act('delete', remove(`/comments/${comment.id}`), { back }) })
+  const actions = [
+    ...(own ? [{ id: 'edit', icon: 'edit', label: t('prj.edit') } as const] : []),
+    ...(own || data.project.role >= ROLE.admin ? [{ id: 'delete', icon: 'trash', label: t('prj.delete'), danger: true } as const] : []),
+  ]
   return (
-    <Stack gap={1}>
-      <Row gap={2} align="between">
-        <Row gap={2}>
-          <Avatar name={name} showName />
-          <Text tone="muted" size="small">{dateTime(comment.createdAt, t)}</Text>
-          {comment.audience ? <Tag label={t(`prj.comment.only.${comment.audience}`)} icon="lock" /> : null}
-          {comment.editedAt ? <Text tone="subtle" size="small">{t('prj.comment.edited')}</Text> : null}
-        </Row>
-        {own || data.project.role >= ROLE.admin ? <Menu label={`${t('prj.more')}: ${name}`} icon="more" items={[...(own ? [{ id: 'edit', icon: 'edit', label: t('prj.edit') } as const] : []), { id: 'delete', icon: 'trash', label: t('prj.delete'), danger: true }]} onChoose={(id) => (id === 'edit' ? setOpening(true) : drop())} /> : null}
-      </Row>
+    <Comment
+      author={name}
+      at={comment.createdAt}
+      edited={comment.editedAt !== null}
+      marks={comment.audience ? [{ kind: 'tag', label: t(`prj.comment.only.${comment.audience}`), icon: 'lock' }] : []}
+      actions={actions}
+      onAction={(id) => (id === 'edit' ? setOpening(true) : drop())}
+    >
       {question}
       {error ? <Callout tone="danger">{error}</Callout> : null}
       <Rich label={own ? t('prj.comment.edit') : t('prj.comment.field')} value={comment.body} autoFocus={opening} projectKey={data.project.key} onSave={own ? save : undefined} />
-      <Below {...props} />
-    </Stack>
+      <Below comment={comment} {...props} />
+      {answers.map((answer) => <Entry key={answer.id} comment={answer} {...props} />)}
+    </Comment>
   )
 }
 
@@ -232,7 +220,7 @@ export function together(activity: Told[]): Told[][] {
   }, [])
 }
 
-function threads(comments: Comment[]): { comment: Comment; answers: Comment[] }[] {
+function threads(comments: Written[]): { comment: Written; answers: Written[] }[] {
   const shown = new Set(comments.map(({ id }) => id))
   const first = comments.filter(({ answersId }) => answersId === null || !shown.has(answersId))
   return first.map((comment) => ({ comment, answers: comments.filter(({ answersId }) => answersId === comment.id) }))
@@ -244,7 +232,7 @@ export function Stream({ shown, oldest, field, writing, ...props }: IssueProps &
   const t = useText()
   const { detail } = props.data
   const canWrite = field && shown !== 'history' && mayWrite(props.data)
-  const comments = shown === 'history' ? [] : threads(detail.comments).map(({ comment, answers }) => ({ at: comment.createdAt, entry: <Thread key={`c${comment.id}`} comment={comment} answers={answers} {...props} /> }))
+  const comments = shown === 'history' ? [] : threads(detail.comments).map(({ comment, answers }) => ({ at: comment.createdAt, entry: <Entry key={`c${comment.id}`} comment={comment} answers={answers} {...props} /> }))
   const changes = shown === 'comments' ? [] : together(detail.activity).map((group) => {
     const { id, at } = group[0]!
     return { at, entry: <Changes key={`a${id}`} group={group} statuses={props.data.config.statuses} /> }

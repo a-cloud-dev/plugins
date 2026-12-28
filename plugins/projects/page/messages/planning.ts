@@ -259,6 +259,7 @@ export const planning: Texts = {
     'zoom.week': ['Weeks', 'Wochen'],
   },
   sprint: {
+    'left.none': ['Ends today', 'Endet heute'],
     'left.one': ['1 day left', 'noch 1 Tag'],
     'left.other': ['{n} days left', 'noch {n} Tage'],
     over: ['{n} days over', '{n} Tage überzogen'],
