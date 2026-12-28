@@ -78,3 +78,16 @@ test('the name of a table is typed in the ribbon, and a name with a space is ref
   assert.equal(await name.inputValue(), 'Umsatz')
   await at.page.close()
 })
+
+test('a double click on a sheet lets one type its name', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  const tab = at.frame.locator('.sheet-tabs [role=tab]')
+  await tab.first().dblclick()
+  await at.page.waitForTimeout(400)
+  await at.page.keyboard.type('Umsatz')
+  await at.page.keyboard.press('Enter')
+  await tab.filter({ hasText: 'Umsatz' }).waitFor()
+  assert.match(part(await savedFrom(at), 'xl/workbook.xml'), /<sheet [^>]*name="Umsatz"/)
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})
