@@ -1,11 +1,11 @@
-import { Button, Row, Section, Stack, Tabs, useNarrow, useRemember, useState } from '@a-cloud/ui'
+import { Button, Menu, Row, Section, Stack, Tabs, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { Key } from './key.tsx'
 import { Description } from './description.tsx'
 import { Code } from './issue-code.tsx'
-import { Stream, type Shown } from './issue-comments.tsx'
+import { mayWrite, Stream, Write, type Shown } from './issue-comments.tsx'
 import { Links, Subtasks } from './issue-extras.tsx'
 import { Files } from './issue-files.tsx'
-import { Fields, PersonChoice, StatusChoice } from './issue-fields.tsx'
+import { Fields, MainFields, StatusChoice } from './issue-fields.tsx'
 import { Head } from './issue-head.tsx'
 import { IssueKeys } from './issue-keys.tsx'
 import { Worklog } from './issue-worklog.tsx'
@@ -33,11 +33,7 @@ function Add({ data, onSubtask, onAdd }: IssueProps & { onAdd: (part: Part) => v
   const choose = (id: string) => (id === 'subtask' ? onSubtask({ parent: detail.issue.id, childLevel: level }) : onAdd(id as Part))
   useOffers('add', detail.mayEdit ? items.map(({ id, label }) => ({ id, label: `${detail.issue.key}: ${label}`, run: () => choose(id) })) : [])
   if (!detail.mayEdit) return null
-  return (
-    <Row gap={2} wrap>
-      {items.map(({ id, label }) => <Button key={id} variant="outlined" onPress={() => choose(id)}>{label}</Button>)}
-    </Row>
-  )
+  return <Menu label={t('prj.add.menu')} items={items} onChoose={choose} />
 }
 
 function Details(props: IssueProps) {
@@ -46,7 +42,7 @@ function Details(props: IssueProps) {
   const [open, setOpen] = useRemember(!isNarrow, 'details-open')
   return (
     <Section title={t('prj.details')} actions={[{ id: 'fold', label: t(open ? 'prj.details.hide' : 'prj.details.show') }]} onAction={() => setOpen(!open)}>
-      {open ? <Fields {...props} /> : null}
+      {open ? <Fields {...props} rest /> : null}
     </Section>
   )
 }
@@ -60,7 +56,9 @@ export function Issue(props: IssueProps) {
   const [writing, setWriting] = useState(false)
   const [part, setPart] = useState<Part | null>(null)
   const { detail } = props.data
+  const [hasField, setHasField] = useState(false)
   const write = () => {
+    setHasField(true)
     if (tab === 'history') setTab('comments')
     setWriting(true)
     setTimeout(() => setWriting(false), 500)
@@ -70,9 +68,11 @@ export function Issue(props: IssueProps) {
     <Stack gap={4}>
       <Row gap={2} wrap>
         <StatusChoice data={props.data} back={props.back} />
-        {isBeside ? null : <PersonChoice data={props.data} back={props.back} />}
+        {mayWrite(props.data) ? <Button variant="filled" onPress={write}>{t('prj.comment.write')}</Button> : null}
+        <Add {...props} onAdd={setPart} />
       </Row>
-      <Add {...props} onAdd={setPart} />
+      {hasField && !isBeside && mayWrite(props.data) ? <Write {...props} writing={writing} onSent={() => setHasField(false)} /> : null}
+      {isBeside ? null : <MainFields {...props} />}
       <Description key={detail.issue.id} data={props.data} back={props.back} />
       {isBeside ? null : <Details {...props} />}
       <Subtasks {...props} />
@@ -89,7 +89,7 @@ export function Issue(props: IssueProps) {
       />
         <Button variant="text" onPress={() => setOldest(!oldest)}>{t(oldest ? 'prj.activity.oldest' : 'prj.activity.newest')}</Button>
       </Row>
-      <Stream shown={tab as Shown} oldest={oldest} writing={writing} {...props} />
+      <Stream shown={tab as Shown} oldest={oldest} field={isBeside} writing={writing} {...props} />
     </Stack>
   )
   return (
