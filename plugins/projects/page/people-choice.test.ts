@@ -30,3 +30,8 @@ test('who may see protected issues is chosen by typing a name', async () => {
 test('you stand first among those an issue can be given to', () => {
   expect(assignable(people, 'ada').map(({ id }) => id)).toEqual(['ada', 'maya', 'jonas'])
 })
+
+test('somebody who stands in two lists is offered once', () => {
+  const ada = { id: '1', name: 'Ada Keller' }
+  expect(matching([ada, { id: '2', name: 'Jonas Brandt' }, ada], 'a', []).map((person) => person.id)).toEqual(['1', '2'])
+})
