@@ -5,9 +5,9 @@ import { frame, panel, project } from './samples.ts'
 
 const people = [{ id: 'jonas', name: 'Jonas Brandt' }, { id: frame.me, name: 'Maya' }, { id: 'ada', name: 'Ada Kern' }]
 type Changes = { assigneeId?: string | null; assigneeName?: string | null }
-const opened = (changes: Changes, more: object = {}) => {
+const opened = (changes: Changes, more: object = {}, members = people) => {
   const detail = { ...panel.detail, issue: { ...panel.detail.issue, ...changes }, ...more }
-  return openPage({ view: 'ProjectIssue', data: { frame, project, panel: { ...panel, me: frame.me, people, detail } }, visit: (): Reply => ({}) })
+  return openPage({ view: 'ProjectIssue', data: { frame, project, panel: { ...panel, me: frame.me, people: members, detail } }, visit: (): Reply => ({}) })
 }
 type Page = Awaited<ReturnType<typeof opened>>
 const field = (page: Page, label = 'Assignee') => page.all('PeopleField').find(({ props }) => props.label === label && props.placeholder === undefined)!
@@ -31,7 +31,11 @@ test('assign to me is one press, and gone where it is yours, closed to you or yo
   expect(patches(page)).toEqual([{ assigneeId: frame.me }])
   expect(field(page).props.autoFocus).toBe(true)
   page.close()
-  const others = [opened({ assigneeId: frame.me, assigneeName: 'Maya' }), opened({ assigneeId: null }, { mayEdit: false })]
+  const others = [
+    opened({ assigneeId: frame.me, assigneeName: 'Maya' }),
+    opened({ assigneeId: null }, { mayEdit: false }),
+    opened({ assigneeId: null }, {}, people.filter(({ id }) => id !== frame.me)),
+  ]
   for (const other of await Promise.all(others)) {
     expect(mine(other)).toEqual([])
     other.close()
