@@ -11,10 +11,13 @@ const PLAN = 'https://example.org/plan'
 const head: RoomHead = { id: 'r', topic: 'Lights and boats', can_send: true, can_begin: true, led: false, can_invite: false, can_manage: false, notify: 'all', draft: '', drawn: '2026-01-01T00:00:00Z', lookout: false, members: [member('1', 'Ada'), member('2', 'Ben'), member('3', 'Cleo')], bookmarks: [{ id: 1, title: 'Plan', address: PLAN }], wishes: [], read_up_to: null, latest: null, flagged: null, tags: [] }
 const files = { folder: null, folders: [], messages: [], sort: 'when', down: true, skip: 0, total: 0 }
 
-const open = (panel: string | null, narrow = false) => openPage({
+const pages = (count: number) => Array.from({ length: count }, (_, at) => ({ id: at + 1, title: `Plan ${at + 1} of the harbour`, address: `${PLAN}/${at + 1}` }))
+const call = { id: 1, video: false, started_at: '2026-01-01T00:00:00Z', seats: [{ person: '2', name: 'Ben', here: true }] }
+
+const open = (panel: string | null, narrow = false, more = {}, added = head.bookmarks) => openPage({
   view: 'Talk',
   narrow,
-  data: JSON.parse(JSON.stringify({ frame, room, head, messages: [], older: null, newer: null, at: null, panel, resting: false, list: null, notices: [], thread: null, pins: [], seen: [], typing: [], answers: [], files: panel === 'files' ? files : null, call: null, meeting: null, planned_by_me: false })),
+  data: JSON.parse(JSON.stringify({ frame, room, head: { ...head, bookmarks: added }, messages: [], older: null, newer: null, at: null, panel, resting: false, list: null, notices: [], thread: null, pins: [], seen: [], typing: [], answers: [], files: panel === 'files' ? files : null, call: null, meeting: null, planned_by_me: false, ...more })),
 })
 const headOf = (page: Awaited<ReturnType<typeof open>>) => ({
   list: page.all('ListColumn').map((one) => one.props.label),
@@ -47,4 +50,25 @@ test('list and talk are two surfaces on a wide screen and one on a phone', async
   expect(parts(await open(null))).toEqual(['list', 'room'])
   expect(parts(await open(null, true))).toEqual(['all'])
   expect(parts(await open('files'))).toEqual(['list'])
+})
+
+test('many added pages stay in one line: the first one and how many more', async () => {
+  const page = await open(null, false, {}, pages(9))
+  const more = page.all('Button').find((one) => one.children.join('') === '+8')
+  expect(page.all('Button').filter((one) => one.props.to).map((one) => one.props.to)).toEqual([`${PLAN}/1`])
+  expect(more).toBeDefined()
+  if (more) await page.press(more)
+  expect(JSON.stringify(page.visits.at(-1))).toContain('panel=pins')
+})
+
+test('a phone keeps added pages behind the three dots', async () => {
+  const page = await open(null, true, {}, pages(2))
+  expect(page.all('Button')).toEqual([])
+  expect(page.find('Menu').props.items.map((one) => one.id)).toContain('pins')
+})
+
+test('a running call takes the place of the faces on a phone', async () => {
+  const page = await open(null, true, { call })
+  expect(page.all('Avatar')).toEqual([])
+  expect(page.all('Button').map((one) => one.children.join(''))).toEqual(['Join · 1'])
 })
