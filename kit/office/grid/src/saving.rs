@@ -4,6 +4,7 @@ use office_bridge::{Lock, losses};
 use serde_json::Value as Json;
 
 use crate::Editor;
+use crate::described;
 use crate::kept::written;
 use crate::plain::is_plain;
 
@@ -25,7 +26,12 @@ impl Editor {
     }
 
     pub(crate) fn save_of(&self, book: &Workbook, name: &str) -> Result<Vec<u8>, String> {
-        let saved = save_bytes(book, name).map_err(|error| error.to_string())?;
+        let bare = described::without(book);
+        let saved = save_bytes(bare.as_ref().unwrap_or(book), name);
+        let mut saved = saved.map_err(|error| error.to_string())?;
+        if bare.is_some() {
+            saved = described::back_in(book, saved);
+        }
         let saved = self.looks.back_in(self.cropped.back_in(saved), book);
         let saved = match &self.theme {
             Some(theme) => theme.back_in(saved),

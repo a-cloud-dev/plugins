@@ -7,6 +7,7 @@ mod clock;
 mod compress;
 mod counted;
 mod cropped;
+mod described;
 mod editor;
 pub mod equation;
 mod filters;

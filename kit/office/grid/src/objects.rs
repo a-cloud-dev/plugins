@@ -2,6 +2,7 @@ use gridcraft_chart::{ApproxMeasure, Prim, render, resolve};
 use gridcraft_engine::model::{Anchor, AnchorMode, Chart, Color, Shape, Sheet, Workbook};
 use serde_json::{Value as Json, json};
 
+use crate::described::{self, Kind};
 use crate::equation;
 use crate::language::Language;
 use crate::window::{Lines, Painter};
@@ -26,11 +27,12 @@ fn moves(mode: AnchorMode) -> &'static str {
 pub(crate) fn list(painter: &Painter<'_>, rows: &Lines, cols: &Lines) -> Vec<Json> {
     let sheet = painter.sheet;
     let theme = &painter.wb.theme;
+    let alt = |kind, id| described::told(painter.wb, sheet, kind, id);
     let charts = sheet.charts.iter().map(|chart| {
-        json!({ "kind": "chart", "id": chart.id, "frame": frame(&chart.anchor, rows, cols), "moves": moves(chart.anchor.mode), "title": chart.title, "chart": facts(chart) })
+        json!({ "kind": "chart", "id": chart.id, "frame": frame(&chart.anchor, rows, cols), "moves": moves(chart.anchor.mode), "title": chart.title, "alt": alt(Kind::Chart, chart.id), "chart": facts(chart) })
     });
     let images = sheet.images.iter().map(|image| {
-        json!({ "kind": "image", "id": image.id, "frame": frame(&image.anchor, rows, cols), "moves": moves(image.anchor.mode), "title": image.alt })
+        json!({ "kind": "image", "id": image.id, "frame": frame(&image.anchor, rows, cols), "moves": moves(image.anchor.mode), "title": image.alt, "alt": alt(Kind::Image, image.id) })
     });
     let shapes = sheet.shapes.iter().map(|shape| {
         json!({
@@ -39,6 +41,7 @@ pub(crate) fn list(painter: &Painter<'_>, rows: &Lines, cols: &Lines) -> Vec<Jso
             "frame": frame(&shape.anchor, rows, cols),
             "moves": moves(shape.anchor.mode),
             "title": shape.text,
+            "alt": alt(Kind::Shape, shape.id),
             "shape": shape.kind,
             "turn": shape.rotation,
             "math": equation::of(shape),

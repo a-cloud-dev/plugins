@@ -14,6 +14,7 @@ use crate::charts::opened;
 use crate::clock;
 use crate::compress::COMPRESS;
 use crate::cropped::Cropped;
+use crate::described::{CHECK, DESCRIBE};
 use crate::kept::{Source, fitted};
 use crate::language::{Language, lists};
 use crate::live::PLACES;
@@ -177,6 +178,7 @@ impl Editor {
         let done = self.shared(id, params).unwrap_or_else(|| {
             let before = self.written();
             let done = self.run_alone(id, params);
+            self.forget_gone();
             self.wrote(before);
             done
         });
@@ -227,6 +229,8 @@ impl Editor {
             STEP => self.step(params["then"].as_str().unwrap_or_default())?,
             HOME => self.home(&params)?,
             COMPRESS => self.compress(&params)?,
+            DESCRIBE => self.describe(&params)?,
+            CHECK => self.checked()?,
             _ if sparks::COMMANDS.contains(&id) => self.sparklines(id, &params)?,
             "edit.paste" => self.paste(params)?,
             _ => return self.apply(id, params),
