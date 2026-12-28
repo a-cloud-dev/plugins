@@ -44,6 +44,7 @@ function useUndo(say: (message: string) => void) {
     own.current = [...own.current, at].slice(-KEPT)
     setKept((held) => [...held, next].slice(-KEPT))
     if (next.quiet) return
+    say('')
     setUndo(next)
     setTimeout(() => setUndo((shown) => (shown?.at === at ? null : shown)), (Math.max(next.seconds, TOAST_SECONDS) + 1) * 1000)
   }

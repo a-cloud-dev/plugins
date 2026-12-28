@@ -80,7 +80,7 @@ export function Mail(view: View) {
   const windows = useWindows()
   const box = useMailbox(view, teller, windows)
   const opener = useOpener(teller, windows)
-  const compose = useCompose({ frame, teller, refresh: box.refresh, onSent: (answer) => windows.sent({ answer, frame }) })
+  const compose = useCompose({ frame, teller, refresh: box.refresh, onSent: (answer) => windows.sent({ answer, frame }), onDiscard: (start) => windows.threw({ start, frame }) })
   const [asked, ask] = useState<Asked>('')
   const [filter, setFilter] = useState<Conditions | null>(null)
   const [hear] = useState(listener)
