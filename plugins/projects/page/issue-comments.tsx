@@ -1,4 +1,4 @@
-import { Button, Callout, IconButton, Reactions, Row, Select, Stack, StatusChip, Tag, Text, useState } from '@a-cloud/ui'
+import { Button, Callout, IconButton, Menu, Reactions, Row, Select, Stack, StatusChip, Tag, Text, useEffect, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { Avatar } from './fitting.tsx'
 import { post, put, remove } from './generated.ts'
@@ -10,6 +10,7 @@ import type { Comment, Doc, PanelData, Status } from './types.ts'
 
 const EVERYONE = '0'
 const TOGETHER_SECONDS = 60
+const OPENING_MS = 300
 
 const MOST_SIGNS = 50
 const MOST_NAMES = 50
@@ -63,9 +64,16 @@ function Entry(props: IssueProps & { comment: Comment }) {
   const t = useText()
   const { act, error } = useAct()
   const { ask, question } = useSure()
+  const [opening, setOpening] = useState(false)
+  useEffect(() => {
+    if (!opening) return
+    const timer = setTimeout(() => setOpening(false), OPENING_MS)
+    return () => clearTimeout(timer)
+  }, [opening])
   const own = comment.authorId === data.me
   const name = comment.authorName ?? t('prj.deletedUser')
   const save = (body: Doc | null) => act('put', put(`/comments/${comment.id}`), { body, back })
+  const drop = () => ask({ title: t('prj.sure.comment', { name }), run: () => void act('delete', remove(`/comments/${comment.id}`), { back }) })
   return (
     <Stack gap={1}>
       <Row gap={2} align="between">
@@ -75,11 +83,11 @@ function Entry(props: IssueProps & { comment: Comment }) {
           {comment.audience ? <Tag label={t(`prj.comment.only.${comment.audience}`)} icon="lock" /> : null}
           {comment.editedAt ? <Text tone="subtle" size="small">{t('prj.comment.edited')}</Text> : null}
         </Row>
-        {own || data.project.role >= ROLE.admin ? <IconButton icon="trash" label={`${t('prj.delete')}: ${name}`} onPress={() => ask({ title: t('prj.sure.comment', { name }), run: () => void act('delete', remove(`/comments/${comment.id}`), { back }) })} /> : null}
+        {own || data.project.role >= ROLE.admin ? <Menu label={`${t('prj.more')}: ${name}`} icon="more" items={[...(own ? [{ id: 'edit', icon: 'edit', label: t('prj.edit') } as const] : []), { id: 'delete', icon: 'trash', label: t('prj.delete'), danger: true }]} onChoose={(id) => (id === 'edit' ? setOpening(true) : drop())} /> : null}
       </Row>
       {question}
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      <Rich label={own ? t('prj.comment.edit') : t('prj.comment.field')} value={comment.body} projectKey={data.project.key} onSave={own ? save : undefined} />
+      <Rich label={own ? t('prj.comment.edit') : t('prj.comment.field')} value={comment.body} autoFocus={opening} projectKey={data.project.key} onSave={own ? save : undefined} />
       <Below {...props} />
     </Stack>
   )
