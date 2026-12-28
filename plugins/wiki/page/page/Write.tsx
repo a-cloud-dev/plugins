@@ -56,7 +56,7 @@ function Editor({ id, label, send, notes, value, about, onSend }: Props) {
   }
   return (
     <Stack gap={2}>
-      <RichText label={label} placeholder={label} value={doc} autoFocus found={found} onChange={change} onSearch={onSearch} />
+      <RichText variant="field" tools="below" label={label} value={doc} autoFocus found={found} onChange={change} onSearch={onSearch} />
       <Hotkey keys="mod+enter" label={send} onPress={() => void submit()} />
       <Row gap={2}>
         <Button variant="filled" disabled={busy || doc === null || isBlank(doc)} onPress={() => void submit()}>
