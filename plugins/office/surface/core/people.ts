@@ -5,7 +5,17 @@ import { Together } from './together.ts'
 type Seat = { id: string; handlers: LiveHandlers; state: string | null; name: string; end: number }
 
 export const coded = (words: readonly string[]) => new TextEncoder().encode(JSON.stringify(words)) as Bytes
-export const decoded = (bytes: Bytes) => JSON.parse(new TextDecoder().decode(bytes)) as string[]
+type Locked = { lock: string; words: string[] }
+const read = (bytes: Bytes) => JSON.parse(new TextDecoder().decode(bytes)) as string[] | Locked
+export const lockOf = (bytes: Bytes): string | null => {
+  const held = read(bytes)
+  return Array.isArray(held) ? null : held.lock
+}
+export const decoded = (bytes: Bytes): string[] => {
+  const held = read(bytes)
+  return Array.isArray(held) ? held : held.words
+}
+const lockedAs = (lock: string | null, words: readonly string[]) => (lock === null ? coded(words) : (new TextEncoder().encode(JSON.stringify({ lock, words })) as Bytes))
 
 export class Cloud {
   ops: LiveOperation[] = []
@@ -24,8 +34,8 @@ export class Cloud {
   private seats: Seat[] = []
   private next = 0
 
-  put(words: readonly string[]): string {
-    this.file = { version: `v${++this.next}`, bytes: coded(words) }
+  put(words: readonly string[], lock: string | null = null): string {
+    this.file = { version: `v${++this.next}`, bytes: lockedAs(lock, words) }
     return this.file.version
   }
 
@@ -72,6 +82,11 @@ export class Cloud {
         this.roll()
       },
     })
+  }
+
+  vanish(name: string): void {
+    this.seats.filter((seat) => seat.name === name).forEach((seat) => (seat.state = null))
+    this.roll()
   }
 
   nextDay(): void {
@@ -124,6 +139,9 @@ export class Person {
   renewed = 0
   shut = 0
   works = 0
+  shutOut = 0
+  lock: string | null = null
+  fails = new Set<string>()
   isCut = false
   live: Together
   private agreed: string[]
@@ -137,7 +155,7 @@ export class Person {
     const { version, bytes } = cloud.file
     this.words = this.agreed = this.filed = decoded(bytes)
     let count = 0
-    const told = { onWork: () => void (this.works += 1), onClash: () => void (this.clashes += 1), onStale: () => undefined, onCut: (isCut: boolean) => void (this.isCut = isCut), onShut: () => void (this.shut += 1) }
+    const told = { onWork: () => void (this.works += 1), onClash: () => void (this.clashes += 1), onStale: () => undefined, onCut: (isCut: boolean) => void (this.isCut = isCut), onShut: () => void (this.shut += 1), onLocked: () => void (this.shutOut += 1) }
     this.live = new Together(this.desk(), this.shelf(), told, version, () => `${name}${++count}`, () => false)
   }
 
@@ -149,6 +167,19 @@ export class Person {
   write(...words: string[]): void {
     this.words = [...this.words, ...words]
     this.live.changed()
+  }
+
+  protect(lock: string | null): Promise<string> {
+    const { lock: before } = this
+    const turn = (name: string, to: string | null) => async () => {
+      if (!this.fails.has('back') || name !== 'back') this.lock = to
+      this.breaks(name)
+    }
+    return this.live.relock(turn('set', lock), turn('back', before))
+  }
+
+  private breaks(step: string): void {
+    if (this.fails.has(step)) throw new Error(`${step} broke`)
   }
 
   quietly(word: string): void {
@@ -193,12 +224,15 @@ export class Person {
       return null
     }
     const renew: Desk['renew'] = async (bytes, alone) => {
+      this.breaks('renew')
+      if (lockOf(bytes) !== null && lockOf(bytes) !== this.lock) throw new Error('the password is incorrect')
+      this.lock = lockOf(bytes)
       this.renewed += 1
-      const read = decoded(bytes)
-      this.words = this.apply(read, this.diff(alone ? this.filed : this.agreed, this.words))
-      this.agreed = this.filed = read
+      const words = decoded(bytes)
+      this.words = this.apply(words, this.diff(alone ? this.filed : this.agreed, this.words))
+      this.agreed = this.filed = words
     }
-    return { run, renew, agreed: async (sent) => coded(sent && this.sent ? this.sent : this.agreed) }
+    return { run, renew, agreed: async (sent) => (this.breaks('agreed'), lockedAs(this.lock, sent && this.sent ? this.sent : this.agreed)) }
   }
 
   private shelf(): Shelf {
@@ -207,7 +241,7 @@ export class Person {
         await new Promise((go) => setTimeout(go, 40))
         if (version !== this.cloud.file.version) return { outcome: 'conflict', version: null }
         this.cloud.saves += 1
-        return { outcome: 'saved', version: this.cloud.put(decoded(bytes)) }
+        return { outcome: 'saved', version: this.cloud.put(decoded(bytes), lockOf(bytes)) }
       },
       now: async () => this.cloud.file.version,
       fresh: async () => ({ ...this.cloud.file }),

@@ -25,6 +25,7 @@ import { useOpened, type Opened } from './opened.ts'
 import { Options } from './options.ts'
 import { Vocabulary } from './vocabulary.ts'
 import { OptionsPage } from './OptionsPage.tsx'
+import { Protection } from './Protection.tsx'
 
 type Props<S extends Session> = { app: App<S>; surface: Area; file: OpenFile; dark: boolean }
 const LEAVING: Omit<FormSpec, 'done'> = {
@@ -59,6 +60,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
   const say = useWords()
   const { session, saving } = opened
   const readOnly = !file.writable
+  const isLocked = useStore(session.lock, ({ word }) => word !== null)
   const field = useRef<HTMLTextAreaElement>(null)
   const latest = useRef<Parts | null>(null)
   const [backstage, setBackstage] = useState(false)
@@ -116,7 +118,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
   const exporting: Exporting = {
     own: { extension: own, words: ['The file as it is now', 'Die Datei, wie sie jetzt ist'] },
     formats: app.formats,
-    isLocked: opened.isLocked,
+    isLocked,
     onExport: (format, choice) => saving.export(format.extension, written(format, choice), part(format)),
     onDevice: (format, choice) => saving.device(format.extension, written(format, choice), part(format)),
   }
@@ -134,6 +136,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
         </footer>
         {backstage ? (
           <Backstage options={<OptionsPage options={options} vocabulary={vocabulary} session={session} />} name={file.name} back={app.words.back} exporting={exporting} onClose={() => close(refocus)} onHome={() => void home()} onCopy={() => void saving.copy()} onPrint={() => close(() => void print())}>
+            <Protection session={session} saving={saving} name={file.name} readOnly={readOnly} ask={show} />
             <Fragment key={isAsking ? 'asking' : 'shown'}>{parts.properties}</Fragment>
           </Backstage>
         ) : null}

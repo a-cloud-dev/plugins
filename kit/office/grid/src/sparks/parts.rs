@@ -9,7 +9,9 @@ const BOOK: &str = "xl/workbook.xml";
 const LINKS: &str = "xl/_rels/workbook.xml.rels";
 const GROUP: &str = ":sparklineGroup";
 const DATES: &str = "xm:f";
-const SIGNS: [(&str, &str); 5] = [
+const SIGNS: [(&str, &str); 7] = [
+    ("&#10;", "\n"),
+    ("&#xA;", "\n"),
     ("&lt;", "<"),
     ("&gt;", ">"),
     ("&quot;", "\""),
@@ -23,11 +25,17 @@ pub(super) struct Told<'a> {
     inside: &'a str,
 }
 
-fn plain(text: &str) -> String {
+pub(crate) fn plain(text: &str) -> String {
     let start = text.to_owned();
     SIGNS
         .iter()
         .fold(start, |text, (from, to)| text.replace(from, to))
+}
+
+pub(crate) fn escaped(text: &str) -> String {
+    let start = text.to_owned();
+    let signs = SIGNS.iter().rev().filter(|(to, _)| *to != "&#xA;");
+    signs.fold(start, |text, (to, from)| text.replace(from, to))
 }
 
 fn between<'a>(text: &'a str, name: &str) -> Option<&'a str> {
@@ -35,7 +43,7 @@ fn between<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     Some(rest.split_once(&format!("</{name}>"))?.0)
 }
 
-pub(super) fn sheets(package: &mut Package) -> Option<Vec<(String, String)>> {
+pub(crate) fn sheets(package: &mut Package) -> Option<Vec<(String, String)>> {
     let mut read = |name: &str| String::from_utf8(package.read(name)?).ok();
     let (book, links) = (read(BOOK)?, read(LINKS)?);
     let all = book.split("<sheet ").skip(1).filter_map(|rest| {

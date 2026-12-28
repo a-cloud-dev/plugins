@@ -6,6 +6,7 @@ use gridcraft_engine::{DocState, Session, Trust};
 use serde_json::json;
 
 use super::book::pairs;
+use crate::described;
 
 type Renamed = Vec<(String, String)>;
 
@@ -132,6 +133,7 @@ impl Names {
                 *id = self.objects.get(id).copied().unwrap_or(*id);
             }
         }
+        described::renamed(Arc::make_mut(&mut out), |id| self.objects.get(&id).copied());
         Ok(out)
     }
 

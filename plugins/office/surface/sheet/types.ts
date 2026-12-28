@@ -47,7 +47,7 @@ export type Prim =
   | { Circle: { cx: number; cy: number; r: number; fill: Rgba | null; stroke: Stroke } }
   | { Text: { x: number; y: number; text: string; size: number; color: Rgba; bold: boolean; align: string; valign: string; rotation: number } }
 
-type ObjectKind = 'chart' | 'image' | 'shape'
+export type ObjectKind = 'chart' | 'image' | 'shape'
 
 type Point = readonly [number, number]
 type Ink = { colour: readonly number[] | null }
@@ -67,6 +67,7 @@ export type Thing = {
   frame: Frame
   moves: string
   title: string | null
+  alt: { text: string; decorative: boolean }
   chart?: { kind: string; legend: string; labels: boolean; gridlines: boolean; table: boolean; x: string | null; y: string | null; source: string | null }
   shape?: string
   turn?: number

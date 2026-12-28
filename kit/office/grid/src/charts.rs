@@ -4,6 +4,7 @@ use gridcraft_engine::io::open_bytes;
 use gridcraft_engine::model::{Anchor, Chart, Sheet, Workbook};
 
 use crate::cropped::Cropped;
+use crate::described;
 use crate::filters;
 use crate::sources::found;
 use crate::sparks::Looks;
@@ -21,6 +22,7 @@ pub fn opened(name: &str, bytes: &[u8]) -> Result<(Workbook, Vec<String>, Looks)
         }
     }
     filters::opened(&mut book);
+    described::taken(&mut book, bytes);
     let looks = Looks::of(&mut book, bytes);
     Ok((book, warnings, looks))
 }

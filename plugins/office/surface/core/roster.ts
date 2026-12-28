@@ -44,6 +44,10 @@ export class Roster {
     return this.there.some(({ told }) => told.me === this.me)
   }
 
+  isAlone(): boolean {
+    return this.sees() && this.there.length === 1
+  }
+
   leads(): boolean {
     return this.write && this.ready && this.first(this.there.filter(({ told }) => told.ready)) === this.me
   }

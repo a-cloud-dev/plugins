@@ -88,13 +88,21 @@ const FORMATS: Choices = [
   ['pdf', ['PDF to print or send', 'PDF zum Drucken oder Verschicken']],
 ]
 
+const PASSED_ON: Words = ['The new file has the same password as this document. Whoever opens it needs it.', 'Die neue Datei hat dasselbe Kennwort wie dieses Dokument. Wer sie öffnet, braucht es.']
+const NOT_IN_PDF: Words = ['A PDF has none.', 'Eine PDF hat keines.']
+
+const BESIDE: Words = ['The letters become a file of their own beside this document.', 'Die Briefe werden eine eigene Datei neben diesem Dokument.']
+
+const isLocked = ({ session }: Model): boolean => session.lock.get().word !== null
+const joined = (...all: readonly Words[]): Words => [all.map(([english]) => english).join(' '), all.map(([, german]) => german).join(' ')]
+
 const mergeFinish: Make = (model) => {
   const { mail } = model.state.status
   if (!mail || mail.records === 0) return NO_LIST
   return {
     words: ['Finish and merge', 'Fertig stellen und zusammenführen'],
     submit: ['Merge', 'Zusammenführen'],
-    note: ['The letters become a file of their own beside this document.', 'Die Briefe werden eine eigene Datei neben diesem Dokument.'],
+    note: isLocked(model) ? joined(BESIDE, PASSED_ON, NOT_IN_PDF) : BESIDE,
     start: { records: 'all', from: 1, to: mail.records, extension: 'docx' },
     fields: [
       choice('records', ['Recipients', 'Empfänger'], [['all', [`All ${mail.records}`, `Alle ${mail.records}`]], ['current', ['Only the one shown', 'Nur der angezeigte']], ['range', ['From … to …', 'Von … bis …']]]),
@@ -125,6 +133,7 @@ const SIZES: Choices = [
 const envelopes: Make = (model) => ({
   words: ['Envelope', 'Umschlag'],
   submit: ['Create', 'Erstellen'],
+  ...(isLocked(model) ? { note: PASSED_ON } : {}),
   start: { delivery: '', return: '', size: 'DL', add: false },
   fields: [text('delivery', ['Recipient', 'Empfängeradresse'], { long: true }), text('return', ['Sender', 'Absenderadresse'], { long: true }), choice('size', ['Size', 'Format'], SIZES), check('add', ['Put it in front of this document', 'Vor dieses Dokument setzen'])],
   done: (values) => (values.add ? send(model, 'mailings.envelopes', values) : makes(model, 'mailings.envelopes', values, ['envelope', 'Umschlag'])),
@@ -144,6 +153,7 @@ const labels: Make = (model) => {
   return {
     words: ['Labels', 'Etiketten'],
     submit: ['Create', 'Erstellen'],
+    ...(isLocked(model) ? { note: PASSED_ON } : {}),
     start: { text: '', product: 'a4-3x7', fromRecipients: people },
     fields: [text('text', ['Text on every label', 'Text auf jedem Etikett'], { long: true }), choice('product', ['Sheet', 'Bogen'], SHEETS), ...(people ? [check('fromRecipients', ['One label for every recipient instead', 'Stattdessen ein Etikett je Empfänger'])] : [])],
     done: ({ text, product, fromRecipients }) => makes(model, 'mailings.labels', { product, ...(fromRecipients ? { fromRecipients, address: labelFields(fieldsOf(model)) } : { text }) }, ['labels', 'Etiketten']),

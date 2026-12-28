@@ -248,6 +248,11 @@ impl Editor {
         copied.unwrap_or(Value::Null)
     }
 
+    pub fn lock(&mut self, password: Option<&str>) -> Result<(), String> {
+        self.lock = password.map(Lock::new).transpose()?;
+        Ok(())
+    }
+
     pub fn save(&self, name: &str) -> Result<Vec<u8>, String> {
         let state = self.state().ok_or("no file is open")?;
         self.save_of(&state.doc, name)

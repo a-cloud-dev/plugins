@@ -69,3 +69,35 @@ fn a_second_person_works_on_after_a_save() -> Outcome {
     assert!(both.contains("eins") && both.contains("zwei"), "{both}");
     Ok(())
 }
+
+#[test]
+fn a_password_is_set_changed_and_taken_away() -> Outcome {
+    let mut editor = Editor::open(NAME, FILE, None)?;
+    for word in ["eins", WORD] {
+        editor.lock(Some(word))?;
+        let saved = editor.save(NAME)?;
+        assert!(saved.starts_with(LOCKED));
+        assert!(Editor::open(NAME, &saved, Some("anders")).is_err());
+        Editor::open(NAME, &saved, Some(word))?;
+    }
+    assert!(editor.lock(Some(&"x".repeat(256))).is_err());
+    assert!(editor.save(NAME)?.starts_with(LOCKED));
+    editor.lock(None)?;
+    assert!(editor.save(NAME)?.starts_with(b"PK"));
+    Ok(())
+}
+
+#[test]
+fn a_file_that_lost_its_password_is_not_locked_again() -> Outcome {
+    let mut editor = Editor::open(NAME, FILE, None)?;
+    let bare = editor.save(NAME)?;
+    editor.lock(Some(WORD))?;
+    let locked = editor.save(NAME)?;
+    let mut other = Editor::open(NAME, &locked, Some(WORD))?;
+    other.run("room.start", &json!({}))?;
+    other.renew(NAME, &bare, false)?;
+    assert!(other.save(NAME)?.starts_with(b"PK"));
+    let told = other.renew(NAME, &locked, false).err();
+    assert!(told.is_some_and(|told| told.contains("password")));
+    Ok(())
+}

@@ -1,6 +1,6 @@
 mod draw;
 mod looks;
-mod parts;
+pub(crate) mod parts;
 
 use std::sync::Arc;
 

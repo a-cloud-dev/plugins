@@ -147,6 +147,15 @@ opt-level = 3
 [profile.release.package.craft-text]
 opt-level = 3
 
+[profile.release.package.craft-offcrypto]
+opt-level = 3
+
+[profile.release.package.aes]
+opt-level = 3
+
+[profile.release.package.sha2]
+opt-level = 3
+
 [patch."https://github.com/storytold/craft-libs"]
 craft = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
 craft-atomic = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
