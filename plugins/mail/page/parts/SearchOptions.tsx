@@ -2,10 +2,10 @@ import { Button, Checkbox, DateField, Dialog, Form, Row, Select, Stack, Text, Te
 import { askedOf, PLACES, queryOf, SIZES, type Asked } from '../shared/query.ts'
 import type { Conditions } from '../shared/types.ts'
 
-export function SearchOptions({ start, onClose, onFind, onFilter }: { start: string; onClose: () => void; onFind: (query: string) => void; onFilter: (conditions: Conditions) => void }) {
+export function SearchOptions({ start, isWhole: isStartedWhole, onClose, onFind, onFilter }: { start: string; isWhole: boolean; onClose: () => void; onFind: (query: string) => void; onFilter: (conditions: Conditions) => void }) {
   const t = useT()
   const [asked, setAsked] = useState<Asked>(() => askedOf(start))
-  const [isWhole, setWhole] = useState(asked.without !== '' || asked.after !== '' || asked.before !== '' || asked.place !== '' || asked.larger !== null || asked.files)
+  const [isWhole, setWhole] = useState(isStartedWhole || asked.without !== '' || asked.after !== '' || asked.before !== '' || asked.place !== '' || asked.larger !== null || asked.files)
   const change = (changes: Partial<Asked>) => setAsked({ ...asked, ...changes })
   const query = queryOf(asked)
   const { after: _after, before: _before, place: _place, ...conditions } = asked
