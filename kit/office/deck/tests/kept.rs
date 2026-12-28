@@ -151,3 +151,25 @@ fn a_table_turns_and_places_its_text_and_refuses_what_belongs_to_a_box() -> Done
     }
     Ok(())
 }
+
+#[test]
+fn a_chart_in_one_colour_stays_so_and_becomes_colourful_again() -> Done {
+    for kind in ["column", "pie", "line", "area", "stackedBar", "doughnut"] {
+        let mut editor = Editor::open("a.pptx", PITCH)?;
+        editor.run(CHART, &json!({ "type": kind }))?;
+        let id = editor.status()["shape"]["data"]["id"].take();
+        for palette in ["monochrome1", "colorful1", "monochrome1"] {
+            let params = json!({ "id": id, "palette": palette });
+            editor.run("chart.options", &params)?;
+            let bytes = editor.save("a.pptx")?;
+            editor = Editor::open("a.pptx", &bytes)?;
+            let slide = editor.run("slide.inspect", &json!({ "index": 0 }))?;
+            let shapes = slide["value"]["shapes"].as_array().cloned();
+            let last = shapes.unwrap_or_default().pop().unwrap_or_default();
+            editor.run("selection.select", &json!({ "id": last["id"] }))?;
+            let held = editor.status()["shape"]["data"]["kind"]["palette"].take();
+            assert_eq!(held, json!(palette), "{kind}");
+        }
+    }
+    Ok(())
+}

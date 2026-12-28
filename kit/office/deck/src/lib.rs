@@ -15,6 +15,7 @@ mod scene;
 mod show;
 mod status;
 mod together;
+mod tones;
 mod touch;
 mod twins;
 mod typing;

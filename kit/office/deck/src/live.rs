@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use crate::Editor;
 use crate::remark::Kept;
 use crate::together::{Deck, aligned, cell_place, follow};
+use crate::tones::recognised;
 use crate::typing::Typed;
 
 type Doc = Arc<Presentation>;
@@ -289,7 +290,7 @@ impl Editor {
             remark: &mut self.remark,
             trimmed: self.trimmed,
         };
-        let read = aligned(&read, room.base(alone), &held.document());
+        let read = aligned(&recognised(read), room.base(alone), &held.document());
         room.renew(&mut held, Arc::new(read), alone)
     }
 }

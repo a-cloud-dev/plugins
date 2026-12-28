@@ -13,6 +13,7 @@ use crate::outline::Stamps;
 use crate::remark::Kept;
 use crate::show::Show;
 use crate::together::Deck;
+use crate::tones::{recognised, spelled};
 use crate::touch::stepping;
 use crate::typing::Typed;
 
@@ -34,6 +35,7 @@ impl Editor {
     pub fn open(name: &str, bytes: &[u8]) -> Result<Self, String> {
         fits(bytes)?;
         let (document, damage) = open_checked(name, bytes).map_err(|error| error.to_string())?;
+        let document = recognised(document);
         if document.slides.is_empty() && !damage.slides.is_empty() {
             return Err("the slides of this file cannot be read".into());
         }
@@ -102,6 +104,9 @@ impl Editor {
                 .execute(id, params)
                 .map_err(|error| error.to_string())?,
         };
+        if id == "chart.options" && params.get("palette").is_some() {
+            self.repainted(params)?;
+        }
         let requests = std::mem::take(&mut self.session.ui_requests);
         Ok(json!({ "value": value, "requests": requests }))
     }
@@ -239,7 +244,7 @@ impl Editor {
         } else {
             "pptx".into()
         };
-        let saved = save_bytes(document, &format).map_err(|error| error.to_string())?;
+        let saved = save_bytes(&spelled(document), &format).map_err(|error| error.to_string())?;
         Ok(self.numbered.back_in(saved))
     }
 
