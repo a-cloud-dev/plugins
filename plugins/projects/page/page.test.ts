@@ -56,7 +56,7 @@ test('a new issue can be an epic and is sent to its project', async () => {
   await page.press(page.find('NavAction', 'Create issue'))
 
   expect(page.find('Select', 'Type').props.options.map((option) => option.label)).toEqual(['Task', 'Epic'])
-  await page.change(page.find('TextField', 'Summary'), 'Launch')
+  await page.change(page.find('TextField', 'Title'), 'Launch')
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
   expect(page.visits.slice(-2)).toMatchObject([
     { method: 'post', path: '/WEB/issues', data: { issue: { typeId: 1, summary: 'Launch' } } },

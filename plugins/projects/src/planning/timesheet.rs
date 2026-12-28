@@ -240,7 +240,7 @@ pub fn file(open: &SheetOpen) -> Result<Blob> {
         .rows()?;
     let people: HashMap<&str, ()> = found.iter().map(|entry| (entry.1.as_str(), ())).collect();
     let names = Names::load(people.keys().map(|id| (*id).to_owned()))?;
-    let mut rows = vec![["Date", "Person", "Key", "Summary", "Minutes", "Note"].map(str::to_owned)];
+    let mut rows = vec![["Date", "Person", "Key", "Title", "Minutes", "Note"].map(str::to_owned)];
     rows.extend(
         found
             .iter()

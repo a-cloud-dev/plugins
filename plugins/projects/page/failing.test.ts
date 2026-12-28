@@ -55,8 +55,8 @@ test('a refusal keeps the words of the server', async () => {
 
 test('a new title that could not be saved is still there', async () => {
   const page = await failing({ visit: 'failed 0' }).open()
-  await page.fire(page.find('TitleField', 'Summary'), 'commit', 'Paint the pier blue')
-  expect(page.find('TitleField', 'Summary').props.value).toBe('Paint the pier blue')
+  await page.fire(page.find('TitleField', 'Title'), 'commit', 'Paint the pier blue')
+  expect(page.find('TitleField', 'Title').props.value).toBe('Paint the pier blue')
   expect(told(page)).toContain('No answer from the server. Please try again.')
   page.close()
 })

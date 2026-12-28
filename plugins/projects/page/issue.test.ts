@@ -102,8 +102,8 @@ test('the title in the panel is changed in place', async () => {
   const page = await openPage({ view: 'ProjectBoard', data: { ...board, panel } })
 
   expect(page.all('TitleField')).toEqual([])
-  await page.press(page.find('IconButton', 'Edit summary'))
-  await page.fire(page.find('NameField', 'Summary'), 'save', 'Paint the pier')
+  await page.press(page.find('IconButton', 'Edit title'))
+  await page.fire(page.find('NameField', 'Title'), 'save', 'Paint the pier')
 
   expect(page.visits.at(-1)).toMatchObject({ method: 'patch', path: '/issues/1', data: { patch: { summary: 'Paint the pier' } } })
   expect(page.all('NameField')).toEqual([])

@@ -387,8 +387,8 @@ fn any_sign_is_a_reaction_but_one_person_gives_at_most_twenty() {
     );
     let reaction = format!("/comment/{}/reaction", made["comments"][0]["id"]);
     let give = |sign: &str, given: bool| json!({"sign": sign, "given": given});
-    let animals = ('\u{1f400}'..'\u{1f40e}').map(String::from);
-    for sign in animals.chain(["🦭", "ℹ️", "Ⓜ️", "1️⃣", "🇩🇰", "👩🏽‍❤️‍💋‍👨🏿"].map(String::from))
+    let animals = ('\u{1f400}'..'\u{1f40d}').map(String::from);
+    for sign in animals.chain(["🦭", "ℹ️", "Ⓜ️", "1️⃣", "🇩🇪", "👨‍👩‍👧", "👩🏽‍❤️‍💋‍👨🏿"].map(String::from))
     {
         w.put(&reaction, give(&sign, true));
     }
