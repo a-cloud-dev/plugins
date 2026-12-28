@@ -139,6 +139,15 @@ fn a_discarded_draft_can_be_brought_back() {
 
     assert!(post.subjects("/?in=drafts").is_empty());
     assert_eq!(post.subjects("/?in=trash"), ["Boat"]);
+
+    let mut again = letter("b", "lena@example.com", "Boat", "Hi");
+    again["draft"] = json!(id);
+    again["line"] = saved["line"].clone();
+    let back = post.ask("/drafts", again);
+
+    assert_eq!(back["split"], false);
+    assert_eq!(post.subjects("/?in=drafts"), ["Boat"]);
+    assert!(post.subjects("/?in=trash").is_empty());
 }
 
 #[test]

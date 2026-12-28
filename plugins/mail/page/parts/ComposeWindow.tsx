@@ -3,7 +3,7 @@ import { useTeller, type Teller } from '../shared/act.ts'
 import { fill, headline, soon } from '../shared/format.ts'
 import { useCompose } from '../state/useCompose.ts'
 import { useOpener } from '../state/useOpener.ts'
-import { useWindows, type Gone, type Item, type Windows } from '../state/windows.ts'
+import { useWindows, type Gone, type Item, type Thrown, type Windows } from '../state/windows.ts'
 import { Questions, SendKey, useGo } from './Sending.tsx'
 import { Heads, Words } from './WritingFields.tsx'
 import { WritingFoot } from './WritingFoot.tsx'
@@ -23,6 +23,7 @@ function ComposeWindow({ item, teller, windows }: { item: Item; teller: Teller; 
       windows.sent({ answer, frame })
       done()
     },
+    onDiscard: (start) => windows.threw({ start, frame }),
   })
   const { writing, state } = compose
   const sending = useGo(compose, writing)
@@ -46,7 +47,7 @@ function ComposeWindow({ item, teller, windows }: { item: Item; teller: Teller; 
       <Text tone="muted" size="small">{state === 'clean' ? '' : t(`draft.${state}`)}</Text>
       {size === 'small' ? null : <SendKey sending={sending} teller={teller} />}
       <Questions sending={sending} />
-      <WritingFoot frame={frame} compose={compose} teller={teller} writing={writing} sending={sending} isWindow onDiscard={() => void compose.discard().then((gone) => (gone ? done() : undefined))} />
+      <WritingFoot frame={frame} compose={compose} teller={teller} writing={writing} sending={sending} onDiscard={() => void compose.discard().then((gone) => (gone ? done() : undefined))} />
     </DockWindow>
   )
 }
@@ -73,12 +74,25 @@ function useSent(gone: Gone, teller: Teller, windows: Windows) {
   }, [gone])
 }
 
+function useThrown(thrown: Thrown, teller: Teller, windows: Windows) {
+  const t = useT()
+  useEffect(() => {
+    if (!thrown) return
+    const run = async () => {
+      windows.open(thrown.frame, thrown.start)
+      return true
+    }
+    teller.offer({ words: t('did.discard.one'), run, seconds: LATER_SECONDS })
+  }, [thrown])
+}
+
 export function ComposeWindows() {
   const t = useT()
   const teller = useTeller()
   const windows = useWindows()
   const { message, undo } = teller
   useSent(windows.gone, teller, windows)
+  useThrown(windows.thrown, teller, windows)
   return (
     <>
       {windows.items.map((item) => (

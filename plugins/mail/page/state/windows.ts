@@ -7,6 +7,8 @@ export type Begun = { writing: Writing; files: string[]; drive: string[]; isChan
 export type Item = Begun & { id: number; frame: Frame; draft: string; line: string; size: Size }
 export type Gone = { answer: Sent; frame: Frame } | null
 
+export type Thrown = { start: Begun; frame: Frame } | null
+
 export const begun = (writing: Writing): Begun => ({ writing, files: [], drive: [], isChanged: false })
 
 export function useWindows() {
@@ -16,6 +18,7 @@ export function useWindows() {
   const [stirred, setStirred] = useShared('windows.stirred', 0)
   const [here, setHere] = useShared('windows.here', '/')
   const [gone, setGone] = useShared<Gone>('windows.gone', null)
+  const [thrown, setThrown] = useShared<Thrown>('windows.thrown', null)
 
   const change = (id: number, changes: Partial<Item>) => setItems((held) => held.map((one) => (one.id === id ? { ...one, ...changes } : one)))
   const open = (frame: Frame, start: Begun) => {
@@ -34,6 +37,7 @@ export function useWindows() {
     last,
     stirred,
     gone,
+    thrown,
     here,
     isWriting: count > 0,
     isAlone: count === 1,
@@ -46,6 +50,7 @@ export function useWindows() {
     forget: (drafts: string[]) => setItems((held) => held.filter((one) => !drafts.includes(one.draft))),
     stir: () => setStirred((count) => count + 1),
     sent: setGone,
+    threw: setThrown,
   }
 }
 

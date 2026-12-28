@@ -7,6 +7,13 @@ import type { ClosedLetter, LetterHead, LettersData } from './list/types.ts'
 
 type Send = (type: string, data?: string) => void
 
+function addressOf(address: string): HTMLElement {
+  const at = Math.max(address.lastIndexOf('@'), 0)
+  const shown = made('span', 'address', address.slice(0, at))
+  shown.append(document.createElement('wbr'), address.slice(at))
+  return shown
+}
+
 function press(look: string, label: string, done: () => void, sign?: IconName): HTMLButtonElement {
   const button = made('button', look, sign ? '' : label)
   button.type = 'button'
@@ -47,7 +54,7 @@ function headOf(head: LetterHead, send: Send, follow: (link: string) => void): H
   facts.append(made('span', '', `${head.when} · ${head.to}`))
   const who = made('div', 'who')
   const { leave } = head
-  who.append(name, ' ', made('span', 'address', head.address), ...(leave ? [leaveOf(leave, send, follow)] : []), facts)
+  who.append(name, ' ', addressOf(head.address), ...(leave ? [leaveOf(leave, send, follow)] : []), facts)
   const acts = made('div', 'acts')
   if (head.leaving) acts.append(made('span', 'leaving', head.leaving))
   const star = press('ac-icon-button ac-large star', head.star, () => send('star'), 'star')

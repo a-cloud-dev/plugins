@@ -94,8 +94,8 @@ function Above({ box, open, teller, bar, narrow }: Pick<Props, 'box' | 'open' | 
   const at = box.rows.findIndex((row) => row.id === open.id) + 1
   const [previous, next] = [box.beside(-1), box.beside(1)]
   return (
-    <Row gap={1}>
-      <IconButton icon="arrow-left" label={t('back')} onPress={box.close} />
+    <Row gap={1} stays>
+      {narrow ? null : <IconButton icon="arrow-left" label={t('back')} onPress={box.close} />}
       {bar}
       <Spacer />
       <UndoLine teller={teller} />

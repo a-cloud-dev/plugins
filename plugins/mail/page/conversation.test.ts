@@ -17,6 +17,27 @@ test('an open conversation has one row above its subject, from the way back to i
   expect(page.visits.findLast((one) => one.method === 'get')?.path).not.toContain('open=')
 })
 
+test('what can be done with an open conversation stays above it, and on a phone the bar leads back to its list', async () => {
+  const page = await mail({ open })
+  const above = () => page.all('Row').find((one) => one.children.includes(page.find('IconButton', 'Archive').id))
+  expect(above()?.props.stays).toBe(true)
+  expect(page.all('AppHeader')).toEqual([])
+  await page.resize(true)
+  expect(above()?.props.stays).toBe(true)
+  expect(page.all('IconButton').some((one) => one.props.label === 'Back')).toBe(false)
+  expect(page.find('AppHeader').props).toMatchObject({ title: 'Boat keys', back: 'Inbox' })
+  await page.fire(page.find('AppHeader'), 'back', null)
+  expect(page.visits.findLast((one) => one.method === 'get')?.path).not.toContain('open=')
+})
+
+test('a phone shows the open conversation alone, also for somebody who has it beside the list', async () => {
+  const page = await mail({ open, frame: { ...frame, prefs: { ...frame.prefs, pane: 'below' } } })
+  expect(page.all('Surface').map((one) => one.props.label)).toContain('Messages')
+  await page.resize(true)
+  expect(page.all('Surface').map((one) => one.props.label)).not.toContain('Messages')
+  expect(page.find('Page').props.title).toBe('Boat keys')
+})
+
 test('a subject longer than any heading does not stop the page', async () => {
   const long = 'Rope '.repeat(400)
   const page = await mail({ open: { ...open, subject: long }, list: { rows: [row('5', long)], next: null } }, () => ({ value: {} }))

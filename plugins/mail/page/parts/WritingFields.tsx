@@ -1,9 +1,9 @@
-import { Button, FileField, List, ListItem, RichText, Row, Select, Stack, Text, TextField, useT, type Doc } from '@a-cloud/ui'
+import { Button, FileField, List, ListItem, RichText, Row, Select, Stack, Text, TextField, useState, useT, type Doc } from '@a-cloud/ui'
 import { addressTitle, fileTitle, fill, size } from '../shared/format.ts'
 import { isAddress } from '../shared/people.ts'
 import type { Contact, Frame, Kept } from '../shared/types.ts'
 import type { Compose } from '../state/useCompose.ts'
-import { hasSubject, type Writing } from '../state/writing.ts'
+import { hasSubject, missing, type Writing } from '../state/writing.ts'
 import { Recipients } from './Recipients.tsx'
 
 function Files({ files, onDrop }: { files: Kept[]; onDrop: (file: Kept) => void }) {
@@ -22,6 +22,7 @@ function Files({ files, onDrop }: { files: Kept[]; onDrop: (file: Kept) => void 
 
 export function Heads({ frame, compose, writing, isRefused }: { frame: Frame; compose: Compose; writing: Writing; isRefused: boolean }) {
   const t = useT()
+  const [first] = useState(missing(writing))
   const isNamed = hasSubject(writing)
   const isEmpty = writing.to.length + writing.cc.length + writing.bcc.length === 0
   const faultOf = (people: Contact[]) => {
@@ -33,29 +34,30 @@ export function Heads({ frame, compose, writing, isRefused }: { frame: Frame; co
     <Stack gap={2}>
       {frame.identities.length > 1 && isNamed ? <Select label={t('from')} value={writing.from} options={frame.identities.map((one) => ({ value: one.address, label: one.name ? `${one.name} <${one.address}>` : one.address }))} onChange={(from) => compose.set({ from })} /> : null}
       <Row gap={0} cross={fault ? 'start' : 'center'}>
-        <Recipients label={t('to')} value={writing.to} error={fault} autoFocus={writing.title !== 'reply' && writing.title !== 'draft'} onChange={(to) => compose.set({ to })} />
+        <Recipients label={t('to')} value={writing.to} error={fault} autoFocus={first === 'to'} onChange={(to) => compose.set({ to })} />
         {writing.blind ? null : <Button variant="text" onPress={() => compose.show({ copies: true, blind: true })}>{writing.copies ? 'Bcc' : 'Cc/Bcc'}</Button>}
       </Row>
       {writing.copies ? <Recipients label="Cc" value={writing.cc} error={faultOf(writing.cc)} autoFocus={writing.cc.length === 0} onChange={(cc) => compose.set({ cc })} /> : null}
       {writing.blind ? <Recipients label="Bcc" value={writing.bcc} error={faultOf(writing.bcc)} autoFocus={writing.cc.length > 0 && writing.bcc.length === 0} onChange={(bcc) => compose.set({ bcc })} /> : null}
-      {isNamed ? <TextField variant="line" label={t('subject')} value={writing.subject} maxLength={500} onChange={(subject) => compose.set({ subject })} /> : null}
+      {isNamed ? <TextField variant="line" label={t('subject')} value={writing.subject} maxLength={500} autoFocus={first === 'subject'} onChange={(subject) => compose.set({ subject })} /> : null}
     </Stack>
   )
 }
 
 export function Words({ compose, writing }: { compose: Compose; writing: Writing }) {
   const t = useT()
+  const [first] = useState(missing(writing))
   const type = (body: Doc | null) => (body ? compose.setBody(body) : undefined)
   return (
     <>
-      <RichText key={compose.version} tools="below" label={t('message')} value={writing.body} placeholder={t('message.write')} autoFocus={writing.title === 'reply'} onChange={type} onSave={type} />
+      <RichText key={compose.version} tools="below" label={t('message')} value={writing.body} placeholder={t('message.write')} autoFocus={first === 'text'} onChange={type} onSave={type} />
       {writing.quote.forward ? <Text tone="muted" size="small">{t('quote.forward')}</Text> : null}
       <Files files={writing.kept} onDrop={(file) => compose.set({ kept: writing.kept.filter((one) => one !== file) })} />
     </>
   )
 }
 
-export function Attach({ compose, isClip }: { compose: Compose; isClip: boolean }) {
+export function Attach({ compose }: { compose: Compose }) {
   const t = useT()
-  return <FileField key={`files-${compose.version}-${compose.uploads}`} label={isClip ? t('attach') : ''} multiple onChange={(files) => compose.attach(files)} />
+  return <FileField key={`files-${compose.version}-${compose.uploads}`} label={t('attach')} multiple onChange={(files) => compose.attach(files)} />
 }
