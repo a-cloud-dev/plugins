@@ -96,6 +96,7 @@ test('a picture in a workbook is compressed from its own tab', async () => {
   const at = await withPicture('blank-de.xlsx', '.cells canvas')
   await at.tab('Bildformat')
   await at.press('Bilder komprimieren')
+  await at.frame.getByText('Frühere Versionen der Datei enthalten die zugeschnittenen Bereiche noch.').waitFor()
   await at.frame.locator('.dialog .ac-filled').click()
   await at.gone()
   assert.deepEqual(at.refused, [])
