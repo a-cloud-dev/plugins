@@ -8,10 +8,9 @@ const DRAWINGS: &str = "xl/drawings/drawing";
 const MEDIA: &str = "xl/media/";
 const PICTURE: &str = "<xdr:blipFill";
 const CROP: &str = "<a:srcRect";
-const EMBED: &str = "r:embed=\"";
-const TARGET: &str = "Target=\"";
-const ID: &str = "Id=\"";
-const SIDES: [&str; 4] = [" l=\"", " t=\"", " r=\"", " b=\""];
+const CROP_END: &str = "</a:srcRect";
+const EMBED: &str = "r:embed";
+const SIDES: [&str; 4] = ["l", "t", "r", "b"];
 const WHOLE: f64 = 100_000.0;
 const MARK: &str = "a-cloud:cropped:";
 const MARK_LENGTH: usize = MARK.len() + 16;
@@ -30,9 +29,29 @@ pub(crate) struct Cropped {
     wholes: BTreeMap<Vec<u8>, Whole>,
 }
 
-fn between<'a>(text: &'a str, open: &str, close: &str) -> Option<&'a str> {
-    let (_, rest) = text.split_once(open)?;
-    rest.split_once(close).map(|(value, _)| value)
+fn attribute<'a>(text: &'a str, name: &str) -> Option<(usize, &'a str)> {
+    text.match_indices(name).find_map(|(at, _)| {
+        if !text[..at].ends_with(char::is_whitespace) {
+            return None;
+        }
+        let rest = text[at + name.len()..].trim_start().strip_prefix('=')?;
+        let rest = rest.trim_start();
+        let quote = rest.chars().next().filter(|sign| "\"'".contains(*sign))?;
+        let (value, _) = rest[1..].split_once(quote)?;
+        Some((text.len() - rest.len() + 1, value))
+    })
+}
+
+fn cut(fill: &str) -> Option<(usize, usize, String)> {
+    let start = fill.find(CROP)?;
+    let mut end = start + fill[start..].find('>')? + 1;
+    let tag = &fill[start..end];
+    if !tag.ends_with("/>") {
+        let close = end + fill[end..].find(CROP_END)?;
+        end = close + fill[close..].find('>')? + 1;
+    }
+    let crop = tag.trim_end_matches(['/', '>']).to_owned() + "/>";
+    Some((start, end, crop))
 }
 
 fn mark(bytes: &[u8], crop: &str) -> Vec<u8> {
@@ -94,7 +113,7 @@ fn shown(bytes: &[u8], sides: [f64; 4]) -> Option<Vec<u8>> {
 
 fn sides(crop: &str) -> [f64; 4] {
     SIDES.map(|side| {
-        let value = between(crop, side, "\"").and_then(|value| value.parse::<f64>().ok());
+        let value = attribute(crop, side).and_then(|(_, value)| value.parse::<f64>().ok());
         value.unwrap_or_default() / WHOLE
     })
 }
@@ -104,9 +123,9 @@ fn relations(drawing: &str) -> String {
 }
 
 fn target(relations: &str, id: &str) -> Option<String> {
-    let mut all = relations.split("<Relationship ").skip(1);
-    let own = all.find(|one| between(one, ID, "\"") == Some(id))?;
-    let target = between(own, TARGET, "\"")?;
+    let mut all = relations.split("<Relationship").skip(1);
+    let own = all.find(|one| attribute(one, "Id").is_some_and(|(_, own)| own == id))?;
+    let (_, target) = attribute(own, "Target")?;
     let target = target.trim_start_matches('/');
     Some(target.replacen("../", "xl/", 1))
 }
@@ -153,14 +172,12 @@ impl Cropped {
         part: &str,
     ) -> Option<String> {
         let (fill, _) = part.split_once("</xdr:blipFill>")?;
-        let start = fill.find(CROP)?;
-        let end = start + fill[start..].find('>')? + 1;
-        let crop = fill[start..end].trim_end_matches(['/', '>']).to_owned() + "/>";
+        let (start, end, crop) = cut(fill)?;
         let sides = sides(&crop);
         if sides.iter().all(|side| *side == 0.0) {
             return None;
         }
-        let old = between(&fill[..start], EMBED, "\"")?;
+        let (at, old) = attribute(&fill[..start], EMBED)?;
         let place = target(links, old)?;
         let bytes = package.read(&place)?;
         let mark = mark(&bytes, &crop);
@@ -179,9 +196,8 @@ impl Cropped {
         );
         *links = links.replacen("</Relationships>", &link, 1);
         changed.insert(format!("{MEDIA}{file}"), seen);
-        let own = format!("{EMBED}{old}\"");
-        let before = fill[..start].replacen(&own, &format!("{EMBED}{id}\""), 1);
-        Some(format!("{before}{}", &part[end..]))
+        let (before, after) = (&part[..at], &part[at + old.len()..start]);
+        Some(format!("{before}{id}{after}{}", &part[end..]))
     }
 
     pub(crate) fn join(&mut self, other: Self) {
@@ -216,7 +232,7 @@ impl Cropped {
             for part in parts {
                 out.push_str(PICTURE);
                 let cut = || {
-                    let place = target(&links, between(part, EMBED, "\"")?)?;
+                    let place = target(&links, attribute(part, EMBED)?.1)?;
                     let at = part.find("<a:stretch")?;
                     let crop = crops.get(&place)?;
                     Some(format!("{}{crop}{}", &part[..at], &part[at..]))
