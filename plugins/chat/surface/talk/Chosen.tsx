@@ -2,6 +2,7 @@ import { selectionBar, type SurfaceBar } from '@a-cloud/ui/surface'
 import { useEffect, useRef, useState } from 'react'
 import { useCopy, useLink } from './context.ts'
 import type { MessageView } from './link.ts'
+import { chosenText } from './markup.ts'
 
 const MOST = 20
 
@@ -36,7 +37,7 @@ export function ChosenBar({ ids, messages, onEnd }: { ids: string[]; messages: M
   const toClipboard = useCopy()
   const found = messages.filter((message) => ids.includes(message.id))
   const copy = () => {
-    toClipboard(found.map((message) => `${message.name}: ${message.text || (message.file?.name ?? '')}`).join('\n'))
+    toClipboard(chosenText(found))
     onEnd()
   }
   const forward = () => {

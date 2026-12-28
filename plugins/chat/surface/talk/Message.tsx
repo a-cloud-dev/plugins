@@ -1,4 +1,4 @@
-import type { SurfaceAnchor } from '@a-cloud/ui/surface'
+import type { SurfaceAnchor, SurfaceEntry } from '@a-cloud/ui/surface'
 import { memo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { timeOf } from '../../page/shared/clock.ts'
 import { withEmoji } from '../../page/shared/emoji.ts'
@@ -7,10 +7,11 @@ import { pathOf } from '../../page/shared/rooms.ts'
 import { Attached } from './Attached.tsx'
 import { useCopy, useHold, useLink, useMenu, useRun } from './context.ts'
 import { newLine } from './editor.ts'
-import { MESSAGE_KEYS, messageEntries } from './entries.ts'
+import { carrying, isSilent, linkOf, MESSAGE_KEYS, messageEntries } from './entries.ts'
 import { dropStarted, keepStarted, startedText } from './started.ts'
 import { Face } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
+import { readableOf } from './markup.ts'
 import { keepFocus } from './ready.ts'
 import { isChannelRoom, newKey, type MessageView, type Quote } from './link.ts'
 import { Poll } from './Poll.tsx'
@@ -37,18 +38,25 @@ function useDoings(message: MessageView, around: Around) {
     else if (id === 'quote') around.onQuote({ event: message.id, name: message.name, words: message.text.slice(0, 140) })
     else if (id === 'save') void run(`${at}/save`, { event: message.id, on: !message.saved }, message.saved ? 'save.off' : 'save.on')
     else if (id === 'pin') void run(`${at}/pin`, { event: message.id, on: !message.pinned }, message.pinned ? 'pin.off' : 'pin.on')
-    else if (id === 'link') copy(addressOf(pathOf(message.room, { at: message.thread ?? message.id, thread: message.thread })))
-    else if (id === 'copy') copy(message.text)
+    else if (id === 'link') copy(addressOf(linkOf(message)))
+    else if (id === 'copy') copy(readableOf(message.text))
     else if (id === 'delete') around.onRemove(message)
     else if (id === 'remind' || id === 'forward') wish(id, [message])
     else if (id === 'choose') around.onPick(message.id)
   }
-  return { items, react, choose }
+  const menuItems = () => carrying(items, message)
+  const chooseInMenu = ({ id, copy: isCopied }: SurfaceEntry) => {
+    if (isCopied !== undefined) return
+    if (id !== 'copy') return choose(id)
+    around.onPick(message.id)
+    tell('say', t('message.copyBelow'))
+  }
+  return { items, react, choose, menuItems, chooseInMenu }
 }
 
 type Doings = ReturnType<typeof useDoings>
 
-function useOpening({ items, react, choose }: Doings) {
+function useOpening({ react, menuItems, chooseInMenu }: Doings) {
   const { emoji, t } = useLink()
   const menu = useMenu()
   const [isOpen, setOpen] = useState(false)
@@ -61,7 +69,11 @@ function useOpening({ items, react, choose }: Doings) {
     if (sign !== null) react(sign)
   }
   const openPicker = (at: SurfaceAnchor) => during(pick(at))
-  const openMenu = (at: SurfaceAnchor) => during(menu(t('message.more'), items, at, (id) => (id === 'react' ? openPicker(at) : choose(id))))
+  const openMenu = (at: SurfaceAnchor) => {
+    const entries = menuItems()
+    const chosen = (id: string) => (id === 'react' ? openPicker(at) : entries.filter((entry) => entry.id === id).forEach(chooseInMenu))
+    during(menu(t('message.more'), entries, at, chosen))
+  }
   return { isOpen, openPicker, openMenu }
 }
 
@@ -137,7 +149,7 @@ function Editing({ message, onClose }: { message: MessageView; onClose: () => vo
 function Body({ message }: { message: MessageView }) {
   const { t, data, tell } = useLink()
   const { origin } = message
-  if (message.kind === 'deleted' || message.kind === 'encrypted') return <p className="quiet">{t(`message.${message.kind}`)}</p>
+  if (isSilent(message)) return <p className="quiet">{t(`message.${message.kind}`)}</p>
   if (message.poll) return <Poll message={message} poll={message.poll} />
   const { subject, rest } = isChannelRoom(data) ? subjectOf(message.text) : { subject: '', rest: message.text }
   return (
@@ -180,7 +192,7 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
   const place = useRef<HTMLElement>(null)
   const anchor = (): Element => place.current?.querySelector('.bubble') ?? document.body
   const isLeaving = around.leaving.includes(message.id)
-  const isQuiet = isLeaving || message.kind === 'deleted' || message.kind === 'encrypted'
+  const isQuiet = isLeaving || isSilent(message)
   const time = timeOf(message.at, locale)
   const isPicked = around.chosen?.includes(message.id) === true
   const canPick = around.chosen !== null && !isQuiet

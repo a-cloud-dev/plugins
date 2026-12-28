@@ -2,7 +2,6 @@ import { Button, Callout, Empty, Row, Text, useNarrow, useState, useT, useVisit 
 import { post, type CallLine, type Frame as FrameData, type NoticeLine, type RoomHead, type Talk as Data } from '../generated.ts'
 import { Files } from '../files/Files.tsx'
 import { Area, type Relay } from '../room/Area.tsx'
-import { Copying } from '../room/Copying.tsx'
 import { Details } from '../room/Details.tsx'
 import { Head } from '../room/Head.tsx'
 import { Wishes, type Wished } from '../room/Wishes.tsx'
@@ -70,7 +69,6 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   const visit = useVisit()
   const act = useAct()
   const [wished, wish] = useState<Wished>(null)
-  const [copied, copy] = useState<string | null>(null)
   const [pressed, press] = useState<Pressed>(null)
   const [relayedBefore, relay] = useState<Relay>(null)
   const isNarrow = useNarrow()
@@ -83,7 +81,7 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   const here = (words: string) => (data ? act.go(searchPath(`in:"${data.room.name}" ${words}`)) : undefined)
   const isPhone = isNarrow && data !== null && !data.resting
   const relayed = (does: string) => (does === 'focusWriting' && data?.files ? act.go(pathOf(data.room.id)) : relay({ does, count: (relayedBefore?.count ?? 0) + 1 }))
-  const both = { frame, area, notices, calls, act, onWish: wish, onKey, onCopy: copy, relay: relayedBefore, onRelay: relayed }
+  const both = { frame, area, notices, calls, act, onWish: wish, onKey, relay: relayedBefore, onRelay: relayed }
   const canPost = !isNarrow && place === 'teams' && data?.room.posts === true && data.head.can_begin && data.files === null
   const round: Round | undefined = calls ? { label: t('calls.somebody'), icon: 'phone', onPress: () => relayed('dial') } : canPost ? { label: t('post.write'), icon: 'edit', onPress: () => relayed('focusWriting') } : undefined
   const isNew = data === null && notices === null && calls === null && area === 'chat' && frame.rooms.length === 0
@@ -93,7 +91,6 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
       {data ? <Asked head={data.head} act={act} /> : null}
       {data?.files ? <Files data={data} files={data.files} act={act} onWish={wish} onKey={onKey} /> : isNew ? <Welcome onKey={onKey} /> : <Area {...both} data={data} barred={isPhone} part={isNarrow ? 'all' : 'room'} />}
       {data?.panel && PANELS.has(data.panel) ? <Details data={data} me={frame.me} panel={data.panel} act={act} onClose={close} /> : null}
-      <Copying text={copied} onClose={() => copy(null)} />
       <Wishes wished={freshOf(wished, data)} frame={frame} act={act} onClose={() => wish(null)} />
     </Frame>
   )

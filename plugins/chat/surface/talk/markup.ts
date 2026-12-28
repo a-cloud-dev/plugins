@@ -1,3 +1,7 @@
+import { withEmoji } from '../../page/shared/emoji.ts'
+import { listingOf } from '../../page/shared/languages.ts'
+import type { MessageView } from './link.ts'
+
 export type Style = 'bold' | 'italic' | 'strike' | 'code'
 export type Part =
   | { kind: 'text'; text: string }
@@ -106,6 +110,28 @@ export function blocksOf(text: string, people: readonly string[]): Block[] {
     const rest = at % 2 === 1 ? `\`\`\`${part}` : part
     return rest.trim() === '' ? [] : rowsOf(rest, people)
   })
+}
+
+const flat = (parts: readonly Part[]): string => parts.map((part) => (part.kind === 'text' ? part.text : part.kind === 'styled' ? flat(part.parts) : part.kind === 'mention' ? `@${part.name}` : part.address)).join('')
+
+const bareRows = (text: string): string => withEmoji(text).split('\n').map((row) => flat(partsOf(row, []))).join('\n')
+
+export function readableOf(text: string): string {
+  const parts = text.split('```')
+  return parts
+    .map((part, at) => {
+      if (at % 2 === 0) return bareRows(part.replace(/^\n|\n$/g, ''))
+      return at < parts.length - 1 ? listingOf(part.replace(/^\n|\n$/g, '')).code : bareRows(`\`\`\`${part}`)
+    })
+    .filter((part) => part.trim() !== '')
+    .join('\n')
+}
+
+const wordsOf = ({ text, file }: MessageView): string => readableOf(text) || (file?.name ?? '')
+
+export function chosenText(chosen: readonly MessageView[]): string {
+  const [only] = chosen
+  return chosen.length === 1 && only ? wordsOf(only) : chosen.map((message) => `${message.name}: ${wordsOf(message)}`).join('\n')
 }
 
 const isStyled = (parts: readonly Part[]): boolean => parts.some((part) => part.kind === 'styled')

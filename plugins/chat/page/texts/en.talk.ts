@@ -179,6 +179,8 @@ export const talk = {
   'note.unmuted': 'No longer muted',
   'note.starred': 'Starred',
   'message.copied': 'Copied',
+  'message.copyRefused': 'The browser did not allow copying.',
+  'message.copyBelow': 'This text is copied from the bar below: press “Copy text” there.',
   'write.formats': 'Formatting',
   'write.strike': 'Strikethrough',
   'write.bullet': 'Bulleted list',

@@ -1,7 +1,6 @@
 import { TextField, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import type { People as Data } from '../generated.ts'
 import { Area } from '../room/Area.tsx'
-import { Copying } from '../room/Copying.tsx'
 import { useAct } from '../shared/act.ts'
 import { keepWaiting, lookOf, metIn, peoplePath, waiting, type Begins } from '../shared/beginning.ts'
 import { Frame, type Pressed } from '../shared/Frame.tsx'
@@ -17,7 +16,6 @@ export function People(data: Data) {
   const [name, setName] = useState('')
   const [words] = useState(waiting())
   const [isWritten, setWritten] = useState(words !== '')
-  const [copied, copy] = useState<string | null>(null)
   const [pressed, press] = useState<Pressed>(null)
   const [isFailed, setFailed] = useState(false)
   const [tries, setTries] = useState(0)
@@ -47,8 +45,7 @@ export function People(data: Data) {
         <PeoplePicker label={t('people.to')} chosen={people} onChange={choose} act={act} autoFocus={to.length === 0} own line />
         {isGroup ? <TextField variant="line" label={t(isKnown && data.met ? 'people.another' : 'group.name')} value={name} onChange={setName} maxLength={80} /> : null}
       </Inset>
-      <Area frame={frame} area="chat" data={talk} notices={null} calls={null} act={act} onWish={() => undefined} onCopy={copy} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} onWritten={hear} onLookup={() => void lookUp(people)} barred={false} begins={begins} />
-      <Copying text={copied} onClose={() => copy(null)} />
+      <Area frame={frame} area="chat" data={talk} notices={null} calls={null} act={act} onWish={() => undefined} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} onWritten={hear} onLookup={() => void lookUp(people)} barred={false} begins={begins} />
     </Frame>
   )
 }
