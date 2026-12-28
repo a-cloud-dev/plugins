@@ -11,11 +11,10 @@ import { FirstProject } from './first-project.tsx'
 import { get } from './generated.ts'
 import { isTab } from './header.tsx'
 import { isWritable, useText } from './model.ts'
-import { projectHome } from './nav.ts'
+import { listedOf, projectHome } from './nav.ts'
 import type { Frame, ProjectView } from './types.ts'
 import { useIsUnsaved } from './unsaved.ts'
 
-const NAV_PROJECTS = 6
 const NAV_FILTERS = 12
 const OVER_LISTS = ['work', 'plan', 'search', 'board', 'backlog', 'issues', 'calendar', 'roadmap']
 const NEEDS_A_PROJECT = ['plan', 'time']
@@ -42,11 +41,10 @@ export function Shell({ frame, title, active, back, current, finding, creating, 
   const isHidden = isNarrow && finding !== undefined && finding.value !== ''
   const [adding, setAdding] = useState(false)
   const isUnsaved = useIsUnsaved()
-  const starred = frame.projects.filter((project) => project.starred)
   const tab = current && isTab(active) ? t(`prj.tab.${active}`) : ''
   const first = !frame.projects.some(isWritable)
   const canStart = !isNarrow || first || active.startsWith('filter') || OVER_LISTS.includes(active)
-  const listed = starred.length > 0 ? starred : frame.projects.slice(0, NAV_PROJECTS)
+  const listed = listedOf(frame.projects, current)
   const isStart = frame.projects.length === 0 && NEEDS_A_PROJECT.includes(active)
   return (
     <Page title={title} tabTitle={tab === '' ? undefined : `${tab} · ${title}`} unsaved={isUnsaved} {...search}>
