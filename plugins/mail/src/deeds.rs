@@ -6,6 +6,7 @@ use crate::category;
 use crate::index;
 use crate::language::refuse;
 use crate::mailbox::{self, Folders, Head, Kind, Marks, Narrow};
+use crate::outbox::Outbox;
 use crate::people::Me;
 use crate::places::Place;
 use crate::snooze;
@@ -58,11 +59,16 @@ impl<'a> Doer<'a> {
             heads.retain(|head| deed.messages.contains(&head.id));
         }
         heads.sort_by_key(|head| (head.at, head.id.parse::<i64>().unwrap_or(0)));
+        let place = Place::read(&deed.place);
+        if place == Place::Drafts {
+            let leaving = Outbox::load(&me.id)?.drafts();
+            heads.retain(|head| head.draft && !leaving.contains(&head.id));
+        }
         Ok(Self {
             me,
             folders,
             heads,
-            place: Place::read(&deed.place),
+            place,
             undo: Undo::default(),
             by_hand: false,
         })

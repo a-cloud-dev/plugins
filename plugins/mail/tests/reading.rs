@@ -78,6 +78,43 @@ fn a_discarded_answer_leaves_no_trace_in_the_conversation() {
 }
 
 #[test]
+fn a_draft_thrown_away_changes_no_number_and_no_other_mail() {
+    for way in ["in its window", "called back", "from the list"] {
+        let mut post = Post::start();
+        let id = post.arrive("lena@example.com", "Plan", "Shall we?");
+        let path = format!("/?open={id}");
+        let before = post.page(&path);
+        let mut answer = letter("a", "lena@example.com", "Re: Plan", "We sh");
+        answer["quote"] = json!({"message": id, "answers": id});
+        let mut begun = post.ask("/drafts", answer.clone());
+        if way == "called back" {
+            answer["draft"] = begun["draft"].clone();
+            let sent = post.ask("/send", answer);
+            begun = post.ask("/cancel", json!({"submission": sent["submission"]}));
+        }
+        if way == "from the list" {
+            let talk = post.page("/?in=drafts")["list"]["rows"][0]["id"].clone();
+            post.deed("trash", &[talk.as_str().unwrap()], "drafts", "");
+        } else {
+            let draft = begun["draft"].as_str().unwrap();
+            assert_eq!(post.delete(&format!("/drafts/{draft}")), Answer::Done);
+        }
+
+        let after = post.page(&path);
+
+        assert!(post.subjects("/?in=drafts").is_empty(), "{way}");
+        assert_eq!(after["list"], before["list"], "{way}");
+        assert_eq!(after["open"]["hidden"], 0, "{way}");
+        for (now, then) in std::iter::zip(
+            after["frame"]["folders"].as_array().unwrap(),
+            before["frame"]["folders"].as_array().unwrap(),
+        ) {
+            assert_eq!(now["unread"], then["unread"], "{way}: {now}");
+        }
+    }
+}
+
+#[test]
 fn attachments_are_handed_over_when_asked_for() {
     let mut post = Post::start();
     let map = [("map.png", "image/png", &b"picture"[..])];

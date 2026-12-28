@@ -14,7 +14,6 @@ function who(row: ListRow, data: ListData): HTMLElement {
 
 function what(row: ListRow, data: ListData): HTMLElement {
   const held = made('span', 'what')
-  if (row.muted) held.append(made('span', 'ac-chip label', data.words.muted))
   held.append(...row.labels.map(tagged))
   const subject = made('span', 'subject')
   subject.append(...marking(row.subject, data.marked.subject))
@@ -29,6 +28,12 @@ function what(row: ListRow, data: ListData): HTMLElement {
 
 function when(row: ListRow, data: ListData): HTMLElement {
   const held = made('span', 'when')
+  if (row.muted) {
+    const sign = made('span', 'muted')
+    sign.title = data.words.muted
+    sign.append(icon('muted', { size: 14 }))
+    held.append(sign)
+  }
   if (row.files) held.append(icon('paperclip', { size: 14 }))
   if (row.snoozed) held.append(icon('clock', { size: 14 }))
   const time = made('span', '', row.when)

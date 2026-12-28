@@ -28,11 +28,12 @@ export function Heads({ frame, compose, writing, isRefused }: { frame: Frame; co
     const wrong = isRefused ? people.find((one) => !isAddress(one.address)) : undefined
     return wrong ? fill(t('recipient.wrong'), { address: addressTitle(wrong.address) }) : undefined
   }
+  const fault = isRefused && isEmpty ? t('recipient.missing') : faultOf(writing.to)
   return (
     <Stack gap={2}>
       {frame.identities.length > 1 && isNamed ? <Select label={t('from')} value={writing.from} options={frame.identities.map((one) => ({ value: one.address, label: one.name ? `${one.name} <${one.address}>` : one.address }))} onChange={(from) => compose.set({ from })} /> : null}
-      <Row gap={0}>
-        <Recipients label={t('to')} value={writing.to} error={isRefused && isEmpty ? t('recipient.missing') : faultOf(writing.to)} autoFocus={writing.title !== 'reply' && writing.title !== 'draft'} onChange={(to) => compose.set({ to })} />
+      <Row gap={0} cross={fault ? 'start' : 'center'}>
+        <Recipients label={t('to')} value={writing.to} error={fault} autoFocus={writing.title !== 'reply' && writing.title !== 'draft'} onChange={(to) => compose.set({ to })} />
         {writing.blind ? null : <Button variant="text" onPress={() => compose.show({ copies: true, blind: true })}>{writing.copies ? 'Bcc' : 'Cc/Bcc'}</Button>}
       </Row>
       {writing.copies ? <Recipients label="Cc" value={writing.cc} error={faultOf(writing.cc)} autoFocus={writing.cc.length === 0} onChange={(cc) => compose.set({ cc })} /> : null}
