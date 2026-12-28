@@ -20,7 +20,7 @@ const OBJECT: Readonly<Record<string, readonly Entry[]>> = {
   chart: [
     { id: 'ui.chartType', words: ['Change chart type…', 'Diagrammtyp ändern …'] },
     { id: 'ui.chartData', words: ['Select data…', 'Daten auswählen …'] },
-    { id: 'ui.chartTitles', words: ['Titles and legend…', 'Titel und Legende …'] },
+    { id: 'ui.chartTitles', words: ['Titles and legend', 'Titel und Legende'] },
     LINE,
   ],
   equation: [{ id: 'ui.equation', words: ['Edit equation…', 'Formel bearbeiten …'] }, LINE],
@@ -34,7 +34,7 @@ function objectEntries({ state }: Model): readonly Entry[] {
     ...(OBJECT[equation ? 'equation' : kind] ?? []),
     { id: 'arrange.bringForward', params: { kind, id, toFront: true }, words: ['Bring to front', 'In den Vordergrund'] },
     { id: 'arrange.sendBackward', params: { kind, id, toBack: true }, words: ['Send to back', 'In den Hintergrund'] },
-    { id: 'ui.objectSize', words: ['Size and position…', 'Größe und Position …'] },
+    { id: 'ui.objectSize', words: ['Size and properties', 'Größe und Eigenschaften'] },
     LINE,
     { id: 'object.delete', params: { kind, id }, words: ['Delete', 'Löschen'], icon: Trash2 },
   ]

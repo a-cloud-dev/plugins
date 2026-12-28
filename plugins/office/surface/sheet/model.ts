@@ -1,4 +1,5 @@
 import type { Words } from '../core/words.ts'
+import type { Aim } from '../ui/Fold.tsx'
 import type { Action } from '../ui/ribbon.ts'
 import type { Ringed, Scene } from './draw/painter.ts'
 import type { Editing } from './editing.ts'
@@ -6,7 +7,7 @@ import type { SheetSession, SheetState } from './session.ts'
 import type { Writing } from './remark.ts'
 import type { PageSetup } from './types.ts'
 
-export type Pane = 'find' | 'replace' | 'comments' | 'names' | 'functions' | 'pivot' | 'rules' | 'watched' | 'spelling'
+export type Pane = 'find' | 'replace' | 'comments' | 'names' | 'functions' | 'pivot' | 'rules' | 'watched' | 'spelling' | 'format'
 
 export type FrameState = {
   pane: Pane | null
@@ -23,6 +24,7 @@ export type FrameState = {
   writing: { id: number; sheet: number; typed: string } | null
   told: Words | null
   remark: Writing | null
+  aim: Aim | null
 }
 
 type Part = Partial<FrameState>

@@ -6,7 +6,7 @@ import { Pane } from '../../ui/Pane.tsx'
 import { Tick } from '../../ui/Tick.tsx'
 import { DeckSwatch } from '../colours.tsx'
 import type { Model } from '../model.ts'
-import { Label, Picked, Section } from './Format.tsx'
+import { Label, Picked, Section } from '../../ui/Fold.tsx'
 
 const WAYS: readonly (readonly [string, Words])[] = [
   ['90', ['Downwards', 'Nach unten']],

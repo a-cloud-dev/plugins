@@ -112,7 +112,7 @@ const WARPS: readonly (readonly [string, Words])[] = [
 const size = (model: Model): Group => {
   const { shape } = model.state.status
   const side = (key: 'w' | 'h', words: Words): Control => ({ kind: 'own', key, words, draw: () => <Amount words={words} value={shape?.place[key] ?? 0} unit="length" step={0.25} least={1} id="shape.resize" onChoose={(value) => model.run({ id: 'shape.resize', params: { [key]: value }, words })} /> })
-  return { key: 'size', words: ['Size', 'Größe'], icon: SquareDashed, dialog: { id: 'ui.sizePosition', words: ['Size and position…', 'Größe und Position …'] }, blocks: [{ stack: [side('h', ['Height', 'Höhe']), side('w', ['Width', 'Breite'])] }] }
+  return { key: 'size', words: ['Size', 'Größe'], icon: SquareDashed, dialog: { id: 'ui.sizePosition', words: ['Size and position', 'Größe und Position'] }, blocks: [{ stack: [side('h', ['Height', 'Höhe']), side('w', ['Width', 'Breite'])] }] }
 }
 
 export { size as sizeGroup }

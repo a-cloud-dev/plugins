@@ -23,7 +23,7 @@ const PALETTES: readonly (readonly [string, Words])[] = [
 export const chartTools = (model: Model): Tab => {
   const chart = model.state.status.shape?.data.kind
   const add: readonly Entry[] = [
-    { id: 'ui.chartTitle', words: ['Chart title…', 'Diagrammtitel …'], icon: Type },
+    { id: 'ui.chartTitle', words: ['Chart title', 'Diagrammtitel'], icon: Type },
     { id: 'chart.options', params: { title: null }, words: ['No title', 'Kein Titel'] },
     { heading: ['Legend', 'Legende'] },
     ...LEGENDS.map(([legend, words]) => ({ id: 'chart.options', params: { legend }, words, on: () => (chart?.legend ?? null) === legend })),

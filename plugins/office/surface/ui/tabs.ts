@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Tab } from './ribbon.ts'
 
 export const NARROW = 700
+const WRITING = ['.pane', '.cell-card', '.formula-bar'].flatMap((place) => [`${place} textarea`, `${place} input:not([type=checkbox])`]).join()
 
 export function useTabs(tabs: readonly Tab[]) {
   const [current, onChoose] = useState('home')
@@ -21,6 +22,11 @@ export function useTabs(tabs: readonly Tab[]) {
     }
     addEventListener('keydown', fold)
     return () => removeEventListener('keydown', fold)
+  }, [])
+  useEffect(() => {
+    const fold = ({ target }: FocusEvent) => innerWidth <= NARROW && (target as Element).matches(WRITING) && onFold(false)
+    addEventListener('focusin', fold)
+    return () => removeEventListener('focusin', fold)
   }, [])
   return { current: known ? current : (before.current ?? 'home'), onChoose, open, onFold }
 }

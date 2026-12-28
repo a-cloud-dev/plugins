@@ -4,6 +4,7 @@ import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import type { App, Parts, Setting } from '../suite/app.ts'
 import { inSheet } from '../suite/standing.ts'
+import { aimed } from '../ui/Fold.tsx'
 import { choosePictures } from '../ui/files.ts'
 import { insertPicture } from './clipboard.ts'
 import { DIALOGS } from './dialogs/index.ts'
@@ -28,7 +29,7 @@ import type { PageSetup } from './types.ts'
 import { gridKey } from './typing.ts'
 
 const PANES = ['find', 'replace', 'comments', 'names', 'functions', 'pivot', 'rules', 'watched', 'spelling'] as const
-const START: FrameState = { pane: null, bar: 30, formulaBar: true, white: false, painter: false, menu: null, filter: null, list: false, renaming: null, arrows: [], rings: [], writing: null, told: null, remark: null }
+const START: FrameState = { pane: null, bar: 30, formulaBar: true, white: false, painter: false, menu: null, filter: null, list: false, renaming: null, arrows: [], rings: [], writing: null, told: null, remark: null, aim: null }
 
 function useLists(session: SheetSession) {
   const [functions, setFunctions] = useState<readonly Known[]>([])
@@ -91,6 +92,8 @@ function ownActions(model: Model, stage: Stage): Parts['own'] {
       const { chosen } = state
       if (chosen?.kind === 'shape') change({ writing: { id: chosen.id, sheet: state.view.sheet, typed: String(typed ?? '') } })
     },
+    objectSize: () => change({ pane: 'format', aim: aimed('size', frame.aim) }),
+    chartTitles: () => change({ pane: 'format', aim: aimed('title', frame.aim) }),
     newComment: () => beginRemark(model, false),
     newNote: () => beginRemark(model, true),
     renameSheet: ({ sheet }) => change({ renaming: Number(sheet ?? state.view.sheet) }),

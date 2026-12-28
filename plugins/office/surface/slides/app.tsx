@@ -26,7 +26,7 @@ import { tabsOf } from './tabs/index.ts'
 import type { Outline } from './types.ts'
 
 const small = (): boolean => innerWidth < 700
-const start = (): FrameState => ({ pane: null, mode: 'normal', list: true, notes: !small(), ruler: false, gridlines: false, guides: false, fit: true, zoom: 1, tint: '#bb4b29', presenting: null, presenterView: false, effect: null, cropping: false, point: null, reuse: null, told: null, remark: null })
+const start = (): FrameState => ({ pane: null, mode: 'normal', list: true, notes: !small(), ruler: false, gridlines: false, guides: false, fit: true, zoom: 1, tint: '#bb4b29', presenting: null, presenterView: false, effect: null, cropping: false, point: null, reuse: null, told: null, remark: null, aim: null })
 
 const EMPTY: Outline = { titles: [], sections: [], masters: [], shows: [], master: false }
 

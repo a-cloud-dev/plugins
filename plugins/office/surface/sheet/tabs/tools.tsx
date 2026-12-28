@@ -52,7 +52,7 @@ const PALETTES: readonly (readonly [string, Words])[] = [
 ]
 
 const removal = ({ state }: Model): Group => ({ key: 'delete', words: ['Delete', 'Löschen'], icon: Trash2, blocks: [{ big: button('object.delete', ['Delete', 'Löschen'], Trash2, { params: { ...state.chosen } }) }] })
-const size: Group = { key: 'size', words: ['Size', 'Größe'], icon: Expand, blocks: [{ big: button('ui.objectSize', ['Size and position', 'Größe und Position'], Expand) }] }
+const size: Group = { key: 'size', words: ['Size', 'Größe'], icon: Expand, blocks: [{ big: button('ui.objectSize', ['Size and properties', 'Größe und Eigenschaften'], Expand) }] }
 
 export function chartTools(model: Model): Tab {
   const chart = model.state.chosen?.id
@@ -68,7 +68,7 @@ export function chartTools(model: Model): Tab {
         blocks: [
           {
             big: menu('chart.addElement', ['Add element', 'Element hinzufügen'], Plus, [
-              { id: 'ui.chartTitles', words: ['Titles and legend…', 'Titel und Legende …'] },
+              { id: 'ui.chartTitles', words: ['Titles and legend', 'Titel und Legende'] },
               { heading: ['Data labels', 'Datenbeschriftungen'] },
               element('dataLabels', ['Show', 'Anzeigen']),
               element('dataLabels', ['None', 'Keine'], { on: false }),

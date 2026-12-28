@@ -127,3 +127,16 @@ test('a tap beside a grip chooses the cell under it, a pull at the grip widens t
   assert.ok(wide.x > grip.x + 30 && wide.y > grip.y + 15, JSON.stringify([grip, wide]))
   await context.close()
 })
+
+test('the commands make room as soon as one writes into a pane on a phone', async () => {
+  const at = await opened('budget-de.xlsx', '.cells canvas')
+  await at.page.setViewportSize(SCREEN)
+  await at.tab('Überprüfen')
+  await at.press('Neuer Kommentar')
+  const card = at.frame.locator('.cell-card textarea')
+  await card.waitFor()
+  await at.frame.locator('.panel').waitFor({ state: 'detached' })
+  await at.page.keyboard.type('Bitte prüfen')
+  assert.equal(await card.inputValue(), 'Bitte prüfen')
+  await at.page.close()
+})

@@ -69,19 +69,6 @@ const tableProperties: Make = (model) => {
   }
 }
 
-const altText: Make = async (model) => {
-  const held = await model.session.ask<{ object?: { alt?: string } }>('picture.altText')
-  return {
-    words: ['Alt text', 'Alternativtext'],
-    start: { text: held?.object?.alt ?? '', decorative: false },
-    fields: [
-      { key: 'text', words: ['What does the picture show?', 'Was zeigt das Bild?'], type: 'text', long: true },
-      { key: 'decorative', words: ['Only decoration', 'Nur dekorativ'], type: 'check' },
-    ],
-    done: (values) => send(model, 'picture.altText', values),
-  }
-}
-
 const cropNumbers: Make = async (model) => {
   const held = await model.session.ask<Cropping>('surface.picture')
   if (!held) return null
@@ -95,4 +82,4 @@ const cropNumbers: Make = async (model) => {
   }
 }
 
-export const objectDialogs: Readonly<Record<string, Make>> = { splitCells, deleteCells, tableSort, tableFormula, tableProperties, altText, cropNumbers }
+export const objectDialogs: Readonly<Record<string, Make>> = { splitCells, deleteCells, tableSort, tableFormula, tableProperties, cropNumbers }

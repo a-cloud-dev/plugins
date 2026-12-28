@@ -7,7 +7,7 @@ import type { Section, Shown, TableState } from './model.ts'
 
 export type Band = readonly [page: number, top: number, bottom: number]
 export type Box = readonly [page: number, x: number, y: number, w: number, h: number]
-export type Framed = { page: number; x: number; y: number; w: number; h: number; size: readonly [width: number, height: number]; text: boolean }
+export type Framed = { page: number; x: number; y: number; w: number; h: number; size: readonly [width: number, height: number]; text: boolean; alt: string; decorative: boolean }
 
 export type View = {
   revision: number

@@ -92,11 +92,19 @@ html.dark:has(.editor.deck) { --tint: #ff9d78; }
 .shape-sheet button { width: 30px; height: 26px; padding: 0; display: grid; place-items: center; }
 .shape-sheet button:hover { background: var(--muted); }
 .shape-sheet.signs input { margin-bottom: 6px; }
+.asked { display: block; }
+.asked input, .asked textarea, .asked select { width: 100%; }
+.described { display: flex; flex-direction: column; gap: 10px; }
 .folds { display: flex; flex-direction: column; margin: 0 -12px; }
 .fold { border-bottom: 1px solid var(--border); padding: 0 12px; }
 .fold summary { padding: 9px 0; font-weight: 600; cursor: pointer; }
 .fold[open] { padding-bottom: 12px; }
-.fold[open] > :not(summary) + :not(summary) { margin-top: 8px; }
+.fold > div { display: flex; flex-direction: column; gap: 8px; }
+.fold .amount, .fold .tick { padding: 0; }
+.fold .amount span { flex: 1; margin: 0; color: inherit; }
+.fold .amount input:not([type=checkbox]) { width: 84px; height: 30px; }
+.fold .amount { height: 30px; }
+.fold .amount i { width: 20px; }
 .pane .line > span:first-child, .pane label.line > span:first-child { flex: 1; min-width: 0; margin: 0; color: inherit; }
 .pane .line select { width: 148px; }
 .pane .line input:not([type=checkbox], [type=range], [type=color]) { width: 84px; min-height: 30px; }
