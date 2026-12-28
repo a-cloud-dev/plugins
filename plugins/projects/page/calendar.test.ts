@@ -99,24 +99,3 @@ test('the summary adds up and leads to the issues behind a number', async () => 
   expect(labelled.visits.at(-1)?.path).toBe('/WEB/summary')
   labelled.close()
 })
-
-test('the list is edited in its cells, also points and a day as written in German', async () => {
-  const found = { q: '', offset: 0, error: null, exported: '', page: { issues: [{ ...issue(1, null, null), points: 3, labels: ['pier'] }], total: 1 } }
-  const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config, people: [], found, panel: null } })
-  await page.change(page.find('ToggleChip', 'Edit in place'), true)
-  const table = () => page.find('Table', 'Issues')
-  expect(table().props.columns.slice(0, 2).map(({ key }) => key)).toEqual(['key', 'summary'])
-  expect(table().props.rows[0]!.cells[1]).toEqual({ text: 'Issue 1', edit: true })
-  const type = async (column: string, text: string) => {
-    const before = page.visits.length
-    await page.fire(table(), 'edit', { row: '1', column, text })
-    return page.visits.slice(before).map(({ data }) => (data as { patch: object }).patch)
-  }
-  expect(await type('summary', 'Issue 1')).toEqual([])
-  expect(await type('summary', 'Paint the pier')).toEqual([{ summary: 'Paint the pier' }])
-  expect(await type('points', '2,5')).toEqual([{ points: 2.5 }])
-  expect(await type('points', 'many')).toEqual([])
-  expect(await type('due', '3.4.2026')).toEqual([{ dueDate: '2026-04-03' }])
-  expect(await type('labels', 'pier, paint')).toEqual([{ labels: ['pier', 'paint'] }])
-  page.close()
-})

@@ -6,15 +6,18 @@ import { FilterDays } from './filter-days.tsx'
 import type { Asking } from './asking.ts'
 import { usePlural, useText } from './model.ts'
 import { NarrowMenus } from './narrow-menus.tsx'
+import { PAGE_ROWS } from './pager.tsx'
 import { ShareWith } from './share-with.tsx'
-import { starters } from './suggest.ts'
+import { RECENT } from './suggest.ts'
 import type { Config, FilterView, Found } from './types.ts'
 
 const ARCHIVED = 'archived is not empty ORDER BY updated DESC'
 
 type Opened = 'save' | 'days' | 'rename' | 'share' | null
 
-type QueryBarProps = { asking: Asking; where: { project: string; config?: Config }; found: Found; filters: FilterView[]; onImport?: () => void; children?: ComponentProps<'Row'>['children'] }
+type ReactNode = ComponentProps<'Row'>['children']
+
+type QueryBarProps = { asking: Asking; where: { project: string; config?: Config }; found: Found; filters: FilterView[]; onImport?: () => void; around: (row: ReactNode) => ReactNode; children?: ReactNode }
 
 function NameFilter({ filter, query, onDone, onClose }: { filter?: FilterView; query: string; onDone: () => void; onClose: () => void }) {
   const t = useText()
@@ -33,7 +36,7 @@ function NameFilter({ filter, query, onDone, onClose }: { filter?: FilterView; q
 
 const MOST_EXPORTED = 5000
 
-export function QueryBar({ asking, where, found, filters, onImport, children }: QueryBarProps) {
+export function QueryBar({ asking, where, found, filters, onImport, around, children }: QueryBarProps) {
   const t = useText()
   const isNarrow = useNarrow()
   const plural = usePlural()
@@ -52,6 +55,7 @@ export function QueryBar({ asking, where, found, filters, onImport, children }: 
   }
   const choose = async (id: string) => {
     if (id === 'archived') return void load(ARCHIVED)
+    if (id === 'recent') return void load(RECENT)
     if (id === 'import') return onImport?.()
     if (id === 'written') return asking.onWriting()
     if (id === 'csv' || id === 'excel' || id === 'whole') return void load(found.q, id)
@@ -60,13 +64,16 @@ export function QueryBar({ asking, where, found, filters, onImport, children }: 
     setSaid(t('prj.filter.deleted'))
     void load(found.q)
   }
+  const canSave = found.q !== '' && !saved && found.error === null
   const items = [
+    ...(canSave && isNarrow ? [{ id: 'save', label: t('prj.filter.save'), icon: 'plus' } as const] : []),
+    { id: 'recent', label: t('prj.query.start.recent'), icon: 'clock' } as const,
+    { id: 'archived', label: t('prj.list.archived'), icon: 'folder' } as const,
     { id: 'written', label: t('prj.query.write'), icon: 'edit', checked: isQuery, disabled: read.rest !== '' } as const,
     ...(onImport ? [{ id: 'import', label: t('prj.import.action'), icon: 'upload' } as const] : []),
     { id: 'excel', label: t('prj.export.excel'), icon: 'download' } as const,
     { id: 'csv', label: t('prj.export.action'), icon: 'download' } as const,
     { id: 'whole', label: t('prj.export.whole'), icon: 'download' } as const,
-    { id: 'archived', label: t('prj.list.archived'), icon: 'folder' } as const,
     ...(saved ? [{ id: 'days', label: t('prj.subscribe.action'), icon: 'bell', checked: (saved.days ?? []).length > 0 } as const] : []),
     ...(saved?.mine
       ? [
@@ -76,22 +83,21 @@ export function QueryBar({ asking, where, found, filters, onImport, children }: 
         ]
       : []),
   ]
-  const canSave = found.q !== '' && !saved && found.error === null
   return (
     <Stack gap={2}>
       {asking.isLong ? <TextField label={t('prj.query.label')} multiline value={found.q} onCommit={(next) => void load(next)} /> : null}
-      <Row gap={2} wrap={!isNarrow}>
-        <NarrowMenus query={found.q} {...where} onQuery={(next) => void load(next)} />
-        {isNarrow ? null : <Spacer />}
-        {canSave ? <Button variant="outlined" onPress={() => setOpened('save')}>{t('prj.filter.save')}</Button> : null}
-        <Menu label={t('prj.actions')} icon="more" items={items} onChoose={(id) => void choose(id)} />
-      </Row>
-      <Row gap={2} wrap>
-        {found.error === null ? <Text tone="muted">{plural('prj.query.results', found.page.total)}</Text> : null}
-        {found.q === '' && !isNarrow ? starters(t).map((hint) => <Button key={hint.text} variant="text" onPress={() => void load(hint.text.trim())}>{hint.label}</Button>) : null}
-        <Spacer />
-        {children}
-      </Row>
+      {around(
+        <Row gap={2} wrap={!isNarrow}>
+          <NarrowMenus query={found.q} {...where} onQuery={(next) => void load(next)} />
+          {found.error === null && found.page.total <= PAGE_ROWS ? <Text tone="muted">{plural('prj.query.results', found.page.total)}</Text> : null}
+          <Spacer />
+          <Row gap={2}>
+            {canSave && !isNarrow ? <Button variant="outlined" onPress={() => setOpened('save')}>{t('prj.filter.save')}</Button> : null}
+            {children}
+            <Menu label={t('prj.actions')} icon="more" items={items} onChoose={(id) => void choose(id)} />
+          </Row>
+        </Row>,
+      )}
       {found.error === null ? null : <Text tone="danger">{found.error}</Text>}
       {found.exported !== '' ? (
         <Row gap={2}>

@@ -98,14 +98,7 @@ export function suggest(text: string, source: Source = {}): Suggestion[] {
   return (inList(text, source) ?? afterOperator(text, source) ?? words(text, source)).slice(0, MOST)
 }
 
-const STARTERS: { key: string; text: string }[] = [
-  { key: 'mine', text: 'assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC ' },
-  { key: 'recent', text: 'updated >= -7d ORDER BY updated DESC ' },
-]
-
-export function starters(t: (key: string) => string): Suggestion[] {
-  return STARTERS.map(({ key, text }) => ({ label: t(`prj.query.start.${key}`), text }))
-}
+export const RECENT = 'updated >= -7d ORDER BY updated DESC'
 
 const ORDER = /\s*order\s+by\s+(?:[^"]|"[^"]*")*$/i
 

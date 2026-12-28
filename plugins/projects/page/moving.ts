@@ -4,7 +4,7 @@ import { post } from './generated.ts'
 import { useText } from './model.ts'
 import type { OwnValue } from './own-field.tsx'
 
-export type Change = { statusId?: number; sprintId?: number | null; addLabel?: string; removeLabel?: string; watch?: boolean; project?: string; delete?: boolean; place?: 'top' | 'bottom'; beforeId?: number; afterId?: number; patch?: { typeId?: number; componentIds?: number[]; priority?: number; assigneeId?: string | null; archived?: boolean; versionIds?: number[]; affectedIds?: number[]; resolution?: string; securityId?: number | null; teamId?: number | null; dueDate?: string | null; startDate?: string | null; points?: number | null; values?: Record<string, OwnValue> } }
+export type Change = { statusId?: number; sprintId?: number | null; addLabel?: string; removeLabel?: string; watch?: boolean; project?: string; delete?: boolean; place?: 'top' | 'bottom'; beforeId?: number; afterId?: number; patch?: { typeId?: number; componentIds?: number[]; priority?: number; assigneeId?: string | null; archived?: boolean; versionIds?: number[]; affectedIds?: number[]; resolution?: string; securityId?: number | null; teamId?: number | null; dueDate?: string | null; startDate?: string | null; points?: number | null; labels?: string[]; values?: Record<string, OwnValue> } }
 
 export type Total = { changed: number; failed: number; stayed?: number; reason?: string | null }
 

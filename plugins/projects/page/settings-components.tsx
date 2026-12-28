@@ -57,7 +57,7 @@ export function Components({ project, config, people, change }: SettingsProps) {
             />
           ))}
         </List>
-        <AddName label={t('prj.settings.componentName')} onAdd={(name) => change({ action: 'addComponent', name })} />
+        <AddName place={`component:${project.id}`} label={t('prj.settings.componentName')} onAdd={(name) => change({ action: 'addComponent', name })} />
       </Stack>
       {question}
       {editing ? <Edit key={editing.id} component={editing} people={people} onSave={change} onClose={() => setEditing(null)} /> : null}

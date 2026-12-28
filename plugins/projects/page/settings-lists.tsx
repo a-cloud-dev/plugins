@@ -4,6 +4,7 @@ import { useText } from './model.ts'
 import { FieldEditor, isChoice } from './field-editor.tsx'
 import { spelled, summed } from './pairs.ts'
 import { AddName } from './settings-parts.tsx'
+import { useDraft } from './unsaved.ts'
 import type { SettingsProps } from './settings.tsx'
 import { useSure } from './sure.tsx'
 
@@ -11,22 +12,21 @@ const KINDS = ['text', 'paragraph', 'number', 'date', 'moment', 'select', 'multi
 
 export const dropAction = (label: string) => [{ id: 'drop', icon: 'trash', label, danger: true } as const]
 
-export function Fields({ config, change }: SettingsProps) {
+export function Fields({ project, config, change }: SettingsProps) {
   const t = useText()
   const { ask, question } = useSure()
-  const [kind, setKind] = useState('text')
-  const [options, setOptions] = useState('')
+  const { draft: { kind, options }, set, forget } = useDraft(`field.kind:${project.id}`, { kind: 'text', options: '' })
+  const setOptions = (next: string) => set({ options: next })
   const [opened, setOpened] = useState<number | null>(null)
   const chosen = config.fields.find((field) => field.id === opened)
   const hasOptions = isChoice(kind)
   const listed = options.split(',').map((option) => (kind === 'cascade' ? spelled(option) : option.trim())).filter(Boolean)
   const turn = (next: string) => {
-    if ((next === 'number') !== (kind === 'number')) setOptions('')
-    setKind(next)
+    set({ kind: next, ...((next === 'number') !== (kind === 'number') ? { options: '' } : {}) })
   }
   const add = async (name: string) => {
     const isAdded = await change({ action: 'addField', name, kind, options: kind === 'number' ? [options] : hasOptions ? listed : [] })
-    if (isAdded) setOptions('')
+    if (isAdded) forget()
     return isAdded
   }
   return (
@@ -39,7 +39,7 @@ export function Fields({ config, change }: SettingsProps) {
         </List>
         {question}
         {chosen ? <FieldEditor key={chosen.id} field={chosen} change={change} onClose={() => setOpened(null)} /> : null}
-        <AddName label={t('prj.settings.fieldName')} onAdd={add}>
+        <AddName place={`field:${project.id}`} label={t('prj.settings.fieldName')} onAdd={add}>
           <Select label={t('prj.settings.fieldKind')} value={kind} options={KINDS.map((id) => ({ value: id, label: t(`prj.fieldKind.${id}`) }))} onChange={turn} />
           {kind === 'number' ? <TextField label={t('prj.settings.fieldUnit')} hint={t('prj.settings.fieldUnitHint')} maxLength={12} value={options} onChange={setOptions} /> : hasOptions ? <TextField label={t('prj.settings.fieldOptions')} hint={t(kind === 'cascade' ? 'prj.settings.fieldPairsHint' : 'prj.settings.fieldOptionsHint')} value={options} onChange={setOptions} /> : null}
         </AddName>

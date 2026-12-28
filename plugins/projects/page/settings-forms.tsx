@@ -1,4 +1,4 @@
-import { Button, Dialog, List, Row, Section, Stack, Text, useState } from '@a-cloud/ui'
+import { Button, Dialog, List, Row, Section, Stack, Text, useShared, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { ListItem } from './fitting.tsx'
 import { FormEditor, startOf, type FormDraft } from './form-editor.tsx'
@@ -10,10 +10,10 @@ import type { FormView } from './types.ts'
 export function Forms({ project, config, forms, send }: SettingsProps) {
   const t = useText()
   const plural = usePlural()
-  const [draft, setDraft] = useState<FormDraft | null>(null)
+  const [draft, setDraft] = useShared<FormDraft | null>(`form.${project.id}`, null)
   const [dropping, setDropping] = useState<FormView | null>(null)
   const save = ({ id, ...form }: FormDraft & { entries?: number }) => (id === undefined ? send('post', post(`/${project.key}/forms`), { form }) : send('put', put(`/forms/${id}`), { form }))
-  if (draft !== null) return <FormEditor start={draft} config={config} error="" onSave={save} onClose={() => setDraft(null)} />
+  if (draft !== null) return <FormEditor place={`form:${project.id}`} start={draft} config={config} error="" onSave={save} onClose={() => setDraft(null)} />
   const drop = async () => {
     if (dropping && (await send('delete', remove(`/forms/${dropping.id}`)))) setDropping(null)
   }

@@ -4,7 +4,7 @@ import { ActionRow, COMPUTED, COMPUTED_ALONE, WORDS, WORDS_ALONE, type Known } f
 import { RuleFits } from './rule-fits.tsx'
 import { countsDays, EVENTS, FIELDS, forEvent, hears, isAlone, isReady, scoped, scopesFor, step as made, TOGETHER, WRITTEN, type Draft, EMPTY, HOURS } from './rules.ts'
 import type { ProjectView, RuleAction, RuleStep } from './types.ts'
-import { isChanged, useUnsaved } from './unsaved.ts'
+import { isChanged, useDraft, useUnsaved } from './unsaved.ts'
 
 const MOST = 10
 
@@ -48,12 +48,15 @@ function OnDays({ days, onChange }: { days: number[]; onChange: (days: number[])
   )
 }
 
-export function RuleEditor({ projectKey, start, config, people, servers, others, onSave, onClose }: Known & { projectKey: string; start: Draft; others: ProjectView[]; onSave: (rule: Draft) => Promise<boolean>; onClose: () => void }) {
+export function RuleEditor({ place, projectKey, start, config, people, servers, others, onSave, onClose: onLeave }: Known & { place: string; projectKey: string; start: Draft; others: ProjectView[]; onSave: (rule: Draft) => Promise<boolean>; onClose: () => void }) {
   const t = useText()
-  const [draft, setDraft] = useState(start)
+  const { draft, set, forget } = useDraft(place, start)
   const [busy, setBusy] = useState(false)
   useUnsaved('editor', isChanged(draft, start))
-  const set = (changes: Partial<Draft>) => setDraft((old) => ({ ...old, ...changes }))
+  const onClose = () => {
+    forget()
+    onLeave()
+  }
   const put = (at: number, next?: RuleStep) => {
     const steps = draft.steps.flatMap((one, index) => (index === at ? (next ? [next] : []) : [one]))
     set({ steps: steps.map((one, index) => (index === 0 ? { ...one, otherwise: false } : one)) })

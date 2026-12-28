@@ -2,7 +2,7 @@ import { Button, Checkbox, Form, Menu, Row, Section, Select, Stack, Switch, Text
 import { ordered, WhenPart } from './form-when.tsx'
 import { usualType, useText } from './model.ts'
 import type { Config, FormView, Question } from './types.ts'
-import { isChanged, useUnsaved } from './unsaved.ts'
+import { isChanged, useDraft, useUnsaved } from './unsaved.ts'
 
 export type FormDraft = Omit<FormView, 'id' | 'entries'> & { id?: number }
 
@@ -20,14 +20,18 @@ export function moved(questions: Question[], at: number, by: number): Question[]
   return next
 }
 
-type EditorProps = { start: FormDraft; config: Config; error: string; onSave: (form: FormDraft) => Promise<boolean>; onClose: () => void }
+type EditorProps = { place: string; start: FormDraft; config: Config; error: string; onSave: (form: FormDraft) => Promise<boolean>; onClose: () => void }
 
-export function FormEditor({ start, config, error, onSave, onClose }: EditorProps) {
+export function FormEditor({ place, start, config, error, onSave, onClose: onLeave }: EditorProps) {
   const t = useText()
-  const [draft, setDraft] = useState(start)
+  const { draft, set: keep, forget } = useDraft(place, start)
   const [busy, setBusy] = useState(false)
   useUnsaved('editor', isChanged(draft, start))
-  const set = (changes: Partial<FormDraft>) => setDraft((old) => ({ ...old, ...changes, questions: ordered(changes.questions ?? old.questions) }))
+  const set = (changes: Partial<FormDraft>) => keep({ ...changes, questions: ordered(changes.questions ?? draft.questions) })
+  const onClose = () => {
+    forget()
+    onLeave()
+  }
   const { questions } = draft
   const own = config.fields.filter((field) => field.kind !== 'user' && field.kind !== 'people').map((field) => ({ value: `own:${field.id}`, label: field.name }))
   const askable = [...Object.entries(PLAIN).map(([value, key]) => ({ value, label: t(key) })), ...own]

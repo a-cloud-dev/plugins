@@ -13,7 +13,7 @@ const MOST_COLUMNS = 20
 
 type Opened = { opened: number | null; onOpen: (id: number | null) => void }
 
-function Statuses({ config, change, opened, onOpen }: Pick<SettingsProps, 'config' | 'change'> & Opened) {
+function Statuses({ project, config, change, opened, onOpen }: Pick<SettingsProps, 'project' | 'config' | 'change'> & Opened) {
   const t = useText()
   const [category, setCategory] = useState('todo')
   const [leaving, setLeaving] = useState<number | null>(null)
@@ -46,7 +46,7 @@ function Statuses({ config, change, opened, onOpen }: Pick<SettingsProps, 'confi
             <Row><Button variant="outlined" onPress={() => onOpen(null)}>{t('prj.close')}</Button></Row>
           </Stack>
         ) : (
-          <AddName label={t('prj.settings.statusName')} onAdd={(name) => change({ action: 'addStatus', name, category })}>
+          <AddName place={`status:${project.id}`} label={t('prj.settings.statusName')} onAdd={(name) => change({ action: 'addStatus', name, category })}>
             <Select label={t('prj.settings.category')} value={category} options={categories} onChange={setCategory} />
           </AddName>
         )}
@@ -121,7 +121,7 @@ export function Workflow(props: SettingsProps) {
         ) : (
           <Stack key={chosen} gap={6}>
             <Transitions config={config} change={change} drawing={drawing} typeId={typeId} onOpen={setOpened} />
-            <Statuses key={opened ?? 'none'} config={config} change={change} opened={opened} onOpen={setOpened} />
+            <Statuses key={opened ?? 'none'} project={props.project} config={config} change={change} opened={opened} onOpen={setOpened} />
             <Steps project={props.project} config={config} people={props.people} change={change} typeId={typeId} />
             {type ? <Row gap={2}><Button variant="outlined" onPress={() => separate(false)}>{t('prj.workflow.join')}</Button></Row> : null}
           </Stack>

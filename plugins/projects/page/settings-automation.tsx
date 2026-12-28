@@ -1,4 +1,4 @@
-import { Button, Callout, List, Row, Section, Stack, Text, Toast, useState } from '@a-cloud/ui'
+import { Button, Callout, List, Row, Section, Stack, Text, Toast, useShared, useState } from '@a-cloud/ui'
 import { issueAddress } from './address.ts'
 import { useOneCall, useRefusal } from './act.ts'
 import { ListItem } from './fitting.tsx'
@@ -36,7 +36,7 @@ function Runs({ runs, rules, projectKey }: { runs: RuleLine[]; rules: Rule[]; pr
 
 export function Automation({ project, projects, config, rules, runs, people, servers, send }: SettingsProps) {
   const t = useText()
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [draft, setDraft] = useShared<Draft | null>(`rule.${project.id}`, null)
   const [started, setStarted] = useState('')
   const { ask, question } = useSure()
   const [choosing, setChoosing] = useState(false)
@@ -68,7 +68,7 @@ export function Automation({ project, projects, config, rules, runs, people, ser
     if (id === 'address') void open(rule)
     if (id === 'switch') void save({ ...rule, enabled: !rule.enabled })
   }
-  if (draft !== null) return <RuleEditor projectKey={project.key} start={draft} config={config} people={people} servers={servers} others={others} onSave={save} onClose={() => setDraft(null)} />
+  if (draft !== null) return <RuleEditor place={`rule:${project.id}`} projectKey={project.key} start={draft} config={config} people={people} servers={servers} others={others} onSave={save} onClose={() => setDraft(null)} />
   const choice = (
     <List label={t('prj.rule.new')}>
       {[...Object.keys(ready), 'empty'].map((id) => <ListItem key={id} title={t(`prj.rule.template.${id}`)} leading={[{ kind: 'icon', icon: id === 'empty' ? 'plus' : 'bolt', label: t('prj.rule.new'), signal: id === 'empty' ? 'gray' : 'amber' }]} onPress={() => start(id)} />)}

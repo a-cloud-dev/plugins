@@ -67,19 +67,18 @@ test('the list shows own fields as columns, sorts by them and never drops a chos
   const found = { q: 'ORDER BY "Unit cost" DESC', offset: 0, error: null, exported: '', page: { issues: [{ ...issue(1, 10, 'maya'), more }], total: 1 } }
   const fields = ['Unit cost', 'Crew'].map((name, at) => ({ id: at + 1, name, kind: at === 0 ? 'number' : 'people', options: [] }))
   const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config: { ...config, fields }, people: [], found, panel: null }, visit: () => ({}) })
-  const menu = () => page.all('Menu').find(({ props }) => props.label === 'Columns')!
+  const menu = () => page.find('Menu', 'View')
   const table = () => page.find('Table', 'Issues').props
   expect(table().columns.map(({ title }) => title)).not.toContain('Unit cost')
-  for (const name of ['Unit cost', 'Crew', 'Reporter', 'Sprint', 'Components', 'Fix versions']) await page.fire(menu(), 'choose', menu().props.items.find(({ label }) => label === name)!.id)
+  for (const name of ['Unit cost', 'Crew', 'Reporter', 'Sprint', 'Components', 'Fix versions']) await page.fire(menu(), 'choose', menu().props.items.find(({ id }) => id === 'columns')!.items!.find(({ label }) => label === name)!.id)
   expect(table().columns.map(({ title }) => title)).toEqual(['Title', 'Unit cost', 'Crew', 'Components', 'Sprint', 'Reporter', 'Priority', 'Status', 'Assignee'])
   expect(table().columns.some(({ hideOnNarrow }) => hideOnNarrow)).toBe(false)
   expect(table().columns[1]!.align).toBe('end')
-  expect(table().rows[0]!.cells.slice(1, 6)).toEqual(['12.5', [{ kind: 'tag', label: 'Maya Lind' }, { kind: 'tag', label: 'Jonas Berg' }], [{ kind: 'tag', label: 'Pier' }], 'Sprint 3', 'Maya Lind'])
+  expect(table().rows[0]!.cells.slice(1, 6)).toEqual([{ text: '12.5', edit: true }, [{ kind: 'tag', label: 'Maya Lind' }, { kind: 'tag', label: 'Jonas Berg' }], [{ kind: 'tag', label: 'Pier' }], 'Sprint 3', 'Maya Lind'])
   const { column } = table().sort!
   expect(table().columns.find(({ key }) => key === column)?.title).toBe('Unit cost')
   await page.fire(page.find('Table', 'Issues'), 'sort', { column, descending: false })
   expect(decodeURIComponent(page.visits.at(-1)!.path.replaceAll('+', ' '))).toContain('ORDER BY "Unit cost" ASC')
-  await page.fire(page.find('ToggleChip', 'Edit in place'), 'change', true)
   const at = table().columns.findIndex(({ title }) => title === 'Unit cost')
   expect(table().rows[0]!.cells[at]).toEqual({ text: '12.5', edit: true })
   await page.fire(page.find('Table', 'Issues'), 'edit', { row: '1', column, text: '13,5' })

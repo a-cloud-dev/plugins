@@ -16,4 +16,11 @@ export function useIsUnsaved(): boolean {
   return isEditing || isCreating
 }
 
+export function useDraft<T extends object>(place: string, start: T) {
+  const [held, hold] = useShared<{ changes: Partial<T> } | null>(`draft.${place}`, null)
+  const set = (changes: Partial<T>) => hold((before) => ({ changes: { ...before?.changes, ...changes } }))
+  const draft: T = { ...start, ...held?.changes }
+  return { draft, set, forget: () => hold(null) }
+}
+
 export const isChanged = (now: object, before: object): boolean => JSON.stringify(now) !== JSON.stringify(before)
