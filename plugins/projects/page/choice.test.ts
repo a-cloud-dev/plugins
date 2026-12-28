@@ -194,6 +194,7 @@ test('gadgets show ages, releases, changes and a text', async () => {
   expect(page.all('Text').map((text) => text.children.join(''))).toEqual(expect.arrayContaining(['Stand-up at nine', 'Quay 4']))
 
   await page.press(page.find('Button', 'Add gadget'))
+  expect(page.find('Select', 'Gadget').props.options?.map(({ label }) => label)).toEqual(['Issue list', 'Issue count', 'Issue count as a ring', 'Issue count by two fields', 'Created and resolved per week', 'Progress of running sprints', 'Burndown of a running sprint', 'Releases ahead', 'What happened last', 'Average age of open issues', 'Average time to resolve', 'Time in status', 'Text'])
   await page.change(page.all('TextField').find(({ props }) => props.label === 'Title' && props.maxLength !== 255)!, 'Where')
   await page.change(page.find('Select', 'Gadget'), 'age')
   expect(page.find('TextField', 'Query').props.value).toBe('statusCategory != Done')
