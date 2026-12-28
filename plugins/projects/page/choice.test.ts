@@ -244,7 +244,7 @@ test('a sprint starts for a number of weeks and its end leads to the report', as
   const sprint = (id: number, state: string) => ({ id, name: `Sprint ${id}`, goal: '', state, startsAt: null, endsAt: null, capacity: null })
   const backlog = { issues: [{ ...issues[0]!, sprintId: 7, resolved: true }, { ...issues[1]!, sprintId: 7, resolved: false }, { ...issues[2]!, sprintId: 8 }], sprints: [sprint(7, 'active'), sprint(8, 'planned')], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 0, points: 0 }
   const page = await openPage({ view: 'ProjectBacklog', data: { frame, project: { ...project, kind: 'scrum' }, config, backlog, people: [], panel: null }, visit: () => ({}) })
-  await page.fire(page.find('Section', 'Sprint 8'), 'action', 'start')
+  await page.fire(page.find('ListItem', 'Sprint 8'), 'action', 'start')
   await page.change(page.find('DateField', 'Start date'), '2027-01-04')
   expect(page.find('DateField', 'End date').props.value).toBe('2027-01-18')
   await page.change(page.find('Select', 'Duration'), '3')
@@ -253,7 +253,7 @@ test('a sprint starts for a number of weeks and its end leads to the report', as
   expect(page.find('Select', 'Duration').props.value).toBe('')
   await page.press(page.all('Button').findLast((button) => button.children.includes('Cancel'))!)
 
-  await page.fire(page.find('Section', 'Sprint 7'), 'action', 'complete')
+  await page.fire(page.find('ListItem', 'Sprint 7'), 'action', 'complete')
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
   expect(page.visits.at(-1)?.data).toMatchObject({ sprint: { op: 'complete', id: 7 } })
   await page.press(page.find('Button', 'Open sprint report'))

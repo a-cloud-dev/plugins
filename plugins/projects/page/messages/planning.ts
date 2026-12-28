@@ -2,7 +2,6 @@ import type { Texts } from './texts.ts'
 
 export const planning: Texts = {
   backlog: {
-    menu: ['More about {name}', 'Mehr zu {name}'],
     allVersions: ['All versions', 'Alle Versionen'],
     emptySection: ['The backlog is empty', 'Das Backlog ist leer'],
     emptySprint: ['No issues yet. Drag some here.', 'Noch keine Vorgänge. Ziehe welche hierher.'],
@@ -12,6 +11,7 @@ export const planning: Texts = {
     most: ['Filter to see the others', 'Filtern, um die anderen zu sehen'],
     more: ['Show more', 'Mehr anzeigen'],
     ofCapacity: ['{points} of {capacity} points', '{points} von {capacity} Punkten'],
+    pointsDone: ['{done} of {total} points', '{done} von {total} Punkten'],
     'points.one': ['{n} point', '{n} Punkt'],
     'points.other': ['{n} points', '{n} Punkte'],
     shown: ['{shown} of {total} shown', '{shown} von {total} angezeigt'],
@@ -277,6 +277,7 @@ export const planning: Texts = {
     editTitle: ['Edit {name}', '{name} bearbeiten'],
     ends: ['End date', 'Enddatum'],
     goal: ['Sprint goal', 'Sprintziel'],
+    hide: ['Close', 'Schließen'],
     newOne: ['New sprint', 'Neuer Sprint'],
     reopen: ['Reopen sprint', 'Sprint wieder öffnen'],
     reopenHint: ['Issues that were open when it ended come back, except those in a running sprint.', 'Vorgänge, die am Ende offen waren, kommen zurück, außer denen in einem laufenden Sprint.'],
@@ -284,6 +285,7 @@ export const planning: Texts = {
     moveOpen: ['Move open issues to', 'Offene Vorgänge verschieben nach'],
     name: ['Sprint name', 'Sprintname'],
     planned: ['Planned', 'Geplant'],
+    show: ['Open', 'Öffnen'],
     start: ['Start sprint', 'Sprint starten'],
     startTitle: ['Start {name}', '{name} starten'],
     starts: ['Start date', 'Startdatum'],
