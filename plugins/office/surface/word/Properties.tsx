@@ -24,11 +24,13 @@ export function Properties({ session, readOnly }: { session: WordSession; readOn
       {readOnly ? null : (
         <section>
           <h3>{say(['Before you hand it on', 'Bevor du es weitergibst'])}</h3>
-          <button type="button" className="ac-button" onClick={() => host.run({ id: 'ui.inspect', words: ['Inspect document', 'Dokument prüfen'] })}>
-            <ScanSearch size={18} strokeWidth={1.75} aria-hidden />
-            {say(['Inspect document', 'Dokument prüfen'])}
-          </button>
           <p className="soft">{say(['Finds comments, tracked changes, hidden text and the author, and removes what you choose.', 'Findet Kommentare, nachverfolgte Änderungen, ausgeblendeten Text und den Autor und entfernt, was du auswählst.'])}</p>
+          <p className="actions">
+            <button type="button" className="ac-button" onClick={() => host.run({ id: 'ui.inspect', words: ['Inspect document', 'Dokument prüfen'] })}>
+              <ScanSearch size={18} strokeWidth={1.75} aria-hidden />
+              {say(['Inspect document', 'Dokument prüfen'])}
+            </button>
+          </p>
         </section>
       )}
     </>

@@ -71,7 +71,7 @@ const pivotTable: Make = async (model) => {
   return {
     words: ['Create PivotTable', 'PivotTable erstellen'],
     submit: ['Create', 'Erstellen'],
-    note: ['Fields can be changed afterwards in the list on the right.', 'Felder lassen sich danach rechts in der Liste ändern.'],
+    note: ['Fields can be changed afterwards in the list of fields.', 'Felder lassen sich danach in der Feldliste ändern.'],
     start: { source: table?.name ?? `${sheetNow(model)}${range}`, where: 'new', cell: '', row: named[0]?.title ?? '', value: named.at(-1)?.title ?? '', func: 'sum' },
     fields: [
       text('source', ['Table or range', 'Tabelle oder Bereich']),
