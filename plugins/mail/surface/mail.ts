@@ -16,6 +16,7 @@ export default function draw(surface: SurfaceArea<MailData>): void {
   let shown = ''
 
   const measure = () => {
+    for (const table of root.querySelectorAll<HTMLTableElement>('table[data-room]')) table.classList.toggle('stacked', Number(table.dataset.room) > innerWidth)
     const height = Math.ceil(root.getBoundingClientRect().height) + (document.documentElement.scrollWidth > innerWidth ? 14 : 0)
     if (height === told) return
     told = height

@@ -71,6 +71,23 @@ fn pictures_of_the_web_are_counted_and_never_named() {
 }
 
 #[test]
+fn a_newsletter_keeps_its_place_its_sizes_and_its_buttons() {
+    let page = r##"<table width="100%"><tr><td align="center"><table width="640">
+        <tr><td style="padding:24px 80px;font-size:28px">Captains</td></tr>
+        <tr><td><a href="https://example.org/a" style="background:#e67e22;text-decoration:none">Read</a></td></tr>
+        </table></td></tr></table>"##;
+    let blocks = seen(&html(page)).blocks;
+    for kept in [
+        r#""align":"center","kind":"table""#,
+        r#""padding":[24,40,24,40]"#,
+        r#""size":28"#,
+        r#""bare":true"#,
+    ] {
+        assert!(blocks.contains(kept), "{kept}: {blocks}");
+    }
+}
+
+#[test]
 fn a_picture_of_the_mail_is_found_among_its_files() {
     let raw = mail(
         "multipart/related; boundary=b",
