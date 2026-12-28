@@ -113,3 +113,95 @@ fn grouped_dates_name_their_months_in_german() -> Result<(), String> {
     assert_eq!(summed("de", &rows, &group)?, ["Mrz", "Mai", "Dez"]);
     Ok(())
 }
+
+#[test]
+fn the_tab_knows_how_the_report_is_laid_out() -> Result<(), String> {
+    let mut editor = Editor::open("blank.xlsx", BLANK, None)?;
+    for (cell, text) in [("A1", "Ort"), ("B1", "Zahl"), ("A2", "Kiel"), ("B2", "3")] {
+        editor.run("edit.goTo", &json!({ "reference": cell }))?;
+        editor.run("surface.enter", &json!({ "text": text, "then": "stay" }))?;
+    }
+    let values = json!([{ "field": "Zahl", "func": "sum" }]);
+    let made = json!({ "source": "A1:B2", "destination": "D1", "rows": ["Ort"], "values": values });
+    editor.run("insert.pivotTable", &made)?;
+    editor.run("edit.goTo", &json!({ "reference": "D2" }))?;
+    let choices = [
+        (
+            "pivot.subtotals",
+            "mode",
+            "subtotals",
+            vec!["none", "top", "bottom"],
+        ),
+        (
+            "pivot.grandTotals",
+            "mode",
+            "grandTotals",
+            vec!["off", "rows", "columns", "on"],
+        ),
+        (
+            "pivot.reportLayout",
+            "layout",
+            "layout",
+            vec!["outline", "tabular", "compact"],
+        ),
+        (
+            "pivot.style",
+            "style",
+            "style",
+            vec!["PivotStyleMedium3", "PivotStyleDark2"],
+        ),
+    ];
+    for (id, param, told, values) in choices {
+        for value in values {
+            editor.run(id, &json!({ param: value }))?;
+            assert_eq!(editor.status()["pivot"][told], value, "{id}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn what_is_chosen_for_a_report_is_still_there_after_saving() -> Result<(), String> {
+    let mut editor = Editor::open("blank.xlsx", BLANK, None)?;
+    let rows = [
+        ["Ort", "Art", "Zahl"],
+        ["Kiel", "Boot", "3"],
+        ["Bonn", "Kahn", "4"],
+        ["Kiel", "Kahn", "5"],
+    ];
+    for (at, row) in rows.iter().enumerate() {
+        for (column, text) in ["A", "B", "C"].iter().zip(row) {
+            let cell = format!("{column}{}", at + 1);
+            editor.run("cell.set", &json!({ "cell": cell, "input": text }))?;
+        }
+    }
+    let values = json!([{ "field": "Zahl", "func": "average" }]);
+    let made =
+        json!({ "source": "A1:C4", "destination": "E3", "rows": ["Ort", "Art"], "values": values });
+    editor.run("insert.pivotTable", &made)?;
+    editor.run("edit.goTo", &json!({ "reference": "E4" }))?;
+    for (id, params) in [
+        ("pivot.reportLayout", json!({ "layout": "outline" })),
+        ("pivot.subtotals", json!({ "mode": "bottom" })),
+        ("pivot.grandTotals", json!({ "mode": "rows" })),
+        ("pivot.style", json!({ "style": "PivotStyleDark2" })),
+        ("pivot.sort", json!({ "field": "Ort", "order": "desc" })),
+        (
+            "pivot.valueSettings",
+            json!({ "field": "Zahl", "showAs": "percentOfGrandTotal" }),
+        ),
+    ] {
+        editor
+            .run(id, &params)
+            .map_err(|told| format!("{id}: {told}"))?;
+    }
+    let now = |editor: &mut Editor| -> Result<_, String> {
+        let fields = editor.run("pivot.fields", &json!({}))?["value"].take();
+        Ok((editor.status()["pivot"].take(), fields))
+    };
+    let before = now(&mut editor)?;
+    let mut again = Editor::open("blank.xlsx", &editor.save("blank.xlsx")?, None)?;
+    again.run("edit.goTo", &json!({ "reference": "E4" }))?;
+    assert_eq!(now(&mut again)?, before);
+    Ok(())
+}

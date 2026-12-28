@@ -164,6 +164,8 @@ export type Spark = {
   location: string | null
 }
 
+export type Pivot = { name: string; style: string; subtotals: string; grandTotals: string; layout: string }
+
 export type Status = {
   stats: { count: number; numeric: number; average: string | null; sum: string | null; least: string | null; most: string | null }
   look: Style
@@ -172,7 +174,7 @@ export type Status = {
   filter: boolean
   frozen: boolean
   view: 'normal' | 'pageLayout' | 'pageBreakPreview'
-  pivot: string | null
+  pivot: Pivot | null
   spark: Spark | null
   protected: boolean
   gridlines: boolean

@@ -74,7 +74,7 @@ input.chart-text { border-color: var(--cell-ring); outline: none; background: va
 .looks section > div { display: grid; grid-template-columns: repeat(7, 46px); gap: 6px; padding: 0 4px; }
 .looks button { width: 46px; height: 34px; padding: 0; overflow: hidden; border: 1px solid; border-radius: 3px; display: flex; flex-direction: column; }
 .looks button i { flex: 1; width: 100%; }
-.looks button[aria-checked=true], .looks button:hover { outline: 2px solid var(--tint); outline-offset: 1px; }
+.looks button[aria-pressed=true], .looks button:hover { outline: 2px solid var(--tint); outline-offset: 1px; }
 .cell-looks { width: 460px; max-width: 100%; padding: 4px; }
 .cell-looks section > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 4px 4px; }
 .cell-looks button { height: 28px; padding: 0 8px; border: 1px solid var(--border); border-radius: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
@@ -101,8 +101,8 @@ input.chart-text { border-color: var(--cell-ring); outline: none; background: va
 .pane .placed header { gap: 4px; }
 .pane .placed header b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pane .placed header select { width: 84px; }
-.pane .placed .line select { flex: 1 1 0; min-width: 0; }
-.pane .placed .line select + select { flex-grow: 1.6; }
+.pane .placed .line { flex-direction: column; align-items: stretch; gap: 4px; }
+.pane .placed .line select { width: 100%; }
 
 @media (pointer: coarse) {
   .grip { display: block; }

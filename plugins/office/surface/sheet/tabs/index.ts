@@ -17,6 +17,6 @@ export function tabsOf(model: Model): Tab[] {
   else if (state.chosen) tabs.push(objectTools(model))
   if (state.status.table) tabs.push(tableTools(model, state.status.table))
   if (state.status.spark) tabs.push(sparklineTools(model, state.status.spark))
-  if (state.status.pivot) tabs.push(pivotTools(model))
+  if (state.status.pivot) tabs.push(pivotTools(model, state.status.pivot))
   return tabs
 }
