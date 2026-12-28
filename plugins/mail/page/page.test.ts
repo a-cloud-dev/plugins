@@ -84,30 +84,31 @@ test('a phone keeps the most used commands and puts the rest into the menu', asy
   expect(page.find('CommandPicker', 'Move to').props.open).toBe(true)
 })
 
-test('an attachment opens large from its tile', async () => {
+test('a picture opens in the kit, with download and saving in its menu', async () => {
   const files = [{ index: 0, name: 'bay.png', media_type: 'image/png', size: 57000, picture: true, ready: true, readable: false, key: 'm5-0' }]
   const page = await mail({ open: { ...open, with_files: true, messages: [{ ...message, body: { ...body, files } }] } })
-  const tiles = page.find('Surface', 'Attachments')
-  expect(tiles.props.data).toEqual({ tiles: [{ key: 'm5-0-picture', name: 'bay.png', size: '57 KB', kind: 'PNG' }] })
-  await page.fire(tiles, 'message', { type: 'open', data: 'm5-0-picture' })
-  expect(page.find('Image').props.file).toBe('m5-0-picture')
-  expect(page.find('FileLink', 'Download').props.file).toBe('m5-0')
+  const attached = page.find('Attachments')
+  expect(attached.props).toMatchObject({ files: [{ id: 'm5-0', name: 'bay.png', size: 57000, type: 'image/png', picture: 'm5-0-picture', file: 'm5-0' }] })
+  await page.fire(attached, 'open', 'm5-0')
+  expect(page.all('Dialog')).toHaveLength(0)
+  await page.fire(attached, 'choose', { id: 'keep', file: 'm5-0' })
+  expect(page.find('FilePicker').props.open).toBe(true)
 })
 
 test('many attachments are shown in portions', async () => {
-  const files = Array.from({ length: 90 }, (_, index) => ({ index, name: `${index}.txt`, media_type: 'text/plain', size: 4, picture: false, ready: false, readable: true, key: `m5-${index}` }))
+  const files = Array.from({ length: 450 }, (_, index) => ({ index, name: `${index}.txt`, media_type: 'text/plain', size: 4, picture: false, ready: false, readable: true, key: `m5-${index}` }))
   const page = await mail({ open: { ...open, messages: [{ ...message, body: { ...body, files } }] } })
-  const shown = () => page.all('Surface').filter((one) => one.props.label === 'Attachments').flatMap((one) => (one.props.data as { tiles: unknown[] }).tiles).length
-  expect(shown()).toBe(40)
+  const shown = () => page.all('Attachments').flatMap((one) => one.props.files).length
+  expect(shown()).toBe(200)
+  await page.press(page.find('Button', 'Show 250 more files'))
   await page.press(page.find('Button', 'Show 50 more files'))
-  await page.press(page.find('Button', 'Show 10 more files'))
-  expect(shown()).toBe(90)
+  expect(shown()).toBe(450)
 })
 
 test('a text attachment shows what is inside', async () => {
   const files = [{ index: 1, name: 'list.txt', media_type: 'text/plain', size: 40, picture: false, ready: true, readable: true, key: 'm5-1' }]
   const page = await mail({ open: { ...open, messages: [{ ...message, body: { ...body, files } }] } }, (visit) => (visit.path === '/peek' ? { value: { text: 'Rope, lamp', cut: false } } : {}))
-  await page.fire(page.find('Surface', 'Attachments'), 'message', { type: 'open', data: 'm5-1' })
+  await page.fire(page.find('Attachments'), 'open', 'm5-1')
   expect(page.find('TextField', 'Content').props.value).toBe('Rope, lamp')
   expect(page.find('FileLink', 'Download').props.file).toBe('m5-1')
 })
@@ -221,7 +222,7 @@ test('pictures inside a message are shown in it and not below, hidden ones are c
   const picture = { index: 0, name: 'map.png', media_type: 'image/png', size: 9, picture: true, inside: true, ready: true, readable: false, key: 'm5-0' }
   const page = await mail({ open: { ...open, with_files: true, messages: [{ ...message, body: { ...body, files: [picture], hidden: 2, cut: true } }] } })
   expect(page.find('Surface', 'Message text').props).toMatchObject({ data: { pictures: { 1: 'm5-0-picture' } }, files: { 'm5-0-picture': 'm5-0-picture' } })
-  expect(page.all('Surface').some((one) => one.props.name === 'tiles')).toBe(false)
+  expect(page.all('Attachments')).toHaveLength(0)
   expect(page.all('Text').some((one) => one.children.join('').startsWith('2 pictures from the web'))).toBe(true)
   await page.press(page.find('Button', 'Original message'))
   expect(page.visits.at(-1)?.path).toBe('/original/m5')

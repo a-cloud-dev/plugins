@@ -3,7 +3,7 @@ import type { Visit } from '@a-cloud/ui/testing'
 import { body, found, mail, message, open, tom } from './testkit.ts'
 
 const event = { title: 'Boat day', start: '2027-01-15T08:00:00Z', end: '2027-01-15T09:00:00Z', whole_day: false, repeats: false, place: 'Pier 4', organizer: 'Lena Park', address: 'lena@example.com', is_guest: true, answer: '', called_off: false, outdated: false, clashes: [] }
-type Changes = { event?: object | null; missing?: boolean; message?: object; locale?: string }
+type Changes = { facts?: typeof event & { zone: string }; event?: object | null; missing?: boolean; message?: object; locale?: string }
 
 const opened = (changes: Changes = {}, broken = false) => {
   const given = changes.event === null ? null : { ...event, ...changes.event }
@@ -11,7 +11,7 @@ const opened = (changes: Changes = {}, broken = false) => {
     if (!visit.path.startsWith('/invitation')) return {}
     if (broken) return { errors: { call: 'No access' } }
     const reply = visit.method === 'post' ? { answer: (visit.data as { answer: string }).answer } : {}
-    return { value: { missing: changes.missing ?? false, event: given && { ...given, ...reply } } }
+    return { value: { missing: changes.missing ?? false, event: given && { ...given, ...reply }, facts: changes.facts ?? null } }
   }
   return mail({ open: { ...open, messages: [{ ...message, body: { ...body, invitation: 0 }, ...changes.message }] } }, answer, changes.locale)
 }
@@ -61,8 +61,21 @@ test('a whole day ends on its last day, whatever the zone', async () => {
   expect(text(page)).not.toMatch(/\b4\b.*March|March.*\b4\b,/)
 })
 
-test('a missing calendar app is said plainly, a silent one can be asked again', async () => {
-  expect(text(await opened({ missing: true }))).toContain('the calendar app has to be installed')
+const facts = { ...event, zone: 'UTC', start: '2027-01-15T08:00:00Z' }
+
+test('without the calendar app the mail still says when, where and who', async () => {
+  const page = await opened({ missing: true, event: null, facts })
+  expect(page.find('Callout', 'Boat day')).toBeTruthy()
+  for (const part of ['2027', 'Pier 4', 'Invited by Lena Park', 'the calendar app has to be installed']) expect(text(page)).toContain(part)
+  expect(chips(page)).toEqual([undefined, undefined, undefined])
+  const abroad = await opened({ missing: true, event: null, facts: { ...facts, zone: 'Pacific/Chatham' } })
+  expect(text(abroad)).toMatch(/8:00.*9:00.*\(Pacific\/Chatham\)/)
+  const off = text(await opened({ missing: true, event: null, facts: { ...facts, called_off: true } }))
+  expect(off).toContain('This event was called off.')
+  expect(off).not.toContain('has to be installed')
+})
+
+test('a calendar app that does not answer can be asked again', async () => {
   const page = await opened({}, true)
   expect(text(page)).toContain('The calendar app does not answer')
   await page.fire(page.find('Button', 'Try again'), 'press', null)

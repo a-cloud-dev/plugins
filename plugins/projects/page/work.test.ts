@@ -2,6 +2,7 @@ import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { neighboursOf } from './walk.ts'
+import { listedOf } from './nav.ts'
 import { board, config, frame, issue, panel, project } from './samples.ts'
 
 test('the keys can be turned off, sending and closing by key stay', async () => {
@@ -128,5 +129,13 @@ test('an area narrows the templates and takes the first of them', async () => {
   await page.change(page.find('Select', 'Template'), 'travel')
   await page.change(page.find('Select', 'Area'), '')
   expect(page.find('Select', 'Template').props.value).toBe('travel')
+  page.close()
+})
+
+test('a star puts a project first and hides none, and the open one always stands in the menu', async () => {
+  const projects = Array.from({ length: 9 }, (_, at) => ({ ...frame.projects[0]!, id: at + 1, key: `P${at + 1}`, name: `Project ${at + 1}`, starred: at === 7 }))
+  expect(listedOf(projects, projects[8]).map(({ name }) => name)).toEqual(['Project 8', 'Project 1', 'Project 2', 'Project 3', 'Project 4', 'Project 5', 'Project 9'])
+  const page = await openPage({ view: 'ProjectIssue', data: { frame: { ...frame, projects }, project: projects[8], panel } })
+  expect(page.find('NavItem', 'Project 9').props.active).toBe(true)
   page.close()
 })

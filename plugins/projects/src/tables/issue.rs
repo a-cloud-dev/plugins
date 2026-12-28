@@ -108,6 +108,7 @@ pub struct Comment {
     pub edited_at: Option<i64>,
     pub audience: Option<i32>,
     pub answers_id: Option<i64>,
+    pub imported: bool,
 }
 
 #[derive(Table)]

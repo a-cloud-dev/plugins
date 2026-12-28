@@ -30,9 +30,17 @@ de = "{rule}: {key} {summary}"
 en = "{rule}: {about}"
 de = "{rule}: {about}"
 
-[notifications.due]
-en = "{key} is due on {date}: {summary}"
-de = "{key} ist am {date} fällig: {summary}"
+[notifications.due_past]
+en = "{key} is overdue: {summary}"
+de = "{key} ist überfällig: {summary}"
+
+[notifications.due_today]
+en = "{key} is due today: {summary}"
+de = "{key} ist heute fällig: {summary}"
+
+[notifications.due_tomorrow]
+en = "{key} is due tomorrow: {summary}"
+de = "{key} ist morgen fällig: {summary}"
 
 [notifications.added]
 en = "{actor} added you to the project {project}"

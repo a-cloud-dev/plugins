@@ -139,7 +139,6 @@ export const de = {
   'file.text': 'Inhalt',
   'file.keep': 'In Dateien speichern',
   'file.kept': 'In Dateien gespeichert',
-  'file.drop': 'Anhang entfernen',
   'file.drive': 'Aus Dateien anhängen',
   unsubscribe: 'Abbestellen',
   reply: 'Antworten',

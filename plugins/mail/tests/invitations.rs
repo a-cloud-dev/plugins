@@ -109,7 +109,19 @@ fn without_the_calendar_app_the_mail_opens_and_says_so() {
     let id = with_files(&mut post, &[("invite.ics", "text/calendar")]);
     assert_eq!(body(&mut post, &id)["invitation"], 0);
     let read = Post::told(post.get(&format!("/invitation?message={id}&index=0")));
-    assert_eq!(read, json!({"missing": true, "event": null}));
+    assert_eq!(read, json!({"missing": true, "event": null, "facts": null}));
+}
+
+#[test]
+fn without_the_calendar_app_the_mail_still_says_when_and_where() {
+    let mut post = Post::start();
+    let file = b"BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20270102T170000Z\r\nSUMMARY:Dinner\r\nLOCATION:Pier 4\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    let files: [(&str, &str, &[u8]); 1] = [("a.ics", "text/calendar", file)];
+    let id = post.arrive_with("lena@example.com", "Dinner", "Come", &files);
+    let read = Post::told(post.get(&format!("/invitation?message={id}&index=0")));
+    assert_eq!(read["facts"]["title"], "Dinner");
+    assert_eq!(read["facts"]["place"], "Pier 4");
+    assert_eq!(read["facts"]["start"], "2027-01-02T17:00:00Z");
 }
 
 #[test]

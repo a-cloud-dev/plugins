@@ -2,6 +2,7 @@ body { overflow: hidden; }
 .closed { display: grid; grid-template-columns: 32px minmax(90px, 160px) minmax(0, 1fr) auto; gap: 0 16px; align-items: center; width: 100%; min-height: 52px; text-align: start; border-top: 1px solid var(--border); }
 .closed:hover { background: var(--sidebar); }
 .name { font-weight: 600; }
+.lead { text-align: left; }
 h3.name { display: inline; font-size: inherit; }
 .closed .name, .lead, .facts span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .draft { margin-left: 6px; font-weight: 400; }

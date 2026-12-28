@@ -139,7 +139,6 @@ export const en = {
   'file.text': 'Content',
   'file.keep': 'Save to Files',
   'file.kept': 'Saved to Files',
-  'file.drop': 'Remove attachment',
   'file.drive': 'Attach from Files',
   unsubscribe: 'Unsubscribe',
   reply: 'Reply',

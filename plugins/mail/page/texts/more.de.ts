@@ -263,7 +263,7 @@ export const settingsDe = {
   'origin.forged.text': '{domain} bittet darum, E-Mails nicht zu trauen, die nicht von dort kommen, und dieser fehlt der Nachweis. Öffne keine Links oder Dateien und antworte nicht mit Passwörtern oder Zahlungsdaten.',
   'invitation': 'Einladung',
   'invitation.loading': 'Die Einladung wird gelesen …',
-  'invitation.missing': 'Diese Nachricht enthält eine Einladung. Um sie hier zu sehen und zu beantworten, muss die Kalender-App installiert sein.',
+  'invitation.missing': 'Um von hier aus zu antworten, muss die Kalender-App installiert sein.',
   'invitation.silent': 'Die Kalender-App antwortet nicht, daher lässt sich die Einladung nicht zeigen. Vielleicht ist die App nicht installiert.',
   'invitation.again': 'Erneut versuchen',
   'invitation.untitled': 'Termin ohne Titel',

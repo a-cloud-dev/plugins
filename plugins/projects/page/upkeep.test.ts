@@ -55,6 +55,17 @@ test('own work names who waits for an answer and shows an issue due soon only on
   page.close()
 })
 
+test('three questions stand first and the others come on a press', async () => {
+  const waiting = [1, 2, 3, 4].map((id) => ({ id, key: `WEB-${id}`, project: 'WEB', summary: `Issue ${id}`, author: 'Jonas', text: 'Ready?', at: 0, mentioned: true }))
+  const page = await openPage({ view: 'YourWork', data: { frame: data.frame, names: { types: [], statuses: [] }, work: { assigned: [], due: [], recent: [], approvals: [], waiting } } })
+  expect(page.all('ListItem')).toHaveLength(3)
+  expect(page.find('Section', 'Waiting for your answer').props.actions).toMatchObject([{ label: 'Show all (4)' }])
+  await page.fire(page.find('Section', 'Waiting for your answer'), 'action', 'all')
+  expect(page.all('ListItem')).toHaveLength(4)
+  expect(page.find('Section', 'Waiting for your answer').props.actions ?? []).toEqual([])
+  page.close()
+})
+
 test('several fields are changed at once, own ones too, and an empty one is cleared', () => {
   const fields = [{ id: 4, name: 'Cost', kind: 'number', options: [] }, { id: 5, name: 'Pier', kind: 'select', options: ['East'] }]
   const draft = { status: '10', priority: '5', dueDate: '', 'own:4': '12.5', 'own:5': 'East', points: '3' }

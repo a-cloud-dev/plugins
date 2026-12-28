@@ -1,4 +1,5 @@
 import { Surface, useState, useSurface, useT } from '@a-cloud/ui'
+import { excerpt } from '../../surface/list/marks.ts'
 import type { Action, ListData, ListRow, Sought, MenuEntry } from '../../surface/list/types.ts'
 import { fileTitle, full, headline, short, soon, type Texts } from '../shared/format.ts'
 import type { Act, Frame, Row } from '../shared/types.ts'
@@ -13,7 +14,7 @@ const LONGEST = 200
 const AT_ONCE = 120
 const MOST = 10_000
 
-function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
+function drawn(t: Texts, frame: Frame, row: Row, place: string, sought: string[]): ListRow {
   const names = row.people.map((name) => (name === '' ? t('me') : name))
   const people = [...new Set(names)].slice(0, 4).join(', ').slice(0, LONGEST)
   const who = row.to ? `${t('to')}: ${people || t('nobody')}` : people
@@ -21,6 +22,7 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
   const coming = place === 'snoozed' || place === 'scheduled'
   const labels = row.labels.flatMap((keyword) => (place === `label:${keyword}` ? [] : (frame.labels.find((label) => label.keyword === keyword) ?? [])))
   const subject = row.subject.slice(0, LONGEST) || t('subject.none')
+  const preview = excerpt(row.preview, sought).slice(0, PREVIEW)
   return {
     id: row.id,
     face: headline(row.face || t('nobody'), LONGEST),
@@ -28,7 +30,7 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
     drafts: row.drafts > 0 ? t('draft') : '',
     count: row.count,
     subject,
-    preview: row.preview.slice(0, PREVIEW),
+    preview,
     labels: labels.map(({ name, colour }) => ({ name, colour })),
     unread: row.unread,
     starred: row.starred,
@@ -41,7 +43,7 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
     when: coming ? soon(t, at) : short(t, at),
     full: full(t, at),
     section: row.section,
-    spoken: [row.unread ? t('unread') : '', row.count > 1 ? `${who} ${row.count}` : who, row.drafts > 0 ? t('draft') : '', subject, full(t, at), row.starred ? t('starred') : '', row.files ? t('attachments') : '', ...labels.map((label) => label.name), row.muted ? t('muted') : '', frame.prefs.previews ? row.preview.slice(0, PREVIEW) : ''].filter(Boolean).join(', '),
+    spoken: [row.unread ? t('unread') : '', row.count > 1 ? `${who} ${row.count}` : who, row.drafts > 0 ? t('draft') : '', subject, full(t, at), row.starred ? t('starred') : '', row.files ? t('attachments') : '', ...labels.map((label) => label.name), row.muted ? t('muted') : '', frame.prefs.previews ? preview : ''].filter(Boolean).join(', '),
   }
 }
 
@@ -60,7 +62,7 @@ export function MessageList({ frame, box, marked, open, height, menu, onMenu, on
   const { sent: near, setNear } = useNear(box.rows, box.stand?.id ?? '')
   const data: ListData = {
     order: box.rows.map((row) => row.id),
-    rows: near.map((row) => drawn(t, frame, row, place)),
+    rows: near.map((row) => drawn(t, frame, row, place, marked.text)),
     chosen: near.flatMap((row) => (box.chosen.includes(row.id) ? [row.id] : [])),
     current: box.current,
     led: box.isLed,

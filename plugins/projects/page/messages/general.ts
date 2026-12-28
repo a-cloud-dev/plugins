@@ -277,6 +277,7 @@ export const general: Texts = {
     title: ['Notifications', 'Benachrichtigungen'],
   },
   work: {
+    all: ['Show all ({n})', 'Alle zeigen ({n})'],
     approvals: ['Releases waiting for your approval', 'Releases warten auf deine Freigabe'],
     approvalsHint: ['Open the release to see what is in it before you decide.', 'Das Release öffnen und ansehen, was darin steckt, bevor du entscheidest.'],
     assigned: ['Assigned to you', 'Dir zugewiesen'],

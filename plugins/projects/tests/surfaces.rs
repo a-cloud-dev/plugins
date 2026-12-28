@@ -247,6 +247,14 @@ fn a_removed_person_is_forgotten() {
 }
 
 #[test]
+fn a_reminder_says_today_tomorrow_or_that_it_is_late() {
+    use projects::signals::due_kind;
+    assert_eq!(due_kind("2026-12-27", "2026-12-28"), "due_past");
+    assert_eq!(due_kind("2026-12-28", "2026-12-28"), "due_today");
+    assert_eq!(due_kind("2027-01-01", "2026-12-31"), "due_tomorrow");
+}
+
+#[test]
 fn reminders_go_out_once_for_issues_that_are_due() {
     let mut w = World::new();
     w.wake(ANNA);
@@ -260,7 +268,9 @@ fn reminders_go_out_once_for_issues_that_are_due() {
     let before = w.app.stand_ins().notifications.len();
     w.app.run_job("remind_due", "null").unwrap();
     w.app.run_job("remind_due", "null").unwrap();
-    assert_eq!(w.app.stand_ins().notifications.len(), before + 1);
+    let told = &w.app.stand_ins().notifications[before..];
+    let kinds: Vec<&str> = told.iter().map(|(_, one)| one.kind.as_str()).collect();
+    assert_eq!(kinds, ["due_past"]);
 }
 
 #[test]

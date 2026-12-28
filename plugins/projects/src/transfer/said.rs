@@ -73,6 +73,7 @@ impl Said {
             edited_at: None,
             audience: None,
             answers_id: None,
+            imported: true,
         }
     }
 }
