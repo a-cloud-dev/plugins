@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import type { MessageView } from './generated.ts'
 import { shelvesOf } from './shared/more.ts'
 import { en } from './texts/en.ts'
-import { MESSAGE_KEYS, messageEntries, rowEntries, withoutKeys } from '../surface/talk/entries.ts'
+import { MESSAGE_KEYS, messageEntries, rowEntries, withoutKeys, writingEntries } from '../surface/talk/entries.ts'
 
 const MOST = 50
 const TOLD = /^(delete|[a-z])$/
@@ -43,4 +43,14 @@ test('fifty sections still leave room for the other entries', () => {
   expect(entries.length).toBeLessThanOrEqual(MOST)
   expect(ids(entries)).toEqual(expect.arrayContaining(['pin', 'read', 'fresh', 'hide']))
   expect(shelvesOf({ shelf: null, shelves, isChannel: false }, t).length).toBeLessThanOrEqual(40)
+})
+
+test('what is rarely needed while writing stands behind the three dots', () => {
+  const chat = writingEntries({ asks: true, asPost: false, isLarge: false, level: '' }, t)
+  expect(ids(chat)).toEqual(['poll', 'large', 'normal', 'important', 'urgent'])
+  expect(chat.filter((entry) => entry.checked).map((entry) => entry.id)).toEqual(['normal'])
+  expect(chat.filter((entry) => entry.label === '')).toEqual([])
+  const post = writingEntries({ asks: false, asPost: true, isLarge: true, level: 'urgent' }, t)
+  expect(ids(post)).toEqual(['normal', 'important', 'urgent', 'announcement'])
+  expect(post.filter((entry) => entry.checked).map((entry) => entry.id)).toEqual(['urgent'])
 })

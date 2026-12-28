@@ -12,6 +12,7 @@ type Props = {
   autoFocus?: boolean
   onText: (text: string) => void
   onFormats?: (formats: Format[]) => void
+  onMarked?: (isMarked: boolean) => void
   onFiles?: (files: FileList) => void
   onKeyDown: (event: KeyboardEvent) => void
 }
@@ -30,13 +31,34 @@ function useFormats(field: Props['field'], onFormats: Props['onFormats']) {
   }, [])
 }
 
+function useMarked(field: Props['field'], onMarked: Props['onMarked']) {
+  useEffect(() => {
+    if (!onMarked) return
+    const told = () => {
+      const selection = getSelection()
+      onMarked(selection !== null && !selection.isCollapsed && field.current?.contains(selection.anchorNode) === true)
+    }
+    const released = () => setTimeout(told)
+    const emptied = () => (getSelection()?.isCollapsed === false ? undefined : told())
+    document.addEventListener('pointerup', released)
+    document.addEventListener('keyup', told)
+    document.addEventListener('selectionchange', emptied)
+    return () => {
+      document.removeEventListener('pointerup', released)
+      document.removeEventListener('keyup', told)
+      document.removeEventListener('selectionchange', emptied)
+    }
+  }, [])
+}
+
 const isEmpty = (node: HTMLElement): boolean => node.textContent?.replace(/\u200b/g, '') === '' && node.querySelector('li, blockquote, pre') === null
 
-export function RichField({ field, value, label, placeholder, offered, autoFocus, onText, onFormats, onFiles, onKeyDown }: Props) {
+export function RichField({ field, value, label, placeholder, offered, autoFocus, onText, onFormats, onMarked, onFiles, onKeyDown }: Props) {
   const known = useRef('')
   const [isBlank, setBlank] = useState(value === '')
   const look = (node: HTMLElement) => setBlank(isEmpty(node))
   useFormats(field, onFormats)
+  useMarked(field, onMarked)
   useLayoutEffect(() => {
     const node = field.current
     if (!node || value === known.current) return
