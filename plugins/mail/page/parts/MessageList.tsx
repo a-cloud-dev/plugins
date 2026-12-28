@@ -3,6 +3,7 @@ import type { Action, ListData, ListRow, MenuEntry } from '../../surface/list/ty
 import { fileTitle, full, headline, short, soon, type Texts } from '../shared/format.ts'
 import type { Act, Frame, Row } from '../shared/types.ts'
 import { actsFor } from '../state/deeds.ts'
+import type { Stand } from '../state/useListing.ts'
 import type { Mailbox } from '../state/useMailbox.ts'
 
 type Props = { frame: Frame; box: Mailbox; marked: string[]; open: string; height?: number; menu: MenuEntry[]; onMenu: (id: string, wanted: string) => void; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
@@ -43,8 +44,8 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
   }
 }
 
-function useNear(rows: Row[]) {
-  const [near, setNear] = useState('')
+function useNear(rows: Row[], start: string) {
+  const [near, setNear] = useState(start)
   const at = rows.findIndex((row) => row.id === near)
   const from = Math.max(0, Math.min(at - AT_ONCE / 2, rows.length - AT_ONCE))
   return { sent: rows.slice(from, from + AT_ONCE), setNear }
@@ -55,7 +56,7 @@ export function MessageList({ frame, box, marked, open, height, menu, onMenu, on
   const surface = useSurface()
   const { place } = box.where
   const acts = actsFor(place) as Action[]
-  const { sent: near, setNear } = useNear(box.rows)
+  const { sent: near, setNear } = useNear(box.rows, box.stand?.id ?? '')
   const data: ListData = {
     order: box.rows.map((row) => row.id),
     rows: near.map((row) => drawn(t, frame, row, place)),
@@ -63,6 +64,7 @@ export function MessageList({ frame, box, marked, open, height, menu, onMenu, on
     current: box.current,
     led: box.isLed,
     open,
+    stand: box.stand,
     marked,
     more: box.more && box.rows.length < MOST,
     previews: frame.prefs.previews,
@@ -93,6 +95,7 @@ export function MessageList({ frame, box, marked, open, height, menu, onMenu, on
     if (type === 'more') return void box.loadMore()
     if (type === 'lead') return box.lead()
     if (type === 'near') return setNear(String(sent))
+    if (type === 'stand') return box.setStand(sent as Stand)
     if (type === 'open') return onOpen(String(sent))
     if (type === 'key') return onKey(String(sent))
     const { id, shift, act } = sent as { id: string; shift?: boolean; act?: Act }

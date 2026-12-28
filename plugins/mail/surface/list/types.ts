@@ -35,6 +35,7 @@ export type ListData = {
   current: string
   led: boolean
   open: string
+  stand: { id: string; top: number } | null
   marked: string[]
   more: boolean
   previews: boolean
@@ -47,7 +48,7 @@ export type ListData = {
   words: ListWords
 }
 
-export type Tell = (type: string, data?: string | { id: string; shift?: boolean; act?: string }) => void
+export type Tell = (type: string, data?: string | { id: string; shift?: boolean; act?: string } | { id: string; top: number }) => void
 
 export type Tile = { key: string; name: string; size: string; kind: string }
 
