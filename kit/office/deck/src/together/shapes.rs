@@ -4,6 +4,7 @@ use deckcraft_engine::model::{Shape, ShapeId, ShapeKind, Slide, walk};
 use office_bridge::together::Merged;
 use office_bridge::together::tree::merge_as_by;
 
+use super::diagrams::merge_diagram;
 use super::merge::{order, present};
 use super::texts::SPECIAL;
 
@@ -45,9 +46,10 @@ impl Pieces {
 }
 
 fn merge_piece(base: &Piece, theirs: &Piece, mine: &Piece) -> Merged<Piece> {
-    let drawn = [theirs, mine].iter().any(|one| one.shape.diagram.is_some());
-    let shape = if drawn && theirs.shape != base.shape && mine.shape != base.shape {
-        mine.shape.clone()
+    let sides = [&base.shape, &theirs.shape, &mine.shape];
+    let is_diagram = sides.iter().all(|one| one.diagram.is_some());
+    let shape = if is_diagram && theirs.shape != base.shape && mine.shape != base.shape {
+        merge_diagram(sides)?
     } else {
         merge_as_by(&base.shape, &theirs.shape, &mine.shape, SPECIAL)?
     };
