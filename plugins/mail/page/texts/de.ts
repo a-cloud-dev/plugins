@@ -87,6 +87,7 @@ export const de = {
   'empty.fresh.body': 'E-Mails an {address} erscheinen hier von selbst. Bring mit, was du bei Gmail, Thunderbird oder Apple Mail hast.',
   'empty.fresh.do': 'E-Mails mitbringen',
   'empty.unread': 'Alles ist gelesen',
+  'search.cut': 'Von den E-Mails mit diesen Wörtern im Text wurden nur die 50 besten durchsucht. Ein weiteres Wort bringt andere hervor.',
   'empty.search': 'Nichts gefunden',
   'empty.search.body': 'Versuche andere Wörter, oder suche auch in Spam und Papierkorb.',
   'empty.search.all': 'Auch in Spam und Papierkorb suchen',

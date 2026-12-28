@@ -78,6 +78,25 @@ fn a_long_result_goes_on_where_it_stopped() {
 }
 
 #[test]
+fn a_search_that_leaves_mails_out_says_so() {
+    let mut post = Post::start();
+    for number in 0..51 {
+        let words = if number < 3 {
+            "marigold quay"
+        } else {
+            "marigold"
+        };
+        post.arrive("lena@example.com", &format!("Boat {number}"), words);
+    }
+    post.page("/");
+    post.learn();
+    assert_eq!(post.page("/?q=marigold")["list"]["cut"], true);
+    assert_eq!(post.page("/?q=quay")["list"]["cut"], false);
+    assert_eq!(post.page("/?q=subject%3Aboat")["list"]["cut"], false);
+    assert_eq!(post.page("/")["list"]["cut"], false);
+}
+
+#[test]
 fn words_inside_a_text_attachment_are_found() {
     let mut post = Post::start();
     let seats = [("seats.csv", "text/csv", &b"row;name\nA;Marigold"[..])];

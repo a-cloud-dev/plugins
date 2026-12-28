@@ -39,6 +39,7 @@ export type ListData = {
   stand: { id: string; top: number } | null
   marked: Sought
   more: boolean
+  end: string
   previews: boolean
   density: string
   sections: Record<string, string>

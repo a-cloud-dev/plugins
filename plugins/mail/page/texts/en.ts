@@ -88,6 +88,7 @@ export const en = {
   'empty.fresh.do': 'Bring mail along',
   'empty.unread': 'Everything is read',
   'empty.search': 'Nothing found',
+  'search.cut': 'Of the mails that hold these words in their text, only the 50 best were searched. Another word brings up others.',
   'empty.search.body': 'Try other words, or look in spam and trash too.',
   'empty.search.all': 'Search spam and trash too',
   'empty.now.spam': 'Delete all spam',

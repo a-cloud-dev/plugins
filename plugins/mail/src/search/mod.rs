@@ -181,5 +181,9 @@ pub fn run(sight: &Sight<'_>, person: &str, text: &str, after: Option<&str>) -> 
         }
     }
     rows.sort_by_key(|row| std::cmp::Reverse(row.at));
-    Ok(Listing { rows, next })
+    Ok(Listing {
+        rows,
+        next,
+        cut: judge.is_cut.get(),
+    })
 }
