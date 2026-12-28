@@ -107,3 +107,22 @@ test('a value that does not fit is told again after one that did', async () => {
   }
   page.close()
 })
+
+test('due date, labels and priority are changed for all chosen rows at once and undone per issue', async () => {
+  const lists = [{ view: 'ProjectIssues', data: issues, at: ['Table', 'Issues'] }, { view: 'ProjectBacklog', data: { ...issues, backlog: JSON.parse(JSON.stringify({ issues: rows.slice(0, 2), sprints: [], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 0, points: 0 })) }, at: ['List', 'Backlog'] }] as const
+  for (const { view, data, at } of lists) {
+    const page = await openPage({ view, data, visit: all })
+    await page.fire(page.find(at[0], at[1]), 'select', ['1', '2'])
+    await page.fire(page.all('Menu').find((menu) => menu.props.items.some(({ id }) => id === 'fields'))!, 'choose', 'fields')
+    await page.change(page.find('MultiSelectField', 'Fields to change'), ['priority', 'dueDate', 'labels'])
+    expect(page.find('Button', 'Apply').props.disabled).toBe(true)
+    await page.change(page.all('Select').findLast(({ props }) => props.label === 'Priority')!, '5')
+    await page.change(page.find('DateField', 'Due date'), '2026-06-01')
+    await page.fire(page.all('Form').at(-1)!, 'submit', null)
+    const patch = { priority: 5, dueDate: '2026-06-01', labels: [] }
+    expect(sent(page)).toEqual([{ bulk: { ids: [1, 2], patch } }])
+    await page.fire(page.find('Toast'), 'action', null)
+    expect(sent(page).at(-1)).toEqual({ bulk: { ids: [1, 2], patch: { priority: 3, dueDate: null, labels: [] }, given: { patch } } })
+    page.close()
+  }
+})
