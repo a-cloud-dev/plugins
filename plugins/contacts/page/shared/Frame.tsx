@@ -8,7 +8,7 @@ import { listPath, withQuery } from './paths.ts'
 import { useSearch } from './search.ts'
 import { useUndoShown } from './undo.ts'
 import { Unsaved } from './unsaved.tsx'
-import { canWrite, type FrameData, type Query } from './types.ts'
+import { bookTitle, canWrite, type FrameData, type Query } from './types.ts'
 
 export type Place = 'all' | 'starred' | 'hidden' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
 type Children = Parameters<typeof Page>[0]['children']
@@ -19,6 +19,7 @@ const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
   { at: 'exchange', icon: 'upload', to: '/exchange', key: 'import' },
   { at: 'bin', icon: 'trash', to: '/bin', key: 'nav.bin' },
 ]
+const LISTS: Place[] = ['all', 'starred', 'hidden', 'label', 'book']
 const SETTINGS: (typeof TOOLS)[number] = { at: 'books', icon: 'settings', to: '/books', key: 'nav.books' }
 
 function NewLabel({ frame, act, onClose }: Pick<Props, 'frame' | 'act'> & { onClose: () => void }) {
@@ -79,7 +80,9 @@ function Told({ frame, act, here, quiet }: { frame: FrameData; act: Act; here: s
 export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, above, query, actions, children }: Props) {
   const t = useT()
   const visit = useVisit()
-  const tools = useNarrow() ? [...TOOLS, SETTINGS] : TOOLS
+  const isPhone = useNarrow()
+  const tools = isPhone ? [...TOOLS, SETTINGS] : TOOLS
+  const canStart = frame.books.some(canWrite) && (!isPhone || LISTS.includes(at))
   const [naming, setNaming] = useState(false)
   act.place.current = here
   const search = useSearch(query, frame.books.some(canWrite))
@@ -87,7 +90,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
   return (
     <Page title={title} width={readable ? 'readable' : 'full'} heading="page" settings="/books" {...search}>
       <AppHeader title={heading} actions={actions} back={above?.label} onBack={above ? () => void visit('get', above.to) : undefined} />
-      {frame.books.some(canWrite) ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
+      {canStart ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
       <NavSection>
         <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} count={frame.total} />
         <NavItem label={t('nav.starred')} icon="star" to="/?view=starred" active={at === 'starred'} />
@@ -98,7 +101,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
       {frame.books.length > 1 ? (
         <NavSection title={t('nav.books')}>
           {frame.books.map((book) => (
-            <NavItem key={book.id} label={book.role === 'owner' ? book.name : `${book.name} (${book.owner})`} colour={asHex(book.colour)} to={listPath({ book: book.id })} active={at === 'book' && chosen === book.id} count={book.count} />
+            <NavItem key={book.id} label={bookTitle(book)} colour={asHex(book.colour)} to={listPath({ book: book.id })} active={at === 'book' && chosen === book.id} count={book.count} />
           ))}
         </NavSection>
       ) : null}

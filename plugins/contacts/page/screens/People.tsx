@@ -8,7 +8,7 @@ import { useAct, type Act } from '../shared/act.ts'
 import { Columns } from '../parts/Columns.tsx'
 import { count, fill, short, type Texts } from '../shared/format.ts'
 import { listPath, rememberList, withQuery } from '../shared/paths.ts'
-import { canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
+import { bookTitle, canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
 
 type PeopleData = { frame: FrameData; query: Query; found: Found }
 
@@ -36,6 +36,7 @@ function Nobody({ frame, query }: Pick<PeopleData, 'frame' | 'query'>) {
   if (query.view === 'hidden') return <Empty icon="people" title={t('empty.hidden')} body={t('empty.hidden.body')} />
   if (query.view === 'starred') return <Empty icon="star" title={t('empty.starred')} body={t('empty.starred.body')} />
   if (query.label !== '') return <Empty icon="tag" title={t('empty.label')} body={t('empty.label.body')} />
+  if (frame.books.some((book) => book.id === query.book && !canWrite(book))) return <Empty icon="people" title={t('empty.all')} />
   return (
     <Empty icon="people" title={t('empty.all')} body={t('empty.all.body')}>
       <Row gap={2} align="start" wrap>
@@ -102,7 +103,8 @@ function RowKeys({ id, onSelect, onStar }: { id: number; onSelect: () => void; o
 }
 
 function placeName(t: Texts, frame: FrameData, { at, chosen }: { at: Place; chosen: string }): string {
-  if (at === 'book') return frame.books.find((book) => book.id === chosen)?.name ?? ''
+  const book = frame.books.find((one) => at === 'book' && one.id === chosen)
+  if (book) return bookTitle(book)
   if (at === 'hidden') return t('nav.hidden')
   return chosen === '' ? t(at === 'starred' ? 'nav.starred' : 'nav.all') : chosen
 }
