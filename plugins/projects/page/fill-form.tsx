@@ -5,7 +5,7 @@ import type { IssueRequest } from './create-issue.tsx'
 import { ListItem } from './fitting.tsx'
 import { PLAIN } from './form-editor.tsx'
 import { get, post } from './generated.ts'
-import { dateTime, PRIORITIES, useText } from './model.ts'
+import { EMPTY, dateTime, PRIORITIES, useText } from './model.ts'
 import { OwnInput, type OwnValue } from './own-field.tsx'
 import { pairOf } from './pairs.ts'
 import { Shell } from './shell.tsx'
@@ -37,7 +37,7 @@ function Input({ form, question, value, onChange }: { form: AskedForm; question:
   const name = question.title || own?.name || t(PLAIN[field] ?? field)
   const label = needed && field !== 'summary' && field !== 'description' ? t('prj.form.needed', { name }) : name
   const text = value === undefined || value === null ? '' : String(value)
-  const none = { value: '', label: '—' }
+  const none = { value: '', label: EMPTY }
   if (own) return <OwnInput field={{ ...own, name: label }} value={value} people={[]} onChange={onChange} />
   if (field === 'priority') return <Select label={label} value={text} options={[none, ...PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) }))]} onChange={(next) => onChange(next === '' ? null : Number(next))} />
   if (field === 'component') return <Select label={label} value={text} options={[none, ...form.components.map(({ id, name }) => ({ value: String(id), label: name }))]} onChange={(next) => onChange(next === '' ? null : Number(next))} />

@@ -1,6 +1,6 @@
 import { DateField, Dialog, Form, MultiSelectField, Select, Text, TextField, useState, type Mark } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
-import { numberOf, PRIORITIES, resolutionName, RESOLUTIONS, useText } from './model.ts'
+import { EMPTY, numberOf, PRIORITIES, resolutionName, RESOLUTIONS, useText } from './model.ts'
 import { Labels } from './issue-labels.tsx'
 import { titleOf } from './own-columns.ts'
 import type { Change } from './moving.ts'
@@ -85,7 +85,7 @@ export function BulkFields({ project = '', config, people, scrum, onApply, onClo
     const many = several[id]
     if (many) return <MultiSelectField key={id} label={label} values={[draft[id] ?? []].flat().map(String)} options={many} onChange={(next) => set(id, next)} />
     const list = lists[id]
-    if (list) return <Select key={id} label={label} search={list.length > MANY} value={value} options={list.some((entry) => entry.value === '') ? list : [{ value: '', label: '—' }, ...list]} onChange={(next) => set(id, next)} />
+    if (list) return <Select key={id} label={label} search={list.length > MANY} value={value} options={list.some((entry) => entry.value === '') ? list : [{ value: '', label: EMPTY }, ...list]} onChange={(next) => set(id, next)} />
     if (id === 'dueDate' || id === 'startDate') return <DateField key={id} label={label} value={value} onChange={(next) => set(id, next)} />
     return <TextField key={id} label={label} maxLength={2000} value={value} onChange={(next) => set(id, next)} />
   }

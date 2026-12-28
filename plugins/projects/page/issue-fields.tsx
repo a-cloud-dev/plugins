@@ -6,7 +6,7 @@ import { GoalsRow, ParentRow, PersonRow, Tracked, SecurityRow, TeamRow, TypeRow,
 import { titleOf } from './own-columns.ts'
 import { OwnInput } from './own-field.tsx'
 import { patch, post } from './generated.ts'
-import { dateTime, minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, resolutionName, RESOLUTIONS, statusSignal, useText, decimal } from './model.ts'
+import { EMPTY, dateTime, minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, resolutionName, RESOLUTIONS, statusSignal, useText, decimal } from './model.ts'
 import { usePicks } from './picks.ts'
 import type { IssueProps } from './issue.tsx'
 import type { OwnField } from './types.ts'
@@ -20,7 +20,7 @@ type Entry = { id: string; empty: boolean; row: ReturnType<typeof Line> }
 function Line({ label, value, disabled, onCommit }: { label: string; value: string; disabled: boolean; onCommit: (text: string) => void }) {
   return (
     <Property label={label}>
-      <TextField label={label} value={value} placeholder="—" disabled={disabled} onCommit={onCommit} />
+      <TextField label={label} value={value} placeholder={EMPTY} disabled={disabled} onCommit={onCommit} />
     </Property>
   )
 }

@@ -1,7 +1,7 @@
 import { Button, DateField, Row, Select, Stack, TextField, TimeField, type Mark } from '@a-cloud/ui'
 import { titleOf } from './own-columns.ts'
 import { Several } from './several.tsx'
-import { decimal, numberOf, useText } from './model.ts'
+import { EMPTY, decimal, numberOf, useText } from './model.ts'
 import { firsts, joined, pairOf, seconds } from './pairs.ts'
 import type { OwnField, Person } from './types.ts'
 
@@ -40,7 +40,7 @@ function PairInput({ field: { name: label, options }, value, disabled, onChange 
   const t = useText()
   const { first, second } = pairOf(value)
   const below = seconds(options, first)
-  const chosen = (names: string[], held: string) => [{ value: '', label: '—' }, ...(held === '' || names.includes(held) ? names : [...names, held]).map((name) => ({ value: name, label: name }))]
+  const chosen = (names: string[], held: string) => [{ value: '', label: EMPTY }, ...(held === '' || names.includes(held) ? names : [...names, held]).map((name) => ({ value: name, label: name }))]
   return (
     <Stack gap={1}>
       <Select label={label} disabled={disabled} search={firsts(options).length > MANY} value={first} options={chosen(firsts(options), first)} onChange={(next) => onChange(next === '' ? null : next)} />
@@ -70,11 +70,11 @@ export function OwnInput({ field, value, people, disabled = false, onChange }: O
     return <Several label={label} disabled={disabled} values={values} options={[...choices, ...unknown(values)]} onChange={(next) => onChange(next.length === 0 ? null : next)} />
   }
   if (kind === 'select' || kind === 'user') {
-    return <Select label={label} disabled={disabled} search={choices.length > MANY} value={text} options={[{ value: '', label: '—' }, ...choices, ...unknown([text])]} onChange={plain} />
+    return <Select label={label} disabled={disabled} search={choices.length > MANY} value={text} options={[{ value: '', label: EMPTY }, ...choices, ...unknown([text])]} onChange={plain} />
   }
   if (kind === 'paragraph') return <TextField label={label} multiline maxLength={10000} value={text} placeholder="—" disabled={disabled} onCommit={plain} />
   const commit = (next: string) => (kind === 'number' ? onChange(numberOf(next)) : plain(next))
-  const line = <TextField label={label} value={text} placeholder={kind === 'url' ? 'https://' : '—'} maxLength={2000} disabled={disabled} onCommit={commit} />
+  const line = <TextField label={label} value={text} placeholder={kind === 'url' ? 'https://' : EMPTY} maxLength={2000} disabled={disabled} onCommit={commit} />
   if (kind !== 'url' || !/^https?:\/\//.test(text)) return line
   return (
     <Stack gap={1}>

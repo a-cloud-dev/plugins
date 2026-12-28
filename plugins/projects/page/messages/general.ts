@@ -261,7 +261,6 @@ export const general: Texts = {
   },
   unassigned: {
     '': ['Unassigned', 'Nicht zugewiesen'],
-    parent: ['No parent', 'Kein übergeordneter Vorgang'],
   },
   unstar: {
     '': ['Remove star', 'Markierung entfernen'],
