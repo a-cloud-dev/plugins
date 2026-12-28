@@ -139,3 +139,15 @@ fn adding_and_choosing_on_a_narrow_screen_keep_the_widths_too() -> Outcome {
     assert_eq!(widths(&tables(&mut editor, 0)?), own);
     Ok(())
 }
+
+#[test]
+fn centring_a_chosen_table_reaches_the_empty_last_cell_too() -> Outcome {
+    let mut editor = with_table(2, 3)?;
+    choose(&mut editor, "whole", 0)?;
+    editor.run("para.alignCenter", &json!({}))?;
+    let mut found = zip::ZipArchive::new(std::io::Cursor::new(editor.save("new.docx")?))?;
+    let mut text = String::new();
+    std::io::Read::read_to_string(&mut found.by_name("word/document.xml")?, &mut text)?;
+    assert_eq!(text.matches("<w:jc w:val=\"center\"/>").count(), 6);
+    Ok(())
+}

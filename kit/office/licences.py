@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tomllib
 
+ENGINE = pathlib.Path(".engine").resolve()
 NAMES = re.compile(r"^(licen[cs]e|copying|notice|copyright|ofl|unlicense)", re.I)
 ABSENT = (
     re.compile(r"^- Ubuntu Light \(via the epaint_default_fonts crate\).*\n", re.M),
@@ -43,7 +44,17 @@ def rust(names):
             continue
         seen.add(key)
         waiting += [dep["pkg"] for dep in nodes[key]["deps"] if any(kind["kind"] is None for kind in dep["dep_kinds"])]
-    return [packages[key] for key in seen if packages[key]["source"]]
+    return [packages[key] for key in seen if packages[key]["source"] or ENGINE in pathlib.Path(packages[key]["manifest_path"]).parents]
+
+
+def changed():
+    lines = "".join(path.read_text() for path in sorted(pathlib.Path("patches").glob("*.patch")))
+    return {ENGINE / "crates" / name / "Cargo.toml" for name in re.findall(r"^\+\+\+ b/crates/([^/]+)/", lines, re.M)}
+
+
+def titled(package):
+    ours = ", changed by a.cloud" if pathlib.Path(package["manifest_path"]) in changed() else ""
+    return f"{package['name']} {package['version']} ({package['license'] or 'see text'}){ours}"
 
 
 def places(package):
@@ -111,7 +122,7 @@ def data(packages, assets):
 def main():
     names, output, modules = sys.argv[1].split(","), sys.argv[2], pathlib.Path(sys.argv[3])
     packages = rust(names)
-    entries = [(f"{p['name']} {p['version']} ({p['license'] or 'see text'})", places(p)) for p in packages]
+    entries = [(titled(package), places(package)) for package in packages]
     for name in ("react", "react-dom", "scheduler", "lucide-react"):
         folder = modules / name
         about = json.loads((folder / "package.json").read_text())

@@ -1,0 +1,44 @@
+diff --git a/crates/doc/src/resolve.rs b/crates/doc/src/resolve.rs
+index cbab813..12da01e 100644
+--- a/crates/doc/src/resolve.rs
++++ b/crates/doc/src/resolve.rs
+@@ -419,6 +419,25 @@ impl StyleSheet {
+         diff_patch(&chain(with), &chain(self.default_chr.clone()))
+     }
+ 
++    /// Whether `a` and `b` have the same borders and indents. The formatting is only worked out
++    /// when something gives either of them borders: most paragraphs have none, and this is asked
++    /// for every paragraph in every layout. (Changed by a.cloud.)
++    pub fn share_borders(&self, [a, b]: [&ParaProps; 2], table: Option<&ParaProps>) -> bool {
++        if !self.may_have_borders(a, table) || !self.may_have_borders(b, table) {
++            return false;
++        }
++        let (a, b) = (self.resolve_para_in(a, table), self.resolve_para_in(b, table));
++        a.borders.is_some() && a.borders == b.borders && a.indent_left == b.indent_left && a.indent_right == b.indent_right
++    }
++
++    fn may_have_borders(&self, p: &ParaProps, table: Option<&ParaProps>) -> bool {
++        let style = p.style.as_deref().filter(|id| self.get(id).is_some()).unwrap_or("Normal");
++        p.borders.is_some()
++            || self.default_para.borders.is_some()
++            || table.is_some_and(|t| t.borders.is_some())
++            || self.chain(style).iter().any(|s| s.para.borders.is_some())
++    }
++
+     /// Resolve a paragraph's properties.
+     pub fn resolve_para(&self, p: &ParaProps) -> ResolvedPara {
+         self.resolve_para_in(p, None)
+diff --git a/crates/layout/src/boxes.rs b/crates/layout/src/boxes.rs
+index de3a366..2386a22 100644
+--- a/crates/layout/src/boxes.rs
++++ b/crates/layout/src/boxes.rs
+@@ -709,8 +709,7 @@ fn border_group(doc: &Document, a: &Paragraph, b: &Paragraph, table: Option<&wor
+     if [a, b].iter().any(|p| p.section.is_some() && p.text.is_empty()) {
+         return false;
+     }
+-    let (a, b) = (doc.styles.resolve_para_in(&a.props, table), doc.styles.resolve_para_in(&b.props, table));
+-    a.borders.is_some() && a.borders == b.borders && a.indent_left == b.indent_left && a.indent_right == b.indent_right
++    doc.styles.share_borders([&a.props, &b.props], table)
+ }
+ 
+ /// Whether paragraph `i` of `blocks` and the one at `j` are of one border group.
