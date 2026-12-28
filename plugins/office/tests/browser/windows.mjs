@@ -262,3 +262,19 @@ test('one changed cell of a customer list leaves every other field as it was', a
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })
+
+test('the date of today stands on the slides where the date is switched on', async () => {
+  const at = await opened('pitch-de.pptx', '.stage')
+  await at.tab('Einfügen')
+  await at.press('Kopf- und Fußzeile')
+  const dialog = at.frame.locator('.dialog')
+  await dialog.getByLabel('Datum und Uhrzeit').check()
+  await dialog.locator('button[type=submit]').click()
+  await at.gone()
+  const slide = part(await savedFrom(at), 'ppt/slides/slide2.xml')
+  const [, language, shown] = slide.match(/<a:fld [^>]*type="datetime\d*"[^>]*>.*?lang="([^"]+)".*?<a:t>([^<]*)</s) ?? []
+  assert.equal(shown, new Date().toLocaleDateString('de', { day: '2-digit', month: '2-digit', year: 'numeric' }))
+  assert.equal(language, 'de-DE')
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})

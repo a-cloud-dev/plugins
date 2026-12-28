@@ -1,0 +1,110 @@
+{
+  "derived": {
+    "note": ["footnoteSeparators"],
+    "chart": ["word/charts/chart1.xml", "wordcraft:embedded.parts"],
+    "diagram": ["word/diagrams", "wordcraft:embedded.parts"],
+    "picture": ["float.z", "float.vRel", "float.bareTurn", "passthrough.wordcraft:embedded.parts"],
+    "shape": ["float.z", "float.vRel", "float.bareTurn"],
+    "box": ["float.z", "float.vRel", "float.bareTurn"]
+  },
+  "text": [
+    ["format.bold", {}], ["format.italic", {}], ["format.underline", {"style": "double"}], ["format.underline", {"style": "wave"}], ["format.strikethrough", {}], ["format.subscript", {}],
+    ["format.superscript", {}], ["format.smallCaps", {}], ["format.allCaps", {}], ["format.hidden", {}], ["format.color", {"color": "FF0000"}], ["format.highlight", {"color": "yellow"}],
+    ["format.size", {"size": 17}], ["format.font", {"name": "Arial"}], ["format.spacing", {"points": 3}], ["format.changeCase", {"mode": "upper"}], ["format.textEffects", {"shadow": true}],
+    ["review.language", {"lang": "fr-FR"}], ["review.language", {"noProof": true}], ["para.alignCenter", {}], ["para.justify", {}], ["para.lineSpacing", {"value": 1.5}],
+    ["para.spacing", {"before": 10}], ["para.indents", {"left": 20, "right": 10, "firstLine": 15}], ["para.indents", {"left": 20, "right": 0, "firstLine": -15}],
+    ["para.bullets", {"kind": "square"}], ["para.numbering", {"kind": "lowerLetterParen"}], ["para.multilevel", {"kind": "legal"}], ["para.shading", {"color": "FFFF00"}],
+    ["para.borders", {"kind": "box"}], ["para.borders", {"kind": "bottom"}], ["para.tabs", {"clearAll": true, "set": [{"pos": 100, "align": "center", "leader": "dot"}]}],
+    ["styles.apply", {"style": "Heading1"}], ["styles.create", {"name": "Meins", "fromSelection": true}], ["styles.modify", {"style": "Normal", "chr": {"bold": true}}],
+    ["insert.dropCap", {"position": "dropped"}], ["insert.dropCap", {"position": "margin"}], ["insert.bookmark", {"name": "Marke"}], ["insert.link", {"url": "https://example.org"}],
+    ["review.newComment", {"text": "Hm"}, ["comments.0.durableId"]], ["references.markEntry", {"entry": "Wort"}], ["references.addText", {"level": 2}], ["table.fromText", {}]
+  ],
+  "caret": [
+    ["insert.symbol", {"char": "§"}], ["insert.dateField", {"format": "dd.MM.yyyy"}], ["insert.equation", {"latex": "\\frac{a}{b}", "display": true, "edit": false}, ["math.omml"]],
+    ["insert.horizontalLine", {}], ["insert.pageBreak", {}], ["insert.blankPage", {}], ["insert.coverPage", {}], ["insert.signatureLine", {}], ["insert.wordArt", {"text": "Wow"}, ["float.z"]],
+    ["insert.pageNumber", {"position": "bottom", "align": "center"}], ["insert.pageNumber", {"position": "bottom", "align": "center", "format": "x of y"}], ["insert.header", {"text": "K"}],
+    ["insert.footer", {"text": "F"}], ["references.footnote", {"text": "Note"}, ["footnoteSeparators"]], ["references.endnote", {"text": "Note"}, ["endnoteSeparators"]],
+    ["references.caption", {"label": "Abbildung", "text": "x"}], ["references.citation", {"source": {"tag": "A", "kind": "book", "author": "B", "title": "C", "year": "2020"}}, ["settings.bibStyle"]],
+    ["references.bibliography", {"title": "Lit"}, ["settings.bibStyle"]], ["references.index", {}], ["layout.break", {"kind": "nextPage"}],
+    ["layout.break", {"kind": "continuous"}], ["layout.break", {"kind": "column"}], ["layout.columns", {"count": 2}], ["layout.columns", {"count": 2, "preset": "left"}],
+    ["layout.columns", {"count": 3, "space": 20, "separator": true}], ["layout.margins", {"preset": "narrow"}], ["layout.margins", {"gutter": 20}],
+    ["layout.orientation", {"value": "landscape"}], ["layout.size", {"name": "A5"}], ["layout.lineNumbers", {"value": "continuous"}], ["layout.hyphenation", {"value": true}],
+    ["layout.verticalAlign", {"value": "center"}], ["layout.pageNumberFormat", {"format": "upperRoman", "start": 3}], ["layout.differentFirstPage", {}], ["layout.differentOddEven", {}],
+    ["design.watermark", {"text": "ENTWURF"}, ["headers.default", "parts.1"]], ["design.watermark", {"text": "ENTWURF", "color": "FF0000", "diagonal": false}, ["headers.default", "parts.1"]], ["design.pageColor", {"color": "FFFFCC"}],
+    ["design.pageBorders", {"kind": "box"}], ["design.theme", {"name": "Studio"}, ["settings.themeName"]], ["design.themeColors", {"name": "Studio"}], ["design.themeFonts", {"heading": "Arial", "body": "Georgia"}],
+    ["design.styleSet", {"name": "Casual"}], ["design.paragraphSpacing", {"value": "open"}], ["table.quick", {"kind": "calendar"}], ["review.trackChanges", {}],
+    ["file.properties", {"title": "T", "subject": "S", "keywords": "K"}], ["mailings.insertField", {"field": "Name"}],
+    ["draw.stroke", {"page": 0, "tool": "pen", "points": [[100, 100], [150, 150], [200, 120]], "color": "FF0000", "width": 3}, ["float.z"]],
+    ["draw.stroke", {"page": 0, "tool": "highlighter", "points": [[100, 100], [150, 150], [200, 120]], "color": "FFFF00", "width": 12}, ["float.z"]]
+  ],
+  "table": [
+    ["table.style", {"style": "GridTable1Light"}], ["table.shading", {"color": "FF0000"}], ["table.borders", {"kind": "none"}], ["table.borders", {"kind": "outside", "width": 3, "color": "FF0000"}],
+    ["table.cellAlign", {"vertical": "center", "horizontal": "center"}], ["table.cellAlign", {"v": "center", "h": "center"}], ["table.textDirection", {}],
+    ["table.columnWidth", {"width": 60}], ["table.rowHeight", {"height": 50}], ["table.autofit", {"mode": "contents"}], ["table.autofit", {"mode": "window"}],
+    ["table.autofit", {"mode": "fixed"}], ["table.repeatHeader", {}], ["table.split", {"columns": 2, "rows": 2}], ["table.insertRowAbove", {}], ["table.insertColumnRight", {}],
+    ["table.deleteColumn", {}], ["table.formula", {"formula": "=SUM(ABOVE)"}], ["table.toText", {}], ["table.properties", {"align": "center", "indent": 10}],
+    ["table.properties", {"cellMargins": {"left": 10, "right": 10, "top": 4, "bottom": 4}, "allowRowBreak": false, "altTitle": "T", "altText": "D", "width": 300}],
+    ["table.properties", {"wrap": "around"}], ["table.look", {"firstColumn": false}], ["table.look", {"bandedRows": false}]
+  ],
+  "cells": [
+    ["table.style", {"style": "GridTable1Light"}], ["table.shading", {"color": "FF0000"}], ["table.borders", {"kind": "none"}], ["table.borders", {"kind": "outside", "width": 3, "color": "FF0000"}],
+    ["table.cellAlign", {"vertical": "center", "horizontal": "center"}], ["table.cellAlign", {"v": "center", "h": "center"}], ["table.textDirection", {}],
+    ["table.columnWidth", {"width": 60}], ["table.rowHeight", {"height": 50}], ["table.autofit", {"mode": "contents"}], ["table.autofit", {"mode": "window"}],
+    ["table.autofit", {"mode": "fixed"}], ["table.repeatHeader", {}], ["table.merge", {}], ["table.insertRowAbove", {}], ["table.insertColumnRight", {}], ["table.deleteColumn", {}],
+    ["table.formula", {"formula": "=SUM(ABOVE)"}], ["table.toText", {}], ["table.properties", {"align": "center", "indent": 10}],
+    ["table.properties", {"cellMargins": {"left": 10, "right": 10, "top": 4, "bottom": 4}, "allowRowBreak": false, "altTitle": "T", "altText": "D", "width": 300}],
+    ["table.properties", {"wrap": "around"}], ["table.look", {"firstColumn": false}], ["table.look", {"bandedRows": false}]
+  ],
+  "rows": [
+    ["table.sort", {"column": 0, "descending": false, "header": false}], ["table.splitTable", {}]
+  ],
+  "note": [
+    ["references.noteOptions", {"kind": "footnote", "numFmt": "lowerRoman", "numStart": 3, "numRestart": "eachPage"}]
+  ],
+  "cited": [
+    ["references.citationStyle", {"style": "mla"}], ["references.bibliography", {"title": "Lit"}, ["settings.bibStyle"]]
+  ],
+  "headed": [
+    ["references.toc", {"levels": 3, "title": "Inhalt"}]
+  ],
+  "picture": [
+    ["picture.border", {"color": "FF0000", "width": 3}], ["picture.color", {"mode": "grayscale"}], ["picture.color", {"mode": "sepia"}], ["picture.color", {"mode": "washout"}],
+    ["picture.corrections", {"brightness": 20}], ["picture.corrections", {"contrast": 20}], ["picture.corrections", {"sharpness": 50}], ["picture.corrections", {"saturation": 50}],
+    ["picture.crop", {"left": 0.2}], ["picture.size", {"width": 80}], ["picture.style", {"style": "rounded"}], ["picture.style", {"style": "softEdge"}],
+    ["picture.transparency", {"percent": 50}], ["picture.style", {"style": "shadow"}], ["picture.style", {"style": "thickFrame"}], ["picture.color", {"mode": "blackAndWhite"}],
+    ["arrange.wrap", {"wrap": "square"}], ["arrange.wrap", {"wrap": "tight"}], ["arrange.wrap", {"wrap": "topAndBottom"}], ["arrange.wrap", {"wrap": "behindText"}],
+    ["arrange.position", {"preset": "middleCenter"}], ["arrange.rotate", {"direction": "right"}], ["arrange.rotate", {"direction": "flipHorizontal"}], ["arrange.align", {"value": "center"}],
+    ["arrange.bringForward", {}], ["arrange.sendBackward", {}], ["object.altText", {"text": "Hallo"}], ["object.altText", {"text": "", "decorative": true}]
+  ],
+  "shape": [
+    ["shape.fill", {"color": "FF0000"}], ["shape.fill", {"color": null}], ["shape.outline", {"color": "FF0000"}], ["shape.outline", {"width": 4.5}], ["shape.outline", {"dash": "dash"}],
+    ["shape.outline", {"dash": "sysDot"}], ["shape.effects", {"glow": {"color": "5E6AD2", "size": 8, "transparency": 60}}],
+    ["shape.effects", {"shadow": {"color": "000000", "transparency": 60, "blur": 4, "distance": 3, "angle": 45}}], ["shape.effects", {"softEdge": 5}],
+    ["shape.size", {"width": 200, "lockAspect": false}], ["para.alignCenter", {}], ["arrange.wrap", {"wrap": "square"}], ["arrange.wrap", {"wrap": "tight"}],
+    ["arrange.wrap", {"wrap": "topAndBottom"}], ["arrange.wrap", {"wrap": "behindText"}], ["arrange.position", {"preset": "middleCenter"}], ["arrange.rotate", {"direction": "right"}],
+    ["arrange.rotate", {"direction": "flipHorizontal"}], ["arrange.align", {"value": "center"}], ["arrange.bringForward", {}], ["arrange.sendBackward", {}],
+    ["object.altText", {"text": "Hallo"}], ["object.altText", {"text": "", "decorative": true}]
+  ],
+  "box": [
+    ["shape.fill", {"color": "FF0000"}], ["shape.fill", {"color": null}], ["shape.outline", {"color": "FF0000"}], ["shape.outline", {"width": 4.5}], ["shape.outline", {"dash": "dash"}],
+    ["shape.outline", {"dash": "sysDot"}], ["shape.effects", {"glow": {"color": "5E6AD2", "size": 8, "transparency": 60}}],
+    ["shape.effects", {"shadow": {"color": "000000", "transparency": 60, "blur": 4, "distance": 3, "angle": 45}}], ["shape.effects", {"softEdge": 5}],
+    ["shape.size", {"width": 200, "lockAspect": false}], ["shape.textDirection", {"dir": "vert"}], ["shape.alignText", {"anchor": "ctr"}], ["para.alignCenter", {}],
+    ["arrange.wrap", {"wrap": "square"}], ["arrange.wrap", {"wrap": "tight"}], ["arrange.wrap", {"wrap": "topAndBottom"}], ["arrange.wrap", {"wrap": "behindText"}],
+    ["arrange.position", {"preset": "middleCenter"}], ["arrange.rotate", {"direction": "right"}], ["arrange.rotate", {"direction": "flipHorizontal"}], ["arrange.align", {"value": "center"}],
+    ["arrange.bringForward", {}], ["arrange.sendBackward", {}], ["object.altText", {"text": "Hallo"}], ["object.altText", {"text": "", "decorative": true}]
+  ],
+  "chart": [
+    ["chart.title", {"text": "Neu"}], ["chart.legend", {"pos": "top"}], ["chart.legend", {"pos": "none"}], ["chart.legend", {"pos": null}], ["chart.dataLabels", {"on": true}],
+    ["chart.type", {"type": "pie"}], ["chart.type", {"type": "line"}], ["picture.size", {"width": 200}], ["object.altText", {"text": "Hallo"}]
+  ],
+  "diagram": [
+    ["picture.size", {"width": 200}], ["object.altText", {"text": "Hallo"}]
+  ],
+  "header": [
+    ["format.bold", {}], ["format.italic", {}], ["format.underline", {"style": "double"}], ["format.underline", {"style": "wave"}], ["format.strikethrough", {}], ["format.subscript", {}],
+    ["format.superscript", {}], ["format.smallCaps", {}], ["format.allCaps", {}], ["format.hidden", {}], ["format.color", {"color": "FF0000"}], ["format.highlight", {"color": "yellow"}],
+    ["format.size", {"size": 17}], ["format.font", {"name": "Arial"}], ["format.spacing", {"points": 3}], ["format.changeCase", {"mode": "upper"}], ["format.textEffects", {"shadow": true}],
+    ["review.language", {"lang": "fr-FR"}]
+  ]
+}

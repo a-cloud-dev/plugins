@@ -1,3 +1,4 @@
+mod clock;
 mod losses;
 mod notes;
 mod package;
@@ -9,6 +10,7 @@ mod twins;
 
 use serde_json::{Value, json};
 
+pub use clock::now;
 pub use losses::losses;
 pub use notes::Numbered;
 pub use quotes::{german, german_quote};
@@ -23,7 +25,7 @@ static MEMORY: talc::wasm::WasmDynamicTalc = talc::wasm::new_wasm_dynamic_alloca
 pub const MAX_FILE: usize = 96 * 1024 * 1024;
 pub const MAX_SIDE: u32 = 6000;
 
-const HOST_ONLY: &[&str] = &[
+const NOT_HERE: &[&str] = &[
     "file.open",
     "file.save",
     "file.export",
@@ -38,10 +40,12 @@ const HOST_ONLY: &[&str] = &[
     "window.",
     "python.",
     "packs.",
+    "slicer.",
+    "table.insertSlicer",
 ];
 
 pub fn reserved(id: &str) -> bool {
-    HOST_ONLY.iter().any(|prefix| id.starts_with(prefix))
+    NOT_HERE.iter().any(|prefix| id.starts_with(prefix))
 }
 
 pub fn parse(text: &str) -> Result<Value, String> {

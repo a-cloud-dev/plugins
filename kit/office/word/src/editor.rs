@@ -4,6 +4,7 @@ use office_bridge::together::Room;
 use office_bridge::{MAX_SIDE, Speller, Theme, fits, reserved};
 use serde_json::{Value, json};
 use wordcraft_engine::Session;
+use wordcraft_engine::cmd::table::split_targets;
 use wordcraft_engine::doc::Document;
 use wordcraft_engine::io::{ExportOptions, Password, open_bytes_with, save_bytes_with};
 use wordcraft_engine::layout::DocLayout;
@@ -24,6 +25,7 @@ use crate::link::FOLLOW;
 use crate::live::PLACES;
 use crate::markdown::with_pictures;
 use crate::narrow::{BOUNDS, Narrow};
+use crate::originals::{kept, needed, recalled};
 use crate::paper::GRASPS;
 use crate::press::PRESS;
 use crate::proof::{MEND, TEXTS};
@@ -45,6 +47,7 @@ fn ending(name: &str) -> String {
     name.rsplit('.').next().unwrap_or_default().to_lowercase()
 }
 
+const FEWEST_MERGED: usize = 2;
 const STEPS_OF_TYPING: &[&str] = &[INSERT, "equation.type"];
 
 pub struct Editor {
@@ -148,6 +151,7 @@ impl Editor {
             return Err(format!("{id} is not available here"));
         }
         self.lend(id);
+        recalled(&mut self.session, id);
         let quoted = (id == INSERT).then(|| self.quoted(params)).flatten();
         let before = self.session.rev();
         let capitals = self.session.prefs.autocorrect.cap_sentences;
@@ -163,6 +167,7 @@ impl Editor {
         } else {
             self.session.run(id, given)
         };
+        kept(&mut self.session, id);
         self.after_words(id, params, result.as_ref().ok(), mark);
         if id == INSERT {
             self.session.prefs.autocorrect.cap_sentences = capitals;
@@ -218,6 +223,7 @@ impl Editor {
             .iter()
             .filter(|command| !reserved(command.id))
             .filter_map(|command| (command.enabled)(&self.session).map(|_| command.id))
+            .chain((split_targets(&self.session).len() < FEWEST_MERGED).then_some("table.merge"))
             .collect()
     }
 
@@ -277,6 +283,7 @@ impl Editor {
     }
 
     pub(crate) fn save_of(&self, document: &Document, name: &str) -> Result<Vec<u8>, String> {
+        let document = &*needed(document);
         let lock = self.lock.as_ref().filter(|(kind, _)| *kind == ending(name));
         let password = lock.map(|(_, password)| password.as_str());
         let options = ExportOptions::default();

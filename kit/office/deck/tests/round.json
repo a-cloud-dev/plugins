@@ -1,0 +1,126 @@
+{
+  "derived": {
+    "animated": ["presetSubtype"],
+    "shaped": ["presetSubtype", "animations.amount", "animations.color"],
+    "chart": ["numberFormat", "yFormat", "kind.gridlines", "kind.overlap"],
+    "pie": ["numberFormat", "yFormat", "kind.gridlines", "kind.overlap"],
+    "diagram": ["diagram", "kind.child", "kind.children"]
+  },
+  "slide": [
+    ["transition.set", {"kind": "morph"}], ["transition.set", {"kind": "fade"}], ["transition.set", {"kind": "push"}], ["transition.set", {"kind": "wipe"}],
+    ["transition.set", {"kind": "split"}], ["transition.set", {"kind": "reveal"}], ["transition.set", {"kind": "cut"}], ["transition.set", {"kind": "randomBar"}],
+    ["transition.set", {"kind": "shape"}], ["transition.set", {"kind": "uncover"}], ["transition.set", {"kind": "cover"}], ["transition.set", {"kind": "flash"}],
+    ["transition.set", {"kind": "fallOver"}], ["transition.set", {"kind": "drape"}], ["transition.set", {"kind": "curtains"}], ["transition.set", {"kind": "wind"}],
+    ["transition.set", {"kind": "prestige"}], ["transition.set", {"kind": "fracture"}], ["transition.set", {"kind": "crush"}], ["transition.set", {"kind": "peelOff"}],
+    ["transition.set", {"kind": "pageCurlDouble"}], ["transition.set", {"kind": "airplane"}], ["transition.set", {"kind": "origami"}], ["transition.set", {"kind": "dissolve"}],
+    ["transition.set", {"kind": "checker"}], ["transition.set", {"kind": "blinds"}], ["transition.set", {"kind": "clock"}], ["transition.set", {"kind": "ripple"}],
+    ["transition.set", {"kind": "honeycomb"}], ["transition.set", {"kind": "glitter"}], ["transition.set", {"kind": "vortex"}], ["transition.set", {"kind": "shred"}],
+    ["transition.set", {"kind": "switch"}], ["transition.set", {"kind": "flip"}], ["transition.set", {"kind": "gallery"}], ["transition.set", {"kind": "cube"}],
+    ["transition.set", {"kind": "doors"}], ["transition.set", {"kind": "box"}], ["transition.set", {"kind": "comb"}], ["transition.set", {"kind": "zoom"}],
+    ["transition.set", {"kind": "random"}], ["transition.set", {"kind": "pan"}], ["transition.set", {"kind": "ferris"}], ["transition.set", {"kind": "conveyor"}],
+    ["transition.set", {"kind": "rotate"}], ["transition.set", {"kind": "window"}], ["transition.set", {"kind": "orbit"}], ["transition.set", {"kind": "flythrough"}],
+    ["slide.new", {}, ["paragraphs"]], ["slide.duplicate", {}], ["slide.hide", {}], ["slide.notes", {"text": "Notiz", "index": 0}, ["notesMaster"]],
+    ["slide.move", {"index": 0, "to": 1}], ["section.add", {"name": "Teil", "at": 0}], ["design.theme", {"name": "Harbor"}, ["masters.colorMap", "rawExtra"]], ["design.colors", {"name": "Sunset"}],
+    ["design.fonts", {"name": "Editorial"}], ["design.fonts", {"major": "Arial", "minor": "Georgia"}], ["design.effects", {"name": "Soft"}], ["design.variant", {"index": 1}],
+    ["design.background", {"color": "FF0000"}], ["design.hideBackgroundGraphics", {"hide": true}], ["design.slideSize", {"preset": "4:3", "scale": "ensureFit"}],
+    ["design.headerFooter", {"slideNumber": false, "footerText": "Fuß"}, ["headerFooter.footer"]], ["design.headerFooter", {"date": true}, ["headerFooter.date"]], ["insert.dateTime", {"format": "datetime1"}, ["headerFooter.date"]],
+    ["insert.wordArt", {"text": "Wow", "style": 2}], ["insert.icon", {"name": "star"}, ["geom.paths"]], ["insert.actionButton", {"kind": "next"}], ["comment.add", {"text": "Hm"}],
+    ["show.setup", {"loop": true}], ["show.setup", {"useTimings": false}], ["show.customShow", {"name": "Kurz", "slides": [0, 1]}], ["guide.add", {"defaults": true}],
+    ["transition.timing", {"index": 0, "after": 3000}], ["transition.sound", {"builtin": "chime"}]
+  ],
+  "shape": [
+    ["arrange.rotateRight", {}], ["arrange.flipHorizontal", {}], ["shape.change", {"preset": "star5"}], ["shape.fill", {"color": "FF0000"}], ["shape.fill", {"none": true}],
+    ["shape.fill", {"gradient": {"kind": "linear", "angle": 45, "stops": [[0, "accent2"], [1, "accent1"]]}}],
+    ["shape.fill", {"gradient": {"kind": "radial", "stops": [[0, "accent2"], [1, "accent1"]]}}], ["shape.fill", {"transparency": 0.5}], ["shape.line", {"width": 3}],
+    ["shape.line", {"dash": "sysDot"}], ["shape.line", {"head": "triangle", "tail": "oval"}], ["shape.line", {"none": true}], ["shape.line", {"color": "accent3"}],
+    ["shape.effects", {"shadow": "outer"}], ["shape.effects", {"shadow": "inner"}, ["innerShadow"]], ["shape.effects", {"shadow": "perspective"}],
+    ["shape.effects", {"reflection": "half"}], ["shape.effects", {"glow": {"color": "accent1", "radius": 11}}], ["shape.effects", {"softEdges": 10}],
+    ["shape.effects", {"bevel": "circle"}, ["raw3d"]], ["shape.quickStyle", {"index": 38}], ["shape.altText", {"text": "Hallo"}], ["shape.lock", {}], ["format.bold", {}],
+    ["format.italic", {}], ["format.underline", {}], ["format.strikethrough", {}], ["format.superscript", {}], ["format.highlight", {"color": "FFFF00"}],
+    ["format.color", {"color": "FF0000"}], ["format.size", {"size": 31}], ["format.font", {"family": "Inter"}], ["format.alignCenter", {}], ["format.justify", {}],
+    ["format.anchor", {"anchor": "bottom"}], ["format.autofit", {"mode": "shrink"}], ["format.autofit", {"mode": "resize"}], ["format.wrap", {"on": false}],
+    ["format.margins", {"left": 20}], ["format.columns", {"count": 2}], ["format.direction", {"dir": "rotate90"}], ["format.direction", {"dir": "stacked"}],
+    ["format.lineSpacing", {"lines": 1.5}], ["format.bullets", {"on": true, "char": "•"}], ["format.numbering", {"on": true, "scheme": "arabicPeriod"}], ["format.indent", {}],
+    ["format.textShadow", {}, ["shadow.align"]], ["format.textOutline", {"color": "FF0000", "width": 1}], ["format.textWarp", {"preset": "textWave1"}],
+    ["format.language", {"lang": "fr-FR"}], ["format.spacing", {"pt": 3}], ["format.caps", {"caps": "small"}], ["insert.hyperlink", {"url": "https://example.org"}],
+    ["shape.sizePosition", {"rot": 30}], ["shape.sizePosition", {"w": 300}], ["shape.rename", {"name": "Kasten"}], ["shape.visible", {"visible": false}],
+    ["shape.action", {"on": "click", "action": "next"}]
+  ],
+  "words": [
+    ["format.bold", {}], ["format.highlight", {"color": "FFFF00"}], ["insert.slideNumber", {}], ["format.case", {"mode": "upper"}], ["insert.symbol", {"text": "§"}], ["format.tabs", {"defaultTab": 50}]
+  ],
+  "picture": [
+    ["picture.adjust", {"brightness": 0.2, "contrast": 0.2}], ["picture.adjust", {"transparency": 0.5}], ["picture.recolor", {"preset": "grayscale"}],
+    ["picture.recolor", {"preset": "sepia"}], ["picture.crop", {"left": 0.2, "top": 0.1}], ["shape.change", {"preset": "ellipse"}], ["shape.line", {"width": 3, "color": "accent1"}],
+    ["shape.effects", {"shadow": "outer"}], ["shape.effects", {"reflection": "half"}], ["shape.altText", {"text": "Hallo"}], ["arrange.rotateRight", {}],
+    ["arrange.flipVertical", {}], ["picture.style", {"style": "simpleFrameWhite"}], ["picture.style", {"style": "beveledMatteWhite"}, ["raw3d"]],
+    ["picture.style", {"style": "metalFrame"}, ["raw3d"]], ["picture.style", {"style": "dropShadowRectangle"}], ["picture.style", {"style": "roundedDiagonalCornerWhite"}],
+    ["picture.style", {"style": "snipDiagonalCornerWhite"}], ["picture.style", {"style": "moderateFrameWhite"}], ["picture.style", {"style": "rotatedWhite"}],
+    ["picture.style", {"style": "perspectiveShadowWhite"}], ["picture.style", {"style": "softEdgeRectangle"}], ["picture.style", {"style": "doubleFrameBlack"}],
+    ["picture.style", {"style": "thickMatteBlack"}], ["picture.style", {"style": "simpleFrameBlack"}], ["picture.style", {"style": "beveledOvalBlack"}, ["raw3d"]],
+    ["picture.style", {"style": "compoundFrameBlack"}], ["picture.style", {"style": "centerShadowRectangle"}], ["picture.style", {"style": "softEdgeOval"}],
+    ["picture.style", {"style": "reflectedRoundedRectangle"}], ["picture.style", {"style": "reflectedBevelWhite"}, ["raw3d"]],
+    ["picture.style", {"style": "metalRoundedRectangle"}, ["raw3d"]], ["picture.style", {"style": "moderateFrameBlack"}], ["picture.style", {"style": "bevelRectangle"}, ["raw3d"]],
+    ["picture.style", {"style": "bevelPerspective"}, ["raw3d"]], ["picture.style", {"style": "metalOval"}, ["raw3d"]], ["picture.recolor", {"preset": "washout"}],
+    ["picture.recolor", {"preset": "bw50"}], ["picture.recolor", {"preset": "accent2Dark"}], ["picture.recolor", {"preset": "accent2Light"}],
+    ["picture.artisticEffect", {"effect": "artisticBlur"}, ["artistic.original", "fill.media"]], ["picture.artisticEffect", {"effect": "artisticPencilGrayscale"}, ["artistic.original", "fill.media"]],
+    ["picture.artisticEffect", {"effect": "artisticLineDrawing"}, ["artistic.original", "fill.media"]], ["picture.artisticEffect", {"effect": "artisticFilmGrain"}, ["artistic.original", "fill.media"]],
+    ["picture.artisticEffect", {"effect": "artisticCutout"}, ["artistic.original", "fill.media"]], ["picture.artisticEffect", {"effect": "artisticGlowEdges"}, ["artistic.original", "fill.media"]],
+    ["picture.artisticEffect", {"effect": "artisticPhotocopy"}, ["artistic.original", "fill.media"]]
+  ],
+  "animated": [
+    ["animation.timing", {"start": "withPrevious"}], ["animation.timing", {"duration": 2000, "delay": 500}], ["animation.timing", {"repeat": 3}],
+    ["animation.options", {"option": "l"}], ["animation.remove", {"index": 0}], ["animation.options", {"option": "r"}]
+  ],
+  "shaped": [
+    ["animation.add", {"effect": "appear"}], ["animation.add", {"effect": "fade"}], ["animation.add", {"effect": "fly"}], ["animation.add", {"effect": "float"}],
+    ["animation.add", {"effect": "split"}], ["animation.add", {"effect": "wipe"}], ["animation.add", {"effect": "shape"}], ["animation.add", {"effect": "wheel"}],
+    ["animation.add", {"effect": "randomBars"}], ["animation.add", {"effect": "grow"}], ["animation.add", {"effect": "zoom"}], ["animation.add", {"effect": "swivel"}],
+    ["animation.add", {"effect": "bounce"}], ["animation.add", {"effect": "blinds"}], ["animation.add", {"effect": "box"}], ["animation.add", {"effect": "checkerboard"}],
+    ["animation.add", {"effect": "circle"}, ["animations.effect", "animations.option"]], ["animation.add", {"effect": "diamond"}], ["animation.add", {"effect": "dissolve"}],
+    ["animation.add", {"effect": "peek"}], ["animation.add", {"effect": "strips"}], ["animation.add", {"effect": "expand"}], ["animation.add", {"effect": "rise"}],
+    ["animation.add", {"effect": "spinner"}], ["animation.add", {"effect": "pulse"}], ["animation.add", {"effect": "colorPulse"}], ["animation.add", {"effect": "teeter"}],
+    ["animation.add", {"effect": "spin"}, ["animations.effect", "animations.option"]], ["animation.add", {"effect": "growShrink"}, ["animations.effect", "animations.option"]],
+    ["animation.add", {"effect": "desaturate"}], ["animation.add", {"effect": "darken"}], ["animation.add", {"effect": "lighten"}], ["animation.add", {"effect": "transparency"}],
+    ["animation.add", {"effect": "objectColor"}], ["animation.add", {"effect": "complementaryColor"}], ["animation.add", {"effect": "lineColor"}],
+    ["animation.add", {"effect": "fillColor"}], ["animation.add", {"effect": "fontColor"}], ["animation.add", {"effect": "underline"}], ["animation.add", {"effect": "boldFlash"}],
+    ["animation.add", {"effect": "wave"}], ["animation.add", {"effect": "disappear"}], ["animation.add", {"effect": "fadeOut"}], ["animation.add", {"effect": "flyOut"}],
+    ["animation.add", {"effect": "floatOut"}], ["animation.add", {"effect": "splitOut"}], ["animation.add", {"effect": "wipeOut"}], ["animation.add", {"effect": "shapeOut"}],
+    ["animation.add", {"effect": "wheelOut"}], ["animation.add", {"effect": "randomBarsOut"}], ["animation.add", {"effect": "shrinkTurn"}], ["animation.add", {"effect": "zoomOut"}],
+    ["animation.add", {"effect": "swivelOut"}], ["animation.add", {"effect": "bounceOut"}], ["animation.add", {"effect": "dissolveOut"}], ["animation.add", {"effect": "blindsOut"}],
+    ["animation.add", {"effect": "boxOut"}], ["animation.add", {"effect": "checkerboardOut"}], ["animation.add", {"effect": "diamondOut"}], ["animation.add", {"effect": "peekOut"}],
+    ["animation.add", {"effect": "stripsOut"}], ["animation.add", {"effect": "sinkDown"}], ["animation.add", {"effect": "spinnerOut"}], ["animation.add", {"effect": "contract"}],
+    ["animation.add", {"effect": "lines"}], ["animation.add", {"effect": "arcs"}], ["animation.add", {"effect": "turns"}],
+    ["animation.add", {"effect": "shapes"}, ["animations.effect", "animations.option"]], ["animation.add", {"effect": "loops"}], ["animation.add", {"effect": "diagonalDownRight"}],
+    ["animation.add", {"effect": "diagonalUpRight"}], ["animation.add", {"effect": "zigzag"}], ["animation.add", {"effect": "sineWave"}], ["animation.add", {"effect": "pathWave"}],
+    ["animation.add", {"effect": "decayingWave"}], ["animation.add", {"effect": "heartbeat"}], ["animation.add", {"effect": "sCurve1"}], ["animation.add", {"effect": "sCurve2"}],
+    ["animation.add", {"effect": "stairsDown"}], ["animation.add", {"effect": "bounceRight"}], ["animation.add", {"effect": "bounceLeft"}],
+    ["animation.add", {"effect": "spiralRight"}], ["animation.add", {"effect": "spiralLeft"}], ["animation.add", {"effect": "spring"}], ["animation.add", {"effect": "funnel"}],
+    ["animation.add", {"effect": "swoosh"}], ["animation.add", {"effect": "star4"}], ["animation.add", {"effect": "star5"}], ["animation.add", {"effect": "star6"}],
+    ["animation.add", {"effect": "star8"}], ["animation.add", {"effect": "heart"}], ["animation.add", {"effect": "crescentMoon"}], ["animation.add", {"effect": "teardrop"}],
+    ["animation.add", {"effect": "football"}], ["animation.add", {"effect": "plusPath"}], ["animation.add", {"effect": "rightTriangle"}],
+    ["animation.add", {"effect": "curvedSquare"}], ["animation.add", {"effect": "figure8Horizontal"}], ["animation.add", {"effect": "figure8Vertical"}],
+    ["animation.add", {"effect": "loopDeLoop"}], ["animation.add", {"effect": "bean"}], ["animation.add", {"effect": "peanut"}], ["animation.add", {"effect": "neutron"}]
+  ],
+  "chart": [
+    ["chart.options", {"title": "Neu"}], ["chart.options", {"legend": "t"}], ["chart.options", {"legend": null}], ["chart.options", {"dataLabels": true}],
+    ["chart.options", {"gridlines": false}], ["chart.options", {"palette": "monochrome1"}], ["chart.type", {"type": "line"}], ["chart.type", {"type": "pie"}],
+    ["chart.type", {"type": "stackedBar"}], ["shape.altText", {"text": "Hallo"}], ["shape.sizePosition", {"w": 300, "h": 200}], ["arrange.sendToBack", {}]
+  ],
+  "diagram": [
+    ["smartArt.style", {"style": "subtle"}], ["smartArt.style", {"style": "intense"}], ["smartArt.style", {"style": "outline"}], ["smartArt.style", {"style": "polished"}],
+    ["smartArt.style", {"style": "inset"}], ["smartArt.style", {"style": "cartoon"}], ["smartArt.style", {"style": "powder"}], ["smartArt.style", {"style": "brick"}],
+    ["smartArt.colors", {"colors": "colorful"}], ["smartArt.layout", {"kind": "list"}], ["smartArt.addNode", {"index": 0, "position": "after", "text": "Neu"}],
+    ["smartArt.toShapes", {}, [], ["kind.child"]], ["smartArt.toText", {}], ["shape.altText", {"text": "Hallo"}]
+  ],
+  "table": [
+    ["table.style", {"style": "medium2-accent3"}, ["tableStyles"]], ["table.options", {"bandedRows": false}], ["table.options", {"firstColumn": true}], ["table.options", {"totalRow": true}],
+    ["table.borders", {"which": "all", "width": 3}], ["table.borders", {"which": "none"}], ["table.cellFill", {"color": "FF0000"}], ["table.cellAlign", {"anchor": "bottom"}],
+    ["table.cellMargins", {"preset": "wide"}], ["table.columnWidth", {"col": 0, "width": 200}], ["table.rowHeight", {"row": 0, "height": 80}], ["table.insertRowBelow", {}],
+    ["table.insertColumnRight", {}], ["table.deleteRow", {}], ["table.deleteColumn", {}], ["table.merge", {"from": [0, 0], "to": [1, 1]}], ["format.bold", {}],
+    ["format.direction", {"dir": "rotate90"}], ["format.anchor", {"anchor": "bottom"}], ["format.direction", {"dir": "rotate270"}], ["shape.altText", {"text": "Hallo"}]
+  ],
+  "pie": [
+    ["chart.options", {"palette": "monochrome1"}], ["chart.options", {"legend": "l"}], ["chart.type", {"type": "doughnut"}]
+  ]
+}

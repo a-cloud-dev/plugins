@@ -7,6 +7,7 @@ use deckcraft_engine::render::{
 use serde_json::{Value, json};
 
 use crate::Editor;
+use crate::clock::today;
 use crate::paint::whole;
 
 const SAMPLE: [u32; 2] = [56, 34];
@@ -67,7 +68,7 @@ impl Editor {
             scale,
             offset: (-x * scale, -y * scale),
             size: Some((whole(w * scale), whole(h * scale))),
-            ..RenderOpts::default()
+            ..today()
         };
         let image = match target {
             Target::Master { master } => render_layout(&document, master, None, &options),

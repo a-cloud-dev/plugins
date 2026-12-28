@@ -1,6 +1,6 @@
 import { CHART_KINDS, type ChartKind } from '../charts.ts'
 import type { Model } from '../model.ts'
-import { check, choice, firstArea, region, same, selected, send, sendAll, sheetNow, text, said, type Choices, type Make } from './send.ts'
+import { choice, firstArea, region, same, selected, send, sheetNow, text, said, type Choices, type Make } from './send.ts'
 
 const things = ({ state }: Model) => state.window?.objects.find(({ kind, id }) => kind === state.chosen?.kind && id === state.chosen.id)
 
@@ -46,19 +46,6 @@ const sparkline: Make = (model, params) => {
     start: { range: firstArea(model), location: top === bottom ? `${beside}${top + 1}` : `${beside}${top + 1}:${beside}${bottom + 1}` },
     fields: [text('range', ['Data range', 'Datenbereich']), text('location', ['Location', 'Positionsbereich'])],
     done: (values) => send(model, 'insert.sparkline', { ...values, type: params?.type ?? 'line' }),
-  }
-}
-
-const slicer: Make = async (model) => {
-  if (!model.state.status.table) return said(['Insert slicer', 'Datenschnitt einfügen'], ['A slicer needs a table. Select a cell in a table or make one first.', 'Ein Datenschnitt braucht eine Tabelle. Wähle eine Zelle in einer Tabelle oder lege eine an.'])
-  const { columns } = await region(model)
-  const names = columns.map(({ title }) => title)
-  return {
-    words: ['Insert slicer', 'Datenschnitt einfügen'],
-    submit: ['Insert', 'Einfügen'],
-    start: Object.fromEntries(names.map((name, at) => [name, at === 0])),
-    fields: names.map((name) => check(name, [name, name])),
-    done: (values) => sendAll(model, names.filter((name) => values[name]).map((column) => ['table.insertSlicer', { column }] as const)),
   }
 }
 
@@ -109,4 +96,4 @@ const accessibility: Make = async (model) => {
   }
 }
 
-export const objectDialogs: Readonly<Record<string, Make>> = { chartType, chartData, moveChart, sparkline, slicer, pivotTable, pivotChart, pivotSource, accessibility }
+export const objectDialogs: Readonly<Record<string, Make>> = { chartType, chartData, moveChart, sparkline, pivotTable, pivotChart, pivotSource, accessibility }

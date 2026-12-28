@@ -71,6 +71,13 @@ const action: Make = (model) => {
   }
 }
 
+const NUMBERS: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' }
+
+const spoken = (): { spoken: string } => {
+  const { language, region } = new Intl.Locale(document.documentElement.lang).maximize()
+  return { spoken: `${language}-${region}` }
+}
+
 const headerFooter: Make = (model) => {
   const { footer } = model.state.status
   return {
@@ -86,19 +93,19 @@ const headerFooter: Make = (model) => {
       check('all', ['Apply to all slides', 'Für alle Folien übernehmen']),
     ],
     submit: ['Apply', 'Übernehmen'],
-    done: (values) => send(model, 'design.headerFooter', values),
+    done: (values) => send(model, 'design.headerFooter', { ...values, shown: new Date().toLocaleDateString(document.documentElement.lang, NUMBERS), ...spoken() }),
   }
 }
 
 const dateTime: Make = (model) => {
   const locale = document.documentElement.lang
   const now = new Date()
-  const forms: Intl.DateTimeFormatOptions[] = [{ dateStyle: 'short' }, { dateStyle: 'full' }, { dateStyle: 'long' }, { dateStyle: 'medium' }, { month: 'long', year: 'numeric' }, { dateStyle: 'short', timeStyle: 'short' }, { timeStyle: 'short' }]
+  const forms: Intl.DateTimeFormatOptions[] = [NUMBERS, { dateStyle: 'full' }, { dateStyle: 'long' }, { dateStyle: 'medium' }, { month: 'long', year: 'numeric' }, { dateStyle: 'short', timeStyle: 'short' }, { timeStyle: 'short' }]
   return {
     words: ['Date and time', 'Datum und Uhrzeit'],
     start: { shown: now.toLocaleString(locale, forms[0]), update: false },
     fields: [choice('shown', ['Format', 'Format'], same(forms.map((form) => now.toLocaleString(locale, form)))), check('update', ['Update automatically', 'Automatisch aktualisieren'])],
-    done: ({ shown, update }) => (update ? send(model, 'insert.dateTime', { format: `datetime${[1, 2, 3, 4, 6, 8, 10][Math.max(0, forms.findIndex((form) => now.toLocaleString(locale, form) === shown))]}`, update: true }) : send(model, 'insert.symbol', { text: shown })),
+    done: ({ shown, update }) => (update ? send(model, 'insert.dateTime', { format: `datetime${[1, 2, 3, 4, 6, 8, 10][Math.max(0, forms.findIndex((form) => now.toLocaleString(locale, form) === shown))]}`, update: true, shown, ...spoken() }) : send(model, 'insert.symbol', { text: shown })),
   }
 }
 

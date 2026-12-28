@@ -12,6 +12,7 @@ use serde_json::{Value as Json, json};
 
 use crate::breaks::BREAK;
 use crate::charts::opened;
+use crate::clock;
 use crate::kept::{Source, fitted, written};
 use crate::language::{Language, lists};
 use crate::live::PLACES;
@@ -50,6 +51,7 @@ fn waits(sheet: &Sheet) -> bool {
 }
 
 fn calculated(session: &mut Session) -> Result<(), String> {
+    clock::set(session);
     let document = session.doc_mut().map_err(|error| error.to_string())?;
     if document.wb.calc.mode == CalcMode::Manual
         || !document.wb.sheets.iter().any(|sheet| waits(sheet))
@@ -175,6 +177,7 @@ impl Editor {
     }
 
     fn run_alone(&mut self, id: &str, params: &Json) -> Result<Json, String> {
+        clock::set(&mut self.session);
         if id == PLACES {
             return self.places(params);
         }

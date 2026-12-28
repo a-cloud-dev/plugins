@@ -1,4 +1,6 @@
+mod cells;
 mod clips;
+mod clock;
 mod editor;
 mod frames;
 mod gallery;
@@ -14,6 +16,7 @@ mod scene;
 mod show;
 mod status;
 mod together;
+mod tones;
 mod touch;
 mod twins;
 mod typing;
@@ -193,3 +196,6 @@ impl Engine {
             .map_err(|error| JsError::new(&error))
     }
 }
+
+#[cfg(test)]
+mod round;

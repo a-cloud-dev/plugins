@@ -47,7 +47,7 @@ export type Prim =
   | { Circle: { cx: number; cy: number; r: number; fill: Rgba | null; stroke: Stroke } }
   | { Text: { x: number; y: number; text: string; size: number; color: Rgba; bold: boolean; align: string; valign: string; rotation: number } }
 
-type ObjectKind = 'chart' | 'image' | 'shape' | 'slicer'
+type ObjectKind = 'chart' | 'image' | 'shape'
 
 type Point = readonly [number, number]
 type Ink = { colour: readonly number[] | null }
@@ -75,8 +75,6 @@ export type Thing = {
   line?: string | null
   width?: number
   text?: { size: number; bold: boolean; italic: boolean; font: string | null; color: string | null; align: string | null; anchor: string | null }
-  columns?: number
-  tiles?: readonly (readonly [value: string, shown: string, on: boolean])[]
 }
 
 export type Group = readonly [level: number, start: number, end: number, summary: number, folded: boolean]

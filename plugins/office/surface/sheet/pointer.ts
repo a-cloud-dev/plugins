@@ -2,7 +2,6 @@ import type { PointerEvent } from 'react'
 import { coalesced } from '../core/coalesced.ts'
 import type { Params } from '../core/session.ts'
 import type { Hit } from './draw/lens.ts'
-import { tileFrames } from './draw/objects.ts'
 import { breaking, filling, fillDown, growing, linesOf, moving, resizing, type Drag } from './drags.ts'
 import type { Editing } from './editing.ts'
 import { areaName, cellName, holds, LAST_COL, LAST_ROW, spanned } from './names.ts'
@@ -168,7 +167,7 @@ export class Pointer {
     this.session.choose(null)
     if (zone.kind === 'knob') return void this.fold(zone.knob.group[4], zone.knob.rows, zone.knob.group[1], zone.knob.group[2])
     if (zone.kind === 'level') return void this.session.run('data.showLevels', zone.rows ? { rows: zone.level } : { cols: zone.level })
-    if (zone.kind === 'thing') return this.thing(zone, event)
+    if (zone.kind === 'thing') return this.session.settled().then(() => this.thing(this.zone(event)))
     if (zone.kind === 'edge') this.drag = resizing(this, zone)
     else if (zone.kind === 'break') this.drag = breaking(this, zone.held)
     else if (zone.kind === 'handle') this.drag = filling(this)
@@ -242,14 +241,9 @@ export class Pointer {
     return { move: to, up: () => undefined }
   }
 
-  private thing({ hit, thing }: Extract<Zone, { kind: 'thing' }>, event: PointerEvent): void {
-    const [x, y] = [hit.x - thing.frame[0], hit.y - thing.frame[1]]
-    if (thing.kind === 'slicer' && !this.readOnly) {
-      if (y < 28 && x > thing.frame[2] - 24) return void this.session.run('slicer.clear', { slicer: thing.id })
-      const at = tileFrames(thing).findIndex((room) => x >= room.x && x <= room.x + room.width && y >= room.y && y <= room.y + room.height)
-      const tile = thing.tiles?.[at]
-      if (tile) return void this.session.run('slicer.toggle', { slicer: thing.id, value: tile[0], multi: event.ctrlKey || event.metaKey })
-    }
+  private thing(zone: Zone | null): void {
+    if (zone?.kind !== 'thing') return
+    const { hit, thing } = zone
     this.session.choose({ kind: thing.kind, id: thing.id })
     if (this.readOnly) return
     let moved = false

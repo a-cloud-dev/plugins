@@ -151,3 +151,15 @@ fn centring_a_chosen_table_reaches_the_empty_last_cell_too() -> Outcome {
     assert_eq!(text.matches("<w:jc w:val=\"center\"/>").count(), 6);
     Ok(())
 }
+
+#[test]
+fn cells_are_merged_only_where_more_than_one_is_chosen() -> Outcome {
+    let mut editor = with_table(2, 2)?;
+    let grey = |editor: &Editor| editor.disabled().to_string().contains("\"table.merge\"");
+    assert!(grey(&editor));
+    editor.run("table.selectRow", &json!({}))?;
+    assert!(!grey(&editor));
+    editor.run("table.merge", &json!({}))?;
+    assert!(grey(&editor));
+    Ok(())
+}

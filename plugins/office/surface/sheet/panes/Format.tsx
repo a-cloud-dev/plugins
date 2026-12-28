@@ -29,7 +29,6 @@ const NAMES: Readonly<Record<Thing['kind'], Words>> = {
   chart: ['Format chart', 'Diagramm formatieren'],
   image: ['Format picture', 'Grafik formatieren'],
   shape: ['Format shape', 'Form formatieren'],
-  slicer: ['Format slicer', 'Datenschnitt formatieren'],
 }
 
 type Part = { model: Model; thing: Thing }

@@ -3,6 +3,7 @@ use deckcraft_engine::render::{Image, RenderOpts, render_layout, render_slide};
 use office_bridge::MAX_SIDE;
 
 use crate::Editor;
+use crate::clock::today;
 
 fn bytes(image: &Image) -> Option<Vec<u8>> {
     (image.width > 0).then(|| image.to_straight())
@@ -21,7 +22,7 @@ impl Editor {
             editing_text: state.selection.text.as_ref().map(|text| text.shape),
             offset: (-from[0], -from[1]),
             size: Some((width, height)),
-            ..RenderOpts::default()
+            ..today()
         };
         let image = match state.selection.target {
             Target::Slides => render_slide(&state.doc, state.selection.slide, &options),
@@ -57,7 +58,7 @@ impl Editor {
         Some(RenderOpts {
             scale,
             size: Some((width, height)),
-            ..RenderOpts::default()
+            ..today()
         })
     }
 }

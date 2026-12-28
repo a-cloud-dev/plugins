@@ -2994,6 +2994,7 @@ dependencies = [
  "serde_json",
  "spellbook",
  "talc",
+ "wasm-bindgen",
  "zip",
 ]
 

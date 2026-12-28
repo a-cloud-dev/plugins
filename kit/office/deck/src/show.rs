@@ -12,6 +12,7 @@ use deckcraft_engine::render::{
 use serde_json::{Value, json};
 
 use crate::Editor;
+use crate::clock::today;
 use crate::paint::whole;
 
 struct Change {
@@ -45,7 +46,7 @@ fn options(document: &Presentation, size: [u32; 2]) -> RenderOpts<'static> {
     RenderOpts {
         scale,
         size: Some((whole(page.width * scale), whole(page.height * scale))),
-        ..RenderOpts::default()
+        ..today()
     }
 }
 

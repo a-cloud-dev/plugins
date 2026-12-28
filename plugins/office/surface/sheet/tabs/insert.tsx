@@ -60,7 +60,6 @@ export const insert = (model: Model): Tab => ({
       ],
     },
     { key: 'sparklines', words: ['Sparklines', 'Sparklines'], icon: TrendingUp, blocks: [{ big: menu('insert.sparkline', ['Sparklines', 'Sparklines'], TrendingUp, SPARKS) }] },
-    { key: 'filters', words: ['Filters', 'Filter'], icon: PanelTop, blocks: [{ big: button('ui.slicer', ['Slicer', 'Datenschnitt'], PanelTop) }] },
     { key: 'links', words: ['Links', 'Links'], icon: Link2, blocks: [{ big: button('ui.link', ['Link', 'Link'], Link2) }] },
     { key: 'comments', words: ['Comments', 'Kommentare'], icon: MessageSquarePlus, blocks: [{ big: button('ui.newComment', ['Comment', 'Kommentar'], MessageSquarePlus) }] },
     {

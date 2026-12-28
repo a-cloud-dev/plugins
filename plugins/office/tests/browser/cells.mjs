@@ -91,3 +91,32 @@ test('a double click on a sheet lets one type its name', async () => {
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })
+
+test('a series from one cell runs on to its last value', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  await at.page.keyboard.type('5')
+  await at.page.keyboard.press('ControlOrMeta+Enter')
+  await at.press('Bearbeiten')
+  await at.frame.getByRole('button', { name: 'Ausfüllen', exact: true }).last().click()
+  await at.frame.getByRole('menuitem', { name: 'Datenreihe …' }).click()
+  await at.frame.getByLabel('Endwert (optional)').fill('9')
+  await at.page.keyboard.press('Enter')
+  await at.gone()
+  const sheet = part(await savedFrom(at), 'xl/worksheets/sheet1.xml')
+  const column = [...sheet.matchAll(/<c r="A\d+"[^>]*>.*?<v>([\d.]+)<\/v>/g)].map(([, value]) => value)
+  assert.deepEqual(column, ['5', '6', '7', '8', '9'])
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})
+
+test('the time of a sheet is the time on the wall', async () => {
+  const at = await opened('blank-de.xlsx', '.cells canvas')
+  await at.page.keyboard.type('=JETZT()')
+  await at.page.keyboard.press('Enter')
+  const [, value] = part(await savedFrom(at), 'xl/worksheets/sheet1.xml').match(/<f>NOW\(\)<\/f><v>([\d.]+)</)
+  const day = 86_400_000
+  const wall = 25_569 + (Date.now() - new Date().getTimezoneOffset() * 60_000) / day
+  assert.ok(Math.abs(Number(value) - wall) * day < 120_000, `${value} is not ${wall}`)
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})

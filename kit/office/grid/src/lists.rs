@@ -1,9 +1,8 @@
 use gridcraft_engine::cmd::data::{
     filter_choices, filter_choices_params, filter_choices_selection,
 };
-use gridcraft_engine::cmd::slicer::slicer_items;
 use gridcraft_engine::core::addr::col_to_letters;
-use gridcraft_engine::model::{Sheet, Slicer, Workbook};
+use gridcraft_engine::model::Sheet;
 use gridcraft_engine::outline::{groups_with, max_level, summary_before};
 use gridcraft_engine::selection::current_region;
 use serde_json::{Value as Json, json};
@@ -24,14 +23,6 @@ pub(crate) fn readable(language: Language, text: &str) -> String {
         "TRUE" | "FALSE" => language.edited(text),
         _ => text.to_string(),
     }
-}
-
-pub(crate) fn tiles(wb: &Workbook, at: usize, slicer: &Slicer, language: Language) -> Json {
-    slicer_items(wb, at, slicer)
-        .into_iter()
-        .take(MOST_CHOICES)
-        .map(|(value, on)| json!([value, readable(language, &value), on]))
-        .collect()
 }
 
 pub(crate) fn outline(sheet: &Sheet) -> Json {

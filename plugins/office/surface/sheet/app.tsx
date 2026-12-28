@@ -62,7 +62,7 @@ function useParts(session: SheetSession, readOnly: boolean, latest: { current: {
         rim: () => latest.current?.run({ id: 'ui.headerFooter', words: ['Header and footer', 'Kopf- und Fußzeile'] }),
         link: (link) => latest.current?.run(openLink(link)),
         edit: (thing) => {
-          const name = ['Line', 'Arrow'].includes(thing.shape ?? '') ? '' : thing.shape === 'Equation' ? 'equation' : { chart: 'chartTitles', shape: 'shapeText', image: 'objectSize', slicer: '' }[thing.kind]
+          const name = ['Line', 'Arrow'].includes(thing.shape ?? '') ? '' : thing.shape === 'Equation' ? 'equation' : { chart: 'chartTitles', shape: 'shapeText', image: 'objectSize' }[thing.kind]
           if (name) latest.current?.run({ id: `ui.${name}`, words: ['Edit', 'Bearbeiten'] })
         },
       },

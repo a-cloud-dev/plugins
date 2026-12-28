@@ -1,9 +1,9 @@
 import type { Prim, Thing } from '../types.ts'
 import { DARK, fillFor, inkFor, legible, LIGHT, type Theme } from './colours.ts'
 import { drawEquation } from './equation.ts'
-import { family, PER_POINT, widthOf } from './fonts.ts'
+import { family, PER_POINT } from './fonts.ts'
 import { drawPrims } from './prims.ts'
-import { wrapped, type Room } from './text.ts'
+import { wrapped } from './text.ts'
 
 type Pen = CanvasRenderingContext2D
 type Engine = { call: <T>(method: string, ...args: unknown[]) => Promise<T> }
@@ -141,50 +141,6 @@ function drawShape(pen: Pen, thing: Thing, theme: Theme): void {
   shapeText(pen, thing, theme)
 }
 
-export const TILE = { top: 30, height: 24, gap: 3, pad: 8 }
-
-export function tileFrames({ frame, columns = 1, tiles = [] }: Thing): Room[] {
-  const wide = (frame[2] - 2 * TILE.pad - (columns - 1) * TILE.gap) / columns
-  return tiles.map((_, at) => ({ x: TILE.pad + (at % columns) * (wide + TILE.gap), y: TILE.top + Math.floor(at / columns) * (TILE.height + TILE.gap), width: wide, height: TILE.height }))
-}
-
-function drawSlicer(pen: Pen, thing: Thing, theme: Theme): void {
-  const [, , width, height] = thing.frame
-  pen.fillStyle = theme.paper
-  pen.strokeStyle = theme.line
-  pen.lineWidth = 1
-  pen.beginPath()
-  pen.roundRect(0.5, 0.5, width - 1, height - 1, 6)
-  pen.fill()
-  pen.stroke()
-  pen.clip()
-  pen.textAlign = 'left'
-  pen.fillStyle = theme.ink
-  pen.font = '600 13px Inter, system-ui, sans-serif'
-  pen.fillText(thing.title ?? '', TILE.pad, 20)
-  const some = thing.tiles?.some(([, , on]) => !on)
-  if (some) {
-    pen.fillStyle = theme.tint
-    pen.textAlign = 'right'
-    pen.fillText('×', width - TILE.pad, 20)
-    pen.textAlign = 'left'
-  }
-  const font = '12px Inter, system-ui, sans-serif'
-  tileFrames(thing).forEach((room, at) => {
-    const tile = thing.tiles?.[at]
-    if (!tile || room.y > height) return
-    pen.fillStyle = tile[2] ? theme.headOn : theme.head
-    pen.beginPath()
-    pen.roundRect(room.x, room.y, room.width, room.height, 4)
-    pen.fill()
-    pen.fillStyle = tile[2] ? theme.ink : theme.headInk
-    let text = tile[1]
-    while (text.length > 1 && widthOf(pen, font, text) > room.width - 16) text = text.slice(0, -1)
-    pen.font = font
-    pen.fillText(text, room.x + 8, room.y + 16)
-  })
-}
-
 export function drawThing(pen: Pen, thing: Thing, theme: Theme, drawings: Drawings, sheet: number, revision: number): void {
   const [, , width, height] = thing.frame
   if (thing.kind === 'chart') {
@@ -197,8 +153,7 @@ export function drawThing(pen: Pen, thing: Thing, theme: Theme, drawings: Drawin
   } else if (thing.kind === 'image') {
     const picture = drawings.picture(sheet, thing)
     if (picture) pen.drawImage(picture, 0, 0, width, height)
-  } else if (thing.kind === 'slicer') drawSlicer(pen, thing, theme)
-  else drawShape(pen, thing, theme)
+  } else drawShape(pen, thing, theme)
 }
 
 export const themeOf = (dark: boolean): Theme => (dark ? DARK : LIGHT)

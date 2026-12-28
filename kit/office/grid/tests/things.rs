@@ -24,3 +24,14 @@ fn a_thing_tells_how_it_follows_its_cells() -> Outcome {
     assert_eq!(moves(&mut editor), [json!("absolute")]);
     Ok(())
 }
+
+#[test]
+fn a_slicer_is_refused_because_the_file_would_not_hold_it() -> Outcome {
+    let mut editor = Editor::open("blank-de.xlsx", BLANK, None)?;
+    editor.run("cell.set", &json!({ "cell": "A1", "input": "Name" }))?;
+    editor.run("insert.table", &json!({ "range": "A1:A3", "header": true }))?;
+    let slicer = editor.run("table.insertSlicer", &json!({ "column": "Name" }));
+    assert!(slicer.is_err());
+    assert_eq!(moves(&mut editor), Vec::<Value>::new());
+    Ok(())
+}

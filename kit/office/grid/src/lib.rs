@@ -3,6 +3,7 @@ mod breaks;
 mod calendar;
 mod charts;
 mod clip;
+mod clock;
 mod counted;
 mod editor;
 pub mod equation;
@@ -157,3 +158,6 @@ impl Engine {
         self.editor.save(name).map_err(|error| JsError::new(&error))
     }
 }
+
+#[cfg(test)]
+mod round;

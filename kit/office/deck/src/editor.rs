@@ -7,12 +7,14 @@ use office_bridge::together::Room;
 use office_bridge::{Numbered, Speller, fits, reserved};
 use serde_json::{Value, json};
 
+use crate::clock::dated;
 use crate::frames::refuses;
 use crate::language::Language;
 use crate::outline::Stamps;
 use crate::remark::Kept;
 use crate::show::Show;
 use crate::together::Deck;
+use crate::tones::{recognised, spelled};
 use crate::touch::stepping;
 use crate::typing::Typed;
 
@@ -34,6 +36,7 @@ impl Editor {
     pub fn open(name: &str, bytes: &[u8]) -> Result<Self, String> {
         fits(bytes)?;
         let (document, damage) = open_checked(name, bytes).map_err(|error| error.to_string())?;
+        let document = recognised(document);
         if document.slides.is_empty() && !damage.slides.is_empty() {
             return Err("the slides of this file cannot be read".into());
         }
@@ -91,6 +94,9 @@ impl Editor {
     }
 
     pub(crate) fn run_alone(&mut self, id: &str, params: &Value) -> Result<Value, String> {
+        if let Some(done) = self.of_cells(id, params) {
+            return done.map(|value| json!({ "value": value, "requests": [] }));
+        }
         let value = match self.touch(id, params) {
             Some(result) => result?,
             None if reserved(id) => return Err(format!("{id} is not available here")),
@@ -99,6 +105,10 @@ impl Editor {
                 .execute(id, params)
                 .map_err(|error| error.to_string())?,
         };
+        self.date_shown(id, params)?;
+        if id == "chart.options" && params.get("palette").is_some() {
+            self.repainted(params)?;
+        }
         let requests = std::mem::take(&mut self.session.ui_requests);
         Ok(json!({ "value": value, "requests": requests }))
     }
@@ -236,12 +246,12 @@ impl Editor {
         } else {
             "pptx".into()
         };
-        let saved = save_bytes(document, &format).map_err(|error| error.to_string())?;
+        let saved = save_bytes(&spelled(document), &format).map_err(|error| error.to_string())?;
         Ok(self.numbered.back_in(saved))
     }
 
     pub fn pdf(&self, options: &Value) -> Result<Vec<u8>, String> {
         let state = self.state().ok_or("no file is open")?;
-        pdf_bytes(&state.doc, options).map_err(|error| error.to_string())
+        pdf_bytes(&dated(&state.doc), options).map_err(|error| error.to_string())
     }
 }

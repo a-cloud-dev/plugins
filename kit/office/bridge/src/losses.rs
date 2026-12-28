@@ -112,6 +112,11 @@ const KINDS: &[Kind] = &[
             "<p:cxnSp>",
         ],
     ),
+    kind(
+        "slicers",
+        &["xl/slicers/", "xl/timelines/"],
+        &["<slicer ", "<timeline "],
+    ),
     kind("animations", &["ppt/slides/slide"], &["<p:timing"]),
 ];
 
@@ -216,6 +221,26 @@ mod tests {
             ])
         );
         assert_eq!(losses(&after, &before), json!([]));
+        Ok(())
+    }
+
+    #[test]
+    fn slicers_and_timelines_that_a_save_drops_are_named() -> ZipResult<()> {
+        let before = package(&[
+            (
+                "xl/slicers/slicer1.xml",
+                "<slicers><slicer name=\"A\"/></slicers>",
+            ),
+            (
+                "xl/timelines/timeline1.xml",
+                "<timelines><timeline name=\"B\"/></timelines>",
+            ),
+        ])?;
+        let after = package(&[("xl/workbook.xml", "<workbook/>")])?;
+        assert_eq!(
+            losses(&before, &after),
+            json!([{ "kind": "slicers", "count": 2 }])
+        );
         Ok(())
     }
 
