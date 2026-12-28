@@ -1,18 +1,19 @@
+import '@a-cloud/ui/surface.css'
+import './look.css'
 import './letters.css'
-import type { SurfaceArea } from '@a-cloud/ui/surface'
-import { icon, type Glyph } from './list/icons.ts'
+import { icon, type IconName, type SurfaceArea } from '@a-cloud/ui/surface'
 import { face, isKey, made, marking } from './list/parts.ts'
 import type { ClosedLetter, LetterHead, LettersData } from './list/types.ts'
 
 type Send = (type: string, data?: string) => void
 
-function press(look: string, label: string, done: () => void, glyph?: Glyph): HTMLButtonElement {
-  const button = made('button', look, glyph ? '' : label)
+function press(look: string, label: string, done: () => void, sign?: IconName): HTMLButtonElement {
+  const button = made('button', look, sign ? '' : label)
   button.type = 'button'
-  if (glyph) {
+  if (sign) {
     button.title = label
     button.setAttribute('aria-label', label)
-    button.append(icon(glyph))
+    button.append(icon(sign))
   }
   button.addEventListener('click', done)
   return button
@@ -24,8 +25,8 @@ function closedOf(letter: ClosedLetter, marked: string[], send: Send): HTMLEleme
   const name = made('span', 'name', letter.name)
   if (letter.draft) name.append(made('span', 'draft', letter.draft))
   const when = made('span', 'when')
-  if (letter.files) when.append(icon('clip'))
-  if (letter.starred) when.append(icon('star'))
+  if (letter.files) when.append(icon('paperclip', { size: 14 }))
+  if (letter.starred) when.append(icon('star', { size: 14 }))
   when.append(letter.when)
   const lead = made('span', 'lead')
   lead.append(...marking(letter.preview, marked))
@@ -41,17 +42,17 @@ function leaveOf(leave: NonNullable<LetterHead['leave']>, send: Send, follow: (l
 function headOf(head: LetterHead, send: Send, follow: (link: string) => void): HTMLElement {
   const line = made('div', 'head')
   const name = made('h3', 'name', head.name)
-  const facts = press('facts', '', () => send('facts'))
+  const facts = press('facts ac-opens', '', () => send('facts'))
   facts.setAttribute('aria-expanded', String(head.open))
-  facts.append(made('span', '', `${head.when} · ${head.to}`), icon(head.open ? 'up' : 'down'))
+  facts.append(made('span', '', `${head.when} · ${head.to}`))
   const who = made('div', 'who')
   const { leave } = head
   who.append(name, ' ', made('span', 'address', head.address), ...(leave ? [leaveOf(leave, send, follow)] : []), facts)
   const acts = made('div', 'acts')
   if (head.leaving) acts.append(made('span', 'leaving', head.leaving))
-  const star = press('sign star', head.star, () => send('star'), 'star')
+  const star = press('ac-icon-button ac-large star', head.star, () => send('star'), 'star')
   star.setAttribute('aria-pressed', String(head.starred))
-  acts.append(star, press('sign', head.answer, () => send('answer'), 'answer'))
+  acts.append(star, press('ac-icon-button ac-large', head.answer, () => send('answer'), 'reply'))
   line.append(face(head.face), who, acts)
   return line
 }

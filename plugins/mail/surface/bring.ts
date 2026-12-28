@@ -1,3 +1,4 @@
+import '@a-cloud/ui/surface.css'
 import './bring.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { Carrier } from './bring/carrier.ts'
@@ -12,6 +13,7 @@ export default function draw(surface: SurfaceArea<BringData>): void {
   const field = document.createElement('input')
   area.className = 'area'
   button.type = 'button'
+  button.className = 'ac-button'
   button.textContent = words.choose
   hint.textContent = words.drop
   trouble.className = 'trouble'

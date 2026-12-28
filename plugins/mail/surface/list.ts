@@ -1,3 +1,5 @@
+import '@a-cloud/ui/surface.css'
+import './look.css'
 import './list.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { hearHold } from './list/hold.ts'

@@ -1,3 +1,5 @@
+import '@a-cloud/ui/surface.css'
+import './look.css'
 import './tiles.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import type { Tile, TilesData } from './list/types.ts'

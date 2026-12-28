@@ -10,7 +10,7 @@ export const made = <K extends keyof HTMLElementTagNameMap>(name: K, look: strin
 }
 
 export function tagged(label: { name: string; colour: string }): HTMLElement {
-  const tag = made('span', 'label', label.name)
+  const tag = made('span', 'ac-chip ac-tinted label', label.name)
   tag.style.setProperty('--tone', `var(--signal-${label.colour}, var(--muted-foreground))`)
   return tag
 }

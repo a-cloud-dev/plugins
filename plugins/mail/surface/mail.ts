@@ -1,3 +1,5 @@
+import '@a-cloud/ui/surface.css'
+import './look.css'
 import './mail.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { drawBlocks, hasOwnLook, type Hands } from './mail/blocks.ts'
