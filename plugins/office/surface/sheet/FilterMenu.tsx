@@ -51,18 +51,18 @@ export function FilterMenu({ model, col, anchor, onClose }: { model: Model; col:
           <Filter size={16} aria-hidden /> <span>{say(['Custom filter…', 'Eigener Filter …'])}</span>
         </button>
         <hr />
-        <input type="search" value={wanted} placeholder={say(['Search', 'Suchen'])} aria-label={say(['Search the values', 'Werte durchsuchen'])} onChange={(event) => setWanted(event.currentTarget.value)} onKeyDown={(event) => event.key === 'Enter' && apply()} />
+        <input type="search" className="ac-field" value={wanted} placeholder={say(['Search', 'Suchen'])} aria-label={say(['Search the values', 'Werte durchsuchen'])} onChange={(event) => setWanted(event.currentTarget.value)} onKeyDown={(event) => event.key === 'Enter' && apply()} />
         <ul>
           <li>
             <label>
-              <input type="checkbox" checked={all} onChange={(event) => set(listed.map(({ index }) => index), event.currentTarget.checked)} />
+              <input type="checkbox" className="ac-checkbox" checked={all} onChange={(event) => set(listed.map(({ index }) => index), event.currentTarget.checked)} />
               {wanted ? say(['(All found)', '(Alle gefundenen)']) : say(['(Select all)', '(Alles auswählen)'])}
             </label>
           </li>
           {listed.slice(0, SHOWN).map(({ text, index }) => (
             <li key={index}>
               <label>
-                <input type="checkbox" checked={checked[index] ?? false} onChange={(event) => set([index], event.currentTarget.checked)} />
+                <input type="checkbox" className="ac-checkbox" checked={checked[index] ?? false} onChange={(event) => set([index], event.currentTarget.checked)} />
                 {text}
               </label>
             </li>
@@ -70,10 +70,10 @@ export function FilterMenu({ model, col, anchor, onClose }: { model: Model; col:
         </ul>
         {listed.length > SHOWN || held.more ? <p className="soft">{say(['Search to see more values', 'Weitere Werte über die Suche'])}</p> : null}
         <footer>
-          <button type="button" onClick={onClose}>
+          <button type="button" className="ac-button" onClick={onClose}>
             {say(['Cancel', 'Abbrechen'])}
           </button>
-          <button type="button" className="filled" disabled={!checked.some(Boolean)} onClick={apply}>
+          <button type="button" className="ac-button ac-filled" disabled={!checked.some(Boolean)} onClick={apply}>
             {say(['Apply', 'Anwenden'])}
           </button>
         </footer>

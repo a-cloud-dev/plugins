@@ -21,7 +21,7 @@ export function Watched({ model, onClose }: { model: Model; onClose: () => void 
   return (
     <Pane words={['Watch window', 'Überwachungsfenster']} onClose={onClose}>
       {readOnly ? null : (
-        <button type="button" onClick={() => void change({ add: here })}>
+        <button type="button" className="ac-button" onClick={() => void change({ add: here })}>
           <Plus size={15} aria-hidden /> {say([`Watch ${cell.name}`, `${cell.name} überwachen`])}
         </button>
       )}
@@ -35,7 +35,7 @@ export function Watched({ model, onClose }: { model: Model; onClose: () => void 
               {held.formula ? <span>{held.formula}</span> : null}
             </button>
             {readOnly ? null : (
-              <button type="button" className="control small" aria-label={say([`Stop watching ${held.cell}`, `${held.cell} nicht mehr überwachen`])} onClick={() => void change({ remove: held.cell })}>
+              <button type="button" className="ac-icon-button" aria-label={say([`Stop watching ${held.cell}`, `${held.cell} nicht mehr überwachen`])} onClick={() => void change({ remove: held.cell })}>
                 <Trash2 size={15} aria-hidden />
               </button>
             )}

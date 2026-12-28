@@ -22,7 +22,7 @@ function Position({ value, label, onChange }: { value: number; label: string; on
     const read = fromShown(next, 'length')
     if (read !== null) onChange(read)
   }
-  return <input type="text" inputMode="decimal" aria-label={label} value={text} onChange={(event) => typed(event.currentTarget.value)} />
+  return <input type="text" className="ac-field" inputMode="decimal" aria-label={label} value={text} onChange={(event) => typed(event.currentTarget.value)} />
 }
 
 function Stops({ held, onChange }: { held: readonly TabStop[]; onChange: (stops: TabStop[]) => void }) {
@@ -40,13 +40,13 @@ function Stops({ held, onChange }: { held: readonly TabStop[]; onChange: (stops:
       {rows.map(({ key, stop }) => (
         <div key={key} role="group" aria-label={say([`Tab stop at ${toShown(stop.pos, 'length')} cm`, `Tabstopp bei ${toShown(stop.pos, 'length')} cm`])}>
           <Position value={stop.pos} label={say(['Position in cm', 'Position in cm'])} onChange={(pos) => put(key, { pos })} />
-          <select aria-label={say(['Alignment', 'Ausrichtung'])} value={stop.align} onChange={(event) => put(key, { align: event.currentTarget.value as TabStop['align'] })}>
+          <select className="ac-field" aria-label={say(['Alignment', 'Ausrichtung'])} value={stop.align} onChange={(event) => put(key, { align: event.currentTarget.value as TabStop['align'] })}>
             {KINDS.map(([kind, words]) => <option key={kind} value={kind}>{say(words)}</option>)}
           </select>
-          <select aria-label={say(['Leader', 'Füllzeichen'])} value={stop.leader} onChange={(event) => put(key, { leader: event.currentTarget.value as TabLeader })}>
+          <select className="ac-field" aria-label={say(['Leader', 'Füllzeichen'])} value={stop.leader} onChange={(event) => put(key, { leader: event.currentTarget.value as TabLeader })}>
             {LEADERS.map(([leader, words]) => <option key={leader} value={leader}>{say(words)}</option>)}
           </select>
-          <button type="button" className="icon" aria-label={say(['Remove', 'Entfernen'])} title={say(['Remove', 'Entfernen'])} onClick={() => change(rows.filter((row) => row.key !== key))}>
+          <button type="button" className="ac-icon-button" aria-label={say(['Remove', 'Entfernen'])} title={say(['Remove', 'Entfernen'])} onClick={() => change(rows.filter((row) => row.key !== key))}>
             <X size={14} aria-hidden />
           </button>
         </div>

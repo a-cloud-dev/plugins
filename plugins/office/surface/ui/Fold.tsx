@@ -40,7 +40,7 @@ export function Picked({ words, value, options, long, onChoose }: { words: Words
   return (
     <label className={long ? 'asked' : 'line'}>
       <span>{say(words)}</span>
-      <select value={value} onChange={(event) => onChoose(event.currentTarget.value)}>
+      <select className="ac-field" value={value} onChange={(event) => onChoose(event.currentTarget.value)}>
         {options.some(([key]) => key === value) ? null : <option value={value} />}
         {options.map(([key, name]) => (
           <option key={key} value={key}>

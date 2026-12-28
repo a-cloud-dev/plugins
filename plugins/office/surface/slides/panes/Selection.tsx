@@ -13,7 +13,7 @@ function Row({ model, thing }: { model: Model; thing: Thing }) {
   const locked = state.view.shapes.find(({ id }) => id === thing.id)?.locked ?? thing.locked === true
   const name = say(thingWords(thing))
   const act = (words: Words, Icon: typeof Eye, run: () => void) => (
-    <button type="button" className="control small" title={say(words)} aria-label={`${say(words)}: ${name}`} disabled={readOnly} onClick={run}>
+    <button type="button" className="ac-icon-button" title={say(words)} aria-label={`${say(words)}: ${name}`} disabled={readOnly} onClick={run}>
       <Icon size={14} aria-hidden />
     </button>
   )
@@ -24,7 +24,7 @@ function Row({ model, thing }: { model: Model; thing: Thing }) {
   return (
     <li className={thing.hidden ? 'gone' : undefined}>
       {renaming ? (
-        <input autoFocus defaultValue={name} aria-label={say(['Name', 'Name'])} onBlur={(event) => rename(event.currentTarget.value)} onKeyDown={(event) => (event.stopPropagation(), event.key === 'Enter' ? event.currentTarget.blur() : event.key === 'Escape' && setRenaming(false))} />
+        <input className="ac-field" autoFocus defaultValue={name} aria-label={say(['Name', 'Name'])} onBlur={(event) => rename(event.currentTarget.value)} onKeyDown={(event) => (event.stopPropagation(), event.key === 'Enter' ? event.currentTarget.blur() : event.key === 'Escape' && setRenaming(false))} />
       ) : (
         <button type="button" className="entry" aria-pressed={chosen} onClick={(event) => void session.run('edit.select', { ids: [thing.id], toggle: event.ctrlKey || event.metaKey })} onDoubleClick={() => readOnly || setRenaming(true)}>
           {name}
@@ -45,17 +45,17 @@ export function Selection({ model, onClose }: { model: Model; onClose: () => voi
   return (
     <Pane words={['Selection', 'Auswahl']} onClose={onClose}>
       {readOnly ? null : (
-        <div className="line tools">
-          <button type="button" onClick={() => all(true)}>
+        <div className="line">
+          <button type="button" className="ac-button" onClick={() => all(true)}>
             {say(['Show all', 'Alle anzeigen'])}
           </button>
-          <button type="button" onClick={() => all(false)}>
+          <button type="button" className="ac-button" onClick={() => all(false)}>
             {say(['Hide all', 'Alle ausblenden'])}
           </button>
-          <button type="button" className="control small" disabled={none} aria-label={say(['Bring forward', 'Nach vorne'])} onClick={() => void session.run('arrange.bringForward')}>
+          <button type="button" className="ac-icon-button" disabled={none} aria-label={say(['Bring forward', 'Nach vorne'])} onClick={() => void session.run('arrange.bringForward')}>
             <ArrowUp size={15} aria-hidden />
           </button>
-          <button type="button" className="control small" disabled={none} aria-label={say(['Send backward', 'Nach hinten'])} onClick={() => void session.run('arrange.sendBackward')}>
+          <button type="button" className="ac-icon-button" disabled={none} aria-label={say(['Send backward', 'Nach hinten'])} onClick={() => void session.run('arrange.sendBackward')}>
             <ArrowDown size={15} aria-hidden />
           </button>
         </div>

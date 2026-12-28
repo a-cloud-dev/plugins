@@ -32,11 +32,11 @@ export function Functions({ model, onClose }: { model: Model; onClose: () => voi
       >
         <label>
           <span>{say(['Search', 'Suchen'])}</span>
-          <input ref={field} type="search" value={wanted} onChange={(event) => (setWanted(event.currentTarget.value), setChosen(null))} />
+          <input ref={field} type="search" className="ac-field" value={wanted} onChange={(event) => (setWanted(event.currentTarget.value), setChosen(null))} />
         </label>
         <label>
           <span>{say(['Category', 'Kategorie'])}</span>
-          <select value={category} onChange={(event) => setCategory(event.currentTarget.value)}>
+          <select className="ac-field" value={category} onChange={(event) => setCategory(event.currentTarget.value)}>
             <option value="">{say(['All', 'Alle'])}</option>
             {categories.map((key) => (
               <option key={key} value={key}>
@@ -49,7 +49,7 @@ export function Functions({ model, onClose }: { model: Model; onClose: () => voi
           <div className="known">
             <code>{chosen.signature}</code>
             <p lang="en">{chosen.description}</p>
-            <button type="submit">{say(['Insert', 'Einfügen'])}</button>
+            <button type="submit" className="ac-button">{say(['Insert', 'Einfügen'])}</button>
           </div>
         ) : null}
       </Form>

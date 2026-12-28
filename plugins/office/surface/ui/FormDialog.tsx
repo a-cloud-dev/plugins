@@ -36,6 +36,7 @@ function NumberField({ field, value, onChange }: FieldProps & { field: Extract<F
     <span className="number">
       <input
         type="text"
+        className="ac-field"
         inputMode="decimal"
         role="spinbutton"
         aria-valuenow={value === null ? undefined : Number(value)}
@@ -71,10 +72,10 @@ function FieldInput({ field, value, onChange }: FieldProps) {
     case 'fact':
       return <output>{toRead(value)}</output>
     case 'text':
-      return field.long ? <textarea rows={4} value={String(value ?? '')} onChange={(event) => onChange(event.currentTarget.value)} /> : <input type={field.secret ? 'password' : 'text'} autoComplete={field.secret ? 'new-password' : undefined} value={String(value ?? '')} placeholder={field.hint && say(field.hint)} list={field.suggestions && `list-${field.key}`} onChange={(event) => onChange(event.currentTarget.value)} />
+      return field.long ? <textarea className="ac-field" rows={4} value={String(value ?? '')} onChange={(event) => onChange(event.currentTarget.value)} /> : <input className="ac-field" type={field.secret ? 'password' : 'text'} autoComplete={field.secret ? 'new-password' : undefined} value={String(value ?? '')} placeholder={field.hint && say(field.hint)} list={field.suggestions && `list-${field.key}`} onChange={(event) => onChange(event.currentTarget.value)} />
     case 'choice':
       return (
-        <select value={String(value ?? '')} onChange={(event) => onChange(event.currentTarget.value)}>
+        <select className="ac-field" value={String(value ?? '')} onChange={(event) => onChange(event.currentTarget.value)}>
           {field.options.every(([key]) => key !== String(value ?? '')) ? <option value="" /> : null}
           {field.options.map(([key, words]) => (
             <option key={key} value={key}>
@@ -84,7 +85,7 @@ function FieldInput({ field, value, onChange }: FieldProps) {
         </select>
       )
     case 'check':
-      return <input type="checkbox" checked={value === true} onChange={(event) => onChange(event.currentTarget.checked)} />
+      return <input type="checkbox" className="ac-checkbox" checked={value === true} onChange={(event) => onChange(event.currentTarget.checked)} />
     case 'own':
       return field.draw(value, onChange)
     case 'colour':

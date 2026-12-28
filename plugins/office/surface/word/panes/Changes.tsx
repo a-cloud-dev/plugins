@@ -42,10 +42,10 @@ export function Changes({ model, readOnly, onClose }: { model: Model; readOnly: 
             </p>
             {readOnly ? null : (
               <footer>
-                <button type="button" onClick={() => void decide(change, 'review.accept')}>
+                <button type="button" className="ac-button" onClick={() => void decide(change, 'review.accept')}>
                   <Check size={14} aria-hidden /> {say(['Accept', 'Annehmen'])}
                 </button>
-                <button type="button" onClick={() => void decide(change, 'review.reject')}>
+                <button type="button" className="ac-button" onClick={() => void decide(change, 'review.reject')}>
                   <X size={14} aria-hidden /> {say(['Reject', 'Ablehnen'])}
                 </button>
               </footer>

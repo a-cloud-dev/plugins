@@ -53,10 +53,10 @@ function Thread({ model, remark }: { model: Model; remark: Remark }) {
       {readOnly ? null : (
         <footer>
           <Reply onSend={(text) => void act('comment.reply', { text })} />
-          <button type="button" className="control small" aria-label={again} title={again} onClick={() => void act('comment.resolve', { resolved: !remark.resolved })}>
+          <button type="button" className="ac-icon-button" aria-label={again} title={again} onClick={() => void act('comment.resolve', { resolved: !remark.resolved })}>
             {remark.resolved ? <Undo2 size={15} aria-hidden /> : <Check size={15} aria-hidden />}
           </button>
-          <button type="button" className="control small" aria-label={say(['Delete', 'Löschen'])} title={say(['Delete', 'Löschen'])} onClick={() => void act('comment.delete')}>
+          <button type="button" className="ac-icon-button" aria-label={say(['Delete', 'Löschen'])} title={say(['Delete', 'Löschen'])} onClick={() => void act('comment.delete')}>
             <Trash2 size={15} aria-hidden />
           </button>
         </footer>
@@ -75,7 +75,7 @@ export function Comments({ model, onClose }: { model: Model; onClose: () => void
       {model.readOnly ? null : remark !== null ? (
         <Draft text={remark.text} isGone={held?.gone ?? false} onChange={(text) => model.change({ remark: text === null ? null : { ...remark, text } })} onHere={() => model.change({ remark: moveHere(model.session, remark) })} onSend={(text) => send(model, 'surface.remark', { text })} />
       ) : (
-        <button type="button" onClick={() => model.run({ id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'] })}>
+        <button type="button" className="ac-button" onClick={() => model.run({ id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'] })}>
           <MessageSquarePlus size={15} aria-hidden /> {say(['New comment', 'Neuer Kommentar'])}
         </button>
       )}

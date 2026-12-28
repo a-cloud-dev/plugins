@@ -59,7 +59,7 @@ export function DataGrid({ rows, onChange, list = false, column = ['Series', 'Da
               ))}
               <td>
                 {row && rows.length > 2 ? (
-                  <button type="button" className="control small" aria-label={say(['Remove row', 'Zeile entfernen'])} onClick={() => remove(row, null)}>
+                  <button type="button" className="ac-icon-button" aria-label={say(['Remove row', 'Zeile entfernen'])} onClick={() => remove(row, null)}>
                     ×
                   </button>
                 ) : null}
@@ -71,7 +71,7 @@ export function DataGrid({ rows, onChange, list = false, column = ['Series', 'Da
               {rows[0]?.map((_, col) => (
                 <td key={col}>
                   {col || list ? (
-                    <button type="button" className="control small" aria-label={say(['Remove column', 'Spalte entfernen'])} onClick={() => remove(null, col)}>
+                    <button type="button" className="ac-icon-button" aria-label={say(['Remove column', 'Spalte entfernen'])} onClick={() => remove(null, col)}>
                       ×
                     </button>
                   ) : null}
@@ -82,10 +82,10 @@ export function DataGrid({ rows, onChange, list = false, column = ['Series', 'Da
         </tbody>
       </table>
       <p>
-        <button type="button" onClick={() => put(rows.length, 0, [['']])}>
+        <button type="button" className="ac-button" onClick={() => put(rows.length, 0, [['']])}>
           <Plus size={14} aria-hidden /> {say(['Row', 'Zeile'])}
         </button>
-        <button type="button" onClick={() => put(0, wide, [['']])}>
+        <button type="button" className="ac-button" onClick={() => put(0, wide, [['']])}>
           <Plus size={14} aria-hidden /> {say(column)}
         </button>
       </p>

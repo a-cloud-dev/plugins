@@ -28,6 +28,7 @@ export function Amount({ words, value, unit, step, least, id = 'ui.amount', onCh
     <label className="amount">
       <span>{say(words)}</span>
       <input
+        className="ac-field"
         role="spinbutton"
         inputMode="decimal"
         aria-valuenow={value}

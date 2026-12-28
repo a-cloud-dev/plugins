@@ -4,7 +4,7 @@ import { browser, opened, savedFrom, server, test } from './opened.mjs'
 import { part } from './zip.mjs'
 
 const CONFIRM = {
-  click: ({ frame }) => frame.locator('.dialog .filled').click(),
+  click: ({ frame }) => frame.locator('.dialog .ac-filled').click(),
   enter: async ({ frame, page }) => {
     await frame.locator('.dialog input').first().focus()
     await page.keyboard.press('Enter')
@@ -106,7 +106,7 @@ test('a style takes a colour chosen inside its window', async () => {
   await frame.getByRole('button', { name: 'Mehr zu Überschrift 1' }).click()
   await frame.getByRole('menuitem', { name: 'Ändern …' }).click()
   await frame.locator('.dialog').getByLabel('Farbe', { exact: true }).fill('#00b050')
-  await frame.locator('.dialog .filled').click()
+  await frame.locator('.dialog .ac-filled').click()
   await at.gone()
   await frame.locator('.styles .entry span[style*="rgb(0, 176, 80)"]', { hasText: 'Überschrift 1' }).waitFor()
   assert.deepEqual(at.refused, [])
@@ -121,7 +121,7 @@ for (const view of ['Normal', 'Seitenlayout']) {
     await at.frame.locator(`.panel [aria-pressed=true]`, { hasText: view }).waitFor()
     await at.page.keyboard.press('ControlOrMeta+g')
     await at.frame.locator('.dialog input').first().fill('A10')
-    await at.frame.locator('.dialog .filled').click()
+    await at.frame.locator('.dialog .ac-filled').click()
     await at.frame.locator('.formula-bar input[value="A10"]').waitFor()
     for (let step = 0; step < 90; step += 1) await at.page.keyboard.press('ArrowDown')
     await at.frame.locator('.formula-bar input[value="A100"]').waitFor()
@@ -213,7 +213,7 @@ test('a chart takes its title where it stands and its type from the menu', async
   })
   await at.frame.getByRole('menuitem', { name: /Diagrammtyp/ }).click()
   await at.frame.locator('.dialog select').selectOption('pie')
-  await at.frame.locator('.dialog .filled').click()
+  await at.frame.locator('.dialog .ac-filled').click()
   await at.gone()
   const file = await savedFrom(at)
   const chart = part(file, 'xl/charts/chart1.xml')

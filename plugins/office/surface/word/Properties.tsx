@@ -24,7 +24,7 @@ export function Properties({ session, readOnly }: { session: WordSession; readOn
       {readOnly ? null : (
         <section>
           <h3>{say(['Before you hand it on', 'Bevor du es weitergibst'])}</h3>
-          <button type="button" className="outlined" onClick={() => host.run({ id: 'ui.inspect', words: ['Inspect document', 'Dokument prüfen'] })}>
+          <button type="button" className="ac-button" onClick={() => host.run({ id: 'ui.inspect', words: ['Inspect document', 'Dokument prüfen'] })}>
             <ScanSearch size={18} strokeWidth={1.75} aria-hidden />
             {say(['Inspect document', 'Dokument prüfen'])}
           </button>

@@ -9,4 +9,3 @@
 .options li { padding: 2px 4px 2px 10px; }
 .options li + li { border-top: 1px solid var(--border); }
 .options li span { overflow-wrap: anywhere; }
-.swap button { display: grid; place-items: center; width: 32px; height: 28px; }

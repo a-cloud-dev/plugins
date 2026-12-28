@@ -50,7 +50,7 @@ export function FindPane({ session, replacing, readOnly, onReplacing, onClose }:
     <aside className="pane" aria-label={say(['Find and replace', 'Suchen und Ersetzen'])} onKeyDown={(event) => event.key === 'Escape' && onClose()}>
       <header>
         <h2>{replacing ? say(['Find and replace', 'Suchen und Ersetzen']) : say(['Find', 'Suchen'])}</h2>
-        <button type="button" className="control small" aria-label={say(['Close', 'Schließen'])} onClick={onClose}>
+        <button type="button" className="ac-icon-button" aria-label={say(['Close', 'Schließen'])} onClick={onClose}>
           <X size={16} aria-hidden />
         </button>
       </header>
@@ -61,14 +61,14 @@ export function FindPane({ session, replacing, readOnly, onReplacing, onClose }:
       >
         <label>
           <span>{say(['Find', 'Suchen nach'])}</span>
-          <input ref={field} type="search" value={text} onChange={(event) => setText(event.currentTarget.value)} />
+          <input ref={field} type="search" className="ac-field" value={text} onChange={(event) => setText(event.currentTarget.value)} />
         </label>
         <div className="line">
           <output>{replaced !== null ? say([`${replaced} replaced`, `${replaced} ersetzt`]) : count === null ? '' : say([`${count} found`, `${count} gefunden`])}</output>
-          <button type="button" className="control small" aria-label={say(['Previous', 'Vorheriger Treffer'])} disabled={!count} onClick={() => void next(true)}>
+          <button type="button" className="ac-icon-button" aria-label={say(['Previous', 'Vorheriger Treffer'])} disabled={!count} onClick={() => void next(true)}>
             <ChevronUp size={16} aria-hidden />
           </button>
-          <button type="submit" className="control small" aria-label={say(['Next', 'Nächster Treffer'])} disabled={!text || count === 0}>
+          <button type="submit" className="ac-icon-button" aria-label={say(['Next', 'Nächster Treffer'])} disabled={!text || count === 0}>
             <ChevronDown size={16} aria-hidden />
           </button>
         </div>

@@ -14,7 +14,7 @@ export function Names({ model, onClose }: { model: Model; onClose: () => void })
   return (
     <Pane words={['Name manager', 'Namens-Manager']} onClose={onClose}>
       {readOnly ? null : (
-        <button type="button" onClick={() => model.run({ id: 'ui.defineName', words: ['New name', 'Neuer Name'] })}>
+        <button type="button" className="ac-button" onClick={() => model.run({ id: 'ui.defineName', words: ['New name', 'Neuer Name'] })}>
           <Plus size={15} aria-hidden /> {say(['New name', 'Neuer Name'])}
         </button>
       )}
@@ -29,10 +29,10 @@ export function Names({ model, onClose }: { model: Model; onClose: () => void })
             </button>
             {readOnly ? null : (
               <>
-                <button type="button" className="control small" aria-label={say([`Edit ${held.name}`, `${held.name} bearbeiten`])} onClick={() => model.run({ id: 'ui.defineName', params: { held }, words: ['Edit name', 'Namen bearbeiten'] })}>
+                <button type="button" className="ac-icon-button" aria-label={say([`Edit ${held.name}`, `${held.name} bearbeiten`])} onClick={() => model.run({ id: 'ui.defineName', params: { held }, words: ['Edit name', 'Namen bearbeiten'] })}>
                   <Pencil size={15} aria-hidden />
                 </button>
-                <button type="button" className="control small" aria-label={say([`Delete ${held.name}`, `${held.name} löschen`])} onClick={() => void session.run('formulas.deleteName', { name: held.name, scope: held.scope })}>
+                <button type="button" className="ac-icon-button" aria-label={say([`Delete ${held.name}`, `${held.name} löschen`])} onClick={() => void session.run('formulas.deleteName', { name: held.name, scope: held.scope })}>
                   <Trash2 size={15} aria-hidden />
                 </button>
               </>

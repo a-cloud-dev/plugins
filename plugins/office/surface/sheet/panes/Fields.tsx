@@ -39,7 +39,7 @@ const SORTS: readonly (readonly [string, Words])[] = [
 function Pick({ label, value, options, onChoose }: { label: Words; value: string; options: readonly (readonly [string, Words])[]; onChoose: (value: string) => void }) {
   const say = useWords()
   return (
-    <select aria-label={say(label)} value={value} onChange={(event) => onChoose(event.currentTarget.value)}>
+    <select className="ac-field" aria-label={say(label)} value={value} onChange={(event) => onChoose(event.currentTarget.value)}>
       {options.map(([key, words]) => (
         <option key={key} value={key}>
           {say(words)}
@@ -60,7 +60,7 @@ function Item({ area, held, report, act }: { area: Area; held: Placed; report: R
       <header>
         <b>{name}</b>
         <Pick label={['Move to', 'Verschieben nach']} value={area} options={AREAS} onChoose={(to) => act('pivot.moveField', { field: name, from: area, to })} />
-        <button type="button" className="control small" aria-label={say([`Remove ${name}`, `${name} entfernen`])} onClick={() => act('pivot.removeField', { field: name, area })}>
+        <button type="button" className="ac-icon-button" aria-label={say([`Remove ${name}`, `${name} entfernen`])} onClick={() => act('pivot.removeField', { field: name, area })}>
           <X size={14} aria-hidden />
         </button>
       </header>
@@ -107,7 +107,7 @@ export function Fields({ model, onClose }: { model: Model; onClose: () => void }
         {report.fields.map(({ name, numeric, areas }) => (
           <li key={name} draggable={!readOnly} onDragStart={(event) => event.dataTransfer.setData('text/plain', JSON.stringify({ field: name }))}>
             <label className="check">
-              <input type="checkbox" checked={areas.length > 0} disabled={readOnly} onChange={() => (areas.length ? act('pivot.removeField', { field: name }) : act('pivot.addField', { field: name, area: numeric ? 'values' : 'rows' }))} />
+              <input type="checkbox" className="ac-checkbox" checked={areas.length > 0} disabled={readOnly} onChange={() => (areas.length ? act('pivot.removeField', { field: name }) : act('pivot.addField', { field: name, area: numeric ? 'values' : 'rows' }))} />
               <span>{name}</span>
             </label>
           </li>

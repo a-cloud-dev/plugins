@@ -23,7 +23,7 @@ function Reply({ model, comment }: { model: Model; comment: Comment }) {
         setText('')
       }}
     >
-      <input value={text} placeholder={say(['Reply', 'Antworten'])} aria-label={say(['Reply', 'Antworten'])} onChange={(event) => setText(event.currentTarget.value)} />
+      <input className="ac-field" value={text} placeholder={say(['Reply', 'Antworten'])} aria-label={say(['Reply', 'Antworten'])} onChange={(event) => setText(event.currentTarget.value)} />
     </Form>
   )
 }
@@ -46,10 +46,10 @@ function Thread({ model, comment, replies, readOnly }: { model: Model; comment: 
       {readOnly ? null : (
         <footer>
           <Reply model={model} comment={comment} />
-          <button type="button" className="control small" aria-label={comment.resolved ? say(['Open again', 'Wieder öffnen']) : say(['Resolve', 'Erledigt'])} title={comment.resolved ? say(['Open again', 'Wieder öffnen']) : say(['Resolve', 'Erledigt'])} onClick={() => act('review.resolveComment', { id: comment.id })}>
+          <button type="button" className="ac-icon-button" aria-label={comment.resolved ? say(['Open again', 'Wieder öffnen']) : say(['Resolve', 'Erledigt'])} title={comment.resolved ? say(['Open again', 'Wieder öffnen']) : say(['Resolve', 'Erledigt'])} onClick={() => act('review.resolveComment', { id: comment.id })}>
             {comment.resolved ? <Undo2 size={15} aria-hidden /> : <Check size={15} aria-hidden />}
           </button>
-          <button type="button" className="control small" aria-label={say(['Delete', 'Löschen'])} title={say(['Delete', 'Löschen'])} onClick={() => act('review.deleteComment', { id: comment.id })}>
+          <button type="button" className="ac-icon-button" aria-label={say(['Delete', 'Löschen'])} title={say(['Delete', 'Löschen'])} onClick={() => act('review.deleteComment', { id: comment.id })}>
             <Trash2 size={15} aria-hidden />
           </button>
         </footer>
@@ -70,7 +70,7 @@ export function Comments({ model, readOnly, onClose }: { model: Model; readOnly:
       {readOnly ? null : remark !== null ? (
         <Draft text={remark.text} isGone={held?.gone ?? false} onChange={(text) => model.setFrame({ remark: text === null ? null : { ...remark, text } })} onHere={() => model.setFrame({ remark: moveHere(model.session, remark) })} onSend={(text) => send(model, 'surface.remark', { text })} />
       ) : (
-        <button type="button" onClick={() => model.run({ id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'] })}>
+        <button type="button" className="ac-button" onClick={() => model.run({ id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'] })}>
           <MessageSquarePlus size={15} aria-hidden /> {say(['New comment', 'Neuer Kommentar'])}
         </button>
       )}

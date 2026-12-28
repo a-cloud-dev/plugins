@@ -64,11 +64,11 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
       >
         <label>
           <span>{say(['Find', 'Suchen nach'])}</span>
-          <input ref={field} type="search" value={what} onChange={(event) => setWhat(event.currentTarget.value)} />
+          <input ref={field} type="search" className="ac-field" value={what} onChange={(event) => setWhat(event.currentTarget.value)} />
         </label>
         <label>
           <span>{say(['Search in', 'Durchsuchen'])}</span>
-          <select value={options.within} onChange={(event) => setOptions({ ...options, within: event.currentTarget.value })}>
+          <select className="ac-field" value={options.within} onChange={(event) => setOptions({ ...options, within: event.currentTarget.value })}>
             {WITHIN.map(([key, words]) => (
               <option key={key} value={key}>
                 {say(words)}
@@ -79,7 +79,7 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
         <Ticks ticks={TICKS} values={options} onTick={(key, on) => setOptions({ ...options, [key]: on })} />
         <div className="line">
           <output>{found ? say([`${found.count} found`, `${found.count} gefunden`]) : ''}</output>
-          <button type="submit" disabled={!what || found?.count === 0}>
+          <button type="submit" className="ac-button" disabled={!what || found?.count === 0}>
             {say(['Next', 'Weitersuchen'])}
           </button>
         </div>

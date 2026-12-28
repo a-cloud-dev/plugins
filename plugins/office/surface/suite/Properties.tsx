@@ -42,6 +42,7 @@ export function Properties({ session, readOnly, counts, fields = FIELDS, named =
         <label key={key}>
           <span>{say(words)}</span>
           <input
+            className="ac-field"
             defaultValue={held[key] ?? ''}
             readOnly={readOnly}
             onBlur={(event) => {

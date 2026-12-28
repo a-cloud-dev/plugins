@@ -21,7 +21,7 @@ export function AloudBar({ speaker }: { speaker: Speaker }) {
       <button type="button" className="control small" title={say(['Next sentence', 'Nächster Satz'])} aria-label={say(['Next sentence', 'Nächster Satz'])} onClick={() => step(1)}>
         <SkipForward size={16} aria-hidden />
       </button>
-      <select value={aloud.rate} aria-label={say(['Reading speed', 'Lesetempo'])} onChange={(event) => pace(Number(event.currentTarget.value))}>
+      <select className="ac-field" value={aloud.rate} aria-label={say(['Reading speed', 'Lesetempo'])} onChange={(event) => pace(Number(event.currentTarget.value))}>
         {RATES.map((rate) => (
           <option key={rate} value={rate}>
             {say([`${rate}×`, `${String(rate).replace('.', ',')}×`])}

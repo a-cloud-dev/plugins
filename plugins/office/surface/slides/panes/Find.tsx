@@ -99,12 +99,12 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
       >
         <label>
           <span>{say(['Find', 'Suchen nach'])}</span>
-          <input ref={field} type="search" value={text} onChange={(event) => setText(event.currentTarget.value)} />
+          <input ref={field} type="search" className="ac-field" value={text} onChange={(event) => setText(event.currentTarget.value)} />
         </label>
         <Ticks ticks={TICKS} values={options} onTick={(key, on) => setOptions({ ...options, [key]: on })} />
         <div className="line">
           <output>{hits ? say([`${hits.length} found`, `${hits.length} gefunden`]) : ''}</output>
-          <button type="submit" disabled={!text || hits?.length === 0}>
+          <button type="submit" className="ac-button" disabled={!text || hits?.length === 0}>
             {say(['Next', 'Weitersuchen'])}
           </button>
         </div>

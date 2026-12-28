@@ -28,7 +28,7 @@ function Field({ shown, focus, onLeave, onNext }: { shown: Text; focus: boolean;
     leave()
     onNext()
   }
-  return <textarea ref={field} className="proof" spellCheck lang={shown.lang ?? undefined} value={text} aria-label={say(['Text to check', 'Text zum Prüfen'])} onChange={(event) => setText(shown.text.includes('\n') ? event.currentTarget.value : event.currentTarget.value.replaceAll('\n', ''))} onKeyDown={press} onBlur={leave} />
+  return <textarea ref={field} className="ac-field proof" spellCheck lang={shown.lang ?? undefined} value={text} aria-label={say(['Text to check', 'Text zum Prüfen'])} onChange={(event) => setText(shown.text.includes('\n') ? event.currentTarget.value : event.currentTarget.value.replaceAll('\n', ''))} onKeyDown={press} onBlur={leave} />
 }
 
 export function Proof<T extends Text>({ texts, onShow, onMend, about }: Props<T>) {
@@ -59,11 +59,11 @@ export function Proof<T extends Text>({ texts, onShow, onMend, about }: Props<T>
       <Field key={`${place}:${shown.text}`} shown={shown} focus={moved} onLeave={leave} onNext={() => go(place + 1)} />
       {about ? <p className="soft">{say(about(shown))}</p> : null}
       <div className="line">
-        <button type="button" disabled={place === 0} onClick={() => go(place - 1)}>
+        <button type="button" className="ac-button" disabled={place === 0} onClick={() => go(place - 1)}>
           {say(['Back', 'Zurück'])}
         </button>
         <output>{say([`${place + 1} of ${texts.length}`, `${place + 1} von ${texts.length}`])}</output>
-        <button type="button" disabled={place === texts.length - 1} onClick={() => go(place + 1)}>
+        <button type="button" className="ac-button" disabled={place === texts.length - 1} onClick={() => go(place + 1)}>
           {say(['Next', 'Weiter'])}
         </button>
       </div>

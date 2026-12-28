@@ -46,7 +46,7 @@ export function Spelling({ model, onClose }: { model: Model; onClose: () => void
     <Pane words={['Spelling', 'Rechtschreibung']} onClose={onClose}>
       <label>
         <span>{say(['Language', 'Sprache'])}</span>
-        <select value={language} onChange={(event) => void speak(event.currentTarget.value)}>
+        <select className="ac-field" value={language} onChange={(event) => void speak(event.currentTarget.value)}>
           {LANGUAGES.map(([lang, words]) => (
             <option key={lang} value={lang}>
               {say(words)}

@@ -31,7 +31,7 @@ function Note({ model, writing, held, onText, onSend }: Props) {
   return (
     <>
       <b>{held?.author || model.session.author || say(['Note', 'Notiz'])}</b>
-      <textarea ref={field} rows={3} value={writing.text} aria-label={say(['Note', 'Notiz'])} onChange={(event) => onText(event.currentTarget.value)} onBlur={() => void keep()} />
+      <textarea className="ac-field" ref={field} rows={3} value={writing.text} aria-label={say(['Note', 'Notiz'])} onChange={(event) => onText(event.currentTarget.value)} onBlur={() => void keep()} />
     </>
   )
 }
@@ -42,7 +42,7 @@ function Changed({ held, onMine }: { held: Held; onMine: () => void }) {
     <div role="status">
       {held.text === null ? <p>{say(['Someone deleted this note meanwhile.', 'Jemand hat diese Notiz inzwischen gelöscht.'])}</p> : <p>{say(['Someone wrote here meanwhile:', 'Hier hat inzwischen jemand geschrieben:'])}</p>}
       {held.text === null ? null : <blockquote>{held.text}</blockquote>}
-      <button type="button" onClick={onMine}>
+      <button type="button" className="ac-button" onClick={onMine}>
         {say(['Use my text', 'Meinen Text nehmen'])}
       </button>
     </div>
@@ -101,7 +101,7 @@ export function Remarks({ model, stage, isFree }: { model: Model; stage: Stage; 
               {held?.gone ? (
                 <p role="status">
                   {say(['This cell was deleted. Choose another one, your text stays.', 'Diese Zelle wurde gelöscht. Wähle eine andere, dein Text bleibt.'])}{' '}
-                  <button type="button" onClick={again}>
+                  <button type="button" className="ac-button" onClick={again}>
                     {say(['Use this cell', 'Diese Zelle nehmen'])}
                   </button>
                 </p>

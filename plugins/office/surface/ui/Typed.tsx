@@ -34,6 +34,7 @@ export function Typed({ words, value, long, readOnly, onChoose }: Props) {
     <label className="asked">
       <span>{say(words)}</span>
       <Field
+        className="ac-field"
         rows={long ? 5 : undefined}
         value={text ?? value}
         readOnly={readOnly}

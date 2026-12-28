@@ -60,7 +60,7 @@ export function SheetTabs({ model, renaming, onRename }: { model: Model; renamin
   const go = async (to: number, byKey = false) => {
     if (editing.now && !editing.pointing) if (!(await editing.commit('stay'))) return
     await session.run('sheet.activate', { sheet: to })
-    if (!byKey) model.focus()
+    if (!byKey && !strip.current?.querySelector('input')) model.focus()
   }
   const rename = (at: number, name: string) => {
     onRename(null)
