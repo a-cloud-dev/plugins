@@ -18,7 +18,7 @@ export type Control =
   | ({ kind: 'menu'; items: readonly Entry[]; main?: boolean } & Action)
   | { kind: 'own'; key: string; words: Words; icon?: LucideIcon; draw: () => ReactNode }
 
-export type Entry = Action | { line: true } | { heading: Words } | { draw: (close: () => void) => ReactNode; key: string }
+export type Entry = Action | { line: true } | { heading: Words } | { draw: (close: () => void) => ReactNode; key: string; offers?: readonly Action[] }
 
 export type Block = { big: Control } | { stack: readonly Control[] } | { rows: readonly (readonly Control[])[] } | { wide: Control }
 

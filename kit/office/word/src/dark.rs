@@ -174,7 +174,12 @@ impl<'a> Lift<'a> {
                 color,
                 text_bg: None,
                 ..
-            } => *color = self.readable(*color, self.under(*x0, *y0)),
+            } => {
+                let ground = self.under(*x0, *y0);
+                if self.options.ink(*color) != ground {
+                    *color = self.readable(*color, ground);
+                }
+            }
             Draw::Figure { draws, .. } => self.all(draws),
             Draw::Clip { items, .. } => self.all(items),
             Draw::Turned { x, y, items, .. } => self.turned(*x, *y, items),

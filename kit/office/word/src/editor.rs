@@ -13,10 +13,12 @@ use wordcraft_geom::Rect;
 use crate::aloud::SENTENCES;
 use crate::cells::CELLS;
 use crate::changed::{Changed, changes};
+use crate::cover::COVER;
 use crate::crop::PICTURE;
 use crate::edges::whole;
 use crate::flow::FLOW;
 use crate::framed::framed_in;
+use crate::guard::GUARD;
 use crate::incoming::incoming;
 use crate::link::FOLLOW;
 use crate::live::PLACES;
@@ -120,7 +122,9 @@ impl Editor {
             FOLLOW => self.follow(),
             PICTURE => Ok(self.picture()),
             CELLS => self.delete_cells(params),
+            COVER => self.cover(params),
             TABLES => Ok(self.tables(params)),
+            GUARD => Ok(self.guard()),
             HOLD => Ok(self.hold()),
             HELD => Ok(self.held()),
             REMARK => self.remark(params),

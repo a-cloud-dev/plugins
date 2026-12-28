@@ -3,6 +3,7 @@ import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { useSeen, type Seen } from '../ui/seen.ts'
 import { Crop, uncropped } from './Crop.tsx'
+import { Free } from './Free.tsx'
 import { Input } from './Input.tsx'
 import { ContextMenu, MiniBar } from './ContextMenu.tsx'
 import type { Model } from './model.ts'
@@ -203,6 +204,7 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
                 return style ? <i key={index} className="marked" style={style} /> : null
               })}
           {model.frame.pane === 'comments' && model.frame.remark ? <Commented model={model} styled={(box) => isSeen(box) && boxStyle(box, layout.placed, css, left)} /> : null}
+          {model.frame.pane === 'protect' || model.state.status.protection ? <Free model={model} styled={(box) => isSeen(box) && boxStyle(box, layout.placed, css, left)} /> : null}
           <Marks marks={tables.marks} styled={(box) => boxStyle(box, layout.placed, css, left)} onHold={tables.hold} />
           {cropping && view.object && framed ? <Crop session={session} held={cropping} object={view.object} at={framed} css={css} left={left} onDone={() => model.setFrame(uncropped(model.frame))} /> : null}
           {view.object && framed && !cropping ? <ObjectFrame session={session} object={view.object} at={framed} css={css} left={left} readOnly={readOnly} /> : null}

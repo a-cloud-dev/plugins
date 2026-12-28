@@ -128,6 +128,8 @@ impl Editor {
             "link": self.link(),
             "mail": self.mail(),
             "protection": document.settings.protection,
+            "cover": self.has_cover(),
+            "accent": self.accent().hex(),
             "inkHidden": self.session.view.hide_ink,
         })
     }

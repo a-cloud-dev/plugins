@@ -4,24 +4,25 @@ import type { Words } from '../../core/words.ts'
 import { button, menu, type Entry, type Group, type Tab } from '../../ui/ribbon.ts'
 import { SignSheet } from '../../ui/SignSheet.tsx'
 import { SymbolGrid } from '../../ui/SymbolGrid.tsx'
+import { covers } from '../Covers.tsx'
 import { TableGrid } from '../grids/TableGrid.tsx'
 import { insertSign } from '../files.ts'
 import type { Model } from '../model.ts'
 
-const pages: Group = {
+const pages = (model: Model): Group => ({
   key: 'pages',
   words: ['Pages', 'Seiten'],
   icon: File,
   blocks: [
     {
       stack: [
-        button('ui.cover', ['Cover page', 'Deckblatt'], BookImage),
+        menu('insert.coverPage', ['Cover page', 'Deckblatt'], BookImage, covers(model)),
         button('insert.blankPage', ['Blank page', 'Leere Seite'], File),
         button('insert.pageBreak', ['Page break', 'Seitenumbruch'], SeparatorHorizontal),
       ],
     },
   ],
-}
+})
 
 const tables = (model: Model): Group => ({
   key: 'tables',
@@ -217,5 +218,5 @@ const symbols = (model: Model): Group => ({
 export const insert = (model: Model): Tab => ({
   key: 'insert',
   words: ['Insert', 'Einfügen'],
-  groups: [pages, tables(model), illustrations(model), links, comments, headerAndFooter, text(), symbols(model)],
+  groups: [pages(model), tables(model), illustrations(model), links, comments, headerAndFooter, text(), symbols(model)],
 })

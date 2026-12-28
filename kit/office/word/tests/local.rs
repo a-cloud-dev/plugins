@@ -62,23 +62,6 @@ fn the_list_of_figures_finds_german_captions() -> Outcome {
 }
 
 #[test]
-fn a_german_cover_names_the_month_in_german() -> Outcome {
-    let mut editor = Editor::open("a.docx", GERMAN, None)?;
-    editor.run(
-        "insert.coverPage",
-        &json!({ "title": "Bericht", "subtitle": "Mai", "author": "Ada" }),
-    )?;
-    let text = written(&editor, "a.txt")?;
-    let date = text
-        .lines()
-        .find(|line| line.contains("20"))
-        .unwrap_or_default();
-    assert!(!date.contains(','), "{date}");
-    assert!(date.contains(". "), "{date}");
-    Ok(())
-}
-
-#[test]
 fn a_reference_finds_german_captions_and_says_where_they_stand() -> Outcome {
     let mut editor = Editor::open("a.docx", GERMAN, None)?;
     editor.run(

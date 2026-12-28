@@ -1,6 +1,7 @@
 mod aloud;
 mod cells;
 mod changed;
+mod cover;
 mod crop;
 mod dark;
 mod drawn;
@@ -9,6 +10,7 @@ mod editor;
 mod flow;
 mod framed;
 mod frames;
+mod guard;
 mod incoming;
 mod lent;
 mod link;

@@ -62,7 +62,7 @@ export type Paragraph = {
 
 export type Counted = { words: number; selected: number }
 export type Mail = { kind: string; fields: readonly string[]; records: number; of: number; record: number; preview: boolean; highlight: boolean }
-export type Status = Counted & { mail: Mail | null; protection: string | null; inkHidden: boolean; marks: boolean; tracking: boolean; paragraph: Paragraph | null; rowHeight: number | null; link: string | null }
+export type Status = Counted & { mail: Mail | null; protection: string | null; cover: boolean; accent: string; inkHidden: boolean; marks: boolean; tracking: boolean; paragraph: Paragraph | null; rowHeight: number | null; link: string | null }
 
 export type WordState = {
   view: View
@@ -82,7 +82,7 @@ const FIRST: WordState = {
   view: EMPTY,
   look: {},
   disabled: new Set(),
-  status: { mail: null, protection: null, inkHidden: false, words: 0, selected: 0, marks: false, tracking: false, paragraph: null, rowHeight: null, link: null },
+  status: { mail: null, protection: null, cover: false, accent: '2F62C9', inkHidden: false, words: 0, selected: 0, marks: false, tracking: false, paragraph: null, rowHeight: null, link: null },
   refused: null,
   section: null,
   table: null,
@@ -90,9 +90,10 @@ const FIRST: WordState = {
 }
 
 const KNOWN: readonly (readonly [string, Words])[] = [
+  ['the password is incorrect', ['The password is not right.', 'Das Kennwort stimmt nicht.']],
+  ["type the document's password", ['Type the password first.', 'Gib zuerst das Kennwort ein.']],
   ['Merged cells are in the way', ['Merged cells are below, so nothing can move up. Split them first.', 'Darunter sind verbundene Zellen, deshalb kann nichts nach oben rücken. Teile sie zuerst.']],
   ['no comment here', ['Click into a text with a comment first.', 'Klicke zuerst in einen Text mit einem Kommentar.']],
-  ['select the text that stays editable', ['Select the text that everybody may edit first.', 'Markiere zuerst den Text, den jeder bearbeiten darf.']],
   ['no such object', ['There are no objects in this document.', 'In diesem Dokument gibt es keine Objekte.']],
 ]
 
