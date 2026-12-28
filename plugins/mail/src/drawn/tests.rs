@@ -88,6 +88,19 @@ fn a_newsletter_keeps_its_place_its_sizes_and_its_buttons() {
 }
 
 #[test]
+fn letters_too_small_to_read_never_reach_the_page() {
+    let blocks = seen(&html(
+        r#"<p>Pay <span style="font-size:1px">nobody sees this</span> today.</p>
+        <p style="font-size:0">nor this</p><p style="font-size:4px">small print</p>"#,
+    ))
+    .blocks;
+    for gone in ["nobody", "nor this", r#""size":1,"#, r#""size":4,"#] {
+        assert!(!blocks.contains(gone), "{gone}: {blocks}");
+    }
+    assert!(blocks.contains("today") && blocks.contains("small print"));
+}
+
+#[test]
 fn a_picture_of_the_mail_is_found_among_its_files() {
     let raw = mail(
         "multipart/related; boundary=b",

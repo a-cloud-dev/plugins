@@ -44,7 +44,11 @@ test.each<[string, () => Promise<unknown>]>([
   ['leaving a newsletter', async () => tell(await opened(), 'letters', 'leave')],
   ['leaving by a broken address', async () => tell(await opened({ open: { ...talk, messages: [{ ...letter, body: { ...letter.body, unsubscribe: { ...leave, link: `mailto:%zz${LONG}` } } }] } }), 'letters', 'leave')],
   ['a sender who pretends', () => opened({ open: { ...talk, messages: [{ ...letter, body: { ...letter.body, origin: { ...origin, forged: true } } }] } })],
-  ['a file', async () => tell(await opened(), 'tiles', 'open', 'm5-0')],
+  ['a file', async () => {
+    const found = await opened()
+    await found.fire(found.find('Attachments'), 'open', 'm5-0')
+    return found
+  }],
   ['an answer', async () => tell(await opened(), 'letters', 'answer')],
   ['an answer to all', async () => menu(await opened(), 'all')],
   ['a mail passed on', async () => menu(await opened(), 'forward')],

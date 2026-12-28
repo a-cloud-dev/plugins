@@ -65,6 +65,10 @@ export function size(t: Texts, bytes: number): string {
 const HEADLINE = 400
 const ENDING = 40
 export const headline = (text: string, most = HEADLINE): string => (text.length > most ? `${text.slice(0, most).trimEnd()}…` : text)
+export const portions = <T>(all: T[], size: number): T[][] => Array.from({ length: Math.ceil(all.length / size) }, (_, at) => all.slice(at * size, (at + 1) * size))
+
+export const MOST_FILES = 200
+
 export const fileTitle = (name: string): string => (name.length > HEADLINE ? `${name.slice(0, HEADLINE - ENDING)}…${name.slice(-ENDING)}` : name)
 
 export const domainTitle = (domain: string, most = HEADLINE): string => (domain.length > most ? `…${domain.slice(1 - most)}` : domain)

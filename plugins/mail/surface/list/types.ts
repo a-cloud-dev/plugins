@@ -53,10 +53,6 @@ export type Sought = { text: string[]; subject: string[]; people: string[] }
 
 export type Tell = (type: string, data?: string | { id: string; shift?: boolean; act?: string } | { id: string; top: number }) => void
 
-export type Tile = { key: string; name: string; size: string; kind: string }
-
-export type TilesData = { tiles: Tile[] }
-
 export type ClosedLetter = { id: string; face: string; name: string; draft: string; preview: string; when: string; files: boolean; starred: boolean; spoken: string }
 
 export type LetterHead = { face: string; name: string; address: string; when: string; to: string; open: boolean; leaving: string; starred: boolean; star: string; answer: string; leave: { word: string; link: string; how: 'page' | 'ask' | 'said' } | null }
