@@ -23,7 +23,7 @@ function Ways({ kind, onKind }: { kind: string; onKind: (kind: string) => void }
   const t = useText()
   return (
     <List label={t('prj.project.kinds')} tiles="row">
-      {WAYS.map((way) => <ListItem key={way.kind} title={t(`prj.kind.${way.kind}`)} leading={[{ kind: 'picture', asset: way.asset, whole: true }]} selected={kind === way.kind} onPress={() => onKind(way.kind)} />)}
+      {WAYS.map((way) => <ListItem key={way.kind} title={t(`prj.kind.${way.kind}`)} description={t(`prj.kindHint.${way.kind}`)} lines={2} leading={[{ kind: 'picture', asset: way.asset, whole: true }]} selected={kind === way.kind} onPress={() => onKind(way.kind)} />)}
     </List>
   )
 }
@@ -81,7 +81,7 @@ export function CreateProject({ projects, open, examples = false, onClose }: Cre
           </Row>
         )}
         {open ? <Ways kind={kind} onKind={setKind} /> : null}
-        <Text tone="muted">{t(`prj.kindHint.${kind}`)}</Text>
+        {WAYS.some((way) => way.kind === kind) ? null : <Text tone="muted">{t(`prj.kindHint.${kind}`)}</Text>}
         {isWide ? <Templates kind={kind} onKind={setKind} /> : <Row><Button variant="text" onPress={() => setWide(true)}>{t('prj.project.moreKinds')}</Button></Row>}
         {isWide && options.length > 0 ? <Select label={t('prj.shared.from')} search value={like} options={[{ value: '', label: t('prj.shared.own') }, ...options]} onChange={(next) => form.setData({ like: next })} /> : null}
         {like === '' && (isWide || examples) ? <Checkbox label={t('prj.project.examples')} checked={form.data.examples} onChange={(next) => form.setData({ examples: next })} /> : null}
