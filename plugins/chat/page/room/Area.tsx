@@ -107,7 +107,7 @@ function talkOf(data: Talk, t: Say): TalkData {
   }
 }
 
-type Fixed = 'leaving' | 'barred' | 'signs'
+type Fixed = 'leaving' | 'barred' | 'signs' | 'beside'
 
 export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: Say, notices: NoticeLine[] | null = null, calls: CallLine[] | null = null): Omit<DeskData, Fixed> {
   const rail = notices || calls ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), data?.room.id)
@@ -126,7 +126,7 @@ function filesOf(messages: MessageView[]): Record<string, string> {
 
 type Called = { id: number; path: string; input: Record<string, Json>; files: string[] }
 type Heard = Record<string, (said: Json) => void>
-type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; onCopy: (text: string) => void; barred: boolean }
+type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; onCopy: (text: string) => void; barred: boolean; beside?: boolean }
 
 const placeOf = (files: FilesView | null) => files && { folder: files.folder, sort: files.sort, down: String(files.down), skip: files.skip || undefined }
 
@@ -196,5 +196,5 @@ export function Area(props: Props) {
     shelfWith: (said) => props.onKey('shelfWith', String(said)),
   }
   const all = data ? [...data.messages, ...(data.thread?.messages ?? []), ...(data.files?.messages ?? [])] : []
-  return <Surface name="talk" height="fill" autoFocus={data !== null} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls), leaving: leaving.ids, barred: props.barred, signs: quickOf(signs) }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
+  return <Surface name="talk" height="fill" autoFocus={data !== null} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls), leaving: leaving.ids, barred: props.barred, signs: quickOf(signs), beside: props.beside === true }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
 }

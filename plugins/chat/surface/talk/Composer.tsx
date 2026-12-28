@@ -7,7 +7,7 @@ import type { Pending, Quote } from './link.ts'
 import { beforeCaret, format, formatsHere, newLine, replaceBefore, type as typeIn, type Format } from './editor.ts'
 import { RichField } from './RichField.tsx'
 import { useDropping } from './useDropping.ts'
-import { writeIn } from './ready.ts'
+import { keepFocus, writeIn } from './ready.ts'
 import { useWriting } from './useWriting.ts'
 
 type Props = { thread: string | null; draft: string; quote: Quote | null; onQuote: (quote: Quote | null) => void; onPending: (change: (before: Pending[]) => Pending[]) => void; onEditLast: () => void; placeholder: string; asPost?: boolean }
@@ -29,7 +29,7 @@ function Offered({ offered, at, onPick }: { offered: Suggestion[]; at: number; o
   return (
     <div className="offered" role="listbox" id="offered">
       {offered.map((one, index) => (
-        <button key={one.id} type="button" role="option" id={`offered-${index}`} aria-selected={index === at} tabIndex={-1} onMouseDown={(event) => event.preventDefault()} onClick={() => onPick(one)}>
+        <button key={one.id} type="button" role="option" id={`offered-${index}`} aria-selected={index === at} tabIndex={-1} onMouseDown={keepFocus} onClick={() => onPick(one)}>
           <b>{one.label}</b> <span className="quiet">{one.hint}</span>
         </button>
       ))}
@@ -82,7 +82,7 @@ function Formats({ field, on, onChange, writing, asks, asPost }: { asks: boolean
   const { t } = useLink()
   const tool = ([name, icon]: [Format, IconName]) => <Tool key={name} icon={icon} label={t(`write.${name}`)} pressed={on.includes(name)} onPress={() => within(field, () => { format(name); onChange(formatsHere()) })} />
   return (
-    <div className="formats" role="toolbar" aria-label={t('write.formats')} onMouseDown={(event) => event.preventDefault()}>
+    <div className="formats" role="toolbar" aria-label={t('write.formats')} onMouseDown={keepFocus}>
       {STYLES.map(tool)}
       <i />
       {ROWS.map(tool)}
@@ -124,7 +124,7 @@ function Bar({ asks, writing, insert, formats, onFormats, large, onLarge, onSend
       <Tool icon="attach" label={t('write.attach')} onPress={() => input.current?.click()} />
       {asks ? <PollTool /> : null}
       <Tool icon="smile" label={t('write.emoji')} opens onPress={(event) => void pick(event.currentTarget)} />
-      <button type="button" className="send" aria-label={t('write.send')} title={t('write.send')} disabled={!writing.isReady} onMouseDown={(event) => event.preventDefault()} onClick={onSend}><Icon name="send" /></button>
+      <button type="button" className="send" aria-label={t('write.send')} title={t('write.send')} disabled={!writing.isReady} onMouseDown={keepFocus} onClick={onSend}><Icon name="send" /></button>
     </div>
   )
 }

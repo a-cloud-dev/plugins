@@ -11,6 +11,7 @@ import { MESSAGE_KEYS, messageEntries } from './entries.ts'
 import { dropStarted, keepStarted, startedText } from './started.ts'
 import { Face } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
+import { keepFocus } from './ready.ts'
 import { isChannelRoom, newKey, type MessageView, type Quote } from './link.ts'
 import { Poll } from './Poll.tsx'
 import { RichField } from './RichField.tsx'
@@ -68,7 +69,7 @@ function Toolbar({ doings, opening }: { doings: Doings; opening: ReturnType<type
   const { t, data, signs } = useLink()
   const can = (id: string) => doings.items.some((one) => one.id === id)
   return (
-    <div className="toolbar" role="toolbar" onMouseDown={(event) => event.preventDefault()} aria-label={t('message.more')} data-opened={opening.isOpen}>
+    <div className="toolbar" role="toolbar" onMouseDown={keepFocus} aria-label={t('message.more')} data-opened={opening.isOpen}>
       {data.canSend ? signs.map((sign) => <button key={sign} type="button" className="tool quick" tabIndex={-1} title={t('react.with').replace('{sign}', sign)} aria-label={t('react.with').replace('{sign}', sign)} onClick={() => doings.react(sign)}>{sign}</button>) : null}
       {data.canSend ? <Tool icon="smile" label={t('react.more')} tabbable={false} opens onPress={(event) => opening.openPicker(event.currentTarget)} /> : null}
       {can('thread') ? <Tool icon="answer" label={t('thread.answer')} tabbable={false} onPress={() => doings.choose('thread')} /> : null}
