@@ -16,7 +16,7 @@ test('the title of a card comes first, below it only the type, the key and the f
   const card = cardOf(look, { ...row, labels: ['harbour'], parentId: 4, parentKey: 'WEB-4', parentSummary: 'Launch' })
   expect(card).not.toHaveProperty('leading')
   expect(card).not.toHaveProperty('trailing')
-  expect(card.marks).toMatchObject([{ kind: 'icon' }, { kind: 'text', text: 'WEB-1' }, { kind: 'avatar', name: 'Maya' }])
+  expect(card.marks).toMatchObject([{ kind: 'icon' }, { kind: 'text', text: 'WEB-1' }, { kind: 'avatar', name: 'Maya', end: true }])
   expect(kindsOf({ assigneeId: null, assigneeName: null })).toEqual(['icon', 'text'])
 })
 

@@ -96,6 +96,6 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
     return change?.(issue, column, read) ?? read
   }
   const title = first(issue, names, columns, t)
-  return [stays ? [...title, { kind: 'text', text: t('prj.list.stays'), tone: 'muted' }] : title, ...own(columns).map(cellOf)]
+  return [stays ? [...title, { kind: 'tag', label: t('prj.list.stays') }] : title, ...own(columns).map(cellOf)]
 }
 

@@ -51,6 +51,7 @@ export function SprintLine({ sprint, issues, canEdit, canManage, isOpen, onAsk, 
         oneLine
         {...marks}
         leading={[{ kind: 'icon', icon: isOpen ? 'arrow-down' : 'arrow-right', label: t(isOpen ? 'prj.sprint.hide' : 'prj.sprint.show') }]}
+        expanded={isOpen}
         {...(canEdit ? { actions, onAction: (id: string) => onAsk({ kind: id === 'edit' ? 'edit' : turn, sprint }) } : {})}
         onPress={onTurn}
       />

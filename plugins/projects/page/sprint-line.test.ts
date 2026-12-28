@@ -31,7 +31,9 @@ test('a sprint is one line with its name, its dates and the points done of all',
 
 test('a press opens the rest of a sprint and closes it again', async () => {
   const page = await opened()
+  expect(page.find('ListItem', 'Sprint 7').props.expanded).toBe(false)
   await page.press(page.find('ListItem', 'Sprint 7'))
+  expect(page.find('ListItem', 'Sprint 7').props.expanded).toBe(true)
   expect(rows(page)).toEqual(['Issue 1', 'Issue 2', 'Issue 5', 'Sprint 7', 'Sprint 8'])
   expect(texts(page)).toContain('Open the pier')
   await page.press(page.find('ListItem', 'Sprint 7'))
