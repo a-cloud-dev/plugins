@@ -6,8 +6,8 @@ import { closedOf } from './MessageCard.tsx'
 
 type Props = LettersEvents & { run: Message[]; below: boolean; marked: string[] }
 
-const MOST = 12
-const ENDS = 3
+const MOST = 3
+const ENDS = 1
 const AT_ONCE = 50
 
 function portions(run: Message[]): Message[][] {

@@ -1,5 +1,5 @@
 body { overflow-x: auto; }
-main { min-height: 21px; line-height: 21px; padding-bottom: 2px; overflow-wrap: anywhere; white-space: pre-wrap; }
+main { min-height: 21px; line-height: 1.5; padding-bottom: 2px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .dark .own { padding: 16px; border-radius: var(--radius-lg); color: #1f2328; background: #fff; color-scheme: light; }
 p, ul, ol, pre, h3, table, figure { margin: 0 0 10px; }
 p:empty, p.empty { height: 10px; margin: 0; }
@@ -15,9 +15,15 @@ code { font: 13px var(--font-mono); }
 hr { height: 1px; margin: 14px 0; border: 0; background: color-mix(in srgb, currentColor 20%, transparent); }
 .own a { color: #1a5fd0; }
 .own a.dyed { color: inherit; }
+a.bare { text-decoration: none; }
+a.bare:hover { text-decoration: underline; }
+a.pressed > span { display: inline-block; padding: 8px 16px; border-radius: var(--radius-md); }
 img { display: inline-block; max-width: 100%; height: auto; vertical-align: middle; }
 .gone { display: inline-block; max-width: 100%; padding: 2px 8px; font-size: 13px; border: 1px dashed color-mix(in srgb, currentColor 35%, transparent); border-radius: var(--radius-md); }
 table { max-width: 100%; border-collapse: collapse; }
+table.center { margin-inline: auto; }
+table.right { margin-inline: auto 0; }
+.stacked > tbody > tr, .stacked > tbody > tr > td { display: block; width: auto !important; }
 td, th { padding: 0; text-align: start; font-weight: inherit; vertical-align: top; }
 th { font-weight: 650; }
 .lined td, .lined th { padding: 5px 9px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
