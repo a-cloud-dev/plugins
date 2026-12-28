@@ -82,7 +82,7 @@ export function Frame({ title, lead, frame, at, act, readable = false, titled = 
       <SpaceNav frame={frame} at={at} act={act} typed={typed} onRelocate={relocate.open} onAdd={(parent) => (here ? start(here.id, parent) : undefined)} />
       {children}
       {relocate.dialog}
-      {act.message === '' ? null : <Toast message={act.message} />}
+      {act.message === '' ? null : <Toast message={act.message} {...(act.undo ? { action: t('undo'), onAction: act.undo } : {})} />}
       <Keys onCreate={canCreate ? create : undefined} />
       <CommandPicker
         label={t('page.new.where')}

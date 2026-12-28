@@ -1,6 +1,8 @@
 export const moving = {
   'bar.filter': "Seiten filtern",
+  'comments.deleted': "Kommentar gelöscht",
   'comments.draft': "Nicht gesendet",
+  'comments.more': "Mehr zu diesem Kommentar",
   'comments.send': "Senden",
   'export.archive': "Alle Seiten als Zip-Archiv",
   'export.archive.hint': "Eine Datei je Seite, in Ordnern wie im Baum, mit Bildern und Dateien. Links zwischen den Seiten funktionieren weiter, und das Archiv lässt sich wieder importieren.",
@@ -76,6 +78,8 @@ export const moving = {
   'several.trashed': "Liegen 30 Tage im Papierkorb",
   'several.under': "unter {title}",
   'several.unlabel': "Entfernen",
+  'share.closed.page': "Für {name} sind „{title}“ und die Seiten darunter noch geschlossen.",
+  'share.closed.space': "Für {name} ist der Bereich „{title}“ noch geschlossen.",
   'transfer.back.pages': "Alle Seiten von {space}",
   'transfer.done.export': "Dein Archiv ist fertig",
   'transfer.done.import': "{n} Seiten sind da",
@@ -104,4 +108,5 @@ export const moving = {
   'transfer.undo': "In den Papierkorb",
   'transfer.undo.sure': "Alle Seiten dieses Imports in den Papierkorb verschieben? Sie bleiben dort 30 Tage.",
   'transfer.undone': "Die Seiten sind im Papierkorb",
+  'undo': "Rückgängig",
 }

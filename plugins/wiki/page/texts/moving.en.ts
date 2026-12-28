@@ -1,6 +1,8 @@
 export const moving = {
   'bar.filter': "Filter pages",
+  'comments.deleted': "Comment deleted",
   'comments.draft': "Not sent",
+  'comments.more': "More for this comment",
   'comments.send': "Send",
   'export.archive': "All pages as a zip archive",
   'export.archive.hint': "One file per page, in folders like the tree, with pictures and files. Links between the pages keep working, and the archive can be imported again.",
@@ -76,6 +78,8 @@ export const moving = {
   'several.trashed': "In the trash for 30 days",
   'several.under': "under {title}",
   'several.unlabel': "Remove",
+  'share.closed.page': "{name} cannot open “{title}” and the pages below it yet.",
+  'share.closed.space': "{name} cannot open the space “{title}” yet.",
   'transfer.back.pages': "All pages of {space}",
   'transfer.done.export': "Your archive is ready",
   'transfer.done.import': "{n} pages are here",
@@ -104,4 +108,5 @@ export const moving = {
   'transfer.undo': "Move to the trash",
   'transfer.undo.sure': "Move all pages of this import to the trash? They stay there for 30 days.",
   'transfer.undone': "The pages are in the trash",
+  'undo': "Undo",
 }

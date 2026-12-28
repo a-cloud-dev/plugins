@@ -44,8 +44,8 @@ pub struct DayInput {
 
 #[data]
 pub struct ReactionInput {
-    pub emoji: String,
-    pub on: bool,
+    pub sign: String,
+    pub given: bool,
 }
 
 #[data]

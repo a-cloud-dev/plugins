@@ -35,7 +35,7 @@ const COMMENTS: &str = crate::visible_with!(
              FROM comment o JOIN wiki_page p ON p.id = o.page JOIN space s ON s.id = p.space
              WHERE (($10::jsonb ->> 'clauses')::int = 0 OR o.words LIKE ANY(ARRAY(SELECT '% ' || term.value || '%' FROM term WHERE term.clause = 0)))
                AND (SELECT count(DISTINCT term.clause) FROM term WHERE strpos(o.words, ' ' || term.value) > 0) = ($10::jsonb ->> 'clauses')::int
-               AND o.said IS NOT NULL
+               AND o.said IS NOT NULL AND o.deleted_at IS NULL
                AND ($8::jsonb IS NULL OR (o.origin IS NULL AND o.author = ANY(ARRAY(SELECT jsonb_array_elements_text($8::jsonb)))))
                AND ($9::timestamptz IS NULL OR o.created_at >= $9) AND ",
     on_page!(),
