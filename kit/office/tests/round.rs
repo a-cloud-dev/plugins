@@ -89,6 +89,10 @@ fn open(found: Found, own: &Value, derived: &Value) -> Vec<String> {
     left.map(told).chain(gone).collect()
 }
 
+fn pressed_later() -> Value {
+    json!([["slides.comments.date", "*", "*"]])
+}
+
 fn both<File: Tried>(file: &mut File, kind: &str) -> Done<Value> {
     Ok(json!({ "file": file.content()?, "seen": file.seen(kind)? }))
 }
@@ -105,7 +109,7 @@ fn faults<File: Tried>(kind: &str, command: &Value, derived: &Value) -> Done<Vec
     later.press(kind, id, params).map_err(named)?;
     let later = both(&mut later.reopened()?, kind)?;
     let lost = open(differences(&after, &kept), &command[2], derived);
-    let other = open(differences(&kept, &later), &command[3], &Value::Null);
+    let other = open(differences(&kept, &later), &command[3], &pressed_later());
     let mut faults = Vec::new();
     if before == after["file"] {
         faults.push(format!("{kind} {id} {params} does nothing"));
