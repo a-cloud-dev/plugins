@@ -7,6 +7,7 @@ use office_bridge::together::Room;
 use office_bridge::{Numbered, Speller, fits, reserved};
 use serde_json::{Value, json};
 
+use crate::clock::dated;
 use crate::frames::refuses;
 use crate::language::Language;
 use crate::outline::Stamps;
@@ -104,6 +105,7 @@ impl Editor {
                 .execute(id, params)
                 .map_err(|error| error.to_string())?,
         };
+        self.date_shown(id, params)?;
         if id == "chart.options" && params.get("palette").is_some() {
             self.repainted(params)?;
         }
@@ -250,6 +252,6 @@ impl Editor {
 
     pub fn pdf(&self, options: &Value) -> Result<Vec<u8>, String> {
         let state = self.state().ok_or("no file is open")?;
-        pdf_bytes(&state.doc, options).map_err(|error| error.to_string())
+        pdf_bytes(&dated(&state.doc), options).map_err(|error| error.to_string())
     }
 }

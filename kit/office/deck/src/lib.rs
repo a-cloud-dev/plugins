@@ -1,5 +1,6 @@
 mod cells;
 mod clips;
+mod clock;
 mod editor;
 mod frames;
 mod gallery;
