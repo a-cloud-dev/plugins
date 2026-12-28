@@ -149,8 +149,8 @@ export const general: Texts = {
     archived: ['Show archived', 'Archivierte anzeigen'],
     empty: ['No projects yet', 'Noch keine Projekte'],
     emptyBody: ['Create a project to start tracking work.', 'Erstelle ein Projekt, um Arbeit zu verfolgen.'],
-    'open.one': ['1 open issue', '1 offener Vorgang'],
-    'open.other': ['{n} open issues', '{n} offene Vorgänge'],
+    'open.one': ['1 open', '1 offen'],
+    'open.other': ['{n} open', '{n} offen'],
     search: ['Search projects', 'Projekte suchen'],
   },
   edit: {
