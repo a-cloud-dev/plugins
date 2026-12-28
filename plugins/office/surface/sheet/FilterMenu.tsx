@@ -51,7 +51,7 @@ export function FilterMenu({ model, col, anchor, onClose }: { model: Model; col:
           <Filter size={16} aria-hidden /> <span>{say(['Custom filter…', 'Eigener Filter …'])}</span>
         </button>
         <hr />
-        <input type="search" value={wanted} placeholder={say(['Search', 'Suchen'])} aria-label={say(['Search the values', 'Werte durchsuchen'])} onChange={(event) => setWanted(event.currentTarget.value)} onKeyDown={(event) => event.key === 'Enter' && apply()} />
+        <input type="search" className="ac-field" value={wanted} placeholder={say(['Search', 'Suchen'])} aria-label={say(['Search the values', 'Werte durchsuchen'])} onChange={(event) => setWanted(event.currentTarget.value)} onKeyDown={(event) => event.key === 'Enter' && apply()} />
         <ul>
           <li>
             <label>

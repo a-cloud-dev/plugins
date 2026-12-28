@@ -64,11 +64,11 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
       >
         <label>
           <span>{say(['Find', 'Suchen nach'])}</span>
-          <input ref={field} type="search" value={what} onChange={(event) => setWhat(event.currentTarget.value)} />
+          <input ref={field} type="search" className="ac-field" value={what} onChange={(event) => setWhat(event.currentTarget.value)} />
         </label>
         <label>
           <span>{say(['Search in', 'Durchsuchen'])}</span>
-          <select value={options.within} onChange={(event) => setOptions({ ...options, within: event.currentTarget.value })}>
+          <select className="ac-field" value={options.within} onChange={(event) => setOptions({ ...options, within: event.currentTarget.value })}>
             {WITHIN.map(([key, words]) => (
               <option key={key} value={key}>
                 {say(words)}

@@ -42,7 +42,7 @@ function Row({ format, busy, words, onPress }: { format: Format; busy: boolean; 
         <span>{say(words(format, choice))}</span>
       </button>
       {choices ? (
-        <select aria-label={say(choices.words)} value={choice} onChange={(event) => setChoice(event.currentTarget.value)}>
+        <select className="ac-field" aria-label={say(choices.words)} value={choice} onChange={(event) => setChoice(event.currentTarget.value)}>
           {choices.options.map(([value, name]) => (
             <option key={value} value={value}>
               {say(name)}

@@ -130,7 +130,7 @@ export function DiagramText({ model, onClose }: { model: Model; onClose: () => v
       {nodes ? (
         <>
           <textarea
-            className="points"
+            className="ac-field points"
             rows={12}
             value={text}
             readOnly={readOnly}

@@ -31,7 +31,7 @@ function Note({ model, writing, held, onText, onSend }: Props) {
   return (
     <>
       <b>{held?.author || model.session.author || say(['Note', 'Notiz'])}</b>
-      <textarea ref={field} rows={3} value={writing.text} aria-label={say(['Note', 'Notiz'])} onChange={(event) => onText(event.currentTarget.value)} onBlur={() => void keep()} />
+      <textarea className="ac-field" ref={field} rows={3} value={writing.text} aria-label={say(['Note', 'Notiz'])} onChange={(event) => onText(event.currentTarget.value)} onBlur={() => void keep()} />
     </>
   )
 }

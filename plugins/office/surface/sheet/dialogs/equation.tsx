@@ -56,7 +56,7 @@ function Written({ session, value, onChange }: { session: SheetSession; value: V
     <>
       <label>
         <span>{say(['Ready made', 'Vorgefertigt'])}</span>
-        <select value={READY.some(([source]) => source === latex) ? latex : ''} onChange={(event) => onChange(event.currentTarget.value)}>
+        <select className="ac-field" value={READY.some(([source]) => source === latex) ? latex : ''} onChange={(event) => onChange(event.currentTarget.value)}>
           <option value="">{say(['Own equation', 'Eigene Formel'])}</option>
           {READY.map(([source, words]) => (
             <option key={source} value={source}>
@@ -67,7 +67,7 @@ function Written({ session, value, onChange }: { session: SheetSession; value: V
       </label>
       <label>
         <span>{say(['LaTeX, for example \\frac{a}{b}', 'LaTeX, zum Beispiel \\frac{a}{b}'])}</span>
-        <textarea rows={3} spellCheck={false} value={latex} onChange={(event) => onChange(event.currentTarget.value)} />
+        <textarea className="ac-field" rows={3} spellCheck={false} value={latex} onChange={(event) => onChange(event.currentTarget.value)} />
       </label>
       <Shown session={session} latex={latex} />
     </>

@@ -26,8 +26,8 @@ function Entries({ options, session, entries, change }: { options: Options; sess
     >
       <h3>{say(['Replace while typing', 'Während der Eingabe ersetzen'])}</h3>
       <div className="swap new">
-        <input value={from} aria-label={say(['Replace', 'Ersetzen'])} placeholder={say(['Replace', 'Ersetzen'])} onChange={(event) => setFrom(event.currentTarget.value)} />
-        <input value={to} aria-label={say(['With', 'Durch'])} placeholder={say(['With', 'Durch'])} onChange={(event) => setTo(event.currentTarget.value)} />
+        <input className="ac-field" value={from} aria-label={say(['Replace', 'Ersetzen'])} placeholder={say(['Replace', 'Ersetzen'])} onChange={(event) => setFrom(event.currentTarget.value)} />
+        <input className="ac-field" value={to} aria-label={say(['With', 'Durch'])} placeholder={say(['With', 'Durch'])} onChange={(event) => setTo(event.currentTarget.value)} />
         <button type="submit" className="ac-icon-button" title={say(['Add', 'Hinzufügen'])} aria-label={say(['Add', 'Hinzufügen'])} disabled={!from.trim() || !to.trim()}>
           <Plus size={16} aria-hidden />
         </button>

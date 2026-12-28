@@ -24,7 +24,7 @@ function Row({ model, thing }: { model: Model; thing: Thing }) {
   return (
     <li className={thing.hidden ? 'gone' : undefined}>
       {renaming ? (
-        <input autoFocus defaultValue={name} aria-label={say(['Name', 'Name'])} onBlur={(event) => rename(event.currentTarget.value)} onKeyDown={(event) => (event.stopPropagation(), event.key === 'Enter' ? event.currentTarget.blur() : event.key === 'Escape' && setRenaming(false))} />
+        <input className="ac-field" autoFocus defaultValue={name} aria-label={say(['Name', 'Name'])} onBlur={(event) => rename(event.currentTarget.value)} onKeyDown={(event) => (event.stopPropagation(), event.key === 'Enter' ? event.currentTarget.blur() : event.key === 'Escape' && setRenaming(false))} />
       ) : (
         <button type="button" className="entry" aria-pressed={chosen} onClick={(event) => void session.run('edit.select', { ids: [thing.id], toggle: event.ctrlKey || event.metaKey })} onDoubleClick={() => readOnly || setRenaming(true)}>
           {name}

@@ -14,7 +14,7 @@ export function Reply({ onSend }: { onSend: (text: string) => void }) {
         setText('')
       }}
     >
-      <input value={text} placeholder={say(['Reply', 'Antworten'])} aria-label={say(['Reply', 'Antworten'])} onChange={(event) => setText(event.currentTarget.value)} />
+      <input className="ac-field" value={text} placeholder={say(['Reply', 'Antworten'])} aria-label={say(['Reply', 'Antworten'])} onChange={(event) => setText(event.currentTarget.value)} />
     </Form>
   )
 }

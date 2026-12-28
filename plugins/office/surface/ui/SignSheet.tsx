@@ -30,7 +30,7 @@ export function SignSheet({ onChoose }: { onChoose: (sign: ChosenSign) => void }
   const found = SIGNS.map(([kind, list]) => [kind, list.filter(([, , words]) => words.some((word) => word.toLowerCase().includes(wanted)))] as const).filter(([, list]) => list.length > 0)
   return (
     <div className="shape-sheet signs">
-      <input type="search" value={query} placeholder={say(['Search icons', 'Piktogramme durchsuchen'])} aria-label={say(['Search icons', 'Piktogramme durchsuchen'])} onChange={(event) => setQuery(event.currentTarget.value)} />
+      <input type="search" className="ac-field" value={query} placeholder={say(['Search icons', 'Piktogramme durchsuchen'])} aria-label={say(['Search icons', 'Piktogramme durchsuchen'])} onChange={(event) => setQuery(event.currentTarget.value)} />
       {found.map(([kind, list]) => (
         <section key={kind[0]}>
           <h2>{say(kind)}</h2>

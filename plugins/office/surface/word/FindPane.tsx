@@ -61,7 +61,7 @@ export function FindPane({ session, replacing, readOnly, onReplacing, onClose }:
       >
         <label>
           <span>{say(['Find', 'Suchen nach'])}</span>
-          <input ref={field} type="search" value={text} onChange={(event) => setText(event.currentTarget.value)} />
+          <input ref={field} type="search" className="ac-field" value={text} onChange={(event) => setText(event.currentTarget.value)} />
         </label>
         <div className="line">
           <output>{replaced !== null ? say([`${replaced} replaced`, `${replaced} ersetzt`]) : count === null ? '' : say([`${count} found`, `${count} gefunden`])}</output>

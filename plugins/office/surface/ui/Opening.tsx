@@ -26,7 +26,7 @@ function Password({ wrong, onPassword }: { wrong: boolean; onPassword: (password
       <KeyRound size={28} strokeWidth={1.5} aria-hidden />
       <label>
         {say(['This file is protected. Enter its password.', 'Diese Datei ist geschützt. Gib ihr Passwort ein.'])}
-        <input type="password" autoFocus value={password} aria-invalid={wrong} onChange={(event) => setPassword(event.currentTarget.value)} />
+        <input type="password" className="ac-field" autoFocus value={password} aria-invalid={wrong} onChange={(event) => setPassword(event.currentTarget.value)} />
       </label>
       {wrong ? <p role="alert">{say(['That password is not right.', 'Das Passwort stimmt nicht.'])}</p> : null}
       <button type="submit" className="ac-button ac-filled">

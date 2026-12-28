@@ -22,6 +22,7 @@ export function NameBox({ words, value, id, onChoose }: Props) {
     <label className="name-box">
       <span>{say(words)}</span>
       <input
+        className="ac-field"
         value={text}
         disabled={host.off(id)}
         onChange={(event) => (setWriting(true), setText(event.currentTarget.value))}

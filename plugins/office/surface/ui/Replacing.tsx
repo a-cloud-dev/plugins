@@ -8,7 +8,7 @@ export function Replacing({ value, isReady, onValue, onReplace }: Props) {
     <div className="replace">
       <label>
         <span>{say(['Replace with', 'Ersetzen durch'])}</span>
-        <input value={value} onChange={(event) => onValue(event.currentTarget.value)} />
+        <input className="ac-field" value={value} onChange={(event) => onValue(event.currentTarget.value)} />
       </label>
       <div className="line">
         <button type="button" className="ac-button" disabled={!isReady} onClick={() => onReplace(false)}>

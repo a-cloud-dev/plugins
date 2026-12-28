@@ -31,6 +31,7 @@ export function Draft({ text, isReply = false, isGone, onChange, onHere, onSend 
   return (
     <Form className="draft" onSend={() => void send()}>
       <textarea
+        className="ac-field"
         ref={field}
         rows={3}
         value={text}

@@ -23,7 +23,7 @@ function Password({ words, value, isNew, onChange }: Secret) {
   return (
     <label className="asked">
       <span>{useWords()(words)}</span>
-      <input type="password" autoComplete={isNew ? 'new-password' : 'off'} value={value} onChange={(event) => onChange(event.currentTarget.value)} onKeyDown={(event) => event.key !== 'Escape' && event.stopPropagation()} />
+      <input type="password" className="ac-field" autoComplete={isNew ? 'new-password' : 'off'} value={value} onChange={(event) => onChange(event.currentTarget.value)} onKeyDown={(event) => event.key !== 'Escape' && event.stopPropagation()} />
     </label>
   )
 }

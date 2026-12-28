@@ -39,7 +39,7 @@ const SORTS: readonly (readonly [string, Words])[] = [
 function Pick({ label, value, options, onChoose }: { label: Words; value: string; options: readonly (readonly [string, Words])[]; onChoose: (value: string) => void }) {
   const say = useWords()
   return (
-    <select aria-label={say(label)} value={value} onChange={(event) => onChoose(event.currentTarget.value)}>
+    <select className="ac-field" aria-label={say(label)} value={value} onChange={(event) => onChoose(event.currentTarget.value)}>
       {options.map(([key, words]) => (
         <option key={key} value={key}>
           {say(words)}

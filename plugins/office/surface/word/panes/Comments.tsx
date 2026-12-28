@@ -23,7 +23,7 @@ function Reply({ model, comment }: { model: Model; comment: Comment }) {
         setText('')
       }}
     >
-      <input value={text} placeholder={say(['Reply', 'Antworten'])} aria-label={say(['Reply', 'Antworten'])} onChange={(event) => setText(event.currentTarget.value)} />
+      <input className="ac-field" value={text} placeholder={say(['Reply', 'Antworten'])} aria-label={say(['Reply', 'Antworten'])} onChange={(event) => setText(event.currentTarget.value)} />
     </Form>
   )
 }

@@ -122,8 +122,6 @@ html.dark .caret { border-color: #eee; }
 .pane .check > span { margin: 0; color: inherit; }
 .pane .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pane .line output { flex: 1; color: var(--muted-foreground); }
-input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.typing) { width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); }
-.combo input { min-height: 28px; }
 .link { color: var(--primary); text-align: left; padding: 4px 0; }
 
 .status { display: flex; align-items: center; gap: 16px; height: 28px; padding: 0 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted-foreground); background: var(--sidebar, var(--background)); white-space: nowrap; }
@@ -148,6 +146,7 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 .field label > span:first-child { display: block; color: var(--muted-foreground); margin-bottom: 4px; }
 .field.check label { flex-direction: row-reverse; justify-content: flex-end; }
 .field.check label > span:first-child { margin: 0; color: inherit; }
+.field.own { display: flex; flex-direction: column; gap: 10px; }
 .field .number { display: flex; align-items: center; gap: 6px; }
 .field .number span { color: var(--muted-foreground); }
 .swatch { width: 56px; height: 32px; padding: 4px; border: 1px solid var(--border); }
@@ -176,9 +175,9 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 .tick, .amount { display: flex; align-items: center; gap: 6px; height: 24px; white-space: nowrap; padding: 0 4px; }
 .amount span { min-width: 76px; }
 .name-box { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px; white-space: nowrap; }
-.name-box input:not([type=checkbox], [type=range], [type=color]) { width: 130px; min-height: 22px; height: 22px; padding: 0 6px; }
+.name-box input { width: 130px; height: 22px; padding: 0 6px; }
 .amount i { font-style: normal; color: var(--muted-foreground); }
-.amount input:not([type=checkbox], [type=range], [type=color]) { width: 58px; min-height: 22px; height: 22px; padding: 0 6px; text-align: right; }
+.amount input { width: 58px; height: 22px; padding: 0 6px; text-align: right; }
 .table-grid p { padding: 4px 8px; }
 .table-grid button { display: grid; gap: 2px; padding: 4px 8px 8px; }
 .table-grid i { width: 18px; height: 18px; border: 1px solid var(--border); border-radius: 2px; }
@@ -211,7 +210,6 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 .stops > p { color: var(--muted-foreground); font-size: 12px; }
 .stops > .none { display: block; }
 .stops > .link { display: flex; align-items: center; gap: 6px; }
-.stops input, .stops select { min-width: 0; width: 100%; }
 .ruler .first { top: 0; clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); }
 .object { position: absolute; border: 1.5px solid var(--tint); cursor: move; touch-action: none; }
 .object i { position: absolute; width: 9px; height: 9px; margin: -4.5px; border: 1.5px solid var(--tint); border-radius: 50%; background: var(--background); }
@@ -232,11 +230,10 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 .thread time, .soft { color: var(--muted-foreground); font-size: 12px; }
 .thread footer { display: flex; gap: 6px; align-items: center; }
 .thread .reply { flex: 1; }
-.draft textarea { resize: vertical; }
 .draft footer { display: flex; justify-content: flex-end; gap: 8px; }
 .thread.delete p { text-decoration: line-through; }
 .thread.delete .soft { display: inline-block; text-decoration: none; }
-.proof { width: 100%; min-height: 96px; field-sizing: content; max-height: 50vh; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); color: var(--foreground); font: inherit; line-height: 1.5; resize: vertical; }
+.proof { min-height: 96px; field-sizing: content; max-height: 50vh; line-height: 1.5; }
 .wrong { text-decoration: underline wavy #d33; text-underline-offset: 3px; font-size: 15px; }
 .status button { padding: 0 4px; height: 22px; }
 .status button:hover { background: var(--muted); }
