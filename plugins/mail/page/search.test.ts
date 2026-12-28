@@ -45,3 +45,12 @@ test('a rare field in use is not hidden', async () => {
   await page.fire(page.find('Page'), 'filter', null)
   expect(page.find('Checkbox', 'Has attachments').props.checked).toBe(true)
 })
+
+test('the window says what a filter leaves out, only when there is something', async () => {
+  const says = async (query: string) => {
+    const page = await mail({ query })
+    await page.fire(page.find('Page'), 'filter', null)
+    return page.all('Text').some(({ children }) => children.includes('Dates and place are left out of a filter.'))
+  }
+  expect([await says('boat has:attachment'), await says('boat after:2026-01-31'), await says('boat in:trash')]).toEqual([false, true, true])
+})

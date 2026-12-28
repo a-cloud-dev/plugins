@@ -3,7 +3,6 @@ import { ComposeBelow } from '../parts/ComposeBelow.tsx'
 import { ConversationView } from '../parts/ConversationView.tsx'
 import { DeedAsks, DeedBar, type Asked } from '../parts/DeedBar.tsx'
 import { FilterDialog } from '../parts/FilterDialog.tsx'
-import { KeysDialog } from '../parts/KeysDialog.tsx'
 import { ListBar } from '../parts/ListBar.tsx'
 import { NoAddress } from '../parts/NoAddress.tsx'
 import { MessageList } from '../parts/MessageList.tsx'
@@ -16,7 +15,7 @@ import { mailPath, setupPath } from '../shared/paths.ts'
 import { placeName } from '../shared/places.ts'
 import { NOTHING } from '../shared/query.ts'
 import type { Act, Conditions, Mail as View, Message } from '../shared/types.ts'
-import { forPage, keyName, listener } from '../state/keys.ts'
+import { listener, named } from '../state/keys.ts'
 import { useKeys } from '../state/useKeys.ts'
 import { useCompose, type Compose } from '../state/useCompose.ts'
 import { useInline } from '../state/useInline.ts'
@@ -83,7 +82,6 @@ export function Mail(view: View) {
   const compose = useCompose({ frame, teller, refresh: box.refresh, onSent: (answer) => windows.sent({ answer, frame }) })
   const [asked, ask] = useState<Asked>('')
   const [filter, setFilter] = useState<Conditions | null>(null)
-  const [help, setHelp] = useState(false)
   const [hear] = useState(listener)
   const narrow = useNarrow()
   useLearning(frame.person)
@@ -104,7 +102,7 @@ export function Mail(view: View) {
   const starred = open ? open.messages.some((message) => message.starred) : touched.every((row) => row.starred)
   const unread = touched.some((row) => row.unread)
   const muted = open ? open.muted : touched.some((row) => row.muted)
-  const keys = useKeys({ view, box, onCompose: () => opener.begin(frame), teller, listed, starred, muted, run, ask, answer: menu.reply, openRow, onHelp: () => setHelp(true) })
+  const keys = useKeys({ view, box, onCompose: () => opener.begin(frame), teller, listed, starred, muted, run, ask, answer: menu.reply, openRow })
 
   const onCompose = hasAddress(frame) ? () => opener.begin(frame) : undefined
   const search = useSearch(box.where, view.searched, onCompose)
@@ -134,9 +132,8 @@ export function Mail(view: View) {
       {search.isOpen ? <SearchOptions start={search.start} onClose={search.close} onFind={search.find} onFilter={(conditions) => (search.close(), setFilter(conditions))} /> : null}
       <DeedAsks {...deeds} labels={open && !isMeant ? [open.labels] : touched.map((row) => row.labels)} teller={teller} here={here} />
       {filter ? <FilterDialog frame={frame} start={filter} teller={teller} onClose={() => setFilter(null)} onDone={() => (setFilter(null), void box.refresh())} /> : null}
-      {help ? <KeysDialog onClose={() => setHelp(false)} /> : null}
-      {(windows.isWriting ? [] : forPage(keys)).map((key) => (
-        <Hotkey key={key} keys={key} label={t(keyName(key))} onPress={() => keys[key]?.()} />
+      {(windows.isWriting ? [] : named(keys)).map(({ key, name, group }) => (
+        <Hotkey key={key} keys={key} label={t(name)} group={t(group)} onPress={() => keys[key]?.()} />
       ))}
     </Frame>
   )
