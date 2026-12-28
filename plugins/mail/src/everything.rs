@@ -30,7 +30,7 @@ pub fn run(me: &Me, folders: &Folders, input: AllInput) -> Result<AllDone> {
         };
         (talks, page.next)
     } else {
-        let found = search::run(&sight, &me.id, &input.q, after)?;
+        let found = search::for_all(&sight, &input.q, after)?;
         (
             found.rows.into_iter().map(|row| row.id).collect(),
             found.next,

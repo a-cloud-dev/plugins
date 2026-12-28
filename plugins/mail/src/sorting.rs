@@ -161,7 +161,7 @@ pub struct Applied {
 pub fn apply(me: &Me, folders: &Folders, id: Id, after: Option<&str>) -> Result<Applied> {
     let filter = filters::get(&me.id, id)?;
     let sight = Sight::load(me, folders)?;
-    let found = search::run(&sight, &me.id, &filter.conditions.0.query(), after)?;
+    let found = search::for_all(&sight, &filter.conditions.0.query(), after)?;
     let talks: Vec<String> = found.rows.iter().map(|row| row.id.clone()).collect();
     if !talks.is_empty() {
         for (act, value) in filter.actions.0.deeds() {

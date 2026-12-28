@@ -22,6 +22,7 @@ enum Told {
 pub struct Judge<'a> {
     pub sight: &'a Sight<'a>,
     pub is_cut: Cell<bool>,
+    pub misses_files: Cell<bool>,
     person: String,
     labels: Option<Vec<LabelRow>>,
     now: i64,
@@ -55,6 +56,7 @@ impl<'a> Judge<'a> {
         Self {
             sight,
             is_cut: Cell::new(false),
+            misses_files: Cell::new(false),
             person: person.to_owned(),
             labels: None,
             now: Timestamp::now().unix_seconds(),
@@ -189,8 +191,12 @@ impl<'a> Judge<'a> {
             return Ok(());
         }
         let room = MOST_LETTERS.saturating_sub(self.files.borrow().len());
-        let ids = heads.iter().filter(|head| head.files).take(room);
-        let ids: Vec<String> = ids.map(|head| head.id.clone()).collect();
+        let with_files = heads.iter().filter(|head| head.files);
+        let mut ids: Vec<String> = with_files.map(|head| head.id.clone()).collect();
+        if ids.len() > room {
+            self.misses_files.set(true);
+            ids.truncate(room);
+        }
         for letter in mailbox::letters(&ids)? {
             let names = letter.parts.into_iter().map(|part| part.name).collect();
             self.files.borrow_mut().insert(letter.head.id, names);
