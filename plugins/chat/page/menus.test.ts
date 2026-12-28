@@ -31,6 +31,10 @@ test('the menu of a message offers only what the person may do', () => {
   expect(ids(messageEntries(message, { ...all, inChannel: true, inThread: true }, t))).not.toContain('thread')
 })
 
+test('adding a reaction shows a smiley', () => {
+  expect(messageEntries(message, all, t).find((entry) => entry.id === 'react')?.icon).toBe('smile')
+})
+
 test('a phone is told no keys', () => {
   const entries = messageEntries(message, all, t)
   expect(ids(withoutKeys(entries))).toEqual(ids(entries))

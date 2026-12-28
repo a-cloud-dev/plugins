@@ -29,7 +29,7 @@ export function messageEntries(message: MessageView, may: May, t: Say): SurfaceE
   const isOwnText = message.mine && message.file === null && message.poll === null
   const canDelete = message.mine || may.canManage
   const answers: SurfaceEntry[] = [
-    ...(may.canSend ? [{ id: 'react', label: t('react.more'), icon: 'plus', keys: 'r' } as const] : []),
+    ...(may.canSend ? [{ id: 'react', label: t('react.more'), icon: 'smile', keys: 'r' } as const] : []),
     ...(may.canSend && may.inChannel && !may.inThread ? [{ id: 'thread', label: t('thread.answer'), icon: 'comment', keys: 't' } as const] : []),
     ...(may.canBegin ? [{ id: 'quote', label: t('quote.answer'), icon: 'reply', keys: 'q' } as const] : []),
   ]
