@@ -114,7 +114,6 @@ export const areas = {
   'call.ended': 'End this call for everybody?',
   'problem.gone': 'It is too late to bring this message back.',
   'problem.media': 'The server for picture and sound does not answer. Please try again.',
-  'keys.areas': 'Activity, Chat, Teams, Meetings, Calls',
   'keys.unreadOnly': 'Show unread only',
   'keys.clearFilter': 'Clear the filter',
   'keys.focusList': 'Go to the list',

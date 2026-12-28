@@ -1,3 +1,4 @@
+import '@a-cloud/ui/surface.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -24,7 +25,7 @@ import './talk/calls.css'
 const UPLOADS = 2
 const READS = 4
 
-type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf' | 'open' | 'download' | 'menu' | 'emoji' | 'onHold'>
+type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf' | 'open' | 'download' | 'menu' | 'emoji' | 'onHold' | 'around'>
 
 function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed }) {
   const [{ rail, open, resting, notices, calls, ringing, leaving, barred, signs, part, current, begins }, setData] = useState(surface.data)
@@ -67,6 +68,7 @@ function ListKeys() {
 export default function draw(surface: SurfaceArea<DeskData>): void {
   const fixed: Fixed = {
     call: callsOf(surface),
+    around: surface,
     tell: (type, data = null) => surface.send(type, data),
     wish: (wish, messages) => surface.send('wish', { wish, messages: messages.map((message) => message.id) }),
     upload: inTurn(UPLOADS, surface.upload),

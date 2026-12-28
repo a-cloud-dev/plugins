@@ -16,7 +16,6 @@ export const talk = {
   'team.shut': 'archived',
   'room.shut': 'This team is archived. You can read everything here, but nobody writes any more.',
   'choose.one': 'Choose',
-  'choose.end': 'Stop choosing',
   'choose.most': 'At most {count} at once',
   'also.pick': 'Post in more channels',
   'also.in': 'Also in',

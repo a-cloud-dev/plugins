@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { useLink } from './context.ts'
-import { Icon, Tool } from './icons.tsx'
+import { selectionBar, type SurfaceBar } from '@a-cloud/ui/surface'
+import { useEffect, useRef, useState } from 'react'
+import { useCopy, useLink } from './context.ts'
 import type { MessageView } from './link.ts'
 
 const MOST = 20
@@ -23,7 +23,8 @@ export function useChoosing() {
   useEffect(end, [data.room, data.thread?.root])
   const pick = (id: string, inThread: boolean) => {
     const ids = now?.inThread === inThread ? now.ids : []
-    if (ids.includes(id)) set({ inThread, ids: ids.filter((one) => one !== id) })
+    const rest = ids.filter((one) => one !== id)
+    if (ids.includes(id)) set(rest.length === 0 ? null : { inThread, ids: rest })
     else if (ids.length < MOST) set({ inThread, ids: [...ids, id] })
     else tell('say', t('choose.most').replace('{count}', String(MOST)))
   }
@@ -31,23 +32,32 @@ export function useChoosing() {
 }
 
 export function ChosenBar({ ids, messages, onEnd }: { ids: string[]; messages: MessageView[]; onEnd: () => void }) {
-  const { t, wish, tell } = useLink()
+  const { t, wish } = useLink()
+  const toClipboard = useCopy()
   const found = messages.filter((message) => ids.includes(message.id))
-  const isNone = found.length === 0
   const copy = () => {
-    void navigator.clipboard.writeText(found.map((message) => `${message.name}: ${message.text || (message.file?.name ?? '')}`).join('\n')).then(() => tell('say', t('message.copied')))
+    toClipboard(found.map((message) => `${message.name}: ${message.text || (message.file?.name ?? '')}`).join('\n'))
     onEnd()
   }
   const forward = () => {
     wish('forward', found)
     onEnd()
   }
-  return (
-    <div className="chosen-bar" role="toolbar" aria-label={t('choose.do')}>
-      <Tool icon="close" label={t('choose.end')} onPress={onEnd} />
-      <span role="status">{t('choose.count').replace('{count}', String(found.length))}</span>
-      <button type="button" className="button" disabled={isNone} onClick={copy}>{t('message.copy')}</button>
-      <button type="button" className="button strong" disabled={isNone} onClick={forward}><Icon name="forward" /> {t('forward')}</button>
-    </div>
-  )
+  const act = (id: string) => (id === 'forward' ? forward() : copy())
+  const bar: SurfaceBar = { count: found.length, actions: [{ id: 'forward', label: t('forward'), icon: 'forward', keys: 'f' }, { id: 'copy', label: t('message.copy'), icon: 'copy', keys: 'c' }], onPress: act, onClear: onEnd }
+  return <Bar bar={bar} />
+}
+
+function Bar({ bar }: { bar: SurfaceBar }) {
+  const { around } = useLink()
+  const place = useRef<HTMLDivElement>(null)
+  const drawn = useRef<ReturnType<typeof selectionBar> | null>(null)
+  useEffect(() => {
+    if (!place.current) return
+    const made = selectionBar(around, place.current, bar)
+    drawn.current = made
+    return made.remove
+  }, [around])
+  useEffect(() => drawn.current?.update(bar))
+  return <div ref={place} className="chosen-bar" />
 }

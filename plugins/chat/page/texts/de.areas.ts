@@ -114,7 +114,6 @@ export const areas = {
   'call.ended': 'Diesen Anruf für alle beenden?',
   'problem.gone': 'Die Nachricht lässt sich nicht mehr zurückholen.',
   'problem.media': 'Der Server für Bild und Ton antwortet nicht. Bitte versuche es noch einmal.',
-  'keys.areas': 'Aktivität, Chat, Teams, Besprechungen, Anrufe',
   'keys.unreadOnly': 'Nur Ungelesenes zeigen',
   'keys.clearFilter': 'Filter aufheben',
   'keys.focusList': 'Zur Liste',

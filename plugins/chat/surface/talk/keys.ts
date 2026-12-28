@@ -5,7 +5,7 @@ import { writeIn } from './ready.ts'
 
 type Pressed = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
 
-const KEYS: Record<string, string> = {
+export const KEYS: Record<string, string> = {
   'mod+g': 'jump',
   'mod+f': 'searchHere',
   'mod+.': 'shortcuts',

@@ -11,6 +11,7 @@ import { post, type Frame as FrameData, type RoomLine } from '../generated.ts'
 import type { Act } from './act.ts'
 import { Column } from './Column.tsx'
 import { pathFound, searchPath, toldSearch, type Finding } from './finding.ts'
+import { toldGroups } from './keyList.ts'
 import { pageKeys, useDoes, type Does, type Opened } from './keys.ts'
 import { isChannel, newest, pathOf, titleOf } from './rooms.ts'
 
@@ -29,8 +30,13 @@ function Keys({ does, pressed, isRoom, calendar }: { isRoom: boolean; calendar: 
   useEffect(() => {
     if (pressed) does[pressed.does]?.(pressed.value)
   }, [pressed?.count])
-  if (isRoom) return null
-  return <>{pageKeys(calendar).map(([keys, name, label]) => <Hotkey key={keys} keys={keys} label={t(label)} onPress={() => does[name]?.()} />)}</>
+  const own = isRoom ? [] : pageKeys(calendar)
+  return (
+    <>
+      {toldGroups.flatMap(([group, all]) => all.map(([keys, label]) => <Hotkey key={`${group} ${keys}`} keys={keys} label={t(label)} group={t(group)} />))}
+      {own.filter(([keys]) => keys !== '?').map(([keys, name, label]) => <Hotkey key={keys} keys={keys} label={t(label)} group={t('keys.lists')} onPress={() => does[name]?.()} />)}
+    </>
+  )
 }
 
 const BEAT_MS = 60_000
