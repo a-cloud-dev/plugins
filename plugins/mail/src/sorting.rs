@@ -118,7 +118,7 @@ fn sort(
         judge.learn_letters(&expr, fresh)?;
         let hits: Vec<&Head> = fresh
             .iter()
-            .filter(|head| judge.fits(&expr, head))
+            .filter(|head| judge.fits(&expr, head) == Some(true))
             .copied()
             .collect();
         let forward = &filter.actions.0.forward;
