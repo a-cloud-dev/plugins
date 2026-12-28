@@ -140,10 +140,14 @@ fn any_short_sign_is_a_reaction_and_the_first_one_given_stands_first() {
         assert_eq!(react(wiki.ada(), "🦑", true), Answer::Done);
         assert_eq!(react(wiki.ben(), "👩‍👩‍👧‍👦", true), Answer::Done);
         assert_eq!(react(&mut wiki, "🦑", true), Answer::Done);
-        for wrong in ["", " ", "two\nlines", &"x".repeat(65), &"🦑".repeat(33)] {
+        for wrong in ["", " ", "ok", "schön", "🦑\n🦑", "🦑 🦑", &"🦑".repeat(33)] {
             assert!(is_refused(&react(&mut wiki, wrong, true)), "{wrong:?}");
         }
         assert_eq!(react(&mut wiki, "👩‍👩‍👧‍👦", false), Answer::Done);
+        for right in ["🇩🇪", "ℹ️", "1️⃣", "❤️"] {
+            assert_eq!(react(&mut wiki, right, true), Answer::Done, "{right}");
+            assert_eq!(react(&mut wiki, right, false), Answer::Done, "{right}");
+        }
         let shown = wiki.props(&format!("/pages/{page}"));
         let given = match path.starts_with("/pages") {
             true => &shown["reactions"],
@@ -160,13 +164,14 @@ fn more_than_fifty_different_signs_are_refused_but_joining_one_is_not() {
     let mut wiki = Wiki::start();
     let page = a_page(&mut wiki);
     let path = format!("/pages/{page}/reaction");
-    for at in 0..50 {
-        let sign = json!({"sign": format!("s{at}"), "given": true});
+    let signs: Vec<char> = ('🌍'..).take(50).collect();
+    for sign in &signs {
+        let sign = json!({"sign": sign, "given": true});
         assert_eq!(wiki.put(&path, sign), Answer::Done);
     }
-    let one_more = json!({"sign": "s50", "given": true});
+    let one_more = json!({"sign": "🦑", "given": true});
     assert!(is_refused(&wiki.put(&path, one_more)));
-    let joined = json!({"sign": "s7", "given": true});
+    let joined = json!({"sign": signs[7], "given": true});
     assert_eq!(wiki.ben().put(&path, joined), Answer::Done);
 }
 

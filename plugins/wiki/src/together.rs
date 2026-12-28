@@ -125,8 +125,16 @@ pub fn save(access: &Access, id: Id, input: TogetherInput, files: &[Blob]) -> Re
         return Ok(now);
     }
     let before = content::shared_state(&page)?;
-    let (doc, saved) = doc.unwrap_or((before.doc, room.saved));
-    let title = title.unwrap_or(before.title);
+    let (doc, saved) = doc.unwrap_or((before.doc.clone(), room.saved));
+    let title = title.unwrap_or_else(|| before.title.clone());
+    let is_untouched = page.published.is_some()
+        && drafts::own(id, drafts::keeper(&page))?.is_none()
+        && title == before.title
+        && document::says_the_same(&doc, &before.doc);
+    if is_untouched {
+        rooms::note_saved(room.id, saved)?;
+        return Ok(now);
+    }
     let base = page.published.unwrap_or(0);
     drafts::put(id, drafts::keeper(&page), title, doc, base)?;
     let mut writers = rooms::present(room.id)?;

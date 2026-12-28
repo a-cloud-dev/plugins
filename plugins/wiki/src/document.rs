@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use acloud::pages::DOCUMENT_BYTES;
 use acloud::prelude::*;
-use acloud::serde_json::{Value, json, to_string};
+use acloud::serde_json::{Map, Value, json, to_string};
 
 use crate::language::refuse;
 
@@ -53,6 +53,25 @@ fn depth(doc: &Value) -> usize {
 
 pub fn children(node: &Value) -> &[Value] {
     node["content"].as_array().map_or(&[], Vec::as_slice)
+}
+
+fn said_by(node: &Value) -> (&Value, &Value, &Value, Map<String, Value>) {
+    let attrs = node["attrs"].as_object().into_iter().flatten();
+    let said =
+        attrs.filter(|(key, value)| !["id", "widths"].contains(&key.as_str()) && !value.is_null());
+    let said = said.map(|(key, value)| (key.clone(), value.clone()));
+    (&node["type"], &node["text"], &node["marks"], said.collect())
+}
+
+pub fn says_the_same(one: &Value, other: &Value) -> bool {
+    let (inside, others) = (children(one), children(other));
+    let widths = [one, other].map(|node| &node["attrs"]["widths"]);
+    let is_as_wide = widths[0] == widths[1] || widths.contains(&&Value::Null);
+    let mut pairs = inside.iter().zip(others);
+    is_as_wide
+        && said_by(one) == said_by(other)
+        && inside.len() == others.len()
+        && pairs.all(|(one, other)| says_the_same(one, other))
 }
 
 pub fn link_of(node: &Value) -> Option<&str> {
@@ -139,6 +158,21 @@ pub fn text_of(node: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_the_editor_adds_by_itself_is_no_change_but_a_moved_column_is() {
+        let table = |attrs: Value, words: &str| json!({"type": "table", "attrs": attrs, "content": [{"type": "text", "text": words}]});
+        let plain = table(json!({}), "a");
+        let opened = table(
+            json!({"id": "n_1", "align": null, "widths": [100, 200]}),
+            "a",
+        );
+        let moved = table(json!({"widths": [150, 150]}), "a");
+        assert!(says_the_same(&plain, &opened));
+        assert!(!says_the_same(&opened, &moved));
+        assert!(!says_the_same(&plain, &table(json!({"align": "end"}), "a")));
+        assert!(!says_the_same(&plain, &table(json!({}), "b")));
+    }
 
     #[test]
     fn text_links_mentions_and_pictures_are_collected() {

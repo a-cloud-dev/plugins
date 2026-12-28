@@ -129,9 +129,14 @@ pub fn shown(given: Vec<Given>, names: &Names) -> Vec<ReactionRow> {
     shown.collect()
 }
 
+fn is_sign(text: &str) -> bool {
+    let is_word = text.is_ascii() || text.chars().filter(|one| one.is_alphabetic()).count() > 1;
+    let is_plain = !text.contains(|one: char| one.is_control() || one.is_whitespace());
+    !is_word && is_plain && text.encode_utf16().count() <= MOST_SIGN
+}
+
 fn check_sign(sign: &str, given: i64) -> Result<()> {
-    let is_short = sign.encode_utf16().count() <= MOST_SIGN;
-    if sign.trim().is_empty() || !is_short || sign.contains(char::is_control) {
+    if !is_sign(sign) {
         return Err(refuse(
             "A reaction is one short sign",
             "Eine Reaktion ist ein kurzes Zeichen",
