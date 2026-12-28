@@ -61,7 +61,7 @@ function Correcting({ options, session }: { options: Options; session: Session }
           <legend>{say(words)}</legend>
           {items.map(([key, name]) => (
             <label key={key} className="switch">
-              <input type="checkbox" checked={held[key] === true} onChange={({ currentTarget: { checked } }) => {
+              <input type="checkbox" className="ac-checkbox" checked={held[key] === true} onChange={({ currentTarget: { checked } }) => {
                   setHeld({ ...held, [key]: checked })
                   change(options.switch(session, key, checked))
                 }} />

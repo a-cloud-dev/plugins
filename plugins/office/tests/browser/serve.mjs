@@ -7,7 +7,9 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const TYPES = { js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', html: 'text/html' }
 const KINDS = { docx: 'document', xlsx: 'sheet', csv: 'sheet', pptx: 'slides' }
 const folderOf = (file) => (file.endsWith('.csv') ? '/tests/browser/files/' : '/templates/')
-const TOKENS = ':root{--background:#fff;--foreground:#1f1f1e;--sidebar:#fbfbfa;--muted:#f4f4f2;--muted-foreground:#6f6e69;--border:#e9e9e7;--primary:#5e6ad2;--primary-foreground:#fff;--ring:#5e6ad2}'
+const COLOURS = '--background:#fff;--foreground:#1f1f1e;--sidebar:#fbfbfa;--muted:#f4f4f2;--muted-foreground:#6f6e69;--border:#e9e9e7;--primary:#5e6ad2;--primary-hover:#525dc4;--primary-foreground:#fff;--ring:#5e6ad2;--input:#dcdcd8;--accent:#efefed;--popover:#fff;--popover-foreground:#1f1f1e;--subtle:#8b8a85'
+const MEASURES = '--spacing:.25rem;--spacing-control:2rem;--spacing-dense:1.75rem;--spacing-row:2.25rem;--radius-sm:4px;--radius-md:6px;--radius-lg:8px;--text-xs:.75rem;--text-xs--line-height:1rem;--text-sm:.8125rem;--text-sm--line-height:1.125rem;--text-base:.875rem;--text-base--line-height:1.25rem'
+const TOKENS = `:root{${COLOURS};${MEASURES}}`
 
 export const FRAME = 'allow-scripts allow-modals allow-forms'
 

@@ -85,7 +85,7 @@ function FieldInput({ field, value, onChange }: FieldProps) {
         </select>
       )
     case 'check':
-      return <input type="checkbox" checked={value === true} onChange={(event) => onChange(event.currentTarget.checked)} />
+      return <input type="checkbox" className="ac-checkbox" checked={value === true} onChange={(event) => onChange(event.currentTarget.checked)} />
     case 'own':
       return field.draw(value, onChange)
     case 'colour':

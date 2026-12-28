@@ -92,7 +92,7 @@ export function Reuse({ model, onClose }: { model: Model; onClose: () => void })
       {found ? (
         <>
           <label className="check">
-            <input type="checkbox" checked={keep} onChange={(event) => setKeep(event.currentTarget.checked)} />
+            <input type="checkbox" className="ac-checkbox" checked={keep} onChange={(event) => setKeep(event.currentTarget.checked)} />
             <span>{say(['Keep source formatting', 'Ursprüngliche Formatierung beibehalten'])}</span>
           </label>
           <button type="button" className="ac-button" onClick={() => take()}>

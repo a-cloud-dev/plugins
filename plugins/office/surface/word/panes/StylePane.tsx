@@ -68,7 +68,7 @@ export function StylePane({ model, dark, onClose }: { model: Model; dark: boolea
         ))}
       </ul>
       <label className="check">
-        <input type="checkbox" checked={all} onChange={(event) => setAll(event.currentTarget.checked)} />
+        <input type="checkbox" className="ac-checkbox" checked={all} onChange={(event) => setAll(event.currentTarget.checked)} />
         <span>{say(['Show all styles', 'Alle Formatvorlagen anzeigen'])}</span>
       </label>
       <button type="button" className="ac-button" onClick={() => model.run({ id: 'ui.newStyle', words: ['New style', 'Neue Formatvorlage'] })}>

@@ -4,7 +4,7 @@ export function Tick({ words, on, onChange }: { words: Words; on: boolean; onCha
   const say = useWords()
   return (
     <label className="tick">
-      <input type="checkbox" checked={on} onChange={(event) => onChange(event.currentTarget.checked)} />
+      <input type="checkbox" className="ac-checkbox" checked={on} onChange={(event) => onChange(event.currentTarget.checked)} />
       <span>{say(words)}</span>
     </label>
   )

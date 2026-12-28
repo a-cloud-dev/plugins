@@ -55,14 +55,14 @@ export function FilterMenu({ model, col, anchor, onClose }: { model: Model; col:
         <ul>
           <li>
             <label>
-              <input type="checkbox" checked={all} onChange={(event) => set(listed.map(({ index }) => index), event.currentTarget.checked)} />
+              <input type="checkbox" className="ac-checkbox" checked={all} onChange={(event) => set(listed.map(({ index }) => index), event.currentTarget.checked)} />
               {wanted ? say(['(All found)', '(Alle gefundenen)']) : say(['(Select all)', '(Alles auswählen)'])}
             </label>
           </li>
           {listed.slice(0, SHOWN).map(({ text, index }) => (
             <li key={index}>
               <label>
-                <input type="checkbox" checked={checked[index] ?? false} onChange={(event) => set([index], event.currentTarget.checked)} />
+                <input type="checkbox" className="ac-checkbox" checked={checked[index] ?? false} onChange={(event) => set([index], event.currentTarget.checked)} />
                 {text}
               </label>
             </li>
