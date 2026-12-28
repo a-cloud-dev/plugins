@@ -105,9 +105,18 @@ fn what_nobody_can_read_is_told_by_its_line() {
     ]);
     let before = both(&mut w, "PIER", &file);
     for words in ["last spring", "soon", "yesterday", "plan.pdf"] {
-        let line = before.iter().find(|(_, message)| message.contains(words));
+        let line = before
+            .iter()
+            .find(|(_, message)| message.contains(&format!("“{words}”")));
         assert_eq!(line.map(|(row, _)| *row), Some(3), "{words}: {before:?}");
     }
+    w.app.set_language("de");
+    let german = told(&preview(&mut w, "PIER", json!({"csv": file})));
+    for words in ["last spring", "soon", "yesterday", "plan.pdf"] {
+        let has_words = |(_, message): &(u64, String)| message.contains(&format!("„{words}“"));
+        assert!(german.iter().any(has_words), "{words}: {german:?}");
+    }
+    w.app.set_language("en");
     let logged = "Summary,Issue key,Log Work\nRope,PIER-5,knots;soon;ben;3600\nBuoy,PIER-6,;01/Mar/25 9:00 AM;ben;20\n";
     let before = both(&mut w, "PIER", logged);
     assert_eq!(before.len(), 1, "{before:?}");

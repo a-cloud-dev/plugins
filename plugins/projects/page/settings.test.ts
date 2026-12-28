@@ -25,6 +25,17 @@ test('a security level is set up in place and chosen for a new issue', async () 
   page.close()
 })
 
+test('the labels a type starts with are found and made in the same field as on an issue', async () => {
+  const layout = { needs: [], hidden: [], template: null, start: { priority: null, assignee: null, labels: ['deck'] } }
+  const types = config.types.map((type, at) => (at === 0 ? { ...type, layout } : type))
+  const page = await openPage({ view: 'ProjectSettings', data: { frame, project, config: { ...config, types }, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
+  await openPart(page, 'types')
+  await page.press(page.all('ListItem').find((item) => item.props.title === types[0]!.name)!)
+  await page.fire(page.find('MultiSelectField', 'Labels of new issues'), 'create', 'night')
+  expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'editType', layout: { start: { labels: ['deck', 'night'] } } } })
+  page.close()
+})
+
 test('a type gets its own workflow and new steps belong to it', async () => {
   const ways = [{ id: 20, typeId: null, name: 'Done', fromStatusId: null, toStatusId: 11, gate: null }]
   const show = (transitions: { id: number; typeId: number | null; name: string; fromStatusId: null; toStatusId: number; gate: null }[]) => openPage({ view: 'ProjectSettings', data: { frame, project, config: { ...config, transitions }, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })

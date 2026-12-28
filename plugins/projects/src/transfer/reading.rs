@@ -41,8 +41,8 @@ impl Reading<'_> {
     fn absent(&mut self, row: usize, name: &str) {
         self.note(
             row,
-            &format!("{name} is not a member and was left out."),
-            &format!("{name} ist kein Mitglied und wurde weggelassen."),
+            &format!("“{name}” is not a member and was left out."),
+            &format!("„{name}“ ist kein Mitglied und wurde weggelassen."),
         );
     }
 
@@ -114,9 +114,12 @@ impl Reading<'_> {
         if !name.is_empty() && !stages::is_plain(&name) {
             self.note(
                 row,
-                &format!("The project has no status {name}, {} was used.", used.name),
                 &format!(
-                    "Das Projekt hat keinen Status {name}, verwendet wurde {}.",
+                    "The project has no status “{name}”, “{}” was used.",
+                    used.name
+                ),
+                &format!(
+                    "Das Projekt hat keinen Status „{name}“, verwendet wurde „{}“.",
                     used.name
                 ),
             );
@@ -131,8 +134,8 @@ impl Reading<'_> {
         if !self.kinds.is_known(&name) {
             self.note(
                 row,
-                &format!("The project has no type {name}, {used} was used."),
-                &format!("Das Projekt hat keinen Typ {name}, verwendet wurde {used}."),
+                &format!("The project has no type “{name}”, “{used}” was used."),
+                &format!("Das Projekt hat keinen Typ „{name}“, verwendet wurde „{used}“."),
             );
         }
         Ok((id, level))
@@ -152,8 +155,8 @@ impl Reading<'_> {
             Err(_) if self.sheet.is_lenient() => {
                 self.note(
                     row,
-                    &format!("The priority {text} is not known, Medium was used."),
-                    &format!("Die Priorität {text} ist nicht bekannt, verwendet wurde Medium."),
+                    &format!("The priority “{text}” is not known, “Medium” was used."),
+                    &format!("Die Priorität „{text}“ ist nicht bekannt, verwendet wurde „Mittel“."),
                 );
                 Ok(None)
             }
@@ -187,8 +190,8 @@ impl Reading<'_> {
             if self.belongings.is_new(name.clone()) {
                 self.note(
                     row,
-                    &format!("The project does not have \"{name}\", it was left out."),
-                    &format!("Das Projekt kennt \"{name}\" nicht, es wurde weggelassen."),
+                    &format!("The project does not have “{name}”, it was left out."),
+                    &format!("Das Projekt kennt „{name}“ nicht, es wurde weggelassen."),
                 );
             }
         }
@@ -269,8 +272,8 @@ impl Reading<'_> {
                 let shown = key.to_uppercase();
                 self.note(
                     one.row,
-                    &format!("The parent {shown} does not fit and was left out."),
-                    &format!("Der Elternvorgang {shown} passt nicht und wurde weggelassen."),
+                    &format!("The parent “{shown}” does not fit and was left out."),
+                    &format!("Der Elternvorgang „{shown}“ passt nicht und wurde weggelassen."),
                 );
             }
         }

@@ -30,7 +30,7 @@ fn people_with_other_names_are_told_apart_by_hand() {
     let body = json!({"csv": file(), "people": [{"name": "Zoe", "id": ANNA.0}]});
     let told = messages(&w.send("/NEW/import", body));
     assert!(
-        told.contains("Ben is not") && !told.contains("Zoe"),
+        told.contains("“Ben” is not") && !told.contains("Zoe"),
         "{told}"
     );
     assert_eq!(w.found("assignee = anna"), ["NEW-12"]);

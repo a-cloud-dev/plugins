@@ -161,6 +161,19 @@ test('the issue list sorts by a column and moves checked rows together', async (
   page.close()
 })
 
+test('a grouped list says once, below its last group, which rows it shows', async () => {
+  const found = { q: '', offset: 50, error: null, exported: '', page: { issues: [issue(1, 10, 'maya'), issue(2, 11, null)], total: 120 } }
+  for (const [kind, narrow] of [['Table', false], ['List', true]] as const) {
+    const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config, people: [], found, panel: null }, narrow, visit: () => ({}) })
+    await page.fire(page.find('Menu', 'View'), 'choose', 'group:status')
+    expect(page.find(kind, 'To Do').props.page).toBeUndefined()
+    expect(page.find(kind, 'Done').props.page).toEqual({ from: 51, to: 100, total: 120 })
+    await page.fire(page.find(kind, 'Done'), 'page', 'previous')
+    expect(page.visits.at(-1)?.path).not.toContain('offset')
+    page.close()
+  }
+})
+
 test('a search is exported for Excel, and the file is offered by its name', async () => {
   const names = { types: config.types, statuses: config.statuses }
   const found = { q: 'labels = ports', offset: 0, error: null, exported: 'issues.xlsx', page: { issues: [issue(1, 10, 'maya')], total: 10000 } }
@@ -276,7 +289,8 @@ test('a narrow window shows the issues as rows of two lines, to check and to tur
   expect(page.all('Table')).toHaveLength(0)
   const row = page.all('ListItem').find((item) => item.props.id === '1')!
   expect(row.props.description).toContain(issue(1, 10, 'maya').key)
-  await page.press(page.find('Button', 'Next'))
+  expect(page.find('List', 'Issues').props.page).toEqual({ from: 51, to: 100, total: 120 })
+  await page.fire(page.find('List', 'Issues'), 'page', 'next')
   expect(page.visits.at(-1)?.path).toContain('offset=100')
   await page.fire(page.find('List', 'Issues'), 'select', ['1'])
   expect(page.find('List', 'Issues').props.selected).toEqual(['1'])

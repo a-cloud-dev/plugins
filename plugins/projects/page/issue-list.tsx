@@ -11,7 +11,7 @@ import { groupsOf, GROUPS, isElsewhere, type Group } from './list-groups.ts'
 import { ViewMenu } from './list-view.tsx'
 import { useText } from './model.ts'
 import { isOwn, nameOf, offeredOwn } from './own-columns.ts'
-import { Pager, paging } from './pager.tsx'
+import { paging } from './paging.ts'
 import { QueryBar } from './query-bar.tsx'
 import { orderOf, ordered } from './suggest.ts'
 import type { FilterView, Found, Names } from './types.ts'
@@ -70,21 +70,21 @@ export function IssueList({ path, asking, label, found: given, names, filters, s
     const moved = own.filter((issue) => isElsewhere(group, entry, issue, names, t))
     return { issues: own, staying: new Set([...unfit, ...moved.map(({ id }) => id)]) }
   }
+  const pages = paging(found, (next) => void go({ offset: next }))
   return (
     <Stack gap={3}>
       <QueryBar asking={asking} where={{ project: project ?? '', ...(config ? { config } : {}) }} found={found} filters={filters} onImport={onImport} around={(resting) => (canEdit ? bulk({ ids: checked, issues: [...seen.values()], changing, resting, onNone: () => setChecked([]) }) : resting)}>
         <ViewMenu groups={groups} group={group} onGroup={setGroup} columns={wanted} offered={offered} onColumns={(next) => setStored(next.map((column) => (isOwn(column) ? encodeURIComponent(column) : column)).join(','))} query={q} onOrder={order} />
       </QueryBar>
       {found.error !== null ? null : issues.length === 0 ? empty : group === 'none' ? (
-        <IssueTable {...rows} issues={issues} label={label} {...paging(found, (next) => void go({ offset: next }))} />
+        <IssueTable {...rows} issues={issues} label={label} {...pages} />
       ) : (
-        groupsOf(group, grouped, names, t).map((entry) => (
+        groupsOf(group, grouped, names, t).map((entry, at, all) => (
           <Section key={entry.id} title={entry.title} hint={String(entry.issues.length)}>
-            <IssueTable {...rows} {...standingIn(entry)} label={entry.title} />
+            <IssueTable {...rows} {...standingIn(entry)} label={entry.title} {...(at === all.length - 1 ? pages : {})} />
           </Section>
         ))
       )}
-      {group === 'none' ? null : <Pager found={found} onPage={(next) => void go({ offset: next })} />}
       <Cursor keys={issues.map((issue) => issue.key)} selected={selected} onOpen={open} />
       {toast}
     </Stack>

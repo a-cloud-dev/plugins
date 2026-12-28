@@ -126,8 +126,8 @@ impl Kinds {
         };
         found.ok_or_else(|| {
             fail::invalid(
-                &format!("Unknown type {name}."),
-                &format!("Unbekannter Typ {name}."),
+                &format!("Unknown type “{name}”."),
+                &format!("Unbekannter Typ „{name}“."),
             )
         })
     }

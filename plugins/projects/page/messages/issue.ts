@@ -169,9 +169,6 @@ export const issue: Texts = {
     vote: ['Vote', 'Abstimmen'],
     watch: ['Watch', 'Beobachten'],
   },
-  label: {
-    new: ['New label…', 'Neues Label …'],
-  },
   level: {
     '0': ['Epic level', 'Epic-Ebene'],
     '1': ['Standard level', 'Standard-Ebene'],

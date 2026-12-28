@@ -1,5 +1,6 @@
 import { Button, List, MultiSelectField, Row, Section, Select, Stack, Text, TextField, useState } from '@a-cloud/ui'
 import { ListItem } from './fitting.tsx'
+import { Labels } from './issue-labels.tsx'
 import { PRIORITIES, typeLook, typeMark, useText } from './model.ts'
 import { Rich } from './rich.tsx'
 import { dropAction } from './settings-lists.tsx'
@@ -46,7 +47,7 @@ function TypeEditor({ type, projectKey, needs, hideable, fields, people, change,
       <MultiSelectField label={t('prj.layout.hidden')} values={layout.hidden} options={hideable.filter((field) => !layout.needs.includes(field.value))} onChange={(hidden) => set({ hidden })} />
       <Select label={t('prj.layout.priority')} value={String(start.priority ?? '')} options={[{ value: '', label: t('prj.layout.usual') }, ...PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) }))]} onChange={(value) => begin({ priority: value === '' ? null : Number(value) })} />
       <Select label={t('prj.layout.starter')} value={start.assignee ?? ''} options={STARTERS.map((id) => ({ value: id, label: t(id === '' ? 'prj.unassigned' : `prj.layout.starter.${id}`) }))} onChange={(assignee) => begin({ assignee: assignee || null })} />
-      <TextField label={t('prj.layout.startLabels')} maxLength={400} value={start.labels.join(' ')} onCommit={(text) => begin({ labels: text.split(/\s+/).filter(Boolean) })} />
+      <Labels plain title={t('prj.layout.startLabels')} value={start.labels} known={[]} onChange={(labels) => begin({ labels })} />
       {fields.map((field) => <OwnInput key={field.id} field={{ ...field, name: t('prj.layout.startOwn', { name: field.name }) }} people={people} value={start.values?.[field.id]} onChange={(value) => own(field.id, value)} />)}
       <Text tone="muted">{t('prj.layout.template')}</Text>
       <Rich label={t('prj.layout.template')} placeholder={t('prj.layout.templateHint')} value={layout.template} projectKey={projectKey} onSave={(template) => set({ template })} />

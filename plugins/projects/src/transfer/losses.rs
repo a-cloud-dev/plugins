@@ -23,23 +23,23 @@ fn short(text: &str) -> String {
 
 fn left_out(text: &str) -> Loss {
     (
-        format!("The date {text} is not readable and was left out."),
-        format!("Das Datum {text} ist nicht lesbar und wurde weggelassen."),
+        format!("The date “{text}” is not readable and was left out."),
+        format!("Das Datum „{text}“ ist nicht lesbar und wurde weggelassen."),
     )
 }
 
 fn replaced(text: &str) -> Loss {
     (
-        format!("The date {text} is not readable, the day of the import stands there instead."),
-        format!("Das Datum {text} ist nicht lesbar, stattdessen steht dort der Tag des Imports."),
+        format!("The date “{text}” is not readable, the day of the import stands there instead."),
+        format!("Das Datum „{text}“ ist nicht lesbar, stattdessen steht dort der Tag des Imports."),
     )
 }
 
 fn ahead(text: &str) -> Loss {
     (
-        format!("The date {text} lies ahead, the day of the import stands there instead."),
+        format!("The date “{text}” lies ahead, the day of the import stands there instead."),
         format!(
-            "Das Datum {text} liegt in der Zukunft, stattdessen steht dort der Tag des Imports."
+            "Das Datum „{text}“ liegt in der Zukunft, stattdessen steht dort der Tag des Imports."
         ),
     )
 }
@@ -74,8 +74,8 @@ fn told(sheet: &Sheet, row: usize, found: &mut Vec<Loss>) {
     found.extend(undated.map(|day| {
         let day = short(day);
         (
-            format!("A comment has the date {day}, which is not readable. It carries the day of the import."),
-            format!("Ein Kommentar hat das Datum {day}, das nicht lesbar ist. Er trägt den Tag des Imports."),
+            format!("A comment has the date “{day}”, which is not readable. It carries the day of the import."),
+            format!("Ein Kommentar hat das Datum „{day}“, das nicht lesbar ist. Er trägt den Tag des Imports."),
         )
     }));
     let older = sheet.all(row, "comment").count().saturating_sub(said::MOST);
@@ -99,8 +99,8 @@ fn worked(sheet: &Sheet, row: usize, found: &mut Vec<Loss>) {
     found.extend(unread.map(|cell| {
         let cell = short(cell);
         (
-            format!("The logged time \"{cell}\" is not readable and was left out."),
-            format!("Die erfasste Zeit \"{cell}\" ist nicht lesbar und wurde weggelassen."),
+            format!("The logged time “{cell}” is not readable and was left out."),
+            format!("Die erfasste Zeit „{cell}“ ist nicht lesbar und wurde weggelassen."),
         )
     }));
     let rest = sheet.all(row, "work").count().saturating_sub(work::MOST);
@@ -128,8 +128,8 @@ pub fn of_row(sheet: &Sheet, row: usize) -> Vec<Loss> {
     found.extend(nowhere.map(|file| {
         let name = short(&file.name);
         (
-            format!("The file {name} has no address that can be kept as a link."),
-            format!("Die Datei {name} hat keine Adresse, die als Link bleiben kann."),
+            format!("The file “{name}” has no address that can be kept as a link."),
+            format!("Die Datei „{name}“ hat keine Adresse, die als Link bleiben kann."),
         )
     }));
     found

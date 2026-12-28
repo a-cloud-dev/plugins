@@ -47,7 +47,7 @@ export function CreateMore({ priority, onPriority, more, sprints, sprint, epics,
       <Select label={t('prj.field.priority')} value={priority} options={PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key), mark: priorityMark(entry.value, t(entry.key)) }))} onChange={onPriority} />
       {sprints ? <Select label={t('prj.field.sprint')} value={sprint} options={[{ value: '', label: t('prj.backlog.title') }, ...sprints.map((entry) => ({ value: String(entry.id), label: entry.name }))]} onChange={(next) => set({ sprint: next })} /> : null}
       {epics && epics.length > 0 ? <Select label={t('prj.field.epic')} search value={more.epic} options={[{ value: '', label: t('prj.group.noEpic') }, ...epics.map((epic) => ({ value: String(epic.id), label: `${epic.key} ${epic.summary}`.slice(0, 500) }))]} onChange={(epic) => set({ epic })} /> : null}
-      {labels ? <Labels plain value={more.labels} known={labels} disabled={false} onChange={(next) => set({ labels: next })} /> : null}
+      {labels ? <Labels plain value={more.labels} known={labels} onChange={(next) => set({ labels: next })} /> : null}
       {needs.includes('dueDate') ? null : <DateField label={t('prj.field.dueDate')} value={more.dueDate} onChange={(dueDate) => set({ dueDate })} />}
       {needs.includes('points') ? null : <TextField label={t('prj.field.points')} maxLength={8} value={more.points} onChange={(points) => set({ points })} />}
       {children}
