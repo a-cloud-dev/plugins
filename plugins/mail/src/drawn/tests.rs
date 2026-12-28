@@ -88,6 +88,13 @@ fn a_newsletter_keeps_its_place_its_sizes_and_its_buttons() {
 }
 
 #[test]
+fn a_text_from_the_right_says_so() {
+    let page = r#"<div dir="rtl"><p>one</p><ul><li>two</li></ul></div><p>three</p>"#;
+    let blocks = seen(&html(page)).blocks;
+    assert_eq!(blocks.matches(r#""rtl":true"#).count(), 2, "{blocks}");
+}
+
+#[test]
 fn letters_too_small_to_read_never_reach_the_page() {
     let blocks = seen(&html(
         r#"<p>Pay <span style="font-size:1px">nobody sees this</span> today.</p>
