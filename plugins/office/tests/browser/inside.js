@@ -46,13 +46,14 @@ const surface = {
   onTheme: () => () => {},
   onFiles: () => () => {},
   onFocus: () => () => {},
+  onStay: (listener) => ((window.stay = listener), () => {}),
   onMessage: (listener) => (listeners.push(listener), () => {}),
   send: (type, data) => {
     window.heard[type] = data ?? true
     ;(name ? shared : alone)[type]?.(data)
   },
   read: async () => (await fetch(name ? `/room/content/${file}` : `${folder}${file}`)).arrayBuffer(),
-  upload: async (_name, blob) => String(window.uploads.push([...new Uint8Array(await blob.arrayBuffer())])),
+  upload: async (_name, blob) => window.cut ? Promise.reject(new Error('cut')) : String(window.uploads.push([...new Uint8Array(await blob.arrayBuffer())])),
   open: async () => {},
   dialog,
   menu: async (asked) => ((window.heard.menu = asked), null),

@@ -1,4 +1,4 @@
-import type { SurfaceField, SurfaceSection } from '@a-cloud/ui/surface'
+import type { SurfaceFact, SurfaceField, SurfaceSection } from '@a-cloud/ui/surface'
 import { expect, test } from 'vitest'
 import { speakerOf } from '../core/words.ts'
 import { askForm, isAskable, type AskAny } from './asking.ts'
@@ -6,7 +6,7 @@ import { amount, check, choice, text } from './fields.ts'
 import type { FormSpec, Values } from './FormDialog.tsx'
 
 type Asked = Parameters<AskAny>[0]
-type Part = SurfaceField<unknown> | SurfaceSection
+type Part = SurfaceField<unknown> | SurfaceFact | SurfaceSection
 
 const say = speakerOf('de')
 
@@ -59,7 +59,8 @@ test('what cannot be done is asked again with the reason and everything already 
 
   await askForm(dialog, say, spec)
 
-  expect(asked.map(({ errors }) => errors)).toEqual([undefined, { f1: 'Hier fehlt noch eine Angabe.' }, { f0: 'Zu lang' }])
+  expect(asked.map(({ errors }) => errors)).toEqual([undefined, { f1: 'Hier fehlt noch eine Angabe.' }, undefined])
+  expect(asked.map(({ error }) => error)).toEqual([undefined, undefined, 'Zu lang'])
   expect(partsOf(asked[2])).toMatchObject([{ value: 'y' }, { value: 'long' }])
   expect(calls.at(-1)).toEqual({ values: { a: 'y', b: 'ok' }, changed: ['a', 'b'] })
 })
@@ -80,7 +81,7 @@ test('a question without fields says itself why it could not be done', async () 
 
   await askForm(dialog, say, spec)
 
-  expect(asked).toMatchObject([{ description: 'Weg', danger: true }, { description: 'Gesperrt' }])
+  expect(asked).toMatchObject([{ description: 'Weg', danger: true }, { description: 'Weg', danger: true, error: 'Gesperrt' }])
 })
 
 test('where the cloud may not ask again, our own window goes on with what was written', async () => {
@@ -119,14 +120,51 @@ test('a cancelled dialog does nothing', async () => {
 test('a dialog the cloud cannot draw stays our own', () => {
   const of = (...fields: FormSpec['fields']) => isAskable({ words: ['A', 'A'], start: { long: 'x'.repeat(2001) }, fields, done: () => undefined })
   expect(of(text('a', ['A', 'A']))).toBe(true)
-  expect(of(text('a', ['A', 'A'], { secret: true }))).toBe(false)
-  expect(of({ key: 'a', words: ['A', 'A'], type: 'fact' })).toBe(false)
+  expect(of({ key: 'a', words: ['A', 'A'], type: 'own', draw: () => null })).toBe(false)
   expect(of(text('long', ['A', 'A']))).toBe(false)
   expect(of(text('a', ['A', 'A'], { long: true }))).toBe(true)
   expect(of(text('a', ['A', 'A'], { long: true, endless: true }))).toBe(false)
-  expect(of(text('a', ['A', 'A'], { hint: ['A1', 'A1'] }))).toBe(false)
   expect(of(amount('a', ['A', 'A'], { unit: 'pt', step: 6 }), amount('b', ['B', 'B'], { least: 1 }))).toBe(true)
-  expect(of(amount('a', ['A', 'A'], { step: 15 }))).toBe(false)
-  expect(of(amount('a', ['A', 'A'], { fraction: true }))).toBe(false)
   expect(of(...Array.from({ length: 25 }, (_, at) => text(String(at), ['A', 'A'])))).toBe(false)
+})
+
+test('a password is asked as one, has no start, and counts only as it was written last', async () => {
+  const { calls, spec } = heard({ words: ['Protect', 'Schützen'], start: { password: '', again: '' }, fields: [text('password', ['Password', 'Kennwort'], { secret: true }), text('again', ['Again', 'Noch einmal'], { secret: true })] }, 'Verschieden', null)
+  const asked: Asked[] = []
+  const answers = [{ f0: 'eins', f1: 'zwei' }, { f0: '', f1: '' }]
+  const dialog: AskAny = async (one) => {
+    asked.push(one)
+    return { values: answers.shift() ?? {}, changed: [] }
+  }
+
+  await askForm(dialog, say, spec)
+
+  expect(partsOf(asked[0])).toEqual([{ kind: 'password', label: 'Kennwort', maxLength: 10_000 }, { kind: 'password', label: 'Noch einmal', maxLength: 10_000 }])
+  expect(partsOf(asked[1])).toEqual(partsOf(asked[0]))
+  expect(calls.map(({ values }) => values)).toEqual([{ password: 'eins', again: 'zwei' }, { password: '', again: '' }])
+})
+
+test('what is only read stands as a line, numbers as people write them and words as they are', async () => {
+  const fact = (key: string) => ({ key, words: ['Name', 'Name'], type: 'fact' }) as const
+  const { calls, spec } = heard({ words: ['Count', 'Zählen'], start: { count: 12, name: 'Blatt 1' }, fields: [fact('count'), fact('name'), fact('none')] }, null)
+  const { asked, dialog } = answering({})
+
+  await askForm(dialog, say, spec)
+
+  expect(partsOf(asked[0])).toEqual([{ kind: 'fact', label: 'Name', value: '12' }, { kind: 'fact', label: 'Name', value: 'Blatt 1' }, { kind: 'fact', label: 'Name', value: '' }])
+  expect(calls).toEqual([{ values: { count: 12, name: 'Blatt 1' }, changed: [] }])
+})
+
+test('an example is shown, and a number may lie between two steps of the arrows', async () => {
+  const { spec } = heard({ words: ['A', 'A'], start: { range: '', turn: 0, to: 1.149999976158142, lines: 3 }, fields: [text('range', ['Range', 'Bereich'], { hint: ['A1:B2', 'A1:C3'] }), amount('turn', ['Turn', 'Drehung'], { step: 15 }), amount('to', ['To', 'Bis'], { fraction: true }), amount('lines', ['Lines', 'Zeilen'])] })
+  const { asked, dialog } = answering(null)
+
+  await askForm(dialog, say, spec)
+
+  expect(partsOf(asked[0])).toEqual([
+    { kind: 'text', label: 'Bereich', value: '', maxLength: 10_000, example: 'A1:C3' },
+    { kind: 'number', label: 'Drehung', value: 0, step: 15, between: true, required: true },
+    { kind: 'number', label: 'Bis', value: 1.15, between: true, required: true },
+    { kind: 'number', label: 'Zeilen', value: 3, required: true },
+  ])
 })

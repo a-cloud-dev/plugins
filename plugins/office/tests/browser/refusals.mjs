@@ -47,3 +47,27 @@ test('borders for a whole sheet are refused in words, and marked text may be ope
   assert.match(part(await savedFrom(word), 'word/document.xml'), /<w:permStart [^>]*everyone/)
   await word.page.close()
 })
+
+test('protection takes a password written twice, and only the right one lifts it', async () => {
+  const at = await opened('blank-de.docx', '.sheet')
+  const dialog = at.frame.getByRole('dialog')
+  const answer = async (...passwords) => {
+    for (const [index, password] of passwords.entries()) await dialog.locator('input[type=password]').nth(index).fill(password)
+    await dialog.locator('.filled').click()
+  }
+  await at.tab('Überprüfen')
+  await at.press('Bearbeitung einschränken')
+  await answer('Hafen', 'Haven')
+  await dialog.getByText('Die beiden Kennwörter sind verschieden.').waitFor()
+  assert.equal(await dialog.locator('input[type=password]').first().inputValue(), '')
+  await answer('Hafen', 'Hafen')
+  await at.gone()
+  assert.match(part(await savedFrom(at), 'word/settings.xml'), /<w:documentProtection [^>]*readOnly/)
+  await at.press('Bearbeitung einschränken')
+  await answer('Haven')
+  await dialog.getByText('Das Kennwort stimmt nicht.').waitFor()
+  await answer('Hafen')
+  await at.gone()
+  assert.doesNotMatch(part(await savedFrom(at), 'word/settings.xml'), /documentProtection [^>]*enforcement="(1|true)"/)
+  await at.page.close()
+})

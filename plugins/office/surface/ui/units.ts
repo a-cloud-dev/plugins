@@ -10,6 +10,8 @@ export const unitWords = (unit: Unit): Words => WORDS[unit]
 
 const german = (): boolean => typeof document !== 'undefined' && document.documentElement.lang.startsWith('de')
 
+export const toRead = (value: unknown): string => (typeof value === 'number' ? value.toLocaleString(german() ? 'de' : 'en') : String(value ?? ''))
+
 export function toShown(value: number, unit: Unit): string {
   const shown = unit === 'length' ? value / POINTS_PER_CM : value
   const text = String(Math.round(shown * 100) / 100)
