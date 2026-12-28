@@ -36,10 +36,10 @@ function linesOf(data: ListData, drawn: Shown, known: Known): HTMLElement[] {
     section = wanted
     lines.push(held.line)
   }
-  if (!data.more) return lines
+  if (!data.more && !data.end) return lines
   const end = document.createElement('li')
   end.className = 'end'
-  end.textContent = data.words.loading
+  end.textContent = data.more ? data.words.loading : data.end
   return [...lines, end]
 }
 

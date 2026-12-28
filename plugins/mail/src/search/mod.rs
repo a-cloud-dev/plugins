@@ -10,6 +10,7 @@ use std::collections::HashSet;
 use acloud::prelude::*;
 
 use crate::index::{self, Hit};
+use crate::language::refuse;
 use crate::listing::{Listing, Row, Sight, grouped};
 use crate::mailbox::{self, Head, Kind, Narrow};
 use crate::places::Place;
@@ -38,6 +39,24 @@ fn names_place(expr: &Expr) -> bool {
         Expr::Not(part) => names_place(part),
         Expr::Is(term) => matches!(term, Term::In(_)),
     }
+}
+
+fn excludes(expr: &Expr, what: fn(&Term) -> bool, is_excluded: bool) -> bool {
+    match expr {
+        Expr::All(parts) | Expr::Any(parts) => {
+            parts.iter().any(|part| excludes(part, what, is_excluded))
+        }
+        Expr::Not(part) => excludes(part, what, true),
+        Expr::Is(term) => is_excluded && what(term),
+    }
+}
+
+fn excludes_words(expr: &Expr) -> bool {
+    excludes(expr, |term| matches!(term, Term::Words(_)), false)
+}
+
+fn excludes_files(expr: &Expr) -> bool {
+    excludes(expr, |term| matches!(term, Term::Filename(_)), false)
 }
 
 fn narrowed(terms: &[&Term], judge: &Judge<'_>) -> Narrow {
@@ -181,5 +200,32 @@ pub fn run(sight: &Sight<'_>, person: &str, text: &str, after: Option<&str>) -> 
         }
     }
     rows.sort_by_key(|row| std::cmp::Reverse(row.at));
-    Ok(Listing { rows, next })
+    Ok(Listing {
+        rows,
+        next,
+        cut: judge.is_cut.get(),
+        unsure: judge.is_cut.get() && excludes_words(&expr)
+            || judge.misses_files.get() && excludes_files(&expr),
+    })
+}
+
+pub fn for_all(sight: &Sight<'_>, text: &str, after: Option<&str>) -> Result<Listing> {
+    if after.is_none() && excludes_words(&parse(text)) {
+        let is_read = index::step()?.complete;
+        acloud::db::save()?;
+        if !is_read {
+            return Err(refuse(
+                "The mails were left as they are. The search is still reading your mail and cannot rule out the excluded words yet.",
+                "Die E-Mails bleiben, wie sie sind. Die Suche liest deine E-Mails noch ein und kann die ausgeschlossenen Wörter noch nicht sicher finden.",
+            ));
+        }
+    }
+    let found = run(sight, &sight.me.id, text, after)?;
+    if found.unsure {
+        return Err(refuse(
+            "The mails were left as they are. The excluded words occur in too many mails to rule them all out.",
+            "Die E-Mails bleiben, wie sie sind. Die ausgeschlossenen Wörter stehen in zu vielen E-Mails, um alle sicher zu finden.",
+        ));
+    }
+    Ok(found)
 }

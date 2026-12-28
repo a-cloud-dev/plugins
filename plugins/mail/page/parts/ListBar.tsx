@@ -118,7 +118,7 @@ export function ListBar({ view, box, teller, bar, narrow, onFilter, onDates }: P
     <Stack gap={2}>
       <SelectionBar count={canAct(place) ? chosen.length : 0} total={rows.length} onAll={() => box.choose(rows.map((row) => row.id))} onClear={() => box.choose([])} resting={tools}>
         {bar}
-        {chosen.length === rows.length && box.more ? <Everything view={view} box={box} teller={teller} /> : null}
+        {chosen.length === rows.length && box.more && !view.list.unsure ? <Everything view={view} box={box} teller={teller} /> : null}
       </SelectionBar>
       {narrow && view.query === '' ? <UndoLine teller={teller} /> : null}
       {isBin && rows.length > 0 ? <Text tone="muted" size="small">{t('bin.note')}</Text> : null}

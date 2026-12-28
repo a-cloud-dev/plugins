@@ -87,3 +87,13 @@ test('a key acts at once on what is ticked or open', async () => {
   await opened.fire(opened.find('Hotkey', 'Archive'), 'press', null)
   expect(found(opened.visits, '/do')[0]).toMatchObject({ data: { act: 'archive', talks: ['5'] } })
 })
+
+test('a search whose excluded words are unsure offers nothing for the whole list', async () => {
+  const offered = async (unsure: boolean) => {
+    const page = await mail({ query: 'from:lena -boat', list: { ...list, next: 'more', cut: true, unsure } })
+    await page.press(page.find('Button', 'Select all'))
+    return page.all('Menu').some((one) => one.props.label === 'Everything in this list')
+  }
+  expect(await offered(false)).toBe(true)
+  expect(await offered(true)).toBe(false)
+})

@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { askedOf, queryOf } from './shared/query.ts'
-import { mail } from './testkit.ts'
+import { list, mail } from './testkit.ts'
 
 test.each<[string, object, string?]>([
   ['boat keys', { words: 'boat keys' }],
@@ -71,4 +71,24 @@ test('chosen days are named, and fall with any time', async () => {
   const page = await mail({ query: 'mira after:2026-11-01 before:2026-12-01' })
   await page.fire(page.find('Menu', 'Chosen dates'), 'choose', 'all')
   expect(page.visits.at(-1)?.path).toBe('/?q=mira')
+})
+
+test('a search that left mails out says so at its end and when nothing is left', async () => {
+  const words = /only the 50 best/
+  const whole = await mail({ query: 'boat', list: { ...list, cut: false } })
+  expect(whole.find('Surface', 'Messages').props.data).toMatchObject({ end: '' })
+  const cut = await mail({ query: 'boat', list: { ...list, cut: true } })
+  expect(cut.find('Surface', 'Messages').props.data).toMatchObject({ end: expect.stringMatching(words) })
+  const empty = await mail({ query: 'boat', list: { rows: [], next: null, cut: true } })
+  expect(empty.find('Empty').props.body).toMatch(words)
+})
+
+test('while old mail is still being read the search says so, and looks again when it is done', async () => {
+  let steps = 0
+  const page = await mail({ query: 'boat' }, ({ path }) => (path === '/index' ? { value: { complete: ++steps > 2 } } : {}))
+  const says = () => page.all('Text').some((node) => String(node.children).includes('still reading your mail'))
+  await vi.waitFor(() => expect(says()).toBe(true), 2000)
+  const before = page.visits.filter(({ method }) => method === 'get').length
+  await vi.waitFor(() => expect(says()).toBe(false), 4000)
+  expect(page.visits.filter(({ method }) => method === 'get').length).toBe(before + 1)
 })
