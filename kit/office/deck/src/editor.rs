@@ -8,6 +8,7 @@ use office_bridge::{Numbered, Speller, fits, reserved};
 use serde_json::{Value, json};
 
 use crate::clock::dated;
+use crate::compress::COMPRESS;
 use crate::faithful::centred;
 use crate::frames::refuses;
 use crate::language::Language;
@@ -100,7 +101,7 @@ impl Editor {
         if let Some(done) = self.of_cells(id, params) {
             return done.map(|value| json!({ "value": value, "requests": [] }));
         }
-        let value = match self.touch(id, params) {
+        let mut value = match self.touch(id, params) {
             Some(result) => result?,
             None if reserved(id) => return Err(format!("{id} is not available here")),
             None => self
@@ -111,6 +112,9 @@ impl Editor {
         self.date_shown(id, params)?;
         if MOTIONS.contains(&id) {
             self.coloured()?;
+        }
+        if id == COMPRESS {
+            value["left"] = json!(self.cut_for_good(params)?);
         }
         if id == "chart.options" && params.get("palette").is_some() {
             self.repainted(params)?;

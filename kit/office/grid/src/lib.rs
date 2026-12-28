@@ -4,6 +4,7 @@ mod calendar;
 mod charts;
 mod clip;
 mod clock;
+mod compress;
 mod counted;
 mod cropped;
 mod editor;

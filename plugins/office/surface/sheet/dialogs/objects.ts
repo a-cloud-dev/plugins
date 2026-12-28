@@ -1,3 +1,4 @@
+import { compressing } from '../../ui/compress.ts'
 import { CHART_KINDS, type ChartKind } from '../charts.ts'
 import type { Model } from '../model.ts'
 import { choice, firstArea, region, same, selected, send, sheetNow, text, said, type Choices, type Make } from './send.ts'
@@ -96,4 +97,6 @@ const accessibility: Make = async (model) => {
   }
 }
 
-export const objectDialogs: Readonly<Record<string, Make>> = { chartType, chartData, moveChart, sparkline, pivotTable, pivotChart, pivotSource, accessibility }
+const compress: Make = ({ session, state }) => compressing(session, { id: state.chosen?.id })
+
+export const objectDialogs: Readonly<Record<string, Make>> = { chartType, chartData, moveChart, sparkline, pivotTable, pivotChart, pivotSource, accessibility, compress }

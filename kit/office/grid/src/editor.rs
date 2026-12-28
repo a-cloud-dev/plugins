@@ -12,6 +12,7 @@ use serde_json::{Value as Json, json};
 use crate::breaks::BREAK;
 use crate::charts::opened;
 use crate::clock;
+use crate::compress::COMPRESS;
 use crate::cropped::Cropped;
 use crate::kept::{Source, fitted};
 use crate::language::{Language, lists};
@@ -220,6 +221,7 @@ impl Editor {
             CHOOSE => self.choose(&params)?,
             STEP => self.step(params["then"].as_str().unwrap_or_default())?,
             HOME => self.home(&params)?,
+            COMPRESS => self.compress(&params)?,
             "edit.paste" => self.paste(params)?,
             _ => return self.apply(id, params),
         };

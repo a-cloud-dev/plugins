@@ -1,5 +1,6 @@
 import { sized } from '../Crop.tsx'
 import type { Cropping } from '../model.ts'
+import { compressing } from '../../ui/compress.ts'
 import { chartForm } from '../../ui/chartData.tsx'
 import { send, type Make } from './send.ts'
 
@@ -88,4 +89,6 @@ const cropNumbers: Make = async (model) => {
   }
 }
 
-export const objectDialogs: Readonly<Record<string, Make>> = { chartData, splitCells, deleteCells, tableSort, tableFormula, tableProperties, cropNumbers }
+const compress: Make = ({ session }) => compressing(session)
+
+export const objectDialogs: Readonly<Record<string, Make>> = { chartData, splitCells, deleteCells, tableSort, tableFormula, tableProperties, cropNumbers, compress }

@@ -14,6 +14,7 @@ use wordcraft_geom::Rect;
 use crate::aloud::SENTENCES;
 use crate::cells::CELLS;
 use crate::changed::{Changed, changes};
+use crate::compress::COMPRESS;
 use crate::cover::COVER;
 use crate::crop::PICTURE;
 use crate::edges::whole;
@@ -126,6 +127,7 @@ impl Editor {
             PICTURE => Ok(self.picture()),
             CELLS => self.delete_cells(params),
             COVER => self.cover(params),
+            COMPRESS => self.compress(params),
             TABLES => Ok(self.tables(params)),
             GUARD => Ok(self.guard()),
             HOLD => Ok(self.hold()),

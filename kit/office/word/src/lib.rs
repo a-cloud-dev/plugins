@@ -1,6 +1,7 @@
 mod aloud;
 mod cells;
 mod changed;
+mod compress;
 mod cover;
 mod crop;
 mod dark;

@@ -1,24 +1,11 @@
 import type { Words } from '../../core/words.ts'
+import { compressing } from '../../ui/compress.ts'
 import { chartForm } from '../../ui/chartData.tsx'
 import type { Clip } from '../show/Clips.tsx'
 import { Trimmer, type Cut } from '../Trimmer.tsx'
-import { check, choice, send, type Make } from './send.ts'
+import { send, type Make } from './send.ts'
 
-const compress: Make = (model) => ({
-  words: ['Compress pictures', 'Bilder komprimieren'],
-  start: { selected: true, deleteCropped: true, ppi: '220' },
-  fields: [
-    check('selected', ['Only this picture', 'Nur für dieses Bild übernehmen']),
-    check('deleteCropped', ['Delete cropped areas', 'Zugeschnittene Bildbereiche löschen']),
-    choice('ppi', ['Resolution', 'Auflösung'], [['330', ['High (330 ppi)', 'Hoch (330 ppi)']], ['220', ['Print (220 ppi)', 'Druck (220 ppi)']], ['150', ['Web (150 ppi)', 'Web (150 ppi)']], ['96', ['E-mail (96 ppi)', 'E-Mail (96 ppi)']]]),
-  ],
-  done: async ({ selected, deleteCropped, ppi }) => {
-    const { value, refused } = await model.session.attempt<{ pictures: number; before: number; after: number }>('picture.compress', { all: !selected, deleteCropped, ppi: Number(ppi) })
-    const saved = value ? Math.max(0, Math.round((value.before - value.after) / 1024)) : 0
-    if (value) model.tell([`${saved} KB saved.`, `${saved} KB gespart.`])
-    return refused
-  },
-})
+const compress: Make = ({ session }) => compressing(session)
 
 const chartData: Make = (model) => {
   const kind = model.state.status.shape?.data.kind

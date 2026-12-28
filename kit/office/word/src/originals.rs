@@ -150,6 +150,35 @@ fn put(document: &mut Document, held: &Held) {
     document.passthrough.insert(PART.into(), Arc::new(content));
 }
 
+type Wants<'a> = &'a dyn Fn(&InlineObject) -> bool;
+
+fn holds(object: &InlineObject, wants: Wants) -> bool {
+    match object {
+        InlineObject::Group { children, .. } => children.iter().any(|one| holds(&one.obj, wants)),
+        one => wants(one),
+    }
+}
+
+fn change(object: &mut InlineObject, wants: Wants, apply: &mut dyn FnMut(&mut InlineObject)) {
+    match object {
+        InlineObject::Group { children, .. } => children
+            .iter_mut()
+            .for_each(|one| change(&mut one.obj, wants, apply)),
+        one if wants(one) => apply(one),
+        _ => {}
+    }
+}
+
+pub(crate) fn pictures_mut(
+    document: &mut Document,
+    wants: Wants,
+    apply: &mut dyn FnMut(&mut InlineObject),
+) {
+    document.objects_mut(&|object| holds(object, wants), &mut |object| {
+        change(object, wants, apply);
+    });
+}
+
 fn shown(document: &Document) -> BTreeSet<String> {
     let names = std::cell::RefCell::new(BTreeSet::new());
     let look = |object: &InlineObject| {
@@ -158,7 +187,7 @@ fn shown(document: &Document) -> BTreeSet<String> {
         }
         false
     };
-    document.clone().objects_mut(&look, &mut |_| {});
+    pictures_mut(&mut document.clone(), &look, &mut |_| {});
     names.into_inner()
 }
 

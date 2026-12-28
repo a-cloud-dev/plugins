@@ -110,6 +110,22 @@ fn what_was_cut_away_is_drawn_nowhere() -> Outcome {
 }
 
 #[test]
+fn compressing_drops_what_was_cut_away_until_it_is_undone() -> Outcome {
+    for params in [json!({ "all": true }), json!({ "id": 1 })] {
+        let mut editor = cropped()?;
+        let told = editor.run("picture.compress", &params)?;
+        assert_eq!(told["value"]["pictures"], 1);
+        let saved = editor.save(NAME)?;
+        assert!(!is_cut(&saved)? && !holds(&saved)?);
+        assert_eq!(sizes(&saved)?, [(4, 8)]);
+        editor.run("edit.undo", &json!({}))?;
+        let saved = editor.save(NAME)?;
+        assert!(is_cut(&saved)? && holds(&saved)?);
+    }
+    Ok(())
+}
+
+#[test]
 fn a_picture_cropped_meanwhile_elsewhere_stays_cropped_too() -> Outcome {
     let mut editor = pictured()?;
     editor.run("room.start", &json!({}))?;

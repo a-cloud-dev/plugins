@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { opened, savedFrom, test } from './opened.mjs'
-import { part } from './zip.mjs'
+import { holds, part } from './zip.mjs'
 
-async function withPicture() {
-  const at = await opened('blank-de.docx', '.sheet')
+const FOUR = new URL('files/four.png', import.meta.url)
+
+async function withPicture(file = 'blank-de.docx', ready = '.sheet') {
+  const at = await opened(file, ready)
   await at.tab('Einfügen')
   const chosen = at.page.waitForEvent('filechooser')
   await at.press('Bilder')
-  await (await chosen).setFiles(new URL('files/four.png', import.meta.url).pathname)
-  await at.frame.locator('.object').waitFor()
+  await (await chosen).setFiles(FOUR.pathname)
+  await at.frame.getByRole('tab', { name: 'Bildformat' }).waitFor()
   return at
 }
 
@@ -56,7 +59,7 @@ test('a picture on a slide is cropped with the same handles', async () => {
   await at.tab('Einfügen')
   const chosen = at.page.waitForEvent('filechooser')
   await at.press('Bilder')
-  await (await chosen).setFiles(new URL('files/four.png', import.meta.url).pathname)
+  await (await chosen).setFiles(FOUR.pathname)
   await at.tab('Bildformat')
   await at.press('Zuschneiden')
   const whole = await at.frame.locator('.cropping canvas').boundingBox()
@@ -65,6 +68,36 @@ test('a picture on a slide is cropped with the same handles', async () => {
   await at.frame.locator('.cropping').waitFor({ state: 'detached' })
   const [, sides] = part(await savedFrom(at), 'ppt/slides/slide1.xml').match(/<a:srcRect([^>]*)\/>/) ?? [null, '']
   assert.match(sides, /r="(49|50)\d{3}"/)
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})
+
+for (const [file, ready] of [['blank-de.docx', '.sheet'], ['pitch-de.pptx', '.stage']]) {
+  test(`what was cut away from a picture is gone for good after compressing in ${file}`, async () => {
+    const at = await withPicture(file, ready)
+    const original = await readFile(FOUR)
+    await at.tab('Bildformat')
+    await at.press('Zuschneiden')
+    const whole = await at.frame.locator('.cropping canvas').boundingBox()
+    await pull(at, 'e', -whole.width / 2, 0)
+    await at.frame.locator('.crop-bar').getByRole('button', { name: 'Zuschneiden' }).click()
+    await at.frame.locator('.cropping').waitFor({ state: 'detached' })
+    assert.ok(holds(await savedFrom(at), original))
+    await at.press('Bilder komprimieren')
+    await at.frame.locator('.dialog .ac-filled').click()
+    await at.gone()
+    assert.ok(!holds(await savedFrom(at), original))
+    assert.deepEqual(at.refused, [])
+    await at.page.close()
+  })
+}
+
+test('a picture in a workbook is compressed from its own tab', async () => {
+  const at = await withPicture('blank-de.xlsx', '.cells canvas')
+  await at.tab('Bildformat')
+  await at.press('Bilder komprimieren')
+  await at.frame.locator('.dialog .ac-filled').click()
+  await at.gone()
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })
