@@ -9,6 +9,11 @@ use crate::kept::written;
 use crate::plain::is_plain;
 
 impl Editor {
+    pub fn lock(&mut self, password: Option<&str>) -> Result<(), String> {
+        self.lock = password.map(Lock::new).transpose()?;
+        Ok(())
+    }
+
     pub fn save(&self, name: &str) -> Result<Vec<u8>, String> {
         if name.ends_with(".pdf") {
             return self.printed(name.trim_end_matches(".pdf"));

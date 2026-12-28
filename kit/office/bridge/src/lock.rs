@@ -6,6 +6,7 @@ const LOCKABLE: [&str; 14] = [
     "docx", "docm", "dotx", "dotm", "xlsx", "xlsm", "xltx", "xltm", "pptx", "pptm", "potx", "potm",
     "ppsx", "ppsm",
 ];
+const LONGEST: usize = 255;
 const TWICE: &str = "the encrypted file is damaged (it holds another encrypted file)";
 
 pub struct Lock {
@@ -25,6 +26,14 @@ impl Lock {
         Self {
             password: password.to_owned(),
         }
+    }
+
+    pub fn new(password: &str) -> Result<Self, String> {
+        let length = password.encode_utf16().count();
+        if !(1..=LONGEST).contains(&length) {
+            return Err(format!("a password has 1 to {LONGEST} characters"));
+        }
+        Ok(Self::with(password))
     }
 
     pub fn password(&self) -> &str {

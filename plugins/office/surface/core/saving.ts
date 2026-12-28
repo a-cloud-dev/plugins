@@ -1,6 +1,7 @@
 import type { Json } from '@a-cloud/ui/protocol'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { copiedAs, type Loss } from './keeping.ts'
+import type { Relocked, Turn } from './relock.ts'
 import type { Bytes, Kept } from './roles.ts'
 import { Store } from './store.ts'
 
@@ -17,7 +18,7 @@ const AGAIN_MS = 15_000
 
 export class Saving {
   readonly store: Store<Shown>
-  live: { readonly on: boolean; readonly parting: unknown; save: () => Promise<string>; outside: (version: string) => void } | null = null
+  live: { readonly on: boolean; readonly parting: unknown; save: () => Promise<string>; relock: (set: Turn, back: Turn) => Promise<Relocked>; outside: (version: string) => void } | null = null
   private changedAt = 0
   private typed = 0
   private freeAt = 0
@@ -114,7 +115,32 @@ export class Saving {
     this.store.set({ waiting: this.unsaved, state: 'gone' })
   }
 
+  async relock(set: Turn, back: Turn): Promise<Relocked> {
+    await this.now()
+    await this.check()
+    if (this.store.get().state !== 'saved') return 'failed'
+    const done = (await this.live?.relock(set, back)) ?? 'off'
+    if (done !== 'off') return done
+    const work = this.alone(set, back)
+    this.running = work.then(() => undefined)
+    return work
+  }
+
+  private async alone(set: Turn, back: Turn): Promise<Relocked> {
+    this.store.set({ state: 'saving' })
+    this.again = false
+    await set()
+    const { outcome } = await this.put(await this.work.bytes(this.work.name))
+    const isKept = outcome === 'saved'
+    if (!isKept) await back()
+    if (outcome === 'gone') this.close()
+    else this.store.set({ state: outcome === 'conflict' ? 'conflict' : 'saved' })
+    if (this.again) this.changed()
+    return isKept ? 'saved' : 'failed'
+  }
+
   clash(): void {
+    if (this.timer) clearTimeout(this.timer)
     this.store.set({ state: 'conflict' })
   }
 
@@ -185,7 +211,7 @@ export class Saving {
     if (this.timer) clearTimeout(this.timer)
     this.again = false
     await this.check()
-    if (['held', 'gone'].includes(this.store.get().state)) return
+    if (['held', 'gone', 'conflict'].includes(this.store.get().state)) return
     this.store.set({ state: 'saving' })
     const began = Date.now()
     const outcome = await this.send()

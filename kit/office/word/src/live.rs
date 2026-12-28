@@ -88,7 +88,9 @@ impl Editor {
 
     pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), String> {
         fits(bytes)?;
-        let bytes = &*Lock::again(self.lock.as_ref(), bytes)?;
+        let (bytes, lock) = Lock::of(bytes, self.lock.as_ref().map(Lock::password))?;
+        self.lock = lock;
+        let bytes = &*bytes;
         let password = self.lock.as_ref().map(Lock::password);
         let (document, _) = open_bytes_with(name, bytes, password)?;
         let room = self.room.as_mut().ok_or("no room is open")?;

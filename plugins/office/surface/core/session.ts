@@ -28,6 +28,7 @@ export abstract class Session<State extends BaseState = BaseState> {
   onHalf: (isHalf: boolean) => void = () => undefined
   isRead = false
   readonly speller: Speller
+  readonly lock = new Store<{ word: string | null }>({ word: null })
   protected wardrobe: Wardrobe | null = null
   protected reads = false
   private listeners = new Set<() => void>()
@@ -45,6 +46,7 @@ export abstract class Session<State extends BaseState = BaseState> {
 
   async open(name: string, bytes: ArrayBuffer, password?: string, orders: readonly Order[] = []): Promise<void> {
     await this.engine.call('open', name, new Uint8Array(bytes), password)
+    this.lock.set({ word: password ?? null })
     await this.greeted()
     await this.wardrobe?.fill()
     for (const [id, params] of orders) await this.engine.call('run', id, JSON.stringify(params))
@@ -98,6 +100,10 @@ export abstract class Session<State extends BaseState = BaseState> {
   async reread(): Promise<void> {
     this.isRead = true
     await this.fresh().finally(() => (this.isRead = false))
+  }
+
+  protect(word: string | null): Promise<void> {
+    return this.engine.call('lock', word ?? undefined)
   }
 
   sign(name: string): void {

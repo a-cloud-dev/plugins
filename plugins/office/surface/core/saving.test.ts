@@ -158,7 +158,7 @@ test('what is written alone is unsaved until the file is stored, what is sent to
   await vi.advanceTimersByTimeAsync(2000)
   expect(saving.unsaved).toBe(false)
 
-  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), relock: async () => 'saved', outside: () => undefined }
   saving.written()
   const early = saving.sending()
   saving.written()
@@ -187,7 +187,7 @@ test('a file one may no longer reach is not tried again, what was typed can stil
 
 test('who loses the access with nothing left unsaved is not asked about leaving', async () => {
   const { saving, sent } = started('saved')
-  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), relock: async () => 'saved', outside: () => undefined }
   saving.written()
   saving.sending()()
   saving.close()
@@ -234,7 +234,7 @@ test('a lost connection says nothing while nothing waits, and hides nothing wors
 
 test('a half-typed cell is unsaved, also in a room where everything else has arrived', () => {
   const { saving } = started('saved')
-  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.live = { on: true, parting: null, save: () => Promise.resolve('saved'), relock: async () => 'saved', outside: () => undefined }
   saving.half(true)
   expect(saving.unsaved).toBe(true)
   expect(saving.store.get().state).toBe('saved')
