@@ -242,6 +242,7 @@ export const areas = {
   'week.day': 'Tag',
   'week.list': 'Liste',
   'people.group': 'Gruppe beginnen',
+  'people.unmet': 'Der Chat ließ sich nicht nachschlagen. Versuche es noch einmal.',
   'people.another': 'Name, um eine weitere Gruppe zu beginnen',
   'people.start': 'Wähle jemanden aus und schreibe.',
   'people.first': 'Das ist deine erste Nachricht an diese Person.',
