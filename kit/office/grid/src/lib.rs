@@ -7,6 +7,7 @@ mod clock;
 mod counted;
 mod editor;
 pub mod equation;
+mod filters;
 mod hidden;
 mod kept;
 pub mod language;

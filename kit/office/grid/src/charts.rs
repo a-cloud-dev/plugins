@@ -3,6 +3,8 @@ use std::sync::Arc;
 use gridcraft_engine::io::open_bytes_with_password;
 use gridcraft_engine::model::{Anchor, Chart, Sheet, Workbook};
 
+use crate::filters;
+
 pub fn opened(
     name: &str,
     bytes: &[u8],
@@ -15,6 +17,7 @@ pub fn opened(
             settle(Arc::make_mut(sheet));
         }
     }
+    filters::opened(&mut book);
     Ok((book, warnings))
 }
 

@@ -178,6 +178,7 @@ impl Editor {
 
     fn run_alone(&mut self, id: &str, params: &Json) -> Result<Json, String> {
         clock::set(&mut self.session);
+        self.at_hand();
         if id == PLACES {
             return self.places(params);
         }
