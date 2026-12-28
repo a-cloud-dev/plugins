@@ -131,7 +131,7 @@ function filesOf(messages: MessageView[]): Record<string, string> {
 
 type Called = { id: number; path: string; input: Record<string, Json>; files: string[] }
 type Heard = Record<string, (said: Json) => void>
-type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; onCopy: (text: string) => void; barred: boolean; part?: Part; current?: Current; relay?: Relay; onRelay?: (does: string) => void; begins?: Begins; onWritten?: (words: string) => void; onLookup?: () => void }
+type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; barred: boolean; part?: Part; current?: Current; relay?: Relay; onRelay?: (does: string) => void; begins?: Begins; onWritten?: (words: string) => void; onLookup?: () => void }
 
 function useTalk({ data, act, onWish, onKey }: Props): Heard {
   const visit = useVisit()
@@ -195,7 +195,6 @@ export function Area(props: Props) {
     undo: (said) => leaving.undo(String(said)),
     call: (said) => void answer(said as unknown as Called),
     say: (said) => act.say(String(said)),
-    copy: (said) => props.onCopy(String(said)),
     written: (said) => props.onWritten?.(String(said ?? '')),
     lookup: () => props.onLookup?.(),
     go: (said) => act.go(String(said)),

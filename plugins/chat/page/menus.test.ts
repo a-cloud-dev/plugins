@@ -31,6 +31,17 @@ test('the menu of a message offers only what the person may do', () => {
   expect(ids(messageEntries(message, { ...all, inChannel: true, inThread: true }, t))).not.toContain('thread')
 })
 
+test('adding a reaction shows a smiley', () => {
+  expect(messageEntries(message, all, t).find((entry) => entry.id === 'react')?.icon).toBe('smile')
+})
+
+test('a chat is muted and heard again from its row, an invitation is not', () => {
+  const muting = (more: Partial<typeof row>) => rowEntries({ ...row, ...more }, 'chat', [], t).find((entry) => entry.id === 'mute')
+  expect(muting({})).toMatchObject({ label: 'Mute', icon: 'muted' })
+  expect(muting({ muted: true })).toMatchObject({ label: 'Unmute', icon: 'bell' })
+  expect(muting({ invited: true })).toBeUndefined()
+})
+
 test('a phone is told no keys', () => {
   const entries = messageEntries(message, all, t)
   expect(ids(withoutKeys(entries))).toEqual(ids(entries))

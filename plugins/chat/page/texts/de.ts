@@ -176,7 +176,6 @@ export const de: Record<keyof typeof en, string> = {
   'problem.tooMany': 'Es sind schon zu viele. Entferne zuerst etwas.',
   'problem.address': 'Gib eine vollständige Webadresse ein.',
   'message.copy': 'Text kopieren',
-  'message.copyHere': 'Von hier kopieren',
   'write.bold': 'Fett',
   'write.italic': 'Kursiv',
   'write.code': 'Code',

@@ -1,3 +1,4 @@
+import { icon as drawn, type IconName as KitIconName } from '@a-cloud/ui/surface'
 import type { MouseEvent } from 'react'
 import { keepFocus } from './ready.ts'
 
@@ -54,6 +55,8 @@ export const Icon = ({ name }: { name: IconName }) => (
     <path d={SHAPES[name]} />
   </svg>
 )
+
+export const KitIcon = ({ name, label }: { name: KitIconName; label: string }) => <span className="kit-icon" role="img" aria-label={label} title={label} ref={(place) => place?.replaceChildren(drawn(name, { size: 14 }))} />
 
 type Props = { icon: IconName; label: string; onPress: (event: MouseEvent<HTMLButtonElement>) => void; pressed?: boolean; disabled?: boolean; tabbable?: boolean; expanded?: boolean; opens?: boolean }
 

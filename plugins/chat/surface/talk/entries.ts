@@ -1,7 +1,9 @@
 import type { SurfaceEntry } from '@a-cloud/ui/surface'
 import { shelvesOf } from '../../page/shared/more.ts'
 import type { Rail, RailRow } from '../../page/shared/rail.ts'
+import { pathOf } from '../../page/shared/rooms.ts'
 import type { MessageView } from './link.ts'
+import { readableOf } from './markup.ts'
 
 type Say = (key: string) => string
 export type May = { canSend: boolean; canBegin: boolean; canManage: boolean; inChannel: boolean; inThread: boolean }
@@ -10,11 +12,24 @@ export const withoutKeys = (entries: readonly SurfaceEntry[]): SurfaceEntry[] =>
 
 export const MESSAGE_KEYS: Record<string, string> = { r: 'react', t: 'thread', q: 'quote', f: 'forward', x: 'choose', a: 'save', m: 'remind', u: 'unread', p: 'pin', l: 'link', c: 'copy', e: 'edit', Delete: 'delete', Backspace: 'delete' }
 
+const MOST_CARRIED = 2000
+
+export const isSilent = ({ kind }: MessageView): boolean => kind === 'deleted' || kind === 'encrypted'
+
+export const linkOf = ({ room, id, thread }: MessageView): string => pathOf(room, { at: thread ?? id, thread })
+
+export function carrying(entries: readonly SurfaceEntry[], message: MessageView): SurfaceEntry[] {
+  const words = readableOf(message.text)
+  const isCarried = words.length <= MOST_CARRIED && !words.startsWith('/')
+  return entries.map((entry) => (entry.id === 'link' ? { ...entry, copy: linkOf(message) } : entry.id === 'copy' && isCarried ? { ...entry, copy: words } : entry))
+}
+
 export function messageEntries(message: MessageView, may: May, t: Say): SurfaceEntry[] {
+  if (isSilent(message)) return []
   const isOwnText = message.mine && message.file === null && message.poll === null
   const canDelete = message.mine || may.canManage
   const answers: SurfaceEntry[] = [
-    ...(may.canSend ? [{ id: 'react', label: t('react.more'), icon: 'plus', keys: 'r' } as const] : []),
+    ...(may.canSend ? [{ id: 'react', label: t('react.more'), icon: 'smile', keys: 'r' } as const] : []),
     ...(may.canSend && may.inChannel && !may.inThread ? [{ id: 'thread', label: t('thread.answer'), icon: 'comment', keys: 't' } as const] : []),
     ...(may.canBegin ? [{ id: 'quote', label: t('quote.answer'), icon: 'reply', keys: 'q' } as const] : []),
   ]
@@ -27,7 +42,7 @@ export function messageEntries(message: MessageView, may: May, t: Say): SurfaceE
     { id: 'unread', label: t('unread.do'), icon: 'inbox', keys: 'u' },
     ...(may.canBegin ? [{ id: 'pin', label: t(message.pinned ? 'pin.undo' : 'pin.do'), icon: 'pin', keys: 'p', separator: true } as const] : []),
     { id: 'link', label: t('message.link'), icon: 'link', keys: 'l', separator: !may.canBegin },
-    { id: 'copy', label: t('message.copy'), icon: 'copy', keys: 'c' },
+    ...(message.text.trim() === '' ? [] : [{ id: 'copy', label: t('message.copy'), icon: 'copy', keys: 'c' } as const]),
     ...(isOwnText && may.canSend ? [{ id: 'edit', label: t('message.edit'), icon: 'edit', keys: 'e', separator: true } as const] : []),
     ...(canDelete ? [{ id: 'delete', label: t('message.delete'), icon: 'trash', keys: 'delete', danger: true, separator: !(isOwnText && may.canSend) } as const] : []),
   ]
@@ -39,6 +54,7 @@ export function rowEntries(row: RailRow, area: Rail['area'], shelves: Rail['shel
   return [
     { id: 'pin', label: t(row.starred ? 'star.undo' : 'star.do'), icon: 'pin' },
     { id: 'read', label: t(row.unread > 0 ? 'unreads.read' : 'unread.do'), icon: row.unread > 0 ? 'check' : 'inbox' },
+    ...(row.invited ? [] : [{ id: 'mute', label: t(row.muted ? 'mute.undo' : 'mute.do'), icon: row.muted ? 'bell' : 'muted' } as const]),
     ...moves,
     ...(isChat ? [{ id: 'fresh', label: t('shelf.intoNew'), icon: 'plus', separator: moves.length === 0 } as const] : []),
     ...(row.invited ? [] : [{ id: 'hide', label: t(row.hidden ? 'channel.show' : 'chat.hide'), icon: row.hidden ? 'eye' : 'archive', separator: true } as const]),

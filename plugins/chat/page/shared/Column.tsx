@@ -13,7 +13,7 @@ export function Column({ frame, act, area, does, current = { room: '', at: null 
   const nothing = () => undefined
   return (
     <ListColumn label={t(calls ? 'nav.calls' : notices ? 'nav.activity' : `nav.${area}`)} open onBack={() => act.go(area === 'teams' ? '/teams' : '/')}>
-      {isNarrow ? null : <Area frame={frame} area={area} data={null} notices={notices} calls={calls} act={act} onWish={nothing} onCopy={nothing} onKey={(name, value) => does[name]?.(value)} barred={false} part="list" current={current} relay={relay} onRelay={onRelay} />}
+      {isNarrow ? null : <Area frame={frame} area={area} data={null} notices={notices} calls={calls} act={act} onWish={nothing} onKey={(name, value) => does[name]?.(value)} barred={false} part="list" current={current} relay={relay} onRelay={onRelay} />}
     </ListColumn>
   )
 }

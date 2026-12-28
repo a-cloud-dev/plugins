@@ -174,7 +174,6 @@ export const en = {
   'problem.tooMany': 'There are too many already. Remove one first.',
   'problem.address': 'Enter a full web address.',
   'message.copy': 'Copy text',
-  'message.copyHere': 'Copy from here',
   'write.bold': 'Bold',
   'write.italic': 'Italic',
   'write.code': 'Code',
