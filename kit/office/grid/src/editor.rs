@@ -25,6 +25,7 @@ use crate::reason::WHY;
 use crate::remark::{HELD, HOLD, Kept, REMARK};
 use crate::steps::{ABOVE, HOME, Row, STEP};
 use crate::together::Grid;
+use crate::unlocked::unlocked;
 use crate::window::Place;
 
 pub const ENTER: &str = "surface.enter";
@@ -97,6 +98,7 @@ pub struct Editor {
 impl Editor {
     pub fn open(name: &str, bytes: &[u8], password: Option<&str>) -> Result<Self, String> {
         fits(bytes)?;
+        let bytes = &*unlocked(bytes, password);
         let plain = Plain::read(name, bytes)?;
         let given = plain.as_ref().map(Plain::for_the_engine).transpose()?;
         let (mut workbook, warnings) = opened(name, given.as_deref().unwrap_or(bytes), password)?;

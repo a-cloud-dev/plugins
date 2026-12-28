@@ -11,6 +11,7 @@ const LEFT: Words = ['The cropped areas of at least one picture stay in the file
 
 export const compressing = (session: Pick<Session, 'attempt'>, chosen: Params = {}): FormSpec => ({
   words: ['Compress pictures', 'Bilder komprimieren'],
+  note: ['Earlier versions of the file still contain the cropped areas.', 'Frühere Versionen der Datei enthalten die zugeschnittenen Bereiche noch.'],
   start: { selected: true, deleteCropped: true, ppi: '220' },
   fields: [
     check('selected', ['Only this picture', 'Nur für dieses Bild übernehmen']),

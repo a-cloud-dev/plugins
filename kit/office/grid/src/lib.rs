@@ -30,6 +30,7 @@ mod sources;
 mod steps;
 mod tables;
 mod together;
+mod unlocked;
 mod view;
 mod widen;
 mod window;

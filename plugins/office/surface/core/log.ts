@@ -6,6 +6,7 @@ type Piece = { t: 'step'; id: string; i: number; n: number; text: string }
 type Told = Piece | ({ t: 'file' } & Mark)
 
 const PIECE = 20_000
+const MANY = 100
 
 export function piecesOf(id: string, text: string): string[] {
   const n = Math.max(1, Math.ceil(text.length / PIECE))
@@ -25,12 +26,18 @@ function read(data: string): Told | null {
 
 export class Log {
   end = 0
-  bytes = 0
+  kept = 0
   broken = false
+  private lastStep = 0
   private entries: Entry[] = []
   private open: { id: string; parts: string[] } | null = null
 
+  get isLoose(): boolean {
+    return this.lastStep > this.kept || this.end - this.kept >= MANY
+  }
+
   begin(version: number, data: string | null): void {
+    this.kept = Math.max(this.kept, version)
     if (version <= this.end) return
     const told = data === null ? null : read(data)
     this.broken = this.end > 0
@@ -44,7 +51,6 @@ export class Log {
       if (seq <= this.end) continue
       if (seq > this.end + 1) this.broken = true
       this.end = seq
-      this.bytes += data.length
       this.note(seq, read(data))
     }
   }
@@ -65,7 +71,7 @@ export class Log {
   }
 
   forget(upto: number): void {
-    this.bytes = 0
+    this.kept = Math.max(this.kept, upto)
     const last = this.entries.findLastIndex((entry) => 'mark' in entry && entry.mark.upto <= upto)
     this.entries = this.entries.filter((entry, at) => at >= last || entry.seq > upto)
   }
@@ -73,6 +79,7 @@ export class Log {
   private note(seq: number, told: Told | null): void {
     if (told?.t === 'file') this.entries.push({ seq, mark: { v: told.v, upto: told.upto, whole: told.whole === true } })
     if (told?.t !== 'step') return void (this.open = null)
+    this.lastStep = seq
     if (told.i === 0) this.open = { id: told.id, parts: [] }
     if (this.open?.id !== told.id || this.open.parts.length !== told.i) return void (this.open = null)
     this.open.parts.push(told.text)

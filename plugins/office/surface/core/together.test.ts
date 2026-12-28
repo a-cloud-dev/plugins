@@ -135,7 +135,7 @@ test('a lost connection holds the words back and sends them once', async () => {
   await later(3000)
   expect(people[1]?.words).toContain('from the train')
   expect(people.map(({ isCut }) => isCut)).toEqual([false, true])
-  cloud.offline.clear()
+  cloud.back('ben')
   expect(await agree(cloud, people)).toEqual(['from the train', 'meanwhile', 'start'])
   expect(people[1]?.isCut).toBe(false)
 })

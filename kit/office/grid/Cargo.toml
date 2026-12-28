@@ -23,6 +23,7 @@ office-bridge.workspace = true
 image.workspace = true
 
 [dev-dependencies]
+gridcraft-xlsx = { workspace = true, features = ["test-support"] }
 flate2 = "1"
 base64.workspace = true
 zip = { version = "9", default-features = false, features = ["deflate"] }

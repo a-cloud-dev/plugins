@@ -51,20 +51,28 @@ fn a_deleted_picture_leaves_nothing_behind() -> Outcome {
     Ok(())
 }
 
-fn cropped() -> Outcome<Editor> {
+const CROP: &str = "<a:srcRect l=\"50000\"/>";
+
+fn drawn(change: impl Fn(String) -> String) -> Outcome<Vec<u8>> {
     let mut made = zip::ZipWriter::new(Cursor::new(Vec::new()));
     for (name, part) in parts(&pictured()?.save(NAME)?)? {
         made.start_file(name.as_str(), zip::write::SimpleFileOptions::default())?;
         if name.contains("drawings/drawing") {
-            let cut = "<a:srcRect l=\"50000\"/><a:stretch>";
-            let text = String::from_utf8(part)?.replacen("<a:stretch>", cut, 1);
+            let text = change(String::from_utf8(part)?);
             made.write_all(text.as_bytes())?;
         } else {
             made.write_all(&part)?;
         }
     }
-    let file = made.finish()?.into_inner();
-    Ok(Editor::open(NAME, &file, None)?)
+    Ok(made.finish()?.into_inner())
+}
+
+fn file(crop: &str) -> Outcome<Vec<u8>> {
+    drawn(|text| text.replacen("<a:stretch>", &format!("{crop}<a:stretch>"), 1))
+}
+
+fn cropped() -> Outcome<Editor> {
+    Ok(Editor::open(NAME, &file(CROP)?, None)?)
 }
 
 fn is_cut(file: &[u8]) -> Outcome<bool> {
@@ -73,7 +81,7 @@ fn is_cut(file: &[u8]) -> Outcome<bool> {
         .iter()
         .filter(|(name, _)| name.contains("drawings/drawing"));
     let (_, drawing) = drawings.next().ok_or("no drawing")?;
-    Ok(String::from_utf8_lossy(drawing).contains("<a:srcRect l=\"50000\"/><a:stretch>"))
+    Ok(String::from_utf8_lossy(drawing).contains(&format!("{CROP}<a:stretch>")))
 }
 
 fn sizes(file: &[u8]) -> Outcome<Vec<(u32, u32)>> {
@@ -132,5 +140,87 @@ fn a_picture_cropped_meanwhile_elsewhere_stays_cropped_too() -> Outcome {
     editor.renew(NAME, &cropped()?.save(NAME)?, true)?;
     let saved = editor.save(NAME)?;
     assert!(is_cut(&saved)? && holds(&saved)?);
+    Ok(())
+}
+
+fn width(editor: &mut Editor) -> Outcome<u32> {
+    let id = editor.window()["objects"][0]["id"].as_u64();
+    let drawn = editor.picture(u32::try_from(id.ok_or("no picture")?)?);
+    Ok(image::load_from_memory(&drawn)?.width())
+}
+
+#[test]
+fn a_crop_is_read_however_it_is_written() -> Outcome {
+    for crop in [
+        "<a:srcRect l=\"50000\"></a:srcRect>",
+        "<a:srcRect\n l = '50000' ></a:srcRect >",
+        "<a:srcRect l='50000' />",
+    ] {
+        let mut editor = Editor::open(NAME, &file(crop)?, None)?;
+        assert_eq!(width(&mut editor)?, 4, "{crop}");
+        let saved = editor.save(NAME)?;
+        assert!(holds(&saved)?, "{crop}");
+        assert_eq!(width(&mut Editor::open(NAME, &saved, None)?)?, 4, "{crop}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_link_in_single_quotes_is_found() -> Outcome {
+    let quoted = |text: String| {
+        let (before, rest) = text.split_once("r:embed=\"").unwrap_or_default();
+        let (id, after) = rest.split_once('"').unwrap_or_default();
+        let after = after.replacen("<a:stretch>", &format!("{CROP}<a:stretch>"), 1);
+        format!("{before}r:embed='{id}'{after}")
+    };
+    let mut editor = Editor::open(NAME, &drawn(quoted)?, None)?;
+    assert_eq!(width(&mut editor)?, 4);
+    Ok(())
+}
+
+#[test]
+fn a_drawing_with_other_prefixes_keeps_its_picture() -> Outcome {
+    let names = [
+        ("a:", "d:"),
+        (":a=", ":d="),
+        ("xdr:", "x:"),
+        (":xdr=", ":x="),
+    ];
+    let other = |text: String| {
+        let text = text.replacen("<a:stretch>", &format!("{CROP}<a:stretch>"), 1);
+        names
+            .iter()
+            .fold(text, |text, (old, new)| text.replace(old, new))
+    };
+    let mut editor = Editor::open(NAME, &drawn(other)?, None)?;
+    assert_eq!(width(&mut editor)?, 8);
+    Ok(())
+}
+
+#[test]
+fn a_crop_in_a_workbook_with_a_password_stays() -> Outcome {
+    let locked = gridcraft_xlsx::testing::encrypt_workbook(&file(CROP)?, "x");
+    let mut editor = Editor::open(NAME, &locked, Some("x"))?;
+    assert_eq!(width(&mut editor)?, 4);
+    let saved = editor.save(NAME)?;
+    assert!(is_cut(&saved)? && holds(&saved)?);
+    let wrong = Editor::open(NAME, &locked, Some("y")).err();
+    assert!(wrong.is_some_and(|told| told.contains("password")));
+    Ok(())
+}
+
+#[test]
+fn a_crop_with_an_end_tag_loses_no_other_picture() -> Outcome {
+    let crop = "<a:srcRect l=\"50000\"></a:srcRect>";
+    let twice = |text: String| {
+        let text = text.replacen("<a:stretch>", &format!("{crop}<a:stretch>"), 1);
+        let (before, rest) = text.split_once("<xdr:twoCellAnchor").unwrap_or_default();
+        let (picture, after) = rest.split_once("</xdr:twoCellAnchor>").unwrap_or_default();
+        let picture = format!("<xdr:twoCellAnchor{picture}</xdr:twoCellAnchor>");
+        format!("{before}{picture}{picture}{after}")
+    };
+    let mut editor = Editor::open(NAME, &drawn(twice)?, None)?;
+    let objects = editor.window()["objects"].take();
+    assert_eq!(objects.as_array().map(Vec::len), Some(2));
     Ok(())
 }

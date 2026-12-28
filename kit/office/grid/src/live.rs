@@ -12,6 +12,7 @@ use crate::Editor;
 use crate::charts::opened;
 use crate::cropped::Cropped;
 use crate::together::{Grid, Lines, differing, followed};
+use crate::unlocked::unlocked;
 use crate::window::frame;
 
 pub(crate) const PLACES: &str = "surface.places";
@@ -190,6 +191,7 @@ impl Editor {
 
     pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), String> {
         fits(bytes)?;
+        let bytes = &*unlocked(bytes, self.password.as_deref());
         let (book, _) = opened(name, bytes, self.password.as_deref())?;
         if let Some((cropped, _)) = Cropped::of(bytes) {
             self.cropped.join(cropped);
