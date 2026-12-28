@@ -43,6 +43,7 @@ export function useWindows() {
     show,
     change,
     close: (id: number) => setItems((held) => held.filter((one) => one.id !== id)),
+    forget: (drafts: string[]) => setItems((held) => held.filter((one) => !drafts.includes(one.draft))),
     stir: () => setStirred((count) => count + 1),
     sent: setGone,
   }

@@ -17,7 +17,7 @@ const FAMILIES: Record<string, string[]> = {
   'ask.': ['subject', 'subject.why', 'file', 'file.why'],
   'compose.': ['new', 'reply', 'forward', 'draft'],
   'colour.': ['blue', 'teal', 'green', 'amber', 'orange', 'red', 'pink', 'violet', 'indigo', 'gray'],
-  'did.': [...ACTS, 'unlabel', 'labels'].flatMap((act) => [`${act}.one`, `${act}.more`]),
+  'did.': [...ACTS, 'unlabel', 'labels', 'discard'].flatMap((act) => [`${act}.one`, `${act}.more`]),
   'draft.': ['dirty', 'saving', 'saved'],
   'empty.': [...places, 'label', 'folder', 'fresh'].flatMap((place) => [place, `${place}.body`]),
   'empty.now.': ['spam', 'trash'],

@@ -180,7 +180,7 @@ export const de = {
   'draft.split': 'Dieser Entwurf wurde in einem anderen Fenster geändert oder gesendet. Was du hier schreibst, ist jetzt ein eigener Entwurf.',
   'draft.split.without': 'Dieser Entwurf wurde in einem anderen Fenster geändert oder gesendet. Was du hier schreibst, ist jetzt ein eigener Entwurf, ohne {names}: Bitte neu anhängen.',
   'draft.kept.without': 'Entwurf gespeichert, ohne „{address}“: Das ist keine E-Mail-Adresse.',
-  'draft.discard': 'Entwurf verwerfen',
+  'drafts.discard': 'Entwürfe verwerfen',
   'draft.gone': 'Entwurf in den Papierkorb gelegt',
   'ask.subject': 'Ohne Betreff senden?',
   'ask.subject.why': 'Ein Betreff hilft, die Nachricht wiederzufinden.',

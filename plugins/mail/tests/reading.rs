@@ -114,6 +114,57 @@ fn a_draft_thrown_away_changes_no_number_and_no_other_mail() {
     }
 }
 
+fn answered(id: &str, words: &str) -> acloud::serde_json::Value {
+    let mut answer = letter(words, "lena@example.com", "Re: Plan", words);
+    answer["quote"] = json!({"message": id, "answers": id});
+    answer
+}
+
+#[test]
+fn a_draft_discarded_in_the_list_comes_back_whole() {
+    let mut post = Post::start();
+    let id = post.arrive("lena@example.com", "Plan", "Shall we?");
+    post.app
+        .stand_ins()
+        .attach("plan.pdf", "application/pdf", b"plan");
+    let mut answer = answered(&id, "We sh");
+    answer["body"] = json!({"type": "doc", "content": [{"type": "paragraph", "content": [
+        {"type": "text", "text": "We sh", "marks": [{"type": "bold"}]}]}]});
+    let begun = post.ask("/drafts", answer);
+    let path = format!("/drafts/{}", begun["draft"].as_str().unwrap());
+    let before = Post::told(post.get(&path));
+    assert_eq!(before["files"][0]["name"], "plan.pdf");
+    let row = post.row("/?in=drafts", "Plan");
+
+    let undo = post.deed("trash", &[row["id"].as_str().unwrap()], "drafts", "");
+    assert!(post.subjects("/?in=drafts").is_empty());
+    post.post("/undo", undo);
+
+    assert_eq!(post.row("/?in=drafts", "Plan"), row);
+    assert_eq!(Post::told(post.get(&path)), before);
+}
+
+#[test]
+fn a_scheduled_answer_stays_when_the_draft_beside_it_is_discarded() {
+    let mut post = Post::start();
+    let id = post.arrive("lena@example.com", "Plan", "Shall we?");
+    let mut later = answered(&id, "Tomorrow");
+    let at = acloud::Timestamp::now().plus(std::time::Duration::from_secs(90_000));
+    later["send_at"] = json!(at);
+    post.ask("/send", later);
+    let scheduled = post.page("/?in=scheduled")["list"].clone();
+    let begun = answered(&id, "We sh");
+    post.ask("/drafts", begun);
+    let talk = post.page("/?in=drafts")["list"]["rows"][0]["id"].clone();
+
+    post.deed("trash", &[talk.as_str().unwrap()], "drafts", "");
+
+    assert!(post.subjects("/?in=drafts").is_empty());
+    assert_eq!(post.page("/?in=scheduled")["list"], scheduled);
+    let messages = post.page(&format!("/?open={id}"))["open"]["messages"].clone();
+    assert_eq!(messages.as_array().unwrap().len(), 2);
+}
+
 #[test]
 fn attachments_are_handed_over_when_asked_for() {
     let mut post = Post::start();

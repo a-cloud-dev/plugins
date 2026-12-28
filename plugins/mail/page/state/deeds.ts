@@ -33,18 +33,20 @@ export function changeOf(act: Act, row: Row, place: string, value: string): Chan
 
 export const QUIET: Act[] = ['star', 'unstar', 'read', 'unread']
 
-function saidOf(act: Act, value: string): string {
+function saidOf(act: Act, value: string, place: string): string {
+  if (act === 'trash' && place === 'drafts') return 'discard'
   if (act !== 'label') return act
   if (value.includes(' ')) return 'labels'
   return value.startsWith('-') ? 'unlabel' : 'label'
 }
 
-export const didWords = (t: Texts, { act, value = '', name = '' }: { act: Act; value?: string; name?: string }, amount: number): string => many(t, `did.${saidOf(act, value)}`, amount).replace('{name}', () => name)
+export const didWords = (t: Texts, { act, value = '', name = '' }: { act: Act; value?: string; name?: string }, place: string, amount: number): string => many(t, `did.${saidOf(act, value, place)}`, amount).replace('{name}', () => name)
 
 export function actsFor(place: string): Act[] {
   if (place === 'trash') return ['inbox', 'delete', 'read']
   if (place === 'spam') return ['inbox', 'delete', 'read']
   if (place === 'snoozed') return ['unsnooze', 'archive', 'trash', 'read']
-  if (['scheduled', 'drafts'].includes(place)) return []
+  if (place === 'scheduled') return []
+  if (place === 'drafts') return ['trash']
   return ['archive', 'trash', 'read', 'snooze']
 }
