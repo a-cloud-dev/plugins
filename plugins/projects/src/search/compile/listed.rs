@@ -6,7 +6,7 @@ use super::super::ast::{Field, Func, Op, Value};
 use super::super::values::{category_of, number_of, people_of, priority_of, text_of};
 use super::leaf::{Leaf, words};
 use super::scope::Named;
-use super::{Clauses, keys, measured, nested, ties, versions};
+use super::{Clauses, keys, measured, nested, pairs, ties, versions};
 use crate::access;
 
 impl Leaf<'_> {
@@ -37,6 +37,10 @@ impl Leaf<'_> {
                     BTreeSet::new()
                 }
             });
+        }
+        if matches!(named, Named::Status) {
+            let paired = pairs::found(self.scope, &names)?;
+            found.extend(paired.iter().map(|status| status.id.to_string()));
         }
         found.extend(self.scope.ids(named, &names)?);
         Ok(found)

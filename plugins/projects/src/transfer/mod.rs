@@ -16,7 +16,7 @@ mod pieces;
 mod reading;
 mod said;
 mod sheet;
-mod stages;
+pub mod stages;
 mod store;
 mod ties;
 mod whole;

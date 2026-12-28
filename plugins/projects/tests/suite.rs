@@ -79,6 +79,8 @@ mod secrecy;
 #[cfg(test)]
 mod shared_settings;
 #[cfg(test)]
+mod status_words;
+#[cfg(test)]
 mod steps;
 #[cfg(test)]
 mod subscriptions;

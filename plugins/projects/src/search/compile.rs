@@ -16,6 +16,7 @@ mod listed;
 mod measured;
 mod nested;
 mod own;
+mod pairs;
 mod scope;
 mod ties;
 mod versions;
