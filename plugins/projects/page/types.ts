@@ -40,7 +40,11 @@ export type Person = { id: string; name: string }
 
 export type Names = { types: IssueType[]; statuses: Status[] }
 
-export type Found = { q: string; offset: number; page: { issues: IssueRow[]; total: number }; error: string | null; exported: string }
+export type Found = { q: string; offset: number; page: { issues: IssueRow[]; total: number }; error: string | null; exported: string; kept?: number[]; staying?: IssueRow[]; unfit?: number[]; offers?: Offer[] }
+
+export type Offer = { to: number[]; issues: number[] }
+
+export type Crew = { projects: number[]; people: Person[] }
 
 export type Shape = { field: string; pattern: string }
 export type Gate = { who: string; people: string[]; except: string; query: string; told: string; needs: string[]; shapes: Shape[]; assign: string; actions: RuleAction[] }

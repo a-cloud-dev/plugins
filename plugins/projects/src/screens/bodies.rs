@@ -216,6 +216,8 @@ pub struct Asked {
     pub issue: String,
     #[serde(default)]
     pub export: String,
+    #[serde(default)]
+    pub keep: String,
 }
 
 #[acloud::data]

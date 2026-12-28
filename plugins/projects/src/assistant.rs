@@ -95,7 +95,11 @@ pub fn read(key: &str) -> Result<Outcome> {
     let loaded = issue::load(shown.issue.id, access::Level::Viewer)?;
     let names = crate::project::config::looks(&[shown.issue.project_id])?;
     let named = |id: i64| names.statuses.iter().find(|status| status.id == id);
-    let next = workflow::next(&loaded.issue)?;
+    let next = workflow::next(
+        loaded.issue.project_id,
+        loaded.issue.type_id,
+        loaded.issue.status_id,
+    )?;
     let next = next.iter().filter_map(|way| named(way.to_status_id));
     let next: Vec<String> = next.map(|status| status.name.clone()).collect();
     let mut said: Vec<Said> = shown.comments.into_iter().map(said).collect();

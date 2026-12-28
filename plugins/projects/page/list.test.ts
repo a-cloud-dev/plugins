@@ -63,7 +63,7 @@ test('points are written in their cell without a mode, by those who may change i
   const at = table().columns.findIndex((column) => column.key === 'points')
   expect(table().rows[0]!.cells[at]).toEqual({ text: '3', edit: true })
   await page.fire(page.find('Table', 'Issues'), 'edit', { row: '1', column: 'points', text: '2,5' })
-  expect(page.visits.at(-1)?.data).toMatchObject({ patch: { points: 2.5 } })
+  expect(page.visits.find(({ path }) => path === '/bulk')?.data).toMatchObject({ bulk: { ids: [1], patch: { points: 2.5 } } })
   page.close()
   const reader = await openPage({ view: 'ProjectIssues', data: { ...list, project: { ...project, role: 1 } } })
   await reader.fire(view(reader), 'choose', 'column:points')
@@ -74,7 +74,7 @@ test('points are written in their cell without a mode, by those who may change i
 test('labels are changed for many at once and can be taken back', () => {
   const change = changeOf(['labels'], { labels: ['pier', 'paint'] }, { fields: [] })
   expect(change).toEqual({ patch: { labels: ['pier', 'paint'] } })
-  expect(undoOf([{ ids: [1], change }], [pointed], config.statuses)).toEqual([{ ids: [1], change: { patch: { labels: ['pier'] } }, given: change }])
+  expect(undoOf([{ ids: [1], change }], [pointed])).toEqual([{ ids: [1], change: { patch: { labels: ['pier'] } }, given: change }])
 })
 
 test('the search over all projects changes due date, priority and labels too', async () => {

@@ -26,14 +26,14 @@ pub fn has_status(project: i64, kind: i64, status: i64) -> Result<bool> {
     Ok(!is_own || holds(&ways, status))
 }
 
-pub fn next(issue: &Issue) -> Result<Vec<TransitionView>> {
-    let ways = of(issue.project_id, issue.type_id)?;
+pub fn next(project: i64, kind: i64, status: i64) -> Result<Vec<TransitionView>> {
+    let ways = of(project, kind)?;
     let is_own = ways.iter().any(|t| t.type_id.is_some());
-    let is_stray = is_own && !holds(&ways, issue.status_id);
+    let is_stray = is_own && !holds(&ways, status);
     let mut open: Vec<_> = ways
         .into_iter()
-        .filter(|t| is_stray || t.from_status_id.is_none_or(|s| s == issue.status_id))
-        .filter(|t| t.to_status_id != issue.status_id)
+        .filter(|t| is_stray || t.from_status_id.is_none_or(|from| from == status))
+        .filter(|t| t.to_status_id != status)
         .collect();
     open.sort_by_key(|t| (t.to_status_id, t.from_status_id.is_none()));
     open.dedup_by_key(|t| t.to_status_id);
@@ -48,7 +48,7 @@ fn not_allowed() -> acloud::Error {
 }
 
 pub fn way(issue: &Issue, to: i64) -> Result<TransitionView> {
-    let open = next(issue)?;
+    let open = next(issue.project_id, issue.type_id, issue.status_id)?;
     open.into_iter()
         .find(|t| t.to_status_id == to)
         .ok_or_else(not_allowed)

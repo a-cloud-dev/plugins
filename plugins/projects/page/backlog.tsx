@@ -63,7 +63,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   const turn = (id: number) => unfold(unfolded.includes(id) ? unfolded.filter((held) => held !== id) : [...unfolded, id])
   const shown = [...sprints.filter((sprint) => isOpen(sprint.id)).flatMap((sprint) => ofSprint(sprint.id)), ...ofSprint(null)]
   const ordered = [...sprints.flatMap((sprint) => ofSprint(sprint.id)), ...ofSprint(null)]
-  const { changing, toast } = useChanging(config.statuses, () => {
+  const { changing, toast } = useChanging(() => {
     setChecked([])
     void visit('get', back)
   })

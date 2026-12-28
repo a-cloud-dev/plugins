@@ -2,9 +2,10 @@ import { useNarrow, type ComponentProps } from '@a-cloud/ui'
 import { issueAddress } from './address.ts'
 import { Table } from './fitting.tsx'
 import { IssueLines } from './issue-lines.tsx'
+import { choosing, type Editing } from './cell-choices.ts'
 import { cellsOf, columnsOf } from './list-columns.ts'
 import { useText } from './model.ts'
-import type { Config, IssueRow, Names } from './types.ts'
+import type { IssueRow, Names } from './types.ts'
 
 type TableProps = ComponentProps<'Table'>
 
@@ -17,18 +18,20 @@ type IssueTableProps = Pick<TableProps, 'sort' | 'onSort' | 'page' | 'onPage' | 
   onCheck?: (ids: number[]) => void
   onOpen?: (key: string) => void
   open?: string
-  config?: Config | undefined
+  editing?: Editing | undefined
+  staying?: ReadonlySet<number>
   onType?: ((issue: IssueRow, column: string, text: string) => void) | undefined
 }
 
-export function IssueTable({ label, issues, names, columns, checked = [], onCheck, onOpen, open, onType, config, ...rest }: IssueTableProps) {
+export function IssueTable({ label, issues, names, columns, checked = [], onCheck, onOpen, open, onType, editing, staying, ...rest }: IssueTableProps) {
   const t = useText()
   const isNarrow = useNarrow()
-  if (isNarrow) return <IssueLines {...{ label, issues, names, checked, onCheck, onOpen, open }} page={rest.page} onPage={rest.onPage} empty={rest.empty} />
+  if (isNarrow) return <IssueLines {...{ label, issues, names, checked, onCheck, onOpen, open, staying }} page={rest.page} onPage={rest.onPage} empty={rest.empty} />
   const find = (id: string) => issues.find((issue) => String(issue.id) === id)
+  const cells = editing && onType ? choosing(editing, issues, names, t) : undefined
   const rows = issues.map((issue) => ({
     id: String(issue.id),
-    cells: cellsOf(issue, names, columns, t, onType !== undefined, config),
+    cells: cellsOf(issue, names, columns, t, cells?.cellOf, staying?.has(issue.id)),
     ...(onOpen ? {} : { to: issueAddress(issue.projectKey, issue.key) }),
   }))
   const current = issues.find((issue) => issue.key === open)
@@ -37,7 +40,7 @@ export function IssueTable({ label, issues, names, columns, checked = [], onChec
     <Table
       {...rest}
       label={label}
-      columns={columnsOf(columns, t, rest.onSort !== undefined, issues)}
+      columns={columnsOf(columns, t, rest.onSort !== undefined, issues, cells?.shared)}
       rows={rows}
       {...(current ? { current: String(current.id) } : {})}
       selectable={onCheck !== undefined}

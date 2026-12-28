@@ -12,14 +12,15 @@ type LinesProps = Pick<ComponentProps<'Table'>, 'page' | 'onPage' | 'empty'> & {
   onCheck?: ((ids: number[]) => void) | undefined
   onOpen?: ((key: string) => void) | undefined
   open?: string | undefined
+  staying?: ReadonlySet<number> | undefined
 }
 
-export function IssueLines({ label, issues, names, checked, onCheck, onOpen, open, page, onPage, empty }: LinesProps) {
+export function IssueLines({ label, issues, names, checked, onCheck, onOpen, open, staying, page, onPage, empty }: LinesProps) {
   const t = useText()
   const here = new Set(issues.map((issue) => issue.id))
   const words = (issue: IssueRow) => {
     const status = names.statuses.find((entry) => entry.id === issue.statusId)
-    return [issue.key, status?.name, issue.dueDate === null ? '' : dateOf(issue.dueDate, t)].filter(Boolean).join(' · ')
+    return [staying?.has(issue.id) ? t('prj.list.stays') : '', issue.key, status?.name, issue.dueDate === null ? '' : dateOf(issue.dueDate, t)].filter(Boolean).join(' · ')
   }
   const signs = (issue: IssueRow): Mark[] => [...stateMarks(issue, t), ...unusualPriority(issue.priority, t), assigneeMark(issue, t('prj.unassigned'))]
   const check = onCheck ? (ids: string[]) => onCheck([...checked.filter((id) => !here.has(id)), ...ids.map(Number)]) : undefined

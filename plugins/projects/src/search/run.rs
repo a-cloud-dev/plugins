@@ -239,6 +239,26 @@ pub fn search(query: &str, offset: usize, limit: usize) -> Result<IssuePage> {
     Ok(IssuePage { issues, total })
 }
 
+pub fn visible(ids: &[i64]) -> Result<Vec<IssueRow>> {
+    let visible = Visible::load()?;
+    let mut issues = rows::load(ids)?;
+    issues.retain(|issue| visible.level(issue.project_id).is_some());
+    more::fill(&mut issues)?;
+    Ok(issues)
+}
+
+pub fn among(query: &str, issues: &[IssueRow]) -> Result<Vec<i64>> {
+    if issues.is_empty() {
+        return Ok(Vec::new());
+    }
+    let keys: Vec<&str> = issues.iter().map(|row| row.key.as_str()).collect();
+    let inside = format!("key IN ({})", keys.join(", "));
+    every(
+        &super::all_of(&[inside, query.to_owned()]),
+        &Visible::load()?,
+    )
+}
+
 pub fn quick(text: &str, limit: usize) -> Result<Vec<IssueHit>> {
     let text: String = text.trim().chars().take(100).collect();
     if text.is_empty() {

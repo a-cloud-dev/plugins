@@ -1,6 +1,7 @@
 import type { ComponentProps, Mark } from '@a-cloud/ui'
-import { isTyped, writtenIn } from './cell-edit.ts'
-import { assigneeMark, dateOf, decimal, dueSignal, localDay, parentMark, priorityMark, priorityOf, stateMarks, statusSignal, typeMark } from './model.ts'
+import { assigneeLook, choosing, statusMark } from './cell-choices.ts'
+import { isChanged } from './cell-edit.ts'
+import { dateOf, decimal, dueSignal, localDay, parentMark, priorityMark, priorityOf, stateMarks, typeMark } from './model.ts'
 import { hasOwn, isNumeric, isOwn, nameOf, ownCell, tagsOf } from './own-columns.ts'
 import type { Config, IssueRow, Names } from './types.ts'
 
@@ -21,7 +22,7 @@ export const isColumn = (name: string): boolean => isOwn(name) || COLUMNS.some((
 
 const own = (columns: readonly string[]): string[] => [...columns.filter(isOwn), ...COLUMNS.filter((column) => columns.includes(column) && !LEADING.includes(column))]
 
-export function columnsOf(columns: readonly string[], t: Text, sorts: boolean, issues: IssueRow[] = []): Column[] {
+export function columnsOf(columns: readonly string[], t: Text, sorts: boolean, issues: IssueRow[] = [], shared?: ReturnType<typeof choosing>['shared']): Column[] {
   const isUsual = columns.every((column) => DEFAULT_COLUMNS.includes(column))
   return [
     { key: 'summary', title: t('prj.col.summary'), grow: true, sortable: sorts },
@@ -29,6 +30,7 @@ export function columnsOf(columns: readonly string[], t: Text, sorts: boolean, i
       key: column,
       title: isOwn(column) ? nameOf(column) : t(`prj.col.${column}`),
       sortable: sorts && ((isOwn(column) && !nameOf(column).includes('"')) || SORTABLE.includes(column)),
+      ...(shared?.get(column) ? { choices: shared.get(column) } : {}),
       hideOnNarrow: isUsual && column !== 'status',
       ...(column === 'points' || (isOwn(column) && isNumeric(issues, column)) ? { align: 'end' as const } : {}),
     })),
@@ -57,8 +59,8 @@ export function sharesOf(issues: IssueRow[], nobody: string): [string, number][]
   return [...sums].sort((a, b) => b[1] - a[1])
 }
 
-export function filled(columns: readonly string[], issues: IssueRow[], editable?: Config): readonly string[] {
-  return columns.filter((column) => isTyped(column, editable) || issues.some(isOwn(column) ? (issue) => hasOwn(issue, column) : (HAS[column] ?? (() => true))))
+export function filled(columns: readonly string[], issues: IssueRow[], canEdit = false, config?: Config): readonly string[] {
+  return columns.filter((column) => (canEdit && isChanged(column, config)) || issues.some(isOwn(column) ? (issue) => hasOwn(issue, column) : (HAS[column] ?? (() => true))))
 }
 
 function first(issue: IssueRow, names: Names, columns: readonly string[], t: Text): Mark[] {
@@ -70,7 +72,7 @@ function first(issue: IssueRow, names: Names, columns: readonly string[], t: Tex
   ]
 }
 
-export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[], t: Text, typing = false, config?: Config): Cell[] {
+export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[], t: Text, change?: ReturnType<typeof choosing>['cellOf'], stays = false): Cell[] {
   const status = names.statuses.find((entry) => entry.id === issue.statusId)
   const cells: Record<string, () => Cell> = {
     priority: () => [priorityMark(issue.priority, ''), { kind: 'text', text: t(priorityOf(issue.priority).key) }],
@@ -86,13 +88,14 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
     start: () => (issue.startDate === null ? '' : dateOf(issue.startDate, t)),
     created: () => dateOf(localDay(issue.createdAt), t),
     updated: () => dateOf(localDay(issue.updatedAt), t),
-    status: () => (status ? { kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, names.statuses) } : ''),
-    assignee: () => (issue.assigneeId === null ? { kind: 'text', text: t('prj.unassigned'), tone: 'muted' } : { ...assigneeMark(issue, t('prj.unassigned')), showName: true }),
+    status: () => (status ? statusMark(status, names.statuses) : ''),
+    assignee: () => assigneeLook(issue, t),
   }
   const cellOf = (column: string): Cell => {
-    if (typing && isTyped(column, config)) return { text: writtenIn(issue, column, t), edit: true }
-    return isOwn(column) ? ownCell(issue, column, t) : (cells[column]?.() ?? '')
+    const read = isOwn(column) ? ownCell(issue, column, t) : (cells[column]?.() ?? '')
+    return change?.(issue, column, read) ?? read
   }
-  return [first(issue, names, columns, t), ...own(columns).map(cellOf)]
+  const title = first(issue, names, columns, t)
+  return [stays ? [...title, { kind: 'text', text: t('prj.list.stays'), tone: 'muted' }] : title, ...own(columns).map(cellOf)]
 }
 

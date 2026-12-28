@@ -20,8 +20,6 @@ const all = ({ path, data }: { path: string; data?: unknown }): Reply => {
 
 const sent = (page: Page) => page.visits.filter(({ path }) => path === '/bulk').map(({ data }) => data)
 
-const questions = (page: Page) => page.all('Dialog').filter(({ props }) => props.title === 'Open finished issues again?')
-
 async function choosing(ids: string[], visit = all) {
   const page = await openPage({ view: 'ProjectIssues', data: issues, visit })
   await page.fire(page.find('Table', 'Issues'), 'select', ids)
@@ -60,27 +58,12 @@ test('undo says how many stayed because somebody changed them since', async () =
   page.close()
 })
 
-test('opening finished issues again asks first, as their result goes away', async () => {
+test('opening finished issues again asks nothing, as undo brings their result back', async () => {
   const page = await choosing(['1', '3'])
   await page.fire(page.find('Menu', 'Status'), 'choose', '10')
-  expect(sent(page)).toEqual([])
-  expect(questions(page)[0]?.props.description).toBe('1 of 2 is finished. Its result goes away and cannot be brought back.')
-  await page.fire(questions(page)[0]!, 'close', null)
-  expect(questions(page)).toHaveLength(0)
-  expect(sent(page)).toEqual([])
-
-  await page.fire(page.find('Menu', 'Status'), 'choose', '10')
-  await page.press(page.find('Button', 'Change status'))
   expect(sent(page)).toEqual([{ bulk: { ids: [1, 3], statusId: 10 } }])
-  expect(page.find('Toast').props).toEqual({ message: '2 issues changed' })
-  page.close()
-})
-
-test('a finished issue that stays finished keeps its result: no question, but undo', async () => {
-  const page = await choosing(['1', '3'])
-  await page.fire(page.find('Menu', 'Status'), 'choose', '11')
-  expect(questions(page)).toHaveLength(0)
-  expect(page.find('Toast').props).toMatchObject({ action: 'Undo' })
+  await page.fire(page.find('Toast'), 'action', null)
+  expect(sent(page).at(-1)).toEqual({ bulk: { ids: [3], statusId: 11, given: { statusId: 10 } } })
   page.close()
 })
 
@@ -117,9 +100,10 @@ test('a sprint chosen in the backlog can be undone', async () => {
 test('a value that does not fit is told again after one that did', async () => {
   const page = await openPage({ view: 'ProjectIssues', data: issues, visit: all })
   const type = (text: string) => page.fire(page.find('Table', 'Issues'), 'edit', { row: '1', column: 'points', text })
-  await type('nonsense')
-  expect(page.all('Toast')).toHaveLength(1)
-  await type('3')
-  expect(page.all('Toast')).toHaveLength(0)
+  const told = () => page.find('Toast').props.message
+  for (const [text, message] of [['nonsense', 'This does not fit, nothing was changed.'], ['3', '1 issue changed'], ['nonsense', 'This does not fit, nothing was changed.']] as const) {
+    await type(text)
+    expect(told()).toBe(message)
+  }
   page.close()
 })

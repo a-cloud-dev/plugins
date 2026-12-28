@@ -3,6 +3,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use super::gate::{Gate, demand, is_known, own_names};
+use super::offers::Facts;
 use super::shape;
 use crate::access::{self, Level};
 use crate::issue::history::Changes;
@@ -10,7 +11,7 @@ use crate::issue::{fields, watch};
 use crate::names::Names;
 use crate::rules;
 use crate::tables::{Activity, Issue, Project, Transition};
-use crate::{fail, input};
+use crate::{fail, input, once};
 
 const WHO: [&str; 5] = ["member", "assignee", "reporter", "admin", "people"];
 const EXCEPT: [&str; 4] = ["", "assignee", "reporter", "mover"];
@@ -82,7 +83,9 @@ impl Gate {
             "assignee" => issue.assignee_id == Some(person),
             "reporter" => issue.reporter_id == Some(person),
             "people" => self.people.contains(&person),
-            "admin" => access::may(issue.project_id, &person, Level::Admin)?,
+            "admin" => once::of(format!("leads:{}:{person}", issue.project_id), || {
+                access::may(issue.project_id, &person, Level::Admin)
+            })?,
             _ => true,
         })
     }
@@ -105,8 +108,14 @@ impl Gate {
         rules::fits(issue, &project.key, &self.query)
     }
 
-    pub fn admits(&self, issue: &Issue) -> Result<bool> {
-        Ok(self.names(issue)? && !self.excepts(issue)? && self.fits(issue).unwrap_or(true))
+    pub fn admits(&self, issue: &Issue, facts: &Facts) -> Result<bool> {
+        let is_except = match self.except.as_str() {
+            "mover" => facts.moved_by(issue, &access::person()),
+            _ => self.excepts(issue)?,
+        };
+        Ok(!is_except
+            && self.names(issue)?
+            && (self.query.is_empty() || facts.fits(issue, &self.query)))
     }
 
     fn unfit(&self) -> Error {
