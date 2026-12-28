@@ -65,6 +65,14 @@ en = "A name is marked to be removed before a copy is given away"
 de = "Ein Name ist markiert und wird entfernt, bevor eine Kopie weitergegeben wird"
 
 [[changelog]]
+version = "0.3.3"
+date = "2026-12-28"
+
+[changelog.entries]
+en = ["Small fixes and improvements."]
+de = ["Kleine Korrekturen und Verbesserungen."]
+
+[[changelog]]
 version = "0.3.2"
 date = "2026-12-25"
 
