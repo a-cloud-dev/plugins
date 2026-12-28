@@ -238,6 +238,7 @@ impl Editor {
         }
         let mut value = self.named(id, params)?;
         self.hide_formulas(id, &mut value);
+        self.count_filled(id, &mut value);
         if id == "pivot.fields" {
             self.told_order(&mut value);
         }
