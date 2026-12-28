@@ -1,5 +1,7 @@
 use gridcraft_engine::io::save_bytes;
 use gridcraft_engine::model::Workbook;
+use office_bridge::{Lock, losses};
+use serde_json::Value as Json;
 
 use crate::Editor;
 use crate::kept::written;
@@ -17,12 +19,18 @@ impl Editor {
         self.save_of(&self.document()?.wb, name)
     }
 
+    pub fn losses(&self, name: &str, before: &[u8]) -> Result<Json, String> {
+        let after = self.save(name)?;
+        Ok(losses(before, &after, self.lock.as_ref()))
+    }
+
     pub(crate) fn save_of(&self, book: &Workbook, name: &str) -> Result<Vec<u8>, String> {
         let saved = save_bytes(book, name).map_err(|error| error.to_string())?;
-        let saved = self.cropped.back_in(saved);
-        Ok(match &self.theme {
+        let saved = self.looks.back_in(self.cropped.back_in(saved), book);
+        let saved = match &self.theme {
             Some(theme) => theme.back_in(saved),
             None => saved,
-        })
+        };
+        Lock::on(self.lock.as_ref(), name, saved)
     }
 }

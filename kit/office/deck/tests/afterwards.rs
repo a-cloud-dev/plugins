@@ -13,7 +13,7 @@ const NAME: &str = "a.pptx";
 fn pictured() -> Outcome<Editor> {
     use base64::Engine;
     let data = base64::engine::general_purpose::STANDARD.encode(FOUR);
-    let mut editor = Editor::open(NAME, PITCH)?;
+    let mut editor = Editor::open(NAME, PITCH, None)?;
     editor.run(
         "insert.picture",
         &json!({ "data": data, "name": "four.png" }),
@@ -48,7 +48,7 @@ fn a_picture_with_an_effect_is_reset_after_opening_again() -> Outcome {
     let changed = editor.small(0, 480);
     assert_ne!(plain, changed);
 
-    let mut again = Editor::open(NAME, &editor.save(NAME)?)?;
+    let mut again = Editor::open(NAME, &editor.save(NAME)?, None)?;
     assert_eq!(again.small(0, 480), changed);
     let id = last(&mut again)?;
     again.run("selection.select", &json!({ "id": id }))?;
@@ -84,7 +84,7 @@ fn nothing_of_a_deleted_picture_is_left() -> Outcome {
     let mut editor = pictured()?;
     let effect = json!({ "effect": "artisticPhotocopy" });
     editor.run("picture.artisticEffect", &effect)?;
-    let mut again = Editor::open(NAME, &editor.save(NAME)?)?;
+    let mut again = Editor::open(NAME, &editor.save(NAME)?, None)?;
     let id = last(&mut again)?;
     again.run("selection.select", &json!({ "id": id }))?;
     for mut editor in [editor, again] {

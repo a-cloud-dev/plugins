@@ -10,7 +10,7 @@ fn texts(editor: &mut Editor) -> Result<Vec<Value>, String> {
 
 #[test]
 fn every_text_of_the_slides_is_named_and_one_word_of_it_mended() -> Result<(), String> {
-    let mut editor = Editor::open("pitch.pptx", PITCH)?;
+    let mut editor = Editor::open("pitch.pptx", PITCH, None)?;
     editor.run(
         "insert.table",
         &json!({ "rows": 2, "cols": 2, "data": [["Jahr", "Umsatzz"], ["1", "2"]] }),
@@ -37,7 +37,7 @@ fn every_text_of_the_slides_is_named_and_one_word_of_it_mended() -> Result<(), S
 
 #[test]
 fn speaker_notes_are_named_too_and_keep_their_look_when_a_word_is_mended() -> Result<(), String> {
-    let mut editor = Editor::open("pitch.pptx", PITCH)?;
+    let mut editor = Editor::open("pitch.pptx", PITCH, None)?;
     let body = json!({ "paragraphs": [
         { "runs": [{ "text": "Erst " }, { "text": "gruessen", "props": { "bold": true } }] },
         { "runs": [{ "text": "Dann zeigen" }] },
@@ -54,7 +54,7 @@ fn speaker_notes_are_named_too_and_keep_their_look_when_a_word_is_mended() -> Re
     let change = json!({ "text": "gruessen", "with": "grüßen", "matchCase": true, "at": place });
     editor.run("text.replace", &change)?;
     let bytes = editor.save("pitch.pptx")?;
-    let mut again = Editor::open("pitch.pptx", &bytes)?;
+    let mut again = Editor::open("pitch.pptx", &bytes, None)?;
     assert!(
         texts(&mut again)?
             .iter()
@@ -68,7 +68,7 @@ fn speaker_notes_are_named_too_and_keep_their_look_when_a_word_is_mended() -> Re
 
 #[test]
 fn the_word_at_the_caret_changes_its_case_without_a_selection() -> Result<(), String> {
-    let mut editor = Editor::open("pitch.pptx", PITCH)?;
+    let mut editor = Editor::open("pitch.pptx", PITCH, None)?;
     let made = editor.run("insert.textBox", &json!({ "text": "ein kleines wort" }))?;
     let id = &made["value"]["id"];
     for at in [4, 7] {

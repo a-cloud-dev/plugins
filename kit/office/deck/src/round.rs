@@ -104,7 +104,7 @@ fn unnumbered(value: &mut Value, layouts: &Names, media: &Names) {
 
 impl Tried for Editor {
     fn made(kind: &str) -> Done<Self> {
-        let mut editor = Self::open(NAME, PITCH)?;
+        let mut editor = Self::open(NAME, PITCH, None)?;
         let items = json!({ "kind": "basicBlockList", "items": ["A", "B"] });
         let (id, params) = match kind {
             "slide" => return Ok(editor),
@@ -137,7 +137,7 @@ impl Tried for Editor {
     }
 
     fn reopened(&self) -> Done<Self> {
-        Self::open(NAME, &self.save(NAME)?)
+        Self::open(NAME, &self.save(NAME)?, None)
     }
 
     fn content(&self) -> Done<Value> {

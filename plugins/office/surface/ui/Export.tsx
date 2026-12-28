@@ -1,14 +1,16 @@
 import { useState } from 'react'
+import { listed } from '../core/keeping.ts'
 import { useWords, type Words } from '../core/words.ts'
 
 export type Choices = { words: Words; start: string; options: readonly (readonly [string, Words])[] }
 export type Special = { part: Words; choices?: Choices; params: (choice: string) => object }
-export type Format = { extension: string; words: Words; special?: Special }
+export type Format = { extension: string; words: Words; special?: Special; keepsPassword?: boolean }
 export type Goal = 'cloud' | 'device'
 
 export type Exporting = {
   own: Format
   formats: readonly Format[]
+  isLocked: boolean
   onExport: (format: Format, choice: string) => Promise<void>
   onDevice: (format: Format, choice: string) => Promise<(() => Promise<void>) | null>
 }
@@ -23,6 +25,11 @@ const GOALS: readonly (readonly [Goal, Words])[] = [
 const NOTES: Readonly<Record<Goal, Words>> = {
   cloud: ['The new file goes into the folder of your new files.', 'Die neue Datei kommt in den Ordner deiner neuen Dateien.'],
   device: ['The new file is saved on this device, as a download.', 'Die neue Datei wird als Download auf diesem Gerät gespeichert.'],
+}
+
+const bareNames = (formats: readonly Format[], and: string): string => {
+  const bare = formats.filter(({ keepsPassword }) => !keepsPassword).map(({ extension }) => extension.toUpperCase())
+  return listed([...new Set(bare)], and)
 }
 
 const BUSY: Words = ['Being written…', 'Wird geschrieben …']
@@ -54,7 +61,7 @@ function Row({ format, busy, words, onPress }: { format: Format; busy: boolean; 
   )
 }
 
-export function Export({ own, formats, onExport, onDevice }: Exporting) {
+export function Export({ own, formats, isLocked, onExport, onDevice }: Exporting) {
   const say = useWords()
   const [goal, setGoal] = useState<Goal>('cloud')
   const [busy, setBusy] = useState<string | null>(null)
@@ -91,6 +98,7 @@ export function Export({ own, formats, onExport, onDevice }: Exporting) {
         ))}
       </div>
       <p className="soft">{say(NOTES[goal])}</p>
+      {isLocked ? <p className="soft">{say([`This file is protected with a password. Saved as ${bareNames(formats, 'and')} it is not.`, `Diese Datei ist mit einem Kennwort geschützt. Gespeichert als ${bareNames(formats, 'und')} ist sie es nicht.`])}</p> : null}
       <ul className="formats">
         {(goal === 'device' ? [own, ...formats.filter(({ extension }) => extension !== own.extension)] : formats).map((format) => (
           <Row key={keyOf(format, '')} format={format} busy={busy !== null} words={told} onPress={press} />

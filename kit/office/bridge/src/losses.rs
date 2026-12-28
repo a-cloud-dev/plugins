@@ -1,5 +1,6 @@
 use serde_json::{Value, json};
 
+use crate::Lock;
 use crate::package::Package;
 
 struct Kind {
@@ -170,12 +171,9 @@ fn counts(bytes: &[u8]) -> Option<Vec<usize>> {
     Some(held)
 }
 
-pub fn losses(before: &[u8], after: &[u8]) -> Value {
-    if before.starts_with(LOCKED) && !after.starts_with(LOCKED) {
-        return json!([{ "kind": "password", "count": 1 }]);
-    }
+fn dropped(before: &[u8], after: &[u8]) -> Vec<Value> {
     let (Some(before), Some(after)) = (counts(before), counts(after)) else {
-        return json!([]);
+        return Vec::new();
     };
     let names = KINDS.iter().map(|kind| kind.name).chain(BESIDES);
     names
@@ -183,6 +181,17 @@ pub fn losses(before: &[u8], after: &[u8]) -> Value {
         .filter(|(_, (before, after))| before > after)
         .map(|(name, (before, after))| json!({ "kind": name, "count": before - after }))
         .collect()
+}
+
+pub fn losses(before: &[u8], after: &[u8], lock: Option<&Lock>) -> Value {
+    let is_open = before.starts_with(LOCKED) && !after.starts_with(LOCKED);
+    let password = is_open.then(|| json!({ "kind": "password", "count": 1 }));
+    let plain = |bytes| Lock::again(lock, bytes);
+    let others = match (plain(before), plain(after)) {
+        (Ok(before), Ok(after)) => dropped(&before, &after),
+        _ => Vec::new(),
+    };
+    others.into_iter().chain(password).collect()
 }
 
 #[cfg(test)]
@@ -213,14 +222,14 @@ mod tests {
         ])?;
         let after = package(&[(drawing, "<a><xdr:pic></a>")])?;
         assert_eq!(
-            losses(&before, &after),
+            losses(&before, &after, None),
             json!([
                 { "kind": "pictures", "count": 1 },
                 { "kind": "shapes", "count": 1 },
                 { "kind": "macros", "count": 1 },
             ])
         );
-        assert_eq!(losses(&after, &before), json!([]));
+        assert_eq!(losses(&after, &before, None), json!([]));
         Ok(())
     }
 
@@ -238,7 +247,7 @@ mod tests {
         ])?;
         let after = package(&[("xl/workbook.xml", "<workbook/>")])?;
         assert_eq!(
-            losses(&before, &after),
+            losses(&before, &after, None),
             json!([{ "kind": "slicers", "count": 2 }])
         );
         Ok(())
@@ -252,23 +261,35 @@ mod tests {
         let formatted = package(&[(part, &format!("<x>{pivot}{look}</x>"))])?;
         let bare = package(&[(part, &format!("<x>{pivot}</x>"))])?;
         assert_eq!(
-            losses(&formatted, &bare),
+            losses(&formatted, &bare, None),
             json!([{ "kind": "pivotLooks", "count": 1 }])
         );
-        assert_eq!(losses(&formatted, &formatted), json!([]));
+        assert_eq!(losses(&formatted, &formatted, None), json!([]));
         let plain = package(&[(part, &format!("<x>{look}</x>"))])?;
-        assert_eq!(losses(&plain, &bare), json!([]));
+        assert_eq!(losses(&plain, &bare, None), json!([]));
         Ok(())
     }
 
     #[test]
     fn plain_files_and_locked_files_are_told_apart() -> ZipResult<()> {
         let after = package(&[("word/document.xml", "<w:document/>")])?;
-        assert_eq!(losses(b"a,b", b"a,b"), json!([]));
+        assert_eq!(losses(b"a,b", b"a,b", None), json!([]));
         assert_eq!(
-            losses(LOCKED, &after),
+            losses(LOCKED, &after, None),
             json!([{ "kind": "password", "count": 1 }])
         );
+        Ok(())
+    }
+
+    #[test]
+    fn a_lock_hides_no_other_loss() -> Result<(), Box<dyn std::error::Error>> {
+        let macros = package(&[("xl/workbook.xml", "<a/>"), ("xl/vbaProject.bin", "x")])?;
+        let bare = package(&[("xl/workbook.xml", "<a/>")])?;
+        let before = craft_offcrypto::encrypt(&macros, "x")?;
+        let (_, lock) = Lock::of(&before, Some("x"))?;
+        let after = Lock::on(lock.as_ref(), "a.xlsx", bare)?;
+        let told = losses(&before, &after, lock.as_ref());
+        assert_eq!(told, json!([{ "kind": "macros", "count": 1 }]));
         Ok(())
     }
 }

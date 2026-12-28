@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+craft-offcrypto.workspace = true
 craft-proof.workspace = true
 spellbook.workspace = true
 serde.workspace = true

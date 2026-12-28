@@ -23,7 +23,7 @@ fn heard(table: &mut Table, order: [usize; 2]) -> Result<Vec<Editor>, String> {
     table.agree()?;
     let mut all = Vec::new();
     for person in &mut table.people {
-        all.push(Editor::open(NAME, &person.save(NAME)?)?);
+        all.push(Editor::open(NAME, &person.save(NAME)?, None)?);
     }
     all.append(&mut table.people);
     Ok(all)

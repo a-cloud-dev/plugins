@@ -28,7 +28,7 @@ impl Table {
     }
 
     pub fn join(&mut self, bytes: &[u8]) -> Done {
-        let mut editor = Editor::open(NAME, bytes)?;
+        let mut editor = Editor::open(NAME, bytes, None)?;
         editor.run("room.start", &json!({}))?;
         self.people.push(editor);
         Ok(())

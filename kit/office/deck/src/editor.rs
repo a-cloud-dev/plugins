@@ -4,7 +4,7 @@ use deckcraft_engine::cmd::file::{add_opened, open_checked, pdf_bytes, save_byte
 use deckcraft_engine::model::Presentation;
 use deckcraft_engine::{DocState, Session, Target, command_specs};
 use office_bridge::together::Room;
-use office_bridge::{Numbered, Speller, fits, reserved};
+use office_bridge::{Lock, Numbered, Speller, fits, losses, reserved};
 use serde_json::{Value, json};
 
 use crate::clock::dated;
@@ -34,11 +34,14 @@ pub struct Editor {
     pub(crate) speller: Speller,
     edits: (u64, Option<Arc<Presentation>>),
     numbered: Numbered,
+    pub(crate) lock: Option<Lock>,
 }
 
 impl Editor {
-    pub fn open(name: &str, bytes: &[u8]) -> Result<Self, String> {
+    pub fn open(name: &str, bytes: &[u8], password: Option<&str>) -> Result<Self, String> {
         fits(bytes)?;
+        let (bytes, lock) = Lock::of(bytes, password)?;
+        let bytes = &*bytes;
         let (document, damage) = open_checked(name, bytes).map_err(|error| error.to_string())?;
         let document = recognised(document);
         if document.slides.is_empty() && !damage.slides.is_empty() {
@@ -59,6 +62,7 @@ impl Editor {
             speller: Speller::with_english(),
             edits: (0, None),
             numbered: Numbered::of(bytes),
+            lock,
         })
     }
 
@@ -249,6 +253,11 @@ impl Editor {
         self.save_of(&state.doc, name)
     }
 
+    pub fn losses(&self, name: &str, before: &[u8]) -> Result<Value, String> {
+        let after = self.save(name)?;
+        Ok(losses(before, &after, self.lock.as_ref()))
+    }
+
     pub(crate) fn save_of(&self, document: &Presentation, name: &str) -> Result<Vec<u8>, String> {
         let format = name.rsplit('.').next().unwrap_or_default().to_lowercase();
         let format = if format == "potx" || format == "ppsx" {
@@ -258,7 +267,7 @@ impl Editor {
         };
         let saved =
             save_bytes(&centred(spelled(document)), &format).map_err(|error| error.to_string())?;
-        Ok(self.numbered.back_in(saved))
+        Lock::on(self.lock.as_ref(), name, self.numbered.back_in(saved))
     }
 
     pub fn pdf(&self, options: &Value) -> Result<Vec<u8>, String> {

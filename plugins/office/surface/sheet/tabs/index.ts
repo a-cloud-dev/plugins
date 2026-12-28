@@ -6,6 +6,7 @@ import { home } from './home.tsx'
 import { insert } from './insert.tsx'
 import { layout } from './page.tsx'
 import { review } from './review.tsx'
+import { sparklineTools } from './sparkline.tsx'
 import { chartTools, objectTools, pivotTools, tableTools } from './tools.tsx'
 import { view } from './view.tsx'
 
@@ -15,6 +16,7 @@ export function tabsOf(model: Model): Tab[] {
   if (state.chosen?.kind === 'chart') tabs.push(chartTools(model))
   else if (state.chosen) tabs.push(objectTools(model))
   if (state.status.table) tabs.push(tableTools(model, state.status.table))
+  if (state.status.spark) tabs.push(sparklineTools(model, state.status.spark))
   if (state.status.pivot) tabs.push(pivotTools(model))
   return tabs
 }

@@ -66,9 +66,10 @@ impl Engine {
         self.editor.tried(id, &params, area, width)
     }
 
-    pub fn open(name: &str, bytes: &[u8], _password: Option<String>) -> Result<Engine, JsError> {
+    pub fn open(name: &str, bytes: &[u8], password: Option<String>) -> Result<Engine, JsError> {
         load_fonts();
-        let editor = Editor::open(name, bytes).map_err(|error| JsError::new(&error))?;
+        let editor =
+            Editor::open(name, bytes, password.as_deref()).map_err(|error| JsError::new(&error))?;
         Ok(Engine { editor })
     }
 
@@ -174,8 +175,10 @@ impl Engine {
     }
 
     pub fn losses(&self, name: &str, before: &[u8]) -> Result<String, JsError> {
-        let after = self.save(name)?;
-        Ok(office_bridge::losses(before, &after).to_string())
+        let losses = self.editor.losses(name, before);
+        losses
+            .map(|losses| losses.to_string())
+            .map_err(|error| JsError::new(&error))
     }
 
     pub fn save(&self, name: &str) -> Result<Vec<u8>, JsError> {

@@ -23,6 +23,7 @@ base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 office-bridge = { path = "bridge" }
 spellbook = "=0.4.2"
+craft-offcrypto = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
 craft-proof = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
 wordcraft-fonts = { path = ".engine/crates/fonts" }
 wordcraft-geom = { path = ".engine/crates/geom" }

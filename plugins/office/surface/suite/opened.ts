@@ -10,7 +10,7 @@ import { joined, type Joined } from './joined.ts'
 import { stood } from './standing.ts'
 
 export type Start<S extends Session> = { engine: string; session: new (engine: Engine, requested: (request: Request) => void) => S; stand: (session: S, own: unknown) => Promise<unknown> }
-export type Opened<S extends Session> = { session: S; saving: Saving; live: Joined | null; turn: number }
+export type Opened<S extends Session> = { session: S; saving: Saving; live: Joined | null; turn: number; isLocked: boolean }
 
 type Held<S extends Session> = { step: Step; reason: string | null; opened: Opened<S> | null }
 
@@ -81,7 +81,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
       live?.start()
       setTimeout(() => void (file.writable ? saving.check() : engine.call('whole')).catch(() => undefined), CHECK_MS)
       turn.current += 1
-      setHeld({ step: 'reading', reason: null, opened: { session, saving, live, turn: turn.current } })
+      setHeld({ step: 'reading', reason: null, opened: { session, saving, live, turn: turn.current, isLocked: Boolean(password) } })
     },
     [start, surface, file.name, file.writable, file.at, requests, begin, orders],
   )

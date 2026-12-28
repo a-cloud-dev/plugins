@@ -1,6 +1,6 @@
-use office_bridge::fits;
 use office_bridge::read;
 use office_bridge::together::{Held, asked};
+use office_bridge::{Lock, fits};
 use serde_json::{Value, json};
 use wordcraft_engine::Selection;
 use wordcraft_engine::Session;
@@ -88,7 +88,8 @@ impl Editor {
 
     pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), String> {
         fits(bytes)?;
-        let password = self.lock.as_ref().map(|(_, password)| password.as_str());
+        let bytes = &*Lock::again(self.lock.as_ref(), bytes)?;
+        let password = self.lock.as_ref().map(Lock::password);
         let (document, _) = open_bytes_with(name, bytes, password)?;
         let room = self.room.as_mut().ok_or("no room is open")?;
         let mut held = Alone {

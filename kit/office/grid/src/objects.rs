@@ -1,15 +1,10 @@
-use gridcraft_chart::{ApproxMeasure, Prim, render, render_sparkline_vector, resolve};
-use gridcraft_engine::calc;
-use gridcraft_engine::core::{CellRef, Value};
+use gridcraft_chart::{ApproxMeasure, Prim, render, resolve};
 use gridcraft_engine::model::{Anchor, AnchorMode, Chart, Color, Shape, Sheet, Workbook};
 use serde_json::{Value as Json, json};
 
 use crate::equation;
 use crate::language::Language;
 use crate::window::{Lines, Painter};
-
-const MOST_POINTS: usize = 10_000;
-const SPARK: [u8; 3] = [0x15, 0x60, 0x82];
 
 fn frame(anchor: &Anchor, rows: &Lines, cols: &Lines) -> [f64; 4] {
     [
@@ -84,30 +79,6 @@ fn text(shape: &Shape, colour: Option<String>) -> Json {
         "align": format.align,
         "anchor": format.anchor,
     })
-}
-
-pub(crate) fn sparkline(painter: &Painter<'_>, cell: CellRef, width: f32) -> Option<Json> {
-    let line = painter
-        .sheet
-        .sparklines
-        .iter()
-        .find(|line| line.cell == cell)?;
-    let values: Vec<Option<f64>> =
-        match calc::evaluate(painter.wb, painter.at, line.cell, &line.source) {
-            Value::Array(values) => values.iter().take(MOST_POINTS).map(Value::as_f64).collect(),
-            value => vec![value.as_f64()],
-        };
-    let [r, g, b] = line.color.resolve(&painter.wb.theme).unwrap_or(SPARK);
-    let height = painter.sheet.row_height(cell.row);
-    let drawn = render_sparkline_vector(
-        line.kind,
-        &values,
-        [r, g, b, 255],
-        line.markers,
-        width,
-        height,
-    );
-    serde_json::to_value(drawn).ok()
 }
 
 pub(crate) fn chart(

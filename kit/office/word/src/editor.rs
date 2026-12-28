@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
 use office_bridge::together::Room;
-use office_bridge::{MAX_SIDE, Speller, Theme, fits, reserved};
+use office_bridge::{Lock, MAX_SIDE, Speller, Theme, fits, losses, reserved};
 use serde_json::{Value, json};
 use wordcraft_engine::Session;
 use wordcraft_engine::cmd::table::split_targets;
 use wordcraft_engine::doc::Document;
-use wordcraft_engine::io::{ExportOptions, Password, open_bytes_with, save_bytes_with};
+use wordcraft_engine::io::{ExportOptions, open_bytes_with, save_bytes_with};
 use wordcraft_engine::layout::DocLayout;
 use wordcraft_engine::render::{RenderOptions, render_area_to};
 use wordcraft_geom::Rect;
@@ -48,6 +48,7 @@ fn ending(name: &str) -> String {
     name.rsplit('.').next().unwrap_or_default().to_lowercase()
 }
 
+const OPEN_TEXT: [&str; 2] = ["odt", "ott"];
 const FEWEST_MERGED: usize = 2;
 const STEPS_OF_TYPING: &[&str] = &[INSERT, "equation.type"];
 
@@ -57,7 +58,7 @@ pub struct Editor {
     pub(crate) repaint: bool,
     theme: Option<Theme>,
     pub(crate) paged: bool,
-    pub(crate) lock: Option<(String, Password)>,
+    pub(crate) lock: Option<Lock>,
     pub(crate) room: Option<Room<Word>>,
     pub(crate) speller: Speller,
     pub(crate) typing: bool,
@@ -69,6 +70,8 @@ pub struct Editor {
 impl Editor {
     pub fn open(name: &str, bytes: &[u8], password: Option<&str>) -> Result<Self, String> {
         fits(bytes)?;
+        let (bytes, lock) = Lock::of(bytes, password)?;
+        let bytes = &*bytes;
         let incoming = incoming(bytes);
         let read = incoming.as_ref().map_or(bytes, |held| &held.bytes);
         let framed = framed_in(read);
@@ -87,7 +90,7 @@ impl Editor {
             repaint: true,
             theme: Theme::of(bytes),
             paged: false,
-            lock: password.map(|password| (ending(name), Password::new(password))),
+            lock: lock.or_else(|| password.map(Lock::with)),
             room: None,
             speller: Speller::default(),
             typing: false,
@@ -284,10 +287,19 @@ impl Editor {
         self.save_of(&self.session.doc, name)
     }
 
+    pub fn losses(&self, name: &str, before: &[u8]) -> Result<Value, String> {
+        let after = self.save(name)?;
+        Ok(losses(before, &after, self.lock.as_ref()))
+    }
+
     pub(crate) fn save_of(&self, document: &Document, name: &str) -> Result<Vec<u8>, String> {
         let document = &*needed(document);
-        let lock = self.lock.as_ref().filter(|(kind, _)| *kind == ending(name));
-        let password = lock.map(|(_, password)| password.as_str());
+        let is_open_text = OPEN_TEXT.contains(&&*ending(name));
+        let password = self
+            .lock
+            .as_ref()
+            .filter(|_| is_open_text)
+            .map(Lock::password);
         let options = ExportOptions::default();
         if ending(name) == "rtf"
             && let Some(text) = whole(document, &|one| {
@@ -297,10 +309,11 @@ impl Editor {
             return Ok(text.into_bytes());
         }
         let saved = save_bytes_with(name, document, password, &options)?;
-        match &self.theme {
-            _ if ending(name) == "md" => with_pictures(document, saved),
-            Some(theme) => Ok(theme.back_in(saved)),
-            None => Ok(saved),
-        }
+        let saved = match &self.theme {
+            _ if ending(name) == "md" => with_pictures(document, saved)?,
+            Some(theme) => theme.back_in(saved),
+            None => saved,
+        };
+        Lock::on(self.lock.as_ref(), name, saved)
     }
 }

@@ -6,7 +6,7 @@ type Done = Result<(), String>;
 const PITCH: &[u8] = include_bytes!("../../../../plugins/office/templates/pitch-de.pptx");
 
 fn opened() -> Result<Editor, String> {
-    let mut editor = Editor::open("pitch.pptx", PITCH)?;
+    let mut editor = Editor::open("pitch.pptx", PITCH, None)?;
     editor.speak("de");
     Ok(editor)
 }
@@ -35,7 +35,7 @@ fn a_drawn_shape_is_selected_saved_and_read_again() -> Done {
     run(&mut editor, POINT, json!({ "events": drag }))?;
     let view = editor.view();
     assert_eq!(view["shapes"].as_array().map(Vec::len), Some(1));
-    let mut again = Editor::open("pitch.pptx", &editor.save("pitch.pptx")?)?;
+    let mut again = Editor::open("pitch.pptx", &editor.save("pitch.pptx")?, None)?;
     let slide = run(&mut again, "slide.inspect", json!({ "index": 0 }))?;
     let found = slide["shapes"]
         .as_array()
@@ -143,7 +143,7 @@ fn comments_carry_the_name_of_who_wrote_them() -> Done {
         "comment.reply",
         json!({ "index": 0, "text": "Mache ich" }),
     )?;
-    let mut again = Editor::open("pitch.pptx", &editor.save("pitch.pptx")?)?;
+    let mut again = Editor::open("pitch.pptx", &editor.save("pitch.pptx")?, None)?;
     let list = run(&mut again, "comment.list", json!({}))?;
     assert_eq!(list[0]["author"], "Mara Lindt");
     assert_eq!(list[0]["replies"][0]["text"], "Mache ich");
@@ -156,7 +156,7 @@ fn files_and_programs_stay_out_of_reach() -> Done {
     for id in ["file.open", "file.save", "file.export"] {
         assert!(editor.run(id, &json!({ "path": "/etc/hosts" })).is_err());
     }
-    assert!(Editor::open("broken.pptx", b"no presentation").is_err());
+    assert!(Editor::open("broken.pptx", b"no presentation", None).is_err());
     Ok(())
 }
 
@@ -215,7 +215,7 @@ fn choosing_a_shape_is_no_change_of_the_file() -> Done {
 
 #[test]
 fn a_rehearsal_waits_for_the_speaker_and_its_times_drive_the_next_show() -> Result<(), String> {
-    let mut editor = Editor::open("pitch.pptx", PITCH)?;
+    let mut editor = Editor::open("pitch.pptx", PITCH, None)?;
     let timing = json!(["transition.timing", { "index": 0, "after": 2000 }]);
     let steps = json!({ "steps": [timing, ["show.setup", { "useTimings": true }]] });
     editor.run(TOGETHER, &steps)?;
