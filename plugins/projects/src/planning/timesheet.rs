@@ -8,6 +8,7 @@ use crate::dates::{self, DAY};
 use crate::names::Names;
 use crate::project::directory;
 use crate::transfer::export;
+use crate::zone;
 
 const MOST_LINES: usize = 500;
 const MOST_ENTRIES: i64 = 5_000;
@@ -149,7 +150,7 @@ fn of_person(asked: &Asked) -> Result<Vec<SheetLine>> {
 }
 
 fn worked_lately(asked: &Asked, lines: &mut Vec<SheetLine>) -> Result<()> {
-    let since = dates::date_text(dates::now() - LATELY_DAYS * DAY);
+    let since = dates::date_text(zone::clock() - LATELY_DAYS * DAY);
     let found: Vec<(String, String, String)> = acloud::db::statement(LATELY)
         .bind(Visible::load()?.sight())
         .bind(asked.person.clone())

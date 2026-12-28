@@ -1,29 +1,79 @@
+use std::cell::Cell;
+
 use acloud::Result;
 
 use crate::{access, dates, once};
 
-const OFFSET: &str = "SELECT cast(extract(epoch FROM (now() AT TIME ZONE $1)) - extract(epoch FROM (now() AT TIME ZONE 'UTC')) AS bigint)";
+const LOCAL: &str = "SELECT cast(extract(epoch FROM (to_timestamp($1) AT TIME ZONE $2)) AS bigint)";
 
 const LATEST_START: i64 = 13 * 3_600;
 
-fn found() -> Result<i64> {
-    let zone = acloud::me()?.time_zone;
-    let Some(zone) = zone.filter(|zone| !zone.is_empty() && zone != "UTC") else {
-        return Ok(0);
+#[derive(Clone, Copy)]
+pub struct Clock {
+    pub now: i64,
+    pub offset: i64,
+}
+
+thread_local! {
+    static SET: Cell<Option<Clock>> = const { Cell::new(None) };
+}
+
+impl Clock {
+    pub fn at(now: i64, zone: &str) -> Result<Self> {
+        if zone.is_empty() || zone == "UTC" {
+            return Ok(Self { now, offset: 0 });
+        }
+        let found: Option<(i64,)> = acloud::db::statement(LOCAL)
+            .bind(now)
+            .bind(zone.to_owned())
+            .one()?;
+        let offset = found.map_or(0, |(local,)| local - now);
+        Ok(Self { now, offset })
+    }
+
+    pub fn local(self) -> i64 {
+        self.now + self.offset
+    }
+
+    pub fn day(self) -> i64 {
+        self.local().div_euclid(dates::DAY)
+    }
+
+    pub fn midnight(self, day: i64) -> i64 {
+        day * dates::DAY - self.offset
+    }
+}
+
+fn of_person(now: i64) -> Result<i64> {
+    let zone = acloud::me()?.time_zone.unwrap_or_default();
+    Clock::at(now, &zone).map(|clock| clock.offset)
+}
+
+pub fn here() -> Clock {
+    if let Some(set) = SET.get() {
+        return set;
+    }
+    let now = dates::now();
+    let offset = match access::is_acting() {
+        true => 0,
+        false => once::of("zone".to_owned(), || of_person(now)).unwrap_or(0),
     };
-    let found = acloud::db::statement(OFFSET).bind(zone).one()?;
-    Ok(found.map_or(0, |(seconds,)| seconds))
+    Clock { now, offset }
+}
+
+pub fn within<T>(clock: Clock, work: impl FnOnce() -> T) -> T {
+    let before = SET.replace(Some(clock));
+    let result = work();
+    SET.set(before);
+    result
 }
 
 pub fn offset() -> i64 {
-    if access::is_acting() {
-        return 0;
-    }
-    once::of("zone".to_owned(), found).unwrap_or(0)
+    here().offset
 }
 
 pub fn clock() -> i64 {
-    dates::now() + offset()
+    here().local()
 }
 
 pub fn today() -> String {

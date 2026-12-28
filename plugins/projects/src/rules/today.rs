@@ -16,8 +16,7 @@ pub struct RunNow {
 
 pub fn reached(rule: &Rule, projects: &[i64]) -> Result<Vec<i64>> {
     let visible: Visible = check::inside(projects)?;
-    let ids = access::acting_as(&rule.created_by, || found::every(&rule.query, &visible));
-    let mut ids = ids?;
+    let mut ids = rule.as_maker(|| found::every(&rule.query, &visible))??;
     ids.sort_unstable();
     ids.truncate(DAILY_ISSUES);
     Ok(ids)

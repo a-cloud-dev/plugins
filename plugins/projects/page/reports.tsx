@@ -7,7 +7,7 @@ import { get } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { IssueTable } from './issue-table.tsx'
 import { filled } from './list-columns.ts'
-import { dateOf, dayOf, may, usePlural, useText } from './model.ts'
+import { dateOf, localDay, may, usePlural, useText } from './model.ts'
 import { chartOf, stepsOf } from './report-charts.ts'
 import { KINDS, lasting, rounded, SCRUM_KINDS, SPANNED, tableOf } from './report-lines.ts'
 import { SprintAgain } from './sprint-again.tsx'
@@ -50,7 +50,7 @@ function Gathered({ gathered, names }: { gathered: NonNullable<Report['gathered'
       <Stack gap={1}>
         <ProgressBar label={t('prj.report.gathered', { done, all, points: rounded(totals.points), pointsDone: rounded(totals.pointsDone) })} value={done / all} />
         <Text>{t('prj.report.gathered', { done, all, points: rounded(totals.points), pointsDone: rounded(totals.pointsDone) })}</Text>
-        {ready === null ? null : <Text>{t('prj.report.ready', { n: recent, date: dateOf(dayOf(ready), t) })}</Text>}
+        {ready === null ? null : <Text>{t('prj.report.ready', { n: recent, date: dateOf(localDay(ready), t) })}</Text>}
         {unestimated > 0 ? <Text tone="muted">{t('prj.report.unestimated', { n: unestimated })}</Text> : null}
       </Stack>
       {gathered.steps && gathered.steps.length > 0 ? (

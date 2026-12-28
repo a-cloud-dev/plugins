@@ -195,7 +195,7 @@ pub const AGES: &str = concat!(
     r#"WITH "hit" AS (SELECT i."created_at" AS "made", i."resolved_at" AS "closed" FROM "issue" i"#,
     scope!(),
     matching!("$2"),
-    r#") SELECT "week", count(*), cast(avg("end" - "made") / 86400.0 AS double precision)
+    r#") SELECT "week", count(*), cast(avg(least("end", $4) - "made") / 86400.0 AS double precision)
   FROM (SELECT cast("n" AS bigint) AS "week", $3 + (cast("n" AS bigint) + 1) * 604800 AS "end"
     FROM jsonb_array_elements_text('[0,1,2,3,4,5,6,7]'::jsonb) "n") w
   JOIN "hit" ON "made" < "end" AND ("closed" IS NULL OR "closed" >= "end")
