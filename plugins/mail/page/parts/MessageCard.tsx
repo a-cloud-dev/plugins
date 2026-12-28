@@ -116,7 +116,7 @@ function Head({ message, own, last, ruled, allFirst, facts, onFacts, onLeave, on
   const head = {
     face: nameOf(from),
     name: mine ? `${nameOf(from)} (${t('me')})` : nameOf(from),
-    address: from.name === '' ? '' : addressTitle(from.address, HEAD),
+    address: from.name === '' || message.leaving ? '' : addressTitle(from.address, HEAD),
     when: short(t, message.at),
     to: `${t('to')} ${named}`,
     open: facts,
