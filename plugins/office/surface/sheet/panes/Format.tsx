@@ -21,9 +21,9 @@ const LEGEND: Choices = [
   ['left', ['Left', 'Links']],
 ]
 const MOVES: Choices = [
-  ['moveAndSize', ['Move and size with cells', 'Von Zellposition und -größe abhängig']],
-  ['moveOnly', ['Move, but do not size with cells', 'Nur von Zellposition abhängig']],
-  ['absolute', ['Do not move or size with cells', 'Von Zellposition und -größe unabhängig']],
+  ['moveAndSize', ['Move and size with cells', 'Mit Zellen verschieben und skalieren']],
+  ['moveOnly', ['Move, but do not size with cells', 'Nur mit Zellen verschieben']],
+  ['absolute', ['Stay in its place', 'Fest an ihrem Platz']],
 ]
 const NAMES: Readonly<Record<Thing['kind'], Words>> = {
   chart: ['Format chart', 'Diagramm formatieren'],
