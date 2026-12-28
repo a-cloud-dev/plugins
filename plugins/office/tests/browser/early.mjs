@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { browser, savedFrom, server, test } from './opened.mjs'
+import { browser, opened, savedFrom, server, test } from './opened.mjs'
 import { part } from './zip.mjs'
 
 async function hurried(file, name, write) {
@@ -57,4 +57,30 @@ test('who may only read writes nothing by typing early', async () => {
   assert.equal(await at.frame.locator('.refused, [role=alert]').count(), 0)
   assert.equal((await at.frame.locator('body').evaluate(() => window.uploads)).length, 0)
   await at.page.close()
+})
+
+test('what is typed before the window has joined the others is stored without a detour', async () => {
+  const ada = await opened('essay-de.docx', '.sheet', 'Ada')
+  await ada.page.waitForTimeout(500)
+  await ada.page.keyboard.type('Eins ')
+  await savedFrom(ada)
+  await ada.page.close()
+  const slowly = (page) =>
+    page.route('**/room/listen/**', async (route) => {
+      await new Promise((ready) => setTimeout(ready, 1000))
+      await route.continue()
+    })
+  const ben = await opened('essay-de.docx', '.sheet', 'Ben', true, '', slowly)
+  await ben.page.keyboard.type('Zwei ')
+  await savedFrom(ben)
+  await ben.page.waitForTimeout(1200)
+  await ben.page.keyboard.type('Drei ')
+  const began = Date.now()
+  await ben.page.waitForTimeout(100)
+  const state = () => ben.frame.locator('body').evaluate(() => window.heard.bar?.state)
+  while ((await state()) !== 'saved') await ben.page.waitForTimeout(50)
+  assert.ok(Date.now() - began < 5000, `${Date.now() - began} ms`)
+  const written = plain(await savedFrom(ben), 'word/document.xml')
+  for (const word of ['Eins ', 'Zwei ', 'Drei ']) assert.ok(written.includes(word), word)
+  await ben.page.close()
 })
