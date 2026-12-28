@@ -1,10 +1,10 @@
-use crate::messenger::{self as chat, Member};
+use crate::messenger as chat;
 use acloud::prelude::*;
 
 use crate::context::Caller;
 use crate::live;
+use crate::mentions::Called;
 use crate::tables::Follow;
-use crate::writing::{calls_everybody, mentioned};
 
 fn follow(person: &str, room: &str, event: &str) -> Result<()> {
     acloud::db::statement(
@@ -19,23 +19,17 @@ fn follow(person: &str, room: &str, event: &str) -> Result<()> {
     .map(drop)
 }
 
-pub fn begun(room: &str, event: &str, text: &str, members: &[Member]) -> Result<()> {
-    if calls_everybody(text) {
+pub fn begun(room: &str, event: &str, called: &Called) -> Result<()> {
+    if called.everybody {
         return Ok(());
     }
-    for member in mentioned(text, members) {
-        follow(&member.person, room, event)?;
+    for person in &called.by_name {
+        follow(person, room, event)?;
     }
     Ok(())
 }
 
-pub fn answered(
-    caller: &Caller,
-    room: &str,
-    root: &str,
-    text: &str,
-    members: &[Member],
-) -> Result<()> {
+pub fn answered(caller: &Caller, room: &str, root: &str, called: &Called) -> Result<()> {
     let first = chat::events(caller, &[root.to_owned()])?;
     let entry = first
         .into_iter()
@@ -43,7 +37,7 @@ pub fn answered(
         .ok_or_else(Error::not_found)?;
     follow(&caller.id, room, root)?;
     follow(&entry.person, room, root)?;
-    begun(room, root, text, members)?;
+    begun(room, root, called)?;
     acloud::db::statement(
         r#"UPDATE "follow" SET "touched_at" = $2, "seen" = CASE WHEN "person" = $3 THEN $4 ELSE "seen" END
             WHERE "event" = $1"#,

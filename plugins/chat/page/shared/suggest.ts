@@ -11,8 +11,9 @@ const plain = (text: string): string => text.toLowerCase().normalize('NFD').repl
 
 const picked = (names: readonly string[], typed: string): string[] => {
   const wanted = plain(typed)
+  if (names.some((name) => `${plain(name)} ` === wanted)) return []
   const starts = names.filter((name) => plain(name).startsWith(wanted))
-  const parts = names.filter((name) => !starts.includes(name) && plain(name).split(/[\s-]/).some((part) => part.startsWith(wanted)))
+  const parts = names.filter((name) => !starts.includes(name) && plain(name).split(/[^\p{L}\p{N}]+/u).some((part) => part.startsWith(wanted)))
   return [...starts, ...parts].slice(0, MOST)
 }
 
@@ -23,7 +24,7 @@ export function suggestions(text: string, known: Known): Suggestion[] {
       .slice(0, MOST)
       .map((name) => ({ id: name, label: `/${name}`, hint: known.hint(name), next: `/${name} ` }))
   }
-  const [, start = '', sign = '', typed = ''] = /^([\s\S]*?(?:^|[\s(]))([@#:])([^\s@#:][^@#:]{0,40}|)$/u.exec(text) ?? []
+  const [, start = '', sign = '', typed = ''] = /^([\s\S]*?(?:^|[\s(]))([@#:])([^\s@#:][^@#:]{0,80}|)$/u.exec(text) ?? []
   if (sign === '@') {
     return picked([...known.people, 'everyone', 'channel'], typed).map((name) => ({ id: name, label: `@${name}`, hint: '', next: `${start}@${name} ` }))
   }
