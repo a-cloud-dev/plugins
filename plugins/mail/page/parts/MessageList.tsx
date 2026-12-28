@@ -74,7 +74,7 @@ export function MessageList({ frame, box, marked, open, height, menu, onMenu, on
     acts,
     menu,
     swipe: acts[0] ?? '',
-    selectable: place !== 'scheduled' && place !== 'drafts',
+    selectable: place !== 'scheduled',
     words: {
       choose: t('choose'),
       star: t('act.star'),
@@ -85,7 +85,7 @@ export function MessageList({ frame, box, marked, open, height, menu, onMenu, on
       leave: t('unsubscribe'),
       loading: t('loading'),
       archive: t('act.archive'),
-      trash: t('act.trash'),
+      trash: place === 'drafts' ? t('act.discard') : t('act.trash'),
       delete: t('act.delete'),
       snooze: t('act.snooze'),
       inbox: t('act.inbox'),

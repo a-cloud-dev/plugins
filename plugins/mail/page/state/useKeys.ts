@@ -60,13 +60,16 @@ function choosing({ box }: Uses): Keys {
   }
 }
 
-function acting({ run, ask, starred, muted }: Uses): Keys {
+function acting({ view, run, ask, starred, muted }: Uses): Keys {
+  const star = { s: () => run(starred ? 'unstar' : 'star') }
+  if (!view.open && view.place === 'scheduled') return {}
+  if (!view.open && view.place === 'drafts') return { ...star, '#': () => run('trash') }
   return {
+    ...star,
     e: () => run('archive'),
     '#': () => run('trash'),
     '!': () => run('spam'),
     m: () => run(muted ? 'unmute' : 'mute'),
-    s: () => run(starred ? 'unstar' : 'star'),
     I: () => run('read'),
     U: () => run('unread'),
     b: () => ask('snooze'),

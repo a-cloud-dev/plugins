@@ -6,6 +6,7 @@ import type { Act, Conversation, Mail, Row } from '../shared/types.ts'
 import { changeOf, didWords, QUIET, type Change } from './deeds.ts'
 import { useGoing } from '../shared/visit.ts'
 import { useListing, type Stand } from './useListing.ts'
+import type { Windows } from './windows.ts'
 
 const UNDO_SECONDS = 8
 
@@ -92,7 +93,7 @@ function useRows(view: Mail, all: Row[], changes: Record<string, Change>) {
   return { rows, current, setCurrent, isLed, lead: () => setLed(true), chosen: chosen.filter((id) => rows.some((row) => row.id === id)), choose, toggle, passOn }
 }
 
-export function useMailbox(view: Mail, teller: Teller): Mailbox {
+export function useMailbox(view: Mail, teller: Teller, windows: Windows): Mailbox {
   const t = useT()
   const { where, openId, go, goTo, refresh, show } = useWay(view)
   const [wanted, setWanted] = useState('')
@@ -115,7 +116,7 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
       await refresh()
       return done !== null
     }
-    const words = didWords(t, deed, talks.length)
+    const words = didWords(t, deed, view.place, talks.length)
     if (act === 'delete' || act === 'unsnooze') teller.say(words)
     else teller.offer({ words, run: back, seconds: UNDO_SECONDS, quiet: QUIET.includes(act) && talks.length === 1 })
   }
@@ -131,6 +132,7 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
     const undo = await teller.ask<Json>('post', post('/do'), { act: name, talks, messages, value, place: view.place })
     pending.current -= 1
     if (undo === null) return drop(talks)
+    if (name === 'trash' && view.place === 'drafts') windows.forget(touched.map((row) => row.message))
     offer(deed, undo)
     if (goes && leave(talks)) return
     if (name === 'unread' && talks.includes(openId) && view.frame.prefs.pane === 'none') return go('')

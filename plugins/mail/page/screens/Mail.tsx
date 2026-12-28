@@ -77,8 +77,8 @@ export function Mail(view: View) {
   const t = useT()
   const { frame, open } = view
   const teller = useTeller()
-  const box = useMailbox(view, teller)
   const windows = useWindows()
+  const box = useMailbox(view, teller, windows)
   const opener = useOpener(teller, windows)
   const compose = useCompose({ frame, teller, refresh: box.refresh, onSent: (answer) => windows.sent({ answer, frame }) })
   const [asked, ask] = useState<Asked>('')

@@ -18,7 +18,7 @@ export function WritingFoot({ frame, compose, teller, writing, sending, isWindow
       <Attach compose={compose} isClip={isWindow} />
       <Extras frame={frame} compose={compose} teller={teller} writing={writing} />
       <Spacer />
-      <IconButton icon="trash" label={t('draft.discard')} onPress={onDiscard} />
+      <IconButton icon="trash" label={t('act.discard')} onPress={onDiscard} />
     </Row>
   )
 }

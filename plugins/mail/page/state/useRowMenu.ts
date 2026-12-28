@@ -28,6 +28,7 @@ function menuFor(t: Texts, place: string): MenuEntry[] {
     const [icon, keys] = SIGNS[id] ?? ['check']
     return { group, id, label, icon, ...(keys && { keys }), ...(id === 'delete' && { danger: true }), for: only }
   }
+  if (place === 'drafts') return [entry(0, 'trash', t('act.discard'))]
   return [
     ...(isAway ? [] : [entry(0, 'reply', t('reply')), entry(0, 'all', t('reply.all')), entry(0, 'forward', t('forward'))]),
     ...direct.map((act) => entry(1, act, t(`act.${act}`))),

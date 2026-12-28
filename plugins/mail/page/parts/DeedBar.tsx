@@ -1,4 +1,4 @@
-import { CommandPicker, IconButton, Menu, useT, type IconName } from '@a-cloud/ui'
+import { Button, CommandPicker, IconButton, Menu, useT, type IconName } from '@a-cloud/ui'
 import { snoozes } from '../shared/moments.ts'
 import { fill, soon } from '../shared/format.ts'
 import type { Act, Frame } from '../shared/types.ts'
@@ -59,6 +59,7 @@ function SnoozePicker(props: Picking) {
 
 export function DeedBar({ frame, place, unread, muted, stars, asked, ask, run, narrow }: Omit<Props, 'labels' | 'teller' | 'here'>) {
   const t = useT()
+  if (place === 'drafts') return <Button variant="text" onPress={() => run('trash')}>{t('drafts.discard')}</Button>
   const direct = actsFor(place).filter((act) => act !== 'read' && act !== 'snooze')
   const isAway = place === 'spam' || place === 'trash'
   const picks: MenuItems = [

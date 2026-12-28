@@ -13,7 +13,7 @@ type Props = { view: Mail; box: Mailbox; teller: Teller; bar: Parameters<typeof 
 
 const STEPS = 60
 const COUNTED = 100
-const canAct = (place: string) => !['drafts', 'scheduled'].includes(place)
+const canAct = (place: string) => place !== 'scheduled'
 
 function Everything({ view, box, teller }: Pick<Props, 'view' | 'box' | 'teller'>) {
   const t = useT()
@@ -38,7 +38,7 @@ function Everything({ view, box, teller }: Pick<Props, 'view' | 'box' | 'teller'
     if (!refused) teller.say(many(t, 'everything.done', changed))
   }
   if (progress >= 0) return <Text tone="muted">{many(t, 'everything.done', progress)}</Text>
-  const items = (['read', 'archive', 'trash'] as const).map((id) => ({ id, label: t(`act.${id}`) }))
+  const items = view.place === 'drafts' ? [{ id: 'trash', label: t('drafts.discard') }] : (['read', 'archive', 'trash'] as const).map((id) => ({ id, label: t(`act.${id}`) }))
   return <Menu label={t('everything')} items={items} onChoose={(id) => void run(id as Act)} />
 }
 
@@ -102,7 +102,7 @@ function Tools({ view, box, teller, narrow, onFilter, onDates }: Pick<Props, 'vi
       <Spacer />
       {narrow ? null : <UndoLine teller={teller} />}
       {isChoosable && rows.length > 0 ? <Button variant="text" onPress={() => box.choose(rows.map((row) => row.id))}>{t('choose.all')}</Button> : null}
-      {(isChoosable && rows.length > 0) || unread ? <ToggleChip label={t('unread')} pressed={unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
+      {(isChoosable && place !== 'drafts' && rows.length > 0) || unread ? <ToggleChip label={t('unread')} pressed={unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
     </>
   )
 }

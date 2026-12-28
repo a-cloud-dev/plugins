@@ -9,7 +9,8 @@ test('the menu of a row shows a sign and the key for what it does', async () => 
   expect(shown.filter((entry) => entry.icon === undefined)).toEqual([])
   expect(shown.map(({ id, keys = '' }) => `${id} ${keys}`)).toEqual(['reply r', 'all a', 'forward f', 'archive e', 'trash #', 'read shift+i', 'unread shift+u', 'snooze b', 'move v', 'label l', 'mute m', 'unmute m', 'spam !', 'search ', 'leave '])
   expect(entries(await mail({ place: 'trash' })).map(({ id }) => id)).toEqual(['inbox', 'delete', 'read', 'unread', 'move', 'label', 'search'])
-  expect(entries(await mail({ place: 'drafts' }))).toEqual([])
+  expect(entries(await mail({ place: 'drafts' }))).toMatchObject([{ id: 'trash', label: 'Discard draft', icon: 'trash', keys: '#' }])
+  expect(entries(await mail({ place: 'scheduled' }))).toEqual([])
 })
 
 test('the key to answer works on the row it stands on, as the menu says', async () => {
