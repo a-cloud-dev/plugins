@@ -50,7 +50,7 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   const main = calls ? <History calls={calls} /> : seen ? <Room key={`${seen.room} ${seen.at ?? ''}`} /> : <div className="choose">{choose}</div>
   return (
     <LinkContext value={link}>
-      {part === 'list' ? <ListKeys /> : null}
+      {part === 'list' || !seen ? <ListKeys /> : null}
       <main className={`desk only-${part}${seen ? ' opened' : ''}${calls ? ' calling' : ''}`}>
         {part === 'room' ? null : list}
         {part === 'list' ? null : main}

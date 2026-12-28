@@ -16,7 +16,9 @@ import { isChannel, newest, pathOf, titleOf } from './rooms.ts'
 
 type Place = 'activity' | 'chat' | 'teams' | 'meetings' | 'calls'
 export type Pressed = { does: string; value?: string; count: number } | null
-type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; actions?: Parameters<typeof AppHeader>[0]['actions']; find?: Finding; writing?: boolean; unsaved?: boolean; listed?: boolean; bare?: boolean; list?: Omit<Parameters<typeof Column>[0], 'does'>; filled?: boolean; main?: { label: string; onPress: () => void }; children?: Parameters<typeof Page>[0]['children'] }
+export type Round = { label: string; icon: 'calendar' | 'edit' | 'phone'; onPress: () => void }
+
+type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; actions?: Parameters<typeof AppHeader>[0]['actions']; find?: Finding; writing?: boolean; unsaved?: boolean; listed?: boolean; bare?: boolean; list?: Omit<Parameters<typeof Column>[0], 'does'>; filled?: boolean; main?: Round; children?: Parameters<typeof Page>[0]['children'] }
 
 const counted = (label: string, count: number): string => (count > 0 ? `${label} (${count > 99 ? '99+' : count})` : label)
 
@@ -121,6 +123,8 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, acti
   const unread = frame.rooms.filter((one) => one.unread > 0 && !one.hidden).length
   const named = tabTitle ?? title
   const isNarrow = useNarrow()
+  const round: Round = main ?? { label: t('message.new'), icon: 'edit', onPress: () => act.go('/people') }
+  const isFitting = !writing && (main !== undefined || (bare && at === 'chat'))
   const search = find?.onSearch ?? ((text: string) => (text === '' ? undefined : act.go(searchPath(text))))
   const choose = (id: string) => {
     const path = pathFound(id)
@@ -131,7 +135,7 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, acti
     <Page title={title} unsaved={unsaved || holdsWords(opened)} tabTitle={unread > 0 ? `(${unread}) ${named}` : named} fill={bare || filled} nav="strip" search={toldSearch(frame, t, find)} onSearch={search} onSearchChange={find?.onType} onCommand={choose}>
       {list || listed ? <Column frame={frame} act={act} area={at === 'teams' ? 'teams' : 'chat'} {...list} does={does} /> : null}
       {bare ? null : <AppHeader title={title} actions={actions}>{tools}</AppHeader>}
-      {writing && isNarrow ? null : <NavAction label={main?.label ?? t('message.new')} icon={main ? 'calendar' : 'edit'} onPress={main?.onPress ?? (() => act.go('/people'))} />}
+      {isNarrow && !isFitting ? null : <NavAction label={round.label} icon={round.icon} onPress={round.onPress} />}
       <Areas frame={frame} at={at} act={act} />
       <Ringing frame={frame} does={does} />
       {bare || listed ? null : <Here act={act} />}

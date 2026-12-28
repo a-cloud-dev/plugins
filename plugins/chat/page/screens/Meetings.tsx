@@ -72,7 +72,7 @@ function NoDates({ frame }: Pick<Data, 'frame'>) {
   const [joining, setJoining] = useState(false)
   const now = useMeetNow(act, frame.name)
   return (
-    <Frame title={t(frame.calendar ? 'nav.meetings' : 'nav.meet')} frame={frame} at="meetings" act={act}>
+    <Frame title={t(frame.calendar ? 'nav.meetings' : 'nav.meet')} frame={frame} at="meetings" act={act} main={{ label: t('meeting.meetNow'), icon: 'calendar', onPress: () => void now() }}>
       <Empty icon="calendar" title={t(frame.calendar ? 'meetings.noCalendar' : 'meetings.nowTitle')} body={t(frame.calendar ? 'meetings.noCalendarAbout' : 'meetings.nowAbout')}>
         <Button variant="filled" onPress={() => void now()}>{t('meeting.meetNow')}</Button>
         <Button onPress={() => setJoining(true)}>{t('meeting.join')}</Button>
@@ -128,7 +128,7 @@ function Dates({ frame, meetings, live, from }: Data & { meetings: MeetingLine[]
   )
   const agenda = <Agenda meetings={coming} live={live} />
   return (
-    <Frame title={t('nav.meetings')} frame={frame} at="meetings" act={act} tools={tools} actions={actions} main={{ label: t('meeting.new'), onPress: () => plan() }} filled={shown !== 'list'} unsaved={opened === 'plan'}>
+    <Frame title={t('nav.meetings')} frame={frame} at="meetings" act={act} tools={tools} actions={actions} main={{ label: t('meeting.new'), icon: 'calendar', onPress: () => plan() }} filled={shown !== 'list'} unsaved={opened === 'plan'}>
       {shown !== 'list' ? <Week shown={shown} day={day} meetings={meetings} isLive={isLive} act={act} onDay={goTo} onDrawn={plan} /> : null}
       {shown === 'list' && coming.length === 0 ? <Empty icon="calendar" title={t('meetings.empty')} body={t('meetings.about')} /> : null}
       {shown !== 'list' ? null : next === undefined ? agenda : (

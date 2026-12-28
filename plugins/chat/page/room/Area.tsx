@@ -7,7 +7,7 @@ import { quickOf, withSign } from '../shared/emoji.ts'
 import { keep, newest, writtenIn, type Drafts } from '../shared/drafts.ts'
 import { plainOf } from '../shared/plain.ts'
 import type { Rail } from '../shared/rail.ts'
-import { startCall } from '../shared/keys.ts'
+import { startCall, isListed } from '../shared/keys.ts'
 import { ownOf, railOf } from '../shared/rail.ts'
 import { calledOf, isChannel, isOwn, pathOf, titleOf } from '../shared/rooms.ts'
 import { presenceText, statusText } from '../shared/status.ts'
@@ -107,6 +107,8 @@ function talkOf(data: Talk, t: Say): TalkData {
   }
 }
 
+const TAKES_FOCUS = new Set(['dial', 'focusList', 'focusWriting'])
+
 export type Part = 'all' | 'list' | 'room'
 export type Current = { room: string; at: string | null }
 export type Relay = { does: string; count: number } | null
@@ -176,7 +178,10 @@ export function Area(props: Props) {
   const [signs, setSigns] = useRemember('', 'signs')
   const heardBefore = useRef(props.relay?.count)
   useEffect(() => {
-    if (props.relay && props.relay.count !== heardBefore.current) canvas.send('do', props.relay.does)
+    if (!props.relay || props.relay.count === heardBefore.current) return
+    if (props.part !== 'all' && isListed(props.relay.does) !== (props.part === 'list')) return
+    if (TAKES_FOCUS.has(props.relay.does)) canvas.focus()
+    canvas.send('do', props.relay.does)
   }, [props.relay?.count])
   const leaving = useLeaving(act, data ? [data.room.id, data.panel, data.at, data.thread?.root].join('|') : '')
   const answer = async ({ id, path, input, files }: Called) => {

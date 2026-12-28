@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { isListed } from '../../page/shared/keys.ts'
 import { useLink } from './context.ts'
 import { writeIn } from './ready.ts'
 
@@ -49,7 +50,12 @@ const press = (place: string) => last(document.querySelectorAll<HTMLElement>(pla
 const HERE: Record<string, () => void> = {
   focusList: () => (document.querySelector<HTMLElement>('.conv[aria-current]') ?? document.querySelector<HTMLElement>('.conv'))?.focus(),
   focusMessages: () => focus('.main .message[data-id]'),
-  focusWriting: () => writeIn(last(document.querySelectorAll<HTMLElement>('.composer .rich, .composer .start'))),
+  focusWriting: () => {
+    const field = last(document.querySelectorAll<HTMLElement>('.composer .rich, .composer .start'))
+    if (field?.matches('.start')) field.click()
+    else writeIn(field)
+  },
+  dial: () => focus('.dial .find input'),
   unreadOnly: () => dispatchEvent(new Event('only-unread')),
   clearFilter: () => press('.chip[aria-pressed=true]'),
   attach: () => press('.composer .attach input'),
@@ -60,7 +66,6 @@ const HERE: Record<string, () => void> = {
   },
 }
 
-const IN_LIST = new Set(['focusList', 'unreadOnly', 'clearFilter'])
 const TYPED = 'type:'
 
 const writing = () => last(document.querySelectorAll<HTMLElement>('.composer .rich'))
@@ -78,7 +83,7 @@ export function useKeys(own: Own | null) {
   const { data, tell, part } = useLink()
   const isOpen = data.thread !== null
   useEffect(() => {
-    const isHere = (does: string) => part === 'all' || IN_LIST.has(does) === (part === 'list')
+    const isHere = (does: string) => part === 'all' || isListed(does) === (part === 'list')
     const run = (does: string) => {
       if (does.startsWith(TYPED)) return write(does.slice(TYPED.length))
       if (does === 'answer') return own?.answer()

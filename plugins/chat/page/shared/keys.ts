@@ -3,6 +3,10 @@ import type { Act } from './act.ts'
 import { neighbour, pathOf } from './rooms.ts'
 
 export type Opened = 'jump' | 'channel' | 'team' | 'meeting' | 'status' | 'keys' | 'shelf' | { shelf: number } | { team: number } | { sorted: string } | { poll: string } | { folder: string } | null
+const LISTED = new Set(['dial', 'focusList', 'unreadOnly', 'clearFilter'])
+
+export const isListed = (does: string): boolean => LISTED.has(does)
+
 export type Does = Record<string, (value?: string) => void>
 
 export async function startCall(act: Act, room: string): Promise<void> {

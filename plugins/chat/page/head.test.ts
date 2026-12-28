@@ -54,7 +54,7 @@ test('list and talk are two surfaces on a wide screen and one on a phone', async
 
 test('many added pages stay in one line: the first one and how many more', async () => {
   const page = await open(null, false, {}, pages(9))
-  const more = page.all('Button').find((one) => one.children.join('') === '+8')
+  const more = page.all('Button').find((one) => one.children.join('') === '+8 pages')
   expect(page.all('Button').filter((one) => one.props.to).map((one) => one.props.to)).toEqual([`${PLAN}/1`])
   expect(more).toBeDefined()
   if (more) await page.press(more)

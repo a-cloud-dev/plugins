@@ -85,7 +85,7 @@ function Views({ data }: { data: Talk }) {
       {page === undefined || isNarrow ? null : (
         <Row gap={0}>
           <Button variant="quiet" to={page.address}>{short(page.title, PAGE_LETTERS)}</Button>
-          {others.length === 0 ? null : <Button variant="quiet" onPress={() => show('pins')}>{`+${others.length}`}</Button>}
+          {others.length === 0 ? null : <Button variant="quiet" onPress={() => show('pins')}>{t(others.length === 1 ? 'pages.one' : 'pages.more').replace('{count}', String(others.length))}</Button>}
         </Row>
       )}
     </>
