@@ -12,6 +12,7 @@ import { dropStarted, keepStarted, startedText } from './started.ts'
 import { Face } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { readableOf } from './markup.ts'
+import { reached } from './reached.ts'
 import { keepFocus } from './ready.ts'
 import { isChannelRoom, newKey, type MessageView, type Quote } from './link.ts'
 import { Poll } from './Poll.tsx'
@@ -196,7 +197,7 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
     around.onPick(message.id)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey || isQuiet || around.plain) return
+    if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey || isQuiet || around.plain || !reached.byKeys()) return
     const does = MESSAGE_KEYS[event.key]
     if (does === undefined && event.key !== 'Enter') return
     event.preventDefault()
