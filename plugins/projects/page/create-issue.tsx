@@ -3,17 +3,18 @@ import { Buttons } from './ask.tsx'
 import { useRefusal, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import { get, post } from './generated.ts'
-import { isWritable, numberOf, useText, usualType } from './model.ts'
+import { isFault, isWritable, numberOf, useText, usualType } from './model.ts'
 import { AssigneeChoice } from './person-choice.tsx'
 import { Rich } from './rich.tsx'
 import { Choices, CreateMore, NO_MORE } from './create-more.tsx'
+import { Pictures, type Dropped } from './create-pictures.tsx'
 import type { Epic } from './picks.ts'
 import { furtherFields, missingIn, Needed, NO_EXTRA, sentWith, startedWith, type Catalogue, type Extra } from './needed-fields.tsx'
 import type { Config, Doc, IssueType, Person, ProjectView, SecurityLevel } from './types.ts'
 import { useUnsaved } from './unsaved.ts'
 
 export type Child = { parent: number; childLevel: number }
-export type IssueRequest = { parent?: number; childLevel?: number; status?: number; sprint?: number; project?: string; examples?: boolean }
+export type IssueRequest = { parent?: number; childLevel?: number; status?: number; sprint?: number; project?: string; kind?: string; examples?: boolean }
 
 type CreateIssueProps = {
   request: IssueRequest | null
@@ -24,7 +25,7 @@ type CreateIssueProps = {
 }
 
 const DEFAULT_PRIORITY = 3
-const EMPTY = { project: '', type: '', priority: '', summary: '', assignee: null as string | null, description: undefined as Doc | null | undefined, security: null as string | null, extra: NO_EXTRA as Extra, more: NO_MORE }
+const EMPTY = { project: '', type: '', priority: '', summary: '', assignee: null as string | null, description: undefined as Doc | null | undefined, security: null as string | null, extra: NO_EXTRA as Extra, more: NO_MORE, picturesFirst: null as boolean | null, dropped: [] as Dropped[] }
 
 type Options = Catalogue & { epics: Epic[]; labels: string[]; sprints: Config['sprints']; me: string; types: IssueType[]; people: Person[]; security: SecurityLevel[] }
 
@@ -67,7 +68,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const options = useOptions(project?.key ?? '', request !== null)
   const { types: all, people } = options
   const types = all.filter((type) => (request?.childLevel === undefined ? type.level < 2 : type.level === request.childLevel))
-  const chosen = types.find((type) => String(type.id) === draft.type) ?? usualType(types)
+  const chosen = types.find((type) => String(type.id) === (draft.type || request?.kind)) ?? usualType(types)
   const standard = String(options.security.find((level) => level.standard)?.id ?? '')
   const start = chosen?.layout?.start
   const extra = startedWith(draft.extra, start, options.fields)
@@ -79,10 +80,12 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const sprint = draft.more.sprint ?? String(request?.sprint ?? '')
   const needs = chosen?.layout?.needs ?? []
   const needsLabels = needs.includes('labels')
+  const picturesFirst = draft.picturesFirst ?? isFault(chosen)
   const template = chosen?.layout?.template ?? null
   const description = draft.description === undefined ? template : draft.description
   useUnsaved('create', request !== null && (draft.summary.trim() !== '' || Boolean(draft.description)))
   const change = (changes: Partial<typeof EMPTY>) => setDraft({ ...draft, ...changes })
+  const pick = (picked: { id: string }[]) => change({ more: { ...draft.more, files: picked.map((file) => file.id) }, picturesFirst: picked.length > 0 ? picturesFirst : null })
   const own = { catalogue: options, people, extra, onChange: (next: Extra) => change({ extra: next }) }
   const close = () => {
     setDraft(EMPTY)
@@ -123,11 +126,11 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
     const first = refusal(errors)
     if (first !== undefined) return setError(first)
     const { id, key } = data as { id: number; key: string }
-    const { files } = draft.more
+    const files = [...draft.more.files, ...draft.dropped.map((file) => file.id)]
     setMade({ key, project: project.key })
     if (another) {
       setError('')
-      setDraft({ ...draft, summary: '', description: undefined, extra: NO_EXTRA, more: { ...draft.more, files: [] } })
+      setDraft({ ...draft, summary: '', description: undefined, extra: NO_EXTRA, more: { ...draft.more, files: [] }, picturesFirst: null, dropped: [] })
       setRound(round + 1)
     } else close()
     if (files.length === 0) return void visit('get', get(back as `/${string}/board`))
@@ -143,8 +146,6 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
       <Dialog title={t('prj.issue.create')} open={request !== null} onClose={leave}>
         <Hotkey keys="mod+enter" label={t('prj.create')} onPress={() => { if (draft.summary.trim() !== '') void submit() }} />
         <Form error={error} onSubmit={() => void submit()}>
-          <TextField key={`summary${round}`} label={t('prj.field.summary')} required autoFocus={round > 0} maxLength={255} value={draft.summary} onChange={(summary) => change({ summary })} />
-          <Rich key={`text${round}-${project.key}`} label={t('prj.description')} placeholder={t('prj.description.empty')} value={description} projectKey={project.key} onChange={(description) => change({ description })} />
           <Choices
             projects={writable}
             project={project.key}
@@ -152,13 +153,16 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
             type={String(chosen?.id ?? '')}
             levels={(chosen?.level ?? 1) < 2 ? options.security : []}
             security={draft.security ?? standard}
-            onProject={(key) => change({ project: key, type: '', assignee: null, security: null, extra: NO_EXTRA, more: NO_MORE })}
+            onProject={(key) => change({ project: key, type: '', assignee: null, security: null, extra: NO_EXTRA, more: NO_MORE, picturesFirst: null })}
             onType={(type) => change({ type, extra: NO_EXTRA })}
             onSecurity={(security) => change({ security })}
           />
+          <TextField key={`summary${round}`} label={t('prj.field.summary')} required autoFocus maxLength={255} value={draft.summary} onChange={(summary) => change({ summary })} />
+          {request === null ? null : <Pictures round={round} asked={picturesFirst} dropped={draft.dropped} onPick={pick} onDropped={(dropped) => change({ dropped })} />}
+          <Rich key={`text${round}-${project.key}`} label={t('prj.description')} placeholder={t('prj.description.empty')} value={description} projectKey={project.key} onChange={(description) => change({ description })} />
           <AssigneeChoice wide key={`person${round}-${project.key}`} label={t('prj.field.assignee')} placeholder={t('prj.unassigned')} people={people} me={options.me} value={assignee} onChange={(assignee) => change({ assignee })} />
           <Needed fields={needs} needs={needs} {...own} />
-          <CreateMore key={round} priority={priority} onPriority={(priority) => change({ priority })} more={draft.more} sprint={sprint} sprints={isIssue && project.kind === 'scrum' ? options.sprints : null} epics={isIssue && request?.parent === undefined ? options.epics : null} labels={needsLabels ? null : options.labels} needs={needs} onChange={(more) => change({ more })}><Needed fields={furtherFields(chosen?.layout, options)} {...own} /></CreateMore>
+          <CreateMore key={round} priority={priority} onPriority={(priority) => change({ priority })} more={draft.more} sprint={sprint} sprints={isIssue && project.kind === 'scrum' ? options.sprints : null} epics={isIssue && request?.parent === undefined ? options.epics : null} labels={needsLabels ? null : options.labels} needs={needs} onChange={(more) => change({ more })} onFiles={picturesFirst ? undefined : pick}><Needed fields={furtherFields(chosen?.layout, options)} {...own} /></CreateMore>
           <Buttons label={t('prj.create')} disabled={busy || !chosen} onClose={close}><Checkbox label={t('prj.issue.another')} checked={another} onChange={setAnother} /></Buttons>
         </Form>
       </Dialog>

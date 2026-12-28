@@ -9,23 +9,21 @@ const opened = (role: number) => openPage({ view: 'ProjectIssue', data: { frame,
 
 type Page = Awaited<ReturnType<typeof opened>>
 
-const menus = (page: Page) => page.all('Menu').filter((menu) => menu.props.label.startsWith('More: '))
-const offered = (page: Page) => Object.fromEntries(menus(page).map((menu) => [menu.props.label, menu.props.items.map((item) => item.label)]))
+const by = (page: Page, author: string) => page.all('Comment').find((comment) => comment.props.author === author)!
+const offered = (page: Page) => Object.fromEntries(page.all('Comment').map(({ props }) => [props.author, props.actions?.map((action) => action.label)]))
 
-test('a comment keeps editing and deleting in its menu, each for whom it is allowed', async () => {
+test('a comment offers editing and deleting, each for whom it is allowed', async () => {
   const admin = await opened(3)
-  expect(offered(admin)).toEqual({ 'More: Maya': ['Edit', 'Delete'], 'More: Jonas': ['Delete'] })
-  expect(admin.all('IconButton').filter((button) => button.props.icon === 'trash')).toEqual([])
+  expect(offered(admin)).toEqual({ Maya: ['Edit', 'Delete'], Jonas: ['Delete'] })
   admin.close()
   const member = await opened(2)
-  expect(offered(member)).toEqual({ 'More: Maya': ['Edit', 'Delete'] })
+  expect(offered(member)).toEqual({ Maya: ['Edit', 'Delete'], Jonas: [] })
   member.close()
 })
 
-test('deleting from the menu asks first, editing opens the text', async () => {
+test('deleting asks first, editing opens the text', async () => {
   const page = await opened(3)
-  const menu = () => page.find('Menu', 'More: Maya')
-  await page.fire(menu(), 'choose', 'delete')
+  await page.fire(by(page, 'Maya'), 'action', 'delete')
   expect(page.visits.filter((visit) => visit.method === 'delete')).toEqual([])
   const question = page.all('Dialog').find((dialog) => dialog.props.title === 'Delete the comment of Maya')
   expect(question?.props.open).toBe(true)
@@ -33,7 +31,7 @@ test('deleting from the menu asks first, editing opens the text', async () => {
   expect(page.visits.at(-1)).toMatchObject({ method: 'delete', path: '/comments/3' })
   const isTyping = () => page.all('RichText').some((text) => text.props.label === 'Edit comment' && text.props.autoFocus)
   expect(isTyping()).toBe(false)
-  await page.fire(menu(), 'choose', 'edit')
+  await page.fire(by(page, 'Maya'), 'action', 'edit')
   expect(isTyping()).toBe(true)
   page.close()
 })

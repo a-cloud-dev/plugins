@@ -2,28 +2,17 @@ use std::collections::HashMap;
 
 use acloud::prelude::*;
 
+use super::burndown::{self, BurndownPoint, Early};
 use super::gathered::{self, Gathered};
 use super::insight::{self, Cycle, Load, Outcome, Stay, Tracked};
 use super::sprints::SprintView;
 use crate::access::{self, Level};
 use crate::dates::{self, DAY};
-use crate::project::workdays::DaysOff;
-use crate::secrecy;
-use crate::tables::{Issue, Sprint};
+use crate::tables::Sprint;
 use crate::zone;
 
-const MAX_POINTS: i64 = 366;
 const BEGUN_SPRINTS: usize = 100;
 const VELOCITY_SPRINTS: usize = 8;
-
-#[acloud::data]
-pub struct BurndownPoint {
-    pub at: i64,
-    pub remaining: Option<f64>,
-    pub ideal: f64,
-    pub scope: Option<f64>,
-    pub done: Option<f64>,
-}
 
 #[acloud::data]
 pub struct FlowPoint {
@@ -55,6 +44,7 @@ pub struct Report {
     pub sprint: Option<SprintView>,
     pub sprint_done: i64,
     pub sprint_open: i64,
+    pub sprint_early: Early,
     pub burndown: Vec<BurndownPoint>,
     pub flow: Vec<FlowPoint>,
     pub velocity: Vec<VelocityBar>,
@@ -97,65 +87,6 @@ pub fn begun(project: i64) -> Result<Vec<SprintView>> {
         .all()?;
     found.truncate(BEGUN_SPRINTS);
     Ok(found.into_iter().map(SprintView::from).collect())
-}
-
-fn burndown(sprint: &Sprint, issues: &[Issue]) -> Result<Vec<BurndownPoint>> {
-    let (Some(start), Some(end)) = (sprint.starts_at, sprint.ends_at) else {
-        return Ok(Vec::new());
-    };
-    let joined = insight::joined(sprint)?;
-    let scope: f64 = issues.iter().filter_map(|i| i.points).sum();
-    let committed = sprint.committed_points.unwrap_or(0.0).max(scope);
-    let clock = zone::here();
-    let closed = sprint.completed_at.map(|at| at + clock.offset);
-    let known = closed.unwrap_or(i64::MAX).min(clock.local());
-    let last = end.max(closed.unwrap_or(end));
-    let first_day = start.div_euclid(DAY) * DAY;
-    let (project, _) = access::project(sprint.project_id, Level::Viewer)?;
-    let off = DaysOff::of(&project);
-    let span = off.worked(first_day, end).max(1) as f64;
-    Ok((0..MAX_POINTS)
-        .map(|n| first_day + n * DAY)
-        .take_while(|day| *day <= last)
-        .map(|day| {
-            let midnight = day + DAY - clock.offset;
-            let done: f64 = issues
-                .iter()
-                .filter(|i| i.resolved_at.is_some_and(|at| at < midnight))
-                .filter_map(|i| i.points)
-                .sum();
-            let joined: f64 = issues
-                .iter()
-                .filter(|i| joined.get(&i.id.get()).is_none_or(|at| *at < midnight))
-                .filter_map(|i| i.points)
-                .sum();
-            let elapsed = (off.worked(first_day, day) as f64 / span).min(1.0);
-            let told = |value: f64| (day <= known).then_some(value);
-            BurndownPoint {
-                at: day,
-                remaining: told(joined - done),
-                ideal: committed * (1.0 - elapsed),
-                scope: told(joined),
-                done: told(done),
-            }
-        })
-        .collect())
-}
-
-pub fn burning(sprint: i64) -> Result<Vec<BurndownPoint>> {
-    let Some(sprint) = Sprint::find(Id::from(sprint))? else {
-        return Ok(Vec::new());
-    };
-    access::require(sprint.project_id, Level::Viewer)?;
-    burndown(&sprint, &held(&sprint)?)
-}
-
-fn held(sprint: &Sprint) -> Result<Vec<Issue>> {
-    secrecy::visible(
-        Issue::query()
-            .filter(Issue::SPRINT_ID.eq(sprint.id.get()))
-            .all()?,
-    )
 }
 
 fn first_day(count: i64) -> i64 {
@@ -265,7 +196,7 @@ fn velocity(project: i64) -> Result<Vec<VelocityBar>> {
 fn of_sprint(project: i64, asked: &ReportAsked) -> Result<Report> {
     let sprint = sprint_of(project, asked.sprint)?;
     let issues = match &sprint {
-        Some(sprint) => held(sprint)?,
+        Some(sprint) => burndown::held(sprint)?,
         None => Vec::new(),
     };
     let done = issues.iter().filter(|i| i.resolved_at.is_some()).count();
@@ -280,8 +211,12 @@ fn of_sprint(project: i64, asked: &ReportAsked) -> Result<Report> {
     Ok(Report {
         sprint_done: done as i64,
         sprint_open: (issues.len() - done) as i64 + carried,
+        sprint_early: match &sprint {
+            Some(sprint) => burndown::early(sprint, &issues),
+            None => Early::default(),
+        },
         burndown: match &sprint {
-            Some(sprint) => burndown(sprint, &issues)?,
+            Some(sprint) => burndown::points(sprint, &issues)?,
             None => Vec::new(),
         },
         sprint: sprint.map(SprintView::from),
