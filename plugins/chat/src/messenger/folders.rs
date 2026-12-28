@@ -38,9 +38,9 @@ pub fn filed(
     folder: Option<Id>,
     order: &Order<'_>,
     span: &Span,
-) -> Result<Vec<Entry>> {
-    let found: Vec<(String,)> = acloud::db::statement(
-        r#"SELECT w."event" FROM (SELECT s."event",
+) -> Result<(Vec<Entry>, i64)> {
+    let found: Vec<(String, i64)> = acloud::db::statement(
+        r#"SELECT w."event", count(*) OVER () FROM (SELECT s."event",
                 CASE $4 WHEN 'name' THEN lower(s."file"->>'name') WHEN 'by' THEN lower(o."name") END AS "word",
                 CASE $4 WHEN 'size' THEN (s."file"->>'size')::bigint ELSE s."position" END AS "number"
             FROM "said" s
@@ -61,8 +61,9 @@ pub fn filed(
     .bind(span.limit)
     .bind(span.skip)
     .rows()?;
-    let ids: Vec<String> = found.into_iter().map(|(event,)| event).collect();
-    in_turn(caller, &ids)
+    let total = found.first().map_or(0, |(_, total)| *total);
+    let ids: Vec<String> = found.into_iter().map(|(event, _)| event).collect();
+    Ok((in_turn(caller, &ids)?, total))
 }
 
 fn sorting(caller: &Caller, room: &str) -> Result<Access> {

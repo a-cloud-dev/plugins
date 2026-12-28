@@ -14,11 +14,9 @@ p,h1,h2,ul,ol,pre,blockquote{margin:0}
 .center{display:block;margin:8px auto}
 .row{display:flex;gap:8px;align-items:center}
 .end{justify-content:flex-end}
-.room{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);height:100%;min-width:0}
+.room{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);height:100%;min-width:0}
 .split{grid-template-columns:minmax(0,1fr) minmax(320px,38%)}
-.alone{grid-template-rows:minmax(0,1fr)}
 .room>*{min-width:0}
-.split .head-bar{grid-column:1/-1}
 .pane{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%}
 .thread{border-left:1px solid var(--border)}
 .top{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--border)}
@@ -109,6 +107,8 @@ p,h1,h2,ul,ol,pre,blockquote{margin:0}
 .waiting{display:block;width:240px;height:160px;background:var(--muted)}
 .file{display:flex;align-items:center;gap:8px;max-width:100%;margin:4px 0;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--background)}
 .file:hover{background:var(--muted)}
+.file .quiet{flex:none;white-space:nowrap}
+.file svg{flex:none}
 .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pending .words{opacity:.6}
 .newest{position:absolute;bottom:10px;left:50%;translate:-50%;display:flex;align-items:center;gap:6px;padding:5px 14px 5px 10px;border-radius:8px;font-size:13px;font-weight:500;color:var(--primary-foreground);background:var(--primary);box-shadow:0 2px 8px rgb(0 0 0/.2)}

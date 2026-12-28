@@ -104,7 +104,9 @@ fn files_come_sorted_and_page_by_page() {
         share(&mut office, &format!("z{at}.pdf"), 1);
     }
     let first = files(&mut office, "&sort=name");
-    assert_eq!((names(&first).len(), &first["more"]), (50, &json!(true)));
+    assert_eq!((names(&first).len(), &first["total"]), (50, &json!(53)));
     let rest = files(&mut office, "&sort=name&skip=50");
-    assert_eq!((names(&rest).len(), &rest["more"]), (3, &json!(false)));
+    assert_eq!((names(&rest).len(), &rest["total"]), (3, &json!(53)));
+    let beyond = files(&mut office, "&sort=name&skip=500");
+    assert_eq!((names(&beyond).len(), &beyond["skip"]), (50, &json!(0)));
 }

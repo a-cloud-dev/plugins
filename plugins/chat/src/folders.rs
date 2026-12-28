@@ -24,7 +24,7 @@ pub struct FilesView {
     pub sort: String,
     pub down: bool,
     pub skip: i64,
-    pub more: bool,
+    pub total: i64,
 }
 
 pub fn view(caller: &Caller, room: &str, place: &Place) -> Result<FilesView> {
@@ -40,13 +40,16 @@ pub fn view(caller: &Caller, room: &str, place: &Place) -> Result<FilesView> {
         .folder
         .filter(|id| folders.iter().any(|folder| folder.id == *id));
     let down = place.down.unwrap_or(sort == "when");
-    let skip = place.skip.unwrap_or_default().clamp(0, MOST_SKIPPED);
     let order = Order { by: sort, down };
-    let limit = PER_PAGE + 1;
-    let mut found = chat::filed(caller, room, folder, &order, &Span { skip, limit })?;
-    let more = found.len() > usize::try_from(PER_PAGE).unwrap_or(usize::MAX);
-    if more {
-        found.pop();
+    let from = |skip| {
+        let limit = PER_PAGE;
+        chat::filed(caller, room, folder, &order, &Span { skip, limit })
+    };
+    let mut skip = place.skip.unwrap_or_default().clamp(0, MOST_SKIPPED);
+    let (mut found, mut total) = from(skip)?;
+    if found.is_empty() && skip > 0 {
+        skip = 0;
+        (found, total) = from(skip)?;
     }
     let around = Around {
         me: caller.id.clone(),
@@ -62,7 +65,7 @@ pub fn view(caller: &Caller, room: &str, place: &Place) -> Result<FilesView> {
         sort: sort.to_owned(),
         down,
         skip,
-        more,
+        total,
     })
 }
 

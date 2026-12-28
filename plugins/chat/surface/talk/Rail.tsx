@@ -7,9 +7,6 @@ import { Icon, Tool } from './icons.tsx'
 import { ListHead } from './ListHead.tsx'
 import { Row } from './RailRow.tsx'
 import { writeIn } from './ready.ts'
-import { Welcome } from './Welcome.tsx'
-
-export const isEmpty = (rail: Rail): boolean => rail.groups.every((group) => group.rows.length === 0 && group.away.length === 0)
 
 type Filter = 'unread' | 'meetings' | 'muted' | null
 
@@ -62,18 +59,20 @@ function step(event: KeyboardEvent<HTMLElement>) {
 }
 
 export function RailList() {
-  const { t, rail, data, tell } = useLink()
+  const { t, rail, data, tell, part, current: opened } = useLink()
+  const here = opened.room
   const [filter, setFilter] = useState<Filter>(null)
   const [going, setGoing] = useState<{ to: string; from: string } | null>(null)
-  const current = going && going.from === data.room ? going.to : data.room
+  const current = going && going.from === here ? going.to : here
   const isChat = rail.area === 'chat'
   const offered = isChat ? (['unread', 'meetings', 'muted'] as const) : (['unread'] as const)
   const isFiltered = filter !== null
   const groups = rail.groups.map((group) => ({ ...group, rows: group.rows.filter((row) => passing(row, filter)) }))
   const rows = groups.flatMap((group) => group.rows)
   const open = (room: string) => {
-    if (room === data.room && data.files === null) return writeIn(document.querySelector<HTMLElement>('.composer .rich'))
-    setGoing({ to: room, from: data.room })
+    if (room === data.room) return writeIn(document.querySelector<HTMLElement>('.composer .rich'))
+    if (part === 'list' && room === here) return tell('do', 'focusWriting')
+    setGoing({ to: room, from: here })
     tell('go', pathOf(room))
   }
   const latest = useRef(open)
@@ -85,7 +84,6 @@ export function RailList() {
       <div className="groups">
         {groups.map((group) => <Group key={group.id} group={group} open={current} onOpen={onOpen} isFiltered={isFiltered} />)}
         {rows.length > 0 ? null : <p className="none">{t(isFiltered ? 'rail.nothing' : `rail.empty.${rail.area}`)}</p>}
-        {isChat && isEmpty(rail) ? <div className="only-small"><Welcome /></div> : null}
         {rail.more ? <p className="none">{t('home.more')}</p> : null}
         {rail.area === 'teams' ? <button type="button" className="more-row" onClick={() => tell('go', '/channels')}><Icon name="search" /> {t('nav.browse')}</button> : null}
       </div>

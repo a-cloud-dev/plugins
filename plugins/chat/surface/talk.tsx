@@ -8,15 +8,15 @@ import { seenOf } from '../page/shared/rooms.ts'
 import { ActivityList } from './talk/ActivityList.tsx'
 import { Beginning } from './talk/Beginning.tsx'
 import { LinkContext } from './talk/context.ts'
+import { useKeys } from './talk/keys.ts'
 import { readyToType } from './talk/ready.ts'
 import { callsOf, NOTHING, type DeskData, type Link } from './talk/link.ts'
-import { CallsArea } from './talk/CallsArea.tsx'
+import { CallsList, History } from './talk/CallsArea.tsx'
 import { useHere } from './talk/useHere.ts'
 import { useReturn } from './talk/useReturn.ts'
 import { useTone } from './talk/useTone.ts'
-import { isEmpty, RailList } from './talk/Rail.tsx'
+import { RailList } from './talk/Rail.tsx'
 import { Room } from './talk/Room.tsx'
-import { Welcome } from './talk/Welcome.tsx'
 import './talk/talk.css'
 import './talk/rail.css'
 import './talk/calls.css'
@@ -27,7 +27,7 @@ const READS = 4
 type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf' | 'open' | 'download' | 'menu' | 'emoji' | 'onHold'>
 
 function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed }) {
-  const [{ rail, open, resting, notices, calls, ringing, leaving, barred, signs, beside, begins }, setData] = useState(surface.data)
+  const [{ rail, open, resting, notices, calls, ringing, leaving, barred, signs, part, current, begins }, setData] = useState(surface.data)
   const [files, setFiles] = useState(surface.files)
   const [locale, setLocale] = useState(surface.theme.locale)
   useEffect(() => {
@@ -39,21 +39,29 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   }, [])
   const texts: Record<string, string> = locale.startsWith('de') ? de : en
   const t = useCallback((key: string) => texts[key] ?? key, [texts])
-  const seen = seenOf(open, resting, innerWidth)
-  const link: Link = { ...fixed, data: seen ?? (begins ? { ...NOTHING, people: begins.names, canBegin: true } : NOTHING), rail, ringing, leaving, barred, signs, beside, begins, files, locale: texts.locale ?? 'en', t }
+  const seen = seenOf(open, part === 'all' && resting, innerWidth)
+  const link: Link = { ...fixed, data: seen ?? (begins ? { ...NOTHING, people: begins.names, canBegin: true } : NOTHING), rail, ringing, leaving, barred, signs, part, current, begins, files, locale: texts.locale ?? 'en', t }
   useReturn()
   useHere(rail, fixed.call)
-  useTone(ringing !== null && rail.own.presence !== 'dnd')
-  if (beside) return <LinkContext value={link}><main className="desk beside"><RailList /></main></LinkContext>
+  useTone(part !== 'room' && ringing !== null && rail.own.presence !== 'dnd')
   if (begins) return <LinkContext value={link}><Beginning /></LinkContext>
+  const list = calls ? <CallsList calls={calls} /> : notices ? <ActivityList notices={notices} /> : <RailList />
+  const choose = notices ? (notices.length > 0 ? t('activity.choose') : null) : rail.area === 'teams' ? t('teams.choose') : t('chat.choose')
+  const main = calls ? <History calls={calls} /> : seen ? <Room key={`${seen.room} ${seen.at ?? ''}`} /> : <div className="choose">{choose}</div>
   return (
     <LinkContext value={link}>
-      <main className={`desk${seen ? ' opened' : ''}${calls ? ' calling' : ''}`}>
-        {calls ? <CallsArea calls={calls} /> : notices ? <ActivityList notices={notices} /> : <RailList />}
-        {calls ? null : seen ? <Room key={`${seen.room} ${seen.at ?? ''}`} /> : <div className="choose">{notices ? (notices.length > 0 ? t('activity.choose') : null) : rail.area === 'teams' ? t('teams.choose') : isEmpty(rail) ? <Welcome /> : t('chat.choose')}</div>}
+      {part === 'list' ? <ListKeys /> : null}
+      <main className={`desk only-${part}${seen ? ' opened' : ''}${calls ? ' calling' : ''}`}>
+        {part === 'room' ? null : list}
+        {part === 'list' ? null : main}
       </main>
     </LinkContext>
   )
+}
+
+function ListKeys() {
+  useKeys(null)
+  return null
 }
 
 export default function draw(surface: SurfaceArea<DeskData>): void {

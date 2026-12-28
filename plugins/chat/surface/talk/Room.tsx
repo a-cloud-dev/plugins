@@ -4,8 +4,6 @@ import { useLink, useRun } from './context.ts'
 import { ChosenBar, useChoosing } from './Chosen.tsx'
 import { Composer } from './Composer.tsx'
 import { Feed } from './Feed.tsx'
-import { FileList } from './FileList.tsx'
-import { Head } from './Head.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { useKeys } from './keys.ts'
 import { isChannelRoom, type Pending, type Quote } from './link.ts'
@@ -103,16 +101,15 @@ export function Room() {
   useEffect(() => (data.at === null ? readyToType() : undefined), [])
   const waiting = pending.waiting.filter((one) => one.thread === null)
   const isAnswering = waiting.some((one) => one.failed === '')
-  const isOver = data.thread !== null && data.files === null
+  const isOver = data.thread !== null
   return (
-    <div className={`room${isOver ? ' split' : ''}${barred && isOver ? ' alone' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
-      {barred && isOver ? null : <Head />}
-      {data.files === null ? <section className="pane main" aria-label={data.title}>
+    <div className={`room${isOver ? ' split' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
+      <section className="pane main" aria-label={data.title}>
         <Pinned />
         <Feed messages={data.messages} start={{ at: data.at, fresh: reading.line }} fresh={isAnswering ? null : reading.line} pending={waiting} around={main} hasOlder={data.older !== null} hasNewer={data.newer !== null} label={data.title} />
         <p className="told" aria-live="polite"><Told /></p>
         {main.chosen ? <ChosenBar ids={main.chosen} messages={data.messages} onEnd={choosing.end} /> : data.canBegin ? <Composer thread={null} draft={data.draft} quote={quote && !quote.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onPending={pending.change} onEditLast={() => (last ? setEditing(last.id) : undefined)} placeholder={t(data.posts ? 'post.write' : 'write.to').replace('{room}', data.title)} asPost={data.posts} /> : <p className="closed">{t(data.shut ? 'room.shut' : data.encrypted ? 'room.encrypted' : data.canSend ? 'room.led' : 'room.readOnly')}</p>}
-      </section> : <FileList />}
+      </section>
       {isOver ? <Thread around={side} pending={pending} quote={quote?.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onEnd={choosing.end} /> : null}
     </div>
   )
