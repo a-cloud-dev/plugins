@@ -5,14 +5,13 @@ use gridcraft_engine::core::{CellRef, RangeRef};
 use gridcraft_engine::model::{CalcMode, Sheet, SheetUid, Workbook};
 use gridcraft_engine::{DocState, Selection, Session};
 use office_bridge::together::{Held, Shared, asked};
-use office_bridge::{fits, read};
+use office_bridge::{Lock, fits, read};
 use serde_json::{Value as Json, json};
 
 use crate::Editor;
 use crate::charts::opened;
 use crate::cropped::Cropped;
 use crate::together::{Grid, Lines, differing, followed};
-use crate::unlocked::unlocked;
 use crate::window::frame;
 
 pub(crate) const PLACES: &str = "surface.places";
@@ -191,8 +190,8 @@ impl Editor {
 
     pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), String> {
         fits(bytes)?;
-        let bytes = &*unlocked(bytes, self.password.as_deref());
-        let (book, _, looks) = opened(name, bytes, self.password.as_deref())?;
+        let bytes = &*Lock::again(self.lock.as_ref(), bytes)?;
+        let (book, _, looks) = opened(name, bytes)?;
         self.looks.join(looks);
         if let Some((cropped, _)) = Cropped::of(bytes) {
             self.cropped.join(cropped);

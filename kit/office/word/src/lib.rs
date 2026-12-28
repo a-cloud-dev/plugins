@@ -118,8 +118,10 @@ impl Engine {
     }
 
     pub fn losses(&self, name: &str, before: &[u8]) -> Result<String, JsError> {
-        let after = self.save(name)?;
-        Ok(office_bridge::losses(before, &after).to_string())
+        let losses = self.editor.losses(name, before);
+        losses
+            .map(|losses| losses.to_string())
+            .map_err(|error| JsError::new(&error))
     }
 
     pub fn made(&mut self, id: &str, params: &str, name: &str) -> Result<Vec<u8>, JsError> {

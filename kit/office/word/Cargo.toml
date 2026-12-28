@@ -23,5 +23,6 @@ wordcraft-fonts.workspace = true
 wordcraft-geom.workspace = true
 
 [dev-dependencies]
+craft-offcrypto.workspace = true
 flate2 = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }

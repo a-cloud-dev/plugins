@@ -2988,6 +2988,7 @@ dependencies = [
 name = "office-bridge"
 version = "0.1.0"
 dependencies = [
+ "craft-offcrypto",
  "craft-proof",
  "flate2",
  "serde",
@@ -3003,6 +3004,7 @@ name = "office-deck"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "craft-offcrypto",
  "deckcraft-anim",
  "deckcraft-engine",
  "deckcraft-fonts",
@@ -3038,6 +3040,7 @@ name = "office-word"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "craft-offcrypto",
  "flate2",
  "office-bridge",
  "serde",

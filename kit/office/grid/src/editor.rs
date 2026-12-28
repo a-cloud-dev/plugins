@@ -6,7 +6,7 @@ use gridcraft_engine::model::{CalcMode, Sheet, ValidationKind};
 use gridcraft_engine::{DocState, Session, Trust, UiRequest, command_specs};
 use office_bridge::Speller;
 use office_bridge::together::Room;
-use office_bridge::{Theme, fits, reserved};
+use office_bridge::{Lock, Theme, fits, reserved};
 use serde_json::{Value as Json, json};
 
 use crate::breaks::BREAK;
@@ -26,7 +26,6 @@ use crate::remark::{HELD, HOLD, Kept, REMARK};
 use crate::sparks::{self, Looks};
 use crate::steps::{ABOVE, HOME, Row, STEP};
 use crate::together::Grid;
-use crate::unlocked::unlocked;
 use crate::window::Place;
 
 pub const ENTER: &str = "surface.enter";
@@ -92,7 +91,7 @@ pub struct Editor {
     pub(crate) source: Option<Source>,
     pub(crate) room: Option<Room<Grid>>,
     pub(crate) trimmed: u64,
-    pub(crate) password: Option<String>,
+    pub(crate) lock: Option<Lock>,
     pub(crate) speller: Speller,
     pub(crate) remark: Option<Kept>,
 }
@@ -100,11 +99,11 @@ pub struct Editor {
 impl Editor {
     pub fn open(name: &str, bytes: &[u8], password: Option<&str>) -> Result<Self, String> {
         fits(bytes)?;
-        let bytes = &*unlocked(bytes, password);
+        let (bytes, lock) = Lock::of(bytes, password)?;
+        let bytes = &*bytes;
         let plain = Plain::read(name, bytes)?;
         let given = plain.as_ref().map(Plain::for_the_engine).transpose()?;
-        let (mut workbook, warnings, looks) =
-            opened(name, given.as_deref().unwrap_or(bytes), password)?;
+        let (mut workbook, warnings, looks) = opened(name, given.as_deref().unwrap_or(bytes))?;
         let source = plain.map(|plain| Source::new(name, plain, &mut workbook));
         let mut session = Session::new();
         session.add_document(DocState::from_saved(
@@ -133,7 +132,7 @@ impl Editor {
             source,
             room: None,
             trimmed: 0,
-            password: password.map(String::from),
+            lock,
             speller: Speller::with_english(),
             remark: None,
         })

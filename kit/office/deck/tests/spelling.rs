@@ -12,7 +12,7 @@ const PITCH: &[u8] = include_bytes!("../../../../plugins/office/templates/pitch-
 fn taught() -> Result<Editor, Box<dyn std::error::Error>> {
     let mut list = Vec::new();
     flate2::read::GzDecoder::new(LIST).read_to_end(&mut list)?;
-    let mut editor = Editor::open("pitch.pptx", PITCH)?;
+    let mut editor = Editor::open("pitch.pptx", PITCH, None)?;
     editor.speak("de");
     assert_eq!(editor.wanted(), ["german"]);
     editor.teach("german", &list)?;
@@ -69,7 +69,7 @@ fn a_slip_in_a_table_is_mended_and_found_at_the_caret() -> Tried {
 #[test]
 fn text_without_a_language_speaks_that_of_the_rest() -> Tried {
     let english = include_bytes!("../../../../plugins/office/templates/pitch-en.pptx");
-    let mut editor = Editor::open("pitch.pptx", english)?;
+    let mut editor = Editor::open("pitch.pptx", english, None)?;
     editor.speak("de");
     assert_eq!(list(&mut editor, "spell.slips")?, Vec::<Value>::new());
     editor.run("insert.textBox", &json!({ "text": "Some wrods" }))?;

@@ -11,7 +11,7 @@ const DIAGRAM: &str = "insert.smartArt";
 const TABLE: &str = "insert.table";
 
 fn holding(insert: &str) -> Result<Editor, String> {
-    let mut editor = Editor::open("a.pptx", PITCH)?;
+    let mut editor = Editor::open("a.pptx", PITCH, None)?;
     let params = json!({ "kind": "basicBlockList", "items": ["A", "B"], "rows": 3, "cols": 3 });
     let chart = json!({ "kind": "columnClustered" });
     editor.run(insert, if insert == CHART { &chart } else { &params })?;
@@ -155,14 +155,14 @@ fn a_table_turns_and_places_its_text_and_refuses_what_belongs_to_a_box() -> Done
 #[test]
 fn a_chart_in_one_colour_stays_so_and_becomes_colourful_again() -> Done {
     for kind in ["column", "pie", "line", "area", "stackedBar", "doughnut"] {
-        let mut editor = Editor::open("a.pptx", PITCH)?;
+        let mut editor = Editor::open("a.pptx", PITCH, None)?;
         editor.run(CHART, &json!({ "type": kind }))?;
         let id = editor.status()["shape"]["data"]["id"].take();
         for palette in ["monochrome1", "colorful1", "monochrome1"] {
             let params = json!({ "id": id, "palette": palette });
             editor.run("chart.options", &params)?;
             let bytes = editor.save("a.pptx")?;
-            editor = Editor::open("a.pptx", &bytes)?;
+            editor = Editor::open("a.pptx", &bytes, None)?;
             let slide = editor.run("slide.inspect", &json!({ "index": 0 }))?;
             let shapes = slide["value"]["shapes"].as_array().cloned();
             let last = shapes.unwrap_or_default().pop().unwrap_or_default();

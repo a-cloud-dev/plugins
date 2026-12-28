@@ -1,3 +1,4 @@
+use office_bridge::Lock;
 use serde_json::Value;
 use wordcraft_engine::io::{ExportOptions, save_bytes_with};
 
@@ -51,10 +52,11 @@ impl Editor {
         }
         let made = self.made_aside(id, params, name);
         self.session.merge = merge;
-        match self.theme() {
+        let made = match self.theme() {
             Some(theme) if id == FINISH => made.map(|bytes| theme.back_in(bytes)),
             _ => made,
-        }
+        };
+        Lock::on(self.lock.as_ref(), name, made?)
     }
 
     fn made_aside(&mut self, id: &str, params: &Value, name: &str) -> Result<Vec<u8>, String> {

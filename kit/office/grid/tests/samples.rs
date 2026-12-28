@@ -24,7 +24,7 @@ fn files_of_other_programs_keep_their_content_or_say_what_goes() -> Outcome {
         let mut editor = Editor::open(name, &before, None)?;
         editor.view();
         let after = editor.save(name)?;
-        let lost: u64 = office_bridge::losses(&before, &after)
+        let lost: u64 = office_bridge::losses(&before, &after, None)
             .as_array()
             .into_iter()
             .flatten()
@@ -32,7 +32,11 @@ fn files_of_other_programs_keep_their_content_or_say_what_goes() -> Outcome {
             .sum();
         assert_eq!(lost, *expected, "{name}");
         let again = Editor::open(name, &after, None)?.save(name)?;
-        assert_eq!(office_bridge::losses(&after, &again), json!([]), "{name}");
+        assert_eq!(
+            office_bridge::losses(&after, &again, None),
+            json!([]),
+            "{name}"
+        );
     }
     Ok(())
 }

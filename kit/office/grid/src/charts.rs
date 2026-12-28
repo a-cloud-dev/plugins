@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use gridcraft_engine::io::open_bytes_with_password;
+use gridcraft_engine::io::open_bytes;
 use gridcraft_engine::model::{Anchor, Chart, Sheet, Workbook};
 
 use crate::cropped::Cropped;
@@ -8,15 +8,10 @@ use crate::filters;
 use crate::sources::found;
 use crate::sparks::Looks;
 
-pub fn opened(
-    name: &str,
-    bytes: &[u8],
-    password: Option<&str>,
-) -> Result<(Workbook, Vec<String>, Looks), String> {
+pub fn opened(name: &str, bytes: &[u8]) -> Result<(Workbook, Vec<String>, Looks), String> {
     let shown = Cropped::of(bytes);
     let bytes = shown.as_ref().map_or(bytes, |(_, shown)| shown);
-    let (mut book, warnings) =
-        open_bytes_with_password(name, bytes, password).map_err(|error| error.to_string())?;
+    let (mut book, warnings) = open_bytes(name, bytes).map_err(|error| error.to_string())?;
     for sheet in &mut book.sheets {
         if !sheet.charts.is_empty() {
             Arc::make_mut(sheet).charts.iter_mut().for_each(found);

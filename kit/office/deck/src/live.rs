@@ -5,8 +5,8 @@ use deckcraft_engine::cmd::file::open_checked;
 use deckcraft_engine::model::table::Table;
 use deckcraft_engine::model::{Presentation, ShapeId, ShapeKind, Slide, TextBody, walk};
 use deckcraft_engine::{DocState, Selection, Session, Target, TextSel};
-use office_bridge::fits;
 use office_bridge::together::{Held, Shared, asked};
+use office_bridge::{Lock, fits};
 use serde_json::{Value, json};
 
 use crate::Editor;
@@ -282,6 +282,7 @@ impl Editor {
 
     pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), String> {
         fits(bytes)?;
+        let bytes = &*Lock::again(self.lock.as_ref(), bytes)?;
         let (read, _) = open_checked(name, bytes).map_err(|error| error.to_string())?;
         let room = self.room.as_mut().ok_or("no room is open")?;
         let mut held = Alone {

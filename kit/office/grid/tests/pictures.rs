@@ -2,6 +2,7 @@ use std::io::{Cursor, Read, Write};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use office_bridge::Lock;
 use office_grid::Editor;
 use serde_json::json;
 
@@ -202,7 +203,8 @@ fn a_crop_in_a_workbook_with_a_password_stays() -> Outcome {
     let locked = gridcraft_xlsx::testing::encrypt_workbook(&file(CROP)?, "x");
     let mut editor = Editor::open(NAME, &locked, Some("x"))?;
     assert_eq!(width(&mut editor)?, 4);
-    let saved = editor.save(NAME)?;
+    let (saved, _) =
+        Lock::of(&editor.save(NAME)?, Some("x")).map(|(saved, lock)| (saved.into_owned(), lock))?;
     assert!(is_cut(&saved)? && holds(&saved)?);
     let wrong = Editor::open(NAME, &locked, Some("y")).err();
     assert!(wrong.is_some_and(|told| told.contains("password")));

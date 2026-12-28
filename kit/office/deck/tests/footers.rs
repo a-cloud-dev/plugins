@@ -32,9 +32,9 @@ const TEMPLATES: [(&str, &[u8]); 13] = [
 fn every_template_shows_the_footer_and_the_date_on_its_slides() -> Done {
     let asked = json!({ "footer": true, "footerText": "Vertraulich", "date": true, "dateText": "1. Mai", "slideNumber": true });
     for (name, bytes) in TEMPLATES {
-        let mut editor = Editor::open(name, bytes)?;
+        let mut editor = Editor::open(name, bytes, None)?;
         editor.run("design.headerFooter", &asked)?;
-        let mut editor = Editor::open(name, &editor.save(name)?)?;
+        let mut editor = Editor::open(name, &editor.save(name)?, None)?;
         let slides = editor.view()["slides"].as_array().map_or(0, Vec::len);
         assert!(slides > 0, "{name}");
         for index in 0..slides {
