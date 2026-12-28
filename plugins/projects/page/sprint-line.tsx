@@ -42,7 +42,7 @@ export function SprintLine({ sprint, issues, canEdit, canManage, isOpen, onAsk, 
   const marks = useMarks({ sprint, issues })
   const turn = turnOf(sprint)
   const start = { id: turn, icon: turn === 'start' ? 'play' as const : 'accept' as const, label: t(`prj.sprint.${turn}`), disabled: turn === 'start' && issues.length === 0 }
-  const actions = [{ id: 'edit', icon: 'edit' as const, label: t('prj.sprint.edit') }, ...(canManage ? [start] : [])]
+  const actions = [{ id: 'edit', icon: 'edit' as const, label: t('prj.sprint.edit') }, ...(canManage && !isOpen ? [start] : [])]
   const drop = canEdit && !isOpen ? { id: String(sprint.id), group: GROUP, onMove } : {}
   return (
     <List {...(isOpen ? {} : { label: sprint.name })} {...drop}>
