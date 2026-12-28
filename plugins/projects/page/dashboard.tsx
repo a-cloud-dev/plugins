@@ -27,6 +27,7 @@ export function Dashboard({ frame, names, gadgets, dashboards, chosen, wall }: D
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [opened, setOpened] = useState<Opened | null>(null)
   const [edited, setEdited] = useState<GadgetView | null>(null)
+  const [changing, setChanging] = useState(false)
   const dashboard = dashboards.find((entry) => entry.id === chosen)
   const canEdit = dashboard?.mine ?? true
   const back = addressOf(chosen)
@@ -64,7 +65,6 @@ export function Dashboard({ frame, names, gadgets, dashboards, chosen, wall }: D
   ]
   const own = chosen === null ? [{ value: '', label: t('prj.dashboard.own') }] : []
   const choices = [...own, ...dashboards.map((entry) => ({ value: String(entry.id), label: entry.mine ? entry.name || t('prj.dashboard.own') : `${titled(entry)} · ${entry.ownerName}` }))]
-  const button = canEdit ? <Button variant="filled" onPress={() => open('gadget')}>{t('prj.dashboard.add')}</Button> : null
   const ready = canEdit ? (
     <Row gap={2} wrap>
       <Button variant="filled" onPress={() => void change({ action: 'addGadgets', dashboard: chosen, gadgets: readyGadgets(t) })}>{t('prj.dashboard.ready')}</Button>
@@ -76,14 +76,16 @@ export function Dashboard({ frame, names, gadgets, dashboards, chosen, wall }: D
       <AppHeader title={choices.length > 1 ? t('prj.nav.dashboard') : titled(dashboard)}>
         {choices.length > 1 ? <Select compact label={t('prj.nav.dashboard')} value={String(chosen ?? '')} options={choices} onChange={(id) => void visit('get', addressOf(id === '' ? null : Number(id)))} /> : null}
         <HeadActions>
-          {gadgets.length > 0 ? button : null}
+          {canEdit && gadgets.length > 0 && !changing ? <Button variant="outlined" onPress={() => setChanging(true)}>{t('prj.edit')}</Button> : null}
+          {changing && gadgets.length > 0 ? <Button variant="outlined" onPress={() => open('gadget')}>{t('prj.dashboard.add')}</Button> : null}
+          {changing && gadgets.length > 0 ? <Button variant="filled" onPress={() => setChanging(false)}>{t('prj.dashboard.done')}</Button> : null}
           <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
         </HeadActions>
       </AppHeader>
       {dashboard && !dashboard.mine ? <Text tone="muted">{t('prj.dashboard.foreign', { name: dashboard.ownerName })}</Text> : null}
       {gadgets.length === 0 ? <Empty icon="chart" title={t('prj.dashboard.empty')} body={t('prj.dashboard.emptyBody')}>{ready}</Empty> : null}
       <Stack gap={4} columns={2}>
-        {gadgets.map((data) => <Gadget key={data.gadget.id} data={data} names={names} onEdit={canEdit ? () => open('gadget', data.gadget) : undefined} />)}
+        {gadgets.map((data) => <Gadget key={data.gadget.id} data={data} names={names} onEdit={canEdit && changing ? () => open('gadget', data.gadget) : undefined} />)}
       </Stack>
       {opened === 'gadget' ? <GadgetDialog gadget={edited} place={{ first: gadgets[0]?.gadget.id === edited?.id, last: gadgets.at(-1)?.gadget.id === edited?.id }} onAct={(action) => { if (edited) onGadget(edited, action) }} filters={frame.filters} error={error} onSave={save} onClose={close} /> : null}
       {opened === 'new' ? <AskName title={t('prj.dashboard.new')} label={t('prj.dashboard.name')} save={t('prj.create')} error={error} onSave={(name) => void named({ action: 'add', name })} onClose={close} /> : null}

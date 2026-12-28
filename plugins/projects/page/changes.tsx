@@ -14,7 +14,7 @@ export function Changes({ label, changes }: { label: string; changes: OverviewDa
     const own = changes.filter((entry) => entry.key === key)
     return together(own.map(({ change }) => change)).map((group) => ({ key, summary: own[0]!.summary, group }))
   })
-  const latest = groups.sort((a, b) => b.group[0]!.id - a.group[0]!.id).slice(0, MOST_CHANGES)
+  const latest = groups.sort((a, b) => b.group[0]!.at - a.group[0]!.at || b.group[0]!.id - a.group[0]!.id).slice(0, MOST_CHANGES)
   return (
     <List label={label} empty={t('prj.summary.nothing')}>
       {latest.map(({ key, summary, group }) => {

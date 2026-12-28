@@ -6,7 +6,7 @@ import { get } from './generated.ts'
 import { listAddress } from './address.ts'
 import { IssueTable } from './issue-table.tsx'
 import { filled } from './list-columns.ts'
-import { dateOf, dayOf, priorityOf, shortDate, usePlural, useText } from './model.ts'
+import { dateOf, dayOf, priorityOf, shortDate, useAmount, usePlural, useText } from './model.ts'
 import { narrowed } from './narrowing.ts'
 import { burndownOf } from './report-charts.ts'
 import type { GadgetData, Names } from './types.ts'
@@ -22,6 +22,22 @@ function useWord() {
 function useNarrowed({ query }: GadgetData['gadget']) {
   const visit = useTurn()
   return (...parts: [string | null, string | undefined][]) => void visit('get', listAddress('/search', { q: narrowed(query, parts) }))
+}
+
+function People({ data }: { data: GadgetData }) {
+  const t = useText()
+  const amount = useAmount()
+  const { gadget, buckets } = data
+  const open = useNarrowed(gadget)
+  const named = buckets.filter(({ label }) => label !== '')
+  const peak = Math.max(1, ...named.map(({ count }) => count))
+  const nobody = buckets.filter(({ label }) => label === '')
+  return (
+    <List label={gadget.title} empty={t('prj.dashboard.none')}>
+      {named.map(({ label, count }) => <ListItem key={label} title={label} leading={[{ kind: 'avatar', name: label }]} meta={amount(count)} trailing={[{ kind: 'progress', value: count / peak, label: amount(count) }]} onPress={() => open(['assignee', label])} />)}
+      {nobody.map(({ count }) => <ListItem key="nobody" title={t('prj.unassigned')} leading={[{ kind: 'avatar', label: t('prj.unassigned') }]} meta={amount(count)} trailing={[]} onPress={() => open(['assignee', ''])} />)}
+    </List>
+  )
 }
 
 function Buckets({ data }: { data: GadgetData }) {
@@ -139,6 +155,7 @@ function Note({ text }: { text: string }) {
 function Content({ data, names }: { data: GadgetData; names: Names }) {
   const t = useText()
   const { kind, title } = data.gadget
+  if (kind === 'count' && data.gadget.groupBy === 'assignee') return <People data={data} />
   if (kind === 'count' || kind === 'ring') return <Buckets data={data} />
   if (kind === 'matrix') return <Matrix data={data} />
   if (kind === 'sprint') return <Sprints data={data} />
@@ -152,17 +169,20 @@ function Content({ data, names }: { data: GadgetData; names: Names }) {
   return <IssueTable label={title} issues={data.issues} names={names} empty={t('prj.dashboard.none')} columns={filled(['key', 'status'], data.issues)} />
 }
 
+const COUNTED = ['list', 'count', 'ring', 'matrix', 'trend', 'age', 'resolution']
+
 type GadgetProps = { data: GadgetData; names: Names; onEdit?: (() => void) | undefined }
 
 export function Gadget({ data, names, onEdit }: GadgetProps) {
   const t = useText()
+  const amount = useAmount()
   const visit = useTurn()
   const { gadget, total, error } = data
-  const isNote = gadget.kind === 'note'
-  const actions = [...(isNote ? [] : [{ id: 'open', label: t('prj.release.issues') }]), ...(onEdit ? [{ id: 'edit', label: t('prj.edit') }] : [])]
+  const isCounted = COUNTED.includes(gadget.kind)
+  const actions = onEdit ? [{ id: 'edit', label: t('prj.edit') }] : isCounted ? [{ id: 'open', label: t('prj.release.issues') }] : []
   const act = (id: string) => (id === 'edit' ? onEdit?.() : void visit('get', listAddress('/search', { q: gadget.query })))
   return (
-    <Section title={isNote || gadget.kind === 'activity' || gadget.kind === 'stays' ? gadget.title : `${gadget.title} (${total})`} actions={actions} onAction={act}>
+    <Section title={isCounted ? `${gadget.title} (${amount(total)})` : gadget.title} actions={actions} onAction={act}>
       {error === null ? <Content data={data} names={names} /> : <Text tone="danger">{error}</Text>}
     </Section>
   )
