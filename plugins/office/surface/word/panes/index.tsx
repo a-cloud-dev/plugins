@@ -6,6 +6,7 @@ import type { WordSession } from '../session.ts'
 import { Accessibility } from './Accessibility.tsx'
 import { Changes } from './Changes.tsx'
 import { Comments } from './Comments.tsx'
+import { Protect } from './Protect.tsx'
 import { Spelling } from './Spelling.tsx'
 import { StylePane } from './StylePane.tsx'
 
@@ -24,6 +25,7 @@ export function Side({ model, dark, readOnly, onChange }: { model: Model; dark: 
   if (pane === 'accessibility') return <Accessibility model={model} readOnly={readOnly} onClose={close} />
   if (pane === 'spelling' && !readOnly) return <Spelling model={model} onClose={close} />
   if (pane === 'styles' && !readOnly) return <StylePane model={model} dark={dark} onClose={close} />
+  if (pane === 'protect' && !readOnly) return <Protect model={model} onClose={close} />
   if (pane === 'altText') return <Described session={model.session} readOnly={readOnly} onClose={close} />
   return null
 }

@@ -54,18 +54,6 @@ const table: Make = (model) => ({
   done: ({ cols, rows }) => send(model, 'insert.table', { rows: Math.round(Number(rows)), cols: Math.round(Number(cols)) }),
 })
 
-const cover: Make = (model) => ({
-  words: ['Cover page', 'Deckblatt'],
-  submit: ['Insert', 'Einfügen'],
-  start: { title: '', subtitle: '', author: '' },
-  fields: [
-    { key: 'title', words: ['Title', 'Titel'], type: 'text' },
-    { key: 'subtitle', words: ['Subtitle', 'Untertitel'], type: 'text' },
-    { key: 'author', words: ['Author', 'Autor'], type: 'text' },
-  ],
-  done: (values) => send(model, 'insert.coverPage', values),
-})
-
 const equation: Make = (model) => ({
   words: ['Equation', 'Formel'],
   submit: ['Insert', 'Einfügen'],
@@ -116,4 +104,4 @@ const crossReference: Make = async (model) => {
   }
 }
 
-export const insertDialogs: Readonly<Record<string, Make>> = { link, bookmark, table, cover, equation, crossReference }
+export const insertDialogs: Readonly<Record<string, Make>> = { link, bookmark, table, equation, crossReference }

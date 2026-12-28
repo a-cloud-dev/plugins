@@ -16,7 +16,7 @@ export type Style = {
   lines: { align: string; before: number; after: number; lineSpacing: { rule: string; value: number } }
 }
 
-export type Pane = 'find' | 'replace' | 'comments' | 'changes' | 'spelling' | 'accessibility' | 'styles' | 'altText'
+export type Pane = 'find' | 'replace' | 'comments' | 'changes' | 'spelling' | 'accessibility' | 'styles' | 'altText' | 'protect'
 
 export type Cropping = { crop: Edges; size: readonly [width: number, height: number]; turned: boolean; flipped: readonly [across: boolean, down: boolean] }
 

@@ -50,6 +50,7 @@ fn tries() -> Vec<(&'static str, Value, usize)> {
         ("edit.paste", json!({}), 1),
         ("edit.pasteText", json!({ "text": "fremd" }), 1),
         ("text.delete", json!({}), 1),
+        ("surface.cover", json!({ "look": "line" }), 1),
         ("insert.pageNumber", json!({ "position": "bottom" }), 1),
     ]
 }
@@ -126,5 +127,35 @@ fn cells_beside_the_free_one_stay_where_they_are() -> Outcome {
     let before = editor.save("a.docx")?;
     assert!(editor.run(CELLS, &json!({ "up": true })).is_err());
     assert!(editor.save("a.docx")? == before);
+    Ok(())
+}
+
+#[test]
+fn the_pane_is_told_what_is_allowed_and_whether_a_password_guards_it() -> Outcome {
+    let mut editor = with_a_table()?;
+    editor.run("caret.wordLeft", &json!({ "extend": true }))?;
+    editor.run(RESTRICT, &json!({ "exception": "add" }))?;
+    editor.run(
+        RESTRICT,
+        &json!({ "mode": "readOnly", "password": "geheim" }),
+    )?;
+    let told = editor.run("surface.guard", &json!({}))?["value"].take();
+    assert_eq!(told["protection"], "readOnly");
+    assert_eq!(told["password"], true);
+    assert_eq!(told["exceptions"], 1);
+    let marks = told["marks"].as_array().map_or(0, Vec::len);
+    assert_eq!(marks, 1, "{told}");
+    Ok(())
+}
+
+#[test]
+fn a_document_that_must_be_tracked_takes_no_cover() -> Outcome {
+    let mut editor = with_a_table()?;
+    editor.run(RESTRICT, &json!({ "mode": "trackedChanges" }))?;
+    assert!(
+        editor
+            .run("surface.cover", &json!({ "look": "line" }))
+            .is_err()
+    );
     Ok(())
 }

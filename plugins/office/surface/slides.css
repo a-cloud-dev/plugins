@@ -201,3 +201,8 @@ html.dark:has(.editor.deck) { --tint: #ff9d78; }
   .show nav button { width: 100%; padding: 0; }
   .show nav output { flex: 1.4 1 0; min-width: 0; font-size: 13px; white-space: nowrap; }
 }
+.covers section > div { grid-template-columns: repeat(auto-fill, 96px); width: min(300px, calc(100vw - 48px)); }
+.covers .look svg { outline: 1px solid var(--border); }
+.protect, .protect form { display: flex; flex-direction: column; gap: 12px; }
+.protect p { margin: 0; }
+.protect .hint { color: var(--muted-foreground); font-size: 12px; }

@@ -1,4 +1,4 @@
-import { Accessibility, AudioLines, Check, CheckCheck, ChevronLeft, ChevronRight, Languages, MessageSquare, MessageSquarePlus, MessageSquareX, PencilLine, Settings2, ShieldCheck, ShieldPlus, ShieldX, LockKeyhole, SpellCheck, Undo2, WholeWord } from 'lucide-react'
+import { Accessibility, AudioLines, Check, CheckCheck, ChevronLeft, ChevronRight, Languages, MessageSquare, MessageSquarePlus, MessageSquareX, PencilLine, Settings2, ShieldCheck, LockKeyhole, SpellCheck, Undo2, WholeWord } from 'lucide-react'
 import { LANGUAGES } from '../../ui/languages.ts'
 import { button, menu, type Tab } from '../../ui/ribbon.ts'
 import { canSpeak } from '../aloud.ts'
@@ -80,12 +80,6 @@ export const review = (model: Model): Tab => ({
       icon: ShieldCheck,
       blocks: [
         { big: button('ui.protect', ['Restrict editing', 'Bearbeitung einschränken'], LockKeyhole, { on: () => model.state.status.protection !== null }) },
-        {
-          stack: [
-            button('review.restrict', ['Everybody may edit the selection', 'Auswahl darf jeder bearbeiten'], ShieldPlus, { params: { exception: 'add' } }),
-            button('review.restrict', ['Take exceptions back', 'Ausnahmen aufheben'], ShieldX, { params: { exception: 'removeAll' } }),
-          ],
-        },
       ],
     },
   ],

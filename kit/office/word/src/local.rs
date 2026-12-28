@@ -7,11 +7,9 @@ use wordcraft_engine::doc::{Block, Blocks, CharProps, Document, InlineObject, Pa
 use crate::Editor;
 
 const PAGE_NUMBER: &str = "insert.pageNumber";
-const COVER: &str = "insert.coverPage";
 const FIGURES: &str = "references.tableOfFigures";
 const REFERENCE: &str = "insert.crossReference";
 const QUICK: &str = "table.quick";
-const BREAK: char = '\u{000C}';
 const ENGLISH: [&str; 2] = ["Page ", " of "];
 const GERMAN: [&str; 2] = ["Seite ", " von "];
 const LABELS: &[(&str, &str)] = &[
@@ -19,21 +17,6 @@ const LABELS: &[(&str, &str)] = &[
     ("Table", "Tabelle"),
     ("Equation", "Formel"),
 ];
-const MONTHS: [(&str, &str); 12] = [
-    ("January", "Januar"),
-    ("February", "Februar"),
-    ("March", "März"),
-    ("April", "April"),
-    ("May", "Mai"),
-    ("June", "Juni"),
-    ("July", "Juli"),
-    ("August", "August"),
-    ("September", "September"),
-    ("October", "Oktober"),
-    ("November", "November"),
-    ("December", "Dezember"),
-];
-
 fn counts(paragraph: &Paragraph, [first, second]: [&str; 2]) -> bool {
     paragraph.text == format!("{first}\u{FFFC}{second}\u{FFFC}")
         && matches!(paragraph.objects.as_slice(), [
@@ -71,27 +54,6 @@ fn page_words(document: &mut Document, from: [&str; 2], to: [&str; 2]) -> bool {
     turned.filter(|any| *any).count() > 0
 }
 
-fn german_date(date: &str) -> Option<String> {
-    let (month, rest) = date.split_once(' ')?;
-    let (day, year) = rest.split_once(", ")?;
-    let (_, month) = MONTHS.iter().find(|(english, _)| *english == month)?;
-    Some(format!("{day}. {month} {year}"))
-}
-
-fn date_of_cover(document: &mut Document) {
-    let cover = document
-        .body
-        .iter_mut()
-        .find(|block| block.as_para().is_some_and(|one| one.text.ends_with(BREAK)));
-    let Some(Block::Para(paragraph)) = cover.map(Arc::make_mut) else {
-        return;
-    };
-    let date = paragraph.text.trim_end_matches(BREAK).to_owned();
-    if let Some(german) = german_date(&date) {
-        put(paragraph, 0, &date, &german);
-    }
-}
-
 fn captioned(document: &Document, label: &str) -> bool {
     let bodies = document.parts.values().map(|part| &part.blocks);
     let mut blocks = bodies.chain([&document.body]).flatten();
@@ -106,7 +68,7 @@ fn captioned(document: &Document, label: &str) -> bool {
 }
 
 impl Editor {
-    fn writes_german(&self) -> bool {
+    pub(crate) fn writes_german(&self) -> bool {
         let look = self
             .session
             .doc
@@ -178,9 +140,6 @@ impl Editor {
         }
         if id == QUICK && answer.is_some() && self.writes_german() {
             self.german_table(params);
-        }
-        if id == COVER && self.writes_german() {
-            date_of_cover(&mut self.session.doc);
         }
     }
 }

@@ -19,7 +19,8 @@ export function commandsOf(tabs: readonly Tab[]): Command[] {
         if (control.kind === 'own') continue
         if (control.kind === 'button' || control.main) add(control, tab.words)
         if (control.kind !== 'menu') continue
-        for (const item of control.items) if ('id' in item) add({ ...item, words: [`${control.words[0]}: ${item.words[0]}`, `${control.words[1]}: ${item.words[1]}`] }, tab.words, control.items.length)
+        const offered = control.items.flatMap((item) => ('id' in item ? [item] : 'draw' in item ? (item.offers ?? []) : []))
+        for (const item of offered) add({ ...item, words: [`${control.words[0]}: ${item.words[0]}`, `${control.words[1]}: ${item.words[1]}`] }, tab.words, control.items.length)
       }
     }
   }

@@ -25,7 +25,7 @@ import { Properties } from './Properties.tsx'
 import { WordSession } from './session.ts'
 import { tabsOf } from './tabs/index.ts'
 
-const PANES = ['find', 'replace', 'comments', 'changes', 'spelling', 'accessibility', 'styles', 'altText'] as const
+const PANES = ['find', 'replace', 'comments', 'changes', 'spelling', 'accessibility', 'styles', 'altText', 'protect'] as const
 
 function useLists(session: WordSession) {
   const [styles, setStyles] = useState<readonly Style[]>([])
