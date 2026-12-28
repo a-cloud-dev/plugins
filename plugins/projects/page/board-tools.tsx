@@ -3,7 +3,7 @@ import { useAct, useTurn } from './act.ts'
 import { boardAddress } from './address.ts'
 import type { Group } from './board-lanes.ts'
 import { NewBoard } from './board-new.tsx'
-import { CompleteSprint, daysLeft, mayComplete, SprintState } from './board-sprint.tsx'
+import { CompleteSprint, daysLeft, isEnding, mayComplete, SprintState } from './board-sprint.tsx'
 import { get, put } from './generated.ts'
 import { ROLE, useText } from './model.ts'
 import type { BoardData, BoardRef, Config, ProjectView, Sprint } from './types.ts'
@@ -43,10 +43,10 @@ export function BoardTools(props: ToolsProps) {
   const lanes = groups.map((value) => ({ value, label: t(`prj.group.${value}`) }))
   const left = target ? daysLeft(target, t) : ''
   const items = [
-    ...optional(phone && target !== undefined && mayComplete(project), [{ id: 'complete', label: [t('prj.sprint.complete'), left].filter(Boolean).join(' · ') }]),
+    ...optional(target !== undefined && mayComplete(project) && (phone || !isEnding(target)), [{ id: 'complete', label: [t('prj.sprint.complete'), phone ? left : ''].filter(Boolean).join(' · ') }]),
     ...optional(phone, sprints.map(({ value, label }, at) => ({ id: `sprint:${value}`, label, checked: value === chosen, separator: at === 0 }))),
-    ...optional(phone, lanes.map(({ value, label }, at) => ({ id: `group:${value}`, label: value === 'none' ? label : `${t('prj.board.group')}: ${label}`, checked: value === grouping, separator: at === 0 }))),
-    ...optional(project.role >= ROLE.admin, EXTRAS.map((value, at) => ({ id: `card:${value}`, label: t('prj.board.onCard', { name: t(`prj.card.${value}`) }), checked: setup.settings.cardFields.includes(value), separator: phone && at === 0 }))),
+    { id: 'group', label: `${t('prj.board.group')}: ${t(`prj.group.${grouping}`)}`, separator: true, items: lanes.map(({ value, label }) => ({ id: `group:${value}`, label, checked: value === grouping })) },
+    ...optional(project.role >= ROLE.admin, EXTRAS.map((value, at) => ({ id: `card:${value}`, label: t('prj.board.onCard', { name: t(`prj.card.${value}`) }), checked: setup.settings.cardFields.includes(value), separator: at === 0 }))),
     ...optional(project.role >= ROLE.admin, [{ id: 'setup', label: t('prj.board.configure'), icon: 'settings' as const, separator: true }, { id: 'new', label: t('prj.board.create'), icon: 'plus' as const }]),
   ]
   const show = (field: string) => {
@@ -67,11 +67,10 @@ export function BoardTools(props: ToolsProps) {
     <>
       {!phone && sprints.length > 0 ? <Select label={t('prj.field.sprint')} compact value={chosen} options={sprints} onChange={onSprint} /> : null}
       {!phone && target ? <SprintState project={project} sprint={target} named={sprints.length === 0} onComplete={() => setCompleting(true)} /> : null}
-      {phone ? null : <Select label={t('prj.board.group')} compact value={grouping} options={lanes} onChange={onGroup} />}
       {boards.length > 1 ? (
         <Select label={t('prj.board.which')} compact search={boards.length > 8} value={String(setup.id)} options={boards.map((entry) => ({ value: String(entry.id), label: entry.name }))} onChange={(id) => void visit('get', boardAddress(project.key, { board: Number(id) }))} />
       ) : null}
-      {items.length > 0 ? <Menu label={t('prj.board.menu')} icon="more" items={items} onChoose={choose} /> : null}
+      <Menu label={t('prj.board.menu')} icon="more" items={items} onChoose={choose} />
       {error ? <Callout tone="danger">{error}</Callout> : null}
       {adding ? <NewBoard project={project} onClose={() => setAdding(false)} /> : null}
       {completing && target ? <CompleteSprint project={project} config={config} sprint={target} issues={board.issues} back={back} onClose={() => setCompleting(false)} /> : null}

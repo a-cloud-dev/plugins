@@ -53,7 +53,7 @@ function Gathered({ gathered, names }: { gathered: NonNullable<Report['gathered'
         {ready === null ? null : <Text>{t('prj.report.ready', { n: recent, date: dateOf(localDay(ready), t) })}</Text>}
         {unestimated > 0 ? <Text tone="muted">{t('prj.report.unestimated', { n: unestimated })}</Text> : null}
       </Stack>
-      {gathered.steps && gathered.steps.length > 0 ? (
+      {gathered.steps && gathered.steps.length > 1 ? (
         <Section title={t('prj.report.steps')} hint={t(totals.points > 0 ? 'prj.report.stepsPoints' : 'prj.report.stepsIssues')}>
           <Chart {...stepsOf(gathered.steps, t)} />
         </Section>
@@ -74,19 +74,26 @@ function CycleSummary({ report }: { report: Report }) {
   return <Text>{t('prj.report.cycleSummary', { n: cycle.count, average: lasting(cycle.average, t), median: lasting(cycle.median, t), most: lasting(cycle.most, t) })}</Text>
 }
 
-function SprintSummary({ report }: { report: Report }) {
+function emptyBody(kind: string, isWithoutSprint: boolean): string {
+  if (isWithoutSprint) return 'prj.closing.unplanned'
+  return { velocity: 'prj.closing.velocity', cycle: 'prj.report.cycle.empty', tracked: 'prj.report.tracked.empty' }[kind] ?? 'prj.report.emptyBody'
+}
+
+function SprintSummary({ report, lined }: { report: Report; lined: boolean }) {
   const t = useText()
   const sprint = report.sprint
   if (sprint === null) return null
-  const burned = report.burndown.findLast((point) => point.done !== null)?.done ?? 0
+  const burned = (report.burndown.findLast((point) => point.done !== null)?.done ?? 0) + report.sprintEarly.points
   const now = sprint.state === 'active' ? report.burndown.findLast((point) => point.remaining !== null) : undefined
-  const behind = now && now.remaining !== null ? rounded(now.remaining - now.ideal) : null
+  const behind = now && now.remaining !== null ? rounded(now.remaining - now.ideal) || null : null
   const points = { completed: rounded(sprint.completedPoints ?? burned), committed: rounded(sprint.committedPoints ?? 0) }
   return (
     <Row gap={2} wrap>
       <StatusChip label={t(`prj.sprint.${sprint.state}`)} signal={sprint.state === 'active' ? 'amber' : 'green'} />
       <Text>{t('prj.report.sprintSummary', { name: sprint.name, done: report.sprintDone, open: report.sprintOpen, ...points })}</Text>
       {behind === null ? null : <Text tone="muted">{t(behind > 0 ? 'prj.report.behind' : 'prj.report.ahead', { n: Math.abs(behind) })}</Text>}
+      {lined && report.sprintEarly.issues > 0 ? <Text tone="muted">{t('prj.report.early', { n: report.sprintEarly.issues })}</Text> : null}
+      {lined && sprint.startsAt === null && report.burndown.length > 0 ? <Text tone="muted">{t('prj.report.unstarted')}</Text> : null}
     </Row>
   )
 }
@@ -133,9 +140,9 @@ export function ProjectReports({ frame, project, report, names, kind: asked, spr
           {ofSprint && report.sprint?.state === 'closed' && may(project, 'sprints') && !project.archived ? <SprintAgain key={report.sprint.id} projectKey={project.key} sprint={report.sprint} /> : null}
         </Row>
         <Text tone="muted">{t(`prj.report.${kind}.hint`)}</Text>
-        {ofSprint ? <SprintSummary report={report} /> : null}
+        {ofSprint ? <SprintSummary report={report} lined={kind !== 'sprint'} /> : null}
         {kind === 'cycle' ? <CycleSummary report={report} /> : null}
-        {gathered ? <Gathered gathered={gathered} names={names} /> : isEmpty ? <Empty icon="chart" title={t(isWithoutSprint ? 'prj.board.noSprint' : 'prj.report.empty')} body={t(isWithoutSprint ? 'prj.closing.unplanned' : kind === 'velocity' ? 'prj.closing.velocity' : 'prj.report.emptyBody')} /> : kind === 'sprint' ? <Outcome report={report} names={names} /> : (
+        {gathered ? <Gathered gathered={gathered} names={names} /> : isEmpty ? <Empty icon="chart" title={t(isWithoutSprint ? 'prj.board.noSprint' : 'prj.report.empty')} body={t(emptyBody(kind, isWithoutSprint))} /> : kind === 'sprint' ? <Outcome report={report} names={names} /> : (
           <>
             {chart ? <Chart {...chart} {...presses[kind]} /> : null}
             {table.rows.length > 0 ? <Table label={t(`prj.report.${kind}`)} {...table} /> : null}

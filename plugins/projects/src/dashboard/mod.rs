@@ -11,8 +11,9 @@ use crate::dates::DAY;
 use crate::fail;
 use crate::issue::rows::{self, IssueRow};
 use crate::names::Names;
+use crate::planning::burndown::{self, BurndownPoint};
 use crate::planning::overview::Happened;
-use crate::planning::reports::{self, BurndownPoint, ThroughputPoint};
+use crate::planning::reports::ThroughputPoint;
 use crate::search::run;
 use crate::tables::{Dashboard, Gadget};
 use crate::zone;
@@ -229,7 +230,7 @@ fn burning(query: &str, visible: &Visible) -> Result<Found> {
     found.sprints.truncate(1);
     if let Some(sprint) = found.sprints.first() {
         found.total = sprint.issues;
-        found.burndown = reports::burning(sprint.id)?;
+        found.burndown = burndown::of(sprint.id)?;
     }
     Ok(found)
 }

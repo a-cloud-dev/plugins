@@ -45,9 +45,16 @@ function daysOf(t: Text) {
   return (values: string[], notes = values.map((day) => (day === today ? t('prj.report.today') : ''))) => ({ kind: 'days' as const, label: t('prj.report.day'), values, notes })
 }
 
+const FEWEST_FOR_A_LINE = 2
+
+function shapeOf(points: Report['burndown']): Pick<ChartProps, 'kind' | 'curve'> {
+  const known = points.filter((point) => point.remaining !== null).length
+  return known < FEWEST_FOR_A_LINE ? { kind: 'bar' } : { kind: 'line', curve: 'step' }
+}
+
 export function burndownOf(points: Report['burndown'], t: Text): ChartProps {
   const remaining = { id: 'remaining', label: t('prj.report.col.remaining'), signal: 'blue' as const, values: of(points, (point) => point.remaining) }
-  return { label: t('prj.report.burndown'), kind: 'line', curve: 'step', x: daysOf(t)(points.map(({ at }) => dayOf(at))), series: [remaining], target: { label: t('prj.report.col.ideal'), values: of(points, (point) => point.ideal) } }
+  return { label: t('prj.report.burndown'), ...shapeOf(points), x: daysOf(t)(points.map(({ at }) => dayOf(at))), series: [remaining], target: { label: t('prj.report.col.ideal'), values: of(points, (point) => point.ideal) } }
 }
 
 export function stepsOf(steps: Step[], t: Text): ChartProps {
@@ -67,7 +74,7 @@ export function chartOf(kind: Kind, report: Report, t: Text): ChartProps | null 
   const words = (id: string, values: string[], notes?: string[]) => ({ kind: 'words' as const, label: t(`prj.report.first.${id}`), values, ...(notes ? { notes } : {}) })
   const makers: Partial<Record<Kind, () => ChartProps>> = {
     burndown: () => burndownOf(report.burndown, t),
-    burnup: () => ({ label, kind: 'line', curve: 'step', x: days(report.burndown.map(({ at }) => dayOf(at))), series: [line('done', 'green', of(report.burndown, (point) => point.done)), line('scope', 'blue', of(report.burndown, (point) => point.scope))] }),
+    burnup: () => ({ label, ...shapeOf(report.burndown), x: days(report.burndown.map(({ at }) => dayOf(at))), series: [line('done', 'green', of(report.burndown, (point) => point.done)), line('scope', 'blue', of(report.burndown, (point) => point.scope))] }),
     velocity: () => ({ label, kind: 'bar', x: words('velocity', report.velocity.map((bar) => bar.sprint)), series: [line('committed', 'gray', report.velocity.map((bar) => some(bar.committed))), line('completed', 'green', report.velocity.map((bar) => some(bar.completed)))], average: { label: t('prj.report.averageDone'), value: rounded(mean(report.velocity.map((bar) => bar.completed))) } }),
     flow: () => {
       const points = begun(report.flow)

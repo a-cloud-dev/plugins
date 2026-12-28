@@ -158,7 +158,7 @@ fn a_gadget_shows_how_far_the_running_sprints_are() {
         gadget("Sprints", "sprint", &json!({"query": "project = RUN"})),
     );
     assert_eq!(w.read("/dashboard")[0]["sprints"], json!([]));
-    let (start, end) = (1_800_000_000, 1_801_209_600);
+    let (start, end) = (1_790_000_000, 1_791_209_600);
     w.send(
         &format!("/sprint/{sprint}/start"),
         json!({"startsAt": start, "endsAt": end}),

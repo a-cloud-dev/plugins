@@ -263,7 +263,7 @@ test('a sprint starts for a number of weeks and its end leads to the report', as
 })
 
 test('a sprint in the velocity chart leads to its report', async () => {
-  const report = { outcome: null, cycle: null, stays: [], loads: [], tracked: [], gathered: null, sprint: null, burndown: [], velocity: [{ id: 5, sprint: 'Sprint 5', committed: 8, completed: 5 }], flow: [], throughput: [], sprintDone: 0, sprintOpen: 0 }
+  const report = { outcome: null, cycle: null, stays: [], loads: [], tracked: [], gathered: null, sprint: null, burndown: [], velocity: [{ id: 5, sprint: 'Sprint 5', committed: 8, completed: 5 }], flow: [], throughput: [], sprintDone: 0, sprintOpen: 0, sprintEarly: { issues: 0, points: 0 } }
   const page = await openPage({ view: 'ProjectReports', data: { frame, project: { ...project, kind: 'scrum' }, names: { projects: [], statuses: [], types: [], people: {} }, kind: 'velocity', sprints: [], days: 30, report } })
   await page.fire(page.find('Chart'), 'press', { series: 'completed', at: 0 })
   expect(page.visits.at(-1)?.path).toBe('/WEB/reports?kind=sprint&days=30&sprint=5')

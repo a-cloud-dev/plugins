@@ -20,14 +20,14 @@ export function useChoice(project: string, address: string) {
   return { choice: choiceOf(written), written, keep }
 }
 
-type BoardFilterProps = { options: Options; choice: Choice; me: string; onChange: (choice: Choice) => void; ready?: string[]; quick?: number[]; onQuick?: (at: number, on: boolean) => void }
+type BoardFilterProps = { options: Options; choice: Choice; me: string; onChange: (choice: Choice) => void; ready?: string[]; quick?: number[]; onQuick?: (at: number, on: boolean) => void; tight?: boolean }
 
-export function BoardFilter({ options, choice, me, onChange, ready = [], quick = [], onQuick }: BoardFilterProps) {
+export function BoardFilter({ options, choice, me, onChange, ready = [], quick = [], onQuick, tight = false }: BoardFilterProps) {
   const t = useText()
   const phone = useNarrow()
   const flip = (person: string, on: boolean) => onChange({ ...choice, people: on ? [...choice.people, person] : choice.people.filter((entry) => entry !== person) })
   const others = options.people.filter((person) => person.value !== me && person.value !== '')
-  const faces = phone ? [] : others.slice(0, FACES)
+  const faces = phone ? [] : tight ? others.filter((person) => choice.people.includes(person.value)) : others.slice(0, FACES)
   const titles = { people: t('prj.field.assignee'), types: t('prj.field.type'), epics: t('prj.field.epic'), labels: t('prj.field.labels') }
   const count = countOf(choice) + (phone ? quick.length : 0)
   const named = { ...options, people: options.people.map((person) => ({ ...person, label: person.label || t('prj.unassigned') })) }

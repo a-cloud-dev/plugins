@@ -122,7 +122,8 @@ test('an answer stands below its comment, a reaction is given and taken back', a
   const comments = [comment(1, null, [{ sign: '👍', people: ['Maya'], count: 1, mine: true }]), comment(2, null), comment(3, 1)]
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel: { ...panel, detail: { ...detail, comments } } } })
 
-  expect(page.all('Text').filter((text) => text.children?.join('') === '\u2003')).toHaveLength(1)
+  const by = (author: string) => page.all('Comment').find((entry) => entry.props.author === author)!
+  expect(['Person 1', 'Person 2'].map((author) => by(author).children.includes(by('Person 3').id))).toEqual([true, false])
   const first = page.all('Reactions').find(({ props }) => props.given.length > 0)
   expect(first!.props.given).toEqual([{ sign: '👍', people: ['Maya'], count: 1, mine: true }])
   await page.fire(first!, 'react', { sign: '👍', given: false })
