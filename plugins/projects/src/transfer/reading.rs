@@ -108,10 +108,12 @@ impl Reading<'_> {
             return stages::alike(&self.statuses, "done", start).clone();
         }
         let name = self.sheet.read(row, "status").to_owned();
-        let known = self
-            .statuses
-            .iter()
-            .find(|status| plain_name(&status.name) == plain_name(&name));
+        let exact = |status: &&Status| plain_name(&status.name) == plain_name(&name);
+        let alike = |status: &&Status| stages::is_same(&status.name, &name);
+        let mut held = self.statuses.iter();
+        let known = held
+            .find(exact)
+            .or_else(|| self.statuses.iter().find(alike));
         if let Some(status) = known {
             return status.clone();
         }

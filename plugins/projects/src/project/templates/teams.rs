@@ -1,14 +1,14 @@
-use super::{BUG, PART, SUBTASK, TASK, Template, WORK, kind};
+use super::{BUG, PART, Template, WORK, kind};
 
 pub const BUGS: Template = Template {
     name: "bugs",
-    types: &[BUG, TASK, SUBTASK],
+    types: &[BUG, WORK, PART],
     statuses: &[
-        (("Reported", "Reported"), "todo"),
-        (("Confirmed", "Confirmed"), "todo"),
-        (("In Progress", "In Progress"), "progress"),
-        (("In Test", "In Test"), "progress"),
-        (("Done", "Done"), "done"),
+        (("Reported", "Gemeldet"), "todo"),
+        (("Confirmed", "Bestätigt"), "todo"),
+        (("In Progress", "In Arbeit"), "progress"),
+        (("In Test", "Im Test"), "progress"),
+        (("Done", "Erledigt"), "done"),
     ],
     questions: Some((
         "What I did:\n\nWhat happened:\n\nWhat should have happened:",
@@ -44,11 +44,11 @@ pub const BUGS: Template = Template {
 
 pub const TASKS: Template = Template {
     name: "tasks",
-    types: &[TASK, SUBTASK],
+    types: &[WORK, PART],
     statuses: &[
-        (("To Do", "To Do"), "todo"),
-        (("In Progress", "In Progress"), "progress"),
-        (("Done", "Done"), "done"),
+        (("To Do", "Offen"), "todo"),
+        (("In Progress", "In Arbeit"), "progress"),
+        (("Done", "Erledigt"), "done"),
     ],
     questions: None,
     examples: &[

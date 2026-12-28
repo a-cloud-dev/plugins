@@ -26,11 +26,25 @@ const DONE: [&str; 13] = [
     "fertig",
     "abgeschlossen",
 ];
+const SAME: [[&str; 2]; 4] = [
+    ["todo", "offen"],
+    ["inprogress", "inarbeit"],
+    ["inreview", "prüfung"],
+    ["done", "erledigt"],
+];
 const PLAIN: [&str; 3] = ["open", "opened", "closed"];
 
 pub fn plain_name(name: &str) -> String {
     let letters = name.chars().filter(|c| c.is_alphanumeric());
     letters.flat_map(char::to_lowercase).collect()
+}
+
+pub fn is_same(one: &str, other: &str) -> bool {
+    let (one, other) = (plain_name(one), plain_name(other));
+    let pair = |[english, german]: &[&str; 2]| {
+        (one == *english && other == *german) || (one == *german && other == *english)
+    };
+    one == other || SAME.iter().any(pair)
 }
 
 pub fn is_plain(name: &str) -> bool {
@@ -69,17 +83,13 @@ pub fn alike<'a>(statuses: &'a [Status], name: &str, start: &'a Status) -> &'a S
 }
 
 fn missing(statuses: &[Status], sheet: &Sheet) -> Vec<String> {
-    let mut known: Vec<String> = statuses
-        .iter()
-        .map(|status| plain_name(&status.name))
-        .collect();
-    let mut names = Vec::new();
+    let mut names: Vec<String> = Vec::new();
     for row in 0..sheet.rows.len() {
         let name = sheet.read(row, "status");
-        let plain = plain_name(name);
-        let fits = !plain.is_empty() && name.chars().count() <= LONGEST_NAME;
-        if fits && !is_plain(name) && !known.contains(&plain) {
-            known.push(plain);
+        let fits = !plain_name(name).is_empty() && name.chars().count() <= LONGEST_NAME;
+        let held = statuses.iter().map(|status| &status.name).chain(&names);
+        let is_known = held.into_iter().any(|held| is_same(held, name));
+        if fits && !is_plain(name) && !is_known {
             names.push(name.to_owned());
         }
     }
