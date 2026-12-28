@@ -1,3 +1,5 @@
+import type { Mark } from './log.ts'
+
 const LATE_MS = 15_000
 
 export class Due {
@@ -10,6 +12,10 @@ export class Due {
 
   get isBehind(): boolean {
     return this.last > this.filed
+  }
+
+  mark(v: string, seq: number): Mark {
+    return { v, upto: this.isBehind ? this.filed : seq }
   }
 
   begin(seq: number): number {

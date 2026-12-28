@@ -7,8 +7,6 @@ const AGAIN_MS = 2000
 const LATE_MS = 8000
 const JOIN_MS = 5000
 const JOINS = 6
-const MANY = 100
-const HEAVY = 1_000_000
 const HUSH_MS = 2000
 const SLOW_MS = 350
 
@@ -19,7 +17,7 @@ export class Courier {
   onSend: () => void = () => undefined
   private left = false
   private isShut = false
-  private trimmed = 0
+  private trimming = 0
   private calm = 0
   private refused = 0
   private isCut = false
@@ -79,11 +77,13 @@ export class Courier {
     void this.room?.signal(what).catch(() => undefined)
   }
 
-  async trim(mark: Mark): Promise<void> {
-    if (mark.upto - this.trimmed < MANY && this.log.bytes < HEAVY) return
-    this.trimmed = mark.upto
-    await this.room?.snapshot(mark.upto, markText(mark)).catch(() => undefined)
-    this.log.forget(mark.upto)
+  trim(mark: Mark): void {
+    if (!this.room || !this.log.isLoose || this.log.broken || mark.upto <= Math.max(this.log.kept, this.trimming)) return
+    this.trimming = mark.upto
+    this.room.snapshot(mark.upto, markText(mark)).then(
+      () => this.log.forget(mark.upto),
+      () => (this.trimming = 0),
+    )
   }
 
   leave(): void {

@@ -2,7 +2,7 @@ import type { LiveHandlers, LiveOperation, LiveRoom } from '@a-cloud/ui/surface'
 import type { Bytes, Desk, Shelf } from './roles.ts'
 import { Together } from './together.ts'
 
-type Seat = { id: string; handlers: LiveHandlers; state: string | null; name: string }
+type Seat = { id: string; handlers: LiveHandlers; state: string | null; name: string; end: number }
 
 export const coded = (words: readonly string[]) => new TextEncoder().encode(JSON.stringify(words)) as Bytes
 export const decoded = (bytes: Bytes) => JSON.parse(new TextDecoder().decode(bytes)) as string[]
@@ -14,6 +14,8 @@ export class Cloud {
   file = { version: 'v0', bytes: coded(['start']) }
   saves = 0
   offline = new Set<string>()
+  isFull = false
+  snapshots = 0
   deaf = 0
   takes = 12
   slow = new Set<string>()
@@ -28,13 +30,13 @@ export class Cloud {
   }
 
   join(name: string, handlers: LiveHandlers): Promise<LiveRoom> {
-    const seat: Seat = { id: `s${++this.next}`, handlers, state: null, name }
+    const seat: Seat = { id: `s${++this.next}`, handlers, state: null, name, end: 0 }
     if (this.deaf-- > 0) return Promise.resolve(this.silent())
     this.seats.push(seat)
     setTimeout(() => {
       handlers.onSnapshot?.({ version: this.end, write: true, snapshot: this.kept })
-      const missed = this.ops.filter(({ seq }) => seq > (this.kept?.version ?? 0))
-      if (missed.length > 0) handlers.onOps?.(missed)
+      seat.end = this.kept?.version ?? 0
+      this.hear(seat)
       this.roll()
     }, 5)
     return Promise.resolve({
@@ -50,7 +52,7 @@ export class Cloud {
         if (after !== this.end) return { outcome: 'behind', version: this.end, batch }
         const added = texts.map((data) => ({ seq: ++this.end, by: name, batch, data }))
         this.ops.push(...added)
-        this.seats.forEach((other) => setTimeout(() => this.seats.includes(other) && other.handlers.onOps?.(added), 7))
+        this.seats.forEach((other) => setTimeout(() => this.hear(other), 7))
         return { outcome: 'stored', version: this.end, batch }
       },
       presence: async (state) => {
@@ -59,6 +61,9 @@ export class Cloud {
       },
       signal: async (data) => this.seats.forEach((other) => other !== seat && setTimeout(() => other.handlers.onSignal?.(seat.id, data), 5)),
       snapshot: async (version, data) => {
+        if (this.offline.has(name) || this.isFull) throw new Error('offline')
+        if (version <= (this.kept?.version ?? 0) || version > this.end) return
+        this.snapshots += 1
         this.ops = this.ops.filter(({ seq }) => seq > (this.kept?.version ?? 0))
         this.kept = { version, data }
       },
@@ -67,6 +72,31 @@ export class Cloud {
         this.roll()
       },
     })
+  }
+
+  nextDay(): void {
+    this.ops = this.ops.filter(({ seq }) => seq > (this.kept?.version ?? 0))
+  }
+
+  back(name: string): void {
+    this.offline.delete(name)
+    this.seats
+      .filter((seat) => seat.name === name)
+      .forEach((seat) => {
+        if (this.kept && seat.end < this.kept.version) {
+          seat.handlers.onSnapshot?.({ version: this.end, write: true, snapshot: this.kept })
+          seat.end = this.kept.version
+        }
+        this.hear(seat)
+      })
+  }
+
+  private hear(seat: Seat): void {
+    if (this.offline.has(seat.name) || !this.seats.includes(seat)) return
+    const missed = this.ops.filter(({ seq }) => seq > seat.end)
+    if (missed.length === 0) return
+    seat.end = this.end
+    seat.handlers.onOps?.(missed)
   }
 
   update(): void {

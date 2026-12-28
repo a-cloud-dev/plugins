@@ -102,6 +102,7 @@ export class Together {
         this.bell.ring()
         this.roster.tell()
         if (this.isDue()) this.told.onWork()
+        if (this.log.isLoose && this.roster.leads()) this.soon(async () => this.courier.trim(this.due.mark(this.version, this.seq)))
         if (this.seq < 0 && !this.roster.write && this.roster.isLed()) this.soon(() => this.settle())
       },
       onSignal: (_, data) => (data === WAIT ? this.courier.hush() : this.heard(data)),
@@ -247,7 +248,7 @@ export class Together {
     await this.keep(version, upto)
     while (this.on && (await this.courier.mark({ v: version, upto })) === null) continue
     await this.apply()
-    await this.courier.trim({ v: this.version, upto: this.due.filed })
+    this.courier.trim(this.due.mark(this.version, this.seq))
   }
 
   private async moved(): Promise<void> {
@@ -267,6 +268,7 @@ export class Together {
     if (seq === null) return false
     this.shelf.known(this.version)
     this.seq = this.due.begin(seq)
+    this.courier.trim(this.due.mark(this.version, this.seq))
     return true
   }
 
