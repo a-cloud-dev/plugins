@@ -116,6 +116,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
   const exporting: Exporting = {
     own: { extension: own, words: ['The file as it is now', 'Die Datei, wie sie jetzt ist'] },
     formats: app.formats,
+    isLocked: opened.isLocked,
     onExport: (format, choice) => saving.export(format.extension, written(format, choice), part(format)),
     onDevice: (format, choice) => saving.device(format.extension, written(format, choice), part(format)),
   }

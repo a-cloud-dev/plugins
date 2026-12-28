@@ -15,7 +15,7 @@ const REASONS: readonly (readonly [start: string, words: Words])[] = [
   ["You can't change cell protection", PROTECTED],
   ['The sheet is protected', PROTECTED],
   ['To prevent possible loss of data', EDGE],
-  ['The password you supplied', ['The password is wrong.', 'Das Passwort stimmt nicht.']],
+  ['The password you supplied', ['The password is wrong.', 'Das Kennwort stimmt nicht.']],
   ['Select data for the chart', ['Select the cells with the numbers first.', 'Markiere zuerst die Zellen mit den Zahlen.']],
   ['The name that you entered', ['This name does not work: start with a letter and use no spaces.', 'Dieser Name geht nicht: Beginne mit einem Buchstaben und verwende keine Leerzeichen.']],
   ["The name isn't valid", ['This name does not work.', 'Dieser Name geht nicht.']],

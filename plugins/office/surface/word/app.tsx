@@ -177,7 +177,7 @@ export const WORD: App<WordSession> = {
   words: { back: ['Back to the document', 'Zurück zum Dokument'] },
   formats: [
     { extension: 'pdf', words: ['A PDF that looks the same everywhere', 'Ein PDF, das überall gleich aussieht'] },
-    { extension: 'odt', words: ['OpenDocument text', 'OpenDocument-Text'] },
+    { extension: 'odt', keepsPassword: true, words: ['OpenDocument text', 'OpenDocument-Text'] },
     { extension: 'rtf', words: ['Rich text', 'Rich-Text'] },
     { extension: 'html', words: ['Web page', 'Webseite'] },
     { extension: 'md', words: ['Markdown', 'Markdown'] },
