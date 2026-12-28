@@ -93,12 +93,14 @@ function useText(id: number, room: number, start: Start) {
   const [doc, setDoc] = useState(start.doc)
   const [locked, setLocked] = useState(false)
   const editor = useEditor()
+  const isTouched = useRef(false)
   useStay(id, room)
   useEffect(() => {
     if (parts.waiting.current.title === undefined) setTitle(start.title)
   }, [start.title])
   useEffect(() => setDoc(start.doc), [start.saved_at])
   const change = (changes: { title?: string; doc?: Doc }) => {
+    isTouched.current = true
     if (changes.title !== undefined) {
       setTitle(changes.title)
       parts.setState({ status: 'unsaved', reason: '' })
@@ -125,13 +127,13 @@ function useText(id: number, room: number, start: Start) {
   const enter = () => setLocked(false)
   const status: Status = locked ? 'saving' : parts.status ?? (start.saved_at === null ? 'fresh' : 'saved')
   const savedAt = later(parts.savedAt, start.saved_at)
-  return { title, doc, status, reason: parts.reason, savedAt, editor, locked, change, add: (file: string) => parts.add({ files: [file] }, 0), settle, enter }
+  return { title, doc, status, reason: parts.reason, savedAt, editor, locked, isTouched, change, add: (file: string) => parts.add({ files: [file] }, 0), settle, enter }
 }
 
 export function useTogether({ id, draft }: EditData, room: number, act: Act): Writing {
   const t = useT()
   const visit = useWrite()
-  const { settle, ...text } = useText(id, room, draft)
+  const { settle, isTouched, ...text } = useText(id, room, draft)
   const busy = useRef(false)
   const whole = async (): Promise<number | string> => {
     const { reach, is_whole, is_long } = await settle()
@@ -155,7 +157,7 @@ export function useTogether({ id, draft }: EditData, room: number, act: Act): Wr
     text.enter()
   }
   const discard = async () => void (await act.run('delete', `/pages/${id}/room/draft`))
-  const save = async () => (await settle()).reach !== null
+  const save = async () => !isTouched.current || (await settle()).reach !== null
   const complete = async () => {
     const reach = await whole()
     if (typeof reach === 'string') act.say(reach)

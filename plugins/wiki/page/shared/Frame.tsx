@@ -1,4 +1,4 @@
-import { CommandPicker, Hotkey, NavAction, NavItem, NavSection, Page, Text, Toast, useState, useT, useVisit } from '@a-cloud/ui'
+import { CommandPicker, Hotkey, NavAction, NavItem, NavSection, Page, Text, Toast, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { NewSpace } from '../dialogs/NewSpace.tsx'
 import { PageTree, useRelocate, type Typed } from './PageTree.tsx'
 import type { Act } from './act.ts'
@@ -69,11 +69,13 @@ export function Frame({ title, lead, frame, at, act, readable = false, titled = 
   }
   const settings = reaches(frame.space?.role, 'admin') ? `/spaces/${frame.space?.key}/settings` : undefined
   const bar = useBar(frame, finder, canCreate ? create : undefined)
-  const primary = canCreate ? t('page.new') : t('space.new')
+  const isReading = useNarrow() && at === 'page'
+  const first = { label: t(canCreate ? 'page.new' : 'space.new'), icon: 'plus' as const, onPress: () => (canCreate ? create() : open('space')) }
   return (
     <Page title={title} lead={lead} settings={settings} width={readable ? 'readable' : 'full'} heading={titled ? 'content' : undefined} unsaved={unsaved} {...bar}>
-      <NavAction label={primary} icon="plus" onPress={() => (canCreate ? create() : open('space'))} />
+      {isReading ? null : <NavAction {...first} />}
       <NavSection>
+        {isReading ? <NavItem {...first} /> : null}
         <NavItem label={t('nav.overview')} icon="board" to="/" active={at === 'overview'} />
         <NavItem label={t('nav.mine')} icon="note" to="/mine" active={at === 'mine'} />
         <NavItem label={t('nav.spaces')} icon="folder" to="/spaces" active={at === 'spaces'} />
