@@ -1,4 +1,4 @@
-import { AlignCenter, AlignLeft, AlignRight, ArrowDownAZ, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, BringToFront, Combine, Contrast, Crop, FlipHorizontal2, FlipVertical2, Grid2x2, Grid2x2X, Image, Layers, MoveHorizontal, PaintBucket, Palette as PaletteIcon, PanelTop, RotateCcw, RotateCw, Rows3, SendToBack, Sigma, SplitSquareHorizontal, SquareDashed, Subtitles, Sun, Table, TextWrap, Trash2, Type } from 'lucide-react'
+import { AlignCenter, AlignLeft, AlignRight, ArrowDownAZ, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, BringToFront, Combine, Contrast, Crop, FlipHorizontal2, FlipVertical2, Grid2x2, Grid2x2X, Image, Layers, Minimize2, MoveHorizontal, PaintBucket, Palette as PaletteIcon, PanelTop, RotateCcw, RotateCw, Rows3, SendToBack, Sigma, SplitSquareHorizontal, SquareDashed, Subtitles, Sun, Table, TextWrap, Trash2, Type } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { Amount } from '../../ui/Amount.tsx'
 import { Tick } from '../../ui/Tick.tsx'
@@ -90,6 +90,13 @@ const steps = (key: 'brightness' | 'contrast', words: Words, icon: typeof Sun): 
 
 const corrections: Entry[] = [...steps('brightness', ['Brightness', 'Helligkeit'], Sun), ...steps('contrast', ['Contrast', 'Kontrast'], Contrast)]
 
+const altText: Group = {
+  key: 'accessibility',
+  words: ['Accessibility', 'Barrierefreiheit'],
+  icon: Subtitles,
+  blocks: [{ big: button('ui.altText', ['Alt text', 'Alternativtext'], Subtitles) }],
+}
+
 export const pictureTools = (model: Model): Tab => ({
   key: 'pictureTools',
   words: ['Picture format', 'Bildformat'],
@@ -108,7 +115,7 @@ export const pictureTools = (model: Model): Tab => ({
             button('picture.reset', ['Reset picture', 'Bild zurücksetzen'], RotateCcw),
           ],
         },
-        { stack: [button('ui.changePicture', ['Change picture', 'Bild ändern'], Image), button('picture.removeBackground', ['Remove background', 'Hintergrund entfernen'], SquareDashed), button('ui.altText', ['Alt text', 'Alternativtext'], Subtitles)] },
+        { stack: [button('ui.compress', ['Compress pictures', 'Bilder komprimieren'], Minimize2), button('ui.changePicture', ['Change picture', 'Bild ändern'], Image), button('picture.removeBackground', ['Remove background', 'Hintergrund entfernen'], SquareDashed)] },
       ],
     },
     {
@@ -117,17 +124,11 @@ export const pictureTools = (model: Model): Tab => ({
       icon: Image,
       blocks: [{ big: menu('', ['Styles', 'Vorlagen'], Image, PICTURE_STYLES.map(([style, words]) => ({ id: 'picture.style', params: { style }, words }))) }, { stack: [menu('', ['Border', 'Rahmen'], SquareDashed, [colourEntry(model, 'picture.border', ['Border', 'Rahmen'], undefined, null, null)])] }],
     },
+    altText,
     arrange,
     { ...sizes(model, 'picture.size'), blocks: [{ big: button('ui.crop', ['Crop', 'Zuschneiden'], Crop) }, ...sizes(model, 'picture.size').blocks] },
   ],
 })
-
-const altText: Group = {
-  key: 'accessibility',
-  words: ['Accessibility', 'Barrierefreiheit'],
-  icon: Subtitles,
-  blocks: [{ big: button('ui.altText', ['Alt text', 'Alternativtext'], Subtitles) }],
-}
 
 export const groupTools = (model: Model): Tab => ({ key: 'shapeTools', words: ['Shape format', 'Formformat'], context: true, groups: [altText, arrange, sizes(model, 'picture.size')] })
 export const objectTools = (model: Model): Tab => ({ key: 'objectTools', words: ['Format', 'Format'], context: true, groups: [altText, sizes(model, 'picture.size')] })

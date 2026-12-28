@@ -1,9 +1,8 @@
 {
   "derived": {
-    "chart": ["charts.source"],
-    "shape": ["shapes.fill", "shapes.line", "shapes.format.line_width_pt"],
-    "box": ["shapes.fill", "shapes.line", "shapes.format.anchor", "shapes.format.line_width_pt"],
-    "pivot": ["pivots.data_index"]
+    "shape": [["sheets.shapes.fill.Rgb", null, 6187730], ["sheets.shapes.fill.Theme", [4, 0], null], ["sheets.shapes.format.line_width_pt", null, 0.75], ["sheets.shapes.line.Rgb", null, 3293106], ["sheets.shapes.line.Theme", [4, -250], null]],
+    "box": [["sheets.shapes.format.anchor", null, "Top"], ["sheets.shapes.format.line_width_pt", null, 0.75], ["seen.window.objects.text.anchor", null, "Top"]],
+    "pivot": [["sheets.pivots.data_index", "*", null]]
   },
   "cells": [
     ["home.bold", {}], ["home.italic", {}], ["home.underline", {"style": "double"}], ["home.strikethrough", {}], ["home.superscript", {}],
@@ -12,7 +11,7 @@
     ["home.alignCenter", {}], ["home.alignMiddle", {}], ["home.increaseIndent", {}], ["home.wrapText", {}], ["home.orientation", {"angle": 45}],
     ["home.mergeCenter", {}], ["home.mergeAcross", {}], ["home.numberFormat", {"format": "0.00%"}], ["home.percent", {}], ["home.accounting", {}], ["home.comma", {}],
     ["home.increaseDecimal", {}], ["home.cellStyle", {"name": "Good"}], ["home.lockCell", {}], ["home.formatCells", {"style": {"font": {"bold": true}, "align": {"horizontal": "justify"}}}],
-    ["home.conditionalFormat", {"rule": {"type": "colorScale"}}], ["home.conditionalFormat", {"rule": {"type": "dataBar"}}], ["home.conditionalFormat", {"rule": {"type": "iconSet"}}, ["cond_formats.rule.IconSet.thresholds"]],
+    ["home.conditionalFormat", {"rule": {"type": "colorScale"}}], ["home.conditionalFormat", {"rule": {"type": "dataBar"}}], ["home.conditionalFormat", {"rule": {"type": "iconSet"}}, [["sheets.cond_formats.rule.IconSet.thresholds", [], [{"Percent": 0.0}, {"Percent": 33.0}, {"Percent": 67.0}]]]],
     ["home.conditionalFormat", {"rule": {"type": "cellIs", "operator": "greater", "value": "15"}}], ["home.conditionalFormat", {"rule": {"type": "cellIs", "operator": "between", "value": "1", "value2": "9"}}],
     ["home.conditionalFormat", {"rule": {"type": "containsText", "text": "Ei"}}], ["home.conditionalFormat", {"rule": {"type": "duplicate"}}], ["home.conditionalFormat", {"rule": {"type": "unique"}}],
     ["home.conditionalFormat", {"rule": {"type": "timePeriod", "period": "today"}}], ["home.conditionalFormat", {"rule": {"type": "top10", "bottom": true, "rank": 3, "percent": true}}],
@@ -20,8 +19,8 @@
     ["home.columnWidth", {"width": 30}], ["home.rowHeight", {"height": 40}], ["home.hideColumns", {}], ["home.hideRows", {}], ["home.insertRows", {}], ["home.deleteRows", {}],
     ["home.insertCells", {"shift": "down"}], ["home.autofitColumnWidth", {}], ["home.formatAsTable", {"style": "TableStyleMedium2"}],
     ["insert.checkbox", {}], ["insert.link", {"target": "https://example.org", "tooltip": "T"}], ["insert.symbol", {"char": "§"}], ["insert.equation", {"latex": "\\frac{a}{b}"}],
-    ["insert.sparkline", {"type": "line", "range": "B2:C2", "location": "E2"}, ["sparklines.source"]], ["insert.sparkline", {"type": "column", "range": "B2:C2", "location": "E2"}, ["sparklines.source"]], ["insert.sparkline", {"type": "winLoss", "range": "B2:C2", "location": "E2"}, ["sparklines.source"]],
-    ["insert.wordArt", {"style": "Classic"}, ["shapes.format.text_color"]], ["insert.wordArt", {"style": "Ember"}, ["shapes.format.text_color"]],
+    ["insert.sparkline", {"type": "line", "range": "B2:C2", "location": "E2"}, [["sheets.sparklines.source", "B2:C2", "Sheet1!B2:C2"]]], ["insert.sparkline", {"type": "column", "range": "B2:C2", "location": "E2"}, [["sheets.sparklines.source", "B2:C2", "Sheet1!B2:C2"]]], ["insert.sparkline", {"type": "winLoss", "range": "B2:C2", "location": "E2"}, [["sheets.sparklines.source", "B2:C2", "Sheet1!B2:C2"]]],
+    ["insert.wordArt", {"style": "Classic"}, [["sheets.shapes.format.text_color.Rgb", null, 6187730], ["sheets.shapes.format.text_color.Theme", [4, 0], null]]], ["insert.wordArt", {"style": "Ember"}],
     ["data.filter", {}], ["data.filterBy", {"column": 0, "values": ["Eins"]}], ["data.sort", {"range": "A1:C5", "header": true, "keys": [{"column": "B", "order": "desc"}]}], ["data.sortDescending", {"column": 1}],
     ["data.group", {"by": "rows"}], ["data.group", {"by": "cols"}], ["data.outlineSettings", {"summaryBelow": false, "summaryRight": false}], ["data.subtotal", {"groupBy": 0, "function": "sum", "columns": [1]}],
     ["data.validation", {"type": "list", "formula1": "Ja,Nein", "promptTitle": "P", "prompt": "Q", "errorTitle": "E", "error": "F"}], ["data.validation", {"type": "whole", "operator": "between", "formula1": "1", "formula2": "9"}],
@@ -33,10 +32,10 @@
     ["pageLayout.printGridlines", {}], ["pageLayout.printHeadings", {}], ["pageLayout.printTitles", {"rows": "1:1", "cols": "A:A"}], ["pageLayout.scaleToFit", {"width": 1, "height": 2}], ["pageLayout.scaleToFit", {"scale": 70}],
     ["pageLayout.headerFooter", {"part": "header", "section": "left", "text": "&P"}], ["pageLayout.headerFooter", {"part": "footer", "section": "center", "text": "Hallo"}],
     ["pageLayout.pageSetup", {"centerHorizontally": true, "blackAndWhite": true, "draft": true, "firstPageNumber": 3, "pageOrder": "overThenDown"}],
-    ["pageLayout.theme", {"name": "Ocean"}, ["theme.name"]], ["pageLayout.themeColors", {"name": "Ember"}, ["theme.name"]], ["pageLayout.themeFonts", {"major": "Arial", "minor": "Georgia"}],
-    ["review.newComment", {"text": "Hm"}], ["review.newNote", {"text": "Hm"}], ["review.protectSheet", {"formatCells": true}], ["review.protectSheet", {"password": "x"}, ["protection.password.Iterated.odf"], ["Iterated.hash", "Iterated.salt"]], ["review.protectWorkbook", {"on": true}],
+    ["pageLayout.theme", {"name": "Ocean"}, [["theme.name", "Ocean", "Office Theme"]]], ["pageLayout.themeColors", {"name": "Ember"}, [["theme.name", "Ember", "Office Theme"]]], ["pageLayout.themeFonts", {"major": "Arial", "minor": "Georgia"}],
+    ["review.newComment", {"text": "Hm"}], ["review.newNote", {"text": "Hm"}], ["review.protectSheet", {"formatCells": true}], ["review.protectSheet", {"password": "x"}, [["sheets.protection.password.Iterated.odf", "LXEWQrcmsEQBYnyp+6wy9chTD7GQPMTbAiWHF5IaSIE=", null]], [["sheets.protection.password.Iterated.hash", "*", "*"], ["sheets.protection.password.Iterated.salt", "*", "*"]]], ["review.protectWorkbook", {"on": true}],
     ["sheet.tabColor", {"color": "#FF0000"}], ["sheet.hide", {"sheet": 0}], ["sheet.rename", {"sheet": 1, "name": "Neu"}], ["sheet.move", {"sheet": 1, "to": 0}], ["sheet.move", {"sheet": 1, "to": 1, "copy": true}],
-    ["view.freezePanes", {"cell": "B2"}, ["view_top_left.col", "view_top_left.row"]], ["view.freezeTopRow", {}, ["view_top_left.row"]], ["view.gridlines", {}], ["view.headings", {}], ["view.showZeros", {}], ["view.pageBreakPreview", {}], ["view.pageLayout", {}]
+    ["view.freezePanes", {"cell": "B2"}, [["sheets.view_top_left.col", 0, 1], ["sheets.view_top_left.row", 0, 1]]], ["view.freezeTopRow", {}, [["sheets.view_top_left.row", 0, 1]]], ["view.gridlines", {}], ["view.headings", {}], ["view.showZeros", {}], ["view.pageBreakPreview", {}], ["view.pageLayout", {}]
   ],
   "inner": [
     ["edit.fillSeries", {"range": "B2:B5", "direction": "columns", "type": "growth", "step": 2}], ["pageLayout.breaks", {"insert": true}], ["edit.autoFill", {"source": "B3", "target": "B3:B9"}], ["cell.set", {"cell": "B3", "input": "=SUM(B2,1)"}], ["home.insertColumns", {}], ["home.deleteColumns", {}], ["formulas.autoSum", {}]
@@ -44,8 +43,8 @@
   "chart": [
     ["chart.addElement", {"element": "legend", "on": true, "position": "top"}], ["chart.addElement", {"element": "dataLabels", "on": true}], ["chart.addElement", {"element": "gridlines", "on": false}],
     ["chart.addElement", {"element": "axisTitles", "on": true}], ["chart.addElement", {"element": "trendline", "on": true}], ["chart.addElement", {"element": "dataTable", "on": true}],
-    ["chart.changeColors", {"palette": "monochrome"}, ["charts.series.color"]], ["chart.changeColors", {"palette": "accent3"}, ["charts.series.color"]], ["chart.changeType", {"type": "line"}], ["chart.changeType", {"type": "pie"}, ["charts.gridlines"]], ["chart.changeType", {"type": "column", "subtype": "stacked"}],
-    ["chart.quickLayout", {"layout": 2}], ["chart.quickLayout", {"layout": 5}], ["chart.switchRowColumn", {}, ["charts.by_rows"]], ["chart.selectData", {"range": "A1:B4"}], ["chart.shapeFill", {"color": "#FF0000"}],
+    ["chart.changeColors", {"palette": "monochrome"}, [["sheets.charts.series.color.Rgb", null, 2634383], ["sheets.charts.series.color.Rgb", null, 3490750], ["sheets.charts.series.color.Theme", [4, -200], null], ["sheets.charts.series.color.Theme", [4, -400], null]]], ["chart.changeColors", {"palette": "accent3"}, [["sheets.charts.series.color.Rgb", null, 1516713], ["sheets.charts.series.color.Rgb", null, 3885797], ["sheets.charts.series.color.Theme", [6, -250], null], ["sheets.charts.series.color.Theme", [6, -500], null]]], ["chart.changeType", {"type": "line"}], ["chart.changeType", {"type": "pie"}, [["sheets.charts.gridlines", true, false], ["seen.window.objects.chart.gridlines", true, false]]], ["chart.changeType", {"type": "column", "subtype": "stacked"}],
+    ["chart.quickLayout", {"layout": 2}], ["chart.quickLayout", {"layout": 5}], ["chart.switchRowColumn", {}], ["chart.selectData", {"range": "A1:B4"}], ["chart.shapeFill", {"color": "#FF0000"}],
     ["chart.set", {"title": "X"}], ["chart.set", {"xTitle": "X", "yTitle": "Y"}], ["chart.move", {"sheet": "Monatsbudget"}],
     ["object.move", {"width": 300}], ["object.setAnchorMode", {"mode": "absolute"}], ["object.setAnchorMode", {"mode": "oneCell"}], ["object.delete", {}]
   ],
@@ -54,12 +53,12 @@
   "box": [["object.move", {"width": 300}], ["object.move", {"rotation": 30}], ["shape.setText", {"text": "Neu"}], ["chart.shapeFill", {"color": "#FF0000"}], ["chart.shapeOutline", {"color": "#FF0000", "width": 3}], ["object.delete", {}]],
   "table": [
     ["table.style", {"style": "TableStyleDark3"}], ["table.bandedColumns", {}], ["table.bandedRows", {}], ["table.firstColumn", {}], ["table.lastColumn", {}], ["table.headerRow", {}], ["table.totalRow", {}],
-    ["table.rename", {"name": "Neu"}], ["table.resize", {"range": "A1:D6"}], ["table.convertToRange", {}, ["style.font.color"]], ["data.filterBy", {"column": 0, "values": ["Eins"]}, ["sheets.autofilter", "tables.filter"]]
+    ["table.rename", {"name": "Neu"}], ["table.resize", {"range": "A1:D6"}], ["table.convertToRange", {}, [["style.font.color", {"Theme": [1, 0]}, "Auto"], ["seen.window.cells.color", "#000000", null]]], ["data.filterBy", {"column": 0, "values": ["Eins"]}]
   ],
   "pivot": [
-    ["pivot.moveField", {"field": "Name", "from": "rows", "to": "columns"}], ["pivot.addField", {"field": "Preis", "area": "values"}], ["pivot.removeField", {"field": "Name"}], ["pivot.filter", {"field": "Name", "selected": ["Eins"]}],
+    ["pivot.moveField", {"field": "Name", "from": "rows", "to": "columns"}], ["pivot.addField", {"field": "Preis", "area": "values"}], ["pivot.removeField", {"field": "Name"}, [["sheets.pivots.data_index", [{"col": 0, "data_field": "Sum of Menge", "items": [], "row": 1, "source_col": "Menge"}], null]]], ["pivot.filter", {"field": "Name", "selected": ["Eins"]}],
     ["pivot.grandTotals", {"mode": "off"}], ["pivot.grandTotals", {"mode": "rows"}], ["pivot.reportLayout", {"layout": "tabular"}], ["pivot.reportLayout", {"layout": "outline"}], ["pivot.sort", {"field": "Name", "order": "desc"}],
     ["pivot.style", {"style": "PivotStyleDark3"}], ["pivot.subtotals", {"mode": "none"}], ["pivot.valueSettings", {"field": "Menge", "func": "average"}], ["pivot.valueSettings", {"field": "Menge", "showAs": "percentOfGrandTotal"}],
-    ["pivot.valueSettings", {"field": "Menge", "showAs": "percentOfColumnTotal"}], ["pivot.changeSource", {"source": "Sheet1!A1:C4"}, ["pivots.source"]], ["insert.pivotChart", {}, ["charts.source", "charts.series.name"]]
+    ["pivot.valueSettings", {"field": "Menge", "showAs": "percentOfColumnTotal"}], ["pivot.changeSource", {"source": "Sheet1!A1:C4"}, [["sheets.pivots.source", "Sheet1!A1:C4", "Sheet1!$A$1:$C$4"]]], ["insert.pivotChart", {}, [["sheets.charts.series.name", "\"Sum of Menge\"", "Sum of Menge"]]]
   ]
 }

@@ -10,6 +10,7 @@ use serde_json::{Value as Json, json};
 
 use crate::Editor;
 use crate::charts::opened;
+use crate::cropped::Cropped;
 use crate::together::{Grid, Lines, differing, followed};
 use crate::window::frame;
 
@@ -190,6 +191,9 @@ impl Editor {
     pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), String> {
         fits(bytes)?;
         let (book, _) = opened(name, bytes, self.password.as_deref())?;
+        if let Some((cropped, _)) = Cropped::of(bytes) {
+            self.cropped.join(cropped);
+        }
         let room = self.room.as_mut().ok_or("no room is open")?;
         let trimmed = self.trimmed;
         let mut held = Alone {
