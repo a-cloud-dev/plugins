@@ -6,7 +6,6 @@ use serde_json::{Value as Json, json};
 
 use crate::equation;
 use crate::language::Language;
-use crate::lists::tiles;
 use crate::window::{Lines, Painter};
 
 const MOST_POINTS: usize = 10_000;
@@ -54,10 +53,7 @@ pub(crate) fn list(painter: &Painter<'_>, rows: &Lines, cols: &Lines) -> Vec<Jso
             "text": text(shape, shape.format.text_color.and_then(|colour| colour.hex(theme))),
         })
     });
-    let slicers = sheet.slicers.iter().map(|slicer| {
-        json!({ "kind": "slicer", "id": slicer.id, "frame": frame(&slicer.anchor, rows, cols), "moves": moves(slicer.anchor.mode), "title": slicer.caption, "columns": slicer.columns, "tiles": tiles(painter.wb, painter.at, slicer, painter.language) })
-    });
-    charts.chain(images).chain(shapes).chain(slicers).collect()
+    charts.chain(images).chain(shapes).collect()
 }
 
 fn facts(chart: &Chart) -> Json {

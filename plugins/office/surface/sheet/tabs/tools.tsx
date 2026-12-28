@@ -1,4 +1,4 @@
-import { BarChart3, Database, Eraser, Expand, Eye, Layers, LayoutTemplate, ListX, Move, PaintBucket, Palette, PanelTop, Plus, RefreshCw, Rows3, Shapes, Sigma, Table, TableProperties, Tag, Trash2, Type, Undo2 } from 'lucide-react'
+import { BarChart3, Database, Eraser, Expand, Eye, Layers, LayoutTemplate, ListX, Move, PaintBucket, Palette, Plus, RefreshCw, Rows3, Shapes, Sigma, Table, TableProperties, Tag, Trash2, Type, Undo2 } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { colourEntry } from '../../ui/look.tsx'
 import { NameBox } from '../../ui/NameBox.tsx'
@@ -27,7 +27,6 @@ export const tableTools = (model: Model, table: Held): Tab => ({
       icon: Table,
       blocks: [
         { stack: [button('ui.pivotTable', ['Summarise with PivotTable', 'Mit PivotTable zusammenfassen'], TableProperties), button('ui.removeDuplicates', ['Remove duplicates', 'Duplikate entfernen'], ListX), button('table.convertToRange', ['Convert to range', 'In Bereich konvertieren'], Undo2)] },
-        { big: button('ui.slicer', ['Insert slicer', 'Datenschnitt einfügen'], PanelTop) },
       ],
     },
     {
@@ -119,7 +118,7 @@ export function objectTools(model: Model): Tab {
       },
     ],
   }
-  return { key: 'objectTools', words: equation ? ['Equation', 'Formel'] : shape ? ['Shape Format', 'Formformat'] : chosen?.kind === 'slicer' ? ['Slicer', 'Datenschnitt'] : ['Picture Format', 'Bildformat'], context: true, groups: [...(shape && thing?.shape !== 'WordArt' ? [looks] : []), arrange(model), size, removal(model)] }
+  return { key: 'objectTools', words: equation ? ['Equation', 'Formel'] : shape ? ['Shape Format', 'Formformat'] : ['Picture Format', 'Bildformat'], context: true, groups: [...(shape && thing?.shape !== 'WordArt' ? [looks] : []), arrange(model), size, removal(model)] }
 }
 
 export const pivotTools = (model: Model): Tab => ({
