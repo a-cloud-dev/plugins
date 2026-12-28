@@ -51,6 +51,11 @@ impl Office {
     }
 
     pub fn allow_sealed(&mut self) {
+        self.app.set_cloud_address("https://cloud.example.com");
+        self.permit_sealed();
+    }
+
+    pub fn permit_sealed(&mut self) {
         let on = acloud::host::SettingValue::Boolean(true);
         self.app.set_setting("sealed_chats", on);
     }

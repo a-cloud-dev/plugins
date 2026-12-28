@@ -65,17 +65,18 @@ function useOpened(desk: SealedDesk | null, state: State, hall: Hall | null, mes
   return count
 }
 
-function useKept(store: SurfaceStore | null, data: TalkData | null) {
+function useKept(store: SurfaceStore | null, data: TalkData | null, isWriting: boolean) {
   const [kind, setKept] = useState<{ room: string; draft: Draft | null; isBetrayed: boolean } | null>(null)
   const room = data?.room ?? ''
   useEffect(() => {
+    setKept(null)
     if (store === null || data === null || data.kind !== 'direct') return
     const read = async () => {
       if (data.encrypted) return { room, draft: await kept<Draft>(store, draftAt(room)), isBetrayed: false }
       return { room, draft: null, isBetrayed: await remembered(store, room) }
     }
     read().then(setKept, () => setKept({ room, draft: null, isBetrayed: false }))
-  }, [store, room, data?.encrypted])
+  }, [store, room, data?.encrypted, isWriting])
   return kind?.room === room ? kind : null
 }
 
@@ -108,7 +109,7 @@ export function useSealed({ surface, call, me, data, isRoom, t, tell }: Asked): 
     if (isOn && state.device !== '') tell('station', state.device)
   }, [isOn, state.device])
   useFresh(desk, state, isOn)
-  const before = useKept(store, data)
+  const before = useKept(store, data, state.stage === 'ready' && state.people.every((one) => one.person === hall?.me || (one.hasIdentity && !one.isOther)))
   const count = useOpened(desk, state, isOn ? hall : null, data?.messages ?? [])
   const read = useMemo(() => (data && room ? readable(data.messages, openedAll) : null), [data, count])
   const canWrite = room?.can_write === true && state.stage === 'ready' && before !== null

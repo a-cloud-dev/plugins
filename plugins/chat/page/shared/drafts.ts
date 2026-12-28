@@ -1,3 +1,5 @@
+import { withEmoji } from './emoji.ts'
+
 type Kept = { text: string; drawn: number }
 
 export type Drafts = Map<string, Kept>
@@ -12,3 +14,5 @@ export function newest(drafts: Drafts, place: string, told: string, drawn: strin
   const own = drafts.get(place)
   return own && Date.parse(drawn) <= own.drawn ? own.text : told
 }
+
+export const draftBeside = (draft: string, waiting: { text: string }[]): string => (waiting.some((one) => one.text === withEmoji(draft.trim())) ? '' : draft)

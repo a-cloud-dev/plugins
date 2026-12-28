@@ -99,6 +99,9 @@ pub fn query(house: &dyn House, me: &Session, ask: &Ask) -> Answered<Value> {
         .map(str::to_owned)
         .collect();
     let mut told = json!({ "device_keys": {}, "master_keys": {}, "self_signing_keys": {}, "user_signing_keys": {}, "failures": {} });
+    for person in &people {
+        told["device_keys"][names::user(person, &server)] = json!({});
+    }
     for ring in house.rings(&people)? {
         let user = names::user(&ring.person, &server);
         told["device_keys"][&user] = devices(&ring, &asked[&user], &server);

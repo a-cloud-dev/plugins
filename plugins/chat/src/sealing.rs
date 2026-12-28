@@ -6,11 +6,10 @@ use acloud::serde_json::{Value, from_slice, json};
 use crate::context::Caller;
 use crate::matrix::wire::{Ask, Carried, Reply};
 use crate::messenger::Details;
+use crate::naming::{self, Home};
 use crate::programs;
 use crate::stations;
 
-const HOME: &str = "cloud.invalid";
-const ADDRESS: &str = "https://cloud.invalid";
 pub const SECRETS: [&str; 5] = [
     "m.secret_storage.",
     "m.cross_signing.master",
@@ -59,38 +58,47 @@ pub struct Keeper {
 }
 
 pub fn keeper(caller: &Caller) -> Result<Option<String>> {
-    Ok(is_permitted()?.then(|| user(&caller.id)))
+    Ok(permitted()?.map(|home| home.user(&caller.id)))
 }
 
-pub fn is_permitted() -> Result<bool> {
-    Ok(Options::load()?.sealed_chats)
+pub fn permitted() -> Result<Option<Home>> {
+    if Options::load()?.sealed_chats {
+        naming::settled()
+    } else {
+        Ok(None)
+    }
 }
 
-pub fn user(person: &str) -> String {
-    format!("@{person}:{HOME}")
+fn home() -> Result<Home> {
+    let known = naming::known()?;
+    let home = if known.is_some() { known } else { permitted()? };
+    home.ok_or_else(Error::not_found)
 }
 
-pub fn sealed(caller: &Caller, details: &Details) -> Option<SealedRoom> {
-    details.room.encrypted.then(|| SealedRoom {
-        me: user(&caller.id),
-        room: format!("!{}:{HOME}", details.room.id),
+pub fn sealed(caller: &Caller, details: &Details) -> Result<Option<SealedRoom>> {
+    if !details.room.encrypted {
+        return Ok(None);
+    }
+    Ok(naming::known()?.map(|home| SealedRoom {
+        me: home.user(&caller.id),
+        room: home.room(&details.room.id),
         can_write: details.can_seal,
         people: details
             .members
             .iter()
             .map(|member| Keeper {
-                id: user(&member.person),
+                id: home.user(&member.person),
                 name: member.name.clone(),
             })
             .collect(),
-    })
+    }))
 }
 
 fn is_plain(part: &str) -> bool {
     !part.is_empty() && !part.contains(['%', '/', '\\', '?', '#']) && part != "." && part != ".."
 }
 
-fn is_open(caller: &Caller, method: &str, path: &str) -> bool {
+fn is_open(me: &str, method: &str, path: &str) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
     if !parts.iter().all(|part| is_plain(part)) {
         return false;
@@ -110,7 +118,7 @@ fn is_open(caller: &Caller, method: &str, path: &str) -> bool {
         | ("GET", ["room_keys", "version" | "keys"])
         | ("POST", ["room_keys", "version"]) => true,
         ("GET" | "PUT", ["user", person, "account_data", kind]) => {
-            *person == user(&caller.id) && SECRETS.iter().any(|known| kind.starts_with(known))
+            *person == me && SECRETS.iter().any(|known| kind.starts_with(known))
         }
         _ => false,
     }
@@ -123,8 +131,8 @@ fn read(reply: &Reply) -> Value {
     }
 }
 
-fn answered(device: &str, ask: &Ask) -> Result<Told> {
-    let reply = programs::answer(ask, device, (HOME, ADDRESS))?;
+fn answered(home: &Home, device: &str, ask: &Ask) -> Result<Told> {
+    let reply = programs::answer(ask, device, (&home.name, &home.address()))?;
     Ok(Told {
         status: reply.status,
         body: read(&reply),
@@ -133,7 +141,8 @@ fn answered(device: &str, ask: &Ask) -> Result<Told> {
 
 pub fn ask(caller: &Caller, wanted: Wanted) -> Result<Told> {
     stations::standing(&caller.id, &wanted.device)?;
-    if !is_open(caller, &wanted.method, &wanted.path) {
+    let home = home()?;
+    if !is_open(&home.user(&caller.id), &wanted.method, &wanted.path) {
         return Err(Error::invalid("problem.state"));
     }
     let ask = Ask {
@@ -147,7 +156,7 @@ pub fn ask(caller: &Caller, wanted: Wanted) -> Result<Told> {
         },
         stored: None,
     };
-    answered(&wanted.device, &ask)
+    answered(&home, &wanted.device, &ask)
 }
 
 #[data]
@@ -162,5 +171,5 @@ pub fn news(caller: &Caller, since: &Since) -> Result<Value> {
     if !stations::arrives(&caller.id, &since.device, &since.label)? {
         return Ok(json!({ "ended": true }));
     }
-    programs::news(&since.device, HOME, (since.taken, &since.rings))
+    programs::news(&since.device, &home()?.name, (since.taken, &since.rings))
 }

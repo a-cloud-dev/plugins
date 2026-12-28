@@ -60,6 +60,12 @@ One change to 37: **no exchange of a password for a token.** Matrix now has OAut
 
 **The proof:** a walk through the page with a word nobody else uses, in message, file, draft, search and a provoked error. Then it is searched for in every request, all tables, the log, the notices, what the app writes about errors, the export of a person's data and the backup. For the ways to write it stands: `tests/suite/open_text.rs` tries each one and searches all tables.
 
+**The name of the cloud.** Every person, room and key carries it (`@7:cloud.example.org`), so it can never change. It is the host of the public address at the moment encrypted chats are first used after the switch, kept in one row of `cloud_name`; from then on only this row counts. Refused, so that nothing is sealed under a name that cannot last: an IP address, a name without a dot, and names that end in `invalid`, `test`, `example`, `localhost` or `local`.
+
+*A port.* Matrix allows one in a name (`host:8443`), and other servers then go straight to that port, for ever. We leave it out: a port belongs to the set-up of today, the name to all keys. Other servers find the cloud under its host at 443 through `/.well-known/matrix/server`; where 443 is taken, an SRV record (`_matrix-fed._tcp`) names any port. Two clouds on one host that differ only in the port would share a name, so they must not both speak to other servers.
+
+If the address changes later, chats, keys and devices go on under the old name. Before other servers are connected, the old host must still answer the well-known request, or the administrator is told that they cannot reach us.
+
 ## 4. Search on the device
 
 An index of words in sealed parts of 5,000 messages, newest first. New messages go into a small open part. It holds numbers, not texts; what is found is fetched sealed and opened. Open chats are searched on the server as today; one list, by time.

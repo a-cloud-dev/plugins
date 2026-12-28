@@ -1,5 +1,5 @@
 {
-  "migration": 18,
+  "migration": 19,
   "floor": 7,
   "tables": [
     {
@@ -251,6 +251,35 @@
         },
         {
           "name": "changed_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "cloud_name",
+      "columns": [
+        {
+          "name": "only",
+          "type": "bool",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "since",
           "type": "timestamp",
           "nullable": false,
           "unique": false,

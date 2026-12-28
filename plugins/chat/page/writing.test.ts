@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { tokensOf } from '../surface/talk/coloured.ts'
 import { hasMarks, partsOf } from '../surface/talk/markup.ts'
-import { keep, newest, writtenIn, type Drafts } from './shared/drafts.ts'
+import { draftBeside, keep, newest, writtenIn, type Drafts } from './shared/drafts.ts'
 import { draftOf, draftParts, withSubject } from './shared/feed.ts'
 import { listingOf } from './shared/languages.ts'
 import { plainOf } from './shared/plain.ts'
@@ -65,4 +65,9 @@ test('a page drawn before does not bring an older draft back, a page drawn later
   expect(newest(drafts, harbour, 'from the phone', later)).toBe('from the phone')
   keep(drafts, harbour, '', later)
   expect(newest(drafts, harbour, 'from the phone', later)).toBe('')
+})
+
+test('words that wait to be sent again do not stand in the writing line as well', () => {
+  expect(draftBeside('Hello :smile: ', [{ text: 'Hello 😄' }])).toBe('')
+  expect(draftBeside('Something else', [{ text: 'Hello' }])).toBe('Something else')
 })

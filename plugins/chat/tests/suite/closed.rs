@@ -32,7 +32,7 @@ fn news(office: &mut Office, device: &str, more: &Value) -> Value {
 }
 
 fn locks(office: &mut Office, person: &str, device: &str) {
-    let user = format!("@{person}:cloud.invalid");
+    let user = format!("@{person}:cloud.example.com");
     let keys = json!({"device_keys": {"user_id": user, "device_id": device, "algorithms": [], "keys": {}, "signatures": {}}});
     office.be(person);
     news(office, device, &json!({}));
@@ -55,10 +55,10 @@ fn an_encrypted_chat_stands_beside_the_open_one() {
     assert_eq!(shown["room"]["encrypted"], true);
     assert_eq!(shown["head"]["can_send"], false);
     let lock = &shown["head"]["sealed"];
-    assert_eq!(lock["me"], "@ben:cloud.invalid");
+    assert_eq!(lock["me"], "@ben:cloud.example.com");
     assert_eq!(lock["people"].as_array().expect("people").len(), 2);
     let room = closed.trim_start_matches("/c/");
-    assert_eq!(lock["room"], format!("!{room}:cloud.invalid"));
+    assert_eq!(lock["room"], format!("!{room}:cloud.example.com"));
     assert_eq!(office.props(&open)["head"]["sealed"], Value::Null);
 }
 
@@ -71,7 +71,10 @@ fn only_where_it_is_permitted_and_with_one_other_person() {
     let way = way.trim_end_matches('/');
     assert_eq!(office.props(way)["frame"]["sealing"], Value::Null);
     office.allow_sealed();
-    assert_eq!(office.props(way)["frame"]["sealing"], "@ada:cloud.invalid");
+    assert_eq!(
+        office.props(way)["frame"]["sealing"],
+        "@ada:cloud.example.com"
+    );
     for people in [json!(["ben", "cleo"]), json!(["ada"])] {
         assert_eq!(refused(&office.post("/talk", wanted(people))), 422);
     }
@@ -128,10 +131,10 @@ fn the_way_for_keys_is_no_way_for_anything_else() {
         "GET sync",
         "GET joined_rooms",
         "POST logout/all",
-        "PUT user/@ada:cloud.invalid/account_data/m.direct",
+        "PUT user/@ada:cloud.example.com/account_data/m.direct",
         "GET keys/../joined_rooms",
         "GET keys%2F..%2Fsync",
-        "PUT rooms/!x:cloud.invalid/send/m.room.message/one",
+        "PUT rooms/!x:cloud.example.com/send/m.room.message/one",
         "DELETE room_keys/version/1",
     ] {
         let (method, path) = line.split_once(' ').expect("a line");
@@ -159,20 +162,20 @@ fn news_name_who_changed_and_what_waits_until_it_is_taken() {
     let first = news(&mut office, DEVICE, &json!({}));
     assert_eq!(
         first["changed"],
-        json!(["@ada:cloud.invalid", "@ben:cloud.invalid"])
+        json!(["@ada:cloud.example.com", "@ben:cloud.example.com"])
     );
     let rings = first["rings"].clone();
     let calm = news(&mut office, DEVICE, &json!({"rings": rings}));
     assert_eq!(calm["changed"], json!([]));
 
     locks(&mut office, "ben", "PAGEBBBBBBBB");
-    let post = json!({"messages": {"@ada:cloud.invalid": {DEVICE: {"word": "hello"}}}});
+    let post = json!({"messages": {"@ada:cloud.example.com": {DEVICE: {"word": "hello"}}}});
     let line = "PUT sendToDevice/m.room.encrypted/one";
     asks(&mut office, "PAGEBBBBBBBB", line, &post);
     office.be("ada");
     for _ in 0..2 {
         let heard = news(&mut office, DEVICE, &json!({"rings": rings}));
-        assert_eq!(heard["changed"], json!(["@ben:cloud.invalid"]));
+        assert_eq!(heard["changed"], json!(["@ben:cloud.example.com"]));
         assert_eq!(heard["toDevice"][0]["content"]["word"], "hello");
     }
     let next = news(&mut office, DEVICE, &json!({}))["taken"].clone();
@@ -211,9 +214,16 @@ fn a_removed_device_is_told_and_gets_nothing_any_more() {
     let ask = json!({"device": DEVICE, "method": "POST", "path": "keys/query", "body": {}});
     assert_eq!(refused(&office.post("/sealed/ask", ask)), 422);
 
-    let query = json!({"device_keys": {"@ada:cloud.invalid": []}});
+    let query =
+        json!({"device_keys": {"@ada:cloud.example.com": [], "@cleo:cloud.example.com": []}});
     let left = asks(&mut office, "PAGEOTHERONE", "POST keys/query", &query);
-    let left = &left["body"]["device_keys"]["@ada:cloud.invalid"];
+    let without = &left["body"]["device_keys"]["@cleo:cloud.example.com"];
+    assert_eq!(
+        *without,
+        json!({}),
+        "an unanswered person is asked for again"
+    );
+    let left = &left["body"]["device_keys"]["@ada:cloud.example.com"];
     assert_eq!(left.as_object().expect("devices").len(), 1);
 }
 
@@ -222,7 +232,7 @@ fn who_lost_everything_can_begin_anew_and_others_see_it() {
     let mut office = permitted();
     sealed(&mut office, "ben");
     locks(&mut office, "ada", DEVICE);
-    let user = "@ada:cloud.invalid";
+    let user = "@ada:cloud.example.com";
     let key = |id: &str| json!({"master_key": {"user_id": user, "usage": ["master"], "keys": {format!("ed25519:{id}"): id}}});
     let line = "POST keys/device_signing/upload";
     assert_eq!(asks(&mut office, DEVICE, line, &key("one"))["status"], 200);
@@ -238,4 +248,21 @@ fn who_lost_everything_can_begin_anew_and_others_see_it() {
     assert_eq!(found["master_keys"][user]["keys"]["ed25519:two"], "two");
     let devices = found["device_keys"][user].as_object().expect("devices");
     assert_eq!(devices.len(), 1);
+}
+
+#[test]
+fn keys_belong_to_the_first_lasting_address_for_ever() {
+    let mut office = Office::start();
+    let sealing = |office: &mut Office| office.props("/people")["frame"]["sealing"].clone();
+    office.permit_sealed();
+    for address in ["http://127.0.0.1:8080", "https://cloud.example.test"] {
+        office.app.set_cloud_address(address);
+        assert_eq!(sealing(&mut office), Value::Null);
+    }
+    office
+        .app
+        .set_cloud_address("https://First.example.org:8443");
+    assert_eq!(sealing(&mut office), "@ada:first.example.org");
+    office.app.set_cloud_address("https://second.example.org");
+    assert_eq!(sealing(&mut office), "@ada:first.example.org");
 }

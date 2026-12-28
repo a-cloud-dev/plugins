@@ -287,7 +287,7 @@ fn head(caller: &Caller, details: &Details, draft: String) -> Result<RoomHead> {
         latest: details.room.latest.as_ref().map(|entry| entry.id.clone()),
         flagged,
         tags: tags::of_room(caller, room)?,
-        sealed: sealing::sealed(caller, details),
+        sealed: sealing::sealed(caller, details)?,
     })
 }
 

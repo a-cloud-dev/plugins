@@ -174,7 +174,7 @@ pub fn talk_to(caller: &Caller, wanted: Talking) -> Result<String> {
     if people.is_empty() {
         return Err(Error::invalid("problem.nobody"));
     }
-    if wanted.sealed && !sealing::is_permitted()? {
+    if wanted.sealed && sealing::permitted()?.is_none() {
         return Err(Error::denied());
     }
     people.retain(|person| *person != caller.id);

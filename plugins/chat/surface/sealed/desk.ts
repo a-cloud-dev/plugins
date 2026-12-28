@@ -36,6 +36,7 @@ export class SealedDesk {
   private keys: Keys | null = null
   private post: Post
   private last: Promise<unknown> = Promise.resolve()
+  private beside: string[] = []
   private readonly heard = new Set<() => void>()
 
   constructor(
@@ -151,6 +152,7 @@ export class SealedDesk {
     await this.inTurn(async (keys) => {
       await this.looks(keys)
       await this.meets(keys)
+      if (this.beside.length > 0) await this.asksAfter(keys, this.beside)
     }).catch((error: unknown) => {
       if (codeOf(error) !== 'offline') this.tell({ stage: 'broken', why: codeOf(error) })
     })
@@ -169,6 +171,7 @@ export class SealedDesk {
 
   enters({ room, people }: Hall): Promise<void> {
     return this.inTurn(async (keys) => {
+      this.beside = people
       await remembers(this.around.store, room)
       await this.asksAfter(keys, people)
     })
@@ -179,7 +182,8 @@ export class SealedDesk {
       if (this.state.stage !== 'ready') throw new Refused('stranger')
       await this.looks(keys)
       await this.asksAfter(keys, people)
-      await this.post.untilNone(() => keys.prepares(room, people).then((told) => this.post.sends(keys, told)))
+      const isPrepared = await this.post.untilNone(() => keys.prepares(room, people).then((told) => this.post.sends(keys, told)))
+      if (!isPrepared) throw new Refused('library')
       const sealed: unknown = JSON.parse(await keys.seals(room, people, 'm.room.message', JSON.stringify(content)))
       const { event_id } = await this.post.wants<{ event_id: string }>('PUT', `rooms/${room}/send/m.room.encrypted/${key}`, sealed)
       await this.savesMore(keys)

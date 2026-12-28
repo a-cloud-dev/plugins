@@ -25,6 +25,7 @@ mod members;
 mod mentions;
 mod messages;
 mod messenger;
+mod naming;
 mod notices;
 mod origins;
 mod passing;

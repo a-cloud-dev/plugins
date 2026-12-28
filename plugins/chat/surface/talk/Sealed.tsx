@@ -88,6 +88,7 @@ export function Before({ children }: { children: ReactNode }) {
   const name = useName()
   const named = (key: string) => t(key).replaceAll('{name}', name)
   if (isBetrayed) return <Note isAlert title={t('sealed.betrayed.title')}>{named('sealed.betrayed.about')}</Note>
+  if (data.encrypted && hall === null) return <Note isAlert title={t('sealed.broken')}>{t('sealed.unloaded')}</Note>
   if (hall === null) return children
   if (state.stage === 'opening') return <Note>{t('sealed.opening')}</Note>
   if (state.stage === 'broken') return <Note isAlert title={t('sealed.broken')} does={state.why === 'store' ? null : <Press label={t('sealed.again')} onPress={async () => desk?.begin()} />}>{UNLOADED.has(state.why) ? t('sealed.unloaded') : reasonOf({ code: state.why }, t)}</Note>
