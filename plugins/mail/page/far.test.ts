@@ -2,12 +2,12 @@ import type { Reply, Visit } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import type { Row } from './shared/types.ts'
 import { answered, type Kept } from './state/useListing.ts'
-import { frame, mail, open, row } from './testkit.ts'
+import { NOTHING, frame, mail, open, row } from './testkit.ts'
 
 type Shown = { order: string[]; rows: { id: string; unread: boolean }[]; current: string; stand: { id: string; top: number } | null }
 
 const away = { ...frame, away: true }
-const view = { frame: away, place: 'all', query: '', searched: [], marked: [], unread: false, tabs: [], list: { rows: [row('5', 'Boat keys')], next: 'later' }, open: null, gone: false, compose: '' }
+const view = { frame: away, place: 'all', query: '', searched: [], marked: NOTHING, unread: false, tabs: [], list: { rows: [row('5', 'Boat keys')], next: 'later' }, open: null, gone: false, compose: '' }
 const data = (changes: object = {}) => JSON.parse(JSON.stringify({ ...view, ...changes }))
 const absence = { enabled: false, subject: '', text: '', start: null, end: null, known: false }
 const done = { id: 3, name: 'All mail.mbox', state: 'done', size: 900, before: 0, part: 100, last: true, added: 2000, known: 0, broken: 0, made_at: '2026-12-24T08:00:00Z' }

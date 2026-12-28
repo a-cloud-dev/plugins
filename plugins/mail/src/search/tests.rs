@@ -77,12 +77,16 @@ fn days_are_read_in_both_orders() {
 
 #[test]
 fn words_that_are_looked_for_are_marked_and_unwanted_ones_are_not() {
-    let marked = |text: &str| super::marked(&parse(text));
-    assert_eq!(marked("Boat \"red keys\" -shed"), ["boat", "red keys"]);
-    assert_eq!(
-        marked("von:Lena is:unread larger:2m boat boat"),
-        ["lena", "boat"]
-    );
-    assert_eq!(marked("{tea coffee} in:trash"), ["tea", "coffee"]);
-    assert!(marked("\"\"").is_empty());
+    let text = |asked: &str| super::marked(&parse(asked)).text;
+    assert_eq!(text("Boat \"red keys\" -shed boat"), ["boat", "red keys"]);
+    assert_eq!(text("{tea coffee} in:trash larger:2m"), ["tea", "coffee"]);
+    assert!(text("\"\"").is_empty());
+}
+
+#[test]
+fn what_is_asked_of_one_place_is_marked_only_there() {
+    let marks = super::marked(&parse("subject:(berth plan) von:Lena cc:jonas boat"));
+    assert_eq!(marks.text, ["boat"]);
+    assert_eq!(marks.subject, ["berth", "plan", "boat"]);
+    assert_eq!(marks.people, ["lena", "jonas", "boat"]);
 }

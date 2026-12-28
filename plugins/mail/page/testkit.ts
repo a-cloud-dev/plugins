@@ -1,6 +1,7 @@
 import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
 import './index.tsx'
 
+export const NOTHING = { text: [], subject: [], people: [] }
 export const folder = (id: string, kind: string, name = '', unread = 0) => ({ id, kind, name, total: 4, unread })
 export const frame = {
   person: '1',
@@ -26,5 +27,5 @@ export const message = { id: 'm5', from: lena, to: [ada, tom], cc: [], mine: fal
 export const open = { id: '5', subject: 'Boat keys', labels: [], category: 'primary', messages: [message], hidden: 0, muted: false, until: null, inbox: true, away: null, with_files: false }
 
 export const mail = (changes: object = {}, answer?: (visit: Visit) => Reply, locale = 'en', remembered: Record<string, string> = {}) =>
-  openPage({ view: 'Mail', data: JSON.parse(JSON.stringify({ frame, place: 'inbox', query: '', searched: ['harbour'], marked: [], unread: false, tabs: [], list, open: null, gone: false, compose: '', ...changes })), visit: answer, locale, remembered })
+  openPage({ view: 'Mail', data: JSON.parse(JSON.stringify({ frame, place: 'inbox', query: '', searched: ['harbour'], marked: NOTHING, unread: false, tabs: [], list, open: null, gone: false, compose: '', ...changes })), visit: answer, locale, remembered })
 export const found = (visits: Visit[], path: string) => visits.filter((visit) => visit.path === path && visit.method === 'post')

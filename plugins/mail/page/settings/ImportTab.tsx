@@ -28,7 +28,7 @@ function One({ row, isActive, teller, here, onDrop }: Pick<TabProps, 'teller' | 
   const isHalted = HALTED.includes(row.state)
   return (
     <Stack gap={1}>
-      <Row gap={3}>
+      <Row gap={3} wrap>
         <Stack gap={0}>
           <Text>{row.name}</Text>
           <Text tone={isHalted ? 'danger' : 'muted'} size="small">{told(t, row, isActive)}</Text>
