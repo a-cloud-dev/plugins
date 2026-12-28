@@ -3,7 +3,7 @@ import { Key } from './key.tsx'
 import { useAct, useTurn } from './act.ts'
 import { get, patch, post } from './generated.ts'
 import type { IssueProps } from './issue.tsx'
-import { PRIORITIES, useText } from './model.ts'
+import { assignable, PRIORITIES, useText } from './model.ts'
 import { useOffers } from './offers.ts'
 import { usePicks } from './picks.ts'
 
@@ -22,7 +22,7 @@ function Ask({ asking, data, onChoose, onClose }: Pick<IssueProps, 'data'> & { a
   const { labels } = usePicks(issue.id, asking === 'labels')
   const options = {
     status: () => config.statuses.filter((status) => transitions.some((transition) => transition.toStatusId === status.id)).map((status) => ({ id: String(status.id), label: status.name })),
-    assignee: () => [{ id: NOBODY, label: t('prj.unassigned') }, ...people.map((person) => ({ id: person.id, label: person.name }))],
+    assignee: () => [{ id: NOBODY, label: t('prj.unassigned') }, ...assignable(people, data.me).map((person) => ({ id: person.id, label: person.name }))],
     labels: () => [...new Set([...issue.labels, ...labels])].slice(0, MOST).map((name) => ({ id: name, label: issue.labels.includes(name) ? `✓ ${name}` : name })),
     priority: () => PRIORITIES.map((entry) => ({ id: String(entry.value), label: t(entry.key) })),
   }

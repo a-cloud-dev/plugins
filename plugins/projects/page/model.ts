@@ -170,6 +170,8 @@ export function usualType<T extends { name: string; level: number }>(types: T[])
   return types[0]?.level === 1 ? types[0] : (standard.find((type) => ['Task', 'Aufgabe'].includes(type.name)) ?? standard[0] ?? types[0])
 }
 
+export const assignable = <T extends { id: string }>(people: readonly T[], me: string): T[] => [...people.filter((person) => person.id === me), ...people.filter((person) => person.id !== me)]
+
 export const may = (project: ProjectView, right: keyof Rights): boolean => project.role >= project.rights[right]
 
 const NEAR_DAYS = 2
