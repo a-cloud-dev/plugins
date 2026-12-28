@@ -20,6 +20,7 @@ const REASONS: readonly (readonly [start: string, words: Words])[] = [
   ['The name that you entered', ['This name does not work: start with a letter and use no spaces.', 'Dieser Name geht nicht: Beginne mit einem Buchstaben und verwende keine Leerzeichen.']],
   ["The name isn't valid", ['This name does not work.', 'Dieser Name geht nicht.']],
   ['The name entered already exists', ['This name is taken. Choose another one.', 'Diesen Namen gibt es schon. Wähle einen anderen.']],
+  ['The place for the sparklines', ['The location needs one cell for each row or column of the data, side by side in one row or column.', 'Der Positionsbereich braucht für jede Zeile oder Spalte der Daten eine Zelle, nebeneinander in einer Zeile oder Spalte.']],
   ["Reference isn't valid", ['There is no such area. Write it like B2:D8.', 'Diesen Bereich gibt es nicht. Schreibe ihn wie B2:D8.']],
   ["The reference isn't valid", ['Choose a cell in a list with headings.', 'Wähle eine Zelle in einer Liste mit Überschriften.']],
   ['Input cell reference', ['Name one cell, like B2.', 'Nenne eine einzelne Zelle, wie B2.']],

@@ -6,12 +6,13 @@ use gridcraft_engine::model::{Anchor, Chart, Sheet, Workbook};
 use crate::cropped::Cropped;
 use crate::filters;
 use crate::sources::found;
+use crate::sparks::Looks;
 
 pub fn opened(
     name: &str,
     bytes: &[u8],
     password: Option<&str>,
-) -> Result<(Workbook, Vec<String>), String> {
+) -> Result<(Workbook, Vec<String>, Looks), String> {
     let shown = Cropped::of(bytes);
     let bytes = shown.as_ref().map_or(bytes, |(_, shown)| shown);
     let (mut book, warnings) =
@@ -25,7 +26,8 @@ pub fn opened(
         }
     }
     filters::opened(&mut book);
-    Ok((book, warnings))
+    let looks = Looks::of(&mut book, bytes);
+    Ok((book, warnings, looks))
 }
 
 fn settle(sheet: &mut Sheet) {

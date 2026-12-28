@@ -29,7 +29,7 @@ pub(crate) struct Cropped {
     wholes: BTreeMap<Vec<u8>, Whole>,
 }
 
-fn attribute<'a>(text: &'a str, name: &str) -> Option<(usize, &'a str)> {
+pub(crate) fn attribute<'a>(text: &'a str, name: &str) -> Option<(usize, &'a str)> {
     text.match_indices(name).find_map(|(at, _)| {
         if !text[..at].ends_with(char::is_whitespace) {
             return None;
@@ -122,7 +122,7 @@ fn relations(drawing: &str) -> String {
     drawing.replacen("xl/drawings/", "xl/drawings/_rels/", 1) + ".rels"
 }
 
-fn target(relations: &str, id: &str) -> Option<String> {
+pub(crate) fn target(relations: &str, id: &str) -> Option<String> {
     let mut all = relations.split("<Relationship").skip(1);
     let own = all.find(|one| attribute(one, "Id").is_some_and(|(_, own)| own == id))?;
     let (_, target) = attribute(own, "Target")?;

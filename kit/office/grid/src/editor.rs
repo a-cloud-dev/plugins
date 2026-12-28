@@ -23,6 +23,7 @@ use crate::plain::Plain;
 use crate::proof::MEND;
 use crate::reason::WHY;
 use crate::remark::{HELD, HOLD, Kept, REMARK};
+use crate::sparks::{self, Looks};
 use crate::steps::{ABOVE, HOME, Row, STEP};
 use crate::together::Grid;
 use crate::unlocked::unlocked;
@@ -86,6 +87,7 @@ pub struct Editor {
     pub(crate) row: Option<Row>,
     pub(crate) theme: Option<Theme>,
     pub(crate) cropped: Cropped,
+    pub(crate) looks: Looks,
     pub(crate) paper: Option<Paper>,
     pub(crate) source: Option<Source>,
     pub(crate) room: Option<Room<Grid>>,
@@ -101,7 +103,8 @@ impl Editor {
         let bytes = &*unlocked(bytes, password);
         let plain = Plain::read(name, bytes)?;
         let given = plain.as_ref().map(Plain::for_the_engine).transpose()?;
-        let (mut workbook, warnings) = opened(name, given.as_deref().unwrap_or(bytes), password)?;
+        let (mut workbook, warnings, looks) =
+            opened(name, given.as_deref().unwrap_or(bytes), password)?;
         let source = plain.map(|plain| Source::new(name, plain, &mut workbook));
         let mut session = Session::new();
         session.add_document(DocState::from_saved(
@@ -125,6 +128,7 @@ impl Editor {
             row: None,
             theme: Theme::of(bytes),
             cropped: Cropped::of(bytes).unwrap_or_default().0,
+            looks,
             paper: None,
             source,
             room: None,
@@ -224,6 +228,7 @@ impl Editor {
             STEP => self.step(params["then"].as_str().unwrap_or_default())?,
             HOME => self.home(&params)?,
             COMPRESS => self.compress(&params)?,
+            _ if sparks::COMMANDS.contains(&id) => self.sparklines(id, &params)?,
             "edit.paste" => self.paste(params)?,
             _ => return self.apply(id, params),
         };

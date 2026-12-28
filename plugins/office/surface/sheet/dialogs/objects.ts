@@ -1,6 +1,7 @@
 import { compressing } from '../../ui/compress.ts'
 import { CHART_KINDS, type ChartKind } from '../charts.ts'
 import type { Model } from '../model.ts'
+import { areaName } from '../names.ts'
 import { choice, firstArea, region, same, selected, send, sheetNow, text, said, type Choices, type Make } from './send.ts'
 
 const things = ({ state }: Model) => state.window?.objects.find(({ kind, id }) => kind === state.chosen?.kind && id === state.chosen.id)
@@ -39,14 +40,26 @@ const moveChart: Make = (model) => {
   return { words: ['Move chart', 'Diagramm verschieben'], submit: ['Move', 'Verschieben'], start: { sheet: others[0] ?? '' }, fields: [choice('sheet', ['To sheet', 'In Blatt'], same(others))], done: ({ sheet }) => send(model, 'chart.move', { chart: model.state.chosen?.id, sheet }) }
 }
 
+const SPARKLINE_FIELDS = [text('range', ['Data range', 'Datenbereich']), text('location', ['Location', 'Positionsbereich'])]
+
 const sparkline: Make = (model, params) => {
   const [top = 0, , bottom = 0, right = 0] = model.state.view.ranges[0] ?? []
-  const beside = String.fromCharCode(65 + Math.min(25, right + 1))
   return {
     words: ['Create sparklines', 'Sparklines erstellen'],
-    start: { range: firstArea(model), location: top === bottom ? `${beside}${top + 1}` : `${beside}${top + 1}:${beside}${bottom + 1}` },
-    fields: [text('range', ['Data range', 'Datenbereich']), text('location', ['Location', 'Positionsbereich'])],
+    start: { range: firstArea(model), location: areaName([top, right + 1, bottom, right + 1]) },
+    fields: SPARKLINE_FIELDS,
     done: (values) => send(model, 'insert.sparkline', { ...values, type: params?.type ?? 'line' }),
+  }
+}
+
+const sparklineData: Make = (model) => {
+  const { spark } = model.state.status
+  if (!spark) return null
+  return {
+    words: ['Edit sparklines', 'Sparklines bearbeiten'],
+    start: { range: spark.range ?? '', location: spark.location ?? '' },
+    fields: SPARKLINE_FIELDS,
+    done: (values) => send(model, 'sparkline.change', values),
   }
 }
 
@@ -99,4 +112,4 @@ const accessibility: Make = async (model) => {
 
 const compress: Make = ({ session, state }) => compressing(session, { id: state.chosen?.id })
 
-export const objectDialogs: Readonly<Record<string, Make>> = { chartType, chartData, moveChart, sparkline, pivotTable, pivotChart, pivotSource, accessibility, compress }
+export const objectDialogs: Readonly<Record<string, Make>> = { chartType, chartData, moveChart, sparkline, sparklineData, pivotTable, pivotChart, pivotSource, accessibility, compress }

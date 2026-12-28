@@ -133,6 +133,7 @@ impl Editor {
                 self.language,
                 &mut CfCache::new(),
                 (rows, cols),
+                &self.looks,
             )
         })
     }

@@ -192,7 +192,8 @@ impl Editor {
     pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), String> {
         fits(bytes)?;
         let bytes = &*unlocked(bytes, self.password.as_deref());
-        let (book, _) = opened(name, bytes, self.password.as_deref())?;
+        let (book, _, looks) = opened(name, bytes, self.password.as_deref())?;
+        self.looks.join(looks);
         if let Some((cropped, _)) = Cropped::of(bytes) {
             self.cropped.join(cropped);
         }

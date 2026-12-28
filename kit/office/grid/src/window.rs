@@ -13,6 +13,7 @@ use crate::lists::outline;
 use crate::look::{Look, Styles, described, hex, look};
 use crate::objects;
 use crate::paper::Paper;
+use crate::sparks::{Looks, sparkline};
 
 const MAX_ROWS: u32 = 1_048_576;
 const MAX_COLS: u32 = 16_384;
@@ -92,6 +93,7 @@ pub(crate) struct Painter<'a> {
     pub sheet: &'a Sheet,
     pub language: Language,
     pub cf: &'a mut CfCache,
+    pub looks: &'a Looks,
     styles: Styles,
 }
 
@@ -102,6 +104,7 @@ pub(crate) fn window(
     cf: &mut CfCache,
     place: Place,
     paper: Option<&Paper>,
+    looks: &Looks,
 ) -> Json {
     let Some(sheet) = wb.sheet(at) else {
         return Json::Null;
@@ -110,7 +113,7 @@ pub(crate) fn window(
     let (rows, cols) = axes(sheet, paper);
     let rows = Lines::new(rows, frozen.0, place.y, place.height);
     let cols = Lines::new(cols, frozen.1, place.x, place.width);
-    let mut drawn = drawn((wb, at, sheet), language, cf, &rows, &cols);
+    let mut drawn = drawn((wb, at, sheet), language, cf, (&rows, &cols), looks);
     drawn["place"] = json!([place.x, place.y, place.width, place.height]);
     drawn["frozen"] = json!([still(&rows, frozen.0), still(&cols, frozen.1)]);
     drawn["outline"] = outline(sheet);
@@ -123,13 +126,14 @@ pub(crate) fn sheet_part(
     language: Language,
     cf: &mut CfCache,
     (rows, cols): ([u32; 4], [u32; 4]),
+    looks: &Looks,
 ) -> Json {
     let Some(sheet) = wb.sheet(at) else {
         return Json::Null;
     };
     let axes = axes(sheet, None);
     let (rows, cols) = (Lines::between(axes.0, rows), Lines::between(axes.1, cols));
-    drawn((wb, at, sheet), language, cf, &rows, &cols)
+    drawn((wb, at, sheet), language, cf, (&rows, &cols), looks)
 }
 
 pub(crate) fn indexes(sheet: &Sheet) -> (LineIndex, LineIndex) {
@@ -155,8 +159,8 @@ fn drawn(
     (wb, at, sheet): (&Workbook, usize, &Sheet),
     language: Language,
     cf: &mut CfCache,
-    rows: &Lines,
-    cols: &Lines,
+    (rows, cols): (&Lines, &Lines),
+    looks: &Looks,
 ) -> Json {
     let mut painter = Painter {
         wb,
@@ -164,6 +168,7 @@ fn drawn(
         sheet,
         language,
         cf,
+        looks,
         styles: Styles::default(),
     };
     let merges = merges(sheet, rows, cols);
@@ -323,7 +328,7 @@ impl Painter<'_> {
             let at = shown.text.get(..at).map_or(0, |text| text.chars().count());
             extra.insert("repeat".into(), json!([filler, at]));
         }
-        if let Some(line) = objects::sparkline(self, cell, width) {
+        if let Some(line) = sparkline(self, cell, width) {
             extra.insert("spark".into(), line);
         }
         if extra.is_empty() {

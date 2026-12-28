@@ -5,6 +5,7 @@ use serde_json::{Value as Json, json};
 
 use crate::editor::Editor;
 use crate::look::{described, look};
+use crate::sparks;
 use crate::window::{frame, window};
 
 const LAST_ROW: u32 = 1_048_575;
@@ -84,6 +85,7 @@ impl Editor {
                 &mut rules,
                 self.place,
                 self.paper.as_ref(),
+                &self.looks,
             )
         });
         self.rules = rules;
@@ -191,6 +193,7 @@ impl Editor {
                 .iter()
                 .find(|pivot| pivot.last_range.is_some_and(|range| range.contains(active)))
                 .map(|pivot| &pivot.name),
+            "spark": sparks::told(sheet, active, &wb.theme),
             "filter": sheet.autofilter.is_some(),
             "frozen": sheet.freeze.is_some(),
             "protected": sheet.is_protected(),

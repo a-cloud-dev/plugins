@@ -29,6 +29,7 @@ const FIRST: SheetState = {
     frozen: false,
     view: 'normal',
     pivot: null,
+    spark: null,
     protected: false,
     gridlines: true,
     headings: true,

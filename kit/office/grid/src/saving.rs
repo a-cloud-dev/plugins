@@ -19,7 +19,7 @@ impl Editor {
 
     pub(crate) fn save_of(&self, book: &Workbook, name: &str) -> Result<Vec<u8>, String> {
         let saved = save_bytes(book, name).map_err(|error| error.to_string())?;
-        let saved = self.cropped.back_in(saved);
+        let saved = self.looks.back_in(self.cropped.back_in(saved), book);
         Ok(match &self.theme {
             Some(theme) => theme.back_in(saved),
             None => saved,

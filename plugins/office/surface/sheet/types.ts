@@ -150,6 +150,19 @@ export type Table = {
   range: Area
 }
 
+export type Spark = {
+  type: 'line' | 'column' | 'winLoss'
+  color: string | null
+  markers: boolean
+  high: boolean
+  low: boolean
+  first: boolean
+  last: boolean
+  negative: boolean
+  range: string | null
+  location: string | null
+}
+
 export type Status = {
   stats: { count: number; numeric: number; average: string | null; sum: string | null; least: string | null; most: string | null }
   look: Style
@@ -159,6 +172,7 @@ export type Status = {
   frozen: boolean
   view: 'normal' | 'pageLayout' | 'pageBreakPreview'
   pivot: string | null
+  spark: Spark | null
   protected: boolean
   gridlines: boolean
   headings: boolean
