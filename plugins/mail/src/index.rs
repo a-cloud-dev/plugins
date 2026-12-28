@@ -23,6 +23,7 @@ const LARGEST_FILE: u64 = 1024 * 1024;
 pub struct Hit {
     pub message: String,
     pub talk: String,
+    pub piece: String,
 }
 
 #[data]
@@ -42,6 +43,7 @@ pub fn find(person: &str, words: &str) -> Result<Vec<Hit>> {
         Some(Hit {
             message: hit.id,
             talk: talk.to_owned(),
+            piece: hit.snippet,
         })
     });
     Ok(hits.collect())

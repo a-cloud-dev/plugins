@@ -4,12 +4,20 @@ use std::collections::{HashMap, HashSet};
 use acloud::prelude::*;
 
 use super::parse::{Expr, Term};
+use crate::doc;
 use crate::index::{self, Hit};
 use crate::labels::{self, LabelRow};
 use crate::listing::Sight;
 use crate::mailbox::{self, Head, Kind};
 
 const MOST_LETTERS: usize = 40;
+
+#[derive(PartialEq)]
+enum Told {
+    Start,
+    Piece,
+    Quoted,
+}
 
 pub struct Judge<'a> {
     pub sight: &'a Sight<'a>,
@@ -18,6 +26,7 @@ pub struct Judge<'a> {
     now: i64,
     bodies: RefCell<HashMap<String, HashSet<String>>>,
     files: RefCell<HashMap<String, Vec<String>>>,
+    pieces: RefCell<HashMap<String, String>>,
 }
 
 fn has(text: &str, wanted: &str) -> bool {
@@ -49,6 +58,7 @@ impl<'a> Judge<'a> {
             now: Timestamp::now().unix_seconds(),
             bodies: RefCell::default(),
             files: RefCell::default(),
+            pieces: RefCell::default(),
         }
     }
 
@@ -124,6 +134,47 @@ impl<'a> Judge<'a> {
     fn remember(&self, words: &str, hits: &[Hit]) {
         let ids = hits.iter().map(|hit| hit.message.clone()).collect();
         self.bodies.borrow_mut().insert(words.to_owned(), ids);
+        let pieces = hits.iter().filter(|hit| !hit.piece.trim().is_empty());
+        let pieces = pieces.map(|hit| (hit.message.clone(), hit.piece.clone()));
+        self.pieces.borrow_mut().extend(pieces);
+    }
+
+    pub fn telling<'h>(&self, fits: &[&'h Head], words: &[String]) -> Option<(&'h Head, String)> {
+        let pieces = self.pieces.borrow();
+        let mut best: Option<((usize, bool), &Head, String)> = None;
+        for head in fits {
+            let piece = pieces.get(&head.id).map(|piece| format!("… {piece}"));
+            let texts = [
+                (Told::Start, Some(doc::lead(&head.preview).to_owned())),
+                (Told::Piece, piece),
+                (Told::Quoted, Some(head.preview.clone())),
+            ];
+            for (told, text) in texts {
+                let Some(text) = text else { continue };
+                let shown = [
+                    &head.subject,
+                    &head.sender,
+                    &head.address,
+                    &head.recipients,
+                    &head.copies,
+                    &text,
+                ];
+                let seen = words.iter().filter(|word| {
+                    let word = word.to_lowercase();
+                    shown.iter().any(|text| has(text, &word))
+                });
+                let seen = seen.count();
+                let wanted = match seen == words.len() {
+                    true => Told::Start,
+                    false => Told::Piece,
+                };
+                let rank = (seen, told == wanted);
+                if best.as_ref().is_none_or(|(most, _, _)| rank > *most) {
+                    best = Some((rank, head, text));
+                }
+            }
+        }
+        best.map(|(_, head, text)| (head, text))
     }
 
     pub fn learn_names(&self, expr: &Expr, heads: &[Head]) -> Result<()> {
