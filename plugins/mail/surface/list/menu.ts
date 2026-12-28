@@ -16,8 +16,7 @@ export function hearMenu(list: HTMLElement, surface: SurfaceArea<ListData>, rowO
     line.classList.add('asked')
     const act = await surface.menu(shown, { at: event instanceof KeyboardEvent ? line : event, label: row.subject })
     line.classList.remove('asked')
-    if (act) return tell('menu', { id: row.id, act })
-    if (event instanceof KeyboardEvent) line.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true })
+    if (act) tell('menu', { id: row.id, act })
   }
   list.addEventListener('contextmenu', (event) => void show(event))
   list.addEventListener('keydown', (event) => {

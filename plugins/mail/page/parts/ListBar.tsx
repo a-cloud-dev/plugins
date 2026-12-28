@@ -79,16 +79,6 @@ function Kinds({ view }: Pick<Props, 'view'>) {
   return <Tabs label={t('categories')} active={view.place} items={items} />
 }
 
-function Chosen({ view, box, teller, bar }: Pick<Props, 'view' | 'box' | 'teller' | 'bar'>) {
-  const { rows, chosen } = box
-  return (
-    <SelectionBar count={chosen.length} total={rows.length} onAll={() => box.choose(rows.map((row) => row.id))} onClear={() => box.choose([])}>
-      {bar}
-      {chosen.length === rows.length && box.more ? <Everything view={view} box={box} teller={teller} /> : null}
-    </SelectionBar>
-  )
-}
-
 function Tools({ view, box, teller, narrow, onFilter, onDates }: Pick<Props, 'view' | 'box' | 'teller' | 'narrow' | 'onFilter' | 'onDates'>) {
   const t = useT()
   const visit = useGoing()
@@ -120,14 +110,18 @@ function Tools({ view, box, teller, narrow, onFilter, onDates }: Pick<Props, 'vi
 export function ListBar({ view, box, teller, bar, narrow, onFilter, onDates }: Props) {
   const t = useT()
   const { place } = view
-  const isActing = canAct(place) && box.chosen.length > 0
+  const { rows, chosen } = box
   const kinds = view.query === '' && view.tabs.length > 0 ? <Kinds view={view} /> : null
   const isBin = place === 'spam' || place === 'trash'
+  const tools = <Row gap={1} wrap={kinds === null}>{kinds}<Tools view={view} box={box} teller={teller} narrow={narrow} onFilter={onFilter} onDates={onDates} /></Row>
   return (
     <Stack gap={2}>
-      {isActing ? <Chosen view={view} box={box} teller={teller} bar={bar} /> : <Row gap={1} wrap={kinds === null}>{kinds}<Tools view={view} box={box} teller={teller} narrow={narrow} onFilter={onFilter} onDates={onDates} /></Row>}
-      {narrow && !isActing && view.query === '' ? <UndoLine teller={teller} /> : null}
-      {isBin && box.rows.length > 0 ? <Text tone="muted" size="small">{t('bin.note')}</Text> : null}
+      <SelectionBar count={canAct(place) ? chosen.length : 0} total={rows.length} onAll={() => box.choose(rows.map((row) => row.id))} onClear={() => box.choose([])} resting={tools}>
+        {bar}
+        {chosen.length === rows.length && box.more ? <Everything view={view} box={box} teller={teller} /> : null}
+      </SelectionBar>
+      {narrow && view.query === '' ? <UndoLine teller={teller} /> : null}
+      {isBin && rows.length > 0 ? <Text tone="muted" size="small">{t('bin.note')}</Text> : null}
     </Stack>
   )
 }
