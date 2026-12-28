@@ -1,4 +1,4 @@
-import { Button, Checkbox, DateField, Dialog, Form, Row, Select, Stack, TextField, useState, useT } from '@a-cloud/ui'
+import { Button, Checkbox, DateField, Dialog, Form, Row, Select, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
 import { askedOf, PLACES, queryOf, SIZES, type Asked } from '../shared/query.ts'
 import type { Conditions } from '../shared/types.ts'
 
@@ -31,6 +31,7 @@ export function SearchOptions({ start, onClose, onFind, onFilter }: { start: str
             <Checkbox label={t('search.files')} checked={asked.files} onChange={(files) => change({ files })} />
           </>
         ) : null}
+        {asked.after !== '' || asked.before !== '' || asked.place !== '' ? <Text tone="muted" size="small">{t('filter.less')}</Text> : null}
         <Row align={isWhole ? 'end' : 'between'}>
           {isWhole ? null : <Button variant="text" onPress={() => setWhole(true)}>{t('more')}</Button>}
           <Row gap={2}>

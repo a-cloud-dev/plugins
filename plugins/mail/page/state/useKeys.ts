@@ -19,7 +19,6 @@ type Uses = {
   ask: (asked: Asked) => void
   answer: (kind: Answer) => void
   openRow: (id: string) => void
-  onHelp: () => void
 }
 
 function shownFirst({ view, box }: Uses, keys: Keys): Keys {
@@ -91,7 +90,6 @@ export function useKeys(uses: Uses): Keys {
     u,
     c: onCompose,
     z: () => void teller.takeBack(),
-    '?': uses.onHelp,
     'g i': go('inbox'),
     'g s': go('starred'),
     'g b': go('snoozed'),
