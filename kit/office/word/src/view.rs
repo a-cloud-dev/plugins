@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 use wordcraft_engine::Session;
-use wordcraft_engine::cmd::objects::selected;
+use wordcraft_engine::cmd::chart::selected_chart;
+use wordcraft_engine::cmd::objects::selected_or_text_box;
 use wordcraft_engine::cmd::table_mouse::{cell_rects, selection_rects};
 use wordcraft_engine::doc::{PartKind, StoryRef};
 use wordcraft_engine::layout::Placed;
@@ -19,12 +20,20 @@ fn bands(changed: Changed) -> Value {
     }
 }
 
-fn described(session: &Session) -> (String, bool) {
-    let Some((_, mut object)) = selected(session) else {
-        return Default::default();
+fn held(session: &Session) -> Value {
+    let Some((_, mut object)) = selected_or_text_box(session) else {
+        return Value::Null;
     };
+    let size = object
+        .frame()
+        .map_or([0.0, 0.0], |(width, height, _)| [width, height]);
     let decorative = object.float_mut().is_some_and(|float| float.alt.decorative);
-    (object.alt_text().to_owned(), decorative)
+    json!({
+        "size": size,
+        "alt": object.alt_text(),
+        "decorative": decorative,
+        "chart": selected_chart(session).as_deref(),
+    })
 }
 
 impl Editor {
@@ -55,9 +64,6 @@ impl Editor {
             selection.anchor.path == selection.focus.path
                 && selection.focus.off.abs_diff(selection.anchor.off) == '\u{fffc}'.len_utf8()
         });
-        let (alt, decorative) = object
-            .as_ref()
-            .map_or_else(Default::default, |_| described(session));
         json!({
             "revision": session.rev(),
             "changed": bands(changed),
@@ -67,8 +73,9 @@ impl Editor {
             "marked": marked,
             "object": object.map(|hit| {
                 let frame = hit.bounds();
-                json!({ "page": hit.page, "x": frame.x, "y": frame.y, "w": frame.w, "h": frame.h, "size": [hit.rect.w, hit.rect.h], "text": hit.text_box, "alt": alt, "decorative": decorative })
+                json!({ "page": hit.page, "x": frame.x, "y": frame.y, "w": frame.w, "h": frame.h, "size": [hit.rect.w, hit.rect.h], "text": hit.text_box })
             }),
+            "held": held(session),
             "empty": selection.is_collapsed(),
             "story": self.story_name(),
             "undo": session.undo_label(),

@@ -89,3 +89,18 @@ test('a picture, a shape and a diagram each bring the tab with what one can do w
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })
+
+test('the size of a text box stands in its tab while one types in it', async () => {
+  const at = await opened('blank-de.docx', '.sheet')
+  await at.tab('Einfügen')
+  await at.press('Textfeld')
+  await at.page.keyboard.type('Hallo')
+  await at.tab('Formformat')
+  const height = at.frame.getByRole('spinbutton', { name: 'Höhe' })
+  assert.ok(Number((await height.inputValue()).replace(',', '.')) > 1, await height.inputValue())
+  await at.press('Alternativtext')
+  await at.frame.locator('.pane').getByLabel('Beschreibung').fill('Ein Gruß')
+  await at.frame.locator('.pane').getByLabel('Beschreibung').blur()
+  assert.ok(part(await savedFrom(at), 'word/document.xml').includes('Ein Gruß'))
+  await at.page.close()
+})
