@@ -84,9 +84,9 @@ mod steps;
 mod subscriptions;
 mod surfaces;
 #[cfg(test)]
-mod teams;
-#[cfg(test)]
 mod taking_back;
+#[cfg(test)]
+mod teams;
 mod templates;
 #[cfg(test)]
 mod upkeep;
