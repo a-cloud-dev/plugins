@@ -4,6 +4,7 @@ use gridcraft_engine::io::open_bytes_with_password;
 use gridcraft_engine::model::{Anchor, Chart, Sheet, Workbook};
 
 use crate::filters;
+use crate::sources::found;
 
 pub fn opened(
     name: &str,
@@ -13,6 +14,9 @@ pub fn opened(
     let (mut book, warnings) =
         open_bytes_with_password(name, bytes, password).map_err(|error| error.to_string())?;
     for sheet in &mut book.sheets {
+        if !sheet.charts.is_empty() {
+            Arc::make_mut(sheet).charts.iter_mut().for_each(found);
+        }
         if sheet.preserved.is_some() && !sheet.charts.is_empty() {
             settle(Arc::make_mut(sheet));
         }

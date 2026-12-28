@@ -1,5 +1,5 @@
 use office_grid::Editor;
-use serde_json::json;
+use serde_json::{Value, json};
 
 type Outcome<T = ()> = Result<T, String>;
 
@@ -29,6 +29,12 @@ fn reopened(editor: &Editor) -> Outcome<Editor> {
     Editor::open(NAME, &editor.save(NAME)?, None)
 }
 
+fn chart(editor: &mut Editor) -> Value {
+    let id = editor.window()["objects"][0]["id"].as_u64();
+    let id = id.and_then(|id| u32::try_from(id).ok()).unwrap_or_default();
+    editor.drawing(id, [480.0, 320.0])
+}
+
 #[test]
 fn a_filter_of_a_table_is_taken_away_after_opening_again() -> Outcome {
     let mut editor = listed()?;
@@ -44,6 +50,21 @@ fn a_filter_of_a_table_is_taken_away_after_opening_again() -> Outcome {
     again.run("selection.set", &json!({ "range": "A1" }))?;
     again.run("data.clearFilter", &json!({}))?;
     assert_eq!(again.window()["rows"], all);
+    Ok(())
+}
+
+#[test]
+fn rows_and_columns_of_a_chart_are_switched_back_after_opening_again() -> Outcome {
+    let mut editor = listed()?;
+    editor.run("insert.chart", &json!({ "type": "column" }))?;
+    let first = chart(&mut editor);
+    let id = editor.window()["objects"][0]["id"].take();
+    editor.run("chart.switchRowColumn", &json!({ "chart": id }))?;
+    let mut again = reopened(&editor)?;
+    assert_ne!(first, chart(&mut again));
+    let id = again.window()["objects"][0]["id"].take();
+    again.run("chart.switchRowColumn", &json!({ "chart": id }))?;
+    assert_eq!(first, chart(&mut again));
     Ok(())
 }
 
