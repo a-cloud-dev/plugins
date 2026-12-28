@@ -7,7 +7,7 @@ use acloud::prelude::*;
 use acloud::sharing;
 
 use crate::access::{self, Visible};
-use crate::dates::{self, DAY};
+use crate::dates::DAY;
 use crate::fail;
 use crate::issue::rows::{self, IssueRow};
 use crate::names::Names;
@@ -15,6 +15,7 @@ use crate::planning::overview::Happened;
 use crate::planning::reports::{self, BurndownPoint, ThroughputPoint};
 use crate::search::run;
 use crate::tables::{Dashboard, Gadget};
+use crate::zone;
 
 const LIST_ROWS: usize = 10;
 const BUCKETS: usize = 12;
@@ -175,19 +176,20 @@ fn matrix(query: &str, (group, across): (&str, &str), visible: &Visible) -> Resu
     })
 }
 
-fn since() -> i64 {
-    (dates::now().div_euclid(DAY) - WEEKS * 7 + 1) * DAY
+fn first_day() -> i64 {
+    zone::here().day() - WEEKS * 7 + 1
 }
 
 fn trend(query: &str, visible: &Visible) -> Result<Found> {
-    let found = run::flowing(query, since(), visible)?;
+    let first = first_day();
+    let found = run::flowing(query, zone::here().midnight(first), visible)?;
     let weeks = (0..WEEKS).map(|week| {
         let (created, resolved) = found
             .iter()
             .find(|(at, _, _)| *at == week)
             .map_or((0, 0), |(_, created, resolved)| (*created, *resolved));
         ThroughputPoint {
-            at: since() + week * 7 * DAY,
+            at: (first + week * 7) * DAY,
             created,
             resolved,
         }

@@ -1,6 +1,8 @@
 use acloud::prelude::*;
 
+use crate::access;
 use crate::tables::Rule;
+use crate::zone::{self, Clock};
 use crate::{dates, fail};
 
 const LONGEST_ZONE: usize = 64;
@@ -15,12 +17,21 @@ struct Local {
 fn there(zone: &str) -> Result<Local> {
     crate::once::of(format!("clock:{zone}"), || {
         let found: Option<(String, i64)> = acloud::db::statement(THERE)
-            .bind(dates::now())
+            .bind(zone::here().now)
             .bind(zone.to_owned())
             .one()?;
         found.ok_or_else(fail::not_found)
     })
     .map(|(date, hour)| Local { date, hour })
+}
+
+impl Rule {
+    pub fn as_maker<T>(&self, work: impl FnOnce() -> T) -> Result<T> {
+        let clock = Clock::at(zone::here().now, &self.zone)?;
+        Ok(zone::within(clock, || {
+            access::acting_as(&self.created_by, work)
+        }))
+    }
 }
 
 pub fn checked(hour: i32, zone: &str) -> Result<(i32, String)> {

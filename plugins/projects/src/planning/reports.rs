@@ -10,6 +10,7 @@ use crate::dates::{self, DAY};
 use crate::project::workdays::DaysOff;
 use crate::secrecy;
 use crate::tables::{Issue, Sprint};
+use crate::zone;
 
 const MAX_POINTS: i64 = 366;
 const BEGUN_SPRINTS: usize = 100;
@@ -105,8 +106,10 @@ fn burndown(sprint: &Sprint, issues: &[Issue]) -> Result<Vec<BurndownPoint>> {
     let joined = insight::joined(sprint)?;
     let scope: f64 = issues.iter().filter_map(|i| i.points).sum();
     let committed = sprint.committed_points.unwrap_or(0.0).max(scope);
-    let known = sprint.completed_at.unwrap_or(i64::MAX).min(dates::now());
-    let last = end.max(sprint.completed_at.unwrap_or(end));
+    let clock = zone::here();
+    let closed = sprint.completed_at.map(|at| at + clock.offset);
+    let known = closed.unwrap_or(i64::MAX).min(clock.local());
+    let last = end.max(closed.unwrap_or(end));
     let first_day = start.div_euclid(DAY) * DAY;
     let (project, _) = access::project(sprint.project_id, Level::Viewer)?;
     let off = DaysOff::of(&project);
@@ -115,14 +118,15 @@ fn burndown(sprint: &Sprint, issues: &[Issue]) -> Result<Vec<BurndownPoint>> {
         .map(|n| first_day + n * DAY)
         .take_while(|day| *day <= last)
         .map(|day| {
+            let midnight = day + DAY - clock.offset;
             let done: f64 = issues
                 .iter()
-                .filter(|i| i.resolved_at.is_some_and(|at| at < day + DAY))
+                .filter(|i| i.resolved_at.is_some_and(|at| at < midnight))
                 .filter_map(|i| i.points)
                 .sum();
             let joined: f64 = issues
                 .iter()
-                .filter(|i| joined.get(&i.id.get()).is_none_or(|at| *at < day + DAY))
+                .filter(|i| joined.get(&i.id.get()).is_none_or(|at| *at < midnight))
                 .filter_map(|i| i.points)
                 .sum();
             let elapsed = (off.worked(first_day, day) as f64 / span).min(1.0);
@@ -155,12 +159,12 @@ fn held(sprint: &Sprint) -> Result<Vec<Issue>> {
 }
 
 fn first_day(count: i64) -> i64 {
-    dates::now().div_euclid(DAY) - count + 1
+    zone::here().day() - count + 1
 }
 
 const FLOW: &str = concat!(
-    r#"WITH "span" AS (SELECT l."category", l."at" / 86400 AS "since",
-       lead(l."at") OVER (PARTITION BY l."issue_id" ORDER BY l."at", l."id") / 86400 AS "until"
+    r#"WITH "span" AS (SELECT l."category", (l."at" + $4) / 86400 AS "since",
+       (lead(l."at") OVER (PARTITION BY l."issue_id" ORDER BY l."at", l."id") + $4) / 86400 AS "until"
      FROM "status_log" l JOIN "issue" i ON i."id" = l."issue_id" WHERE i."project_id" = $1"#,
     seen!("i", "$3"),
     r#"),
@@ -178,6 +182,7 @@ fn flow(project: i64, count: i64) -> Result<Vec<FlowPoint>> {
         .bind(project)
         .bind(first)
         .bind(access::sight()?)
+        .bind(zone::offset())
         .rows()?;
     let changes: HashMap<i64, [i64; 3]> = rows
         .into_iter()
@@ -203,12 +208,12 @@ fn flow(project: i64, count: i64) -> Result<Vec<FlowPoint>> {
 const THROUGHPUT: &str = concat!(
     r#"SELECT "day", count(*) FILTER (WHERE "created"),
      count(*) FILTER (WHERE NOT "created")
-   FROM (SELECT "created_at" / 86400 AS "day", true AS "created" FROM "issue" i
-       WHERE "project_id" = $1 AND "created_at" >= $2 * 86400"#,
+   FROM (SELECT ("created_at" + $4) / 86400 AS "day", true AS "created" FROM "issue" i
+       WHERE "project_id" = $1 AND "created_at" >= $2 * 86400 - $4"#,
     seen!("i", "$3"),
     r#"
-     UNION ALL SELECT "resolved_at" / 86400, false FROM "issue" i
-       WHERE "project_id" = $1 AND "resolved_at" >= $2 * 86400"#,
+     UNION ALL SELECT ("resolved_at" + $4) / 86400, false FROM "issue" i
+       WHERE "project_id" = $1 AND "resolved_at" >= $2 * 86400 - $4"#,
     seen!("i", "$3"),
     r#") c
    GROUP BY "day""#
@@ -220,6 +225,7 @@ fn throughput(project: i64, count: i64) -> Result<Vec<ThroughputPoint>> {
         .bind(project)
         .bind(first)
         .bind(access::sight()?)
+        .bind(zone::offset())
         .rows()?;
     let found: HashMap<i64, (i64, i64)> = rows
         .into_iter()
@@ -287,7 +293,7 @@ fn of_sprint(project: i64, asked: &ReportAsked) -> Result<Report> {
 pub fn report(project: i64, asked: &ReportAsked) -> Result<Report> {
     access::require(project, Level::Viewer)?;
     let days = asked.days.clamp(7, 180);
-    let since = first_day(days) * DAY;
+    let since = zone::here().midnight(first_day(days));
     let nothing = Report::default();
     Ok(match asked.kind.as_str() {
         "burndown" | "burnup" | "sprint" => of_sprint(project, asked)?,

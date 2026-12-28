@@ -222,7 +222,7 @@ asked!(sprinting, sql::SPRINTS, SprintRow);
 asked!(ahead, sql::AHEAD, AheadRow);
 asked!(latest, sql::LATEST, (i64,));
 asked!(flowing, sql::FLOWING, (i64, i64, i64), since);
-asked!(ages, sql::AGES, (i64, i64, f64), since);
+asked!(ages, sql::AGES, (i64, i64, f64), since, now);
 asked!(staying, sql::STAYS, (String, i64, f64), since, now);
 asked!(solved, sql::SOLVED, (i64, i64, f64), since);
 
