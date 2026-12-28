@@ -129,3 +129,20 @@ fn a_person_picked_from_the_list_is_told_and_named_in_full() {
     let text = w.read("/")["waiting"][0]["text"].clone();
     assert_eq!(text, "Please look, @AdaO'Berg(Harbour) and @Ben");
 }
+
+#[test]
+fn what_was_said_before_an_import_waits_for_nobody() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.member("WEB", BEN, "member");
+    let sheet = "Summary,Assignee,Comment\nPier,ben,How far is it?\n";
+    let made = w.send("/WEB/import", json!({"csv": sheet, "statuses": false}));
+    assert_eq!(made["failed"], json!([]), "{made}");
+    w.act(BEN);
+    assert_eq!(waiting(&mut w), []);
+    w.act(ANNA);
+    let id = w.read("/WEB/issues/WEB-1")["issue"]["id"].as_i64().unwrap();
+    say(&mut w, id, "And now?");
+    w.act(BEN);
+    assert_eq!(waiting(&mut w), [("WEB-1".to_owned(), false)]);
+}

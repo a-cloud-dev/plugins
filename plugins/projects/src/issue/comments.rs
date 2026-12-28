@@ -95,6 +95,7 @@ pub fn copy(from: i64, to: i64) -> Result<()> {
             answers_id: comment
                 .answers_id
                 .and_then(|first| made.get(&first).copied()),
+            imported: comment.imported,
         })?;
         made.insert(comment.id.get(), copied.id.get());
     }
@@ -193,6 +194,7 @@ fn written(
         edited_at: None,
         audience,
         answers_id: answered.map(|first| first.answers_id.unwrap_or(first.id.get())),
+        imported: false,
     })?;
     let mut issue = Issue::get(loaded.issue.id)?;
     issue.updated_at = dates::now();

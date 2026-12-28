@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, Empty, List, Menu, Section, useState } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Empty, List, Menu, Section, useState, type Mark } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
@@ -20,15 +20,20 @@ type Approval = { id: number; name: string; projectKey: string; project: string;
 
 type Work = { approvals: Approval[]; assigned: IssueRow[]; recent: IssueRow[]; due: IssueRow[]; waiting: Waiting[] }
 
+const MOST_WAITING = 3
 const SHOWN = ['priority', 'type', 'key', 'due', 'status']
+
+const counted = (issues: IssueRow[]): Mark[] => (issues.length === 0 ? [] : [{ kind: 'text', text: String(issues.length), tone: 'muted' }])
 
 function Answers({ waiting }: { waiting: Waiting[] }) {
   const t = useText()
+  const [all, setAll] = useState(false)
   if (waiting.length === 0) return null
+  const shown = all ? waiting : waiting.slice(0, MOST_WAITING)
   return (
-    <Section title={t('prj.work.waiting')}>
+    <Section title={t('prj.work.waiting')} {...(shown.length < waiting.length && { actions: [{ id: 'all', label: t('prj.work.all', { n: waiting.length }) }], onAction: () => setAll(true) })}>
       <List label={t('prj.work.waiting')}>
-        {waiting.map(({ id, key, project, summary, author, text, at, mentioned }) => {
+        {shown.map(({ id, key, project, summary, author, text, at, mentioned }) => {
           const name = author ?? t('prj.deletedUser')
           return <ListItem key={id} title={`${key} ${summary}`} description={t(mentioned ? 'prj.work.toYou' : 'prj.work.onYours', { name, text })} leading={[{ kind: 'avatar', name }]} meta={dateTime(at, t)} to={issueAddress(project, key)} />
         })}
@@ -88,12 +93,12 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: Work; nam
           <Approvals approvals={work.approvals} />
           <Answers waiting={work.waiting} />
           {work.due.length > 0 ? (
-            <Section title={t('prj.work.due')} hint={String(work.due.length)}>
+            <Section title={t('prj.work.due')} facts={counted(work.due)}>
               <IssueTable label={t('prj.work.due')} issues={work.due} names={names} columns={filled(SHOWN, work.due)} />
             </Section>
           ) : null}
           {later.length > 0 || work.due.length === 0 ? (
-            <Section title={t('prj.work.assigned')} hint={String(later.length)}>
+            <Section title={t('prj.work.assigned')} facts={counted(later)}>
               <IssueTable label={t('prj.work.assigned')} issues={later} names={names} columns={filled(SHOWN, later)} empty={t('prj.work.noneAssigned')} />
             </Section>
           ) : null}
