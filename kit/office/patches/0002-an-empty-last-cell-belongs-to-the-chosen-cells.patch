@@ -1,0 +1,15 @@
+diff --git a/crates/engine/src/cmd.rs b/crates/engine/src/cmd.rs
+index 0b4a5c9..65f733b 100644
+--- a/crates/engine/src/cmd.rs
++++ b/crates/engine/src/cmd.rs
+@@ -154,6 +154,10 @@ pub fn selected_paths(s: &Session) -> Vec<wordcraft_doc::Path> {
+         return segs.iter().map(|(a, _)| a.path.clone()).collect();
+     }
+     let (a, b) = s.sel.ordered();
++    // Whole cells are chosen with their last one, also when it is empty. (Changed by a.cloud.)
++    if s.cell_range().is_some() {
++        return s.doc.paths_between(&a, &b);
++    }
+     s.doc.para_paths_in(&a, &b)
+ }
+ 

@@ -119,3 +119,32 @@ for (const [file, { drawn, mark, elsewhere, remarked }] of Object.entries(PLACES
     await at.page.close()
   })
 }
+
+const QUESTIONS = () => {
+  const post = Worker.prototype.postMessage
+  window.questions = 0
+  Worker.prototype.postMessage = function (message, ...rest) {
+    if (message?.args?.[0] === 'surface.held') window.questions += 1
+    return post.call(this, message, ...rest)
+  }
+}
+
+test('writing on in the text while a comment is begun does not ask for its place with every letter', async () => {
+  const at = await opened('report-de.docx', '.sheet', '', true, '', (page) => page.addInitScript(QUESTIONS))
+  const asked = () => at.frame.locator('body').evaluate(() => window.questions)
+  await at.page.keyboard.press('ControlOrMeta+Shift+ArrowRight')
+  await at.tab('Überprüfen')
+  await at.press('Neuer Kommentar')
+  await at.frame.getByRole('textbox', { name: 'Neuer Kommentar' }).fill('Stimmt das?')
+  await at.frame.locator('.commented').first().waitFor()
+  await at.page.waitForTimeout(600)
+  const before = await asked()
+  await at.frame.locator('.sheet').first().click({ position: { x: 300, y: 300 } })
+  await at.page.keyboard.type('zwanzig Zeichen mehr', { delay: 60 })
+  await at.page.waitForTimeout(800)
+  const meanwhile = (await asked()) - before
+  assert.ok(meanwhile >= 2 && meanwhile <= 6, `${meanwhile}`)
+  await at.frame.locator('.commented').first().waitFor()
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})

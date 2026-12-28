@@ -188,3 +188,63 @@ name = "wuff"
 kind = "rust"
 texts = ["../../../kit/office/licences/wuff.txt"]
 why = "The package carries none; from its repository"
+
+[[package]]
+name = "wordcraft-doc"
+kind = "rust"
+source = "https://github.com/storytold/wordcraft at 0d2bc699200f023be3fed56ebb86c69a76cd4d50, changed by a.cloud: kit/office/patches"
+why = "Changed by us; its own texts are shipped as they are"
+
+[[package]]
+name = "wordcraft-engine"
+kind = "rust"
+source = "https://github.com/storytold/wordcraft at 0d2bc699200f023be3fed56ebb86c69a76cd4d50, changed by a.cloud: kit/office/patches"
+why = "Changed by us; its own texts are shipped as they are"
+
+[[package]]
+name = "wordcraft-layout"
+kind = "rust"
+source = "https://github.com/storytold/wordcraft at 0d2bc699200f023be3fed56ebb86c69a76cd4d50, changed by a.cloud: kit/office/patches"
+why = "Changed by us; its own texts are shipped as they are"
+
+[[package]]
+name = "wordcraft-docbin"
+kind = "rust"
+source = "https://github.com/storytold/wordcraft at 0d2bc699200f023be3fed56ebb86c69a76cd4d50"
+why = "Built from the folder kit/office/engine.sh fetches, which names no source"
+
+[[package]]
+name = "wordcraft-docx"
+kind = "rust"
+source = "https://github.com/storytold/wordcraft at 0d2bc699200f023be3fed56ebb86c69a76cd4d50"
+why = "Built from the folder kit/office/engine.sh fetches, which names no source"
+
+[[package]]
+name = "wordcraft-fonts"
+kind = "rust"
+source = "https://github.com/storytold/wordcraft at 0d2bc699200f023be3fed56ebb86c69a76cd4d50"
+why = "Built from the folder kit/office/engine.sh fetches, which names no source"
+
+[[package]]
+name = "wordcraft-formats"
+kind = "rust"
+source = "https://github.com/storytold/wordcraft at 0d2bc699200f023be3fed56ebb86c69a76cd4d50"
+why = "Built from the folder kit/office/engine.sh fetches, which names no source"
+
+[[package]]
+name = "wordcraft-geom"
+kind = "rust"
+source = "https://github.com/storytold/wordcraft at 0d2bc699200f023be3fed56ebb86c69a76cd4d50"
+why = "Built from the folder kit/office/engine.sh fetches, which names no source"
+
+[[package]]
+name = "wordcraft-pdf"
+kind = "rust"
+source = "https://github.com/storytold/wordcraft at 0d2bc699200f023be3fed56ebb86c69a76cd4d50"
+why = "Built from the folder kit/office/engine.sh fetches, which names no source"
+
+[[package]]
+name = "wordcraft-render"
+kind = "rust"
+source = "https://github.com/storytold/wordcraft at 0d2bc699200f023be3fed56ebb86c69a76cd4d50"
+why = "Built from the folder kit/office/engine.sh fetches, which names no source"

@@ -40,13 +40,19 @@ page_packages() {
   fi
 }
 
+engine_of_app() {
+  if [ "$app" = office ]; then "$root/kit/office/engine.sh"; fi
+}
+
 build_app() {
   page_packages
+  engine_of_app
   "$cli" package
 }
 
 test_app() {
   page_packages
+  engine_of_app
   npm test
   cargo fmt --check
   cargo test --locked --no-fail-fast
