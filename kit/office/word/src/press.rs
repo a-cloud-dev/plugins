@@ -1,4 +1,5 @@
 use serde_json::{Value, json};
+use wordcraft_engine::cmd::objects::picked_objects;
 use wordcraft_engine::doc::{PartKind, StoryRef};
 use wordcraft_engine::layout::Placed;
 
@@ -30,7 +31,7 @@ impl Editor {
             y: number("y"),
         };
         let extend = flag("extend");
-        if !extend && self.press_object(at)? {
+        if self.press_object(at, extend)? {
             return Ok(json!({ "value": { "text": false }, "requests": [] }));
         }
         let count = params["count"].as_u64().unwrap_or(1);
@@ -88,12 +89,19 @@ impl Editor {
         self.run("caret.set", &params).map(drop)
     }
 
-    fn press_object(&mut self, at: Spot) -> Result<bool, String> {
+    fn press_object(&mut self, at: Spot, extend: bool) -> Result<bool, String> {
+        if extend && picked_objects(&self.session).is_empty() {
+            return Ok(false);
+        }
         let layout = self.laid();
         let Some(hit) = layout.object_at(at.page, at.x, at.y, NEAR) else {
             return Ok(false);
         };
         let anchor = json!(hit.pos());
+        if extend {
+            self.run("select.addObject", &json!({ "pos": anchor }))?;
+            return Ok(true);
+        }
         let mut focus = anchor.clone();
         focus["off"] = json!(anchor["off"].as_u64().unwrap_or_default() + 3);
         self.run("select.range", &json!({ "anchor": anchor, "focus": focus }))?;

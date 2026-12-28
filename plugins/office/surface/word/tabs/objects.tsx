@@ -129,7 +129,8 @@ const altText: Group = {
   blocks: [{ big: button('ui.altText', ['Alt text', 'Alternativtext'], Subtitles) }],
 }
 
-export const objectTools = (model: Model): Tab => ({ key: 'objectTools', words: ['Format', 'Format'], context: true, groups: [altText, arrange, sizes(model, 'picture.size')] })
+export const groupTools = (model: Model): Tab => ({ key: 'shapeTools', words: ['Shape format', 'Formformat'], context: true, groups: [altText, arrange, sizes(model, 'picture.size')] })
+export const objectTools = (model: Model): Tab => ({ key: 'objectTools', words: ['Format', 'Format'], context: true, groups: [altText, sizes(model, 'picture.size')] })
 
 const DASHES: readonly (readonly [string, Words])[] = [
   ['solid', ['Solid', 'Durchgezogen']],

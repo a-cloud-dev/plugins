@@ -131,3 +131,37 @@ test('a chart in a document takes other numbers, another title and another type'
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })
+
+test('two shapes chosen with the shift key become a group', async () => {
+  const at = await opened('blank-de.docx', '.sheet')
+  const frames = at.frame.locator('.object')
+  const boxes = []
+  for (const place of ['Oben links', 'Oben rechts']) {
+    await at.page.keyboard.press('ControlOrMeta+End')
+    await at.tab('Einfügen')
+    await at.press('Formen')
+    await at.frame.getByRole('menuitem', { name: 'Rechteck', exact: true }).click()
+    await at.tab('Formformat')
+    const before = JSON.stringify(await frames.first().boundingBox())
+    await at.press('Position')
+    await at.frame.getByRole('menuitem', { name: place, exact: true }).click()
+    for (let tries = 0; tries < 40 && JSON.stringify(await frames.first().boundingBox()) === before; tries += 1) await at.page.waitForTimeout(50)
+    boxes.push(await frames.first().boundingBox())
+  }
+  const middle = ({ x, y, width, height }) => [x + width / 2, y + height / 2]
+  await at.page.keyboard.down('Shift')
+  await at.page.mouse.click(...middle(boxes[0]))
+  await at.page.keyboard.up('Shift')
+  await at.frame.locator('.object.still').waitFor()
+  assert.equal(await frames.count(), 2)
+  assert.equal(await at.frame.locator('.object.still i').count(), 8)
+  await at.press('Gruppieren')
+  await at.frame.locator('.object.still').waitFor({ state: 'detached' })
+  assert.ok((await frames.first().boundingBox()).width > boxes[1].width * 2)
+  assert.ok(part(await savedFrom(at), 'word/document.xml').includes('wpg:'))
+  await at.frame.getByRole('tab', { name: 'Formformat', selected: true }).waitFor()
+  await at.press('Gruppierung aufheben')
+  await at.frame.locator('.object.still').waitFor()
+  assert.ok(!part(await savedFrom(at), 'word/document.xml').includes('wpg:'))
+  await at.page.close()
+})

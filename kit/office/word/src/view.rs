@@ -1,10 +1,10 @@
 use serde_json::{Value, json};
 use wordcraft_engine::Session;
 use wordcraft_engine::cmd::chart::selected_chart;
-use wordcraft_engine::cmd::objects::selected_or_text_box;
+use wordcraft_engine::cmd::objects::{picked_objects, selected_or_text_box};
 use wordcraft_engine::cmd::table_mouse::{cell_rects, selection_rects};
 use wordcraft_engine::doc::{PartKind, StoryRef};
-use wordcraft_engine::layout::Placed;
+use wordcraft_engine::layout::{DocLayout, Placed};
 use wordcraft_geom::Point;
 
 use crate::Editor;
@@ -34,6 +34,17 @@ fn held(session: &Session) -> Value {
         "decorative": decorative,
         "chart": selected_chart(session).as_deref(),
     })
+}
+
+fn also(session: &Session, layout: &DocLayout) -> Vec<Value> {
+    let others = picked_objects(session).into_iter().skip(1);
+    others
+        .filter_map(|at| layout.object(&at, session.page_hint))
+        .map(|hit| {
+            let area = hit.bounds();
+            json!([hit.page, area.x, area.y, area.w, area.h])
+        })
+        .collect()
 }
 
 impl Editor {
@@ -75,6 +86,7 @@ impl Editor {
                 let frame = hit.bounds();
                 json!({ "page": hit.page, "x": frame.x, "y": frame.y, "w": frame.w, "h": frame.h, "size": [hit.rect.w, hit.rect.h], "text": hit.text_box })
             }),
+            "also": also(session, &layout),
             "held": held(session),
             "empty": selection.is_collapsed(),
             "story": self.story_name(),

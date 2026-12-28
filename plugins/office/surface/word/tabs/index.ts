@@ -5,7 +5,7 @@ import { draw } from './draw.tsx'
 import { home } from './home.tsx'
 import { insert } from './insert.tsx'
 import { mailings } from './mail.tsx'
-import { objectTools, pictureTools, shapeTools, tableDesign, tableLayout } from './objects.tsx'
+import { groupTools, objectTools, pictureTools, shapeTools, tableDesign, tableLayout } from './objects.tsx'
 import { design, headerTools, layout } from './page.tsx'
 import { references } from './references.tsx'
 import { review } from './review.tsx'
@@ -19,6 +19,7 @@ export function tabsOf(model: Model): Tab[] {
   if (possible('table.deleteTable')) tabs.push(tableDesign(model), tableLayout(model))
   if (possible('picture.corrections')) tabs.push(pictureTools(model))
   else if (possible('shape.size')) tabs.push(shapeTools(model))
+  else if (possible('arrange.ungroup')) tabs.push(groupTools(model))
   else if (possible('picture.size')) tabs.push(...(chart ? [chartTools(model, chart)] : []), objectTools(model))
   return tabs
 }

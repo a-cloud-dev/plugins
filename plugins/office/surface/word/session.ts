@@ -19,6 +19,7 @@ export type View = {
   caret: readonly [page: number, x: number, top: number, height: number] | null
   marked: readonly Box[]
   object: Framed | null
+  also: readonly Box[]
   held: Held | null
   empty: boolean
   flows: boolean
@@ -80,7 +81,7 @@ export type WordState = {
 }
 
 const COUNT_MS = 300
-const EMPTY: View = { revision: 0, changed: null, pages: [], caret: null, marked: [], object: null, held: null, empty: true, flows: false, story: 'body', undo: null, redo: null, dirty: false }
+const EMPTY: View = { revision: 0, changed: null, pages: [], caret: null, marked: [], object: null, also: [], held: null, empty: true, flows: false, story: 'body', undo: null, redo: null, dirty: false }
 
 const FIRST: WordState = {
   view: EMPTY,
