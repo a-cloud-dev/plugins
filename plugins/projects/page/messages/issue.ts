@@ -229,9 +229,6 @@ export const issue: Texts = {
     lowest: ['Lowest', 'Niedrigste'],
     medium: ['Medium', 'Mittel'],
   },
-  rich: {
-    placeholder: ['Click to write. Type / for commands, @ for people, # for issues.', 'Zum Schreiben klicken. / für Befehle, @ für Personen, # für Vorgänge.'],
-  },
   subtask: {
     add: ['Add subtask', 'Unteraufgabe'],
   },

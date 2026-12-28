@@ -53,7 +53,6 @@ test('a new issue takes sprint, epic and labels from the further fields', async 
   const page = await openPage({ view: 'Goals', data: { frame, goals: [], closed: false, people: [], detail: null }, visit: (visit): Reply => ({ value: visit.method === 'get' ? options : { key: 'WEB-9' } }) })
 
   await page.press(page.find('NavAction', 'Create issue'))
-  expect(page.all('RichText')).toHaveLength(0)
   expect(page.all('Select').some((select) => select.props.label === 'Sprint')).toBe(false)
   await page.change(page.find('TextField', 'Summary'), 'Lamp')
   await page.press(page.find('Button', 'More fields'))
@@ -150,6 +149,7 @@ test('the start value of an own field stands in the dialog and can be taken away
   const page = await openPage({ view: 'Goals', data: { frame, goals: [], closed: false, people: [], detail: null }, visit: (visit): Reply => ({ value: visit.method === 'get' ? { types: [{ ...types[0], layout }], fields } : { key: 'WEB-9' } }) })
 
   await page.press(page.find('NavAction', 'Create issue'))
+  await page.press(page.find('Button', 'More fields'))
   expect(page.find('TextField', 'Berth').props.value).toBe('North')
   await page.change(page.find('TextField', 'Berth'), '')
   await page.change(page.find('TextField', 'Summary'), 'Lamp')

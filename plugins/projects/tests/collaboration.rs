@@ -310,7 +310,7 @@ fn a_comment_is_answered_and_gets_reactions() {
     let second = answer["id"].as_i64().unwrap();
     w.put(&reaction, thumb(true));
     w.put(&reaction, thumb(true));
-    for odd in ["x", "", "🎉 yes", &"🎉".repeat(17)] {
+    for odd in ["x", "", "Käse", "täglich", "🎉 yes", &"🎉".repeat(17)] {
         let odd = json!({"sign": odd, "given": true});
         assert_eq!(w.app.put(&reaction, &odd).status, 422, "{odd}");
     }
@@ -387,8 +387,8 @@ fn any_sign_is_a_reaction_but_one_person_gives_at_most_twenty() {
     );
     let reaction = format!("/comment/{}/reaction", made["comments"][0]["id"]);
     let give = |sign: &str, given: bool| json!({"sign": sign, "given": given});
-    let animals = ('\u{1f400}'..'\u{1f410}').map(String::from);
-    for sign in animals.chain(["🦭", "1️⃣", "🇩🇰", "👩🏽‍❤️‍💋‍👨🏿"].map(String::from))
+    let animals = ('\u{1f400}'..'\u{1f40e}').map(String::from);
+    for sign in animals.chain(["🦭", "ℹ️", "Ⓜ️", "1️⃣", "🇩🇰", "👩🏽‍❤️‍💋‍👨🏿"].map(String::from))
     {
         w.put(&reaction, give(&sign, true));
     }

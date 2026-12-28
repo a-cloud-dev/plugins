@@ -56,7 +56,8 @@ pub fn of(comments: &[i64]) -> Result<HashMap<i64, Vec<ReactionView>>> {
 
 fn is_sign(text: &str) -> bool {
     let is_odd = |letter: char| letter.is_whitespace() || letter.is_control();
-    text.len() <= LONGEST_SIGN && !text.is_ascii() && !text.contains(is_odd)
+    let letters = text.chars().filter(|letter| letter.is_alphabetic()).count();
+    text.len() <= LONGEST_SIGN && !text.is_ascii() && !text.contains(is_odd) && letters < 2
 }
 
 const OTHERS: &str = r#"SELECT count(*) FROM "reaction"
