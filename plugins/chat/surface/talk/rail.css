@@ -64,9 +64,11 @@ h2 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 .more-row:hover{background:var(--muted)}
 .weight{grid-column:3;justify-self:end;display:grid;color:var(--signal-red)}
 .weight+.dot{display:none}
+.signs{grid-column:3;justify-self:end;display:flex;align-items:center;gap:6px}
+.kit-icon{display:grid;color:var(--muted-foreground)}
 .flat .conv{grid-template-columns:minmax(0,1fr) auto;padding:5px 10px 5px 44px}
-.flat .dot{grid-column:2}
-.flat svg{width:13px;height:13px;margin-left:5px;vertical-align:-2px;color:var(--muted-foreground)}
+.flat .signs{grid-column:2}
+.flat .named svg{width:13px;height:13px;margin-left:5px;vertical-align:-2px;color:var(--muted-foreground)}
 .act{position:absolute;right:6px;top:50%;translate:0 -50%;border-radius:6px;background:var(--background);opacity:0}
 .groups li:not(.flat):hover time{visibility:hidden}
 .groups li:hover .act,.act:focus-within,.act:has([aria-expanded=true]){opacity:1}

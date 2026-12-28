@@ -54,6 +54,7 @@ export function rowEntries(row: RailRow, area: Rail['area'], shelves: Rail['shel
   return [
     { id: 'pin', label: t(row.starred ? 'star.undo' : 'star.do'), icon: 'pin' },
     { id: 'read', label: t(row.unread > 0 ? 'unreads.read' : 'unread.do'), icon: row.unread > 0 ? 'check' : 'inbox' },
+    ...(row.invited ? [] : [{ id: 'mute', label: t(row.muted ? 'mute.undo' : 'mute.do'), icon: row.muted ? 'bell' : 'muted' } as const]),
     ...moves,
     ...(isChat ? [{ id: 'fresh', label: t('shelf.intoNew'), icon: 'plus', separator: moves.length === 0 } as const] : []),
     ...(row.invited ? [] : [{ id: 'hide', label: t(row.hidden ? 'channel.show' : 'chat.hide'), icon: row.hidden ? 'eye' : 'archive', separator: true } as const]),

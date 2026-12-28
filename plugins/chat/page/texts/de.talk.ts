@@ -175,6 +175,8 @@ export const talk = {
   'note.renamed': 'Kanal umbenannt',
   'note.invited': 'Eingeladen',
   'note.removed': 'Entfernt',
+  'mute.do': 'Stummschalten',
+  'mute.undo': 'Nicht mehr stumm',
   'note.muted': 'Stumm geschaltet',
   'note.unmuted': 'Nicht mehr stumm',
   'note.starred': 'Markiert',

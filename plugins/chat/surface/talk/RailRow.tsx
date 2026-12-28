@@ -5,7 +5,7 @@ import type { RailRow } from '../../page/shared/rail.ts'
 import { useHold, useLink, useMenu, useRun } from './context.ts'
 import { rowEntries } from './entries.ts'
 import { Heap, RoomFace } from './Face.tsx'
-import { Icon, Tool } from './icons.tsx'
+import { Icon, KitIcon, Tool } from './icons.tsx'
 import type { Link } from './link.ts'
 
 function useDoings(row: RailRow) {
@@ -20,6 +20,7 @@ function useDoings(row: RailRow) {
   const choose = (id: string) => {
     if (id === 'pin') void run(`${at}/place`, { starred: !row.starred })
     else if (id === 'hide') hide()
+    else if (id === 'mute') void run(`${at}/notify`, { notify: row.muted ? 'everything' : 'nothing' }, row.muted ? 'note.unmuted' : 'note.muted')
     else if (id === 'fresh') tell('shelfWith', row.id)
     else if (id === 'read') void run(`${at}/${row.unread > 0 ? 'seen' : 'unread'}`, {})
     else void run(`${at}/place`, { shelf: id === 'out' ? null : Number(id.slice(5)), moved: true })
@@ -36,6 +37,7 @@ export const Row = memo(function Row({ row, current, onOpen, t, locale }: Props)
   const menu = useMenu()
   const { entries, choose } = useDoings(row)
   const isNew = row.unread > 0 || row.invited
+  const hasSigns = isNew || row.muted || row.level !== ''
   const name = row.name.trim() || t('room.nameless')
   const isChannel = row.kind === 'channel'
   const state = row.presence === undefined ? '' : t(`presence.${row.presence}`)
@@ -48,8 +50,11 @@ export const Row = memo(function Row({ row, current, onOpen, t, locale }: Props)
         <span className="named">{name}{state === '' ? null : <span className="spoken">{`, ${state}`}</span>}{isChannel && row.locked ? <Icon name="lock" /> : null}</span>
         {row.at && !isChannel ? <time dateTime={row.at}>{shortOf(row.at, locale)}</time> : null}
         {isChannel ? null : <span className="last">{row.invited ? t('nav.invited') : row.draft ? `${t('rail.draft')} ` : ''}{row.invited ? '' : row.words || (row.at === null ? t('feed.empty') : '')}</span>}
-        {row.level === '' ? null : <span className="weight" role="img" aria-label={t(`level.${row.level}`)}><Icon name="important" /></span>}
-        {row.unread > 0 || row.invited ? <span className={row.loud ? 'dot loud' : 'dot'} role="img" aria-label={t('rail.unread').replace('{count}', String(row.unread))}>{row.loud ? '@' : ''}</span> : null}
+        {hasSigns ? <span className="signs">
+          {row.muted ? <KitIcon name="muted" label={t('notify.nothing')} /> : null}
+          {row.level === '' ? null : <span className="weight" role="img" aria-label={t(`level.${row.level}`)}><Icon name="important" /></span>}
+          {row.unread > 0 || row.invited ? <span className={row.loud ? 'dot loud' : 'dot'} role="img" aria-label={t('rail.unread').replace('{count}', String(row.unread))}>{row.loud ? '@' : ''}</span> : null}
+        </span> : null}
       </button>
       <span className="act"><Tool icon="more" label={`${t('more')}: ${name}`} opens tabbable={false} onPress={(event) => open(event.currentTarget)} /></span>
     </li>
