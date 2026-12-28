@@ -3,15 +3,12 @@ import type { Texts } from './texts.ts'
 export const general: Texts = {
   add: {
     '': ['Add', 'Hinzufügen'],
-    file: ['File', 'Datei'],
     link: ['Link', 'Verknüpfung'],
     menu: ['Add', 'Anfügen'],
     subtask: ['Subtask', 'Unteraufgabe'],
     time: ['Time', 'Zeit'],
   },
   details: {
-    hide: ['Hide ▴', 'Ausblenden ▴'],
-    show: ['Show ▾', 'Einblenden ▾'],
     '': ['Details', 'Details'],
   },
   bulk: {

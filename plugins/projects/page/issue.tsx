@@ -1,10 +1,10 @@
-import { Button, Menu, Row, Section, Stack, Tabs, useNarrow, useRemember, useState } from '@a-cloud/ui'
+import { Button, Menu, Row, Stack, Tabs, Text, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { Key } from './key.tsx'
 import { Description } from './description.tsx'
 import { Code } from './issue-code.tsx'
 import { mayWrite, Stream, Write, type Shown } from './issue-comments.tsx'
 import { Links, Subtasks } from './issue-extras.tsx'
-import { Files } from './issue-files.tsx'
+import { AddFiles, Files } from './issue-files.tsx'
 import { Fields, MainFields, StatusChoice } from './issue-fields.tsx'
 import { Head } from './issue-head.tsx'
 import { IssueKeys } from './issue-keys.tsx'
@@ -22,10 +22,11 @@ export type PartProps = IssueProps & { adding: boolean; onAdding: (open: boolean
 
 function Add({ data, onSubtask, onAdd }: IssueProps & { onAdd: (part: Part) => void }) {
   const t = useText()
+  const isNarrow = useNarrow()
   const { detail, config } = data
   const level = (config.types.find((type) => type.id === detail.issue.typeId)?.level ?? 1) + 1
   const items = [
-    { id: 'files', label: t('prj.add.file') },
+    { id: 'files', label: t('prj.attachment.drive') },
     ...(config.types.some((type) => type.level === level) ? [{ id: 'subtask', label: t('prj.add.subtask') }] : []),
     { id: 'links', label: t('prj.add.link') },
     { id: 'worklog', label: t('prj.add.time') },
@@ -33,17 +34,22 @@ function Add({ data, onSubtask, onAdd }: IssueProps & { onAdd: (part: Part) => v
   const choose = (id: string) => (id === 'subtask' ? onSubtask({ parent: detail.issue.id, childLevel: level }) : onAdd(id as Part))
   useOffers('add', detail.mayEdit ? items.map(({ id, label }) => ({ id, label: `${detail.issue.key}: ${label}`, run: () => choose(id) })) : [])
   if (!detail.mayEdit) return null
-  return <Menu label={t('prj.add.menu')} items={items} onChoose={choose} />
+  return <Menu label={t('prj.add.menu')} {...(isNarrow && { icon: 'plus' as const })} items={items} onChoose={choose} />
 }
 
 function Details(props: IssueProps) {
   const t = useText()
-  const isNarrow = useNarrow()
-  const [open, setOpen] = useRemember(!isNarrow, 'details-open')
+  const [open, setOpen] = useRemember(false, 'details-open')
+  const { issue, sprintName } = props.data.detail
+  const short = [sprintName, issue.parentSummary].filter(Boolean).join(' · ')
   return (
-    <Section title={t('prj.details')} actions={[{ id: 'fold', label: t(open ? 'prj.details.hide' : 'prj.details.show') }]} onAction={() => setOpen(!open)}>
+    <Stack gap={2}>
+      <Row gap={2}>
+        <Button variant="text" expanded={open} onPress={() => setOpen(!open)}>{t('prj.details')}</Button>
+        {open || short === '' ? null : <Text tone="muted" size="small">{short.slice(0, 500)}</Text>}
+      </Row>
       {open ? <Fields {...props} rest /> : null}
-    </Section>
+    </Stack>
   )
 }
 
@@ -70,15 +76,15 @@ export function Issue(props: IssueProps) {
         <StatusChoice data={props.data} back={props.back} />
         {mayWrite(props.data) ? <Button variant="filled" onPress={write}>{t('prj.comment.write')}</Button> : null}
         <Add {...props} onAdd={setPart} />
+        <AddFiles data={props.data} back={props.back} />
       </Row>
       {hasField && !isBeside && mayWrite(props.data) ? <Write {...props} writing={writing} onSent={() => setHasField(false)} /> : null}
-      {isBeside ? null : <MainFields {...props} />}
+      {isBeside ? null : <Stack gap={2}><MainFields {...props} /><Details {...props} /></Stack>}
       <Description key={detail.issue.id} data={props.data} back={props.back} />
-      {isBeside ? null : <Details {...props} />}
       <Subtasks {...props} />
+      <Files {...props} {...opened('files')} />
       <Links {...props} {...opened('links')} />
       <Code detail={detail} back={props.back} />
-      <Files {...props} {...opened('files')} />
       <Worklog {...props} {...opened('worklog')} />
       <Row gap={2} align="between">
       <Tabs

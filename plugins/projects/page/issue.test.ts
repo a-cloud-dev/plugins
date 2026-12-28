@@ -1,7 +1,6 @@
 import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { sorted, type Order } from './issue-files.tsx'
 import { board, config, detail, frame, issue, panel, picks, project } from './samples.ts'
 
 test('the status of a subtask changes in the list of its issue', async () => {
@@ -15,37 +14,45 @@ test('the status of a subtask changes in the list of its issue', async () => {
   page.close()
 })
 
-test('files are attached together once all have arrived', async () => {
+const attached = (id: number, name: string, preview: boolean) => ({ id, name, size: 4096, mediaType: preview ? 'image/png' : 'text/plain', preview, addedBy: 'Maya', createdAt: id })
+
+test('chosen or dropped files are attached at once', async () => {
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
+  const files = [{ id: 'up-1', name: 'plan.pdf', size: 9 }, { id: 'up-2', name: 'map.pdf', size: 9 }]
+  const sent = () => page.visits.filter((visit) => visit.method !== 'get')
+  const wanted = { method: 'post', path: '/issues/1/attachments', data: { back: '/WEB/issues/WEB-1' }, files: ['up-1', 'up-2'] }
 
-  await page.fire(page.find('Menu', 'Add'), 'choose', 'files')
-  const [first, second] = [{ id: 'up-1', name: 'plan.pdf', size: 9 }, { id: 'up-2', name: 'map.pdf', size: 9 }]
-  await page.fire(page.find('FileField', 'Add file'), 'change', [first])
-  await page.fire(page.find('FileField', 'Add file'), 'change', [first, second])
-  expect(page.visits.filter((visit) => visit.method !== 'get')).toEqual([])
-  await page.fire(page.find('Form', 'Add file'), 'submit', null)
-
-  expect(page.visits.filter((visit) => visit.method !== 'get')).toEqual([{ method: 'post', path: '/issues/1/attachments', data: { back: '/WEB/issues/WEB-1' }, files: ['up-1', 'up-2'] }])
+  await page.fire(page.find('FileField', 'Add file'), 'change', files)
+  expect(sent()).toEqual([wanted])
+  await page.fire(page.find('DropArea', 'Add file'), 'drop', files)
+  expect(sent()).toEqual([wanted, wanted])
   page.close()
 })
 
-test('a file from the drive is attached, and files are tiles or a list in the chosen order', async () => {
-  const file = (id: number, name: string, size: number) => ({ id, name, size, mediaType: 'image/png', preview: true, addedBy: 'Maya', createdAt: id })
-  const attachments = [file(1, 'map.png', 100), file(2, 'plan 10.png', 9), file(3, 'plan 9.png', 4096)]
+test('files stand newest first with their picture, and one is only taken away after a question', async () => {
+  const attachments = [attached(1, 'map.png', true), attached(2, 'log.txt', false)]
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel: { ...panel, detail: { ...detail, attachments } } } })
-  const named = (order: Order) => sorted(attachments, order).map((entry) => entry.name)
+  const files = page.find('Attachments')
 
-  expect(named('added')).toEqual(['plan 9.png', 'plan 10.png', 'map.png'])
-  expect(named('name')).toEqual(['map.png', 'plan 9.png', 'plan 10.png'])
-  expect(named('size')).toEqual(['plan 9.png', 'map.png', 'plan 10.png'])
-  expect(page.all('Image')).toHaveLength(3)
-  await page.press(page.find('IconButton', 'Show as a list'))
-  expect(page.all('Image')).toHaveLength(0)
-  await page.change(page.find('Select', 'Order of the files'), 'name')
-  expect(page.all('FileLink')).toHaveLength(3)
+  expect(files.props.files).toMatchObject([{ id: '2', name: 'log.txt', file: 'file-2' }, { id: '1', name: 'map.png', file: 'file-1', picture: 'picture-1' }])
+  expect(files.props.files[0]).not.toHaveProperty('picture')
+  await page.fire(files, 'remove', '1')
+  expect(page.visits.filter((visit) => visit.method !== 'get')).toEqual([])
+  expect(page.all('Dialog').find(({ props }) => props.open)?.props.title).toBe('Delete: map.png')
+  await page.press(page.all('Button').find(({ props, children }) => props.variant === 'danger' && children.join('') === 'Delete' && page.all('Dialog').some((dialog) => dialog.props.open))!)
+  expect(page.visits.at(-1)).toMatchObject({ method: 'delete', path: '/attachments/1' })
+  page.close()
 
-  await page.press(page.find('IconButton', 'Add file'))
-  await page.press(page.find('Button', 'From my files'))
+  const reader = await openPage({ view: 'ProjectIssue', data: { frame, project, panel: { ...panel, detail: { ...detail, attachments, mayEdit: false } } } })
+  expect(reader.find('Attachments').props.files).toHaveLength(2)
+  expect(reader.all('FileField').length + reader.all('DropArea').length).toBe(0)
+  expect(reader.find('Attachments').events).not.toContain('remove')
+  reader.close()
+})
+
+test('a file from the drive is attached from the menu', async () => {
+  const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
+  await page.fire(page.find('Menu', 'Add'), 'choose', 'files')
   await page.fire(page.find('FilePicker', 'From my files'), 'choose', { id: 7 })
   expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/issues/1/attachments/drive', data: { node: '7', back: '/WEB/issues/WEB-1' } })
   page.close()
@@ -195,10 +202,10 @@ test('on a phone a project says which view is open and its issue shows who has i
   expect(page.visits.at(-1)?.path).toBe('/WEB/issues')
   page.close()
   const wide = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
-  expect(wide.all('Section').some((section) => section.props.title === 'Details')).toBe(false)
+  expect(wide.all('Button').some(({ children }) => children.join('') === 'Details')).toBe(false)
   wide.close()
   const small = await openPage({ view: 'ProjectIssue', data: { frame, project, panel }, narrow: true })
-  expect(small.find('Section', 'Details').props.actions?.[0]?.label).toContain('Show')
+  expect(small.find('Button', 'Details').props.expanded).toBe(false)
   small.close()
 })
 
