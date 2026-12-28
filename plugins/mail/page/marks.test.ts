@@ -3,10 +3,12 @@ import { cut } from '../surface/list/marks.ts'
 
 const hits = (text: string, words: string[]) => cut(text, words).filter((_, at) => at % 2 === 1)
 
-test('a word is marked from its beginning, never inside another', () => {
+test('a short word is marked only from the beginning of one, a longer one also in a compound', () => {
   expect(hits('Look before Tuesday for the berths', ['for', 'berth'])).toEqual(['for', 'berth'])
   expect(hits('Schöfor, 4for, for', ['for'])).toEqual(['for'])
   expect(hits('Über übermorgen', ['über'])).toEqual(['Über', 'über'])
+  expect(hits('Hafenplan: Plan', ['plan'])).toEqual(['plan', 'Plan'])
+  expect(hits('明日会議があります', ['会議'])).toEqual(['会議'])
 })
 
 test('signs in a wanted word are taken as they are', () => {
