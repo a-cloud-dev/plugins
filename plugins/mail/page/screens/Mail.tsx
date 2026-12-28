@@ -9,7 +9,7 @@ import { MessageList } from '../parts/MessageList.tsx'
 import { SearchOptions } from '../parts/SearchOptions.tsx'
 import type { Answer } from '../parts/MessageCard.tsx'
 import { useTeller, type Teller } from '../shared/act.ts'
-import { headline } from '../shared/format.ts'
+import { addressTitle, fill, headline } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { mailPath, setupPath } from '../shared/paths.ts'
 import { placeName } from '../shared/places.ts'
@@ -20,7 +20,7 @@ import { useKeys } from '../state/useKeys.ts'
 import { useCompose, type Compose } from '../state/useCompose.ts'
 import { useInline } from '../state/useInline.ts'
 import { useLearning } from '../state/useLearning.ts'
-import { hasAddress, useOpener, type Opener } from '../state/useOpener.ts'
+import { hasAddress, ownAddress, useOpener, type Opener } from '../state/useOpener.ts'
 import { useReturn } from '../state/useReturn.ts'
 import { useSearch } from '../state/useSearch.ts'
 import { useWindows } from '../state/windows.ts'
@@ -156,7 +156,7 @@ function Nothing({ view }: { view: View }) {
   if (unread) return <Empty title={t('empty.unread')} icon="check" />
   if (kind === 'inbox' && view.frame.folders.every((one) => one.total === 0)) {
     return (
-      <Empty title={t('empty.fresh')} body={t('empty.fresh.body')} icon="inbox">
+      <Empty title={t('empty.fresh')} body={fill(t('empty.fresh.body'), { address: addressTitle(ownAddress(view.frame)) })} icon="inbox">
         <Button onPress={() => void visit('get', setupPath('import'))}>{t('empty.fresh.do')}</Button>
       </Empty>
     )

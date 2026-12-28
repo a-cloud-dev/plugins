@@ -7,6 +7,8 @@ import { fresh, resumed } from './writing.ts'
 
 export const hasAddress = (frame: Frame): boolean => frame.identities.length > 0
 
+export const ownAddress = ({ identities }: Frame): string => (identities.find((one) => one.default) ?? identities[0])?.address ?? ''
+
 export type Opener = { begin: (frame: Frame, to?: string) => void; comeBack: (frame: Frame, mark: string) => Promise<void>; resume: (frame: Frame, draft: string) => Promise<void>; callBack: (frame: Frame, submission: string) => Promise<boolean> }
 
 export function useOpener(teller: Teller, windows: Windows): Opener {

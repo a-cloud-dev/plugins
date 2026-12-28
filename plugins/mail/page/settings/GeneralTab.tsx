@@ -1,6 +1,6 @@
-import { Checkbox, Section, Select, Stack, useState, useT } from '@a-cloud/ui'
+import { Checkbox, Properties, Property, Section, Select, Stack, Text, useState, useT } from '@a-cloud/ui'
 import { put } from '../generated.ts'
-import { fill } from '../shared/format.ts'
+import { addressTitle, fill, headline } from '../shared/format.ts'
 import type { Prefs } from '../shared/types.ts'
 import type { TabProps } from './tab.ts'
 
@@ -18,6 +18,17 @@ export function GeneralTab({ view, teller, here }: TabProps) {
   const flip = (name: string, on: boolean) => change({ categories: CATEGORIES.filter((one) => (one === name ? on : prefs.categories.includes(one))) })
   return (
     <>
+      {view.frame.identities.length === 0 ? null : (
+        <Section title={t('own.address')}>
+          <Properties label={t('own.address')}>
+            {view.frame.identities.map((one) => (
+              <Property key={one.address} label={headline(one.name) || t('name')} copy={one.address}>
+                <Text>{addressTitle(one.address)}</Text>
+              </Property>
+            ))}
+          </Properties>
+        </Section>
+      )}
       <Section title={t('place.inbox')}>
         <Stack gap={3}>
           <Select label={t('pref.layout')} value={prefs.layout} options={['tabs', 'priority', 'unread', 'starred'].map((value) => ({ value, label: t(`pref.layout.${value}`) }))} onChange={(layout) => change({ layout })} />

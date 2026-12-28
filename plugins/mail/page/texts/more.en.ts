@@ -232,6 +232,7 @@ export const settingsEn = {
   'import.stopped': 'The import stopped. What came so far is here.',
   'import.again': 'Go on',
   'import.stop': 'Stop',
+  'import.show': 'Show in All mail',
   'import.forget': 'Remove from list',
   'import.stop.ask': 'Stop this import?',
   'import.stop.why': 'Messages that came so far stay. The rest of the file is not read.',
