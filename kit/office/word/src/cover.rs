@@ -11,6 +11,7 @@ use crate::Editor;
 pub const COVER: &str = "surface.cover";
 
 const GALLERY: &str = "Cover Pages";
+const FIRST_PAGE: &str = "cover-first-page";
 const FIELDS: [&str; 4] = ["title", "subtitle", "author", "date"];
 const ACCENT: usize = 4;
 const BLUE: Rgb = Rgb(0x2F, 0x62, 0xC9);
@@ -225,7 +226,28 @@ impl Editor {
         })
     }
 
-    fn cover_blocks(&self, name: &str, written: [Option<String>; 4]) -> Vec<Block> {
+    fn first_section(&mut self) -> &mut SectionProps {
+        self.session.doc.section_mut(0)
+    }
+
+    fn frees_first_page(&mut self, held: Option<&ControlRange>) -> bool {
+        let section = self.first_section();
+        let was_set = std::mem::replace(&mut section.title_page, true);
+        !was_set || held.is_some_and(|held| held.control.tag == FIRST_PAGE)
+    }
+
+    fn give_first_page_back(&mut self, held: &ControlRange) {
+        let section = self.first_section();
+        let parts = [section.headers.first, section.footers.first];
+        let doc = &self.session.doc;
+        let mut parts = parts.into_iter().flatten().map(StoryRef::Part);
+        let is_written = parts.any(|part| !doc.plain_text(part).trim().is_empty());
+        if held.control.tag == FIRST_PAGE && !is_written {
+            self.first_section().title_page = false;
+        }
+    }
+
+    fn cover_blocks(&self, name: &str, written: [Option<String>; 4], tag: &str) -> Vec<Block> {
         let is_german = self.writes_german();
         let hints = if is_german {
             ["[Titel]", "[Untertitel]", "[Name]", "[Datum]"]
@@ -261,6 +283,7 @@ impl Editor {
             unique: true,
         });
         gallery.block = true;
+        tag.clone_into(&mut gallery.tag);
         if let Some(first) = made.first_mut() {
             let _ = first.insert_object(0, start(gallery), &plain);
         }
@@ -284,8 +307,12 @@ impl Editor {
         if let Some(held) = &held {
             self.take_away(held);
         }
-        if !is_removed {
-            let blocks = self.cover_blocks(name, written.unwrap_or_default());
+        if is_removed {
+            held.iter().for_each(|held| self.give_first_page_back(held));
+        } else {
+            let is_ours = self.frees_first_page(held.as_ref());
+            let tag = if is_ours { FIRST_PAGE } else { "" };
+            let blocks = self.cover_blocks(name, written.unwrap_or_default(), tag);
             let body = &mut self.session.doc.body;
             body.splice(0..0, blocks.into_iter().map(Into::into));
         }

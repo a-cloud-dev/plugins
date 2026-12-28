@@ -1,5 +1,8 @@
+use std::io::{Cursor, Read};
+
 use office_word::Editor;
 use serde_json::json;
+use zip::ZipArchive;
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 
@@ -62,5 +65,58 @@ fn a_german_cover_names_the_month_in_german() -> Outcome {
         .unwrap_or_default();
     assert!(!date.contains(','), "{date}");
     assert!(date.contains(". "), "{date}");
+    Ok(())
+}
+
+fn has_first_page(editor: &Editor) -> Result<bool, Box<dyn std::error::Error>> {
+    let mut found = ZipArchive::new(Cursor::new(editor.save("a.docx")?))?;
+    let mut xml = String::new();
+    found
+        .by_name("word/document.xml")?
+        .read_to_string(&mut xml)?;
+    let section = xml.rsplit("<w:sectPr").next().unwrap_or_default();
+    Ok(section.contains("<w:titlePg/>"))
+}
+
+#[test]
+fn what_stands_on_every_page_does_not_stand_on_the_cover() -> Outcome {
+    let mut editor = Editor::open("a.docx", REPORT, None)?;
+    assert!(!has_first_page(&editor)?);
+    editor.run(COVER, &json!({ "look": "line" }))?;
+    assert!(has_first_page(&editor)?);
+    let mut again = Editor::open("a.docx", &editor.save("a.docx")?, None)?;
+    again.run(COVER, &json!({ "look": "edge" }))?;
+    again.run(COVER, &json!({ "remove": true }))?;
+    assert!(!has_first_page(&again)?);
+    Ok(())
+}
+
+#[test]
+fn a_first_page_of_its_own_outlives_the_cover() -> Outcome {
+    let mut editor = Editor::open("a.docx", REPORT, None)?;
+    editor.run("layout.differentFirstPage", &json!({ "value": true }))?;
+    editor.run(COVER, &json!({ "look": "line" }))?;
+    editor.run(COVER, &json!({ "remove": true }))?;
+    assert!(has_first_page(&editor)?);
+    Ok(())
+}
+
+#[test]
+fn a_head_written_on_the_cover_is_not_hidden_when_the_cover_goes() -> Outcome {
+    let mut editor = Editor::open("a.docx", REPORT, None)?;
+    editor.run(COVER, &json!({ "look": "line" }))?;
+    editor.run("insert.editHeader", &json!({}))?;
+    editor.run("text.insert", &json!({ "text": "Entwurf" }))?;
+    editor.run("insert.closeHeader", &json!({}))?;
+    editor.run(COVER, &json!({ "remove": true }))?;
+    assert!(has_first_page(&editor)?);
+    Ok(())
+}
+
+#[test]
+fn a_cover_has_the_colour_of_the_headings_of_our_templates() -> Outcome {
+    let editor = Editor::open("a.docx", REPORT, None)?;
+    let accent = editor.status()["accent"].to_string().to_uppercase();
+    assert!(accent.contains("5E6AD2"), "{accent}");
     Ok(())
 }
