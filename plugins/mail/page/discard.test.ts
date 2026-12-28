@@ -41,3 +41,14 @@ test('a draft discarded while it is written comes back in its window with what w
   expect(page.find('TextField', 'Subject').props.value).toBe('Rowing')
   await vi.waitFor(() => expect(found(page.visits, '/drafts').at(-1)).toMatchObject({ data: { subject: 'Rowing' } }), 4000)
 })
+
+test('the keyboard starts at the first thing that is still missing', async () => {
+  const startOf = async (changes: object) => {
+    const page = await mail({ compose: '9' }, (visit) => (visit.path === '/drafts/9' ? { value: { ...draft, ...changes } } : {}))
+    await vi.waitFor(() => expect(page.all('DockWindow')).toHaveLength(1))
+    return [page.find('PeopleField', 'To'), page.find('TextField', 'Subject'), page.find('RichText', 'Message')].map((one) => one.props.autoFocus === true)
+  }
+  expect(await startOf({ to: [] })).toEqual([true, false, false])
+  expect(await startOf({ subject: '' })).toEqual([false, true, false])
+  expect(await startOf({})).toEqual([false, false, true])
+})
