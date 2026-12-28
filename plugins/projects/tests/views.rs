@@ -182,6 +182,13 @@ fn the_examples_tell_one_history_on_every_screen() {
     w.send("/", body);
     let summary = page(&mut w, "/DEMO/summary")["overview"].clone();
     let created = sum_of(&summary, "created");
+    let times: Vec<Option<i64>> = summary["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["change"]["at"].as_i64())
+        .collect();
+    assert!(times.is_sorted_by(|newer, older| newer >= older));
     let since = 7 * 86_400;
     let told = |field: &str| {
         let changes = summary["changes"].as_array().unwrap().clone();

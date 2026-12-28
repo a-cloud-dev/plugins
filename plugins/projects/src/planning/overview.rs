@@ -100,14 +100,14 @@ const CHANGES: &str = concat!(
           AND ($4 = '[]' OR i."labels" ?| ARRAY(SELECT jsonb_array_elements_text($4)))"#,
     seen!("i", "$2"),
     r#" ORDER BY i."updated_at" DESC, i."id" DESC LIMIT 20)
-    ORDER BY a."id" DESC LIMIT $3"#
+    ORDER BY a."at" DESC, a."id" DESC LIMIT $3"#
 );
 
 const CHANGES_OF: &str = r#"SELECT a."id", concat(p."key", '-', i."number"), i."summary",
       i."type_id", i."priority", coalesce(i."assignee_id", '')
     FROM "activity" a JOIN "issue" i ON i."id" = a."issue_id" JOIN "project" p ON p."id" = i."project_id"
     WHERE a."issue_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-    ORDER BY a."id" DESC LIMIT $2"#;
+    ORDER BY a."at" DESC, a."id" DESC LIMIT $2"#;
 
 type CellRow = (i64, i64, i32, String, i64, i64, i64, i64, i64);
 
