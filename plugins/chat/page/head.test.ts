@@ -39,6 +39,17 @@ test('the head of a talk is the same on Chat and on Files', async () => {
   }
 })
 
+test('name, faces and tabs are one line on a wide screen, a phone keeps the name in the bar', async () => {
+  const wide = await open(null)
+  expect(wide.find('AppHeader').props.tabs).toBe('beside')
+  expect((await open(null, true)).find('AppHeader').props.tabs).toBeUndefined()
+})
+
+test('beside the tools stands how the other person is, never a topic that takes the room of the name', async () => {
+  const page = await open(null)
+  expect(JSON.stringify(page.all('Text').map((one) => one.children))).not.toContain('Lights and boats')
+})
+
 test('faces and added pages stand beside the tabs', async () => {
   const page = await open(null)
   expect(page.all('Avatar').map((one) => one.props.name).toSorted()).toEqual(['Ben', 'Cleo'])

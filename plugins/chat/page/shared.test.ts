@@ -240,3 +240,18 @@ test('a started edit waits in its chat with its words until it is saved or given
   expect([startedIn('!pier'), startedText('$one'), startedIn('!quay')]).toEqual([null, undefined, '$two'])
   dropStarted('$two')
 })
+
+test('a name of several parts is found by each part and stored whole', () => {
+  const known = { people: ['Ada', "Ada O'Berg", "Ada O'Berg (Harbour)"], channels: [], hint: () => '' }
+  const names = (text: string) => suggestions(text, known).map((one) => one.id)
+  expect(names('@har')).toEqual(["Ada O'Berg (Harbour)"])
+  expect(names('@berg')).toEqual(["Ada O'Berg", "Ada O'Berg (Harbour)"])
+  expect(suggestions("hi @Ada O'Berg (", known)[0]?.next).toBe("hi @Ada O'Berg (Harbour) ")
+  expect(partsOf("*@Ada O'Berg (Harbour)*, look", known.people)[0]).toEqual({ kind: 'styled', style: 'bold', parts: [{ kind: 'mention', name: "Ada O'Berg (Harbour)" }] })
+})
+
+test('after a whole name and a space nobody else is offered until more is typed', () => {
+  const known = { people: ['Ada', "Ada O'Berg"], channels: [], hint: () => '' }
+  expect(suggestions('@Ada ', known)).toEqual([])
+  expect(suggestions('@Ada O', known).map((one) => one.id)).toEqual(["Ada O'Berg"])
+})

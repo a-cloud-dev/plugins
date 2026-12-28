@@ -61,3 +61,15 @@ fn a_tag_has_a_name_of_its_own_and_loses_who_leaves_the_team() {
     assert_eq!(office.be("ada").delete(&one), Answer::Done);
     assert_eq!(office.props(&at)["tags"], json!([]));
 }
+
+#[test]
+fn a_tag_that_begins_like_a_word_for_all_calls_only_its_people() {
+    let mut office = Office::start();
+    let (path, at) = team(&mut office);
+    let wanted = json!({"name": "team lead", "people": ["ben"]});
+    assert_eq!(office.post(&format!("{at}/tags"), wanted), Answer::Done);
+    let words = json!({"text": "@team lead, the pier is shut", "key": "a"});
+    value(office.post(&format!("{path}/say"), words));
+    assert_eq!(news(&mut office, "ben"), 1);
+    assert_eq!(news(&mut office, "cleo"), 0);
+}

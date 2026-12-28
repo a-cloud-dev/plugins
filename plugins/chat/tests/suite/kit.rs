@@ -183,3 +183,12 @@ pub fn room_named(props: &Value, name: &str) -> Value {
     let found = rooms.iter().find(|room| room["name"] == name);
     found.cloned().unwrap_or(Value::Null)
 }
+
+pub fn told(office: &mut Office) -> Vec<(Vec<String>, String)> {
+    office.pass_time();
+    let mut held = office.app.stand_ins();
+    let sent = std::mem::take(&mut held.notifications);
+    sent.into_iter()
+        .map(|(people, note)| (people, note.kind))
+        .collect()
+}

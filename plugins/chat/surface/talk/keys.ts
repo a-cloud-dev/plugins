@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { isListed } from '../../page/shared/keys.ts'
 import { useLink } from './context.ts'
+import { reached } from './reached.ts'
 import { writeIn } from './ready.ts'
 
 type Pressed = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
@@ -44,7 +45,10 @@ export function keyOf(event: Pressed): string | null {
 const isWritingIn = (target: EventTarget | null): boolean => target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea'))
 
 const last = <T,>(all: ArrayLike<T>): T | undefined => all[all.length - 1]
-const focus = (place: string) => last(document.querySelectorAll<HTMLElement>(place))?.focus()
+const focus = (place: string) => {
+  reached.now()
+  last(document.querySelectorAll<HTMLElement>(place))?.focus()
+}
 const press = (place: string) => last(document.querySelectorAll<HTMLElement>(place))?.click()
 
 const HERE: Record<string, () => void> = {

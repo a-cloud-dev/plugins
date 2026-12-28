@@ -12,16 +12,12 @@ export const withoutKeys = (entries: readonly SurfaceEntry[]): SurfaceEntry[] =>
 
 export const MESSAGE_KEYS: Record<string, string> = { r: 'react', t: 'thread', q: 'quote', f: 'forward', x: 'choose', a: 'save', m: 'remind', u: 'unread', p: 'pin', l: 'link', c: 'copy', e: 'edit', Delete: 'delete', Backspace: 'delete' }
 
-const MOST_CARRIED = 2000
-
 export const isSilent = ({ kind }: MessageView): boolean => kind === 'deleted' || kind === 'encrypted'
 
 export const linkOf = ({ room, id, thread }: MessageView): string => pathOf(room, { at: thread ?? id, thread })
 
 export function carrying(entries: readonly SurfaceEntry[], message: MessageView): SurfaceEntry[] {
-  const words = readableOf(message.text)
-  const isCarried = words.length <= MOST_CARRIED && !words.startsWith('/')
-  return entries.map((entry) => (entry.id === 'link' ? { ...entry, copy: linkOf(message) } : entry.id === 'copy' && isCarried ? { ...entry, copy: words } : entry))
+  return entries.map((entry) => (entry.id === 'link' ? { ...entry, copy: linkOf(message) } : entry.id === 'copy' ? { ...entry, copy: { text: readableOf(message.text) } } : entry))
 }
 
 export function messageEntries(message: MessageView, may: May, t: Say): SurfaceEntry[] {

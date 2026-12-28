@@ -1,4 +1,4 @@
-import type { SurfaceAnchor, SurfaceEntry } from '@a-cloud/ui/surface'
+import type { SurfaceAnchor } from '@a-cloud/ui/surface'
 import { memo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { timeOf } from '../../page/shared/clock.ts'
 import { withEmoji } from '../../page/shared/emoji.ts'
@@ -12,6 +12,7 @@ import { dropStarted, keepStarted, startedText } from './started.ts'
 import { Face } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { readableOf } from './markup.ts'
+import { reached } from './reached.ts'
 import { keepFocus } from './ready.ts'
 import { isChannelRoom, newKey, type MessageView, type Quote } from './link.ts'
 import { Poll } from './Poll.tsx'
@@ -45,18 +46,12 @@ function useDoings(message: MessageView, around: Around) {
     else if (id === 'choose') around.onPick(message.id)
   }
   const menuItems = () => carrying(items, message)
-  const chooseInMenu = ({ id, copy: isCopied }: SurfaceEntry) => {
-    if (isCopied !== undefined) return
-    if (id !== 'copy') return choose(id)
-    around.onPick(message.id)
-    tell('say', t('message.copyBelow'))
-  }
-  return { items, react, choose, menuItems, chooseInMenu }
+  return { items, react, choose, menuItems }
 }
 
 type Doings = ReturnType<typeof useDoings>
 
-function useOpening({ react, menuItems, chooseInMenu }: Doings) {
+function useOpening({ react, choose, menuItems }: Doings) {
   const { emoji, t } = useLink()
   const menu = useMenu()
   const [isOpen, setOpen] = useState(false)
@@ -70,9 +65,8 @@ function useOpening({ react, menuItems, chooseInMenu }: Doings) {
   }
   const openPicker = (at: SurfaceAnchor) => during(pick(at))
   const openMenu = (at: SurfaceAnchor) => {
-    const entries = menuItems()
-    const chosen = (id: string) => (id === 'react' ? openPicker(at) : entries.filter((entry) => entry.id === id).forEach(chooseInMenu))
-    during(menu(t('message.more'), entries, at, chosen))
+    const chosen = (id: string) => (id === 'react' ? openPicker(at) : id === 'copy' || id === 'link' ? undefined : choose(id))
+    during(menu(t('message.more'), menuItems(), at, chosen))
   }
   return { isOpen, openPicker, openMenu }
 }
@@ -203,7 +197,7 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
     around.onPick(message.id)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey || isQuiet || around.plain) return
+    if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey || isQuiet || around.plain || !reached.byKeys()) return
     const does = MESSAGE_KEYS[event.key]
     if (does === undefined && event.key !== 'Enter') return
     event.preventDefault()

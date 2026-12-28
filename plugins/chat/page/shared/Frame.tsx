@@ -1,11 +1,10 @@
-import { AppHeader, CommandPicker, Hotkey, NavAction, NavItem, NavSection, Notice, Page, Toast, useEffect, useNarrow, useState, useT } from '@a-cloud/ui'
+import { AppHeader, CommandPicker, Hotkey, KeyHelp, NavAction, NavItem, NavSection, Notice, Page, Toast, useEffect, useNarrow, useState, useT } from '@a-cloud/ui'
 import { FolderDialog, folderOf } from '../dialogs/FolderDialog.tsx'
 import { NewChannel } from '../dialogs/NewChannel.tsx'
 import { NewMeeting } from '../dialogs/NewMeeting.tsx'
 import { NewPoll } from '../dialogs/NewPoll.tsx'
 import { NewTeam } from '../dialogs/NewTeam.tsx'
 import { NewShelf, ShelfDialog } from '../dialogs/ShelfDialog.tsx'
-import { Shortcuts } from '../dialogs/Shortcuts.tsx'
 import { StatusDialog } from '../dialogs/StatusDialog.tsx'
 import { post, type Frame as FrameData, type RoomLine } from '../generated.ts'
 import type { Act } from './act.ts'
@@ -34,7 +33,7 @@ function Keys({ does, pressed, isRoom, calendar }: { isRoom: boolean; calendar: 
   return (
     <>
       {toldGroups.flatMap(([group, all]) => all.map(([keys, label]) => <Hotkey key={`${group} ${keys}`} keys={keys} label={t(label)} group={t(group)} />))}
-      {own.filter(([keys]) => keys !== '?').map(([keys, name, label]) => <Hotkey key={keys} keys={keys} label={t(label)} group={t('keys.lists')} onPress={() => does[name]?.()} />)}
+      {own.map(([keys, name, label]) => <Hotkey key={keys} keys={keys} label={t(label)} group={t('keys.lists')} onPress={() => does[name]?.()} />)}
     </>
   )
 }
@@ -114,7 +113,7 @@ function Dialogs({ opened, frame, act, team, room, onClose }: OpenedProps) {
     case 'status':
       return <StatusDialog status={frame.status} act={act} onClose={onClose} />
     case 'keys':
-      return <Shortcuts calendar={frame.calendar} onClose={onClose} />
+      return <KeyHelp open onClose={onClose} />
     case 'shelf':
       return <NewShelf act={act} onClose={onClose} />
     default:

@@ -1,6 +1,6 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::kit::{Office, go, refused, texts, value};
+use crate::kit::{Office, go, refused, texts, told, value};
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, from_str, json};
@@ -12,15 +12,6 @@ const MANY: usize = 120;
 
 fn talk(office: &mut Office, people: &[&str], key: &str) -> String {
     go(office.post("/talk", json!({"people": people, "key": key})))
-}
-
-fn told(office: &mut Office) -> Vec<(Vec<String>, String)> {
-    office.pass_time();
-    let mut held = office.app.stand_ins();
-    let sent = std::mem::take(&mut held.notifications);
-    sent.into_iter()
-        .map(|(people, note)| (people, note.kind))
-        .collect()
 }
 
 fn write(session: &Session, who: &str, way: &str, done: &AtomicUsize) {

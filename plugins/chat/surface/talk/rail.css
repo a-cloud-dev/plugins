@@ -6,7 +6,7 @@
 .only-list,.only-room{grid-template-columns:minmax(0,1fr)}
 .only-list .rail{border:0}
 .room{border-top:1px solid var(--border)}
-.only-list .list-head{height:40px;padding:0 0 0 8px}
+.only-list .list-head{height:60px;padding:0 0 0 8px}
 .only-list .list-head .wide{display:block}
 .only-list .groups{padding-inline:0}
 .list-head h1{flex:1;margin-left:8px;font-size:17px;font-weight:650}

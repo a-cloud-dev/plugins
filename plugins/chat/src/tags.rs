@@ -1,9 +1,9 @@
 use acloud::prelude::*;
 
 use crate::context::Caller;
+use crate::mentions::EVERYBODY;
 use crate::shelves::named;
 use crate::tables::{NewTag, Tag};
-use crate::writing::{EVERYBODY, holds_name};
 use crate::{live, teams};
 
 const MOST_TAGS: usize = 50;
@@ -48,7 +48,7 @@ pub fn of_team(caller: &Caller, team: Id) -> Result<Vec<TagView>> {
         .collect())
 }
 
-fn called(room: &str) -> Result<Vec<(String, Json<Vec<String>>)>> {
+pub fn called(room: &str) -> Result<Vec<(String, Json<Vec<String>>)>> {
     acloud::db::statement(
         r#"SELECT g."name", jsonb_agg(m."person") FROM "channel" c JOIN "tag" g ON g."team" = c."team"
             JOIN "tagged" d ON d."tag" = g."id" JOIN "teammate" m ON m."id" = d."mate"
@@ -68,21 +68,10 @@ pub fn of_room(caller: &Caller, room: &str) -> Result<Vec<TagLine>> {
         .collect())
 }
 
-pub fn mentioned(room: &str, text: &str) -> Result<Vec<String>> {
-    if !text.contains('@') {
-        return Ok(Vec::new());
-    }
-    Ok(called(room)?
-        .into_iter()
-        .filter(|(name, _)| holds_name(text, &format!("@{name}")))
-        .flat_map(|(_, people)| people.0)
-        .collect())
-}
-
 fn fitting(team: Id, own: Option<Id>, typed: &str) -> Result<String> {
     let name = named(typed.trim().trim_start_matches('@'))?;
     let lowered = name.to_lowercase();
-    if name.contains('@') || EVERYBODY.contains(&format!("@{lowered}").as_str()) {
+    if name.contains('@') || EVERYBODY.contains(&lowered.as_str()) {
         return Err(Error::invalid("problem.tagName"));
     }
     let known = Tag::query().filter(Tag::TEAM.eq(team)).all()?;
