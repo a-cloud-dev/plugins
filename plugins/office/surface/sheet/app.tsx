@@ -10,12 +10,13 @@ import { DIALOGS } from './dialogs/index.ts'
 import { Editing } from './editing.ts'
 import { FormulaBar } from './FormulaBar.tsx'
 import { Grid } from './Grid.tsx'
-import type { FrameState, Known, Model, Pane } from './model.ts'
+import type { Change, FrameState, Known, Model, Pane } from './model.ts'
 import { areaNames, openLink } from './names.ts'
 import { Side } from './panes/index.tsx'
 import { Pointer } from './pointer.ts'
 import { printed } from './print.ts'
 import { Properties } from './Properties.tsx'
+import { beginRemark } from './remark.ts'
 import { SheetSession } from './session.ts'
 import { SheetTabs } from './SheetTabs.tsx'
 import { Stage } from './stage.ts'
@@ -27,7 +28,7 @@ import type { PageSetup } from './types.ts'
 import { gridKey } from './typing.ts'
 
 const PANES = ['find', 'replace', 'comments', 'names', 'functions', 'pivot', 'rules', 'watched', 'spelling'] as const
-const START: FrameState = { pane: null, bar: 30, formulaBar: true, white: false, painter: false, menu: null, filter: null, list: false, renaming: null, arrows: [], rings: [], writing: null, told: null }
+const START: FrameState = { pane: null, bar: 30, formulaBar: true, white: false, painter: false, menu: null, filter: null, list: false, renaming: null, arrows: [], rings: [], writing: null, told: null, remark: null }
 
 function useLists(session: SheetSession) {
   const [functions, setFunctions] = useState<readonly Known[]>([])
@@ -90,6 +91,8 @@ function ownActions(model: Model, stage: Stage): Parts['own'] {
       const { chosen } = state
       if (chosen?.kind === 'shape') change({ writing: { id: chosen.id, sheet: state.view.sheet, typed: String(typed ?? '') } })
     },
+    newComment: () => beginRemark(model, false),
+    newNote: () => beginRemark(model, true),
     renameSheet: ({ sheet }) => change({ renaming: Number(sheet ?? state.view.sheet) }),
     painter: () => void session.run('edit.formatPainter').then(() => change({ painter: !frame.painter })),
     trace: ({ kind }) => void traced(session, String(kind)).then((arrows) => change({ arrows: [...frame.arrows, ...arrows] })),
@@ -114,7 +117,7 @@ function useSheet({ session, state, dark, readOnly, field, run, file }: Setting<
   const say = useWords()
   const [frame, setFrame] = useState<FrameState>(START)
   const [zoom, setZoom] = useState(() => Math.min(4, Math.max(0.1, state.status.zoom / 100)))
-  const change = useCallback((part: Partial<FrameState>) => setFrame((held) => ({ ...held, ...part })), [])
+  const change: Change = useCallback((part) => setFrame((held) => ({ ...held, ...(typeof part === 'function' ? part(held) : part) })), [])
   const latest = useRef<{ run: typeof run; change: typeof change } | null>(null)
   latest.current = { run, change }
   const { stage, editing, pointer } = useParts(session, readOnly, latest)

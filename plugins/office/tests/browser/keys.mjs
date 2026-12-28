@@ -122,7 +122,7 @@ test('the menu of a cell opens by key beside the cell', async () => {
   const at = await opened('blank-de.xlsx', '.cells canvas')
   await at.page.keyboard.press('ArrowDown')
   await at.page.keyboard.press('Shift+F10')
-  await at.frame.getByRole('menuitem', { name: 'Neuer Kommentar …' }).waitFor()
+  await at.frame.getByRole('menuitem', { name: /^Neuer Kommentar/ }).waitFor()
   await at.page.keyboard.press('Escape')
   await at.page.close()
 })

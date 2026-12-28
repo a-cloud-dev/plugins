@@ -3,15 +3,20 @@ import { useWords } from '../core/words.ts'
 import { useHost } from './Control.tsx'
 import { Form } from './Form.tsx'
 
-type Props = { text: string; isGone: boolean; onChange: (text: string | null) => void; onHere: () => void; onSend: (text: string) => Promise<string | null> }
+type Props = { text: string; isReply?: boolean; isGone: boolean; onChange: (text: string | null) => void; onHere: () => void; onSend: (text: string) => Promise<string | null> }
 
-export function Draft({ text, isGone, onChange, onHere, onSend }: Props) {
+export function toEnd(field: HTMLTextAreaElement | null): void {
+  field?.focus({ preventScroll: true })
+  field?.setSelectionRange(field.value.length, field.value.length)
+}
+
+export function Draft({ text, isReply = false, isGone, onChange, onHere, onSend }: Props) {
   const say = useWords()
   const { back } = useHost()
   const field = useRef<HTMLTextAreaElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [isSending, setSending] = useState(false)
-  useEffect(() => field.current?.focus(), [])
+  useEffect(() => toEnd(field.current), [])
   const leave = () => {
     onChange(null)
     back()
@@ -30,8 +35,8 @@ export function Draft({ text, isGone, onChange, onHere, onSend }: Props) {
         rows={3}
         value={text}
         readOnly={isSending}
-        aria-label={say(['New comment', 'Neuer Kommentar'])}
-        placeholder={say(['Comment on the selection', 'Kommentar zur Auswahl'])}
+        aria-label={isReply ? say(['Reply', 'Antworten']) : say(['New comment', 'Neuer Kommentar'])}
+        placeholder={isReply ? say(['Reply', 'Antworten']) : say(['Comment on the selection', 'Kommentar zur Auswahl'])}
         onChange={(event) => onChange(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
@@ -54,7 +59,7 @@ export function Draft({ text, isGone, onChange, onHere, onSend }: Props) {
           {say(['Cancel', 'Abbrechen'])}
         </button>
         <button type="submit" className="filled" disabled={!text.trim() || isSending || isGone}>
-          {say(['Comment', 'Kommentieren'])}
+          {isReply ? say(['Reply', 'Antworten']) : say(['Comment', 'Kommentieren'])}
         </button>
       </footer>
     </Form>

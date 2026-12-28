@@ -19,6 +19,7 @@ mod plain;
 mod print;
 mod proof;
 mod reason;
+mod remark;
 mod steps;
 mod tables;
 mod together;

@@ -141,6 +141,13 @@ impl Lines {
         (at + more).saturating_sub(less)
     }
 
+    pub fn follow(&self, at: CellRef) -> CellRef {
+        match self.axis {
+            Axis::Rows => CellRef::new(self.place(at.row, true), at.col),
+            Axis::Cols => CellRef::new(at.row, self.place(at.col, true)),
+        }
+    }
+
     pub fn past(&self, other: &Self, after: bool) -> Self {
         if self.axis != other.axis {
             return self.clone();

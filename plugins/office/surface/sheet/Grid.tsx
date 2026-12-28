@@ -13,8 +13,9 @@ import { Menu } from './Menu.tsx'
 import type { Model } from './model.ts'
 import { areaName } from './names.ts'
 import { Others, ringsOfOthers } from './Others.tsx'
-import { Asking, CellCard, ListButton } from './Overlays.tsx'
+import { Asking, ListButton } from './Overlays.tsx'
 import type { Pointer } from './pointer.ts'
+import { Remarks } from './Remarks.tsx'
 import { ShapeText } from './ShapeText.tsx'
 import type { Stage } from './stage.ts'
 import { placeKey } from './session.ts'
@@ -164,7 +165,7 @@ export function Grid(props: Props) {
       {writing && written ? <ShapeText key={writing.id} model={model} stage={stage} thing={written} typed={writing.typed} dark={dark} /> : null}
       <Others stage={stage} model={model} />
       <Grips stage={stage} model={model} pointer={pointer} />
-      {!editing.now && !chosen ? <CellCard model={model} stage={stage} /> : null}
+      <Remarks model={model} stage={stage} isFree={!editing.now && !chosen} />
       {state.view.cell.error && !editing.now && !chosen && !frame.menu ? <ErrorCard key={`${state.view.sheet} ${state.view.cell.name}`} model={model} stage={stage} onLeave={() => field.current?.focus({ preventScroll: true })} /> : null}
       {state.view.cell.list && !readOnly ? <ListButton model={model} stage={stage} open={frame.list} onOpen={(list) => change({ list })} /> : null}
       <CellInput model={model} stage={stage} dark={dark} field={field} suggestions={suggestions} onKey={onKey} onMenu={byKey} />

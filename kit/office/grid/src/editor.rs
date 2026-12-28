@@ -20,6 +20,7 @@ use crate::paper::Paper;
 use crate::plain::{Plain, is_plain};
 use crate::proof::MEND;
 use crate::reason::WHY;
+use crate::remark::{HELD, HOLD, Kept, REMARK};
 use crate::steps::{ABOVE, HOME, Row, STEP};
 use crate::together::Grid;
 use crate::window::Place;
@@ -86,6 +87,7 @@ pub struct Editor {
     pub(crate) trimmed: u64,
     pub(crate) password: Option<String>,
     pub(crate) speller: Speller,
+    pub(crate) remark: Option<Kept>,
 }
 
 impl Editor {
@@ -122,6 +124,7 @@ impl Editor {
             trimmed: 0,
             password: password.map(String::from),
             speller: Speller::with_english(),
+            remark: None,
         })
     }
 
@@ -161,12 +164,13 @@ impl Editor {
     }
 
     pub fn run(&mut self, id: &str, params: &Json) -> Result<Json, String> {
-        if let Some(done) = self.shared(id, params) {
-            return done;
-        }
-        let before = self.written();
-        let done = self.run_alone(id, params);
-        self.wrote(before);
+        let done = self.shared(id, params).unwrap_or_else(|| {
+            let before = self.written();
+            let done = self.run_alone(id, params);
+            self.wrote(before);
+            done
+        });
+        self.follow_remark();
         done
     }
 
@@ -179,6 +183,14 @@ impl Editor {
         }
         if id == WHY {
             return Ok(json!({ "value": self.why()?, "requests": [] }));
+        }
+        if [HOLD, HELD, REMARK].contains(&id) {
+            let value = match id {
+                HOLD => self.hold(params),
+                HELD => self.held(),
+                _ => self.remark(params),
+            }?;
+            return Ok(json!({ "value": value, "requests": [] }));
         }
         if id == ABOVE {
             let value = self.above(params["value"].as_bool().unwrap_or_default())?;

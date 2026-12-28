@@ -69,15 +69,15 @@ const PIVOT: readonly Entry[] = [
   { id: 'ui.pivot', params: { open: true }, words: ['Field list', 'Feldliste'] },
   { id: 'ui.pivotSource', words: ['Change source…', 'Datenquelle ändern …'] },
   LINE,
-  { id: 'ui.newComment', words: ['New comment…', 'Neuer Kommentar …'], icon: MessageSquarePlus },
+  { id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'], icon: MessageSquarePlus },
   { id: 'ui.formatCells', words: ['Format cells…', 'Zellen formatieren …'], icon: Type },
 ]
 
 function remarks(held: Model['state']['view']['cell']['comment']): readonly Entry[] {
-  const comment: Entry = { id: 'ui.newComment', words: ['New comment…', 'Neuer Kommentar …'], icon: MessageSquarePlus }
-  if (!held) return [comment, { id: 'ui.newNote', words: ['New note…', 'Neue Notiz …'], icon: StickyNote }]
-  if (held.threaded) return [{ ...comment, words: ['Reply to comment…', 'Auf Kommentar antworten …'] }, { id: 'review.deleteComment', words: ['Delete comment', 'Kommentar löschen'] }]
-  return [{ id: 'ui.newNote', words: ['Edit note…', 'Notiz bearbeiten …'], icon: StickyNote }, { id: 'review.deleteComment', words: ['Delete note', 'Notiz löschen'] }]
+  const comment: Entry = { id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'], icon: MessageSquarePlus }
+  if (!held) return [comment, { id: 'ui.newNote', words: ['New note', 'Neue Notiz'], icon: StickyNote }]
+  if (held.threaded) return [{ ...comment, words: ['Reply to comment', 'Auf Kommentar antworten'] }, { id: 'review.deleteComment', words: ['Delete comment', 'Kommentar löschen'] }]
+  return [{ id: 'ui.newNote', words: ['Edit note', 'Notiz bearbeiten'], icon: StickyNote }, { id: 'review.deleteComment', words: ['Delete note', 'Notiz löschen'] }]
 }
 
 function cellEntries({ state }: Model): readonly Entry[] {

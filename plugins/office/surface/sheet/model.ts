@@ -3,6 +3,7 @@ import type { Action } from '../ui/ribbon.ts'
 import type { Ringed, Scene } from './draw/painter.ts'
 import type { Editing } from './editing.ts'
 import type { SheetSession, SheetState } from './session.ts'
+import type { Writing } from './remark.ts'
 import type { PageSetup } from './types.ts'
 
 export type Pane = 'find' | 'replace' | 'comments' | 'names' | 'functions' | 'pivot' | 'rules' | 'watched' | 'spelling'
@@ -21,7 +22,11 @@ export type FrameState = {
   rings: readonly Ringed[]
   writing: { id: number; sheet: number; typed: string } | null
   told: Words | null
+  remark: Writing | null
 }
+
+type Part = Partial<FrameState>
+export type Change = (part: Part | ((held: FrameState) => Part)) => void
 
 export type Known = { name: string; english?: string; signature: string; category: string; description: string }
 
@@ -37,7 +42,7 @@ export type Model = {
   readOnly: boolean
   zoom: number
   run: (action: Action) => void
-  change: (part: Partial<FrameState>) => void
+  change: Change
   setZoom: (zoom: number | 'selection') => void
   ringsAt: (cells: readonly string[]) => readonly Ringed[]
   tell: (words: Words) => void
