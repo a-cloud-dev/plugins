@@ -29,6 +29,7 @@ test('assign to me is one press, and gone where it is yours, closed to you or yo
   const page = await opened({ assigneeId: null, assigneeName: null })
   await page.press(mine(page)[0]!)
   expect(patches(page)).toEqual([{ assigneeId: frame.me }])
+  expect(field(page).props.autoFocus).toBe(true)
   page.close()
   const others = [opened({ assigneeId: frame.me, assigneeName: 'Maya' }), opened({ assigneeId: null }, { mayEdit: false })]
   for (const other of await Promise.all(others)) {

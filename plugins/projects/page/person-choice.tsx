@@ -1,11 +1,11 @@
-import { Button, PeopleField, Row, Stack, useState } from '@a-cloud/ui'
+import { Button, PeopleField, Row, Stack, useNarrow, useState } from '@a-cloud/ui'
 import { assignable, useText } from './model.ts'
 import { matching } from './people-choice.tsx'
 import type { Person } from './types.ts'
 
-type PersonChoiceProps = { label: string; people: readonly Person[]; me: string; value: string; name?: string | null; placeholder?: string; disabled?: boolean; required?: boolean; onChange: (person: string) => void }
+type PersonChoiceProps = { label: string; people: readonly Person[]; me: string; value: string; name?: string | null; placeholder?: string; disabled?: boolean; required?: boolean; autoFocus?: boolean; onChange: (person: string) => void }
 
-export function PersonChoice({ label, people, me, value, name, placeholder, disabled = false, required = false, onChange }: PersonChoiceProps) {
+export function PersonChoice({ label, people, me, value, name, placeholder, disabled = false, required = false, autoFocus = false, onChange }: PersonChoiceProps) {
   const t = useText()
   const [query, setQuery] = useState<string | null>(null)
   const chosen = value === '' ? [] : [{ id: value, title: people.find((person) => person.id === value)?.name || name || t('prj.deletedUser') }]
@@ -14,14 +14,20 @@ export function PersonChoice({ label, people, me, value, name, placeholder, disa
     const person = next.find((entry) => !entry.typed)?.id ?? ''
     if (person !== value && !(required && person === '')) onChange(person)
   }
-  return <PeopleField label={label} most={1} suggestedOnly disabled={disabled} {...(placeholder ? { placeholder } : {})} value={chosen} {...(query === null ? {} : { found: { query, people: offered } })} onSearch={setQuery} onChange={change} />
+  return <PeopleField label={label} most={1} suggestedOnly autoFocus={autoFocus} disabled={disabled} {...(placeholder ? { placeholder } : {})} value={chosen} {...(query === null ? {} : { found: { query, people: offered } })} onSearch={setQuery} onChange={change} />
 }
 
-export function AssigneeChoice({ wide = false, ...props }: Omit<PersonChoiceProps, 'required'> & { wide?: boolean }) {
+export function AssigneeChoice({ wide = false, ...props }: Omit<PersonChoiceProps, 'required' | 'autoFocus'> & { wide?: boolean }) {
   const t = useText()
   const { people, me, value, disabled = false, onChange } = props
+  const isNarrow = useNarrow()
+  const [taken, setTaken] = useState(0)
+  const take = () => {
+    setTaken(taken + 1)
+    onChange(me)
+  }
   const canTake = !disabled && value !== me && people.some((person) => person.id === me)
-  const field = <PersonChoice {...props} />
-  const take = canTake ? <Button variant="text" onPress={() => onChange(me)}>{t('prj.issue.assignMe')}</Button> : null
-  return wide ? <Row gap={2} cross="end">{field}{take}</Row> : <Stack gap={1}>{field}{take}</Stack>
+  const field = <PersonChoice key={taken} autoFocus={taken > 0 && !isNarrow} {...props} />
+  const button = canTake ? <Button variant="text" onPress={take}>{t('prj.issue.assignMe')}</Button> : null
+  return wide ? <Row gap={2} cross="end">{field}{button}</Row> : <Stack gap={1}>{field}{button}</Stack>
 }
