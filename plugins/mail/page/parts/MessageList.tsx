@@ -81,7 +81,6 @@ export function MessageList({ frame, box, marked, open, height, menu, onMenu, on
       unstar: t('act.unstar'),
       read: t('act.read'),
       unread: t('act.unread'),
-      files: t('attachments'),
       muted: t('muted'),
       leave: t('unsubscribe'),
       loading: t('loading'),

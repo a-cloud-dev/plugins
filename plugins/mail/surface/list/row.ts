@@ -1,15 +1,8 @@
-import { icon, type Glyph } from './icons.ts'
+import { icon, type IconName } from '@a-cloud/ui/surface'
 import { face, made, marking, tagged } from './parts.ts'
 import type { Action, ListData, ListRow, Tell } from './types.ts'
 
-const GLYPHS: Record<Action, Glyph> = { archive: 'archive', trash: 'trash', delete: 'trash', read: 'opened', snooze: 'clock', inbox: 'closed', unsnooze: 'clock' }
-
-const sign = (glyph: Glyph, label: string): HTMLElement => {
-  const held = made('span', '')
-  held.append(icon(glyph))
-  held.title = label
-  return held
-}
+const ICONS: Record<Action, IconName> = { archive: 'archive', trash: 'trash', delete: 'trash', read: 'eye', snooze: 'clock', inbox: 'inbox', unsnooze: 'inbox' }
 
 function who(row: ListRow, data: ListData): HTMLElement {
   const held = made('span', 'who')
@@ -21,6 +14,7 @@ function who(row: ListRow, data: ListData): HTMLElement {
 
 function what(row: ListRow, data: ListData): HTMLElement {
   const held = made('span', 'what')
+  if (row.muted) held.append(made('span', 'ac-chip label', data.words.muted))
   held.append(...row.labels.map(tagged))
   const subject = made('span', 'subject')
   subject.append(...marking(row.subject, data.marked))
@@ -35,9 +29,8 @@ function what(row: ListRow, data: ListData): HTMLElement {
 
 function when(row: ListRow, data: ListData): HTMLElement {
   const held = made('span', 'when')
-  if (row.muted) held.append(sign('mute', data.words.muted))
-  if (row.files) held.append(sign('clip', data.words.files))
-  if (row.snoozed) held.append(icon('clock'))
+  if (row.files) held.append(icon('paperclip', { size: 14 }))
+  if (row.snoozed) held.append(icon('clock', { size: 14 }))
   const time = made('span', '', row.when)
   time.title = row.full
   held.append(time)
@@ -47,20 +40,20 @@ function when(row: ListRow, data: ListData): HTMLElement {
 function acts(row: ListRow, data: ListData, tell: Tell): HTMLElement {
   const held = made('span', 'acts')
   if (row.leave) {
-    const leave = made('button', 'leave', data.words.leave)
+    const leave = made('button', 'ac-button ac-text ac-compact leave', data.words.leave)
     leave.type = 'button'
     leave.tabIndex = -1
     leave.addEventListener('click', () => tell('menu', { id: row.id, act: 'leave' }))
     held.append(leave)
   }
   for (const act of data.acts) {
-    const button = made('button', '')
+    const button = made('button', 'ac-icon-button ac-large')
     const label = act === 'read' ? (row.unread ? data.words.read : data.words.unread) : data.words[act]
     button.type = 'button'
     button.title = label
     button.tabIndex = -1
     button.setAttribute('aria-label', label)
-    button.append(icon(act === 'read' && !row.unread ? 'closed' : GLYPHS[act]))
+    button.append(icon(ICONS[act]))
     button.addEventListener('click', () => tell('act', { id: row.id, act: act === 'read' && !row.unread ? 'unread' : act }))
     held.append(button)
   }
@@ -70,7 +63,7 @@ function acts(row: ListRow, data: ListData, tell: Tell): HTMLElement {
 function box(row: ListRow, data: ListData, tell: Tell): HTMLElement {
   const held = made('label', 'box')
   if (!data.selectable) return held
-  const input = made('input', '')
+  const input = made('input', 'ac-checkbox')
   input.type = 'checkbox'
   input.tabIndex = -1
   input.checked = data.chosen.includes(row.id)
@@ -82,7 +75,7 @@ function box(row: ListRow, data: ListData, tell: Tell): HTMLElement {
 
 function star(row: ListRow, data: ListData, tell: Tell): HTMLElement {
   if (!data.selectable) return made('span', 'star')
-  const button = made('button', 'star')
+  const button = made('button', 'ac-icon-button ac-large star')
   button.type = 'button'
   button.tabIndex = -1
   button.setAttribute('aria-pressed', String(row.starred))
@@ -96,11 +89,11 @@ function star(row: ListRow, data: ListData, tell: Tell): HTMLElement {
 function tiles(row: ListRow, tell: Tell): HTMLElement {
   const held = made('div', 'tiles')
   for (const tile of row.tiles) {
-    const button = made('button', 'tile')
+    const button = made('button', 'ac-button ac-compact tile')
     button.type = 'button'
     button.tabIndex = -1
     button.title = tile.name
-    button.append(icon('clip'), made('span', '', tile.name))
+    button.append(icon('paperclip', { size: 14 }), made('span', '', tile.name))
     button.addEventListener('click', () => tell('file', { id: row.id, act: tile.key }))
     held.append(button)
   }
@@ -121,7 +114,7 @@ function under(data: ListData): HTMLElement {
   const held = made('span', 'under')
   if (data.swipe === '') return held
   held.setAttribute('aria-hidden', 'true')
-  held.append(icon(GLYPHS[data.swipe]), made('span', '', data.words[data.swipe === 'read' ? 'read' : data.swipe]))
+  held.append(icon(ICONS[data.swipe], { size: 20 }), made('span', '', data.words[data.swipe === 'read' ? 'read' : data.swipe]))
   return held
 }
 
