@@ -1,6 +1,9 @@
+use std::time::Duration;
+
 use acloud::prelude::*;
 
 const LONGEST: usize = 500;
+const LONGEST_MINUTES: u32 = 366 * 1440;
 const REAL: &str = "UTC";
 
 #[data]
@@ -91,6 +94,28 @@ impl Line {
     }
 }
 
+fn lasting(text: &str) -> Option<Duration> {
+    let text = text.strip_prefix('P')?;
+    let (days, hours) = text.split_once('T').unwrap_or((text, ""));
+    let mut minutes = 0u32;
+    for (part, units) in [
+        (days, &[('D', 1440)][..]),
+        (hours, &[('H', 60), ('M', 1)][..]),
+    ] {
+        let mut rest = part;
+        for (sign, worth) in units {
+            if let Some((number, after)) = rest.split_once(*sign) {
+                minutes = minutes.checked_add(number.parse::<u32>().ok()?.checked_mul(*worth)?)?;
+                rest = after;
+            }
+        }
+        if !rest.is_empty() {
+            return None;
+        }
+    }
+    (minutes <= LONGEST_MINUTES).then(|| Duration::from_secs(u64::from(minutes) * 60))
+}
+
 fn short(text: &str) -> String {
     text.trim().chars().take(LONGEST).collect()
 }
@@ -145,6 +170,7 @@ pub fn read(text: &str) -> Option<Facts> {
     let (start, zone) = begins.moment()?;
     let end = first(event, "DTEND").and_then(Line::moment);
     let end = end.filter(|(end, other)| *other == zone && *end > start);
+    let lasts = first(event, "DURATION").and_then(|line| lasting(&line.value));
     let host = first(event, "ORGANIZER");
     let address = host.map_or("", |host| {
         let is_mail = host
@@ -157,7 +183,10 @@ pub fn read(text: &str) -> Option<Facts> {
     Some(Facts {
         title: said("SUMMARY"),
         start,
-        end: end.map_or(start, |(end, _)| end),
+        end: match end {
+            Some((end, _)) => end,
+            None => lasts.map_or(start, |lasts| start.plus(lasts)),
+        },
         zone,
         whole_day: !begins.value.contains('T'),
         repeats: first(event, "RRULE").is_some(),
@@ -214,6 +243,39 @@ mod tests {
         );
         let abroad = one("DTEND;TZID=Asia/Tokyo:20270103T093000");
         assert_eq!(abroad.map(|facts| facts.end), Some(start));
+    }
+
+    #[test]
+    fn a_length_gives_the_end_and_an_unknown_one_only_the_start() {
+        let lasting = |length: &str| {
+            let event = format!("DTSTART:20270102T170000Z\nDURATION:{length}");
+            read(&file("REQUEST", &event)).map(|facts| facts.end)
+        };
+        for (length, end) in [
+            ("PT1H30M", "2027-01-02T18:30:00Z"),
+            ("P1DT2H", "2027-01-03T19:00:00Z"),
+            ("P2D", "2027-01-04T17:00:00Z"),
+            ("PT45M", "2027-01-02T17:45:00Z"),
+        ] {
+            assert_eq!(lasting(length), Some(at(end)), "{length}");
+        }
+        for length in [
+            "P1W",
+            "-PT1H",
+            "PT5S",
+            "PT1M2H",
+            "P",
+            "P1H",
+            "",
+            "é",
+            "PT99999999999H",
+        ] {
+            assert_eq!(
+                lasting(length),
+                Some(at("2027-01-02T17:00:00Z")),
+                "{length}"
+            );
+        }
     }
 
     #[test]
