@@ -1,17 +1,21 @@
 import { Button, List, Row, Section, Stack, Text, useNarrow, type ComponentProps, type Mark } from '@a-cloud/ui'
-import { atEnd, epicOf, filled, gap, inPlace, padded, pointsOf, type Columns } from './columns.ts'
+import { atEnd, dueOf, epicOf, filled, gap, inPlace, padded, pointsOf, type Columns } from './columns.ts'
 import { ListItem } from './fitting.tsx'
-import { assigneeMark, stateMarks, parentMark, statusSignal, typeMark, unusualPriority, usePlural, useText } from './model.ts'
+import { assigneeMark, dueSignal, stateMarks, parentMark, statusSignal, typeMark, unusualPriority, usePlural, useText } from './model.ts'
+import { chosenIn, editingOf, type Typing } from './row-marks.ts'
 import type { Advice } from './sprint-advice.ts'
 import type { Asked } from './sprint-dialog.tsx'
 import { GROUP, SprintFacts, SprintLine } from './sprint-line.tsx'
 import type { Config, IssueRow, Sprint } from './types.ts'
 
 const BACKLOG = 'backlog'
+const CHANGED = ['status', 'due', 'points', 'assignee']
 
 type Moved = Parameters<NonNullable<ComponentProps<'List'>['onMove']>>[0]
 
 type StretchProps = {
+  typing?: Typing | undefined
+  staying: ReadonlySet<number>
   issues: IssueRow[]
   config: Config
   selected?: string
@@ -32,26 +36,30 @@ export function targetOf(issues: IssueRow[], { items, list, before }: Moved): { 
   return { sprintId, afterId: issues.filter((issue) => issue.sprintId === sprintId && !items.includes(String(issue.id))).at(-1)?.id }
 }
 
-type LineProps = Pick<StretchProps, 'config' | 'selected' | 'columns' | 'onOpen'> & { issue: IssueRow }
+type LineProps = Pick<StretchProps, 'config' | 'selected' | 'columns' | 'onOpen' | 'typing' | 'staying'> & { issue: IssueRow }
 
-function useMarks({ issue, config, columns, selected }: LineProps) {
+function useMarks({ issue, config, columns, selected, typing, staying }: LineProps) {
   const t = useText()
   const isNarrow = useNarrow()
   const status = config.statuses.find((entry) => entry.id === issue.statusId)
   const type = typeMark(config.types.find((entry) => entry.id === issue.typeId))
-  const person = assigneeMark(issue, t('prj.unassigned'))
+  const cells = typing?.cells
+  const person = chosenIn(cells, issue, 'assignee', [assigneeMark(issue, t('prj.unassigned'))], false)
+  const stays = staying.has(issue.id) ? t('prj.list.stays') : ''
   const signs = [...stateMarks(issue, t), ...unusualPriority(issue.priority, t)]
   const points: Mark = { kind: 'text', text: atEnd(pointsOf(issue, t), columns.points), tone: 'muted' }
-  if (isNarrow) return { leading: [type], trailing: [...signs, points, person], description: [issue.key, status?.name].filter(Boolean).join(' · ') }
+  if (isNarrow) return { leading: [type], trailing: [...signs, ...person], description: [stays, issue.key, status?.name].filter(Boolean).join(' · ') }
   const parent = parentMark(issue)
   const epic = parent?.kind === 'tag' ? padded({ ...parent, label: epicOf(issue) }, columns.epic) : gap(columns.epic)
   const leading: Mark[] = [type, { kind: 'text', text: filled(issue.key, columns.key), tone: 'muted' }]
   const about: Mark[] = [
+    ...(stays === '' ? [] : [{ kind: 'tag' as const, label: stays }]),
     ...(selected === undefined ? epic : []),
     ...inPlace(signs, columns.signs),
-    ...(status ? padded({ kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, config.statuses) }, columns.status) : []),
   ]
-  const trailing = [...about.map((mark) => ({ ...mark, hideOnNarrow: true })), points, person]
+  const state = status ? padded({ kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, config.statuses) }, columns.status) : []
+  const due: Mark[] = columns.due === 0 ? [] : [{ kind: 'text', text: atEnd(dueOf(issue, t), columns.due), tone: dueSignal(issue).signal === 'red' ? 'danger' : 'muted' }]
+  const trailing = [...about.map((mark) => ({ ...mark, hideOnNarrow: true })), ...chosenIn(cells, issue, 'status', state), ...chosenIn(cells, issue, 'due', due), ...chosenIn(cells, issue, 'points', [points]), ...person]
   return { leading, trailing }
 }
 
@@ -73,9 +81,10 @@ function Rows({ id, label, empty, issues, canEdit, checked, ...props }: RowsProp
       group={GROUP}
       label={label}
       empty={empty}
+      {...editingOf(props.typing, issues, CHANGED, t)}
       {...(canEdit ? { selectable: true, selected: checked.filter((held) => here.has(held)).map(String), add: t('prj.issue.create'), onSelect: check, onMove: props.onMove, onAdd: props.onAdd } : {})}
     >
-      {issues.map((issue) => <IssueLine key={issue.id} issue={issue} config={props.config} selected={props.selected} columns={props.columns} onOpen={props.onOpen} />)}
+      {issues.map((issue) => <IssueLine key={issue.id} issue={issue} config={props.config} selected={props.selected} columns={props.columns} onOpen={props.onOpen} typing={props.typing} staying={props.staying} />)}
     </List>
   )
 }

@@ -1,5 +1,3 @@
-import { pageKeys } from './keys.ts'
-
 export type Told = readonly [string, string]
 
 const EVERYWHERE: Told[] = [
@@ -62,15 +60,3 @@ export const MESSAGE_KEYS: Told[] = [
 export const TALK_KEYS: Told[] = [...EVERYWHERE, ...WRITING]
 
 export const toldGroups: [string, Told[]][] = [['keys.everywhere', EVERYWHERE], ['keys.writing', WRITING], ['keys.message', MESSAGE_KEYS]]
-
-export const allGroups = (calendar: boolean): [string, Told[]][] => [...toldGroups, ['keys.lists', pageKeys(calendar).map(([keys, , label]): Told => [keys, label])]]
-
-const SIGNS: Record<string, string> = { mod: 'Ctrl/⌘', alt: 'Alt', shift: '⇧', enter: 'Enter', escape: 'Esc', delete: 'Del', up: '↑', down: '↓' }
-
-const signOf = (keys: string): string => keys.split('+').map((part) => SIGNS[part] ?? part.toUpperCase()).join(' ')
-
-export function shownKeys(keys: Told[]): Told[] {
-  const rows = new Map<string, string[]>()
-  for (const [pressed, label] of keys) rows.set(label, [...(rows.get(label) ?? []), signOf(pressed)])
-  return [...rows].map(([label, signs]): Told => [signs.join(' / '), label])
-}

@@ -118,6 +118,12 @@ export function resumed(frame: Frame, draft: Draft): Writing {
   }
 }
 
+export function missing(writing: Writing): 'to' | 'subject' | 'text' {
+  if (writing.title === 'reply') return 'text'
+  if (writing.to.length === 0) return 'to'
+  return hasSubject(writing) && writing.subject === '' ? 'subject' : 'text'
+}
+
 export const hasSubject = (writing: Writing) => writing.renamed || writing.title === 'new' || writing.title === 'draft'
 
 const PROMISES = /\b(attach(ed|ment|ments)?|anbei|angehängt|anhang|beigefügt)\b/i

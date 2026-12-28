@@ -6,7 +6,7 @@ use super::web;
 use crate::issue::{comments, fields, find_by_key, links, own_values};
 use crate::project::{config, statuses};
 use crate::tables::{CustomField, IssueType};
-use crate::{fail, names};
+use crate::{fail, names, rich};
 
 pub const MOST_LETTERS: usize = 1000;
 const PEOPLE: [&str; 3] = ["assignee", "reporter", "initiator"];
@@ -77,7 +77,7 @@ fn within(text: &str) -> Result<String> {
 
 fn comment(project: i64, argument: &str) -> Result<String> {
     let text = within(argument)?;
-    names::learning(|| comments::mentioned(project, &text))?;
+    names::learning(|| comments::mentioned(project, &rich::mentions(&text)))?;
     Ok(text)
 }
 

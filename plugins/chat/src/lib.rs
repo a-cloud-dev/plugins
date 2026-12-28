@@ -19,6 +19,7 @@ pub mod matrix;
 mod media;
 mod meetings;
 mod members;
+mod mentions;
 mod messages;
 mod messenger;
 mod notices;

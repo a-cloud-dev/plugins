@@ -1,5 +1,3 @@
-use std::collections::BTreeSet;
-
 use crate::messenger::{self as chat, Mark, Member, Message};
 use acloud::blobs::Blob;
 use acloud::prelude::*;
@@ -7,10 +5,9 @@ use acloud::prelude::*;
 use crate::context::Caller;
 use crate::live;
 use crate::notices::{self, Told};
-use crate::{alarm, tags, threads, urgency, work};
+use crate::{alarm, mentions, threads, urgency, work};
 
 const MOST_KEY: usize = 40;
-const MOST_CALLED: usize = 1000;
 const UNDO_SECONDS: i64 = 15;
 
 #[data]
@@ -43,47 +40,9 @@ pub struct Outcome {
     pub events: Vec<String>,
 }
 
-pub const EVERYBODY: [&str; 4] = ["@channel", "@here", "@everyone", "@team"];
-
-pub fn calls_everybody(text: &str) -> bool {
-    EVERYBODY.iter().any(|word| holds_name(text, word))
-}
-
-pub fn mentioned<'m>(text: &str, members: &'m [Member]) -> Vec<&'m Member> {
-    let everybody = calls_everybody(text);
-    members
-        .iter()
-        .filter(|member| member.is_inside())
-        .filter(|member| everybody || holds_name(text, &format!("@{}", member.name)))
-        .take(MOST_CALLED)
-        .collect()
-}
-
-pub fn holds_name(text: &str, name: &str) -> bool {
-    text.match_indices(name).any(|(at, _)| {
-        let before = text[..at].chars().next_back();
-        let after = text[at + name.len()..].chars().next();
-        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
-    })
-}
-
-fn called(words: &Words, members: &[Member]) -> Vec<String> {
-    let named = mentioned(&words.text, members).into_iter();
-    let chosen = members
-        .iter()
-        .filter(|member| member.is_inside() && words.mentions.contains(&member.person));
-    let all: BTreeSet<String> = named
-        .chain(chosen)
-        .map(|member| member.person.clone())
-        .collect();
-    all.into_iter().take(MOST_CALLED).collect()
-}
-
-fn message(room: &str, words: &Words, members: &[Member], key: String) -> Message {
+fn message(room: &str, words: &Words, key: String) -> Message {
     let made = Message::text(room, words.text.trim_end(), key);
-    called(words, members)
-        .into_iter()
-        .fold(made, Message::mention)
+    words.mentions.iter().cloned().fold(made, Message::mention)
 }
 
 fn placed(mut message: Message, words: &Words) -> Message {
@@ -111,7 +70,8 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
     let details = chat::open(caller, room)?;
     let members = &details.members;
     let mut words = words.clone();
-    words.mentions.extend(tags::mentioned(room, &words.text)?);
+    let called = mentions::called(room, &words, members)?;
+    words.mentions = called.people.clone();
     let words = &words;
     let mut messages: Vec<Message> = files
         .iter()
@@ -120,19 +80,16 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
             let caption = if at == 0 { words.text.trim() } else { "" };
             let mut made = Message::file(room, file, caption, format!("{}-{at}", words.key));
             if at == 0 {
-                made.mentions = called(words, members);
+                made.mentions.clone_from(&words.mentions);
             }
             placed(made, words)
         })
         .collect();
     if files.is_empty() {
-        messages.push(placed(
-            message(room, words, members, words.key.clone()),
-            words,
-        ));
+        messages.push(placed(message(room, words, words.key.clone()), words));
     }
     if words.everywhere && words.thread.is_some() && files.is_empty() {
-        let mut again = message(room, words, members, format!("{}-all", words.key));
+        let mut again = message(room, words, format!("{}-all", words.key));
         again.reply_to = words.thread.clone();
         messages.push(again);
     }
@@ -145,9 +102,9 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
 
     forget_draft(&caller.id, room, words.thread.as_deref())?;
     if let Some(root) = &words.thread {
-        threads::answered(caller, room, root, &words.text, members)?;
+        threads::answered(caller, room, root, &called)?;
     } else if let Some(event) = sent.first() {
-        threads::begun(room, event, &words.text, members)?;
+        threads::begun(room, event, &called)?;
     }
     if words.level == "urgent"
         && let Some(event) = sent.first()
@@ -199,7 +156,7 @@ fn mark((room, event): (&String, &String)) -> Mark {
 }
 
 fn tell(caller: &Caller, room: &str, words: &Words, event: &str, members: &[Member]) -> Result<()> {
-    let named = called(words, members);
+    let named = &words.mentions;
     let told = |kind| Told {
         kind,
         room,
@@ -208,7 +165,7 @@ fn tell(caller: &Caller, room: &str, words: &Words, event: &str, members: &[Memb
         sign: "",
         words: &words.text,
     };
-    notices::tell(caller, &named, &told("mention"))?;
+    notices::tell(caller, named, &told("mention"))?;
     let mut answered = match &words.thread {
         Some(root) => threads::followers(root)?,
         None => Vec::new(),

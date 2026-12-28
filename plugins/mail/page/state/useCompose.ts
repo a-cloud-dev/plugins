@@ -57,13 +57,14 @@ function changing({ latest, running, dropped, files, drive, put, touch, redraw }
   }
 }
 
-type Uses = { frame: Frame; teller: Teller; refresh: () => Promise<void> | void; begun?: Begun; onSent: (answer: Sent) => void }
+type Uses = { frame: Frame; teller: Teller; refresh: () => Promise<void> | void; begun?: Begun; onSent: (answer: Sent) => void; onDiscard: (start: Begun) => void }
 
-export function useCompose({ frame, teller, refresh, begun, onSent }: Uses): Compose {
+export function useCompose({ frame, teller, refresh, begun, onSent, onDiscard }: Uses): Compose {
   const t = useT()
   const box = useDraft(teller, begun ?? null)
   const { latest, writing, version, state, uploads, files, drive } = box
 
+  const signatureOf = (held: Writing) => frame.signatures.find((one) => one.id === held.signature)
   const settle = async (): Promise<boolean> => {
     const held = latest.current
     if (!held || state === 'clean') return true
@@ -73,8 +74,7 @@ export function useCompose({ frame, teller, refresh, begun, onSent }: Uses): Com
       if (wrong) teller.say(told)
       return true
     }
-    const signature = frame.signatures.find((one) => one.id === held.signature)
-    if (isBlank(held, signature, box.count())) {
+    if (isBlank(held, signatureOf(held), box.count())) {
       if (held.draft !== '') await teller.ask('delete', remove(`/drafts/${held.draft}`))
       return true
     }
@@ -102,12 +102,15 @@ export function useCompose({ frame, teller, refresh, begun, onSent }: Uses): Com
     if (box.running.current) await box.running.current
     const held = latest.current
     if (!held) return true
+    const start = { writing: held, files: files.current, drive: drive.current, isChanged: true }
+    const isNothing = isBlank(held, signatureOf(held), box.count())
     box.put(null)
     if (held.draft !== '' && (await teller.ask('delete', remove(`/drafts/${held.draft}`))) === null) {
       if (latest.current === null) box.put(held)
       return false
     }
-    teller.say(t('draft.gone'))
+    if (isNothing) teller.say(t('did.discard.one'))
+    else onDiscard(start)
     await refresh()
     return true
   }

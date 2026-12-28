@@ -1,6 +1,6 @@
 import { useRef } from '@a-cloud/ui'
 import { BESIDE, useTurn } from './act.ts'
-import { listAddress } from './address.ts'
+import type { listAddress } from './address.ts'
 import type { Editing } from './cell-choices.ts'
 import { stepOf, writtenIn } from './cell-edit.ts'
 import { useChanging } from './changing.tsx'
@@ -10,7 +10,7 @@ import type { Found, IssueRow } from './types.ts'
 import type { Step } from './undo.ts'
 
 type Asked = Parameters<typeof listAddress>[1]
-type ListProps = { path: string; given: Found; selected: string | undefined; editing: Omit<Editing, 'offers'>; onTogether: () => void }
+type ListProps = { addressOf: (asked: Asked) => ReturnType<typeof listAddress>; isBeside: boolean; given: Found; selected: string | undefined; editing: Omit<Editing, 'offers'>; onTogether: () => void }
 
 function useOpened(selected: string | undefined) {
   const opened = useRef({ selected, issue: selected })
@@ -18,7 +18,7 @@ function useOpened(selected: string | undefined) {
   return { now: () => opened.current.issue, set: (issue: string) => { opened.current = { selected, issue } } }
 }
 
-export function useListChanges({ path, given, selected, editing: { config, mayEdit }, onTogether }: ListProps) {
+export function useListChanges({ addressOf, isBeside, given, selected, editing: { config, mayEdit }, onTogether }: ListProps) {
   const t = useText()
   const visit = useTurn()
   const { found, issues, grouped, wait, keeping, goOn } = useStanding(given)
@@ -28,10 +28,10 @@ export function useListChanges({ path, given, selected, editing: { config, mayEd
   const opened = useOpened(selected)
   const latest = useRef(given)
   latest.current = given
-  const go = (asked: Asked) => visit('get', listAddress(path, { q, ...asked }))
+  const go = (asked: Asked) => visit('get', addressOf({ q, ...asked }))
   const open = (issue: string) => {
     opened.set(issue)
-    void visit('get', listAddress(path, { q, offset, keep: kept, issue }), undefined, path === '/search' ? undefined : BESIDE)
+    void visit('get', addressOf({ q, offset, keep: kept, issue }), undefined, isBeside ? BESIDE : undefined)
   }
   const isThere = (id: number, status: number) => seen.current.get(id)?.statusId === status || offers.some((offer) => offer.issues.includes(id) && offer.to.includes(status))
   const isOpen = ({ ids, change: { statusId } }: Step) => statusId === undefined || ids.some((id) => isThere(id, statusId))

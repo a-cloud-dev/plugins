@@ -12,7 +12,7 @@ use crate::project::boards;
 use crate::project::directory::{self, resolve};
 use crate::project::{config, members, offers};
 use crate::screens::bodies::*;
-use crate::screens::tools::{self, Dashboard, ProjectIssues, ProjectReleases};
+use crate::screens::tools::{self, Dashboard, Keeping, ProjectIssues, ProjectReleases};
 use crate::screens::tools::{ProjectReports, ProjectRoadmap, Search, YourWork};
 use crate::screens::{
     CreateOptions, IssueGone, Panel, beside, beside_any, followed, followed_open, frame, with_files,
@@ -261,11 +261,13 @@ pub fn backlog_of(project: &str, query: &BacklogOpen) -> Result<Answer> {
     let id = resolve(project)?;
     let panel = beside(id, &query.issue)?;
     let issue = Panel::issue(panel.as_ref());
+    let held = backlog::backlog(id, query.into())?;
     let screen = show(&ProjectBacklog {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
-        backlog: lean::backlog(&backlog::backlog(id, query.into())?)?,
+        backlog: lean::backlog(&held)?,
+        keeping: Keeping::of(id, &held.issues, &query.keep)?,
         people: members::people_who_may(id, "", Level::Member)?,
         panel,
     })?;

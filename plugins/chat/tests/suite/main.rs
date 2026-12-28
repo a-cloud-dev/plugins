@@ -26,6 +26,8 @@ mod line;
 #[cfg(test)]
 mod meetings;
 #[cfg(test)]
+mod naming;
+#[cfg(test)]
 mod open_text;
 #[cfg(test)]
 mod pier;

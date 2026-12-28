@@ -54,6 +54,13 @@ pub struct Found {
     pub offers: Vec<Offer>,
 }
 
+#[acloud::data]
+pub struct Keeping {
+    pub kept: Vec<i64>,
+    pub staying: Vec<IssueRow>,
+    pub offers: Vec<Offer>,
+}
+
 #[acloud::view]
 pub struct ProjectIssues {
     pub frame: Frame,
@@ -167,6 +174,32 @@ pub fn found(typed: &str, query: Result<String>, offset: usize) -> Result<Found>
     })
 }
 
+fn asked_to_keep(keep: &str) -> BTreeSet<i64> {
+    let ids = keep.split('.').filter_map(|id| id.parse().ok());
+    ids.take(MOST_KEPT).collect()
+}
+
+impl Keeping {
+    pub fn of(project: i64, issues: &[IssueRow], keep: &str) -> Result<Self> {
+        let asked = asked_to_keep(keep);
+        let is_shown = |id: &i64| issues.iter().any(|row| row.id == *id);
+        let away: Vec<i64> = asked.iter().filter(|id| !is_shown(id)).copied().collect();
+        let mut staying = match away.is_empty() {
+            true => Vec::new(),
+            false => run::visible(&away)?,
+        };
+        staying.retain(|row| row.project_id == project);
+        let is_held = |id: &i64| is_shown(id) || staying.iter().any(|row| row.id == *id);
+        let kept = asked.into_iter().filter(is_held).collect();
+        let offers = [offers::of(issues)?, offers::of(&staying)?].concat();
+        Ok(Self {
+            kept,
+            staying,
+            offers,
+        })
+    }
+}
+
 impl Found {
     pub fn rows(&self) -> Vec<IssueRow> {
         self.page
@@ -178,8 +211,7 @@ impl Found {
     }
 
     pub fn keeping(mut self, keep: &str, query: &str) -> Result<Self> {
-        let ids = keep.split('.').filter_map(|id| id.parse().ok());
-        let asked: BTreeSet<i64> = ids.take(MOST_KEPT).collect();
+        let asked = asked_to_keep(keep);
         let shown: Vec<i64> = self.page.issues.iter().map(|row| row.id).collect();
         let away = asked.iter().filter(|id| !shown.contains(id)).copied();
         let away: Vec<i64> = away.collect();

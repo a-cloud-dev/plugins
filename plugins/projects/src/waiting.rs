@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 
+use acloud::http::Json;
 use acloud::prelude::*;
+use acloud::serde_json::Value;
 
 use crate::access::{self, Visible};
 use crate::dates::{self, DAY};
@@ -31,15 +33,26 @@ struct Said {
     project: i64,
     author: String,
     text: String,
+    body: Json<Value>,
     at: i64,
     audience: Option<i32>,
     is_mine: bool,
 }
 
-type Row = (i64, i64, i64, String, String, i64, Option<i32>, bool);
+type Row = (
+    i64,
+    i64,
+    i64,
+    String,
+    String,
+    Json<Value>,
+    i64,
+    Option<i32>,
+    bool,
+);
 
 const UNANSWERED: &str = concat!(
-    r#"SELECT c."id", i."id", i."project_id", c."author_id", c."body_text", c."created_at", c."audience",
+    r#"SELECT c."id", i."id", i."project_id", c."author_id", c."body_text", c."body", c."created_at", c."audience",
       coalesce(i."assignee_id" = $2, FALSE)
     FROM "comment" c JOIN "issue" i ON i."id" = c."issue_id"
     WHERE c."created_at" >= $3 AND c."author_id" <> $2 AND i."archived_at" IS NULL
@@ -57,12 +70,13 @@ fn said(visible: &Visible, person: &str) -> Result<Vec<Said>> {
         .bind(dates::now() - LOOKED_BACK * DAY)
         .bind(LOOKED_AT)
         .rows()?;
-    let one = |(id, issue, project, author, text, at, audience, is_mine): Row| Said {
+    let one = |(id, issue, project, author, text, body, at, audience, is_mine): Row| Said {
         id,
         issue,
         project,
         author,
         text,
+        body,
         at,
         audience,
         is_mine,
@@ -87,10 +101,9 @@ pub fn list(visible: &Visible) -> Result<Vec<Waiting>> {
     }
     let me = Names::load([person.clone()])?.get(&person);
     let me = me.map(|name| rich::simplified(&name)).unwrap_or_default();
-    let is_named = |text: &str| {
-        rich::mentions(text)
-            .iter()
-            .any(|name| rich::simplified(name) == me)
+    let is_named = |one: &Said| {
+        let names = rich::named(&one.body.0).unwrap_or_default();
+        names.iter().any(|name| rich::simplified(name) == me)
     };
     let mut issues = HashSet::new();
     held.retain(|one| {
@@ -99,7 +112,7 @@ pub fn list(visible: &Visible) -> Result<Vec<Waiting>> {
                 .level(one.project)
                 .is_some_and(|level| level as i32 >= least)
         });
-        is_open && (one.is_mine || is_named(&one.text)) && issues.insert(one.issue)
+        is_open && (one.is_mine || is_named(one)) && issues.insert(one.issue)
     });
     held.truncate(SHOWN);
     let names = Names::load(held.iter().map(|one| one.author.clone()))?;
@@ -114,7 +127,7 @@ pub fn list(visible: &Visible) -> Result<Vec<Waiting>> {
                 project: row.project_key.clone(),
                 summary: row.summary.clone(),
                 author: names.get(&one.author),
-                mentioned: is_named(&one.text),
+                mentioned: is_named(&one),
                 text: excerpt(&one.text),
                 at: one.at,
             })

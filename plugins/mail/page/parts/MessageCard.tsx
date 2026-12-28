@@ -105,7 +105,7 @@ function leaveOf(t: Texts, { link, at_once, state }: Leave) {
 function Head({ message, own, last, ruled, allFirst, facts, onFacts, onLeave, onAnswer, onAct, onFold, onKey }: Props & { facts: boolean; onFacts: () => void; onLeave: () => void }) {
   const t = useT()
   const { from, mine, body } = message
-  const receivers = [...message.to, ...message.cc].map((one) => (own.includes(one.address.toLowerCase()) ? t('me') : firstName(one)))
+  const receivers = [...message.to, ...message.cc].map((one) => (own.includes(one.address.toLowerCase()) ? t('me.to') : firstName(one)))
   const named = `${receivers.slice(0, NAMED).join(', ') || t(message.draft ? 'nobody' : 'undisclosed')}${receivers.length > NAMED ? ` +${receivers.length - NAMED}` : ''}`
   const first = allFirst && receivers.length > 1 ? 'all' : 'reply'
   const choose = (id: string) => {

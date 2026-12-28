@@ -26,9 +26,9 @@ export function boardAddress(projectKey: string, asked: { board?: number; quick?
 
 const PORTION = 100
 
-export function backlogAddress(projectKey: string, asked: BacklogAsked, issue?: string) {
+export function backlogAddress(projectKey: string, asked: BacklogAsked, issue?: string, keep: readonly number[] = []) {
   const text = asked.text.trim()
-  const parts = [text === '' ? '' : `text=${encodeURIComponent(text)}`, asked.mine ? 'mine=true' : '', asked.epic === '' ? '' : `epic=${asked.epic}`, asked.version === 0 ? '' : `version=${asked.version}`, asked.shown > PORTION ? `shown=${asked.shown}` : '', issue === undefined ? '' : `issue=${issue}`].filter(Boolean)
+  const parts = [text === '' ? '' : `text=${encodeURIComponent(text)}`, asked.mine ? 'mine=true' : '', asked.epic === '' ? '' : `epic=${asked.epic}`, asked.version === 0 ? '' : `version=${asked.version}`, asked.shown > PORTION ? `shown=${asked.shown}` : '', issue === undefined ? '' : `issue=${issue}`, keep.length === 0 ? '' : `keep=${keep.join('.')}`].filter(Boolean)
   return get((parts.length === 0 ? `/${projectKey}/backlog` : `/${projectKey}/backlog?${parts.join('&')}`) as `/${string}/backlog`)
 }
 

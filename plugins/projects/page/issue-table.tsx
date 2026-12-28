@@ -26,9 +26,10 @@ type IssueTableProps = Pick<TableProps, 'sort' | 'onSort' | 'page' | 'onPage' | 
 export function IssueTable({ label, issues, names, columns, checked = [], onCheck, onOpen, open, onType, editing, staying, ...rest }: IssueTableProps) {
   const t = useText()
   const isNarrow = useNarrow()
-  if (isNarrow) return <IssueLines {...{ label, issues, names, checked, onCheck, onOpen, open, staying }} page={rest.page} onPage={rest.onPage} empty={rest.empty} />
-  const find = (id: string) => issues.find((issue) => String(issue.id) === id)
   const cells = editing && onType ? choosing(editing, issues, names, t) : undefined
+  const typing = cells && onType ? { cells, onType } : undefined
+  if (isNarrow) return <IssueLines {...{ label, issues, names, checked, onCheck, onOpen, open, staying, typing }} page={rest.page} onPage={rest.onPage} empty={rest.empty} />
+  const find = (id: string) => issues.find((issue) => String(issue.id) === id)
   const rows = issues.map((issue) => ({
     id: String(issue.id),
     cells: cellsOf(issue, names, columns, t, cells?.cellOf, staying?.has(issue.id)),

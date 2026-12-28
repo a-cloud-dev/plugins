@@ -86,6 +86,8 @@ export type LeanRow = Pick<IssueRow, 'id' | 'key' | 'projectId' | 'summary' | 't
 
 export type LeanBacklog = Omit<BacklogData, 'issues'> & { issues: LeanRow[] }
 
+export type Keeping = { kept: number[]; staying: IssueRow[]; offers: Offer[] }
+
 export type BacklogData = { issues: IssueRow[]; epics: EpicName[]; sprints: Sprint[]; asked: BacklogAsked; total: number; points: number; usual?: Usual | null }
 
 export type Usual = { low: number; high: number; sprints: number }
