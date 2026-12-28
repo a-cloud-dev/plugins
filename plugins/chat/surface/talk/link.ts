@@ -1,6 +1,8 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import type { AnswersView, BookmarkView, CallLine, MessageView, NoticeLine, Quote, Ringing, Talk } from '../../page/generated.ts'
 import type { Begins } from '../../page/shared/beginning.ts'
+import { RELAYED } from './keys.ts'
+import type { Current, Part } from '../../page/room/Area.tsx'
 import type { Rail } from '../../page/shared/rail.ts'
 
 type SharedWish = 'remind' | 'forward'
@@ -38,7 +40,7 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   answers: AnswersView[]
   inCall: number | null
 }
-export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean; signs: string[]; beside: string | null; begins: Begins | null }
+export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean; signs: string[]; part: Part; current: Current; begins: Begins | null }
 
 export const MOST_ALSO = 10
 
@@ -59,7 +61,8 @@ export type Link = {
   leaving: string[]
   barred: boolean
   signs: string[]
-  beside: string | null
+  part: Part
+  current: Current
   begins: Begins | null
   t: (key: string) => string
   locale: string
@@ -81,6 +84,7 @@ let count = 0
 export function callsOf(surface: SurfaceArea<DeskData>): Link['call'] {
   const waiting = new Map<number, (answer: Answer) => void>()
   surface.onMessage(({ type, data }) => {
+    if (type === 'do') dispatchEvent(new CustomEvent(RELAYED, { detail: data }))
     if (type !== 'answer') return
     const { id, ...answer } = data as unknown as Answer & { id: number }
     waiting.get(id)?.(answer)

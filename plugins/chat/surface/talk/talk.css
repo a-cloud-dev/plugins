@@ -14,11 +14,9 @@ p,h1,h2,ul,ol,pre,blockquote{margin:0}
 .center{display:block;margin:8px auto}
 .row{display:flex;gap:8px;align-items:center}
 .end{justify-content:flex-end}
-.room{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);height:100%;min-width:0}
+.room{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);height:100%;min-width:0}
 .split{grid-template-columns:minmax(0,1fr) minmax(320px,38%)}
-.alone{grid-template-rows:minmax(0,1fr)}
 .room>*{min-width:0}
-.split .head-bar{grid-column:1/-1}
 .pane{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%}
 .thread{border-left:1px solid var(--border)}
 .top{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--border)}

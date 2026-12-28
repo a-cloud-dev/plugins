@@ -5,6 +5,7 @@ import { Copying } from '../room/Copying.tsx'
 import { useAct } from '../shared/act.ts'
 import { keepWaiting, lookOf, metIn, peoplePath, waiting, type Begins } from '../shared/beginning.ts'
 import { Frame, type Pressed } from '../shared/Frame.tsx'
+import { Inset } from '../shared/Inset.tsx'
 import { PeoplePicker, type Chosen } from '../shared/PeoplePicker.tsx'
 
 export function People(data: Data) {
@@ -42,8 +43,10 @@ export function People(data: Data) {
   }
   return (
     <Frame title={t('message.new')} frame={frame} at="chat" act={act} pressed={pressed} listed filled writing unsaved={isWritten || name !== ''}>
-      <PeoplePicker label={t('people.to')} chosen={people} onChange={choose} act={act} autoFocus={to.length === 0} own line />
-      {isGroup ? <TextField variant="line" label={t(isKnown && data.met ? 'people.another' : 'group.name')} value={name} onChange={setName} maxLength={80} /> : null}
+      <Inset>
+        <PeoplePicker label={t('people.to')} chosen={people} onChange={choose} act={act} autoFocus={to.length === 0} own line />
+        {isGroup ? <TextField variant="line" label={t(isKnown && data.met ? 'people.another' : 'group.name')} value={name} onChange={setName} maxLength={80} /> : null}
+      </Inset>
       <Area frame={frame} area="chat" data={talk} notices={null} calls={null} act={act} onWish={() => undefined} onCopy={copy} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} onWritten={hear} onLookup={() => void lookUp(people)} barred={false} begins={begins} />
       <Copying text={copied} onClose={() => copy(null)} />
     </Frame>

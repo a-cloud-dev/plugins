@@ -1,0 +1,50 @@
+import { openPage } from '@a-cloud/ui/testing'
+import { expect, test } from 'vitest'
+import './index.tsx'
+import type { Frame, MemberView, RoomHead, RoomLine } from './generated.ts'
+
+const status = { emoji: '', words: '', until: null, presence: 'available' }
+const member = (person: string, name: string): MemberView => JSON.parse(JSON.stringify({ person, name, membership: 'join', power: 0, status }))
+const room: RoomLine = { id: 'r', name: 'Festival', topic: 'Lights and boats', kind: 'group', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: null, general: false, posts: false, entering: false, hidden: false, level: '', mates: [{ name: 'Ben', presence: 'busy' }], said: '', by: '', at: null }
+const frame: Frame = { me: '1', name: 'Ada', rooms: [room], status, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false }
+const PLAN = 'https://example.org/plan'
+const head: RoomHead = { id: 'r', topic: 'Lights and boats', can_send: true, can_begin: true, led: false, can_invite: false, can_manage: false, notify: 'all', draft: '', drawn: '2026-01-01T00:00:00Z', lookout: false, members: [member('1', 'Ada'), member('2', 'Ben'), member('3', 'Cleo')], bookmarks: [{ id: 1, title: 'Plan', address: PLAN }], wishes: [], read_up_to: null, latest: null, flagged: null, tags: [] }
+const files = { folder: null, folders: [], messages: [], sort: 'when', down: true, skip: 0, total: 0 }
+
+const open = (panel: string | null, narrow = false) => openPage({
+  view: 'Talk',
+  narrow,
+  data: JSON.parse(JSON.stringify({ frame, room, head, messages: [], older: null, newer: null, at: null, panel, resting: false, list: null, notices: [], thread: null, pins: [], seen: [], typing: [], answers: [], files: panel === 'files' ? files : null, call: null, meeting: null, planned_by_me: false })),
+})
+const headOf = (page: Awaited<ReturnType<typeof open>>) => ({
+  list: page.all('ListColumn').map((one) => one.props.label),
+  title: page.find('AppHeader').props,
+  faces: page.all('Avatar').map((one) => one.props),
+  tabs: page.find('Tabs').props.items,
+  buttons: page.all('Button').map((one) => one.props),
+  tools: page.all('IconButton').map((one) => one.props),
+  fill: page.find('Page').props.fill,
+})
+
+test('the head of a talk is the same on Chat and on Files', async () => {
+  for (const narrow of [false, true]) {
+    const [chat, shared] = [headOf(await open(null, narrow)), headOf(await open('files', narrow))]
+    expect(shared).toEqual({ ...chat, buttons: shared.buttons })
+    expect(shared.buttons.slice(0, chat.buttons.length)).toEqual(chat.buttons)
+    expect(chat.tabs.map((tab) => tab.id)).toEqual(['chat', 'files'])
+    expect(chat.title.title).toBe('Festival')
+  }
+})
+
+test('faces and added pages stand beside the tabs', async () => {
+  const page = await open(null)
+  expect(page.all('Avatar').map((one) => one.props.name).toSorted()).toEqual(['Ben', 'Cleo'])
+  expect(page.all('Button').find((one) => one.props.to === PLAN)).toBeDefined()
+})
+
+test('list and talk are two surfaces on a wide screen and one on a phone', async () => {
+  const parts = (page: Awaited<ReturnType<typeof open>>) => page.all('Surface').map((one) => JSON.parse(JSON.stringify(one.props.data)).part).toSorted()
+  expect(parts(await open(null))).toEqual(['list', 'room'])
+  expect(parts(await open(null, true))).toEqual(['all'])
+  expect(parts(await open('files'))).toEqual(['list'])
+})

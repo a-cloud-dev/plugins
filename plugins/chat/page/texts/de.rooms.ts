@@ -61,4 +61,7 @@ export const rooms = {
   'tabs.files': 'Dateien',
   'tabs.posts': 'Beiträge',
   'tabs.title': 'Ansichten dieser Unterhaltung',
+  'welcome.about': 'Finde Menschen über ihren Namen und schreibe einer Person oder mehreren. Ein Team bringt euch in Kanälen zusammen, für jedes Thema einen.',
+  'welcome.title': 'Schreibe deine erste Nachricht',
+  'more': 'Mehr',
 }

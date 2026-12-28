@@ -1,10 +1,10 @@
 import { Button, Callout, Empty, Row, Text, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { post, type CallLine, type Frame as FrameData, type NoticeLine, type RoomHead, type Talk as Data } from '../generated.ts'
 import { Files } from '../files/Files.tsx'
-import { Area } from '../room/Area.tsx'
-import { Bar } from '../room/Bar.tsx'
+import { Area, type Relay } from '../room/Area.tsx'
 import { Copying } from '../room/Copying.tsx'
 import { Details } from '../room/Details.tsx'
+import { Head } from '../room/Head.tsx'
 import { Wishes, type Wished } from '../room/Wishes.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { Frame, type Pressed } from '../shared/Frame.tsx'
@@ -25,6 +25,16 @@ function Invited({ data, act }: { data: Data; act: Act }) {
     <Empty icon="inbox" title={t('invite.title').replace('{room}', titleOf(data.room, t('room.nameless')))} body={data.head.topic || t('invite.about')}>
       <Button variant="filled" onPress={() => void accept()}>{t('invite.accept')}</Button>
       <Button onPress={() => void refuse()}>{t('invite.refuse')}</Button>
+    </Empty>
+  )
+}
+
+function Welcome({ onKey }: { onKey: (does: string) => void }) {
+  const t = useT()
+  return (
+    <Empty icon="comment" title={t('welcome.title')} body={t('welcome.about')}>
+      <Button variant="filled" onPress={() => onKey('message')}>{t('message.new')}</Button>
+      <Button onPress={() => onKey('team')}>{t('team.new')}</Button>
     </Empty>
   )
 }
@@ -62,6 +72,7 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   const [wished, wish] = useState<Wished>(null)
   const [copied, copy] = useState<string | null>(null)
   const [pressed, press] = useState<Pressed>(null)
+  const [relayedBefore, relay] = useState<Relay>(null)
   const isNarrow = useNarrow()
   const place = calls ? 'calls' : notices ? 'activity' : area
   const title = t(`nav.${place}`)
@@ -70,18 +81,15 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   const close = () => (data ? void visit('get', pathOf(data.room.id, { at: data.at, thread: data.thread?.root, list: data.list }), undefined, { background: true }) : undefined)
   const onKey = (does: string, value?: string) => press({ does, value, count: (pressed?.count ?? 0) + 1 })
   const here = (words: string) => (data ? act.go(searchPath(`in:"${data.room.name}" ${words}`)) : undefined)
-  const barred = isNarrow && data !== null && !data.resting
-  if (data?.files) return (
-    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data.room.id} act={act} pressed={pressed} listed headed writing find={isNarrow ? { placeholder: t('keys.searchHere'), value: '', onSearch: here } : undefined}>
-      <Files data={data} files={data.files} frame={frame} act={act} onWish={wish} onKey={onKey} />
-      <Wishes wished={freshOf(wished, data)} frame={frame} act={act} onClose={() => wish(null)} />
-    </Frame>
-  )
+  const isPhone = isNarrow && data !== null && !data.resting
+  const relayed = (does: string) => (does === 'focusWriting' && data?.files ? act.go(pathOf(data.room.id)) : relay({ does, count: (relayedBefore?.count ?? 0) + 1 }))
+  const both = { frame, area, notices, calls, act, onWish: wish, onKey, onCopy: copy, relay: relayedBefore, onRelay: relayed }
+  const isNew = data === null && notices === null && calls === null && area === 'chat' && frame.rooms.length === 0
   return (
-    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} writing={data !== null && !data.resting} find={barred ? { placeholder: t('keys.searchHere'), value: '', onSearch: here } : undefined} bare>
-      {barred ? <Bar data={data} frame={frame} act={act} onHere={here} /> : null}
+    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} writing={isPhone} find={isPhone ? { placeholder: t('keys.searchHere'), value: '', onSearch: here } : undefined} bare list={isNarrow ? undefined : { ...both, current: { room: data?.room.id ?? '', at: data?.at ?? null } }}>
+      {data && (isPhone || !isNarrow) ? <Head data={data} frame={frame} act={act} onHere={() => here('')} /> : null}
       {data ? <Asked head={data.head} act={act} /> : null}
-      <Area frame={frame} area={area} data={data} notices={notices} calls={calls} act={act} onWish={wish} onKey={onKey} onCopy={copy} barred={barred} />
+      {data?.files ? <Files data={data} files={data.files} act={act} onWish={wish} onKey={onKey} /> : isNew ? <Welcome onKey={onKey} /> : <Area {...both} data={data} barred={isPhone} part={isNarrow ? 'all' : 'room'} />}
       {data?.panel && PANELS.has(data.panel) ? <Details data={data} me={frame.me} panel={data.panel} act={act} onClose={close} /> : null}
       <Copying text={copied} onClose={() => copy(null)} />
       <Wishes wished={freshOf(wished, data)} frame={frame} act={act} onClose={() => wish(null)} />

@@ -37,7 +37,7 @@ function step(event: KeyboardEvent<HTMLElement>) {
 }
 
 export function ActivityList({ notices }: { notices: NoticeLine[] }) {
-  const { t, tell, data } = useLink()
+  const { t, tell, current } = useLink()
   const run = useRun()
   const [kind, setKind] = useState('')
   const [onlyUnread, setOnlyUnread] = useState(false)
@@ -46,7 +46,7 @@ export function ActivityList({ notices }: { notices: NoticeLine[] }) {
   const known = notices.some((notice) => notice.id === opened)
   const filters = [{ id: 'unread', label: t('rail.only.unread') }, ...KINDS.map((id) => ({ id, label: t(`activity.only.${id}`) }))]
   const filter = (id: string) => (id === 'unread' ? setOnlyUnread(!onlyUnread) : setKind(kind === id ? '' : id))
-  const isCurrent = (notice: NoticeLine) => (known ? notice.id === opened : notice.room === data.room && data.at !== null && (notice.root ?? notice.event) === data.at)
+  const isCurrent = (notice: NoticeLine) => (known ? notice.id === opened : notice.room === current.room && current.at !== null && (notice.root ?? notice.event) === current.at)
   const open = (notice: NoticeLine) => {
     setOpened(notice.id)
     tell('go', wayOf(notice))

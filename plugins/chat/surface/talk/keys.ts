@@ -60,30 +60,52 @@ const HERE: Record<string, () => void> = {
   },
 }
 
-export function useKeys(own: Record<'readAll' | 'answer', () => void>) {
-  const { data, tell } = useLink()
+const IN_LIST = new Set(['focusList', 'unreadOnly', 'clearFilter'])
+const TYPED = 'type:'
+
+const writing = () => last(document.querySelectorAll<HTMLElement>('.composer .rich'))
+
+function write(letter = '') {
+  writeIn(writing())
+  if (letter !== '') document.execCommand('insertText', false, letter)
+}
+
+export const RELAYED = 'relayed-key'
+
+type Own = Record<'readAll' | 'answer', () => void>
+
+export function useKeys(own: Own | null) {
+  const { data, tell, part } = useLink()
   const isOpen = data.thread !== null
   useEffect(() => {
+    const isHere = (does: string) => part === 'all' || IN_LIST.has(does) === (part === 'list')
+    const run = (does: string) => {
+      if (does.startsWith(TYPED)) return write(does.slice(TYPED.length))
+      if (does === 'answer') return own?.answer()
+      if (does === 'escape') return isOpen ? tell('thread', null) : own?.readAll()
+      HERE[does]?.()
+    }
+    const press = (does: string) => (isHere(does) ? run(does) : tell('do', does))
     const pressed = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
-      const does = keyOf(event)
-      if (does === null && event.key === 'Escape') {
-        event.preventDefault()
-        if (isOpen) tell('thread', null)
-        else own.readAll()
-        return
-      }
+      const does = keyOf(event) ?? (event.key === 'Escape' ? 'escape' : null)
       if (does === null) {
         const isLetter = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey
-        if (!isWritingIn(event.target) && isLetter) writeIn(last(document.querySelectorAll<HTMLElement>('.composer .rich')))
-        return
+        if (isWritingIn(event.target) || !isLetter) return
+        if (isHere(TYPED)) return writeIn(writing())
+        event.preventDefault()
+        return tell('do', `${TYPED}${event.key}`)
       }
       event.preventDefault()
-      const here = does === 'answer' ? own.answer : HERE[does]
-      if (here) here()
+      if (does === 'answer' || does === 'escape' || does in HERE) press(does)
       else tell('key', does)
     }
+    const relayed = (event: Event) => (event instanceof CustomEvent ? run(String(event.detail)) : undefined)
     addEventListener('keydown', pressed)
-    return () => removeEventListener('keydown', pressed)
+    addEventListener(RELAYED, relayed)
+    return () => {
+      removeEventListener('keydown', pressed)
+      removeEventListener(RELAYED, relayed)
+    }
   })
 }

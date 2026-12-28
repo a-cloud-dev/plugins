@@ -4,7 +4,6 @@ import { useLink, useRun } from './context.ts'
 import { ChosenBar, useChoosing } from './Chosen.tsx'
 import { Composer } from './Composer.tsx'
 import { Feed } from './Feed.tsx'
-import { Head } from './Head.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { useKeys } from './keys.ts'
 import { isChannelRoom, type Pending, type Quote } from './link.ts'
@@ -104,8 +103,7 @@ export function Room() {
   const isAnswering = waiting.some((one) => one.failed === '')
   const isOver = data.thread !== null
   return (
-    <div className={`room${isOver ? ' split' : ''}${barred && isOver ? ' alone' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
-      {barred && isOver ? null : <Head />}
+    <div className={`room${isOver ? ' split' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
       <section className="pane main" aria-label={data.title}>
         <Pinned />
         <Feed messages={data.messages} start={{ at: data.at, fresh: reading.line }} fresh={isAnswering ? null : reading.line} pending={waiting} around={main} hasOlder={data.older !== null} hasNewer={data.newer !== null} label={data.title} />

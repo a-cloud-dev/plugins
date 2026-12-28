@@ -129,7 +129,7 @@ function Past({ call, times }: Run) {
   )
 }
 
-function History({ calls }: { calls: CallLine[] }) {
+export function History({ calls }: { calls: CallLine[] }) {
   const { t } = useLink()
   const [way, setWay] = useState<string>('all')
   const shown = calls.filter((call) => way === 'all' || call.way === way)
@@ -148,15 +148,12 @@ function History({ calls }: { calls: CallLine[] }) {
   )
 }
 
-export function CallsArea({ calls }: { calls: CallLine[] }) {
-  const { t } = useLink()
+export function CallsList({ calls }: { calls: CallLine[] }) {
+  const { t, part } = useLink()
   return (
-    <>
-      <nav className="rail" aria-label={t('nav.calls')}>
-        <header className="list-head"><Own /><h1>{t('nav.calls')}</h1></header>
-        <div className="groups dial"><Dialling /><Often calls={calls} /></div>
-      </nav>
-      <History calls={calls} />
-    </>
+    <nav className="rail" aria-label={t('nav.calls')}>
+      <header className="list-head"><Own />{part === 'list' ? null : <h1>{t('nav.calls')}</h1>}</header>
+      <div className="groups dial"><Dialling /><Often calls={calls} /></div>
+    </nav>
   )
 }

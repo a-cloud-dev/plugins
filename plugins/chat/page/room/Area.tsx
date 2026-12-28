@@ -1,4 +1,4 @@
-import { Surface, useRemember, useState, useSurface, useT, useVisit, type Json } from '@a-cloud/ui'
+import { Surface, useEffect, useRef, useRemember, useState, useSurface, useT, useVisit, type Json } from '@a-cloud/ui'
 import type { DeskData, TalkData } from '../../surface/talk/link.ts'
 import type { CallLine, Frame, MessageView, NoticeLine, PostPath, Talk } from '../generated.ts'
 import type { Act, Outcome } from '../shared/act.ts'
@@ -107,10 +107,13 @@ function talkOf(data: Talk, t: Say): TalkData {
   }
 }
 
-type Fixed = 'leaving' | 'barred' | 'signs' | 'beside' | 'begins'
+export type Part = 'all' | 'list' | 'room'
+export type Current = { room: string; at: string | null }
+export type Relay = { does: string; count: number } | null
+type Fixed = 'current' | 'leaving' | 'barred' | 'signs' | 'part' | 'begins'
 
-export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: Say, notices: NoticeLine[] | null = null, calls: CallLine[] | null = null, current = data?.room.id): Omit<DeskData, Fixed> {
-  const rail = notices || calls ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), current)
+export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: Say, notices: NoticeLine[] | null = null, calls: CallLine[] | null = null, current = data?.room.id, part: Part = 'all'): Omit<DeskData, Fixed> {
+  const rail = notices || calls || part === 'room' ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), current)
   const told = notices && first(notices, 60_000)
   const { ringing } = frame
   if (data === null) return { rail, open: null, resting: false, notices: told, calls: calls && first(calls, 60_000), ringing }
@@ -126,7 +129,7 @@ function filesOf(messages: MessageView[]): Record<string, string> {
 
 type Called = { id: number; path: string; input: Record<string, Json>; files: string[] }
 type Heard = Record<string, (said: Json) => void>
-type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; onCopy: (text: string) => void; barred: boolean; beside?: string; begins?: Begins; onWritten?: (words: string) => void; onLookup?: () => void }
+type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; onCopy: (text: string) => void; barred: boolean; part?: Part; current?: Current; relay?: Relay; onRelay?: (does: string) => void; begins?: Begins; onWritten?: (words: string) => void; onLookup?: () => void }
 
 function useTalk({ data, act, onWish, onKey }: Props): Heard {
   const visit = useVisit()
@@ -171,6 +174,10 @@ export function Area(props: Props) {
   const { frame, area, data, notices, calls, act } = props
   const talk = useTalk(props)
   const [signs, setSigns] = useRemember('', 'signs')
+  const heardBefore = useRef(props.relay?.count)
+  useEffect(() => {
+    if (props.relay && props.relay.count !== heardBefore.current) canvas.send('do', props.relay.does)
+  }, [props.relay?.count])
   const leaving = useLeaving(act, data ? [data.room.id, data.panel, data.at, data.thread?.root].join('|') : '')
   const answer = async ({ id, path, input, files }: Called) => {
     if (data) remember(path, input, data.head.drawn)
@@ -187,6 +194,7 @@ export function Area(props: Props) {
     written: (said) => props.onWritten?.(String(said ?? '')),
     lookup: () => props.onLookup?.(),
     go: (said) => act.go(String(said)),
+    do: (said) => props.onRelay?.(String(said)),
     ring: () => (data ? void startCall(act, data.room.id) : undefined),
     sign: (said) => setSigns(withSign(signs, String(said))),
     channelIn: (said) => props.onKey('channelIn', String(said)),
@@ -195,5 +203,5 @@ export function Area(props: Props) {
     shelfWith: (said) => props.onKey('shelfWith', String(said)),
   }
   const all = data ? [...data.messages, ...(data.thread?.messages ?? [])] : []
-  return <Surface name="talk" height="fill" autoFocus={data !== null && props.begins === undefined} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls, data?.room.id ?? props.beside), leaving: leaving.ids, barred: props.barred, signs: quickOf(signs), beside: props.beside ?? null, begins: props.begins ?? null }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
+  return <Surface name="talk" height="fill" autoFocus={data !== null && props.part !== 'list' && props.begins === undefined} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls, props.current?.room ?? data?.room.id, props.part), leaving: leaving.ids, barred: props.barred, signs: quickOf(signs), part: props.part ?? 'all', current: props.current ?? { room: data?.room.id ?? '', at: data?.at ?? null }, begins: props.begins ?? null }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
 }

@@ -1,15 +1,13 @@
-import { Button, CommandPicker, Crumbs, DropArea, Empty, FileField, IconButton, Row, Stack, Table, Tabs, useState, useT } from '@a-cloud/ui'
-import type { Frame as FrameData, Talk } from '../generated.ts'
-import { Bar } from '../room/Bar.tsx'
+import { Button, CommandPicker, Crumbs, DropArea, Empty, FileField, Row, Table, useState, useT } from '@a-cloud/ui'
+import type { Talk } from '../generated.ts'
 import type { Wished } from '../room/Wishes.tsx'
 import type { Act } from '../shared/act.ts'
-import { searchPath } from '../shared/finding.ts'
-import { startCall } from '../shared/keys.ts'
-import { isChannel, pathOf } from '../shared/rooms.ts'
+import { Inset } from '../shared/Inset.tsx'
+import { pathOf } from '../shared/rooms.ts'
 import { columnsOf, foldersOf, pageOf, rowsOf, turned } from './rows.ts'
 import { useFiles } from './useFiles.ts'
 
-type Props = { data: Talk; files: NonNullable<Talk['files']>; frame: FrameData; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void }
+type Props = { data: Talk; files: NonNullable<Talk['files']>; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void }
 
 function Moving({ files: { folder, folders }, onChoose, onClose }: { files: Props['files']; onChoose: (into: number | null) => void; onClose: () => void }) {
   const t = useT()
@@ -21,7 +19,7 @@ function Moving({ files: { folder, folders }, onChoose, onClose }: { files: Prop
   return <CommandPicker label={t('folder.move')} placeholder={t('folder.move')} open options={places} onChoose={choose} onClose={onClose} />
 }
 
-export function Files({ data, files, frame, act, onWish, onKey }: Props) {
+export function Files({ data, files, act, onWish, onKey }: Props) {
   const t = useT()
   const [moving, move] = useState<string | null>(null)
   const [round, setRound] = useState(0)
@@ -50,11 +48,7 @@ export function Files({ data, files, frame, act, onWish, onKey }: Props) {
   const field = canAdd ? <FileField key={round} label="" multiple onChange={add} /> : null
   return (
     <>
-      <Bar data={data} frame={frame} act={act} onHere={(words) => act.go(searchPath(`in:"${room.name}" ${words}`))}>
-        {canAdd && head.members.length > 1 ? <IconButton icon="phone" label={t('meeting.meetNow')} onPress={() => void startCall(act, room.id)} /> : null}
-      </Bar>
-      <Stack gap={3}>
-        <Tabs label={t('tabs.title')} active="files" items={[{ id: 'chat', label: t(isChannel(room) ? 'tabs.posts' : 'tabs.chat'), to: at() }, { id: 'files', label: t('tabs.files'), to: at({ panel: 'files' }) }]} />
+      <Inset>
         {inside ? <Crumbs label={t('folder.all')} items={[{ label: t('folder.all'), to: at({ panel: 'files' }) }, { label: inside.name }]} /> : null}
         {canAdd ? <DropArea label={t('files.drop')} onDrop={add} /> : null}
         {files.messages.length + foldersOf(files).length === 0 ? (
@@ -75,7 +69,7 @@ export function Files({ data, files, frame, act, onWish, onKey }: Props) {
             />
           </>
         )}
-      </Stack>
+      </Inset>
       {moving === null ? null : <Moving files={files} onClose={() => move(null)} onChoose={(into) => does.move(moving, into)} />}
     </>
   )
