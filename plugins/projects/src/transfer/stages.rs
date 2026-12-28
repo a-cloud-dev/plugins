@@ -47,6 +47,11 @@ pub fn is_same(one: &str, other: &str) -> bool {
     one == other || SAME.iter().any(pair)
 }
 
+pub fn has_pair(name: &str) -> bool {
+    let word = plain_name(name);
+    SAME.iter().flatten().any(|held| *held == word)
+}
+
 pub fn is_plain(name: &str) -> bool {
     PLAIN.contains(&plain_name(name).as_str())
 }

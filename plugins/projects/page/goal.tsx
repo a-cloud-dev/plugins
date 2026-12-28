@@ -5,7 +5,7 @@ import { issueAddress } from './address.ts'
 import { ListItem } from './fitting.tsx'
 import { GOAL_STATES } from './goal-states.ts'
 import { IssueSearch } from './issue-search.tsx'
-import { dateOf, dateTime, useText } from './model.ts'
+import { EMPTY, dateOf, dateTime, useText } from './model.ts'
 import type { GoalDetailData, GoalWork, Person } from './types.ts'
 
 type GoalDetailsProps = { detail: GoalDetailData; people: Person[]; closed: string; onChange: (change: object, to?: string) => Promise<boolean> }
@@ -103,7 +103,7 @@ export function GoalDetails({ detail, people, closed, onChange }: GoalDetailsPro
   const [describing, setDescribing] = useState(false)
   const { goal } = detail
   const edit = (change: object) => void onChange({ op: 'edit', id: goal.id, ...change })
-  const owners = [{ value: '', label: t('prj.unassigned') }, ...people.map((person) => ({ value: person.id, label: person.name }))]
+  const owners = [{ value: '', label: EMPTY }, ...people.map((person) => ({ value: person.id, label: person.name }))]
   if (goal.ownerId !== null && !owners.some((owner) => owner.value === goal.ownerId)) owners.push({ value: goal.ownerId, label: goal.ownerName ?? t('prj.deletedUser') })
   return (
     <Stack gap={4}>
@@ -115,10 +115,10 @@ export function GoalDetails({ detail, people, closed, onChange }: GoalDetailsPro
       {goal.mayEdit && (describing || goal.description !== '') ? <TextField label={t('prj.goal.why')} multiline autoFocus={describing} maxLength={4000} value={goal.description} onCommit={(description) => edit({ description })} /> : goal.description === '' ? null : <Text>{goal.description}</Text>}
       <Properties label={goal.name}>
         <Property label={t('prj.goal.owner')}>
-          {goal.mayEdit ? <Select search label={t('prj.goal.owner')} value={goal.ownerId ?? ''} options={owners} onChange={(owner) => edit({ ownerId: owner === '' ? null : owner })} /> : <Text>{goal.ownerName ?? '—'}</Text>}
+          {goal.mayEdit ? <Select search label={t('prj.goal.owner')} value={goal.ownerId ?? ''} options={owners} onChange={(owner) => edit({ ownerId: owner === '' ? null : owner })} /> : <Text>{goal.ownerName ?? EMPTY}</Text>}
         </Property>
         <Property label={t('prj.goal.due')}>
-          {goal.mayEdit ? <DateField label={t('prj.goal.due')} value={goal.dueDate ?? ''} onChange={(due) => edit({ dueDate: due === '' ? null : due })} /> : <Text>{goal.dueDate === null ? '—' : dateOf(goal.dueDate, t)}</Text>}
+          {goal.mayEdit ? <DateField label={t('prj.goal.due')} value={goal.dueDate ?? ''} onChange={(due) => edit({ dueDate: due === '' ? null : due })} /> : <Text>{goal.dueDate === null ? EMPTY : dateOf(goal.dueDate, t)}</Text>}
         </Property>
       </Properties>
       <Work detail={detail} onChange={onChange} />

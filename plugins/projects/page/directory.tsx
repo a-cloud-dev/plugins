@@ -1,4 +1,4 @@
-import { AppHeader, Button, Empty, List, Section, Switch, useState, type Mark } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, Section, Switch, useNarrow, useState, type Mark } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { CreateProject } from './create-project.tsx'
 import type { IssueRequest } from './create-issue.tsx'
@@ -22,12 +22,14 @@ export function Directory({ frame, found, forms, q, archived }: DirectoryProps) 
   const plural = usePlural()
   const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
+  const isNarrow = useNarrow()
   const [adding, setAdding] = useState(false)
   const load = (words: string, old: boolean) => void visit('get', addressOf(words, old))
   const finding = { placeholder: t('prj.directory.search'), value: q, onType: (words: string) => load(words, archived), onEnter: (words: string) => load(words, archived) }
   const star = (project: ProjectView) => void visit('put', put(`/projects/${project.key}/star`), { starred: !project.starred, back: addressOf(q, archived) })
   const trailing = (project: ProjectView): Mark[] => (project.archived ? [{ kind: 'chip', label: t('prj.project.archived') }] : [])
   const kind = (project: ProjectView) => t(project.kind === 'scrum' ? 'prj.kind.scrum' : 'prj.kind.kanban')
+  const line = (project: ProjectView) => [project.key, kind(project), plural('prj.directory.open', project.openIssues ?? 0), ...(isNarrow || !project.leadName ? [] : [project.leadName])].join(' · ')
   return (
     <Shell frame={frame} title={t('prj.nav.projects')} active="directory" back={get('/directory')} finding={finding} creating={creating} onCreating={setCreating}>
       <AppHeader title={t('prj.nav.projects')}>
@@ -47,8 +49,7 @@ export function Directory({ frame, found, forms, q, archived }: DirectoryProps) 
           <ListItem
             key={project.id}
             title={project.name}
-            description={`${project.key} · ${kind(project)} · ${project.leadName ?? t('prj.unassigned')}`}
-            meta={plural('prj.directory.open', project.openIssues ?? 0)}
+            description={line(project)}
             leading={[{ kind: 'avatar', name: project.name, colour: project.color, square: true }]}
             trailing={trailing(project)}
             to={projectHome(project)}

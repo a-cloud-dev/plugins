@@ -5,7 +5,7 @@ import { goalsAddress } from './address.ts'
 import { get, put } from './generated.ts'
 import type { useAct } from './act.ts'
 import type { IssueProps } from './issue.tsx'
-import { assignable, labelSignal, minutesText, typeMark, useText } from './model.ts'
+import { assignable, EMPTY, labelSignal, minutesText, typeMark, useText } from './model.ts'
 import type { Picks } from './picks.ts'
 
 type RowProps = { data: IssueProps['data']; change: (changes: Record<string, unknown>) => void }
@@ -27,7 +27,7 @@ function PersonSelect({ data, label, value, name, empty, disabled, onChange }: P
   const known = assignable(data.people, data.me).map((person) => option(person.id, person.name))
   const isKnown = known.some((entry) => entry.value === value)
   const gone = isKnown || (value === '' && empty !== undefined) ? [] : [option(value, name ?? t('prj.deletedUser'))]
-  const none: Option[] = empty === undefined ? [] : [{ value: '', label: empty, mark: { kind: 'avatar', label: empty } }]
+  const none: Option[] = empty === undefined ? [] : [{ value: '', label: EMPTY, mark: { kind: 'avatar', label: empty } }]
   return <Select label={label} search={known.length > MANY} disabled={disabled} value={value} options={[...none, ...gone, ...known]} onChange={onChange} />
 }
 
@@ -57,7 +57,7 @@ export function ParentRow({ data, picks, change }: RowProps & { picks: Picks }) 
   if (level === 0 || (!mayEdit && issue.parentId === null)) return null
   const option = (parent: { id: number; key: string; summary: string }): Option => ({ value: String(parent.id), label: `${parent.summary || parent.key} (${parent.key})`.slice(-500), signal: labelSignal(parent.key) })
   const own = issue.parentId === null || picks.parents.some((parent) => parent.id === issue.parentId) ? [] : [option({ id: issue.parentId, key: issue.parentKey ?? '', summary: issue.parentSummary ?? '' })]
-  const none = level === 2 ? [] : [{ value: '', label: t('prj.unassigned.parent') }]
+  const none = level === 2 ? [] : [{ value: '', label: EMPTY }]
   const options = [...none, ...own, ...picks.parents.map(option)]
   return (
     <Property label={t('prj.field.parent')}>
@@ -94,7 +94,7 @@ export function TeamRow({ data, picks, change }: RowProps & { picks: Picks }) {
   const t = useText()
   const { issue, mayEdit } = data.detail
   const own = issue.teamId === null || picks.teams.some((team) => team.id === issue.teamId) ? [] : [{ id: issue.teamId, name: issue.teamName ?? '' }]
-  const options = [{ value: '', label: t('prj.team.none') }, ...[...own, ...picks.teams].map((team) => ({ value: String(team.id), label: team.name }))]
+  const options = [{ value: '', label: EMPTY }, ...[...own, ...picks.teams].map((team) => ({ value: String(team.id), label: team.name }))]
   return (
     <Property label={t('prj.field.team')}>
       <Select label={t('prj.field.team')} search={options.length > MANY} disabled={!mayEdit} value={issue.teamId === null ? '' : String(issue.teamId)} options={options} onChange={(value) => change({ teamId: value === '' ? null : Number(value) })} />
