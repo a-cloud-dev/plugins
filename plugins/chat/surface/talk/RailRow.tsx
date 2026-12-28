@@ -47,9 +47,9 @@ export const Row = memo(function Row({ row, current, onOpen, t, locale }: Props)
     <li className={`${isNew ? 'new' : ''}${isChannel ? ' flat' : ''}`} onContextMenu={(event) => { event.preventDefault(); open(event.nativeEvent) }}>
       <button ref={place} type="button" className="conv" aria-current={current ? 'page' : undefined} onClick={() => onOpen(row.id)}>
         {isChannel ? null : row.mates && row.mates.length > 1 ? <Heap names={row.mates} /> : <RoomFace name={name} kind={row.kind} presence={row.presence} />}
-        <span className="named">{name}{state === '' ? null : <span className="spoken">{`, ${state}`}</span>}{isChannel && row.locked ? <Icon name="lock" /> : null}</span>
+        <span className="named">{name}{state === '' ? null : <span className="spoken">{`, ${state}`}</span>}{row.locked ? <Icon name="lock" /> : null}</span>
         {row.at && !isChannel ? <time dateTime={row.at}>{shortOf(row.at, locale)}</time> : null}
-        {isChannel ? null : <span className="last">{row.invited ? t('nav.invited') : row.draft ? `${t('rail.draft')} ` : ''}{row.invited ? '' : row.words || (row.at === null ? t('feed.empty') : '')}</span>}
+        {isChannel ? null : <span className="last">{row.invited ? t('nav.invited') : row.draft ? `${t('rail.draft')} ` : ''}{row.invited ? '' : row.words || (row.at === null ? t('feed.empty') : row.locked ? t('rail.sealed') : '')}</span>}
         {hasSigns ? <span className="signs">
           {row.muted ? <KitIcon name="muted" label={t('notify.nothing')} /> : null}
           {row.level === '' ? null : <span className="weight" role="img" aria-label={t(`level.${row.level}`)}><Icon name="important" /></span>}

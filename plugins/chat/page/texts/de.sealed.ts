@@ -1,8 +1,11 @@
 export const sealed = {
+  'rail.sealed': 'Verschlüsselte Nachricht',
   'sealed.first': 'Diesen Chat werdet nur ihr beide lesen können.',
   'sealed.opening': 'Der verschlüsselte Chat wird geöffnet …',
   'sealed.opens': 'Wird geöffnet …',
   'sealed.broken': 'Dieser verschlüsselte Chat lässt sich hier nicht öffnen',
+  'sealed.again': 'Noch einmal versuchen',
+  'sealed.unloaded': 'Was ihn öffnet, ließ sich nicht laden. Prüf deine Verbindung.',
   'sealed.why.store': 'Dieser Browser kann die Schlüssel nicht aufbewahren, die verschlüsselte Chats brauchen. Öffne den Chat in einem anderen Browser.',
   'sealed.why.unavailable': 'Dieser Browser lässt die Seite nichts aufbewahren, vielleicht weil das Fenster privat ist. Öffne den Chat in einem normalen Fenster.',
   'sealed.why.ended': 'Du wurdest abgemeldet. Lade die Seite neu.',

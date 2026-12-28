@@ -132,7 +132,7 @@ function filesOf(messages: MessageView[]): Record<string, string> {
 
 type Called = { id: number; path: string; input: Record<string, Json>; files: string[] }
 type Heard = Record<string, (said: Json) => void>
-type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; barred: boolean; part?: Part; current?: Current; relay?: Relay; onRelay?: (does: string) => void; begins?: Begins; onWritten?: (words: string) => void; onLookup?: () => void }
+type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void; barred: boolean; part?: Part; current?: Current; relay?: Relay; onStation?: (device: string) => void; onRelay?: (does: string) => void; begins?: Begins; onWritten?: (words: string) => void; onLookup?: () => void }
 
 function useTalk({ data, act, onWish, onKey, onRelay }: Props): Heard {
   const visit = useVisit()
@@ -199,6 +199,7 @@ export function Area(props: Props) {
     written: (said) => props.onWritten?.(String(said ?? '')),
     lookup: () => props.onLookup?.(),
     go: (said) => act.go(String(said)),
+    station: (said) => props.onStation?.(String(said)),
     do: (said) => props.onRelay?.(String(said)),
     ring: () => (data ? void startCall(act, data.room.id) : undefined),
     sign: (said) => setSigns(withSign(signs, String(said))),

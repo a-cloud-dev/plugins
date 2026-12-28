@@ -13,7 +13,7 @@ import { withArrivals } from './tidings.ts'
 const SOON_MS = 2_000
 const SOMETIMES_MS = 20_000
 const QUIET_MS = 4_000
-const NONE: State = { stage: 'broken', why: 'store', isSaved: true, pairing: null, people: [], arrivals: [], heard: 0 }
+const NONE: State = { stage: 'broken', why: 'store', isSaved: true, pairing: null, people: [], arrivals: [], heard: 0, device: '' }
 
 export type Sealed = { state: State; desk: SealedDesk | null; store: SurfaceStore | null; hall: Hall | null; marks: ReadonlyMap<string, Mark>; draft: Draft | null; isBetrayed: boolean }
 
@@ -79,9 +79,9 @@ function useKept(store: SurfaceStore | null, data: TalkData | null) {
   return kind?.room === room ? kind : null
 }
 
-type Asked = { surface: SurfaceArea<DeskData>; call: Link['call']; me: string | null; data: TalkData | null; isRoom: boolean; t: Link['t'] }
+type Asked = { surface: SurfaceArea<DeskData>; call: Link['call']; me: string | null; data: TalkData | null; isRoom: boolean; t: Link['t']; tell: Link['tell'] }
 
-export function useSealed({ surface, call, me, data, isRoom, t }: Asked): { data: TalkData | null; call: Link['call']; sealed: Sealed } {
+export function useSealed({ surface, call, me, data, isRoom, t, tell }: Asked): { data: TalkData | null; call: Link['call']; sealed: Sealed } {
   const { store, desk, state } = useDesk(surface, call, data?.sealed?.me ?? me)
   const room = data?.encrypted === true ? data.sealed : null
   const people = room?.people.map((one) => one.id).join() ?? ''
@@ -104,6 +104,9 @@ export function useSealed({ surface, call, me, data, isRoom, t }: Asked): { data
   useEffect(() => {
     if (isOn && desk && hall && state.stage === 'ready') desk.enters(hall).catch(() => undefined)
   }, [isOn, desk, hall, state.stage === 'ready'])
+  useEffect(() => {
+    if (isOn && state.device !== '') tell('station', state.device)
+  }, [isOn, state.device])
   useFresh(desk, state, isOn)
   const before = useKept(store, data)
   const count = useOpened(desk, state, isOn ? hall : null, data?.messages ?? [])

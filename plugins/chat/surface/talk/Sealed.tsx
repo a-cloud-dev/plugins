@@ -7,6 +7,8 @@ import { RELAYED } from './keys.ts'
 import { Icon } from './icons.tsx'
 import { Pairing } from './Pairing.tsx'
 
+const UNLOADED = new Set(['library', 'offline'])
+
 type NoteProps = { title?: string; children: ReactNode; does?: ReactNode; isAlert?: boolean }
 
 export const Note = ({ title, children, does, isAlert = false }: NoteProps) => (
@@ -69,9 +71,9 @@ export function KeyBanner() {
 function NewDevice() {
   const { t, around, sealed: { state, desk } } = useLink()
   if (state.pairing) return <Pairing pairing={state.pairing} />
-  const enter = async (error = ''): Promise<void> => {
-    const answer = await around.dialog({ title: t('sealed.new.key'), description: t('sealed.new.keyHow'), confirm: t('sealed.new.open'), fields: { key: textarea(t('sealed.new.keyLabel'), { required: true, maxLength: 200 }) }, ...(error === '' ? {} : { errors: { key: error } }) })
-    if (answer) await desk?.comesBack(answer.values.key.trim()).catch((why: unknown) => enter(reasonOf(why, t)))
+  const enter = async (error = '', typed = ''): Promise<void> => {
+    const answer = await around.dialog({ title: t('sealed.new.key'), description: t('sealed.new.keyHow'), confirm: t('sealed.new.open'), fields: { key: textarea(t('sealed.new.keyLabel'), { value: typed, required: true, maxLength: 200 }) }, ...(error === '' ? {} : { errors: { key: error } }) })
+    if (answer) await desk?.comesBack(answer.values.key.trim()).catch((why: unknown) => enter(reasonOf(why, t), answer.values.key))
   }
   const anew = async () => {
     const answer = await around.dialog({ title: t('sealed.new.anewTitle'), description: t('sealed.new.anewAbout'), confirm: t('sealed.new.anew'), danger: true, fields: {} })
@@ -88,7 +90,7 @@ export function Before({ children }: { children: ReactNode }) {
   if (isBetrayed) return <Note isAlert title={t('sealed.betrayed.title')}>{named('sealed.betrayed.about')}</Note>
   if (hall === null) return children
   if (state.stage === 'opening') return <Note>{t('sealed.opening')}</Note>
-  if (state.stage === 'broken') return <Note isAlert title={t('sealed.broken')} does={state.why === 'store' ? null : <Press label={t('write.again')} onPress={async () => desk?.begin()} />}>{reasonOf({ code: state.why }, t)}</Note>
+  if (state.stage === 'broken') return <Note isAlert title={t('sealed.broken')} does={state.why === 'store' ? null : <Press label={t('sealed.again')} onPress={async () => desk?.begin()} />}>{UNLOADED.has(state.why) ? t('sealed.unloaded') : reasonOf({ code: state.why }, t)}</Note>
   if (state.stage === 'stranger') return <NewDevice />
   const others = state.people.filter((one) => one.person !== hall.me)
   const other = others.find((one) => one.isOther)

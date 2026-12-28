@@ -4,6 +4,8 @@ export type Ask = (path: string, input: object) => Promise<{ ok: boolean; value:
 export type Since = { taken: number; rings: Record<string, number> }
 export type News = Since & { ended?: boolean; toDevice: unknown[]; changed: string[]; left: string[]; counts: Record<string, number>; unused: string[] | null }
 
+const MOST_ROUNDS = 12
+
 export class Refused extends Error {
   readonly code: string
 
@@ -50,7 +52,12 @@ export class Post {
     return letters.length
   }
 
+  async untilNone(sends: () => Promise<number>): Promise<void> {
+    for (let round = 0; round < MOST_ROUNDS; round += 1) if ((await sends()) === 0) return
+    throw new Refused('library')
+  }
+
   async rests(keys: Keys): Promise<void> {
-    while ((await this.sends(keys, await keys.letters())) > 0);
+    await this.untilNone(() => keys.letters().then((told) => this.sends(keys, told)))
   }
 }

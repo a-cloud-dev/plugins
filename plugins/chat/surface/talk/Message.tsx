@@ -144,7 +144,7 @@ function Body({ message }: { message: MessageView }) {
   const { t, data, tell, sealed } = useLink()
   const { origin } = message
   const mark = sealed.marks.get(message.id)
-  if (isSilent(message)) return <p className="quiet">{t(mark === 'waits' && sealed.state.stage !== 'stranger' ? 'sealed.opens' : `message.${message.kind}`)}</p>
+  if (isSilent(message)) return <p className="quiet">{t(mark === 'waits' && (sealed.state.stage === 'opening' || sealed.state.stage === 'ready') ? 'sealed.opens' : `message.${message.kind}`)}</p>
   if (message.poll) return <Poll message={message} poll={message.poll} />
   const { subject, rest } = isChannelRoom(data) ? subjectOf(message.text) : { subject: '', rest: message.text }
   return (

@@ -23,8 +23,9 @@ function Told() {
 function usePending() {
   const { data } = useLink()
   const [pending, change] = useState<Pending[]>([])
-  const known = new Set([...data.messages, ...(data.thread?.messages ?? [])].flatMap((message) => [message.key, message.id]))
-  const waiting = pending.filter((one) => !known.has(one.event) && !known.has(one.key) && !known.has(`${one.key}-0`))
+  const known = new Set([...data.messages, ...(data.thread?.messages ?? [])].flatMap((message) => [message.key, message.id]).filter((key) => key !== ''))
+  const isThere = (key: string) => data.encrypted && [...known].some((one) => one.endsWith(`-${key}`))
+  const waiting = pending.filter((one) => !known.has(one.event) && !isThere(one.key) && !known.has(one.key) && !known.has(`${one.key}-0`))
   return { waiting, change }
 }
 

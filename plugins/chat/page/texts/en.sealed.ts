@@ -1,8 +1,11 @@
 export const sealed = {
+  'rail.sealed': 'Encrypted message',
   'sealed.first': 'Only the two of you will be able to read this chat.',
   'sealed.opening': 'Opening the encrypted chat…',
   'sealed.opens': 'Opening…',
   'sealed.broken': 'This encrypted chat cannot be opened here',
+  'sealed.again': 'Try again',
+  'sealed.unloaded': 'What opens it could not be loaded. Check your connection.',
   'sealed.why.store': 'This browser cannot keep the keys that encrypted chats need. Open the chat in another browser.',
   'sealed.why.unavailable': 'This browser does not let the page keep anything, perhaps because the window is private. Open the chat in a normal window.',
   'sealed.why.ended': 'You were signed out. Load the page again.',

@@ -7,7 +7,7 @@ import { Lock } from './Lock.tsx'
 import { calledOf, isChannel, isOwn, pathOf } from '../shared/rooms.ts'
 import { presenceText, statusText } from '../shared/status.ts'
 
-type Props = { data: Talk; frame: Frame; act: Act; onHere: () => void; onNewKey: () => void }
+type Props = { data: Talk; frame: Frame; act: Act; onHere: () => void; onNewKey: () => void; station: string }
 type Menus = Parameters<typeof Menu>[0]['items']
 
 const MOST_FACES = 3
@@ -41,7 +41,7 @@ function Calling({ data, frame, act }: Pick<Props, 'data' | 'frame' | 'act'>) {
   return <IconButton icon="phone" label={t('meeting.meetNow')} onPress={isChannel(room) ? join : () => void startCall(act, room.id)} />
 }
 
-function Tools({ data, frame, act, onHere }: Omit<Props, 'onNewKey'>) {
+function Tools({ data, frame, act, onHere }: Omit<Props, 'onNewKey' | 'station'>) {
   const t = useT()
   const visit = useVisit()
   const { room, head, meeting } = data
@@ -92,7 +92,7 @@ function Views({ data }: { data: Talk }) {
   )
 }
 
-export function Head({ data, frame, act, onHere, onNewKey }: Props) {
+export function Head({ data, frame, act, onHere, onNewKey, station }: Props) {
   const t = useT()
   const visit = useVisit()
   const isNarrow = useNarrow()
@@ -110,16 +110,17 @@ export function Head({ data, frame, act, onHere, onNewKey }: Props) {
   const faces = facesOf(data, frame).map((face, at) => <Avatar key={at} name={face} square={isChannel(room)} />)
   const state = stateOf(data, frame, t)
   const tools = <Tools data={data} frame={frame} act={act} onHere={onHere} />
+  const lock = room.encrypted ? <Lock data={data} frame={frame} act={act} station={station} onNewKey={onNewKey} /> : null
   const list = data.list ? 'nav.activity' : isChannel(room) ? 'nav.teams' : 'nav.chat'
   return (
     <AppHeader title={inThread ? `${t('thread.title')} · ${name}` : name} tabs={isNarrow ? undefined : 'beside'} back={inThread || inFolder ? name : t(list)} onBack={back}>
       {inThread ? <IconButton icon="bell" label={t(thread.following ? 'thread.unfollow' : 'thread.follow')} onPress={follow} /> : null}
-      {isNarrow ? inThread || hereIn(data) > 0 ? null : <Row gap={0}>{faces}</Row> : faces}
-      {room.encrypted ? <Lock data={data} frame={frame} act={act} onNewKey={onNewKey} /> : null}
+      {isNarrow ? inThread || room.encrypted || hereIn(data) > 0 ? null : <Row gap={0}>{faces}</Row> : faces}
       {inThread || room.encrypted ? null : <Views data={data} />}
+      {isNarrow && !inThread && lock ? <Row gap={0}>{lock}<Text tone="muted" size="small">{t('lock.label')}</Text></Row> : null}
       {inThread ? null : <Spacer />}
       {isNarrow || state === '' ? null : <Text tone="muted" size="small">{state}</Text>}
-      {inThread ? null : <Row gap={1}><Calling data={data} frame={frame} act={act} />{isNarrow ? null : tools}</Row>}
+      {inThread || (isNarrow && room.encrypted) ? null : <Row gap={1}>{lock}<Calling data={data} frame={frame} act={act} />{isNarrow ? null : tools}</Row>}
       {isNarrow ? tools : null}
     </AppHeader>
   )

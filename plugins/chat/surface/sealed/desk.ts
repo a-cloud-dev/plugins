@@ -4,7 +4,7 @@ import { backsUp, comesBack, isSaved, saves, takesBack } from './recovery.ts'
 import { codeOf, keep, kept, shelfOn, type SurfaceStore } from './shelf.ts'
 import { arrivalsIn, type Arrival } from './arrivals.ts'
 
-export type State = { stage: 'opening' | 'broken' | 'stranger' | 'ready'; why: string; isSaved: boolean; pairing: Pairing | null; people: Standing[]; arrivals: Arrival[]; heard: number }
+export type State = { stage: 'opening' | 'broken' | 'stranger' | 'ready'; why: string; isSaved: boolean; pairing: Pairing | null; people: Standing[]; arrivals: Arrival[]; heard: number; device: string }
 export type Hall = { me: string; room: string; people: string[] }
 export type Event = Record<string, unknown> & { event_id: string }
 
@@ -16,7 +16,7 @@ const ROOMS = 'page/rooms'
 const ARRIVALS = 'page/arrivals'
 const WORDS = 'words/'
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const START: State = { stage: 'opening', why: '', isSaved: true, pairing: null, people: [], arrivals: [], heard: 0 }
+const START: State = { stage: 'opening', why: '', isSaved: true, pairing: null, people: [], arrivals: [], heard: 0, device: '' }
 const TAKEN = 'refused401'
 const AGAIN = new Set(['overtaken', 'removed', 'emptied'])
 
@@ -80,6 +80,7 @@ export class SealedDesk {
     const device = (await kept<string>(store, ME)) ?? newDevice()
     await keep(store, ME, device)
     this.post = new Post(ask, device, label)
+    this.tell({ device })
     this.keys = await library.Keys.open(shelfOn(store), this.me, device)
     await this.looks(this.keys)
     await this.settles(this.keys)
@@ -90,6 +91,10 @@ export class SealedDesk {
     const { store } = this.around
     const news = await this.post.news((await kept<Since>(store, SINCE)) ?? { taken: 0, rings: {} })
     const { toDevice, changed, left, counts, unused, taken, rings } = news
+    if (toDevice.length > 0 && changed.length > 0) {
+      await keys.hears(JSON.stringify({ toDevice: [], deviceLists: { changed, left }, counts, unused }))
+      await this.post.rests(keys)
+    }
     await keys.hears(JSON.stringify({ toDevice, deviceLists: { changed, left }, counts, unused }))
     await keep(store, SINCE, { taken, rings })
     if (toDevice.length > 0) this.tell({ heard: this.state.heard + 1 })
@@ -174,7 +179,7 @@ export class SealedDesk {
       if (this.state.stage !== 'ready') throw new Refused('stranger')
       await this.looks(keys)
       await this.asksAfter(keys, people)
-      while ((await this.post.sends(keys, await keys.prepares(room, people))) > 0);
+      await this.post.untilNone(() => keys.prepares(room, people).then((told) => this.post.sends(keys, told)))
       const sealed: unknown = JSON.parse(await keys.seals(room, people, 'm.room.message', JSON.stringify(content)))
       const { event_id } = await this.post.wants<{ event_id: string }>('PUT', `rooms/${room}/send/m.room.encrypted/${key}`, sealed)
       await this.savesMore(keys)
