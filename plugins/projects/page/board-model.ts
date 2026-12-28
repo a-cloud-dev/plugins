@@ -87,7 +87,7 @@ function details(view: Look, issue: IssueRow): Mark[] {
 
 export function cardOf(view: Look, issue: IssueRow) {
   const type = typeMark(view.types.find((entry) => entry.id === issue.typeId))
-  const face = issue.assigneeName === null ? [] : [assigneeMark(issue, view.t('prj.unassigned'))]
+  const face = issue.assigneeName === null ? [] : [{ ...assigneeMark(issue, view.t('prj.unassigned')), end: true }]
   return {
     id: String(issue.id),
     title: issue.summary.slice(0, 500),

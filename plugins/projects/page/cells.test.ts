@@ -116,7 +116,7 @@ test('a changed issue keeps its place and says quietly that it no longer fits', 
   expect(page.visits.at(-1)?.path).toContain('keep=1')
   const held = page.find('Table', 'To Do').props.rows
   expect(held.map(({ id }) => id)).toEqual(['1', '2'])
-  expect(JSON.stringify(held[0]!.cells[0])).toContain('No longer fits')
+  expect(held[0]!.cells[0]).toContainEqual({ kind: 'tag', label: 'No longer fits' })
   expect(JSON.stringify(held[1]!.cells[0])).not.toContain('No longer')
   await page.fire(page.find('Table', 'To Do'), 'press', '2')
   expect(page.visits.at(-1)?.path).toContain('keep=1')
