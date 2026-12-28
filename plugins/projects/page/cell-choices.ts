@@ -6,6 +6,7 @@ import type { Config, IssueRow, Names, Offer, Person, Status } from './types.ts'
 
 type Text = (key: string) => string
 type Cell = ComponentProps<'Table'>['rows'][number]['cells'][number]
+type Choosable = Extract<Cell, { value: string } | { day: string | null } | { edit: true }>
 type Choices = NonNullable<ComponentProps<'Table'>['columns'][number]['choices']>
 
 const MOST_CHOICES = 500
@@ -67,7 +68,7 @@ export function choosing({ mayEdit, peopleOf, offers, config }: Editing, issues:
     return column === 'priority' ? priorities : null
   }
   const shared = new Map(['status', 'assignee', 'priority'].map((column) => [column, mostUsed(issues.map((issue) => choicesOf(issue, column)).filter((choices) => choices !== null))]))
-  const cellOf = (issue: IssueRow, column: string, read: Cell): Cell | null => {
+  const cellOf = (issue: IssueRow, column: string, read: Cell): Choosable | null => {
     if (!mayEdit(issue)) return null
     if (column === 'due') return { day: issue.dueDate, ...(issue.dueDate === null ? {} : { marks: marksOf(read) }) }
     if (column === 'points' || fieldOf(column, config)) return { text: writtenIn(issue, column, t), edit: true }

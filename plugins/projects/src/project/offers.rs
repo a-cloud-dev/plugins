@@ -18,6 +18,7 @@ const LAST_STEPS: &str = r#"SELECT DISTINCT ON ("issue_id") "issue_id", "actor_i
   ORDER BY "issue_id", "id" DESC"#;
 
 #[acloud::data]
+#[derive(Clone)]
 pub struct Offer {
     pub to: Vec<i64>,
     pub issues: Vec<i64>,

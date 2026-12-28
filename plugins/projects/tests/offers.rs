@@ -137,3 +137,35 @@ fn a_changed_issue_stays_in_the_list_and_says_that_it_no_longer_fits() {
         assert!(offered(&found, one).is_some());
     }
 }
+
+#[test]
+fn the_backlog_knows_the_steps_of_its_rows_and_keeps_what_was_changed_in_place() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.project("OPS");
+    let done = w.named("WEB", "statuses", "Done");
+    let ids = ["One", "Two"].map(|name| w.issue("WEB", name));
+    let hidden = w.issue("OPS", "Hidden");
+    w.member("WEB", BEN, "member");
+    w.member("WEB", MIA, "viewer");
+    gate(&mut w, "WEB", done, &json!({"query": "summary ~ One"}));
+    w.act(BEN);
+    let page = shown(&mut w, "/WEB/backlog");
+    for id in ids {
+        let steps = alone(&mut w, id);
+        assert_eq!(offered(&page["keeping"], id), Some(steps));
+    }
+    w.send("/issue/bulk", json!({"ids": [ids[0]], "statusId": done}));
+    let asked = format!("/WEB/backlog?keep={}.{}.{hidden}.x", ids[0], ids[1]);
+    let page = shown(&mut w, &asked);
+    assert_eq!(page["backlog"]["issues"].as_array().unwrap().len(), 1);
+    let keeping = &page["keeping"];
+    assert_eq!(keys(&keeping["staying"]), ["WEB-1"]);
+    assert_eq!(keeping["kept"], json!(ids));
+    assert!(offered(keeping, ids[0]).is_some());
+    w.act(MIA);
+    assert_eq!(shown(&mut w, &asked)["keeping"]["offers"], json!([]));
+    w.act(ANNA);
+    let elsewhere = shown(&mut w, &format!("/WEB/backlog?keep={hidden}"));
+    assert_eq!(elsewhere["keeping"]["kept"], json!([]));
+}

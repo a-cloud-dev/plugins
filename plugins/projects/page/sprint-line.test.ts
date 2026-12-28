@@ -22,7 +22,7 @@ test('a sprint is one line with its name, its dates and the points done of all',
     const page = await opened({}, narrow)
     expect(rows(page)).toEqual(['Issue 5', 'Sprint 7', 'Sprint 8'])
     const { description, trailing = [] } = page.find('ListItem', 'Sprint 7').props
-    const told = [description, ...trailing.map((mark) => (mark.kind === 'text' ? mark.text : ''))].join(' ')
+    const told = [description, ...trailing.map((mark) => ('kind' in mark && mark.kind === 'text' ? mark.text : ''))].join(' ')
     expect(told).toMatch(/ – .+ 5 of 8 points$/)
     expect(texts(page).join()).not.toContain('Open the pier')
     page.close()

@@ -46,7 +46,7 @@ test('every row of the backlog has the same places, and the epic goes when an is
   const rows = async (panel: typeof openPanel | null) => {
     const page = await openPage({ view: 'ProjectBacklog', data: { frame, project: { ...sample, kind: 'scrum' }, config, backlog, people: [], panel } })
     const lengths = page.all('ListItem').slice(0, 3).map((row) => row.props.trailing?.length)
-    const hasEpic = page.all('ListItem').some((row) => row.props.trailing?.some((mark) => mark.kind === 'tag'))
+    const hasEpic = page.all('ListItem').some((row) => row.props.trailing?.some((mark) => 'kind' in mark && mark.kind === 'tag'))
     page.close()
     return { lengths, hasEpic }
   }

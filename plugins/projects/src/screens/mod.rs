@@ -93,6 +93,7 @@ pub struct ProjectBacklog {
     pub project: ProjectView,
     pub config: ConfigView,
     pub backlog: Value,
+    pub keeping: tools::Keeping,
     pub people: Vec<Person>,
     pub panel: Option<Panel>,
 }

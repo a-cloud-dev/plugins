@@ -1,33 +1,32 @@
-import { Callout, Stack, useCall, useMemo, useRemember, useState } from '@a-cloud/ui'
-import { BESIDE, useAct, useRefusal, useTurn } from './act.ts'
+import { Callout, Stack, useCall, useRemember, useState } from '@a-cloud/ui'
+import { useAct, useRefusal, useTurn } from './act.ts'
 import { backlogAddress } from './address.ts'
 import { EpicPanel } from './backlog-epics.tsx'
-import { Filters, useFiltered } from './backlog-filters.tsx'
+import { Filters } from './backlog-filters.tsx'
 import { SprintStretch, targetOf, WaitingStretch } from './backlog-list.tsx'
+import { useBacklogRows } from './backlog-rows.ts'
 import { columnsFor } from './columns.ts'
 import { BulkBar } from './bulk-bar.tsx'
-import { useChanging } from './changing.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
 import { post } from './generated.ts'
 import { useNarrowing } from './finding.ts'
 import { ProjectHeader } from './header.tsx'
-import { may, ROLE, usualType, useText } from './model.ts'
+import { may, usualType, useText } from './model.ts'
 import { outcome, useBulk } from './moving.ts'
 import { Panel } from './panel.tsx'
 import { Shell } from './shell.tsx'
 import { adviceFor } from './sprint-advice.ts'
 import { SprintDialog, type Asked } from './sprint-dialog.tsx'
-import { fullBacklog } from './lean.ts'
-import type { Config, Frame, LeanBacklog, PanelData, Person, ProjectView } from './types.ts'
+import type { Config, Frame, Keeping, LeanBacklog, PanelData, Person, ProjectView } from './types.ts'
 
 const MOST_CHECKED = 1000
 const PORTION = 100
 const MOST_SHOWN = 1500
 
-type BacklogProps = { frame: Frame; project: ProjectView; config: Config; backlog: LeanBacklog; people: Person[]; panel?: PanelData | null }
+type BacklogProps = { frame: Frame; project: ProjectView; config: Config; backlog: LeanBacklog; keeping?: Keeping; people: Person[]; panel?: PanelData | null }
 
-export function ProjectBacklog({ frame, project, config, backlog: lean, people, panel }: BacklogProps) {
+export function ProjectBacklog({ frame, project, config, backlog: lean, keeping, people, panel }: BacklogProps) {
   const t = useText()
   const visit = useTurn()
   const { act, error } = useAct()
@@ -40,18 +39,16 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   const [refused, setRefused] = useState('')
   const [unfolded, unfold] = useRemember<number[]>([], `sprints:${project.key}`)
   const [epicsShown, showEpics] = useRemember(false, 'backlog.epics')
-  const backlog = useMemo(() => fullBacklog(lean, project.key), [lean, project.key])
-  const { issues, filters } = useFiltered(backlog, project, frame.me)
   const selected = panel?.detail.issue.key
-  const base = backlogAddress(project.key, backlog.asked)
+  const { backlog, all, issues, unfit, kept, canEdit, open, changing, toast, filters, typing } = useBacklogRows({ project, config, backlog: lean, keeping, people, me: frame.me, selected, onTogether: () => setChecked([]) })
+  const base = backlogAddress(project.key, backlog.asked, undefined, kept)
+  const here = backlogAddress(project.key, backlog.asked, selected, kept)
   const back = backlogAddress(project.key, backlog.asked, selected)
   const sprints = backlog.sprints.filter((sprint) => sprint.state !== 'closed')
   const ofSprint = (id: number | null) => issues.filter((issue) => issue.sprintId === id)
-  const open = (key: string) => void visit('get', backlogAddress(project.key, backlog.asked, key), undefined, BESIDE)
   const path = `/${project.key}/sprints` as const
-  const canEdit = project.role >= ROLE.member && !project.archived
   const check = (ids: number[]) => setChecked(ids.slice(0, MOST_CHECKED))
-  const shared = { config, selected, columns: columnsFor(issues, config.statuses, t), canEdit, canManage: canEdit && may(project, 'sprints'), onOpen: open, onAsk: setAsked, checked, onCheck: check }
+  const shared = { config, selected, columns: columnsFor(issues, config.statuses, t), canEdit, canManage: canEdit && may(project, 'sprints'), onOpen: open, onAsk: setAsked, checked, onCheck: check, typing, staying: unfit }
   const next = sprints.find((sprint) => sprint.state === 'planned')
   const advice = next && canEdit && backlog.asked.version === 0 ? adviceFor(next, backlog.issues, backlog.usual) : null
   const createSprint = () => void act('post', post(path), { sprint: { op: 'create' }, back })
@@ -63,10 +60,6 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   const turn = (id: number) => unfold(unfolded.includes(id) ? unfolded.filter((held) => held !== id) : [...unfolded, id])
   const shown = [...sprints.filter((sprint) => isOpen(sprint.id)).flatMap((sprint) => ofSprint(sprint.id)), ...ofSprint(null)]
   const ordered = [...sprints.flatMap((sprint) => ofSprint(sprint.id)), ...ofSprint(null)]
-  const { changing, toast } = useChanging(() => {
-    setChecked([])
-    void visit('get', back)
-  })
   const move = async (moved: Parameters<typeof targetOf>[1]) => {
     const to = targetOf(issues, moved)
     setRefused('')
@@ -85,9 +78,9 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   const finding = useNarrowing(filters.text, filters.onText)
   const resting = <Filters epics={backlog.epics} versions={config.versions.filter((version) => !version.archived)} epicsShown={epicsShown} onEpics={showEpics} {...filters} />
   return (
-    <Shell frame={frame} title={project.name} active="backlog" back={back} current={project} finding={finding} creating={creating} onCreating={setCreating}>
-      <ProjectHeader project={project} active="backlog" back={back} />
-      {canEdit ? <BulkBar canPlace ids={ordered.map((issue) => issue.id).filter((id) => checked.includes(id))} project={project} projects={frame.projects} config={{ ...config, sprints }} people={people} issues={backlog.issues} changing={changing} resting={resting} onNone={() => setChecked([])} /> : resting}
+    <Shell frame={frame} title={project.name} active="backlog" back={here} current={project} finding={finding} creating={creating} onCreating={setCreating}>
+      <ProjectHeader project={project} active="backlog" back={here} />
+      {canEdit ? <BulkBar canPlace ids={ordered.map((issue) => issue.id).filter((id) => checked.includes(id))} project={project} projects={frame.projects} config={{ ...config, sprints }} people={people} issues={all} changing={changing} resting={resting} onNone={() => setChecked([])} /> : resting}
       {error || refused ? <Callout tone="danger">{error || refused}</Callout> : null}
       <Stack gap={4} aside>
         <Stack gap={4}>
@@ -115,7 +108,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
           onClose={() => setAsked(null)}
         />
       ) : null}
-      {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={base} onSubtask={setCreating} /> : null}
+      {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={here} closed={base} onSubtask={setCreating} /> : null}
     </Shell>
   )
 }

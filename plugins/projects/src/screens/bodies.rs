@@ -43,6 +43,8 @@ pub struct BacklogOpen {
     pub version: i64,
     #[serde(default)]
     pub shown: i64,
+    #[serde(default)]
+    pub keep: String,
 }
 
 impl From<&BacklogOpen> for BacklogAsked {

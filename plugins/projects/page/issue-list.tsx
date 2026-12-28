@@ -1,4 +1,5 @@
 import { Section, Stack, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { listAddress } from './address.ts'
 import type { Asking } from './asking.ts'
 import type { Editing } from './cell-choices.ts'
 import type { Chosen } from './chosen-bar.tsx'
@@ -43,7 +44,7 @@ export function IssueList({ path, asking, label, found: given, names, filters, s
   const [chosen, setGroup] = useRemember('none', 'list.group')
   const [stored, setStored] = useRemember(DEFAULT_COLUMNS.join(','), 'list.columns')
   const [checked, setChecked] = useState<number[]>([])
-  const { found, issues, grouped, seen, go, open, save, changing, toast } = useListChanges({ path, given, selected, editing, onTogether: () => setChecked([]) })
+  const { found, issues, grouped, seen, go, open, save, changing, toast } = useListChanges({ addressOf: (asked) => listAddress(path, asked), isBeside: path !== '/search', given, selected, editing, onTogether: () => setChecked([]) })
   const { q, unfit = [], offers = [] } = found
   const group = groups.find((id) => id === chosen) ?? 'none'
   const offered = offeredOwn(issues, config)
