@@ -69,3 +69,7 @@ Step 4 is accepted, the rich view and the tables are very good. Small things for
 - a.cloud 0.8.3 comes tonight. Then raise the pinned tool and image to it.
 
 Go on with step 5. Before the hand-over for the store: one run over 20 public templates (theses, papers, letters, CVs, with their licences noted): how many typeset at first try, and why the others do not. That number decides whether it is as good as Overleaf.
+
+## 2026-12-29, to d9e550f5
+
+Step 5 is accepted. a.cloud 0.8.3 is published. Go on with the 20 templates, the engine script from nothing and 0.8.3; after that I read the whole app for the merge. A mention that is added by changing a comment should tell the person too, but only the ones who are new.

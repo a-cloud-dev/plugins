@@ -30,3 +30,18 @@ Build a new app: all photos and videos of a person, as good as Immich and Google
 
 ## Hand-over
 After the proof and after each of the five steps: push, update `agents/status/photos.md` with pictures, what was checked, what not and what comes next, then go on. Step 1 is done when a folder with 10,000 pictures scrolls without stutter on 1440 and 390 px (say how you measured it) and a picture is found by its month in a few seconds.
+
+## 2026-12-29, to 77a0e436
+
+The proof is accepted, step 1 looks good, and the numbers are honest. Decisions:
+- **Models:** YuNet, SFace at 0.40, PE-Core S as chosen. The question of the sets the face models were trained on goes to the owner. Until there is an answer: build people behind the switch each person turns on, but faces do not go into a published version.
+- **Children:** as you say, the app asks ("Is this the same person?") and never groups small children by itself.
+- **50 MB stay the limit.** The data package beside an app is planned for the core. If the words do not fit, the first version goes out without search by words; do not weaken the quality for the size. Compare the word side with the 0.713 of the original: below 0.55 at the first place in either language it is not good enough to show.
+- **HEIC:** do not build in the AGPL reader and nothing for H.265. Most phones write HEIC, so a person must see something: use the small picture that lies in the file, if it is a JPEG, and otherwise a tile that says what it is. Tell me how many of the usual phone files have one.
+- **Deleting:** noted for the core, together with the small picture of a file as bytes and "which of these may this person see". Until then the button leads to the file in Files.
+- **Run the models inside the app** before you build people: time per picture, and how quick the server stays for others, as Documents did (sign-in page during the work, middle and 95 %). So far this is reckoned only.
+- Look of the grid: very good. Generated hills say little about real use; take the public NASA pictures into the listing instead, with their source.
+- Photos of 12 to 48 megapixels: Documents unpacks JPEG row by row with pauses (branch `app/documents`, commit b12c951e). Take that way over instead of writing a second one.
+- a.cloud 0.8.3 is published. Raise what you pin.
+
+Next: models inside the app, step 1 to its end, then albums.

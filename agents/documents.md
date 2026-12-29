@@ -42,3 +42,15 @@ The proof is accepted: Tesseract line by line in the permanent part. Very good t
 - Needs 1 (a pause inside long computing) and 2 (which of these files may this person still see, many at once) are noted for the core, 3 is planned. Do not wait for them. 4: measure first at which size a scan becomes too large.
 - Identity: a file somebody takes out of a share or a team folder of someone else gets a new number from a.cloud 0.8.3 on, the original stays with its owner. Treat it as a new file; the text may be found again by its content only among the rows of the same person.
 - A colour page at 300 dpi must work, phones and office scanners make exactly those.
+
+## 2026-12-29, to 8758e825
+
+Step 1 is accepted, and the report is very good: 156 of 160 scans with their number, honest about what is not measured. Go on with step 2. Take along:
+- **Phone:** the filters take three rows and push the documents down. One button "Filter" with the number of filters in use, sorting inside it; the list starts right below the title. Desktop: "Keep as view" only shows when something is filtered or searched, and it must not jump into a second row when a document opens.
+- **Date:** the list shows the day of the file, 29.12.2026 everywhere, while the letter says 18.08.2025. The date of the letter is what people look for: read it first in step 2, proposed until confirmed, and sort by it.
+- **Names:** "Scan 453.pdf" says nothing. Once sender, kind and number are read, show "Finanzamt Lindenau, Mahnung DK0453813" as the title and the file name small below. The file itself keeps its name.
+- **Crumbs of recognition** (`)`, `'y`, `Yyı`) at the end of lines: drop single signs the recognition is unsure of from what is shown; the search may keep them.
+- **Size of the server part first**, as you say: 244 KB are left. Tell me what you gained before you build on.
+- a.cloud 0.8.3 is published (ghcr.io/a-cloud-dev/a.cloud:0.8.3 and a.cloud-db:0.8.3). Raise what you pin.
+
+Your needs of the core come with 0.8.4: reading all PDFs of a person after they agreed, one call for "which of these may this person still see", a pause inside long computing. Need 5 (a failure in a step of its own must not count against the permanent part) and both needs of the kit are noted. Keep working with chosen folders until then.
