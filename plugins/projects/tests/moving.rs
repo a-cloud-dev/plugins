@@ -29,10 +29,7 @@ fn people_with_other_names_are_told_apart_by_hand() {
     w.project("NEW");
     let body = json!({"csv": file(), "people": [{"name": "Zoe", "id": ANNA.0}]});
     let told = messages(&w.send("/NEW/import", body));
-    assert!(
-        told.contains("“Ben” is not") && !told.contains("Zoe"),
-        "{told}"
-    );
+    assert!(told.contains("“Ben”") && !told.contains("Zoe"), "{told}");
     assert_eq!(w.found("assignee = anna"), ["NEW-12"]);
     let body = json!({"csv": file(), "people": [{"name": "Zoe", "id": BEN.0}]});
     assert_eq!(w.app.post("/NEW/import", &body).status, 422);
@@ -49,7 +46,7 @@ fn a_project_of_jira_moves_with_its_numbers_dates_sprints_and_times() {
     w.member("NEW", BEN, "member");
     let told = messages(&moved(&mut w, "NEW", true));
     assert!(told.contains("ABC-1") && told.contains("Zoe"), "{told}");
-    assert_eq!(told.matches("message").count(), 3, "{told}");
+    assert_eq!(told.matches("message").count(), 2, "{told}");
     assert!(told.contains("ABC-1"));
     assert_eq!(w.found("parent = NEW-3").len(), 2);
     assert_eq!(
@@ -102,9 +99,8 @@ fn numbers_are_kept_only_where_they_are_free_and_members_add_nothing() {
     w.issue("SEA", "Here before");
     moved(&mut w, "SEA", true);
     assert_eq!(w.found("summary ~ pier"), ["SEA-7", "SEA-12"]);
-    moved(&mut w, "SEA", true);
-    assert_eq!(w.found("summary ~ pier").len(), 4);
-    assert_eq!(w.found("key = SEA-13").len(), 1);
+    let again = w.send("/SEA/import", json!({"csv": file(), "statuses": true}));
+    assert_eq!((&again["created"], &again["known"]), (&json!(0), &json!(3)));
     w.project("OFF");
     w.member("OFF", BEN, "member");
     w.issue("OFF", "Here before");

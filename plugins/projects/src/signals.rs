@@ -1,12 +1,13 @@
 use std::cmp::Ordering;
+use std::slice;
 
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::search::{self, Entry};
 use acloud::{Subject, Timestamp, live, me};
 
-use crate::tables::{Issue, Project};
-use crate::{access, input, quiet, secrecy};
+use crate::tables::{ImportRun, Issue, Project};
+use crate::{access, fail, input, quiet, secrecy};
 
 const TITLE_BYTES: usize = 300;
 const LONGEST_TEXT: usize = 2000;
@@ -228,4 +229,47 @@ pub fn remind(issue: &Issue, project_key: &str, to: &str, date: &str, today: &st
     .key(format!("due-{}-{date}", issue.id))
     .send(&to)?;
     Ok(())
+}
+
+fn import_told(kind: &str, run: &ImportRun, (name, words): (&str, String)) -> Result<()> {
+    let project = Project::get(Id::from(run.project_id))?;
+    let to = quiet::listening("import", run.project_id, slice::from_ref(&run.user_id))?;
+    if to.is_empty() {
+        return Ok(());
+    }
+    let address = format!("/{}/issues", project.key);
+    Notification::new(kind, &project.resource(), address)
+        .argument("file", run.name.clone())
+        .argument(name, words)
+        .key(format!("import-{}", run.id))
+        .send(&to)?;
+    Ok(())
+}
+
+fn grouped(count: i64, mark: char) -> String {
+    let digits = count.to_string();
+    let mut told = String::new();
+    for (at, digit) in digits.chars().enumerate() {
+        if at > 0 && (digits.len() - at).is_multiple_of(3) {
+            told.push(mark);
+        }
+        told.push(digit);
+    }
+    told
+}
+
+pub fn import_done(run: &ImportRun) -> Result<()> {
+    let (issues, items) = match run.created {
+        1 => ("issue", "Vorgang"),
+        _ => ("issues", "Vorgänge"),
+    };
+    let count = fail::pick(
+        &format!("{} {issues}", grouped(run.created, ',')),
+        &format!("{} {items}", grouped(run.created, '.')),
+    );
+    import_told("import_done", run, ("count", count))
+}
+
+pub fn import_failed(run: &ImportRun) -> Result<()> {
+    import_told("import_failed", run, ("reason", run.reason.clone()))
 }

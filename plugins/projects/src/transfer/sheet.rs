@@ -101,8 +101,12 @@ impl Sheet {
         self
     }
 
+    pub fn has_titles(&self) -> bool {
+        self.columns.places.contains_key("summary")
+    }
+
     pub fn checked(self) -> Result<Self> {
-        if !self.columns.places.contains_key("summary") {
+        if !self.has_titles() {
             return Err(fail::invalid(
                 "Choose which column is the title.",
                 "Wähle, welche Spalte der Titel ist.",

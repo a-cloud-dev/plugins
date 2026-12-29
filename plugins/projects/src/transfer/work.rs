@@ -38,6 +38,10 @@ pub fn is_open(sheet: &Sheet, cell: &str) -> bool {
     entry(cell).is_some_and(|entry| sheet.days.is_open(entry.day))
 }
 
+pub fn who(cell: &str) -> Option<&str> {
+    entry(cell).map(|entry| entry.who)
+}
+
 pub fn is_read(sheet: &Sheet, cell: &str) -> bool {
     entry(cell).is_some_and(|entry| sheet.days.is_read(entry.day))
 }

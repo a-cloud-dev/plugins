@@ -3,9 +3,15 @@ use std::collections::{HashMap, HashSet};
 use acloud::prelude::*;
 
 use super::columns;
+use super::missed::Lack;
 use super::reading::Reading;
 use super::store;
 use crate::tables::{IssueLink, NewIssueLink};
+
+const ROWS_AT_ONCE: usize = 5000;
+const THERE: &str = r#"SELECT l."id", l."from_id", l."to_id", l."kind" FROM "issue_link" l
+    JOIN "issue" i ON i."id" = l."from_id"
+    WHERE i."project_id" = $1 AND l."id" > $2 ORDER BY l."id" LIMIT 5000"#;
 
 fn kind_of(name: &str) -> &'static str {
     match name {
@@ -22,6 +28,29 @@ fn ends(kind: &str, is_inward: bool, own: i64, other: i64) -> (i64, i64) {
         (_, true) => (other, own),
         (_, false) => (own, other),
     }
+}
+
+type Link = (i64, i64, String);
+
+fn there(project: i64) -> Result<HashSet<Link>> {
+    let mut found = HashSet::new();
+    let mut last = 0;
+    loop {
+        let rows: Vec<(i64, i64, i64, String)> = acloud::db::statement(THERE)
+            .bind(project)
+            .bind(last)
+            .rows()?;
+        let is_full = rows.len() == ROWS_AT_ONCE;
+        last = rows.last().map_or(last, |row| row.0);
+        found.extend(rows.into_iter().map(|(_, from, to, kind)| (from, to, kind)));
+        if !is_full {
+            return Ok(found);
+        }
+    }
+}
+
+fn is_there(held: &HashSet<Link>, (from, to, kind): &(i64, i64, &'static str)) -> bool {
+    held.contains(&(*from, *to, (*kind).to_owned()))
 }
 
 pub fn tie(reading: &mut Reading<'_>) -> Result<()> {
@@ -58,7 +87,11 @@ pub fn tie(reading: &mut Reading<'_>) -> Result<()> {
             None => left.push((row, key)),
         }
     }
-    let mut links: Vec<_> = seen.into_iter().collect();
+    let held = there(reading.project.id.get())?;
+    let mut links: Vec<_> = seen
+        .into_iter()
+        .filter(|link| !is_there(&held, link))
+        .collect();
     links.sort_unstable();
     IssueLink::insert_all(
         links
@@ -70,11 +103,7 @@ pub fn tie(reading: &mut Reading<'_>) -> Result<()> {
             }),
     )?;
     for (row, key) in left {
-        reading.note(
-            row,
-            &format!("The link to {key} was left out, it is not in this project."),
-            &format!("Die Verknüpfung zu {key} fehlt, der Vorgang ist nicht in diesem Projekt."),
-        );
+        reading.miss(row, Lack::Link, &key);
     }
     Ok(())
 }

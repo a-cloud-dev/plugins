@@ -6,7 +6,7 @@ use acloud::prelude::*;
 
 use super::filters::{self, FilterView};
 use super::run;
-use crate::access::{self, Level, Visible};
+use crate::access::{self, Visible};
 use crate::tables::{FilterSubscription, NewFilterSubscription, Project, SavedFilter};
 use crate::work::jobs;
 use crate::zone::{self, Clock};
@@ -90,23 +90,11 @@ pub fn send_all() -> Result<()> {
         })
 }
 
-fn level_of(project: i64, person: &str) -> Result<Option<Level>> {
-    if !access::may(project, person, Level::Viewer)? {
-        return Ok(None);
-    }
-    for level in [Level::Admin, Level::Member] {
-        if access::may(project, person, level)? {
-            return Ok(Some(level));
-        }
-    }
-    Ok(Some(Level::Viewer))
-}
-
 fn sight_of(person: &str) -> Result<Visible> {
     let mut levels = Vec::new();
     for project in Project::query().order_by("id").all()? {
         let id = project.id.get();
-        if let Some(level) = level_of(id, person)? {
+        if let Some(level) = access::level_of(id, person)? {
             levels.push((id, level));
         }
     }

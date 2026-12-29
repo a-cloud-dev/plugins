@@ -21,7 +21,7 @@ use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectBoardSetup,
 use crate::search;
 use crate::search::filters;
 use crate::signals;
-use crate::transfer::export;
+use crate::transfer::{export, run};
 
 pub fn home() -> Result<Answer> {
     let work = personal::work()?;
@@ -85,6 +85,7 @@ pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {
         config: config::view(id)?,
         people: members::people_who_may(id, "", Level::Member)?,
         found,
+        importing: run::shown(id, project.role)?,
         panel,
         project,
     })?;

@@ -173,10 +173,9 @@ fn delete_rule(id: i64) -> Result<()> {
 
 fn read_import(body: &Blob) -> Result<(String, ImportPart)> {
     let bytes = body.bytes()?;
-    let text = String::from_utf8_lossy(&bytes).into_owned();
-    Ok(match acloud::serde_json::from_str::<CsvBody>(&text) {
+    Ok(match acloud::serde_json::from_slice::<CsvBody>(&bytes) {
         Ok(wrapped) => (wrapped.csv, wrapped.part),
-        Err(_) => (text, ImportPart::default()),
+        Err(_) => (import::text(&bytes)?, ImportPart::default()),
     })
 }
 

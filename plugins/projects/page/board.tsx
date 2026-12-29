@@ -14,7 +14,7 @@ import { get, post } from './generated.ts'
 import { useQuickIssue } from './quick-line.tsx'
 import { ProjectHeader } from './header.tsx'
 import { Panel } from './panel.tsx'
-import { ROLE, useText } from './model.ts'
+import { ROLE, useAmount, useText } from './model.ts'
 import { Shell } from './shell.tsx'
 import { BESIDE, useAct, useTurn } from './act.ts'
 import { useNarrowing } from './finding.ts'
@@ -26,6 +26,7 @@ type Move = Parameters<NonNullable<ComponentProps<'Board'>['onMove']>>[0]
 
 export function ProjectBoard({ frame, project, config, boards, board: lean, quick, only, panel }: BoardProps) {
   const t = useText()
+  const count = useAmount()
   const isNarrow = useNarrow()
   const visit = useTurn()
   const { act, error } = useAct()
@@ -77,7 +78,7 @@ export function ProjectBoard({ frame, project, config, boards, board: lean, quic
         <BoardTools project={project} config={config} boards={boards} board={board} back={back} target={target} chosen={sprint ? chosen : ALL} onSprint={setChosen} groups={groups} grouping={grouping} onGroup={setGroup} tight={selected !== undefined} />
       </Row>
       {error || refused ? <Callout tone="danger">{error || refused}</Callout> : null}
-      {board.cut ? <Text tone="muted">{t('prj.board.full', { n: board.issues.length })}</Text> : null}
+      {board.cut ? <Text tone="muted">{t('prj.board.full', { n: count(board.issues.length) })}</Text> : null}
       {setup.kind === 'scrum' && board.issues.length === 0 && quick.length === 0 ? (
         <Empty icon="board" title={t(target ? 'prj.board.emptySprint' : 'prj.board.noSprint')} body={t('prj.board.emptyBody')}>
           <Button variant="filled" onPress={() => void visit('get', get(`/${project.key}/backlog`))}>{t('prj.board.toBacklog')}</Button>

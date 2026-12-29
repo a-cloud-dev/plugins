@@ -24,6 +24,7 @@ use crate::project::workdays::DaysOff;
 use crate::rules::{self, RuleView, RunView};
 use crate::search::run::{self, IssuePage};
 use crate::tables::Project;
+use crate::transfer::run::ImportView;
 
 pub const PAGE_ROWS: usize = 50;
 const MOST_KEPT: usize = 50;
@@ -68,6 +69,7 @@ pub struct ProjectIssues {
     pub config: ConfigView,
     pub people: Vec<Person>,
     pub found: Found,
+    pub importing: Option<ImportView>,
     pub panel: Option<Panel>,
 }
 

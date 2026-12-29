@@ -31,9 +31,9 @@ pub fn read(sheet: &Sheet, row: usize) -> Vec<File> {
     cells.map(|cell| one(sheet, cell)).collect()
 }
 
-pub fn count(sheet: &Sheet) -> usize {
-    let rows = 0..sheet.rows.len();
-    rows.map(|row| sheet.all(row, "attachment").count()).sum()
+pub fn count(sheet: &Sheet, rows: &[usize]) -> usize {
+    let rows = rows.iter();
+    rows.map(|&row| sheet.all(row, "attachment").count()).sum()
 }
 
 impl File {

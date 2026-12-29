@@ -194,6 +194,18 @@ pub fn may(project: i64, person: &str, level: Level) -> Result<bool> {
     Ok(!found.is_empty())
 }
 
+pub fn level_of(project: i64, person: &str) -> Result<Option<Level>> {
+    if !may(project, person, Level::Viewer)? {
+        return Ok(None);
+    }
+    for level in [Level::Admin, Level::Member] {
+        if may(project, person, level)? {
+            return Ok(Some(level));
+        }
+    }
+    Ok(Some(Level::Viewer))
+}
+
 thread_local! {
     static ACTING: RefCell<Option<String>> = const { RefCell::new(None) };
     static CAUSE: RefCell<String> = const { RefCell::new(String::new()) };

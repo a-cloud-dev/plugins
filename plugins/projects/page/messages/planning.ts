@@ -36,7 +36,7 @@ export const planning: Texts = {
     everywhere: ['Include all projects you can open', 'Alle Projekte einschließen, die du öffnen darfst'],
     filter: ['Only issues that match', 'Nur passende Vorgänge'],
     filterHint: ['A query such as labels = design. Empty shows the whole project.', 'Eine Abfrage wie labels = design. Leer zeigt das ganze Projekt.'],
-    full: ['Only the first {n} issues are shown. A query in the settings narrows the board.', 'Nur die ersten {n} Vorgänge sind zu sehen. Eine Abfrage in den Einstellungen grenzt das Board ein.'],
+    full: ['Only the first {n} issues are shown. In the settings of the board you choose which ones belong here.', 'Nur die ersten {n} Vorgänge sind zu sehen. In den Einstellungen des Boards wählst du, welche hierher gehören.'],
     general: ['Board', 'Board'],
     group: ['Group by', 'Gruppieren nach'],
     kind: ['Board type', 'Art des Boards'],

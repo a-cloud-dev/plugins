@@ -5,6 +5,7 @@ use acloud::prelude::*;
 use super::import::ImportNote;
 use super::levels::TypeChoice;
 use super::sheet::Sheet;
+use super::stages::StageChoice;
 use crate::fail;
 
 const FIELDS: [&str; 31] = [
@@ -139,6 +140,7 @@ const OTHER_SUMMARIES: [&str; 6] = [
 ];
 
 #[acloud::data]
+#[derive(Clone)]
 pub struct ColumnChoice {
     pub title: String,
     pub field: String,
@@ -159,6 +161,9 @@ pub struct ImportColumns {
     pub strangers: Vec<String>,
     pub notes: Vec<ImportNote>,
     pub types: Vec<TypeChoice>,
+    pub statuses: Vec<StageChoice>,
+    pub known: usize,
+    pub failed: Vec<ImportNote>,
     pub open_date: Option<String>,
 }
 
@@ -270,6 +275,9 @@ pub fn shown(sheet: &Sheet) -> ImportColumns {
         strangers: Vec::new(),
         notes: Vec::new(),
         types: Vec::new(),
+        statuses: Vec::new(),
+        known: 0,
+        failed: Vec::new(),
         open_date: sheet.days.open.clone(),
     }
 }

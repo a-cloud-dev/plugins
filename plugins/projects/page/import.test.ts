@@ -1,71 +1,112 @@
 import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
+import type { ImportRun } from './import-run.tsx'
 import './index.tsx'
 import { gathered } from './import-notes.tsx'
 import { config, frame, issue, project } from './samples.ts'
 
-test('a long file is imported in pieces, stops at a refusal and goes on from there', async () => {
-  let refused = true
-  const answer = (from: number): Reply => {
-    if (from === 0) return { value: { created: 199, failed: [{ row: 9, message: 'Unknown type A.' }], notes: [], total: 300, next: { from: 200, first: 5 } } }
-    if (refused) return { errors: { visit: 'Not now.' } }
-    return { value: { created: 100, failed: [{ row: 3, message: 'Unknown type B.' }], notes: [], total: 300, next: null } }
-  }
-  const found = { q: '', offset: 0, error: null, exported: '', page: { issues: [issue(1, 10, 'maya')], total: 1 } }
-  const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config, people: [], found, panel: null }, visit: ({ method, path, data }) => (path.endsWith('/columns') ? { value: { columns: [], rows: 300, strangers: [], notes: [], types: [], openDate: null } } : method === 'post' ? answer(Number(data?.['from'])) : {}) })
-  const menu = page.all('Menu').find((one) => one.props.items.some(({ id }) => id === 'import'))!
-  await page.fire(menu, 'choose', 'import')
-  await page.fire(page.find('FileField', 'File'), 'change', [{ id: 'up1', name: 'five.csv', size: 9 }])
-  const form = page.all('Form').at(-1)!
-  await page.fire(form, 'submit', null)
+const listed = { q: '', offset: 0, error: null, exported: '', page: { issues: [issue(1, 10, 'maya')], total: 1 } }
+const looked = { columns: [{ title: 'Summary', field: 'summary', example: 'Rope' }], rows: 4, known: 0, failed: [], strangers: [], notes: [], types: [], statuses: [], openDate: null }
+const run: ImportRun = { id: 7, name: 'pier.csv', state: 'running', reason: '', done: 200, total: 300, created: 199, known: 0, failed: [], notes: [] }
 
-  expect(page.find('ProgressBar', '200 of 300 rows').props.value).toBeCloseTo(2 / 3)
-  expect(page.all('Form').at(-1)?.props.error).toBe('Not now.')
-  refused = false
-  expect(page.find('Button', 'Go on').props.disabled).toBe(false)
+async function listPage(importing: ImportRun | null, answer: Reply = { value: looked }, role = project.role) {
+  return openPage({ view: 'ProjectIssues', data: { frame, project: { ...project, role }, config, people: [{ id: 'maya', name: 'Maya Lind' }], found: listed, importing, panel: null }, visit: ({ method, path }) => (path.endsWith('/columns') ? answer : method === 'post' ? { value: run } : {}) })
+}
+
+type Page = Awaited<ReturnType<typeof listPage>>
+
+const texts = (page: Page) => page.all('Text').flatMap(({ children }) => children)
+
+async function picked(page: Page) {
+  await page.fire(page.all('Menu').find((one) => one.props.items.some(({ id }) => id === 'import'))!, 'choose', 'import')
+  await page.fire(page.find('FileField', 'File'), 'change', [{ id: 'up1', name: 'pier.csv', size: 9 }])
+  return page
+}
+
+test('the import begins once and the page is asked for its state', async () => {
+  const page = await picked(await listPage(null))
+  expect(texts(page)).toContain('4 new issues')
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
   const sent = page.visits.filter(({ path }) => path.endsWith('/import'))
-  expect(sent.map(({ data, files }) => [data, files])).toEqual([[{ from: 0, first: 0, statuses: true, columns: [], people: [], types: [] }, ['up1']], [{ from: 200, first: 5, statuses: true, columns: [], people: [], types: [] }, ['up1']], [{ from: 200, first: 5, statuses: true, columns: [], people: [], types: [] }, ['up1']]])
-  expect(page.all('Text').flatMap((node) => node.children)).toContain('299 issues imported, 2 rows skipped')
-  const [inside] = page.find('Section', 'Skipped rows').children
-  const order = page.all('Stack').find(({ id }) => id === inside)!.children
-  const lines = page.all('Text').filter(({ id }) => order.includes(id)).toSorted((one, other) => order.indexOf(one.id) - order.indexOf(other.id))
-  expect(lines.flatMap(({ children }) => children)).toEqual(['Row 3: Unknown type B.', 'Row 9: Unknown type A.'])
+  expect(sent.map(({ data, files }) => [data, files])).toEqual([[{ statuses: true, columns: [{ title: 'Summary', field: 'summary' }], people: [], types: [], stages: [] }, ['up1']]])
+  expect(page.visits.at(-1)?.method).toBe('get')
   page.close()
 })
 
-test('closing the dialog stops the import after the running piece', async () => {
-  let pieces = 0
-  const found = { q: '', offset: 0, error: null, exported: '', page: { issues: [issue(1, 10, 'maya')], total: 1 } }
-  const piece = (): Reply => {
-    pieces += 1
-    return { value: { created: 200, failed: [], notes: [], total: 1600, next: pieces === 8 ? null : { from: pieces * 200, first: 5 } } }
-  }
-  const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config, people: [], found, panel: null }, visit: ({ method, path }) => (path.endsWith('/columns') ? { value: { columns: [], rows: 1600, strangers: [], notes: [], types: [], openDate: null } } : method === 'post' ? piece() : {}) })
-  await page.fire(page.all('Menu').find((one) => one.props.items.some(({ id }) => id === 'import'))!, 'choose', 'import')
-  await page.fire(page.find('FileField', 'File'), 'change', [{ id: 'up1', name: 'five.csv', size: 9 }])
-  const dialog = page.find('Dialog', 'Import issues')
-  void page.fire(page.all('Form').at(-1)!, 'submit', null)
-  await page.fire(dialog, 'close', null)
-  expect(page.all('Dialog').filter(({ props }) => props.title === 'Import issues')).toEqual([])
-  expect(pieces).toBeLessThan(4)
+test('an import that goes on is shown above the list and can be stopped', async () => {
+  const page = await listPage(run)
+  expect(page.find('Callout', 'pier.csv is being imported')).toBeDefined()
+  expect(page.find('ProgressBar', '200 of 300 rows').props.value).toBeCloseTo(2 / 3)
+  await page.press(page.find('Button', 'Show'))
+  expect(page.find('Dialog', 'pier.csv is being imported')).toBeDefined()
+  await page.press(page.find('Button', 'Stop'))
+  expect(page.visits.at(-1)).toMatchObject({ path: '/WEB/import/7', data: { word: 'stop' } })
   page.close()
 })
 
-test('a file with other names asks for the summary and sends what was chosen', async () => {
-  const columns = [{ title: 'Zustand', field: 'status', example: 'Done' }, { title: 'Was', field: '', example: 'Anker putzen' }]
-  const found = { q: '', offset: 0, error: null, exported: '', page: { issues: [issue(1, 10, 'maya')], total: 1 } }
-  const done = { created: 1, failed: [], notes: [], total: 1, next: null }
-  const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config, people: [{ id: 'maya', name: 'Maya Lind' }], found, panel: null }, visit: ({ method, path }) => (path.endsWith('/columns') ? { value: { columns, rows: 1, strangers: ['Mia Berg', 'Zoe Park'], notes: [], types: [], openDate: null } } : method === 'post' ? { value: done } : {}) })
-  await page.fire(page.all('Menu').find((one) => one.props.items.some(({ id }) => id === 'import'))!, 'choose', 'import')
-  await page.fire(page.find('FileField', 'File'), 'change', [{ id: 'up1', name: 'own.csv', size: 9 }])
+test('a stopped import says what is there and goes on', async () => {
+  const page = await listPage({ ...run, state: 'failed', reason: 'You may no longer change issues.' })
+  await page.press(page.find('Button', 'Show'))
+  expect(texts(page)).toEqual(expect.arrayContaining(['You may no longer change issues.', '199 issues imported', 'What came so far stays. The rest follows when you go on.']))
+  await page.press(page.find('Button', 'Go on'))
+  expect(page.visits.at(-1)?.data).toMatchObject({ word: 'resume' })
+  page.close()
+})
+
+test('the result names what was skipped and goes away once it was read', async () => {
+  const failed = [{ row: 3, message: 'The title is missing.', n: 2 }]
+  const notes = [{ row: 2, message: 'Zoe is not a member.', n: 77 }]
+  const page = await listPage({ ...run, state: 'done', done: 300, created: 290, known: 7, failed, notes })
+  await page.press(page.find('Button', 'Show'))
+  expect(texts(page)).toEqual(expect.arrayContaining(['290 issues imported', '7 issues of the file are here already and stay as they are.', '3 rows skipped', 'Row 3 and 2 more: The title is missing.', 'Row 2 and 77 more: Zoe is not a member.']))
+  await page.press(page.find('Button', 'Close'))
+  expect(page.visits.at(-1)?.data).toMatchObject({ word: 'close' })
+  page.close()
+})
+
+test('a file that is here already cannot be imported again', async () => {
+  const page = await picked(await listPage(null, { value: { ...looked, known: 4 } }))
+  expect(texts(page)).toContain('Everything in this file is here already.')
+  expect(page.find('Button', 'Import').props.disabled).toBe(true)
+  page.close()
+})
+
+test('a file with other names asks for the title and sends what was chosen', async () => {
+  const columns = [{ title: 'Zustand', field: '', example: 'Done' }, { title: 'Was', field: '', example: 'Anker putzen' }]
+  const page = await picked(await listPage(null, { value: { ...looked, columns, strangers: ['Mia Berg', 'Zoe Park'] } }))
+  expect(page.all('Section').some(({ props }) => String(props.hint).startsWith('No column of this file is known here.'))).toBe(true)
   expect(page.find('Button', 'Import').props.disabled).toBe(true)
   await page.change(page.find('Select', 'Was'), 'summary')
   await page.change(page.find('Select', 'Mia Berg'), 'maya')
   expect(page.find('Button', 'Import').props.disabled).toBe(false)
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
-  expect(page.visits.at(-1)?.data).toEqual({ from: 0, first: 0, statuses: true, columns: [{ title: 'Zustand', field: 'status' }, { title: 'Was', field: 'summary' }], people: [{ name: 'Mia Berg', id: 'maya' }], types: [] })
+  const sent = page.visits.find(({ path }) => path.endsWith('/import'))
+  expect(sent?.data).toMatchObject({ columns: [{ title: 'Zustand', field: '' }, { title: 'Was', field: 'summary' }], people: [{ name: 'Mia Berg', id: 'maya' }] })
   page.close()
+})
+
+test('fields that stay behind are named, what Jira keeps for itself is not', async () => {
+  const titles = ['Custom field (Berth)', 'Custom field (Rank)', 'Project key', 'Assignee Id', 'Votes', 'Environment']
+  const columns = [...looked.columns, ...titles.map((title) => ({ title, field: '', example: 'x' }))]
+  const page = await picked(await listPage(null, { value: { ...looked, columns, rows: 1400 } }))
+  expect(texts(page)).toEqual(expect.arrayContaining(['1,400 new issues', '1 of 7 columns are used', 'Not used: Berth, Environment']))
+  page.close()
+})
+
+test('an unknown status is added or becomes one that is here', async () => {
+  const [first] = config.statuses
+  const statuses = [{ name: 'Waiting', status: first!.id }, { name: 'Parked', status: first!.id }]
+  const page = await picked(await listPage(null, { value: { ...looked, statuses } }))
+  expect(page.find('Select', 'Waiting').props.value).toBe('new')
+  await page.change(page.find('Select', 'Waiting'), String(first!.id))
+  await page.fire(page.all('Form').at(-1)!, 'submit', null)
+  const sent = () => page.visits.filter(({ path }) => path.endsWith('/import')).at(-1)?.data
+  expect(sent()).toMatchObject({ stages: [{ name: 'Waiting', status: first!.id }] })
+  page.close()
+  const member = await picked(await listPage(null, { value: { ...looked, statuses } }, 2))
+  expect(member.find('Select', 'Parked').props.value).toBe(String(first!.id))
+  expect(texts(member).some((text) => String(text).startsWith('What the project does not have is left out'))).toBe(true)
+  member.close()
 })
 
 test('the same remark is told once with the number of its rows', () => {

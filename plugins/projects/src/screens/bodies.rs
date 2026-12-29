@@ -285,3 +285,9 @@ pub struct RuleBody {
     pub rule: RuleInput,
     pub back: String,
 }
+
+#[acloud::data]
+pub struct ImportBody {
+    pub word: String,
+    pub back: String,
+}

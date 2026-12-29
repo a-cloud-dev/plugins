@@ -111,7 +111,8 @@ fn what_nobody_can_read_is_told_by_its_line() {
         assert_eq!(line.map(|(row, _)| *row), Some(3), "{words}: {before:?}");
     }
     w.app.set_language("de");
-    let german = told(&preview(&mut w, "PIER", json!({"csv": file})));
+    w.project("NEU");
+    let german = told(&preview(&mut w, "NEU", json!({"csv": file})));
     for words in ["last spring", "soon", "yesterday", "plan.pdf"] {
         let has_words = |(_, message): &(u64, String)| message.contains(&format!("„{words}“"));
         assert!(german.iter().any(has_words), "{words}: {german:?}");

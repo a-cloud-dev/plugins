@@ -5,6 +5,8 @@ use crate::project::drawing::Drawing;
 use crate::project::rights::Rights;
 use crate::project::workdays::DaysOff;
 use crate::rules::Step;
+use crate::transfer::import::{ImportNote, ImportPart};
+use crate::transfer::remarks::Remarks;
 
 #[acloud::resource("view", "edit", "administer", "delete", "share")]
 #[derive(Table, Clone, acloud::serde::Deserialize)]
@@ -108,4 +110,27 @@ pub struct SecurityLevel {
     pub least: Option<i32>,
     pub people: Json<Vec<String>>,
     pub standard: bool,
+}
+
+#[derive(Table)]
+pub struct ImportRun {
+    pub id: Id,
+    #[index]
+    #[references(Project, on_delete = cascade)]
+    pub project_id: i64,
+    pub user_id: String,
+    pub name: String,
+    pub file_id: String,
+    pub part: Json<ImportPart>,
+    pub language: String,
+    pub is_trusted: bool,
+    pub open: Json<Vec<i64>>,
+    pub state: String,
+    pub reason: String,
+    pub total: i64,
+    pub created: i64,
+    pub known: i64,
+    pub failed: Json<Vec<ImportNote>>,
+    pub notes: Json<Remarks>,
+    pub created_at: i64,
 }

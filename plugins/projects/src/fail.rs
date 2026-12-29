@@ -1,3 +1,5 @@
+use std::cell::RefCell;
+
 use acloud::{Error, ErrorKind, Result, me};
 
 #[derive(Clone, Copy)]
@@ -16,8 +18,20 @@ impl Tongue {
     }
 }
 
+thread_local! {
+    static SPOKEN: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+pub fn speaking<T>(language: Option<String>, work: impl FnOnce() -> T) -> T {
+    let before = SPOKEN.replace(Some(language.unwrap_or_default()));
+    let result = work();
+    SPOKEN.set(before);
+    result
+}
+
 pub fn pick(en: &str, de: &str) -> String {
-    let language = me().ok().and_then(|actor| actor.language);
+    let own = || me().ok().and_then(|actor| actor.language);
+    let language = SPOKEN.with_borrow(Clone::clone).or_else(own);
     Tongue::of(language.as_deref()).say((en, de))
 }
 

@@ -3,12 +3,16 @@ use std::collections::HashMap;
 use acloud::prelude::*;
 
 use super::sheet::Sheet;
+use super::{columns, work};
 use crate::issue::fields;
 use crate::project::members;
+use crate::tables::CustomField;
 
+const PERSONAL: [&str; 2] = ["user", "people"];
 const MOST_STRANGERS: usize = 30;
 
 #[acloud::data]
+#[derive(Clone)]
 pub struct PersonChoice {
     pub name: String,
     pub id: String,
@@ -18,6 +22,7 @@ pub struct People {
     project: i64,
     members: HashMap<String, Option<String>>,
     names: HashMap<String, String>,
+    are_all_told: bool,
 }
 
 fn accounts(sheet: &Sheet) -> HashMap<String, String> {
@@ -52,6 +57,7 @@ impl People {
             project,
             members: HashMap::new(),
             names: accounts(sheet),
+            are_all_told: false,
         }
     }
 
@@ -61,6 +67,48 @@ impl People {
             self.members.insert(choice.name.clone(), Some(person));
         }
         Ok(self)
+    }
+
+    pub fn told(mut self, choices: &[PersonChoice]) -> Self {
+        for PersonChoice { name, id } in choices {
+            let person = (!id.is_empty()).then(|| id.clone());
+            self.members.insert(name.clone(), person);
+        }
+        self.are_all_told = true;
+        self
+    }
+
+    pub fn everybody(mut self, sheet: &Sheet, fields: &[CustomField]) -> Result<Vec<PersonChoice>> {
+        let of_people = fields
+            .iter()
+            .filter(|field| PERSONAL.contains(&field.kind.as_str()));
+        let of_people: Vec<&str> = of_people.map(|field| field.name.as_str()).collect();
+        for row in 0..sheet.rows.len() {
+            for field in ["assignee", "reporter"] {
+                for name in sheet.all(row, field) {
+                    self.member(name)?;
+                }
+            }
+            for (title, name) in sheet.cells(row, "own") {
+                if of_people
+                    .iter()
+                    .any(|own| own.eq_ignore_ascii_case(columns::bare(title)))
+                {
+                    self.member(name)?;
+                }
+            }
+            for cell in sheet.all(row, "work").take(work::MOST) {
+                if let Some(who) = work::who(cell) {
+                    self.member(who)?;
+                }
+            }
+        }
+        let members = self.members.into_iter();
+        let choice = |(name, id): (String, Option<String>)| PersonChoice {
+            name,
+            id: id.unwrap_or_default(),
+        };
+        Ok(members.map(choice).collect())
     }
 
     pub fn strangers(&mut self, sheet: &Sheet) -> Result<Vec<String>> {
@@ -95,6 +143,9 @@ impl People {
         let name = self.name(told).to_owned();
         if let Some(found) = self.members.get(&name) {
             return Ok(found.clone());
+        }
+        if self.are_all_told {
+            return Ok(None);
         }
         let found = members::named(self.project, &name)?;
         self.members.insert(name, found.clone());

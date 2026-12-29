@@ -50,6 +50,14 @@ de = "{actor} hat dich in das Projekt {project} aufgenommen"
 en = "{actor} asks you to approve the release {release}"
 de = "{actor} bittet dich, das Release {release} freizugeben"
 
+[notifications.import_done]
+en = "{file} is imported: {count}"
+de = "{file} ist importiert: {count}"
+
+[notifications.import_failed]
+en = "{file} was not imported to the end: {reason}"
+de = "{file} wurde nicht bis zum Ende importiert: {reason}"
+
 [notifications.filter]
 en = "Filter {filter}: {count} found"
 de = "Filter {filter}: {count} gefunden"
