@@ -7,14 +7,14 @@ use super::kit::{Post, refused};
 use super::provider::{Provider, mail};
 use super::tidying::{boat, flags, later, nothing_written, start, talk, there, undo, wishes};
 
-fn rounds(post: &mut Post, provider: &mut Provider, count: usize) {
+pub fn rounds(post: &mut Post, provider: &mut Provider, count: usize) {
     for _ in 0..count {
         later(post);
         provider.whole(post);
     }
 }
 
-fn stuck(post: &mut Post) {
+pub fn stuck(post: &mut Post) {
     let stuck = "UPDATE wish SET tries = 3, due_at = now() + interval '1 hour'";
     post.app.run(|| statement(stuck).execute()).unwrap();
 }

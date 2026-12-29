@@ -1,9 +1,12 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::carry::{Decision, ERASED, decide, is_looked_at, is_original, lying};
+use super::carry::{
+    Decision, ERASED, decide, is_looked_at, is_original, lying, must_be_looked_at, origins,
+};
 use super::end::{give_way, is_here};
-use super::{FLAGGED, PATIENT, PLACE, mailbox, nudge};
+use super::note::stumbled;
+use super::{BACK, FLAGGED, PATIENT, PLACE, mailbox, nudge};
 use crate::store::{self, Chosen, Marks, Turn, numbers};
 use crate::tables::Wish;
 
@@ -63,31 +66,66 @@ fn as_there(turn: &Turn, wish: &Wish) -> Result<()> {
     Wish::delete(wish.id).map(|_| ())
 }
 
+fn read_anew(wish: &Wish) -> Vec<i64> {
+    let mut shelves = origins(wish);
+    shelves.push(wish.via);
+    shelves
+}
+
 fn put_back(turn: &Turn, wish: &Wish) -> Result<bool> {
     let lying = lying(wish)?;
     let original = lying.iter().find(|one| is_original(wish, one));
     let Some(shelf) = original.or(lying.first()).map(|one| one.shelf) else {
         return Wish::delete(wish.id).map(|_| false);
     };
-    let is_second = wish.via == ERASED && wish.value != 0;
     let is_begun = wish.via != 0 || wish.value == 0;
-    if is_second || !is_begun {
+    let is_back = wish.value == shelf;
+    let is_hopeless = wish.value == BACK
+        || wish.via == ERASED && wish.value != 0
+        || is_back && !is_looked_at(wish, wish.via)?;
+    if is_hopeless || !is_begun {
         return give_way(turn, wish, shelf).map(|()| false);
     }
-    if is_here(turn, wish)? {
-        store::move_letters(turn, &[wish.letter], shelf)?;
+    if is_back {
+        return set(wish, shelf, ERASED).map(|()| true);
     }
+    for shelf in read_anew(wish) {
+        must_be_looked_at(wish.mailbox, shelf)?;
+    }
+    set(wish, BACK, wish.via).map(|()| true)
+}
+
+fn set(wish: &Wish, value: i64, via: i64) -> Result<()> {
     statement(
         "UPDATE wish SET value = $2, via = $3, heir = 0, tries = 0, version = version + 1,
            due_at = now() WHERE id = $1",
     )
     .bind(i64::from(wish.id))
-    .bind(shelf)
-    .bind(if [0, shelf].contains(&wish.via) {
-        ERASED
-    } else {
-        wish.via
-    })
+    .bind(value)
+    .bind(via)
     .execute()
-    .map(|_| true)
+    .map(|_| ())
+}
+
+pub(super) fn returned(turn: &Turn, wish: &Wish, is_full: bool) -> Result<()> {
+    for shelf in read_anew(wish) {
+        if !is_looked_at(wish, shelf)? {
+            return match is_full && wish.tries < PATIENT {
+                true => stumbled(wish.id.into(), wish.version, wish.via),
+                false => Ok(()),
+            };
+        }
+    }
+    let lying = lying(wish)?;
+    let original = lying.iter().find(|one| is_original(wish, one));
+    let Some(shelf) = original.or(lying.first()).map(|one| one.shelf) else {
+        return Wish::delete(wish.id).map(|_| ());
+    };
+    if is_here(turn, wish)? {
+        store::move_letters(turn, &[wish.letter], shelf)?;
+    }
+    match [0, shelf].contains(&wish.via) {
+        true => set(wish, shelf, ERASED),
+        false => set(wish, shelf, wish.via),
+    }
 }

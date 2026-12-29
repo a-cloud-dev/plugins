@@ -1,9 +1,8 @@
 use std::collections::HashSet;
 use std::num::NonZeroU32;
-use std::time::Duration;
 
 use acloud::prelude::*;
-use acloud::service::{Connection, within};
+use acloud::service::Connection;
 use sha2::{Digest, Sha256};
 
 use super::{Broken, Known, Opened, Reader};
@@ -15,7 +14,7 @@ use crate::wire::packed::text_of;
 use crate::wire::{Port, raw_of};
 
 const TIME: i64 = 120;
-const LONGEST_ROUND: Duration = Duration::from_secs(8 * 60);
+const LONGEST: i64 = 8 * 60;
 const FIRST: usize = 200;
 const LATER: usize = 2000;
 const LISTED: usize = 50;
@@ -33,7 +32,10 @@ pub enum Stop {
 
 impl From<Broken> for Stop {
     fn from(broken: Broken) -> Self {
-        Self::There(broken)
+        match broken {
+            Broken::Over => Self::Time,
+            broken => Self::There(broken),
+        }
     }
 }
 
@@ -125,7 +127,7 @@ impl<F: Fn() -> bool> Round<'_, F> {
         let mut print = Sha256::new();
         let mut last = Vec::new();
         let mut pieces = Vec::new();
-        let read = self.reader.mail(known.uid, async |some| {
+        let read = self.reader.whole_mail(known, async |some| {
             print.update(&some);
             let before = std::mem::replace(&mut last, some);
             if !before.is_empty() {
@@ -320,7 +322,7 @@ impl<F: Fn() -> bool> Round<'_, F> {
             for one in laid.iter().filter(|one| carried.unseen.contains(&one.far)) {
                 self.look(one, LATER).await?;
             }
-            self.resolve().await?;
+            self.resolve(false).await?;
             return Ok(Outcome::Carried);
         }
         let due = ports::unfiled(id, round).await?;
@@ -328,22 +330,24 @@ impl<F: Fn() -> bool> Round<'_, F> {
         if let Some(sent) = laid.iter().find(|one| one.kind == SENT) {
             self.file(sent, due).await?;
         }
-        self.resolve().await?;
+        self.resolve(true).await?;
         while ports::tidy(id, round).await? {}
         Ok(Outcome::Fetched(true))
     }
 }
 
 pub async fn copy(task: &Task, line: Connection, is_ending: impl Fn() -> bool) -> Result<Outcome> {
+    let now = Timestamp::now().unix_seconds();
+    let mut reader = Reader::enter(Port::new(line, true));
+    reader.over = Some(Timestamp::from_unix_seconds(now + LONGEST));
+    reader.round = Some((task.id, task.round));
     let mut round = Round {
         task,
-        reader: Reader::enter(Port::new(line, true)),
-        until: Timestamp::now().unix_seconds() + TIME,
+        reader,
+        until: now + TIME,
         is_ending,
     };
-    let work = async { Ok(round.run().await) };
-    let ended = within(LONGEST_ROUND, work).await;
-    match ended.unwrap_or(Err(Stop::There(Broken::Late))) {
+    match round.run().await {
         Ok(outcome) => Ok(outcome),
         Err(Stop::Time) => Ok(Outcome::Fetched(false)),
         Err(Stop::There(_)) => Ok(Outcome::Unreachable),

@@ -27,7 +27,7 @@ fn on_the_way(mailbox: i64, gone: &str, shelf: i64) -> Result<u64> {
     let count = statement(
         "UPDATE wish SET value = 0, version = version + 1, tries = 0, due_at = now(),
            origins = cast(cast(origins AS bigint[]) || cast($3 AS bigint) AS text)
-         WHERE mailbox = $1 AND kind = 'place' AND open AND value = $3
+         WHERE mailbox = $1 AND kind = 'place' AND open AND value IN ($3, -2)
            AND letter = ANY(cast(cast($2 AS text) AS bigint[]))",
     );
     count

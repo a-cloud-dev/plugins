@@ -2,6 +2,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::carry::{Decision, decide, finish, is_looked_at};
+use super::leave::returned;
 use super::note::stumbled;
 use super::{Order, PATIENT};
 use crate::connected::{self, hold};
@@ -36,7 +37,7 @@ pub(super) fn give_way(turn: &Turn, wish: &Wish, shelf: i64) -> Result<()> {
     Wish::delete(wish.id).map(|_| ())
 }
 
-pub fn resolve(id: i64, round: i64, after: i64) -> Result<Option<i64>> {
+pub fn resolve(id: i64, round: i64, after: i64, is_full: bool) -> Result<Option<i64>> {
     hold(id, round)?;
     let some = statement(
         "SELECT id FROM wish WHERE mailbox = $1 AND kind = 'place' AND open AND id > $2
@@ -55,25 +56,27 @@ pub fn resolve(id: i64, round: i64, after: i64) -> Result<Option<i64>> {
         match decide(&turn, wish)? {
             Decision::Done => finish(wish)?,
             Decision::GiveWay(shelf) => give_way(&turn, wish, shelf)?,
-            Decision::Wait if wish.via != 0 && wish.tries < PATIENT => {
+            Decision::Wait if is_full && wish.via != 0 && wish.tries < PATIENT => {
                 statement("UPDATE wish SET tries = tries + 1 WHERE id = $1")
                     .bind(i64::from(wish.id))
                     .execute()?;
             }
             Decision::Order(order) => looked(wish, &order)?,
-            Decision::Unsure(shelf) => missed(wish, shelf)?,
+            Decision::Unsure(shelf) => missed(wish, shelf, is_full)?,
+            Decision::Back => returned(&turn, wish, is_full)?,
             Decision::Wait => {}
         }
     }
     Ok(some.last().map(|(id,)| *id))
 }
 
-fn missed(wish: &Wish, shelf: i64) -> Result<()> {
-    let via = match is_looked_at(wish, shelf)? && wish.tries + 1 < PATIENT {
+fn missed(wish: &Wish, shelf: i64, is_full: bool) -> Result<()> {
+    let is_read = is_looked_at(wish, shelf)?;
+    let via = match is_read && wish.tries + 1 < PATIENT {
         true => 0,
         false => wish.via,
     };
-    match wish.tries < PATIENT {
+    match wish.tries < PATIENT && (is_full || is_read) {
         true => stumbled(wish.id.into(), wish.version, via),
         false => Ok(()),
     }
@@ -89,6 +92,19 @@ fn looked(wish: &Wish, order: &Order) -> Result<()> {
     .bind(order.wish)
     .bind(if order.twin.is_some() { 0 } else { order.row })
     .bind(is_news)
+    .execute()
+    .map(|_| ())
+}
+
+pub fn folder_was_read(mailbox: i64, folder: i64) -> Result<()> {
+    statement(
+        "UPDATE wish SET due_at = now() FROM far_folder f
+         WHERE f.id = $2 AND NOT f.whole AND wish.mailbox = $1 AND wish.kind = 'place'
+           AND wish.open AND wish.via = f.shelf AND wish.tries < $3",
+    )
+    .bind(mailbox)
+    .bind(folder)
+    .bind(PATIENT)
     .execute()
     .map(|_| ())
 }

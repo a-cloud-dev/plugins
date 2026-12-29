@@ -20,6 +20,7 @@ use io_imap::types::search::SearchKey;
 
 use super::Broken;
 use super::folders::{FarPlace, sorted};
+use crate::gate::ports;
 use crate::smtp;
 use crate::wire::{Next, Stream, Way};
 
@@ -27,7 +28,8 @@ pub const PIECE: u32 = 512 * 1024;
 const LONGEST_ANSWER: u32 = PIECE + 64 * 1024;
 const MOST_AT_ONCE: usize = 8 * 1024 * 1024;
 const PATIENCE: Duration = Duration::from_secs(60);
-const LONGEST: Duration = Duration::from_secs(300);
+const LONGEST: Duration = Duration::from_secs(120);
+const SLOWEST: u32 = 50 * 1024;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Opened {
@@ -84,6 +86,12 @@ pub struct Reader<W> {
     asked: u32,
     is_broken: bool,
     pub(super) within: Duration,
+    pub(super) over: Option<Timestamp>,
+    pub(super) round: Option<(i64, i64)>,
+}
+
+fn time_for(size: u32) -> Duration {
+    LONGEST + Duration::from_secs((size / SLOWEST).into())
 }
 
 impl<W: Way> Reader<W> {
@@ -94,6 +102,8 @@ impl<W: Way> Reader<W> {
             asked: 0,
             is_broken: false,
             within: LONGEST,
+            over: None,
+            round: None,
         }
     }
 
@@ -139,6 +149,21 @@ impl<W: Way> Reader<W> {
         let mut known: Vec<Known> = asked.collect();
         known.sort_unstable_by_key(|one| one.uid);
         Ok(known)
+    }
+
+    pub async fn whole_mail(
+        &mut self,
+        known: &Known,
+        keep: impl AsyncFnMut(Vec<u8>) -> acloud::Result<()>,
+    ) -> Result<u32, Broken> {
+        let before = self.over;
+        self.over = before.map(|_| Timestamp::now().plus(time_for(known.size)));
+        let read = self.mail(known.uid, keep).await;
+        self.over = before;
+        read.map_err(|broken| match broken {
+            Broken::Over => Broken::Late,
+            broken => broken,
+        })
     }
 
     pub async fn mail(
@@ -189,14 +214,29 @@ impl<W: Way> Reader<W> {
         }
     }
 
+    async fn may_ask(&self) -> Result<(), Broken> {
+        if self.is_broken {
+            return Err(Broken::Gone);
+        }
+        if self.over.is_some_and(|over| Timestamp::now() > over) {
+            return Err(Broken::Over);
+        }
+        match self.round {
+            Some((id, round)) if !matches!(ports::goes_on(id, round).await, Ok(true)) => {
+                Err(Broken::Gone)
+            }
+            _ => Ok(()),
+        }
+    }
+
     pub(super) async fn run<T, E: Into<Broken>>(
         &mut self,
         job: impl ImapCoroutine<Yield = ImapYield, Return = Result<T, E>>,
     ) -> Result<T, Broken> {
-        if self.is_broken {
-            return Err(Broken::Gone);
-        }
-        let done = self.ask(job).await;
+        self.may_ask().await?;
+        self.is_broken = true;
+        let done = W::in_time(self.within, self.ask(job)).await;
+        let done = done.unwrap_or(Err(Broken::Late));
         self.is_broken = !matches!(done, Ok(_) | Err(Broken::Refused(_)));
         done
     }
@@ -219,6 +259,20 @@ impl<W: Way> Reader<W> {
         &mut self,
         folder: &str,
         size: u32,
+        piece: impl AsyncFnMut(u64) -> acloud::Result<Vec<u8>>,
+    ) -> Result<(), Broken> {
+        self.may_ask().await?;
+        self.is_broken = true;
+        let done = W::in_time(time_for(size), self.lay_down(folder, size, piece)).await;
+        let done = done.unwrap_or(Err(Broken::Late));
+        self.is_broken = !matches!(done, Ok(()) | Err(Broken::Refused(_)));
+        done
+    }
+
+    async fn lay_down(
+        &mut self,
+        folder: &str,
+        size: u32,
         mut piece: impl AsyncFnMut(u64) -> acloud::Result<Vec<u8>>,
     ) -> Result<(), Broken> {
         let folder = Mailbox::try_from(folder.to_owned()).map_err(|_| Broken::Odd)?;
@@ -229,19 +283,17 @@ impl<W: Way> Reader<W> {
         let mut job = ImapMessageAppendStream::new(folder, size, seen);
         let mut given: Option<Vec<u8>> = None;
         let mut heard = self.begin();
-        self.is_broken = true;
         loop {
             let wish = match job.resume(&mut self.fragments, given.take().as_deref()) {
                 ImapCoroutineState::Complete(done) => {
-                    let done = done.map(|_| ()).map_err(Broken::from);
-                    self.is_broken = !matches!(done, Ok(()) | Err(Broken::Refused(_)));
-                    return done;
+                    return done.map(|_| ()).map_err(Broken::from);
                 }
                 ImapCoroutineState::Yielded(wish) => wish,
             };
             given = match wish {
                 ImapMessageAppendStreamYield::WantsStream => {
                     self.pour(size.into(), &mut piece).await?;
+                    heard = self.begin();
                     None
                 }
                 ImapMessageAppendStreamYield::WantsTag => {

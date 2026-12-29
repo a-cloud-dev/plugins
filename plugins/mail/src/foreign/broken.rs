@@ -21,6 +21,7 @@ pub enum Broken {
     TooMuch,
     Odd,
     Late,
+    Over,
     Gone,
 }
 

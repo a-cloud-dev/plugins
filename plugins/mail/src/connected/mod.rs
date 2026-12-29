@@ -5,6 +5,7 @@ pub mod pages;
 mod providers;
 mod queue;
 mod rest;
+mod visits;
 
 use acloud::blobs::Blob;
 use acloud::db::statement;
@@ -24,6 +25,7 @@ pub use folders::{Counted, Laid, Looked, done, lay, look, windows};
 pub use providers::{Known, by_servers, outlet};
 pub use queue::{FIRST_LOOK, Outcome, Task, claim, hold, hurry, look_soon, settle};
 pub use rest::sweep;
+pub use visits::{goes_on, release};
 
 const MARK: &str = "mailbox:";
 const ON: &str = "on";

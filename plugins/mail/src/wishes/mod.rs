@@ -14,7 +14,7 @@ use crate::undo::Undo;
 
 pub use carry::next;
 pub use delete::deleted;
-pub use end::{forget_lost, resolve};
+pub use end::{folder_was_read, forget_lost, resolve};
 pub use leave::{leave_it, try_again};
 pub use note::carried;
 pub use order::{Act, Done, Next, Order, Sign, Spot};
@@ -23,6 +23,7 @@ pub const PLACE: &str = "place";
 pub const SEEN: &str = "seen";
 pub const FLAGGED: &str = "flagged";
 pub const PATIENT: i32 = 3;
+const BACK: i64 = -2;
 const SOON: i64 = 5;
 const PAUSE: i64 = 300;
 

@@ -173,14 +173,6 @@
           "references": null
         },
         {
-          "name": "busy_until",
-          "type": "timestamp",
-          "nullable": true,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
           "name": "fetched_at",
           "type": "timestamp",
           "nullable": true,
@@ -2448,6 +2440,57 @@
         [
           "person",
           "name"
+        ]
+      ]
+    },
+    {
+      "name": "visit",
+      "columns": [
+        {
+          "name": "mailbox",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "round",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "server",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "until",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "mailbox",
+          "round"
         ]
       ]
     },

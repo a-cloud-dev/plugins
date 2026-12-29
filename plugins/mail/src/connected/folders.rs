@@ -115,6 +115,7 @@ pub fn look(at: &At, laid: &Laid, counted: Counted) -> Result<Looked> {
 
 pub fn done(at: &At, counted: Counted) -> Result<()> {
     hold(at.id, at.round)?;
+    wishes::folder_was_read(at.id, at.folder)?;
     statement("UPDATE far_folder SET whole = true, count = $2, next = $3 WHERE id = $1")
         .bind(at.folder)
         .bind(i64::from(counted.count))

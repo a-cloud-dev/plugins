@@ -1,6 +1,4 @@
-use std::cell::RefCell;
 use std::num::NonZeroU32;
-use std::rc::Rc;
 use std::time::Duration;
 
 use acloud::prelude::*;
@@ -10,11 +8,11 @@ use crate::smtp;
 use crate::wire::script::{Script, finish};
 use crate::wire::{More, Way};
 
-fn uid(number: u32) -> NonZeroU32 {
+pub(super) fn uid(number: u32) -> NonZeroU32 {
     NonZeroU32::new(number).unwrap()
 }
 
-fn talk(answers: &[&str]) -> (Script, Reader<Script>) {
+pub(super) fn talk(answers: &[&str]) -> (Script, Reader<Script>) {
     let input: Vec<&[u8]> = answers.iter().map(|one| one.as_bytes()).collect();
     let script = Script::new(&input, true);
     (script.clone(), Reader::enter(script))
@@ -236,33 +234,6 @@ fn after_a_break_nothing_more_is_asked() {
     let said = script.said();
     assert_eq!(finish(reader.list(uid(5), uid(9))), Err(Broken::Gone));
     assert_eq!(script.said(), said);
-}
-
-struct Dripping(Rc<RefCell<Vec<u8>>>);
-
-impl Way for Dripping {
-    async fn more(&mut self, _: Duration) -> Result<More> {
-        std::thread::sleep(Duration::from_millis(1));
-        let mut left = self.0.borrow_mut();
-        match left.is_empty() {
-            true => Ok(More::Late),
-            false => Ok(More::Data(vec![left.remove(0)])),
-        }
-    }
-
-    async fn send(&mut self, _: &[u8]) -> Result<()> {
-        Ok(())
-    }
-}
-
-#[test]
-fn a_server_that_drips_is_given_up() {
-    let answers = "* 1 EXISTS\r\n".repeat(4).into_bytes();
-    let left = Rc::new(RefCell::new(answers));
-    let mut reader = Reader::enter(Dripping(left.clone()));
-    reader.within = Duration::from_millis(4);
-    assert_eq!(finish(reader.list(uid(5), uid(9))), Err(Broken::Late));
-    assert!(left.borrow().len() > 3, "it waited for the end");
 }
 
 #[test]

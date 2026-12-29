@@ -14,3 +14,5 @@ pub use round::copy;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod time_tests;

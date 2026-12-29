@@ -1,7 +1,7 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::{Act, FLAGGED, Next, Order, PLACE, SEEN, Sign, Spot};
+use super::{Act, BACK, FLAGGED, Next, Order, PLACE, SEEN, Sign, Spot};
 use crate::connected::{self, hold};
 use crate::store::tables::Shelf;
 use crate::store::{self, DRAFTS, INBOX, JUNK, TRASH, Turn, numbers};
@@ -27,6 +27,7 @@ pub(super) enum Decision {
     Done,
     GiveWay(i64),
     Unsure(i64),
+    Back,
     Wait,
 }
 
@@ -171,6 +172,9 @@ fn mark(wish: &Wish, sign: Sign) -> Result<Decision> {
 }
 
 fn place(turn: &Turn, wish: &Wish) -> Result<Decision> {
+    if wish.value == BACK {
+        return Ok(Decision::Back);
+    }
     let lying = lying(wish)?;
     let mut ours = lying.iter().filter(|one| covers(wish, one));
     let Some(one) = ours.find(|one| one.shelf != wish.value) else {
@@ -246,7 +250,7 @@ fn due(mailbox: i64) -> Result<Option<Wish>> {
     found.map_or(Ok(None), |(id,)| Wish::find(id.into()))
 }
 
-fn must_be_looked_at(id: i64, shelf: i64) -> Result<()> {
+pub(super) fn must_be_looked_at(id: i64, shelf: i64) -> Result<()> {
     statement("UPDATE far_folder SET whole = false WHERE mailbox = $1 AND shelf = $2")
         .bind(id)
         .bind(shelf)
@@ -266,7 +270,7 @@ pub fn next(id: i64, round: i64) -> Result<Next> {
         };
         match decide(&turn, &wish)? {
             Decision::Done => finish(&wish)?,
-            Decision::GiveWay(_) | Decision::Unsure(_) | Decision::Wait => {}
+            Decision::GiveWay(_) | Decision::Unsure(_) | Decision::Back | Decision::Wait => {}
             Decision::Order(order) => {
                 statement("UPDATE wish SET via = $2 WHERE id = $1")
                     .bind(order.wish)

@@ -232,6 +232,16 @@ pub mod ports {
     }
 
     #[step]
+    pub fn goes_on(id: i64, round: i64) -> Result<bool> {
+        connected::goes_on(id, round)
+    }
+
+    #[step]
+    pub fn released(id: i64, round: i64) -> Result<()> {
+        connected::release(id, round)
+    }
+
+    #[step]
     pub fn lay(id: i64, round: i64, folders: Vec<FarPlace>) -> Result<Vec<Laid>> {
         connected::lay(id, round, folders)
     }
@@ -297,8 +307,8 @@ pub mod ports {
     }
 
     #[step]
-    pub fn resolve(id: i64, round: i64, after: i64) -> Result<Option<i64>> {
-        wishes::resolve(id, round, after)
+    pub fn resolve(id: i64, round: i64, after: i64, is_full: bool) -> Result<Option<i64>> {
+        wishes::resolve(id, round, after, is_full)
     }
 
     #[worker(8)]

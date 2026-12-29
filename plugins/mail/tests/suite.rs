@@ -63,6 +63,8 @@ mod proving;
 #[cfg(test)]
 mod reading;
 #[cfg(test)]
+mod rounds;
+#[cfg(test)]
 mod search;
 #[cfg(test)]
 mod sent;
@@ -72,6 +74,8 @@ mod slow;
 mod sorting;
 #[cfg(test)]
 mod spam;
+#[cfg(test)]
+mod taking_back;
 #[cfg(test)]
 mod tidying;
 #[cfg(test)]

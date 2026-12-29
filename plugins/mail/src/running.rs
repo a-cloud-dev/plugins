@@ -120,7 +120,9 @@ pub async fn fetch_all(news: &News) -> Result<()> {
         let Some(task) = ports::mailbox().await? else {
             break;
         };
-        if let Err(error) = fetch(&task, news).await {
+        let fetched = fetch(&task, news).await;
+        ports::released(task.id, task.round).await?;
+        if let Err(error) = fetched {
             log::info!("a connected mailbox was left early: {error}");
         }
     }

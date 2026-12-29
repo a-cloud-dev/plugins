@@ -178,7 +178,6 @@ pub fn start(typed: &str) -> Result<Id> {
         round: 0,
         tries: 0,
         due_at: Timestamp::now(),
-        busy_until: None,
         fetched_at: None,
         copied: false,
         acquainted: false,

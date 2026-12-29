@@ -12,6 +12,7 @@ use crate::gate::ports;
 use crate::wishes::{Act, Done, Next, Order, Sign, Spot};
 
 const TIME: i64 = 60;
+const DELETED: &str = "\\Deleted";
 const LONGEST_ORDER: Duration = Duration::from_secs(120);
 
 #[derive(Default)]
@@ -72,10 +73,13 @@ impl<F: Fn() -> bool> Round<'_, F> {
             self.reader.create(&order.target).await?;
             return Ok(Done::Well);
         }
-        if let Some(twin) = &order.twin
-            && self.sees(desk, twin).await?.is_err()
-        {
-            return Ok(Done::Refused);
+        if let Some(twin) = &order.twin {
+            let Ok(known) = self.sees(desk, twin).await? else {
+                return Ok(Done::Refused);
+            };
+            if has(&known, DELETED) {
+                self.reader.spare(known.uid).await?;
+            }
         }
         let known = match self.sees(desk, &order.at).await? {
             Ok(known) => known,
@@ -86,7 +90,7 @@ impl<F: Fn() -> bool> Round<'_, F> {
             Act::Mark(sign, is) if has(&known, word(sign)) != is => {
                 self.reader.mark(uid, sign, is).await?;
             }
-            Act::Check if has(&known, "\\Deleted") => self.reader.spare(uid).await?,
+            Act::Check if has(&known, DELETED) => self.reader.spare(uid).await?,
             Act::Mark(..) | Act::Check | Act::Make => {}
             Act::Erase => {
                 let able = self.able(desk).await?;
@@ -136,9 +140,10 @@ impl<F: Fn() -> bool> Round<'_, F> {
         Ok(carried)
     }
 
-    pub(super) async fn resolve(&mut self) -> Result<(), Stop> {
+    pub(super) async fn resolve(&mut self, is_full: bool) -> Result<(), Stop> {
         let mut after = 0;
-        while let Some(last) = ports::resolve(self.task.id, self.task.round, after).await? {
+        let (id, round) = (self.task.id, self.task.round);
+        while let Some(last) = ports::resolve(id, round, after, is_full).await? {
             after = last;
         }
         Ok(())

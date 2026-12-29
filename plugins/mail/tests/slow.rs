@@ -196,7 +196,7 @@ fn fetched() -> acloud::Result<Option<String>> {
     one.map(|one| person_of(one.id)).transpose()
 }
 
-fn many_mailboxes(people: &[&'static str], each: usize) -> Post {
+pub fn many_mailboxes(people: &[&'static str], each: usize) -> Post {
     let mut post = Post::start_connected();
     let made = post.app.run(|| {
         statement("DELETE FROM connected").execute()?;
@@ -244,13 +244,12 @@ fn a_fetcher_that_ends_makes_room_and_one_that_is_gone_does_so_after_its_time() 
     let first = post.app.run(mail::connected::claim).unwrap().unwrap();
     assert!(post.app.run(fetched).unwrap().is_some());
     assert!(post.app.run(fetched).unwrap().is_none());
-    let done = mail::connected::Outcome::Fetched(true);
     post.app
-        .run(|| mail::connected::settle(first.id, first.round, &done))
+        .run(|| mail::connected::release(first.id, first.round))
         .unwrap();
     assert!(post.app.run(fetched).unwrap().is_some());
     assert!(post.app.run(fetched).unwrap().is_none());
-    let over = "UPDATE connected SET busy_until = now() - interval '1 second'";
+    let over = "UPDATE visit SET until = now() - interval '1 second'";
     post.app.run(|| statement(over).execute()).unwrap();
     assert!(post.app.run(fetched).unwrap().is_some());
 }

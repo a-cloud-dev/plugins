@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use acloud::ErrorKind;
 use acloud::prelude::*;
-use acloud::service::{Connection, Heard, SignIn, SignedIn, Trust};
+use acloud::service::{Connection, Heard, SignIn, SignedIn, Trust, within};
 
 use super::{More, Way, Wire};
 
@@ -61,6 +61,10 @@ impl Way for Port {
 
     async fn send(&mut self, data: &[u8]) -> Result<()> {
         self.client.send(data).await
+    }
+
+    async fn in_time<T>(most: Duration, work: impl Future<Output = T>) -> Option<T> {
+        within(most, async { Ok(work.await) }).await.ok()
     }
 }
 

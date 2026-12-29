@@ -250,7 +250,6 @@ pub struct Connected {
     pub tries: i32,
     #[index]
     pub due_at: Timestamp,
-    pub busy_until: Option<Timestamp>,
     pub fetched_at: Option<Timestamp>,
     pub copied: bool,
     pub acquainted: bool,
@@ -314,6 +313,17 @@ pub struct Posting {
     pub tries: i32,
     #[index]
     pub due_at: Timestamp,
+    pub until: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(mailbox, round))]
+pub struct Visit {
+    pub id: Id,
+    pub mailbox: i64,
+    pub round: i64,
+    pub person: String,
+    pub server: String,
     pub until: Timestamp,
 }
 
