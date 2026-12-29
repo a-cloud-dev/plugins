@@ -2,6 +2,7 @@ mod amounts;
 mod dates;
 mod kinds;
 mod lines;
+mod money;
 mod names;
 mod numbers;
 mod senders;
@@ -14,7 +15,7 @@ pub use amounts::typed;
 pub use kinds::Class;
 use lines::Line;
 
-const CERTAIN: u8 = 95;
+const CERTAIN: u8 = 90;
 
 #[data]
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

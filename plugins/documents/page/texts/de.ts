@@ -76,7 +76,8 @@ export const de: Record<keyof typeof en, string> = {
   number: 'Nummer',
   title: '{sender}, {thing}',
   proposed: 'Vorschlag',
-  'proposed.doubted': 'Vorschlag, schlecht lesbar',
+  'proposed.doubted': 'Schlecht lesbar',
+  'proposed.text': 'Was einen Haken daneben hat, ist ein Vorschlag. Bestätige ihn mit dem Haken oder ändere das Feld.',
   confirm: 'Bestätigen',
   'confirm.all': 'Alles bestätigen',
   'open.proposals': 'Zu prüfen',
@@ -109,4 +110,6 @@ export const de: Record<keyof typeof en, string> = {
   'class.receipt': 'Quittung',
   'class.certificate': 'Bescheinigung',
   'class.letter': 'Brief',
+  'empty.open': 'Alles ist geprüft',
+  'empty.open.text': 'Neue Dokumente warten hier, bis du bestätigt hast, was gelesen wurde.',
 }

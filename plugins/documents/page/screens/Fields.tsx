@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { DateField, IconButton, MultiSelectField, Properties, Property, Row as Line, StatusChip, Text, TextField, useT } from '@a-cloud/ui'
+import { DateField, IconButton, MultiSelectField, Properties, Property, Text, TextField, useT } from '@a-cloud/ui'
 import { post, type Field, type Named, type Row, type Shelf } from '../generated.ts'
 import { isProposed, useFields, useMoney } from './said.ts'
 import type { Browsing } from './useShelf.ts'
@@ -25,15 +25,10 @@ export function OneOf({ label, value, proposed = '', options, onName }: One) {
 function Proposed({ row, field, onConfirm, children }: { row: Row; field: Field; onConfirm: () => void; children: ReactNode }) {
   const t = useT()
   const label = t(field)
-  const isDoubted = row.about.doubted.includes(field)
-  if (!isProposed(row, field)) return <Property label={label}>{children}</Property>
   return (
     <Property label={label}>
-      <Line gap={1} wrap>
-        {children}
-        <StatusChip label={t(isDoubted ? 'proposed.doubted' : 'proposed')} signal={isDoubted ? 'amber' : 'indigo'} />
-        <IconButton icon="check" label={`${label}: ${t('confirm')}`} onPress={onConfirm} />
-      </Line>
+      {isProposed(row, field) ? <IconButton icon="check" label={`${label}: ${t('confirm')}`} onPress={onConfirm} /> : null}
+      {children}
     </Property>
   )
 }

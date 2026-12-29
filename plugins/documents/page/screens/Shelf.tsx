@@ -6,7 +6,7 @@ import { Filters } from './Filters.tsx'
 import { Rows } from './Rows.tsx'
 import { Side } from './Side.tsx'
 import { useShelf } from './useShelf.ts'
-import { isNarrowed } from './wanted.ts'
+import { isNarrowed, usedIn } from './wanted.ts'
 
 function Going({ state, checking }: Pick<Props, 'state' | 'checking'>) {
   const t = useT()
@@ -40,8 +40,9 @@ export function Shelf(shelf: Props) {
     seek(wanted.words)
   }
   const isBlank = rows.length === 0
+  const isAllChecked = wanted.show === 'open' && wanted.words === '' && usedIn(wanted) === 1
   return (
-    <Page title={t('all')} search={{ placeholder: t('search'), value: wanted.words }} onSearch={seek} onSearchChange={seek}>
+    <Page title={wanted.show ? t(`show.${wanted.show}`) : t('all')} search={{ placeholder: t('search'), value: wanted.words }} onSearch={seek} onSearchChange={seek}>
       <Side shelf={shelf} browsing={browsing} onAdd={() => setAdding(true)} />
       {folders.length === 0 ? (
         <Empty icon="folder" title={t('start')} body={t('start.text')}>
@@ -51,7 +52,7 @@ export function Shelf(shelf: Props) {
         <Stack gap={3}>
           <Going state={state} checking={shelf.checking} />
           <Chosen shelf={shelf} browsing={browsing} resting={<Filters shelf={shelf} browsing={browsing} tiles={look === 'tiles'} onTiles={(on) => setLook(on ? 'tiles' : 'rows')} />} />
-          {isBlank && isNarrowed(wanted) ? <Empty icon="search" title={t('empty')} body={t('empty.text')} /> : null}
+          {isBlank && isNarrowed(wanted) ? <Empty icon={isAllChecked ? 'check' : 'search'} title={t(isAllChecked ? 'empty.open' : 'empty')} body={t(isAllChecked ? 'empty.open.text' : 'empty.text')} /> : null}
           {isBlank && !isNarrowed(wanted) && !browsing.isBusy ? <Empty icon="folder" title={t('empty.folder')} body={t('empty.folder.text')} /> : null}
           {isBlank ? null : <Rows shelf={shelf} browsing={browsing} tiles={look === 'tiles'} />}
         </Stack>

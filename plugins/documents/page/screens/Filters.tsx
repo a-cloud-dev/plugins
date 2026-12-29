@@ -1,4 +1,4 @@
-import { DateField, Dialog, IconButton, Popover, Row, Select, Stack, TextField, ToggleChip, useFormat, useNarrow, useState, useT } from '@a-cloud/ui'
+import { DateField, Dialog, IconButton, Popover, Row, Select, Stack, TextField, useFormat, useNarrow, useState, useT } from '@a-cloud/ui'
 import { post, type Named, type Order, type Shelf } from '../generated.ts'
 import type { Browsing } from './useShelf.ts'
 import { isNarrowed, NOTHING, usedIn } from './wanted.ts'
@@ -68,7 +68,7 @@ export function Filters({ shelf, browsing, tiles, onTiles }: Shown & { tiles: bo
   const { fill, when } = useFormat()
   const isNarrow = useNarrow()
   const { wanted } = shelf
-  const { narrow, show } = browsing
+  const { show } = browsing
   const used = usedIn(wanted)
   const day = (value: string | null) => (value ? when(value, 'date') : '…')
   const isShort = isNarrow || browsing.open !== null
@@ -90,7 +90,6 @@ export function Filters({ shelf, browsing, tiles, onTiles }: Shown & { tiles: bo
           <Sorting shelf={shelf} browsing={browsing} />
         </>
       )}
-      {wanted.show && !isShort ? <ToggleChip label={t(`show.${wanted.show}`)} pressed onChange={() => narrow({ show: null })} /> : null}
       <IconButton icon={tiles ? 'list' : 'board'} label={t(tiles ? 'rows' : 'tiles')} onPress={() => onTiles(!tiles)} />
       {isNarrowed(wanted) ? <KeepView shelf={shelf} browsing={browsing} /> : null}
       {used > 0 ? <IconButton icon="close" label={t('clear')} onPress={() => show({ ...NOTHING, words: wanted.words, order: wanted.order })} /> : null}

@@ -23,7 +23,7 @@ export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Brows
       ...(trouble ? [{ kind: 'chip' as const, label: trouble, signal: row.state === 'failed' ? ('red' as const) : row.reason ? ('amber' as const) : ('gray' as const) }] : []),
       ...(row.copies > 1 ? [{ kind: 'chip' as const, label: fill('copies', { count: String(row.copies) }), signal: 'violet' as const, hideOnNarrow: true }] : []),
       ...(tiles ? [] : row.tags).map((id) => ({ kind: 'tag' as const, label: nameOf(tags, id), hideOnNarrow: true })),
-      ...(row.about.proposed.length > 0 && !trouble ? [{ kind: 'chip' as const, label: t('proposed'), signal: 'indigo' as const }] : []),
+      ...(row.about.proposed.length > 0 && !trouble && wanted.show !== 'open' ? [{ kind: 'chip' as const, label: t('proposed'), signal: 'indigo' as const }] : []),
       ...(tiles ? [] : [{ kind: 'date' as const, value: row.date }]),
     ]
   }

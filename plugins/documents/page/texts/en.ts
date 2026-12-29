@@ -74,7 +74,8 @@ export const en = {
   number: 'Number',
   title: '{sender}, {thing}',
   proposed: 'Proposal',
-  'proposed.doubted': 'Proposal, hard to read',
+  'proposed.doubted': 'Hard to read',
+  'proposed.text': 'What has a tick beside it is a proposal. Press the tick to confirm it, or change the field.',
   confirm: 'Confirm',
   'confirm.all': 'Confirm all',
   'open.proposals': 'To check',
@@ -107,4 +108,6 @@ export const en = {
   'class.receipt': 'Receipt',
   'class.certificate': 'Certificate',
   'class.letter': 'Letter',
+  'empty.open': 'Everything is checked',
+  'empty.open.text': 'New documents wait here until you have confirmed what was read.',
 }

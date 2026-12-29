@@ -82,6 +82,50 @@ test('a tag taken away in the panel is taken from this document only', async () 
   page.close()
 })
 
+const PROPOSED = { ...ABOUT, amount: 12_990, currency: 'EUR', number: 'R-7', named: 'Seaside Power', class: 'invoice' as const, proposed: ['sender' as const, 'kind' as const, 'amount' as const, 'number' as const], doubted: ['amount' as const] }
+
+test('what was read names the document and stays a proposal', async () => {
+  const page = await open(shelf({ rows: [row(1, { about: PROPOSED })] }))
+
+  expect(page.find('ListItem').props).toMatchObject({ title: 'Seaside Power, Invoice R-7', description: '€129.90 · Letter 1.pdf' })
+  expect(page.find('ListItem').props.trailing).toContainEqual({ kind: 'chip', label: 'Proposal', signal: 'indigo' })
+  page.close()
+})
+
+test('one press confirms every proposal of a document', async () => {
+  const page = await open(shelf({ rows: [row(1, { about: PROPOSED })] }))
+
+  await page.fire(page.find('ListItem'), 'press', null)
+  expect(page.all('Callout')).toHaveLength(1)
+  await page.fire(page.find('Button', 'Confirm all'), 'press', null)
+
+  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/confirmed', data: { ids: [1], names: { invoice: 'Invoice' } } })
+  page.close()
+})
+
+test('one field is confirmed by itself', async () => {
+  const page = await open(shelf({ rows: [row(1, { about: PROPOSED })] }))
+
+  await page.fire(page.find('ListItem'), 'press', null)
+  await page.fire(page.find('IconButton', 'Sender: Confirm'), 'press', null)
+
+  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/fields', data: { ids: [1], fields: { sender: 'Seaside Power' } } })
+  page.close()
+})
+
+test('a rule is made from a document', async () => {
+  const page = await open(shelf({ rows: [row(1, { sender: 3 })] }))
+
+  await page.fire(page.find('ListItem'), 'press', null)
+  await page.fire(page.find('Button', 'Make a rule of it'), 'press', null)
+  expect(page.find('Dialog', 'Add a rule').props.confirm).toMatchObject({ disabled: true })
+  await page.fire(page.find('MultiSelectField', 'this tag'), 'change', ['4'])
+  await page.fire(page.find('Dialog', 'Add a rule'), 'confirm', null)
+
+  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/rules', data: { sender: 'Hafenwerk', words: '', kind: '', tag: 'Tax' } })
+  page.close()
+})
+
 test('a folder is taken out only after the question', async () => {
   const page = await open(shelf())
 

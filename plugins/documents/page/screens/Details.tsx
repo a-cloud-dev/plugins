@@ -38,7 +38,12 @@ export function Details({ row, shelf, browsing }: { row: Row; shelf: Shelf; brow
   const [rule, setRule] = useState<Draft | null>(null)
   const trouble = said(row)
   const isOpen = row.about.proposed.length > 0
-  const confirm = () => void browsing.act.run('post', post('/confirmed'), { ids: [row.id], names: namesOf() })
+  const confirm = async () => {
+    const { rows, wanted } = shelf
+    const next = rows[rows.findIndex(({ id }) => id === row.id) + 1]
+    const isDone = await browsing.act.run('post', post('/confirmed'), { ids: [row.id], names: namesOf() })
+    if (isDone && wanted.show === 'open') browsing.setOpen(next?.id ?? null)
+  }
   return (
     <SidePanel label={titleOf(row)} onClose={() => browsing.setOpen(null)}>
       <Stack gap={4}>
@@ -53,9 +58,11 @@ export function Details({ row, shelf, browsing }: { row: Row; shelf: Shelf; brow
           </Callout>
         ) : null}
         <Line gap={2} wrap>
-          {isOpen ? <Button variant="filled" onPress={confirm}>{t('confirm.all')}</Button> : null}
+          {isOpen ? <Button variant="filled" onPress={() => void confirm()}>{t('confirm.all')}</Button> : null}
           <FileLink label={t('open')} node={Number(row.file)} name={row.name} variant={isOpen ? undefined : 'filled'} />
         </Line>
+        {isOpen ? <Text tone="muted">{t('proposed.text')}</Text> : null}
+        {row.about.doubted.length > 0 ? <Callout tone="warning">{`${t('proposed.doubted')}: ${row.about.doubted.map((field) => t(field)).join(', ')}`}</Callout> : null}
         <Fields key={`${row.id} ${row.about.checked}`} row={row} shelf={shelf} browsing={browsing} />
         <Button onPress={() => setRule({ ...BLANK, sender: senderOf(row) })}>{t('rule.from')}</Button>
         <Reading key={row.id} row={row} browsing={browsing} />

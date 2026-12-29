@@ -132,4 +132,6 @@ fn sums_in_passing_are_no_amount_of_the_letter() {
     assert_eq!(amount(credit), Some(41_873));
     let receipt = "Quittung\nGesamt EUR  450,--";
     assert_eq!(amount(receipt), Some(45_000));
+    let torn = "Rechnung\nGesamtbetrag 2293, 72 EUR";
+    assert_eq!(amount(torn), Some(229_372));
 }

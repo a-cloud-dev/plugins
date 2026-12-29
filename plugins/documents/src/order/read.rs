@@ -7,14 +7,14 @@ use super::traits;
 use crate::facts::{self, Facts, Leaf};
 use crate::queue::Sure;
 
-const TOLD: i64 = 1;
+const TOLD: i64 = 2;
 const MOST_TRIES: i64 = 2;
 const CLAIM: Duration = Duration::from_secs(60);
 
 pub fn take() -> Result<Option<i64>> {
     let now = Timestamp::now();
     let taken = statement(
-        r#"UPDATE "paper" SET "told" = "told" - 1, "due" = $2
+        r#"UPDATE "paper" SET "told" = least("told", 0) - 1, "due" = $2
            WHERE "id" = (SELECT "id" FROM "paper" WHERE "told" < $1 AND "state" = 'done'
                            AND ("told" >= 0 OR "due" < $3)
                          ORDER BY "told" DESC, "id" LIMIT 1 FOR UPDATE SKIP LOCKED)
