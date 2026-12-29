@@ -21,6 +21,27 @@ Wähle die Ordner mit deinen Fotos, und Fotos zeigt sie auf einer Zeitleiste, eg
 Die Dateien bleiben in Dateien, wo sie sind. Was du dort änderst, verschiebst oder löschst, folgt hier sofort. Nur du siehst deine Zeitleiste, und kein Bild, kein Ort und kein Name verlässt deine Cloud.
 """
 
+[[screenshots]]
+file = "assets/timeline.webp"
+
+[screenshots.alt]
+en = "The timeline with the days above the pictures and the bar on the right that jumps to a month"
+de = "Die Zeitleiste mit den Tagen über den Bildern und der Leiste rechts, die zu einem Monat springt"
+
+[[screenshots]]
+file = "assets/large.webp"
+
+[screenshots.alt]
+en = "One picture in the large view, with its day and the buttons for favourite, download, archive and details"
+de = "Ein Bild in der großen Ansicht, mit seinem Tag und den Knöpfen für Favorit, Herunterladen, Archiv und Details"
+
+[[screenshots]]
+file = "assets/phone.webp"
+
+[screenshots.alt]
+en = "The timeline and a picture on a phone, in the dark look"
+de = "Die Zeitleiste und ein Bild auf einem Telefon, in der dunklen Ansicht"
+
 [[changelog]]
 version = "0.1.0"
 date = "2026-12-29"

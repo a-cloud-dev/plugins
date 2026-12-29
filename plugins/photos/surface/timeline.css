@@ -41,6 +41,7 @@ body { position: relative; }
 .title span { overflow: hidden; color: #cfcfcf; text-overflow: ellipsis; white-space: nowrap; }
 .tools { display: flex; gap: 4px; }
 .viewer button.ac-icon-button { width: 40px; height: 40px; color: #f4f4f4; }
+.viewer button.ac-icon-button svg { color: #f4f4f4; }
 .viewer button.ac-icon-button:hover { background: rgb(255 255 255 / 0.16); }
 .viewer button.ac-icon-button:focus-visible { outline: 2px solid #fff; }
 .viewer button.ac-icon-button[aria-pressed=true] { background: none; }
