@@ -12,3 +12,8 @@ What it is for: everybody in a company sees who does what, in which department, 
 
 Keep in mind: a person whose account is gone leaves an open position; their team does not vanish. Several companies or trees in one cloud are possible.
 Step 1 and 2 are done when a company of 60 made-up people is imported, changed by dragging and found by title, on 1440 and 390 px, and 5,000 people stay quick (say how you measured).
+
+## Title and department belong to the profile (the owner's wish)
+
+A title must stand in the profile of a person and be the same everywhere: account page, people picker, Contacts, Chat, org chart. So there is ONE place for it: **title and department of people with an account live in the profile, in the core**; this app shows them and, where an administrator has allowed it, changes them there. Lead, deputy, positions and the tree stay in this app.
+The core does not have this yet; the lead builds it (read with the names of people; write only for apps an administrator allowed; settable by administrators, by import and by single sign-on). Put reading and writing of both behind one part in the app and keep them in a table of your own until the core has it, with one step that moves them over. People without an account and open positions keep theirs in the app.
