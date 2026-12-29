@@ -3,7 +3,7 @@ import { get, type Shelf, type Wanted } from '../generated.ts'
 import { queryOf } from './wanted.ts'
 
 const PAUSE = 4000
-const FRESH = ['rows', 'total', 'state', 'checking', 'folders']
+const FRESH = ['rows', 'total', 'state', 'checking', 'folders', 'senders', 'kinds', 'tags']
 
 export type Browsing = ReturnType<typeof useShelf>
 
@@ -12,7 +12,7 @@ export function useShelf({ wanted, state, checking }: Shelf) {
   const act = useAct()
   const [chosen, setChosen] = useState<string[]>([])
   const [open, setOpen] = useState<number | null>(null)
-  const isBusy = state.waiting > 0 || state.looking || checking
+  const isBusy = state.waiting > 0 || state.looking || state.ordering || checking
 
   const show = (next: Wanted) => {
     setChosen([])

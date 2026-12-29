@@ -1,13 +1,14 @@
-import { Button, DateField, Dialog, IconButton, Popover, Row, Select, Stack, TextField, ToggleChip, useFormat, useState, useT } from '@a-cloud/ui'
+import { DateField, Dialog, IconButton, Popover, Row, Select, Stack, TextField, ToggleChip, useFormat, useNarrow, useState, useT } from '@a-cloud/ui'
 import { post, type Named, type Order, type Shelf } from '../generated.ts'
 import type { Browsing } from './useShelf.ts'
-import { isNarrowed, NOTHING } from './wanted.ts'
+import { isNarrowed, NOTHING, usedIn } from './wanted.ts'
 
 const ORDERS: Order[] = ['newest', 'oldest', 'name', 'added']
 
 const MANY = 12
 
 type Given = { label: string; value: number | null; options: Named[]; onChange: (value: number | null) => void }
+type Shown = { shelf: Shelf; browsing: Browsing }
 
 function One({ label, value, options, onChange }: Given) {
   const { fill } = useFormat()
@@ -16,7 +17,7 @@ function One({ label, value, options, onChange }: Given) {
   return <Select label={label} compact search={options.length > MANY} value={value === null ? '' : String(value)} onChange={(next) => onChange(next === '' ? null : Number(next))} options={[all, ...options.map(({ id, name }) => ({ value: String(id), label: name }))]} />
 }
 
-function KeepView({ shelf, browsing }: { shelf: Shelf; browsing: Browsing }) {
+function KeepView({ shelf, browsing }: Shown) {
   const t = useT()
   const [name, setName] = useState<string | null>(null)
   const keep = async () => {
@@ -24,7 +25,7 @@ function KeepView({ shelf, browsing }: { shelf: Shelf; browsing: Browsing }) {
   }
   return (
     <>
-      <Button onPress={() => setName('')}>{t('view.keep')}</Button>
+      <IconButton icon="bookmark" label={t('view.keep')} onPress={() => setName('')} />
       <Dialog title={t('view.keep')} open={name !== null} onClose={() => setName(null)} confirm={{ label: t('save'), disabled: !name?.trim() }} onConfirm={() => void keep()}>
         <TextField label={t('view.name')} value={name ?? ''} onChange={setName} autoFocus />
       </Dialog>
@@ -32,30 +33,67 @@ function KeepView({ shelf, browsing }: { shelf: Shelf; browsing: Browsing }) {
   )
 }
 
-export function Filters({ shelf, browsing, tiles, onTiles }: { shelf: Shelf; browsing: Browsing; tiles: boolean; onTiles: (tiles: boolean) => void }) {
+function Days({ shelf, browsing }: Shown) {
+  const t = useT()
+  const { from, to } = shelf.wanted
+  return (
+    <>
+      <DateField label={t('from')} value={from ?? ''} onChange={(next) => browsing.narrow({ from: next || null })} />
+      <DateField label={t('to')} value={to ?? ''} onChange={(next) => browsing.narrow({ to: next || null })} />
+    </>
+  )
+}
+
+function Choices({ shelf, browsing }: Shown) {
   const t = useT()
   const { wanted, senders, kinds, tags, folders } = shelf
-  const { narrow, show } = browsing
-  const { when } = useFormat()
-  const day = (value: string | null) => (value ? when(value, 'date') : '…')
-  const isDated = wanted.from !== null || wanted.to !== null
+  const { narrow } = browsing
   return (
-    <Row gap={2} wrap>
+    <>
       <One label={t('sender')} value={wanted.sender} options={senders} onChange={(sender) => narrow({ sender })} />
       <One label={t('kind')} value={wanted.kind} options={kinds} onChange={(kind) => narrow({ kind })} />
       <One label={t('tag')} value={wanted.tag} options={tags} onChange={(tag) => narrow({ tag })} />
       {folders.length > 1 ? <One label={t('folder')} value={wanted.place} options={folders} onChange={(place) => narrow({ place })} /> : null}
-      <Popover label={isDated ? `${day(wanted.from)} – ${day(wanted.to)}` : t('period')}>
-        <Stack gap={3}>
-          <DateField label={t('from')} value={wanted.from ?? ''} onChange={(from) => narrow({ from: from || null })} />
-          <DateField label={t('to')} value={wanted.to ?? ''} onChange={(to) => narrow({ to: to || null })} />
-        </Stack>
-      </Popover>
-      {wanted.show ? <ToggleChip label={t(wanted.show === 'twice' ? 'twice' : 'unread')} pressed onChange={() => narrow({ show: null })} /> : null}
-      <Select label={t('order')} compact value={wanted.order ?? 'newest'} onChange={(order) => narrow({ order: ORDERS.find((one) => one === order) ?? null })} options={ORDERS.map((value) => ({ value, label: t(`order.${value}`) }))} />
+    </>
+  )
+}
+
+function Sorting({ shelf, browsing }: Shown) {
+  const t = useT()
+  return <Select label={t('order')} compact value={shelf.wanted.order ?? 'newest'} onChange={(order) => browsing.narrow({ order: ORDERS.find((one) => one === order) ?? null })} options={ORDERS.map((value) => ({ value, label: t(`order.${value}`) }))} />
+}
+
+export function Filters({ shelf, browsing, tiles, onTiles }: Shown & { tiles: boolean; onTiles: (tiles: boolean) => void }) {
+  const t = useT()
+  const { fill, when } = useFormat()
+  const isNarrow = useNarrow()
+  const { wanted } = shelf
+  const { narrow, show } = browsing
+  const used = usedIn(wanted)
+  const day = (value: string | null) => (value ? when(value, 'date') : '…')
+  const isShort = isNarrow || browsing.open !== null
+  const period = wanted.from || wanted.to ? `${day(wanted.from)} – ${day(wanted.to)}` : t('period')
+  return (
+    <Row gap={2}>
+      {isShort ? (
+        <Popover label={used > 0 ? fill('filter.used', { count: String(used) }) : t('filter')}>
+          <Stack gap={3}>
+            <Choices shelf={shelf} browsing={browsing} />
+            <Days shelf={shelf} browsing={browsing} />
+            <Sorting shelf={shelf} browsing={browsing} />
+          </Stack>
+        </Popover>
+      ) : (
+        <>
+          <Choices shelf={shelf} browsing={browsing} />
+          <Popover label={period}><Stack gap={3}><Days shelf={shelf} browsing={browsing} /></Stack></Popover>
+          <Sorting shelf={shelf} browsing={browsing} />
+        </>
+      )}
+      {wanted.show && !isShort ? <ToggleChip label={t(`show.${wanted.show}`)} pressed onChange={() => narrow({ show: null })} /> : null}
       <IconButton icon={tiles ? 'list' : 'board'} label={t(tiles ? 'rows' : 'tiles')} onPress={() => onTiles(!tiles)} />
       {isNarrowed(wanted) ? <KeepView shelf={shelf} browsing={browsing} /> : null}
-      {isNarrowed({ ...wanted, words: '' }) ? <Button onPress={() => show({ ...NOTHING, words: wanted.words, order: wanted.order })}>{t('clear')}</Button> : null}
+      {used > 0 ? <IconButton icon="close" label={t('clear')} onPress={() => show({ ...NOTHING, words: wanted.words, order: wanted.order })} /> : null}
     </Row>
   )
 }

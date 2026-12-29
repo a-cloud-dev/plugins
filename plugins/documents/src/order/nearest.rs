@@ -6,6 +6,7 @@ const NEAR: f32 = 0.35;
 const SAME: f32 = 0.5;
 const OTHER: f32 = 0.3;
 const ASKED: usize = 5;
+const KIN: f32 = 0.2;
 const SHARE: f32 = 0.6;
 
 #[derive(Default)]
@@ -126,7 +127,13 @@ impl Memory {
             Some((near, lesson.sender?))
         });
         let kinds = others().filter_map(|(lesson, near)| {
+            let is_known = paper.sender.is_some() && paper.sender == lesson.paper.sender;
             let near = alike(*near, paper.class.as_ref(), lesson.paper.class.as_ref());
+            let near = if is_known || near >= SAME + KIN || paper.class.is_none() {
+                near
+            } else {
+                0.0
+            };
             Some((near, lesson.kind?))
         });
         let tagged = nearest(
@@ -217,6 +224,17 @@ mod tests {
             ),
         ]);
         let guess = memory.guess(&paper(3, &[1, 2, 3, 4, 5], Some(Class::Reminder)));
-        assert_eq!((guess.sender, guess.kind), (Some(7), Some(18)));
+        assert_eq!((guess.sender, guess.kind), (Some(7), None));
+    }
+
+    #[test]
+    fn one_corrected_kind_does_not_change_the_letters_of_everybody_else() {
+        let read = |id, traits: &[u32], sender: &str| Paper {
+            sender: Some(sender.to_owned()),
+            ..paper(id, traits, Some(Class::Invoice))
+        };
+        let memory = Memory::of(vec![lesson(read(1, &[1, 2, 3, 4], "a"), (7, 8, &[]))]);
+        assert_eq!(memory.guess(&read(2, &[30, 31, 32, 33], "b")).kind, None);
+        assert_eq!(memory.guess(&read(3, &[1, 31, 32, 33], "a")).kind, Some(8));
     }
 }

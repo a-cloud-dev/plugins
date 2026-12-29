@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { Dialog, IconButton, SelectionBar, TextField, useState, useT} from '@a-cloud/ui'
 import { post, type Shelf } from '../generated.ts'
+import { useNames } from './said.ts'
 import type { Browsing } from './useShelf.ts'
 
 type What = 'sender' | 'kind' | 'tag'
@@ -22,6 +23,10 @@ export function Chosen({ shelf, browsing, resting }: { shelf: Shelf; browsing: B
     const done = asking === 'tag' ? act.run('post', post('/tags'), { ids, tag: name, on: true }) : act.run('post', post('/fields'), { ids, fields: { [String(asking)]: name } })
     if (await done) setAsking(null)
   }
+  const namesOf = useNames()
+  const confirm = async () => {
+    if (await act.run('post', post('/confirmed'), { ids: chosen.map(Number), names: namesOf() })) setChosen([])
+  }
   const ask = (what: What) => {
     setName('')
     setAsking(what)
@@ -29,6 +34,7 @@ export function Chosen({ shelf, browsing, resting }: { shelf: Shelf; browsing: B
   return (
     <>
       <SelectionBar count={chosen.length} total={shelf.rows.length} onAll={() => setChosen(shelf.rows.map(({ id }) => String(id)))} onClear={() => setChosen([])} resting={resting}>
+        <IconButton icon="check" label={t('confirm.all')} onPress={() => void confirm()} />
         {WAYS.map(({ what, icon, label }) => (
           <IconButton key={what} icon={icon} label={t(label)} onPress={() => ask(what)} />
         ))}

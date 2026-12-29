@@ -1,0 +1,49 @@
+import { useFormat, useT } from '@a-cloud/ui'
+import type { Class, Field, Named, Row, Shelf } from '../generated.ts'
+
+const REASONS = ['locked', 'damaged', 'large', 'stopped', 'pages'] as const
+
+export const CLASSES: Class[] = ['invoice', 'reminder', 'contract', 'notice', 'offer', 'termination', 'statement', 'payslip', 'policy', 'receipt', 'certificate', 'letter']
+
+export const nameOf = (names: Named[], id: number | null): string => names.find((one) => one.id === id)?.name ?? ''
+
+export function useSaid() {
+  const t = useT()
+  return ({ state, reason }: Row): string => {
+    const known = REASONS.find((one) => one === reason)
+    if (known) return t(`reason.${known}`)
+    if (state === 'waiting') return t('state.waiting')
+    return state === 'reading' ? t('state.reading') : ''
+  }
+}
+
+export function useMoney() {
+  const t = useT()
+  return ({ about }: Row): string => {
+    if (about.amount === null) return ''
+    const value = about.amount / 100
+    const style = about.currency ? { style: 'currency' as const, currency: about.currency } : { minimumFractionDigits: 2 }
+    return new Intl.NumberFormat(t('language'), style).format(value)
+  }
+}
+
+export function useNames() {
+  const t = useT()
+  return (): Record<string, string> => Object.fromEntries(CLASSES.map((one) => [one, t(`class.${one}`)]))
+}
+
+export function useFields({ senders, kinds }: Pick<Shelf, 'senders' | 'kinds'>) {
+  const t = useT()
+  const { fill } = useFormat()
+  const senderOf = ({ sender, about }: Row) => nameOf(senders, sender) || (about.named ?? '')
+  const kindOf = ({ kind, about }: Row) => nameOf(kinds, kind) || (about.class ? t(`class.${about.class}`) : '')
+  const titleOf = (row: Row): string => {
+    const thing = [kindOf(row), row.about.number ?? ''].filter(Boolean).join(' ')
+    const sender = senderOf(row)
+    if (sender && thing) return fill('title', { sender, thing })
+    return sender || (kindOf(row) ? thing : '') || row.name
+  }
+  return { senderOf, kindOf, titleOf }
+}
+
+export const isProposed = ({ about }: Row, field: Field): boolean => about.proposed.includes(field)

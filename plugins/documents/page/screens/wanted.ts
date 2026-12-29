@@ -18,6 +18,8 @@ export const addressOf = (wanted: Wanted): string => {
   return query.length > 0 ? `/?${query.join('&')}` : '/'
 }
 
-export const isNarrowed = (wanted: Wanted): boolean => wanted.words.trim() !== '' || NARROW.some((name) => wanted[name] !== null)
+export const usedIn = (wanted: Wanted): number => NARROW.filter((name) => wanted[name] !== null).length
+
+export const isNarrowed = (wanted: Wanted): boolean => wanted.words.trim() !== '' || usedIn(wanted) > 0
 
 export const isSame = (one: Wanted, other: Wanted): boolean => addressOf({ ...one, part: null }) === addressOf({ ...other, part: null })

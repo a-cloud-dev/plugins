@@ -1,40 +1,30 @@
 import { List, ListItem, useFormat, useT, type TrailMark } from '@a-cloud/ui'
-import type { Named, Row, Shelf } from '../generated.ts'
+import type { Row, Shelf } from '../generated.ts'
+import { nameOf, useFields, useMoney, useSaid } from './said.ts'
 import type { Browsing } from './useShelf.ts'
-
-export const REASONS = ['locked', 'damaged', 'large', 'stopped', 'pages'] as const
-
-export function useSaid() {
-  const t = useT()
-  return ({ state, reason }: Row): string => {
-    const known = REASONS.find((one) => one === reason)
-    if (known) return t(`reason.${known}`)
-    if (state === 'waiting') return t('state.waiting')
-    return state === 'reading' ? t('state.reading') : ''
-  }
-}
-
-const nameOf = (names: Named[], id: number | null): string => names.find((one) => one.id === id)?.name ?? ''
 
 export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Browsing; tiles: boolean }) {
   const t = useT()
   const { fill } = useFormat()
   const said = useSaid()
-  const { rows, total, shown, wanted, senders, kinds, tags } = shelf
+  const money = useMoney()
+  const { titleOf } = useFields(shelf)
+  const { rows, total, shown, wanted, tags } = shelf
   const { chosen, setChosen, setOpen, open } = browsing
   const part = wanted.part ?? 0
   const about = (row: Row): string => {
     const { passage } = row
     if (passage) return `${fill('page', { number: String(passage.page) })}: ${passage.before}${passage.word}${passage.after}`
-    return [nameOf(senders, row.sender), nameOf(kinds, row.kind)].filter(Boolean).join(' · ')
+    return [money(row), titleOf(row) === row.name ? '' : row.name].filter(Boolean).join(' · ')
   }
   const marks = (row: Row): TrailMark[] => {
     const trouble = said(row)
     return [
       ...(trouble ? [{ kind: 'chip' as const, label: trouble, signal: row.state === 'failed' ? ('red' as const) : row.reason ? ('amber' as const) : ('gray' as const) }] : []),
-      ...(row.copies > 1 ? [{ kind: 'chip' as const, label: fill('copies', { count: String(row.copies) }), signal: 'violet' as const }] : []),
+      ...(row.copies > 1 ? [{ kind: 'chip' as const, label: fill('copies', { count: String(row.copies) }), signal: 'violet' as const, hideOnNarrow: true }] : []),
       ...(tiles ? [] : row.tags).map((id) => ({ kind: 'tag' as const, label: nameOf(tags, id), hideOnNarrow: true })),
-      ...(tiles && (trouble || row.copies > 1 || about(row)) ? [] : [{ kind: 'date' as const, value: row.date }]),
+      ...(row.about.proposed.length > 0 && !trouble ? [{ kind: 'chip' as const, label: t('proposed'), signal: 'indigo' as const }] : []),
+      ...(tiles ? [] : [{ kind: 'date' as const, value: row.date }]),
     ]
   }
   const range = total > shown ? { from: part * shown + 1, to: part * shown + rows.length, total } : undefined
@@ -52,7 +42,7 @@ export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Brows
         <ListItem
           key={row.id}
           id={String(row.id)}
-          title={row.name}
+          title={titleOf(row)}
           description={about(row)}
           lines={tiles ? 2 : undefined}
           marked={row.passage ? [row.passage.word] : undefined}

@@ -1,23 +1,12 @@
-import { Button, Callout, DateField, FileLink, List, ListItem, MultiSelectField, Properties, Property, SidePanel, Stack, Text, useFormat, useState, useT } from '@a-cloud/ui'
-import { get, post, type Named, type Row, type Shelf } from '../generated.ts'
-import { useSaid } from './Rows.tsx'
+import { Button, Callout, FileLink, List, ListItem, Row as Line, SidePanel, Stack, Text, useFormat, useState, useT } from '@a-cloud/ui'
+import { get, post, type Row, type Shelf } from '../generated.ts'
+import { Fields } from './Fields.tsx'
+import { BLANK, Rule, type Draft } from './Rule.tsx'
+import { useFields, useNames, useSaid } from './said.ts'
 import type { Browsing } from './useShelf.ts'
 import { NOTHING } from './wanted.ts'
 
 type Read = { pages: { number: number; text: string; unread: boolean }[]; more: number | null }
-type One = { label: string; value: number | null; options: Named[]; onName: (name: string) => void }
-
-const optionsOf = (names: Named[]) => names.map(({ id, name }) => ({ value: String(id), label: name }))
-
-function OneOf({ label, value, options, onName }: One) {
-  const chosen = value === null ? [] : [String(value)]
-  const change = (values: readonly string[]) => {
-    const next = values.find((one) => !chosen.includes(one))
-    onName(options.find(({ id }) => String(id) === next)?.name ?? '')
-  }
-  return <MultiSelectField label={label} values={chosen} options={optionsOf(options)} onChange={change} onCreate={onName} />
-}
-
 function Reading({ row, browsing }: { row: Row; browsing: Browsing }) {
   const t = useT()
   const { fill } = useFormat()
@@ -44,19 +33,14 @@ export function Details({ row, shelf, browsing }: { row: Row; shelf: Shelf; brow
   const t = useT()
   const { fill } = useFormat()
   const said = useSaid()
-  const { act } = browsing
-  const ids = [row.id]
-  const set = (fields: object) => void act.run('post', post('/fields'), { ids, fields })
-  const tag = (name: string, on: boolean) => void act.run('post', post('/tags'), { ids, tag: name, on })
-  const change = (values: readonly string[]) => {
-    for (const { id, name } of shelf.tags) {
-      const isOn = values.includes(String(id))
-      if (isOn !== row.tags.includes(id)) tag(name, isOn)
-    }
-  }
+  const namesOf = useNames()
+  const { titleOf, senderOf } = useFields(shelf)
+  const [rule, setRule] = useState<Draft | null>(null)
   const trouble = said(row)
+  const isOpen = row.about.proposed.length > 0
+  const confirm = () => void browsing.act.run('post', post('/confirmed'), { ids: [row.id], names: namesOf() })
   return (
-    <SidePanel label={row.name} onClose={() => browsing.setOpen(null)}>
+    <SidePanel label={titleOf(row)} onClose={() => browsing.setOpen(null)}>
       <Stack gap={4}>
         <List label={t('document')} tiles>
           <ListItem title={row.name} leading={[{ kind: 'preview', file: row.file, version: row.version }]} trailing={[{ kind: 'place', file: row.file }]} />
@@ -68,16 +52,15 @@ export function Details({ row, shelf, browsing }: { row: Row; shelf: Shelf; brow
             <Button onPress={() => browsing.show({ ...NOTHING, show: 'twice' })}>{t('copies.show')}</Button>
           </Callout>
         ) : null}
-        <FileLink label={t('open')} node={Number(row.file)} name={row.name} variant="filled" />
-        <Properties>
-          <Property label={t('sender')}><OneOf label={t('sender')} value={row.sender} options={shelf.senders} onName={(sender) => set({ sender })} /></Property>
-          <Property label={t('kind')}><OneOf label={t('kind')} value={row.kind} options={shelf.kinds} onName={(kind) => set({ kind })} /></Property>
-          <Property label={t('date')}><DateField label={t('date')} value={row.date} onChange={(date) => set({ date })} /></Property>
-          <Property label={t('tags')}><MultiSelectField label={t('tags')} values={row.tags.map(String)} options={optionsOf(shelf.tags)} onChange={change} onCreate={(name) => tag(name, true)} /></Property>
-          <Property label={t('pages')}><Text>{String(row.pages)}</Text></Property>
-        </Properties>
+        <Line gap={2} wrap>
+          {isOpen ? <Button variant="filled" onPress={confirm}>{t('confirm.all')}</Button> : null}
+          <FileLink label={t('open')} node={Number(row.file)} name={row.name} variant={isOpen ? undefined : 'filled'} />
+        </Line>
+        <Fields key={`${row.id} ${row.about.checked}`} row={row} shelf={shelf} browsing={browsing} />
+        <Button onPress={() => setRule({ ...BLANK, sender: senderOf(row) })}>{t('rule.from')}</Button>
         <Reading key={row.id} row={row} browsing={browsing} />
       </Stack>
+      {rule ? <Rule start={rule} shelf={shelf} browsing={browsing} onClose={() => setRule(null)} /> : null}
     </SidePanel>
   )
 }
