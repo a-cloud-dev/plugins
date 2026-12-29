@@ -103,3 +103,5 @@ export function setup(project: Project, locale: string, mayWrite: boolean): Exte
     phrases(locale),
   ]
 }
+
+export const reading = (locale: string): Extension => [lineNumbers(), EditorView.lineWrapping, language, syntaxHighlighting(colours), keymap.of(defaultKeymap), EditorState.readOnly.of(true), phrases(locale)]

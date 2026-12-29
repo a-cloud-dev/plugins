@@ -45,7 +45,7 @@ mod handlers {
     use crate::projects::{self, ProjectInput};
     use crate::remarks::{self, RemarkInput, StateInput};
     use crate::tables::Project;
-    use crate::{history, room};
+    use crate::{changes, history, room};
 
     #[data]
     struct Words {
@@ -96,6 +96,12 @@ mod handlers {
     struct Before {
         #[serde(default)]
         before: Option<i32>,
+    }
+
+    #[data]
+    struct Own {
+        #[serde(default)]
+        own: bool,
     }
 
     #[data]
@@ -298,6 +304,12 @@ mod handlers {
     fn version(id: Id, version: Id) -> Result<Answer> {
         any(id, Role::View)?;
         data(&history::get(id, version)?.kept.0)
+    }
+
+    #[get("/projects/{id}/versions/{version}/changes", read_only)]
+    fn version_changes(id: Id, version: Id, asked: Query<Own>) -> Result<Answer> {
+        any(id, Role::View)?;
+        data(&changes::of(id, version, asked.own)?)
     }
 
     #[get("/projects/{id}/versions/{version}/text", read_only)]

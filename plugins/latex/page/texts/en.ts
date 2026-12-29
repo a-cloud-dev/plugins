@@ -58,6 +58,7 @@ export const en = {
   'pane.text': 'Text',
   'pane.page': 'Page',
   'pane.remarks': 'Comments',
+  'bar.past': 'History',
   'bar.remarks': 'Comments',
   'bar.share': 'Share',
   'bar.search': 'Search in this project',

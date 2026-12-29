@@ -60,6 +60,7 @@ export const de: Record<keyof typeof en, string> = {
   'pane.text': 'Text',
   'pane.page': 'Seite',
   'pane.remarks': 'Kommentare',
+  'bar.past': 'Verlauf',
   'bar.remarks': 'Kommentare',
   'bar.share': 'Teilen',
   'bar.search': 'In diesem Projekt suchen',

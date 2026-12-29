@@ -5,7 +5,7 @@ import { useWords } from '../core/words.ts'
 import { People } from '../ui/People.tsx'
 import { useAround } from '../ui/around.ts'
 
-export function Editor() {
+export function Editor({ isHidden }: { isHidden: boolean }) {
   const { work, runner } = useAround()
   const say = useWords()
   const { isReady, active } = useStore(work.seen)
@@ -29,7 +29,7 @@ export function Editor() {
   useEffect(() => runner.mark(), [runner, turn, active])
   const path = work.entry(active)?.path
   return (
-    <section className="editor" aria-label={path ?? say(['Text', 'Text'])}>
+    <section className="editor" hidden={isHidden} aria-label={path ?? say(['Text', 'Text'])}>
       <People />
       <div ref={place} className="code" hidden={!isReady || active === null} />
       {isReady && active === null ? <p className="quiet">{say(['Choose a file, or begin a new one.', 'Wähle eine Datei oder beginne eine neue.'])}</p> : null}

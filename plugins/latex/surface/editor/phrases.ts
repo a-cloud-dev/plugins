@@ -25,6 +25,7 @@ const GERMAN = {
   'Unfold line': 'Aufklappen',
   'folded code': 'zugeklappter Text',
   unfold: 'aufklappen',
+  '$ unchanged lines': '$ gleiche Zeilen',
 }
 
 export const phrases = (locale: string): Extension => (locale.startsWith('de') ? EditorState.phrases.of(GERMAN) : [])

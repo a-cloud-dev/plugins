@@ -7,6 +7,7 @@ import { LocaleContext } from './core/words.ts'
 import { Workspace } from './core/workspace.ts'
 import './desk.css'
 import './code.css'
+import './past.css'
 import './remarks.css'
 import { Runner } from './tex/running.ts'
 import { App } from './ui/App.tsx'
@@ -32,7 +33,6 @@ export default function draw(surface: SurfaceArea): void {
   surface.onFocus(work.focus)
   surface.onMessage(({ type, data }) => {
     if (type === 'text' && isRecord(data)) work.bring(text(data.id), text(data.body))
-    if (type === 'remarked' && isRecord(data)) work.talk.answered(text(data.key), data.done === true)
   })
   const root = document.createElement('div')
   root.id = 'latex'

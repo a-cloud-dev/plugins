@@ -13,7 +13,6 @@ export const DRAFT = 'draft'
 export class Talk {
   readonly state = new Store<Talking>({ chosen: null, draft: null })
   private readonly work: Workspace
-  private readonly waiting = new Map<string, (isDone: boolean) => void>()
   private readonly wanting = new Set<() => void>()
 
   constructor(work: Workspace) {
@@ -25,17 +24,8 @@ export class Talk {
     return () => this.wanting.delete(listener)
   }
 
-  answered(key: string, isDone: boolean): void {
-    this.waiting.get(key)?.(isDone)
-    this.waiting.delete(key)
-  }
-
-  private ask(wish: Record<string, string | number | null>): Promise<boolean> {
-    const key = crypto.randomUUID()
-    return new Promise((resolve) => {
-      this.waiting.set(key, resolve)
-      this.work.surface.send('remark', { ...wish, key })
-    })
+  private async ask(wish: Record<string, string | number | null>): Promise<boolean> {
+    return (await this.work.asking.ask('remark', wish)).done
   }
 
   readonly begin = (kind: Asked): void => {

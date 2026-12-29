@@ -1,0 +1,26 @@
+.past { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.past .fields { padding-bottom: calc(var(--spacing) * 2); border-bottom: 1px solid var(--border); }
+.side .moments > li { display: block; }
+.side .moments > li:hover { background: none; }
+.moments h3 { padding: calc(var(--spacing) * 3) calc(var(--spacing) * 2) var(--spacing); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 500; color: var(--muted-foreground); }
+.moment { display: grid; width: 100%; min-height: calc(var(--spacing) * 10); padding: var(--spacing) calc(var(--spacing) * 2); text-align: start; border-radius: var(--radius-md); }
+.moment:hover { background: var(--accent); }
+.moment[aria-expanded='true'] { color: var(--selected-foreground); background: var(--selected); }
+.moment strong { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.moment small, .changed small { font-size: var(--text-xs); color: var(--muted-foreground); }
+.changed { display: grid; gap: calc(var(--spacing) * 2); padding: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 3) calc(var(--spacing) * 2); }
+.side .changed ul { padding: 0; overflow: visible; }
+.side .changed .quiet { padding: 0; }
+.changed .name small { flex: none; margin-inline-start: auto; }
+.compared { display: flex; flex-direction: column; }
+.compared .strip { border-bottom: 1px solid var(--border); }
+.compared .code { flex: 1; min-height: 0; }
+.editor[hidden] { display: none; }
+.cm-editor .cm-changedLine, .cm-editor .cm-insertedLine { background: color-mix(in oklab, var(--signal-green) 14%, transparent); text-decoration: none; }
+.cm-editor .cm-deletedChunk { background: color-mix(in oklab, var(--signal-red) 14%, transparent); padding-inline-start: calc(var(--spacing) * 2); }
+.cm-editor .cm-changedText { background: color-mix(in oklab, var(--signal-green) 30%, transparent); }
+.cm-editor .cm-deletedText { background: color-mix(in oklab, var(--signal-red) 30%, transparent); }
+.cm-editor .cm-changedLineGutter { background: var(--signal-green); }
+.cm-editor .cm-deletedLineGutter { background: var(--signal-red); }
+.cm-editor .cm-collapsedLines { color: var(--muted-foreground); background: var(--muted); }
+@media (max-width: 760px) { .moment, .changed .ac-chip { min-height: 44px; } }

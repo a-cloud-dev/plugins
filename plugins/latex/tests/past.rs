@@ -72,3 +72,40 @@ fn one_file_or_everything_comes_back() {
     let main = desk.entry(project, "main.tex");
     assert_eq!(desk.state(project)["files"][main.to_string()], before);
 }
+
+#[test]
+fn a_version_tells_which_files_changed() {
+    let mut desk = Desk::start();
+    let project = desk.project("article");
+    let path = format!("/projects/{project}");
+    let main = desk.entry(project, "main.tex");
+    desk.post(&format!("{path}/versions"), json!({"label": "One"}));
+    let one = desk.data(&format!("{path}/versions"))["versions"][0]["id"].clone();
+    desk.typed(project, "1", json!({main.to_string(): "Second"}));
+    let sources = desk.entry(project, "sources.bib");
+    desk.delete(&format!("{path}/entries/{sources}"));
+    desk.post(&format!("{path}/entries"), json!({"path": "notes.tex"}));
+
+    let since = desk.data(&format!("{path}/versions/{one}/changes"));
+    let expected = json!([
+        {"path": "main.tex", "kind": "text", "what": "changed"},
+        {"path": "notes.tex", "kind": "text", "what": "added"},
+        {"path": "sources.bib", "kind": "text", "what": "removed"},
+    ]);
+    assert_eq!(since["changes"], expected);
+
+    desk.post(&format!("{path}/versions"), json!({"label": "Two"}));
+    let past = desk.data(&format!("{path}/versions"))["versions"].clone();
+    let two = past[0]["id"].clone();
+    let inside = desk.data(&format!("{path}/versions/{two}/changes?own=true"));
+    assert_eq!(inside["before"], past[1]["id"]);
+    assert_eq!(
+        inside["changes"],
+        json!([
+            {"path": "notes.tex", "kind": "text", "what": "added"},
+            {"path": "sources.bib", "kind": "text", "what": "removed"},
+        ])
+    );
+    let first = desk.data(&format!("{path}/versions/{one}/changes?own=true"));
+    assert_eq!(first["before"], json!(null));
+}

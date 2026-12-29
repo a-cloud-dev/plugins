@@ -1,9 +1,10 @@
 import { Page, Surface, Tabs, Toast, useCall, useEffect, useNarrow, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove, type Desk as Props } from '../generated.ts'
 import { Bar, UNTOLD, type Told } from './Bar.tsx'
-import { noteIn, toldIn, wishIn, type Wish } from './heard.ts'
+import { toldIn, wishIn, type Wish } from './heard.ts'
 import { Settings } from './Settings.tsx'
 import { Sharing } from './Sharing.tsx'
+import { useTalk } from './talk.ts'
 
 type Message = { type: string; data: unknown }
 
@@ -55,21 +56,13 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     const { data } = await call('get', get(`/projects/${id}/entries/${entry}`))
     if (typeof data === 'string') surface.send('text', { id: entry, body: data })
   }
-  const remark = async (data: unknown) => {
-    const { key, act, remark: one, body } = noteIn(data)
-    if (act === 'none') return
-    const at = `/projects/${id}/remarks` as const
-    const more = { only: ['remarks'] }
-    const sent = act === 'add' ? visit('post', post(at), body, more) : act === 'change' ? visit('put', put(`${at}/${one}`), body, more) : visit('delete', remove(`${at}/${one}`), {}, more)
-    const wrong = Object.values(await sent)[0]
-    if (wrong !== undefined) setNews(wrong.startsWith('failed') ? t('refused') : wrong)
-    surface.send('remarked', { key, done: wrong === undefined })
-  }
+  const talk = useTalk(id, setNews, surface)
   const hear = ({ type, data }: Message) => {
     if (type === 'bar') setTold(toldIn(data))
     if (type === 'save') void save()
     if (type === 'entry') void change(wishIn(data)).then((isDone) => surface.send('changed', isDone))
-    if (type === 'remark') void remark(data)
+    if (type === 'remark') void talk.remark(data)
+    if (type === 'past') void talk.past(data)
     if (type === 'main') void set({ main: String(data) })
     if (type === 'program') void set({ program: String(data) })
     if (type === 'text') void read(String(data))

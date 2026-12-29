@@ -4,9 +4,11 @@ import { useStore } from '../core/store.ts'
 import { Editor } from '../editor/Editor.tsx'
 import { View } from '../pdf/View.tsx'
 import { useAround, type Pane, type Side } from './around.ts'
+import { Compared } from './Compared.tsx'
 import { Divider } from './Divider.tsx'
 import { Filing } from './filing.ts'
 import { Finder } from './Finder.tsx'
+import { History, type Looked } from './History.tsx'
 import { Outline } from './Outline.tsx'
 import { Problems, type Shown } from './Problems.tsx'
 import { Remarks } from './Remarks.tsx'
@@ -47,6 +49,7 @@ export function App() {
   const [side, setSide] = useState<Side>('files')
   const [pane, setPane] = useState<Pane>('text')
   const [shown, setShown] = useState<Shown>(null)
+  const [looked, setLooked] = useState<Looked | null>(null)
   const [sought, setSought] = useState('')
   const find = useMemo(
     () => (words = '') => {
@@ -61,6 +64,7 @@ export function App() {
   useEffect(() => work.surface.send('pane', pane), [work, pane])
   useEffect(() => {
     const turnTo = (id: Pane) => {
+      if (id === 'text') setLooked(null)
       if (id === 'page') void runner.show()
       if (id === 'files' || id === 'remarks') setSide(id)
       setPane(id)
@@ -74,6 +78,7 @@ export function App() {
       redo: () => void change(redo),
       files: () => setSide((before) => (before === 'files' ? null : 'files')),
       find: () => find(),
+      past: () => (setSide('past'), setPane('files')),
       remarks: () => (setSide((before) => (before === 'remarks' ? 'files' : 'remarks')), setPane('remarks')),
       log: () => setShown((before) => (before === 'log' ? null : 'log')),
       auto: () => runner.state.change({ isAuto: !runner.state.get().isAuto }),
@@ -90,7 +95,9 @@ export function App() {
   return (
     <div className="desk" data-pane={pane} data-side={side ?? 'none'}>
       <aside className="side">
-        {side === 'remarks' ? (
+        {side === 'past' ? (
+          <History looked={looked} onLook={setLooked} onOpen={toText} onClose={() => (setLooked(null), setSide('files'), work.focus())} />
+        ) : side === 'remarks' ? (
           <Remarks onClose={() => (setSide('files'), setPane('text'), work.focus())} onOpen={toText} />
         ) : side === 'find' ? (
           <Finder given={sought} onClose={() => (setSide('files'), work.focus())} onOpen={toText} />
@@ -103,7 +110,8 @@ export function App() {
       </aside>
       <Divider name="--side" words={['Width of the files', 'Breite der Dateien']} start={240} least={160} />
       <div className="writing">
-        <Editor />
+        {looked && side === 'past' ? <Compared looked={looked} /> : null}
+        <Editor isHidden={looked !== null && side === 'past'} />
         <Problems shown={shown} onShow={setShown} onOpen={toText} />
       </div>
       <Divider name="--view" words={['Width of the pages', 'Breite der Seiten']} start={0} least={240} isBehind />

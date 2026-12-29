@@ -33,9 +33,13 @@ fn latest(project: Id) -> Result<Option<Version>> {
         .first()
 }
 
-fn content(project: Id, body: &str) -> Result<Id> {
+pub fn digest(body: &str) -> String {
     let digest = Sha256::digest(body.as_bytes());
-    let digest: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn content(project: Id, body: &str) -> Result<Id> {
+    let digest = digest(body);
     statement(
         "INSERT INTO content (project, digest, body) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
     )

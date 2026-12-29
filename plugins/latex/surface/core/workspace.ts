@@ -9,6 +9,7 @@ import { factsOf, type Facts } from '../editor/scan.ts'
 import { setup } from '../editor/setup.ts'
 import type { Source } from '../tex/typesetter.ts'
 import { given, mayRemark, mayWrite, type Entry, type Given } from './given.ts'
+import { Asking } from './asking.ts'
 import { Room } from './room.ts'
 import { difference, type Arrived } from './shared.ts'
 import { Store } from './store.ts'
@@ -25,6 +26,7 @@ export class Workspace {
   readonly seen: Store<Seen>
   readonly people = new Store<readonly LiveMember[]>([])
   readonly room: Room
+  readonly asking: Asking
   readonly talk = new Talk(this)
   private readonly states = new Map<string, EditorState>()
   private readonly edited = new Set<() => void>()
@@ -33,6 +35,7 @@ export class Workspace {
 
   constructor(surface: SurfaceArea) {
     this.surface = surface
+    this.asking = new Asking(surface)
     const held = given(surface.data)
     this.seen = new Store<Seen>({ ...held, active: null, saving: mayWrite(held) ? 'saved' : 'read', isLosing: false, canUndo: false, canRedo: false, turn: 0, isReady: false })
     this.room = new Room(surface, {

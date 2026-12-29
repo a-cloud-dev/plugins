@@ -1,6 +1,6 @@
 # LaTeX: status
 
-Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Step 1, "Write and see", is handed over below.**
+Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Steps 1 to 3 are handed over below.**
 
 ## To decide by the lead
 
@@ -53,6 +53,19 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Step 1, "Write
 
    ![The line that makes wrong letters is named](latex/letters.webp)
 6. Understood.
+
+## Step 3: Never lost
+
+**What is there.** "History" in the menu lists every version by day, with time and the people who wrote it. A version comes by itself after a pause of five minutes in the writing, after 15 minutes without one, and before something is deleted or brought back. Any state can be named. A press on a version shows which files are new, changed or deleted, since then or in this version, and a press on a file shows the comparison. One file or everything comes back; the state before that stays in the history.
+
+![The history with a comparison](latex/past.webp)
+![On a phone, dark and German](latex/past-phone.webp)
+
+**Checked** in a real a.cloud with the project open in two browsers: naming, the list of changed files, the comparison, bringing back one file (equal on both sides afterwards) and writing on after it. On a phone: list, comparison, buttons of at least 44 px. Tests against PostgreSQL: a pause makes a version and says who wrote, one file or everything comes back, a version tells which files changed.
+
+**Not checked:** bringing back while the other person is typing in that second, a history of more than 200 versions in the browser, bringing back everything in the browser (only in the tests).
+
+**Not there:** a renamed file counts as deleted and new; pictures are named but not shown side by side.
 
 ## Step 2: Together
 
