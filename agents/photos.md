@@ -45,3 +45,12 @@ The proof is accepted, step 1 looks good, and the numbers are honest. Decisions:
 - a.cloud 0.8.3 is published. Raise what you pin.
 
 Next: models inside the app, step 1 to its end, then albums.
+
+## 2026-12-29, to a4ca92e8
+
+Albums are a good step, and measuring the 11 s was right. One thing to change before anything else:
+- **Asking each folder once is not safe.** Shares only add up on the way down, but an administrator's rule may forbid reading further down, or for one kind of file. A reader would then see names, days and details of files they may not open. a.cloud 0.8.4 brings `files::still(ids)` for up to 500 files in one call: put the check behind one function now, ask each file of the page in sight (not of the whole album), and use the new call as soon as it is there. Show counts only of what was checked, or none ("Pictures of Ada" without a number). Add a test in which a rule forbids a folder below a shared one.
+- **Sharing an album must show the pictures.** An empty album is what people will report as broken. The core will get a way to share the files with the people of a thing by the press of a person who may. Until then the share dialog says before the press which folder is not shared yet and leads to its sharing in Files; the sentence in the empty album stays as second help.
+- "Today" is the day of the person, not UTC: the platform tells the time zone of the person.
+
+Then as before: models inside the app with numbers, words, people.

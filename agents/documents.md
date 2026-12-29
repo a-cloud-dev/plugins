@@ -54,3 +54,7 @@ Step 1 is accepted, and the report is very good: 156 of 160 scans with their num
 - a.cloud 0.8.3 is published (ghcr.io/a-cloud-dev/a.cloud:0.8.3 and a.cloud-db:0.8.3). Raise what you pin.
 
 Your needs of the core come with 0.8.4: reading all PDFs of a person after they agreed, one call for "which of these may this person still see", a pause inside long computing. Need 5 (a failure in a step of its own must not count against the permanent part) and both needs of the kit are noted. Keep working with chosen folders until then.
+
+## 2026-12-29, to fb963b73
+
+650 KB less without loss of speed: very good. Go on with the tables and step 2. Leave the language model unpacked as long as there is room.
