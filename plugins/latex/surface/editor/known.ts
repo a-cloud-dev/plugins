@@ -51,7 +51,7 @@ export const CLASSES = words('article report book letter beamer scrartcl scrrepr
 const LISTS = /^(itemize|enumerate|description)$/
 
 export const inside = (name: string): string => {
-  if (LISTS.test(name)) return '\\item '
+  if (LISTS.test(name)) return '\\item ${}'
   if (/^figure\*?$/.test(name)) return '\\centering\n\t\\includegraphics[width=0.8\\linewidth]{${picture}}\n\t\\caption{${caption}}\n\t\\label{fig:${label}}'
   if (/^table\*?$/.test(name)) return '\\centering\n\t\\begin{tabular}{${ll}}\n\t\t${}\n\t\\end{tabular}\n\t\\caption{${caption}}\n\t\\label{tab:${label}}'
   return '${}'

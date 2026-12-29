@@ -6,7 +6,8 @@ export type Hit = { id: string; path: string; line: number; before: string; word
 export type Wanted = { search: string; caseSensitive: boolean; regexp: boolean; wholeWord: boolean }
 
 export const MOST_HITS = 500
-const AROUND = 40
+const BEFORE = 12
+const AROUND = 60
 
 const queryOf = (wanted: Wanted, replace = ''): SearchQuery => new SearchQuery({ ...wanted, replace, literal: !wanted.regexp })
 
@@ -23,7 +24,7 @@ export function hitsIn(work: Workspace, wanted: Wanted): Hit[] {
       const { from, to } = next.value
       const line = doc.lineAt(from)
       const end = Math.min(to, line.to)
-      hits.push({ id, path, line: line.number, before: doc.sliceString(Math.max(line.from, from - AROUND), from), words: doc.sliceString(from, end), after: doc.sliceString(end, Math.min(line.to, end + AROUND)) })
+      hits.push({ id, path, line: line.number, before: doc.sliceString(Math.max(line.from, from - BEFORE), from), words: doc.sliceString(from, end), after: doc.sliceString(end, Math.min(line.to, end + AROUND)) })
       if (hits.length >= MOST_HITS) return hits
     }
   }

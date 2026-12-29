@@ -1,14 +1,17 @@
 import type { LiveMember, LiveRoom, SurfaceArea } from '@a-cloud/ui/surface'
 import type { ChangeSet, Text } from '@codemirror/state'
+import { paced } from './pace.ts'
 import { Shared, type Arrived } from './shared.ts'
 
-const PAUSE_MS = 250
+const PAUSE_MS = 400
+const PLACE_MS = 600
+const HOLD_MS = 150
 const AGAIN_MS = 3000
 const SETTLE_MS = 1500
 const SETTLE_MS_PER_CHAR = 1 / 800
 const MOST_LAST = 50_000
 
-export type RoomState = { isOpen: boolean; isWriting: boolean; isBehind: boolean }
+type Place = { file: string; from: number; to: number } | null
 
 type Told = {
   onArrived: (arrived: readonly Arrived[]) => void
@@ -20,6 +23,8 @@ type Told = {
 
 const named = (): string => Array.from(crypto.getRandomValues(new Uint32Array(3)), (part) => part.toString(36)).join('')
 
+const isBusy = (cause: unknown): boolean => cause instanceof Error && cause.message.includes('too many')
+
 export class Room {
   private readonly shared = new Shared()
   private readonly surface: SurfaceArea
@@ -30,6 +35,7 @@ export class Room {
   private isUnsettled = false
   private hasFailed = false
   private write = false
+  private place: Place = null
   private isAsking = false
   private flight: { batch: string; after: number; operations: string[] } | null = null
 
@@ -99,14 +105,17 @@ export class Room {
     this.told.onState()
   }
 
-  presence(place: { file: string; from: number; to: number } | null): void {
-    void this.room?.presence(place).catch(() => undefined)
+  presence(place: Place): void {
+    this.place = place
+    this.tellPlace()
   }
 
-  private hold(): void {
+  private readonly tellPlace = paced(() => void this.room?.presence(this.place).catch(() => undefined), PLACE_MS)
+
+  private readonly hold = paced(() => {
     const more = this.shared.waiting()
-    if (more.join('').length <= MOST_LAST) void this.room?.last(more).catch(() => undefined)
-  }
+    if (more.length > 0 && more.join('').length <= MOST_LAST) void this.room?.last(more).catch(() => undefined)
+  }, HOLD_MS)
 
   private soon(delay = PAUSE_MS): void {
     this.timer ??= setTimeout(() => {
@@ -135,8 +144,8 @@ export class Room {
       if (outcome === 'full') await this.room.snapshot(this.shared.version, this.shared.snapshot())
       this.hasFailed = false
       this.after()
-    } catch {
-      this.hasFailed = true
+    } catch (cause) {
+      this.hasFailed = !isBusy(cause)
       this.soon(AGAIN_MS)
     } finally {
       this.isAsking = false
@@ -157,8 +166,9 @@ export class Room {
       await this.room.snapshot(this.shared.version, this.shared.snapshot())
       this.isUnsettled = false
       this.told.onSettled()
-    } catch {
-      this.hasFailed = true
+    } catch (cause) {
+      this.hasFailed = !isBusy(cause)
+      this.after()
     }
     this.told.onState()
   }

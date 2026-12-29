@@ -1,4 +1,4 @@
-import { snippetCompletion, type Completion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete'
+import { snippet, snippetCompletion, type Completion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete'
 import type { Entry } from '../core/given.ts'
 import { CLASSES, ENVIRONMENTS, inside, PACKAGES, PLAIN, TAKING } from './known.ts'
 import type { Facts } from './scan.ts'
@@ -18,7 +18,11 @@ const COMMANDS: Completion[] = [
   ...TAKING.map(([name, count]) => command(name, count, 1)),
 ]
 
-const environment = (name: string): Completion => snippetCompletion(`${name}}\n\t${inside(name)}\n\\end{${name}}`, { label: name, type: 'type' })
+const environment = (name: string): Completion => ({
+  label: name,
+  type: 'type',
+  apply: (view, completion, from, to) => snippet(`${name}}\n\t${inside(name)}\n\\end{${name}}`)(view, completion, from, view.state.sliceDoc(to, to + 1) === '}' ? to + 1 : to),
+})
 
 const REFERENCES = /\\(?:[A-Za-z]*ref|hyperref)\*?(?:\[[^\]]*\])?\{([^}]*)$/
 const CITATIONS = /\\[A-Za-z]*[cC]ite[A-Za-z]*\*?(?:\[[^\]]*\]){0,2}\{([^}]*)$/
@@ -64,9 +68,7 @@ export function completing({ facts, entries }: Project): CompletionSource {
       const found = shape.exec(before)
       if (!found) continue
       const typed = (found[1] ?? '').split(',').at(-1)?.trimStart() ?? ''
-      const hasEnd = shape === OPENING && line.text[context.pos - line.from] === '}'
-      const [from, to] = [context.pos - typed.length, hasEnd ? context.pos + 1 : undefined]
-      return { from, ...(to === undefined ? {} : { to }), options: unique(options(context)), validFor: /^[^{},\\]*$/ }
+      return { from: context.pos - typed.length, options: unique(options(context)), validFor: /^[^{},\\]*$/ }
     }
     const typed = /\\[A-Za-z@]*$/.exec(before)
     if (!typed || (typed[0].length < FEW - 1 && !context.explicit && typed[0] !== '\\')) return null
