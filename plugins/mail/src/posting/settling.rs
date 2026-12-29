@@ -59,7 +59,8 @@ fn refuse(turn: &Turn, one: &Posting, error: &str) -> Result<()> {
 fn end_all(is_every: bool, error: &str) -> Result<()> {
     let all = statement(
         "SELECT id, round, mailbox FROM posting WHERE state IN ('waiting', 'talking')
-           AND ($1 OR due_at <= now() AND until < now() - interval '1 hour') ORDER BY mailbox",
+           AND ($1 OR due_at <= now() AND round > 0 AND until < now() - interval '1 hour')
+         ORDER BY mailbox LIMIT 50",
     );
     for (id, round, mailbox) in all.bind(is_every).rows::<(i64, i64, i64)>()? {
         let turn = Turn::take(&connected::owner(mailbox.into()))?;

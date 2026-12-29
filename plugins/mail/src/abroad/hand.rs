@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+use acloud::service::within;
+
 use super::answer::{Answer, answer};
 use super::dots::Dots;
 use super::{Fate, Load, Road, Source};
@@ -116,7 +118,11 @@ impl<R: Road> Talk<R> {
             return Ok(ready);
         }
         self.pour(source, load).await?;
-        answer(&mut self.stream, PATIENCE_AT_THE_END).await
+        let last = async { Ok(answer(&mut self.stream, PATIENCE_AT_THE_END).await) };
+        within(PATIENCE_AT_THE_END, last).await.unwrap_or_else(|_| {
+            let late = "the other server did not answer in time";
+            Err(Fate::Later(late.to_owned()))
+        })
     }
 }
 

@@ -104,3 +104,20 @@ fn all_mailboxes_of_a_person_share_one_measure_a_day() {
         (&json!("unsent"), &json!("Boat"))
     );
 }
+
+#[test]
+fn a_mail_that_waited_long_for_its_turn_is_still_tried() {
+    let (mut post, _provider, mut outlet) = Outlet::start();
+    post.ask("/send", letter("k1", &[LENA], "Boat"));
+    post.deliver_all();
+    change(
+        &mut post,
+        "UPDATE posting SET until = now() - interval '9 hours'",
+    );
+    time_passes(&mut post);
+    drop(outlet.entered());
+    assert!(troubles(&mut post).is_empty(), "it has two hours from now");
+    time_passes(&mut post);
+    outlet.take();
+    assert_eq!(count(&mut post, "posting"), 1);
+}

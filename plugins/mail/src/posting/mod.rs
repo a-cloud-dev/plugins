@@ -25,7 +25,7 @@ const GIVING: &str = "giving";
 const UNSURE: &str = "unsure";
 const TAKEN: &str = "taken";
 const FILED: &str = "filed";
-const LEASE: i64 = 600;
+const LEASE: i64 = 900;
 const LAST_WORD: i64 = 900;
 const LIFETIME: i64 = 7200;
 const MOST_CLAIMS: usize = 4;
@@ -94,37 +94,52 @@ pub fn begin(turn: &Turn, parcel: Parcel) -> Result<()> {
     gate::call(gate::POSTERS)
 }
 
-fn due() -> Result<Option<(i64, String)>> {
+fn due(skipped: &str) -> Result<Option<(i64, String)>> {
     statement(
         "SELECT one.id, own.person FROM posting one JOIN connected own ON own.id = one.mailbox
          WHERE one.state IN ('waiting', 'talking') AND one.due_at <= now() AND NOT EXISTS
            (SELECT 1 FROM posting busy JOIN connected other ON other.id = busy.mailbox
             WHERE other.person = own.person AND busy.state IN ('talking', 'giving')
               AND busy.due_at > now())
-         ORDER BY one.due_at, one.id LIMIT 1",
+         ORDER BY own.person = $1, one.due_at, one.id LIMIT 1",
     )
+    .bind(skipped.to_owned())
     .one::<(i64, String)>()
 }
 
+fn is_alone(person: &str) -> Result<bool> {
+    let first = statement(
+        "SELECT id FROM posting WHERE id =
+           (SELECT min(one.id) FROM posting one JOIN connected own ON own.id = one.mailbox
+            WHERE own.person = $1 AND one.state IN ('waiting', 'talking', 'giving'))
+         FOR UPDATE SKIP LOCKED",
+    );
+    let first = first.bind(person.to_owned()).one::<(i64,)>()?;
+    Ok(first.is_some())
+}
+
 fn claim() -> Result<Option<i64>> {
+    let mut skipped = String::new();
     for _ in 0..MOST_CLAIMS {
-        let Some((_, person)) = due()? else {
+        let Some((_, person)) = due(&skipped)? else {
             return Ok(None);
         };
-        statement("SELECT id FROM connected WHERE person = $1 ORDER BY id FOR UPDATE")
-            .bind(person.clone())
-            .rows::<(i64,)>()?;
-        let Some((id, _)) = due()?.filter(|(_, now)| *now == person) else {
-            continue;
-        };
-        let claimed = statement(
-            "UPDATE posting SET state = 'talking', round = round + 1, due_at = $2 WHERE id =
-               (SELECT id FROM posting WHERE id = $1 AND state IN ('waiting', 'talking')
-                FOR UPDATE SKIP LOCKED) RETURNING id",
-        );
-        if let Some((id,)) = claimed.bind(id).bind(soon(LEASE)).one::<(i64,)>()? {
-            return Ok(Some(id));
+        if is_alone(&person)?
+            && let Some((id, now)) = due(&skipped)?
+            && now == person
+        {
+            let claimed = statement(
+                "UPDATE posting SET state = 'talking', round = round + 1, due_at = $2,
+                   until = CASE WHEN round = 0 THEN $3 ELSE until END WHERE id =
+                   (SELECT id FROM posting WHERE id = $1 AND state IN ('waiting', 'talking')
+                    FOR UPDATE SKIP LOCKED) RETURNING id",
+            );
+            let claimed = claimed.bind(id).bind(soon(LEASE)).bind(soon(LIFETIME));
+            if let Some((id,)) = claimed.one::<(i64,)>()? {
+                return Ok(Some(id));
+            }
         }
+        skipped = person;
     }
     Ok(None)
 }

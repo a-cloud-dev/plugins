@@ -11,7 +11,9 @@ use crate::wire::packed::text_of;
 
 const NAME: &str = "[127.0.0.1]";
 const PATIENCE: Duration = Duration::from_secs(20);
-const PREPARING: Duration = Duration::from_secs(120);
+const PREPARING: u64 = 120;
+const FOR_EACH: u64 = 5;
+const MOST_PREPARING: u64 = 600;
 const LONGEST: Duration = Duration::from_secs(50 * 60);
 const ASKS: u16 = 334;
 const LETS_IN: u16 = 235;
@@ -143,8 +145,11 @@ async fn addressed(parting: &Departing) -> Step<Talk<Port>> {
 }
 
 async fn given<S: Source>(parting: &Departing, source: &S) -> Step<()> {
+    let people = u64::try_from(parting.load.to.len()).unwrap_or(MOST_PREPARING);
+    let time = PREPARING.saturating_add(people.saturating_mul(FOR_EACH));
+    let time = Duration::from_secs(time.min(MOST_PREPARING));
     let ready = async { Ok(addressed(parting).await) };
-    let mut talk = within(PREPARING, ready).await.map_err(broken)??;
+    let mut talk = within(time, ready).await.map_err(broken)??;
     good(&talk.give(source, &parting.load).await.map_err(broken)?)?;
     talk.stream.say("QUIT\r\n");
     let _ = talk.stream.flush().await;
