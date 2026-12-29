@@ -1,7 +1,7 @@
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dist'
 
 export type Page = { proxy: PDFPageProxy; width: number; height: number }
-export type Opened = { document: PDFDocumentProxy; pages: Page[] }
+export type Opened = { document: PDFDocumentProxy | null; pages: Page[] }
 
 let ready: Promise<void> | null = null
 

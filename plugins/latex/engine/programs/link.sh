@@ -28,7 +28,7 @@ xetex() {
   cd "$built/texk/web2c"
   linked xetex "$work/fontconfig.o" "$work/letters.o" xetexdir/xetex-*.o synctexdir/xetex-*.o xetex-*.o libxetex.a \
     "$built/libs/harfbuzz/libharfbuzz.a" "$built/libs/graphite2/libgraphite2.a" "$built"/libs/teckit/libTECkit*.a \
-    "$built/libs/pplib/libpplib.a" libmd5.a lib/lib.a "$search" \
+    libmd5.a lib/lib.a "$search" \
     -sUSE_FREETYPE=1 -sUSE_ICU=1 -sUSE_LIBPNG=1 -sUSE_ZLIB=1 -sINITIAL_MEMORY=64MB
 }
 

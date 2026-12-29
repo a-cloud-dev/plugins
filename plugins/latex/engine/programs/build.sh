@@ -13,6 +13,12 @@ chosen=(--disable-all-pkgs --enable-web2c --enable-pdftex --enable-xetex --enabl
   --disable-ptex --disable-eptex --disable-uptex --disable-euptex --disable-aleph --disable-hitex --disable-web-progs
   --disable-tex --without-x --disable-shared --disable-multiplatform --disable-native-texlive-build)
 
+without_pplib() {
+  local here_=$source_/texk/web2c/xetexdir
+  cp "$here/pdfimage.cpp" "$here_/pdfimage.cpp"
+  sed -i -e 's#^\#include <ppapi.h>#\#define pplib_version "none"#' "$here_/XeTeX_ext.c"
+}
+
 for_this_computer() {
   [ -f "$native/done" ] && return
   cd "$native"
@@ -83,6 +89,7 @@ letters() {
   "$tools/icupkg" -tl -a "$here/icu.txt" -s "$all" new /place/icu/icudt68l.dat
 }
 
+without_pplib
 for_this_computer
 stand_ins
 for_the_browser

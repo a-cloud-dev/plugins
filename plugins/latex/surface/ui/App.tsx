@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { redo, undo } from '@codemirror/commands'
 import { useStore } from '../core/store.ts'
-import { useWords, type Words } from '../core/words.ts'
 import { Editor } from '../editor/Editor.tsx'
 import { View } from '../pdf/View.tsx'
 import { useAround, type Pane, type Side } from './around.ts'
@@ -13,12 +12,7 @@ import { Problems, type Shown } from './Problems.tsx'
 import { Remarks } from './Remarks.tsx'
 import { Tree } from './Tree.tsx'
 
-const PANES: { id: Pane; words: Words }[] = [
-  { id: 'files', words: ['Files', 'Dateien'] },
-  { id: 'text', words: ['Text', 'Text'] },
-  { id: 'page', words: ['Page', 'Seite'] },
-  { id: 'remarks', words: ['Comments', 'Kommentare'] },
-]
+const PANES: Pane[] = ['files', 'text', 'page', 'remarks']
 
 function useBar(): void {
   const { work, runner } = useAround()
@@ -49,7 +43,6 @@ function useKeys(find: () => void): void {
 export function App() {
   const around = useAround()
   const { work, runner } = around
-  const say = useWords()
   const filing = useMemo(() => new Filing(around), [around])
   const [side, setSide] = useState<Side>('files')
   const [pane, setPane] = useState<Pane>('text')
@@ -65,7 +58,13 @@ export function App() {
   )
   useBar()
   useKeys(useMemo(() => () => find(), [find]))
+  useEffect(() => work.surface.send('pane', pane), [work, pane])
   useEffect(() => {
+    const turnTo = (id: Pane) => {
+      if (id === 'page') void runner.show()
+      if (id === 'files' || id === 'remarks') setSide(id)
+      setPane(id)
+    }
     const change = (command: typeof undo) => work.editor && command(work.editor)
     const actions: Record<string, () => void> = {
       typeset: () => void runner.run(),
@@ -83,25 +82,13 @@ export function App() {
     return work.surface.onMessage(({ type, data }) => {
       if (type === 'run') actions[String(data)]?.()
       if (type === 'find') find(String(data))
+      if (type === 'pane') turnTo(PANES.find((one) => one === data) ?? 'text')
     })
   }, [work, runner, find])
   useEffect(() => work.talk.onWanted(() => (setSide('remarks'), setPane('remarks'))), [work])
   const toText = () => setPane('text')
-  const turnTo = (id: Pane) => {
-    if (id === 'page') return look()
-    if (id !== 'text') setSide(id)
-    setPane(id)
-  }
-  const look = () => (setPane('page'), void runner.show())
   return (
     <div className="desk" data-pane={pane} data-side={side ?? 'none'}>
-      <nav className="panes" aria-label={say(['Parts', 'Bereiche'])}>
-        {PANES.map(({ id, words }) => (
-          <button key={id} type="button" className="ac-chip" aria-pressed={pane === id} onClick={() => turnTo(id)}>
-            {say(words)}
-          </button>
-        ))}
-      </nav>
       <aside className="side">
         {side === 'remarks' ? (
           <Remarks onClose={() => (setSide('files'), setPane('text'), work.focus())} onOpen={toText} />
