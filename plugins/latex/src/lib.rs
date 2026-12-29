@@ -8,6 +8,7 @@ mod history;
 mod incoming;
 mod index;
 mod language;
+mod leaving;
 mod notify;
 mod paths;
 mod people;

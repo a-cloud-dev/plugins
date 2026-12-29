@@ -1,3 +1,4 @@
+use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::language::refuse;
@@ -56,12 +57,24 @@ pub fn any(id: Id, need: Role) -> Result<Held> {
 }
 
 pub fn current(id: Id, need: Role) -> Result<Held> {
-    let held = any(id, need)?;
+    let mut held = any(id, need)?;
     if held.project.trashed_at.is_some() && need > Role::View {
         return Err(refuse(
             "The project is in the trash",
             "Das Projekt ist im Papierkorb",
         ));
     }
+    if held.role == Role::Owner && held.project.owner != held.me && need > Role::View {
+        belongs_to(id, &held.me)?;
+        held.project.owner.clone_from(&held.me);
+    }
     Ok(held)
+}
+
+pub fn belongs_to(project: Id, person: &str) -> Result<()> {
+    statement("UPDATE project SET owner = $2 WHERE id = $1")
+        .bind(project)
+        .bind(person.to_owned())
+        .execute()?;
+    acloud::live::changed(Subject::new("project", project))
 }

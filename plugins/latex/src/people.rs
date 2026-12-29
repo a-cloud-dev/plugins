@@ -4,7 +4,7 @@ use acloud::db::statement;
 use acloud::directory::{self, PartyKind};
 use acloud::prelude::*;
 
-use crate::access::Role;
+use crate::access::{Held, Role};
 use crate::language::{pick, refuse};
 use crate::tables::Project;
 
@@ -117,11 +117,12 @@ pub fn find(text: &str) -> Result<Vec<Named>> {
     Ok(found)
 }
 
-pub fn sharing(project: &Project) -> Result<Sharing> {
+pub fn sharing(held: &Held) -> Result<Sharing> {
+    let (project, me) = (&held.project, &held.me);
     let shares = Project::item(project.id).shares()?;
     let grantees: Vec<Grantee> = shares.iter().map(|share| share.grantee.clone()).collect();
     let mut wanted = grantees.clone();
-    wanted.push(Grantee::User(project.owner.clone()));
+    wanted.push(Grantee::User(me.clone()));
     wanted.retain(|one| *one != Grantee::Everyone);
     let names: BTreeMap<String, String> = directory::lookup(&wanted)?
         .into_iter()
@@ -136,7 +137,7 @@ pub fn sharing(project: &Project) -> Result<Sharing> {
         id,
         role,
     };
-    let owner = format!("user:{}", project.owner);
+    let owner = format!("user:{me}");
     let entries = shares
         .iter()
         .filter_map(|share| Some(named(key(&share.grantee)?, Role::of(&share.actions))))
@@ -148,9 +149,10 @@ pub fn sharing(project: &Project) -> Result<Sharing> {
     })
 }
 
-pub fn let_in(project: &Project, id: &str, role: Option<Role>) -> Result<()> {
+pub fn let_in(held: &Held, id: &str, role: Option<Role>) -> Result<()> {
+    let project = &held.project;
     let to = grantee(id)?;
-    if to == Grantee::User(project.owner.clone()) {
+    if to == Grantee::User(held.me.clone()) {
         return Err(refuse(
             "The owner always has access",
             "Die Person, der das Projekt gehört, hat immer Zugriff",

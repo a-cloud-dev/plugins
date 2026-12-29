@@ -17,9 +17,11 @@ pub struct Project {
     pub program: String,
     pub language: String,
     #[index]
+    #[person(stays)]
     pub owner: String,
     pub created_at: Timestamp,
     pub changed_at: Timestamp,
+    #[person(stays)]
     pub changed_by: String,
     pub trashed_at: Option<Timestamp>,
     pub saved: i64,
@@ -91,6 +93,7 @@ pub struct Remark {
     #[index]
     pub parent: Option<Id>,
     pub kind: String,
+    #[person(stays)]
     pub author: String,
     pub body: String,
     pub put: String,
@@ -98,6 +101,7 @@ pub struct Remark {
     pub from_at: i32,
     pub to_at: i32,
     pub state: String,
+    #[person(stays)]
     pub closed_by: Option<String>,
     pub created_at: Timestamp,
     pub changed_at: Option<Timestamp>,
@@ -109,6 +113,7 @@ pub struct Mentioned {
     pub id: Id,
     #[references(Remark, on_delete = cascade)]
     pub remark: Id,
+    #[person(goes)]
     pub person: String,
 }
 
@@ -116,6 +121,7 @@ pub struct Mentioned {
 #[table(unique(person, project))]
 pub struct Shelf {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[references(Project, on_delete = cascade)]
     pub project: Id,
@@ -127,6 +133,7 @@ pub struct Shelf {
 pub struct Habit {
     pub id: Id,
     #[unique]
+    #[person(goes)]
     pub person: String,
     pub is_rich: bool,
 }
@@ -149,6 +156,7 @@ pub struct KeptPdf {
     pub id: Id,
     #[references(Project, on_delete = cascade)]
     pub project: Id,
+    #[person(goes)]
     pub person: String,
     pub file: String,
     pub name: String,

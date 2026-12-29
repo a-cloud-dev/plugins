@@ -73,7 +73,8 @@ pub fn list(text: &str) -> Result<Vec<Listed>> {
     .bind(text.trim().to_owned())
     .bind(MOST_SHOWN)
     .rows()?;
-    let names = Names::of(rows.iter().flat_map(|row| [&row.2, &row.4]))?;
+    let known = rows.iter().flat_map(|row| [&row.2, &row.4]);
+    let names = Names::of(known.chain([&me]))?;
     let shown = rows.into_iter().filter_map(|row| {
         let (id, title, owner, changed_at, changed_by, starred, trashed_at) = row;
         let role = *roles.get(&id.to_string())?;
@@ -81,8 +82,8 @@ pub fn list(text: &str) -> Result<Vec<Listed>> {
         is_shown.then(|| Listed {
             id,
             title,
-            owner: names.name(&owner),
-            is_mine: owner == me,
+            owner: names.name(if role == Role::Owner { &me } else { &owner }),
+            is_mine: role == Role::Owner,
             role,
             starred,
             changed_at,

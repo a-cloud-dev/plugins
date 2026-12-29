@@ -125,9 +125,7 @@ mod handlers {
             .filter_map(|entry| entry.blob.clone())
             .collect();
         let is_asked = held.role == Role::Owner && wants("sharing");
-        let sharing = is_asked
-            .then(|| people::sharing(&held.project))
-            .transpose()?;
+        let sharing = is_asked.then(|| people::sharing(&held)).transpose()?;
         let kept_pdf = drive::kept(&held)?;
         let mut answer = show(&Desk {
             id,
@@ -279,7 +277,7 @@ mod handlers {
 
     #[put("/projects/{id}/sharing")]
     fn share(id: Id, input: Json<ShareInput>) -> Result<Answer> {
-        people::let_in(&any(id, Role::Owner)?.project, &input.id, input.role)?;
+        people::let_in(&any(id, Role::Owner)?, &input.id, input.role)?;
         Ok(done())
     }
 
