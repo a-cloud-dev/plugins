@@ -10,6 +10,7 @@ use crate::frame::Frame;
 use crate::home::{self, Recent, Row, shown};
 use crate::language::refuse;
 use crate::names::{Names, PersonRef};
+use crate::part::Turn;
 use crate::tables::Follow;
 use crate::tasks::{self, TaskFilter, TaskRow};
 use crate::wanted::when;
@@ -48,15 +49,23 @@ pub fn overview(access: &Access, show: &str) -> Result<Home> {
     };
     Ok(Home {
         frame: Frame::plain(access)?,
-        tasks: when("tasks", || tasks::list(access, &TaskFilter::default(), 6))?,
-        visited: when("visited", || home::visited(access, 6))?,
-        starred: when("starred", || home::starred(access, 9))?,
+        tasks: when("tasks", || {
+            tasks::list(access, &TaskFilter::default(), Turn::first(6))
+        })?,
+        visited: when("visited", || {
+            home::shown(home::visited(access, Turn::first(6))?)
+        })?,
+        starred: when("starred", || {
+            home::shown(home::starred(access, Turn::first(9))?)
+        })?,
         show: show.to_owned(),
         feed,
         followed,
         daily: digest::is_on(access.me())?,
         begun: home::is_begun(access)?,
-        drafts: when("drafts", || home::drafts(access, 9))?,
+        drafts: when("drafts", || {
+            home::shown(home::drafts(access, Turn::first(9))?)
+        })?,
         me: access.me().to_owned(),
     })
 }
@@ -64,7 +73,7 @@ pub fn overview(access: &Access, show: &str) -> Result<Home> {
 fn by_followed(access: &Access) -> Result<Vec<Recent>> {
     let rows: Vec<Row> = access
         .ask(crate::visible!(
-            "SELECT p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor
+            "SELECT p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor, 0::bigint
              FROM wiki_page p JOIN space s ON s.id = p.space
              WHERE p.state = 'current' AND p.published IS NOT NULL AND s.archived_at IS NULL
                AND p.edited_at > $6 AND p.editor IN (SELECT f.other FROM follow f WHERE f.person = $1)
@@ -86,7 +95,7 @@ fn popular(access: &Access) -> Result<Vec<Recent>> {
             "lively AS MATERIALIZED (
                  SELECT page, person FROM reaction WHERE created_at > $6
                  UNION SELECT page, author FROM comment WHERE created_at > $6 AND origin IS NULL AND deleted_at IS NULL)
-             SELECT p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor
+             SELECT p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor, 0::bigint
              FROM lively JOIN wiki_page p ON p.id = lively.page JOIN space s ON s.id = p.space
              WHERE p.state = 'current' AND p.published IS NOT NULL AND s.archived_at IS NULL
                AND lively.person <> p.owner AND ",

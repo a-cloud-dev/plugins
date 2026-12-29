@@ -4,7 +4,7 @@ import type { Query } from './types.ts'
 
 const LONGEST = 200
 
-export function useSearch(query: Query | undefined, mayWrite: boolean) {
+export function useSearch(query: Query | undefined, mayWrite: boolean, leave: (path: string) => void) {
   const t = useT()
   const visit = useVisit()
   const find = (typed: string) => listPath({ ...query, q: typed.slice(0, LONGEST), page: 0 })
@@ -17,8 +17,8 @@ export function useSearch(query: Query | undefined, mayWrite: boolean) {
   }
   return {
     search: { placeholder: t('search'), value: (query?.q ?? '').slice(0, LONGEST), commands: mayWrite ? commands : [] },
-    onSearch: (typed: string) => void visit('get', find(typed)),
+    onSearch: (typed: string) => leave(find(typed)),
     onSearchChange: follow,
-    onCommand: (path: string) => void visit('get', path),
+    onCommand: leave,
   }
 }

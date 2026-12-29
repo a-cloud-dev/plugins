@@ -1,18 +1,17 @@
-import { AppHeader, Hotkey, NavAction, NavItem, NavSection, Page, Toast, useNarrow, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { AppHeader, Hotkey, NavAction, NavItem, NavSection, Page, Toast, useNarrow, useState, useFormat, useT, useVisit, type IconName } from '@a-cloud/ui'
 import { didText } from '../parts/EventList.tsx'
 import type { Act } from './act.ts'
 import { asHex } from './colours.ts'
-import { fill } from './format.ts'
 import { NameDialog } from './NameDialog.tsx'
+import { useLeave } from './leave.tsx'
 import { listPath, withQuery } from './paths.ts'
 import { useSearch } from './search.ts'
 import { useUndoShown } from './undo.ts'
-import { Unsaved } from './unsaved.tsx'
 import { bookTitle, canWrite, type FrameData, type Query } from './types.ts'
 
 export type Place = 'all' | 'starred' | 'hidden' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
 type Children = Parameters<typeof Page>[0]['children']
-type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; quiet?: boolean; above?: { label: string; to: string }; query?: Query; actions?: Children; children?: Children }
+type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; quiet?: boolean; unsaved?: boolean; above?: { label: string; to: string }; query?: Query; actions?: Children; children?: Children }
 
 const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
   { at: 'merge', icon: 'copy', to: '/merge', key: 'nav.merge' },
@@ -41,10 +40,9 @@ function LabelNav({ frame, at, chosen, onNew }: Pick<Props, 'frame' | 'at' | 'ch
   )
 }
 
-function Keys({ frame }: { frame: FrameData }) {
+function Keys({ frame, leave }: { frame: FrameData; leave: (path: string) => void }) {
   const t = useT()
-  const visit = useVisit()
-  const go = (path: string) => () => void visit('get', path)
+  const go = (path: string) => () => leave(path)
   return (
     <>
       {frame.books.some(canWrite) ? <Hotkey keys="c" label={t('person.new')} onPress={go('/new')} /> : null}
@@ -60,37 +58,38 @@ const QUIET: Place[] = ['exchange', 'books', 'history']
 
 function Told({ frame, act, here, quiet }: { frame: FrameData; act: Act; here: string; quiet: boolean }) {
   const t = useT()
+  const format = useFormat()
   const visit = useVisit()
   const { undo } = frame
   const shown = useUndoShown(undo?.step ?? '', here)
   const said = act.message === '' ? null : <Toast message={act.message} action={act.again && t('again')} onAction={act.again} />
   if (!undo || quiet) return said
   const back = async () => {
-    const done = await act.tell<{ restored: number; skipped: number }>('/undo', { step: undo.step }, ({ skipped }) => (skipped > 0 ? fill(t('undo.some'), { n: skipped }) : t('undo.done')))
+    const done = await act.tell<{ restored: number; skipped: number }>('/undo', { step: undo.step }, ({ skipped }) => (skipped > 0 ? format.fill('undo.some', { n: skipped }) : t('undo.done')))
     if (done) await visit('get', undo.action === 'created' && here.startsWith('/c/') ? '/' : here)
   }
   return (
     <>
-      {said ?? (shown ? <Toast key={undo.step} message={didText(t, undo)} action={t('undo')} onAction={() => void back()} /> : null)}
+      {said ?? (shown ? <Toast key={undo.step} message={didText(t, format, undo)} action={t('undo')} onAction={() => void back()} /> : null)}
       <Hotkey keys="z" label={t('undo')} onPress={() => void back()} />
     </>
   )
 }
 
-export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, above, query, actions, children }: Props) {
+export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, unsaved, above, query, actions, children }: Props) {
   const t = useT()
-  const visit = useVisit()
+  const { leave, question } = useLeave(unsaved)
   const isPhone = useNarrow()
   const tools = isPhone ? [...TOOLS, SETTINGS] : TOOLS
   const canStart = frame.books.some(canWrite) && (!isPhone || LISTS.includes(at))
   const [naming, setNaming] = useState(false)
   act.place.current = here
-  const search = useSearch(query, frame.books.some(canWrite))
+  const search = useSearch(query, frame.books.some(canWrite), leave)
   const start = withQuery('/new', at === 'label' ? { label: chosen } : at === 'book' ? { book: chosen } : {})
   return (
-    <Page title={title} width={readable ? 'readable' : 'full'} heading="page" settings="/books" {...search}>
-      <AppHeader title={heading} actions={actions} back={above?.label} onBack={above ? () => void visit('get', above.to) : undefined} />
-      {canStart ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
+    <Page title={title} width={readable ? 'readable' : 'full'} heading="page" settings="/books" unsaved={unsaved} {...search}>
+      <AppHeader title={heading} actions={actions} back={above?.label} onBack={above ? () => leave(above.to) : undefined} />
+      {canStart ? <NavAction label={t('person.new')} icon="plus" onPress={() => leave(start)} /> : null}
       <NavSection>
         <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} count={frame.total} />
         <NavItem label={t('nav.starred')} icon="star" to="/?view=starred" active={at === 'starred'} />
@@ -111,10 +110,10 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
         ))}
       </NavSection>
       {naming ? <NewLabel frame={frame} act={act} onClose={() => setNaming(false)} /> : null}
-      <Unsaved here={here} />
       <Told frame={frame} act={act} here={here} quiet={quiet || QUIET.includes(at) || (at === 'person' && frame.undo?.count !== 1)} />
       {children}
-      <Keys frame={frame} />
+      <Keys frame={frame} leave={leave} />
+      {question}
     </Page>
   )
 }

@@ -11,6 +11,7 @@ pub mod tools {
     use crate::inputs::DraftInput;
     use crate::language::refuse;
     use crate::pages::{self, PageInput};
+    use crate::part::Turn;
     use crate::search::{self, Filter};
     use crate::tasks::{self, TaskFilter};
     use crate::transfer::alone;
@@ -105,7 +106,11 @@ pub mod tools {
         )
     )]
     fn list_wiki_tasks() -> Result<Outcome> {
-        let found = tasks::list(&Access::load()?, &TaskFilter::default(), MOST_TASKS)?;
+        let found = tasks::list(
+            &Access::load()?,
+            &TaskFilter::default(),
+            Turn::first(MOST_TASKS),
+        )?;
         let lines = found.iter().map(|task| {
             let due = task.due.as_deref().unwrap_or("-");
             format!("{due} {} ({}, page {})", task.text, task.title, task.page)

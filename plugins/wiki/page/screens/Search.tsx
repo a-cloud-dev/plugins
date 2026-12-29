@@ -1,6 +1,7 @@
-import { AppHeader, Button, Empty, List, ListItem, Row, Select, Text, ToggleChip, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, ListItem, Row, Select, Text, ToggleChip, useEffect, useFormat, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import { useAct, useAsk } from '../shared/act.ts'
-import { fill, named, when, wordsOf } from '../shared/format.ts'
+import { addressOf } from '../shared/filter.ts'
+import { named, wordsOf } from '../shared/format.ts'
 import { Frame, Loading } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
 
@@ -18,10 +19,7 @@ const joined = (chosen: string, value: string): string => (value === '' ? '' : [
 const without = (chosen: string, value: string): string => parts(chosen).filter((one) => one !== value).join(',')
 const left = (chosen: string, options: Option[]): Option[] => options.filter((option) => !parts(chosen).includes(option.value))
 
-const address = (filter: Filter, path = '/search'): string => {
-  const set = Object.entries(filter).filter(([, value]) => value !== '')
-  return `${path}?${set.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')}`
-}
+const address = (filter: Filter, path = '/search'): string => addressOf(path, filter)
 
 export const withForms = (hits: Hit[], more: Hit[]): Hit[] => {
   const pages = hits.filter((hit) => hit.comment === null)
@@ -36,6 +34,7 @@ const beside = (hit: Hit, t: ReturnType<typeof useT>) => {
 
 export function Search({ frame, filter, place, hits, few, more, labels, editors }: SearchData) {
   const t = useT()
+  const { fill, when } = useFormat()
   const act = useAct()
   const visit = useVisit()
   const { ask, failed } = useAsk()
@@ -87,7 +86,7 @@ export function Search({ frame, filter, place, hits, few, more, labels, editors 
       <Row gap={2} wrap>
         <Select label={t('nav.space')} compact value={asked.space} onChange={(space) => change({ space })} options={[{ value: '', label: t('search.space.all') }, ...spaces]} />
         <Select label={t('labels')} compact value="" onChange={(label) => change({ label: joined(asked.label, label) })} options={[{ value: '', label: t(asked.label === '' ? 'search.label.all' : 'search.label.more') }, ...left(asked.label, labels.map((value) => ({ value, label: value })))]} />
-        <Select label={t('search.date')} compact value={asked.days} onChange={(days) => change({ days })} options={[{ value: '', label: t('search.date.all') }, ...DAYS.map((value) => ({ value, label: value === '1' ? t('search.today') : fill(t('search.lastDays'), { n: value }) }))]} />
+        <Select label={t('search.date')} compact value={asked.days} onChange={(days) => change({ days })} options={[{ value: '', label: t('search.date.all') }, ...DAYS.map((value) => ({ value, label: value === '1' ? t('search.today') : fill('search.lastDays', { n: value }) }))]} />
         <Select label={t('search.editor')} compact value="" onChange={(author) => change({ author: joined(asked.author, author) })} options={[{ value: '', label: t(asked.author === '' ? 'search.editor.all' : 'search.editor.more') }, ...left(asked.author, people)]} />
         <Select label={t('search.kind')} compact value={asked.kind} onChange={(kind) => change({ kind })} options={[{ value: '', label: t('search.kind.all') }, { value: 'page', label: t('search.kind.page') }, { value: 'post', label: t('search.kind.post') }, { value: 'comment', label: t('search.kind.comment') }, { value: 'file', label: t('search.kind.file') }]} />
         {parts(asked.label).map((label) => (
@@ -96,7 +95,7 @@ export function Search({ frame, filter, place, hits, few, more, labels, editors 
         {parts(asked.author).map((id) => (
           <ToggleChip key={id} label={people.find((one) => one.value === id)?.label ?? '?'} pressed onChange={() => change({ author: without(asked.author, id) })} />
         ))}
-        {place && asked.under !== '' ? <ToggleChip label={fill(t('search.under'), { title: place.title || t('untitled') })} pressed onChange={() => change({ under: '' })} /> : null}
+        {place && asked.under !== '' ? <ToggleChip label={fill('search.under', { title: place.title || t('untitled') })} pressed onChange={() => change({ under: '' })} /> : null}
         <ToggleChip label={t('search.titles')} pressed={asked.titles !== ''} onChange={(on) => change({ titles: on ? 'yes' : '' })} />
       </Row>
       {blank ? (
@@ -114,7 +113,7 @@ export function Search({ frame, filter, place, hits, few, more, labels, editors 
               description={[hit.space, hit.file ?? '', hit.excerpt].filter(Boolean).join(' · ')}
               marked={words}
               leading={beside(hit, t)}
-              meta={hit.edited_at ? when(t, hit.edited_at) : undefined}
+              meta={hit.edited_at ? when(hit.edited_at) : undefined}
               oneLine
               trailing={hit.editor ? [{ kind: 'avatar', name: hit.editor, hideOnNarrow: true }] : undefined}
               to={`/pages/${hit.id}${hit.comment === null ? '' : '?comments=true'}`}

@@ -53,11 +53,11 @@ mod handlers {
     #[get("/tasks", read_only)]
     fn all_tasks(filter: Query<TaskFilter>) -> Result<Answer> {
         let access = Access::load()?;
-        let (tasks, more) = tasks::screen(&access, &filter)?;
+        let (tasks, part) = tasks::screen(&access, &filter)?;
         show(&views::Tasks {
             frame: Frame::plain(&access)?,
             tasks,
-            more,
+            part,
             people: when("people", || tasks::people(&access))?,
             authors: when("authors", || tasks::authors(&access))?,
             labels: when("labels", || social::known_labels(&access, None))?,
@@ -127,16 +127,15 @@ mod handlers {
     }
 
     #[get("/spaces/{key}/blog", read_only)]
-    fn space_blog(key: String, query: Query<Older>) -> Result<Answer> {
+    fn space_blog(key: String, query: Query<Turned>) -> Result<Answer> {
         let access = Access::load()?;
         let space = frame::by_key(&access, &key)?;
-        let (posts, has_more) = blog::list(&access, space.id, query.older)?;
+        let (posts, part) = blog::list(&access, space.id, &query.page)?;
         let answer = show(&views::Blog {
             drafts: blog::drafts(&access, space.id)?,
-            older: query.older,
             frame: Frame::in_space(&access, &space)?,
             posts,
-            has_more,
+            part,
         })?;
         Ok(crate::live::with_blog(answer, space.id))
     }

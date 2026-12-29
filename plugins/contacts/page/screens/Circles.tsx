@@ -1,13 +1,11 @@
-import { Button, Empty, List, ListItem, Section, SelectionBar, Table, Text, useState, useT } from '@a-cloud/ui'
+import { Button, Empty, List, ListItem, Section, SelectionBar, Table, Text, useState, useFormat, useT } from '@a-cloud/ui'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { count, fill, link, short, when, type Texts } from '../shared/format.ts'
+import { link, short, type Texts } from '../shared/format.ts'
 import { face, mailPath } from '../shared/people.ts'
 import { canWrite, type Circle, type FrameData, type Mailed } from '../shared/types.ts'
 
 type CircleData = { frame: FrameData; circle: Circle }
-
-const mails = (t: Texts, amount: number): string => (amount === 1 ? t('mails.one') : fill(t('mails'), { n: count(t, amount) }))
 
 const nameOf = (one: Mailed): string => short(one.name || one.address, 200)
 
@@ -20,6 +18,7 @@ function Nobody({ body }: { body: string }) {
 
 export function Often({ frame, circle }: CircleData) {
   const t = useT()
+  const { many, when } = useFormat()
   const act = useAct()
   return (
     <Frame title={t('nav.often')} frame={frame} at="often" act={act} here="/often" readable>
@@ -32,7 +31,7 @@ export function Often({ frame, circle }: CircleData) {
               key={one.address}
               title={nameOf(one)}
               description={one.address}
-              meta={`${mails(t, one.count)} · ${when(t, one.last)}`}
+              meta={`${many('mails', one.count)} · ${when(one.last)}`}
               leading={[face(one.contact, one.photo, nameOf(one))]}
               to={`/c/${one.contact}`}
               copy={one.address}
@@ -73,6 +72,7 @@ function Suggested({ people, act }: { people: Mailed[]; act: Act }) {
 
 export function Others({ frame, circle }: CircleData) {
   const t = useT()
+  const { many, when } = useFormat()
   const act = useAct()
   const [chosen, choose] = useState<string[]>([])
   const mayWrite = frame.books.some(canWrite)
@@ -83,7 +83,7 @@ export function Others({ frame, circle }: CircleData) {
   const suited = circle.people.filter((one) => one.suits !== null)
   const rows = circle.people.filter((one) => one.suits === null).map((one) => ({
     id: keyOf(one),
-    cells: [[{ kind: 'avatar' as const, name: short(nameOf(one), 100) }, { kind: 'text' as const, text: nameOf(one) }], [{ kind: 'text' as const, text: short(one.address, 200), to: link(mailPath(one.address)) }], `${mails(t, one.count)} · ${when(t, one.last)}`],
+    cells: [[{ kind: 'avatar' as const, name: short(nameOf(one), 100) }, { kind: 'text' as const, text: nameOf(one) }], [{ kind: 'text' as const, text: short(one.address, 200), to: link(mailPath(one.address)) }], `${many('mails', one.count)} · ${when(one.last)}`],
     actions: mayWrite ? [{ id: 'save', icon: 'plus' as const, label: t('others.save') }] : undefined,
   }))
   const columns = [

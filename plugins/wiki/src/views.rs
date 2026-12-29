@@ -17,6 +17,7 @@ use crate::frame::{Frame, SpaceView};
 use crate::grants::GrantRow;
 use crate::home::{self, Recent};
 use crate::names::{Names, PersonRef};
+use crate::part::Part;
 use crate::removal::Removed;
 use crate::search::{Filter, Hit};
 use crate::social::{self, ReactionRow};
@@ -38,7 +39,7 @@ pub struct Tasks {
     pub frame: Frame,
     pub filter: TaskFilter,
     pub tasks: Vec<TaskRow>,
-    pub more: bool,
+    pub part: Option<Part>,
     pub people: Vec<PersonRef>,
     pub authors: Vec<PersonRef>,
     pub labels: Vec<String>,
@@ -163,8 +164,7 @@ pub struct Blog {
     pub frame: Frame,
     pub drafts: Vec<Post>,
     pub posts: Vec<Post>,
-    pub older: i64,
-    pub has_more: bool,
+    pub part: Option<Part>,
 }
 
 #[acloud::view]

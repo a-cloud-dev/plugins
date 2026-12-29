@@ -1,24 +1,25 @@
-import { AppHeader, Button, Empty, List, Row, Select, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Empty, List, Row, Select, useT, useVisit } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
 import { asDay } from '../shared/clock.ts'
+import { addressOf } from '../shared/filter.ts'
 import { named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { turning, type Part } from '../shared/part.ts'
 import { TaskItem } from '../shared/TaskItem.tsx'
 import type { FrameData, Person, TaskRow } from '../shared/types.ts'
 
-type Filter = { who: string; space: string; done: string; label: string; author: string; due: string; day: string; most: string; below: string }
+type Filter = { who: string; space: string; done: string; label: string; author: string; due: string; day: string; page: string; below: string }
 
 const DUE = ['late', 'today', 'week', 'none']
-export type TasksData = { frame: FrameData; filter: Filter; tasks: TaskRow[]; more: boolean; people: Person[]; authors: Person[]; labels: string[] }
+export type TasksData = { frame: FrameData; filter: Filter; tasks: TaskRow[]; part: Part | null; people: Person[]; authors: Person[]; labels: string[] }
 
-export function Tasks({ frame, filter, tasks, more, people, authors, labels }: TasksData) {
+export function Tasks({ frame, filter, tasks, part, people, authors, labels }: TasksData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
   const change = (changes: Partial<Filter>) => {
-    const next = { ...filter, most: '', ...changes }
-    const set = Object.entries({ ...next, day: next.due === '' ? '' : asDay(new Date()) }).filter(([, value]) => value !== '')
-    void visit('get', `/tasks?${set.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')}`)
+    const next = { ...filter, page: '', ...changes }
+    void visit('get', addressOf('/tasks', { ...next, day: next.due === '' ? '' : asDay(new Date()) }))
   }
   const mine = filter.who === ''
   const narrow = [filter.space, filter.label, filter.author, filter.due].some((value) => value !== '')
@@ -37,17 +38,12 @@ export function Tasks({ frame, filter, tasks, more, people, authors, labels }: T
       {tasks.length === 0 ? (
         <Empty icon="checklist" title={t(narrow ? 'tasks.filtered' : filter.done === '' ? 'tasks.empty' : 'tasks.none')} body={!narrow && filter.done === '' && mine ? t('tasks.empty.body') : undefined} />
       ) : (
-        <List label={t('nav.tasks')}>
+        <List label={t('nav.tasks')} {...turning(part, (page) => change({ page }))}>
           {tasks.map((task) => (
             <TaskItem key={task.id} task={task} named={!mine} act={act} />
           ))}
         </List>
       )}
-      {more ? (
-        <Row gap={2}>
-          <Button onPress={() => change({ most: String(tasks.length + 200) })}>{t('search.more')}</Button>
-        </Row>
-      ) : null}
     </Frame>
   )
 }

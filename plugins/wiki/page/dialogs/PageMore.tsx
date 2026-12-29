@@ -1,7 +1,6 @@
-import { Dialog, List, ListItem, Section, Stack, Switch, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { Dialog, List, ListItem, Section, Stack, Switch, useFormat, useT, useVisit, type IconName } from '@a-cloud/ui'
 import type { Tool } from '../page/Header.tsx'
 import type { Act } from '../shared/act.ts'
-import { fill } from '../shared/format.ts'
 import { setShortcut } from '../shared/Shortcuts.tsx'
 import type { FrameData, PageInfo } from '../shared/types.ts'
 
@@ -28,12 +27,13 @@ function Rows({ title, rows, children }: { title: string; rows: (Row | false)[];
 
 export function PageMore({ page, frame, act, canEdit, wide, onWide, onTool, onClose }: Props) {
   const t = useT()
+  const { fill } = useFormat()
   const visit = useVisit()
   const isPage = !frame.post
   const isShortcut = frame.shortcuts.some((one) => one.page === page.id)
   const mayHandOver = page.me.id === page.owner.id || page.role === 'admin'
-  const follow = (on: boolean) => void act.run('put', `/following/${page.owner.id}`, { on }, fill(t(`follow.${on ? 'on' : 'off'}`), { name: page.owner.name }))
-  const makeHome = () => void act.run('put', `/pages/${page.id}/home`, {}, t('page.home.done')).then(onClose)
+  const follow = (on: boolean) => void act.run('put', `/following/${page.owner.id}`, { on }, { done: fill(`follow.${on ? 'on' : 'off'}`, { name: page.owner.name }) })
+  const makeHome = () => void act.run('put', `/pages/${page.id}/home`, {}, { done: t('page.home.done') }).then(onClose)
   const { space } = frame
   return (
     <Dialog title={t('page.settings')} open onClose={onClose}>
@@ -43,7 +43,6 @@ export function PageMore({ page, frame, act, canEdit, wide, onWide, onTool, onCl
             title={t('more.page')}
             rows={[
               { id: 'look', label: t('page.look'), icon: 'star', onPress: () => onTool('look') },
-              { id: 'attach', label: t('attach.add'), icon: 'paperclip', onPress: () => onTool('attach') },
               page.posted_at !== null && { id: 'day', label: t('blog.day'), icon: 'calendar', onPress: () => onTool('day') },
               page.published && isPage && mayHandOver && { id: 'owner', label: t('owner.title'), icon: 'people', onPress: () => onTool('owner') },
               page.published && { id: 'watchers', label: t('watchers.title'), icon: 'bell', onPress: () => onTool('watchers') },
@@ -64,7 +63,7 @@ export function PageMore({ page, frame, act, canEdit, wide, onWide, onTool, onCl
         ) : null}
         <Rows title={t('more.you')} rows={[isPage && { id: 'below', label: t('search.below'), icon: 'search', onPress: () => void visit('get', `/search?under=${page.id}`) }]}>
           <Switch label={t('page.wide')} checked={wide} onChange={onWide} />
-          {page.following === null ? null : <Switch label={fill(t('page.follow'), { name: page.owner.name })} checked={page.following} onChange={follow} />}
+          {page.following === null ? null : <Switch label={fill('page.follow', { name: page.owner.name })} checked={page.following} onChange={follow} />}
         </Rows>
       </Stack>
     </Dialog>

@@ -1,5 +1,4 @@
-import { Button, Row, Text, useState, useT } from '@a-cloud/ui'
-import { fill } from '../shared/format.ts'
+import { Button, Row, Text, useState, useFormat, useT } from '@a-cloud/ui'
 
 const AT_ONCE = 50
 
@@ -23,12 +22,13 @@ type Props = { label: string; total: number; part: ReturnType<typeof usePart> }
 
 export function PartRow({ label, total, part }: Props) {
   const t = useT()
+  const { fill } = useFormat()
   if (total <= AT_ONCE) return null
   const { start, go } = part
   const end = Math.min(start + AT_ONCE, total)
   return (
     <Row gap={2} wrap>
-      <Text tone="muted">{fill(t('part'), { label, from: start + 1, to: end, n: total })}</Text>
+      <Text tone="muted">{fill('part', { label, from: start + 1, to: end, n: total })}</Text>
       <Button variant="text" disabled={start === 0} onPress={() => go(-1)}>
         {t('previous')}
       </Button>

@@ -1,7 +1,7 @@
-import { Button, Callout, Row, Section, Stack, StatusChip, Tag, Text, TextField, useRemember, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Callout, Row, Section, Stack, StatusChip, Tag, Text, TextField, useState, useFormat, useT, useVisit } from '@a-cloud/ui'
 import { LabelTicks } from './LabelTicks.tsx'
 import type { Act } from '../shared/act.ts'
-import { fill, fits, short } from '../shared/format.ts'
+import { fits, short } from '../shared/format.ts'
 import { split } from '../shared/labels.ts'
 import type { Fields, FrameData, Person } from '../shared/types.ts'
 
@@ -28,10 +28,11 @@ export function Labels({ frame, person, act }: Props) {
 
 function NoteClash({ theirs, onMine, onTheirs }: { theirs: string; onMine: () => void; onTheirs: () => void }) {
   const t = useT()
+  const { fill } = useFormat()
   return (
     <Callout tone="warning" title={t('clash')}>
       <Stack gap={2}>
-        <Text>{fill(t('clash.theirs'), { text: short(theirs, 19_000) })}</Text>
+        <Text>{fill('clash.theirs', { text: short(theirs, 19_000) })}</Text>
         <Row gap={2} wrap>
           <Button onPress={onMine}>{t('clash.mine')}</Button>
           <Button variant="text" onPress={onTheirs}>
@@ -43,28 +44,14 @@ function NoteClash({ theirs, onMine, onTheirs }: { theirs: string; onMine: () =>
   )
 }
 
-type Note = { person: number; before: string; text: string }
-
-const MOST_REMEMBERED = 40_000
-
-function useNote({ id, can_write }: Person) {
-  const [remembered, remember] = useRemember<string>('', 'note')
-  const earlier = remembered === '' ? null : (JSON.parse(remembered) as Note)
-  const [note, setNote] = useState<Note | null>(can_write && earlier?.person === id ? earlier : null)
-  const put = (next: Note | null) => {
-    setNote(next)
-    const text = next === null || next.text === next.before ? '' : JSON.stringify(next)
-    remember(text.length > MOST_REMEMBERED ? '' : text)
-  }
-  return { note, put }
-}
+type Note = { before: string; text: string }
 
 export function Notes({ person, act }: Omit<Props, 'frame'>) {
   const t = useT()
-  const { note, put } = useNote(person)
+  const [note, put] = useState<Note | null>(null)
   const { notes } = person.fields
   const visit = useVisit()
-  const start = () => put({ person: person.id, before: notes, text: notes })
+  const start = () => put({ before: notes, text: notes })
   const stop = () => put(null)
   if (note === null && notes === '')
     return person.can_write ? (

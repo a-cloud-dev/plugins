@@ -6,6 +6,7 @@ use acloud::shell::AgendaEntry;
 
 use crate::access::Access;
 use crate::names::Names;
+use crate::part::Turn;
 use crate::tables::Space;
 use crate::versions::RESTORED;
 
@@ -23,7 +24,16 @@ pub struct Recent {
     pub summary: String,
 }
 
-pub type Row = (Id, String, String, String, Id, Timestamp, Option<String>);
+pub type Row = (
+    Id,
+    String,
+    String,
+    String,
+    Id,
+    Timestamp,
+    Option<String>,
+    i64,
+);
 type News = (
     Id,
     String,
@@ -57,18 +67,18 @@ pub fn shown(rows: Vec<Row>) -> Result<Vec<Recent>> {
     Ok(shown.collect())
 }
 
-pub fn visited(access: &Access, limit: i64) -> Result<Vec<Recent>> {
-    let rows = access
+pub fn visited(access: &Access, turn: Turn) -> Result<Vec<Row>> {
+    access
         .ask(crate::visible!(
-            "SELECT p.id, p.title, p.emoji, s.name, s.id, v.visited_at, p.editor
+            "SELECT p.id, p.title, p.emoji, s.name, s.id, v.visited_at, p.editor, count(*) OVER ()
              FROM visit v JOIN wiki_page p ON p.id = v.page JOIN space s ON s.id = p.space
              WHERE v.person = $1 AND p.state = 'current' AND ",
             crate::may_see!(),
-            " ORDER BY v.visited_at DESC LIMIT $5"
+            " ORDER BY v.visited_at DESC LIMIT $5 OFFSET $6"
         ))
-        .bind(limit)
-        .rows()?;
-    shown(rows)
+        .bind(turn.size)
+        .bind(turn.skip())
+        .rows()
 }
 
 pub fn news(access: &Access, limit: i64) -> Result<Vec<Recent>> {
@@ -113,7 +123,7 @@ pub fn news(access: &Access, limit: i64) -> Result<Vec<Recent>> {
 pub fn changed(access: &Access, space: Id, without: Id, limit: i64) -> Result<Vec<Recent>> {
     let rows = access
         .ask(crate::visible!(
-            "SELECT p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor
+            "SELECT p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor, 0::bigint
              FROM wiki_page p JOIN space s ON s.id = p.space
              WHERE p.space = $6 AND p.id <> $7 AND p.state = 'current' AND p.published IS NOT NULL AND ",
             crate::may_see!(),
@@ -163,33 +173,33 @@ pub fn is_begun(access: &Access) -> Result<bool> {
     Ok(found.is_some_and(|(begun,)| begun))
 }
 
-pub fn starred(access: &Access, limit: i64) -> Result<Vec<Recent>> {
-    let rows = access
+pub fn starred(access: &Access, turn: Turn) -> Result<Vec<Row>> {
+    access
         .ask(crate::visible!(
-            "SELECT p.id, p.title, p.emoji, s.name, s.id, m.created_at, p.editor
+            "SELECT p.id, p.title, p.emoji, s.name, s.id, m.created_at, p.editor, count(*) OVER ()
              FROM page_mark m JOIN wiki_page p ON p.id = m.page JOIN space s ON s.id = p.space
              WHERE m.person = $1 AND m.kind = 'star' AND p.state = 'current' AND ",
             crate::may_see!(),
-            " ORDER BY m.created_at DESC LIMIT $5"
+            " ORDER BY m.created_at DESC LIMIT $5 OFFSET $6"
         ))
-        .bind(limit)
-        .rows()?;
-    shown(rows)
+        .bind(turn.size)
+        .bind(turn.skip())
+        .rows()
 }
 
-pub fn drafts(access: &Access, limit: i64) -> Result<Vec<Recent>> {
-    let rows = access
+pub fn drafts(access: &Access, turn: Turn) -> Result<Vec<Row>> {
+    access
         .ask(crate::visible!(
-            "SELECT p.id, d.title, p.emoji, s.name, s.id, d.updated_at, p.editor
+            "SELECT p.id, d.title, p.emoji, s.name, s.id, d.updated_at, p.editor, count(*) OVER ()
              FROM draft d JOIN wiki_page p ON p.id = d.page JOIN space s ON s.id = p.space
              WHERE (d.person = $1 OR (d.person = '' AND d.writers @> to_jsonb($1::text)))
                AND d.discarded_at IS NULL AND p.state = 'current' AND ",
             crate::may_see!(),
-            " ORDER BY d.updated_at DESC LIMIT $5"
+            " ORDER BY d.updated_at DESC LIMIT $5 OFFSET $6"
         ))
-        .bind(limit)
-        .rows()?;
-    shown(rows)
+        .bind(turn.size)
+        .bind(turn.skip())
+        .rows()
 }
 
 pub fn agenda(start: Timestamp, end: Timestamp, limit: u32) -> Result<Vec<AgendaEntry>> {

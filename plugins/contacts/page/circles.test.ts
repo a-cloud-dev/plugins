@@ -60,3 +60,11 @@ test('a suggestion with two names warns, and all at once leaves it out', async (
   expect(buttons(page)).toContain('Merge all 2')
   expect(buttons(await open(1)).filter((label) => label.startsWith('Merge all'))).toEqual([])
 })
+
+test('an opened pair says on a phone in full why both are suggested', async () => {
+  const member = (id: number, name: string) => ({ id, name, email: '', phone: '', company: '', book: 'Contacts', photo: false, fields: NOTHING })
+  const group = { sure: false, reason: 'e', shared: 'a.whole.family@example.org', members: [member(1, 'Bob Smith'), member(2, 'Ann Smith')], result: NOTHING }
+  const page = await openPage({ view: 'Merge', narrow: true, data: JSON.parse(JSON.stringify({ frame, suggestions: { groups: [group], total: 1, sure: 0, page: 0, pages: 1, dismissed: false } })) })
+  await page.press(page.find('ListItem'))
+  expect(page.all('Text').map((one) => one.children.join(''))).toContain('Same email: a.whole.family@example.org')
+})

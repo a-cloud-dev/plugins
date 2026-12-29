@@ -83,19 +83,8 @@ test('a note begun before somebody else wrote is never saved over theirs', async
   expect(saved().at(-1)?.data).toMatchObject({ patch: { notes: 'mine' } })
 })
 
-test('a note that was begun is there again after the page was loaded anew, on its own contact only', async () => {
-  const note = JSON.stringify({ person: 1, before: '', text: 'Plays the vio' })
-  const at = (id: number, notes = '') => openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, id, fields: { ...fields, notes } } })), remembered: { note } })
-  const page = await at(1)
-  expect(page.find('TextField', 'Notes').props.value).toBe('Plays the vio')
-  await page.fire(page.find('TextField', 'Notes'), 'commit', 'Plays the viola')
-  expect(written(page).at(-1)).toMatchObject({ method: 'put', path: '/c/1', data: { patch: { notes: 'Plays the viola' } } })
-  expect((await at(2)).all('TextField')).toHaveLength(0)
-  expect(told(await at(1, 'theirs'))).toContain('Somebody else changed this contact')
-})
-
 test('a visit that did not arrive says so in words, never with its code', async () => {
-  for (const [code, words] of [['failed 0', 'No connection. Try again.'], ['failed 500', 'That did not work. Please try again.']] as const) {
+  for (const [code, words] of [['failed 0', 'No connection to the server. Check your network and try again.'], ['failed 500', 'Something went wrong. Please try again.']] as const) {
     const visit = ({ method }: { method: string }) => (method === 'get' ? {} : { errors: { visit: code } })
     const exchange = await openPage({ view: 'Exchange', data: JSON.parse(JSON.stringify({ frame, label: '', book: '' })), visit })
     await exchange.fire(exchange.find('Form', 'Export'), 'submit', null)
@@ -104,8 +93,8 @@ test('a visit that did not arrive says so in words, never with its code', async 
     expect(exchange.find('Form', 'Import').props.error).toBe(words)
     const books = await openPage({ view: 'AddressBooks', data: JSON.parse(JSON.stringify({ frame })), visit })
     await books.press(books.find('Button', 'New address book'))
-    await books.fire(books.find('Form'), 'submit', null)
-    expect(books.find('Form').props.error).toBe(words)
+    await books.fire(books.find('Dialog'), 'confirm', null)
+    expect(told(books)).toContain(words)
     expect(told(exchange) + told(books)).not.toContain(code)
   }
 })

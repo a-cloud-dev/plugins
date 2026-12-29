@@ -1,44 +1,41 @@
-import { Button, Checkbox, NameField, Popover, Row, SearchField, Stack, Text, useState, useT } from '@a-cloud/ui'
+import { Button, Checkbox, Popover, Row, SearchField, Stack, Text, useFormat, useState, useT } from '@a-cloud/ui'
 
-type Props = { button: string; known: string[]; given: string[]; busy: boolean; onSave: (add: string[], remove: string[]) => void }
+type Props = { button: string; known: string[]; given: string[]; some?: string[]; busy: boolean; onSave: (add: string[], remove: string[]) => void }
 
 const AT_ONCE = 10
 
-function Ticks({ button, known, given, busy, onSave, onDone }: Props & { onDone: () => void }) {
+function Ticks({ button, known, given, some = [], busy, onSave, onDone }: Props & { onDone: () => void }) {
   const t = useT()
+  const { fill } = useFormat()
   const [turned, turn] = useState<Record<string, boolean>>({})
-  const [naming, setNaming] = useState(false)
   const [words, setWords] = useState('')
+  const typed = words.trim()
   const names = [...new Set([...given, ...known, ...Object.keys(turned)])]
-  const isTicked = (name: string) => turned[name] ?? given.includes(name)
-  const wanted = names.filter((name) => name.toLowerCase().includes(words.trim().toLowerCase()))
-  const shown = names.length > AT_ONCE ? wanted.slice(0, AT_ONCE) : names.toSorted((a, b) => a.localeCompare(b))
+  const same = names.find((name) => name.toLowerCase() === typed.toLowerCase())
+  const wanted = names.filter((name) => name.toLowerCase().includes(typed.toLowerCase()))
   const finish = () => {
-    const changed = names.filter((name) => isTicked(name) !== given.includes(name))
-    if (changed.length > 0) onSave(changed.filter(isTicked), changed.filter((name) => !isTicked(name)))
+    const add = names.filter((name) => turned[name] === true && !given.includes(name))
+    const remove = names.filter((name) => turned[name] === false && [...given, ...some].includes(name))
+    if (add.length + remove.length > 0) onSave(add, remove)
     onDone()
   }
-  const create = (typed: string) => {
-    setNaming(false)
-    const name = names.find((one) => one.toLowerCase() === typed.trim().toLowerCase()) ?? typed.trim()
-    if (name === '') return
+  const take = () => {
+    if (typed === '') return finish()
     setWords('')
-    turn({ ...turned, [name]: true })
+    turn({ ...turned, [same ?? typed]: true })
   }
   return (
     <Popover label={button} onClose={finish}>
       <Stack gap={2}>
-        {names.length > AT_ONCE ? <SearchField label={t('label.find')} value={words} onChange={setWords} /> : null}
-        {shown.map((name) => (
-          <Checkbox key={name} label={name} checked={isTicked(name)} onChange={(on) => turn({ ...turned, [name]: on })} />
+        <SearchField wide label={t('label.find')} placeholder={t('label.find')} autoFocus value={words} onChange={setWords} onSubmit={take} />
+        {wanted.slice(0, AT_ONCE).map((name) => (
+          <Checkbox key={name} label={name} checked={turned[name] ?? (given.includes(name) || (some.includes(name) && 'some'))} onChange={(on) => turn({ ...turned, [name]: on })} />
         ))}
-        {wanted.length > shown.length ? <Text tone="muted">{t('label.further')}</Text> : null}
-        {naming || names.length === 0 ? (
-          <NameField label={t('label.new')} placeholder={t('label.name')} initial={wanted.length === 0 ? words.trim() : undefined} onSave={create} onCancel={() => setNaming(false)} />
-        ) : (
+        {wanted.length > AT_ONCE ? <Text tone="muted">{t('label.further')}</Text> : null}
+        {typed === '' || same ? null : (
           <Row>
-            <Button variant="quiet" onPress={() => setNaming(true)}>
-              {t('label.new')}
+            <Button variant="quiet" onPress={take}>
+              {fill('label.create', { name: typed })}
             </Button>
           </Row>
         )}

@@ -1,6 +1,5 @@
-import { Access, Button, Dialog, List, ListItem, Row, Stack, Text, useEffect, useState, useT } from '@a-cloud/ui'
+import { Access, Button, Dialog, List, ListItem, Row, Stack, Text, useEffect, useFormat, useState, useT } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
-import { fill } from '../shared/format.ts'
 import { partyOf, useParties, whoOf } from './parties.ts'
 
 type Person = { id: string; name: string }
@@ -10,6 +9,7 @@ type Found = { page: Person[]; space: Person[]; more: number }
 
 export function Watchers({ page, act, onClose }: { page: number; act: Act; onClose: () => void }) {
   const t = useT()
+  const { fill } = useFormat()
   const { ask, failed } = useAsk()
   const [found, setFound] = useState<Found | null>(null)
   const [refused, setRefused] = useState(false)
@@ -45,7 +45,7 @@ export function Watchers({ page, act, onClose }: { page: number; act: Act; onClo
             ))}
           </List>
         ) : null}
-        {found && found.more > 0 ? <Text tone="muted">{fill(t('watchers.more'), { n: found.more })}</Text> : null}
+        {found && found.more > 0 ? <Text tone="muted">{fill('watchers.more', { n: found.more })}</Text> : null}
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('close')}</Button>
         </Row>
