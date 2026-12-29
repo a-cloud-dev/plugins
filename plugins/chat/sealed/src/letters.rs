@@ -143,7 +143,11 @@ pub(crate) async fn told(
         Kind::Claim => mark((&read::<claim_keys::v3::Response>(answer)?).into()).await,
         Kind::Device => mark((&send_event_to_device::v3::Response::new()).into()).await,
         Kind::Backup => mark((&read::<add_backup_keys::v3::Response>(answer)?).into()).await,
-        Kind::Identity | Kind::Signatures => refused(answer),
+        Kind::Identity => refused(answer),
+        Kind::Signatures => {
+            refused(answer)?;
+            mark((&read::<upload_signatures::v3::Response>(answer)?).into()).await
+        }
     }
 }
 

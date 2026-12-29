@@ -106,6 +106,11 @@ async fn another_own_device_lets_a_new_one_in_after_comparing() {
     home.turn(&[&new, &old]).await;
     assert!(new.desk.is_signed().await);
     assert!(new.desk.was_given_backup().await.unwrap());
+    for seat in [&old, &new] {
+        home.takes(seat, seat.desk.letters().await.unwrap()).await;
+        let left = seat.desk.letters().await.unwrap();
+        assert!(left.is_empty(), "sent again and again: {left:?}");
+    }
     let kept = json!({ "rooms": {} });
     let taken = new.desk.takes_back("1", made["backup"].clone(), kept).await;
     assert_eq!(taken.unwrap(), 0);
