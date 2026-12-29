@@ -49,7 +49,7 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | LuaLaTeX, LaTeX with DVI | no | later: LuaLaTeX as data beside the app. DVI: left out, hardly needed |
 | Errors at the line, raw log | yes, in plain words | |
 | Jump between text and page, both ways | yes | |
-| Completion of commands, `\cite`, `\ref`, files | yes; sources also by author and title (paid) | |
+| Completion of commands, `\cite`, `\ref`, files | yes; sources also by author, title and year (paid) | |
 | Find and replace, over the whole project | yes | |
 | Fold, comment out, go to line, upper and lower case | yes | |
 | Checking while typing (braces, begin and end) | partly: matching is shown, faults are named after a run | next |
@@ -123,7 +123,7 @@ The text can be read and changed after 2 s in each case. One run each, on this m
 
 **5. The listing** says what is not in it: Chinese, Japanese, Korean, LuaLaTeX, older years, and font families such as EB Garamond, Lato and Roboto. It also says that the first time takes about 13 MB.
 
-**Checked:** 44 PostgreSQL tests and 12 small ones, 89 web tests, clippy, formatting, `acloud-plugin check` and `package`, all with the SDK of `main`. The 20 templates once more in the running app after the change of the loading: the same 14 without an error.
+**Checked:** 44 PostgreSQL tests and 12 small ones, 90 web tests, clippy, formatting, `acloud-plugin check` and `package`, all with the SDK of `main`. The 20 templates once more in the running app after the change of the loading: the same 14 without an error.
 **Not checked:** Safari and Firefox with the kept files; a real phone; a real administrator list with a project that waits; an update from one released version to the next. `./build.sh test latex` refuses until you add `latex` there; I ran its steps by hand.
 
 ## 20 public templates

@@ -1,7 +1,7 @@
 import { CompletionContext } from '@codemirror/autocomplete'
 import { EditorState, Text } from '@codemirror/state'
 import { expect, test } from 'vitest'
-import { completing } from '../editor/completing.ts'
+import { sourcesFor, completing } from '../editor/completing.ts'
 import { factsOf } from '../editor/scan.ts'
 
 const bib = Text.of(['@book{knuth1984,', '  title = {The TeXbook},', '}'])
@@ -31,4 +31,11 @@ test('the environment that is open is offered to be closed first', async () => {
 test('nothing is offered in plain words or behind a line break', async () => {
   expect(await offered('plain')).toEqual([])
   expect(await offered('end \\\\')).toEqual([])
+})
+
+test('a source is found by its key, author, title or year, its key first', () => {
+  const source = (key: string, author: string, title: string, year: string) => ({ key, author, title, year, path: 'a.bib', line: 1 })
+  const sources = [source('m1', 'Müller, Eva', 'Tides', '2023'), source('tides', 'Berg, Lea', 'Ships by Hand', '2019')]
+  const keys = (typed: string) => sourcesFor(typed, sources).map(({ label }) => label)
+  expect([keys('muller'), keys('ships berg'), keys('tides'), keys('2019'), keys(''), keys('whale')]).toEqual([['m1'], ['tides'], ['tides', 'm1'], ['tides'], ['m1', 'tides'], []])
 })

@@ -1,7 +1,7 @@
 import { snippet, snippetCompletion, type Completion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete'
 import type { Entry } from '../core/given.ts'
 import { CLASSES, ENVIRONMENTS, inside, PACKAGES, PLAIN, TAKING } from './known.ts'
-import type { Facts } from './scan.ts'
+import type { Facts, Source } from './scan.ts'
 
 export type Project = { facts: () => Facts[]; entries: () => readonly Entry[] }
 
@@ -47,11 +47,23 @@ function openEnvironments(before: string): string[] {
   return open.reverse()
 }
 
+const folded = (words: string): string => words.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+export function sourcesFor(typed: string, sources: readonly Source[]): Completion[] {
+  const words = folded(typed).split(/\s+/).filter(Boolean)
+  const found = sources.flatMap(({ key, title, author, year }) => {
+    const all = folded([key, author, title, year].join(' '))
+    if (!words.every((word) => all.includes(word))) return []
+    const start = folded(key).startsWith(folded(typed)) ? 0 : 1
+    return [{ start, option: { label: key, detail: [author.split(' and ')[0], year].filter(Boolean).join(' '), info: title, type: 'constant' } }]
+  })
+  return unique(found.sort((one, other) => one.start - other.start).map(({ option }) => option))
+}
+
 export function completing({ facts, entries }: Project): CompletionSource {
   const paths = (wanted: RegExp, bare: RegExp | null): Completion[] => entries().flatMap(({ path, kind }) => (kind !== 'folder' && wanted.test(path) ? [{ label: bare ? path.replace(bare, '') : path, type: 'text' }] : []))
   const inBraces: [RegExp, (context: CompletionContext) => Completion[]][] = [
     [REFERENCES, () => facts().flatMap(({ labels }) => labels.map(({ name, path, line }) => ({ label: name, detail: `${path}:${line}`, type: 'variable' })))],
-    [CITATIONS, () => facts().flatMap(({ sources }) => sources.map(({ key, title, author, year }) => ({ label: key, detail: [author.split(' and ')[0], year].filter(Boolean).join(' '), info: title, type: 'constant' })))],
     [PICTURES, () => paths(/\.(png|jpe?g|pdf|eps)$/i, null)],
     [TEXTS, () => paths(/\.tex$/i, /\.tex$/i)],
     [SOURCES, () => paths(/\.bib$/i, null)],
@@ -64,6 +76,11 @@ export function completing({ facts, entries }: Project): CompletionSource {
   return (context: CompletionContext): CompletionResult | null => {
     const line = context.state.doc.lineAt(context.pos)
     const before = line.text.slice(0, context.pos - line.from)
+    const cited = CITATIONS.exec(before)
+    if (cited) {
+      const typed = (cited[1] ?? '').split(',').at(-1)?.trimStart() ?? ''
+      return { from: context.pos - typed.length, options: sourcesFor(typed, facts().flatMap(({ sources }) => sources)), filter: false }
+    }
     for (const [shape, options] of inBraces) {
       const found = shape.exec(before)
       if (!found) continue
