@@ -51,3 +51,7 @@ Step 3 is read. Before step 4: point 11 (an accepted suggestion never loses its 
 ## 2026-12-29, to 68ad58e3
 
 Read: words and decision in one step, undo refuses when the text was changed since. Points 11 and 12 are accepted. Now 15 (bringing back while somebody types), then 13 and step 4.
+
+## 2026-12-29, to 1f4b1d43
+
+Read, points 10 to 13 are accepted. Next: 15 (bringing back while somebody types), the last words when the browser ends within 1.2 s while suggesting (keep them or say it), then memory (9), then step 4. a.cloud 0.8.2 follows this evening.
