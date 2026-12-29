@@ -1,0 +1,68 @@
+use documents_engine::Reader;
+
+use super::{DOTS, Picture, Sheet, lit, soft, straight};
+use crate::pdf::Document;
+
+fn read(mut picture: Picture) -> String {
+    if let Some(soft) = soft(&mut picture) {
+        picture = lit(picture, soft);
+    }
+    let sheet = Sheet::of(straight(picture)).without_rules();
+    let (picture, pieces) = sheet.pieces();
+    let Some(mut reader) = Reader::start() else {
+        panic!("no reader");
+    };
+    let mut text = String::new();
+    for piece in pieces {
+        text.push(if piece.starts_line { '\n' } else { ' ' });
+        let strip = picture.strip(piece.area);
+        assert!(reader.open(&strip.grey, strip.width, strip.height, DOTS));
+        let whole = documents_engine::Area {
+            left: 0,
+            top: 0,
+            width: strip.width,
+            height: strip.height,
+        };
+        if let Some(line) = reader.line(whole) {
+            text.push_str(line.text.trim());
+        }
+        reader.close();
+    }
+    text
+}
+
+fn scanned(bytes: &[u8]) -> Picture {
+    let picture = Document::open(bytes.to_vec()).and_then(|document| document.picture(0));
+    match picture {
+        Ok(picture) => picture,
+        Err(trouble) => panic!("{trouble:?}"),
+    }
+}
+
+#[test]
+fn a_scanned_letter_is_read_with_umlauts_and_amounts() {
+    for bytes in [
+        &include_bytes!("../../tests/sheets/fax.pdf")[..],
+        include_bytes!("../../tests/sheets/colour.pdf"),
+    ] {
+        let text = read(scanned(bytes));
+        for words in [
+            "Käthe Süßmilch",
+            "Am Grünen Weg 7",
+            "26791 Übersee",
+            "11,90",
+        ] {
+            assert!(text.contains(words), "{words} is missing in {text}");
+        }
+    }
+}
+
+#[test]
+fn a_page_without_writing_has_no_pieces() {
+    for grey in [0, 128, 255] {
+        let Some(blank) = Picture::new(vec![grey; 400 * 300], 400, 300) else {
+            panic!("no picture");
+        };
+        assert_eq!(read(blank).trim(), "");
+    }
+}
