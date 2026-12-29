@@ -2,7 +2,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")" && pwd)
-apps=(calendar chat contacts mail office pdf projects wiki)
+apps=(calendar chat contacts documents mail office pdf projects wiki)
 sdk=$root/.sdk
 source_of_sdk=https://github.com/a-cloud-dev/sdk.git
 
@@ -41,7 +41,10 @@ page_packages() {
 }
 
 engine_of_app() {
-  if [ "$app" = office ]; then "$root/kit/office/engine.sh"; fi
+  case $app in
+    office) "$root/kit/office/engine.sh" ;;
+    documents) "$root/plugins/documents/engine/engine.sh" ;;
+  esac
 }
 
 build_app() {
