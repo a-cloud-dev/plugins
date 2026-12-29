@@ -66,3 +66,26 @@ The numbers of the invoices are honest and good; proposals until confirmed is th
 ## 2026-12-29, late
 
 `main` of this repository now pins the SDK of a.cloud 0.8.3 (62e178d3). Take it in at the next good moment and set the marks for people who are gone (`#[person(goes|stays)]`, see the guide): what the app learned about a person goes with them, nothing is handed over.
+
+## 2026-12-29, night: step 2 accepted, and the order grows
+
+Step 2 is accepted at 499d7f6c. Letters by another writer, the unseen column first: that is the way to measure. The owner has looked at it and wants **the whole of paperless-ngx, and everything through Files as one suite**. Read `agents/suite.md`. What is missing against paperless, in this order after step 3 (inbox):
+
+1. **Filing:** rules decide where a document lies in Files and what it is called ("Documents/{sender}/{year}/{day} {kind} {number}"). Shown before it happens, for one document, a selection or automatically by rule; never a second copy, always the same file, undo. Off until the person sets it up. This is the heart of "works with Files": who opens Files finds the same order there.
+2. **Ways in:** a folder in Files as inbox (whatever is put there by phone, sync client or scanner over WebDAV is taken in and, if wanted, filed), upload and drop, attachments of Mail by rule (general way of the platform, see suite.md), camera of the phone with several pages into one PDF.
+3. **Other formats:** pictures (JPEG, PNG, TIFF, WebP) and Office files, not only PDF. Office: read the text; look at what `kit/office` can give.
+4. **Workflows:** when (taken in, changed, day reached) - if (sender, kind, words, folder, tag) - then (set, take away, file, remind, tell somebody). Your rules grow into this; one editor, not two.
+5. **Fields of one's own** (text, number, money, day, yes/no, choice, link to a document), also as columns, filters and in rules. **Tags in tags**, colours, one tag for the inbox.
+6. **Similar documents**, search with "and", "or", "not", phrases and fields, suggestions while typing.
+7. **Work on the pages:** split (also at a separator page or barcode), join, turn, remove and reorder pages, remove a password. As a new version of the file in Files, never without a press. Look at what the PDF app has before you write anything; ask me for shared parts.
+8. **Archive number** for paper folders, with labels as QR codes to print and to recognise on a scan.
+9. **Notes, history** (who changed what), bin with a way back, several at once for everything.
+10. **Together:** a household or an office works on the same documents. Rights come from the file; decide with me how sender, kind and tags are shared for a folder that several people see, today each has a row of their own. Send me the design before you build this one.
+11. **Overview** on the start page: new, to check, due soon, saved views; as a part on "Today" when the platform allows it.
+12. **A searchable copy** of a scan (text layer, PDF/A if possible) as a new version of the file, on the person's wish.
+13. **Taking over from paperless-ngx:** its export (documents with manifest) with senders, kinds, tags, dates, numbers and notes. Build it from its public documentation and a made-up export.
+
+Left out for now: mail accounts of its own (Mail does that), users and groups of its own (the cloud does that).
+Put the table of `suite.md` into your status first; tell me what I forgot.
+
+About step 2: a kind belongs to a language (German "Mahnung" shown to an English reader): keep the built-in kinds as codes with words in both languages, only own kinds as text. And 13 of 22 amounts unseen is too little: amounts first when you come back to the reading.

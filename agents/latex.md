@@ -85,3 +85,7 @@ From 3 to 14 of 20, with the list fixed before the first try and the pages compa
 ## 2026-12-29, late: `main` is ready
 
 `main` of this repository now pins the SDK of a.cloud 0.8.3 (62e178d3). Take it in, set the marks for people who are gone, and hand over for the merge.
+
+## 2026-12-29, night
+
+New for every app: `agents/suite.md` (the owner's word). For LaTeX: the table against Overleaf with all functions, and everything through Files. One question for your design, half a page before you build: a project as a FOLDER in Files that stays the same in both (edited here together, visible, shared and synced there), instead of only import and export. Say what speaks against it (writing at the same time through a sync client, the rights of the folder, many small files) and what you would do.

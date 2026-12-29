@@ -58,3 +58,7 @@ Then as before: models inside the app with numbers, words, people.
 ## 2026-12-29, late
 
 `main` of this repository now pins the SDK of a.cloud 0.8.3 (62e178d3). Take it in at the next good moment and set the marks for people who are gone (`#[person(goes|stays)]`, see the guide): what the app learned about a person goes with them, nothing is handed over.
+
+## 2026-12-29, night
+
+New for every app: `agents/suite.md` (the owner's word). For Photos: the table against Immich and Google Photos, all functions; and everything through Files: an album can be saved as a folder, pictures uploaded in Photos land in a folder the person chooses in Files, a picture edited or removed in one is so in the other, "Show in Files" and back, a picture from Photos wherever a file is chosen.
