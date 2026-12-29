@@ -1,3 +1,6 @@
+[device]
+keeps = true
+
 [notifications.mention]
 en = "{person} mentioned you in {title}"
 de = "{person} hat dich in „{title}“ erwähnt"

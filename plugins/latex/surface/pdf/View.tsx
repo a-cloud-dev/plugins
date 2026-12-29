@@ -4,8 +4,9 @@ import { useWords } from '../core/words.ts'
 import { useAround } from '../ui/around.ts'
 import { Key } from '../ui/Key.tsx'
 import { targetOf, type Link } from './links.ts'
-import { opened, type Opened } from './pages.ts'
+import { opened, warm, type Opened } from './pages.ts'
 import { Sheet } from './Sheet.tsx'
+import { Waiting } from './Waiting.tsx'
 import { useZoom } from './zooming.ts'
 
 const NEAR = '60% 0px'
@@ -63,11 +64,12 @@ function useNear(count: number) {
 export function View({ onDownload }: { onDownload: () => void }) {
   const { work, runner, tell } = useAround()
   const say = useWords()
-  const { pdf, spots, isBusy, fault, isOld } = useStore(runner.state)
+  const { pdf, spots, isOld } = useStore(runner.state)
   const { document, pages } = useDocument(pdf, work.surface.assets)
   const { box, near, current } = useNear(pages.length)
   const zoom = useZoom(box, pages)
   const { scale } = zoom
+  useEffect(() => warm(work.surface.assets), [work])
   useEffect(() => {
     const [first] = spots
     const sheet = first && box.current?.querySelector(`[data-page="${first.page}"]`)
@@ -90,7 +92,7 @@ export function View({ onDownload }: { onDownload: () => void }) {
         <Key icon="find" words={['Show the line of the cursor', 'Zeile des Cursors zeigen']} off={!pdf} onPress={() => void runner.show()} />
         <Key icon="zoom-out" words={['Smaller', 'Kleiner']} off={!pdf} onPress={zoom.farther} />
         <button type="button" className="ac-button ac-quiet ac-compact" aria-pressed={zoom.isFit} disabled={!pdf} title={say(['Fit the width', 'An die Breite anpassen'])} onClick={zoom.fit}>
-          {pdf ? `${zoom.percent}%` : '–'}
+          {pages.length > 0 ? `${zoom.percent}%` : '–'}
         </button>
         <Key icon="zoom-in" words={['Larger', 'Größer']} off={!pdf} onPress={zoom.closer} />
         <Key icon="download" words={['Download PDF', 'PDF herunterladen']} off={!pdf} onPress={onDownload} />
@@ -99,22 +101,8 @@ export function View({ onDownload }: { onDownload: () => void }) {
         {pages.map((page, at) => (
           <Sheet key={at} page={page} number={at + 1} scale={scale} isNear={near.has(at + 1)} spots={spots.filter((spot) => spot.page === at + 1)} onPress={press} onFollow={follow} />
         ))}
-        {pdf ? null : <Waiting isBusy={isBusy} fault={fault} />}
+        {pdf ? null : <Waiting />}
       </div>
     </section>
-  )
-}
-
-function Waiting({ isBusy, fault }: { isBusy: boolean; fault: string | null }) {
-  const { runner } = useAround()
-  const say = useWords()
-  if (isBusy) return <p className="quiet">{say(['Your page is being set. The first time takes a few seconds longer.', 'Deine Seite wird gesetzt. Das erste Mal dauert ein paar Sekunden länger.'])}</p>
-  return (
-    <div className="quiet">
-      <p>{fault === 'unloaded' ? say(['The typesetter could not be loaded. Check your connection.', 'Der Setzer ließ sich nicht laden. Prüfe deine Verbindung.']) : say(['The finished page will stand here.', 'Hier steht gleich die fertige Seite.'])}</p>
-      <button type="button" className="ac-button ac-filled" onClick={() => void runner.run()}>
-        {say(['Typeset', 'Setzen'])}
-      </button>
-    </div>
   )
 }

@@ -13,7 +13,7 @@ export function toolsOf(assets, programs) {
   const memory = lending()
   const base = (format) => once(format, async () => new Map([...partOf(opened('base')), ...partOf(opened(format))]))
   return {
-    shelves: new Shelves(JSON.parse(new TextDecoder().decode(opened('index'))), opened),
+    shelves: new Shelves(JSON.parse(new TextDecoder().decode(opened('index'))).shelves, opened),
     program,
     base,
     biber: async () => ({ ...(await program('biber')), library: await once('perl', async () => partOf(opened('perl'))) }),

@@ -7,7 +7,7 @@ const PASSES = 6
 const ROOMIER = 12_000_000
 const PASSING = /\.(pdf|log|xdv|blg|bcf|ilg|glg|alg|slg|nlg|run\.xml|synctex\.gz|synctex\(busy\)|fls)$/
 
-export type Order = { main: string; format: FormatName; isDraft: boolean; stopsAtFirst: boolean }
+export type Order = { main: string; format: FormatName; isDraft: boolean; stopsAtFirst: boolean; isFirst?: boolean }
 export type Outcome = {
   pdf?: Uint8Array
   synctex?: Uint8Array
@@ -22,6 +22,9 @@ const same = (one: Uint8Array | undefined, other: Uint8Array): boolean =>
   one !== undefined && one.length === other.length && one.every((byte, at) => byte === other[at])
 
 export type Kept = { left: Work; seen: [string, string][]; room: number; last: string }
+
+export type Early = { pdf: Uint8Array }
+export type Tell = (step: string | Early) => void
 
 export const stemOf = (main: string): string => main.slice(main.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '')
 
@@ -59,12 +62,13 @@ export class Desk {
     this.helpers.forget()
   }
 
-  async typeset(order: Order, tell: (step: string) => void): Promise<Outcome> {
+  async typeset(order: Order, tell: Tell): Promise<Outcome> {
     const kind = `${order.format} ${order.main}`
     if (kind !== this.last) this.clear()
     this.last = kind
     const wasClean = this.left.size === 0
     try {
+      await this.tools.ready?.(order.format, this.project)
       const first = await this.attempt(order, tell)
       if (first.pdf !== undefined || wasClean || !first.hasFailed) return first
       this.clear()
@@ -74,7 +78,7 @@ export class Desk {
     }
   }
 
-  private async attempt(order: Order, tell: (step: string) => void): Promise<Outcome> {
+  private async attempt(order: Order, tell: Tell): Promise<Outcome> {
     let passes = 0
     let isDone = false
     let made: Ran
@@ -85,6 +89,7 @@ export class Desk {
       made = await this.pass(order)
       this.left = this.own(made.files)
       if (this.hasStopped(order, made)) break
+      if (passes === 1 && order.isFirst) await this.early(order, made, tell)
       await this.helpers.run(made.files, order.format, folderOf(order.main), tell)
       this.left = this.own(made.files)
       isDone = this.settled(before)
@@ -130,17 +135,25 @@ export class Desk {
     return run()
   }
 
-  private async finished({ main, format }: Order, made: Ran, passes: number, isDone: boolean, tell: (step: string) => void): Promise<Outcome> {
+  private async early(order: Order, made: Ran, tell: Tell): Promise<void> {
+    const pdf = (await this.pages(order, made)).get(`${folderOf(order.main)}${stemOf(order.main)}.pdf`)
+    if (pdf) tell({ pdf })
+  }
+
+  private async pages({ main, format }: Order, { files }: Ran): Promise<Work> {
     const folder = folderOf(main)
-    const stem = `${folder}${stemOf(main)}`
-    let { files } = made
-    if (format === 'xelatex' && files.has(`${stem}.xdv`)) {
-      tell('pdf')
-      const args = ['-q', '-o', `${stemOf(main)}.pdf`, `${stemOf(main)}.xdv`]
-      const extra = await this.tools.base(format)
-      const turned = await ran(await this.tools.program('xdvipdfmx'), this.tools.shelves, { name: 'xdvipdfmx', args, work: files, folder, extra })
-      files = turned.files
-    }
+    if (format !== 'xelatex' || !files.has(`${folder}${stemOf(main)}.xdv`)) return files
+    const args = ['-q', '-o', `${stemOf(main)}.pdf`, `${stemOf(main)}.xdv`]
+    const extra = await this.tools.base(format)
+    const work = new Map([...files].map(([path, bytes]): [string, Uint8Array] => [path, bytes.slice()]))
+    return (await ran(await this.tools.program('xdvipdfmx'), this.tools.shelves, { name: 'xdvipdfmx', args, work, folder, extra })).files
+  }
+
+  private async finished(order: Order, made: Ran, passes: number, isDone: boolean, tell: Tell): Promise<Outcome> {
+    const folder = folderOf(order.main)
+    const stem = `${folder}${stemOf(order.main)}`
+    if (order.format === 'xelatex') tell('pdf')
+    const files = await this.pages(order, made)
     return {
       pdf: files.get(`${stem}.pdf`),
       synctex: await placesFromRoot(files.get(`${stem}.synctex.gz`), folder),

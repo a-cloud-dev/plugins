@@ -5,8 +5,11 @@ import xdvipdfmx from '../built/programs/xdvipdfmx.mjs'
 import bibtex8 from '../built/programs/bibtex8.mjs'
 import makeindex from '../built/programs/makeindex.mjs'
 import synctex from '../built/programs/synctex.mjs'
-import biber from '../built/programs/biber.mjs'
+import biberGlue from '../built/programs/biber.mjs'
+import type { Biber } from './biber.ts'
+import { Foresight } from './foresee.ts'
 import type { Glue } from './glue.ts'
+import { Loader, type Marks } from './loader.ts'
 import { lending } from './memory.ts'
 import { partOf, type Part } from './parts.ts'
 import type { Program } from './program.ts'
@@ -14,8 +17,6 @@ import { Shelves, type Index } from './shelves.ts'
 import type { FormatName, ProgramName, Tools } from './tools.ts'
 
 const GLUES: Record<ProgramName, Glue> = { pdftex, xetex, xdvipdfmx, bibtex8, makeindex, synctex }
-
-export const UNLOADED = 'unloaded'
 
 function once<T>(make: (name: string) => Promise<T>): (name: string) => Promise<T> {
   const held = new Map<string, Promise<T>>()
@@ -29,37 +30,34 @@ function once<T>(make: (name: string) => Promise<T>): (name: string) => Promise<
   }
 }
 
-function shelf(url: string): Uint8Array {
-  const asked = new XMLHttpRequest()
-  asked.open('GET', url, false)
-  asked.responseType = 'arraybuffer'
-  try {
-    asked.send()
-  } catch {
-    throw new Error(UNLOADED)
-  }
-  const { response } = asked
-  if (asked.status !== 200 || !(response instanceof ArrayBuffer)) throw new Error(UNLOADED)
-  return decompress(new Uint8Array(response))
-}
+type Listed = { shelves: Index; files: Marks }
 
-export async function toolsFrom(address: string): Promise<Tools> {
-  const place = (name: string): string => new URL(`tex/${name}`, address).href
-  const fetched = async (name: string): Promise<Response> => {
-    const answer = await fetch(place(name)).catch(() => null)
-    if (!answer?.ok) throw new Error(UNLOADED)
-    return answer
-  }
-  const opened = async (name: string): Promise<Uint8Array> => decompress(new Uint8Array(await (await fetched(name)).arrayBuffer()))
-  const index: Index = JSON.parse(new TextDecoder().decode(await opened('index.bin')))
-  const code = once(async (name) => WebAssembly.compile(new Uint8Array(await opened(`${name}.bin`)).buffer))
+export async function toolsFrom(address: string): Promise<{ tools: Tools; loader: Loader }> {
+  const loader = new Loader((name) => new URL(`tex/${name}.bin`, address).href)
+  const opened = async (name: string): Promise<Uint8Array> => decompress(await loader.get(name))
+  const { shelves: index, files }: Listed = JSON.parse(new TextDecoder().decode(await opened('index')))
+  loader.knows(files)
+  const code = once(async (name) => WebAssembly.compile(new Uint8Array(await opened(name)).buffer))
   const memory = lending()
-  const part = once(async (name) => partOf(await opened(`${name}.bin`)))
-  const base = once(async (name): Promise<Part> => new Map([...(await part('base')), ...(await part(name))]))
-  return {
-    shelves: new Shelves(index, (at) => shelf(place(`${at}.bin`))),
+  const part = once(async (name) => partOf(await opened(name)))
+  const base = once(async (name): Promise<Part> => {
+    const [first, second] = await Promise.all([part('base'), part(name)])
+    return new Map([...first, ...second])
+  })
+  const shelves = new Shelves(index, (at) => decompress(loader.now(String(at))))
+  const foresight = new Foresight(shelves, (at) => opened(String(at)))
+  const biber = async (): Promise<Biber> => {
+    const [compiled, library] = await Promise.all([code('biber'), part('perl')])
+    return { glue: biberGlue, code: compiled, library }
+  }
+  const tools: Tools = {
+    shelves,
     program: async (name): Promise<Program> => ({ glue: GLUES[name], code: await code(name), memory }),
     base: (format: FormatName) => base(format),
-    biber: async () => ({ glue: biber, code: await code('biber'), library: await part('perl') }),
+    biber,
+    async ready(format, project) {
+      await Promise.all([foresight.look(project), code(format === 'xelatex' ? 'xetex' : 'pdftex'), base(format)])
+    },
   }
+  return { tools, loader }
 }

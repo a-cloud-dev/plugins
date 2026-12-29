@@ -3,6 +3,7 @@ import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
 import type { Trouble } from '../tex/log.ts'
 import { plainly } from '../tex/plain.ts'
+import { loadingOf } from '../tex/loading.ts'
 import type { Running } from '../tex/running.ts'
 import { useAround } from './around.ts'
 
@@ -19,7 +20,8 @@ const STEPS: Record<string, Words> = {
 
 const counted = (count: number, one: Words, many: Words): Words => (count === 1 ? one : [`${count} ${many[0]}`, `${count} ${many[1]}`])
 
-function summary({ isBusy, step, fault, troubles, pdf, took }: Running, locale: string): Words {
+function summary({ isBusy, step, load, fault, troubles, pdf, took }: Running, locale: string): Words {
+  if (load) return loadingOf(load, locale)
   if (isBusy) return STEPS[step] ?? ['Getting ready', 'Wird vorbereitet']
   if (fault === 'unloaded') return ['The typesetter could not be loaded', 'Der Setzer ließ sich nicht laden']
   if (fault === 'short') return ['This device has too little free memory to typeset. Close other pages and try again.', 'Dieses Gerät hat zu wenig freien Speicher zum Setzen. Schließ andere Seiten und versuch es noch einmal.']

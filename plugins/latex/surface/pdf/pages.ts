@@ -16,6 +16,10 @@ function started(assets: string): Promise<void> {
   return ready
 }
 
+export function warm(assets: string): void {
+  void started(assets).catch(() => undefined)
+}
+
 export async function opened(bytes: Uint8Array<ArrayBuffer>, assets: string): Promise<Opened> {
   await started(assets)
   const document = await getDocument({ data: bytes.slice(), enableXfa: false }).promise

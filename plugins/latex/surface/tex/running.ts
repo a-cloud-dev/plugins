@@ -7,11 +7,12 @@ import { troublesIn, troublesOf, type Trouble } from './log.ts'
 import { isQuiet, plainly } from './plain.ts'
 import { oldLetters } from './letters.ts'
 import { areSame } from './same.ts'
-import { Typesetter, wasShort, wasStopped, type Order, type Outcome, type Source, type Spot } from './typesetter.ts'
+import { Typesetter, wasShort, wasStopped, type Loading, type Order, type Outcome, type Source, type Spot, type Told } from './typesetter.ts'
 
 export type Running = {
   isBusy: boolean
   step: string
+  load: Loading | null
   pdf: Uint8Array<ArrayBuffer> | null
   isOld: boolean
   log: string
@@ -24,7 +25,7 @@ export type Running = {
   turn: number
 }
 
-const START: Running = { isBusy: false, step: '', pdf: null, isOld: false, log: '', troubles: [], fault: null, took: 0, isAuto: true, isDraft: false, spots: [], turn: 0 }
+const START: Running = { isBusy: false, step: '', load: null, pdf: null, isOld: false, log: '', troubles: [], fault: null, took: 0, isAuto: true, isDraft: false, spots: [], turn: 0 }
 const PAUSE_MS = 1200
 const LONGEST_MS = 900_000
 const ORDER = { error: 0, warning: 1, hint: 2 }
@@ -41,7 +42,7 @@ export class Runner {
 
   constructor(work: Workspace) {
     this.work = work
-    this.typesetter = new Typesetter(work.surface)
+    this.typesetter = new Typesetter(work.surface, String(work.seen.get().id))
     this.typesetter.prepare()
     work.onEdited(() => this.soon())
   }
@@ -71,7 +72,7 @@ export class Runner {
     const { main, isReady } = this.work.seen.get()
     if (!isReady || main === '') return
     this.isWanted = false
-    this.state.change({ isBusy: true, step: '', fault: null })
+    this.state.change({ isBusy: true, step: '', load: null, fault: null })
     const order = this.order()
     this.lastOrder = JSON.stringify(order)
     const sources = this.work.sources()
@@ -79,7 +80,7 @@ export class Runner {
     const start = performance.now()
     const end = setTimeout(() => this.typesetter.stop(), LONGEST_MS)
     try {
-      this.finished(await this.typesetter.typeset(sources, order, isFresh, (step) => this.state.change({ step })), performance.now() - start)
+      this.finished(await this.typesetter.typeset(sources, { ...order, isFirst: this.state.get().pdf === null }, isFresh, (told) => this.told(told)), performance.now() - start)
     } catch (cause) {
       const fault = this.isStopping ? null : wasShort(cause) ? 'short' : this.state.get().step === '' && !wasStopped(cause) ? 'unloaded' : 'broken'
       if (fault === 'short') this.typesetter.stop()
@@ -89,6 +90,11 @@ export class Runner {
       this.isStopping = false
     }
     if (this.isWanted) this.again()
+  }
+
+  private told(told: Told): void {
+    if ('load' in told) return this.state.change({ load: told.load.loaded < told.load.total ? told.load : null })
+    this.state.change('pdf' in told ? { ...told, isOld: false } : told)
   }
 
   stop(): void {

@@ -1,10 +1,11 @@
-import { toolsFrom, UNLOADED } from './loading.ts'
+import { UNLOADED, type Loaded, type Loader, type Marks, type Stock } from './loader.ts'
+import { toolsFrom } from './loading.ts'
 import { Places } from './places.ts'
 import type { Work } from './program.ts'
-import { Desk, stemOf, type Kept, type Order } from './typeset.ts'
+import { Desk, stemOf, type Early, type Kept, type Order } from './typeset.ts'
 
 type Asked = { id: number; method: string; args: unknown[] }
-type Held = { desk: Desk; places: Places }
+type Held = { desk: Desk; places: Places; loader: Loader }
 
 let held: Held | undefined
 let queue: Promise<unknown> = Promise.resolve()
@@ -19,6 +20,9 @@ type Rested = { desk: Kept; places: Work; stem: string }
 type Methods = {
   start: (address: string) => Promise<void>
   put: (files: [string, Uint8Array][], gone: string[]) => void
+  marks: () => Marks
+  hold: (stock: Stock) => void
+  fetched: () => { used: string[]; fresh: Stock }
   clear: () => void
   kept: () => Rested
   resume: (rested: Rested) => void
@@ -27,13 +31,16 @@ type Methods = {
   line: (page: number, x: number, y: number) => Promise<unknown>
 }
 
-function methods(tell: (step: string) => void): Methods {
+function methods(tell: (part: string | Early | Loaded) => void): Methods {
   return {
     async start(address) {
-      const tools = await toolsFrom(address)
-      held = { desk: new Desk(tools), places: new Places(tools) }
+      const { tools, loader } = await toolsFrom(address)
+      held = { desk: new Desk(tools), places: new Places(tools), loader }
     },
     put: (files, gone) => desk().desk.put(new Map(files), gone),
+    marks: () => desk().loader.marks,
+    hold: (stock) => desk().loader.hold(stock),
+    fetched: () => desk().loader.fetched(),
     clear: () => desk().desk.clear(),
     kept: () => ({ desk: desk().desk.kept, places: desk().places.kept, stem: desk().places.stem }),
     resume({ desk: kept, places, stem }) {
@@ -41,7 +48,8 @@ function methods(tell: (step: string) => void): Methods {
       desk().places.resume(stem, places)
     },
     async typeset(order) {
-      const { desk: one, places } = desk()
+      const { desk: one, places, loader } = desk()
+      loader.watch(tell)
       const { synctex, ...outcome } = await one.typeset(order, tell)
       if (outcome.pdf) places.hold(stemOf(order.main), synctex)
       return outcome
