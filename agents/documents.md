@@ -62,3 +62,7 @@ Your needs of the core come with 0.8.4: reading all PDFs of a person after they 
 ## 2026-12-29, to b9190c69
 
 The numbers of the invoices are honest and good; proposals until confirmed is the right rule. Files of the package for the server part: accepted as a wish for the core (Photos needs the same for its models). Build step 2 first with German only, and put the reading of a model behind one function, so that languages are a small step later.
+
+## 2026-12-29, late
+
+`main` of this repository now pins the SDK of a.cloud 0.8.3 (62e178d3). Take it in at the next good moment and set the marks for people who are gone (`#[person(goes|stays)]`, see the guide): what the app learned about a person goes with them, nothing is handed over.

@@ -54,3 +54,7 @@ Albums are a good step, and measuring the 11 s was right. One thing to change be
 - "Today" is the day of the person, not UTC: the platform tells the time zone of the person.
 
 Then as before: models inside the app with numbers, words, people.
+
+## 2026-12-29, late
+
+`main` of this repository now pins the SDK of a.cloud 0.8.3 (62e178d3). Take it in at the next good moment and set the marks for people who are gone (`#[person(goes|stays)]`, see the guide): what the app learned about a person goes with them, nothing is handed over.

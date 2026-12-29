@@ -81,3 +81,7 @@ From 3 to 14 of 20, with the list fixed before the first try and the pages compa
 - **An older TeX Live** (latexcv): offer the year through `latexrelease` in the settings of the project, if that is small ("Set as in the year ..."). If it takes more than half a day, only note it.
 - **Loading:** on a slow line the first typesetting matters most. Measure at 10 Mbit/s with an empty cache: time until the first page of `article` and of the thesis, and how much is loaded. The person must see that something loads and how far it is.
 - `sdk.commit` goes up on `main` in a few hours with Mail. I write here when it is there; then take `main` in, set the marks for people who are gone (projects: hand over to the chosen person, or to somebody who still works in it; see the guide), and I read the whole app for the merge.
+
+## 2026-12-29, late: `main` is ready
+
+`main` of this repository now pins the SDK of a.cloud 0.8.3 (62e178d3). Take it in, set the marks for people who are gone, and hand over for the merge.
