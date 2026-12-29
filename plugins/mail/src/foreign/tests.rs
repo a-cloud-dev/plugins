@@ -332,8 +332,8 @@ fn folders_without_a_word_about_them_are_known_by_their_names() {
     ]);
     let expected = [
         "inbox INBOX",
-        "drafts Entwürfe",
         "sent Gesendete Objekte",
+        "drafts Entwürfe",
         "folder Kunden/Ada",
         "spam Spamverdacht",
         "trash Gelöscht",
