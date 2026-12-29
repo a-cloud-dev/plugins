@@ -5,7 +5,7 @@ use super::list::Hit;
 use super::words::Words;
 use crate::folded::Folded;
 
-const BEFORE: usize = 60;
+const BEFORE: usize = 24;
 const AFTER: usize = 120;
 
 #[data]

@@ -58,11 +58,14 @@ fn document(paper: i64, version: &str) -> Result<Option<Document>> {
 }
 
 fn start_again(paper: i64) -> Result<()> {
-    statement(r#"UPDATE "paper" SET "state" = 'waiting', "pages" = 0, "due" = $2 WHERE "id" = $1"#)
-        .bind(paper)
-        .bind(Timestamp::now())
-        .execute()
-        .map(|_| ())
+    statement(
+        r#"UPDATE "paper" SET "state" = 'waiting', "reason" = NULL, "pages" = 0, "due" = $2
+           WHERE "id" = $1"#,
+    )
+    .bind(paper)
+    .bind(Timestamp::now())
+    .execute()
+    .map(|_| ())
 }
 
 fn went_on(paper: i64) -> Result<()> {

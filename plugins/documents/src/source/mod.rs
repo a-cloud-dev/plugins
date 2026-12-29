@@ -117,6 +117,8 @@ fn keep_paper(entry: &Entry, person: &str) -> Result<Option<i64>> {
                               THEN "paper"."state" ELSE 'waiting' END,
                "pages" = CASE WHEN "paper"."version" = excluded."version"
                               THEN "paper"."pages" ELSE 0 END,
+               "reason" = CASE WHEN "paper"."version" = excluded."version"
+                               THEN "paper"."reason" END,
                "tries" = CASE WHEN "paper"."version" = excluded."version"
                               THEN "paper"."tries" ELSE 0 END,
                "due" = CASE WHEN "paper"."version" = excluded."version"

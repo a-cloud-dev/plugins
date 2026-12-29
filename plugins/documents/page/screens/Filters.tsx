@@ -5,13 +5,15 @@ import { isNarrowed, NOTHING } from './wanted.ts'
 
 const ORDERS: Order[] = ['newest', 'oldest', 'name', 'added']
 
+const MANY = 12
+
 type Given = { label: string; value: number | null; options: Named[]; onChange: (value: number | null) => void }
 
 function One({ label, value, options, onChange }: Given) {
   const { fill } = useFormat()
   if (options.length === 0 && value === null) return null
   const all = { value: '', label: fill('every', { name: label }) }
-  return <Select label={label} compact search value={value === null ? '' : String(value)} onChange={(next) => onChange(next === '' ? null : Number(next))} options={[all, ...options.map(({ id, name }) => ({ value: String(id), label: name }))]} />
+  return <Select label={label} compact search={options.length > MANY} value={value === null ? '' : String(value)} onChange={(next) => onChange(next === '' ? null : Number(next))} options={[all, ...options.map(({ id, name }) => ({ value: String(id), label: name }))]} />
 }
 
 function KeepView({ shelf, browsing }: { shelf: Shelf; browsing: Browsing }) {
@@ -51,7 +53,7 @@ export function Filters({ shelf, browsing, tiles, onTiles }: { shelf: Shelf; bro
       <Select label={t('order')} compact value={wanted.order ?? 'newest'} onChange={(order) => narrow({ order: ORDERS.find((one) => one === order) ?? null })} options={ORDERS.map((value) => ({ value, label: t(`order.${value}`) }))} />
       <IconButton icon={tiles ? 'list' : 'board'} label={t(tiles ? 'rows' : 'tiles')} onPress={() => onTiles(!tiles)} />
       {isNarrowed(wanted) ? <KeepView shelf={shelf} browsing={browsing} /> : null}
-      {isNarrowed(wanted) ? <Button onPress={() => show({ ...NOTHING, order: wanted.order })}>{t('clear')}</Button> : null}
+      {isNarrowed({ ...wanted, words: '' }) ? <Button onPress={() => show({ ...NOTHING, words: wanted.words, order: wanted.order })}>{t('clear')}</Button> : null}
     </Row>
   )
 }

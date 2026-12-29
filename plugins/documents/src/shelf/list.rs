@@ -40,14 +40,28 @@ type Found = (
 const FIND: &str = r#"WITH "mine" AS (
         SELECT d."id", d."paper", d."sender", d."kind", d."added", p."name" AS "place", p."source",
                coalesce(d."date", to_char(w."changed", 'YYYY-MM-DD')) AS "day",
-               w."file", w."name", w."folded", w."state", w."reason", w."pages", w."print"
+               w."file", w."name", w."folded", w."state", w."reason", w."pages",
+               CASE WHEN w."print" IS NULL THEN 1
+                    ELSE count(*) OVER (PARTITION BY w."print") END AS "copies"
         FROM "document" d JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"
         WHERE d."person" = $1 AND p."person" = $1 AND (NOT p."mixed" OR p."checked" > $2)),
-    "alike" AS (SELECT "print", count(*) AS "many" FROM "mine"
-        WHERE "print" IS NOT NULL GROUP BY "print" HAVING count(*) > 1)
+    "word" AS (
+        (SELECT w.word AS "text", w.place AS "at", true AS "wanted"
+         FROM jsonb_array_elements_text($3) WITH ORDINALITY AS w(word, place) LIMIT 8)
+        UNION ALL
+        (SELECT w.word, w.place, false
+         FROM jsonb_array_elements_text($4) WITH ORDINALITY AS w(word, place) LIMIT 8)),
+    "said" AS (
+        SELECT m."id", w."at", w."wanted"
+        FROM "mine" m JOIN "word" w ON strpos(m."folded", w."text") > 0
+        UNION
+        SELECT m."id", w."at", w."wanted"
+        FROM "mine" m JOIN "sheet" s ON s."paper" = m."paper"
+        JOIN "word" w ON strpos(s."folded", w."text") > 0),
+    "met" AS (SELECT "id", count(*) AS "many" FROM "said" WHERE "wanted" GROUP BY "id")
     SELECT m."id", m."paper", m."file", m."name", m."day", m."state", m."reason", m."pages",
-           m."sender", m."kind", coalesce(a."many", 1), count(*) OVER ()
-    FROM "mine" m LEFT JOIN "alike" a ON a."print" = m."print"
+           m."sender", m."kind", m."copies", count(*) OVER ()
+    FROM "mine" m
     WHERE ($5::bigint IS NULL OR m."sender" = $5)
       AND ($6::bigint IS NULL OR m."kind" = $6)
       AND ($7::bigint IS NULL OR EXISTS (SELECT 1 FROM "tagged" t
@@ -57,13 +71,10 @@ const FIND: &str = r#"WITH "mine" AS (
                AND c."person" = $1 AND c."source" = m."source"
                AND (m."place" = c."name" OR starts_with(m."place", concat(c."name", ' / ')))))
       AND CASE $11 WHEN 'unread' THEN m."state" = 'failed' OR m."reason" IS NOT NULL
-                   WHEN 'twice' THEN a."many" IS NOT NULL ELSE true END
-      AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text($3) AS w(word)
-               WHERE strpos(m."folded", w.word) = 0 AND NOT EXISTS (SELECT 1 FROM "sheet" s
-                     WHERE s."paper" = m."paper" AND strpos(s."folded", w.word) > 0))
-      AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text($4) AS w(word)
-               WHERE strpos(m."folded", w.word) > 0 OR EXISTS (SELECT 1 FROM "sheet" s
-                     WHERE s."paper" = m."paper" AND strpos(s."folded", w.word) > 0))
+                   WHEN 'twice' THEN m."copies" > 1 ELSE true END
+      AND ((SELECT count(*) FROM "word" WHERE "wanted") = 0 OR m."id" IN (SELECT "id"
+               FROM "met" WHERE "many" = (SELECT count(*) FROM "word" WHERE "wanted")))
+      AND m."id" NOT IN (SELECT "id" FROM "said" WHERE NOT "wanted")
     ORDER BY CASE WHEN $12 = 'oldest' THEN m."day" END,
              CASE WHEN $12 = 'name' THEN m."folded" END,
              CASE WHEN $12 = 'added' THEN m."added" END DESC,

@@ -1,7 +1,7 @@
 use acloud::http::Method;
 use acloud::serde_json::json;
 
-use super::world::{FAX, LETTER, folder_with, give, names, settle, shelf, started};
+use super::world::{FAX, LETTER, LOCKED, folder_with, give, names, settle, shelf, started};
 
 #[test]
 fn the_files_of_a_folder_and_what_is_in_it_are_read() -> acloud::Result<()> {
@@ -53,6 +53,25 @@ fn a_renamed_moved_or_changed_file_stays_the_same_document() -> acloud::Result<(
     assert_eq!(now["rows"][0]["tags"].as_array().map(Vec::len), Some(1));
     assert_ne!(now["rows"][0]["version"], before["rows"][0]["version"]);
     assert!(!folder.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_file_that_can_be_read_after_all_loses_its_old_reason() -> acloud::Result<()> {
+    let mut app = started()?;
+    folder_with(&mut app, &[("power.pdf", LOCKED)])?;
+    let before = shelf(&mut app, "");
+    let file = before["rows"][0]["file"].as_str().unwrap_or_default();
+
+    app.stand_ins().write_file(file, LETTER);
+    app.deliver_file_events()?;
+    let waiting = shelf(&mut app, "");
+    settle(&mut app)?;
+    let after = shelf(&mut app, "");
+
+    assert_eq!(before["state"]["unread"], json!(1));
+    assert_eq!(waiting["state"]["unread"], json!(0));
+    assert_eq!(after["rows"][0]["reason"], json!(null));
     Ok(())
 }
 
