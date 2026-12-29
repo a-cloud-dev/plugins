@@ -2,9 +2,12 @@ use acloud::blobs;
 use acloud::db::statement;
 use acloud::events::platform::PERSON_REMOVED;
 use acloud::farewell::GivenTo;
+use acloud::host::SettingValue;
 use acloud::pages::Answer;
 use acloud::secrets;
 use acloud::serde_json::{Value, json};
+use mail::office;
+use mail::smtp::Reach;
 
 use super::connecting::{add, connect, enter, start};
 use super::kit::{Post, letter, refused};
@@ -22,7 +25,7 @@ fn to(person: &str) -> GivenTo {
     GivenTo::Person(person.to_owned())
 }
 
-fn left_to_ben() -> Post {
+pub fn left_to_ben() -> Post {
     let mut post = Post::start();
     filled(&mut post);
     goes(&mut post, "1", to("2"));
@@ -54,7 +57,7 @@ fn whom_the_administrator_chose_finds_the_mail_beside_the_own() {
     assert_eq!(rows[1]["id"], "left1");
     assert_eq!(rows[1]["address"], "1@example.org");
     assert!(post.subjects("/").is_empty());
-    assert_eq!(post.subjects("/?box=left1&in=all"), ["Later", "Boat"]);
+    assert_eq!(post.subjects("/?box=left1&in=all"), ["Boat"]);
     assert_eq!(post.page(HERS)["frame"]["person"], "mailbox:left1");
 }
 
@@ -129,10 +132,7 @@ fn nothing_the_person_had_set_up_acts_any_longer() {
     }
     post.ben();
     assert_eq!(post.subjects(HERS), ["Boat"], "a snoozed mail is back");
-    assert!(
-        post.subjects("/?box=left1&in=drafts")
-            .contains(&"Later on".to_owned())
-    );
+    assert_eq!(post.subjects("/?box=left1&in=drafts"), [""; 0]);
 }
 
 #[test]
@@ -168,21 +168,137 @@ fn a_mailbox_at_a_provider_goes_with_its_keys_and_is_not_handed_over() {
 }
 
 #[test]
-fn a_team_folder_takes_no_mail() {
+fn a_team_folder_locks_the_mail_and_refuses_what_comes() {
     let mut post = Post::start();
     filled(&mut post);
     goes(&mut post, "1", GivenTo::TeamFolder("9".to_owned()));
-    assert_eq!(left_of(&mut post, "1"), [""; 0]);
+
+    let resting = "SELECT count(*) FROM inherited WHERE owner = '1' AND person = ''
+        AND address = '1@example.org'";
+    assert_eq!(count(&mut post, resting), 1);
+    for (table, left) in [
+        ("SELECT count(*) FROM letter WHERE person = '1'", 1),
+        ("SELECT count(*) FROM address WHERE person = '1'", 1),
+        ("SELECT count(*) FROM filter", 0),
+        ("SELECT count(*) FROM writing", 0),
+    ] {
+        assert_eq!(count(&mut post, table), left, "{table}");
+    }
+    assert_eq!(post.app.stand_ins().search.len(), 0);
+    post.ben();
+    assert_eq!(mailboxes(&mut post), [Value::Null; 0]);
+    assert_eq!(post.get(HERS), Answer::NotFound);
+    for address in ["1@example.org", "1+news@example.org"] {
+        let reach = post.app.run(|| office::reach(address)).unwrap();
+        assert!(reach == Reach::Unknown, "{address}");
+    }
+    post.app.deliver(PERSON_REMOVED, "1").unwrap();
+    assert_eq!(count(&mut post, resting), 1);
 }
 
 #[test]
-fn an_empty_mailbox_is_handed_to_nobody() {
+fn mail_that_was_handed_over_is_locked_too_when_the_heir_leaves_for_a_team_folder() {
+    let mut post = left_to_ben();
+    goes(&mut post, "2", GivenTo::TeamFolder("9".to_owned()));
+    let resting = "SELECT count(*) FROM inherited WHERE person = ''";
+    assert_eq!(count(&mut post, resting), 2);
+    assert_eq!(
+        count(&mut post, "SELECT count(*) FROM letter WHERE person = '1'"),
+        1
+    );
+}
+
+#[test]
+fn a_draft_is_given_to_nobody_wherever_it_lies() {
+    let mut post = Post::start();
+    post.arrive("lena@example.com", "Boat", "At noon");
+    for (key, subject) in [("one", "Later"), ("two", "Dropped")] {
+        post.ask("/drafts", letter(key, "lena@example.com", subject, "Hi"));
+    }
+    let row = post.row("/?in=drafts", "Dropped")["id"].clone();
+    post.deed("trash", &[row.as_str().unwrap()], "drafts", "");
+    post.ask("/send", letter("three", "lena@example.com", "Undone", "Hi"));
+
+    goes(&mut post, "1", to("2"));
+
+    let subjects = "SELECT count(*) FROM letter WHERE person = '1' AND subject <> 'Boat'";
+    assert_eq!(count(&mut post, subjects), 0);
+    assert_eq!(count(&mut post, "SELECT count(*) FROM writing"), 0);
+    assert_eq!(count(&mut post, "SELECT count(*) FROM letter"), 1);
+}
+
+#[test]
+fn hearing_twice_of_a_farewell_changes_nothing_the_heir_did() {
+    let mut post = left_to_ben();
+    let filter = json!({"conditions": {"words": "Boat"}, "actions": {"star": true}});
+    post.ask("/filters?box=left1", filter);
+    post.ask(
+        "/drafts?box=left1",
+        letter("mine", "lena@example.com", "Mine", "Hi"),
+    );
+    post.app.deliver(PERSON_REMOVED, "1").unwrap();
+    post.app.run_jobs().unwrap();
+    assert_eq!(count(&mut post, "SELECT count(*) FROM filter"), 1);
+    assert_eq!(post.subjects("/?box=left1&in=drafts"), ["Mine"]);
+
+    post.app.stand_ins().add_person("3", "Cleo Dahl");
+    goes(&mut post, "2", to("3"));
+    post.app.deliver(PERSON_REMOVED, "1").unwrap();
+    post.app.run_jobs().unwrap();
+    let hers = "SELECT count(*) FROM inherited WHERE owner = '1' AND person = '3'";
+    assert_eq!(count(&mut post, hers), 1);
+}
+
+#[test]
+fn what_was_learned_from_the_person_is_not_handed_on() {
+    let mut post = Post::start();
+    filled(&mut post);
+    for text in [
+        "INSERT INTO mute (person, thread, made_at) VALUES ('1', 'x', now())",
+        "INSERT INTO lesson (person, message, address, words, spam) VALUES ('1', 'x', 'x', 'x', true)",
+        "INSERT INTO weight (person, address, important) VALUES ('1', 'x', true)",
+        "UPDATE preference SET notices = 'all'",
+    ] {
+        post.app.run(|| statement(text).execute()).unwrap();
+    }
+    goes(&mut post, "1", to("2"));
+    for table in [
+        "SELECT count(*) FROM mute",
+        "SELECT count(*) FROM lesson",
+        "SELECT count(*) FROM weight",
+        "SELECT count(*) FROM preference WHERE notices <> 'main'",
+    ] {
+        assert_eq!(count(&mut post, table), 0, "{table}");
+    }
+}
+
+#[test]
+fn an_empty_mailbox_is_handed_over_for_the_mail_that_still_comes() {
     let mut post = Post::start();
     post.page("/");
     goes(&mut post, "1", to("2"));
+    post.arrive("lena@example.com", "Plan", "New plan");
     post.ben();
-    assert_eq!(mailboxes(&mut post), [Value::Null; 0]);
-    assert_eq!(left_of(&mut post, "1"), [""; 0]);
+    assert_eq!(post.subjects(HERS), ["Plan"]);
+}
+
+#[test]
+fn mail_of_a_domain_no_longer_served_is_handed_over_too() {
+    let mut post = Post::start();
+    filled(&mut post);
+    let other = SettingValue::Text("example.net".to_owned());
+    post.app.set_setting("domains", other);
+    goes(&mut post, "1", to("2"));
+    post.ben();
+    assert_eq!(post.subjects("/?box=left1&in=all"), ["Boat"]);
+}
+
+#[test]
+fn who_never_had_an_address_leaves_nothing() {
+    let mut post = Post::start();
+    post.app.stand_ins().add_person("3", "Cleo Dahl");
+    goes(&mut post, "3", to("2"));
+    assert_eq!(count(&mut post, "SELECT count(*) FROM inherited"), 0);
 }
 
 #[test]
@@ -191,7 +307,7 @@ fn what_was_handed_over_goes_on_or_ends_with_the_next_farewell() {
     post.app.stand_ins().add_person("3", "Cleo Dahl");
     goes(&mut post, "2", to("3"));
     post.app.sign_in("3", "Cleo Dahl");
-    assert_eq!(post.subjects("/?box=left1&in=all"), ["Later", "Boat"]);
+    assert_eq!(post.subjects("/?box=left1&in=all"), ["Boat"]);
 
     goes(&mut post, "3", GivenTo::Nobody);
     assert_eq!(left_of(&mut post, "1"), [""; 0]);

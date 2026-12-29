@@ -10,7 +10,7 @@ use crate::{connected, hooks, outbox, snooze};
 
 const MARK: &str = "left";
 
-const ACTS_BY_ITSELF: [&str; 11] = [
+const ACTS_BY_ITSELF: [&str; 14] = [
     "DELETE FROM filter WHERE person = $1",
     "DELETE FROM rule WHERE person = $1",
     "DELETE FROM destination WHERE person = $1",
@@ -21,8 +21,11 @@ const ACTS_BY_ITSELF: [&str; 11] = [
     "DELETE FROM signature WHERE person = $1",
     "DELETE FROM searched WHERE person = $1",
     "DELETE FROM outgoing WHERE person = $1",
-    "UPDATE preference SET index_token = '', index_place = '', indexed_all = false
-     WHERE person = $1",
+    "DELETE FROM mute WHERE person = $1",
+    "DELETE FROM lesson WHERE person = $1",
+    "DELETE FROM weight WHERE person = $1",
+    "UPDATE preference SET index_token = '', index_place = '', indexed_all = false,
+     notices = 'main' WHERE person = $1",
 ];
 
 pub fn all(person: &str) -> Result<Vec<Inherited>> {
@@ -72,12 +75,23 @@ pub fn remove(id: Id) -> Result<()> {
     hooks::clear(row.owner)
 }
 
-fn heir(gone: &Farewell) -> Result<Option<String>> {
-    let GivenTo::Person(to) = gone.given_to()? else {
-        return Ok(None);
+enum Next {
+    Person(String),
+    Locked,
+    Deleted,
+}
+
+fn next(gone: &Farewell) -> Result<Next> {
+    let to = match gone.given_to()? {
+        GivenTo::Person(to) => to,
+        GivenTo::TeamFolder(_) => return Ok(Next::Locked),
+        _ => return Ok(Next::Deleted),
     };
     let standing = acloud::standing_of(&[&to])?;
-    Ok((!standing.contains(&Standing::Gone)).then_some(to))
+    Ok(match standing.contains(&Standing::Gone) {
+        true => Next::Deleted,
+        false => Next::Person(to),
+    })
 }
 
 fn has_mail(owner: &str) -> Result<bool> {
@@ -113,20 +127,27 @@ fn quiet(owner: &str) -> Result<()> {
 }
 
 fn hand_on(owner: &str, to: &str) -> Result<()> {
-    let known = statement("UPDATE inherited SET person = $2 WHERE owner = $1")
-        .bind(owner.to_owned())
-        .bind(to.to_owned())
-        .execute()?;
     quiet(owner)?;
-    if known == 0 {
-        let address = store::addresses(owner)?.into_iter().next();
-        Inherited::insert(NewInherited {
-            owner: owner.to_owned(),
-            person: to.to_owned(),
-            address: address.unwrap_or_default(),
-        })?;
+    if let Some(row) = of(owner)? {
+        let person = to.to_owned();
+        return Inherited { person, ..row }.update().map(drop);
     }
-    acloud::live::changed(hooks::boxes(to))
+    let address = store::addresses(owner)?.into_iter().next();
+    if address.is_none() && !has_mail(owner)? {
+        return end(owner.to_owned());
+    }
+    statement("DELETE FROM writing WHERE person = $1")
+        .bind(owner.to_owned())
+        .execute()?;
+    let drafts = store::forget_drafts(owner)?;
+    let drafts: Vec<String> = drafts.iter().map(i64::to_string).collect();
+    crate::index::forget(&drafts)?;
+    Inherited::insert(NewInherited {
+        owner: owner.to_owned(),
+        person: to.to_owned(),
+        address: address.unwrap_or_default(),
+    })
+    .map(drop)
 }
 
 fn end(owner: String) -> Result<()> {
@@ -157,20 +178,28 @@ fn settle(gone: &Farewell, thing: &Thing, heir: Option<&str>) -> Result<()> {
 
 pub fn part(gone: &Farewell) -> Result<()> {
     let person = gone.person();
-    let heir = heir(gone)?;
+    let next = next(gone)?;
     for row in connected::all(person)? {
         connected::end(&row)?;
     }
     let mut left = owners(person)?;
-    left.push(person.to_owned());
+    if of(person)?.is_none() {
+        left.push(person.to_owned());
+    }
     for owner in left {
-        match &heir {
-            Some(to) if has_mail(&owner)? => hand_on(&owner, to)?,
-            _ => end(owner)?,
+        match &next {
+            Next::Person(to) => hand_on(&owner, to)?,
+            Next::Locked => hand_on(&owner, store::NOBODY)?,
+            Next::Deleted => end(owner)?,
         }
     }
+    let heir = match &next {
+        Next::Person(to) => Some(to.as_str()),
+        _ => None,
+    };
     let things = gone.things()?;
     things
         .iter()
-        .try_for_each(|thing| settle(gone, thing, heir.as_deref()))
+        .try_for_each(|thing| settle(gone, thing, heir))?;
+    heir.map_or(Ok(()), |to| acloud::live::changed(hooks::boxes(to)))
 }

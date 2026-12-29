@@ -252,7 +252,7 @@ pub fn step() -> Result<Progress> {
         prefs::keep_indexed(row.id, &news.token, &place, complete)?;
     }
     if complete {
-        invitation::introduce(&me.identities)?;
+        invitation::introduce()?;
     }
     Ok(Progress {
         complete: complete && !news.more,

@@ -136,3 +136,15 @@ fn without_an_address_of_ones_own_the_reason_is_said() {
     let said = refused(post.post("/forwards", json!({"address": "tom@example.net"})));
     assert!(said.contains("no mail address"), "{said}");
 }
+
+#[test]
+fn a_mail_waiting_to_be_forwarded_stays_when_the_address_is_taken_off() {
+    let mut post = Post::start();
+    let path = agreed(&mut post, "lena@example.com");
+    let asked = errands(&mut post).len();
+    post.put(&path, json!({"on": true}));
+    post.arrive("tom@example.net", "Oars", "Two");
+    post.delete(&path);
+    work(&mut post);
+    assert_eq!(errands(&mut post).len(), asked);
+}

@@ -23,7 +23,7 @@ mod ways;
 
 pub use arrive::{Added, Arrived, MOST_NAMED, Placed, add, delivered, handed, prepare};
 pub use change::{Chosen, Marks, Words, mark};
-pub use clear::clear;
+pub use clear::{clear, forget_drafts};
 pub use expire::expire;
 pub use folders::{
     ARCHIVE, Box, DRAFTS, INBOX, JUNK, OWN, SENT, TRASH, create, find, of_kind,
@@ -36,7 +36,7 @@ pub use loose::{keep as keep_piece, let_go, sweep};
 pub use manner::{absence, set_absence, set_signature, signature};
 pub use names::{addresses, domains, give, host};
 pub use people::{has_written, recent};
-pub use reach::{Mark, owner, parse_address};
+pub use reach::{Mark, NOBODY, owner, parse_address};
 pub use read::{Content, Found, contents, newest, rows};
 pub use rules::{Fate, fate, rules, set_rules};
 pub use shift::{expunge, link, move_letters, remove, transfer, unlink};

@@ -3,10 +3,12 @@ use acloud::log;
 use acloud::prelude::*;
 
 use crate::calendar::{self, Dated, Invited, Reply};
+use crate::connected;
 use crate::invitation_facts::{self, Facts};
-use crate::mailbox::{self, Identity, Part};
+use crate::mailbox::{self, Part};
 use crate::mime;
 use crate::peek;
+use crate::store;
 
 const LARGEST: u64 = 128 * 1024;
 const CALENDAR: &str = "text/calendar";
@@ -147,12 +149,12 @@ fn asked(text: &str) -> Result<Invitation> {
     }
 }
 
-pub fn introduce(own: &[Identity]) -> Result<()> {
-    let own: Vec<String> = own
-        .iter()
-        .map(|one| one.address.clone())
-        .take(MOST_ADDRESSES)
-        .collect();
+pub fn introduce() -> Result<()> {
+    let me = acloud::me()?;
+    let mut own = store::give(&me.id, &me.name)?;
+    let others = connected::open(&me.id)?;
+    own.extend(others.into_iter().map(|row| row.address));
+    own.truncate(MOST_ADDRESSES);
     acloud::db::save()?;
     match calendar::reached_at(&own) {
         Err(error) if error.kind() != ErrorKind::Internal => {
@@ -165,14 +167,14 @@ pub fn introduce(own: &[Identity]) -> Result<()> {
 
 pub fn read(message: &str, index: u32) -> Result<Invitation> {
     let text = text(message, index)?;
-    introduce(&mailbox::identities()?)?;
+    introduce()?;
     asked(&text)
 }
 
 pub fn arrived(message: &str, index: u32) -> Result<()> {
     let text = text(message, index)?;
     let sender = mailbox::letter(message)?.from.address;
-    introduce(&mailbox::identities()?)?;
+    introduce()?;
     match calendar::arrived(&text, &sender) {
         Err(error) if error.kind() != ErrorKind::Internal => {
             log::info!("an event was not passed on: {error}");
@@ -191,7 +193,7 @@ pub fn respond(message: &str, index: u32, answer: &str) -> Result<Invitation> {
     };
     let text = text(message, index)?;
     let sender = mailbox::letter(message)?.from.address;
-    introduce(&mailbox::identities()?)?;
+    introduce()?;
     calendar::respond_to(&text, &sender, reply)?;
     asked(&text)
 }

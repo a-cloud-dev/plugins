@@ -2,7 +2,7 @@ export const boxesDe = {
   'tab.accounts': 'Andere Postfächer',
   'nav.mailboxes': 'Postfächer',
   'left.title': 'An dich übergeben',
-  'left.why': 'Die Mail von Leuten, die nicht mehr hier sind. Neue Mail an ihre Adressen kommt auch dort an.',
+  'left.why': 'Die Mail von Leuten, die nicht mehr hier sind. Neue Mail an ihre Adressen kommt auch dort an. Entwürfe und geplante Mail wurden gelöscht.',
   'left.remove': 'Alle Mail von {address} löschen?',
   'left.remove.why': 'Alles in diesem Postfach wird endgültig gelöscht.',
   'box.own': 'Dein Postfach',

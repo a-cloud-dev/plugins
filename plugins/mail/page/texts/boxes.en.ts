@@ -2,7 +2,7 @@ export const boxesEn = {
   'tab.accounts': 'Other mailboxes',
   'nav.mailboxes': 'Mailboxes',
   'left.title': 'Handed over to you',
-  'left.why': 'The mail of people who are no longer here. New mail to their addresses arrives there too.',
+  'left.why': 'The mail of people who are no longer here. New mail to their addresses arrives there too. Drafts and scheduled mail were deleted.',
   'left.remove': 'Delete all mail of {address}?',
   'left.remove.why': 'Everything in this mailbox is deleted for good.',
   'box.own': 'Your mailbox',
