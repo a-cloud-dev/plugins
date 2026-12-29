@@ -209,7 +209,9 @@ fn the_server_of_a_company_is_found() {
         [&row["state"], &row["server"], &row["outlet"]],
         ["asking", "imap.harbour.example", "smtp.harbour.example"]
     );
-    enter(&mut post, id, json!({"password": "right"}));
+    refused(enter(&mut post, id, json!({"password": "right"})));
+    let input = json!({"password": "right", "outlet": "smtp.harbour.example"});
+    enter(&mut post, id, input);
     assert_eq!(
         signing_in(&mut server).1,
         "AGFkYUBoYXJib3VyLmV4YW1wbGUAcmlnaHQ=\r\n"
@@ -268,7 +270,10 @@ fn an_unknown_server_is_named_by_hand() {
         ));
     }
     let mut server = post.app.server("in.boats.example", 993, Certificate::Valid);
-    let input = json!({"password": "right", "server": " In.Boats.Example ", "login": "ada7"});
+    let mut input = json!({"password": "right", "server": " In.Boats.Example ", "login": "ada7"});
+    refused(enter(&mut post, id, input.clone()));
+    assert_eq!(account(&mut post)["outlet"], "", "nothing was guessed");
+    input["outlet"] = json!("in.boats.example");
     enter(&mut post, id, input);
     assert_eq!(signing_in(&mut server).1, "AGFkYTcAcmlnaHQ=\r\n");
     assert_eq!(account(&mut post)["outlet"], "in.boats.example");
@@ -277,6 +282,47 @@ fn an_unknown_server_is_named_by_hand() {
     assert_eq!(account(&mut post)["outlet"], "out.boats.example");
     let input = json!({"password": "right", "outlet": "10.0.0.1"});
     refused(enter(&mut post, id, input));
+}
+
+#[test]
+fn the_guess_of_the_way_out_is_shown_before_it_gets_the_password() {
+    let mut post = start();
+    for (server, guess, is_fixed) in [
+        ("imap.boats.example", "smtp.boats.example", false),
+        ("mail.boats.example", "mail.boats.example", false),
+        ("imap.example", "imap.example", false),
+        ("imap.ionos.de", "smtp.ionos.de", true),
+        ("imap.strato.de", "smtp.strato.de", true),
+    ] {
+        let id = add(&mut post, "ada@harbour.example");
+        post.app.run_workers().unwrap();
+        let known = "UPDATE connected SET server = $1, state = 'asking'";
+        let known = || statement(known).bind(server.to_owned()).execute();
+        post.app.run(known).unwrap();
+        let row = account(&mut post);
+        assert_eq!(
+            (&row["outlet"], &row["is_fixed"]),
+            (&json!(guess), &json!(is_fixed)),
+            "{server}"
+        );
+        post.delete(&format!("/mailboxes/{id}"));
+    }
+}
+
+#[test]
+fn a_typed_way_out_is_never_quietly_replaced() {
+    let mut post = start();
+    let id = add(&mut post, "ada@harbour.example");
+    post.app.run_workers().unwrap();
+    let mut input = json!({
+        "password": "right", "server": "imap.ionos.de", "login": "ada", "outlet": "smtp.boats.example",
+    });
+    let said = refused(enter(&mut post, id, input.clone()));
+    assert!(said.contains("smtp.ionos.de"), "{said}");
+    assert_eq!(state(&mut post), is("unfound", ""));
+    input["outlet"] = json!("smtp.ionos.de");
+    enter(&mut post, id, input);
+    assert_eq!(account(&mut post)["outlet"], "smtp.ionos.de");
 }
 
 #[test]

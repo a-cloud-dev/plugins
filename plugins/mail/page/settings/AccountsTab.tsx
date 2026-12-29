@@ -30,22 +30,26 @@ function stateOf(t: Texts, row: AccountRow): string {
   return parts.join(' · ')
 }
 
+function goesTo(t: Texts, { state, is_fixed, server, outlet }: AccountRow): string {
+  if (state === 'unfound') return t('box.goes.both')
+  if (!is_fixed) return fill(t('box.goes.open'), { server })
+  return fill(t('box.goes'), { servers: [...new Set([server, outlet])].join(', ') })
+}
+
 function EnterKey({ row, teller, here, onDone }: Pick<TabProps, 'teller' | 'here'> & { row: AccountRow; onDone: () => void }) {
   const t = useT()
   const surface = useSurface()
   const enter = async ({ password, server, login, outlet }: Key) => {
     if (await teller.run('post', post(`/mailboxes/${row.id}/password`), { password, server, login, outlet }, here)) onDone()
   }
-  const isOpen = row.hint === null
   const isUnfound = row.state === 'unfound'
-  const servers = isUnfound ? [] : [...new Set(isOpen ? [row.server] : [row.server, row.outlet])]
   const data: KeyData = {
     words: { enter: t('box.enter'), connect: t('box.connect'), password: t('box.password'), server: t('box.server'), login: t('box.login'), outlet: t('box.outlet') },
     title: addressTitle(row.address),
     trouble: row.trouble === 'refused' ? troubleOf(t, row) : '',
     isUnfound,
-    isOpen,
-    why: servers.length === 0 ? '' : fill(t('box.goes'), { servers: servers.join(', ') }),
+    isOpen: !row.is_fixed,
+    why: goesTo(t, row),
     server: row.server,
     login: row.login,
     outlet: row.outlet,

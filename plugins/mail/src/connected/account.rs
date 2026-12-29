@@ -6,7 +6,7 @@ use super::copies;
 use super::providers::{self, Hint, Known};
 use super::{ON, all, is_allowed, owner};
 use crate::gate;
-use crate::language::refuse;
+use crate::language::{refuse, say};
 use crate::people::is_address;
 use crate::store;
 use crate::tables::{Connected, NewConnected};
@@ -65,6 +65,7 @@ pub struct AccountRow {
     pub server: String,
     pub login: String,
     pub outlet: String,
+    pub is_fixed: bool,
     pub hint: Option<Hint>,
     pub fetched_at: Option<Timestamp>,
     pub copied: bool,
@@ -78,13 +79,17 @@ pub fn rows(person: &str) -> Result<Vec<AccountRow>> {
         Ok(AccountRow {
             id: row.id,
             hint: providers::hint(&row.server),
+            is_fixed: providers::outlet(&row.server).is_some(),
             address: row.address,
             name: row.name,
             state: row.state,
             trouble: row.trouble,
+            outlet: match row.outlet.is_empty() {
+                true => providers::guess(&row.server),
+                false => row.outlet,
+            },
             server: row.server,
             login: row.login,
-            outlet: row.outlet,
             fetched_at: row.fetched_at,
             copied: row.copied,
             count,
@@ -205,18 +210,26 @@ fn named(typed: &str, known: &str) -> Result<String> {
     }
 }
 
-fn outlet_of(row: &Connected, server: &str, typed: &str) -> Result<String> {
-    if let Some(known) = providers::outlet(server) {
-        return Ok(known.to_owned());
-    }
-    let is_same = server == row.server && !row.outlet.is_empty();
-    match typed.trim() {
-        "" if is_same => Ok(row.outlet.clone()),
-        "" => Ok(match server.strip_prefix("imap.") {
-            Some(rest) => format!("smtp.{rest}"),
-            None => server.to_owned(),
-        }),
-        typed => named(typed, ""),
+fn outlet_of(server: &str, typed: &str) -> Result<String> {
+    let typed = typed.trim();
+    let Some(known) = providers::outlet(server) else {
+        return match typed {
+            "" => Err(refuse(
+                "Enter the server for outgoing mail too. The password also goes there.",
+                "Gib auch den Server für ausgehende Mail ein. Das Passwort geht auch dorthin.",
+            )),
+            typed => named(typed, ""),
+        };
+    };
+    match typed.is_empty() || named(typed, "")? == known {
+        true => Ok(known.to_owned()),
+        false => Err(Error::invalid(
+            say(
+                "The server for outgoing mail is {known} here. Enter this one.",
+                "Der Server für ausgehende Mail ist hier {known}. Gib diesen ein.",
+            )
+            .replace("{known}", known),
+        )),
     }
 }
 
@@ -261,7 +274,7 @@ pub fn enter(id: Id, key: &KeyOf) -> Result<()> {
     let is_found = row.state != UNFOUND && row.state != LOOKING && !row.server.is_empty();
     let known = providers::hint(&row.server).is_some() || is_found && key.server.is_empty();
     let server = named(&key.server, if known { &row.server } else { "" })?;
-    let outlet = outlet_of(&row, &server, &key.outlet)?;
+    let outlet = outlet_of(&server, &key.outlet)?;
     let login = match key.login.trim() {
         "" => row.login.clone(),
         typed => typed.to_owned(),

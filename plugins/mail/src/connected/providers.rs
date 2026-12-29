@@ -37,6 +37,17 @@ pub fn outlet(server: &str) -> Option<&'static str> {
     found.map(|(_, outlet)| *outlet)
 }
 
+pub fn guess(server: &str) -> String {
+    let rest = server
+        .strip_prefix("imap.")
+        .filter(|rest| rest.contains('.'));
+    match (outlet(server), rest) {
+        (Some(known), _) => known.to_owned(),
+        (None, Some(rest)) => format!("smtp.{rest}"),
+        (None, None) => server.to_owned(),
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Known {
     At(&'static str),

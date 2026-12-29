@@ -17,10 +17,10 @@ export default function draw(surface: SurfaceArea<KeyData>): void {
       server: text(words.server, { value: server, required: true, maxLength: LONGEST, example: 'imap.example.org' }),
       login: text(words.login, { value: login, required: true, maxLength: LONGEST }),
     }
-    const outgoing = { outlet: text(words.outlet, { value: outlet, maxLength: LONGEST, example: 'smtp.example.org' }) }
+    const outgoing = { outlet: text(words.outlet, { value: outlet, required: true, maxLength: LONGEST, example: 'smtp.example.org' }) }
     const answer = await surface.dialog({
       title,
-      ...(why && { description: why }),
+      description: why,
       confirm: words.connect,
       ...(trouble && { error: trouble }),
       fields: {
