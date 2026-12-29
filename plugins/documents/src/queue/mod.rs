@@ -3,7 +3,7 @@ mod take;
 
 use acloud::prelude::*;
 
-pub use pages::{Drawn, Sure, picture, piece, read, skip, words};
+pub use pages::{Drawn, Sure, photo, picture, piece, read, skip, words};
 pub use take::{close, open, take, try_again};
 
 pub const MOST_PAGES: i64 = 500;

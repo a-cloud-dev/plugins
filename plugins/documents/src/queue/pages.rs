@@ -7,11 +7,11 @@ use base64::engine::general_purpose::STANDARD;
 
 use super::take::release;
 use crate::folded::folded;
-use crate::pdf::{Document, Sight};
+use crate::pdf::{Document, Place, Sight, Trouble};
 
 const PIECE: usize = 700 * 1024;
 const LONGEST: usize = 60_000;
-const READ_AT_ONCE: u32 = 1024 * 1024;
+const READ_AT_ONCE: u32 = 512 * 1024;
 
 pub type Sure = Vec<(u32, u8)>;
 
@@ -21,6 +21,8 @@ pub struct Drawn {
     pub picture: String,
     pub width: usize,
     pub height: usize,
+    pub size: usize,
+    pub photo: Option<Place>,
 }
 
 pub fn whole(blob: &Blob) -> Result<Vec<u8>> {
@@ -118,6 +120,7 @@ pub fn picture(paper: i64, version: &str, page: i64) -> Result<Option<Drawn>> {
     };
     let picture = match document.picture(usize::try_from(page).unwrap_or(usize::MAX)) {
         Ok(picture) => picture,
+        Err(Trouble::TooLarge) => return photo(paper, version, page),
         Err(trouble) => {
             acloud::log::info!("a page has no picture to read: {trouble:?}");
             super::skip(paper, page)?;
@@ -125,16 +128,41 @@ pub fn picture(paper: i64, version: &str, page: i64) -> Result<Option<Drawn>> {
         }
     };
     drop(document);
-    let blob = blobs::store("page", "application/octet-stream", &picture.grey)?;
+    Ok(Some(Drawn {
+        picture: stored(paper, &picture.grey)?,
+        width: picture.width,
+        height: picture.height,
+        size: picture.grey.len(),
+        photo: None,
+    }))
+}
+
+fn stored(paper: i64, bytes: &[u8]) -> Result<String> {
+    let blob = blobs::store("page", "application/octet-stream", bytes)?;
     statement(r#"UPDATE "paper" SET "picture" = $2 WHERE "id" = $1"#)
         .bind(paper)
         .bind(blob.id.clone())
         .execute()?;
     blob.keep()?;
+    Ok(blob.id)
+}
+
+pub fn photo(paper: i64, version: &str, page: i64) -> Result<Option<Drawn>> {
+    forget_picture(paper)?;
+    let Some(document) = document(paper, version)? else {
+        return Ok(None);
+    };
+    let Some((photo, place)) = document.photo(usize::try_from(page).unwrap_or(usize::MAX)) else {
+        super::skip(paper, page)?;
+        return Ok(None);
+    };
+    drop(document);
     Ok(Some(Drawn {
-        picture: blob.id,
-        width: picture.width,
-        height: picture.height,
+        picture: stored(paper, &photo.bytes)?,
+        width: place.width,
+        height: place.height,
+        size: photo.bytes.len(),
+        photo: Some(place),
     }))
 }
 

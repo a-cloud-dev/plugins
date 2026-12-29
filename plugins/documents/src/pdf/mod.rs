@@ -1,7 +1,9 @@
 mod canvas;
 mod images;
+mod photo;
 #[cfg(test)]
 mod tests;
+mod weave;
 mod words;
 
 use hayro_interpret::hayro_syntax::page::Page;
@@ -11,6 +13,8 @@ use hayro_interpret::{Context, Device, InterpreterCache, InterpreterSettings, in
 
 use crate::reading::Picture;
 use canvas::Canvas;
+use photo::Finder;
+pub use photo::{Photo, Place, Unfolding};
 use words::Words;
 
 const LETTERS_OF_A_TEXT: usize = 40;
@@ -64,13 +68,39 @@ impl Document {
 
     pub fn picture(&self, page: usize) -> Result<Picture, Trouble> {
         let page = self.0.pages().get(page).ok_or(Trouble::Damaged)?;
-        let mut words = Words::default();
-        self.show(page, 1.0, &mut words);
         let (wide, high) = size(page);
-        let scale = canvas::scale(wide * high, words.density());
+        let scale = self.scale(page);
         let mut canvas = Canvas::new(wide * scale, high * scale).ok_or(Trouble::Damaged)?;
         self.show(page, scale, &mut canvas);
         canvas.finished()
+    }
+
+    #[must_use]
+    pub fn photo(&self, page: usize) -> Option<(Photo, Place)> {
+        let page = self.0.pages().get(page)?;
+        let (wide, high) = size(page);
+        let scale = self.scale(page);
+        let canvas = Canvas::new(wide * scale, high * scale)?;
+        let mut finder = Finder::default();
+        self.show(page, scale, &mut finder);
+        let photo = finder.only()?;
+        let (width, height) = canvas.size();
+        let transform = photo.transform.as_coeffs();
+        Some((
+            photo,
+            Place {
+                width,
+                height,
+                transform,
+            },
+        ))
+    }
+
+    fn scale(&self, page: &Page<'_>) -> f64 {
+        let mut words = Words::default();
+        self.show(page, 1.0, &mut words);
+        let (wide, high) = size(page);
+        canvas::scale(wide * high, words.density())
     }
 
     fn show<'a>(&'a self, page: &'a Page<'a>, scale: f64, device: &mut impl Device<'a>) {

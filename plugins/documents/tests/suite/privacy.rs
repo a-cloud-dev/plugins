@@ -83,6 +83,36 @@ fn a_person_without_the_right_never_gets_what_another_gave() -> acloud::Result<(
     Ok(())
 }
 
+fn meddle(app: &mut TestApp, document: &Value, shelf: &Value) {
+    let sender = &shelf["senders"][0]["id"];
+    app.visit(
+        Method::Post,
+        "/fields",
+        &json!({ "ids": [document], "fields": { "kind": "" } }),
+    );
+    app.visit(
+        Method::Post,
+        "/tags",
+        &json!({ "ids": [document], "tag": "Mine", "on": true }),
+    );
+    app.visit(
+        Method::Put,
+        &format!("/labels/{sender}"),
+        &json!({ "name": "Other" }),
+    );
+    app.visit(Method::Delete, &format!("/labels/{sender}"), &json!({}));
+    app.visit(
+        Method::Delete,
+        &format!("/views/{}", shelf["views"][0]["id"]),
+        &json!({}),
+    );
+    app.visit(
+        Method::Delete,
+        &format!("/folders/{}", shelf["folders"][0]["source"]),
+        &json!({}),
+    );
+}
+
 #[test]
 fn names_views_and_changes_of_one_person_do_not_reach_another() -> acloud::Result<()> {
     let mut app = started()?;
@@ -113,32 +143,7 @@ fn names_views_and_changes_of_one_person_do_not_reach_another() -> acloud::Resul
     let place = of_one["folders"][0]["id"].clone();
     let by_sender = shelf(&mut app, &format!("?sender={sender}"));
     let by_place = shelf(&mut app, &format!("?place={place}"));
-    app.visit(
-        Method::Post,
-        "/fields",
-        &json!({ "ids": [mine], "fields": { "kind": "" } }),
-    );
-    app.visit(
-        Method::Post,
-        "/tags",
-        &json!({ "ids": [mine], "tag": "Mine", "on": true }),
-    );
-    app.visit(
-        Method::Put,
-        &format!("/labels/{sender}"),
-        &json!({ "name": "Other" }),
-    );
-    app.visit(Method::Delete, &format!("/labels/{sender}"), &json!({}));
-    app.visit(
-        Method::Delete,
-        &format!("/views/{}", of_one["views"][0]["id"]),
-        &json!({}),
-    );
-    app.visit(
-        Method::Delete,
-        &format!("/folders/{}", of_one["folders"][0]["source"]),
-        &json!({}),
-    );
+    meddle(&mut app, &mine, &of_one);
     app.sign_in("1", "Bea");
     let still = shelf(&mut app, "");
 

@@ -2,12 +2,14 @@
 mod service {
     use std::time::Duration;
 
+    use acloud::ErrorKind;
     use acloud::prelude::*;
     use acloud::service::News;
     use base64::Engine as _;
     use base64::engine::general_purpose::STANDARD;
     use documents_engine::Reader;
 
+    use crate::pdf::Unfolding;
     use crate::queue::{self, Drawn, Sure, Task, Work};
     use crate::reading::{self, Picture, Sheet};
     use crate::recital::Recital;
@@ -48,6 +50,11 @@ mod service {
     #[step]
     fn draw_page(paper: i64, version: String, page: i64) -> Result<Option<Drawn>> {
         queue::picture(paper, &version, page)
+    }
+
+    #[step]
+    fn find_photo(paper: i64, version: String, page: i64) -> Result<Option<Drawn>> {
+        queue::photo(paper, &version, page)
     }
 
     #[step]
@@ -131,10 +138,16 @@ mod service {
     }
 
     async fn scan(paper: i64, version: &str, page: i64, reader: &mut Option<Reader>) -> Result<()> {
-        let Some(drawn) = draw_page(paper, version.to_owned(), page).await? else {
+        let drawn = match draw_page(paper, version.to_owned(), page).await {
+            Err(error) if error.kind() == ErrorKind::Unavailable => {
+                find_photo(paper, version.to_owned(), page).await?
+            }
+            drawn => drawn?,
+        };
+        let Some(drawn) = drawn else {
             return Ok(());
         };
-        let Some(picture) = fetched(&drawn).await? else {
+        let Some(picture) = pictured(drawn).await? else {
             return skip_page(paper, page).await;
         };
         let started = reader.take().or_else(Reader::start);
@@ -150,20 +163,37 @@ mod service {
         keep_page(paper, version.to_owned(), page, text, sure).await
     }
 
-    async fn fetched(drawn: &Drawn) -> Result<Option<Picture>> {
-        let size = drawn.width * drawn.height;
-        let mut grey = Vec::with_capacity(size);
+    async fn pictured(drawn: Drawn) -> Result<Option<Picture>> {
+        let bytes = fetched(&drawn).await?;
+        let Some(place) = drawn.photo else {
+            return Ok(Picture::new(bytes, drawn.width, drawn.height));
+        };
+        let Some(mut unfolding) = Unfolding::new(bytes, place) else {
+            return Ok(None);
+        };
+        loop {
+            breathe().await?;
+            match unfolding.goes_on() {
+                Some(true) => {}
+                Some(false) => return Ok(unfolding.finished()),
+                None => return Ok(None),
+            }
+        }
+    }
+
+    async fn fetched(drawn: &Drawn) -> Result<Vec<u8>> {
+        let mut bytes = Vec::with_capacity(drawn.size);
         for number in 0.. {
             let piece = fetch_piece(drawn.picture.clone(), number).await?;
-            let before = grey.len();
+            let before = bytes.len();
             STANDARD
-                .decode_vec(&piece, &mut grey)
+                .decode_vec(&piece, &mut bytes)
                 .map_err(|_| Error::internal("a piece of a page is broken"))?;
-            if grey.len() >= size || grey.len() == before {
+            if bytes.len() >= drawn.size || bytes.len() == before {
                 break;
             }
         }
-        Ok(Picture::new(grey, drawn.width, drawn.height))
+        Ok(bytes)
     }
 
     async fn prepared(mut picture: Picture) -> Result<(Picture, Vec<reading::Piece>)> {

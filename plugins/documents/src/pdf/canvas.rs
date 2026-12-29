@@ -1,5 +1,3 @@
-use std::ops::Range;
-
 use hayro_interpret::font::GlyphRun;
 use hayro_interpret::kurbo::{Affine, BezPath, Point, Rect};
 use hayro_interpret::{
@@ -8,12 +6,12 @@ use hayro_interpret::{
 
 use super::Trouble;
 use super::images::{Grey, Shown, decoded};
+use super::weave::{Field, Weave};
 use crate::reading::{DOTS, PAPER, Picture};
 
 const POINTS: f64 = 72.0;
 const LARGEST: f64 = 3_900_000.0;
 const DENSEST: f64 = 400.0 / POINTS;
-const LEANING: f64 = 0.001;
 
 pub fn scale(points: f64, density: f64) -> f64 {
     let usual = DOTS as f64 / POINTS;
@@ -43,6 +41,10 @@ impl Canvas {
         })
     }
 
+    pub fn size(&self) -> (usize, usize) {
+        (self.width, self.height)
+    }
+
     pub fn finished(self) -> Result<Picture, Trouble> {
         if let Some(trouble) = self.trouble {
             return Err(trouble);
@@ -59,12 +61,7 @@ impl Canvas {
         if transform.determinant().abs() < f64::EPSILON || !place.is_finite() {
             return;
         }
-        let edge = |value: f64, most: usize| value.clamp(0.0, most as f64) as usize;
-        let field = Field {
-            across: edge(place.x0.round(), self.width)..edge(place.x1.round(), self.width),
-            down: edge(place.y0.round(), self.height)..edge(place.y1.round(), self.height),
-            back: transform.inverse(),
-        };
+        let field = Field::new(transform, place, (self.width, self.height));
         if shown.mask.is_none() && field.is_upright() {
             self.copy(&shown.grey, &field);
         } else {
@@ -74,20 +71,9 @@ impl Canvas {
     }
 
     fn copy(&mut self, grey: &Grey, field: &Field) {
-        let columns: Vec<[usize; 2]> = field
-            .across
-            .clone()
-            .map(|x| field.column(x, grey))
-            .collect();
-        for y in field.down.clone() {
-            let [one, two] = field.row(y, grey).map(|from| &grey.bytes[from..]);
-            let row = y * self.width;
-            let out = &mut self.grey[row + field.across.start..row + field.across.end];
-            for (out, [left, right]) in out.iter_mut().zip(&columns) {
-                let upper = u16::from(one[*left]) + u16::from(one[*right]);
-                let lower = u16::from(two[*left]) + u16::from(two[*right]);
-                *out = ((upper + lower) / 4) as u8;
-            }
+        let mut weave = Weave::new(field, (grey.width, grey.height), self.width);
+        for (number, row) in grey.bytes.chunks_exact(grey.width).enumerate() {
+            weave.row(number, row, &mut self.grey);
         }
     }
 
@@ -103,52 +89,6 @@ impl Canvas {
                 low += b;
             }
         }
-    }
-}
-
-struct Field {
-    across: Range<usize>,
-    down: Range<usize>,
-    back: Affine,
-}
-
-impl Field {
-    fn is_upright(&self) -> bool {
-        let [a, b, c, d, _, _] = self.back.as_coeffs().map(f64::abs);
-        b.max(c) < LEANING * a.max(d) || a.max(d) < LEANING * b.max(c)
-    }
-
-    fn places(&self, x: f64, y: f64, grey: &Grey) -> (usize, usize) {
-        let found = self.back * Point::new(x, y);
-        let edge = |value: f64, most: usize| value.clamp(0.0, (most - 1) as f64) as usize;
-        (edge(found.x, grey.width), edge(found.y, grey.height))
-    }
-
-    fn is_lying(&self) -> bool {
-        let [a, b, _, _, _, _] = self.back.as_coeffs();
-        b.abs() > a.abs()
-    }
-
-    fn column(&self, x: usize, grey: &Grey) -> [usize; 2] {
-        [0.25, 0.75].map(|part| {
-            let (left, top) = self.places(x as f64 + part, self.down.start as f64, grey);
-            if self.is_lying() {
-                top * grey.width
-            } else {
-                left
-            }
-        })
-    }
-
-    fn row(&self, y: usize, grey: &Grey) -> [usize; 2] {
-        [0.25, 0.75].map(|part| {
-            let (left, top) = self.places(self.across.start as f64, y as f64 + part, grey);
-            if self.is_lying() {
-                left
-            } else {
-                top * grey.width
-            }
-        })
     }
 }
 

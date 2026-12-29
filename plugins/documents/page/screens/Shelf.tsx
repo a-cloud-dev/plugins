@@ -12,7 +12,15 @@ function Going({ state, checking }: Pick<Props, 'state' | 'checking'>) {
   const t = useT()
   const { fill } = useFormat()
   const done = state.all - state.waiting
-  if (state.waiting > 0) return <ProgressBar value={done / state.all} label={fill('progress', { done: String(done), all: String(state.all) })} />
+  const said = fill('progress', { done: String(done), all: String(state.all) })
+  if (state.waiting > 0) {
+    return (
+      <Stack gap={1}>
+        <Text tone="muted">{said}</Text>
+        <ProgressBar value={done / state.all} label={said} />
+      </Stack>
+    )
+  }
   return state.looking || checking ? <Text tone="muted">{t(state.looking ? 'looking' : 'checking')}</Text> : null
 }
 

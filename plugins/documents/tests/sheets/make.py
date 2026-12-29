@@ -5,9 +5,12 @@ from pathlib import Path
 
 from PIL import Image
 from pypdf import PdfReader, PdfWriter
+from reportlab import rl_config
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
+
+rl_config.useA85 = 0
 
 LETTER = [
     "Stadtwerke Möwenbucht",
@@ -39,11 +42,11 @@ def picture(sheet, image, size=A4):
     sheet.showPage()
 
 
-def photo(image):
+def photo(image, size=A4):
     with tempfile.TemporaryDirectory() as folder:
         path = str(Path(folder, "photo.jpg"))
         image.save(path, "JPEG", quality=20)
-        return drawn(lambda sheet: (sheet.drawImage(path, 0, 0, *A4), sheet.showPage()))
+        return drawn(lambda sheet: (sheet.drawImage(path, 0, 0, *size), sheet.showPage()), size)
 
 
 def turned(pdf):
@@ -76,6 +79,7 @@ def main(scan, folder):
         "locked": locked(letter),
         "fax": drawn(lambda sheet: picture(sheet, fax)),
         "colour": photo(colour),
+        "lying": turned(photo(colour.rotate(90, expand=True), A4[::-1])),
         "turned": turned(drawn(lambda sheet: picture(sheet, fax.rotate(90, expand=True), A4[::-1]), A4[::-1])),
         "mixed": drawn(lambda sheet: (text(sheet, LETTER), picture(sheet, fax))),
         "empty": drawn(lambda sheet: sheet.showPage()),

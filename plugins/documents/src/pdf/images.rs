@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use hayro_interpret::hayro_syntax::object::dict::keys::{DECODE, F, FILTER, MASK, SMASK};
 use hayro_interpret::hayro_syntax::object::{Array, Name, Stream};
 use hayro_interpret::{Image, ImageData, LumaData, RasterImage, StencilImage};
@@ -81,31 +83,34 @@ fn most(stream: &Stream<'_>) -> u64 {
     }
 }
 
-fn photo(stream: &Stream<'_>) -> Option<Grey> {
+pub fn plain<'a>(stream: &Stream<'a>) -> Option<Cow<'a, [u8]>> {
     let dict = stream.dict();
-    let packings = packings(stream);
-    let is_plain = matches!(packings.as_slice(), [only] if is_jpeg(only))
+    let is_plain = matches!(packings(stream).as_slice(), [only] if is_jpeg(only))
         && !dict.contains_key(DECODE)
         && !dict.contains_key(SMASK)
         && !dict.contains_key(MASK);
-    if !is_plain {
-        return None;
-    }
-    let bytes = stream.raw_data();
+    is_plain.then(|| stream.raw_data())
+}
+
+pub fn opened<T: AsRef<[u8]>>(bytes: T) -> Option<(JpegDecoder<ZCursor<T>>, usize, usize)> {
     let options = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::Luma);
-    let mut decoder = JpegDecoder::new_with_options(ZCursor::new(&*bytes), options);
+    let mut decoder = JpegDecoder::new_with_options(ZCursor::new(bytes), options);
     decoder.decode_headers().ok()?;
     let is_light = matches!(
         decoder.input_colorspace()?,
         ColorSpace::YCbCr | ColorSpace::Luma
     );
     let (width, height) = decoder.dimensions()?;
-    if !is_light || (width * height) as u64 > MOST_OF_A_PHOTO {
+    is_light.then_some((decoder, width, height))
+}
+
+fn photo(stream: &Stream<'_>) -> Option<Grey> {
+    let (mut decoder, width, height) = opened(plain(stream)?)?;
+    if (width * height) as u64 > MOST_OF_A_PHOTO {
         return None;
     }
-    let grey = decoder.decode().ok()?;
     Grey::of(
-        grey,
+        decoder.decode().ok()?,
         u32::try_from(width).ok()?,
         u32::try_from(height).ok()?,
     )

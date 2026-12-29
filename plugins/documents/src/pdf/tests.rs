@@ -1,4 +1,4 @@
-use super::{Document, Sight, Trouble};
+use super::{Document, Sight, Trouble, Unfolding};
 use crate::reading::Picture;
 
 fn opened(bytes: &[u8]) -> Document {
@@ -65,6 +65,31 @@ fn a_scan_has_the_same_picture_in_every_kind_and_turn() {
     assert_eq!((fax.width, fax.height), (1654, 2339));
     assert!(difference(&fax, &turned) < 2);
     assert!(difference(&fax, &colour) < 40);
+}
+
+fn unfolded(bytes: &[u8]) -> Option<Picture> {
+    let document = opened(bytes);
+    let (photo, place) = document.photo(0)?;
+    let mut unfolding = Unfolding::new(photo.bytes, place)?;
+    while unfolding.goes_on()? {}
+    unfolding.finished()
+}
+
+#[test]
+fn a_photo_unfolded_row_by_row_is_the_same_picture() {
+    for sheet in [
+        &include_bytes!("../../tests/sheets/colour.pdf")[..],
+        &include_bytes!("../../tests/sheets/lying.pdf")[..],
+    ] {
+        let whole = pictured(sheet);
+
+        let Some(unfolded) = unfolded(sheet) else {
+            panic!("not unfolded");
+        };
+
+        assert_eq!(difference(&whole, &unfolded), 0);
+    }
+    assert!(unfolded(include_bytes!("../../tests/sheets/fax.pdf")).is_none());
 }
 
 #[test]
