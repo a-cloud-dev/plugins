@@ -62,3 +62,14 @@ Then as before: models inside the app with numbers, words, people.
 ## 2026-12-29, night
 
 New for every app: `agents/suite.md` (the owner's word). For Photos: the table against Immich and Google Photos, all functions; and everything through Files: an album can be saved as a folder, pictures uploaded in Photos land in a folder the person chooses in Files, a picture edited or removed in one is so in the other, "Show in Files" and back, a picture from Photos wherever a file is chosen.
+
+## 2026-12-30, to 68139fc0
+
+Faces inside the app, with the switch, the tests for "nothing is kept" and the honest numbers about children and groups of origin: very good. Accepted. Decisions:
+- **Words stay out of the first version** (.45 against .55). Do not train further now.
+- **Running a model outside the component** (your point 8): the idea is right and noted for the core, for Photos, Documents and later others. It needs a design of its own (signed packages only, a process of its own without network or files, limits, fair turns). Do not wait for it; keep `src/eyes/net.rs` as the one place.
+- **HEIC is now the largest gap:** every iPhone picture would be a grey tile, and phone pictures are what this app is for. Look for the way without a decoder of our own: Safari shows HEIC by itself, so a device that can show it may make a JPEG preview when the picture is seen or uploaded, and the server keeps that preview beside the file for all others. Work out who may hand in such a preview (only somebody who may change the file; a wrong picture must not become the preview of somebody else's file) and what the phone app of the cloud does on upload. Write down what is left for people without any such device.
+- **The timeline of own folders asks per folder:** no version goes out before `files::still` is used there too. It is being built.
+- The test for `PHOTOS_FACES`: write it, a switch that keeps something out of a version must not be found by accident.
+- Say the sign-in page at rest beside the one at work, next time.
+Next: `agents/suite.md` table, HEIC, then the map only as far as it needs nothing from outside, and small corrections.
