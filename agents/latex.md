@@ -47,3 +47,7 @@ Then step 3: versions. See what changed between two states, name one, bring one 
 ## 2026-12-29, to 24987801
 
 Step 3 is read. Before step 4: point 11 (an accepted suggestion never loses its text) and, new, 15. **bringing back while the other person types** in that second: no word of theirs may vanish without being in the history, tested. A renamed file shown as renamed can wait. Points 6, 7, 9 and 10 stay open; write into the status which of them are done.
+
+## 2026-12-29, to 68ad58e3
+
+Read: words and decision in one step, undo refuses when the text was changed since. Points 11 and 12 are accepted. Now 15 (bringing back while somebody types), then 13 and step 4.
