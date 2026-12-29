@@ -222,3 +222,14 @@ pub struct Import {
     pub made_at: Timestamp,
     pub moved_at: Timestamp,
 }
+
+#[derive(Table)]
+pub struct Leftover {
+    pub id: Id,
+    pub place: i64,
+    pub last: i64,
+    pub noted_at: Timestamp,
+    pub words: bool,
+    pub closing: bool,
+    pub done: bool,
+}

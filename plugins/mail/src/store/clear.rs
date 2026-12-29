@@ -6,15 +6,16 @@ use super::turn::Turn;
 
 const AT_ONCE: i64 = 200;
 
-pub fn clear(person: &str) -> Result<bool> {
+pub fn clear(person: &str) -> Result<Vec<i64>> {
     let turn = Turn::take(person)?;
     let some = statement("SELECT id FROM letter WHERE person = $1 ORDER BY id LIMIT $2")
         .bind(person.to_owned())
         .bind(AT_ONCE)
         .rows::<(i64,)>()?;
     if !some.is_empty() {
-        remove(&turn, &some.into_iter().map(|(id,)| id).collect::<Vec<_>>())?;
-        return Ok(true);
+        let some: Vec<i64> = some.into_iter().map(|(id,)| id).collect();
+        remove(&turn, &some)?;
+        return Ok(some);
     }
     for text in [
         "DELETE FROM parcel WHERE person = $1",
@@ -28,5 +29,5 @@ pub fn clear(person: &str) -> Result<bool> {
     ] {
         statement(text).bind(person.to_owned()).execute()?;
     }
-    Ok(false)
+    Ok(Vec::new())
 }
