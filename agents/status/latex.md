@@ -12,6 +12,87 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Handed over fo
 3. `pplib` is out, see the answers of the evening. Nothing to decide unless you accept what Debian says.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
 
+## A project as a folder in Files
+
+**Short answer: yes, as a choice per project, but not yet as the only home of a project.** People get what they expect ("my thesis lies in Files"), and with a sync client also work without a network and with their own editor, which Overleaf sells as Dropbox sync. Two things of the platform are missing for it, see the end.
+
+**What speaks against it, and what follows**
+
+| | Trouble | What I would do |
+| --- | --- | --- |
+| Writing at the same time | A sync client saves whole files, minutes late. The room here saves letters. The later one would wipe out the other. | The room stays the truth while a text is open. A file changed in Files is compared with the state both had last and only the differences go into the room, as if that person had typed them. Where both changed the same line, the text here stays, and the other becomes a version "Changed in Files" that can be compared and brought back. Nothing is asked, nothing is lost. |
+| Rights | A folder knows read and change. A project knows also "comment", and has its own sharing. Two lists for one thing drift apart. | One list: a project in a folder is shared by its folder. Who may read it there reads here and may comment; who may change it there writes here. The share dialog of the app then leads to that of Files. |
+| Many small files | A project may have 4,000 entries, a request opens 64 files. Every save makes a version in Files. | Compare by the `version` of each entry, which a listing gives for 200 at once, and read only what changed. Texts go out with `autosave`, a few seconds after the last letter, so Files has one version for 15 minutes and not hundreds. Pictures are not copied at all: they are read from the folder. |
+| Moved, renamed, deleted | Renaming a folder in a sync client may come as "deleted" and "new", and comments hang on the file. | Files are followed by their id. A deleted text goes to the history first. More than half of the files gone at once changes nothing here before somebody says yes. |
+| Helper files | `.aux`, `.log`, `.bbl` would fill the folder and sync for ever. | They never go there. The PDF does if wanted, as one file that is replaced. |
+
+**How it would look.** "New project" asks for nothing more than today. In the menu: "Keep in Files", which asks for a folder. In Files, "Open with LaTeX" on a folder makes it a project without copying. Under the name stands where it lies. Taking it out of Files again leaves both as they are.
+
+**In steps, each usable alone:** (1) pictures and `.bib` taken from Files are *linked*: changed there, changed here at the next typesetting, gone there, named as missing here. This needs nothing new and comes first. (2) A folder in Files becomes a project, changes from there come in. (3) Changes from here go out.
+
+**What the platform lacks for it.** Steps 2 and 3 wait for this, I will not build around it:
+- An app can create and replace *files* in a folder, but not create, rename, move or bin *folders*, nor rename or bin files.
+- Jobs and event handlers may only read. The text that is still in the room when the last person closes the page could then not be written out. Smallest form: a job may write with the right of the person who caused it.
+- Every person has to give the app the same folder once more. For a project of five people that is five questions for one folder. Smallest form: a thing of an app can take its rights from a folder ("who may read this folder may view this project").
+
+**Your decision:** is the project's own sharing given up for projects in a folder, as I propose, or do both lists stay? Everything else follows from it.
+
+## All functions, against Overleaf
+
+From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium features, plan limits, editor, shortcuts, compiling, sharing, commenting, track changes, reviewers, history, AI, submitting; of the pages on the dashboard, the visual editor, templates and offline work only the titles). The order by need is my estimate. "Paid" means paid there; here nothing is.
+
+| Function there | Here | If not |
+| --- | --- | --- |
+| Source left, page right, typeset by key or by itself | yes | |
+| Time for a run: 10 s free, 240 s paid | yes, ends after 15 minutes | |
+| pdfLaTeX, XeLaTeX | yes | |
+| LuaLaTeX, LaTeX with DVI | no | later: LuaLaTeX as data beside the app. DVI: left out, hardly needed |
+| Errors at the line, raw log | yes, in plain words | |
+| Jump between text and page, both ways | yes | |
+| Completion of commands, `\cite`, `\ref`, files | yes; sources also by author and title (paid) | |
+| Find and replace, over the whole project | yes | |
+| Fold, comment out, go to line, upper and lower case | yes | |
+| Checking while typing (braces, begin and end) | partly: matching is shown, faults are named after a run | next |
+| Stop at the first error | no | next, small |
+| Draft without pictures, from scratch | yes | |
+| Only the current page (paid) | no | later; a second run is short here |
+| Upload, drag and drop, folders, main file | yes | |
+| Picture from the clipboard | no | next |
+| Zip in and out | yes | |
+| Copy, rename, trash | yes | |
+| Tags, archive | partly: stars | next |
+| Templates | partly: six of our own | later: own templates of a house. A public gallery: left out |
+| Several at once, with cursors | yes, as many as are invited (paid beyond one) | |
+| Share by invitation: read, review, write | yes, also with groups and everybody here | |
+| Share by a link for strangers | no | later, needs a way of the platform for guests |
+| Make somebody else the owner | no | next, the platform can do it |
+| Ask for more rights | no | later |
+| Comments, answers, resolve, open again, mention | yes | |
+| Choose what one is told of | through the platform | |
+| Suggest changes, accept, refuse (paid) | yes | |
+| Chat in the project | no | later through the Chat app; comments do most of it |
+| History, compare, name, bring back one file or all (paid beyond 24 h) | yes | |
+| A version as zip | no | next, small |
+| Visual editor: headings, lists, tables, pictures, formulas | yes | |
+| Table and picture helpers | yes | |
+| Symbols to choose from (paid) | partly: by completion | next |
+| Word count, outline | yes | |
+| Spell check | partly: that of the browser, in the rich view | later: a free dictionary in the source view too |
+| Vim and Emacs keys | no | later: Vim has a free library for this editor |
+| Themes and fonts of the editor | partly: light and dark | size of the letters next; many themes: left out |
+| Command list | the one of the platform | |
+| Zotero, Mendeley, ReadCube (paid) | no | later: Zotero has an open interface; the others left out until somebody asks |
+| Git, GitHub (paid) | no | later; a folder in Files covers much of it |
+| Dropbox (paid), Google Drive | through Files | see the section above |
+| Working offline for minutes | yes, while the page stays open | |
+| Page as a presentation, in a window of its own | partly: full width | next |
+| Send to journals | left out: contracts of that company. The zip and the PDF do it | |
+| Writing help by AI | left out: belongs to an assistant of the platform, not to one app | |
+| Years of TeX Live to choose from | no | later, see above |
+| Limits: 2,000 files, 7 MB of text, 2 MB for each text, 50 MB for each upload | 4,000 entries, 6 MiB, 1 MiB, 64 MiB | texts: to 7 MB and 2 MB next, so that nothing from there is refused |
+
+**So next, in this order:** files from Files linked and not copied; picture from the clipboard; larger texts; stop at the first error; checking while typing; tags and archive; another owner; a version as zip; symbols; the page in a window of its own.
+
 ## Your answer to abbf22fe: ready for the merge
 
 **1. The engine from nothing: passed.** A new copy of the branch, an empty folder, all sources fetched again, one command: finished after 61 minutes without a hand on it, Biber and its Perl modules included, each with a checksum. The result typesets my four documents with pdfLaTeX and XeLaTeX. 222 of the 231 built files are the same as those I work with, byte for byte. The other nine are the programs and what holds them: they differ by a few bytes, `biber.wasm` also between two runs. So the build is repeatable in what it does, not in every byte. The two faults the empty folder showed (a tool not on the path, a folder nobody made) are mended. After that run I changed only the packing step, which now also writes a list of sizes and marks; I ran that step alone on the fresh result.
