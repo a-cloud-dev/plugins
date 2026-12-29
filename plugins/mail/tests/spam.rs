@@ -1,4 +1,4 @@
-use crate::kit::Post;
+use super::kit::Post;
 use acloud::db::statement;
 
 #[test]

@@ -1,7 +1,7 @@
 import { useCall, useEffect, useRef, useShared, useState, useT } from '@a-cloud/ui'
 import { post, remove, type GetPath } from '../generated.ts'
 import { addressTitle, fill, headline } from '../shared/format.ts'
-import { mailPath, morePath, placePath, type Where } from '../shared/paths.ts'
+import { boxed, mailPath, morePath, placePath, shownBox, type Where } from '../shared/paths.ts'
 import type { Contact, Listing, Row } from '../shared/types.ts'
 import { useGoing } from '../shared/visit.ts'
 
@@ -25,7 +25,7 @@ export function useSearch(where: Where, searched: string[], onCompose?: () => vo
   const [opened, setOpened] = useState<{ start: string; isWhole: boolean } | null>(null)
   const [people, setPeople] = useState(NOBODY)
   const [mails, setMails] = useState(NOTHING)
-  const [fresh, setFresh] = useShared<string[] | null>('searched', null)
+  const [fresh, setFresh] = useShared<string[] | null>(`searched.${shownBox()}`, null)
   const earlier = fresh ?? searched
   const asked = useRef('')
   const [typed, setTyped] = useState<string | null>(null)
@@ -37,12 +37,12 @@ export function useSearch(where: Where, searched: string[], onCompose?: () => vo
     setMails(NOTHING)
   }
   const keep = async (words: string) => {
-    const { data } = await call('post', post('/searched'), { words })
+    const { data } = await call('post', boxed(post('/searched')), { words })
     if (data) setFresh(data as unknown as string[])
   }
   const forget = async () => {
     setFresh([])
-    await call('delete', remove('/searched'))
+    await call('delete', boxed(remove('/searched')))
   }
   const find = (query: string) => {
     setOpened(null)

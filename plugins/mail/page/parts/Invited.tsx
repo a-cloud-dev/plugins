@@ -1,7 +1,7 @@
 import { Button, Callout, Row, Stack, Text, ToggleChip, useCall, useEffect, useRef, useState, useT } from '@a-cloud/ui'
-import type { GetPath } from '../generated.ts'
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
+import { boxed } from '../shared/paths.ts'
 import { fill, headline, span, times } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
 import type { Facts, Invitation, Meeting, Message, Reply } from '../shared/types.ts'
@@ -45,7 +45,7 @@ export function Invited({ message, index, teller }: Props) {
   const running = useRef(false)
   const load = async () => {
     setFound('loading')
-    const { data, errors } = await call('get', `/invitation?message=${encodeURIComponent(message.id)}&index=${index}` as GetPath)
+    const { data, errors } = await call('get', boxed(`/invitation?message=${encodeURIComponent(message.id)}&index=${index}`))
     setFound(Object.keys(errors).length > 0 || !data ? 'silent' : (data as unknown as Invitation))
   }
   useEffect(() => void load(), [message.id, index])

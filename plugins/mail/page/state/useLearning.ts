@@ -1,5 +1,6 @@
 import { useCall, useEffect, useRef, useState } from '@a-cloud/ui'
 import { post } from '../generated.ts'
+import { boxed } from '../shared/paths.ts'
 
 const FIRST = 2500
 const PAUSE = 700
@@ -16,7 +17,7 @@ export function useLearning(start: string, isSearch: boolean, onRead: () => void
     let wasReading = false
     let timer: ReturnType<typeof setTimeout>
     const step = async () => {
-      const { data } = await call('post', post('/index'), {})
+      const { data } = await call('post', boxed(post('/index')), {})
       if (stopped) return
       const complete = (data as { complete?: boolean } | undefined)?.complete ?? !wasReading
       steps += 1

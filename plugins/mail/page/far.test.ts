@@ -11,7 +11,7 @@ const view = { frame: away, place: 'all', query: '', searched: [], marked: NOTHI
 const data = (changes: object = {}) => JSON.parse(JSON.stringify({ ...view, ...changes }))
 const absence = { enabled: false, subject: '', text: '', start: null, end: null, known: false }
 const done = { id: 3, name: 'All mail.mbox', state: 'done', size: 900, before: 0, part: 100, last: true, added: 2000, known: 0, broken: 0, made_at: '2026-12-24T08:00:00Z' }
-const setup = JSON.parse(JSON.stringify({ frame, tab: 'import', filters: [], forwards: [], templates: [], subscriptions: [], imports: [done], absence }))
+const setup = JSON.parse(JSON.stringify({ frame, tab: 'accounts', filters: [], forwards: [], templates: [], subscriptions: [], inherited: [], imports: [done], absence }))
 
 function server() {
   const gone = new Set<string>()

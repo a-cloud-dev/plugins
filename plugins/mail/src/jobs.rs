@@ -120,6 +120,8 @@ pub mod work {
         crate::leftovers::look()?;
         crate::bin::empty(Timestamp::now())?;
         crate::import::sweep()?;
+        crate::connected::sweep()?;
+        crate::posting::sweep()?;
         crate::shown::sweep()
     }
 

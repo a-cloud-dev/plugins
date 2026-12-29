@@ -34,10 +34,10 @@ const FAMILIES: Record<string, string[]> = {
   'pref.layout.': ['tabs', 'priority', 'unread', 'starred'],
   'pref.pane.': ['none', 'right', 'below'],
   'search.time.': ['7d', '1m', '6m', '1y', 'dates'],
-  'tab.': ['general', 'labels', 'filters', 'signatures', 'templates', 'absence', 'subscriptions', 'import'],
+  'tabs.': ['general', 'writing', 'labels', 'filters', 'accounts'],
 }
 
-const COUNTED = ['everything.done', 'filter.applied', 'hidden', 'import.added', 'import.known', 'import.broken', 'messages', 'pictures', 'subs.count'].flatMap((key) => [`${key}.one`, `${key}.more`])
+const COUNTED = ['everything.done', 'filter.applied', 'hidden', 'import.added', 'import.known', 'import.broken', 'box.copying', 'box.skipped', 'messages', 'pictures', 'kept', 'on.way', 'stuck', 'subs.count'].flatMap((key) => [`${key}.one`, `${key}.more`])
 const KEYS = ['go', 'list', 'act', 'all', 'none', 'read', 'unread', 'starred', 'unstarred'].map((end) => `keys.${end}`)
 
 const sources = import.meta.glob(['./**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./generated.ts'], { query: '?raw', import: 'default', eager: true })

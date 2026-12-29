@@ -3,7 +3,7 @@ import type { MenuEntry } from '../../surface/list/types.ts'
 import type { Answer } from '../parts/MessageCard.tsx'
 import type { Asked } from '../parts/DeedBar.tsx'
 import type { Texts } from '../shared/format.ts'
-import { mailPath } from '../shared/paths.ts'
+import { mailPath, shownBox } from '../shared/paths.ts'
 import type { Act, Conversation } from '../shared/types.ts'
 import { actsFor } from './deeds.ts'
 import type { Mailbox } from './useMailbox.ts'
@@ -20,7 +20,7 @@ const SIGNS: Record<string, [IconName, string?]> = {
   read: ['eye', 'shift+i'], unread: ['eye', 'shift+u'], snooze: ['clock', 'b'], move: ['folder', 'v'], label: ['tag', 'l'], mute: ['muted', 'm'], unmute: ['bell', 'm'], spam: ['spam', '!'], search: ['search'], leave: ['close'],
 }
 
-function menuFor(t: Texts, place: string): MenuEntry[] {
+function menuFor(t: Texts, place: string, isWritable: boolean): MenuEntry[] {
   const direct = actsFor(place).filter((act) => act !== 'read' && act !== 'snooze')
   if (direct.length === 0) return []
   const isAway = place === 'spam' || place === 'trash'
@@ -30,7 +30,7 @@ function menuFor(t: Texts, place: string): MenuEntry[] {
   }
   if (place === 'drafts') return [entry(0, 'trash', t('act.discard'))]
   return [
-    ...(isAway ? [] : [entry(0, 'reply', t('reply')), entry(0, 'all', t('reply.all')), entry(0, 'forward', t('forward'))]),
+    ...(isAway || !isWritable ? [] : [entry(0, 'reply', t('reply')), entry(0, 'all', t('reply.all')), entry(0, 'forward', t('forward'))]),
     ...direct.map((act) => entry(1, act, t(`act.${act}`))),
     entry(1, 'read', t('act.read'), 'unread'),
     entry(1, 'unread', t('act.unread'), 'seen'),
@@ -79,7 +79,7 @@ export function useRowMenu({ box, open, asked, ask, answer, isSeen }: Uses) {
     void visit('get', mailPath({ place: 'inbox', query: `from:${address}`, unread: false }))
   }
   const act = (id: string, wanted: Act) => (wanted === 'snooze' ? pick([id], 'snooze') : void box.act({ act: wanted, talks: [id] }))
-  const entries = menuFor(t, box.where.place)
+  const entries = menuFor(t, box.where.place, shownBox() === '')
   const reply = (kind: Answer) => (open ? answer(kind) : entries.some((entry) => entry.id === kind) ? choose(box.current, kind) : undefined)
   return { entries, reply, left: box.rows.find((row) => row.id === leaving), stay: () => setLeaving(''), meant: asked === '' ? [] : meant, choose, act }
 }

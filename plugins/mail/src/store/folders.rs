@@ -11,7 +11,7 @@ pub const TRASH: &str = "trash";
 pub const ARCHIVE: &str = "archive";
 pub const DRAFTS: &str = "drafts";
 pub const SENT: &str = "sent";
-const OWN: &str = "folder";
+pub const OWN: &str = "folder";
 const FIRST: [(&str, &str); 6] = [
     ("INBOX", INBOX),
     ("Drafts", DRAFTS),

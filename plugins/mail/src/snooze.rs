@@ -130,6 +130,11 @@ pub fn end(person: &str, folders: &Folders, talks: &[String]) -> Result<()> {
     bring_back(folders, rows, false)
 }
 
+pub fn end_all(person: &str, folders: &Folders) -> Result<()> {
+    let talks = of(person).all()?.into_iter().map(|row| row.thread);
+    end(person, folders, &talks.collect::<Vec<String>>())
+}
+
 pub fn end_by_job(waking: &Waking) -> Result<()> {
     let found = of(&waking.person).filter(Snooze::THREAD.eq(waking.talk.clone()));
     let Some(row) = found.first()?.filter(|row| row.until <= Timestamp::now()) else {

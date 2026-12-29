@@ -10,8 +10,8 @@ use acloud::prelude::*;
 
 use crate::wire::Way;
 
-pub use answer::Fate;
-pub use hand::{Greeting, hand};
+pub use answer::{Answer, Fate};
+pub use hand::{Greeting, Talk, hand, opening};
 pub use net::Internet;
 pub use route::{Host, Known, order};
 
@@ -38,7 +38,7 @@ pub trait Roads {
 
 pub trait Source {
     fn piece(&self, load: &Load, start: u64) -> impl Future<Output = Result<Vec<u8>>>;
-    fn may_finish(&self) -> bool;
+    fn may_finish(&self) -> impl Future<Output = bool>;
 }
 
 pub async fn carry<R: Roads, S: Source>(

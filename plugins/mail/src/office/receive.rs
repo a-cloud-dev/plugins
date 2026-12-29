@@ -49,18 +49,22 @@ fn pour(upload: &mut Upload, id: &str) -> Result<()> {
     Ok(())
 }
 
+pub fn joined(pieces: &[String], last: &[u8]) -> Result<Blob> {
+    let mut upload = blobs::create("message.eml", "message/rfc822")?;
+    for id in pieces {
+        pour(&mut upload, id)?;
+    }
+    upload.write(last)?;
+    upload.finish()
+}
+
 pub fn append(
     person: &str,
     (folder, at): (i64, Option<i64>),
     marks: Marks,
     (pieces, last): (&[String], &[u8]),
 ) -> Result<i64> {
-    let mut upload = blobs::create("message.eml", "message/rfc822")?;
-    for id in pieces {
-        pour(&mut upload, id)?;
-    }
-    upload.write(last)?;
-    let arrived = store::prepare(upload.finish()?)?;
+    let arrived = store::prepare(joined(pieces, last)?)?;
     let turn = Turn::take(person)?;
     let is_set = |mark: Option<bool>| mark.unwrap_or_default();
     let placed = Placed {

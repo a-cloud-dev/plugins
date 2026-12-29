@@ -13,6 +13,10 @@ pub enum More {
 pub trait Way {
     fn more(&mut self, wait: Duration) -> impl Future<Output = Result<More>>;
     fn send(&mut self, data: &[u8]) -> impl Future<Output = Result<()>>;
+
+    fn in_time<T>(_: Duration, work: impl Future<Output = T>) -> impl Future<Output = Option<T>> {
+        async { Some(work.await) }
+    }
 }
 
 pub trait Wire: Way {

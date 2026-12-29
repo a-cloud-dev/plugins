@@ -7,6 +7,8 @@ use acloud::prelude::*;
 use super::post::{FAILED, SENT, WAITING};
 use super::returned::{Returned, Undelivered, give_back};
 use crate::abroad::{Fate, Load};
+use crate::connected;
+use crate::gate;
 use crate::store::tables::{Errand, NewErrand, Parcel};
 use crate::store::{self, Turn};
 
@@ -45,6 +47,9 @@ pub fn may_post(person: &str, count: usize) -> Result<bool> {
 }
 
 pub fn dispatch(outgoing: &Outgoing<'_>, addresses: &[String]) -> Result<()> {
+    if connected::is_connected(outgoing.person) {
+        return Err(Error::denied());
+    }
     let mut domains: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for address in addresses {
         let mark = store::parse_address(address).ok_or_else(|| Error::invalid(address.clone()))?;
@@ -73,7 +78,7 @@ pub fn dispatch(outgoing: &Outgoing<'_>, addresses: &[String]) -> Result<()> {
     }
     match addresses.is_empty() {
         true => Ok(()),
-        false => crate::gate::call_the_couriers(),
+        false => gate::call(gate::OUTBOX),
     }
 }
 

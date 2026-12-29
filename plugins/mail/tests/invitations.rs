@@ -5,7 +5,9 @@ use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 use mail::calendar::{Dated, Invited, Reply};
 
-use crate::kit::Post;
+use super::connecting::{add, connect, start};
+use super::handing::left_to_ben;
+use super::kit::Post;
 
 const FILE: &[u8] = b"BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nEND:VCALENDAR\r\n";
 
@@ -263,4 +265,60 @@ fn the_calendar_learns_an_address_at_the_first_visit() {
     post.app.stand_ins().peer("calendar::reached_at", hear);
     post.learn();
     assert_eq!(*own.borrow(), ["1@example.org"]);
+}
+
+fn told(post: &mut Post) -> Rc<RefCell<Vec<Vec<String>>>> {
+    let calls: Rc<RefCell<Vec<Vec<String>>>> = Rc::default();
+    let heard = Rc::clone(&calls);
+    let mut held = post.app.stand_ins();
+    held.peer("calendar::reached_at", move |(all,): (Vec<String>,)| {
+        heard.borrow_mut().push(all);
+        Ok(())
+    });
+    held.peer("calendar::invitation", |_: (String,)| {
+        Ok(Some(invited(None)))
+    });
+    held.peer("calendar::respond_to", |_: (String, String, Reply)| Ok(()));
+    held.peer("calendar::arrived", |_: (String, String)| Ok(true));
+    drop(held);
+    calls
+}
+
+fn go_through(post: &mut Post, key: &str) {
+    let id = with_files(post, &[("reply.ics", "text/calendar")]);
+    while post.ask(&format!("/index?box={key}"), json!({}))["complete"] != true {}
+    post.ask(&format!("/index?box={key}"), json!({}));
+    post.get(&format!("/invitation?box={key}&message={id}&index=0"));
+    post.post(
+        &format!("/invitation?box={key}"),
+        json!({"message": id, "index": 0, "answer": "yes"}),
+    );
+}
+
+#[test]
+fn whoever_got_the_mail_answers_invitations_as_themselves() {
+    let mut post = left_to_ben();
+    let calls = told(&mut post);
+    go_through(&mut post, "left1");
+    assert!(calls.borrow().len() >= 3);
+    for own in calls.borrow().iter() {
+        assert_eq!(*own, ["2@example.org"]);
+    }
+}
+
+#[test]
+fn a_connected_mailbox_adds_its_address_and_takes_none_away() {
+    let mut post = start();
+    let id = add(&mut post, "ada@web.de");
+    let calls = told(&mut post);
+    post.learn();
+    assert_eq!(calls.borrow_mut().pop().unwrap(), ["1@example.org"]);
+    calls.borrow_mut().clear();
+
+    connect(&mut post);
+    go_through(&mut post, &id.to_string());
+    assert!(calls.borrow().len() >= 2);
+    for own in calls.borrow().iter() {
+        assert_eq!(*own, ["1@example.org", "ada@web.de"]);
+    }
 }

@@ -1,9 +1,11 @@
+import { boxesDe } from './boxes.de.ts'
 import { actsDe, settingsDe } from './more.de.ts'
 
 export const de = {
   locale: 'de',
   ...actsDe,
   ...settingsDe,
+  ...boxesDe,
   me: 'ich',
   'me.to': 'mich',
   to: 'An',
@@ -46,8 +48,8 @@ export const de = {
   'everything.done.more': '{n} Unterhaltungen geändert',
   settings: 'E-Mail-Einstellungen',
   'nav.mail': 'E-Mail',
-  'nav.more': 'Mehr Orte zeigen',
-  'nav.less': 'Weniger Orte zeigen',
+  'nav.more': 'Mehr',
+  'nav.less': 'Weniger',
   'nav.labels': 'Labels',
   'nav.folders': 'Ordner',
   'place.inbox': 'Posteingang',
@@ -96,6 +98,7 @@ export const de = {
   'empty.search.all': 'Auch in Spam und Papierkorb suchen',
   'empty.now.spam': 'Allen Spam löschen',
   'empty.now.trash': 'Papierkorb leeren',
+  'empty.sure.far': 'Diese Nachrichten werden endgültig gelöscht, auch bei deinem Anbieter. Das lässt sich nicht rückgängig machen.',
   'empty.sure': 'Diese Nachrichten werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.',
   search: 'E-Mails durchsuchen',
   'search.hint': 'E-Mails durchsuchen',
@@ -211,4 +214,13 @@ export const de = {
   'away.on': 'Deine Abwesenheitsnotiz ist an',
   'away.change': 'Ändern oder beenden',
   trouble: '„{subject}“ konnte nicht an {people} zugestellt werden. {reason}',
+  'trouble.unsent': '„{subject}“ wurde nicht von {from} gesendet. {reason}',
+  'trouble.unsure': 'Wir wissen nicht, ob „{subject}“ von {from} hinausgegangen ist.',
+  'trouble.unsure.why': 'Die Verbindung brach im allerletzten Moment ab. Sieh zuerst bei deinem Anbieter unter „Gesendet“ nach. Sendest du die Nachricht noch einmal, kann sie doppelt ankommen.',
+  'trouble.details': 'Details',
+  things: '{n} Dinge warten auf dich',
+  'things.show': 'Anzeigen',
+  'things.fewer': 'Weniger anzeigen',
+  'trouble.again': 'Noch einmal senden',
+  'trouble.leave': 'Dabei belassen',
 }

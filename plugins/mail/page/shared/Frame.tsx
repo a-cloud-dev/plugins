@@ -1,15 +1,15 @@
-import { Button, Callout, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, type IconName } from '@a-cloud/ui'
+import { Button, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, type IconName } from '@a-cloud/ui'
 import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
-import { remove } from '../generated.ts'
 import { TOAST_SECONDS, type Teller } from './act.ts'
-import { count, fill, headline } from './format.ts'
-import { placePath, setupPath } from './paths.ts'
+import { boxTitle, count } from './format.ts'
+import { boxOf, boxPath, isFar, placePath, setupPath } from './paths.ts'
 import type { Search } from '../state/useSearch.ts'
 import { isInbox } from '../state/deeds.ts'
 import { placeName, SPOTS } from './places.ts'
 import type { Frame as FrameData, LabelRow } from './types.ts'
-import { useGoing, useLost } from './visit.ts'
+import { Notices } from './Notices.tsx'
+import { useLost } from './visit.ts'
 
 export type Children = Parameters<typeof Page>[0]['children']
 type Props = { title: string; isOwn?: boolean; frame: FrameData; place: string; here: string; teller: Teller; onCompose?: () => void; search?: Search; children?: Children }
@@ -26,14 +26,13 @@ function Spots({ frame, place }: Pick<Props, 'frame' | 'place'>) {
     return <NavItem key={spot.place} label={t(`place.${spot.place}`)} count={amount || undefined} strong={spot.place === 'inbox' && amount > 0} icon={spot.icon} to={placePath(spot.place)} active={place === spot.place || (spot.place === 'inbox' && isInbox(place))} />
   }
   return (
-    <NavSection title={t('nav.mail')} action={all ? t('nav.less') : t('nav.more')} onAction={() => setAll(!all)}>
+    <NavSection title={t('nav.mail')}>
       {main.map(item)}
       {late.filter((spot) => all || spot.place === place).map(item)}
+      <NavItem label={t(all ? 'nav.less' : 'nav.more')} icon={all ? 'arrow-up' : 'arrow-down'} onPress={() => setAll(!all)} />
     </NavSection>
   )
 }
-
-const PART = 140
 
 const depth = (label: LabelRow, all: LabelRow[]): string => {
   const parents = all.filter((one) => label.name.startsWith(`${one.name}/`))
@@ -53,40 +52,29 @@ function Labels({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onNe
   )
 }
 
+function Mailboxes({ frame }: Pick<Props, 'frame'>) {
+  const t = useT()
+  if (frame.mailboxes.length === 0) return null
+  return (
+    <NavSection title={t('nav.mailboxes')}>
+      {frame.mailboxes.map(({ id, address, name, unread }) => (
+        <NavItem key={id ?? ''} label={id === null ? t('box.own') : boxTitle({ name, address })} count={unread || undefined} strong={unread > 0} icon={id === null ? 'user' : 'inbox'} to={boxPath(id)} active={(id ?? '') === boxOf(frame.person)} />
+      ))}
+    </NavSection>
+  )
+}
+
 function Folders({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onNew: () => void }) {
   const t = useT()
   const icon: IconName = 'folder'
   return (
-    <NavSection title={t('nav.folders')} action={t('folder.new')} onAction={onNew}>
+    <NavSection title={t('nav.folders')} {...(!isFar(frame.person) && { action: t('folder.new'), onAction: onNew })}>
       {frame.folders
         .filter((folder) => folder.kind === 'folder')
         .map((folder) => (
           <NavItem key={folder.id} label={folder.name} count={folder.unread || undefined} icon={icon} to={placePath(`folder:${folder.id}`)} active={place === `folder:${folder.id}`} />
         ))}
     </NavSection>
-  )
-}
-
-function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller'>) {
-  const t = useT()
-  const visit = useGoing()
-  return (
-    <>
-      {frame.away ? (
-        <Callout tone="info" title={t('away.on')}>
-          <Row gap={2}>
-            <Button onPress={() => void visit('get', setupPath('absence'))}>{t('away.change')}</Button>
-          </Row>
-        </Callout>
-      ) : null}
-      {frame.troubles.map((one) => (
-        <Callout key={one.id} tone="danger" title={fill(t('trouble'), { subject: headline(one.subject, PART) || t('subject.none'), people: headline(one.people.join(', '), PART), reason: headline(one.reason, PART) })}>
-          <Row gap={2}>
-            <Button onPress={() => void teller.run('delete', remove(`/troubles/${one.id}`), {}, here)}>{t('hide')}</Button>
-          </Row>
-        </Callout>
-      ))}
-    </>
   )
 }
 
@@ -120,6 +108,7 @@ export function Frame({ title, isOwn, frame, place, here, teller, onCompose, sea
   return (
     <Page title={title} heading={isOwn ? 'content' : undefined} tabTitle={place === 'inbox' && unread > 0 ? `${title} (${count(t, unread)})` : title} settings={setupPath('general')} {...search}>
       {onCompose ? <NavAction label={t('compose')} icon="edit" onPress={onCompose} /> : null}
+      <Mailboxes frame={frame} />
       <Spots frame={frame} place={place} />
       <Labels frame={frame} place={place} onNew={() => setAsked('label')} />
       <Folders frame={frame} place={place} onNew={() => setAsked('folder')} />

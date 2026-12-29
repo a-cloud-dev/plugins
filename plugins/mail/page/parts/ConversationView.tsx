@@ -1,6 +1,7 @@
 import { Button, Callout, IconButton, Row, Spacer, Stack, Tag, Text, TitleField, useCall, useEffect, useState, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
+import { boxed, mailPath } from '../shared/paths.ts'
 import { UndoLine } from '../shared/Frame.tsx'
 import { colourOf } from '../shared/colours.ts'
 import { addressTitle, fill, headline, many, soon } from '../shared/format.ts'
@@ -46,7 +47,7 @@ function useOpened(open: Conversation, box: Mailbox) {
   const newest = open.messages.at(-1)?.id
   useEffect(() => {
     if (!unread) return
-    void call('post', post('/do'), { act: 'read', talks: [open.id] }).then(() => box.show(shownIds(open), open.with_files ? '1' : ''))
+    void call('post', boxed(post('/do')), { act: 'read', talks: [open.id] }).then(() => box.show(shownIds(open), open.with_files ? '1' : ''))
   }, [open.id, newest])
   const files = open.messages.some((message) => (message.body?.files.length ?? 0) > 0)
   useEffect(() => {
@@ -65,9 +66,9 @@ function useActs({ open, box, teller, onFilter }: Pick<Props, 'open' | 'box' | '
     const { address } = message.from
     if (act === 'star') return void one(message, message.starred ? 'unstar' : 'star')
     if (act === 'unread' || act === 'trash' || act === 'delete') return void one(message, act)
-    if (act === 'original') return void visit('get', get(`/original/${message.id}`))
+    if (act === 'original') return void visit('get', boxed(get(`/original/${message.id}`)))
     if (act === 'filter') return onFilter(address)
-    if (act === 'search') return void visit('get', `/?q=${encodeURIComponent(`from:${address}`)}`)
+    if (act === 'search') return void visit('get', mailPath({ place: 'inbox', query: `from:${address}`, unread: false }))
     if (act === 'left') return void box.refresh()
     const on = act === 'block'
     void teller.ask('post', post('/block'), { address, on }).then((done) => {

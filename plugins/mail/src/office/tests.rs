@@ -243,10 +243,10 @@ fn write_to(app: &mut TestApp, to: &str) {
     let raw = format!("From: <ada@example.org>\r\nTo: <{to}>\r\nSubject: Boat\r\n\r\nHi\r\n");
     let send = || {
         let blob = blobs::store("message.eml", "message/rfc822", raw.as_bytes())?;
-        let sent = send("1", "ada@example.org", blob, &order(to))?;
-        leave(sent.id.into())
+        send("1", "ada@example.org", blob, &order(to))
     };
-    app.run(send).unwrap();
+    let sent = app.run(send).unwrap();
+    app.run(|| leave(sent.id.into())).unwrap();
 }
 
 fn order(key: &str) -> Order {
