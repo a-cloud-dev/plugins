@@ -129,7 +129,6 @@ attachfile: lppl1.3. https://ctan.org/pkg/attachfile
 attachfile2: lppl1.3c. https://ctan.org/pkg/attachfile2
 atveryend: lppl1.3c. https://ctan.org/pkg/atveryend
 aucklandthesis: lppl1.3. https://ctan.org/pkg/aucklandthesis
-augie: lppl. https://ctan.org/pkg/augie
 aurl: pd. https://ctan.org/pkg/aurl
 authoraftertitle: cc0. https://ctan.org/pkg/authoraftertitle
 authorarchive: lppl1.3c bsd2. https://ctan.org/pkg/authorarchive
@@ -1131,7 +1130,6 @@ fnspe: lppl. https://ctan.org/pkg/fnspe
 fntproof: pd. https://ctan.org/pkg/fntproof
 fnumprint: lppl1.3. https://ctan.org/pkg/fnumprint
 fodot: lppl1.3c. https://ctan.org/pkg/fodot
-foekfont: gpl. https://ctan.org/pkg/foekfont
 foilhtml: lppl. https://ctan.org/pkg/foilhtml
 foliono: lppl1.3c. https://ctan.org/pkg/foliono
 font-change-xetex: other-free. https://ctan.org/pkg/font-change-xetex
@@ -1180,7 +1178,6 @@ freealign: lppl1.3c. https://ctan.org/pkg/freealign
 freemath: lppl1.3c. https://ctan.org/pkg/freemath
 frege: gpl. https://ctan.org/pkg/frege
 frenchmath: lppl1.3. https://ctan.org/pkg/frenchmath
-frimurer: gpl3. https://ctan.org/pkg/frimurer
 frletter: pd. https://ctan.org/pkg/frletter
 frontespizio: lppl. https://ctan.org/pkg/frontespizio
 froufrou: lppl1.3c. https://ctan.org/pkg/froufrou
@@ -1314,7 +1311,6 @@ guitlogo: lppl1.3a. https://ctan.org/pkg/guitlogo
 h2020proposal: gpl3. https://ctan.org/pkg/h2020proposal
 hackthefootline: lppl1.3c. https://ctan.org/pkg/hackthefootline
 halloweenmath: lppl1.3. https://ctan.org/pkg/halloweenmath
-hamnosys: lppl1.3c. https://ctan.org/pkg/hamnosys
 handin: lppl1.3c. https://ctan.org/pkg/handin
 handout: lppl1.3. https://ctan.org/pkg/handout
 handoutwithnotes: lppl1.3c. https://ctan.org/pkg/handoutwithnotes
@@ -1331,7 +1327,6 @@ harvmac: other-free. https://ctan.org/pkg/harvmac
 hausarbeit-jura: lppl1.3. https://ctan.org/pkg/hausarbeit-jura
 he-she: lppl1.3. https://ctan.org/pkg/he-she
 hebdomon: lppl1.3c. https://ctan.org/pkg/hebdomon
-helmholtz-ellis-ji-notation: cc-by-4. https://ctan.org/pkg/helmholtz-ellis-ji-notation
 helvetic: gpl. https://ctan.org/pkg/helvetic
 hep: lppl. https://ctan.org/pkg/hep
 hep-acronym: lppl1.3c. https://ctan.org/pkg/hep-acronym
@@ -1747,7 +1742,6 @@ luatexja: bsd. https://ctan.org/pkg/luatexja
 luatodonotes: lppl1.2. https://ctan.org/pkg/luatodonotes
 luaxml: other-free. https://ctan.org/pkg/luaxml
 ly1: lppl. https://ctan.org/pkg/ly1
-lydtype: lppl1.3c ofl. https://ctan.org/pkg/lydtype
 macrolist: lppl1.3. https://ctan.org/pkg/macrolist
 macros2e: lppl1.3c. https://ctan.org/pkg/macros2e
 macroswap: lppl1.2. https://ctan.org/pkg/macroswap
@@ -1757,7 +1751,6 @@ magicnum: lppl1.3c. https://ctan.org/pkg/magicnum
 magicwatermark: lppl1.3c. https://ctan.org/pkg/magicwatermark
 mailing: lppl1.3c. https://ctan.org/pkg/mailing
 mailmerge: lppl1.2. https://ctan.org/pkg/mailmerge
-maine-thesis: lppl1.3c. https://ctan.org/pkg/maine-thesis
 makebarcode: lppl. https://ctan.org/pkg/makebarcode
 makebase: lppl1.3. https://ctan.org/pkg/makebase
 makebox: lppl. https://ctan.org/pkg/makebox

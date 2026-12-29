@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { lending } from '../worker/memory.ts'
 import { ran } from '../worker/program.ts'
 
 const PROGRAMS = {
@@ -9,7 +10,7 @@ const PROGRAMS = {
 
 export async function programOf(folder, name) {
   const { default: glue } = await import(`${folder}/${name}.mjs`)
-  return { glue, code: await WebAssembly.compile(readFileSync(`${folder}/${name}.wasm`)) }
+  return { glue, code: await WebAssembly.compile(readFileSync(`${folder}/${name}.wasm`)), memory: lending() }
 }
 
 export async function format({ name, programs, shelves, extra }) {

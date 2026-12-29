@@ -88,7 +88,7 @@ for_the_browser() {
 
 letters() {
   local tools=$native/libs/icu/icu-build/bin all=/place/icu/all
-  local data=$EM_CACHE/ports/icu/icu/source/data/in/icudt68l.dat
+  local data; data=$(em-config CACHE)/ports/icu/icu/source/data/in/icudt68l.dat
   mkdir -p "$all"
   "$tools/icupkg" -tl -d "$all" -x "$here/icu.txt" "$data"
   printf '\xef\xbb\xbf\xe4\xb8\x80\t1\n' > /place/icu/words.txt

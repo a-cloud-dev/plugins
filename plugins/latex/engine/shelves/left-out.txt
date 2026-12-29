@@ -56,6 +56,15 @@ econlipsum
 iso10303
 lithuanian
 
+# signs and hands few documents ask for
+augie
+foekfont
+frimurer
+hamnosys
+helmholtz-ellis-ji-notation
+lydtype
+maine-thesis
+
 # more than 15 kB for few people
 flowfram
 jurabib

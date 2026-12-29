@@ -25,10 +25,13 @@ const isUsable = ({ kind, name }) => {
   if (kind !== 'tfm' || KEPT.test(name) || present.has(name.replace(/tfm$/, 'vf'))) return true
   return fonts.names.has(name.replace(/\.tfm$/, ''))
 }
-const files = found.filter(isUsable)
+const PATTERNS = /tex\/generic\/(hyph-utf8|hyphen|hyphenex|dehyph|dehyph-exptl|ruhyphen|ukrhyph|omegahyph)\//
+const usable = found.filter(isUsable)
+const patterns = usable.filter(({ path }) => PATTERNS.test(path))
+const files = usable.filter(({ path }) => !PATTERNS.test(path))
 files.sort((one, other) => (one.from === other.from ? one.path.localeCompare(other.path) : one.from < other.from ? -1 : 1))
 
-const names = new Set(files.map(({ name }) => name))
+const names = new Set(usable.map(({ name }) => name))
 const has = (name) => names.has(name)
 const shelves = await packed({ shelves: shelved(files), into: `${into}/shelves` })
 const pairs = readFileSync(new URL('./stand-ins.txt', import.meta.url), 'utf8').trim().split('\n').map((line) => line.split(' '))
@@ -48,7 +51,10 @@ parts.xelatex.set('cnf/fonts.list', text(fontList(files)))
 parts.xelatex.set('cnf/icudt68l.dat', readFileSync(letters))
 
 const unicode = `${tree}/tex/generic/unicode-data`
-const once = new Map(readdirSync(unicode).map((name) => [`tex/${name}`, readFileSync(`${unicode}/${name}`)]))
+const once = new Map([
+  ...readdirSync(unicode).map((name) => [`tex/${name}`, readFileSync(`${unicode}/${name}`)]),
+  ...patterns.map(({ name, path }) => [`tex/${name}`, readFileSync(`${tree}/${path}`)]),
+])
 await Promise.all(
   FORMATS.map(async (name) => {
     const extra = new Map([...base, ...parts[name], ...once])
