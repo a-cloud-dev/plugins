@@ -55,6 +55,8 @@ pub struct RemarkInput {
 #[data]
 pub struct StateInput {
     #[serde(default)]
+    pub people: Vec<String>,
+    #[serde(default)]
     pub state: Option<String>,
     #[serde(default)]
     pub body: Option<String>,
@@ -161,6 +163,7 @@ pub fn add(held: &Held, input: RemarkInput) -> Result<Id> {
     })?;
     notify::said(
         held,
+        made.id,
         thread.unwrap_or(made.id),
         thread.is_some(),
         &input.people,
@@ -181,6 +184,8 @@ pub fn change(held: &Held, id: Id, input: &StateInput) -> Result<()> {
         }
         remark.body = body.trim().chars().take(MOST_LETTERS).collect();
         remark.changed_at = Some(Timestamp::now());
+        let thread = remark.parent.unwrap_or(remark.id);
+        notify::said(held, remark.id, thread, false, &input.people)?;
     }
     if let Some(put) = &input.put {
         if remark.author != held.me {

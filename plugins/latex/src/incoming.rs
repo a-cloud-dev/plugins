@@ -202,8 +202,19 @@ fn started(files: &[(String, Holds)]) -> (String, String) {
     let mut mains: Vec<(&String, &String)> = texts
         .filter(|(_, text)| says(text, "\\documentclass"))
         .collect();
-    let rank = |path: &str| (path.matches('/').count(), path != "main.tex", path.len());
-    mains.sort_by_key(|(path, text)| (!says(text, "\\begin{document}"), rank(path)));
+    mains.sort_by_key(|(path, text)| {
+        let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
+        let is_pattern = folder.to_lowercase().contains("template");
+        let is_whole = says(text, "\\begin{document}") || says(text, "\\input{");
+        let depth = path.matches('/').count();
+        (
+            is_pattern,
+            !is_whole,
+            depth,
+            *path != "main.tex",
+            path.len(),
+        )
+    });
     let Some((path, text)) = mains.first() else {
         return (String::new(), "pdftex".to_owned());
     };
@@ -243,6 +254,16 @@ mod tests {
 
     fn text(path: &str, text: &str) -> (String, Holds) {
         (path.to_owned(), Holds::Text(text.to_owned()))
+    }
+
+    #[test]
+    fn a_folder_of_templates_comes_last() {
+        let whole = "\\documentclass{article}\n\\begin{document}";
+        let files = [
+            text("templates/a.tex", whole),
+            text("reply/letter.tex", whole),
+        ];
+        assert_eq!(started(&files).0, "reply/letter.tex");
     }
 
     #[test]

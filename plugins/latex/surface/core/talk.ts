@@ -75,7 +75,7 @@ export class Talk {
   }
 
   rewrite({ id }: Remark, body: string): Promise<boolean> {
-    return this.ask({ do: 'change', id, body })
+    return this.ask({ do: 'change', id, body, people: this.named(body) })
   }
 
   close({ id }: Remark, state: string): Promise<boolean> {

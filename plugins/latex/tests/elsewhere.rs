@@ -121,6 +121,32 @@ fn who_is_mentioned_or_answered_is_told() {
 }
 
 #[test]
+fn a_changed_comment_tells_only_who_is_new_in_it() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let entry = desk.entry(project, "main.tex");
+    let_in(&mut desk, project, "user:2", "comment");
+    let_in(&mut desk, project, "user:3", "view");
+    desk.app.stand_ins().notifications.clear();
+    let path = format!("/projects/{project}");
+    let at = format!("{path}/remarks");
+    let input = json!({"entry": entry, "body": "@Ben Cole look", "people": ["2"]});
+    desk.post(&at, input);
+    let first = desk.props(&path)["remarks"][0]["id"].clone();
+    let to = format!("{path}?remark={first}");
+    assert_eq!(sent(&mut desk), [json!(["mention", ["2"], to])]);
+    let mut change = |people: Value| {
+        let input = json!({"body": "Look, both", "people": people});
+        desk.ada().put(&format!("{at}/{first}"), input);
+        sent(&mut desk)
+    };
+    assert_eq!(change(json!(["2", "3"])), [json!(["mention", ["3"], to])]);
+    assert!(change(json!(["2", "3"])).is_empty());
+    assert!(change(json!([])).is_empty());
+    assert!(change(json!(["3"])).is_empty());
+}
+
+#[test]
 fn files_and_zip_files_come_from_files() {
     let mut desk = Desk::start();
     let project = desk.project("blank");

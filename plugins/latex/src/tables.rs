@@ -104,6 +104,15 @@ pub struct Remark {
 }
 
 #[derive(Table)]
+#[table(unique(remark, person))]
+pub struct Mentioned {
+    pub id: Id,
+    #[references(Remark, on_delete = cascade)]
+    pub remark: Id,
+    pub person: String,
+}
+
+#[derive(Table)]
 #[table(unique(person, project))]
 pub struct Shelf {
     pub id: Id,

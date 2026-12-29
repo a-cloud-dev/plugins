@@ -33,7 +33,30 @@ pub fn readers(held: &Held) -> Result<Vec<Reader>> {
     Ok(found)
 }
 
-pub fn said(held: &Held, thread: Id, is_answer: bool, mentioned: &[String]) -> Result<()> {
+fn fresh(remark: Id, people: BTreeSet<String>) -> Result<BTreeSet<String>> {
+    let mut found = BTreeSet::new();
+    for person in people {
+        let made = statement(
+            "INSERT INTO mentioned (remark, person) VALUES ($1, $2)
+             ON CONFLICT (remark, person) DO NOTHING",
+        )
+        .bind(remark)
+        .bind(person.clone())
+        .execute()?;
+        if made > 0 {
+            found.insert(person);
+        }
+    }
+    Ok(found)
+}
+
+pub fn said(
+    held: &Held,
+    remark: Id,
+    thread: Id,
+    is_answer: bool,
+    mentioned: &[String],
+) -> Result<()> {
     if mentioned.is_empty() && !is_answer {
         return Ok(());
     }
@@ -47,7 +70,7 @@ pub fn said(held: &Held, thread: Id, is_answer: bool, mentioned: &[String]) -> R
         .filter(|person| readers.contains(*person))
         .cloned()
         .collect();
-    tell(held, "mention", thread, &mentioned)?;
+    tell(held, "mention", thread, &fresh(remark, mentioned.clone())?)?;
     if !is_answer {
         return Ok(());
     }
