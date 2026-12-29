@@ -1,8 +1,9 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
+use super::missed::Lack;
 use super::people::People;
 use super::sheet::Sheet;
 use super::{columns, past};
@@ -25,7 +26,6 @@ pub struct Belongings {
     sprints: HashMap<String, (i64, bool)>,
     fields: HashMap<String, CustomField>,
     has_sprints: bool,
-    told: HashSet<String>,
 }
 
 #[derive(Default)]
@@ -119,26 +119,26 @@ impl Belongings {
                 .map(|one| (one.name.to_lowercase(), one))
                 .collect(),
             has_sprints: boards::main(project)?.kind == "scrum",
-            told: HashSet::new(),
         })
     }
 
-    pub fn is_new(&mut self, what: String) -> bool {
-        self.told.insert(what)
-    }
-
-    pub fn sprint(&self, sheet: &Sheet, row: usize, is_done: bool) -> (Option<i64>, Vec<String>) {
+    pub fn sprint(
+        &self,
+        sheet: &Sheet,
+        row: usize,
+        is_done: bool,
+    ) -> (Option<i64>, Option<String>) {
         let mut names = past::names(sheet, row);
         let Some(last) = names.pop() else {
-            return (None, Vec::new());
+            return (None, None);
         };
         if !self.has_sprints {
-            return (None, vec!["Sprint".to_owned()]);
+            return (None, Some(last));
         }
         match self.sprints.get(&last.to_lowercase()) {
-            Some((_, true)) if !is_done => (None, Vec::new()),
-            Some((id, _)) => (Some(*id), Vec::new()),
-            None => (None, vec![last]),
+            Some((_, true)) if !is_done => (None, None),
+            Some((id, _)) => (Some(*id), None),
+            None => (None, Some(last)),
         }
     }
 
@@ -147,32 +147,32 @@ impl Belongings {
         sheet: &Sheet,
         people: &mut People,
         row: usize,
-    ) -> Result<(Held, Vec<String>)> {
+    ) -> Result<(Held, Vec<(Lack, String)>)> {
         let mut held = Held::default();
         let mut unknown = Vec::new();
-        let mut find = |field: &str, known: &HashMap<String, i64>| {
+        let mut find = |field: &str, what: Lack, known: &HashMap<String, i64>| {
             let mut found: Vec<i64> = Vec::new();
             for cell in sheet.all(row, field) {
                 match known.get(&name(cell).to_lowercase()) {
                     Some(id) if found.contains(id) => {}
                     Some(id) => found.push(*id),
-                    None => unknown.push(cell.to_owned()),
+                    None => unknown.push((what, cell.to_owned())),
                 }
             }
             found
         };
-        held.components = find("components", &self.components);
-        held.versions = find("versions", &self.versions);
-        held.affected = find("affected", &self.versions);
+        held.components = find("components", Lack::Component, &self.components);
+        held.versions = find("versions", Lack::Version, &self.versions);
+        held.affected = find("affected", Lack::Version, &self.versions);
         for (title, cell) in sheet.cells(row, "own") {
             let title = name(columns::bare(title));
             let Some(field) = self.fields.get(&title.to_lowercase()) else {
-                unknown.push(title);
+                unknown.push((Lack::Field, title));
                 continue;
             };
             match value(sheet, field, cell, people)? {
                 Some(value) => joined(&mut held.values, field, value),
-                None => unknown.push(format!("{title}: {cell}")),
+                None => unknown.push((Lack::Value, format!("{title}: {cell}"))),
             }
         }
         Ok((held, unknown))

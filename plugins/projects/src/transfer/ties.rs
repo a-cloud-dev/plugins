@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use acloud::prelude::*;
 
 use super::columns;
+use super::missed::Lack;
 use super::reading::Reading;
 use super::store;
 use crate::tables::{IssueLink, NewIssueLink};
@@ -102,11 +103,7 @@ pub fn tie(reading: &mut Reading<'_>) -> Result<()> {
             }),
     )?;
     for (row, key) in left {
-        reading.note(
-            row,
-            &format!("The link to {key} was left out, it is not in this project."),
-            &format!("Die Verknüpfung zu {key} fehlt, der Vorgang ist nicht in diesem Projekt."),
-        );
+        reading.miss(row, Lack::Link, &key);
     }
     Ok(())
 }

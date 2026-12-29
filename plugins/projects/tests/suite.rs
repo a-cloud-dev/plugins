@@ -19,6 +19,8 @@ mod boards;
 #[cfg(test)]
 mod branches;
 #[cfg(test)]
+mod carried;
+#[cfg(test)]
 mod code;
 #[cfg(test)]
 mod collaboration;

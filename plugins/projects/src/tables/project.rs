@@ -5,8 +5,8 @@ use crate::project::drawing::Drawing;
 use crate::project::rights::Rights;
 use crate::project::workdays::DaysOff;
 use crate::rules::Step;
-use crate::transfer::import::ImportPart;
-use crate::transfer::run::Told;
+use crate::transfer::import::{ImportNote, ImportPart};
+use crate::transfer::remarks::Remarks;
 
 #[acloud::resource("view", "edit", "administer", "delete", "share")]
 #[derive(Table, Clone, acloud::serde::Deserialize)]
@@ -130,7 +130,7 @@ pub struct ImportRun {
     pub total: i64,
     pub created: i64,
     pub known: i64,
-    pub failed: Json<Vec<Told>>,
-    pub notes: Json<Vec<Told>>,
+    pub failed: Json<Vec<ImportNote>>,
+    pub notes: Json<Remarks>,
     pub created_at: i64,
 }

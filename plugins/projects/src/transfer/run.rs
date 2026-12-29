@@ -3,13 +3,16 @@ use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::{Timestamp, db, live, me};
 
-use super::import::{self, ImportNote, ImportPart, ImportResult, Standing};
+use super::import::{self, ImportPart, Piece, Standing};
 use super::known::Sight;
+use super::missed;
 use super::people::People;
+pub use super::remarks::ImportView;
+use super::remarks::{Remarks, gather, shortened};
 use crate::access::{self, Level};
 use crate::tables::{ImportRun, NewImportRun, Project};
 use crate::work::jobs;
-use crate::{dates, fail};
+use crate::{dates, fail, secrecy, signals};
 
 const RUNNING: &str = "running";
 const STOPPED: &str = "stopped";
@@ -17,7 +20,7 @@ const FAILED: &str = "failed";
 const DONE: &str = "done";
 const SEEN: &str = "seen";
 const MOST_TRIES: u32 = 3;
-const MOST_TOLD: usize = 500;
+const QUICK_SECONDS: i64 = 5;
 const KEPT_SECONDS: i64 = 7 * dates::DAY;
 const LOCK: &str = r#"SELECT "id" FROM "import_run" WHERE "id" = $1 FOR UPDATE"#;
 
@@ -31,74 +34,6 @@ pub struct ImportStep {
 pub struct ImportFile {
     pub run: i64,
     pub file: String,
-}
-
-#[acloud::data]
-#[derive(Clone)]
-pub struct Told {
-    pub row: u64,
-    pub message: String,
-    pub n: u64,
-}
-
-#[acloud::data]
-pub struct ImportView {
-    pub id: i64,
-    pub name: String,
-    pub state: String,
-    pub reason: String,
-    pub done: i64,
-    pub total: i64,
-    pub created: i64,
-    pub known: i64,
-    pub failed: Vec<Told>,
-    pub notes: Vec<Told>,
-}
-
-impl From<ImportRun> for ImportView {
-    fn from(run: ImportRun) -> Self {
-        Self {
-            id: run.id.get(),
-            name: run.name,
-            state: run.state,
-            reason: run.reason,
-            done: run.part.0.from as i64,
-            total: run.total,
-            created: run.created,
-            known: run.known,
-            failed: run.failed.0,
-            notes: run.notes.0,
-        }
-    }
-}
-
-fn gather(held: &mut Vec<Told>, notes: Vec<ImportNote>) {
-    for ImportNote { row, message } in notes {
-        match held.iter_mut().find(|told| told.message == message) {
-            Some(told) => {
-                told.row = told.row.min(row);
-                told.n += 1;
-            }
-            None => held.push(Told { row, message, n: 0 }),
-        }
-    }
-    held.sort_by_key(|told| told.row);
-}
-
-fn shortened(told: &mut Vec<Told>) {
-    let rest = told.split_off(told.len().min(MOST_TOLD));
-    if !rest.is_empty() {
-        let n: u64 = rest.iter().map(|one| one.n + 1).sum();
-        let message = fail::pick(
-            &format!("{n} more rows have a remark that finds no room here."),
-            &format!("{n} weitere Zeilen haben einen Hinweis, der hier keinen Platz findet."),
-        );
-        told.push(Told {
-            row: 0,
-            message,
-            n: 0,
-        });
-    }
 }
 
 fn mine(project: i64) -> Result<Vec<ImportRun>> {
@@ -159,7 +94,7 @@ pub fn begin(project: i64, file: Option<Blob>, part: &ImportPart) -> Result<Impo
         created: 0,
         known: 0,
         failed: Json(Vec::new()),
-        notes: Json(Vec::new()),
+        notes: Json(Remarks::default()),
         created_at: dates::now(),
     })?;
     let id = run.id.get();
@@ -173,33 +108,47 @@ pub fn begin(project: i64, file: Option<Blob>, part: &ImportPart) -> Result<Impo
     Ok(run.into())
 }
 
-fn brought(run: &ImportRun) -> Result<ImportResult> {
-    let project = Project::find(Id::from(run.project_id))?.ok_or_else(fail::not_found)?;
-    if !access::may(run.project_id, &run.user_id, Level::Member)? {
+fn standing(run: &ImportRun) -> Result<Standing> {
+    let level = access::level_of(run.project_id, &run.user_id)?;
+    let Some(level) = level.filter(|level| *level >= Level::Member) else {
         return Err(fail::denied(
             "You may no longer change issues in this project.",
             "Du darfst in diesem Projekt keine Vorgänge mehr ändern.",
         ));
-    }
-    let part = &run.part.0;
-    let text = import::text_of(&blobs::get(&run.file_id)?)?;
-    let sheet = import::read(run.project_id, &text, part)?;
-    let standing = Standing {
-        is_trusted: run.is_trusted,
+    };
+    let mut open = secrecy::open(&[(run.project_id, level)], &[run.project_id])?;
+    open.retain(|level| run.open.0.contains(level));
+    Ok(Standing {
+        is_trusted: run.is_trusted && level >= Level::Admin,
         are_people_told: true,
         sight: Sight {
             me: run.user_id.clone(),
-            open: run.open.0.clone(),
+            open,
         },
-    };
+    })
+}
+
+fn brought(run: &ImportRun) -> Result<Piece> {
+    let project = Project::find(Id::from(run.project_id))?.ok_or_else(fail::not_found)?;
+    let standing = standing(run)?;
+    let part = &run.part.0;
+    let text = import::text_of(&blobs::get(&run.file_id)?)?;
+    let sheet = import::read(run.project_id, &text, part)?;
     import::piece(&project, sheet, part, &standing)
 }
 
-fn count(run: &mut ImportRun, found: ImportResult) {
+fn count(run: &mut ImportRun, found: Piece) {
+    let Piece {
+        result: found,
+        missed,
+    } = found;
     run.created += found.created as i64;
     run.known += found.known as i64;
     gather(&mut run.failed.0, found.failed);
-    gather(&mut run.notes.0, found.notes);
+    gather(&mut run.notes.0.told, found.notes);
+    for lacking in missed {
+        missed::add(&mut run.notes.0.missed, lacking);
+    }
     match found.next {
         Some(next) => {
             run.part.0.from = next.from;
@@ -209,7 +158,7 @@ fn count(run: &mut ImportRun, found: ImportResult) {
             run.part.0.from = run.total as usize;
             run.state = DONE.to_owned();
             shortened(&mut run.failed.0);
-            shortened(&mut run.notes.0);
+            shortened(&mut run.notes.0.told);
         }
     }
 }
@@ -234,6 +183,16 @@ fn carried(run: &mut ImportRun) -> Result<()> {
     Ok(())
 }
 
+fn tell(run: &ImportRun) -> Result<()> {
+    let is_quick = dates::now() - run.created_at < QUICK_SECONDS;
+    let is_seen = access::may(run.project_id, &run.user_id, Level::Viewer)?;
+    match run.state.as_str() {
+        DONE if is_seen && !is_quick => signals::import_done(run),
+        FAILED if is_seen => signals::import_failed(run),
+        _ => Ok(()),
+    }
+}
+
 fn locked(id: i64) -> Result<()> {
     let _held: Option<(i64,)> = db::statement(LOCK).bind(id).one()?;
     Ok(())
@@ -248,7 +207,10 @@ pub fn carry(step: &ImportStep) -> Result<()> {
     };
     let (person, language) = (run.user_id.clone(), run.language.clone());
     fail::speaking(Some(language), || {
-        access::acting_as(&person, || carried(&mut run))
+        access::acting_as(&person, || {
+            carried(&mut run)?;
+            tell(&run)
+        })
     })?;
     let run = run.update()?;
     live::changed(&Project::item(run.project_id))?;

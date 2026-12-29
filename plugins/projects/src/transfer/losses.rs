@@ -14,7 +14,7 @@ const TIMES: [&str; 4] = ["created", "updated", "resolved", "completed"];
 
 pub type Loss = (String, String);
 
-fn short(text: &str) -> String {
+pub fn short(text: &str) -> String {
     let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
     match line.chars().count() > LONGEST {
         true => line.chars().take(LONGEST).chain(['…']).collect(),
@@ -145,7 +145,8 @@ pub fn of_row(sheet: &Sheet, row: usize) -> Vec<Loss> {
 pub fn note(row: u64, (english, german): &Loss) -> ImportNote {
     ImportNote {
         row,
-        message: fail::invalid(english, german).message().to_owned(),
+        message: fail::pick(english, german),
+        n: 0,
     }
 }
 
@@ -174,13 +175,17 @@ pub fn all_skipped(sheet: &Sheet, known: &Known) -> Vec<ImportNote> {
         .collect()
 }
 
+pub fn renumbered() -> Loss {
+    (
+        "The issues get new numbers here. The search finds them by their old key too.".to_owned(),
+        "Die Vorgänge bekommen hier neue Nummern. Die Suche findet sie auch mit dem alten Schlüssel.".to_owned(),
+    )
+}
+
 pub fn of_file(sheet: &Sheet, rows: &[usize], is_renumbered: bool) -> Vec<ImportNote> {
     let mut found = Vec::new();
     if is_renumbered {
-        found.push((
-            "The issues get new numbers here. The search finds them by their old key too.".to_owned(),
-            "Die Vorgänge bekommen hier neue Nummern. Die Suche findet sie auch mit dem alten Schlüssel.".to_owned(),
-        ));
+        found.push(renumbered());
     }
     match files::count(sheet, rows) {
         0 => {}

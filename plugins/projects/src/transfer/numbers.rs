@@ -91,12 +91,21 @@ fn begun(project: &Project, sheet: &Sheet, known: &Known) -> Result<(i64, Vec<i6
     if let Some(own) = kept(project, sheet, known)? {
         return Ok((0, own));
     }
+    reserved(project, sheet)
+}
+
+fn reserved(project: &Project, sheet: &Sheet) -> Result<(i64, Vec<i64>)> {
     let total = sheet.rows.len() as i64;
     let last = create::reserve_numbers(project.id.get(), total)?;
     Ok((last - total + 1, Vec::new()))
 }
 
-fn continued(project: &Project, sheet: &Sheet, first: i64) -> Result<(i64, Vec<i64>)> {
+fn continued(
+    project: &Project,
+    sheet: &Sheet,
+    first: i64,
+    known: &Known,
+) -> Result<(i64, Vec<i64>)> {
     let own = match first {
         0 => own(sheet).map_or_else(Vec::new, |own| own.numbers),
         _ => Vec::new(),
@@ -107,7 +116,12 @@ fn continued(project: &Project, sheet: &Sheet, first: i64) -> Result<(i64, Vec<i
     if is_unknown || last > project.issue_counter {
         return Err(fail::not_found());
     }
-    Ok((first, own))
+    let new = known.new_rows(sheet).into_iter();
+    let new: HashSet<i64> = new.filter_map(|row| own.get(row).copied()).collect();
+    match is_free(project.id.get(), &new)? {
+        true => Ok((first, own)),
+        false => reserved(project, sheet),
+    }
 }
 
 impl Numbers {
@@ -119,7 +133,7 @@ impl Numbers {
     ) -> Result<Self> {
         let (first, own) = match part.from {
             0 => begun(project, sheet, &known)?,
-            _ => continued(project, sheet, part.first)?,
+            _ => continued(project, sheet, part.first, &known)?,
         };
         Ok(Self { first, own, known })
     }

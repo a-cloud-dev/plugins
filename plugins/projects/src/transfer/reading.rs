@@ -6,6 +6,7 @@ use super::belongings::{Belongings, Held};
 use super::draft;
 use super::import::ImportNote;
 use super::kinds::Kinds;
+use super::missed::{self, Lack, Lacking};
 use super::numbers::Numbers;
 use super::people::People;
 use super::sheet::Sheet;
@@ -28,23 +29,26 @@ pub struct Reading<'a> {
     pub belongings: Belongings,
     pub is_trusted: bool,
     pub notes: Vec<ImportNote>,
+    pub missed: Vec<Lacking>,
 }
 
 impl Reading<'_> {
     pub fn note(&mut self, row: usize, english: &str, german: &str) {
-        let message = fail::invalid(english, german).message().to_owned();
         self.notes.push(ImportNote {
             row: self.sheet.line(row),
-            message,
+            message: fail::pick(english, german),
+            n: 0,
         });
     }
 
+    pub fn miss(&mut self, row: usize, what: Lack, name: &str) {
+        let line = self.sheet.line(row);
+        missed::add(&mut self.missed, missed::one(what, line, name));
+    }
+
     fn absent(&mut self, row: usize, name: &str) {
-        self.note(
-            row,
-            &format!("“{name}” is not a member and was left out."),
-            &format!("„{name}“ ist kein Mitglied und wurde weggelassen."),
-        );
+        let name = self.people.name(name).to_owned();
+        self.miss(row, Lack::Person, &name);
     }
 
     fn person(&mut self, row: usize) -> Result<Option<String>> {
@@ -71,7 +75,7 @@ impl Reading<'_> {
             return Ok(None);
         }
         let found = self.people.member(&name)?;
-        if found.is_none() && self.belongings.is_new(format!("reporter {name}")) {
+        if found.is_none() {
             self.absent(row, &name);
         }
         Ok(found)
@@ -185,20 +189,10 @@ impl Reading<'_> {
 
     fn held(&mut self, row: usize) -> Result<Held> {
         let (held, unknown) = self.belongings.read(&self.sheet, &mut self.people, row)?;
-        self.missed(row, unknown);
-        Ok(held)
-    }
-
-    fn missed(&mut self, row: usize, unknown: Vec<String>) {
-        for name in unknown {
-            if self.belongings.is_new(name.clone()) {
-                self.note(
-                    row,
-                    &format!("The project does not have “{name}”, it was left out."),
-                    &format!("Das Projekt kennt „{name}“ nicht, es wurde weggelassen."),
-                );
-            }
+        for (what, name) in unknown {
+            self.miss(row, what, &name);
         }
+        Ok(held)
     }
 
     pub fn issue(&mut self, row: usize) -> Result<Ready> {
@@ -214,7 +208,9 @@ impl Reading<'_> {
         let status = self.status(row, &start);
         let is_done = status.category == "done";
         let (sprint, unknown) = self.belongings.sprint(&self.sheet, row, is_done);
-        self.missed(row, unknown);
+        if let Some(name) = unknown {
+            self.miss(row, Lack::Sprint, &name);
+        }
         draft.sprint_id = sprint;
         let mut issue = create::plain(project, &draft, &status)?;
         self.dated(row, &mut issue);
@@ -281,11 +277,7 @@ impl Reading<'_> {
             one.issue.parent_id = parent.map(|held| held.id);
             if !key.is_empty() && parent.is_none() {
                 let shown = self.parent_shown(one.row, key);
-                self.note(
-                    one.row,
-                    &format!("The parent “{shown}” is not here or does not fit, it was left out."),
-                    &format!("Der Elternvorgang „{shown}“ ist nicht da oder passt nicht, er wurde weggelassen."),
-                );
+                self.miss(one.row, Lack::Parent, &shown);
             }
         }
         Ok(())

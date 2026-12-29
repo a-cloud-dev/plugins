@@ -11,6 +11,7 @@ use super::days::Order;
 use super::kinds::Kinds;
 use super::known::{Known, Sight};
 use super::levels::TypeChoice;
+use super::missed::{self, Lacking};
 use super::numbers::{self, Numbers};
 use super::people::{People, PersonChoice};
 use super::reading::Reading;
@@ -23,9 +24,11 @@ use crate::tables::{CustomField, Project};
 use crate::{fail, secrecy};
 
 #[acloud::data]
+#[derive(Clone)]
 pub struct ImportNote {
     pub row: u64,
     pub message: String,
+    pub n: u64,
 }
 
 const ROWS_AT_ONCE: usize = 200;
@@ -58,6 +61,11 @@ pub struct ImportResult {
     pub notes: Vec<ImportNote>,
     pub total: u64,
     pub next: Option<ImportNext>,
+}
+
+pub struct Piece {
+    pub result: ImportResult,
+    pub missed: Vec<Lacking>,
 }
 
 pub struct Standing {
@@ -124,6 +132,7 @@ fn failed_or(error: Error, line: u64) -> Result<ImportNote> {
         true => Ok(ImportNote {
             row: line,
             message: error.message().to_owned(),
+            n: 0,
         }),
         false => Err(error),
     }
@@ -181,7 +190,11 @@ pub fn import(project: i64, text: &str, part: &ImportPart) -> Result<ImportResul
     if part.from == 0 {
         prepare(project, &sheet, part)?;
     }
-    piece(&project_row, sheet, part, &Standing::mine(project, level)?)
+    let standing = Standing::mine(project, level)?;
+    let Piece { mut result, missed } = piece(&project_row, sheet, part, &standing)?;
+    result.notes.extend(missed::notes(&missed));
+    result.notes.sort_by_key(|note| note.row);
+    Ok(result)
 }
 
 struct Taken {
@@ -240,6 +253,7 @@ fn reading<'a>(
         starts: HashMap::new(),
         is_trusted: standing.is_trusted,
         notes: Vec::new(),
+        missed: Vec::new(),
     })
 }
 
@@ -258,7 +272,7 @@ pub fn piece(
     sheet: Sheet,
     part: &ImportPart,
     standing: &Standing,
-) -> Result<ImportResult> {
+) -> Result<Piece> {
     let mut notes = match part.from {
         0 => changed_on_the_way(project, &sheet, &standing.sight)?,
         _ => Vec::new(),
@@ -273,10 +287,13 @@ pub fn piece(
         ties::tie(&mut reading)?;
     }
     let first = reading.numbers.first;
+    if part.from > 0 && part.first != first {
+        notes.push(losses::note(0, &losses::renumbered()));
+    }
     notes.append(&mut reading.notes);
     notes.sort_by_key(|note| note.row);
     failed.sort_by_key(|note| note.row);
-    Ok(ImportResult {
+    let result = ImportResult {
         created,
         known: taken.known,
         failed,
@@ -286,5 +303,9 @@ pub fn piece(
             from: taken.next,
             first,
         }),
+    };
+    Ok(Piece {
+        result,
+        missed: reading.missed,
     })
 }
