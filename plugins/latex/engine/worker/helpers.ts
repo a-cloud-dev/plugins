@@ -1,9 +1,16 @@
 import { cited } from './biber.ts'
+import { within } from './folder.ts'
 import { ran, type Work } from './program.ts'
 import type { FormatName, Tools } from './tools.ts'
 
 const text = (bytes: Uint8Array | undefined): string => new TextDecoder('latin1').decode(bytes)
 const without = (path: string): string => path.replace(/\.[^./]*$/, '')
+
+export function withEndings(work: Work): Work {
+  const isAsked = [...work].some(([path, bytes]) => path.endsWith('.aux') && /\\bibdata\{[^}]*\.bib\b/.test(text(bytes)))
+  if (!isAsked) return work
+  return new Map([...work, ...[...work].filter(([path]) => path.endsWith('.bib')).map(([path, bytes]): [string, Uint8Array] => [`${path}.bib`, bytes])])
+}
 
 const INDEXES = [
   { from: 'idx', to: 'ind', log: 'ilg', style: '' },
@@ -37,10 +44,10 @@ export class Helpers {
     this.said.clear()
   }
 
-  async run(work: Work, format: FormatName, tell: (step: string) => void): Promise<void> {
-    await this.biber(work, tell)
-    await this.bibtex(work, format, tell)
-    await this.indexes(work, format, tell)
+  async run(work: Work, format: FormatName, folder: string, tell: (step: string) => void): Promise<void> {
+    await this.biber(work, folder, tell)
+    await this.bibtex(work, format, folder, tell)
+    await this.indexes(work, format, folder, tell)
   }
 
   private isNew(name: string, given: string): boolean {
@@ -58,15 +65,15 @@ export class Helpers {
     for (const [path, bytes] of made.files) if (endings.some((ending) => path.endsWith(`.${ending}`))) work.set(path, bytes)
   }
 
-  private async biber(work: Work, tell: (step: string) => void): Promise<void> {
+  private async biber(work: Work, folder: string, tell: (step: string) => void): Promise<void> {
     for (const path of [...work.keys()].filter((name) => name.endsWith('.bcf'))) {
       if (!this.isNew(path, text(work.get(path)) + this.sources(work))) continue
       tell('biber')
-      this.keep(work, path, 'biber', await cited(await this.tools.biber(), without(path), work), ['bbl', 'blg'])
+      this.keep(work, path, 'biber', await cited(await this.tools.biber(), without(path), work, folder), ['bbl', 'blg'])
     }
   }
 
-  private async bibtex(work: Work, format: FormatName, tell: (step: string) => void): Promise<void> {
+  private async bibtex(work: Work, format: FormatName, folder: string, tell: (step: string) => void): Promise<void> {
     const isCited = (path: string): boolean => path.endsWith('.aux') && /\\bibdata\{/.test(text(work.get(path)))
     const auxes = [...work.keys()].filter(isCited)
     const wanted = [...work].filter(([path]) => path.endsWith('.aux')).flatMap(([, bytes]) => text(bytes).match(/\\(?:citation|bibdata|bibstyle)\{[^}]*\}/g) ?? [])
@@ -75,26 +82,29 @@ export class Helpers {
       tell('bibtex')
       const made = await ran(await this.tools.program('bibtex8'), this.tools.shelves, {
         name: 'bibtex8',
-        args: ['--wolfgang', without(path)],
-        work,
+        args: ['--wolfgang', '--traditional', within(without(path), folder)],
+        work: withEndings(work),
+        folder,
         extra: await this.tools.base(format),
       })
       this.keep(work, path, 'bibtex', { ...made, code: made.code > 1 ? made.code : 0 }, ['bbl', 'blg'])
     }
   }
 
-  private async indexes(work: Work, format: FormatName, tell: (step: string) => void): Promise<void> {
+  private async indexes(work: Work, format: FormatName, folder: string, tell: (step: string) => void): Promise<void> {
     for (const { from, to, log, style } of INDEXES) {
       for (const path of [...work.keys()].filter((name) => name.endsWith(`.${from}`))) {
         const stem = without(path)
+        const near = within(stem, folder)
         const list = style === 'ist' ? `${stem}.ist` : style
         if (style === 'ist' && !work.has(list)) continue
         if (!this.isNew(path, text(work.get(path)) + text(work.get(list)))) continue
         tell('makeindex')
         const made = await ran(await this.tools.program('makeindex'), this.tools.shelves, {
           name: 'makeindex',
-          args: [...(list === '' ? [] : ['-s', list]), '-t', `${stem}.${log}`, '-o', `${stem}.${to}`, path],
+          args: [...(style === '' ? [] : ['-s', style === 'ist' ? within(list, folder) : list]), '-t', `${near}.${log}`, '-o', `${near}.${to}`, within(path, folder)],
           work,
+          folder,
           extra: await this.tools.base(format),
         })
         this.keep(work, path, 'makeindex', made, [to, log])

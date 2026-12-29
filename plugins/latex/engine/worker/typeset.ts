@@ -1,3 +1,4 @@
+import { folderOf, logFromRoot, placesFromRoot } from './folder.ts'
 import { Helpers, type Said } from './helpers.ts'
 import { ran, type Ran, type Work } from './program.ts'
 import type { FormatName, Tools } from './tools.ts'
@@ -84,7 +85,7 @@ export class Desk {
       made = await this.pass(order)
       this.left = this.own(made.files)
       if (this.hasStopped(order, made)) break
-      await this.helpers.run(made.files, order.format, tell)
+      await this.helpers.run(made.files, order.format, folderOf(order.main), tell)
       this.left = this.own(made.files)
       isDone = this.settled(before)
     } while (!isDone && passes < PASSES)
@@ -101,13 +102,15 @@ export class Desk {
   }
 
   private hasStopped({ main, format }: Order, { files }: Ran): boolean {
-    return !files.has(`${stemOf(main)}.${format === 'xelatex' ? 'xdv' : 'pdf'}`)
+    return !files.has(`${folderOf(main)}${stemOf(main)}.${format === 'xelatex' ? 'xdv' : 'pdf'}`)
   }
 
   private async pass({ main, format, isDraft, stopsAtFirst }: Order): Promise<Ran> {
     const work: Work = new Map([...this.left].filter(([path]) => !/\.(pdf|xdv|log)$/.test(path)))
     for (const [path, bytes] of this.project) work.set(path, bytes)
-    const drafts = isDraft ? [`\\PassOptionsToPackage{draft}{graphicx}\\input{${main}}`] : [main]
+    const folder = folderOf(main)
+    const name = main.slice(folder.length)
+    const drafts = isDraft ? [`\\PassOptionsToPackage{draft}{graphicx}\\input{${name}}`] : [name]
     const args = [
       `-fmt=${format}`,
       '-interaction=nonstopmode',
@@ -120,7 +123,7 @@ export class Desk {
     ]
     const program = await this.tools.program(format === 'xelatex' ? 'xetex' : 'pdftex')
     const extra = await this.tools.base(format)
-    const run = (): Promise<Ran> => ran(program, this.tools.shelves, { name: format, args, work, extra, room: this.room })
+    const run = (): Promise<Ran> => ran(program, this.tools.shelves, { name: format, args, work, folder, extra, room: this.room })
     const made = await run()
     if (this.room > 0 || !/capacity exceeded, sorry \[main memory/.test(made.said)) return made
     this.room = ROOMIER
@@ -128,19 +131,20 @@ export class Desk {
   }
 
   private async finished({ main, format }: Order, made: Ran, passes: number, isDone: boolean, tell: (step: string) => void): Promise<Outcome> {
-    const stem = stemOf(main)
+    const folder = folderOf(main)
+    const stem = `${folder}${stemOf(main)}`
     let { files } = made
     if (format === 'xelatex' && files.has(`${stem}.xdv`)) {
       tell('pdf')
-      const args = ['-q', '-o', `${stem}.pdf`, `${stem}.xdv`]
+      const args = ['-q', '-o', `${stemOf(main)}.pdf`, `${stemOf(main)}.xdv`]
       const extra = await this.tools.base(format)
-      const turned = await ran(await this.tools.program('xdvipdfmx'), this.tools.shelves, { name: 'xdvipdfmx', args, work: files, extra })
+      const turned = await ran(await this.tools.program('xdvipdfmx'), this.tools.shelves, { name: 'xdvipdfmx', args, work: files, folder, extra })
       files = turned.files
     }
     return {
       pdf: files.get(`${stem}.pdf`),
-      synctex: files.get(`${stem}.synctex.gz`),
-      log: new TextDecoder().decode(files.get(`${stem}.log`)) || made.said,
+      synctex: await placesFromRoot(files.get(`${stem}.synctex.gz`), folder),
+      log: logFromRoot(new TextDecoder().decode(files.get(`${stem}.log`)) || made.said, folder),
       helpers: [...this.helpers.said.values()],
       passes,
       isDone,

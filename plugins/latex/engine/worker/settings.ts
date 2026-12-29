@@ -58,7 +58,7 @@ MKTEXTFM = 0
 MKTEXPK = 0
 `
 
-export function settingsOf(root: string, room: number): string {
-  const paths = Object.entries(PATHS).map(([name, kind]) => `${name} = .:${root}/${kind}`)
+export function settingsOf(root: string, room: number, also: string): string {
+  const paths = Object.entries(PATHS).map(([name, kind]) => `${name} = .${also}:${root}/${kind}`)
   return `${paths.join('\n')}\n${LIMITS}extra_mem_bot = ${room}\n`
 }

@@ -21,12 +21,13 @@ function called(module: Module, args: readonly string[]): number {
   }
 }
 
-export async function cited({ glue, code, library }: Biber, stem: string, work: Work): Promise<Ran> {
+export async function cited({ glue, code, library }: Biber, stem: string, work: Work, folder: string): Promise<Ran> {
   const lines: string[] = []
   const say = (line: string): number => lines.push(line)
   const before = (module: Module): void => {
     for (const [path, bytes] of library) put(module, `${HOME}/${path}`, bytes, true)
     for (const [path, bytes] of work) if (/\.(bib|bcf|ris|xml|conf)$/i.test(path)) put(module, `${DESK}/${path}`, bytes)
+    module.FS.chdir(DESK)
   }
   const module = await glue({
     noInitialRun: true,
@@ -39,7 +40,7 @@ export async function cited({ glue, code, library }: Biber, stem: string, work: 
       return {}
     },
   })
-  const end = called(module, [`${HOME}/bin/biber`, '--input-directory', DESK, '--output-file', `${DESK}/${stem}.bbl`, `${DESK}/${stem}.bcf`])
+  const end = called(module, [`${HOME}/bin/biber`, '--input-directory', `${DESK}/${folder}`, '--output-file', `${DESK}/${stem}.bbl`, `${DESK}/${stem}.bcf`])
   const files: Work = new Map()
   for (const ending of ['bbl', 'blg']) {
     const name = `${stem}.${ending}`
