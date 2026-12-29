@@ -43,3 +43,7 @@ Points 1 to 5 and 8 of the evening are done, thank you for the honest numbers. L
 14. Still open: engine script once to its end (6), the image of a.cloud 0.8.2 (7), memory (9), the second line of a message (10).
 
 Then step 3: versions. See what changed between two states, name one, bring one back, also a single file.
+
+## 2026-12-29, to 24987801
+
+Step 3 is read. Before step 4: point 11 (an accepted suggestion never loses its text) and, new, 15. **bringing back while the other person types** in that second: no word of theirs may vanish without being in the history, tested. A renamed file shown as renamed can wait. Points 6, 7, 9 and 10 stay open; write into the status which of them are done.
