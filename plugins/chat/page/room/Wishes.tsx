@@ -1,9 +1,9 @@
-import { Button, CommandPicker, DateField, Dialog, FileLink, Form, Image, RichText, Row, Text, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
+import { Button, Dialog, FileLink, Form, Image, MomentPicker, Row, Text, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
 import { post, type Frame, type MessageView } from '../generated.ts'
 import { newKey, type Act } from '../shared/act.ts'
-import { dayKey, isoAt, whenOf } from '../shared/clock.ts'
+import { whenOf } from '../shared/clock.ts'
 import { plainOf } from '../shared/plain.ts'
-import { REMINDERS, reminderAt, type ReminderChoice } from '../shared/remind.ts'
+import { remindersIn } from '../shared/remind.ts'
 import { Jump } from '../shared/Frame.tsx'
 import { useOpen } from '../shared/closed.ts'
 import { newest, titleOf } from '../shared/rooms.ts'
@@ -11,32 +11,9 @@ import { MOST_BYTES, sizeOf } from '../shared/sizes.ts'
 
 export type Wished = { wish: 'remind' | 'forward' | 'file'; message: MessageView; more: MessageView[] } | null
 
-function OwnTime({ onChoose, onClose }: { onChoose: (at: string) => void; onClose: () => void }) {
-  const t = useT()
-  const [day, setDay] = useState(dayKey(Date.now() + 86_400_000))
-  const [time, setTime] = useState('09:00')
-  const [, hours, minutes] = /^(\d{1,2}):(\d{2})$/.exec(time.trim()) ?? []
-  const isTime = hours !== undefined && Number(hours) < 24 && Number(minutes) < 60
-  return (
-    <Dialog title={t('remind.do')} open onClose={onClose}>
-      <Form label={t('remind.do')} onSubmit={() => (isTime && day !== '' ? onChoose(isoAt(day, Number(hours), Number(minutes))) : undefined)}>
-        <DateField label={t('remind.day')} value={day} min={dayKey(Date.now())} onChange={setDay} />
-        <TextField label={t('remind.time')} value={time} onChange={setTime} error={isTime ? undefined : t('remind.badTime')} />
-        <Row align="end" gap={2}>
-          <Button onPress={onClose}>{t('cancel')}</Button>
-          <Button type="submit" variant="filled" disabled={!isTime || day === ''}>{t('remind.do')}</Button>
-        </Row>
-      </Form>
-    </Dialog>
-  )
-}
-
 export function Reminding({ onChoose, onClose }: { onChoose: (at: string) => void; onClose: () => void }) {
   const t = useT()
-  const [own, setOwn] = useState(false)
-  if (own) return <OwnTime onChoose={onChoose} onClose={onClose} />
-  const options = [...REMINDERS.map((id) => ({ id, label: `${t(`remind.${id}`)} · ${whenOf(reminderAt(id), t('locale'))}` })), { id: 'own', label: t('remind.own') }]
-  return <CommandPicker label={t('remind.do')} placeholder={t('remind.do')} open options={options} onChoose={(id) => (id === 'own' ? setOwn(true) : onChoose(reminderAt(id as ReminderChoice)))} onClose={() => (own ? undefined : onClose())} />
+  return <MomentPicker label={t('remind.do')} open choices={remindersIn(t)} onChoose={onChoose} onClose={onClose} />
 }
 
 function Forwarding({ frame, message, more, act, onClose }: { frame: Frame; message: MessageView; more: MessageView[]; act: Act; onClose: () => void }) {

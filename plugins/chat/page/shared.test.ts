@@ -19,7 +19,7 @@ import { pathOf, seenOf } from './shared/rooms.ts'
 import { freshFrom, linesOf, subjectOf, toldOf, withSubject } from './shared/feed.ts'
 import { readQuery, wordsIn, writeQuery } from './shared/query.ts'
 import { plainOf } from './shared/plain.ts'
-import { readReminder } from './shared/remind.ts'
+import { readReminder, remindersIn } from './shared/remind.ts'
 import { suggestions } from './shared/suggest.ts'
 
 const PEOPLE = ['Ada Berg', 'Ada']
@@ -104,6 +104,13 @@ test('reminders are read in both languages', () => {
   expect(readReminder('me to call the port in 20 minutes', now)?.at).toBe(new Date(now + 20 * 60_000).toISOString())
   expect(readReminder('mich an den Anruf morgen um 9:00', now)?.at).toBe(new Date(2026, 4, 5, 9, 0).toISOString())
   expect(readReminder('call the port', now)).toBeNull()
+})
+
+test('a reminder offers the next mornings once each', () => {
+  const offered = (day: number) => remindersIn((key) => key, new Date(2026, 4, day, 15, 0).getTime()).map((one) => ('at' in one ? [one.label, one.at] : [one.label, one.in]))
+  const morning = (day: number) => new Date(2026, 4, day, 9, 0).toISOString()
+  expect(offered(4)).toEqual([['remind.in20', 20], ['remind.in60', 60], ['remind.in180', 180], ['remind.tomorrow', morning(5)], ['remind.monday', morning(11)]])
+  expect(offered(3).at(-1)).toEqual(['remind.tomorrow', morning(4)])
 })
 
 test('names, commands and emoji are offered while writing', () => {
