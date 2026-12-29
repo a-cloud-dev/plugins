@@ -4,6 +4,12 @@ pub fn boxes(person: &str) -> Subject {
     Subject::new("box", person)
 }
 
+pub fn clear(person: String) -> Result<()> {
+    crate::prefs::forget(&person)?;
+    crate::shown::forget(&person)?;
+    crate::jobs::work::CLEAR.enqueue(&crate::jobs::Gone { person })
+}
+
 #[acloud::events]
 mod heard {
     use acloud::events::platform;
@@ -13,11 +19,7 @@ mod heard {
     fn person_removed(person: String) -> Result<()> {
         let mut owners = crate::connected::forget(&person)?;
         owners.push(person);
-        owners.into_iter().try_for_each(|person| {
-            crate::prefs::forget(&person)?;
-            crate::shown::forget(&person)?;
-            crate::jobs::work::CLEAR.enqueue(&crate::jobs::Gone { person })
-        })
+        owners.into_iter().try_for_each(super::clear)
     }
 }
 

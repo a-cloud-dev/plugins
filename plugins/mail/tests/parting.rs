@@ -1,0 +1,103 @@
+use acloud::db::statement;
+use acloud::serde_json::{Value, json};
+
+use super::connecting::{accounts, add, allow, connect, enter, start};
+use super::kit::Post;
+
+fn count(post: &mut Post, text: &'static str) -> i64 {
+    let found = post.app.run(|| statement(text).one::<(i64,)>());
+    found.unwrap().unwrap().0
+}
+
+fn filled(post: &mut Post) -> i64 {
+    let id = add(post, "ada@web.de");
+    enter(post, id, json!({"password": "word"}));
+    connect(post);
+    post.whose = Some(id);
+    post.arrive("lena@example.com", "Boat", "At nine");
+    post.whose = None;
+    assert!(
+        post.app
+            .run(|| acloud::secrets::is_set(&format!("mailbox:{id}")))
+            .unwrap()
+    );
+    id
+}
+
+fn is_gone(post: &mut Post, id: i64) {
+    post.app.run_jobs().unwrap();
+    assert_eq!(count(post, "SELECT count(*) FROM connected"), 0);
+    assert_eq!(count(post, "SELECT count(*) FROM letter"), 0);
+    assert_eq!(
+        count(
+            post,
+            "SELECT count(*) FROM shelf WHERE person LIKE 'mailbox:%'"
+        ),
+        0
+    );
+    assert!(
+        !post
+            .app
+            .run(|| acloud::secrets::is_set(&format!("mailbox:{id}")))
+            .unwrap()
+    );
+}
+
+#[test]
+fn disconnecting_takes_the_copies_and_the_password_away() {
+    let mut post = start();
+    let id = filled(&mut post);
+    post.delete(&format!("/mailboxes/{id}"));
+    assert_eq!(accounts(&mut post), Vec::<Value>::new());
+    is_gone(&mut post, id);
+}
+
+#[test]
+fn thirty_days_after_switching_off_copies_and_password_go_together() {
+    let mut post = start();
+    let id = filled(&mut post);
+    let rested = |days: i64| {
+        move || {
+            let text = "UPDATE connected SET resting_since = now() - $1 * interval '1 day'";
+            statement(text).bind(days).execute()
+        }
+    };
+    allow(&mut post, "off");
+    post.app.run_job("sweep", "").unwrap();
+    assert_eq!(
+        count(
+            &mut post,
+            "SELECT count(*) FROM connected WHERE resting_since IS NOT NULL"
+        ),
+        1
+    );
+
+    post.app.run(rested(29)).unwrap();
+    allow(&mut post, "own");
+    post.app.run_job("sweep", "").unwrap();
+    assert_eq!(
+        count(
+            &mut post,
+            "SELECT count(*) FROM connected WHERE resting_since IS NULL"
+        ),
+        1
+    );
+
+    allow(&mut post, "off");
+    post.app.run(rested(29)).unwrap();
+    post.app.run_job("sweep", "").unwrap();
+    assert_eq!(count(&mut post, "SELECT count(*) FROM letter"), 1);
+    post.app.run(rested(31)).unwrap();
+    post.app.run_job("sweep", "").unwrap();
+    is_gone(&mut post, id);
+}
+
+#[test]
+fn a_mailbox_nobody_finished_connecting_is_forgotten() {
+    let mut post = start();
+    add(&mut post, "ada@web.de");
+    let old = "UPDATE connected SET made_at = now() - interval '25 hours'";
+    post.app.run(|| statement(old).execute()).unwrap();
+    post.app.run_job("sweep", "").unwrap();
+    assert_eq!(accounts(&mut post), Vec::<Value>::new());
+}

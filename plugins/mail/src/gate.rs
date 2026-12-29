@@ -1,57 +1,21 @@
-use std::cell::Cell;
 use std::time::Duration;
 
 use acloud::prelude::*;
 use acloud::service::{News, SignedIn, within};
 
 use crate::abroad::{Fate, Internet, Load, Source, carry};
+use crate::connected::{Outcome, Task};
+use crate::foreign;
+use crate::hall::{Hall, Place};
 use crate::proof::{self, Claim, Proof, Seen};
 use crate::smtp::{Desk, Handed, Reach, Reply};
 
-thread_local! {
-    static OPEN: [Cell<usize>; 2] = const { [Cell::new(0), Cell::new(0)] };
-}
-
-const MOST_MAILS: usize = 100;
-const MOST_PROGRAMS: usize = 400;
 const AT_ONCE: u32 = 256 * 1024;
 const FAREWELLS: &str = "farewells";
 const OUTBOX: &str = "outbox";
+const MAILBOXES: &str = "mailboxes";
 const LONGEST_ERRAND: Duration = Duration::from_secs(50 * 60);
 const LOOK_AGAIN: Duration = Duration::from_secs(60);
-
-#[derive(Clone, Copy)]
-enum Hall {
-    Mails,
-    Programs,
-}
-
-struct Place(Hall);
-
-impl Place {
-    fn take(hall: Hall) -> Option<Self> {
-        let most = match hall {
-            Hall::Mails => MOST_MAILS,
-            Hall::Programs => MOST_PROGRAMS,
-        };
-        OPEN.with(|open| {
-            let open = &open[hall as usize];
-            (open.get() < most).then(|| {
-                open.set(open.get() + 1);
-                Self(hall)
-            })
-        })
-    }
-}
-
-impl Drop for Place {
-    fn drop(&mut self) {
-        OPEN.with(|open| {
-            let open = &open[self.0 as usize];
-            open.set(open.get().saturating_sub(1));
-        });
-    }
-}
 
 #[data]
 pub struct Marked {
@@ -124,6 +88,21 @@ pub fn call_the_farewells() -> Result<()> {
     ports::tell(FAREWELLS, "new")
 }
 
+pub fn call_the_fetchers() -> Result<()> {
+    ports::tell(MAILBOXES, "new")
+}
+
+async fn fetch(task: &Task) -> Result<()> {
+    let outcome = match task.is_looking {
+        true => foreign::find(&task.domain).await,
+        false => match foreign::enter(task).await {
+            Ok(_) => Outcome::SignedIn,
+            Err(outcome) => outcome,
+        },
+    };
+    ports::fetched(task.id, task.round, outcome).await
+}
+
 pub fn name_of(person: &str) -> String {
     format!("box-{person}")
 }
@@ -134,11 +113,15 @@ pub fn tell(person: &str) -> Result<()> {
 
 #[acloud::service]
 pub mod ports {
+    use acloud::log;
     use acloud::prelude::*;
     use acloud::service::{Connection, News};
 
-    use super::{Counter, FAREWELLS, Hall, LOOK_AGAIN, Marked, OUTBOX, Place, deliver};
+    use super::{
+        Counter, FAREWELLS, Hall, LOOK_AGAIN, MAILBOXES, Marked, OUTBOX, Place, deliver, fetch,
+    };
     use crate::abroad::{Fate, Load};
+    use crate::connected::{self, Outcome, Task};
     use crate::farewell::{self, Goodbye};
     use crate::imap;
     use crate::office::{self, Receiving, errands};
@@ -330,6 +313,32 @@ pub mod ports {
         while news.next(LOOK_AGAIN).await? {
             while let Some(one) = goodbye().await? {
                 parted(one.id, farewell::call(&farewell::Internet, &one.link).await).await?;
+            }
+        }
+        Ok(())
+    }
+
+    #[step]
+    pub fn mailbox() -> Result<Option<Task>> {
+        connected::claim()
+    }
+
+    #[step]
+    pub fn fetched(id: i64, round: i64, outcome: Outcome) -> Result<()> {
+        connected::settle(id, round, &outcome)
+    }
+
+    #[worker(8)]
+    async fn fetchers(mut news: News) -> Result<()> {
+        news.listen(MAILBOXES)?;
+        while news.next(LOOK_AGAIN).await? {
+            while !news.is_ending() {
+                let Some(task) = mailbox().await? else {
+                    break;
+                };
+                if let Err(error) = fetch(&task).await {
+                    log::info!("a connected mailbox was left early: {error}");
+                }
             }
         }
         Ok(())

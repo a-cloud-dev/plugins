@@ -21,9 +21,8 @@ impl Whose {
             let _before = mailbox::set_owner(None);
             return Ok(Owner { id: me, _before });
         }
-        let id = connected::owner(self.r#box.parse().map_err(|_| Error::not_found())?);
-        let found = connected::of(&id)?.filter(|row| row.person == me);
-        found.ok_or_else(Error::not_found)?;
+        let id = self.r#box.parse().map_err(|_| Error::not_found())?;
+        let id = connected::open_to(&me, id)?;
         let _before = mailbox::set_owner(Some(id.clone()));
         Ok(Owner { id, _before })
     }

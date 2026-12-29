@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use crate::connected;
 use crate::forwarding;
 use crate::labels;
 use crate::listing::Sight;
@@ -8,13 +9,27 @@ use crate::outbox;
 use crate::people::Me;
 use crate::prefs::Prefs;
 use crate::snippets;
-use crate::views::Frame;
+use crate::store;
+use crate::views::{Frame, MailboxRow};
 
 fn is_away(absence: &Absence) -> bool {
     let now = Timestamp::now();
     absence.enabled
         && absence.start.is_none_or(|start| start <= now)
         && absence.end.is_none_or(|end| end > now)
+}
+
+fn mailboxes() -> Result<Vec<MailboxRow>> {
+    let open = connected::open(&acloud::me()?.id)?.into_iter();
+    let rows = open.map(|row| {
+        Ok(MailboxRow {
+            unread: store::waiting(&connected::owner(row.id))?,
+            id: row.id,
+            address: row.address,
+            trouble: row.trouble,
+        })
+    });
+    rows.collect()
 }
 
 pub fn load(
@@ -36,5 +51,7 @@ pub fn load(
         away: is_away(&mailbox::absence()?),
         forwards: forwarding::confirmed(&me.id)?,
         troubles: outbox::settle(&sight.outbox)?,
+        mailboxes: mailboxes()?,
+        may_connect: connected::is_allowed()?,
     })
 }

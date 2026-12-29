@@ -3,6 +3,7 @@ pub mod handlers {
     use acloud::pages::{Answer, data, done, files, show};
     use acloud::prelude::*;
 
+    use crate::connected;
     use crate::farewell;
     use crate::filters::{self, FilterInput};
     use crate::forwarding;
@@ -46,6 +47,10 @@ pub mod handlers {
             },
             imports: match query.tab.as_str() {
                 "import" => import::all(&me.id)?,
+                _ => Vec::new(),
+            },
+            accounts: match query.tab.as_str() {
+                "accounts" => connected::rows(&acloud::me()?.id)?,
                 _ => Vec::new(),
             },
         })?;

@@ -1,4 +1,4 @@
-#[acloud::pages(with = [crate::upkeep::handlers, crate::writing::handlers])]
+#[acloud::pages(with = [crate::connected::pages::handlers, crate::upkeep::handlers, crate::writing::handlers])]
 mod handlers {
     use acloud::pages::{Answer, Presentation, data, done, show};
     use acloud::prelude::*;

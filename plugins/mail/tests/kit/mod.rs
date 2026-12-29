@@ -9,6 +9,7 @@ use mail::connected;
 use mail::office::{self, Receiving};
 use mail::smtp::Handed;
 use mail::store::tables::{Address, NewAddress};
+use mail::tables::{Connected, NewConnected};
 
 pub type File<'a> = (&'a str, &'a str, &'a [u8]);
 
@@ -35,6 +36,26 @@ fn raw(from: &str, subject: &str, words: &str, files: &[File<'_>]) -> Vec<u8> {
     }
     mail.extend(b"--edge--\r\n");
     mail
+}
+
+fn mailbox(person: &str, address: &str) -> acloud::Result<acloud::Id> {
+    let now = acloud::Timestamp::now();
+    let made = Connected::insert(NewConnected {
+        person: person.to_owned(),
+        address: address.to_owned(),
+        server: "imap.example.net".to_owned(),
+        login: address.to_owned(),
+        state: "on".to_owned(),
+        trouble: String::new(),
+        round: 0,
+        tries: 0,
+        due_at: now,
+        fetched_at: None,
+        copied: true,
+        resting_since: None,
+        made_at: now,
+    })?;
+    Ok(made.id)
 }
 
 pub struct Post {
@@ -82,7 +103,9 @@ impl Post {
 
     pub fn start_connected() -> Self {
         let mut post = Self::start();
-        let made = post.app.run(|| connected::add("1@example.org"));
+        let choice = SettingValue::Text("own".to_owned());
+        post.app.set_setting("mailboxes", choice);
+        let made = post.app.run(|| mailbox("1", "1@example.org"));
         post.whose = Some(made.expect("a connected mailbox").into());
         post
     }

@@ -11,6 +11,11 @@ ports = [443]
 hosts = "any"
 why = { en = "Unsubscribes from newsletters when a person asks for it", de = "Meldet von Newslettern ab, wenn jemand das möchte" }
 
+[connects.mailbox]
+ports = [993]
+hosts = "any"
+why = { en = "Fetches the mail of mailboxes that people connect", de = "Holt die Mail aus Postfächern, die Personen verbinden" }
+
 [notifications.arrived]
 en = "{sender}: {subject}"
 de = "{sender}: {subject}"
@@ -29,3 +34,11 @@ required = true
 name = { en = "Name of the mail server", de = "Name des Mailservers" }
 hint = { en = "Other servers and mail programs reach Mail under this name. Left empty, Mail takes your first domain with \"mail\" before it.", de = "Unter diesem Namen erreichen andere Server und Mailprogramme die App. Bleibt das Feld leer, nimmt Mail eure erste Domain mit „mail“ davor." }
 example = { en = "mail.example.org" }
+
+[settings.mailboxes]
+name = { en = "Mailboxes at other providers", de = "Postfächer bei anderen Anbietern" }
+hint = { en = "People can connect a mailbox such as web.de or Posteo with their address and password and read it here. If you switch it off, the copies are deleted after 30 days. The mail at the provider stays.", de = "Personen können ein Postfach wie web.de oder Posteo mit Adresse und Passwort verbinden und hier lesen. Schaltest du es ab, werden die Kopien nach 30 Tagen gelöscht. Die Mail beim Anbieter bleibt." }
+choices = [
+    { value = "off", name = { en = "Nobody can connect a mailbox", de = "Niemand kann ein Postfach verbinden" } },
+    { value = "own", name = { en = "Everybody can connect their own", de = "Alle können ihre eigenen verbinden" } },
+]

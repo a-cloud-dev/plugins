@@ -2,6 +2,7 @@ use acloud::blobs::Blob;
 use acloud::prelude::*;
 
 use crate::category::Tab;
+use crate::connected::AccountRow;
 use crate::conversation::Conversation;
 use crate::filters::FilterRow;
 use crate::forwarding::ForwardRow;
@@ -27,6 +28,16 @@ pub struct Frame {
     pub away: bool,
     pub forwards: Vec<String>,
     pub troubles: Vec<Trouble>,
+    pub mailboxes: Vec<MailboxRow>,
+    pub may_connect: bool,
+}
+
+#[data]
+pub struct MailboxRow {
+    pub id: Id,
+    pub address: String,
+    pub trouble: String,
+    pub unread: u32,
 }
 
 #[acloud::view]
@@ -54,6 +65,7 @@ pub struct Setup {
     pub templates: Vec<TemplateRow>,
     pub imports: Vec<crate::import::ImportRow>,
     pub subscriptions: Vec<SubscriptionRow>,
+    pub accounts: Vec<AccountRow>,
 }
 
 const SHOWN_BYTES: u64 = 180 * 1024;

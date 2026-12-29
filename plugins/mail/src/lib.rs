@@ -18,6 +18,7 @@ pub mod foreign;
 mod forwarding;
 mod frame;
 pub mod gate;
+mod hall;
 mod handed;
 mod held;
 mod hooks;

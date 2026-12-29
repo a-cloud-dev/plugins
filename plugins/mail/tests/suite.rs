@@ -12,6 +12,8 @@ mod arriving;
 #[cfg(test)]
 mod connected;
 #[cfg(test)]
+mod connecting;
+#[cfg(test)]
 mod copies;
 #[cfg(test)]
 mod farewells;
@@ -33,6 +35,8 @@ mod leaving;
 mod leftovers;
 #[cfg(test)]
 mod odd;
+#[cfg(test)]
+mod parting;
 #[cfg(test)]
 mod peers;
 #[cfg(test)]

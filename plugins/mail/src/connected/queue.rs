@@ -1,0 +1,172 @@
+use acloud::db::statement;
+use acloud::prelude::*;
+
+use super::account::{ASKING, CHECKING, LOOKING, REFUSED, UNFOUND};
+use super::providers::{self, MICROSOFT};
+use super::{ON, is_allowed, owner};
+use crate::store;
+use crate::tables::Connected;
+
+const PAUSE: i64 = 300;
+const SOON: i64 = 60;
+const PAUSES: [i64; 4] = [60, 300, 900, 3600];
+const PATIENT: i32 = 3;
+const UNREACHABLE: &str = "unreachable";
+
+#[data]
+#[derive(Clone)]
+pub struct Task {
+    pub id: i64,
+    pub round: i64,
+    pub server: String,
+    pub login: String,
+    pub domain: String,
+    pub is_looking: bool,
+}
+
+impl Task {
+    pub fn key(&self) -> String {
+        owner(self.id.into())
+    }
+}
+
+#[data]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Found(String),
+    Unfound,
+    Closed,
+    SignedIn,
+    Refused,
+    Unreachable,
+    Busy,
+    Fetched(bool),
+}
+
+pub fn claim() -> Result<Option<Task>> {
+    if !is_allowed()? {
+        return Ok(None);
+    }
+    let claimed = statement(
+        "UPDATE connected SET round = round + 1, due_at = now() + interval '10 minutes' WHERE id =
+           (SELECT id FROM connected WHERE due_at <= now() AND trouble <> 'refused'
+            AND state IN ('looking', 'checking', 'on') ORDER BY state = 'on', due_at LIMIT 1
+            FOR UPDATE SKIP LOCKED) RETURNING id",
+    )
+    .one::<(i64,)>()?;
+    let found = claimed.map_or(Ok(None), |(id,)| Connected::find(id.into()))?;
+    Ok(found.map(|row| Task {
+        id: row.id.into(),
+        round: row.round,
+        server: row.server,
+        login: row.login,
+        domain: store::parse_address(&row.address).map_or_else(String::new, |mark| mark.domain),
+        is_looking: row.state == LOOKING,
+    }))
+}
+
+pub fn hold(id: i64, round: i64) -> Result<Connected> {
+    let held = statement(
+        "UPDATE connected SET due_at = now() + interval '10 minutes'
+         WHERE id = $1 AND round = $2 RETURNING id",
+    )
+    .bind(id)
+    .bind(round)
+    .one::<(i64,)>()?;
+    if held.is_none() || !is_allowed()? {
+        return Err(Error::conflict("somebody else is at this mailbox"));
+    }
+    Connected::find(id.into())?.ok_or_else(Error::not_found)
+}
+
+struct Next {
+    state: String,
+    trouble: String,
+    tries: i32,
+    wait: i64,
+}
+
+fn next(row: &Connected, outcome: &Outcome) -> Next {
+    let is_on = row.state == ON;
+    let same = |wait| Next {
+        state: row.state.clone(),
+        trouble: row.trouble.clone(),
+        tries: row.tries,
+        wait,
+    };
+    let now = |state: &str, trouble: &str| Next {
+        state: state.to_owned(),
+        trouble: trouble.to_owned(),
+        tries: 0,
+        wait: PAUSE,
+    };
+    match outcome {
+        Outcome::Found(_) => now(ASKING, ""),
+        Outcome::Unfound => now(UNFOUND, ""),
+        Outcome::Closed => now(UNFOUND, MICROSOFT),
+        Outcome::SignedIn => now(ON, ""),
+        Outcome::Refused => now(if is_on { ON } else { ASKING }, REFUSED),
+        Outcome::Unreachable if !is_on => now(ASKING, UNREACHABLE),
+        Outcome::Unreachable => {
+            let tries = row.tries.saturating_add(1);
+            let place = usize::try_from(row.tries)
+                .unwrap_or(0)
+                .min(PAUSES.len() - 1);
+            Next {
+                trouble: match tries >= PATIENT {
+                    true => UNREACHABLE.to_owned(),
+                    false => row.trouble.clone(),
+                },
+                tries,
+                ..same(PAUSES[place])
+            }
+        }
+        Outcome::Busy => same(SOON),
+        Outcome::Fetched(true) => now(ON, ""),
+        Outcome::Fetched(false) => Next {
+            wait: 0,
+            ..now(ON, "")
+        },
+    }
+}
+
+pub fn settle(id: i64, round: i64, outcome: &Outcome) -> Result<()> {
+    let row = hold(id, round)?;
+    let next = next(&row, outcome);
+    let server = match outcome {
+        Outcome::Found(server) => server.clone(),
+        _ => row.server.clone(),
+    };
+    let login = match outcome {
+        Outcome::Found(server) => providers::login(server, &row.address),
+        _ => row.login.clone(),
+    };
+    let is_new = row.state == CHECKING && next.state == ON;
+    let is_told = row.state != next.state || row.trouble != next.trouble;
+    let is_whole = *outcome == Outcome::Fetched(true);
+    statement(
+        "UPDATE connected SET state = $2, trouble = $3, tries = $4, server = $5, login = $6,
+           due_at = now() + $7 * interval '1 second', copied = copied OR $8,
+           fetched_at = CASE WHEN $9 THEN now() ELSE fetched_at END WHERE id = $1",
+    )
+    .bind(id)
+    .bind(next.state)
+    .bind(next.trouble)
+    .bind(next.tries)
+    .bind(server)
+    .bind(login)
+    .bind(match outcome {
+        Outcome::SignedIn => 2 * PAUSE,
+        _ => next.wait,
+    })
+    .bind(is_whole)
+    .bind(matches!(outcome, Outcome::Fetched(_)))
+    .execute()?;
+    if is_new {
+        store::Box::open(&owner(row.id))?;
+    }
+    match is_told || is_whole && !row.copied {
+        true => acloud::live::changed(crate::hooks::boxes(&row.person)),
+        false => Ok(()),
+    }
+}
