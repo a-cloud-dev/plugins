@@ -31,6 +31,37 @@ fn a_heic_photo_says_the_same() {
 }
 
 #[test]
+fn a_heic_photo_is_not_turned_twice() {
+    let mut phone = include_bytes!("../tests/pictures/phone.heic").to_vec();
+    assert_eq!(phone[550..554], [1, 0x12, 0, 3]);
+    phone[559] = 6;
+
+    let turned = read("image/heic", &phone);
+
+    assert_eq!((turned.width, turned.height), (128, 64));
+}
+
+#[test]
+fn a_heic_photo_may_describe_itself_at_its_end() {
+    let phone = include_bytes!("../tests/pictures/phone.heic");
+    let (start, rest) = phone.split_at(28);
+    let (meta, pictures) = rest.split_at(407);
+    let mut hidden = meta.to_vec();
+    hidden[4..8].copy_from_slice(b"free");
+    let long = 2 * 1024 * 1024_u32;
+    let filling = [
+        &long.to_be_bytes()[..],
+        b"free",
+        &vec![0; long as usize - 8],
+    ]
+    .concat();
+
+    let late = [start, &hidden, pictures, &filling, meta].concat();
+
+    assert_eq!(read("image/heic", &late), read("image/heic", phone));
+}
+
+#[test]
 fn pictures_without_a_date_still_have_a_size() {
     let all: [(&str, &[u8]); 4] = [
         ("image/png", include_bytes!("../tests/pictures/plain.png")),

@@ -57,6 +57,7 @@ export const de: Record<keyof typeof en, string> = {
   'words.after': 'Nächstes',
   'words.cannot': 'Dieser Browser kann die Datei nicht zeigen',
   'words.cannotHint': 'Du kannst sie herunterladen und auf deinem Gerät öffnen.',
+  'words.onlySmall': 'Eine kleine Vorschau. Dieser Browser kann das ganze Bild nicht zeigen.',
   'words.months': 'Zu einem Monat springen',
   'words.larger': 'Größer',
   'words.smaller': 'Kleiner',

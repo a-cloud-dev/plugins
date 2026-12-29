@@ -1,8 +1,9 @@
+import { smallIn } from './inside.ts'
 import { keyOf, type Area, type Cell } from './types.ts'
 
 const MOST_KEPT = 5
 
-export type Whole = { get: (cell: Cell) => Promise<string>; arrived: () => void }
+export type Whole = { get: (cell: Cell) => Promise<string>; small: (cell: Cell) => Promise<string | undefined>; arrived: () => void }
 
 export const nameOf = ({ id }: Cell): string => `whole.${id}`
 
@@ -31,8 +32,14 @@ export function wholes(surface: Area): Whole {
     }
   }
 
+  const small = async (cell: Cell) => {
+    const found = await smallIn(await surface.read(nameOf(cell)))
+    return found && URL.createObjectURL(found)
+  }
+
   return {
     arrived,
+    small,
     get: (cell) => {
       const key = keyOf(cell)
       const found = kept.get(key) ?? load(cell)

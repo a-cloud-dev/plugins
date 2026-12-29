@@ -39,3 +39,17 @@ fn a_changed_picture_stays_a_favourite() -> acloud::Result<()> {
     assert_eq!(names(&see(&mut app, "/favourites")), ["first.png"]);
     Ok(())
 }
+
+#[test]
+fn a_new_file_is_read_at_once_and_not_after_a_pause() -> acloud::Result<()> {
+    let mut app = started()?;
+    let trip = app.stand_ins().add_folder(None, "Trip");
+    pick(&mut app, &trip)?;
+
+    app.stand_ins().add_file(Some(&trip), "first.jpg", BEACH);
+    app.deliver_file_events()?;
+    app.run_workers()?;
+
+    assert_eq!(see(&mut app, "/")["cells"][0]["taken"], LATE_EVENING);
+    Ok(())
+}

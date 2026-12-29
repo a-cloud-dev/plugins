@@ -11,7 +11,8 @@ body { position: relative; }
 .cell .open { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; color: var(--muted-foreground); overflow: hidden; cursor: pointer; }
 .cell .open:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .cell img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
-.cell .sign { display: grid; place-items: center; height: 100%; }
+.cell .sign { display: grid; place-content: center; justify-items: center; gap: 4px; height: 100%; color: var(--muted-foreground); font: var(--text-xs) / 1.3 var(--font-sans); }
+.only-small { position: absolute; right: 0; bottom: 24px; left: 0; margin: 0 auto; width: fit-content; max-width: 90%; padding: 6px 12px; border-radius: var(--radius-sm); background: rgb(0 0 0 / 0.6); color: #fff; font: var(--text-sm) / 1.4 var(--font-sans); }
 .marks { position: absolute; right: 6px; bottom: 6px; display: flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: var(--radius-sm); background: rgb(0 0 0 / 0.6); color: #fff; font: var(--text-xs) / 1.3 var(--font-sans); font-variant-numeric: tabular-nums; }
 .check { position: absolute; top: 8px; left: 8px; opacity: 0; }
 .cell:hover .check, .cell:focus-within .check, .choosing .check { opacity: 1; }

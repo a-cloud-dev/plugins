@@ -5,7 +5,7 @@ export type Cell = { id: number; file: string; version: string; name: string; me
 export type Lens = 'all' | 'favourites' | 'archive' | 'memories' | 'album'
 
 export type Words = Record<
-  'video' | 'undated' | 'choose' | 'chooseDay' | 'favourite' | 'unfavourite' | 'archive' | 'unarchive' | 'download' | 'details' | 'close' | 'before' | 'after' | 'cannot' | 'cannotHint' | 'months' | 'larger' | 'smaller' | 'preparing' | 'tooMany' | 'failed' | 'ready' | 'archiveName' | 'gather' | 'drop',
+  'video' | 'undated' | 'choose' | 'chooseDay' | 'favourite' | 'unfavourite' | 'archive' | 'unarchive' | 'download' | 'details' | 'close' | 'before' | 'after' | 'cannot' | 'cannotHint' | 'onlySmall' | 'months' | 'larger' | 'smaller' | 'preparing' | 'tooMany' | 'failed' | 'ready' | 'archiveName' | 'gather' | 'drop',
   string
 >
 
@@ -16,6 +16,8 @@ export type Area = SurfaceArea<Shown>
 export const keyOf = ({ id, version }: Cell): string => `${id}.${version}`
 
 export const isVideo = ({ media }: Cell): boolean => media.startsWith('video/')
+
+export const endingOf = ({ name }: Cell): string => name.slice(name.lastIndexOf('.') + 1).toUpperCase().slice(0, 5)
 
 export function make<Name extends keyof HTMLElementTagNameMap>(name: Name, className: string, ...inside: (Node | string)[]): HTMLElementTagNameMap[Name] {
   const made = document.createElement(name)

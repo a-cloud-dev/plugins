@@ -9,6 +9,7 @@ const PICTURES: &[(&str, &str)] = &[
     ("avif", "image/avif"),
     ("heic", "image/heic"),
     ("heif", "image/heic"),
+    ("hif", "image/heic"),
 ];
 const VIDEOS: &[(&str, &str)] = &[
     ("mp4", "video/mp4"),

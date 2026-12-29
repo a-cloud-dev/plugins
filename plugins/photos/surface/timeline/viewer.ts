@@ -62,8 +62,19 @@ export function viewerOf(wiring: Wiring): Viewer {
     else go(swipe === 'before' ? -1 : 1)
   })
 
-  const cannot = (now: Cell) => {
-    if (cell()?.id !== now.id) return
+  const cannot = async (now: Cell) => {
+    const small = now.media === 'image/heic' ? await whole.small(now).catch(() => undefined) : undefined
+    if (cell()?.id !== now.id) {
+      if (small !== undefined) URL.revokeObjectURL(small)
+      return
+    }
+    if (small !== undefined) {
+      const picture = make('img', 'whole')
+      Object.assign(picture, { alt: now.name, draggable: false, src: small })
+      picture.addEventListener('load', () => URL.revokeObjectURL(small))
+      stage.replaceChildren(picture, make('p', 'only-small', words().onlySmall))
+      return
+    }
     const box = make('div', 'cannot', make('strong', '', words().cannot), make('p', '', words().cannotHint))
     stage.querySelector('.whole, .cannot')?.remove()
     stage.append(box)
@@ -81,12 +92,12 @@ export function viewerOf(wiring: Wiring): Viewer {
       const element = isVideo(now) ? make('video', 'whole') : make('img', 'whole')
       if (element instanceof HTMLVideoElement) Object.assign(element, { controls: true, playsInline: true })
       else Object.assign(element, { alt: now.name, draggable: false })
-      element.addEventListener('error', () => cannot(now))
+      element.addEventListener('error', () => void cannot(now))
       element.addEventListener(isVideo(now) ? 'loadedmetadata' : 'load', () => first.remove())
       element.src = address
       stage.append(element)
     } catch {
-      cannot(now)
+      void cannot(now)
     }
   }
 

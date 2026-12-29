@@ -9,6 +9,8 @@ use zune_jpeg::{JpegDecoder, JpegScale};
 const SIDE: usize = 64;
 const LONGEST: usize = 20_000;
 const MOST_PIXELS: usize = 20_000_000;
+const START_OF_JPEG: [u8; 3] = [0xff, 0xd8, 0xff];
+const MOST_INSIDE: usize = 6;
 
 struct Small {
     width: usize,
@@ -23,6 +25,19 @@ pub fn from_head(head: &[u8]) -> Option<String> {
     let inside = exif.buf().get(at..at.checked_add(long)?)?;
     let small = shrunk(decoded(inside)?)?;
     Some(told(&turned(small, turn_of(&exif))))
+}
+
+pub fn from_heic(head: &[u8]) -> Option<String> {
+    let turn = read(head).map_or(1, |exif| turn_of(&exif));
+    let starts = head
+        .windows(START_OF_JPEG.len())
+        .enumerate()
+        .filter(|(_, signs)| *signs == START_OF_JPEG)
+        .map(|(at, _)| at);
+    let small = starts
+        .take(MOST_INSIDE)
+        .find_map(|at| shrunk(decoded(head.get(at..)?)?))?;
+    Some(told(&turned(small, turn)))
 }
 
 pub fn from_whole(content: &[u8]) -> Option<String> {
@@ -168,7 +183,7 @@ pub fn is_worth_a_look(media_type: &str, size: i64) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Small, from_head, from_whole, turned};
+    use super::{Small, from_head, from_heic, from_whole, turned};
 
     const BEACH: &[u8] = include_bytes!("../tests/pictures/beach.jpg");
 
@@ -178,6 +193,15 @@ mod tests {
 
         assert!((10..=80).contains(&glance.len()), "{glance}");
         assert!(glance.chars().all(|sign| sign.is_ascii_hexdigit()));
+    }
+
+    #[test]
+    fn a_heic_shows_the_jpeg_that_lies_in_it_and_without_one_nothing() {
+        let phone = include_bytes!("../tests/pictures/phone.heic").as_slice();
+        let with_small = [phone, b"\xff\xd8\xff no picture", BEACH].concat();
+
+        assert_eq!(from_heic(phone), None);
+        assert!(from_heic(&with_small).is_some());
     }
 
     #[test]

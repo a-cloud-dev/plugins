@@ -55,6 +55,7 @@ export const en = {
   'words.after': 'Next',
   'words.cannot': 'This browser cannot show the file',
   'words.cannotHint': 'You can download it and open it on your device.',
+  'words.onlySmall': 'A small preview. This browser cannot show the whole picture.',
   'words.months': 'Jump to a month',
   'words.larger': 'Larger',
   'words.smaller': 'Smaller',

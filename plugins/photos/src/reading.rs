@@ -1,4 +1,4 @@
-use std::io::{Cursor, Read, Seek};
+use std::io::{BufRead, BufReader, Cursor, Read, Seek};
 
 use acloud::prelude::*;
 use exif::{Exif, In, Reader, Tag, Value};
@@ -28,10 +28,19 @@ pub fn facts(media_type: &str, content: &mut (impl Read + Seek)) -> Result<Facts
     }
     let mut head = Vec::new();
     content.by_ref().take(HEAD).read_to_end(&mut head)?;
-    let mut facts = of_picture(&head)?;
-    if media_type == "image/jpeg" {
-        facts.glance = glance::from_head(&head);
+    let mut facts = if media_type == "image/heic" {
+        of_picture(&mut BufReader::new(content))?
+    } else {
+        of_picture(&mut Cursor::new(head.as_slice()))?
+    };
+    if !matches!(media_type, "image/heic" | "image/avif") && is_lying(&head) {
+        std::mem::swap(&mut facts.width, &mut facts.height);
     }
+    facts.glance = match media_type {
+        "image/jpeg" => glance::from_head(&head),
+        "image/heic" => glance::from_heic(&head),
+        _ => None,
+    };
     Ok(facts)
 }
 
@@ -39,8 +48,24 @@ fn unreadable(error: impl std::fmt::Display) -> Error {
     Error::invalid(format!("this file cannot be read: {error}"))
 }
 
-fn of_picture(head: &[u8]) -> Result<Facts> {
-    let size = imagesize::blob_size(head).map_err(unreadable)?;
+fn is_lying(head: &[u8]) -> bool {
+    let exif = described(&mut Cursor::new(head));
+    let turned = exif.and_then(|exif| number(&exif, Tag::Orientation));
+    turned.is_some_and(|turned| (5.0..=8.0).contains(&turned))
+}
+
+fn described(content: &mut (impl BufRead + Seek)) -> Option<Exif> {
+    Reader::new()
+        .continue_on_error(true)
+        .read_from_container(content)
+        .or_else(|error| error.distill_partial_result(|_| {}))
+        .ok()
+}
+
+fn of_picture(content: &mut (impl BufRead + Seek)) -> Result<Facts> {
+    content.rewind()?;
+    let size = imagesize::reader_size(&mut *content).map_err(unreadable)?;
+    content.rewind()?;
     let pixels = size.width.saturating_mul(size.height);
     if pixels == 0 || pixels > MOST_PIXELS {
         return Err(Error::invalid("this picture has a size nobody can show"));
@@ -50,21 +75,13 @@ fn of_picture(head: &[u8]) -> Result<Facts> {
         height: i32::try_from(size.height).map_err(unreadable)?,
         ..Facts::default()
     };
-    let read = Reader::new()
-        .continue_on_error(true)
-        .read_from_container(&mut Cursor::new(head))
-        .or_else(|error| error.distill_partial_result(|_| {}));
-    if let Ok(exif) = read {
+    if let Some(exif) = described(content) {
         describe(&mut facts, &exif);
     }
     Ok(facts)
 }
 
 fn describe(facts: &mut Facts, exif: &Exif) {
-    let turned = number(exif, Tag::Orientation);
-    if turned.is_some_and(|turned| (5.0..=8.0).contains(&turned)) {
-        std::mem::swap(&mut facts.width, &mut facts.height);
-    }
     facts.taken = [Tag::DateTimeOriginal, Tag::DateTimeDigitized]
         .into_iter()
         .find_map(|tag| words(exif, tag).as_deref().and_then(days::parsed));

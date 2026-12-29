@@ -2,15 +2,20 @@ use acloud::db::statement;
 use acloud::files::{self, Node};
 use acloud::prelude::*;
 
-use crate::{indexing, kinds, sources, walking};
+use crate::{WORK, indexing, kinds, parts, sources, walking};
 
 pub fn changed(node: &Node) -> Result<()> {
+    follow(node)?;
+    parts::tell(WORK, "")
+}
+
+fn follow(node: &Node) -> Result<()> {
     let Node::File(file) = node else {
         return sources::walk_all_again();
     };
     let entry = match files::get(file) {
         Ok(entry) => entry,
-        Err(error) if walking::is_gone(&error) => return removed(node),
+        Err(error) if walking::is_gone(&error) => return gone(node),
         Err(error) => return Err(error),
     };
     if kinds::media_type(&entry).is_none() {
@@ -37,6 +42,11 @@ pub fn changed(node: &Node) -> Result<()> {
 }
 
 pub fn removed(node: &Node) -> Result<()> {
+    gone(node)?;
+    parts::tell(WORK, "")
+}
+
+fn gone(node: &Node) -> Result<()> {
     match node {
         Node::File(file) => {
             look_again_around(file)?;

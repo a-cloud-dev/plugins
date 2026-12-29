@@ -4,7 +4,7 @@ import { lasting, type Dates } from './dates.ts'
 import type { Held } from './held.ts'
 import { daysBetween, GAP, layOut, rangeBetween, spotOf, step, type Day, type Layout } from './layout.ts'
 import { glanceOf, type Pictures } from './pictures.ts'
-import { isVideo, keyOf, make, type Cell, type Words } from './types.ts'
+import { endingOf, isVideo, keyOf, make, type Cell, type Words } from './types.ts'
 
 const NOBODY = -1
 const SHORT = 150
@@ -72,7 +72,7 @@ export function gridOf(wiring: GridWiring): Grid {
     open.tabIndex = index === current ? 0 : NOBODY
     const glance = address === undefined ? glanceOf(cell) : undefined
     if (glance !== undefined) open.style.background = `center / cover url(${glance})`
-    else if (address === undefined) open.append(make('span', 'sign', icon(isVideo(cell) ? 'play' : 'picture', { size: 24 })))
+    else if (address === undefined) open.append(make('span', 'sign', icon(isVideo(cell) ? 'play' : 'picture', { size: 24 }), endingOf(cell)))
     if (address !== undefined) {
       const picture = make('img', '')
       Object.assign(picture, { src: address, alt: '', draggable: false, decoding: 'async' })
