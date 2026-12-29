@@ -1,10 +1,10 @@
 # LaTeX: status
 
-Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Steps 1 to 3 are handed over below.**
+Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Steps 1 to 4 are handed over below, step 5 is next.**
 
 ## To decide by the lead
 
-1. **Size: 49.8 MB for the whole package**, under your limit of 50 MB. What went is listed under "Left out". `.wasm` files and packages lie in `surface/assets/tex` (48.2 MB), not in git.
+1. **Size: 48.8 MB for the whole package**, under your limit of 50 MB. `.wasm` files and packages lie in `surface/assets/tex` (46.9 MB), not in git. The sources of the hyphenation went, as the ready formats already hold it (German words still break, checked with both programs), and six seldom fonts and a class: augie, foekfont, frimurer, hamnosys, helmholtz-ellis-ji-notation, lydtype, maine-thesis. The fonts for formulas in the rich view (0.3 MB) came in.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
@@ -12,14 +12,43 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Steps 1 to 3 a
 3. `pplib` is out, see the answers of the evening. Nothing to decide unless you accept what Debian says.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
 
+## Step 4: Easier than Overleaf
+
+**What is there.**
+- **Rich view**, a button in the top bar, remembered for each person. Headings, bold, lists, formulas, pictures, tables, citations and references stand in the text as they are meant. Where the cursor is, the source shows. Title, author and date are fields; the settings of the document are folded away. The source is never rewritten: only what a person changes is changed.
+- **Tables** are filled in like a table: Tab, Enter, arrows, rows and columns come and go. `&`, `%`, `_` are written for LaTeX by themselves. Each key goes into the shared text at once.
+- **Tools** in the ribbon of the kit: heading, bold, italic, lists, picture, table by size, formula, source, reference, footnote, link. They work in the source view as well. A package that is missing is added.
+- **Word count** in the menu: text, headings, captions, footnotes, formulas, characters, over all files of the document.
+- The outline was there since step 1.
+
+![The rich view with a table and a picture](latex/rich.webp)
+![A table while two people write in it](latex/rich-table.webp)
+![Written by the tools only: heading, list, picture](latex/rich-new.webp)
+![Phone, dark, German, with the tools open](latex/rich-phone.webp)
+![Words](latex/words.webp)
+
+**Two decisions.**
+- *Spell checking* is that of the browser, switched on in the rich view, with the language the document names for babel or polyglossia. No dictionary is in the app: the German one that is maintained is under the GPL, and dictionaries for several languages would not fit into the size. Seen working in Firefox; Chromium without a window shows no marks, so there I could not see it.
+- *Reading LaTeX while somebody types.* `@unified-latex` took 125 to 290 ms for one chapter of 29 KB, `latex-utensils` stops at the first brace that is still open. So the app has a small reader of its own (235 lines) that only finds what is shown; what it does not know stays source. Measured in Node on a chapter of the thesis, with all of the view's marks: 1.0 ms for a letter at 29 KB, 4.0 ms at 287 KB, 10.4 ms at 1 MB. Formulas are drawn by KaTeX.
+
+**Checked** in a.cloud 0.8.2: a new heading, list, bold, table, picture and typesetting without touching the source; two people in the same table at once, each in a cell, letter by letter, and a row put in above the cell in which the other types: nothing lost, both see the same; one in the source and the other in the rich view; suggestions while in the rich view; undo in a cell; 1440 and 390 px, light and dark, German; Firefox 162; WebKitGTK 2.52 (text and headings, not tables). 69 tests of the surface, 39 in Rust, 30 of them against PostgreSQL.
+
+**A fault found on the way and mended:** first a cell was only written when it was left. With quick typing or while a colleague changed the table, words were lost. Now there is no such state.
+
+**Not checked:** a real phone, Safari, a screen reader, tables on a phone by finger.
+
+**Not there:** tables with nested tables, and commands the reader does not know, stay source in the rich view.
+
+## Where the points of your list stand
+
+Done: 1 to 5, 7 to 13 and 15. **7:** the app runs against the program of the public image of a.cloud 0.8.2 with the unmodified tool of this repository; the private copy is not used any more. The pinned tool itself still names the image of 0.8.1. **6:** the programs of TeX Live now build with the script; differences to the earlier files are a few bytes. Two more faults came up and are mended (a variable the container does not pass on, and the step that packs the formats still handed over memory the old way). A run of the whole script from an empty folder, with Biber, is under way in a separate checkout; only the downloaded archives are kept, checked by their sums.
+
 ## Your answers to 68ad58e3 and 1f4b1d43
 
 15. **Bringing back while somebody types.** Bringing back now waits until everything in the room is stored, and asks again if somebody wrote in between (at most twelve times, then it goes on). What still falls into the gap is handed over by the browser of the one who typed: it becomes a version of its own, "Written while something was brought back", with their name, and they are told where it is. The editor takes no letters from the moment the room closes until it opens again. Checked in the app: one person types numbered words without a pause, the other brings everything back, 13 times; every word that had been on the screen was afterwards in the text or in a version. Not covered: the browser of the writer ends in that same second.
 - **Who wrote.** While testing this I saw that a version named whoever stored it, not whoever wrote. It now names the authors of the changes.
 - **The last words while suggesting.** a.cloud asks before the page is left while a suggestion is not stored yet (1.2 s after the last key and while it is sent). A browser that is killed still loses them.
 - The list of changed files in the history now follows the text while others write; before, it stood still and could block "Bring back everything".
-
-**Open points of your list:** done are 1 to 5, 8 to 13 and 15. Open: 6, the engine from start to end. The first try stopped for ever: with several jobs, two scripts of TeX Live wait for each other when the first fails, which my earlier build by hand had hidden. The order in `engine/programs/build.sh` is changed and is being tried. 7, a.cloud 0.8.2, is there now and comes next.
 
 ## Your answers of 2026-12-29, late
 
@@ -236,11 +265,11 @@ Fonts and packages above a size are left out (the build writes the list, `packag
 
 **Writing together.** One live room per project, its state is all texts. The editor is CodeMirror 6; its own operational transformation maps onto the platform's rooms (send after a version, others first, send again). After a pause the room is stored, the server reads it and writes the texts, moves the marks of comments and keeps a version after a break in the work.
 
-**Typesetting.** The worker holds TeX Live as a read-only file system. Packages lie in 198 small parts and are fetched when a file is first opened, then kept by the browser. The worker reruns as `latexmk` does, until nothing changes. The auxiliary files stay, so the second run is one pass. The last good PDF stays visible when a run fails.
+**Typesetting.** The worker holds TeX Live as a read-only file system. Packages lie in 193 small parts and are fetched when a file is first opened, then kept by the browser. The worker reruns as `latexmk` does, until nothing changes. The auxiliary files stay, so the second run is one pass. The last good PDF stays visible when a run fails.
 
 **Screen.** One top bar with name, people, share and set. Files and outline left, text in the middle, page right. On a phone one of them at a time.
 
-**Server.** Rust as every app, about 2,000 lines, no typesetting.
+**Server.** Rust as every app, about 2000 lines, no typesetting.
 
 ## Needs from the core
 
