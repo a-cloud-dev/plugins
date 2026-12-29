@@ -61,7 +61,8 @@ function headOf(head: LetterHead, send: Send, follow: (link: string) => void): H
   if (head.leaving) acts.append(made('span', 'leaving', head.leaving))
   const star = press('ac-icon-button ac-large star', head.star, () => send('star'), 'star')
   star.setAttribute('aria-pressed', String(head.starred))
-  acts.append(star, press('ac-icon-button ac-large', head.answer, () => send('answer'), 'reply'))
+  acts.append(star)
+  if (head.answer) acts.append(press('ac-icon-button ac-large', head.answer, () => send('answer'), 'reply'))
   line.append(face(head.face), who, acts)
   return line
 }

@@ -1,3 +1,4 @@
+use acloud::Subject;
 use acloud::db::statement;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
@@ -95,6 +96,23 @@ fn a_connected_mailbox_is_copied_whole_and_nothing_is_written_there() {
     assert!(wholes(&mut post, &owner).last().unwrap() == large.as_bytes());
 
     nothing_written(&provider);
+}
+
+#[test]
+fn the_settings_count_along_while_mail_arrives() {
+    let (mut post, mut provider) = Provider::start(|program| {
+        program.append("INBOX", "()", PLAIN);
+    });
+    let owner = provider.owner();
+    let is_about = |about: &Subject| *about == Subject::new("box", &owner);
+    post.app.stand_ins().changes.clear();
+    provider.pass(&mut post);
+    assert!(post.app.stand_ins().changes.iter().any(is_about));
+    let Answer::Page(page) = post.get("/settings?tab=accounts") else {
+        panic!("no page");
+    };
+    let mut watch = page.watch.iter().filter(|one| is_about(&one.about));
+    assert!(watch.any(|one| one.only.iter().any(|part| part == "accounts")));
 }
 
 #[test]

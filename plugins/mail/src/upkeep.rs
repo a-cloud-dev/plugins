@@ -55,7 +55,12 @@ pub mod handlers {
             },
         })?;
         let page = frame::watched(page, me, &["frame", "imports"])?;
-        Ok(page.watch(boxes(&acloud::me()?.id), &["accounts"]))
+        let mut owners = connected::owners(&acloud::me()?.id)?;
+        owners.push(acloud::me()?.id);
+        let page = owners
+            .iter()
+            .fold(page, |page, one| page.watch(boxes(one), &["accounts"]));
+        Ok(page)
     }
 
     #[put("/prefs")]
