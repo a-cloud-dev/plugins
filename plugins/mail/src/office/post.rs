@@ -8,7 +8,8 @@ use super::errands::{Outgoing, dispatch, may_post};
 use super::{head, receive};
 use crate::connected;
 use crate::jobs::{Leaving, work};
-use crate::language::{german, refuse};
+use crate::language::german;
+use crate::posting;
 use crate::store::tables::{NewParcel, Parcel, Reached};
 use crate::store::{self, Arrived, Marks, Placed, Turn};
 
@@ -17,6 +18,12 @@ pub const SENT: &str = "sent";
 pub const FAILED: &str = "failed";
 pub const TOO_MANY: &str = "too many";
 pub const UNKNOWN: &str = "unknown";
+pub const LEAVING: &str = "leaving";
+pub const UNSURE: &str = "unsure";
+pub const OFF: &str = "mailboxes are off";
+pub const PASSWORD: &str = "password";
+pub const NO_WAY: &str = "no way in";
+pub const UNREACHED: &str = "unreached";
 const MOST_WAITING: i64 = 100;
 const FARTHEST: i64 = 366 * 86_400;
 const LONGEST_UNDO: u32 = 120;
@@ -82,12 +89,6 @@ pub fn draft(turn: &Turn, blob: Blob, key: &str, replaces: Option<i64>) -> Resul
 }
 
 pub fn send(person: &str, sender: &str, blob: Blob, order: &Order) -> Result<Parcel> {
-    if connected::is_connected(person) {
-        return Err(refuse(
-            "You cannot send from this mailbox yet.",
-            "Aus diesem Postfach kannst du noch nicht senden.",
-        ));
-    }
     let turn = Turn::take(person)?;
     if let Some(earlier) = known(person, &order.key)? {
         return Ok(earlier);
@@ -149,7 +150,7 @@ pub fn parcels(person: &str, ids: &[i64]) -> Result<Vec<Parcel>> {
         .all()
 }
 
-fn shared(blob: Blob) -> Result<Blob> {
+pub fn shared(blob: Blob) -> Result<Blob> {
     let start = blob.read(0, HEAD)?;
     let head = head::read(&start).map_err(|reply| Error::invalid(reply.text))?;
     let Some(cleaned) = head.without("bcc") else {
@@ -235,6 +236,9 @@ pub fn leave(id: i64) -> Result<()> {
     let Some(mut parcel) = due(id)? else {
         return Ok(());
     };
+    if connected::is_connected(&parcel.person) {
+        return posting::begin(&Turn::take(&parcel.person)?, parcel);
+    }
     let sorted = sorted(&mut parcel)?;
     let owners = &sorted.owners;
     let mut turns = BTreeMap::from([(parcel.person.clone(), None)]);
@@ -275,7 +279,7 @@ pub fn leave(id: i64) -> Result<()> {
     Ok(())
 }
 
-fn settled(turn: &Turn, parcel: &Parcel) -> Result<()> {
+pub fn settled(turn: &Turn, parcel: &Parcel) -> Result<()> {
     let letters = [parcel.letter];
     let sent = store::of_kind(&turn.person, store::SENT)?.id.into();
     let written = Marks {
@@ -292,6 +296,21 @@ fn settled(turn: &Turn, parcel: &Parcel) -> Result<()> {
         store::mark(turn, &store::Chosen::Letters(&[parent]), &answered)?;
     }
     Ok(())
+}
+
+pub fn withdrawn(turn: &Turn, letter: i64) -> Result<()> {
+    let sent: i64 = store::of_kind(&turn.person, store::SENT)?.id.into();
+    let rows = store::rows(&turn.person, &[letter], false)?;
+    if !rows.iter().any(|row| row.folders.contains(&sent)) {
+        return Ok(());
+    }
+    let unsent = Marks {
+        draft: Some(true),
+        ..Marks::default()
+    };
+    store::mark(turn, &store::Chosen::Letters(&[letter]), &unsent)?;
+    let drafts = store::of_kind(&turn.person, store::DRAFTS)?.id.into();
+    store::move_letters(turn, &[letter], drafts)
 }
 
 pub fn resume() -> Result<()> {

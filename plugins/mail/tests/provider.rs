@@ -54,11 +54,15 @@ impl Provider {
 
     pub fn carry(&mut self, (visitor, own): &mut (Client, Client), most: usize) {
         for _ in 0..most {
-            let answer = own.received().unwrap();
-            if !answer.is_empty() {
-                visitor.send(&answer).unwrap();
+            let Ok(answer) = own.received() else {
+                return;
+            };
+            if !answer.is_empty() && visitor.send(&answer).is_err() {
+                return;
             }
-            let asked = visitor.received().unwrap();
+            let Ok(asked) = visitor.received() else {
+                return;
+            };
             if asked.is_empty() && answer.is_empty() {
                 return;
             }

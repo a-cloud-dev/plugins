@@ -1,3 +1,4 @@
+use io_imap::rfc3501::append_stream::ImapMessageAppendStreamError;
 use io_imap::rfc3501::examine::ImapMailboxExamineError;
 use io_imap::rfc3501::fetch::ImapMessageFetchError;
 use io_imap::rfc3501::list::ImapMailboxListError;
@@ -48,6 +49,7 @@ macro_rules! broken {
 }
 
 broken!(
+    ImapMessageAppendStreamError,
     ImapMailboxExamineError,
     ImapMailboxListError,
     ImapMessageFetchError,

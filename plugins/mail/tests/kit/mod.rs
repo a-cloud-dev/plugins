@@ -45,6 +45,7 @@ fn mailbox(person: &str, address: &str) -> acloud::Result<acloud::Id> {
         person: person.to_owned(),
         address: address.to_owned(),
         server: "imap.example.net".to_owned(),
+        outlet: "smtp.example.net".to_owned(),
         login: address.to_owned(),
         state: "on".to_owned(),
         trouble: String::new(),

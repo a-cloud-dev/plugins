@@ -43,6 +43,7 @@ mod owner;
 mod peek;
 mod people;
 mod places;
+pub mod posting;
 mod prefs;
 pub mod proof;
 mod running;

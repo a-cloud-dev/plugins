@@ -4,6 +4,7 @@ mod note;
 use acloud::db::statement;
 use acloud::prelude::*;
 
+use crate::gate;
 use crate::mailbox::{self, Contact};
 use crate::office::{self, Post};
 use crate::proof::{Outcome, Proof};
@@ -111,7 +112,7 @@ fn say(person: &str, address: &str, own: &[Contact], way: &WayOut) -> Result<()>
     match note {
         Some(note) if written > 0 => write(person, own, note),
         Some(_) => Ok(()),
-        None => crate::gate::call_the_farewells(),
+        None => gate::call(gate::FAREWELLS),
     }
 }
 

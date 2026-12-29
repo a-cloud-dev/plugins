@@ -16,6 +16,11 @@ ports = [993]
 hosts = "any"
 why = { en = "Fetches the mail of mailboxes that people connect", de = "Holt die Mail aus Postfächern, die Personen verbinden" }
 
+[connects.outlet]
+ports = [465, 587]
+hosts = "any"
+why = { en = "Sends the mail of mailboxes that people connect", de = "Verschickt die Mail aus Postfächern, die Personen verbinden" }
+
 [notifications.arrived]
 en = "{sender}: {subject}"
 de = "{sender}: {subject}"
@@ -37,7 +42,7 @@ example = { en = "mail.example.org" }
 
 [settings.mailboxes]
 name = { en = "Mailboxes at other providers", de = "Postfächer bei anderen Anbietern" }
-hint = { en = "People can connect a mailbox such as web.de or Posteo with their address and password and read it here. If you switch it off, the copies are deleted after 30 days. The mail at the provider stays.", de = "Personen können ein Postfach wie web.de oder Posteo mit Adresse und Passwort verbinden und hier lesen. Schaltest du es ab, werden die Kopien nach 30 Tagen gelöscht. Die Mail beim Anbieter bleibt." }
+hint = { en = "People can connect a mailbox such as web.de or Posteo with their address and password, read it here and write from it. If you switch it off, the copies are deleted after 30 days. The mail at the provider stays.", de = "Personen können ein Postfach wie web.de oder Posteo mit Adresse und Passwort verbinden, hier lesen und daraus schreiben. Schaltest du es ab, werden die Kopien nach 30 Tagen gelöscht. Die Mail beim Anbieter bleibt." }
 choices = [
     { value = "off", name = { en = "Nobody can connect a mailbox", de = "Niemand kann ein Postfach verbinden" } },
     { value = "own", name = { en = "Everybody can connect their own", de = "Alle können ihre eigenen verbinden" } },

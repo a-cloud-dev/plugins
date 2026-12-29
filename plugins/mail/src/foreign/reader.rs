@@ -4,6 +4,8 @@ use std::time::Duration;
 use acloud::prelude::*;
 use io_imap::codec::fragmentizer::Fragmentizer;
 use io_imap::coroutine::{ImapCoroutine, ImapCoroutineState, ImapYield};
+use io_imap::rfc3501::append::ImapMessageAppendOptions;
+use io_imap::rfc3501::append_stream::{ImapMessageAppendStream, ImapMessageAppendStreamYield};
 use io_imap::rfc3501::examine::{ImapMailboxExamine, ImapMailboxExamineOptions};
 use io_imap::rfc3501::fetch::{ImapMessageFetch, ImapMessageFetchFirst, ImapMessageFetchOptions};
 use io_imap::rfc3501::list::ImapMailboxList;
@@ -12,7 +14,7 @@ use io_imap::types::core::Vec1;
 use io_imap::types::fetch::{
     MacroOrMessageDataItemNames, MessageDataItem, MessageDataItemName as Name,
 };
-use io_imap::types::flag::FlagFetch;
+use io_imap::types::flag::{Flag, FlagFetch};
 use io_imap::types::mailbox::{ListMailbox, Mailbox};
 use io_imap::types::search::SearchKey;
 
@@ -69,6 +71,11 @@ impl Known {
             at: at?,
         })
     }
+}
+
+struct Heard {
+    bytes: usize,
+    until: Timestamp,
 }
 
 pub struct Reader<W> {
@@ -199,28 +206,107 @@ impl<W: Way> Reader<W> {
         mut job: impl ImapCoroutine<Yield = ImapYield, Return = Result<T, E>>,
     ) -> Result<T, Broken> {
         let mut given: Option<Vec<u8>> = None;
-        let mut heard = 0;
-        self.stream.calm();
-        let until = Timestamp::now().plus(self.within);
+        let mut heard = self.begin();
         loop {
             match job.resume(&mut self.fragments, given.take().as_deref()) {
-                ImapCoroutineState::Yielded(ImapYield::WantsTag) => {
-                    self.asked += 1;
-                    given = Some(format!("m{}", self.asked).into_bytes());
-                }
-                ImapCoroutineState::Yielded(ImapYield::WantsWrite(data)) => self.stream.say(data),
-                ImapCoroutineState::Yielded(ImapYield::WantsRead) => {
-                    if heard > MOST_AT_ONCE || self.fragments.is_max_message_size_exceeded() {
-                        return Err(Broken::TooMuch);
-                    }
-                    if Timestamp::now() > until {
-                        return Err(Broken::Late);
-                    }
-                    let some = self.more().await?;
-                    heard += some.len();
-                    given = Some(some);
-                }
+                ImapCoroutineState::Yielded(wish) => given = self.fulfil(wish, &mut heard).await?,
                 ImapCoroutineState::Complete(done) => return done.map_err(Into::into),
+            }
+        }
+    }
+
+    pub async fn append(
+        &mut self,
+        folder: &str,
+        size: u32,
+        mut piece: impl AsyncFnMut(u64) -> acloud::Result<Vec<u8>>,
+    ) -> Result<(), Broken> {
+        let folder = Mailbox::try_from(folder.to_owned()).map_err(|_| Broken::Odd)?;
+        let seen = ImapMessageAppendOptions {
+            flags: vec![Flag::Seen],
+            ..ImapMessageAppendOptions::default()
+        };
+        let mut job = ImapMessageAppendStream::new(folder, size, seen);
+        let mut given: Option<Vec<u8>> = None;
+        let mut heard = self.begin();
+        self.is_broken = true;
+        loop {
+            let wish = match job.resume(&mut self.fragments, given.take().as_deref()) {
+                ImapCoroutineState::Complete(done) => {
+                    let done = done.map(|_| ()).map_err(Broken::from);
+                    self.is_broken = !matches!(done, Ok(()) | Err(Broken::Refused(_)));
+                    return done;
+                }
+                ImapCoroutineState::Yielded(wish) => wish,
+            };
+            given = match wish {
+                ImapMessageAppendStreamYield::WantsStream => {
+                    self.pour(size.into(), &mut piece).await?;
+                    None
+                }
+                ImapMessageAppendStreamYield::WantsTag => {
+                    self.fulfil(ImapYield::WantsTag, &mut heard).await?
+                }
+                ImapMessageAppendStreamYield::WantsRead => {
+                    self.fulfil(ImapYield::WantsRead, &mut heard).await?
+                }
+                ImapMessageAppendStreamYield::WantsWrite(data) => {
+                    self.fulfil(ImapYield::WantsWrite(data), &mut heard).await?
+                }
+            };
+        }
+    }
+
+    async fn pour(
+        &mut self,
+        size: u64,
+        piece: &mut impl AsyncFnMut(u64) -> acloud::Result<Vec<u8>>,
+    ) -> Result<(), Broken> {
+        let mut place = 0;
+        while place < size {
+            let some = piece(place).await.map_err(|_| Broken::Gone)?;
+            place += some.len() as u64;
+            if some.is_empty() || place > size {
+                return Err(Broken::Gone);
+            }
+            self.stream.say(some);
+            self.stream.flush().await.map_err(|_| Broken::Gone)?;
+        }
+        Ok(())
+    }
+
+    fn begin(&mut self) -> Heard {
+        self.stream.calm();
+        Heard {
+            bytes: 0,
+            until: Timestamp::now().plus(self.within),
+        }
+    }
+
+    async fn fulfil(
+        &mut self,
+        wish: ImapYield,
+        heard: &mut Heard,
+    ) -> Result<Option<Vec<u8>>, Broken> {
+        match wish {
+            ImapYield::WantsTag => {
+                self.asked += 1;
+                Ok(Some(format!("m{}", self.asked).into_bytes()))
+            }
+            ImapYield::WantsWrite(data) => {
+                self.stream.say(data);
+                Ok(None)
+            }
+            ImapYield::WantsRead => {
+                if heard.bytes > MOST_AT_ONCE || self.fragments.is_max_message_size_exceeded() {
+                    return Err(Broken::TooMuch);
+                }
+                if Timestamp::now() > heard.until {
+                    return Err(Broken::Late);
+                }
+                let some = self.more().await?;
+                heard.bytes += some.len();
+                Ok(Some(some))
             }
         }
     }

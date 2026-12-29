@@ -20,6 +20,8 @@ mod copying;
 #[cfg(test)]
 mod farewells;
 #[cfg(test)]
+mod filing;
+#[cfg(test)]
 mod folders;
 #[cfg(test)]
 mod foreign;
@@ -42,11 +44,15 @@ mod leftovers;
 #[cfg(test)]
 mod odd;
 #[cfg(test)]
+mod outlet;
+#[cfg(test)]
 mod parting;
 #[cfg(test)]
 mod peers;
 #[cfg(test)]
 mod ports;
+#[cfg(test)]
+mod posting;
 #[cfg(test)]
 mod programs;
 #[cfg(test)]

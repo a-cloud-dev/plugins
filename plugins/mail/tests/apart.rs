@@ -7,7 +7,7 @@ use acloud::serde_json::json;
 
 use mail::store::{self, Placed, Turn};
 
-use super::kit::{Post, letter, refused};
+use super::kit::{Post, letter};
 use super::leftovers::{filled, left_of};
 
 const HANDLERS: [&str; 3] = [
@@ -107,13 +107,13 @@ fn a_hit_of_the_search_opens_in_its_mailbox() {
 }
 
 #[test]
-fn nothing_leaves_a_connected_mailbox_yet() {
+fn nothing_leaves_a_connected_mailbox_through_our_own_server() {
     let mut post = Post::start_connected();
     let id = post.arrive("lena@example.com", "Boat", "Text");
     for to in ["lena@example.com", "2@example.org"] {
-        let answer = post.post("/send", letter(to, to, "Hello", "Hi"));
-        assert_eq!(refused(answer), "You cannot send from this mailbox yet.");
+        post.ask("/send", letter(to, to, "Hello", "Hi"));
     }
+    post.deliver_all();
     let away = json!({"enabled": true, "subject": "Away", "text": "Monday", "start": null, "end": null, "known": false});
     post.put("/absence", away);
     post.arrive("tom@example.com", "Trip", "Text");
@@ -121,9 +121,9 @@ fn nothing_leaves_a_connected_mailbox_yet() {
     post.app.run_job("forward", &passing.to_string()).unwrap();
     post.app.run_jobs().unwrap();
 
-    let gone = "SELECT (SELECT count(*) FROM errand) + (SELECT count(*) FROM parcel)";
-    let gone = post.app.run(|| statement(gone).one::<(i64,)>());
-    assert_eq!(gone.unwrap(), Some((0,)));
+    let gone = "SELECT (SELECT count(*) FROM errand), (SELECT count(*) FROM parcel)";
+    let gone = post.app.run(|| statement(gone).one::<(i64, i64)>());
+    assert_eq!(gone.unwrap(), Some((0, 2)));
     post.whose = None;
     assert!(post.ben().subjects("/").is_empty());
 }

@@ -242,6 +242,7 @@ pub struct Connected {
     pub address: String,
     pub name: String,
     pub server: String,
+    pub outlet: String,
     pub login: String,
     pub state: String,
     pub trouble: String,
@@ -291,4 +292,26 @@ pub struct FarLetter {
     pub flagged: bool,
     pub answered: bool,
     pub gone: bool,
+}
+
+#[derive(Table)]
+pub struct Posting {
+    pub id: Id,
+    #[index]
+    #[references(Connected, on_delete = cascade)]
+    pub mailbox: i64,
+    #[unique]
+    pub parcel: i64,
+    pub letter: i64,
+    #[index]
+    pub blob: String,
+    pub size: i64,
+    pub name: String,
+    pub people: Json<Vec<String>>,
+    pub state: String,
+    pub round: i64,
+    pub tries: i32,
+    #[index]
+    pub due_at: Timestamp,
+    pub until: Timestamp,
 }

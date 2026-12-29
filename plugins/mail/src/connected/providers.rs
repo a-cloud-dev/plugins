@@ -13,6 +13,30 @@ const MAILBOX: &str = "imap.mailbox.org";
 const YAHOO: &str = "imap.mail.yahoo.com";
 const AOL: &str = "imap.aol.com";
 
+const IONOS: &str = "imap.ionos.de";
+const STRATO: &str = "imap.strato.de";
+
+const OUTLETS: [(&str, &str); 13] = [
+    (WEB, "smtp.web.de"),
+    (GMX, "mail.gmx.net"),
+    (GMX_COM, "mail.gmx.com"),
+    (POSTEO, "posteo.de"),
+    (MAILBOX, "smtp.mailbox.org"),
+    (TELEKOM, "securesmtp.t-online.de"),
+    (FREENET, "mx.freenet.de"),
+    (GMAIL, "smtp.gmail.com"),
+    (ICLOUD, "smtp.mail.me.com"),
+    (YAHOO, "smtp.mail.yahoo.com"),
+    (AOL, "smtp.aol.com"),
+    (IONOS, "smtp.ionos.de"),
+    (STRATO, "smtp.strato.de"),
+];
+
+pub fn outlet(server: &str) -> Option<&'static str> {
+    let found = OUTLETS.iter().find(|(inlet, _)| *inlet == server);
+    found.map(|(_, outlet)| *outlet)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Known {
     At(&'static str),
@@ -46,9 +70,9 @@ const MAIL_SERVERS: [(&str, Known); 9] = [
     ("googlemail.com", Known::At(GMAIL)),
     ("protection.outlook.com", Known::Closed),
     ("mx.microsoft", Known::Closed),
-    ("kundenserver.de", Known::At("imap.ionos.de")),
-    ("ionos.de", Known::At("imap.ionos.de")),
-    ("rzone.de", Known::At("imap.strato.de")),
+    ("kundenserver.de", Known::At(IONOS)),
+    ("ionos.de", Known::At(IONOS)),
+    ("rzone.de", Known::At(STRATO)),
     ("posteo.de", Known::At(POSTEO)),
     ("mailbox.org", Known::At(MAILBOX)),
 ];
@@ -79,6 +103,13 @@ pub fn login(server: &str, address: &str) -> String {
     match (server, address.rsplit_once('@')) {
         (ICLOUD, Some((name, _))) => name.to_owned(),
         _ => address.to_owned(),
+    }
+}
+
+pub fn outlet_login(server: &str, address: &str, login: &str) -> String {
+    match server {
+        ICLOUD => address.to_owned(),
+        _ => login.to_owned(),
     }
 }
 

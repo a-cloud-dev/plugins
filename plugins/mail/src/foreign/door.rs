@@ -5,7 +5,8 @@ use acloud::prelude::*;
 use acloud::service::dns::{self, Mx};
 use acloud::service::{Connection, SignIn, Trust, connect_secure, within};
 
-use crate::connected::{Known, Outcome, PORT, REACH, Task, by_servers};
+use crate::connected::{Known, Outcome, PORT, REACH, Task, by_servers, outlet};
+use crate::posting;
 use crate::wire::packed::text_of;
 
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -107,10 +108,24 @@ async fn is_there(server: &str) -> bool {
     matches!(within(SHORT, greeted(server)).await, Ok(Some(_)))
 }
 
+async fn way_out(domain: &str, server: &str) -> String {
+    for name in [format!("smtp.{domain}"), server.to_owned()] {
+        if posting::is_there(&name).await {
+            return name;
+        }
+    }
+    String::new()
+}
+
 pub async fn find(domain: &str) -> Outcome {
     if let Ok(Some(Mx::Servers(servers))) = dns::mx(domain).within(SHORT).await {
         match by_servers(servers.iter().map(|one| one.name.as_str())) {
-            Some(Known::At(server)) => return Outcome::Found(server.to_owned()),
+            Some(Known::At(server)) => {
+                return Outcome::Found {
+                    server: server.to_owned(),
+                    outlet: outlet(server).unwrap_or_default().to_owned(),
+                };
+            }
             Some(Known::Closed) => return Outcome::Closed,
             None => {}
         }
@@ -118,7 +133,8 @@ pub async fn find(domain: &str) -> Outcome {
     for name in ["imap", "mail"] {
         let server = format!("{name}.{domain}");
         if is_there(&server).await {
-            return Outcome::Found(server);
+            let outlet = way_out(domain, &server).await;
+            return Outcome::Found { server, outlet };
         }
     }
     Outcome::Unfound

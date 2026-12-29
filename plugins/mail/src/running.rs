@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use acloud::log;
 use acloud::prelude::*;
 use acloud::service::{News, SignedIn, within};
 
@@ -7,10 +8,11 @@ use crate::abroad::{Fate, Internet, Load, Source, carry};
 use crate::connected::{Outcome, Task};
 use crate::foreign;
 use crate::gate::ports;
+use crate::posting::{self, Departing};
 use crate::proof::{self, Claim, Proof, Seen};
 use crate::smtp::{Desk, Handed, Reach, Reply};
 
-const AT_ONCE: u32 = 256 * 1024;
+pub const AT_ONCE: u32 = 256 * 1024;
 const LONGEST_ERRAND: Duration = Duration::from_secs(50 * 60);
 
 pub struct Counter;
@@ -45,13 +47,42 @@ struct Stored<'a>(&'a News);
 
 impl Source for Stored<'_> {
     async fn piece(&self, load: &Load, start: u64) -> Result<Vec<u8>> {
-        let text = ports::outgoing(load.errand, start, AT_ONCE).await?;
+        let text = ports::outgoing(load.errand, start).await?;
         crate::wire::raw_of(&text).ok_or_else(|| Error::invalid("broken bytes"))
     }
 
-    fn may_finish(&self) -> bool {
+    async fn may_finish(&self) -> bool {
         !self.0.is_ending()
     }
+}
+
+struct Posted<'a>(&'a News, &'a Departing);
+
+impl Source for Posted<'_> {
+    async fn piece(&self, load: &Load, start: u64) -> Result<Vec<u8>> {
+        let text = ports::parting_piece(load.errand, self.1.round, start).await?;
+        crate::wire::raw_of(&text).ok_or_else(|| Error::invalid("broken bytes"))
+    }
+
+    async fn may_finish(&self) -> bool {
+        let is_asked = !self.0.is_ending();
+        is_asked
+            && matches!(
+                ports::may_finish(self.1.load.errand, self.1.round).await,
+                Ok(true)
+            )
+    }
+}
+
+pub async fn post(news: &News) -> Result<()> {
+    while !news.is_ending() {
+        let Some(parting) = ports::parting().await? else {
+            break;
+        };
+        let posted = posting::hand_in(&parting, &Posted(news, &parting)).await;
+        ports::posted(parting, posted).await?;
+    }
+    Ok(())
 }
 
 pub async fn deliver(news: &News) -> Result<()> {
@@ -70,7 +101,7 @@ pub async fn deliver(news: &News) -> Result<()> {
     Ok(())
 }
 
-pub async fn fetch(task: &Task, news: &News) -> Result<()> {
+async fn fetch(task: &Task, news: &News) -> Result<()> {
     let outcome = match task.is_looking {
         true => foreign::find(&task.domain).await,
         false => match foreign::enter(task).await {
@@ -82,4 +113,16 @@ pub async fn fetch(task: &Task, news: &News) -> Result<()> {
         },
     };
     ports::fetched(task.id, task.round, outcome).await
+}
+
+pub async fn fetch_all(news: &News) -> Result<()> {
+    while !news.is_ending() {
+        let Some(task) = ports::mailbox().await? else {
+            break;
+        };
+        if let Err(error) = fetch(&task, news).await {
+            log::info!("a connected mailbox was left early: {error}");
+        }
+    }
+    Ok(())
 }

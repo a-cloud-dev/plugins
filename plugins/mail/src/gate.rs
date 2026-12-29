@@ -2,27 +2,14 @@ use std::time::Duration;
 
 use acloud::prelude::*;
 
-const FAREWELLS: &str = "farewells";
-const OUTBOX: &str = "outbox";
-const MAILBOXES: &str = "mailboxes";
+pub const FAREWELLS: &str = "farewells";
+pub const OUTBOX: &str = "outbox";
+pub const MAILBOXES: &str = "mailboxes";
+pub const POSTERS: &str = "posters";
 const LOOK_AGAIN: Duration = Duration::from_secs(60);
 
-#[data]
-pub struct Marked {
-    pub seq: i64,
-    pub refused: Vec<i64>,
-}
-
-pub fn call_the_couriers() -> Result<()> {
-    ports::tell(OUTBOX, "new")
-}
-
-pub fn call_the_farewells() -> Result<()> {
-    ports::tell(FAREWELLS, "new")
-}
-
-pub fn call_the_fetchers() -> Result<()> {
-    ports::tell(MAILBOXES, "new")
+pub fn call(workers: &str) -> Result<()> {
+    ports::tell(workers, "new")
 }
 
 pub fn name_of(person: &str) -> String {
@@ -35,11 +22,10 @@ pub fn tell(person: &str) -> Result<()> {
 
 #[acloud::service]
 pub mod ports {
-    use acloud::log;
     use acloud::prelude::*;
     use acloud::service::{Connection, News};
 
-    use super::{FAREWELLS, LOOK_AGAIN, MAILBOXES, Marked, OUTBOX};
+    use super::{FAREWELLS, LOOK_AGAIN, MAILBOXES, OUTBOX, POSTERS};
     use crate::abroad::{Fate, Load};
     use crate::connected::{
         self, At, Brought, Counted, Laid, Looked, Outcome, Signs, Task, Window,
@@ -49,10 +35,11 @@ pub mod ports {
     use crate::hall::{Hall, Place};
     use crate::imap;
     use crate::office::{self, Receiving, errands};
-    use crate::running::{Counter, deliver, fetch};
+    use crate::posting::{self, Departing, Posted};
+    use crate::running::{AT_ONCE, Counter, deliver, fetch_all, post};
     use crate::smtp::{Handed, Reach, Role, Session, Setup};
-    use crate::store::programs::{self, Line, Opened, Shown, Since, Totals};
-    use crate::store::{self, Chosen, Hunt, Inside, Marks, Turn};
+    use crate::store::programs::{self, Line, Marked, Opened, Shown, Since, Totals};
+    use crate::store::{self, Hunt, Inside, Marks, Turn};
     use crate::wire::packed::text_of;
     use crate::wire::{Port, raw_of};
 
@@ -90,8 +77,8 @@ pub mod ports {
     }
 
     #[step]
-    pub fn outgoing(errand: i64, start: u64, size: u32) -> Result<String> {
-        Ok(text_of(&errands::piece(errand, start, size)?))
+    pub fn outgoing(errand: i64, start: u64) -> Result<String> {
+        Ok(text_of(&errands::piece(errand, start, AT_ONCE)?))
     }
 
     #[step]
@@ -177,16 +164,7 @@ pub mod ports {
 
     #[step]
     pub fn mark(folder: i64, uids: Vec<i64>, marks: Marks, since: Option<i64>) -> Result<Marked> {
-        let turn = Turn::take(&me()?.id)?;
-        let refused = match since {
-            Some(since) => programs::newer(&turn.person, folder, &uids, since)?,
-            None => Vec::new(),
-        };
-        let mut uids = uids;
-        uids.retain(|uid| !refused.contains(uid));
-        store::mark(&turn, &Chosen::Uids(folder, &uids), &marks)?;
-        let seq = turn.seq;
-        Ok(Marked { seq, refused })
+        programs::mark(&me()?.id, (folder, uids), &marks, since)
     }
 
     #[step]
@@ -312,14 +290,57 @@ pub mod ports {
     async fn fetchers(mut news: News) -> Result<()> {
         news.listen(MAILBOXES)?;
         while news.next(LOOK_AGAIN).await? {
-            while !news.is_ending() {
-                let Some(task) = mailbox().await? else {
-                    break;
-                };
-                if let Err(error) = fetch(&task, &news).await {
-                    log::info!("a connected mailbox was left early: {error}");
-                }
-            }
+            fetch_all(&news).await?;
+        }
+        Ok(())
+    }
+
+    #[step]
+    pub fn unfiled(id: i64, round: i64) -> Result<Vec<i64>> {
+        posting::unfiled(id, round)
+    }
+
+    #[step]
+    pub fn file(id: i64, round: i64, posting: i64) -> Result<Option<u64>> {
+        posting::file(id, round, posting)
+    }
+
+    #[step]
+    pub fn copy_of(id: i64, round: i64, posting: i64, start: u64) -> Result<String> {
+        let some = posting::copy_of(id, round, posting, start, AT_ONCE)?;
+        Ok(text_of(&some))
+    }
+
+    #[step]
+    pub fn filed(id: i64, round: i64, posting: i64) -> Result<()> {
+        posting::filed(id, round, posting)
+    }
+
+    #[step]
+    pub fn parting() -> Result<Option<Departing>> {
+        posting::next()
+    }
+
+    #[step]
+    pub fn parting_piece(id: i64, round: i64, start: u64) -> Result<String> {
+        Ok(text_of(&posting::piece(id, round, start, AT_ONCE)?))
+    }
+
+    #[step]
+    pub fn may_finish(id: i64, round: i64) -> Result<bool> {
+        posting::may_finish(id, round)
+    }
+
+    #[step]
+    pub fn posted(parting: Departing, end: Posted) -> Result<()> {
+        posting::settle(&parting, &end)
+    }
+
+    #[worker(4)]
+    async fn posters(mut news: News) -> Result<()> {
+        news.listen(POSTERS)?;
+        while news.next(LOOK_AGAIN).await? {
+            post(&news).await?;
         }
         Ok(())
     }

@@ -28,15 +28,25 @@ impl From<Fate> for Broken {
     }
 }
 
-struct Talk<R> {
-    stream: Stream<R>,
+pub struct Talk<R> {
+    pub stream: Stream<R>,
 }
 
 impl<R: Road> Talk<R> {
-    async fn ask(&mut self, line: &str) -> Result<Answer, Fate> {
+    pub fn new(road: R) -> Self {
+        Self {
+            stream: Stream::new(road),
+        }
+    }
+
+    pub async fn heard(&mut self) -> Result<Answer, Fate> {
+        answer(&mut self.stream, PATIENCE).await
+    }
+
+    pub async fn ask(&mut self, line: &str) -> Result<Answer, Fate> {
         self.stream.say(line);
         self.stream.say("\r\n");
-        answer(&mut self.stream, PATIENCE).await
+        self.heard().await
     }
 
     async fn greet(&mut self, name: &str) -> Result<Answer, Broken> {
@@ -52,7 +62,7 @@ impl<R: Road> Talk<R> {
     }
 
     async fn begin(&mut self, name: &str, greeting: Greeting) -> Result<Answer, Broken> {
-        let welcome = answer(&mut self.stream, PATIENCE).await?;
+        let welcome = self.heard().await?;
         if !welcome.is_good() {
             return Err(welcome.fate().into());
         }
@@ -86,7 +96,7 @@ impl<R: Road> Talk<R> {
             self.stream.say(out);
             self.stream.flush().await.map_err(broken)?;
         }
-        if !source.may_finish() {
+        if !source.may_finish().await {
             return Err(Fate::Later("the server is being restarted".to_owned()));
         }
         let mut out = Vec::new();
@@ -95,7 +105,7 @@ impl<R: Road> Talk<R> {
         self.stream.flush().await.map_err(broken)
     }
 
-    async fn give<S: Source>(&mut self, source: &S, load: &Load) -> Result<Answer, Fate> {
+    pub async fn give<S: Source>(&mut self, source: &S, load: &Load) -> Result<Answer, Fate> {
         let ready = self.ask("DATA").await?;
         if ready.code != 354 {
             return Ok(ready);
@@ -105,7 +115,7 @@ impl<R: Road> Talk<R> {
     }
 }
 
-fn opening(load: &Load, known: &Answer) -> Result<String, Fate> {
+pub fn opening(load: &Load, known: &Answer) -> Result<String, Fate> {
     let mut line = format!("MAIL FROM:<{}>", load.sender);
     if let Some(most) = known.offers("SIZE") {
         let most = most.parse::<u64>().unwrap_or(0);
@@ -133,9 +143,7 @@ pub async fn hand<R: Road, S: Source>(
     greeting: Greeting,
     load: &Load,
 ) -> Result<Vec<Fate>, Broken> {
-    let mut talk = Talk {
-        stream: Stream::new(road),
-    };
+    let mut talk = Talk::new(road);
     let known = talk.begin(name, greeting).await?;
     let all = |fate: Fate| Ok(vec![fate; load.to.len()]);
     let opening = match opening(load, &known) {

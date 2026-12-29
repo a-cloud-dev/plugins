@@ -185,15 +185,19 @@ pub fn identities() -> Result<Vec<Identity>> {
 pub fn mine() -> Result<(String, Vec<Identity>)> {
     if let Some(owner) = OWNER.with_borrow(Clone::clone) {
         let all = match connected::of(&owner)? {
-            Some(row) => vec![row.address],
-            None => store::addresses(&owner)?,
+            Some(row) => named(&name_of(&row.person), vec![row.address]),
+            None => named("", store::addresses(&owner)?),
         };
-        let all = named("", all);
         return Ok((owner, all));
     }
     let me = me()?;
     let all = store::give(&me.id, &me.name)?;
     Ok((me.id, named(&me.name, all)))
+}
+
+fn name_of(person: &str) -> String {
+    let me = me().ok().filter(|me| me.id == person);
+    me.map_or_else(String::new, |me| me.name)
 }
 
 fn named(name: &str, all: Vec<String>) -> Vec<Identity> {

@@ -5,6 +5,7 @@ use acloud::prelude::*;
 use super::queue::hold;
 use super::{At, folders, owner};
 use crate::office;
+use crate::posting;
 use crate::sorting;
 use crate::store::{self, Chosen, INBOX, Marks, Placed, Turn, numbers};
 use crate::tables::{Connected, FarFolder, FarLetter, NewFarLetter};
@@ -155,6 +156,13 @@ fn keep(turn: &Turn, row: &Connected, shelf: &Place, one: &Brought) -> Result<Op
             return Ok(None);
         }
     };
+    let envelope = arrived.shape.envelope.as_deref();
+    if shelf.kind == store::SENT
+        && let Some(name) = envelope.and_then(|envelope| envelope.id.as_deref())
+        && let Some(letter) = posting::found(row.id.into(), name)?
+    {
+        return Ok(Some(letter));
+    }
     let placed = Placed {
         folder: shelf.id,
         at: Some(Timestamp::from_unix_seconds(one.at)),

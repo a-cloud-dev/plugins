@@ -11,10 +11,12 @@ mod submit;
 
 pub use absence::reply;
 pub use copies::transfer;
+pub use errands::may_post;
 pub use forward::forward;
 pub use note::{Post, write_to};
 pub use post::{
-    FAILED, Order, SENT, TOO_MANY, UNKNOWN, WAITING, cancel, draft, leave, parcels, resume, send,
+    FAILED, LEAVING, NO_WAY, OFF, Order, PASSWORD, SENT, TOO_MANY, UNKNOWN, UNREACHED, UNSURE,
+    WAITING, cancel, draft, leave, parcels, resume, send, settled, shared, withdrawn,
 };
 pub use receive::{Receiving, append, deliver, joined, receive};
 pub use submit::{may_send_as, reach, submit};

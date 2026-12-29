@@ -10,8 +10,8 @@ use crate::connected::{At, Brought, Counted, Laid, Outcome, Signs, Task, Window}
 use crate::gate::ports;
 use crate::smtp;
 use crate::store::SENT;
-use crate::wire::Port;
 use crate::wire::packed::text_of;
+use crate::wire::{Port, raw_of};
 
 const TIME: i64 = 120;
 const FIRST: usize = 200;
@@ -255,10 +255,35 @@ impl<F: Fn() -> bool> Round<'_, F> {
         Ok(true)
     }
 
+    async fn file(&mut self, sent: &Laid, due: Vec<i64>) -> Result<(), Stop> {
+        let (id, round) = (self.task.id, self.task.round);
+        for posting in due {
+            self.check()?;
+            let Some(size) = ports::file(id, round, posting).await? else {
+                continue;
+            };
+            let size = u32::try_from(size).map_err(|_| Broken::TooMuch)?;
+            let piece = async |start| {
+                let text = ports::copy_of(id, round, posting, start).await?;
+                raw_of(&text).ok_or_else(|| Error::invalid("broken bytes"))
+            };
+            match self.reader.append(&sent.far, size, piece).await {
+                Err(Broken::Refused(_)) => {}
+                done => {
+                    done?;
+                    ports::filed(id, round, posting).await?;
+                    self.look(sent, LATER).await?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     async fn run(&mut self) -> Result<(), Stop> {
         let (id, round) = (self.task.id, self.task.round);
         let folders = self.reader.folders().await?;
         let laid = ports::lay(id, round, folders).await?;
+        let due = ports::unfiled(id, round).await?;
         let met = laid.iter().position(|one| one.kind == SENT).unwrap_or(0);
         let mut most = FIRST;
         loop {
@@ -273,6 +298,9 @@ impl<F: Fn() -> bool> Round<'_, F> {
                 break;
             }
             most = LATER;
+        }
+        if let Some(sent) = laid.iter().find(|one| one.kind == SENT) {
+            self.file(sent, due).await?;
         }
         while ports::tidy(id, round).await? {}
         Ok(())

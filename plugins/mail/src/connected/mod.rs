@@ -12,14 +12,15 @@ use acloud::prelude::*;
 
 use crate::category;
 use crate::office;
+use crate::posting;
 use crate::store::{self, Turn};
 use crate::tables::Connected;
 
-pub use account::{AccountRow, PORT, REACH, rows};
+pub use account::{AccountRow, OUTLET, OUTLET_PORTS, PORT, REACH, outlet_key, outlet_login, rows};
 pub use copies::{Brought, Signs, Window, bring, compare, flags, skip, stumble, tidy};
 pub use folders::{Counted, Laid, Looked, done, lay, look, windows};
-pub use providers::{Known, by_servers};
-pub use queue::{Outcome, Task, claim, hold, hurry, settle};
+pub use providers::{Known, by_servers, outlet};
+pub use queue::{FIRST_LOOK, Outcome, Task, claim, hold, hurry, look_soon, settle};
 pub use rest::sweep;
 
 const MARK: &str = "mailbox:";
@@ -94,7 +95,7 @@ pub fn page(owner: &str, place: &str, talk: impl std::fmt::Display) -> String {
     format!("/?{whose}in={place}&open={talk}")
 }
 
-fn all(person: &str) -> Result<Vec<Connected>> {
+pub fn all(person: &str) -> Result<Vec<Connected>> {
     let all = Connected::query().filter(Connected::PERSON.eq(person.to_owned()));
     all.order_by("id").all()
 }
@@ -117,6 +118,9 @@ pub fn arrive(owner: &str, mail: Blob) -> Result<()> {
 }
 
 pub fn forget(person: &str) -> Result<Vec<String>> {
+    for row in all(person)? {
+        posting::clear(row.id)?;
+    }
     let gone = statement("DELETE FROM connected WHERE person = $1 RETURNING id")
         .bind(person.to_owned())
         .rows::<(i64,)>()?;

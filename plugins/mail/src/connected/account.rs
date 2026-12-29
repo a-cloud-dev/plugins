@@ -5,6 +5,7 @@ use acloud::secrets::{self, Reach};
 use super::copies;
 use super::providers::{self, Hint, Known};
 use super::{ON, all, is_allowed, owner};
+use crate::gate;
 use crate::language::refuse;
 use crate::people::is_address;
 use crate::store;
@@ -17,6 +18,8 @@ pub const CHECKING: &str = "checking";
 pub const REFUSED: &str = "refused";
 pub const REACH: &str = "mailbox";
 pub const PORT: u16 = 993;
+pub const OUTLET: &str = "outlet";
+pub const OUTLET_PORTS: [u16; 2] = [465, 587];
 const MOST: usize = 10;
 const MOST_TRIES: i64 = 30;
 const LONGEST_LOGIN: usize = 320;
@@ -40,6 +43,16 @@ pub struct KeyOf {
     pub server: String,
     #[serde(default)]
     pub login: String,
+    #[serde(default)]
+    pub outlet: String,
+}
+
+pub fn outlet_key(id: Id, port: u16) -> String {
+    format!("outlet:{id}:{port}")
+}
+
+pub fn outlet_login(row: &Connected) -> String {
+    providers::outlet_login(&row.server, &row.address, &row.login)
 }
 
 #[data]
@@ -51,6 +64,7 @@ pub struct AccountRow {
     pub trouble: String,
     pub server: String,
     pub login: String,
+    pub outlet: String,
     pub hint: Option<Hint>,
     pub fetched_at: Option<Timestamp>,
     pub copied: bool,
@@ -70,6 +84,7 @@ pub fn rows(person: &str) -> Result<Vec<AccountRow>> {
             trouble: row.trouble,
             server: row.server,
             login: row.login,
+            outlet: row.outlet,
             fetched_at: row.fetched_at,
             copied: row.copied,
             count,
@@ -152,6 +167,7 @@ pub fn start(typed: &str) -> Result<Id> {
         address,
         name: String::new(),
         server: server.to_owned(),
+        outlet: providers::outlet(server).unwrap_or_default().to_owned(),
         state: state.to_owned(),
         trouble: String::new(),
         round: 0,
@@ -164,7 +180,7 @@ pub fn start(typed: &str) -> Result<Id> {
         made_at: Timestamp::now(),
     })?;
     if state == LOOKING {
-        crate::gate::call_the_fetchers()?;
+        gate::call(gate::MAILBOXES)?;
     }
     Ok(made.id)
 }
@@ -187,6 +203,38 @@ fn named(typed: &str, known: &str) -> Result<String> {
             "Gib den Namen des Servers ein, zum Beispiel imap.example.org.",
         )),
     }
+}
+
+fn outlet_of(row: &Connected, server: &str, typed: &str) -> Result<String> {
+    if let Some(known) = providers::outlet(server) {
+        return Ok(known.to_owned());
+    }
+    let is_same = server == row.server && !row.outlet.is_empty();
+    match typed.trim() {
+        "" if is_same => Ok(row.outlet.clone()),
+        "" => Ok(match server.strip_prefix("imap.") {
+            Some(rest) => format!("smtp.{rest}"),
+            None => server.to_owned(),
+        }),
+        typed => named(typed, ""),
+    }
+}
+
+fn set_keys(id: Id, password: &str, (server, outlet): (&str, &str)) -> Result<()> {
+    let inlet = Reach {
+        name: REACH,
+        server,
+        port: PORT,
+    };
+    secrets::set_mine(&owner(id), password, &inlet)?;
+    OUTLET_PORTS.into_iter().try_for_each(|port| {
+        let reach = Reach {
+            name: OUTLET,
+            server: outlet,
+            port,
+        };
+        secrets::set_mine(&outlet_key(id, port), password, &reach)
+    })
 }
 
 fn may_try(person: &str) -> Result<()> {
@@ -213,6 +261,7 @@ pub fn enter(id: Id, key: &KeyOf) -> Result<()> {
     let is_found = row.state != UNFOUND && row.state != LOOKING && !row.server.is_empty();
     let known = providers::hint(&row.server).is_some() || is_found && key.server.is_empty();
     let server = named(&key.server, if known { &row.server } else { "" })?;
+    let outlet = outlet_of(&row, &server, &key.outlet)?;
     let login = match key.login.trim() {
         "" => row.login.clone(),
         typed => typed.to_owned(),
@@ -225,23 +274,19 @@ pub fn enter(id: Id, key: &KeyOf) -> Result<()> {
         return Err(refuse("Enter the password.", "Gib das Passwort ein."));
     }
     may_try(&person)?;
-    let reach = Reach {
-        name: REACH,
-        server: &server,
-        port: PORT,
-    };
     crate::prefs::load(&owner(id))?;
-    secrets::set_mine(&owner(id), &password, &reach)?;
+    set_keys(id, &password, (&server, &outlet))?;
     statement(
-        "UPDATE connected SET server = $2, login = $3, trouble = '', tries = 0, due_at = now(),
+        "UPDATE connected SET server = $2, login = $3, outlet = $4, trouble = '', tries = 0, due_at = now(),
            round = round + 1, state = CASE WHEN state = 'on' THEN 'on' ELSE 'checking' END
          WHERE id = $1",
     )
     .bind(i64::from(id))
     .bind(server)
     .bind(login)
+    .bind(outlet)
     .execute()?;
-    crate::gate::call_the_fetchers()
+    gate::call(gate::MAILBOXES)
 }
 
 pub fn name(id: Id, typed: &str) -> Result<()> {
@@ -266,9 +311,13 @@ pub fn remove(id: Id) -> Result<()> {
 
 pub fn end(row: &Connected) -> Result<()> {
     let owner = owner(row.id);
-    if secrets::is_set(&owner)? {
-        secrets::remove(&owner)?;
+    let ways_out = OUTLET_PORTS.map(|port| outlet_key(row.id, port));
+    for key in ways_out.iter().chain([&owner]) {
+        if secrets::is_set(key)? {
+            secrets::remove(key)?;
+        }
     }
+    crate::posting::clear(row.id)?;
     Connected::delete(row.id)?;
     acloud::live::changed(crate::hooks::boxes(&row.person))?;
     crate::hooks::clear(owner)

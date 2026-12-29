@@ -195,12 +195,19 @@ fn the_server_of_a_company_is_found() {
         .server("imap.harbour.example", 993, Certificate::Valid);
     let id = add(&mut post, "ada@harbour.example");
     assert_eq!(state(&mut post), is("looking", ""));
+    let mut outlet = post
+        .app
+        .server("smtp.harbour.example", 465, Certificate::Valid);
     post.app.run_workers().unwrap();
     greeted(&mut server);
+    let mut client = outlet.visitor().unwrap();
+    client.send("220 smtp.harbour.example\r\n").unwrap();
+    assert_eq!(heard(&mut client), "EHLO [127.0.0.1]\r\n");
+    client.send("250 smtp.harbour.example\r\n").unwrap();
     let row = account(&mut post);
     assert_eq!(
-        (&row["state"], &row["server"]),
-        (&json!("asking"), &json!("imap.harbour.example"))
+        [&row["state"], &row["server"], &row["outlet"]],
+        ["asking", "imap.harbour.example", "smtp.harbour.example"]
     );
     enter(&mut post, id, json!({"password": "right"}));
     assert_eq!(
@@ -264,6 +271,12 @@ fn an_unknown_server_is_named_by_hand() {
     let input = json!({"password": "right", "server": " In.Boats.Example ", "login": "ada7"});
     enter(&mut post, id, input);
     assert_eq!(signing_in(&mut server).1, "AGFkYTcAcmlnaHQ=\r\n");
+    assert_eq!(account(&mut post)["outlet"], "in.boats.example");
+    let input = json!({"password": "right", "server": "", "outlet": "Out.Boats.example"});
+    enter(&mut post, id, input);
+    assert_eq!(account(&mut post)["outlet"], "out.boats.example");
+    let input = json!({"password": "right", "outlet": "10.0.0.1"});
+    refused(enter(&mut post, id, input));
 }
 
 #[test]

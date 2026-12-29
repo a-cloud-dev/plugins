@@ -53,6 +53,13 @@ pub mod handlers {
         Ok(done())
     }
 
+    #[post("/troubles/{id}/again")]
+    fn again(whose: Query<Whose>, id: Id) -> Result<Answer> {
+        let owner = whose.owner()?;
+        outbox::again(&owner.id, id)?;
+        Ok(done())
+    }
+
     #[get("/suggest")]
     fn suggest(whose: Query<Whose>, query: Query<TextQuery>) -> Result<Answer> {
         let _owner = whose.owner()?;

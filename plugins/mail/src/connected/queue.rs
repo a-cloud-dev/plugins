@@ -4,11 +4,13 @@ use acloud::prelude::*;
 use super::account::{ASKING, CHECKING, LOOKING, REFUSED, UNFOUND};
 use super::providers::{self, MICROSOFT};
 use super::{ON, is_allowed, owner};
+use crate::gate;
 use crate::store;
 use crate::tables::Connected;
 
 const PAUSE: i64 = 300;
 const SOON: i64 = 60;
+pub const FIRST_LOOK: i64 = 60;
 const PAUSES: [i64; 4] = [60, 300, 900, 3600];
 const PATIENT: i32 = 3;
 const UNREACHABLE: &str = "unreachable";
@@ -34,7 +36,7 @@ impl Task {
 #[data]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {
-    Found(String),
+    Found { server: String, outlet: String },
     Unfound,
     Closed,
     SignedIn,
@@ -78,9 +80,22 @@ pub fn hurry(person: &str) -> Result<()> {
     .bind(SOON)
     .execute()?;
     match hurried > 0 && is_allowed()? {
-        true => crate::gate::call_the_fetchers(),
+        true => gate::call(gate::MAILBOXES),
         false => Ok(()),
     }
+}
+
+pub fn look_soon(id: i64) -> Result<()> {
+    statement(
+        "UPDATE connected SET due_at = now() + $2 * interval '1 second' WHERE id = $1
+           AND state = 'on' AND due_at > now() + $2 * interval '1 second'
+           AND due_at <= now() + $3 * interval '1 second'",
+    )
+    .bind(id)
+    .bind(FIRST_LOOK + 5)
+    .bind(PAUSE)
+    .execute()
+    .map(|_| ())
 }
 
 pub fn hold(id: i64, round: i64) -> Result<Connected> {
@@ -119,7 +134,7 @@ fn next(row: &Connected, outcome: &Outcome) -> Next {
         wait: PAUSE,
     };
     match outcome {
-        Outcome::Found(_) => now(ASKING, ""),
+        Outcome::Found { .. } => now(ASKING, ""),
         Outcome::Unfound => now(UNFOUND, ""),
         Outcome::Closed => now(UNFOUND, MICROSOFT),
         Outcome::SignedIn => now(ON, ""),
@@ -152,28 +167,26 @@ fn next(row: &Connected, outcome: &Outcome) -> Next {
 pub fn settle(id: i64, round: i64, outcome: &Outcome) -> Result<()> {
     let row = hold(id, round)?;
     let next = next(&row, outcome);
-    let server = match outcome {
-        Outcome::Found(server) => server.clone(),
-        _ => row.server.clone(),
-    };
-    let login = match outcome {
-        Outcome::Found(server) => providers::login(server, &row.address),
-        _ => row.login.clone(),
-    };
+    if let Outcome::Found { server, outlet } = outcome {
+        statement("UPDATE connected SET server = $2, outlet = $3, login = $4 WHERE id = $1")
+            .bind(id)
+            .bind(server.clone())
+            .bind(outlet.clone())
+            .bind(providers::login(server, &row.address))
+            .execute()?;
+    }
     let is_new = row.state == CHECKING && next.state == ON;
     let is_told = row.state != next.state || row.trouble != next.trouble;
     let is_whole = *outcome == Outcome::Fetched(true);
     statement(
-        "UPDATE connected SET state = $2, trouble = $3, tries = $4, server = $5, login = $6,
-           due_at = now() + $7 * interval '1 second', copied = copied OR $8,
-           fetched_at = CASE WHEN $9 THEN now() ELSE fetched_at END WHERE id = $1",
+        "UPDATE connected SET state = $2, trouble = $3, tries = $4,
+           due_at = now() + $5 * interval '1 second', copied = copied OR $6,
+           fetched_at = CASE WHEN $7 THEN now() ELSE fetched_at END WHERE id = $1",
     )
     .bind(id)
     .bind(next.state)
     .bind(next.trouble)
     .bind(next.tries)
-    .bind(server)
-    .bind(login)
     .bind(match outcome {
         Outcome::SignedIn => 2 * PAUSE,
         _ => next.wait,

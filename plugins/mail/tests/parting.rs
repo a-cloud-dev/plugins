@@ -4,6 +4,8 @@ use acloud::serde_json::{Value, json};
 use super::connecting::{accounts, add, allow, connect, enter, start};
 use super::kit::Post;
 
+const KEYS: [&str; 3] = ["mailbox:ID", "outlet:ID:465", "outlet:ID:587"];
+
 fn count(post: &mut Post, text: &'static str) -> i64 {
     let found = post.app.run(|| statement(text).one::<(i64,)>());
     found.unwrap().unwrap().0
@@ -16,11 +18,10 @@ fn filled(post: &mut Post) -> i64 {
     post.whose = Some(id);
     post.arrive("lena@example.com", "Boat", "At nine");
     post.whose = None;
-    assert!(
-        post.app
-            .run(|| acloud::secrets::is_set(&format!("mailbox:{id}")))
-            .unwrap()
-    );
+    for key in KEYS {
+        let key = key.replace("ID", &id.to_string());
+        assert!(post.app.run(|| acloud::secrets::is_set(&key)).unwrap());
+    }
     id
 }
 
@@ -35,12 +36,10 @@ fn is_gone(post: &mut Post, id: i64) {
         ),
         0
     );
-    assert!(
-        !post
-            .app
-            .run(|| acloud::secrets::is_set(&format!("mailbox:{id}")))
-            .unwrap()
-    );
+    for key in KEYS {
+        let key = key.replace("ID", &id.to_string());
+        assert!(!post.app.run(|| acloud::secrets::is_set(&key)).unwrap());
+    }
 }
 
 #[test]
