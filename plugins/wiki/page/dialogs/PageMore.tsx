@@ -43,7 +43,6 @@ export function PageMore({ page, frame, act, canEdit, wide, onWide, onTool, onCl
             title={t('more.page')}
             rows={[
               { id: 'look', label: t('page.look'), icon: 'star', onPress: () => onTool('look') },
-              { id: 'attach', label: t('attach.add'), icon: 'paperclip', onPress: () => onTool('attach') },
               page.posted_at !== null && { id: 'day', label: t('blog.day'), icon: 'calendar', onPress: () => onTool('day') },
               page.published && isPage && mayHandOver && { id: 'owner', label: t('owner.title'), icon: 'people', onPress: () => onTool('owner') },
               page.published && { id: 'watchers', label: t('watchers.title'), icon: 'bell', onPress: () => onTool('watchers') },

@@ -38,7 +38,7 @@ export function Trash({ frame, trashed, archived, files }: TrashData) {
     <ListItem
       key={`/attachments/${file.id}/purge`}
       title={file.name}
-      description={[file.title || t('untitled'), size(file.size), ...(file.older > 0 ? [fill('attach.versions', { n: file.older })] : [])].join(' · ')}
+      description={[file.title || t('untitled'), size(file.size), ...(file.older > 0 ? [fill('attach.older', { n: file.older })] : [])].join(' · ')}
       meta={when(file.deleted_at)}
       leading={[{ kind: 'icon', icon: 'paperclip', label: t('attach') }]}
       to={`/pages/${file.page}`}

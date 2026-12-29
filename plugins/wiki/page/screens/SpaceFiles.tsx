@@ -36,9 +36,12 @@ export function SpaceFiles({ frame, filter, files, count: held, size: weight, mo
   const { asked, change } = useFilter(`/spaces/${frame.space?.key}/files`, filter)
   const canEdit = reaches(frame.space?.role, 'edit') && !frame.space?.archived
   const actions = [{ id: 'page', icon: 'note' as const, label: t('files.page') }, ...(canEdit ? [{ id: 'remove', icon: 'trash' as const, danger: true, label: t('attach.delete') }] : [])]
+  const remove = async (id: number) => {
+    if (await act.run('delete', `/attachments/${id}`)) act.offer(t('attach.gone'), () => act.run('put', `/attachments/${id}/restore`))
+  }
   const choose = ({ page, file }: HeldFile, action: string) => {
     if (action === 'page') void visit('get', `/pages/${page}`)
-    else void act.run('delete', `/attachments/${file.id}`, undefined, { done: t('attach.gone') })
+    else void remove(file.id)
   }
   const about = ({ file, title, emoji }: HeldFile) => [fill('files.at', { title: named(emoji, title || t('untitled')) }), size(file.size), file.person.name].join(' · ')
   const isNarrowed = filter.q !== '' || filter.kind !== ''
