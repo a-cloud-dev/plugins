@@ -12,6 +12,6 @@ export function rich(around: Kin): Extension {
     shown,
     Prec.high(richKeys),
     EditorView.editorAttributes.of({ class: 'rich' }),
-    EditorView.contentAttributes.of({ spellcheck: 'true', autocapitalize: 'sentences', autocorrect: 'on' }),
+    EditorView.contentAttributes.of({ ...(around.tongue ? { lang: around.tongue } : {}), spellcheck: 'true', autocapitalize: 'sentences', autocorrect: 'on' }),
   ]
 }

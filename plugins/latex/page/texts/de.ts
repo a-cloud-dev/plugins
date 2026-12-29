@@ -56,6 +56,7 @@ export const de: Record<keyof typeof en, string> = {
   'bar.auto': 'Von selbst setzen',
   'bar.rich': 'Lesbare Ansicht',
   'bar.count': 'Wörter zählen',
+  'tool.all': 'Werkzeuge zum Schreiben',
   'tool.write': 'Schreiben',
   'tool.words': 'Text',
   'tool.insert': 'Einfügen',

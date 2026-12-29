@@ -1,4 +1,5 @@
 import { Facet, StateEffect } from '@codemirror/state'
+import { redo, undo } from '@codemirror/commands'
 import type { EditorView } from '@codemirror/view'
 import type { Words } from '../core/words.ts'
 import type { Facts } from '../editor/scan.ts'
@@ -12,6 +13,7 @@ export type Kin = {
   open: (path: string) => void
   say: (words: Words) => string
   mayWrite: boolean
+  tongue: string
 }
 
 export const openFront = StateEffect.define<boolean>()
@@ -22,6 +24,15 @@ export function startOf(view: EditorView, dom: HTMLElement): number {
   const line = view.state.doc.lineAt(at)
   const lead = at === line.from ? (/^\s*/.exec(line.text)?.[0].length ?? 0) : 0
   return at + lead
+}
+
+export function steppedBack(view: EditorView, event: KeyboardEvent): void {
+  const key = event.key.toLowerCase()
+  if (!(event.ctrlKey || event.metaKey) || (key !== 'z' && key !== 'y')) return
+  event.preventDefault()
+  const place = view.scrollSnapshot()
+  const step = key === 'y' || event.shiftKey ? redo : undo
+  if (step(view)) view.dispatch({ effects: place })
 }
 
 export function into(view: EditorView, dom: HTMLElement, offset: number): void {

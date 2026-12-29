@@ -1,13 +1,12 @@
 import { closing } from './reading.ts'
 
-export type Cell = { from: number; to: number; source: string; across: number }
+export type Cell = { from: number; to: number; source: string; across: number; gaps: [string, string] }
 export type Grid = { rows: Cell[][]; ends: number[]; columns: string[]; spec: [number, number]; body: [number, number] }
 export type Change = { from: number; to: number; insert: string }
 
 const RULES = /^(?:\s|%[^\n]*\n|\\(?:hline|toprule|midrule|bottomrule|endhead|endfirsthead|addlinespace)(?:\[[^\]]*\])?|\\(?:cline|cmidrule)(?:\([^)]*\))?\{[^}]*\})+/
 const COLUMN = /(?:[>@!]\{(?:[^{}]|\{[^{}]*\})*\}|\|)*(?:[pmbXwW](?:\{(?:[^{}]|\{[^{}]*\})*\}){0,2}|[lcrSLCRJ])(?:[<@!]\{(?:[^{}]|\{[^{}]*\})*\}|\|)*/g
 const ACROSS = /^\\multicolumn\{(\d+)\}\{[^}]*\}\{([\s\S]*)\}$/
-const BARE = /^(?:[^\\$&%#_{}~^]|\\[&%#_{}$])*$/
 
 function columnsOf(spec: string): string[] {
   const plain = spec.replace(/\*\{(\d+)\}\{((?:[^{}]|\{[^{}]*\})*)\}/g, (_, count: string, one: string) => one.repeat(Math.min(Number(count), 40)))
@@ -19,9 +18,13 @@ function cellAt(source: string, from: number, to: number): Cell {
   const rules = RULES.exec(words)?.[0].length ?? 0
   const rest = words.slice(rules)
   const inner = rest.trim()
-  const lead = rules + (inner === '' && !rest.includes('\n') ? Math.min(1, rest.length) : rest.length - rest.trimStart().length)
+  const isBlank = words.trim() === '' && !words.includes('\n')
+  const lead = isBlank ? Math.min(1, words.length) : rules + rest.length - rest.trimStart().length
   const across = Number(ACROSS.exec(inner)?.[1] ?? 1)
-  return { from: from + lead, to: from + lead + inner.length, source: inner, across }
+  const [start, end] = [from + lead, from + lead + inner.length]
+  const isEmpty = inner === ''
+  const gaps: [string, string] = [isEmpty && /\S/.test(source[start - 1] ?? '') ? ' ' : '', isEmpty && /\S/.test(source[end] ?? '') ? ' ' : '']
+  return { from: start, to: end, source: inner, across, gaps }
 }
 
 export function gridOf(source: string): Grid | null {
@@ -79,14 +82,16 @@ export function gridOf(source: string): Grid | null {
   return { rows, ends, columns: columnsOf(source.slice(...spec)), spec, body }
 }
 
-export const isBare = (source: string): boolean => BARE.test(source)
-export const shownCell = (source: string): string => (isBare(source) ? source.replace(/\\([&%#_{}$])/g, '$1') : source)
-export const writtenCell = (words: string, before: string): string => (isBare(before) ? words.replace(/[&%#_{}$]/g, '\\$&') : words).replace(/\s*\n\s*/g, ' ').trim()
-
 export const acrossOf = (source: string): string => ACROSS.exec(source)?.[2] ?? source
 
-export function cellChange(cell: Cell, words: string): Change {
-  return { from: cell.from, to: cell.to, insert: writtenCell(words, cell.source) || (cell.source === '' ? '' : '~') }
+export function cellChange({ from, to, gaps }: Cell, words: string): Change {
+  return { from, to, insert: words === '' ? '' : `${gaps[0]}${words}${gaps[1]}` }
+}
+
+export function movedTo(before: readonly string[], after: readonly string[], at: number): number {
+  const shifted = at + after.length - before.length
+  const isSame = before.slice(0, at + 1).every((one, place) => one === after[place])
+  return Math.max(0, Math.min(after.length - 1, !isSame && before[at] === after[shifted] ? shifted : at))
 }
 
 export function rowBelow({ rows, ends, columns }: Grid, row: number): Change[] {
@@ -131,7 +136,7 @@ export function withoutColumn(source: string, grid: Grid, column: number): Chang
   return [{ from: spec[0], to: spec[1], insert: kept }, ...cells]
 }
 
-function placeIn(row: readonly Cell[], column: number): number {
+export function placeIn(row: readonly Cell[], column: number): number {
   let at = 0
   for (const [place, { across }] of row.entries()) {
     at += across

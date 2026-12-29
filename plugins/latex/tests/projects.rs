@@ -180,3 +180,17 @@ fn the_text_of_a_file_is_read_by_who_may_see_the_project() {
     assert!(text.as_str().is_some_and(|body| body.contains("knuth1984")));
     assert!(!matches!(desk.ben().get(&path), Answer::Data(_)));
 }
+
+#[test]
+fn the_rich_view_is_the_choice_of_each_person() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let path = format!("/projects/{project}");
+    assert_eq!(desk.props(&path)["is_rich"], false);
+    desk.put("/rich", json!({"on": true}));
+    desk.put("/rich", json!({"on": true}));
+    assert_eq!(desk.props(&path)["is_rich"], true);
+    desk.ben();
+    let own = desk.project("blank");
+    assert_eq!(desk.props(&format!("/projects/{own}"))["is_rich"], false);
+}

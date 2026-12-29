@@ -7,6 +7,7 @@ import { setup } from '../editor/setup.ts'
 import { macrosOf, type Macros } from '../rich/formulas.ts'
 import { Pictures } from '../rich/pictures.ts'
 import { pastFront } from '../rich/shown.ts'
+import { tongueOf } from '../rich/tongue.ts'
 import type { Kin } from '../rich/around.ts'
 import { mayRemark } from './given.ts'
 import { said } from './words.ts'
@@ -45,6 +46,7 @@ export class Drafts {
       picture: (path) => this.pictures.find(seen.get().entries, path),
       open: (name) => this.work.go(/\.\w+$/.test(name) ? name : `${name}.tex`, 1),
       say: (words) => said(words, surface.theme.locale),
+      tongue: tongueOf(this.work.text(this.work.at(seen.get().main)?.id ?? '')?.toString() ?? ''),
       mayWrite: this.work.room.mayWrite || isSuggesting,
     }
   }

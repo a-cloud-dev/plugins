@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { kin, openFront, type Kin } from '../rich/around.ts'
 import { pastFront, shown } from '../rich/shown.ts'
 
-const around: Kin = { assets: '', facts: () => [], macros: () => ({}), picture: () => Promise.resolve(null), open: () => undefined, say: ([en]) => en, mayWrite: true }
+const around: Kin = { assets: '', facts: () => [], macros: () => ({}), picture: () => Promise.resolve(null), open: () => undefined, say: ([en]) => en, mayWrite: true, tongue: '' }
 const SOURCE = '\\documentclass{article}\n\\title{Harbours}\n\\begin{document}\n\\section{One}\nSo $a+b$ and \\textbf{bold}.\n\\begin{itemize}\n  \\item Ships\n\\end{itemize}\n\\[ c \\]\n\\end{document}'
 
 const begun = (doc: string, anchor = doc.length) => EditorState.create({ doc, selection: { anchor }, extensions: [kin.of(around), shown] })

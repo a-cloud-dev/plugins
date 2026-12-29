@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { read, type Part } from '../rich/reading.ts'
+import { tongueOf } from '../rich/tongue.ts'
 
 const kinds = (source: string): string[] => read(source).map((part) => `${part.kind}:${source.slice(part.from, part.to)}`)
 const only = <Kind extends Part['kind']>(source: string, kind: Kind) => read(source).filter((part): part is Extract<Part, { kind: Kind }> => part.kind === kind)
@@ -56,4 +57,11 @@ test('what is not finished yet does no harm', () => {
     for (const { from, to } of read(source)) expect(0 <= from && from <= to && to <= source.length).toBe(true)
   }
   expect(only('a $x+\n\nnew \\textbf{b}', 'mark')).toHaveLength(1)
+})
+
+test('the language of the document is told to the spell check', () => {
+  expect(tongueOf('\\usepackage[english,ngerman]{babel}')).toBe('de')
+  expect(tongueOf('\\usepackage[main=british, french]{babel}')).toBe('en-GB')
+  expect(tongueOf('\\setmainlanguage{french}')).toBe('fr')
+  expect(tongueOf('\\usepackage{amsmath}')).toBe('')
 })

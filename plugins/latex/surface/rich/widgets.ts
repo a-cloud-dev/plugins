@@ -1,5 +1,6 @@
 import { EditorView, WidgetType } from '@codemirror/view'
-import { into, kin, openFront, type Kin } from './around.ts'
+import { into, kin, openFront, steppedBack, type Kin } from './around.ts'
+import { Field } from './field.ts'
 import { put, type Macros } from './formulas.ts'
 import type { Chip } from './reading.ts'
 
@@ -117,6 +118,8 @@ export class Picture extends WidgetType {
 
 export type Front = { part: 'title' | 'author' | 'date'; from: number; to: number; words: string }
 
+const cards = new WeakMap<HTMLElement, { count: number; now: readonly Front[]; fields: Map<Front['part'], Field> }>()
+
 const NAMES = { title: ['Title', 'Titel'], author: ['Author', 'Autor'], date: ['Date', 'Datum'] } as const
 
 export class FrontCard extends WidgetType {
@@ -135,26 +138,41 @@ export class FrontCard extends WidgetType {
     return 40 + this.fields.length * 36
   }
 
-  private field(view: EditorView, around: Kin, { part, from, to, words }: Front): HTMLElement {
+  private field(view: EditorView, dom: HTMLElement, around: Kin, { part }: Front): HTMLElement {
     const row = made('label', 'rich-front-field')
-    row.append(made('span', '', around.say(NAMES[part])))
-    const input = document.createElement('input')
-    input.className = 'ac-field'
-    input.value = words
-    input.readOnly = !around.mayWrite
-    input.addEventListener('change', () => {
-      const insert = input.value.replace(/[{}]/g, '')
-      if (insert !== words) view.dispatch({ changes: { from, to, insert }, userEvent: 'input' })
+    const field = new Field((insert) => {
+      const now = cards.get(dom)?.now.find((one) => one.part === part)
+      if (now) view.dispatch({ changes: { from: now.from, to: now.to, insert: part === 'author' ? insert.split(/\s*;\s*/).join(' \\and ') : insert } })
     })
-    row.append(input)
+    field.input.className = 'ac-field'
+    field.input.addEventListener('keydown', (event) => steppedBack(view, event))
+    field.input.readOnly = !around.mayWrite
+    cards.get(dom)?.fields.set(part, field)
+    row.append(made('span', '', around.say(NAMES[part])), field.input)
     return row
+  }
+
+  private show(dom: HTMLElement): void {
+    const card = cards.get(dom)
+    if (!card) return
+    card.now = this.fields
+    for (const { part, words } of this.fields) card.fields.get(part)?.show(part === 'author' ? words.split(/\s*\\and\s*/).join('; ') : words)
+  }
+
+  override updateDOM(dom: HTMLElement): boolean {
+    const card = cards.get(dom)
+    if (card?.count !== this.count || card.now.map(({ part }) => part).join() !== this.fields.map(({ part }) => part).join()) return false
+    this.show(dom)
+    return true
   }
 
   override toDOM(view: EditorView): HTMLElement {
     const around = view.state.facet(kin)
     const dom = made('div', 'rich-front')
     if (!around) return dom
-    dom.append(...this.fields.map((one) => this.field(view, around, one)))
+    cards.set(dom, { count: this.count, now: this.fields, fields: new Map() })
+    dom.append(...this.fields.map((one) => this.field(view, dom, around, one)))
+    this.show(dom)
     const more = made('button', 'ac-button ac-quiet', around.say([`Settings of the document, ${this.count} lines`, `Einstellungen des Dokuments, ${this.count} Zeilen`]))
     more.setAttribute('type', 'button')
     more.addEventListener('click', () => (view.dispatch({ selection: { anchor: 0 }, effects: openFront.of(true), scrollIntoView: true }), view.focus()))

@@ -54,6 +54,7 @@ export const en = {
   'bar.auto': 'Typeset by itself',
   'bar.rich': 'Rich view',
   'bar.count': 'Count words',
+  'tool.all': 'Tools for writing',
   'tool.write': 'Write',
   'tool.words': 'Text',
   'tool.insert': 'Insert',

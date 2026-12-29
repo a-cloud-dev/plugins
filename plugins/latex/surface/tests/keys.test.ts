@@ -4,7 +4,7 @@ import { richCommands } from '../rich/keys.ts'
 import { shown } from '../rich/shown.ts'
 import { begun } from './typing.ts'
 
-const around = kin.of({ assets: '', facts: () => [], macros: () => ({}), picture: () => Promise.resolve(null), open: () => undefined, say: ([en]) => en, mayWrite: true })
+const around = kin.of({ assets: '', facts: () => [], macros: () => ({}), picture: () => Promise.resolve(null), open: () => undefined, say: ([en]) => en, mayWrite: true, tongue: '' })
 
 function pressed(source: string, key: 'Enter' | 'Backspace'): string {
   const typing = begun(source, [around, shown])
