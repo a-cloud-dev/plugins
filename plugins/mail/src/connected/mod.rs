@@ -18,7 +18,7 @@ pub use account::{AccountRow, PORT, REACH, rows};
 pub use copies::{Brought, Signs, Window, bring, compare, flags, skip, stumble, tidy};
 pub use folders::{Counted, Laid, Looked, done, lay, look, windows};
 pub use providers::{Known, by_servers};
-pub use queue::{Outcome, Task, claim, hold, settle};
+pub use queue::{Outcome, Task, claim, hold, hurry, settle};
 pub use rest::sweep;
 
 const MARK: &str = "mailbox:";

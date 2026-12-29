@@ -12,7 +12,7 @@ import type { Answer } from '../parts/MessageCard.tsx'
 import { useTeller, type Teller } from '../shared/act.ts'
 import { addressTitle, fill, headline } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { mailPath, setupPath } from '../shared/paths.ts'
+import { boxOf, mailPath, setupPath, stayIn } from '../shared/paths.ts'
 import { placeName } from '../shared/places.ts'
 import { NOTHING } from '../shared/query.ts'
 import type { Act, Conditions, Mail as View, Message } from '../shared/types.ts'
@@ -51,7 +51,7 @@ function useOpening(view: View, box: Mailbox, compose: Compose, opener: Opener, 
   const { place } = box.where
   const [seen, setSeen] = useState<string[]>([])
   const openRow = (id: string) => {
-    if (place === 'drafts') return void opener.resume(frame, box.rows.find((row) => row.id === id)?.message ?? id)
+    if (place === 'drafts' && boxOf(frame.person) === '') return void opener.resume(frame, box.rows.find((row) => row.id === id)?.message ?? id)
     if (place === 'scheduled') return void unplan(id)
     box.open(id)
   }
@@ -65,6 +65,7 @@ function useOpening(view: View, box: Mailbox, compose: Compose, opener: Opener, 
   const answer = (kind: Answer, message?: Message) => {
     const to = message ?? newest
     if (!open) return
+    if (boxOf(frame.person) !== '') return teller.say(t('box.silent'))
     if (!hasAddress(frame)) return teller.say(t('address.none'))
     if (!to || to.leaving) return teller.say(t('leaving.answer'))
     if (kind === 'edit') void opener.resume(frame, to.id)
@@ -74,6 +75,7 @@ function useOpening(view: View, box: Mailbox, compose: Compose, opener: Opener, 
 }
 
 export function Mail(view: View) {
+  const isConnected = stayIn(view.frame.person) !== ''
   const t = useT()
   const { frame, open } = view
   const teller = useTeller()
@@ -103,9 +105,9 @@ export function Mail(view: View) {
   const starred = open ? open.messages.some((message) => message.starred) : touched.every((row) => row.starred)
   const unread = touched.some((row) => row.unread)
   const muted = open ? open.muted : touched.some((row) => row.muted)
-  const keys = useKeys({ view, box, onCompose: () => opener.begin(frame), teller, listed, starred, muted, run, ask, answer: menu.reply, openRow })
+  const onCompose = !isConnected && hasAddress(frame) ? () => opener.begin(frame) : undefined
+  const keys = useKeys({ view, box, onCompose: onCompose ?? (() => teller.say(t('box.silent'))), teller, listed, starred, muted, run, ask, answer: menu.reply, openRow })
 
-  const onCompose = hasAddress(frame) ? () => opener.begin(frame) : undefined
   const search = useSearch(box.where, view.searched, onCompose)
   const here = mailPath(box.where, { open: open?.id ?? '' })
   const deeds = { frame, place: open?.away ?? (view.query === '' ? place : 'all'), asked, ask, run }
@@ -121,7 +123,7 @@ export function Mail(view: View) {
     </Stack>
   )
   const { writing } = compose
-  const isBare = !hasAddress(frame) && open === null && box.rows.length === 0
+  const isBare = !isConnected && !hasAddress(frame) && open === null && box.rows.length === 0
   const isBeside = !narrow && open !== null && writing !== null && writing.below.talk === open.id && open.messages.some((message) => !message.draft)
   const toWindow = useInline({ frame, compose, windows, isBeside, open: open?.id ?? '', refresh: box.refresh })
   const written = isBeside ? { after: writing.below.message, drafts: [writing.draft, writing.below.draft], node: <ComposeBelow frame={frame} compose={compose} teller={teller} onLeave={toWindow} /> } : null
@@ -129,7 +131,7 @@ export function Mail(view: View) {
 
   return (
     <Frame title={title} isOwn={isAlone} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={narrow && isAlone ? undefined : onCompose} search={isBare ? undefined : search.told}>
-      {hasAddress(frame) ? null : <NoAddress hasMail={!isBare} />}
+      {isConnected || hasAddress(frame) ? null : <NoAddress hasMail={!isBare} />}
       {narrow && open ? <AppHeader title={headline(open.subject) || t('subject.none')} back={view.query === '' ? placeName(t, frame, place) : t('search.results')} onBack={box.close} /> : null}
       {isBare ? null : isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
       {search.opened ? <SearchOptions {...search.opened} onClose={search.close} onFind={search.find} onFilter={(conditions) => (search.close(), setFilter(conditions))} /> : null}
@@ -165,7 +167,7 @@ function Nothing({ view, onSearch }: { view: View; onSearch: (() => void) | unde
     )
   }
   if (unread) return <Empty title={t('empty.unread')} icon="check" />
-  if (kind === 'inbox' && view.frame.folders.every((one) => one.total === 0)) {
+  if (kind === 'inbox' && boxOf(view.frame.person) === '' && view.frame.folders.every((one) => one.total === 0)) {
     return (
       <Empty title={t('empty.fresh')} body={fill(t('empty.fresh.body'), { address: addressTitle(ownAddress(view.frame)) })} icon="inbox">
         <Button onPress={() => void visit('get', setupPath('import'))}>{t('empty.fresh.do')}</Button>

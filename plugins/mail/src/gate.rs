@@ -45,7 +45,7 @@ pub mod ports {
         self, At, Brought, Counted, Laid, Looked, Outcome, Signs, Task, Window,
     };
     use crate::farewell::{self, Goodbye};
-    use crate::foreign::Folder;
+    use crate::foreign::FarPlace;
     use crate::hall::{Hall, Place};
     use crate::imap;
     use crate::office::{self, Receiving, errands};
@@ -254,7 +254,7 @@ pub mod ports {
     }
 
     #[step]
-    pub fn lay(id: i64, round: i64, folders: Vec<Folder>) -> Result<Vec<Laid>> {
+    pub fn lay(id: i64, round: i64, folders: Vec<FarPlace>) -> Result<Vec<Laid>> {
         connected::lay(id, round, folders)
     }
 

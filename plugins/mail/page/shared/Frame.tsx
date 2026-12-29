@@ -3,8 +3,8 @@ import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
 import { TOAST_SECONDS, type Teller } from './act.ts'
-import { count, fill, headline } from './format.ts'
-import { placePath, setupPath } from './paths.ts'
+import { addressTitle, count, fill, headline } from './format.ts'
+import { boxOf, boxPath, placePath, setupPath } from './paths.ts'
 import type { Search } from '../state/useSearch.ts'
 import { isInbox } from '../state/deeds.ts'
 import { placeName, SPOTS } from './places.ts'
@@ -53,11 +53,23 @@ function Labels({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onNe
   )
 }
 
+function Mailboxes({ frame }: Pick<Props, 'frame'>) {
+  const t = useT()
+  if (frame.mailboxes.length === 0) return null
+  return (
+    <NavSection title={t('nav.mailboxes')}>
+      {frame.mailboxes.map(({ id, address, unread }) => (
+        <NavItem key={id ?? 0} label={id === null ? t('box.own') : addressTitle(address)} count={unread || undefined} strong={unread > 0} icon={id === null ? 'user' : 'inbox'} to={boxPath(id)} active={String(id ?? '') === boxOf(frame.person)} />
+      ))}
+    </NavSection>
+  )
+}
+
 function Folders({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onNew: () => void }) {
   const t = useT()
   const icon: IconName = 'folder'
   return (
-    <NavSection title={t('nav.folders')} action={t('folder.new')} onAction={onNew}>
+    <NavSection title={t('nav.folders')} {...(boxOf(frame.person) === '' && { action: t('folder.new'), onAction: onNew })}>
       {frame.folders
         .filter((folder) => folder.kind === 'folder')
         .map((folder) => (
@@ -70,8 +82,17 @@ function Folders({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onN
 function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller'>) {
   const t = useT()
   const visit = useGoing()
+  const far = frame.mailboxes.find(({ id }) => id !== null && String(id) === boxOf(frame.person))
   return (
     <>
+      {far?.trouble === 'refused' ? (
+        <Callout tone="warning" title={fill(t('box.refused'), { address: addressTitle(far.address) })}>
+          <Row gap={2}>
+            <Button onPress={() => void visit('get', setupPath('accounts'))}>{t('box.enter')}</Button>
+          </Row>
+        </Callout>
+      ) : null}
+      {far && !far.copied && far.trouble === '' ? <Text tone="muted" size="small">{t('box.coming')}</Text> : null}
       {frame.away ? (
         <Callout tone="info" title={t('away.on')}>
           <Row gap={2}>
@@ -120,6 +141,7 @@ export function Frame({ title, isOwn, frame, place, here, teller, onCompose, sea
   return (
     <Page title={title} heading={isOwn ? 'content' : undefined} tabTitle={place === 'inbox' && unread > 0 ? `${title} (${count(t, unread)})` : title} settings={setupPath('general')} {...search}>
       {onCompose ? <NavAction label={t('compose')} icon="edit" onPress={onCompose} /> : null}
+      <Mailboxes frame={frame} />
       <Spots frame={frame} place={place} />
       <Labels frame={frame} place={place} onNew={() => setAsked('label')} />
       <Folders frame={frame} place={place} onNew={() => setAsked('folder')} />

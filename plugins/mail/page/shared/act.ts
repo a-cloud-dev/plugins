@@ -1,5 +1,6 @@
 import { useCall, useEffect, useRef, useShared, useState, useT, type Json } from '@a-cloud/ui'
 import { fill } from './format.ts'
+import { boxed, shownBox } from './paths.ts'
 import { isLost, useGoing } from './visit.ts'
 
 type Method = Parameters<ReturnType<typeof useGoing>>[0]
@@ -83,6 +84,7 @@ export function useTeller(): Teller {
   const add = (more: string) => say((told) => (told === '' ? more : `${told.replace(/\.$/, '')}. ${more}`))
   const { undo, offer, takeBack } = useUndo(say)
   const [busy, setBusy] = useState(0)
+  const box = shownBox()
 
   const refused = (errors: Record<string, string>): boolean => {
     const [failure] = Object.entries(errors)
@@ -95,7 +97,7 @@ export function useTeller(): Teller {
   const ask: Teller['ask'] = async (method, path, data, options) => {
     setBusy((held) => held + 1)
     say('')
-    const answer = await call(method, path, data, options)
+    const answer = await call(method, boxed(path, box), data, options)
     setBusy((held) => held - 1)
     return refused(answer.errors) ? null : ((answer.data ?? true) as never)
   }

@@ -4,12 +4,12 @@ mod handlers {
     use acloud::prelude::*;
 
     use crate::category;
+    use crate::connected;
     use crate::conversation;
     use crate::deeds::{self, Deed, Doer};
     use crate::everything;
     use crate::frame;
     use crate::handed;
-    use crate::hooks::boxes;
     use crate::index;
     use crate::inputs::*;
     use crate::invitation;
@@ -44,6 +44,7 @@ mod handlers {
     #[get("/")]
     fn mail(whose: Query<Whose>, query: Query<MailQuery>) -> Result<Answer> {
         let _owner = whose.owner()?;
+        connected::hurry(&acloud::me()?.id)?;
         let me = Me::load()?;
         mailbox::on_behalf_of(&me.id, || drawn(&me, &query))
     }
@@ -96,7 +97,7 @@ mod handlers {
             compose: query.compose.clone(),
         };
         let answer = handed::give(show(&view)?, &files);
-        Ok(answer.watch(boxes(&me.id), &["frame", "tabs", "list", "open"]))
+        frame::watched(answer, me, &["frame", "tabs", "list", "open"])
     }
 
     #[get("/more")]
@@ -197,10 +198,10 @@ mod handlers {
 
     #[get("/original/{id}")]
     fn original(whose: Query<Whose>, id: String) -> Result<Answer> {
-        let _owner = whose.owner()?;
+        let owner = whose.owner()?;
         let letter = mailbox::letter(&id)?;
         let source = mailbox::source(&id)?;
-        let view = Original::read(letter, &source)?;
+        let view = Original::read(owner.id.clone(), letter, &source)?;
         Ok(show(&view)?.file("source", &source, Presentation::Download))
     }
 }

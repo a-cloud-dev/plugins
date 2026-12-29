@@ -1,6 +1,7 @@
 import { Button, Callout, IconButton, Row, Spacer, Stack, Tag, Text, TitleField, useCall, useEffect, useState, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
+import { boxed, boxOf, mailPath } from '../shared/paths.ts'
 import { UndoLine } from '../shared/Frame.tsx'
 import { colourOf } from '../shared/colours.ts'
 import { addressTitle, fill, headline, many, soon } from '../shared/format.ts'
@@ -46,7 +47,7 @@ function useOpened(open: Conversation, box: Mailbox) {
   const newest = open.messages.at(-1)?.id
   useEffect(() => {
     if (!unread) return
-    void call('post', post('/do'), { act: 'read', talks: [open.id] }).then(() => box.show(shownIds(open), open.with_files ? '1' : ''))
+    void call('post', boxed(post('/do')), { act: 'read', talks: [open.id] }).then(() => box.show(shownIds(open), open.with_files ? '1' : ''))
   }, [open.id, newest])
   const files = open.messages.some((message) => (message.body?.files.length ?? 0) > 0)
   useEffect(() => {
@@ -65,9 +66,9 @@ function useActs({ open, box, teller, onFilter }: Pick<Props, 'open' | 'box' | '
     const { address } = message.from
     if (act === 'star') return void one(message, message.starred ? 'unstar' : 'star')
     if (act === 'unread' || act === 'trash' || act === 'delete') return void one(message, act)
-    if (act === 'original') return void visit('get', get(`/original/${message.id}`))
+    if (act === 'original') return void visit('get', boxed(get(`/original/${message.id}`)))
     if (act === 'filter') return onFilter(address)
-    if (act === 'search') return void visit('get', `/?q=${encodeURIComponent(`from:${address}`)}`)
+    if (act === 'search') return void visit('get', mailPath({ place: 'inbox', query: `from:${address}`, unread: false }))
     if (act === 'left') return void box.refresh()
     const on = act === 'block'
     void teller.ask('post', post('/block'), { address, on }).then((done) => {
@@ -126,6 +127,7 @@ export function ConversationView(props: Props) {
   const isOpen = (message: Message) => !message.draft && !shut.includes(message.id) && (message.body !== null || message.id === last)
   const runs = runsOf(messages, isOpen)
   const acted = useActs({ open, box, teller, onFilter })
+  const isWritable = boxOf(frame.person) === ''
   const own = frame.identities.map((one) => one.address.toLowerCase())
   const show = (id: string) => {
     const message = messages.find((one) => one.id === id)
@@ -148,7 +150,7 @@ export function ConversationView(props: Props) {
         const answering = written !== null && after === first.id
         return (
           <Stack key={first.id} gap={4}>
-            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} onNeed={(file) => void box.show(shownIds(open), file)} marked={marked.text} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
+            <MessageCard isWritable={isWritable} allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} onNeed={(file) => void box.show(shownIds(open), file)} marked={marked.text} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
             {answering ? <Inset narrow={narrow}>{written.node}</Inset> : null}
           </Stack>
         )

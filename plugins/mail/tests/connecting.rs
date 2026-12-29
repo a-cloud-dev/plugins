@@ -109,7 +109,7 @@ fn a_known_provider_needs_only_the_password() {
 
     assert_eq!(state(&mut post), is("on", ""));
     let frame = post.page("/")["frame"].clone();
-    assert_eq!(frame["mailboxes"][0]["address"], "ada@web.de");
+    assert_eq!(frame["mailboxes"][1]["address"], "ada@web.de");
     post.whose = Some(id);
     assert_eq!(
         post.page("/")["frame"]["identities"][0]["address"],
@@ -351,7 +351,7 @@ fn a_mailbox_that_was_switched_off_is_not_shown_and_not_asked() {
     assert!(matches!(post.get(&format!("/?box={id}")), Answer::NotFound));
     allow(&mut post, "own");
     assert_eq!(
-        post.page("/")["frame"]["mailboxes"][0]["address"],
+        post.page("/")["frame"]["mailboxes"][1]["address"],
         "ada@web.de"
     );
 }

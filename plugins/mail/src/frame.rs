@@ -1,7 +1,9 @@
+use acloud::pages::Answer;
 use acloud::prelude::*;
 
 use crate::connected;
 use crate::forwarding;
+use crate::hooks::boxes;
 use crate::labels;
 use crate::listing::Sight;
 use crate::mailbox::{self, Absence, Folders};
@@ -20,16 +22,38 @@ fn is_away(absence: &Absence) -> bool {
 }
 
 fn mailboxes() -> Result<Vec<MailboxRow>> {
-    let open = connected::open(&acloud::me()?.id)?.into_iter();
-    let rows = open.map(|row| {
+    let person = acloud::me()?.id;
+    let open = connected::open(&person)?;
+    if open.is_empty() {
+        return Ok(Vec::new());
+    }
+    let own = MailboxRow {
+        id: None,
+        address: String::new(),
+        trouble: String::new(),
+        copied: true,
+        unread: store::waiting(&person)?,
+    };
+    let others = open.into_iter().map(|row| {
         Ok(MailboxRow {
             unread: store::waiting(&connected::owner(row.id))?,
-            id: row.id,
+            id: Some(row.id),
             address: row.address,
             trouble: row.trouble,
+            copied: row.copied,
         })
     });
-    rows.collect()
+    [Ok(own)].into_iter().chain(others).collect()
+}
+
+pub fn watched(answer: Answer, me: &Me, props: &[&str]) -> Result<Answer> {
+    let person = acloud::me()?.id;
+    let mut others = connected::owners(&person)?;
+    others.push(person);
+    others.retain(|one| *one != me.id);
+    let answer = answer.watch(boxes(&me.id), props);
+    let more = others.iter();
+    Ok(more.fold(answer, |answer, one| answer.watch(boxes(one), &["frame"])))
 }
 
 pub fn load(

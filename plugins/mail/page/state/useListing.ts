@@ -1,5 +1,5 @@
 import { useCall, useEffect, useRef, useShared } from '@a-cloud/ui'
-import { morePath, type Where } from '../shared/paths.ts'
+import { mailPath, morePath, type Where } from '../shared/paths.ts'
 import type { Listing, Mail, Row } from '../shared/types.ts'
 import type { Change } from './deeds.ts'
 
@@ -24,7 +24,7 @@ export const answered = (held: Kept, key: string, after: string, found: Row[]): 
 export function useListing(view: Mail, where: Where) {
   const call = useCall()
   const { list, open } = view
-  const key = `${where.place} ${where.query} ${where.unread}`
+  const key = mailPath(where)
   const blank: Kept = { key, pages: [], changes: {}, stand: null }
   const [stored, store] = useShared<Kept>('list.kept', blank)
   const loading = useRef(false)

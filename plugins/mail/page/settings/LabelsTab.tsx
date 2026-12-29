@@ -5,6 +5,7 @@ import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill, many } from '../shared/format.ts'
+import { boxOf } from '../shared/paths.ts'
 import type { Folder, LabelRow } from '../shared/types.ts'
 import type { TabProps } from './tab.ts'
 
@@ -13,7 +14,8 @@ type Asked = { kind: 'label' | 'folder'; label?: LabelRow; folder?: Folder; remo
 export function LabelsTab({ view, teller, here }: TabProps) {
   const t = useT()
   const [asked, setAsked] = useState<Asked>(null)
-  const { labels, folders } = view.frame
+  const { labels, folders, person } = view.frame
+  const isConnected = boxOf(person) !== ''
   const own = folders.filter((folder) => folder.kind === 'folder')
   const actions = [
     { id: 'edit', icon: 'edit' as const, label: t('edit') },
@@ -30,13 +32,13 @@ export function LabelsTab({ view, teller, here }: TabProps) {
         </List>
         <Button variant="outlined" onPress={() => setAsked({ kind: 'label' })}>{t('label.new')}</Button>
       </Section>
-      <Section title={t('nav.folders')} hint={t('folder.why')}>
+      <Section title={t('nav.folders')} hint={t(isConnected ? 'box.folders' : 'folder.why')}>
         <List empty={t('folder.none')}>
           {own.map((folder) => (
-            <ListItem key={folder.id} title={folder.name} meta={many(t, 'messages', folder.total)} leading={[{ kind: 'icon', icon: 'folder', label: t('nav.folders') }]} actions={actions} onAction={(id) => setAsked({ kind: 'folder', folder, removing: id === 'remove' })} />
+            <ListItem key={folder.id} title={folder.name} meta={many(t, 'messages', folder.total)} leading={[{ kind: 'icon', icon: 'folder', label: t('nav.folders') }]} actions={isConnected ? [] : actions} onAction={(id) => setAsked({ kind: 'folder', folder, removing: id === 'remove' })} />
           ))}
         </List>
-        <Button variant="outlined" onPress={() => setAsked({ kind: 'folder' })}>{t('folder.new')}</Button>
+        {isConnected ? null : <Button variant="outlined" onPress={() => setAsked({ kind: 'folder' })}>{t('folder.new')}</Button>}
       </Section>
       {asked?.kind === 'label' && !asked.removing ? <LabelDialog label={asked.label} labels={labels} here={here} teller={teller} onClose={close} /> : null}
       {asked?.kind === 'folder' && !asked.removing ? <FolderDialog folder={asked.folder} here={here} teller={teller} onClose={close} /> : null}

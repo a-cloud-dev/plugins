@@ -69,7 +69,7 @@ test.each<[string, () => Promise<unknown>]>([
     if (!ask) throw new Error('nothing to leave with')
     await settings.press(ask)
   }],
-  ['the original', () => page('Original', { subject: LONG, from: stranger, to: crowd, at: '2026-12-23T08:00:00Z', text: LONG, cut: false, file: 'original', checks: [], facts: [], message: 'm5', talk: '5' })],
+  ['the original', () => page('Original', { person: '1', subject: LONG, from: stranger, to: crowd, at: '2026-12-23T08:00:00Z', text: LONG, cut: false, file: 'original', checks: [], facts: [], message: 'm5', talk: '5' })],
 ])('the longest a sender can choose never stops %s', async (_, run) => {
   await expect(run()).resolves.not.toThrow()
 })

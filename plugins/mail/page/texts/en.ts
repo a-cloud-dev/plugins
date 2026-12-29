@@ -1,9 +1,11 @@
+import { boxesEn } from './boxes.en.ts'
 import { actsEn, settingsEn } from './more.en.ts'
 
 export const en = {
   locale: 'en',
   ...actsEn,
   ...settingsEn,
+  ...boxesEn,
   me: 'me',
   'me.to': 'me',
   to: 'To',

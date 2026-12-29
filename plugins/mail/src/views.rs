@@ -34,9 +34,10 @@ pub struct Frame {
 
 #[data]
 pub struct MailboxRow {
-    pub id: Id,
+    pub id: Option<Id>,
     pub address: String,
     pub trouble: String,
+    pub copied: bool,
     pub unread: u32,
 }
 
@@ -72,6 +73,7 @@ const SHOWN_BYTES: u64 = 180 * 1024;
 
 #[acloud::view]
 pub struct Original {
+    pub person: String,
     pub id: String,
     pub talk: String,
     pub subject: String,
@@ -83,9 +85,10 @@ pub struct Original {
 }
 
 impl Original {
-    pub fn read(letter: Letter, source: &Blob) -> Result<Self> {
+    pub fn read(person: String, letter: Letter, source: &Blob) -> Result<Self> {
         let bytes = source.read(0, SHOWN_BYTES as u32)?;
         Ok(Self {
+            person,
             id: letter.head.id,
             talk: letter.head.talk,
             subject: letter.head.subject,

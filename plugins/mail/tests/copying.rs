@@ -285,3 +285,56 @@ fn folders_of_a_connected_mailbox_are_not_changed_here() {
     refused(post.delete(&path));
     assert!(matches!(post.get("/"), Answer::Page(_)));
 }
+
+#[test]
+fn opening_mail_looks_for_new_mail_at_once() {
+    let (mut post, mut provider) = Provider::start(|program| {
+        program.append("INBOX", "()", PLAIN);
+    });
+    provider.pass(&mut post);
+    let rows = post.page("/")["frame"]["mailboxes"].clone();
+    assert_eq!(rows[0]["id"], Value::Null);
+    assert_eq!(
+        (&rows[1]["unread"], &rows[1]["copied"]),
+        (&json!(1), &json!(true))
+    );
+    assert!(!provider.visited());
+
+    let earlier = "UPDATE connected SET fetched_at = now() - interval '2 minutes'";
+    post.app.run(|| statement(earlier).execute()).unwrap();
+    provider.program.append("INBOX", "()", &mail("Fresh"));
+    post.whose = None;
+    post.page("/");
+    provider.pass(&mut post);
+    post.whose = Some(provider.id);
+    assert_eq!(sorted(&mut post, "/"), ["Boat", "Fresh"]);
+}
+
+#[test]
+fn opening_mail_does_not_disturb_a_copy_that_runs() {
+    let (mut post, mut provider) = Provider::start(|program| {
+        program.append("INBOX", "()", PLAIN);
+    });
+    let mut both = provider.meet(&mut post);
+    provider.carry(&mut both, 6);
+    let earlier = "UPDATE connected SET fetched_at = now() - interval '2 minutes'";
+    post.app.run(|| statement(earlier).execute()).unwrap();
+    post.page("/");
+    assert!(!provider.visited());
+    provider.carry(&mut both, 100_000);
+    assert_eq!(post.subjects("/"), ["Boat"]);
+}
+
+#[test]
+fn the_source_of_a_mail_names_its_mailbox() {
+    let (mut post, mut provider) = Provider::start(|program| {
+        program.append("INBOX", "()", PLAIN);
+    });
+    provider.pass(&mut post);
+    let id = post.row("/", "Boat")["message"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let original = post.page(&format!("/original/{id}"));
+    assert_eq!(original["person"], provider.owner());
+}

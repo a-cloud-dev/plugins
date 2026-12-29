@@ -54,7 +54,7 @@ const NAMED: [(&str, &[&str]); 5] = [
 
 #[acloud::prelude::data]
 #[derive(Debug, PartialEq, Eq)]
-pub struct Folder {
+pub struct FarPlace {
     pub far: String,
     pub name: String,
     pub kind: String,
@@ -149,7 +149,7 @@ fn apart(name: &str, taken: &mut HashSet<String>) -> String {
     free.unwrap_or_default()
 }
 
-pub fn sorted(found: &ImapMailboxListing) -> Vec<Folder> {
+pub fn sorted(found: &ImapMailboxListing) -> Vec<FarPlace> {
     let all = listed(found);
     let kinds = chosen(&all);
     let first = ["inbox", "drafts", "sent", "archive", "junk", "trash"];
@@ -163,13 +163,13 @@ pub fn sorted(found: &ImapMailboxListing) -> Vec<Folder> {
             Some(_) => one.name,
             None => apart(&one.name, &mut taken),
         };
-        Some(Folder {
+        Some(FarPlace {
             far: one.far,
             name,
             kind: kind.unwrap_or(OWN).to_owned(),
         })
     });
-    let mut folders: Vec<Folder> = folders.collect();
+    let mut folders: Vec<FarPlace> = folders.collect();
     folders.sort_by_key(|one| ORDER.iter().position(|kind| *kind == one.kind));
     folders.truncate(MOST);
     folders

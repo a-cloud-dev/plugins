@@ -3,7 +3,7 @@ use acloud::prelude::*;
 
 use super::queue::hold;
 use super::{At, owner};
-use crate::foreign::Folder;
+use crate::foreign::FarPlace;
 use crate::store::{self, INBOX, OWN, Turn};
 use crate::tables::{FarFolder, NewFarFolder};
 
@@ -50,7 +50,7 @@ fn made(person: &str, name: &str) -> Result<i64> {
     Err(Error::conflict("too many folders have this name"))
 }
 
-pub fn lay(id: i64, round: i64, folders: Vec<Folder>) -> Result<Vec<Laid>> {
+pub fn lay(id: i64, round: i64, folders: Vec<FarPlace>) -> Result<Vec<Laid>> {
     let person = owner(hold(id, round)?.id);
     if !folders.iter().any(|one| one.kind == INBOX) {
         return Err(Error::invalid("a mailbox without an inbox"));

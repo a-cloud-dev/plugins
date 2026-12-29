@@ -65,6 +65,22 @@ pub fn claim() -> Result<Option<Task>> {
     }))
 }
 
+pub fn hurry(person: &str) -> Result<()> {
+    let hurried = statement(
+        "UPDATE connected SET due_at = now() WHERE person = $1 AND state = 'on' AND trouble = ''
+           AND due_at > now() AND due_at <= now() + $2 * interval '1 second'
+           AND fetched_at < now() - $3 * interval '1 second'",
+    )
+    .bind(person.to_owned())
+    .bind(PAUSE)
+    .bind(SOON)
+    .execute()?;
+    match hurried > 0 && is_allowed()? {
+        true => crate::gate::call_the_fetchers(),
+        false => Ok(()),
+    }
+}
+
 pub fn hold(id: i64, round: i64) -> Result<Connected> {
     let held = statement(
         "UPDATE connected SET due_at = now() + interval '10 minutes'

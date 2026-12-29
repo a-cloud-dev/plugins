@@ -17,7 +17,7 @@ use io_imap::types::mailbox::{ListMailbox, Mailbox};
 use io_imap::types::search::SearchKey;
 
 use super::Broken;
-use super::folders::{Folder, sorted};
+use super::folders::{FarPlace, sorted};
 use crate::smtp;
 use crate::wire::{Next, Stream, Way};
 
@@ -90,7 +90,7 @@ impl<W: Way> Reader<W> {
         }
     }
 
-    pub async fn folders(&mut self) -> Result<Vec<Folder>, Broken> {
+    pub async fn folders(&mut self) -> Result<Vec<FarPlace>, Broken> {
         let root = Mailbox::try_from(String::new()).map_err(|_| Broken::Odd)?;
         let every = ListMailbox::try_from("*").map_err(|_| Broken::Odd)?;
         let found = self.run(ImapMailboxList::new(root, every)).await?.data;

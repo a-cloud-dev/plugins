@@ -54,7 +54,8 @@ pub mod handlers {
                 _ => Vec::new(),
             },
         })?;
-        Ok(page.watch(boxes(&me.id), &["frame", "imports"]))
+        let page = frame::watched(page, me, &["frame", "imports"])?;
+        Ok(page.watch(boxes(&acloud::me()?.id), &["accounts"]))
     }
 
     #[put("/prefs")]
