@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest'
 import { guardedCall, sealedCall } from '../surface/sealed/calls.ts'
-import { remembers } from '../surface/sealed/desk.ts'
+import { remembers } from '../surface/sealed/remembering.ts'
 import type { SurfaceStore } from '../surface/sealed/shelf.ts'
 import { NOTHING, type Answer } from '../surface/talk/link.ts'
 
 function onDevice(): SurfaceStore {
   const held = new Map<string, Uint8Array>()
   return {
-    get: async (names) => names.map((name) => held.get(name)),
+    get: async (names) => [...names].map((name) => held.get(name)),
     keys: async (prefix = '') => [...held.keys()].filter((name) => name.startsWith(prefix)),
     change: async ({ put = {}, delete: gone = [] }) => {
       for (const [name, value] of put instanceof Map ? put : Object.entries(put)) held.set(name, value)
@@ -15,6 +15,7 @@ function onDevice(): SurfaceStore {
     },
     lock: async (_, work) => work(),
     clear: async () => held.clear(),
+    beforeSignOut: async () => undefined,
   }
 }
 

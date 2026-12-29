@@ -12,7 +12,9 @@ macro_rules! entry {
     () => {
         r#"jsonb_build_object('id', s."event", 'room', s."room", 'person', s."person",
             'kind', CASE WHEN s."emote" THEN 'emote' ELSE s."kind" END, 'whom', s."whom",
-            'text', s."text", 'file', s."file", 'edited', s."edited", 'redacted', s."redacted",
+            'text', s."text", 'file', coalesce(s."file", (SELECT b."file" FROM "brought" b
+                WHERE b."event" = s."event" AND s."kind" = 'encrypted' AND NOT s."redacted"
+                ORDER BY (b."file" ->> 'size')::bigint DESC NULLS LAST LIMIT 1)), 'edited', s."edited", 'redacted', s."redacted",
             'thread', s."root", 'reply_to', s."quoted", 'replies', s."replies",
             'key', CASE WHEN s."person" = $1 THEN s."key" END,
             'to_me', EXISTS (SELECT 1 FROM "mention" n WHERE n."event" = s."event" AND n."person" = $1),
@@ -268,8 +270,10 @@ pub fn blobs(ids: Vec<String>) -> Result<Vec<Blob>> {
         return Ok(Vec::new());
     }
     let found: Vec<(String, Json<Blob>)> = acloud::db::statement(
-        r#"SELECT DISTINCT ON ("blob") "blob", "file" FROM "said"
-            WHERE "blob" = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)))"#,
+        r#"SELECT DISTINCT ON (f."blob") f."blob", f."file" FROM (
+                SELECT "blob", "file" FROM "said" UNION ALL
+                SELECT "blob", "file" FROM "brought" WHERE "event" IS NOT NULL AND "file" IS NOT NULL
+            ) f WHERE f."blob" = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)))"#,
     )
     .bind(Json(ids))
     .rows()?;

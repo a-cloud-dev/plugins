@@ -1,6 +1,7 @@
 import type { Answer, Link, TalkData } from '../talk/link.ts'
 import { changeOf, wordsOf } from './content.ts'
-import { remembered, type Hall, type SealedDesk } from './desk.ts'
+import type { Hall, SealedDesk } from './desk.ts'
+import { remembered } from './remembering.ts'
 import { codeOf, keep, type SurfaceStore } from './shelf.ts'
 
 export type Draft = { text: string; goes: boolean }
@@ -26,18 +27,20 @@ export function guardedCall(call: Link['call'], store: SurfaceStore, room: strin
   }
 }
 
-type Around = { call: Link['call']; desk: SealedDesk | null; store: SurfaceStore | null; data: TalkData; hall: Hall | null; t: Link['t'] }
+type Around = { call: Link['call']; desk: SealedDesk | null; store: SurfaceStore; data: TalkData; hall: Hall | null; t: Link['t'] }
 
 export function sealedCall({ call, desk, store, data, hall, t }: Around): Link['call'] {
   const at = `/c/${data.room}/`
-  const sends = async (does: string, { text = '', quote = null, key = '', event = '' }: Input): Promise<Answer> => {
-    if (desk === null || store === null || hall === null) return answered(false, t('sealed.why.library'))
+  const sends = async (does: string, { text = '', quote = null, key = '', event = '' }: Input, files: string[]): Promise<Answer> => {
+    if (desk === null || hall === null) return answered(false, t('sealed.why.library'))
     if (does === 'draft') {
       await keep(store, draftAt(data.room), text === '' ? null : { text, goes: false })
       return answered(true, '')
     }
     if (text.startsWith('/')) return answered(false, t('sealed.noCommand'))
-    const said = await desk.says(hall, does === 'edit' ? changeOf(text, event) : wordsOf(text, quote), key)
+    let said = ''
+    for (const [at, id] of files.entries()) said = await desk.givesFile(hall, id, text === '' && at === files.length - 1 ? key : `${key}-${at}`)
+    if (text !== '' || files.length === 0) said = await desk.says(hall, does === 'edit' ? changeOf(text, event) : wordsOf(text, quote), key)
     if (does === 'say') await keep(store, draftAt(data.room), null)
     return answered(true, '', said)
   }
@@ -45,7 +48,7 @@ export function sealedCall({ call, desk, store, data, hall, t }: Around): Link['
     if (OPEN.has(path)) return answered(false, t('sealed.noCommand'))
     if (!path.startsWith(at) || !WORDS.test(path)) return call(path, input, files)
     const does = path.slice(at.length)
-    if (files.length > 0 || !['say', 'draft', 'edit'].includes(does)) return answered(false, t('sealed.notHere'))
-    return sends(does, input).catch((error: unknown) => answered(false, reasonOf(error, t)))
+    if ((files.length > 0 && does !== 'say') || !['say', 'draft', 'edit'].includes(does)) return answered(false, t('sealed.notHere'))
+    return sends(does, input, files).catch((error: unknown) => answered(false, reasonOf(error, t)))
   }
 }

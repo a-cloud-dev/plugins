@@ -168,9 +168,9 @@ impl Keeping for Desk {
             Carried::Bytes(bytes) => acloud::blobs::store(name, media_type, bytes),
             Carried::Stored(id) => acloud::blobs::get(id),
         };
-        let id = blob.told()?.id;
-        keeping::bring(&self.caller.id, &id).told()?;
-        Ok(id)
+        let blob = blob.told()?;
+        keeping::bring(&self.caller.id, &blob).told()?;
+        Ok(blob.id)
     }
 
     fn file(&self, id: &str) -> Answered<(File, Carried)> {

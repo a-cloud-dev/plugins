@@ -39,18 +39,25 @@ One change to 37: **no exchange of a password for a token.** Matrix now has OAut
 | Start the library | 20 ms | 42 ms |
 | Seal / open | 0.15 / 0.3 ms | 0.9 / 1.9 ms |
 
-*Tried* in our real surface, in a real a.cloud, two people in Chromium, their requests answered by our real tables: loaded in 35 ms, opened in 20 ms, one message sealed in 1 ms; four times slower 103, 122 and 6 ms. Both read each other after the library was opened anew, and the word nobody else uses is in no request of the page or of the keys. The store was still in memory. Firefox, Safari and a real phone were not tried.
+*Tried* in our real surface, in a real a.cloud, two people in Chromium, their requests answered by our real tables: loaded in 35 ms, opened in 20 ms, one message sealed in 1 ms; four times slower 103, 122 and 6 ms. Both read each other after the library was opened anew, and the word nobody else uses is in no request of the page or of the keys. That was with a store in memory.
+
+*Tried again on 29 December* with `surface.store` of a.cloud `59ca597ca`, one person in Chromium at a desk, the other in Firefox at 390 pixels, and WebKit as a second device: first chat, files, reload, two tabs writing at once, sign-out with and without a recovery key, a second device let in by comparing signs, a device removed, the store emptied, closed and full, Chat brought back to 0.3.8 and forward again, the app removed and installed again. Ten words nobody else uses were searched for in all requests, a whole copy of the database (3,854 tables), 221 stored files and logs: none found. The export of a person's data was not tried. A real phone was not tried.
 
 **What that taught the page:** a message is "from a device nobody vouched for" until we have asked who its sender is; so the page asks for the people of a chat before it opens the first message, or it would mark honest ones. After 100 messages the key of a room changes, so the page prepares before each message, not once.
 
 **F, the store on this device.** `surface.store`: `get` (several names at once), `change` (puts and deletes, all or none), `keys`, with bytes as values, and `lock(name)`, because two tabs are one device. The shell keeps it in IndexedDB under app and person, names it itself, seals each value with a key the browser does not give away, and throws that key away at sign-out. A limit for each app, and an honest answer when the browser has emptied it. No query, no index, no order.
 
-| What ends | What happens to the store, a test for each |
-| --- | --- |
-| Sign-out | emptied; said before, if no recovery key was saved |
-| The session ran out | kept for the same person |
-| The device was ended elsewhere | emptied when the page opens next |
-| Another person in the same browser | never reaches it |
+| What happens | The store | What the person sees in Chat |
+| --- | --- | --- |
+| Sign-out | emptied | before it, if no recovery key was saved: a sentence that says so. After it: enter the key, or use another device |
+| The person ends this sign-in elsewhere | emptied when the page opens next | the same |
+| The person removes this device in Chat | Chat empties it itself | the same |
+| The browser threw it away (`emptied`) | only `clear()` begins anew | "This browser has forgotten your encrypted chats", the messages are still there, one button |
+| `damaged` | taken as lost | the same, with its own reason |
+| Private window, no network at the first use, app switched off (`unavailable`) | closed, not lost | "Your chats are safe", try again; never a new beginning |
+| `full` | nothing is written | Chat first throws its index of words away and tries once more; then it says that nothing was sent |
+| Another person signs in, the session is over (`ended`) | closed | load the page again |
+| An older version of Chat without the store, then the new one | kept | nothing to do |
 
 **What our store taught:** the library saves a new channel and the room key in it in two writes; a tab that closes in between loses the key. So `sealed/` gathers a whole step into one change, and nothing is sent before that is kept. A tab that another one has overtaken writes nothing until it has read again. The tests break a talk of two devices at every single write, before and right after it: nothing lost, no key used twice.
 
@@ -65,6 +72,48 @@ One change to 37: **no exchange of a password for a token.** Matrix now has OAut
 *A port.* Matrix allows one in a name (`host:8443`), and other servers then go straight to that port, for ever. We leave it out: a port belongs to the set-up of today, the name to all keys. Other servers find the cloud under its host at 443 through `/.well-known/matrix/server`; where 443 is taken, an SRV record (`_matrix-fed._tcp`) names any port. Two clouds on one host that differ only in the port would share a name, so they must not both speak to other servers.
 
 If the address changes later, chats, keys and devices go on under the old name. Before other servers are connected, the old host must still answer the well-known request, or the administrator is told that they cannot reach us.
+
+## 3b. What this protects from, and what not
+
+**Protected:** the words, the names and the contents of files in an encrypted chat, against
+- whoever reads the database, the files, the logs or a backup of the server;
+- an administrator who uses what the interface offers, the closed account of the other person included;
+- a server that changes, repeats or swaps messages: they do not open, or are marked;
+- a server that adds a device to a person: it gets no keys, and what it writes is marked;
+- a server that swaps a whole person's keys after the first contact: we ask before the next message goes out;
+- a server that says an encrypted chat is an open one: this browser remembers it and writes nothing there;
+- another person who signs in in the same browser.
+
+**Not protected:**
+- **The page itself comes from the server.** Whoever controls it, or a.cloud, or this app's package, can deliver a page that reads along. Encryption in a web page protects from a curious server, not from a hostile one that is patient. Element X does not have this hole.
+- **The first contact.** The keys of a person are believed the first time they are seen. People cannot yet compare signs with each other, only with their own devices.
+- **A device in foreign hands.** Whoever sits at the unlocked browser reads everything. The store is sealed on the disk with a key that this browser also holds.
+- **The recovery key.** Whoever has it and the sign-in reads all messages so far.
+- **The past, if one key is lost.** A key of a room opens up to 100 messages. With the recovery key saved, all keys of rooms lie sealed on the server.
+- **What the other person does** with what they read.
+
+**What the server sees all the same:** who writes to whom and when; how long a message is, about; which message answers which; reactions; who deleted what; who has read up to where, and who is typing; that there is a file, its size, and when it was fetched; the devices of each person with browser, system and last use; the name and title of the chat as in every other chat. File names, kinds of files, words of drafts and what is searched for it does not see.
+
+**What an encrypted chat cannot do:** calls, polls, the assistant, previews of links, "Later", reminders, forwarding, the search over everything, commands. A file cannot go with the very first message, and a picture opens by saving it, not in the viewer of the page.
+
+### Where a security reader should look first
+
+1. `surface/sealed/calls.ts`: the one gate. Every call of the page with words goes through `sealedCall`; a path that carries words and is missing in `WORDS` would send them open. `guardedCall` is the same gate for a chat the server calls open.
+2. `src/sealing.rs`, `is_open()`: which requests of the Matrix interface the page may make, and `takes_open_text` in `src/actions.rs` with `tests/suite/open_text.rs`: that no program and no page writes open text into an encrypted chat.
+3. `sealed/src/policy.rs`, `company.rs` and `desk.rs`: to whom room keys are given (only devices their person signed), and when an identity counts as new. No cryptography is ours, but this choice is.
+4. `sealed/src/gather.rs`, `shelf.rs` and `surface/sealed/desk.ts`, `steady()`: one step, one write, one lock over all tabs. A key used twice after a broken write would be the worst fault here.
+5. `surface/sealed/recovery.ts`: the order when a recovery key is made, and what the server keeps of it.
+6. `surface/sealed/files.ts`: name and kind come from inside the encryption, the address must be the one the server offered, only PNG, JPEG, GIF and WebP are drawn, all else is only saved.
+7. `surface/sealed/content.ts`: what somebody else wrote decides what is drawn.
+
+### What we are not sure of
+
+- If the store cannot be read (`unavailable`), a chat the server calls open is believed to be open: otherwise nobody in a private window could write in any chat. A hostile server could use that against somebody in a private window.
+- A file is tied to the next encrypted message its sender sends. If a program sends a file at the same moment, the message shows the name without the file. Nothing gets out, but a file can be lost.
+- An older version of Chat that is brought back does not know that a chat was encrypted in this browser. The server still takes only sealed messages there.
+- Sizes are not hidden: a known file can be recognised by its length.
+- We rely on the shell for the store (key, separation of people, emptying) and have not reviewed it.
+- The wasm is built for two platforms with different results; the record covers one of them.
 
 ## 4. Search on the device
 
@@ -83,7 +132,7 @@ So the index is cheap and opening is dear: it runs in a worker, in steps, while 
 
 ## 5. Order of work
 
-1. **Now, without the platform:** the library with a store behind an interface, tested with two devices and a lost one; index and search; keys and sealed messages through our own routes; the walk of the proof. All behind a switch that stays off, as without F every reload would lose the keys.
+1. **Now, without the platform:** the library with a store behind an interface, tested with two devices and a lost one; index and search; keys and sealed messages through our own routes; the walk of the proof. All behind a switch that stays off until the administrator turns it on.
 2. With F: the page as in 3, on a phone too. 3. With A, B, C, E: Element X, then with D Element Web, real programs in one room with us.
 4. Other servers: a design of its own, after the review of 1 to 3.
 

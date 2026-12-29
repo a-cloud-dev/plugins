@@ -161,7 +161,8 @@ function useTalk({ data, act, onWish, onKey, onRelay }: Props): Heard {
     newer: () => void visit('get', pathOf(room.id, { after: newer, list: data.list })),
     newest: () => void visit('get', pathOf(room.id, { list: data.list })),
     file: (said) => {
-      const found = wish('file', [String(said)])
+      const sealed = [...messages, ...(thread?.messages ?? [])].find((one) => one.id === said && one.sealed !== null)
+      const found = sealed ?? wish('file', [String(said)])
       if (found?.file && !found.file.ready) open({ thread: thread?.root, panel, file: found.file.address })
     },
     wish: (said) => {

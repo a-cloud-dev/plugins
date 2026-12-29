@@ -7,7 +7,7 @@ export const lock = {
   'lock.only': 'Only you and {name} can read the messages. They are opened on your devices, and the server never sees the words.',
   'lock.server': 'The server still sees who writes to whom and when, and it sees reactions.',
   'lock.page': 'The server also delivers this page. Whoever controls it could deliver a changed one.',
-  'lock.absent': 'Not possible here: files, calls, the assistant, previews of links, saving for later, reminders and forwarding.',
+  'lock.absent': 'Not possible here: calls, the assistant, previews of links, saving for later, reminders and forwarding.',
   'lock.devices': 'Your devices',
   'lock.here': 'This device',
   'lock.sure': 'Remove {device}?',

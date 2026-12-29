@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import type { MessageView } from './generated.ts'
 import { arrivalsIn } from '../surface/sealed/arrivals.ts'
 import { changeOf, eventOf, readable, wordsOf } from '../surface/sealed/content.ts'
+import { contentOf } from '../surface/sealed/files.ts'
 import type { Opened } from '../surface/sealed/keys.ts'
 
 const message = (id: string, more: Partial<MessageView> = {}): MessageView => ({
@@ -44,4 +45,13 @@ test('only a device that comes later is told, and only once its person vouched f
   const later = arrivalsIn(first, standing('A', 'B', 'C'), 'tuesday')
   expect(later.filter((one) => one.at !== null)).toEqual([{ person: '@ben:x', device: 'B', at: 'tuesday' }])
   expect(arrivalsIn(later, standing('A', 'B'), 'friday')).toBe(later)
+})
+
+test('a file carries its name inside the encryption and nothing for the server', () => {
+  const sent = { address: 'b7', name: 'sealed', media_type: 'application/octet-stream', size: 9, ready: true }
+  const attachment = { name: 'Harbour plan.png', type: 'image/png', size: 9, opens: { v: 'v2', iv: 'aa' }, url: 'mxc://cloud.example.org/b7' }
+  const opened = new Map([['one', said(contentOf(attachment))], ['two', said(contentOf({ ...attachment, url: 'mxc://cloud.example.org/other' }))], ['three', said(contentOf({ ...attachment, name: 'page.svg', type: 'image/svg+xml' }))]])
+  const { messages, opens } = readable([message('one', { file: sent }), message('two', { file: sent }), message('three', { file: sent })], opened)
+  expect(messages.map(({ kind, file, text }) => [kind, file?.name, file?.media_type, text])).toEqual([['image', 'Harbour plan.png', 'image/png', ''], ['text', undefined, undefined, 'Harbour plan.png'], ['file', 'page.svg', 'application/octet-stream', '']])
+  expect(JSON.parse(opens.get('b7') ?? '{}')).toEqual({ v: 'v2', iv: 'aa', url: 'mxc://cloud.example.org/b7' })
 })

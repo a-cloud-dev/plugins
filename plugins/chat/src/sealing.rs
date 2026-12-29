@@ -1,9 +1,11 @@
 use std::collections::BTreeMap;
 
+use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, from_slice, json};
 
 use crate::context::Caller;
+use crate::matrix;
 use crate::matrix::wire::{Ask, Carried, Reply};
 use crate::messenger::Details;
 use crate::naming::{self, Home};
@@ -157,6 +159,23 @@ pub fn ask(caller: &Caller, wanted: Wanted) -> Result<Told> {
         stored: None,
     };
     answered(&home, &wanted.device, &ask)
+}
+
+#[data]
+pub struct Brought {
+    url: String,
+}
+
+pub fn bring(caller: &Caller, device: &str, files: &[Blob]) -> Result<Brought> {
+    stations::standing(&caller.id, device)?;
+    let [file] = files else {
+        return Err(Error::invalid("problem.media"));
+    };
+    let home = home()?;
+    programs::bring(&caller.id, file)?;
+    Ok(Brought {
+        url: matrix::file_address(&file.id, &home.name),
+    })
 }
 
 #[data]

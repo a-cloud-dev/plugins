@@ -45,7 +45,7 @@ export class Finder {
     const messages = sent.map((one): MessageView => ({ ...EMPTY, ...one, room: this.room, kind: 'encrypted', name: '' }))
     const opened = await this.desk.opens(this.hall.room, messages.flatMap((message): Event | Event[] => eventOf(message, this.hall.room) ?? []))
     const byId = new Map([...opened].map(([event, one]) => [event.slice(1), one]))
-    return readable(messages, byId).messages.filter((message) => message.kind === 'text')
+    return readable(messages, byId).messages.flatMap((message) => (message.kind === 'encrypted' ? [] : [{ ...message, text: [message.file?.name, message.text].filter(Boolean).join(' ') }]))
   }
 
   private async takes({ messages, before }: Step, floor: number): Promise<boolean> {

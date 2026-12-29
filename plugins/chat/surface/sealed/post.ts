@@ -1,6 +1,6 @@
 import type { Keys, Letter } from './keys.ts'
 
-export type Ask = (path: string, input: object) => Promise<{ ok: boolean; value: unknown; reason: string }>
+export type Ask = (path: string, input: object, files?: string[]) => Promise<{ ok: boolean; value: unknown; reason: string }>
 export type Since = { taken: number; rings: Record<string, number> }
 export type News = Since & { ended?: boolean; toDevice: unknown[]; changed: string[]; left: string[]; counts: Record<string, number>; unused: string[] | null }
 
@@ -44,6 +44,12 @@ export class Post {
     if (!ok || !isObject(value)) throw new Refused('offline')
     if (value.ended === true) throw new Refused('removed')
     return JSON.parse(JSON.stringify(value))
+  }
+
+  async brings(id: string): Promise<string> {
+    const { ok, value } = await this.ask('/sealed/file', { device: this.device }, [id])
+    if (!ok || !isObject(value) || typeof value.url !== 'string') throw new Refused('offline')
+    return value.url
   }
 
   async sends(keys: Keys, told: string): Promise<number> {

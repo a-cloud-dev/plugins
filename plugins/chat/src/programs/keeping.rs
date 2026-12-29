@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
@@ -140,15 +141,16 @@ pub fn recall(person: &str, device: &str, number: i64) -> Result<Option<Value>> 
     Ok(found.map(|(marks,)| marks.0))
 }
 
-pub fn bring(person: &str, blob: &str) -> Result<()> {
-    acloud::blobs::keep(blob)?;
+pub fn bring(person: &str, blob: &Blob) -> Result<()> {
+    acloud::blobs::keep(&blob.id)?;
     acloud::db::statement(
-        r#"INSERT INTO "brought" ("blob", "person", "at") VALUES ($1, $2, $3)
+        r#"INSERT INTO "brought" ("blob", "person", "at", "file") VALUES ($1, $2, $3, $4)
             ON CONFLICT ("blob") DO NOTHING"#,
     )
-    .bind(blob.to_owned())
+    .bind(blob.id.clone())
     .bind(person.to_owned())
     .bind(Timestamp::now())
+    .bind(Json(blob.clone()))
     .execute()
     .map(drop)
 }

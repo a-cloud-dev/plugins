@@ -71,10 +71,10 @@ function useBeats(thread: string | null, saved: string) {
 }
 
 export function useFiles() {
-  const { upload, tell, t, data, begins } = useLink()
+  const { upload, tell, t, data, begins, sealed: { desk } } = useLink()
   const [files, setFiles] = useState<Chosen[]>([])
   const add = (list: Iterable<File>) => {
-    if (data.encrypted || begins?.sealed) return tell('say', t('sealed.noFiles'))
+    if (begins?.sealed || (data.encrypted && desk === null)) return tell('say', t('sealed.noFiles'))
     const wanted = [...list]
     const free = MOST_FILES - files.length
     if (wanted.length > free) tell('say', t('write.tooMany'))
@@ -86,7 +86,8 @@ export function useFiles() {
       const key = newKey()
       const settle = (change: Partial<Chosen>) => setFiles((before) => before.map((one) => (one.key === key ? { ...one, ...change } : one)))
       setFiles((before) => [...before, { key, name: file.name, id: null, failed: false }])
-      upload(file.name, file).then((id) => settle({ id }), () => settle({ failed: true }))
+      const brings = data.encrypted && desk ? desk.files.packs(file, (bytes) => upload('sealed', bytes)) : upload(file.name, file)
+      brings.then((id) => settle({ id }), () => settle({ failed: true }))
     }
   }
   return { files, add, drop: (key: string) => setFiles((before) => before.filter((one) => one.key !== key)), clear: () => setFiles([]) }

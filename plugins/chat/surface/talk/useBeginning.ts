@@ -36,15 +36,13 @@ export function useBeginning(words: string) {
     const { ok, value, reason } = await call('/talk', { ...wanted, key: keyOf(JSON.stringify(wanted)) })
     return { room: ok ? (value?.go?.split('/')[2] ?? '') : '', reason }
   }
-  const leave = async (room: string, text: string) => {
-    if (store === null) return { ok: false, reason: t('sealed.why.store') }
-    return keep(store, draftAt(room), { text, goes: true }).then(() => ({ ok: true, reason: '' }), (error: unknown) => ({ ok: false, reason: reasonOf(error, t) }))
-  }
+  const tried = (work: Promise<unknown>) => work.then(() => ({ ok: true, reason: '' }), (error: unknown) => ({ ok: false, reason: reasonOf(error, t) }))
   const deliver = async ({ text, files, level }: Letter) => {
-    if (isSealed && (store === null || files.length > 0 || text.startsWith('/'))) return tell('say', t(store === null ? 'sealed.why.store' : files.length > 0 ? 'sealed.noFiles' : 'sealed.noCommand'))
+    if (isSealed && (files.length > 0 || text.startsWith('/'))) return tell('say', t(files.length > 0 ? 'sealed.noFiles' : 'sealed.noCommand'))
     setBusy(true)
-    const { room, reason } = await roomOf()
-    const said = room === '' ? { ok: false, reason } : isSealed ? await leave(room, text) : await call(`/c/${room}/say`, { text, thread: null, quote: null, everywhere: false, level, key: keyOf(JSON.stringify([room, text, files])) }, files)
+    const kept = isSealed ? await tried(store.keys(draftAt(''))) : { ok: true, reason: '' }
+    const { room, reason } = kept.ok ? await roomOf() : { room: '', reason: kept.reason }
+    const said = room === '' ? { ok: false, reason } : isSealed ? await tried(keep(store, draftAt(room), { text, goes: true })) : await call(`/c/${room}/say`, { text, thread: null, quote: null, everywhere: false, level, key: keyOf(JSON.stringify([room, text, files])) }, files)
     if (said.ok) {
       tell('written', '')
       return tell('go', pathOf(room))

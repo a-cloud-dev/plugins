@@ -47,8 +47,8 @@ function Adding({ field, writing, asks, asPost, large, onLarge }: Pick<Props, 'f
   }
   return (
     <>
-      {isSealed ? null : <span className="attach"><input ref={input} type="file" multiple hidden onChange={(event) => { writing.chosen.add(event.target.files ?? []); event.target.value = '' }} /></span>}
-      {isSealed ? null : <Tool icon="attach" label={t('write.attach')} onPress={() => input.current?.click()} />}
+      {begins?.sealed ? null : <span className="attach"><input ref={input} type="file" multiple hidden onChange={(event) => { writing.chosen.add(event.target.files ?? []); event.target.value = '' }} /></span>}
+      {begins?.sealed ? null : <Tool icon="attach" label={t('write.attach')} onPress={() => input.current?.click()} />}
       <Tool icon="smile" label={t('write.emoji')} opens onPress={(event) => void pick(event.currentTarget)} />
       <Tool icon="more" label={t('more')} opens onPress={(event) => void menu(t('more'), writingEntries({ isSealed, asks: asks && !isSealed, asPost, isLarge: large, level: writing.level }, t), event.currentTarget, choose)} />
     </>

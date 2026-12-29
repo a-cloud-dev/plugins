@@ -1,12 +1,13 @@
 import type { MessageView, Quote } from '../../page/generated.ts'
 import type { Event } from './desk.ts'
+import { fileOf, isPicture, type FileContent } from './files.ts'
 import type { Opened } from './keys.ts'
 
 export type Mark = 'nobody' | 'open' | 'waits' | 'lost'
-export type Read = { messages: MessageView[]; marks: Map<string, Mark> }
+export type Read = { messages: MessageView[]; marks: Map<string, Mark>; opens: Map<string, string> }
 
 type Relation = { rel_type?: string; event_id?: string; 'm.in_reply_to'?: { event_id: string } }
-type Content = { body?: string; msgtype?: string; 'm.new_content'?: { body?: string }; 'm.relates_to'?: Relation }
+type Content = FileContent & { 'm.new_content'?: { body?: string }; 'm.relates_to'?: Relation }
 type Known = { message: MessageView; content: Content; relation: Relation; opened: Opened }
 
 const SEALED = 'encrypted'
@@ -44,6 +45,7 @@ function knownOf(message: MessageView, opened: Opened): Known {
 export function readable(messages: MessageView[], opened: ReadonlyMap<string, Opened | string>): Read {
   const marks = new Map<string, Mark>()
   const known = new Map<string, Known>()
+  const opens = new Map<string, string>()
   for (const message of messages) {
     const found = opened.get(message.id)
     if (message.kind === SEALED && typeof found === 'object') known.set(message.id, knownOf(message, found))
@@ -67,7 +69,10 @@ export function readable(messages: MessageView[], opened: ReadonlyMap<string, Op
     if (!one) return [message]
     if (one.relation.rel_type === 'm.replace') return []
     if (one.opened.trust === 'nobody' || changed.get(message.id)?.opened.trust === 'nobody') marks.set(message.id, 'nobody')
-    return [{ ...message, kind: 'text', text: textOf(one), quote: quoteOf(one), edited: changed.has(message.id) }]
+    const carried = fileOf(one.content, message.file)
+    if (carried === null) return [{ ...message, kind: 'text', file: null, text: textOf(one), quote: quoteOf(one), edited: changed.has(message.id) }]
+    opens.set(carried.file.address, carried.opens)
+    return [{ ...message, kind: isPicture(carried.file.media_type) ? 'image' : 'file', file: carried.file, text: carried.text, quote: quoteOf(one) }]
   })
-  return { messages: shown, marks }
+  return { messages: shown, marks, opens }
 }

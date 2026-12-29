@@ -62,6 +62,7 @@ export function Sought({ query, onQuery, onClose }: { query: string; onQuery: (q
     }
   }, [finder, query, steps])
   const reach = finder?.reach
+  const wordsNow = ({ id, text }: Found): string => data.messages.find((one) => one.id === id && one.file === null)?.text ?? text
   const further = () => {
     setBusy(true)
     void goesBack().finally(() => setBusy(false))
@@ -71,7 +72,7 @@ export function Sought({ query, onQuery, onClose }: { query: string; onQuery: (q
       <div className="find"><Icon name="search" /><input ref={field} value={query} placeholder={t('sealed.find.label')} aria-label={t('sealed.find.label')} onChange={(event) => onQuery(event.target.value)} /><Tool icon="close" label={t('sealed.find.close')} onPress={onClose} /></div>
       <ul>
         {found.map((one) => (
-          <li key={one.id}><button type="button" onClick={() => tell('go', pathOf(data.room, { at: one.id }))}><span><b>{data.sealed?.people.find(({ id }) => id.startsWith(`@${one.person}:`))?.name}</b> <span className="quiet">{whenOf(one.at, locale)}</span></span><span className="words">{one.text}</span></button></li>
+          <li key={one.id}><button type="button" onClick={() => tell('go', pathOf(data.room, { at: one.id }))}><span><b>{data.sealed?.people.find(({ id }) => id.startsWith(`@${one.person}:`))?.name}</b> <span className="quiet">{whenOf(one.at, locale)}</span></span><span className="words">{wordsNow(one)}</span></button></li>
         ))}
       </ul>
       <p className="quiet" role="status">

@@ -1,6 +1,6 @@
 #[acloud::pages(part)]
 pub mod closed {
-    use acloud::pages::{Answer, data, done};
+    use acloud::pages::{Answer, data, done, files};
     use acloud::prelude::*;
 
     use crate::context::caller;
@@ -14,7 +14,7 @@ pub mod closed {
     }
 
     #[data]
-    struct Ended {
+    struct Device {
         device: String,
     }
 
@@ -26,6 +26,11 @@ pub mod closed {
     #[post("/sealed/news")]
     fn news(since: Json<Since>) -> Result<Answer> {
         data(&sealing::news(&caller()?, &since.0)?)
+    }
+
+    #[post("/sealed/file")]
+    fn file(from: Json<Device>) -> Result<Answer> {
+        data(&sealing::bring(&caller()?, &from.0.device, &files())?)
     }
 
     #[post("/sealed/back")]
@@ -45,7 +50,7 @@ pub mod closed {
     }
 
     #[post("/sealed/devices/end")]
-    fn end_device(ended: Json<Ended>) -> Result<Answer> {
+    fn end_device(ended: Json<Device>) -> Result<Answer> {
         stations::end(&caller()?.id, &ended.device)?;
         Ok(done())
     }

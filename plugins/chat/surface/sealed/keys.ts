@@ -35,6 +35,8 @@ export type Keys = {
 
 export type Library = {
   default(from: { module_or_path: string }): Promise<unknown>
+  sealsFile(bytes: Uint8Array): [Uint8Array, string]
+  opensFile(bytes: Uint8Array, opens: string): Uint8Array
   Keys: { open(shelf: Shelf, person: string, device: string): Promise<Keys> }
 }
 

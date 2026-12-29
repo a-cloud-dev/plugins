@@ -14,7 +14,7 @@ use crate::context::{Caller, caller};
 use crate::matrix;
 use crate::matrix::wire::{Answered, Ask, Refusal, Reply};
 
-pub use keeping::{forget, tidy, untie};
+pub use keeping::{bring, forget, tidy, untie};
 pub use leaving::{drop_device, drop_identity, news};
 
 pub struct Desk {

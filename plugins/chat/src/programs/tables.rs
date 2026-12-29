@@ -1,3 +1,4 @@
+use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
@@ -32,6 +33,7 @@ pub struct Brought {
     pub at: Timestamp,
     #[index]
     pub event: Option<String>,
+    pub file: Option<Json<Blob>>,
 }
 
 #[derive(Table)]

@@ -2,6 +2,7 @@ import { textarea } from '@a-cloud/ui/surface'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Made } from '../sealed/keys.ts'
 import { reasonOf } from '../sealed/calls.ts'
+import { LOST, OVER } from '../sealed/desk.ts'
 import { Refused } from '../sealed/post.ts'
 import { codeOf } from '../sealed/shelf.ts'
 import { useCopy, useLink } from './context.ts'
@@ -99,6 +100,13 @@ function NewDevice() {
   return <Note title={t('sealed.new.title')} does={does}>{t('sealed.new.about')}</Note>
 }
 
+function Broken() {
+  const { t, sealed: { state: { why }, desk } } = useLink()
+  if (LOST.has(why)) return <Note isAlert title={t('sealed.lost')} does={<Press isStrong label={t('sealed.lost.on')} onPress={async () => desk?.startsOver()} />}>{t(`sealed.why.${why}`)}</Note>
+  const again = why === OVER ? null : <Press label={t('sealed.again')} onPress={async () => desk?.begin()} />
+  return <Note isAlert title={t('sealed.broken')} does={again}>{UNLOADED.has(why) ? t('sealed.unloaded') : reasonOf({ code: why }, t)}</Note>
+}
+
 export function Before({ children }: { children: ReactNode }) {
   const { t, data, sealed: { state, desk, hall, isBetrayed } } = useLink()
   const name = useName()
@@ -107,7 +115,7 @@ export function Before({ children }: { children: ReactNode }) {
   if (data.encrypted && hall === null) return <Note isAlert title={t('sealed.broken')}>{t('sealed.unloaded')}</Note>
   if (hall === null) return children
   if (state.stage === 'opening') return <Note>{t('sealed.opening')}</Note>
-  if (state.stage === 'broken') return <Note isAlert title={t('sealed.broken')} does={state.why === 'store' ? null : <Press label={t('sealed.again')} onPress={async () => desk?.begin()} />}>{UNLOADED.has(state.why) ? t('sealed.unloaded') : reasonOf({ code: state.why }, t)}</Note>
+  if (state.stage === 'broken') return <Broken />
   if (state.stage === 'stranger') return <NewDevice />
   const others = state.people.filter((one) => one.person !== hall.me)
   const other = others.find((one) => one.isOther)

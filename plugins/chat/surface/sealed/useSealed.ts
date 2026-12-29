@@ -4,43 +4,51 @@ import type { MessageView } from '../../page/generated.ts'
 import type { DeskData, Link, TalkData } from '../talk/link.ts'
 import { draftAt, guardedCall, sealedCall, type Draft } from './calls.ts'
 import { eventOf, readable, type Mark } from './content.ts'
-import { remembered, SealedDesk, type Event, type Hall, type State } from './desk.ts'
+import { SealedDesk, type Event, type Hall, type State } from './desk.ts'
 import type { Opened } from './keys.ts'
 import { browserName } from './label.ts'
 import { patiently } from './patience.ts'
-import { kept, storeOf, type SurfaceStore } from './shelf.ts'
+import { remembered } from './remembering.ts'
+import { kept, type SurfaceStore } from './shelf.ts'
 import { withArrivals } from './tidings.ts'
 
 const SOON_MS = 2_000
 const SOMETIMES_MS = 20_000
 const QUIET_MS = 4_000
-const NONE: State = { stage: 'broken', why: 'store', isSaved: true, pairing: null, people: [], arrivals: [], heard: 0, device: '' }
+const NONE: State = { stage: 'broken', why: 'library', isSaved: true, pairing: null, people: [], arrivals: [], heard: 0, device: '' }
 
-export type Sealed = { state: State; desk: SealedDesk | null; store: SurfaceStore | null; hall: Hall | null; marks: ReadonlyMap<string, Mark>; draft: Draft | null; isBetrayed: boolean }
+export type Sealed = { state: State; desk: SealedDesk | null; store: SurfaceStore; hall: Hall | null; marks: ReadonlyMap<string, Mark>; opens: ReadonlyMap<string, string>; draft: Draft | null; isBetrayed: boolean }
 
 const openedAll = new Map<string, Opened | string>()
 
 const isOpened = (id: string): boolean => typeof openedAll.get(id) === 'object'
 
 function useDesk(surface: SurfaceArea<DeskData>, call: Link['call'], me: string | null) {
-  const store = useMemo(() => storeOf(surface), [])
-  const desk = useMemo(() => (store && me ? new SealedDesk({ store, ask: call, assets: surface.assets, label: browserName(navigator.userAgent) }, me) : null), [me])
+  const { store } = surface
+  const desk = useMemo(() => (me ? new SealedDesk({ store, ask: call, assets: surface.assets, label: browserName(navigator.userAgent) }, me) : null), [me])
   const state = useSyncExternalStore(desk?.listen ?? (() => () => undefined), () => desk?.state ?? NONE)
   return { store, desk, state }
 }
 
 function useFresh(desk: SealedDesk | null, state: State, isOn: boolean): void {
-  const wait = state.pairing || state.stage === 'stranger' ? SOON_MS : SOMETIMES_MS
+  const isWaitedFor = state.pairing !== null || state.stage === 'stranger'
   useEffect(() => {
     if (!isOn || desk === null || state.stage === 'opening') return
     const look = () => (document.hidden ? undefined : void desk.refresh())
-    const timer = setInterval(look, wait)
+    let timer: ReturnType<typeof setTimeout>
+    const goesOn = () => {
+      timer = setTimeout(() => {
+        look()
+        goesOn()
+      }, desk.isWaitedFor ? SOON_MS : SOMETIMES_MS)
+    }
+    goesOn()
     document.addEventListener('visibilitychange', look)
     return () => {
-      clearInterval(timer)
+      clearTimeout(timer)
       document.removeEventListener('visibilitychange', look)
     }
-  }, [desk, isOn, wait, state.stage === 'opening'])
+  }, [desk, isOn, isWaitedFor, state.stage === 'opening'])
 }
 
 function useOpened(desk: SealedDesk | null, state: State, hall: Hall | null, messages: MessageView[]) {
@@ -66,12 +74,12 @@ function useOpened(desk: SealedDesk | null, state: State, hall: Hall | null, mes
   return count
 }
 
-function useKept(store: SurfaceStore | null, data: TalkData | null, isWriting: boolean) {
+function useKept(store: SurfaceStore, data: TalkData | null, isWriting: boolean) {
   const [kind, setKept] = useState<{ room: string; draft: Draft | null; isBetrayed: boolean } | null>(null)
   const room = data?.room ?? ''
   useEffect(() => {
     setKept(null)
-    if (store === null || data === null || data.kind !== 'direct') return
+    if (data === null || data.kind !== 'direct') return
     const read = async () => {
       if (data.encrypted) return { room, draft: await kept<Draft>(store, draftAt(room)), isBetrayed: false }
       return { room, draft: null, isBetrayed: await remembered(store, room) }
@@ -99,7 +107,7 @@ export function useSealed({ surface, call, me, data, isRoom, t, tell }: Asked): 
     if (isOn) begin()
   }, [isOn, desk])
   useEffect(() => {
-    if (!isRoom || desk === null || store === null) return
+    if (!isRoom || desk === null) return
     const timer = setTimeout(() => void desk.isKnown().then((isKnown) => (isKnown ? undefined : begin()), () => undefined), QUIET_MS)
     return () => clearTimeout(timer)
   }, [isRoom, desk])
@@ -109,6 +117,9 @@ export function useSealed({ surface, call, me, data, isRoom, t, tell }: Asked): 
   useEffect(() => {
     if (isOn && state.device !== '') tell('station', state.device)
   }, [isOn, state.device])
+  useEffect(() => {
+    desk?.beforeSignOut(t('sealed.beforeSignOut')).catch(() => undefined)
+  }, [desk, state.stage, state.isSaved, state.device])
   useFresh(desk, state, isOn)
   const before = useKept(store, data, state.stage === 'ready' && state.people.every((one) => one.person === hall?.me || (one.hasIdentity && !one.isOther)))
   const count = useOpened(desk, state, isOn ? hall : null, data?.messages ?? [])
@@ -116,8 +127,9 @@ export function useSealed({ surface, call, me, data, isRoom, t, tell }: Asked): 
   const canWrite = room?.can_write === true && state.stage === 'ready' && before !== null
   const shown = useMemo(() => (data && room && read ? { ...data, messages: withArrivals(read.messages, state.arrivals, room), canSend: canWrite, canBegin: canWrite, draft: before?.draft?.text ?? '' } : data), [data, read, canWrite, state.arrivals, before])
   const marks = read?.marks ?? new Map<string, Mark>()
-  const sealed = { state, desk, store, hall, marks, draft: before?.draft ?? null, isBetrayed: before?.isBetrayed === true }
+  const opens = read?.opens ?? new Map<string, string>()
+  const sealed = { state, desk, store, hall, marks, opens, draft: before?.draft ?? null, isBetrayed: before?.isBetrayed === true }
   if (data && (room || data.encrypted || sealed.isBetrayed)) return { data: shown, call: sealedCall({ call, desk, store, data, hall, t }), sealed }
-  const isUnsure = store !== null && data?.kind === 'direct' && before === null
+  const isUnsure = data?.kind === 'direct' && before === null
   return { data: shown, call: isUnsure ? guardedCall(call, store, data.room, t) : call, sealed }
 }

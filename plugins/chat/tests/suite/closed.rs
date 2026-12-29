@@ -3,27 +3,27 @@ use acloud::serde_json::{Value, json};
 
 use crate::kit::{Office, go, refused, value};
 
-const DEVICE: &str = "PAGEAAAAAAAA";
+pub const DEVICE: &str = "PAGEAAAAAAAA";
 
-fn permitted() -> Office {
+pub fn permitted() -> Office {
     let mut office = Office::start();
     office.allow_sealed();
     office
 }
 
-fn sealed(office: &mut Office, other: &str) -> String {
+pub fn sealed(office: &mut Office, other: &str) -> String {
     let key = office.key();
     let wanted = json!({"people": [other], "sealed": true, "key": key});
     go(office.post("/talk", wanted))
 }
 
-fn asks(office: &mut Office, device: &str, line: &str, body: &Value) -> Value {
+pub fn asks(office: &mut Office, device: &str, line: &str, body: &Value) -> Value {
     let (method, path) = line.split_once(' ').expect("a method and a path");
     let ask = json!({"device": device, "method": method, "path": path, "body": body});
     value(office.post("/sealed/ask", ask))
 }
 
-fn news(office: &mut Office, device: &str, more: &Value) -> Value {
+pub fn news(office: &mut Office, device: &str, more: &Value) -> Value {
     let mut wanted = json!({"device": device, "label": "Chrome, Mac", "taken": 0, "rings": {}});
     for (name, one) in more.as_object().into_iter().flatten() {
         wanted[name] = one.clone();

@@ -1,12 +1,7 @@
+import type { SurfaceStore } from '@a-cloud/ui/surface'
 import type { DeviceStore } from './store.ts'
 
-export type SurfaceStore = {
-  get(names: string[]): Promise<(Uint8Array | undefined)[]>
-  keys(prefix?: string): Promise<string[]>
-  change(change: { put?: Record<string, Uint8Array> | Map<string, Uint8Array>; delete?: string[] }): Promise<void>
-  clear(): Promise<void>
-  lock<Value>(name: string, work: () => Promise<Value>): Promise<Value>
-}
+export type { SurfaceStore }
 
 export type Shelf = {
   names(): Promise<string[]>
@@ -15,10 +10,6 @@ export type Shelf = {
 }
 
 const KEYS = 'keys/'
-
-const hasStore = (surface: object): surface is { store: SurfaceStore } => 'store' in surface && typeof surface.store === 'object' && surface.store !== null
-
-export const storeOf = (surface: object): SurfaceStore | null => (hasStore(surface) ? surface.store : null)
 
 export const shelfOn = (store: SurfaceStore): Shelf => ({
   names: () => store.keys(KEYS),

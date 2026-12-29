@@ -2,6 +2,8 @@ import { libraryFrom, type Keys, type Made, type Opened, type Pairing, type Stan
 import { Post, Refused, type Ask, type Since } from './post.ts'
 import { backsUp, begins, comesBack, isSaved, saves, takesBack } from './recovery.ts'
 import { codeOf, keep, kept, shelfOn, type SurfaceStore } from './shelf.ts'
+import { contentOf, Luggage } from './files.ts'
+import { remembers } from './remembering.ts'
 import { arrivalsIn, type Arrival } from './arrivals.ts'
 
 export type State = { stage: 'opening' | 'broken' | 'stranger' | 'ready'; why: string; isSaved: boolean; pairing: Pairing | null; people: Standing[]; arrivals: Arrival[]; heard: number; device: string }
@@ -12,24 +14,18 @@ type Around = { store: SurfaceStore; ask: Ask; assets: string; label: string }
 
 const ME = 'page/me'
 const SINCE = 'page/since'
-const ROOMS = 'page/rooms'
 const ARRIVALS = 'page/arrivals'
 const WORDS = 'words/'
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const START: State = { stage: 'opening', why: '', isSaved: true, pairing: null, people: [], arrivals: [], heard: 0, device: '' }
+const HELPING_MS = 60_000
 const TAKEN = 'refused401'
-const AGAIN = new Set(['overtaken', 'removed', 'emptied'])
+const AGAIN = new Set(['overtaken', 'removed', 'taken'])
+const STORE = new Set(['full', 'emptied', 'damaged', 'unavailable', 'ended'])
+export const LOST = new Set(['emptied', 'damaged'])
+export const OVER = 'ended'
 
 const newDevice = (): string => `PAGE${[...crypto.getRandomValues(new Uint8Array(16))].map((byte) => LETTERS[byte % LETTERS.length]).join('')}`
-
-const bare = (room: string): string => room.replace(/^!/, '').replace(/:.*$/, '')
-
-export const remembered = async (store: SurfaceStore, room: string): Promise<boolean> => ((await kept<string[]>(store, ROOMS)) ?? []).includes(bare(room))
-
-export async function remembers(store: SurfaceStore, room: string): Promise<void> {
-  const rooms = (await kept<string[]>(store, ROOMS)) ?? []
-  if (!rooms.includes(bare(room))) await keep(store, ROOMS, [...rooms, bare(room)])
-}
 
 export class SealedDesk {
   state = START
@@ -37,6 +33,8 @@ export class SealedDesk {
   private post: Post
   private last: Promise<unknown> = Promise.resolve()
   private beside: string[] = []
+  readonly files: Luggage
+  private paired = { id: '', at: 0 }
   private making: { by: Keys; hasBegun: boolean } | null = null
   private readonly heard = new Set<() => void>()
 
@@ -45,6 +43,7 @@ export class SealedDesk {
     private readonly me: string,
   ) {
     this.post = new Post(around.ask, '', around.label)
+    this.files = new Luggage(around.assets)
   }
 
   listen = (told: () => void): (() => void) => {
@@ -68,9 +67,10 @@ export class SealedDesk {
       return await work(await this.opened())
     } catch (error) {
       const code = codeOf(error)
-      if (!AGAIN.has(code)) throw error
-      this.keys = null
-      if (code !== 'overtaken') await this.around.store.clear()
+      if (STORE.has(code) || AGAIN.has(code)) this.keys = null
+      const goesOn = code === 'full' ? await this.makesRoom() : AGAIN.has(code)
+      if (!goesOn) throw error
+      if (code === 'removed' || code === 'taken') await this.around.store.clear()
       return await work(await this.opened())
     }
   }
@@ -111,7 +111,7 @@ export class SealedDesk {
       const [own]: Standing[] = JSON.parse(await keys.standing([this.me]))
       if (own?.hasIdentity) return this.tell({ stage: 'stranger', why: '' })
       await this.post.sends(keys, await keys.signs()).catch((error: unknown) => {
-        throw codeOf(error) === TAKEN ? new Refused('emptied') : error
+        throw codeOf(error) === TAKEN ? new Refused('taken') : error
       })
       await this.post.rests(keys)
     }
@@ -121,6 +121,7 @@ export class SealedDesk {
   private async meets(keys: Keys): Promise<void> {
     const pairings: Pairing[] = JSON.parse(keys.pairings())
     const pairing = pairings.findLast((one) => one.stage !== 'ended') ?? null
+    if (pairing?.stage === 'done' && pairing.id !== this.paired.id) this.paired = { id: pairing.id, at: Date.now() }
     this.tell({ pairing: pairing?.stage === 'done' && this.state.stage === 'ready' ? null : pairing })
     if (this.state.stage !== 'stranger' || pairing?.stage !== 'done') return
     if (await keys.missesSecrets()) await this.post.rests(keys)
@@ -131,9 +132,32 @@ export class SealedDesk {
     this.tell({ pairing: null, heard: this.state.heard + 1 })
   }
 
-  private async forgetsWords(): Promise<void> {
+  get isWaitedFor(): boolean {
+    return this.state.pairing !== null || this.state.stage === 'stranger' || Date.now() - this.paired.at < HELPING_MS
+  }
+
+  private async forgetsWords(): Promise<number> {
     const { store } = this.around
-    await store.change({ delete: await store.keys(WORDS) })
+    const words = await store.keys(WORDS)
+    if (words.length > 0) await store.change({ delete: words })
+    return words.length
+  }
+
+  private async makesRoom(): Promise<boolean> {
+    return (await this.forgetsWords().catch(() => 0)) > 0
+  }
+
+  async startsOver(): Promise<void> {
+    const { store } = this.around
+    const isLost = this.state.why === 'damaged' || (await store.get([ME]).then(() => false, (error: unknown) => LOST.has(codeOf(error))))
+    if (isLost) await store.clear()
+    this.keys = null
+    await this.begin()
+  }
+
+  async beforeSignOut(sentence: string): Promise<void> {
+    const { stage, isSaved } = this.state
+    if (stage === 'ready' || stage === 'stranger') await this.around.store.beforeSignOut(stage === 'ready' && !isSaved ? sentence : null)
   }
 
   async isKnown(): Promise<boolean> {
@@ -149,6 +173,7 @@ export class SealedDesk {
   }
 
   async refresh(): Promise<void> {
+    if (this.state.why === OVER || this.state.why === 'damaged') return
     if (this.state.stage === 'broken') return this.begin()
     await this.inTurn(async (keys) => {
       await this.looks(keys)
@@ -190,6 +215,10 @@ export class SealedDesk {
       await this.savesMore(keys)
       return event_id
     })
+  }
+
+  async givesFile(hall: Hall, id: string, key: string): Promise<string> {
+    return this.says(hall, contentOf(await this.files.brings(this.post, id)), key)
   }
 
   private async savesMore(keys: Keys): Promise<void> {
