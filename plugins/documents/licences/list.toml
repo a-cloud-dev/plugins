@@ -1,0 +1,37 @@
+[[data]]
+name = "Tesseract 5.5.1 and Leptonica 1.85.0, built by engine/engine.sh: read the letters of scanned pages"
+source = "https://github.com/tesseract-ocr/tesseract, https://github.com/DanBloomberg/leptonica, https://github.com/WebAssembly/wasi-sdk"
+licence = "Apache-2.0 and the licences in the texts"
+files = ["../engine/engine.sh"]
+texts = ["tesseract.txt", "../../../kit/pdf/licences/reading/leptonica.txt", "../../../kit/pdf/licences/reading/musl.txt", "../../../kit/pdf/licences/reading/libcxx.txt"]
+
+[[data]]
+name = "Language model deu of tessdata_fast 4.1.0"
+source = "https://github.com/tesseract-ocr/tessdata_fast"
+licence = "Apache-2.0"
+files = ["../engine/engine.sh"]
+text = "tesseract.txt"
+
+[[data]]
+name = "Fourteen Foxit fonts from PDFium: stand in for the standard fonts of a PDF"
+source = "https://pdfium.googlesource.com/pdfium"
+licence = "BSD-3-Clause"
+package = "hayro-font"
+files = ["assets/Foxit*.pfb"]
+text = "assets/LICENSE_FOXIT"
+
+[[data]]
+name = "CGATS001Compat-v2-micro.icc by Clinton Ingram: printing inks shown on a screen"
+source = "https://github.com/saucecontrol/Compact-ICC-Profiles"
+licence = "CC0-1.0"
+package = "hayro-interpret"
+files = ["assets/CGATS001Compat-v2-micro.icc"]
+text = "assets/CGATS_LICENSE.txt"
+
+[[data]]
+name = "LAB.icc made by the author of hayro-jpeg2000, and ProPhoto-v2-micro.icc by Clinton Ingram: colours of pictures in JPEG 2000"
+source = "https://crates.io/crates/hayro-jpeg2000, https://github.com/saucecontrol/Compact-ICC-Profiles"
+licence = "CC0-1.0"
+package = "hayro-jpeg2000"
+files = ["assets/LAB.icc", "assets/ProPhoto-v2-micro.icc"]
+text = "assets/LICENSE.txt"

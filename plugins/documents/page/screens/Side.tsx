@@ -1,0 +1,58 @@
+import { Dialog, NavAction, NavItem, NavSection, Text, useState, useT } from '@a-cloud/ui'
+import { remove, type Shelf } from '../generated.ts'
+import type { Browsing } from './useShelf.ts'
+import { addressOf, isSame, NOTHING } from './wanted.ts'
+
+type Asking = { path: `/folders/${string}` | `/views/${string}`; title: string; text: string; label: string }
+
+export function Side({ shelf, browsing, onAdd }: { shelf: Shelf; browsing: Browsing; onAdd: () => void }) {
+  const t = useT()
+  const { wanted, state, folders, views } = shelf
+  const [asking, setAsking] = useState<Asking | null>(null)
+  const entry = (next: typeof wanted) => ({ to: addressOf(next), active: isSame({ ...wanted, order: null }, { ...next, order: null }), onPress: () => browsing.show(next) })
+  const confirm = () => {
+    if (asking) void browsing.act.run('delete', remove(asking.path))
+    setAsking(null)
+  }
+  return (
+    <>
+      <NavAction label={t('folder.add')} icon="plus" onPress={onAdd} />
+      <NavSection>
+        <NavItem label={t('all')} icon="folder" count={state.all} {...entry(NOTHING)} />
+        {state.twice > 0 ? <NavItem label={t('twice')} icon="copy" count={state.twice} {...entry({ ...NOTHING, show: 'twice' })} /> : null}
+        {state.unread > 0 ? <NavItem label={t('unread')} icon="warning" count={state.unread} {...entry({ ...NOTHING, show: 'unread' })} /> : null}
+      </NavSection>
+      {views.length > 0 ? (
+        <NavSection title={t('views')}>
+          {views.map((view) => (
+            <NavItem
+              key={view.id}
+              label={view.name}
+              icon="bookmark"
+              {...entry(view.wanted)}
+              menu={[{ id: 'delete', label: t('view.remove'), icon: 'trash', danger: true }]}
+              onChoose={() => setAsking({ path: `/views/${view.id}`, title: view.name, text: t('view.remove'), label: t('delete') })}
+            />
+          ))}
+        </NavSection>
+      ) : null}
+      {folders.length > 0 ? (
+        <NavSection title={t('folders')}>
+          {folders.filter(({ root }) => root).map((folder) => (
+            <NavItem
+              key={folder.id}
+              label={folder.name}
+              icon="folder"
+              {...entry({ ...NOTHING, place: folder.id })}
+              menu={[{ id: 'remove', label: t('folder.remove'), icon: 'close', danger: true }]}
+              onChoose={() => setAsking({ path: `/folders/${folder.source}`, title: folder.name, text: t('folder.remove.text'), label: t('remove') })}
+            />
+          ))}
+        </NavSection>
+      ) : null}
+      <Dialog title={asking?.title ?? ''} open={asking !== null} onClose={() => setAsking(null)} confirm={{ label: asking?.label ?? '', danger: true }} onConfirm={confirm}>
+        <Text>{asking?.text ?? ''}</Text>
+      </Dialog>
+    </>
+  )
+}

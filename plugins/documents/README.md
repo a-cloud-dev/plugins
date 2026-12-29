@@ -1,0 +1,40 @@
+# Documents
+
+Finds every PDF of a person by the words in it, scans too. The files stay in Files; the app is an index beside them. Yardstick: paperless-ngx.
+
+## How it is built
+
+- `src/source/` is where the files come from: folders a person picked, walked by the permanent part `walking` and kept up to date by the events of Files. Another source, such as "all my PDFs", takes its place here only.
+- `src/queue/` reads one document after the other in the permanent part `reading`. It counts a try before it begins, goes on at the page where it stopped, and sets aside what fails three times, with the reason.
+- `src/pdf/` takes text and pictures out of a PDF, `src/reading/` finds the lines of a scanned page and hands them to the engine one by one.
+- `engine/` builds Tesseract from pinned sources with checksums. It is part of the server component, so nothing leaves the server.
+- `src/shelf/` is what the page shows: words, filters, passages, tags and views. Every row is checked against the rights of the person before it is shown.
+- `page/` is the page, made of the kit alone.
+
+Limits: 30 MB and 500 pages for a file, 60,000 bytes of text for a page, 20,000 documents for a person. Asian scripts whose letters are not packed into the PDF give no text. Scans are read with the German model, which reads English too.
+
+## Working on it
+
+The engine is built once; it needs `curl`, a C++ compiler and about 700 MB of space:
+
+```bash
+engine/engine.sh
+```
+
+```bash
+npm install
+```
+
+```bash
+acloud-plugin dev
+```
+
+Tests of the server part need a PostgreSQL, its address in `DATABASE_URL`:
+
+```bash
+acloud-plugin test
+```
+
+```bash
+npm test
+```

@@ -1,0 +1,41 @@
+import type { ComponentProps } from 'react'
+import { Dialog, IconButton, SelectionBar, TextField, useState, useT} from '@a-cloud/ui'
+import { post, type Shelf } from '../generated.ts'
+import type { Browsing } from './useShelf.ts'
+
+type What = 'sender' | 'kind' | 'tag'
+
+const WAYS = [
+  { what: 'tag', icon: 'tag', label: 'tag.add' },
+  { what: 'sender', icon: 'people', label: 'set.sender' },
+  { what: 'kind', icon: 'document', label: 'set.kind' },
+] as const
+
+export function Chosen({ shelf, browsing, resting }: { shelf: Shelf; browsing: Browsing; resting: ComponentProps<typeof SelectionBar>['resting'] }) {
+  const t = useT()
+  const { act, chosen, setChosen } = browsing
+  const [asking, setAsking] = useState<What | null>(null)
+  const [name, setName] = useState('')
+  const label = WAYS.find(({ what }) => what === asking)?.label
+  const set = async () => {
+    const ids = chosen.map(Number)
+    const done = asking === 'tag' ? act.run('post', post('/tags'), { ids, tag: name, on: true }) : act.run('post', post('/fields'), { ids, fields: { [String(asking)]: name } })
+    if (await done) setAsking(null)
+  }
+  const ask = (what: What) => {
+    setName('')
+    setAsking(what)
+  }
+  return (
+    <>
+      <SelectionBar count={chosen.length} total={shelf.rows.length} onAll={() => setChosen(shelf.rows.map(({ id }) => String(id)))} onClear={() => setChosen([])} resting={resting}>
+        {WAYS.map(({ what, icon, label }) => (
+          <IconButton key={what} icon={icon} label={t(label)} onPress={() => ask(what)} />
+        ))}
+      </SelectionBar>
+      <Dialog title={label ? t(label) : ''} open={asking !== null} onClose={() => setAsking(null)} confirm={{ label: t('save'), disabled: !name.trim() }} onConfirm={() => void set()}>
+        <TextField label={t('set.name')} value={name} onChange={setName} autoFocus />
+      </Dialog>
+    </>
+  )
+}

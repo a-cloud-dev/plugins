@@ -152,6 +152,6 @@ fn a_folder_already_in_the_list_is_said() -> acloud::Result<()> {
     let mut app = started()?;
     let folder = folder_with(&mut app, &[])?;
     let again = props(app.visit(Method::Post, "/folders", &json!({ "folder": folder })));
-    assert_eq!(again, json!(false));
+    assert_eq!(again, json!("known"));
     Ok(())
 }

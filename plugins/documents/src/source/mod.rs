@@ -24,7 +24,9 @@ fn never() -> Timestamp {
     Timestamp::from_unix_seconds(0)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[data]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
 pub enum Added {
     New,
     Known,

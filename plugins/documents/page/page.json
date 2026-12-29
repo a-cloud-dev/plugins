@@ -1,0 +1,4 @@
+{
+  "icon": "folder",
+  "nav": [{ "label": { "en": "All documents", "de": "Alle Dokumente" }, "icon": "folder", "path": "/" }]
+}

@@ -50,6 +50,10 @@ fn cut(text: &str, word: &str, page: i64) -> Option<Passage> {
     let folded = Folded::of(text);
     let at = folded.text.find(word)?;
     let start = folded.start(at);
+    let word_start = |gap: usize| gap + text[gap..].chars().next().map_or(0, char::len_utf8);
+    let start = text[..start]
+        .rfind(char::is_whitespace)
+        .map_or(0, word_start);
     let end = match folded.start(at + word.len()) {
         0 => text.len(),
         end => end,

@@ -53,9 +53,19 @@ mod screens {
         shelf::screen(wanted.0)
     }
 
+    #[data]
+    struct Part {
+        from: Option<i64>,
+    }
+
+    #[get("/documents/{id}/text", read_only)]
+    fn text(id: Id, part: Query<Part>) -> Result<Answer> {
+        data(&shelf::text(id.get(), part.from.unwrap_or_default())?)
+    }
+
     #[post("/folders")]
     fn add_folder(chosen: Json<Chosen>) -> Result<Answer> {
-        data(&(source::add(&chosen.folder)? == source::Added::New))
+        data(&source::add(&chosen.folder)?)
     }
 
     #[delete("/folders/{id}")]

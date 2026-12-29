@@ -37,12 +37,21 @@ fn who_loses_a_common_folder_learns_nothing_more_of_it() -> acloud::Result<()> {
     shared(&mut app)?;
     let before = shelf(&mut app, "");
 
+    let path = format!("/documents/{}/text", before["rows"][0]["id"]);
+    let text = app.visit(Method::Get, &path, &json!({}));
     app.stand_ins().add_group("7", "Team", &[]);
+    let refused = app.visit(Method::Get, &path, &json!({}));
     let after = seen(&mut app);
     app.sign_in("1", "Bea");
     let owner = shelf(&mut app, "");
 
     assert_eq!(names(&before), ["secret.pdf"]);
+    assert!(
+        super::world::props(text)["pages"][1]["text"]
+            .to_string()
+            .contains("Übersee")
+    );
+    assert!(!matches!(refused, acloud::pages::Answer::Data(_)));
     assert!(
         !after.contains("secret.pdf") && !after.contains("Team"),
         "{after}"
