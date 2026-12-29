@@ -1,9 +1,9 @@
 import { Button, Callout, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, type IconName } from '@a-cloud/ui'
 import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
-import { remove } from '../generated.ts'
+import { post, remove } from '../generated.ts'
 import { TOAST_SECONDS, type Teller } from './act.ts'
-import { addressTitle, boxTitle, count, fill, headline } from './format.ts'
+import { addressTitle, boxTitle, count, fill, headline, many } from './format.ts'
 import { boxOf, boxPath, placePath, setupPath } from './paths.ts'
 import type { Search } from '../state/useSearch.ts'
 import { isInbox } from '../state/deeds.ts'
@@ -92,6 +92,15 @@ function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller
         </Callout>
       ) : null}
       {far && !far.copied && far.trouble === '' ? <Text tone="muted" size="small">{t('box.coming')}</Text> : null}
+      {far && frame.stuck > 0 ? (
+        <Callout tone="warning" title={fill(many(t, 'stuck', frame.stuck), { address: addressTitle(far.address) })}>
+          <Text>{t('stuck.why')}</Text>
+          <Row gap={2} wrap>
+            <Button onPress={() => void teller.run('post', post('/stuck'), {}, here)}>{t('stuck.again')}</Button>
+            <Button onPress={() => void teller.run('delete', remove('/stuck'), {}, here)}>{t('trouble.leave')}</Button>
+          </Row>
+        </Callout>
+      ) : null}
       {frame.away ? (
         <Callout tone="info" title={t('away.on')}>
           <Row gap={2}>

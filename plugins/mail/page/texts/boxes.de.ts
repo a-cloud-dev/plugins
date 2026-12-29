@@ -40,6 +40,10 @@ export const boxesDe = {
   'box.part': 'Trennen',
   'box.part.ask': '{address} trennen?',
   'box.part.why': 'Die Kopien und das Passwort werden hier gelöscht, und Nachrichten, die noch warten, werden nicht gesendet. Bei deinem Anbieter bleibt alles, wie es ist.',
-  'box.stays': 'Du schreibst von hier über deinen Anbieter, und was du sendest, liegt auch dort unter „Gesendet“. Was du hier liest, verschiebst oder löschst, bleibt vorerst hier.',
+  'stuck.one': '1 Änderung ist noch nicht bei {address} angekommen.',
+  'stuck.more': '{n} Änderungen sind noch nicht bei {address} angekommen.',
+  'stuck.why': 'Dein Anbieter hat sie mehrmals abgelehnt. Wir versuchen es weiter.',
+  'stuck.again': 'Noch einmal versuchen',
+  'box.stays': 'Du schreibst von hier über deinen Anbieter, und was du sendest, liegt auch dort unter „Gesendet“. Was du hier liest, markierst, verschiebst oder löschst, wird auch dort geändert, meist innerhalb einer Minute. Wurde dieselbe Mail an beiden Orten verschoben, gilt der Platz bei deinem Anbieter. Labels, Filter und Zurückstellen bleiben hier.',
   'box.folders': 'Die Ordner dieses Postfachs änderst du bei seinem Anbieter.',
 }

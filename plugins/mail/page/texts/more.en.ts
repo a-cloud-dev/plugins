@@ -194,6 +194,7 @@ export const settingsEn = {
   'did.category.more': '{n} conversations moved to {name}. New mail from these senders goes there too.',
   'section.important': 'Important and unread',
   'section.rest': 'Everything else',
+  'bin.note.far': 'After 30 days messages disappear only here, not at your provider. What you delete for good yourself is deleted there too.',
   'bin.note': 'Messages are deleted for good after 30 days here.',
   'key.open': 'Open',
   'key.next': 'Next conversation',

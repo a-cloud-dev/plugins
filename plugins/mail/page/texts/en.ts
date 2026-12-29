@@ -98,6 +98,7 @@ export const en = {
   'empty.search.all': 'Search spam and trash too',
   'empty.now.spam': 'Delete all spam',
   'empty.now.trash': 'Empty trash',
+  'empty.sure.far': 'These messages are deleted for good, at your provider too. This cannot be undone.',
   'empty.sure': 'These messages are deleted for good. This cannot be undone.',
   search: 'Search mail',
   'search.hint': 'Search mail',

@@ -128,6 +128,22 @@ test('several notices of one kind are one line that unfolds', async () => {
   expect(titles()).toHaveLength(2)
 })
 
+test('changes that do not reach the provider are told and tried again', async () => {
+  const page = await mail({ frame: { ...there, stuck: 3 } })
+  expect(page.find('Callout').props.title).toBe('3 changes have not reached ada@web.de yet.')
+  await page.press(page.find('Button', 'Try again'))
+  expect(paths(page.visits)).toContain('post /stuck?box=5')
+  await page.press(page.find('Button', 'Leave it'))
+  expect(paths(page.visits)).toContain('delete /stuck?box=5')
+})
+
+test('the trash of a connected mailbox says what happens at the provider', async () => {
+  const page = await mail({ frame: there, place: 'trash' })
+  expect(texts(page).join()).toContain('disappear only here')
+  await page.press(page.find('Button', 'Empty trash'))
+  expect(page.find('Dialog').props.description).toContain('at your provider too')
+})
+
 const labels = (page: Awaited<ReturnType<typeof mail>>) => page.all('Surface').map((one) => one.props.label)
 
 test('the password of a mailbox can be entered again at any time', async () => {

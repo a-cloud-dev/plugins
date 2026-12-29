@@ -98,6 +98,7 @@ export const de = {
   'empty.search.all': 'Auch in Spam und Papierkorb suchen',
   'empty.now.spam': 'Allen Spam löschen',
   'empty.now.trash': 'Papierkorb leeren',
+  'empty.sure.far': 'Diese Nachrichten werden endgültig gelöscht, auch bei deinem Anbieter. Das lässt sich nicht rückgängig machen.',
   'empty.sure': 'Diese Nachrichten werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.',
   search: 'E-Mails durchsuchen',
   'search.hint': 'E-Mails durchsuchen',
