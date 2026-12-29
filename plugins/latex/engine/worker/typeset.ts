@@ -1,0 +1,133 @@
+import { Helpers, type Said } from './helpers.ts'
+import { ran, type Ran, type Work } from './program.ts'
+import type { FormatName, Tools } from './tools.ts'
+
+const PASSES = 6
+const ROOMIER = 12_000_000
+const PASSING = /\.(pdf|log|xdv|blg|bcf|ilg|glg|alg|slg|nlg|run\.xml|synctex\.gz|synctex\(busy\)|fls)$/
+
+export type Order = { main: string; format: FormatName; isDraft: boolean; stopsAtFirst: boolean }
+export type Outcome = {
+  pdf?: Uint8Array
+  synctex?: Uint8Array
+  log: string
+  helpers: Said[]
+  passes: number
+  isDone: boolean
+  hasFailed: boolean
+}
+
+const same = (one: Uint8Array | undefined, other: Uint8Array): boolean =>
+  one !== undefined && one.length === other.length && one.every((byte, at) => byte === other[at])
+
+export const stemOf = (main: string): string => main.slice(main.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '')
+
+export class Desk {
+  private readonly tools: Tools
+  private readonly helpers: Helpers
+  private readonly project: Work = new Map()
+  private left: Work = new Map()
+  private room = 0
+  private last = ''
+
+  constructor(tools: Tools) {
+    this.tools = tools
+    this.helpers = new Helpers(tools)
+  }
+
+  put(files: Work, gone: readonly string[]): void {
+    for (const [path, bytes] of files) this.project.set(path, bytes)
+    for (const path of gone) this.project.delete(path)
+  }
+
+  clear(): void {
+    this.left = new Map()
+    this.helpers.forget()
+  }
+
+  async typeset(order: Order, tell: (step: string) => void): Promise<Outcome> {
+    const kind = `${order.format} ${order.main}`
+    if (kind !== this.last) this.clear()
+    this.last = kind
+    const wasClean = this.left.size === 0
+    const first = await this.attempt(order, tell)
+    if (first.pdf !== undefined || wasClean || !first.hasFailed) return first
+    this.clear()
+    return this.attempt(order, tell)
+  }
+
+  private async attempt(order: Order, tell: (step: string) => void): Promise<Outcome> {
+    let passes = 0
+    let isDone = false
+    let made: Ran
+    do {
+      passes += 1
+      tell('tex')
+      const before = this.left
+      made = await this.pass(order)
+      this.left = this.own(made.files)
+      if (this.hasStopped(order, made)) break
+      await this.helpers.run(made.files, order.format, tell)
+      this.left = this.own(made.files)
+      isDone = this.settled(before)
+    } while (!isDone && passes < PASSES)
+    return this.finished(order, made, passes, isDone, tell)
+  }
+
+  private own(files: Work): Work {
+    return new Map([...files].filter(([path]) => !this.project.has(path)))
+  }
+
+  private settled(before: Work): boolean {
+    const counts = [...this.left].filter(([path]) => !PASSING.test(path))
+    return counts.every(([path, bytes]) => same(before.get(path), bytes))
+  }
+
+  private hasStopped({ main, format }: Order, { files }: Ran): boolean {
+    return !files.has(`${stemOf(main)}.${format === 'xelatex' ? 'xdv' : 'pdf'}`)
+  }
+
+  private async pass({ main, format, isDraft, stopsAtFirst }: Order): Promise<Ran> {
+    const work: Work = new Map([...this.left].filter(([path]) => !/\.(pdf|xdv|log)$/.test(path)))
+    for (const [path, bytes] of this.project) work.set(path, bytes)
+    const drafts = isDraft ? [`\\PassOptionsToPackage{draft}{graphicx}\\input{${main}}`] : [main]
+    const args = [
+      `-fmt=${format}`,
+      '-interaction=nonstopmode',
+      '-file-line-error',
+      '-synctex=1',
+      `-jobname=${stemOf(main)}`,
+      ...(format === 'xelatex' ? ['-no-pdf'] : []),
+      ...(stopsAtFirst ? ['-halt-on-error'] : []),
+      ...drafts,
+    ]
+    const program = await this.tools.program(format === 'xelatex' ? 'xetex' : 'pdftex')
+    const extra = await this.tools.base(format)
+    const run = (): Promise<Ran> => ran(program, this.tools.shelves, { name: format, args, work, extra, room: this.room })
+    const made = await run()
+    if (this.room > 0 || !/capacity exceeded, sorry \[main memory/.test(made.said)) return made
+    this.room = ROOMIER
+    return run()
+  }
+
+  private async finished({ main, format }: Order, made: Ran, passes: number, isDone: boolean, tell: (step: string) => void): Promise<Outcome> {
+    const stem = stemOf(main)
+    let { files } = made
+    if (format === 'xelatex' && files.has(`${stem}.xdv`)) {
+      tell('pdf')
+      const args = ['-q', '-o', `${stem}.pdf`, `${stem}.xdv`]
+      const extra = await this.tools.base(format)
+      const turned = await ran(await this.tools.program('xdvipdfmx'), this.tools.shelves, { name: 'xdvipdfmx', args, work: files, extra })
+      files = turned.files
+    }
+    return {
+      pdf: files.get(`${stem}.pdf`),
+      synctex: files.get(`${stem}.synctex.gz`),
+      log: new TextDecoder().decode(files.get(`${stem}.log`)) || made.said,
+      helpers: [...this.helpers.said.values()],
+      passes,
+      isDone,
+      hasFailed: made.code !== 0,
+    }
+  }
+}

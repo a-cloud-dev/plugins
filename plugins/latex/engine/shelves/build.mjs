@@ -7,7 +7,7 @@ import { format } from './formats.mjs'
 import { definitions, languages } from './hyphens.mjs'
 import { laid } from './lay.mjs'
 import { joined, mapsOf } from './maps.mjs'
-import { packed, shelved, squeezed } from './pack.mjs'
+import { packed, part, shelved } from './pack.mjs'
 import { packagesOf, wanted } from './tlpdb.mjs'
 
 const [tree, database, programs, letters, into] = process.argv.slice(2)
@@ -17,7 +17,15 @@ const megabytes = (size) => `${(size / 1e6).toFixed(1)} MB`
 
 const all = packagesOf(database)
 const kept = chosen({ all, names: wanted(all, roots(), new Set()), tree })
-const { files } = laid({ all, names: kept.names, tree, isLeftOut: filter(kept) })
+const { files: found } = laid({ all, names: kept.names, tree, isLeftOut: filter(kept) })
+const KEPT = /^(pzdr|psyro?)\.tfm$/
+const present = new Set(found.map(({ name }) => name))
+const fonts = joined(mapsOf(all, kept.names, found), (name) => present.has(name))
+const isUsable = ({ kind, name }) => {
+  if (kind !== 'tfm' || KEPT.test(name) || present.has(name.replace(/tfm$/, 'vf'))) return true
+  return fonts.names.has(name.replace(/\.tfm$/, ''))
+}
+const files = found.filter(isUsable)
 files.sort((one, other) => (one.from === other.from ? one.path.localeCompare(other.path) : one.from < other.from ? -1 : 1))
 
 const names = new Set(files.map(({ name }) => name))
@@ -30,7 +38,7 @@ const base = new Map([
   ['tex/language.dat', text(languages(all, kept.names, has))],
   ['tex/language.def', text(definitions(all, kept.names, has))],
   ['cnf/cp227.tcx', readFileSync(`${tree}/web2c/cp227.tcx`)],
-  ['map/pdftex.map', text(joined(mapsOf(all, kept.names, files), has).text)],
+  ['map/pdftex.map', text(fonts.text)],
   ['map/kanjix.map', text('')],
 ])
 const parts = { base, pdflatex: new Map(), xelatex: new Map() }
@@ -49,11 +57,7 @@ await Promise.all(
 mkdirSync(into, { recursive: true })
 let size = shelves.total
 for (const [name, held] of Object.entries(parts)) {
-  let at = 0
-  const places = [...held].map(([path, bytes]) => [path, at, (at += bytes.length)])
-  const head = text(JSON.stringify(places))
-  const length = new Uint8Array(new Uint32Array([head.length]).buffer)
-  const bytes = await squeezed(Buffer.concat([length, head, ...held.values()]))
+  const bytes = await part(held)
   writeFileSync(`${into}/${name}.bin`, bytes)
   size += bytes.length
 }

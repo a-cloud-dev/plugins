@@ -65,3 +65,11 @@ export async function packed({ shelves, into }) {
   await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, work))
   return { index: shelves.map(listed), total }
 }
+
+export function part(held) {
+  let at = 0
+  const places = [...held].map(([path, bytes]) => [path, at, (at += bytes.length)])
+  const head = new TextEncoder().encode(JSON.stringify(places))
+  const length = new Uint8Array(new Uint32Array([head.length]).buffer)
+  return squeezed(Buffer.concat([length, head, ...held.values()]))
+}

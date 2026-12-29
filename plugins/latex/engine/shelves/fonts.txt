@@ -1,12 +1,14 @@
+academicons
+ae
 amsfonts
 avantgar
 bbding
 bbm
 bbold
 bbold-type1
+bera
 beramono
 bookman
-bera
 calligra-type1
 charter
 cm
@@ -21,6 +23,8 @@ esint-type1
 esvect
 euro-ce
 eurosym
+fira
+fontawesome
 fontawesome5
 fourier
 fpl
@@ -58,7 +62,7 @@ txfonts
 utopia
 wasy
 wasy-type1
+xypic
 yhmath
 zapfchan
 zapfding
-fira

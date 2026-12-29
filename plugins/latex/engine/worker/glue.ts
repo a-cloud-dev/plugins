@@ -27,6 +27,7 @@ export type Files = {
   readFile: (path: string) => Uint8Array
   readdir: (path: string) => string[]
   stat: (path: string) => { mode: number }
+  analyzePath: (path: string) => { exists: boolean }
   isDir: (mode: number) => boolean
   chdir: (path: string) => void
 }

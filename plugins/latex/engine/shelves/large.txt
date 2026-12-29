@@ -20,6 +20,7 @@ cleveref
 colorprofiles
 ctex
 custom-bib
+cyrillic
 datatool
 datatool-english
 doclicense
@@ -38,15 +39,18 @@ hyphen-latin
 hyphen-latvian
 hyphen-russian
 ieeetran
+inputenx
 jurabib
 koma-script
 l3kernel
 latex
 latex-lab
+lhcyr
 libertine
 lineno
 lipsum
 listings
+mathalpha
 memoir
 mhchem
 microtype
@@ -56,6 +60,7 @@ mwe
 newpx
 newtx
 nicematrix
+novel
 oberdiek
 overpic
 pdfmanagement-testphase
@@ -69,6 +74,8 @@ revtex
 revtex4
 revtex4-1
 siunitx
+stringenc
+t2
 tabularray
 tcolorbox
 tkz-euclide

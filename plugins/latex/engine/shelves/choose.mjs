@@ -3,7 +3,7 @@ import { isFont, isText, placeOf } from './lay.mjs'
 
 const HERE = new URL('./', import.meta.url)
 const SQUEEZE = 4.8
-const MOST_TEXT = 100_000
+const MOST_TEXT = 80_000
 const SMALL_FONT = 60_000
 
 const lines = (name) =>
@@ -38,9 +38,11 @@ export function chosen({ all, names, tree }) {
       kept.tooLarge.push([name, weight.text])
       continue
     }
+    const hasFonts = fonts.has(name) || weight.font <= SMALL_FONT
+    if (!hasFonts) kept.fontless.push([name, weight.font])
+    if (!hasFonts && !large.has(name)) continue
     kept.names.push(name)
-    if (fonts.has(name) || weight.font <= SMALL_FONT) kept.withFonts.add(name)
-    else kept.fontless.push([name, weight.font])
+    if (hasFonts) kept.withFonts.add(name)
   }
   return kept
 }

@@ -1,0 +1,57 @@
+import { toolsFrom, UNLOADED } from './loading.ts'
+import { Places } from './places.ts'
+import { Desk, stemOf, type Order } from './typeset.ts'
+
+type Asked = { id: number; method: string; args: unknown[] }
+type Held = { desk: Desk; places: Places }
+
+let held: Held | undefined
+let queue: Promise<unknown> = Promise.resolve()
+
+const desk = (): Held => {
+  if (!held) throw new Error(UNLOADED)
+  return held
+}
+
+type Methods = {
+  start: (address: string) => Promise<void>
+  put: (files: [string, Uint8Array][], gone: string[]) => void
+  clear: () => void
+  typeset: (order: Order) => Promise<unknown>
+  spots: (path: string, line: number) => Promise<unknown>
+  line: (page: number, x: number, y: number) => Promise<unknown>
+}
+
+function methods(tell: (step: string) => void): Methods {
+  return {
+    async start(address) {
+      const tools = await toolsFrom(address)
+      held = { desk: new Desk(tools), places: new Places(tools) }
+    },
+    put: (files, gone) => desk().desk.put(new Map(files), gone),
+    clear: () => desk().desk.clear(),
+    async typeset(order) {
+      const { desk: one, places } = desk()
+      const { synctex, ...outcome } = await one.typeset(order, tell)
+      if (outcome.pdf) places.hold(stemOf(order.main), synctex)
+      return outcome
+    },
+    spots: (path, line) => desk().places.spots(path, line),
+    line: (page, x, y) => desk().places.line(page, x, y),
+  }
+}
+
+async function answered({ id, method, args }: Asked): Promise<void> {
+  const known = new Map<string, unknown>(Object.entries(methods((part) => postMessage({ id, part }))))
+  try {
+    const asked = known.get(method)
+    if (typeof asked !== 'function') throw new Error(`no method ${method}`)
+    postMessage({ id, value: await asked(...args) })
+  } catch (cause) {
+    postMessage({ id, error: cause instanceof Error ? cause.message : String(cause) })
+  }
+}
+
+addEventListener('message', ({ data }: MessageEvent<Asked>) => {
+  queue = queue.then(() => answered(data))
+})

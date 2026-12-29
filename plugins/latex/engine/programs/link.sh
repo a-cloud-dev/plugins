@@ -48,6 +48,11 @@ makeindex() {
   linked makeindex ./*.o "$search"
 }
 
+synctex() {
+  cd "$built/texk/web2c"
+  linked synctex synctexdir/synctex-*.o synctexdir/libsynctex_la-*.o "$search" -sUSE_ZLIB=1
+}
+
 shift 2
 for name in "$@"; do
   "$name"

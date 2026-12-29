@@ -62,7 +62,6 @@ export function mapsOf(all, names, files) {
 
 export function joined(paths, has) {
   const lines = new Map()
-  const left = []
   const texts = [latinModern(), ...paths.map((path) => readFileSync(path, 'latin1').split('\n'))]
   for (const given of texts.flat()) {
     const line = stoodIn(given, has)
@@ -70,7 +69,6 @@ export function joined(paths, has) {
     if (!tfm || lines.has(tfm)) continue
     const wanted = [...line.matchAll(FILE)].map(([, name]) => name)
     if (wanted.every(has)) lines.set(tfm, line.trimEnd())
-    else left.push(tfm)
   }
-  return { text: `${[...lines.values()].join('\n')}\n`, left }
+  return { text: `${[...lines.values()].join('\n')}\n`, names: new Set(lines.keys()) }
 }

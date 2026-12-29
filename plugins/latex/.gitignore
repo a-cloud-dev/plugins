@@ -1,6 +1,7 @@
 /target
 /node_modules
 /surface/assets/tex
-/engine/built
+/engine/built/
 /samples/thesis
 /samples/**/*.png
+/surface/assets/tex.js
