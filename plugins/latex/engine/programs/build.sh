@@ -17,7 +17,11 @@ for_this_computer() {
   [ -f "$native/done" ] && return
   cd "$native"
   "$source_/configure" "${chosen[@]}" --disable-fontconfig > conf.log 2>&1
-  make -j"$JOBS" MAKEINFO=true > make.log 2>&1
+  make -k -j"$JOBS" MAKEINFO=true > make.log 2>&1 || true
+  local tool
+  for tool in tie ctangle ctangleboot tangle tangleboot otangle web2c/web2c web2c/fixwrites web2c/splitup web2c/makecpool; do
+    [ -x "texk/web2c/$tool" ] || { echo "$tool was not built, see $native/make.log" >&2; exit 1; }
+  done
   touch done
 }
 

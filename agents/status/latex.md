@@ -4,13 +4,31 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Step 1, "Write
 
 ## To decide by the lead
 
-1. **Size: the finished package is 64.0 MB** (61.1 MiB; the limit is 64 MiB). 62.2 MB of it are the programs, packages and fonts. They are not in git. If this is too much, the packages can be cut: about 20 MB would, by my estimate, hold the four documents below, but then "package not found" becomes a daily matter.
+1. **Size: 49.8 MB for the whole package**, under your limit of 50 MB. What went is listed under "Left out". `.wasm` files and packages lie in `surface/assets/tex` (48.2 MB), not in git.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
    - **Papers**
 3. **One licence is not stated.** XeTeX contains `pplib`, which reads PDF pictures. Neither its folder in TeX Live nor its repository names a licence. TeX Live ships it as free software. Please decide whether that is enough; without it XeTeX could not take PDF files as pictures.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
+
+## Your answers of 2026-12-29, one by one
+
+1. **Size:** done, 49.8 MB.
+2. **Name:** "LaTeX" stands in `listing.toml` only; the pages take it from there. Other places where the word appears speak of the language.
+3. **Riskiest part, in the real app over HTTP:** Chromium, a.cloud and browser on one machine with 4 cores, so the network costs nearly nothing. Single runs.
+
+   | | First | After a change, four in a row | Loaded | Memory of the page, highest |
+   |---|---|---|---|---|
+   | Article, 2 pages, Biber | 7.6 s | 0.9 / 0.7 / 0.9 / 0.9 s | 15.8 MB | 691 MB |
+   | Thesis, 118 pages, Biber | 13.4 s | 2.5 / 2.6 / 2.8 / 2.6 s | 15.4 MB | 674 MB |
+
+   The bad number is the memory: an empty project page needs about 180 MB, a page that typesets 580 to 690 MB. A phone with little memory may end the page. It was not tried on one. These runs were made with the bundle just before three more small packages went.
+4. **One script:** `engine/engine.sh`, sources pinned with SHA-256, compilers by image digest. Running it from nothing found a fault, which is mended. It has **not yet run through to the end**, so I do not call it done. The sources of the GPL programs are named in `licences/list.toml`.
+5. **"gröSSere":** done. The line that causes it is marked as an error, in plain words, with both ways out.
+
+   ![The line that makes wrong letters is named](latex/letters.webp)
+6. Understood.
 
 ## Step 1: Write and see
 
@@ -43,7 +61,7 @@ Chromium, app served by a.cloud 0.8.1 on the same machine, one run each, from th
 - New folder, new file, upload, rename, delete; suggestions; search; page to line and line to page.
 - Two windows typing in one file at once end with the same text; it is the same after loading again; undo takes back only one's own words. Both windows were signed in as the same person.
 - A document that asks for the shell, reads `/etc/passwd` or a file above the project gets nothing; writing to `/etc` is refused. Two endless documents were stopped by the button, the editor answered meanwhile, and the next run worked. A run ends by itself after 15 minutes.
-- 9 unit tests, 24 tests against PostgreSQL, 18 page and editor tests, `clippy`, `fmt`, `acloud-plugin check` and `package`.
+- 9 unit tests, 24 tests against PostgreSQL, 20 page and editor tests, `clippy`, `fmt`, `acloud-plugin check` and `package`.
 
 ### Not checked
 
@@ -52,13 +70,13 @@ Chromium, app served by a.cloud 0.8.1 on the same machine, one run each, from th
 - Somebody who has never seen the app. A script is no such person.
 - Real phones, Firefox, Safari, a slow network, a screen reader. The phone pictures are Chromium at 390 px.
 - A real export from Overleaf. The zips are my own.
-- The engine script from start to end. Its download and checksums ran; compiling the programs is running now, the Biber part has not run in this form. The files in use came from the same steps by hand. Biber's Perl modules are fixed by version, not by checksum.
+- The engine script from start to end. Its download and checksums ran; compiling is not through yet, the Biber part has not run in this form. The files in use came from the same steps by hand. Biber's Perl modules are fixed by version, not by checksum.
 
 ### Known gaps
 
-- XeLaTeX with `\usepackage[T1]{fontenc}` turns "ß" into "SS"; there is no plain message for it yet.
 - Links inside the PDF lead to the source line, not to their target.
-- Packages without a stated licence are left out: cweb-old, euxm, garuda-c90, norasi-c90, gustlib, pdfwin, qpxqtx, cmexb, eijkhout, gothic, was. The licence of each of the 3,390 others is listed in `licences/tex/packages.txt` as CTAN names it; I did not read each package.
+- **Left out.** Without a stated licence: cweb-old, euxm, garuda-c90, norasi-c90, gustlib, pdfwin, qpxqtx, cmexb, eijkhout, gothic, was. For size: Fira, Libertinus, STIX Two, Bookman, Avant Garde, New Century Schoolbook, PX fonts, mathabx, TeX Gyre Schola; Chinese, Japanese and Persian; the preview copies of LaTeX; tudscr, doclicense, pgfornament, ucs; and about 190 packages for few people, among them many classes of single universities. A class can be put into the project as a file. All names are in `engine/shelves/left-out.txt`. The licence of each of the 3,165 packages that stayed is listed in `licences/tex/packages.txt` as CTAN names it; I did not read each package.
+- With XeLaTeX some sizes of Latin Modern are the 8 or 10 point design, scaled. Before this, footnotes failed there.
 
 **Next:** step 2, Together: cursors of others, comments, suggested changes.
 
@@ -104,10 +122,10 @@ The Tectonic documents had `backend=biber` changed to `backend=bibtex`; otherwis
 
 | | TeX Live programs | Tectonic |
 |---|---|---|
-| Size of all | 62.2 MB | 13.3 MB with its extra packs |
+| Size of all | 48.2 MB | 13.3 MB with its extra packs |
 | Loaded for one document | 4.0–7.8 MB packages and fonts, 2.2 MB format (XeLaTeX 5.1 MB), program 0.5 MB (XeLaTeX 1.3 MB), Biber about 4.5 MB when used | 13.3 MB |
-| Packages | 3,390 of TeX Live with files, 19,982 files | the author's selection; `standalone` and German were missing |
-| Fonts | Latin Modern, TeX Gyre, Libertine, Libertinus, NewTX, NewPX, STIX Two Math, Fira, Font Awesome 5, the classic PostScript fonts | the author's selection |
+| Packages | 3,165 of TeX Live with files, 15,799 files | the author's selection; `standalone` and German were missing |
+| Fonts | Latin Modern, TeX Gyre, Libertine, NewTX, NewPX, Font Awesome 5, the classic PostScript fonts | the author's selection |
 | Bibliography | BibTeX and Biber | BibTeX |
 | SyncTeX | yes, both programs | yes |
 | Programs | pdfLaTeX (the default of Overleaf), XeLaTeX | XeLaTeX only |
@@ -132,7 +150,7 @@ Fonts and packages above a size are left out (the build writes the list, `packag
 
 **Writing together.** One live room per project, its state is all texts. The editor is CodeMirror 6; its own operational transformation maps onto the platform's rooms (send after a version, others first, send again). After a pause the room is stored, the server reads it and writes the texts, moves the marks of comments and keeps a version after a break in the work.
 
-**Typesetting.** The worker holds TeX Live as a read-only file system. Packages lie in 270 small parts and are fetched when a file is first opened, then kept by the browser. The worker reruns as `latexmk` does, until nothing changes. The auxiliary files stay, so the second run is one pass. The last good PDF stays visible when a run fails.
+**Typesetting.** The worker holds TeX Live as a read-only file system. Packages lie in 198 small parts and are fetched when a file is first opened, then kept by the browser. The worker reruns as `latexmk` does, until nothing changes. The auxiliary files stay, so the second run is one pass. The last good PDF stays visible when a run fails.
 
 **Screen.** One top bar with name, people, share and set. Files and outline left, text in the middle, page right. On a phone one of them at a time.
 

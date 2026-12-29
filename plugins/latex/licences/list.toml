@@ -36,21 +36,21 @@ why = "The package carries none; from LICENSE of @napi-rs/canvas, the same repos
 
 [[data]]
 name = "The programs of TeX Live 2026: pdfTeX, XeTeX, xdvipdfmx, BibTeX, MakeIndex and SyncTeX, built unchanged for the browser"
-source = "https://github.com/TeX-Live/texlive-source"
+source = "https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2026/texlive-20260301-source.tar.xz (SHA-256 cb120d314d3ceb23ac608af17ddd2c623afcf02331f400a0f25eead5b8ac1d70), built with plugins/latex/engine/engine.sh"
 licence = "GPL-2.0-or-later, MIT and the licences in the texts"
 files = ["../surface/assets/tex/pdftex.bin", "../surface/assets/tex/xetex.bin", "../surface/assets/tex/xdvipdfmx.bin", "../surface/assets/tex/bibtex8.bin", "../surface/assets/tex/makeindex.bin", "../surface/assets/tex/synctex.bin"]
 texts = ["tex/texlive.txt", "tex/gpl-2.txt", "tex/lgpl-2.1.txt", "tex/xetex.txt", "tex/teckit.txt", "tex/harfbuzz.txt", "tex/graphite2.txt", "tex/libpng.txt", "tex/freetype.txt", "tex/icu.txt", "tex/zlib.txt", "tex/emscripten.txt", "tex/musl.txt", "tex/libcxx.txt"]
 
 [[data]]
 name = "Biber, with Perl and the modules it needs, built for the browser"
-source = "https://github.com/plk/biber, https://www.perl.org"
+source = "https://github.com/plk/biber (2.22), https://www.cpan.org/src/5.0/perl-5.38.2.tar.gz, recipe https://github.com/TeXlyre/texlyre-busytex-build at d45c17bf9e9cff60b1092024730561b51777d453, built with plugins/latex/engine/engine.sh"
 licence = "Artistic-2.0 and the licences in the texts"
 files = ["../surface/assets/tex/biber.bin", "../surface/assets/tex/perl.bin"]
 texts = ["tex/biber.txt", "tex/bzip2.txt", "tex/emscripten.txt", "tex/libcxx.txt", "tex/libxml2.txt", "tex/musl.txt", "tex/perl-artistic.txt", "tex/perl-copying.txt", "tex/perl-datetime.txt", "tex/perl-package-stash-xs.txt", "tex/perl-params-validate-xs.txt", "tex/perl-perlio-utf8_strict.txt", "tex/perl-xml-libxml.txt", "tex/sombok.txt"]
 
 [[data]]
 name = "Packages, fonts and hyphenation patterns of TeX Live 2026"
-source = "https://ctan.org"
+source = "https://ctan.org, https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2026/texlive-20260301-texmf.tar.xz (SHA-256 349eb7c5c2c15333d77490a52934b053c6dcb88834f2224978f7a4edf67940e7)"
 licence = "LPPL-1.3c, GPL, MIT, OFL-1.1 and others, named for each package in the texts"
 files = ["../surface/assets/tex/base.bin", "../surface/assets/tex/pdflatex.bin", "../surface/assets/tex/xelatex.bin", "../surface/assets/tex/index.bin", "../surface/assets/tex/0*.bin", "../surface/assets/tex/1*.bin", "../surface/assets/tex/2*.bin", "../surface/assets/tex/3*.bin", "../surface/assets/tex/4*.bin", "../surface/assets/tex/5*.bin", "../surface/assets/tex/6*.bin", "../surface/assets/tex/7*.bin", "../surface/assets/tex/8*.bin", "../surface/assets/tex/9*.bin"]
 texts = ["tex/ctan.txt", "tex/packages.txt", "tex/lppl-1-3c.txt", "tex/gpl-2.txt", "tex/gpl-3.txt", "tex/lgpl-2.1.txt", "tex/ofl-1.1.txt", "tex/gust-font.txt", "tex/apache-2.txt", "tex/fdl-1.3.txt", "tex/cc0.txt", "tex/cc-by-4.txt", "tex/cc-by-sa-4.txt"]

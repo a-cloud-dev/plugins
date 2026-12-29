@@ -8,3 +8,8 @@
 /\.exists$
 \.(so|bs|ld|al\.bak|c|h|xs|typemap)$
 /debian/
+/(Net/Ping|Tie/File|Archive/Tar|B/Concise|B/Deparse|JSON/PP|CPAN|HTTP/Tiny|Log/Log4perl/FAQ)\.pm$
+/IO/Socket/SSL
+/Pod/(Man|Perldoc|Html)
+/ExtUtils/(MM_(?!Unix|Any)|ParseXS|Typemaps|CBuilder|Constant|Manifest|Embed|Miniperl)
+/(IO/Compress|IO/Uncompress|Compress|Digest/SHA|Module/Build)/?

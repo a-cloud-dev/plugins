@@ -7,6 +7,13 @@ const commandIn = (near: string): string => /(\\[A-Za-z@]+|\\.)\s*$/.exec(near)?
 
 const RULES: Rule[] = [
   [
+    /^Old letters with XeLaTeX$/,
+    () => [
+      'With XeLaTeX this line makes wrong letters: ß becomes SS, and others are missing. Remove the line, or choose pdfLaTeX in the settings.',
+      'Mit XeLaTeX macht diese Zeile falsche Buchstaben: Aus ß wird SS, andere fehlen. Entferne die Zeile oder wähle in den Einstellungen pdfLaTeX.',
+    ],
+  ],
+  [
     /^Undefined control sequence/,
     (_, near) => {
       const command = commandIn(near)
@@ -49,7 +56,7 @@ const RULES: Rule[] = [
   [/[`']h' float specifier changed to [`']ht'/, () => ['The picture or table did not fit here and may stand at the top of a page.', 'Das Bild oder die Tabelle passte hier nicht und kann oben auf einer Seite stehen.']],
 ]
 
-const QUIET = /Shell escape|csquotes' missing|destination with the same identifier|There were undefined|Label\(s\) may have changed|Please \(re\)run|There were multiply-defined|Token not allowed in a PDF string|Some font shapes were not available|rerun/i
+const QUIET = /inputenc package ignored|Shell escape|csquotes' missing|destination with the same identifier|There were undefined|Label\(s\) may have changed|Please \(re\)run|There were multiply-defined|Token not allowed in a PDF string|Some font shapes were not available|rerun/i
 
 export const isQuiet = ({ level, message }: Trouble): boolean => level !== 'error' && QUIET.test(message)
 

@@ -48,6 +48,16 @@ function listed(shelf) {
   return kinds
 }
 
+export function stoodIn(index, pairs) {
+  for (const [name, stand] of pairs) {
+    const shelf = index.find(({ opentype = [] }) => opentype.some(([one]) => one === stand))
+    if (!shelf) throw new Error(`${stand} is not there to stand in for ${name}`)
+    const [, at, size] = shelf.opentype.find(([one]) => one === stand)
+    shelf.opentype.push([name, at, size])
+  }
+  return index
+}
+
 const bytesOf = (file) => (file.kind === 'type1' ? laidOpen(new Uint8Array(readOf(file))) : readOf(file))
 
 export async function packed({ shelves, into }) {

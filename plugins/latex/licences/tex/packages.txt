@@ -18,7 +18,6 @@ abraces: lppl1.3. https://ctan.org/pkg/abraces
 abspos: mit. https://ctan.org/pkg/abspos
 abstract: lppl. https://ctan.org/pkg/abstract
 abstyles: other-free. https://ctan.org/pkg/abstyles
-academicons: lppl1.3c ofl. https://ctan.org/pkg/academicons
 accents: mit. https://ctan.org/pkg/accents
 accessibility: lppl1.3c. https://ctan.org/pkg/accessibility
 accsupp: lppl1.3c. https://ctan.org/pkg/accsupp
@@ -43,17 +42,14 @@ adrconv: lppl1.3. https://ctan.org/pkg/adrconv
 adtrees: gpl. https://ctan.org/pkg/adtrees
 advdate: lppl1.3. https://ctan.org/pkg/advdate
 advice: lppl1.3c. https://ctan.org/pkg/advice
-ae: lppl. https://ctan.org/pkg/ae
 aeguill: lppl. https://ctan.org/pkg/aeguill
 affilauthor: lppl1.3c. https://ctan.org/pkg/affilauthor
 afperpack: lppl1.3c agpl3. https://ctan.org/pkg/afperpack
 afthesis: pd. https://ctan.org/pkg/afthesis
-aguplus: lppl. https://ctan.org/pkg/aguplus
 aiaa: lppl. https://ctan.org/pkg/aiaa
 aichej: lppl. https://ctan.org/pkg/aichej
 aiplans: lppl1.3c. https://ctan.org/pkg/aiplans
 ajl: lppl. https://ctan.org/pkg/ajl
-akktex: lppl. https://ctan.org/pkg/akktex
 akletter: lppl. https://ctan.org/pkg/akletter
 alchemist: gpl lppl. https://ctan.org/pkg/alchemist
 alertmessage: lppl1.3. https://ctan.org/pkg/alertmessage
@@ -86,8 +82,6 @@ annotate-equations: mit. https://ctan.org/pkg/annotate-equations
 anonchap: lppl. https://ctan.org/pkg/anonchap
 anonymous-acm: lppl1.3. https://ctan.org/pkg/anonymous-acm
 answers: lppl. https://ctan.org/pkg/answers
-antanilipsum: lppl1.3c. https://ctan.org/pkg/antanilipsum
-antiqua: gpl. https://ctan.org/pkg/antiqua
 anyfontsize: lppl. https://ctan.org/pkg/anyfontsize
 anysize: pd. https://ctan.org/pkg/anysize
 aobs-tikz: lppl1.3c. https://ctan.org/pkg/aobs-tikz
@@ -114,7 +108,6 @@ arraysort: lppl1.2. https://ctan.org/pkg/arraysort
 arsclassica: lppl. https://ctan.org/pkg/arsclassica
 articleingud: lppl1.2. https://ctan.org/pkg/articleingud
 arydshln: lppl1. https://ctan.org/pkg/arydshln
-asaetr: pd. https://ctan.org/pkg/asaetr
 ascelike: lppl. https://ctan.org/pkg/ascelike
 ascii-font: lppl. https://ctan.org/pkg/ascii-font
 asciilist: lppl1.2. https://ctan.org/pkg/asciilist
@@ -129,7 +122,6 @@ association-matrix: lppl1.3c. https://ctan.org/pkg/association-matrix
 astro: lppl. https://ctan.org/pkg/astro
 asyfig: lppl. https://ctan.org/pkg/asyfig
 asypictureb: lppl1.3c. https://ctan.org/pkg/asypictureb
-atableau: lppl1.3c. https://ctan.org/pkg/atableau
 atbegshi: lppl1.3. https://ctan.org/pkg/atbegshi
 atenddvi: lppl1.3c. https://ctan.org/pkg/atenddvi
 atendofenv: pd. https://ctan.org/pkg/atendofenv
@@ -152,8 +144,6 @@ autopdf: lppl1.2. https://ctan.org/pkg/autopdf
 autopuncitems: mit. https://ctan.org/pkg/autopuncitems
 autotype: lppl1.3 mit other-free. https://ctan.org/pkg/autotype
 auxhook: lppl1.3. https://ctan.org/pkg/auxhook
-avantgar: gpl. https://ctan.org/pkg/avantgar
-avremu: lppl1.3. https://ctan.org/pkg/avremu
 awesomebox: other-free. https://ctan.org/pkg/awesomebox
 axessibility: lppl1.3. https://ctan.org/pkg/axessibility
 axodraw2: gpl3+. https://ctan.org/pkg/axodraw2
@@ -209,8 +199,6 @@ babel-welsh: lppl1.3. https://ctan.org/pkg/babel-welsh
 background: lppl. https://ctan.org/pkg/background
 backnaur: lppl1.3c. https://ctan.org/pkg/backnaur
 bahaistar: mit. https://ctan.org/pkg/bahaistar
-bangorcsthesis: lppl1.3. https://ctan.org/pkg/bangorcsthesis
-bangorexam: lppl1.3. https://ctan.org/pkg/bangorexam
 bankstatement: lppl. https://ctan.org/pkg/bankstatement
 barcodes: lppl. https://ctan.org/pkg/barcodes
 bardiag: lppl. https://ctan.org/pkg/bardiag
@@ -219,7 +207,6 @@ bashful: lppl1.3. https://ctan.org/pkg/bashful
 basicarith: lppl1.3. https://ctan.org/pkg/basicarith
 basque-book: lppl1.2. https://ctan.org/pkg/basque-book
 basque-date: lppl1.2. https://ctan.org/pkg/basque-date
-bath-bst: lppl1.3c. https://ctan.org/pkg/bath-bst
 bbding: lppl. https://ctan.org/pkg/bbding
 bbm: other-free. https://ctan.org/pkg/bbm
 bbm-macros: lppl. https://ctan.org/pkg/bbm-macros
@@ -249,7 +236,6 @@ beamertheme-detlevcm: gpl. https://ctan.org/pkg/beamertheme-detlevcm
 beamertheme-durham: lppl1.3c. https://ctan.org/pkg/beamertheme-durham
 beamertheme-epyt: lppl1.3. https://ctan.org/pkg/beamertheme-epyt
 beamertheme-focus: gpl3. https://ctan.org/pkg/beamertheme-focus
-beamertheme-gotham: lppl1.3c cc-by-sa-4. https://ctan.org/pkg/beamertheme-gotham
 beamertheme-light: gpl3. https://ctan.org/pkg/beamertheme-light
 beamertheme-metropolis: other-free. https://ctan.org/pkg/beamertheme-metropolis
 beamertheme-mirage: lppl1.3c. https://ctan.org/pkg/beamertheme-mirage
@@ -273,7 +259,6 @@ beamerthemenord: lppl1.3c. https://ctan.org/pkg/beamerthemenord
 beamertools: lppl1.3c. https://ctan.org/pkg/beamertools
 bearwear: lppl1.3c. https://ctan.org/pkg/bearwear
 beaulivre: lppl1.3c. https://ctan.org/pkg/beaulivre
-beautybook: lppl1.3c. https://ctan.org/pkg/beautybook
 beautynote: lppl1.3c. https://ctan.org/pkg/beautynote
 begingreek: lppl1.3c. https://ctan.org/pkg/begingreek
 begriff: gpl. https://ctan.org/pkg/begriff
@@ -285,21 +270,15 @@ betababel: lppl. https://ctan.org/pkg/betababel
 beton: lppl. https://ctan.org/pkg/beton
 bewerbung: lppl1.3. https://ctan.org/pkg/bewerbung
 bez123: lppl1.3. https://ctan.org/pkg/bez123
-bfh-ci: lppl1.3c. https://ctan.org/pkg/bfh-ci
-bgteubner: lppl. https://ctan.org/pkg/bgteubner
 bguq: lppl. https://ctan.org/pkg/bguq
 bhcexam: lppl1.3. https://ctan.org/pkg/bhcexam
-bib-fr: lppl. https://ctan.org/pkg/bib-fr
 bib2gls: gpl3+. https://ctan.org/pkg/bib2gls
 bib2qr: lppl1.3c. https://ctan.org/pkg/bib2qr
-bibarts: gpl. https://ctan.org/pkg/bibarts
 bibbreeze: lppl1.3c. https://ctan.org/pkg/bibbreeze
 bibcop: mit. https://ctan.org/pkg/bibcop
 bibexport: lppl1.3. https://ctan.org/pkg/bibexport
-bibhtml: gpl. https://ctan.org/pkg/bibhtml
 biblatex: lppl1.3. https://ctan.org/pkg/biblatex
 biblatex-abnt: lppl1.3c. https://ctan.org/pkg/biblatex-abnt
-biblatex-accursius: lppl1.3. https://ctan.org/pkg/biblatex-accursius
 biblatex-ajc2020unofficial: lppl1.3c. https://ctan.org/pkg/biblatex-ajc2020unofficial
 biblatex-anonymous: lppl1.3. https://ctan.org/pkg/biblatex-anonymous
 biblatex-apa: lppl1.3c. https://ctan.org/pkg/biblatex-apa
@@ -318,7 +297,6 @@ biblatex-cv: lppl1.3. https://ctan.org/pkg/biblatex-cv
 biblatex-dw: lppl1.3. https://ctan.org/pkg/biblatex-dw
 biblatex-enc: lppl1.3. https://ctan.org/pkg/biblatex-enc
 biblatex-ext: lppl1.3c. https://ctan.org/pkg/biblatex-ext
-biblatex-fiwi: lppl1.3. https://ctan.org/pkg/biblatex-fiwi
 biblatex-german-legal: lppl1.3c. https://ctan.org/pkg/biblatex-german-legal
 biblatex-gost: lppl1.3c. https://ctan.org/pkg/biblatex-gost
 biblatex-historian: lppl. https://ctan.org/pkg/biblatex-historian
@@ -377,7 +355,6 @@ bibunits: lppl. https://ctan.org/pkg/bibunits
 bidi-atbegshi: lppl1.3. https://ctan.org/pkg/bidi-atbegshi
 bidicontour: lppl1.3. https://ctan.org/pkg/bidicontour
 bidipagegrid: lppl1.3. https://ctan.org/pkg/bidipagegrid
-bidipresentation: lppl1.3. https://ctan.org/pkg/bidipresentation
 bidishadowtext: lppl1.3. https://ctan.org/pkg/bidishadowtext
 bigfoot: gpl2. https://ctan.org/pkg/bigfoot
 bigintcalc: lppl1.3. https://ctan.org/pkg/bigintcalc
@@ -389,7 +366,6 @@ biochemistry-colors: lppl gpl. https://ctan.org/pkg/biochemistry-colors
 biocon: gpl. https://ctan.org/pkg/biocon
 biolett-bst: lppl1. https://ctan.org/pkg/biolett-bst
 bitelist: lppl1.3. https://ctan.org/pkg/bitelist
-bithesis: lppl1.3c. https://ctan.org/pkg/bithesis
 bitpattern: lppl. https://ctan.org/pkg/bitpattern
 bitset: lppl1.3. https://ctan.org/pkg/bitset
 bizcard: gpl. https://ctan.org/pkg/bizcard
@@ -402,7 +378,6 @@ block: pd. https://ctan.org/pkg/block
 bloques: lppl1.3. https://ctan.org/pkg/bloques
 blowup: lppl1.3. https://ctan.org/pkg/blowup
 blox: lppl1.3. https://ctan.org/pkg/blox
-bmstu-iu8: mit. https://ctan.org/pkg/bmstu-iu8
 bnumexpr: lppl1.3c. https://ctan.org/pkg/bnumexpr
 bodegraph: lppl. https://ctan.org/pkg/bodegraph
 bodeplot: lppl1.3c. https://ctan.org/pkg/bodeplot
@@ -419,7 +394,6 @@ bookcover: lppl1.2. https://ctan.org/pkg/bookcover
 bookdb: lppl1.3. https://ctan.org/pkg/bookdb
 bookest: lppl. https://ctan.org/pkg/bookest
 booklet: lppl1.3. https://ctan.org/pkg/booklet
-bookman: gpl. https://ctan.org/pkg/bookman
 bookmark: lppl1.3c. https://ctan.org/pkg/bookmark
 bookshelf: lppl1.3c. https://ctan.org/pkg/bookshelf
 booktabs: lppl1.3c. https://ctan.org/pkg/booktabs
@@ -440,13 +414,11 @@ brandeis-problemset: lppl1.3c. https://ctan.org/pkg/brandeis-problemset
 brandeis-thesis: lppl1.3c. https://ctan.org/pkg/brandeis-thesis
 breakcites: other-free. https://ctan.org/pkg/breakcites
 breakurl: lppl. https://ctan.org/pkg/breakurl
-bredzenie: lppl1.3c. https://ctan.org/pkg/bredzenie
 breqn: lppl1.3. https://ctan.org/pkg/breqn
 bropd: lppl1.3. https://ctan.org/pkg/bropd
 broydensolve: lppl1.3c. https://ctan.org/pkg/broydensolve
 brushscr: pd. https://ctan.org/pkg/brushscr
 bubblesort: lppl1.3c. https://ctan.org/pkg/bubblesort
-buctthesis: lppl1.3c. https://ctan.org/pkg/buctthesis
 bullcntr: lppl1.3. https://ctan.org/pkg/bullcntr
 businesscard-qrcode: lgpl. https://ctan.org/pkg/businesscard-qrcode
 bussproofs: lppl1.3. https://ctan.org/pkg/bussproofs
@@ -461,7 +433,6 @@ bxnewfont: mit. https://ctan.org/pkg/bxnewfont
 bxpapersize: mit. https://ctan.org/pkg/bxpapersize
 bxpdfver: mit. https://ctan.org/pkg/bxpdfver
 bxtexlogo: mit. https://ctan.org/pkg/bxtexlogo
-byo-twemojis: cc-by-4 lppl1.3. https://ctan.org/pkg/byo-twemojis
 byrne: gpl3+. https://ctan.org/pkg/byrne
 bytefield: lppl1.3a. https://ctan.org/pkg/bytefield
 c-pascal: pd. https://ctan.org/pkg/c-pascal
@@ -498,7 +469,6 @@ catchfile: lppl1.3. https://ctan.org/pkg/catchfile
 catchfilebetweentags: lppl1.3. https://ctan.org/pkg/catchfilebetweentags
 catcodes: lppl1.3. https://ctan.org/pkg/catcodes
 catechis: lppl1.3. https://ctan.org/pkg/catechis
-catoptions: lppl1.3. https://ctan.org/pkg/catoptions
 catppuccinpalette: mit. https://ctan.org/pkg/catppuccinpalette
 causets: lppl1.3. https://ctan.org/pkg/causets
 cbfonts-fd: lppl1.3. https://ctan.org/pkg/cbfonts-fd
@@ -510,7 +480,6 @@ ccool: lppl1.3c. https://ctan.org/pkg/ccool
 cd: gpl. https://ctan.org/pkg/cd
 cd-cover: gpl. https://ctan.org/pkg/cd-cover
 cdcmd: lppl1.3c. https://ctan.org/pkg/cdcmd
-cdpbundl: lppl. https://ctan.org/pkg/cdpbundl
 cell: pd. https://ctan.org/pkg/cell
 cellprops: gpl3+. https://ctan.org/pkg/cellprops
 cellspace: lppl. https://ctan.org/pkg/cellspace
@@ -533,7 +502,6 @@ cheatsheet: mit. https://ctan.org/pkg/cheatsheet
 checkend: mit. https://ctan.org/pkg/checkend
 chem-journal: gpl. https://ctan.org/pkg/chem-journal
 chemarrow: pd. https://ctan.org/pkg/chemarrow
-chembst: lppl. https://ctan.org/pkg/chembst
 chemcompounds: lppl. https://ctan.org/pkg/chemcompounds
 chemcono: lppl. https://ctan.org/pkg/chemcono
 chemexec: lppl1.3. https://ctan.org/pkg/chemexec
@@ -561,9 +529,7 @@ chkfloat: lppl1.3. https://ctan.org/pkg/chkfloat
 chletter: lppl. https://ctan.org/pkg/chletter
 chngcntr: lppl. https://ctan.org/pkg/chngcntr
 chronology: lppl1.3. https://ctan.org/pkg/chronology
-chronos: lppl1.3c. https://ctan.org/pkg/chronos
 chronosys: lppl1.3. https://ctan.org/pkg/chronosys
-chs-physics-report: pd cc-by-sa-3. https://ctan.org/pkg/chs-physics-report
 chscite: lppl1.2. https://ctan.org/pkg/chscite
 churchslavonic: mit. https://ctan.org/pkg/churchslavonic
 cidarticle: lppl1.3c. https://ctan.org/pkg/cidarticle
@@ -578,10 +544,7 @@ cite: other-free. https://ctan.org/pkg/cite
 citeall: lppl1.3. https://ctan.org/pkg/citeall
 citeref: bsd4. https://ctan.org/pkg/citeref
 citeright: lppl1.3c. https://ctan.org/pkg/citeright
-cje: lppl1.3c. https://ctan.org/pkg/cje
-cjk: gpl2. https://ctan.org/pkg/cjk
 cjkpunct: lppl1.3. https://ctan.org/pkg/cjkpunct
-cjs-rcs-article: lppl1.3c cc-by-sa-4. https://ctan.org/pkg/cjs-rcs-article
 classics: lppl1.3. https://ctan.org/pkg/classics
 classicthesis: gpl2+. https://ctan.org/pkg/classicthesis
 classpack: lppl1.3. https://ctan.org/pkg/classpack
@@ -610,17 +573,14 @@ cmpica: pd. https://ctan.org/pkg/cmpica
 cmsd: lppl. https://ctan.org/pkg/cmsd
 cmupint: lppl. https://ctan.org/pkg/cmupint
 cnbwp: lppl. https://ctan.org/pkg/cnbwp
-cnltx: lppl1.3. https://ctan.org/pkg/cnltx
 cntformats: lppl1.3. https://ctan.org/pkg/cntformats
 cntperchap: lppl1.3. https://ctan.org/pkg/cntperchap
 codeanatomy: lppl1.3c. https://ctan.org/pkg/codeanatomy
 codebox: lppl1.3c. https://ctan.org/pkg/codebox
 codedoc: lppl. https://ctan.org/pkg/codedoc
 codehigh: lppl1.3c. https://ctan.org/pkg/codehigh
-codepage: other-free. https://ctan.org/pkg/codepage
 codesection: lppl1.3. https://ctan.org/pkg/codesection
 codicefiscaleitaliano: lppl1.3. https://ctan.org/pkg/codicefiscaleitaliano
-collargs: lppl1.3c. https://ctan.org/pkg/collargs
 collcell: lppl1.3. https://ctan.org/pkg/collcell
 collectbox: lppl1.3. https://ctan.org/pkg/collectbox
 collref: lppl1.3. https://ctan.org/pkg/collref
@@ -674,7 +634,6 @@ contracard: lppl1.3c. https://ctan.org/pkg/contracard
 contract: lppl1.3c. https://ctan.org/pkg/contract
 conv-xkv: lppl1.2. https://ctan.org/pkg/conv-xkv
 cooking: gpl. https://ctan.org/pkg/cooking
-cooking-units: lppl1.3c. https://ctan.org/pkg/cooking-units
 cookingsymbols: lppl. https://ctan.org/pkg/cookingsymbols
 cool: lgpl. https://ctan.org/pkg/cool
 coolfn: lppl1.3c. https://ctan.org/pkg/coolfn
@@ -703,9 +662,7 @@ cprotect: lppl1.3. https://ctan.org/pkg/cprotect
 cprotectinside: lppl1.3c. https://ctan.org/pkg/cprotectinside
 cqjtuthesis: lppl1.3c. https://ctan.org/pkg/cqjtuthesis
 cqubeamer: mit cc-by-4. https://ctan.org/pkg/cqubeamer
-cquthesis: lppl1.3. https://ctan.org/pkg/cquthesis
 crbox: lppl. https://ctan.org/pkg/crbox
-create-theorem: lppl1.3c. https://ctan.org/pkg/create-theorem
 creationboites: lppl1.3c. https://ctan.org/pkg/creationboites
 crefthe: lppl1.3c. https://ctan.org/pkg/crefthe
 crop: lppl. https://ctan.org/pkg/crop
@@ -714,7 +671,6 @@ crossreference: lppl. https://ctan.org/pkg/crossreference
 crossreftools: lppl1.3. https://ctan.org/pkg/crossreftools
 crossrefware: gpl. https://ctan.org/pkg/crossrefware
 crumbs: mit. https://ctan.org/pkg/crumbs
-cryptocode: lppl1.3. https://ctan.org/pkg/cryptocode
 cryst: lppl. https://ctan.org/pkg/cryst
 cs-techrep: lppl1.3c. https://ctan.org/pkg/cs-techrep
 csassignments: mit. https://ctan.org/pkg/csassignments
@@ -728,7 +684,6 @@ csvmerge: lppl1.3. https://ctan.org/pkg/csvmerge
 csvsimple: lppl1.3. https://ctan.org/pkg/csvsimple
 ctable: lppl1.3c. https://ctan.org/pkg/ctable
 ctablestack: lppl1.3. https://ctan.org/pkg/ctablestack
-ctex: lppl1.3c. https://ctan.org/pkg/ctex
 cuisine: lppl. https://ctan.org/pkg/cuisine
 currency: lppl1.3. https://ctan.org/pkg/currency
 currfile: lppl1.3c. https://ctan.org/pkg/currfile
@@ -742,7 +697,6 @@ cutwin: lppl1.3. https://ctan.org/pkg/cutwin
 cv: gpl. https://ctan.org/pkg/cv
 cv4tw: other-free. https://ctan.org/pkg/cv4tw
 cvss: lppl1.3c. https://ctan.org/pkg/cvss
-cweb-latex: gpl. https://ctan.org/pkg/cweb-latex
 cyber: mit. https://ctan.org/pkg/cyber
 cybercic: mit. https://ctan.org/pkg/cybercic
 cyrillic: lppl1.3. https://ctan.org/pkg/cyrillic
@@ -757,7 +711,6 @@ dashundergaps: lppl1.3c. https://ctan.org/pkg/dashundergaps
 dataref: lppl1.3. https://ctan.org/pkg/dataref
 datatool: lppl1.3. https://ctan.org/pkg/datatool
 datatool-english: lppl1.3. https://ctan.org/pkg/datatool-english
-datatool-regions: lppl1.3. https://ctan.org/pkg/datatool-regions
 datax: lppl1.3. https://ctan.org/pkg/datax
 dateiliste: lppl. https://ctan.org/pkg/dateiliste
 datenumber: lppl1.2. https://ctan.org/pkg/datenumber
@@ -797,7 +750,6 @@ datetime2-romanian: lppl1.3. https://ctan.org/pkg/datetime2-romanian
 datetime2-russian: lppl1.3. https://ctan.org/pkg/datetime2-russian
 datetime2-samin: lppl1.3. https://ctan.org/pkg/datetime2-samin
 datetime2-scottish: lppl1.3. https://ctan.org/pkg/datetime2-scottish
-datetime2-serbian: lppl1.3. https://ctan.org/pkg/datetime2-serbian
 datetime2-slovak: lppl1.3. https://ctan.org/pkg/datetime2-slovak
 datetime2-slovene: lppl1.3. https://ctan.org/pkg/datetime2-slovene
 datetime2-spanish: lppl1.3. https://ctan.org/pkg/datetime2-spanish
@@ -832,7 +784,6 @@ diadia: lppl. https://ctan.org/pkg/diadia
 diagbox: lppl1.3. https://ctan.org/pkg/diagbox
 diagmac2: lppl. https://ctan.org/pkg/diagmac2
 diagnose: gpl. https://ctan.org/pkg/diagnose
-dialogl: lppl. https://ctan.org/pkg/dialogl
 dice: lppl. https://ctan.org/pkg/dice
 dichokey: pd. https://ctan.org/pkg/dichokey
 dictsym: lppl1.3. https://ctan.org/pkg/dictsym
@@ -842,21 +793,17 @@ diffcoeff: lppl1.3c. https://ctan.org/pkg/diffcoeff
 digiconfigs: lppl. https://ctan.org/pkg/digiconfigs
 dijkstra: lppl1.3c. https://ctan.org/pkg/dijkstra
 dimnum: lppl1.3. https://ctan.org/pkg/dimnum
-din1505: other-free. https://ctan.org/pkg/din1505
 dinat: pd. https://ctan.org/pkg/dinat
 dinbrief: lppl. https://ctan.org/pkg/dinbrief
 dingbat: lppl. https://ctan.org/pkg/dingbat
-directory: lppl. https://ctan.org/pkg/directory
 dirtree: lppl. https://ctan.org/pkg/dirtree
 dirtytalk: pd. https://ctan.org/pkg/dirtytalk
 disser: lppl1.3. https://ctan.org/pkg/disser
 ditaa: lppl. https://ctan.org/pkg/ditaa
 dithesis: lppl. https://ctan.org/pkg/dithesis
 dk-bib: other-free. https://ctan.org/pkg/dk-bib
-dlfltxb: lppl. https://ctan.org/pkg/dlfltxb
 dnaseq: lppl. https://ctan.org/pkg/dnaseq
 docbytex: other-free. https://ctan.org/pkg/docbytex
-doclicense: cc0 lppl1.3c. https://ctan.org/pkg/doclicense
 docmfp: lppl. https://ctan.org/pkg/docmfp
 docmute: lppl1.3. https://ctan.org/pkg/docmute
 docshots: mit. https://ctan.org/pkg/docshots
@@ -884,7 +831,6 @@ draftcopy: lppl. https://ctan.org/pkg/draftcopy
 draftfigure: lppl1.3. https://ctan.org/pkg/draftfigure
 draftwatermark: lppl1.3c. https://ctan.org/pkg/draftwatermark
 dramatist: gpl. https://ctan.org/pkg/dramatist
-dratex: lppl. https://ctan.org/pkg/dratex
 drawmatrix: mit. https://ctan.org/pkg/drawmatrix
 drawstack: lppl1.3. https://ctan.org/pkg/drawstack
 droit-fr: lppl1.3. https://ctan.org/pkg/droit-fr
@@ -910,7 +856,6 @@ ean13isbn: lppl1.3. https://ctan.org/pkg/ean13isbn
 easing: lppl1.3. https://ctan.org/pkg/easing
 easy: lppl. https://ctan.org/pkg/easy
 easy-todo: apache2. https://ctan.org/pkg/easy-todo
-easybook: lppl1.3c. https://ctan.org/pkg/easybook
 easyfig: lppl1.3. https://ctan.org/pkg/easyfig
 easyfloats: lppl1.3. https://ctan.org/pkg/easyfloats
 easyformat: gpl3+. https://ctan.org/pkg/easyformat
@@ -927,7 +872,6 @@ ecclesiastic: lppl1.3. https://ctan.org/pkg/ecclesiastic
 ecgdraw: lppl1.3. https://ctan.org/pkg/ecgdraw
 ecltree: lppl. https://ctan.org/pkg/ecltree
 ecobiblatex: lppl1.3. https://ctan.org/pkg/ecobiblatex
-econlipsum: lppl1.3c. https://ctan.org/pkg/econlipsum
 econometrics: lppl1.3. https://ctan.org/pkg/econometrics
 ecv: other-free. https://ctan.org/pkg/ecv
 ed: lppl1. https://ctan.org/pkg/ed
@@ -939,7 +883,6 @@ edmaths: lppl1.3c 0bsd. https://ctan.org/pkg/edmaths
 eemeir: lppl. https://ctan.org/pkg/eemeir
 eepic: pd. https://ctan.org/pkg/eepic
 efbox: lppl1.3. https://ctan.org/pkg/efbox
-egpeirce: lppl1.3. https://ctan.org/pkg/egpeirce
 egplot: gpl. https://ctan.org/pkg/egplot
 ehhline: mit. https://ctan.org/pkg/ehhline
 eiad: pd. https://ctan.org/pkg/eiad
@@ -949,7 +892,6 @@ ejpecp: lppl1.2. https://ctan.org/pkg/ejpecp
 ekaia: lppl1.2. https://ctan.org/pkg/ekaia
 elbioimp: lppl. https://ctan.org/pkg/elbioimp
 eledform: lppl1.3. https://ctan.org/pkg/eledform
-eledmac: lppl1.3. https://ctan.org/pkg/eledmac
 elegantbook: lppl1.3c. https://ctan.org/pkg/elegantbook
 elegantnote: lppl1.3c. https://ctan.org/pkg/elegantnote
 elegantpaper: lppl1.3c. https://ctan.org/pkg/elegantpaper
@@ -958,12 +900,9 @@ ellipse: lppl1.3. https://ctan.org/pkg/ellipse
 ellipsis: lppl1.3c. https://ctan.org/pkg/ellipsis
 elmath: lppl. https://ctan.org/pkg/elmath
 elocalloc: lppl. https://ctan.org/pkg/elocalloc
-elpres: lppl. https://ctan.org/pkg/elpres
 els-cas-templates: lppl. https://ctan.org/pkg/els-cas-templates
 elsarticle: lppl1.3. https://ctan.org/pkg/elsarticle
 elteiktdk: mit. https://ctan.org/pkg/elteiktdk
-elteikthesis: mit. https://ctan.org/pkg/elteikthesis
-eltex: lppl. https://ctan.org/pkg/eltex
 elvish: other-free. https://ctan.org/pkg/elvish
 elzcards: lppl1.3. https://ctan.org/pkg/elzcards
 emarks: lppl1.3. https://ctan.org/pkg/emarks
@@ -975,7 +914,6 @@ emisa: lppl1.3c. https://ctan.org/pkg/emisa
 emotion: apache2. https://ctan.org/pkg/emotion
 emptypage: lppl1.2. https://ctan.org/pkg/emptypage
 emulateapj: lppl. https://ctan.org/pkg/emulateapj
-enctex: gpl. https://ctan.org/pkg/enctex
 encxvlna: lppl. https://ctan.org/pkg/encxvlna
 endfloat: gpl. https://ctan.org/pkg/endfloat
 endheads: lppl. https://ctan.org/pkg/endheads
@@ -1017,7 +955,6 @@ eqlist: lppl. https://ctan.org/pkg/eqlist
 eqnalign: lppl1.3. https://ctan.org/pkg/eqnalign
 eqname: other-free. https://ctan.org/pkg/eqname
 eqnarray: gpl3. https://ctan.org/pkg/eqnarray
-eqnlines: lppl1.3. https://ctan.org/pkg/eqnlines
 eqnnumwarn: lppl1.3. https://ctan.org/pkg/eqnnumwarn
 eqparbox: lppl1.3c. https://ctan.org/pkg/eqparbox
 erdc: lppl. https://ctan.org/pkg/erdc
@@ -1031,7 +968,6 @@ esint: lppl. https://ctan.org/pkg/esint
 esint-type1: pd. https://ctan.org/pkg/esint-type1
 esk: gpl. https://ctan.org/pkg/esk
 eskd: lppl. https://ctan.org/pkg/eskd
-eskdx: lppl1.3. https://ctan.org/pkg/eskdx
 eso-pic: lppl1.2. https://ctan.org/pkg/eso-pic
 esrelation: lppl1.3. https://ctan.org/pkg/esrelation
 essaykit: lppl1.3c. https://ctan.org/pkg/essaykit
@@ -1097,7 +1033,6 @@ extractbb: other-free cc-by-sa-4. https://ctan.org/pkg/extractbb
 extsizes: lppl. https://ctan.org/pkg/extsizes
 ezedits: lppl1.3c. https://ctan.org/pkg/ezedits
 facsimile: lppl. https://ctan.org/pkg/facsimile
-factura: lppl1.3c. https://ctan.org/pkg/factura
 facture: cc-by-sa-2. https://ctan.org/pkg/facture
 facture-belge-simple-sans-tva: lppl1.3c. https://ctan.org/pkg/facture-belge-simple-sans-tva
 fadingimage: lppl1.3c. https://ctan.org/pkg/fadingimage
@@ -1121,7 +1056,6 @@ fast-diagram: lppl1.3. https://ctan.org/pkg/fast-diagram
 fbithesis: other-free. https://ctan.org/pkg/fbithesis
 fbox: lppl1.3c. https://ctan.org/pkg/fbox
 fbs: lppl. https://ctan.org/pkg/fbs
-fcavtex: lppl1.3. https://ctan.org/pkg/fcavtex
 fcltxdoc: lppl1.3. https://ctan.org/pkg/fcltxdoc
 fcolumn: lppl1.3. https://ctan.org/pkg/fcolumn
 fei: lppl1.3c. https://ctan.org/pkg/fei
@@ -1154,10 +1088,8 @@ fillwith: lppl1.3c. https://ctan.org/pkg/fillwith
 finbib: other-free. https://ctan.org/pkg/finbib
 fink: lppl. https://ctan.org/pkg/fink
 finstrut: lppl1.3. https://ctan.org/pkg/finstrut
-fira: ofl lppl. https://ctan.org/pkg/fira
 firamath-otf: lppl1.3. https://ctan.org/pkg/firamath-otf
 firstaid: lppl1.3c. https://ctan.org/pkg/firstaid
-fistrum: lppl1.3. https://ctan.org/pkg/fistrum
 fitbox: lppl1.3. https://ctan.org/pkg/fitbox
 fitch: lppl1.3. https://ctan.org/pkg/fitch
 fix2col: lppl. https://ctan.org/pkg/fix2col
@@ -1186,7 +1118,6 @@ floatflt: lppl1.3. https://ctan.org/pkg/floatflt
 floatrow: lppl. https://ctan.org/pkg/floatrow
 floatrowbytocbasic: lppl1.3c. https://ctan.org/pkg/floatrowbytocbasic
 flowchart: lppl1.3. https://ctan.org/pkg/flowchart
-flowfram: lppl1.3. https://ctan.org/pkg/flowfram
 fltpoint: other-free. https://ctan.org/pkg/fltpoint
 fmp: lppl. https://ctan.org/pkg/fmp
 fmtcount: lppl1.3. https://ctan.org/pkg/fmtcount
@@ -1241,7 +1172,6 @@ fouriernc: lppl. https://ctan.org/pkg/fouriernc
 fp: lppl. https://ctan.org/pkg/fp
 fpl: gpl2 lppl. https://ctan.org/pkg/fpl
 fragments: collection. https://ctan.org/pkg/fragments
-fragoli: lppl1.3c. https://ctan.org/pkg/fragoli
 frame: lppl. https://ctan.org/pkg/frame
 framed: other-free. https://ctan.org/pkg/framed
 framedsyntax: lppl1.3c. https://ctan.org/pkg/framedsyntax
@@ -1270,23 +1200,19 @@ futharksymb: mit. https://ctan.org/pkg/futharksymb
 fvextra: lppl1.3. https://ctan.org/pkg/fvextra
 fwlw: other-free. https://ctan.org/pkg/fwlw
 g-brief: lppl1. https://ctan.org/pkg/g-brief
-gaceta: lppl. https://ctan.org/pkg/gaceta
 galois: lppl. https://ctan.org/pkg/galois
 gammas: lppl1.3c. https://ctan.org/pkg/gammas
-gastex: lppl1.3. https://ctan.org/pkg/gastex
 gates: lppl. https://ctan.org/pkg/gates
 gatherenum: gpl3+. https://ctan.org/pkg/gatherenum
 gauss: lppl. https://ctan.org/pkg/gauss
 gb4e: lppl1.2. https://ctan.org/pkg/gb4e
 gb4e-next: lppl1.3. https://ctan.org/pkg/gb4e-next
-gbt7714: lppl1.3c. https://ctan.org/pkg/gbt7714
 gcard: lppl. https://ctan.org/pkg/gcard
 gcite: lppl1.3. https://ctan.org/pkg/gcite
 gender: lppl1.3. https://ctan.org/pkg/gender
 gene-logic: other-free. https://ctan.org/pkg/gene-logic
 genealogy: lppl. https://ctan.org/pkg/genealogy
 genealogy-profiles: cc-by-sa-4. https://ctan.org/pkg/genealogy-profiles
-genealogytree: lppl1.3. https://ctan.org/pkg/genealogytree
 genmpage: lppl. https://ctan.org/pkg/genmpage
 gensymb: lppl1.3. https://ctan.org/pkg/gensymb
 gentium-otf: lppl1.3. https://ctan.org/pkg/gentium-otf
@@ -1302,7 +1228,6 @@ getmap: lppl. https://ctan.org/pkg/getmap
 getoptk: other-free. https://ctan.org/pkg/getoptk
 gettitlestring: lppl1.3. https://ctan.org/pkg/gettitlestring
 gfdl: gpl3+ fdl. https://ctan.org/pkg/gfdl
-gfnotation: gpl3. https://ctan.org/pkg/gfnotation
 gillcm: bsd. https://ctan.org/pkg/gillcm
 gincltex: lppl1.3. https://ctan.org/pkg/gincltex
 gindex: mit. https://ctan.org/pkg/gindex
@@ -1337,10 +1262,8 @@ glossaries-slovene: lppl1.3. https://ctan.org/pkg/glossaries-slovene
 glossaries-spanish: lppl1.3. https://ctan.org/pkg/glossaries-spanish
 glossaries-ukrainian: lppl1.3c. https://ctan.org/pkg/glossaries-ukrainian
 glyphlist: stated in its files. https://ctan.org/pkg/glyphlist
-gmdoc: lppl. https://ctan.org/pkg/gmdoc
 gmdoc-enhance: lppl. https://ctan.org/pkg/gmdoc-enhance
 gmiflink: lppl. https://ctan.org/pkg/gmiflink
-gmutils: lppl. https://ctan.org/pkg/gmutils
 gmverb: lppl. https://ctan.org/pkg/gmverb
 gmverse: lppl. https://ctan.org/pkg/gmverse
 gnuplottex: gpl2. https://ctan.org/pkg/gnuplottex
@@ -1353,7 +1276,6 @@ grading-scheme: lppl1.3c. https://ctan.org/pkg/grading-scheme
 gradstudentresume: lppl1.3. https://ctan.org/pkg/gradstudentresume
 grafcet: lppl1. https://ctan.org/pkg/grafcet
 grant: mit. https://ctan.org/pkg/grant
-graph35: lppl1.3. https://ctan.org/pkg/graph35
 graphbox: lppl1.3. https://ctan.org/pkg/graphbox
 graphics: lppl1.3c. https://ctan.org/pkg/graphics
 graphics-cfg: pd. https://ctan.org/pkg/graphics-cfg
@@ -1390,9 +1312,7 @@ gtrlib-largetrees: lppl1.2. https://ctan.org/pkg/gtrlib-largetrees
 gu: lppl. https://ctan.org/pkg/gu
 guitlogo: lppl1.3a. https://ctan.org/pkg/guitlogo
 h2020proposal: gpl3. https://ctan.org/pkg/h2020proposal
-ha-prosper: lppl. https://ctan.org/pkg/ha-prosper
 hackthefootline: lppl1.3c. https://ctan.org/pkg/hackthefootline
-hagenberg-thesis: cc-by-4. https://ctan.org/pkg/hagenberg-thesis
 halloweenmath: lppl1.3. https://ctan.org/pkg/halloweenmath
 hamnosys: lppl1.3c. https://ctan.org/pkg/hamnosys
 handin: lppl1.3c. https://ctan.org/pkg/handin
@@ -1409,10 +1329,8 @@ harvard: lppl. https://ctan.org/pkg/harvard
 harveyballs: gpl3. https://ctan.org/pkg/harveyballs
 harvmac: other-free. https://ctan.org/pkg/harvmac
 hausarbeit-jura: lppl1.3. https://ctan.org/pkg/hausarbeit-jura
-hc: other-free. https://ctan.org/pkg/hc
 he-she: lppl1.3. https://ctan.org/pkg/he-she
 hebdomon: lppl1.3c. https://ctan.org/pkg/hebdomon
-hecthese: lppl1.3c. https://ctan.org/pkg/hecthese
 helmholtz-ellis-ji-notation: cc-by-4. https://ctan.org/pkg/helmholtz-ellis-ji-notation
 helvetic: gpl. https://ctan.org/pkg/helvetic
 hep: lppl. https://ctan.org/pkg/hep
@@ -1436,8 +1354,6 @@ hereapplies: gpl3+. https://ctan.org/pkg/hereapplies
 heria: lppl1.3c. https://ctan.org/pkg/heria
 heros-otf: lppl1.3. https://ctan.org/pkg/heros-otf
 hf-tikz: lppl1.3. https://ctan.org/pkg/hf-tikz
-hfutexam: lppl1.3c. https://ctan.org/pkg/hfutexam
-hfutthesis: lppl1.3c. https://ctan.org/pkg/hfutthesis
 hhtensor: lppl. https://ctan.org/pkg/hhtensor
 hideanswer: mit. https://ctan.org/pkg/hideanswer
 hideproofs: lppl. https://ctan.org/pkg/hideproofs
@@ -1446,10 +1362,7 @@ highlightx: lppl1.3c. https://ctan.org/pkg/highlightx
 histogr: lppl1.3. https://ctan.org/pkg/histogr
 historische-zeitschrift: lppl. https://ctan.org/pkg/historische-zeitschrift
 hitec: lppl. https://ctan.org/pkg/hitec
-hithesis: lppl1.3a. https://ctan.org/pkg/hithesis
 hitreport: lppl1.3c. https://ctan.org/pkg/hitreport
-hitszbeamer: lppl1.3c. https://ctan.org/pkg/hitszbeamer
-hitszthesis: lppl1.3c. https://ctan.org/pkg/hitszthesis
 hletter: lppl1.2. https://ctan.org/pkg/hletter
 hlist: lppl1.3c. https://ctan.org/pkg/hlist
 hobby: lppl1.3c. https://ctan.org/pkg/hobby
@@ -1464,20 +1377,15 @@ hrefhide: lppl1.3. https://ctan.org/pkg/hrefhide
 hrlatex: lppl. https://ctan.org/pkg/hrlatex
 hu-berlin-bundle: lppl1.3c gpl2 bsd3. https://ctan.org/pkg/hu-berlin-bundle
 huaz: lppl1.3. https://ctan.org/pkg/huaz
-hulipsum: lppl1.3. https://ctan.org/pkg/hulipsum
-hustthesis: lppl1.3c. https://ctan.org/pkg/hustthesis
-hustvisual: lppl1.3c. https://ctan.org/pkg/hustvisual
 hvextern: lppl1.3. https://ctan.org/pkg/hvextern
 hvfloat: lppl. https://ctan.org/pkg/hvfloat
 hvindex: lppl. https://ctan.org/pkg/hvindex
-hvlogos: lppl. https://ctan.org/pkg/hvlogos
 hvpygmentex: lppl1.3c. https://ctan.org/pkg/hvpygmentex
 hvqrurl: lppl1.3. https://ctan.org/pkg/hvqrurl
 hycolor: lppl1.3. https://ctan.org/pkg/hycolor
 hypcap: lppl1.3c. https://ctan.org/pkg/hypcap
 hypdestopt: lppl1.3c. https://ctan.org/pkg/hypdestopt
 hypdoc: lppl1.3c. https://ctan.org/pkg/hypdoc
-hypdvips: lppl1.3. https://ctan.org/pkg/hypdvips
 hyper: lppl. https://ctan.org/pkg/hyper
 hyperbar: lppl1.3c. https://ctan.org/pkg/hyperbar
 hypernat: gpl. https://ctan.org/pkg/hypernat
@@ -1491,7 +1399,6 @@ hyphen-basque: other-free. https://ctan.org/pkg/hyphen-basque
 hyphen-belarusian: stated in its files. https://ctan.org/pkg/hyphen-belarusian
 hyphen-bulgarian: stated in its files. https://ctan.org/pkg/hyphen-bulgarian
 hyphen-catalan: stated in its files. https://ctan.org/pkg/hyphen-catalan
-hyphen-churchslavonic: stated in its files. https://ctan.org/pkg/hyphen-churchslavonic
 hyphen-croatian: lppl1.3. https://ctan.org/pkg/hyphen-croatian
 hyphen-czech: stated in its files. https://ctan.org/pkg/hyphen-czech
 hyphen-danish: lppl. https://ctan.org/pkg/hyphen-danish
@@ -1510,7 +1417,6 @@ hyphen-italian: lgpl. https://ctan.org/pkg/hyphen-italian
 hyphen-kazakh: stated in its files. https://ctan.org/pkg/hyphen-kazakh
 hyphen-kurmanji: stated in its files. https://ctan.org/pkg/hyphen-kurmanji
 hyphen-latin: lppl. https://ctan.org/pkg/hyphen-latin
-hyphen-latvian: stated in its files. https://ctan.org/pkg/hyphen-latvian
 hyphen-lithuanian: stated in its files. https://ctan.org/pkg/hyphen-lithuanian
 hyphen-macedonian: stated in its files. https://ctan.org/pkg/hyphen-macedonian
 hyphen-mongolian: stated in its files. https://ctan.org/pkg/hyphen-mongolian
@@ -1586,7 +1492,6 @@ insbox: pd. https://ctan.org/pkg/insbox
 intcalc: lppl1.3. https://ctan.org/pkg/intcalc
 interactiveworkbook: lppl. https://ctan.org/pkg/interactiveworkbook
 interchar: lppl1.3. https://ctan.org/pkg/interchar
-interfaces: lppl1.3. https://ctan.org/pkg/interfaces
 interlinear: lppl1.3c. https://ctan.org/pkg/interlinear
 interval: lppl1.3. https://ctan.org/pkg/interval
 intexgral: lppl1.3c. https://ctan.org/pkg/intexgral
@@ -1599,10 +1504,8 @@ iodhbwm: lppl1.3. https://ctan.org/pkg/iodhbwm
 ionumbers: gpl. https://ctan.org/pkg/ionumbers
 iopart-num: lppl. https://ctan.org/pkg/iopart-num
 ipsum: lppl1.3c. https://ctan.org/pkg/ipsum
-is-bst: other-free. https://ctan.org/pkg/is-bst
 iscram: lppl1.3. https://ctan.org/pkg/iscram
 iso: lppl. https://ctan.org/pkg/iso
-iso10303: lppl. https://ctan.org/pkg/iso10303
 isodate: lppl. https://ctan.org/pkg/isodate
 isodoc: lppl1.3c. https://ctan.org/pkg/isodoc
 isomath: lppl. https://ctan.org/pkg/isomath
@@ -1625,7 +1528,6 @@ jmb: other-free. https://ctan.org/pkg/jmb
 jmlr: lppl1.3. https://ctan.org/pkg/jmlr
 jmsdelim: lppl1.3c. https://ctan.org/pkg/jmsdelim
 jneurosci: lppl. https://ctan.org/pkg/jneurosci
-jnuexam: lppl1.3c. https://ctan.org/pkg/jnuexam
 jobname-suffix: lppl1.3. https://ctan.org/pkg/jobname-suffix
 joinbox: lppl1.3c. https://ctan.org/pkg/joinbox
 jourcl: cc-by-sa-4. https://ctan.org/pkg/jourcl
@@ -1639,8 +1541,6 @@ jumplines: lppl1.3. https://ctan.org/pkg/jumplines
 jupynotex: apache2. https://ctan.org/pkg/jupynotex
 jura: gpl. https://ctan.org/pkg/jura
 juraabbrev: gpl. https://ctan.org/pkg/juraabbrev
-jurabib: gpl. https://ctan.org/pkg/jurabib
-juramisc: lppl. https://ctan.org/pkg/juramisc
 jurarsp: gpl. https://ctan.org/pkg/jurarsp
 jvlisting: lppl. https://ctan.org/pkg/jvlisting
 jwjournal: lppl1.3c. https://ctan.org/pkg/jwjournal
@@ -1651,7 +1551,6 @@ karnaugh: lppl1. https://ctan.org/pkg/karnaugh
 karnaugh-map: cc-by-sa-3. https://ctan.org/pkg/karnaugh-map
 karnaughmap: lppl1.2. https://ctan.org/pkg/karnaughmap
 kastrup: other-free. https://ctan.org/pkg/kastrup
-kblocks: mit. https://ctan.org/pkg/kblocks
 kdgdocs: lppl1.3. https://ctan.org/pkg/kdgdocs
 kdpcover: mit. https://ctan.org/pkg/kdpcover
 keisennote: mit. https://ctan.org/pkg/keisennote
@@ -1666,7 +1565,6 @@ keytheorems: lppl1.3c. https://ctan.org/pkg/keytheorems
 keyval2e: lppl1.3. https://ctan.org/pkg/keyval2e
 keyvaltable: lppl1.2. https://ctan.org/pkg/keyvaltable
 kfupm-math-exam: mit. https://ctan.org/pkg/kfupm-math-exam
-kinematikz: lppl1.3 gpl. https://ctan.org/pkg/kinematikz
 kix: lppl1. https://ctan.org/pkg/kix
 kixfont: other-free. https://ctan.org/pkg/kixfont
 knittingpattern: lppl1.3. https://ctan.org/pkg/knittingpattern
@@ -1684,17 +1582,13 @@ ksfh_nat: lppl1.3. https://ctan.org/pkg/ksfh_nat
 ksp-thesis: lppl1.3. https://ctan.org/pkg/ksp-thesis
 ktbox: apache2. https://ctan.org/pkg/ktbox
 ktv-texdata: gpl. https://ctan.org/pkg/ktv-texdata
-ku-template: mit. https://ctan.org/pkg/ku-template
 kvdefinekeys: lppl1.3c. https://ctan.org/pkg/kvdefinekeys
 kvmap: lppl1.3c. https://ctan.org/pkg/kvmap
 kvoptions: lppl1.3. https://ctan.org/pkg/kvoptions
 kvsetkeys: lppl1.3. https://ctan.org/pkg/kvsetkeys
 l3backend: lppl1.3c. https://ctan.org/pkg/l3backend
-l3backend-dev: lppl1.3c. https://ctan.org/pkg/l3backend-dev
 l3build: lppl1.3c. https://ctan.org/pkg/l3build
-l3experimental: lppl1.3c. https://ctan.org/pkg/l3experimental
 l3kernel: lppl1.3c. https://ctan.org/pkg/l3kernel
-l3kernel-dev: lppl1.3c. https://ctan.org/pkg/l3kernel-dev
 l3packages: lppl1.3c. https://ctan.org/pkg/l3packages
 labbook: lppl. https://ctan.org/pkg/labbook
 labels: lppl1.2. https://ctan.org/pkg/labels
@@ -1710,17 +1604,11 @@ lastbib: lppl. https://ctan.org/pkg/lastbib
 lastpackage: lppl1.3. https://ctan.org/pkg/lastpackage
 lastpage: lppl1.3c. https://ctan.org/pkg/lastpage
 latex: lppl1.3c. https://ctan.org/pkg/latex
-latex-amsmath-dev: lppl1.3c. https://ctan.org/pkg/latex-amsmath-dev
-latex-base-dev: lppl1.3c. https://ctan.org/pkg/latex-base-dev
 latex-context-ppchtex: lppl. https://ctan.org/pkg/latex-context-ppchtex
-latex-firstaid-dev: lppl1.3c. https://ctan.org/pkg/latex-firstaid-dev
 latex-fonts: lppl. https://ctan.org/pkg/latex-fonts
-latex-graphics-dev: lppl1.3c. https://ctan.org/pkg/latex-graphics-dev
 latex-lab: lppl1.3c. https://ctan.org/pkg/latex-lab
-latex-lab-dev: lppl1.3c. https://ctan.org/pkg/latex-lab-dev
 latex-make: gpl. https://ctan.org/pkg/latex-make
 latex-tagging-status: lppl1.3c. https://ctan.org/pkg/latex-tagging-status
-latex-tools-dev: lppl1.3c. https://ctan.org/pkg/latex-tools-dev
 latex-uni8: lppl. https://ctan.org/pkg/latex-uni8
 latex2pydata: lppl1.3c. https://ctan.org/pkg/latex2pydata
 latexbug: lppl1.3c. https://ctan.org/pkg/latexbug
@@ -1744,7 +1632,6 @@ lecturenotes: mit. https://ctan.org/pkg/lecturenotes
 lecturer: lppl. https://ctan.org/pkg/lecturer
 lectures: mit. https://ctan.org/pkg/lectures
 lectureslides: cc-by-4. https://ctan.org/pkg/lectureslides
-ledmac: lppl1.3. https://ctan.org/pkg/ledmac
 leftidx: lppl. https://ctan.org/pkg/leftidx
 leftindex: lppl1.3c. https://ctan.org/pkg/leftindex
 leipzig: lppl1.3. https://ctan.org/pkg/leipzig
@@ -1764,27 +1651,22 @@ lfb: lppl. https://ctan.org/pkg/lfb
 lgreek: gpl2. https://ctan.org/pkg/lgreek
 lgrmath: lppl1.3c. https://ctan.org/pkg/lgrmath
 lh: lppl. https://ctan.org/pkg/lh
-lhcyr: other-free. https://ctan.org/pkg/lhcyr
 lhelp: gpl. https://ctan.org/pkg/lhelp
 libertine: gpl ofl lppl. https://ctan.org/pkg/libertine
 libertinus: lppl1.3. https://ctan.org/pkg/libertinus
-libertinus-fonts: ofl. https://ctan.org/pkg/libertinus-fonts
 libertinus-otf: lppl1.3. https://ctan.org/pkg/libertinus-otf
 libgreek: lppl1.3c. https://ctan.org/pkg/libgreek
 librarian: lppl. https://ctan.org/pkg/librarian
 lie-hasse: lppl1.3c. https://ctan.org/pkg/lie-hasse
 liftarm: lppl1.3c. https://ctan.org/pkg/liftarm
 limap: lppl1.3c. https://ctan.org/pkg/limap
-limecv: lppl1.3c. https://ctan.org/pkg/limecv
 linearregression: lppl. https://ctan.org/pkg/linearregression
 linegoal: lppl1.3. https://ctan.org/pkg/linegoal
 lineno: lppl. https://ctan.org/pkg/lineno
 ling-macros: lppl1.3. https://ctan.org/pkg/ling-macros
 linguex: lppl. https://ctan.org/pkg/linguex
-linguistix: gpl3+. https://ctan.org/pkg/linguistix
 linkedthm: lppl1.3c. https://ctan.org/pkg/linkedthm
 linop: lppl1.3. https://ctan.org/pkg/linop
-lion-msc: lppl1.3. https://ctan.org/pkg/lion-msc
 lipsum: lppl1.3. https://ctan.org/pkg/lipsum
 lisp-on-tex: bsd. https://ctan.org/pkg/lisp-on-tex
 listbib: gpl. https://ctan.org/pkg/listbib
@@ -1797,7 +1679,6 @@ listofitems: lppl1.3c. https://ctan.org/pkg/listofitems
 listofsymbols: lppl. https://ctan.org/pkg/listofsymbols
 listparskip: lppl1.3c. https://ctan.org/pkg/listparskip
 litetable: lppl1.3c. https://ctan.org/pkg/litetable
-lithuanian: lppl1.3c. https://ctan.org/pkg/lithuanian
 liturg: lppl. https://ctan.org/pkg/liturg
 liturgy-cw: lppl1.3c. https://ctan.org/pkg/liturgy-cw
 lkproof: gpl. https://ctan.org/pkg/lkproof
@@ -1817,7 +1698,6 @@ logoetalab: lppl1.3c cc-by-2. https://ctan.org/pkg/logoetalab
 logpap: lppl. https://ctan.org/pkg/logpap
 logreq: lppl1.3. https://ctan.org/pkg/logreq
 longdivision: lppl. https://ctan.org/pkg/longdivision
-longfbox: lppl1.3. https://ctan.org/pkg/longfbox
 longfigure: lppl1.3. https://ctan.org/pkg/longfigure
 longnamefilelist: lppl1.3. https://ctan.org/pkg/longnamefilelist
 longtwocolumn: lppl1.3c. https://ctan.org/pkg/longtwocolumn
@@ -1842,10 +1722,8 @@ ltx-talk: lppl1.3c. https://ctan.org/pkg/ltx-talk
 ltxcmds: lppl1.3c. https://ctan.org/pkg/ltxcmds
 ltxdockit: lppl. https://ctan.org/pkg/ltxdockit
 ltxguidex: lppl1.3c. https://ctan.org/pkg/ltxguidex
-ltxkeys: lppl. https://ctan.org/pkg/ltxkeys
 ltxmisc: collection. https://ctan.org/pkg/ltxmisc
 ltxnew: lppl1.3. https://ctan.org/pkg/ltxnew
-ltxtools: lppl1.3. https://ctan.org/pkg/ltxtools
 lua-alt-getopt: mit. https://ctan.org/pkg/lua-alt-getopt
 lua-check-hyphen: mit. https://ctan.org/pkg/lua-check-hyphen
 lua-physical: mit. https://ctan.org/pkg/lua-physical
@@ -1910,8 +1788,6 @@ matapli: lppl1.3c. https://ctan.org/pkg/matapli
 matc3: lppl1.3. https://ctan.org/pkg/matc3
 matc3mem: lppl1.3. https://ctan.org/pkg/matc3mem
 math-operator: lppl1.3c. https://ctan.org/pkg/math-operator
-mathabx: lppl. https://ctan.org/pkg/mathabx
-mathabx-type1: lppl. https://ctan.org/pkg/mathabx-type1
 mathalpha: lppl1.3c. https://ctan.org/pkg/mathalpha
 mathastext: lppl1.3c. https://ctan.org/pkg/mathastext
 mathcommand: lppl1.3. https://ctan.org/pkg/mathcommand
@@ -1942,7 +1818,6 @@ mciteplus: lppl. https://ctan.org/pkg/mciteplus
 mcmthesis: lppl1.3c. https://ctan.org/pkg/mcmthesis
 mdframed: lppl. https://ctan.org/pkg/mdframed
 mdputu: other-free. https://ctan.org/pkg/mdputu
-mdwtools: gpl. https://ctan.org/pkg/mdwtools
 measurebox: mit. https://ctan.org/pkg/measurebox
 mecaso: gpl3+. https://ctan.org/pkg/mecaso
 media4svg: lppl. https://ctan.org/pkg/media4svg
@@ -1952,7 +1827,6 @@ meetingmins: lppl1.3. https://ctan.org/pkg/meetingmins
 membranecomputing: lppl1.3. https://ctan.org/pkg/membranecomputing
 memexsupp: lppl. https://ctan.org/pkg/memexsupp
 memoir: lppl1.3c. https://ctan.org/pkg/memoir
-memoize: lppl1.3c. https://ctan.org/pkg/memoize
 memoize-ext: lppl1.3c. https://ctan.org/pkg/memoize-ext
 memory: lppl1.3. https://ctan.org/pkg/memory
 memorygraphs: lppl1.3. https://ctan.org/pkg/memorygraphs
@@ -1961,7 +1835,6 @@ mentis: lppl. https://ctan.org/pkg/mentis
 menu: other-free. https://ctan.org/pkg/menu
 menucard: lppl1.3. https://ctan.org/pkg/menucard
 menukeys: lppl1.3c. https://ctan.org/pkg/menukeys
-mercatormap: lppl1.3. https://ctan.org/pkg/mercatormap
 messagepassing: lppl1.3. https://ctan.org/pkg/messagepassing
 metacapture: lppl1.3c. https://ctan.org/pkg/metacapture
 metafont: knuth. https://ctan.org/pkg/metafont
@@ -1991,12 +1864,10 @@ midpage: lppl. https://ctan.org/pkg/midpage
 milestonetimeline: gpl3. https://ctan.org/pkg/milestonetimeline
 miller: lppl. https://ctan.org/pkg/miller
 milog: lppl. https://ctan.org/pkg/milog
-milsymb: cc-by-sa-4. https://ctan.org/pkg/milsymb
 mindflow: lppl1.3c. https://ctan.org/pkg/mindflow
 minibox: lppl. https://ctan.org/pkg/minibox
 minidocument: lppl1.3. https://ctan.org/pkg/minidocument
 minifp: lppl1.3. https://ctan.org/pkg/minifp
-minimalist: lppl1.3c. https://ctan.org/pkg/minimalist
 minipage-marginpar: lppl. https://ctan.org/pkg/minipage-marginpar
 miniplot: lppl. https://ctan.org/pkg/miniplot
 minitoc: lppl1.3. https://ctan.org/pkg/minitoc
@@ -2034,10 +1905,8 @@ modulus: lppl1.3c. https://ctan.org/pkg/modulus
 moloch: cc-by-sa-4. https://ctan.org/pkg/moloch
 mongolian-babel: lppl. https://ctan.org/pkg/mongolian-babel
 monofill: lppl1.3. https://ctan.org/pkg/monofill
-moodle: lppl1.3. https://ctan.org/pkg/moodle
 moreenum: lppl1.3. https://ctan.org/pkg/moreenum
 morefloats: lppl1.3c. https://ctan.org/pkg/morefloats
-morehype: lppl1.3. https://ctan.org/pkg/morehype
 moremath: lppl1.3. https://ctan.org/pkg/moremath
 moresize: lppl. https://ctan.org/pkg/moresize
 moreverb: lppl. https://ctan.org/pkg/moreverb
@@ -2048,7 +1917,6 @@ mparhack: gpl2+. https://ctan.org/pkg/mparhack
 mpfonts: knuth lppl1.3c ofl other-free pd. https://ctan.org/pkg/mpfonts
 mpostinl: lppl1.3. https://ctan.org/pkg/mpostinl
 mptopdf: gpl. https://ctan.org/pkg/mptopdf
-msc: lppl1.3. https://ctan.org/pkg/msc
 msg: lppl. https://ctan.org/pkg/msg
 mslapa: other-free. https://ctan.org/pkg/mslapa
 msu-thesis: lppl1.3. https://ctan.org/pkg/msu-thesis
@@ -2084,7 +1952,6 @@ mweights: lppl. https://ctan.org/pkg/mweights
 mycv: lppl1.3. https://ctan.org/pkg/mycv
 mylatex: lppl. https://ctan.org/pkg/mylatex
 mylatexformat: lppl1.3. https://ctan.org/pkg/mylatexformat
-mynsfc: lppl1.3c. https://ctan.org/pkg/mynsfc
 na-position: lppl. https://ctan.org/pkg/na-position
 nag: lppl. https://ctan.org/pkg/nag
 naive-ebnf: mit. https://ctan.org/pkg/naive-ebnf
@@ -2102,7 +1969,6 @@ navydocs: lppl1.3. https://ctan.org/pkg/navydocs
 ncclatex: lppl. https://ctan.org/pkg/ncclatex
 ncctools: lppl. https://ctan.org/pkg/ncctools
 nchairx: lppl1.3. https://ctan.org/pkg/nchairx
-ncntrsbk: gpl. https://ctan.org/pkg/ncntrsbk
 nddiss: lppl1.2. https://ctan.org/pkg/nddiss
 ndsu-thesis: lppl1.3. https://ctan.org/pkg/ndsu-thesis
 ndsu-thesis-2022: lppl1.3c. https://ctan.org/pkg/ndsu-thesis-2022
@@ -2119,7 +1985,6 @@ newpx: lppl gfl. https://ctan.org/pkg/newpx
 newsletr: other-free. https://ctan.org/pkg/newsletr
 newspaper: lppl. https://ctan.org/pkg/newspaper
 newtx: lppl1.3. https://ctan.org/pkg/newtx
-newtxsf: ofl lppl1.3. https://ctan.org/pkg/newtxsf
 newunicodechar: lppl1.3c. https://ctan.org/pkg/newunicodechar
 newvbtm: lppl. https://ctan.org/pkg/newvbtm
 newverbs: lppl1.3c. https://ctan.org/pkg/newverbs
@@ -2128,16 +1993,13 @@ nfssext-cfr: lppl1.3c. https://ctan.org/pkg/nfssext-cfr
 nicefilelist: lppl1.3c. https://ctan.org/pkg/nicefilelist
 niceframe: lppl. https://ctan.org/pkg/niceframe
 nicematrix: lppl1.3. https://ctan.org/pkg/nicematrix
-nicetext: lppl1.3. https://ctan.org/pkg/nicetext
 nidanfloat: bsd3. https://ctan.org/pkg/nidanfloat
 nih: lppl. https://ctan.org/pkg/nih
 nihbiosketch: lppl1.3. https://ctan.org/pkg/nihbiosketch
 ninecolors: lppl1.3. https://ctan.org/pkg/ninecolors
 njustthesis: gpl3+. https://ctan.org/pkg/njustthesis
-njuthesis: lppl1.3c. https://ctan.org/pkg/njuthesis
 nkarta: pd. https://ctan.org/pkg/nkarta
 nl-interval: lppl1.3c. https://ctan.org/pkg/nl-interval
-nlctdoc: lppl1.3. https://ctan.org/pkg/nlctdoc
 nmbib: lppl1.3. https://ctan.org/pkg/nmbib
 nndraw: lppl1.3. https://ctan.org/pkg/nndraw
 nnext: lppl1.3. https://ctan.org/pkg/nnext
@@ -2165,41 +2027,31 @@ novabeamer-theme: lppl1.3c. https://ctan.org/pkg/novabeamer-theme
 novel: lppl1.3c ofl. https://ctan.org/pkg/novel
 nowidow: lppl1.3. https://ctan.org/pkg/nowidow
 nox: lppl. https://ctan.org/pkg/nox
-nrc: lppl. https://ctan.org/pkg/nrc
-nstc-proposal: lppl1.3c. https://ctan.org/pkg/nstc-proposal
-ntgclass: lppl1.3. https://ctan.org/pkg/ntgclass
 nth: pd. https://ctan.org/pkg/nth
 ntheorem: lppl. https://ctan.org/pkg/ntheorem
 nuc: lppl. https://ctan.org/pkg/nuc
 numberedblock: lppl1.3. https://ctan.org/pkg/numberedblock
 numberpt: lppl1.3c. https://ctan.org/pkg/numberpt
 numbersets: mit. https://ctan.org/pkg/numbersets
-numerica: lppl1.3c. https://ctan.org/pkg/numerica
 numerica-plus: lppl1.3c. https://ctan.org/pkg/numerica-plus
 numerica-tables: lppl1.3c. https://ctan.org/pkg/numerica-tables
 numericplots: gpl3. https://ctan.org/pkg/numericplots
 numname: lppl. https://ctan.org/pkg/numname
 numnameru: lppl1.3. https://ctan.org/pkg/numnameru
 numprint: lppl. https://ctan.org/pkg/numprint
-numspell: lppl1.3. https://ctan.org/pkg/numspell
-nwafuthesis: lppl1.3c. https://ctan.org/pkg/nwafuthesis
-nxuthesis: lppl1.3c. https://ctan.org/pkg/nxuthesis
 oberdiek: lppl1.3c. https://ctan.org/pkg/oberdiek
 objectz: lppl. https://ctan.org/pkg/objectz
 obnov: lppl. https://ctan.org/pkg/obnov
 ocg-p: lppl. https://ctan.org/pkg/ocg-p
 ocgx: lppl lppl. https://ctan.org/pkg/ocgx
-ocgx2: lppl. https://ctan.org/pkg/ocgx2
 ocr-b: other-free. https://ctan.org/pkg/ocr-b
 ocr-latex: gpl. https://ctan.org/pkg/ocr-latex
 octavo: lppl. https://ctan.org/pkg/octavo
 odesandpdes: lppl1.3c. https://ctan.org/pkg/odesandpdes
-ofs: knuth. https://ctan.org/pkg/ofs
 ogham: pd. https://ctan.org/pkg/ogham
 old-arrows: lppl1.3. https://ctan.org/pkg/old-arrows
 oldlatin: lppl. https://ctan.org/pkg/oldlatin
 oldstyle: lppl. https://ctan.org/pkg/oldstyle
-olsak-misc: pd. https://ctan.org/pkg/olsak-misc
 omgtudoc-asoiu: lppl1.3. https://ctan.org/pkg/omgtudoc-asoiu
 onepgnote: gpl3. https://ctan.org/pkg/onepgnote
 onlyamsmath: lppl. https://ctan.org/pkg/onlyamsmath
@@ -2219,7 +2071,6 @@ ordinalpt: lppl. https://ctan.org/pkg/ordinalpt
 orientation: cc0. https://ctan.org/pkg/orientation
 orkhun: lppl. https://ctan.org/pkg/orkhun
 oscola: lppl1.3. https://ctan.org/pkg/oscola
-oststud: cc-by-sa-4. https://ctan.org/pkg/oststud
 ot-tableau: lppl1.3. https://ctan.org/pkg/ot-tableau
 ou-tma: lppl1.3c. https://ctan.org/pkg/ou-tma
 oubraces: other-free. https://ctan.org/pkg/oubraces
@@ -2239,7 +2090,6 @@ padcount: lppl1.3c. https://ctan.org/pkg/padcount
 pagecolor: lppl1.3c. https://ctan.org/pkg/pagecolor
 pagecont: lppl. https://ctan.org/pkg/pagecont
 pagegrid: lppl1.3. https://ctan.org/pkg/pagegrid
-pagelayout: lppl1.3c. https://ctan.org/pkg/pagelayout
 pagella-otf: lppl1.3. https://ctan.org/pkg/pagella-otf
 pagenote: lppl1.3. https://ctan.org/pkg/pagenote
 pagerange: lppl. https://ctan.org/pkg/pagerange
@@ -2304,7 +2154,6 @@ pdfreview: lppl. https://ctan.org/pkg/pdfreview
 pdfsync: lppl. https://ctan.org/pkg/pdfsync
 pdftex: gpl. https://ctan.org/pkg/pdftex
 pdftexcmds: lppl1.3c. https://ctan.org/pkg/pdftexcmds
-pdftoolbox: mit. https://ctan.org/pkg/pdftoolbox
 pdfx: lppl. https://ctan.org/pkg/pdfx
 pecha: gpl. https://ctan.org/pkg/pecha
 pegmatch: lppl1.3c. https://ctan.org/pkg/pegmatch
@@ -2314,7 +2163,6 @@ perltex: lppl. https://ctan.org/pkg/perltex
 permute: lppl. https://ctan.org/pkg/permute
 petiteannonce: lppl. https://ctan.org/pkg/petiteannonce
 petri-nets: gpl. https://ctan.org/pkg/petri-nets
-pfdicons: lppl1.3c. https://ctan.org/pkg/pfdicons
 pgf: lppl1.3c gpl2 fdl. https://ctan.org/pkg/pgf
 pgf-blur: lppl pd. https://ctan.org/pkg/pgf-blur
 pgf-interference: lppl1.3. https://ctan.org/pkg/pgf-interference
@@ -2329,7 +2177,6 @@ pgfmath-xfp: lppl1.3c. https://ctan.org/pkg/pgfmath-xfp
 pgfmolbio: lppl1.3. https://ctan.org/pkg/pgfmolbio
 pgfmorepages: lppl1.3c. https://ctan.org/pkg/pgfmorepages
 pgfopts: lppl1.3. https://ctan.org/pkg/pgfopts
-pgfornament: lppl1.3. https://ctan.org/pkg/pgfornament
 pgfplots: gpl3+. https://ctan.org/pkg/pgfplots
 pgfplotsthemebeamer: lppl1.3c. https://ctan.org/pkg/pgfplotsthemebeamer
 phfcc: lppl1.3. https://ctan.org/pkg/phfcc
@@ -2347,7 +2194,6 @@ phimisci: lppl1.3c. https://ctan.org/pkg/phimisci
 phonetic: lppl. https://ctan.org/pkg/phonetic
 phonrule: lppl1. https://ctan.org/pkg/phonrule
 photo: lppl. https://ctan.org/pkg/photo
-photobook: bsd3. https://ctan.org/pkg/photobook
 physconst: lppl1.3c. https://ctan.org/pkg/physconst
 physics: lppl. https://ctan.org/pkg/physics
 physics-patch: lppl1.3c. https://ctan.org/pkg/physics-patch
@@ -2385,19 +2231,15 @@ platex-tools: bsd3. https://ctan.org/pkg/platex-tools
 play: lppl. https://ctan.org/pkg/play
 plex-otf: lppl1.3. https://ctan.org/pkg/plex-otf
 plimsoll: gpl3+. https://ctan.org/pkg/plimsoll
-plipsum: lppl. https://ctan.org/pkg/plipsum
 plnfss: lppl. https://ctan.org/pkg/plnfss
 plstmary: pd. https://ctan.org/pkg/plstmary
 plweb: other-free. https://ctan.org/pkg/plweb
 pm-isomath: lppl1.3c. https://ctan.org/pkg/pm-isomath
 pmboxdraw: lppl1.3c. https://ctan.org/pkg/pmboxdraw
-pmdraw: lppl1.3. https://ctan.org/pkg/pmdraw
 pmgraph: gpl. https://ctan.org/pkg/pmgraph
 pnas2009: other-free. https://ctan.org/pkg/pnas2009
-poemscol: lppl1.3c. https://ctan.org/pkg/poemscol
 poetry: lppl1.3c. https://ctan.org/pkg/poetry
 poetrytex: lppl1.3. https://ctan.org/pkg/poetrytex
-polexpr: lppl1.3c. https://ctan.org/pkg/polexpr
 polski: lppl1.2. https://ctan.org/pkg/polski
 polyglossia: mit lppl1.3 cc0. https://ctan.org/pkg/polyglossia
 polyhedra: lppl1.3c. https://ctan.org/pkg/polyhedra
@@ -2415,7 +2257,6 @@ powerdot: lppl1.3. https://ctan.org/pkg/powerdot
 powerdot-fuberlin: lppl. https://ctan.org/pkg/powerdot-fuberlin
 ppr-prv: lppl. https://ctan.org/pkg/ppr-prv
 ppt-slides: mit. https://ctan.org/pkg/ppt-slides
-pracjourn: gpl. https://ctan.org/pkg/pracjourn
 practicalreports: lppl1.3c. https://ctan.org/pkg/practicalreports
 precattl: lppl1.3c. https://ctan.org/pkg/precattl
 prelim2e: lppl1.3c. https://ctan.org/pkg/prelim2e
@@ -2436,12 +2277,9 @@ prociagssymp: lppl. https://ctan.org/pkg/prociagssymp
 prodint: ofl. https://ctan.org/pkg/prodint
 productbox: other-free. https://ctan.org/pkg/productbox
 proflabo: lppl. https://ctan.org/pkg/proflabo
-profmaquette: lppl1.3c. https://ctan.org/pkg/profmaquette
-profsio: lppl1.3c. https://ctan.org/pkg/profsio
 program: gpl3. https://ctan.org/pkg/program
 progress: lppl. https://ctan.org/pkg/progress
 progressbar: lppl. https://ctan.org/pkg/progressbar
-projlib: lppl1.3c. https://ctan.org/pkg/projlib
 proof-at-the-end: lppl1.3. https://ctan.org/pkg/proof-at-the-end
 proofread: lppl1.3c. https://ctan.org/pkg/proofread
 prooftrees: lppl1.3c. https://ctan.org/pkg/prooftrees
@@ -2462,7 +2300,6 @@ pspicture: lppl. https://ctan.org/pkg/pspicture
 pstool: lppl1.3c. https://ctan.org/pkg/pstool
 pstring: pd. https://ctan.org/pkg/pstring
 ptex-base: bsd3. https://ctan.org/pkg/ptex-base
-ptext: lppl1.2. https://ctan.org/pkg/ptext
 ptlatexcommands: mit. https://ctan.org/pkg/ptlatexcommands
 ptolemaicastronomy: lppl1.3c. https://ctan.org/pkg/ptolemaicastronomy
 ptptex: lppl. https://ctan.org/pkg/ptptex
@@ -2470,7 +2307,6 @@ punk: knuth. https://ctan.org/pkg/punk
 punk-latex: gpl. https://ctan.org/pkg/punk-latex
 puyotikz: mit. https://ctan.org/pkg/puyotikz
 pwebmac: pd. https://ctan.org/pkg/pwebmac
-pxfonts: gpl. https://ctan.org/pkg/pxfonts
 pxgreeks: lppl1.3. https://ctan.org/pkg/pxgreeks
 pxpgfmark: mit. https://ctan.org/pkg/pxpgfmark
 pxpic: lppl1.3c. https://ctan.org/pkg/pxpic
@@ -2494,16 +2330,13 @@ qtree: lppl. https://ctan.org/pkg/qtree
 quantikz: cc-by-4. https://ctan.org/pkg/quantikz
 quantum-chemistry-bonn: lppl1.3c. https://ctan.org/pkg/quantum-chemistry-bonn
 quantumarticle: lppl1.3c. https://ctan.org/pkg/quantumarticle
-quantumcubemodel: mit. https://ctan.org/pkg/quantumcubemodel
 quickreaction: lppl1.3c. https://ctan.org/pkg/quickreaction
 quicktype: lppl1.3. https://ctan.org/pkg/quicktype
 quiver: mit. https://ctan.org/pkg/quiver
 quiz2socrative: lppl1.3c. https://ctan.org/pkg/quiz2socrative
 quotchap: gpl2. https://ctan.org/pkg/quotchap
 quoting: lppl1.3. https://ctan.org/pkg/quoting
-quotmark: lppl. https://ctan.org/pkg/quotmark
 qworld: lppl1.3c. https://ctan.org/pkg/qworld
-r_und_s: other-free. https://ctan.org/pkg/r_und_s
 ragged2e: lppl1.3c. https://ctan.org/pkg/ragged2e
 rainbowbrackets: lppl1.3c. https://ctan.org/pkg/rainbowbrackets
 ran_toks: lppl1. https://ctan.org/pkg/ran_toks
@@ -2552,7 +2385,6 @@ reptheorem: lppl1.3c. https://ctan.org/pkg/reptheorem
 rerunfilecheck: lppl1.3c. https://ctan.org/pkg/rerunfilecheck
 rescansync: lppl1.3c. https://ctan.org/pkg/rescansync
 resmes: mit. https://ctan.org/pkg/resmes
-resolsysteme: lppl1.3c. https://ctan.org/pkg/resolsysteme
 resphilosophica: lppl1.3. https://ctan.org/pkg/resphilosophica
 responsive: lppl1.3. https://ctan.org/pkg/responsive
 rest-api: lppl1.3c. https://ctan.org/pkg/rest-api
@@ -2570,7 +2402,6 @@ rigidnotation: lppl1.3c. https://ctan.org/pkg/rigidnotation
 rjlparshap: lppl1.2. https://ctan.org/pkg/rjlparshap
 rlepsf: lppl. https://ctan.org/pkg/rlepsf
 rmathbr: lppl1.3. https://ctan.org/pkg/rmathbr
-rmpage: gpl. https://ctan.org/pkg/rmpage
 robotarm: lppl1.3. https://ctan.org/pkg/robotarm
 robust-externalize: mit. https://ctan.org/pkg/robust-externalize
 robustcommand: lppl. https://ctan.org/pkg/robustcommand
@@ -2597,13 +2428,11 @@ rulerbox: lppl1.3c. https://ctan.org/pkg/rulerbox
 rulercompass: lppl1.3. https://ctan.org/pkg/rulercompass
 runcode: lppl1.3c. https://ctan.org/pkg/runcode
 ruscap: ofl. https://ctan.org/pkg/ruscap
-russ: lppl. https://ctan.org/pkg/russ
 rviewport: lppl. https://ctan.org/pkg/rviewport
 rvwrite: lppl. https://ctan.org/pkg/rvwrite
 rwth-ci: lppl1.3c. https://ctan.org/pkg/rwth-ci
 ryersonsgsthesis: apache2. https://ctan.org/pkg/ryersonsgsthesis
 ryethesis: lppl1.3. https://ctan.org/pkg/ryethesis
-sa-tikz: lppl1.3. https://ctan.org/pkg/sa-tikz
 sacsymb: lppl1. https://ctan.org/pkg/sacsymb
 sageep: lppl. https://ctan.org/pkg/sageep
 sanitize-umlaut: lppl1.3. https://ctan.org/pkg/sanitize-umlaut
@@ -2629,7 +2458,6 @@ schemabloc: lppl. https://ctan.org/pkg/schemabloc
 schemata: lppl1.3. https://ctan.org/pkg/schemata
 schola-otf: lppl1.3. https://ctan.org/pkg/schola-otf
 schooldocs: lppl1.3. https://ctan.org/pkg/schooldocs
-schule: lppl1.3. https://ctan.org/pkg/schule
 schulmathematik: lppl1.3. https://ctan.org/pkg/schulmathematik
 scientific-thesis-cover: lppl1.3c. https://ctan.org/pkg/scientific-thesis-cover
 sciposter: lppl. https://ctan.org/pkg/sciposter
@@ -2642,13 +2470,11 @@ scratchx: lppl1.3c. https://ctan.org/pkg/scratchx
 screenplay: gpl. https://ctan.org/pkg/screenplay
 screenplay-pkg: lppl1.3. https://ctan.org/pkg/screenplay-pkg
 scrhack: lppl1.3c. https://ctan.org/pkg/scrhack
-scripture: lppl1.3c. https://ctan.org/pkg/scripture
 scrjrnl: lppl1.3. https://ctan.org/pkg/scrjrnl
 scrlayer-fancyhdr: lppl1.3c. https://ctan.org/pkg/scrlayer-fancyhdr
 scrlttr2copy: lppl1.3. https://ctan.org/pkg/scrlttr2copy
 scrwfile: lppl1.3c. https://ctan.org/pkg/scrwfile
 scsnowman: bsd2. https://ctan.org/pkg/scsnowman
-sdaps: lppl1.3c. https://ctan.org/pkg/sdaps
 sdrt: lppl. https://ctan.org/pkg/sdrt
 se2thesis: lppl1.3c. https://ctan.org/pkg/se2thesis
 secdot: lppl. https://ctan.org/pkg/secdot
@@ -2661,7 +2487,6 @@ sectsty: lppl. https://ctan.org/pkg/sectsty
 seealso: lppl1.3. https://ctan.org/pkg/seealso
 selectp: pd. https://ctan.org/pkg/selectp
 selinput: lppl1.3. https://ctan.org/pkg/selinput
-semantex: lppl1.3c. https://ctan.org/pkg/semantex
 semantic: lppl. https://ctan.org/pkg/semantic
 semantic-markup: lppl1.3. https://ctan.org/pkg/semantic-markup
 semesterplanner: lppl1.3. https://ctan.org/pkg/semesterplanner
@@ -2677,13 +2502,11 @@ serbian-apostrophe: lppl1.3. https://ctan.org/pkg/serbian-apostrophe
 serbian-date-lat: gpl2. https://ctan.org/pkg/serbian-date-lat
 serbian-def-cyr: lppl1.3. https://ctan.org/pkg/serbian-def-cyr
 serbian-lig: lppl1.3. https://ctan.org/pkg/serbian-lig
-sesamanuel: lppl1.3. https://ctan.org/pkg/sesamanuel
 sesstime: lppl1.3. https://ctan.org/pkg/sesstime
 setdeck: gpl3. https://ctan.org/pkg/setdeck
 setspace: lppl1.3. https://ctan.org/pkg/setspace
 setspaceenhanced: lppl1.3c. https://ctan.org/pkg/setspaceenhanced
 seu-ml-assign: mit. https://ctan.org/pkg/seu-ml-assign
-seuthesis: gpl3. https://ctan.org/pkg/seuthesis
 seuthesix: gpl3. https://ctan.org/pkg/seuthesix
 sf298: lppl1.2. https://ctan.org/pkg/sf298
 sfee: lppl1.3c. https://ctan.org/pkg/sfee
@@ -2737,7 +2560,6 @@ skeldoc: mit. https://ctan.org/pkg/skeldoc
 skeycommand: lppl1.3. https://ctan.org/pkg/skeycommand
 skills: lppl1.3. https://ctan.org/pkg/skills
 skmath: lppl1.3. https://ctan.org/pkg/skmath
-skrapport: lppl1.3. https://ctan.org/pkg/skrapport
 skull: gpl. https://ctan.org/pkg/skull
 slantsc: lppl. https://ctan.org/pkg/slantsc
 slixte: lppl1.3c. https://ctan.org/pkg/slixte
@@ -2750,14 +2572,12 @@ smflatex: lppl1.3c. https://ctan.org/pkg/smflatex
 snapshot: lppl1.3c. https://ctan.org/pkg/snapshot
 snaptodo: lppl1.3c. https://ctan.org/pkg/snaptodo
 snotez: lppl1.3c. https://ctan.org/pkg/snotez
-sort-by-letters: other-free. https://ctan.org/pkg/sort-by-letters
 soton: lppl. https://ctan.org/pkg/soton
 soul: lppl1.3. https://ctan.org/pkg/soul
 soulpos: mit. https://ctan.org/pkg/soulpos
 spacingtricks: lppl1.3. https://ctan.org/pkg/spacingtricks
 spalign: lppl1.3. https://ctan.org/pkg/spalign
 sparklines: lppl. https://ctan.org/pkg/sparklines
-spath3: lppl1.3c. https://ctan.org/pkg/spath3
 spbmark: cc-by-4. https://ctan.org/pkg/spbmark
 spelatex: lppl1.3. https://ctan.org/pkg/spelatex
 sphack: other-free. https://ctan.org/pkg/sphack
@@ -2773,7 +2593,6 @@ sr-vorl: lppl1.3c. https://ctan.org/pkg/sr-vorl
 srbook-mem: gpl. https://ctan.org/pkg/srbook-mem
 srbtiks: ofl lppl1.3. https://ctan.org/pkg/srbtiks
 srcltx: pd. https://ctan.org/pkg/srcltx
-srdp-mathematik: lppl1.3c. https://ctan.org/pkg/srdp-mathematik
 sseq: lppl. https://ctan.org/pkg/sseq
 sshrc-insight: lppl1.3c. https://ctan.org/pkg/sshrc-insight
 sslides: lppl1.3. https://ctan.org/pkg/sslides
@@ -2783,7 +2602,6 @@ stage: lppl1.3. https://ctan.org/pkg/stage
 standalone: lppl1.3. https://ctan.org/pkg/standalone
 standardsectioning: lppl1.3c. https://ctan.org/pkg/standardsectioning
 stanli: gpl lppl1.3. https://ctan.org/pkg/stanli
-starray: lppl1.3c agpl3. https://ctan.org/pkg/starray
 statex: lppl. https://ctan.org/pkg/statex
 statex2: lppl. https://ctan.org/pkg/statex2
 statistics: gpl3+. https://ctan.org/pkg/statistics
@@ -2793,7 +2611,6 @@ stdclsdv: lppl. https://ctan.org/pkg/stdclsdv
 stdpage: lppl1.2. https://ctan.org/pkg/stdpage
 stealcaps: lppl1.3c. https://ctan.org/pkg/stealcaps
 steinmetz: lppl. https://ctan.org/pkg/steinmetz
-stix2-otf: ofl. https://ctan.org/pkg/stix2-otf
 stmaryrd: lppl. https://ctan.org/pkg/stmaryrd
 stocksize: lppl1.3c. https://ctan.org/pkg/stocksize
 storebox: lppl1.3. https://ctan.org/pkg/storebox
@@ -2835,7 +2652,6 @@ svn: lppl1.3. https://ctan.org/pkg/svn
 svn-multi: lppl. https://ctan.org/pkg/svn-multi
 svn-prov: lppl. https://ctan.org/pkg/svn-prov
 svninfo: lppl1. https://ctan.org/pkg/svninfo
-swebib: lppl1.2. https://ctan.org/pkg/swebib
 swfigure: lppl1.3c. https://ctan.org/pkg/swfigure
 swimgraf: lppl. https://ctan.org/pkg/swimgraf
 switch: lppl1.3c agpl3. https://ctan.org/pkg/switch
@@ -2852,7 +2668,6 @@ synthslant: lppl1.3c. https://ctan.org/pkg/synthslant
 syntrace: lppl. https://ctan.org/pkg/syntrace
 synttree: lppl. https://ctan.org/pkg/synttree
 systeme: lppl1.3c. https://ctan.org/pkg/systeme
-sysuthesis: lppl1.3c. https://ctan.org/pkg/sysuthesis
 t-angles: gpl. https://ctan.org/pkg/t-angles
 t2: lppl. https://ctan.org/pkg/t2
 tabbing: lppl1. https://ctan.org/pkg/tabbing
@@ -2862,10 +2677,8 @@ tableaux: lppl. https://ctan.org/pkg/tableaux
 tablefootnote: lppl1.3. https://ctan.org/pkg/tablefootnote
 tableof: lppl1.3. https://ctan.org/pkg/tableof
 tablists: lppl. https://ctan.org/pkg/tablists
-tablor: lppl. https://ctan.org/pkg/tablor
 tabls: other-free. https://ctan.org/pkg/tabls
 tablvar: lppl1.3. https://ctan.org/pkg/tablvar
-tabriz-thesis: lppl1.3. https://ctan.org/pkg/tabriz-thesis
 tabstackengine: lppl1.3. https://ctan.org/pkg/tabstackengine
 tabto-generic: pd. https://ctan.org/pkg/tabto-generic
 tabto-ltx: lppl1.3. https://ctan.org/pkg/tabto-ltx
@@ -2898,7 +2711,6 @@ ted: lppl. https://ctan.org/pkg/ted
 telprint: lppl1.3c. https://ctan.org/pkg/telprint
 templatetools: lppl1.3. https://ctan.org/pkg/templatetools
 temporal-logic: lppl1.3c. https://ctan.org/pkg/temporal-logic
-tengwarscript: lppl. https://ctan.org/pkg/tengwarscript
 tensind: mit. https://ctan.org/pkg/tensind
 tensor: lppl. https://ctan.org/pkg/tensor
 tensormatrix: gpl3. https://ctan.org/pkg/tensormatrix
@@ -2916,7 +2728,6 @@ tex-gyre: gfl. https://ctan.org/pkg/tex-gyre
 tex-gyre-math: gfl. https://ctan.org/pkg/tex-gyre-math
 tex-ini-files: pd. https://ctan.org/pkg/tex-ini-files
 tex-label: lppl1.3. https://ctan.org/pkg/tex-label
-tex-locale: lppl1.3. https://ctan.org/pkg/tex-locale
 tex-ps: pd. https://ctan.org/pkg/tex-ps
 texapi: lppl. https://ctan.org/pkg/texapi
 texdate: lppl1.3c. https://ctan.org/pkg/texdate
@@ -2931,7 +2742,6 @@ texlive.infra: stated in its files. https://ctan.org/pkg/texlive.infra
 texlogos: lppl. https://ctan.org/pkg/texlogos
 texmate: lppl. https://ctan.org/pkg/texmate
 texments: lppl. https://ctan.org/pkg/texments
-texpower: gpl. https://ctan.org/pkg/texpower
 texsurgery: bsd3. https://ctan.org/pkg/texsurgery
 textcase: lppl. https://ctan.org/pkg/textcase
 textcsc: lppl1.3 cc-by-sa-3. https://ctan.org/pkg/textcsc
@@ -2939,13 +2749,11 @@ textfit: lppl1.3. https://ctan.org/pkg/textfit
 textglos: lppl1.3. https://ctan.org/pkg/textglos
 textgreek: lppl. https://ctan.org/pkg/textgreek
 textmerg: pd. https://ctan.org/pkg/textmerg
-textopo: gpl. https://ctan.org/pkg/textopo
 textpos: lppl1.3c. https://ctan.org/pkg/textpos
 textualicomma: lppl1.3c. https://ctan.org/pkg/textualicomma
 texvc: lppl1.3. https://ctan.org/pkg/texvc
 thalie: lppl1.3. https://ctan.org/pkg/thalie
 theoremref: lppl gpl2. https://ctan.org/pkg/theoremref
-thermodynamics: lppl1.3. https://ctan.org/pkg/thermodynamics
 thesis-gwu: gpl3. https://ctan.org/pkg/thesis-gwu
 thesis-qom: lppl1.3c. https://ctan.org/pkg/thesis-qom
 thesis-titlepage-fhac: lppl. https://ctan.org/pkg/thesis-titlepage-fhac
@@ -2975,7 +2783,6 @@ tikz-cookingsymbols: lppl1.3c. https://ctan.org/pkg/tikz-cookingsymbols
 tikz-decofonts: lppl1.3c cc-by-sa-4. https://ctan.org/pkg/tikz-decofonts
 tikz-dependency: lppl gpl2. https://ctan.org/pkg/tikz-dependency
 tikz-dimline: other-free. https://ctan.org/pkg/tikz-dimline
-tikz-ext: fdl lppl. https://ctan.org/pkg/tikz-ext
 tikz-feynhand: gpl3+. https://ctan.org/pkg/tikz-feynhand
 tikz-feynman: lppl1.3. https://ctan.org/pkg/tikz-feynman
 tikz-imagelabels: lppl1.3. https://ctan.org/pkg/tikz-imagelabels
@@ -2990,7 +2797,6 @@ tikz-nef: mit. https://ctan.org/pkg/tikz-nef
 tikz-network: gpl3+. https://ctan.org/pkg/tikz-network
 tikz-nfold: lppl1.3c. https://ctan.org/pkg/tikz-nfold
 tikz-opm: lppl1.3. https://ctan.org/pkg/tikz-opm
-tikz-optics: lppl1.3. https://ctan.org/pkg/tikz-optics
 tikz-osci: lppl1.3c. https://ctan.org/pkg/tikz-osci
 tikz-page: lppl1.3. https://ctan.org/pkg/tikz-page
 tikz-palattice: lppl1.3. https://ctan.org/pkg/tikz-palattice
@@ -3001,7 +2807,6 @@ tikz-sfc: lppl1. https://ctan.org/pkg/tikz-sfc
 tikz-shields: gpl3+. https://ctan.org/pkg/tikz-shields
 tikz-swigs: lppl1.3c gpl. https://ctan.org/pkg/tikz-swigs
 tikz-timing: lppl. https://ctan.org/pkg/tikz-timing
-tikz-trackschematic: isc. https://ctan.org/pkg/tikz-trackschematic
 tikz-truchet: mit. https://ctan.org/pkg/tikz-truchet
 tikz2d-fr: lppl1.3c. https://ctan.org/pkg/tikz2d-fr
 tikz3d-fr: lppl1.3c. https://ctan.org/pkg/tikz3d-fr
@@ -3019,18 +2824,14 @@ tikzmarmots: lppl1.3c. https://ctan.org/pkg/tikzmarmots
 tikzorbital: lppl. https://ctan.org/pkg/tikzorbital
 tikzpackets: mit. https://ctan.org/pkg/tikzpackets
 tikzpagenodes: lppl. https://ctan.org/pkg/tikzpagenodes
-tikzpeople: lppl1.3. https://ctan.org/pkg/tikzpeople
 tikzpfeile: lppl. https://ctan.org/pkg/tikzpfeile
 tikzposter: lppl1.2. https://ctan.org/pkg/tikzposter
 tikzquads: lppl1.3c agpl3. https://ctan.org/pkg/tikzquads
 tikzquests: lppl1.3c agpl3. https://ctan.org/pkg/tikzquests
 tikzscale: lppl1.3. https://ctan.org/pkg/tikzscale
-tikzsymbols: lppl1.3c. https://ctan.org/pkg/tikzsymbols
 tikztosvg: gpl3. https://ctan.org/pkg/tikztosvg
 tikzviolinplots: lppl1.3. https://ctan.org/pkg/tikzviolinplots
 tile-graphic: lppl1.2. https://ctan.org/pkg/tile-graphic
-tilings: lppl1.3c. https://ctan.org/pkg/tilings
-timbreicmc: lppl1.3c. https://ctan.org/pkg/timbreicmc
 timechart: lppl1.3c. https://ctan.org/pkg/timechart
 timeop: lppl1.3c. https://ctan.org/pkg/timeop
 times: gpl. https://ctan.org/pkg/times
@@ -3054,7 +2855,6 @@ tkz-elements: lppl1.3c. https://ctan.org/pkg/tkz-elements
 tkz-euclide: lppl1.3c. https://ctan.org/pkg/tkz-euclide
 tkz-fct: lppl1.3. https://ctan.org/pkg/tkz-fct
 tkz-graph: lppl1.3. https://ctan.org/pkg/tkz-graph
-tkz-grapheur: lppl1.3c. https://ctan.org/pkg/tkz-grapheur
 tkz-interval: lppl1.3c. https://ctan.org/pkg/tkz-interval
 tkz-orm: gpl2 lppl1.3. https://ctan.org/pkg/tkz-orm
 tkz-tab: lppl1.3. https://ctan.org/pkg/tkz-tab
@@ -3079,7 +2879,6 @@ tools: lppl1.3c. https://ctan.org/pkg/tools
 topfloat: gpl. https://ctan.org/pkg/topfloat
 topiclongtable: mit. https://ctan.org/pkg/topiclongtable
 topletter: apache2. https://ctan.org/pkg/topletter
-toptesi: lppl1.3c. https://ctan.org/pkg/toptesi
 totalcount: lppl1.3. https://ctan.org/pkg/totalcount
 totcount: lppl. https://ctan.org/pkg/totcount
 totpages: lppl. https://ctan.org/pkg/totpages
@@ -3094,7 +2893,6 @@ translator: lppl gpl. https://ctan.org/pkg/translator
 transparent: lppl1.3c. https://ctan.org/pkg/transparent
 tree-dvips: lppl1. https://ctan.org/pkg/tree-dvips
 treesvr: lppl1.2. https://ctan.org/pkg/treesvr
-treetex: pd. https://ctan.org/pkg/treetex
 trfsigns: gpl. https://ctan.org/pkg/trfsigns
 trigonometry: knuth. https://ctan.org/pkg/trigonometry
 trimspaces: lppl. https://ctan.org/pkg/trimspaces
@@ -3103,7 +2901,6 @@ trsym: lppl1.2. https://ctan.org/pkg/trsym
 truncate: pd. https://ctan.org/pkg/truncate
 tsemlines: pd. https://ctan.org/pkg/tsemlines
 tucv: other-free. https://ctan.org/pkg/tucv
-tudscr: lppl1.3c. https://ctan.org/pkg/tudscr
 tufte-latex: apache2. https://ctan.org/pkg/tufte-latex
 tugboat: lppl1.3. https://ctan.org/pkg/tugboat
 tugboat-plain: other-free. https://ctan.org/pkg/tugboat-plain
@@ -3122,12 +2919,10 @@ txgreeks: lppl1.3. https://ctan.org/pkg/txgreeks
 txuprcal: gpl3. https://ctan.org/pkg/txuprcal
 type1cm: lppl. https://ctan.org/pkg/type1cm
 typed-checklist: lppl1.2. https://ctan.org/pkg/typed-checklist
-typeface: lppl1.3. https://ctan.org/pkg/typeface
 typehtml: lppl. https://ctan.org/pkg/typehtml
 typoaid: lppl1.3c. https://ctan.org/pkg/typoaid
 typog: lppl1.3c. https://ctan.org/pkg/typog
 typogrid: lppl. https://ctan.org/pkg/typogrid
-tzplot: lppl1.3c. https://ctan.org/pkg/tzplot
 uaclasses: pd. https://ctan.org/pkg/uaclasses
 uafthesis: lppl. https://ctan.org/pkg/uafthesis
 ualberta: mit. https://ctan.org/pkg/ualberta
@@ -3138,14 +2933,10 @@ ucdavisthesis: lppl1.2. https://ctan.org/pkg/ucdavisthesis
 ucharcat: lppl. https://ctan.org/pkg/ucharcat
 ucharclasses: pd. https://ctan.org/pkg/ucharclasses
 ucph-revy: lppl1.3. https://ctan.org/pkg/ucph-revy
-ucs: lppl1.3. https://ctan.org/pkg/ucs
 ucsmonograph: lppl1.3c. https://ctan.org/pkg/ucsmonograph
 ucthesis: lppl1.3. https://ctan.org/pkg/ucthesis
 udepcolor: lppl1.3c. https://ctan.org/pkg/udepcolor
-udes-genie-these: lppl1.3c. https://ctan.org/pkg/udes-genie-these
 uebungsblatt: lppl. https://ctan.org/pkg/uebungsblatt
-uestcthesis: lppl1.3. https://ctan.org/pkg/uestcthesis
-ufrgscca: lppl1.3c agpl3. https://ctan.org/pkg/ufrgscca
 uhhassignment: lppl1.3c. https://ctan.org/pkg/uhhassignment
 uhrzeit: lppl1.3. https://ctan.org/pkg/uhrzeit
 uiucredborder: lppl1.2. https://ctan.org/pkg/uiucredborder
@@ -3167,7 +2958,6 @@ underlin: lppl. https://ctan.org/pkg/underlin
 underoverlap: lppl1.3. https://ctan.org/pkg/underoverlap
 underscore: lppl. https://ctan.org/pkg/underscore
 undolabl: lppl1.3c. https://ctan.org/pkg/undolabl
-uni-titlepage: lppl1.3c. https://ctan.org/pkg/uni-titlepage
 uni-wtal-ger: lppl1.3. https://ctan.org/pkg/uni-wtal-ger
 uni-wtal-lin: lppl1.3. https://ctan.org/pkg/uni-wtal-lin
 unicode-bidi: lppl1.3. https://ctan.org/pkg/unicode-bidi
@@ -3175,7 +2965,6 @@ unicode-data: lppl1.3c other-free. https://ctan.org/pkg/unicode-data
 unicode-math: lppl1.3c. https://ctan.org/pkg/unicode-math
 unicode-math-input: lppl1.3c. https://ctan.org/pkg/unicode-math-input
 unicodefonttable: lppl1.3c. https://ctan.org/pkg/unicodefonttable
-unifith: lppl1.3c. https://ctan.org/pkg/unifith
 unifront: lppl1.3c. https://ctan.org/pkg/unifront
 unigrazpub: lppl1.3c. https://ctan.org/pkg/unigrazpub
 unimath-plain-xetex: lppl1.3c. https://ctan.org/pkg/unimath-plain-xetex
@@ -3187,7 +2976,6 @@ units: gpl. https://ctan.org/pkg/units
 unitsdef: lppl. https://ctan.org/pkg/unitsdef
 universa: gpl. https://ctan.org/pkg/universa
 unizgklasa: lppl1.3. https://ctan.org/pkg/unizgklasa
-unravel: lppl1.3c. https://ctan.org/pkg/unravel
 unswcover: lppl1.3. https://ctan.org/pkg/unswcover
 uol-physics-report: lppl1.3c. https://ctan.org/pkg/uol-physics-report
 uothesis: lppl1.3. https://ctan.org/pkg/uothesis
@@ -3195,11 +2983,9 @@ uowthesistitlepage: lppl1.3c cc-by-sa-4. https://ctan.org/pkg/uowthesistitlepage
 upca: lppl. https://ctan.org/pkg/upca
 updatemarks: lppl1.3c. https://ctan.org/pkg/updatemarks
 uplatex: bsd3. https://ctan.org/pkg/uplatex
-upmethodology: lgpl3. https://ctan.org/pkg/upmethodology
 uppunctlm: gfsl. https://ctan.org/pkg/uppunctlm
 upquote: lppl1.2. https://ctan.org/pkg/upquote
 uptex-base: bsd3. https://ctan.org/pkg/uptex-base
-urcls: lppl. https://ctan.org/pkg/urcls
 uri: lppl1.3c. https://ctan.org/pkg/uri
 url: lppl. https://ctan.org/pkg/url
 urlbst: gpl2 lppl. https://ctan.org/pkg/urlbst
@@ -3265,12 +3051,10 @@ wasy-type1: pd. https://ctan.org/pkg/wasy-type1
 wasysym: lppl1.3c. https://ctan.org/pkg/wasysym
 webquiz: gpl3+. https://ctan.org/pkg/webquiz
 whatsnote: lppl1.3c. https://ctan.org/pkg/whatsnote
-wheelchart: lppl1.3c. https://ctan.org/pkg/wheelchart
 widetable: lppl1.3. https://ctan.org/pkg/widetable
 widows-and-orphans: lppl1.3c. https://ctan.org/pkg/widows-and-orphans
 williams: lppl. https://ctan.org/pkg/williams
 willowtreebook: lppl1.3c. https://ctan.org/pkg/willowtreebook
-windycity: lppl1.3. https://ctan.org/pkg/windycity
 withargs: lppl1.3. https://ctan.org/pkg/withargs
 witharrows: lppl1.3. https://ctan.org/pkg/witharrows
 wordcloud: lppl1.3c. https://ctan.org/pkg/wordcloud
@@ -3285,7 +3069,6 @@ wsemclassic: bsd. https://ctan.org/pkg/wsemclassic
 wsuipa: other-free. https://ctan.org/pkg/wsuipa
 wtref: mit. https://ctan.org/pkg/wtref
 xargs: lppl. https://ctan.org/pkg/xargs
-xassoccnt: lppl1.3. https://ctan.org/pkg/xassoccnt
 xbmks: lppl1.2. https://ctan.org/pkg/xbmks
 xcite: lppl1.3c. https://ctan.org/pkg/xcite
 xcntperchap: lppl1.3. https://ctan.org/pkg/xcntperchap
@@ -3299,7 +3082,6 @@ xdoc: lppl. https://ctan.org/pkg/xdoc
 xdvi: other-free. https://ctan.org/pkg/xdvi
 xebaposter: lppl1.3. https://ctan.org/pkg/xebaposter
 xechangebar: lppl1.3. https://ctan.org/pkg/xechangebar
-xecjk: lppl1.3c. https://ctan.org/pkg/xecjk
 xecolor: lppl1.3. https://ctan.org/pkg/xecolor
 xecyr: lppl1.3. https://ctan.org/pkg/xecyr
 xecyrmongolian: lppl1.3c. https://ctan.org/pkg/xecyrmongolian
@@ -3313,7 +3095,6 @@ xetex-pstricks: pd. https://ctan.org/pkg/xetex-pstricks
 xetex-tibetan: lppl. https://ctan.org/pkg/xetex-tibetan
 xetexconfig: stated in its files. https://ctan.org/pkg/xetexconfig
 xetexfontinfo: apache2. https://ctan.org/pkg/xetexfontinfo
-xetexko: lppl1.3c. https://ctan.org/pkg/xetexko
 xevlna: lppl1.3. https://ctan.org/pkg/xevlna
 xfakebold: lppl1.3c. https://ctan.org/pkg/xfakebold
 xfor: lppl. https://ctan.org/pkg/xfor
@@ -3329,12 +3110,10 @@ xistercian: lppl1.3c. https://ctan.org/pkg/xistercian
 xkcdcolors: lppl1.3c cc0. https://ctan.org/pkg/xkcdcolors
 xkeymask: lppl1.3c. https://ctan.org/pkg/xkeymask
 xkeyval: lppl1.3. https://ctan.org/pkg/xkeyval
-xlop: lppl1.3. https://ctan.org/pkg/xlop
 xltabular: lppl1.3. https://ctan.org/pkg/xltabular
 xltxtra: lppl1.3c. https://ctan.org/pkg/xltxtra
 xmeaning: lppl1.3c. https://ctan.org/pkg/xmeaning
 xmpincl: gpl. https://ctan.org/pkg/xmpincl
-xmuthesis: lppl1.3c. https://ctan.org/pkg/xmuthesis
 xnewcommand: lppl. https://ctan.org/pkg/xnewcommand
 xoptarg: lppl. https://ctan.org/pkg/xoptarg
 xpatch: lppl1.3. https://ctan.org/pkg/xpatch
@@ -3345,7 +3124,6 @@ xprintlen: lppl1.3. https://ctan.org/pkg/xprintlen
 xpunctuate: lppl1.3c. https://ctan.org/pkg/xpunctuate
 xreview: mit. https://ctan.org/pkg/xreview
 xsavebox: lppl. https://ctan.org/pkg/xsavebox
-xsim: lppl1.3c. https://ctan.org/pkg/xsim
 xsipa: lppl1.3c. https://ctan.org/pkg/xsipa
 xstacks: lppl1.3c agpl3. https://ctan.org/pkg/xstacks
 xstix2: lppl1.3c. https://ctan.org/pkg/xstix2
@@ -3362,9 +3140,7 @@ yafoot: lppl. https://ctan.org/pkg/yafoot
 yagusylo: lppl. https://ctan.org/pkg/yagusylo
 yaletter: lppl1.3. https://ctan.org/pkg/yaletter
 yannisgr: gpl2. https://ctan.org/pkg/yannisgr
-yathesis: lppl1.3c. https://ctan.org/pkg/yathesis
 yax: lppl. https://ctan.org/pkg/yax
-yazd-thesis: lppl1.3c. https://ctan.org/pkg/yazd-thesis
 yb-book: mit. https://ctan.org/pkg/yb-book
 ycbook: lppl1.3c. https://ctan.org/pkg/ycbook
 ydoc: lppl1.3c. https://ctan.org/pkg/ydoc
@@ -3392,4 +3168,3 @@ zref-vario: lppl1.3c. https://ctan.org/pkg/zref-vario
 zugferd: lppl1.3c. https://ctan.org/pkg/zugferd
 zwgetfdate: lppl1.3. https://ctan.org/pkg/zwgetfdate
 zwpagelayout: lppl. https://ctan.org/pkg/zwpagelayout
-zx-calculus: mit. https://ctan.org/pkg/zx-calculus

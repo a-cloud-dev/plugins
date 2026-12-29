@@ -4,6 +4,7 @@ import { Store } from '../core/store.ts'
 import type { Workspace } from '../core/workspace.ts'
 import { troublesIn, troublesOf, type Trouble } from './log.ts'
 import { isQuiet, plainly } from './plain.ts'
+import { oldLetters } from './letters.ts'
 import { areSame } from './same.ts'
 import { Typesetter, wasStopped, type Order, type Outcome, type Source, type Spot } from './typesetter.ts'
 
@@ -35,6 +36,7 @@ export class Runner {
   private isWanted = false
   private isStopping = false
   private last: readonly Source[] = []
+  private lastOrder = ''
 
   constructor(work: Workspace) {
     this.work = work
@@ -50,7 +52,12 @@ export class Runner {
   }
 
   private again(): void {
-    if (!areSame(this.last, this.work.sources())) void this.run()
+    if (JSON.stringify(this.order()) !== this.lastOrder || !areSame(this.last, this.work.sources())) void this.run()
+  }
+
+  private order(): Order {
+    const { main, program } = this.work.seen.get()
+    return { main, format: program === 'xetex' ? 'xelatex' : 'pdflatex', isDraft: this.state.get().isDraft, stopsAtFirst: false }
   }
 
   async run(isFresh = false): Promise<void> {
@@ -60,11 +67,12 @@ export class Runner {
       this.isWanted = true
       return
     }
-    const { main, program, isReady } = this.work.seen.get()
+    const { main, isReady } = this.work.seen.get()
     if (!isReady || main === '') return
     this.isWanted = false
     this.state.change({ isBusy: true, step: '', fault: null })
-    const order: Order = { main, format: program === 'xetex' ? 'xelatex' : 'pdflatex', isDraft: this.state.get().isDraft, stopsAtFirst: false }
+    const order = this.order()
+    this.lastOrder = JSON.stringify(order)
     const sources = this.work.sources()
     this.last = sources
     const start = performance.now()
@@ -89,7 +97,8 @@ export class Runner {
 
   private finished({ pdf, log, helpers }: Outcome, took: number): void {
     const known = new Set(this.work.seen.get().entries.map(({ path }) => path))
-    const found = [...troublesIn(log), ...helpers.flatMap(({ helper, said }) => troublesOf(helper, said))].filter((one) => !isQuiet(one))
+    const old = this.work.seen.get().program === 'xetex' ? oldLetters(this.last, log) : []
+    const found = [...old, ...troublesIn(log), ...helpers.flatMap(({ helper, said }) => troublesOf(helper, said))].filter((one) => !isQuiet(one))
     const troubles = found
       .map((one) => ({ ...one, path: known.has(one.path) ? one.path : '' }))
       .sort((one, other) => ORDER[one.level] - ORDER[other.level])

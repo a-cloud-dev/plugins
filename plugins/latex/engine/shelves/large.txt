@@ -15,15 +15,12 @@ caption
 chemfig
 chemmacros
 circuitikz
-cjk
 cleveref
 colorprofiles
-ctex
 custom-bib
 cyrillic
 datatool
 datatool-english
-doclicense
 e-french
 europecv
 exam
@@ -66,7 +63,6 @@ overpic
 pdfmanagement-testphase
 pdfx
 pgf
-pgfornament
 pgfplots
 polyglossia
 reledmac
@@ -80,11 +76,7 @@ tabularray
 tcolorbox
 tkz-euclide
 tools
-tudscr
-ucs
 unicode-math
 xcolor
-xecjk
-xepersian
 xint
 xypic

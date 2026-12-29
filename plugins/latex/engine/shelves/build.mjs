@@ -7,7 +7,7 @@ import { format } from './formats.mjs'
 import { definitions, languages } from './hyphens.mjs'
 import { laid } from './lay.mjs'
 import { joined, mapsOf } from './maps.mjs'
-import { packed, part, shelved } from './pack.mjs'
+import { packed, stoodIn, part, shelved } from './pack.mjs'
 import { packagesOf, wanted } from './tlpdb.mjs'
 
 const [tree, database, programs, letters, into] = process.argv.slice(2)
@@ -31,6 +31,8 @@ files.sort((one, other) => (one.from === other.from ? one.path.localeCompare(oth
 const names = new Set(files.map(({ name }) => name))
 const has = (name) => names.has(name)
 const shelves = await packed({ shelves: shelved(files), into: `${into}/shelves` })
+const pairs = readFileSync(new URL('./stand-ins.txt', import.meta.url), 'utf8').trim().split('\n').map((line) => line.split(' '))
+stoodIn(shelves.index, pairs)
 const index = JSON.stringify(shelves.index)
 const load = (at) => zstdDecompressSync(readFileSync(`${into}/shelves/${at}.bin`))
 
