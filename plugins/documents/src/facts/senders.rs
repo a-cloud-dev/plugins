@@ -1,5 +1,5 @@
 use super::lines::{Line, columns, low};
-use super::names::{BYE, ENDS, FIRMS, LEGAL, NOT, PEOPLE};
+use super::names::{BYE, ENDS, FIRMS, LEGAL, NOT, PEOPLE, ROLES};
 
 const LOOKED: usize = 14;
 const LEAST: i32 = 16;
@@ -58,6 +58,15 @@ fn fuller<'a>(name: &'a str, others: &[&'a str]) -> &'a str {
         .unwrap_or(name)
 }
 
+fn named_by_role(column: &str) -> Option<&str> {
+    let (role, name) = column.split_once(':')?;
+    let role = low(role);
+    ROLES
+        .iter()
+        .any(|one| role.trim_end().ends_with(one))
+        .then(|| name.trim())
+}
+
 fn pieces(column: &str) -> Vec<&str> {
     let mut pieces = Vec::new();
     for part in column.split(['·', '•', '|', '–']) {
@@ -84,7 +93,9 @@ fn is_firm(words: &[&str]) -> bool {
         let is_end = |end: &&str| {
             word.len() > end.len() + 2 && word.ends_with(*end) && !word.ends_with("gesamt")
         };
-        (words.len() > 1 && is_legal(word)) || FIRMS.contains(&word) || ENDS.iter().any(is_end)
+        (words.len() > 1 && is_legal(word))
+            || (FIRMS.contains(&word) && (word != "stadt" || words[0] == word))
+            || ENDS.iter().any(is_end)
     })
 }
 
@@ -136,7 +147,11 @@ pub fn find(lines: &[Line<'_>]) -> Option<String> {
         let has_day = super::dates::has_day(line);
         let is_near = at > person && at <= person + 3;
         let has_owner = line.low.contains(", inh. ") || line.low.contains(", prop. ");
-        for (place, piece) in columns(line.text).flat_map(pieces).enumerate() {
+        for (place, piece) in columns(line.text)
+            .map(|column| named_by_role(column).unwrap_or(column))
+            .flat_map(pieces)
+            .enumerate()
+        {
             let Some(mut name) = name(piece) else {
                 continue;
             };

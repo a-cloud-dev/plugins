@@ -90,6 +90,9 @@ const OWN: &[&str] = &[
     "emess",
     "dated",
     "typed",
+    "tax point",
+    "zawarta",
+    "w dniu",
 ];
 const NEAR: &[&str] = &["den", "le", "a", "du", "del", "dnia", "il"];
 const OTHER: &[&str] = &[
@@ -283,7 +286,7 @@ fn read(tokens: &[Token<'_>], order: First) -> Option<String> {
         .map(|token| token.low.as_str())
         .filter(|word| !matches!(*word, "de" | "of" | "" | "del" | "day"));
     let second = rest.next()?;
-    let last = rest.next().filter(|word| word.len() == 4)?;
+    let last = rest.next().filter(|word| matches!(word.len(), 2 | 4))?;
     if let Some(month) = month(&first.low) {
         return written((year(last)?, month, day_number(second)?));
     }
@@ -325,6 +328,14 @@ fn is_place(line: &Line<'_>, at: usize) -> bool {
     })
 }
 
+fn is_own_column(line: &Line<'_>, at: usize) -> bool {
+    let column = line.tokens[at].column;
+    let same = line.tokens.iter().filter(|token| token.column == column);
+    let is_first = at == 0 || line.tokens[at - 1].column != column;
+    let long = if is_day(&line.tokens[at]) { 1 } else { 4 };
+    is_first && same.count() <= long
+}
+
 fn is_old(day: &str, last: &str) -> bool {
     let year = |day: &str| day.get(..4).and_then(|year| year.parse::<i32>().ok());
     year(day)
@@ -350,6 +361,7 @@ fn score(line: &Line<'_>, at: usize, (day, last): (&str, &str)) -> i32 {
     let page = i32::try_from(line.page.min(3)).unwrap_or(3);
     let is_row = line.tokens.len() > 5 && super::amounts::count(line) > 1;
     let is_place = is_place(line, at);
+    let is_entry = at == 0 && line.tokens.len() > 2 && super::amounts::count(line) > 0;
     30 - low - page * 40
         + if own { 30 } else { 0 }
         + if near { 8 } else { 0 }
@@ -363,7 +375,8 @@ fn score(line: &Line<'_>, at: usize, (day, last): (&str, &str)) -> i32 {
         }
         - if from && !near && !is_paper { 25 } else { 0 }
         - if other && !is_place { 60 } else { 0 }
-        - if is_row { 25 } else { 0 }
+        + if is_own_column(line, at) { 15 } else { 0 }
+        - if is_row || is_entry { 25 } else { 0 }
         - if is_old(day, last) { 40 } else { 0 }
         - if day > last { 60 } else { 0 }
 }

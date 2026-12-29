@@ -33,6 +33,14 @@ const LAST: &[&str] = &[
     "erstattungsbetrag",
     "af te schrijven",
     "refund of",
+    "zu bezahlen",
+    "offen",
+    "te voldoen",
+    "pendiente",
+    "da versare",
+    "uberweisung",
+    "still to pay",
+    "reste a payer",
 ];
 const WHOLE: &[&str] = &[
     "gesamt",
@@ -61,6 +69,14 @@ const WHOLE: &[&str] = &[
     "entschadigung",
     "festpreis",
     "endpreis",
+    "laczna",
+    "komplettpreis",
+    "gesamtpreis",
+    "inkl. ust",
+    "inkl. mwst",
+    "incl. vat",
+    "including vat",
+    "ttc",
 ];
 const PART: &[&str] = &[
     "summe",
@@ -258,7 +274,8 @@ fn score(line: &Line<'_>) -> i32 {
     let last = line.has(LAST);
     let whole = line.has(WHOLE);
     let part = line.has(PART);
-    let other = line.has(OTHER);
+    let is_gross = line.has(&["inkl.", "incl.", "including", "ttc"]);
+    let other = line.has(OTHER) && !is_gross;
     match (last, whole, part, other) {
         (true, .., false) => 80,
         (true, .., true) => 25,
@@ -347,8 +364,8 @@ pub fn find(lines: &[Line<'_>], kind: Option<Class>) -> Option<Found<Money>> {
             .find_map(|token| split(token.text).0.or_else(|| currency(token.text)))
     };
     let is_about_money = match kind {
-        Some(Class::Statement) => return None,
-        None | Some(Class::Letter | Class::Contract | Class::Termination) => false,
+        Some(Class::Statement | Class::Contract | Class::Termination) => return None,
+        None | Some(Class::Letter) => false,
         Some(_) => true,
     };
     let mut found = if is_about_money {

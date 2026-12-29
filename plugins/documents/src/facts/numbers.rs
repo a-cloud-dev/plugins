@@ -4,6 +4,7 @@ use super::lines::{Line, Token};
 
 const MARKS: &[&str] = &[
     "matricule",
+    "n.o",
     "konto",
     "l.dz",
     "nr",
@@ -56,6 +57,7 @@ const ROOTS: &[(&str, i32)] = &[
     ("rechnung", 9),
     ("invoice", 9),
     ("factur", 9),
+    ("factuur", 9),
     ("faktur", 9),
     ("fattur", 9),
     ("fatura", 9),
@@ -122,6 +124,15 @@ const NOT: &[&str] = &[
     "EUR", "USD", "GBP", "CHF", "PLN", "Nr", "No", "NR", "NO", "DE", "BIC", "PLZ", "Tel", "KW",
 ];
 
+fn is_sum(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('.').collect();
+    let is_plain = |part: &&str| part.chars().all(|one| one.is_ascii_digit());
+    parts.len() > 1
+        && parts.iter().all(is_plain)
+        && parts[0].len() <= 3
+        && parts[1..].iter().all(|part| matches!(part.len(), 2 | 3))
+}
+
 fn is_code(token: &Token<'_>) -> bool {
     let text = trimmed(token.text);
     let digits = text.chars().filter(char::is_ascii_digit).count();
@@ -136,6 +147,7 @@ fn is_code(token: &Token<'_>) -> bool {
         && digits >= 3
         && digits * 3 >= text.len()
         && !is_year
+        && !is_sum(text)
         && !is_short_day
         && !is_day(token)
 }
@@ -234,7 +246,7 @@ fn rank(words: &[&str], is_marked: bool) -> i32 {
     let last = words.last().copied().unwrap_or_default();
     let is_named = ROOTS
         .iter()
-        .any(|(root, rank)| *rank >= 7 && last.contains(root));
+        .any(|(root, rank)| *rank >= 3 && last.contains(root));
     match (is_banned && best < 9, has_mark || is_named) {
         (true, _) | (_, false) => 0,
         _ => best.max(3),

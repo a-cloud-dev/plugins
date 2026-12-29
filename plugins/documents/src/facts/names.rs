@@ -1,7 +1,7 @@
 pub const LEGAL: &[&str] = &[
     "gmbh", "ag", "kg", "ohg", "gbr", "ug", "eg", "ev", "se", "ltd", "limited", "inc", "llc",
     "plc", "llp", "sarl", "sas", "sa", "srl", "spa", "bv", "nv", "ua", "sl", "dds", "mbh", "kgaa",
-    "kdor", "aor", "zoo", "as",
+    "kdor", "aor", "zoo", "as", "vvag", "ek", "oo", "og",
 ];
 pub const FIRMS: &[&str] = &[
     "finanzamt",
@@ -262,6 +262,12 @@ pub const NOT: &[&str] = &[
     "art",
     "bitte",
     "please",
+    "tax",
+    "reminder",
+    "quittance",
+    "geschaftsbedingungen",
+    "proof",
+    "tageszeitung",
 ];
 pub const BYE: &[&str] = &[
     "freundlichen gru",
@@ -287,4 +293,25 @@ pub const BYE: &[&str] = &[
     "love",
     "bis bald",
     "gruss",
+];
+pub const ROLES: &[&str] = &[
+    "geber",
+    "geberin",
+    "vermieter",
+    "verkaufer",
+    "bailleur",
+    "vendeur",
+    "sprzedawca",
+    "wystawca",
+    "landlord",
+    "seller",
+    "supplier",
+    "verhuurder",
+    "locador",
+    "arrendador",
+    "venditore",
+    "anbieter",
+    "aussteller",
+    "absender",
+    "auftragnehmer",
 ];

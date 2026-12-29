@@ -54,6 +54,8 @@ const WORDS: &[(Class, &[&str])] = &[
             "final notice",
             "rappel",
             "mise en demeure",
+            "cuotas pendientes",
+            "importe pendiente",
             "sollecito",
             "wezwanie do zaplaty",
             "aanmaning",
@@ -73,6 +75,7 @@ const WORDS: &[(Class, &[&str])] = &[
             "cancellation",
             "resiliation",
             "disdetta",
+            "recesso",
             "opzegging",
             "wypowiedzenie",
             "rescision",
@@ -85,6 +88,9 @@ const WORDS: &[(Class, &[&str])] = &[
             "notice of assessment",
             "penalty charge notice",
             "tax calculation",
+            "avviso di pagamento",
+            "notice of violation",
+            "final decision",
             "avis d'imposition",
             "avis d'impot",
             "aanslag",
@@ -105,6 +111,7 @@ const WORDS: &[(Class, &[&str])] = &[
             "insurance policy",
             "auto policy",
             "polisblad",
+            "police",
             "policy schedule",
             "declarations",
             "polizza",
@@ -140,6 +147,10 @@ const WORDS: &[(Class, &[&str])] = &[
             "kontoauszug",
             "account statement",
             "bank statement",
+            "annual summary",
+            "closing balance",
+            "standmitteilung",
+            "mitteilung zum stand",
             "statement date",
             "statement period",
             "statement of account",
@@ -196,6 +207,7 @@ const WORDS: &[(Class, &[&str])] = &[
             "zuwendungsbestatigung",
             "certificate",
             "attestation",
+            "proof of",
             "zertifikat",
             "zaswiadczenie",
             "certificado",
@@ -213,13 +225,13 @@ const WORDS: &[(Class, &[&str])] = &[
             "recu",
             "ricevuta",
             "recibo",
+            "quittance",
             "paragon",
             "kwitantie",
             "transaction",
             "cashier",
             "ruckgeld",
             "dankend erhalten",
-            "beleg",
             "bon",
         ],
     ),
@@ -285,7 +297,7 @@ fn is_whole(low: &str, word: &str) -> Option<bool> {
 }
 
 fn weight(line: &Line<'_>, column: &str, word: &str) -> usize {
-    let part = super::lines::low(column);
+    let part = super::lines::joined(&super::lines::low(column));
     let Some(is_whole) = is_whole(&part, word) else {
         return 0;
     };

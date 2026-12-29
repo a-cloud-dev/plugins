@@ -19,6 +19,16 @@ pub fn low(text: &str) -> String {
     folded(text).replace('ł', "l").replace('ı', "i")
 }
 
+pub fn joined(text: &str) -> String {
+    let words: Vec<&str> = text.split(' ').collect();
+    let is_spaced = words.len() > 4 && words.iter().all(|word| word.chars().count() == 1);
+    if is_spaced {
+        words.concat()
+    } else {
+        text.to_owned()
+    }
+}
+
 pub fn columns(text: &str) -> impl Iterator<Item = &str> {
     text.split('\t')
         .flat_map(|part| part.split("  "))
