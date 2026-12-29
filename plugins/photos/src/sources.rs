@@ -138,6 +138,7 @@ pub fn walk_all_again() -> Result<()> {
 
 pub fn person_gone(person: &str) -> Result<()> {
     for table in [
+        r#"DELETE FROM "album" WHERE "owner" = $1"#,
         r#"DELETE FROM "photo" WHERE "person" = $1"#,
         r#"DELETE FROM "source" WHERE "person" = $1"#,
         r#"DELETE FROM "sight" WHERE "person" = $1"#,

@@ -36,6 +36,13 @@ en = "One picture in the large view, with its day and the buttons for favourite,
 de = "Ein Bild in der großen Ansicht, mit seinem Tag und den Knöpfen für Favorit, Herunterladen, Archiv und Details"
 
 [[screenshots]]
+file = "assets/album.webp"
+
+[screenshots.alt]
+en = "An album and the people it is shared with"
+de = "Ein Album und die Personen, mit denen es geteilt ist"
+
+[[screenshots]]
 file = "assets/phone.webp"
 
 [screenshots.alt]
@@ -47,5 +54,5 @@ version = "0.1.0"
 date = "2026-12-29"
 
 [changelog.entries]
-en = ["The timeline of all photos and videos in the folders you choose."]
-de = ["Die Zeitleiste aller Fotos und Videos in den Ordnern, die du wählst."]
+en = ["The timeline of all photos and videos in the folders you choose.", "Albums, alone or shared with others, and the pictures of this week in earlier years."]
+de = ["Die Zeitleiste aller Fotos und Videos in den Ordnern, die du wählst.", "Alben, für dich oder mit anderen geteilt, und die Bilder dieser Woche aus früheren Jahren."]

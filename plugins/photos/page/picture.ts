@@ -20,19 +20,19 @@ export type Picture = {
 
 type Fields = Readonly<Record<string, unknown>>
 
-const fieldsOf = (data: unknown): Fields => (typeof data === 'object' && data !== null ? { ...data } : {})
+export const fieldsOf = (data: unknown): Fields => (typeof data === 'object' && data !== null ? { ...data } : {})
 const isPicture = (data: unknown): data is Picture => 'file' in fieldsOf(data) && 'readable' in fieldsOf(data)
 
 export const pictureOf = (data: unknown): Picture | null => (isPicture(data) ? data : null)
 
 export const idsOf = (data: unknown): number[] => (Array.isArray(data) ? data.map(Number) : [])
 
-export function sightOf(data: Json, lens: Lens): { start: number; most: number; lens: Lens; whole: number[] } {
+export function sightOf(data: Json, lens: Lens, album: number | null): { start: number; most: number; lens: Lens; album: number | null; whole: number[] } {
   const { start, most, whole } = fieldsOf(data)
-  return { start: Number(start), most: Number(most), lens, whole: idsOf(whole) }
+  return { start: Number(start), most: Number(most), lens, album, whole: idsOf(whole) }
 }
 
-export function spanOf(data: Json, lens: Lens): { from: number; to: number; lens: Lens } {
+export function spanOf(data: Json, lens: Lens, album: number | null): { from: number; to: number; lens: Lens; album: number | null } {
   const { from, to } = fieldsOf(data)
-  return { from: Number(from), to: Number(to), lens }
+  return { from: Number(from), to: Number(to), lens, album }
 }

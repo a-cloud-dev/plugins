@@ -1,4 +1,6 @@
 pub const DAY: i64 = 86_400;
+const YEARS_BACK: i64 = 100;
+const DAYS_AROUND: i64 = 3;
 
 pub fn from_civil(year: i64, month: i64, day: i64) -> i64 {
     let year = if month <= 2 { year - 1 } else { year };
@@ -33,4 +35,26 @@ pub fn parsed(text: &str) -> Option<i64> {
         return None;
     };
     wall_clock((year, month, day), (hour, minute, second))
+}
+
+fn civil(day: i64) -> (i64, i64, i64) {
+    let shifted = day + 719_468;
+    let era = shifted.div_euclid(146_097);
+    let of_era = shifted.rem_euclid(146_097);
+    let of_years = (of_era - of_era / 1_460 + of_era / 36_524 - of_era / 146_096) / 365;
+    let of_year = of_era - (365 * of_years + of_years / 4 - of_years / 100);
+    let part = (5 * of_year + 2) / 153;
+    let month = if part < 10 { part + 3 } else { part - 9 };
+    let year = of_years + era * 400 + i64::from(month <= 2);
+    (year, month, of_year - (153 * part + 2) / 5 + 1)
+}
+
+pub fn years_ago(today: i64) -> Vec<i64> {
+    let (year, month, day) = civil(today);
+    (1..=YEARS_BACK)
+        .flat_map(|back| {
+            let then = from_civil(year - back, month, day);
+            then - DAYS_AROUND..=then + DAYS_AROUND
+        })
+        .collect()
 }

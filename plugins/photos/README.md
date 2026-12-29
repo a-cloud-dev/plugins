@@ -14,6 +14,8 @@ All photos and videos of a person on one timeline. The files stay in Files; this
 | `src/glance.rs` | the blurred first glance of a picture, about 25 bytes |
 | `src/timeline.rs`, `src/sight.rs` | the days with their counts, and the pictures of the part in sight |
 | `src/marks.rs` | favourites, archive and the details of one picture |
+| `src/albums.rs`, `src/rights.rs`, `src/shelf.rs` | albums, who they are shared with, and their addresses |
+| `src/open.rs` | which pictures of an album the reader may open: asked once per folder, because rights in Files only add up on the way down, then file by file for at most 60 |
 | `page` | the page, drawn with the elements of `@a-cloud/ui` |
 | `surface/timeline` | the grid, the bar of months and the large view; only what is in sight is in the document |
 | `tests` | tests against a real PostgreSQL; `tests/pictures` are generated |

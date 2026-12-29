@@ -2,14 +2,14 @@ import type { SurfaceArea } from '@a-cloud/ui/surface'
 
 export type Cell = { id: number; file: string; version: string; name: string; media: string; seconds: number; taken: number; favourite: boolean; glance: string }
 
-export type Lens = 'all' | 'favourites' | 'archive'
+export type Lens = 'all' | 'favourites' | 'archive' | 'memories' | 'album'
 
 export type Words = Record<
-  'video' | 'undated' | 'choose' | 'chooseDay' | 'favourite' | 'unfavourite' | 'archive' | 'unarchive' | 'download' | 'details' | 'close' | 'before' | 'after' | 'cannot' | 'cannotHint' | 'months' | 'larger' | 'smaller' | 'preparing' | 'tooMany' | 'failed' | 'ready' | 'archiveName',
+  'video' | 'undated' | 'choose' | 'chooseDay' | 'favourite' | 'unfavourite' | 'archive' | 'unarchive' | 'download' | 'details' | 'close' | 'before' | 'after' | 'cannot' | 'cannotHint' | 'months' | 'larger' | 'smaller' | 'preparing' | 'tooMany' | 'failed' | 'ready' | 'archiveName' | 'gather' | 'drop',
   string
 >
 
-export type Shown = { lens: Lens; days: number[]; total: number; start: number; cells: Cell[]; whole: number[]; words: Words }
+export type Shown = { lens: Lens; editable: boolean; days: number[]; total: number; start: number; cells: Cell[]; whole: number[]; words: Words }
 
 export type Area = SurfaceArea<Shown>
 

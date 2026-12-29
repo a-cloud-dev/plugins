@@ -26,7 +26,7 @@ test('the timeline asks for the part in sight and hands over only what it was gi
   await say(page, 'sight', { start: 40, most: 360, lens: 'all', whole: [] })
 
   expect(Object.keys(page.find('Surface').props.files ?? {})).toEqual(['1', '2'])
-  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 40, most: 360, lens: 'all', whole: [] } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 40, most: 360, lens: 'all', album: null, whole: [] } }])
   page.close()
 })
 
@@ -59,5 +59,39 @@ test('with a picture open there is nothing in the way of it', async () => {
   await say(page, 'closed', null)
 
   expect(page.all('NavAction')).toHaveLength(1)
+  page.close()
+})
+
+const summer = { id: 3, name: 'Summer', owner: 'Ada', mine: true, editable: true }
+
+test('chosen pictures go into an album that is there, or into a new one', async () => {
+  const page = await openPage({ view: 'Timeline', data: { ...full, albums: [summer] } })
+
+  await say(page, 'gather', [1, 2])
+  await page.fire(page.find('TextField', 'New album'), 'change', 'Winter')
+  await page.fire(page.find('Dialog', 'Add 2 pictures to an album'), 'confirm', null)
+
+  expect(page.visits).toEqual([{ method: 'post', path: '/albums', data: { name: 'Winter', ids: [1, 2] } }])
+  page.close()
+})
+
+test('an album of somebody else can be left, not shared or deleted', async () => {
+  const page = await openPage({ view: 'Timeline', data: { ...full, lens: 'album', albums: [], album: { ...summer, mine: false, editable: false } } })
+
+  expect(page.all('Button')).toHaveLength(0)
+  expect(page.find('Menu').props.items).toEqual([{ id: 'leave', label: 'Leave album', icon: 'close' }])
+  await page.fire(page.find('Menu'), 'choose', 'leave')
+  await page.fire(page.find('Dialog', 'Summer'), 'confirm', null)
+
+  expect(page.visits).toEqual([{ method: 'post', path: '/albums/3/leave' }])
+  page.close()
+})
+
+test('the part in sight of an album is asked for with the album', async () => {
+  const page = await openPage({ view: 'Timeline', data: { ...full, lens: 'album', album: summer } })
+
+  await say(page, 'sight', { start: 0, most: 360, whole: [] })
+
+  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 0, most: 360, lens: 'album', album: 3, whole: [] } }])
   page.close()
 })

@@ -3,6 +3,56 @@
   "floor": 0,
   "tables": [
     {
+      "name": "album",
+      "columns": [
+        {
+          "name": "owner",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "kept",
+      "columns": [
+        {
+          "name": "album",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "album",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "photo",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "photo",
+          "on_delete": "cascade"
+        }
+      ],
+      "unique": [
+        [
+          "album",
+          "photo"
+        ]
+      ]
+    },
+    {
       "name": "photo",
       "columns": [
         {

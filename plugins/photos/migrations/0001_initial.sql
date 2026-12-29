@@ -1,3 +1,11 @@
+CREATE TABLE "album" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "owner" text NOT NULL,
+    "name" text NOT NULL,
+    PRIMARY KEY ("tenant", "id")
+);
+
 CREATE TABLE "photo" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
@@ -31,6 +39,19 @@ CREATE INDEX "photo_file_idx" ON "photo" ("tenant", "file");
 CREATE INDEX "photo_person_archived_taken_id_idx" ON "photo" ("tenant", "person", "archived", "taken", "id");
 
 CREATE INDEX "photo_state_due_idx" ON "photo" ("tenant", "state", "due");
+
+CREATE TABLE "kept" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "album" bigint NOT NULL,
+    "photo" bigint NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "kept_album_fkey" FOREIGN KEY ("tenant", "album") REFERENCES "album" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "kept_photo_fkey" FOREIGN KEY ("tenant", "photo") REFERENCES "photo" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "kept_album_photo_key" UNIQUE ("tenant", "album", "photo")
+);
+
+CREATE INDEX "kept_photo_idx" ON "kept" ("tenant", "photo");
 
 CREATE TABLE "sight" (
     "tenant" text NOT NULL,

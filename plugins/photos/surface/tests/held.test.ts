@@ -4,7 +4,7 @@ import { aroundSight, calmly, holding } from '../timeline/held.ts'
 import type { Cell, Shown, Words } from '../timeline/types.ts'
 
 const cell = (id: number): Cell => ({ id, file: `f${id}`, version: '1', name: `${id}.jpg`, media: 'image/jpeg', seconds: 0, taken: 0, favourite: false, glance: '' })
-const shown = (days: number[], start: number, ids: number[]): Shown => ({ lens: 'all', days, total: 9, start, cells: ids.map(cell), whole: [], words: {} as Words })
+const shown = (days: number[], start: number, ids: number[]): Shown => ({ lens: 'all', editable: false, days, total: 9, start, cells: ids.map(cell), whole: [], words: {} as Words })
 
 test('parts add up until the timeline itself changes', () => {
   const held = holding()

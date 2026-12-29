@@ -71,6 +71,25 @@ pub struct Within {
     pub round: i64,
 }
 
+#[acloud::resource("view", "edit", "share")]
+#[derive(Table)]
+pub struct Album {
+    pub id: Id,
+    pub owner: String,
+    pub name: String,
+}
+
+#[derive(Table)]
+#[table(unique(album, photo))]
+pub struct Kept {
+    pub id: Id,
+    #[references(Album, on_delete = cascade)]
+    pub album: Id,
+    #[references(Photo, on_delete = cascade)]
+    #[index]
+    pub photo: Id,
+}
+
 #[derive(Table)]
 pub struct Sight {
     pub id: Id,

@@ -17,10 +17,13 @@ type Wiring = {
   total: () => number
 }
 
-function actionsOf(lens: Lens, words: Words): SurfaceBar['actions'] {
+function actionsOf(lens: Lens, editable: boolean, words: Words): SurfaceBar['actions'] {
+  const download = { id: 'download', label: words.download, icon: 'download' } as const
+  if (lens === 'album') return [download, ...(editable ? [{ id: 'drop', label: words.drop, icon: 'close' } as const] : [])]
   return [
+    { id: 'gather', label: words.gather, icon: 'plus' },
     lens === 'favourites' ? { id: 'unfavourite', label: words.unfavourite, icon: 'star' } : { id: 'favourite', label: words.favourite, icon: 'star' },
-    { id: 'download', label: words.download, icon: 'download' },
+    download,
     lens === 'archive' ? { id: 'unarchive', label: words.unarchive, icon: 'inbox' } : { id: 'archive', label: words.archive, icon: 'archive' },
   ]
 }
@@ -31,7 +34,7 @@ export function choosing(surface: Area, { place, onChange, onRange, total }: Wir
   const now = (): SurfaceBar => ({
     count: ids.size,
     total: total(),
-    actions: actionsOf(surface.data.lens, surface.data.words),
+    actions: actionsOf(surface.data.lens, surface.data.editable, surface.data.words),
     onPress: (id) => surface.send(id, [...ids]),
     onAll: () => onRange(0, total()),
     onClear: clear,

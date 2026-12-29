@@ -1,0 +1,79 @@
+import { useCall, useState, useT, useVisit, type Json, type SurfaceHandle } from '@a-cloud/ui'
+import { get, post, type Lens } from './generated.ts'
+import { idsOf, pictureOf, sightOf, spanOf, type Picture } from './picture.ts'
+
+type Told = { key: number; message: string; undo?: () => void }
+export type Tell = (message: string, undo?: () => void) => void
+
+export function useTold(): { told: Told | null; tell: Tell } {
+  const [told, setTold] = useState<Told | null>(null)
+  const tell: Tell = (message, undo) => setTold((before) => ({ key: (before?.key ?? 0) + 1, message, ...(undo ? { undo } : {}) }))
+  return { told, tell }
+}
+
+type Place = { canvas: SurfaceHandle; lens: Lens; album: number | null; tell: Tell }
+
+function useMarks({ canvas, album, tell }: Place) {
+  const t = useT()
+  const call = useCall()
+  const change = async (path: ReturnType<typeof post>, data: object) => {
+    const { errors } = await call('post', path, data)
+    const isDone = Object.keys(errors ?? {}).length === 0
+    if (!isDone) tell(t('failed'))
+    return isDone
+  }
+  const star = async (ids: number[], on: boolean) => {
+    canvas.send(on ? 'favourite' : 'unfavourite', ids)
+    if (!(await change('/favourite', { ids, on }))) canvas.send(on ? 'unfavourite' : 'favourite', ids)
+    canvas.send('clear')
+  }
+  const hide = async (ids: number[], on: boolean) => {
+    if (!(await change('/hide', { ids, on }))) return
+    canvas.send('clear')
+    tell(t(on ? 'archived' : 'unarchived'), () => void hide(ids, !on))
+  }
+  const drop = async (ids: number[]) => {
+    if (album === null || !(await change(`/albums/${album}/without`, { ids }))) return
+    canvas.send('clear')
+    tell(t('album.dropped'))
+  }
+  return { star, hide, drop }
+}
+
+export function useActs(place: Place) {
+  const { canvas, lens, album, tell } = place
+  const t = useT()
+  const visit = useVisit()
+  const call = useCall()
+  const { star, hide, drop } = useMarks(place)
+  const [picture, setPicture] = useState<Picture | null>(null)
+  const [isOpened, setOpened] = useState(false)
+  const [gathered, gather] = useState<number[]>([])
+
+  const answer = async (type: 'range' | 'save', data: object) => {
+    const { data: found } = await call('post', post(type === 'range' ? '/range' : '/named'), data)
+    if (found) canvas.send(type, found)
+    else tell(t('failed'))
+  }
+  const show = async ([id]: number[]) => {
+    if (id === undefined || Number(picture?.id) === id) return setPicture(null)
+    const { data } = await call('get', get(`/photos/${id}`))
+    setPicture(pictureOf(data))
+  }
+  const acts: Readonly<Record<string, (data: Json) => void>> = {
+    sight: (data) => void visit('post', post('/sight'), sightOf(data, lens, album), { background: true }),
+    range: (data) => void answer('range', spanOf(data, lens, album)),
+    download: (data) => void answer('save', { ids: idsOf(data) }),
+    favourite: (data) => void star(idsOf(data), true),
+    unfavourite: (data) => void star(idsOf(data), false),
+    archive: (data) => void hide(idsOf(data), true),
+    unarchive: (data) => void hide(idsOf(data), false),
+    gather: (data) => gather(idsOf(data)),
+    drop: (data) => void drop(idsOf(data)),
+    details: (data) => void show(idsOf(data)),
+    opened: () => setOpened(true),
+    closed: () => setOpened(false),
+    failed: () => tell(t('failed')),
+  }
+  return { acts, picture, close: () => setPicture(null), isOpened, gathered, gather }
+}

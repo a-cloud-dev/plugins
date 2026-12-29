@@ -1,12 +1,13 @@
 # Photos: status
 
-Branch `app/photos`. Written 29 December 2026 after the proof and most of step 1.
+Branch `app/photos`. Written 29 December 2026 after the proof, most of step 1 and step 2.
 
 | Step | State |
 | --- | --- |
 | Proof of the models | decided for faces and the picture side of search; the German and English word side is still being trained |
 | 1 See everything | usable; deleting is missing because the platform has no way for it (see Needs) |
-| 2 Albums, 3 People, 4 Search, 5 Map | not started |
+| 2 Albums and sharing | usable; a shared picture needs its file shared in Files too (see Needs) |
+| 3 People, 4 Search, 5 Map | not started |
 
 ![Timeline at 1440 px](../../plugins/photos/assets/timeline.webp)
 ![Large view](../../plugins/photos/assets/large.webp)
@@ -69,7 +70,7 @@ Weak: **small children.** Two different children of 0 to 2 years are taken for t
 | PE-Core S 224 | .713 | .918 | .957 |
 | **PE-Core S 224, 8 bit** | .697 | .914 | .962 |
 
-These use the original English text model. It is large and knows no German. The own text model after 500 of 2,746 steps reaches .265 / .544 / .692 in English and .220 / .483 / .591 in German: **not good enough yet**, training goes on.
+These use the original English text model. It is large and knows no German. The own text model after 2,000 of 2,746 steps reaches .441 / .743 / .847 in English and .430 / .723 / .817 in German: behind the English original, still learning, and not yet made small (8 bit).
 
 ### Time and memory
 wasmtime 48, one thread, this machine with other work beside it:
@@ -82,7 +83,7 @@ wasmtime 48, one thread, this machine with other work beside it:
 
 A step may use 1e9 fuel and 64 MiB, so every model is cut into pieces that fit. **Reckoned, not run:** about 1.3 s of computing per picture with one face; at the allowed half core about 2.6 s, so 7 hours for 10,000 pictures. I have not run the models inside the app, nor measured how quick the server stays meanwhile.
 
-In Chromium, one thread: YuNet 126 to 203 ms, SFace 113 to 443 ms, first part of PE-Core 181 to 384 ms, depending on runtime and format. No big gain, so no second way. ONNX Runtime Web is 14.8 MB of wasm, `rten` about 3 MB. `tract` is not compared yet.
+In Chromium, one thread: YuNet 126 to 203 ms, SFace 113 to 443 ms, first part of PE-Core 181 to 384 ms, depending on runtime and format. No big gain, so no second way. ONNX Runtime Web is 14.8 MB of wasm, `rten` about 3 MB. `tract` 0.23 is out: built the same way it is 21.5 MB of wasm, and a component may have 8 MiB. I did not measure its speed.
 
 JPEG over about 20 megapixels does not decode within one step.
 
@@ -105,7 +106,19 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - **Reading in:** about 23 pictures a second while other work ran, 10,000 in about 10 minutes.
 - Worked by script: folder in and out, archive and undo, download of two as zip, large view with keys, details, a VP9 and an H.264 video, WebP, PNG, GIF, AVIF, two broken JPEG (said to be unreadable, the queue went on). Dark, German and 390 px looked at.
 - `acloud-plugin check`: "Everything fits."
-- 21 server tests against a real PostgreSQL, 13 of them through the whole app, and 20 tests of page and grid.
+- 29 server tests against a real PostgreSQL, 21 of them through the whole app, and 23 tests of page and grid (steps 1 and 2 together).
+
+## Step 2: albums, sharing, earlier years
+![An album and who it is shared with](../../plugins/photos/assets/album.webp)
+
+- Choose pictures, add them to an album, rename it, take pictures out, delete it. Share it with people, groups or everyone, to see or to add and take out. Whoever got it can leave it.
+- "In earlier years" shows the pictures of the seven days around today from all years before. "Today" is the day in UTC.
+- **An album holds references, no copies.** Each reader sees only pictures whose files they may open. Of the others the app says nothing, not even that there are any. Favourite and archive marks of the owner are not shown to readers.
+- Tested: a reader without the files gets no days, count, name, detail, range or download; a stranger gets the same answer for a real album as for none, at eight addresses; a reader cannot change, an editor cannot add pictures of others or share on; taking back the folder empties the album.
+- Tried on the real server with two accounts: before the folder was shared in Files the second person saw an empty album with a sentence, afterwards all ten pictures.
+- **A mistake found by measuring:** asking the platform about one file takes about 11 ms, so an album of 1,000 pictures took 11 s. Now each folder is asked once and the answer takes about 0.1 s. This rests on rights in Files only adding up on the way down, which I read in `share_bits_at` and `docs/iam.md` of a.cloud.
+- Limits: 1,000 pictures in an album. Of files shared one by one, not through their folder, at most 60 are checked and shown per album.
+- Not checked: groups and "everyone" on the real server, two people changing one album at the same time.
 
 ## Not checked or known to be missing
 - Deleting. Swiping and zooming with real fingers. Firefox and Safari. A real phone. Real photos of 12 to 48 megapixels in the app.
@@ -117,13 +130,14 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 1. **Move a file into the bin**, by a person who may. Step 1 asks for it, the files interface has no such call.
 2. **A package of data beside an app**, fetched once by the administrator, named with version and checksum, readable from the component in pieces. LaTeX wishes for the same. Until then: read a file of the own package from the component.
 3. **A small picture of a file as bytes for the component** (longest side 1024). Saves decoding 48 megapixels in 64 MiB, and brings HEIC wherever the platform can.
-4. **Many files at once:** "which of these may this person see", and the folder a file lies in.
-5. **An address for a large video in a surface** that loads in parts.
-6. **"This app may read all my photos"**, as planned.
+4. **Many files at once:** "which of these may this person see", and the folder a file lies in. One question per file costs about 11 ms.
+5. **Share files with the people of a thing**, asked by a person who may share them. Without it sharing an album means sharing the folder in Files as well.
+6. **An address for a large video in a surface** that loads in parts.
+7. **"This app may read all my photos"**, as planned.
 
 ## Needs from the kit
 - `surface.preview(file, { size })`: the large view loads the whole file today.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
 ## Next
-Finish the text model and compare `tract`, fit the package below 50 MB, then the rest of step 1, then albums.
+Finish the text model and fit the package below 50 MB, then step 3, people.

@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 
-use crate::marks;
+use crate::{albums, marks};
 
 const MOST_CELLS: i64 = 400;
 const MOST_WHOLE: usize = 100;
@@ -65,10 +65,17 @@ pub fn files_of(ids: &[i64], lost: &[i64]) -> Result<Vec<(i64, String)>> {
     .bind(Json(lost.to_vec()))
     .bind(Json(ids.to_vec()))
     .rows()?;
-    Ok(rows
+    let mut found: Vec<(i64, String)> = rows
         .into_iter()
         .map(|(id, file)| (id.get(), file))
-        .collect())
+        .collect();
+    let others: Vec<i64> = ids
+        .iter()
+        .copied()
+        .filter(|id| found.iter().all(|(known, _)| known != id))
+        .collect();
+    found.extend(albums::reachable(&others)?);
+    Ok(found)
 }
 
 pub fn named(ids: &[i64], lost: &[i64]) -> Result<Vec<Named>> {
@@ -77,7 +84,7 @@ pub fn named(ids: &[i64], lost: &[i64]) -> Result<Vec<Named>> {
     }
     let mut found = Vec::new();
     for (id, _) in files_of(ids, lost)? {
-        let photo = marks::own(id)?;
+        let photo = marks::seen(id)?;
         found.push(Named {
             id,
             name: photo.name,

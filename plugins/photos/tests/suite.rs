@@ -1,4 +1,7 @@
 #[cfg(test)]
+#[path = "suite/albums.rs"]
+mod albums;
+#[cfg(test)]
 #[path = "suite/following.rs"]
 mod following;
 #[cfg(test)]

@@ -2,8 +2,9 @@ use acloud::db::statement;
 use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
-use crate::days::DAY;
-use crate::sight;
+use crate::albums::{self, AlbumRow};
+use crate::days::{self, DAY};
+use crate::sight::{self, InSight};
 use crate::sources::{self, Place, Reach};
 
 const MOST_DAYS: i64 = 5_000;
@@ -30,6 +31,8 @@ pub enum Lens {
     All,
     Favourites,
     Archive,
+    Memories,
+    Album,
 }
 
 #[data]
@@ -63,6 +66,15 @@ pub struct Timeline {
     pub whole: Vec<i64>,
     pub sources: Vec<Place>,
     pub work: Work,
+    pub albums: Vec<AlbumRow>,
+    pub album: Option<AlbumRow>,
+}
+
+struct Part {
+    days: Vec<(i64, i64)>,
+    total: i64,
+    start: i64,
+    cells: Vec<Cell>,
 }
 
 impl Lens {
@@ -73,6 +85,14 @@ impl Lens {
     fn favourites(self) -> bool {
         self == Self::Favourites
     }
+
+    fn days(self) -> Json<Vec<i64>> {
+        Json(if self == Self::Memories {
+            days::years_ago(Timestamp::now().unix_seconds() / DAY)
+        } else {
+            Vec::new()
+        })
+    }
 }
 
 fn days(lens: Lens, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
@@ -82,6 +102,8 @@ fn days(lens: Lens, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
         let page: Vec<(i64, i64)> = statement(seen!(
             r#"SELECT ("taken" - mod(mod("taken", $6) + $6, $6)) / $6 AS "day", count(*)"#,
             r#"AND "archived" = $3 AND ("favourite" OR NOT $4) AND "taken" < $5
+               AND (jsonb_array_length($8) = 0 OR ("taken" - mod(mod("taken", $6) + $6, $6)) / $6 IN (
+                   SELECT cast(jsonb_array_elements_text($8) AS bigint)))
                GROUP BY "day" ORDER BY "day" DESC LIMIT $7"#
         ))
         .bind(me()?.id)
@@ -91,6 +113,7 @@ fn days(lens: Lens, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
         .bind(before)
         .bind(DAY)
         .bind(MOST_DAYS)
+        .bind(lens.days())
         .rows()?;
         let is_last = i64::try_from(page.len()).unwrap_or(i64::MAX) < MOST_DAYS;
         before = page.last().map_or(before, |(day, _)| day * DAY);
@@ -107,6 +130,8 @@ fn cells(lens: Lens, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell
     let rows: Vec<Row> = statement(seen!(
         r#"SELECT "id", "file", "version", "name", "media_type", "seconds", "taken", "favourite", "glance""#,
         r#"AND "archived" = $3 AND ("favourite" OR NOT $4)
+           AND (jsonb_array_length($8) = 0 OR ("taken" - mod(mod("taken", $7) + $7, $7)) / $7 IN (
+               SELECT cast(jsonb_array_elements_text($8) AS bigint)))
            ORDER BY "taken" DESC, "id" DESC OFFSET $5 LIMIT $6"#
     ))
     .bind(me()?.id)
@@ -115,6 +140,8 @@ fn cells(lens: Lens, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell
     .bind(lens.favourites())
     .bind(start)
     .bind(most)
+    .bind(DAY)
+    .bind(lens.days())
     .rows()?;
     Ok(rows
         .into_iter()
@@ -138,6 +165,8 @@ pub fn range(lens: Lens, from: i64, to: i64) -> Result<Vec<i64>> {
     let rows: Vec<(Id,)> = statement(seen!(
         r#"SELECT "id""#,
         r#"AND "archived" = $3 AND ("favourite" OR NOT $4)
+           AND (jsonb_array_length($8) = 0 OR ("taken" - mod(mod("taken", $7) + $7, $7)) / $7 IN (
+               SELECT cast(jsonb_array_elements_text($8) AS bigint)))
            ORDER BY "taken" DESC, "id" DESC OFFSET $5 LIMIT $6"#
     ))
     .bind(me()?.id)
@@ -146,8 +175,19 @@ pub fn range(lens: Lens, from: i64, to: i64) -> Result<Vec<i64>> {
     .bind(lens.favourites())
     .bind(from.max(0))
     .bind((to - from).clamp(0, MOST_CHOSEN))
+    .bind(DAY)
+    .bind(lens.days())
     .rows()?;
     Ok(rows.into_iter().map(|(id,)| id.get()).collect())
+}
+
+pub fn album_range(album: i64, from: i64, to: i64) -> Result<Vec<i64>> {
+    let ids = albums::pictures(album)?.into_iter().map(|cell| cell.id);
+    let window = |count: i64| usize::try_from(count).unwrap_or_default();
+    Ok(ids
+        .skip(window(from))
+        .take(window(to - from.max(0)))
+        .collect())
 }
 
 fn work(reach: &Reach) -> Result<Work> {
@@ -166,37 +206,94 @@ fn work(reach: &Reach) -> Result<Work> {
     })
 }
 
-pub fn screen(lens: Lens) -> Result<Answer> {
-    let reach = sources::reach()?;
-    let days = days(lens, &reach.lost)?;
-    let total = days.iter().map(|(_, count)| count).sum();
-    let wanted = sight::kept()?;
-    let start = if wanted.start < total {
+fn start_of(wanted: &InSight, total: i64) -> i64 {
+    if wanted.start < total {
         wanted.start
     } else {
         0
+    }
+}
+
+fn own_part(lens: Lens, reach: &Reach, wanted: &InSight) -> Result<Part> {
+    let days = days(lens, &reach.lost)?;
+    let total = days.iter().map(|(_, count)| count).sum();
+    let start = start_of(wanted, total);
+    Ok(Part {
+        days,
+        total,
+        start,
+        cells: cells(lens, &reach.lost, (start, wanted.most))?,
+    })
+}
+
+fn album_part(album: i64, wanted: &InSight) -> Result<Part> {
+    let all = albums::pictures(album)?;
+    let mut days: Vec<(i64, i64)> = Vec::new();
+    for cell in &all {
+        let day = cell.taken.div_euclid(DAY);
+        match days.last_mut() {
+            Some((last, count)) if *last == day => *count += 1,
+            _ => days.push((day, 1)),
+        }
+    }
+    let total = i64::try_from(all.len()).unwrap_or_default();
+    let start = start_of(wanted, total);
+    let window = |count: i64| usize::try_from(count).unwrap_or_default();
+    Ok(Part {
+        days,
+        total,
+        start,
+        cells: all
+            .into_iter()
+            .skip(window(start))
+            .take(window(wanted.most))
+            .collect(),
+    })
+}
+
+pub fn screen(lens: Lens) -> Result<Answer> {
+    shown(lens, None)
+}
+
+pub fn album(id: i64) -> Result<Answer> {
+    shown(Lens::Album, Some(id))
+}
+
+fn shown(lens: Lens, album: Option<i64>) -> Result<Answer> {
+    let reach = sources::reach()?;
+    let wanted = sight::kept()?;
+    let part = match album {
+        Some(id) => album_part(id, &wanted)?,
+        None => own_part(lens, &reach, &wanted)?,
     };
-    let cells = cells(lens, &reach.lost, (start, wanted.most))?;
     let whole = sight::files_of(&wanted.whole, &reach.lost)?;
     let work = work(&reach)?;
+    let albums = albums::all()?;
     let answer = show(&Timeline {
         lens,
-        days: days
+        days: part
+            .days
             .into_iter()
             .flat_map(|(day, count)| [day, count])
             .collect(),
-        total,
-        start,
-        cells: cells.clone(),
+        total: part.total,
+        start: part.start,
+        cells: part.cells.clone(),
         whole: whole.iter().map(|(id, _)| *id).collect(),
         sources: reach.open,
         work,
+        album: albums.iter().find(|row| Some(row.id) == album).cloned(),
+        albums,
     })?;
-    let person = me()?.id;
-    Ok(cells
+    let answer = part
+        .cells
         .iter()
         .fold(sight::with_whole(answer, &whole), |answer, cell| {
             answer.drive_file(&cell.id.to_string(), &cell.file, Presentation::Thumbnail)
         })
-        .watch(sources::subject(&person), &[]))
+        .watch(sources::subject(&me()?.id), &[]);
+    Ok(match album {
+        Some(id) => answer.watch(albums::subject(id), &[]),
+        None => answer,
+    })
 }

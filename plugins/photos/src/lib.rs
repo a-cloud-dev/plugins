@@ -1,3 +1,4 @@
+mod albums;
 mod content;
 mod days;
 mod following;
@@ -6,22 +7,27 @@ mod indexing;
 mod kinds;
 mod marks;
 mod movie;
+mod open;
 mod reading;
+mod rights;
+mod shelf;
 mod sight;
 mod sources;
 mod tables;
 mod timeline;
 mod walking;
 
+pub use albums::AlbumRow;
 pub use marks::Picture;
+pub use rights::{Party, Role, Shared};
 pub use sight::Named;
 pub use sources::Place;
-pub use tables::{Photo, Sight, Source, Walk, Within};
+pub use tables::{Album, Kept, Photo, Sight, Source, Walk, Within};
 pub use timeline::{Cell, Lens, Timeline, Work};
 
 const WORK: &str = "work";
 
-#[acloud::pages]
+#[acloud::pages(with = [crate::shelf::handlers])]
 mod screens {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
@@ -40,12 +46,14 @@ mod screens {
         start: i64,
         most: i64,
         lens: Lens,
+        album: Option<i64>,
         whole: Vec<i64>,
     }
 
     #[data]
     struct Range {
         lens: Lens,
+        album: Option<i64>,
         from: i64,
         to: i64,
     }
@@ -76,6 +84,11 @@ mod screens {
         timeline::screen(Lens::Archive)
     }
 
+    #[get("/memories", read_only)]
+    fn memories() -> Result<Answer> {
+        timeline::screen(Lens::Memories)
+    }
+
     #[get("/photos/{id}", read_only)]
     fn photo(id: i64) -> Result<Answer> {
         data(&marks::details(id)?)
@@ -87,21 +100,32 @@ mod screens {
             start,
             most,
             lens,
+            album,
             whole,
         } = sight.0;
         sources::forget_lost()?;
         sight::look(&InSight { start, most, whole })?;
-        Ok(redirect(match lens {
-            Lens::All => "/",
-            Lens::Favourites => "/favourites",
-            Lens::Archive => "/archive",
-        }))
+        Ok(match (lens, album) {
+            (Lens::Album, Some(id)) => redirect(format!("/albums/{id}")),
+            (Lens::Favourites, _) => redirect("/favourites"),
+            (Lens::Archive, _) => redirect("/archive"),
+            (Lens::Memories, _) => redirect("/memories"),
+            (Lens::All | Lens::Album, _) => redirect("/"),
+        })
     }
 
     #[post("/range", read_only)]
     fn range(range: Json<Range>) -> Result<Answer> {
-        let Range { lens, from, to } = range.0;
-        data(&timeline::range(lens, from, to)?)
+        let Range {
+            lens,
+            album,
+            from,
+            to,
+        } = range.0;
+        data(&match album {
+            Some(id) => timeline::album_range(id, from, to)?,
+            None => timeline::range(lens, from, to)?,
+        })
     }
 
     #[post("/named", read_only)]

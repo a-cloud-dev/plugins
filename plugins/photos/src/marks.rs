@@ -2,8 +2,8 @@ use acloud::db::statement;
 use acloud::files;
 use acloud::prelude::*;
 
-use crate::sources;
 use crate::tables::Photo;
+use crate::{albums, sources, walking};
 
 const MOST: usize = 5_000;
 
@@ -38,8 +38,22 @@ pub fn own(id: i64) -> Result<Photo> {
     Ok(photo)
 }
 
+pub fn seen(id: i64) -> Result<Photo> {
+    match own(id) {
+        Err(error) if walking::is_gone(&error) => {}
+        found => return found,
+    }
+    if albums::reachable(&[id])?.is_empty() {
+        return Err(Error::not_found());
+    }
+    let mut photo = Photo::find(Id::from(id))?.ok_or_else(Error::not_found)?;
+    photo.favourite = false;
+    photo.archived = false;
+    Ok(photo)
+}
+
 pub fn details(id: i64) -> Result<Picture> {
-    let photo = own(id)?;
+    let photo = seen(id)?;
     Ok(Picture {
         id: photo.id.get(),
         file: photo.file.clone(),

@@ -1,15 +1,16 @@
 import { Dialog, FilePicker, NavAction, NavItem, NavSection, useState, useT, useVisit } from '@a-cloud/ui'
-import { post, remove, type Lens, type Place } from '../generated.ts'
+import { post, remove, type AlbumRow, type Lens, type Place } from '../generated.ts'
 
-type Props = { lens: Lens; canAdd: boolean; sources: readonly Place[]; picking: boolean; onPick: (on: boolean) => void; onRemoved: () => void }
+type Props = { lens: Lens; canAdd: boolean; sources: readonly Place[]; albums: readonly AlbumRow[]; album: AlbumRow | null; picking: boolean; onPick: (on: boolean) => void; onRemoved: () => void }
 
 const VIEWS = [
   { lens: 'all', to: '/', icon: 'picture' },
   { lens: 'favourites', to: '/favourites', icon: 'star' },
+  { lens: 'memories', to: '/memories', icon: 'clock' },
   { lens: 'archive', to: '/archive', icon: 'archive' },
 ] as const
 
-export function Side({ lens, canAdd, sources, picking, onPick, onRemoved }: Props) {
+export function Side({ lens, canAdd, sources, albums, album, picking, onPick, onRemoved }: Props) {
   const t = useT()
   const visit = useVisit()
   const [picked, setPicked] = useState(0)
@@ -32,6 +33,13 @@ export function Side({ lens, canAdd, sources, picking, onPick, onRemoved }: Prop
           <NavItem key={name} label={t(name)} icon={icon} to={to} active={lens === name} />
         ))}
       </NavSection>
+      {albums.length > 0 ? (
+        <NavSection title={t('albums')}>
+          {albums.map(({ id, name }) => (
+            <NavItem key={String(id)} label={name} icon="picture" to={`/albums/${id}`} active={album?.id === id} />
+          ))}
+        </NavSection>
+      ) : null}
       {sources.length > 0 ? (
         <NavSection title={t('folders')}>
           {sources.map(({ id, name }) => (

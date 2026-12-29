@@ -164,3 +164,33 @@ fn a_photo_tells_its_details() -> acloud::Result<()> {
     assert_eq!(photo["latitude"].as_f64().map(f64::round), Some(48.0));
     Ok(())
 }
+
+#[test]
+fn pictures_of_the_same_days_in_earlier_years_come_back() -> acloud::Result<()> {
+    let mut app = started()?;
+    let trip = app.stand_ins().add_folder(None, "Trip");
+    app.stand_ins().add_file(Some(&trip), "beach.jpg", BEACH);
+    app.stand_ins().add_file(Some(&trip), "plain.png", PLAIN);
+    pick(&mut app, &trip)?;
+    let today = acloud::Timestamp::now().unix_seconds();
+    let (year, days) = (31_556_952, |count: i64| count * DAY);
+    for (name, taken) in [
+        ("beach.jpg", today - 3 * year),
+        ("plain.png", today - year / 2),
+    ] {
+        app.run(|| {
+            acloud::db::statement(r#"UPDATE "photo" SET "taken" = $1 WHERE "name" = $2"#)
+                .bind(taken)
+                .bind(name.to_owned())
+                .execute()
+        })?;
+    }
+
+    let shown = see(&mut app, "/memories");
+    assert_eq!(names(&shown), ["beach.jpg"]);
+    assert!(
+        (shown["cells"][0]["taken"].as_i64().unwrap_or_default() - today + 3 * year).abs()
+            < days(1)
+    );
+    Ok(())
+}
