@@ -1,14 +1,13 @@
 import type { Change, MessageView, Quote } from '../../page/generated.ts'
-import type { Event } from './desk.ts'
-import { fileOf, isPicture, type FileContent } from './files.ts'
+import type { Event } from './state.ts'
+import { fileOf, isPicture } from './files.ts'
 import type { Opened } from './keys.ts'
+import { contentIn, fieldsOf, type Content } from './shape.ts'
 
-export type Mark = 'nobody' | 'open' | 'waits' | 'lost'
+export type Mark = 'nobody' | 'open' | 'waits' | 'lost' | 'restored' | 'repeated'
 export type Read = { messages: MessageView[]; marks: Map<string, Mark>; opens: Map<string, string> }
 
-type Relation = { rel_type?: string; event_id?: string; 'm.in_reply_to'?: { event_id: string } }
-type Content = FileContent & { 'm.new_content'?: { body?: string }; 'm.relates_to'?: Relation }
-type Known = { message: MessageView; content: Content; relation: Relation; opened: Opened; newer: { text: string; trust: Opened['trust'] } | null }
+type Known = { message: MessageView; content: Content; opened: Opened; newer: { text: string; trust: Opened['trust'] } | null }
 
 const SEALED = 'encrypted'
 const SAID = new Set(['text', 'image', 'file', 'emote'])
@@ -18,7 +17,7 @@ const idOf = (event: string | undefined): string => (event?.startsWith('$') ? ev
 
 export const homeOf = (room: string): string => room.slice(room.indexOf(':') + 1)
 
-const sentBy = ({ person }: MessageView, room: string, { id, at, sealed }: Pick<Change, 'id' | 'at' | 'sealed'>): Event => ({ type: 'm.room.encrypted', event_id: `$${id}`, sender: `@${person}:${homeOf(room)}`, origin_server_ts: at, room_id: room, content: JSON.parse(sealed) })
+const sentBy = ({ person }: MessageView, room: string, { id, at, sealed }: Pick<Change, 'id' | 'at' | 'sealed'>): Event => ({ type: 'm.room.encrypted', event_id: `$${id}`, sender: `@${person}:${homeOf(room)}`, origin_server_ts: at, room_id: room, content: fieldsOf(sealed) })
 
 export function eventOf(message: MessageView, room: string): Event | null {
   if (message.sealed === null) return null
@@ -45,24 +44,22 @@ export const changeOf = (text: string, event: string): object => ({
 })
 
 function newerOf(message: MessageView, opened: Opened): Known['newer'] {
-  const content: Content = opened.content
-  const about = content['m.relates_to']
-  const isMeant = about === undefined || (about.rel_type === 'm.replace' && idOf(about.event_id) === message.id)
-  const text = content['m.new_content']?.body
-  return isMeant && text !== undefined ? { text, trust: opened.trust } : null
+  const content = contentIn(opened.content)
+  const isMeant = content?.relation?.rel_type === 'm.replace' && idOf(content.relation.event_id) === message.id
+  return isMeant && content.newer !== null ? { text: content.newer, trust: opened.trust } : null
 }
 
 function knownOf(message: MessageView, opened: ReadonlyMap<string, Opened | string>): Known | Mark {
   const first = opened.get(message.id)
   if (first === undefined) return 'waits'
-  if (typeof first === 'string') return 'lost'
+  const content = typeof first === 'string' ? null : contentIn(first.content)
+  if (typeof first === 'string' || content === null) return 'lost'
   const last = message.change ? opened.get(message.change.id) : undefined
   const newer = typeof last === 'object' ? newerOf(message, last) : null
-  if (last !== undefined && newer === null) return 'lost'
-  const content: Content = first.content
-  const outer: Content = JSON.parse(message.sealed ?? '{}')
-  return { message, content, opened: first, newer, relation: content['m.relates_to'] ?? outer['m.relates_to'] ?? {} }
+  return last !== undefined && newer === null ? 'lost' : { message, content, opened: first, newer }
 }
+
+const DOUBTS = ['nobody', 'repeated', 'restored'] as const
 
 export function readable(messages: MessageView[], opened: ReadonlyMap<string, Opened | string>): Read {
   const marks = new Map<string, Mark>()
@@ -74,9 +71,9 @@ export function readable(messages: MessageView[], opened: ReadonlyMap<string, Op
     else if (found) known.set(message.id, found)
     else if (SAID.has(message.kind)) marks.set(message.id, 'open')
   }
-  const textOf = ({ newer, content }: Known): string => newer?.text ?? content.body ?? ''
-  const quoteOf = ({ relation }: Known): Quote | null => {
-    const event = idOf(relation['m.in_reply_to']?.event_id)
+  const textOf = ({ newer, content }: Known): string => newer?.text ?? content.body
+  const quoteOf = ({ content }: Known): Quote | null => {
+    const event = idOf(content.relation?.answers)
     if (event === '') return null
     const about = known.get(event)
     return { event, name: about?.message.name ?? '', words: about ? textOf(about).slice(0, MOST_QUOTED) : '' }
@@ -84,7 +81,8 @@ export function readable(messages: MessageView[], opened: ReadonlyMap<string, Op
   const shown = messages.map((message): MessageView => {
     const one = known.get(message.id)
     if (!one) return message
-    if (one.opened.trust === 'nobody' || one.newer?.trust === 'nobody') marks.set(message.id, 'nobody')
+    const doubt = DOUBTS.find((trust) => one.opened.trust === trust || one.newer?.trust === trust)
+    if (doubt) marks.set(message.id, doubt)
     const carried = fileOf(one.content, message.file)
     if (carried === null) return { ...message, kind: 'text', file: null, text: textOf(one), quote: quoteOf(one), edited: one.newer !== null }
     opens.set(carried.file.address, carried.opens)

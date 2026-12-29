@@ -107,6 +107,7 @@ export function Room() {
   const waiting = pending.waiting.filter((one) => one.thread === null)
   const isAnswering = waiting.some((one) => one.failed === '')
   const isOver = data.thread !== null
+  const isAsked = sealed.verdict === 'closed' || sealed.verdict === 'unsure'
   return (
     <div className={`room${isOver ? ' split' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
       <section className="pane main" aria-label={data.title}>
@@ -114,7 +115,7 @@ export function Room() {
         {sought.query === null ? null : <Sought query={sought.query} onQuery={sought.setQuery} onClose={() => sought.setQuery(null)} />}
         <Feed messages={data.messages} start={{ at: data.at, fresh: reading.line }} fresh={isAnswering ? null : reading.line} pending={waiting} around={main} hasOlder={data.older !== null} hasNewer={data.newer !== null} label={data.title} />
         <p className="told" aria-live="polite"><Told /></p>
-        {main.chosen ? <ChosenBar ids={main.chosen} messages={data.messages} onEnd={choosing.end} /> : data.canBegin || data.encrypted || sealed.isBetrayed ? <Before><Composer thread={null} draft={draftBeside(data.draft, waiting)} quote={quote && !quote.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onPending={pending.change} onEditLast={() => (last ? setEditing(last.id) : undefined)} placeholder={t(data.posts ? 'post.write' : 'write.to').replace('{room}', data.title)} asPost={data.posts} /></Before> : <p className="closed">{t(data.shut ? 'room.shut' : data.canSend ? 'room.led' : 'room.readOnly')}</p>}
+        {main.chosen ? <ChosenBar ids={main.chosen} messages={data.messages} onEnd={choosing.end} /> : data.canBegin || data.encrypted || isAsked ? <Before><Composer thread={null} draft={draftBeside(data.draft, waiting)} quote={quote && !quote.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onPending={pending.change} onEditLast={() => (last ? setEditing(last.id) : undefined)} placeholder={t(data.posts ? 'post.write' : 'write.to').replace('{room}', data.title)} asPost={data.posts} /></Before> : <p className="closed">{t(data.shut ? 'room.shut' : data.canSend ? 'room.led' : 'room.readOnly')}</p>}
       </section>
       {isOver ? <Thread around={side} pending={pending} quote={quote?.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onEnd={choosing.end} /> : null}
     </div>

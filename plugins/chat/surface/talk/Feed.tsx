@@ -6,6 +6,7 @@ import { useLink } from './context.ts'
 import { Icon } from './icons.tsx'
 import type { MessageView, Pending } from './link.ts'
 import { Face } from './Face.tsx'
+import { Fence } from './Fence.tsx'
 import { Level, Message, type Around } from './Message.tsx'
 import { Post } from './Post.tsx'
 import { writeIn } from './ready.ts'
@@ -51,6 +52,15 @@ function Unread({ line }: { line: Line }) {
   return <p className="happened" data-id={line.message.id}><Icon name="lock" /> {told}</p>
 }
 
+const DOUBTED = new Set<string | undefined>(['restored', 'repeated'])
+
+function Doubt({ line, before }: { line: Line; before: Line | undefined }) {
+  const { t, sealed: { marks } } = useLink()
+  const mark = marks.get(line.message.id)
+  if (!DOUBTED.has(mark) || (before && marks.get(before.message.id) === mark)) return null
+  return <p className="happened"><Icon name="lock" /> {t(`sealed.mark.${mark}`)}</p>
+}
+
 function step(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
   const from = event.target instanceof HTMLElement ? event.target.closest('.message') : null
@@ -76,11 +86,12 @@ export function Feed({ messages, start, fresh, pending, around, hasOlder, hasNew
       <div ref={box} className="feed" role="log" aria-label={label} tabIndex={0} onScroll={onScroll} onKeyDown={step}>
         <div className="lines">
           {hasOlder ? (around.inThread ? <p className="happened">{t('thread.older')}</p> : <button type="button" className="link center" onClick={() => (around.plain ? tell('go', pathOf(data.room)) : tell('older'))}>{t(around.plain ? 'feed.whole' : 'feed.older')}</button>) : around.inThread ? null : <p className="begin">{t(data.kind === 'channel' ? 'feed.begin' : 'feed.beginDirect')}</p>}
-          {lines.map((line) => (
+          {lines.map((line, at) => (
             <div key={line.message.id} className={line.folded.some((one) => one.id === start.at) ? 'aimed' : undefined}>
               {line.day ? <div className="day"><span>{dayOf(line.message.at, locale)}</span></div> : null}
               {line.fresh ? <div className="fresh"><span>{t('feed.fresh')}</span></div> : null}
-              {isLocked(line.message) ? <Unread line={line} /> : !isSaid(line.message) ? <Happened line={line} /> : asPosts ? <Post line={line} around={around} /> : <Message line={line} around={around} />}
+              <Doubt line={line} before={lines.slice(0, at).findLast((one) => isSaid(one.message))} />
+              <Fence instead={<Unread line={line} />}>{isLocked(line.message) ? <Unread line={line} /> : !isSaid(line.message) ? <Happened line={line} /> : asPosts ? <Post line={line} around={around} /> : <Message line={line} around={around} />}</Fence>
             </div>
           ))}
           <Waiting pending={pending} />

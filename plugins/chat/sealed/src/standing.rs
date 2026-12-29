@@ -16,6 +16,7 @@ pub struct Device {
 pub struct Standing {
     pub person: String,
     pub has_identity: bool,
+    pub identity: Option<String>,
     pub is_other: bool,
     pub devices: Vec<Device>,
 }
@@ -26,6 +27,14 @@ async fn identity(
 ) -> Result<Option<UserIdentity>, EngineError> {
     let found = machine.get_identity(person, None).await;
     found.map_err(EngineError::of)
+}
+
+fn named(identity: &UserIdentity) -> Option<String> {
+    let key = match identity {
+        UserIdentity::Own(one) => one.master_key().get_first_key(),
+        UserIdentity::Other(one) => one.master_key().get_first_key(),
+    };
+    key.map(|key| key.to_base64())
 }
 
 fn is_other(identity: Option<&UserIdentity>) -> bool {
@@ -57,6 +66,7 @@ pub async fn standing(
         all.push(Standing {
             person: person.to_string(),
             has_identity: identity.is_some(),
+            identity: identity.as_ref().and_then(named),
             is_other: is_other(identity.as_ref()),
             devices,
         });

@@ -46,19 +46,24 @@ export function useHold(place: RefObject<HTMLElement | null>, held: (event: Poin
 
 export function useCopy() {
   const { tell, t } = useLink()
-  return (text: string, done = 'message.copied'): void => {
+  return (text: string, done = 'message.copied'): Promise<boolean> =>
     navigator.clipboard.writeText(text).then(
-      () => tell('say', t(done)),
-      () => tell('say', t('message.copyRefused')),
+      () => {
+        tell('say', t(done))
+        return true
+      },
+      () => {
+        tell('say', t('message.copyRefused'))
+        return false
+      },
     )
-  }
 }
 
 export function useOpen() {
   const { open } = useLink()
   const copy = useCopy()
   return (address: string) => {
-    open(address).catch(() => copy(address, 'link.copied'))
+    open(address).catch(() => void copy(address, 'link.copied'))
   }
 }
 

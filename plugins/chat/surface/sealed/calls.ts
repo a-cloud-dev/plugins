@@ -1,13 +1,15 @@
 import type { Answer, Link, TalkData } from '../talk/link.ts'
 import { changeOf, wordsOf } from './content.ts'
-import type { Hall, SealedDesk } from './desk.ts'
-import { remembered } from './remembering.ts'
+import type { SealedDesk } from './desk.ts'
+import type { Hall } from './state.ts'
+import type { Gate } from './gate.ts'
 import { codeOf, keep, type SurfaceStore } from './shelf.ts'
 
-export type Draft = { text: string; goes: boolean }
-type Input = { text?: string; quote?: string | null; key?: string; event?: string }
+export type Draft = { text: string; goesUntil: number }
+export const FIRST_MS = 60_000
+type Input = { text?: string; quote?: string | null; key?: string; event?: string; to?: unknown }
 
-const WORDS = /^\/c\/[^/]+\/(say|draft|edit|spread|poll|save|remind|pin|forward|filed)(\/|$)/
+const WORDS = /^\/c\/([^/]+)\/(say|draft|edit|spread|poll|save|remind|pin|forward|filed)(\/|$)/
 const OPEN = new Set(['/reminders'])
 
 export const draftAt = (room: string): string => `drafts/${room}`
@@ -20,10 +22,14 @@ export const reasonOf = (error: unknown, t: (key: string) => string): string => 
   return told === key ? t('sealed.why.library') : told
 }
 
-export function guardedCall(call: Link['call'], store: SurfaceStore, room: string, t: Link['t']): Link['call'] {
-  return async (path, input, files) => {
-    const isSafe = !WORDS.test(path) || !(await remembered(store, room).catch(() => false))
-    return isSafe ? call(path, input, files) : answered(false, t('sealed.betrayed.title'))
+const roomsIn = (to: unknown): string[] => (typeof to === 'string' ? [to] : Array.isArray(to) ? to.filter((one) => typeof one === 'string') : [])
+
+export function guardedCall(call: Link['call'], gate: Gate, isPair: (room: string) => boolean, t: Link['t']): Link['call'] {
+  return async (path, input: Input, files) => {
+    const [, here] = WORDS.exec(path) ?? []
+    if (here === undefined) return call(path, input, files)
+    for (const room of [here, ...roomsIn(input.to)]) if (!(await gate.lets(room, isPair(room)))) return answered(false, t('sealed.betrayed.title'))
+    return call(path, input, files)
   }
 }
 
@@ -34,7 +40,7 @@ export function sealedCall({ call, desk, store, data, hall, t }: Around): Link['
   const sends = async (does: string, { text = '', quote = null, key = '', event = '' }: Input, files: string[]): Promise<Answer> => {
     if (desk === null || hall === null) return answered(false, t('sealed.why.library'))
     if (does === 'draft') {
-      await keep(store, draftAt(data.room), text === '' ? null : { text, goes: false })
+      await keep(store, draftAt(data.room), text === '' ? null : { text, goesUntil: 0 })
       return answered(true, '')
     }
     if (text.startsWith('/')) return answered(false, t('sealed.noCommand'))

@@ -44,7 +44,23 @@ test('what cannot be trusted or read is marked, never hidden', () => {
   const all = [message('slipped'), message('old'), message('new'), message('restored'), message('plain', { kind: 'text', text: 'In the open', sealed: null })]
   const { messages, marks } = readable(all, opened)
   expect(messages).toHaveLength(5)
-  expect(Object.fromEntries(marks)).toEqual({ slipped: 'nobody', old: 'lost', new: 'waits', plain: 'open' })
+  expect(Object.fromEntries(marks)).toEqual({ slipped: 'nobody', old: 'lost', new: 'waits', restored: 'restored', plain: 'open' })
+})
+
+test('what somebody else sends in a wrong shape is one unreadable line', () => {
+  const wrong = [{}, { body: 1 }, { body: {} }, { body: 'x', filename: 7 }, { body: 'x', 'm.relates_to': 1 }, { body: 'x', 'm.relates_to': { event_id: {} } }, { body: 'x', 'm.relates_to': { 'm.in_reply_to': { event_id: 1 } } }, { body: 'x', 'm.new_content': { body: [] } }, { body: 'x', file: { url: 4 } }, { body: 'x', file: { url: 'mxc://a/b' }, info: { size: 'big' } }]
+  for (const content of wrong) {
+    const { messages, marks } = readable([message('one')], new Map([['one', said(content)]]))
+    expect([messages[0]?.kind, marks.get('one')], JSON.stringify(content)).toEqual(['encrypted', 'lost'])
+  }
+  expect(eventsOf(message('one', { sealed: 'no JSON' }), '!quay:cloud.example')).toMatchObject([{ content: {} }])
+})
+
+test('what a message answers or changes counts only from inside the encryption', () => {
+  const outside = JSON.stringify({ ciphertext: 'AwgAEn', 'm.relates_to': { 'm.in_reply_to': { event_id: '$two' } } })
+  const opened = new Map([['one', said(wordsOf('Yes', null))], ['two', said(wordsOf('Shall I pay?', null))], ['new', said({ msgtype: 'm.text', body: '* No', 'm.new_content': { body: 'No' } })]])
+  expect(readable([message('two'), message('one', { sealed: outside })], opened).messages[1]?.quote).toBeNull()
+  expect(readable([message('one', { change: changing('new') })], opened).marks.get('one')).toBe('lost')
 })
 
 test('the event is put together as the sender wrote it', () => {
@@ -53,7 +69,7 @@ test('the event is put together as the sender wrote it', () => {
 })
 
 test('only a device that comes later is told, and only once its person vouched for it', () => {
-  const standing = (...ids: string[]) => [{ person: '@ben:x', hasIdentity: true, isOther: false, devices: ids.map((id) => ({ id, isVouched: id !== 'C' })) }]
+  const standing = (...ids: string[]) => [{ person: '@ben:x', hasIdentity: true, identity: 'key', isOther: false, devices: ids.map((id) => ({ id, isVouched: id !== 'C' })) }]
   const first = arrivalsIn([], standing('A'), 'monday')
   expect(first.map((one) => one.at)).toEqual([null])
   const later = arrivalsIn(first, standing('A', 'B', 'C'), 'tuesday')

@@ -3,7 +3,7 @@ import { libraryFrom } from './keys.ts'
 import { Refused, type Post } from './post.ts'
 
 export type Attachment = { name: string; type: string; size: number; opens: Record<string, unknown>; url: string }
-export type FileContent = { msgtype?: string; body?: string; filename?: string; file?: { url?: string } & Record<string, unknown>; info?: { mimetype?: string; size?: number } }
+export type FileContent = { msgtype?: string; body?: string; filename?: string; file?: { url: string } & Record<string, unknown>; info?: { mimetype?: string; size?: number } }
 
 const PICTURES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
 const KINDS = new Set(['m.image', 'm.file', 'm.video', 'm.audio'])
@@ -49,7 +49,7 @@ export const contentOf = ({ name, type, size, opens, url }: Attachment): object 
 
 export function fileOf(content: FileContent, sent: FileView | null): { file: FileView; opens: string; text: string } | null {
   const { file, body = '', filename, info, msgtype = '' } = content
-  if (!KINDS.has(msgtype) || !file || !sent || !file.url?.endsWith(`/${sent.address}`)) return null
+  if (!KINDS.has(msgtype) || !file || !sent || !file.url.endsWith(`/${sent.address}`)) return null
   const name = (filename ?? body).slice(0, MOST_NAME)
   const media_type = msgtype === 'm.image' && isPicture(info?.mimetype ?? '') ? (info?.mimetype ?? '') : UNKNOWN
   return { file: { ...sent, name, media_type }, opens: JSON.stringify(file), text: filename === undefined || filename === body ? '' : body }

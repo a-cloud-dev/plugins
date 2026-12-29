@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { pathOf } from '../../page/shared/rooms.ts'
-import { draftAt, reasonOf } from '../sealed/calls.ts'
+import { draftAt, FIRST_MS, reasonOf } from '../sealed/calls.ts'
 import { keep } from '../sealed/shelf.ts'
 import { useLink } from './context.ts'
 import { newKey } from './link.ts'
 
-export type Letter = { text: string; files: string[]; level: string }
+export type Letter = { text: string; files: (() => Promise<string>)[]; level: string }
 
 export function useBeginning(words: string) {
   const { begins, data, call, tell, t, sealed: { store } } = useLink()
@@ -40,9 +40,14 @@ export function useBeginning(words: string) {
   const deliver = async ({ text, files, level }: Letter) => {
     if (isSealed && (files.length > 0 || text.startsWith('/'))) return tell('say', t(files.length > 0 ? 'sealed.noFiles' : 'sealed.noCommand'))
     setBusy(true)
+    const carried = await Promise.all(files.map((brings) => brings())).catch(() => null)
+    if (carried === null) {
+      setBusy(false)
+      return tell('say', t('write.uploadFailed'))
+    }
     const kept = isSealed ? await tried(store.keys(draftAt(''))) : { ok: true, reason: '' }
     const { room, reason } = kept.ok ? await roomOf() : { room: '', reason: kept.reason }
-    const said = room === '' ? { ok: false, reason } : isSealed ? await tried(keep(store, draftAt(room), { text, goes: true })) : await call(`/c/${room}/say`, { text, thread: null, quote: null, everywhere: false, level, key: keyOf(JSON.stringify([room, text, files])) }, files)
+    const said = room === '' ? { ok: false, reason } : isSealed ? await tried(keep(store, draftAt(room), { text, goesUntil: Date.now() + FIRST_MS })) : await call(`/c/${room}/say`, { text, thread: null, quote: null, everywhere: false, level, key: keyOf(JSON.stringify([room, text, carried])) }, carried)
     if (said.ok) {
       tell('written', '')
       return tell('go', pathOf(room))

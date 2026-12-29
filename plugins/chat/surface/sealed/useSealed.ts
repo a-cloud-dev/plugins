@@ -1,23 +1,26 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import type { MessageView } from '../../page/generated.ts'
+import type { MessageView, SealedRoom } from '../../page/generated.ts'
 import type { DeskData, Link, TalkData } from '../talk/link.ts'
-import { draftAt, guardedCall, sealedCall, type Draft } from './calls.ts'
+import { guardedCall, sealedCall, type Draft } from './calls.ts'
 import { eventsOf, readable, type Mark } from './content.ts'
-import { SealedDesk, type Event, type Hall, type State } from './desk.ts'
+import { SealedDesk } from './desk.ts'
+import { START, type Event, type Hall, type State } from './state.ts'
 import type { Opened } from './keys.ts'
+import type { Partner } from './memory.ts'
 import { browserName } from './label.ts'
 import { patiently } from './patience.ts'
-import { remembered } from './remembering.ts'
-import { kept, type SurfaceStore } from './shelf.ts'
+import type { Verdict } from './gate.ts'
+import type { SurfaceStore } from './shelf.ts'
 import { withArrivals } from './tidings.ts'
+import { useDraft, useGate } from './useGate.ts'
 
 const SOON_MS = 2_000
 const SOMETIMES_MS = 20_000
 const QUIET_MS = 4_000
-const NONE: State = { stage: 'broken', why: 'library', isSaved: true, pairing: null, people: [], arrivals: [], heard: 0, device: '' }
+const NONE: State = { ...START, stage: 'broken', why: 'library' }
 
-export type Sealed = { state: State; desk: SealedDesk | null; store: SurfaceStore; hall: Hall | null; marks: ReadonlyMap<string, Mark>; opens: ReadonlyMap<string, string>; draft: Draft | null; isBetrayed: boolean }
+export type Sealed = { state: State; desk: SealedDesk | null; store: SurfaceStore; hall: Hall | null; marks: ReadonlyMap<string, Mark>; opens: ReadonlyMap<string, string>; draft: Draft | null; verdict: Verdict | 'asking'; waves: () => void }
 
 const openedAll = new Map<string, Opened | string>()
 
@@ -75,28 +78,18 @@ function useOpened(desk: SealedDesk | null, state: State, hall: Hall | null, mes
   return count
 }
 
-function useKept(store: SurfaceStore, data: TalkData | null, isWriting: boolean) {
-  const [kind, setKept] = useState<{ room: string; draft: Draft | null; isBetrayed: boolean } | null>(null)
-  const room = data?.room ?? ''
-  useEffect(() => {
-    setKept(null)
-    if (data === null || data.kind !== 'direct') return
-    const read = async () => {
-      if (data.encrypted) return { room, draft: await kept<Draft>(store, draftAt(room)), isBetrayed: false }
-      return { room, draft: null, isBetrayed: await remembered(store, room) }
-    }
-    read().then(setKept, () => setKept({ room, draft: null, isBetrayed: false }))
-  }, [store, room, data?.encrypted, isWriting])
-  return kind?.room === room ? kind : null
+const keepersIn = (people: string): Partner[] => {
+  const all: SealedRoom['people'] = JSON.parse(people)
+  return all.map(({ id, name }) => ({ person: id, name }))
 }
 
-type Asked = { surface: SurfaceArea<DeskData>; call: Link['call']; me: string | null; data: TalkData | null; isRoom: boolean; t: Link['t']; tell: Link['tell'] }
+type Asked = { upload: Link['upload']; surface: SurfaceArea<DeskData>; call: Link['call']; me: string | null; data: TalkData | null; isRoom: boolean; t: Link['t']; tell: Link['tell'] }
 
-export function useSealed({ surface, call, me, data, isRoom, t, tell }: Asked): { data: TalkData | null; call: Link['call']; sealed: Sealed } {
+export function useSealed({ surface, call, upload, me, data, isRoom, t, tell }: Asked): { data: TalkData | null; call: Link['call']; upload: Link['upload']; sealed: Sealed } {
   const { store, desk, state } = useDesk(surface, call, data?.sealed?.me ?? me)
   const room = data?.encrypted === true ? data.sealed : null
-  const people = room?.people.map((one) => one.id).join() ?? ''
-  const hall = useMemo<Hall | null>(() => (room ? { me: room.me, room: room.room, people: people.split(',') } : null), [room?.room, people])
+  const people = JSON.stringify(room?.people ?? [])
+  const hall = useMemo<Hall | null>(() => (room ? { me: room.me, room: room.room, people: keepersIn(people) } : null), [room?.room, people])
   const isOn = isRoom && hall !== null
   const begun = useRef<SealedDesk | null>(null)
   const begin = () => {
@@ -122,15 +115,25 @@ export function useSealed({ surface, call, me, data, isRoom, t, tell }: Asked): 
     desk?.beforeSignOut(t('sealed.beforeSignOut')).catch(() => undefined)
   }, [desk, state.stage, state.isSaved, state.device])
   useFresh(desk, state, isOn)
-  const before = useKept(store, data, state.stage === 'ready' && state.people.every((one) => one.person === hall?.me || (one.hasIdentity && !one.isOther)))
+  const { gate, verdict, waves } = useGate(store, data, tell)
+  const isSure = state.stage === 'ready' && state.doubt === null && state.asked === hall?.room
+  const before = useDraft(store, data, isSure && state.people.every((one) => one.person === hall?.me || (one.hasIdentity && !one.isOther)))
   const count = useOpened(desk, state, isOn ? hall : null, data?.messages ?? [])
   const read = useMemo(() => (data && room ? readable(data.messages, openedAll) : null), [data, count])
-  const canWrite = room?.can_write === true && state.stage === 'ready' && before !== null
-  const shown = useMemo(() => (data && room && read ? { ...data, messages: withArrivals(read.messages, state.arrivals, room), canSend: canWrite, canBegin: canWrite, draft: before?.draft?.text ?? '' } : data), [data, read, canWrite, state.arrivals, before])
+  const canWrite = room?.can_write === true && isSure && before !== null
+  const isShut = data !== null && !data.encrypted && (verdict === 'closed' || (verdict === 'unsure' && data.kind === 'direct'))
+  const shown = useMemo(() => {
+    if (data && room && read) return { ...data, messages: withArrivals(read.messages, state.arrivals, room), canSend: canWrite, canBegin: canWrite, draft: before?.draft?.text ?? '' }
+    return data && (isShut || data.encrypted) ? { ...data, canSend: false, canBegin: false } : data
+  }, [data, read, canWrite, state.arrivals, before, isShut])
   const marks = read?.marks ?? new Map<string, Mark>()
   const opens = read?.opens ?? new Map<string, string>()
-  const sealed = { state, desk, store, hall, marks, opens, draft: before?.draft ?? null, isBetrayed: before?.isBetrayed === true }
-  if (data && (room || data.encrypted || sealed.isBetrayed)) return { data: shown, call: sealedCall({ call, desk, store, data, hall, t }), sealed }
-  const isUnsure = data?.kind === 'direct' && before === null
-  return { data: shown, call: isUnsure ? guardedCall(call, store, data.room, t) : call, sealed }
+  const sealed = { state, desk, store, hall, marks, opens, draft: before?.draft ?? null, verdict, waves }
+  if (data?.encrypted) return { data: shown, call: sealedCall({ call, desk, store, data, hall, t }), upload, sealed }
+  const isPair = (one: string): boolean => one !== data?.room || data.kind === 'direct'
+  const guardedUpload: Link['upload'] = async (name, file) => {
+    if (data && !(await gate.lets(data.room, isPair(data.room)))) throw new Error('closed')
+    return upload(name, file)
+  }
+  return { data: shown, call: guardedCall(call, gate, isPair, t), upload: guardedUpload, sealed }
 }

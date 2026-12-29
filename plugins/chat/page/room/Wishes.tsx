@@ -5,6 +5,7 @@ import { dayKey, isoAt, whenOf } from '../shared/clock.ts'
 import { plainOf } from '../shared/plain.ts'
 import { REMINDERS, reminderAt, type ReminderChoice } from '../shared/remind.ts'
 import { Jump } from '../shared/Frame.tsx'
+import { useClosed } from '../shared/closed.ts'
 import { newest, titleOf } from '../shared/rooms.ts'
 import { MOST_BYTES, sizeOf } from '../shared/sizes.ts'
 
@@ -44,7 +45,8 @@ function Forwarding({ frame, message, more, act, onClose }: { frame: Frame; mess
   const [text, setText] = useState('')
   const [picking, setPicking] = useState(false)
   const [key] = useState(newKey)
-  const rooms = newest(frame).filter((room) => !room.encrypted && !room.invited)
+  const closed = useClosed()
+  const rooms = newest(frame).filter((room) => !room.encrypted && !room.invited && !closed.has(room.id))
   const send = async () => {
     if (await act.run(post(`/c/${message.room}/forward`), { events: [message, ...more].map((one) => one.id), to, text, key }, t('forward.done'))) onClose()
   }

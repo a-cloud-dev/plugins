@@ -1,6 +1,7 @@
 import { useT, useVisit } from '@a-cloud/ui'
 import { post, type FilesView, type MessageView, type Talk } from '../generated.ts'
 import { newKey, type Act, type Outcome } from '../shared/act.ts'
+import { useClosed } from '../shared/closed.ts'
 import { pathOf } from '../shared/rooms.ts'
 import { MOST_BYTES } from '../shared/sizes.ts'
 
@@ -10,6 +11,7 @@ type Upload = { id: string; size: number }
 export function useFiles({ room, list }: Pick<Talk, 'room' | 'list'>, { folder, sort, down, skip }: FilesView, act: Act) {
   const t = useT()
   const visit = useVisit()
+  const isClosed = useClosed().has(room.id)
   const at = `/c/${room.id}` as const
   const here = { list, panel: 'files', folder, sort, down: String(down), skip: skip || null }
   const show = (next: Asked) => void visit('get', pathOf(room.id, { ...here, skip: null, ...next }), undefined, { background: true })
@@ -21,6 +23,7 @@ export function useFiles({ room, list }: Pick<Talk, 'room' | 'list'>, { folder, 
     if (Object.keys(errors).length > 0) act.say(t('file.waits'))
   }
   const add = async (picked: readonly Upload[]) => {
+    if (isClosed) return act.say(t('lock.closed'))
     const files = picked.filter((file) => file.size <= MOST_BYTES)
     if (files.length < picked.length) act.say(t('problem.tooLarge'))
     if (files.length === 0) return

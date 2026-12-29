@@ -3,36 +3,27 @@ import { Post, Refused, type Ask, type Since } from './post.ts'
 import { backsUp, begins, comesBack, isSaved, saves, takesBack } from './recovery.ts'
 import { codeOf, keep, kept, shelfOn, type SurfaceStore } from './shelf.ts'
 import { contentOf, Luggage } from './files.ts'
-import { remembers } from './remembering.ts'
-import { arrivalsIn, type Arrival } from './arrivals.ts'
-
-export type State = { stage: 'opening' | 'broken' | 'stranger' | 'ready'; why: string; isSaved: boolean; pairing: Pairing | null; people: Standing[]; arrivals: Arrival[]; heard: number; device: string }
-export type Hall = { me: string; room: string; people: string[] }
-export type Event = Record<string, unknown> & { event_id: string }
+import { doubtIn, otherIn, rememberedIn } from './doubts.ts'
+import { Memory, type Partner } from './memory.ts'
+import { arrivalsKept } from './arrivals.ts'
+import { LOST, OVER, START, type Event, type Hall, type State } from './state.ts'
+import { forgetsKeys, forgetsWords, identityOf, ME, newDevice, SINCE } from './drawer.ts'
+import { openedIn } from './opening.ts'
 
 type Around = { store: SurfaceStore; ask: Ask; assets: string; label: string }
 
-const ME = 'page/me'
-const SINCE = 'page/since'
-const ARRIVALS = 'page/arrivals'
-const WORDS = 'words/'
-const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const START: State = { stage: 'opening', why: '', isSaved: true, pairing: null, people: [], arrivals: [], heard: 0, device: '' }
 const HELPING_MS = 60_000
 const TAKEN = 'refused401'
 const AGAIN = new Set(['overtaken', 'removed', 'taken'])
 const STORE = new Set(['full', 'emptied', 'damaged', 'unavailable', 'ended'])
-export const LOST = new Set(['emptied', 'damaged'])
-export const OVER = 'ended'
-
-const newDevice = (): string => `PAGE${[...crypto.getRandomValues(new Uint8Array(16))].map((byte) => LETTERS[byte % LETTERS.length]).join('')}`
 
 export class SealedDesk {
   state = START
   private keys: Keys | null = null
   private post: Post
   private last: Promise<unknown> = Promise.resolve()
-  private beside: string[] = []
+  private beside: Hall | null = null
+  readonly memory: Memory
   readonly files: Luggage
   private paired = { id: '', at: 0 }
   private making: { by: Keys; hasBegun: boolean } | null = null
@@ -44,6 +35,7 @@ export class SealedDesk {
   ) {
     this.post = new Post(around.ask, '', around.label)
     this.files = new Luggage(around.assets)
+    this.memory = new Memory(around.store)
   }
 
   listen = (told: () => void): (() => void) => {
@@ -56,13 +48,13 @@ export class SealedDesk {
     for (const told of this.heard) told()
   }
 
-  private inTurn<Value>(work: (keys: Keys) => Promise<Value>): Promise<Value> {
-    const next = this.last.then(() => this.around.store.lock('desk', () => this.steady(work)))
+  private inTurn<Value>(work: (keys: Keys) => Promise<Value>, isSending = false): Promise<Value> {
+    const next = this.last.then(() => this.around.store.lock('desk', () => this.steady(work, isSending)))
     this.last = next.catch(() => undefined)
     return next
   }
 
-  private async steady<Value>(work: (keys: Keys) => Promise<Value>): Promise<Value> {
+  private async steady<Value>(work: (keys: Keys) => Promise<Value>, isSending: boolean): Promise<Value> {
     try {
       return await work(await this.opened())
     } catch (error) {
@@ -70,8 +62,10 @@ export class SealedDesk {
       if (STORE.has(code) || AGAIN.has(code)) this.keys = null
       const goesOn = code === 'full' ? await this.makesRoom() : AGAIN.has(code)
       if (!goesOn) throw error
-      if (code === 'removed' || code === 'taken') await this.around.store.clear()
-      return await work(await this.opened())
+      if (code === 'removed' || code === 'taken') await forgetsKeys(this.around.store, this.state.device)
+      const keys = await this.opened()
+      if (code !== 'overtaken' && code !== 'full' && isSending) throw new Refused('stranger')
+      return await work(keys)
     }
   }
 
@@ -108,14 +102,21 @@ export class SealedDesk {
     await keys.knows([this.me])
     await this.post.rests(keys)
     if (!(await keys.isSigned())) {
-      const [own]: Standing[] = JSON.parse(await keys.standing([this.me]))
-      if (own?.hasIdentity) return this.tell({ stage: 'stranger', why: '' })
+      if ((await identityOf(keys, this.me)) !== null || (await this.memory.own()) !== null) return this.tell({ stage: 'stranger', why: '' })
       await this.post.sends(keys, await keys.signs()).catch((error: unknown) => {
         throw codeOf(error) === TAKEN ? new Refused('taken') : error
       })
       await this.post.rests(keys)
+      await this.isMe(keys, false)
     }
-    this.tell({ stage: 'ready', why: '', isSaved: await isSaved(this.post, this.me) })
+    const own = await this.memory.own()
+    const isSame = own !== null && own.identity === (await identityOf(keys, this.me))
+    if (!isSame) await this.isMe(keys, true)
+    this.tell({ stage: 'ready', why: '', isSaved: (!isSame || own.isSaved) && (await isSaved(this.post, this.me)) })
+  }
+
+  private async isMe(keys: Keys, isSaved: boolean): Promise<void> {
+    await this.memory.isMe({ identity: (await identityOf(keys, this.me)) ?? '', isSaved })
   }
 
   private async meets(keys: Keys): Promise<void> {
@@ -128,7 +129,7 @@ export class SealedDesk {
     if (!(await keys.isSigned()) || !(await keys.wasGivenBackup())) return
     await takesBack(this.post, keys)
     await this.settles(keys)
-    await this.forgetsWords()
+    await forgetsWords(this.around.store)
     this.tell({ pairing: null, heard: this.state.heard + 1 })
   }
 
@@ -136,21 +137,17 @@ export class SealedDesk {
     return this.state.pairing !== null || this.state.stage === 'stranger' || Date.now() - this.paired.at < HELPING_MS
   }
 
-  private async forgetsWords(): Promise<number> {
-    const { store } = this.around
-    const words = await store.keys(WORDS)
-    if (words.length > 0) await store.change({ delete: words })
-    return words.length
-  }
-
   private async makesRoom(): Promise<boolean> {
-    return (await this.forgetsWords().catch(() => 0)) > 0
+    return (await forgetsWords(this.around.store).catch(() => 0)) > 0
   }
 
   async startsOver(): Promise<void> {
     const { store } = this.around
     const isLost = this.state.why === 'damaged' || (await store.get([ME]).then(() => false, (error: unknown) => LOST.has(codeOf(error))))
-    if (isLost) await store.clear()
+    if (isLost) {
+      await store.clear()
+      await this.memory.isMe({ identity: '', isSaved: false })
+    }
     this.keys = null
     await this.begin()
   }
@@ -178,43 +175,55 @@ export class SealedDesk {
     await this.inTurn(async (keys) => {
       await this.looks(keys)
       await this.meets(keys)
-      if (this.beside.length > 0) await this.asksAfter(keys, this.beside)
+      if (this.beside) await this.asksAfter(keys, this.beside)
     }).catch((error: unknown) => {
       if (codeOf(error) !== 'offline') this.tell({ stage: 'broken', why: codeOf(error) })
     })
   }
 
-  private async asksAfter(keys: Keys, people: string[]): Promise<void> {
-    const { store } = this.around
+  private async asksAfter(keys: Keys, hall: Hall): Promise<void> {
+    const doubt = await doubtIn(this.memory, hall)
+    this.tell({ doubt, asked: hall.room })
+    if (doubt) return
+    const people = hall.people.map((one) => one.person)
     await keys.knows(people)
     await this.post.rests(keys)
-    const all: Standing[] = JSON.parse(await keys.standing(people))
-    const before = (await kept<Arrival[]>(store, ARRIVALS)) ?? []
-    const now = arrivalsIn(before, all, new Date().toISOString())
-    if (now.length > before.length) await keep(store, ARRIVALS, now)
-    this.tell({ people: all, arrivals: now })
+    const all = await rememberedIn(this.memory, this.me, JSON.parse(await keys.standing(people)), hall.people)
+    const other = otherIn(hall)
+    if (other) await this.memory.binds(hall.room, other)
+    this.tell({ people: all, arrivals: await arrivalsKept(this.around.store, all) })
   }
 
-  enters({ room, people }: Hall): Promise<void> {
+  enters(hall: Hall): Promise<void> {
     return this.inTurn(async (keys) => {
-      this.beside = people
-      await remembers(this.around.store, room)
-      await this.asksAfter(keys, people)
+      this.beside = hall
+      if (this.state.asked !== hall.room) this.tell({ doubt: null, asked: '', people: [] })
+      await this.asksAfter(keys, hall)
     })
   }
 
-  says({ room, people }: Hall, content: object, key: string): Promise<string> {
+  means(hall: Hall, now: Partner): Promise<void> {
+    return this.inTurn(async (keys) => {
+      await this.memory.binds(hall.room, now)
+      await this.asksAfter(keys, hall)
+    })
+  }
+
+  says(hall: Hall, content: object, key: string): Promise<string> {
+    const [room, people] = [hall.room, hall.people.map((one) => one.person)]
     return this.inTurn(async (keys) => {
       if (this.state.stage !== 'ready') throw new Refused('stranger')
       await this.looks(keys)
-      await this.asksAfter(keys, people)
+      await this.asksAfter(keys, hall)
+      if (this.state.doubt) throw new Refused('otherPerson')
+      if (this.state.people.some((one) => one.isOther)) throw new Refused('otherIdentity')
       const isPrepared = await this.post.untilNone(() => keys.prepares(room, people).then((told) => this.post.sends(keys, told)))
       if (!isPrepared) throw new Refused('library')
       const sealed: unknown = JSON.parse(await keys.seals(room, people, 'm.room.message', JSON.stringify(content)))
       const { event_id } = await this.post.wants<{ event_id: string }>('PUT', `rooms/${room}/send/m.room.encrypted/${key}`, sealed)
       await this.savesMore(keys)
       return event_id
-    })
+    }, true)
   }
 
   async givesFile(hall: Hall, id: string, key: string): Promise<string> {
@@ -227,21 +236,16 @@ export class SealedDesk {
 
   opens(room: string, events: Event[]): Promise<Map<string, Opened | string>> {
     return this.inTurn(async (keys) => {
-      const found = new Map<string, Opened | string>()
-      for (const event of events) {
-        const opened = await keys.opens(room, JSON.stringify(event)).then((told): Opened => JSON.parse(told), codeOf)
-        if (opened === 'overtaken') throw new Refused(opened)
-        found.set(event.event_id, opened)
-      }
-      await this.savesMore(keys)
-      return found
+      return openedIn(keys, this.around.store, room, events).finally(() => this.savesMore(keys))
     })
   }
 
-  accepts(person: string, people: string[]): Promise<void> {
+  accepts({ person, identity }: Standing, hall: Hall): Promise<void> {
     return this.inTurn(async (keys) => {
+      if (identity === null) return
       await keys.accepts(person)
-      await this.asksAfter(keys, people)
+      await this.memory.trusts(person, { identity, name: hall.people.find((one) => one.person === person)?.name ?? '' })
+      await this.asksAfter(keys, hall)
     })
   }
 
@@ -260,6 +264,7 @@ export class SealedDesk {
       if (!making.hasBegun) await begins(this.post, keys, made)
       making.hasBegun = true
       await saves(this.post, keys, this.me, made)
+      await this.isMe(keys, true)
       this.tell({ isSaved: true })
     })
   }
@@ -267,8 +272,9 @@ export class SealedDesk {
   comesBack(typed: string): Promise<void> {
     return this.inTurn(async (keys) => {
       await comesBack(this.post, keys, this.me, typed)
+      await this.isMe(keys, true)
       await this.settles(keys)
-      await this.forgetsWords()
+      await forgetsWords(this.around.store)
       this.tell({ heard: this.state.heard + 1 })
     })
   }
@@ -284,8 +290,9 @@ export class SealedDesk {
     return this.inTurn(async () => {
       const { ok } = await this.around.ask('/sealed/anew', {})
       if (!ok) throw new Refused('offline')
-      await this.around.store.clear()
       this.keys = null
+      await forgetsKeys(this.around.store, this.state.device)
+      await this.memory.isMe(null)
       await this.opened()
     })
   }

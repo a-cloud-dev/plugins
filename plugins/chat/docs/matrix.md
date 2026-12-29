@@ -78,37 +78,46 @@ If the address changes later, chats, keys and devices go on under the old name. 
 **Protected:** the words, the names and the contents of files in an encrypted chat, against
 - whoever reads the database, the files, the logs or a backup of the server;
 - an administrator who uses what the interface offers, the closed account of the other person included;
-- a server that changes, repeats or swaps messages: they do not open, or are marked;
+- a server that changes a message: it does not open;
+- a server that shows a message a second time: a line says so, on every device that has read the first one;
 - a server that adds a device to a person: it gets no keys, and what it writes is marked;
-- a server that swaps a whole person's keys after the first contact: we ask before the next message goes out;
-- a server that says an encrypted chat is an open one: this browser remembers it and writes nothing there;
+- a server that puts somebody else or a third person into a chat: this browser remembers with whom the chat is, sends nothing and asks. It also asks when a new person carries the name of somebody you already write with;
+- a server that swaps a whole person's keys after the first contact: we ask before the next message goes out, also when this browser has lost its own keys in between;
+- a server that says this device has ended or shows no identity for you: the keys go, what is known about chats and people stays, nothing waiting is sent, and no new identity is made without a yes;
+- a server that says an encrypted chat is an open one, or a group or a channel: this browser remembers it and writes no text, draft or file there;
 - another person who signs in in the same browser.
 
 **Not protected:**
 - **The page itself comes from the server.** Whoever controls it, or a.cloud, or this app's package, can deliver a page that reads along. Encryption in a web page protects from a curious server, not from a hostile one that is patient. Element X does not have this hole.
 - **The first contact.** The keys of a person are believed the first time they are seen. People cannot yet compare signs with each other, only with their own devices.
 - **A device in foreign hands.** Whoever sits at the unlocked browser reads everything. The store is sealed on the disk with a key that this browser also holds.
-- **The recovery key.** Whoever has it and the sign-in reads all messages so far.
+- **The recovery key.** Whoever has it and the sign-in, or a copy of the database, reads all messages so far.
+- **Restored messages.** The backup is sealed with a key the server knows the public half of, and its entries are not signed. Whoever writes into the database can add a message that opens as if restored. A line above restored messages says that the writer cannot be proven. The library has no signed backup yet.
+- **What stands around a message.** Order, time, names of people, whether something is missing or an older change is shown as the last one: that is the word of the server. Which message is answered or changed comes from inside the encryption.
+- **What this browser has forgotten.** Signing out, or a browser that empties its store, also forgets with whom the chats were and whose keys were seen. After that every person is a first contact again.
+- **A new chat in place of the old one.** Two chats with the same person, one open and one encrypted, are normal here. If the encrypted one is hidden, only its missing lock tells.
 - **The past, if one key is lost.** A key of a room opens up to 100 messages. With the recovery key saved, all keys of rooms lie sealed on the server.
 - **What the other person does** with what they read.
 
-**What the server sees all the same:** who writes to whom and when; how long a message is, about; which message answers which; reactions; who deleted what; who has read up to where, and who is typing; that there is a file, its size, and when it was fetched; the devices of each person with browser, system and last use; the name and title of the chat as in every other chat. File names, kinds of files, words of drafts and what is searched for it does not see.
+**What the server sees all the same:** who writes to whom and when; how long a message is, about; which message answers which; reactions; who deleted what; who has read up to where, and who is typing; that there is a file, its size, and when it was fetched; the devices of each person with browser, system and last use; the name and title of the chat as in every other chat. When the search on the device finds something, the server learns which messages are fetched for it. File names, kinds of files, words of drafts and what is searched for it does not see.
 
 **What an encrypted chat cannot do:** calls, polls, the assistant, previews of links, "Later", reminders, forwarding, the search over everything, commands. A file cannot go with the very first message, and a picture opens by saving it, not in the viewer of the page.
 
 ### Where a security reader should look first
 
-1. `surface/sealed/calls.ts`: the one gate. Every call of the page with words goes through `sealedCall`; a path that carries words and is missing in `WORDS` would send them open. `guardedCall` is the same gate for a chat the server calls open.
-2. `src/sealing.rs`, `is_open()`: which requests of the Matrix interface the page may make, and `takes_open_text` in `src/actions.rs` with `tests/suite/open_text.rs`: that no program and no page writes open text into an encrypted chat.
-3. `sealed/src/policy.rs`, `company.rs` and `desk.rs`: to whom room keys are given (only devices their person signed), and when an identity counts as new. No cryptography is ours, but this choice is.
-4. `sealed/src/gather.rs`, `shelf.rs` and `surface/sealed/desk.ts`, `steady()`: one step, one write, one lock over all tabs. A key used twice after a broken write would be the worst fault here.
-5. `surface/sealed/recovery.ts`: the order when a recovery key is made, and what the server keeps of it.
-6. `surface/sealed/files.ts`: name and kind come from inside the encryption, the address must be the one the server offered, only PNG, JPEG, GIF and WebP are drawn, all else is only saved.
-7. `surface/sealed/content.ts`: what somebody else wrote decides what is drawn.
+1. `surface/sealed/memory.ts`, `gate.ts` and `doubts.ts`: what this device knows about a chat, its person and the identities. Only the person changes it.
+2. `surface/sealed/calls.ts`: the one gate. Every call of the page with words goes through `sealedCall`; a path that carries words and is missing in `WORDS` would send them open. `guardedCall` is the same gate for a chat the server calls open.
+3. `src/sealing.rs`, `is_open()`: which requests of the Matrix interface the page may make, and `takes_open_text` in `src/actions.rs` with `tests/suite/open_text.rs`: that no program and no page writes open text into an encrypted chat.
+4. `sealed/src/policy.rs`, `company.rs` and `desk.rs`: to whom room keys are given (only devices their person signed), and when an identity counts as new. No cryptography is ours, but this choice is.
+5. `sealed/src/gather.rs`, `shelf.rs` and `surface/sealed/desk.ts`, `steady()`: one step, one write, one lock over all tabs. A key used twice after a broken write would be the worst fault here.
+6. `surface/sealed/recovery.ts`: the order when a recovery key is made, and what the server keeps of it.
+7. `surface/sealed/files.ts`: name and kind come from inside the encryption, the address must be the one the server offered, only PNG, JPEG, GIF and WebP are drawn, all else is only saved.
+8. `surface/sealed/shape.ts` and `content.ts`: what somebody else wrote decides what is drawn; a wrong shape is one unreadable line.
 
 ### What we are not sure of
 
-- If the store cannot be read (`unavailable`), a chat the server calls open is believed to be open: otherwise nobody in a private window could write in any chat. A hostile server could use that against somebody in a private window.
+- If the store cannot be read (`unavailable`, `ended`), Chat cannot tell whether a chat was encrypted. A chat of two that the server calls open stays closed until the person presses "Write anyway", once per visit; groups and channels work, with a line above the field. In a private window that press is all there is.
+- The page outside the drawn chat (forwarding, the Files tab) learns from it which chats are closed. Loaded directly on a phone at the Files tab, it does not know yet.
 - A file is tied to the next encrypted message its sender sends. If a program sends a file at the same moment, the message shows the name without the file. Nothing gets out, but a file can be lost.
 - An older version of Chat that is brought back does not know that a chat was encrypted in this browser. The server still takes only sealed messages there.
 - Sizes are not hidden: a known file can be recognised by its length.

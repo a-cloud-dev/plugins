@@ -62,7 +62,7 @@ function Files({ writing }: { writing: Writing }) {
       {writing.chosen.files.map((file) => (
         <li key={file.key} className={file.failed ? 'problem' : undefined}>
           <Icon name="file" /> <span className="name">{file.name}</span>
-          <span className="quiet">{file.failed ? t('write.uploadFailed') : file.id === null ? t('write.uploading') : ''}</span>
+          <span className="quiet">{file.failed ? t('write.uploadFailed') : file.id === null && file.held === null ? t('write.uploading') : ''}</span>
           <Tool icon="close" label={`${t('write.dropFile')} ${file.name}`} onPress={() => writing.chosen.drop(file.key)} />
         </li>
       ))}
@@ -113,7 +113,7 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
     if (!asPost) setLarge(false)
   }
   useEffect(() => {
-    if (sealed.draft?.goes) void call(`/c/${data.room}/draft`, { thread, text: draft }).then(onSend)
+    if ((sealed.draft?.goesUntil ?? 0) > Date.now()) void call(`/c/${data.room}/draft`, { thread, text: draft }).then(onSend)
   }, [])
   const onKey = useTyping({ writing, field, large, onSend, onLarge: () => setLarge(!large), onEditLast })
   if (!isOpen && !quote) return <div ref={whole} className="composer"><button type="button" className="start" onClick={() => setOpen(true)}><Icon name="edit" /> {placeholder}</button></div>

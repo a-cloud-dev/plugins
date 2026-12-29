@@ -105,3 +105,14 @@ export function callsOf(surface: SurfaceArea<DeskData>): Link['call'] {
 export const newKey = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 
 export const isChannelRoom = (data: Pick<TalkData, 'kind'>): boolean => data.kind === 'channel'
+
+export function onlyOnce<Value>(work: () => Promise<Value>): () => Promise<Value> {
+  let doing: Promise<Value> | null = null
+  return () => {
+    doing ??= work().catch((error: unknown) => {
+      doing = null
+      throw error
+    })
+    return doing
+  }
+}

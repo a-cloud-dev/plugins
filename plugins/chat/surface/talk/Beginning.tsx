@@ -6,6 +6,12 @@ import type { Around } from './Message.tsx'
 
 const nothing = () => undefined
 
+function First() {
+  const { t, around } = useLink()
+  const learn = () => void around.dialog({ title: t('sealed.more.title'), description: t('sealed.more.about'), confirm: t('sealed.more.done'), fields: {} })
+  return <p className="choose">{t('sealed.first')} <button type="button" className="link" onClick={learn}>{t('sealed.more')}</button></p>
+}
+
 export function Beginning() {
   const { data, begins, t, tell } = useLink()
   const names = begins?.names ?? []
@@ -13,7 +19,7 @@ export function Beginning() {
   const placeholder = names.length === 0 ? t('people.message') : t('write.to').replace('{room}', data.title || names.join(', '))
   return (
     <section className="pane main bubbles" aria-label={t('message.new')}>
-      {data.room === '' ? <p className="choose">{t(begins?.sealed ? 'sealed.first' : names.length === 0 ? 'people.start' : names.length === 1 ? 'people.first' : 'people.firstGroup')}</p> : <Feed key={data.room} messages={data.messages} start={{ at: null, fresh: null }} fresh={null} pending={[]} around={around} hasOlder={data.older !== null} hasNewer={false} label={data.title} />}
+      {data.room === '' && begins?.sealed ? <First /> : data.room === '' ? <p className="choose">{t( names.length === 0 ? 'people.start' : names.length === 1 ? 'people.first' : 'people.firstGroup')}</p> : <Feed key={data.room} messages={data.messages} start={{ at: null, fresh: null }} fresh={null} pending={[]} around={around} hasOlder={data.older !== null} hasNewer={false} label={data.title} />}
       <Composer key="new" thread={null} draft={begins?.words ?? ''} quote={null} onQuote={nothing} onPending={nothing} onEditLast={nothing} placeholder={placeholder} />
     </section>
   )

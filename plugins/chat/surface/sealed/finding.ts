@@ -1,6 +1,7 @@
 import type { MessageView } from '../../page/generated.ts'
 import { eventsOf, readable } from './content.ts'
-import type { Hall, SealedDesk } from './desk.ts'
+import type { SealedDesk } from './desk.ts'
+import type { Hall } from './state.ts'
 import { Refused, type Ask } from './post.ts'
 import { keep, kept, wordsOn, type SurfaceStore } from './shelf.ts'
 import { EMPTY } from './tidings.ts'

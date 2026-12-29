@@ -7,7 +7,7 @@ import { readReminder } from '../../page/shared/remind.ts'
 import { useLink } from './context.ts'
 import { useBeginning } from './useBeginning.ts'
 import { SOUGHT } from '../sealed/finding.ts'
-import { newKey, type Pending, type Quote } from './link.ts'
+import { newKey, onlyOnce, type Pending, type Quote } from './link.ts'
 
 const TYPING_MS = 4000
 const DRAFT_MS = 400
@@ -15,7 +15,7 @@ const UNSAVED_MS = 2000
 const MOST_FILES = 10
 
 export type Writing = ReturnType<typeof useWriting>
-export type Chosen = { key: string; name: string; id: string | null; failed: boolean }
+export type Chosen = { key: string; name: string; id: string | null; held: (() => Promise<string>) | null; failed: boolean }
 
 function useBeats(thread: string | null, saved: string) {
   const { call, data, begins } = useLink()
@@ -85,7 +85,9 @@ export function useFiles() {
       }
       const key = newKey()
       const settle = (change: Partial<Chosen>) => setFiles((before) => before.map((one) => (one.key === key ? { ...one, ...change } : one)))
-      setFiles((before) => [...before, { key, name: file.name, id: null, failed: false }])
+      const held = begins ? onlyOnce(() => upload(file.name, file)) : null
+      setFiles((before) => [...before, { key, name: file.name, id: null, held, failed: false }])
+      if (held) continue
       const brings = data.encrypted && desk ? desk.files.packs(file, (bytes) => upload('sealed', bytes)) : upload(file.name, file)
       brings.then((id) => settle({ id }), () => settle({ failed: true }))
     }
@@ -186,14 +188,14 @@ export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }:
     } else if (value?.note) tell('say', t(value.note))
     if (value?.go) tell('go', value.go)
   }
-  const isReady = (text.trim() !== '' || chosen.files.length > 0) && chosen.files.every((one) => one.id !== null) && beginning?.isReady !== false
+  const isReady = (text.trim() !== '' || chosen.files.length > 0) && chosen.files.every((one) => one.id !== null || one.held !== null) && beginning?.isReady !== false
   const send = () => {
     const typed = withEmoji(text.trim())
     const said = typed === '' ? typed : withSubject(subject, typed)
     const files = chosen.files.flatMap((one) => (one.id === null ? [] : [one.id]))
     if (!isReady || (files.length === 0 && subject === '' && local(said))) return false
     if (beginning) {
-      beginning.send({ text: said, files, level })
+      beginning.send({ text: said, files: chosen.files.flatMap((one) => (one.held ? [one.held] : [])), level })
       return false
     }
     clear()

@@ -42,8 +42,8 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   const texts: Record<string, string> = locale.startsWith('de') ? de : en
   const t = useCallback((key: string) => texts[key] ?? key, [texts])
   const seen = seenOf(open, part === 'all' && resting, innerWidth)
-  const { data: read, call, sealed } = useSealed({ surface, call: fixed.call, me: sealing, data: seen, isRoom: part !== 'list', t, tell: fixed.tell })
-  const link: Link = { ...fixed, call, sealed, data: read ?? (begins ? { ...NOTHING, people: begins.names, canBegin: true } : NOTHING), rail, ringing, leaving, barred, signs, part, current, begins, files, locale: texts.locale ?? 'en', t }
+  const { data: read, call, upload, sealed } = useSealed({ surface, call: fixed.call, upload: fixed.upload, me: sealing, data: seen, isRoom: part !== 'list', t, tell: fixed.tell })
+  const link: Link = { ...fixed, call, upload, sealed, data: read ?? (begins ? { ...NOTHING, people: begins.names, canBegin: true } : NOTHING), rail, ringing, leaving, barred, signs, part, current, begins, files, locale: texts.locale ?? 'en', t }
   useReturn()
   useHere(rail, fixed.call)
   useTone(part !== 'room' && ringing !== null && rail.own.presence !== 'dnd')

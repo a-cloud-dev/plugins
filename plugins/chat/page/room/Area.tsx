@@ -9,6 +9,7 @@ import { plainOf } from '../shared/plain.ts'
 import type { Rail } from '../shared/rail.ts'
 import { startCall, isListed } from '../shared/keys.ts'
 import { ownOf, railOf } from '../shared/rail.ts'
+import { closes } from '../shared/closed.ts'
 import { calledOf, isChannel, isOwn, pathOf, titleOf } from '../shared/rooms.ts'
 import { presenceText, statusText } from '../shared/status.ts'
 import { useLeaving } from './leaving.ts'
@@ -197,6 +198,7 @@ export function Area(props: Props) {
     undo: (said) => leaving.undo(String(said)),
     call: (said) => void answer(said as unknown as Called),
     say: (said) => act.say(String(said)),
+    closed: (said) => closes(String(said)),
     written: (said) => props.onWritten?.(String(said ?? '')),
     lookup: () => props.onLookup?.(),
     go: (said) => act.go(String(said)),

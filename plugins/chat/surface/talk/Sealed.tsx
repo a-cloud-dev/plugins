@@ -1,13 +1,10 @@
 import { textarea } from '@a-cloud/ui/surface'
-import { useEffect, useState, type ReactNode } from 'react'
-import type { Made } from '../sealed/keys.ts'
+import { useState, type ReactNode } from 'react'
 import { reasonOf } from '../sealed/calls.ts'
-import { LOST, OVER } from '../sealed/desk.ts'
-import { Refused } from '../sealed/post.ts'
-import { codeOf } from '../sealed/shelf.ts'
-import { useCopy, useLink } from './context.ts'
-import { RELAYED } from './keys.ts'
+import { LOST, OVER } from '../sealed/state.ts'
+import { useLink } from './context.ts'
 import { Icon } from './icons.tsx'
+import { KeyBanner } from './KeyBanner.tsx'
 import { Pairing } from './Pairing.tsx'
 
 const UNLOADED = new Set(['library', 'offline'])
@@ -40,51 +37,6 @@ export function useName(): string {
   return (other?.name ?? data.title).split(' ')[0] ?? ''
 }
 
-function RecoveryKey({ made, onDone }: { made: Made; onDone: () => void }) {
-  const { t, sealed, around } = useLink()
-  const copy = useCopy()
-  const [stage, setStage] = useState<'shown' | 'keeps' | 'failed'>('shown')
-  const keeps = async () => {
-    setStage('keeps')
-    await sealed.desk?.savesRecovery(made).then(onDone, (error: unknown) => {
-      setStage('failed')
-      if (codeOf(error) !== 'voidKey') return
-      onDone()
-      throw error
-    })
-  }
-  const saves = async (take: () => Promise<void> | void) => {
-    await take()
-    await keeps()
-  }
-  const asFile = () =>
-    around.download(t('sealed.key.file'), new Blob([`${t('sealed.key.about')}\n\n${made.key}\n`], { type: 'text/plain' })).catch(() => {
-      throw new Refused('noFile')
-    })
-  if (stage === 'keeps') return <Note title={t('sealed.key.title')}>{t('sealed.key.keeping')}</Note>
-  if (stage === 'failed') return <Note isAlert title={t('sealed.key.unkept')} does={<Press isStrong label={t('sealed.again')} onPress={keeps} />}>{t('sealed.key.unkeptHow')}</Note>
-  return (
-    <Note title={t('sealed.key.title')} does={<><Press label={t('sealed.key.copy')} onPress={() => saves(() => copy(made.key, 'sealed.key.copied'))} /><Press isStrong label={t('sealed.key.save')} onPress={() => saves(asFile)} /></>}>
-      {t('sealed.key.where')} <code className="sealed-key" tabIndex={0}>{made.key}</code>
-    </Note>
-  )
-}
-
-export function KeyBanner() {
-  const { t, sealed: { state, desk } } = useLink()
-  const [made, setMade] = useState<Made | null>(null)
-  const makes = async () => setMade((await desk?.makesRecovery()) ?? null)
-  useEffect(() => {
-    const relayed = (event: Event) => (event instanceof CustomEvent && event.detail === 'newKey' ? void makes().catch(() => undefined) : undefined)
-    addEventListener(RELAYED, relayed)
-    return () => removeEventListener(RELAYED, relayed)
-  }, [desk])
-  if (state.pairing) return <Pairing pairing={state.pairing} />
-  if (made) return <RecoveryKey made={made} onDone={() => setMade(null)} />
-  if (state.isSaved) return null
-  return <Note title={t('sealed.key.title')} does={<Press isStrong label={t('sealed.key.show')} onPress={makes} />}>{t('sealed.key.without')}</Note>
-}
-
 function NewDevice() {
   const { t, around, sealed: { state, desk } } = useLink()
   if (state.pairing) return <Pairing pairing={state.pairing} />
@@ -107,19 +59,36 @@ function Broken() {
   return <Note isAlert title={t('sealed.broken')} does={again}>{UNLOADED.has(why) ? t('sealed.unloaded') : reasonOf({ code: why }, t)}</Note>
 }
 
+function Doubted() {
+  const { t, sealed: { state: { doubt }, desk, hall } } = useLink()
+  if (doubt === null || hall === null) return null
+  const { why, before, now } = doubt
+  const told = (key: string) => t(`sealed.doubt.${why}${key}`).replaceAll('{before}', before || t('sealed.doubt.nobody')).replaceAll('{now}', now?.name ?? '')
+  const goesOn = now ? <Press label={told('.yes')} onPress={async () => desk?.means(hall, now)} /> : null
+  return <Note isAlert title={told('')} does={goesOn}>{told('.about')}</Note>
+}
+
+function Unsure({ children }: { children: ReactNode }) {
+  const { t, data, sealed: { waves } } = useLink()
+  if (data.kind !== 'direct') return <><p className="hint">{t('sealed.unsure.line')}</p>{children}</>
+  return <Note title={t('sealed.unsure')} does={<Press label={t('sealed.unsure.yes')} onPress={async () => waves()} />}>{t('sealed.unsure.about')}</Note>
+}
+
 export function Before({ children }: { children: ReactNode }) {
-  const { t, data, sealed: { state, desk, hall, isBetrayed } } = useLink()
+  const { t, data, sealed: { state, desk, hall, verdict } } = useLink()
   const name = useName()
   const named = (key: string) => t(key).replaceAll('{name}', name)
-  if (isBetrayed) return <Note isAlert title={t('sealed.betrayed.title')}>{named('sealed.betrayed.about')}</Note>
   if (data.encrypted && hall === null) return <Note isAlert title={t('sealed.broken')}>{t('sealed.unloaded')}</Note>
-  if (hall === null) return children
+  if (!data.encrypted && verdict === 'closed') return <Note isAlert title={t('sealed.betrayed.title')}>{t('sealed.betrayed.about')}</Note>
+  if (hall === null) return verdict === 'unsure' ? <Unsure>{children}</Unsure> : children
   if (state.stage === 'opening') return <Note>{t('sealed.opening')}</Note>
   if (state.stage === 'broken') return <Broken />
   if (state.stage === 'stranger') return <NewDevice />
+  if (state.asked !== hall.room) return <Note>{t('sealed.opening')}</Note>
+  if (state.doubt) return <Doubted />
   const others = state.people.filter((one) => one.person !== hall.me)
   const other = others.find((one) => one.isOther)
-  if (other) return <Note isAlert title={named('sealed.other.title')} does={<Press isStrong label={t('sealed.other.yes')} onPress={async () => desk?.accepts(other.person, hall.people)} />}>{named('sealed.other.about')}</Note>
+  if (other) return <Note isAlert title={named('sealed.other.title')} does={<Press label={t('sealed.other.yes')} onPress={async () => desk?.accepts(other, hall)} />}>{named('sealed.other.about')}</Note>
   if (others.some((one) => !one.hasIdentity)) return <><KeyBanner /><Note title={named('sealed.absent.title')}>{named('sealed.absent.about')}</Note></>
   if (!data.canBegin) return <Note>{t('sealed.opening')}</Note>
   return <><KeyBanner />{children}</>
